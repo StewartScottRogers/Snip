@@ -32,3 +32,4 @@ BL-009 built the exec rules behind the `IFdCommandLauncher` seam (ADR-0022): pla
 ## Log
 
 - 2026-12-16: Created.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 8c8bd908 a32b7444 175905e8 4aa70085.
