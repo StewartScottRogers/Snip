@@ -1,65 +1,6 @@
 # Snip
 
-## What Snip is
-
-Snip is one .NET command line for files and data, written in C# on .NET 10 and the .NET base class
-library. Each subcommand ports an established open-source utility and behaves like it: the same
-options, the same output bytes, the same exit codes.
-
-Snip is the tool the **Snippy** cookbook (https://snippy.ohreallymedia.com/) teaches, from
-[Oh Really Media](https://www.ohreallymedia.com/). Its sibling is Surly, which teaches surl and Curl.
-
-> **Status: early.** `snip find` (fd), `snip duplicates` (duff) and `snip fuzzy` (fzf's filter
-> mode) are ported; every other subcommand answers `not yet ported` with exit code 2.
-> `snip --ai-help` says which is which.
-
-| Command | Ports | Upstream | Library package |
-| --- | --- | --- | --- |
-| `snip find` | fd | [sharkdp/fd](https://github.com/sharkdp/fd) | `Snippy.Fd` |
-| `snip search` | ripgrep | [BurntSushi/ripgrep](https://github.com/BurntSushi/ripgrep) | `Snippy.Ripgrep` |
-| `snip fuzzy` | fzf | [junegunn/fzf](https://github.com/junegunn/fzf) | `Snippy.Fzf` |
-| `snip duplicates` | duff | [elmindreda/duff](https://github.com/elmindreda/duff) | `Snippy.Duff` |
-| `snip disk` | gdu | [dundee/gdu](https://github.com/dundee/gdu) | `Snippy.Gdu` |
-| `snip list` | eza | [eza-community/eza](https://github.com/eza-community/eza) | `Snippy.Eza` |
-| `snip view` | bat | [sharkdp/bat](https://github.com/sharkdp/bat) | `Snippy.Bat` |
-| `snip csv` | csvkit | [wireservice/csvkit](https://github.com/wireservice/csvkit) | `Snippy.Csvkit` |
-| `snip json` | jq | [jqlang/jq](https://github.com/jqlang/jq) | `Snippy.Jq` |
-| `snip data` | Miller | [johnkerl/miller](https://github.com/johnkerl/miller) | `Snippy.Miller` |
-
-The versions each port is measured against are pinned in [`UpstreamVersions.json`](UpstreamVersions.json).
-
 <a href="https://stewartscottrogers.github.io/Snip/" target="_blank"><img src="https://github.com/StewartScottRogers/Snip/raw/gource/gource.gif" alt="Gource animation of Snip's commit history across every branch - click to watch in 4K, full screen" width="800"></a>
-
-## Three ways in
-
-| Resource | What it is | Package |
-| --- | --- | --- |
-| `snip` | The command line, one native executable per platform | `Snippy.Snip` (.NET tool) |
-| `Snip.Api` | Run Snip commands in-process from .NET code and tests | `Snippy.Snip.Api` |
-| `snip-mcp` | MCP server for AI agents | `Snippy.Snip.Mcp` |
-
-## Build
-
-```sh
-dotnet build
-dotnet test --filter "TestCategory!=Integration"
-```
-
-## For AI agents
-
-Start from one address and find everything:
-
-- [`llms.txt`](https://stewartscottrogers.github.io/Snip/llms.txt): a short map of every resource, for a language model.
-- [`resources.json`](https://github.com/StewartScottRogers/Snip/releases/download/preview/resources.json): every file in the release with `url`, `sha256`, `size`, `kind`, `platform` and how to use it. Pick by `kind` and `platform`.
-- [MCP setup](https://stewartscottrogers.github.io/Snip/mcp/): configuration for each MCP client. `snip-mcp` serves one tool per subcommand over stdio.
-- `snip --ai-help`: Markdown help for agents, built into the binary. It lists each subcommand with its upstream and whether it is ported yet.
-
-```sh
-snip --ai-help        # lists the subcommands and which are ported
-snip --ai-help find   # one subcommand, as Markdown
-```
-
-## Showcase
 
 ### [▶ Watch in 4K, full screen](https://stewartscottrogers.github.io/Snip/)
 
@@ -92,6 +33,63 @@ badge shows each platform's passed-out-of-run count for the latest finished run 
 and one card per dark factory lane, and refreshes itself every few minutes. The
 [gap dashboard](https://stewartscottrogers.github.io/Snip/gaps/) shows what each port still lacks
 against its pinned upstream.*
+
+## What Snip is
+
+Snip is one .NET command line for files and data, written in C# on .NET 10 and the .NET base class
+library. Each subcommand ports an established open-source utility and behaves like it: the same
+options, the same output bytes, the same exit codes.
+
+Snip is the tool the **Snippy** cookbook (https://snippy.ohreallymedia.com/) teaches, from
+[Oh Really Media](https://www.ohreallymedia.com/). Its sibling is Surly, which teaches surl and Curl.
+
+> **Status: early.** `snip find` (fd), `snip duplicates` (duff) and `snip fuzzy` (fzf's filter
+> mode) are ported; every other subcommand answers `not yet ported` with exit code 2.
+> `snip --ai-help` says which is which.
+
+| Command | Ports | Upstream | Library package |
+| --- | --- | --- | --- |
+| `snip find` | fd | [sharkdp/fd](https://github.com/sharkdp/fd) | `Snippy.Fd` |
+| `snip search` | ripgrep | [BurntSushi/ripgrep](https://github.com/BurntSushi/ripgrep) | `Snippy.Ripgrep` |
+| `snip fuzzy` | fzf | [junegunn/fzf](https://github.com/junegunn/fzf) | `Snippy.Fzf` |
+| `snip duplicates` | duff | [elmindreda/duff](https://github.com/elmindreda/duff) | `Snippy.Duff` |
+| `snip disk` | gdu | [dundee/gdu](https://github.com/dundee/gdu) | `Snippy.Gdu` |
+| `snip list` | eza | [eza-community/eza](https://github.com/eza-community/eza) | `Snippy.Eza` |
+| `snip view` | bat | [sharkdp/bat](https://github.com/sharkdp/bat) | `Snippy.Bat` |
+| `snip csv` | csvkit | [wireservice/csvkit](https://github.com/wireservice/csvkit) | `Snippy.Csvkit` |
+| `snip json` | jq | [jqlang/jq](https://github.com/jqlang/jq) | `Snippy.Jq` |
+| `snip data` | Miller | [johnkerl/miller](https://github.com/johnkerl/miller) | `Snippy.Miller` |
+
+The versions each port is measured against are pinned in [`UpstreamVersions.json`](UpstreamVersions.json).
+
+## Three ways in
+
+| Resource | What it is | Package |
+| --- | --- | --- |
+| `snip` | The command line, one native executable per platform | `Snippy.Snip` (.NET tool) |
+| `Snip.Api` | Run Snip commands in-process from .NET code and tests | `Snippy.Snip.Api` |
+| `snip-mcp` | MCP server for AI agents | `Snippy.Snip.Mcp` |
+
+## Build
+
+```sh
+dotnet build
+dotnet test --filter "TestCategory!=Integration"
+```
+
+## For AI agents
+
+Start from one address and find everything:
+
+- [`llms.txt`](https://stewartscottrogers.github.io/Snip/llms.txt): a short map of every resource, for a language model.
+- [`resources.json`](https://github.com/StewartScottRogers/Snip/releases/download/preview/resources.json): every file in the release with `url`, `sha256`, `size`, `kind`, `platform` and how to use it. Pick by `kind` and `platform`.
+- [MCP setup](https://stewartscottrogers.github.io/Snip/mcp/): configuration for each MCP client. `snip-mcp` serves one tool per subcommand over stdio.
+- `snip --ai-help`: Markdown help for agents, built into the binary. It lists each subcommand with its upstream and whether it is ported yet.
+
+```sh
+snip --ai-help        # lists the subcommands and which are ported
+snip --ai-help find   # one subcommand, as Markdown
+```
 
 ## Built by a dark factory
 
