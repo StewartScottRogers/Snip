@@ -1,14 +1,21 @@
 namespace Snip.Bat.Syntax.Definitions;
 
 /// <summary>Reads the YAML subset .sublime-syntax files use: block mappings and sequences indented with
-/// spaces, plain, quoted and block scalars, single-line flow collections, comments, a <c>%YAML</c>
-/// directive and a <c>---</c> document start.</summary>
+/// spaces, plain, quoted and block scalars (plain and quoted ones folded over continuation lines), flow
+/// collections over one or more lines, anchors (<c>&amp;name</c>) and aliases (<c>*name</c>), comments, a
+/// <c>%YAML</c> directive, a <c>---</c> document start and a <c>...</c> document end.</summary>
 public sealed class YamlSubsetReader
 {
+    private const string BlockScalarIndicators = "|>";
+    private const string QuoteIndicators = "'\"";
+    private const string FlowIndicators = "[{";
+
     private readonly string[] lines;
+    private readonly Dictionary<string, YamlNode> anchors = new(StringComparer.Ordinal);
     private int index;
 
-    private YamlSubsetReader(string text) => lines = text.ReplaceLineEndings("\n").Split('\n');
+    private YamlSubsetReader(string text)
+        => lines = [.. text.ReplaceLineEndings("\n").Split('\n').TakeWhile(line => line.TrimEnd() != "...")];
 
     private int LineNumber => Math.Min(index, lines.Length - 1) + 1;
 
@@ -46,11 +53,14 @@ public sealed class YamlSubsetReader
             index++;
         }
 
-        if (TryPeekContent(out int start) && lines[index][start..].TrimEnd() == "---")
+        if (TryPeekContent(out int start) && IsDocumentStart(lines[index][start..].TrimEnd()))
         {
             index++;
         }
     }
+
+    private static bool IsDocumentStart(string content)
+        => content == "---" || (content.StartsWith("--- ", StringComparison.Ordinal) && content[4..].TrimStart(' ').StartsWith('#'));
 
     private bool TryPeekContent(out int indent)
     {
@@ -91,7 +101,7 @@ public sealed class YamlSubsetReader
 
         int line = LineNumber;
         index++;
-        return ReadValue(content, indent, line);
+        return ReadEntryValue(content, indent - 1, line, sameIndentSequence: false);
     }
 
     private YamlMapping ReadMapping(int indent)
@@ -127,22 +137,134 @@ public sealed class YamlSubsetReader
         }
 
         index++;
-        string value = rest.Trim();
-        YamlNode node = value.Length == 0 || value[0] == '#'
-            ? ReadNestedValue(indent, line, sameIndentSequence: true)
-            : ReadValue(value, indent, line);
-        return new(key, node);
+        return new(key, ReadEntryValue(rest.Trim(), indent, line, sameIndentSequence: true));
+    }
+
+    private YamlNode ReadEntryValue(string value, int parentIndent, int line, bool sameIndentSequence)
+    {
+        if (value.Length == 0 || value[0] == '#')
+        {
+            return ReadNestedValue(parentIndent, line, sameIndentSequence);
+        }
+
+        return value[0] switch
+        {
+            '&' => ReadAnchored(value, parentIndent, line, sameIndentSequence),
+            '*' => ReadAlias(value, line),
+            _ => ReadValue(value, parentIndent, line),
+        };
+    }
+
+    private YamlNode ReadAnchored(string value, int parentIndent, int line, bool sameIndentSequence)
+    {
+        string name = TakeIndicatorName(value);
+        YamlNode node = ReadEntryValue(value[(name.Length + 1)..].Trim(), parentIndent, line, sameIndentSequence);
+        anchors[name] = node;
+        return node;
+    }
+
+    private YamlNode ReadAlias(string value, int line)
+    {
+        string name = TakeIndicatorName(value);
+        string after = value[(name.Length + 1)..].Trim();
+        if (after.Length > 0 && after[0] != '#')
+        {
+            throw new SyntaxDefinitionException(line, "unexpected text after the alias");
+        }
+
+        return anchors.TryGetValue(name, out YamlNode? node)
+            ? node
+            : throw new SyntaxDefinitionException(line, $"the alias '*{name}' names no anchor before it");
+    }
+
+    private static string TakeIndicatorName(string value)
+    {
+        int end = value.IndexOf(' ', StringComparison.Ordinal);
+        return value[1..(end < 0 ? value.Length : end)];
     }
 
     private YamlNode ReadValue(string value, int parentIndent, int line)
     {
-        if (value[0] is '|' or '>')
+        if (BlockScalarIndicators.Contains(value[0], StringComparison.Ordinal))
         {
             return new YamlScalar(YamlBlockScalarReader.Read(value, lines, ref index, parentIndent, line), line);
         }
 
-        return YamlInlineReader.Read(value, line);
+        if (QuoteIndicators.Contains(value[0], StringComparison.Ordinal))
+        {
+            return ReadClosedOverLines(value, line, skipsComments: false);
+        }
+
+        return FlowIndicators.Contains(value[0], StringComparison.Ordinal)
+            ? ReadClosedOverLines(value, line, skipsComments: true)
+            : YamlInlineReader.Read(FoldPlainContinuation(value, parentIndent), line);
     }
+
+    private YamlNode ReadClosedOverLines(string value, int line, bool skipsComments)
+    {
+        string text = value.TrimEnd(' ');
+        while (true)
+        {
+            try
+            {
+                return YamlInlineReader.Read(text, line);
+            }
+            catch (SyntaxDefinitionException) when (TryTakeContinuationLine(skipsComments, out string next))
+            {
+                text = Fold(text, next);
+            }
+        }
+    }
+
+    private bool TryTakeContinuationLine(bool skipsComments, out string next)
+    {
+        while (index < lines.Length)
+        {
+            next = lines[index++].Trim(' ');
+            if (!skipsComments || !next.StartsWith('#'))
+            {
+                return true;
+            }
+        }
+
+        next = "";
+        return false;
+    }
+
+    private string FoldPlainContinuation(string value, int parentIndent)
+    {
+        string text = value.TrimEnd(' ');
+        int blankLines = 0;
+        for (int next = index; next < lines.Length; next++)
+        {
+            string trimmed = lines[next].Trim(' ');
+            if (trimmed.Length == 0)
+            {
+                blankLines++;
+                continue;
+            }
+
+            if (!IsPlainContinuation(lines[next], trimmed, parentIndent))
+            {
+                break;
+            }
+
+            text = string.Concat(text, blankLines == 0 ? " " : new string('\n', blankLines), trimmed);
+            blankLines = 0;
+            index = next + 1;
+        }
+
+        return text;
+    }
+
+    private static bool IsPlainContinuation(string line, string trimmed, int parentIndent)
+        => line.Length - line.TrimStart(' ').Length > parentIndent
+            && trimmed[0] != '#'
+            && !IsSequenceItem(trimmed)
+            && !YamlInlineReader.TrySplitKey(trimmed, 0, out _, out _);
+
+    private static string Fold(string text, string next)
+        => next.Length == 0 ? text + "\n" : string.Concat(text, text.EndsWith('\n') ? "" : " ", next);
 
     private YamlNode ReadNestedValue(int parentIndent, int line, bool sameIndentSequence)
     {
@@ -188,13 +310,7 @@ public sealed class YamlSubsetReader
         int line = LineNumber;
         string afterDash = lines[index][(indent + 1)..];
         string item = afterDash.TrimStart(' ');
-        if (item.Length == 0 || item[0] == '#')
-        {
-            index++;
-            return ReadNestedValue(indent, line, sameIndentSequence: false);
-        }
-
-        if (IsSequenceItem(item) || YamlInlineReader.TrySplitKey(item, line, out _, out _))
+        if (item.Length > 0 && item[0] != '#' && (IsSequenceItem(item) || YamlInlineReader.TrySplitKey(item, line, out _, out _)))
         {
             int itemIndent = indent + 1 + afterDash.Length - item.Length;
             lines[index] = new string(' ', itemIndent) + item;
@@ -202,7 +318,7 @@ public sealed class YamlSubsetReader
         }
 
         index++;
-        return ReadValue(item, indent, line);
+        return ReadEntryValue(item.TrimEnd(' '), indent, line, sameIndentSequence: false);
     }
 
     private static bool IsSequenceItem(string content) => content == "-" || content.StartsWith("- ", StringComparison.Ordinal);

@@ -32,12 +32,13 @@ internal static class YamlValues
     public static IReadOnlyDictionary<int, IReadOnlyList<string>> ReadCaptures(YamlNode? node, string key)
     {
         Dictionary<int, IReadOnlyList<string>> captures = [];
-        if (node is null)
+        if (node is not YamlMapping mapping)
         {
+            // syntect reads captures only from a mapping and ignores any other value (Makefile's vpath rule).
             return captures;
         }
 
-        foreach (KeyValuePair<string, YamlNode> entry in RequireMapping(node, $"'{key}'").Entries)
+        foreach (KeyValuePair<string, YamlNode> entry in mapping.Entries)
         {
             if (!int.TryParse(entry.Key, NumberStyles.None, CultureInfo.InvariantCulture, out int group))
             {

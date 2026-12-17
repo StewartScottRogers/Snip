@@ -4,7 +4,7 @@ using System.Text;
 namespace Snip.Bat.Syntax.Definitions;
 
 /// <summary>Reads the part of a YAML line after a key or a sequence dash: a plain, single-quoted or
-/// double-quoted scalar, or a flow sequence or mapping closed on the same line.</summary>
+/// double-quoted scalar, or a flow sequence or mapping given as one text (the caller joins a value that spans lines).</summary>
 internal sealed class YamlInlineReader
 {
     private static readonly Dictionary<char, string> SimpleEscapes = new()
@@ -141,7 +141,7 @@ internal sealed class YamlInlineReader
     {
         if (!TryReadQuoted(out string value))
         {
-            throw Error("this quoted scalar is not closed on its line");
+            throw Error("this quoted scalar is not closed");
         }
 
         return new YamlScalar(value, line);
@@ -232,7 +232,7 @@ internal sealed class YamlInlineReader
     {
         if (!TryConsume(','))
         {
-            throw Error($"expected ',' or '{closer}': a flow collection must close on its line");
+            throw Error($"expected ',' or '{closer}': a flow collection must close");
         }
 
         SkipSpaces();
