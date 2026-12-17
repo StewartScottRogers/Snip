@@ -32,7 +32,7 @@ Measured in Documentation/Product/Upstreams/Ripgrep.md: a NUL byte makes a file 
 - Design and measurements in ADR-0035: `LineSearcher.Search(Stream)` returns lazy `SearchEvent`s (Match, Context, ContextBreak, BinaryData) in ripgrep's sink order; `LineReader` reads 64 KiB buffers and looks for a NUL in each read (Quit, Convert, None, plus `DetectBinaryInFirstBufferOnly` for the memory-mapped explicit-file case); `SearchInput` applies --max-bytes, BOM sniffing (a BOM overrides -E except `none`) and transcoding to UTF-8 with BCL encodings (CodePagesEncodingProvider); `SearchEncoding.FromLabel` reads WHATWG labels and throws `UnknownEncodingException` with rg's text.
 - Measured with the pinned rg 16.0.0: context, --passthru, -m with after-context (selected lines stay matches except under --passthru), --stop-on-nonmatch, --max-bytes 0/12/14, NUL offsets 3, 9 and 70012 in quit, convert and mmap modes, UTF-16LE/BE BOM files (offset 3), -E latin1, utf-16le, none, bogus, replacement.
 - The binary message text stays with the printer (ADR-0033); which BinaryDetection a file gets is BL-066's wiring.
-- Filed BL-075 for ISO-8859-10, -14, -16 and x-user-defined, which .NET has no decoder for.
+- Filed BL-081 for ISO-8859-10, -14, -16 and x-user-defined, which .NET has no decoder for.
 - Quality: Snip.Ripgrep.Searcher.UnitLibrary 100% line, 100% branch, worst CRAP 10, no failing member. CI on Linux and macOS: the tests use in-memory streams only, no paths or OS text, so they are platform-neutral.
 
 ## Log

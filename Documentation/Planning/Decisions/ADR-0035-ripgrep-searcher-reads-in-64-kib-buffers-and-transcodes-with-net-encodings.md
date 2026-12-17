@@ -38,12 +38,12 @@ that where a NUL byte is reported, and whether matches before it print, depends 
   `CodePagesEncodingProvider` (part of the shared framework), streamed through
   `Encoding.CreateTranscodingStream`. UTF-8 is never transcoded, as ripgrep passes it through. The
   WHATWG label table lives in `EncodingLabels`, without the replacement encoding's labels, which ripgrep
-  refuses. ISO-8859-10, -14, -16 and x-user-defined have no .NET decoder; BL-075 builds them by hand.
+  refuses. ISO-8859-10, -14, -16 and x-user-defined have no .NET decoder; BL-081 builds them by hand.
 - `--max-bytes` cuts the raw bytes before the byte-order mark is sniffed and before transcoding.
 
 ## Consequences
 
 The buffer boundaries match ripgrep's for raw files. For transcoded files the transcoding stream's own
 reads decide where a NUL is first seen; a NUL survives transcoding only when the text holds U+0000, so
-the difference is not expected to show. Until BL-075 lands, the four encodings .NET lacks answer
+the difference is not expected to show. Until BL-081 lands, the four encodings .NET lacks answer
 `unknown encoding` where ripgrep searches.

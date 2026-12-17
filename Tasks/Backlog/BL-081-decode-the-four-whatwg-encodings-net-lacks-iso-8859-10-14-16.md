@@ -1,5 +1,5 @@
 ---
-id: BL-075
+id: BL-081
 title: Decode the four WHATWG encodings .NET lacks (ISO-8859-10, -14, -16, x-user-defined) for snip search -E
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-075 — Decode the four WHATWG encodings .NET lacks (ISO-8859-10, -14, -16, x-user-defined) for snip search -E
+# BL-081 — Decode the four WHATWG encodings .NET lacks (ISO-8859-10, -14, -16, x-user-defined) for snip search -E
 
 ## Goal
 
