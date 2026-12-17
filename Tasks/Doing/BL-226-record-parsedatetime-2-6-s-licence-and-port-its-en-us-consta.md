@@ -31,3 +31,4 @@ Ports pdt_locales/base.py and en_US.py (pdtLocale_en), __init__.py's _initSymbol
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 05cd8d8f 48ac280d abfc4037.
