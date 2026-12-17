@@ -30,3 +30,4 @@ Found by BL-057's quality run on 2026-12-17: `<>c.<.ctor>b__11_0()` at Original/
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 13491826 5ea3895a.
