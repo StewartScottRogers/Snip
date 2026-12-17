@@ -62,3 +62,4 @@ as one line.
 | [0047](ADR-0047-eza-options-follow-clap-as-measured-with-raw-values-and-an-injected-environment.md) | eza's options follow its parser as measured, keep values as given and read the environment through an injected lookup | Accepted | 2026-12-17 |
 | [0048](ADR-0048-bat-bundled-asset-licences-are-read-from-licence-files-and-readmes-and-in-tree-files-follow-their-source.md) | bat's bundled asset licences are read from licence files and READMEs, and in-tree files follow their source | Accepted | 2026-12-17 |
 | [0049](ADR-0049-fzf-filter-ranks-by-the-backtraced-match-and-reads-whole-input.md) | fzf's filter ranks by the backtraced match and reads the whole input first | Accepted | 2026-12-17 |
+| [0046](ADR-0046-bat-decorations-are-a-per-input-printer-over-measured-layout.md) | bat's decorations are a per-input printer over measured layout | Accepted | 2026-12-17 |
