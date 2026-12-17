@@ -69,3 +69,4 @@ as one line.
 | [0054](ADR-0054-eza-colours-are-a-key-to-style-table-written-with-ezas-infix-escapes.md) | eza's colours are a key-to-style table written with eza's infix escapes | Accepted | 2026-12-17 |
 | [0044](ADR-0044-gdu-analysis-selects-and-orders-the-listing-as-entries-before-formatting.md) | gdu's analysis selects and orders the listing as entries before formatting | Accepted | 2026-12-17 |
 | [0055](ADR-0055-eza-grid-fits-the-most-columns-and-one-line-only-at-the-widest-cell.md) | eza's grid fits the most columns, and one line only when the widest cell fits every slot | Accepted | 2026-12-17 |
+| [0054](ADR-0054-bat-themes-are-embedded-as-bats-build-leaves-them.md) | bat's themes are embedded as bat's build leaves them, and chosen with no terminal to ask | Accepted | 2026-12-17 |
