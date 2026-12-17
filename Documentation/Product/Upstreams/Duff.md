@@ -1,0 +1,121 @@
+# duff (`snip duplicates`)
+
+Upstream: <https://github.com/elmindreda/duff>, pinned at 0.5.2 in `UpstreamVersions.json`.
+
+## Licence
+
+duff is under the zlib/libpng licence, confirmed at tag 0.5.2 on 2026-12-17 from:
+
+- `COPYING`: "duff - Duplicate file finder / Copyright (c) 2005 Camilla Berglund
+  <elmindreda@elmindreda.org>", followed by the zlib/libpng licence text.
+- `README`, "License and copyright": "Duff is licensed under the zlib/libpng license."
+- The header of every `src/duff*.c` file, which repeats the licence.
+
+`src/sha1.c`, `sha256.c`, `sha384.c` and `sha512.c` come from sha-asaddi, "Copyright (c)
+2001-2003 Allan Saddi", under a BSD-2-Clause licence. Snip uses `System.Security.Cryptography`
+for the digests and takes nothing from those files. GitHub's licence detection reports
+`NOASSERTION` because the licence sits in `COPYING`, a name it does not recognise.
+
+The attribution Snip ships is in `Original/Duff/Snip.Duff.UnitLibrary/CLAUDE.md`.
+
+## How the port is made
+
+**The port may read duff's source** and translate it to C#. The zlib licence allows altered
+versions that are plainly marked as altered and keep the notice. duff publishes no release
+binary (ADR-0015) and this repository builds no C, so there is no pinned binary to measure: the
+inventory below is read from the 0.5.2 source tag (`src/duff.c`, `src/duffutil.c`,
+`src/duffdriver.c`, `man/duff.1`), and that tag's code is the oracle until a binary built from it
+exists (ADR-0032). duff's differential tests end Inconclusive.
+
+## Invocation
+
+`duff [-0HLPaepqrtz] [-d function] [-f format] [-l size] [file ...]`, `duff -h`, `duff -v`.
+Options are parsed with POSIX `getopt` and the string `0HLPad:ef:hl:pqrtvz`: single-letter
+options, bundled (`-rz`), an argument attached or separate (`-dsha256`, `-d sha256`), and parsing
+stops at the first operand or `--`. With no file operand, duff reads file names from standard
+input, one per line (or null-terminated with `-0`), trailing slashes removed.
+
+## Options
+
+| Option | duff 0.5.2 behaviour |
+|---|---|
+| `-0` | Read file names from stdin and write them terminated by a null character, not a newline. |
+| `-H` | Follow symbolic links to directories named on the command line. |
+| `-L` | Follow all symbolic links to directories. |
+| `-P` | Follow no symbolic links (the default). The last of `-H`, `-L`, `-P` wins. |
+| `-a` | Include hidden files (names starting with `.`) when searching recursively. |
+| `-d function` | Digest: `sha1` (default), `sha256`, `sha384` or `sha512`, compared case-insensitively. Anything else: `duff: <arg> is not a supported digest function` on stderr, exit 1. |
+| `-e` | Excess mode: list all but one file of each cluster, with no cluster headers. |
+| `-f format` | Cluster header format. `%n` file count, `%i` cluster index (from 1), `%s` size in bytes, `%d` or `%c` digest in lower-case hex, `%%` a percent sign; any other `%` followed by a printable or space character prints as written. Default `%n files in cluster %i (%s bytes, digest %d)`, or `%n files in cluster %i (%s bytes)` with `-t`. |
+| `-h` | Print usage and the bug report line on stdout, exit 0. |
+| `-l size` | Minimum file size that turns on sampling (comparing a 4096-byte sample before the full digest). Default 0. A value `strtoull` cannot read prints the warning `duff: Ignoring invalid sample limit <arg>` and keeps the default. |
+| `-p` | Physical mode: files that are hard links to the same inode are not reported as duplicates. |
+| `-q` | Quiet: suppress warnings and error messages. |
+| `-r` | Search directories named as operands recursively; without it a directory operand is skipped with the warning `duff: <path> is a directory; skipping`. Other non-regular files (symbolic link not followed, named pipe, device, socket) are skipped with a warning of the same form. |
+| `-t` | Thorough: compare files byte by byte instead of trusting the digest. With a `-f` format that uses `%d`, duff prints `duff: Digest (%d) is not calculated in thorough mode (-t)` and exits 1. |
+| `-v` | Print the version (`duff 0.5.2`) and copyright lines on stdout, exit 0. |
+| `-z` | Do not report empty files. |
+| any other | Print usage and the bug report line on stdout, exit 1 (`getopt` writes its own diagnostic to stderr first). |
+
+`-h` prints exactly:
+
+```
+Usage: duff [-0HLPaepqrtz] [-d function] [-f format] [-l size] [file ...]
+       duff -h
+       duff -v
+Options:
+  -0  read and write file names terminated by a null character
+  -H  follow symbolic links to directories on the command line
+  -L  follow all symbolic links to directories
+  -P  do not follow any symbolic links (default)
+  -a  include hidden files when searching recursively
+  -d  the message digest function to use: sha1 sha256 sha384 sha512
+  -e  excess mode; list all but one file from each cluster (no headers)
+  -f  format for cluster headers
+  -h  show this help
+  -l  the minimum size that activates sampling
+  -q  quiet; suppress warnings and error messages
+  -p  physical mode; do not report multiple links as duplicates
+  -r  search recursively through specified directories
+  -t  thorough; force byte-by-byte comparison of files
+  -v  show version information
+  -z  do not report empty files
+Report bugs to <elmindreda@elmindreda.org>
+```
+
+`-v` prints:
+
+```
+duff 0.5.2
+Copyright (c) 2005 Camilla Berglund <elmindreda@elmindreda.org>
+duff contains shaX-asaddi
+Copyright (c) 2001-2003 Allan Saddi <allan@saddi.com>
+```
+
+## Output
+
+For each cluster of files with identical contents, duff prints the header from `-f` and then
+each file name on its own line (or null-terminated with `-0`). With `-e` it prints every file of
+the cluster but one and no header. Warnings and errors go to stderr as `duff: <message>`.
+
+## Exit codes
+
+| Code | When |
+|---|---|
+| 0 | The run finished, whether or not duplicates were found; `-h`; `-v`. Warnings about unreadable files or skipped directories do not change it. |
+| 1 | An unknown option or a missing option argument, an unsupported `-d` digest, `%d` in a `-t` header format, or a fatal internal error (`error()` exits with `EXIT_FAILURE`). |
+
+## Environment variables
+
+duff reads no environment variable of its own. It calls `setlocale(LC_ALL, "")` and gettext, so
+`LC_ALL`, `LC_MESSAGES` and `LANG` select a translation of its messages when one is installed.
+Snip prints the untranslated English text, which is what duff prints in the C or POSIX locale and
+in any locale without a duff catalogue.
+
+## Parts
+
+| Library | Part |
+|---|---|
+| `Snip.Duff.Grouping.UnitLibrary` | Candidate grouping: buckets by size, `-z`, `-p`, sampling above `-l`, digests with `-d`, clusters. |
+| `Snip.Duff.Verification.UnitLibrary` | Byte-by-byte verification with `-t`, and the report: headers from `-f`, `-e`, `-0`. |
+| `Snip.Duff.UnitLibrary` | `DuffCommand`: getopt parsing, `-h`, `-v`, errors, operands or stdin names, `-r`, `-a`, `-H`/`-L`/`-P`, `-q`, exit codes. |
