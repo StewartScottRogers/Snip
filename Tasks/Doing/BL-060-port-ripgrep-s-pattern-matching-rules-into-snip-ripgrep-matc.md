@@ -31,3 +31,4 @@ Uses Snip.RustRegex (BL-057) for the default engine's syntax and its parse error
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 06ac4dcd 97ffe767 5970ef41.
