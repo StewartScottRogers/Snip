@@ -34,3 +34,4 @@ platform's lookup, BCL only.
 ## Log
 
 - 2026-12-16: Created.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 7a00c353 3bd4e1bd.
