@@ -4,7 +4,7 @@ title: Wire fd's owner filter (-o) into snip find on Linux and macOS
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-043]
+depends-on: [BL-043, BL-010, BL-013]
 touches: [Original/Fd/Snip.Fd.Options.UnitLibrary/OwnerValueParser.cs, Original/Fd/Snip.Fd.Options.UnitTests/OwnerValueParserTests.cs, Original/Fd/Snip.Fd.Options.UnitLibrary/FdOptionCatalogue.cs, Original/Fd/Snip.Fd.Options.UnitLibrary/FdOptions.cs, Original/Fd/Snip.Fd.UnitLibrary/FdCommand.cs]
 requirement: none
 created: 2026-12-16
@@ -30,8 +30,10 @@ BL-043 built `OwnerFilter.TryParse(text, IAccountLookup, out filter, out error)`
 ## Notes
 
 - Filed by BL-043, which ported the filter itself. `touches` names the likely files; widen it once the code shows where `--ai-help` and the walk's owner ids land.
+- 2026-12-16 (lane 2): Requeued before any code edit. `FdCommand.Run` still answers `NotYetPorted.Report` and nothing outside `Snip.Fd.Filters` builds a `FilterEntry` or `EntryFilter`, so `-o` has no walk to filter until BL-010 wires snip find; `snip --ai-help` does not exist until BL-013. Added both to `depends-on`.
 
 ## Log
 
 - 2026-12-16: Created.
 - 2026-12-16: Backlog -> Doing. Criteria at claim: 6d455d44 b0703bb0 8dc43bf0 58ece5a5.
+- 2026-12-16: Doing -> Backlog. Waits on BL-010 (snip find wiring, FdCommand still NotYetPorted) and BL-013 (snip --ai-help)
