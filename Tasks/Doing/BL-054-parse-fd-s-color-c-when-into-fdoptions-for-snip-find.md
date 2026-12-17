@@ -31,3 +31,4 @@ Filed by BL-045, which wires the colour into `snip find` and needs the parsed ch
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 8bfccf52 c5c078de 5d88817d.
