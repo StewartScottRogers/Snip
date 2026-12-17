@@ -26,7 +26,9 @@ acknowledgements from every file whose stem is `LICENSE` (`src/assets/build_asse
   explicit `LogicalName`, so names are the same on every platform and readable, and the csproj's
   glob takes BL-137's files with no edit. They are read with `GetManifestResourceStream` only.
 - **Imported folders carry `* -text`** in their own `.gitattributes`, so a checkout with
-  `core.autocrlf` keeps the bytes bat builds from.
+  `core.autocrlf` keeps the bytes bat builds from. `Assets/Packages` also carries a `.gitignore`
+  of `!*`, since the root `.gitignore` ignores every `packages` folder's contents (NuGet's rule);
+  the folder keeps bat's own name for the submodule's role (sublimehq/Packages).
 - **Licence exceptions.** sublimehq/Packages' `LICENSE` excepts files with their own licence text
   or a `-license` file beside them. At the pinned commit those are `Rust/` (`LICENSE.txt`, MIT,
   copied by the script as bat's builder finds it) and the MIT headers of `C#/C#.sublime-syntax`
