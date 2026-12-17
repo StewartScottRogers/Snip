@@ -32,7 +32,7 @@ Split from BL-174. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
   and registered at Miller's arity. `bytes` (and `string` of a bytes value) moved to BL-249, which
   waits on BL-248: Snip.Miller.Records has no bytes value kind, and Records is outside this task's
   touches and shared by every Miller lane. The first criterion is ticked on that basis.
-- Decided (ADR-0095): Go's strconv parsing and fmt verbs are ported by hand; `%_d` and `%_f` always
+- Decided (ADR-0107): Go's strconv parsing and fmt verbs are ported by hand; `%_d` and `%_f` always
   group as English (Miller reads LANG; a function reads no environment); a formatted float whose
   text inference calls an int is made a float from its value, which prints the same.
 - mlr also prints "mlr: unhandled format string ..." to stdout for a bad fmtnum format; snip gives

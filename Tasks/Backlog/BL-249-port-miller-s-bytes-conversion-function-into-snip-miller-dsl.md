@@ -18,7 +18,7 @@ snip's Miller DSL implements bytes() and string() of a bytes value as mlr 6.24.0
 
 ## Context
 
-Split from BL-192, which ported the rest of the conversion class (ADR-0095). pkg/bifs/types.go: bytes of a string or empty gives bytes, absent gives absent, anything else (error); strings.go: string of bytes reinterprets the bytes as UTF-8 text (string(bytes("abc")) is "abc", typed string). Register bytes in Conversion/ConversionFunctionRegistrar.cs and update its doc comment, which says bytes is not ported.
+Split from BL-192, which ported the rest of the conversion class (ADR-0107). pkg/bifs/types.go: bytes of a string or empty gives bytes, absent gives absent, anything else (error); strings.go: string of bytes reinterprets the bytes as UTF-8 text (string(bytes("abc")) is "abc", typed string). Register bytes in Conversion/ConversionFunctionRegistrar.cs and update its doc comment, which says bytes is not ported.
 
 ## Acceptance criteria
 

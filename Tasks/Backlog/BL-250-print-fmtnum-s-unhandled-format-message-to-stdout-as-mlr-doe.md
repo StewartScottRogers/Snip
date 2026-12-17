@@ -18,7 +18,7 @@ fmtnum and fmtifnum with a format that has no % or more than one print mlr's 'ml
 
 ## Context
 
-Found by BL-192 (ADR-0095). mlr's GetFormatter does fmt.Printf("mlr: %v\\n", err) on a bad format: fmtnum(17,"abc") prints 'mlr: unhandled format string "abc": no leading "%"' and then (error); fmtnum(17,"%d%d") prints '... needs no "%" after the first'. Miller caches formatters, so measure whether a second call with the same bad format prints again. MillerFunctionContext needs a standard-output seam the evaluator supplies.
+Found by BL-192 (ADR-0107). mlr's GetFormatter does fmt.Printf("mlr: %v\\n", err) on a bad format: fmtnum(17,"abc") prints 'mlr: unhandled format string "abc": no leading "%"' and then (error); fmtnum(17,"%d%d") prints '... needs no "%" after the first'. Miller caches formatters, so measure whether a second call with the same bad format prints again. MillerFunctionContext needs a standard-output seam the evaluator supplies.
 
 ## Acceptance criteria
 

@@ -1,4 +1,4 @@
-# ADR-0095: Miller's fmtnum ports Go's fmt verbs by hand
+# ADR-0107: Miller's fmtnum ports Go's fmt verbs by hand
 
 - Status: Accepted
 - Date: 2026-12-17
