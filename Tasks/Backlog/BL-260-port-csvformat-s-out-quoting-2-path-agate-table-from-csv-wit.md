@@ -1,5 +1,5 @@
 ---
-id: BL-257
+id: BL-260
 title: Port csvformat's --out-quoting 2 path (agate Table.from_csv with Number and Text inference)
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-257 — Port csvformat's --out-quoting 2 path (agate Table.from_csv with Number and Text inference)
+# BL-260 — Port csvformat's --out-quoting 2 path (agate Table.from_csv with Number and Text inference)
 
 ## Goal
 

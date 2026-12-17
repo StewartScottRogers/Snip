@@ -19,7 +19,7 @@ on ten other tasks, and no task ports agate's `Table`.
   writer is created as in csvkit (so a bad output dialect still ends with its `TypeError`), with
   `csvformat: -U 2 (--out-quoting 2) is not ported to snip yet` on standard error and exit 2, in
   the spirit of `NotYetPorted.Report`: nothing is described as working before it does.
-- BL-257 ports the table path over BL-209 and replaces that answer.
+- BL-260 ports the table path over BL-209 and replaces that answer.
 
 ## Consequences
 

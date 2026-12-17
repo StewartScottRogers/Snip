@@ -18,6 +18,6 @@ A C# translation of csvkit 2.2.0's `csvkit/utilities/csvformat.py` (MIT, see
 ## Rules
 
 - No csvkit binary runs in a lane (ADR-0066): every pinned output cites the source it was read from.
-- `-U 2` answers "not ported to snip yet" (exit 2) until BL-257 ports agate's table path (ADR-0114).
+- `-U 2` answers "not ported to snip yet" (exit 2) until BL-260 ports agate's table path (ADR-0114).
 - Input opening, codecs and the exception handler belong to `Snip.Csvkit.Arguments`; the CSV
   reader and writer to `Snip.Csvkit.Agate`.
