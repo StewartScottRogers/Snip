@@ -30,3 +30,4 @@ Found by BL-028: the format check fails with "error IMPORTS: Fix imports orderin
 ## Log
 
 - 2026-12-16: Created.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 29b2499a 3d836d5e.
