@@ -1,5 +1,5 @@
 ---
-id: BL-081
+id: BL-099
 title: Validate fzf's interactive option values in Snip.Fzf.Options
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-081 — Validate fzf's interactive option values in Snip.Fzf.Options
+# BL-099 — Validate fzf's interactive option values in Snip.Fzf.Options
 
 ## Goal
 

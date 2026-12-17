@@ -25,7 +25,7 @@ before the command line, and `SnipInvocation` has no environment seam.
 - The headless options land in typed fields; the interactive finder's options are kept as given in
   `InteractiveSettings`. Their simple values (integers, `--height`, `--min-height`, `--layout`,
   `--wrap`, label positions, `--id-nth`) are checked here with fzf's messages; the grammars of
-  `--color`, `--bind`, `--expect` keys, `--preview-window`, border styles and the rest are BL-081.
+  `--color`, `--bind`, `--expect` keys, `--preview-window`, border styles and the rest are BL-099.
 - `FzfOptionsParser.Parse` takes the environment lookup and the file reader as functions; the
   wiring (BL-079) passes the real ones. Errors carry fzf's prefixes: the file's path for an error in
   the file, `$FZF_DEFAULT_OPTS_FILE: open PATH: ERROR` when it cannot be read (the reader supplies
