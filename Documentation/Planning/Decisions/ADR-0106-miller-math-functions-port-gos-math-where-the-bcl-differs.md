@@ -1,4 +1,4 @@
-# ADR-0097: Miller's math functions port Go's math where the BCL differs, and draw from an injected random source
+# ADR-0106: Miller's math functions port Go's math where the BCL differs, and draw from an injected random source
 
 - Status: Accepted
 - Date: 2026-12-17

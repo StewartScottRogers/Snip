@@ -119,4 +119,4 @@ as one line.
 | [0103](ADR-0103-miller-higher-order-functions-port-gos-pdqsort-and-stop-through-an-exception.md) | Miller's higher-order functions port Go's pdqsort and stop through an exception | Accepted | 2026-12-17 |
 | [0104](ADR-0104-miller-type-assertions-throw-and-the-evaluator-adds-the-record-location.md) | Miller's type assertions throw, and the evaluator adds the record location | Accepted | 2026-12-17 |
 | [0105](ADR-0105-jq-writer-writes-lf-and-keeps-its-own-stack.md) | jq's writer writes LF, leaves text mode to the wiring and keeps its own stack | Accepted | 2026-12-17 |
-| [0097](ADR-0097-miller-math-functions-port-gos-math-where-the-bcl-differs.md) | Miller's math functions port Go's math where the BCL differs, and draw from an injected random source | Accepted | 2026-12-17 |
+| [0106](ADR-0106-miller-math-functions-port-gos-math-where-the-bcl-differs.md) | Miller's math functions port Go's math where the BCL differs, and draw from an injected random source | Accepted | 2026-12-17 |
