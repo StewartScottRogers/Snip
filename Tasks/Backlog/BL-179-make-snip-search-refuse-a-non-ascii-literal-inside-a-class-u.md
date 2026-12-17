@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Found in BL-073 (ADR-0077). Measured with rg 16.0.0: `rg --no-unicode -i '[é]e' file` prints
+Found in BL-073 (ADR-0078). Measured with rg 16.0.0: `rg --no-unicode -i '[é]e' file` prints
 `rg: regex parse error:` / `    (?:[é]e)` / `        ^` / `error: Unicode not allowed here` on stderr and exits 2;
 the same for `[ée]` and `[^ée]` (caret under the first non-ASCII member). Snip accepts the pattern. The error
 text goes through `RegexErrorText`/`RipgrepPatternException` in Snip.Ripgrep.Matcher.UnitLibrary. Measure the exact

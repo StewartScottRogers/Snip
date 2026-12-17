@@ -1,4 +1,4 @@
-# ADR-0077: ripgrep's --no-unicode folds case for ASCII letters only
+# ADR-0078: ripgrep's --no-unicode folds case for ASCII letters only
 
 - Status: Accepted
 - Date: 2026-12-17
