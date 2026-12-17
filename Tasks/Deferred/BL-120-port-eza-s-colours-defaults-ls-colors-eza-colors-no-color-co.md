@@ -28,8 +28,10 @@ eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza
 
 ## Notes
 
+- 2026-12-17 (lane 3): Split for size before any code. Measuring the pinned eza 0.23.5 showed three separable bodies of work: the default theme with a dozen file classes measured by extension plus the colour choice (BL-125); LS_COLORS/EZA_COLORS with every eza_colors(5) key (BL-126); and --color-scale, whose gradient mode emits 24-bit escapes relative to the listing's range by a formula still to be worked out from the binary (BL-127, the remainder, depending on the other two). The measurements are recorded in BL-125 and BL-127's Context. BL-097, BL-123 and BL-124 now depend on BL-125, BL-126 and BL-127 instead of BL-120; BL-122 (names) on BL-125 and BL-126 only, since --color-scale colours no name.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 70d4d0c9 1c52460d 4ecbba08.
+- 2026-12-17: Doing -> Deferred. Split into BL-125, BL-126, BL-127

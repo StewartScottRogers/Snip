@@ -4,7 +4,7 @@ title: Compose Snip.Eza.Render's names, colours and layouts into one renderer th
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-092, BL-120, BL-121, BL-122, BL-123]
+depends-on: [BL-092, BL-125, BL-126, BL-127, BL-121, BL-122, BL-123]
 touches: [Original/Eza/Snip.Eza.Render.UnitLibrary/EntryListRenderer.cs, Original/Eza/Snip.Eza.Render.UnitLibrary/RenderSettings.cs, Original/Eza/Snip.Eza.Render.UnitTests/Rendering, Original/Eza/Snip.Eza.Render.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-17

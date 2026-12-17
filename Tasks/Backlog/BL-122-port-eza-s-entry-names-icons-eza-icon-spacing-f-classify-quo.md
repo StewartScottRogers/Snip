@@ -4,7 +4,7 @@ title: Port eza's entry names (--icons, EZA_ICON_SPACING, -F/--classify, quoting
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-092, BL-120]
+depends-on: [BL-092, BL-125, BL-126]
 touches: [Original/Eza/Snip.Eza.Render.UnitLibrary/Names, Original/Eza/Snip.Eza.Render.UnitTests/Names]
 requirement: none
 created: 2026-12-17

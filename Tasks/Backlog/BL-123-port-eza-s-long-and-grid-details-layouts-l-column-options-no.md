@@ -4,7 +4,7 @@ title: Port eza's long and grid-details layouts (-l, column options, --no-* supp
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-092, BL-120, BL-121]
+depends-on: [BL-092, BL-125, BL-126, BL-127, BL-121]
 touches: [Original/Eza/Snip.Eza.Render.UnitLibrary/Long, Original/Eza/Snip.Eza.Render.UnitTests/Long]
 requirement: none
 created: 2026-12-17
