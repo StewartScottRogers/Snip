@@ -4,7 +4,7 @@ title: Compute eza's --git-repos and --git-repos-no-status columns in Snip.Eza.G
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-100, BL-101, BL-102]
+depends-on: [BL-104, BL-101, BL-102]
 touches: [Original/Eza/Snip.Eza.Git.UnitLibrary/Repos, Original/Eza/Snip.Eza.Git.UnitTests/Repos]
 requirement: none
 created: 2026-12-17
@@ -20,7 +20,7 @@ Snip.Eza.Git gives each directory eza 0.23.5's --git-repos column (repository st
 
 eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza's or exa's source; work only from the pinned eza 0.23.5 binary's behaviour and its documentation. The binary decides the right answer (ADR-0002); measure before pinning output. BCL only: no git library and no git child process. Tests build repositories in a temporary directory by writing .git files directly, so they stay unit tests (System.IO.Compression.ZLibStream writes and reads zlib). Split from BL-093.
 
-Builds on BL-100 (HEAD, branch) and BL-102 (whether a repository has any change). Put the code in Repos/ and its tests in the test project's Repos/. Last part of BL-093's split: when this is Done, BL-093's work is complete.
+Builds on BL-104 (HEAD, branch) and BL-102 (whether a repository has any change). Put the code in Repos/ and its tests in the test project's Repos/. Last part of BL-093's split: when this is Done, BL-093's work is complete.
 
 Measured on 2026-12-17 with the pinned eza 0.23.5 (eza.exe, Windows x64, `[+git]`) for BL-093, `-l --git --no-time --no-user --no-filesize --no-permissions`, from Git Bash with MSYS_NO_PATHCONV=1, fixture repositories built with git in a temporary directory, `-l --git-repos`:
 - A directory that is the root of a repository: state, space, branch padded to the widest branch in the listing, space, name. Clean "|" (ESC[32m with --color=always); changed (untracked, modified or staged) "+"; a repository with only ignored untracked files is clean "|". Branch name in ESC[32m; a detached HEAD shows "HEAD" in ESC[33m; an unborn branch (no commits) shows "-".

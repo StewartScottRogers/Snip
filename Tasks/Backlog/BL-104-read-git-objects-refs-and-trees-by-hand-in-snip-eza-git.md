@@ -1,5 +1,5 @@
 ---
-id: BL-100
+id: BL-104
 title: Read git objects, refs and trees by hand in Snip.Eza.Git
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-100 — Read git objects, refs and trees by hand in Snip.Eza.Git
+# BL-104 — Read git objects, refs and trees by hand in Snip.Eza.Git
 
 ## Goal
 
