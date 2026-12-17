@@ -31,3 +31,4 @@ Shared layer (ADR-0004) used by fd, ripgrep, eza, gdu and duff. System.IO enumer
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: cc1ec5c4 c4908656 c73dfc7b.
