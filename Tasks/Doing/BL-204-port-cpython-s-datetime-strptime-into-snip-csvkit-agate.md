@@ -30,3 +30,4 @@ csvkit's --date-format and --datetime-format reach agate's Date.cast and DateTim
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 77997aa9 abfc4037.
