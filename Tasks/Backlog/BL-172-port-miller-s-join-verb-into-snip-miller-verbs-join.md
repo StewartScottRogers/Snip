@@ -4,7 +4,7 @@ title: Port Miller's join verb into Snip.Miller.Verbs.Join
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-166]
+depends-on: [BL-178]
 touches: [Original/Miller/Snip.Miller.Verbs.Join.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Join.UnitTests]
 requirement: none
 created: 2026-12-17

@@ -4,7 +4,7 @@ title: Port Miller's stats verbs into Snip.Miller.Verbs.Stats
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-166]
+depends-on: [BL-178]
 touches: [Original/Miller/Snip.Miller.Verbs.Stats.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Stats.UnitTests]
 requirement: none
 created: 2026-12-17

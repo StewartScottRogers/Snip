@@ -4,7 +4,7 @@ title: Port Miller's record readers and writers into Snip.Miller.Formats
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-166]
+depends-on: [BL-178]
 touches: [Original/Miller/Snip.Miller.Formats.UnitLibrary, Original/Miller/Snip.Miller.Formats.UnitTests]
 requirement: none
 created: 2026-12-17

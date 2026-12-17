@@ -4,7 +4,7 @@ title: Port Miller's DSL built-in functions into Snip.Miller.Dsl.Functions
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-166]
+depends-on: [BL-178]
 touches: [Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary, Original/Miller/Snip.Miller.Dsl.Functions.UnitTests]
 requirement: none
 created: 2026-12-17

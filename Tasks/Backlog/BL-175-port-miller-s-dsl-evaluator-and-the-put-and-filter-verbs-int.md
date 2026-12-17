@@ -4,7 +4,7 @@ title: Port Miller's DSL evaluator and the put and filter verbs into Snip.Miller
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-166, BL-173, BL-174]
+depends-on: [BL-178, BL-173, BL-174]
 touches: [Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary, Original/Miller/Snip.Miller.Dsl.Evaluator.UnitTests]
 requirement: none
 created: 2026-12-17

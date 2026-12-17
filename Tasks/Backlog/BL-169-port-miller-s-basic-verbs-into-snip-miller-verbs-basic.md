@@ -4,7 +4,7 @@ title: Port Miller's basic verbs into Snip.Miller.Verbs.Basic
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-166]
+depends-on: [BL-178]
 touches: [Original/Miller/Snip.Miller.Verbs.Basic.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Basic.UnitTests]
 requirement: none
 created: 2026-12-17

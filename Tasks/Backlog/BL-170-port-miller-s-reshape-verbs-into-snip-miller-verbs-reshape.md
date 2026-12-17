@@ -4,7 +4,7 @@ title: Port Miller's reshape verbs into Snip.Miller.Verbs.Reshape
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-166]
+depends-on: [BL-178]
 touches: [Original/Miller/Snip.Miller.Verbs.Reshape.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Reshape.UnitTests]
 requirement: none
 created: 2026-12-17

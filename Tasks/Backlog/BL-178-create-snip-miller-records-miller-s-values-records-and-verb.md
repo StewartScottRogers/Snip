@@ -1,5 +1,5 @@
 ---
-id: BL-166
+id: BL-178
 title: Create Snip.Miller.Records: Miller's values, records and verb contract
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-166 — Create Snip.Miller.Records: Miller's values, records and verb contract
+# BL-178 — Create Snip.Miller.Records: Miller's values, records and verb contract
 
 ## Goal
 

@@ -4,7 +4,7 @@ title: Port Miller's main flags into Snip.Miller.Options
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-166]
+depends-on: [BL-178]
 touches: [Original/Miller/Snip.Miller.Options.UnitLibrary, Original/Miller/Snip.Miller.Options.UnitTests]
 requirement: none
 created: 2026-12-17
