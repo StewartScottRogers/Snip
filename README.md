@@ -9,9 +9,9 @@ options, the same output bytes, the same exit codes.
 Snip is the tool the **Snippy** cookbook (https://snippy.ohreallymedia.com/) teaches, from
 [Oh Really Media](https://www.ohreallymedia.com/). Its sibling is Surly, which teaches surl and Curl.
 
-> **Status: just started.** The solution, hosts and tooling exist; no subcommand is ported yet.
-> Every subcommand currently answers `not yet ported` with exit code 2. The first milestone is
-> `snip find` end to end (ADR-0005).
+> **Status: early.** `snip find` (fd), `snip duplicates` (duff) and `snip fuzzy` (fzf's filter
+> mode) are ported; every other subcommand answers `not yet ported` with exit code 2.
+> `snip --ai-help` says which is which.
 
 | Command | Ports | Upstream | Library package |
 | --- | --- | --- | --- |
@@ -44,6 +44,22 @@ The versions each port is measured against are pinned in [`UpstreamVersions.json
 dotnet build
 dotnet test --filter "TestCategory!=Integration"
 ```
+
+## For AI agents
+
+Start from one address and find everything:
+
+- [`llms.txt`](https://stewartscottrogers.github.io/Snip/llms.txt): a short map of every resource, for a language model.
+- [`resources.json`](https://github.com/StewartScottRogers/Snip/releases/download/preview/resources.json): every file in the release with `url`, `sha256`, `size`, `kind`, `platform` and how to use it. Pick by `kind` and `platform`.
+- [MCP setup](https://stewartscottrogers.github.io/Snip/mcp/): configuration for each MCP client. `snip-mcp` serves one tool per subcommand over stdio.
+- `snip --ai-help`: Markdown help for agents, built into the binary. It lists each subcommand with its upstream and whether it is ported yet.
+
+```sh
+snip --ai-help        # lists the subcommands and which are ported
+snip --ai-help find   # one subcommand, as Markdown
+```
+
+## Showcase
 
 ### [▶ Watch in 4K, full screen](https://stewartscottrogers.github.io/Snip/)
 

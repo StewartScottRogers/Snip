@@ -2,7 +2,7 @@
 
 Snip is one .NET command line for files and data, `snip`, being ported to C# on .NET 10 from ten upstream tools. Each subcommand is to take its upstream's own options and give its upstream's output bytes and exit codes: `snip find` (fd), `snip search` (ripgrep), `snip fuzzy` (fzf), `snip duplicates` (duff), `snip disk` (gdu), `snip list` (eza), `snip view` (bat), `snip csv` (csvkit), `snip json` (jq) and `snip data` (Miller). Snip never touches the network. It is the tool the Snippy cookbook (https://snippy.ohreallymedia.com/) teaches.
 
-Status: none of the subcommands is ported yet. `snip --help` lists them and `snip --version` prints the version; every subcommand writes "snip <command>: not yet ported from <upstream>." to standard error and exits 2. The MCP server `snip-mcp` works and lists one tool per subcommand, but each call answers the same way until that subcommand is ported. Do not rely on Snip to do any of the upstream tools' work yet.
+Status: early. `snip find` (fd), `snip duplicates` (duff) and `snip fuzzy` (fzf's filter mode) are ported; every other subcommand writes "snip <command>: not yet ported from <upstream>." to standard error and exits 2. `snip --ai-help` lists the subcommands and says which are ported. The MCP server `snip-mcp` lists one tool per subcommand; a call to one not yet ported answers the same way. Do not rely on Snip for the other upstream tools' work yet.
 
 Everything below is a file of the rolling `preview` pre-release on GitHub, rebuilt from master on every merge; start from `resources.json`, which lists every file with its URL, SHA-256, size and one line on how to use it.
 
