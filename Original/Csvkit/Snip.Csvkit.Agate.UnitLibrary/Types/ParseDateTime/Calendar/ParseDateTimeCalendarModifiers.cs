@@ -20,7 +20,7 @@ public sealed partial class ParseDateTimeCalendar
     /// <summary>
     /// Gets or sets <c>self.parse(s, sourceTime, VERSION_CONTEXT_STYLE)</c> as <c>_evalModifier</c> calls
     /// it: the value and the sub-parse's context. <c>Calendar.parse</c> is ported by BL-231, which sets
-    /// this to it (ADR-0110); until then it raises <c>NotImplementedError</c>, and tests set their own.
+    /// this to it (ADR-0118); until then it raises <c>NotImplementedError</c>, and tests set their own.
     /// </summary>
     internal Func<string, PythonStructTime?, (PythonStructTime Value, ParseDateTimeContext Context)> NestedParse { get; set; } =
         static (_, _) => throw new PythonException("NotImplementedError", "Calendar.parse is not ported yet (BL-231)");

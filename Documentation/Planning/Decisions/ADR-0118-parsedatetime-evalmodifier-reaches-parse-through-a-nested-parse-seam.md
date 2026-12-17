@@ -1,4 +1,4 @@
-# ADR-0110: parsedatetime's _evalModifier reaches Calendar.parse through a nested-parse seam
+# ADR-0118: parsedatetime's _evalModifier reaches Calendar.parse through a nested-parse seam
 
 Status: Accepted. Decided by Claude under Stewart's delegation, 2026-12-17 (BL-230).
 
