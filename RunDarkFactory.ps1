@@ -35,6 +35,11 @@
     never touched. The file is checked at each sound, so creating or deleting it reaches a
     shift that is already running, and -QuietAlarm is then not needed.
     -TestAudioOff proves it without playing a sound.
+
+    While %LOCALAPPDATA%\Snip\no-next-shift exists (Stewart's stop switch for -Continuous),
+    a shift handed over by the one before it writes one trace line, closes its own tab and
+    exits, so a continuous run ends after the shift that is running. A shift started by hand
+    still runs. Delete the file to let -Continuous hand over again.
     -TestPlatform proves the PowerShell executable and data folder the factory picks for this OS.
 
     KEEPING THE BOARD MOVING
