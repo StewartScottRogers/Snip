@@ -89,3 +89,4 @@ as one line.
 | [0073](ADR-0073-gdu-filters-tell-the-scanner-whether-files-are-filtered.md) | gdu's filters tell the scanner whether files are filtered and whether file-less directories are hidden | Accepted | 2026-12-17 |
 | [0074](ADR-0074-eza-tree-and-recurse-walk-one-argument-over-a-directory-source.md) | eza's --tree and --recurse walk one argument over a directory source | Accepted | 2026-12-17 |
 | [0075](ADR-0075-miller-parts-share-one-records-library.md) | Miller's parts share one records library, Snip.Miller.Records | Accepted | 2026-12-17 |
+| [0074](ADR-0074-eza-long-and-grid-details-layouts-follow-measured-widths.md) | eza's long and grid-details layouts follow the measured widths | Accepted | 2026-12-17 |
