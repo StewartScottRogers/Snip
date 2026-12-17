@@ -1,5 +1,5 @@
 ---
-id: BL-121
+id: BL-130
 title: Match Go RE2 syntax and error texts in gdu's ignore patterns (Snip.Gdu.Scanner Filters)
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-121 — Match Go RE2 syntax and error texts in gdu's ignore patterns (Snip.Gdu.Scanner Filters)
+# BL-130 — Match Go RE2 syntax and error texts in gdu's ignore patterns (Snip.Gdu.Scanner Filters)
 
 ## Goal
 

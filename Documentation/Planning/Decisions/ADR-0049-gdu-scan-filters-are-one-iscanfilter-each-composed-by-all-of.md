@@ -28,10 +28,10 @@ size and time judged after a symlink is followed). ADR-0043 gave `Snip.Gdu.Scann
   `TranslateGitignorePattern`; gdu's tail matching is only a faster way to match the same
   patterns, so it is not ported. `Shared/Ignore` is not used: gdu's translation differs from git's.
 - Patterns compile with .NET's `Regex`, anchored with `\z` (Go's `$` does not match before a
-  final newline). RE2's exact syntax and error texts are left to BL-121.
+  final newline). RE2's exact syntax and error texts are left to BL-130.
 - "Now" and the local time zone are parameters, so tests pin gdu's measured answers.
 
 ## Consequences
 
 - The filters only decide; sizes of directories emptied by filtering, and `--min-size` leaving
-  out directories without a kept file, are totals or report work (BL-120).
+  out directories without a kept file, are totals or report work (BL-129).

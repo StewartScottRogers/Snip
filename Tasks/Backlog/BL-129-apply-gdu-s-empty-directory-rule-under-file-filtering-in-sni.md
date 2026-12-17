@@ -1,5 +1,5 @@
 ---
-id: BL-120
+id: BL-129
 title: Apply gdu's empty-directory rule under file filtering in Snip.Gdu.Scanner's totals
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-120 — Apply gdu's empty-directory rule under file filtering in Snip.Gdu.Scanner's totals
+# BL-129 — Apply gdu's empty-directory rule under file filtering in Snip.Gdu.Scanner's totals
 
 ## Goal
 
