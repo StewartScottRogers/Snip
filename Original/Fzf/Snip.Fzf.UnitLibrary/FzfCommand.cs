@@ -1,12 +1,36 @@
 using Snip.Command.Abstractions;
+using Snip.Fzf.Options;
 
 namespace Snip.Fzf;
 
 /// <summary>
 /// <c>snip fuzzy</c>: rank lines by fuzzy match against a query. Ported from fzf (https://github.com/junegunn/fzf).
+/// The headless mode, <c>-f</c>/<c>--filter</c>, runs for real; the interactive finder, <c>--man</c> and the shell
+/// integration scripts answer as not yet ported.
 /// </summary>
 public sealed class FzfCommand : ISnipCommand
 {
+    /// <summary>The line fzf 0.76.0's <c>--version</c> prints, without its newline.</summary>
+    internal const string VersionLine = "0.76.0 (96b2a980)";
+
+    private readonly Func<string, string?> readEnvironmentVariable;
+    private readonly Func<string, FzfDefaultOptionsFile> readDefaultOptionsFile;
+
+    /// <summary>Creates the command over the process's environment and the real disk.</summary>
+    public FzfCommand()
+        : this(Environment.GetEnvironmentVariable, FzfDiskDefaultOptionsFile.Read)
+    {
+    }
+
+    /// <summary>Creates the command over the given environment and default options file reader.</summary>
+    /// <param name="readEnvironmentVariable">Reads <c>FZF_DEFAULT_OPTS</c> and <c>FZF_DEFAULT_OPTS_FILE</c>.</param>
+    /// <param name="readDefaultOptionsFile">Reads the file <c>FZF_DEFAULT_OPTS_FILE</c> names.</param>
+    internal FzfCommand(Func<string, string?> readEnvironmentVariable, Func<string, FzfDefaultOptionsFile> readDefaultOptionsFile)
+    {
+        this.readEnvironmentVariable = readEnvironmentVariable;
+        this.readDefaultOptionsFile = readDefaultOptionsFile;
+    }
+
     /// <inheritdoc/>
     public string Name => "fuzzy";
 
@@ -17,5 +41,37 @@ public sealed class FzfCommand : ISnipCommand
     public UpstreamReference Upstream { get; } = new("fzf", new Uri("https://github.com/junegunn/fzf"));
 
     /// <inheritdoc/>
-    public int Run(SnipInvocation invocation) => NotYetPorted.Report(this, invocation);
+    public bool IsPorted => true;
+
+    /// <inheritdoc/>
+    public string AiHelp => FzfAiHelp.Text;
+
+    /// <inheritdoc/>
+    public int Run(SnipInvocation invocation)
+    {
+        ArgumentNullException.ThrowIfNull(invocation);
+        FzfOptionsParseResult parsed = FzfOptionsParser.Parse(invocation.Arguments, readEnvironmentVariable, readDefaultOptionsFile);
+        if (parsed.Options is not { } options)
+        {
+            invocation.Error.Write(parsed.ErrorMessage + "\n");
+            return FzfOptionsParseResult.ErrorExitCode;
+        }
+
+        if (options.ShowHelp)
+        {
+            invocation.Output.Write(FzfHelpText.Text);
+            return SnipExitCodes.Success;
+        }
+
+        if (options.ShowVersion)
+        {
+            invocation.Output.Write(VersionLine + "\n");
+            return SnipExitCodes.Success;
+        }
+
+        // ISnipCommand.Run is synchronous; the filter reads and writes only in-memory buffers, so waiting cannot deadlock.
+        return FzfFilterMode.Handles(options)
+            ? FzfFilterMode.RunAsync(options, invocation).GetAwaiter().GetResult()
+            : NotYetPorted.Report(this, invocation);
+    }
 }
