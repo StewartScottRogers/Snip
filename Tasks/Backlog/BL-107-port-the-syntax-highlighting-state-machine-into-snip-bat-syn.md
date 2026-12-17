@@ -18,7 +18,7 @@ Snip.Bat.Syntax turns lines of text into scope-stacked tokens as syntect does: t
 
 ## Context
 
-bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its own Rust source at tag v0.27.0 may be read and translated, but its bundled syntaxes and themes only after each one's licence is recorded (ADR-0043). The pinned bat 0.27.0 binary decides the right answer (ADR-0002): measure before pinning. BCL only. Scope is bat with standard output not a terminal (ADR-0043, Original/Bat/Snip.Bat.UnitLibrary/CLAUDE.md). Translate syntect's src/parsing/parser.rs (MIT). Output is a list of (text, scope stack operations) per line that the Themes part styles. Tests use definitions written for the tests. Code in Highlighting, tests in Highlighting.
+bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its own Rust source at tag v0.27.0 may be read and translated, but its bundled syntaxes and themes only after each one's licence is recorded (ADR-0044). The pinned bat 0.27.0 binary decides the right answer (ADR-0002): measure before pinning. BCL only. Scope is bat with standard output not a terminal (ADR-0044, Original/Bat/Snip.Bat.UnitLibrary/CLAUDE.md). Translate syntect's src/parsing/parser.rs (MIT). Output is a list of (text, scope stack operations) per line that the Themes part styles. Tests use definitions written for the tests. Code in Highlighting, tests in Highlighting.
 
 ## Acceptance criteria
 

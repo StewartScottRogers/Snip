@@ -1,4 +1,4 @@
-# ADR-0043: The bat port starts with output not to a terminal, and takes bat's bundled syntaxes and themes one licence at a time
+# ADR-0044: The bat port starts with output not to a terminal, and takes bat's bundled syntaxes and themes one licence at a time
 
 - Status: Accepted
 - Date: 2026-12-17

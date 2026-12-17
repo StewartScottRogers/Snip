@@ -18,7 +18,7 @@ Snip.Bat.Themes reads a .tmTheme file, resolves the style of a scope stack by Te
 
 ## Context
 
-bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its own Rust source at tag v0.27.0 may be read and translated, but its bundled syntaxes and themes only after each one's licence is recorded (ADR-0043). The pinned bat 0.27.0 binary decides the right answer (ADR-0002): measure before pinning. BCL only. Scope is bat with standard output not a terminal (ADR-0043, Original/Bat/Snip.Bat.UnitLibrary/CLAUDE.md). Translate syntect's src/highlighting (theme.rs, theme_set.rs, selector matching; MIT) and bat's src/terminal.rs. Read the plist XML with System.Xml. Bat.md's Colour section: grid \\e[38;2;131;148;150m, Monokai Extended text \\e[38;2;248;248;242m, 8-bit \\e[38;5;231m with COLORTERM empty. Tests use themes written for the tests. Code in Engine, tests in Engine.
+bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its own Rust source at tag v0.27.0 may be read and translated, but its bundled syntaxes and themes only after each one's licence is recorded (ADR-0044). The pinned bat 0.27.0 binary decides the right answer (ADR-0002): measure before pinning. BCL only. Scope is bat with standard output not a terminal (ADR-0044, Original/Bat/Snip.Bat.UnitLibrary/CLAUDE.md). Translate syntect's src/highlighting (theme.rs, theme_set.rs, selector matching; MIT) and bat's src/terminal.rs. Read the plist XML with System.Xml. Bat.md's Colour section: grid \\e[38;2;131;148;150m, Monokai Extended text \\e[38;2;248;248;242m, 8-bit \\e[38;5;231m with COLORTERM empty. Tests use themes written for the tests. Code in Engine, tests in Engine.
 
 ## Acceptance criteria
 

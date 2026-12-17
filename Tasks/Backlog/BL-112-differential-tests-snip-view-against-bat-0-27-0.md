@@ -18,7 +18,7 @@ Snip.Conformance.Bat.IntegrationTests runs snip view and the pinned bat 0.27.0 o
 
 ## Context
 
-bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its own Rust source at tag v0.27.0 may be read and translated, but its bundled syntaxes and themes only after each one's licence is recorded (ADR-0043). The pinned bat 0.27.0 binary decides the right answer (ADR-0002): measure before pinning. BCL only. Scope is bat with standard output not a terminal (ADR-0043, Original/Bat/Snip.Bat.UnitLibrary/CLAUDE.md). As Conformance/Fd does. Pass --terminal-width and set COLORTERM explicitly in every coloured case so the output does not depend on the console. OS error text differs by platform (Bat.md, a directory): pin each platform or record it. Usage lines name the executable (bat.exe vs snip): a known difference if the harness cannot normalise it.
+bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its own Rust source at tag v0.27.0 may be read and translated, but its bundled syntaxes and themes only after each one's licence is recorded (ADR-0044). The pinned bat 0.27.0 binary decides the right answer (ADR-0002): measure before pinning. BCL only. Scope is bat with standard output not a terminal (ADR-0044, Original/Bat/Snip.Bat.UnitLibrary/CLAUDE.md). As Conformance/Fd does. Pass --terminal-width and set COLORTERM explicitly in every coloured case so the output does not depend on the console. OS error text differs by platform (Bat.md, a directory): pin each platform or record it. Usage lines name the executable (bat.exe vs snip): a known difference if the harness cannot normalise it.
 
 ## Acceptance criteria
 

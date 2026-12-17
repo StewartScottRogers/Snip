@@ -12,8 +12,8 @@ Whatever ships code derived from bat must carry this notice, followed by the ful
 
 > Copyright (c) 2018-2023 bat-developers (https://github.com/sharkdp/bat).
 
-bat's bundled syntax definitions and themes (`assets/syntaxes`, `assets/themes`, 94 Git submodules at v0.27.0) are **not** bat's code: each is a third-party work under its own licence. A syntax definition or theme may be read or bundled only after its own licence is recorded, one row each in `Documentation/Product/Upstreams/Bat.md`, and each one Snip ships adds its notice to Snip's acknowledgements, as `bat --acknowledgements` does (ADR-0043).
+bat's bundled syntax definitions and themes (`assets/syntaxes`, `assets/themes`, 94 Git submodules at v0.27.0) are **not** bat's code: each is a third-party work under its own licence. A syntax definition or theme may be read or bundled only after its own licence is recorded, one row each in `Documentation/Product/Upstreams/Bat.md`, and each one Snip ships adds its notice to Snip's acknowledgements, as `bat --acknowledgements` does (ADR-0044).
 
 ## Scope
 
-The first port is bat as it runs with standard output not a terminal, the way scripts and differential tests run it: no pager, and decorations and colour off unless `--decorations=always`, `--color=always` or `-f` turn them on. bat exits 0 on success, 1 on a runtime error (`[bat error]: ...` on stderr, the files before it still printed) and 2 on a command-line error (clap's message and usage). The interactive pager, terminal title and terminal colour-scheme detection are later work (ADR-0043).
+The first port is bat as it runs with standard output not a terminal, the way scripts and differential tests run it: no pager, and decorations and colour off unless `--decorations=always`, `--color=always` or `-f` turn them on. bat exits 0 on success, 1 on a runtime error (`[bat error]: ...` on stderr, the files before it still printed) and 2 on a command-line error (clap's message and usage). The interactive pager, terminal title and terminal colour-scheme detection are later work (ADR-0044).

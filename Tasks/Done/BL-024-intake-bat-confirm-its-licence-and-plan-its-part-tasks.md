@@ -29,7 +29,7 @@ ADR-0003, ADR-0004. Pinned at v0.27.0 in UpstreamVersions.json; GitHub's licence
 ## Notes
 
 - Licence confirmed at tag v0.27.0 (gh api): NOTICE, LICENSE-MIT ("Copyright (c) 2018-2023 bat-developers"), LICENSE-APACHE, Cargo.toml `MIT OR Apache-2.0`. Snip takes it under MIT; bat's own source may be read and translated.
-- bat's bundled syntaxes and themes (94 submodules) are third-party works under their own licences. Decision recorded in ADR-0043 (decided by Claude under Stewart's delegation): read or embed each only after its licence is recorded in Bat.md; first port scope is output not to a terminal (pager, terminal title and colour-scheme detection later); syntect's engine and the tmTheme reader built by hand.
+- bat's bundled syntaxes and themes (94 submodules) are third-party works under their own licences. Decision recorded in ADR-0044 (decided by Claude under Stewart's delegation): read or embed each only after its licence is recorded in Bat.md; first port scope is output not to a terminal (pager, terminal title and colour-scheme detection later); syntect's engine and the tmTheme reader built by hand.
 - Measured with the pinned bat.exe 0.27.0 (Windows x64), piped. Exit codes: 0 success (an unknown --theme only warns), 1 runtime error ("[bat error]: ...", other files still printed), 2 clap command-line error. Environment variables taken from `bat --diagnostic`. --lessopen is not in this build.
 - Measuring `--generate-config-file` and `cache --build` wrote %APPDATA%\bat\config and %LOCALAPPDATA%\bat (both new, timestamped this run); both were removed at once (`cache --clear`, rm) so other lanes' bat runs see no config or custom cache.
 - bat has no Options part library, so BL-113 creates Snip.Bat.Options (as Fzf and Gdu did); Paging, Decorations, Syntax and Themes each got tasks on disjoint subfolders so they run in parallel.
@@ -40,4 +40,4 @@ ADR-0003, ADR-0004. Pinned at v0.27.0 in UpstreamVersions.json; GitHub's licence
 
 - 2026-12-16: Created at repository setup.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 7512fe37 810a0ea7 e4899658.
-- 2026-12-17: Doing -> Done. bat licence (MIT or Apache-2.0, taken as MIT) and attribution recorded, behaviour inventoried from bat 0.27.0, ADR-0043, part tasks BL-113..BL-112 filed
+- 2026-12-17: Doing -> Done. bat licence (MIT or Apache-2.0, taken as MIT) and attribution recorded, behaviour inventoried from bat 0.27.0, ADR-0044, part tasks BL-113..BL-112 filed

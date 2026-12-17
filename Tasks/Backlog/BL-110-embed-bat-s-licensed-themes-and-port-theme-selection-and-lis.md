@@ -18,7 +18,7 @@ Snip.Bat.Themes embeds every theme Bat.md marks Embed yes, selects one as bat 0.
 
 ## Context
 
-bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its own Rust source at tag v0.27.0 may be read and translated, but its bundled syntaxes and themes only after each one's licence is recorded (ADR-0043). The pinned bat 0.27.0 binary decides the right answer (ADR-0002): measure before pinning. BCL only. Scope is bat with standard output not a terminal (ADR-0043, Original/Bat/Snip.Bat.UnitLibrary/CLAUDE.md). Translate src/theme.rs and the theme parts of src/assets.rs. bat --list-themes prints 27 names piped; an unknown --theme with colour on warns [bat warning]: Unknown theme 'nosuch', using default. and exits 0 (Bat.md). Embed as resources (AOT-safe) with their notices in an acknowledgements resource.
+bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its own Rust source at tag v0.27.0 may be read and translated, but its bundled syntaxes and themes only after each one's licence is recorded (ADR-0044). The pinned bat 0.27.0 binary decides the right answer (ADR-0002): measure before pinning. BCL only. Scope is bat with standard output not a terminal (ADR-0044, Original/Bat/Snip.Bat.UnitLibrary/CLAUDE.md). Translate src/theme.rs and the theme parts of src/assets.rs. bat --list-themes prints 27 names piped; an unknown --theme with colour on warns [bat warning]: Unknown theme 'nosuch', using default. and exits 0 (Bat.md). Embed as resources (AOT-safe) with their notices in an acknowledgements resource.
 
 ## Acceptance criteria
 

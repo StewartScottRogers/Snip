@@ -24,7 +24,7 @@ bat's `assets/syntaxes` and `assets/themes` hold 94 Git submodules at v0.27.0 (`
 Sublime Text syntax definitions and TextMate themes by third parties, each under its own licence,
 plus `assets/patches` applied to some of them. bat ships their notices in
 `assets/acknowledgements.bin`; `bat --acknowledgements` prints them (4,332 lines, measured). These
-files are not covered by bat's licence. ADR-0043: each one is read or bundled only after its own
+files are not covered by bat's licence. ADR-0044: each one is read or bundled only after its own
 licence is recorded in a table here, by the task that imports it.
 
 ## How the port is made
@@ -34,7 +34,7 @@ ADR-0003 asks for the licence to be confirmed first, and it is, above. The bat 0
 the source, decides what the correct output and exit codes are (ADR-0002).
 
 The first port is bat with standard output not a terminal, the way scripts and the differential
-tests run it (ADR-0043): no pager, decorations and colour off by default. The interactive pager
+tests run it (ADR-0044): no pager, decorations and colour off by default. The interactive pager
 (`--paging=always`, `--pager`), `--set-terminal-title` and the terminal colour-scheme detection
 behind `--theme=auto` are later work. syntect's highlighting engine (bat's dependency, MIT) is
 rebuilt by hand in `Snip.Bat.Syntax`, and the TextMate theme reader in `Snip.Bat.Themes`.
