@@ -42,14 +42,25 @@ public sealed class FdSearchTests
     }
 
     [TestMethod]
-    public void Run_WithAnUnsupportedRegex_PrintsDotNetsMessageAfterFdsPrefix()
+    public void Run_WithALookAround_PrintsFdsRegexParseErrorAndExitsOne()
     {
-        (int exitCode, _, string error) = Run("(?=a)");
+        (int exitCode, string output, string error) = Run("ab(?=c)");
 
         Assert.AreEqual(1, exitCode);
-        StringAssert.StartsWith(error, "[fd error]: RegexOptions.NonBacktracking");
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual(
+            "[fd error]: regex parse error:\n    ab(?=c)\n      ^^^\nerror: look-around, including look-ahead and look-behind, is not supported\n\nNote: You can search for literal substrings with '--fixed-strings' or literal strings with '--exact' options (instead of a regular expression). Alternatively, you can also use the '--glob' option to match on a glob pattern.\n",
+            error);
     }
 
+    [TestMethod]
+    public void Run_WithAPatternTooLargeForNonBacktracking_PrintsDotNetsMessageAfterFdsPrefix()
+    {
+        (int exitCode, _, string error) = Run("a{99999}");
+
+        Assert.AreEqual(1, exitCode);
+        StringAssert.StartsWith(error, "[fd error]: The specified pattern with RegexOptions.NonBacktracking");
+    }
     private (int ExitCode, string Output, string Error) Run(params string[] arguments)
     {
         using StringWriter output = new();

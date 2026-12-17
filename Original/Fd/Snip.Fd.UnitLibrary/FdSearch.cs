@@ -51,12 +51,18 @@ internal sealed class FdSearch(IWalkFileSystem walkFileSystem, IIgnoreFileSystem
         return 0;
     }
 
-    /// <summary>fd's text for an invalid time value or pattern: the regex crate's own for a regex error it maps, else <c>[fd error]: </c> and the message.</summary>
+    /// <summary>
+    /// fd's text for an invalid time value or pattern: the regex crate's own for a regex error it maps,
+    /// including a construct .NET's NonBacktracking engine does not support, else <c>[fd error]: </c> and the message.
+    /// </summary>
     private static string DescribeError(FdOptions options, FormatException exception)
     {
-        string? regexText = exception.InnerException is RegexParseException parseError
-            ? FdRegexErrorText.Describe(options.Pattern!, parseError)
-            : null;
+        string? regexText = exception.InnerException switch
+        {
+            RegexParseException parseError => FdRegexErrorText.Describe(options.Pattern!, parseError),
+            NotSupportedException => FdRegexErrorText.DescribeUnsupported(options.Pattern!),
+            _ => null,
+        };
         return regexText ?? $"[fd error]: {exception.Message}\n";
     }
 }
