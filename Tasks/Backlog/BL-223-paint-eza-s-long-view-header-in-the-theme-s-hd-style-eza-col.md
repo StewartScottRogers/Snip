@@ -1,5 +1,5 @@
 ---
-id: BL-179
+id: BL-223
 title: Paint eza's long view header in the theme's hd style (EZA_COLORS hd=...) instead of a fixed underline
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-179 — Paint eza's long view header in the theme's hd style (EZA_COLORS hd=...) instead of a fixed underline
+# BL-223 — Paint eza's long view header in the theme's hd style (EZA_COLORS hd=...) instead of a fixed underline
 
 ## Goal
 
