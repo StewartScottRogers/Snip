@@ -31,3 +31,4 @@ Filed by BL-026. Grammar from src/parser.y: pipes, comma, alternative //, assign
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: d8d83374 446f4c12 5ce55b89.
