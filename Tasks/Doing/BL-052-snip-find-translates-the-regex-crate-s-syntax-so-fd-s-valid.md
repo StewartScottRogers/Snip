@@ -31,3 +31,4 @@ BL-051 (ADR-0029) mapped each .NET RegexParseError kind fd also raises to fd's t
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: f128a2b0 ee7edddf 3bd4e1bd.
