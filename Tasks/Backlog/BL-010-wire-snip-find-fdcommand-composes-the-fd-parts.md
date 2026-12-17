@@ -4,7 +4,7 @@ title: Wire snip find: FdCommand composes the fd parts
 priority: High
 assignee: Claude
 pipeline: feature
-depends-on: [BL-004, BL-005, BL-006, BL-007, BL-008]
+depends-on: [BL-004, BL-005, BL-006, BL-007, BL-008, BL-028]
 touches: [Snip.Fd.UnitLibrary, Snip.Fd.UnitTests]
 requirement: none
 created: 2026-12-16
@@ -24,6 +24,7 @@ Snip.Fd.UnitLibrary is wiring only (CLAUDE.md, ports). Depends on the shared lay
 
 - [ ] `snip find -e cs` in this repository lists the .cs files fd 10.5.2 lists, in the same order with its sorting option.
 - [ ] FdCommand no longer calls NotYetPorted; Snip.Fd.UnitTests cover the wiring.
+- [ ] FdCommand returns IsPorted true, and an AiHelp that lists the options `snip find` takes and its exit codes.
 - [ ] Measure-CodeQuality.ps1 passes.
 
 ## Notes
