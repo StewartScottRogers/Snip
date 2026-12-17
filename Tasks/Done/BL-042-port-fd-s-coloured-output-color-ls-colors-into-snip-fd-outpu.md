@@ -30,7 +30,7 @@ BL-008 ported the uncoloured output (`FdResultFormatter`, ADR-0017) and left col
 - Measured fd 10.5.2 on Windows (--color always, LS_COLORS unset, empty and given, -0, --path-separator, --format, -a); rules and decisions in ADR-0019. fd's default table copied byte for byte from the release binary into FdColourDefaults.cs (matches FdColour*.cs in touches).
 - Executables cannot be measured on Windows: ex wins over a suffix as in GNU ls, built-in ex=01;32 (dircolors default); recorded in ADR-0019.
 - The formatter takes the table as an optional constructor argument and isExecutable as an optional parameter, so FdOutputSettings.cs (outside touches) is unchanged.
-- Filed BL-043 (depends on BL-010) to pass --color and LS_COLORS from snip find to the formatter: no command uses Snip.Fd.Output yet.
+- Filed BL-045 (depends on BL-010) to pass --color and LS_COLORS from snip find to the formatter: no command uses Snip.Fd.Output yet.
 - Snip.Fd.Output.UnitTests: 122 passed; Measure-CodeQuality: 100% line, 100% branch, worst CRAP 10. Full build clean, fast tests green (23 projects).
 
 ## Log

@@ -1,5 +1,5 @@
 ---
-id: BL-043
+id: BL-045
 title: Colour snip find's results: pass --color and LS_COLORS to FdResultFormatter
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-16
 completed:
 ---
-# BL-043 — Colour snip find's results: pass --color and LS_COLORS to FdResultFormatter
+# BL-045 — Colour snip find's results: pass --color and LS_COLORS to FdResultFormatter
 
 ## Goal
 

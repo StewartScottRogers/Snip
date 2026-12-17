@@ -37,4 +37,4 @@ and macOS an executable file takes `ex` ahead of any suffix, as GNU ls does, and
 ## Consequences
 
 The formatter's colour bytes are pinned by unit tests; choosing when colour is on (`--color`,
-a terminal, `LS_COLORS` from the environment) is left to the command (BL-043).
+a terminal, `LS_COLORS` from the environment) is left to the command (BL-045).
