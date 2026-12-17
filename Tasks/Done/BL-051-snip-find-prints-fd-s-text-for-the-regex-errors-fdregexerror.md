@@ -28,7 +28,7 @@ BL-047 (ADR-0026) maps six `RegexParseError` kinds in `FdRegexErrorText`; any ot
 
 ## Notes
 
-- Measured every .NET `RegexParseError` kind against the pinned fd 10.5.2 on Windows (smallest pattern per kind), plus .NET NonBacktracking's `NotSupportedException` cases. Decision recorded in ADR-0028.
+- Measured every .NET `RegexParseError` kind against the pinned fd 10.5.2 on Windows (smallest pattern per kind), plus .NET NonBacktracking's `NotSupportedException` cases. Decision recorded in ADR-0029.
 - `FdRegexErrorText` now maps 28 kinds; `DescribeUnsupported` scans the pattern for the first look-around, backreference, `\c` escape or conditional (`FdSearch.DescribeError` routes a `NotSupportedException` to it). `(?P<` patterns no longer fall back: `PatternOffset` translates .NET's offset past each rewritten `(?P<`.
 - Checked end to end: 16 patterns (look-around of each kind, ranges, escapes, capture names, flags, `(?P<n`, decimal overflow, conditionals, backreferences) give fd's exit code and stderr bytes exactly.
 - Validity differences (fd accepts what .NET refuses, and the reverse) and the three kinds no pattern reaches in both engines are listed in KnownDifferences.txt (new file); filed BL-052 to translate the regex crate's syntax and remove them.

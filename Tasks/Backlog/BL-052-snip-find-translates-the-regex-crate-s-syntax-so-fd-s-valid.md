@@ -18,7 +18,7 @@ Every pattern fd 10.5.2's regex crate accepts is accepted by snip find, and ever
 
 ## Context
 
-BL-051 (ADR-0028) mapped each .NET RegexParseError kind fd also raises to fd's text. What is left is where the two engines disagree on validity, listed in Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt: fd accepts `a**`, `\pZ`, `\x{41}`, `(?U)`, `a{99999}` and .NET class-subtraction text, which .NET refuses; fd refuses `\cA`, `(?#c)`, duplicate capture names, `[a-[b]]`, `a{,3}`, `a{2`, `\b{x}`, `\12` and `[\d-z]`, which .NET accepts. NamePattern (Original/Fd/Snip.Fd.Filters.UnitLibrary/NamePattern.cs) already rewrites `(?P<` to `(?<`; extend that into a translation of the regex crate's syntax to .NET's, measured case by case against the pinned fd. Errors the translation raises itself need fd's text too (FdRegexErrorText may need a new entry point; add it to touches if so).
+BL-051 (ADR-0029) mapped each .NET RegexParseError kind fd also raises to fd's text. What is left is where the two engines disagree on validity, listed in Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt: fd accepts `a**`, `\pZ`, `\x{41}`, `(?U)`, `a{99999}` and .NET class-subtraction text, which .NET refuses; fd refuses `\cA`, `(?#c)`, duplicate capture names, `[a-[b]]`, `a{,3}`, `a{2`, `\b{x}`, `\12` and `[\d-z]`, which .NET accepts. NamePattern (Original/Fd/Snip.Fd.Filters.UnitLibrary/NamePattern.cs) already rewrites `(?P<` to `(?<`; extend that into a translation of the regex crate's syntax to .NET's, measured case by case against the pinned fd. Errors the translation raises itself need fd's text too (FdRegexErrorText may need a new entry point; add it to touches if so).
 
 ## Acceptance criteria
 

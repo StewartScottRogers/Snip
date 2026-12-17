@@ -1,4 +1,4 @@
-# ADR-0028 — snip find maps every regex error kind fd also raises to fd's text
+# ADR-0029 — snip find maps every regex error kind fd also raises to fd's text
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

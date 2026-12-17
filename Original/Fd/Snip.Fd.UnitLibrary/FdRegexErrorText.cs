@@ -7,7 +7,7 @@ namespace Snip.Fd;
 /// Writes fd 10.5.2's own text for a regular expression its regex crate refuses: the pattern, a caret
 /// under the part at fault, the reason and fd's note on literal and glob searches. Built from the
 /// <see cref="RegexParseException"/> .NET raises for the same pattern, or from the pattern itself when
-/// .NET's NonBacktracking engine refuses a construct the regex crate also refuses (ADR-0026, ADR-0028).
+/// .NET's NonBacktracking engine refuses a construct the regex crate also refuses (ADR-0026, ADR-0029).
 /// </summary>
 internal static class FdRegexErrorText
 {
