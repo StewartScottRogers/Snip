@@ -1,0 +1,99 @@
+using Snip.Jq.Evaluator.Catalogue;
+using Snip.Jq.Json.Values;
+using Snip.Jq.Parser.Syntax;
+
+namespace Snip.Jq.Evaluator.Engine;
+
+/// <summary>
+/// Function definitions and calls: a call reaches the innermost jq definition in sight, then the engine's own
+/// intrinsics, then the catalogue's builtins.
+/// </summary>
+internal sealed partial class JqInterpreter
+{
+    private static readonly Dictionary<(string Name, int Arity), Func<JqInterpreter, JqCall, JqValue, JqScope, IEnumerable<JqValue>>> Intrinsics = new()
+    {
+        [("empty", 0)] = (_, _, _, _) => [],
+        [("error", 0)] = (_, _, input, _) => throw new JqError(input),
+        [("error", 1)] = (interpreter, call, input, scope) => interpreter.Evaluate(call.Arguments[0], input, scope).Select<JqValue, JqValue>(message => throw new JqError(message)),
+        [("input", 0)] = (interpreter, _, _, _) => [interpreter.ReadInput()],
+        [("inputs", 0)] = (interpreter, _, _, _) => interpreter.ReadInputs(),
+    };
+
+    /// <summary>
+    /// Gets whether the engine itself defines a function, so compilation can accept a call to it.
+    /// </summary>
+    public static bool IsIntrinsic(string name, int arity) => Intrinsics.ContainsKey((name, arity));
+
+    /// <summary>
+    /// Gets a scope with a function defined in it, the function's own scope included so it can call itself.
+    /// </summary>
+    public static JqScope Define(JqFunctionDefinition definition, JqScope scope)
+    {
+        JqClosure closure = new(definition.Parameters, definition.Body, scope);
+        JqScope defined = scope.WithFunction(definition.Name, definition.Parameters.Count, closure);
+        closure.Scope = defined;
+        return defined;
+    }
+
+    private IEnumerable<JqValue> EvaluateFunctionScope(JqFunctionScope node, JqValue input, JqScope scope)
+    {
+        return Evaluate(node.Body, input, Define(node.Definition, scope));
+    }
+
+    private IEnumerable<JqValue> EvaluateCall(JqCall call, JqValue input, JqScope scope)
+    {
+        int arity = call.Arguments.Count;
+        if (scope.TryFindFunction(call.Name, arity, out JqClosure? closure))
+        {
+            return Invoke(closure, call.Arguments, input, scope);
+        }
+
+        if (Intrinsics.TryGetValue((call.Name, arity), out Func<JqInterpreter, JqCall, JqValue, JqScope, IEnumerable<JqValue>>? intrinsic))
+        {
+            return intrinsic(this, call, input, scope);
+        }
+
+        catalogue.TryFind(call.Name, arity, out IJqBuiltin? builtin);
+        return JqGenerators.Combinations([.. call.Arguments.Select(argument => Generator(argument, input, scope))])
+            .Select(arguments => builtin!.Invoke(input, arguments));
+    }
+
+    private IEnumerable<JqValue> Invoke(JqClosure closure, IReadOnlyList<JqNode> arguments, JqValue input, JqScope callerScope)
+    {
+        JqScope scope = closure.Scope;
+        for (int index = 0; index < arguments.Count; index++)
+        {
+            scope = scope.WithFunction(closure.Parameters[index].Name, 0, new JqClosure([], arguments[index], callerScope));
+        }
+
+        return BindValueParameters(closure, arguments, 0, input, callerScope, scope)
+            .SelectMany(bound => Evaluate(closure.Body, input, bound));
+    }
+
+    private IEnumerable<JqScope> BindValueParameters(JqClosure closure, IReadOnlyList<JqNode> arguments, int index, JqValue input, JqScope callerScope, JqScope scope)
+    {
+        if (index == arguments.Count)
+        {
+            return [scope];
+        }
+
+        JqParameter parameter = closure.Parameters[index];
+        IEnumerable<JqScope> bound = parameter.IsValue
+            ? Evaluate(arguments[index], input, callerScope).Select(value => scope.WithVariable(parameter.Name, value))
+            : [scope];
+        return bound.SelectMany(next => BindValueParameters(closure, arguments, index + 1, input, callerScope, next));
+    }
+
+    private JqValue ReadInput()
+    {
+        return context.Inputs.TryReadNext(out JqValue? value) ? value : throw new JqError("break");
+    }
+
+    private IEnumerable<JqValue> ReadInputs()
+    {
+        while (context.Inputs.TryReadNext(out JqValue? value))
+        {
+            yield return value;
+        }
+    }
+}

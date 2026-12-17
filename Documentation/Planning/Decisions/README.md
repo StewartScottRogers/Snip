@@ -129,3 +129,4 @@ as one line.
 | [0113](ADR-0113-miller-csv-reader-ports-gos-encoding-csv.md) | Miller's CSV reader ports Go's encoding/csv, and CSV-lite never quotes | Accepted | 2026-12-17 |
 | [0114](ADR-0114-miller-pprint-and-markdown-share-one-table-row-reader.md) | Miller's PPRINT and Markdown share one table row reader, and measure width as terminal columns | Accepted | 2026-12-17 |
 | [0115](ADR-0115-miller-string-functions-follow-measured-mlr-where-snip-values-allow.md) | Miller's string functions follow measured mlr where snip's values allow | Accepted | 2026-12-17 |
+| [0106](ADR-0106-jq-evaluator-runs-the-syntax-tree-as-lazy-generators.md) | jq's evaluator runs the syntax tree as lazy generators, with break as an error value | Accepted | 2026-12-17 |
