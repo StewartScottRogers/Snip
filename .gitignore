@@ -372,3 +372,6 @@ FodyWeavers.xsd
 # Claude Code personal files
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Test fixtures that are log files by design (the factory-process audit reads them).
+!Audit/Tools/Fixtures/**/*.log

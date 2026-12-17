@@ -47,6 +47,8 @@ try {
     })
     if ($problems.Count -gt 0) { throw ($problems -join "`n") }
     Write-Host "The installed snip.exe passes all $($cases.Count) arguments on unchanged"
+    # The last case leaves $LASTEXITCODE at snip's expected 2; clear it so the step reports success.
+    $global:LASTEXITCODE = 0
 }
 finally {
     $env:NUGET_PACKAGES = $previousPackages
