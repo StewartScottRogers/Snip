@@ -1,4 +1,4 @@
-# ADR-0108: Miller's CSV reader ports Go's encoding/csv, and CSV-lite never quotes
+# ADR-0113: Miller's CSV reader ports Go's encoding/csv, and CSV-lite never quotes
 
 - Status: Accepted
 - Date: 2026-12-17

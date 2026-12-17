@@ -18,7 +18,7 @@ Snip.Miller.Formats' CSV reader trims leading white space from each field under 
 
 ## Context
 
-Follow-up from BL-181, which ported the CSV reader as a hand translation of Go's `encoding/csv` (`CsvFieldReader`, ADR-0108) but left `--csv-trim-leading-space` out. Go's reader has `TrimLeadingSpace`, which skips `unicode.IsSpace` characters at the start of every field, before the quote check; Miller maps the flag onto it. Measure the pinned mlr 6.24.0 (`Get-UpstreamBinaries.ps1`, mlr.exe) before pinning output: quoted fields after spaces (`1,  "x,y"`), spaces before a bare quote, tabs, and how a parse error's column counts the trimmed spaces. Add the option to `CsvReaderOptions`.
+Follow-up from BL-181, which ported the CSV reader as a hand translation of Go's `encoding/csv` (`CsvFieldReader`, ADR-0113) but left `--csv-trim-leading-space` out. Go's reader has `TrimLeadingSpace`, which skips `unicode.IsSpace` characters at the start of every field, before the quote check; Miller maps the flag onto it. Measure the pinned mlr 6.24.0 (`Get-UpstreamBinaries.ps1`, mlr.exe) before pinning output: quoted fields after spaces (`1,  "x,y"`), spaces before a bare quote, tabs, and how a parse error's column counts the trimmed spaces. Add the option to `CsvReaderOptions`.
 
 ## Acceptance criteria
 
