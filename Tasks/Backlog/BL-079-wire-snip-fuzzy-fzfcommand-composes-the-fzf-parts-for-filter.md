@@ -31,6 +31,8 @@ Snip.Fzf.UnitLibrary is wiring only (its CLAUDE.md; Fd's FdCommand, BL-010, is t
 
 ## Notes
 
+- From BL-078 (ADR-0047): parse the --filter query with `FzfQuerySettings.WithPositions = true` before calling `FzfFilter.RunAsync`; fzf ranks by the backtraced match start, which Snip.Fzf.Query reports only with positions. Map --with-nth/--accept-nth templates (non-range expressions) here too.
+
 ## Log
 
 - 2026-12-17: Created.
