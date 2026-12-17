@@ -1,4 +1,4 @@
-# ADR-0106: Miller's main flags parse in two passes through injected seams
+# ADR-0109: Miller's main flags parse in two passes through injected seams
 
 Status: Accepted. Decided by Claude under Stewart's delegation, 2026-12-17 (BL-167).
 

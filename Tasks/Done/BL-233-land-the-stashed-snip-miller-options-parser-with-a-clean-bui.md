@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-178]
-touches: [Original/Miller/Snip.Miller.Options.UnitLibrary, Original/Miller/Snip.Miller.Options.UnitTests, Documentation/Planning/Decisions/ADR-0106-miller-options-parse-in-two-passes-through-injected-seams.md, Documentation/Planning/Decisions/README.md]
+touches: [Original/Miller/Snip.Miller.Options.UnitLibrary, Original/Miller/Snip.Miller.Options.UnitTests, Documentation/Planning/Decisions/ADR-0109-miller-options-parse-in-two-passes-through-injected-seams.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-17
 completed: 2026-12-17
@@ -30,7 +30,7 @@ Miller is BSD-2-Clause (Documentation/Product/Upstreams/Miller.md, BL-027), so i
 
 Split from BL-167.
 Continues the stashed work of BL-167.
-Restored the stash (70f2620c, BL-167) by its added files only; the stashed ADR-0079 clashed, so it is ADR-0106 now (0089 was taken too), and touches names that file.
+Restored the stash (70f2620c, BL-167) by its added files only; the stashed ADR-0079 clashed, so it is ADR-0109 now (0089 was taken too), and touches names that file.
 Build clean as stashed; 116 Options tests pass; solution fast tests green (62 test assemblies); Measure-CodeQuality: 100% line, 100% branch, 299 members, worst CRAP 10, 0 failing.
 Checked every XML summary against its code: the seams carry environment and file reads, no direct Environment or File use.
 
@@ -38,4 +38,4 @@ Checked every XML summary against its code: the seams carry environment and file
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 6cf4e62e 7f31a970 8bc57e7a.
-- 2026-12-17: Doing -> Done. Snip.Miller.Options parser committed, building clean, 100% coverage, ADR-0106
+- 2026-12-17: Doing -> Done. Snip.Miller.Options parser committed, building clean, 100% coverage, ADR-0109
