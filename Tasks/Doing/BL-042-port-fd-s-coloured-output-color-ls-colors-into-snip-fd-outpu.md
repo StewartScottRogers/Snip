@@ -30,3 +30,4 @@ BL-008 ported the uncoloured output (`FdResultFormatter`, ADR-0017) and left col
 ## Log
 
 - 2026-12-16: Created.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 471ea838 2b037461.
