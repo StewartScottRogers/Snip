@@ -1,4 +1,4 @@
-# ADR-0082: Miller's DSL functions share one contract, a measured name table and injected seams
+# ADR-0084: Miller's DSL functions share one contract, a measured name table and injected seams
 
 - Status: Accepted
 - Date: 2026-12-17

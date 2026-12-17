@@ -97,4 +97,4 @@ as one line.
 | [0081](ADR-0081-jq-part-libraries-share-one-value-model-in-snip-jq-json.md) | jq's part libraries share one value model in Snip.Jq.Json | Accepted | 2026-12-17 |
 | [0082](ADR-0082-eza-renderer-composes-the-render-parts-and-paints-long-cells-as-measured.md) | eza's renderer composes the render parts and paints the long view's cells as measured | Accepted | 2026-12-17 |
 | [0083](ADR-0083-csvkits-common-options-are-ported-from-cli-py-with-python-exception-names.md) | csvkit's common options are ported from cli.py, with Python's exception names and CPython 3.14's quoting choices | Accepted | 2026-12-17 |
-| [0082](ADR-0082-miller-dsl-functions-contract-name-table-and-seams.md) | Miller's DSL functions share one contract, a measured name table and injected seams | Accepted | 2026-12-17 |
+| [0084](ADR-0084-miller-dsl-functions-contract-name-table-and-seams.md) | Miller's DSL functions share one contract, a measured name table and injected seams | Accepted | 2026-12-17 |
