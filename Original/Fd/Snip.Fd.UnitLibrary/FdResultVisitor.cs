@@ -10,14 +10,15 @@ namespace Snip.Fd;
 /// <param name="formatter">Turns a match into the text fd prints.</param>
 /// <param name="inspector">Describes an entry to the filters.</param>
 /// <param name="readsDetails">Whether the filters need to know whether an entry is executable or empty.</param>
+/// <param name="readsLastWriteTime">Whether the filters need to know when an entry was last modified.</param>
 /// <param name="output">Where matches are printed.</param>
-internal sealed class FdResultVisitor(EntryFilter filter, FdResultFormatter formatter, FdEntryInspector inspector, bool readsDetails, TextWriter output)
+internal sealed class FdResultVisitor(EntryFilter filter, FdResultFormatter formatter, FdEntryInspector inspector, bool readsDetails, bool readsLastWriteTime, TextWriter output)
     : IWalkVisitor
 {
     /// <inheritdoc/>
     public WalkAction VisitEntry(WalkEntry entry)
     {
-        if (filter.IsMatch(inspector.Describe(entry, readsDetails)))
+        if (filter.IsMatch(inspector.Describe(entry, readsDetails, readsLastWriteTime)))
         {
             output.Write(formatter.FormatResult(entry.Path, entry.IsDirectory));
         }

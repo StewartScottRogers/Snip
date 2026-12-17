@@ -9,6 +9,8 @@ internal static class FdOptionCatalogue
 {
     private const string TypeUsage = "--type <filetype>";
     private const string DepthUsage = "--max-depth <depth>";
+    private const string ChangedWithinUsage = "--changed-within <date|dur>";
+    private const string ChangedBeforeUsage = "--changed-before <date|dur>";
 
     /// <summary>The ported options.</summary>
     public static IReadOnlyList<FdOptionSpec> Slice { get; } =
@@ -22,6 +24,8 @@ internal static class FdOptionCatalogue
         new("type", 't', FdOptionKind.AppendedValue, TypeUsage, (o, v) => o with { FileTypes = [.. o.FileTypes, FileTypeValueParser.Parse(v[0])] }),
         new("extension", 'e', FdOptionKind.AppendedValue, "--extension <ext>", (o, v) => o with { Extensions = [.. o.Extensions, v[0]] }),
         new("exec", 'x', FdOptionKind.Command, "--exec <cmd>...", (o, v) => o with { ExecCommands = [.. o.ExecCommands, v] }),
+        new("changed-within", '\0', FdOptionKind.SingleValue, ChangedWithinUsage, (o, v) => o with { ChangedWithin = [.. o.ChangedWithin, v[0]] }),
+        new("changed-before", '\0', FdOptionKind.SingleValue, ChangedBeforeUsage, (o, v) => o with { ChangedBefore = [.. o.ChangedBefore, v[0]] }),
     ];
 
     /// <summary>
@@ -43,10 +47,10 @@ internal static class FdOptionCatalogue
         new("mindepth", "--min-depth <depth>"), new("exact-depth", "--exact-depth <depth>"),
         new("exclude", "--exclude <glob>"), new("prune", "--prune"), new("type", TypeUsage),
         new("extension", "--extension <ext>"), new("size", "--size <size>"),
-        new("changed-within", "--changed-within <date|dur>"), new("change-newer-than", "--changed-within <date|dur>"),
-        new("newer", "--changed-within <date|dur>"), new("changed-after", "--changed-within <date|dur>"),
-        new("changed-before", "--changed-before <date|dur>"), new("change-older-than", "--changed-before <date|dur>"),
-        new("older", "--changed-before <date|dur>"), new("owner", "--owner <user:group>"), new("format", "--format <fmt>"),
+        new("changed-within", ChangedWithinUsage), new("change-newer-than", ChangedWithinUsage),
+        new("newer", ChangedWithinUsage), new("changed-after", ChangedWithinUsage),
+        new("changed-before", ChangedBeforeUsage), new("change-older-than", ChangedBeforeUsage),
+        new("older", ChangedBeforeUsage), new("owner", "--owner <user:group>"), new("format", "--format <fmt>"),
         new("exec", "--exec <cmd>..."), new("exec-batch", "--exec-batch <cmd>..."), new("batch-size", "--batch-size <size>"),
         new("ignore-file", "--ignore-file <path>"), new("color", "--color <when>"), new("hyperlink", "--hyperlink[=<when>]"),
         new("hyper", "--hyperlink[=<when>]"), new("ignore-contain", "--ignore-contain <name>"),
@@ -67,11 +71,14 @@ internal static class FdOptionCatalogue
     /// <summary>The short name fd builds only on Unix.</summary>
     public const char UnixOnlyShortName = 'o';
 
-    /// <summary>Finds a ported option by long name or alias.</summary>
+    /// <summary>Finds a ported option by long name or by an alias, a name fd gives the same usage token.</summary>
     /// <param name="name">The long name without <c>--</c>.</param>
     /// <returns>The option, or <see langword="null"/>.</returns>
-    public static FdOptionSpec? FindLong(string name) =>
-        Slice.FirstOrDefault(spec => spec.Long == name || (name == "maxdepth" && spec.Short == 'd'));
+    public static FdOptionSpec? FindLong(string name)
+    {
+        string? usage = UpstreamLongNames.FirstOrDefault(pair => pair.Key == name).Value;
+        return Slice.FirstOrDefault(spec => spec.Long == name || spec.UsageToken == usage);
+    }
 
     /// <summary>Finds a ported option by short name.</summary>
     /// <param name="name">The short name.</param>

@@ -21,6 +21,12 @@ internal static class FdAiHelp
         - `-t`, `--type <filetype>`: keep only `f`ile, `d`irectory, `l`ink, e`x`ecutable, `e`mpty,
           `s`ocket, `p`ipe, `b`lock-device or `c`har-device entries; repeatable.
         - `-d`, `--max-depth <depth>`: descend at most this many levels.
+        - `--changed-within <date|dur>` (aliases `--change-newer-than`, `--newer`, `--changed-after`):
+          keep only entries modified after this time - a duration back from now (`10h`, `1d`,
+          `2weeks`), a date `YYYY-MM-DD` with an optional time `HH:MM[:SS]`, or `@` and Unix seconds.
+          The last occurrence wins.
+        - `--changed-before <date|dur>` (aliases `--change-older-than`, `--older`): keep only
+          entries modified before this time; the same values. The last occurrence wins.
         - `-a`, `--absolute-path`: print absolute paths.
         - `-0`, `--print0`: end each result with NUL instead of a newline.
 
@@ -28,7 +34,8 @@ internal static class FdAiHelp
 
         Exit codes:
         - 0: the search ran, whether or not anything matched.
-        - 1: an error stopped it: an invalid pattern, or no search path is a directory.
+        - 1: an error stopped it: an invalid pattern, a time value that is not a valid date or duration,
+          or no search path is a directory.
         - 2: the command line is not valid, or names an option not yet ported.
 
         Example: `snip find -e cs` lists every C# file below the working directory.

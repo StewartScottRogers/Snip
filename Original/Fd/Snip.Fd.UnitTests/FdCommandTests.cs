@@ -11,6 +11,8 @@ public sealed class FdCommandTests
 {
     private static readonly char Separator = Path.DirectorySeparatorChar;
 
+    private static readonly DateTimeOffset Now = new(2024, 6, 1, 0, 0, 0, TimeSpan.Zero);
+
     private string root = string.Empty;
 
     [TestInitialize]
@@ -258,7 +260,7 @@ public sealed class FdCommandTests
     public void Visitor_DropsWalkAndIgnoreFileProblems()
     {
         using StringWriter output = new();
-        FdResultVisitor visitor = new(new EntryFilter(), new(new(Separator, null, false, false, null)), FdEntryInspector.ForCurrentPlatform, false, output);
+        FdResultVisitor visitor = new(new EntryFilter(), new(new(Separator, null, false, false, null)), FdEntryInspector.ForCurrentPlatform, false, false, output);
 
         visitor.VisitProblem(new WalkProblem("p", 1, default, null, null));
         visitor.VisitIgnoreFileError(new IgnoreFileError("p", null, null, new IOException()));
@@ -266,11 +268,99 @@ public sealed class FdCommandTests
         Assert.AreEqual(string.Empty, output.ToString());
     }
 
+    [TestMethod]
+    public void Run_WithChangedWithin_KeepsOnlyEntriesModifiedSinceThen()
+    {
+        SetModificationTimes();
+
+        (int exitCode, string output, string error) = Run("--changed-within", "1d");
+
+        Assert.AreEqual(0, exitCode, error);
+        Assert.AreEqual($"a{Separator}one.cs\n", output);
+    }
+
+    [TestMethod]
+    public void Run_WithChangedBeforeAlias_KeepsOnlyEntriesModifiedBeforeThen()
+    {
+        SetModificationTimes();
+
+        (int exitCode, string output, string error) = Run("--older", "2021-01-01", "-e", "txt");
+
+        Assert.AreEqual(0, exitCode, error);
+        Assert.AreEqual("top.txt\n", output);
+    }
+
+    [TestMethod]
+    public void Run_WithTwoChangedWithin_UsesTheLastAndIgnoresAnInvalidEarlierOne()
+    {
+        SetModificationTimes();
+
+        (int exitCode, string output, string error) = Run("--changed-within", "nonsense", "--newer", "@1717113600", "-e", "cs");
+
+        Assert.AreEqual(0, exitCode, error);
+        Assert.AreEqual($"a{Separator}one.cs\n", output);
+    }
+
+    [TestMethod]
+    public void Run_WithInvalidTimeValue_FailsAsFdDoesBeforeReadingThePattern()
+    {
+        (int exitCode, string output, string error) = Run("--changed-within", "1s", "--change-older-than", "x", "(");
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual("[fd error]: 'x' is not a valid date or duration. See 'fd --help'.\n", error);
+    }
+
+    [TestMethod]
+    public void Run_WithBothTimeValuesInvalid_ReportsChangedWithinFirst()
+    {
+        (int exitCode, _, string error) = Run("--changed-before", "x", "--changed-within", "y");
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual("[fd error]: 'y' is not a valid date or duration. See 'fd --help'.\n", error);
+    }
+
+    [TestMethod]
+    public void Run_WithInvalidTimeValueAndNoValidSearchPath_ReportsTheSearchPathsFirst()
+    {
+        (int exitCode, _, string error) = Run("--changed-within", "nonsense", "x", "snip-no-such-directory");
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual("[fd error]: Search path \"snip-no-such-directory\" is not a directory.\n[fd error]: No valid search paths given.\n", error);
+    }
+
+    [TestMethod]
+    public void Describe_ReadsTheLastWriteTimeOnlyWhenAsked()
+    {
+        DateTimeOffset written = new(2022, 3, 4, 5, 6, 7, TimeSpan.Zero);
+        File.SetLastWriteTimeUtc(Path.Join(root, "top.txt"), written.UtcDateTime);
+        WalkEntry file = new("top.txt", Path.Join(root, "top.txt"), "top.txt", 1, FileAttributes.Normal, false, false);
+
+        Assert.AreEqual(written, FdEntryInspector.ForCurrentPlatform.Describe(file, false, true).LastWriteTime);
+        Assert.AreEqual(default, FdEntryInspector.ForCurrentPlatform.Describe(file, false).LastWriteTime);
+    }
+
+    private void SetModificationTimes()
+    {
+        DateTime old = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        foreach (string file in new[] { Path.Join("a", "b", "two.cs"), Path.Join(".h", "h.cs"), "top.txt" })
+        {
+            File.SetLastWriteTimeUtc(Path.Join(root, file), old);
+        }
+
+        foreach (string directory in new[] { Path.Join("a", "b"), "a", ".h" })
+        {
+            Directory.SetLastWriteTimeUtc(Path.Join(root, directory), old);
+        }
+
+        File.SetLastWriteTimeUtc(Path.Join(root, "a", "one.cs"), Now.UtcDateTime.AddHours(-12));
+    }
+
     private (int ExitCode, string Output, string Error) Run(params string[] arguments)
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        FdCommand command = new(new FdSearch(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), FdEntryInspector.ForCurrentPlatform), () => root);
+        FdCommand command = new(new FdSearch(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), FdEntryInspector.ForCurrentPlatform, new FixedClock(Now)), () => root);
         int exitCode = command.Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));
         return (exitCode, output.ToString(), error.ToString());
     }

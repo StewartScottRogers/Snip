@@ -35,4 +35,16 @@ public sealed record FdOptions
 
     /// <summary><c>-x</c>/<c>--exec</c> commands, one per occurrence, each its program and arguments.</summary>
     public IReadOnlyList<IReadOnlyList<string>> ExecCommands { get; init; } = [];
+
+    /// <summary>
+    /// <c>--changed-within</c> values and its aliases' (<c>--change-newer-than</c>, <c>--newer</c>,
+    /// <c>--changed-after</c>), every occurrence in the order given; fd uses the last.
+    /// </summary>
+    public IReadOnlyList<string> ChangedWithin { get; init; } = [];
+
+    /// <summary>
+    /// <c>--changed-before</c> values and its aliases' (<c>--change-older-than</c>, <c>--older</c>),
+    /// every occurrence in the order given; fd uses the last.
+    /// </summary>
+    public IReadOnlyList<string> ChangedBefore { get; init; } = [];
 }

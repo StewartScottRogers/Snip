@@ -238,4 +238,22 @@ public sealed class FdCommandLineParserTests
         StringAssert.StartsWith(shortResult.ErrorText, "error: unexpected argument '-o' found");
         Assert.AreEqual(2, shortResult.ExitCode);
     }
+
+    [TestMethod]
+    public void Parse_TimeOptionsAndTheirAliases_KeepEveryOccurrenceInOrder()
+    {
+        FdOptions options = ParseOk(
+            "--changed-within", "1d", "--change-newer-than=2d", "--newer", "3d", "--changed-after", "nonsense",
+            "--changed-before=2020-01-01", "--change-older-than", "1h", "--older", "@0");
+
+        CollectionAssert.AreEqual(new[] { "1d", "2d", "3d", "nonsense" }, options.ChangedWithin.ToArray());
+        CollectionAssert.AreEqual(new[] { "2020-01-01", "1h", "@0" }, options.ChangedBefore.ToArray());
+    }
+
+    [TestMethod]
+    public void Parse_TimeOptionWithoutValue_FailsAsClapDoes()
+    {
+        AssertError("error: a value is required for '--changed-within <date|dur>' but none was supplied" + Footer, 2, "--changed-within");
+        AssertError("error: a value is required for '--changed-before <date|dur>' but none was supplied" + Footer, 2, "--older");
+    }
 }

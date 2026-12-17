@@ -2,7 +2,7 @@ namespace Snip.Fd.Options;
 
 /// <summary>One option of the ported slice: its names, how it takes values and what it sets.</summary>
 /// <param name="Long">The long name without <c>--</c>.</param>
-/// <param name="Short">The short name.</param>
+/// <param name="Short">The short name, or <c>\0</c> for an option with none.</param>
 /// <param name="Kind">How it takes values.</param>
 /// <param name="UsageToken">How clap names it in usage lines and errors, e.g. <c>--type &lt;filetype&gt;</c>.</param>
 /// <param name="Apply">Sets the option's values on the options.</param>

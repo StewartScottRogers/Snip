@@ -3,7 +3,7 @@ using Snip.Walk;
 
 namespace Snip.Fd;
 
-/// <summary>Describes a walked entry to fd's filters, reading the disk only for what <c>-t x</c> and <c>-t e</c> need.</summary>
+/// <summary>Describes a walked entry to fd's filters, reading the disk only for what <c>-t x</c>, <c>-t e</c> and the time options need.</summary>
 /// <param name="readsExecuteBits">
 /// Whether files carry Unix execute bits. Where they do not (Windows), fd counts no file executable.
 /// </param>
@@ -18,17 +18,26 @@ internal sealed class FdEntryInspector(bool readsExecuteBits, Func<string, UnixF
     /// <summary>Describes <paramref name="entry"/>.</summary>
     /// <param name="entry">The walked entry.</param>
     /// <param name="readsDetails">Whether to read whether it is executable or empty; otherwise both are false.</param>
-    public FilterEntry Describe(WalkEntry entry, bool readsDetails)
+    /// <param name="readsLastWriteTime">Whether to read when it was last modified; otherwise <see langword="default"/>.</param>
+    public FilterEntry Describe(WalkEntry entry, bool readsDetails, bool readsLastWriteTime = false)
     {
         EntryKind kind = KindOf(entry);
         return new FilterEntry(
             entry.Name,
             kind,
             0,
-            default,
+            readsLastWriteTime ? ReadLastWriteTime(entry.FullPath) : default,
             readsDetails && IsExecutable(entry.FullPath, kind),
             readsDetails && IsEmpty(entry.FullPath, kind));
     }
+
+    /// <summary>
+    /// Reads when a file or directory was last modified, in UTC; an entry gone since the walk read it
+    /// gives 1601-01-01 00:00 UTC, as <see cref="File.GetLastWriteTimeUtc(string)"/> does.
+    /// </summary>
+    /// <param name="path">The entry's full path.</param>
+    internal static DateTimeOffset ReadLastWriteTime(string path) =>
+        new(File.GetLastWriteTimeUtc(path), TimeSpan.Zero);
 
     /// <summary>Reads a file's Unix permission bits through <see cref="FileSystemInfo.UnixFileMode"/>.</summary>
     /// <param name="path">The file's full path.</param>
