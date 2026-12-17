@@ -1,4 +1,4 @@
-# ADR-0039 — gdu's scanner builds its own tree model behind a file-system seam and a filter seam
+# ADR-0043 — gdu's scanner builds its own tree model behind a file-system seam and a filter seam
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

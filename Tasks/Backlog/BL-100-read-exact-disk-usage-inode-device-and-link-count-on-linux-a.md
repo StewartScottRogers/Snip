@@ -19,7 +19,7 @@ On Linux and macOS, SystemScanFileSystem reports each entry's disk usage from it
 
 ## Context
 
-ADR-0039 (BL-083): the base class library exposes none of these, so the scanner approximates Unix disk usage as the apparent size rounded up to 4096 bytes and a directory's own entry as 4096 bytes, and detects no hard links. Read them through interop with libc's stat/lstat (LibraryImport, AOT-compatible; struct layouts differ between Linux x64, Linux arm64 and macOS), or another BCL-only route; never a package. The tree already counts a file whose ScanEntry has an Inode and LinkCount above 1 once and flags it H (DiskUsageTotals). Put the Unix reader in its own files under Unix/; a class that runs only off Windows may carry ExcludeFromCodeCoverage with the justification other Unix-only readers use (see Shared/Walk/Snip.Walk.UnitLibrary/UnixFollowedFile.cs), since coverage is measured on Windows.
+ADR-0043 (BL-083): the base class library exposes none of these, so the scanner approximates Unix disk usage as the apparent size rounded up to 4096 bytes and a directory's own entry as 4096 bytes, and detects no hard links. Read them through interop with libc's stat/lstat (LibraryImport, AOT-compatible; struct layouts differ between Linux x64, Linux arm64 and macOS), or another BCL-only route; never a package. The tree already counts a file whose ScanEntry has an Inode and LinkCount above 1 once and flags it H (DiskUsageTotals). Put the Unix reader in its own files under Unix/; a class that runs only off Windows may carry ExcludeFromCodeCoverage with the justification other Unix-only readers use (see Shared/Walk/Snip.Walk.UnitLibrary/UnixFollowedFile.cs), since coverage is measured on Windows.
 
 ## Acceptance criteria
 

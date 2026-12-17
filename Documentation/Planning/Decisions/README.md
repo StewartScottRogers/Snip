@@ -55,4 +55,4 @@ as one line.
 | [0040](ADR-0040-fzf-options-parse-into-one-record-with-injected-default-options-seams.md) | fzf's options parse into one record, with the default options read through injected seams | Accepted | 2026-12-17 |
 | [0041](ADR-0041-fzf-match-algorithms-take-whole-texts-and-return-range-positions.md) | fzf's match algorithms scan the whole text and return range positions for contiguous matches | Accepted | 2026-12-17 |
 | [0042](ADR-0042-duff-command-parses-like-glibc-getopt-and-reads-the-disk-through-its-own-seam.md) | snip duplicates parses like glibc getopt and reads the disk through its own seam | Accepted | 2026-12-17 |
-| [0039](ADR-0039-gdu-scanner-tree-model-file-system-seam-and-filter-seam.md) | gdu's scanner builds its own tree model behind a file-system seam and a filter seam | Accepted | 2026-12-17 |
+| [0043](ADR-0043-gdu-scanner-tree-model-file-system-seam-and-filter-seam.md) | gdu's scanner builds its own tree model behind a file-system seam and a filter seam | Accepted | 2026-12-17 |
