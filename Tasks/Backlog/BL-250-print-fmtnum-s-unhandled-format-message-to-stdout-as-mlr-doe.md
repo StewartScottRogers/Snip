@@ -1,5 +1,5 @@
 ---
-id: BL-239
+id: BL-250
 title: Print fmtnum's unhandled-format message to stdout as mlr does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-239 — Print fmtnum's unhandled-format message to stdout as mlr does
+# BL-250 — Print fmtnum's unhandled-format message to stdout as mlr does
 
 ## Goal
 

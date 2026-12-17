@@ -1,16 +1,16 @@
 ---
-id: BL-238
+id: BL-249
 title: Port Miller's bytes conversion function into Snip.Miller.Dsl.Functions
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-237]
+depends-on: [BL-248]
 touches: [Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Conversion/BytesFunction.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Conversion/TypeCastFunctions.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Conversion/MillerValueText.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Conversion/ConversionFunctionRegistrar.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitTests/Conversion]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-238 — Port Miller's bytes conversion function into Snip.Miller.Dsl.Functions
+# BL-249 — Port Miller's bytes conversion function into Snip.Miller.Dsl.Functions
 
 ## Goal
 

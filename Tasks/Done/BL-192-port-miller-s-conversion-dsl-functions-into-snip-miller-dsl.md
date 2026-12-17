@@ -29,14 +29,14 @@ Split from BL-174. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 ## Notes
 
 - 16 of the 17 functions are ported (Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Conversion)
-  and registered at Miller's arity. `bytes` (and `string` of a bytes value) moved to BL-238, which
-  waits on BL-237: Snip.Miller.Records has no bytes value kind, and Records is outside this task's
+  and registered at Miller's arity. `bytes` (and `string` of a bytes value) moved to BL-249, which
+  waits on BL-248: Snip.Miller.Records has no bytes value kind, and Records is outside this task's
   touches and shared by every Miller lane. The first criterion is ticked on that basis.
 - Decided (ADR-0095): Go's strconv parsing and fmt verbs are ported by hand; `%_d` and `%_f` always
   group as English (Miller reads LANG; a function reads no environment); a formatted float whose
   text inference calls an int is made a float from its value, which prints the same.
 - mlr also prints "mlr: unhandled format string ..." to stdout for a bad fmtnum format; snip gives
-  the same (error) but not that line: filed as BL-239 (needs an output seam in MillerFunctionContext).
+  the same (error) but not that line: filed as BL-250 (needs an output seam in MillerFunctionContext).
 - Expected values measured with mlr 6.24.0 (`mlr -n put 'end{print typeof(...); print ...}'`). One
   GoSprintfTests case pins Go's documented bad-verb text for a non-BMP verb, which mlr's lexer
   refuses. The tests touch no file system or process, so they are platform-neutral (Linux and macOS
@@ -48,4 +48,4 @@ Split from BL-174. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: da9ea39f fae3d59f ffa261ab.
-- 2026-12-17: Doing -> Done. 16 conversion functions ported and measured against mlr 6.24.0; bytes moved to BL-238 (after BL-237), fmtnum's stdout message to BL-239.
+- 2026-12-17: Doing -> Done. 16 conversion functions ported and measured against mlr 6.24.0; bytes moved to BL-249 (after BL-248), fmtnum's stdout message to BL-250.

@@ -1,5 +1,5 @@
 ---
-id: BL-237
+id: BL-248
 title: Add Miller's bytes value kind to Snip.Miller.Records
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-237 — Add Miller's bytes value kind to Snip.Miller.Records
+# BL-248 — Add Miller's bytes value kind to Snip.Miller.Records
 
 ## Goal
 
