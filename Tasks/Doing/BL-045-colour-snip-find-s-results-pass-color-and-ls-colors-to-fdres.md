@@ -33,3 +33,4 @@ BL-042 built the colouring in Snip.Fd.Output (ADR-0020): construct `FdResultForm
 ## Log
 
 - 2026-12-16: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 0c33ad4a 7acb6ee1 245868ff.
