@@ -42,3 +42,4 @@ Measured on 2026-12-17 with the pinned eza 0.23.5 (eza.exe, Windows x64, `[+git]
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 2b263f57 746be0dd 07d0d746 96d7f967.
