@@ -93,6 +93,8 @@
   <Folder Name="/Original/Csvkit/">
     <Project Path="Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/Snip.Csvkit.Arguments.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Arguments.UnitTests/Snip.Csvkit.Arguments.UnitTests.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Snip.Csvkit.Agate.UnitLibrary.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Snip.Csvkit.Agate.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvclean.UnitLibrary/Snip.Csvkit.Csvclean.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvclean.UnitTests/Snip.Csvkit.Csvclean.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvcut.UnitLibrary/Snip.Csvkit.Csvcut.UnitLibrary.csproj" />
