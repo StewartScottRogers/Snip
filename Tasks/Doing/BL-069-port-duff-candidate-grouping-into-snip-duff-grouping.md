@@ -34,3 +34,4 @@ duff 0.5.2 is zlib-licensed and its source may be read and translated (Original/
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 5d78c2e4 b407da11 298170c8 c7e4a768 a9d5305b f31f6850.
