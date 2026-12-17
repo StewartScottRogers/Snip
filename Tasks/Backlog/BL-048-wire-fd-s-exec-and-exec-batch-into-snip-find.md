@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-BL-010 wired snip find but rejects `--exec` in `FdCommand.Run` until Snip.Fd.Exec (BL-009) lands. ADR-0022.
+BL-010 wired snip find but rejects `--exec` in `FdCommand.Run` until Snip.Fd.Exec (BL-009) lands. ADR-0024.
 
 ## Acceptance criteria
 

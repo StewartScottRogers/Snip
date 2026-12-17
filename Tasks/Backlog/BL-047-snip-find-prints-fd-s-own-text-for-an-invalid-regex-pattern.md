@@ -18,7 +18,7 @@ An invalid regex pattern makes `snip find` print fd 10.5.2's own error text (`[f
 
 ## Context
 
-BL-010's `FdSearch.RunAsync` writes `[fd error]: ` plus the FormatException message, exit 1 (ADR-0022). Measure fd's text for each regex error kind before pinning it; any kind kept different goes in KnownDifferences.txt.
+BL-010's `FdSearch.RunAsync` writes `[fd error]: ` plus the FormatException message, exit 1 (ADR-0024). Measure fd's text for each regex error kind before pinning it; any kind kept different goes in KnownDifferences.txt.
 
 ## Acceptance criteria
 

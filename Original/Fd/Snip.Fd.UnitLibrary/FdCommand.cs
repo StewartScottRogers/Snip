@@ -67,7 +67,7 @@ public sealed class FdCommand : ISnipCommand
             return SnipExitCodes.UsageError;
         }
 
-        // ISnipCommand.Run is synchronous; the walk runs on its own thread (ADR-0022), so waiting here cannot deadlock.
+        // ISnipCommand.Run is synchronous; the walk runs on its own thread (ADR-0024), so waiting here cannot deadlock.
         return search.RunAsync(parsed.Options, currentDirectory(), invocation).GetAwaiter().GetResult();
     }
 }

@@ -1,4 +1,4 @@
-# ADR-0022 — snip find walks one thread in name order and shows search roots as fd 10.5.2 does
+# ADR-0024 — snip find walks one thread in name order and shows search roots as fd 10.5.2 does
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

@@ -13,7 +13,7 @@ internal static class FdWalkOptions
     /// <summary>
     /// Builds the walk: hidden entries skipped unless <c>-H</c>, ignore files read unless <c>-I</c>, the search roots
     /// themselves not shown, <c>-d</c> as the depth limit, and one thread in ordinal name order so the output is
-    /// the same on every run (ADR-0022).
+    /// the same on every run (ADR-0024).
     /// </summary>
     /// <param name="options">The parsed command line.</param>
     public static WalkOptions From(FdOptions options) => new()
