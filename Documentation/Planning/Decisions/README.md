@@ -99,3 +99,4 @@ as one line.
 | [0083](ADR-0083-csvkits-common-options-are-ported-from-cli-py-with-python-exception-names.md) | csvkit's common options are ported from cli.py, with Python's exception names and CPython 3.14's quoting choices | Accepted | 2026-12-17 |
 | [0084](ADR-0084-miller-dsl-functions-contract-name-table-and-seams.md) | Miller's DSL functions share one contract, a measured name table and injected seams | Accepted | 2026-12-17 |
 | [0085](ADR-0085-miller-dsl-parser-builds-millers-own-ast-shape.md) | Miller's DSL parser builds Miller's own AST shape, by recursive descent | Accepted | 2026-12-17 |
+| [0084](ADR-0084-agates-data-types-port-pythons-decimal-and-datetime-and-pin-babel-2-19-0.md) | agate's data types port Python's decimal and datetime by hand and pin Babel 2.19.0 | Accepted | 2026-12-17 |
