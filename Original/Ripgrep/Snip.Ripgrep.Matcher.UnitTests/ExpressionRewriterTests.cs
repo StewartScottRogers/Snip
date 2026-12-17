@@ -5,14 +5,17 @@ public sealed class ExpressionRewriterTests
 {
     [TestMethod]
     [DataRow("[\\w]", "[a-zA-Z0-9_]")]
-    [DataRow("[\\W]", "[\\W]")]
+    [DataRow("[\\W]", "[\\x00-\\x2F\\x3A-\\x40\\x5B-\\x5E\\x60\\x7B-\\u017E\\u0180-\\u2129\\u212B-\\uFFFF]")]
+    [DataRow("[\\D\\S]", "[\\x00-\\x2F\\x3A-\\uFFFF\\x00-\\x08\\x0E-\\x1F\\x21-\\uFFFF]")]
+    [DataRow("é\\éa", "(?-i:é)(?-i:\\é)a")]
+    [DataRow("ks\\k", "(?:(?!(?-i:[\\u017F\\u212A]))k)(?:(?!(?-i:[\\u017F\\u212A]))s)\\k")]
     [DataRow("[^]a]", "[^]a]")]
     [DataRow("[a", "[a")]
     [DataRow("[", "[")]
     [DataRow("[^", "[^")]
     [DataRow("a\\", "a\\")]
     [DataRow("\\B", "(?:(?<=[a-zA-Z0-9_])(?=[a-zA-Z0-9_])|(?<![a-zA-Z0-9_])(?![a-zA-Z0-9_]))")]
-    [DataRow("\\D\\s\\S\\W", "[^0-9][\\t\\n\\v\\f\\r ][^\\t\\n\\v\\f\\r ][^a-zA-Z0-9_]")]
+    [DataRow("\\D\\s\\S\\w\\W", "[^0-9][\\t\\n\\v\\f\\r ][^\\t\\n\\v\\f\\r ](?:(?!(?-i:[\\u017F\\u212A]))[a-zA-Z0-9_])(?:(?-i:[\\u017F\\u212A])|[^a-zA-Z0-9_])")]
     [DataRow("[\\d\\s]", "[0-9\\t\\n\\v\\f\\r ]")]
     public void Rewrite_Ascii_SpellsOutPerlClassesAsAscii(string expression, string expected)
     {

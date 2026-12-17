@@ -6,17 +6,25 @@ namespace Snip.Ripgrep.Matcher;
 /// Rewrites a .NET expression so its anchors, <c>.</c> and Perl classes behave as ripgrep's do:
 /// <c>^</c> and <c>$</c> at a <c>--crlf</c> or <c>--null-data</c> line terminator, <c>.</c> short of a
 /// carriage return under <c>--crlf</c>, and <c>\w</c>, <c>\d</c>, <c>\s</c> and <c>\b</c> ASCII only
-/// under <c>--no-unicode</c>. A negated Perl class inside a character class (<c>[\W]</c>) stays Unicode.
+/// under <c>--no-unicode</c>, inside a character class (<c>[\W]</c>) too; under <c>--no-unicode</c> a non-ASCII
+/// character outside a class is matched with its case kept, since ripgrep then folds case for ASCII letters only.
 /// </summary>
 internal sealed class ExpressionRewriter
 {
+    /// <summary>
+    /// The two non-ASCII case partners of ASCII letters, the long s and the Kelvin sign, matched exactly: under
+    /// <c>-i</c> .NET folds them into <c>s</c> and <c>k</c>, while ripgrep's <c>--no-unicode</c> folds ASCII only.
+    /// </summary>
+    private const string AsciiLetterPartners = "(?-i:[\\u017F\\u212A])";
     private const string Word = "[a-zA-Z0-9_]";
-    private const string NotWord = "[^a-zA-Z0-9_]";
+
+    /// <summary>The ASCII letters .NET's <c>-i</c> also matches against a non-ASCII character.</summary>
+    private static readonly HashSet<string> FoldsIntoNonAscii = new(StringComparer.Ordinal) { "k", "K", "s", "S" };
 
     private static readonly Dictionary<string, string> AsciiOutsideClass = new(StringComparer.Ordinal)
     {
-        ["\\w"] = Word,
-        ["\\W"] = NotWord,
+        ["\\w"] = $"(?:(?!{AsciiLetterPartners}){Word})",
+        ["\\W"] = $"(?:{AsciiLetterPartners}|[^a-zA-Z0-9_])",
         ["\\d"] = "[0-9]",
         ["\\D"] = "[^0-9]",
         ["\\s"] = "[\\t\\n\\v\\f\\r ]",
@@ -25,13 +33,19 @@ internal sealed class ExpressionRewriter
         ["\\B"] = $"(?:(?<={Word})(?={Word})|(?<!{Word})(?!{Word}))",
     };
 
+    /// <summary>
+    /// The members a Perl class adds inside a character class. <c>[\W]</c> leaves out the long s and the Kelvin sign,
+    /// which <c>-i</c> would otherwise fold into <c>s</c> and <c>k</c>.
+    /// </summary>
     private static readonly Dictionary<string, string> AsciiInsideClass = new(StringComparer.Ordinal)
     {
         ["\\w"] = "a-zA-Z0-9_",
         ["\\d"] = "0-9",
         ["\\s"] = "\\t\\n\\v\\f\\r ",
+        ["\\W"] = "\\x00-\\x2F\\x3A-\\x40\\x5B-\\x5E\\x60\\x7B-\\u017E\\u0180-\\u2129\\u212B-\\uFFFF",
+        ["\\D"] = "\\x00-\\x2F\\x3A-\\uFFFF",
+        ["\\S"] = "\\x00-\\x08\\x0E-\\x1F\\x21-\\uFFFF",
     };
-
     private readonly string lineStart;
     private readonly string lineEnd;
     private readonly string dot;
@@ -71,9 +85,20 @@ internal sealed class ExpressionRewriter
     private int RewriteOutsideClass(string expression, int index, StringBuilder output)
     {
         string token = ReadToken(expression, index);
-        output.Append(token.Length == 2 ? Replace(token, AsciiOutsideClass) : RewriteCharacter(token[0]));
+        output.Append(KeepCase(token.Length == 2 ? Replace(token, AsciiOutsideClass) : RewriteCharacter(token[0])));
         return index + token.Length;
     }
+
+    /// <summary>
+    /// Under <c>--no-unicode</c>, a non-ASCII character (or its escape) wrapped so <c>-i</c> does not fold it, and an
+    /// ASCII <c>k</c> or <c>s</c> held to ASCII input, since <c>-i</c> would fold in the Kelvin sign or the long s.
+    /// </summary>
+    private string KeepCase(string atom) => !ascii ? atom : atom switch
+    {
+        _ when FoldsIntoNonAscii.Contains(atom) => $"(?:(?!{AsciiLetterPartners}){atom})",
+        _ when !char.IsAscii(atom[^1]) => "(?-i:" + atom + ")",
+        _ => atom,
+    };
 
     private string RewriteCharacter(char character) => character switch
     {

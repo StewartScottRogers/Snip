@@ -307,4 +307,44 @@ public sealed class RipgrepMatcherTests
         Assert.ThrowsExactly<ArgumentNullException>(() => matcher.SelectsLine(null!));
         Assert.ThrowsExactly<ArgumentNullException>(() => RipgrepMatcher.Build(null!));
     }
+
+    [TestMethod]
+    [DataRow("ée", "Ée", false)]
+    [DataRow("ée", "éE", true)]
+    [DataRow("ÉE", "Ée", true)]
+    [DataRow("k", "\u212A", false)]
+    [DataRow("S", "\u017F", false)]
+    [DataRow("k+", "Kk", true)]
+    [DataRow("\\w", "\u212A", false)]
+    [DataRow("\\W", "\u212A", true)]
+    public void SelectsLine_NoUnicodeIgnoreCase_FoldsOnlyAsciiLetters(string pattern, string line, bool expected)
+    {
+        MatcherOptions options = Patterns(pattern) with { NoUnicode = true, Case = CaseMode.Insensitive };
+
+        bool selected = RipgrepMatcher.Build(options).SelectsLine(line);
+
+        Assert.AreEqual(expected, selected);
+    }
+
+    [TestMethod]
+    [DataRow("[\\W]", "é", true)]
+    [DataRow("[\\W]", "K", false)]
+    [DataRow("[\\W]", "9", false)]
+    [DataRow("[\\W]", " ", true)]
+    [DataRow("[^\\W]", "é", false)]
+    [DataRow("[^\\W]", "K", true)]
+    [DataRow("[\\D]", "é", true)]
+    [DataRow("[\\D]", "9", false)]
+    [DataRow("[^\\D]", "9", true)]
+    [DataRow("[\\S]", "é", true)]
+    [DataRow("[\\S]", " ", false)]
+    [DataRow("[\\Wx]", "x", true)]
+    public void SelectsLine_NoUnicodeNegatedPerlClassInsideClass_IsAscii(string pattern, string line, bool expected)
+    {
+        MatcherOptions options = Patterns(pattern) with { NoUnicode = true, Case = CaseMode.Insensitive };
+
+        bool selected = RipgrepMatcher.Build(options).SelectsLine(line);
+
+        Assert.AreEqual(expected, selected);
+    }
 }
