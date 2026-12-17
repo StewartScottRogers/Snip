@@ -8,7 +8,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 - `EzaTreeWalker` and `EzaRecursionWalker` walk one argument each over an `IEzaDirectorySource`; each
   directory's entries go through `EzaEntryFilter` then `EzaEntrySorter`. Drawing names, colours and the long
-  view stays with Snip.Eza.Render; ordering several arguments stays with the command. ADR-0058 records every
+  view stays with Snip.Eza.Render; ordering several arguments stays with the command. ADR-0074 records every
   measured rule.
 - Measured on eza 0.23.5: `--tree -L N` shows entries down to depth N; `--recurse -L N` lists a directory at
   depth d only when d + 2 <= N. Links are walked into only with `--follow-symlinks`, and eza then follows a

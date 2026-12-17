@@ -5,7 +5,7 @@ namespace Snip.Eza.Tree;
 /// <summary>
 /// What the tree and recursive walks share: reading one directory's listed entries in order, and deciding which
 /// entries are walked into. A symbolic link is walked into only with <c>--follow-symlinks</c>; eza 0.23.5 then
-/// follows link loops until <c>-L</c> stops it, and without <c>-L</c> never stops (ADR-0058), so without a level
+/// follows link loops until <c>-L</c> stops it, and without <c>-L</c> never stops (ADR-0074), so without a level
 /// the walk does not enter a link whose directory is already being walked.
 /// </summary>
 /// <param name="source">Reads the directories.</param>

@@ -1,4 +1,4 @@
-# ADR-0058: eza's --tree and --recurse walk one argument over a directory source
+# ADR-0074: eza's --tree and --recurse walk one argument over a directory source
 
 - Status: Accepted
 - Date: 2026-12-17
