@@ -6,7 +6,7 @@ namespace Snip.Bat.Themes.Engine;
 /// <summary>Reads an XML property list into plain values: a <c>dict</c> becomes a dictionary, an <c>array</c> a list, a <c>string</c> a string, and any other value its element.</summary>
 internal static class PropertyListReader
 {
-    /// <summary>Reads the property list's one top-level value.</summary>
+    /// <summary>Reads the property list's one top-level value. Its XML declaration is dropped first, wherever it stands, since syntect reads a theme whose declaration follows a comment (Nord).</summary>
     /// <param name="reader">The property list's XML.</param>
     /// <returns>The value.</returns>
     /// <exception cref="ThemeReadException">The text is not XML or has no <c>plist</c> value.</exception>
@@ -16,7 +16,8 @@ internal static class PropertyListReader
         XDocument document;
         try
         {
-            using XmlReader xml = XmlReader.Create(reader, settings);
+            using StringReader text = new(WithoutXmlDeclaration(reader.ReadToEnd()));
+            using XmlReader xml = XmlReader.Create(text, settings);
             document = XDocument.Load(xml);
         }
         catch (XmlException exception)
@@ -54,5 +55,12 @@ internal static class PropertyListReader
         }
 
         return dictionary;
+    }
+
+    private static string WithoutXmlDeclaration(string text)
+    {
+        int start = text.IndexOf("<?xml", StringComparison.Ordinal);
+        int end = start < 0 ? -1 : text.IndexOf("?>", start, StringComparison.Ordinal);
+        return end < 0 ? text : text.Remove(start, end + 2 - start);
     }
 }

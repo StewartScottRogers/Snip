@@ -19,4 +19,22 @@ public sealed class PropertyListReaderTests
         Assert.AreEqual("true", ((XElement)array[1]).Name.LocalName);
         Assert.IsInstanceOfType<Dictionary<string, object>>(root["b"]);
     }
+
+    [TestMethod]
+    public void Read_DeclarationAfterAComment_IsRead()
+    {
+        using StringReader reader = new("<!-- licence -->\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist><string>s</string></plist>");
+
+        object value = PropertyListReader.Read(reader);
+
+        Assert.AreEqual("s", value);
+    }
+
+    [TestMethod]
+    public void Read_UnterminatedDeclaration_IsNotXml()
+    {
+        using StringReader reader = new("<?xml version=\"1.0\"<plist/>");
+
+        Assert.ThrowsExactly<ThemeReadException>(() => PropertyListReader.Read(reader));
+    }
 }
