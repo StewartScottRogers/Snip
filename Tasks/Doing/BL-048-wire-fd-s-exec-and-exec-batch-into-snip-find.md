@@ -44,3 +44,4 @@ BL-010 wired snip find but rejects `--exec` in `FdCommand.Run` until Snip.Fd.Exe
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: f6ea9426 bc95bb1f c73dfc7b.
 - 2026-12-17: Doing -> Backlog. Waits on BL-046 (process launcher), BL-047 (holds FdSearch.cs) and BL-050 (parse -X, --batch-size, --threads)
+- 2026-12-17: Backlog -> Doing. Criteria at claim: f6ea9426 bc95bb1f c73dfc7b.
