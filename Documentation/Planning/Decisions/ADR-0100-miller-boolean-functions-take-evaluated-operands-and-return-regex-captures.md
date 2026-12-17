@@ -1,4 +1,4 @@
-# ADR-0091 — Miller's boolean functions take evaluated operands and return regex captures
+# ADR-0100 — Miller's boolean functions take evaluated operands and return regex captures
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
