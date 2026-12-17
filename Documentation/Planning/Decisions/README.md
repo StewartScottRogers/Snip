@@ -132,3 +132,4 @@ as one line.
 | [0116](ADR-0116-jq-evaluator-runs-the-syntax-tree-as-lazy-generators.md) | jq's evaluator runs the syntax tree as lazy generators, with break as an error value | Accepted | 2026-12-17 |
 | [0117](ADR-0117-miller-cbrt-and-acosh-use-ports-of-gos-math.md) | Miller's cbrt and acosh use ports of Go's math, not the BCL's | Accepted | 2026-12-17 |
 | [0118](ADR-0118-parsedatetime-evalmodifier-reaches-parse-through-a-nested-parse-seam.md) | parsedatetime's _evalModifier reaches Calendar.parse through a nested-parse seam | Accepted | 2026-12-17 |
+| [0114](ADR-0114-csvformat-answers-out-quoting-2-as-not-ported-until-agate-tables.md) | csvformat answers --out-quoting 2 as not ported until agate's tables are | Accepted | 2026-12-17 |
