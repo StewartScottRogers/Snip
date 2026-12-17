@@ -48,4 +48,4 @@ as one line.
 | [0033](ADR-0033-ripgrep-printer-takes-resolved-options-and-searched-line-records.md) | ripgrep's printer takes resolved options and its own searched-line records | Accepted | 2026-12-17 |
 | [0034](ADR-0034-snip-search-reads-pcre2-patterns-with-dotnets-regex.md) | snip search reads -P (PCRE2) patterns with .NET's regular expressions, mapping the measured errors to PCRE2's text | Accepted | 2026-12-17 |
 | [0035](ADR-0035-ripgrep-json-printer-writes-serde-json-bytes-by-hand.md) | ripgrep's --json printer writes serde_json's bytes by hand, in rg's key order | Accepted | 2026-12-17 |
-| [0035](ADR-0035-ripgrep-flags-parse-into-one-settings-record-with-raw-part-values.md) | ripgrep's flags parse into one immutable settings record, keeping part-specific values raw | Accepted | 2026-12-17 |
+| [0036](ADR-0036-ripgrep-flags-parse-into-one-settings-record-with-raw-part-values.md) | ripgrep's flags parse into one immutable settings record, keeping part-specific values raw | Accepted | 2026-12-17 |

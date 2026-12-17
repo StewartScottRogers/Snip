@@ -1,4 +1,4 @@
-# ADR-0035 — ripgrep's flags parse into one immutable settings record, keeping part-specific values raw
+# ADR-0036 — ripgrep's flags parse into one immutable settings record, keeping part-specific values raw
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
