@@ -8,7 +8,7 @@ depends-on: [BL-202]
 touches: [Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/Strptime, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/Strptime]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-204 — Port CPython's datetime.strptime into Snip.Csvkit.Agate
 
@@ -22,12 +22,30 @@ csvkit's --date-format and --datetime-format reach agate's Date.cast and DateTim
 
 ## Acceptance criteria
 
-- [ ] Unit tests pin strptime for every directive _strptime supports, the defaults for missing fields (1900-01-01), %z offsets, and the ValueError text for a mismatch, unconverted data, a bad directive and an out-of-range day, each citing its source line.
-- [ ] Snip.Csvkit.Agate.UnitLibrary meets the coverage and complexity gates.
+- [x] Unit tests pin strptime for every directive _strptime supports, the defaults for missing fields (1900-01-01), %z offsets, and the ValueError text for a mismatch, unconverted data, a bad directive and an out-of-range day, each citing its source line.
+- [x] Snip.Csvkit.Agate.UnitLibrary meets the coverage and complexity gates.
 
 ## Notes
+
+- Source: CPython v3.14.0 `Lib/_strptime.py`, `Modules/_datetimemodule.c` and `Lib/re/_parser.py`, read
+  under the PSF licence recorded in ADR-0079; every expected value is pinned from those lines (each
+  test's DisplayName or comment names the line).
+- Decisions in ADR-0089: `LocaleTime` pinned as the C locale gives it (so `%O*` are `''` because
+  `LC_alt_digits == ()`, and `%C` is a bad directive, as in 3.14.0); `time.tzname` is a constructor
+  argument of `StrptimeLocaleTime`, defaulting to a UTC clock; Python's pattern is translated for
+  .NET (`(?P<`, `\s` as `str.isspace()`, `\G` anchor), and a group defined twice raises
+  `re.PatternError` with `_parser.py`'s text and code-point position.
+- API: `PythonStrptime.ParseDateTime`, `ParseDate` and `Parse` (the `_strptime` tuple, `StrptimeResult`).
+  Known limit (ADR-0089): .NET's `\d` matches BMP digits only.
+- No `[GeneratedRegex]`: the generated runner counts against the coverage gate, so the format
+  escaping and directive scan are written by hand.
+- Measured: Measure-CodeQuality.ps1 -Library Snip.Csvkit.Agate.UnitLibrary: 100% line, 100% branch,
+  0 failing members, worst CRAP 10. Agate tests 427 passed; full solution build clean and the fast
+  tests green (57 test projects). CI on Linux and macOS: the tests touch no file system, path or OS
+  text, so they are platform-neutral.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 77997aa9 abfc4037.
+- 2026-12-17: Doing -> Done. PythonStrptime ports CPython 3.14 datetime.strptime in the C locale with CPython's ValueError texts
