@@ -31,3 +31,4 @@ agate's TimeDelta.cast (agate/data_types/time_delta.py) calls pytimeparse.parse 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: a7db43bd 5739df4a abfc4037.
