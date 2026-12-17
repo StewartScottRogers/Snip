@@ -1,5 +1,5 @@
 ---
-id: BL-028
+id: BL-032
 title: Fix the import order in CommandCatalogue.cs
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-16
 completed:
 ---
-# BL-028 — Fix the import order in CommandCatalogue.cs
+# BL-032 — Fix the import order in CommandCatalogue.cs
 
 ## Goal
 

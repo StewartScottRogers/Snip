@@ -1,5 +1,5 @@
 ---
-id: BL-029
+id: BL-033
 title: Add README.md to Tasks/Done and Tasks/Deferred so the folders exist in every checkout
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-16
 completed:
 ---
-# BL-029 — Add README.md to Tasks/Done and Tasks/Deferred so the folders exist in every checkout
+# BL-033 — Add README.md to Tasks/Done and Tasks/Deferred so the folders exist in every checkout
 
 ## Goal
 
