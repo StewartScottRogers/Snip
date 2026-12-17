@@ -1,32 +1,58 @@
 namespace Snip.Fd.Output;
 
 /// <summary>
-/// Turns one search result into the exact text fd 10.5.2 prints for it, without colour: the path
-/// (or the <c>--format</c> template), a trailing separator after a directory when no template is
-/// given, and the newline or NUL terminator.
+/// Turns one search result into the exact text fd 10.5.2 prints for it: the path (or the
+/// <c>--format</c> template, which fd never colours), a trailing separator after a directory when
+/// no template is given, and the newline or NUL terminator. With a colour table, the parent, the
+/// name and a directory's trailing separator are painted separately, as fd does (ADR-0019).
 /// </summary>
 /// <param name="settings">How results are printed.</param>
-public sealed class FdResultFormatter(FdOutputSettings settings)
+/// <param name="colours">The colours to paint with (<c>--color always</c>), or <see langword="null"/> to print plain.</param>
+public sealed class FdResultFormatter(FdOutputSettings settings, FdColourTable? colours = null)
 {
     /// <summary>Formats one result.</summary>
     /// <param name="path">The result's path as the walk produced it: the search path joined with the entry's relative path.</param>
     /// <param name="isDirectory">Whether the result is a directory.</param>
+    /// <param name="isExecutable">Whether the result is an executable file, coloured by <c>ex</c>.</param>
     /// <returns>The text fd prints for the result, terminator included.</returns>
-    public string FormatResult(string path, bool isDirectory)
+    public string FormatResult(string path, bool isDirectory, bool isExecutable = false)
     {
         ArgumentNullException.ThrowIfNull(path);
         string shown = settings.StripCurrentDirectoryPrefix
             ? FdPathText.StripCurrentDirectory(path, settings.NativeSeparator)
             : path;
-        string body = settings.Format is null
-            ? FormatPath(shown, isDirectory)
-            : settings.Format.Render(shown, settings.NativeSeparator, settings.PathSeparator);
+        string body = settings.Format is not null
+            ? settings.Format.Render(shown, settings.NativeSeparator, settings.PathSeparator)
+            : colours is null
+                ? FormatPath(shown, isDirectory)
+                : FormatColouredPath(shown, isDirectory, isExecutable, colours);
         return body + (settings.NullSeparator ? "\0" : "\n");
     }
+
+    private string Separator => settings.PathSeparator ?? settings.NativeSeparator.ToString();
 
     private string FormatPath(string path, bool isDirectory)
     {
         string printed = FdPathText.ReplaceSeparator(path, settings.NativeSeparator, settings.PathSeparator);
-        return isDirectory ? printed + (settings.PathSeparator ?? settings.NativeSeparator.ToString()) : printed;
+        return isDirectory ? printed + Separator : printed;
+    }
+
+    private string FormatColouredPath(string path, bool isDirectory, bool isExecutable, FdColourTable table)
+    {
+        int nameStart = path.Length;
+        while (nameStart > 0 && !FdPathText.IsSeparator(path[nameStart - 1], settings.NativeSeparator))
+        {
+            nameStart--;
+        }
+
+        string name = path[nameStart..];
+        string parent = FdPathText.ReplaceSeparator(path[..nameStart], settings.NativeSeparator, settings.PathSeparator);
+        string printed = nameStart == 0 ? string.Empty : FdColourText.Paint(table.DirectoryStyle, parent);
+        if (isDirectory)
+        {
+            return printed + FdColourText.Paint(table.DirectoryStyle, name) + FdColourText.Paint(table.DirectoryStyle, Separator);
+        }
+
+        return printed + FdColourText.Paint(table.StyleForFile(name, isExecutable), name);
     }
 }
