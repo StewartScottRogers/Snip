@@ -36,6 +36,18 @@ public sealed record FdOptions
     /// <summary><c>-x</c>/<c>--exec</c> commands, one per occurrence, each its program and arguments.</summary>
     public IReadOnlyList<IReadOnlyList<string>> ExecCommands { get; init; } = [];
 
+    /// <summary><c>-X</c>/<c>--exec-batch</c> commands, one per occurrence, each its program and arguments.</summary>
+    public IReadOnlyList<IReadOnlyList<string>> ExecBatchCommands { get; init; } = [];
+
+    /// <summary><c>--batch-size</c>: the most results per <c>--exec-batch</c> run; 0, fd's default, for no limit. The last value given wins.</summary>
+    public ulong BatchSize { get; init; }
+
+    /// <summary>
+    /// <c>-j</c>/<c>--threads</c>: how many threads fd searches and runs commands with, at least 1; the last value
+    /// given wins. <see langword="null"/> when not given, where fd uses the number of logical CPUs.
+    /// </summary>
+    public ulong? Threads { get; init; }
+
     /// <summary>
     /// <c>--changed-within</c> values and its aliases' (<c>--change-newer-than</c>, <c>--newer</c>,
     /// <c>--changed-after</c>), every occurrence in the order given; fd uses the last.

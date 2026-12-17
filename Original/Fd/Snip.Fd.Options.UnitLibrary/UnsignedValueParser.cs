@@ -16,6 +16,19 @@ internal static class UnsignedValueParser
             : throw FdUsageErrors.Plain($"invalid value '{value}' for '{usageToken}': {problem}");
     }
 
+    /// <summary>Parses <paramref name="value"/> as Rust's <c>NonZeroUsize::from_str</c> does: as <see cref="Parse"/>, refusing zero.</summary>
+    /// <param name="value">The value given.</param>
+    /// <param name="usageToken">The option's usage token, for the error.</param>
+    /// <returns>The number, at least 1.</returns>
+    /// <exception cref="FdCommandLineException">The value is not a number that fits, or is zero: clap's invalid value error, exit 2.</exception>
+    public static ulong ParseNonZero(string value, string usageToken)
+    {
+        ulong number = Parse(value, usageToken);
+        return number != 0
+            ? number
+            : throw FdUsageErrors.Plain($"invalid value '{value}' for '{usageToken}': number would be zero for non-zero type");
+    }
+
     /// <summary>Parses <paramref name="value"/>, returning Rust's message for what is wrong with it.</summary>
     /// <param name="value">The value given.</param>
     /// <param name="number">The number when the value parses.</param>

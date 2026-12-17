@@ -191,6 +191,16 @@ public sealed class FdCommandTests
     }
 
     [TestMethod]
+    public void Run_WithExecBatch_ReportsItNotYetPorted()
+    {
+        (int exitCode, string output, string error) = Run("-X", "echo");
+
+        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual("snip find: option '--exec-batch' is not yet ported from fd.\n", error);
+    }
+
+    [TestMethod]
     public void Run_OnTheRealDisk_ReadsTheProcessWorkingDirectory()
     {
         using StringWriter error = new();

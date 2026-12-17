@@ -12,6 +12,17 @@ internal static class FdOptionCatalogue
     private const string ChangedWithinUsage = "--changed-within <date|dur>";
     private const string ChangedBeforeUsage = "--changed-before <date|dur>";
 
+    /// <summary>The usage token of <c>-x</c>/<c>--exec</c>.</summary>
+    public const string ExecUsage = "--exec <cmd>...";
+
+    /// <summary>The usage token of <c>-X</c>/<c>--exec-batch</c>.</summary>
+    public const string ExecBatchUsage = "--exec-batch <cmd>...";
+
+    /// <summary>The usage token of <c>--batch-size</c>.</summary>
+    public const string BatchSizeUsage = "--batch-size <size>";
+
+    private const string ThreadsUsage = "--threads <num>";
+
     /// <summary>The ported options.</summary>
     public static IReadOnlyList<FdOptionSpec> Slice { get; } =
     [
@@ -23,7 +34,10 @@ internal static class FdOptionCatalogue
         new("max-depth", 'd', FdOptionKind.SingleValue, DepthUsage, (o, v) => o with { MaxDepth = UnsignedValueParser.Parse(v[0], DepthUsage) }),
         new("type", 't', FdOptionKind.AppendedValue, TypeUsage, (o, v) => o with { FileTypes = [.. o.FileTypes, FileTypeValueParser.Parse(v[0])] }),
         new("extension", 'e', FdOptionKind.AppendedValue, "--extension <ext>", (o, v) => o with { Extensions = [.. o.Extensions, v[0]] }),
-        new("exec", 'x', FdOptionKind.Command, "--exec <cmd>...", (o, v) => o with { ExecCommands = [.. o.ExecCommands, v] }),
+        new("exec", 'x', FdOptionKind.Command, ExecUsage, (o, v) => o with { ExecCommands = [.. o.ExecCommands, v] }),
+        new("exec-batch", 'X', FdOptionKind.Command, ExecBatchUsage, (o, v) => o with { ExecBatchCommands = [.. o.ExecBatchCommands, v] }),
+        new("batch-size", '\0', FdOptionKind.SingleValue, BatchSizeUsage, (o, v) => o with { BatchSize = UnsignedValueParser.Parse(v[0], BatchSizeUsage) }),
+        new("threads", 'j', FdOptionKind.SingleValue, ThreadsUsage, (o, v) => o with { Threads = UnsignedValueParser.ParseNonZero(v[0], ThreadsUsage) }),
         new("changed-within", '\0', FdOptionKind.SingleValue, ChangedWithinUsage, (o, v) => o with { ChangedWithin = [.. o.ChangedWithin, v[0]] }),
         new("changed-before", '\0', FdOptionKind.SingleValue, ChangedBeforeUsage, (o, v) => o with { ChangedBefore = [.. o.ChangedBefore, v[0]] }),
     ];
@@ -51,10 +65,10 @@ internal static class FdOptionCatalogue
         new("newer", ChangedWithinUsage), new("changed-after", ChangedWithinUsage),
         new("changed-before", ChangedBeforeUsage), new("change-older-than", ChangedBeforeUsage),
         new("older", ChangedBeforeUsage), new("owner", "--owner <user:group>"), new("format", "--format <fmt>"),
-        new("exec", "--exec <cmd>..."), new("exec-batch", "--exec-batch <cmd>..."), new("batch-size", "--batch-size <size>"),
+        new("exec", ExecUsage), new("exec-batch", ExecBatchUsage), new("batch-size", BatchSizeUsage),
         new("ignore-file", "--ignore-file <path>"), new("color", "--color <when>"), new("hyperlink", "--hyperlink[=<when>]"),
         new("hyper", "--hyperlink[=<when>]"), new("ignore-contain", "--ignore-contain <name>"),
-        new("threads", "--threads <num>"), new("max-buffer-time", null), new("max-results", "--max-results <count>"),
+        new("threads", ThreadsUsage), new("max-buffer-time", null), new("max-results", "--max-results <count>"),
         new("quiet", "--quiet"), new("has-results", "--quiet"), new("show-errors", "--show-errors"),
         new("base-directory", "--base-directory <path>"), new("path-separator", "--path-separator <separator>"),
         new("search-path", "--search-path <search-path>"), new("strip-cwd-prefix", "--strip-cwd-prefix[=<when>]"),

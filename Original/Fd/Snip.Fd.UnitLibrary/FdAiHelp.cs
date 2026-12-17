@@ -29,6 +29,8 @@ internal static class FdAiHelp
           entries modified before this time; the same values. The last occurrence wins.
         - `-a`, `--absolute-path`: print absolute paths.
         - `-0`, `--print0`: end each result with NUL instead of a newline.
+        - `-j`, `--threads <num>`: accepted and checked as fd checks it (at least 1); the search
+          itself runs on one thread, so results come in name order.
 
         Every other fd option is rejected with exit code 2 and "not yet ported from fd".
 

@@ -23,7 +23,37 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
             ReadArgument(arguments[_index++]);
         }
 
+        ValidateExecOptions();
         return _options;
+    }
+
+    /// <summary>
+    /// Refuses what clap checks once every argument is read: <c>--exec</c> with <c>--exec-batch</c>, naming
+    /// the one given first, and <c>--batch-size</c> with neither (fd accepts it beside <c>--exec</c>).
+    /// </summary>
+    private void ValidateExecOptions()
+    {
+        int exec = _used.PositionOf(FdOptionCatalogue.ExecUsage);
+        int batch = _used.PositionOf(FdOptionCatalogue.ExecBatchUsage);
+        if (exec >= 0 && batch >= 0)
+        {
+            throw ExecConflict(execFirst: exec < batch);
+        }
+
+        if (exec < 0 && batch < 0 && _used.PositionOf(FdOptionCatalogue.BatchSizeUsage) >= 0)
+        {
+            throw FdUsageErrors.RequiredMissing(
+                FdOptionCatalogue.ExecBatchUsage,
+                _used.UsageLineRequiring(programName, FdOptionCatalogue.ExecBatchUsage));
+        }
+    }
+
+    private FdCommandLineException ExecConflict(bool execFirst)
+    {
+        (string first, string other) = execFirst
+            ? (FdOptionCatalogue.ExecUsage, FdOptionCatalogue.ExecBatchUsage)
+            : (FdOptionCatalogue.ExecBatchUsage, FdOptionCatalogue.ExecUsage);
+        return FdUsageErrors.ArgumentConflict(first, other, _used.UsageLineWithout(programName, other));
     }
 
     private static bool LooksLikeOption(string argument) => argument.Length > 1 && argument[0] == '-';

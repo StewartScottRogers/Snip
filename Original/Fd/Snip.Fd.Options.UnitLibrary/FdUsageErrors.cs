@@ -33,6 +33,23 @@ internal static class FdUsageErrors
             $"Usage: {programName} {spec.UsageToken} [pattern] [path]...\n\n{Footer}",
             UsageExitCode);
 
+    /// <summary>Two options were given that fd refuses together.</summary>
+    /// <param name="firstToken">The usage token of the one given first.</param>
+    /// <param name="otherToken">The usage token of the one it conflicts with.</param>
+    /// <param name="usage">The usage line after <c>Usage: </c>.</param>
+    /// <returns>The exception to throw.</returns>
+    public static FdCommandLineException ArgumentConflict(string firstToken, string otherToken, string usage) =>
+        new($"error: the argument '{firstToken}' cannot be used with '{otherToken}'\n\nUsage: {usage}\n\n{Footer}", UsageExitCode);
+
+    /// <summary>An option was given without the option it requires.</summary>
+    /// <param name="requiredToken">The usage token of the missing option.</param>
+    /// <param name="usage">The usage line after <c>Usage: </c>.</param>
+    /// <returns>The exception to throw.</returns>
+    public static FdCommandLineException RequiredMissing(string requiredToken, string usage) =>
+        new(
+            $"error: the following required arguments were not provided:\n  {requiredToken}\n\nUsage: {usage}\n\n{Footer}",
+            UsageExitCode);
+
     /// <summary>An argument fd does not know.</summary>
     /// <param name="shown">The argument as clap names it, e.g. <c>--nope</c> or <c>-z</c>.</param>
     /// <param name="suggestion">The similar long name clap suggests, or <see langword="null"/>.</param>
