@@ -128,6 +128,7 @@
     <Project Path="Original/Eza/Snip.Eza.UnitTests/Snip.Eza.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Original/Fd/">
+    <Project Path="Original/Fd/Snip.Fd.Exec.IntegrationTests/Snip.Fd.Exec.IntegrationTests.csproj" />
     <Project Path="Original/Fd/Snip.Fd.Exec.UnitLibrary/Snip.Fd.Exec.UnitLibrary.csproj" />
     <Project Path="Original/Fd/Snip.Fd.Exec.UnitTests/Snip.Fd.Exec.UnitTests.csproj" />
     <Project Path="Original/Fd/Snip.Fd.Filters.UnitLibrary/Snip.Fd.Filters.UnitLibrary.csproj" />

@@ -1,0 +1,133 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+
+namespace Snip.Fd.Exec;
+
+/// <summary>
+/// Starts each command as a real child process, waits for it and reports its exit code (ADR-0023).
+/// The command reads snip's own standard input. Its standard output and error go to the streams given:
+/// passed through as they arrive, or, when each command is written whole (fd's parallel <c>-x</c>),
+/// held until it ends and then written together, so no two commands' output interleave. A program
+/// that cannot be found reports <see cref="FdCommandOutcome.ProgramNotFound"/>; any other start failure
+/// reports <see cref="FdCommandOutcome.LaunchFailed"/> with the operating system's message. Cancelling
+/// kills the command and every process it started.
+/// </summary>
+// Excluded from coverage (ADR-0008): every line needs a real child process, which only an Integration test
+// may start. Snip.Fd.Exec.IntegrationTests covers it; all logic that needs no process lives elsewhere.
+[ExcludeFromCodeCoverage(Justification = "Needs a real child process; covered by Snip.Fd.Exec.IntegrationTests (ADR-0008).")]
+public sealed class ProcessCommandLauncher : IFdCommandLauncher
+{
+    // The operating system's "no such file" error, which .NET reports on Windows, Linux and macOS alike.
+    private const int FileNotFoundError = 2;
+
+    private readonly Stream standardOutput;
+    private readonly Stream standardError;
+    private readonly bool writeEachCommandWhole;
+    private readonly Lock writeGate = new();
+
+    /// <summary>Creates a launcher.</summary>
+    /// <param name="standardOutput">Where each command's standard output goes.</param>
+    /// <param name="standardError">Where each command's standard error goes.</param>
+    /// <param name="writeEachCommandWhole">
+    /// Whether to hold each command's output until it ends and write it whole, standard output first.
+    /// </param>
+    public ProcessCommandLauncher(Stream standardOutput, Stream standardError, bool writeEachCommandWhole)
+    {
+        ArgumentNullException.ThrowIfNull(standardOutput);
+        ArgumentNullException.ThrowIfNull(standardError);
+        this.standardOutput = standardOutput;
+        this.standardError = standardError;
+        this.writeEachCommandWhole = writeEachCommandWhole;
+    }
+
+    /// <inheritdoc />
+    public async Task<FdCommandOutcome> LaunchAsync(IReadOnlyList<string> commandLine, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(commandLine);
+        cancellationToken.ThrowIfCancellationRequested();
+        using Process process = new() { StartInfo = StartInfoFor(commandLine) };
+        try
+        {
+            process.Start();
+        }
+        catch (Win32Exception exception)
+        {
+            return exception.NativeErrorCode == FileNotFoundError
+                ? FdCommandOutcome.ProgramNotFound()
+                : FdCommandOutcome.LaunchFailed(exception.Message);
+        }
+
+        try
+        {
+            await CopyOutputAndWaitAsync(process, cancellationToken).ConfigureAwait(false);
+            return FdCommandOutcome.Exited(process.ExitCode);
+        }
+        catch
+        {
+            process.Kill(entireProcessTree: true);
+            throw;
+        }
+    }
+
+    private static ProcessStartInfo StartInfoFor(IReadOnlyList<string> commandLine)
+    {
+        ProcessStartInfo startInfo = new(commandLine[0])
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        foreach (string argument in commandLine.Skip(1))
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        return startInfo;
+    }
+
+    private async Task CopyOutputAndWaitAsync(Process process, CancellationToken cancellationToken)
+    {
+        if (!writeEachCommandWhole)
+        {
+            await Task.WhenAll(
+                PassThroughAsync(process.StandardOutput.BaseStream, standardOutput, cancellationToken),
+                PassThroughAsync(process.StandardError.BaseStream, standardError, cancellationToken),
+                process.WaitForExitAsync(cancellationToken)).ConfigureAwait(false);
+            return;
+        }
+
+        using MemoryStream output = new();
+        using MemoryStream error = new();
+        await Task.WhenAll(
+            process.StandardOutput.BaseStream.CopyToAsync(output, cancellationToken),
+            process.StandardError.BaseStream.CopyToAsync(error, cancellationToken),
+            process.WaitForExitAsync(cancellationToken)).ConfigureAwait(false);
+        lock (writeGate)
+        {
+            WriteAndFlush(standardOutput, output.GetBuffer().AsSpan(0, (int)output.Length));
+            WriteAndFlush(standardError, error.GetBuffer().AsSpan(0, (int)error.Length));
+        }
+    }
+
+    // Passes the command's output on as it arrives; one stream is written by one command at a time.
+    private async Task PassThroughAsync(Stream source, Stream destination, CancellationToken cancellationToken)
+    {
+        byte[] buffer = new byte[8192];
+        int read;
+        while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+        {
+            lock (writeGate)
+            {
+                WriteAndFlush(destination, buffer.AsSpan(0, read));
+            }
+        }
+    }
+
+    // Under the lock, so written synchronously: no two commands' bytes interleave in one stream.
+    private static void WriteAndFlush(Stream destination, ReadOnlySpan<byte> bytes)
+    {
+        destination.Write(bytes);
+        destination.Flush();
+    }
+}

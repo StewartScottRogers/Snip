@@ -16,19 +16,32 @@ public sealed class FdExecRunner
     private readonly IFdCommandLauncher launcher;
     private readonly FdPlaceholderExpander expander;
     private readonly TextWriter errors;
+    private readonly BatchCommandLineLimit batchLimit;
+
+    /// <summary>Creates a runner whose batches keep to this platform's command-line limit.</summary>
+    /// <param name="launcher">Starts each command.</param>
+    /// <param name="expander">Expands each placeholder.</param>
+    /// <param name="errors">Where fd's <c>[fd error]</c> lines go; written to from several threads.</param>
+    public FdExecRunner(IFdCommandLauncher launcher, FdPlaceholderExpander expander, TextWriter errors)
+        : this(launcher, expander, errors, BatchCommandLineLimit.ForPlatform(OperatingSystem.IsWindows()))
+    {
+    }
 
     /// <summary>Creates a runner.</summary>
     /// <param name="launcher">Starts each command.</param>
     /// <param name="expander">Expands each placeholder.</param>
     /// <param name="errors">Where fd's <c>[fd error]</c> lines go; written to from several threads.</param>
-    public FdExecRunner(IFdCommandLauncher launcher, FdPlaceholderExpander expander, TextWriter errors)
+    /// <param name="batchLimit">The most each <c>--exec-batch</c> command line may cost.</param>
+    public FdExecRunner(IFdCommandLauncher launcher, FdPlaceholderExpander expander, TextWriter errors, BatchCommandLineLimit batchLimit)
     {
         ArgumentNullException.ThrowIfNull(launcher);
         ArgumentNullException.ThrowIfNull(expander);
         ArgumentNullException.ThrowIfNull(errors);
+        ArgumentNullException.ThrowIfNull(batchLimit);
         this.launcher = launcher;
         this.expander = expander;
         this.errors = TextWriter.Synchronized(errors);
+        this.batchLimit = batchLimit;
     }
 
     /// <summary>
@@ -62,8 +75,9 @@ public sealed class FdExecRunner
     }
 
     /// <summary>
-    /// Splits the paths into batches of <paramref name="batchSize"/> (all in one when 0) and,
-    /// for each batch in turn, runs every command once, even after one fails. No paths, no runs.
+    /// Splits the paths into batches of at most <paramref name="batchSize"/> (no count limit when 0)
+    /// whose command lines keep to the command-line limit and, for each batch in turn, runs every
+    /// command once, even after one fails. No paths, no runs.
     /// </summary>
     /// <param name="commands">The <c>--exec-batch</c> commands, in the order given.</param>
     /// <param name="paths">The results' paths.</param>
@@ -80,7 +94,7 @@ public sealed class FdExecRunner
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentOutOfRangeException.ThrowIfNegative(batchSize);
         bool failed = false;
-        foreach (string[] batch in paths.Chunk(batchSize == 0 ? Math.Max(paths.Count, 1) : batchSize))
+        foreach (IReadOnlyList<string> batch in batchLimit.SplitIntoBatches(commands, paths, batchSize, expander))
         {
             foreach (FdCommandTemplate command in commands)
             {
