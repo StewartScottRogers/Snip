@@ -4,7 +4,7 @@ title: Port jq's string, format and regex builtins into Snip.Jq.Builtins.Strings
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-238, BL-239, BL-240, BL-241, BL-242]
+depends-on: [BL-243, BL-239, BL-240, BL-241, BL-242]
 touches: [Original/Jq/Snip.Jq.Builtins.Strings.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Strings.UnitTests]
 requirement: none
 created: 2026-12-17

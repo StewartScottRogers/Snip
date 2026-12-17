@@ -4,7 +4,7 @@ title: Port jq's math builtins into Snip.Jq.Builtins.Math
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-238, BL-239, BL-240, BL-241, BL-242]
+depends-on: [BL-243, BL-239, BL-240, BL-241, BL-242]
 touches: [Original/Jq/Snip.Jq.Builtins.Math.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Math.UnitTests]
 requirement: none
 created: 2026-12-17

@@ -4,7 +4,7 @@ title: Port jq's modules, library path and ~/.jq into Snip.Jq.Evaluator
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-238, BL-239, BL-240, BL-241, BL-242]
+depends-on: [BL-243, BL-239, BL-240, BL-241, BL-242]
 touches: [Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Modules, Original/Jq/Snip.Jq.Evaluator.UnitTests/Modules]
 requirement: none
 created: 2026-12-17

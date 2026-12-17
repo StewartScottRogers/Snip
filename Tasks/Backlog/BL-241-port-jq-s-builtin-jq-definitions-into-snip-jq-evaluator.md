@@ -4,7 +4,7 @@ title: Port jq's builtin.jq definitions into Snip.Jq.Evaluator
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-238, BL-239, BL-240]
+depends-on: [BL-243, BL-239, BL-240]
 touches: [Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Prelude, Original/Jq/Snip.Jq.Evaluator.UnitTests/Prelude]
 requirement: none
 created: 2026-12-17

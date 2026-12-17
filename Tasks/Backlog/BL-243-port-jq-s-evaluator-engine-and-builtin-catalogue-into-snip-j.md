@@ -1,5 +1,5 @@
 ---
-id: BL-238
+id: BL-243
 title: Port jq's evaluator engine and builtin catalogue into Snip.Jq.Evaluator
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-238 — Port jq's evaluator engine and builtin catalogue into Snip.Jq.Evaluator
+# BL-243 — Port jq's evaluator engine and builtin catalogue into Snip.Jq.Evaluator
 
 ## Goal
 
