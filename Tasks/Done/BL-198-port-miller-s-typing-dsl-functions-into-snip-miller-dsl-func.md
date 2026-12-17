@@ -8,7 +8,7 @@ depends-on: [BL-178, BL-188]
 touches: [Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Typing, Original/Miller/Snip.Miller.Dsl.Functions.UnitTests/Typing]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-198 — Port Miller's typing DSL functions into Snip.Miller.Dsl.Functions
 
@@ -22,13 +22,19 @@ Split from BL-174. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 
 ## Acceptance criteria
 
-- [ ] Every function this task names is registered and callable through the name table with Miller's arity.
-- [ ] Each function has unit tests whose expected values were measured with mlr -n put 'end{print ...}' on the pinned binary, including absent and empty inputs and type errors ((error)).
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Dsl.Functions.UnitLibrary passes every gate for the code under Typing.
+- [x] Every function this task names is registered and callable through the name table with Miller's arity.
+- [x] Each function has unit tests whose expected values were measured with mlr -n put 'end{print ...}' on the pinned binary, including absent and empty inputs and type errors ((error)).
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Dsl.Functions.UnitLibrary passes every gate for the code under Typing.
 
 ## Notes
+
+- All 42 typing functions measured on mlr 6.24.0 (mlr -n put -f prog.mlr, end{print ...}) over absent (@y), empty, string, int, float, NaN (0/0), boolean, empty/non-empty map and array, error (strptime("x","y")) and a function literal; the tests in Snip.Miller.Dsl.Functions.UnitTests/Typing pin those answers.
+- A failed asserting_* throws MillerTypeAssertionException; the evaluator adds NR/FNR/FILENAME through DescribeFailure (ADR-0101), since MillerFunctionContext holds no record position. Measured: asserting_nonempty_map reports is_non_empty_map; there is no asserting_nan.
+- is_bytes is always false (no measured expression gives bytes; MillerValueKind has none). asserting_present on a function literal returns the absent slot, where Miller returns the function (ADR-0101).
+- Measure-CodeQuality.ps1 -Library Snip.Miller.Dsl.Functions.UnitLibrary: 0 failing members. dotnet build clean, fast tests green. Platform-neutral: no paths, file system or processes.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: da9ea39f fae3d59f 999095a3.
+- 2026-12-17: Doing -> Done. Miller's 42 typing functions (is_*, asserting_*, typeof) answer as mlr 6.24.0 does
