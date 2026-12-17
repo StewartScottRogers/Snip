@@ -33,3 +33,4 @@ Put the code in Objects/ (namespace Snip.Eza.Git.Objects) and its tests in the t
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: debe7805 3c98ad58 96d7f967.
