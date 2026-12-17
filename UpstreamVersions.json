@@ -1,0 +1,75 @@
+{
+  "$comment": "The pinned upstream release each port is measured against (the differential oracle). Versions are the latest GitHub release or tag on 2026-12-16. githubLicense is GitHub's detection only: every licence is confirmed at intake before any upstream source is read (ADR-0003).",
+  "upstreams": {
+    "fd": {
+      "repository": "https://github.com/sharkdp/fd",
+      "version": "v10.5.2",
+      "githubLicense": "Apache-2.0",
+      "command": "find",
+      "package": "Snippy.Fd"
+    },
+    "ripgrep": {
+      "repository": "https://github.com/BurntSushi/ripgrep",
+      "version": "16.0.0",
+      "githubLicense": "Unlicense",
+      "command": "search",
+      "package": "Snippy.Ripgrep"
+    },
+    "fzf": {
+      "repository": "https://github.com/junegunn/fzf",
+      "version": "v0.76.0",
+      "githubLicense": "MIT",
+      "command": "fuzzy",
+      "package": "Snippy.Fzf"
+    },
+    "duff": {
+      "repository": "https://github.com/elmindreda/duff",
+      "version": "0.5.2",
+      "githubLicense": "NOASSERTION",
+      "command": "duplicates",
+      "package": "Snippy.Duff"
+    },
+    "gdu": {
+      "repository": "https://github.com/dundee/gdu",
+      "version": "v6.0.0",
+      "githubLicense": "MIT",
+      "command": "disk",
+      "package": "Snippy.Gdu"
+    },
+    "eza": {
+      "repository": "https://github.com/eza-community/eza",
+      "version": "v0.23.5",
+      "githubLicense": "EUPL-1.2",
+      "command": "list",
+      "package": "Snippy.Eza"
+    },
+    "bat": {
+      "repository": "https://github.com/sharkdp/bat",
+      "version": "v0.27.0",
+      "githubLicense": "Apache-2.0",
+      "command": "view",
+      "package": "Snippy.Bat"
+    },
+    "csvkit": {
+      "repository": "https://github.com/wireservice/csvkit",
+      "version": "2.2.0",
+      "githubLicense": "MIT",
+      "command": "csv",
+      "package": "Snippy.Csvkit"
+    },
+    "jq": {
+      "repository": "https://github.com/jqlang/jq",
+      "version": "jq-1.8.2",
+      "githubLicense": "NOASSERTION",
+      "command": "json",
+      "package": "Snippy.Jq"
+    },
+    "Miller": {
+      "repository": "https://github.com/johnkerl/miller",
+      "version": "v6.24.0",
+      "githubLicense": "NOASSERTION",
+      "command": "data",
+      "package": "Snippy.Miller"
+    }
+  }
+}
