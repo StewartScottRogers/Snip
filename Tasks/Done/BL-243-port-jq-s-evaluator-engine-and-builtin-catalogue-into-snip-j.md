@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-210, BL-211, BL-213]
-touches: [Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Snip.Jq.Evaluator.UnitLibrary.csproj, Original/Jq/Snip.Jq.Evaluator.UnitTests/Snip.Jq.Evaluator.UnitTests.csproj, Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Engine, Original/Jq/Snip.Jq.Evaluator.UnitTests/Engine, Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Catalogue, Original/Jq/Snip.Jq.Evaluator.UnitTests/Catalogue]
+touches: [Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Snip.Jq.Evaluator.UnitLibrary.csproj, Original/Jq/Snip.Jq.Evaluator.UnitTests/Snip.Jq.Evaluator.UnitTests.csproj, Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Engine, Original/Jq/Snip.Jq.Evaluator.UnitTests/Engine, Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Catalogue, Original/Jq/Snip.Jq.Evaluator.UnitTests/Catalogue, Original/Jq/Snip.Jq.Evaluator.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-243 — Port jq's evaluator engine and builtin catalogue into Snip.Jq.Evaluator
 
@@ -22,10 +22,10 @@ Engine: identity, .., constants, strings with interpolation, index/slice/iterate
 
 ## Acceptance criteria
 
-- [ ] Each construct named above has a unit test whose expected output was measured from jq-1.8.2.
-- [ ] A unit test registers a builtin through the catalogue interface and calls it from a program.
-- [ ] The `foo/0 is not defined` compile error renders as Jq.md measures, pinned by a unit test.
-- [ ] dotnet build is clean and the fast tests are green.
+- [x] Each construct named above has a unit test whose expected output was measured from jq-1.8.2.
+- [x] A unit test registers a builtin through the catalogue interface and calls it from a program.
+- [x] The `foo/0 is not defined` compile error renders as Jq.md measures, pinned by a unit test.
+- [x] dotnet build is clean and the fast tests are green.
 
 ## Notes
 
@@ -33,3 +33,4 @@ Engine: identity, .., constants, strings with interpolation, index/slice/iterate
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: ff14bfa4 9a40fd34 5d24f5da afa6a2f6.
+- 2026-12-17: Doing -> Done. Snip.Jq.Evaluator runs parsed jq programs as generators with jq-1.8.2's outputs, errors and compile errors, and builtins register through JqBuiltinCatalogue
