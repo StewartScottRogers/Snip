@@ -30,3 +30,4 @@ Behaviour: Documentation/Product/Upstreams/Fd.md (BL-001).
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: f1b8e3a6 c73dfc7b.
