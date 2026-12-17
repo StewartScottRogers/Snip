@@ -1,5 +1,5 @@
 ---
-id: BL-258
+id: BL-259
 title: Name agate's FieldSizeLimitError in csvkit's exception handler
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-258 — Name agate's FieldSizeLimitError in csvkit's exception handler
+# BL-259 — Name agate's FieldSizeLimitError in csvkit's exception handler
 
 ## Goal
 

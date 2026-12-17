@@ -31,7 +31,7 @@ Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), 
 - Ported csvcut.py (2.2.0) as `CsvcutArguments` (parser: common options less `-L` and the `--blanks` group, then `-n`, `-c`, `-C`, `-x`) and `CsvcutTool.Run(arguments, stdin, stdout, stderr[, environment])`, the one entry point BL-156 registers. It reuses BL-143's `ColumnSelection`, `ColumnNameListing` and `CsvkitExceptionHandler`.
 - csvcut.py's `main` makes no `argparser.error` call of its own. The tests pin the argparse errors csvcut reaches (unknown option, bad `-u` choice, bad `-K` int, `-c` with no value, the overridden `-L` and `--blanks`), each exiting 2 with the usage line first, plus `-V` printing `csvcut 2.2.0`.
 - `-x` uses Python truth, so a `-u 2` float 0.0 counts as empty. `CsvcutTool.IsTrue` adds the float case that `CommonArguments.IsTrue` lacks.
-- Found: the shared handler names agate's field size error `AgateFieldSizeLimitException` rather than `FieldSizeLimitError`. Filed as BL-258, and the csvcut test asserts only the message.
+- Found: the shared handler names agate's field size error `AgateFieldSizeLimitException` rather than `FieldSizeLimitError`. Filed as BL-259, and the csvcut test asserts only the message.
 - Gates: Measure-CodeQuality for Snip.Csvkit.Csvcut.UnitLibrary shows 100% line, 100% branch, worst CRAP 8, 0 failing. The tests use in-memory files only, so they are platform-neutral. Full build clean, fast tests green.
 
 ## Log
