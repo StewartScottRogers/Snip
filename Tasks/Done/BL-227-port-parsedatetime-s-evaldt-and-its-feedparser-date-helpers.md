@@ -8,7 +8,7 @@ depends-on: [BL-202, BL-226]
 touches: [Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Calendar/ParseDateTimeCalendarEvalDT.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Calendar/FeedparserDates.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/ParseDateTime/Calendar/ParseDateTimeCalendarEvalDTTests.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/ParseDateTime/Calendar/FeedparserDatesTests.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Constants/ParseDateTimeConstants.cs]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-227 — Port parsedatetime's _evalDT and its feedparser date helpers into Snip.Csvkit.Agate
 
@@ -38,3 +38,4 @@ Ports __init__.py lines 74-245 (_extract_date, _extract_time, _pop_time_accuracy
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: ab9f389f abfc4037.
+- 2026-12-17: Doing -> Done. Snip.Csvkit.Agate's ParseDateTimeCalendar.EvalDT evaluates RFC 822 and W3C-DTF dates as parsedatetime 2.6's _evalDT does, with the feedparser helpers
