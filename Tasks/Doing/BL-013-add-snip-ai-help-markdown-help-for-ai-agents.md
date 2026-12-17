@@ -31,3 +31,4 @@ Lists commands, their upstream, whether each is ported, exit codes and the --out
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 621e1aca d9453566 c73dfc7b.
