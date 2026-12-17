@@ -85,3 +85,4 @@ as one line.
 | [0069](ADR-0069-bat-syntax-assets-are-imported-byte-for-byte-and-embedded-under-their-paths.md) | bat's syntax assets are imported byte for byte and embedded under their paths | Accepted | 2026-12-17 |
 | [0070](ADR-0070-bat-change-markers-read-the-git-index-and-objects-by-hand.md) | bat's change markers read the Git index and objects by hand and diff as xdiff does | Accepted | 2026-12-17 |
 | [0071](ADR-0071-eza-entry-names-are-rendered-as-measured.md) | eza's entry names (icons, classify, quoting, hyperlinks, absolute paths) are rendered as measured | Accepted | 2026-12-17 |
+| [0060](ADR-0060-gdu-json-export-and-import-use-a-hand-built-go-compatible-json-reader.md) | gdu's JSON export and import use a hand-built reader and writer that match Go's bytes and messages | Accepted | 2026-12-17 |
