@@ -1,4 +1,4 @@
-# ADR-0054 — eza's grid fits the most columns, and one line only when the widest cell fits every slot
+# ADR-0055 — eza's grid fits the most columns, and one line only when the widest cell fits every slot
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
