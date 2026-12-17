@@ -32,3 +32,4 @@ Translate the listing in bat's src/assets.rs and src/bin/bat/app.rs / main.rs (l
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 9f08209a 121393a8 4deda7fa.
