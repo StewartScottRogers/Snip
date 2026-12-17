@@ -1,7 +1,7 @@
 # Types/TimeParse
 
 pytimeparse 1.1.10's `parse` (`pytimeparse/timeparse.py`), which agate 1.14.2's `TimeDelta.cast`
-calls to turn text such as `1:24:30`, `32m` or `4 days 5 hours` into seconds (ADR-0088).
+calls to turn text such as `1:24:30`, `32m` or `4 days 5 hours` into seconds (ADR-0090).
 
 ## Licence
 

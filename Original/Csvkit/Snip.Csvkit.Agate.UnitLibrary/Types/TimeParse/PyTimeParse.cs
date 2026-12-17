@@ -11,7 +11,7 @@ namespace Snip.Csvkit.Agate.Types.TimeParse;
 /// Only the default <c>granularity="seconds"</c> is ported: agate never passes another.
 /// </summary>
 /// <remarks>
-/// .NET's <see cref="Regex"/> stands in for Python's <c>re</c> (ADR-0088). Before matching, the text is folded
+/// .NET's <see cref="Regex"/> stands in for Python's <c>re</c> (ADR-0090). Before matching, the text is folded
 /// so that ASCII-only patterns behave as Python's Unicode ones: every decimal digit (Unicode category Nd, astral
 /// ones included) becomes its ASCII digit, as <c>\d</c>, <c>int()</c>, <c>Decimal()</c> and <c>float()</c> read
 /// them by value; and the letters <c>re.I</c> matches to a unit's ASCII letter (A to Z, U+0130 and U+0131 to

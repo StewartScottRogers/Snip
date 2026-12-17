@@ -28,7 +28,7 @@ agate's TimeDelta.cast (agate/data_types/time_delta.py) calls pytimeparse.parse 
 
 ## Notes
 
-- pytimeparse pinned at 1.1.10 (newest `pytimeparse>=1.1.5` allows, PyPI 2026-10-17); MIT, confirmed from the sdist's LICENSE.rst and recorded in ADR-0088 and Types/TimeParse/README.md before timeparse.py was read.
+- pytimeparse pinned at 1.1.10 (newest `pytimeparse>=1.1.5` allows, PyPI 2026-10-17); MIT, confirmed from the sdist's LICENSE.rst and recorded in ADR-0090 and Types/TimeParse/README.md before timeparse.py was read.
 - Port: `PyTimeParse.Parse` (patterns, sign, format loop), `PyTimeParseSums` (the int, Decimal and float sums), `PyTimeParseSeconds` (int as BigInteger, or float). Reuses Types/Values' `PythonDecimal.TryParse`, `PythonDecimalContext.Fix` (28-digit `_fix`, Overflow) and `PythonStrings.Strip` without changing them.
 - Decided: only the default `granularity="seconds"` is ported; agate's `TimeDelta.cast` never passes another (`_interpret_as_minutes` is unreachable from agate).
 - Decided: Python's Unicode `\d` and `re.I` are matched by folding the text first (every Nd digit, astral ones too, to its ASCII digit; A-Z, U+0130, U+0131, U+212A, U+017F to the lower-case unit letter) and using ASCII patterns; `\s` is `[\s\x1c-\x1f]` (str.isspace). The values reach int()/Decimal()/float() only by digit value, so folding changes no result.

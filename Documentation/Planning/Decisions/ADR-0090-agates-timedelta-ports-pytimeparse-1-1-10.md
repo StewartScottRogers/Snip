@@ -1,4 +1,4 @@
-# ADR-0088 — agate's TimeDelta ports pytimeparse 1.1.10's parse
+# ADR-0090 — agate's TimeDelta ports pytimeparse 1.1.10's parse
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

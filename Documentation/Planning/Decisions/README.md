@@ -103,4 +103,4 @@ as one line.
 | [0087](ADR-0087-bat-02-extra-syntaxes-are-imported-per-repository-with-their-licences.md) | bat's 02_Extra syntaxes are imported per repository with their licences | Accepted | 2026-12-17 |
 | [0088](ADR-0088-miller-formats-read-text-and-split-separators-as-measured.md) | Miller's formats read and write text through two seams and split separators as mlr 6.24.0 does | Accepted | 2026-12-17 |
 | [0089](ADR-0089-jq-json-reader-translates-jv-parse-c-and-leaves-out-its-unreachable-checks.md) | jq's JSON reader translates jv_parse.c and leaves out its unreachable checks | Accepted | 2026-12-17 |
-| [0088](ADR-0088-agates-timedelta-ports-pytimeparse-1-1-10.md) | agate's TimeDelta ports pytimeparse 1.1.10's parse | Accepted | 2026-12-17 |
+| [0090](ADR-0090-agates-timedelta-ports-pytimeparse-1-1-10.md) | agate's TimeDelta ports pytimeparse 1.1.10's parse | Accepted | 2026-12-17 |
