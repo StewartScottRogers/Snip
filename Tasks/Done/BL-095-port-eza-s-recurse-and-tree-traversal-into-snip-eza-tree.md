@@ -8,7 +8,7 @@ depends-on: [BL-092, BL-094]
 touches: [Original/Eza/Snip.Eza.Tree.UnitLibrary, Original/Eza/Snip.Eza.Tree.UnitTests]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-095 — Port eza's --recurse and --tree traversal into Snip.Eza.Tree
 
@@ -39,3 +39,4 @@ eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 2711ef5a be73cac5 b44242dd 87895adc.
+- 2026-12-17: Doing -> Done. Snip.Eza.Tree walks --tree and --recurse as eza 0.23.5 does, with -L and --follow-symlinks
