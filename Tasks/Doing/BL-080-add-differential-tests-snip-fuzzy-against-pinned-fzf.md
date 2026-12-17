@@ -32,3 +32,4 @@ Model on Conformance/Fd/Snip.Conformance.Fd.IntegrationTests (BL-012) and the ha
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 10b9780a e4ddb22c c43e016b afa6a2f6.
