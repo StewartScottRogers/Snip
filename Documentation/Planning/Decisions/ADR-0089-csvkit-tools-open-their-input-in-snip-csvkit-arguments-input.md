@@ -36,7 +36,7 @@ shared layer, and no csvkit installation exists to measure (ADR-0066).
 - `.gz` is decompressed with `GZipStream`. A file not starting with the gzip magic raises
   `gzip.BadGzipFile: Not a gzipped file (b'..')`; any other corrupt body raises `zlib.error`.
   `.zst` is read as plain text, since `zstandard` is an optional extra a plain install lacks.
-  `.bz2` and `.xz` raise `NotImplementedError` until hand-built decoders land (BL-225).
+  `.bz2` and `.xz` raise `NotImplementedError` until hand-built decoders land (BL-236).
 - Opening errors carry Python's names and errno text: `FileNotFoundError` (`[Errno 2]`),
   `PermissionError` (`[Errno 13]`) and `IsADirectoryError` (`[Errno 21]`, POSIX's answer).
 

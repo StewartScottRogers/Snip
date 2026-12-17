@@ -1,5 +1,5 @@
 ---
-id: BL-225
+id: BL-236
 title: Port bzip2 and xz decompression into Snip.Csvkit.Arguments' input layer
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-225 — Port bzip2 and xz decompression into Snip.Csvkit.Arguments' input layer
+# BL-236 — Port bzip2 and xz decompression into Snip.Csvkit.Arguments' input layer
 
 ## Goal
 
