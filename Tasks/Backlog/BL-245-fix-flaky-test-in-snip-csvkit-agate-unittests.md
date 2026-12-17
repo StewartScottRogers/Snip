@@ -1,5 +1,5 @@
 ---
-id: BL-244
+id: BL-245
 title: Fix flaky test in Snip.Csvkit.Agate.UnitTests
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-244 — Fix flaky test in Snip.Csvkit.Agate.UnitTests
+# BL-245 — Fix flaky test in Snip.Csvkit.Agate.UnitTests
 
 ## Goal
 
