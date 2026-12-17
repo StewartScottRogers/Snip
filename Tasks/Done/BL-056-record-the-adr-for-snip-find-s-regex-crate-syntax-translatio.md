@@ -8,7 +8,7 @@ depends-on: [BL-051, BL-055]
 touches: [Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-056 — Record the ADR for snip find's regex crate syntax translation
 
@@ -22,14 +22,16 @@ Split from BL-052; BL-055 lands the translator. BL-052's Notes call it ADR-0031 
 
 ## Acceptance criteria
 
-- [ ] A new ADR under Documentation/Planning/Decisions/, marked "Decided by Claude under Stewart's delegation", describes the translation, its error paths and what is not translated, each true of the code.
-- [ ] Documentation/Planning/Decisions/README.md has one row for it.
+- [x] A new ADR under Documentation/Planning/Decisions/, marked "Decided by Claude under Stewart's delegation", describes the translation, its error paths and what is not translated, each true of the code.
+- [x] Documentation/Planning/Decisions/README.md has one row for it.
 
 ## Notes
 
 - 2026-12-17: Split from BL-052.
+- 2026-12-17: Wrote ADR-0031 from the code as BL-055 landed it (RustRegexTranslator, RustClassTranslator, RustEscapes, RustWordBoundaries, TranslationBuffer, NamePattern, FdSearch) and KnownDifferences.txt; BL-052's note that \b{start}, \< and \> stay untranslated is out of date - BL-055 translates them. Docs only, no .cs changed, so no build was needed.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: eb10a7f8 0eaebf5a.
+- 2026-12-17: Doing -> Done. ADR-0031 records snip find's regex crate syntax translation, its error paths and what it leaves untranslated

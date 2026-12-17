@@ -43,3 +43,4 @@ as one line.
 | [0028](ADR-0028-fd-owner-option-parsed-by-clap-and-read-through-lstat.md) | fd's -o/--owner is parsed at the command line and owner ids are read through the runtime's lstat shim | Accepted | 2026-12-17 |
 | [0029](ADR-0029-snip-find-maps-every-regex-error-kind-to-fds-text.md) | snip find maps every regex error kind fd also raises to fd's text | Accepted | 2026-12-17 |
 | [0030](ADR-0030-snip-find-wires-exec-through-the-hosts-writers.md) | snip find runs -x/-X after the walk with fd's paths and decodes command output onto the host's writers | Accepted | 2026-12-17 |
+| [0031](ADR-0031-snip-find-translates-the-regex-crates-syntax-to-dotnets.md) | snip find translates the regex crate's syntax to .NET's, raising fd's errors for what fd refuses | Accepted | 2026-12-17 |
