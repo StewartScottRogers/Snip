@@ -1,4 +1,4 @@
-# ADR-0056 — bat's content handling is translated over decoded text, as two line pipelines
+# ADR-0063 — bat's content handling is translated over decoded text, as two line pipelines
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

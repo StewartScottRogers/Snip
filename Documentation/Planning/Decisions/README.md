@@ -76,4 +76,4 @@ as one line.
 | [0060](ADR-0060-bat-options-are-a-hand-written-clap-model-measured-against-bat.md) | bat's options are a hand-written model of clap, measured against bat 0.27.0 | Accepted | 2026-12-17 |
 | [0061](ADR-0061-eza-colour-variables-overlay-keys-and-name-globs-as-measured.md) | eza's colour variables overlay keys and name globs as measured | Accepted | 2026-12-17 |
 | [0062](ADR-0062-bat-highlighting-is-a-translation-of-syntects-parse-state-over-linked-contexts.md) | bat's highlighting is a translation of syntect's parse state over linked contexts | Accepted | 2026-12-17 |
-| [0056](ADR-0056-bat-content-is-translated-over-decoded-text-with-two-line-pipelines.md) | bat's content handling is translated over decoded text, as two line pipelines | Accepted | 2026-12-17 |
+| [0063](ADR-0063-bat-content-is-translated-over-decoded-text-with-two-line-pipelines.md) | bat's content handling is translated over decoded text, as two line pipelines | Accepted | 2026-12-17 |
