@@ -35,3 +35,4 @@ BL-015 mapped the commands to tools before `ISnipCommand` could say whether a co
 ## Log
 
 - 2026-12-16: Created.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: f44a2cd5 1d8252f4 35e1572a eb9bce1f.
