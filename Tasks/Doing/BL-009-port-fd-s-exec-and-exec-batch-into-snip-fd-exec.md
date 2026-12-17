@@ -30,3 +30,4 @@ Behaviour: Documentation/Product/Upstreams/Fd.md (BL-001). Process launch behind
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 3db79b45 cac5adfd.
