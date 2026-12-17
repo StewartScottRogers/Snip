@@ -8,7 +8,7 @@ depends-on: [BL-104, BL-101, BL-102]
 touches: [Original/Eza/Snip.Eza.Git.UnitLibrary/Repos, Original/Eza/Snip.Eza.Git.UnitTests/Repos]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-103 — Compute eza's --git-repos and --git-repos-no-status columns in Snip.Eza.Git
 
@@ -31,12 +31,18 @@ Measure the colours of "+", "-" and the unborn "-" before pinning them.
 
 ## Acceptance criteria
 
-- [ ] --git-repos and --git-repos-no-status give the branch name and repository state as eza 0.23.5 does (measured), for clean, changed, detached, unborn and non-repository directories.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Eza.Git.UnitLibrary passes every gate.
+- [x] --git-repos and --git-repos-no-status give the branch name and repository state as eza 0.23.5 does (measured), for clean, changed, detached, unborn and non-repository directories.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Eza.Git.UnitLibrary passes every gate.
 
 ## Notes
+
+- Delivered in Snip.Eza.Git.UnitLibrary/Repos: GitRepositorySummaryReader.Read(directory, globalExcludesFile) returns GitRepositorySummary (GitRepositoryState NotRepository/Clean/Changed, GitRepositoryBranchKind None/MainOrMaster/Other/Detached, branch name, StateText, BranchText). Decisions in ADR-0060.
+- Measured on 2026-12-17 with the pinned eza 0.23.5 beyond the Context: main and master are green (ESC[32m) but every other branch is yellow (ESC[33m, like HEAD); "+" is ESC[1;33m; "-" (state and branch, unborn included) is ESC[1;90m. A bare repository, an empty .git folder and a junk .git file are "- -"; a .git folder itself is its repository top ("| main .git"); a gitdir: file makes a repository using that git directory. Colours and padding are left to Snip.Eza.Render.
+- Defaults taken: a git directory must hold HEAD and its common directory objects and refs (git's own test); a corrupt repository raises rather than printing "- -" (not measured).
+- Platform: tests write repositories only in a temporary directory, with forward-slash gitdir text; no platform-specific output. dotnet build clean, fast tests green (49 projects; Snip.Eza.Git.UnitTests 142); Measure-CodeQuality.ps1 -Library Snip.Eza.Git.UnitLibrary: 0 failing members. CI on Linux and macOS is met by keeping the change platform-neutral.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: f1ae5eba 96d7f967.
+- 2026-12-17: Doing -> Done. Snip.Eza.Git gives each directory eza 0.23.5's measured --git-repos state and branch
