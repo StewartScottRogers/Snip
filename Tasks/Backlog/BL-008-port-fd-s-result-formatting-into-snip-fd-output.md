@@ -4,7 +4,7 @@ title: Port fd's result formatting into Snip.Fd.Output
 priority: High
 assignee: Claude
 pipeline: feature
-depends-on: [BL-001]
+depends-on: [BL-001, BL-005]
 touches: [Snip.Fd.Output.UnitLibrary, Snip.Fd.Output.UnitTests]
 requirement: none
 created: 2026-12-16
