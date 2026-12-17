@@ -1,5 +1,5 @@
 ---
-id: BL-032
+id: BL-034
 title: Create a missing state folder when task-board.ps1 moves a task
 priority: Low
 assignee: Claude
@@ -11,7 +11,7 @@ requirement: none
 created: 2026-12-16
 completed:
 ---
-# BL-032 — Create a missing state folder when task-board.ps1 moves a task
+# BL-034 — Create a missing state folder when task-board.ps1 moves a task
 
 ## Goal
 
