@@ -1,4 +1,4 @@
-# ADR-0054 — bat's themes are embedded as bat's build leaves them, and chosen with no terminal to ask
+# ADR-0056 — bat's themes are embedded as bat's build leaves them, and chosen with no terminal to ask
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
