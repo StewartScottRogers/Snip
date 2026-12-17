@@ -32,3 +32,4 @@ Write Assets/Import-BatSyntaxes.ps1 (PowerShell, gh api, never Python) to fetch 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 4fcbe3bb 4219799c 4deda7fa.
