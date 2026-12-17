@@ -43,6 +43,8 @@ public sealed class ColourScheme
 
     private readonly List<(NameGlob Glob, AnsiStyle Style)> globStyles = [];
 
+    private readonly HashSet<string> keysSet = new(StringComparer.Ordinal);
+
     private ColourScheme(bool classifiesFiles) => ClassifiesFiles = classifiesFiles;
 
     /// <summary>Gets the theme: eza's default with every key the variables set.</summary>
@@ -67,6 +69,14 @@ public sealed class ColourScheme
         scheme.Apply(ezaEntries, EzaColorsKeys);
         return scheme;
     }
+
+    /// <summary>
+    /// Returns whether a colour variable set <paramref name="key"/> (<c>sn</c> and <c>sb</c> count as setting the five keys they
+    /// stand for); <c>--color-scale-mode=fixed</c> colours a size cell from a size key only when one did.
+    /// </summary>
+    /// <param name="key">The theme key, such as <c>nb</c>.</param>
+    /// <returns><see langword="true"/> when <c>LS_COLORS</c>, <c>EZA_COLORS</c> or <c>EXA_COLORS</c> set the key.</returns>
+    public bool SetsKey(string key) => keysSet.Contains(key);
 
     private static string[] Entries(string? variable) => variable?.Split(':') ?? [];
 
@@ -122,6 +132,7 @@ public sealed class ColourScheme
             foreach (string themeKey in ThemeKeys(key))
             {
                 Theme[themeKey] = style;
+                keysSet.Add(themeKey);
             }
 
             return;

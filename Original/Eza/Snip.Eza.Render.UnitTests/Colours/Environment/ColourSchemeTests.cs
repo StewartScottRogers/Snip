@@ -194,5 +194,22 @@ public sealed class ColourSchemeTests
         Assert.ThrowsExactly<ArgumentNullException>(() => scheme.FileNameStyle(EntryKind.File, false, null!));
     }
 
+    [TestMethod]
+    [DataRow(null, null, "nb", false)]
+    [DataRow("di=31", null, "di", true)]
+    [DataRow("ur=31", null, "ur", false)]
+    [DataRow(null, "sn=35", "nt", true)]
+    [DataRow(null, "sn=35", "ub", false)]
+    [DataRow(null, "sb=36", "uk", true)]
+    [DataRow(null, "nk=35", "nk", true)]
+    [DataRow(null, "nk=35", "nb", false)]
+    [DataRow(null, "*.txt=32", "*.txt", false)]
+    public void SetsKey_Key_SaysWhetherAVariableSetIt(string? lsColors, string? ezaColors, string key, bool expected)
+    {
+        ColourScheme scheme = ColourScheme.Create(lsColors, ezaColors, null);
+
+        Assert.AreEqual(expected, scheme.SetsKey(key));
+    }
+
     private static string Prefix(string codes) => codes.Length == 0 ? string.Empty : Escape + codes;
 }
