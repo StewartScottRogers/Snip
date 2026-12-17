@@ -7,7 +7,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 - A walk calls `IgnoreDirectory.OpenRoot`, then `OpenChild` for each directory it descends into, and
   `IsSkipped` (or `Match`) for each entry. Instances never change, so threads share them.
-- Precedence, the repository boundary and the quirks kept on purpose are in ADR-0010.
+- Precedence, the repository boundary and the quirks kept on purpose are in ADR-0011.
 - Every switch is in `IgnoreOptions`; files are read only through `IIgnoreFileSystem`. The library reads no
   environment variable, git configuration or current directory.
 - The caller locates git's global excludes file, and resolves symbolic links in the search root if the

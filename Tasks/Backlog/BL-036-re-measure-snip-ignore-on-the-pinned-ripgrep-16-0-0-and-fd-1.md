@@ -19,7 +19,7 @@ Snip.Ignore's behaviour is confirmed against the pinned ripgrep 16.0.0 and fd 10
 
 ## Context
 
-ADR-0010. BL-003 had only ripgrep 15.1.0 and no fd. The cases to repeat are the data rows of `IgnoreDirectoryTests`
+ADR-0011. BL-003 had only ripgrep 15.1.0 and no fd. The cases to repeat are the data rows of `IgnoreDirectoryTests`
 and `IgnoreRulesTests`: build each as a small tree in a temporary directory, with HOME, USERPROFILE and
 XDG_CONFIG_HOME pointing at an empty one, and list it with `rg --files --sort path` and with `fd`.
 

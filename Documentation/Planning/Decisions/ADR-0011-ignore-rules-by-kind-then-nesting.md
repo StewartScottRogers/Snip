@@ -1,4 +1,4 @@
-# ADR-0010 — Apply ignore files by kind, then by nesting
+# ADR-0011 — Apply ignore files by kind, then by nesting
 
 - **Status:** Accepted
 - **Date:** 2026-12-16

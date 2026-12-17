@@ -32,7 +32,7 @@ Shared layer (ADR-0004). Uses Snip.Globset. Reads files through an injected seam
   binary. `.fdignore` is applied as `.rgignore` was measured to be. BL-036 (interactive only) repeats the
   measurements.
 - "git's precedence" holds among git's own files. Across kinds the upstream weighs the kind of file before nesting:
-  a root `.ignore` beats a nested `.gitignore` (ADR-0010).
+  a root `.ignore` beats a nested `.gitignore` (ADR-0011).
 - Filed: BL-036 (re-measure), BL-037 (an unclosed `[` is literal in ripgrep's ignore files, but Snip.Globset rejects
   it, so for now that line is reported and dropped), BL-038 (find git's global excludes file).
 - For BL-004: call `IgnoreDirectory.OpenRoot`, then `OpenChild` per directory and `IsSkipped` per entry. The search
