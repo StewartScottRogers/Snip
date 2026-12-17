@@ -1,4 +1,4 @@
-# ADR-0040: eza's entry metadata is pure formatting over a facts record
+# ADR-0045: eza's entry metadata is pure formatting over a facts record
 
 - Status: Accepted
 - Date: 2026-12-17
