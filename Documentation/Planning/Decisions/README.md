@@ -45,3 +45,4 @@ as one line.
 | [0030](ADR-0030-snip-find-wires-exec-through-the-hosts-writers.md) | snip find runs -x/-X after the walk with fd's paths and decodes command output onto the host's writers | Accepted | 2026-12-17 |
 | [0031](ADR-0031-snip-find-translates-the-regex-crates-syntax-to-dotnets.md) | snip find translates the regex crate's syntax to .NET's, raising fd's errors for what fd refuses | Accepted | 2026-12-17 |
 | [0032](ADR-0032-duff-oracle-is-its-source-tag-until-a-binary-exists.md) | duff's oracle is its 0.5.2 source tag until a binary built from it exists | Accepted | 2026-12-17 |
+| [0033](ADR-0033-ripgrep-printer-takes-resolved-options-and-searched-line-records.md) | ripgrep's printer takes resolved options and its own searched-line records | Accepted | 2026-12-17 |
