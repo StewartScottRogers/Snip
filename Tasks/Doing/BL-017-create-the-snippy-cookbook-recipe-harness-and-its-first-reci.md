@@ -34,3 +34,4 @@ Recipe contract: Documentation/Product/Technical-Requirements.md section 4. Crea
 - 2026-12-16: Created at repository setup.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: b11b0bb0 00db44f8.
 - 2026-12-17: Doing -> Backlog. Waits on BL-049: snip find does not yet parse --changed-within or read modification times
+- 2026-12-17: Backlog -> Doing. Criteria at claim: b11b0bb0 00db44f8.
