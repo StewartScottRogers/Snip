@@ -1,5 +1,5 @@
 ---
-id: BL-137
+id: BL-160
 title: Port fzf shell integration: snip fuzzy --bash, --zsh, --fish and --nushell print fzf scripts
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-137 — Port fzf shell integration: snip fuzzy --bash, --zsh, --fish and --nushell print fzf scripts
+# BL-160 — Port fzf shell integration: snip fuzzy --bash, --zsh, --fish and --nushell print fzf scripts
 
 ## Goal
 

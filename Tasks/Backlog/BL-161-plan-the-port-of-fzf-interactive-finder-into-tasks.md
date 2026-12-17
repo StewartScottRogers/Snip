@@ -1,5 +1,5 @@
 ---
-id: BL-138
+id: BL-161
 title: Plan the port of fzf interactive finder into tasks
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-138 — Plan the port of fzf interactive finder into tasks
+# BL-161 — Plan the port of fzf interactive finder into tasks
 
 ## Goal
 

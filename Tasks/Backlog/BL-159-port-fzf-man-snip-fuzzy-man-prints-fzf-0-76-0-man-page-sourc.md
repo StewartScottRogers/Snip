@@ -1,5 +1,5 @@
 ---
-id: BL-136
+id: BL-159
 title: Port fzf --man: snip fuzzy --man prints fzf 0.76.0 man page source
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-136 — Port fzf --man: snip fuzzy --man prints fzf 0.76.0 man page source
+# BL-159 — Port fzf --man: snip fuzzy --man prints fzf 0.76.0 man page source
 
 ## Goal
 

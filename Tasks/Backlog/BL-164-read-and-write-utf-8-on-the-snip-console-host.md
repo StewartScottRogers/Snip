@@ -1,5 +1,5 @@
 ---
-id: BL-141
+id: BL-164
 title: Read and write UTF-8 on the snip console host
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-141 — Read and write UTF-8 on the snip console host
+# BL-164 — Read and write UTF-8 on the snip console host
 
 ## Goal
 

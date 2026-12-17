@@ -1,5 +1,5 @@
 ---
-id: BL-139
+id: BL-162
 title: Accept fzf --algo=v1|v2 in Snip.Fzf.Options and map it in filter mode
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-139 — Accept fzf --algo=v1|v2 in Snip.Fzf.Options and map it in filter mode
+# BL-162 — Accept fzf --algo=v1|v2 in Snip.Fzf.Options and map it in filter mode
 
 ## Goal
 

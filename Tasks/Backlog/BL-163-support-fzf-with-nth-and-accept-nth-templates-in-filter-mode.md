@@ -1,5 +1,5 @@
 ---
-id: BL-140
+id: BL-163
 title: Support fzf --with-nth and --accept-nth templates in filter mode
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-140 — Support fzf --with-nth and --accept-nth templates in filter mode
+# BL-163 — Support fzf --with-nth and --accept-nth templates in filter mode
 
 ## Goal
 
