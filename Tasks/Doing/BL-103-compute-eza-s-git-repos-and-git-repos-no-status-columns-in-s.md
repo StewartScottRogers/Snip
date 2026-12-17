@@ -39,3 +39,4 @@ Measure the colours of "+", "-" and the unborn "-" before pinning them.
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: f1ae5eba 96d7f967.
