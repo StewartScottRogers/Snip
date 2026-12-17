@@ -42,3 +42,4 @@ as one line.
 | [0027](ADR-0027-fd-exec-batch-batch-size-and-threads-options.md) | fd --exec-batch, --batch-size and --threads parse as fd 10.5.2 clap rules do | Accepted | 2026-12-17 |
 | [0028](ADR-0028-fd-owner-option-parsed-by-clap-and-read-through-lstat.md) | fd's -o/--owner is parsed at the command line and owner ids are read through the runtime's lstat shim | Accepted | 2026-12-17 |
 | [0029](ADR-0029-snip-find-maps-every-regex-error-kind-to-fds-text.md) | snip find maps every regex error kind fd also raises to fd's text | Accepted | 2026-12-17 |
+| [0030](ADR-0030-snip-find-wires-exec-through-the-hosts-writers.md) | snip find runs -x/-X after the walk with fd's paths and decodes command output onto the host's writers | Accepted | 2026-12-17 |

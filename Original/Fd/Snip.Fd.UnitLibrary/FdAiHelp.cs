@@ -33,15 +33,25 @@ internal static class FdAiHelp
           not their targets. The last occurrence wins. On Windows `-o` is an unknown argument (exit 2).
         - `-a`, `--absolute-path`: print absolute paths.
         - `-0`, `--print0`: end each result with NUL instead of a newline.
-        - `-j`, `--threads <num>`: accepted and checked as fd checks it (at least 1); the search
-          itself runs on one thread, so results come in name order.
+        - `-j`, `--threads <num>`: how many `-x` commands run at once (at least 1; default the number
+          of logical CPUs); the search itself runs on one thread, so results come in name order.
+        - `-x`, `--exec <cmd> [args]... [;]`: run the command once per result instead of printing it;
+          the command ends at `;` or the end of the line. Placeholders: `{}` the path, `{/}` its
+          file name, `{//}` its parent, `{.}` the path without extension, `{/.}` the file name
+          without extension; with none, the path is appended. Paths below the working directory
+          start `./`. With more than one thread each command's output is written whole when it ends.
+          Repeatable: the commands run in order for each result, stopping at the first that fails.
+        - `-X`, `--exec-batch <cmd> [args]... [;]`: run the command once with every result as
+          arguments (one placeholder at most, never the program itself, else exit 2); a long list
+          is split to keep within the platform's command-line limit. Ignored when `-x` is given.
+        - `--batch-size <size>`: the most results per `-X` run; 0 (the default) for no limit.
 
         Every other fd option is rejected with exit code 2 and "not yet ported from fd".
 
         Exit codes:
         - 0: the search ran, whether or not anything matched.
         - 1: an error stopped it: an invalid pattern, a time value that is not a valid date or duration,
-          or no search path is a directory.
+          or no search path is a directory; or a `-x`/`-X` command failed, exited non-zero or was not found.
         - 2: the command line is not valid, or names an option not yet ported.
 
         Example: `snip find -e cs` lists every C# file below the working directory.

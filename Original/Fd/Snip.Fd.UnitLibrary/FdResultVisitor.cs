@@ -1,18 +1,16 @@
 using Snip.Fd.Filters;
-using Snip.Fd.Output;
 using Snip.Ignore;
 using Snip.Walk;
 
 namespace Snip.Fd;
 
-/// <summary>Prints each walked entry that passes fd's filters.</summary>
+/// <summary>Hands each walked entry that passes fd's filters to <paramref name="reportMatch"/>.</summary>
 /// <param name="filter">The filters an entry must pass.</param>
-/// <param name="formatter">Turns a match into the text fd prints.</param>
 /// <param name="inspector">Describes an entry to the filters.</param>
 /// <param name="readsDetails">Whether the filters need to know whether an entry is executable or empty.</param>
 /// <param name="readsLastWriteTime">Whether the filters need to know when an entry was last modified.</param>
-/// <param name="output">Where matches are printed.</param>
-internal sealed class FdResultVisitor(EntryFilter filter, FdResultFormatter formatter, FdEntryInspector inspector, bool readsDetails, bool readsLastWriteTime, TextWriter output)
+/// <param name="reportMatch">Takes each match: prints it, or keeps it for <c>--exec</c>.</param>
+internal sealed class FdResultVisitor(EntryFilter filter, FdEntryInspector inspector, bool readsDetails, bool readsLastWriteTime, Action<WalkEntry> reportMatch)
     : IWalkVisitor
 {
     private readonly bool readsOwner = filter.Owner is not null;
@@ -22,7 +20,7 @@ internal sealed class FdResultVisitor(EntryFilter filter, FdResultFormatter form
     {
         if (filter.IsMatch(inspector.Describe(entry, readsDetails, readsLastWriteTime, readsOwner)))
         {
-            output.Write(formatter.FormatResult(entry.Path, entry.IsDirectory));
+            reportMatch(entry);
         }
 
         return WalkAction.Continue;

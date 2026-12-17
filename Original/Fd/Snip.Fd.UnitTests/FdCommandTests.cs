@@ -181,26 +181,6 @@ public sealed class FdCommandTests
     }
 
     [TestMethod]
-    public void Run_WithExec_ReportsItNotYetPorted()
-    {
-        (int exitCode, string output, string error) = Run("-x", "echo");
-
-        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
-        Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual("snip find: option '--exec' is not yet ported from fd.\n", error);
-    }
-
-    [TestMethod]
-    public void Run_WithExecBatch_ReportsItNotYetPorted()
-    {
-        (int exitCode, string output, string error) = Run("-X", "echo");
-
-        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
-        Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual("snip find: option '--exec-batch' is not yet ported from fd.\n", error);
-    }
-
-    [TestMethod]
     public void Run_OnTheRealDisk_ReadsTheProcessWorkingDirectory()
     {
         using StringWriter error = new();
@@ -269,13 +249,13 @@ public sealed class FdCommandTests
     [TestMethod]
     public void Visitor_DropsWalkAndIgnoreFileProblems()
     {
-        using StringWriter output = new();
-        FdResultVisitor visitor = new(new EntryFilter(), new(new(Separator, null, false, false, null)), FdEntryInspector.ForCurrentPlatform, false, false, output);
+        List<WalkEntry> reported = [];
+        FdResultVisitor visitor = new(new EntryFilter(), FdEntryInspector.ForCurrentPlatform, false, false, reported.Add);
 
         visitor.VisitProblem(new WalkProblem("p", 1, default, null, null));
         visitor.VisitIgnoreFileError(new IgnoreFileError("p", null, null, new IOException()));
 
-        Assert.AreEqual(string.Empty, output.ToString());
+        Assert.IsEmpty(reported);
     }
 
     [TestMethod]

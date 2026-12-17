@@ -60,16 +60,6 @@ public sealed class FdCommand : ISnipCommand
             return parsed.ExitCode;
         }
 
-        // The same text the options parser gives every other option Snip has not ported; BL-048 runs these.
-        string? unported = parsed.Options.ExecCommands.Count > 0 ? "--exec"
-            : parsed.Options.ExecBatchCommands.Count > 0 ? "--exec-batch"
-            : null;
-        if (unported is not null)
-        {
-            invocation.Error.Write($"snip find: option '{unported}' is not yet ported from fd.\n");
-            return SnipExitCodes.UsageError;
-        }
-
         // ISnipCommand.Run is synchronous; the walk runs on its own thread (ADR-0024), so waiting here cannot deadlock.
         return search.RunAsync(parsed.Options, currentDirectory(), invocation).GetAwaiter().GetResult();
     }
