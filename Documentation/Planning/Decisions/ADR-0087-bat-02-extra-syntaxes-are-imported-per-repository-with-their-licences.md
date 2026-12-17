@@ -1,4 +1,4 @@
-# ADR-0084 — bat's 02_Extra syntaxes are imported per repository with their licences
+# ADR-0087 — bat's 02_Extra syntaxes are imported per repository with their licences
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
