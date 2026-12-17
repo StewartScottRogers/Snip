@@ -1,4 +1,4 @@
-# ADR-0035 — ripgrep's searcher reads in 64 KiB buffers and transcodes with .NET's encodings
+# ADR-0037 — ripgrep's searcher reads in 64 KiB buffers and transcodes with .NET's encodings
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
