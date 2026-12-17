@@ -5,7 +5,7 @@ namespace Snip.Fd.Filters;
 
 /// <summary>
 /// fd's search pattern, matched against an entry's file name. A regular expression or fixed string
-/// matches anywhere in the name; a glob matches the whole name. Regular expressions run on .NET's
+/// matches anywhere in the name; a glob matches the whole name. A regular expression is written in fd's regex crate syntax and translated to .NET's (ADR-0031); it runs on .NET's
 /// non-backtracking engine, which, like fd's Rust engine, has no look-around or backreferences and
 /// runs in linear time.
 /// </summary>
@@ -27,7 +27,7 @@ public sealed class NamePattern
     /// <param name="syntax">How to read it.</param>
     /// <param name="caseMode">How to compare letter case.</param>
     /// <returns>The compiled pattern.</returns>
-    /// <exception cref="FormatException">The pattern is not valid; a glob's is a <see cref="GlobSyntaxException"/>.</exception>
+    /// <exception cref="FormatException">The pattern is not valid: a <see cref="RegexSyntaxException"/> when the regex crate refuses it, a <see cref="RegexEngineException"/> when .NET refuses its translation, a <see cref="GlobSyntaxException"/> for a glob.</exception>
     public static NamePattern Create(string pattern, PatternSyntax syntax, CaseMode caseMode)
     {
         ArgumentNullException.ThrowIfNull(pattern);
@@ -36,7 +36,7 @@ public sealed class NamePattern
         {
             PatternSyntax.Glob => CreateGlob(pattern, ignoreCase),
             PatternSyntax.FixedString => CreateRegex(pattern, Regex.Escape(pattern), ignoreCase),
-            _ => CreateRegex(pattern, pattern.Replace("(?P<", "(?<", StringComparison.Ordinal), ignoreCase),
+            _ => CreateRegex(pattern, pattern, ignoreCase),
         };
     }
 
@@ -108,18 +108,43 @@ public sealed class NamePattern
         return new NamePattern(pattern, glob.IsMatch);
     }
 
-    private static NamePattern CreateRegex(string pattern, string expression, bool ignoreCase)
+    private static NamePattern CreateRegex(string pattern, string rustExpression, bool ignoreCase)
     {
-        RegexOptions options = RegexOptions.NonBacktracking | RegexOptions.CultureInvariant
-            | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
+        TranslationBuffer translated;
         try
         {
-            Regex regex = new(expression, options);
-            return new NamePattern(pattern, regex.IsMatch);
+            translated = RustRegexTranslator.Translate(rustExpression);
         }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
+        catch (NotSupportedException exception)
         {
             throw new FormatException(exception.Message, exception);
+        }
+
+        RegexOptions options = RegexOptions.CultureInvariant | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
+        try
+        {
+            return new NamePattern(pattern, Compile(translated.ToString(), options).IsMatch);
+        }
+        catch (RegexParseException exception)
+        {
+            throw new RegexEngineException(exception.Error, translated.PatternOffset(exception.Offset, pattern.Length), exception);
+        }
+    }
+
+    /// <summary>
+    /// Compiles on the non-backtracking engine, which like the regex crate runs in linear time; a count
+    /// too large for its automaton, such as <c>a{99999}</c>, which the regex crate accepts, falls back to the
+    /// backtracking engine (ADR-0031).
+    /// </summary>
+    private static Regex Compile(string expression, RegexOptions options)
+    {
+        try
+        {
+            return new Regex(expression, options | RegexOptions.NonBacktracking);
+        }
+        catch (NotSupportedException)
+        {
+            return new Regex(expression, options);
         }
     }
 }
