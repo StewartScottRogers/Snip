@@ -1,4 +1,4 @@
-# ADR-0113: Miller's cbrt and acosh use ports of Go's math, not the BCL's
+# ADR-0117: Miller's cbrt and acosh use ports of Go's math, not the BCL's
 
 - Status: Accepted
 - Date: 2026-12-17
