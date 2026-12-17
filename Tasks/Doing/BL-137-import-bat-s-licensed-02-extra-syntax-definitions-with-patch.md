@@ -32,3 +32,4 @@ Reuse Assets/Import-BatSyntaxes.ps1 and the csproj's Assets/**/*.sublime-syntax 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 837abc48 946cf393 4deda7fa.
