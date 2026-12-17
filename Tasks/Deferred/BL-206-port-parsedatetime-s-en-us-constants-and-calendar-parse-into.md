@@ -28,7 +28,10 @@ agate's Date and DateTime build parsedatetime.Calendar(constants=Constants(local
 
 ## Notes
 
+- Split for size before any edit: parsedatetime 2.6 (newest release agate's parsedatetime>=2.1,!=2.5 allows; Apache-2.0 confirmed from LICENSE.txt in the PyPI sdist, lines 74-245 of __init__.py copied from Mark Pilgrim's feedparser) has a parse path of about 2,000 Python lines, too big for one run. Filed BL-226 (licence ADR, README, Constants, pdtContext, Calendar constructor), BL-227 (_evalDT and feedparser helpers), BL-228 (dates), BL-229 (times), BL-230 (units and modifiers) and BL-231 (parse and parseDT, this task's second criterion), each with its share of the criteria; BL-207 and BL-209 now depend on them instead of BL-206.
+
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: cbf58d7d dd1f612a abfc4037.
+- 2026-12-17: Doing -> Deferred. Split into BL-226, BL-227, BL-228, BL-229, BL-230, BL-231
