@@ -47,3 +47,4 @@ concrete type. BL-010 sets both for `snip find`; BL-013 and the MCP tool descrip
 ## Log
 
 - 2026-12-16: Created.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 85e91bba 1a4d2b17 ac5ddecb 99111dda.
