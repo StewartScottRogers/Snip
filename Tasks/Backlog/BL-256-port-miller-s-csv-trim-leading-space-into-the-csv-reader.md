@@ -1,5 +1,5 @@
 ---
-id: BL-251
+id: BL-256
 title: Port Miller's --csv-trim-leading-space into the CSV reader
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-251 — Port Miller's --csv-trim-leading-space into the CSV reader
+# BL-256 — Port Miller's --csv-trim-leading-space into the CSV reader
 
 ## Goal
 

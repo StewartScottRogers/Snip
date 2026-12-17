@@ -34,7 +34,7 @@ Split from BL-168. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 - The mismatch error needs the file name: the readers have a `ReadRecords(input, comments, fileName)` overload. The interface method uses `(stdin)`.
 - Platform check: every test works on in-memory strings with explicit `\n`/`\r\n`, so nothing depends on the OS.
 - Fast tests: the full `dotnet test --filter "TestCategory!=Integration"` run had 13 failures in Snip.Csvkit.Agate.UnitTests, which this task does not touch. They pass alone (718/718), and BL-245 already covers that flaky project. Snip.Miller.Formats.UnitTests: 347 passed. Measure-CodeQuality.ps1 -Library Snip.Miller.Formats.UnitLibrary: 0 failing members.
-- Follow-up filed: BL-251 (`--csv-trim-leading-space`).
+- Follow-up filed: BL-256 (`--csv-trim-leading-space`).
 
 ## Log
 
