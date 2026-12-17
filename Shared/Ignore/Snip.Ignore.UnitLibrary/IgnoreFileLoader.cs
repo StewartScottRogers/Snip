@@ -1,0 +1,98 @@
+namespace Snip.Ignore;
+
+/// <summary>Reads and parses the ignore files <see cref="IgnoreOptions"/> selects.</summary>
+internal sealed class IgnoreFileLoader(IgnoreOptions options, IIgnoreFileSystem fileSystem, string workingDirectory)
+{
+    private readonly IgnoreFileKind[] _kinds = SelectKinds(options);
+
+    /// <summary>The options that select the files.</summary>
+    public IgnoreOptions Options => options;
+
+    /// <summary>The full path relative paths start from.</summary>
+    public string WorkingDirectory => workingDirectory;
+
+    /// <summary>The kinds of per-directory ignore file the options select, highest precedence first.</summary>
+    public IReadOnlyList<IgnoreFileKind> Kinds => _kinds;
+
+    /// <summary>Whether <paramref name="directory"/> is the top of a git or Jujutsu repository.</summary>
+    public bool IsRepository(string directory) =>
+        fileSystem.Exists(Path.Join(directory, ".git")) || fileSystem.Exists(Path.Join(directory, ".jj"));
+
+    /// <summary>The rules of the file of <paramref name="kind"/> in <paramref name="directory"/>; null when it holds none or cannot be read.</summary>
+    public IgnoreRules? LoadDirectoryFile(IgnoreFileKind kind, string directory, List<IgnoreFileError> errors)
+    {
+        string? path = kind.FileName is null ? GitExcludeFile.Locate(this, directory) : Path.Join(directory, kind.FileName);
+        return path is null ? null : LoadWhenReadable(path, errors);
+    }
+
+    /// <summary>The rules of git's global excludes file; null when there is none. Its errors are dropped, as ripgrep drops them.</summary>
+    public IgnoreRules? LoadGlobal() =>
+        options.GlobalGitIgnoreFile is string path ? LoadWhenReadable(Path.Combine(workingDirectory, path), []) : null;
+
+    /// <summary>The rules of the explicit ignore files, highest precedence first. One that cannot be read is an error.</summary>
+    public IEnumerable<IgnoreRules> LoadExplicit(List<IgnoreFileError> errors)
+    {
+        List<IgnoreRules> loaded = [];
+        foreach (string path in options.ExplicitIgnoreFiles)
+        {
+            try
+            {
+                loaded.Add(IgnoreRules.Parse(path, ReadExisting(Path.Combine(workingDirectory, path)), caseInsensitive: false, errors));
+            }
+            catch (Exception exception) when (IsReadFailure(exception))
+            {
+                errors.Add(new IgnoreFileError(path, null, null, exception));
+            }
+        }
+
+        loaded.Reverse();
+        return loaded;
+    }
+
+    /// <summary>The file's bytes, or null when it is missing or cannot be read.</summary>
+    public byte[]? ReadOrNull(string path)
+    {
+        try
+        {
+            return fileSystem.ReadFile(path);
+        }
+        catch (Exception exception) when (IsReadFailure(exception))
+        {
+            return null;
+        }
+    }
+
+    private static IgnoreFileKind[] SelectKinds(IgnoreOptions options) =>
+    [
+        .. options.CustomFileNames.Select(name => new IgnoreFileKind(name, IsGit: false)),
+        .. When(options.UseDotIgnore, new IgnoreFileKind(".ignore", IsGit: false)),
+        .. When(options.UseGitIgnore, new IgnoreFileKind(".gitignore", IsGit: true)),
+        .. When(options.UseGitExclude, new IgnoreFileKind(null, IsGit: true)),
+    ];
+
+    private static IgnoreFileKind[] When(bool isSelected, IgnoreFileKind kind) => isSelected ? [kind] : [];
+    private static bool IsReadFailure(Exception exception) => exception is IOException or UnauthorizedAccessException;
+
+    private byte[] ReadExisting(string path)
+    {
+        if (fileSystem.ReadFile(path) is byte[] content)
+        {
+            return content;
+        }
+
+        throw fileSystem.Exists(path)
+            ? new UnauthorizedAccessException($"'{path}' is not a file.")
+            : new FileNotFoundException($"'{path}' does not exist.", path);
+    }
+
+    private IgnoreRules? LoadWhenReadable(string path, List<IgnoreFileError> errors)
+    {
+        if (ReadOrNull(path) is not byte[] content)
+        {
+            return null;
+        }
+
+        IgnoreRules rules = IgnoreRules.Parse(path, content, options.CaseInsensitive, errors);
+        return rules.IsEmpty ? null : rules;
+    }
+}
