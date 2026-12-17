@@ -31,3 +31,4 @@ gdu's `resolveDirStats` (pkg/analyze/dir.go at v6.0.0; MIT, may be read) collaps
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 7d3c35d1 bbe6a6c0 45a3a303.
