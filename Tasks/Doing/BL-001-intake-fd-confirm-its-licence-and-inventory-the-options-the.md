@@ -31,3 +31,4 @@ ADR-0003 (licences first), ADR-0005 (vertical slice). fd is pinned at v10.5.2 in
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 41aa566e f8f9edf3 b67ceed6.
