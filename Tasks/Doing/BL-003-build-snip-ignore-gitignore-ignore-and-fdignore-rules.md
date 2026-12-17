@@ -31,3 +31,4 @@ Shared layer (ADR-0004). Uses Snip.Globset. Reads files through an injected seam
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 3d67e3aa 29f3eb8b adb99b44.
