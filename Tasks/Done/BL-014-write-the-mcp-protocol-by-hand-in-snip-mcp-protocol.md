@@ -34,7 +34,7 @@ No MCP SDK (as Curl.Mcp). System.Text.Json source generation for native AOT.
   Snip.Mcp.Protocol.UnitLibrary`: 100% line and branch, 0 failing members. The source-generated
   `McpJsonContext` is excluded from coverage (ADR-0006).
 - `dotnet format --verify-no-changes` fails only on `CommandCatalogue.cs`, which this task did not change;
-  filed as BL-028.
+  filed as BL-029.
 
 ## Log
 

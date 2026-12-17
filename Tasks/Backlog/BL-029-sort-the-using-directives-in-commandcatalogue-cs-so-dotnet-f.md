@@ -1,5 +1,5 @@
 ---
-id: BL-028
+id: BL-029
 title: Sort the using directives in CommandCatalogue.cs so dotnet format passes
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-16
 completed:
 ---
-# BL-028 — Sort the using directives in CommandCatalogue.cs so dotnet format passes
+# BL-029 — Sort the using directives in CommandCatalogue.cs so dotnet format passes
 
 ## Goal
 
