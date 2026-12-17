@@ -1,5 +1,5 @@
 ---
-id: BL-236
+id: BL-238
 title: Give Miller values a null kind for JSON null
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-236 — Give Miller values a null kind for JSON null
+# BL-238 — Give Miller values a null kind for JSON null
 
 ## Goal
 
