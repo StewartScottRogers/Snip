@@ -75,4 +75,4 @@ as one line.
 | [0059](ADR-0059-eza-git-status-is-computed-by-hand-and-aggregated-by-a-measured-rank.md) | eza's --git status is computed by hand from HEAD, the index and the working tree, and directories take a measured rank | Accepted | 2026-12-17 |
 | [0060](ADR-0060-bat-options-are-a-hand-written-clap-model-measured-against-bat.md) | bat's options are a hand-written model of clap, measured against bat 0.27.0 | Accepted | 2026-12-17 |
 | [0061](ADR-0061-eza-colour-variables-overlay-keys-and-name-globs-as-measured.md) | eza's colour variables overlay keys and name globs as measured | Accepted | 2026-12-17 |
-| [0052](ADR-0052-bat-highlighting-is-a-translation-of-syntects-parse-state-over-linked-contexts.md) | bat's highlighting is a translation of syntect's parse state over linked contexts | Accepted | 2026-12-17 |
+| [0062](ADR-0062-bat-highlighting-is-a-translation-of-syntects-parse-state-over-linked-contexts.md) | bat's highlighting is a translation of syntect's parse state over linked contexts | Accepted | 2026-12-17 |

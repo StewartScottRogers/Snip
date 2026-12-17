@@ -28,9 +28,9 @@ bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its o
 
 ## Notes
 
-- Translated syntect 5.2's parser.rs (ParseState: parse_next_token, find_best_match, search, exec_pattern, push_meta_ops, perform_op) and its linking (__start/__main, embed as a push of an escape context plus an escape-lookahead with_prototype, recursively_mark_no_prototype) into Highlighting: LinkedSyntaxSet, SyntaxLineParser, MetaScopeChanges, ScopeStack, ScopedTextSplitter. Decisions are in ADR-0052.
+- Translated syntect 5.2's parser.rs (ParseState: parse_next_token, find_best_match, search, exec_pattern, push_meta_ops, perform_op) and its linking (__start/__main, embed as a push of an escape context plus an escape-lookahead with_prototype, recursively_mark_no_prototype) into Highlighting: LinkedSyntaxSet, SyntaxLineParser, MetaScopeChanges, ScopeStack, ScopedTextSplitter. Decisions are in ADR-0062.
 - The expected scopes in SyntaxLineParserTests are derived by hand from syntect's source, because bat prints colours, not scopes, so the pinned binary cannot show them. Each operation has its own test: push/pop with meta scopes, set, embed with escape (and with with_prototype), captures, include, prototype (and the contexts it reaches), with_prototype, cross-syntax references, clear_scopes, back-references, pop: 2, and the guard against a non-consuming push and pop looping. ParseLine_BlockComment_StaysOpenAcrossLinesUntilItCloses pins state across lines.
-- syntect 5.2 has no pop: N above 1; Snip pops N contexts (ADR-0052). Indices are UTF-16 code units, not bytes.
+- syntect 5.2 has no pop: N above 1; Snip pops N contexts (ADR-0062). Indices are UTF-16 code units, not bytes.
 - Measured: Measure-CodeQuality.ps1 -Library Snip.Bat.Syntax.UnitLibrary gives 100% line, 100% branch, 0 failing members and a worst CRAP score of 10. dotnet build is clean and the fast tests are green. The tests are platform-neutral (they use in-memory strings only), so CI on Linux and macOS is unaffected.
 
 ## Log

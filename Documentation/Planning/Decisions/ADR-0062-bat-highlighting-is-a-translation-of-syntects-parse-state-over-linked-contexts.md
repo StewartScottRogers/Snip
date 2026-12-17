@@ -1,4 +1,4 @@
-# ADR-0052: bat's highlighting is a translation of syntect's parse state over linked contexts
+# ADR-0062: bat's highlighting is a translation of syntect's parse state over linked contexts
 
 - Status: Accepted
 - Date: 2026-12-17
