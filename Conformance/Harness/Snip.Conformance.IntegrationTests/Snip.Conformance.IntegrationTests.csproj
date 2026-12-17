@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Conformance.UnitLibrary\Snip.Conformance.UnitLibrary.csproj" />
+    <!-- Puts the snip executable beside the tests, which run it as a child process. -->
+    <ProjectReference Include="..\..\..\Hosts\Snip\Snip.Console\Snip.Console.csproj" />
+  </ItemGroup>
+
+</Project>

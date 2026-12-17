@@ -20,3 +20,4 @@ as one line.
 | [0005](ADR-0005-vertical-slice-first.md) | Prove one vertical slice before fanning out | Accepted | 2026-12-16 |
 | [0006](ADR-0006-mcp-protocol-rules.md) | Write the MCP protocol by hand, and how it treats each message | Accepted | 2026-12-16 |
 | [0007](ADR-0007-mcp-tool-mapping.md) | How a Snip command becomes an MCP tool | Accepted | 2026-12-16 |
+| [0006](ADR-0006-differential-harness-runs-child-processes.md) | The differential harness runs both programs as child processes on fresh fixtures | Accepted | 2026-12-16 |
