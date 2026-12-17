@@ -31,3 +31,4 @@ UpstreamVersions.json names each oracle; Set-DifferentialEnvironment locates the
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: c845b3c8 ee03b0aa c73dfc7b.
