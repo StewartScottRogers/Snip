@@ -31,3 +31,4 @@ Snip.Ripgrep.Searcher runs --pre commands (filtered by --pre-glob) and -z decomp
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 9cc99501 11b705c5 5970ef41.
