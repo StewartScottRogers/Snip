@@ -6,6 +6,7 @@ using Snip.Fd.Filters;
 using Snip.Fd.Options;
 using Snip.Fd.Output;
 using Snip.Ignore;
+using Snip.Output;
 using Snip.Walk;
 
 namespace Snip.Fd;
@@ -18,6 +19,8 @@ namespace Snip.Fd;
 /// <param name="ignoreFileSystem">Where to read ignore files.</param>
 /// <param name="inspector">Reads what the type and time filters need to know about an entry.</param>
 /// <param name="clock">The clock a duration given to <c>--changed-within</c> or <c>--changed-before</c> counts back from.</param>
+/// <param name="readEnvironmentVariable">Reads an environment variable (<c>NO_COLOR</c>, <c>LS_COLORS</c>), or <see langword="null"/> when it is not set.</param>
+/// <param name="outputIsTerminal">Returns whether standard output is an interactive terminal.</param>
 /// <param name="createLauncher">
 /// Creates the launcher that runs each command, given standard output, standard error and whether each
 /// command's output is written whole when it ends.
@@ -27,6 +30,8 @@ internal sealed class FdSearch(
     IIgnoreFileSystem ignoreFileSystem,
     FdEntryInspector inspector,
     TimeProvider clock,
+    Func<string, string?> readEnvironmentVariable,
+    Func<bool> outputIsTerminal,
     Func<TextWriter, TextWriter, bool, IFdCommandLauncher> createLauncher)
 {
     /// <summary>fd's exit code for an error that stops the search.</summary>
@@ -35,13 +40,16 @@ internal sealed class FdSearch(
     /// <summary>fd's exit code for an <c>--exec</c> or <c>--exec-batch</c> command it cannot build.</summary>
     internal const int TemplateErrorExitCode = 2;
 
-    /// <summary>Creates a search whose commands run as real child processes.</summary>
+    /// <summary>The environment variable fd reads its colours from.</summary>
+    internal const string LsColorsVariable = "LS_COLORS";
+
+    /// <summary>Creates a search whose commands run as real child processes, reading the process's own environment and console.</summary>
     /// <param name="walkFileSystem">Where to walk.</param>
     /// <param name="ignoreFileSystem">Where to read ignore files.</param>
     /// <param name="inspector">Reads what the type and time filters need to know about an entry.</param>
     /// <param name="clock">The clock time filters count back from.</param>
     public FdSearch(IWalkFileSystem walkFileSystem, IIgnoreFileSystem ignoreFileSystem, FdEntryInspector inspector, TimeProvider clock)
-        : this(walkFileSystem, ignoreFileSystem, inspector, clock, LaunchProcesses)
+        : this(walkFileSystem, ignoreFileSystem, inspector, clock, Environment.GetEnvironmentVariable, () => !Console.IsOutputRedirected, LaunchProcesses)
     {
     }
 
@@ -98,16 +106,38 @@ internal sealed class FdSearch(
             return ErrorExitCode;
         }
 
-        FdResultFormatter formatter = new(new FdOutputSettings(Path.DirectorySeparatorChar, null, options.NullSeparator, false, null));
         ConcurrentQueue<string> matches = new();
-        Action<WalkEntry> reportMatch = runsCommands
-            ? entry => matches.Enqueue(entry.Path)
-            : entry => invocation.Output.Write(formatter.FormatResult(entry.Path, entry.IsDirectory));
-        FdResultVisitor visitor = new(filter, inspector, options.FileTypes.Count > 0, filter.Times.Count > 0, reportMatch);
+        FdResultVisitor visitor = runsCommands
+            ? new(filter, inspector, options.FileTypes.Count > 0, filter.Times.Count > 0, (entry, _) => matches.Enqueue(entry.Path))
+            : CreatePrintingVisitor(options, filter, invocation.Output);
         DirectoryWalker walker = new(FdWalkOptions.From(options), walkFileSystem, ignoreFileSystem);
         await walker.WalkAsync(roots, workingDirectory, visitor, invocation.Cancellation).ConfigureAwait(false);
         return runsCommands ? await RunCommandsAsync(options, commands, [.. matches], invocation).ConfigureAwait(false) : 0;
     }
+
+    /// <summary>A visitor that prints each match, coloured when <c>--color</c>, <c>NO_COLOR</c> and the terminal call for it.</summary>
+    private FdResultVisitor CreatePrintingVisitor(FdOptions options, EntryFilter filter, TextWriter output)
+    {
+        FdColourTable? colours = ChooseColours(options.Color);
+        FdResultFormatter formatter = new(new FdOutputSettings(Path.DirectorySeparatorChar, null, options.NullSeparator, false, null), colours);
+
+        // A coloured result needs to know whether it is executable (fd's "ex" colour).
+        return new(
+            filter,
+            inspector,
+            options.FileTypes.Count > 0 || colours is not null,
+            filter.Times.Count > 0,
+            (entry, described) => output.Write(formatter.FormatResult(entry.Path, entry.IsDirectory, described.IsExecutable)));
+    }
+
+    /// <summary>
+    /// The colours results are printed in: fd's table from <c>LS_COLORS</c>, or its defaults when that is
+    /// not set, when <c>--color</c>, <c>NO_COLOR</c> and the terminal call for colour; otherwise none.
+    /// </summary>
+    private FdColourTable? ChooseColours(ColorChoice choice) =>
+        new ColorDecision(readEnvironmentVariable, outputIsTerminal).UseColor(choice)
+            ? FdColourTable.FromLsColors(readEnvironmentVariable(LsColorsVariable))
+            : null;
 
     /// <summary>The <c>--exec</c> commands, or else the <c>--exec-batch</c> ones (the parser refuses both together, as fd does).</summary>
     private static IReadOnlyList<FdCommandTemplate> BuildCommands(FdOptions options) =>

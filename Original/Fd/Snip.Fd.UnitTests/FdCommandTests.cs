@@ -250,7 +250,7 @@ public sealed class FdCommandTests
     public void Visitor_DropsWalkAndIgnoreFileProblems()
     {
         List<WalkEntry> reported = [];
-        FdResultVisitor visitor = new(new EntryFilter(), FdEntryInspector.ForCurrentPlatform, false, false, reported.Add);
+        FdResultVisitor visitor = new(new EntryFilter(), FdEntryInspector.ForCurrentPlatform, false, false, (entry, _) => reported.Add(entry));
 
         visitor.VisitProblem(new WalkProblem("p", 1, default, null, null));
         visitor.VisitIgnoreFileError(new IgnoreFileError("p", null, null, new IOException()));
@@ -344,6 +344,113 @@ public sealed class FdCommandTests
         }
 
         File.SetLastWriteTimeUtc(Path.Join(root, "a", "one.cs"), Now.UtcDateTime.AddHours(-12));
+    }
+
+    [TestMethod]
+    public void Run_ColorAlwaysWithoutLsColors_PrintsAFileInFdsDefaultColour()
+    {
+        (int exitCode, string output, _) = RunWithEnvironment(null, false, "--color", "always", "top");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("\e[38;5;185mtop.txt\e[0m\n", output);
+    }
+
+    [TestMethod]
+    public void Run_ColorAlwaysWithoutLsColors_PrintsADirectoryAndItsSeparatorInFdsDefaultColour()
+    {
+        (_, string output, _) = RunWithEnvironment(null, false, "--color", "always", "^a$");
+
+        Assert.AreEqual($"\e[38;5;81ma\e[0m\e[38;5;81m{Separator}\e[0m\n", output);
+    }
+
+    [TestMethod]
+    public void Run_ColorAlwaysWithLsColors_PrintsAFileInItsExtensionsColour()
+    {
+        (_, string output, _) = RunWithEnvironment(new() { ["LS_COLORS"] = "di=01;34:*.txt=31:fi=32" }, false, "--color", "always", "top");
+
+        Assert.AreEqual("\e[31mtop.txt\e[0m\n", output);
+    }
+
+    [TestMethod]
+    public void Run_ColorAlwaysWithLsColors_PrintsADirectoryInTheDiColour()
+    {
+        (_, string output, _) = RunWithEnvironment(new() { ["LS_COLORS"] = "di=01;34:*.txt=31:fi=32" }, false, "--color", "always", "^a$");
+
+        Assert.AreEqual($"\e[1;34ma\e[0m\e[1;34m{Separator}\e[0m\n", output);
+    }
+
+    [TestMethod]
+    public void Run_ColorAlwaysWithNoColorSet_StillColours()
+    {
+        (_, string output, _) = RunWithEnvironment(new() { ["NO_COLOR"] = "1" }, false, "--color", "always", "top");
+
+        Assert.AreEqual("\e[38;5;185mtop.txt\e[0m\n", output);
+    }
+
+    [TestMethod]
+    public void Run_ColorNeverOnATerminal_PrintsNoEscapeBytes()
+    {
+        (_, string output, _) = RunWithEnvironment(null, true, "--color", "never", "top");
+
+        Assert.AreEqual("top.txt\n", output);
+    }
+
+    [TestMethod]
+    public void Run_ColorAutoWithRedirectedOutput_PrintsNoEscapeBytes()
+    {
+        (_, string output, _) = RunWithEnvironment(null, false, "--color", "auto", "^a$");
+
+        Assert.AreEqual($"a{Separator}\n", output);
+    }
+
+    [TestMethod]
+    public void Run_ColorAutoOnATerminal_Colours()
+    {
+        (_, string output, _) = RunWithEnvironment(null, true, "top");
+
+        Assert.AreEqual("\e[38;5;185mtop.txt\e[0m\n", output);
+    }
+
+    [TestMethod]
+    public void Run_ColorAutoOnATerminalWithNoColorSet_PrintsNoEscapeBytes()
+    {
+        (_, string output, _) = RunWithEnvironment(new() { ["NO_COLOR"] = string.Empty }, true, "top");
+
+        Assert.AreEqual("top.txt\n", output);
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void Run_ColorAlwaysOnUnix_PrintsAnExecutableInTheExColour()
+    {
+        string executable = Path.Join(root, "run");
+        File.WriteAllText(executable, "x");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        (_, string output, _) = RunWithEnvironment(new() { ["LS_COLORS"] = "ex=01;32" }, false, "--color", "always", "^run$");
+
+        Assert.AreEqual("\e[1;32mrun\e[0m\n", output);
+    }
+
+    private (int ExitCode, string Output, string Error) RunWithEnvironment(Dictionary<string, string>? environment, bool outputIsTerminal, params string[] arguments)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+        Dictionary<string, string> variables = environment ?? [];
+        FdSearch search = new(
+            new DiskWalkFileSystem(),
+            new DiskIgnoreFileSystem(),
+            FdEntryInspector.ForCurrentPlatform,
+            new FixedClock(Now),
+            name => variables.GetValueOrDefault(name),
+            () => outputIsTerminal,
+            FdSearch.LaunchProcesses);
+        FdCommand command = new(search, () => root);
+        int exitCode = command.Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));
+        return (exitCode, output.ToString(), error.ToString());
     }
 
     private (int ExitCode, string Output, string Error) Run(params string[] arguments)

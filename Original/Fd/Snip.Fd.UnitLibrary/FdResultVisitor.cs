@@ -7,10 +7,10 @@ namespace Snip.Fd;
 /// <summary>Hands each walked entry that passes fd's filters to <paramref name="reportMatch"/>.</summary>
 /// <param name="filter">The filters an entry must pass.</param>
 /// <param name="inspector">Describes an entry to the filters.</param>
-/// <param name="readsDetails">Whether the filters need to know whether an entry is executable or empty.</param>
+/// <param name="readsDetails">Whether the filters or the result colours need to know whether an entry is executable or empty.</param>
 /// <param name="readsLastWriteTime">Whether the filters need to know when an entry was last modified.</param>
-/// <param name="reportMatch">Takes each match: prints it, or keeps it for <c>--exec</c>.</param>
-internal sealed class FdResultVisitor(EntryFilter filter, FdEntryInspector inspector, bool readsDetails, bool readsLastWriteTime, Action<WalkEntry> reportMatch)
+/// <param name="reportMatch">Takes each match and what was read of it: prints it, or keeps it for <c>--exec</c>.</param>
+internal sealed class FdResultVisitor(EntryFilter filter, FdEntryInspector inspector, bool readsDetails, bool readsLastWriteTime, Action<WalkEntry, FilterEntry> reportMatch)
     : IWalkVisitor
 {
     private readonly bool readsOwner = filter.Owner is not null;
@@ -18,9 +18,10 @@ internal sealed class FdResultVisitor(EntryFilter filter, FdEntryInspector inspe
     /// <inheritdoc/>
     public WalkAction VisitEntry(WalkEntry entry)
     {
-        if (filter.IsMatch(inspector.Describe(entry, readsDetails, readsLastWriteTime, readsOwner)))
+        FilterEntry described = inspector.Describe(entry, readsDetails, readsLastWriteTime, readsOwner);
+        if (filter.IsMatch(described))
         {
-            reportMatch(entry);
+            reportMatch(entry, described);
         }
 
         return WalkAction.Continue;
