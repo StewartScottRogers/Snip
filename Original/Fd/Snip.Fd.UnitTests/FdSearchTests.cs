@@ -61,6 +61,15 @@ public sealed class FdSearchTests
 
         Assert.AreEqual(0, exitCode);
     }
+
+    [TestMethod]
+    public void StandardOutputIsTerminal_AnswersWhetherConsoleOutputIsNotRedirected()
+    {
+        bool expected = !Console.IsOutputRedirected;
+
+        Assert.AreEqual(expected, FdSearch.StandardOutputIsTerminal());
+    }
+
     private (int ExitCode, string Output, string Error) Run(params string[] arguments)
     {
         using StringWriter output = new();

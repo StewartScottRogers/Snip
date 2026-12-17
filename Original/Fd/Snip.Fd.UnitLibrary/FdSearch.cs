@@ -50,9 +50,13 @@ internal sealed class FdSearch(
     /// <param name="inspector">Reads what the type and time filters need to know about an entry.</param>
     /// <param name="clock">The clock time filters count back from.</param>
     public FdSearch(IWalkFileSystem walkFileSystem, IIgnoreFileSystem ignoreFileSystem, FdEntryInspector inspector, TimeProvider clock)
-        : this(walkFileSystem, ignoreFileSystem, inspector, clock, Environment.GetEnvironmentVariable, () => !Console.IsOutputRedirected, LaunchProcesses)
+        : this(walkFileSystem, ignoreFileSystem, inspector, clock, Environment.GetEnvironmentVariable, StandardOutputIsTerminal, LaunchProcesses)
     {
     }
+
+    /// <summary>Returns whether the process's standard output is an interactive terminal (not redirected to a file or pipe).</summary>
+    /// <returns><see langword="true"/> when standard output is not redirected.</returns>
+    internal static bool StandardOutputIsTerminal() => !Console.IsOutputRedirected;
 
     /// <summary>
     /// Creates a launcher that starts each command as a real child process, its output and errors decoded
