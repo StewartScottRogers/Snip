@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Snip.Gdu.Report.UnitLibrary\Snip.Gdu.Report.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Gdu.Scanner.UnitLibrary\Snip.Gdu.Scanner.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Gdu.Analysis.UnitLibrary\Snip.Gdu.Analysis.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>
