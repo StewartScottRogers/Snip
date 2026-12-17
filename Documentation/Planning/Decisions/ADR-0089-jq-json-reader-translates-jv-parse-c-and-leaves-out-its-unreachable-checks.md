@@ -1,4 +1,4 @@
-# ADR-0082 — jq's JSON reader translates jv_parse.c and leaves out its unreachable checks
+# ADR-0089 — jq's JSON reader translates jv_parse.c and leaves out its unreachable checks
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
