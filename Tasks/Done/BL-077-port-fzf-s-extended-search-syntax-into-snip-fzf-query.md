@@ -30,7 +30,7 @@ fzf is MIT (Documentation/Product/Upstreams/Fzf.md, BL-020), so its Go source at
 
 ## Notes
 
-- Translated fzf 0.76.0 src/pattern.go (BuildPattern, parseTerms, extendedMatch, iter), tokenizer.go (Tokenize, Transform, StripLastDelimiter) and options.go delimiterRegexp. Public surface: FzfQuery.Parse(query, FzfQuerySettings) -> TermSets, IsEmpty, Match(candidate) -> FzfQueryMatch(Score, Offsets, Positions) or null; FzfFieldDelimiter.FromOption reads -d. Decisions in ADR-0042.
+- Translated fzf 0.76.0 src/pattern.go (BuildPattern, parseTerms, extendedMatch, iter), tokenizer.go (Tokenize, Transform, StripLastDelimiter) and options.go delimiterRegexp. Public surface: FzfQuery.Parse(query, FzfQuerySettings) -> TermSets, IsEmpty, Match(candidate) -> FzfQueryMatch(Score, Offsets, Positions) or null; FzfFieldDelimiter.FromOption reads -d. Decisions in ADR-0046.
 - The csproj now references Snip.Fzf.Algorithm (matching) and Snip.Fzf.Options (FzfCaseMode, FzfFieldRange for --nth), both inside this upstream (ADR-0004 allows it).
 - Measured with the pinned fzf 0.76.0 beyond the Filter mode table: ^main$, !^src, !.rs$, !'rs, foo\ bar, 'main', rs | go !src, | rs, rs |, ', !, ^, $, -e 'mn, +x ma rs, -n -1 AWK-style, -n 2 -d '[0-9]+' with m and m$; each is pinned in Snip.Fzf.Query.UnitTests.
 - fzf's caches and direct-algorithm shortcut are not translated (they change no answer). Positions are returned in the algorithm's order per term set; sorting is left to Filter (BL-078).

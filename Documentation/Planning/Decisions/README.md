@@ -58,4 +58,4 @@ as one line.
 | [0043](ADR-0043-gdu-scanner-tree-model-file-system-seam-and-filter-seam.md) | gdu's scanner builds its own tree model behind a file-system seam and a filter seam | Accepted | 2026-12-17 |
 | [0044](ADR-0044-bat-port-scope-and-bundled-asset-licences.md) | The bat port starts with output not to a terminal, and takes bat's bundled syntaxes and themes one licence at a time | Accepted | 2026-12-17 |
 | [0045](ADR-0045-eza-metadata-is-pure-formatting-over-a-facts-record.md) | eza's entry metadata is pure formatting over a facts record | Accepted | 2026-12-17 |
-| [0042](ADR-0042-fzf-query-parses-into-term-sets-and-splits-fields-as-fzf.md) | fzf's query parses into term sets and splits --nth fields as fzf does | Accepted | 2026-12-17 |
+| [0046](ADR-0046-fzf-query-parses-into-term-sets-and-splits-fields-as-fzf.md) | fzf's query parses into term sets and splits --nth fields as fzf does | Accepted | 2026-12-17 |

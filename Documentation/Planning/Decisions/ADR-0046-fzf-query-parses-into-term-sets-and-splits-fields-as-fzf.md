@@ -1,4 +1,4 @@
-# ADR-0042 — fzf's query parses into term sets and splits --nth fields as fzf does
+# ADR-0046 — fzf's query parses into term sets and splits --nth fields as fzf does
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

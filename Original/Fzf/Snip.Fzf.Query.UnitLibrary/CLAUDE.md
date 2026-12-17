@@ -6,7 +6,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Rules
 
-- Translated from fzf 0.76.0's `src/pattern.go`, `src/tokenizer.go` and `delimiterRegexp` (MIT); see ADR-0042.
+- Translated from fzf 0.76.0's `src/pattern.go`, `src/tokenizer.go` and `delimiterRegexp` (MIT); see ADR-0046.
 - `FzfQuery.Parse` builds the term sets; `FzfQuery.Match` returns the summed score, one offset per term set
   and, when asked for, positions in runes. Matching goes through `Snip.Fzf.Algorithm`'s `MatchAlgorithms`.
 - Field splitting for `--nth` lives in `FzfFieldTokenizer`; `FzfFieldDelimiter.FromOption` reads `-d`.
