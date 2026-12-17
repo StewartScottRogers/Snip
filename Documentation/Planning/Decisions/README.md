@@ -125,3 +125,4 @@ as one line.
 | [0109](ADR-0109-miller-options-parse-in-two-passes-through-injected-seams.md) | Miller's main flags parse in two passes through injected seams | Accepted | 2026-12-17 |
 | [0110](ADR-0110-miller-local-time-functions-follow-gos-zone-rules-over-timezoneinfo.md) | Miller's local-time functions follow Go's zone rules over TimeZoneInfo | Accepted | 2026-12-17 |
 | [0111](ADR-0111-miller-tsv-keeps-its-own-options-and-names-its-input.md) | Miller's TSV reader and writer keep their own options and name their input | Accepted | 2026-12-17 |
+| [0111](ADR-0111-miller-xtab-follows-mlrs-stanza-reader-and-uniseg-display-width.md) | Miller's XTAB follows mlr's stanza reader and uniseg display width | Accepted | 2026-12-17 |
