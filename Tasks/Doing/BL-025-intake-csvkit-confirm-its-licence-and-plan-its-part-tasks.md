@@ -31,3 +31,4 @@ ADR-0003, ADR-0004. Pinned at 2.2.0 in UpstreamVersions.json; GitHub's licence d
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 3d604c4d 6cf15ae8 97481aef.
