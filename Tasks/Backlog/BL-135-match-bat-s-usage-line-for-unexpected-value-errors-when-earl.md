@@ -1,5 +1,5 @@
 ---
-id: BL-128
+id: BL-135
 title: Match bat's usage line for unexpected-value errors when earlier arguments came from BAT_OPTS or repeat the flag
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-128 — Match bat's usage line for unexpected-value errors when earlier arguments came from BAT_OPTS or repeat the flag
+# BL-135 — Match bat's usage line for unexpected-value errors when earlier arguments came from BAT_OPTS or repeat the flag
 
 ## Goal
 
