@@ -2,7 +2,7 @@
 
 The snip-mcp executable (native AOT), packed as the MCP server Snippy.Snip.Mcp. Wiring only.
 
-- `SnipMcpHost` joins `CommandCatalogue`, `SnipToolCatalogue` and `McpServer`; `SnipMcpTool` adapts one tool. ADR-0008 says why.
+- `SnipMcpHost` joins `CommandCatalogue`, `SnipToolCatalogue` and `McpServer`; `SnipMcpTool` adapts one tool. ADR-0010 says why.
 - Standard output carries MCP messages and nothing else; write diagnostics to standard error.
 - The version in `.mcp/server.json` (both places) equals the project's `Version`; Snip.Mcp.IntegrationTests checks it.
 

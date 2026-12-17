@@ -1,4 +1,4 @@
-# ADR-0008 — How the snip-mcp host is wired
+# ADR-0010 — How the snip-mcp host is wired
 
 - **Status:** Accepted
 - **Date:** 2026-12-16

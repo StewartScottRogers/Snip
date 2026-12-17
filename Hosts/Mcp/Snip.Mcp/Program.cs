@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Snip.Mcp;
 
 /// <summary>The <c>snip-mcp</c> executable.</summary>
-[ExcludeFromCodeCoverage(Justification = "Serves the process's real standard streams, which a unit test cannot replace; Snip.Mcp.IntegrationTests runs it (ADR-0008).")]
+[ExcludeFromCodeCoverage(Justification = "Serves the process's real standard streams, which a unit test cannot replace; Snip.Mcp.IntegrationTests runs it (ADR-0010).")]
 public static class Program
 {
     /// <summary>Serves Snip's commands as MCP tools over standard input and output until the input ends.</summary>
