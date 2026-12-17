@@ -1,4 +1,4 @@
-# ADR-0089: jq's parser runs jq-1.8.2's own bison tables
+# ADR-0097: jq's parser runs jq-1.8.2's own bison tables
 
 - Status: Accepted
 - Date: 2026-12-17

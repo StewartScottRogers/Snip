@@ -110,4 +110,4 @@ as one line.
 | [0094](ADR-0094-agates-iso-datetime-fallback-ports-isodate-0-7-2.md) | agate's ISO datetime fallback ports isodate 0.7.2 under its BSD-3-Clause licence | Accepted | 2026-12-17 |
 | [0095](ADR-0095-miller-utc-time-functions-use-hand-built-calendar-formatter-and-parser.md) | Miller's UTC time functions use a hand-built calendar, formatter and parser | Accepted | 2026-12-17 |
 | [0096](ADR-0096-agates-strptime-ports-cpythons-strptime-in-the-c-locale-with-a-utc-clock.md) | agate's strptime ports CPython's _strptime in the C locale with a UTC clock | Accepted | 2026-12-17 |
-| [0089](ADR-0089-jq-parser-runs-jqs-own-bison-tables.md) | jq's parser runs jq-1.8.2's own bison tables | Accepted | 2026-12-17 |
+| [0097](ADR-0097-jq-parser-runs-jqs-own-bison-tables.md) | jq's parser runs jq-1.8.2's own bison tables | Accepted | 2026-12-17 |
