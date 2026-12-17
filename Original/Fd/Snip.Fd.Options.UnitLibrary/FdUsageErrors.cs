@@ -18,7 +18,12 @@ internal static class FdUsageErrors
     /// <returns>The exception to throw.</returns>
     public static FdCommandLineException ValueRequired(FdOptionSpec spec)
     {
-        string possibleValues = spec.Short == 't' ? "\n" + FileTypeValueParser.PossibleValuesLine : string.Empty;
+        string possibleValues = spec.Short switch
+        {
+            't' => "\n" + FileTypeValueParser.PossibleValuesLine,
+            'c' => "\n" + ColorValueParser.PossibleValuesLine,
+            _ => string.Empty,
+        };
         return Plain($"a value is required for '{spec.UsageToken}' but none was supplied{possibleValues}");
     }
 

@@ -1,4 +1,5 @@
 using Snip.Fd.Filters;
+using Snip.Output;
 
 namespace Snip.Fd.Options;
 
@@ -67,4 +68,7 @@ public sealed record FdOptions
     /// refuses an invalid earlier one. <see langword="null"/> when not given, or given <c>""</c> or <c>":"</c>, which check nothing.
     /// </summary>
     public OwnerFilter? Owner { get; init; }
+
+    /// <summary><c>-c</c>/<c>--color</c>: when to colour the results; the last value given wins. <see cref="ColorChoice.Auto"/>, fd's default, when not given.</summary>
+    public ColorChoice Color { get; init; } = ColorChoice.Auto;
 }

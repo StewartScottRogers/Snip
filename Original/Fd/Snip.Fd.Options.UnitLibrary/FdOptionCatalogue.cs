@@ -41,6 +41,7 @@ internal static class FdOptionCatalogue
         new("changed-within", '\0', FdOptionKind.SingleValue, ChangedWithinUsage, (o, v, _) => o with { ChangedWithin = [.. o.ChangedWithin, v[0]] }),
         new("changed-before", '\0', FdOptionKind.SingleValue, ChangedBeforeUsage, (o, v, _) => o with { ChangedBefore = [.. o.ChangedBefore, v[0]] }),
         new("owner", UnixOnlyShortName, FdOptionKind.SingleValue, OwnerValueParser.OwnerUsage, (o, v, accounts) => o with { Owner = OwnerValueParser.Parse(v[0], accounts) }),
+        new("color", 'c', FdOptionKind.SingleValue, ColorValueParser.ColorUsage, (o, v, _) => o with { Color = ColorValueParser.Parse(v[0]) }),
     ];
 
     /// <summary>
@@ -67,7 +68,7 @@ internal static class FdOptionCatalogue
         new("changed-before", ChangedBeforeUsage), new("change-older-than", ChangedBeforeUsage),
         new("older", ChangedBeforeUsage), new("owner", OwnerValueParser.OwnerUsage), new("format", "--format <fmt>"),
         new("exec", ExecUsage), new("exec-batch", ExecBatchUsage), new("batch-size", BatchSizeUsage),
-        new("ignore-file", "--ignore-file <path>"), new("color", "--color <when>"), new("hyperlink", "--hyperlink[=<when>]"),
+        new("ignore-file", "--ignore-file <path>"), new("color", ColorValueParser.ColorUsage), new("hyperlink", "--hyperlink[=<when>]"),
         new("hyper", "--hyperlink[=<when>]"), new("ignore-contain", "--ignore-contain <name>"),
         new("threads", ThreadsUsage), new("max-buffer-time", null), new("max-results", "--max-results <count>"),
         new("quiet", "--quiet"), new("has-results", "--quiet"), new("show-errors", "--show-errors"),
