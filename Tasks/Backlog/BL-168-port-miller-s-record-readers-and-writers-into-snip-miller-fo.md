@@ -1,0 +1,34 @@
+---
+id: BL-168
+title: Port Miller's record readers and writers into Snip.Miller.Formats
+priority: Normal
+assignee: Claude
+pipeline: port
+depends-on: [BL-166]
+touches: [Original/Miller/Snip.Miller.Formats.UnitLibrary, Original/Miller/Snip.Miller.Formats.UnitTests]
+requirement: none
+created: 2026-12-17
+completed:
+---
+# BL-168 — Port Miller's record readers and writers into Snip.Miller.Formats
+
+## Goal
+
+Snip.Miller.Formats reads and writes records in CSV, CSV-lite, TSV, JSON, JSON Lines, DKVP, NIDX, XTAB, PPRINT (plain and barred) and Markdown byte for byte as mlr 6.24.0 does.
+
+## Context
+
+Miller is BSD-2-Clause (Documentation/Product/Upstreams/Miller.md, BL-027), so its Go source at tag v6.24.0 may be read and translated; the pinned mlr 6.24.0 binary decides the right answer (ADR-0002): measure before pinning output. BCL only. ADR-0074 lays out the parts. Translate pkg/input and pkg/output for the formats in the Goal, with their separators (--ifs/--ofs/--ips/--ops/--irs/--ors, --repifs, --ifs-regex, named separators such as comma, tab, space, semicolon), CSV quoting rules (--quote-all, --lazy-quotes, implicit header, headerless output, ragged input, the header/data length mismatch error), JSON vertical vs single-line output (--jvstack, --jlistwrap), auto-flatten and unflatten with --flatsep, and comment handling (--pass-comments, --skip-comments). Reference Snip.Miller.Records for the value and record types (one project reference). Take bytes in and out through streams; no File access in units. YAML, DCF, recutils, USV/ASV, box and gen are planned by the follow-up task the wiring task files.
+
+## Acceptance criteria
+
+- [ ] Each format in the Goal reads and writes the fixtures of its unit tests byte for byte as mlr 6.24.0 does, measured with the pinned binary and pinned per format.
+- [ ] The separator, quoting, header, ragged, JSON stacking, flatten and comment flags in Context each have a unit test with mlr 6.24.0's measured output.
+- [ ] Malformed input gives Miller's messages (CSV header/data length mismatch, invalid JSON) as in Miller.md's Errors table, each pinned by a unit test.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Formats.UnitLibrary passes every gate.
+
+## Notes
+
+## Log
+
+- 2026-12-17: Created.
