@@ -31,3 +31,4 @@ Measured in Documentation/Product/Upstreams/Ripgrep.md: a NUL byte makes a file 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 9081bf2e 6caf427c 5970ef41.
