@@ -32,3 +32,4 @@ Measured in Documentation/Product/Upstreams/Ripgrep.md: --color=always writes `E
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 23ddfab2 e10d25fe 5148b3d0 5970ef41.
