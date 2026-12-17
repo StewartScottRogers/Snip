@@ -34,3 +34,4 @@ Miller is BSD-2-Clause (Documentation/Product/Upstreams/Miller.md, BL-027), so i
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 50bf9dc9 0ac36fca ee20ca55 78830d65 8bc57e7a.
+- 2026-12-17: Doing -> Deferred. Too big for one run; split into BL-233, BL-234 and BL-235.
