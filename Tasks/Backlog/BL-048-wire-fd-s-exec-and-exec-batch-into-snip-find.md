@@ -1,5 +1,5 @@
 ---
-id: BL-046
+id: BL-048
 title: Wire fd's --exec and --exec-batch into snip find
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-046 — Wire fd's --exec and --exec-batch into snip find
+# BL-048 — Wire fd's --exec and --exec-batch into snip find
 
 ## Goal
 
