@@ -33,7 +33,7 @@ Uses Snip.RustRegex (BL-057) for the default engine's syntax and its parse error
 - Decided: an empty -e pattern matches every position; no patterns matches nothing (rg -f on an empty file exits 1).
 - Quality: Measure-CodeQuality.ps1 -Library Snip.Ripgrep.Matcher.UnitLibrary reports 0 failing members; 133 unit tests.
 - Platform: the tests use only strings, no file system or OS text, so they do not depend on the platform.
-- Filed BL-069 (--no-unicode ASCII case folding and negated classes in a class) and BL-070 (share fd's full .NET error-kind map through Snip.RustRegex).
+- Filed BL-073 (--no-unicode ASCII case folding and negated classes in a class) and BL-074 (share fd's full .NET error-kind map through Snip.RustRegex).
 - ADR number 0032 was already taken on work/dark-factory (duff), so this lane's ADR is 0033.
 
 ## Log

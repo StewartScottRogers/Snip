@@ -1,5 +1,5 @@
 ---
-id: BL-069
+id: BL-073
 title: Make snip search's --no-unicode fold case and negated Perl classes as ASCII
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-069 — Make snip search's --no-unicode fold case and negated Perl classes as ASCII
+# BL-073 — Make snip search's --no-unicode fold case and negated Perl classes as ASCII
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-070
+id: BL-074
 title: Share fd's .NET regex error-kind map through Snip.RustRegex so snip search reports every kind in rg's text
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-070 — Share fd's .NET regex error-kind map through Snip.RustRegex so snip search reports every kind in rg's text
+# BL-074 — Share fd's .NET regex error-kind map through Snip.RustRegex so snip search reports every kind in rg's text
 
 ## Goal
 
