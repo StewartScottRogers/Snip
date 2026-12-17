@@ -13,6 +13,12 @@ public sealed class MillerFunctionContext(TimeProvider timeProvider, IMillerTime
     /// <summary>Gets the clock.</summary>
     public TimeProvider TimeProvider { get; } = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
 
+    /// <summary>
+    /// Gets the clock's timestamp (<see cref="TimeProvider.GetTimestamp"/>) when the context was made, which
+    /// the host does as the Miller program starts: <c>uptime</c> and <c>upntime</c> measure from it.
+    /// </summary>
+    public long StartTimestamp { get; } = timeProvider.GetTimestamp();
+
     /// <summary>Gets the time-zone lookup.</summary>
     public IMillerTimeZoneLookup TimeZones { get; } = timeZones ?? throw new ArgumentNullException(nameof(timeZones));
 
