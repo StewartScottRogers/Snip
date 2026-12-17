@@ -1,4 +1,4 @@
-# ADR-0065 — gdu's filters tell the scanner whether files are filtered and whether file-less directories are hidden
+# ADR-0073 — gdu's filters tell the scanner whether files are filtered and whether file-less directories are hidden
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

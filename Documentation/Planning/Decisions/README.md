@@ -86,4 +86,4 @@ as one line.
 | [0070](ADR-0070-bat-change-markers-read-the-git-index-and-objects-by-hand.md) | bat's change markers read the Git index and objects by hand and diff as xdiff does | Accepted | 2026-12-17 |
 | [0071](ADR-0071-eza-entry-names-are-rendered-as-measured.md) | eza's entry names (icons, classify, quoting, hyperlinks, absolute paths) are rendered as measured | Accepted | 2026-12-17 |
 | [0072](ADR-0072-gdu-json-export-and-import-use-a-hand-built-go-compatible-json-reader.md) | gdu's JSON export and import use a hand-built reader and writer that match Go's bytes and messages | Accepted | 2026-12-17 |
-| [0065](ADR-0065-gdu-filters-tell-the-scanner-whether-files-are-filtered.md) | gdu's filters tell the scanner whether files are filtered and whether file-less directories are hidden | Accepted | 2026-12-17 |
+| [0073](ADR-0073-gdu-filters-tell-the-scanner-whether-files-are-filtered.md) | gdu's filters tell the scanner whether files are filtered and whether file-less directories are hidden | Accepted | 2026-12-17 |
