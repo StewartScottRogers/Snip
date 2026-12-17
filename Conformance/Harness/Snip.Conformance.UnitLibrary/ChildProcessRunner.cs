@@ -4,9 +4,9 @@ using System.Diagnostics.CodeAnalysis;
 namespace Snip.Conformance;
 
 /// <summary>Runs a program as a real child process; cancelling kills it and every process it started.</summary>
-// Excluded from coverage (ADR-0006): every line needs a real child process, which only an Integration test
+// Excluded from coverage (ADR-0008): every line needs a real child process, which only an Integration test
 // may start. Snip.Conformance.IntegrationTests covers it; all logic that needs no process lives elsewhere.
-[ExcludeFromCodeCoverage(Justification = "Needs a real child process; covered by Snip.Conformance.IntegrationTests (ADR-0006).")]
+[ExcludeFromCodeCoverage(Justification = "Needs a real child process; covered by Snip.Conformance.IntegrationTests (ADR-0008).")]
 public sealed class ChildProcessRunner : IProcessRunner
 {
     /// <inheritdoc />

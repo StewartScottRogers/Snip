@@ -1,4 +1,4 @@
-# ADR-0006 — The differential harness runs both programs as child processes on fresh fixtures
+# ADR-0008 — The differential harness runs both programs as child processes on fresh fixtures
 
 - **Status:** Accepted
 - **Date:** 2026-12-16

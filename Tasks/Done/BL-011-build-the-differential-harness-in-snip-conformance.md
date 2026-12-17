@@ -30,7 +30,7 @@ UpstreamVersions.json names each oracle; Set-DifferentialEnvironment locates the
 
 - Added Snip.Conformance.IntegrationTests (and its Snip.slnx line) to `touches`: the class that starts real
   child processes can only be tested by Integration tests. No other task in Doing named either.
-- Design (ADR-0006): both programs run as child processes through `IProcessRunner`, each on a freshly written
+- Design (ADR-0008): both programs run as child processes through `IProcessRunner`, each on a freshly written
   fixture at the same path; `ChildProcessRunner` alone is excluded from coverage, with its reason.
 - Measured: 38 unit tests and 6 Integration tests pass; Measure-CodeQuality.ps1 for Snip.Conformance.UnitLibrary
   gives 100% line, 100% branch, worst complexity 10, no failing member.

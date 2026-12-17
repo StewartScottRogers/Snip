@@ -20,6 +20,6 @@ executable in `AppContext.BaseDirectory`:
 ## Rules
 
 - Output stays bytes; only `ProcessResultComparer` turns it into text, escaped, for the report.
-- `ChildProcessRunner` is excluded from coverage (ADR-0006): put no logic there that a fast test could reach.
+- `ChildProcessRunner` is excluded from coverage (ADR-0008): put no logic there that a fast test could reach.
 - The harness reports every difference. It does not read `KnownDifferences.txt` and does not sort output: an
   upstream that prints in parallel needs its own ordering or single-thread option in the case.
