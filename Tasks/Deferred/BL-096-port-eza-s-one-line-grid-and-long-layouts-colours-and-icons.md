@@ -29,7 +29,10 @@ eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza
 
 ## Notes
 
+- 2026-12-17 (lane 3): Split for size before any edit. Snip.Eza.Render.UnitLibrary was an empty project and the goal covers five areas (grid, long, colours, icons and names, composition), too many for one run. Filed as disjoint subfolders so lanes can run them in parallel: BL-120 Colours (also adds the Snip.Eza.Metadata reference), BL-121 Grid, BL-122 Names (after BL-120), BL-123 Long (after BL-120, BL-121), BL-124 composes them and carries this task's whole-layout criterion (after all four). BL-097 now depends on BL-120 to BL-124 instead of BL-096. Seam checked: Snip.Eza.Metadata's EntryMetadata, EntryKind and formatters exist (BL-092 Done). No differential cases here, so no harness check was needed.
+
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: dbe9aaab 565d34ae 5823a659 4ecbba08.
+- 2026-12-17: Doing -> Deferred. Split into BL-120, BL-121, BL-122, BL-123, BL-124
