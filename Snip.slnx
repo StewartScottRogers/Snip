@@ -208,6 +208,8 @@
     <Project Path="Original/Miller/Snip.Miller.Formats.UnitTests/Snip.Miller.Formats.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Options.UnitLibrary/Snip.Miller.Options.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Options.UnitTests/Snip.Miller.Options.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Records.UnitLibrary/Snip.Miller.Records.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Records.UnitTests/Snip.Miller.Records.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.UnitLibrary/Snip.Miller.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.UnitTests/Snip.Miller.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Basic.UnitLibrary/Snip.Miller.Verbs.Basic.UnitLibrary.csproj" />

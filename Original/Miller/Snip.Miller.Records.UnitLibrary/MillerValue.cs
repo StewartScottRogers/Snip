@@ -1,0 +1,159 @@
+namespace Snip.Miller.Records;
+
+/// <summary>
+/// One Miller value: absent, empty, error, string, int, float, boolean, map or array. A value
+/// inferred from text keeps that text and prints it back exactly as read; a computed number prints
+/// as Miller formats it (<see cref="MillerNumberFormatter"/>).
+/// </summary>
+public sealed class MillerValue
+{
+    private static readonly string[] TypeNames = ["absent", "empty", "error", "string", "int", "float", "boolean", "map", "array"];
+
+    private readonly long intValue;
+    private readonly double floatValue;
+    private readonly MillerMap? mapValue;
+    private readonly IReadOnlyList<MillerValue>? arrayValue;
+    private string? outputText;
+
+    private MillerValue(MillerValueKind kind, string? outputText, long intValue = 0, double floatValue = 0, MillerMap? mapValue = null, IReadOnlyList<MillerValue>? arrayValue = null)
+    {
+        this.Kind = kind;
+        this.outputText = outputText;
+        this.intValue = intValue;
+        this.floatValue = floatValue;
+        this.mapValue = mapValue;
+        this.arrayValue = arrayValue;
+    }
+
+    /// <summary>Gets the absent value: what reading a field the record lacks gives. It prints as nothing.</summary>
+    public static MillerValue Absent { get; } = new(MillerValueKind.Absent, string.Empty);
+
+    /// <summary>Gets the empty value: the empty string.</summary>
+    public static MillerValue Empty { get; } = new(MillerValueKind.Empty, string.Empty);
+
+    /// <summary>Gets the error value, which prints as <c>(error)</c>.</summary>
+    public static MillerValue Error { get; } = new(MillerValueKind.Error, "(error)");
+
+    /// <summary>Gets the boolean true, which prints as <c>true</c>.</summary>
+    public static MillerValue True { get; } = new(MillerValueKind.Boolean, "true", intValue: 1);
+
+    /// <summary>Gets the boolean false, which prints as <c>false</c>.</summary>
+    public static MillerValue False { get; } = new(MillerValueKind.Boolean, "false");
+
+    /// <summary>Gets the value's type.</summary>
+    public MillerValueKind Kind { get; }
+
+    /// <summary>Gets the type's name as Miller's <c>typeof</c> gives it: <c>int</c>, <c>float</c>, <c>string</c> and so on.</summary>
+    public string TypeName => TypeNames[(int)this.Kind];
+
+    /// <summary>Gets a value indicating whether the value is an int or a float.</summary>
+    public bool IsNumeric => this.Kind is MillerValueKind.Int or MillerValueKind.Float;
+
+    /// <summary>Gets the int.</summary>
+    /// <exception cref="InvalidOperationException">The value is not an int.</exception>
+    public long IntValue => this.Kind == MillerValueKind.Int ? this.intValue : throw this.NotA(MillerValueKind.Int);
+
+    /// <summary>Gets the float.</summary>
+    /// <exception cref="InvalidOperationException">The value is not a float.</exception>
+    public double FloatValue => this.Kind == MillerValueKind.Float ? this.floatValue : throw this.NotA(MillerValueKind.Float);
+
+    /// <summary>Gets the boolean.</summary>
+    /// <exception cref="InvalidOperationException">The value is not a boolean.</exception>
+    public bool BooleanValue => this.Kind == MillerValueKind.Boolean ? this.intValue != 0 : throw this.NotA(MillerValueKind.Boolean);
+
+    /// <summary>Gets the map.</summary>
+    /// <exception cref="InvalidOperationException">The value is not a map.</exception>
+    public MillerMap MapValue => this.mapValue ?? throw this.NotA(MillerValueKind.Map);
+
+    /// <summary>Gets the array's elements.</summary>
+    /// <exception cref="InvalidOperationException">The value is not an array.</exception>
+    public IReadOnlyList<MillerValue> ArrayValue => this.arrayValue ?? throw this.NotA(MillerValueKind.Array);
+
+    /// <summary>
+    /// Gets the text Miller prints for the value: the text it was read from, a computed number as
+    /// Miller formats it, <c>true</c> or <c>false</c>, nothing for absent and <c>(error)</c> for error.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The value is a map or an array, which the output format writes.</exception>
+    public string OutputText => this.outputText ??= this.Kind switch
+    {
+        MillerValueKind.Int => MillerNumberFormatter.FormatInt(this.intValue),
+        MillerValueKind.Float => MillerNumberFormatter.FormatFloat(this.floatValue),
+        _ => throw new InvalidOperationException($"A {this.TypeName} has no single output text; the output format writes it."),
+    };
+
+    /// <summary>Infers a value from a field's text as mlr 6.24.0 does, with a leading-zero int read as a string.</summary>
+    /// <param name="text">The field's text.</param>
+    /// <returns>An empty, int, float or string value that prints back as <paramref name="text"/>.</returns>
+    public static MillerValue InferFromText(string text) => InferFromText(text, leadingZeroIsOctal: false);
+
+    /// <summary>Infers a value from a field's text as mlr 6.24.0 does.</summary>
+    /// <param name="text">The field's text.</param>
+    /// <param name="leadingZeroIsOctal">
+    /// Whether a decimal int with a leading zero (<c>017</c>) is octal, as with mlr's <c>-O</c>,
+    /// falling back to decimal when it has an 8 or 9; otherwise it is a string.
+    /// </param>
+    /// <returns>An empty, int, float or string value that prints back as <paramref name="text"/>.</returns>
+    public static MillerValue InferFromText(string text, bool leadingZeroIsOctal)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return MillerTextInference.Infer(text, leadingZeroIsOctal);
+    }
+
+    /// <summary>Makes a string value without inference; the empty string gives <see cref="Empty"/>.</summary>
+    /// <param name="text">The string.</param>
+    /// <returns>The string value.</returns>
+    public static MillerValue FromString(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return text.Length == 0 ? Empty : new MillerValue(MillerValueKind.String, text);
+    }
+
+    /// <summary>Makes a computed int, which prints in decimal.</summary>
+    /// <param name="value">The int.</param>
+    /// <returns>The int value.</returns>
+    public static MillerValue FromInt(long value) => new(MillerValueKind.Int, null, intValue: value);
+
+    /// <summary>Makes a computed float, which prints as <see cref="MillerNumberFormatter.FormatFloat"/> formats it.</summary>
+    /// <param name="value">The float.</param>
+    /// <returns>The float value.</returns>
+    public static MillerValue FromFloat(double value) => new(MillerValueKind.Float, null, floatValue: value);
+
+    /// <summary>Gives <see cref="True"/> or <see cref="False"/>.</summary>
+    /// <param name="value">The boolean.</param>
+    /// <returns>The boolean value.</returns>
+    public static MillerValue FromBoolean(bool value) => value ? True : False;
+
+    /// <summary>Makes a map value holding <paramref name="map"/> itself, not a copy.</summary>
+    /// <param name="map">The map.</param>
+    /// <returns>The map value.</returns>
+    public static MillerValue FromMap(MillerMap map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        return new MillerValue(MillerValueKind.Map, null, mapValue: map);
+    }
+
+    /// <summary>Makes an array value holding <paramref name="elements"/> itself, not a copy.</summary>
+    /// <param name="elements">The elements, in order.</param>
+    /// <returns>The array value.</returns>
+    public static MillerValue FromArray(IReadOnlyList<MillerValue> elements)
+    {
+        ArgumentNullException.ThrowIfNull(elements);
+        return new MillerValue(MillerValueKind.Array, null, arrayValue: elements);
+    }
+
+    /// <summary>Copies the value: a map or an array is copied all the way down, any other value is shared.</summary>
+    /// <returns>A value that shares no map with this one.</returns>
+    public MillerValue DeepCopy() => this.Kind switch
+    {
+        MillerValueKind.Map => FromMap(this.MapValue.Copy()),
+        MillerValueKind.Array => FromArray([.. this.ArrayValue.Select(element => element.DeepCopy())]),
+        _ => this,
+    };
+
+    internal static MillerValue FromInferredInt(string text, long value) => new(MillerValueKind.Int, text, intValue: value);
+
+    internal static MillerValue FromInferredFloat(string text, double value) => new(MillerValueKind.Float, text, floatValue: value);
+
+    private InvalidOperationException NotA(MillerValueKind wanted) =>
+        new($"The value is a {this.TypeName}, not a {TypeNames[(int)wanted]}.");
+}
