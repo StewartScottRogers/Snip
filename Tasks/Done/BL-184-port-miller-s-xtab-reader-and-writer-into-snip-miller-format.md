@@ -31,7 +31,7 @@ Split from BL-168. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 - Ported from mlr 6.24.0's record_reader_xtab.go and record_writer_xtab.go; every expected output in Xtab/*Tests.cs and DisplayWidthTests.cs was measured with the pinned mlr.exe (`--ixtab --odkvp`, `--idkvp --oxtab`).
 - Separator flags covered: --ifs, --ips, --ips-regex (reader); --ofs, --ops (one character pads, longer writes once), --ors (not used by XTAB) (writer); --xvright as XtabWriterOptions.RightAlignValues. Measured that --right does not reach XTAB, so it has no option here.
 - Widened touches by Abstractions/DisplayWidth.cs and its test: mlr pads XTAB names by uniseg display width (CJK, emoji are two columns), and PPRINT/Markdown (BL-185) need the same measure, so it lives in Abstractions; no task in Doing names that file.
-- Decisions in ADR-0111: empty --ips reads each line as a name with an empty value (mlr hangs); Devanagari conjunct width differs (GB9c) and is recorded there.
+- Decisions in ADR-0112: empty --ips reads each line as a name with an empty value (mlr hangs); Devanagari conjunct width differs (GB9c) and is recorded there.
 - Measure-CodeQuality.ps1 -Library Snip.Miller.Formats.UnitLibrary: 100% line, 100% branch, 0 failing members. Tests are string-only, so platform-neutral (CI criterion met by keeping them so).
 
 ## Log

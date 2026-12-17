@@ -1,4 +1,4 @@
-# ADR-0111: Miller's XTAB follows mlr's stanza reader and uniseg display width
+# ADR-0112: Miller's XTAB follows mlr's stanza reader and uniseg display width
 
 - Status: Accepted
 - Date: 2026-12-17
