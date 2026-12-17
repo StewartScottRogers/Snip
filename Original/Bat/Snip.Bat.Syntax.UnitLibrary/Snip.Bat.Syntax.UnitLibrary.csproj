@@ -4,4 +4,16 @@
     <InternalsVisibleTo Include="Snip.Bat.Syntax.UnitTests" />
   </ItemGroup>
 
+  <!-- bat's syntax definitions and their licences (Assets/Import-BatSyntaxes.ps1), embedded under
+       their paths below Assets with forward slashes on every platform, e.g.
+       "Assets/Packages/C#/C#.sublime-syntax"; read with GetManifestResourceStream only. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/**/*.sublime-syntax">
+      <LogicalName>Assets/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets/Acknowledgements/**/*" Exclude="Assets/Acknowledgements/.gitattributes">
+      <LogicalName>Assets/Acknowledgements/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
 </Project>

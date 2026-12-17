@@ -55,7 +55,8 @@ read and is quoted. No syntax or theme content was read.
   to `TodoTxt`, which may not be embedded, so it is not needed.
 
 Summary: of 131 syntax rows (80 submodules, 51 files in bat's tree), 117 may be embedded and 14
-may not (10 submodules with no licence and the 4 in-tree conversions of them); all 17 theme rows
+may not (10 submodules with no licence and the 4 in-tree conversions of them; the three
+"01_Packages exception" rows BL-136 added are parts of the 01_Packages row and not counted); all 17 theme rows
 (14 submodules, 3 files in bat's tree) may be embedded.
 
 #### Syntaxes
@@ -63,6 +64,9 @@ may not (10 submodules with no licence and the 4 in-tree conversions of them); a
 | Asset | Path at v0.27.0 | Source repository | Pinned commit | Licence (file) | Embed |
 |---|---|---|---|---|---|
 | 01_Packages | `assets/syntaxes/01_Packages` | <https://github.com/sublimehq/Packages> | `759d6eed9b4beed87e602a23303a121c3a6c2fb3` | Sublime HQ permissive notice ("Permission to copy, use, modify, sell and distribute this software is granted"), except files with their own licence or a `-license` file beside them (`LICENSE`) | yes |
+| 01_Packages exception: Rust | `assets/syntaxes/01_Packages/Rust` | <https://github.com/sublimehq/Packages> | `759d6eed9b4beed87e602a23303a121c3a6c2fb3` | MIT (`Rust/LICENSE.txt`, found by the import, BL-136) | yes |
+| 01_Packages exception: C# | `assets/syntaxes/01_Packages/C#/C#.sublime-syntax` | <https://github.com/sublimehq/Packages> | `759d6eed9b4beed87e602a23303a121c3a6c2fb3` | MIT (the file's own header, found by the import, BL-136) | yes |
+| 01_Packages exception: YAML | `assets/syntaxes/01_Packages/YAML/YAML.sublime-syntax` | <https://github.com/sublimehq/Packages> | `759d6eed9b4beed87e602a23303a121c3a6c2fb3` | MIT (the file's own header, found by the import, BL-136) | yes |
 | AWK | `assets/syntaxes/02_Extra/AWK` | <https://github.com/JohnNilsson/awk-sublime> | `e23926eca1b6a0bd0b572b7191aead9f77c748d1` | MIT (`LICENSE`) | yes |
 | Ada | `assets/syntaxes/02_Extra/Ada` | <https://github.com/AldanTanneo/ada-sublime-syntax> | `3f17c2363e10cbfe9c66c4c56953c5aaf48d4448` | MIT (`LICENSE`) | yes |
 | Apache | `assets/syntaxes/02_Extra/Apache` | <https://github.com/colinta/ApacheConf.tmLanguage> | `c438c352db7dd59c7bc0849134b1bab9b338a36e` | BSD-2-Clause (`LICENSE`) | yes |
