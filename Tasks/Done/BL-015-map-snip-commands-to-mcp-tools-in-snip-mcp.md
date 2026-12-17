@@ -31,7 +31,7 @@ Tool names `snip_<command>`; arguments are an array of strings (the upstream's o
   arguments; `SnipToolResult` carries the exit code and both streams. Choices and why: ADR-0006.
 - Beside `arguments`, a call may carry `standardInput`, because jq, fzf, Miller and csvkit read it.
 - "Not yet ported" is found by running each command with `--version`, because `ISnipCommand` has no
-  member for it yet. BL-028 adds `IsPorted`; BL-029 replaces the probe with it.
+  member for it yet. BL-028 adds `IsPorted`; BL-030 replaces the probe with it.
 - The library takes its commands as a parameter; the host (BL-016) passes `CommandCatalogue.All`. A test
   lists the tools of the real catalogue.
 - Measured with Measure-CodeQuality.ps1 for Snip.Mcp.UnitLibrary: 100% line, 100% branch, none failing.

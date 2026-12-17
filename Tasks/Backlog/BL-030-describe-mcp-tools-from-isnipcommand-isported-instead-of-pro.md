@@ -1,5 +1,5 @@
 ---
-id: BL-029
+id: BL-030
 title: Describe MCP tools from ISnipCommand.IsPorted instead of probing --version
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-16
 completed:
 ---
-# BL-029 — Describe MCP tools from ISnipCommand.IsPorted instead of probing --version
+# BL-030 — Describe MCP tools from ISnipCommand.IsPorted instead of probing --version
 
 ## Goal
 
