@@ -30,3 +30,4 @@ Wiring only. Add `.mcp/server.json` as Curl.Mcp has. Native AOT publish must wor
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 1de08000 bd067ad8.
