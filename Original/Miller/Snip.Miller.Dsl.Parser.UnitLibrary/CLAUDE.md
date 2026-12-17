@@ -3,3 +3,14 @@
 Parsing Miller DSL expressions for put and filter. Part of the Miller port behind `snip data`.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+
+## Rules for this project
+
+- `DslParser.Parse` is a recursive-descent translation of Miller 6.24.0's `pkg/parsing/mlr.bnf`
+  (ADR-0083). The tree mirrors Miller's AST: node type, token type and token text are Miller's
+  own names and text, so `DslSyntaxTreePrinter.Print` prints what `mlr put -v` prints.
+- `Snip.Miller.Dsl.Parser.UnitTests/Fixtures/TreeCases.txt` and `ErrorCases.txt` hold output
+  measured from the pinned `mlr`; add a case by measuring it (`mlr -n put -v '<program>'`),
+  never by writing the expected tree by hand.
+- Checks Miller makes after parsing (a `return` outside a func, a constant assigned to) are
+  not parse errors and stay out of `DslParser`.
