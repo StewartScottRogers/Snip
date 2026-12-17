@@ -8,7 +8,7 @@ depends-on: []
 touches: [CommandLine/Composition/Snip.Composition.UnitLibrary/CommandCatalogue.cs]
 requirement: none
 created: 2026-12-16
-completed:
+completed: 2026-12-16
 ---
 # BL-029 — Sort the using directives in CommandCatalogue.cs so dotnet format passes
 
@@ -22,11 +22,14 @@ completed:
 
 ## Acceptance criteria
 
-- [ ] `dotnet format --verify-no-changes` exits 0.
+- [x] `dotnet format --verify-no-changes` exits 0.
 
 ## Notes
+
+- `using Snip.Command.Abstractions;` now sits between `Snip.Bat` and `Snip.Csvkit`, the order `dotnet format` wants. Only that line moved, so no test was added. Build, fast tests and the quality gates for Snip.Composition.UnitLibrary pass.
 
 ## Log
 
 - 2026-12-16: Created.
 - 2026-12-16: Backlog -> Doing. Criteria at claim: 29b2499a.
+- 2026-12-16: Doing -> Done. dotnet format --verify-no-changes passes on the whole solution
