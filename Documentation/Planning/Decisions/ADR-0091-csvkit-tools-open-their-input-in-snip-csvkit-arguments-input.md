@@ -1,4 +1,4 @@
-# ADR-0089 — csvkit tools open their input in Snip.Csvkit.Arguments' Input layer
+# ADR-0091 — csvkit tools open their input in Snip.Csvkit.Arguments' Input layer
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

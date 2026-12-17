@@ -23,5 +23,5 @@ A C# translation of csvkit 2.2.0's `csvkit/utilities/csvclean.py` and `csvkit/cl
   2.2.0 test (`tests/test_utilities/test_csvclean.py`) it was read from.
 - Keep csvkit's own bugs: `--join-short-rows` with `--length-mismatch` (or `-a`) raises
   `ValueError: list.remove(x): x not in list` once a join succeeds, as 2.2.0 does.
-- Input opening, codecs and the exception handler belong to `Snip.Csvkit.Arguments` (ADR-0089,
+- Input opening, codecs and the exception handler belong to `Snip.Csvkit.Arguments` (ADR-0091,
   ADR-0083), not here.

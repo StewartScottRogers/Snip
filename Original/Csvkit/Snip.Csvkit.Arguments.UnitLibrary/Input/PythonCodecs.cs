@@ -6,7 +6,7 @@ namespace Snip.Csvkit.Arguments.Input;
 
 /// <summary>
 /// Decodes a file's bytes as CPython 3.14's <c>open(path, encoding=...)</c> does with its default
-/// <c>errors='strict'</c>: the codec is looked up by its Python name (ADR-0089), an unknown name raises
+/// <c>errors='strict'</c>: the codec is looked up by its Python name (ADR-0091), an unknown name raises
 /// <c>LookupError</c>, and bytes the codec cannot decode raise <c>UnicodeDecodeError</c>
 /// (<see cref="DecoderFallbackException"/>).
 /// </summary>

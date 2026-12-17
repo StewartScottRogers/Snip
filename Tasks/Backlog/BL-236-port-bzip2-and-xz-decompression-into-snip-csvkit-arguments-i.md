@@ -18,7 +18,7 @@ A csvkit tool reads a `FILE` ending in `.bz2` or `.xz` decompressed, as csvkit 2
 
 ## Context
 
-BL-144 added the input layer (`Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/Input/CsvkitInputFile.cs`, ADR-0089) with `.gz` through `GZipStream`; the BCL has no bzip2 or xz decoder, so `.bz2` and `.xz` raise `NotImplementedError` in `CsvkitInputFile.Decompress`. Build both decoders by hand (BCL only, no package) under `Input/Decompression`, each in its own file, from the bzip2 and xz/LZMA2 format specifications, and wire them into `Decompress`. Errors carry Python's names: `OSError: Invalid data stream` for bad bzip2 data, `lzma.LZMAError: Input format not supported by decoder` for bad xz data, `EOFError: Compressed file ended before the end-of-stream marker was reached` for truncated input. Update ADR-0089's bullet on `.bz2` and `.xz` when done.
+BL-144 added the input layer (`Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/Input/CsvkitInputFile.cs`, ADR-0091) with `.gz` through `GZipStream`; the BCL has no bzip2 or xz decoder, so `.bz2` and `.xz` raise `NotImplementedError` in `CsvkitInputFile.Decompress`. Build both decoders by hand (BCL only, no package) under `Input/Decompression`, each in its own file, from the bzip2 and xz/LZMA2 format specifications, and wire them into `Decompress`. Errors carry Python's names: `OSError: Invalid data stream` for bad bzip2 data, `lzma.LZMAError: Input format not supported by decoder` for bad xz data, `EOFError: Compressed file ended before the end-of-stream marker was reached` for truncated input. Update ADR-0091's bullet on `.bz2` and `.xz` when done.
 
 ## Acceptance criteria
 

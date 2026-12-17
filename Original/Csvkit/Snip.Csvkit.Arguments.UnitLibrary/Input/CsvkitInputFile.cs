@@ -8,7 +8,7 @@ namespace Snip.Csvkit.Arguments.Input;
 /// csvkit 2.2.0's <c>self.input_file</c>: <c>_open_input_file</c> and <c>LazyFile</c> (<c>csvkit/cli.py</c>
 /// lines 32-70 and 268-294). Standard input when the path is absent or <c>-</c>; otherwise the file, opened
 /// only when its lines are first read, decompressed by its <c>.gz</c> extension, decoded with <c>-e</c>, read
-/// in universal newlines mode, with every NUL character removed from each line (ADR-0089).
+/// in universal newlines mode, with every NUL character removed from each line (ADR-0091).
 /// </summary>
 public sealed class CsvkitInputFile
 {
