@@ -40,3 +40,4 @@ Design: the translator throws RegexSyntaxException for what fd refuses and .NET 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 74cd58e2 ee7edddf f6a6f2e2.
