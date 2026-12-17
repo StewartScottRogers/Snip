@@ -29,7 +29,7 @@ Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), 
 ## Notes
 
 - Ported as CsvformatTool.Run (entry point for BL-156, same shape as CsvcleanTool.Run) and CsvformatArguments (parser, override_flags ["I"], _extract_csv_writer_kwargs). Source: csvformat.py and cli.py at tag 2.2.0, read through a fetch; pinned in CsvformatToolTests (42 tests with CsvformatArgumentsTests).
-- -U 2 (QUOTE_NONNUMERIC) reads through agate.Table.from_csv and TypeTester (BL-209, not done, and no task ports agate Table): it answers "not ported to snip yet" with exit 2 for now (ADR-0114), and BL-260 (depends on BL-146 and BL-209) ports it. Every other option, -U 0, 1, 3, 4 included, is pinned.
+- -U 2 (QUOTE_NONNUMERIC) reads through agate.Table.from_csv and TypeTester (BL-209, not done, and no task ports agate Table): it answers "not ported to snip yet" with exit 2 for now (ADR-0119), and BL-260 (depends on BL-146 and BL-209) ports it. Every other option, -U 0, 1, 3, 4 included, is pinned.
 - csvformat.py itself has no argparser.error call; the argparse errors it can give (invalid -U choice, invalid int, the overridden --blanks as an unrecognized argument) are pinned, and -V prints "csvformat 2.2.0".
 - Coverage: Measure-CodeQuality -Library Snip.Csvkit.Csvformat.UnitLibrary: line 100, branch 100, worst CRAP 10. Tests use in-memory files and fixed newlines only, so they are platform-neutral.
 
