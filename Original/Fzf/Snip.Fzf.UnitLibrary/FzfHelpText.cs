@@ -3,8 +3,8 @@ namespace Snip.Fzf;
 /// <summary>fzf 0.76.0's <c>--help</c> text, as the pinned release prints it.</summary>
 internal static class FzfHelpText
 {
-    /// <summary>The help text, ending in a newline.</summary>
-    public const string Text = """
+    /// <summary>The help text with LF line endings whatever this file was checked out with, ending in a newline.</summary>
+    public static string Text { get; } = """
         fzf is an interactive filter program for any kind of list.
 
         It implements a "fuzzy" matching algorithm, so you can quickly type in patterns
@@ -233,5 +233,5 @@ internal static class FzfHelpText
             FZF_DEFAULT_OPTS         Default options (e.g. '--layout=reverse --info=inline')
             FZF_DEFAULT_OPTS_FILE    Location of the file to read default options from
             FZF_API_KEY              X-API-Key header for HTTP server (--listen)
-        """ + "\n";
+        """.ReplaceLineEndings("\n") + "\n";
 }
