@@ -1,0 +1,82 @@
+namespace Snip.Gdu.Scanner;
+
+/// <summary>The roots of one scan, made absolute and checked as gdu checks them before it scans.</summary>
+public sealed class ScanRoots
+{
+    private ScanRoots(IReadOnlyList<ScanEntry> entries, string? error)
+    {
+        Entries = entries;
+        Error = error;
+    }
+
+    /// <summary>Gets each distinct root's entry, in the order given.</summary>
+    public IReadOnlyList<ScanEntry> Entries { get; }
+
+    /// <summary>Gets gdu's error text (after <c>Error: </c>) when the roots cannot be scanned, or <see langword="null"/>.</summary>
+    public string? Error { get; }
+
+    /// <summary>Makes each path absolute, drops repeats, and refuses a root nested in another or one that does not exist.</summary>
+    /// <param name="paths">The paths as given on the command line.</param>
+    /// <param name="fileSystem">The file system to look in.</param>
+    /// <returns>The roots, or the error that stops the scan.</returns>
+    public static ScanRoots Resolve(IReadOnlyList<string> paths, IScanFileSystem fileSystem)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        string[] fullPaths = [.. paths.Select(fileSystem.GetFullPath).Distinct(StringComparer.Ordinal)];
+        string? nested = FindNested(fullPaths, fileSystem.DirectorySeparator);
+        if (nested is not null)
+        {
+            return new ScanRoots([], nested);
+        }
+
+        List<ScanEntry> entries = [];
+        foreach (string fullPath in fullPaths)
+        {
+            ScanEntry? entry = fileSystem.GetEntry(fullPath);
+            if (entry is null)
+            {
+                ScanEntry? parent = fileSystem.GetEntry(ParentOf(fullPath, fileSystem.DirectorySeparator));
+                return new ScanRoots([], GoErrorText.MissingRoot(fullPath, parent, fileSystem.IsWindows));
+            }
+
+            entries.Add(entry with { Name = fullPath });
+        }
+
+        return new ScanRoots(entries, null);
+    }
+
+    /// <summary>Tells whether a path lies strictly inside another.</summary>
+    /// <param name="inner">The path that may be inside.</param>
+    /// <param name="outer">The path that may hold it.</param>
+    /// <param name="separator">The separator between names.</param>
+    /// <returns><see langword="true"/> when <paramref name="inner"/> is below <paramref name="outer"/>.</returns>
+    public static bool IsNested(string inner, string outer, char separator)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        ArgumentNullException.ThrowIfNull(outer);
+        string prefix = outer.EndsWith(separator) ? outer : outer + separator;
+        return inner.Length > prefix.Length && inner.StartsWith(prefix, StringComparison.Ordinal);
+    }
+
+    private static string? FindNested(string[] fullPaths, char separator)
+    {
+        foreach (string outer in fullPaths)
+        {
+            string? inner = Array.Find(fullPaths, path => IsNested(path, outer, separator));
+            if (inner is not null)
+            {
+                return GoErrorText.NestedRoot(inner, outer);
+            }
+        }
+
+        return null;
+    }
+
+    private static string ParentOf(string fullPath, char separator)
+    {
+        int last = fullPath.LastIndexOf(separator);
+        string parent = fullPath[..last];
+        return parent.Length == 0 || parent.EndsWith(':') ? fullPath[..(last + 1)] : parent;
+    }
+}

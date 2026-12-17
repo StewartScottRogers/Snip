@@ -1,0 +1,20 @@
+namespace Snip.Gdu.Scanner;
+
+/// <summary>The one-character flags gdu marks an item with.</summary>
+public static class DiskItemFlag
+{
+    /// <summary>Nothing to mark.</summary>
+    public const char None = ' ';
+
+    /// <summary>A directory that could not be read.</summary>
+    public const char ReadError = '!';
+
+    /// <summary>A directory with an unreadable directory somewhere below it.</summary>
+    public const char ErrorBelow = '.';
+
+    /// <summary>A symbolic link or another file that is not regular.</summary>
+    public const char NotRegular = '@';
+
+    /// <summary>A file with more than one hard link, counted once.</summary>
+    public const char HardLink = 'H';
+}

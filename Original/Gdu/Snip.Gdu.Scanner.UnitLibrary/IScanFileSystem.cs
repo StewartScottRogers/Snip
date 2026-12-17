@@ -1,0 +1,36 @@
+namespace Snip.Gdu.Scanner;
+
+/// <summary>The file-system seam the scan reads through, so tests run in memory or on temporary directories.</summary>
+public interface IScanFileSystem
+{
+    /// <summary>Gets a value indicating whether errors are worded as gdu words them on Windows.</summary>
+    bool IsWindows { get; }
+
+    /// <summary>Gets the separator between the names of a path.</summary>
+    char DirectorySeparator { get; }
+
+    /// <summary>Makes a path absolute and clean (no <c>.</c>, <c>..</c> or trailing separator), as Go's <c>filepath.Abs</c> does.</summary>
+    /// <param name="path">The path as given on the command line.</param>
+    /// <returns>The absolute, clean path.</returns>
+    string GetFullPath(string path);
+
+    /// <summary>Reads one entry without following a symbolic link.</summary>
+    /// <param name="fullPath">The entry's absolute path.</param>
+    /// <returns>The entry, or <see langword="null"/> when nothing is there.</returns>
+    ScanEntry? GetEntry(string fullPath);
+
+    /// <summary>Reads what a symbolic link finally points to.</summary>
+    /// <param name="fullPath">The link's absolute path.</param>
+    /// <returns>The target, or <see langword="null"/> when the link is broken.</returns>
+    ScanEntry? GetLinkTarget(string fullPath);
+
+    /// <summary>Lists a directory's entries, in any order.</summary>
+    /// <param name="fullPath">The directory's absolute path.</param>
+    /// <returns>Its entries.</returns>
+    /// <exception cref="DirectoryReadException">The directory cannot be read.</exception>
+    IReadOnlyList<ScanEntry> ReadDirectory(string fullPath);
+
+    /// <summary>Lists the absolute paths where file systems are mounted.</summary>
+    /// <returns>The mount points.</returns>
+    IReadOnlyList<string> GetMountPoints();
+}
