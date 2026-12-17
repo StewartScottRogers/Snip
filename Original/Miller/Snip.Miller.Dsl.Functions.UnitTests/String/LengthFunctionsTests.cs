@@ -55,7 +55,7 @@ public sealed class LengthFunctionsTests
     [DataRow("rightpad")]
     public void Pad_EmptyPadString_GivesInputUnchanged(string name)
     {
-        // mlr 6.24.0 never returns from leftpad("a", 5, ""); snip pads with nothing (ADR-0113).
+        // mlr 6.24.0 never returns from leftpad("a", 5, ""); snip pads with nothing (ADR-0115).
         string result = StringCalls.CallAndDescribe(name, "s:a|i:5|empty");
 
         Assert.AreEqual("string:a", result);

@@ -1,4 +1,4 @@
-# ADR-0113: Miller's string functions follow measured mlr where snip's values allow
+# ADR-0115: Miller's string functions follow measured mlr where snip's values allow
 
 - Status: Accepted
 - Date: 2026-12-17

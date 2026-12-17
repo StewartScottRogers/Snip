@@ -39,7 +39,7 @@ public sealed class EncodingFunctionsTests
     [TestMethod]
     public void Utf8ToLatin1_LatinOneCharacter_KeepsTheCharacter()
     {
-        // mlr writes the byte 0xE9 itself; snip's strings hold characters (ADR-0113).
+        // mlr writes the byte 0xE9 itself; snip's strings hold characters (ADR-0115).
         string result = StringCalls.CallAndDescribe("utf8_to_latin1", "s:é");
 
         Assert.AreEqual("string:é", result);

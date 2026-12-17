@@ -7,7 +7,7 @@ namespace Snip.Miller.Dsl.Functions.StringFunctions;
 /// <c>latin1_to_utf8</c> and <c>utf8_to_latin1</c>, ported from <c>pkg/bifs/base64.go</c>,
 /// <c>pkg/bifs/hex.go</c>, <c>pkg/bifs/strings.go</c> and <c>pkg/lib/latin1.go</c>. Miller's decoders give a
 /// bytes value, which prints as lowercase hex; snip has no bytes type, so they give that hex as a string
-/// (ADR-0113).
+/// (ADR-0115).
 /// </summary>
 internal static class EncodingFunctions
 {
@@ -84,7 +84,7 @@ internal static class EncodingFunctions
     /// <summary>
     /// Keeps <paramref name="text"/> when every character is Latin-1, or <see langword="null"/> when one is not.
     /// Miller writes the Latin-1 bytes themselves; snip's strings hold characters, so a character from U+0080
-    /// to U+00FF stays that character (ADR-0113).
+    /// to U+00FF stays that character (ADR-0115).
     /// </summary>
     private static string? Utf8ToLatin1(string text) => text.All(character => character <= '\u00ff') ? text : null;
 }
