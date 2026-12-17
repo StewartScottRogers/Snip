@@ -31,3 +31,4 @@ Measured in Documentation/Product/Upstreams/Ripgrep.md: `src\main.rs:2:15:` for 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 830f275a 981448fa 5970ef41.
