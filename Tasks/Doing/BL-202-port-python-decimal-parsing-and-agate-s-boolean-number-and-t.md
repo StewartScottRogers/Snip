@@ -32,3 +32,4 @@ Ports agate/data_types/base.py (DEFAULT_NULL_VALUES, null_values lowered, DataTy
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: cec01376 bb503fe8 039b99c6 abfc4037.
