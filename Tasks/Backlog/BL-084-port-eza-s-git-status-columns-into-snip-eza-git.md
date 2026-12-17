@@ -1,0 +1,34 @@
+---
+id: BL-084
+title: Port eza's git status columns into Snip.Eza.Git
+priority: Normal
+assignee: Claude
+pipeline: port
+depends-on: []
+touches: [Original/Eza/Snip.Eza.Git.UnitLibrary, Original/Eza/Snip.Eza.Git.UnitTests]
+requirement: none
+created: 2026-12-17
+completed:
+---
+# BL-084 — Port eza's git status columns into Snip.Eza.Git
+
+## Goal
+
+Snip.Eza.Git gives each entry eza 0.23.5's --git status column and each directory its --git-repos / --git-repos-no-status column, read by hand from the .git folder.
+
+## Context
+
+eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza's or exa's source; work only from the pinned eza 0.23.5 binary's behaviour and its documentation (eza --help, man/eza.1.md, man/eza_colors.5.md). The binary decides the right answer (ADR-0002); measure before pinning output. BCL only. Eza.md holds the option, exit code and environment variable inventory. No git library and no git child process: read .git/HEAD, the index (version 2-4) and the working tree with the BCL, and compare file contents by their SHA-1 blob hashes. Tests build repositories in a temporary directory by writing .git files directly, so they stay unit tests. --git-ignore filtering belongs to Snip.Eza.Sorting; this library may expose the ignore check it needs.
+
+## Acceptance criteria
+
+- [ ] Each file gets eza's two-character status (staged and unstaged: new, modified, deleted, renamed, type change, ignored, conflicted, unmodified) as measured from eza 0.23.5 on fixture repositories.
+- [ ] Directories get the aggregated status eza shows, and --git-repos / --git-repos-no-status give the branch name and repository state as eza does.
+- [ ] Outside a repository the columns are what eza prints there (measured).
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Eza.Git.UnitLibrary passes every gate.
+
+## Notes
+
+## Log
+
+- 2026-12-17: Created.

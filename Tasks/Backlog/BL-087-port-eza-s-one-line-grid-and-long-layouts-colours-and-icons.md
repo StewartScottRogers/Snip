@@ -1,0 +1,34 @@
+---
+id: BL-087
+title: Port eza's one-line, grid and long layouts, colours and icons into Snip.Eza.Render
+priority: Normal
+assignee: Claude
+pipeline: port
+depends-on: [BL-083]
+touches: [Original/Eza/Snip.Eza.Render.UnitLibrary, Original/Eza/Snip.Eza.Render.UnitTests]
+requirement: none
+created: 2026-12-17
+completed:
+---
+# BL-087 — Port eza's one-line, grid and long layouts, colours and icons into Snip.Eza.Render
+
+## Goal
+
+Snip.Eza.Render prints entries in eza 0.23.5's one-line, grid (down and across), long and grid-details layouts, with its header, colours, icons, classify marks, quoting and hyperlinks.
+
+## Context
+
+eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza's or exa's source; work only from the pinned eza 0.23.5 binary's behaviour and its documentation (eza --help, man/eza.1.md, man/eza_colors.5.md). The binary decides the right answer (ADR-0002); measure before pinning output. BCL only. Eza.md holds the option, exit code and environment variable inventory. Builds on Snip.Eza.Metadata (BL-083). Measured in Eza.md: -w 20 . gives 'a.txt    src' then 'big.bin'; -x -w 20 . gives 'a.txt  big.bin' then 'src'; the long header is 'Mode  Size Date Modified    Name'; --color=always colours source files ESC[1;33m and directories ESC[1;34m; EZA_COLORS='*.txt=31' gives ESC[31m. Colour and icon tables are measured from the binary, never copied from eza's repository.
+
+## Acceptance criteria
+
+- [ ] One-line, grid (-G, -x, -w, COLUMNS) and long (-l with every column option and --no-* suppression, -h header) layouts reproduce the measured eza 0.23.5 bytes.
+- [ ] Colours follow eza's defaults, LS_COLORS and EZA_COLORS (eza_colors(5)), NO_COLOR and --color; --color-scale and its mode are covered.
+- [ ] --icons (with EZA_ICON_SPACING), -F/--classify, quoting of names with spaces (--no-quotes), --hyperlink and --absolute print as measured.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Eza.Render.UnitLibrary passes every gate.
+
+## Notes
+
+## Log
+
+- 2026-12-17: Created.
