@@ -82,4 +82,4 @@ as one line.
 | [0066](ADR-0066-csvkits-oracle-is-its-2-2-0-source-with-agate-1-14-2-and-cpython-3-14.md) | csvkit's oracle is its 2.2.0 source, with agate 1.14.2 and CPython 3.14 | Accepted | 2026-12-17 |
 | [0067](ADR-0067-snip-csv-takes-the-csvkit-tool-name-as-its-first-operand.md) | snip csv takes the csvkit tool name as its first operand | Accepted | 2026-12-17 |
 | [0068](ADR-0068-eza-color-scale-shades-in-oklab-as-measured.md) | eza's --color-scale shades in Oklab as measured | Accepted | 2026-12-17 |
-| [0064](ADR-0064-bat-syntax-assets-are-imported-byte-for-byte-and-embedded-under-their-paths.md) | bat's syntax assets are imported byte for byte and embedded under their paths | Accepted | 2026-12-17 |
+| [0069](ADR-0069-bat-syntax-assets-are-imported-byte-for-byte-and-embedded-under-their-paths.md) | bat's syntax assets are imported byte for byte and embedded under their paths | Accepted | 2026-12-17 |

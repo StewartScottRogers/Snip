@@ -29,7 +29,7 @@ Write Assets/Import-BatSyntaxes.ps1 (PowerShell, gh api, never Python) to fetch 
 
 ## Notes
 
-- Plan: Assets/Import-BatSyntaxes.ps1 (gh api git/blobs, blob SHA-1 checked; bat v0.27.0 patches applied with git apply -p0 --unidiff-zero, needed for Rust's zero-context hunk at an offset) imported all 85 .sublime-syntax files of sublimehq/Packages at 759d6eed; 10 of bat's patches apply to them. Decisions in ADR-0064.
+- Plan: Assets/Import-BatSyntaxes.ps1 (gh api git/blobs, blob SHA-1 checked; bat v0.27.0 patches applied with git apply -p0 --unidiff-zero, needed for Rust's zero-context hunk at an offset) imported all 85 .sublime-syntax files of sublimehq/Packages at 759d6eed; 10 of bat's patches apply to them. Decisions in ADR-0069.
 - Licence exceptions found: Rust/LICENSE.txt (MIT), and MIT headers in C#/C#.sublime-syntax and YAML/YAML.sublime-syntax; all embeddable, so nothing left out. Each recorded as its own Bat.md row (touches widened to Documentation/Product/Upstreams/Bat.md: the task's Context requires those rows; no Doing task names it). Header notices hand-written to Assets/Acknowledgements/01_Packages/<folder>/<file>-license.txt.
 - Resources are named Assets/<path with forward slashes> (explicit LogicalName); Assets/Packages and Assets/Acknowledgements carry '* -text' .gitattributes so autocrlf checkouts keep upstream bytes.
 - Assets/EmbeddedPackagesSyntaxesTests pins the 85 names, one SHA-256 over their bytes, the Rust patch, and the 4 acknowledgement resources. Build clean, fast tests green, Measure-CodeQuality -Library Snip.Bat.Syntax.UnitLibrary: 0 failing members.

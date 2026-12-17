@@ -1,4 +1,4 @@
-# ADR-0064 — bat's syntax assets are imported byte for byte and embedded under their paths
+# ADR-0069 — bat's syntax assets are imported byte for byte and embedded under their paths
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
