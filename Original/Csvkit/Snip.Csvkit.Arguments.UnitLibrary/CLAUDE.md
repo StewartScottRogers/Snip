@@ -1,0 +1,28 @@
+# Snip.Csvkit.Arguments.UnitLibrary
+
+CPython 3.14.11's `argparse` as csvkit's tools use it: parse a tool's arguments and print its
+usage, help, version and errors byte for byte (`ArgumentParser`, in `Parsing/`). Part of the
+csvkit port behind `snip csv`; the csvkit common options built on it are BL-143's.
+
+Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+
+## Licence and attribution
+
+This library translates CPython's `Lib/argparse.py`, `Lib/textwrap.py` and `Lib/_colorize.py`
+at tag v3.14.11 (ADR-0069). CPython is under the **PSF License Version 2**, confirmed on
+2026-12-17 from `LICENSE` at that tag ("PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2"), which
+permits preparing derivative works provided the PSF copyright notice is retained:
+
+> Copyright (c) 2001 Python Software Foundation; All Rights Reserved.
+
+Whatever ships this library carries that notice and a brief summary of the changes (a C#
+translation of the parts csvkit uses).
+
+## Rules
+
+- The oracle is the v3.14.11 source (no Python runs in a lane, ADR-0015); every pinned text
+  is a unit test that cites the source lines it was read from.
+- Port only what a csvkit tool's parser uses (ADR-0069); add the rest of argparse when a tool
+  needs it, with its own tests.
+- `PythonText` holds the Python string behaviour messages depend on (`str`, `repr`, `int`,
+  `strip`, `%`-formatting); keep Python's exact semantics there, not .NET's.

@@ -90,3 +90,4 @@ as one line.
 | [0074](ADR-0074-eza-tree-and-recurse-walk-one-argument-over-a-directory-source.md) | eza's --tree and --recurse walk one argument over a directory source | Accepted | 2026-12-17 |
 | [0075](ADR-0075-miller-parts-share-one-records-library.md) | Miller's parts share one records library, Snip.Miller.Records | Accepted | 2026-12-17 |
 | [0076](ADR-0076-eza-long-and-grid-details-layouts-follow-measured-widths.md) | eza's long and grid-details layouts follow the measured widths | Accepted | 2026-12-17 |
+| [0069](ADR-0069-csvkits-argparse-port-pins-cpython-3-14-11.md) | csvkit's argparse port pins CPython 3.14.11 and ports only what csvkit's parsers use | Accepted | 2026-12-17 |
