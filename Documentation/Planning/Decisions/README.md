@@ -122,3 +122,4 @@ as one line.
 | [0106](ADR-0106-miller-math-functions-port-gos-math-where-the-bcl-differs.md) | Miller's math functions port Go's math where the BCL differs, and draw from an injected random source | Accepted | 2026-12-17 |
 | [0107](ADR-0107-miller-fmtnum-ports-gos-fmt-verbs-by-hand.md) | Miller's fmtnum ports Go's fmt verbs by hand | Accepted | 2026-12-17 |
 | [0108](ADR-0108-miller-stats-functions-reuse-millers-arithmetic-and-give-error-where-go-panics.md) | Miller's stats functions reuse Miller's arithmetic and give (error) where Go panics | Accepted | 2026-12-17 |
+| [0106](ADR-0106-miller-options-parse-in-two-passes-through-injected-seams.md) | Miller's main flags parse in two passes through injected seams | Accepted | 2026-12-17 |
