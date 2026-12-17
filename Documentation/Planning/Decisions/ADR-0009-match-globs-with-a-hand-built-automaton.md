@@ -1,4 +1,4 @@
-# ADR-0006 — Match globs on UTF-8 bytes with a hand-built automaton
+# ADR-0009 — Match globs on UTF-8 bytes with a hand-built automaton
 
 - **Status:** Accepted
 - **Date:** 2026-12-16

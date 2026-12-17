@@ -6,7 +6,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 - `Glob` matches one glob, `GlobSet` several, and `GitignoreGlob` one ignore-file pattern with
   gitignore's anchoring and directory-only rules. `GlobCompiler` turns a glob into a `GlobProgram`.
-- Matching is on UTF-8 bytes, so `?` and `[...]` match one byte, not one character (ADR-0006).
+- Matching is on UTF-8 bytes, so `?` and `[...]` match one byte, not one character (ADR-0009).
 - Paths are separated by `/` on every platform; callers convert before they call.
 - `GlobSyntaxException.Message` is Snip's wording, never upstream's. A port builds its upstream's text from
   the exception's properties.

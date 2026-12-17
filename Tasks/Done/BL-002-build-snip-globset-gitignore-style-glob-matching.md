@@ -33,7 +33,7 @@ Shared layer (ADR-0004), built first and then kept stable. Over the BCL only; re
   follow-up task "Re-measure Snip.Globset on the pinned ripgrep 16.0.0" repeats it. It is interactive only,
   because someone must install that release first.
 - ripgrep's licence is not recorded yet (BL-019), so its source was not read (ADR-0003).
-- Design (ADR-0006): `Glob`, `GlobSet` and `GitignoreGlob` over a hand-built automaton on UTF-8 bytes.
+- Design (ADR-0009): `Glob`, `GlobSet` and `GitignoreGlob` over a hand-built automaton on UTF-8 bytes.
 - For BL-003: `GitignoreGlob` takes one pattern without blank lines, comments, `!` or trailing blanks, and
   matches the named path only, so the reader must skip what is below an ignored directory.
 - The plan, tests, implementation and review were done in one session, without the `/feature` subagents, to

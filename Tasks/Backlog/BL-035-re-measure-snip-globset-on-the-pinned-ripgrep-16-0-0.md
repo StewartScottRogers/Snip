@@ -19,7 +19,7 @@ Snip.Globset's behaviour is confirmed against the pinned ripgrep 16.0.0, and cor
 
 ## Context
 
-ADR-0006. BL-002 had no ripgrep 16.0.0 to measure: `Set-DifferentialEnvironment.ps1` found only 15.1.0, so
+ADR-0009. BL-002 had no ripgrep 16.0.0 to measure: `Set-DifferentialEnvironment.ps1` found only 15.1.0, so
 every detail the globset documentation leaves open was measured on 15.1.0. Fixtures of small files in a
 temporary directory, listed with `rg --no-config --files --hidden --sort path` and `-g`, `--iglob` or
 `--ignore-file`, show which paths a glob matches. The patterns to repeat are the data rows of `GlobTests` and
