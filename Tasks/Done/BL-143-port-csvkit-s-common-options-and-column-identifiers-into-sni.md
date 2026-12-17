@@ -35,7 +35,7 @@ Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), 
 - Decisions (ADR-0080): `-u` choices are 0-5 (CPython 3.14 has QUOTE_STRINGS and QUOTE_NOTNULL); `-v` prints only the traceback's last line; exception type names are Python's, qualified as a traceback prints them and unqualified in the handler's line; `-z` overflow at 64-bit C long.
 - Upstream quirks kept: the literal `%s` in "Invalid range %s..."; an excluded range open at its end stops before the last column; an unknown `-C` identifier is ignored; a one-name tuple's repr keeps its trailing comma; `str.isdigit` names are read as numbers.
 - BL-142's test fixture `Parsing/CsvcutParser.cs` still lists `-u` choices 0-3; csvcut's real parser (built from `CommonOptions` by BL-145) will show `{0,1,2,3,4,5}`.
-- `_expand_args` (Windows argument globbing) is filed as BL-180, depending on this task.
+- `_expand_args` (Windows argument globbing) is filed as BL-224, depending on this task.
 - Checked: Measure-CodeQuality for Snip.Csvkit.Arguments.UnitLibrary: 100% line, 100% branch, 0 failing members, worst CRAP 10. dotnet build clean; fast tests 54 projects green (Snip.Csvkit.Arguments.UnitTests 221). All tests are in-memory and platform-neutral.
 
 ## Log

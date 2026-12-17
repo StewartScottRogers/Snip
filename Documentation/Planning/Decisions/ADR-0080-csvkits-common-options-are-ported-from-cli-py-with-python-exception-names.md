@@ -32,7 +32,7 @@ what type name an exception raised by the C# port carries.
 - `-z` past a C long raises `OverflowError` at 64 bits (Linux and macOS); CPython on Windows,
   whose C long is 32 bits, raises it from 2^31. The port takes the 64-bit answer everywhere.
 - `_expand_args` (Windows-only glob, `~` and variable expansion of every argument) is its own
-  task, BL-180, since it needs Python's `glob` and `ntpath.expandvars` ported over the file system.
+  task, BL-224, since it needs Python's `glob` and `ntpath.expandvars` ported over the file system.
 
 ## Consequences
 
