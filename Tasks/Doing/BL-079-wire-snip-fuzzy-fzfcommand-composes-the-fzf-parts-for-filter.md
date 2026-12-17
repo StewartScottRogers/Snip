@@ -36,3 +36,4 @@ Snip.Fzf.UnitLibrary is wiring only (its CLAUDE.md; Fd's FdCommand, BL-010, is t
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: b4082b09 ec76ef0b 65925752 d4d24eba 293a5564 a0de1409.
