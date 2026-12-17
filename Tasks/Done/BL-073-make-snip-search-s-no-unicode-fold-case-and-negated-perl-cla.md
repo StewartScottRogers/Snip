@@ -29,7 +29,7 @@ BL-060's `ExpressionRewriter` spells `\w`, `\d`, `\s` and `\b` as ASCII but leav
 
 - Measured with rg 16.0.0 (`--no-unicode -i`): `ée` does not match `Ée` but matches `éE`; `ÉE` matches `Ée`; `[\W]` matches `é` and space, not `K`/`9`; `[^\W]` matches `K`, not `é`; `[\D]` matches `é` not `9`; `[\S]` matches `é` not space; `k`/`S` do not match the Kelvin sign/long s; `\W` matches the Kelvin sign.
 - Decision (ADR-0077): keep `RegexOptions.IgnoreCase` and rewrite under `--no-unicode`: non-ASCII atoms outside a class get `(?-i:...)`; `k`/`s`, `\w` and `\W` outside a class treat U+017F and U+212A exactly; `[\W]`, `[\D]`, `[\S]` become explicit ranges.
-- Known remaining difference (ADR-0077): inside a class naming ASCII `s`/`k` or `[\W]`, the long s and Kelvin sign still differ from rg under `-i`. Filed BL-167 for rg's "Unicode not allowed here" refusal of a non-ASCII literal inside a class.
+- Known remaining difference (ADR-0077): inside a class naming ASCII `s`/`k` or `[\W]`, the long s and Kelvin sign still differ from rg under `-i`. Filed BL-179 for rg's "Unicode not allowed here" refusal of a non-ASCII literal inside a class.
 - Platform-neutral: pure regex unit tests, no file system.
 
 ## Log

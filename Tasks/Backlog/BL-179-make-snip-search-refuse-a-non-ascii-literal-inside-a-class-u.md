@@ -1,5 +1,5 @@
 ---
-id: BL-167
+id: BL-179
 title: Make snip search refuse a non-ASCII literal inside a class under --no-unicode as rg 16.0.0 does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-167 — Make snip search refuse a non-ASCII literal inside a class under --no-unicode as rg 16.0.0 does
+# BL-179 — Make snip search refuse a non-ASCII literal inside a class under --no-unicode as rg 16.0.0 does
 
 ## Goal
 
