@@ -20,3 +20,11 @@ Whatever ships code derived from duff carries this notice (an acknowledgment is 
 ## Oracle
 
 duff publishes no release binary (ADR-0015), and no pinned binary exists to measure. Until one is built from tag 0.5.2, its behaviour is read from that tag's source and man page (ADR-0032), and its differential tests end Inconclusive.
+
+## What is here
+
+- `DuffCommand`: `main` and `process_args`. Parses with `DuffOptionParser`, collects files with `DuffPathCollector`, groups them with Grouping's `DuffCandidateGrouper` and prints each cluster with Verification's `ClusterReport`. Exit 0 after a search, 0 for `-h`/`-v`, 1 for a getopt error, an unsupported `-d`, `%d` with `-t`, or "This cannot happen" (`DuffFatalException`).
+- `DuffOptionParser`: glibc `getopt` over `0HLPad:ef:hl:pqrtvz` (ADR-0041); `DuffSampleLimit` is `-l`'s `strtoull`; `DuffMessages` holds `-h`, `-v` and the `duff: ` prefix.
+- `DuffPathCollector`: `stat_path`, `process_path`, `process_directory`, `read_path`, `kill_trailing_slashes`. Child paths join with `/` on every platform, as duff does.
+- `IDuffFileSystem` with `DiskDuffFileSystem` (Windows arm) and `UnixDuffFileStatus` (`lstat`/`stat` via the runtime's native shim, excluded from coverage as `Snip.Walk`'s is); `DuffErrorText` gives `strerror` text. Tests use `FakeDuffFileSystem`.
+- `DuffAiHelp`: the `snip --ai-help duplicates` section. Keep it in step with every option and exit code.
