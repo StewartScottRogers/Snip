@@ -28,7 +28,7 @@ Tool names `snip_<command>`; arguments are an array of strings (the upstream's o
 ## Notes
 
 - `SnipToolCatalogue` lists one tool per command and runs a call; `SnipToolArguments` checks the call's
-  arguments; `SnipToolResult` carries the exit code and both streams. Choices and why: ADR-0006.
+  arguments; `SnipToolResult` carries the exit code and both streams. Choices and why: ADR-0007.
 - Beside `arguments`, a call may carry `standardInput`, because jq, fzf, Miller and csvkit read it.
 - "Not yet ported" is found by running each command with `--version`, because `ISnipCommand` has no
   member for it yet. BL-028 adds `IsPorted`; BL-030 replaces the probe with it.

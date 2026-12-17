@@ -2,7 +2,7 @@ using Snip.Command.Abstractions;
 
 namespace Snip.Mcp;
 
-/// <summary>Tells a command that is not yet ported from one that is, by what the command answers (ADR-0006).</summary>
+/// <summary>Tells a command that is not yet ported from one that is, by what the command answers (ADR-0007).</summary>
 internal static class PortStatus
 {
     /// <summary>

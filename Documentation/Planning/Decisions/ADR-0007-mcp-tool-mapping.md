@@ -1,4 +1,4 @@
-# ADR-0006 — How a Snip command becomes an MCP tool
+# ADR-0007 — How a Snip command becomes an MCP tool
 
 - **Status:** Accepted
 - **Date:** 2026-12-16
