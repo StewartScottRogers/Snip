@@ -30,3 +30,4 @@ BL-010's `FdSearch.RunAsync` writes `[fd error]: ` plus the FormatException mess
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 2867f613 f374a641.
