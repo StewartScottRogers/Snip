@@ -41,6 +41,7 @@ public sealed class FdDifferentialTests
     [DataRow("^lib\\.rs$")]
     [DataRow("README")]
     [DataRow("zzz")]
+    [DataRow("(")]
     public async Task Pattern_MatchesTheFileName_MatchesFd(string pattern) => await AssertMatchesFdAsync(pattern);
 
     [TestMethod]
@@ -90,6 +91,12 @@ public sealed class FdDifferentialTests
     [DataRow("main")]
     [DataRow("lib.rs")]
     public async Task Glob_MatchesTheWholeFileName_MatchesFd(string glob) => await AssertMatchesFdAsync("-g", glob);
+
+    [TestMethod]
+    [DataRow("hash-object")]
+    [DataRow("no-such-git-command")]
+    public async Task Exec_RunsTheCommandPerResult_MatchesFd(string gitCommand) =>
+        await AssertMatchesFdAsync("-e", "json", "-x", "git", gitCommand);
 
     [TestMethod]
     public async Task UnknownOption_IsAUsageError_MatchesFd() => await AssertMatchesFdAsync("--nope");
