@@ -34,7 +34,7 @@ Behaviour: Documentation/Product/Upstreams/Fd.md (BL-001).
   answer is pinned in `FdResultFormatterTests`, `FdFormatTemplateTests` and `FdAbsolutePathTests`.
 - Added `FdResultFormatter` + `FdOutputSettings`, `FdFormatTemplate` (+ `FdFormatFragment`,
   `FdFormatToken`), `FdPathText` (the Rust `std::path` parts fd uses) and `FdAbsolutePath` (`-a`).
-- Decisions (ADR-0016): the native separator is an input, not `Path.DirectorySeparatorChar`, so
+- Decisions (ADR-0017): the native separator is an input, not `Path.DirectorySeparatorChar`, so
   the tests pin Windows and Unix answers on every platform; stripping `./` (fd's auto rule: strip
   only with no search path and no `-0`/`-x`) and choosing the printed separator (`--path-separator`,
   or `/` when `MSYSTEM` is set on Windows) are the caller's (FdCommand's) decisions, passed in

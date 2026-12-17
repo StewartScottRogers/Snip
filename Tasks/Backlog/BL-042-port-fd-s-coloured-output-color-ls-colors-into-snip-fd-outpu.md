@@ -18,7 +18,7 @@ With `--color always` (and `auto` on a terminal), Snip.Fd.Output prints each res
 
 ## Context
 
-BL-008 ported the uncoloured output (`FdResultFormatter`, ADR-0016) and left colour out: fd colours the parent directory and the file name separately and the trailing separator after a directory. Measure the pinned fd 10.5.2 (`--color always`, with and without `LS_COLORS`, with `-0`, `--path-separator` and `--format`) before pinning any byte. Put the `LS_COLORS` parser in its own `FdColour*.cs` files.
+BL-008 ported the uncoloured output (`FdResultFormatter`, ADR-0017) and left colour out: fd colours the parent directory and the file name separately and the trailing separator after a directory. Measure the pinned fd 10.5.2 (`--color always`, with and without `LS_COLORS`, with `-0`, `--path-separator` and `--format`) before pinning any byte. Put the `LS_COLORS` parser in its own `FdColour*.cs` files.
 
 ## Acceptance criteria
 

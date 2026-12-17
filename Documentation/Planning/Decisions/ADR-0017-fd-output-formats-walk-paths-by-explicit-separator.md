@@ -1,4 +1,4 @@
-# ADR-0016 — fd's output formats walk paths with an explicit native separator
+# ADR-0017 — fd's output formats walk paths with an explicit native separator
 
 - **Status:** Accepted
 - **Date:** 2026-12-16
