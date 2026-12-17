@@ -1,0 +1,11 @@
+{
+  "generated": "2026-10-08T12:00:00Z",
+  "target": "fd v10.5.2, jq jq-1.8.2",
+  "newest": "fd v10.5.2, jq jq-1.8.2",
+  "latest": null,
+  "history": [],
+  "open": [],
+  "closed": [],
+  "regressions": [],
+  "release": null
+}

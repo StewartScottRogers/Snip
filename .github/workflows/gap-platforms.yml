@@ -1,0 +1,140 @@
+# Measures Snip against its pinned upstream releases (UpstreamVersions.json: fd, ripgrep, fzf,
+# duff, gdu, eza, bat, csvkit, jq and Miller) on Linux and macOS, area by area, the way the gap
+# office measures on Windows. No AI and no secret beyond GITHUB_TOKEN: it only measures, and
+# uploads the measurements for a gap run to analyse.
+#
+# Triggers:
+#   * workflow_dispatch - by hand, or by the gap office at the start of every gap run
+#                         (gh workflow run gap-platforms.yml -f ref=<commit> -f request=<stamp>).
+#                         `ref` is the commit or branch measured (default work/dark-factory);
+#                         `request` names the run, so the gap run can find it by its title.
+#   * schedule          - weekly, Monday 07:17 UTC, measuring work/dark-factory. A scheduled
+#                         run uses the copy of this file on master.
+#   * pull_request      - when a pull request changes Gap/ or this file: measures the pull
+#                         request's own commit, so the change proves itself before it reaches
+#                         master (workflow_dispatch only works once the file is on master).
+#
+# Each matrix job (ubuntu-latest, macos-latest):
+#   1. Checks out this workflow's own commit into office/ (the gap office's tools) and the
+#      commit measured into tree/.
+#   2. Installs .NET from tree/global.json, and Python, which the csvkit reference needs.
+#   3. Gap/Tools/Measure-GapAreas.ps1 builds Snip.Console Release in tree/, obtains the pinned
+#      upstream references named in tree/UpstreamVersions.json, and measures every area
+#      against them, writing out/measurements/<area>.json and out/status.json.
+#   4. Uploads out/ as the artifact gap-measurements-<linux|macos> (also when a step failed,
+#      so a partial measurement still reaches the gap run) and writes the scores to the job
+#      summary. The job fails when any area was not measured.
+name: Gap platforms
+
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch' && format('Gap platforms {0} {1}', inputs.request, inputs.ref) || format('Gap platforms ({0})', github.event_name) }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit or branch to measure'
+        required: false
+        default: 'work/dark-factory'
+      request:
+        description: 'Name of the gap run that asked for this measurement (its stamp)'
+        required: false
+        default: 'by-hand'
+  schedule:
+    - cron: '17 7 * * 1'
+  pull_request:
+    paths:
+      - 'Gap/**'
+      - '.github/workflows/gap-platforms.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gap-platforms-${{ github.event_name }}-${{ inputs.request || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+          - os: macos-latest
+            platform: macos
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      MEASURED_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || (github.event_name == 'schedule' && 'work/dark-factory' || github.sha) }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - name: Check out the gap office's tools
+        uses: actions/checkout@v4
+        with:
+          path: office
+
+      - name: Check out the commit measured
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.MEASURED_REF }}
+          path: tree
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: tree/global.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Name the pinned upstream releases
+        run: |
+          $pinned = (Get-Content -LiteralPath tree/UpstreamVersions.json -Raw | ConvertFrom-Json).upstreams
+          foreach ($upstream in $pinned.PSObject.Properties) { Write-Host "$($upstream.Name) $($upstream.Value.version) (snip $($upstream.Value.command))" }
+          Write-Host "Measuring $env:MEASURED_REF"
+
+      - name: Measure every area
+        id: measure
+        continue-on-error: true
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'out'
+          $work = Join-Path $env:RUNNER_TEMP 'gap-work'
+          & office/Gap/Tools/Measure-GapAreas.ps1 -Tree (Resolve-Path tree).Path -OutDirectory (Join-Path $out 'measurements') -WorkDirectory $work -StatusFile (Join-Path $out 'status.json')
+          exit $LASTEXITCODE
+
+      - name: Upload the measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gap-measurements-${{ matrix.platform }}
+          path: ${{ runner.temp }}/out
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Summarise
+        if: always()
+        run: |
+          $statusFile = Join-Path $env:RUNNER_TEMP 'out/status.json'
+          $lines = @("## Gap measurement on ${{ matrix.platform }}", '')
+          if (Test-Path -LiteralPath $statusFile) {
+            $status = Get-Content -LiteralPath $statusFile -Raw | ConvertFrom-Json
+            $lines += @("- Commit: $($status.commit)", "- Target: $($status.target)", "- References: $($status.reference)", '')
+            if ($status.failure) { $lines += @("Stopped early: $($status.failure)", '') }
+            $lines += @('| Area | Score | Match | Gap | Unmeasured | Excluded |', '| --- | --- | --- | --- | --- | --- |')
+            foreach ($area in $status.areas.PSObject.Properties) {
+              $file = Join-Path $env:RUNNER_TEMP "out/measurements/$($area.Name).json"
+              if (Test-Path -LiteralPath $file) {
+                $c = (Get-Content -LiteralPath $file -Raw | ConvertFrom-Json).counts
+                $lines += "| $($area.Name) | $($area.Value) | $($c.match) | $($c.gap) | $($c.unmeasured) | $($c.excluded) |"
+              } else { $lines += "| $($area.Name) | $($area.Value) | - | - | - | - |" }
+            }
+          } else { $lines += 'No status file: the measurement did not start.' }
+          $lines -join "`n" | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          $lines | ForEach-Object { Write-Host $_ }
+          if ('${{ steps.measure.outcome }}' -ne 'success') { Write-Host "::error::Measurement on ${{ matrix.platform }} did not measure every area."; exit 1 }

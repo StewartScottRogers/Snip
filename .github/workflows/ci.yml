@@ -1,0 +1,398 @@
+# Builds Snip and runs the fast tests on every operating system a release ships for, so a
+# change that only works on Windows fails here rather than in someone's shell script.
+name: CI
+
+on:
+  push:
+    # factory/* holds lanes' partial work, which is not expected to pass; board holds only
+    # the dark factory's lane heartbeats, force-pushed every few minutes, with no code to build.
+    branches-ignore: [gource, board, 'factory/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per ref at a time. On work/dark-factory a running run always finishes: parallel
+# lanes push more often than a run takes, and cancelling would leave Linux and macOS untested
+# for hours. Only the waiting run is replaced by a newer push, so the newest commit is always
+# the next one tested. Every other ref cancels its running run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/work/dark-factory' }}
+
+# The shift-end merge's pull request (head factory/merge-<stamp>, DarkFactory/ShiftEnd.ps1)
+# runs no build, test, pack or quality job: its head is the work/dark-factory commit whose push
+# run already passed on Windows, Linux and macOS, and master's push run tests the merge commit
+# straight after. Each such job's if repeats the test, since a job's if cannot read workflow env.
+#
+# A push to master whose merge commit holds the very tree of a parent that a CI push run
+# already passed (the shift-end merge, an audit or gap merge that had master merged in) runs
+# none of those jobs either: tested-tree finds that run and every other job's if reads its
+# answer. The same holds for a merge pushed to work/dark-factory (head commit message starting
+# "Merge "). There, as on master, tested-tree also accepts a passed CI push run on the head
+# commit itself, on any branch. On every other push and pull request tested-tree is skipped.
+
+jobs:
+  tested-tree:
+    name: Tree already tested
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || (github.ref == 'refs/heads/work/dark-factory' && startsWith(github.event.head_commit.message, 'Merge ')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tested: ${{ steps.find.outputs.tested }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      # The head commit itself first (a passed push run on another branch; this run has not
+      # passed yet), then each parent.
+      - name: Find a passed CI push run on the head commit or a parent with the same tree
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          tested=false
+          for commit in $(git rev-list --parents -n 1 HEAD); do
+            [ "$(git rev-parse "$commit^{tree}")" = "$tree" ] || continue
+            passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$commit&event=push&status=success" --jq '.total_count')
+            if [ "${passed:-0}" -gt 0 ]; then
+              echo "Tree $tree is $commit's, whose CI push run passed; skipping the build, test, pack and quality jobs."
+              tested=true
+              break
+            fi
+          done
+          [ "$tested" = true ] || echo "Neither the head commit nor a parent with tree $tree has a passed CI push run; running every job."
+          echo "tested=$tested" >> "$GITHUB_OUTPUT"
+
+  # Audit guard: fails when work/dark-factory, pushed or as a pull request, carries a change of
+  # its own to Audit/, an auditor agent, or one of the guards (the audit hook,
+  # .claude/settings.json, this workflow, task-board.ps1). Those reach master only through the
+  # audit branch. It runs master's copy of the guard script, so the factory cannot weaken it;
+  # a red run blocks the shift-end merge to master. Until the guard script exists anywhere it
+  # warns instead.
+  audit-guard:
+    name: Audit paths untouched by the dark factory
+    if: github.ref == 'refs/heads/work/dark-factory' || github.head_ref == 'work/dark-factory'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # The whole history, but blobs only on demand: the guard compares paths, not
+          # contents, so a blobless clone keeps the checkout short.
+          filter: blob:none
+          # For a pull request, the branch's head commit, not GitHub's merge commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Fetch master
+        run: git fetch origin master
+
+      - name: Check audit paths
+        shell: pwsh
+        run: |
+          $guard = Join-Path $env:RUNNER_TEMP 'Test-AuditPathsUntouched.ps1'
+          git show origin/master:Audit/Guard/Test-AuditPathsUntouched.ps1 > $guard 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            if (-not (Test-Path Audit/Guard/Test-AuditPathsUntouched.ps1)) {
+              Write-Host '::warning::Audit/Guard/Test-AuditPathsUntouched.ps1 does not exist yet; the audit paths are not guarded.'
+              exit 0
+            }
+            Write-Host 'master has no guard script yet; running the checked-out copy.'
+            Copy-Item Audit/Guard/Test-AuditPathsUntouched.ps1 $guard
+          }
+          & $guard -Base origin/master -Head HEAD
+          exit $LASTEXITCODE
+
+  # The guard files work on every platform: each hook command in .claude/settings.json starts
+  # through sh and the audit guard hook refuses a lane, and the audit guard's own self-test passes.
+  guard-hooks:
+    name: Guard hooks (${{ matrix.os }})
+    needs: tested-tree
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' && !startsWith(github.head_ref, 'factory/merge-') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Hook commands start and the audit guard hook refuses a lane
+        shell: pwsh
+        run: |
+          if (-not (Test-Path Audit/Guard/Test-GuardHooks.ps1)) { Write-Host '::warning::Audit/Guard/Test-GuardHooks.ps1 does not exist yet.'; exit 0 }
+          ./Audit/Guard/Test-GuardHooks.ps1
+
+      - name: Audit guard self-test
+        shell: pwsh
+        run: |
+          if (-not (Test-Path Audit/Guard/Test-AuditPathsUntouched.ps1)) { Write-Host '::warning::Audit/Guard/Test-AuditPathsUntouched.ps1 does not exist yet.'; exit 0 }
+          ./Audit/Guard/Test-AuditPathsUntouched.ps1 -SelfTest
+
+  # The audit office's scripts work on every platform: every self-test of Audit/RunAudit.ps1,
+  # Audit/Tools and Audit/PlantedDefects, under Windows PowerShell on Windows and pwsh
+  # elsewhere, as RunAudit.cmd and RunAudit.sh run them.
+  audit-self-tests:
+    name: Audit self-tests (${{ matrix.os }})
+    needs: tested-tree
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' && !startsWith(github.head_ref, 'factory/merge-') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Run every audit self-test
+        shell: pwsh
+        run: |
+          $exe = if ($IsWindows) { 'powershell' } else { 'pwsh' }
+          $failed = @()
+          $scripts = @(Get-Item Audit/RunAudit.ps1 -ErrorAction SilentlyContinue) + @(Get-ChildItem Audit/Tools/*.ps1, Audit/PlantedDefects/*.ps1 -ErrorAction SilentlyContinue)
+          foreach ($script in $scripts) {
+            if ((Get-Content -Raw $script.FullName) -notmatch '\[switch\]\$SelfTest') { continue }
+            Write-Host "::group::$($script.Name)"
+            $started = Get-Date
+            # Each self-test gets 5 minutes, so a hang names its script and the log survives; a job that
+            # reaches timeout-minutes is cancelled and GitHub keeps no log of it.
+            $run = Start-Process -FilePath $exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$($script.FullName)`"", '-SelfTest') -NoNewWindow -PassThru
+            $null = $run.Handle # read now, or ExitCode stays empty after the process ends
+            if ($run.WaitForExit(300000)) { $code = $run.ExitCode } else { $run.Kill($true); $code = 'timed out after 5 minutes' }
+            Write-Host "$($script.Name): $([int]((Get-Date) - $started).TotalSeconds) s"
+            Write-Host '::endgroup::'
+            if ($code) { $failed += $script.Name; Write-Host "::error::$($script.Name) -SelfTest exited $code" }
+          }
+          if ($failed) { exit 1 }
+
+  test:
+    name: Build and test (${{ matrix.os }})
+    needs: tested-tree
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' && !startsWith(github.head_ref, 'factory/merge-') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build -c Release
+
+      - name: Fast tests
+        run: dotnet test -c Release --no-build --filter "TestCategory!=Integration"
+
+  # Packs the Snip.Mcp MCP server (command snip-mcp) on every operating system and runs its
+  # Integration tests when that project exists. Snip.Mcp is native AOT, and AOT cannot
+  # cross-compile between operating systems, so each runner packs the runtime package of its
+  # own runtime, as release.yml's pack-mcp does, and the Linux runner also packs the tool
+  # package. The packages are uploaded, never published.
+  mcp-pack:
+    name: Pack Snip.Mcp (${{ matrix.os }})
+    needs: tested-tree
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' && !startsWith(github.head_ref, 'factory/merge-') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64 }
+          - { os: ubuntu-latest, rid: linux-x64, tool: true }
+          - { os: macos-latest, rid: osx-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      RID: ${{ matrix.rid }}
+      PACKAGES: snip-mcp-packages
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # The AOT linker finds MSVC through vswhere, which must be on PATH.
+      - name: Put vswhere on PATH
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer" >> "$GITHUB_PATH"
+
+      - name: Snip.Mcp Integration tests
+        if: hashFiles('Hosts/Mcp/Snip.Mcp.IntegrationTests/*.csproj') != ''
+        run: dotnet test Hosts/Mcp/Snip.Mcp.IntegrationTests -c Release --filter "TestCategory=Integration"
+
+      - name: Pack the tool package
+        if: matrix.tool
+        shell: bash
+        run: dotnet pack Hosts/Mcp/Snip.Mcp -c Release -o "$PACKAGES/tool"
+
+      - name: Pack the runtime package
+        shell: bash
+        run: dotnet pack Hosts/Mcp/Snip.Mcp -c Release -r "$RID" -o "$PACKAGES/runtime"
+
+      # The tool package carries .mcp/server.json when the project has one; the runtime package
+      # carries its native binary, never Snip.Mcp.dll, and that binary starts (see
+      # .github/release/Test-McpServerBinary.ps1 for what it must answer).
+      - name: Check the packages
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          # The package ID comes from the project, so a rename needs no change here; the binary
+          # keeps the assembly name Snip.Mcp.
+          $packageId = ([xml](Get-Content -Raw 'Hosts/Mcp/Snip.Mcp/Snip.Mcp.csproj')).Project.PropertyGroup.PackageId | Where-Object { $_ } | Select-Object -First 1
+          if (-not $packageId) { throw 'Hosts/Mcp/Snip.Mcp/Snip.Mcp.csproj names no PackageId' }
+          Write-Host "package ID: $packageId"
+          $tool = Join-Path $env:PACKAGES 'tool'
+          if (Test-Path $tool) {
+            $files = @(Get-ChildItem $tool -Filter '*.nupkg')
+            $files | ForEach-Object { Write-Host "$($_.Name) $($_.Length)" }
+            if ($files.Count -ne 1 -or $files[0].Name -notmatch "^$([regex]::Escape($packageId))\.\d") { throw "expected only the $packageId tool package" }
+            if (Test-Path 'Hosts/Mcp/Snip.Mcp/.mcp/server.json') {
+              $zip = [IO.Compression.ZipFile]::OpenRead($files[0].FullName)
+              try { if ($zip.Entries.FullName -notcontains '.mcp/server.json') { throw "$($files[0].Name) has no .mcp/server.json" } }
+              finally { $zip.Dispose() }
+            }
+          }
+          $files = @(Get-ChildItem (Join-Path $env:PACKAGES 'runtime') -Filter '*.nupkg')
+          $files | ForEach-Object { Write-Host "$($_.Name) $($_.Length)" }
+          if ($files.Count -ne 1 -or $files[0].Name -notlike "$packageId.$env:RID.*") { throw "expected only the $packageId.$env:RID package" }
+          $name = $files[0].Name
+          $binary = if ($env:RID -like 'win-*') { 'Snip.Mcp.exe' } else { 'Snip.Mcp' }
+          $zip = [IO.Compression.ZipFile]::OpenRead($files[0].FullName)
+          try {
+            $entry = $zip.Entries | Where-Object { $_.FullName -eq "tools/any/$env:RID/$binary" }
+            if (-not $entry) { throw "$name has no native tools/any/$env:RID/$binary" }
+            if ($zip.Entries | Where-Object { $_.FullName -eq "tools/any/$env:RID/Snip.Mcp.dll" }) { throw "$name holds Snip.Mcp.dll: it was not published native AOT" }
+            $native = Join-Path $env:RUNNER_TEMP $binary
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $native, $true)
+          }
+          finally { $zip.Dispose() }
+          ./.github/release/Test-McpServerBinary.ps1 -Path $native -ListTools
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snip-mcp-${{ matrix.os }}
+          path: snip-mcp-packages/**/*.nupkg
+          if-no-files-found: error
+
+  # The four quality gates (CLAUDE.md "Quality gates"): 100% line and branch coverage,
+  # complexity at most 10 and CRAP at most 30 for every member, measured as the coverage page
+  # measures them. The build's CA1502 counts complexity on the source and can pass a method the
+  # coverage report counts above 10, so these jobs are what keep the page green:
+  # Measure-CodeQuality.ps1 exits 1 when any member is outside a gate. Windows only, where the
+  # gates are measured, as gource.yml's coverage job does.
+  #
+  # The coverage is collected by three parallel shard jobs, each running a disjoint set of the
+  # *.UnitTests projects that Measure-CodeQuality.ps1 -Shard deals by their measured test-run
+  # time, and the quality job below scores them together. The shard count is the matrix below
+  # and -ShardCount; change both together.
+  quality-shard:
+    name: Quality gates shard ${{ matrix.shard }} of 3 (windows-latest)
+    needs: tested-tree
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' && !startsWith(github.head_ref, 'factory/merge-') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      # The test platform waits 90 s by default for each test run's coverage collector to
+      # connect. On a busy runner a run can miss it and abort, so its library measures as
+      # uncovered and the job fails with nothing wrong in the code.
+      VSTEST_CONNECTION_TIMEOUT: 600
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Collect coverage for shard ${{ matrix.shard }}
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File Measure-CodeQuality.ps1 -Shard ${{ matrix.shard }} -ShardCount 3 -ResultsDirectory "$env:RUNNER_TEMP\quality"
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quality-shard-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/quality/**/*.cobertura.xml
+            ${{ runner.temp }}/quality/shard-*.txt
+          if-no-files-found: error
+          retention-days: 3
+
+  # Keeps the name the factory and the audit office know (DarkFactory/CiWatch.ps1 files its
+  # failures): it fails when any shard failed or was cancelled, when the shards together did not
+  # run every test project once or left a gated library out, and when any member is outside a
+  # gate, with one ::error annotation per such member.
+  quality:
+    name: Quality gates (windows-latest)
+    needs: [tested-tree, quality-shard]
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' && !startsWith(github.head_ref, 'factory/merge-') }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      VSTEST_CONNECTION_TIMEOUT: 600
+    steps:
+      - name: Every shard succeeded
+        shell: pwsh
+        run: |
+          if ('${{ needs.quality-shard.result }}' -ne 'success') {
+            Write-Host "::error::A Quality gates shard did not succeed (result: ${{ needs.quality-shard.result }}); see the shard jobs."
+            exit 1
+          }
+
+      - uses: actions/checkout@v4
+
+      # For the recheck: a member short of coverage reruns the test projects that reach it.
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: quality-shard-*
+          path: ${{ runner.temp }}/quality
+
+      - name: Measure coverage, complexity and CRAP
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File Measure-CodeQuality.ps1 -FromShards -ResultsDirectory "$env:RUNNER_TEMP\quality" -JsonPath "$env:RUNNER_TEMP\coverage.json"
+          $code = $LASTEXITCODE
+          if (-not (Test-Path "$env:RUNNER_TEMP\coverage.json")) { throw 'Measure-CodeQuality.ps1 wrote no JSON' }
+          $data = Get-Content "$env:RUNNER_TEMP\coverage.json" -Raw | ConvertFrom-Json
+          foreach ($m in @($data.failing)) {
+            Write-Host "::error file=$($m.file.Replace('\', '/')),line=$($m.line)::$($m.member) is outside a gate: $($m.fails -join ', ')"
+          }
+          foreach ($name in @($data.missingLibraries)) {
+            Write-Host "::error::$name is a gated library that no shard measured"
+          }
+          exit $code
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: quality-coverage-json
+          path: ${{ runner.temp }}/coverage.json
+          if-no-files-found: ignore
+          retention-days: 7

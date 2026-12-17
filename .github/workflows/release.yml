@@ -1,0 +1,530 @@
+# Publishes the native-AOT `snip` binary for every supported platform and Snip's three NuGet
+# packages: Snippy.Snip (the .NET tool, command `snip`), Snippy.Snip.Mcp (the MCP server, command
+# `snip-mcp`) and Snippy.Snip.Api (the in-process API). Snippy.Snip and Snippy.Snip.Mcp each pack
+# as a tool package plus one runtime package per platform, packed on that platform's own OS:
+# native AOT, except Snippy.Snip's Windows runtime packages, which are managed so that their
+# install is snip.exe and not the batch file snip.cmd. Snippy.Snip.Api packs once,
+# platform-neutral. That is 15 packages: seven Snippy.Snip, seven Snippy.Snip.Mcp and one
+# Snippy.Snip.Api.
+#
+# resources.json (and ai-help.md, once snip answers --ai-help) are made by the describe job, for
+# the dry run too, and SHA256SUMS covers every archive and every .nupkg.
+#
+#   * Pushing a tag `v*` (e.g. v0.1.0) builds all six snip archives and the 15 `.nupkg` files,
+#     stamped with the tag's version, attaches them with SHA256SUMS and resources.json to a
+#     GitHub release of that name, and pushes the 15 `.nupkg` files to nuget.org through
+#     trusted publishing. A tag with a hyphen (v0.1.0-preview.1) makes a pre-release. Numbered
+#     tags and releases need the owner's say-so (CLAUDE.md), so this workflow never creates a
+#     numbered tag itself.
+#   * Every push to master (each shift-end merge, audit or gap merge) rebuilds the rolling
+#     pre-release `preview`: the old `preview` release and its tag are deleted and made again
+#     at the new commit, with packages stamped 0.1.0-rolling.<run number>. Moving that one tag
+#     is standing-authorized (CLAUDE.md). DOWNLOAD.md, install.sh and install.ps1 use
+#     releases/download/preview/<file>, so they always get the latest build without being
+#     edited. A newer push to master cancels an older one's build. The preview never reaches
+#     nuget.org.
+#   * Running it by hand (workflow_dispatch) builds the same files and uploads them as
+#     workflow artifacts only - a dry run that publishes nothing. A pull request that touches
+#     this file, a host project or the shared build settings gets the same dry run.
+#
+# Native AOT cannot cross-compile between operating systems, so each binary is built on a
+# runner of its own OS. Linux builds on Ubuntu 22.04 so the binary runs on glibc 2.35 and
+# newer. DOWNLOAD.md, install.sh and install.ps1 rely on the archive names below
+# (snip-<rid>.zip on Windows, snip-<rid>.tar.gz elsewhere); keep the four in step.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+    branches: [master]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - Hosts/Snip/Snip.Console/**
+      - Hosts/Mcp/Snip.Mcp/**
+      - Hosts/Api/Snip.Api/**
+      - .github/release/**
+      - Directory.Build.props
+      - global.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to master replaces the rolling build in progress; a tag's build always finishes.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/master' }}
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.rid }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: win-x64,     runner: windows-latest,    archive: zip }
+          - { rid: win-arm64,   runner: windows-11-arm,    archive: zip }
+          - { rid: linux-x64,   runner: ubuntu-22.04,      archive: tar.gz }
+          - { rid: linux-arm64, runner: ubuntu-22.04-arm,  archive: tar.gz }
+          - { rid: osx-x64,     runner: macos-latest,      archive: tar.gz }
+          - { rid: osx-arm64,   runner: macos-latest,      archive: tar.gz }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      PACKAGE: snip-${{ matrix.rid }}.${{ matrix.archive }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Work out the version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/heads/master ]]; then
+            echo "VERSION=0.1.0-rolling.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          fi
+
+      # The AOT linker finds MSVC through vswhere, which must be on PATH (Snip.Console.csproj).
+      - name: Put vswhere on PATH
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer" >> "$GITHUB_PATH"
+
+      - name: Install the native toolchain
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+
+      - name: Publish
+        shell: bash
+        run: dotnet publish Hosts/Snip/Snip.Console -c Release -r ${{ matrix.rid }} -p:Version="$VERSION" -o publish
+
+      # The binary must start and answer --version. osx-x64 is cross-built on an arm64 runner.
+      - name: Smoke test
+        if: matrix.rid != 'osx-x64'
+        shell: bash
+        run: |
+          answer=$(./publish/snip --version)
+          echo "$answer"
+          case "$answer" in snip\ *) ;; *) echo "::error::snip --version answered '$answer'"; exit 1 ;; esac
+
+      # The archive holds the binary, plus LICENSE.txt and README.md when the repository has them.
+      - name: Package
+        shell: bash
+        run: |
+          mkdir package
+          extras=""
+          for f in LICENSE.txt README.md; do
+            if [ -f "$f" ]; then cp "$f" package/; extras="$extras $f"; fi
+          done
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cp publish/snip.exe package/
+            (cd package && 7z a "../$PACKAGE" snip.exe $extras)
+          else
+            cp publish/snip package/
+            tar -czf "$PACKAGE" -C package snip $extras
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.PACKAGE }}
+          path: ${{ env.PACKAGE }}
+          if-no-files-found: error
+
+  # Snip.Mcp packs as a .NET tool of native-AOT binaries (PackageType McpServer, command
+  # snip-mcp): with -p:PublishAot=true, `dotnet pack` with no runtime makes the tool package that
+  # points at the six runtime packages, and `dotnet pack -r <rid>` makes each runtime's package. AOT cannot cross-compile between operating systems, so each
+  # runtime package is packed on a runner of its own OS, as the snip binaries are published above.
+  pack-mcp:
+    name: Pack Snip.Mcp ${{ matrix.rid }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: any,         runner: ubuntu-latest }
+          - { rid: win-x64,     runner: windows-latest }
+          - { rid: win-arm64,   runner: windows-11-arm }
+          - { rid: linux-x64,   runner: ubuntu-22.04 }
+          - { rid: linux-arm64, runner: ubuntu-22.04-arm }
+          - { rid: osx-x64,     runner: macos-latest }
+          - { rid: osx-arm64,   runner: macos-latest }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      RID: ${{ matrix.rid }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Work out the version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/heads/master ]]; then
+            echo "VERSION=0.1.0-rolling.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          fi
+
+      # When the project has a .mcp/server.json, a release packs a copy that says the release's
+      # version in both places.
+      - name: Stamp the version into server.json
+        if: hashFiles('Hosts/Mcp/Snip.Mcp/.mcp/server.json') != ''
+        shell: pwsh
+        run: |
+          $path = 'Hosts/Mcp/Snip.Mcp/.mcp/server.json'
+          $json = Get-Content $path -Raw
+          $json = $json -replace '("version":\s*)"[^"]*"', "`$1`"$env:VERSION`""
+          Set-Content $path $json -NoNewline
+
+      # The AOT linker finds MSVC through vswhere, which must be on PATH.
+      - name: Put vswhere on PATH
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer" >> "$GITHUB_PATH"
+
+      - name: Install the native toolchain
+        if: runner.os == 'Linux' && matrix.rid != 'any'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+
+      - name: Pack the tool package
+        if: matrix.rid == 'any'
+        shell: bash
+        run: dotnet pack Hosts/Mcp/Snip.Mcp -c Release -p:PublishAot=true -p:Version="$VERSION" -o snip-mcp-packages
+
+      - name: Pack the runtime package
+        if: matrix.rid != 'any'
+        shell: bash
+        run: dotnet pack Hosts/Mcp/Snip.Mcp -c Release -r "$RID" -p:PublishAot=true -p:Version="$VERSION" -o snip-mcp-packages
+
+      # The tool package carries .mcp/server.json at the release's version when the project has
+      # one; a runtime package carries its native binary, never Snip.Mcp.dll, and (where the
+      # runner can run it) that binary starts and answers as Test-McpServerBinary.ps1 requires.
+      - name: Check the package
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $files = @(Get-ChildItem snip-mcp-packages -Filter '*.nupkg')
+          $files | ForEach-Object { Write-Host "$($_.Name) $($_.Length)" }
+          $name = if ($env:RID -eq 'any') { "Snippy.Snip.Mcp.$env:VERSION.nupkg" } else { "Snippy.Snip.Mcp.$env:RID.$env:VERSION.nupkg" }
+          if ($files.Count -ne 1 -or $files[0].Name -ne $name) { throw "expected only $name" }
+          $zip = [IO.Compression.ZipFile]::OpenRead($files[0].FullName)
+          try {
+            if ($env:RID -eq 'any') {
+              if (-not (Test-Path 'Hosts/Mcp/Snip.Mcp/.mcp/server.json')) { return }
+              $entry = $zip.Entries | Where-Object { $_.FullName -eq '.mcp/server.json' }
+              if (-not $entry) { throw "$name has no .mcp/server.json" }
+              $reader = [IO.StreamReader]::new($entry.Open())
+              try { $server = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+              if ($server.version -ne $env:VERSION -or $server.packages[0].version -ne $env:VERSION) { throw "server.json does not say $env:VERSION" }
+              return
+            }
+            $binary = if ($env:RID -like 'win-*') { 'Snip.Mcp.exe' } else { 'Snip.Mcp' }
+            $entry = $zip.Entries | Where-Object { $_.FullName -eq "tools/any/$env:RID/$binary" }
+            if (-not $entry) { throw "$name has no native tools/any/$env:RID/$binary" }
+            if ($zip.Entries | Where-Object { $_.FullName -eq "tools/any/$env:RID/Snip.Mcp.dll" }) { throw "$name holds Snip.Mcp.dll: it was not published native AOT" }
+            $native = Join-Path $env:RUNNER_TEMP $binary
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $native, $true)
+          }
+          finally { $zip.Dispose() }
+          if ($env:RID -eq 'osx-x64') { return }
+          ./.github/release/Test-McpServerBinary.ps1 -Path $native
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snip-mcp-${{ matrix.rid }}
+          path: snip-mcp-packages/*.nupkg
+          if-no-files-found: error
+
+  # Snip.Console packs as the .NET tool Snippy.Snip, command `snip`, in the shape of pack-mcp: a
+  # plain `dotnet pack` makes the tool package that points at the six runtime packages, and
+  # `dotnet pack -r <rid>`, on a runner of that OS, makes each one: native AOT off Windows,
+  # managed on Windows. For a tool that holds an executable, `dotnet tool install` puts a batch
+  # file, snip.cmd, on PATH, and cmd.exe parses its arguments again (what follows an & runs as a
+  # command); for a tool that holds snip.dll and no snip.exe it puts a real snip.exe there. The
+  # Windows pack passes the managed settings on the command line so that holds whatever the
+  # project file says.
+  pack-tool:
+    name: Pack Snippy.Snip ${{ matrix.rid }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: any,         runner: ubuntu-latest }
+          - { rid: win-x64,     runner: windows-latest }
+          - { rid: win-arm64,   runner: windows-11-arm }
+          - { rid: linux-x64,   runner: ubuntu-22.04 }
+          - { rid: linux-arm64, runner: ubuntu-22.04-arm }
+          - { rid: osx-x64,     runner: macos-latest }
+          - { rid: osx-arm64,   runner: macos-latest }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      RID: ${{ matrix.rid }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Work out the version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/heads/master ]]; then
+            echo "VERSION=0.1.0-rolling.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          fi
+
+      # The AOT linker finds MSVC through vswhere, which must be on PATH (Snip.Console.csproj).
+      - name: Put vswhere on PATH
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer" >> "$GITHUB_PATH"
+
+      - name: Install the native toolchain
+        if: runner.os == 'Linux' && matrix.rid != 'any'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+
+      - name: Pack the tool package
+        if: matrix.rid == 'any'
+        shell: bash
+        run: dotnet pack Hosts/Snip/Snip.Console -c Release -p:PublishAot=true -p:Version="$VERSION" -o snip-tool-packages
+
+      - name: Pack the runtime package
+        if: matrix.rid != 'any'
+        shell: bash
+        run: |
+          managed=""
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            managed="-p:PublishAot=false -p:SelfContained=false -p:UseAppHost=false -p:RollForward=Major"
+          fi
+          dotnet pack Hosts/Snip/Snip.Console -c Release -r "$RID" -p:Version="$VERSION" $managed -o snip-tool-packages
+
+      # Every package names its runtime's settings; the tool package names the command `snip`; a
+      # runtime package off Windows carries its native binary, never snip.dll, and (where the runner
+      # can run it) that binary answers --version with no .NET runtime to be found. A Windows one
+      # carries snip.dll and never snip.exe, or the install would be a batch file.
+      - name: Check the package
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $files = @(Get-ChildItem snip-tool-packages -Filter '*.nupkg')
+          $files | ForEach-Object { Write-Host "$($_.Name) $($_.Length)" }
+          $name = if ($env:RID -eq 'any') { "Snippy.Snip.$env:VERSION.nupkg" } else { "Snippy.Snip.$env:RID.$env:VERSION.nupkg" }
+          if ($files.Count -ne 1 -or $files[0].Name -ne $name) { throw "expected only $name" }
+          $zip = [IO.Compression.ZipFile]::OpenRead($files[0].FullName)
+          try {
+            $folder = if ($env:RID -like 'win-*') { "tools/net10.0/$env:RID" } else { "tools/any/$env:RID" }
+            $entry = $zip.Entries | Where-Object { $_.FullName -eq "$folder/DotnetToolSettings.xml" }
+            if (-not $entry) { throw "$name has no $folder/DotnetToolSettings.xml" }
+            $reader = [IO.StreamReader]::new($entry.Open())
+            try { [xml]$settings = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            if ($settings.DotNetCliTool.Commands.Command.Name -cne 'snip') { throw "$name does not name the command snip" }
+            if ($env:RID -eq 'any') { return }
+            if ($env:RID -like 'win-*') {
+              if ($settings.DotNetCliTool.Commands.Command.Runner -cne 'dotnet') { throw "$name is not run by dotnet: its install would be snip.cmd" }
+              if ($zip.Entries | Where-Object { $_.Name -eq 'snip.exe' }) { throw "$name holds snip.exe: its install would be snip.cmd" }
+              return
+            }
+            $binary = 'snip'
+            $entry = $zip.Entries | Where-Object { $_.FullName -eq "tools/any/$env:RID/$binary" }
+            if (-not $entry) { throw "$name has no native tools/any/$env:RID/$binary" }
+            if ($zip.Entries | Where-Object { $_.FullName -eq "tools/any/$env:RID/snip.dll" }) { throw "$name holds snip.dll: it was not published native AOT" }
+            $native = Join-Path $env:RUNNER_TEMP $binary
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $native, $true)
+          }
+          finally { $zip.Dispose() }
+          if ($env:RID -eq 'osx-x64') { return }
+          if (-not $IsWindows) { chmod +x $native }
+          $env:DOTNET_ROOT = Join-Path $env:RUNNER_TEMP 'no-dotnet-runtime'
+          $answer = & $native --version
+          $answer | Write-Host
+          if ($LASTEXITCODE -ne 0 -or "$answer" -notlike 'snip *') { throw "$binary did not answer --version" }
+
+      # The tool package is packed here too, into a folder of its own, because an install needs both.
+      - name: Install the Windows tool and check its arguments arrive unchanged
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'snip-tool-source'
+          dotnet pack Hosts/Snip/Snip.Console -c Release -p:PublishAot=true -p:Version="$env:VERSION" -o $source
+          if ($LASTEXITCODE -ne 0) { throw 'the tool package did not pack' }
+          Copy-Item snip-tool-packages/*.nupkg $source
+          ./.github/release/Test-WindowsToolInstall.ps1 -PackageDirectory $source -Version $env:VERSION
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snip-tool-${{ matrix.rid }}
+          path: snip-tool-packages/*.nupkg
+          if-no-files-found: error
+
+  # Snip.Api is a plain managed library, so it packs once as a platform-neutral .nupkg that
+  # bundles the Snip libraries it references. No AOT, no runtime packages.
+  pack-libraries:
+    name: Pack Snippy.Snip.Api
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Work out the version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/heads/master ]]; then
+            echo "VERSION=0.1.0-rolling.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Pack
+        run: |
+          dotnet pack Hosts/Api/Snip.Api -c Release -p:Version="$VERSION" -p:BundledProjectReferencesPrivateAssets=all -o snip-library-packages
+          ls snip-library-packages
+          [ -f "snip-library-packages/Snippy.Snip.Api.$VERSION.nupkg" ] || { echo "::error::no Snippy.Snip.Api.$VERSION.nupkg"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snip-library-packages
+          path: snip-library-packages/*.nupkg
+          if-no-files-found: error
+
+  # Lists the release's files in resources.json and, once snip answers `--ai-help all`, saves
+  # that help for AI agents as ai-help.md, from the linux-x64 build of this run. Runs for the dry
+  # run too, so a pull request or a manual run shows the files as artifacts; a self-check fails
+  # the run when resources.json and the files disagree, or ai-help.md is not what that build's
+  # `--ai-help all` prints.
+  # The format of resources.json is documented in .github/release/New-ResourcesJson.ps1.
+  describe:
+    name: Describe the release files
+    needs: [publish, pack-mcp, pack-tool, pack-libraries]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum snip-* *.nupkg > SHA256SUMS && cat SHA256SUMS
+
+      # Until snip implements --ai-help it answers "unknown command" and exits non-zero; the
+      # release then carries no ai-help.md rather than an error message.
+      - name: Save the help for AI agents
+        run: |
+          mkdir linux-x64-snip
+          tar -xzf dist/snip-linux-x64.tar.gz -C linux-x64-snip
+          if linux-x64-snip/snip --ai-help all > "$RUNNER_TEMP/ai-help.md"; then
+            mv "$RUNNER_TEMP/ai-help.md" dist/ai-help.md
+            wc -c dist/ai-help.md
+          else
+            echo "::notice::snip --ai-help all is not implemented yet; the release has no ai-help.md."
+          fi
+
+      - name: Write resources.json
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like 'refs/tags/v*') { $version = $env:GITHUB_REF_NAME.Substring(1); $tag = $env:GITHUB_REF_NAME }
+          elseif ($env:GITHUB_REF -eq 'refs/heads/master') { $version = "0.1.0-rolling.$env:GITHUB_RUN_NUMBER"; $tag = 'preview' }
+          else { $version = "0.0.0-dev.$env:GITHUB_RUN_NUMBER"; $tag = 'preview' }
+          ./.github/release/New-ResourcesJson.ps1 -DistDirectory dist -Version $version -Commit $env:GITHUB_SHA -Repository $env:GITHUB_REPOSITORY -Tag $tag
+          Get-Content dist/resources.json
+
+      - name: Check resources.json against the files
+        shell: pwsh
+        run: ./.github/release/Test-ResourcesJson.ps1 -DistDirectory dist -SnipPath "$PWD/linux-x64-snip/snip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-description
+          path: |
+            dist/SHA256SUMS
+            dist/resources.json
+            dist/ai-help.md
+          if-no-files-found: warn
+
+  release:
+    name: Create the GitHub release
+    needs: [describe]
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write   # nuget.org trusted publishing exchanges this token for a short-lived key
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/heads/master ]]; then
+            # The rolling preview: drop the old one and its tag, then make it again here.
+            gh release delete preview --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+            gh release create preview dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+              --title "Latest build (rolling preview)" \
+              --notes "The latest build of master, ${GITHUB_SHA:0:9}, made $(date -u +%Y-%m-%dT%H:%MZ), version 0.1.0-rolling.${GITHUB_RUN_NUMBER}. It is rebuilt on every merge to master; numbered releases are kept separately. The snip subcommands are not yet ported (each answers 'not yet ported' and exits 2), and the snip-mcp server is not yet implemented."
+            exit 0
+          fi
+          # A rerun of a tag's job (say, after the nuget.org push failed) finds its release made
+          # already: it keeps that release and goes on to the push rather than failing here.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME exists already; kept as it is."
+            exit 0
+          fi
+          flags=(--generate-notes --title "$GITHUB_REF_NAME")
+          [[ "$GITHUB_REF_NAME" == *-* ]] && flags+=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" "${flags[@]}"
+
+      # Pushes every package of a numbered tag to nuget.org through trusted publishing: a
+      # nuget.org trusted publishing policy for this repository (StewartScottRogers/Snip) and
+      # workflow file (release.yml) lets NuGet/login trade the job's OIDC token for a key that
+      # lasts one hour, so no API key is stored. NuGet/login is given the nuget.org user name of
+      # the policy's creator, from the repository variable NUGET_USER (StewartRogers86 when it
+      # is unset). The rolling preview never reaches nuget.org. --skip-duplicate lets a rerun of
+      # a tag's release job succeed once the packages are up.
+      - name: Log in to nuget.org
+        if: startsWith(github.ref, 'refs/tags/v')
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER || 'StewartRogers86' }}
+
+      - name: Push the packages to nuget.org
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: dist
+        env:
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          shopt -s nullglob
+          packages=(*".$version.nupkg")
+          if [ ${#packages[@]} -ne 15 ]; then echo "::error::expected 15 packages at $version, found ${#packages[@]}: ${packages[*]}"; exit 1; fi
+          for package in "${packages[@]}"; do
+            dotnet nuget push "$package" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          done

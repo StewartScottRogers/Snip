@@ -1,0 +1,184 @@
+# Runs the tests marked TestCategory("Integration") - real disk trees beyond a temporary
+# directory, child processes such as the pinned upstream binaries the differential tests compare
+# against, the operating system - on Windows, Linux and macOS, and reports them in the run's
+# summary and on the README's Integration tests badge. Integration failures never fail the run
+# until INTEGRATION_FAILURES_FAIL_THE_RUN below is changed.
+#
+# It also runs the tests marked TestCategory("LongRunning") - slow, pure-computation tests that
+# the fast run skips unless SNIP_RUN_LONG_RUNNING_TESTS is 1 - and reports them with the
+# Integration results.
+#
+# It is a workflow of its own, not a job in ci.yml, because these tests take far longer than the
+# fast tests: inside CI they would hold every CI run, and the dark factory's merge to master that
+# waits on it. Its result does not count towards the CI workflow, so nothing here can block a merge.
+#
+# On work/dark-factory, where lanes push every few minutes, runs queue rather than cancel: the
+# run in progress always finishes, and only the newest waiting push runs next, so the badge
+# keeps updating.
+name: Integration tests
+
+on:
+  push:
+    # The same branches CI skips: factory/* holds lanes' partial work, gource and board hold
+    # no code to build.
+    branches-ignore: [gource, board, 'factory/**']
+  pull_request:
+  workflow_dispatch:
+
+# Write, for the results published to the gource branch on a push to work/dark-factory; no
+# other step pushes anything.
+permissions:
+  contents: write
+
+env:
+  # The owner's switch. 'false': a failing Integration test is listed in the job
+  # summary and on the README badge, but the run stays green. 'true': it fails the run (a
+  # red Integration tests run; to block merges with it, also make it a required check).
+  INTEGRATION_FAILURES_FAIL_THE_RUN: 'false'
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # As ci.yml's tested-tree: a push to master whose merge commit holds the very tree of a parent
+  # that an Integration tests push run already finished green on (the shift-end merge, an audit
+  # or gap merge that had master merged in) runs no Integration job. It also runs for a merge
+  # pushed to work/dark-factory (head commit message "Merge "), and on both branches it accepts
+  # an earlier Integration tests push run on the head commit itself that has passed or is still
+  # going, and a parent's run still in progress, since these runs never fail and a running one is
+  # never cancelled. Only an earlier run counts, so of two runs on one commit the first always
+  # runs. A skipped work/dark-factory run publishes no badge results; the next one does. On every
+  # other push and pull request this job is skipped and adds no wait.
+  tested-tree:
+    name: Tree already tested
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || (github.ref == 'refs/heads/work/dark-factory' && startsWith(github.event.head_commit.message, 'Merge ')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tested: ${{ steps.find.outputs.tested }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Find an Integration tests push run on the head commit or a parent with the same tree
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(git rev-parse HEAD)
+          tree=$(git rev-parse 'HEAD^{tree}')
+          tested=false
+          for commit in $(git rev-list --parents -n 1 HEAD); do
+            [ "$(git rev-parse "$commit^{tree}")" = "$tree" ] || continue
+            # Earlier runs only. On the head commit: passed, or queued or running. On a parent:
+            # passed or running (a queued one may yet be replaced by a newer push).
+            if [ "$commit" = "$head" ]; then
+              filter='.conclusion == "success" or .status != "completed"'
+            else
+              filter='.conclusion == "success" or .status == "in_progress"'
+            fi
+            found=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/integration.yml/runs?head_sha=$commit&event=push" \
+              --jq "[.workflow_runs[] | select(.id < $GITHUB_RUN_ID) | select($filter)] | length")
+            if [ "${found:-0}" -gt 0 ]; then
+              echo "Tree $tree is $commit's, whose Integration tests push run has passed or is running; skipping the Integration jobs."
+              tested=true
+              break
+            fi
+          done
+          [ "$tested" = true ] || echo "Neither the head commit nor a parent with tree $tree has such an Integration tests push run; running every job."
+          echo "tested=$tested" >> "$GITHUB_OUTPUT"
+
+  integration:
+    name: Integration tests (${{ matrix.os }})
+    needs: tested-tree
+    # Not on the shift-end merge's pull request (head factory/merge-<stamp>): its head commit's
+    # push run on work/dark-factory has run these tests and master's push run runs them on the
+    # merge commit. Nor when tested-tree found the tree already tested.
+    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' && !startsWith(github.head_ref, 'factory/merge-') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 270
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # A build failure is CI's to report; here it only means there are no results.
+      - name: Build
+        id: build
+        continue-on-error: true
+        run: dotnet build -c Release
+
+      # With continue-on-error, a failing or timed-out test run leaves the job green; the
+      # last step alone decides whether it fails the run.
+      - name: Integration tests
+        id: integration
+        if: ${{ steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 120
+        run: dotnet test -c Release --no-build --filter "TestCategory=Integration" --logger trx --results-directory "${{ runner.temp }}/integration-results"
+
+      # The long-running tests, in the same results directory so the report below counts them
+      # with the Integration tests.
+      - name: Long-running tests
+        id: longrunning
+        if: ${{ steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 120
+        env:
+          SNIP_RUN_LONG_RUNNING_TESTS: '1'
+        run: dotnet test -c Release --no-build --filter "TestCategory=LongRunning" --logger trx --results-directory "${{ runner.temp }}/integration-results"
+
+      - name: Report Integration tests
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./.github/integration/Write-IntegrationTestSummary.ps1 -ResultsDirectory "${{ runner.temp }}/integration-results" -Platform '${{ runner.os }}' -JsonPath "${{ runner.temp }}/integration.json"
+
+      # Each platform commits its own <platform>.json onto the gource branch without force and
+      # redraws the badge from all three, as gource.yml's coverage job does with coverage/;
+      # gource.yml's render job carries integration/ into its force-pushed commit. A
+      # publishing failure only leaves the badge stale, so it never fails the job.
+      - name: Publish results to the gource branch
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
+        continue-on-error: true
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $url = "https://x-access-token:$env:GITHUB_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
+          git ls-remote --exit-code --heads $url gource *> $null
+          if ($LASTEXITCODE -eq 2) { Write-Host '::notice::no gource branch yet (gource.yml makes it on its first render); results not published.'; exit 0 }
+          $platform = '${{ runner.os }}'.ToLowerInvariant()
+          foreach ($try in 1..5) {
+            $dir = Join-Path $env:RUNNER_TEMP "site-$try"
+            # Sparse and blob-less: the branch also holds hundreds of MB of video this step never needs.
+            git clone -q --depth 1 --filter=blob:none --sparse --branch gource $url $dir
+            if ($LASTEXITCODE -ne 0) { throw 'no gource branch to publish onto' }
+            git -C $dir sparse-checkout set integration
+            $target = Join-Path $dir 'integration'
+            New-Item -ItemType Directory -Force $target | Out-Null
+            Copy-Item (Join-Path $env:RUNNER_TEMP 'integration.json') (Join-Path $target "$platform.json")
+            ./.github/integration/Write-IntegrationTestBadge.ps1 -Directory $target
+            git -C $dir config user.name 'github-actions[bot]'
+            git -C $dir config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git -C $dir add integration
+            git -C $dir commit -q -m "chore(integration): $platform results $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mmZ'))"
+            git -C $dir push -q origin gource
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds (5 * $try)
+          }
+          throw 'push to gource kept being refused'
+
+      - name: Fail the run when Integration failures are switched on
+        if: ${{ !cancelled() && env.INTEGRATION_FAILURES_FAIL_THE_RUN == 'true' && (steps.integration.outcome != 'success' || steps.longrunning.outcome != 'success') }}
+        run: exit 1

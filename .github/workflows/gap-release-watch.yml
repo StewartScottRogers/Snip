@@ -1,0 +1,282 @@
+# Watches the ten upstream repositories Snip ports (fd, ripgrep, fzf, duff, gdu, eza, bat,
+# csvkit, jq and Miller, as pinned in UpstreamVersions.json) for new releases, and records each
+# new release's gaps on the gap branch.
+#
+# Triggers:
+#   * schedule          - weekly, Monday 06:41 UTC. A scheduled run uses the copy of this
+#                         file on master, so the weekly watch only takes effect once this file
+#                         is merged there.
+#   * workflow_dispatch - by hand. The optional `upstream` and `version` inputs (for example
+#                         jq and 1.8.3) force a diff of that upstream against that release even
+#                         when it is not newer than the last one recorded.
+#   * push              - to work/dark-factory, only when this file changes: a dry run that
+#                         does steps 2 and 3 on the pushed commit itself (step 1 only says
+#                         what it would do, because master may not have Gap/ yet) and prints
+#                         what steps 4 to 6 would do, with no commit and no push. It is how
+#                         GitHub validates the file before it reaches master.
+#
+# Steps:
+#   1. Check out the repository, take origin/gap (or create gap from origin/master when it
+#      does not exist) and merge origin/master into it, so the Gap/Tools scripts and the
+#      inventories are current.
+#   2. For each upstream in UpstreamVersions.json, read its repository's latest release tag
+#      (releases/latest, which skips pre-releases) and turn it into a version: the leading
+#      letters and punctuation go, so v10.5.2 and jq-1.8.2 become 10.5.2 and 1.8.2. An upstream
+#      with no GitHub release is reported and skipped.
+#   3. Compare it, as numbers ([version], so 0.10.0 is above 0.9.0), with the version recorded
+#      for that upstream in Gap/Baselines/newest.json, or else its pinned version in
+#      UpstreamVersions.json. No upstream newer and no inputs: print "no new upstream release"
+#      and stop.
+#   4. For each newer release, Gap/Tools/Compare-UpstreamReleases.ps1 -Upstream <name>
+#      -To <version> diffs it against the pinned one; Gap/Tools/Write-GapFindings.ps1
+#      -ReleaseDiff turns the diff into `scope: newest` findings; Gap/Baselines/newest.json
+#      records each upstream's version, tag, publish date and check time.
+#   5. Commit Gap/ as "gap: <upstream> <version> released, <n> new gaps" (every new release
+#      named) and push gap, without force, three tries.
+#   6. Gap/Tools/Export-GapDashboardData.ps1 writes the dashboard data, published as
+#      gaps/data.json on the gource branch the way gource.yml's board-page job publishes
+#      board/index.html (sparse, blob-less clone, no force, three tries, skipped when only the
+#      "generated" stamp differs), then a Pages build is requested. A push made with
+#      GITHUB_TOKEN starts no workflow run and no Pages build, so the push to gap in step 5
+#      does not start gource.yml's gaps-page job: this workflow publishes the data itself.
+#
+# It runs in concurrency group gource-gaps, the same as gource.yml's gaps-page job, so the
+# two never push gaps/ at once. It never opens a pull request and never force-pushes; gap
+# reaches master through the pull request an interactive gap analysis run opens. A ::notice::
+# line names each new release and the count of new gaps in the run's summary.
+name: Gap release watch
+
+on:
+  schedule:
+    - cron: '41 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      upstream:
+        description: 'Upstream to diff (a key of UpstreamVersions.json, for example jq); empty means every upstream, only where a release is new'
+        required: false
+        default: ''
+      version:
+        description: 'Release of that upstream to diff against the pinned one (for example 1.8.3); empty means its latest release'
+        required: false
+        default: ''
+  push:
+    branches: [work/dark-factory]
+    paths: [.github/workflows/gap-release-watch.yml]
+
+permissions:
+  actions: write
+  contents: write
+  pages: write
+
+concurrency:
+  group: gource-gaps
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      DRY_RUN: ${{ github.event_name == 'push' }}
+      FORCED_UPSTREAM: ${{ github.event.inputs.upstream }}
+      FORCED_VERSION: ${{ github.event.inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Step 1: gap, current with master.
+      - name: Bring the gap branch up to date with master
+        run: |
+          if ($env:DRY_RUN -eq 'true') {
+            # A dry run validates the pushed commit's own Gap/ files: master (and so a gap
+            # branch made from it) may not have them yet.
+            Write-Output 'dry run: would bring gap up to date with origin/master; staying on the pushed commit'
+            exit 0
+          }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --quiet origin master
+          git fetch --quiet origin gap 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            git checkout -q -B gap origin/gap
+          } else {
+            Write-Output 'no gap branch yet; creating it from origin/master'
+            git checkout -q -B gap origin/master
+          }
+          git merge --no-edit -q origin/master
+          if ($LASTEXITCODE -ne 0) { throw 'merging origin/master into gap failed' }
+          exit 0
+
+      # Steps 2 and 3: each upstream's latest release, compared as a number with the one recorded.
+      - name: Decide whether any upstream has a new release
+        id: decide
+        run: |
+          function ConvertTo-Version([string] $Tag) {
+            $match = [regex]::Match($Tag, '\d+(\.\d+)*')
+            if (-not $match.Success) { return $null }
+            $text = $match.Value
+            if ($text -notmatch '\.') { $text += '.0' }
+            return $text
+          }
+          $pinned = (Get-Content -Raw UpstreamVersions.json | ConvertFrom-Json).upstreams
+          $newestPath = 'Gap/Baselines/newest.json'
+          $newest = if (Test-Path $newestPath) { (Get-Content -Raw $newestPath | ConvertFrom-Json).upstreams } else { $null }
+          if ($env:FORCED_UPSTREAM -and -not $pinned.($env:FORCED_UPSTREAM)) { throw "'$env:FORCED_UPSTREAM' is not an upstream in UpstreamVersions.json" }
+          $releases = @()
+          foreach ($entry in $pinned.PSObject.Properties) {
+            $name = $entry.Name
+            if ($env:FORCED_UPSTREAM -and $name -ne $env:FORCED_UPSTREAM) { continue }
+            $repository = ([uri]$entry.Value.repository).AbsolutePath.Trim('/')
+            if ($env:FORCED_UPSTREAM -and $env:FORCED_VERSION) {
+              $tag = $env:FORCED_VERSION.Trim()
+            } else {
+              $tag = gh api "repos/$repository/releases/latest" --jq .tag_name 2>$null
+              if ($LASTEXITCODE -ne 0 -or -not $tag) { Write-Output "::warning::$name ($repository) has no GitHub release to read; skipped"; $global:LASTEXITCODE = 0; continue }
+              $tag = $tag.Trim()
+            }
+            $version = ConvertTo-Version $tag
+            if (-not $version) { Write-Output "::warning::$name's tag '$tag' holds no version number; skipped"; continue }
+            $recordedTag = if ($newest -and $newest.$name) { $newest.$name.version } else { $entry.Value.version }
+            $recorded = ConvertTo-Version $recordedTag
+            $isNewer = [version]$version -gt [version]$recorded
+            Write-Output "${name}: latest $version ($tag), recorded $recorded, newer: $isNewer"
+            if (-not $isNewer -and -not $env:FORCED_UPSTREAM) { continue }
+            $published = gh api "repos/$repository/releases/tags/$tag" --jq .published_at 2>$null
+            if ($LASTEXITCODE -ne 0) { $published = ''; $global:LASTEXITCODE = 0 }
+            $releases += [ordered]@{ upstream = $name; version = $version; tag = $tag; published = "$published".Trim() }
+          }
+          if ($releases.Count -eq 0) {
+            Write-Output 'no new upstream release'
+            "run=no" >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          $file = Join-Path $env:RUNNER_TEMP 'new-releases.json'
+          ConvertTo-Json -InputObject @($releases) -Depth 3 | Set-Content -LiteralPath $file -Encoding utf8NoBOM
+          "run=yes" >> $env:GITHUB_OUTPUT
+          "releases=$file" >> $env:GITHUB_OUTPUT
+          "names=$(@($releases | ForEach-Object { "$($_.upstream) $($_.version)" }) -join ', ')" >> $env:GITHUB_OUTPUT
+          exit 0
+
+      - name: Print what a real run would do (dry run)
+        if: steps.decide.outputs.run == 'yes' && env.DRY_RUN == 'true'
+        env:
+          RELEASES: ${{ steps.decide.outputs.releases }}
+        run: |
+          foreach ($release in @(Get-Content -Raw $env:RELEASES | ConvertFrom-Json)) {
+            Write-Output "dry run: would run Gap/Tools/Compare-UpstreamReleases.ps1 -Upstream $($release.upstream) -To $($release.version)"
+            Write-Output "dry run: would run Gap/Tools/Write-GapFindings.ps1 -RunDirectory <temp> -Stamp <UTC yyyy-MM-dd_HHmm> -ReleaseDiff <temp>/measurements/release-$($release.upstream)-$($release.version).json"
+            Write-Output "::notice::dry run: $($release.upstream) $($release.version) would be diffed against the pinned release"
+          }
+          Write-Output 'dry run: would write Gap/Baselines/newest.json'
+          Write-Output "dry run: would commit Gap/ as 'gap: ${{ steps.decide.outputs.names }} released, <n> new gaps' and push gap without force"
+          Write-Output 'dry run: would run Gap/Tools/Export-GapDashboardData.ps1 and publish gaps/data.json on gource, then request a Pages build'
+
+      # Step 4: diff each new release, write its findings, record it as the newest.
+      - name: Diff the releases and write their gaps
+        id: diff
+        if: steps.decide.outputs.run == 'yes' && env.DRY_RUN != 'true'
+        env:
+          RELEASES: ${{ steps.decide.outputs.releases }}
+        run: |
+          $now = (Get-Date).ToUniversalTime()
+          $stamp = $now.ToString('yyyy-MM-dd_HHmm')
+          $run = Join-Path $env:RUNNER_TEMP "gap-release-$stamp"
+          $measurements = Join-Path $run 'measurements'
+          New-Item -ItemType Directory -Force $measurements | Out-Null
+          $newestPath = Join-Path $PWD 'Gap/Baselines/newest.json'
+          $recorded = [ordered]@{}
+          if (Test-Path $newestPath) {
+            foreach ($entry in (Get-Content -Raw $newestPath | ConvertFrom-Json).upstreams.PSObject.Properties) { $recorded[$entry.Name] = $entry.Value }
+          }
+          $count = 0
+          foreach ($release in @(Get-Content -Raw $env:RELEASES | ConvertFrom-Json)) {
+            $diff = Join-Path $measurements "release-$($release.upstream)-$($release.version).json"
+            ./Gap/Tools/Compare-UpstreamReleases.ps1 -Upstream $release.upstream -To $release.version -OutFile $diff
+            if (-not (Test-Path $diff)) { throw "Compare-UpstreamReleases.ps1 wrote no release diff for $($release.upstream) $($release.version)" }
+            $summary = ./Gap/Tools/Write-GapFindings.ps1 -RunDirectory $run -Stamp $stamp -ReleaseDiff $diff
+            $summary | Write-Output
+            $match = [regex]::Match(($summary -join "`n"), ': (\d+) new,')
+            if ($match.Success) { $count += [int]$match.Groups[1].Value }
+            $recorded[$release.upstream] = [ordered]@{
+              version = $release.version
+              tag = $release.tag
+              published = $release.published
+              checked = $now.ToString('yyyy-MM-ddTHH:mm:ssZ')
+            }
+          }
+          New-Item -ItemType Directory -Force (Split-Path $newestPath) | Out-Null
+          [System.IO.File]::WriteAllText($newestPath, ((ConvertTo-Json -InputObject ([ordered]@{ upstreams = $recorded }) -Depth 4) + "`n"))
+          "count=$count" >> $env:GITHUB_OUTPUT
+          exit 0
+
+      # Step 5: commit Gap/ and push gap, without force.
+      - name: Commit and push the gap branch
+        if: steps.decide.outputs.run == 'yes' && env.DRY_RUN != 'true'
+        env:
+          NAMES: ${{ steps.decide.outputs.names }}
+          COUNT: ${{ steps.diff.outputs.count }}
+        run: |
+          git add Gap
+          git commit -q -m "gap: $env:NAMES released, $env:COUNT new gaps"
+          if ($LASTEXITCODE -ne 0) { throw 'nothing to commit under Gap/' }
+          foreach ($try in 1..3) {
+            git push -q origin HEAD:refs/heads/gap
+            if ($LASTEXITCODE -eq 0) {
+              Write-Output "::notice::$env:NAMES released: $env:COUNT new gaps"
+              # A push made with GITHUB_TOKEN starts no workflow, so the gap pull request would
+              # have no checks and could not be merged: start CI on gap by hand.
+              gh workflow run CI --ref gap
+              if ($LASTEXITCODE -ne 0) { Write-Output '::warning::could not start CI on gap; run gh workflow run CI --ref gap' }
+              exit 0
+            }
+            git fetch --quiet origin gap
+            git merge --no-edit -q origin/gap
+            if ($LASTEXITCODE -ne 0) { throw 'merging the gap branch that moved meanwhile failed' }
+          }
+          throw 'push to gap kept being refused'
+
+      # Step 6: publish the dashboard data onto gource, without force, and ask for Pages.
+      - name: Publish the dashboard data to the gource branch
+        id: publish
+        if: steps.decide.outputs.run == 'yes' && env.DRY_RUN != 'true'
+        shell: bash
+        run: |
+          source="$RUNNER_TEMP/gaps-data/data.json"
+          pwsh -NoProfile -File Gap/Tools/Export-GapDashboardData.ps1 -OutFile "$source"
+          url="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          target=gaps/data.json
+          for try in 1 2 3; do
+            dir="$RUNNER_TEMP/gaps-$try"
+            # Sparse and blob-less: the branch also holds hundreds of MB of video this job never needs.
+            git clone -q --depth 1 --filter=blob:none --sparse --branch gource "$url" "$dir" \
+              || { echo '::notice::no gource branch to publish onto yet (gource.yml makes it on its first render)'; exit 0; }
+            git -C "$dir" sparse-checkout set gaps
+            # data.json differs on every export in its "generated" stamp alone.
+            if [ -f "$dir/$target" ] && cmp -s <(grep -v '"generated"' "$source") <(grep -v '"generated"' "$dir/$target"); then
+              echo "$target on gource is already this file; nothing to publish"
+              exit 0
+            fi
+            mkdir -p "$dir/gaps"
+            cp "$source" "$dir/$target"
+            git -C "$dir" config user.name 'github-actions[bot]'
+            git -C "$dir" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git -C "$dir" add "$target"
+            git -C "$dir" commit -q -m "chore(gaps): data.json $(date -u +%Y-%m-%dT%H:%MZ)"
+            if git -C "$dir" push -q origin gource; then
+              echo "published=yes" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo 'push to gource kept being refused'
+          exit 1
+
+      - name: Rebuild GitHub Pages
+        if: steps.publish.outputs.published == 'yes'
+        shell: bash
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" --silent
