@@ -221,6 +221,7 @@
     <Project Path="Shared/Ignore/Snip.Ignore.UnitTests/Snip.Ignore.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Shared/Walk/">
+    <Project Path="Shared/Walk/Snip.Walk.IntegrationTests/Snip.Walk.IntegrationTests.csproj" />
     <Project Path="Shared/Walk/Snip.Walk.UnitLibrary/Snip.Walk.UnitLibrary.csproj" />
     <Project Path="Shared/Walk/Snip.Walk.UnitTests/Snip.Walk.UnitTests.csproj" />
   </Folder>
