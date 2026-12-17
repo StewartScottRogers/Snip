@@ -1,4 +1,4 @@
-# ADR-0025 — fd's --exec-batch, --batch-size and --threads parse as fd 10.5.2's clap rules do
+# ADR-0027 — fd's --exec-batch, --batch-size and --threads parse as fd 10.5.2's clap rules do
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
