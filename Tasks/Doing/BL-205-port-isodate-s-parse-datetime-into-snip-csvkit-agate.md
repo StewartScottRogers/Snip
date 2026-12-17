@@ -31,3 +31,4 @@ agate's DateTime.cast falls back to isodate.parse_datetime when parsedatetime do
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 24225264 c2d84f2d abfc4037.
