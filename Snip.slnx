@@ -51,6 +51,9 @@
   <Folder Name="/Conformance/Fd/">
     <Project Path="Conformance/Fd/Snip.Conformance.Fd.IntegrationTests/Snip.Conformance.Fd.IntegrationTests.csproj" />
   </Folder>
+  <Folder Name="/Conformance/Fzf/">
+    <Project Path="Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Snip.Conformance.Fzf.IntegrationTests.csproj" />
+  </Folder>
   <Folder Name="/Conformance/Harness/">
     <Project Path="Conformance/Harness/Snip.Conformance.IntegrationTests/Snip.Conformance.IntegrationTests.csproj" />
     <Project Path="Conformance/Harness/Snip.Conformance.UnitLibrary/Snip.Conformance.UnitLibrary.csproj" />
