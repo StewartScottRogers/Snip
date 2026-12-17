@@ -30,3 +30,4 @@ Ports Calendar.parseDate (393-481), parseDateText (482-550), _CalculateDOWDelta 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: cfb833ef abfc4037.
