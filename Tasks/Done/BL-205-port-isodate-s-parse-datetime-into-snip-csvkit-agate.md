@@ -8,7 +8,7 @@ depends-on: [BL-202]
 touches: [Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/IsoDate, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/IsoDate]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-205 — Port isodate's parse_datetime into Snip.Csvkit.Agate
 
@@ -22,13 +22,19 @@ agate's DateTime.cast falls back to isodate.parse_datetime when parsedatetime do
 
 ## Acceptance criteria
 
-- [ ] isodate's licence and pinned release are recorded in an ADR and in Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/IsoDate/README.md before its source is read.
-- [ ] Unit tests pin parse_datetime for basic and extended dates and times, week and ordinal dates, fractional seconds, Z and offset zones, and the error for a value without a T or with an invalid part, each citing its source line.
-- [ ] Snip.Csvkit.Agate.UnitLibrary meets the coverage and complexity gates.
+- [x] isodate's licence and pinned release are recorded in an ADR and in Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/IsoDate/README.md before its source is read.
+- [x] Unit tests pin parse_datetime for basic and extended dates and times, week and ordinal dates, fractional seconds, Z and offset zones, and the error for a value without a T or with an invalid part, each citing its source line.
+- [x] Snip.Csvkit.Agate.UnitLibrary meets the coverage and complexity gates.
 
 ## Notes
+
+- isodate pinned at 0.7.2 (newest `isodate>=0.5.4` allows), BSD-3-Clause from PyPI; recorded in ADR-0089 and Types/IsoDate/README.md before the source was read. Source read from github.com/gweis/isodate tag 0.7.2; CPython 3.14.0 `_datetimemodule.c` read for `date()`/`time()` error text.
+- Ported: `IsoDateTime.ParseDateTime`, `IsoDates.ParseDate` (yeardigits, expanded, defaultmonth/day), `IsoTime.ParseTime`, `IsoTzInfo.BuildTzInfo`, `Iso8601Error`; `ContextDecimal` reproduces the 28-digit ROUND_HALF_EVEN Decimal arithmetic of parse_time (so a fraction that rounds up gives second 60 or microsecond 1000000 errors as Python does).
+- Decisions (ADR-0089): offset of a day or more raises ValueError at parse (PythonDateTime cannot hold it; Python raises on first use); yeardigits limited to 3..9.
+- Checks: Snip.Csvkit.Agate.UnitTests 364 passed; Measure-CodeQuality -Library Snip.Csvkit.Agate.UnitLibrary 0 failing members (CheckDate split for complexity); solution build clean, fast tests green. Tests are pure string parsing, platform-neutral.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 24225264 c2d84f2d abfc4037.
+- 2026-12-17: Doing -> Done. isodate 0.7.2's parse_datetime is ported into Snip.Csvkit.Agate Types/IsoDate with pinned unit tests
