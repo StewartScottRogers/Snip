@@ -1,5 +1,5 @@
 ---
-id: BL-236
+id: BL-237
 title: Fold jq constants for object-key and module-metadata checks in Snip.Jq.Parser
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-236 — Fold jq constants for object-key and module-metadata checks in Snip.Jq.Parser
+# BL-237 — Fold jq constants for object-key and module-metadata checks in Snip.Jq.Parser
 
 ## Goal
 
