@@ -3,3 +3,8 @@
 Pattern matching over the BCL regex: literals, word and line modes, case rules, multiple patterns. Part of the ripgrep port behind `snip search`.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+
+`RipgrepMatcher.Build` takes `MatcherOptions` (-e/-f patterns, -F, -w, -x, -s/-i/-S, -v, -U,
+--multiline-dotall, --no-unicode, --crlf, --null-data, -P) and raises `RipgrepPatternException` with
+rg's own error text. Default-engine patterns go through `Snip.RustRegex` (ADR-0031); -P patterns go to
+.NET as they are (ADR-0033). Every expected match and error text in the tests is measured with rg 16.0.0.

@@ -4,4 +4,8 @@
     <InternalsVisibleTo Include="Snip.Ripgrep.Matcher.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\RustRegex\Snip.RustRegex.UnitLibrary\Snip.RustRegex.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>
