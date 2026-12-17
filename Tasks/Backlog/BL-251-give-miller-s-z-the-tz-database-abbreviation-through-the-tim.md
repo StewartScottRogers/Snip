@@ -1,5 +1,5 @@
 ---
-id: BL-245
+id: BL-251
 title: Give Miller's %Z the tz database abbreviation through the time-zone seam
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-245 — Give Miller's %Z the tz database abbreviation through the time-zone seam
+# BL-251 — Give Miller's %Z the tz database abbreviation through the time-zone seam
 
 ## Goal
 

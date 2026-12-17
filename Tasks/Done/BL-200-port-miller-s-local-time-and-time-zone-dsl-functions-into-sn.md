@@ -30,7 +30,7 @@ Split from BL-174. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 ## Notes
 
 - Measured with the pinned mlr 6.24.0 Linux release (miller-6.24.0-linux-amd64 from the v6.24.0 GitHub release) under WSL Ubuntu, local zone America/Phoenix, TZ unset and TZ=Asia/Tokyo; the Windows binary has no zone database. Semantics translated from pkg/bifs/datetime.go, pkg/lib/time.go and pkg/pbnjay-strptime at v6.24.0 (BSD-2-Clause).
-- Decisions in ADR-0109: zone-argument and TZ rules (formatting uses `TimeProvider.LocalTimeZone` when TZ is unset, parsing uses UTC), Go's `time.Date` choice for skipped and repeated wall times, and the `%Z` abbreviation fallback where TimeZoneInfo has only a long name. Exact abbreviations on every platform filed as BL-245.
+- Decisions in ADR-0109: zone-argument and TZ rules (formatting uses `TimeProvider.LocalTimeZone` when TZ is unset, parsing uses UTC), Go's `time.Date` choice for skipped and repeated wall times, and the `%Z` abbreviation fallback where TimeZoneInfo has only a long name. Exact abbreviations on every platform filed as BL-251.
 - Tests use `FixedTimeZoneLookup` (custom TimeZoneInfo zones with the measured offsets and names, New York with the US rule from 2007) and a Phoenix `TimeProvider`, so they are platform-neutral; the Linux and macOS criterion is met by that and the fast tests green here.
 - Also measured and fixed: `strftime("", 3)` gives `""` (the empty instant is checked before the format), now shared by the local formatters.
 - Measure-CodeQuality.ps1 for Snip.Miller.Dsl.Functions.UnitLibrary: 100% line, 100% branch, 0 failing members.
