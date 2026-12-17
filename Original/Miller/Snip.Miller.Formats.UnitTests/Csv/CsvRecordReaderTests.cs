@@ -1,0 +1,207 @@
+using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Json;
+using Snip.Miller.Records;
+
+namespace Snip.Miller.Formats.Csv;
+
+/// <summary>Each expected output was measured with mlr 6.24.0: <c>mlr --icsv --ojsonl [flags] cat</c>, or <c>--csv</c> where the output is CSV.</summary>
+[TestClass]
+public sealed class CsvRecordReaderTests
+{
+    private const string Quoted = "a,b,c\n1,\"x,y\",3\n4,\"say \"\"hi\"\"\",\n\"7\",8 ,  9\n";
+
+    [TestMethod]
+    public void ReadRecords_QuotedFields_DequotesAndInfersTypes()
+    {
+        string records = ReadAsJsonLines(new CsvReaderOptions(), Quoted);
+
+        Assert.AreEqual("{\"a\": 1, \"b\": \"x,y\", \"c\": 3}\n{\"a\": 4, \"b\": \"say \\\"hi\\\"\", \"c\": \"\"}\n{\"a\": 7, \"b\": \"8 \", \"c\": \"  9\"}\n", records);
+    }
+
+    [TestMethod]
+    public void ReadRecords_ImplicitHeader_NamesFieldsByPosition()
+    {
+        string records = ReadAsJsonLines(new CsvReaderOptions { ImplicitHeader = true }, "a,b,c\n1,\"x,y\",3\n");
+
+        Assert.AreEqual("{\"1\": \"a\", \"2\": \"b\", \"3\": \"c\"}\n{\"1\": 1, \"2\": \"x,y\", \"3\": 3}\n", records);
+    }
+
+    [TestMethod]
+    public void ReadRecords_ImplicitHeader_CsvOutputWritesPositionalHeader()
+    {
+        (string records, _) = RoundTrip.Run(new CsvRecordReader(new RecordReaderOptions(), new CsvReaderOptions { ImplicitHeader = true }), new CsvRecordWriter(new RecordWriterOptions(), new CsvWriterOptions()), Quoted);
+
+        Assert.AreEqual("1,2,3\na,b,c\n1,\"x,y\",3\n4,\"say \"\"hi\"\"\",\n7,8 ,  9\n", records);
+    }
+
+    [TestMethod]
+    public void ReadRecords_Ragged_LeavesMissingFieldsOutAndNamesExtraOnesByPosition()
+    {
+        string records = ReadAsJsonLines(new CsvReaderOptions { AllowRaggedInput = true }, "a,b,c\n1,2\n3,4,5,6\n");
+
+        Assert.AreEqual("{\"a\": 1, \"b\": 2}\n{\"a\": 3, \"b\": 4, \"c\": 5, \"4\": 6}\n", records);
+    }
+
+    [TestMethod]
+    public void ReadRecords_ImplicitHeaderAndRagged_NamesEveryFieldByPosition()
+    {
+        string records = ReadAsJsonLines(new CsvReaderOptions { ImplicitHeader = true, AllowRaggedInput = true }, "a,b,c\n1,2\n3,4,5,6\n");
+
+        Assert.AreEqual("{\"1\": \"a\", \"2\": \"b\", \"3\": \"c\"}\n{\"1\": 1, \"2\": 2}\n{\"1\": 3, \"2\": 4, \"3\": 5, \"4\": 6}\n", records);
+    }
+
+    [TestMethod]
+    [DataRow("a,b\n1,2,3\n", "mlr: CSV header/data length mismatch 2 != 3 at filename rag.csv row 2")]
+    [DataRow("a,b\n1,\"x\ny\"\n3\n", "mlr: CSV header/data length mismatch 2 != 1 at filename rag.csv row 3")]
+    [DataRow("a,b\n1,2\n\nc,d,e\n", "mlr: CSV header/data length mismatch 2 != 1 at filename rag.csv row 3")]
+    [DataRow("#hello\na,b\n1,2\n", "mlr: CSV header/data length mismatch 1 != 2 at filename rag.csv row 2")]
+    [DataRow("a,b\n1,x\"y\"z\n", "mlr: CSV header/data length mismatch 2 != 1 at filename rag.csv row 2")]
+    [DataRow("a,b\n1,\"x\"y\n", "mlr: CSV header/data length mismatch 2 != 1 at filename rag.csv row 2")]
+    [DataRow("a,b\n1, \"x\"\n", "mlr: CSV header/data length mismatch 2 != 1 at filename rag.csv row 2")]
+    public void ReadRecords_LengthMismatch_ThrowsMillersMessage(string input, string expected)
+    {
+        CsvRecordReader reader = new(new RecordReaderOptions(), new CsvReaderOptions());
+        using StringReader text = new(input);
+
+        MillerFormatException error = Assert.ThrowsExactly<MillerFormatException>(() => reader.ReadRecords(text, TextWriter.Null, "rag.csv").ToList());
+
+        Assert.AreEqual(expected, error.Message);
+    }
+
+    [TestMethod]
+    public void ReadRecords_ImplicitHeaderLengthMismatch_CountsTheFirstLineAsRowOne()
+    {
+        CsvRecordReader reader = new(new RecordReaderOptions(), new CsvReaderOptions { ImplicitHeader = true });
+        using StringReader text = new("a,b\n1,2,3\n");
+
+        MillerFormatException error = Assert.ThrowsExactly<MillerFormatException>(() => reader.ReadRecords(text, TextWriter.Null).ToList());
+
+        Assert.AreEqual("mlr: CSV header/data length mismatch 2 != 3 at filename (stdin) row 2", error.Message);
+    }
+
+    [TestMethod]
+    [DataRow("a\n\"x\"y\n", "mlr: parse error on line 2, column 3: extraneous or missing \" in quoted-field")]
+    [DataRow("a\nx\"y\n", "mlr: parse error on line 2, column 2: bare \" in non-quoted-field")]
+    [DataRow("a\n\u00e9x\"y\n", "mlr: parse error on line 2, column 4: bare \" in non-quoted-field")]
+    [DataRow("a,b\n\"x\nyy", "mlr: record on line 2; parse error on line 3, column 3: extraneous or missing \" in quoted-field")]
+    [DataRow("a,b\n\"unterm,2\n", "mlr: parse error on line 2, column 11: extraneous or missing \" in quoted-field")]
+    public void ReadRecords_ParseErrorBeforeAnyField_ThrowsGosMessage(string input, string expected)
+    {
+        CsvRecordReader reader = new(new RecordReaderOptions(), new CsvReaderOptions());
+        using StringReader text = new(input);
+
+        MillerFormatException error = Assert.ThrowsExactly<MillerFormatException>(() => reader.ReadRecords(text, TextWriter.Null).ToList());
+
+        Assert.AreEqual(expected, error.Message);
+    }
+
+    [TestMethod]
+    public void ReadRecords_LazyQuotes_KeepsStrayQuotes()
+    {
+        string records = ReadAsJsonLines(new CsvReaderOptions { LazyQuotes = true }, "a,b\n1,x\"y\"z\n2,\"ab\"cd\n3,\"p\nq\"\n");
+
+        Assert.AreEqual("{\"a\": 1, \"b\": \"x\\\"y\\\"z\"}\n{\"a\": 2, \"b\": \"ab\\\"cd\\n3,\\\"p\\nq\"}\n", records);
+    }
+
+    [TestMethod]
+    [DataRow("a,b\n\"x\"\"y\",2\n", "{\"a\": \"x\\\"y\", \"b\": 2}\n")]
+    [DataRow("a,b\n1, \"x\"\n", "{\"a\": 1, \"b\": \" \\\"x\\\"\"}\n")]
+    public void ReadRecords_LazyQuotes_ReadsQuotesAsGoDoes(string input, string expected)
+    {
+        Assert.AreEqual(expected, ReadAsJsonLines(new CsvReaderOptions { LazyQuotes = true }, input));
+    }
+
+    [TestMethod]
+    public void ReadRecords_LazyQuotesUnterminatedField_TakesTheRestOfTheInput()
+    {
+        CsvRecordReader reader = new(new RecordReaderOptions(), new CsvReaderOptions { LazyQuotes = true });
+        using StringReader text = new("a,b\n\"unterm,2\n");
+
+        MillerFormatException error = Assert.ThrowsExactly<MillerFormatException>(() => reader.ReadRecords(text, TextWriter.Null, "E.csv").ToList());
+
+        Assert.AreEqual("mlr: CSV header/data length mismatch 2 != 1 at filename E.csv row 2", error.Message);
+    }
+
+    [TestMethod]
+    [DataRow("a,b\r\n1,\"x\r\ny\"\r\n", "{\"a\": 1, \"b\": \"x\\ny\"}\n")]
+    [DataRow("a,b\n1,2\r", "{\"a\": 1, \"b\": 2}\n")]
+    [DataRow("\ufeffa,b\n1,2\n", "{\"a\": 1, \"b\": 2}\n")]
+    [DataRow("a\n1\n\n2\n", "{\"a\": 1}\n{\"a\": \"\"}\n{\"a\": 2}\n")]
+    [DataRow("a,,c,a\n1,2,3,4\n", "{\"a\": 1, \"\": 2, \"c\": 3, \"a_2\": 4}\n")]
+    [DataRow("a,b\n1,\"x\"", "{\"a\": 1, \"b\": \"x\"}\n")]
+    [DataRow("\"a b\",c\n1,2", "{\"a b\": 1, \"c\": 2}\n")]
+    [DataRow("a,b\n", "")]
+    [DataRow("", "")]
+    public void ReadRecords_LineEndsByteOrderMarkAndHeaders_ReadsAsMillerDoes(string input, string expected)
+    {
+        Assert.AreEqual(expected, ReadAsJsonLines(new CsvReaderOptions(), input));
+    }
+
+    [TestMethod]
+    public void ReadRecords_FieldSeparator_SplitsAtIt()
+    {
+        CsvRecordReader reader = new(new RecordReaderOptions { FieldSeparator = ";", RecordSeparator = "\r\n" }, new CsvReaderOptions());
+
+        (string records, _) = RoundTrip.Run(reader, new JsonLinesRecordWriter(false), "a;b\n1;\"2;3\"\n");
+
+        Assert.AreEqual("{\"a\": 1, \"b\": \"2;3\"}\n", records);
+    }
+
+    [TestMethod]
+    public void ReadRecords_PassComments_SendsCommentLinesToCommentOutput()
+    {
+        CsvRecordReader reader = new(new RecordReaderOptions { Comments = CommentHandling.Pass, RecordSeparator = "\n" }, new CsvReaderOptions());
+
+        (string records, string comments) = RoundTrip.Run(reader, new JsonLinesRecordWriter(false), "#hello\na,b\n1,2\n#x\n3,4\n#end");
+
+        Assert.AreEqual("{\"a\": 1, \"b\": 2}\n{\"a\": 3, \"b\": 4}\n", records);
+        Assert.AreEqual("#hello\n#x\n#end", comments);
+    }
+
+    [TestMethod]
+    public void ReadRecords_SkipComments_DropsCommentLinesOnlyWhereARecordStarts()
+    {
+        CsvRecordReader reader = new(new RecordReaderOptions { Comments = CommentHandling.Skip }, new CsvReaderOptions());
+
+        (string records, string comments) = RoundTrip.Run(reader, new CsvRecordWriter(new RecordWriterOptions(), new CsvWriterOptions()), "#c\na,b\n1,\"x\n#y\"\n");
+
+        Assert.AreEqual("a,b\n1,\"x\n#y\"\n", records);
+        Assert.AreEqual(string.Empty, comments);
+    }
+
+    [TestMethod]
+    [DataRow("::", null, "mlr: for CSV, IFS can only be a single character")]
+    [DataRow(null, ";", "mlr: for CSV, IRS cannot be altered; LF vs CR/LF is autodetected")]
+    public void Constructor_BadSeparator_ThrowsMillersMessage(string? fieldSeparator, string? recordSeparator, string expected)
+    {
+        RecordReaderOptions options = new() { FieldSeparator = fieldSeparator, RecordSeparator = recordSeparator };
+
+        MillerFormatException error = Assert.ThrowsExactly<MillerFormatException>(() => new CsvRecordReader(options, new CsvReaderOptions()));
+
+        Assert.AreEqual(expected, error.Message);
+    }
+
+    [TestMethod]
+    public void Constructor_NullArguments_Throw()
+    {
+        Assert.ThrowsExactly<ArgumentNullException>(() => new CsvRecordReader(null!, new CsvReaderOptions()));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new CsvRecordReader(new RecordReaderOptions(), null!));
+    }
+
+    [TestMethod]
+    public void ReadRecords_NullArguments_Throw()
+    {
+        CsvRecordReader reader = new(new RecordReaderOptions(), new CsvReaderOptions());
+        using StringReader text = new(string.Empty);
+
+        Assert.ThrowsExactly<ArgumentNullException>(() => reader.ReadRecords(null!, TextWriter.Null));
+        Assert.ThrowsExactly<ArgumentNullException>(() => reader.ReadRecords(text, null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => reader.ReadRecords(text, TextWriter.Null, null!));
+    }
+
+    private static string ReadAsJsonLines(CsvReaderOptions csvOptions, string input)
+    {
+        (string records, _) = RoundTrip.Run(new CsvRecordReader(new RecordReaderOptions(), csvOptions), new JsonLinesRecordWriter(false), input);
+        return records;
+    }
+}
