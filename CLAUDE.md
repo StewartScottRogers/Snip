@@ -1,0 +1,152 @@
+# Snip — Solution Instructions for Claude Code
+
+## Overview
+Snip is one .NET command line for files and data, ported to C# on .NET 10 from ten upstream
+utilities. It is the tool the **Snippy** cookbook (https://snippy.ohreallymedia.com/) teaches, the
+sibling of Surly, which teaches surl and Curl. Snip never touches the network: that is Surly's.
+
+| Command | Upstream | Library package | Folder |
+|---|---|---|---|
+| `snip find` | fd | `Snippy.Fd` | `Original/Fd` |
+| `snip search` | ripgrep | `Snippy.Ripgrep` | `Original/Ripgrep` |
+| `snip fuzzy` | fzf | `Snippy.Fzf` | `Original/Fzf` |
+| `snip duplicates` | duff | `Snippy.Duff` | `Original/Duff` |
+| `snip disk` | gdu | `Snippy.Gdu` | `Original/Gdu` |
+| `snip list` | eza | `Snippy.Eza` | `Original/Eza` |
+| `snip view` | bat | `Snippy.Bat` | `Original/Bat` |
+| `snip csv` | csvkit | `Snippy.Csvkit` | `Original/Csvkit` |
+| `snip json` | jq | `Snippy.Jq` | `Original/Jq` |
+| `snip data` | Miller | `Snippy.Miller` | `Original/Miller` |
+
+Three hosts reach every command, as Curl's do:
+
+| Host | Project | Package | Command |
+|---|---|---|---|
+| Console | `Hosts/Snip/Snip.Console` | `Snippy.Snip` | `snip` |
+| .NET API | `Hosts/Api/Snip.Api` | `Snippy.Snip.Api` | - |
+| MCP server | `Hosts/Mcp/Snip.Mcp` | `Snippy.Snip.Mcp` | `snip-mcp` |
+
+Project names start with `Snip.`; package IDs start with `Snippy.` (as `Curl.Api` ships as `Surly.Curl.Api`).
+
+## Toolchain and commands
+- .NET SDK 10 (`global.json` pins it). Target framework `net10.0`. Solution file `Snip.slnx` at the root.
+- Build: `dotnet build`
+- Fast tests (default): `dotnet test --filter "TestCategory!=Integration"`
+- Integration tests only: `dotnet test --filter "TestCategory=Integration"`
+- Format: `dotnet format`. Quality: `powershell -NoProfile -File Measure-CodeQuality.ps1` (`pwsh` on Linux and macOS).
+- Always build and run the fast tests before declaring a task finished.
+
+An Integration test touches something real outside the process (the disk beyond a temporary
+directory it creates and deletes, a child process such as a pinned upstream binary, the OS), carries
+`[TestCategory("Integration")]` and lives only in a `Snip.<Area>.IntegrationTests` project.
+`Directory.Build.props` fails the build when that rule is broken.
+
+## Quality gates
+Every `*.UnitLibrary`, `Snip.Console`, `Snip.Api` and `Snip.Mcp` is held to 100% line coverage, 100%
+branch coverage, cyclomatic complexity at most 10 per method and a CRAP score at most 30. Complexity
+is enforced at build time (`CodeMetricsConfig.txt`, warnings are errors); CI's quality job runs
+`Measure-CodeQuality.ps1`. Never change a threshold in `CodeMetricsConfig.txt`: that is Stewart's,
+and a lane blocks to ask.
+
+## Ports
+- **Upstream-exact options (ADR-0002).** Each subcommand takes its upstream's own options and
+  produces its upstream's bytes and exit codes: `snip find -e json` behaves as `fd -e json`,
+  `snip json '.a'` as `jq '.a'`. Snip's own options are only `snip --help`, `--version`, `--ai-help`.
+- **The oracle is the pinned upstream release** in `UpstreamVersions.json`. Measure the real binary
+  before pinning any output text. Differential tests run both on the same fixture and compare exit
+  code, stdout and stderr byte for byte (`Conformance/Harness`).
+- **Licences first (ADR-0003).** Before any upstream source is read, its licence is confirmed and
+  recorded. eza is EUPL-1.2: Snip.Eza is an independent reimplementation from eza's documentation
+  and observed behaviour, never a translation of its source.
+- **BCL first.** Use `System.IO`, `System.Text.RegularExpressions`, `System.Text.Json`,
+  `System.Security.Cryptography`, `System.IO.Compression`. The only package is MSTest, for tests.
+  What the BCL lacks is built by hand in its own library under the same gates; never a package.
+- **Nothing is described as working before it does.** A command not yet ported answers through
+  `NotYetPorted.Report` (exit 2, a message on stderr).
+- **Vertical slice first (ADR-0005).** `snip find` works end to end through Console, Api and Mcp,
+  with a differential test against fd and one verified cookbook recipe, before the board fans out
+  to all ten upstreams.
+
+## Repository layout and naming
+Every project sits on disk at the path of its `Snip.slnx` solution folder, its full name as its own
+folder (as Curl). There is no `src/` and no `tests/`.
+
+```
+Hosts/Snip/        Snip.Console (+ .UnitTests)
+Hosts/Api/         Snip.Api, Snip.Api.UnitLibrary (+ Snip.Api.UnitTests)
+Hosts/Mcp/         Snip.Mcp, Snip.Mcp.UnitLibrary, Snip.Mcp.Protocol.UnitLibrary (+ tests)
+CommandLine/       Abstractions, Cli, Output, Composition
+Shared/            Globset, Ignore, Walk - used by several ports
+Original/<Upstream>/  Snip.<Upstream>.UnitLibrary (the command) + Snip.<Upstream>.<Part>.UnitLibrary
+Conformance/Harness   the differential harness
+```
+
+- Libraries are `Snip.<Area>.UnitLibrary`, each with `Snip.<Area>.UnitTests` beside it. Namespaces
+  drop the suffix: `Snip.Fd.Filters`.
+- `Snip.<Upstream>.UnitLibrary` holds the `ISnipCommand` and wires its parts; the parts do the work.
+- Add projects with `.claude/skills/new-project/SKILL.md`.
+- Each project has its own `CLAUDE.md` (at most 8,192 characters). Read it before changing that project.
+
+## Parallelism
+Work runs as parallel as it can, as in Curl. The layout exists for that:
+1. **One upstream never references another (ADR-0004).** `Directory.Build.props` fails the build if a
+   project in `Original/<Upstream>/` references another upstream, or if anything but
+   `Snip.Composition` and tests references a port. Code two ports need goes in `Shared/`.
+2. **Split a library when two agents can build the halves against a fixed interface.** Do not split
+   when nearly every task would touch both.
+3. **Registration is one line per entry.** `CommandCatalogue.cs`, `Snip.slnx` and the ADR index are
+   `merge=union` and listed in `Tasks/SharedListFiles.txt`, so lanes adding lines never conflict.
+4. **Shared layers are built first and then kept stable.** A change to `Snip.Command.Abstractions`,
+   `Snip.Walk`, `Snip.Ignore` or `Snip.Globset` touches every lane: make it its own task.
+5. A task names every file it changes in `touches`; the board never gives two lanes overlapping tasks.
+
+## C# style
+Follow `.claude/rules/csharp-style.md` and `.claude/rules/testing.md`. File-scoped namespaces,
+nullable on, explicit types for built-ins, `is null` / `is not null`, XML documentation on every
+public member, `TimeProvider` and injected file-system seams instead of ambient state in units.
+
+## Git and GitHub
+Reversible git and gh work is delegated to github-operator: status, commits, rebases, explaining
+conflicts, pull request bodies, Actions triage, branch cleanup.
+
+Committing and pushing to a feature branch is automatic and needs no confirmation. Once
+`dotnet build` is clean and the fast tests are green, commit by logical unit and push; report it
+afterwards rather than asking first.
+
+Standing exceptions, carried over from Curl when this repository was set up (Stewart, 2026-12-16:
+"set it up like Curl with all the same kind of github tooling"):
+- The `gource` branch holds only the latest showcase render and is force-pushed by
+  `.github/workflows/gource.yml`. That force push, to that branch only, needs no confirmation.
+- The `board` branch holds only the dark factory's latest `status.json` and is force-pushed by
+  `RunDarkFactory.ps1`'s coordinator. That force push, to that branch only, needs no confirmation.
+- On every push to `master`, `.github/workflows/release.yml` remakes the rolling pre-release
+  `preview` at the new commit. Moving that one tag needs no confirmation.
+- At the end of every dark factory shift, `RunDarkFactory.ps1` merges its branch into `master`
+  through a pull request, only when CI passed on Windows, Linux and macOS for that exact commit.
+- An interactive session merges the audit and gap offices' pull requests into `master` under the
+  same CI condition, and reports it afterwards.
+
+Ask first for: a force push or any rewrite of already-pushed history, any other merge to `master`,
+a numbered tag or release, a push to nuget.org, creating a repository or changing its visibility,
+and deleting a branch.
+
+## Task board
+Work is tracked as Markdown files in the `Tasks` shared project, one file per task, and the folder
+a task sits in is its status: `Backlog`, `Doing`, `Blocked`, `Deferred`, `Done`. Read
+`.claude/skills/task-board/SKILL.md` before creating, moving or editing a task, and move tasks only
+with its script. `/task-plan` files tasks, `/task-run` works them, and `/task-status` and
+`/task-archive` keep the board tidy.
+
+## Decisions
+Design and behaviour decisions are delegated to Claude: decide, never block on one. Match the
+pinned upstream, measure it before pinning output, base class library only, simplest thing that
+behaves like the upstream. Record the decision and why in an ADR under
+`Documentation/Planning/Decisions/`, marked "Decided by Claude under Stewart's delegation". Only a
+new package or a threshold change needs Stewart.
+
+## Dark factory
+`RunDarkFactory.cmd -Lanes Auto -Continuous` runs a shift: each lane works one task in its own git
+worktree beside the checkout (`<repo>.lanes\lane-<n>`), and the board never gives two lanes tasks
+whose `touches` overlap. Each lane rebases, rebuilds, runs the fast tests its commits can affect and
+pushes its own work, one lane at a time. Lane runs load `DarkFactory/LaneRules.md` in place of this
+file, so a rule a lane needs goes in both files. CI runs every test on Windows, Linux and macOS.
