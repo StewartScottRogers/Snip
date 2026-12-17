@@ -113,3 +113,4 @@ as one line.
 | [0097](ADR-0097-jq-parser-runs-jqs-own-bison-tables.md) | jq's parser runs jq-1.8.2's own bison tables | Accepted | 2026-12-17 |
 | [0098](ADR-0098-miller-system-functions-answer-through-seams-and-give-error-where-go-panics.md) | Miller's system functions answer through seams and give (error) where Go panics | Accepted | 2026-12-17 |
 | [0099](ADR-0099-miller-json-reader-and-writer-follow-measured-mlr.md) | Miller's JSON and JSON Lines readers and writers follow mlr 6.24.0 as measured | Accepted | 2026-12-17 |
+| [0091](ADR-0091-miller-boolean-functions-take-evaluated-operands-and-return-regex-captures.md) | Miller's boolean functions take evaluated operands and return regex captures | Accepted | 2026-12-17 |
