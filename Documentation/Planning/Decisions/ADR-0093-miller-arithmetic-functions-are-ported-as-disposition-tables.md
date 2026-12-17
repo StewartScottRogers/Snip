@@ -1,4 +1,4 @@
-# ADR-0086: Miller's arithmetic functions are ported as its own disposition tables
+# ADR-0093: Miller's arithmetic functions are ported as its own disposition tables
 
 - Status: Accepted
 - Date: 2026-12-17
