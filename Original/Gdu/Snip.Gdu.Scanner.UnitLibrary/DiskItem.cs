@@ -1,0 +1,40 @@
+namespace Snip.Gdu.Scanner;
+
+/// <summary>One item of a scanned tree, a file or a directory, with the totals gdu reports for it.</summary>
+public abstract class DiskItem
+{
+    /// <summary>Initializes a new instance of the <see cref="DiskItem"/> class from its entry's own figures.</summary>
+    /// <param name="name">Its name: the absolute path for a root, the entry name below one.</param>
+    /// <param name="entry">The entry it was scanned from.</param>
+    protected DiskItem(string name, ScanEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        Name = name;
+        FullPath = entry.FullPath;
+        ApparentSize = entry.ApparentSize;
+        DiskUsage = entry.DiskUsage;
+        ModificationTime = entry.ModificationTime;
+        ItemCount = 1;
+    }
+
+    /// <summary>Gets its name: the absolute path for a root, the entry name below one (gdu's <c>name</c>).</summary>
+    public string Name { get; }
+
+    /// <summary>Gets its absolute path (empty for the virtual top level over several roots).</summary>
+    public string FullPath { get; }
+
+    /// <summary>Gets its apparent size in bytes, a directory's including everything counted below it (gdu's <c>asize</c>).</summary>
+    public long ApparentSize { get; internal set; }
+
+    /// <summary>Gets its disk usage in bytes, a directory's including everything counted below it (gdu's <c>dsize</c>).</summary>
+    public long DiskUsage { get; internal set; }
+
+    /// <summary>Gets how many items it is: 1 for a file, itself and every descendant for a directory (gdu's <c>items</c>).</summary>
+    public long ItemCount { get; internal set; }
+
+    /// <summary>Gets its modification time, a directory's the latest of its own and its descendants' (gdu's <c>mtime</c>).</summary>
+    public DateTimeOffset ModificationTime { get; internal set; }
+
+    /// <summary>Gets its flag, one of <see cref="DiskItemFlag"/>.</summary>
+    public char Flag { get; internal set; } = DiskItemFlag.None;
+}

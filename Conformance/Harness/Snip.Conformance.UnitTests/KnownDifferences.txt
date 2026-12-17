@@ -1,0 +1,2 @@
+find: RegexParseError.ShorthandClassInCharacterGroup, MalformedUnicodePropertyEscape and Unknown - no pattern found that raises them in both engines; snip prints [fd error]: and .NET's message (ADR-0029)
+find: [a&&b], [a--b], [a~~b] and a negated class nested in a negated class - fd accepts them, snip does not yet translate them and prints [fd error]: and why (ADR-0031)

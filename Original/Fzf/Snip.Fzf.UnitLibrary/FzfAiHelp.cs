@@ -1,0 +1,41 @@
+namespace Snip.Fzf;
+
+/// <summary><c>snip fuzzy</c>'s section of <c>snip --ai-help</c>: the options it takes today and its exit codes.</summary>
+internal static class FzfAiHelp
+{
+    /// <summary>The Markdown section.</summary>
+    public const string Text = """
+        ## snip fuzzy (fzf 0.76.0)
+
+        Usage: `printf 'a\nb\n' | snip fuzzy -f QUERY [options]` - fzf's own options, output and exit codes.
+        Only fzf's headless mode runs today: `-f`/`--filter QUERY` reads candidates from standard input,
+        prints the matching lines best first and exits. Without `-f` fzf opens its interactive finder,
+        which snip does not have yet: that, `--man` and `--bash`/`--zsh`/`--fish`/`--nushell` report
+        "not yet ported" and exit 2. Options are read from `FZF_DEFAULT_OPTS_FILE` and `FZF_DEFAULT_OPTS`
+        before the command line.
+
+        Query syntax (extended search): space-separated terms must all match; `|` between terms means OR;
+        `'term` exact, `^term` prefix, `term$` suffix, `!term` inverse. Smart case: a query with an
+        uppercase letter is case-sensitive.
+
+        Options that change the output:
+        - `-f`, `--filter <query>`: filter mode (required for now).
+        - `-e`, `--exact`: exact rather than fuzzy terms. `+x`, `--no-extended`: no query syntax.
+        - `-i`, `--ignore-case`; `+i`, `--no-ignore-case`; `--smart-case` (default).
+        - `--literal`: do not normalize latin letters with accents.
+        - `--scheme <default|path|history>`: scoring scheme; also resets the tiebreak.
+        - `-n`, `--nth <ranges>`: match only these fields. `--with-nth <ranges>`: show only these fields.
+          `--accept-nth <ranges>`: print only these fields. `-d`, `--delimiter <str>`: field delimiter
+          (default: AWK-style whitespace). Template expressions such as `{1}x` are not yet ported.
+        - `+s`, `--no-sort`: keep input order. `--tiebreak <length|chunk|pathname|begin|end|index,...>`.
+        - `--tac`: reverse input order. `--tail <n>`: keep only the last n input lines.
+        - `--header-lines <n>`: the first n lines are a header, not candidates.
+        - `--read0` / `--print0`: NUL-separated input / output. `--print-query`: print the query first.
+        - `--ansi`: strip ANSI colour codes before matching.
+        - `--version`, `--help`: fzf's version line and help text; the last of these wins.
+        Interactive options (`--height`, `--bind`, `--preview` and the rest) are checked and ignored.
+
+        Exit codes: 0 at least one match, 1 no match, 2 an error (the message on stderr, no prefix)
+        or a mode not yet ported.
+        """;
+}

@@ -14,6 +14,18 @@ public interface ISnipCommand
     /// <summary>Gets the upstream utility this subcommand ports.</summary>
     UpstreamReference Upstream { get; }
 
+    /// <summary>
+    /// Gets a value indicating whether <see cref="Run"/> does the upstream's work. False unless
+    /// the command declares otherwise, so nothing is described as working before it does.
+    /// </summary>
+    bool IsPorted => false;
+
+    /// <summary>
+    /// Gets the command's own section of the Markdown help for AI agents: its options, exit
+    /// codes and examples. Empty while the command has none.
+    /// </summary>
+    string AiHelp => string.Empty;
+
     /// <summary>Runs the subcommand and returns its exit code.</summary>
     /// <param name="invocation">The arguments after the subcommand name, and the standard streams.</param>
     /// <returns>The process exit code.</returns>

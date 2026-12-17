@@ -8,6 +8,7 @@
     <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Duff.Grouping.UnitLibrary\Snip.Duff.Grouping.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Duff.Verification.UnitLibrary\Snip.Duff.Verification.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Walk\Snip.Walk.UnitLibrary\Snip.Walk.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

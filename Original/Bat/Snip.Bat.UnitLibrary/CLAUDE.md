@@ -3,3 +3,17 @@
 `snip view`: the bat port's command (https://github.com/sharkdp/bat). Wiring only: it composes the Bat part libraries beside it and returns bat's own exit codes. Packed as `Snippy.Bat`.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+
+## Licence and attribution
+
+bat is dual-licensed, MIT or Apache-2.0 at the user's option, confirmed from `NOTICE`, `LICENSE-MIT`, `LICENSE-APACHE` and `Cargo.toml` (`license = "MIT OR Apache-2.0"`) at tag v0.27.0 (ADR-0003). Snip takes bat under the **MIT** licence, the same as Snip's own code. **The port may read bat's own source** (Rust, `src/` and `build/`) and translate it to C#; evidence in `Documentation/Product/Upstreams/Bat.md`.
+
+Whatever ships code derived from bat must carry this notice, followed by the full permission text of bat's `LICENSE-MIT`:
+
+> Copyright (c) 2018-2023 bat-developers (https://github.com/sharkdp/bat).
+
+bat's bundled syntax definitions and themes (`assets/syntaxes`, `assets/themes`, 94 Git submodules at v0.27.0) are **not** bat's code: each is a third-party work under its own licence. A syntax definition or theme may be read or bundled only after its own licence is recorded, one row each in `Documentation/Product/Upstreams/Bat.md`, and each one Snip ships adds its notice to Snip's acknowledgements, as `bat --acknowledgements` does (ADR-0044).
+
+## Scope
+
+The first port is bat as it runs with standard output not a terminal, the way scripts and differential tests run it: no pager, and decorations and colour off unless `--decorations=always`, `--color=always` or `-f` turn them on. bat exits 0 on success, 1 on a runtime error (`[bat error]: ...` on stderr, the files before it still printed) and 2 on a command-line error (clap's message and usage). The interactive pager, terminal title and terminal colour-scheme detection are later work (ADR-0044).

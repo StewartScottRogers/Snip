@@ -2,6 +2,12 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Snip.Fzf.Query.UnitTests" />
+    <InternalsVisibleTo Include="Snip.Fzf.Filter.UnitLibrary" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Fzf.Algorithm.UnitLibrary\Snip.Fzf.Algorithm.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fzf.Options.UnitLibrary\Snip.Fzf.Options.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

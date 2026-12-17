@@ -4,4 +4,8 @@
     <InternalsVisibleTo Include="Snip.Jq.Parser.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Jq.Lexer.UnitLibrary\Snip.Jq.Lexer.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>

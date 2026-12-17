@@ -1,0 +1,106 @@
+using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Records;
+
+namespace Snip.Miller.Formats.Csv;
+
+/// <summary>
+/// Reads CSV as mlr 6.24.0 does: the first record is the header unless the header is implicit; fields in double
+/// quotes may span lines; a data record must have as many fields as the header unless ragged input is allowed;
+/// comment lines are taken only where a record starts.
+/// </summary>
+public sealed class CsvRecordReader : IRecordReader
+{
+    private readonly RecordReaderOptions options;
+    private readonly CsvReaderOptions csvOptions;
+    private readonly char separator;
+    private readonly CsvRecordBuilder builder;
+
+    /// <summary>Initializes a new instance of the <see cref="CsvRecordReader"/> class.</summary>
+    /// <param name="options">The reader options; the field separator must be one character and the record separator a line feed.</param>
+    /// <param name="csvOptions">The CSV options.</param>
+    /// <exception cref="MillerFormatException">The field separator is not one character, or the record separator is not a line feed or carriage return and line feed.</exception>
+    public CsvRecordReader(RecordReaderOptions options, CsvReaderOptions csvOptions)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(csvOptions);
+        this.separator = FieldSeparatorOf(options);
+        this.options = options;
+        this.csvOptions = csvOptions;
+        ReaderSettings settings = ReaderSettings.Resolve(options with { FieldSeparatorRegex = null, PairSeparatorRegex = null }, CsvFormat.Separators);
+        this.builder = new CsvRecordBuilder(settings, csvOptions.AllowRaggedInput, fillShortWithEmpty: false, "row");
+    }
+
+    /// <inheritdoc/>
+    public IEnumerable<MillerMap> ReadRecords(TextReader input, TextWriter commentOutput) => this.ReadRecords(input, commentOutput, CsvFormat.StandardInputName);
+
+    /// <summary>Reads the records of one named input, lazily, in input order.</summary>
+    /// <param name="input">The input text.</param>
+    /// <param name="commentOutput">Where passed comment lines go.</param>
+    /// <param name="fileName">The input's name, for Miller's header/data length mismatch error.</param>
+    /// <returns>The records.</returns>
+    /// <exception cref="MillerFormatException">The input breaks CSV's rules.</exception>
+    public IEnumerable<MillerMap> ReadRecords(TextReader input, TextWriter commentOutput, string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(commentOutput);
+        ArgumentNullException.ThrowIfNull(fileName);
+        return this.ReadAll(new CsvFieldReader(input, this.separator, this.csvOptions.LazyQuotes), commentOutput, fileName);
+    }
+
+    private static char FieldSeparatorOf(RecordReaderOptions options)
+    {
+        string fieldSeparator = options.FieldSeparator ?? CsvFormat.Separators.FieldSeparator;
+        if (fieldSeparator.Length != 1)
+        {
+            throw new MillerFormatException("mlr: for CSV, IFS can only be a single character");
+        }
+
+        CheckRecordSeparator(options.RecordSeparator);
+        return fieldSeparator[0];
+    }
+
+    private static void CheckRecordSeparator(string? recordSeparator)
+    {
+        if (recordSeparator is not (null or "\n" or "\r\n"))
+        {
+            throw new MillerFormatException("mlr: for CSV, IRS cannot be altered; LF vs CR/LF is autodetected");
+        }
+    }
+
+    private IEnumerable<MillerMap> ReadAll(CsvFieldReader reader, TextWriter commentOutput, string fileName)
+    {
+        IReadOnlyList<string>? header = null;
+        long row = 0;
+        string? line;
+        while ((line = this.NextRecordLine(reader, commentOutput)) is not null)
+        {
+            List<string> values = reader.ParseRecord(line);
+            row++;
+            if (header is null && !this.csvOptions.ImplicitHeader)
+            {
+                header = values;
+                continue;
+            }
+
+            header ??= CsvRecordBuilder.PositionalHeader(values.Count);
+            yield return this.builder.Build(header, values, fileName, row);
+        }
+    }
+
+    private string? NextRecordLine(CsvFieldReader reader, TextWriter commentOutput)
+    {
+        string? line;
+        while ((line = reader.ReadLine()) is not null && this.IsComment(line))
+        {
+            if (this.options.Comments == CommentHandling.Pass)
+            {
+                commentOutput.Write(line);
+            }
+        }
+
+        return line;
+    }
+
+    private bool IsComment(string line) =>
+        this.options.Comments != CommentHandling.None && line.StartsWith(this.options.CommentPrefix, StringComparison.Ordinal);
+}

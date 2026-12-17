@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Snip.Gdu.Scanner.UnitTests" />
+    <InternalsVisibleTo Include="Snip.Gdu.Report.UnitLibrary" />
   </ItemGroup>
 
 </Project>

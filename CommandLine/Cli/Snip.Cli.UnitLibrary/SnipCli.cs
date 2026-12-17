@@ -22,6 +22,7 @@ public static class SnipCli
         {
             "--help" or "-h" => WriteUsage(commands, invocation.Output),
             "--version" => WriteVersion(invocation.Output),
+            "--ai-help" => AiHelpWriter.Write(commands, invocation.Arguments.Skip(1).ToArray(), invocation.Output, invocation.Error),
             _ => RunCommand(commands, name, invocation),
         };
     }
@@ -54,6 +55,12 @@ public static class SnipCli
         {
             output.WriteLine($"  {command.Name.PadRight(width)}  {command.Summary} (from {command.Upstream.Name})");
         }
+
+        output.WriteLine();
+        output.WriteLine("Options:");
+        output.WriteLine("  -h, --help              Print this help");
+        output.WriteLine("  --version               Print the version");
+        output.WriteLine("  --ai-help [category]    Print Markdown help for AI agents ('all' for everything)");
 
         return SnipExitCodes.Success;
     }

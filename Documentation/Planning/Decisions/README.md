@@ -18,3 +18,120 @@ as one line.
 | [0003](ADR-0003-licences-first.md) | Confirm every upstream licence before reading its source | Accepted | 2026-12-16 |
 | [0004](ADR-0004-upstream-isolation.md) | One upstream never references another | Accepted | 2026-12-16 |
 | [0005](ADR-0005-vertical-slice-first.md) | Prove one vertical slice before fanning out | Accepted | 2026-12-16 |
+| [0006](ADR-0006-mcp-protocol-rules.md) | Write the MCP protocol by hand, and how it treats each message | Accepted | 2026-12-16 |
+| [0007](ADR-0007-mcp-tool-mapping.md) | How a Snip command becomes an MCP tool | Accepted | 2026-12-16 |
+| [0008](ADR-0008-differential-harness-runs-child-processes.md) | The differential harness runs both programs as child processes on fresh fixtures | Accepted | 2026-12-16 |
+| [0009](ADR-0009-match-globs-with-a-hand-built-automaton.md) | Match globs on UTF-8 bytes with a hand-built automaton | Accepted | 2026-12-16 |
+| [0010](ADR-0010-snip-mcp-host.md) | How the snip-mcp host is wired | Accepted | 2026-12-16 |
+| [0011](ADR-0011-ignore-rules-by-kind-then-nesting.md) | Apply ignore files by kind, then by nesting | Accepted | 2026-12-16 |
+| [0012](ADR-0012-unclosed-class-is-literal-in-ignore-files.md) | An unclosed character class is literal in ignore files only | Accepted | 2026-12-16 |
+| [0013](ADR-0013-global-excludes-file-as-ripgrep-finds-it.md) | Find git's global excludes file as ripgrep does, not as git does | Accepted | 2026-12-16 |
+| [0014](ADR-0014-walk-trees-in-steps-over-a-seam.md) | Walk trees in shared steps, and identify files with a native call | Accepted | 2026-12-16 |
+| [0015](ADR-0015-download-pinned-upstream-binaries.md) | Download the pinned upstream binaries from their GitHub releases | Accepted | 2026-12-16 |
+| [0016](ADR-0016-fd-option-parser-scope-and-errors.md) | fd option parser: the ported slice, clap's errors, and unported options | Accepted | 2026-12-16 |
+| [0017](ADR-0017-fd-output-formats-walk-paths-by-explicit-separator.md) | fd's output formats walk paths with an explicit native separator | Accepted | 2026-12-16 |
+| [0018](ADR-0018-fd-filters-over-a-filter-entry.md) | fd's entry filters judge a described entry, with regular expressions on the non-backtracking engine | Accepted | 2026-12-16 |
+| [0019](ADR-0019-fd-owner-filter-names-through-libc.md) | fd's owner filter resolves names through the C library behind a lookup seam | Accepted | 2026-12-16 |
+| [0020](ADR-0020-fd-colours-from-ls-colors-and-fds-own-table.md) | fd's colours come from LS_COLORS or fd's own table, as fd 10.5.2 prints them | Accepted | 2026-12-16 |
+| [0021](ADR-0021-snip-output-shared-writers-colour-and-path-display.md) | Snip.Output writes JSON lines through Utf8JsonWriter, decides colour from injected environment and terminal checks, and shows paths by fd's rules | Accepted | 2026-12-16 |
+| [0022](ADR-0022-fd-exec-placeholders-exit-codes-and-launcher-seam.md) | fd --exec and --exec-batch: placeholders, exit rule and launcher seam | Accepted | 2026-12-16 |
+| [0023](ADR-0023-snip-ai-help-categories-from-each-command.md) | snip --ai-help lists categories and takes each command's text from its ISnipCommand | Accepted | 2026-12-16 |
+| [0024](ADR-0024-snip-find-walks-in-name-order-and-shows-roots-as-fd.md) | snip find walks one thread in name order and shows search roots as fd 10.5.2 does | Accepted | 2026-12-17 |
+| [0025](ADR-0025-fd-exec-real-processes-output-buffering-and-batch-limit.md) | fd --exec commands run as real processes, parallel -x output is written whole, and -X batches split at fd's measured command-line limit | Accepted | 2026-12-17 |
+| [0026](ADR-0026-snip-find-prints-fds-regex-parse-errors.md) | snip find prints fd 10.5.2's regex parse error text | Accepted | 2026-12-17 |
+| [0027](ADR-0027-fd-exec-batch-batch-size-and-threads-options.md) | fd --exec-batch, --batch-size and --threads parse as fd 10.5.2 clap rules do | Accepted | 2026-12-17 |
+| [0028](ADR-0028-fd-owner-option-parsed-by-clap-and-read-through-lstat.md) | fd's -o/--owner is parsed at the command line and owner ids are read through the runtime's lstat shim | Accepted | 2026-12-17 |
+| [0029](ADR-0029-snip-find-maps-every-regex-error-kind-to-fds-text.md) | snip find maps every regex error kind fd also raises to fd's text | Accepted | 2026-12-17 |
+| [0030](ADR-0030-snip-find-wires-exec-through-the-hosts-writers.md) | snip find runs -x/-X after the walk with fd's paths and decodes command output onto the host's writers | Accepted | 2026-12-17 |
+| [0031](ADR-0031-snip-find-translates-the-regex-crates-syntax-to-dotnets.md) | snip find translates the regex crate's syntax to .NET's, raising fd's errors for what fd refuses | Accepted | 2026-12-17 |
+| [0032](ADR-0032-duff-oracle-is-its-source-tag-until-a-binary-exists.md) | duff's oracle is its 0.5.2 source tag until a binary built from it exists | Accepted | 2026-12-17 |
+| [0033](ADR-0033-ripgrep-printer-takes-resolved-options-and-searched-line-records.md) | ripgrep's printer takes resolved options and its own searched-line records | Accepted | 2026-12-17 |
+| [0034](ADR-0034-snip-search-reads-pcre2-patterns-with-dotnets-regex.md) | snip search reads -P (PCRE2) patterns with .NET's regular expressions, mapping the measured errors to PCRE2's text | Accepted | 2026-12-17 |
+| [0035](ADR-0035-ripgrep-json-printer-writes-serde-json-bytes-by-hand.md) | ripgrep's --json printer writes serde_json's bytes by hand, in rg's key order | Accepted | 2026-12-17 |
+| [0036](ADR-0036-ripgrep-flags-parse-into-one-settings-record-with-raw-part-values.md) | ripgrep's flags parse into one immutable settings record, keeping part-specific values raw | Accepted | 2026-12-17 |
+| [0037](ADR-0037-ripgrep-searcher-reads-in-64-kib-buffers-and-transcodes-with-net-encodings.md) | ripgrep's searcher reads in 64 KiB buffers and transcodes with .NET's encodings | Accepted | 2026-12-17 |
+| [0038](ADR-0038-duff-verification-takes-its-own-file-record-and-an-opener-seam.md) | duff's verification and report take their own file record and a file-opener seam | Accepted | 2026-12-17 |
+| [0039](ADR-0039-ripgrep-pre-and-search-zip-run-behind-a-child-process-seam.md) | ripgrep's --pre and -z run behind a child process seam in Snip.Ripgrep.Searcher | Accepted | 2026-12-17 |
+| [0040](ADR-0040-fzf-options-parse-into-one-record-with-injected-default-options-seams.md) | fzf's options parse into one record, with the default options read through injected seams | Accepted | 2026-12-17 |
+| [0041](ADR-0041-fzf-match-algorithms-take-whole-texts-and-return-range-positions.md) | fzf's match algorithms scan the whole text and return range positions for contiguous matches | Accepted | 2026-12-17 |
+| [0042](ADR-0042-duff-command-parses-like-glibc-getopt-and-reads-the-disk-through-its-own-seam.md) | snip duplicates parses like glibc getopt and reads the disk through its own seam | Accepted | 2026-12-17 |
+| [0043](ADR-0043-gdu-scanner-tree-model-file-system-seam-and-filter-seam.md) | gdu's scanner builds its own tree model behind a file-system seam and a filter seam | Accepted | 2026-12-17 |
+| [0044](ADR-0044-bat-port-scope-and-bundled-asset-licences.md) | The bat port starts with output not to a terminal, and takes bat's bundled syntaxes and themes one licence at a time | Accepted | 2026-12-17 |
+| [0045](ADR-0045-eza-metadata-is-pure-formatting-over-a-facts-record.md) | eza's entry metadata is pure formatting over a facts record | Accepted | 2026-12-17 |
+| [0046](ADR-0046-fzf-query-parses-into-term-sets-and-splits-fields-as-fzf.md) | fzf's query parses into term sets and splits --nth fields as fzf does | Accepted | 2026-12-17 |
+| [0047](ADR-0047-eza-options-follow-clap-as-measured-with-raw-values-and-an-injected-environment.md) | eza's options follow its parser as measured, keep values as given and read the environment through an injected lookup | Accepted | 2026-12-17 |
+| [0048](ADR-0048-bat-bundled-asset-licences-are-read-from-licence-files-and-readmes-and-in-tree-files-follow-their-source.md) | bat's bundled asset licences are read from licence files and READMEs, and in-tree files follow their source | Accepted | 2026-12-17 |
+| [0049](ADR-0049-fzf-filter-ranks-by-the-backtraced-match-and-reads-whole-input.md) | fzf's filter ranks by the backtraced match and reads the whole input first | Accepted | 2026-12-17 |
+| [0050](ADR-0050-bat-decorations-are-a-per-input-printer-over-measured-layout.md) | bat's decorations are a per-input printer over measured layout | Accepted | 2026-12-17 |
+| [0051](ADR-0051-bat-syntax-definitions-read-by-a-hand-written-yaml-subset-and-oniguruma-translator.md) | bat's syntax definitions are read by a hand-written YAML subset reader and an Oniguruma-to-.NET pattern translator | Accepted | 2026-12-17 |
+| [0052](ADR-0052-bat-8-bit-colour-is-an-independent-approximation-of-ansi-colours.md) | bat's 8-bit colour is an independent approximation, because the ansi_colours crate bat uses is LGPL | Accepted | 2026-12-17 |
+| [0053](ADR-0053-gdu-scan-filters-are-one-iscanfilter-each-composed-by-all-of.md) | gdu's scan filters are one IScanFilter each, composed by an all-of filter | Accepted | 2026-12-17 |
+| [0054](ADR-0054-eza-colours-are-a-key-to-style-table-written-with-ezas-infix-escapes.md) | eza's colours are a key-to-style table written with eza's infix escapes | Accepted | 2026-12-17 |
+| [0044](ADR-0044-gdu-analysis-selects-and-orders-the-listing-as-entries-before-formatting.md) | gdu's analysis selects and orders the listing as entries before formatting | Accepted | 2026-12-17 |
+| [0055](ADR-0055-eza-grid-fits-the-most-columns-and-one-line-only-at-the-widest-cell.md) | eza's grid fits the most columns, and one line only when the widest cell fits every slot | Accepted | 2026-12-17 |
+| [0056](ADR-0056-bat-themes-are-embedded-as-bats-build-leaves-them.md) | bat's themes are embedded as bat's build leaves them, and chosen with no terminal to ask | Accepted | 2026-12-17 |
+| [0057](ADR-0057-eza-sorting-is-a-stable-sort-and-filter-over-entry-records.md) | eza's sorting and filtering are a stable sort and a filter over entry records | Accepted | 2026-12-17 |
+| [0058](ADR-0058-gdu-text-listing-formats-plain-lines-with-go-tie-to-even-rounding.md) | gdu's text listing formats plain lines, rounding one decimal as Go does | Accepted | 2026-12-17 |
+| [0059](ADR-0059-eza-git-status-is-computed-by-hand-and-aggregated-by-a-measured-rank.md) | eza's --git status is computed by hand from HEAD, the index and the working tree, and directories take a measured rank | Accepted | 2026-12-17 |
+| [0060](ADR-0060-bat-options-are-a-hand-written-clap-model-measured-against-bat.md) | bat's options are a hand-written model of clap, measured against bat 0.27.0 | Accepted | 2026-12-17 |
+| [0061](ADR-0061-eza-colour-variables-overlay-keys-and-name-globs-as-measured.md) | eza's colour variables overlay keys and name globs as measured | Accepted | 2026-12-17 |
+| [0062](ADR-0062-bat-highlighting-is-a-translation-of-syntects-parse-state-over-linked-contexts.md) | bat's highlighting is a translation of syntect's parse state over linked contexts | Accepted | 2026-12-17 |
+| [0063](ADR-0063-bat-content-is-translated-over-decoded-text-with-two-line-pipelines.md) | bat's content handling is translated over decoded text, as two line pipelines | Accepted | 2026-12-17 |
+| [0064](ADR-0064-eza-entry-metadata-is-read-through-filesysteminfo-and-lstat.md) | eza's entry metadata is read through FileSystemInfo on Windows and lstat on Linux and macOS | Accepted | 2026-12-17 |
+| [0065](ADR-0065-eza-git-repos-reads-a-repository-top-by-hand-and-colours-main-and-master-green.md) | eza's --git-repos reads a repository's top by hand and colours main and master green | Accepted | 2026-12-17 |
+| [0066](ADR-0066-csvkits-oracle-is-its-2-2-0-source-with-agate-1-14-2-and-cpython-3-14.md) | csvkit's oracle is its 2.2.0 source, with agate 1.14.2 and CPython 3.14 | Accepted | 2026-12-17 |
+| [0067](ADR-0067-snip-csv-takes-the-csvkit-tool-name-as-its-first-operand.md) | snip csv takes the csvkit tool name as its first operand | Accepted | 2026-12-17 |
+| [0068](ADR-0068-eza-color-scale-shades-in-oklab-as-measured.md) | eza's --color-scale shades in Oklab as measured | Accepted | 2026-12-17 |
+| [0069](ADR-0069-bat-syntax-assets-are-imported-byte-for-byte-and-embedded-under-their-paths.md) | bat's syntax assets are imported byte for byte and embedded under their paths | Accepted | 2026-12-17 |
+| [0070](ADR-0070-bat-change-markers-read-the-git-index-and-objects-by-hand.md) | bat's change markers read the Git index and objects by hand and diff as xdiff does | Accepted | 2026-12-17 |
+| [0071](ADR-0071-eza-entry-names-are-rendered-as-measured.md) | eza's entry names (icons, classify, quoting, hyperlinks, absolute paths) are rendered as measured | Accepted | 2026-12-17 |
+| [0072](ADR-0072-gdu-json-export-and-import-use-a-hand-built-go-compatible-json-reader.md) | gdu's JSON export and import use a hand-built reader and writer that match Go's bytes and messages | Accepted | 2026-12-17 |
+| [0073](ADR-0073-gdu-filters-tell-the-scanner-whether-files-are-filtered.md) | gdu's filters tell the scanner whether files are filtered and whether file-less directories are hidden | Accepted | 2026-12-17 |
+| [0074](ADR-0074-eza-tree-and-recurse-walk-one-argument-over-a-directory-source.md) | eza's --tree and --recurse walk one argument over a directory source | Accepted | 2026-12-17 |
+| [0075](ADR-0075-miller-parts-share-one-records-library.md) | Miller's parts share one records library, Snip.Miller.Records | Accepted | 2026-12-17 |
+| [0076](ADR-0076-eza-long-and-grid-details-layouts-follow-measured-widths.md) | eza's long and grid-details layouts follow the measured widths | Accepted | 2026-12-17 |
+| [0077](ADR-0077-csvkits-argparse-port-pins-cpython-3-14-11.md) | csvkit's argparse port pins CPython 3.14.11 and ports only what csvkit's parsers use | Accepted | 2026-12-17 |
+| [0078](ADR-0078-ripgrep-no-unicode-folds-case-for-ascii-letters-only.md) | ripgrep's --no-unicode folds case for ASCII letters only | Accepted | 2026-12-17 |
+| [0079](ADR-0079-agates-csv-is-ported-from-cpythons-csv-source-under-the-psf-licence.md) | agate's CSV layer is ported from CPython's csv source under the PSF licence | Accepted | 2026-12-17 |
+| [0080](ADR-0080-ripgrep-decodes-four-whatwg-single-byte-encodings-from-measured-tables.md) | ripgrep's searcher decodes the four WHATWG single-byte encodings .NET lacks from tables measured from rg | Accepted | 2026-12-17 |
+| [0081](ADR-0081-jq-part-libraries-share-one-value-model-in-snip-jq-json.md) | jq's part libraries share one value model in Snip.Jq.Json | Accepted | 2026-12-17 |
+| [0082](ADR-0082-eza-renderer-composes-the-render-parts-and-paints-long-cells-as-measured.md) | eza's renderer composes the render parts and paints the long view's cells as measured | Accepted | 2026-12-17 |
+| [0083](ADR-0083-csvkits-common-options-are-ported-from-cli-py-with-python-exception-names.md) | csvkit's common options are ported from cli.py, with Python's exception names and CPython 3.14's quoting choices | Accepted | 2026-12-17 |
+| [0084](ADR-0084-miller-dsl-functions-contract-name-table-and-seams.md) | Miller's DSL functions share one contract, a measured name table and injected seams | Accepted | 2026-12-17 |
+| [0085](ADR-0085-miller-dsl-parser-builds-millers-own-ast-shape.md) | Miller's DSL parser builds Miller's own AST shape, by recursive descent | Accepted | 2026-12-17 |
+| [0086](ADR-0086-agates-data-types-port-pythons-decimal-and-datetime-and-pin-babel-2-19-0.md) | agate's data types port Python's decimal and datetime by hand and pin Babel 2.19.0 | Accepted | 2026-12-17 |
+| [0087](ADR-0087-bat-02-extra-syntaxes-are-imported-per-repository-with-their-licences.md) | bat's 02_Extra syntaxes are imported per repository with their licences | Accepted | 2026-12-17 |
+| [0088](ADR-0088-miller-formats-read-text-and-split-separators-as-measured.md) | Miller's formats read and write text through two seams and split separators as mlr 6.24.0 does | Accepted | 2026-12-17 |
+| [0089](ADR-0089-jq-json-reader-translates-jv-parse-c-and-leaves-out-its-unreachable-checks.md) | jq's JSON reader translates jv_parse.c and leaves out its unreachable checks | Accepted | 2026-12-17 |
+| [0090](ADR-0090-agates-timedelta-ports-pytimeparse-1-1-10.md) | agate's TimeDelta ports pytimeparse 1.1.10's parse | Accepted | 2026-12-17 |
+| [0091](ADR-0091-csvkit-tools-open-their-input-in-snip-csvkit-arguments-input.md) | csvkit tools open their input in Snip.Csvkit.Arguments' Input layer | Accepted | 2026-12-17 |
+| [0092](ADR-0092-agates-date-parsing-ports-parsedatetime-2-6-under-apache-2-0.md) | agate's date parsing ports parsedatetime 2.6, under Apache-2.0 | Accepted | 2026-12-17 |
+| [0093](ADR-0093-miller-arithmetic-functions-are-ported-as-disposition-tables.md) | Miller's arithmetic functions are ported as its own disposition tables | Accepted | 2026-12-17 |
+| [0094](ADR-0094-agates-iso-datetime-fallback-ports-isodate-0-7-2.md) | agate's ISO datetime fallback ports isodate 0.7.2 under its BSD-3-Clause licence | Accepted | 2026-12-17 |
+| [0095](ADR-0095-miller-utc-time-functions-use-hand-built-calendar-formatter-and-parser.md) | Miller's UTC time functions use a hand-built calendar, formatter and parser | Accepted | 2026-12-17 |
+| [0096](ADR-0096-agates-strptime-ports-cpythons-strptime-in-the-c-locale-with-a-utc-clock.md) | agate's strptime ports CPython's _strptime in the C locale with a UTC clock | Accepted | 2026-12-17 |
+| [0097](ADR-0097-jq-parser-runs-jqs-own-bison-tables.md) | jq's parser runs jq-1.8.2's own bison tables | Accepted | 2026-12-17 |
+| [0098](ADR-0098-miller-system-functions-answer-through-seams-and-give-error-where-go-panics.md) | Miller's system functions answer through seams and give (error) where Go panics | Accepted | 2026-12-17 |
+| [0099](ADR-0099-miller-json-reader-and-writer-follow-measured-mlr.md) | Miller's JSON and JSON Lines readers and writers follow mlr 6.24.0 as measured | Accepted | 2026-12-17 |
+| [0100](ADR-0100-miller-boolean-functions-take-evaluated-operands-and-return-regex-captures.md) | Miller's boolean functions take evaluated operands and return regex captures | Accepted | 2026-12-17 |
+| [0101](ADR-0101-parsedatetime-s-feedparser-dates-keep-python-ints-and-c-int-fields.md) | parsedatetime's feedparser dates read Python ints and give C-int struct times | Accepted | 2026-12-17 |
+| [0102](ADR-0102-miller-collections-functions-carry-their-own-json-codec-and-a-null-value.md) | Miller's collections functions carry their own JSON codec, and MillerValue gains JSON null | Accepted | 2026-12-17 |
+| [0103](ADR-0103-miller-higher-order-functions-port-gos-pdqsort-and-stop-through-an-exception.md) | Miller's higher-order functions port Go's pdqsort and stop through an exception | Accepted | 2026-12-17 |
+| [0104](ADR-0104-miller-type-assertions-throw-and-the-evaluator-adds-the-record-location.md) | Miller's type assertions throw, and the evaluator adds the record location | Accepted | 2026-12-17 |
+| [0105](ADR-0105-jq-writer-writes-lf-and-keeps-its-own-stack.md) | jq's writer writes LF, leaves text mode to the wiring and keeps its own stack | Accepted | 2026-12-17 |
+| [0106](ADR-0106-miller-math-functions-port-gos-math-where-the-bcl-differs.md) | Miller's math functions port Go's math where the BCL differs, and draw from an injected random source | Accepted | 2026-12-17 |
+| [0107](ADR-0107-miller-fmtnum-ports-gos-fmt-verbs-by-hand.md) | Miller's fmtnum ports Go's fmt verbs by hand | Accepted | 2026-12-17 |
+| [0108](ADR-0108-miller-stats-functions-reuse-millers-arithmetic-and-give-error-where-go-panics.md) | Miller's stats functions reuse Miller's arithmetic and give (error) where Go panics | Accepted | 2026-12-17 |
+| [0109](ADR-0109-miller-options-parse-in-two-passes-through-injected-seams.md) | Miller's main flags parse in two passes through injected seams | Accepted | 2026-12-17 |
+| [0110](ADR-0110-miller-local-time-functions-follow-gos-zone-rules-over-timezoneinfo.md) | Miller's local-time functions follow Go's zone rules over TimeZoneInfo | Accepted | 2026-12-17 |
+| [0111](ADR-0111-miller-tsv-keeps-its-own-options-and-names-its-input.md) | Miller's TSV reader and writer keep their own options and name their input | Accepted | 2026-12-17 |
+| [0112](ADR-0112-miller-xtab-follows-mlrs-stanza-reader-and-uniseg-display-width.md) | Miller's XTAB follows mlr's stanza reader and uniseg display width | Accepted | 2026-12-17 |
+| [0113](ADR-0113-miller-csv-reader-ports-gos-encoding-csv.md) | Miller's CSV reader ports Go's encoding/csv, and CSV-lite never quotes | Accepted | 2026-12-17 |
+| [0114](ADR-0114-miller-pprint-and-markdown-share-one-table-row-reader.md) | Miller's PPRINT and Markdown share one table row reader, and measure width as terminal columns | Accepted | 2026-12-17 |
+| [0115](ADR-0115-miller-string-functions-follow-measured-mlr-where-snip-values-allow.md) | Miller's string functions follow measured mlr where snip's values allow | Accepted | 2026-12-17 |
+| [0116](ADR-0116-jq-evaluator-runs-the-syntax-tree-as-lazy-generators.md) | jq's evaluator runs the syntax tree as lazy generators, with break as an error value | Accepted | 2026-12-17 |
+| [0117](ADR-0117-miller-cbrt-and-acosh-use-ports-of-gos-math.md) | Miller's cbrt and acosh use ports of Go's math, not the BCL's | Accepted | 2026-12-17 |
+| [0118](ADR-0118-parsedatetime-evalmodifier-reaches-parse-through-a-nested-parse-seam.md) | parsedatetime's _evalModifier reaches Calendar.parse through a nested-parse seam | Accepted | 2026-12-17 |
+| [0119](ADR-0119-csvformat-answers-out-quoting-2-as-not-ported-until-agate-tables.md) | csvformat answers --out-quoting 2 as not ported until agate's tables are | Accepted | 2026-12-17 |
+| [0120](ADR-0120-csvgrep-translates-python-re-patterns-to-dotnet.md) | csvgrep translates Python re patterns to .NET, raising CPython's errors | Accepted | 2026-12-17 |
+| [0121](ADR-0121-miller-asin-acos-atan-atan2-and-atanh-use-ports-of-gos-math.md) | Miller's asin, acos, atan, atan2 and atanh use ports of Go's math, not the BCL's | Accepted | 2026-12-17 |

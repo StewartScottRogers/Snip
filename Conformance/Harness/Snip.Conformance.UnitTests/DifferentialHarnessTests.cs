@@ -1,0 +1,79 @@
+namespace Snip.Conformance;
+
+[TestClass]
+public sealed class DifferentialHarnessTests
+{
+    private static readonly FixtureTreeBuilder Fixture = new FixtureTreeBuilder().AddFile("a.txt", "a");
+
+    [TestMethod]
+    public async Task RunAsync_BothPrograms_GetTheSameInputsAndOnlySnipGetsTheSubcommand()
+    {
+        using TemporaryDirectory temporary = new();
+        FakeProcessRunner runner = new(_ => new ProcessResult(0, default, default));
+        DifferentialCase differentialCase = new(["find"], ["-e", "txt"])
+        {
+            StandardInput = new byte[] { 1, 2 },
+            Environment = new Dictionary<string, string?> { ["NO_COLOR"] = "1" },
+        };
+
+        DifferentialOutcome outcome = await new DifferentialHarness(runner, "fd", "snip")
+            .RunAsync(differentialCase, Fixture, temporary.FixturePath, CancellationToken.None);
+
+        Assert.IsTrue(outcome.IsMatch);
+        Assert.HasCount(2, runner.Commands);
+        Assert.AreEqual("fd", runner.Commands[0].ExecutablePath);
+        CollectionAssert.AreEqual(new[] { "-e", "txt" }, runner.Commands[0].Arguments.ToArray());
+        Assert.AreEqual("snip", runner.Commands[1].ExecutablePath);
+        CollectionAssert.AreEqual(new[] { "find", "-e", "txt" }, runner.Commands[1].Arguments.ToArray());
+        foreach (ProcessCommand command in runner.Commands)
+        {
+            Assert.AreEqual(temporary.FixturePath, command.WorkingDirectory);
+            Assert.AreEqual(differentialCase.StandardInput, command.StandardInput);
+            Assert.AreSame(differentialCase.Environment, command.Environment);
+        }
+    }
+
+    [TestMethod]
+    public async Task RunAsync_UpstreamDeletesAFile_SnipStillSeesTheWholeFixture()
+    {
+        using TemporaryDirectory temporary = new();
+        FakeProcessRunner runner = new(command =>
+        {
+            string file = Path.Combine(command.WorkingDirectory, "a.txt");
+            bool isPresent = File.Exists(file);
+            File.Delete(file);
+            return new ProcessResult(isPresent ? 0 : 1, default, default);
+        });
+
+        DifferentialOutcome outcome = await new DifferentialHarness(runner, "fd", "snip")
+            .RunAsync(new DifferentialCase(["find"], []), Fixture, temporary.FixturePath, CancellationToken.None);
+
+        Assert.AreEqual(0, outcome.Snip.ExitCode);
+        Assert.IsFalse(Path.Exists(temporary.FixturePath));
+    }
+
+    [TestMethod]
+    public async Task RunAsync_ResultsDiffer_ReportsUpstreamAsExpected()
+    {
+        using TemporaryDirectory temporary = new();
+        FakeProcessRunner runner = new(command => new ProcessResult(command.ExecutablePath == "fd" ? 0 : 2, default, default));
+
+        DifferentialOutcome outcome = await new DifferentialHarness(runner, "fd", "snip")
+            .RunAsync(new DifferentialCase(["find"], []), Fixture, temporary.FixturePath, CancellationToken.None);
+
+        Assert.IsFalse(outcome.IsMatch);
+        Assert.AreEqual("exit code: upstream 0, snip 2\n", outcome.DifferenceReport);
+        Assert.AreEqual(0, outcome.Upstream.ExitCode);
+    }
+
+    private sealed class FakeProcessRunner(Func<ProcessCommand, ProcessResult> run) : IProcessRunner
+    {
+        public List<ProcessCommand> Commands { get; } = [];
+
+        public Task<ProcessResult> RunAsync(ProcessCommand command, CancellationToken cancellation)
+        {
+            Commands.Add(command);
+            return Task.FromResult(run(command));
+        }
+    }
+}

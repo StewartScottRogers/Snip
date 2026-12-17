@@ -1,0 +1,191 @@
+# gdu (`snip disk`)
+
+Upstream: <https://github.com/dundee/gdu>, pinned at v6.0.0 in `UpstreamVersions.json`.
+
+## Licence
+
+gdu is under the MIT licence, confirmed at tag v6.0.0 on 2026-12-17 from:
+
+- `LICENSE.md`: "Copyright 2020-2021 Daniel Milde <daniel@milde.cz>", followed by the standard
+  MIT permission and warranty text.
+
+The repository root has no `NOTICE` file at that tag. GitHub's detection also names MIT.
+
+Snip takes gdu under the MIT licence, the same licence as Snip's own code. The attribution this
+requires is in `Original/Gdu/Snip.Gdu.UnitLibrary/CLAUDE.md`.
+
+## How the port is made
+
+**The port may read gdu's source** (Go) and translate it to C#. ADR-0003 asks for the licence to be
+confirmed first, and it is, above; the MIT licence allows a derived work that keeps its copyright
+and permission notice. The gdu 6.0.0 binary, not the source, decides what the correct output and
+exit codes are (ADR-0002). The man page (`gdu.1.md`) and `configuration.md` at the tag describe the
+options and the config file.
+
+gdu is an interactive terminal program, but when standard output is not a terminal it runs
+non-interactively by itself (measured: every run below, output to a pipe, printed a listing and
+exited without `-n`). The first port covers that non-interactive mode: the listing, `--summarize`,
+`--top`, `--depth`, the filters and the JSON export and import. The terminal UI (`--interactive`,
+deleting, viewing files, spawning a shell, the mouse), the web UI (`--web`), the database storage
+(`--db`, `--read-from-storage`), archive browsing, `--show-disks` and `--self-update` are later
+work, filed as their own tasks by the wiring task.
+
+## Measurements
+
+Measured on 2026-12-17 with the pinned gdu 6.0.0 release (`gdu.exe`, Windows x64, from the cache
+`Get-UpstreamBinaries.ps1` fills), output to a pipe, from Git Bash. `gdu --version` prints three
+tab-separated lines: `Version:\t v6.0.0`, `Built time:\t <date>`, `Built user:\t runner`, exit 0.
+
+Fixture `t`: `a/one.txt` (1000 bytes), `a/b/two.json` (5000 bytes), `c/x.yaml` (1 byte),
+`.h/h.txt` (300 bytes). Fixture `u`: files of 1023, 1024, 1536 and 1048576 bytes.
+
+### Listing (non-interactive)
+
+The listing of a directory shows its direct children, largest first: a size right-aligned in a
+column, a space, then the name. A directory's name is prefixed with `/`; a file's is not. On
+Windows the disk usage equals the apparent size for these files, so `-a` changed nothing here; on
+Linux and macOS disk usage counts allocated blocks and differs.
+
+| Command line | Output (one line each) | Exit |
+|---|---|---|
+| `gdu t`, `-n t`, `-np t`, `-npa t`, `-npu t`, `-npc t`, `-npB t` | `    5.9 KiB /a`, `      300 B /.h`, `        1 B /c` | 0 |
+| `-npa --no-prefix t` | `       6000 /a`, `        300 /.h`, `          1 /c` | 0 |
+| `-npsa t` | `  6.2 KiB t` (the total and the path as given) | 0 |
+| `-npa -t 2 t` | `  4.9 KiB <absolute>\t\a\b\two.json`, `   1000 B <absolute>\t\a\one.txt` (largest files, absolute paths) | 0 |
+| `-npa --top 0 t` | as without `--top` | 0 |
+| `-npaC t` | `    5.9 KiB           3 /a`, `      300 B           1 /.h`, `        1 B           1 /c` (item count column) | 0 |
+| `-npa -H t` | `/.h` left out (hidden directory) | 0 |
+| `-npa --si t` | `     6.0 kB /a`, `      300 B /.h`, `        1 B /c` | 0 |
+| `-npak t` | `    5.9 KiB /a`, `    0.3 KiB /.h`, `    0.0 KiB /c` | 0 |
+| `-npa --reverse-sort t` | smallest first: `/c`, `/.h`, `/a` | 0 |
+| `-npa --depth 2 t` | every item to depth 2 with absolute paths, a directory before its children, each level largest first, the root first (`  6.2 KiB <absolute>\t`) | 0 |
+| `-npa -T json t` | `    4.9 KiB /a`, `      512 B /c`, `      512 B /.h` (only `.json` files counted; directories without a match keep a 512 B entry size) | 0 |
+| `-npa -E txt t` | `    4.9 KiB /a`, `      512 B /.h`, `        1 B /c` | 0 |
+| `-npa --min-size 500 t` | `    5.9 KiB /a` | 0 |
+| `-np t/a/one.txt` | `   1000 B one.txt` | 0 |
+| `-np t/a t/c` | each root on its own line with its absolute path, largest first | 0 |
+| `-np -i <abs t/a> t` | `/a` left out | 0 |
+| `-npM t/c`, `-np --since 2020-01-01 t/c` | `        1 B x.yaml` | 0 |
+| `-npa --collapse-path t`, `-npa --show-symlink-target u` | as without | 0 |
+| `-np -m 99 t` | as without (`--max-cores` is capped at 32) | 0 |
+
+Units (fixture `u`): binary prefixes by default, one decimal, bytes below 1024:
+`    1.0 MiB f1048576`, `    1.5 KiB f1536`, `    1.0 KiB f1024`, `     1023 B f1023`.
+With `--si`: `1.0 MB`, `1.5 kB`, `1.0 kB`, `1.0 kB` (1023 bytes is already `1.0 kB`).
+
+### JSON export and import
+
+`-o FILE` writes the analysis as JSON (`-o -` to standard output) and prints nothing else; `-f FILE`
+reads it back and prints the listing as if it were scanned. Measured `-np -o - t/c`:
+
+```
+[1,2,{"progname":"gdu","progver":"v6.0.0","timestamp":<unix seconds>},
+[{"name":"<absolute t\\c>","gdu_asize":1,"gdu_dsize":1,"items":2,"mtime":<unix seconds>},
+{"name":"x.yaml","asize":1,"dsize":1,"mtime":<unix seconds>}]]
+```
+
+`--output-attrs name,asize` keeps only those attributes (`gdu_asize` on the root, `asize` on the
+rest). The attributes are `name,asize,dsize,shsize,items,mtime,notreg,ino,dev`. `-np -f out.json`
+printed `        1 B x.yaml`, exit 0.
+
+### Options
+
+Every flag in `gdu --help` (cobra/pflag syntax: `--flag value`, `--flag=value`, bundled short
+flags `-npa`, list flags split on commas):
+
+| Option | Value | Non-interactive effect |
+|---|---|---|
+| `--archive-browsing` | | Browse zip/jar/tar archives (interactive; later work) |
+| `--collapse-path` | | Collapse single-child directory chains (interactive; no change measured) |
+| `--config-file` | path | Config file (default `$HOME/.gdu.yaml`) |
+| `--ctrl-c-quits` | | Interactive only |
+| `-D`, `--db` | path | Store analysis in SQLite/BadgerDB (later work) |
+| `--depth` | int | Listing to that depth (0 ignores it) |
+| `--enable-profiling` | | pprof on localhost:6060 (snip never touches the network; later decision) |
+| `-E`, `--exclude-type` | list | Exclude files by extension |
+| `--exclusive-size` | | Linux and macOS only |
+| `-L`, `--follow-symlinks` | | Size of the file a symlink points to |
+| `-h`, `--help` | | Help text, exit 0 |
+| `-i`, `--ignore-dirs` | list | Paths to ignore (default `/proc,/dev,/sys,/run`) |
+| `-I`, `--ignore-dirs-pattern` | list | Path regular expressions to ignore |
+| `-X`, `--ignore-from` | path | Patterns to ignore, from a file |
+| `-G`, `--ignore-from-gitignore` | path | `.gitignore`-style patterns, from a file |
+| `-f`, `--input-file` | path | Import analysis from JSON |
+| `--interactive` | | Force the terminal UI (later work) |
+| `-l`, `--log-file` | path | Log file (default `/dev/null`) |
+| `--max-age`, `--min-age` | duration | mtime filters (`7d`, `2h30m`, `1y2mo`, `1w`) |
+| `-m`, `--max-cores` | int | Cores to use, at most 32 |
+| `--min-size` | int | Ignore smaller files and directories without matches |
+| `--mouse` | | Interactive only |
+| `-c`, `--no-color` | | No colour |
+| `--no-confirm-quit`, `--no-delete`, `--no-spawn-shell`, `--no-view-file` | | Interactive only |
+| `-x`, `--no-cross` | | Do not cross file system boundaries |
+| `-H`, `--no-hidden` | | Ignore hidden directories |
+| `--no-prefix` | | Raw byte counts |
+| `-p`, `--no-progress` | | No progress (nothing appeared on stderr without it either, output to a pipe) |
+| `-u`, `--no-unicode` | | No Unicode bar symbols |
+| `-n`, `--non-interactive` | | Non-interactive |
+| `--output-attrs` | list | JSON attributes to export |
+| `-o`, `--output-file` | path | Export JSON |
+| `-r`, `--read-from-storage` | | Read `--db` (later work) |
+| `--reverse-sort` | | Smallest first |
+| `--self-update` | | Update from GitHub (snip never touches the network; later decision) |
+| `--sequential` | | Sequential scan |
+| `--shell` | string | Interactive only |
+| `-A`, `--show-annexed-size` | | git-annex apparent size |
+| `-a`, `--show-apparent-size` | | Apparent size |
+| `-d`, `--show-disks` | | Mounted disks; on Windows prints `Error: loading mount points: Only Linux platform is supported for listing devices` |
+| `-k`, `--show-in-kib` | | Sizes in KiB (or kB with `--si`) |
+| `-C`, `--show-item-count` | | Item count column |
+| `-M`, `--show-mtime` | | Latest mtime (no change measured in the listing) |
+| `-B`, `--show-relative-size` | | Relative size (no change measured in the listing) |
+| `--show-symlink-target` | | Interactive only |
+| `--si` | | Decimal SI prefixes |
+| `--since`, `--until` | RFC3339 or `YYYY-MM-DD` | mtime filters |
+| `-s`, `--summarize` | | Total only |
+| `-t`, `--top` | int | Top N largest files |
+| `--trash-command` | string | Interactive only |
+| `-T`, `--type` | list | Include files by extension |
+| `-v`, `--version` | | Version, exit 0 |
+| `--web`, `--web-listen`, `--web-open` | | Web UI (snip never touches the network; later decision) |
+| `--write-config` | | Write the configuration to the config file |
+
+Subcommands: `gdu help` (the help text, exit 0) and `gdu completion bash|zsh|fish|powershell`
+(cobra's completion scripts, exit 0).
+
+### Errors and exit codes
+
+gdu exits 0 on success and 1 on every error, which it prints on stderr as one line starting
+`Error: ` (no usage text follows):
+
+| Command line | stderr | Exit |
+|---|---|---|
+| `-np nosuch` | `Error: GetFileAttributesEx <absolute>\nosuch: The system cannot find the file specified.` (OS error text; Linux and macOS differ) | 1 |
+| `--bogus` | `Error: unknown flag: --bogus` | 1 |
+| `-t x t` | `Error: invalid argument "x" for "-t, --top" flag: strconv.ParseInt: parsing "x": invalid syntax` | 1 |
+| `-np t t/c` | `Error: directory <absolute t\c> is nested in <absolute t>, scanning both would count it twice` | 1 |
+| `-np --max-age bad t` | `Error: invalid time filter: invalid --max-age value: invalid duration format "bad". Use combinations like 7d, 2h30m, 1y2mo` | 1 |
+| `-np --since bad t` | `Error: invalid time filter: invalid --since value: invalid time value "bad". Use RFC3339 timestamp or YYYY-MM-DD` | 1 |
+| `-np -f nosuch.json` | `Error: opening input file: open nosuch.json: <OS error text>` | 1 |
+| `-np -X nosuch t` | `Error: open nosuch: <OS error text>` | 1 |
+| `-np --interactive t` | `Error: --interactive and --non-interactive cannot be used at once` | 1 |
+
+A missing `--config-file` is not an error: gdu prints
+`gdu: ignoring the config file: nosuch.yaml: open nosuch.yaml: <OS error text>` on stderr and
+carries on (exit 0).
+
+### Environment and configuration
+
+gdu reads no `GDU_*` variable for its own options. It reads:
+
+- The config file: `--config-file`, else `.gdu.yaml` in the home directory (Go's
+  `os.UserHomeDir`: `USERPROFILE` on Windows, measured; `HOME` elsewhere), and the system file
+  `/etc/gdu.yaml` on Unix. Keys are the long option names (measured: `no-prefix: true` in
+  `USERPROFILE\.gdu.yaml` turned on `--no-prefix`; `HOME` on Windows had no effect).
+  `configuration.md` lists every key, including the interactive UI's colours and sorting.
+- `NO_COLOR`: no change measured, output to a pipe is never coloured.
+- `GDU_TRASH_PATH` is set by gdu for the trash command it runs (interactive only).
+
+Differential tests must point `--config-file` (or the home variable) at an empty file, so the
+developer's own `.gdu.yaml` does not leak in, and must avoid absolute paths and OS error text, or
+pin each platform's answer.

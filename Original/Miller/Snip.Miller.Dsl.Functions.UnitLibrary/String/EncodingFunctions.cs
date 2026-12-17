@@ -1,0 +1,90 @@
+using System.Text;
+
+namespace Snip.Miller.Dsl.Functions.StringFunctions;
+
+/// <summary>
+/// Miller's <c>base64_encode</c>, <c>base64_decode</c>, <c>hex_encode</c>, <c>hex_decode</c>,
+/// <c>latin1_to_utf8</c> and <c>utf8_to_latin1</c>, ported from <c>pkg/bifs/base64.go</c>,
+/// <c>pkg/bifs/hex.go</c>, <c>pkg/bifs/strings.go</c> and <c>pkg/lib/latin1.go</c>. Miller's decoders give a
+/// bytes value, which prints as lowercase hex; snip has no bytes type, so they give that hex as a string
+/// (ADR-0115).
+/// </summary>
+internal static class EncodingFunctions
+{
+    private static readonly Encoding Latin1 = Encoding.Latin1;
+
+    /// <summary>Adds the six encoding functions to <paramref name="registry"/>.</summary>
+    /// <param name="registry">The registry to add to.</param>
+    public static void Register(MillerFunctionRegistry registry)
+    {
+        RegisterEncoders(registry);
+        RegisterDecoders(registry);
+        RegisterLatin1Conversions(registry);
+    }
+
+    private static void RegisterEncoders(MillerFunctionRegistry registry)
+    {
+        registry.Register("base64_encode", call => EncodeBytes(call.Arguments[0], Convert.ToBase64String));
+        registry.Register("hex_encode", call => EncodeBytes(call.Arguments[0], Convert.ToHexStringLower));
+    }
+
+    private static void RegisterDecoders(MillerFunctionRegistry registry)
+    {
+        registry.Register("base64_decode", call => DecodeToHex(call.Arguments[0], DecodeBase64));
+        registry.Register("hex_decode", call => DecodeToHex(call.Arguments[0], DecodeHex));
+    }
+
+    private static void RegisterLatin1Conversions(MillerFunctionRegistry registry)
+    {
+        registry.Register("latin1_to_utf8", call => MapString(call.Arguments[0], Latin1ToUtf8));
+        registry.Register("utf8_to_latin1", call => MapString(call.Arguments[0], Utf8ToLatin1));
+    }
+
+    private static MillerValue EncodeBytes(MillerValue input, Func<byte[], string> encode) =>
+        MillerStringText.IsStringOrEmpty(input) ? MillerValue.FromString(encode(Encoding.UTF8.GetBytes(input.OutputText))) : MillerValue.Error;
+
+    private static MillerValue DecodeToHex(MillerValue input, Func<string, byte[]?> decode)
+    {
+        byte[]? bytes = MillerStringText.IsStringOrEmpty(input) ? decode(input.OutputText) : null;
+        return bytes is null ? MillerValue.Error : MillerValue.FromString(Convert.ToHexStringLower(bytes));
+    }
+
+    private static byte[]? DecodeBase64(string text)
+    {
+        byte[] buffer = new byte[text.Length];
+        return Convert.TryFromBase64String(text, buffer, out int written) ? buffer[..written] : null;
+    }
+
+    private static byte[]? DecodeHex(string text)
+    {
+        try
+        {
+            return Convert.FromHexString(text);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
+    private static MillerValue MapString(MillerValue input, Func<string, string?> change)
+    {
+        if (input.Kind != MillerValueKind.String)
+        {
+            return input;
+        }
+
+        string? changed = change(input.OutputText);
+        return changed is null ? MillerValue.Error : MillerValue.FromString(changed);
+    }
+
+    /// <summary>Reads each UTF-8 byte of <paramref name="text"/> as one Latin-1 character.</summary>
+    private static string Latin1ToUtf8(string text) => Latin1.GetString(Encoding.UTF8.GetBytes(text));
+
+    /// <summary>
+    /// Keeps <paramref name="text"/> when every character is Latin-1, or <see langword="null"/> when one is not.
+    /// Miller writes the Latin-1 bytes themselves; snip's strings hold characters, so a character from U+0080
+    /// to U+00FF stays that character (ADR-0115).
+    /// </summary>
+    private static string? Utf8ToLatin1(string text) => text.All(character => character <= '\u00ff') ? text : null;
+}

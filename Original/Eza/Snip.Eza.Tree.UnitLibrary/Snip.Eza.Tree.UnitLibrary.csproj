@@ -4,4 +4,9 @@
     <InternalsVisibleTo Include="Snip.Eza.Tree.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Eza.Metadata.UnitLibrary\Snip.Eza.Metadata.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Eza.Sorting.UnitLibrary\Snip.Eza.Sorting.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,26 @@
+namespace Snip.Fd.Filters;
+
+/// <summary>
+/// What fd's filters need to know about one walked entry. The command fills it from the walk; the
+/// filters never touch the file system themselves.
+/// </summary>
+/// <param name="Name">The entry's file name, the last component of its path.</param>
+/// <param name="Kind">What kind of entry it is.</param>
+/// <param name="Length">Its length in bytes; read only for <see cref="EntryKind.File"/>.</param>
+/// <param name="LastWriteTime">When it was last modified.</param>
+/// <param name="IsExecutable">Whether the platform counts it executable (fd's <c>-t x</c>).</param>
+/// <param name="IsEmpty">Whether it is an empty file or a directory with no entries (fd's <c>-t e</c>).</param>
+public sealed record FilterEntry(
+    string Name,
+    EntryKind Kind,
+    long Length,
+    DateTimeOffset LastWriteTime,
+    bool IsExecutable,
+    bool IsEmpty)
+{
+    /// <summary>The id of the user who owns it (fd's <c>-o user</c>), or null when unknown.</summary>
+    public uint? UserId { get; init; }
+
+    /// <summary>The id of the group that owns it (fd's <c>-o :group</c>), or null when unknown.</summary>
+    public uint? GroupId { get; init; }
+}

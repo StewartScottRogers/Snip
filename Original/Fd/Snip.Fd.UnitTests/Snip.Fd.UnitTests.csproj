@@ -10,6 +10,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Snip.Fd.UnitLibrary\Snip.Fd.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Walk\Snip.Walk.UnitLibrary\Snip.Walk.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Ignore\Snip.Ignore.UnitLibrary\Snip.Ignore.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fd.Options.UnitLibrary\Snip.Fd.Options.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fd.Filters.UnitLibrary\Snip.Fd.Filters.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

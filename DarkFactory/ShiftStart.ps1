@@ -10,6 +10,16 @@ $env:SNIP_DARK_FACTORY_LANE = Get-LaneMarker -ForLane $Lane
 $LaneMarkerTrace = "lane-marker=SNIP_DARK_FACTORY_LANE=$env:SNIP_DARK_FACTORY_LANE"
 
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+# Stewart's stop switch for -Continuous: while <factory data folder>\no-next-shift exists, a
+# shift that a previous shift handed over (-ShiftBranch is set only then) writes one trace
+# line, so the shift that started it sees a log, closes its own tab and exits. A shift started
+# by hand still runs. The file is checked at each hand-over, so creating it reaches a
+# continuous run that is already going.
+if (-not $Lane -and $ShiftBranch -and (Test-Path -LiteralPath (Join-Path (Get-FactoryDataDir) 'no-next-shift'))) {
+    Write-Trace '-' 'shift' "not started: $(Join-Path (Get-FactoryDataDir) 'no-next-shift') is present, so -Continuous ends here" 'Yellow'
+    Close-OwnHerdrTab 'no-next-shift'
+    exit 0
+}
 # Shifts start between audits: while Audit\RunAudit.ps1 runs, refuse, or with
 # -Continuous wait and look again every 5 minutes. Lanes are started by a shift that already
 # passed this, so only the coordinator or a single runner checks.

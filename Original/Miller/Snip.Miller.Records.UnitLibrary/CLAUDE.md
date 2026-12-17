@@ -1,0 +1,15 @@
+# Snip.Miller.Records.UnitLibrary
+
+What every Miller part passes around (ADR-0075): Miller's typed value (`MillerValue`) with
+inference from text and Miller's number output, the ordered map (`MillerMap`) that is both a
+record and a map value, and the record-transformer contract a verb implements
+(`IRecordTransformer`, `IRecordSink`, `RecordContext`). Part of the Miller port behind
+`snip data`.
+
+- References no other Miller part and no other project: every other Miller part references this
+  one.
+- Inference and output are measured from the pinned mlr 6.24.0; each rule's test names the
+  measured answer. A number read from text prints back exactly as read; a computed number
+  prints as Miller formats it (`MillerNumberFormatter`).
+
+Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

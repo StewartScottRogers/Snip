@@ -1,0 +1,26 @@
+using Snip.Eza.Metadata;
+
+namespace Snip.Eza.Render.Names;
+
+/// <summary>What eza needs to know about one entry to print its name cell.</summary>
+/// <param name="Name">The name as eza lists it: the file name inside a directory, or the path as given on the command line.</param>
+/// <param name="Kind">The entry's own kind (a symbolic link is <see cref="EntryKind.Symlink"/>).</param>
+/// <param name="AbsolutePath">The absolute path, symbolic links kept, printed by <c>--absolute=on</c>.</param>
+/// <param name="ResolvedPath">The absolute path with symbolic links resolved, printed by <c>--absolute=follow</c> and linked by <c>--hyperlink</c>; on Windows it keeps the <c>\\?\</c> prefix eza prints.</param>
+public sealed record EntryName(string Name, EntryKind Kind, string AbsolutePath, string ResolvedPath)
+{
+    /// <summary>Gets the kind whose icon the entry gets: its own, or a symbolic link's target's; defaults to <see cref="Kind"/>.</summary>
+    public EntryKind IconKind { get; init; } = Kind;
+
+    /// <summary>Gets the kind whose <c>-F</c> mark the entry gets: its own, or for a link shown with its target, the target's; defaults to <see cref="Kind"/>.</summary>
+    public EntryKind ClassifyKind { get; init; } = Kind;
+
+    /// <summary>Gets a value indicating whether a regular file is executable.</summary>
+    public bool IsExecutable { get; init; }
+
+    /// <summary>Gets a value indicating whether a directory has no entries.</summary>
+    public bool IsEmptyDirectory { get; init; }
+
+    /// <summary>Gets the name without its directory, which picks the icon: the text after the last separator of <see cref="Name"/>.</summary>
+    public string FileName => Path.GetFileName(Name.TrimEnd('/', Path.DirectorySeparatorChar)) is { Length: > 0 } fileName ? fileName : Name;
+}

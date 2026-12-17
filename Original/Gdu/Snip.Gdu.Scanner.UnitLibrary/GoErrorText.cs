@@ -1,0 +1,54 @@
+namespace Snip.Gdu.Scanner;
+
+/// <summary>The error texts gdu prints, which carry Go's own wording of the operating system's error.</summary>
+public static class GoErrorText
+{
+    /// <summary>The text for a root that does not exist, as Go's <c>os.Stat</c> words it.</summary>
+    /// <param name="fullPath">The root's absolute path.</param>
+    /// <param name="parent">What is at the root's parent path, or <see langword="null"/> when nothing is.</param>
+    /// <param name="windows">Whether to word it as on Windows (measured) or on Linux and macOS.</param>
+    /// <returns>The text after <c>Error: </c>.</returns>
+    public static string MissingRoot(string fullPath, ScanEntry? parent, bool windows)
+    {
+        bool parentIsDirectory = parent?.Kind == ScanEntryKind.Directory;
+        if (windows)
+        {
+            string what = parentIsDirectory ? "file" : "path";
+            return $"GetFileAttributesEx {fullPath}: The system cannot find the {what} specified.";
+        }
+
+        string reason = parent is null || parentIsDirectory ? "no such file or directory" : "not a directory";
+        return $"stat {fullPath}: {reason}";
+    }
+
+    /// <summary>The text for two roots of which one is inside the other.</summary>
+    /// <param name="inner">The root inside the other.</param>
+    /// <param name="outer">The root holding it.</param>
+    /// <returns>The text after <c>Error: </c>.</returns>
+    public static string NestedRoot(string inner, string outer) =>
+        $"directory {inner} is nested in {outer}, scanning both would count it twice";
+
+    /// <summary>The stderr line gdu prints when it cannot read a directory, and carries on.</summary>
+    /// <param name="fullPath">The directory's absolute path.</param>
+    /// <param name="reason">Go's error text.</param>
+    /// <returns>The whole line, without its line ending.</returns>
+    public static string CannotReadDirectory(string fullPath, string reason) =>
+        $"gdu: cannot read directory '{fullPath}': {reason}";
+
+    /// <summary>Go's text for a failure to read a directory.</summary>
+    /// <param name="failure">The failure .NET raised.</param>
+    /// <param name="fullPath">The directory's absolute path.</param>
+    /// <param name="isFile">Whether a file is at the path, not a directory.</param>
+    /// <param name="windows">Whether to word it as on Windows (measured) or on Linux and macOS.</param>
+    /// <returns>The reason gdu prints after the path.</returns>
+    public static string DirectoryReadFailure(Exception failure, string fullPath, bool isFile, bool windows) =>
+        (failure, isFile, windows) switch
+        {
+            (_, true, true) => "The system cannot find the path specified.",
+            (_, true, false) => $"readdirent {fullPath}: not a directory",
+            (UnauthorizedAccessException, _, true) => $"open {fullPath}: Access is denied.",
+            (UnauthorizedAccessException, _, false) => $"open {fullPath}: permission denied",
+            (_, _, true) => $"open {fullPath}: The system cannot find the file specified.",
+            _ => $"open {fullPath}: no such file or directory",
+        };
+}

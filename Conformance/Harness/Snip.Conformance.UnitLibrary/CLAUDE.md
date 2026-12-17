@@ -3,3 +3,23 @@
 The differential harness: runs a Snip command and the pinned upstream binary (UpstreamVersions.json) on the same fixture and compares exit code, standard output and standard error byte for byte.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+
+## Writing a differential test
+
+In a `Snip.<Area>.IntegrationTests` project that also references `Snip.Console`, which puts the `snip`
+executable in `AppContext.BaseDirectory`:
+
+1. `UpstreamEnvironment.Find("fd", Environment.GetEnvironmentVariable)` gives the pinned binary, or null: end
+   the test Inconclusive. For csvkit it gives the folder holding its tools.
+2. Describe the tree with `FixtureTreeBuilder` (`AddFile`, `AddFileOfSize`, `AddDirectory`). Every entry has a
+   fixed timestamp unless given one.
+3. `new DifferentialHarness(new ChildProcessRunner(), upstream, snip).RunAsync(...)` with a `DifferentialCase`,
+   such as `new(["find"], ["-e", "json"])`, and a path that does not exist yet.
+4. Assert `outcome.IsMatch` with `outcome.DifferenceReport` as the message.
+
+## Rules
+
+- Output stays bytes; only `ProcessResultComparer` turns it into text, escaped, for the report.
+- `ChildProcessRunner` is excluded from coverage (ADR-0008): put no logic there that a fast test could reach.
+- The harness reports every difference. It does not read `KnownDifferences.txt` and does not sort output: an
+  upstream that prints in parallel needs its own ordering or single-thread option in the case.

@@ -11,7 +11,7 @@ It ships as one native executable per platform, named `snip` (`snip.exe` on Wind
 > **Status:** none of the subcommands is ported yet. `snip --help` lists them and
 > `snip --version` prints the version; every subcommand answers
 > `snip <command>: not yet ported from <upstream>.` on standard error and exits 2. The MCP
-> server `snip-mcp` is not yet implemented either: it says so and exits 2. Keep using the
+> server `snip-mcp` works, but its tools run those same subcommands. Keep using the
 > upstream tools for real work.
 
 ## Supported platforms
@@ -113,11 +113,11 @@ dotnet add package Snippy.Snip.Api --prerelease --source ./folder-with-the-nupkg
 
 ## Snippy.Snip.Mcp: the MCP server snip-mcp
 
-`snip-mcp` is Snip's MCP server for AI agents (standard input and output). **It is not yet
-implemented:** it prints `snip-mcp: the MCP server is not yet implemented.` and exits 2. Its
+`snip-mcp` is Snip's MCP server for AI agents (standard input and output): one tool per
+subcommand, such as `snip_find`. A tool whose subcommand is not ported yet says so. Its
 seven packages (the tool package `Snippy.Snip.Mcp` and one native package per platform,
-`Snippy.Snip.Mcp.<platform>`) are attached to each release so that the packaging is tested from
-the start. Client configuration: [MCP setup](https://stewartscottrogers.github.io/Snip/mcp/).
+`Snippy.Snip.Mcp.<platform>`) are attached to each
+release. Client configuration: [MCP setup](https://stewartscottrogers.github.io/Snip/mcp/).
 
 ```sh
 dotnet tool install --global --add-source ./folder-with-the-packages Snippy.Snip.Mcp --prerelease

@@ -1,10 +1,25 @@
 using Snip.Command.Abstractions;
+using Snip.Fzf.Options;
 
 namespace Snip.Fzf;
 
 [TestClass]
 public sealed class FzfCommandTests
 {
+    private const string Candidates = "src/main.rs\nsrc/sub/lib.rs\ndocs/readme.md\ndata.json\nMain.go\n";
+
+    private static (int ExitCode, string Output, string Error) Run(string input, params string[] arguments) =>
+        RunWith(new FzfCommand(_ => null, path => throw new AssertFailedException(path)), input, arguments);
+
+    private static (int ExitCode, string Output, string Error) RunWith(FzfCommand command, string input, params string[] arguments)
+    {
+        using StringReader reader = new(input);
+        using StringWriter output = new();
+        using StringWriter error = new();
+        int exitCode = command.Run(new SnipInvocation(arguments, reader, output, error, CancellationToken.None));
+        return (exitCode, output.ToString(), error.ToString());
+    }
+
     [TestMethod]
     public void Command_NamesItsSubcommandAndUpstream()
     {
@@ -14,17 +29,136 @@ public sealed class FzfCommandTests
         Assert.IsFalse(string.IsNullOrWhiteSpace(command.Summary));
         Assert.AreEqual("fzf", command.Upstream.Name);
         Assert.AreEqual(new Uri("https://github.com/junegunn/fzf"), command.Upstream.Repository);
+        Assert.IsTrue(command.IsPorted);
     }
 
     [TestMethod]
-    public void Run_BeforeThePort_ReportsNotYetPorted()
+    public void AiHelp_ListsTheOptionsAndExitCodes()
     {
-        using StringWriter error = new();
-        SnipInvocation invocation = new([], TextReader.Null, TextWriter.Null, error, CancellationToken.None);
+        string help = new FzfCommand().AiHelp;
 
-        int exitCode = new FzfCommand().Run(invocation);
+        StringAssert.StartsWith(help, "## snip fuzzy (fzf 0.76.0)");
+        StringAssert.Contains(help, "`-f`, `--filter <query>`");
+        StringAssert.Contains(help, "`--tiebreak");
+        StringAssert.Contains(help, "Exit codes: 0 at least one match, 1 no match, 2 an error");
+    }
+
+    [TestMethod]
+    public void Run_Filter_PrintsFzfsRanking()
+    {
+        (int exitCode, string output, string error) = Run(Candidates, "-f", "main");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("Main.go\nsrc/main.rs\n", output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    public void Run_FilterWithNoMatch_ExitsOne()
+    {
+        (int exitCode, string output, _) = Run(Candidates, "-f", "zzz");
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual(string.Empty, output);
+    }
+
+    [TestMethod]
+    [DataRow("-e,-f,mn", "", 1)]
+    [DataRow("-f,Main", "Main.go\n", 0)]
+    [DataRow("-f,main,+i", "src/main.rs\n", 0)]
+    [DataRow("-f,!rs", "docs/readme.md\ndata.json\nMain.go\n", 0)]
+    [DataRow("-f,rs,--scheme=path", "src/sub/lib.rs\nsrc/main.rs\n", 0)]
+    [DataRow("-f,rs,--no-sort", "src/main.rs\nsrc/sub/lib.rs\n", 0)]
+    [DataRow("-f,main,--print-query", "main\nMain.go\nsrc/main.rs\n", 0)]
+    [DataRow("-f,main,--print0", "Main.go\0src/main.rs\0", 0)]
+    [DataRow("-f,m,-n,2,-d,/", "src/main.rs\ndocs/readme.md\n", 0)]
+    [DataRow("-f,main,--with-nth=2..,-d,/", "src/main.rs\n", 0)]
+    [DataRow("-f,main,--accept-nth=1,-d,/", "Main.go\nsrc\n", 0)]
+    [DataRow("-f,main,--header-lines=1", "Main.go\n", 0)]
+    [DataRow("-f,main,--tail=1", "Main.go\n", 0)]
+    [DataRow("-f,main,--literal,--tac,--ansi", "Main.go\nsrc/main.rs\n", 0)]
+    [DataRow("-f,main,--read0", Candidates + "\n", 0)]
+    public void Run_FilterOptions_MatchFzf(string arguments, string expected, int expectedExitCode)
+    {
+        (int exitCode, string output, _) = Run(Candidates, arguments.Split(','));
+
+        Assert.AreEqual(expectedExitCode, exitCode);
+        Assert.AreEqual(expected, output);
+    }
+
+    [TestMethod]
+    [DataRow("--nope", "unknown option: --nope\n")]
+    [DataRow("-f,x,--tiebreak=bogus", "invalid sort criterion: bogus\n")]
+    [DataRow("-f,x,--scheme=bad", "invalid scoring scheme: bad (expected: default|path|history)\n")]
+    public void Run_OptionError_PrintsFzfsMessageAndExitsTwo(string arguments, string expected)
+    {
+        (int exitCode, string output, string error) = Run(Candidates, arguments.Split(','));
+
+        Assert.AreEqual(2, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual(expected, error);
+    }
+
+    [TestMethod]
+    public void Run_DefaultOptions_ComeFromTheEnvironmentAndFile()
+    {
+        Dictionary<string, string> environment = new() { ["FZF_DEFAULT_OPTS_FILE"] = "opts", ["FZF_DEFAULT_OPTS"] = "--no-sort" };
+        FzfCommand command = new(name => environment.GetValueOrDefault(name), _ => new FzfDefaultOptionsFile("--tac\n", null));
+
+        (int exitCode, string output, _) = RunWith(command, Candidates, "-f", "rs");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("src/sub/lib.rs\nsrc/main.rs\n", output);
+    }
+
+    [TestMethod]
+    public void Run_DefaultOptionsError_IsPrefixed()
+    {
+        FzfCommand command = new(name => name == "FZF_DEFAULT_OPTS" ? "--nope" : null, _ => throw new AssertFailedException());
+
+        (int exitCode, _, string error) = RunWith(command, Candidates, "-f", "rs");
+
+        Assert.AreEqual(2, exitCode);
+        Assert.AreEqual("$FZF_DEFAULT_OPTS: unknown option: --nope\n", error);
+    }
+
+    [TestMethod]
+    public void Run_Version_PrintsFzfsVersionLine()
+    {
+        (int exitCode, string output, _) = Run(string.Empty, "-f", "x", "--help", "--version");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("0.76.0 (96b2a980)\n", output);
+    }
+
+    [TestMethod]
+    public void Run_Help_PrintsFzfsHelpText()
+    {
+        (int exitCode, string output, _) = Run(string.Empty, "--version", "--help");
+
+        Assert.AreEqual(0, exitCode);
+        StringAssert.StartsWith(output, "fzf is an interactive filter program for any kind of list.\n\n");
+        StringAssert.Contains(output, "Usage: fzf [options]\n");
+        StringAssert.EndsWith(output, "    FZF_API_KEY              X-API-Key header for HTTP server (--listen)\n");
+        Assert.IsFalse(output.Contains('\r', StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("-f,x,--man")]
+    [DataRow("-f,x,--bash")]
+    [DataRow("-f,x,--with-nth={1}x")]
+    [DataRow("-f,x,--accept-nth={1}x")]
+    public void Run_ModeNotYetPorted_ReportsNotYetPorted(string arguments)
+    {
+        (int exitCode, string output, string error) = Run(Candidates, arguments.Split(',', StringSplitOptions.RemoveEmptyEntries));
 
         Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
-        StringAssert.Contains(error.ToString(), "not yet ported from fzf");
+        Assert.AreEqual(string.Empty, output);
+        StringAssert.Contains(error, "not yet ported from fzf");
     }
+
+    [TestMethod]
+    public void Run_NullInvocation_Throws() =>
+        Assert.ThrowsExactly<ArgumentNullException>(() => new FzfCommand().Run(null!));
 }

@@ -1,5 +1,39 @@
 # Snip
 
+<a href="https://stewartscottrogers.github.io/Snip/" target="_blank"><img src="https://github.com/StewartScottRogers/Snip/raw/gource/gource.gif" alt="Gource animation of Snip's commit history across every branch - click to watch in 4K, full screen" width="800"></a>
+
+### [▶ Watch in 4K, full screen](https://stewartscottrogers.github.io/Snip/)
+
+*Every commit on every branch, human and AI, drawn by [Gource](https://gource.io) at
+3840 × 2160 and re-rendered after new commits, at most every three hours. The viewer plays
+the best quality your screen can show (4K or HD), with a 4K MP4 and a 4K still to
+download. Ctrl-click (⌘-click on a Mac) to open it in its own tab.*
+
+### Code coverage
+
+[![Code coverage: lines and branches covered across every production library - click for the full report](https://github.com/StewartScottRogers/Snip/raw/gource/coverage/badge.svg)](https://stewartscottrogers.github.io/Snip/coverage/)
+
+*Every production library is held to 100% line and branch coverage, cyclomatic complexity
+of at most 10 and a CRAP score of at most 30. The [full report](https://stewartscottrogers.github.io/Snip/coverage/)
+shows each library against those gates and every member that misses one. It is measured on
+Windows and regenerated on the same schedule as the video above.*
+
+### Integration tests
+
+[![Integration tests: passed out of run on each platform - click for the runs](https://github.com/StewartScottRogers/Snip/raw/gource/integration/badge.svg)](https://github.com/StewartScottRogers/Snip/actions/workflows/integration.yml?query=branch%3Awork%2Fdark-factory)
+
+*The tests marked `TestCategory("Integration")` touch the real disk, the OS or a pinned upstream
+binary. They run in CI on Windows, Linux and macOS in their own
+[Integration tests](.github/workflows/integration.yml) workflow, beside the fast tests' CI. The
+badge shows each platform's passed-out-of-run count for the latest finished run on `work/dark-factory`.*
+
+### [▦ Live task board](https://stewartscottrogers.github.io/Snip/board/)
+
+*The [live task board](https://stewartscottrogers.github.io/Snip/board/) shows every task by state
+and one card per dark factory lane, and refreshes itself every few minutes. The
+[gap dashboard](https://stewartscottrogers.github.io/Snip/gaps/) shows what each port still lacks
+against its pinned upstream.*
+
 ## What Snip is
 
 Snip is one .NET command line for files and data, written in C# on .NET 10 and the .NET base class
@@ -9,9 +43,9 @@ options, the same output bytes, the same exit codes.
 Snip is the tool the **Snippy** cookbook (https://snippy.ohreallymedia.com/) teaches, from
 [Oh Really Media](https://www.ohreallymedia.com/). Its sibling is Surly, which teaches surl and Curl.
 
-> **Status: just started.** The solution, hosts and tooling exist; no subcommand is ported yet.
-> Every subcommand currently answers `not yet ported` with exit code 2. The first milestone is
-> `snip find` end to end (ADR-0005).
+> **Status: early.** `snip find` (fd), `snip duplicates` (duff) and `snip fuzzy` (fzf's filter
+> mode) are ported; every other subcommand answers `not yet ported` with exit code 2.
+> `snip --ai-help` says which is which.
 
 | Command | Ports | Upstream | Library package |
 | --- | --- | --- | --- |
@@ -34,7 +68,7 @@ The versions each port is measured against are pinned in [`UpstreamVersions.json
 | --- | --- | --- |
 | `snip` | The command line, one native executable per platform | `Snippy.Snip` (.NET tool) |
 | `Snip.Api` | Run Snip commands in-process from .NET code and tests | `Snippy.Snip.Api` |
-| `snip-mcp` | MCP server for AI agents (not yet implemented) | `Snippy.Snip.Mcp` |
+| `snip-mcp` | MCP server for AI agents | `Snippy.Snip.Mcp` |
 
 ## Build
 
@@ -43,12 +77,45 @@ dotnet build
 dotnet test --filter "TestCategory!=Integration"
 ```
 
-## How it is built
+## For AI agents
 
-Snip is developed by a dark factory of parallel Claude Code lanes, set up like
-[Curl](https://github.com/StewartScottRogers/Curl). Every upstream is its own set of C# libraries
-under `Original/<Upstream>/` that never references another upstream (ADR-0004), so many lanes work at
-once. See [CLAUDE.md](CLAUDE.md) for the rules and
+Start from one address and find everything:
+
+- [`llms.txt`](https://stewartscottrogers.github.io/Snip/llms.txt): a short map of every resource, for a language model.
+- [`resources.json`](https://github.com/StewartScottRogers/Snip/releases/download/preview/resources.json): every file in the release with `url`, `sha256`, `size`, `kind`, `platform` and how to use it. Pick by `kind` and `platform`.
+- [MCP setup](https://stewartscottrogers.github.io/Snip/mcp/): configuration for each MCP client. `snip-mcp` serves one tool per subcommand over stdio.
+- `snip --ai-help`: Markdown help for agents, built into the binary. It lists each subcommand with its upstream and whether it is ported yet.
+
+```sh
+snip --ai-help        # lists the subcommands and which are ported
+snip --ai-help find   # one subcommand, as Markdown
+```
+
+## Built by a dark factory
+
+Snip is being written by a *dark factory*, set up like
+[Curl](https://github.com/StewartScottRogers/Curl): an unattended production line of Claude Code
+agents built for this one job, porting ten utilities, not a general-purpose coding bot.
+
+1. **Plan.** The work is decomposed into small tasks on the [task board](Tasks/README.md),
+   one Markdown file per task, each with dependencies and checkable acceptance criteria.
+2. **Run.** `RunDarkFactory.cmd` runs several lanes at once, each in its own git worktree. Each
+   lane takes the next ready task whose files no other lane is touching and hands it to a headless
+   Claude Code run that is not allowed to ask a question. Every upstream is its own set of
+   libraries under `Original/<Upstream>/` that never references another (ADR-0004), so lanes
+   rarely collide.
+3. **Specialise.** Each run uses agents shaped for a Snip port, in `.claude/agents`: a port
+   architect and implementer, a test writer, a build fixer, a code reviewer, a coverage auditor,
+   and a conformance auditor that checks options, exit codes and output bytes against the pinned
+   upstream binary.
+4. **Gate.** Nothing lands unless it builds with warnings as errors and holds every library to
+   100% line and branch coverage, cyclomatic complexity of at most 10 and a CRAP score of at
+   most 30.
+5. **Escalate.** Anything that needs a human decision is moved to `Blocked` with the question
+   written down, and the shift sounds an alarm until someone answers it.
+
+The lights stay off; a person sets direction and answers blocked questions. See
+[CLAUDE.md](CLAUDE.md) for the rules and
 [Documentation/Planning/Decisions](Documentation/Planning/Decisions/README.md) for the decisions.
 
 ## Licence

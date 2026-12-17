@@ -1,0 +1,52 @@
+using Snip.Miller.Dsl.Functions.ArithmeticFunctions;
+
+namespace Snip.Miller.Dsl.Functions.MathFunctions;
+
+/// <summary>
+/// Miller's one-argument math-library functions, which give a float for an int or a float argument
+/// (<c>math_unary_f_i</c> and <c>math_unary_f_f</c> in <c>pkg/bifs/mathlib.go</c>).
+/// </summary>
+internal static class LibraryMathFunctions
+{
+    /// <summary>Go's constant <c>1 / math.Ln10</c>, which <c>math.Log10</c> multiplies <c>math.Log</c> by.</summary>
+    private const double InverseLn10 = 0.434294481903251827651128918916605082294397005803666566114;
+
+    private static readonly (string Name, Func<double, double> Function)[] Functions =
+    [
+        ("acos", GoArcTangent.Acos),
+        ("acosh", GoAcosh.Acosh),
+        ("asin", GoArcTangent.Asin),
+        ("asinh", Math.Asinh),
+        ("atan", GoArcTangent.Atan),
+        ("atanh", GoAtanh.Atanh),
+        ("cbrt", GoCbrt.Cbrt),
+        ("cos", Math.Cos),
+        ("cosh", Math.Cosh),
+        ("erf", GoErrorFunctions.Erf),
+        ("erfc", GoErrorFunctions.Erfc),
+        ("exp", Math.Exp),
+        ("expm1", GoExpm1.Expm1),
+        ("invqnorm", NormalDistribution.Invqnorm),
+        ("log", Math.Log),
+        ("log10", Log10),
+        ("log1p", GoLog1p.Log1p),
+        ("qnorm", NormalDistribution.Qnorm),
+        ("sin", Math.Sin),
+        ("sinh", Math.Sinh),
+        ("sqrt", Math.Sqrt),
+        ("tan", Math.Tan),
+        ("tanh", Math.Tanh),
+    ];
+
+    /// <summary>Adds every one-argument math-library function to <paramref name="registry"/>.</summary>
+    /// <param name="registry">The registry to add to.</param>
+    public static void Register(MillerFunctionRegistry registry)
+    {
+        foreach ((string name, Func<double, double> function) in Functions)
+        {
+            registry.Register(name, MathDispositions.Unary.ToFunction(number => MillerValue.FromFloat(function(NumericOperands.ToDouble(number)))));
+        }
+    }
+
+    private static double Log10(double x) => Math.Log(x) * InverseLn10;
+}

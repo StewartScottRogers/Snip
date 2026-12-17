@@ -1,0 +1,152 @@
+# eza (`snip list`)
+
+Upstream: <https://github.com/eza-community/eza>, pinned at v0.23.5 in `UpstreamVersions.json`.
+
+## Licence
+
+eza is under the European Union Public Licence 1.2 (EUPL-1.2), confirmed at tag v0.23.5 on
+2026-12-17 from these files, none of them source code:
+
+- `LICENSE.txt`: "EUROPEAN UNION PUBLIC LICENCE v. 1.2", "EUPL © the European Union 2007, 2016".
+- `Cargo.toml`: `license = "EUPL-1.2"`, authors "Christina Sørensen".
+- `REUSE.toml` and the SPDX header of `README.md`: `SPDX-License-Identifier: EUPL-1.2`,
+  "SPDX-FileCopyrightText: 2023-2024 Christina Sørensen".
+- `LICENSES/` holds `EUPL-1.2.txt`, `MIT.txt` (the code kept from exa, which eza forked) and
+  `CC-BY-4.0.txt` (documentation and images).
+
+The repository root has no `NOTICE` file. GitHub's detection also names EUPL-1.2.
+
+## How the port is made
+
+**The port never reads eza's source** (Rust), at any tag, nor exa's. The EUPL-1.2 is a copyleft
+licence: a translation of its source would be a derivative work under the EUPL, which Snip's MIT
+licence cannot carry (ADR-0003). `Snip.Eza` is an independent reimplementation written only from:
+
+- the pinned eza 0.23.5 binary's observed behaviour, which decides the right answer (ADR-0002);
+- eza's documentation: `eza --help`, the man pages `man/eza.1.md`, `man/eza_colors.5.md` and
+  `man/eza_colors-explanation.5.md`, and `README.md`.
+
+Nothing of eza ships in Snip, so Snip ships no eza attribution beyond naming it as the upstream
+whose command line `snip list` follows (`Original/Eza/Snip.Eza.UnitLibrary/CLAUDE.md`).
+
+## Measurements
+
+Measured on 2026-12-17 with the pinned eza 0.23.5 release (`eza.exe`, Windows x64 gnu, from the
+cache `Get-UpstreamBinaries.ps1` fills; `eza --version` prints `eza - A modern, maintained
+replacement for ls`, `v0.23.5 [+git]`, the repository URL), output to a pipe, from Git Bash with
+`MSYS_NO_PATHCONV=1`. Fixture: `a.txt` (6 bytes), `big.bin` (2000 bytes), `.hidden`,
+`src/main.rs`, `src/sub/lib.rs` (empty).
+
+### File names from standard input
+
+With no FILE argument eza lists `.` only when standard input is a terminal. When standard input is
+a pipe or a file, it reads file names from it, one per line, even without `--stdin`: `eza -1` with
+an empty, redirected standard input prints nothing and exits 0; `printf 'a.txt\n' | eza -1`
+prints `a.txt`. `--stdin` does the same; `EZA_STDIN_SEPARATOR=';'` splits on `;` instead of a
+newline. Differential cases, whose standard input is always redirected, therefore name their
+paths (`.`) on the command line.
+
+### Options
+
+`eza --help` lists, grouped as it prints them (`-?`/`--help` and `-v`/`--version` exit 0; the
+help text calls `--version` "Print help"):
+
+| Group | Options |
+|---|---|
+| Meta | `--stdin`, `-?`/`--help`, `-v`/`--version` |
+| Layout | `-1`/`--oneline`, `-l`/`--long`, `-G`/`--grid` (the default), `-x`/`--across`, `-R`/`--recurse`, `-T`/`--tree`, `-L`/`--level DEPTH`, `--code[=MODE]`, `--follow-symlinks`, `-w`/`--width COLS` |
+| Display | `-F`/`--classify [WHEN]`, `-X`/`--dereference`, `--absolute [on\|off\|follow]`, `--color [WHEN]`, `--color-scale [all\|age\|size...]`, `--color-scale-mode fixed\|gradient`, `--icons [WHEN]`, `--hyperlink [WHEN]`, `--no-quotes`, `--short-nix` (WHEN is `always`, `auto` or `never`) |
+| Filtering | `-a`/`--all` (twice adds `.` and `..`), `-A`/`--almost-all`, `-d`/`--treat-dirs-as-files`, `-D`/`--only-dirs`, `-f`/`--only-files`, `--show-symlinks`, `--no-symlinks`, `-I`/`--ignore-glob GLOBS` (pipe-separated), `--git-ignore` |
+| Sorting | `--group-directories-first`, `--group-directories-last`, `-s`/`--sort FIELD`, `-r`/`--reverse` |
+| Long view | `-h`/`--header`, `-i`/`--inode`, `--loc[=MODE]`, `-o`/`--octal-permissions`, `-H`/`--links`, `-b`/`--binary`, `-B`/`--bytes`, `--total-size`, `-S`/`--blocksize`, `-g`/`--group`, `--smart-group`, `-n`/`--numeric`, `-t`/`--time FIELD`, `-m`/`--modified`, `-u`/`--accessed`, `--changed`, `-U`/`--created`, `--time-style STYLE`, `-O`/`--flags`, `-Z`/`--context`, `--git`, `--git-repos`, `--git-repos-no-status`, `-M`/`--mounts`, `-@`/`--extended`, `--no-permissions`, `--no-filesize`, `--no-user`, `--no-time`, `--no-git` |
+
+The values `--sort` accepts, from its error message: `name, Name, .name, .Name, size, ext, Ext,
+date, age, changed, accessed, created, type, none` (the help text lists a slightly different set).
+`--time` accepts `modified, changed, accessed, created` (and `mod`, `acc`, `ch`, `cr`);
+`--time-style` accepts `default, iso, long-iso, full-iso, relative, +<CUSTOM_FORMAT>`.
+
+An option whose value is optional (`-F`, `--absolute`, `--color`, `--icons`, `--hyperlink`) takes
+the next argument as its value: `eza -1F .` fails with `invalid value '.' for '--classify
+[<WHEN>]'`.
+
+| Command line (in the fixture) | Output | Exit |
+|---|---|---|
+| `-1 .` | `a.txt`, `big.bin`, `src` (hidden files left out) | 0 |
+| `.` (no width, output a pipe) | one name per line, as `-1` | 0 |
+| `-1a .` / `-1A .` | `.hidden` first, then as `-1` | 0 |
+| `-1aa .` | `.`, `..`, then as `-1a` | 0 |
+| `-1 --sort=size .` | `src`, `a.txt`, `big.bin` | 0 |
+| `-1 -r .` | `src`, `big.bin`, `a.txt` | 0 |
+| `-1 -s ext .` | `src`, `big.bin`, `a.txt` | 0 |
+| `-1 --group-directories-first .` | `src`, `a.txt`, `big.bin` | 0 |
+| `-1D .` / `-1f .` | `src` / `a.txt`, `big.bin` | 0 |
+| `-1 -I '*.txt\|*.bin' .` | `src` | 0 |
+| `-1 -d src` | `src` | 0 |
+| `-w 20 .` | `a.txt    src`, `big.bin` (grid, down then across) | 0 |
+| `-x -w 20 .` | `a.txt  big.bin`, `src` (across) | 0 |
+| `-T .` | `.`, then `├── a.txt`, `├── big.bin`, `└── src`, `    ├── main.rs`, `    └── sub`, `        └── lib.rs` | 0 |
+| `-T -L 1 .` | the tree to depth 1 | 0 |
+| `-1R .` | `.`'s entries, a blank line, `.\src:` and its entries, then `.\src\sub:` (the separator is the platform's) | 0 |
+| `-1 a.txt src` | `a.txt`, a blank line, `src:`, `main.rs`, `sub` | 0 |
+| `-lhB --time-style=long-iso a.txt` | `Mode  Size Date Modified    Name`, `-a---    6 2026-12-17 04:50 a.txt` | 0 |
+| `-l --no-time --no-permissions a.txt big.bin` | `   6 a.txt`, `2.0k big.bin` | 0 |
+| `-lb big.bin` | `-a--- 2.0Ki 17 Dec 04:50 big.bin` | 0 |
+| `-l -O a.txt` | `-a--- 6 archive 17 Dec 04:50 a.txt` | 0 |
+| `-lgHi src` | no group, link or inode column on Windows | 0 |
+| `-1 --color=always a.txt src` | `a.txt` uncoloured, `main.rs` as `ESC[1;33m`, `sub` as `ESC[1;34m` | 0 |
+| `-1 --icons=always a.txt` | an icon (U+F15C), a space, `a.txt` | 0 |
+| `--code .` | a table of languages, files, lines, code, comments, blanks and a bar | 0 |
+
+On Windows the long view's permission column is the file attributes (`-a---`, `d----`), and the
+`-g`, `-H`, `-i` columns are empty; on Linux and macOS they are Unix permissions, group, links and
+inode. Platform-dependent output is pinned per platform.
+
+### Exit codes
+
+| Exit | When (measured) |
+|---|---|
+| 0 | Success, including an empty listing. |
+| 2 | A command-line error from the argument parser: an unknown option (`error: unexpected argument '--bogus' found`, a `tip:` naming a similar option, the usage line, `For more information, try '--help'.`), an invalid value (`--sort`, `--color`, `--time`, `--time-style`, `--absolute`, `-F` with a non-WHEN value), a non-number for `-L` or `-w` (`invalid digit found in string`), a missing value (`-L`). |
+| 2 | A FILE that does not exist: `"nosuch": The system cannot find the file specified. (os error 2)` on standard error (the OS's message and error number); the other FILEs are still listed. |
+| 3 | Strict mode (`EZA_STRICT` set) rejecting options that do not combine: `eza: Option one-line is useless given option long`. |
+
+The man page lists 0 (success), 1 (an I/O error), 3 (a command-line problem) and 13 (permission
+denied); the binary's answers above (2 for a parser error and for a missing FILE) win (ADR-0002).
+Measured quirk: with `EZA_STRICT=1`, `eza -1 -s name -s size a.txt` exits 3 with `eza: Option
+binary is useless without option long`.
+
+### Environment variables
+
+From the man page, checked against the binary where noted. Each `EZA_` variable falls back to its
+`EXA_` counterpart when unset.
+
+| Variable | Effect |
+|---|---|
+| `COLUMNS` | The terminal width for the grid; `-w` wins. With `COLUMNS=10`, `eza .` prints one name per line. |
+| `EZA_STRICT` | Strict mode: conflicting options exit 3 (measured above). |
+| `EZA_GRID_ROWS` | The minimum number of rows before `--grid --long` uses the grid-details view. |
+| `EZA_ICON_SPACING` | Spaces between an icon and its name. |
+| `NO_COLOR` | Turns colours off whatever its value; `--color` wins. |
+| `LS_COLORS`, `EZA_COLORS` | Colour scheme (format in `eza_colors(5)`); measured: `EZA_COLORS='*.txt=31'` prints `ESC[31ma.txt`. |
+| `EZA_OVERRIDE_GIT` | Overrides `--git` and `--git-repos`. |
+| `EZA_MIN_LUMINANCE` | Minimum luminance (-100 to 100) for `--color-scale`. |
+| `EZA_ICONS_AUTO` | As `--icons=auto` unless `--icons` is given. |
+| `EZA_STDIN_SEPARATOR` | Separator for file names read from standard input (measured above). |
+| `EZA_CONFIG_DIR` | Where the configuration and theme files are read (default `$XDG_CONFIG_HOME/eza` or `$HOME/.config/eza`). |
+
+## Port plan
+
+The part libraries already in `Original/Eza/`, plus an options library, one task each:
+
+| Library | Owns |
+|---|---|
+| `Snip.Eza.Options` (new) | The command line: every option above, eza's parser errors (exit 2) and strict mode (exit 3), the environment variables. |
+| `Snip.Eza.Metadata` | Each entry's metadata: kind, size (decimal, binary, bytes), timestamps and time styles, permissions or attributes, links, inode, owners, flags. |
+| `Snip.Eza.Sorting` | Filtering (`-a`, `-A`, `-D`, `-f`, `-I`, `--git-ignore`, symlink filters) and sort orders (`-s`, `-r`, directory grouping). |
+| `Snip.Eza.Tree` | `--recurse` and `--tree` traversal with `--level`, and the tree's branch glyphs. |
+| `Snip.Eza.Render` | The one-line, grid, across and long layouts, the header, colours (`LS_COLORS`, `EZA_COLORS`, `NO_COLOR`), icons, classify, quoting, hyperlinks. |
+| `Snip.Eza.Git` | The `--git` and `--git-repos` columns, read by hand from `.git` (no library). |
+
+`Snip.Eza.UnitLibrary` wires them and answers eza's exit codes; differential tests against the
+pinned binary follow. `--code`/`--loc` (a lines-of-code count) are filed with the wiring task as
+follow-up work.

@@ -1,0 +1,38 @@
+namespace Snip.Ripgrep.Matcher;
+
+/// <summary>The search options ripgrep builds its matcher from.</summary>
+public sealed record MatcherOptions
+{
+    /// <summary>The patterns from <c>-e</c>, <c>-f</c> and the positional pattern, in order. None matches nothing.</summary>
+    public IReadOnlyList<string> Patterns { get; init; } = [];
+
+    /// <summary><c>-F</c>, <c>--fixed-strings</c>: every pattern is a literal.</summary>
+    public bool FixedStrings { get; init; }
+
+    /// <summary><c>-w</c>, <c>--word-regexp</c>: a match has no word character either side.</summary>
+    public bool WordRegexp { get; init; }
+
+    /// <summary><c>-x</c>, <c>--line-regexp</c>: a match is a whole line.</summary>
+    public bool LineRegexp { get; init; }
+
+    /// <summary><c>-s</c>, <c>-i</c> or <c>-S</c>.</summary>
+    public CaseMode Case { get; init; }
+
+    /// <summary><c>-v</c>, <c>--invert-match</c>: a line is selected when nothing matches it.</summary>
+    public bool InvertMatch { get; init; }
+
+    /// <summary><c>-U</c>, <c>--multiline</c>: a match may cross lines, so a pattern may name a line feed.</summary>
+    public bool Multiline { get; init; }
+
+    /// <summary><c>--multiline-dotall</c>: with <c>-U</c>, <c>.</c> matches a line feed too.</summary>
+    public bool MultilineDotAll { get; init; }
+
+    /// <summary><c>--no-unicode</c>: <c>\w</c>, <c>\d</c>, <c>\s</c> and <c>\b</c> are ASCII only.</summary>
+    public bool NoUnicode { get; init; }
+
+    /// <summary><c>--crlf</c> or <c>--null-data</c>.</summary>
+    public LineTerminator LineTerminator { get; init; }
+
+    /// <summary><c>-P</c>, <c>--pcre2</c>: patterns are in PCRE2 syntax (ADR-0034).</summary>
+    public bool Pcre2 { get; init; }
+}

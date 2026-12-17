@@ -1,0 +1,63 @@
+namespace Snip.Fd;
+
+/// <summary><c>snip find</c>'s section of <c>snip --ai-help</c>: the options it takes today and its exit codes.</summary>
+internal static class FdAiHelp
+{
+    /// <summary>The Markdown section.</summary>
+    public const string Text = """
+        ## snip find (fd 10.5.2)
+
+        Usage: `snip find [options] [pattern] [path]...` - fd's own options, output and exit codes.
+        The pattern is a regular expression matched against each file name, smart case
+        (case-insensitive unless it holds an uppercase letter). Hidden entries and entries
+        ignored by `.gitignore`, `.ignore` and `.fdignore` are skipped. Results are printed in
+        ordinal name order, depth first.
+
+        Options:
+        - `-H`, `--hidden`: include hidden files and directories.
+        - `-I`, `--no-ignore`: do not read `.gitignore`, `.ignore` or `.fdignore`.
+        - `-g`, `--glob`: the pattern is a glob, not a regular expression.
+        - `-e`, `--extension <ext>`: keep only files with this extension; repeatable.
+        - `-t`, `--type <filetype>`: keep only `f`ile, `d`irectory, `l`ink, e`x`ecutable, `e`mpty,
+          `s`ocket, `p`ipe, `b`lock-device or `c`har-device entries; repeatable.
+        - `-d`, `--max-depth <depth>`: descend at most this many levels.
+        - `--changed-within <date|dur>` (aliases `--change-newer-than`, `--newer`, `--changed-after`):
+          keep only entries modified after this time - a duration back from now (`10h`, `1d`,
+          `2weeks`), a date `YYYY-MM-DD` with an optional time `HH:MM[:SS]`, or `@` and Unix seconds.
+          The last occurrence wins.
+        - `--changed-before <date|dur>` (aliases `--change-older-than`, `--older`): keep only
+          entries modified before this time; the same values. The last occurrence wins.
+        - `-o`, `--owner <user:group>` (Linux and macOS only, as in fd): keep only entries owned by
+          this user and/or group - `user`, `:group` or `user:group`, each a name or a numeric id,
+          `!` before either to require a different owner. Symbolic links are checked themselves,
+          not their targets. The last occurrence wins. On Windows `-o` is an unknown argument (exit 2).
+        - `-a`, `--absolute-path`: print absolute paths.
+        - `-c`, `--color <when>`: `auto` (the default: colour when standard output is a terminal and
+          `NO_COLOR` is not set), `always` or `never`. Colours come from `LS_COLORS`, else fd's own
+          defaults; directories, extensions and (on Linux and macOS) executables are coloured as fd does.
+        - `-0`, `--print0`: end each result with NUL instead of a newline.
+        - `-j`, `--threads <num>`: how many `-x` commands run at once (at least 1; default the number
+          of logical CPUs); the search itself runs on one thread, so results come in name order.
+        - `-x`, `--exec <cmd> [args]... [;]`: run the command once per result instead of printing it;
+          the command ends at `;` or the end of the line. Placeholders: `{}` the path, `{/}` its
+          file name, `{//}` its parent, `{.}` the path without extension, `{/.}` the file name
+          without extension; with none, the path is appended. Paths below the working directory
+          start `./`. With more than one thread each command's output is written whole when it ends.
+          Repeatable: the commands run in order for each result, stopping at the first that fails.
+        - `-X`, `--exec-batch <cmd> [args]... [;]`: run the command once with every result as
+          arguments (one placeholder at most, never the program itself, else exit 2); a long list
+          is split to keep within the platform's command-line limit. Ignored when `-x` is given.
+        - `--batch-size <size>`: the most results per `-X` run; 0 (the default) for no limit.
+
+        Every other fd option is rejected with exit code 2 and "not yet ported from fd".
+
+        Exit codes:
+        - 0: the search ran, whether or not anything matched.
+        - 1: an error stopped it: an invalid pattern, a time value that is not a valid date or duration,
+          or no search path is a directory; or a `-x`/`-X` command failed, exited non-zero or was not found.
+        - 2: the command line is not valid, or names an option not yet ported.
+
+        Example: `snip find -e cs` lists every C# file below the working directory.
+
+        """;
+}

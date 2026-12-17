@@ -1,0 +1,37 @@
+using System.Text;
+
+namespace Snip.Ignore;
+
+/// <summary>Files held in memory. Paths are made full, so a test writes <c>/w/a</c> on every platform.</summary>
+internal sealed class FakeIgnoreFileSystem : IIgnoreFileSystem
+{
+    private readonly Dictionary<string, byte[]> _files = [];
+    private readonly Dictionary<string, Exception> _failures = [];
+    private readonly HashSet<string> _directories = [];
+
+    public FakeIgnoreFileSystem File(string path, string content) => File(path, Encoding.UTF8.GetBytes(content));
+
+    public FakeIgnoreFileSystem File(string path, byte[] content)
+    {
+        _files[Path.GetFullPath(path)] = content;
+        return this;
+    }
+
+    public FakeIgnoreFileSystem Directory(string path)
+    {
+        _directories.Add(Path.GetFullPath(path));
+        return this;
+    }
+
+    public FakeIgnoreFileSystem Unreadable(string path, Exception failure)
+    {
+        _failures[Path.GetFullPath(path)] = failure;
+        return this;
+    }
+
+    public bool Exists(string path) => _files.ContainsKey(Path.GetFullPath(path)) || _directories.Contains(Path.GetFullPath(path));
+
+    public byte[]? ReadFile(string path) => _failures.TryGetValue(Path.GetFullPath(path), out Exception? failure)
+        ? throw failure
+        : _files.GetValueOrDefault(Path.GetFullPath(path));
+}

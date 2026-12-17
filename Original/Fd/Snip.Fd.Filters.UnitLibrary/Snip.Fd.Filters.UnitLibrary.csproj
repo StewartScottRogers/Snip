@@ -4,4 +4,9 @@
     <InternalsVisibleTo Include="Snip.Fd.Filters.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Globset\Snip.Globset.UnitLibrary\Snip.Globset.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\RustRegex\Snip.RustRegex.UnitLibrary\Snip.RustRegex.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>

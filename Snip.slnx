@@ -42,7 +42,20 @@
     <Project Path="CommandLine/Output/Snip.Output.UnitLibrary/Snip.Output.UnitLibrary.csproj" />
     <Project Path="CommandLine/Output/Snip.Output.UnitTests/Snip.Output.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Cookbook/">
+    <Project Path="Cookbook/Snip.Cookbook.IntegrationTests/Snip.Cookbook.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/Conformance/Duff/">
+    <Project Path="Conformance/Duff/Snip.Conformance.Duff.IntegrationTests/Snip.Conformance.Duff.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/Conformance/Fd/">
+    <Project Path="Conformance/Fd/Snip.Conformance.Fd.IntegrationTests/Snip.Conformance.Fd.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/Conformance/Fzf/">
+    <Project Path="Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Snip.Conformance.Fzf.IntegrationTests.csproj" />
+  </Folder>
   <Folder Name="/Conformance/Harness/">
+    <Project Path="Conformance/Harness/Snip.Conformance.IntegrationTests/Snip.Conformance.IntegrationTests.csproj" />
     <Project Path="Conformance/Harness/Snip.Conformance.UnitLibrary/Snip.Conformance.UnitLibrary.csproj" />
     <Project Path="Conformance/Harness/Snip.Conformance.UnitTests/Snip.Conformance.UnitTests.csproj" />
   </Folder>
@@ -53,6 +66,7 @@
   </Folder>
   <Folder Name="/Hosts/Mcp/">
     <Project Path="Hosts/Mcp/Snip.Mcp/Snip.Mcp.csproj" />
+    <Project Path="Hosts/Mcp/Snip.Mcp.IntegrationTests/Snip.Mcp.IntegrationTests.csproj" />
     <Project Path="Hosts/Mcp/Snip.Mcp.Protocol.UnitLibrary/Snip.Mcp.Protocol.UnitLibrary.csproj" />
     <Project Path="Hosts/Mcp/Snip.Mcp.Protocol.UnitTests/Snip.Mcp.Protocol.UnitTests.csproj" />
     <Project Path="Hosts/Mcp/Snip.Mcp.UnitLibrary/Snip.Mcp.UnitLibrary.csproj" />
@@ -65,6 +79,8 @@
   <Folder Name="/Original/Bat/">
     <Project Path="Original/Bat/Snip.Bat.Decorations.UnitLibrary/Snip.Bat.Decorations.UnitLibrary.csproj" />
     <Project Path="Original/Bat/Snip.Bat.Decorations.UnitTests/Snip.Bat.Decorations.UnitTests.csproj" />
+    <Project Path="Original/Bat/Snip.Bat.Options.UnitLibrary/Snip.Bat.Options.UnitLibrary.csproj" />
+    <Project Path="Original/Bat/Snip.Bat.Options.UnitTests/Snip.Bat.Options.UnitTests.csproj" />
     <Project Path="Original/Bat/Snip.Bat.Paging.UnitLibrary/Snip.Bat.Paging.UnitLibrary.csproj" />
     <Project Path="Original/Bat/Snip.Bat.Paging.UnitTests/Snip.Bat.Paging.UnitTests.csproj" />
     <Project Path="Original/Bat/Snip.Bat.Syntax.UnitLibrary/Snip.Bat.Syntax.UnitLibrary.csproj" />
@@ -75,6 +91,10 @@
     <Project Path="Original/Bat/Snip.Bat.UnitTests/Snip.Bat.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Original/Csvkit/">
+    <Project Path="Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/Snip.Csvkit.Arguments.UnitLibrary.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Arguments.UnitTests/Snip.Csvkit.Arguments.UnitTests.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Snip.Csvkit.Agate.UnitLibrary.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Snip.Csvkit.Agate.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvclean.UnitLibrary/Snip.Csvkit.Csvclean.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvclean.UnitTests/Snip.Csvkit.Csvclean.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvcut.UnitLibrary/Snip.Csvkit.Csvcut.UnitLibrary.csproj" />
@@ -113,6 +133,8 @@
     <Project Path="Original/Eza/Snip.Eza.Git.UnitTests/Snip.Eza.Git.UnitTests.csproj" />
     <Project Path="Original/Eza/Snip.Eza.Metadata.UnitLibrary/Snip.Eza.Metadata.UnitLibrary.csproj" />
     <Project Path="Original/Eza/Snip.Eza.Metadata.UnitTests/Snip.Eza.Metadata.UnitTests.csproj" />
+    <Project Path="Original/Eza/Snip.Eza.Options.UnitLibrary/Snip.Eza.Options.UnitLibrary.csproj" />
+    <Project Path="Original/Eza/Snip.Eza.Options.UnitTests/Snip.Eza.Options.UnitTests.csproj" />
     <Project Path="Original/Eza/Snip.Eza.Render.UnitLibrary/Snip.Eza.Render.UnitLibrary.csproj" />
     <Project Path="Original/Eza/Snip.Eza.Render.UnitTests/Snip.Eza.Render.UnitTests.csproj" />
     <Project Path="Original/Eza/Snip.Eza.Sorting.UnitLibrary/Snip.Eza.Sorting.UnitLibrary.csproj" />
@@ -123,6 +145,7 @@
     <Project Path="Original/Eza/Snip.Eza.UnitTests/Snip.Eza.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Original/Fd/">
+    <Project Path="Original/Fd/Snip.Fd.Exec.IntegrationTests/Snip.Fd.Exec.IntegrationTests.csproj" />
     <Project Path="Original/Fd/Snip.Fd.Exec.UnitLibrary/Snip.Fd.Exec.UnitLibrary.csproj" />
     <Project Path="Original/Fd/Snip.Fd.Exec.UnitTests/Snip.Fd.Exec.UnitTests.csproj" />
     <Project Path="Original/Fd/Snip.Fd.Filters.UnitLibrary/Snip.Fd.Filters.UnitLibrary.csproj" />
@@ -167,6 +190,8 @@
     <Project Path="Original/Jq/Snip.Jq.Builtins.Strings.UnitTests/Snip.Jq.Builtins.Strings.UnitTests.csproj" />
     <Project Path="Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Snip.Jq.Evaluator.UnitLibrary.csproj" />
     <Project Path="Original/Jq/Snip.Jq.Evaluator.UnitTests/Snip.Jq.Evaluator.UnitTests.csproj" />
+    <Project Path="Original/Jq/Snip.Jq.Json.UnitLibrary/Snip.Jq.Json.UnitLibrary.csproj" />
+    <Project Path="Original/Jq/Snip.Jq.Json.UnitTests/Snip.Jq.Json.UnitTests.csproj" />
     <Project Path="Original/Jq/Snip.Jq.Lexer.UnitLibrary/Snip.Jq.Lexer.UnitLibrary.csproj" />
     <Project Path="Original/Jq/Snip.Jq.Lexer.UnitTests/Snip.Jq.Lexer.UnitTests.csproj" />
     <Project Path="Original/Jq/Snip.Jq.Options.UnitLibrary/Snip.Jq.Options.UnitLibrary.csproj" />
@@ -187,6 +212,8 @@
     <Project Path="Original/Miller/Snip.Miller.Formats.UnitTests/Snip.Miller.Formats.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Options.UnitLibrary/Snip.Miller.Options.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Options.UnitTests/Snip.Miller.Options.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Records.UnitLibrary/Snip.Miller.Records.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Records.UnitTests/Snip.Miller.Records.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.UnitLibrary/Snip.Miller.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.UnitTests/Snip.Miller.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Basic.UnitLibrary/Snip.Miller.Verbs.Basic.UnitLibrary.csproj" />
@@ -218,7 +245,12 @@
     <Project Path="Shared/Ignore/Snip.Ignore.UnitLibrary/Snip.Ignore.UnitLibrary.csproj" />
     <Project Path="Shared/Ignore/Snip.Ignore.UnitTests/Snip.Ignore.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Shared/RustRegex/">
+    <Project Path="Shared/RustRegex/Snip.RustRegex.UnitLibrary/Snip.RustRegex.UnitLibrary.csproj" />
+    <Project Path="Shared/RustRegex/Snip.RustRegex.UnitTests/Snip.RustRegex.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Shared/Walk/">
+    <Project Path="Shared/Walk/Snip.Walk.IntegrationTests/Snip.Walk.IntegrationTests.csproj" />
     <Project Path="Shared/Walk/Snip.Walk.UnitLibrary/Snip.Walk.UnitLibrary.csproj" />
     <Project Path="Shared/Walk/Snip.Walk.UnitTests/Snip.Walk.UnitTests.csproj" />
   </Folder>

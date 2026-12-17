@@ -14,7 +14,10 @@ function Invoke-FastTests {
     $filter = ''
     if ($Projects.Count -and $solution) {
         $filter = Join-Path ([IO.Path]::GetTempPath()) "df-affected-$PID-$Lane.slnf"
-        $paths = @($Projects | ForEach-Object { "$_\$_.csproj" })
+        # Projects sit in nested area folders (Original/Fd/Snip.Fd.UnitTests), so each path
+        # comes from the repository's project map, as the solution lists it.
+        $folders = Get-RepoProjectFolders $Root
+        $paths = @($Projects | Where-Object { $folders.ContainsKey($_) } | ForEach-Object { "$($folders[$_])/$_.csproj" -replace '/', '\' })
         [IO.File]::WriteAllText($filter, (@{ solution = @{ path = $solution.FullName; projects = $paths } } | ConvertTo-Json -Depth 4))
         $target = $filter
     }
@@ -31,8 +34,10 @@ function Test-GreenAlone {
     # for the machine. True when every one is green, false when any is red or cannot be found.
     param([string[]]$Projects)
     if (-not $Projects.Count) { return $false }
+    $folders = Get-RepoProjectFolders $Root
     foreach ($project in $Projects) {
-        $path = Join-Path $Root "$project\$project.csproj"
+        if (-not $folders.ContainsKey($project)) { return $false }
+        $path = Join-Path $Root "$($folders[$project])/$project.csproj"
         if (-not (Test-Path $path)) { return $false }
         & dotnet test $path --no-build -nologo --filter 'TestCategory!=Integration' --blame-hang-timeout 10m 2>&1 | Out-Null
         if ($LASTEXITCODE -ne 0) { return $false }

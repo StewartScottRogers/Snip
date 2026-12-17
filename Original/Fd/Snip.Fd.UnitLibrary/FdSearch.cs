@@ -1,0 +1,184 @@
+using System.Collections.Concurrent;
+using System.Text.RegularExpressions;
+using Snip.Command.Abstractions;
+using Snip.Fd.Exec;
+using Snip.Fd.Filters;
+using Snip.Fd.Options;
+using Snip.Fd.Output;
+using Snip.Ignore;
+using Snip.Output;
+using Snip.RustRegex;
+using Snip.Walk;
+
+namespace Snip.Fd;
+
+/// <summary>
+/// Runs one parsed fd search: checks any <c>--exec</c> or <c>--exec-batch</c> commands and the search paths,
+/// walks them, filters each entry, and prints the matches or runs the commands on them.
+/// </summary>
+/// <param name="walkFileSystem">Where to walk.</param>
+/// <param name="ignoreFileSystem">Where to read ignore files.</param>
+/// <param name="inspector">Reads what the type and time filters need to know about an entry.</param>
+/// <param name="clock">The clock a duration given to <c>--changed-within</c> or <c>--changed-before</c> counts back from.</param>
+/// <param name="readEnvironmentVariable">Reads an environment variable (<c>NO_COLOR</c>, <c>LS_COLORS</c>), or <see langword="null"/> when it is not set.</param>
+/// <param name="outputIsTerminal">Returns whether standard output is an interactive terminal.</param>
+/// <param name="createLauncher">
+/// Creates the launcher that runs each command, given standard output, standard error and whether each
+/// command's output is written whole when it ends.
+/// </param>
+internal sealed class FdSearch(
+    IWalkFileSystem walkFileSystem,
+    IIgnoreFileSystem ignoreFileSystem,
+    FdEntryInspector inspector,
+    TimeProvider clock,
+    Func<string, string?> readEnvironmentVariable,
+    Func<bool> outputIsTerminal,
+    Func<TextWriter, TextWriter, bool, IFdCommandLauncher> createLauncher)
+{
+    /// <summary>fd's exit code for an error that stops the search.</summary>
+    internal const int ErrorExitCode = 1;
+
+    /// <summary>fd's exit code for an <c>--exec</c> or <c>--exec-batch</c> command it cannot build.</summary>
+    internal const int TemplateErrorExitCode = 2;
+
+    /// <summary>The environment variable fd reads its colours from.</summary>
+    internal const string LsColorsVariable = "LS_COLORS";
+
+    /// <summary>Creates a search whose commands run as real child processes, reading the process's own environment and console.</summary>
+    /// <param name="walkFileSystem">Where to walk.</param>
+    /// <param name="ignoreFileSystem">Where to read ignore files.</param>
+    /// <param name="inspector">Reads what the type and time filters need to know about an entry.</param>
+    /// <param name="clock">The clock time filters count back from.</param>
+    public FdSearch(IWalkFileSystem walkFileSystem, IIgnoreFileSystem ignoreFileSystem, FdEntryInspector inspector, TimeProvider clock)
+        : this(walkFileSystem, ignoreFileSystem, inspector, clock, Environment.GetEnvironmentVariable, StandardOutputIsTerminal, LaunchProcesses)
+    {
+    }
+
+    /// <summary>Returns whether the process's standard output is an interactive terminal (not redirected to a file or pipe).</summary>
+    /// <returns><see langword="true"/> when standard output is not redirected.</returns>
+    internal static bool StandardOutputIsTerminal() => !Console.IsOutputRedirected;
+
+    /// <summary>
+    /// Creates a launcher that starts each command as a real child process, its output and errors decoded
+    /// as UTF-8 onto the host's writers (ADR-0025).
+    /// </summary>
+    /// <param name="output">Where each command's standard output goes.</param>
+    /// <param name="error">Where each command's standard error goes.</param>
+    /// <param name="writeEachCommandWhole">Whether each command's output is held until it ends.</param>
+    /// <returns>The launcher.</returns>
+    internal static IFdCommandLauncher LaunchProcesses(TextWriter output, TextWriter error, bool writeEachCommandWhole) =>
+        new ProcessCommandLauncher(new TextWriterByteStream(output), new TextWriterByteStream(error), writeEachCommandWhole);
+
+    /// <summary>Runs the search.</summary>
+    /// <param name="options">The parsed command line.</param>
+    /// <param name="workingDirectory">The full path relative search paths start from.</param>
+    /// <param name="invocation">Where results and errors go.</param>
+    /// <returns>
+    /// fd's exit code: 0 whether or not anything matched, 1 for an error or a command that failed,
+    /// 2 for a command that cannot be built.
+    /// </returns>
+    public async Task<int> RunAsync(FdOptions options, string workingDirectory, SnipInvocation invocation)
+    {
+        // fd builds the commands first, then checks the search paths, then the time options, then the pattern.
+        IReadOnlyList<FdCommandTemplate> commands;
+        try
+        {
+            commands = BuildCommands(options);
+        }
+        catch (FdExecTemplateException exception)
+        {
+            invocation.Error.Write($"error: {exception.Message}\n\nUsage: fd [OPTIONS] [pattern] [path]...\n\nFor more information, try '--help'.\n");
+            return TemplateErrorExitCode;
+        }
+
+        // fd hands commands each path whole, "./" included, as it prints them with --print0.
+        bool runsCommands = commands.Count > 0;
+        List<string> roots = FdSearchRoots.Resolve(runsCommands ? options with { NullSeparator = true } : options, workingDirectory, invocation.Error);
+        if (roots.Count == 0)
+        {
+            invocation.Error.Write("[fd error]: No valid search paths given.\n");
+            return ErrorExitCode;
+        }
+
+        EntryFilter filter;
+        try
+        {
+            filter = FdFilterBuilder.Build(options, clock);
+        }
+        catch (FormatException exception)
+        {
+            invocation.Error.Write(DescribeError(options, exception));
+            return ErrorExitCode;
+        }
+
+        ConcurrentQueue<string> matches = new();
+        FdResultVisitor visitor = runsCommands
+            ? new(filter, inspector, options.FileTypes.Count > 0, filter.Times.Count > 0, (entry, _) => matches.Enqueue(entry.Path))
+            : CreatePrintingVisitor(options, filter, invocation.Output);
+        DirectoryWalker walker = new(FdWalkOptions.From(options), walkFileSystem, ignoreFileSystem);
+        await walker.WalkAsync(roots, workingDirectory, visitor, invocation.Cancellation).ConfigureAwait(false);
+        return runsCommands ? await RunCommandsAsync(options, commands, [.. matches], invocation).ConfigureAwait(false) : 0;
+    }
+
+    /// <summary>A visitor that prints each match, coloured when <c>--color</c>, <c>NO_COLOR</c> and the terminal call for it.</summary>
+    private FdResultVisitor CreatePrintingVisitor(FdOptions options, EntryFilter filter, TextWriter output)
+    {
+        FdColourTable? colours = ChooseColours(options.Color);
+        FdResultFormatter formatter = new(new FdOutputSettings(Path.DirectorySeparatorChar, null, options.NullSeparator, false, null), colours);
+
+        // A coloured result needs to know whether it is executable (fd's "ex" colour).
+        return new(
+            filter,
+            inspector,
+            options.FileTypes.Count > 0 || colours is not null,
+            filter.Times.Count > 0,
+            (entry, described) => output.Write(formatter.FormatResult(entry.Path, entry.IsDirectory, described.IsExecutable)));
+    }
+
+    /// <summary>
+    /// The colours results are printed in: fd's table from <c>LS_COLORS</c>, or its defaults when that is
+    /// not set, when <c>--color</c>, <c>NO_COLOR</c> and the terminal call for colour; otherwise none.
+    /// </summary>
+    private FdColourTable? ChooseColours(ColorChoice choice) =>
+        new ColorDecision(readEnvironmentVariable, outputIsTerminal).UseColor(choice)
+            ? FdColourTable.FromLsColors(readEnvironmentVariable(LsColorsVariable))
+            : null;
+
+    /// <summary>The <c>--exec</c> commands, or else the <c>--exec-batch</c> ones (the parser refuses both together, as fd does).</summary>
+    private static IReadOnlyList<FdCommandTemplate> BuildCommands(FdOptions options) =>
+        options.ExecCommands.Count > 0
+            ? [.. options.ExecCommands.Select(FdCommandTemplate.ForEachResult)]
+            : [.. options.ExecBatchCommands.Select(FdCommandTemplate.ForBatch)];
+
+    private async Task<int> RunCommandsAsync(FdOptions options, IReadOnlyList<FdCommandTemplate> commands, IReadOnlyList<string> paths, SnipInvocation invocation)
+    {
+        // One lock for the launcher's and the runner's writes to standard error.
+        TextWriter error = TextWriter.Synchronized(invocation.Error);
+        FdPlaceholderExpander expander = new(FdPathSyntax.Current, null);
+        if (options.ExecCommands.Count > 0)
+        {
+            int threads = (int)Math.Min(options.Threads ?? (ulong)Environment.ProcessorCount, int.MaxValue);
+            FdExecRunner runner = new(createLauncher(invocation.Output, error, threads > 1), expander, error);
+            return await runner.RunForEachResultAsync(commands, paths, threads, invocation.Cancellation).ConfigureAwait(false);
+        }
+
+        FdExecRunner batchRunner = new(createLauncher(invocation.Output, error, false), expander, error);
+        int batchSize = (int)Math.Min(options.BatchSize, int.MaxValue);
+        return await batchRunner.RunBatchesAsync(commands, paths, batchSize, invocation.Cancellation).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// fd's text for an invalid time value or pattern: the regex crate's own for a regex error it maps,
+    /// whether the translation to .NET's syntax or .NET itself found it, else <c>[fd error]: </c> and the message.
+    /// </summary>
+    private static string DescribeError(FdOptions options, FormatException exception)
+    {
+        string? regexText = exception switch
+        {
+            RegexSyntaxException syntax => FdRegexErrorText.Describe(options.Pattern!, syntax),
+            RegexEngineException engine => FdRegexErrorText.Describe(options.Pattern!, engine.ParseError, engine.PatternOffset),
+            _ => null,
+        };
+        return regexText ?? $"[fd error]: {exception.Message}\n";
+    }
+}

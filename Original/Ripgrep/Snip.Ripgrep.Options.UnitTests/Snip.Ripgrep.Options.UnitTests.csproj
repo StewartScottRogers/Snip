@@ -12,4 +12,8 @@
     <ProjectReference Include="..\Snip.Ripgrep.Options.UnitLibrary\Snip.Ripgrep.Options.UnitLibrary.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="FileTypes\RgTypeList.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

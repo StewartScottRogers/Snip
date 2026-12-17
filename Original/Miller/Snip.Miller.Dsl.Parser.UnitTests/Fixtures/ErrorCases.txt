@@ -1,0 +1,218 @@
+### $x =
+mlr: parse error: unexpected EOF ("")
+### $x = )
+mlr: parse error: unexpected rparen (")")
+### $x = 1 +* 2
+mlr: parse error: unexpected op_star ("*")
+### exit 3
+mlr: parse error: unexpected int_literal ("3")
+### $x = "\q"
+mlr: lexer error: lexer: unrecognized input '"'
+### $x = "abc
+mlr: lexer error: lexer: unrecognized input '"'
+### $x = `
+mlr: lexer error: lexer: unrecognized input '`'
+### func
+mlr: parse error: unexpected EOF ("")
+### $x = 1 2
+mlr: parse error: unexpected int_literal ("2")
+### print Inf
+mlr: parse error: unexpected inf_literal ("Inf")
+### print NaN
+mlr: parse error: unexpected nan_literal ("NaN")
+### var x
+mlr: parse error: unexpected EOF ("")
+### $x = 1 }
+mlr: parse error: unexpected rbrace ("}")
+### 2 ** +3
+mlr: parse error: unexpected op_plus ("+")
+### (x)[1]
+mlr: parse error: unexpected lbrack ("[")
+### $x = 0b101
+mlr: parse error: unexpected non_sigil_name ("b101")
+### unset
+mlr: parse error: unexpected EOF ("")
+### tee > "f", $x
+mlr: parse error: unexpected field_name ("$x")
+### tee "f", $*
+mlr: parse error: unexpected string_literal ("\"f\"")
+### tee > "f" $*
+mlr: parse error: unexpected full_srec ("$*")
+### for (str k in $*) {}
+mlr: parse error: unexpected kw_in ("in")
+### @1
+mlr: lexer error: lexer: unrecognized input '@'
+### $ x
+mlr: lexer error: lexer: unrecognized input '$'
+### ${abc
+mlr: lexer error: lexer: unrecognized input '$'
+### ${}
+mlr: lexer error: lexer: unrecognized input '$'
+### $x = 1 2 "\q"
+mlr: parse error: unexpected int_literal ("2")
+### $x = ) "\q"
+mlr: parse error: unexpected rparen (")")
+### 1 "a"
+mlr: parse error: unexpected string_literal ("\"a\"")
+### 1 ${a b}
+mlr: parse error: unexpected braced_field_name ("${a b}")
+### $x = 1.e5 + 1.5e + 0x
+mlr: parse error: unexpected non_sigil_name ("e")
+### 1 b"x"
+mlr: parse error: unexpected bytes_literal ("b\"x\"")
+### 1 %%%panic%%%
+mlr: parse error: unexpected panic ("%%%panic%%%")
+### 1 emit1
+mlr: parse error: unexpected kw_emit1 ("emit1")
+### x ++
+mlr: parse error: unexpected EOF ("")
+### emit (@a, @b),
+mlr: parse error: unexpected EOF ("")
+### emit ()
+mlr: parse error: unexpected rparen (")")
+### emit (@a,)
+mlr: parse error: unexpected rparen (")")
+### emit
+mlr: parse error: unexpected EOF ("")
+### emit > "f" @x
+mlr: parse error: unexpected oosvar_name ("@x")
+### 1 $[
+mlr: parse error: unexpected dollar_lbrack ("$[")
+### 1 @[
+mlr: parse error: unexpected at_lbrack ("@[")
+### 1 =
+mlr: parse error: unexpected EOF ("")
+### 1 =~
+mlr: parse error: unexpected EOF ("")
+### 1 .//=
+mlr: parse error: unexpected equals ("=")
+### 1 :
+mlr: parse error: unexpected colon (":")
+### 1 ~
+mlr: parse error: unexpected op_tilde ("~")
+### a ? b
+mlr: parse error: unexpected EOF ("")
+### a ? b :
+mlr: parse error: unexpected EOF ("")
+### end
+mlr: parse error: unexpected EOF ("")
+### end {
+mlr: parse error: unexpected EOF ("")
+### call f
+mlr: parse error: unexpected EOF ("")
+### call f(
+mlr: parse error: unexpected EOF ("")
+### call 1
+mlr: parse error: unexpected int_literal ("1")
+### $x = {1:2,,}
+mlr: parse error: unexpected comma (",")
+### $x = {1}
+mlr: parse error: unexpected rbrace ("}")
+### $a b
+mlr: parse error: unexpected non_sigil_name ("b")
+### $x=1 end{}
+mlr: parse error: unexpected kw_end ("end")
+### end{} $x=1 $y=2
+mlr: parse error: unexpected field_name ("$y")
+### filter
+mlr: parse error: unexpected EOF ("")
+### break 1
+mlr: parse error: unexpected int_literal ("1")
+### int
+mlr: parse error: unexpected EOF ("")
+### map x
+mlr: parse error: unexpected EOF ("")
+### str(1)
+mlr: parse error: unexpected lparen ("(")
+### int x
+mlr: parse error: unexpected EOF ("")
+### ENV
+mlr: parse error: unexpected EOF ("")
+### ENV.
+mlr: parse error: unexpected EOF ("")
+### ENV.1
+mlr: parse error: unexpected float_literal (".1")
+### ENV[1
+mlr: parse error: unexpected EOF ("")
+### $x = func(a) { return a }(1)
+mlr: parse error: unexpected lparen ("(")
+### func f
+mlr: parse error: unexpected EOF ("")
+### func f(
+mlr: parse error: unexpected EOF ("")
+### func f(a b) {}
+mlr: parse error: unexpected non_sigil_name ("b")
+### func f(1) {}
+mlr: parse error: unexpected int_literal ("1")
+### func f(): {}
+mlr: parse error: unexpected lbrace ("{")
+### func f(): 1 {}
+mlr: parse error: unexpected int_literal ("1")
+### subr s(): int {}
+mlr: parse error: unexpected colon (":")
+### subr 1() {}
+mlr: parse error: unexpected int_literal ("1")
+### if true {}
+mlr: parse error: unexpected literal_true ("true")
+### if (true) {} elif {}
+mlr: parse error: unexpected lbrace ("{")
+### if (true) else {}
+mlr: parse error: unexpected kw_else ("else")
+### while (true)
+mlr: parse error: unexpected EOF ("")
+### do {} while true
+mlr: parse error: unexpected literal_true ("true")
+### do {}
+mlr: parse error: unexpected EOF ("")
+### for (k in $*)
+mlr: parse error: unexpected EOF ("")
+### for (k, 1 in $*) {}
+mlr: parse error: unexpected int_literal ("1")
+### for ((k1, k2) v in $*) {}
+mlr: parse error: unexpected non_sigil_name ("v")
+### for ((k1, k2), 1 in $*) {}
+mlr: parse error: unexpected int_literal ("1")
+### for ((k1, 1), v in $*) {}
+mlr: parse error: unexpected int_literal ("1")
+### for ((k1), v in $*) {}
+mlr: parse error: unexpected comma (",")
+### for (k = 1; k < 2) {}
+mlr: parse error: unexpected rparen (")")
+### for (k; ;) {}
+mlr: parse error: unexpected semicolon (";")
+### for (k = 1; k < 2; k) {}
+mlr: parse error: unexpected rparen (")")
+### for (int k; ;) {}
+mlr: parse error: unexpected semicolon (";")
+### for (;; k += 1, ) {}
+mlr: parse error: unexpected rparen (")")
+### x[1
+mlr: parse error: unexpected EOF ("")
+### x[1:2
+mlr: parse error: unexpected EOF ("")
+### x[1:
+mlr: parse error: unexpected EOF ("")
+### x[:
+mlr: parse error: unexpected EOF ("")
+### [1, 2
+mlr: parse error: unexpected EOF ("")
+### f(1, 2
+mlr: parse error: unexpected EOF ("")
+### return )
+mlr: parse error: unexpected rparen (")")
+### print > , 1
+mlr: parse error: unexpected comma (",")
+### print > stderr 1
+mlr: parse error: unexpected int_literal ("1")
+### print > stderr,
+mlr: parse error: unexpected EOF ("")
+### dump > "f" 1
+mlr: parse error: unexpected int_literal ("1")
+### $x = "a" "b"
+mlr: parse error: unexpected string_literal ("\"b\"")
+### $x = b"\q"
+mlr: lexer error: lexer: unrecognized input '"'
+### $x = $
+mlr: lexer error: lexer: unrecognized input '$'
+### x = "a	b"
+mlr: lexer error: lexer: unrecognized input '"'

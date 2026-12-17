@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Snip.Conformance.UnitTests" />
+    <InternalsVisibleTo Include="Snip.Conformance.IntegrationTests" />
   </ItemGroup>
 
   <ItemGroup>

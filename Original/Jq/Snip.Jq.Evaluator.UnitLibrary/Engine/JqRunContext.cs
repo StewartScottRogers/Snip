@@ -1,0 +1,28 @@
+using Snip.Jq.Json.Values;
+
+namespace Snip.Jq.Evaluator.Engine;
+
+/// <summary>
+/// What the host gives a running program: its remaining inputs, <c>$ENV</c>, and the values of the global variables
+/// it compiled the program with.
+/// </summary>
+public sealed record JqRunContext
+{
+    /// <summary>Gets the inputs <c>input</c> and <c>inputs</c> read; none by default.</summary>
+    public IJqInputSource Inputs { get; init; } = new JqNoInputs();
+
+    /// <summary>Gets the object <c>$ENV</c> gives; empty by default.</summary>
+    public JqObject Environment { get; init; } = new([]);
+
+    /// <summary>Gets the values of the global variables, by name without the <c>$</c>; none by default.</summary>
+    public IReadOnlyDictionary<string, JqValue> Variables { get; init; } = new Dictionary<string, JqValue>();
+
+    private sealed class JqNoInputs : IJqInputSource
+    {
+        public bool TryReadNext([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out JqValue? value)
+        {
+            value = null;
+            return false;
+        }
+    }
+}

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Csvkit.Agate.UnitTests" />
+    <InternalsVisibleTo Include="Snip.Csvkit.Arguments.UnitLibrary" />
+  </ItemGroup>
+
+</Project>

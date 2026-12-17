@@ -1,0 +1,236 @@
+namespace Snip.Gdu.Scanner;
+
+[TestClass]
+public sealed class DirectoryScannerTests
+{
+    private static readonly DateTimeOffset Later = InMemoryScanFileSystem.Epoch.AddDays(1);
+
+    [TestMethod]
+    public async Task ScanAsync_FixtureTOnDiskAsGduOnWindows_GivesGduMeasuredSizesItemsAndTimes()
+    {
+        string directory = FixtureT.Create();
+        try
+        {
+            ScanOutcome outcome = await Scanner(new SystemScanFileSystem(windows: true), new ScanOptions()).ScanAsync([Path.Join(directory, "t")], CancellationToken.None);
+
+            Assert.IsNull(outcome.Error);
+            Assert.AreEqual(FixtureT.Expected(Path.Join(directory, "t"), directorySize: 0), ScanTreeText.Describe(outcome.Root!));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_FixtureTOnDiskAsGduOffWindows_CountsEachDirectoryEntry()
+    {
+        string directory = FixtureT.Create();
+        try
+        {
+            ScanOutcome outcome = await Scanner(new SystemScanFileSystem(windows: false), new ScanOptions { Sequential = true }).ScanAsync([Path.Join(directory, "t")], CancellationToken.None);
+
+            DiskItem root = outcome.Root!;
+            Assert.AreEqual(6301 + (5 * SystemScanFileSystem.UnixBlockSize), root.ApparentSize);
+            Assert.AreEqual(9, root.ItemCount);
+            Assert.AreEqual(1641117845, root.ModificationTime.ToUnixTimeSeconds());
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_ParallelAndSequential_GiveTheSameTree()
+    {
+        InMemoryScanFileSystem disk = WideTree();
+
+        ScanOutcome parallel = await Scanner(disk, new ScanOptions { MaxCores = 4 }).ScanAsync(["/r"], CancellationToken.None);
+        ScanOutcome sequential = await Scanner(disk, new ScanOptions { Sequential = true }).ScanAsync(["/r"], CancellationToken.None);
+
+        Assert.AreEqual(ScanTreeText.Describe(sequential.Root!), ScanTreeText.Describe(parallel.Root!));
+        Assert.AreEqual(1 + 4 + (4 * 5), parallel.Root!.ItemCount);
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_FilesAndDirectories_ListsFilesFirstThenDirectoriesEachByName()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/o").AddDirectory("/o/z").AddDirectory("/o/a").AddFile("/o/y", 1).AddFile("/o/b", 1);
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/o"], CancellationToken.None);
+
+        Assert.AreEqual("b y a z", string.Join(' ', ((DiskDirectory)outcome.Root!).Children.Select(child => child.Name)));
+        Assert.AreEqual(2 + (2 * DiskDirectory.EmptyDirectoryApparentSize), outcome.Root!.ApparentSize);
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_RelativeRoot_NamesTheRootByItsAbsolutePath()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/work").AddDirectory("/work/c").AddFile("/work/c/x.yaml", 1);
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["./c/../c/"], CancellationToken.None);
+
+        Assert.AreEqual("/work/c", outcome.Root!.Name);
+        Assert.AreEqual(2, outcome.Root.ItemCount);
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_FileRoot_IsTheTree()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddFile("/one.txt", 1000);
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/one.txt"], CancellationToken.None);
+
+        Assert.IsInstanceOfType<DiskFile>(outcome.Root);
+        Assert.AreEqual(1000, outcome.Root.ApparentSize);
+        Assert.IsEmpty(outcome.Warnings);
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_SeveralRoots_ScansEachUnderAVirtualTopAndAFileRootAsAnUnreadableDirectory()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/c", modified: Later).AddFile("/c/x.yaml", 1).AddFile("/one.txt", 1000)
+            .MakeUnreadable("/one.txt", "The system cannot find the path specified.");
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/c", "/one.txt", "/c"], CancellationToken.None);
+
+        DiskDirectory top = (DiskDirectory)outcome.Root!;
+        Assert.AreEqual(string.Empty, top.Name);
+        Assert.AreEqual("/c /one.txt", string.Join(' ', top.Children.Select(child => child.Name)));
+        Assert.AreEqual(1, top.ApparentSize);
+        Assert.AreEqual(DiskItemFlag.ReadError, top.Children[1].Flag);
+        Assert.AreEqual(Later, top.ModificationTime);
+        Assert.AreEqual("gdu: cannot read directory '/one.txt': The system cannot find the path specified.", outcome.Warnings.Single());
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_NestedRoots_FailsWithGdusMessage()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/t").AddDirectory("/t/c");
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/t/c", "/t"], CancellationToken.None);
+
+        Assert.IsNull(outcome.Root);
+        Assert.AreEqual("directory /t/c is nested in /t, scanning both would count it twice", outcome.Error);
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_UnreadableDirectoryBelow_WarnsAndFlagsItsAncestors()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/r/a").AddDirectory("/r/a/locked").AddDirectory("/r/b")
+            .MakeUnreadable("/r/a/locked", "open /r/a/locked: permission denied");
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/r"], CancellationToken.None);
+
+        DiskDirectory root = (DiskDirectory)outcome.Root!;
+        Assert.AreEqual(DiskItemFlag.ErrorBelow, root.Flag);
+        Assert.AreEqual(DiskItemFlag.ErrorBelow, root.Children[0].Flag);
+        Assert.AreEqual(DiskItemFlag.None, root.Children[1].Flag);
+        Assert.AreEqual("gdu: cannot read directory '/r/a/locked': open /r/a/locked: permission denied", outcome.Warnings.Single());
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_Filter_LeavesOutWhatItExcludes()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/t").AddDirectory("/t/.h").AddFile("/t/.h/h.txt", 300).AddDirectory("/t/c").AddFile("/t/c/x.yaml", 1).AddFile("/t/two.json", 5000);
+
+        ScanOutcome outcome = await new DirectoryScanner(disk, new JsonOnlyNoHiddenFilter(), new ScanOptions()).ScanAsync(["/t"], CancellationToken.None);
+
+        DiskDirectory root = (DiskDirectory)outcome.Root!;
+        Assert.AreEqual("two.json c", string.Join(' ', root.Children.Select(child => child.Name)));
+        Assert.AreEqual(DiskDirectory.EmptyDirectoryApparentSize, root.Children[1].ApparentSize);
+        Assert.AreEqual(5000 + DiskDirectory.EmptyDirectoryApparentSize, root.ApparentSize);
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_NoCross_LeavesOutFileSystemsMountedBelowARoot()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/r/mnt").AddFile("/r/mnt/big", 9000).AddFile("/r/small", 1);
+        disk.MountPoints.AddRange(["/", "/r/mnt"]);
+
+        ScanOutcome crossing = await Scanner(disk, new ScanOptions()).ScanAsync(["/r"], CancellationToken.None);
+        ScanOutcome notCrossing = await Scanner(disk, new ScanOptions { NoCross = true }).ScanAsync(["/r"], CancellationToken.None);
+
+        Assert.AreEqual(9001, crossing.Root!.ApparentSize);
+        Assert.AreEqual(1, notCrossing.Root!.ApparentSize);
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_FollowSymlinks_CountsALinkedFilesSizeButNotADirectoryOrBrokenLink()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/d").AddFile("/f", 7000)
+            .AddLink("/r/tofile", "/f").AddLink("/r/todir", "/d").AddLink("/r/broken", "/nothing");
+
+        ScanOutcome plain = await Scanner(disk, new ScanOptions()).ScanAsync(["/r"], CancellationToken.None);
+        ScanOutcome followed = await Scanner(disk, new ScanOptions { FollowSymlinks = true }).ScanAsync(["/r"], CancellationToken.None);
+
+        Assert.AreEqual(2 + 2 + 8, plain.Root!.ApparentSize);
+        Assert.AreEqual(7000 + 2 + 8, followed.Root!.ApparentSize);
+        DiskItem tofile = ((DiskDirectory)followed.Root).Children.Single(child => child.Name == "tofile");
+        Assert.AreEqual(DiskItemFlag.None, tofile.Flag);
+        Assert.AreEqual(DiskItemFlag.NotRegular, ((DiskDirectory)plain.Root).Children[0].Flag);
+    }
+
+    [TestMethod]
+    public void Constructor_NullArgument_Throws()
+    {
+        InMemoryScanFileSystem disk = new();
+
+        Assert.ThrowsExactly<ArgumentNullException>(() => new DirectoryScanner(null!, IncludeEverythingScanFilter.Instance, new ScanOptions()));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new DirectoryScanner(disk, null!, new ScanOptions()));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new DirectoryScanner(disk, IncludeEverythingScanFilter.Instance, null!));
+    }
+
+    private static DirectoryScanner Scanner(IScanFileSystem disk, ScanOptions options) =>
+        new(disk, IncludeEverythingScanFilter.Instance, options);
+
+    private static InMemoryScanFileSystem WideTree()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r");
+        for (int branch = 0; branch < 4; branch++)
+        {
+            disk.AddDirectory($"/r/d{branch}", modified: InMemoryScanFileSystem.Epoch.AddHours(branch));
+            for (int leaf = 0; leaf < 5; leaf++)
+            {
+                disk.AddFile($"/r/d{branch}/f{leaf}", (branch * 10) + leaf, InMemoryScanFileSystem.Epoch.AddMinutes(leaf));
+            }
+        }
+
+        return disk;
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_MinimumSize_HidesDirectoriesWithoutAKeptFileButKeepsUnreadableOnesAndTheRoot()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/r/small").AddDirectory("/r/small/deeper")
+            .AddDirectory("/r/locked").AddDirectory("/r/big").AddDirectory("/r/big/inner")
+            .AddFile("/r/small/deeper/tiny", 1).AddFile("/r/big/inner/large", 900)
+            .MakeUnreadable("/r/locked", "open /r/locked: permission denied");
+
+        ScanOutcome outcome = await new DirectoryScanner(disk, new Filters.MinimumSizeFilter(100), new ScanOptions { Sequential = true }).ScanAsync(["/r"], CancellationToken.None);
+
+        DiskDirectory root = (DiskDirectory)outcome.Root!;
+        Assert.AreEqual("big locked", string.Join(' ', root.Children.Select(child => child.Name)));
+        Assert.AreEqual("inner", ((DiskDirectory)root.Children[0]).Children[0].Name);
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_MinimumSizeKeepsNothing_KeepsTheRootAlone()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/r/d").AddFile("/r/d/f", 1);
+
+        ScanOutcome outcome = await new DirectoryScanner(disk, new Filters.MinimumSizeFilter(100), new ScanOptions()).ScanAsync(["/r"], CancellationToken.None);
+
+        DiskDirectory root = (DiskDirectory)outcome.Root!;
+        Assert.IsEmpty(root.Children);
+        Assert.AreEqual(512, root.ApparentSize);
+    }
+
+    private sealed class JsonOnlyNoHiddenFilter : IScanFilter
+    {
+        public bool IncludesDirectory(ScanEntry directory) => !directory.Name.StartsWith('.');
+
+        public bool IncludesFile(ScanEntry file) => file.Name.EndsWith(".json", StringComparison.Ordinal);
+    }
+}

@@ -4,4 +4,8 @@
     <InternalsVisibleTo Include="Snip.Eza.Git.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Ignore\Snip.Ignore.UnitLibrary\Snip.Ignore.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>

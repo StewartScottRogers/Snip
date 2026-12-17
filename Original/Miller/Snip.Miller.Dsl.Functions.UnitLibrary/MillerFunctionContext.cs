@@ -1,0 +1,50 @@
+namespace Snip.Miller.Dsl.Functions;
+
+/// <summary>
+/// Everything outside the values that a Miller built-in function reads: the clock, time zones, the
+/// <c>TZ</c> environment value, the system and the file system. The host injects each seam.
+/// </summary>
+/// <param name="timeProvider">The clock <c>systime</c>, <c>sysntime</c>, <c>systimeint</c> and <c>uptime</c> read.</param>
+/// <param name="timeZones">Finds a time zone by its <c>TZ</c> name for the local-time functions.</param>
+/// <param name="systemRunner">Runs commands and answers <c>hostname</c> and <c>os</c>.</param>
+/// <param name="fileStatusReader">Reads a path's status for <c>stat</c>.</param>
+public sealed class MillerFunctionContext(TimeProvider timeProvider, IMillerTimeZoneLookup timeZones, IMillerSystemRunner systemRunner, IMillerFileStatusReader fileStatusReader)
+{
+    /// <summary>Gets the clock.</summary>
+    public TimeProvider TimeProvider { get; } = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+
+    /// <summary>
+    /// Gets the clock's timestamp (<see cref="TimeProvider.GetTimestamp"/>) when the context was made, which
+    /// the host does as the Miller program starts: <c>uptime</c> and <c>upntime</c> measure from it.
+    /// </summary>
+    public long StartTimestamp { get; } = timeProvider.GetTimestamp();
+
+    /// <summary>Gets the time-zone lookup.</summary>
+    public IMillerTimeZoneLookup TimeZones { get; } = timeZones ?? throw new ArgumentNullException(nameof(timeZones));
+
+    /// <summary>Gets the system-command runner.</summary>
+    public IMillerSystemRunner SystemRunner { get; } = systemRunner ?? throw new ArgumentNullException(nameof(systemRunner));
+
+    /// <summary>Gets the file-status reader.</summary>
+    public IMillerFileStatusReader FileStatusReader { get; } = fileStatusReader ?? throw new ArgumentNullException(nameof(fileStatusReader));
+
+    /// <summary>
+    /// Gets or sets the value of the <c>TZ</c> environment variable the local-time functions use when no
+    /// zone argument is given, or <see langword="null"/> when it is unset. The evaluator sets it from the
+    /// environment, from <c>mlr --tz</c>, and again when a program assigns <c>ENV["TZ"]</c>.
+    /// </summary>
+    public string? TzEnvironmentValue { get; set; }
+
+    /// <summary>
+    /// Gets or sets the random numbers the <c>urand</c> family draws. It starts as a
+    /// <see cref="MillerRandomSource"/> on an unseeded <see cref="Random"/>, so each run differs, as Miller's
+    /// does; the host replaces it for <c>mlr --seed</c>, and tests replace it with a fixed sequence.
+    /// </summary>
+    public IMillerRandomSource RandomSource
+    {
+        get => this.randomSource;
+        set => this.randomSource = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    private IMillerRandomSource randomSource = new MillerRandomSource(new Random());
+}

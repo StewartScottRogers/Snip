@@ -1,16 +1,12 @@
 <#
 .SYNOPSIS
-  Fails unless a packed snip-mcp binary starts and either answers MCP or says plainly that it
-  is not implemented yet.
+  Fails unless a packed snip-mcp binary starts and answers MCP.
 
 .DESCRIPTION
   Starts -Path with standard input, output and error redirected and sends an MCP initialize
-  request. Two outcomes pass:
-    * it answers initialize with serverInfo, then answers tools/list (with -ListTools, it must
-      list at least one tool);
-    * it exits 2 and its standard error says "not yet implemented": Snip.Mcp's server is not
-      written yet, and saying so is its contract until it is. A ::notice:: says so in the run.
-  Anything else (a crash, a hang, a silent exit, an answer without serverInfo) fails.
+  request. It passes when the binary answers initialize with serverInfo, then answers tools/list
+  (with -ListTools, it must list at least one tool). Anything else (a crash, a hang, a silent
+  exit, an answer without serverInfo) fails.
   Used by ci.yml's mcp-pack job and release.yml's pack-mcp job.
 #>
 [CmdletBinding()]
@@ -32,7 +28,7 @@ try {
     $server.StandardInput.WriteLine('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"snip-ci","version":"1"}}}')
     $server.StandardInput.Flush()
 } catch [System.IO.IOException] {
-    # The process may already have exited (the not-implemented stub does); judged below.
+    # The process may already have exited; judged below.
 }
 $read = $server.StandardOutput.ReadLineAsync()
 $answer = if ($read.Wait(60000)) { $read.Result } else { '' }
@@ -64,8 +60,4 @@ if ("$answer" -like '*"serverInfo"*') {
     Write-Host "$name answers MCP initialize"
     return
 }
-if ($server.ExitCode -eq 2 -and $stderr -match 'not yet implemented') {
-    Write-Host "::notice::$name starts and reports that the MCP server is not yet implemented (exit 2)."
-    return
-}
-throw "$name neither answered initialize nor reported that it is not yet implemented"
+throw "$name did not answer initialize"

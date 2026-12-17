@@ -9,6 +9,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Fixtures\TreeCases.txt" LogicalName="TreeCases.txt" />
+    <EmbeddedResource Include="Fixtures\ErrorCases.txt" LogicalName="ErrorCases.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Snip.Miller.Dsl.Parser.UnitLibrary\Snip.Miller.Dsl.Parser.UnitLibrary.csproj" />
   </ItemGroup>
 

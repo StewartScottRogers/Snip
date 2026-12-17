@@ -3,3 +3,17 @@
 `snip list`: the eza port's command (https://github.com/eza-community/eza). Wiring only: it composes the Eza part libraries beside it and returns eza's own exit codes. Packed as `Snippy.Eza`.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+
+## Licence and attribution
+
+eza 0.23.5 is under the European Union Public Licence 1.2 (EUPL-1.2), confirmed on 2026-12-17 from `LICENSE.txt`, `Cargo.toml` (`license = "EUPL-1.2"`) and the SPDX headers at tag v0.23.5 (ADR-0003). Its `LICENSES/` folder also holds MIT (code kept from exa) and CC-BY-4.0 (documentation). Evidence in `Documentation/Product/Upstreams/Eza.md`.
+
+**The port may not read eza's source** (nor exa's), at any tag, in any Eza library: the EUPL-1.2 is copyleft, and a translation would be a derivative work Snip's MIT licence cannot carry. `Snip.Eza` is an independent reimplementation written only from the pinned eza 0.23.5 binary's observed behaviour and eza's documentation (`eza --help`, `man/eza.1.md`, `man/eza_colors.5.md`, `man/eza_colors-explanation.5.md`, `README.md`). Copy no source, comments or tables of icons or colours out of eza's repository; measure them from the binary instead.
+
+Snip ships no eza code, so it ships no eza licence text. The attribution it carries is the upstream's name and link only:
+
+> snip list follows the command line of eza (https://github.com/eza-community/eza), an independent reimplementation; eza is licensed under the EUPL-1.2.
+
+## Oracle
+
+The pinned eza 0.23.5 binary (`Get-UpstreamBinaries.ps1`; none is published for macOS). When standard input is not a terminal and no FILE is given, eza reads file names from standard input, so differential cases always name their paths.
