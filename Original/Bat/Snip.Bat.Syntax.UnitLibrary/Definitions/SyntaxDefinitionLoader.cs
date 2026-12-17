@@ -21,7 +21,7 @@ public static class SyntaxDefinitionLoader
         return new SyntaxDefinition(
             root.Find("name") is YamlNode name ? YamlValues.RequireScalar(name, "'name'") : fallbackName,
             YamlValues.RequireScalar(RequireKey(root, "scope"), "'scope'"),
-            ReadFileExtensions(root.Find("file_extensions")),
+            [.. ReadFileExtensions(root.Find("file_extensions"), "'file_extensions'"), .. ReadFileExtensions(root.Find("hidden_file_extensions"), "'hidden_file_extensions'")],
             firstLineMatch is null ? null : new SyntaxRegex(resolver.Resolve(YamlValues.RequireScalar(firstLineMatch, "'first_line_match'"), firstLineMatch.Line)),
             root.Find("hidden") is YamlNode hidden && YamlValues.ReadBoolean(hidden, "hidden"),
             variables,
@@ -45,10 +45,10 @@ public static class SyntaxDefinitionLoader
         return variables;
     }
 
-    private static List<string> ReadFileExtensions(YamlNode? node)
+    private static List<string> ReadFileExtensions(YamlNode? node, string key)
         => node is null
             ? []
-            : [.. YamlValues.RequireSequence(node, "'file_extensions'").Items.Select(item => YamlValues.RequireScalar(item, "a file extension"))];
+            : [.. YamlValues.RequireSequence(node, key).Items.Select(item => YamlValues.RequireScalar(item, "a file extension"))];
 
     private static Dictionary<string, SyntaxContext> ReadContexts(YamlNode node, SyntaxContextLoader loader)
     {

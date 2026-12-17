@@ -11,6 +11,78 @@ public sealed class YamlSubsetReaderTests
         => Assert.ThrowsExactly<SyntaxDefinitionException>(() => YamlSubsetReader.Read(text));
 
     [TestMethod]
+    public void Read_DocumentStartWithCommentAndDocumentEnd_ReadsOnlyTheDocument()
+    {
+        string text = "%YAML 1.2\n--- #-----\nname: C\n...\n# after the end\nnot: read\n";
+
+        YamlMapping mapping = ReadMapping(text);
+
+        Assert.HasCount(1, mapping.Entries);
+        Assert.AreEqual("C", ScalarAt(mapping, "name"));
+    }
+
+    [TestMethod]
+    public void Read_PlainScalarOverSeveralLines_FoldsTheLines()
+    {
+        string text = "a: one\n  two\n\n  three\nb:\n  four\n  five\n  # comment\nc:\n  - six\n    seven\n  - eight\nd: last";
+
+        YamlMapping mapping = ReadMapping(text);
+
+        Assert.AreEqual("one two\nthree", ScalarAt(mapping, "a"));
+        Assert.AreEqual("four five", ScalarAt(mapping, "b"));
+        YamlSequence c = (YamlSequence)mapping.Find("c")!;
+        Assert.AreEqual("six seven", ((YamlScalar)c.Items[0]).Value);
+        Assert.AreEqual("eight", ((YamlScalar)c.Items[1]).Value);
+        Assert.AreEqual("last", ScalarAt(mapping, "d"));
+    }
+
+    [TestMethod]
+    public void Read_PlainScalarFollowedByAKeyOrItemLine_DoesNotFoldIt()
+    {
+        string text = "a:\n  - x\n    - y\n";
+
+        SyntaxDefinitionException exception = ReadFails(text);
+
+        Assert.AreEqual("line 3: this line is indented more than the sequence items before it", exception.Message);
+    }
+
+    [TestMethod]
+    public void Read_QuotedScalarOverSeveralLines_FoldsUntilItCloses()
+    {
+        string text = "a: 'one\n    two\n\n    # three'\nb: \"x\n  y\"";
+
+        YamlMapping mapping = ReadMapping(text);
+
+        Assert.AreEqual("one two\n# three", ScalarAt(mapping, "a"));
+        Assert.AreEqual("x y", ScalarAt(mapping, "b"));
+    }
+
+    [TestMethod]
+    public void Read_FlowCollectionOverSeveralLines_SkipsCommentLinesUntilItCloses()
+    {
+        string text = "a: [\n    {match: x, scope: y},\n    # comment\n    {match: z},\n  ]\nb: 1";
+
+        YamlMapping mapping = ReadMapping(text);
+
+        YamlSequence a = (YamlSequence)mapping.Find("a")!;
+        Assert.HasCount(2, a.Items);
+        Assert.AreEqual("z", ScalarAt((YamlMapping)a.Items[1], "match"));
+        Assert.AreEqual("1", ScalarAt(mapping, "b"));
+    }
+
+    [TestMethod]
+    public void Read_AnchorsAndAliases_ShareTheAnchoredNode()
+    {
+        string text = "defs:\n  - &HEADING\n    markup.heading\n    entity.name\n  - &PLAIN plain # note\nuse: *HEADING\nalso: *PLAIN # comment\nmap: &MAP\n  k: v\nagain: *MAP";
+
+        YamlMapping mapping = ReadMapping(text);
+
+        Assert.AreEqual("markup.heading entity.name", ScalarAt(mapping, "use"));
+        Assert.AreEqual("plain", ScalarAt(mapping, "also"));
+        Assert.AreSame(mapping.Find("map"), mapping.Find("again"));
+    }
+
+    [TestMethod]
     public void Read_DirectiveAndDocumentStart_SkipsThemAndReadsTheMapping()
     {
         string text = "%YAML 1.2\n# comment\n---\nname: C\nscope: source.c # trailing comment\n";
@@ -180,9 +252,9 @@ public sealed class YamlSubsetReaderTests
     [DataRow("- a\n  - b", 2, "this line is indented more than the sequence items before it")]
     [DataRow("- a\nb: c", 2, "this line is outside the document's top-level block")]
     [DataRow("a: 'x' y", 1, "unexpected text after the value")]
-    [DataRow("a: 'x", 1, "this quoted scalar is not closed on its line")]
-    [DataRow("a: \"x", 1, "this quoted scalar is not closed on its line")]
-    [DataRow("'x", 1, "this quoted scalar is not closed on its line")]
+    [DataRow("a: 'x", 1, "this quoted scalar is not closed")]
+    [DataRow("a: \"x", 1, "this quoted scalar is not closed")]
+    [DataRow("'x", 1, "this quoted scalar is not closed")]
     [DataRow("'x' y", 1, "unexpected text after the value")]
     [DataRow("'x':y", 1, "unexpected text after the value")]
     [DataRow("a: \"\\q\"", 1, "unknown escape '\\q' in a double-quoted scalar")]
@@ -190,14 +262,18 @@ public sealed class YamlSubsetReaderTests
     [DataRow("a: \"\\x4", 1, "unknown escape '\\x' in a double-quoted scalar")]
     [DataRow("a: \"\\UFFFFFFFF\"", 1, "unknown escape '\\U' in a double-quoted scalar")]
     [DataRow("a: \"x\\", 1, "a double-quoted scalar ends in a lone backslash")]
-    [DataRow("a: [x, y", 1, "expected ',' or ']': a flow collection must close on its line")]
-    [DataRow("a: ['x' y]", 1, "expected ',' or ']': a flow collection must close on its line")]
-    [DataRow("a: {x: 1", 1, "expected ',' or '}': a flow collection must close on its line")]
-    [DataRow("a: {x:", 1, "expected ',' or '}': a flow collection must close on its line")]
-    [DataRow("a: [x:", 1, "expected ',' or ']': a flow collection must close on its line")]
+    [DataRow("a: [x, y", 1, "expected ',' or ']': a flow collection must close")]
+    [DataRow("a: ['x' y]", 1, "expected ',' or ']': a flow collection must close")]
+    [DataRow("a: {x: 1", 1, "expected ',' or '}': a flow collection must close")]
+    [DataRow("a: {x:", 1, "expected ',' or '}': a flow collection must close")]
+    [DataRow("a: [x:", 1, "expected ',' or ']': a flow collection must close")]
     [DataRow("a: {[x]: 1}", 1, "a flow mapping key must be a scalar")]
     [DataRow("a: |2\n  x", 1, "unsupported block scalar header '|2'")]
     [DataRow("a: |\n    x\n  y", 3, "this line is indented more than the mapping keys before it")]
+    [DataRow("a: 'x\n  y\nb: c", 1, "this quoted scalar is not closed")]
+    [DataRow("a: *missing", 1, "the alias '*missing' names no anchor before it")]
+    [DataRow("a: &x 1\nb: *x y", 2, "unexpected text after the alias")]
+    [DataRow("--- x\na: 1", 2, "this line is outside the document's top-level block")]
     public void Read_MalformedDocument_FailsNamingTheLine(string text, int line, string problem)
     {
         SyntaxDefinitionException exception = ReadFails(text);

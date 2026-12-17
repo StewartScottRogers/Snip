@@ -185,6 +185,24 @@ public sealed class SyntaxDefinitionLoaderTests
     }
 
     [TestMethod]
+    [DataRow("keyword.control.vpath.makefile")]
+    [DataRow("[b]")]
+    public void Load_CapturesNotAMapping_IgnoresThemAsSyntectDoes(string captures)
+    {
+        SyntaxDefinition definition = Load(Minimal($"    - match: a\n      captures: {captures}\n"));
+
+        Assert.IsEmpty(((MatchPattern)definition.Contexts["main"].Patterns[0]).Captures);
+    }
+
+    [TestMethod]
+    public void Load_HiddenFileExtensions_FollowTheFileExtensionsAsSyntectAppendsThem()
+    {
+        SyntaxDefinition definition = Load("file_extensions: [Dockerfile]\nhidden_file_extensions: [.Dockerfile]\n" + Minimal("    - match: a\n"));
+
+        CollectionAssert.AreEqual(new[] { "Dockerfile", ".Dockerfile" }, definition.FileExtensions.ToArray());
+    }
+
+    [TestMethod]
     public void Load_HiddenFalse_IsNotHidden()
     {
         Assert.IsFalse(Load("hidden: false\n" + Minimal("    - match: a\n")).Hidden);
@@ -219,7 +237,6 @@ public sealed class SyntaxDefinitionLoaderTests
     [DataRow("    - match: [a]\n", 4, "'match' must be a string")]
     [DataRow("    - include: [a]\n", 4, "'include' must be a string")]
     [DataRow("    - match: a\n      scope: [b]\n", 5, "'scope' must be a string")]
-    [DataRow("    - match: a\n      captures: [b]\n", 5, "'captures' must be a mapping")]
     [DataRow("    - match: a\n      captures:\n        x: b\n", 6, "'captures' has 'x' where a capture group number belongs")]
     [DataRow("    - meta_include_prototype: maybe\n", 4, "'meta_include_prototype' must be true or false")]
     [DataRow("    - clear_scopes: all\n", 4, "'clear_scopes' must be true or a whole number")]
