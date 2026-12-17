@@ -78,3 +78,4 @@ as one line.
 | [0062](ADR-0062-bat-highlighting-is-a-translation-of-syntects-parse-state-over-linked-contexts.md) | bat's highlighting is a translation of syntect's parse state over linked contexts | Accepted | 2026-12-17 |
 | [0063](ADR-0063-bat-content-is-translated-over-decoded-text-with-two-line-pipelines.md) | bat's content handling is translated over decoded text, as two line pipelines | Accepted | 2026-12-17 |
 | [0064](ADR-0064-eza-entry-metadata-is-read-through-filesysteminfo-and-lstat.md) | eza's entry metadata is read through FileSystemInfo on Windows and lstat on Linux and macOS | Accepted | 2026-12-17 |
+| [0060](ADR-0060-eza-git-repos-reads-a-repository-top-by-hand-and-colours-main-and-master-green.md) | eza's --git-repos reads a repository's top by hand and colours main and master green | Accepted | 2026-12-17 |
