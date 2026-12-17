@@ -27,7 +27,7 @@ BL-010's `FdSearch.RunAsync` writes `[fd error]: ` plus the FormatException mess
 
 ## Notes
 
-- New `FdRegexErrorText` (Snip.Fd.UnitLibrary) maps six .NET `RegexParseError` kinds to the regex crate's reason and caret span, measured with the pinned fd 10.5.2: unclosed group, unopened group, unclosed character class, repetition operator missing expression, unrecognized escape sequence, reversed repetition range. `FdSearch` prints it for a `RegexParseException`; any other error keeps `[fd error]: ` plus .NET's message. Decision in ADR-0025.
+- New `FdRegexErrorText` (Snip.Fd.UnitLibrary) maps six .NET `RegexParseError` kinds to the regex crate's reason and caret span, measured with the pinned fd 10.5.2: unclosed group, unopened group, unclosed character class, repetition operator missing expression, unrecognized escape sequence, reversed repetition range. `FdSearch` prints it for a `RegexParseException`; any other error keeps `[fd error]: ` plus .NET's message. Decision in ADR-0026.
 - `touches` widened to the new `FdRegexErrorText.cs` and its `FdRegexErrorTextTests.cs` (new files no other task names).
 - Checked byte for byte (stdout, stderr, exit code) against the pinned fd.exe for `(`, `ab(cd`, `)`, `[a`, `a{2,1}`, `*a`, `a\q`: all identical, exit 1.
 - Measure-CodeQuality.ps1 -Library Snip.Fd.UnitLibrary: 0 failing members. Full build clean, fast tests green.

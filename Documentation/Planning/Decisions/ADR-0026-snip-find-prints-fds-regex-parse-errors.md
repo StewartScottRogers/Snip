@@ -1,4 +1,4 @@
-# ADR-0025 — snip find prints fd 10.5.2's regex parse error text
+# ADR-0026 — snip find prints fd 10.5.2's regex parse error text
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

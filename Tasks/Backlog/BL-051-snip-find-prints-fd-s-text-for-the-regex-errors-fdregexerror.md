@@ -18,7 +18,7 @@ Every regex error `snip find` can raise prints fd 10.5.2's own `regex parse erro
 
 ## Context
 
-BL-047 (ADR-0025) maps six `RegexParseError` kinds in `FdRegexErrorText`; any other kind falls back to `[fd error]: ` plus .NET's message. Known gaps, measured with the pinned fd: look-around (`(?=a)`) — fd prints `error: look-around, including look-ahead and look-behind, is not supported` with a caret under `(?=`, while .NET's NonBacktracking engine throws a `NotSupportedException` (so `FdSearch.DescribeError` needs to handle it too); `a**` — fd accepts it as a valid pattern, .NET rejects it (`NestedQuantifiersNotParenthesized`); patterns holding `(?P<` fall back because `NamePattern` rewrites them and shifts .NET's offset. Measure each remaining `RegexParseError` kind against the pinned fd before pinning its text.
+BL-047 (ADR-0026) maps six `RegexParseError` kinds in `FdRegexErrorText`; any other kind falls back to `[fd error]: ` plus .NET's message. Known gaps, measured with the pinned fd: look-around (`(?=a)`) — fd prints `error: look-around, including look-ahead and look-behind, is not supported` with a caret under `(?=`, while .NET's NonBacktracking engine throws a `NotSupportedException` (so `FdSearch.DescribeError` needs to handle it too); `a**` — fd accepts it as a valid pattern, .NET rejects it (`NestedQuantifiersNotParenthesized`); patterns holding `(?P<` fall back because `NamePattern` rewrites them and shifts .NET's offset. Measure each remaining `RegexParseError` kind against the pinned fd before pinning its text.
 
 ## Acceptance criteria
 

@@ -6,7 +6,7 @@ namespace Snip.Fd;
 /// <summary>
 /// Writes fd 10.5.2's own text for a regular expression its regex crate refuses: the pattern, a caret
 /// under the part at fault, the reason and fd's note on literal and glob searches. Built from the
-/// <see cref="RegexParseException"/> .NET raises for the same pattern (ADR-0025).
+/// <see cref="RegexParseException"/> .NET raises for the same pattern (ADR-0026).
 /// </summary>
 internal static class FdRegexErrorText
 {
