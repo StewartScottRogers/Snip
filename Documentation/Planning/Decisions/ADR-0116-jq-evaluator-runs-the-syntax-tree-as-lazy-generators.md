@@ -1,4 +1,4 @@
-# ADR-0106: jq's evaluator runs the syntax tree as lazy generators, with break as an error value
+# ADR-0116: jq's evaluator runs the syntax tree as lazy generators, with break as an error value
 
 - Status: Accepted
 - Date: 2026-12-17
