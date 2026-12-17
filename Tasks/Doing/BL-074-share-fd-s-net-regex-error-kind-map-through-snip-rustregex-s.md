@@ -31,3 +31,4 @@ BL-060's `RegexErrorText` maps only unclosed and unopened groups, an unclosed cl
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: c3891d1c 82127f62 0404904a.
