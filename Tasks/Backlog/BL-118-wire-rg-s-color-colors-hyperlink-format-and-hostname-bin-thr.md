@@ -1,5 +1,5 @@
 ---
-id: BL-081
+id: BL-118
 title: Wire rg's --color, --colors, --hyperlink-format and --hostname-bin through snip search's printer
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-081 — Wire rg's --color, --colors, --hyperlink-format and --hostname-bin through snip search's printer
+# BL-118 — Wire rg's --color, --colors, --hyperlink-format and --hostname-bin through snip search's printer
 
 ## Goal
 

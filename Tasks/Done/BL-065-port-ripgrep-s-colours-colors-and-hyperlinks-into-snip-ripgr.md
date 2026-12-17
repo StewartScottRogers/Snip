@@ -33,7 +33,7 @@ Measured in Documentation/Product/Upstreams/Ripgrep.md: --color=always writes `E
 - Measured with rg 16.0.0 on Windows: escape order is reset, bold, italic, underline, fg, bg; `intense` turns a named colour into `38;5;(8+n)`; `match:none` leaves lines plain even with a highlight spec; a highlight spec wraps the line and is re-set after each match; every `--colors` and `--hyperlink-format` error message; the 12 aliases (incl. `cursor`, `zed`); `{line}`/`{column}` are 1 when absent; path encoding keeps `A-Za-z0-9/:-._~` and non-ASCII bytes and writes `/C:/...` on Windows; `{wslprefix}` is empty on Windows; `--hostname-bin` output is trimmed, falling back to the system hostname.
 - Not measurable here, taken from rg's `--help` and termcolor (MIT): `auto` needs a terminal, `TERM` unset turns colour off except on Windows, any `NO_COLOR` turns it off; non-Windows default path colour magenta; UNC `\?UNC` paths become `//server/share`.
 - Decision (sensible default): parsers throw `ColourSpecFormatException`/`HyperlinkFormatException` whose message is rg's text after `error parsing flag --<flag>: `, so the options layer adds the prefix; running the `--hostname-bin` program is left to the caller (`HyperlinkEnvironment.Host` takes its output), keeping the library free of child processes.
-- Wiring into StandardPrinter, Options and the command hub lies outside this task's touches: filed as BL-081.
+- Wiring into StandardPrinter, Options and the command hub lies outside this task's touches: filed as BL-118.
 - Quality: Measure-CodeQuality.ps1 -Library Snip.Ripgrep.Printer.UnitLibrary: 100% line, 100% branch, worst CRAP 10, 0 failing. Tests are platform-neutral (isWindows passed in; the one Windows-default test has OSCondition).
 
 ## Log
