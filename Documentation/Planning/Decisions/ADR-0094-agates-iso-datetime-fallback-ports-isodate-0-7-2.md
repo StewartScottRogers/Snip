@@ -1,4 +1,4 @@
-# ADR-0089 — agate's ISO datetime fallback ports isodate 0.7.2
+# ADR-0094 — agate's ISO datetime fallback ports isodate 0.7.2
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

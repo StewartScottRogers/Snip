@@ -28,9 +28,9 @@ agate's DateTime.cast falls back to isodate.parse_datetime when parsedatetime do
 
 ## Notes
 
-- isodate pinned at 0.7.2 (newest `isodate>=0.5.4` allows), BSD-3-Clause from PyPI; recorded in ADR-0089 and Types/IsoDate/README.md before the source was read. Source read from github.com/gweis/isodate tag 0.7.2; CPython 3.14.0 `_datetimemodule.c` read for `date()`/`time()` error text.
+- isodate pinned at 0.7.2 (newest `isodate>=0.5.4` allows), BSD-3-Clause from PyPI; recorded in ADR-0094 and Types/IsoDate/README.md before the source was read. Source read from github.com/gweis/isodate tag 0.7.2; CPython 3.14.0 `_datetimemodule.c` read for `date()`/`time()` error text.
 - Ported: `IsoDateTime.ParseDateTime`, `IsoDates.ParseDate` (yeardigits, expanded, defaultmonth/day), `IsoTime.ParseTime`, `IsoTzInfo.BuildTzInfo`, `Iso8601Error`; `ContextDecimal` reproduces the 28-digit ROUND_HALF_EVEN Decimal arithmetic of parse_time (so a fraction that rounds up gives second 60 or microsecond 1000000 errors as Python does).
-- Decisions (ADR-0089): offset of a day or more raises ValueError at parse (PythonDateTime cannot hold it; Python raises on first use); yeardigits limited to 3..9.
+- Decisions (ADR-0094): offset of a day or more raises ValueError at parse (PythonDateTime cannot hold it; Python raises on first use); yeardigits limited to 3..9.
 - Checks: Snip.Csvkit.Agate.UnitTests 364 passed; Measure-CodeQuality -Library Snip.Csvkit.Agate.UnitLibrary 0 failing members (CheckDate split for complexity); solution build clean, fast tests green. Tests are pure string parsing, platform-neutral.
 
 ## Log

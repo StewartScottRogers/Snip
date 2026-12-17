@@ -6,7 +6,7 @@ isodate 0.7.2's `parse_datetime` (`isodatetime.py`) and the `parse_date` (`isoda
 
 ## Licences
 
-- isodate 0.7.2: BSD-3-Clause, confirmed from PyPI and pinned in ADR-0089 before its source was read.
+- isodate 0.7.2: BSD-3-Clause, confirmed from PyPI and pinned in ADR-0094 before its source was read.
   Copyright (c) 2021, Hugo van Kemenade and contributors; Copyright (c) 2009-2018, Gerhard Weis and
   contributors; Copyright (c) 2009, Gerhard Weis. All rights reserved. Whatever ships this library
   carries that notice, the three BSD conditions and the disclaimer.
