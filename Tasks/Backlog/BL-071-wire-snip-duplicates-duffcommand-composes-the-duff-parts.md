@@ -1,16 +1,16 @@
 ---
-id: BL-059
+id: BL-071
 title: Wire snip duplicates: DuffCommand composes the duff parts
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-021, BL-057, BL-058]
+depends-on: [BL-021, BL-069, BL-070]
 touches: [Original/Duff/Snip.Duff.UnitLibrary, Original/Duff/Snip.Duff.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-059 — Wire snip duplicates: DuffCommand composes the duff parts
+# BL-071 — Wire snip duplicates: DuffCommand composes the duff parts
 
 ## Goal
 
@@ -18,7 +18,7 @@ snip duplicates takes duff 0.5.2's options and prints its output and exit codes,
 
 ## Context
 
-duff 0.5.2 is zlib-licensed and its source may be read and translated (Original/Duff/Snip.Duff.UnitLibrary/CLAUDE.md). No pinned binary exists: the oracle is the 0.5.2 source tag (ADR-0032), inventory in Documentation/Product/Upstreams/Duff.md. Source: https://github.com/elmindreda/duff/tree/0.5.2/src DuffCommand (Original/Duff/Snip.Duff.UnitLibrary/DuffCommand.cs) still answers through NotYetPorted.Report. It parses duff's getopt string 0HLPad:ef:hl:pqrtvz, collects operands or stdin names (-0), walks directories with -r (-a hidden, -H/-L/-P symlinks, skipping non-regular files with duff's warnings, -q), and composes Grouping (BL-057) and Verification (BL-058). Platform-dependent behaviour (hard links, symlinks, hidden files) is pinned per platform.
+duff 0.5.2 is zlib-licensed and its source may be read and translated (Original/Duff/Snip.Duff.UnitLibrary/CLAUDE.md). No pinned binary exists: the oracle is the 0.5.2 source tag (ADR-0032), inventory in Documentation/Product/Upstreams/Duff.md. Source: https://github.com/elmindreda/duff/tree/0.5.2/src DuffCommand (Original/Duff/Snip.Duff.UnitLibrary/DuffCommand.cs) still answers through NotYetPorted.Report. It parses duff's getopt string 0HLPad:ef:hl:pqrtvz, collects operands or stdin names (-0), walks directories with -r (-a hidden, -H/-L/-P symlinks, skipping non-regular files with duff's warnings, -q), and composes Grouping (BL-069) and Verification (BL-070). Platform-dependent behaviour (hard links, symlinks, hidden files) is pinned per platform.
 
 ## Acceptance criteria
 

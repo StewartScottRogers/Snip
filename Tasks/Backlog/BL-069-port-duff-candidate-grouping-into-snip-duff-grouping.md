@@ -1,5 +1,5 @@
 ---
-id: BL-057
+id: BL-069
 title: Port duff candidate grouping into Snip.Duff.Grouping
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-057 — Port duff candidate grouping into Snip.Duff.Grouping
+# BL-069 — Port duff candidate grouping into Snip.Duff.Grouping
 
 ## Goal
 

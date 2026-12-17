@@ -1,16 +1,16 @@
 ---
-id: BL-060
+id: BL-072
 title: Add differential tests: snip duplicates against duff
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-059]
+depends-on: [BL-071]
 touches: [Conformance/Duff/Snip.Conformance.Duff.IntegrationTests, Snip.slnx, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-060 — Add differential tests: snip duplicates against duff
+# BL-072 — Add differential tests: snip duplicates against duff
 
 ## Goal
 

@@ -30,10 +30,10 @@ ADR-0003, ADR-0004. Pinned at 0.5.2 in UpstreamVersions.json; GitHub's licence d
 
 - Licence: zlib/libpng, confirmed from COPYING, README and src/duff.c at tag 0.5.2 (source tarball from GitHub, read after the licence). The bundled sha-asaddi files are BSD-2-Clause; Snip uses the BCL digests instead.
 - duff publishes no release binary and no C compiler is available to a lane, so the inventory in Documentation/Product/Upstreams/Duff.md is read from the 0.5.2 source (getopt string, printf and error() text, exit calls), not measured from a binary. Decision recorded in ADR-0032.
-- Part tasks: BL-057 (Snip.Duff.Grouping), BL-058 (Snip.Duff.Verification), BL-059 (wiring Snip.Duff.UnitLibrary), plus BL-060 (differential tests, Conformance/Duff), each in its own projects.
+- Part tasks: BL-069 (Snip.Duff.Grouping), BL-070 (Snip.Duff.Verification), BL-071 (wiring Snip.Duff.UnitLibrary), plus BL-072 (differential tests, Conformance/Duff), each in its own projects.
 
 ## Log
 
 - 2026-12-16: Created at repository setup.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 39843c95 7fd1ec54 0e2c1060.
-- 2026-12-17: Doing -> Done. duff 0.5.2's zlib licence, inventory and part tasks BL-057..BL-060 are recorded
+- 2026-12-17: Doing -> Done. duff 0.5.2's zlib licence, inventory and part tasks BL-069..BL-072 are recorded

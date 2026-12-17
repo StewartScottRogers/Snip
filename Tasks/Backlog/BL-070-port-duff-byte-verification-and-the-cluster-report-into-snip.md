@@ -1,5 +1,5 @@
 ---
-id: BL-058
+id: BL-070
 title: Port duff byte verification and the cluster report into Snip.Duff.Verification
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-058 — Port duff byte verification and the cluster report into Snip.Duff.Verification
+# BL-070 — Port duff byte verification and the cluster report into Snip.Duff.Verification
 
 ## Goal
 
