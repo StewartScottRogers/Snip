@@ -190,6 +190,8 @@
     <Project Path="Original/Jq/Snip.Jq.Builtins.Strings.UnitTests/Snip.Jq.Builtins.Strings.UnitTests.csproj" />
     <Project Path="Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Snip.Jq.Evaluator.UnitLibrary.csproj" />
     <Project Path="Original/Jq/Snip.Jq.Evaluator.UnitTests/Snip.Jq.Evaluator.UnitTests.csproj" />
+    <Project Path="Original/Jq/Snip.Jq.Json.UnitLibrary/Snip.Jq.Json.UnitLibrary.csproj" />
+    <Project Path="Original/Jq/Snip.Jq.Json.UnitTests/Snip.Jq.Json.UnitTests.csproj" />
     <Project Path="Original/Jq/Snip.Jq.Lexer.UnitLibrary/Snip.Jq.Lexer.UnitLibrary.csproj" />
     <Project Path="Original/Jq/Snip.Jq.Lexer.UnitTests/Snip.Jq.Lexer.UnitTests.csproj" />
     <Project Path="Original/Jq/Snip.Jq.Options.UnitLibrary/Snip.Jq.Options.UnitLibrary.csproj" />
