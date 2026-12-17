@@ -8,7 +8,7 @@ depends-on: [BL-178]
 touches: [Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary, Original/Miller/Snip.Miller.Dsl.Functions.UnitTests]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-188 — Lay down Snip.Miller.Dsl.Functions' contract, name table and seams
 
@@ -22,14 +22,21 @@ Split from BL-174. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 
 ## Acceptance criteria
 
-- [ ] Every function in mlr help list-functions (6.24.0) is in the name table with its class and Miller's arity, pinned by a unit test that lists all 266 names.
-- [ ] An unknown name gives mlr: function name not found: <name>, and a wrong argument count gives Miller's measured arity message, each pinned by a unit test.
-- [ ] The time-zone lookup, TimeProvider, system runner and higher-order callback seams exist and each class folder has its registrar file, so a class task changes only its own folder.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Dsl.Functions.UnitLibrary passes every gate.
+- [x] Every function in mlr help list-functions (6.24.0) is in the name table with its class and Miller's arity, pinned by a unit test that lists all 266 names.
+- [x] An unknown name gives mlr: function name not found: <name>, and a wrong argument count gives Miller's measured arity message, each pinned by a unit test.
+- [x] The time-zone lookup, TimeProvider, system runner and higher-order callback seams exist and each class folder has its registrar file, so a class task changes only its own folder.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Dsl.Functions.UnitLibrary passes every gate.
 
 ## Notes
+
+- Measured on mlr 6.24.0 (Windows): 266 names over 12 classes; arity from `mlr help usage-functions-by-class` (#args=). Wordings: unknown `mlr: function name not found: X`; fixed `invoked with N argument(s); expected K` (singular for 1); multi-arity (1,2 / 2,3 / 1,2,3) `mlr: at CST BuildMultipleArityFunctionCallsiteNode: function name not found: X`; range/variadic `takes minimum|maximum argument count M; got N`. mapexcept/mapselect are variadic with minimum 1; the other variadics accept 0. All exit 1.
+- Decision (ADR-0082): folder namespaces end in `Functions` (`...Functions.MathFunctions`) because `System`, `Math`, `String`, `Boolean` namespaces would hide the BCL types throughout the library. Folders keep the names the task gives.
+- Decision: `version` is not in the system runner; it is Miller's own version text, a constant for the System class task. Real seam implementations (zone lookup, process runner, stat) are left to the class tasks (Time, System) or the host.
+- Not-yet-ported path: `MillerFunctionRegistry.Resolve` gives `NotYetPorted` with `snip data: function X not yet ported from Miller.` for the evaluator to report with exit 2.
+- `MillerFunctionNameTable.cs` was generated from the binary's output with a throwaway PowerShell script. Measure-CodeQuality -Library Snip.Miller.Dsl.Functions.UnitLibrary: 0 failing members. Solution build clean; fast tests green. CI criteria on Linux/macOS: the change has no platform-dependent code or tests.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: fa3f08af 69138f24 b9bf9ab3 73618814.
+- 2026-12-17: Doing -> Done. Snip.Miller.Dsl.Functions has its contract, the measured 266-name table with arity errors, injected seams and one registrar per class folder
