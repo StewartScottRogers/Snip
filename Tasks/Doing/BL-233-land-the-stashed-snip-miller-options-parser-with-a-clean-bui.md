@@ -34,3 +34,4 @@ Continues the stashed work of BL-167.
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 6cf4e62e 7f31a970 8bc57e7a.
