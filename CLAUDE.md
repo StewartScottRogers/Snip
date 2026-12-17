@@ -55,6 +55,9 @@ and a lane blocks to ask.
 - **The oracle is the pinned upstream release** in `UpstreamVersions.json`. Measure the real binary
   before pinning any output text. Differential tests run both on the same fixture and compare exit
   code, stdout and stderr byte for byte (`Conformance/Harness`).
+  The pinned binaries come from `Get-UpstreamBinaries.ps1` (ADR-0015): run it, then
+  `. .\Set-DifferentialEnvironment.ps1 -UpstreamDirectory (& .\Get-UpstreamBinaries.ps1 -PrintDestination)`.
+  duff and csvkit have no release binary; their differential tests end Inconclusive.
 - **Licences first (ADR-0003).** Before any upstream source is read, its licence is confirmed and
   recorded. eza is EUPL-1.2: Snip.Eza is an independent reimplementation from eza's documentation
   and observed behaviour, never a translation of its source.

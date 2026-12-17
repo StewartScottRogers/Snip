@@ -27,3 +27,4 @@ as one line.
 | [0012](ADR-0012-unclosed-class-is-literal-in-ignore-files.md) | An unclosed character class is literal in ignore files only | Accepted | 2026-12-16 |
 | [0013](ADR-0013-global-excludes-file-as-ripgrep-finds-it.md) | Find git's global excludes file as ripgrep does, not as git does | Accepted | 2026-12-16 |
 | [0014](ADR-0014-walk-trees-in-steps-over-a-seam.md) | Walk trees in shared steps, and identify files with a native call | Accepted | 2026-12-16 |
+| [0015](ADR-0015-download-pinned-upstream-binaries.md) | Download the pinned upstream binaries from their GitHub releases | Accepted | 2026-12-16 |

@@ -64,6 +64,9 @@ Integration test reaches counts as uncovered. Never change a threshold in
 - **The oracle is the pinned upstream release** in `UpstreamVersions.json`. Measure the
   real binary before pinning any output text. Differential tests run both on the same
   fixture and compare exit code, stdout and stderr byte for byte (`Conformance/Harness`).
+  The pinned binaries come from `Get-UpstreamBinaries.ps1` (ADR-0015): run it, then
+  `. .\Set-DifferentialEnvironment.ps1 -UpstreamDirectory (& .\Get-UpstreamBinaries.ps1 -PrintDestination)`.
+  duff and csvkit have no release binary; their differential tests end Inconclusive.
   A difference kept on purpose is one line in
   `Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt`.
 - **Licences first (ADR-0003).** Before any upstream source is read, its licence is
