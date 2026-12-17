@@ -8,7 +8,7 @@ depends-on: [BL-202]
 touches: [Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/README.md, Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Constants, Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Calendar/ParseDateTimeCalendar.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/ParseDateTime/Constants, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/ParseDateTime/Calendar/ParseDateTimeCalendarTests.cs]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-226 — Record parsedatetime 2.6's licence and port its en_US Constants, pdtContext and Calendar constructor into Snip.Csvkit.Agate
 
@@ -22,13 +22,21 @@ Ports pdt_locales/base.py and en_US.py (pdtLocale_en), __init__.py's _initSymbol
 
 ## Acceptance criteria
 
-- [ ] parsedatetime's licence (Apache-2.0, and feedparser's notice for lines 74-245) and pinned release 2.6 are recorded in an ADR and in Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/README.md before its source is read.
-- [ ] Unit tests pin Constants' locale tables, daysInMonth (leap years), getSource and the match of each compiled pattern on a sample, and pdtContext's flags (hasDate, hasTime, dateTimeFlag), each citing its source line.
-- [ ] Snip.Csvkit.Agate.UnitLibrary meets the coverage and complexity gates.
+- [x] parsedatetime's licence (Apache-2.0, and feedparser's notice for lines 74-245) and pinned release 2.6 are recorded in an ADR and in Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/README.md before its source is read.
+- [x] Unit tests pin Constants' locale tables, daysInMonth (leap years), getSource and the match of each compiled pattern on a sample, and pdtContext's flags (hasDate, hasTime, dateTimeFlag), each citing its source line.
+- [x] Snip.Csvkit.Agate.UnitLibrary meets the coverage and complexity gates.
 
 ## Notes
+
+- Licence first: confirmed Apache-2.0 from LICENSE.txt, PKG-INFO and __init__.py's header in the PyPI sdist parsedatetime-2.6.tar.gz, and feedparser's notice ("Copyright (c) 2002-2006, Mark Pilgrim") at line 72; recorded in ADR-0088 and Types/ParseDateTime/README.md before reading any other source.
+- Constants/ holds ParseDateTimeLocale (base.py + en_US.py), ParseDateTimeConstants (Constants, _initSymbols, daysInMonth, getSource, __getattr__ as Compiled(name)), PythonRegexPattern (re.escape and the Python-to-.NET pattern translation), ParseDateTimeContext (pdtContext), ParseDateTimeContextStack (pdtContextStack, per thread like threading.local) and PythonStructTime (time.struct_time and time.localtime() over an injected TimeProvider). pdtContext sits in Constants/ because touches names only that folder and ParseDateTimeCalendar.cs; README says so.
+- Decision (ADR-0088): patterns stay in Python's syntax and are translated on compile; unnamed groups are named g<N> so .NET's group numbers equal Python's; \s, \w, \b and \B are spelt out to Python 3's str definitions (\s adds U+001C-U+001F; \w = isalnum or _), \d is Unicode Nd in both. Pinned in PythonRegexPatternTests.
+- Default taken: Constants takes no localeID (agate passes None; only pdtLocale_en is ported), so the fallback is always en_US. re_values['now'] is a list, so it is ParseDateTimeLocale.ReValuesNow beside the string ReValues. Calendar's flag-style pdt20DeprecationWarning is not raised: CPython's default filters ignore a DeprecationWarning outside __main__, so it prints nothing. Calendar.context is RunInContext(body), which, like the generator, leaves the context on the stack when the body throws.
+- Pattern samples were worked out from the source by hand (no Python on a lane), e.g. CRE_TIMEHMS2 on "5:30 a.m." finds "5:30 a" because \b after the final "." fails.
+- Measured: Measure-CodeQuality.ps1 -Library Snip.Csvkit.Agate.UnitLibrary: 100% line, 100% branch, 0 failing, worst CRAP 10. dotnet build clean, fast tests green. The tests are platform-neutral (no paths; the time zone is a custom one built in the test).
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 05cd8d8f 48ac280d abfc4037.
+- 2026-12-17: Doing -> Done. Snip.Csvkit.Agate holds parsedatetime 2.6's en_US Constants, pdtContext and Calendar constructor, licence recorded in ADR-0088
