@@ -1,5 +1,5 @@
 ---
-id: BL-090
+id: BL-100
 title: Read exact disk usage, inode, device and link count on Linux and macOS in Snip.Gdu.Scanner
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-090 — Read exact disk usage, inode, device and link count on Linux and macOS in Snip.Gdu.Scanner
+# BL-100 — Read exact disk usage, inode, device and link count on Linux and macOS in Snip.Gdu.Scanner
 
 
 ## Goal

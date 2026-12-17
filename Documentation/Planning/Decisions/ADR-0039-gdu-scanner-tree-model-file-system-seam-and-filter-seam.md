@@ -45,7 +45,7 @@
 - The base class library exposes no inode, link count or allocated block count, so
   `SystemScanFileSystem` detects no hard links, and on Linux and macOS takes disk usage as the
   apparent size rounded up to 4096-byte blocks and a directory's own entry as 4096 bytes. This is
-  exact on Windows (gdu reports the same there) and an approximation elsewhere; BL-090 is filed to
+  exact on Windows (gdu reports the same there) and an approximation elsewhere; BL-100 is filed to
   read `stat` exactly on Linux and macOS.
 
 ## Consequences
