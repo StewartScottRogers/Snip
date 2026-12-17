@@ -23,6 +23,9 @@ ADR-0011. BL-003 had only ripgrep 15.1.0 and no fd. The cases to repeat are the 
 and `IgnoreRulesTests`: build each as a small tree in a temporary directory, with HOME, USERPROFILE and
 XDG_CONFIG_HOME pointing at an empty one, and list it with `rg --files --sort path` and with `fd`.
 
+`GitGlobalExcludesFileTests` (BL-038, ADR-0012) was measured on 15.1.0 too: repeat its rows with `.gitconfig` and
+`git/config` files in those directories, and measure whether fd finds the same file.
+
 ## Acceptance criteria
 
 - [ ] The versions measured, 16.0.0 and 10.5.2, are recorded under Notes.
