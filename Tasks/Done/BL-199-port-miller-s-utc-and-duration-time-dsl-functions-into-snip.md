@@ -29,7 +29,7 @@ Split from BL-174. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 ## Notes
 
 - Measured every function on the pinned mlr 6.24.0 with `mlr -n put 'end{print ...}'`; the test DataRows are those answers (490 tests in Snip.Miller.Dsl.Functions.UnitTests).
-- Parts under Time/: MillerUtcTime (64-bit calendar arithmetic, so year 0, negative years and years past 9999 work), MillerStrftimeFormatter, MillerStrptimeParser, GoScanner (Go Sscanf reading for dhms/hms), GmtTimestampFunctions, TimeParsingFunctions, DurationFunctions, DateDiffFunction, ClockFunctions. Decisions in ADR-0085.
+- Parts under Time/: MillerUtcTime (64-bit calendar arithmetic, so year 0, negative years and years past 9999 work), MillerStrftimeFormatter, MillerStrptimeParser, GoScanner (Go Sscanf reading for dhms/hms), GmtTimestampFunctions, TimeParsingFunctions, DurationFunctions, DateDiffFunction, ClockFunctions. Decisions in ADR-0095.
 - gmt2sec/gmt2nsec are strptime/strpntime with "%Y-%m-%dT%H:%M:%SZ": that matched every measured gmt2sec case. mlr's strptime rejects %s, so snip does too.
 - fsec2dhms/fsec2hms round to microseconds half to even (matches 59.9999999, 1.0000005 and 0.0000005 as measured).
 - Widened touches to MillerFunctionContext.cs (no task in Doing on origin/work/dark-factory named it): added StartTimestamp, read from the TimeProvider when the context is made, for uptime/upntime.

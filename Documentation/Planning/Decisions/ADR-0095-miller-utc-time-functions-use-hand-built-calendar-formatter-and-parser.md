@@ -1,4 +1,4 @@
-# ADR-0085: Miller's UTC time functions use a hand-built calendar, formatter and parser
+# ADR-0095: Miller's UTC time functions use a hand-built calendar, formatter and parser
 
 - Status: Accepted
 - Date: 2026-12-17

@@ -108,4 +108,4 @@ as one line.
 | [0092](ADR-0092-agates-date-parsing-ports-parsedatetime-2-6-under-apache-2-0.md) | agate's date parsing ports parsedatetime 2.6, under Apache-2.0 | Accepted | 2026-12-17 |
 | [0093](ADR-0093-miller-arithmetic-functions-are-ported-as-disposition-tables.md) | Miller's arithmetic functions are ported as its own disposition tables | Accepted | 2026-12-17 |
 | [0094](ADR-0094-agates-iso-datetime-fallback-ports-isodate-0-7-2.md) | agate's ISO datetime fallback ports isodate 0.7.2 under its BSD-3-Clause licence | Accepted | 2026-12-17 |
-| [0085](ADR-0085-miller-utc-time-functions-use-hand-built-calendar-formatter-and-parser.md) | Miller's UTC time functions use a hand-built calendar, formatter and parser | Accepted | 2026-12-17 |
+| [0095](ADR-0095-miller-utc-time-functions-use-hand-built-calendar-formatter-and-parser.md) | Miller's UTC time functions use a hand-built calendar, formatter and parser | Accepted | 2026-12-17 |
