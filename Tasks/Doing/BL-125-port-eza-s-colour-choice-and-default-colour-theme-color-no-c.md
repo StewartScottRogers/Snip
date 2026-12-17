@@ -33,3 +33,4 @@ Measured by BL-120's run on Windows (eza 0.23.5, `-1 -a --color=always`): direct
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: b951c80e ef6a33cc 4ecbba08.
