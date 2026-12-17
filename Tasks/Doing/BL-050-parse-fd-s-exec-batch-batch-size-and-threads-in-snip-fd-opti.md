@@ -31,3 +31,4 @@ Found by BL-048 (wiring `-x`/`-X` into `snip find`): the catalogue parses only `
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 12f84495 fbe2386d 7b7c09e2.
