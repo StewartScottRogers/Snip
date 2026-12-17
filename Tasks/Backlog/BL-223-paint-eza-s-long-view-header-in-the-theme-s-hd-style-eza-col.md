@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Found by BL-124 (ADR-0077). eza is EUPL-1.2: measure the pinned binary only, never read its source. Measured on Windows with eza 0.23.5: `EZA_COLORS="hd=38;5;18" eza -ldh --color=always a.txt` prints `ESC[38;5;18mModeESC[0m  ESC[38;5;18mSizeESC[0m ESC[38;5;18mDate ModifiedESC[0m ESC[38;5;18mNameESC[0m`; the default `hd` is `4` (underline). `LongTable` (BL-123) writes a fixed `ESC[4m` when `LongListing.UnderlineHeader` is set; give `LongListing` an optional header style (an `init` property, so existing constructors and tests stay as they are) and have `EntryListRenderer` pass `ColourScheme.Theme["hd"]`. Take settings as plain parameters.
+Found by BL-124 (ADR-0082). eza is EUPL-1.2: measure the pinned binary only, never read its source. Measured on Windows with eza 0.23.5: `EZA_COLORS="hd=38;5;18" eza -ldh --color=always a.txt` prints `ESC[38;5;18mModeESC[0m  ESC[38;5;18mSizeESC[0m ESC[38;5;18mDate ModifiedESC[0m ESC[38;5;18mNameESC[0m`; the default `hd` is `4` (underline). `LongTable` (BL-123) writes a fixed `ESC[4m` when `LongListing.UnderlineHeader` is set; give `LongListing` an optional header style (an `init` property, so existing constructors and tests stay as they are) and have `EntryListRenderer` pass `ColourScheme.Theme["hd"]`. Take settings as plain parameters.
 
 ## Acceptance criteria
 

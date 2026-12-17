@@ -1,4 +1,4 @@
-# ADR-0077: eza's renderer composes the render parts and paints the long view's cells as measured
+# ADR-0082: eza's renderer composes the render parts and paints the long view's cells as measured
 
 - Status: Accepted
 - Date: 2026-12-17
