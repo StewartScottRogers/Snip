@@ -1,0 +1,36 @@
+---
+id: BL-249
+title: Load every embedded bat syntax definition into one catalogue in Snip.Bat.Syntax
+priority: Normal
+assignee: Claude
+pipeline: port
+depends-on: [BL-105, BL-106, BL-107, BL-136, BL-137, BL-248]
+touches: [Original/Bat/Snip.Bat.Syntax.UnitLibrary/Selection/Catalogue/EmbeddedSyntaxResources.cs, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Selection/Catalogue/SyntaxCatalogue.cs, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Definitions, Original/Bat/Snip.Bat.Syntax.UnitTests/Selection/Catalogue/EmbeddedSyntaxResourcesTests.cs, Original/Bat/Snip.Bat.Syntax.UnitTests/Selection/Catalogue/SyntaxCatalogueTests.cs, Original/Bat/Snip.Bat.Syntax.UnitTests/Definitions]
+requirement: none
+created: 2026-12-17
+completed:
+---
+# BL-249 — Load every embedded bat syntax definition into one catalogue in Snip.Bat.Syntax
+
+## Goal
+
+Snip.Bat.Syntax loads every embedded syntax definition into one catalogue, in the order of bat's syntax set.
+
+## Context
+
+SyntaxDefinitionLoader.Load(text, fallbackName) reads one definition. Fix the loader (YAML subset, Oniguruma translation, variables) for whatever an embedded definition still needs, each fix with a focused unit test. bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md): its own Rust source at tag v0.27.0 may be read and translated, its bundled syntaxes only as ADR-0044 and Bat.md's "Syntaxes" table record. The pinned bat 0.27.0 binary decides the right answer (ADR-0002). BCL only.
+
+## Acceptance criteria
+
+- [ ] Every embedded definition loads through SyntaxDefinitionLoader without an exception, pinned by a unit test over every resource.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Bat.Syntax.UnitLibrary passes every gate.
+
+## Notes
+
+Split from BL-138.
+Continues the stashed work of BL-138.
+Take EmbeddedSyntaxResources, SyntaxCatalogue and their tests from the stash (in its untracked-files parent, 28051cdebd5600cf704ba62d8f2dce7625929f3c^3).
+
+## Log
+
+- 2026-12-17: Created.
