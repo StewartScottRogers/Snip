@@ -79,3 +79,5 @@ as one line.
 | [0063](ADR-0063-bat-content-is-translated-over-decoded-text-with-two-line-pipelines.md) | bat's content handling is translated over decoded text, as two line pipelines | Accepted | 2026-12-17 |
 | [0064](ADR-0064-eza-entry-metadata-is-read-through-filesysteminfo-and-lstat.md) | eza's entry metadata is read through FileSystemInfo on Windows and lstat on Linux and macOS | Accepted | 2026-12-17 |
 | [0065](ADR-0065-eza-git-repos-reads-a-repository-top-by-hand-and-colours-main-and-master-green.md) | eza's --git-repos reads a repository's top by hand and colours main and master green | Accepted | 2026-12-17 |
+| [0066](ADR-0066-csvkits-oracle-is-its-2-2-0-source-with-agate-1-14-2-and-cpython-3-14.md) | csvkit's oracle is its 2.2.0 source, with agate 1.14.2 and CPython 3.14 | Accepted | 2026-12-17 |
+| [0067](ADR-0067-snip-csv-takes-the-csvkit-tool-name-as-its-first-operand.md) | snip csv takes the csvkit tool name as its first operand | Accepted | 2026-12-17 |

@@ -3,3 +3,19 @@
 `snip csv`: the csvkit port's command (https://github.com/wireservice/csvkit). Wiring only: it composes the Csvkit part libraries beside it and returns csvkit's own exit codes. Packed as `Snippy.Csvkit`.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+
+## Licence and attribution
+
+csvkit 2.2.0 is under the MIT licence, confirmed on 2026-12-17 from `COPYING` ("The MIT License / Copyright (c) 2016 Christopher Groskopf and contributors") and `setup.py` (`license='MIT'`, classifier "License :: OSI Approved :: MIT License") at tag 2.2.0 (ADR-0003). GitHub's detection agrees (`MIT`). Much of csvkit's behaviour lives in agate, which csvkit 2.2.0 requires (`agate>=1.12.0`); the oracle pins agate 1.14.2 (ADR-0066), MIT, "Copyright (c) 2017 Christopher Groskopf and contributors". agate-excel 0.4.3, agate-dbf 0.2.4 and agate-sql 0.7.3 are MIT too (GitHub's detection); a part task that reads openpyxl or xlrd confirms that library's licence first.
+
+**The port may read csvkit's and agate's source** and translate it to C#: the MIT licence allows copying, modifying and merging, provided the copyright notice and permission notice go with all copies or substantial portions. Evidence in `Documentation/Product/Upstreams/Csvkit.md`.
+
+Whatever ships code derived from csvkit or agate carries both notices and the MIT permission text:
+
+> snip csv is a C# port of csvkit 2.2.0 and agate 1.14.2.
+> csvkit - Copyright (c) 2016 Christopher Groskopf and contributors. Licensed under the MIT License.
+> agate - Copyright (c) 2017 Christopher Groskopf and contributors. Licensed under the MIT License.
+
+## Oracle
+
+csvkit is a Python package and lanes run no Python (ADR-0015), so no pinned binary exists to measure. Until one is supplied, its behaviour is read from the 2.2.0 tag's source, agate 1.14.2's source and CPython 3.14's `argparse` and `csv` (ADR-0066), and its differential tests end Inconclusive. `snip csv` takes the csvkit tool's name as its first operand: `snip csv csvcut -c 1 data.csv` (ADR-0067).
