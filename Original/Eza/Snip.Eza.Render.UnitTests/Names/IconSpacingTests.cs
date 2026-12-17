@@ -1,0 +1,37 @@
+using Snip.Eza.Render.Names;
+
+namespace Snip.Eza.Render.UnitTests.Names;
+
+[TestClass]
+public sealed class IconSpacingTests
+{
+    [TestMethod]
+    [DataRow(null, 1u)]
+    [DataRow("0", 0u)]
+    [DataRow("3", 3u)]
+    [DataRow("+2", 2u)]
+    [DataRow("007", 7u)]
+    [DataRow("4294967295", 4294967295u)]
+    public void Resolve_ValidValue_ReturnsSpaces(string? value, uint expected)
+    {
+        IconSpacingResolution resolution = IconSpacing.Resolve(value);
+
+        Assert.AreEqual(new IconSpacingResolution(expected, null), resolution);
+    }
+
+    [TestMethod]
+    [DataRow("x", "invalid digit found in string")]
+    [DataRow("-1", "invalid digit found in string")]
+    [DataRow("+", "invalid digit found in string")]
+    [DataRow("1x", "invalid digit found in string")]
+    [DataRow("", "cannot parse integer from empty string")]
+    [DataRow("4294967296", "number too large to fit in target type")]
+    [DataRow("99999999999", "number too large to fit in target type")]
+    public void Resolve_InvalidValue_ReturnsEzasMessage(string value, string reason)
+    {
+        IconSpacingResolution resolution = IconSpacing.Resolve(value);
+
+        Assert.AreEqual($"eza: Value \"{value}\" not valid for environment variable EZA_ICON_SPACING: {reason}", resolution.Error);
+        Assert.AreEqual(3, IconSpacing.InvalidValueExitCode);
+    }
+}

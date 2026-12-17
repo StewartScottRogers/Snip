@@ -84,3 +84,4 @@ as one line.
 | [0068](ADR-0068-eza-color-scale-shades-in-oklab-as-measured.md) | eza's --color-scale shades in Oklab as measured | Accepted | 2026-12-17 |
 | [0069](ADR-0069-bat-syntax-assets-are-imported-byte-for-byte-and-embedded-under-their-paths.md) | bat's syntax assets are imported byte for byte and embedded under their paths | Accepted | 2026-12-17 |
 | [0070](ADR-0070-bat-change-markers-read-the-git-index-and-objects-by-hand.md) | bat's change markers read the Git index and objects by hand and diff as xdiff does | Accepted | 2026-12-17 |
+| [0064](ADR-0064-eza-entry-names-are-rendered-as-measured.md) | eza's entry names (icons, classify, quoting, hyperlinks, absolute paths) are rendered as measured | Accepted | 2026-12-17 |
