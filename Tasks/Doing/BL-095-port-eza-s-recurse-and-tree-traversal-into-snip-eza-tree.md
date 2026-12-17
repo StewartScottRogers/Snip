@@ -22,12 +22,18 @@ eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza
 
 ## Acceptance criteria
 
-- [ ] --tree output (branch glyphs, indents, the root line) matches the measured eza 0.23.5 output, with -L limiting depth, in tests over temporary directories.
-- [ ] --recurse emits each directory's heading and blank lines as eza does, per platform, with -L limiting depth.
-- [ ] --follow-symlinks and symbolic link loops behave as measured (tests that create links are Windows-excluded or Unix-only as needed).
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Eza.Tree.UnitLibrary passes every gate.
+- [x] --tree output (branch glyphs, indents, the root line) matches the measured eza 0.23.5 output, with -L limiting depth, in tests over temporary directories.
+- [x] --recurse emits each directory's heading and blank lines as eza does, per platform, with -L limiting depth.
+- [x] --follow-symlinks and symbolic link loops behave as measured (tests that create links are Windows-excluded or Unix-only as needed).
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Eza.Tree.UnitLibrary passes every gate.
 
 ## Notes
+
+- Plan: `EzaTreeWalker` and `EzaRecursionWalker` walk one argument each over `IEzaDirectorySource` (filter, then sort, per directory); `EzaRecursionLayout` writes `-1 -R` headings and blank lines; `FileSystemDirectorySource` reads the disk in ordinal name order with a metadata reader passed in (BL-119 supplies the real one, BL-097 wires it). ADR-0058 records every measured rule.
+- Measured on eza 0.23.5 (Windows): `-T -L N` shows depth <= N; `-1R -L N` lists a directory at depth d only when d + 2 <= N (`-L1` and `-L2` list the argument alone); headings `r\b:`, `r/b\d:` for argument `r/b`; links are walked only with `--follow-symlinks`, and eza then follows a loop until `-L` stops it and never returns without `-L` (Snip stops at a link back into the walk there: ADR-0058).
+- Several arguments are left to BL-097: `-T` sorts all arguments together, `-R` puts file arguments first; root and file argument display (`r\b`) is the renderer's.
+- Platform: headings pinned per OS (OSCondition); link tests end Inconclusive where links cannot be created; identities compared to each other, never to `GetFullPath`, so macOS `/var` -> `/private/var` holds. CI on Linux and macOS: kept platform-neutral, fast tests green here.
+- Gates: dotnet build clean, fast tests green, Measure-CodeQuality -Library Snip.Eza.Tree.UnitLibrary: 100% line, 100% branch, 0 failing members.
 
 ## Log
 
