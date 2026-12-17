@@ -18,7 +18,7 @@ Differential tests run snip json and the pinned jq-1.8.2 binary on the same fixt
 
 ## Context
 
-Filed by BL-026. Use Conformance/Harness (the pinned binary from Get-UpstreamBinaries.ps1). Cover every row of Jq.md's measurement table. Check first that the harness runs one jq case; file any harness work as its own task. Platform: Windows writes CR LF; pin or record differences in KnownDifferences.txt. jq is MIT (Documentation/Product/Upstreams/Jq.md, BL-026): its own C source and src/builtin.jq at tag jq-1.8.2 may be read and translated; its bundled dtoa, decNumber and NetBSD strptime code is not translated (Original/Jq/Snip.Jq.UnitLibrary/CLAUDE.md). The pinned jq-1.8.2 binary decides every byte and exit code (ADR-0002): measure before pinning, and pin Windows (CR LF unless -b) and Linux/macOS (LF) answers separately. BCL only. Library layout and references: ADR-0071.
+Filed by BL-026. Use Conformance/Harness (the pinned binary from Get-UpstreamBinaries.ps1). Cover every row of Jq.md's measurement table. Check first that the harness runs one jq case; file any harness work as its own task. Platform: Windows writes CR LF; pin or record differences in KnownDifferences.txt. jq is MIT (Documentation/Product/Upstreams/Jq.md, BL-026): its own C source and src/builtin.jq at tag jq-1.8.2 may be read and translated; its bundled dtoa, decNumber and NetBSD strptime code is not translated (Original/Jq/Snip.Jq.UnitLibrary/CLAUDE.md). The pinned jq-1.8.2 binary decides every byte and exit code (ADR-0002): measure before pinning, and pin Windows (CR LF unless -b) and Linux/macOS (LF) answers separately. BCL only. Library layout and references: ADR-0081.
 
 ## Acceptance criteria
 

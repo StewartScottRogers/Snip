@@ -14,11 +14,11 @@ completed:
 
 ## Goal
 
-Snip.Jq.Json (a new part library, ADR-0071) holds jq's value model and reads JSON text as jq-1.8.2 does: concatenated values, -R lines, -s slurp, --seq, --stream and --stream-errors events, and jq's parse error messages.
+Snip.Jq.Json (a new part library, ADR-0081) holds jq's value model and reads JSON text as jq-1.8.2 does: concatenated values, -R lines, -s slurp, --seq, --stream and --stream-errors events, and jq's parse error messages.
 
 ## Context
 
-Filed by BL-026. Create the project with the new-project skill (registered in Snip.slnx). Values: null, booleans, numbers that keep their literal text until arithmetic (100000000000000000001, 1.000 and 1E+1000 for 1e1000 as measured) with a double value, strings, arrays, insertion-ordered objects. Code in Values and Reading, tests in the same subfolders. jq is MIT (Documentation/Product/Upstreams/Jq.md, BL-026): its own C source and src/builtin.jq at tag jq-1.8.2 may be read and translated; its bundled dtoa, decNumber and NetBSD strptime code is not translated (Original/Jq/Snip.Jq.UnitLibrary/CLAUDE.md). The pinned jq-1.8.2 binary decides every byte and exit code (ADR-0002): measure before pinning, and pin Windows (CR LF unless -b) and Linux/macOS (LF) answers separately. BCL only. Library layout and references: ADR-0071.
+Filed by BL-026. Create the project with the new-project skill (registered in Snip.slnx). Values: null, booleans, numbers that keep their literal text until arithmetic (100000000000000000001, 1.000 and 1E+1000 for 1e1000 as measured) with a double value, strings, arrays, insertion-ordered objects. Code in Values and Reading, tests in the same subfolders. jq is MIT (Documentation/Product/Upstreams/Jq.md, BL-026): its own C source and src/builtin.jq at tag jq-1.8.2 may be read and translated; its bundled dtoa, decNumber and NetBSD strptime code is not translated (Original/Jq/Snip.Jq.UnitLibrary/CLAUDE.md). The pinned jq-1.8.2 binary decides every byte and exit code (ADR-0002): measure before pinning, and pin Windows (CR LF unless -b) and Linux/macOS (LF) answers separately. BCL only. Library layout and references: ADR-0081.
 
 ## Acceptance criteria
 

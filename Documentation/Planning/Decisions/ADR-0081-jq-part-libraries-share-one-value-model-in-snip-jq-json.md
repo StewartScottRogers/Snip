@@ -1,4 +1,4 @@
-# ADR-0071 — jq's part libraries share one value model in Snip.Jq.Json
+# ADR-0081 — jq's part libraries share one value model in Snip.Jq.Json
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

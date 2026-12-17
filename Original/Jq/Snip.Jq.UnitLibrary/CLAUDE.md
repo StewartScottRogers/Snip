@@ -17,4 +17,4 @@ Whatever ships code derived from jq carries this notice and the MIT permission t
 
 ## Oracle and layout
 
-The pinned jq-1.8.2 binary decides every byte and exit code (ADR-0002); `Documentation/Product/Upstreams/Jq.md` holds the measured options, exit codes and environment. The Windows build writes CR LF unless `-b` is given; Linux and macOS write LF. The part libraries and what each may reference are ADR-0071: `Snip.Jq.Json` (values, reading, writing), `Lexer`, `Parser`, `Evaluator`, the four `Builtins.*` libraries and `Options`; this project only wires them.
+The pinned jq-1.8.2 binary decides every byte and exit code (ADR-0002); `Documentation/Product/Upstreams/Jq.md` holds the measured options, exit codes and environment. The Windows build writes CR LF unless `-b` is given; Linux and macOS write LF. The part libraries and what each may reference are ADR-0081: `Snip.Jq.Json` (values, reading, writing), `Lexer`, `Parser`, `Evaluator`, the four `Builtins.*` libraries and `Options`; this project only wires them.

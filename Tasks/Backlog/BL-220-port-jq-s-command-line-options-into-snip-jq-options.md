@@ -18,7 +18,7 @@ Snip.Jq.Options parses jq-1.8.2's command line exactly: every option in Jq.md, s
 
 ## Context
 
-Filed by BL-026. Usage errors are the message and the two lines `Use jq --help for help with command-line options,` and `or see the jq manpage, or online docs at https://jqlang.org`, exit 2 (Unknown option, --indent range -1..7, --arg takes two parameters, invalid JSON text passed to --argjson, -L takes a parameter). --help text is jq's verbatim. jq is MIT (Documentation/Product/Upstreams/Jq.md, BL-026): its own C source and src/builtin.jq at tag jq-1.8.2 may be read and translated; its bundled dtoa, decNumber and NetBSD strptime code is not translated (Original/Jq/Snip.Jq.UnitLibrary/CLAUDE.md). The pinned jq-1.8.2 binary decides every byte and exit code (ADR-0002): measure before pinning, and pin Windows (CR LF unless -b) and Linux/macOS (LF) answers separately. BCL only. Library layout and references: ADR-0071.
+Filed by BL-026. Usage errors are the message and the two lines `Use jq --help for help with command-line options,` and `or see the jq manpage, or online docs at https://jqlang.org`, exit 2 (Unknown option, --indent range -1..7, --arg takes two parameters, invalid JSON text passed to --argjson, -L takes a parameter). --help text is jq's verbatim. jq is MIT (Documentation/Product/Upstreams/Jq.md, BL-026): its own C source and src/builtin.jq at tag jq-1.8.2 may be read and translated; its bundled dtoa, decNumber and NetBSD strptime code is not translated (Original/Jq/Snip.Jq.UnitLibrary/CLAUDE.md). The pinned jq-1.8.2 binary decides every byte and exit code (ADR-0002): measure before pinning, and pin Windows (CR LF unless -b) and Linux/macOS (LF) answers separately. BCL only. Library layout and references: ADR-0081.
 
 ## Acceptance criteria
 

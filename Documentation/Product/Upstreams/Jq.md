@@ -29,7 +29,7 @@ thread support are written from the C# base class library and the measured behav
 dtoa, decNumber, Heimdal or NetBSD code is carried. A part task that must read one of those files
 records that file's notice in the attribution first. The manual (CC BY 3.0) may be read and
 quoted with attribution. The jq-1.8.2 binary, not the source, decides what the correct output and
-exit codes are (ADR-0002). How the work is split across part libraries is ADR-0071.
+exit codes are (ADR-0002). How the work is split across part libraries is ADR-0081.
 
 ## Measurements
 

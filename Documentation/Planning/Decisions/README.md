@@ -94,4 +94,4 @@ as one line.
 | [0078](ADR-0078-ripgrep-no-unicode-folds-case-for-ascii-letters-only.md) | ripgrep's --no-unicode folds case for ASCII letters only | Accepted | 2026-12-17 |
 | [0079](ADR-0079-agates-csv-is-ported-from-cpythons-csv-source-under-the-psf-licence.md) | agate's CSV layer is ported from CPython's csv source under the PSF licence | Accepted | 2026-12-17 |
 | [0080](ADR-0080-ripgrep-decodes-four-whatwg-single-byte-encodings-from-measured-tables.md) | ripgrep's searcher decodes the four WHATWG single-byte encodings .NET lacks from tables measured from rg | Accepted | 2026-12-17 |
-| [0071](ADR-0071-jq-part-libraries-share-one-value-model-in-snip-jq-json.md) | jq's part libraries share one value model in Snip.Jq.Json | Accepted | 2026-12-17 |
+| [0081](ADR-0081-jq-part-libraries-share-one-value-model-in-snip-jq-json.md) | jq's part libraries share one value model in Snip.Jq.Json | Accepted | 2026-12-17 |

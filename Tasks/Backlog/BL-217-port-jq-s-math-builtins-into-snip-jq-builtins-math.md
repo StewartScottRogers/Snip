@@ -18,7 +18,7 @@ Snip.Jq.Builtins.Math provides jq-1.8.2's numeric builtins: the libm one-, two- 
 
 ## Context
 
-Filed by BL-026. Measure `builtins` output on jq-1.8.2 for the exact list of math functions it has. Arithmetic turns literals into doubles (`.+0` on 100000000000000000001 gives 1e+20). One file per builtin. jq is MIT (Documentation/Product/Upstreams/Jq.md, BL-026): its own C source and src/builtin.jq at tag jq-1.8.2 may be read and translated; its bundled dtoa, decNumber and NetBSD strptime code is not translated (Original/Jq/Snip.Jq.UnitLibrary/CLAUDE.md). The pinned jq-1.8.2 binary decides every byte and exit code (ADR-0002): measure before pinning, and pin Windows (CR LF unless -b) and Linux/macOS (LF) answers separately. BCL only. Library layout and references: ADR-0071.
+Filed by BL-026. Measure `builtins` output on jq-1.8.2 for the exact list of math functions it has. Arithmetic turns literals into doubles (`.+0` on 100000000000000000001 gives 1e+20). One file per builtin. jq is MIT (Documentation/Product/Upstreams/Jq.md, BL-026): its own C source and src/builtin.jq at tag jq-1.8.2 may be read and translated; its bundled dtoa, decNumber and NetBSD strptime code is not translated (Original/Jq/Snip.Jq.UnitLibrary/CLAUDE.md). The pinned jq-1.8.2 binary decides every byte and exit code (ADR-0002): measure before pinning, and pin Windows (CR LF unless -b) and Linux/macOS (LF) answers separately. BCL only. Library layout and references: ADR-0081.
 
 ## Acceptance criteria
 

@@ -18,7 +18,7 @@ Snip.Jq.Builtins.Strings provides jq-1.8.2's string builtins (ascii_downcase, lt
 
 ## Context
 
-Filed by BL-026. Regex: translate Oniguruma syntax and flags (g i x n s l p) to System.Text.RegularExpressions, measuring each against jq-1.8.2 (`"abc"|test("B";"i")` is true). One file per builtin, registered in the Evaluator's catalogue. jq is MIT (Documentation/Product/Upstreams/Jq.md, BL-026): its own C source and src/builtin.jq at tag jq-1.8.2 may be read and translated; its bundled dtoa, decNumber and NetBSD strptime code is not translated (Original/Jq/Snip.Jq.UnitLibrary/CLAUDE.md). The pinned jq-1.8.2 binary decides every byte and exit code (ADR-0002): measure before pinning, and pin Windows (CR LF unless -b) and Linux/macOS (LF) answers separately. BCL only. Library layout and references: ADR-0071.
+Filed by BL-026. Regex: translate Oniguruma syntax and flags (g i x n s l p) to System.Text.RegularExpressions, measuring each against jq-1.8.2 (`"abc"|test("B";"i")` is true). One file per builtin, registered in the Evaluator's catalogue. jq is MIT (Documentation/Product/Upstreams/Jq.md, BL-026): its own C source and src/builtin.jq at tag jq-1.8.2 may be read and translated; its bundled dtoa, decNumber and NetBSD strptime code is not translated (Original/Jq/Snip.Jq.UnitLibrary/CLAUDE.md). The pinned jq-1.8.2 binary decides every byte and exit code (ADR-0002): measure before pinning, and pin Windows (CR LF unless -b) and Linux/macOS (LF) answers separately. BCL only. Library layout and references: ADR-0081.
 
 ## Acceptance criteria
 
