@@ -31,3 +31,4 @@ Option list and behaviour: Documentation/Product/Upstreams/Fd.md (BL-001). ADR-0
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 79dfb85e 4d321bc3 c73dfc7b.
