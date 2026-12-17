@@ -1,0 +1,20 @@
+# Architecture Decision Records
+
+One file per decision, named `ADR-NNNN-short-slug.md`. Numbers are assigned in order and never reused.
+
+An ADR is immutable once **Accepted**. A decision that changes does not get edited: a new ADR
+supersedes it, and the old one is marked `Superseded by ADR-NNNN`.
+
+Write one when a choice is expensive to reverse, when a reasonable person would have chosen
+differently, or when the reasoning would otherwise be lost. This index is `merge=union`: add your row
+as one line.
+
+## Index
+
+| ADR | Title | Status | Date |
+| --- | --- | --- | --- |
+| [0001](ADR-0001-adopt-slnx-and-curl-layout.md) | Adopt the `.slnx` solution format and Curl's repository layout | Accepted | 2026-12-16 |
+| [0002](ADR-0002-upstream-exact-options.md) | Each subcommand takes its upstream's exact options and output | Accepted | 2026-12-16 |
+| [0003](ADR-0003-licences-first.md) | Confirm every upstream licence before reading its source | Accepted | 2026-12-16 |
+| [0004](ADR-0004-upstream-isolation.md) | One upstream never references another | Accepted | 2026-12-16 |
+| [0005](ADR-0005-vertical-slice-first.md) | Prove one vertical slice before fanning out | Accepted | 2026-12-16 |
