@@ -1,7 +1,7 @@
-namespace Snip.Fd.Filters;
+namespace Snip.RustRegex;
 
 /// <summary>The regex crate's escapes that read the same inside and outside a character class.</summary>
-internal static class RustEscapes
+public static class RustEscapes
 {
     /// <summary>The regex crate's reason for a pattern ending inside an escape.</summary>
     public const string IncompleteEscape = "incomplete escape sequence, reached end of pattern prematurely";

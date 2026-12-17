@@ -7,6 +7,7 @@ using Snip.Fd.Options;
 using Snip.Fd.Output;
 using Snip.Ignore;
 using Snip.Output;
+using Snip.RustRegex;
 using Snip.Walk;
 
 namespace Snip.Fd;

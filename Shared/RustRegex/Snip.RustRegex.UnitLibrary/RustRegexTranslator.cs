@@ -1,13 +1,13 @@
 using System.Globalization;
 
-namespace Snip.Fd.Filters;
+namespace Snip.RustRegex;
 
 /// <summary>
-/// Translates a pattern in the syntax of fd's regex crate to a .NET regular expression that matches
+/// Translates a pattern in the syntax of the Rust regex crate to a .NET regular expression that matches
 /// the same names, raising the regex crate's own error for what it refuses and .NET would accept
 /// (ADR-0031). What both refuse is left for .NET to report, its offset mapped back by the result.
 /// </summary>
-internal sealed class RustRegexTranslator
+public sealed class RustRegexTranslator
 {
     private const string UnrecognizedFlag = "unrecognized flag";
     private const string LookAround = "look-around, including look-ahead and look-behind, is not supported";

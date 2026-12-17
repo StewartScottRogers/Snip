@@ -1,7 +1,7 @@
-namespace Snip.Fd.Filters;
+namespace Snip.RustRegex;
 
 /// <summary>
-/// A regular expression fd's regex crate refuses, found while translating it to .NET's syntax: the
+/// A regular expression the Rust regex crate refuses, found while translating it to .NET's syntax: the
 /// regex crate's reason and the spans of the pattern its carets mark.
 /// </summary>
 public sealed class RegexSyntaxException : FormatException

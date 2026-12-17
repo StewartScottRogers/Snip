@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Snip.Fd.Filters;
+using Snip.RustRegex;
 
 namespace Snip.Fd;
 

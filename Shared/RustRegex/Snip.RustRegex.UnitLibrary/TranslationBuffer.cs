@@ -1,12 +1,12 @@
 using System.Text;
 
-namespace Snip.Fd.Filters;
+namespace Snip.RustRegex;
 
 /// <summary>
 /// A .NET regular expression being written from a regex crate pattern, with the index in the pattern
 /// each of its characters came from, so an offset .NET reports can be mapped back into the pattern.
 /// </summary>
-internal sealed class TranslationBuffer
+public sealed class TranslationBuffer
 {
     private readonly StringBuilder text = new();
     private readonly List<int> origins = [];

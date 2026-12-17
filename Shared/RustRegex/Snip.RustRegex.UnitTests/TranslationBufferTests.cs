@@ -1,4 +1,4 @@
-namespace Snip.Fd.Filters;
+namespace Snip.RustRegex;
 
 [TestClass]
 public sealed class TranslationBufferTests

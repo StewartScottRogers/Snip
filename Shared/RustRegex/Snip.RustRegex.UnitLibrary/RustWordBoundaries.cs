@@ -1,4 +1,4 @@
-namespace Snip.Fd.Filters;
+namespace Snip.RustRegex;
 
 /// <summary>
 /// The regex crate's word boundary escapes that .NET lacks, <c>\b{start}</c>, <c>\b{end}</c>,

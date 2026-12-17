@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Snip.Globset;
+using Snip.RustRegex;
 
 namespace Snip.Fd.Filters;
 

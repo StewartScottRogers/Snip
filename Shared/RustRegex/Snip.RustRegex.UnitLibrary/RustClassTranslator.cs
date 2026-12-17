@@ -1,4 +1,4 @@
-namespace Snip.Fd.Filters;
+namespace Snip.RustRegex;
 
 /// <summary>
 /// Translates one regex crate character class to .NET's syntax: nested classes are united, ASCII
