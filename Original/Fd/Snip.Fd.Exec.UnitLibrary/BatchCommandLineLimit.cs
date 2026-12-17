@@ -4,7 +4,7 @@ namespace Snip.Fd.Exec;
 
 /// <summary>
 /// The most an <c>--exec-batch</c> command line may cost, and the split of the results' paths into
-/// batches whose command lines each stay within it, as fd 10.5.2 splits them (ADR-0023). An argument
+/// batches whose command lines each stay within it, as fd 10.5.2 splits them (ADR-0025). An argument
 /// costs its UTF-8 bytes plus <see cref="ArgumentOverhead"/>; the program counts as an argument.
 /// </summary>
 public sealed class BatchCommandLineLimit

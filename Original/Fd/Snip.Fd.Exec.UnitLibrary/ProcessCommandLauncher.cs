@@ -5,7 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Snip.Fd.Exec;
 
 /// <summary>
-/// Starts each command as a real child process, waits for it and reports its exit code (ADR-0023).
+/// Starts each command as a real child process, waits for it and reports its exit code (ADR-0025).
 /// The command reads snip's own standard input. Its standard output and error go to the streams given:
 /// passed through as they arrive, or, when each command is written whole (fd's parallel <c>-x</c>),
 /// held until it ends and then written together, so no two commands' output interleave. A program

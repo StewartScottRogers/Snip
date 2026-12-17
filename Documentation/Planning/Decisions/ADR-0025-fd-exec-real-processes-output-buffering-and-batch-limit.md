@@ -1,4 +1,4 @@
-# ADR-0023 — fd's --exec commands as real processes: output, missing programs and the batch command-line limit
+# ADR-0025 — fd's --exec commands as real processes: output, missing programs and the batch command-line limit
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
