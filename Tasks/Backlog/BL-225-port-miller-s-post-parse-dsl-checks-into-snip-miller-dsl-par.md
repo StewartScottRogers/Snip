@@ -1,5 +1,5 @@
 ---
-id: BL-179
+id: BL-225
 title: Port Miller's post-parse DSL checks into Snip.Miller.Dsl.Parser
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-179 — Port Miller's post-parse DSL checks into Snip.Miller.Dsl.Parser
+# BL-225 — Port Miller's post-parse DSL checks into Snip.Miller.Dsl.Parser
 
 ## Goal
 
