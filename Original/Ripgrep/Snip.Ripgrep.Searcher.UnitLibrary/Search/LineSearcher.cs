@@ -1,0 +1,40 @@
+using Snip.Ripgrep.Matcher;
+
+namespace Snip.Ripgrep.Searcher.Search;
+
+/// <summary>Searches one file or stream line by line, as ripgrep's searcher does, and reports matches, context lines, context breaks and binary data.</summary>
+/// <param name="matcher">Selects lines.</param>
+/// <param name="options">The search options.</param>
+public sealed class LineSearcher(RipgrepMatcher matcher, SearcherOptions options)
+{
+    /// <summary>Searches <paramref name="input"/>. The search is lazy: reading stops when the caller stops enumerating, as ripgrep's printer stops its searcher.</summary>
+    /// <param name="input">The file or stream; it is left open.</param>
+    /// <returns>What the search finds, in order.</returns>
+    public IEnumerable<SearchEvent> Search(Stream input)
+    {
+        ArgumentNullException.ThrowIfNull(matcher);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(input);
+        return options.MaxCount == 0 ? [] : SearchLines(input);
+    }
+
+    private IEnumerable<SearchEvent> SearchLines(Stream input)
+    {
+        byte terminator = options.LineTerminator == LineTerminator.Nul ? (byte)0 : (byte)'\n';
+        using Stream searched = SearchInput.Open(input, options.Encoding, options.MaxBytes);
+        LineReader reader = new(searched, terminator, options.BinaryDetection, options.DetectBinaryInFirstBufferOnly, options.BufferCapacity);
+        LineSelection selection = new(matcher, options, terminator);
+        foreach (ReadLine read in reader.ReadLines())
+        {
+            foreach (SearchEvent found in selection.Accept(read))
+            {
+                yield return found;
+            }
+
+            if (selection.Finished)
+            {
+                yield break;
+            }
+        }
+    }
+}

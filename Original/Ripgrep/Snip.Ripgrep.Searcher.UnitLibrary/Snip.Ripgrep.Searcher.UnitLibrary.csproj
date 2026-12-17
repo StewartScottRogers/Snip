@@ -4,4 +4,8 @@
     <InternalsVisibleTo Include="Snip.Ripgrep.Searcher.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Ripgrep.Matcher.UnitLibrary\Snip.Ripgrep.Matcher.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>
