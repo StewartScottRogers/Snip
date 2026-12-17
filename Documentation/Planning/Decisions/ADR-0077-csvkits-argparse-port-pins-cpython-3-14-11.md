@@ -1,4 +1,4 @@
-# ADR-0069 — csvkit's argparse port pins CPython 3.14.11 and ports only what csvkit's parsers use
+# ADR-0077 — csvkit's argparse port pins CPython 3.14.11 and ports only what csvkit's parsers use
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
