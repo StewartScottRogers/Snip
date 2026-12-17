@@ -27,15 +27,19 @@ internal static class FzfOptionSetters
 
     public static FzfOptions Tac(FzfOptions o, bool on) => o with { Tac = on };
 
-    public static FzfOptions ShowVersion(FzfOptions o, bool on) => o with { ShowVersion = on };
+    /// <summary>Sets <c>--version</c>; like fzf, the last of <c>--version</c>, <c>--help</c>, <c>--man</c> and the shell scripts wins.</summary>
+    public static FzfOptions ShowVersion(FzfOptions o, bool on) => WithoutShowRequests(o) with { ShowVersion = on };
 
-    public static FzfOptions ShowHelp(FzfOptions o, bool on) => o with { ShowHelp = on };
+    /// <summary>Sets <c>--help</c>; the last show request wins.</summary>
+    public static FzfOptions ShowHelp(FzfOptions o, bool on) => WithoutShowRequests(o) with { ShowHelp = on };
 
-    public static FzfOptions ShowManual(FzfOptions o, bool on) => o with { ShowManual = on };
+    /// <summary>Sets <c>--man</c>; the last show request wins.</summary>
+    public static FzfOptions ShowManual(FzfOptions o, bool on) => WithoutShowRequests(o) with { ShowManual = on };
 
     public static FzfOptions CaseMode(FzfOptions o, FzfCaseMode mode) => o with { CaseMode = mode };
 
-    public static FzfOptions ShellIntegration(FzfOptions o, FzfShellIntegration shell) => o with { ShellIntegration = shell };
+    /// <summary>Sets <c>--bash</c>, <c>--zsh</c>, <c>--fish</c> or <c>--nushell</c>; the last show request wins.</summary>
+    public static FzfOptions ShellIntegration(FzfOptions o, FzfShellIntegration shell) => WithoutShowRequests(o) with { ShellIntegration = shell };
 
     public static FzfOptions NoSort(FzfOptions o, bool on) => o with { Sort = !on };
 
@@ -47,7 +51,12 @@ internal static class FzfOptionSetters
 
     public static FzfOptions NoHeaderLines(FzfOptions o, bool on) => o with { HeaderLines = 0 };
 
-    public static FzfOptions Scheme(FzfOptions o, string? v) => o with { Scheme = FzfValueChecks.ParseScheme(v!) };
+    /// <summary>Sets <c>--scheme</c> and, as fzf does, resets the tiebreak to the scheme's own; a later <c>--tiebreak</c> still wins.</summary>
+    public static FzfOptions Scheme(FzfOptions o, string? v)
+    {
+        FzfScheme scheme = FzfValueChecks.ParseScheme(v!);
+        return o with { Scheme = scheme, Tiebreak = SchemeTiebreak(scheme) };
+    }
 
     public static FzfOptions Nth(FzfOptions o, string? v) => o with { Nth = FzfFieldExpressions.ParseRanges(v!) };
 
@@ -77,4 +86,15 @@ internal static class FzfOptionSetters
 
     public static FzfOptions Store(FzfOptions o, string name, string? value) =>
         o with { InteractiveSettings = o.InteractiveSettings.SetItem(name, value) };
+
+    /// <summary>The tiebreak fzf gives each scheme: <c>length</c>, <c>pathname,length</c> for <c>path</c>, and input order for <c>history</c>.</summary>
+    private static IReadOnlyList<FzfTiebreak> SchemeTiebreak(FzfScheme scheme) => scheme switch
+    {
+        FzfScheme.Path => [FzfTiebreak.Pathname, FzfTiebreak.Length],
+        FzfScheme.History => [FzfTiebreak.Index],
+        _ => [FzfTiebreak.Length],
+    };
+
+    private static FzfOptions WithoutShowRequests(FzfOptions o) =>
+        o with { ShowVersion = false, ShowHelp = false, ShowManual = false, ShellIntegration = FzfShellIntegration.None };
 }

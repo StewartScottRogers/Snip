@@ -186,6 +186,36 @@ public sealed class FzfOptionsParserTests
     }
 
     [TestMethod]
+    [DataRow("--scheme=path", new[] { FzfTiebreak.Pathname, FzfTiebreak.Length })]
+    [DataRow("--scheme=history", new[] { FzfTiebreak.Index })]
+    [DataRow("--scheme=default", new[] { FzfTiebreak.Length })]
+    public void Parse_Scheme_ResetsAnEarlierTiebreak(string scheme, FzfTiebreak[] expected)
+    {
+        FzfOptions options = ParseOptions("--tiebreak=begin", scheme);
+
+        CollectionAssert.AreEqual(expected, options.Tiebreak.ToArray());
+    }
+
+    [TestMethod]
+    public void Parse_TiebreakAfterScheme_Wins()
+    {
+        FzfOptions options = ParseOptions("--scheme=history", "--tiebreak=length");
+
+        CollectionAssert.AreEqual(new[] { FzfTiebreak.Length }, options.Tiebreak.ToArray());
+    }
+
+    [TestMethod]
+    public void Parse_ShowRequests_TheLastWins()
+    {
+        FzfOptions[] parsed = [ParseOptions("--version", "--help"), ParseOptions("--help", "--version"), ParseOptions("--bash", "--man"), ParseOptions("--man", "--zsh")];
+
+        Assert.IsTrue(parsed[0] is { ShowHelp: true, ShowVersion: false });
+        Assert.IsTrue(parsed[1] is { ShowVersion: true, ShowHelp: false });
+        Assert.IsTrue(parsed[2] is { ShowManual: true, ShellIntegration: FzfShellIntegration.None });
+        Assert.IsTrue(parsed[3] is { ShowManual: false, ShellIntegration: FzfShellIntegration.Zsh });
+    }
+
+    [TestMethod]
     [DataRow("--version")]
     [DataRow("-h")]
     [DataRow("--help")]
