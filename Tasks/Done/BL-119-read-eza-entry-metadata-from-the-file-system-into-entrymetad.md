@@ -8,7 +8,7 @@ depends-on: [BL-092]
 touches: [Original/Eza/Snip.Eza.Metadata.UnitLibrary/Reading, Original/Eza/Snip.Eza.Metadata.UnitTests/Reading]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-119 — Read eza entry metadata from the file system into EntryMetadata
 
@@ -38,3 +38,4 @@ BL-092 built `EntryMetadata` and its formatters as pure functions (ADR-0045) and
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 2dfaf2e8 fb5c7fbd ef28702d.
+- 2026-12-17: Doing -> Done. IEntryMetadataReader and SystemEntryMetadataReader fill EntryMetadata from the real file system on Windows, Linux and macOS
