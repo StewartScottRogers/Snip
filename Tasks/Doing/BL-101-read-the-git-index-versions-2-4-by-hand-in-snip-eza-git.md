@@ -32,3 +32,4 @@ Put the code in Index/ (namespace Snip.Eza.Git.Index) and its tests in the test 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 0c6d74a9 96d7f967.
