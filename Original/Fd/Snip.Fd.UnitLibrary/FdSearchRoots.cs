@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Snip.Fd.Options;
 using Snip.Fd.Output;
 
@@ -27,7 +29,7 @@ internal static class FdSearchRoots
             }
             else
             {
-                error.Write($"[fd error]: Search path \"{path}\" is not a directory.\n");
+                error.Write($"[fd error]: Search path {RustDebugQuoted(path)} is not a directory.\n");
             }
         }
 
@@ -45,4 +47,43 @@ internal static class FdSearchRoots
     }
 
     private static bool IsCurrentDirectory(string path) => path.TrimEnd('/', Path.DirectorySeparatorChar) == ".";
+
+    /// <summary>
+    /// The path in double quotes as Rust's <c>Debug</c> shows it, which fd uses on every platform:
+    /// backslashes and quotes doubled up with a backslash, tab, carriage return and line feed named,
+    /// and any other control character written as <c>\u{hex}</c>.
+    /// </summary>
+    /// <param name="path">The search path as given.</param>
+    /// <returns>The quoted path.</returns>
+    internal static string RustDebugQuoted(string path)
+    {
+        StringBuilder quoted = new("\"");
+        foreach (char character in path)
+        {
+            _ = quoted.Append(Escaped(character));
+        }
+
+        return quoted.Append('"').ToString();
+    }
+
+    private static readonly Dictionary<char, string> NamedEscapes = new()
+    {
+        ['\\'] = "\\\\",
+        ['"'] = "\\\"",
+        ['\t'] = "\\t",
+        ['\r'] = "\\r",
+        ['\n'] = "\\n",
+    };
+
+    private static string Escaped(char character)
+    {
+        if (NamedEscapes.TryGetValue(character, out string? escape))
+        {
+            return escape;
+        }
+
+        return char.IsControl(character)
+            ? string.Create(CultureInfo.InvariantCulture, $"\\u{{{(int)character:x}}}")
+            : character.ToString();
+    }
 }
