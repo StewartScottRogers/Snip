@@ -88,3 +88,4 @@ as one line.
 | [0072](ADR-0072-gdu-json-export-and-import-use-a-hand-built-go-compatible-json-reader.md) | gdu's JSON export and import use a hand-built reader and writer that match Go's bytes and messages | Accepted | 2026-12-17 |
 | [0073](ADR-0073-gdu-filters-tell-the-scanner-whether-files-are-filtered.md) | gdu's filters tell the scanner whether files are filtered and whether file-less directories are hidden | Accepted | 2026-12-17 |
 | [0074](ADR-0074-eza-tree-and-recurse-walk-one-argument-over-a-directory-source.md) | eza's --tree and --recurse walk one argument over a directory source | Accepted | 2026-12-17 |
+| [0074](ADR-0074-miller-parts-share-one-records-library.md) | Miller's parts share one records library, Snip.Miller.Records | Accepted | 2026-12-17 |
