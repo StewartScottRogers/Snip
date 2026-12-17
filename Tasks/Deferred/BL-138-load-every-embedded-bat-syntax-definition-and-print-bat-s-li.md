@@ -33,4 +33,4 @@ Translate the listing in bat's src/assets.rs and src/bin/bat/app.rs / main.rs (l
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 9f08209a 121393a8 4deda7fa.
-- 2026-12-17: Doing -> Deferred. Too big for one run; split into BL-252, BL-253 and BL-254.
+- 2026-12-17: Doing -> Deferred. Too big for one run; split into BL-255, BL-253 and BL-254.
