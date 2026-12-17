@@ -1,4 +1,4 @@
-# ADR-0064: eza's entry names (icons, classify, quoting, hyperlinks, absolute paths) are rendered as measured
+# ADR-0071: eza's entry names (icons, classify, quoting, hyperlinks, absolute paths) are rendered as measured
 
 - Status: Accepted
 - Date: 2026-12-17
