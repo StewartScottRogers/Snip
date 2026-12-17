@@ -28,6 +28,13 @@ ADR-0003, ADR-0004. Pinned at v6.24.0 in UpstreamVersions.json; GitHub's licence
 
 ## Notes
 
+- Licence confirmed from LICENSE.txt at tag v6.24.0 (raw.githubusercontent.com): BSD-2-Clause, Copyright (c) 2015- John Kerl; no LICENSE or NOTICE file (both 404). Source may be read and translated. Attribution and scope in Snip.Miller.UnitLibrary/CLAUDE.md.
+- Measured with the pinned mlr.exe 6.24.0 (Windows x64): every error measured exits 1, success (including no records out) 0; the DSL has no exit statement. Flags from mlr help flags by section; 74 verbs, 266 functions, keywords; env vars MLRRC, HOME, MLR_*_COLOR, NO_COLOR, MLR_NO_SHELL, MLR_ERRORS_JSON, TZ. On Windows the binary has no time-zone database (TZ and strftime_local give wrong or (error) results), noted for the Functions task.
+- Decision: the parts had no shared record type, so a tenth part, Snip.Miller.Records, holds values, records and the verb contract (ADR-0074); its task BL-166 goes first.
+- Default taken: the first port covers the verbs the four Verbs libraries name plus put and filter, and the formats Snip.Miller.Formats names; the wiring task BL-176 files a planning task for the other 48 verbs and the YAML, DCF, recutils, USV, box and gen formats.
+- Filed: BL-166 Records, BL-167 Options, BL-168 Formats, BL-169 Verbs.Basic, BL-170 Verbs.Reshape, BL-171 Verbs.Stats, BL-172 Verbs.Join, BL-173 Dsl.Parser, BL-174 Dsl.Functions, BL-175 Dsl.Evaluator (after 166, 173, 174), BL-176 wiring Snip.Miller.UnitLibrary (after all), BL-177 differential tests (after 176). The harness already knows SNIP_UPSTREAM_MILLER.
+- dotnet build clean, fast tests green (50 test projects, none failed).
+
 ## Log
 
 - 2026-12-16: Created at repository setup.
