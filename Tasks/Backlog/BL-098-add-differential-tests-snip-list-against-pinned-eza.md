@@ -1,16 +1,16 @@
 ---
-id: BL-089
+id: BL-098
 title: Add differential tests: snip list against pinned eza
 priority: Normal
 assignee: Claude
 pipeline: direct
-depends-on: [BL-088]
+depends-on: [BL-097]
 touches: [Conformance/Eza, Snip.slnx, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-089 — Add differential tests: snip list against pinned eza
+# BL-098 — Add differential tests: snip list against pinned eza
 
 ## Goal
 

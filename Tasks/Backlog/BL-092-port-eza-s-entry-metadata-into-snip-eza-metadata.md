@@ -1,5 +1,5 @@
 ---
-id: BL-083
+id: BL-092
 title: Port eza's entry metadata into Snip.Eza.Metadata
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-083 — Port eza's entry metadata into Snip.Eza.Metadata
+# BL-092 — Port eza's entry metadata into Snip.Eza.Metadata
 
 ## Goal
 

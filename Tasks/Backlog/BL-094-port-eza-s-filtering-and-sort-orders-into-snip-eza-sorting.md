@@ -1,16 +1,16 @@
 ---
-id: BL-085
+id: BL-094
 title: Port eza's filtering and sort orders into Snip.Eza.Sorting
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-083]
+depends-on: [BL-092]
 touches: [Original/Eza/Snip.Eza.Sorting.UnitLibrary, Original/Eza/Snip.Eza.Sorting.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-085 — Port eza's filtering and sort orders into Snip.Eza.Sorting
+# BL-094 — Port eza's filtering and sort orders into Snip.Eza.Sorting
 
 ## Goal
 
@@ -18,7 +18,7 @@ Snip.Eza.Sorting filters and orders a directory's entries exactly as eza 0.23.5 
 
 ## Context
 
-eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza's or exa's source; work only from the pinned eza 0.23.5 binary's behaviour and its documentation (eza --help, man/eza.1.md, man/eza_colors.5.md). The binary decides the right answer (ADR-0002); measure before pinning output. BCL only. Eza.md holds the option, exit code and environment variable inventory. Builds on Snip.Eza.Metadata (BL-083) for sizes and timestamps. Globs for -I may use Shared/Globset if it matches eza's measured behaviour; a change to a Shared library is its own task. Measured in Eza.md: -1 --sort=size . gives src, a.txt, big.bin; -s ext puts extensionless directories first; -r reverses.
+eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza's or exa's source; work only from the pinned eza 0.23.5 binary's behaviour and its documentation (eza --help, man/eza.1.md, man/eza_colors.5.md). The binary decides the right answer (ADR-0002); measure before pinning output. BCL only. Eza.md holds the option, exit code and environment variable inventory. Builds on Snip.Eza.Metadata (BL-092) for sizes and timestamps. Globs for -I may use Shared/Globset if it matches eza's measured behaviour; a change to a Shared library is its own task. Measured in Eza.md: -1 --sort=size . gives src, a.txt, big.bin; -s ext puts extensionless directories first; -r reverses.
 
 ## Acceptance criteria
 

@@ -1,16 +1,16 @@
 ---
-id: BL-086
+id: BL-095
 title: Port eza's --recurse and --tree traversal into Snip.Eza.Tree
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-083, BL-085]
+depends-on: [BL-092, BL-094]
 touches: [Original/Eza/Snip.Eza.Tree.UnitLibrary, Original/Eza/Snip.Eza.Tree.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-086 — Port eza's --recurse and --tree traversal into Snip.Eza.Tree
+# BL-095 — Port eza's --recurse and --tree traversal into Snip.Eza.Tree
 
 ## Goal
 
@@ -18,7 +18,7 @@ Snip.Eza.Tree walks directories for eza 0.23.5's --recurse and --tree views, wit
 
 ## Context
 
-eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza's or exa's source; work only from the pinned eza 0.23.5 binary's behaviour and its documentation (eza --help, man/eza.1.md, man/eza_colors.5.md). The binary decides the right answer (ADR-0002); measure before pinning output. BCL only. Eza.md holds the option, exit code and environment variable inventory. Builds on Snip.Eza.Metadata (BL-083) and Snip.Eza.Sorting (BL-085): each level is filtered and sorted before it is drawn. Measured: -T . prints ., then ├── / └── branches with four-column indents; -1R prints a blank line and a 'dir:' heading per directory, joined with the platform's separator (`.\src` on Windows), so pin each platform's heading in its own OSCondition test. A walk must give a deterministic order whatever the platform's directory enumeration order.
+eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza's or exa's source; work only from the pinned eza 0.23.5 binary's behaviour and its documentation (eza --help, man/eza.1.md, man/eza_colors.5.md). The binary decides the right answer (ADR-0002); measure before pinning output. BCL only. Eza.md holds the option, exit code and environment variable inventory. Builds on Snip.Eza.Metadata (BL-092) and Snip.Eza.Sorting (BL-094): each level is filtered and sorted before it is drawn. Measured: -T . prints ., then ├── / └── branches with four-column indents; -1R prints a blank line and a 'dir:' heading per directory, joined with the platform's separator (`.\src` on Windows), so pin each platform's heading in its own OSCondition test. A walk must give a deterministic order whatever the platform's directory enumeration order.
 
 ## Acceptance criteria
 

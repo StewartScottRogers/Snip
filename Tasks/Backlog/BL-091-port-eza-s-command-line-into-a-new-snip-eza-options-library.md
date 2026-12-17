@@ -1,5 +1,5 @@
 ---
-id: BL-082
+id: BL-091
 title: Port eza's command line into a new Snip.Eza.Options library
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-082 — Port eza's command line into a new Snip.Eza.Options library
+# BL-091 — Port eza's command line into a new Snip.Eza.Options library
 
 ## Goal
 

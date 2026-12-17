@@ -1,16 +1,16 @@
 ---
-id: BL-088
+id: BL-097
 title: Wire snip list: EzaCommand composes the eza parts
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-082, BL-083, BL-084, BL-085, BL-086, BL-087]
+depends-on: [BL-091, BL-092, BL-093, BL-094, BL-095, BL-096]
 touches: [Original/Eza/Snip.Eza.UnitLibrary/EzaCommand.cs, Original/Eza/Snip.Eza.UnitLibrary/Snip.Eza.UnitLibrary.csproj, Original/Eza/Snip.Eza.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-088 — Wire snip list: EzaCommand composes the eza parts
+# BL-097 — Wire snip list: EzaCommand composes the eza parts
 
 ## Goal
 

@@ -1,16 +1,16 @@
 ---
-id: BL-087
+id: BL-096
 title: Port eza's one-line, grid and long layouts, colours and icons into Snip.Eza.Render
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-083]
+depends-on: [BL-092]
 touches: [Original/Eza/Snip.Eza.Render.UnitLibrary, Original/Eza/Snip.Eza.Render.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-087 — Port eza's one-line, grid and long layouts, colours and icons into Snip.Eza.Render
+# BL-096 — Port eza's one-line, grid and long layouts, colours and icons into Snip.Eza.Render
 
 ## Goal
 
@@ -18,7 +18,7 @@ Snip.Eza.Render prints entries in eza 0.23.5's one-line, grid (down and across),
 
 ## Context
 
-eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza's or exa's source; work only from the pinned eza 0.23.5 binary's behaviour and its documentation (eza --help, man/eza.1.md, man/eza_colors.5.md). The binary decides the right answer (ADR-0002); measure before pinning output. BCL only. Eza.md holds the option, exit code and environment variable inventory. Builds on Snip.Eza.Metadata (BL-083). Measured in Eza.md: -w 20 . gives 'a.txt    src' then 'big.bin'; -x -w 20 . gives 'a.txt  big.bin' then 'src'; the long header is 'Mode  Size Date Modified    Name'; --color=always colours source files ESC[1;33m and directories ESC[1;34m; EZA_COLORS='*.txt=31' gives ESC[31m. Colour and icon tables are measured from the binary, never copied from eza's repository.
+eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza's or exa's source; work only from the pinned eza 0.23.5 binary's behaviour and its documentation (eza --help, man/eza.1.md, man/eza_colors.5.md). The binary decides the right answer (ADR-0002); measure before pinning output. BCL only. Eza.md holds the option, exit code and environment variable inventory. Builds on Snip.Eza.Metadata (BL-092). Measured in Eza.md: -w 20 . gives 'a.txt    src' then 'big.bin'; -x -w 20 . gives 'a.txt  big.bin' then 'src'; the long header is 'Mode  Size Date Modified    Name'; --color=always colours source files ESC[1;33m and directories ESC[1;34m; EZA_COLORS='*.txt=31' gives ESC[31m. Colour and icon tables are measured from the binary, never copied from eza's repository.
 
 ## Acceptance criteria
 

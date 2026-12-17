@@ -1,5 +1,5 @@
 ---
-id: BL-084
+id: BL-093
 title: Port eza's git status columns into Snip.Eza.Git
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-084 — Port eza's git status columns into Snip.Eza.Git
+# BL-093 — Port eza's git status columns into Snip.Eza.Git
 
 ## Goal
 
