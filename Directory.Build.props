@@ -1,0 +1,130 @@
+<Project>
+
+  <!--
+    Settings shared by every project in the solution. Per CLAUDE.md, project files
+    carry no duplicate of anything set here. Adapted from Curl's Directory.Build.props.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <!--
+    Strip the project-name suffix out of the default namespace: Snip.Fd.Filters.UnitLibrary
+    is namespace Snip.Fd.Filters, and its tests land in the same namespace.
+  -->
+  <PropertyGroup>
+    <RootNamespace Condition="$(MSBuildProjectName.EndsWith('.UnitLibrary'))">$(MSBuildProjectName.Replace('.UnitLibrary', ''))</RootNamespace>
+    <RootNamespace Condition="$(MSBuildProjectName.EndsWith('.UnitTests'))">$(MSBuildProjectName.Replace('.UnitTests', ''))</RootNamespace>
+    <RootNamespace Condition="$(MSBuildProjectName.EndsWith('.IntegrationTests'))">$(MSBuildProjectName.Replace('.IntegrationTests', ''))</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Test projects are never packed and need no XML documentation. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('UnitTests')) Or $(MSBuildProjectName.EndsWith('IntegrationTests'))">
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!--
+    Every test project compiles the shared MSTestSettings.cs (the parallelization policy MSTEST0001
+    insists on) and TestDiagnostics.cs (START, END and SLOW: lines per test), linked so each has one home.
+  -->
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('UnitTests')) Or $(MSBuildProjectName.EndsWith('IntegrationTests'))">
+    <Compile Include="$(MSBuildThisFileDirectory)MSTestSettings.cs" Link="MSTestSettings.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)TestDiagnostics.cs" Link="TestDiagnostics.cs" />
+  </ItemGroup>
+
+  <!--
+    Production projects document every public member and are held to the trim and ahead-of-time
+    analyzers, because Snip.Console and Snip.Mcp publish native AOT.
+  -->
+  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('UnitTests')) And !$(MSBuildProjectName.EndsWith('IntegrationTests'))">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <!-- Cyclomatic complexity (CA1502) reads its threshold from CodeMetricsConfig.txt; production projects only. -->
+  <PropertyGroup>
+    <CodeMetricsConfigFile Condition="'$(CodeMetricsConfigFile)' == ''">$(MSBuildThisFileDirectory)CodeMetricsConfig.txt</CodeMetricsConfigFile>
+  </PropertyGroup>
+
+  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('UnitTests')) And !$(MSBuildProjectName.EndsWith('IntegrationTests'))">
+    <AdditionalFiles Include="$(CodeMetricsConfigFile)" Visible="false" />
+  </ItemGroup>
+
+  <!-- A production project that turns ahead-of-time compatibility back off fails the build. -->
+  <Target Name="VerifyAotCompatibility"
+          BeforeTargets="Build"
+          Condition="!$(MSBuildProjectName.EndsWith('UnitTests')) And !$(MSBuildProjectName.EndsWith('IntegrationTests'))">
+    <Error Condition="'$(IsAotCompatible)' != 'true'"
+           Text="$(MSBuildProjectName) is a production project and must be ahead-of-time compatible. It sets IsAotCompatible=$(IsAotCompatible); remove that override and let Directory.Build.props set it to true." />
+  </Target>
+
+  <!--
+    Integration tests live only in Snip.<Area>.IntegrationTests projects: a *.UnitTests project carries no
+    [TestCategory("Integration")], and every test in an *.IntegrationTests project carries one (as Curl, ADR-0421 there).
+  -->
+  <PropertyGroup>
+    <_IntegrationAttributePattern>(?m)^\s*\[[^\]\r\n]*\bTestCategory\s*\(\s*"Integration"\s*\)</_IntegrationAttributePattern>
+    <_ClassLevelIntegrationAttributePattern>$(_IntegrationAttributePattern)[^\r\n]*(\r?\n\s*\[[^\r\n]*)*\r?\n[ \t\w]*\bclass\b</_ClassLevelIntegrationAttributePattern>
+    <_TestMethodAttributePattern>(?m)^\s*\[[^\]\r\n]*\b(TestMethod|DataTestMethod)\b</_TestMethodAttributePattern>
+  </PropertyGroup>
+
+  <Target Name="VerifyIntegrationTestPlacement"
+          BeforeTargets="CoreCompile"
+          Condition="$(MSBuildProjectName.EndsWith('.UnitTests')) Or $(MSBuildProjectName.EndsWith('.IntegrationTests'))">
+    <PropertyGroup>
+      <_IsUnitTestsProject>$(MSBuildProjectName.EndsWith('.UnitTests'))</_IsUnitTestsProject>
+    </PropertyGroup>
+    <ItemGroup>
+      <_TestPlacementSource Include="@(Compile)" Condition="'%(Compile.Link)' == '' And Exists('%(Compile.FullPath)')" />
+      <_TestPlacementSource>
+        <PlacementKey>$(MSBuildProjectName)/$([System.String]::Copy('%(Identity)').Replace('\', '/'))</PlacementKey>
+        <IntegrationAttributes>$([System.Text.RegularExpressions.Regex]::Matches($([System.IO.File]::ReadAllText('%(FullPath)')), '$(_IntegrationAttributePattern)').Count)</IntegrationAttributes>
+        <ClassLevelIntegrationAttribute>$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('%(FullPath)')), '$(_ClassLevelIntegrationAttributePattern)'))</ClassLevelIntegrationAttribute>
+        <TestMethodAttributes>$([System.Text.RegularExpressions.Regex]::Matches($([System.IO.File]::ReadAllText('%(FullPath)')), '$(_TestMethodAttributePattern)').Count)</TestMethodAttributes>
+      </_TestPlacementSource>
+    </ItemGroup>
+    <Error Condition="'$(_IsUnitTestsProject)' == 'true' And '%(_TestPlacementSource.IntegrationAttributes)' != '0'"
+           File="%(_TestPlacementSource.FullPath)"
+           Text="%(_TestPlacementSource.PlacementKey) carries [TestCategory(&quot;Integration&quot;)], but $(MSBuildProjectName) is a unit test project. Integration tests live only in a Snip.&lt;Area&gt;.IntegrationTests project; move the test there." />
+    <Error Condition="'$(_IsUnitTestsProject)' != 'true' And '%(_TestPlacementSource.ClassLevelIntegrationAttribute)' != 'True' And %(_TestPlacementSource.IntegrationAttributes) &lt; %(_TestPlacementSource.TestMethodAttributes)"
+           File="%(_TestPlacementSource.FullPath)"
+           Text="%(_TestPlacementSource.PlacementKey) has %(_TestPlacementSource.TestMethodAttributes) test methods but only %(_TestPlacementSource.IntegrationAttributes) [TestCategory(&quot;Integration&quot;)] attributes. Every test in a *.IntegrationTests project carries the Integration category." />
+  </Target>
+
+  <!--
+    Upstream isolation (ADR-0004): every upstream's projects live in Original/<Upstream>/ and stay
+    independent of every other upstream, so dark factory lanes working on different upstreams never
+    build against each other's half-finished code. Two rules, checked on each project's own references:
+    1. A project in Original/<Upstream>/ references only its own upstream's projects (Snip.<Upstream>.*)
+       and the shared layers: Snip.Command.Abstractions, Snip.Output, Snip.Globset, Snip.Ignore, Snip.Walk.
+    2. Outside Original/, only Snip.Composition and the tests reference a port; hosts reach the ports through
+       Snip.Composition's CommandCatalogue.
+  -->
+  <Target Name="VerifyUpstreamIsolation" BeforeTargets="IncludeTransitiveProjectReferences;BeforeBuild">
+    <PropertyGroup>
+      <_ProjectDirectoryForward>$(MSBuildProjectDirectory.Replace('\', '/'))</_ProjectDirectoryForward>
+      <_IsOriginalProject>$(_ProjectDirectoryForward.Contains('/Original/'))</_IsOriginalProject>
+      <_UpstreamFolder>$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName($(MSBuildProjectDirectory)))))</_UpstreamFolder>
+      <_IsPortConsumer>false</_IsPortConsumer>
+      <_IsPortConsumer Condition="'$(MSBuildProjectName)' == 'Snip.Composition.UnitLibrary' Or $(MSBuildProjectName.EndsWith('UnitTests')) Or $(MSBuildProjectName.EndsWith('IntegrationTests'))">true</_IsPortConsumer>
+    </PropertyGroup>
+    <ItemGroup>
+      <_SharedLayerReference Include="@(ProjectReference)" Condition="'%(Filename)' == 'Snip.Command.Abstractions.UnitLibrary' Or '%(Filename)' == 'Snip.Output.UnitLibrary' Or '%(Filename)' == 'Snip.Globset.UnitLibrary' Or '%(Filename)' == 'Snip.Ignore.UnitLibrary' Or '%(Filename)' == 'Snip.Walk.UnitLibrary'" />
+      <_OtherReference Include="@(ProjectReference)" Exclude="@(_SharedLayerReference)" />
+      <_CrossUpstreamReference Include="@(_OtherReference)" Condition="'$(_IsOriginalProject)' == 'True' And !$([System.String]::Copy('%(Filename)').StartsWith('Snip.$(_UpstreamFolder).'))" />
+      <_PortReference Include="@(ProjectReference)" Condition="$([System.String]::Copy('%(Identity)').Replace('\', '/').Contains('/Original/'))" />
+    </ItemGroup>
+    <Error Condition="'@(_CrossUpstreamReference)' != ''"
+           Text="$(MSBuildProjectName) references @(_CrossUpstreamReference->'%(Filename)'), but a project in Original/$(_UpstreamFolder)/ references only Snip.$(_UpstreamFolder).* projects and the shared layers (ADR-0004). Move shared code to a Shared/ library instead." />
+    <Error Condition="'$(_IsOriginalProject)' != 'True' And '$(_IsPortConsumer)' != 'true' And '@(_PortReference)' != ''"
+           Text="$(MSBuildProjectName) references @(_PortReference->'%(Filename)'), but outside Original/ only Snip.Composition references a port (ADR-0004). Reach the command through CommandCatalogue instead." />
+  </Target>
+
+</Project>
