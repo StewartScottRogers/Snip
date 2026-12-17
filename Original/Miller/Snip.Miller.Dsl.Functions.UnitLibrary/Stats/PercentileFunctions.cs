@@ -4,7 +4,7 @@ namespace Snip.Miller.Dsl.Functions.StatsFunctions;
 /// Miller's <c>median</c>, <c>percentile</c> and <c>percentiles</c>, translated from
 /// <c>pkg/bifs/stats.go</c> and <c>pkg/bifs/percentiles.go</c>. Where Go panics (an interpolated
 /// percentile outside the array, a single percentile asked for as an array) snip gives
-/// <c>(error)</c> (ADR-0099).
+/// <c>(error)</c> (ADR-0108).
 /// </summary>
 internal static class PercentileFunctions
 {

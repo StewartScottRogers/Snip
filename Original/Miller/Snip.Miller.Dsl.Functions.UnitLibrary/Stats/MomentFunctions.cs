@@ -55,7 +55,7 @@ internal static class MomentFunctions
 
     /// <summary>
     /// Go's <c>BIF_finalize_variance</c> and what is built on it. Go checks the sums are numeric
-    /// before the count, and panics when they are not; snip gives <c>(error)</c> there (ADR-0099).
+    /// before the count, and panics when they are not; snip gives <c>(error)</c> there (ADR-0108).
     /// </summary>
     private static MillerValue FromVariance(IReadOnlyList<MillerValue> elements, MillerFunctionContext context, Func<double, long, double> finish)
     {

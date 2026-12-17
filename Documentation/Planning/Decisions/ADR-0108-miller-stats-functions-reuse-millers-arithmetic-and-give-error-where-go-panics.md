@@ -1,4 +1,4 @@
-# ADR-0099: Miller's stats functions reuse Miller's arithmetic and give (error) where Go panics
+# ADR-0108: Miller's stats functions reuse Miller's arithmetic and give (error) where Go panics
 
 - Status: Accepted
 - Date: 2026-12-17

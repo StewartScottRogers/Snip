@@ -60,7 +60,7 @@ public sealed class MomentFunctionsTests
     [DataRow("kurtosis")]
     public void Moment_NonNumericElement_GivesError(string name)
     {
-        // Go panics for variance([1,"a"]) (an internal coding error); snip gives (error) (ADR-0099).
+        // Go panics for variance([1,"a"]) (an internal coding error); snip gives (error) (ADR-0108).
         Assert.AreSame(MillerValue.Error, Call(name, Array(Number("1"), Text("abc"))));
         Assert.AreSame(MillerValue.Error, Call(name, Map(("a", Number("1")), ("b", MillerValue.True))));
     }
