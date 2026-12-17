@@ -32,3 +32,4 @@ Snip.Fd.UnitLibrary is wiring only (CLAUDE.md, ports). Depends on the shared lay
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 504ca74b 0c1b7d29 a3fd7f22 c73dfc7b.
