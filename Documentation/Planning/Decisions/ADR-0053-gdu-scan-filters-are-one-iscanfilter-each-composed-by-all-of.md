@@ -1,4 +1,4 @@
-# ADR-0049 — gdu's scan filters are one IScanFilter each, composed by an all-of filter
+# ADR-0053 — gdu's scan filters are one IScanFilter each, composed by an all-of filter
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
