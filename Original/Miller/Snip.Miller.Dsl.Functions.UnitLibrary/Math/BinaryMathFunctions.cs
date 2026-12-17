@@ -14,7 +14,7 @@ internal static class BinaryMathFunctions
     }
 
     private static MillerValue Atan2(MillerValue y, MillerValue x) =>
-        MillerValue.FromFloat(Math.Atan2(NumericOperands.ToDouble(y), NumericOperands.ToDouble(x)));
+        MillerValue.FromFloat(GoAtan2.Atan2(NumericOperands.ToDouble(y), NumericOperands.ToDouble(x)));
 
     private static MillerValue RoundToMultiple(MillerValue x, MillerValue multiple)
     {
