@@ -1,0 +1,149 @@
+using Snip.Command.Abstractions;
+
+namespace Snip.Cli;
+
+/// <summary>
+/// Writes <c>snip --ai-help</c>: Markdown help an AI agent can act on. With no category it lists
+/// the categories (one per command, plus <c>exit-codes</c> and <c>output</c>); <c>all</c> prints
+/// every section; a category name prints that one. Each command's own text comes from its
+/// <see cref="ISnipCommand.AiHelp"/>, so a port never edits Snip.Cli.
+/// </summary>
+public static class AiHelpWriter
+{
+    /// <summary>The category that prints every section.</summary>
+    public const string AllCategory = "all";
+
+    /// <summary>The category that describes Snip's own exit codes.</summary>
+    public const string ExitCodesCategory = "exit-codes";
+
+    /// <summary>The category that describes the <c>--output text|json</c> contract.</summary>
+    public const string OutputCategory = "output";
+
+    /// <summary>Writes the help for the arguments that follow <c>--ai-help</c>.</summary>
+    /// <param name="commands">Every available command.</param>
+    /// <param name="arguments">The arguments after <c>--ai-help</c>: none, or one category.</param>
+    /// <param name="output">Standard output, for the help.</param>
+    /// <param name="error">Standard error, for a category not understood.</param>
+    /// <returns><see cref="SnipExitCodes.Success"/>, or <see cref="SnipExitCodes.UsageError"/> for an unknown category.</returns>
+    public static int Write(IReadOnlyList<ISnipCommand> commands, IReadOnlyList<string> arguments, TextWriter output, TextWriter error)
+    {
+        ArgumentNullException.ThrowIfNull(commands);
+        ArgumentNullException.ThrowIfNull(arguments);
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(error);
+        if (arguments.Count == 0)
+        {
+            WriteCategories(commands, output);
+            return SnipExitCodes.Success;
+        }
+
+        string category = arguments[0];
+        if (arguments.Count > 1 || !WriteCategory(commands, category, output))
+        {
+            error.WriteLine($"snip: unknown --ai-help category '{string.Join(' ', arguments)}'. Run 'snip --ai-help' for the list of categories.");
+            return SnipExitCodes.UsageError;
+        }
+
+        return SnipExitCodes.Success;
+    }
+
+    private static bool WriteCategory(IReadOnlyList<ISnipCommand> commands, string category, TextWriter output)
+    {
+        switch (category)
+        {
+            case AllCategory:
+                WriteEverySection(commands, output);
+                return true;
+            case ExitCodesCategory:
+                WriteExitCodes(output);
+                return true;
+            case OutputCategory:
+                WriteOutputContract(output);
+                return true;
+        }
+
+        ISnipCommand? command = commands.FirstOrDefault(candidate => candidate.Name == category);
+        if (command is null)
+        {
+            return false;
+        }
+
+        WriteCommand(command, output);
+        return true;
+    }
+
+    private static void WriteCategories(IReadOnlyList<ISnipCommand> commands, TextWriter output)
+    {
+        output.WriteLine("# snip --ai-help");
+        output.WriteLine();
+        output.WriteLine("Snip is one command line for files and data. Each subcommand takes its upstream's own options and produces its upstream's output and exit codes. Snip never touches the network.");
+        output.WriteLine();
+        output.WriteLine("## Categories");
+        output.WriteLine();
+        foreach (ISnipCommand command in commands)
+        {
+            output.WriteLine($"- `{command.Name}`: `snip {command.Name}`, {command.Summary} (from {command.Upstream.Name}, {PortedStatus(command)})");
+        }
+
+        output.WriteLine($"- `{ExitCodesCategory}`: the exit codes snip itself returns");
+        output.WriteLine($"- `{OutputCategory}`: the `--output text|json` contract");
+        output.WriteLine();
+        output.WriteLine($"Run `snip --ai-help <category>` for one category, or `snip --ai-help {AllCategory}` for every one.");
+    }
+
+    private static void WriteEverySection(IReadOnlyList<ISnipCommand> commands, TextWriter output)
+    {
+        output.WriteLine("# snip --ai-help all");
+        foreach (ISnipCommand command in commands)
+        {
+            output.WriteLine();
+            WriteCommand(command, output);
+        }
+
+        output.WriteLine();
+        WriteExitCodes(output);
+        output.WriteLine();
+        WriteOutputContract(output);
+    }
+
+    private static void WriteCommand(ISnipCommand command, TextWriter output)
+    {
+        output.WriteLine($"## snip {command.Name}");
+        output.WriteLine();
+        output.WriteLine(command.Summary);
+        output.WriteLine();
+        output.WriteLine($"- Upstream: {command.Upstream.Name} ({command.Upstream.Repository})");
+        output.WriteLine($"- Status: {PortedStatus(command)}");
+        if (!command.IsPorted)
+        {
+            output.WriteLine($"- `snip {command.Name}` exits {SnipExitCodes.UsageError} with a message on standard error until it is ported.");
+        }
+
+        if (command.AiHelp.Length > 0)
+        {
+            output.WriteLine();
+            output.WriteLine(command.AiHelp.TrimEnd());
+        }
+    }
+
+    private static void WriteExitCodes(TextWriter output)
+    {
+        output.WriteLine("## Exit codes");
+        output.WriteLine();
+        output.WriteLine("A ported command returns its upstream's own exit codes. Snip itself returns:");
+        output.WriteLine();
+        output.WriteLine($"- `{SnipExitCodes.Success}`: success (`--help`, `--version`, `--ai-help`).");
+        output.WriteLine($"- `{SnipExitCodes.UsageError}`: the command line was not understood (an unknown command or `--ai-help` category), or the command is not yet ported. A message goes to standard error.");
+    }
+
+    private static void WriteOutputContract(TextWriter output)
+    {
+        output.WriteLine("## Output");
+        output.WriteLine();
+        output.WriteLine("- Standard output carries results only; standard error carries diagnostics only.");
+        output.WriteLine("- `--output text` (the default) writes the upstream's own text output, byte for byte.");
+        output.WriteLine("- `--output json` writes one JSON value per line: Snip's extension where the upstream has no JSON output. The value is written exactly as `text` or `json`.");
+    }
+
+    private static string PortedStatus(ISnipCommand command) => command.IsPorted ? "ported" : "not yet ported";
+}

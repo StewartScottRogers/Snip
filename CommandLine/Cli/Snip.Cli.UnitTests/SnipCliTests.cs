@@ -45,12 +45,33 @@ public sealed class SnipCliTests
     }
 
     [TestMethod]
-    public void Run_HelpWithNoCommands_PrintsTheUsageLineOnly()
+    public void Run_HelpWithNoCommands_ListsNoCommandAndTheOptions()
     {
         (int exitCode, string output, _) = Run([], "--help");
 
         Assert.AreEqual(SnipExitCodes.Success, exitCode);
-        StringAssert.EndsWith(output, "Commands:" + Environment.NewLine);
+        StringAssert.Contains(output, "Commands:" + Environment.NewLine + Environment.NewLine + "Options:");
+        StringAssert.Contains(output, "--ai-help [category]");
+    }
+
+    [TestMethod]
+    public void Run_AiHelp_WritesTheAiHelpCategories()
+    {
+        (int exitCode, string output, string error) = Run([new RecordingCommand()], "--ai-help");
+
+        Assert.AreEqual(SnipExitCodes.Success, exitCode);
+        StringAssert.StartsWith(output, "# snip --ai-help" + Environment.NewLine);
+        StringAssert.Contains(output, "- `find`:");
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    public void Run_AiHelpWithACategory_PassesTheCategoryOn()
+    {
+        (int exitCode, string output, _) = Run([new RecordingCommand()], "--ai-help", "find");
+
+        Assert.AreEqual(SnipExitCodes.Success, exitCode);
+        StringAssert.StartsWith(output, "## snip find" + Environment.NewLine);
     }
 
     [TestMethod]
