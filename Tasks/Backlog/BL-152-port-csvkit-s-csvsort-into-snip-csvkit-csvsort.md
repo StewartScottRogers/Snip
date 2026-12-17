@@ -4,7 +4,7 @@ title: Port csvkit's csvsort into Snip.Csvkit.Csvsort
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-195, BL-143]
+depends-on: [BL-209, BL-143]
 touches: [Original/Csvkit/Snip.Csvkit.Csvsort.UnitLibrary, Original/Csvkit/Snip.Csvkit.Csvsort.UnitTests]
 requirement: none
 created: 2026-12-17

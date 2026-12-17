@@ -1,16 +1,16 @@
 ---
-id: BL-191
+id: BL-205
 title: Port isodate's parse_datetime into Snip.Csvkit.Agate
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-188]
+depends-on: [BL-202]
 touches: [Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/IsoDate, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/IsoDate]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-191 — Port isodate's parse_datetime into Snip.Csvkit.Agate
+# BL-205 — Port isodate's parse_datetime into Snip.Csvkit.Agate
 
 ## Goal
 

@@ -4,7 +4,7 @@ title: Port csvkit's csvjoin into Snip.Csvkit.Csvjoin
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-195, BL-143]
+depends-on: [BL-209, BL-143]
 touches: [Original/Csvkit/Snip.Csvkit.Csvjoin.UnitLibrary, Original/Csvkit/Snip.Csvkit.Csvjoin.UnitTests]
 requirement: none
 created: 2026-12-17

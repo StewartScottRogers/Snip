@@ -1,16 +1,16 @@
 ---
-id: BL-190
+id: BL-204
 title: Port CPython's datetime.strptime into Snip.Csvkit.Agate
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-188]
+depends-on: [BL-202]
 touches: [Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/Strptime, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/Strptime]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-190 — Port CPython's datetime.strptime into Snip.Csvkit.Agate
+# BL-204 — Port CPython's datetime.strptime into Snip.Csvkit.Agate
 
 ## Goal
 
