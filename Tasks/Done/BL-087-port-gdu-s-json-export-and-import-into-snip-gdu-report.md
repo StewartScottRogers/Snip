@@ -29,7 +29,7 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md, BL-022), so its Go source at
 ## Notes
 
 - Measured with the pinned gdu 6.0.0 (Windows): `-o -` of fixture t and t/c, `--output-attrs` (empty selects all, names trimmed, `""`/`ASIZE`/`bogus` give `unknown JSON output attribute "x"`), and `-f` of a missing file, a missing directory, a directory (`read e: Incorrect function.`), and twenty-odd malformed exports (Go json syntax messages, decode.go's structural ones, name checks). Every measured message is pinned in Snip.Gdu.Report.UnitTests/Json.
-- Translated encode.go, export.go (exportDir) and decode.go at v6.0.0; gdu's json errors are Go's, so the reader is hand-built (`GoJsonParser`) rather than System.Text.Json - recorded in ADR-0060.
+- Translated encode.go, export.go (exportDir) and decode.go at v6.0.0; gdu's json errors are Go's, so the reader is hand-built (`GoJsonParser`) rather than System.Text.Json - recorded in ADR-0072.
 - Import builds the scanner's own DiskDirectory/DiskFile through its internal setters: added `InternalsVisibleTo Snip.Gdu.Report.UnitLibrary` to Snip.Gdu.Scanner.UnitLibrary.csproj and that file to `touches` (no Doing task on origin/work/dark-factory names it).
 - Defaults taken: an imported root is named by its full path, as the scanner names a root; a backslash in a name is refused only on Windows (measured there only); a timestamp/mtime outside years 1-9999 reads as the zero time; error paths turn `/` into a backslash on Windows but do not reproduce Go's filepath.Clean of `..`.
 - Error messages come without gdu's `Error: ` prefix; the command hub (BL-088) prints the prefix and exits 1.

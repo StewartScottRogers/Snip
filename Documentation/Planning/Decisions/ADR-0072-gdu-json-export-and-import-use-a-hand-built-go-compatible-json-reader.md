@@ -1,4 +1,4 @@
-# ADR-0060 — gdu's JSON export and import use a hand-built reader and writer that match Go's bytes and messages
+# ADR-0072 — gdu's JSON export and import use a hand-built reader and writer that match Go's bytes and messages
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-BL-087 ported the export and import (ADR-0060) but left out `shsize` (the scanner keeps no shared usage) and a directory's `dev` (`DiskDirectory` keeps no device). Both are 0 on Windows, so only Linux and macOS show them. encode.go writes `,"dev":N` after `mtime` on a non-top directory whose device differs from its parent's, and `,"shsize":N` after `dsize` on a file whose shared usage is above zero. gdu is MIT (Documentation/Product/Upstreams/Gdu.md). Import already reads `dev` for hard-link counting (`ImportedFiles`).
+BL-087 ported the export and import (ADR-0072) but left out `shsize` (the scanner keeps no shared usage) and a directory's `dev` (`DiskDirectory` keeps no device). Both are 0 on Windows, so only Linux and macOS show them. encode.go writes `,"dev":N` after `mtime` on a non-top directory whose device differs from its parent's, and `,"shsize":N` after `dsize` on a file whose shared usage is above zero. gdu is MIT (Documentation/Product/Upstreams/Gdu.md). Import already reads `dev` for hard-link counting (`ImportedFiles`).
 
 ## Acceptance criteria
 
