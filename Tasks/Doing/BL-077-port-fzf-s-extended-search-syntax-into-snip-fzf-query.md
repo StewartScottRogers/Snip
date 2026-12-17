@@ -33,3 +33,4 @@ fzf is MIT (Documentation/Product/Upstreams/Fzf.md, BL-020), so its Go source at
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 2c1d40c1 c90fd194 6cb3c00d 97fb6b54 a26ad799.
