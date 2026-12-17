@@ -4,7 +4,7 @@ namespace Snip.Eza.Metadata.Reading;
 
 /// <summary>
 /// Reads <see cref="EntryMetadata"/> from the real file system: <see cref="WindowsEntryMetadataReader"/> on Windows,
-/// the Unix <c>lstat</c> and account database on Linux and macOS (ADR-0062).
+/// the Unix <c>lstat</c> and account database on Linux and macOS (ADR-0064).
 /// </summary>
 public sealed class SystemEntryMetadataReader : IEntryMetadataReader
 {

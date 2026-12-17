@@ -7,7 +7,7 @@ namespace Snip.Eza.Metadata.Reading;
 /// Reads <c>lstat</c> on Linux and macOS. Mode, owners, size, times, inode and device come from the .NET runtime's own
 /// shim, <c>SystemNative_LStat</c>, whose <c>FileStatus</c> layout is the same everywhere (ADR-0014). The shim keeps no
 /// link count or block count, so those come from the C library's own <c>lstat</c>, whose <c>struct stat</c> layout is
-/// known here for Linux on x64 and Arm64 and for macOS; elsewhere they stay null (ADR-0062).
+/// known here for Linux on x64 and Arm64 and for macOS; elsewhere they stay null (ADR-0064).
 /// </summary>
 // Not measured: coverage is measured on Windows only, where this cannot run. ReadingTests run it on Linux and macOS.
 [ExcludeFromCodeCoverage(Justification = "Runs only on Linux and macOS; coverage is measured on Windows only.")]

@@ -1,4 +1,4 @@
-# ADR-0062: eza's entry metadata is read through FileSystemInfo on Windows and lstat on Linux and macOS
+# ADR-0064: eza's entry metadata is read through FileSystemInfo on Windows and lstat on Linux and macOS
 
 - Status: Accepted
 - Date: 2026-12-17
