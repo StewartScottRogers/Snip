@@ -1,5 +1,5 @@
 ---
-id: BL-029
+id: BL-031
 title: Sort the using directives in CommandCatalogue.cs
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-16
 completed:
 ---
-# BL-029 — Sort the using directives in CommandCatalogue.cs
+# BL-031 — Sort the using directives in CommandCatalogue.cs
 
 ## Goal
 
