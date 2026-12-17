@@ -31,3 +31,4 @@ Shared layer (ADR-0004), built first and then kept stable. Over the BCL only; re
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: b0080c23 54f57c45 c83c5726.
