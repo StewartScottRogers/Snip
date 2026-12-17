@@ -458,24 +458,28 @@ internal sealed partial class PythonRegexTranslation(string pattern)
         position++;
         string name = ReadGroupName(')', checkIdentifier: false);
         int nameStart = position - name.Length - 1;
-        int number;
-        if (name.All(char.IsAsciiDigit))
-        {
-            BigInteger value = Parse(name);
-            if (value.IsZero)
-            {
-                throw Error("bad group number", nameStart);
-            }
-
-            conditionReferences.Add((value, nameStart));
-            number = value <= int.MaxValue ? (int)value : int.MaxValue;
-        }
-        else if (!groupNames.TryGetValue(name, out number))
-        {
-            throw Error($"unknown group name {Repr(name)}", nameStart);
-        }
-
+        int number = IsIdentifier(name) ? LookUpConditionName(name, nameStart) : ParseConditionNumber(name, nameStart);
         PushFrame(start, $"(?({number})", null, conditional: true);
+    }
+
+    private int LookUpConditionName(string name, int nameStart) =>
+        groupNames.TryGetValue(name, out int number) ? number : throw Error($"unknown group name {Repr(name)}", nameStart);
+
+    private int ParseConditionNumber(string name, int nameStart)
+    {
+        if (!name.All(char.IsAsciiDigit))
+        {
+            throw Error($"bad character in group name {Repr(name)}", nameStart);
+        }
+
+        BigInteger value = Parse(name);
+        if (value.IsZero)
+        {
+            throw Error("bad group number", nameStart);
+        }
+
+        conditionReferences.Add((value, nameStart));
+        return value <= int.MaxValue ? (int)value : int.MaxValue;
     }
 
     /// <summary>CPython's <c>getuntil(terminator, "group name")</c> and, for a name it defines or refers to by name, <c>str.isidentifier</c>.</summary>

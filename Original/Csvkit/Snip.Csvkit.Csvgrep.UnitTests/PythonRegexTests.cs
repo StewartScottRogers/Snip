@@ -153,6 +153,8 @@ public sealed class PythonRegexTests
     [DataRow("(?(2)a)", "invalid group reference 2 at position 3")]
     [DataRow("(?(99999999999)a)", "invalid group reference 99999999999 at position 3")]
     [DataRow("(?(y)a)", "unknown group name 'y' at position 3")]
+    [DataRow("(?(1a)a)", "bad character in group name '1a' at position 3")]
+    [DataRow("(?(a-b)x)", "bad character in group name 'a-b' at position 3")]
     [DataRow("(a)(?(1)b|c|d)", "conditional backref with more than two branches at position 11")]
     [DataRow("a(?i)", "global flags not at the start of the expression at position 1")]
     [DataRow("(?L)", "bad inline flags: cannot use 'L' flag with a str pattern at position 3")]
