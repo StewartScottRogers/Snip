@@ -30,3 +30,4 @@ Git keeps no empty folder, so `task-board.ps1 move` fails with DirectoryNotFound
 ## Log
 
 - 2026-12-16: Created.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 4fb5cd05 59134257.
