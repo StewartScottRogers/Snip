@@ -4,7 +4,7 @@ title: Port csvkit's csvlook into Snip.Csvkit.Csvlook
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-141, BL-143]
+depends-on: [BL-195, BL-143]
 touches: [Original/Csvkit/Snip.Csvkit.Csvlook.UnitLibrary, Original/Csvkit/Snip.Csvkit.Csvlook.UnitTests]
 requirement: none
 created: 2026-12-17

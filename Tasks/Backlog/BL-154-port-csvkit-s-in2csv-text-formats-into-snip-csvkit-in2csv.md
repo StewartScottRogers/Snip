@@ -4,7 +4,7 @@ title: Port csvkit's in2csv text formats into Snip.Csvkit.In2csv
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-141, BL-143]
+depends-on: [BL-195, BL-143]
 touches: [Original/Csvkit/Snip.Csvkit.In2csv.UnitLibrary, Original/Csvkit/Snip.Csvkit.In2csv.UnitTests]
 requirement: none
 created: 2026-12-17

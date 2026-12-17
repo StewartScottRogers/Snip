@@ -4,7 +4,7 @@ title: Port csvkit's csvstat into Snip.Csvkit.Csvstat
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-141, BL-143]
+depends-on: [BL-195, BL-143]
 touches: [Original/Csvkit/Snip.Csvkit.Csvstat.UnitLibrary, Original/Csvkit/Snip.Csvkit.Csvstat.UnitTests]
 requirement: none
 created: 2026-12-17
