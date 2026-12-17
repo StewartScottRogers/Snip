@@ -5,7 +5,7 @@ namespace Snip.Csvkit.Agate.Types.Strptime;
 /// the C locale, which csvkit never changes: the English names <c>calendar</c> gives, <c>am</c> and
 /// <c>pm</c>, no alternative digits, and the <c>%c</c>, <c>%x</c>, <c>%X</c> and <c>%r</c> formats
 /// <c>__calc_date_time</c> derives from the C library's <c>strftime</c>. The time zone names come from
-/// <c>time.tzname</c> and <c>time.daylight</c>, so they are given (ADR-0089).
+/// <c>time.tzname</c> and <c>time.daylight</c>, so they are given (ADR-0096).
 /// </summary>
 public sealed class StrptimeLocaleTime
 {
@@ -30,7 +30,7 @@ public sealed class StrptimeLocaleTime
     /// <summary>Gets the <c>TimeRE</c> built for this locale, as <c>_TimeRE_cache</c> holds it.</summary>
     internal StrptimeTimeRE TimeRE => timeRE.Value;
 
-    /// <summary>Gets the C locale with a UTC clock, <c>time.tzname == ('UTC', 'UTC')</c> (ADR-0089).</summary>
+    /// <summary>Gets the C locale with a UTC clock, <c>time.tzname == ('UTC', 'UTC')</c> (ADR-0096).</summary>
     public static StrptimeLocaleTime Utc { get; } = new("UTC", "UTC", daylight: false);
 
     /// <summary>Gets <c>a_weekday</c>: <c>calendar.day_abbr</c> lowered, Monday first.</summary>

@@ -30,13 +30,13 @@ csvkit's --date-format and --datetime-format reach agate's Date.cast and DateTim
 - Source: CPython v3.14.0 `Lib/_strptime.py`, `Modules/_datetimemodule.c` and `Lib/re/_parser.py`, read
   under the PSF licence recorded in ADR-0079; every expected value is pinned from those lines (each
   test's DisplayName or comment names the line).
-- Decisions in ADR-0089: `LocaleTime` pinned as the C locale gives it (so `%O*` are `''` because
+- Decisions in ADR-0096: `LocaleTime` pinned as the C locale gives it (so `%O*` are `''` because
   `LC_alt_digits == ()`, and `%C` is a bad directive, as in 3.14.0); `time.tzname` is a constructor
   argument of `StrptimeLocaleTime`, defaulting to a UTC clock; Python's pattern is translated for
   .NET (`(?P<`, `\s` as `str.isspace()`, `\G` anchor), and a group defined twice raises
   `re.PatternError` with `_parser.py`'s text and code-point position.
 - API: `PythonStrptime.ParseDateTime`, `ParseDate` and `Parse` (the `_strptime` tuple, `StrptimeResult`).
-  Known limit (ADR-0089): .NET's `\d` matches BMP digits only.
+  Known limit (ADR-0096): .NET's `\d` matches BMP digits only.
 - No `[GeneratedRegex]`: the generated runner counts against the coverage gate, so the format
   escaping and directive scan are written by hand.
 - Measured: Measure-CodeQuality.ps1 -Library Snip.Csvkit.Agate.UnitLibrary: 100% line, 100% branch,

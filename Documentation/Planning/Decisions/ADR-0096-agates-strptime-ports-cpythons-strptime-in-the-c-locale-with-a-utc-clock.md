@@ -1,4 +1,4 @@
-# ADR-0089 — agate's strptime ports CPython's _strptime in the C locale with a UTC clock
+# ADR-0096 — agate's strptime ports CPython's _strptime in the C locale with a UTC clock
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
