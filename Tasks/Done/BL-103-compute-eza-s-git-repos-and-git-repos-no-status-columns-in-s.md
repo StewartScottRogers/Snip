@@ -36,7 +36,7 @@ Measure the colours of "+", "-" and the unborn "-" before pinning them.
 
 ## Notes
 
-- Delivered in Snip.Eza.Git.UnitLibrary/Repos: GitRepositorySummaryReader.Read(directory, globalExcludesFile) returns GitRepositorySummary (GitRepositoryState NotRepository/Clean/Changed, GitRepositoryBranchKind None/MainOrMaster/Other/Detached, branch name, StateText, BranchText). Decisions in ADR-0060.
+- Delivered in Snip.Eza.Git.UnitLibrary/Repos: GitRepositorySummaryReader.Read(directory, globalExcludesFile) returns GitRepositorySummary (GitRepositoryState NotRepository/Clean/Changed, GitRepositoryBranchKind None/MainOrMaster/Other/Detached, branch name, StateText, BranchText). Decisions in ADR-0065.
 - Measured on 2026-12-17 with the pinned eza 0.23.5 beyond the Context: main and master are green (ESC[32m) but every other branch is yellow (ESC[33m, like HEAD); "+" is ESC[1;33m; "-" (state and branch, unborn included) is ESC[1;90m. A bare repository, an empty .git folder and a junk .git file are "- -"; a .git folder itself is its repository top ("| main .git"); a gitdir: file makes a repository using that git directory. Colours and padding are left to Snip.Eza.Render.
 - Defaults taken: a git directory must hold HEAD and its common directory objects and refs (git's own test); a corrupt repository raises rather than printing "- -" (not measured).
 - Platform: tests write repositories only in a temporary directory, with forward-slash gitdir text; no platform-specific output. dotnet build clean, fast tests green (49 projects; Snip.Eza.Git.UnitTests 142); Measure-CodeQuality.ps1 -Library Snip.Eza.Git.UnitLibrary: 0 failing members. CI on Linux and macOS is met by keeping the change platform-neutral.

@@ -1,4 +1,4 @@
-# ADR-0060 — eza's --git-repos reads a repository's top by hand and colours main and master green
+# ADR-0065 — eza's --git-repos reads a repository's top by hand and colours main and master green
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
