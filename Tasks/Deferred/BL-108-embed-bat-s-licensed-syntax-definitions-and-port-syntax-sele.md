@@ -28,7 +28,10 @@ bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its o
 
 ## Notes
 
+- 2026-12-17 (lane 4): Split before any code, as too big for one run: embedding 117 licensed syntax rows (sublimehq/Packages plus 02_Extra submodules and in-tree files, each fetched at its pinned commit with bat's patches), making every one load, the language list and the selection logic are four runs of work. BL-136 imports 01_Packages (with the import script and the csproj glob), BL-137 imports 02_Extra, BL-138 loads every definition and prints --list-languages, BL-139 ports syntax selection (the last part, depending on the others). BL-111's depends-on now names BL-136..BL-139 instead of BL-108. No differential cases are added, so no harness work was needed.
+
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 58ee14d7 b057ff82 4deda7fa.
+- 2026-12-17: Doing -> Deferred. Split into BL-136, BL-137, BL-138, BL-139
