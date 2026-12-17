@@ -32,3 +32,4 @@ eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 7c1180bc 49fc4dba e5fdce0a e2685d6e.
