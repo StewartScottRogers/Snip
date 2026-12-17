@@ -30,6 +30,33 @@ public sealed class MillerFunctionContextTests
     }
 
     [TestMethod]
+    public void RandomSource_Default_IsAMillerRandomSource()
+    {
+        MillerFunctionContext context = CreateContext();
+
+        Assert.IsInstanceOfType<MillerRandomSource>(context.RandomSource);
+    }
+
+    [TestMethod]
+    public void RandomSource_Set_ReadsBack()
+    {
+        MillerFunctionContext context = CreateContext();
+        MillerRandomSource source = new(new Random(1));
+
+        context.RandomSource = source;
+
+        Assert.AreSame(source, context.RandomSource);
+    }
+
+    [TestMethod]
+    public void RandomSource_SetNull_Throws()
+    {
+        MillerFunctionContext context = CreateContext();
+
+        Assert.ThrowsExactly<ArgumentNullException>(() => context.RandomSource = null!);
+    }
+
+    [TestMethod]
     public void Seams_ThroughFakes_AnswerWithoutTheRealSystem()
     {
         MillerFunctionContext context = CreateContext();

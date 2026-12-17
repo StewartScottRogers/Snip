@@ -1,0 +1,35 @@
+using Snip.Miller.Dsl.Functions.ArithmeticFunctions;
+
+namespace Snip.Miller.Dsl.Functions.MathFunctions;
+
+/// <summary>Miller's <c>logifit</c>, ported from <c>BIF_logifit</c> in <c>pkg/bifs/mathlib.go</c>.</summary>
+internal static class LogisticFitFunction
+{
+    /// <summary>Adds <c>logifit</c> to <paramref name="registry"/>.</summary>
+    /// <param name="registry">The registry to add to.</param>
+    public static void Register(MillerFunctionRegistry registry) => registry.Register("logifit", LogisticFit);
+
+    /// <summary>
+    /// <c>1 / (1 + exp(-m*x - b))</c>: the first absent or error argument is the answer, and any other
+    /// argument that is not a number is a type error.
+    /// </summary>
+    private static MillerValue LogisticFit(MillerFunctionCall call)
+    {
+        IReadOnlyList<MillerValue> arguments = call.Arguments;
+        MillerValue? notLegit = MathArguments.FirstNotLegit(arguments);
+        if (notLegit is not null)
+        {
+            return notLegit;
+        }
+
+        if (!MathArguments.AllNumeric(arguments))
+        {
+            return MillerValue.Error;
+        }
+
+        double x = NumericOperands.ToDouble(arguments[0]);
+        double m = NumericOperands.ToDouble(arguments[1]);
+        double b = NumericOperands.ToDouble(arguments[2]);
+        return MillerValue.FromFloat(1.0 / (1.0 + Math.Exp((-m * x) - b)));
+    }
+}

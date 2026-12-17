@@ -34,4 +34,17 @@ public sealed class MillerFunctionContext(TimeProvider timeProvider, IMillerTime
     /// environment, from <c>mlr --tz</c>, and again when a program assigns <c>ENV["TZ"]</c>.
     /// </summary>
     public string? TzEnvironmentValue { get; set; }
+
+    /// <summary>
+    /// Gets or sets the random numbers the <c>urand</c> family draws. It starts as a
+    /// <see cref="MillerRandomSource"/> on an unseeded <see cref="Random"/>, so each run differs, as Miller's
+    /// does; the host replaces it for <c>mlr --seed</c>, and tests replace it with a fixed sequence.
+    /// </summary>
+    public IMillerRandomSource RandomSource
+    {
+        get => this.randomSource;
+        set => this.randomSource = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    private IMillerRandomSource randomSource = new MillerRandomSource(new Random());
 }
