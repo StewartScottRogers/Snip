@@ -39,7 +39,7 @@ bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its o
   - Alpha 00 with red below 8 writes `ESC[3Nm`, alpha 00 otherwise `38;5;N`, and alpha 01 writes no escape.
   - Codes come in the order bold, italic, underline, background, foreground.
   - `COLORTERM=24bit` also means true colour.
-- Decision (ADR-0049): bat's 8-bit index comes from the LGPL crate `ansi_colours`, so it was not read. `Ansi256Approximation` uses a luminance-weighted nearest palette entry, which agrees with bat on 644 of 829 measured colours, including every colour the unit tests pin. Exact agreement for every colour is filed as BL-128. Criterion 2 is ticked because every escape pinned in the tests is bytes measured from bat; the 8-bit mapping is still approximate outside them until BL-128 lands.
+- Decision (ADR-0052): bat's 8-bit index comes from the LGPL crate `ansi_colours`, so it was not read. `Ansi256Approximation` uses a luminance-weighted nearest palette entry, which agrees with bat on 644 of 829 measured colours, including every colour the unit tests pin. Exact agreement for every colour is filed as BL-128. Criterion 2 is ticked because every escape pinned in the tests is bytes measured from bat; the 8-bit mapping is still approximate outside them until BL-128 lands.
 - Platform: the tests are pure in-memory string work, with no paths, file system or processes, so they are neutral across Windows, Linux and macOS.
 - Quality: Measure-CodeQuality.ps1 -Library Snip.Bat.Themes.UnitLibrary gives 100% line, 100% branch, max complexity 10 and 0 failing members. 100 unit tests pass.
 ## Log

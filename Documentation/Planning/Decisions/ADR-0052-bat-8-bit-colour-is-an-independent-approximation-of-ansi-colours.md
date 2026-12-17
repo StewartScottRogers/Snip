@@ -1,4 +1,4 @@
-# ADR-0049: bat's 8-bit colour is an independent approximation, because the ansi_colours crate bat uses is LGPL
+# ADR-0052: bat's 8-bit colour is an independent approximation, because the ansi_colours crate bat uses is LGPL
 
 - Status: Accepted
 - Date: 2026-12-17

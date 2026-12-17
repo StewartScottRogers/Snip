@@ -1,7 +1,7 @@
 namespace Snip.Bat.Themes.Engine;
 
 /// <summary>Approximates a 24-bit colour by an entry of the 256-colour palette's 6×6×6 cube or 24-step grey ramp (indices 16 to 255), for bat's 8-bit output.</summary>
-/// <remarks>bat uses the <c>ansi_colours</c> crate, which is LGPL and was not read (ADR-0003). This is an independent approximation: the nearest entry by luminance-weighted (Rec. 709) squared distance in sRGB, the lowest index winning a tie. It agrees with bat 0.27.0 on 644 of 829 colours measured; exact agreement is follow-up work (ADR-0049).</remarks>
+/// <remarks>bat uses the <c>ansi_colours</c> crate, which is LGPL and was not read (ADR-0003). This is an independent approximation: the nearest entry by luminance-weighted (Rec. 709) squared distance in sRGB, the lowest index winning a tie. It agrees with bat 0.27.0 on 644 of 829 colours measured; exact agreement is follow-up work (ADR-0052).</remarks>
 public static class Ansi256Approximation
 {
     private static readonly byte[] CubeLevels = [0, 95, 135, 175, 215, 255];

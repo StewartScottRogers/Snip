@@ -18,12 +18,12 @@ completed:
 
 ## Context
 
-ADR-0049: bat uses `ansi256_from_rgb` from the `ansi_colours` crate, which is LGPL-3.0, so its source must not be read (ADR-0003). Its behaviour has to be found by measuring the pinned bat 0.27.0 binary. BL-109 measured it like this: a probe `.sublime-syntax` with one rule per line (`^p123$` gives scope `p123.probe`) and a `.tmTheme` with one item per colour. It built them into a private cache with `bat cache --build --source <dir> --target <dir>` (the target folder must not be called `cache` in the working directory) and ran `BAT_CACHE_PATH=<target> COLORTERM= bat -f --style=plain --theme=<name> file`. Write the probe lines with LF endings. Findings so far: ties between cube levels round up (155 goes to 175, grey 123 goes to 244); red 40 goes to cube level 95 when another channel is large, but `#000028` goes to 16 and `#280000` to 232. No plain nearest-colour metric fits (sRGB, redmean, CIELAB ΔE76/94/2000, linear light). The best is Rec. 709 luminance-weighted sRGB at 644/829, and that is what the code uses now. Look first at how the cube candidate and the grey candidate are each chosen, and only then at how one is picked over the other.
+ADR-0052: bat uses `ansi256_from_rgb` from the `ansi_colours` crate, which is LGPL-3.0, so its source must not be read (ADR-0003). Its behaviour has to be found by measuring the pinned bat 0.27.0 binary. BL-109 measured it like this: a probe `.sublime-syntax` with one rule per line (`^p123$` gives scope `p123.probe`) and a `.tmTheme` with one item per colour. It built them into a private cache with `bat cache --build --source <dir> --target <dir>` (the target folder must not be called `cache` in the working directory) and ran `BAT_CACHE_PATH=<target> COLORTERM= bat -f --style=plain --theme=<name> file`. Write the probe lines with LF endings. Findings so far: ties between cube levels round up (155 goes to 175, grey 123 goes to 244); red 40 goes to cube level 95 when another channel is large, but `#000028` goes to 16 and `#280000` to 232. No plain nearest-colour metric fits (sRGB, redmean, CIELAB ΔE76/94/2000, linear light). The best is Rec. 709 luminance-weighted sRGB at 644/829, and that is what the code uses now. Look first at how the cube candidate and the grey candidate are each chosen, and only then at how one is picked over the other.
 
 ## Acceptance criteria
 
 - [ ] `FromRgb` matches bat 0.27.0 on at least 4,000 measured colours, covering every cube and grey boundary and random colours. A table of those measurements is pinned by unit tests in `Ansi256ApproximationTests`.
-- [ ] ADR-0049 records the algorithm found and how it was measured, and no `ansi_colours` source was read.
+- [ ] ADR-0052 records the algorithm found and how it was measured, and no `ansi_colours` source was read.
 - [ ] dotnet build is clean, the fast tests are green and `Measure-CodeQuality.ps1 -Library Snip.Bat.Themes.UnitLibrary` passes every gate.
 
 ## Notes
