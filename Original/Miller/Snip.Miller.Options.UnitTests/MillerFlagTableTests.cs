@@ -299,4 +299,173 @@ public sealed class MillerFlagTableTests
         CollectionAssert.AreEqual(new[] { "a.csv", "b.csv\r" }, options.FileNames);
         Assert.AreEqual("mlr: open nosuch: no such file or directory", missing.ErrorMessage);
     }
+
+    // Each section of `mlr help flags` (mlr 6.24.0) as measured: a group is a flag and its aliases, joined by '|'.
+    private static readonly string[][] MeasuredSections =
+    [
+        ["COMMENTS-IN-DATA FLAGS", "--pass-comments --pass-comments-with --skip-comments --skip-comments-with"],
+        ["COMPRESSED-DATA FLAGS", "--bz2in --gzin --prepipe --prepipe-bz2 --prepipe-gunzip --prepipe-zcat --prepipe-zstdcat --prepipex --zin --zstdin"],
+        ["CSV/TSV-ONLY FLAGS", "--allow-ragged-csv-input|--ragged|--allow-ragged-tsv-input --csv-trim-leading-space --headerless-csv-output|--ho|--headerless-tsv-output --implicit-csv-header|--headerless-csv-input|--hi|--implicit-tsv-header --lazy-quotes --no-auto-unsparsify --no-implicit-csv-header|--no-implicit-tsv-header --quote-all -N"],
+        ["DKVP-ONLY FLAGS", "--incr-key"],
+        ["FILE-FORMAT FLAGS", "--asv|--asvlite --box --csv|-c|--c2c --csvlite --dcf --dkvp|--d2d --dkvpx --gen-field-name --gen-start --gen-step --gen-stop --iasv|--iasvlite --ibox --icsv --icsvlite --idcf --idkvp --igen --ijson --ijsonl --imd|--imarkdown --inidx --io --ipprint --irecutils --itsv --itsvlite --iusv|--iusvlite --ixtab --iyaml --json|-j|--j2j --jsonl|--l2l --md|--markdown --nidx|--n2n --oasv|--oasvlite --obox --ocsv --ocsvlite --odcf --odkvp --ojson --ojsonl --omd|--omarkdown --onidx --opprint --orecutils --otsv --otsvlite --ousv|--ousvlite --oxtab --oyaml --pprint|--p2p --recutils --recutils-arrays --tsv|-t|--t2t --tsvlite --usv|--usvlite --xtab|--x2x --xvright --yaml|--y2y -i -o"],
+        ["FLATTEN-UNFLATTEN FLAGS", "--flatsep|--jflatsep --no-auto-flatten --no-auto-unflatten"],
+        ["FORMAT-CONVERSION KEYSTROKE-SAVER FLAGS", "-p -T"],
+        ["JSON-ONLY FLAGS", "--jlistwrap|--jl --jvquoteall --jvstack --no-jlistwrap --no-jvstack --no-yarray --yarray|--ya"],
+        ["LEGACY FLAGS", "--jknquoteint --jquoteall --json-fatal-arrays-on-input --json-map-arrays-on-input --json-skip-arrays-on-input --jsonx --mmap --no-mmap --ojsonx --quote-minimal --quote-none --quote-numeric --quote-original --vflatsep"],
+        ["MARKDOWN-ONLY FLAGS", "--md-aligned|--markdown-aligned --omd-aligned|--omarkdown-aligned"],
+        ["MISCELLANEOUS FLAGS", "--errors-json --fflush --files --from --hash-records --infer-int-as-float|-A --infer-none|-S --infer-octal|-O --load --mfrom --mload --no-dedupe-field-names --no-fflush --no-hash-records --no-shell --norc --nr-progress-mod --ofmt --ofmte --ofmtf --ofmtg --profile|-P --records-per-batch --s-no-comment-strip --seed --tz -I -n -s -x"],
+        ["OUTPUT-COLORIZATION FLAGS", "--always-color|-C --fail-color --help-color --key-color --list-color-codes --list-color-names --no-color|-M --pass-color --pass-terminal-escapes --value-color"],
+        ["PPRINT-ONLY FLAGS", "--barred|--barred-output --barred-input --barred-unicode --fixed --fw --right --right-align-numeric"],
+        ["PROFILING FLAGS", "--cpuprofile --time --traceprofile"],
+        ["SEPARATOR FLAGS", "--fs --ifs --ifs-regex --ips --ips-regex --irs --ofs --ops --ors --ps --repifs --rs"],
+    ];
+
+    // The --X2Y savers mlr 6.24.0 accepts besides the --c2c-style aliases above, and those it rejects (measured).
+    private const string MeasuredSavers =
+        "c2b c2d c2j c2l c2m c2n c2p c2t c2u c2x c2y d2b d2c d2j d2l d2m d2n d2p d2t d2u d2x d2y j2b j2c j2d j2l j2m j2n j2p j2t j2u j2x j2y "
+        + "l2b l2c l2d l2j l2m l2n l2p l2t l2u l2x l2y m2c m2d m2j m2l m2n m2p m2t m2u m2x m2y n2b n2c n2d n2j n2l n2m n2p n2t n2u n2x n2y "
+        + "p2c p2d p2j p2l p2m p2n p2t p2u p2x p2y t2b t2c t2d t2j t2l t2m t2n t2p t2u t2x t2y u2c u2d u2j u2l u2m u2n u2p u2t u2x u2y "
+        + "x2b x2c x2d x2j x2l x2m x2n x2p x2t x2u x2y y2c y2d y2j y2l y2m y2n y2p y2t y2u y2x";
+
+    private const string MeasuredRejectedSavers = "b2b b2c b2d b2j b2l b2m b2n b2p b2t b2u b2x b2y m2b m2m p2b u2b u2u y2b";
+
+    public static IEnumerable<object[]> Sections => MeasuredSections;
+
+    private static IEnumerable<string[]> Groups(string groups) => groups.Split(' ').Select(group => group.Split('|'));
+
+    [TestMethod]
+    [DynamicData(nameof(Sections))]
+    public void Flags_MlrHelpFlagsSection_HasMeasuredNamesAndAliases(string section, string groups)
+    {
+        foreach (string[] group in Groups(groups))
+        {
+            MillerFlag? flag = MillerFlagTable.Flags.SingleOrDefault(f => f.Name == group[0]);
+
+            Assert.IsNotNull(flag, $"{section}: {group[0]}");
+            CollectionAssert.AreEquivalent(group[1..], flag.AltNames.ToArray(), $"{section}: {group[0]}");
+        }
+    }
+
+    [TestMethod]
+    public void Flags_EveryName_IsInMlrHelpFlagsOrAMeasuredSaver()
+    {
+        HashSet<string> measured = [.. MeasuredSections.SelectMany(s => Groups(s[1])).SelectMany(g => g), .. MeasuredSavers.Split(' ').Select(s => "--" + s)];
+        string[] names = [.. MillerFlagTable.Flags.SelectMany(f => f.AltNames.Prepend(f.Name))];
+
+        Assert.HasCount(measured.Count, names);
+        CollectionAssert.AreEquivalent(measured.ToArray(), names);
+    }
+
+    [TestMethod]
+    public void TryParse_RejectedSavers_GiveNull()
+    {
+        foreach (string saver in MeasuredRejectedSavers.Split(' '))
+        {
+            Assert.IsNull(MillerFlagTable.TryParse(new MillerFlagInput(["--" + saver], 0, new MillerOptions(), new FakeMillerSeams().ReadFile)), saver);
+        }
+    }
+
+    [TestMethod]
+    public void TryParse_EverySaver_SetsMeasuredFormats()
+    {
+        // Measured: each saver reads its input letter's format and writes its output letter's,
+        // b as ASCII-barred PPRINT, u as Unicode box, l as one JSON record per line.
+        Dictionary<char, string> formats = new()
+        {
+            ['c'] = "csv",
+            ['t'] = "tsv",
+            ['j'] = "json",
+            ['l'] = "json",
+            ['d'] = "dkvp",
+            ['n'] = "nidx",
+            ['x'] = "xtab",
+            ['p'] = "pprint",
+            ['m'] = "markdown",
+            ['y'] = "yaml",
+            ['u'] = "box",
+            ['b'] = "pprint",
+        };
+
+        foreach (string saver in MeasuredSavers.Split(' '))
+        {
+            MillerOptions options = Parse("--" + saver);
+            string output = saver == "y2l" ? "jsonl" : formats[saver[2]];
+
+            Assert.AreEqual(formats[saver[0]], options.Reader.InputFileFormat, saver);
+            Assert.AreEqual(output, options.Writer.OutputFileFormat, saver);
+            Assert.AreEqual(saver[2] == 'b', options.Writer.BarredPprintOutput, saver);
+            Assert.AreEqual(saver[2] != 'l' || saver == "y2l", options.Writer.JsonOutputMultiline && options.Writer.WrapJsonOutputInOuterList, saver);
+        }
+    }
+
+    [TestMethod]
+    public void TryParse_LegacyFlags_AreNoOpsTakingNoArgument()
+    {
+        foreach (string[] group in Groups(MeasuredSections.Single(s => s[0] == "LEGACY FLAGS")[1]))
+        {
+            MillerOptions options = new();
+
+            MillerFlagResult result = MillerFlagTable.TryParse(new MillerFlagInput([group[0], ":"], 0, options, new FakeMillerSeams().ReadFile))!;
+
+            Assert.AreEqual(1, result.NextIndex, group[0]);
+            Assert.AreEqual("dkvp|dkvp|.|True|True", string.Join('|', options.Reader.InputFileFormat, options.Writer.OutputFileFormat,
+                options.Writer.FlattenSeparator, options.Writer.WrapJsonOutputInOuterList, options.Writer.JsonOutputMultiline), group[0]);
+        }
+    }
+
+    [TestMethod]
+    public void TryParse_CompressedDataFlags_SetMeasuredDecompression()
+    {
+        Assert.AreEqual("gunzip", Parse("--prepipe-gunzip").Reader.Prepipe);
+        Assert.AreEqual("zcat", Parse("--prepipe-zcat").Reader.Prepipe);
+        Assert.AreEqual("zstdcat", Parse("--prepipe-zstdcat").Reader.Prepipe);
+        Assert.AreEqual("gunzip -c", Parse("--prepipe", "gunzip -c").Reader.Prepipe);
+        Assert.AreEqual(MillerFileInputEncoding.Zlib, Parse("--zin").Reader.FileInputEncoding);
+        Assert.AreEqual(MillerFileInputEncoding.Bzip2, Parse("--bz2in").Reader.FileInputEncoding);
+        Assert.AreEqual("//", Parse("--skip-comments-with", "//").Reader.CommentString);
+        Assert.AreEqual(MillerCommentHandling.PassComments, Parse("--pass-comments").Reader.CommentHandling);
+    }
+
+    [TestMethod]
+    public void TryParse_JsonOnlyFlags_LastFlagWins()
+    {
+        MillerOptions restacked = Parse("--ojson", "--no-jvstack", "--jvstack", "--no-jlistwrap", "--jl");
+        MillerOptions flat = Parse("--ojson", "--no-jvstack", "--no-jlistwrap");
+        MillerOptions yaml = Parse("--oyaml", "--no-yarray");
+
+        Assert.IsTrue(restacked.Writer.JsonOutputMultiline && restacked.Writer.WrapJsonOutputInOuterList);
+        Assert.IsFalse(flat.Writer.JsonOutputMultiline || flat.Writer.WrapJsonOutputInOuterList);
+        Assert.IsFalse(yaml.Writer.WrapYamlOutputInOuterList);
+        Assert.IsTrue(Parse("--yarray").Writer.WrapYamlOutputInOuterList);
+    }
+
+    [TestMethod]
+    public void TryParse_ProfilingFlags_TakeMeasuredWidths()
+    {
+        MillerFlagResult time = MillerFlagTable.TryParse(new MillerFlagInput(["--time", "cat"], 0, new MillerOptions(), new FakeMillerSeams().ReadFile))!;
+        MillerFlagResult trace = MillerFlagTable.TryParse(new MillerFlagInput(["--traceprofile", "cat"], 0, new MillerOptions(), new FakeMillerSeams().ReadFile))!;
+        MillerFlagResult cpu = MillerFlagTable.TryParse(new MillerFlagInput(["--cpuprofile", "out", "cat"], 0, new MillerOptions(), new FakeMillerSeams().ReadFile))!;
+
+        Assert.AreEqual(1, time.NextIndex);
+        Assert.AreEqual(1, trace.NextIndex);
+        Assert.AreEqual(2, cpu.NextIndex);
+    }
+
+    [TestMethod]
+    public void TryParse_MarkdownAlignedAfterAlias_NamesTheCanonicalFlag()
+    {
+        // Measured: `mlr -c --md-aligned` and `mlr --iusvlite --md-aligned` name --csv and --iusv.
+        Assert.AreEqual("--csv", MarkdownAlignedErrorFlagAfter("-c"));
+        Assert.AreEqual("--iusv", MarkdownAlignedErrorFlagAfter("--iusvlite"));
+        Assert.AreEqual("-i", MarkdownAlignedErrorFlagAfter("-i", "csv"));
+        Assert.AreEqual("-p", MarkdownAlignedErrorFlagAfter("-p"));
+    }
+
+    private static string MarkdownAlignedErrorFlagAfter(params string[] arguments)
+    {
+        MillerOptions options = Parse(arguments);
+        string message = MillerFlagTable.TryParse(new MillerFlagInput(["--md-aligned"], 0, options, new FakeMillerSeams().ReadFile))!.ErrorMessage!;
+        string afterBy = message[(message.IndexOf(" by ", StringComparison.Ordinal) + 4)..];
+        return afterBy[..afterBy.IndexOf(' ', StringComparison.Ordinal)];
+    }
 }
