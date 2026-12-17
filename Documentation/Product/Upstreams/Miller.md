@@ -1,0 +1,162 @@
+# Miller (`snip data`)
+
+Upstream: <https://github.com/johnkerl/miller>, pinned at v6.24.0 in `UpstreamVersions.json`.
+
+## Licence
+
+Miller is under the BSD 2-Clause licence, confirmed at tag v6.24.0 on 2026-12-17 from:
+
+- `LICENSE.txt`: "BSD 2-Clause License", "SPDX-License-Identifier: BSD-2-Clause", "Copyright (c)
+  2015- John Kerl", "All rights reserved.", then the two conditions (keep the notice in source;
+  reproduce it in the documentation of a binary) and the warranty disclaimer, closing with John
+  Kerl's statement that the licence comes from him, not his employer.
+
+The repository has no `LICENSE`, `NOTICE` or `NOTICE.txt` at that tag. GitHub's detection asserts
+no licence (`NOASSERTION` in `UpstreamVersions.json`); the text itself is the standard BSD 2-Clause
+licence with an SPDX line and one closing paragraph added.
+
+Snip takes Miller under the BSD 2-Clause licence, which is compatible with Snip's own MIT licence.
+The attribution this requires is in `Original/Miller/Snip.Miller.UnitLibrary/CLAUDE.md`; because the
+licence's second condition covers binary forms, the notice also goes in the documentation of any
+package that ships `Snippy.Miller`.
+
+## How the port is made
+
+**The port may read Miller's source** (Go) and translate it to C#. ADR-0003 asks for the licence to
+be confirmed first, and it is, above; the BSD 2-Clause licence allows a derived work that keeps its
+notice. The Miller 6.24.0 binary, not the source, decides what the correct output and exit codes are
+(ADR-0002).
+
+Miller's command line is `mlr [main flags] verb [verb flags] [then verb [verb flags] ...] [files]`.
+Main flags (formats, separators, flatten, colour) go to `Snip.Miller.Options`; each verb parses its
+own flags. `put` and `filter` take a DSL program, parsed by `Snip.Miller.Dsl.Parser`, run by
+`Snip.Miller.Dsl.Evaluator` and calling `Snip.Miller.Dsl.Functions`. Records are read and written
+by `Snip.Miller.Formats`.
+
+## Measurements
+
+Measured on 2026-12-17 with the pinned Miller release (`mlr.exe`, Windows x64, from the cache
+`Get-UpstreamBinaries.ps1` fills; `mlr --version` prints `mlr 6.24.0`), output to a file, from Git
+Bash with `MSYS_NO_PATHCONV=1`. `in.csv` is `a,b` / `1,2` / `3,4`.
+
+### Runs
+
+| Command line | Output | Exit |
+|---|---|---|
+| `--icsv --ojson cat in.csv` | a JSON array of `{"a": 1, "b": 2}` and `{"a": 3, "b": 4}`, two-space indent, one field per line (numbers inferred) | 0 |
+| `--icsv cat in.csv` | `a=1,b=2`, `a=3,b=4` (output defaults to DKVP) | 0 |
+| `--icsv --opprint head -n 1 then put '$c=$a+$b' in.csv` | `a b c` / `1 2 3` | 0 |
+| `--c2p cat in.csv` | `a b` / `1 2` / `3 4` | 0 |
+| `--icsv --ojson filter '$a==99' in.csv` | nothing (no records is still success) | 0 |
+| `--icsv filter -x '$a==1' in.csv` | `a=3,b=4` | 0 |
+| `--icsv nothing in.csv` | nothing | 0 |
+| `--icsv put stop in.csv` | both records unchanged (`stop` is a bare-word field name read as absent) | 0 |
+| `-n put 'end{print 1/0}'` | `+Inf` | 0 |
+| `--icsv --ifs ';' --ojson cat in.csv` | one field `"a,b"` per record | 0 |
+| `--version` | `mlr 6.24.0` | 0 |
+| `--help` | usage text, starting `Usage: mlr [flags] [verb] [verb-dependent options ...] {zero or more file names}` | 0 |
+| `-l` | the verb list, one per line | 0 |
+| `help verb head` | `head`, then `Usage: mlr head [options]` and its help | 0 |
+| (no arguments) | the same usage text, on stderr | 1 |
+
+### Errors
+
+Every error measured exits 1 and writes `mlr: ...` (or `mlr <verb>: ...`) lines to stderr and
+nothing to stdout.
+
+| Command line | Stderr | Exit |
+|---|---|---|
+| `--icsv --ojson nosuchverb in.csv` | `mlr: verb "nosuchverb" not found. Please use "mlr -l" for a list.` | 1 |
+| `--icsv --ojson cat then nosuch in.csv` | `mlr: verb "nosuch" not found. Please use "mlr -l" for a list.` | 1 |
+| `--c2p in.csv` | `mlr: verb "in.csv" not found. Please use "mlr -l" for a list.` (a file needs a verb before it) | 1 |
+| `--icsv head -n 1 then` | `mlr: 'then' must have a verb after it.` | 1 |
+| `--nosuchflag cat in.csv` | `mlr: option "--nosuchflag" not recognized. Please run "mlr --help" for usage information.` | 1 |
+| `--icsv sort -q a in.csv` | `mlr sort: option "-q" not recognized` | 1 |
+| `--icsv head -n in.csv` | `mlr head: could not scan flag "in.csv" argument "in.csv" as int` | 1 |
+| `--icsv cat missing.csv` | `mlr: open missing.csv: The system cannot find the file specified.` (the OS text; Linux and macOS give `no such file or directory`) | 1 |
+| `--icsv put '$x=' in.csv` | `mlr: cannot parse DSL expression.` then `mlr: parse error: unexpected EOF ("")` | 1 |
+| `-n put 'end{emit nosuch(1)}'` | `mlr: function name not found: nosuch` | 1 |
+| `-n put 'end{print asserting_int("x")}'` | `mlr: is_int type-assertion failed at NR=0 FNR=0 FILENAME=(stdin)` | 1 |
+| `--icsv cat rag.csv` (header `a,b`, data `1,2,3`) | `mlr: CSV header/data length mismatch 2 != 3 at filename rag.csv row 2` | 1 |
+| `--ijson cat in.csv` | `mlr: invalid character 'a' looking for beginning of value` | 1 |
+
+### Exit codes
+
+| Exit | Means |
+|---|---|
+| 0 | Success, including no records out, `--help`, `--version`, `-l` and `help ...`. |
+| 1 | Every error: no arguments, an unknown flag, verb or function, a bad flag value, a DSL parse or runtime error, a file that cannot be opened, malformed input. |
+
+The DSL has no `exit` statement in 6.24.0 (`exit 3` is a parse error), so no other exit code was
+found.
+
+### Options
+
+`mlr help flags` lists the main flags by section (`mlr help list-flag-sections`). Each is
+`Snip.Miller.Options`' work; aliases follow `|`.
+
+| Section | Flags |
+|---|---|
+| Comments-in-data | `--pass-comments`, `--pass-comments-with`, `--skip-comments`, `--skip-comments-with` |
+| Compressed-data | `--bz2in`, `--gzin`, `--zin`, `--zstdin`, `--prepipe`, `--prepipex`, `--prepipe-bz2`, `--prepipe-gunzip`, `--prepipe-zcat`, `--prepipe-zstdcat` |
+| CSV/TSV-only | `--allow-ragged-csv-input` \| `--ragged` \| `--allow-ragged-tsv-input`, `--csv-trim-leading-space`, `--headerless-csv-output` \| `--ho` \| `--headerless-tsv-output`, `--implicit-csv-header` \| `--headerless-csv-input` \| `--hi` \| `--implicit-tsv-header`, `--lazy-quotes`, `--no-auto-unsparsify`, `--no-implicit-csv-header` \| `--no-implicit-tsv-header`, `--quote-all`, `-N` |
+| DKVP-only | `--incr-key` |
+| File-format | `--csv` \| `-c` \| `--c2c`, `--csvlite`, `--tsv` \| `-t` \| `--t2t`, `--tsvlite`, `--json` \| `-j` \| `--j2j`, `--jsonl` \| `--l2l`, `--dkvp` \| `--d2d`, `--dkvpx`, `--nidx` \| `--n2n`, `--xtab` \| `--x2x`, `--xvright`, `--pprint` \| `--p2p`, `--md` \| `--markdown`, `--yaml` \| `--y2y`, `--box`, `--dcf`, `--recutils`, `--recutils-arrays`, `--asv` \| `--asvlite`, `--usv` \| `--usvlite`, `--io`, `-i`, `-o`; the `--i*` input-only and `--o*` output-only forms of each (`--icsv`, `--ojsonl`, `--imd` \| `--imarkdown`, `--obox`, ...); `--igen` with `--gen-field-name`, `--gen-start`, `--gen-step`, `--gen-stop` |
+| Flatten-unflatten | `--flatsep` \| `--jflatsep`, `--no-auto-flatten`, `--no-auto-unflatten` |
+| Format-conversion keystroke-savers | `--X2Y` for X, Y in c, t, j, l, d, n, x, p, m (in only from Markdown to non-Markdown), y (`--c2j`, `--t2p`, ...); `-p` (`--nidx --fs space --repifs`); `-T` (`--nidx --fs tab`) |
+| JSON-only | `--jlistwrap` \| `--jl`, `--no-jlistwrap`, `--jvquoteall`, `--jvstack`, `--no-jvstack`, `--yarray` \| `--ya`, `--no-yarray` |
+| Legacy (accepted as no-ops, per `mlr help flags`) | `--jknquoteint`, `--jquoteall`, `--json-fatal-arrays-on-input`, `--json-map-arrays-on-input`, `--json-skip-arrays-on-input`, `--jsonx`, `--ojsonx`, `--mmap`, `--no-mmap`, `--quote-minimal`, `--quote-none`, `--quote-numeric`, `--quote-original`, `--vflatsep` |
+| Markdown-only | `--md-aligned` \| `--markdown-aligned`, `--omd-aligned` \| `--omarkdown-aligned` |
+| Miscellaneous | `--errors-json`, `--fflush`, `--no-fflush`, `--files`, `--from`, `--mfrom`, `--load`, `--mload`, `--hash-records`, `--no-hash-records`, `--infer-int-as-float` \| `-A`, `--infer-none` \| `-S`, `--infer-octal` \| `-O`, `--no-dedupe-field-names`, `--no-shell`, `--norc`, `--nr-progress-mod`, `--ofmt`, `--ofmte`, `--ofmtf`, `--ofmtg`, `--profile` \| `-P`, `--records-per-batch`, `--s-no-comment-strip`, `--seed`, `--tz`, `-I` (in place), `-n` (no input), `-s` (flags from a file), `-x` |
+| Output-colorization | `--always-color` \| `-C`, `--no-color` \| `-M`, `--key-color`, `--value-color`, `--pass-color`, `--fail-color`, `--help-color`, `--list-color-codes`, `--list-color-names`, `--pass-terminal-escapes` |
+| PPRINT-only | `--barred` \| `--barred-output`, `--barred-input`, `--barred-unicode`, `--fixed`, `--fw`, `--right`, `--right-align-numeric` |
+| Profiling | `--cpuprofile`, `--time`, `--traceprofile` |
+| Separator | `--fs`, `--ifs`, `--ofs`, `--ifs-regex`, `--ps`, `--ips`, `--ops`, `--ips-regex`, `--rs`, `--irs`, `--ors`, `--repifs` |
+
+Snip's three own options (`--help`, `--version`, `--ai-help`) belong to `snip`, so `snip data
+--help` and `snip data --version` must print Miller's text, not Snip's.
+
+### Verbs
+
+`mlr -l` lists 74 verbs: altkv, bar, bootstrap, bootstrap-ci, case, cat, check, clean-whitespace,
+count-distinct, count, count-similar, cut, decimate, describe, fill-down, fill-empty, filter,
+flatten, format-values, fraction, gap, grep, group-by, group-like, gsub, having-fields, head,
+histogram, json-parse, json-stringify, join, label, latin1-to-utf8, least-frequent, merge-fields,
+most-frequent, nest, nothing, put, rank, regularize, remove-empty-columns, rename, reorder, repeat,
+reshape, sample, sec2gmtdate, sec2gmt, seqgen, shuffle, skip-trivial-records, sort,
+sort-within-records, sparkline, sparsify, split, ssub, stats1, stats2, step, sub, summary, surv,
+tac, tail, tee, template, top, utf8-to-latin1, unflatten, uniq, unspace, unsparsify.
+
+The first port's part libraries take these:
+
+| Library | Verbs |
+|---|---|
+| `Snip.Miller.Verbs.Basic` | cat, head, tail, cut, having-fields, label, rename, reorder, sort, uniq |
+| `Snip.Miller.Verbs.Join` | join |
+| `Snip.Miller.Verbs.Reshape` | reshape, nest, unsparsify, fill-down, fill-empty, sec2gmt |
+| `Snip.Miller.Verbs.Stats` | stats1, stats2, count, count-distinct, merge-fields, top, step |
+| `Snip.Miller.Dsl.*` | put, filter |
+
+The other 48 verbs are planned into part libraries by their own task.
+
+### DSL
+
+`mlr help list-functions` lists 266 built-in functions (`Snip.Miller.Dsl.Functions`).
+`mlr help list-keywords` lists: all, begin, bool, break, call, continue, do, dump, edump, elif,
+else, emit1, emit, emitf, emitp, end, eprint, eprintn, false, filter, float, for, func, funct, if,
+in, int, map, num, print, printn, return, stderr, stdout, str, subr, tee, true, unset, var, while,
+ENV, FILENAME, FILENUM, FNR, IFS, IPS, IRS, M_E, M_PI, NF, NR, OFS, OPS, ORS.
+
+### Environment variables
+
+| Variable | Effect (measured or from `mlr help ...` text) |
+|---|---|
+| `MLRRC` | Path of a `.mlrrc` to read instead of `$HOME/.mlrrc` and `./.mlrrc`; `__none__` reads none. Measured: `./.mlrrc` holding `--ojson` turns `--icsv head -n 1 in.csv` into JSON output; `MLRRC=__none__` gives DKVP again. |
+| `HOME` | Where `$HOME/.mlrrc` is looked for when `MLRRC` is unset. |
+| `MLR_NO_COLOR`, `MLR_ALWAYS_COLOR` | Set to `true`: colour off even to a terminal / colour on even to a pipe. Measured: `-C` on the command line still colours with `MLR_NO_COLOR=1`. |
+| `MLR_KEY_COLOR`, `MLR_VALUE_COLOR`, `MLR_PASS_COLOR`, `MLR_FAIL_COLOR`, `MLR_HELP_COLOR` | Colours for keys, values, filter pass/fail and help. Measured: `MLR_KEY_COLOR=red` with `-C` writes keys as `ESC[1;31m"a"ESC[0m`; the default key colour is `ESC[1mESC[4m` (bold, underline). |
+| `NO_COLOR` | Named in `mlr help flags` as turning colour off; `-C` still colours with it set (measured). |
+| `MLR_NO_SHELL` | Same as `--no-shell`. |
+| `MLR_ERRORS_JSON` | Same as `--errors-json`. |
+| `TZ` | The time zone for the DSL's local-time functions, as `--tz`. On Windows the pinned binary has no time-zone database: `TZ=Asia/Tokyo localtime2sec("1970-01-01 09:00:00")` gave `32400` and `strftime_local(0, "%Y-%m-%d %H", "Asia/Tokyo")` gave `(error)`, so time-zone cases are measured on Linux or macOS. |
+| `ENV` (DSL) | The DSL's map of the process environment. |
