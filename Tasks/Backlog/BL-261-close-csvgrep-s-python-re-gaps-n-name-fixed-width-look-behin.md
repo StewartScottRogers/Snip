@@ -14,11 +14,11 @@ completed:
 
 ## Goal
 
-`snip csv csvgrep -r` accepts and rejects exactly the patterns CPython 3.14's `re` does, in the places ADR-0117 lists as still differing.
+`snip csv csvgrep -r` accepts and rejects exactly the patterns CPython 3.14's `re` does, in the places ADR-0120 lists as still differing.
 
 ## Context
 
-BL-147 ported csvgrep with `PythonRegex` (ADR-0117), a single-pass translation of CPython 3.14's `Lib/re/_parser.py`. ADR-0117's "Known differences" lists what it leaves: `\N{name}` (needs a Unicode character name table, built by hand from the Unicode data CPython 3.14 ships, BCL only), CPython's "look-behind requires fixed-width pattern" check (.NET accepts variable width), error positions counted in code points rather than UTF-16 units after an astral character, astral characters inside a class, Python's `\S` and `\W` inside a class (currently .NET's), and "the repetition number is too large" (OverflowError) for a repeat count of 2**32-1 or more.
+BL-147 ported csvgrep with `PythonRegex` (ADR-0120), a single-pass translation of CPython 3.14's `Lib/re/_parser.py`. ADR-0120's "Known differences" lists what it leaves: `\N{name}` (needs a Unicode character name table, built by hand from the Unicode data CPython 3.14 ships, BCL only), CPython's "look-behind requires fixed-width pattern" check (.NET accepts variable width), error positions counted in code points rather than UTF-16 units after an astral character, astral characters inside a class, Python's `\S` and `\W` inside a class (currently .NET's), and "the repetition number is too large" (OverflowError) for a repeat count of 2**32-1 or more.
 
 ## Acceptance criteria
 

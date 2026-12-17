@@ -10,9 +10,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   error; returns the exit code), which BL-156 registers in `CsvkitCommand`. Translates `csvkit/utilities/csvgrep.py`.
 - `CsvgrepArguments`: the parser and `main`'s `argparser.error` checks.
 - `RowFilter`: `FilteringCSVReader` from `csvkit/grep.py` with `header=False`.
-- `MatchFile`: `-f`, opened as argparse's `FileType('r')` would, read as UTF-8 (ADR-0117).
+- `MatchFile`: `-f`, opened as argparse's `FileType('r')` would, read as UTF-8 (ADR-0120).
 - `PythonRegex` and `PythonRegexTranslation`: CPython 3.14's `re` parser checks and a
-  translation to .NET (ADR-0117). Gaps left are BL-261.
+  translation to .NET (ADR-0120). Gaps left are BL-261.
 
 ## Licence
 

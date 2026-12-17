@@ -1,4 +1,4 @@
-# ADR-0117: csvgrep translates Python `re` patterns to .NET, raising CPython's errors
+# ADR-0120: csvgrep translates Python `re` patterns to .NET, raising CPython's errors
 
 Status: Accepted. Decided by Claude under Stewart's delegation, 2026-12-17 (BL-147).
 

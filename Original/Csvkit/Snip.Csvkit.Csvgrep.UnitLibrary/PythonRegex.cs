@@ -6,7 +6,7 @@ namespace Snip.Csvkit.Csvgrep;
 /// <summary>
 /// CPython 3.14's <c>re.compile</c> for csvgrep's <c>-r</c>/<c>--regex</c>: checks the pattern as
 /// <c>re._parser</c> does, raising <c>re.PatternError</c> with CPython's message and position, and translates
-/// it to a .NET <see cref="Regex"/> that searches the same text (ADR-0117).
+/// it to a .NET <see cref="Regex"/> that searches the same text (ADR-0120).
 /// </summary>
 public static class PythonRegex
 {

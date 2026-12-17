@@ -182,7 +182,7 @@ public sealed class PythonRegexTests
     [TestMethod]
     public void ReportsDotNetsMessageForAPatternOnlyDotNetRejects()
     {
-        // CPython raises OverflowError("the repetition number is too large") here; ADR-0117 keeps .NET's text.
+        // CPython raises OverflowError("the repetition number is too large") here; ADR-0120 keeps .NET's text.
         PythonException error = Assert.ThrowsExactly<PythonException>(() => PythonRegex.Compile("a{2147483648}"));
 
         Assert.AreEqual("re.PatternError", error.TypeName);
