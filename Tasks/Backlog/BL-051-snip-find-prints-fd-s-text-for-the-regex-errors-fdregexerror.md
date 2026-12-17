@@ -1,5 +1,5 @@
 ---
-id: BL-050
+id: BL-051
 title: snip find prints fd's text for the regex errors FdRegexErrorText does not map yet
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-050 — snip find prints fd's text for the regex errors FdRegexErrorText does not map yet
+# BL-051 — snip find prints fd's text for the regex errors FdRegexErrorText does not map yet
 
 ## Goal
 

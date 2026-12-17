@@ -32,7 +32,7 @@ BL-010's `FdSearch.RunAsync` writes `[fd error]: ` plus the FormatException mess
 - Checked byte for byte (stdout, stderr, exit code) against the pinned fd.exe for `(`, `ab(cd`, `)`, `[a`, `a{2,1}`, `*a`, `a\q`: all identical, exit 1.
 - Measure-CodeQuality.ps1 -Library Snip.Fd.UnitLibrary: 0 failing members. Full build clean, fast tests green.
 - Platform: the tests only compile regexes and use a temp directory; the text has no paths, so it is the same on Linux and macOS.
-- Unmapped kinds (look-around, `a**` which fd accepts, `(?P<` patterns) are left to BL-050 rather than listed in KnownDifferences.txt now, since BL-050 measures and maps or records each.
+- Unmapped kinds (look-around, `a**` which fd accepts, `(?P<` patterns) are left to BL-051 rather than listed in KnownDifferences.txt now, since BL-051 measures and maps or records each.
 
 ## Log
 
