@@ -31,3 +31,4 @@ Measured in Documentation/Product/Upstreams/Ripgrep.md (`rg --json hello src`). 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: ee372bdf 77d223f4 5970ef41.
