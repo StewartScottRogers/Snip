@@ -93,12 +93,48 @@ public sealed class FixtureTFilterListingTests
     }
 
     [TestMethod]
-    public async Task MinSize_500_CountsOnlyFilesOfAtLeast500Bytes()
+    public async Task MinSize_100_HidesTheDirectoryWithoutAFileOfAtLeast100Bytes()
+    {
+        (string listing, string files) = await FixtureTListing.ScanAsync((_, _) => new MinimumSizeFilter(100));
+
+        Assert.AreEqual("6000 /a\n300 /.h", listing);
+        Assert.AreEqual("h.txt one.txt two.json", files);
+    }
+
+    [TestMethod]
+    public async Task MinSize_500_ListsOnlyTheDirectoryWithAFileOfAtLeast500Bytes()
     {
         (string listing, string files) = await FixtureTListing.ScanAsync((_, _) => new MinimumSizeFilter(500));
 
-        Assert.AreEqual("6000 /a", listing.Split('\n')[0]);
+        Assert.AreEqual("6000 /a", listing);
         Assert.AreEqual("one.txt two.json", files);
+    }
+
+    [TestMethod]
+    public async Task MinSize_1001_KeepsADirectoryWhoseOnlyKeptFileIsDeeper()
+    {
+        (string listing, string files) = await FixtureTListing.ScanAsync((_, _) => new MinimumSizeFilter(1001));
+
+        Assert.AreEqual("5000 /a", listing);
+        Assert.AreEqual("two.json", files);
+    }
+
+    [TestMethod]
+    public async Task MaxAge_1Day_CountsADirectoryOfOnlyEmptiedDirectoriesAsEmpty()
+    {
+        (string listing, string files) = await FixtureTListing.ScanAsync((_, _) => TimeFilter(maxAge: "1d"));
+
+        Assert.AreEqual("1024 /a\n512 /c\n512 /.h", listing);
+        Assert.AreEqual(string.Empty, files);
+    }
+
+    [TestMethod]
+    public async Task Until_Date_CountsADirectoryOfOnlyEmptiedDirectoriesAsEmpty()
+    {
+        (string listing, string files) = await FixtureTListing.ScanAsync((_, _) => TimeFilter(until: "2021-01-01"));
+
+        Assert.AreEqual("1024 /a\n300 /.h\n1 /c", listing);
+        Assert.AreEqual("h.txt x.yaml", files);
     }
 
     [TestMethod]

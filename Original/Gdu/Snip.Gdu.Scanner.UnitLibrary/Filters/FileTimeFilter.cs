@@ -58,6 +58,9 @@ public sealed class FileTimeFilter : IScanFilter
             && _latestExclusive.All(bound => modified < bound);
     }
 
+    /// <inheritdoc/>
+    public bool FiltersFiles => _earliest.Count + _latest.Count + _latestExclusive.Count > 0;
+
     private static void AddTimeBound(string option, string value, TimeZoneInfo timeZone, List<DateTimeOffset> instants, List<DateTimeOffset> days, bool addDay)
     {
         if (value.Length == 0)

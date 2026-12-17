@@ -167,6 +167,41 @@ public sealed class ScanFilterExceptionTests
     }
 }
 
+[TestClass]
+public sealed class IScanFilterTests
+{
+    [TestMethod]
+    public void FiltersFiles_EachFilter_IsOnOnlyForGdusFileFilters()
+    {
+        DateTimeOffset now = DateTimeOffset.UnixEpoch;
+
+        Assert.IsFalse(((IScanFilter)IncludeEverythingScanFilter.Instance).FiltersFiles);
+        Assert.IsFalse(((IScanFilter)HiddenDirectoryFilter.Instance).FiltersFiles);
+        Assert.IsTrue(new FileTypeFilter(["json"], []).FiltersFiles);
+        Assert.IsTrue(new FileTypeFilter([], ["json"]).FiltersFiles);
+        Assert.IsFalse(new FileTypeFilter([], []).FiltersFiles);
+        Assert.IsFalse(FileTimeFilter.Create("", "", "", "", now, TimeZoneInfo.Utc).FiltersFiles);
+        Assert.IsTrue(FileTimeFilter.Create("2021-01-01", "", "", "", now, TimeZoneInfo.Utc).FiltersFiles);
+        Assert.IsTrue(FileTimeFilter.Create("", "2021-01-01", "", "", now, TimeZoneInfo.Utc).FiltersFiles);
+        Assert.IsTrue(FileTimeFilter.Create("", "2021-01-01T00:00:00Z", "", "", now, TimeZoneInfo.Utc).FiltersFiles);
+        Assert.IsTrue(new MinimumSizeFilter(1).FiltersFiles);
+        Assert.IsFalse(new MinimumSizeFilter(0).FiltersFiles);
+        Assert.IsTrue(new AllOfScanFilter([HiddenDirectoryFilter.Instance, new MinimumSizeFilter(1)]).FiltersFiles);
+        Assert.IsFalse(new AllOfScanFilter([HiddenDirectoryFilter.Instance]).FiltersFiles);
+    }
+
+    [TestMethod]
+    public void HidesDirectoriesWithoutFiles_EachFilter_IsOnOnlyForAMinimumSizeAbove0()
+    {
+        Assert.IsFalse(((IScanFilter)IncludeEverythingScanFilter.Instance).HidesDirectoriesWithoutFiles);
+        Assert.IsFalse(((IScanFilter)new FileTypeFilter(["json"], [])).HidesDirectoriesWithoutFiles);
+        Assert.IsTrue(new MinimumSizeFilter(1).HidesDirectoriesWithoutFiles);
+        Assert.IsFalse(new MinimumSizeFilter(-1).HidesDirectoriesWithoutFiles);
+        Assert.IsTrue(new AllOfScanFilter([HiddenDirectoryFilter.Instance, new MinimumSizeFilter(1)]).HidesDirectoriesWithoutFiles);
+        Assert.IsFalse(new AllOfScanFilter([new FileTypeFilter(["json"], [])]).HidesDirectoriesWithoutFiles);
+    }
+}
+
 internal static class Entries
 {
     public static ScanEntry Directory(string name, string path) => new(name, path, ScanEntryKind.Directory, 0, 0, DateTimeOffset.UnixEpoch);

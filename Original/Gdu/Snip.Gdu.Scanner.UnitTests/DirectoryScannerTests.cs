@@ -200,6 +200,33 @@ public sealed class DirectoryScannerTests
         return disk;
     }
 
+    [TestMethod]
+    public async Task ScanAsync_MinimumSize_HidesDirectoriesWithoutAKeptFileButKeepsUnreadableOnesAndTheRoot()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/r/small").AddDirectory("/r/small/deeper")
+            .AddDirectory("/r/locked").AddDirectory("/r/big").AddDirectory("/r/big/inner")
+            .AddFile("/r/small/deeper/tiny", 1).AddFile("/r/big/inner/large", 900)
+            .MakeUnreadable("/r/locked", "open /r/locked: permission denied");
+
+        ScanOutcome outcome = await new DirectoryScanner(disk, new Filters.MinimumSizeFilter(100), new ScanOptions { Sequential = true }).ScanAsync(["/r"], CancellationToken.None);
+
+        DiskDirectory root = (DiskDirectory)outcome.Root!;
+        Assert.AreEqual("big locked", string.Join(' ', root.Children.Select(child => child.Name)));
+        Assert.AreEqual("inner", ((DiskDirectory)root.Children[0]).Children[0].Name);
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_MinimumSizeKeepsNothing_KeepsTheRootAlone()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/r/d").AddFile("/r/d/f", 1);
+
+        ScanOutcome outcome = await new DirectoryScanner(disk, new Filters.MinimumSizeFilter(100), new ScanOptions()).ScanAsync(["/r"], CancellationToken.None);
+
+        DiskDirectory root = (DiskDirectory)outcome.Root!;
+        Assert.IsEmpty(root.Children);
+        Assert.AreEqual(512, root.ApparentSize);
+    }
+
     private sealed class JsonOnlyNoHiddenFilter : IScanFilter
     {
         public bool IncludesDirectory(ScanEntry directory) => !directory.Name.StartsWith('.');

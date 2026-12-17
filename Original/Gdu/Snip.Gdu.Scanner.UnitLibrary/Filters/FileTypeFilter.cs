@@ -35,6 +35,9 @@ public sealed class FileTypeFilter : IScanFilter
         return _extensions.Contains(extension) == _including;
     }
 
+    /// <inheritdoc/>
+    public bool FiltersFiles => _extensions.Count > 0;
+
     /// <summary>Gives a name's extension as gdu compares it: Go's <c>filepath.Ext</c> without its dot, lower case.</summary>
     /// <param name="name">The file's name.</param>
     /// <returns>The extension (empty for a name ending in a dot), or <see langword="null"/> for a name without a dot.</returns>

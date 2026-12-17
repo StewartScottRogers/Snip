@@ -5,15 +5,16 @@ public static class DiskUsageTotals
 {
     /// <summary>Computes every directory's totals, depth first in child order, counting each hard-linked file once.</summary>
     /// <param name="root">The tree's root.</param>
-    public static void Compute(DiskItem root)
+    /// <param name="filteringFiles">Whether the scan filtered files (<see cref="IScanFilter.FiltersFiles"/>): then a directory holding only empty directories counts as empty too, as gdu's <c>resolveDirStats</c> does.</param>
+    public static void Compute(DiskItem root, bool filteringFiles)
     {
         if (root is DiskDirectory directory)
         {
-            Compute(directory, []);
+            Compute(directory, filteringFiles, []);
         }
     }
 
-    private static void Compute(DiskDirectory directory, HashSet<(ulong? Device, ulong? Inode)> countedLinks)
+    private static void Compute(DiskDirectory directory, bool filteringFiles, HashSet<(ulong? Device, ulong? Inode)> countedLinks)
     {
         directory.ApparentSize = directory.OwnApparentSize;
         directory.DiskUsage = directory.OwnDiskUsage;
@@ -23,19 +24,35 @@ public static class DiskUsageTotals
         {
             if (child is DiskDirectory childDirectory)
             {
-                Compute(childDirectory, countedLinks);
+                Compute(childDirectory, filteringFiles, countedLinks);
                 MarkErrorBelow(directory, childDirectory);
             }
 
             AddChild(directory, child, CountsSize(child, countedLinks));
         }
 
+        ApplyEmptyDirectoryRule(directory, filteringFiles);
+    }
+
+    // gdu's resolveDirStats: an empty directory, or under file filtering one holding only empty directories, takes EmptyDirSize.
+    private static void ApplyEmptyDirectoryRule(DiskDirectory directory, bool filteringFiles)
+    {
         bool emptyAndRead = directory.Children.Count == 0 && directory.ReadError is null;
         if (emptyAndRead && directory.ApparentSize == 0)
         {
             directory.ApparentSize = DiskDirectory.EmptyDirectoryApparentSize;
         }
+
+        if (filteringFiles && HoldsOnlyEmptyDirectories(directory))
+        {
+            directory.ItemCount = 1;
+            directory.ApparentSize += DiskDirectory.EmptyDirectoryApparentSize;
+        }
     }
+
+    // gdu's onlyEmptyDirs: some entries, every one a directory that counts as a single item.
+    private static bool HoldsOnlyEmptyDirectories(DiskDirectory directory) =>
+        directory.Children.Count > 0 && directory.Children.All(child => child is DiskDirectory { ItemCount: 1 });
 
     private static void AddChild(DiskDirectory directory, DiskItem child, bool countsSize)
     {

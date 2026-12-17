@@ -9,4 +9,10 @@ public sealed class AllOfScanFilter(IReadOnlyList<IScanFilter> filters) : IScanF
 
     /// <inheritdoc/>
     public bool IncludesFile(ScanEntry file) => filters.All(filter => filter.IncludesFile(file));
+
+    /// <inheritdoc/>
+    public bool FiltersFiles => filters.Any(filter => filter.FiltersFiles);
+
+    /// <inheritdoc/>
+    public bool HidesDirectoriesWithoutFiles => filters.Any(filter => filter.HidesDirectoriesWithoutFiles);
 }

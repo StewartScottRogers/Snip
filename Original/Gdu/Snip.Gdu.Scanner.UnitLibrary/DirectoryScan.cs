@@ -60,13 +60,18 @@ internal sealed class DirectoryScan(
         }
     }
 
-    private static void AddIfKept(DiskDirectory directory, DiskItem? child)
+    private void AddIfKept(DiskDirectory directory, DiskItem? child)
     {
-        if (child is not null)
+        if (child is not null && !IsHiddenForHoldingNoFile(child))
         {
             directory.Add(child);
         }
     }
+
+    // gdu's --min-size hides a directory with no kept file at any depth, unless it could not be read;
+    // directories are added after their own children, so one holding nothing kept has no children.
+    private bool IsHiddenForHoldingNoFile(DiskItem child) =>
+        child is DiskDirectory { Children.Count: 0, ReadError: null } && filter.HidesDirectoriesWithoutFiles;
 
     private async Task<DiskItem?> ScanChildAsync(ScanEntry child)
     {

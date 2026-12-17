@@ -12,4 +12,10 @@ public interface IScanFilter
     /// <param name="file">The file.</param>
     /// <returns><see langword="true"/> to count it.</returns>
     bool IncludesFile(ScanEntry file);
+
+    /// <summary>Gets a value indicating whether files are filtered (gdu's <c>FilteringFiles</c>: a type, time or minimum size filter), which turns on gdu's rule that a directory holding only empty directories counts as empty.</summary>
+    bool FiltersFiles => false;
+
+    /// <summary>Gets a value indicating whether a directory below a root holding no kept file at any depth is left out of the tree, as gdu's <c>--min-size</c> does.</summary>
+    bool HidesDirectoriesWithoutFiles => false;
 }

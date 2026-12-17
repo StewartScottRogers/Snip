@@ -39,7 +39,7 @@ public sealed class DirectoryScanner
         DiskItem root = roots.Entries.Count == 1
             ? await scan.ScanRootAsync(roots.Entries[0]).ConfigureAwait(false)
             : await ScanUnderVirtualTopAsync(scan, roots.Entries).ConfigureAwait(false);
-        DiskUsageTotals.Compute(root);
+        DiskUsageTotals.Compute(root, _filter.FiltersFiles);
         return new ScanOutcome(root, null, CollectWarnings(root));
     }
 
