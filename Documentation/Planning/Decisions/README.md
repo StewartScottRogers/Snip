@@ -38,3 +38,4 @@ as one line.
 | [0023](ADR-0023-snip-ai-help-categories-from-each-command.md) | snip --ai-help lists categories and takes each command's text from its ISnipCommand | Accepted | 2026-12-16 |
 | [0024](ADR-0024-snip-find-walks-in-name-order-and-shows-roots-as-fd.md) | snip find walks one thread in name order and shows search roots as fd 10.5.2 does | Accepted | 2026-12-17 |
 | [0025](ADR-0025-fd-exec-real-processes-output-buffering-and-batch-limit.md) | fd --exec commands run as real processes, parallel -x output is written whole, and -X batches split at fd's measured command-line limit | Accepted | 2026-12-17 |
+| [0025](ADR-0025-snip-find-prints-fds-regex-parse-errors.md) | snip find prints fd 10.5.2's regex parse error text | Accepted | 2026-12-17 |

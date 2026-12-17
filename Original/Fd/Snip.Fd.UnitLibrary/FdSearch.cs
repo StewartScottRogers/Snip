@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Snip.Command.Abstractions;
 using Snip.Fd.Filters;
 using Snip.Fd.Options;
@@ -39,7 +40,7 @@ internal sealed class FdSearch(IWalkFileSystem walkFileSystem, IIgnoreFileSystem
         }
         catch (FormatException exception)
         {
-            invocation.Error.Write($"[fd error]: {exception.Message}\n");
+            invocation.Error.Write(DescribeError(options, exception));
             return ErrorExitCode;
         }
 
@@ -48,5 +49,14 @@ internal sealed class FdSearch(IWalkFileSystem walkFileSystem, IIgnoreFileSystem
         DirectoryWalker walker = new(FdWalkOptions.From(options), walkFileSystem, ignoreFileSystem);
         await walker.WalkAsync(roots, workingDirectory, visitor, invocation.Cancellation).ConfigureAwait(false);
         return 0;
+    }
+
+    /// <summary>fd's text for an invalid time value or pattern: the regex crate's own for a regex error it maps, else <c>[fd error]: </c> and the message.</summary>
+    private static string DescribeError(FdOptions options, FormatException exception)
+    {
+        string? regexText = exception.InnerException is RegexParseException parseError
+            ? FdRegexErrorText.Describe(options.Pattern!, parseError)
+            : null;
+        return regexText ?? $"[fd error]: {exception.Message}\n";
     }
 }
