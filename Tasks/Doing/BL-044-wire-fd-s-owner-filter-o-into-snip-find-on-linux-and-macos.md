@@ -37,3 +37,4 @@ BL-043 built `OwnerFilter.TryParse(text, IAccountLookup, out filter, out error)`
 - 2026-12-16: Created.
 - 2026-12-16: Backlog -> Doing. Criteria at claim: 6d455d44 b0703bb0 8dc43bf0 58ece5a5.
 - 2026-12-16: Doing -> Backlog. Waits on BL-010 (snip find wiring, FdCommand still NotYetPorted) and BL-013 (snip --ai-help)
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 6d455d44 b0703bb0 8dc43bf0 58ece5a5.
