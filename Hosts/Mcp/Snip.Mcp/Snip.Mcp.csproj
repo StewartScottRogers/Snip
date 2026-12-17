@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Snip.Mcp</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!-- Packed as an MCP server the way Curl.Mcp is: a .NET tool package of PackageType McpServer that `dnx Snippy.Snip.Mcp` runs. -->
+  <PropertyGroup>
+    <PackAsTool>true</PackAsTool>
+    <PackageType>McpServer</PackageType>
+    <ToolCommandName>snip-mcp</ToolCommandName>
+    <RuntimeIdentifiers>win-x64;win-arm64;linux-x64;linux-arm64;osx-arm64;osx-x64</RuntimeIdentifiers>
+    <PublishSelfContained>true</PublishSelfContained>
+    <PublishAot>true</PublishAot>
+    <PackageId>Snippy.Snip.Mcp</PackageId>
+    <Title>Snippy Snip MCP server</Title>
+    <Description>An MCP server that runs Snip's commands for AI agents over standard input and output: find, search, fuzzy, duplicates, disk, list, view, csv, json and data.</Description>
+    <PackageTags>AI; MCP; server; stdio; snip; aot</PackageTags>
+    <Version>0.1.0</Version>
+    <Authors>Stewart Scott Rogers</Authors>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Copyright>Copyright (c) 2026, Stewart Scott Rogers, and many contributors.</Copyright>
+    <PackageProjectUrl>https://snippy.ohreallymedia.com/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/StewartScottRogers/Snip</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Mcp.UnitLibrary\Snip.Mcp.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Mcp.Protocol.UnitLibrary\Snip.Mcp.Protocol.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\CommandLine\Cli\Snip.Cli.UnitLibrary\Snip.Cli.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\CommandLine\Composition\Snip.Composition.UnitLibrary\Snip.Composition.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

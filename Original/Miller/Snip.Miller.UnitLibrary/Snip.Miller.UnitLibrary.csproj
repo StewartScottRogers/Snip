@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Miller.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Options.UnitLibrary\Snip.Miller.Options.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Formats.UnitLibrary\Snip.Miller.Formats.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Basic.UnitLibrary\Snip.Miller.Verbs.Basic.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Stats.UnitLibrary\Snip.Miller.Verbs.Stats.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Join.UnitLibrary\Snip.Miller.Verbs.Join.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Reshape.UnitLibrary\Snip.Miller.Verbs.Reshape.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Dsl.Parser.UnitLibrary\Snip.Miller.Dsl.Parser.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Dsl.Evaluator.UnitLibrary\Snip.Miller.Dsl.Evaluator.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Dsl.Functions.UnitLibrary\Snip.Miller.Dsl.Functions.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

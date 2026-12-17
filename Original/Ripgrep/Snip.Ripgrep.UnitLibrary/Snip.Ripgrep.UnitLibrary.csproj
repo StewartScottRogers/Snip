@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Ripgrep.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Ripgrep.Options.UnitLibrary\Snip.Ripgrep.Options.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Ripgrep.Matcher.UnitLibrary\Snip.Ripgrep.Matcher.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Ripgrep.Searcher.UnitLibrary\Snip.Ripgrep.Searcher.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Ripgrep.Printer.UnitLibrary\Snip.Ripgrep.Printer.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

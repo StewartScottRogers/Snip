@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Ignore.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Globset\Snip.Globset.UnitLibrary\Snip.Globset.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

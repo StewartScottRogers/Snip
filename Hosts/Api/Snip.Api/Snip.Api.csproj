@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    One platform-neutral package. The release passes -p:BundledProjectReferencesPrivateAssets=all so the
+    referenced libraries are bundled into lib/ and a consumer restores nothing but this package (as Curl.Api).
+  -->
+  <PropertyGroup>
+    <PackageId>Snippy.Snip.Api</PackageId>
+    <Title>Snippy Snip for .NET</Title>
+    <Description>Run Snip's commands in-process from .NET code and test suites: find, search, fuzzy, duplicates, disk, list, view, csv, json and data, with exit code, standard output and standard error returned as values.</Description>
+    <PackageTags>snip; fd; ripgrep; jq; csv; testing; aot</PackageTags>
+    <Version>0.1.0</Version>
+    <Authors>Stewart Scott Rogers</Authors>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Copyright>Copyright (c) 2026, Stewart Scott Rogers, and many contributors.</Copyright>
+    <PackageProjectUrl>https://snippy.ohreallymedia.com/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/StewartScottRogers/Snip</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);BundleReferencedProjectAssemblies</TargetsForTfmSpecificBuildOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <Target Name="BundleReferencedProjectAssemblies" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.ReferenceSourceTarget)' == 'ProjectReference' And '%(ReferenceCopyLocalPaths.Extension)' == '.dll'" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Api.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Api.UnitLibrary\Snip.Api.UnitLibrary.csproj" PrivateAssets="$(BundledProjectReferencesPrivateAssets)" />
+    <ProjectReference Include="..\..\..\CommandLine\Composition\Snip.Composition.UnitLibrary\Snip.Composition.UnitLibrary.csproj" PrivateAssets="$(BundledProjectReferencesPrivateAssets)" />
+  </ItemGroup>
+
+</Project>

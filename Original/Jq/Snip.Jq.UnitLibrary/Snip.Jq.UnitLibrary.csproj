@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Jq.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Jq.Options.UnitLibrary\Snip.Jq.Options.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Jq.Lexer.UnitLibrary\Snip.Jq.Lexer.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Jq.Parser.UnitLibrary\Snip.Jq.Parser.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Jq.Evaluator.UnitLibrary\Snip.Jq.Evaluator.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Jq.Builtins.Strings.UnitLibrary\Snip.Jq.Builtins.Strings.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Jq.Builtins.Math.UnitLibrary\Snip.Jq.Builtins.Math.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Jq.Builtins.Paths.UnitLibrary\Snip.Jq.Builtins.Paths.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Jq.Builtins.Dates.UnitLibrary\Snip.Jq.Builtins.Dates.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

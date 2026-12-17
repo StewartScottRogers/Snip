@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Bat.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Bat.Syntax.UnitLibrary\Snip.Bat.Syntax.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Bat.Themes.UnitLibrary\Snip.Bat.Themes.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Bat.Decorations.UnitLibrary\Snip.Bat.Decorations.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Bat.Paging.UnitLibrary\Snip.Bat.Paging.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

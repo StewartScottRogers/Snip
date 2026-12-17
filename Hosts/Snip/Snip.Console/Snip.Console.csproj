@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Drops onto PATH as snip / snip.exe. -->
+    <AssemblyName>snip</AssemblyName>
+    <RootNamespace>Snip.Console</RootNamespace>
+    <!-- Native AOT is the shipping configuration; dotnet build and dotnet test are unaffected (as Curl.Console). -->
+    <PublishAot Condition=" '$(PublishAot)' == '' ">true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <OptimizationPreference>Size</OptimizationPreference>
+  </PropertyGroup>
+
+  <!-- Packed as a .NET tool: `dnx Snippy.Snip` runs it, `dotnet tool install -g Snippy.Snip` puts `snip` on PATH. -->
+  <PropertyGroup>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>snip</ToolCommandName>
+    <RuntimeIdentifiers>win-x64;win-arm64;linux-x64;linux-arm64;osx-arm64;osx-x64</RuntimeIdentifiers>
+    <PackageId>Snippy.Snip</PackageId>
+    <Title>Snippy Snip command-line tool</Title>
+    <Description>Snip: one .NET command line for files and data - find (fd), search (ripgrep), fuzzy (fzf), duplicates (duff), disk (gdu), list (eza), view (bat), csv (csvkit), json (jq) and data (Miller) - ported to C# on the .NET base class library. The tool the Snippy cookbook teaches.</Description>
+    <PackageTags>cli; command-line; tool; fd; ripgrep; jq; csv; aot</PackageTags>
+    <Version>0.1.0</Version>
+    <Authors>Stewart Scott Rogers</Authors>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Copyright>Copyright (c) 2026, Stewart Scott Rogers, and many contributors.</Copyright>
+    <PackageProjectUrl>https://snippy.ohreallymedia.com/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/StewartScottRogers/Snip</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <!--
+    The Windows tool packages are managed, not native AOT (as Curl.Console): for a tool that holds an
+    executable, `dotnet tool install` puts a batch file on PATH, and cmd.exe would parse snip's arguments
+    again. UseAppHost=false makes it install a real snip.exe instead. Only `dotnet pack -r win-*` is affected;
+    `dotnet publish` still makes the native snip.exe the releases ship.
+  -->
+  <PropertyGroup Condition=" '$(_IsPacking)' == 'true' And $(RuntimeIdentifier.StartsWith('win-')) ">
+    <PublishAot>false</PublishAot>
+    <SelfContained>false</SelfContained>
+    <UseAppHost>false</UseAppHost>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <RollForward>Major</RollForward>
+    <AllowedReferenceRelatedFileExtensions>.none</AllowedReferenceRelatedFileExtensions>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Console.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\CommandLine\Cli\Snip.Cli.UnitLibrary\Snip.Cli.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\CommandLine\Composition\Snip.Composition.UnitLibrary\Snip.Composition.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

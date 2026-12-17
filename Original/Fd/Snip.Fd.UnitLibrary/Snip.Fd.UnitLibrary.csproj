@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Fd.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fd.Options.UnitLibrary\Snip.Fd.Options.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fd.Filters.UnitLibrary\Snip.Fd.Filters.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fd.Exec.UnitLibrary\Snip.Fd.Exec.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fd.Output.UnitLibrary\Snip.Fd.Output.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

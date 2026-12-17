@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Duff.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Duff.Grouping.UnitLibrary\Snip.Duff.Grouping.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Duff.Verification.UnitLibrary\Snip.Duff.Verification.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

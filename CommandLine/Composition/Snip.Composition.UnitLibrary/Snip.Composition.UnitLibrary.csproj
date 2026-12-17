@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Composition.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Original\Fd\Snip.Fd.UnitLibrary\Snip.Fd.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Original\Ripgrep\Snip.Ripgrep.UnitLibrary\Snip.Ripgrep.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Original\Fzf\Snip.Fzf.UnitLibrary\Snip.Fzf.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Original\Duff\Snip.Duff.UnitLibrary\Snip.Duff.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Original\Gdu\Snip.Gdu.UnitLibrary\Snip.Gdu.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Original\Eza\Snip.Eza.UnitLibrary\Snip.Eza.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Original\Bat\Snip.Bat.UnitLibrary\Snip.Bat.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Original\Csvkit\Snip.Csvkit.UnitLibrary\Snip.Csvkit.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Original\Jq\Snip.Jq.UnitLibrary\Snip.Jq.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Original\Miller\Snip.Miller.UnitLibrary\Snip.Miller.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Csvkit.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Csvcut.UnitLibrary\Snip.Csvkit.Csvcut.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Csvgrep.UnitLibrary\Snip.Csvkit.Csvgrep.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Csvsort.UnitLibrary\Snip.Csvkit.Csvsort.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Csvjoin.UnitLibrary\Snip.Csvkit.Csvjoin.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Csvstat.UnitLibrary\Snip.Csvkit.Csvstat.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Csvstack.UnitLibrary\Snip.Csvkit.Csvstack.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Csvlook.UnitLibrary\Snip.Csvkit.Csvlook.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Csvjson.UnitLibrary\Snip.Csvkit.Csvjson.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.In2csv.UnitLibrary\Snip.Csvkit.In2csv.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Csvformat.UnitLibrary\Snip.Csvkit.Csvformat.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Csvclean.UnitLibrary\Snip.Csvkit.Csvclean.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

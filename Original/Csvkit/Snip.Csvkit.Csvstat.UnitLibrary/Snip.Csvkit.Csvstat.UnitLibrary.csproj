@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Csvkit.Csvstat.UnitTests" />
+  </ItemGroup>
+
+</Project>
