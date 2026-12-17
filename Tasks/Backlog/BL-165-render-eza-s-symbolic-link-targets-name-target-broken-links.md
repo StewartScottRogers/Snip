@@ -1,5 +1,5 @@
 ---
-id: BL-136
+id: BL-165
 title: Render eza's symbolic link targets (name -> target, broken links, -F on the target) in Snip.Eza.Render.Names
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-136 — Render eza's symbolic link targets (name -> target, broken links, -F on the target) in Snip.Eza.Render.Names
+# BL-165 — Render eza's symbolic link targets (name -> target, broken links, -F on the target) in Snip.Eza.Render.Names
 
 ## Goal
 
