@@ -31,3 +31,4 @@ Filed by BL-026. Create the project with the new-project skill (registered in Sn
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: b0e3be59 7dc3be8c d32b0894.
