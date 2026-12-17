@@ -28,6 +28,8 @@ Snip is the tool the **Snippy** cookbook (https://snippy.ohreallymedia.com/) tea
 
 The versions each port is measured against are pinned in [`UpstreamVersions.json`](UpstreamVersions.json).
 
+<a href="https://stewartscottrogers.github.io/Snip/" target="_blank"><img src="https://github.com/StewartScottRogers/Snip/raw/gource/gource.gif" alt="Gource animation of Snip's commit history across every branch - click to watch in 4K, full screen" width="800"></a>
+
 ## Three ways in
 
 | Resource | What it is | Package |
@@ -43,12 +45,63 @@ dotnet build
 dotnet test --filter "TestCategory!=Integration"
 ```
 
-## How it is built
+### [▶ Watch in 4K, full screen](https://stewartscottrogers.github.io/Snip/)
 
-Snip is developed by a dark factory of parallel Claude Code lanes, set up like
-[Curl](https://github.com/StewartScottRogers/Curl). Every upstream is its own set of C# libraries
-under `Original/<Upstream>/` that never references another upstream (ADR-0004), so many lanes work at
-once. See [CLAUDE.md](CLAUDE.md) for the rules and
+*Every commit on every branch, human and AI, drawn by [Gource](https://gource.io) at
+3840 × 2160 and re-rendered after new commits, at most every three hours. The viewer plays
+the best quality your screen can show (4K or HD), with a 4K MP4 and a 4K still to
+download. Ctrl-click (⌘-click on a Mac) to open it in its own tab.*
+
+### Code coverage
+
+[![Code coverage: lines and branches covered across every production library - click for the full report](https://github.com/StewartScottRogers/Snip/raw/gource/coverage/badge.svg)](https://stewartscottrogers.github.io/Snip/coverage/)
+
+*Every production library is held to 100% line and branch coverage, cyclomatic complexity
+of at most 10 and a CRAP score of at most 30. The [full report](https://stewartscottrogers.github.io/Snip/coverage/)
+shows each library against those gates and every member that misses one. It is measured on
+Windows and regenerated on the same schedule as the video above.*
+
+### Integration tests
+
+[![Integration tests: passed out of run on each platform - click for the runs](https://github.com/StewartScottRogers/Snip/raw/gource/integration/badge.svg)](https://github.com/StewartScottRogers/Snip/actions/workflows/integration.yml?query=branch%3Awork%2Fdark-factory)
+
+*The tests marked `TestCategory("Integration")` touch the real disk, the OS or a pinned upstream
+binary. They run in CI on Windows, Linux and macOS in their own
+[Integration tests](.github/workflows/integration.yml) workflow, beside the fast tests' CI. The
+badge shows each platform's passed-out-of-run count for the latest finished run on `work/dark-factory`.*
+
+### [▦ Live task board](https://stewartscottrogers.github.io/Snip/board/)
+
+*The [live task board](https://stewartscottrogers.github.io/Snip/board/) shows every task by state
+and one card per dark factory lane, and refreshes itself every few minutes. The
+[gap dashboard](https://stewartscottrogers.github.io/Snip/gaps/) shows what each port still lacks
+against its pinned upstream.*
+
+## Built by a dark factory
+
+Snip is being written by a *dark factory*, set up like
+[Curl](https://github.com/StewartScottRogers/Curl): an unattended production line of Claude Code
+agents built for this one job, porting ten utilities, not a general-purpose coding bot.
+
+1. **Plan.** The work is decomposed into small tasks on the [task board](Tasks/README.md),
+   one Markdown file per task, each with dependencies and checkable acceptance criteria.
+2. **Run.** `RunDarkFactory.cmd` runs several lanes at once, each in its own git worktree. Each
+   lane takes the next ready task whose files no other lane is touching and hands it to a headless
+   Claude Code run that is not allowed to ask a question. Every upstream is its own set of
+   libraries under `Original/<Upstream>/` that never references another (ADR-0004), so lanes
+   rarely collide.
+3. **Specialise.** Each run uses agents shaped for a Snip port, in `.claude/agents`: a port
+   architect and implementer, a test writer, a build fixer, a code reviewer, a coverage auditor,
+   and a conformance auditor that checks options, exit codes and output bytes against the pinned
+   upstream binary.
+4. **Gate.** Nothing lands unless it builds with warnings as errors and holds every library to
+   100% line and branch coverage, cyclomatic complexity of at most 10 and a CRAP score of at
+   most 30.
+5. **Escalate.** Anything that needs a human decision is moved to `Blocked` with the question
+   written down, and the shift sounds an alarm until someone answers it.
+
+The lights stay off; a person sets direction and answers blocked questions. See
+[CLAUDE.md](CLAUDE.md) for the rules and
 [Documentation/Planning/Decisions](Documentation/Planning/Decisions/README.md) for the decisions.
 
 ## Licence
