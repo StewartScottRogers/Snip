@@ -51,3 +51,4 @@ as one line.
 | [0036](ADR-0036-ripgrep-flags-parse-into-one-settings-record-with-raw-part-values.md) | ripgrep's flags parse into one immutable settings record, keeping part-specific values raw | Accepted | 2026-12-17 |
 | [0037](ADR-0037-ripgrep-searcher-reads-in-64-kib-buffers-and-transcodes-with-net-encodings.md) | ripgrep's searcher reads in 64 KiB buffers and transcodes with .NET's encodings | Accepted | 2026-12-17 |
 | [0038](ADR-0038-duff-verification-takes-its-own-file-record-and-an-opener-seam.md) | duff's verification and report take their own file record and a file-opener seam | Accepted | 2026-12-17 |
+| [0039](ADR-0039-ripgrep-pre-and-search-zip-run-behind-a-child-process-seam.md) | ripgrep's --pre and -z run behind a child process seam in Snip.Ripgrep.Searcher | Accepted | 2026-12-17 |
