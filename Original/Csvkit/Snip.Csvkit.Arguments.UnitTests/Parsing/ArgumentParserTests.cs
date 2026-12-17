@@ -11,7 +11,7 @@ namespace Snip.Csvkit.Arguments.UnitTests.Parsing;
 [TestClass]
 public sealed class ArgumentParserTests
 {
-    private const string Usage80 =
+    private static readonly string Usage80 =
         """
         usage: csvcut [-h] [-d DELIMITER] [-t] [-q QUOTECHAR] [-u {0,1,2,3}] [-b]
                       [-p ESCAPECHAR] [-z FIELD_SIZE_LIMIT] [-e ENCODING] [-S] [-H]
@@ -19,9 +19,9 @@ public sealed class ArgumentParserTests
                       [-c COLUMNS] [-C NOT_COLUMNS] [-x]
                       [FILE]
 
-        """;
+        """.ReplaceLineEndings("\n");
 
-    private const string Help80 =
+    private static readonly string Help80 =
         """
         usage: csvcut [-h] [-d DELIMITER] [-t] [-q QUOTECHAR] [-u {0,1,2,3}] [-b]
                       [-p ESCAPECHAR] [-z FIELD_SIZE_LIMIT] [-e ENCODING] [-S] [-H]
@@ -90,9 +90,9 @@ public sealed class ArgumentParserTests
           -x, --delete-empty-rows
                                 After cutting, delete rows which are completely empty.
 
-        """;
+        """.ReplaceLineEndings("\n");
 
-    private const string Help40 =
+    private static readonly string Help40 =
         """
         usage: csvcut [-h] [-d DELIMITER] [-t]
                       [-q QUOTECHAR]
@@ -231,7 +231,7 @@ public sealed class ArgumentParserTests
                           are completely
                           empty.
 
-        """;
+        """.ReplaceLineEndings("\n");
 
     [TestMethod]
     [DataRow(new[] { "--bogus" }, "unrecognized arguments: --bogus", DisplayName = "unknown option")]
