@@ -1,4 +1,4 @@
-# ADR-0066: eza's --color-scale shades in Oklab as measured
+# ADR-0068: eza's --color-scale shades in Oklab as measured
 
 - Status: Accepted
 - Date: 2026-12-17

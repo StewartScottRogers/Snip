@@ -9,7 +9,7 @@ namespace Snip.Eza.Render.Colours.Scale;
 /// <param name="minimumLuminance">The gradient's starting lightness, from <see cref="MinimumLuminance.FromVariable"/>.</param>
 /// <param name="scheme">The colours <c>LS_COLORS</c> and <c>EZA_COLORS</c> laid over the default theme.</param>
 /// <remarks>
-/// Measured on eza 0.23.5 (ADR-0066). A value's position is <c>(value - smallest) / (largest - smallest)</c> over the listing, or 1
+/// Measured on eza 0.23.5 (ADR-0068). A value's position is <c>(value - smallest) / (largest - smallest)</c> over the listing, or 1
 /// when every value is the same. Size, gradient: the whole cell, number and unit, takes the magnitude's number key (<c>nb</c> to
 /// <c>nt</c>) shaded. Size, fixed: the number takes its number key and the unit its unit key (<c>ub</c> to <c>ut</c>) when a colour
 /// variable set that key, and otherwise <c>1;32</c> and <c>32</c>. Age, gradient: the date takes <c>da</c> shaded, 1 for the newest.

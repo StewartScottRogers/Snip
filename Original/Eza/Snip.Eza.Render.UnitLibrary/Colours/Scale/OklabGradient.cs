@@ -4,7 +4,7 @@ using Snip.Eza.Render.Colours.Theme;
 
 namespace Snip.Eza.Render.Colours.Scale;
 
-/// <summary>Shades a style's foreground for <c>--color-scale-mode=gradient</c>, as eza 0.23.5 does (ADR-0066).</summary>
+/// <summary>Shades a style's foreground for <c>--color-scale-mode=gradient</c>, as eza 0.23.5 does (ADR-0068).</summary>
 /// <remarks>
 /// Worked out from the pinned binary's output: the foreground's colour is read as linear RGB, taken to Oklab, given the lightness
 /// <c>min + (1 - min) * e^(-4 * (1 - position))</c> clamped to 0..1 with its <c>a</c> and <c>b</c> kept, and taken back to sRGB
