@@ -31,3 +31,4 @@ Filed by BL-026. Numbers: a literal keeps its canonical text; a computed double 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 4c903259 941dd15f d32b0894.
