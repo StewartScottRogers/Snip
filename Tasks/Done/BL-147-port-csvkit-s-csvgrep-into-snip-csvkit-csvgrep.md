@@ -31,7 +31,7 @@ Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), 
 - Source read: csvkit 2.2.0 `csvkit/utilities/csvgrep.py` and `csvkit/grep.py` (MIT), CPython 3.14 `Lib/re/_parser.py` and `argparse.FileType` (PSF), recorded in the library's CLAUDE.md.
 - Entry point for BL-156: `CsvgrepTool.Run(arguments, standardInput, standardOutput, standardError)` (and an overload taking `CsvkitToolEnvironment`), returning the exit code.
 - Built on the existing csvkit layers: `CommonOptions`, `CommonArguments`, `ColumnSelection`, `ColumnNameListing`, `CsvkitExceptionHandler` (Arguments) and `AgateCsvWriter` (Agate); no change to them.
-- `-r` is CPython re: `PythonRegex` checks the pattern as `_parser.py` does (message and position, PatternError, exit 1) and translates it to .NET (ADR-0117). What still differs is filed as BL-258.
+- `-r` is CPython re: `PythonRegex` checks the pattern as `_parser.py` does (message and position, PatternError, exit 1) and translates it to .NET (ADR-0117). What still differs is filed as BL-261.
 - Default taken: `-f` is read as UTF-8, CPython 3.14's encoding on Linux and macOS (Windows would use the ANSI code page); `-f` is opened right after parsing, so an open error is argparse's `argument -f/--file: can't open ...` (exit 2), even with `-n`.
 - Measured: 183 unit tests; Measure-CodeQuality for Snip.Csvkit.Csvgrep.UnitLibrary: line 100%, branch 100%, worst CRAP 10, 0 failing members. Solution build clean and fast tests green.
 - Platform: tests use in-memory files through the OpenFile seam; the directory case uses a temporary directory it creates and deletes, and pins the path through `repr`, so it holds on every OS. No csvkit binary exists (ADR-0066), so no differential case was added; BL-157 owns those.

@@ -1,5 +1,5 @@
 ---
-id: BL-258
+id: BL-261
 title: Close csvgrep's Python re gaps: \N{name}, fixed-width look-behind and code point positions
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-258 — Close csvgrep's Python re gaps: \N{name}, fixed-width look-behind and code point positions
+# BL-261 — Close csvgrep's Python re gaps: \N{name}, fixed-width look-behind and code point positions
 
 ## Goal
 

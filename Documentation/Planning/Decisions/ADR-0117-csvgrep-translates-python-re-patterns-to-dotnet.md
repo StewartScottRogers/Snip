@@ -37,7 +37,7 @@ regular expression engine, and no package may be added.
   `argument -f/--file: can't open ...` with exit 2, and read as UTF-8, the encoding CPython 3.14
   uses on Linux and macOS, where csvkit is mostly run.
 
-## Known differences, filed as BL-258
+## Known differences, filed as BL-261
 
 `\N{name}` (no Unicode name table in the BCL yet: it reports that snip does not read it); the
 fixed-width look-behind check; positions counted in UTF-16 units after an astral character;
