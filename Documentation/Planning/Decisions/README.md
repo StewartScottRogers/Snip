@@ -106,3 +106,4 @@ as one line.
 | [0090](ADR-0090-agates-timedelta-ports-pytimeparse-1-1-10.md) | agate's TimeDelta ports pytimeparse 1.1.10's parse | Accepted | 2026-12-17 |
 | [0091](ADR-0091-csvkit-tools-open-their-input-in-snip-csvkit-arguments-input.md) | csvkit tools open their input in Snip.Csvkit.Arguments' Input layer | Accepted | 2026-12-17 |
 | [0092](ADR-0092-agates-date-parsing-ports-parsedatetime-2-6-under-apache-2-0.md) | agate's date parsing ports parsedatetime 2.6, under Apache-2.0 | Accepted | 2026-12-17 |
+| [0086](ADR-0086-miller-arithmetic-functions-are-ported-as-disposition-tables.md) | Miller's arithmetic functions are ported as its own disposition tables | Accepted | 2026-12-17 |
