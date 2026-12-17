@@ -1,5 +1,5 @@
 ---
-id: BL-251
+id: BL-257
 title: Port Miller's box output and input and fixed-width PPRINT input into Snip.Miller.Formats
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-251 — Port Miller's box output and input and fixed-width PPRINT input into Snip.Miller.Formats
+# BL-257 — Port Miller's box output and input and fixed-width PPRINT input into Snip.Miller.Formats
 
 ## Goal
 

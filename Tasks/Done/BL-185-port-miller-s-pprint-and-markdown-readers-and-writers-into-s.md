@@ -32,7 +32,7 @@ Split from BL-168. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 - Default taken: plain PPRINT input has its own small row reader rather than waiting for BL-181's CSV-lite reader (in Doing in another lane); the file name in the mismatch error comes from `TableReaderOptions.FileName`, since `IRecordReader` carries none.
 - Widths are terminal columns (wide CJK and emoji count two); measured: `é中` pads as three columns. The width table is copied from Snip.Bat, since ADR-0004 forbids the reference.
 - Measured with mlr 6.24.0: Markdown's `| ---: |` separator line is not skipped on input (upstream's regex has no `:`); barred output shows empty values blank, not `-`; `--ho` applies to PPRINT output.
-- Box format and `--fixed`/`--fw` input filed as BL-251.
+- Box format and `--fixed`/`--fw` input filed as BL-257.
 - Measure-CodeQuality.ps1 -Library Snip.Miller.Formats.UnitLibrary: 0 failing members (100% line and branch). Tests use in-memory strings only, so they are platform-neutral; CI on Linux and macOS is covered by that.
 
 ## Log
