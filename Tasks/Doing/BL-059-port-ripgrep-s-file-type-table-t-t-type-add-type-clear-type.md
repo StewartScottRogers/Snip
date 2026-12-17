@@ -31,3 +31,4 @@ Measured in Documentation/Product/Upstreams/Ripgrep.md: `rg --type-list` prints 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 7ca90557 9ccd73c4 5970ef41.
