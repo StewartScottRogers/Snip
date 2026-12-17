@@ -1,0 +1,284 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Text;
+
+namespace Snip.Miller.Dsl.Functions.CollectionsFunctions;
+
+/// <summary>
+/// Reads JSON text into a Miller value as mlr 6.24.0's <c>json_parse</c> does (Go's streaming decoder): the
+/// first JSON value is read and anything after it is ignored (<c>"1 2"</c> gives 1, <c>"0x1F"</c> gives 0);
+/// numbers are inferred as Miller infers field text, strings are never inferred, and <c>null</c> is JSON null.
+/// </summary>
+internal sealed class MillerJsonDecoder
+{
+    private const int MaximumDepth = 10000;
+    private const string Whitespace = " \t\n\r";
+    private const string WordStarts = "tfn";
+    private const string EscapeLetters = "\"\\/bfnrt";
+    private const string EscapedCharacters = "\"\\/\b\f\n\r\t";
+
+    private static readonly string[] Words = ["true", "false", "null"];
+    private static readonly MillerValue[] WordValues = [MillerValue.True, MillerValue.False, MillerValue.Null];
+
+    private readonly string text;
+    private int position;
+
+    private MillerJsonDecoder(string text) => this.text = text;
+
+    /// <summary>Decodes the first JSON value in <paramref name="text"/>.</summary>
+    /// <param name="text">The JSON text.</param>
+    /// <returns>The value, or <see cref="MillerValue.Error"/> when the text does not start with a whole JSON value.</returns>
+    public static MillerValue Decode(string text) => new MillerJsonDecoder(text).ReadValue(0) ?? MillerValue.Error;
+
+    /// <summary>Tells whether <paramref name="text"/> is exactly one JSON number.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns><see langword="true"/> when the whole text is a JSON number.</returns>
+    public static bool IsJsonNumber(string text)
+    {
+        MillerJsonDecoder decoder = new(text);
+        return decoder.ReadNumber() is not null && decoder.position == text.Length;
+    }
+
+    private MillerValue? ReadValue(int depth)
+    {
+        this.SkipWhitespace();
+        if (!this.CanReadValue(depth))
+        {
+            return null;
+        }
+
+        char first = this.text[this.position];
+        if (first == '{')
+        {
+            return this.ReadObject(depth + 1);
+        }
+
+        if (first == '[')
+        {
+            return this.ReadArray(depth + 1);
+        }
+
+        return first == '"' ? this.ReadStringValue() : this.ReadWordOrNumber(first);
+    }
+
+    private bool CanReadValue(int depth) =>
+        this.position < this.text.Length && depth <= MaximumDepth && RuntimeHelpers.TryEnsureSufficientExecutionStack();
+
+    private MillerValue? ReadStringValue()
+    {
+        string? value = this.ReadString();
+        return value is null ? null : MillerValue.FromString(value);
+    }
+
+    private MillerValue? ReadWordOrNumber(char first)
+    {
+        int index = WordStarts.IndexOf(first, StringComparison.Ordinal);
+        return index < 0 ? this.ReadNumber() : this.ReadWord(Words[index], WordValues[index]);
+    }
+
+    private MillerValue? ReadObject(int depth)
+    {
+        this.position++;
+        MillerMap map = new();
+        if (this.AcceptAfterWhitespace('}'))
+        {
+            return MillerValue.FromMap(map);
+        }
+
+        do
+        {
+            if (!this.ReadMember(map, depth))
+            {
+                return null;
+            }
+        }
+        while (this.AcceptAfterWhitespace(','));
+
+        return this.AcceptAfterWhitespace('}') ? MillerValue.FromMap(map) : null;
+    }
+
+    private bool ReadMember(MillerMap map, int depth)
+    {
+        this.SkipWhitespace();
+        string? key = this.Peek('"') ? this.ReadString() : null;
+        if (key is null || !this.AcceptAfterWhitespace(':'))
+        {
+            return false;
+        }
+
+        MillerValue? value = this.ReadValue(depth);
+        if (value is null)
+        {
+            return false;
+        }
+
+        map.Put(key, value);
+        return true;
+    }
+
+    private MillerValue? ReadArray(int depth)
+    {
+        this.position++;
+        List<MillerValue> elements = [];
+        if (this.AcceptAfterWhitespace(']'))
+        {
+            return MillerValue.FromArray(elements);
+        }
+
+        do
+        {
+            MillerValue? element = this.ReadValue(depth);
+            if (element is null)
+            {
+                return null;
+            }
+
+            elements.Add(element);
+        }
+        while (this.AcceptAfterWhitespace(','));
+
+        return this.AcceptAfterWhitespace(']') ? MillerValue.FromArray(elements) : null;
+    }
+
+    private string? ReadString()
+    {
+        this.position++;
+        StringBuilder value = new();
+        while (this.position < this.text.Length)
+        {
+            char character = this.text[this.position++];
+            if (character == '"')
+            {
+                return value.ToString();
+            }
+
+            if (!this.TryAppendCharacter(value, character))
+            {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    private bool TryAppendCharacter(StringBuilder value, char character)
+    {
+        if (character < ' ')
+        {
+            return false;
+        }
+
+        if (character == '\\')
+        {
+            return this.TryReadEscape(value);
+        }
+
+        value.Append(character);
+        return true;
+    }
+
+    private bool TryReadEscape(StringBuilder value)
+    {
+        if (this.position >= this.text.Length)
+        {
+            return false;
+        }
+
+        char escape = this.text[this.position++];
+        int index = EscapeLetters.IndexOf(escape, StringComparison.Ordinal);
+        if (index >= 0)
+        {
+            value.Append(EscapedCharacters[index]);
+            return true;
+        }
+
+        return escape == 'u' && this.TryReadHexEscape(value);
+    }
+
+    private bool TryReadHexEscape(StringBuilder value)
+    {
+        if (this.position + 4 > this.text.Length
+            || !ushort.TryParse(this.text.AsSpan(this.position, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ushort code))
+        {
+            return false;
+        }
+
+        this.position += 4;
+        value.Append((char)code);
+        return true;
+    }
+
+    private MillerValue? ReadWord(string word, MillerValue value)
+    {
+        if (string.CompareOrdinal(this.text, this.position, word, 0, word.Length) != 0)
+        {
+            return null;
+        }
+
+        this.position += word.Length;
+        return value;
+    }
+
+    private MillerValue? ReadNumber()
+    {
+        int start = this.position;
+        this.Accept('-');
+        if (!this.ReadIntegerPart() || (this.Accept('.') && !this.ReadDigits()) || !this.ReadExponent())
+        {
+            return null;
+        }
+
+        return MillerValue.InferFromText(this.text[start..this.position]);
+    }
+
+    private bool ReadIntegerPart() => this.Accept('0') || this.ReadDigits();
+
+    private bool ReadExponent()
+    {
+        if (!this.Accept('e') && !this.Accept('E'))
+        {
+            return true;
+        }
+
+        _ = this.Accept('+') || this.Accept('-');
+        return this.ReadDigits();
+    }
+
+    private bool ReadDigits()
+    {
+        int start = this.position;
+        while (this.position < this.text.Length && char.IsAsciiDigit(this.text[this.position]))
+        {
+            this.position++;
+        }
+
+        return this.position > start;
+    }
+
+    private bool AcceptAfterWhitespace(char wanted)
+    {
+        this.SkipWhitespace();
+        return this.Accept(wanted);
+    }
+
+    private bool Accept(char wanted)
+    {
+        if (!this.Peek(wanted))
+        {
+            return false;
+        }
+
+        this.position++;
+        return true;
+    }
+
+    private bool Peek(char wanted) => this.position < this.text.Length && this.text[this.position] == wanted;
+
+    private void SkipWhitespace()
+    {
+        while (this.position < this.text.Length && Whitespace.Contains(this.text[this.position], StringComparison.Ordinal))
+        {
+            this.position++;
+        }
+    }
+}
