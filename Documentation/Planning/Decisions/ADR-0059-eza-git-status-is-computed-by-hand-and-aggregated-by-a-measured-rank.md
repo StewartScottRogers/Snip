@@ -1,4 +1,4 @@
-# ADR-0054 — eza's --git status is computed by hand from HEAD, the index and the working tree, and directories take a measured rank
+# ADR-0059 — eza's --git status is computed by hand from HEAD, the index and the working tree, and directories take a measured rank
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
