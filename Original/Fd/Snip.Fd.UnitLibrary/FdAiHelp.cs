@@ -27,6 +27,10 @@ internal static class FdAiHelp
           The last occurrence wins.
         - `--changed-before <date|dur>` (aliases `--change-older-than`, `--older`): keep only
           entries modified before this time; the same values. The last occurrence wins.
+        - `-o`, `--owner <user:group>` (Linux and macOS only, as in fd): keep only entries owned by
+          this user and/or group - `user`, `:group` or `user:group`, each a name or a numeric id,
+          `!` before either to require a different owner. Symbolic links are checked themselves,
+          not their targets. The last occurrence wins. On Windows `-o` is an unknown argument (exit 2).
         - `-a`, `--absolute-path`: print absolute paths.
         - `-0`, `--print0`: end each result with NUL instead of a newline.
         - `-j`, `--threads <num>`: accepted and checked as fd checks it (at least 1); the search

@@ -220,9 +220,7 @@ public sealed class FdCommandLineParserTests
     [TestMethod]
     [DataRow("--size", new[] { "--size", "+1k" })]
     [DataRow("--quiet", new[] { "--quiet" })]
-    [DataRow("--owner", new[] { "--owner=root" })]
     [DataRow("-q", new[] { "-Hq" })]
-    [DataRow("-o", new[] { "-o", "root" })]
     public void Parse_UnportedFdOption_ReportsNotYetPorted(string shown, string[] arguments)
     {
         AssertError($"snip find: option '{shown}' is not yet ported from fd.\n", 2, arguments);

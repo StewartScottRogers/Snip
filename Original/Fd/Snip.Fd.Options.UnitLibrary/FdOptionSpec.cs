@@ -1,3 +1,5 @@
+using Snip.Fd.Filters;
+
 namespace Snip.Fd.Options;
 
 /// <summary>One option of the ported slice: its names, how it takes values and what it sets.</summary>
@@ -5,13 +7,13 @@ namespace Snip.Fd.Options;
 /// <param name="Short">The short name, or <c>\0</c> for an option with none.</param>
 /// <param name="Kind">How it takes values.</param>
 /// <param name="UsageToken">How clap names it in usage lines and errors, e.g. <c>--type &lt;filetype&gt;</c>.</param>
-/// <param name="Apply">Sets the option's values on the options.</param>
+/// <param name="Apply">Sets the option's values on the options; the account lookup resolves an <c>--owner</c> name.</param>
 internal sealed record FdOptionSpec(
     string Long,
     char Short,
     FdOptionKind Kind,
     string UsageToken,
-    Func<FdOptions, IReadOnlyList<string>, FdOptions> Apply)
+    Func<FdOptions, IReadOnlyList<string>, IAccountLookup, FdOptions> Apply)
 {
     /// <summary>Whether a repeat moves the option to the end of the used options, as clap's overriding actions do.</summary>
     public bool MovesOnRepeat => Kind is FdOptionKind.Flag or FdOptionKind.SingleValue;

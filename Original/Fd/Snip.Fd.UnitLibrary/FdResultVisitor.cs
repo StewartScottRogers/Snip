@@ -15,10 +15,12 @@ namespace Snip.Fd;
 internal sealed class FdResultVisitor(EntryFilter filter, FdResultFormatter formatter, FdEntryInspector inspector, bool readsDetails, bool readsLastWriteTime, TextWriter output)
     : IWalkVisitor
 {
+    private readonly bool readsOwner = filter.Owner is not null;
+
     /// <inheritdoc/>
     public WalkAction VisitEntry(WalkEntry entry)
     {
-        if (filter.IsMatch(inspector.Describe(entry, readsDetails, readsLastWriteTime)))
+        if (filter.IsMatch(inspector.Describe(entry, readsDetails, readsLastWriteTime, readsOwner)))
         {
             output.Write(formatter.FormatResult(entry.Path, entry.IsDirectory));
         }

@@ -1,10 +1,13 @@
+using Snip.Fd.Filters;
+
 namespace Snip.Fd.Options;
 
 /// <summary>Reads one fd command line argument by argument, as clap's parser walks it.</summary>
 /// <param name="arguments">The arguments.</param>
 /// <param name="programName">The program name for usage lines.</param>
 /// <param name="unix">Whether fd was built for Unix.</param>
-internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, string programName, bool unix)
+/// <param name="accounts">Resolves a user or group name given to <c>--owner</c>.</param>
+internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, string programName, bool unix, IAccountLookup accounts)
 {
     private const string CommandTerminator = ";";
 
@@ -96,7 +99,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
         int equals = body.IndexOf('=', StringComparison.Ordinal);
         string name = equals < 0 ? body : body[..equals];
         string? attached = equals < 0 ? null : body[(equals + 1)..];
-        FdOptionSpec spec = FdOptionCatalogue.FindLong(name) ?? throw UnknownLong(name);
+        FdOptionSpec spec = FdOptionCatalogue.FindLong(name, unix) ?? throw UnknownLong(name);
         if (spec.Kind == FdOptionKind.Flag && attached is not null)
         {
             throw FdUsageErrors.UnexpectedValue(programName, spec, attached);
@@ -109,7 +112,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
     {
         for (int position = 1; position < argument.Length; position++)
         {
-            FdOptionSpec spec = FdOptionCatalogue.FindShort(argument[position]) ?? throw UnknownShort(argument[position]);
+            FdOptionSpec spec = FdOptionCatalogue.FindShort(argument[position], unix) ?? throw UnknownShort(argument[position]);
             if (spec.Kind != FdOptionKind.Flag)
             {
                 string rest = argument[(position + 1)..];
@@ -130,7 +133,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
             FdOptionKind.Command => TakeCommand(spec),
             _ => [TakeValue(spec)],
         };
-        _options = spec.Apply(_options, values);
+        _options = spec.Apply(_options, values, accounts);
         _used.Use(spec.UsageToken, spec.MovesOnRepeat);
     }
 

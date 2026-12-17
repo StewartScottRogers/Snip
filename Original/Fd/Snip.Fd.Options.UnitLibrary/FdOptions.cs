@@ -1,3 +1,5 @@
+using Snip.Fd.Filters;
+
 namespace Snip.Fd.Options;
 
 /// <summary>An fd command line of the first slice, parsed: what fd 10.5.2 would search for and how.</summary>
@@ -59,4 +61,10 @@ public sealed record FdOptions
     /// every occurrence in the order given; fd uses the last.
     /// </summary>
     public IReadOnlyList<string> ChangedBefore { get; init; } = [];
+
+    /// <summary>
+    /// <c>-o</c>/<c>--owner</c> (Unix only): the owner an entry must have; the last value given wins, though fd
+    /// refuses an invalid earlier one. <see langword="null"/> when not given, or given <c>""</c> or <c>":"</c>, which check nothing.
+    /// </summary>
+    public OwnerFilter? Owner { get; init; }
 }

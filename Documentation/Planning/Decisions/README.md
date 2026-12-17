@@ -40,3 +40,4 @@ as one line.
 | [0025](ADR-0025-fd-exec-real-processes-output-buffering-and-batch-limit.md) | fd --exec commands run as real processes, parallel -x output is written whole, and -X batches split at fd's measured command-line limit | Accepted | 2026-12-17 |
 | [0026](ADR-0026-snip-find-prints-fds-regex-parse-errors.md) | snip find prints fd 10.5.2's regex parse error text | Accepted | 2026-12-17 |
 | [0027](ADR-0027-fd-exec-batch-batch-size-and-threads-options.md) | fd --exec-batch, --batch-size and --threads parse as fd 10.5.2 clap rules do | Accepted | 2026-12-17 |
+| [0028](ADR-0028-fd-owner-option-parsed-by-clap-and-read-through-lstat.md) | fd's -o/--owner is parsed at the command line and owner ids are read through the runtime's lstat shim | Accepted | 2026-12-17 |

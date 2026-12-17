@@ -1,3 +1,5 @@
+using Snip.Fd.Filters;
+
 namespace Snip.Fd.Options;
 
 /// <summary>
@@ -13,18 +15,27 @@ public static class FdCommandLineParser
     public static FdParseResult Parse(IReadOnlyList<string> arguments, string programName) =>
         Parse(arguments, programName, !OperatingSystem.IsWindows());
 
-    /// <summary>Parses <paramref name="arguments"/> as fd built for Unix or for Windows would.</summary>
+    /// <summary>Parses <paramref name="arguments"/> as fd built for Unix or for Windows would, resolving owner names through the C library.</summary>
     /// <param name="arguments">The arguments after the command name.</param>
     /// <param name="programName">The program name clap's usage line shows.</param>
     /// <param name="unix">Whether to parse as fd built for Unix, which knows <c>--owner</c>.</param>
     /// <returns>The options, or the error text and exit code.</returns>
-    internal static FdParseResult Parse(IReadOnlyList<string> arguments, string programName, bool unix)
+    internal static FdParseResult Parse(IReadOnlyList<string> arguments, string programName, bool unix) =>
+        Parse(arguments, programName, unix, new UnixAccountLookup());
+
+    /// <summary>Parses <paramref name="arguments"/> as fd built for Unix or for Windows would.</summary>
+    /// <param name="arguments">The arguments after the command name.</param>
+    /// <param name="programName">The program name clap's usage line shows.</param>
+    /// <param name="unix">Whether to parse as fd built for Unix, which knows <c>--owner</c>.</param>
+    /// <param name="accounts">Resolves a user or group name given to <c>--owner</c>.</param>
+    /// <returns>The options, or the error text and exit code.</returns>
+    internal static FdParseResult Parse(IReadOnlyList<string> arguments, string programName, bool unix, IAccountLookup accounts)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(programName);
         try
         {
-            return FdParseResult.Success(new FdCommandLineReader(arguments, programName, unix).ReadAll());
+            return FdParseResult.Success(new FdCommandLineReader(arguments, programName, unix, accounts).ReadAll());
         }
         catch (FdCommandLineException error)
         {

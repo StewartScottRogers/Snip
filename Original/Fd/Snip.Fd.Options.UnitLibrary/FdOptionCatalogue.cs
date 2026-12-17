@@ -26,20 +26,21 @@ internal static class FdOptionCatalogue
     /// <summary>The ported options.</summary>
     public static IReadOnlyList<FdOptionSpec> Slice { get; } =
     [
-        new("hidden", 'H', FdOptionKind.Flag, "--hidden", (o, _) => o with { Hidden = true }),
-        new("no-ignore", 'I', FdOptionKind.Flag, "--no-ignore", (o, _) => o with { NoIgnore = true }),
-        new("glob", 'g', FdOptionKind.Flag, "--glob", (o, _) => o with { Glob = true }),
-        new("absolute-path", 'a', FdOptionKind.Flag, "--absolute-path", (o, _) => o with { AbsolutePath = true }),
-        new("print0", '0', FdOptionKind.Flag, "--print0", (o, _) => o with { NullSeparator = true }),
-        new("max-depth", 'd', FdOptionKind.SingleValue, DepthUsage, (o, v) => o with { MaxDepth = UnsignedValueParser.Parse(v[0], DepthUsage) }),
-        new("type", 't', FdOptionKind.AppendedValue, TypeUsage, (o, v) => o with { FileTypes = [.. o.FileTypes, FileTypeValueParser.Parse(v[0])] }),
-        new("extension", 'e', FdOptionKind.AppendedValue, "--extension <ext>", (o, v) => o with { Extensions = [.. o.Extensions, v[0]] }),
-        new("exec", 'x', FdOptionKind.Command, ExecUsage, (o, v) => o with { ExecCommands = [.. o.ExecCommands, v] }),
-        new("exec-batch", 'X', FdOptionKind.Command, ExecBatchUsage, (o, v) => o with { ExecBatchCommands = [.. o.ExecBatchCommands, v] }),
-        new("batch-size", '\0', FdOptionKind.SingleValue, BatchSizeUsage, (o, v) => o with { BatchSize = UnsignedValueParser.Parse(v[0], BatchSizeUsage) }),
-        new("threads", 'j', FdOptionKind.SingleValue, ThreadsUsage, (o, v) => o with { Threads = UnsignedValueParser.ParseNonZero(v[0], ThreadsUsage) }),
-        new("changed-within", '\0', FdOptionKind.SingleValue, ChangedWithinUsage, (o, v) => o with { ChangedWithin = [.. o.ChangedWithin, v[0]] }),
-        new("changed-before", '\0', FdOptionKind.SingleValue, ChangedBeforeUsage, (o, v) => o with { ChangedBefore = [.. o.ChangedBefore, v[0]] }),
+        new("hidden", 'H', FdOptionKind.Flag, "--hidden", (o, _, _) => o with { Hidden = true }),
+        new("no-ignore", 'I', FdOptionKind.Flag, "--no-ignore", (o, _, _) => o with { NoIgnore = true }),
+        new("glob", 'g', FdOptionKind.Flag, "--glob", (o, _, _) => o with { Glob = true }),
+        new("absolute-path", 'a', FdOptionKind.Flag, "--absolute-path", (o, _, _) => o with { AbsolutePath = true }),
+        new("print0", '0', FdOptionKind.Flag, "--print0", (o, _, _) => o with { NullSeparator = true }),
+        new("max-depth", 'd', FdOptionKind.SingleValue, DepthUsage, (o, v, _) => o with { MaxDepth = UnsignedValueParser.Parse(v[0], DepthUsage) }),
+        new("type", 't', FdOptionKind.AppendedValue, TypeUsage, (o, v, _) => o with { FileTypes = [.. o.FileTypes, FileTypeValueParser.Parse(v[0])] }),
+        new("extension", 'e', FdOptionKind.AppendedValue, "--extension <ext>", (o, v, _) => o with { Extensions = [.. o.Extensions, v[0]] }),
+        new("exec", 'x', FdOptionKind.Command, ExecUsage, (o, v, _) => o with { ExecCommands = [.. o.ExecCommands, v] }),
+        new("exec-batch", 'X', FdOptionKind.Command, ExecBatchUsage, (o, v, _) => o with { ExecBatchCommands = [.. o.ExecBatchCommands, v] }),
+        new("batch-size", '\0', FdOptionKind.SingleValue, BatchSizeUsage, (o, v, _) => o with { BatchSize = UnsignedValueParser.Parse(v[0], BatchSizeUsage) }),
+        new("threads", 'j', FdOptionKind.SingleValue, ThreadsUsage, (o, v, _) => o with { Threads = UnsignedValueParser.ParseNonZero(v[0], ThreadsUsage) }),
+        new("changed-within", '\0', FdOptionKind.SingleValue, ChangedWithinUsage, (o, v, _) => o with { ChangedWithin = [.. o.ChangedWithin, v[0]] }),
+        new("changed-before", '\0', FdOptionKind.SingleValue, ChangedBeforeUsage, (o, v, _) => o with { ChangedBefore = [.. o.ChangedBefore, v[0]] }),
+        new("owner", UnixOnlyShortName, FdOptionKind.SingleValue, OwnerValueParser.OwnerUsage, (o, v, accounts) => o with { Owner = OwnerValueParser.Parse(v[0], accounts) }),
     ];
 
     /// <summary>
@@ -64,7 +65,7 @@ internal static class FdOptionCatalogue
         new("changed-within", ChangedWithinUsage), new("change-newer-than", ChangedWithinUsage),
         new("newer", ChangedWithinUsage), new("changed-after", ChangedWithinUsage),
         new("changed-before", ChangedBeforeUsage), new("change-older-than", ChangedBeforeUsage),
-        new("older", ChangedBeforeUsage), new("owner", "--owner <user:group>"), new("format", "--format <fmt>"),
+        new("older", ChangedBeforeUsage), new("owner", OwnerValueParser.OwnerUsage), new("format", "--format <fmt>"),
         new("exec", ExecUsage), new("exec-batch", ExecBatchUsage), new("batch-size", BatchSizeUsage),
         new("ignore-file", "--ignore-file <path>"), new("color", "--color <when>"), new("hyperlink", "--hyperlink[=<when>]"),
         new("hyper", "--hyperlink[=<when>]"), new("ignore-contain", "--ignore-contain <name>"),
@@ -87,17 +88,20 @@ internal static class FdOptionCatalogue
 
     /// <summary>Finds a ported option by long name or by an alias, a name fd gives the same usage token.</summary>
     /// <param name="name">The long name without <c>--</c>.</param>
+    /// <param name="unix">Whether fd was built for Unix; otherwise <c>--owner</c> is not found.</param>
     /// <returns>The option, or <see langword="null"/>.</returns>
-    public static FdOptionSpec? FindLong(string name)
+    public static FdOptionSpec? FindLong(string name, bool unix)
     {
-        string? usage = UpstreamLongNames.FirstOrDefault(pair => pair.Key == name).Value;
-        return Slice.FirstOrDefault(spec => spec.Long == name || spec.UsageToken == usage);
+        string? usage = LongNamesFor(unix).FirstOrDefault(pair => pair.Key == name).Value;
+        return Slice.FirstOrDefault(spec => (spec.Long == name || spec.UsageToken == usage) && (unix || spec.Long != UnixOnlyLongName));
     }
 
     /// <summary>Finds a ported option by short name.</summary>
     /// <param name="name">The short name.</param>
+    /// <param name="unix">Whether fd was built for Unix; otherwise <c>-o</c> is not found.</param>
     /// <returns>The option, or <see langword="null"/>.</returns>
-    public static FdOptionSpec? FindShort(char name) => Slice.FirstOrDefault(spec => spec.Short == name);
+    public static FdOptionSpec? FindShort(char name, bool unix) =>
+        Slice.FirstOrDefault(spec => spec.Short == name && IsUpstreamShort(name, unix));
 
     /// <summary>The long names fd knows on the platform named.</summary>
     /// <param name="unix">Whether fd was built for Unix.</param>

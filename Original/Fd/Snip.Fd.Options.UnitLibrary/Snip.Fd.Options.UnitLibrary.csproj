@@ -4,4 +4,8 @@
     <InternalsVisibleTo Include="Snip.Fd.Options.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Fd.Filters.UnitLibrary\Snip.Fd.Filters.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>
