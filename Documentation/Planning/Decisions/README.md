@@ -104,3 +104,4 @@ as one line.
 | [0088](ADR-0088-miller-formats-read-text-and-split-separators-as-measured.md) | Miller's formats read and write text through two seams and split separators as mlr 6.24.0 does | Accepted | 2026-12-17 |
 | [0089](ADR-0089-jq-json-reader-translates-jv-parse-c-and-leaves-out-its-unreachable-checks.md) | jq's JSON reader translates jv_parse.c and leaves out its unreachable checks | Accepted | 2026-12-17 |
 | [0090](ADR-0090-agates-timedelta-ports-pytimeparse-1-1-10.md) | agate's TimeDelta ports pytimeparse 1.1.10's parse | Accepted | 2026-12-17 |
+| [0089](ADR-0089-csvkit-tools-open-their-input-in-snip-csvkit-arguments-input.md) | csvkit tools open their input in Snip.Csvkit.Arguments' Input layer | Accepted | 2026-12-17 |
