@@ -1,4 +1,4 @@
-# ADR-0074: eza's long and grid-details layouts follow the measured widths
+# ADR-0076: eza's long and grid-details layouts follow the measured widths
 
 - Status: Accepted
 - Date: 2026-12-17

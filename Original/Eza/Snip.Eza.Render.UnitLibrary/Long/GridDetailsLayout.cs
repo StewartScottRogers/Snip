@@ -4,7 +4,7 @@ using Snip.Eza.Render.Grid;
 namespace Snip.Eza.Render.Long;
 
 /// <summary>
-/// eza 0.23.5's grid-details view (<c>-l -G</c> with a known width), as measured (ADR-0074). Each
+/// eza 0.23.5's grid-details view (<c>-l -G</c> with a known width), as measured (ADR-0076). Each
 /// entry becomes one grid cell: its long-view cells (padded across the whole listing), a space,
 /// another space, and its name, padded to the width of <c>Name</c> under <c>-h</c>. The cells
 /// fill down each column; columns are four spaces apart and the last cell of a line is not
