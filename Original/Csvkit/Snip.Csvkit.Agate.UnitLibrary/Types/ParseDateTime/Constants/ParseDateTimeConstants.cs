@@ -39,6 +39,12 @@ public sealed class ParseDateTimeConstants
         CreSource = BuildPatterns(Locale.ReValues, Locale.DateSep);
     }
 
+    /// <summary>
+    /// Gets the clock and local time zone that <c>time.localtime()</c> and <c>time.gmtime()</c> read
+    /// for these constants and for the calendar built over them.
+    /// </summary>
+    public TimeProvider TimeProvider => timeProvider;
+
     /// <summary>Gets <c>localeID</c>: <c>None</c> is not in <c>pdtLocales</c>, so the first fallback, <c>'en_US'</c>.</summary>
     public string LocaleId { get; } = "en_US";
 

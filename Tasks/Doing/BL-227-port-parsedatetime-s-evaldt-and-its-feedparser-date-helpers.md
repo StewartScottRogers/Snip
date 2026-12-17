@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-202, BL-226]
-touches: [Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Calendar/ParseDateTimeCalendarEvalDT.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Calendar/FeedparserDates.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/ParseDateTime/Calendar/ParseDateTimeCalendarEvalDTTests.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/ParseDateTime/Calendar/FeedparserDatesTests.cs]
+touches: [Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Calendar/ParseDateTimeCalendarEvalDT.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Calendar/FeedparserDates.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/ParseDateTime/Calendar/ParseDateTimeCalendarEvalDTTests.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/ParseDateTime/Calendar/FeedparserDatesTests.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Constants/ParseDateTimeConstants.cs]
 requirement: none
 created: 2026-12-17
 completed:
@@ -22,10 +22,17 @@ Ports __init__.py lines 74-245 (_extract_date, _extract_time, _pop_time_accuracy
 
 ## Acceptance criteria
 
-- [ ] Unit tests pin _evalDT's struct time and context for an RFC 822 date, a W3C-DTF date, a date-time with no match (sourceTime falls back to now) and an explicit sourceTime, and _pop_time_accuracy's context, each citing its source line.
-- [ ] Snip.Csvkit.Agate.UnitLibrary meets the coverage and complexity gates.
+- [x] Unit tests pin _evalDT's struct time and context for an RFC 822 date, a W3C-DTF date, a date-time with no match (sourceTime falls back to now) and an explicit sourceTime, and _pop_time_accuracy's context, each citing its source line.
+- [x] Snip.Csvkit.Agate.UnitLibrary meets the coverage and complexity gates.
 
 ## Notes
+
+- Touches widened by ParseDateTimeConstants.cs: _evalDT's time.localtime() and _extract_date's time.gmtime() need the clock the constants hold privately, so it gained one read-only TimeProvider property. No task in Doing on origin/work/dark-factory names that file.
+- FeedparserDates (internal static) ports _extract_date, _extract_time, _pop_time_accuracy, _parse_date_w3dtf, _parse_date_rfc822 and CPython 3.14's email.utils.parsedate_tz/_parsedate_tz (Lib/email/_parseaddr.py, PSF licence already recorded); ParseDateTimeCalendarEvalDT.cs is Calendar._evalDT as EvalDT(string, PythonStructTime?).
+- Decisions (ADR-0093): int() is ported to BigInteger (Nd digits, underscores, 4,300-digit limit); struct-time fields go through CPython's "i" converter, so a field past a C int raises its OverflowError at _evalDT (64-bit C long on every platform); the W3C-DTF Julian branch raises the TypeError time.mktime raises on its float month; isdigit is CharUnicodeInfo.GetDigitValue >= 0; tz.upper() is ToUpperInvariant (only feeds the offset _evalDT drops).
+- Worked from the source by hand (no Python on a lane): "20240115T102030Z" is not W3C-DTF because the julian alternative takes "011" first; "Mon. 15 Jan ..." is None because parsedate_tz reads the unstripped text; "2024-01-15T10:20:30Z" is not RFC 822 and falls to W3C-DTF; a date-only W3C-DTF still sets all six accuracies.
+- Measured: Measure-CodeQuality.ps1 -Library Snip.Csvkit.Agate.UnitLibrary: 100% line, 100% branch, 0 failing, worst CRAP 10. dotnet build clean (0 warnings), fast tests green. Tests are platform-neutral (no paths or OS text; the clock is the custom-zone FixedTimeProvider), which covers CI on Linux and macOS.
+- Types/ParseDateTime/README.md (outside touches) still holds: Calendar/ is one partial class with one file per part.
 
 ## Log
 

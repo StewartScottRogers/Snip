@@ -114,3 +114,4 @@ as one line.
 | [0098](ADR-0098-miller-system-functions-answer-through-seams-and-give-error-where-go-panics.md) | Miller's system functions answer through seams and give (error) where Go panics | Accepted | 2026-12-17 |
 | [0099](ADR-0099-miller-json-reader-and-writer-follow-measured-mlr.md) | Miller's JSON and JSON Lines readers and writers follow mlr 6.24.0 as measured | Accepted | 2026-12-17 |
 | [0100](ADR-0100-miller-boolean-functions-take-evaluated-operands-and-return-regex-captures.md) | Miller's boolean functions take evaluated operands and return regex captures | Accepted | 2026-12-17 |
+| [0093](ADR-0093-parsedatetime-s-feedparser-dates-keep-python-ints-and-c-int-fields.md) | parsedatetime's feedparser dates read Python ints and give C-int struct times | Accepted | 2026-12-17 |
