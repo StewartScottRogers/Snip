@@ -30,3 +30,4 @@ Tool names `snip_<command>`; arguments are an array of strings (the upstream's o
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 110a8313 c73dfc7b.
