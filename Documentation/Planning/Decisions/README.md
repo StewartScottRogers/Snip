@@ -19,3 +19,4 @@ as one line.
 | [0004](ADR-0004-upstream-isolation.md) | One upstream never references another | Accepted | 2026-12-16 |
 | [0005](ADR-0005-vertical-slice-first.md) | Prove one vertical slice before fanning out | Accepted | 2026-12-16 |
 | [0006](ADR-0006-mcp-protocol-rules.md) | Write the MCP protocol by hand, and how it treats each message | Accepted | 2026-12-16 |
+| [0006](ADR-0006-mcp-tool-mapping.md) | How a Snip command becomes an MCP tool | Accepted | 2026-12-16 |
