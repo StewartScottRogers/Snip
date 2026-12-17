@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-202, BL-226, BL-227, BL-228, BL-229, BL-230]
-touches: [Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Calendar/ParseDateTimeCalendarParse.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/ParseDateTime/Calendar/ParseDateTimeCalendarParseTests.cs]
+touches: [Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Calendar/ParseDateTimeCalendarParse.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/ParseDateTime/Calendar/ParseDateTimeCalendarParseTests.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Calendar/ParseDateTimeCalendarModifiers.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/ParseDateTime/Calendar/ParseDateTimeCalendarModifiersTests.cs]
 requirement: none
 created: 2026-12-17
 completed:
@@ -23,9 +23,12 @@ Ports Calendar.parse (1778-1869) and parseDT (1730-1777) into Calendar/ParseDate
 ## Acceptance criteria
 
 - [ ] Unit tests pin parseDT's value and context for numeric dates (2015-01-01, 1/1/2015, 01/01/15), month-name dates (Jan 1 2015, 1 January 2015), times (12:30, 3pm, 12:30:45), date and time together, a relative phrase (tomorrow, 3 days ago) and text it does not parse, each citing its source line.
+- [ ] ParseDateTimeCalendar.NestedParse (ADR-0110) calls the ported parse instead of raising NotImplementedError, and unit tests pin 3 days ago, next noon and eod friday through the real parse.
 - [ ] Snip.Csvkit.Agate.UnitLibrary meets the coverage and complexity gates.
 
 ## Notes
+
+- From BL-230 (ADR-0110): _evalModifier calls self.parse through ParseDateTimeCalendar.NestedParse, which raises NotImplementedError until this task wires it. A property initializer cannot name an instance method, so set it to (s, t) => (Parse(...) value, context) in a constructor or make the initializer a lambda over this via a field set in ParseDateTimeCalendar's constructor; touches was widened to ParseDateTimeCalendarModifiers.cs and its tests for that.
 
 ## Log
 

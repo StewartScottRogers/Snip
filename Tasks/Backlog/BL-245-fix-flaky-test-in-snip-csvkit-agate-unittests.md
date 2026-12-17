@@ -28,6 +28,8 @@ Found by BL-211's run on 2026-12-17 (lane 1, Windows, commit after 44508cc): `do
 
 ## Notes
 
+- Seen by BL-230's run: ParseDateTimeConstantsPatternTests.Pattern_Sample_FindsPythonsMatch (CRE_DAY and CRE_SPECIAL rows) threw InvalidOperationException "Operations that change non-concurrent collections must have exclusive access" from ParseDateTimeConstants.Compiled (Dictionary set_Item, ParseDateTimeConstants.cs line 140): the data rows share one ParseDateTimeConstants and compile into its plain Dictionary in parallel.
+
 ## Log
 
 - 2026-12-17: Created.
