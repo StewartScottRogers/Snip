@@ -8,7 +8,7 @@ depends-on: [BL-212]
 touches: [Original/Jq/Snip.Jq.Parser.UnitLibrary, Original/Jq/Snip.Jq.Parser.UnitTests]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-213 — Port jq's parser into Snip.Jq.Parser
 
@@ -22,9 +22,9 @@ Filed by BL-026. Grammar from src/parser.y: pipes, comma, alternative //, assign
 
 ## Acceptance criteria
 
-- [ ] Each construct above parses into its tree node, pinned by unit tests.
-- [ ] The `.+` syntax error renders exactly as Jq.md measures, pinned by a unit test.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Jq.Parser.UnitLibrary passes every gate.
+- [x] Each construct above parses into its tree node, pinned by unit tests.
+- [x] The `.+` syntax error renders exactly as Jq.md measures, pinned by a unit test.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Jq.Parser.UnitLibrary passes every gate.
 
 ## Notes
 
@@ -32,3 +32,4 @@ Filed by BL-026. Grammar from src/parser.y: pipes, comma, alternative //, assign
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: d8d83374 446f4c12 5ce55b89.
+- 2026-12-17: Doing -> Done. Snip.Jq.Parser parses jq programs with jq-1.8.2's own bison tables into a syntax tree and reports jq's exact syntax errors
