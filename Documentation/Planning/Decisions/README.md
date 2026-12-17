@@ -96,3 +96,4 @@ as one line.
 | [0080](ADR-0080-ripgrep-decodes-four-whatwg-single-byte-encodings-from-measured-tables.md) | ripgrep's searcher decodes the four WHATWG single-byte encodings .NET lacks from tables measured from rg | Accepted | 2026-12-17 |
 | [0081](ADR-0081-jq-part-libraries-share-one-value-model-in-snip-jq-json.md) | jq's part libraries share one value model in Snip.Jq.Json | Accepted | 2026-12-17 |
 | [0082](ADR-0082-eza-renderer-composes-the-render-parts-and-paints-long-cells-as-measured.md) | eza's renderer composes the render parts and paints the long view's cells as measured | Accepted | 2026-12-17 |
+| [0080](ADR-0080-csvkits-common-options-are-ported-from-cli-py-with-python-exception-names.md) | csvkit's common options are ported from cli.py, with Python's exception names and CPython 3.14's quoting choices | Accepted | 2026-12-17 |
