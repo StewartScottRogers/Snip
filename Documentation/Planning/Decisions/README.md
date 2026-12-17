@@ -112,4 +112,4 @@ as one line.
 | [0096](ADR-0096-agates-strptime-ports-cpythons-strptime-in-the-c-locale-with-a-utc-clock.md) | agate's strptime ports CPython's _strptime in the C locale with a UTC clock | Accepted | 2026-12-17 |
 | [0097](ADR-0097-jq-parser-runs-jqs-own-bison-tables.md) | jq's parser runs jq-1.8.2's own bison tables | Accepted | 2026-12-17 |
 | [0098](ADR-0098-miller-system-functions-answer-through-seams-and-give-error-where-go-panics.md) | Miller's system functions answer through seams and give (error) where Go panics | Accepted | 2026-12-17 |
-| [0090](ADR-0090-miller-json-reader-and-writer-follow-measured-mlr.md) | Miller's JSON and JSON Lines readers and writers follow mlr 6.24.0 as measured | Accepted | 2026-12-17 |
+| [0099](ADR-0099-miller-json-reader-and-writer-follow-measured-mlr.md) | Miller's JSON and JSON Lines readers and writers follow mlr 6.24.0 as measured | Accepted | 2026-12-17 |

@@ -18,7 +18,7 @@ A JSON `null` read by Snip.Miller.Formats is a Miller value of its own null kind
 
 ## Context
 
-BL-183 (ADR-0090) reads JSON `null` as one shared string value `JsonNull.Value` because `MillerValueKind` has no null. mlr 6.24.0 measured: `mlr --ijson --ojsonl put '$t=typeof($g)'` on `{"g":null}` gives `"t": "empty"`-style type naming that differs from a string (measure the exact name with the pinned binary before pinning it); DKVP prints `g=null`; JSON writes `null` unquoted, and `--jvquoteall` writes `"null"`. Add the kind in Snip.Miller.Records, have the JSON reader produce it and the JSON writer recognise it by kind, and drop `JsonNull` or make it return the new value.
+BL-183 (ADR-0099) reads JSON `null` as one shared string value `JsonNull.Value` because `MillerValueKind` has no null. mlr 6.24.0 measured: `mlr --ijson --ojsonl put '$t=typeof($g)'` on `{"g":null}` gives `"t": "empty"`-style type naming that differs from a string (measure the exact name with the pinned binary before pinning it); DKVP prints `g=null`; JSON writes `null` unquoted, and `--jvquoteall` writes `"null"`. Add the kind in Snip.Miller.Records, have the JSON reader produce it and the JSON writer recognise it by kind, and drop `JsonNull` or make it return the new value.
 
 ## Acceptance criteria
 

@@ -29,9 +29,9 @@ Split from BL-168. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 
 ## Notes
 
-- Plan: hand-built JSON parser (`JsonValueParser`) and writer (`JsonValueWriter`) in `Json/`; `JsonRecordReader` and `JsonLinesRecordReader` (one grammar, measured), `JsonRecordWriter` (--jvstack, --jlistwrap, --jvquoteall through `JsonWriterOptions`), `JsonLinesRecordWriter`. Decisions in ADR-0090.
+- Plan: hand-built JSON parser (`JsonValueParser`) and writer (`JsonValueWriter`) in `Json/`; `JsonRecordReader` and `JsonLinesRecordReader` (one grammar, measured), `JsonRecordWriter` (--jvstack, --jlistwrap, --jvquoteall through `JsonWriterOptions`), `JsonLinesRecordWriter`. Decisions in ADR-0099.
 - Measured with mlr 6.24.0 (pinned binary): value types, Go-scanner error messages (premature EOF against unexpected EOF, quoteChar of the first UTF-8 byte), the unmillerable-JSON type names, the stacked layout, number rewriting (0x1F -> 31, .5 -> 0.5), list wrap with no records (`[` `]` only after a top-level array), comment lines (CRLF passed as LF), --ojsonl ignoring --jvstack and --jlistwrap.
-- Default taken: JSON null is one shared string value `JsonNull.Value` (prints `null` everywhere, unquoted in JSON) because `MillerValueKind` has no null and Snip.Miller.Records is outside touches; typeof says `string` until Records gains a null kind (ADR-0090).
+- Default taken: JSON null is one shared string value `JsonNull.Value` (prints `null` everywhere, unquoted in JSON) because `MillerValueKind` has no null and Snip.Miller.Records is outside touches; typeof says `string` until Records gains a null kind (ADR-0099).
 - Default taken: the writer learns whether the input held a top-level array through a shared `JsonListInput` the command layer gives both reader and writer.
 - Every test is in-memory text and platform-neutral; no differential case added (snip data is not wired to these formats yet).
 - Gates: dotnet build clean, fast tests green (Snip.Miller.Formats.UnitTests 265 passed), Measure-CodeQuality -Library Snip.Miller.Formats.UnitLibrary: 100% line, 100% branch, 0 failing members, worst CRAP 10.
