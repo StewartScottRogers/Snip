@@ -1,4 +1,4 @@
-# ADR-0049: eza's colours are a key-to-style table written with eza's infix escapes
+# ADR-0054: eza's colours are a key-to-style table written with eza's infix escapes
 
 - Status: Accepted
 - Date: 2026-12-17

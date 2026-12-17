@@ -66,4 +66,4 @@ as one line.
 | [0051](ADR-0051-bat-syntax-definitions-read-by-a-hand-written-yaml-subset-and-oniguruma-translator.md) | bat's syntax definitions are read by a hand-written YAML subset reader and an Oniguruma-to-.NET pattern translator | Accepted | 2026-12-17 |
 | [0052](ADR-0052-bat-8-bit-colour-is-an-independent-approximation-of-ansi-colours.md) | bat's 8-bit colour is an independent approximation, because the ansi_colours crate bat uses is LGPL | Accepted | 2026-12-17 |
 | [0053](ADR-0053-gdu-scan-filters-are-one-iscanfilter-each-composed-by-all-of.md) | gdu's scan filters are one IScanFilter each, composed by an all-of filter | Accepted | 2026-12-17 |
-| [0049](ADR-0049-eza-colours-are-a-key-to-style-table-written-with-ezas-infix-escapes.md) | eza's colours are a key-to-style table written with eza's infix escapes | Accepted | 2026-12-17 |
+| [0054](ADR-0054-eza-colours-are-a-key-to-style-table-written-with-ezas-infix-escapes.md) | eza's colours are a key-to-style table written with eza's infix escapes | Accepted | 2026-12-17 |
