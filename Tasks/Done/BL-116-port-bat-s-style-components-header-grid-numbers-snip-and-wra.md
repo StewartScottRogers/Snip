@@ -28,7 +28,7 @@ bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its o
 
 ## Notes
 
-- Measured with the pinned bat 0.27.0 (`--decorations=always --color=never --terminal-width=N`) on 2026-12-17; every expected string in Style tests is measured or follows from a measured rule. Decisions in ADR-0046.
+- Measured with the pinned bat 0.27.0 (`--decorations=always --color=never --terminal-width=N`) on 2026-12-17; every expected string in Style tests is measured or follows from a measured rule. Decisions in ADR-0050.
 - `--wrap=word` exists in 0.27.0 (measured): breaks at the last whitespace that fits and drops the whitespace at the break; a longer word breaks by character. `-S` wins over `--wrap` in either order and writes the line whole (no truncation when not paging).
 - Tabs are expanded by the caller (BL-115) before `StylePrinter.WriteLine`; equivalent because bat expands from the line start. The changes column is the `ILineChangeMarkers` slot BL-117 fills; without markers it is left out, as bat leaves it out for a file outside Git.
 - `-b`: `NonblankLineNumbers` counts every line read, printed or not (measured `-b -r 2:5`). Oddity left for BL-111/BL-114: bat 0.27.0 printed nothing for `-b -r 5 s.txt`.

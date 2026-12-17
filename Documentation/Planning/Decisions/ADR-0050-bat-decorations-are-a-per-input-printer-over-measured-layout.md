@@ -1,4 +1,4 @@
-# ADR-0046: bat's decorations are a per-input printer over measured layout
+# ADR-0050: bat's decorations are a per-input printer over measured layout
 
 - Status: Accepted
 - Date: 2026-12-17
