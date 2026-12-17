@@ -32,3 +32,4 @@ Engine: identity, .., constants, strings with interpolation, index/slice/iterate
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: ff14bfa4 9a40fd34 5d24f5da afa6a2f6.
