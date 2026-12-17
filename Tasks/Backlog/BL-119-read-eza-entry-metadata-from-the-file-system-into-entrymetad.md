@@ -1,5 +1,5 @@
 ---
-id: BL-118
+id: BL-119
 title: Read eza entry metadata from the file system into EntryMetadata
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-118 — Read eza entry metadata from the file system into EntryMetadata
+# BL-119 — Read eza entry metadata from the file system into EntryMetadata
 
 ## Goal
 
