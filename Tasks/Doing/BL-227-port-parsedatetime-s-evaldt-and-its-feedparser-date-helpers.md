@@ -30,3 +30,4 @@ Ports __init__.py lines 74-245 (_extract_date, _extract_time, _pop_time_accuracy
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: ab9f389f abfc4037.
