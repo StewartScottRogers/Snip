@@ -30,3 +30,4 @@ ADR-0032: duff publishes no binary, so Set-DifferentialEnvironment.ps1 reports i
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 7739592f 4641c5b0.
