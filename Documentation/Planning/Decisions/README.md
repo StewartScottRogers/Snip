@@ -127,3 +127,4 @@ as one line.
 | [0111](ADR-0111-miller-tsv-keeps-its-own-options-and-names-its-input.md) | Miller's TSV reader and writer keep their own options and name their input | Accepted | 2026-12-17 |
 | [0112](ADR-0112-miller-xtab-follows-mlrs-stanza-reader-and-uniseg-display-width.md) | Miller's XTAB follows mlr's stanza reader and uniseg display width | Accepted | 2026-12-17 |
 | [0113](ADR-0113-miller-csv-reader-ports-gos-encoding-csv.md) | Miller's CSV reader ports Go's encoding/csv, and CSV-lite never quotes | Accepted | 2026-12-17 |
+| [0110](ADR-0110-miller-pprint-and-markdown-share-one-table-row-reader.md) | Miller's PPRINT and Markdown share one table row reader, and measure width as terminal columns | Accepted | 2026-12-17 |
