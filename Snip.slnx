@@ -73,6 +73,8 @@
   <Folder Name="/Original/Bat/">
     <Project Path="Original/Bat/Snip.Bat.Decorations.UnitLibrary/Snip.Bat.Decorations.UnitLibrary.csproj" />
     <Project Path="Original/Bat/Snip.Bat.Decorations.UnitTests/Snip.Bat.Decorations.UnitTests.csproj" />
+    <Project Path="Original/Bat/Snip.Bat.Options.UnitLibrary/Snip.Bat.Options.UnitLibrary.csproj" />
+    <Project Path="Original/Bat/Snip.Bat.Options.UnitTests/Snip.Bat.Options.UnitTests.csproj" />
     <Project Path="Original/Bat/Snip.Bat.Paging.UnitLibrary/Snip.Bat.Paging.UnitLibrary.csproj" />
     <Project Path="Original/Bat/Snip.Bat.Paging.UnitTests/Snip.Bat.Paging.UnitTests.csproj" />
     <Project Path="Original/Bat/Snip.Bat.Syntax.UnitLibrary/Snip.Bat.Syntax.UnitLibrary.csproj" />

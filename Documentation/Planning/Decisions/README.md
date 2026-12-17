@@ -73,3 +73,4 @@ as one line.
 | [0057](ADR-0057-eza-sorting-is-a-stable-sort-and-filter-over-entry-records.md) | eza's sorting and filtering are a stable sort and a filter over entry records | Accepted | 2026-12-17 |
 | [0058](ADR-0058-gdu-text-listing-formats-plain-lines-with-go-tie-to-even-rounding.md) | gdu's text listing formats plain lines, rounding one decimal as Go does | Accepted | 2026-12-17 |
 | [0059](ADR-0059-eza-git-status-is-computed-by-hand-and-aggregated-by-a-measured-rank.md) | eza's --git status is computed by hand from HEAD, the index and the working tree, and directories take a measured rank | Accepted | 2026-12-17 |
+| [0052](ADR-0052-bat-options-are-a-hand-written-clap-model-measured-against-bat.md) | bat's options are a hand-written model of clap, measured against bat 0.27.0 | Accepted | 2026-12-17 |
