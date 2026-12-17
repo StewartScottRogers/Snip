@@ -1,5 +1,5 @@
 ---
-id: BL-237
+id: BL-244
 title: Give Miller DSL functions a standard-error seam and print unflatten's empty-piece warning
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-237 — Give Miller DSL functions a standard-error seam and print unflatten's empty-piece warning
+# BL-244 — Give Miller DSL functions a standard-error seam and print unflatten's empty-piece warning
 
 ## Goal
 

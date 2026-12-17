@@ -39,7 +39,7 @@ Split from BL-174. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
   `MillerValue.cs`, `MillerValueKind.cs` and `MillerValueTests.cs` in Snip.Miller.Records, which no task in
   Doing on origin/work/dark-factory names; `depth` of a collection holding an error gives error where mlr
   stops with an internal coding error.
-- Follow-up filed: BL-237 (standard-error seam for unflatten's empty-piece warning).
+- Follow-up filed: BL-244 (standard-error seam for unflatten's empty-piece warning).
 - Tests drive each function through `MillerFunctionRegistrars.CreateRegistry()`; Snip.Miller.Dsl.Functions
   and Snip.Miller.Records both measure 100% line and branch, 0 failing members. The functions are pure (no
   file system, path or process), so the tests are platform-neutral. `snip data` is not wired yet (BL-176), so
