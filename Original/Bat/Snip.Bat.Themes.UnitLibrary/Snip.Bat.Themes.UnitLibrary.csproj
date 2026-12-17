@@ -4,4 +4,9 @@
     <InternalsVisibleTo Include="Snip.Bat.Themes.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\Themes\*.tmTheme" LogicalName="Snip.Bat.Themes.Assets.Themes.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\Acknowledgements.txt" LogicalName="Snip.Bat.Themes.Assets.Acknowledgements.txt" />
+  </ItemGroup>
+
 </Project>
