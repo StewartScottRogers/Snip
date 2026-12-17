@@ -1,4 +1,4 @@
-# ADR-0012 — Find git's global excludes file as ripgrep does, not as git does
+# ADR-0013 — Find git's global excludes file as ripgrep does, not as git does
 
 - **Status:** Accepted
 - **Date:** 2026-12-16

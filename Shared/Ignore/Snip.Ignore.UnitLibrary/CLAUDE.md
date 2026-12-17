@@ -10,7 +10,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - Precedence, the repository boundary and the quirks kept on purpose are in ADR-0011.
 - Every switch is in `IgnoreOptions`; files are read only through `IIgnoreFileSystem`. The library reads no
   environment variable or current directory: the caller passes them in.
-- `GitGlobalExcludesFile.Locate` finds git's global excludes file as ripgrep does, not as git does (ADR-0012).
+- `GitGlobalExcludesFile.Locate` finds git's global excludes file as ripgrep does, not as git does (ADR-0013).
   The caller puts its answer in `IgnoreOptions.GlobalGitIgnoreFile`.
 - The caller resolves symbolic links in the search root if the
   directories above the link's target are the ones that should count.

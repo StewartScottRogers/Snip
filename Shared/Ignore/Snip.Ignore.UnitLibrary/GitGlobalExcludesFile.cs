@@ -4,7 +4,7 @@ using System.Text.Unicode;
 
 namespace Snip.Ignore;
 
-/// <summary>Finds git's global excludes file where ripgrep looks for it, which is not everywhere git looks (ADR-0012).</summary>
+/// <summary>Finds git's global excludes file where ripgrep looks for it, which is not everywhere git looks (ADR-0013).</summary>
 public static class GitGlobalExcludesFile
 {
     // Blanks are ASCII only and include line feeds, so a value may start on a later line. One quote may stand at either

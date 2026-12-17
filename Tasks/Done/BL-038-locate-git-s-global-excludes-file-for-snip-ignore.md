@@ -33,7 +33,7 @@ is not set. Environment values and the home directory are inputs; files come thr
 
 - Measured on ripgrep 15.1.0 on Windows, the version BL-003 used: the pinned 16.0.0 is not installed
   (`Set-DifferentialEnvironment.ps1` reports `wrong`). BL-036 repeats the cases on 16.0.0 and now names these tests.
-- The order, the line that counts as the setting and the expansion are in ADR-0012. Surprises: section headers are
+- The order, the line that counts as the setting and the expansion are in ADR-0013. Surprises: section headers are
   ignored, the first setting wins, a path with a space or a trailing comment is passed over, every `~` is expanded,
   and on Windows the home directory is `USERPROFILE`, not `HOME`.
 - Not measured, Snip's own choice: with no home directory `~` stays as written, and with no XDG_CONFIG_HOME either
