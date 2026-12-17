@@ -18,11 +18,11 @@ completed:
 
 ## Context
 
-Follow-up to BL-200 and ADR-0109. `TimeZoneInfo` carries no tz abbreviation, so `MillerTimeZone.OffsetAt` falls back to Go's numeric form (`+0530`) or `UTC` when the platform's zone name is a long ICU name, where mlr 6.24.0 on Linux prints `IST` (measured: `strftime_local(1500000000, "%Z", "Asia/Kolkata")` gives `IST`). The fix lets `IMillerTimeZoneLookup` give the abbreviation for an instant (read from the zone's TZif data by the host's implementation), and `MillerTimeZone` prefer it. Measure with the pinned mlr 6.24.0 Linux release (the Windows binary has no zone database).
+Follow-up to BL-200 and ADR-0110. `TimeZoneInfo` carries no tz abbreviation, so `MillerTimeZone.OffsetAt` falls back to Go's numeric form (`+0530`) or `UTC` when the platform's zone name is a long ICU name, where mlr 6.24.0 on Linux prints `IST` (measured: `strftime_local(1500000000, "%Z", "Asia/Kolkata")` gives `IST`). The fix lets `IMillerTimeZoneLookup` give the abbreviation for an instant (read from the zone's TZif data by the host's implementation), and `MillerTimeZone` prefer it. Measure with the pinned mlr 6.24.0 Linux release (the Windows binary has no zone database).
 
 ## Acceptance criteria
 
-- [ ] The time-zone seam can give a zone's tz abbreviation at an instant, and `%Z` uses it when given, keeping ADR-0109's fallback otherwise.
+- [ ] The time-zone seam can give a zone's tz abbreviation at an instant, and `%Z` uses it when given, keeping ADR-0110's fallback otherwise.
 - [ ] Unit tests pin `IST` for Asia/Kolkata and `GMT` for Africa/Abidjan through a fake lookup, as measured with the pinned mlr.
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for the changed library.
 

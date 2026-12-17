@@ -1,4 +1,4 @@
-# ADR-0109: Miller's local-time functions follow Go's zone rules over TimeZoneInfo
+# ADR-0110: Miller's local-time functions follow Go's zone rules over TimeZoneInfo
 
 - Status: Accepted
 - Date: 2026-12-17
