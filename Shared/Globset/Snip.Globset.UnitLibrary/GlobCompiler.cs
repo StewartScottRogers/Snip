@@ -29,6 +29,12 @@ internal sealed class GlobCompiler
     /// <summary>Where in the pattern the glob, or the alternate being read, starts.</summary>
     private int _sectionStart;
 
+    /// <summary>
+    /// Whether a <c>[</c> was read that nothing closes. No later <c>[</c> can be closed either, so each is then a
+    /// literal without being read as a class first.
+    /// </summary>
+    private bool _hasUnclosedClass;
+
     private GlobCompiler(string pattern, GlobOptions options)
     {
         _pattern = pattern;
@@ -73,7 +79,7 @@ internal sealed class GlobCompiler
             case '*':
                 CompileStar();
                 break;
-            case '[':
+            case '[' when !_hasUnclosedClass:
                 _position++;
                 CompileClass();
                 break;
@@ -160,8 +166,13 @@ internal sealed class GlobCompiler
     private bool IsSectionEnd(int position) =>
         position == _pattern.Length || (_openGroups.Count > 0 && ",}".Contains(_pattern[position]));
 
+    /// <summary>
+    /// Compiles the class whose <c>[</c> was just read. When nothing closes it and the options allow that, the
+    /// <c>[</c> becomes a literal and what follows it is read again as ordinary glob syntax.
+    /// </summary>
     private void CompileClass()
     {
+        int membersStart = _position;
         bool isNegated = IsAt('!') || IsAt('^');
         if (isNegated)
         {
@@ -172,6 +183,12 @@ internal sealed class GlobCompiler
         ByteSet bytes = new();
         do
         {
+            if (_position == _pattern.Length)
+            {
+                CompileUnclosedClass(membersStart);
+                return;
+            }
+
             CompileClassMember(bytes);
         }
         while (!IsAt(']'));
@@ -181,13 +198,20 @@ internal sealed class GlobCompiler
         EmitConsume(isNegated ? bytes.Complement() : bytes);
     }
 
-    private void CompileClassMember(ByteSet bytes)
+    private void CompileUnclosedClass(int membersStart)
     {
-        if (_position == _pattern.Length)
+        if (!_options.UnclosedClassIsLiteral)
         {
             throw SyntaxError(GlobSyntaxError.UnclosedClass);
         }
 
+        _hasUnclosedClass = true;
+        _position = membersStart;
+        EmitConsume(ByteSet.Of((byte)'['));
+    }
+
+    private void CompileClassMember(ByteSet bytes)
+    {
         Rune first = ReadRune();
         Rune last = first;
         bool isRange = _position + 1 < _pattern.Length && _pattern[_position] == '-' && _pattern[_position + 1] != ']';

@@ -23,4 +23,10 @@ public sealed record GlobOptions
     /// When off, empty alternates are dropped, so <c>a{,b}</c> matches only <c>ab</c>.
     /// </summary>
     public bool EmptyAlternates { get; init; }
+
+    /// <summary>
+    /// Whether a <c>[</c> that no <c>]</c> closes matches itself, as in ignore files, so <c>a[*</c> matches any name
+    /// that starts with <c>a[</c>. When off, it is an <see cref="GlobSyntaxError.UnclosedClass"/> error.
+    /// </summary>
+    public bool UnclosedClassIsLiteral { get; init; }
 }

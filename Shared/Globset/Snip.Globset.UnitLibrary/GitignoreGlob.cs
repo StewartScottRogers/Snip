@@ -6,6 +6,7 @@ namespace Snip.Globset;
 /// <item>A trailing <c>/</c> restricts it to directories.</item>
 /// <item>A <c>/</c> anywhere else, a leading one included, anchors it to the ignore file's directory; without one it matches at any depth.</item>
 /// <item><c>*</c> and <c>?</c> never match <c>/</c>.</item>
+/// <item>A <c>[</c> that no <c>]</c> closes matches itself.</item>
 /// </list>
 /// The ignore-file reader removes the line's other syntax first: blank lines (an empty pattern here matches every
 /// path), comments, a leading <c>!</c> and trailing blanks.
@@ -48,7 +49,7 @@ public sealed class GitignoreGlob
         }
 
         bool isAnchored = hasLeadingSlash || glob.Contains('/');
-        GlobOptions options = new() { CaseInsensitive = caseInsensitive, LiteralSeparator = true };
+        GlobOptions options = new() { CaseInsensitive = caseInsensitive, LiteralSeparator = true, UnclosedClassIsLiteral = true };
         try
         {
             return new GitignoreGlob(pattern, Glob.Parse(isAnchored ? glob : "**/" + glob, options), isAnchored, isDirectoryOnly);

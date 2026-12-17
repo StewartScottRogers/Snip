@@ -90,9 +90,46 @@ public sealed class GitignoreGlobTests
         Assert.AreEqual(expected, GitignoreGlob.Parse("FOO", caseInsensitive).IsMatch("a/foo", isDirectory: false));
 
     [TestMethod]
+    [DataRow("a[")]
+    [DataRow("[]a")]
+    [DataRow("[!b")]
+    [DataRow("[^b")]
+    [DataRow("[")]
+    [DataRow("[!")]
+    [DataRow("[]")]
+    [DataRow("[[-z-a")]
+    public void Parse_WithUnclosedClass_MatchesItsTextWhereGlobRejectsIt(string pattern)
+    {
+        GitignoreGlob glob = GitignoreGlob.Parse(pattern);
+
+        Assert.IsTrue(glob.IsMatch(pattern, isDirectory: false));
+        Assert.IsTrue(glob.IsMatch("d/" + pattern, isDirectory: false));
+        Assert.IsFalse(glob.IsMatch("a", isDirectory: false));
+        Assert.IsFalse(glob.IsMatch("b", isDirectory: false));
+        Assert.AreEqual(GlobSyntaxError.UnclosedClass, Assert.ThrowsExactly<GlobSyntaxException>(() => Glob.Parse(pattern)).Error);
+    }
+
+    [TestMethod]
+    [DataRow("a[*", "a[xyz", true)]
+    [DataRow("a[*", "ax", false)]
+    [DataRow("a[?", "a[b", true)]
+    [DataRow("a[?", "a[", false)]
+    [DataRow("a[\\b", "a[b", true)]
+    [DataRow("x{[a,[b}", "x[b", true)]
+    [DataRow("x{[a,[b}", "x[a,[b", false)]
+    [DataRow("[a][", "a[", true)]
+    [DataRow("e[/f", "e[/f", true)]
+    [DataRow("e[/f", "d/e[/f", false)]
+    public void IsMatch_WithUnclosedClass_ReadsWhatFollowsAsGlobSyntax(string pattern, string path, bool expected) =>
+        Assert.AreEqual(expected, GitignoreGlob.Parse(pattern).IsMatch(path, isDirectory: false));
+
+    [TestMethod]
     [DataRow("foo\\", GlobSyntaxError.DanglingEscape)]
     [DataRow("foo\\\\/", GlobSyntaxError.DanglingEscape)]
     [DataRow("/[z-a]/", GlobSyntaxError.InvalidRange)]
+    [DataRow("[z-a", GlobSyntaxError.InvalidRange)]
+    [DataRow("a[b\\", GlobSyntaxError.DanglingEscape)]
+    [DataRow("{[a,b", GlobSyntaxError.UnclosedAlternates)]
     public void Parse_WithInvalidGlob_ThrowsNamingThePatternAsGiven(string pattern, GlobSyntaxError expected)
     {
         GlobSyntaxException exception = Assert.ThrowsExactly<GlobSyntaxException>(() => GitignoreGlob.Parse(pattern));

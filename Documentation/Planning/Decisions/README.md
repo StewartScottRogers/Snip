@@ -24,3 +24,4 @@ as one line.
 | [0009](ADR-0009-match-globs-with-a-hand-built-automaton.md) | Match globs on UTF-8 bytes with a hand-built automaton | Accepted | 2026-12-16 |
 | [0010](ADR-0010-snip-mcp-host.md) | How the snip-mcp host is wired | Accepted | 2026-12-16 |
 | [0011](ADR-0011-ignore-rules-by-kind-then-nesting.md) | Apply ignore files by kind, then by nesting | Accepted | 2026-12-16 |
+| [0012](ADR-0012-unclosed-class-is-literal-in-ignore-files.md) | An unclosed character class is literal in ignore files only | Accepted | 2026-12-16 |
