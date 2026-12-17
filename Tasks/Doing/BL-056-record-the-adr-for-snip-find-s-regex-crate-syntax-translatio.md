@@ -32,3 +32,4 @@ Split from BL-052; BL-055 lands the translator. BL-052's Notes call it ADR-0031 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: eb10a7f8 0eaebf5a.
