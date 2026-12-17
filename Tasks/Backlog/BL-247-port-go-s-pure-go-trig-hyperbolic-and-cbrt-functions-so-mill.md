@@ -1,5 +1,5 @@
 ---
-id: BL-238
+id: BL-247
 title: Port Go's pure-Go trig, hyperbolic and cbrt functions so Miller's math functions match mlr bit for bit
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-238 — Port Go's pure-Go trig, hyperbolic and cbrt functions so Miller's math functions match mlr bit for bit
+# BL-247 — Port Go's pure-Go trig, hyperbolic and cbrt functions so Miller's math functions match mlr bit for bit
 
 ## Goal
 Miller's acos, asin, atan, atan2, acosh, asinh, atanh, cbrt, cos, cosh, sin, sinh, tan and tanh give mlr 6.24.0's exact bits on every platform, by porting the pure-Go implementations in go1.24.0's src/math (asin.go, atan.go, atan2.go, acosh.go, asinh.go, atanh.go, cbrt.go, sin.go, tan.go, trig_reduce.go, sinh.go, tanh.go; BSD-3-Clause, keep the Sun notice).

@@ -23,7 +23,7 @@ call the C runtime's libm, which matched mlr on most measured inputs but differs
   (BSD-3-Clause, the Sun notice kept), and `qnorm`/`invqnorm` from Miller's `mlrmath.go`; all match
   mlr bit for bit on every measured input.
 - The other one-argument functions call `System.Math` for now. Porting Go's pure-Go trig,
-  hyperbolic and `cbrt` implementations (with `trig_reduce.go`'s Payne-Hanek reduction) is BL-238,
+  hyperbolic and `cbrt` implementations (with `trig_reduce.go`'s Payne-Hanek reduction) is BL-247,
   which carries the measured one-ulp mismatches as its acceptance rows.
 - Go's `int64(f)` on amd64 gives the most negative int for NaN and out-of-range floats, where C#
   saturates: `GoConversions.ToInt64` keeps Go's answer (`roundm(7, 0)` is `-9223372036854775808`).
@@ -36,6 +36,6 @@ call the C runtime's libm, which matched mlr on most measured inputs but differs
 
 ## Consequences
 
-Every math function is registered with Miller's arity and measured behaviour. Until BL-238 lands,
+Every math function is registered with Miller's arity and measured behaviour. Until BL-247 lands,
 the `System.Math`-backed functions may differ from mlr in the last digit on some inputs, and may
 differ between Windows, Linux and macOS.

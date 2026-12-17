@@ -30,9 +30,9 @@ Split from BL-174. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 
 - Widened `touches` to the context's root files: the urand* functions need a random-source seam (IMillerRandomSource, MillerRandomSource) on MillerFunctionContext, which had none. No task in Doing on origin/work/dark-factory named those files. The seam is a settable property with a default, so code that builds a context is unchanged.
 - Plan (ADR-0097): Miller's own disposition vectors and matrices live in Math/MathDispositions (unary mudispo, atan2, min, max); roundm reuses `**`'s table, which is identical. erf, erfc, expm1 and log1p are ported from go1.24.0 src/math, and qnorm/invqnorm from Miller's pkg/lib/mlrmath.go; all match mlr bit for bit. GoConversions.ToInt64 keeps Go amd64's int64(NaN) = MinInt64 (roundm(7,0)). Source read from Miller v6.24.0 (BSD-2-Clause) and Go (BSD-3-Clause).
-- Measured: 209 case rows plus branch rows, all with mlr 6.24.0 -n put 'end{print typeof(...), ...}'. The other unary functions call System.Math. Four measured rows differ from mlr by one ulp (atanh 0.5, cbrt -2, tan 1, acos 0.5). Porting Go's pure-Go trig, hyperbolic and cbrt functions is filed as BL-238, with those four rows as its acceptance; all other measured rows for those functions pass here.
-- mlr's typeof(true) prints `bool`, but MillerValue.TypeName says `boolean`: filed as BL-237. MathCalls.Format writes `bool` until then.
-- Platform: no test touches the file system, a path or a process. The System.Math-backed rows could differ by one ulp on glibc or macOS libm until BL-238 lands (ADR-0097).
+- Measured: 209 case rows plus branch rows, all with mlr 6.24.0 -n put 'end{print typeof(...), ...}'. The other unary functions call System.Math. Four measured rows differ from mlr by one ulp (atanh 0.5, cbrt -2, tan 1, acos 0.5). Porting Go's pure-Go trig, hyperbolic and cbrt functions is filed as BL-247, with those four rows as its acceptance; all other measured rows for those functions pass here.
+- mlr's typeof(true) prints `bool`, but MillerValue.TypeName says `boolean`: filed as BL-246. MathCalls.Format writes `bool` until then.
+- Platform: no test touches the file system, a path or a process. The System.Math-backed rows could differ by one ulp on glibc or macOS libm until BL-247 lands (ADR-0097).
 - Measure-CodeQuality.ps1 -Library Snip.Miller.Dsl.Functions.UnitLibrary: 100% line, 100% branch, 0 failing members, worst CRAP 10. dotnet build clean, fast tests green (Snip.Miller.Dsl.Functions.UnitTests: 972 passing).
 
 ## Log
