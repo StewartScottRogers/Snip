@@ -1,4 +1,4 @@
-# ADR-0081: Miller's formats read and write text through two seams and split separators as mlr 6.24.0 does
+# ADR-0088: Miller's formats read and write text through two seams and split separators as mlr 6.24.0 does
 
 - Status: Accepted
 - Date: 2026-12-17

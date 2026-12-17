@@ -101,4 +101,4 @@ as one line.
 | [0085](ADR-0085-miller-dsl-parser-builds-millers-own-ast-shape.md) | Miller's DSL parser builds Miller's own AST shape, by recursive descent | Accepted | 2026-12-17 |
 | [0086](ADR-0086-agates-data-types-port-pythons-decimal-and-datetime-and-pin-babel-2-19-0.md) | agate's data types port Python's decimal and datetime by hand and pin Babel 2.19.0 | Accepted | 2026-12-17 |
 | [0087](ADR-0087-bat-02-extra-syntaxes-are-imported-per-repository-with-their-licences.md) | bat's 02_Extra syntaxes are imported per repository with their licences | Accepted | 2026-12-17 |
-| [0081](ADR-0081-miller-formats-read-text-and-split-separators-as-measured.md) | Miller's formats read and write text through two seams and split separators as mlr 6.24.0 does | Accepted | 2026-12-17 |
+| [0088](ADR-0088-miller-formats-read-text-and-split-separators-as-measured.md) | Miller's formats read and write text through two seams and split separators as mlr 6.24.0 does | Accepted | 2026-12-17 |

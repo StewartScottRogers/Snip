@@ -18,7 +18,7 @@ Every --ifs-regex and --ips-regex pattern that Go's regexp package rejects gives
 
 ## Context
 
-Found in BL-180 (ADR-0081). GoRegex.Compile maps four .NET RegexParseError codes to Go's text (missing closing ), missing closing ], unexpected ), missing argument to repetition operator); every other parse error keeps the prefix with .NET's message. Measure each other Go error with the pinned mlr (mlr --idkvp --ifs-regex PATTERN cat): invalid escape sequence, invalid character class range, invalid nested repetition operator, invalid repeat count, trailing backslash, invalid or unsupported Perl syntax, and the part of the pattern Go quotes for each. Also check that a pattern .NET accepts but Go rejects (lookarounds, backreferences) gives Go's message. BCL only.
+Found in BL-180 (ADR-0088). GoRegex.Compile maps four .NET RegexParseError codes to Go's text (missing closing ), missing closing ], unexpected ), missing argument to repetition operator); every other parse error keeps the prefix with .NET's message. Measure each other Go error with the pinned mlr (mlr --idkvp --ifs-regex PATTERN cat): invalid escape sequence, invalid character class range, invalid nested repetition operator, invalid repeat count, trailing backslash, invalid or unsupported Perl syntax, and the part of the pattern Go quotes for each. Also check that a pattern .NET accepts but Go rejects (lookarounds, backreferences) gives Go's message. BCL only.
 
 ## Acceptance criteria
 
