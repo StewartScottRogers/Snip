@@ -1,4 +1,4 @@
-# ADR-0088 — agate's date parsing ports parsedatetime 2.6, under Apache-2.0
+# ADR-0092 — agate's date parsing ports parsedatetime 2.6, under Apache-2.0
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

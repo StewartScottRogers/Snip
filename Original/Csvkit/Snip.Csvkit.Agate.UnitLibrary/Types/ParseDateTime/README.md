@@ -4,7 +4,7 @@ parsedatetime **2.6** (PyPI sdist `parsedatetime-2.6.tar.gz`), ported for agate 
 `DateTime` types, which build `Calendar(constants=Constants(localeID=None),
 version=VERSION_CONTEXT_STYLE)`. Only the built-in `pdtLocale_en` locale is ported; PyICU is absent.
 
-## Licence (ADR-0088)
+## Licence (ADR-0092)
 
 parsedatetime is under the Apache License 2.0 (`LICENSE.txt`), "Copyright 2004-2019 Mike Taylor".
 Lines 74-245 of `parsedatetime/__init__.py` are copied from Universal Feedparser and carry
