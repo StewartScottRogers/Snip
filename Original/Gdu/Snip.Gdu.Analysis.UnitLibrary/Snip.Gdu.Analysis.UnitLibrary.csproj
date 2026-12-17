@@ -4,4 +4,8 @@
     <InternalsVisibleTo Include="Snip.Gdu.Analysis.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Gdu.Scanner.UnitLibrary\Snip.Gdu.Scanner.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>
