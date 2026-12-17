@@ -1,16 +1,16 @@
 ---
-id: BL-174
+id: BL-219
 title: Port jq's date builtins into Snip.Jq.Builtins.Dates
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-169]
+depends-on: [BL-214]
 touches: [Original/Jq/Snip.Jq.Builtins.Dates.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Dates.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-174 — Port jq's date builtins into Snip.Jq.Builtins.Dates
+# BL-219 — Port jq's date builtins into Snip.Jq.Builtins.Dates
 
 ## Goal
 

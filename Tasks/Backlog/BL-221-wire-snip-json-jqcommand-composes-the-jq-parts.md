@@ -1,16 +1,16 @@
 ---
-id: BL-176
+id: BL-221
 title: Wire snip json: JqCommand composes the jq parts
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-166, BL-170, BL-171, BL-172, BL-173, BL-174, BL-175]
+depends-on: [BL-211, BL-215, BL-216, BL-217, BL-218, BL-219, BL-220]
 touches: [Original/Jq/Snip.Jq.UnitLibrary, Original/Jq/Snip.Jq.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-176 — Wire snip json: JqCommand composes the jq parts
+# BL-221 — Wire snip json: JqCommand composes the jq parts
 
 ## Goal
 

@@ -1,16 +1,16 @@
 ---
-id: BL-175
+id: BL-220
 title: Port jq's command-line options into Snip.Jq.Options
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-165]
+depends-on: [BL-210]
 touches: [Original/Jq/Snip.Jq.Options.UnitLibrary, Original/Jq/Snip.Jq.Options.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-175 — Port jq's command-line options into Snip.Jq.Options
+# BL-220 — Port jq's command-line options into Snip.Jq.Options
 
 ## Goal
 

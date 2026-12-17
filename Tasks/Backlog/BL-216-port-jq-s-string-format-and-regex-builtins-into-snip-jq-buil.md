@@ -1,16 +1,16 @@
 ---
-id: BL-171
+id: BL-216
 title: Port jq's string, format and regex builtins into Snip.Jq.Builtins.Strings
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-169]
+depends-on: [BL-214]
 touches: [Original/Jq/Snip.Jq.Builtins.Strings.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Strings.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-171 — Port jq's string, format and regex builtins into Snip.Jq.Builtins.Strings
+# BL-216 — Port jq's string, format and regex builtins into Snip.Jq.Builtins.Strings
 
 ## Goal
 

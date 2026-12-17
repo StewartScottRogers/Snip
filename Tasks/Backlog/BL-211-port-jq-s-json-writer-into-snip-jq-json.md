@@ -1,16 +1,16 @@
 ---
-id: BL-166
+id: BL-211
 title: Port jq's JSON writer into Snip.Jq.Json
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-165]
+depends-on: [BL-210]
 touches: [Original/Jq/Snip.Jq.Json.UnitLibrary/Writing, Original/Jq/Snip.Jq.Json.UnitTests/Writing]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-166 — Port jq's JSON writer into Snip.Jq.Json
+# BL-211 — Port jq's JSON writer into Snip.Jq.Json
 
 ## Goal
 

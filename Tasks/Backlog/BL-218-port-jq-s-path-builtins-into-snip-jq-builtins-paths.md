@@ -1,16 +1,16 @@
 ---
-id: BL-173
+id: BL-218
 title: Port jq's path builtins into Snip.Jq.Builtins.Paths
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-169]
+depends-on: [BL-214]
 touches: [Original/Jq/Snip.Jq.Builtins.Paths.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Paths.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-173 — Port jq's path builtins into Snip.Jq.Builtins.Paths
+# BL-218 — Port jq's path builtins into Snip.Jq.Builtins.Paths
 
 ## Goal
 

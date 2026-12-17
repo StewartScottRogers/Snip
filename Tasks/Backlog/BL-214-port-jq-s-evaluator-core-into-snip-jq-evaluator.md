@@ -1,16 +1,16 @@
 ---
-id: BL-169
+id: BL-214
 title: Port jq's evaluator core into Snip.Jq.Evaluator
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-165, BL-168]
+depends-on: [BL-210, BL-213]
 touches: [Original/Jq/Snip.Jq.Evaluator.UnitLibrary, Original/Jq/Snip.Jq.Evaluator.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-169 — Port jq's evaluator core into Snip.Jq.Evaluator
+# BL-214 — Port jq's evaluator core into Snip.Jq.Evaluator
 
 ## Goal
 

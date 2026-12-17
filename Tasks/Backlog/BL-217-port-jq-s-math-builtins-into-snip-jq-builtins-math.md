@@ -1,16 +1,16 @@
 ---
-id: BL-172
+id: BL-217
 title: Port jq's math builtins into Snip.Jq.Builtins.Math
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-169]
+depends-on: [BL-214]
 touches: [Original/Jq/Snip.Jq.Builtins.Math.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Math.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-172 — Port jq's math builtins into Snip.Jq.Builtins.Math
+# BL-217 — Port jq's math builtins into Snip.Jq.Builtins.Math
 
 ## Goal
 

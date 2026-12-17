@@ -1,5 +1,5 @@
 ---
-id: BL-167
+id: BL-212
 title: Port jq's lexer into Snip.Jq.Lexer
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-167 — Port jq's lexer into Snip.Jq.Lexer
+# BL-212 — Port jq's lexer into Snip.Jq.Lexer
 
 ## Goal
 

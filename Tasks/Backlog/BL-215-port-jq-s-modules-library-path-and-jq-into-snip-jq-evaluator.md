@@ -1,16 +1,16 @@
 ---
-id: BL-170
+id: BL-215
 title: Port jq's modules, library path and ~/.jq into Snip.Jq.Evaluator
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-169]
+depends-on: [BL-214]
 touches: [Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Modules, Original/Jq/Snip.Jq.Evaluator.UnitTests/Modules]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-170 — Port jq's modules, library path and ~/.jq into Snip.Jq.Evaluator
+# BL-215 — Port jq's modules, library path and ~/.jq into Snip.Jq.Evaluator
 
 ## Goal
 

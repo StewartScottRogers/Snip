@@ -1,5 +1,5 @@
 ---
-id: BL-165
+id: BL-210
 title: Create Snip.Jq.Json with jq's value model and JSON reader
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-165 — Create Snip.Jq.Json with jq's value model and JSON reader
+# BL-210 — Create Snip.Jq.Json with jq's value model and JSON reader
 
 ## Goal
 

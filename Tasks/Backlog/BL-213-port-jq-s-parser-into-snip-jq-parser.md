@@ -1,16 +1,16 @@
 ---
-id: BL-168
+id: BL-213
 title: Port jq's parser into Snip.Jq.Parser
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-167]
+depends-on: [BL-212]
 touches: [Original/Jq/Snip.Jq.Parser.UnitLibrary, Original/Jq/Snip.Jq.Parser.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-168 — Port jq's parser into Snip.Jq.Parser
+# BL-213 — Port jq's parser into Snip.Jq.Parser
 
 ## Goal
 

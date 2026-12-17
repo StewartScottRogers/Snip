@@ -1,16 +1,16 @@
 ---
-id: BL-177
+id: BL-222
 title: Add differential tests for snip json against jq-1.8.2
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-176]
+depends-on: [BL-221]
 touches: [Conformance/Jq/Snip.Conformance.Jq.IntegrationTests, Snip.slnx]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-177 — Add differential tests for snip json against jq-1.8.2
+# BL-222 — Add differential tests for snip json against jq-1.8.2
 
 ## Goal
 
