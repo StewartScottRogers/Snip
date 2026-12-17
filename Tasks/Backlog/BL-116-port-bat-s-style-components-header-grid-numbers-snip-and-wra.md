@@ -1,5 +1,5 @@
 ---
-id: BL-103
+id: BL-116
 title: Port bat's style components, header, grid, numbers, snip and wrapping into Snip.Bat.Decorations
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-103 — Port bat's style components, header, grid, numbers, snip and wrapping into Snip.Bat.Decorations
+# BL-116 — Port bat's style components, header, grid, numbers, snip and wrapping into Snip.Bat.Decorations
 
 ## Goal
 

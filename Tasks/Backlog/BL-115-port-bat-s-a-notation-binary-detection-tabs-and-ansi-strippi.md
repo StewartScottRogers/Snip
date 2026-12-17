@@ -1,5 +1,5 @@
 ---
-id: BL-102
+id: BL-115
 title: Port bat's -A notation, binary detection, tabs and ANSI stripping into Snip.Bat.Paging
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-102 — Port bat's -A notation, binary detection, tabs and ANSI stripping into Snip.Bat.Paging
+# BL-115 — Port bat's -A notation, binary detection, tabs and ANSI stripping into Snip.Bat.Paging
 
 ## Goal
 

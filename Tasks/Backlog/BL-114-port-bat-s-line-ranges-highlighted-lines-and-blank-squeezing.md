@@ -1,5 +1,5 @@
 ---
-id: BL-101
+id: BL-114
 title: Port bat's line ranges, highlighted lines and blank squeezing into Snip.Bat.Paging
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-101 — Port bat's line ranges, highlighted lines and blank squeezing into Snip.Bat.Paging
+# BL-114 — Port bat's line ranges, highlighted lines and blank squeezing into Snip.Bat.Paging
 
 ## Goal
 

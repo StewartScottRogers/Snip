@@ -1,16 +1,16 @@
 ---
-id: BL-104
+id: BL-117
 title: Port bat's Git change markers and --diff into Snip.Bat.Decorations
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-103]
+depends-on: [BL-116]
 touches: [Original/Bat/Snip.Bat.Decorations.UnitLibrary/Changes, Original/Bat/Snip.Bat.Decorations.UnitTests/Changes]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-104 — Port bat's Git change markers and --diff into Snip.Bat.Decorations
+# BL-117 — Port bat's Git change markers and --diff into Snip.Bat.Decorations
 
 ## Goal
 

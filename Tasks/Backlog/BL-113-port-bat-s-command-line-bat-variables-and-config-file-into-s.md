@@ -1,5 +1,5 @@
 ---
-id: BL-100
+id: BL-113
 title: Port bat's command line, BAT_* variables and config file into Snip.Bat.Options
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-100 — Port bat's command line, BAT_* variables and config file into Snip.Bat.Options
+# BL-113 — Port bat's command line, BAT_* variables and config file into Snip.Bat.Options
 
 ## Goal
 
