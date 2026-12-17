@@ -8,7 +8,7 @@ depends-on: [BL-005, BL-028]
 touches: [Snip.Cli.UnitLibrary, Snip.Cli.UnitTests]
 requirement: none
 created: 2026-12-16
-completed:
+completed: 2026-12-17
 ---
 # BL-013 — Add snip --ai-help: Markdown help for AI agents
 
@@ -22,9 +22,9 @@ Lists commands, their upstream, whether each is ported, exit codes and the --out
 
 ## Acceptance criteria
 
-- [ ] `snip --ai-help` lists categories; `snip --ai-help all` prints everything.
-- [ ] A command not yet ported is marked so in the help.
-- [ ] Measure-CodeQuality.ps1 passes.
+- [x] `snip --ai-help` lists categories; `snip --ai-help all` prints everything.
+- [x] A command not yet ported is marked so in the help.
+- [x] Measure-CodeQuality.ps1 passes.
 
 ## Notes
 
@@ -40,6 +40,13 @@ Lists commands, their upstream, whether each is ported, exit codes and the --out
   category name prints that one, an unknown category is SnipExitCodes.UsageError with a
   message on stderr. Read IsPorted and AiHelp through ISnipCommand. Add `--ai-help` to the
   usage text and tests to SnipCliTests.cs. The work fits one run in the two projects in touches.
+- 2026-12-16 (lane 1): built as planned (pipeline feature, done directly: two small files in one
+  project). `AiHelpWriter` in Snip.Cli.UnitLibrary writes the Markdown; `SnipCli.Run` dispatches
+  `--ai-help`, and `snip --help` now has an Options list naming it. More than one category is a
+  usage error, as an unknown one is. Decision recorded in ADR-0023. Measured: Snip.Cli.UnitLibrary
+  100% line and branch, 0 failing members, worst CRAP 10. Solution build clean, fast tests green;
+  `snip --ai-help` and `snip --ai-help all` checked through Snip.Console. Platform-neutral:
+  tests compare with Environment.NewLine and touch no file system.
 
 ## Log
 
@@ -47,3 +54,4 @@ Lists commands, their upstream, whether each is ported, exit codes and the --out
 - 2026-12-16: Backlog -> Doing. Criteria at claim: 621e1aca d9453566 c73dfc7b.
 - 2026-12-16: Doing -> Backlog. Waiting on BL-028 (ISnipCommand ported status and agent help) and BL-005 (the --output contract the help describes); no code written
 - 2026-12-16: Backlog -> Doing. Criteria at claim: 621e1aca d9453566 c73dfc7b.
+- 2026-12-17: Doing -> Done. snip --ai-help lists categories with ported status; 'all' prints every section
