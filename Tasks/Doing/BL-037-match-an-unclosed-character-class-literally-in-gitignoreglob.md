@@ -36,3 +36,4 @@ so Snip.Ignore reports an `IgnoreFileError` and drops the line.
 ## Log
 
 - 2026-12-16: Created.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 2115a9f6 fe691e4c c83c5726.
