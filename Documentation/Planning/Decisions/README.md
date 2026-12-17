@@ -34,4 +34,4 @@ as one line.
 | [0019](ADR-0019-fd-owner-filter-names-through-libc.md) | fd's owner filter resolves names through the C library behind a lookup seam | Accepted | 2026-12-16 |
 | [0020](ADR-0020-fd-colours-from-ls-colors-and-fds-own-table.md) | fd's colours come from LS_COLORS or fd's own table, as fd 10.5.2 prints them | Accepted | 2026-12-16 |
 | [0021](ADR-0021-snip-output-shared-writers-colour-and-path-display.md) | Snip.Output writes JSON lines through Utf8JsonWriter, decides colour from injected environment and terminal checks, and shows paths by fd's rules | Accepted | 2026-12-16 |
-| [0017](ADR-0017-fd-exec-placeholders-exit-codes-and-launcher-seam.md) | fd --exec and --exec-batch: placeholders, exit rule and launcher seam | Accepted | 2026-12-16 |
+| [0022](ADR-0022-fd-exec-placeholders-exit-codes-and-launcher-seam.md) | fd --exec and --exec-batch: placeholders, exit rule and launcher seam | Accepted | 2026-12-16 |

@@ -1,4 +1,4 @@
-# ADR-0017 — fd's --exec and --exec-batch: placeholders on the path's text, fd's exit rule, and a launcher seam
+# ADR-0022 — fd's --exec and --exec-batch: placeholders on the path's text, fd's exit rule, and a launcher seam
 
 - **Status:** Accepted
 - **Date:** 2026-12-16
