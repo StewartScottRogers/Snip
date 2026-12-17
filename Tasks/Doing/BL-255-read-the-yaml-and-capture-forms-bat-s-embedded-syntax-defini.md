@@ -34,3 +34,4 @@ Take only the stash's Definitions files; its Selection files belong to the tasks
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 4bbc1e47 4deda7fa.
