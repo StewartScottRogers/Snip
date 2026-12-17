@@ -28,3 +28,4 @@ as one line.
 | [0013](ADR-0013-global-excludes-file-as-ripgrep-finds-it.md) | Find git's global excludes file as ripgrep does, not as git does | Accepted | 2026-12-16 |
 | [0014](ADR-0014-walk-trees-in-steps-over-a-seam.md) | Walk trees in shared steps, and identify files with a native call | Accepted | 2026-12-16 |
 | [0015](ADR-0015-download-pinned-upstream-binaries.md) | Download the pinned upstream binaries from their GitHub releases | Accepted | 2026-12-16 |
+| [0016](ADR-0016-fd-option-parser-scope-and-errors.md) | fd option parser: the ported slice, clap's errors, and unported options | Accepted | 2026-12-16 |

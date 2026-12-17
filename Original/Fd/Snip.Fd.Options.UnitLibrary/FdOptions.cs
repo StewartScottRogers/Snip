@@ -1,0 +1,38 @@
+namespace Snip.Fd.Options;
+
+/// <summary>An fd command line of the first slice, parsed: what fd 10.5.2 would search for and how.</summary>
+public sealed record FdOptions
+{
+    /// <summary>The pattern, the first positional argument; <see langword="null"/> when none was given.</summary>
+    public string? Pattern { get; init; }
+
+    /// <summary>The search paths, every positional argument after the pattern, in order.</summary>
+    public IReadOnlyList<string> SearchPaths { get; init; } = [];
+
+    /// <summary><c>-e</c>/<c>--extension</c> values, in the order given.</summary>
+    public IReadOnlyList<string> Extensions { get; init; } = [];
+
+    /// <summary><c>-t</c>/<c>--type</c> values, in the order given.</summary>
+    public IReadOnlyList<FdFileType> FileTypes { get; init; } = [];
+
+    /// <summary><c>-H</c>/<c>--hidden</c>: hidden entries are searched too.</summary>
+    public bool Hidden { get; init; }
+
+    /// <summary><c>-I</c>/<c>--no-ignore</c>: entries ignore files name are searched too.</summary>
+    public bool NoIgnore { get; init; }
+
+    /// <summary><c>-d</c>/<c>--max-depth</c>: the deepest level to descend; the last value given wins.</summary>
+    public ulong? MaxDepth { get; init; }
+
+    /// <summary><c>-a</c>/<c>--absolute-path</c>: results are printed as absolute paths.</summary>
+    public bool AbsolutePath { get; init; }
+
+    /// <summary><c>-0</c>/<c>--print0</c>: each result ends in NUL instead of a newline.</summary>
+    public bool NullSeparator { get; init; }
+
+    /// <summary><c>-g</c>/<c>--glob</c>: the pattern is a glob, not a regular expression.</summary>
+    public bool Glob { get; init; }
+
+    /// <summary><c>-x</c>/<c>--exec</c> commands, one per occurrence, each its program and arguments.</summary>
+    public IReadOnlyList<IReadOnlyList<string>> ExecCommands { get; init; } = [];
+}

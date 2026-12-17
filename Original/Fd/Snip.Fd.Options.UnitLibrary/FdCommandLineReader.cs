@@ -1,0 +1,144 @@
+namespace Snip.Fd.Options;
+
+/// <summary>Reads one fd command line argument by argument, as clap's parser walks it.</summary>
+/// <param name="arguments">The arguments.</param>
+/// <param name="programName">The program name for usage lines.</param>
+/// <param name="unix">Whether fd was built for Unix.</param>
+internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, string programName, bool unix)
+{
+    private const string CommandTerminator = ";";
+
+    private readonly FdUsedArguments _used = new();
+    private FdOptions _options = new();
+    private int _index;
+    private bool _positionalOnly;
+
+    /// <summary>Reads every argument.</summary>
+    /// <returns>The options.</returns>
+    /// <exception cref="FdCommandLineException">fd refuses the command line.</exception>
+    public FdOptions ReadAll()
+    {
+        while (_index < arguments.Count)
+        {
+            ReadArgument(arguments[_index++]);
+        }
+
+        return _options;
+    }
+
+    private static bool LooksLikeOption(string argument) => argument.Length > 1 && argument[0] == '-';
+
+    private void ReadArgument(string argument)
+    {
+        if (_positionalOnly || !LooksLikeOption(argument))
+        {
+            AddPositional(argument);
+        }
+        else if (argument == "--")
+        {
+            _positionalOnly = true;
+        }
+        else if (argument[1] == '-')
+        {
+            ReadLong(argument[2..]);
+        }
+        else
+        {
+            ReadShortCluster(argument);
+        }
+    }
+
+    private void AddPositional(string argument)
+    {
+        if (_options.Pattern is null)
+        {
+            _options = _options with { Pattern = argument };
+            _used.PatternGiven = true;
+            return;
+        }
+
+        _options = _options with { SearchPaths = [.. _options.SearchPaths, argument] };
+        _used.PathsGiven = true;
+    }
+
+    private void ReadLong(string body)
+    {
+        int equals = body.IndexOf('=', StringComparison.Ordinal);
+        string name = equals < 0 ? body : body[..equals];
+        string? attached = equals < 0 ? null : body[(equals + 1)..];
+        FdOptionSpec spec = FdOptionCatalogue.FindLong(name) ?? throw UnknownLong(name);
+        if (spec.Kind == FdOptionKind.Flag && attached is not null)
+        {
+            throw FdUsageErrors.UnexpectedValue(programName, spec, attached);
+        }
+
+        ReadValues(spec, attached);
+    }
+
+    private void ReadShortCluster(string argument)
+    {
+        for (int position = 1; position < argument.Length; position++)
+        {
+            FdOptionSpec spec = FdOptionCatalogue.FindShort(argument[position]) ?? throw UnknownShort(argument[position]);
+            if (spec.Kind != FdOptionKind.Flag)
+            {
+                string rest = argument[(position + 1)..];
+                ReadValues(spec, rest.Length == 0 ? null : rest.StartsWith('=') ? rest[1..] : rest);
+                return;
+            }
+
+            ReadValues(spec, null);
+        }
+    }
+
+    private void ReadValues(FdOptionSpec spec, string? attached)
+    {
+        IReadOnlyList<string> values = spec.Kind switch
+        {
+            FdOptionKind.Flag => [],
+            _ when attached is not null => [attached],
+            FdOptionKind.Command => TakeCommand(spec),
+            _ => [TakeValue(spec)],
+        };
+        _options = spec.Apply(_options, values);
+        _used.Use(spec.UsageToken, spec.MovesOnRepeat);
+    }
+
+    private string TakeValue(FdOptionSpec spec) =>
+        _index < arguments.Count && !LooksLikeOption(arguments[_index])
+            ? arguments[_index++]
+            : throw FdUsageErrors.ValueRequired(spec);
+
+    private List<string> TakeCommand(FdOptionSpec spec)
+    {
+        List<string> command = [];
+        while (_index < arguments.Count && arguments[_index] != CommandTerminator)
+        {
+            command.Add(arguments[_index++]);
+        }
+
+        _index++;
+        return command.Count > 0 ? command : throw FdUsageErrors.ValueRequired(spec);
+    }
+
+    private FdCommandLineException UnknownLong(string name)
+    {
+        if (FdOptionCatalogue.LongNamesFor(unix).Any(pair => pair.Key == name))
+        {
+            return FdUsageErrors.NotYetPorted("--" + name);
+        }
+
+        KeyValuePair<string, string?>? suggestion = SimilarOptionFinder.Find(name, unix);
+        if (suggestion?.Value is string token)
+        {
+            _used.Use(token, movesOnRepeat: false);
+        }
+
+        return FdUsageErrors.UnknownArgument("--" + name, suggestion?.Key, _used.UsageLine(programName));
+    }
+
+    private FdCommandLineException UnknownShort(char name) =>
+        FdOptionCatalogue.IsUpstreamShort(name, unix)
+            ? FdUsageErrors.NotYetPorted("-" + name)
+            : FdUsageErrors.UnknownArgument("-" + name, null, FdUsedArguments.DefaultUsageLine(programName));
+}

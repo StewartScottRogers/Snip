@@ -1,0 +1,93 @@
+namespace Snip.Fd.Options;
+
+/// <summary>
+/// fd 10.5.2's options: the ported slice with what each sets, and every other long and short
+/// name fd knows, in the order clap's key map holds them, for its suggestions and for
+/// telling an unported option from an unknown one.
+/// </summary>
+internal static class FdOptionCatalogue
+{
+    private const string TypeUsage = "--type <filetype>";
+    private const string DepthUsage = "--max-depth <depth>";
+
+    /// <summary>The ported options.</summary>
+    public static IReadOnlyList<FdOptionSpec> Slice { get; } =
+    [
+        new("hidden", 'H', FdOptionKind.Flag, "--hidden", (o, _) => o with { Hidden = true }),
+        new("no-ignore", 'I', FdOptionKind.Flag, "--no-ignore", (o, _) => o with { NoIgnore = true }),
+        new("glob", 'g', FdOptionKind.Flag, "--glob", (o, _) => o with { Glob = true }),
+        new("absolute-path", 'a', FdOptionKind.Flag, "--absolute-path", (o, _) => o with { AbsolutePath = true }),
+        new("print0", '0', FdOptionKind.Flag, "--print0", (o, _) => o with { NullSeparator = true }),
+        new("max-depth", 'd', FdOptionKind.SingleValue, DepthUsage, (o, v) => o with { MaxDepth = UnsignedValueParser.Parse(v[0], DepthUsage) }),
+        new("type", 't', FdOptionKind.AppendedValue, TypeUsage, (o, v) => o with { FileTypes = [.. o.FileTypes, FileTypeValueParser.Parse(v[0])] }),
+        new("extension", 'e', FdOptionKind.AppendedValue, "--extension <ext>", (o, v) => o with { Extensions = [.. o.Extensions, v[0]] }),
+        new("exec", 'x', FdOptionKind.Command, "--exec <cmd>...", (o, v) => o with { ExecCommands = [.. o.ExecCommands, v] }),
+    ];
+
+    /// <summary>
+    /// Every long name and alias fd 10.5.2 accepts on Linux and macOS, in clap's key map order,
+    /// with the usage token of the option it names, or <see langword="null"/> for a hidden option.
+    /// </summary>
+    public static IReadOnlyList<KeyValuePair<string, string?>> UpstreamLongNames { get; } =
+    [
+        new("hidden", "--hidden"), new("no-hidden", null), new("no-ignore", "--no-ignore"), new("ignore", null),
+        new("no-ignore-vcs", "--no-ignore-vcs"), new("ignore-vcs", null), new("no-require-git", "--no-require-git"),
+        new("require-git", null), new("no-ignore-parent", "--no-ignore-parent"), new("ignore-parent", null),
+        new("no-global-ignore-file", null), new("unrestricted", "--unrestricted"), new("case-sensitive", "--case-sensitive"),
+        new("ignore-case", "--ignore-case"), new("glob", "--glob"), new("regex", "--regex"),
+        new("fixed-strings", "--fixed-strings"), new("literal", "--fixed-strings"), new("exact", "--exact"),
+        new("and", "--and <pattern>"), new("absolute-path", "--absolute-path"), new("relative-path", null),
+        new("list-details", "--list-details"), new("follow", "--follow"), new("dereference", "--follow"),
+        new("no-follow", null), new("full-path", "--full-path"), new("print0", "--print0"),
+        new("max-depth", DepthUsage), new("maxdepth", DepthUsage), new("min-depth", "--min-depth <depth>"),
+        new("mindepth", "--min-depth <depth>"), new("exact-depth", "--exact-depth <depth>"),
+        new("exclude", "--exclude <glob>"), new("prune", "--prune"), new("type", TypeUsage),
+        new("extension", "--extension <ext>"), new("size", "--size <size>"),
+        new("changed-within", "--changed-within <date|dur>"), new("change-newer-than", "--changed-within <date|dur>"),
+        new("newer", "--changed-within <date|dur>"), new("changed-after", "--changed-within <date|dur>"),
+        new("changed-before", "--changed-before <date|dur>"), new("change-older-than", "--changed-before <date|dur>"),
+        new("older", "--changed-before <date|dur>"), new("owner", "--owner <user:group>"), new("format", "--format <fmt>"),
+        new("exec", "--exec <cmd>..."), new("exec-batch", "--exec-batch <cmd>..."), new("batch-size", "--batch-size <size>"),
+        new("ignore-file", "--ignore-file <path>"), new("color", "--color <when>"), new("hyperlink", "--hyperlink[=<when>]"),
+        new("hyper", "--hyperlink[=<when>]"), new("ignore-contain", "--ignore-contain <name>"),
+        new("threads", "--threads <num>"), new("max-buffer-time", null), new("max-results", "--max-results <count>"),
+        new("quiet", "--quiet"), new("has-results", "--quiet"), new("show-errors", "--show-errors"),
+        new("base-directory", "--base-directory <path>"), new("path-separator", "--path-separator <separator>"),
+        new("search-path", "--search-path <search-path>"), new("strip-cwd-prefix", "--strip-cwd-prefix[=<when>]"),
+        new("one-file-system", "--one-file-system"), new("mount", "--one-file-system"), new("xdev", "--one-file-system"),
+        new("gen-completions", null), new("help", "--help"), new("version", "--version"),
+    ];
+
+    /// <summary>Every short name fd 10.5.2 accepts on Linux and macOS.</summary>
+    public const string UpstreamShortNames = "HIusigFalLp0dEtecSoxXcj1qChV";
+
+    /// <summary>The long name fd builds only on Unix; Windows builds of fd do not know it.</summary>
+    public const string UnixOnlyLongName = "owner";
+
+    /// <summary>The short name fd builds only on Unix.</summary>
+    public const char UnixOnlyShortName = 'o';
+
+    /// <summary>Finds a ported option by long name or alias.</summary>
+    /// <param name="name">The long name without <c>--</c>.</param>
+    /// <returns>The option, or <see langword="null"/>.</returns>
+    public static FdOptionSpec? FindLong(string name) =>
+        Slice.FirstOrDefault(spec => spec.Long == name || (name == "maxdepth" && spec.Short == 'd'));
+
+    /// <summary>Finds a ported option by short name.</summary>
+    /// <param name="name">The short name.</param>
+    /// <returns>The option, or <see langword="null"/>.</returns>
+    public static FdOptionSpec? FindShort(char name) => Slice.FirstOrDefault(spec => spec.Short == name);
+
+    /// <summary>The long names fd knows on the platform named.</summary>
+    /// <param name="unix">Whether fd was built for Unix.</param>
+    /// <returns>The names with their usage tokens, in key map order.</returns>
+    public static IEnumerable<KeyValuePair<string, string?>> LongNamesFor(bool unix) =>
+        UpstreamLongNames.Where(pair => unix || pair.Key != UnixOnlyLongName);
+
+    /// <summary>Whether fd knows the short name on the platform named.</summary>
+    /// <param name="name">The short name.</param>
+    /// <param name="unix">Whether fd was built for Unix.</param>
+    /// <returns><see langword="true"/> when fd accepts it.</returns>
+    public static bool IsUpstreamShort(char name, bool unix) =>
+        UpstreamShortNames.Contains(name) && (unix || name != UnixOnlyShortName);
+}
