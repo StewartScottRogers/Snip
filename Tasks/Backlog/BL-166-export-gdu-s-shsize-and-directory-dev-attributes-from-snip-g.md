@@ -1,5 +1,5 @@
 ---
-id: BL-135
+id: BL-166
 title: Export gdu's shsize and directory dev attributes from Snip.Gdu.Report
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-135 — Export gdu's shsize and directory dev attributes from Snip.Gdu.Report
+# BL-166 — Export gdu's shsize and directory dev attributes from Snip.Gdu.Report
 
 ## Goal
 
