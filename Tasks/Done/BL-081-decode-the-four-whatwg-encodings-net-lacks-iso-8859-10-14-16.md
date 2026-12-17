@@ -29,7 +29,7 @@ BL-061 mapped every WHATWG label to a .NET decoder (`Search/EncodingLabels.cs`, 
 ## Notes
 
 - Tables measured from the pinned rg 16.0.0, not typed: a file of bytes 0x80-0xFF one per line, `rg -E <name> -N ''`, gives each byte's code point (redirected through Git Bash; a PowerShell redirect re-encoded the output and lost U+00AD). 0x80-0x9F are the C1 controls in the three ISO encodings; x-user-defined is U+F780 + n. Every one of the twelve labels measured as accepted by rg (`-c` counted all 128 lines).
-- `SingleByteEncoding` (a `System.Text.Encoding`, ASCII low half plus a 128-character table) and `WhatwgSingleByteEncodings.Find` in `Search/SingleByteEncodings`; `EncodingLabels` asks it before .NET's code pages, its rows carrying code page 0. Encoding the other way gives `?` for a character outside the table, as .NET's single-byte encodings do by default. Recorded in ADR-0078.
+- `SingleByteEncoding` (a `System.Text.Encoding`, ASCII low half plus a 128-character table) and `WhatwgSingleByteEncodings.Find` in `Search/SingleByteEncodings`; `EncodingLabels` asks it before .NET's code pages, its rows carrying code page 0. Encoding the other way gives `?` for a character outside the table, as .NET's single-byte encodings do by default. Recorded in ADR-0080.
 - Measured searches pinned in `SingleByteEncodingSearchTests` (iso-8859-16, iso-8859-14, x-user-defined). `snip search` still answers not yet ported, so the check is at the searcher library.
 - Measure-CodeQuality: Snip.Ripgrep.Searcher.UnitLibrary 100% line, 100% branch, 0 failing members. Fast tests green, format clean. Tests are byte-level, no file system or platform dependence.
 

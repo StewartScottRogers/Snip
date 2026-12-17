@@ -93,4 +93,4 @@ as one line.
 | [0077](ADR-0077-csvkits-argparse-port-pins-cpython-3-14-11.md) | csvkit's argparse port pins CPython 3.14.11 and ports only what csvkit's parsers use | Accepted | 2026-12-17 |
 | [0078](ADR-0078-ripgrep-no-unicode-folds-case-for-ascii-letters-only.md) | ripgrep's --no-unicode folds case for ASCII letters only | Accepted | 2026-12-17 |
 | [0079](ADR-0079-agates-csv-is-ported-from-cpythons-csv-source-under-the-psf-licence.md) | agate's CSV layer is ported from CPython's csv source under the PSF licence | Accepted | 2026-12-17 |
-| [0078](ADR-0078-ripgrep-decodes-four-whatwg-single-byte-encodings-from-measured-tables.md) | ripgrep's searcher decodes the four WHATWG single-byte encodings .NET lacks from tables measured from rg | Accepted | 2026-12-17 |
+| [0080](ADR-0080-ripgrep-decodes-four-whatwg-single-byte-encodings-from-measured-tables.md) | ripgrep's searcher decodes the four WHATWG single-byte encodings .NET lacks from tables measured from rg | Accepted | 2026-12-17 |

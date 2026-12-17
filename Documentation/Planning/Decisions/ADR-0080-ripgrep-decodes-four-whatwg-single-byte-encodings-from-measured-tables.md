@@ -1,4 +1,4 @@
-# ADR-0078 — ripgrep's searcher decodes the four WHATWG single-byte encodings .NET lacks from tables measured from rg
+# ADR-0080 — ripgrep's searcher decodes the four WHATWG single-byte encodings .NET lacks from tables measured from rg
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
