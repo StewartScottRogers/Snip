@@ -1,4 +1,4 @@
-# ADR-0100: jq's writer writes LF, leaves text mode to the wiring and keeps its own stack
+# ADR-0105: jq's writer writes LF, leaves text mode to the wiring and keeps its own stack
 
 - Status: Accepted
 - Date: 2026-12-17

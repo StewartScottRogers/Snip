@@ -118,4 +118,4 @@ as one line.
 | [0102](ADR-0102-miller-collections-functions-carry-their-own-json-codec-and-a-null-value.md) | Miller's collections functions carry their own JSON codec, and MillerValue gains JSON null | Accepted | 2026-12-17 |
 | [0103](ADR-0103-miller-higher-order-functions-port-gos-pdqsort-and-stop-through-an-exception.md) | Miller's higher-order functions port Go's pdqsort and stop through an exception | Accepted | 2026-12-17 |
 | [0104](ADR-0104-miller-type-assertions-throw-and-the-evaluator-adds-the-record-location.md) | Miller's type assertions throw, and the evaluator adds the record location | Accepted | 2026-12-17 |
-| [0100](ADR-0100-jq-writer-writes-lf-and-keeps-its-own-stack.md) | jq's writer writes LF, leaves text mode to the wiring and keeps its own stack | Accepted | 2026-12-17 |
+| [0105](ADR-0105-jq-writer-writes-lf-and-keeps-its-own-stack.md) | jq's writer writes LF, leaves text mode to the wiring and keeps its own stack | Accepted | 2026-12-17 |
