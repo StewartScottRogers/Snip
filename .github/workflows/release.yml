@@ -7,7 +7,7 @@
 # platform-neutral. That is 15 packages: seven Snippy.Snip, seven Snippy.Snip.Mcp and one
 # Snippy.Snip.Api.
 #
-# resources.json (and ai-help.md, once snip answers --ai-help) are made by the describe job, for
+# resources.json and ai-help.md (snip --ai-help all) are made by the describe job, for
 # the dry run too, and SHA256SUMS covers every archive and every .nupkg.
 #
 #   * Pushing a tag `v*` (e.g. v0.1.0) builds all six snip archives and the 15 `.nupkg` files,
@@ -488,7 +488,7 @@ jobs:
             gh release delete preview --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
             gh release create preview dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
               --title "Latest build (rolling preview)" \
-              --notes "The latest build of master, ${GITHUB_SHA:0:9}, made $(date -u +%Y-%m-%dT%H:%MZ), version 0.1.0-rolling.${GITHUB_RUN_NUMBER}. It is rebuilt on every merge to master; numbered releases are kept separately. The snip subcommands are not yet ported (each answers 'not yet ported' and exits 2), and the snip-mcp server is not yet implemented."
+              --notes "The latest build of master, ${GITHUB_SHA:0:9}, made $(date -u +%Y-%m-%dT%H:%MZ), version 0.1.0-rolling.${GITHUB_RUN_NUMBER}. It is rebuilt on every merge to master; numbered releases are kept separately. Some snip subcommands are ported and the rest answer 'not yet ported' and exit 2: run 'snip --ai-help', or read ai-help.md in this release, to see which. snip-mcp serves one tool per subcommand, and the same holds for each."
             exit 0
           fi
           # A rerun of a tag's job (say, after the nuget.org push failed) finds its release made

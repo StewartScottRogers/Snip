@@ -1,5 +1,7 @@
 # Snip
 
+> **Snip: cut what you need out of files and data, and leave the rest as it was.**
+
 <a href="https://stewartscottrogers.github.io/Snip/" target="_blank"><img src="https://github.com/StewartScottRogers/Snip/raw/gource/gource.gif" alt="Gource animation of Snip's commit history across every branch - click to watch in 4K, full screen" width="800"></a>
 
 ### [▶ Watch in 4K, full screen](https://stewartscottrogers.github.io/Snip/)
@@ -36,9 +38,37 @@ against its pinned upstream.*
 
 ## What Snip is
 
-Snip is one .NET command line for files and data, written in C# on .NET 10 and the .NET base class
-library. Each subcommand ports an established open-source utility and behaves like it: the same
-options, the same output bytes, the same exit codes.
+**Snip cuts what you need out of files and data, and leaves the rest as it was.**
+
+Every day you go looking for something small in something large: one file in a deep folder tree,
+one line in a long log, one value in a heavy JSON document, a few columns in a wide spreadsheet.
+Snip is a single command line, written in C# on .NET 10, for making that cut cleanly. Point it at
+a folder, a file or a stream of data, and it snips out exactly the part you asked for. The source
+is never changed, split or sent anywhere: Snip reads, cuts and prints, and it never touches the
+network.
+
+Snip doesn't invent a new way of doing this. Each subcommand ports a tool people already trust,
+with the same options, the same output bytes and the same exit codes, so a script can't tell the
+difference:
+
+- **Find it:** `snip find` (fd), `snip search` (ripgrep), `snip fuzzy` (fzf)
+- **See it:** `snip list` (eza), `snip view` (bat), `snip disk` (gdu), `snip duplicates` (duff)
+- **Reshape it:** `snip csv` (csvkit), `snip json` (jq), `snip data` (Miller)
+
+The same snips are there for people at a terminal, for .NET code through `Snip.Api`, and for AI
+agents through the `snip-mcp` server.
+
+**What Snip could snip next.** Anything that holds what you need inside something larger is a
+candidate, so long as the cut is local and the source is left as it was:
+
+- **More formats:** YAML, TOML, XML and HTML, cut by query the way `snip json` cuts JSON
+- **Archives:** the files inside a zip or tar, listed and read without unpacking them all
+- **Changes:** the lines that differ between two files or two versions
+- **Code:** the functions, symbols or line counts inside a source tree
+- **Bytes:** the exact range of a binary file, shown as hex
+
+Each new snip would follow the same rules: port a trusted tool, match it byte for byte, keep the
+source untouched, and stay off the network, which is the job of Snip's sibling, Surly.
 
 Snip is the tool the **Snippy** cookbook (https://snippy.ohreallymedia.com/) teaches, from
 [Oh Really Media](https://www.ohreallymedia.com/). Its sibling is Surly, which teaches surl and Curl.
