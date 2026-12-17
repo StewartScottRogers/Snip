@@ -31,3 +31,4 @@ ADR-0003, ADR-0004. Pinned at jq-1.8.2 in UpstreamVersions.json; GitHub's licenc
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 5c7b13ac 9b551cae 6a40a629.
