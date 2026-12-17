@@ -31,3 +31,4 @@ BL-047 (ADR-0026) maps six `RegexParseError` kinds in `FdRegexErrorText`; any ot
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: e159d158 fdf16067 245868ff.
