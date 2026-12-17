@@ -29,7 +29,10 @@ eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza
 
 ## Notes
 
+- 2026-12-17 (lane 8): Split for size before any code: the object store (loose and packed objects, delta chains, refs), the index reader (v2-4), the status engine with ignore rules and directory aggregation, and the repos column together are more than one run at 100% coverage. Measured eza 0.23.5 on fixture repositories first; the measurements are in BL-102 and BL-103. Parts: BL-100 objects and refs, BL-101 index, BL-102 --git status (depends on BL-100, BL-101), BL-103 --git-repos (depends on all three). BL-097 now depends on those IDs instead of this one.
+
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 2b263f57 b8ce2970 07d0d746 96d7f967.
+- 2026-12-17: Doing -> Deferred. Split into BL-100, BL-101, BL-102, BL-103

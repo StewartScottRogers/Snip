@@ -4,7 +4,7 @@ title: Wire snip list: EzaCommand composes the eza parts
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-091, BL-092, BL-093, BL-094, BL-095, BL-096]
+depends-on: [BL-091, BL-092, BL-100, BL-101, BL-102, BL-103, BL-094, BL-095, BL-096]
 touches: [Original/Eza/Snip.Eza.UnitLibrary/EzaCommand.cs, Original/Eza/Snip.Eza.UnitLibrary/Snip.Eza.UnitLibrary.csproj, Original/Eza/Snip.Eza.UnitTests]
 requirement: none
 created: 2026-12-17
