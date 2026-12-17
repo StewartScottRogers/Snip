@@ -1,0 +1,47 @@
+using Snip.Fzf.Options;
+using Snip.Fzf.Query;
+
+namespace Snip.Fzf.Filter;
+
+/// <summary>
+/// The settings of fzf's headless filter (<c>--filter</c>) that are not part of the query: how candidates are read,
+/// ranked and printed. The fzf command maps its parsed options onto this record.
+/// </summary>
+public sealed record FzfFilterSettings
+{
+    /// <summary>Gets a value indicating whether matches are ranked (<c>--sort</c>, the default); <see langword="false"/> for <c>--no-sort</c>.</summary>
+    public bool Sort { get; init; } = true;
+
+    /// <summary>Gets the tiebreak criteria after the score, in order (<c>--tiebreak</c>); <see cref="FzfTiebreak.Index"/> ends the list.</summary>
+    public IReadOnlyList<FzfTiebreak> Tiebreak { get; init; } = [FzfTiebreak.Length];
+
+    /// <summary>Gets a value indicating whether the input order is reversed (<c>--tac</c>).</summary>
+    public bool Tac { get; init; }
+
+    /// <summary>Gets a value indicating whether candidates end with NUL rather than a newline (<c>--read0</c>).</summary>
+    public bool Read0 { get; init; }
+
+    /// <summary>Gets a value indicating whether each printed line ends with NUL rather than a newline (<c>--print0</c>).</summary>
+    public bool Print0 { get; init; }
+
+    /// <summary>Gets a value indicating whether the query is printed before the matches (<c>--print-query</c>).</summary>
+    public bool PrintQuery { get; init; }
+
+    /// <summary>Gets the number of leading input lines that are a header, not candidates (<c>--header-lines</c>).</summary>
+    public int HeaderLines { get; init; }
+
+    /// <summary>Gets the number of last candidates kept (<c>--tail</c>), or <see langword="null"/> to keep every one.</summary>
+    public int? Tail { get; init; }
+
+    /// <summary>Gets the fields each candidate is matched on (<c>--with-nth</c>); empty to match the whole line.</summary>
+    public IReadOnlyList<FzfFieldRange> WithNth { get; init; } = [];
+
+    /// <summary>Gets the fields printed for each match (<c>--accept-nth</c>); empty to print the whole line.</summary>
+    public IReadOnlyList<FzfFieldRange> AcceptNth { get; init; } = [];
+
+    /// <summary>Gets the field delimiter of <see cref="WithNth"/> and <see cref="AcceptNth"/> (<c>--delimiter</c>).</summary>
+    public FzfFieldDelimiter Delimiter { get; init; } = FzfFieldDelimiter.Awk;
+
+    /// <summary>Gets a value indicating whether ANSI colour codes are removed before matching and printing (<c>--ansi</c>).</summary>
+    public bool Ansi { get; init; }
+}

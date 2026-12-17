@@ -68,7 +68,7 @@ internal static class FzfFieldTokenizer
         return last is not null && last.Index + last.Length == text.Length ? text[..last.Index] : text;
     }
 
-    private static FzfFieldToken Transform(IReadOnlyList<FzfFieldToken> tokens, FzfFieldRange range)
+    internal static FzfFieldToken Transform(IReadOnlyList<FzfFieldToken> tokens, FzfFieldRange range)
     {
         int count = tokens.Count;
         int begin = FromEnd(range.Begin ?? 1, count);
