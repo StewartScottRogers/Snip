@@ -32,3 +32,4 @@ BL-007 built `TimeConstraint` (parsing and matching, with a `TimeProvider`) in `
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: cd130c04 cbcecd0d 39fde971 3465bcb5.
