@@ -29,7 +29,7 @@ fzf is MIT (Documentation/Product/Upstreams/Fzf.md, BL-020), so its Go source at
 
 ## Notes
 
-- Plan: FzfFilter.RunAsync reads the whole input (FzfCandidateReader: newline/NUL split, CR before LF dropped, header lines then --tail), builds FzfFilterItem (with-nth match text, ansi strip, accept-nth/printed bytes), FzfMatchOrder matches and orders, FzfRanking translates buildResult/compareRanks. Settings are the plain record FzfFilterSettings. Decisions in ADR-0047.
+- Plan: FzfFilter.RunAsync reads the whole input (FzfCandidateReader: newline/NUL split, CR before LF dropped, header lines then --tail), builds FzfFilterItem (with-nth match text, ansi strip, accept-nth/printed bytes), FzfMatchOrder matches and orders, FzfRanking translates buildResult/compareRanks. Settings are the plain record FzfFilterSettings. Decisions in ADR-0049.
 - Widened touches to Snip.Fzf.Query's csproj (InternalsVisibleTo Snip.Fzf.Filter.UnitLibrary) and FzfFieldTokenizer.cs (Transform private -> internal), so the filter reuses fzf's field splitting instead of copying it; no task in Doing on origin/work/dark-factory names either file.
 - Measured with fzf 0.76.0: every Filter mode table row, each tiebreak on tied scores, --tac with/without --no-sort and index, empty query/input, --print-query without match (prints query, exit 1), --read0 keeps newlines, CR only dropped before LF, --ansi prints stripped text, --with-nth keeps the last delimiter for matching, --accept-nth strips it from the joined result (a/b/ with 2,3 prints b).
 - Learned: fzf ranks begin/end/chunk/pathname by the backtraced match start; Snip.Fzf.Query reports it only with WithPositions, so the caller (BL-079) must parse the filter query WithPositions = true (noted on BL-079).

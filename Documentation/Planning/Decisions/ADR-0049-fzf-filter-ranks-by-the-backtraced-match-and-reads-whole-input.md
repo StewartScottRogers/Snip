@@ -1,4 +1,4 @@
-# ADR-0047 — fzf's filter ranks by the backtraced match and reads the whole input first
+# ADR-0049 — fzf's filter ranks by the backtraced match and reads the whole input first
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
