@@ -4,4 +4,8 @@
     <InternalsVisibleTo Include="Snip.Csvkit.Arguments.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Csvkit.Agate.UnitLibrary\Snip.Csvkit.Agate.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>

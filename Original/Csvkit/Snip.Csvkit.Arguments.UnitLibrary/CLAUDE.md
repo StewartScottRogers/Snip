@@ -1,8 +1,11 @@
 # Snip.Csvkit.Arguments.UnitLibrary
 
 CPython 3.14.11's `argparse` as csvkit's tools use it: parse a tool's arguments and print its
-usage, help, version and errors byte for byte (`ArgumentParser`, in `Parsing/`). Part of the
-csvkit port behind `snip csv`; the csvkit common options built on it are BL-143's.
+usage, help, version and errors byte for byte (`ArgumentParser`, in `Parsing/`); and csvkit 2.2.0's
+`CSVKitUtility` common layer over it (`Common/`, ADR-0080): the common options and `override_flags`,
+the reader and writer arguments, `-K`, `-n`, column identifiers and the exception handler. Part of the
+csvkit port behind `snip csv`. `Common/` translates csvkit's `csvkit/cli.py` and `csvkit/exceptions.py`
+(MIT, see `Snip.Csvkit.UnitLibrary/CLAUDE.md`) and uses `Snip.Csvkit.Agate` for the CSV dialect and reader.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
