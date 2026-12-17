@@ -1,4 +1,4 @@
-# ADR-0097 — Miller's collections functions carry their own JSON codec, and MillerValue gains JSON null
+# ADR-0102 — Miller's collections functions carry their own JSON codec, and MillerValue gains JSON null
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

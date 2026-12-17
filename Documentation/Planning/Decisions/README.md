@@ -115,4 +115,4 @@ as one line.
 | [0099](ADR-0099-miller-json-reader-and-writer-follow-measured-mlr.md) | Miller's JSON and JSON Lines readers and writers follow mlr 6.24.0 as measured | Accepted | 2026-12-17 |
 | [0100](ADR-0100-miller-boolean-functions-take-evaluated-operands-and-return-regex-captures.md) | Miller's boolean functions take evaluated operands and return regex captures | Accepted | 2026-12-17 |
 | [0101](ADR-0101-parsedatetime-s-feedparser-dates-keep-python-ints-and-c-int-fields.md) | parsedatetime's feedparser dates read Python ints and give C-int struct times | Accepted | 2026-12-17 |
-| [0097](ADR-0097-miller-collections-functions-carry-their-own-json-codec-and-a-null-value.md) | Miller's collections functions carry their own JSON codec, and MillerValue gains JSON null | Accepted | 2026-12-17 |
+| [0102](ADR-0102-miller-collections-functions-carry-their-own-json-codec-and-a-null-value.md) | Miller's collections functions carry their own JSON codec, and MillerValue gains JSON null | Accepted | 2026-12-17 |

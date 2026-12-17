@@ -21,7 +21,7 @@ internal static class SizeFunctions
     /// <summary>
     /// <c>depth</c>: 0 for a scalar, one more than the deepest child for a collection, absent for absent and
     /// error for error. mlr 6.24.0 stops with an internal coding error on a collection holding an error or an
-    /// absent; snip gives error there (ADR-0097).
+    /// absent; snip gives error there (ADR-0102).
     /// </summary>
     /// <param name="call">The call.</param>
     /// <returns>The depth.</returns>

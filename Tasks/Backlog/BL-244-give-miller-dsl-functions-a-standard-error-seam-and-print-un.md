@@ -18,7 +18,7 @@ unflatten prints mlr 6.24.0's warning on standard error, once per field name, fo
 
 ## Context
 
-Found in BL-191 (ADR-0097). Measured: `mlr -n put 'end{print unflatten({"a..b":1},".")}'` writes
+Found in BL-191 (ADR-0102). Measured: `mlr -n put 'end{print unflatten({"a..b":1},".")}'` writes
 `mlr: field name "a..b" contains separator "." but cannot be auto-unflattened; treating as a literal string. Use --no-auto-unflatten to suppress this warning.`
 on stderr (Go `pkg/mlrval/mlrmap_flatten_unflatten.go`, `warnedUnflattenFieldNames`: once per name per process) and keeps the field as a literal. MillerFunctionContext has no standard-error seam yet; add one (a TextWriter or a small interface) without reading Console directly.
 

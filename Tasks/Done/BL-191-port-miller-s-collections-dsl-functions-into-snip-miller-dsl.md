@@ -34,7 +34,7 @@ Split from BL-174. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
   which any two arrays (or maps, errors, nulls) are equal and "1" never equals 1; `json_parse` reads the first
   JSON value and ignores the rest ("0x1F" gives 0); `json_stringify` writes ints by value and floats by their
   text when it is a JSON number; `length(error)` is 0 while `depth`/`leafcount(error)` are error.
-- Decisions (ADR-0097): the JSON codec lives in Collections/ (no reference to Snip.Miller.Formats, so no wait
+- Decisions (ADR-0102): the JSON codec lives in Collections/ (no reference to Snip.Miller.Formats, so no wait
   on BL-183); JSON null needed a new `MillerValueKind.Null`/`MillerValue.Null`, so touches were widened to
   `MillerValue.cs`, `MillerValueKind.cs` and `MillerValueTests.cs` in Snip.Miller.Records, which no task in
   Doing on origin/work/dark-factory names; `depth` of a collection holding an error gives error where mlr
