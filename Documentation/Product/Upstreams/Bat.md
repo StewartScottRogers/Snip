@@ -25,7 +25,196 @@ Sublime Text syntax definitions and TextMate themes by third parties, each under
 plus `assets/patches` applied to some of them. bat ships their notices in
 `assets/acknowledgements.bin`; `bat --acknowledgements` prints them (4,332 lines, measured). These
 files are not covered by bat's licence. ADR-0044: each one is read or bundled only after its own
-licence is recorded in a table here, by the task that imports it.
+licence is recorded in the tables below.
+
+The tables were measured on 2026-12-17 (BL-105, ADR-0048) from bat's tree at tag v0.27.0
+(commit `a1a7917e6bdceb8ba0563254b339935df914c9db`): `.gitmodules` for each submodule's
+repository, the tree's submodule entries for the commit v0.27.0 pins, and, for each submodule,
+only its licence file at that commit (`gh api repos/<owner>/<repo>/contents/<file>?ref=<sha>`;
+Zig's from Codeberg). Where a repository has no licence file, its README's licence statement was
+read and is quoted. No syntax or theme content was read.
+
+- **Embed** is `yes` when the licence allows redistribution with attribution (MIT, BSD,
+  Apache-2.0, Unlicense, WTFPL, Sublime HQ's permissive notice, CC BY-SA 3.0); the import task
+  copies the licence text into Snip's acknowledgements. CC BY-SA 3.0 (DarkNeon) also requires the
+  theme itself, changed or not, to stay under CC BY-SA 3.0.
+- **Embed** is `no` when no licence was found: with no licence, all rights are reserved and
+  nothing may be redistributed. ADR-0044: such an asset is left out and listed in
+  `KnownDifferences.txt`.
+- `01_Packages` (sublimehq/Packages) is one submodule holding most of bat's syntaxes. Its
+  `LICENSE` covers every file except those with their own licence text or a `-license` file
+  beside them; the syntax import task records each such exception it finds as a row of its own.
+- **Files in bat's own tree** (`assets/syntaxes/02_Extra/*.sublime-syntax`,
+  `assets/themes/*.tmTheme`) have no licence file of their own. A file with the same name as a
+  `02_Extra` submodule is bat's `.sublime-syntax` conversion of that submodule's grammar and takes
+  that submodule's licence (`TypsecriptReact` from `TypeScript`, `wgsl` from `vscode-wgsl`). Every
+  other file was written for bat (its commit history in bat adds it directly) and is bat's, under
+  MIT OR Apache-2.0, unless the import task finds a licence notice in the file's own header.
+- **Patches** (`assets/patches/*.patch`, 18 files) are bat's own, under MIT OR Apache-2.0; a patch
+  does not change the licence of the asset it applies to. `TodoTxt.sublime-syntax.patch` applies
+  to `TodoTxt`, which may not be embedded, so it is not needed.
+
+Summary: of 131 syntax rows (80 submodules, 51 files in bat's tree), 117 may be embedded and 14
+may not (10 submodules with no licence and the 4 in-tree conversions of them); all 17 theme rows
+(14 submodules, 3 files in bat's tree) may be embedded.
+
+#### Syntaxes
+
+| Asset | Path at v0.27.0 | Source repository | Pinned commit | Licence (file) | Embed |
+|---|---|---|---|---|---|
+| 01_Packages | `assets/syntaxes/01_Packages` | <https://github.com/sublimehq/Packages> | `759d6eed9b4beed87e602a23303a121c3a6c2fb3` | Sublime HQ permissive notice ("Permission to copy, use, modify, sell and distribute this software is granted"), except files with their own licence or a `-license` file beside them (`LICENSE`) | yes |
+| AWK | `assets/syntaxes/02_Extra/AWK` | <https://github.com/JohnNilsson/awk-sublime> | `e23926eca1b6a0bd0b572b7191aead9f77c748d1` | MIT (`LICENSE`) | yes |
+| Ada | `assets/syntaxes/02_Extra/Ada` | <https://github.com/AldanTanneo/ada-sublime-syntax> | `3f17c2363e10cbfe9c66c4c56953c5aaf48d4448` | MIT (`LICENSE`) | yes |
+| Apache | `assets/syntaxes/02_Extra/Apache` | <https://github.com/colinta/ApacheConf.tmLanguage> | `c438c352db7dd59c7bc0849134b1bab9b338a36e` | BSD-2-Clause (`LICENSE`) | yes |
+| AsciiDoc | `assets/syntaxes/02_Extra/AsciiDoc` | <https://github.com/asciidoctor/sublimetext-asciidoc> | `e316a0a85c67c3edb73a46fc3a3ec4a9dfbbba40` | MIT (`LICENSE`) | yes |
+| Assembly_(ARM) | `assets/syntaxes/02_Extra/Assembly_(ARM)` | <https://github.com/tvi/Sublime-ARM-Assembly> | `08f33d80ded128a708d83017148dba52ebdfb04a` | None found (no licence file, no licence statement in a README) | no: no licence file, so all rights reserved |
+| CFML | `assets/syntaxes/02_Extra/CFML` | <https://github.com/jcberquist/sublimetext-cfml> | `b91c44a32e251c20c6359a8d9232287e1b408e6c` | MIT (`LICENSE.md`) | yes |
+| CMake | `assets/syntaxes/02_Extra/CMake` | <https://github.com/zyxar/Sublime-CMakeLists> | `2560a080b3b7dcdb05e17ee85b2171776e84b8c1` | MIT (`LICENSE`) | yes |
+| COBOL | `assets/syntaxes/02_Extra/COBOL` | <https://github.com/adukhan99/sublime_cobol> | `27825ee0220fb7fee73617f7404d4d214dc71b8f` | BSD-2-Clause (`LICENSE`) | yes |
+| CUE | `assets/syntaxes/02_Extra/CUE` | <https://github.com/cue-lang/vscode-cue> | `16796709f36cd11a580ac64d05a0ce061418d629` | MIT (`LICENSE`) | yes |
+| Caddy | `assets/syntaxes/02_Extra/Caddy` | <https://github.com/caddyserver/sublimetext> | `cd7d132da38291b632995f84ae1e920458943b18` | Apache-2.0 (`LICENSE`) | yes |
+| CoffeeScript | `assets/syntaxes/02_Extra/CoffeeScript` | <https://github.com/sustained/CoffeeScript-Sublime-Plugin> | `e08f9b8cdfc84e0456ae63dca7aaefb94bf06e24` | MIT (`LICENSE`) | yes |
+| Crontab | `assets/syntaxes/02_Extra/Crontab` | <https://github.com/michaelblyons/SublimeSyntax-Crontab> | `54f1fa7ff0c9d18aea3790555dba6e533ce3749b` | MIT (`LICENSE`) | yes |
+| Crystal | `assets/syntaxes/02_Extra/Crystal` | <https://github.com/crystal-lang-tools/sublime-crystal> | `eb63666f35c259733d4c7fcec9adbd82e5a91dda` | Apache-2.0 (`LICENSE`) | yes |
+| Dart | `assets/syntaxes/02_Extra/Dart` | <https://github.com/elMuso/Dartlight> | `2734901b014191f5a7f71c3f48678adf31239098` | MIT (`LICENSE`) | yes |
+| Docker | `assets/syntaxes/02_Extra/Docker` | <https://github.com/asbjornenge/Docker.tmbundle> | `0f6b7bc87acf684f7b0790fd480731ffb4615b87` | MIT (`LICENSE`) | yes |
+| DotENV | `assets/syntaxes/02_Extra/DotENV` | <https://github.com/zaynali53/DotENV> | `58201ba2abbbe6a12b2f6d0595efea3b388c1e38` | MIT (`LICENSE`) | yes |
+| Elixir | `assets/syntaxes/02_Extra/Elixir` | <https://github.com/princemaple/elixir-sublime-syntax> | `4fb01891dd17434dde42887bc821917a30f4e010` | MIT (`LICENSE`) | yes |
+| Elm | `assets/syntaxes/02_Extra/Elm` | <https://github.com/elm-community/SublimeElmLanguageSupport> | `e266d279c8074aa342f106554cfa87ebe839a782` | MIT (`LICENSE`) | yes |
+| Email | `assets/syntaxes/02_Extra/Email` | <https://github.com/mariozaizar/email.sublime-syntax> | `e89d09d440f342b753a490918f2c9777c64836b3` | MIT (`LICENSE.md`) | yes |
+| FSharp | `assets/syntaxes/02_Extra/FSharp` | <https://github.com/hoest/sublimetext-fsharp> | `9e4645c6085871d6fe4ae8dbcbafe93cb155b074` | None found (no licence file, no licence statement in a README) | no: no licence file, so all rights reserved |
+| Fish | `assets/syntaxes/02_Extra/Fish` | <https://github.com/Phidica/sublime-fish> | `ef510fd7592186d3c7f6aa066986c047ec29fe81` | MIT (`LICENSE`) | yes |
+| Fortran | `assets/syntaxes/02_Extra/Fortran` | <https://github.com/315234/SublimeFortran> | `dcf4f24f1cecd9eebf6b1eb388e4f5db671a7b08` | None found (no licence file, no licence statement in a README) | no: no licence file, so all rights reserved |
+| GDScript-sublime | `assets/syntaxes/02_Extra/GDScript-sublime` | <https://github.com/beefsack/GDScript-sublime> | `96f5dcf29728aa987123321e2544330eed991a3e` | MIT (`LICENSE.txt`) | yes |
+| GLSL | `assets/syntaxes/02_Extra/GLSL` | <https://github.com/euler0/sublime-glsl> | `59a5f8a3120358657cefdc4b830b4a883ebfbf77` | Unlicense (`LICENSE`) | yes |
+| Gomod | `assets/syntaxes/02_Extra/Gomod` | <https://github.com/mitranim/sublime-gomod> | `e0200f024a394d6e7d6b7b37a070bb8ef324b19b` | WTFPL (stated in readme.md; no licence file) | yes |
+| GraphQL | `assets/syntaxes/02_Extra/GraphQL` | <https://github.com/dncrews/GraphQL-SublimeText3> | `9b6f6d0a86d7e7ef1d44490b107472af7fb4ffaf` | WTFPL-2 (`LICENSE`) | yes |
+| Groff | `assets/syntaxes/02_Extra/Groff` | <https://github.com/carsonoid/sublime_man_page_support> | `651091c7e266e05c0a529b137b6efd43d717894c` | MIT (`LICENSE`) | yes |
+| HTML_(Twig) | `assets/syntaxes/02_Extra/HTML_(Twig)` | <https://github.com/Anomareh/PHP-Twig.tmbundle> | `aedf955eba9753554815b2cbef5e072415e42068` | BSD-3-Clause (`LICENSE`) | yes |
+| INI | `assets/syntaxes/02_Extra/INI` | <https://github.com/clintberry/sublime-text-2-ini> | `8dd3e316ada5cc8bffd3982bc2a9384345729f34` | None found (no licence file, no licence statement in a README) | no: no licence file, so all rights reserved |
+| Idris2 | `assets/syntaxes/02_Extra/Idris2` | <https://github.com/buzden/sublime-syntax-idris2> | `4d8eb35a38254d422030e77b4933530008dd3c6e` | Apache-2.0 (`LICENSE`) | yes |
+| JavaScript_(Babel) | `assets/syntaxes/02_Extra/JavaScript_(Babel)` | <https://github.com/babel/babel-sublime> | `f4579f9107996c16208466248a85dc2296083a5f` | MIT (`LICENSE`) | yes |
+| Jinja2 | `assets/syntaxes/02_Extra/Jinja2` | <https://github.com/ltrzesniewski/sublime-jinja2> | `e572427f6ac5f71fa2b9cf93e976a99bff4a3e94` | None found (no licence file, no licence statement in a README) | no: no licence file, so all rights reserved |
+| Jsonnet | `assets/syntaxes/02_Extra/Jsonnet` | <https://github.com/gburiola/sublime-jsonnet-syntax> | `56ac0e6854ad75b26961bee82896af7a61c6a40e` | Apache-2.0 (`LICENSE`) | yes |
+| Julia | `assets/syntaxes/02_Extra/Julia` | <https://github.com/JuliaEditorSupport/Julia-sublime> | `3366b10be91aaab7a61ae0bc0a5af5cc375e58d1` | MIT (`LICENSE`) | yes |
+| Kotlin | `assets/syntaxes/02_Extra/Kotlin` | <https://github.com/guille/sublime-kotlin> | `8c44d40c94610bd2cbe8a9d6b9c33cf478e6cabb` | Unlicense (`LICENSE.md`) | yes |
+| LESS | `assets/syntaxes/02_Extra/LESS` | <https://github.com/danro/LESS-sublime> | `d076a4dd416bcdb155bacf90cda72f7bf1c8abbb` | None found (no licence file, no licence statement in a README) | no: no licence file, so all rights reserved |
+| LLVM | `assets/syntaxes/02_Extra/LLVM` | <https://github.com/ioncodes/LLVM.tmBundle> | `274126faa9febfb649981cc97ecd499fcd7f5b90` | MIT (`LICENSE.txt`) | yes |
+| Lean | `assets/syntaxes/02_Extra/Lean` | <https://github.com/leanprover/vscode-lean4> | `514362b5c7fdcd7c43562d833fb94ff973d1da29` | Apache-2.0 (`LICENSE`) | yes |
+| MediaWiki | `assets/syntaxes/02_Extra/MediaWiki` | <https://github.com/tosher/Mediawiker> | `5dceaa9dd9af0d2266f1c9e45966d8a610226213` | MIT (`license.md`) | yes |
+| NSIS | `assets/syntaxes/02_Extra/NSIS` | <https://github.com/SublimeText/NSIS> | `619a65a04efbf343bdfcde875700675b9b273368` | Apache-2.0 (`LICENSE`) | yes |
+| Nginx | `assets/syntaxes/02_Extra/Nginx` | <https://github.com/SublimeText/nginx> | `65f5a63c0d1760c5db2264e50e3b14a7a4567cc0` | MIT (`LICENSE.md`) | yes |
+| Ninja | `assets/syntaxes/02_Extra/Ninja` | <https://github.com/pope/SublimeNinja> | `25830aaec9316b7fca6600000535214164525d7a` | MIT (`LICENSE`) | yes |
+| Nix | `assets/syntaxes/02_Extra/Nix` | <https://github.com/wmertens/sublime-nix> | `48c497c709c66a2fb118c534a8de8e4e1c4c401d` | MIT (`LICENSE`) | yes |
+| Org_mode | `assets/syntaxes/02_Extra/Org_mode` | <https://github.com/jezcope/Org.tmbundle> | `bb6e5d848151135ab8f87bdcb997437b2308718a` | BSD-2-Clause (`LICENSE`) | yes |
+| PowerShell | `assets/syntaxes/02_Extra/PowerShell` | <https://github.com/PowerShell/EditorSyntax> | `a08b55bf1146c210f58e844be53c2aa78fd5e610` | MIT (`LICENSE`) | yes |
+| Protobuf | `assets/syntaxes/02_Extra/Protobuf` | <https://github.com/VcamX/protobuf-syntax-highlighting> | `1365331580b0e4bb86f74d0c599dccc87e7bdacb` | MIT (`LICENSE`) | yes |
+| Puppet | `assets/syntaxes/02_Extra/Puppet` | <https://github.com/russCloak/SublimePuppet> | `2a224343d2151b2896b6d9c48343919c06d1e695` | MIT (`LICENSE`) | yes |
+| PureScript | `assets/syntaxes/02_Extra/PureScript` | <https://github.com/tellnobody1/sublime-purescript-syntax> | `1773f4fddb08560d6bcb354901088e61e9ea0908` | MIT (`LICENSE`) | yes |
+| QML | `assets/syntaxes/02_Extra/QML` | <https://github.com/skozlovf/Sublime-QML> | `e3e058a21f3c44d64ef5eda93925ee84169b62ec` | MIT (`LICENSE`) | yes |
+| Racket | `assets/syntaxes/02_Extra/Racket` | <https://github.com/follesoe/sublime-racket> | `7df4479c079768edd994b20052761152e277af21` | None found (no licence file, no licence statement in a README) | no: no licence file, so all rights reserved |
+| Robot | `assets/syntaxes/02_Extra/Robot` | <https://github.com/andriyko/sublime-robot-framework-assistant> | `fcd3323b5631d4abe61e8e8c728d0f4329640a64` | MIT (`LICENSE`) | yes |
+| SCSS_Sass | `assets/syntaxes/02_Extra/SCSS_Sass` | <https://github.com/braver/SublimeSass> | `d3d94046409db6fbbc9d51dea52b589ecc9d3d48` | MIT (`LICENSE`) | yes |
+| SLS | `assets/syntaxes/02_Extra/SLS` | <https://github.com/saltstack/sublime-text> | `f8a8cf90b1185acb63127dfdfe53379a6a16c0fd` | Apache-2.0 (`LICENSE`) | yes |
+| Slim | `assets/syntaxes/02_Extra/Slim` | <https://github.com/slim-template/ruby-slim.tmbundle> | `cad02689b6c6e03d67dab8eaadb22cf0fd3b436b` | MIT (`LICENSE`) | yes |
+| SmartVHDL | `assets/syntaxes/02_Extra/SmartVHDL` | <https://github.com/TheClams/SmartVHDL> | `b45507ddc8a417b84872a1f28388f9650851fca5` | Apache-2.0 (`LICENSE`) | yes |
+| Strace | `assets/syntaxes/02_Extra/Strace` | <https://github.com/djuretic/SublimeStrace> | `3ec51e0bca39bf60cab7f96cecfc5d003c3ea59b` | MIT (stated in README.md; no licence file) | yes |
+| Stylus | `assets/syntaxes/02_Extra/Stylus` | <https://github.com/billymoon/Stylus> | `30908e3b5757d6cab4bf2ce660ef89b0c614cf62` | MIT (`LICENSE`) | yes |
+| SublimeEthereum | `assets/syntaxes/02_Extra/SublimeEthereum` | <https://github.com/davidhq/SublimeEthereum> | `b60e0a3e00e68263fcf35ba1a2e0bd0f6e3544f9` | MIT (`LICENSE`) | yes |
+| SublimeJQ | `assets/syntaxes/02_Extra/SublimeJQ` | <https://github.com/zogwarg/SublimeJQ> | `84770c52bd0d6cea73bd41299a2770ee931320bc` | MIT (`LICENCE`) | yes |
+| Svelte | `assets/syntaxes/02_Extra/Svelte` | <https://github.com/corneliusio/svelte-sublime> | `c71f1290b061c79c027b5eb002ed06aa6d874ffe` | MIT (`LICENSE`) | yes |
+| Swift | `assets/syntaxes/02_Extra/Swift` | <https://github.com/quiqueg/Swift-Sublime-Package> | `fef17119ceef28a3c4b8cf72268d6192b595365d` | MIT (`LICENSE`) | yes |
+| SystemVerilog | `assets/syntaxes/02_Extra/SystemVerilog` | <https://github.com/TheClams/SystemVerilog> | `b340f1c7f6a38d4da9f77be5abd6d455e5da7641` | Apache-2.0 (`LICENSE`) | yes |
+| TOML | `assets/syntaxes/02_Extra/TOML` | <https://github.com/jasonwilliams/sublime_toml_highlighting> | `f5a57e8bff694a4e6c52a491dae579aabc7427cf` | MIT (`LICENSE`) | yes |
+| Terraform | `assets/syntaxes/02_Extra/Terraform` | <https://github.com/alexlouden/Terraform.tmLanguage> | `54d8350c3c5929c921ea7561c932aa15e7d96c48` | MIT (`LICENSE`) | yes |
+| TodoTxt | `assets/syntaxes/02_Extra/TodoTxt` | <https://github.com/dertuxmalwieder/SublimeTodoTxt> | `071a004217f981152c78dc7a530536374a753d98` | None found (no licence file, no licence statement in a README) | no: no licence file, so all rights reserved |
+| TypeScript | `assets/syntaxes/02_Extra/TypeScript` | <https://github.com/Microsoft/TypeScript-Sublime-Plugin> | `ba45efd058df5111837e30fb9598cfc8cbd51095` | Apache-2.0 (`LICENSE`) | yes |
+| Verilog | `assets/syntaxes/02_Extra/Verilog` | <https://github.com/pro711/sublime-verilog> | `532e87c1b40114be14ccfe382a141247daa54be4` | None found (no licence file, no licence statement in a README) | no: no licence file, so all rights reserved |
+| VimL | `assets/syntaxes/02_Extra/VimL` | <https://github.com/SalGnt/Sublime-VimL> | `fe5bf5ea7055b35035438c64d822aae1f1dfdb41` | MIT (`LICENSE`) | yes |
+| Vue | `assets/syntaxes/02_Extra/Vue` | <https://github.com/vuejs/vue-syntax-highlight> | `6eb71bc6bba5e6a284b6d1d3154484da6f366e21` | MIT (`LICENSE`) | yes |
+| Zig | `assets/syntaxes/02_Extra/Zig` | <https://codeberg.org/ziglang/sublime-zig-language> | `c16d871ccccb3749f5a4b824f3fd44b143114565` | MIT (Expat) (`LICENSE`) | yes |
+| cmd-help | `assets/syntaxes/02_Extra/cmd-help` | <https://github.com/victor-gp/cmd-help-sublime-syntax> | `2757ac168123de230cd4374d6a44e0db9cd10f4c` | MIT (`LICENSE.txt`) | yes |
+| gnuplot | `assets/syntaxes/02_Extra/gnuplot` | <https://github.com/hesstobi/sublime_gnuplot> | `04743470ff90237ba3fb34ccf77c2d256d611262` | MIT (`LICENSE`) | yes |
+| hosts | `assets/syntaxes/02_Extra/hosts` | <https://github.com/tijn/hosts.tmLanguage> | `60ed92c472dc6038a13a38d033bba6bc64fd6913` | MIT (`LICENSE`) | yes |
+| http-request-response | `assets/syntaxes/02_Extra/http-request-response` | <https://github.com/keith-hall/http-request-response-syntax> | `93b93261bcd8b4fbb38d7e92d3cf3734f0814e31` | MIT (`LICENSE`) | yes |
+| ssh-config | `assets/syntaxes/02_Extra/ssh-config` | <https://github.com/robballou/sublimetext-sshconfig> | `bf49e9181c6bf992a86beb133144d2651e826ddc` | None found (no licence file, no licence statement in a README) | no: no licence file, so all rights reserved |
+| sublime-odin | `assets/syntaxes/02_Extra/sublime-odin` | <https://github.com/odin-lang/sublime-odin> | `5d6a0ed41e41ec3709ec74f40686dc3761d6596e` | MIT (`LICENSE`) | yes |
+| typst-syntax-highlight | `assets/syntaxes/02_Extra/typst-syntax-highlight` | <https://github.com/hyrious/typst-syntax-highlight> | `5f71d12fa129165bbe51aa867292555cdff6eb75` | MIT (`LICENSE.txt`) | yes |
+| varlink | `assets/syntaxes/02_Extra/varlink` | <https://github.com/varlink/syntax-highlight-varlink> | `04f30d4b831232ea23ffceb5b2da61e12dae5db6` | MIT (`LICENSE`) | yes |
+| vscode-wgsl | `assets/syntaxes/02_Extra/vscode-wgsl` | <https://github.com/PolyMeilex/vscode-wgsl> | `a285c38f74eba2eb5c5a06be8d95b9f581338509` | MIT (`LICENSE`) | yes |
+| Apache | `assets/syntaxes/02_Extra/Apache.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `Apache`: BSD-2-Clause (`LICENSE`) | yes |
+| AsciiDoc | `assets/syntaxes/02_Extra/AsciiDoc.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `AsciiDoc`: MIT (`LICENSE`) | yes |
+| Assembly (ARM) | `assets/syntaxes/02_Extra/Assembly (ARM).sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `Assembly_(ARM)`: None found (no licence file, no licence statement in a README) | no: converted from `Assembly_(ARM)`, which has no licence file |
+| Assembly (x86_64) | `assets/syntaxes/02_Extra/Assembly (x86_64).sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| CSV-comma | `assets/syntaxes/02_Extra/CSV/CSV-comma.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| CSV-pipe | `assets/syntaxes/02_Extra/CSV/CSV-pipe.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| CSV-semi-colon | `assets/syntaxes/02_Extra/CSV/CSV-semi-colon.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| CSV | `assets/syntaxes/02_Extra/CSV/CSV.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| TSV | `assets/syntaxes/02_Extra/CSV/TSV.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| CUE | `assets/syntaxes/02_Extra/CUE.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `CUE`: MIT (`LICENSE`) | yes |
+| Cabal | `assets/syntaxes/02_Extra/Cabal.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| CoffeeScript | `assets/syntaxes/02_Extra/CoffeeScript.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `CoffeeScript`: MIT (`LICENSE`) | yes |
+| CpuInfo | `assets/syntaxes/02_Extra/CpuInfo.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| Crystal | `assets/syntaxes/02_Extra/Crystal.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `Crystal`: Apache-2.0 (`LICENSE`) | yes |
+| Dart | `assets/syntaxes/02_Extra/Dart.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `Dart`: MIT (`LICENSE`) | yes |
+| DotENV | `assets/syntaxes/02_Extra/DotENV.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `DotENV`: MIT (`LICENSE`) | yes |
+| Fstab | `assets/syntaxes/02_Extra/Fstab.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| Group | `assets/syntaxes/02_Extra/Group.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| HTML (Twig) | `assets/syntaxes/02_Extra/HTML (Twig).sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `HTML_(Twig)`: BSD-3-Clause (`LICENSE`) | yes |
+| INI | `assets/syntaxes/02_Extra/INI.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `INI`: None found (no licence file, no licence statement in a README) | no: converted from `INI`, which has no licence file |
+| JavaScript (Babel) | `assets/syntaxes/02_Extra/JavaScript (Babel).sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `JavaScript_(Babel)`: MIT (`LICENSE`) | yes |
+| Lean | `assets/syntaxes/02_Extra/Lean.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `Lean`: Apache-2.0 (`LICENSE`) | yes |
+| LiveScript | `assets/syntaxes/02_Extra/LiveScript.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| Manpage | `assets/syntaxes/02_Extra/Manpage.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| MemInfo | `assets/syntaxes/02_Extra/MemInfo.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| Nim | `assets/syntaxes/02_Extra/Nim.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| Ninja | `assets/syntaxes/02_Extra/Ninja.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `Ninja`: MIT (`LICENSE`) | yes |
+| Nix | `assets/syntaxes/02_Extra/Nix.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `Nix`: MIT (`LICENSE`) | yes |
+| Org mode | `assets/syntaxes/02_Extra/Org mode.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `Org_mode`: BSD-2-Clause (`LICENSE`) | yes |
+| Passwd | `assets/syntaxes/02_Extra/Passwd.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| PowerShell | `assets/syntaxes/02_Extra/PowerShell.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `PowerShell`: MIT (`LICENSE`) | yes |
+| QML | `assets/syntaxes/02_Extra/QML.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `QML`: MIT (`LICENSE`) | yes |
+| Racket | `assets/syntaxes/02_Extra/Racket.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `Racket`: None found (no licence file, no licence statement in a README) | no: converted from `Racket`, which has no licence file |
+| Rego | `assets/syntaxes/02_Extra/Rego.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| Requirementstxt | `assets/syntaxes/02_Extra/Requirementstxt.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| Resolv | `assets/syntaxes/02_Extra/Resolv.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| Robot | `assets/syntaxes/02_Extra/Robot.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `Robot`: MIT (`LICENSE`) | yes |
+| SML | `assets/syntaxes/02_Extra/SML.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| Slim | `assets/syntaxes/02_Extra/Slim.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `Slim`: MIT (`LICENSE`) | yes |
+| Stylus | `assets/syntaxes/02_Extra/Stylus.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `Stylus`: MIT (`LICENSE`) | yes |
+| Swift | `assets/syntaxes/02_Extra/Swift.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `Swift`: MIT (`LICENSE`) | yes |
+| TypeScript | `assets/syntaxes/02_Extra/TypeScript.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `TypeScript`: Apache-2.0 (`LICENSE`) | yes |
+| TypsecriptReact | `assets/syntaxes/02_Extra/TypsecriptReact.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `TypeScript`: Apache-2.0 (`LICENSE`) | yes |
+| Verilog | `assets/syntaxes/02_Extra/Verilog.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `Verilog`: None found (no licence file, no licence statement in a README) | no: converted from `Verilog`, which has no licence file |
+| VimHelp | `assets/syntaxes/02_Extra/VimHelp.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| apt-source-list | `assets/syntaxes/02_Extra/apt-source-list.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| gnuplot | `assets/syntaxes/02_Extra/gnuplot.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `gnuplot`: MIT (`LICENSE`) | yes |
+| log | `assets/syntaxes/02_Extra/log.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| show-nonprintable | `assets/syntaxes/02_Extra/show-nonprintable.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| syslog | `assets/syntaxes/02_Extra/syslog.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| wgsl | `assets/syntaxes/02_Extra/wgsl.sublime-syntax` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | Converted from submodule `vscode-wgsl`: MIT (`LICENSE`) | yes |
+
+#### Themes
+
+| Asset | Path at v0.27.0 | Source repository | Pinned commit | Licence (file) | Embed |
+|---|---|---|---|---|---|
+| 1337-Scheme | `assets/themes/1337-Scheme` | <https://github.com/MarkMichos/1337-Scheme> | `ca6a329cfda8307449d405b70f8fab34b8fd23b5` | MIT (`LICENSE`) | yes |
+| Catppuccin | `assets/themes/Catppuccin` | <https://github.com/SchweGELBin/catppuccin-bat-sub> | `ccf194fdc9322d3566a7a178817763434c0dd088` | MIT (`LICENSE`) | yes |
+| Coldark | `assets/themes/Coldark` | <https://github.com/ArmandPhilippot/coldark-bat> | `e44750b2a9629dd12d8ed3ad9fd50c77232170b9` | MIT (`LICENSE`) | yes |
+| DarkNeon | `assets/themes/DarkNeon` | <https://github.com/RainyDayMedia/DarkNeon> | `174bd535dafffd68df7a6a8fd21312aff32600a4` | CC BY-SA 3.0 (stated in README.md; no licence file); share-alike applies to the theme | yes |
+| Nord-sublime | `assets/themes/Nord-sublime` | <https://github.com/crabique/Nord-plist> | `bf92a9e4457dc2f97efebc59bbeac95933ec6515` | MIT (`LICENSE`) | yes |
+| Solarized | `assets/themes/Solarized` | <https://github.com/braver/Solarized> | `87e01090cf5fb821a234265b3138426ae84900e7` | MIT (`LICENSE`) | yes |
+| TwoDark | `assets/themes/TwoDark` | <https://github.com/erremauro/TwoDark> | `8e0f6fa5b59d196658a22288f519fd8320de4c87` | MIT (`LICENSE`) | yes |
+| dracula-sublime | `assets/themes/dracula-sublime` | <https://github.com/dracula/sublime> | `d490b57c08f3d110ff61a07ec6edcc1ed9e24a63` | MIT (`LICENSE`) | yes |
+| github-sublime-theme | `assets/themes/github-sublime-theme` | <https://github.com/AlexanderEkdahl/github-sublime-theme> | `59e525f638237dca56f728d7e5d38b9bb41c56d4` | WTFPL-2 (`LICENSE`) | yes |
+| gruvbox | `assets/themes/gruvbox` | <https://github.com/subnut/gruvbox-tmTheme> | `40503472826e51d87666e548a0634c4f1d74938c` | MIT (`LICENSE`) | yes |
+| onehalf | `assets/themes/onehalf` | <https://github.com/sonph/onehalf> | `141c775ace6b71992305f144a8ab68e9a8ca4a25` | MIT (`LICENSE.txt`) | yes |
+| sublime-monokai-extended | `assets/themes/sublime-monokai-extended` | <https://github.com/jonschlinkert/sublime-monokai-extended> | `0ca4e75291515c4d47e2d455e598e03e0dc53745` | MIT (`LICENSE`) | yes |
+| sublime-snazzy | `assets/themes/sublime-snazzy` | <https://github.com/greggb/sublime-snazzy> | `48f43a735037195021fa69d99c1180bf12f38f78` | MIT (`LICENSE`) | yes |
+| zenburn | `assets/themes/zenburn` | <https://github.com/colinta/zenburn> | `4f217457230ff5f31d594b0e20474b69294988d4` | BSD-2-Clause (`LICENSE`) | yes |
+| ansi | `assets/themes/ansi.tmTheme` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| base16-256 | `assets/themes/base16-256.tmTheme` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
+| base16 | `assets/themes/base16.tmTheme` | <https://github.com/sharkdp/bat> | `a1a7917e6bdceb8ba0563254b339935df914c9db` (v0.27.0) | bat's own (MIT OR Apache-2.0); no licence file of its own | yes |
 
 ## How the port is made
 
