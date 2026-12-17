@@ -29,7 +29,7 @@ fzf is MIT (Documentation/Product/Upstreams/Fzf.md, BL-020), so its Go source at
 
 ## Notes
 
-- Built from fzf 0.76.0's --help and measurements of the pinned binary (no source read): every --help option plus the hidden forms the binary accepts (`--no-*` negations, --phony/--enabled, --sort[=N], +c, +2, +e, +m, +1, +0, -h). Lexer rules, prefixes and seams: ADR-0037.
+- Built from fzf 0.76.0's --help and measurements of the pinned binary (no source read): every --help option plus the hidden forms the binary accepts (`--no-*` negations, --phony/--enabled, --sort[=N], +c, +2, +e, +m, +1, +0, -h). Lexer rules, prefixes and seams: ADR-0040.
 - Value syntax: required values take the next argument whatever it starts with; optional strings (--border, --color, --popup, --wrap, --listen, ...) take it unless it starts with - or +; optional integers (-m, --gap, --sort) only when it is an integer; only -q -f -n -d -m take an attached value; `--` is skipped.
 - Default taken: the deep value grammars of the interactive options (--color, --bind actions and keys, --expect keys, --preview-window, border styles, --style, --popup, --margin/--padding, --info, --walker, --listen, --gutter, --marker-multi-line, --walker-root directory check) are kept raw, not checked; filed as BL-099 with every message measured. The Fzf.md Errors table (unknown option, tiebreak, nth, scheme, bind without action, --height,  prefix) is pinned by unit tests.
 - FZF_DEFAULT_OPTS_FILE: read first, path-prefixed errors, `#` lines are comments; an unreadable file gives `$FZF_DEFAULT_OPTS_FILE: open PATH: ERROR` with the reader seam supplying the OS text (Windows measured: `The system cannot find the file specified.`), so BL-079 must pass the platform's text.

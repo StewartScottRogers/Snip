@@ -1,4 +1,4 @@
-# ADR-0037 — fzf's options parse into one record, with the default options read through injected seams
+# ADR-0040 — fzf's options parse into one record, with the default options read through injected seams
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
