@@ -1,5 +1,5 @@
 ---
-id: BL-042
+id: BL-046
 title: Launch fd's --exec commands as real processes
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-16
 completed:
 ---
-# BL-042 — Launch fd's --exec commands as real processes
+# BL-046 — Launch fd's --exec commands as real processes
 
 ## Goal
 

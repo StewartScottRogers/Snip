@@ -29,9 +29,9 @@ Behaviour: Documentation/Product/Upstreams/Fd.md (BL-001). Process launch behind
 
 - Measured on the pinned fd 10.5.2 (Windows) and recorded in ADR-0017: placeholder expansion, `{{`/`}}` escapes, the appended `{}`, batch template refusal (fd's usage message, exit 2), `-x` stop-at-first-failure per path, `-X` running every command per batch, and fd's exit rule (0 when all commands exit 0, otherwise 1; `-x cmd /c exit 3` exits 1).
 - Platform answers: `FdPathSyntax` names the separators, so the Windows and Unix placeholder results are both tested on every platform; no test depends on the host's path rules or starts a process.
-- Process launch sits behind `IFdCommandLauncher`; units use `RecordingCommandLauncher`. The real launcher, per-job output buffering and the batch command-line length split need a child process and an integration test project, so they are filed as BL-042 (depends on BL-009).
+- Process launch sits behind `IFdCommandLauncher`; units use `RecordingCommandLauncher`. The real launcher, per-job output buffering and the batch command-line length split need a child process and an integration test project, so they are filed as BL-046 (depends on BL-009).
 - Measure-CodeQuality.ps1 -Library Snip.Fd.Exec.UnitLibrary: 100% line, 100% branch, worst CRAP 10, 0 failing members.
-- The first run was cut off before finishing; the resumed run verified the tests (99 green), ran the quality gate, filled in BL-042 and finished the task.
+- The first run was cut off before finishing; the resumed run verified the tests (99 green), ran the quality gate, filled in BL-046 and finished the task.
 
 ## Log
 
