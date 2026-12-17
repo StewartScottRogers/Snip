@@ -9,7 +9,7 @@ files nobody opens.
 
 | Path | Holds |
 | --- | --- |
-| `Product/` | What Snip is and what it must do: `Project-Brief.md` and `Technical-Requirements.md`. |
+| `Product/` | What Snip is and what it must do: `Project-Brief.md`, `Technical-Requirements.md` and, in `Upstreams/`, one intake file per upstream taken in so far. |
 | `Planning/` | How and when it gets built: `Roadmap.md`. Work items live on the task board in `Tasks/`, not here. |
 | `Planning/Decisions/` | Architecture Decision Records (ADRs), one file per decision, indexed by its `README.md`: ADR-0001 (`Snip.slnx` and the Curl-style layout), ADR-0002 (upstream-exact options), ADR-0003 (licences first), ADR-0004 (upstream isolation) and ADR-0005 (vertical slice first). |
 | `Wiki/` | Cross-cutting explanations and the glossary: one term, one meaning, one name in code. Kept in the repository, not the GitHub Wiki, so it changes with the code. `Wiki/Home.md` lists its pages. |
