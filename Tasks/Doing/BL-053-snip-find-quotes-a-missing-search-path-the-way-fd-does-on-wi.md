@@ -31,3 +31,4 @@ Measured in BL-051 with the pinned fd on Windows: `fd -- x C:\missing` prints `[
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: fbc1945b 55efc8dd 245868ff.
