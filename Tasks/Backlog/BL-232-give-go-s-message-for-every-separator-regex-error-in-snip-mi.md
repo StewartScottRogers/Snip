@@ -1,5 +1,5 @@
 ---
-id: BL-210
+id: BL-232
 title: Give Go's message for every separator regex error in Snip.Miller.Formats
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-210 — Give Go's message for every separator regex error in Snip.Miller.Formats
+# BL-232 — Give Go's message for every separator regex error in Snip.Miller.Formats
 
 ## Goal
 
