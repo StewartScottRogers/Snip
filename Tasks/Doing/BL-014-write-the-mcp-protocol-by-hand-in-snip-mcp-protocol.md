@@ -30,3 +30,4 @@ No MCP SDK (as Curl.Mcp). System.Text.Json source generation for native AOT.
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 8fd9e894 d8cafb0a.
