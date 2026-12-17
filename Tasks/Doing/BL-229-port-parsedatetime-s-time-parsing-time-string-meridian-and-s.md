@@ -30,3 +30,4 @@ Ports Calendar._evalTimeStr, _evalMeridian, _evalTimeStd (1180-1261), _partialPa
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 8d9ada32 abfc4037.
