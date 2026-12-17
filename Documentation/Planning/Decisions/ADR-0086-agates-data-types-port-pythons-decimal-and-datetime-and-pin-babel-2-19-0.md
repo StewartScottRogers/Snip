@@ -1,4 +1,4 @@
-# ADR-0084 — agate's data types port Python's decimal and datetime by hand and pin Babel 2.19.0
+# ADR-0086 — agate's data types port Python's decimal and datetime by hand and pin Babel 2.19.0
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

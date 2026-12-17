@@ -37,7 +37,7 @@ Ports agate/data_types/base.py (DEFAULT_NULL_VALUES, null_values lowered, DataTy
   `PythonStrings` (Python's `strip`, `strip(chars)`, `lower` with U+0130 and final sigma).
 - Sources read: agate 1.14.2 `data_types/{base,boolean,number,text}.py`, `exceptions.py`; CPython v3.14.0
   `Lib/_pydecimal.py`; csvkit 2.2.0 `cli.py` lines 352-358. Every expected value is pinned from them.
-- Decisions (ADR-0084): Babel pinned at 2.19.0 (BSD-3-Clause), its source not read; only en_US's `,`/`.`
+- Decisions (ADR-0086): Babel pinned at 2.19.0 (BSD-3-Clause), its source not read; only en_US's `,`/`.`
   taken. `Number.cast`'s `Decimal(d) * sign` is ported as `PythonDecimal.MultiplyBySign` with `_fix` in the
   default context (28-digit HALF_EVEN rounding, Emax/Etiny), so `decimal.Overflow` escapes `cast` as in
   agate. Decimal exception text is the C `_decimal` module's (what CPython runs); `_pydecimal`'s 4300-digit
