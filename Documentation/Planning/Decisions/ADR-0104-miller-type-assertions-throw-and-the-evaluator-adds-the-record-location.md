@@ -1,4 +1,4 @@
-# ADR-0101 — Miller's type assertions throw, and the evaluator adds the record location
+# ADR-0104 — Miller's type assertions throw, and the evaluator adds the record location
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

@@ -29,8 +29,8 @@ Split from BL-174. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 ## Notes
 
 - All 42 typing functions measured on mlr 6.24.0 (mlr -n put -f prog.mlr, end{print ...}) over absent (@y), empty, string, int, float, NaN (0/0), boolean, empty/non-empty map and array, error (strptime("x","y")) and a function literal; the tests in Snip.Miller.Dsl.Functions.UnitTests/Typing pin those answers.
-- A failed asserting_* throws MillerTypeAssertionException; the evaluator adds NR/FNR/FILENAME through DescribeFailure (ADR-0101), since MillerFunctionContext holds no record position. Measured: asserting_nonempty_map reports is_non_empty_map; there is no asserting_nan.
-- is_bytes is always false (no measured expression gives bytes; MillerValueKind has none). asserting_present on a function literal returns the absent slot, where Miller returns the function (ADR-0101).
+- A failed asserting_* throws MillerTypeAssertionException; the evaluator adds NR/FNR/FILENAME through DescribeFailure (ADR-0104), since MillerFunctionContext holds no record position. Measured: asserting_nonempty_map reports is_non_empty_map; there is no asserting_nan.
+- is_bytes is always false (no measured expression gives bytes; MillerValueKind has none). asserting_present on a function literal returns the absent slot, where Miller returns the function (ADR-0104).
 - Measure-CodeQuality.ps1 -Library Snip.Miller.Dsl.Functions.UnitLibrary: 0 failing members. dotnet build clean, fast tests green. Platform-neutral: no paths, file system or processes.
 
 ## Log
