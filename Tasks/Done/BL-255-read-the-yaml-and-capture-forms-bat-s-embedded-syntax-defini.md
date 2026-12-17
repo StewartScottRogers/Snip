@@ -8,7 +8,7 @@ depends-on: [BL-105, BL-106, BL-107, BL-136, BL-137]
 touches: [Original/Bat/Snip.Bat.Syntax.UnitLibrary/Definitions, Original/Bat/Snip.Bat.Syntax.UnitTests/Definitions]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-255 — Read the YAML and capture forms bat's embedded syntax definitions use in Snip.Bat.Syntax
 
@@ -36,3 +36,4 @@ Applied only the Definitions changes of the BL-138 stash (28051cd, lane 3) with 
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 4bbc1e47 4deda7fa.
+- 2026-12-17: Doing -> Done. Snip.Bat.Syntax reads multi-line scalars and flow collections, anchors and aliases, document markers, hidden_file_extensions and non-mapping captures
