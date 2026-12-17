@@ -50,7 +50,7 @@ Behaviour: Documentation/Product/Upstreams/Fd.md (BL-001). Regex over System.Tex
   the error *texts* (clap, `[fd error]`) belong to the options/command tasks (BL-006, BL-010), so
   the library reports invalid values by `TryParse` returning false or a `FormatException`.
 - The owner filter (`-o`), named in the library's CLAUDE.md but not in this task's criteria, is
-  filed as BL-042.
+  filed as BL-043.
 - Measure-CodeQuality.ps1 -Library Snip.Fd.Filters.UnitLibrary: 0 failing members. Build clean, fast
   tests green (163 in Snip.Fd.Filters.UnitTests). Tests use a fixed `TimeProvider` and custom time
   zone and touch no disk, so they are platform-neutral for CI on Linux and macOS.

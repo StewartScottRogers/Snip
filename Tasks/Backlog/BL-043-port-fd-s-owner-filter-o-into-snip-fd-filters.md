@@ -1,5 +1,5 @@
 ---
-id: BL-042
+id: BL-043
 title: Port fd's owner filter (-o) into Snip.Fd.Filters
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-16
 completed:
 ---
-# BL-042 — Port fd's owner filter (-o) into Snip.Fd.Filters
+# BL-043 — Port fd's owner filter (-o) into Snip.Fd.Filters
 ## Goal
 
 Snip.Fd.Filters decides fd's `-o`/`--owner` filter (`user`, `:group`, `user:group`, `!` negation) for a walked entry.
