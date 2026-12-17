@@ -31,10 +31,10 @@ order of the codes) is translated from bat's `terminal.rs` and `nu_ansi_term` (b
 matches bat byte for byte.
 
 Making the 8-bit index exact for every colour, by measuring bat further and without reading
-`ansi_colours`' source, is BL-119.
+`ansi_colours`' source, is BL-128.
 
 ## Consequences
 
-- With 8-bit colour, some theme colours come out one palette entry away from bat's until BL-119
+- With 8-bit colour, some theme colours come out one palette entry away from bat's until BL-128
   lands; 24-bit output, the default where the terminal says `truecolor`, is exact.
 - No LGPL code is read or carried.

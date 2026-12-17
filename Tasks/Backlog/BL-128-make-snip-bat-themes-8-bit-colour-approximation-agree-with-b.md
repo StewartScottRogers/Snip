@@ -1,5 +1,5 @@
 ---
-id: BL-119
+id: BL-128
 title: Make Snip.Bat.Themes' 8-bit colour approximation agree with bat 0.27.0 for every RGB colour
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-119 — Make Snip.Bat.Themes' 8-bit colour approximation agree with bat 0.27.0 for every RGB colour
+# BL-128 — Make Snip.Bat.Themes' 8-bit colour approximation agree with bat 0.27.0 for every RGB colour
 
 ## Goal
 
