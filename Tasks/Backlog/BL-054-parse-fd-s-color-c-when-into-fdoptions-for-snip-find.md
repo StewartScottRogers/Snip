@@ -1,5 +1,5 @@
 ---
-id: BL-052
+id: BL-054
 title: Parse fd's --color/-c <when> into FdOptions for snip find
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-052 — Parse fd's --color/-c <when> into FdOptions for snip find
+# BL-054 — Parse fd's --color/-c <when> into FdOptions for snip find
 
 ## Goal
 
