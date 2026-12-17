@@ -4,7 +4,7 @@ title: Wire snip find: FdCommand composes the fd parts
 priority: High
 assignee: Claude
 pipeline: feature
-depends-on: [BL-004, BL-005, BL-006, BL-007, BL-008, BL-028]
+depends-on: [BL-039, BL-040, BL-005, BL-006, BL-007, BL-008, BL-028]
 touches: [Snip.Fd.UnitLibrary, Snip.Fd.UnitTests]
 requirement: none
 created: 2026-12-16
