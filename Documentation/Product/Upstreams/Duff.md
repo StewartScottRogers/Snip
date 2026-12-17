@@ -32,7 +32,7 @@ exists (ADR-0032). duff's differential tests end Inconclusive.
 `duff [-0HLPaepqrtz] [-d function] [-f format] [-l size] [file ...]`, `duff -h`, `duff -v`.
 Options are parsed with the C library's `getopt` and the string `0HLPad:ef:hl:pqrtvz`: single-letter
 options, bundled (`-rz`), an argument attached or separate (`-dsha256`, `-d sha256`), and `--` ends the
-options. POSIX `getopt` stops at the first operand; glibc's, which snip follows (ADR-0041), takes operands anywhere and prints `duff: invalid option -- 'x'` or `duff: option requires an argument -- 'd'`. With no file operand, duff reads file names from standard
+options. POSIX `getopt` stops at the first operand; glibc's, which snip follows (ADR-0042), takes operands anywhere and prints `duff: invalid option -- 'x'` or `duff: option requires an argument -- 'd'`. With no file operand, duff reads file names from standard
 input, one per line (or null-terminated with `-0`), trailing slashes removed.
 
 ## Options

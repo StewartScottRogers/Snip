@@ -1,4 +1,4 @@
-# ADR-0041: snip duplicates parses like glibc getopt and reads the disk through its own seam
+# ADR-0042: snip duplicates parses like glibc getopt and reads the disk through its own seam
 
 - Status: Accepted
 - Date: 2026-12-17
