@@ -1,5 +1,5 @@
 ---
-id: BL-057
+id: BL-075
 title: Port fzf's match algorithms into Snip.Fzf.Algorithm
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-057 — Port fzf's match algorithms into Snip.Fzf.Algorithm
+# BL-075 — Port fzf's match algorithms into Snip.Fzf.Algorithm
 
 ## Goal
 
@@ -18,7 +18,7 @@ Snip.Fzf.Algorithm scores a candidate against a pattern exactly as fzf 0.76.0 do
 
 ## Context
 
-fzf is MIT (Documentation/Product/Upstreams/Fzf.md, BL-020), so its Go source at tag v0.76.0 may be read and translated; the pinned fzf 0.76.0 binary decides the right answer (ADR-0002). BCL only. Translate src/algo/algo.go (and src/algo/normalize.go for latin normalisation, off with --literal). The scoring schemes default, path and history change the bonuses. Case sensitivity and normalisation are inputs, not decided here. Query (BL-059) and Filter (BL-060) build on this API, so keep it a small public surface: a match function returning score and positions or no match.
+fzf is MIT (Documentation/Product/Upstreams/Fzf.md, BL-020), so its Go source at tag v0.76.0 may be read and translated; the pinned fzf 0.76.0 binary decides the right answer (ADR-0002). BCL only. Translate src/algo/algo.go (and src/algo/normalize.go for latin normalisation, off with --literal). The scoring schemes default, path and history change the bonuses. Case sensitivity and normalisation are inputs, not decided here. Query (BL-077) and Filter (BL-078) build on this API, so keep it a small public surface: a match function returning score and positions or no match.
 
 ## Acceptance criteria
 

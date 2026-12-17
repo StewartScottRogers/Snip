@@ -1,16 +1,16 @@
 ---
-id: BL-061
+id: BL-079
 title: Wire snip fuzzy: FzfCommand composes the fzf parts for filter mode
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-057, BL-058, BL-059, BL-060]
+depends-on: [BL-075, BL-076, BL-077, BL-078]
 touches: [Original/Fzf/Snip.Fzf.UnitLibrary/FzfCommand.cs, Original/Fzf/Snip.Fzf.UnitLibrary/Snip.Fzf.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-061 — Wire snip fuzzy: FzfCommand composes the fzf parts for filter mode
+# BL-079 — Wire snip fuzzy: FzfCommand composes the fzf parts for filter mode
 
 ## Goal
 

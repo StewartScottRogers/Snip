@@ -1,16 +1,16 @@
 ---
-id: BL-062
+id: BL-080
 title: Add differential tests: snip fuzzy against pinned fzf
 priority: Normal
 assignee: Claude
 pipeline: direct
-depends-on: [BL-061]
+depends-on: [BL-079]
 touches: [Conformance/Fzf, Snip.slnx, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-062 — Add differential tests: snip fuzzy against pinned fzf
+# BL-080 — Add differential tests: snip fuzzy against pinned fzf
 
 ## Goal
 

@@ -1,16 +1,16 @@
 ---
-id: BL-059
+id: BL-077
 title: Port fzf's extended search syntax into Snip.Fzf.Query
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-057]
+depends-on: [BL-075]
 touches: [Original/Fzf/Snip.Fzf.Query.UnitLibrary, Original/Fzf/Snip.Fzf.Query.UnitTests]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-059 — Port fzf's extended search syntax into Snip.Fzf.Query
+# BL-077 — Port fzf's extended search syntax into Snip.Fzf.Query
 
 ## Goal
 
@@ -18,7 +18,7 @@ Snip.Fzf.Query parses an fzf query into its extended-search terms and matches a 
 
 ## Context
 
-fzf is MIT (Documentation/Product/Upstreams/Fzf.md, BL-020), so its Go source at tag v0.76.0 may be read and translated; the pinned fzf 0.76.0 binary decides the right answer (ADR-0002). BCL only. Translate src/pattern.go. Terms are space-separated and ANDed; | ORs neighbouring terms; ' exact, ^ prefix, $ suffix, ! inverse (and !' ^ $ combinations), a backslash-escaped space is literal. -e/--exact flips fuzzy and exact for plain terms; +x/--no-extended treats the query as one fuzzy term. Smart case: a term with an upper-case letter matches case-sensitively. Matches go through Snip.Fzf.Algorithm (BL-057); --nth restricts which fields are matched (field splitting by --delimiter or AWK-style). Measured cases are in Fzf.md's Filter mode table.
+fzf is MIT (Documentation/Product/Upstreams/Fzf.md, BL-020), so its Go source at tag v0.76.0 may be read and translated; the pinned fzf 0.76.0 binary decides the right answer (ADR-0002). BCL only. Translate src/pattern.go. Terms are space-separated and ANDed; | ORs neighbouring terms; ' exact, ^ prefix, $ suffix, ! inverse (and !' ^ $ combinations), a backslash-escaped space is literal. -e/--exact flips fuzzy and exact for plain terms; +x/--no-extended treats the query as one fuzzy term. Smart case: a term with an upper-case letter matches case-sensitively. Matches go through Snip.Fzf.Algorithm (BL-075); --nth restricts which fields are matched (field splitting by --delimiter or AWK-style). Measured cases are in Fzf.md's Filter mode table.
 
 ## Acceptance criteria
 

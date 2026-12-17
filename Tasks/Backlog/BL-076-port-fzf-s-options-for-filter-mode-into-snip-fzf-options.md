@@ -1,5 +1,5 @@
 ---
-id: BL-058
+id: BL-076
 title: Port fzf's options for filter mode into Snip.Fzf.Options
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-058 — Port fzf's options for filter mode into Snip.Fzf.Options
+# BL-076 — Port fzf's options for filter mode into Snip.Fzf.Options
 
 ## Goal
 
