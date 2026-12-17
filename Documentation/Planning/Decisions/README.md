@@ -116,3 +116,4 @@ as one line.
 | [0100](ADR-0100-miller-boolean-functions-take-evaluated-operands-and-return-regex-captures.md) | Miller's boolean functions take evaluated operands and return regex captures | Accepted | 2026-12-17 |
 | [0101](ADR-0101-parsedatetime-s-feedparser-dates-keep-python-ints-and-c-int-fields.md) | parsedatetime's feedparser dates read Python ints and give C-int struct times | Accepted | 2026-12-17 |
 | [0102](ADR-0102-miller-collections-functions-carry-their-own-json-codec-and-a-null-value.md) | Miller's collections functions carry their own JSON codec, and MillerValue gains JSON null | Accepted | 2026-12-17 |
+| [0097](ADR-0097-miller-higher-order-functions-port-gos-pdqsort-and-stop-through-an-exception.md) | Miller's higher-order functions port Go's pdqsort and stop through an exception | Accepted | 2026-12-17 |
