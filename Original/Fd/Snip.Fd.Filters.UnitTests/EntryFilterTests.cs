@@ -63,4 +63,20 @@ public sealed class EntryFilterTests
 
         Assert.IsFalse(filter.IsMatch(FilterEntries.File("old.bin")));
     }
+
+    [TestMethod]
+    public void IsMatch_OwnerMet_KeepsEntry()
+    {
+        EntryFilter filter = new() { Owner = new OwnerFilter(new OwnerCheck(1000, false), null) };
+
+        Assert.IsTrue(filter.IsMatch(FilterEntries.OwnedBy(1000, 100)));
+    }
+
+    [TestMethod]
+    public void IsMatch_OwnerNotMet_DropsEntry()
+    {
+        EntryFilter filter = new() { Owner = new OwnerFilter(new OwnerCheck(0, false), null) };
+
+        Assert.IsFalse(filter.IsMatch(FilterEntries.OwnedBy(1000, 100)));
+    }
 }

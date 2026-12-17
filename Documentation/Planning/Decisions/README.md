@@ -31,3 +31,4 @@ as one line.
 | [0016](ADR-0016-fd-option-parser-scope-and-errors.md) | fd option parser: the ported slice, clap's errors, and unported options | Accepted | 2026-12-16 |
 | [0017](ADR-0017-fd-output-formats-walk-paths-by-explicit-separator.md) | fd's output formats walk paths with an explicit native separator | Accepted | 2026-12-16 |
 | [0018](ADR-0018-fd-filters-over-a-filter-entry.md) | fd's entry filters judge a described entry, with regular expressions on the non-backtracking engine | Accepted | 2026-12-16 |
+| [0019](ADR-0019-fd-owner-filter-names-through-libc.md) | fd's owner filter resolves names through the C library behind a lookup seam | Accepted | 2026-12-16 |

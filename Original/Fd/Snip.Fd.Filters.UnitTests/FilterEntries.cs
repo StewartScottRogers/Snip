@@ -13,6 +13,8 @@ internal static class FilterEntries
 
     public static FilterEntry Of(EntryKind kind) => new("x", kind, 0, Noon, false, false);
 
+    public static FilterEntry OwnedBy(uint? userId, uint? groupId) => File("x") with { UserId = userId, GroupId = groupId };
+
     public static FilterEntry ModifiedAt(DateTimeOffset time) => new("x", EntryKind.File, 0, time, false, true);
 }
 

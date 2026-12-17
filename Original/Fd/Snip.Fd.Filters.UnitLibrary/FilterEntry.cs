@@ -16,4 +16,11 @@ public sealed record FilterEntry(
     long Length,
     DateTimeOffset LastWriteTime,
     bool IsExecutable,
-    bool IsEmpty);
+    bool IsEmpty)
+{
+    /// <summary>The id of the user who owns it (fd's <c>-o user</c>), or null when unknown.</summary>
+    public uint? UserId { get; init; }
+
+    /// <summary>The id of the group that owns it (fd's <c>-o :group</c>), or null when unknown.</summary>
+    public uint? GroupId { get; init; }
+}

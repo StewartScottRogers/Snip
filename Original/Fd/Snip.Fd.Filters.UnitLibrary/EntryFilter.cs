@@ -21,6 +21,9 @@ public sealed class EntryFilter
     /// <summary>Every <c>--changed-within</c> and <c>--changed-before</c> constraint.</summary>
     public IReadOnlyList<TimeConstraint> Times { get; init; } = [];
 
+    /// <summary>The <c>-o</c> filter.</summary>
+    public OwnerFilter? Owner { get; init; }
+
     /// <summary>Whether <paramref name="entry"/> meets every filter.</summary>
     /// <param name="entry">The entry.</param>
     public bool IsMatch(FilterEntry entry)
@@ -32,7 +35,8 @@ public sealed class EntryFilter
     private bool MatchesName(string name) =>
         (Pattern is null || Pattern.IsMatch(name)) && (Extensions is null || Extensions.IsMatch(name));
 
-    private bool MatchesType(FilterEntry entry) => Types is null || Types.IsMatch(entry);
+    private bool MatchesType(FilterEntry entry) =>
+        (Types is null || Types.IsMatch(entry)) && (Owner is null || Owner.IsMatch(entry));
 
     private bool MatchesSizeAndTime(FilterEntry entry) =>
         Sizes.All(size => size.IsSatisfiedBy(entry)) && Times.All(time => time.IsSatisfiedBy(entry));
