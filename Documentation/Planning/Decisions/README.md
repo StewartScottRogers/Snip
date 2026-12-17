@@ -47,3 +47,4 @@ as one line.
 | [0032](ADR-0032-duff-oracle-is-its-source-tag-until-a-binary-exists.md) | duff's oracle is its 0.5.2 source tag until a binary built from it exists | Accepted | 2026-12-17 |
 | [0033](ADR-0033-ripgrep-printer-takes-resolved-options-and-searched-line-records.md) | ripgrep's printer takes resolved options and its own searched-line records | Accepted | 2026-12-17 |
 | [0034](ADR-0034-snip-search-reads-pcre2-patterns-with-dotnets-regex.md) | snip search reads -P (PCRE2) patterns with .NET's regular expressions, mapping the measured errors to PCRE2's text | Accepted | 2026-12-17 |
+| [0035](ADR-0035-ripgrep-json-printer-writes-serde-json-bytes-by-hand.md) | ripgrep's --json printer writes serde_json's bytes by hand, in rg's key order | Accepted | 2026-12-17 |
