@@ -1,4 +1,4 @@
-# ADR-0110: Miller's PPRINT and Markdown share one table row reader, and measure width as terminal columns
+# ADR-0114: Miller's PPRINT and Markdown share one table row reader, and measure width as terminal columns
 
 Status: Accepted. Decided by Claude under Stewart's delegation, 2026-12-17 (BL-185).
 

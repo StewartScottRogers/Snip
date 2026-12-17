@@ -18,7 +18,7 @@ Snip.Miller.Formats reads and writes Miller's box format (`--ibox`, `--obox`, `-
 
 ## Context
 
-Left out of BL-185 for size (ADR-0110). Upstream: `pkg/output/record_writer_pprint.go` (`writeHeterogenousListBoxed`, `escapeBoxValue`), `pkg/input/record_reader_pprint.go` (`RecordReaderPprintFixedSplit`, `NewFixedWidthSplitter`) and the box reader, at tag v6.24.0 (BSD-2-Clause, BL-027). Reuse BL-185's internal `TableRowReader`, `TableRowFormat`, `TableRowSplitter`, `PprintBorder` and `TerminalWidth` in `Pprint/` without changing them where possible; new code goes in the `Box/` and `FixedWidth/` folders. Measure every expected output with the pinned mlr binary (Get-UpstreamBinaries.ps1).
+Left out of BL-185 for size (ADR-0114). Upstream: `pkg/output/record_writer_pprint.go` (`writeHeterogenousListBoxed`, `escapeBoxValue`), `pkg/input/record_reader_pprint.go` (`RecordReaderPprintFixedSplit`, `NewFixedWidthSplitter`) and the box reader, at tag v6.24.0 (BSD-2-Clause, BL-027). Reuse BL-185's internal `TableRowReader`, `TableRowFormat`, `TableRowSplitter`, `PprintBorder` and `TerminalWidth` in `Pprint/` without changing them where possible; new code goes in the `Box/` and `FixedWidth/` folders. Measure every expected output with the pinned mlr binary (Get-UpstreamBinaries.ps1).
 
 ## Acceptance criteria
 
