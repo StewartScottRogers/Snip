@@ -1,4 +1,4 @@
-# ADR-0066 — bat's change markers read the Git index and objects by hand and diff as xdiff does
+# ADR-0070 — bat's change markers read the Git index and objects by hand and diff as xdiff does
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
