@@ -1,0 +1,66 @@
+namespace Snip.Fd.Filters.UnitTests;
+
+[TestClass]
+public sealed class EntryFilterTests
+{
+    [TestMethod]
+    public void IsMatch_NoFilter_KeepsEverything()
+    {
+        Assert.IsTrue(new EntryFilter().IsMatch(FilterEntries.Directory("d")));
+    }
+
+    [TestMethod]
+    public void IsMatch_EveryFilterMet_KeepsEntry()
+    {
+        EntryFilter filter = new()
+        {
+            Pattern = NamePattern.Create("big", PatternSyntax.Regex, CaseMode.Smart),
+            Extensions = new ExtensionFilter(["bin"]),
+            Types = new TypeFilter(EntryTypes.File),
+            Sizes = [new SizeConstraint(SizeComparison.AtLeast, 1000)],
+            Times = [new TimeConstraint(TimeConstraintKind.ChangedBefore, FilterEntries.Noon.AddDays(1))],
+        };
+
+        Assert.IsTrue(filter.IsMatch(FilterEntries.File("big.bin", 2000)));
+    }
+
+    [TestMethod]
+    public void IsMatch_PatternNotMet_DropsEntry()
+    {
+        EntryFilter filter = new() { Pattern = NamePattern.Create("zzz", PatternSyntax.Regex, CaseMode.Smart) };
+
+        Assert.IsFalse(filter.IsMatch(FilterEntries.File("big.bin")));
+    }
+
+    [TestMethod]
+    public void IsMatch_ExtensionNotMet_DropsEntry()
+    {
+        EntryFilter filter = new() { Extensions = new ExtensionFilter(["rs"]) };
+
+        Assert.IsFalse(filter.IsMatch(FilterEntries.File("big.bin")));
+    }
+
+    [TestMethod]
+    public void IsMatch_TypeNotMet_DropsEntry()
+    {
+        EntryFilter filter = new() { Types = new TypeFilter(EntryTypes.Directory) };
+
+        Assert.IsFalse(filter.IsMatch(FilterEntries.File("big.bin")));
+    }
+
+    [TestMethod]
+    public void IsMatch_SizeNotMet_DropsEntry()
+    {
+        EntryFilter filter = new() { Sizes = [new SizeConstraint(SizeComparison.AtLeast, 1000)] };
+
+        Assert.IsFalse(filter.IsMatch(FilterEntries.File("small.bin", 10)));
+    }
+
+    [TestMethod]
+    public void IsMatch_TimeNotMet_DropsEntry()
+    {
+        EntryFilter filter = new() { Times = [new TimeConstraint(TimeConstraintKind.ChangedWithin, FilterEntries.Noon.AddDays(1))] };
+
+        Assert.IsFalse(filter.IsMatch(FilterEntries.File("old.bin")));
+    }
+}
