@@ -7,7 +7,7 @@ namespace Snip.Miller.Dsl.Functions.SystemFunctions;
 /// <c>NAME=value</c> strings that replaces the whole environment; any other value empties it),
 /// <c>dir</c>, <c>combined_output</c> and <c>stdin_string</c>; other keys are ignored. No arguments, a
 /// program that cannot run or fails, a map or array where text is wanted, options that are not a map
-/// and a <c>combined_output</c> that is not a boolean give <c>(error)</c> (ADR-0097).
+/// and a <c>combined_output</c> that is not a boolean give <c>(error)</c> (ADR-0098).
 /// </summary>
 internal static class ExecFunction
 {

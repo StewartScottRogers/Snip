@@ -1,4 +1,4 @@
-# ADR-0097: Miller's system functions answer through seams and give (error) where Go panics
+# ADR-0098: Miller's system functions answer through seams and give (error) where Go panics
 
 - Status: Accepted
 - Date: 2026-12-17
