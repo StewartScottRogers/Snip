@@ -8,7 +8,7 @@ depends-on: []
 touches: [CommandLine/Abstractions/Snip.Command.Abstractions.UnitLibrary/ISnipCommand.cs, CommandLine/Abstractions/Snip.Command.Abstractions.UnitTests/ISnipCommandTests.cs]
 requirement: none
 created: 2026-12-16
-completed:
+completed: 2026-12-16
 ---
 # BL-028 — Add ported status and agent help to ISnipCommand
 
@@ -37,14 +37,19 @@ concrete type. BL-010 sets both for `snip find`; BL-013 and the MCP tool descrip
 
 ## Acceptance criteria
 
-- [ ] A test in Snip.Command.Abstractions.UnitTests shows a command that declares neither member has IsPorted false and an empty AiHelp.
-- [ ] A test there shows a command that declares both returns its own values through ISnipCommand.
-- [ ] `dotnet build` is clean with no change to any command in `Original/`.
-- [ ] Measure-CodeQuality.ps1 passes for Snip.Command.Abstractions.UnitLibrary.
+- [x] A test in Snip.Command.Abstractions.UnitTests shows a command that declares neither member has IsPorted false and an empty AiHelp.
+- [x] A test there shows a command that declares both returns its own values through ISnipCommand.
+- [x] `dotnet build` is clean with no change to any command in `Original/`.
+- [x] Measure-CodeQuality.ps1 passes for Snip.Command.Abstractions.UnitLibrary.
 
 ## Notes
+
+- Both members are default interface members, as the Context specifies; no command in `Original/` changed.
+- Checked 2026-12-16: build 0 warnings, 36 fast tests passed, Measure-CodeQuality.ps1 100% line and branch, 0 failing members.
+- `dotnet format --verify-no-changes` fails only on the import order of `CommandCatalogue.cs`, which this task does not touch; filed as its own task.
 
 ## Log
 
 - 2026-12-16: Created.
 - 2026-12-16: Backlog -> Doing. Criteria at claim: 85e91bba 1a4d2b17 ac5ddecb 99111dda.
+- 2026-12-16: Doing -> Done. ISnipCommand has IsPorted (false by default) and AiHelp (empty by default), which a command can declare.
