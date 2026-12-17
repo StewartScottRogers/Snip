@@ -35,3 +35,4 @@ Lanes test only on Windows, so reproduce with `gh run view 50102088097 --log-fai
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: e0ba2bc7.
