@@ -32,3 +32,4 @@ Filed by BL-026. Port the core C builtins the language needs (length, keys, type
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: d07aeae7 636e2256 5d24f5da 820b28fd.
