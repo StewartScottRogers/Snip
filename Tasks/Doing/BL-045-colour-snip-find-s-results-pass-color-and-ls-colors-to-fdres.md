@@ -36,3 +36,4 @@ BL-042 built the colouring in Snip.Fd.Output (ADR-0020): construct `FdResultForm
 - 2026-12-16: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 0c33ad4a 7acb6ee1 245868ff.
 - 2026-12-17: Doing -> Backlog. Waits on BL-051 (holds Original/Fd/Snip.Fd.UnitLibrary/FdSearch.cs, where the formatter is built) and BL-054 (parse --color into FdOptions)
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 0c33ad4a 7acb6ee1 245868ff.
