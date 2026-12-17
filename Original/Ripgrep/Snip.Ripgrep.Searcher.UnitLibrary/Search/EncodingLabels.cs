@@ -1,4 +1,5 @@
 using System.Text;
+using Snip.Ripgrep.Searcher.Search.SingleByteEncodings;
 
 namespace Snip.Ripgrep.Searcher.Search;
 
@@ -17,8 +18,11 @@ internal static class EncodingLabels
         ("ISO-8859-7", 28597, "csisolatingreek ecma-118 elot_928 greek greek8 iso-8859-7 iso-ir-126 iso8859-7 iso88597 iso_8859-7 iso_8859-7:1987 sun_eu_greek"),
         ("ISO-8859-8", 28598, "csiso88598e csisolatinhebrew hebrew iso-8859-8 iso-8859-8-e iso-ir-138 iso8859-8 iso88598 iso_8859-8 iso_8859-8:1988 visual"),
         ("ISO-8859-8-I", 38598, "csiso88598i iso-8859-8-i logical"),
+        ("ISO-8859-10", 0, "csisolatin6 iso-8859-10 iso-ir-157 iso8859-10 iso885910 l6 latin6"),
         ("ISO-8859-13", 28603, "iso-8859-13 iso8859-13 iso885913"),
+        ("ISO-8859-14", 0, "iso-8859-14 iso8859-14 iso885914"),
         ("ISO-8859-15", 28605, "csisolatin9 iso-8859-15 iso8859-15 iso885915 iso_8859-15 l9"),
+        ("ISO-8859-16", 0, "iso-8859-16"),
         ("KOI8-R", 20866, "cskoi8r koi koi8 koi8-r koi8_r"),
         ("KOI8-U", 21866, "koi8-ru koi8-u"),
         ("macintosh", 10000, "csmacintosh mac macintosh x-mac-roman"),
@@ -42,6 +46,7 @@ internal static class EncodingLabels
         ("EUC-KR", 949, "cseuckr csksc56011987 euc-kr iso-ir-149 korean ks_c_5601-1987 ks_c_5601-1989 ksc5601 ksc_5601 windows-949"),
         ("UTF-16BE", 1201, "unicodefffe utf-16be"),
         ("UTF-16LE", 1200, "csunicode iso-10646-ucs-2 ucs-2 unicode unicodefeff utf-16 utf-16le"),
+        ("x-user-defined", 0, "x-user-defined"),
     ];
 
     private static readonly Dictionary<string, (string Name, int CodePage)> ByLabel = Encodings
@@ -55,8 +60,9 @@ internal static class EncodingLabels
     /// <param name="key">The label, already lowercased and trimmed.</param>
     /// <returns>The encoding, or null when the label is unknown.</returns>
     internal static EncodingLabel? Find(string key) =>
-        ByLabel.TryGetValue(key, out (string Name, int CodePage) found) ? new EncodingLabel(found.Name, Decoder(found.CodePage)) : null;
+        ByLabel.TryGetValue(key, out (string Name, int CodePage) found) ? new EncodingLabel(found.Name, WhatwgSingleByteEncodings.Find(found.Name) ?? Decoder(found.CodePage)) : null;
 
+    // Code page 0 marks the encodings WhatwgSingleByteEncodings builds by hand; it is never looked up here.
     private static Encoding? Decoder(int codePage) => codePage switch
     {
         65001 => null,
