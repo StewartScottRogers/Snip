@@ -121,6 +121,8 @@
     <Project Path="Original/Eza/Snip.Eza.Git.UnitTests/Snip.Eza.Git.UnitTests.csproj" />
     <Project Path="Original/Eza/Snip.Eza.Metadata.UnitLibrary/Snip.Eza.Metadata.UnitLibrary.csproj" />
     <Project Path="Original/Eza/Snip.Eza.Metadata.UnitTests/Snip.Eza.Metadata.UnitTests.csproj" />
+    <Project Path="Original/Eza/Snip.Eza.Options.UnitLibrary/Snip.Eza.Options.UnitLibrary.csproj" />
+    <Project Path="Original/Eza/Snip.Eza.Options.UnitTests/Snip.Eza.Options.UnitTests.csproj" />
     <Project Path="Original/Eza/Snip.Eza.Render.UnitLibrary/Snip.Eza.Render.UnitLibrary.csproj" />
     <Project Path="Original/Eza/Snip.Eza.Render.UnitTests/Snip.Eza.Render.UnitTests.csproj" />
     <Project Path="Original/Eza/Snip.Eza.Sorting.UnitLibrary/Snip.Eza.Sorting.UnitLibrary.csproj" />
