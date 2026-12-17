@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-BL-042 built the colouring in Snip.Fd.Output (ADR-0019): construct `FdResultFormatter(settings, FdColourTable.FromLsColors(<LS_COLORS or null when unset>))` when colour is on, pass `isExecutable` for executable files on Linux and macOS (fd colours them with `ex`), and keep the colour table `null` when colour is off. BL-010 composes the fd parts in `FdCommand`; this task adds the colour choice on top. Measure fd 10.5.2's `--color auto` when stdout is not a terminal, and `NO_COLOR`, before pinning output. Keep `snip --ai-help` right if it lists `--color`.
+BL-042 built the colouring in Snip.Fd.Output (ADR-0020): construct `FdResultFormatter(settings, FdColourTable.FromLsColors(<LS_COLORS or null when unset>))` when colour is on, pass `isExecutable` for executable files on Linux and macOS (fd colours them with `ex`), and keep the colour table `null` when colour is off. BL-010 composes the fd parts in `FdCommand`; this task adds the colour choice on top. Measure fd 10.5.2's `--color auto` when stdout is not a terminal, and `NO_COLOR`, before pinning output. Keep `snip --ai-help` right if it lists `--color`.
 
 ## Acceptance criteria
 

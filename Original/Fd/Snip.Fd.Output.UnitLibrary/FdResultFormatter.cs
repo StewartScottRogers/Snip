@@ -4,7 +4,7 @@ namespace Snip.Fd.Output;
 /// Turns one search result into the exact text fd 10.5.2 prints for it: the path (or the
 /// <c>--format</c> template, which fd never colours), a trailing separator after a directory when
 /// no template is given, and the newline or NUL terminator. With a colour table, the parent, the
-/// name and a directory's trailing separator are painted separately, as fd does (ADR-0019).
+/// name and a directory's trailing separator are painted separately, as fd does (ADR-0020).
 /// </summary>
 /// <param name="settings">How results are printed.</param>
 /// <param name="colours">The colours to paint with (<c>--color always</c>), or <see langword="null"/> to print plain.</param>

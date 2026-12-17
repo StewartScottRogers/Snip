@@ -5,7 +5,7 @@ namespace Snip.Fd.Output;
 /// <summary>
 /// Turns one <c>LS_COLORS</c> style (such as <c>01;34</c>) into the SGR parameters fd 10.5.2
 /// prints for it (<c>1;34</c>): attributes first in ascending order, then the background, then
-/// the foreground, as measured on 2026-12-16 (ADR-0019).
+/// the foreground, as measured on 2026-12-16 (ADR-0020).
 /// </summary>
 public static class FdColourStyle
 {

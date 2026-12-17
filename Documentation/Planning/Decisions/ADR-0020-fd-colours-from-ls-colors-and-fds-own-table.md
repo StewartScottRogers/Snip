@@ -1,4 +1,4 @@
-# ADR-0019 — fd's colours come from LS_COLORS or fd's own table, as fd 10.5.2 prints them
+# ADR-0020 — fd's colours come from LS_COLORS or fd's own table, as fd 10.5.2 prints them
 
 - **Status:** Accepted
 - **Date:** 2026-12-16
