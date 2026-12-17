@@ -11,5 +11,7 @@ internal sealed class FakeCommand(Func<ISnipCommand, SnipInvocation, int> run) :
 
     public UpstreamReference Upstream { get; } = new("upstream", new Uri("https://example.org/upstream"));
 
+    public bool IsPorted { get; init; }
+
     public int Run(SnipInvocation invocation) => run(this, invocation);
 }

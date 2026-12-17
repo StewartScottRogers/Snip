@@ -25,22 +25,35 @@ public sealed class SnipToolCatalogueTests
     }
 
     [TestMethod]
-    public void ListTools_CommandNotYetPorted_SaysSoInTheDescription()
+    public void ListTools_IsPortedIsFalse_DescribesTheCommandAsNotYetPorted()
     {
-        SnipTool tool = new SnipToolCatalogue([new FakeCommand(NotYetPorted.Report)]).ListTools().Single();
+        SnipTool tool = new SnipToolCatalogue([new FakeCommand(FailBecauseTheCommandRan) { IsPorted = false }]).ListTools().Single();
 
         Assert.AreEqual("snip_sample", tool.Name);
         Assert.AreEqual("Do a sample thing. Not yet ported from upstream: every call fails.", tool.Description);
     }
 
     [TestMethod]
-    public void ListTools_PortedCommand_NamesTheUpstreamWhoseOptionsItTakes()
+    public void ListTools_IsPortedIsTrue_NamesTheUpstreamWhoseOptionsTheCommandTakes()
     {
-        SnipTool tool = new SnipToolCatalogue([s_echo]).ListTools().Single();
+        SnipTool tool = new SnipToolCatalogue([new FakeCommand(FailBecauseTheCommandRan) { IsPorted = true }]).ListTools().Single();
 
         Assert.AreEqual(
             "Do a sample thing. Takes upstream's own command-line options and returns its exit code, standard output and standard error.",
             tool.Description);
+    }
+
+    [TestMethod]
+    public void ListTools_PortedAndNotYetPortedCommands_RunsNeither()
+    {
+        int runs = 0;
+        int CountRun(ISnipCommand command, SnipInvocation invocation) => ++runs;
+
+        IReadOnlyList<SnipTool> tools = new SnipToolCatalogue(
+            [new FakeCommand(CountRun) { IsPorted = true }, new FakeCommand(CountRun) { IsPorted = false }]).ListTools();
+
+        Assert.HasCount(2, tools);
+        Assert.AreEqual(0, runs);
     }
 
     [TestMethod]
@@ -122,12 +135,15 @@ public sealed class SnipToolCatalogueTests
     [DataRow("""{"\ud800":1}""", "a string in the tool's arguments is not valid Unicode.")]
     public void CallTool_ArgumentsBreakTheInputSchema_ReturnsAUsageErrorWithoutRunningTheCommand(string json, string message)
     {
-        FakeCommand command = new((_, _) => throw new AssertFailedException("The command ran."));
+        FakeCommand command = new(FailBecauseTheCommandRan);
 
         SnipToolResult? result = Call(command, JsonElement.Parse(json));
 
         Assert.AreEqual(new SnipToolResult(SnipExitCodes.UsageError, string.Empty, "snip_sample: " + message, IsError: true), result);
     }
+
+    private static int FailBecauseTheCommandRan(ISnipCommand command, SnipInvocation invocation) =>
+        throw new AssertFailedException("The command ran.");
 
     private static SnipToolResult? Call(ISnipCommand command, JsonElement arguments) =>
         new SnipToolCatalogue([command]).CallTool("snip_sample", arguments, CancellationToken.None);

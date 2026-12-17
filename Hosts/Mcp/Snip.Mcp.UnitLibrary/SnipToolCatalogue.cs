@@ -10,8 +10,8 @@ public sealed class SnipToolCatalogue(IReadOnlyList<ISnipCommand> commands)
     private const string ToolNamePrefix = "snip_";
 
     /// <summary>
-    /// Describes every command's tool, in the commands' order. Each command is run once with
-    /// <c>--version</c>, so that the description of one not yet ported says so.
+    /// Describes every command's tool, in the commands' order, without running any command. The
+    /// description of a command whose <see cref="ISnipCommand.IsPorted"/> is false says it is not yet ported.
     /// </summary>
     /// <returns>One tool per command.</returns>
     public IReadOnlyList<SnipTool> ListTools() => [.. commands.Select(DescribeTool)];
@@ -55,9 +55,9 @@ public sealed class SnipToolCatalogue(IReadOnlyList<ISnipCommand> commands)
     private static SnipTool DescribeTool(ISnipCommand command)
     {
         string upstream = command.Upstream.Name;
-        string status = PortStatus.AnswersNotYetPorted(command)
-            ? $"Not yet ported from {upstream}: every call fails."
-            : $"Takes {upstream}'s own command-line options and returns its exit code, standard output and standard error.";
+        string status = command.IsPorted
+            ? $"Takes {upstream}'s own command-line options and returns its exit code, standard output and standard error."
+            : $"Not yet ported from {upstream}: every call fails.";
         return new SnipTool(ToolName(command), $"{command.Summary}. {status}", SnipToolArguments.InputSchema);
     }
 
