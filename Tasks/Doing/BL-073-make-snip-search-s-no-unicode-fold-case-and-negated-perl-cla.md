@@ -30,3 +30,4 @@ BL-060's `ExpressionRewriter` spells `\w`, `\d`, `\s` and `\b` as ASCII but leav
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 7451a5dc 28ea341a.
