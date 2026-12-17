@@ -37,3 +37,4 @@ rather than writing it again. Coverage and the other quality gates are the follo
 ## Log
 
 - 2026-12-16: Created.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: cc1ec5c4 c4908656 52e585f5.
