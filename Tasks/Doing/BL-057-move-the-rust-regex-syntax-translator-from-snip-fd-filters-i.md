@@ -31,3 +31,4 @@ ADR-0004 (one upstream never references another; code two ports need goes in Sha
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 0ded0f8b b7f64c09 5970ef41.
