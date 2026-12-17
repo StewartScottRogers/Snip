@@ -38,3 +38,4 @@ BL-051 (ADR-0029) mapped each .NET RegexParseError kind fd also raises to fd's t
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: f128a2b0 ee7edddf 3bd4e1bd.
 - 2026-12-17: Doing -> Backlog. Translator done and tests green, uncommitted; left: 6 methods past complexity 10, a few coverage gaps, ADR-0031 (see Notes)
+- 2026-12-17: Backlog -> Deferred. Over its cost cap; split into BL-055 and BL-056
