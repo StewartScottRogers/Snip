@@ -4,7 +4,7 @@ title: Wire snip data: MillerCommand composes the Miller parts
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-178, BL-167, BL-168, BL-169, BL-170, BL-171, BL-172, BL-173, BL-174, BL-175]
+depends-on: [BL-178, BL-167, BL-180, BL-181, BL-182, BL-183, BL-184, BL-185, BL-186, BL-187, BL-169, BL-170, BL-171, BL-172, BL-173, BL-174, BL-175]
 touches: [Original/Miller/Snip.Miller.UnitLibrary, Original/Miller/Snip.Miller.UnitTests]
 requirement: none
 created: 2026-12-17

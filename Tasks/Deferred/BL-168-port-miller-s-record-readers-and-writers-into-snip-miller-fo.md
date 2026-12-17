@@ -29,7 +29,10 @@ Miller is BSD-2-Clause (Documentation/Product/Upstreams/Miller.md, BL-027), so i
 
 ## Notes
 
+- Split for size before any code (lane 7): ten formats plus every flag is more than one run. BL-180 lays the seams (reader/writer interfaces, separators, comments) with DKVP and NIDX; BL-181 CSV and CSV-lite; BL-182 TSV; BL-183 JSON and JSON Lines; BL-184 XTAB; BL-185 PPRINT and Markdown; BL-186 auto-flatten/unflatten; BL-187 format lookup and the whole-library gate, last. Each format has its own subfolder so the siblings' touches are disjoint and can run in parallel after BL-180. BL-176 now depends on the new IDs.
+
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 8e8a4ad4 4cfce1a8 189bd4ef 960668a0.
+- 2026-12-17: Doing -> Deferred. Split into BL-180, BL-181, BL-182, BL-183, BL-184, BL-185, BL-186, BL-187
