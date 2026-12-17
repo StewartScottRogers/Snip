@@ -33,3 +33,4 @@ Measured by BL-120's run on Windows (`-l --no-time --no-user --no-permissions --
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 1c52460d 66da6775 4ecbba08.
