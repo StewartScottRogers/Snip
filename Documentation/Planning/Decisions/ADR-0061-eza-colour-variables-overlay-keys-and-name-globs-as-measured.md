@@ -1,4 +1,4 @@
-# ADR-0055: eza's colour variables overlay keys and name globs as measured
+# ADR-0061: eza's colour variables overlay keys and name globs as measured
 
 - Status: Accepted
 - Date: 2026-12-17

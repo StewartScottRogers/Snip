@@ -74,4 +74,4 @@ as one line.
 | [0058](ADR-0058-gdu-text-listing-formats-plain-lines-with-go-tie-to-even-rounding.md) | gdu's text listing formats plain lines, rounding one decimal as Go does | Accepted | 2026-12-17 |
 | [0059](ADR-0059-eza-git-status-is-computed-by-hand-and-aggregated-by-a-measured-rank.md) | eza's --git status is computed by hand from HEAD, the index and the working tree, and directories take a measured rank | Accepted | 2026-12-17 |
 | [0060](ADR-0060-bat-options-are-a-hand-written-clap-model-measured-against-bat.md) | bat's options are a hand-written model of clap, measured against bat 0.27.0 | Accepted | 2026-12-17 |
-| [0055](ADR-0055-eza-colour-variables-overlay-keys-and-name-globs-as-measured.md) | eza's colour variables overlay keys and name globs as measured | Accepted | 2026-12-17 |
+| [0061](ADR-0061-eza-colour-variables-overlay-keys-and-name-globs-as-measured.md) | eza's colour variables overlay keys and name globs as measured | Accepted | 2026-12-17 |

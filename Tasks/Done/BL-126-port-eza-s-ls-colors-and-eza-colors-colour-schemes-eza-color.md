@@ -27,10 +27,10 @@ Split from BL-120 (second of three: BL-125 theme, BL-126 LS_COLORS/EZA_COLORS, B
 
 ## Notes
 
-- Delivered in `Snip.Eza.Render.UnitLibrary/Colours/Environment`: `SgrValueParser` (entry values), `NameGlob` (glob keys), `ColourScheme.Create(lsColors, ezaColors, exaColors)` (theme overlay plus globs, `FileNameStyle`). Decisions in ADR-0055.
+- Delivered in `Snip.Eza.Render.UnitLibrary/Colours/Environment`: `SgrValueParser` (entry values), `NameGlob` (glob keys), `ColourScheme.Create(lsColors, ezaColors, exaColors)` (theme overlay plus globs, `FileNameStyle`). Decisions in ADR-0061.
 - Measured with the pinned eza 0.23.5 Windows binary (`--color=always -1`, `-l`): LS_COLORS knows only di ex fi pi so bd cd ln or (anything else, `ur` included, is a glob); EZA_COLORS knows every eza_colors(5) key except `ic`, `sn`/`sb` set all five size keys; LS_COLORS applies first, EZA_COLORS after; the last matching glob wins; globs beat file classes and `fi` but not directories; globs are case-sensitive, name-only, Rust-glob syntax, an invalid one drops its entry; `di=` / `di` / `di=31=32` are ignored, `di=xyz` is plain; EXA_COLORS is read only when EZA_COLORS is unset.
 - `reset` (exact first entry of EZA_COLORS/EXA_COLORS) does not blank the theme as eza_colors(5) says: it switches off file-class colouring only; di, hd, da, xx and size keys keep their defaults (pinned in ColourSchemeTests).
-- Not measurable on Windows: executable versus glob (Windows eza marks nothing executable); decided `ex` wins, like directories, and recorded in ADR-0055 for a Linux re-measure.
+- Not measurable on Windows: executable versus glob (Windows eza marks nothing executable); decided `ex` wins, like directories, and recorded in ADR-0061 for a Linux re-measure.
 - Wiring `ColourScheme` into the renderers and reading the variables from the environment is left to the tasks that render names (not in this task's touches).
 - Measure-CodeQuality.ps1 -Library Snip.Eza.Render.UnitLibrary: 100% line, 100% branch, 0 failing members, worst CRAP 10. Snip.Eza.Render.UnitTests 349 passed (new tests included); full fast run green; platform-neutral (pure string tests, no file system).
 
