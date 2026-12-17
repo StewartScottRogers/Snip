@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-17
-- Decided by Claude under Stewart's delegation (BL-262)
+- Decided by Claude under Stewart's delegation (BL-263)
 
 ## Context
 

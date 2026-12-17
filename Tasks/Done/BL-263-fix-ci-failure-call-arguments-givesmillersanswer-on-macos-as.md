@@ -1,5 +1,5 @@
 ---
-id: BL-262
+id: BL-263
 title: Fix CI failure Call_Arguments_GivesMillersAnswer on macOS (asin, atan)
 priority: High
 assignee: Claude
@@ -11,7 +11,7 @@ requirement: none
 created: 2026-12-17
 completed: 2026-12-17
 ---
-# BL-262 — Fix CI failure Call_Arguments_GivesMillersAnswer on macOS (asin, atan)
+# BL-263 — Fix CI failure Call_Arguments_GivesMillersAnswer on macOS (asin, atan)
 
 ## Goal
 
