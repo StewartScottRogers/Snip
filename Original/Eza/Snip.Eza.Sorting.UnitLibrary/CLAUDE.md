@@ -7,7 +7,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 ## Rules
 
 - Pure over `EzaEntry` records: no disk access. Filter with `EzaEntryFilter`, then order with
-  `EzaEntrySorter.Sort`. ADR-0046 records every measured rule.
+  `EzaEntrySorter.Sort`. ADR-0057 records every measured rule.
 - Sorts stay stable; `-r` negates the comparison (ties keep directory order) and directory grouping is not
   reversed.
 - Every order a test pins was measured on the pinned eza 0.23.5 binary; measure before changing one. Run eza

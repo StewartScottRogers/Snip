@@ -28,10 +28,10 @@ eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza
 
 ## Notes
 
-- Measured on the pinned eza 0.23.5 (Windows) on a fixture of files, directories, symbolic links, hidden names and natural-number names; every pinned order is a test in Snip.Eza.Sorting.UnitTests. Decisions and measured rules: ADR-0046.
+- Measured on the pinned eza 0.23.5 (Windows) on a fixture of files, directories, symbolic links, hidden names and natural-number names; every pinned order is a test in Snip.Eza.Sorting.UnitTests. Decisions and measured rules: ADR-0057.
 - Run eza with an explicit path and stdin from /dev/null: with no path and a non-terminal stdin it reads names from stdin and waits (cost this run 30 minutes).
 - `-s inode`: eza 0.23.5 lists it in --help but its parser rejects it (exit 2); SortField.Inode orders by inode for completeness, and rejecting it is the option parser's job (BL-091). Criterion 2 ticked on that basis.
-- `-d` is `EzaEntryFilter.ListsContentsOf`; `.` and `..` (`-aa`) are prepended by the command (BL-097) when `ListsDotAndDotDot`; `--git-ignore` asks a predicate the command builds from Snip.Ignore, so this library adds no Shared reference. Unix hidden rule (dot only) and the order of pipes, sockets and devices under `-s type` cannot be measured on Windows: defaults recorded in ADR-0046.
+- `-d` is `EzaEntryFilter.ListsContentsOf`; `.` and `..` (`-aa`) are prepended by the command (BL-097) when `ListsDotAndDotDot`; `--git-ignore` asks a predicate the command builds from Snip.Ignore, so this library adds no Shared reference. Unix hidden rule (dot only) and the order of pipes, sockets and devices under `-s type` cannot be measured on Windows: defaults recorded in ADR-0057.
 - Multiple `-I` options: the last wins (measured) - option parsing, BL-091.
 - Added a ProjectReference to Snip.Eza.Metadata.UnitLibrary in both Sorting projects (inside touches). Measure-CodeQuality: 100% line, 100% branch, worst CRAP 10. Platform-neutral: tests use records only, no disk; CI on Linux/macOS covered by that.
 

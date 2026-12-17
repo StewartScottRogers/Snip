@@ -1,4 +1,4 @@
-# ADR-0046: eza's sorting and filtering are a stable sort and a filter over entry records
+# ADR-0057: eza's sorting and filtering are a stable sort and a filter over entry records
 
 - Status: Accepted
 - Date: 2026-12-17
