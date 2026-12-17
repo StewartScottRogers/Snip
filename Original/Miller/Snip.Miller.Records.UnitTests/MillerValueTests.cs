@@ -67,6 +67,17 @@ public sealed class MillerValueTests
     }
 
     [TestMethod]
+    public void Null_JsonNull_PrintsAndTypesAsNull()
+    {
+        MillerValue value = MillerValue.Null;
+
+        Assert.AreEqual(MillerValueKind.Null, value.Kind);
+        Assert.AreEqual("null", value.OutputText);
+        Assert.AreEqual("null", value.TypeName);
+        Assert.AreSame(value, value.DeepCopy());
+    }
+
+    [TestMethod]
     public void FromString_EmptyText_IsEmpty()
     {
         MillerValue value = MillerValue.FromString(string.Empty);

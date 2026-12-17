@@ -1,13 +1,13 @@
 namespace Snip.Miller.Records;
 
 /// <summary>
-/// One Miller value: absent, empty, error, string, int, float, boolean, map or array. A value
-/// inferred from text keeps that text and prints it back exactly as read; a computed number prints
-/// as Miller formats it (<see cref="MillerNumberFormatter"/>).
+/// One Miller value: absent, empty, error, string, int, float, boolean, map, array or JSON null. A
+/// value inferred from text keeps that text and prints it back exactly as read; a computed number
+/// prints as Miller formats it (<see cref="MillerNumberFormatter"/>).
 /// </summary>
 public sealed class MillerValue
 {
-    private static readonly string[] TypeNames = ["absent", "empty", "error", "string", "int", "float", "boolean", "map", "array"];
+    private static readonly string[] TypeNames = ["absent", "empty", "error", "string", "int", "float", "boolean", "map", "array", "null"];
 
     private readonly long intValue;
     private readonly double floatValue;
@@ -33,6 +33,9 @@ public sealed class MillerValue
 
     /// <summary>Gets the error value, which prints as <c>(error)</c>.</summary>
     public static MillerValue Error { get; } = new(MillerValueKind.Error, "(error)");
+
+    /// <summary>Gets JSON's null, which only reading JSON makes; it prints as <c>null</c> (mlr 6.24.0, <c>typeof</c> gives <c>null</c>).</summary>
+    public static MillerValue Null { get; } = new(MillerValueKind.Null, "null");
 
     /// <summary>Gets the boolean true, which prints as <c>true</c>.</summary>
     public static MillerValue True { get; } = new(MillerValueKind.Boolean, "true", intValue: 1);

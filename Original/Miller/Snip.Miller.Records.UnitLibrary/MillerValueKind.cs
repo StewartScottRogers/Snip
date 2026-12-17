@@ -29,4 +29,7 @@ public enum MillerValueKind
 
     /// <summary>A list of values (<c>array</c>).</summary>
     Array,
+
+    /// <summary>JSON's <c>null</c>, made only by reading JSON (<c>null</c>). It prints as <c>null</c>.</summary>
+    Null,
 }
