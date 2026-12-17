@@ -1,0 +1,4 @@
+{
+  "$comment": "Items that differ on purpose on one platform only, each { key, platform, reason }. Measure-GapAreas.ps1 records each listed item as excluded with its reason on that platform.",
+  "items": []
+}

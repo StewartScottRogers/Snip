@@ -1,0 +1,8 @@
+{
+  "references": { "fd": null },
+  "runs": {
+    "behaviour:fd:lists-visible-files": { "reference": { "exitCode": 0, "stdout": "a.txt\n", "stderr": "" }, "candidate": { "exitCode": 0, "stdout": "a.txt\n", "stderr": "" } },
+    "behaviour:fd:hidden-files": { "reference": { "exitCode": 0, "stdout": ".hidden\na.txt\n", "stderr": "" }, "candidate": { "exitCode": 2, "stdout": "", "stderr": "snip find: not yet ported from fd.\n" } },
+    "behaviour:fd:bad-regex": { "reference": { "exitCode": 1, "stdout": "", "stderr": "[fd error]: regex parse error\n" }, "candidate": { "exitCode": 1, "stdout": "", "stderr": "[fd error]: regex parse error\n" } }
+  }
+}

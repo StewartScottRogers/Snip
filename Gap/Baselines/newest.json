@@ -1,0 +1,65 @@
+{
+  "$comment": "The newest release of each pinned upstream that the gap office has seen. .github/workflows/gap-release-watch.yml updates an entry when an upstream publishes a release newer than the one recorded here; until then each entry is the pinned release of UpstreamVersions.json.",
+  "upstreams": {
+    "fd": {
+      "repository": "https://github.com/sharkdp/fd",
+      "version": "v10.5.2",
+      "tag": "v10.5.2",
+      "command": "find"
+    },
+    "ripgrep": {
+      "repository": "https://github.com/BurntSushi/ripgrep",
+      "version": "16.0.0",
+      "tag": "16.0.0",
+      "command": "search"
+    },
+    "fzf": {
+      "repository": "https://github.com/junegunn/fzf",
+      "version": "v0.76.0",
+      "tag": "v0.76.0",
+      "command": "fuzzy"
+    },
+    "duff": {
+      "repository": "https://github.com/elmindreda/duff",
+      "version": "0.5.2",
+      "tag": "0.5.2",
+      "command": "duplicates"
+    },
+    "gdu": {
+      "repository": "https://github.com/dundee/gdu",
+      "version": "v6.0.0",
+      "tag": "v6.0.0",
+      "command": "disk"
+    },
+    "eza": {
+      "repository": "https://github.com/eza-community/eza",
+      "version": "v0.23.5",
+      "tag": "v0.23.5",
+      "command": "list"
+    },
+    "bat": {
+      "repository": "https://github.com/sharkdp/bat",
+      "version": "v0.27.0",
+      "tag": "v0.27.0",
+      "command": "view"
+    },
+    "csvkit": {
+      "repository": "https://github.com/wireservice/csvkit",
+      "version": "2.2.0",
+      "tag": "2.2.0",
+      "command": "csv"
+    },
+    "jq": {
+      "repository": "https://github.com/jqlang/jq",
+      "version": "jq-1.8.2",
+      "tag": "jq-1.8.2",
+      "command": "json"
+    },
+    "Miller": {
+      "repository": "https://github.com/johnkerl/miller",
+      "version": "v6.24.0",
+      "tag": "v6.24.0",
+      "command": "data"
+    }
+  }
+}

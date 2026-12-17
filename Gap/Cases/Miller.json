@@ -1,0 +1,8 @@
+{
+  "upstream": "Miller",
+  "cases": [
+    { "name": "csv-to-json", "arguments": [ "--icsv", "--ojson", "cat", "data.csv" ], "files": { "data.csv": "id,name\n1,ann\n2,bob\n" } },
+    { "name": "sort-pprint", "arguments": [ "--icsv", "--opprint", "sort", "-f", "name", "data.csv" ], "files": { "data.csv": "id,name\n2,bob\n1,ann\n" } },
+    { "name": "unknown-verb", "arguments": [ "--icsv", "no-such-verb", "data.csv" ], "files": { "data.csv": "id\n1\n" } }
+  ]
+}

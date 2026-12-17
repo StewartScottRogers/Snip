@@ -1,0 +1,8 @@
+{
+  "references": { "fd": null },
+  "answers": {
+    "fd --hidden": { "candidate": { "exitCode": 0, "stderr": "" } },
+    "fd --max-depth": { "candidate": { "exitCode": 2, "stderr": "snip find: not yet ported from fd." } },
+    "fd --no-hidden": { "candidate": { "exitCode": 0, "stderr": "" } }
+  }
+}

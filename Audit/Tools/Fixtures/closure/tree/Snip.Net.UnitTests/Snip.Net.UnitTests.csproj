@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Net.UnitLibrary\Snip.Net.UnitLibrary.csproj" />
+  </ItemGroup>
+</Project>

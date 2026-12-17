@@ -1,0 +1,7 @@
+{
+  "upstream": "gdu",
+  "cases": [
+    { "name": "non-interactive", "arguments": [ "--non-interactive", "--no-progress", "." ], "files": { "a.txt": "x\n", "d/b.txt": "y\n" } },
+    { "name": "missing-directory", "arguments": [ "--non-interactive", "--no-progress", "missing" ] }
+  ]
+}

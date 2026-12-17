@@ -1,0 +1,8 @@
+{
+  "upstream": "fzf",
+  "cases": [
+    { "name": "filter", "arguments": [ "--filter", "ab" ], "stdin": "abc\nxyz\nab\n" },
+    { "name": "filter-no-match", "arguments": [ "--filter", "qq" ], "stdin": "abc\n" },
+    { "name": "unknown-option", "arguments": [ "--no-such-option" ] }
+  ]
+}

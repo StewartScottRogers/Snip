@@ -1,0 +1,8 @@
+{
+  "upstream": "bat",
+  "cases": [
+    { "name": "plain-file", "arguments": [ "a.txt" ], "files": { "a.txt": "one\ntwo\n" } },
+    { "name": "numbered", "arguments": [ "--style=numbers", "--color=never", "a.txt" ], "files": { "a.txt": "one\ntwo\n" } },
+    { "name": "missing-file", "arguments": [ "missing.txt" ] }
+  ]
+}

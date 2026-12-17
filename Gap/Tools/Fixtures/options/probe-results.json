@@ -1,0 +1,8 @@
+{
+  "references": { "fd": "fd 9.9.9" },
+  "answers": {
+    "fd --hidden": { "reference": { "exitCode": 0, "stderr": "" }, "candidate": { "exitCode": 0, "stderr": "" } },
+    "fd --max-depth": { "reference": { "exitCode": 2, "stderr": "error: a value is required for '--max-depth <depth>' but none was supplied" }, "candidate": { "exitCode": 0, "stderr": "" } },
+    "fd --no-hidden": { "reference": { "exitCode": 0, "stderr": "" }, "candidate": { "exitCode": 2, "stderr": "error: unexpected argument '--no-hidden' found" } }
+  }
+}

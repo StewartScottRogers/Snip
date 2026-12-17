@@ -1,0 +1,466 @@
+{
+  "$comment": "How the gap analysis office reads and runs each upstream pinned in UpstreamVersions.json. programs: the binaries the upstream ships, each with the reference binary's names (looked up in SNIP_UPSTREAM_<KEY>, which Set-DifferentialEnvironment sets, then on PATH) and the snip arguments that stand for it. optionDocuments: files in the release source tree read for the option inventory, by optionPattern (group 1 is the option, written with its dashes) after roff's \\- is read as -; {program} is replaced by the program's name. environmentDocuments and environmentPattern: the same for environment variables (no pattern means no inventory). exitCodes: the exit statuses the upstream's documentation names, measured only by the cases in Gap/Cases/<upstream>.json that make the reference exit with them. versionArguments: what prints the version line the pinned version is matched in. The csvkit candidate prefix 'csv <tool>' is assumed until Snip.Csvkit settles how snip csv names its tools. featureListings: the features area's inventories, each a listing the pinned reference prints (arguments, and the pattern whose group 1 is one feature per line), or programs: true for an upstream whose features are its programs (csvkit's tools).",
+  "upstreams": {
+    "fd": {
+      "programs": [
+        {
+          "name": "fd",
+          "names": [
+            "fd",
+            "fdfind"
+          ],
+          "candidate": [
+            "find"
+          ]
+        }
+      ],
+      "optionDocuments": [
+        "doc/fd.1"
+      ],
+      "optionPattern": "(?<![\\w-])(--[a-z0-9][a-z0-9-]*[a-z0-9])",
+      "environmentDocuments": [
+        "doc/fd.1"
+      ],
+      "environmentPattern": "\\b(LS_COLORS|NO_COLOR|XDG_CONFIG_HOME|FD_[A-Z_]+)\\b",
+      "exitCodes": [
+        0,
+        1
+      ],
+      "versionArguments": [
+        "--version"
+      ],
+      "featureListings": []
+    },
+    "ripgrep": {
+      "programs": [
+        {
+          "name": "rg",
+          "names": [
+            "rg"
+          ],
+          "candidate": [
+            "search"
+          ]
+        }
+      ],
+      "optionDocuments": [
+        "crates/core/flags/defs.rs"
+      ],
+      "optionPattern": "fn name_long\\(&self\\) -> &'static str \\{\\s*\"([a-z0-9-]+)\"",
+      "optionPrefix": "--",
+      "environmentDocuments": [
+        "crates/core/flags/doc/template.rg.1"
+      ],
+      "environmentPattern": "\\b(RIPGREP_[A-Z_]+|NO_COLOR)\\b",
+      "exitCodes": [
+        0,
+        1,
+        2
+      ],
+      "versionArguments": [
+        "--version"
+      ],
+      "featureListings": [
+        {
+          "name": "types",
+          "arguments": [
+            "--type-list"
+          ],
+          "pattern": "^([^:]+):"
+        }
+      ]
+    },
+    "fzf": {
+      "programs": [
+        {
+          "name": "fzf",
+          "names": [
+            "fzf"
+          ],
+          "candidate": [
+            "fuzzy"
+          ]
+        }
+      ],
+      "optionDocuments": [
+        "man/man1/fzf.1"
+      ],
+      "optionPattern": "(?<![\\w-])(--[a-z0-9][a-z0-9-]*[a-z0-9])",
+      "environmentDocuments": [
+        "man/man1/fzf.1"
+      ],
+      "environmentPattern": "\\b(FZF_DEFAULT_[A-Z_]+|FZF_API_KEY|NO_COLOR)\\b",
+      "exitCodes": [
+        0,
+        1,
+        2,
+        130
+      ],
+      "versionArguments": [
+        "--version"
+      ],
+      "featureListings": []
+    },
+    "duff": {
+      "programs": [
+        {
+          "name": "duff",
+          "names": [
+            "duff"
+          ],
+          "candidate": [
+            "duplicates"
+          ]
+        }
+      ],
+      "optionDocuments": [
+        "man/duff.1"
+      ],
+      "optionPattern": "\\.It Fl ([A-Za-z0-9])\\b",
+      "optionPrefix": "-",
+      "environmentDocuments": [],
+      "environmentPattern": null,
+      "exitCodes": [
+        0,
+        1
+      ],
+      "versionArguments": [
+        "-v"
+      ],
+      "featureListings": []
+    },
+    "gdu": {
+      "programs": [
+        {
+          "name": "gdu",
+          "names": [
+            "gdu",
+            "gdu-go"
+          ],
+          "candidate": [
+            "disk"
+          ]
+        }
+      ],
+      "optionDocuments": [
+        "gdu.1.md"
+      ],
+      "optionPattern": "(?<![\\w-])(--[a-z0-9][a-z0-9-]*[a-z0-9])",
+      "environmentDocuments": [
+        "gdu.1.md",
+        "README.md"
+      ],
+      "environmentPattern": "\\b(GDU_[A-Z_]+|NO_COLOR)\\b",
+      "exitCodes": [
+        0,
+        1
+      ],
+      "versionArguments": [
+        "--version"
+      ],
+      "featureListings": []
+    },
+    "eza": {
+      "programs": [
+        {
+          "name": "eza",
+          "names": [
+            "eza"
+          ],
+          "candidate": [
+            "list"
+          ]
+        }
+      ],
+      "optionDocuments": [
+        "man/eza.1.md"
+      ],
+      "optionPattern": "(?<![\\w-])(--[a-z0-9][a-z0-9-]*[a-z0-9])",
+      "environmentDocuments": [
+        "man/eza.1.md"
+      ],
+      "environmentPattern": "\\b(EZA_[A-Z_]+|EXA_[A-Z_]+|LS_COLORS|NO_COLOR|COLUMNS|TIME_STYLE)\\b",
+      "exitCodes": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "versionArguments": [
+        "--version"
+      ],
+      "featureListings": []
+    },
+    "bat": {
+      "programs": [
+        {
+          "name": "bat",
+          "names": [
+            "bat",
+            "batcat"
+          ],
+          "candidate": [
+            "view"
+          ]
+        }
+      ],
+      "optionDocuments": [
+        "doc/long-help.txt"
+      ],
+      "optionPattern": "(?<![\\w-])(--[a-z0-9][a-z0-9-]*[a-z0-9])",
+      "environmentDocuments": [
+        "doc/long-help.txt",
+        "README.md"
+      ],
+      "environmentPattern": "\\b(BAT_[A-Z_]+|NO_COLOR)\\b",
+      "exitCodes": [
+        0,
+        1
+      ],
+      "versionArguments": [
+        "--version"
+      ],
+      "featureListings": [
+        {
+          "name": "languages",
+          "arguments": [
+            "--list-languages"
+          ],
+          "pattern": "^([^:]+):"
+        },
+        {
+          "name": "themes",
+          "arguments": [
+            "--list-themes",
+            "--color=never"
+          ],
+          "pattern": "^(.+)$"
+        }
+      ]
+    },
+    "csvkit": {
+      "programs": [
+        {
+          "name": "csvclean",
+          "names": [
+            "csvclean"
+          ],
+          "candidate": [
+            "csv",
+            "csvclean"
+          ]
+        },
+        {
+          "name": "csvcut",
+          "names": [
+            "csvcut"
+          ],
+          "candidate": [
+            "csv",
+            "csvcut"
+          ]
+        },
+        {
+          "name": "csvformat",
+          "names": [
+            "csvformat"
+          ],
+          "candidate": [
+            "csv",
+            "csvformat"
+          ]
+        },
+        {
+          "name": "csvgrep",
+          "names": [
+            "csvgrep"
+          ],
+          "candidate": [
+            "csv",
+            "csvgrep"
+          ]
+        },
+        {
+          "name": "csvjoin",
+          "names": [
+            "csvjoin"
+          ],
+          "candidate": [
+            "csv",
+            "csvjoin"
+          ]
+        },
+        {
+          "name": "csvjson",
+          "names": [
+            "csvjson"
+          ],
+          "candidate": [
+            "csv",
+            "csvjson"
+          ]
+        },
+        {
+          "name": "csvlook",
+          "names": [
+            "csvlook"
+          ],
+          "candidate": [
+            "csv",
+            "csvlook"
+          ]
+        },
+        {
+          "name": "csvsort",
+          "names": [
+            "csvsort"
+          ],
+          "candidate": [
+            "csv",
+            "csvsort"
+          ]
+        },
+        {
+          "name": "csvstack",
+          "names": [
+            "csvstack"
+          ],
+          "candidate": [
+            "csv",
+            "csvstack"
+          ]
+        },
+        {
+          "name": "csvstat",
+          "names": [
+            "csvstat"
+          ],
+          "candidate": [
+            "csv",
+            "csvstat"
+          ]
+        },
+        {
+          "name": "in2csv",
+          "names": [
+            "in2csv"
+          ],
+          "candidate": [
+            "csv",
+            "in2csv"
+          ]
+        }
+      ],
+      "optionDocuments": [
+        "docs/scripts/{program}.rst",
+        "docs/common_arguments.rst"
+      ],
+      "optionPattern": "(?<![\\w-])(--[a-z0-9][a-z0-9-]*[a-z0-9])",
+      "environmentDocuments": [],
+      "environmentPattern": null,
+      "exitCodes": [
+        0,
+        1,
+        2
+      ],
+      "versionArguments": [
+        "--version"
+      ],
+      "featureListings": [
+        {
+          "name": "programs",
+          "programs": true
+        }
+      ]
+    },
+    "jq": {
+      "programs": [
+        {
+          "name": "jq",
+          "names": [
+            "jq"
+          ],
+          "candidate": [
+            "json"
+          ]
+        }
+      ],
+      "optionDocuments": [
+        "docs/content/manual/manual.yml"
+      ],
+      "optionPattern": "(?<![\\w-])(--[a-z0-9][a-z0-9-]*[a-z0-9])",
+      "environmentDocuments": [
+        "docs/content/manual/manual.yml"
+      ],
+      "environmentPattern": "\\b(JQ_[A-Z_]+|NO_COLOR)\\b",
+      "exitCodes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "versionArguments": [
+        "--version"
+      ],
+      "featureListings": [
+        {
+          "name": "builtins",
+          "arguments": [
+            "-n",
+            "-r",
+            "builtins[]"
+          ],
+          "pattern": "^(.+)$"
+        }
+      ]
+    },
+    "Miller": {
+      "programs": [
+        {
+          "name": "mlr",
+          "names": [
+            "mlr"
+          ],
+          "candidate": [
+            "data"
+          ]
+        }
+      ],
+      "optionDocuments": [
+        "docs/src/reference-main-flag-list.md"
+      ],
+      "optionPattern": "(?<![\\w-])(--[a-z0-9][a-z0-9-]*[a-z0-9])",
+      "environmentDocuments": [
+        "docs/src/reference-main-env-vars.md"
+      ],
+      "environmentPattern": "\\b(MLR_[A-Z_]+|MLRRC)\\b",
+      "exitCodes": [
+        0,
+        1
+      ],
+      "versionArguments": [
+        "--version"
+      ],
+      "featureListings": [
+        {
+          "name": "verbs",
+          "arguments": [
+            "help",
+            "list-verbs"
+          ],
+          "pattern": "^(\\S+)$"
+        },
+        {
+          "name": "functions",
+          "arguments": [
+            "help",
+            "list-functions"
+          ],
+          "pattern": "^(\\S+)$"
+        }
+      ]
+    }
+  }
+}

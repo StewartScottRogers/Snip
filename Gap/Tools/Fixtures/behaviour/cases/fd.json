@@ -1,0 +1,8 @@
+{
+  "upstream": "fd",
+  "cases": [
+    { "name": "lists-visible-files", "arguments": [], "files": { "a.txt": "x\n", ".hidden": "" }, "environment": { "NO_COLOR": "1" } },
+    { "name": "hidden-files", "arguments": [ "--hidden" ], "files": { "a.txt": "x\n", ".hidden": "" } },
+    { "name": "bad-regex", "arguments": [ "[" ] }
+  ]
+}

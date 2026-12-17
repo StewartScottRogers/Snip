@@ -1,0 +1,11 @@
+{
+  "upstream": "jq",
+  "cases": [
+    { "name": "field", "arguments": [ ".a" ], "stdin": "{\"a\":1,\"b\":[1,2]}\n" },
+    { "name": "compact", "arguments": [ "-c", "." ], "stdin": "{\"a\":1,\"b\":[1,2]}\n" },
+    { "name": "raw-output", "arguments": [ "-r", ".s" ], "stdin": "{\"s\":\"text\"}\n" },
+    { "name": "exit-status-null", "arguments": [ "-e", ".missing" ], "stdin": "{}\n" },
+    { "name": "parse-error", "arguments": [ "." ], "stdin": "{\n" },
+    { "name": "compile-error", "arguments": [ ".[" ], "stdin": "{}\n" }
+  ]
+}

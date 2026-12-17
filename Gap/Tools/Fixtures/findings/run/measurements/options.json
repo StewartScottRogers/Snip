@@ -1,0 +1,21 @@
+{ "area": "options", "targetVersion": "9.9.9", "candidateCommit": "0000000000000000000000000000000000000000", "platform": "windows", "reference": "fd 9.9.9", "measuredAt": "2026-10-09T14:30:00Z", "items": [
+    { "key": "options:fd:--hidden", "state": "gap", "reason": null, "expected": "exit 0", "actual": "exit 2", "evidence": "snip find fd:--hidden", "introducedIn": null }
+,
+    { "key": "options:fd:--no-hidden", "state": "gap", "reason": null, "expected": "exit 0", "actual": "exit 2", "evidence": "snip find fd:--no-hidden", "introducedIn": null }
+,
+    { "key": "options:fd:--max-depth", "state": "gap", "reason": null, "expected": "exit 0", "actual": "exit 2", "evidence": "snip find fd:--max-depth", "introducedIn": null }
+,
+    { "key": "options:fd:--min-depth", "state": "gap", "reason": null, "expected": "exit 0", "actual": "exit 2", "evidence": "snip find fd:--min-depth", "introducedIn": null }
+,
+    { "key": "options:fd:--exact-depth", "state": "gap", "reason": null, "expected": "exit 0", "actual": "exit 2", "evidence": "snip find fd:--exact-depth", "introducedIn": null }
+,
+    { "key": "options:fd:--follow", "state": "match", "reason": null, "expected": "exit 0", "actual": "exit 2", "evidence": "snip find fd:--follow", "introducedIn": null }
+,
+    { "key": "options:fd:--loose", "state": "gap", "reason": null, "expected": "exit 0", "actual": "exit 2", "evidence": "snip find fd:--loose", "introducedIn": null }
+,
+    { "key": "options:fd:--max-results", "state": "gap", "reason": null, "expected": "exit 0", "actual": "exit 2", "evidence": "snip find fd:--max-results", "introducedIn": null }
+,
+    { "key": "options:fd:--one-file-system", "state": "excluded", "reason": "platform:linux", "expected": "exit 0", "actual": "exit 2", "evidence": "snip find fd:--one-file-system", "introducedIn": null }
+,
+    { "key": "options:fd:--glob", "state": "match", "reason": null, "expected": "exit 0", "actual": "exit 2", "evidence": "snip find fd:--glob", "introducedIn": null }
+], "counts": { "match": 2, "gap": 7, "unmeasured": 0, "excluded": 1, "x": 2, "y": 9 } }

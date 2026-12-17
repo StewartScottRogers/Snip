@@ -1,0 +1,12 @@
+{
+  "area": "options",
+  "targetVersion": "fd v9.9.9",
+  "candidateCommit": "0000000000000000000000000000000000000000",
+  "platform": "linux",
+  "reference": "fd 9.9.9",
+  "measuredAt": "2026-10-15T12:00:00Z",
+  "items": [
+    { "key": "options:fd:--one-file-system", "state": "gap", "reason": null, "expected": "exit 0, stays on one file system", "actual": "exit 2", "evidence": "snip find --one-file-system", "introducedIn": null }
+  ],
+  "counts": { "match": 0, "gap": 1, "unmeasured": 0, "excluded": 0, "x": 0, "y": 1 }
+}

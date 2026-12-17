@@ -1,0 +1,9 @@
+{
+  "upstream": "ripgrep",
+  "cases": [
+    { "name": "matching-line", "arguments": [ "needle", "a.txt" ], "files": { "a.txt": "hay\nneedle\nhay\n" } },
+    { "name": "line-numbers", "arguments": [ "-n", "needle", "a.txt" ], "files": { "a.txt": "hay\nneedle\n" } },
+    { "name": "no-match", "arguments": [ "zzz", "a.txt" ], "files": { "a.txt": "hay\n" } },
+    { "name": "bad-regex", "arguments": [ "(", "a.txt" ], "files": { "a.txt": "hay\n" } }
+  ]
+}

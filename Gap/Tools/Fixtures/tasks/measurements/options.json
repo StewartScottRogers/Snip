@@ -1,0 +1,13 @@
+{
+  "area": "options",
+  "targetVersion": "fd v9.9.9",
+  "candidateCommit": "0000000000000000000000000000000000000000",
+  "platform": "windows",
+  "reference": "fd 9.9.9",
+  "measuredAt": "2026-10-01T09:00:00Z",
+  "items": [
+    { "key": "options:fd:--hidden", "state": "gap", "reason": null, "expected": "exit 0", "actual": "exit 2", "evidence": "snip find --hidden", "introducedIn": null },
+    { "key": "options:fd:--no-hidden", "state": "gap", "reason": null, "expected": "exit 0, overrides --hidden", "actual": "exit 2", "evidence": "snip find --hidden --no-hidden", "introducedIn": null }
+  ],
+  "counts": { "match": 0, "gap": 2, "unmeasured": 0, "excluded": 0, "x": 0, "y": 2 }
+}

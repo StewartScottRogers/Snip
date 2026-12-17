@@ -1,0 +1,1 @@
+{ "upstream": "fd", "fromVersion": "v9.9.9", "toVersion": "v9.9.11", "items": [ { "key": "environment:fd:FD_EXAMPLE", "change": "added", "before": null, "after": null }, { "key": "environment:fd:FD_OTHER", "change": "changed", "before": null, "after": null } ] }

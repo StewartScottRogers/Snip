@@ -1,0 +1,128 @@
+{
+  "references": {
+    "jq": "jq-1.8.2",
+    "csvkit": "csvcut 2.2.0"
+  },
+  "runs": {
+    "jq:builtins": {
+      "reference": {
+        "exitCode": 0,
+        "stdout": "length/0\nsplits/1\n"
+      },
+      "candidate": {
+        "exitCode": 0,
+        "stdout": "length/0\n"
+      }
+    },
+    "csvkit:programs:csvclean": {
+      "reference": {
+        "exitCode": 0,
+        "stdout": "usage"
+      },
+      "candidate": {
+        "exitCode": 0,
+        "stdout": ""
+      }
+    },
+    "csvkit:programs:csvcut": {
+      "reference": {
+        "exitCode": 0,
+        "stdout": "usage"
+      },
+      "candidate": {
+        "exitCode": 0,
+        "stdout": ""
+      }
+    },
+    "csvkit:programs:csvformat": {
+      "reference": {
+        "exitCode": 0,
+        "stdout": "usage"
+      },
+      "candidate": {
+        "exitCode": 0,
+        "stdout": ""
+      }
+    },
+    "csvkit:programs:csvgrep": {
+      "reference": {
+        "exitCode": 0,
+        "stdout": "usage"
+      },
+      "candidate": {
+        "exitCode": 0,
+        "stdout": ""
+      }
+    },
+    "csvkit:programs:csvjoin": {
+      "reference": {
+        "exitCode": 0,
+        "stdout": "usage"
+      },
+      "candidate": {
+        "exitCode": 2,
+        "stdout": ""
+      }
+    },
+    "csvkit:programs:csvjson": {
+      "reference": {
+        "exitCode": 0,
+        "stdout": "usage"
+      },
+      "candidate": {
+        "exitCode": 0,
+        "stdout": ""
+      }
+    },
+    "csvkit:programs:csvlook": {
+      "reference": {
+        "exitCode": 0,
+        "stdout": "usage"
+      },
+      "candidate": {
+        "exitCode": 0,
+        "stdout": ""
+      }
+    },
+    "csvkit:programs:csvsort": {
+      "reference": {
+        "exitCode": 0,
+        "stdout": "usage"
+      },
+      "candidate": {
+        "exitCode": 0,
+        "stdout": ""
+      }
+    },
+    "csvkit:programs:csvstack": {
+      "reference": {
+        "exitCode": 0,
+        "stdout": "usage"
+      },
+      "candidate": {
+        "exitCode": 0,
+        "stdout": ""
+      }
+    },
+    "csvkit:programs:csvstat": {
+      "reference": {
+        "exitCode": 0,
+        "stdout": "usage"
+      },
+      "candidate": {
+        "exitCode": 0,
+        "stdout": ""
+      }
+    },
+    "csvkit:programs:in2csv": {
+      "reference": {
+        "exitCode": 0,
+        "stdout": "usage"
+      },
+      "candidate": {
+        "exitCode": 0,
+        "stdout": ""
+      }
+    }
+  }
+}

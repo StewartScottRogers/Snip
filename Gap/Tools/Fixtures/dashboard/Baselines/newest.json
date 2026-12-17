@@ -1,0 +1,6 @@
+{
+  "upstreams": {
+    "fd": { "version": "9.9.10", "tag": "v9.9.10", "published": "2026-10-05", "checked": "2026-10-06" },
+    "jq": { "repository": "https://github.com/jqlang/jq", "version": "jq-1.8.1", "tag": "jq-1.8.1", "command": "jq" }
+  }
+}

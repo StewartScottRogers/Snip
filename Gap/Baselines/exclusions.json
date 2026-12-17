@@ -1,0 +1,4 @@
+{
+  "$comment": "Items that differ on purpose on every platform, each { key, reason }: an option the documents pattern finds that is not an option (reason not-an-option), or a decision (reason decided:ADR-####). Measure-GapAreas.ps1 records each listed item as excluded with its reason.",
+  "items": []
+}

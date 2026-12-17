@@ -1,0 +1,341 @@
+{
+  "generated": "2026-10-09T15:00:00Z",
+  "target": "fd v9.9.9, jq jq-1.8.1",
+  "newest": "fd v9.9.10, jq jq-1.8.1",
+  "latest": {
+    "stamp": "2026-10-06_0900",
+    "commit": "d15d115db0a1b2c3d4e5f60718293a4b5c6d7e86",
+    "platform": "windows",
+    "targetVersion": "fd v9.9.9, jq jq-1.8.1",
+    "newestVersion": "fd v9.9.10, jq jq-1.8.1",
+    "areas": {
+      "options": {
+        "x": 246,
+        "y": 260
+      },
+      "features": {
+        "x": 60,
+        "y": 62
+      }
+    },
+    "overall": {
+      "x": 306,
+      "y": 322
+    },
+    "newest": {
+      "x": 304,
+      "y": 326
+    }
+  },
+  "platforms": {
+    "windows": {
+      "stamp": "2026-10-06_0900",
+      "commit": "d15d115db0a1b2c3d4e5f60718293a4b5c6d7e86",
+      "platform": "windows",
+      "targetVersion": "fd v9.9.9, jq jq-1.8.1",
+      "newestVersion": "fd v9.9.10, jq jq-1.8.1",
+      "areas": {
+        "options": {
+          "x": 246,
+          "y": 260
+        },
+        "features": {
+          "x": 60,
+          "y": 62
+        }
+      },
+      "overall": {
+        "x": 306,
+        "y": 322
+      },
+      "newest": {
+        "x": 304,
+        "y": 326
+      }
+    }
+  },
+  "lowest": {
+    "platform": "windows",
+    "stamp": "2026-10-06_0900",
+    "x": 306,
+    "y": 322
+  },
+  "history": [
+    {
+      "stamp": "2026-10-01_0900",
+      "commit": "d15d115db0a1b2c3d4e5f60718293a4b5c6d7e81",
+      "platform": "windows",
+      "targetVersion": "fd v9.9.9, jq jq-1.8.1",
+      "newestVersion": "fd v9.9.9, jq jq-1.8.1",
+      "areas": {
+        "options": {
+          "x": 241,
+          "y": 260
+        },
+        "features": {
+          "x": 60,
+          "y": 62
+        }
+      },
+      "overall": {
+        "x": 301,
+        "y": 322
+      },
+      "newest": {
+        "x": 299,
+        "y": 326
+      }
+    },
+    {
+      "stamp": "2026-10-02_0900",
+      "commit": "d15d115db0a1b2c3d4e5f60718293a4b5c6d7e82",
+      "platform": "windows",
+      "targetVersion": "fd v9.9.9, jq jq-1.8.1",
+      "newestVersion": "fd v9.9.9, jq jq-1.8.1",
+      "areas": {
+        "options": {
+          "x": 242,
+          "y": 260
+        },
+        "features": {
+          "x": 60,
+          "y": 62
+        }
+      },
+      "overall": {
+        "x": 302,
+        "y": 322
+      },
+      "newest": {
+        "x": 300,
+        "y": 326
+      }
+    },
+    {
+      "stamp": "2026-10-03_0900",
+      "commit": "d15d115db0a1b2c3d4e5f60718293a4b5c6d7e83",
+      "platform": "windows",
+      "targetVersion": "fd v9.9.9, jq jq-1.8.1",
+      "newestVersion": "fd v9.9.9, jq jq-1.8.1",
+      "areas": {
+        "options": {
+          "x": 243,
+          "y": 260
+        },
+        "features": {
+          "x": 60,
+          "y": 62
+        }
+      },
+      "overall": {
+        "x": 303,
+        "y": 322
+      },
+      "newest": {
+        "x": 301,
+        "y": 326
+      }
+    },
+    {
+      "stamp": "2026-10-04_0900",
+      "commit": "d15d115db0a1b2c3d4e5f60718293a4b5c6d7e84",
+      "platform": "windows",
+      "targetVersion": "fd v9.9.9, jq jq-1.8.1",
+      "newestVersion": "fd v9.9.9, jq jq-1.8.1",
+      "areas": {
+        "options": {
+          "x": 244,
+          "y": 260
+        },
+        "features": {
+          "x": 60,
+          "y": 62
+        }
+      },
+      "overall": {
+        "x": 304,
+        "y": 322
+      },
+      "newest": {
+        "x": 302,
+        "y": 326
+      }
+    },
+    {
+      "stamp": "2026-10-05_0900",
+      "commit": "d15d115db0a1b2c3d4e5f60718293a4b5c6d7e85",
+      "platform": "windows",
+      "targetVersion": "fd v9.9.9, jq jq-1.8.1",
+      "newestVersion": "fd v9.9.10, jq jq-1.8.1",
+      "areas": {
+        "options": {
+          "x": 245,
+          "y": 260
+        },
+        "features": {
+          "x": 60,
+          "y": 62
+        }
+      },
+      "overall": {
+        "x": 305,
+        "y": 322
+      },
+      "newest": {
+        "x": 303,
+        "y": 326
+      }
+    },
+    {
+      "stamp": "2026-10-06_0900",
+      "commit": "d15d115db0a1b2c3d4e5f60718293a4b5c6d7e86",
+      "platform": "windows",
+      "targetVersion": "fd v9.9.9, jq jq-1.8.1",
+      "newestVersion": "fd v9.9.10, jq jq-1.8.1",
+      "areas": {
+        "options": {
+          "x": 246,
+          "y": 260
+        },
+        "features": {
+          "x": 60,
+          "y": 62
+        }
+      },
+      "overall": {
+        "x": 306,
+        "y": 322
+      },
+      "newest": {
+        "x": 304,
+        "y": 326
+      }
+    }
+  ],
+  "open": [
+    {
+      "id": "GF-0002",
+      "title": "Ignore files are read twice in nested folders",
+      "area": "behaviour",
+      "platform": "windows",
+      "severity": "Critical",
+      "scope": "target",
+      "introducedIn": "fd v7.0.0",
+      "suggestion": "Read each folder's ignore files once per walk in Snip.Fd.Walk.UnitLibrary.\nKeep \".fdignore\" handling as it is; see docs\\example.",
+      "items": 3,
+      "tasks": [
+        "BL-081",
+        "BL-085"
+      ],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0002-ignore-files-are-read-twice-in-nested-folders.md"
+    },
+    {
+      "id": "GF-0001",
+      "title": "Hidden-file options are missing",
+      "area": "options",
+      "platform": "windows",
+      "severity": "High",
+      "scope": "target",
+      "introducedIn": "fd v8.0.0",
+      "suggestion": "Parse --hidden and --no-hidden in Snip.Fd.Options.UnitLibrary and pass them to the walker.",
+      "items": 2,
+      "tasks": [
+        "BL-080"
+      ],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0001-hidden-file-options-are-missing.md"
+    },
+    {
+      "id": "GF-0005",
+      "title": "The nest verb is missing",
+      "area": "features",
+      "platform": "windows",
+      "severity": "High",
+      "scope": "target",
+      "introducedIn": "Miller v6.0.0",
+      "suggestion": "Add the nest verb to Snip.Miller.Verbs.UnitLibrary.",
+      "items": 1,
+      "tasks": [
+        "BL-082"
+      ],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0005-the-nest-verb-is-missing.md"
+    },
+    {
+      "id": "GF-0003",
+      "title": "The new FD_CONFIG variable is missing",
+      "area": "environment",
+      "platform": "windows",
+      "severity": "High",
+      "scope": "newest",
+      "introducedIn": "fd v9.9.10",
+      "suggestion": "Read FD_CONFIG in Snip.Fd.UnitLibrary as fd v9.9.10 documents it.",
+      "items": 1,
+      "tasks": [],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0003-the-new-fd-config-variable-is-missing.md"
+    },
+    {
+      "id": "GF-0004",
+      "title": "The new --format argument form differs",
+      "area": "options",
+      "platform": "windows",
+      "severity": "Medium",
+      "scope": "newest",
+      "introducedIn": "fd v9.9.10",
+      "suggestion": "Accept the new --retry argument form.",
+      "items": 1,
+      "tasks": [],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0004-the-new-format-argument-form-differs.md"
+    },
+    {
+      "id": "GF-0006",
+      "title": "A help line is worded differently",
+      "area": "options",
+      "platform": "windows",
+      "severity": "Low",
+      "scope": "target",
+      "introducedIn": null,
+      "suggestion": "Reword the help line.",
+      "items": 1,
+      "tasks": [],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0006-a-help-line-is-worded-differently.md"
+    }
+  ],
+  "closed": [
+    {
+      "id": "GF-0007",
+      "title": "The error text for exit 2 differs",
+      "area": "exitcodes",
+      "platform": "windows",
+      "severity": "Medium",
+      "scope": "target",
+      "introducedIn": "jq jq-1.7",
+      "suggestion": "Copy snip's strerror text for exit 101.",
+      "items": 1,
+      "tasks": [
+        "BL-083"
+      ],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0007-the-error-text-for-exit-2-differs.md"
+    }
+  ],
+  "regressions": [
+    {
+      "id": "GF-0002",
+      "title": "Ignore files are read twice in nested folders",
+      "area": "behaviour",
+      "platform": "windows",
+      "severity": "Critical",
+      "scope": "target",
+      "introducedIn": "fd v7.0.0",
+      "suggestion": "Read each folder's ignore files once per walk in Snip.Fd.Walk.UnitLibrary.\nKeep \".fdignore\" handling as it is; see docs\\example.",
+      "items": 3,
+      "tasks": [
+        "BL-081",
+        "BL-085"
+      ],
+      "url": "https://github.com/StewartScottRogers/Snip/blob/gap/Gap/Findings/GF-0002-ignore-files-are-read-twice-in-nested-folders.md"
+    }
+  ],
+  "release": {
+    "version": "fd v9.9.10",
+    "newGaps": 2
+  }
+}

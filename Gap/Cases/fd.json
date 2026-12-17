@@ -1,0 +1,10 @@
+{
+  "upstream": "fd",
+  "cases": [
+    { "name": "lists-visible-files", "arguments": [ "--threads", "1" ], "files": { "a.txt": "x\n", "b.json": "{}\n", ".hidden": "" } },
+    { "name": "hidden-files", "arguments": [ "--hidden", "--threads", "1" ], "files": { "a.txt": "x\n", ".hidden": "" } },
+    { "name": "extension-filter", "arguments": [ "-e", "json" ], "files": { "a.txt": "x\n", "b.json": "{}\n" } },
+    { "name": "no-color", "arguments": [ "a" ], "files": { "a.txt": "x\n" }, "environment": { "NO_COLOR": "1" } },
+    { "name": "bad-regex", "arguments": [ "[" ] }
+  ]
+}

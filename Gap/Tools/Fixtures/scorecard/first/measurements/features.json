@@ -1,0 +1,13 @@
+{
+  "area": "features",
+  "targetVersion": "fd v9.9.9",
+  "candidateCommit": "d15d115db0a1b2c3d4e5f60718293a4b5c6d7e01",
+  "platform": "windows",
+  "reference": "fd 9.9.9",
+  "measuredAt": "2026-10-09T14:30:00Z",
+  "items": [
+    { "key": "features:jq:builtins:length/0", "state": "match", "reason": null, "expected": null, "actual": null, "evidence": null, "introducedIn": null },
+    { "key": "features:jq:builtins:keys/0", "state": "match", "reason": null, "expected": null, "actual": null, "evidence": null, "introducedIn": null }
+  ],
+  "counts": { "match": 2, "gap": 0, "unmeasured": 0, "excluded": 0, "x": 2, "y": 2 }
+}

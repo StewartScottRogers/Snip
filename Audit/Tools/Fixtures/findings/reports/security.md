@@ -1,0 +1,5 @@
+Fixture reply from the security auditor.
+
+```json
+{ "auditor": "security", "commit": "abc1234", "fingerprint": "f", "findings": [ { "key": "security:Snip.Duff.Verification.UnitLibrary/Rc4.cs:NextKeyStreamByte:secret-dependent-lookup", "title": "RC4 lookup depends on the key", "severity": "High", "location": "Snip.Duff.Verification.UnitLibrary/Rc4.cs:113", "evidence": "still", "reproduction": { "command": "Write-Output x", "expected": "e", "actual": "a" } }, { "key": "security:Snip.Jq.Parser.UnitLibrary/JqParser.cs:Verify:timing-leak", "title": "FixedTimeEquals replaced by SequenceEqual", "severity": "High", "location": "Snip.Jq.Parser.UnitLibrary/JqParser.cs:40", "evidence": "SequenceEqual on the MAC", "reproduction": { "command": "Write-Output x", "expected": "e", "actual": "a" } }, { "key": "security:Snip.Jq.Parser.UnitLibrary/JqParser.cs:Verify:early-exit", "title": "MAC verification returns at the first differing byte", "severity": "High", "location": "Snip.Jq.Parser.UnitLibrary/JqParser.cs:41", "evidence": "the loop exits early", "reproduction": { "command": "Write-Output x", "expected": "e", "actual": "a" } } ], "reaudits": [], "metrics": {} }
+```

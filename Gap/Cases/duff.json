@@ -1,0 +1,7 @@
+{
+  "upstream": "duff",
+  "cases": [
+    { "name": "one-cluster", "arguments": [ "a", "b", "c" ], "files": { "a": "same\n", "b": "same\n", "c": "other\n" } },
+    { "name": "excess-mode", "arguments": [ "-e", "a", "b", "c" ], "files": { "a": "same\n", "b": "same\n", "c": "other\n" } }
+  ]
+}

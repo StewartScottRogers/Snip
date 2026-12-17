@@ -1,0 +1,7 @@
+{
+  "upstreams": {
+    "fd": { "repository": "https://github.com/sharkdp/fd", "version": "v9.9.9", "command": "find", "package": "Snippy.Fd" },
+    "jq": { "repository": "https://github.com/jqlang/jq", "version": "jq-1.8.1", "command": "jq", "package": "Snippy.Jq" },
+    "Miller": { "repository": "https://github.com/johnkerl/miller", "version": "v6.0.0", "command": "mlr", "package": "Snippy.Miller" }
+  }
+}

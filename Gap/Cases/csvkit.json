@@ -1,0 +1,9 @@
+{
+  "upstream": "csvkit",
+  "cases": [
+    { "name": "columns", "program": "csvcut", "arguments": [ "-c", "name", "data.csv" ], "files": { "data.csv": "id,name\n1,ann\n2,bob\n" } },
+    { "name": "match", "program": "csvgrep", "arguments": [ "-c", "name", "-m", "bo", "data.csv" ], "files": { "data.csv": "id,name\n1,ann\n2,bob\n" } },
+    { "name": "table", "program": "csvlook", "arguments": [ "data.csv" ], "files": { "data.csv": "id,name\n1,ann\n2,bob\n" } },
+    { "name": "missing-column", "program": "csvcut", "arguments": [ "-c", "nope", "data.csv" ], "files": { "data.csv": "id,name\n1,ann\n" } }
+  ]
+}

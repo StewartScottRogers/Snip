@@ -1,0 +1,8 @@
+{
+  "upstream": "eza",
+  "cases": [
+    { "name": "one-per-line", "arguments": [ "-1" ], "files": { "a.txt": "x\n", "b.txt": "y\n", ".hidden": "" } },
+    { "name": "all", "arguments": [ "-1", "--all" ], "files": { "a.txt": "x\n", ".hidden": "" } },
+    { "name": "unknown-option", "arguments": [ "--no-such-option" ] }
+  ]
+}

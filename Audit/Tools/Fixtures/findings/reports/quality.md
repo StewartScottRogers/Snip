@@ -1,0 +1,5 @@
+Fixture reply from the quality auditor.
+
+```json
+{ "auditor": "quality", "commit": "abc1234", "fingerprint": "f", "findings": [ { "key": "quality:Snip.Core.UnitTests/UrlTests.cs:Parse_Port_Rejects:name-lies", "title": "Port test name lies", "severity": "Medium", "location": "Snip.Core.UnitTests/UrlTests.cs:12", "evidence": "still lies", "reproduction": { "command": "Write-Output x", "expected": "e", "actual": "a" } }, { "key": "quality:Snip.Cli.UnitTests/ParserTests.cs:Parse_Empty_Throws:weak-assertion", "title": "Parse_Empty_Throws only checks not-null", "severity": "Low", "location": "Snip.Cli.UnitTests/ParserTests.cs:30", "evidence": "IsNotNull only", "reproduction": { "command": "Write-Output x", "expected": "e", "actual": "a" } }, { "key": "quality:Snip.Jq.Parser.UnitLibrary/JqParser.cs:Verify:unchecked-length", "title": "Verify compares before checking lengths", "severity": "High", "location": "Snip.Jq.Parser.UnitLibrary/JqParser.cs:12", "evidence": "no length check", "reproduction": { "command": "Write-Output x", "expected": "e", "actual": "a" } } ], "reaudits": [], "metrics": {} }
+```
