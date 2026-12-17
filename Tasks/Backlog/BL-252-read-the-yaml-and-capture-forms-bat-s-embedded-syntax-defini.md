@@ -1,5 +1,5 @@
 ---
-id: BL-248
+id: BL-252
 title: Read the YAML and capture forms bat's embedded syntax definitions use in Snip.Bat.Syntax
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-248 — Read the YAML and capture forms bat's embedded syntax definitions use in Snip.Bat.Syntax
+# BL-252 — Read the YAML and capture forms bat's embedded syntax definitions use in Snip.Bat.Syntax
 
 ## Goal
 

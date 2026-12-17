@@ -1,16 +1,16 @@
 ---
-id: BL-250
+id: BL-254
 title: Print bat's --list-languages lines from Snip.Bat.Syntax
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-105, BL-106, BL-107, BL-136, BL-137, BL-249]
+depends-on: [BL-105, BL-106, BL-107, BL-136, BL-137, BL-253]
 touches: [Original/Bat/Snip.Bat.Syntax.UnitLibrary/Selection/Catalogue/LanguageList.cs, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Selection/Mapping, Original/Bat/Snip.Bat.Syntax.UnitTests/Selection/Catalogue/LanguageListTests.cs, Original/Bat/Snip.Bat.Syntax.UnitTests/Selection/Catalogue/MeasuredBatLanguageList.cs, Original/Bat/Snip.Bat.Syntax.UnitTests/Selection/Mapping]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-250 — Print bat's --list-languages lines from Snip.Bat.Syntax
+# BL-254 — Print bat's --list-languages lines from Snip.Bat.Syntax
 
 ## Goal
 

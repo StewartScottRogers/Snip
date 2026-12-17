@@ -4,7 +4,7 @@ title: Port bat's syntax selection (-l, file name, first line, --map-syntax, --i
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-105, BL-106, BL-107, BL-136, BL-137, BL-248, BL-249, BL-250]
+depends-on: [BL-105, BL-106, BL-107, BL-136, BL-137, BL-252, BL-253, BL-254]
 touches: [Original/Bat/Snip.Bat.Syntax.UnitLibrary/Selection/Mapping, Original/Bat/Snip.Bat.Syntax.UnitTests/Selection/Mapping]
 requirement: none
 created: 2026-12-17

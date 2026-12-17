@@ -1,16 +1,16 @@
 ---
-id: BL-249
+id: BL-253
 title: Load every embedded bat syntax definition into one catalogue in Snip.Bat.Syntax
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-105, BL-106, BL-107, BL-136, BL-137, BL-248]
+depends-on: [BL-105, BL-106, BL-107, BL-136, BL-137, BL-252]
 touches: [Original/Bat/Snip.Bat.Syntax.UnitLibrary/Selection/Catalogue/EmbeddedSyntaxResources.cs, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Selection/Catalogue/SyntaxCatalogue.cs, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Definitions, Original/Bat/Snip.Bat.Syntax.UnitTests/Selection/Catalogue/EmbeddedSyntaxResourcesTests.cs, Original/Bat/Snip.Bat.Syntax.UnitTests/Selection/Catalogue/SyntaxCatalogueTests.cs, Original/Bat/Snip.Bat.Syntax.UnitTests/Definitions]
 requirement: none
 created: 2026-12-17
 completed:
 ---
-# BL-249 — Load every embedded bat syntax definition into one catalogue in Snip.Bat.Syntax
+# BL-253 — Load every embedded bat syntax definition into one catalogue in Snip.Bat.Syntax
 
 ## Goal
 

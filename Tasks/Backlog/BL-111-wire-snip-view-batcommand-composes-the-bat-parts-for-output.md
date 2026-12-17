@@ -4,7 +4,7 @@ title: Wire snip view: BatCommand composes the bat parts for output not to a ter
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-113, BL-114, BL-115, BL-116, BL-117, BL-136, BL-137, BL-248, BL-249, BL-250, BL-139, BL-110]
+depends-on: [BL-113, BL-114, BL-115, BL-116, BL-117, BL-136, BL-137, BL-252, BL-253, BL-254, BL-139, BL-110]
 touches: [Original/Bat/Snip.Bat.UnitLibrary/BatCommand.cs, Original/Bat/Snip.Bat.UnitLibrary/Snip.Bat.UnitLibrary.csproj, Original/Bat/Snip.Bat.UnitTests]
 requirement: none
 created: 2026-12-17
