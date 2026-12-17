@@ -31,3 +31,4 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md, BL-022), so its Go source at
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 965b96e7 8e8f3401 f1dc1670.
