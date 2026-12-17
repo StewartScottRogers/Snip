@@ -1,0 +1,34 @@
+using Snip.Fd.Options;
+using Snip.Ignore;
+using Snip.Walk;
+
+namespace Snip.Fd;
+
+/// <summary>The walk fd's options ask for.</summary>
+internal static class FdWalkOptions
+{
+    /// <summary>fd's own ignore file, read beside <c>.gitignore</c> and <c>.ignore</c>.</summary>
+    internal const string FdIgnoreFileName = ".fdignore";
+
+    /// <summary>
+    /// Builds the walk: hidden entries skipped unless <c>-H</c>, ignore files read unless <c>-I</c>, the search roots
+    /// themselves not shown, <c>-d</c> as the depth limit, and one thread in ordinal name order so the output is
+    /// the same on every run (ADR-0022).
+    /// </summary>
+    /// <param name="options">The parsed command line.</param>
+    public static WalkOptions From(FdOptions options) => new()
+    {
+        Ignore = new IgnoreOptions
+        {
+            CustomFileNames = options.NoIgnore ? [] : [FdIgnoreFileName],
+            UseDotIgnore = !options.NoIgnore,
+            UseGitIgnore = !options.NoIgnore,
+            UseGitExclude = !options.NoIgnore,
+            UseParentDirectories = !options.NoIgnore,
+            IncludeHidden = options.Hidden,
+        },
+        MinimumDepth = 1,
+        MaximumDepth = options.MaxDepth is ulong depth ? (int)Math.Min(depth, int.MaxValue) : null,
+        NameOrder = StringComparer.Ordinal,
+    };
+}

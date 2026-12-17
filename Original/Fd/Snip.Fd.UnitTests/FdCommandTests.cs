@@ -1,10 +1,33 @@
 using Snip.Command.Abstractions;
+using Snip.Fd.Filters;
+using Snip.Fd.Options;
+using Snip.Ignore;
+using Snip.Walk;
 
 namespace Snip.Fd;
 
 [TestClass]
 public sealed class FdCommandTests
 {
+    private static readonly char Separator = Path.DirectorySeparatorChar;
+
+    private string root = string.Empty;
+
+    [TestInitialize]
+    public void CreateTree()
+    {
+        root = Path.Join(Path.GetTempPath(), "snip-fd-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Join(root, "a", "b"));
+        Directory.CreateDirectory(Path.Join(root, ".h"));
+        File.WriteAllText(Path.Join(root, "a", "one.cs"), "x");
+        File.WriteAllText(Path.Join(root, "a", "b", "two.cs"), "x");
+        File.WriteAllText(Path.Join(root, ".h", "h.cs"), "x");
+        File.WriteAllText(Path.Join(root, "top.txt"), string.Empty);
+    }
+
+    [TestCleanup]
+    public void DeleteTree() => Directory.Delete(root, recursive: true);
+
     [TestMethod]
     public void Command_NamesItsSubcommandAndUpstream()
     {
@@ -17,14 +40,238 @@ public sealed class FdCommandTests
     }
 
     [TestMethod]
-    public void Run_BeforeThePort_ReportsNotYetPorted()
+    public void Command_IsPortedAndDescribesItsOptionsAndExitCodes()
+    {
+        ISnipCommand command = new FdCommand();
+
+        Assert.IsTrue(command.IsPorted);
+        StringAssert.Contains(command.AiHelp, "## snip find");
+        StringAssert.Contains(command.AiHelp, "`-e`, `--extension <ext>`");
+        StringAssert.Contains(command.AiHelp, "Exit codes:");
+    }
+
+    [TestMethod]
+    public void ProgramName_IsFdWithTheRunningExecutablesExtension()
+    {
+        Assert.AreEqual("fd" + Path.GetExtension(Environment.ProcessPath), FdCommand.ProgramName);
+    }
+
+    [TestMethod]
+    public void Run_WithNoArguments_ListsEveryVisibleEntryInNameOrderWithoutDotPrefix()
+    {
+        (int exitCode, string output, string error) = Run();
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual($"a{Separator}\na{Separator}b{Separator}\na{Separator}b{Separator}two.cs\na{Separator}one.cs\ntop.txt\n", output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    public void Run_WithExtension_ListsOnlyMatchingFiles()
+    {
+        (int exitCode, string output, _) = Run("-e", "cs");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual($"a{Separator}b{Separator}two.cs\na{Separator}one.cs\n", output);
+    }
+
+    [TestMethod]
+    public void Run_WithPatternAndSearchPath_JoinsNamesOntoThePathAsGiven()
+    {
+        (_, string output, _) = Run("one", "a/");
+
+        Assert.AreEqual("a/one.cs\n", output);
+    }
+
+    [TestMethod]
+    public void Run_WithGlob_MatchesNamesAgainstTheGlob()
+    {
+        (_, string output, _) = Run("-g", "*.txt");
+
+        Assert.AreEqual("top.txt\n", output);
+    }
+
+    [TestMethod]
+    public void Run_WithHiddenAndMaxDepth_ListsHiddenEntriesOneLevelDown()
+    {
+        (_, string output, _) = Run("-H", "-d", "1");
+
+        Assert.AreEqual($".h{Separator}\na{Separator}\ntop.txt\n", output);
+    }
+
+    [TestMethod]
+    public void Run_WithAHugeMaxDepth_WalksEveryLevel()
+    {
+        (_, string output, _) = Run("two", "-d", "99999999999");
+
+        Assert.AreEqual($"a{Separator}b{Separator}two.cs\n", output);
+    }
+
+    [TestMethod]
+    public void Run_WithTypes_ListsOnlyThoseTypes()
+    {
+        Assert.AreEqual($"a{Separator}\na{Separator}b{Separator}\n", Run("-t", "d").Output);
+        Assert.AreEqual("top.txt\n", Run("-t", "e").Output);
+    }
+
+    [TestMethod]
+    public void Run_WithPrintZero_KeepsTheDotPrefixAndEndsWithNul()
+    {
+        (_, string output, _) = Run("-0", "one");
+
+        Assert.AreEqual($"./a{Separator}one.cs\0", output);
+    }
+
+    [TestMethod]
+    public void Run_WithAbsolutePath_PrintsFullPaths()
+    {
+        (_, string output, _) = Run("-a", "two");
+
+        Assert.AreEqual(Path.Join(root, "a", "b", "two.cs") + "\n", output);
+    }
+
+    [TestMethod]
+    public void Run_HonoursIgnoreFilesUnlessNoIgnore()
+    {
+        File.WriteAllText(Path.Join(root, ".fdignore"), "one.cs\n");
+
+        Assert.AreEqual($"a{Separator}b{Separator}two.cs\n", Run("-e", "cs").Output);
+        Assert.AreEqual($"a{Separator}b{Separator}two.cs\na{Separator}one.cs\n", Run("-I", "-e", "cs").Output);
+    }
+
+    [TestMethod]
+    public void Run_WithAMissingSearchPath_ReportsItAndSearchesTheOthers()
+    {
+        (int exitCode, string output, string error) = Run("one", "nosuch", "a");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual($"a{Separator}one.cs\n", output);
+        Assert.AreEqual("[fd error]: Search path \"nosuch\" is not a directory.\n", error);
+    }
+
+    [TestMethod]
+    public void Run_WithNoValidSearchPath_ExitsOne()
+    {
+        (int exitCode, string output, string error) = Run("one", "nosuch");
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual("[fd error]: Search path \"nosuch\" is not a directory.\n[fd error]: No valid search paths given.\n", error);
+    }
+
+    [TestMethod]
+    public void Run_WithAnInvalidRegex_ExitsOneWithAnFdError()
+    {
+        (int exitCode, string output, string error) = Run("(");
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        Assert.IsTrue(error.StartsWith("[fd error]: ", StringComparison.Ordinal), error);
+    }
+
+    [TestMethod]
+    public void Run_WithAnUnknownOption_ReportsTheParsersErrorAndExitCode()
+    {
+        (int exitCode, _, string error) = Run("--no-such-option");
+
+        Assert.AreEqual(2, exitCode);
+        StringAssert.Contains(error, "--no-such-option");
+    }
+
+    [TestMethod]
+    public void Run_WithExec_ReportsItNotYetPorted()
+    {
+        (int exitCode, string output, string error) = Run("-x", "echo");
+
+        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual("snip find: option '--exec' is not yet ported from fd.\n", error);
+    }
+
+    [TestMethod]
+    public void Run_OnTheRealDisk_ReadsTheProcessWorkingDirectory()
     {
         using StringWriter error = new();
-        SnipInvocation invocation = new([], TextReader.Null, TextWriter.Null, error, CancellationToken.None);
+        SnipInvocation invocation = new(["zzz", "snip-no-such-directory-" + Guid.NewGuid().ToString("N")], TextReader.Null, TextWriter.Null, error, CancellationToken.None);
 
         int exitCode = new FdCommand().Run(invocation);
 
-        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
-        StringAssert.Contains(error.ToString(), "not yet ported from fd");
+        Assert.AreEqual(1, exitCode);
+        StringAssert.Contains(error.ToString(), "No valid search paths given.");
+    }
+
+    [TestMethod]
+    public void Run_WithNullInvocation_Throws()
+    {
+        Assert.ThrowsExactly<ArgumentNullException>(() => new FdCommand().Run(null!));
+    }
+
+    [TestMethod]
+    public void ToEntryTypes_MapsEveryFdFileTypeToTheFlagOfTheSameName()
+    {
+        EntryTypes all = FdFilterBuilder.ToEntryTypes(Enum.GetValues<FdFileType>());
+
+        Assert.AreEqual(Enum.GetValues<EntryTypes>().Aggregate(EntryTypes.None, (sum, type) => sum | type), all);
+    }
+
+    [TestMethod]
+    public void Describe_ReadsExecuteBitsOnlyWhereFilesCarryThem()
+    {
+        WalkEntry file = new("x", Path.Join(root, "top.txt"), "x", 1, FileAttributes.Normal, false, false);
+
+        Assert.IsTrue(new FdEntryInspector(true, _ => UnixFileMode.UserExecute).Describe(file, true).IsExecutable);
+        Assert.IsFalse(new FdEntryInspector(true, _ => UnixFileMode.UserRead).Describe(file, true).IsExecutable);
+        Assert.IsFalse(new FdEntryInspector(false, _ => UnixFileMode.UserExecute).Describe(file, true).IsExecutable);
+        Assert.IsFalse(new FdEntryInspector(true, _ => UnixFileMode.UserExecute).Describe(file, false).IsExecutable);
+    }
+
+    [TestMethod]
+    public void Describe_TellsLinksDirectoriesAndFilesApart()
+    {
+        FdEntryInspector inspector = new(true, _ => UnixFileMode.UserExecute);
+        WalkEntry link = new("l", Path.Join(root, "l"), "l", 1, FileAttributes.ReparsePoint, false, true);
+        WalkEntry directory = new("a", Path.Join(root, "a"), "a", 1, FileAttributes.Directory, true, false);
+
+        Assert.AreEqual(EntryKind.Symlink, inspector.Describe(link, true).Kind);
+        Assert.IsFalse(inspector.Describe(link, true).IsExecutable);
+        Assert.AreEqual(EntryKind.Directory, inspector.Describe(directory, true).Kind);
+        Assert.IsFalse(inspector.Describe(directory, true).IsEmpty);
+    }
+
+    [TestMethod]
+    public void IsEmpty_IsFalseForOtherKindsAndUnreadablePaths()
+    {
+        Assert.IsFalse(FdEntryInspector.IsEmpty(Path.Join(root, "top.txt"), EntryKind.Symlink));
+        Assert.IsFalse(FdEntryInspector.IsEmpty(Path.Join(root, "missing"), EntryKind.File));
+        Assert.IsTrue(FdEntryInspector.IsEmpty(Path.Join(root, "top.txt"), EntryKind.File));
+    }
+
+    [TestMethod]
+    public void ReadUnixMode_ReadsAFilesPermissionBits()
+    {
+        UnixFileMode mode = FdEntryInspector.ReadUnixMode(Path.Join(root, "top.txt"));
+
+        Assert.IsTrue(OperatingSystem.IsWindows() || mode.HasFlag(UnixFileMode.UserRead), mode.ToString());
+    }
+
+    [TestMethod]
+    public void Visitor_DropsWalkAndIgnoreFileProblems()
+    {
+        using StringWriter output = new();
+        FdResultVisitor visitor = new(new EntryFilter(), new(new(Separator, null, false, false, null)), FdEntryInspector.ForCurrentPlatform, false, output);
+
+        visitor.VisitProblem(new WalkProblem("p", 1, default, null, null));
+        visitor.VisitIgnoreFileError(new IgnoreFileError("p", null, null, new IOException()));
+
+        Assert.AreEqual(string.Empty, output.ToString());
+    }
+
+    private (int ExitCode, string Output, string Error) Run(params string[] arguments)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+        FdCommand command = new(new FdSearch(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), FdEntryInspector.ForCurrentPlatform), () => root);
+        int exitCode = command.Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));
+        return (exitCode, output.ToString(), error.ToString());
     }
 }

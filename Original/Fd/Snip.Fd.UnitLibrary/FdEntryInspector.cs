@@ -1,0 +1,62 @@
+using Snip.Fd.Filters;
+using Snip.Walk;
+
+namespace Snip.Fd;
+
+/// <summary>Describes a walked entry to fd's filters, reading the disk only for what <c>-t x</c> and <c>-t e</c> need.</summary>
+/// <param name="readsExecuteBits">
+/// Whether files carry Unix execute bits. Where they do not (Windows), fd counts no file executable.
+/// </param>
+/// <param name="readMode">Reads a file's Unix permission bits.</param>
+internal sealed class FdEntryInspector(bool readsExecuteBits, Func<string, UnixFileMode> readMode)
+{
+    private const UnixFileMode ExecuteBits = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+
+    /// <summary>The inspector for the platform Snip runs on.</summary>
+    public static FdEntryInspector ForCurrentPlatform { get; } = new(!OperatingSystem.IsWindows(), ReadUnixMode);
+
+    /// <summary>Describes <paramref name="entry"/>.</summary>
+    /// <param name="entry">The walked entry.</param>
+    /// <param name="readsDetails">Whether to read whether it is executable or empty; otherwise both are false.</param>
+    public FilterEntry Describe(WalkEntry entry, bool readsDetails)
+    {
+        EntryKind kind = KindOf(entry);
+        return new FilterEntry(
+            entry.Name,
+            kind,
+            0,
+            default,
+            readsDetails && IsExecutable(entry.FullPath, kind),
+            readsDetails && IsEmpty(entry.FullPath, kind));
+    }
+
+    /// <summary>Reads a file's Unix permission bits through <see cref="FileSystemInfo.UnixFileMode"/>.</summary>
+    /// <param name="path">The file's full path.</param>
+    internal static UnixFileMode ReadUnixMode(string path) => new FileInfo(path).UnixFileMode;
+
+    /// <summary>Whether <paramref name="path"/> is an empty file or a directory with no entries; false when it cannot be read.</summary>
+    /// <param name="path">The entry's full path.</param>
+    /// <param name="kind">What kind of entry it is.</param>
+    internal static bool IsEmpty(string path, EntryKind kind)
+    {
+        try
+        {
+            return kind switch
+            {
+                EntryKind.File => new FileInfo(path).Length == 0,
+                EntryKind.Directory => !Directory.EnumerateFileSystemEntries(path).Any(),
+                _ => false,
+            };
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static EntryKind KindOf(WalkEntry entry) =>
+        entry.IsDirectory ? EntryKind.Directory : entry.IsLink ? EntryKind.Symlink : EntryKind.File;
+
+    private bool IsExecutable(string path, EntryKind kind) =>
+        kind == EntryKind.File && readsExecuteBits && (readMode(path) & ExecuteBits) != 0;
+}

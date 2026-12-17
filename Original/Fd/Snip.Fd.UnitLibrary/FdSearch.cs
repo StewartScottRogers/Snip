@@ -1,0 +1,50 @@
+using Snip.Command.Abstractions;
+using Snip.Fd.Filters;
+using Snip.Fd.Options;
+using Snip.Fd.Output;
+using Snip.Ignore;
+using Snip.Walk;
+
+namespace Snip.Fd;
+
+/// <summary>Runs one parsed fd search: checks the search paths, walks them, filters each entry and prints the matches.</summary>
+/// <param name="walkFileSystem">Where to walk.</param>
+/// <param name="ignoreFileSystem">Where to read ignore files.</param>
+/// <param name="inspector">Reads what the type filters need to know about an entry.</param>
+internal sealed class FdSearch(IWalkFileSystem walkFileSystem, IIgnoreFileSystem ignoreFileSystem, FdEntryInspector inspector)
+{
+    /// <summary>fd's exit code for an error that stops the search.</summary>
+    internal const int ErrorExitCode = 1;
+
+    /// <summary>Runs the search.</summary>
+    /// <param name="options">The parsed command line.</param>
+    /// <param name="workingDirectory">The full path relative search paths start from.</param>
+    /// <param name="invocation">Where results and errors go.</param>
+    /// <returns>fd's exit code: 0 whether or not anything matched, 1 for an error.</returns>
+    public async Task<int> RunAsync(FdOptions options, string workingDirectory, SnipInvocation invocation)
+    {
+        EntryFilter filter;
+        try
+        {
+            filter = FdFilterBuilder.Build(options);
+        }
+        catch (FormatException exception)
+        {
+            invocation.Error.Write($"[fd error]: {exception.Message}\n");
+            return ErrorExitCode;
+        }
+
+        List<string> roots = FdSearchRoots.Resolve(options, workingDirectory, invocation.Error);
+        if (roots.Count == 0)
+        {
+            invocation.Error.Write("[fd error]: No valid search paths given.\n");
+            return ErrorExitCode;
+        }
+
+        FdResultFormatter formatter = new(new FdOutputSettings(Path.DirectorySeparatorChar, null, options.NullSeparator, false, null));
+        FdResultVisitor visitor = new(filter, formatter, inspector, options.FileTypes.Count > 0, invocation.Output);
+        DirectoryWalker walker = new(FdWalkOptions.From(options), walkFileSystem, ignoreFileSystem);
+        await walker.WalkAsync(roots, workingDirectory, visitor, invocation.Cancellation).ConfigureAwait(false);
+        return 0;
+    }
+}

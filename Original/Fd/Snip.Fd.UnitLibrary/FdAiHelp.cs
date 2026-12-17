@@ -1,0 +1,37 @@
+namespace Snip.Fd;
+
+/// <summary><c>snip find</c>'s section of <c>snip --ai-help</c>: the options it takes today and its exit codes.</summary>
+internal static class FdAiHelp
+{
+    /// <summary>The Markdown section.</summary>
+    public const string Text = """
+        ## snip find (fd 10.5.2)
+
+        Usage: `snip find [options] [pattern] [path]...` - fd's own options, output and exit codes.
+        The pattern is a regular expression matched against each file name, smart case
+        (case-insensitive unless it holds an uppercase letter). Hidden entries and entries
+        ignored by `.gitignore`, `.ignore` and `.fdignore` are skipped. Results are printed in
+        ordinal name order, depth first.
+
+        Options:
+        - `-H`, `--hidden`: include hidden files and directories.
+        - `-I`, `--no-ignore`: do not read `.gitignore`, `.ignore` or `.fdignore`.
+        - `-g`, `--glob`: the pattern is a glob, not a regular expression.
+        - `-e`, `--extension <ext>`: keep only files with this extension; repeatable.
+        - `-t`, `--type <filetype>`: keep only `f`ile, `d`irectory, `l`ink, e`x`ecutable, `e`mpty,
+          `s`ocket, `p`ipe, `b`lock-device or `c`har-device entries; repeatable.
+        - `-d`, `--max-depth <depth>`: descend at most this many levels.
+        - `-a`, `--absolute-path`: print absolute paths.
+        - `-0`, `--print0`: end each result with NUL instead of a newline.
+
+        Every other fd option is rejected with exit code 2 and "not yet ported from fd".
+
+        Exit codes:
+        - 0: the search ran, whether or not anything matched.
+        - 1: an error stopped it: an invalid pattern, or no search path is a directory.
+        - 2: the command line is not valid, or names an option not yet ported.
+
+        Example: `snip find -e cs` lists every C# file below the working directory.
+
+        """;
+}
