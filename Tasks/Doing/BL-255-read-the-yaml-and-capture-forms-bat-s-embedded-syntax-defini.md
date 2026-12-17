@@ -22,14 +22,15 @@ The stash changes SyntaxDefinition.cs, SyntaxDefinitionLoader.cs, YamlInlineRead
 
 ## Acceptance criteria
 
-- [ ] Unit tests in Snip.Bat.Syntax.UnitTests/Definitions pin multi-line plain and quoted scalars, multi-line flow collections, anchors and aliases, document markers, hidden_file_extensions, and captures that are not a mapping.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Bat.Syntax.UnitLibrary passes every gate.
+- [x] Unit tests in Snip.Bat.Syntax.UnitTests/Definitions pin multi-line plain and quoted scalars, multi-line flow collections, anchors and aliases, document markers, hidden_file_extensions, and captures that are not a mapping.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Bat.Syntax.UnitLibrary passes every gate.
 
 ## Notes
 
 Split from BL-138.
 Continues the stashed work of BL-138.
 Take only the stash's Definitions files; its Selection files belong to the tasks that follow.
+Applied only the Definitions changes of the BL-138 stash (28051cd, lane 3) with git diff | git apply --3way; they applied cleanly and needed no further change. Measured: Snip.Bat.Syntax.UnitTests 141 passed; Measure-CodeQuality -Library Snip.Bat.Syntax.UnitLibrary 100% line, 100% branch, 0 failing members, worst CRAP 10; whole fast suite green. Tests are string-only (no file system or paths), so they are platform-neutral for CI on Linux and macOS.
 
 ## Log
 
