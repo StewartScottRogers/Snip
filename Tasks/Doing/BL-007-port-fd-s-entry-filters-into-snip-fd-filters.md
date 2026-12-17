@@ -30,3 +30,4 @@ Behaviour: Documentation/Product/Upstreams/Fd.md (BL-001). Regex over System.Tex
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: e971443a c73dfc7b.
