@@ -1,0 +1,26 @@
+namespace Snip.Globset;
+
+/// <summary>How a <see cref="Glob"/> reads its pattern and compares it with a path.</summary>
+public sealed record GlobOptions
+{
+    /// <summary>The default options: case-sensitive, wildcards cross <c>/</c>, a backslash escapes.</summary>
+    public static GlobOptions Default { get; } = new();
+
+    /// <summary>Whether ASCII letters match in either case. Letters outside ASCII always match exactly.</summary>
+    public bool CaseInsensitive { get; init; }
+
+    /// <summary>
+    /// Whether <c>*</c> and <c>?</c> stop at <c>/</c>, as they do in ignore files. A <c>[...]</c> class and a
+    /// recursive <c>**</c> still match <c>/</c>.
+    /// </summary>
+    public bool LiteralSeparator { get; init; }
+
+    /// <summary>Whether a backslash outside a <c>[...]</c> class makes the next character literal; when off it is an ordinary character.</summary>
+    public bool BackslashEscapes { get; init; } = true;
+
+    /// <summary>
+    /// Whether an empty alternate matches the empty string, so <c>a{,b}</c> matches <c>a</c> and <c>ab</c>.
+    /// When off, empty alternates are dropped, so <c>a{,b}</c> matches only <c>ab</c>.
+    /// </summary>
+    public bool EmptyAlternates { get; init; }
+}

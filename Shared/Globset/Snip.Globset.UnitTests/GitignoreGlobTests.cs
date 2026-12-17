@@ -1,0 +1,111 @@
+namespace Snip.Globset;
+
+[TestClass]
+public sealed class GitignoreGlobTests
+{
+    [TestMethod]
+    [DataRow("foo", false, false)]
+    [DataRow("foo/", false, true)]
+    [DataRow("/foo", true, false)]
+    [DataRow("/foo/", true, true)]
+    [DataRow("foo/bar", true, false)]
+    [DataRow("**/foo", true, false)]
+    [DataRow("{a/b,c}", true, false)]
+    [DataRow("a[/]b", true, false)]
+    public void Parse_WithSlashes_SetsAnchoringAndDirectoryOnly(string pattern, bool isAnchored, bool isDirectoryOnly)
+    {
+        GitignoreGlob glob = GitignoreGlob.Parse(pattern);
+
+        Assert.AreEqual(pattern, glob.Pattern);
+        Assert.AreEqual(isAnchored, glob.IsAnchored);
+        Assert.AreEqual(isDirectoryOnly, glob.IsDirectoryOnly);
+    }
+
+    [TestMethod]
+    [DataRow("foo", "foo", true)]
+    [DataRow("foo", "a/b/foo", true)]
+    [DataRow("foo", "foo/a", false)]
+    [DataRow("foo", "afoo", false)]
+    [DataRow("*.rs", "a/x.rs", true)]
+    [DataRow("**", "a/b", true)]
+    public void IsMatch_WithNoSlash_MatchesTheNameAtAnyDepth(string pattern, string path, bool expected) =>
+        Assert.AreEqual(expected, GitignoreGlob.Parse(pattern).IsMatch(path, isDirectory: false));
+
+    [TestMethod]
+    [DataRow("/foo", "foo", true)]
+    [DataRow("/foo", "a/foo", false)]
+    [DataRow("/*.rs", "x.rs", true)]
+    [DataRow("/*.rs", "a/x.rs", false)]
+    [DataRow("/**/x", "x", true)]
+    [DataRow("/**/x", "a/b/x", true)]
+    [DataRow("/", "a", false)]
+    [DataRow("//z", "z", false)]
+    public void IsMatch_WithLeadingSlash_MatchesOnlyFromTheIgnoreFilesDirectory(string pattern, string path, bool expected) =>
+        Assert.AreEqual(expected, GitignoreGlob.Parse(pattern).IsMatch(path, isDirectory: false));
+
+    [TestMethod]
+    [DataRow("bar/foo", "bar/foo", true)]
+    [DataRow("bar/foo", "a/bar/foo", false)]
+    [DataRow("*/z", "a/z", true)]
+    [DataRow("*/z", "z", false)]
+    [DataRow("*/z", "a/b/z", false)]
+    [DataRow("{b/c,k}", "a/k", false)]
+    public void IsMatch_WithSlashInTheMiddle_IsAnchored(string pattern, string path, bool expected) =>
+        Assert.AreEqual(expected, GitignoreGlob.Parse(pattern).IsMatch(path, isDirectory: false));
+
+    [TestMethod]
+    [DataRow("**/foo", "foo", true)]
+    [DataRow("**/foo", "a/b/foo", true)]
+    [DataRow("**/bar/z", "foo/bar/z", true)]
+    [DataRow("**/bar/z", "bar/a/z", false)]
+    [DataRow("foo/**", "foo/a/b", true)]
+    [DataRow("foo/**", "foo", false)]
+    public void IsMatch_WithRecursiveStars_MatchesAnyNumberOfDirectories(string pattern, string path, bool expected) =>
+        Assert.AreEqual(expected, GitignoreGlob.Parse(pattern).IsMatch(path, isDirectory: false));
+
+    [TestMethod]
+    [DataRow("foo/", "foo")]
+    [DataRow("foo/", "a/foo")]
+    [DataRow("/foo/", "foo")]
+    [DataRow("**/foo/", "a/foo")]
+    [DataRow("foo/**/", "foo/bar")]
+    [DataRow("*/", "a/b")]
+    [DataRow("foo\\/", "a/foo")]
+    public void IsMatch_WithTrailingSlash_MatchesDirectoriesOnly(string pattern, string path)
+    {
+        GitignoreGlob glob = GitignoreGlob.Parse(pattern);
+
+        Assert.IsTrue(glob.IsMatch(path, isDirectory: true));
+        Assert.IsFalse(glob.IsMatch(path, isDirectory: false));
+    }
+
+    [TestMethod]
+    public void IsMatch_WithTwoTrailingSlashes_MatchesNothing() =>
+        Assert.IsFalse(GitignoreGlob.Parse("foo//").IsMatch("foo", isDirectory: true));
+
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(true, true)]
+    public void IsMatch_WithCaseOption_FollowsIt(bool caseInsensitive, bool expected) =>
+        Assert.AreEqual(expected, GitignoreGlob.Parse("FOO", caseInsensitive).IsMatch("a/foo", isDirectory: false));
+
+    [TestMethod]
+    [DataRow("foo\\", GlobSyntaxError.DanglingEscape)]
+    [DataRow("foo\\\\/", GlobSyntaxError.DanglingEscape)]
+    [DataRow("/[z-a]/", GlobSyntaxError.InvalidRange)]
+    public void Parse_WithInvalidGlob_ThrowsNamingThePatternAsGiven(string pattern, GlobSyntaxError expected)
+    {
+        GlobSyntaxException exception = Assert.ThrowsExactly<GlobSyntaxException>(() => GitignoreGlob.Parse(pattern));
+
+        Assert.AreEqual(expected, exception.Error);
+        Assert.AreEqual(pattern, exception.Pattern);
+        Assert.AreEqual(expected == GlobSyntaxError.InvalidRange, exception.InvalidRange is not null);
+    }
+
+    [TestMethod]
+    public void ParseAndIsMatch_WithNull_Throw()
+    {
+        Assert.ThrowsExactly<ArgumentNullException>(() => GitignoreGlob.Parse(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => GitignoreGlob.Parse("a").IsMatch(null!, isDirectory: false));
+    }
+}
