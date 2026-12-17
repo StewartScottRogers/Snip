@@ -31,3 +31,4 @@ Filed by BL-026. Tokens: keywords, identifiers, $names and $__loc__, field names
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 929a6ba3 36f72ccd 6a74c635.
