@@ -18,7 +18,7 @@ Snip.Gdu.Report prints gdu 6.0.0's coloured listing when gdu would (stdout a ter
 
 ## Context
 
-gdu's print.go (internal/stdout at v6.0.0, MIT) uses `%s %23s %s`, `%s %23s %25s %s` and `%20s %s` when UseColors is on, with fatih/color escapes (orange size, red count, blue directory, cyan symlink). BL-086 ported only the no-colour form (ADR-0056): TextListingFormatter and TextListingOptions in Snip.Gdu.Report.UnitLibrary/Text. Measure the binary on a terminal (or with forced colour) before pinning bytes; widen touches to TextListingFormatter.cs and TextListingOptions.cs when the colour form needs a flag there.
+gdu's print.go (internal/stdout at v6.0.0, MIT) uses `%s %23s %s`, `%s %23s %25s %s` and `%20s %s` when UseColors is on, with fatih/color escapes (orange size, red count, blue directory, cyan symlink). BL-086 ported only the no-colour form (ADR-0058): TextListingFormatter and TextListingOptions in Snip.Gdu.Report.UnitLibrary/Text. Measure the binary on a terminal (or with forced colour) before pinning bytes; widen touches to TextListingFormatter.cs and TextListingOptions.cs when the colour form needs a flag there.
 
 ## Acceptance criteria
 

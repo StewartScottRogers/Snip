@@ -1,4 +1,4 @@
-# ADR-0056 — gdu's text listing formats plain lines, rounding one decimal as Go does
+# ADR-0058 — gdu's text listing formats plain lines, rounding one decimal as Go does
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

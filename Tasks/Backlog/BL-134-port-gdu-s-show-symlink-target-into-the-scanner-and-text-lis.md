@@ -18,7 +18,7 @@ snip disk --show-symlink-target prints a symbolic link's name, ` -> ` and its ta
 
 ## Context
 
-gdu's printItem (internal/stdout/print.go at v6.0.0, MIT) replaces the name with `name -> target` when --show-symlink-target is on and the item is a SymlinkItem with a target. Snip.Gdu.Scanner's DiskFile keeps no link target yet, and TextListingFormatter (BL-086, ADR-0056) prints the name only. Measure the binary on Linux or with a symbolic link on Windows; tests that need a link are per platform. Widen touches to TextListingFormatter.cs and TextListingOptions.cs when the formatter needs the option.
+gdu's printItem (internal/stdout/print.go at v6.0.0, MIT) replaces the name with `name -> target` when --show-symlink-target is on and the item is a SymlinkItem with a target. Snip.Gdu.Scanner's DiskFile keeps no link target yet, and TextListingFormatter (BL-086, ADR-0058) prints the name only. Measure the binary on Linux or with a symbolic link on Windows; tests that need a link are per platform. Widen touches to TextListingFormatter.cs and TextListingOptions.cs when the formatter needs the option.
 
 ## Acceptance criteria
 

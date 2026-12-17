@@ -18,7 +18,7 @@ snip disk reads BLOCK_SIZE and BLOCKSIZE as gdu 6.0.0 does and counts sizes in b
 
 ## Context
 
-gdu's SetBlockSizeFromEnvironment and parseBlockSize (internal/common/ui.go at v6.0.0, MIT): BLOCK_SIZE wins over BLOCKSIZE; human-readable changes nothing, si turns on --si; otherwise an optional count and a unit (k, K, Ki, KiB, kB, M, MB ... E, EB) give the block size, the unit kept as suffix only when no count was given. TextListingOptions.BlockSize and BlockSuffix (BL-086, ADR-0056) take the result; measured with gdu 6.0.0: BLOCK_SIZE=kB gives `        6kB /a` and `      7kB t` on fixture t, BLOCK_SIZE=1000 gives `          6           3 /a` under -npaC. Add a BlockSizeSetting parser here; BL-088 reads the environment at the edge.
+gdu's SetBlockSizeFromEnvironment and parseBlockSize (internal/common/ui.go at v6.0.0, MIT): BLOCK_SIZE wins over BLOCKSIZE; human-readable changes nothing, si turns on --si; otherwise an optional count and a unit (k, K, Ki, KiB, kB, M, MB ... E, EB) give the block size, the unit kept as suffix only when no count was given. TextListingOptions.BlockSize and BlockSuffix (BL-086, ADR-0058) take the result; measured with gdu 6.0.0: BLOCK_SIZE=kB gives `        6kB /a` and `      7kB t` on fixture t, BLOCK_SIZE=1000 gives `          6           3 /a` under -npaC. Add a BlockSizeSetting parser here; BL-088 reads the environment at the edge.
 
 ## Acceptance criteria
 

@@ -27,7 +27,7 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md, BL-022), so its Go source at
 
 ## Notes
 
-- Translated internal/stdout/print.go (printItem, printItemPath, printTotalItem, formatSize) and internal/common/ui.go (SplitSize, SplitCount, FormatBlockSize) at v6.0.0 into Snip.Gdu.Report.UnitLibrary/Text: TextListingFormatter, DiskSizeText, ItemCountText, GoOneDecimalText, TextListingOptions, FixedSizeUnit. Decisions in ADR-0056.
+- Translated internal/stdout/print.go (printItem, printItemPath, printTotalItem, formatSize) and internal/common/ui.go (SplitSize, SplitCount, FormatBlockSize) at v6.0.0 into Snip.Gdu.Report.UnitLibrary/Text: TextListingFormatter, DiskSizeText, ItemCountText, GoOneDecimalText, TextListingOptions, FixedSizeUnit. Decisions in ADR-0058.
 - Measured with the pinned gdu 6.0.0 on Windows: every Listing row and the Units paragraph as in Gdu.md; Go's %.1f breaks a tie to even (1280 B is 1.2 KiB, 1250 B is 1.2 kB, 1250 items is 1.2k), which .NET's F1 does not, so GoOneDecimalText rounds ties itself; BLOCK_SIZE=kB gives `        6kB /a`; an empty directory gets flag `e` (the scanner does not set it yet: BL-131).
 - Tests drive the real scanner and DiskListingSelector over an in-memory '/'-separated tree (Text/InMemoryScanTree.cs), so absolute paths are /work/... on every platform. Filter rows (-H, -i, -T, -E, --min-size) are pinned on trees holding what the filter leaves; the filters are the scanner's (BL-084, BL-129).
 - Only the no-colour form (what gdu prints to a pipe) is ported. Follow-ups filed: BL-131 (flag e), BL-132 (coloured terminal form), BL-133 (BLOCK_SIZE parsing), BL-134 (--show-symlink-target).

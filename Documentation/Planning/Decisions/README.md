@@ -71,4 +71,4 @@ as one line.
 | [0055](ADR-0055-eza-grid-fits-the-most-columns-and-one-line-only-at-the-widest-cell.md) | eza's grid fits the most columns, and one line only when the widest cell fits every slot | Accepted | 2026-12-17 |
 | [0056](ADR-0056-bat-themes-are-embedded-as-bats-build-leaves-them.md) | bat's themes are embedded as bat's build leaves them, and chosen with no terminal to ask | Accepted | 2026-12-17 |
 | [0057](ADR-0057-eza-sorting-is-a-stable-sort-and-filter-over-entry-records.md) | eza's sorting and filtering are a stable sort and a filter over entry records | Accepted | 2026-12-17 |
-| [0056](ADR-0056-gdu-text-listing-formats-plain-lines-with-go-tie-to-even-rounding.md) | gdu's text listing formats plain lines, rounding one decimal as Go does | Accepted | 2026-12-17 |
+| [0058](ADR-0058-gdu-text-listing-formats-plain-lines-with-go-tie-to-even-rounding.md) | gdu's text listing formats plain lines, rounding one decimal as Go does | Accepted | 2026-12-17 |
