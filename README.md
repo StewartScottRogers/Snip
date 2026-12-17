@@ -34,7 +34,7 @@ The versions each port is measured against are pinned in [`UpstreamVersions.json
 | --- | --- | --- |
 | `snip` | The command line, one native executable per platform | `Snippy.Snip` (.NET tool) |
 | `Snip.Api` | Run Snip commands in-process from .NET code and tests | `Snippy.Snip.Api` |
-| `snip-mcp` | MCP server for AI agents (not yet implemented) | `Snippy.Snip.Mcp` |
+| `snip-mcp` | MCP server for AI agents | `Snippy.Snip.Mcp` |
 
 ## Build
 

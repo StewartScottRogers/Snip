@@ -4,10 +4,10 @@
 <style>body{font-family:sans-serif;max-width:50rem;margin:2rem auto;padding:0 1rem}pre{background:#f4f4f4;padding:.7rem;overflow-x:auto}.status{border-left:4px solid #d9822b;background:#fff7ec;padding:.6rem .9rem}</style></head>
 <body>
 <h1>Set up the Snip MCP server (snip-mcp)</h1>
-<p class="status"><strong>Status: not yet implemented.</strong> <code>snip-mcp</code> is packaged and built for every platform, but the server itself is not written yet: today it prints <code>snip-mcp: the MCP server is not yet implemented.</code> on standard error and exits with code 2, so an MCP client will report that the server failed to start. This page describes how it will be configured; it will say so here when the server answers MCP.</p>
+<p class="status"><strong>Status:</strong> <code>snip-mcp</code> answers MCP and lists one tool per Snip command, but none of the commands is ported yet: each tool says so in its description, and every call to it returns exit code 2.</p>
 
 <h2>What it is</h2>
-<p><code>snip-mcp</code> is Snip's MCP server: it will run Snip's commands (find, search, fuzzy, duplicates, disk, list, view, csv, json and data) for AI agents over the Model Context Protocol on standard input and output. It ships as the NuGet tool package <code>Snippy.Snip.Mcp</code> (package type McpServer) with one native-AOT runtime package per platform: <code>win-x64</code>, <code>win-arm64</code>, <code>linux-x64</code>, <code>linux-arm64</code>, <code>osx-x64</code> and <code>osx-arm64</code>. Snip never touches the network, and neither does the server.</p>
+<p><code>snip-mcp</code> is Snip's MCP server: it runs Snip's commands (find, search, fuzzy, duplicates, disk, list, view, csv, json and data) for AI agents over the Model Context Protocol on standard input and output. It ships as the NuGet tool package <code>Snippy.Snip.Mcp</code> (package type McpServer) with one native-AOT runtime package per platform: <code>win-x64</code>, <code>win-arm64</code>, <code>linux-x64</code>, <code>linux-arm64</code>, <code>osx-x64</code> and <code>osx-arm64</code>. Snip never touches the network, and neither does the server.</p>
 
 <h2>Getting the packages</h2>
 <p>Every build of <code>master</code> attaches all seven <code>Snippy.Snip.Mcp</code> packages to the rolling <code>preview</code> pre-release; see <a href="../download/">the download page</a> (kind <code>mcp-server</code>). Put all seven <code>.nupkg</code> files in one folder; the tool package picks its runtime package from the same folder. Numbered releases also publish them to nuget.org, where <code>dnx Snippy.Snip.Mcp@&lt;version&gt;</code> finds them without a folder. The configurations below assume the folder is <code>/path/to/snip-packages</code>; change it.</p>
@@ -41,7 +41,7 @@ snip-mcp</pre>
   }
 }</pre>
 <p>With the tool installed globally, use <code>"command": "snip-mcp"</code> and no <code>args</code> instead.</p>
-<p>These shapes follow each client's own documentation; if a client rejects one, its documentation wins. Which tools the server offers, and any settings it reads, will be listed in <a href="https://github.com/StewartScottRogers/Snip/blob/master/Hosts/Mcp/Snip.Mcp/README.md">the Snip.Mcp README</a> once it is implemented.</p>
+<p>These shapes follow each client's own documentation; if a client rejects one, its documentation wins. The tools the server offers are described in <a href="https://github.com/StewartScottRogers/Snip/blob/master/Hosts/Mcp/Snip.Mcp/README.md">the Snip.Mcp README</a>; it reads no settings.</p>
 
 <p>See also: <a href="../llms.txt">llms.txt</a>, <a href="../download/">download page</a>.</p>
 </body></html>

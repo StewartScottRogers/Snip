@@ -63,7 +63,7 @@ function Get-ResourceDescription([string]$File) {
         }
         '^Snippy\.Snip\.Mcp\.\d' {
             return @{ name = 'Snippy.Snip.Mcp'; kind = 'mcp-server'; platform = 'any'
-                use = 'The MCP server snip-mcp (stdio). Not yet implemented: it says so and exits 2. To try it, put every Snippy.Snip.Mcp nupkg in one folder and run: dnx Snippy.Snip.Mcp --yes --prerelease --add-source <folder>.'
+                use = 'The MCP server snip-mcp (stdio). One tool per snip subcommand; a subcommand not ported yet says so. To run it, put every Snippy.Snip.Mcp nupkg in one folder and run: dnx Snippy.Snip.Mcp --yes --prerelease --add-source <folder>.'
                 docs = "$blob/Hosts/Mcp/Snip.Mcp/README.md" }
         }
         '^Snippy\.Snip\.(?<rid>(win|linux|osx)-(x64|arm64))\.\d' {
