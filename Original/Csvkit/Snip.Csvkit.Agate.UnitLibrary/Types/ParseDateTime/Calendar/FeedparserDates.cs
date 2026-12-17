@@ -186,7 +186,7 @@ internal static class FeedparserDates
     /// <summary>
     /// <c>email.utils.parsedate_tz(data)</c>: <c>_parsedate_tz</c> with a <c>None</c> offset made 0.
     /// The fields go into a <c>struct_time</c> of C ints, so a field past a C int raises the
-    /// <c>OverflowError</c> CPython's <c>"i"</c> argument converter raises on it (ADR-0093).
+    /// <c>OverflowError</c> CPython's <c>"i"</c> argument converter raises on it (ADR-0101).
     /// </summary>
     /// <param name="data">The text to parse.</param>
     /// <returns><c>(yy, mm, dd, thh, tmm, tss, 0, 1, -1)</c> and the offset in seconds, or <see langword="null"/>.</returns>

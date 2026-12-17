@@ -173,7 +173,7 @@ public sealed class FeedparserDatesTests
         Assert.IsNull(FeedparserDates.ParseDateTz(text));
     }
 
-    /// <summary>A field past a C int raises the <c>OverflowError</c> of CPython's <c>"i"</c> converter (ADR-0093).</summary>
+    /// <summary>A field past a C int raises the <c>OverflowError</c> of CPython's <c>"i"</c> converter (ADR-0101).</summary>
     [TestMethod]
     [DataRow("15 Jan 99999999999 10:20:30 GMT", "signed integer is greater than maximum")]
     [DataRow("-99999999999 Jan 2024 10:20:30 GMT", "signed integer is less than minimum")]

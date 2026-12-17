@@ -1,4 +1,4 @@
-# ADR-0093 — parsedatetime's feedparser dates read Python ints and give C-int struct times
+# ADR-0101 — parsedatetime's feedparser dates read Python ints and give C-int struct times
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
