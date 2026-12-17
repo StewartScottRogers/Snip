@@ -35,10 +35,10 @@ public sealed class FdSearchTests
     [TestMethod]
     public void Run_WithAnUnmappedRegexError_PrintsDotNetsMessageAfterFdsPrefix()
     {
-        (int exitCode, _, string error) = Run("a**");
+        (int exitCode, _, string error) = Run("[a&&b]");
 
         Assert.AreEqual(1, exitCode);
-        Assert.IsTrue(error.StartsWith("[fd error]: Invalid pattern 'a**'", StringComparison.Ordinal), error);
+        Assert.AreEqual("[fd error]: snip does not yet translate character class set operations (&&, --, ~~) or a negated class nested in a negated class\n", error);
     }
 
     [TestMethod]
@@ -54,12 +54,12 @@ public sealed class FdSearchTests
     }
 
     [TestMethod]
-    public void Run_WithAPatternTooLargeForNonBacktracking_PrintsDotNetsMessageAfterFdsPrefix()
+    public void Run_WithAPatternTooLargeForNonBacktracking_SearchesAsFdDoes()
     {
         (int exitCode, _, string error) = Run("a{99999}");
+        Assert.AreEqual(string.Empty, error);
 
-        Assert.AreEqual(1, exitCode);
-        StringAssert.StartsWith(error, "[fd error]: The specified pattern with RegexOptions.NonBacktracking");
+        Assert.AreEqual(0, exitCode);
     }
     private (int ExitCode, string Output, string Error) Run(params string[] arguments)
     {

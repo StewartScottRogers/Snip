@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Snip.Fd.Filters;
 
 namespace Snip.Fd;
 
@@ -19,8 +20,6 @@ internal static class FdRegexErrorText
     private const string UnrecognizedFlag = "unrecognized flag";
     private const string InvalidCaptureCharacter = "invalid capture group character";
     private const string Backreference = "backreferences are not supported";
-    private const string LookAround = "look-around, including look-ahead and look-behind, is not supported";
-    private const string PythonNamedGroup = "(?P<";
 
     /// <summary>The regex crate's reason for a pattern and the span its caret marks.</summary>
     private readonly record struct Fault(string Reason, int Start, int Length);
@@ -33,26 +32,29 @@ internal static class FdRegexErrorText
     /// when the error is one whose text is not mapped to fd's.
     /// </summary>
     /// <param name="pattern">The pattern as given on the command line.</param>
-    /// <param name="exception">What .NET reported for it.</param>
-    public static string? Describe(string pattern, RegexParseException exception)
+    /// <param name="error">What .NET reported for the pattern's translation.</param>
+    /// <param name="patternOffset">.NET's offset, mapped back into the pattern as given.</param>
+    public static string? Describe(string pattern, RegexParseError error, int patternOffset)
+    {
+        ArgumentNullException.ThrowIfNull(pattern);
+        return Faults.TryGetValue(error, out Locator? locate) ? Format(pattern, locate(pattern, patternOffset)) : null;
+    }
+
+    /// <summary>fd's whole error text for a <paramref name="pattern"/> the regex crate refuses, as the translation found it.</summary>
+    /// <param name="pattern">The pattern as given on the command line.</param>
+    /// <param name="exception">The regex crate's reason and the spans its carets mark.</param>
+    public static string Describe(string pattern, RegexSyntaxException exception)
     {
         ArgumentNullException.ThrowIfNull(pattern);
         ArgumentNullException.ThrowIfNull(exception);
-        return Faults.TryGetValue(exception.Error, out Locator? locate)
-            ? Format(pattern, locate(pattern, PatternOffset(pattern, exception.Offset)))
-            : null;
-    }
+        StringBuilder carets = new();
+        foreach (Range span in exception.Spans)
+        {
+            (int start, int length) = span.GetOffsetAndLength(int.MaxValue);
+            carets.Append(' ', start - carets.Length).Append('^', length);
+        }
 
-    /// <summary>
-    /// fd's whole error text for a <paramref name="pattern"/> .NET's NonBacktracking engine refused with a
-    /// <see cref="NotSupportedException"/>: the first look-around, backreference, <c>\c</c> escape or
-    /// conditional in it, or <see langword="null"/> when it holds none of them.
-    /// </summary>
-    /// <param name="pattern">The pattern as given on the command line.</param>
-    public static string? DescribeUnsupported(string pattern)
-    {
-        ArgumentNullException.ThrowIfNull(pattern);
-        return Format(pattern, FirstUnsupported(pattern));
+        return Format(pattern, carets.ToString(), exception.Reason);
     }
 
     /// <summary>For each mapped .NET error kind: how to find the regex crate's reason and span.</summary>
@@ -87,25 +89,6 @@ internal static class FdRegexErrorText
         [RegexParseError.AlternationHasComment] = Conditional,
         [RegexParseError.AlternationHasUndefinedReference] = Conditional,
     };
-
-    /// <summary>
-    /// Turns an offset into the expression .NET parsed, where every <c>(?P&lt;</c> was rewritten to
-    /// <c>(?&lt;</c>, into an offset into the pattern as given.
-    /// </summary>
-    /// <param name="pattern">The pattern as given on the command line.</param>
-    /// <param name="offset">.NET's offset into the rewritten expression.</param>
-    internal static int PatternOffset(string pattern, int offset)
-    {
-        int shift = 0;
-        int found = pattern.IndexOf(PythonNamedGroup, StringComparison.Ordinal);
-        while (found >= 0 && found - shift < offset)
-        {
-            shift++;
-            found = pattern.IndexOf(PythonNamedGroup, found + PythonNamedGroup.Length, StringComparison.Ordinal);
-        }
-
-        return offset + shift;
-    }
 
     private static Fault? RepetitionRange(string pattern, int offset)
     {
@@ -194,56 +177,13 @@ internal static class FdRegexErrorText
         return new Fault("decimal literal invalid", start, length);
     }
 
-    /// <summary>A .NET conditional error: the regex crate stops at the first construct it refuses, a conditional's <c>(</c> among them.</summary>
-    private static Fault? Conditional(string pattern, int _) => FirstUnsupported(pattern);
-
-    /// <summary>The first construct the regex crate refuses that .NET's NonBacktracking engine also refuses, skipping character classes.</summary>
-    private static Fault? FirstUnsupported(string pattern)
-    {
-        Stack<int> groups = new();
-        int index = 0;
-        while (index < pattern.Length)
-        {
-            Fault? fault = pattern[index] == '\\' ? UnsupportedEscape(pattern, index) : UnsupportedGroup(pattern, index);
-            if (fault is not null)
-            {
-                return fault;
-            }
-
-            index = Step(pattern, index, groups);
-        }
-
-        return null;
-    }
-
-    private static Fault? UnsupportedEscape(string pattern, int index)
-    {
-        char next = index + 1 < pattern.Length ? pattern[index + 1] : '\0';
-        if (next == 'c')
-        {
-            return new Fault(UnrecognizedEscape, index, 2);
-        }
-
-        return next is >= '1' and <= '9' ? new Fault(Backreference, index, 2) : null;
-    }
-
-    private static Fault? UnsupportedGroup(string pattern, int index)
-    {
-        if (StartsAt(pattern, index, "(?=") || StartsAt(pattern, index, "(?!"))
-        {
-            return new Fault(LookAround, index, 3);
-        }
-
-        if (StartsAt(pattern, index, "(?<=") || StartsAt(pattern, index, "(?<!"))
-        {
-            return new Fault(LookAround, index, 4);
-        }
-
-        return StartsAt(pattern, index, "(?(") ? new Fault(UnrecognizedFlag, index + 2, 1) : null;
-    }
-
-    private static bool StartsAt(string pattern, int index, string value) =>
-        string.CompareOrdinal(pattern, index, value, 0, value.Length) == 0;
+    /// <summary>
+    /// A .NET conditional error: the regex crate refuses a conditional's <c>(?(</c> as an unrecognized
+    /// flag at its second <c>(</c>. The translator refuses the first one before .NET sees it, so the first
+    /// <c>(?(</c> in the pattern is the one meant.
+    /// </summary>
+    private static Fault? Conditional(string pattern, int _) =>
+        new Fault(UnrecognizedFlag, pattern.IndexOf("(?(", StringComparison.Ordinal) + 2, 1);
 
     /// <summary>The index of the innermost <c>(</c> still open at the end of <paramref name="pattern"/>, skipping escapes and character classes.</summary>
     /// <param name="pattern">A pattern with at least one unclosed group.</param>
@@ -298,17 +238,14 @@ internal static class FdRegexErrorText
         return end < 0 ? pattern.Length : end + 1;
     }
 
-    private static string? Format(string pattern, Fault? fault)
-    {
-        if (fault is not { } found)
-        {
-            return null;
-        }
+    private static string? Format(string pattern, Fault? fault) =>
+        fault is { } found ? Format(pattern, new string(' ', found.Start) + new string('^', found.Length), found.Reason) : null;
 
+    private static string Format(string pattern, string carets, string reason)
+    {
         StringBuilder text = new();
-        text.Append("[fd error]: regex parse error:\n    ").Append(pattern).Append("\n    ")
-            .Append(' ', found.Start).Append('^', found.Length)
-            .Append("\nerror: ").Append(found.Reason).Append("\n\n").Append(Note).Append('\n');
+        text.Append("[fd error]: regex parse error:\n    ").Append(pattern).Append("\n    ").Append(carets)
+            .Append("\nerror: ").Append(reason).Append("\n\n").Append(Note).Append('\n');
         return text.ToString();
     }
 }

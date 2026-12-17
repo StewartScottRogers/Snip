@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using Snip.Globset;
 
@@ -5,7 +6,7 @@ namespace Snip.Fd.Filters;
 
 /// <summary>
 /// fd's search pattern, matched against an entry's file name. A regular expression or fixed string
-/// matches anywhere in the name; a glob matches the whole name. Regular expressions run on .NET's
+/// matches anywhere in the name; a glob matches the whole name. A regular expression is written in fd's regex crate syntax and translated to .NET's (ADR-0031); it runs on .NET's
 /// non-backtracking engine, which, like fd's Rust engine, has no look-around or backreferences and
 /// runs in linear time.
 /// </summary>
@@ -27,7 +28,7 @@ public sealed class NamePattern
     /// <param name="syntax">How to read it.</param>
     /// <param name="caseMode">How to compare letter case.</param>
     /// <returns>The compiled pattern.</returns>
-    /// <exception cref="FormatException">The pattern is not valid; a glob's is a <see cref="GlobSyntaxException"/>.</exception>
+    /// <exception cref="FormatException">The pattern is not valid: a <see cref="RegexSyntaxException"/> when the regex crate refuses it, a <see cref="RegexEngineException"/> when .NET refuses its translation, a <see cref="GlobSyntaxException"/> for a glob.</exception>
     public static NamePattern Create(string pattern, PatternSyntax syntax, CaseMode caseMode)
     {
         ArgumentNullException.ThrowIfNull(pattern);
@@ -36,7 +37,7 @@ public sealed class NamePattern
         {
             PatternSyntax.Glob => CreateGlob(pattern, ignoreCase),
             PatternSyntax.FixedString => CreateRegex(pattern, Regex.Escape(pattern), ignoreCase),
-            _ => CreateRegex(pattern, pattern.Replace("(?P<", "(?<", StringComparison.Ordinal), ignoreCase),
+            _ => CreateRegex(pattern, pattern, ignoreCase),
         };
     }
 
@@ -57,7 +58,7 @@ public sealed class NamePattern
         while (index < pattern.Length)
         {
             int skipped = SkipNonLiteral(pattern, index);
-            if (skipped == index && char.IsUpper(pattern[index]))
+            if (skipped == index ? char.IsUpper(pattern[index]) : IsUppercaseCodePoint(pattern, index))
             {
                 return true;
             }
@@ -80,10 +81,48 @@ public sealed class NamePattern
             return SkipPast(pattern, index, '>');
         }
 
-        return index;
+        return string.CompareOrdinal(pattern, index, "(?", 0, 2) == 0 ? SkipFlags(pattern, index + 2) : index;
+    }
+
+    /// <summary>The index just past the flag letters from <paramref name="start"/>, such as the <c>U</c> of <c>(?U)</c>: a flag is no literal.</summary>
+    private static int SkipFlags(string pattern, int start)
+    {
+        int length = pattern.AsSpan(start).IndexOfAnyExcept("imsxuUR-");
+        return length < 0 ? pattern.Length : start + length;
+    }
+
+    /// <summary>Whether a <c>\x</c>, <c>\u</c> or <c>\U</c> escape at <paramref name="index"/> names an uppercase letter, as <c>\x{41}</c> does.</summary>
+    private static bool IsUppercaseCodePoint(string pattern, int index) =>
+        TryReadCodePoint(pattern, index, out int codePoint, out _) && Rune.IsUpper(new Rune(codePoint));
+
+    /// <summary>Reads a well-formed <c>\x</c>, <c>\u</c> or <c>\U</c> escape at <paramref name="index"/>, and where it ends.</summary>
+    private static bool TryReadCodePoint(string pattern, int index, out int codePoint, out int end)
+    {
+        codePoint = 0;
+        end = index;
+        if (pattern[index] != '\\' || index + 1 == pattern.Length || !RustEscapes.CodePointLetters.Contains(pattern[index + 1], StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        try
+        {
+            codePoint = RustEscapes.ReadCodePoint(pattern, ref end);
+            return true;
+        }
+        catch (RegexSyntaxException)
+        {
+            return false;
+        }
     }
 
     private static int SkipEscape(string pattern, int index)
+    {
+        return TryReadCodePoint(pattern, index, out _, out int end) ? end : SkipPropertyOrEscape(pattern, index);
+    }
+
+    /// <summary>The index just past a braced <c>\p{...}</c> at <paramref name="index"/>, or past any other two-character escape.</summary>
+    private static int SkipPropertyOrEscape(string pattern, int index)
     {
         bool isClassName = index + 2 < pattern.Length && (pattern[index + 1] is 'p' or 'P') && pattern[index + 2] == '{';
         return isClassName ? SkipPast(pattern, index, '}') : index + 2;
@@ -108,18 +147,43 @@ public sealed class NamePattern
         return new NamePattern(pattern, glob.IsMatch);
     }
 
-    private static NamePattern CreateRegex(string pattern, string expression, bool ignoreCase)
+    private static NamePattern CreateRegex(string pattern, string rustExpression, bool ignoreCase)
     {
-        RegexOptions options = RegexOptions.NonBacktracking | RegexOptions.CultureInvariant
-            | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
+        TranslationBuffer translated;
         try
         {
-            Regex regex = new(expression, options);
-            return new NamePattern(pattern, regex.IsMatch);
+            translated = RustRegexTranslator.Translate(rustExpression);
         }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
+        catch (NotSupportedException exception)
         {
             throw new FormatException(exception.Message, exception);
+        }
+
+        RegexOptions options = RegexOptions.CultureInvariant | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);
+        try
+        {
+            return new NamePattern(pattern, Compile(translated.ToString(), options).IsMatch);
+        }
+        catch (RegexParseException exception)
+        {
+            throw new RegexEngineException(exception.Error, translated.PatternOffset(exception.Offset, pattern.Length), exception);
+        }
+    }
+
+    /// <summary>
+    /// Compiles on the non-backtracking engine, which like the regex crate runs in linear time; a count
+    /// too large for its automaton, such as <c>a{99999}</c>, which the regex crate accepts, falls back to the
+    /// backtracking engine (ADR-0031).
+    /// </summary>
+    private static Regex Compile(string expression, RegexOptions options)
+    {
+        try
+        {
+            return new Regex(expression, options | RegexOptions.NonBacktracking);
+        }
+        catch (NotSupportedException)
+        {
+            return new Regex(expression, options);
         }
     }
 }

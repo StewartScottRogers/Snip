@@ -164,14 +164,14 @@ internal sealed class FdSearch(
 
     /// <summary>
     /// fd's text for an invalid time value or pattern: the regex crate's own for a regex error it maps,
-    /// including a construct .NET's NonBacktracking engine does not support, else <c>[fd error]: </c> and the message.
+    /// whether the translation to .NET's syntax or .NET itself found it, else <c>[fd error]: </c> and the message.
     /// </summary>
     private static string DescribeError(FdOptions options, FormatException exception)
     {
-        string? regexText = exception.InnerException switch
+        string? regexText = exception switch
         {
-            RegexParseException parseError => FdRegexErrorText.Describe(options.Pattern!, parseError),
-            NotSupportedException => FdRegexErrorText.DescribeUnsupported(options.Pattern!),
+            RegexSyntaxException syntax => FdRegexErrorText.Describe(options.Pattern!, syntax),
+            RegexEngineException engine => FdRegexErrorText.Describe(options.Pattern!, engine.ParseError, engine.PatternOffset),
             _ => null,
         };
         return regexText ?? $"[fd error]: {exception.Message}\n";

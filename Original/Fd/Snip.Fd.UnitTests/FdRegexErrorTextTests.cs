@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Snip.Fd.Filters;
 
 namespace Snip.Fd;
 
@@ -68,7 +69,7 @@ public sealed class FdRegexErrorTextTests
     {
         string expected = $"[fd error]: regex parse error:\n    {pattern}\n    {caret}\nerror: {reason}\n\n{FdRegexErrorText.Note}\n";
 
-        Assert.AreEqual(expected, FdRegexErrorText.Describe(pattern, ParseError(pattern)));
+        Assert.AreEqual(expected, Describe(pattern));
     }
 
     [TestMethod]
@@ -85,59 +86,7 @@ public sealed class FdRegexErrorTextTests
     [DataRow("(?U:a)")]
     public void Describe_AnErrorFdDoesNotRaise_ReturnsNull(string pattern)
     {
-        Assert.IsNull(FdRegexErrorText.Describe(pattern, ParseError(pattern)));
-    }
-
-    // Each caret line and reason was measured with the pinned fd 10.5.2 on Windows.
-    [TestMethod]
-    [DataRow("(?=a)", "^^^", "look-around, including look-ahead and look-behind, is not supported")]
-    [DataRow("(?!a)", "^^^", "look-around, including look-ahead and look-behind, is not supported")]
-    [DataRow("(?<=a)", "^^^^", "look-around, including look-ahead and look-behind, is not supported")]
-    [DataRow("(?<!a)", "^^^^", "look-around, including look-ahead and look-behind, is not supported")]
-    [DataRow("ab(?=c)", "  ^^^", "look-around, including look-ahead and look-behind, is not supported")]
-    [DataRow("x(?<=a)", " ^^^^", "look-around, including look-ahead and look-behind, is not supported")]
-    [DataRow("[(?=]a(?=b)", "      ^^^", "look-around, including look-ahead and look-behind, is not supported")]
-    [DataRow("(a)\\1", "   ^^", "backreferences are not supported")]
-    [DataRow("(?P<a>x)\\1", "        ^^", "backreferences are not supported")]
-    [DataRow("(?(a)b|c)", "  ^", "unrecognized flag")]
-    [DataRow("\\cAx(?=a)", "^^", "unrecognized escape sequence")]
-    public void DescribeUnsupported_AConstructFdRefuses_WritesFdsText(string pattern, string caret, string reason)
-    {
-        Assert.ThrowsExactly<NotSupportedException>(() => new Regex(pattern.Replace("(?P<", "(?<", StringComparison.Ordinal), RegexOptions.NonBacktracking));
-        string expected = $"[fd error]: regex parse error:\n    {pattern}\n    {caret}\nerror: {reason}\n\n{FdRegexErrorText.Note}\n";
-
-        Assert.AreEqual(expected, FdRegexErrorText.DescribeUnsupported(pattern));
-    }
-
-    [TestMethod]
-    [DataRow("\\da{99999}")]
-    [DataRow("a\\")]
-    public void DescribeUnsupported_NoConstructFdRefuses_ReturnsNull(string pattern)
-    {
-        Assert.IsNull(FdRegexErrorText.DescribeUnsupported(pattern));
-    }
-
-    [TestMethod]
-    public void DescribeUnsupported_NullPattern_Throws()
-    {
-        Assert.ThrowsExactly<ArgumentNullException>(() => FdRegexErrorText.DescribeUnsupported(null!));
-    }
-
-    [TestMethod]
-    [DataRow("(a", 1, 1)]
-    [DataRow("(?P<n", 4, 5)]
-    [DataRow(")(?P<n>a)", 1, 1)]
-    [DataRow("(?P<a>(?P<b>", 9, 11)]
-    public void PatternOffset_CountsEachPythonNamedGroupBeforeTheOffset(string pattern, int offset, int expected)
-    {
-        Assert.AreEqual(expected, FdRegexErrorText.PatternOffset(pattern, offset));
-    }
-
-    [TestMethod]
-    public void Describe_NullArguments_Throw()
-    {
-        Assert.ThrowsExactly<ArgumentNullException>(() => FdRegexErrorText.Describe(null!, ParseError("(")));
-        Assert.ThrowsExactly<ArgumentNullException>(() => FdRegexErrorText.Describe("(", null!));
+        Assert.IsNull(Describe(pattern));
     }
 
     [TestMethod]
@@ -152,6 +101,37 @@ public sealed class FdRegexErrorTextTests
     public void LastUnclosedGroup_SkipsEscapesAndClasses(string pattern, int expected)
     {
         Assert.AreEqual(expected, FdRegexErrorText.LastUnclosedGroup(pattern));
+    }
+
+    [TestMethod]
+    public void Describe_NullArguments_Throw()
+    {
+        Assert.ThrowsExactly<ArgumentNullException>(() => FdRegexErrorText.Describe(null!, RegexParseError.Unknown, 0));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FdRegexErrorText.Describe(null!, new RegexSyntaxException("x", [new Range(0, 1)])));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FdRegexErrorText.Describe("(", (RegexSyntaxException)null!));
+    }
+
+    // Measured with the pinned fd 10.5.2 on Windows.
+    [TestMethod]
+    public void Describe_ARefusalWithTwoSpans_WritesACaretUnderEach()
+    {
+        RegexSyntaxException refusal = new("duplicate capture group name", [new Range(3, 5), new Range(11, 13)]);
+
+        string expected = $"[fd error]: regex parse error:\n    (?<ab>x)(?<ab>y)\n       ^^      ^^\nerror: duplicate capture group name\n\n{FdRegexErrorText.Note}\n";
+        Assert.AreEqual(expected, FdRegexErrorText.Describe("(?<ab>x)(?<ab>y)", refusal));
+    }
+
+    /// <summary>fd's text for the error .NET raises for <paramref name="pattern"/>, its offset moved past each <c>(?P&lt;</c> rewritten to <c>(?&lt;</c>.</summary>
+    private static string? Describe(string pattern)
+    {
+        RegexParseException error = ParseError(pattern);
+        int offset = error.Offset;
+        for (int found = pattern.IndexOf("(?P<", StringComparison.Ordinal); found >= 0 && found - (offset - error.Offset) < error.Offset; found = pattern.IndexOf("(?P<", found + 4, StringComparison.Ordinal))
+        {
+            offset++;
+        }
+
+        return FdRegexErrorText.Describe(pattern, error.Error, offset);
     }
 
     private static RegexParseException ParseError(string pattern) =>
