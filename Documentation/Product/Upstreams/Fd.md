@@ -1,0 +1,57 @@
+# fd (`snip find`)
+
+Upstream: <https://github.com/sharkdp/fd>, pinned at v10.5.2 in `UpstreamVersions.json`.
+
+## Licence
+
+fd is dual-licensed, `MIT OR Apache-2.0`, confirmed at tag v10.5.2 on 2026-12-16 from:
+
+- `LICENSE-MIT`: "Copyright (c) 2017-present The fd developers".
+- `LICENSE-APACHE`: Apache License 2.0, "Copyright 2017-2020 fd developers".
+- `Cargo.toml`: `license = "MIT OR Apache-2.0"`.
+- `README.md`, "License": "distributed under the terms of both the MIT License and the Apache
+  License 2.0".
+
+The repository root has no `NOTICE` file at that tag. GitHub's detection names only Apache-2.0.
+
+Snip takes fd under the MIT licence, the same licence as Snip's own code. The attribution this
+requires is in `Original/Fd/Snip.Fd.UnitLibrary/CLAUDE.md`.
+
+## How the port is made
+
+**The port may read fd's source** and translate it to C#. ADR-0003 asks for the licence to be
+confirmed first, and it is, above; the MIT licence allows a derived work that keeps its copyright
+and permission notice. The fd 10.5.2 binary, not the source, decides what the correct output and
+exit codes are (ADR-0002).
+
+## Options of the first slice
+
+Measured on 2026-12-16 with the pinned fd 10.5.2 release (`fd.exe`, Windows x64, from the cache
+`Get-UpstreamBinaries.ps1` fills), output to a pipe, on a git repository holding `src/main.rs`,
+`src/sub/lib.rs`, `docs/readme.md`, `data.json`, `.env`, `.hidden/secret.rs`, `ignored/skip.rs` and
+a `.gitignore` of `ignored/`. fd prints results in walk order, which is not stable; the lists below
+are sorted. The run inherited `MSYSTEM` from Git Bash, so fd printed `/` as the separator on
+Windows (fd uses `\` there otherwise); on Linux and macOS it is always `/`.
+
+With no option, fd prints every entry below the current directory, relative and without a `./`
+prefix, directories with a trailing `/`, leaving out hidden entries and those a `.gitignore`
+ignores, and exits 0.
+
+| Option | fd 10.5.2 behaviour | Exit codes |
+|---|---|---|
+| pattern | A regular expression matched against the file name (not the path): `main` gives `src/main.rs`; `^lib\.rs$` gives `src/sub/lib.rs`. Smart case. | 0 with or without a match (`zzz` prints nothing, exits 0). An invalid regex (`(`) prints `[fd error]: regex parse error:` and the parser's message, with a note suggesting `--fixed-strings`, `--exact` or `--glob`, to stderr: exit 1. |
+| `-e` | Only files with that extension: `-e rs` gives the two `.rs` files. A leading dot and case are ignored (`-e .RS` gives the same). Directories are left out. | 0 |
+| `-t` | Only entries of that type: `-t f` files, `-t d` directories (with trailing `/`). Takes `file`, `directory`, `symlink`, `block-device`, `char-device`, `executable`, `empty`, `socket`, `pipe` and their one-letter forms. | 0. An unknown type (`-t q`) prints clap's `error: invalid value 'q' for '--type <filetype>'` with the possible values: exit 2. |
+| `-H` | Hidden entries too: adds `.env`, `.gitignore`, `.hidden/`, `.hidden/secret.rs` and the whole `.git/` directory. Ignored entries stay out. | 0 |
+| `-I` | Entries a `.gitignore` ignores too: adds `ignored/` and `ignored/skip.rs`. Hidden entries stay out. | 0 |
+| `-d` | Descend at most that many levels: `-d 1` gives `data.json`, `docs/`, `src/`. | 0. A non-number (`-d x`) prints `error: invalid value 'x' for '--max-depth <depth>': invalid digit found in string`: exit 2. |
+| `-a` | Absolute paths: `-a main` gives `<fixture>/src/main.rs` from the drive root. | 0 |
+| `-0` | Each result ends in NUL instead of a newline; and, as with `-x`, the results keep the `./` prefix: `-0 -e md` writes `./docs/readme.md` then NUL. | 0 |
+| `-g` | The pattern is a glob matched against the whole file name: `-g '*.rs'` gives the `.rs` files; `-g main` matches nothing (`main.rs` is not `main`). | 0 |
+| `-x` | Runs the command once per result, in parallel, with the path (with its `./` prefix) appended when no `{}` placeholder is given: `-e md -x cmd /c echo X` prints `X ./docs/readme.md`. Output order across results is not stable. | 0 when every command exits 0; 1 when any command fails (`-x cmd /c exit 3` exits 1, not 3). |
+
+Errors common to every option: an unknown option (`--nope`) prints clap's
+`error: unexpected argument '--nope' found`, a tip naming a similar option and the usage line:
+exit 2. A search path that is not a directory prints
+`[fd error]: Search path "nosuchdir" is not a directory.` and, when no path is left,
+`[fd error]: No valid search paths given.`: exit 1.
