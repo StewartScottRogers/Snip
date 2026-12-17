@@ -32,3 +32,4 @@ CRAP at most 30. Run `Measure-CodeQuality.ps1` and close each gap it reports for
 ## Log
 
 - 2026-12-16: Created.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: c73dfc7b.
