@@ -1,4 +1,4 @@
-# ADR-0052: bat's options are a hand-written model of clap, measured against bat 0.27.0
+# ADR-0060: bat's options are a hand-written model of clap, measured against bat 0.27.0
 
 - Status: Accepted
 - Date: 2026-12-17
