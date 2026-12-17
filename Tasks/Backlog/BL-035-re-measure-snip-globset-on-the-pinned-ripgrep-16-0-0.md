@@ -1,5 +1,5 @@
 ---
-id: BL-028
+id: BL-035
 title: Re-measure Snip.Globset on the pinned ripgrep 16.0.0
 priority: High
 assignee: Claude
@@ -11,7 +11,7 @@ requirement: none
 created: 2026-12-16
 completed:
 ---
-# BL-028 — Re-measure Snip.Globset on the pinned ripgrep 16.0.0
+# BL-035 — Re-measure Snip.Globset on the pinned ripgrep 16.0.0
 
 ## Goal
 
