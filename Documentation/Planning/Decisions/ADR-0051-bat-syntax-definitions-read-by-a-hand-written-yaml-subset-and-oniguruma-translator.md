@@ -1,4 +1,4 @@
-# ADR-0049: bat's syntax definitions are read by a hand-written YAML subset reader and an Oniguruma-to-.NET pattern translator
+# ADR-0051: bat's syntax definitions are read by a hand-written YAML subset reader and an Oniguruma-to-.NET pattern translator
 
 - Status: Accepted
 - Date: 2026-12-17

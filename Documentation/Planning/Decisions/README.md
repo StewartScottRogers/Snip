@@ -63,4 +63,4 @@ as one line.
 | [0048](ADR-0048-bat-bundled-asset-licences-are-read-from-licence-files-and-readmes-and-in-tree-files-follow-their-source.md) | bat's bundled asset licences are read from licence files and READMEs, and in-tree files follow their source | Accepted | 2026-12-17 |
 | [0049](ADR-0049-fzf-filter-ranks-by-the-backtraced-match-and-reads-whole-input.md) | fzf's filter ranks by the backtraced match and reads the whole input first | Accepted | 2026-12-17 |
 | [0050](ADR-0050-bat-decorations-are-a-per-input-printer-over-measured-layout.md) | bat's decorations are a per-input printer over measured layout | Accepted | 2026-12-17 |
-| [0049](ADR-0049-bat-syntax-definitions-read-by-a-hand-written-yaml-subset-and-oniguruma-translator.md) | bat's syntax definitions are read by a hand-written YAML subset reader and an Oniguruma-to-.NET pattern translator | Accepted | 2026-12-17 |
+| [0051](ADR-0051-bat-syntax-definitions-read-by-a-hand-written-yaml-subset-and-oniguruma-translator.md) | bat's syntax definitions are read by a hand-written YAML subset reader and an Oniguruma-to-.NET pattern translator | Accepted | 2026-12-17 |
