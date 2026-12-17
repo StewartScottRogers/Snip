@@ -1,4 +1,4 @@
-# ADR-0033 — snip search reads -P (PCRE2) patterns with .NET's regular expressions
+# ADR-0034 — snip search reads -P (PCRE2) patterns with .NET's regular expressions
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

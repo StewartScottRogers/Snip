@@ -7,7 +7,7 @@ namespace Snip.Ripgrep.Matcher;
 /// <summary>
 /// ripgrep's matcher, built from its patterns and search options: each pattern wrapped as <c>(?:...)</c>
 /// and joined with <c>|</c>, read in the regex crate's syntax through <see cref="RustRegexTranslator"/>
-/// (or as PCRE2 syntax under <c>-P</c>, ADR-0033), then compiled as one .NET regular expression.
+/// (or as PCRE2 syntax under <c>-P</c>, ADR-0034), then compiled as one .NET regular expression.
 /// Line by line, the caller passes each line without its terminator; under <c>-U</c> it passes the whole text.
 /// </summary>
 public sealed class RipgrepMatcher

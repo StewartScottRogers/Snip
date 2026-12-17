@@ -28,7 +28,7 @@ Uses Snip.RustRegex (BL-057) for the default engine's syntax and its parse error
 
 ## Notes
 
-- Plan: `RipgrepMatcher.Build(MatcherOptions)` joins the patterns as rg shows them (`(?:p1)|(?:p2)`, -F escaped like the regex crate's `escape`), translates them through `RustRegexTranslator` (or passes them to .NET as they are under -P, ADR-0033), wraps them for -x (which wins over -w) or -w (half word boundaries, rg 14+), and `ExpressionRewriter` rewrites `^`, `$` and `.` for --crlf and --null-data and the Perl classes for --no-unicode. `FindMatches` gives each match; `SelectsLine` applies -v. `PatternFile.ReadPatterns` reads -f (one pattern a line, CRLF trimmed). `SmartCase` follows rg's rule (a literal and no uppercase literal; `\x41` counts as `A`). Line by line the caller passes each line without its terminator; under -U the whole text.
+- Plan: `RipgrepMatcher.Build(MatcherOptions)` joins the patterns as rg shows them (`(?:p1)|(?:p2)`, -F escaped like the regex crate's `escape`), translates them through `RustRegexTranslator` (or passes them to .NET as they are under -P, ADR-0034), wraps them for -x (which wins over -w) or -w (half word boundaries, rg 14+), and `ExpressionRewriter` rewrites `^`, `$` and `.` for --crlf and --null-data and the Perl classes for --no-unicode. `FindMatches` gives each match; `SelectsLine` applies -v. `PatternFile.ReadPatterns` reads -f (one pattern a line, CRLF trimmed). `SmartCase` follows rg's rule (a literal and no uppercase literal; `\x41` counts as `A`). Line by line the caller passes each line without its terminator; under -U the whole text.
 - Every expected match and error text in the tests was measured with rg 16.0.0 (`rg -o -b`), including `(` -> `(?:()` with the caret under the outer group.
 - Decided: an empty -e pattern matches every position; no patterns matches nothing (rg -f on an empty file exits 1).
 - Quality: Measure-CodeQuality.ps1 -Library Snip.Ripgrep.Matcher.UnitLibrary reports 0 failing members; 133 unit tests.
@@ -40,4 +40,4 @@ Uses Snip.RustRegex (BL-057) for the default engine's syntax and its parse error
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 06ac4dcd 97ffe767 5970ef41.
-- 2026-12-17: Doing -> Done. Snip.Ripgrep.Matcher builds rg's matcher from every pattern option, with rg's error text; ADR-0033 records -P
+- 2026-12-17: Doing -> Done. Snip.Ripgrep.Matcher builds rg's matcher from every pattern option, with rg's error text; ADR-0034 records -P

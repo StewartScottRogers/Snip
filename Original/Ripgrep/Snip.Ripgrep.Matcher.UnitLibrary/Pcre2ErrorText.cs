@@ -5,7 +5,7 @@ namespace Snip.Ripgrep.Matcher;
 /// <summary>
 /// ripgrep 16.0.0's text for a <c>-P</c> pattern PCRE2 refuses, built from the error .NET raises for the
 /// same joined pattern: PCRE2's reason and offset for the error kinds mapped, else .NET's message and
-/// offset (ADR-0033).
+/// offset (ADR-0034).
 /// </summary>
 internal static class Pcre2ErrorText
 {

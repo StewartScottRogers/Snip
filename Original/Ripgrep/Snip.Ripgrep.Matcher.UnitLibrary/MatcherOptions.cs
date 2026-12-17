@@ -33,6 +33,6 @@ public sealed record MatcherOptions
     /// <summary><c>--crlf</c> or <c>--null-data</c>.</summary>
     public LineTerminator LineTerminator { get; init; }
 
-    /// <summary><c>-P</c>, <c>--pcre2</c>: patterns are in PCRE2 syntax (ADR-0033).</summary>
+    /// <summary><c>-P</c>, <c>--pcre2</c>: patterns are in PCRE2 syntax (ADR-0034).</summary>
     public bool Pcre2 { get; init; }
 }
