@@ -31,3 +31,4 @@ BL-092 built `EntryMetadata` and its formatters as pure functions (ADR-0045) and
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 2dfaf2e8 fb5c7fbd ef28702d.
