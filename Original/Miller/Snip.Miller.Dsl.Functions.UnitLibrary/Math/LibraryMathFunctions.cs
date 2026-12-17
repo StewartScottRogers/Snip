@@ -14,12 +14,12 @@ internal static class LibraryMathFunctions
     private static readonly (string Name, Func<double, double> Function)[] Functions =
     [
         ("acos", Math.Acos),
-        ("acosh", Math.Acosh),
+        ("acosh", GoAcosh.Acosh),
         ("asin", Math.Asin),
         ("asinh", Math.Asinh),
         ("atan", Math.Atan),
         ("atanh", Math.Atanh),
-        ("cbrt", Math.Cbrt),
+        ("cbrt", GoCbrt.Cbrt),
         ("cos", Math.Cos),
         ("cosh", Math.Cosh),
         ("erf", GoErrorFunctions.Erf),

@@ -1,7 +1,7 @@
 namespace Snip.Miller.Dsl.Functions.MathFunctions;
 
 /// <summary>
-/// The Go math functions snip ports (erf, erfc, expm1, log1p): the rows through <see cref="MathCalls"/> were
+/// The Go math functions snip ports (acosh, cbrt, erf, erfc, expm1, log1p, and the log acosh calls): the rows through <see cref="MathCalls"/> were
 /// measured with mlr 6.24.0 to reach each branch; the special cases are Go's documented ones, which mlr's
 /// DSL cannot spell.
 /// </summary>
@@ -19,6 +19,18 @@ public sealed class GoMathPortsTests
     [DataRow("log1p", "-0.7", "float -1.203972804325936")]
     [DataRow("log1p", "-0.2928932188134524755992", "float -0.3465735902799727")]
     [DataRow("log1p", "3", "float 1.3862943611198906")]
+    [DataRow("cbrt", "27", "float 3")]
+    [DataRow("cbrt", "-8", "float -2")]
+    [DataRow("cbrt", "2", "float 1.2599210498948732")]
+    [DataRow("cbrt", "0.001", "float 0.1")]
+    [DataRow("cbrt", "1e-310", "float 0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004641588833612774")]
+    [DataRow("cbrt", "0", "float 0")]
+    [DataRow("acosh", "2", "float 1.3169578969248166")]
+    [DataRow("acosh", "1", "float 0")]
+    [DataRow("acosh", "1.5", "float 0.9624236501192069")]
+    [DataRow("acosh", "3", "float 1.7627471740390859")]
+    [DataRow("acosh", "1e10", "float 23.7189981105004")]
+    [DataRow("acosh", "0.5", "float NaN")]
     public void Call_BranchArguments_GivesMillersAnswer(string name, string arguments, string expected)
     {
         string actual = MathCalls.Evaluate(name, arguments);
@@ -49,6 +61,21 @@ public sealed class GoMathPortsTests
         Assert.IsTrue(double.IsNaN(GoExpm1.Expm1(double.NaN)));
         Assert.AreEqual(double.PositiveInfinity, GoExpm1.Expm1(double.PositiveInfinity));
         Assert.AreEqual(-1.0, GoExpm1.Expm1(double.NegativeInfinity));
+    }
+
+    [TestMethod]
+    public void Cbrt_SpecialCases_GivesGosAnswers()
+    {
+        Assert.IsTrue(double.IsNaN(GoCbrt.Cbrt(double.NaN)));
+        Assert.AreEqual(double.PositiveInfinity, GoCbrt.Cbrt(double.PositiveInfinity));
+        Assert.AreEqual(double.NegativeInfinity, GoCbrt.Cbrt(double.NegativeInfinity));
+    }
+
+    [TestMethod]
+    public void Acosh_SpecialCases_GivesGosAnswers()
+    {
+        Assert.IsTrue(double.IsNaN(GoAcosh.Acosh(double.NaN)));
+        Assert.AreEqual(double.PositiveInfinity, GoAcosh.Acosh(double.PositiveInfinity));
     }
 
     [TestMethod]
