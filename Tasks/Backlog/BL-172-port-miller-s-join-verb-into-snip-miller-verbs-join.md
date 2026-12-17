@@ -18,7 +18,7 @@ Snip.Miller.Verbs.Join implements join, paired and unpaired (--np, --ul, --ur), 
 
 ## Context
 
-Miller is BSD-2-Clause (Documentation/Product/Upstreams/Miller.md, BL-027), so its Go source at tag v6.24.0 may be read and translated; the pinned mlr 6.24.0 binary decides the right answer (ADR-0002): measure before pinning output. BCL only. ADR-0074 lays out the parts. Translate the join files of pkg/transformers. The left file (-f, with -i, --prepipe and the left-file format flags) is read through an injected record source (ADR-0074), so this library references only Snip.Miller.Records. Flags: every one mlr help verb join lists. Measure output order for unsorted and sorted modes with the pinned binary before pinning it.
+Miller is BSD-2-Clause (Documentation/Product/Upstreams/Miller.md, BL-027), so its Go source at tag v6.24.0 may be read and translated; the pinned mlr 6.24.0 binary decides the right answer (ADR-0002): measure before pinning output. BCL only. ADR-0075 lays out the parts. Translate the join files of pkg/transformers. The left file (-f, with -i, --prepipe and the left-file format flags) is read through an injected record source (ADR-0075), so this library references only Snip.Miller.Records. Flags: every one mlr help verb join lists. Measure output order for unsorted and sorted modes with the pinned binary before pinning it.
 
 ## Acceptance criteria
 
