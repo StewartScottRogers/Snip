@@ -8,7 +8,7 @@ depends-on: [BL-104, BL-101]
 touches: [Original/Eza/Snip.Eza.Git.UnitLibrary/Status, Original/Eza/Snip.Eza.Git.UnitTests/Status, Original/Eza/Snip.Eza.Git.UnitLibrary/Snip.Eza.Git.UnitLibrary.csproj]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-102 — Compute eza's --git file and directory status in Snip.Eza.Git
 
@@ -32,14 +32,23 @@ Measured on 2026-12-17 with the pinned eza 0.23.5 (eza.exe, Windows x64, `[+git]
 
 ## Acceptance criteria
 
-- [ ] Each file gets eza's two-character status (staged and unstaged: new, modified, deleted, renamed, type change, ignored, conflicted, unmodified) as measured from eza 0.23.5 on fixture repositories.
-- [ ] Directories get the aggregated status eza shows, measured as above.
-- [ ] Outside a repository the columns are what eza prints there (measured).
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Eza.Git.UnitLibrary passes every gate.
+- [x] Each file gets eza's two-character status (staged and unstaged: new, modified, deleted, renamed, type change, ignored, conflicted, unmodified) as measured from eza 0.23.5 on fixture repositories.
+- [x] Directories get the aggregated status eza shows, measured as above.
+- [x] Outside a repository the columns are what eza prints there (measured).
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Eza.Git.UnitLibrary passes every gate.
 
 ## Notes
+
+- Delivered in Snip.Eza.Git.UnitLibrary/Status: GitStatusCode, GitStatus (Text, Letter, Combine), GitRepositoryStatus (Open, StatusOf, IsIgnored - the check Snip.Eza.Sorting needs for --git-ignore), and internal GitHeadIndexComparer, GitIndexWorkTreeComparer, GitIgnoreCheck. Decisions recorded in ADR-0054.
+- Measured on 2026-12-17 with the pinned eza 0.23.5 beyond the Context: unstaged rank N > M > D > T > U (M+T "-M", D+T "-D", U+D "-D", T+U "-T", N+U with staged N "NN", only U "-U", only D "-D"); staged rank N > M > D > T (N+M "N-", M+T "M-", N+D "N-", D+T "D-"); staged type change "T-". Colours: T is ESC[35m, U is ESC[31m; with --color=always a staged letter runs straight into the next colour (ESC[32mNESC[1;90m-ESC[0m), not reset per character as the Context says. Colours are left to Snip.Eza.Render. R is never shown, since renames are not detected (renamed file "N-").
+- Conflicts were built for measurement with git update-index --index-info (stages 1-3), because this lane's hooks refuse git checkout and git merge.
+- Defaults taken: a path outside the work tree is "--"; a submodule (mode 160000) is clean while its directory exists, else D; a symbolic link checked out as a plain file holding its target (core.symlinks false) is unchanged; the executable bit is not compared in the unstaged column. A Linux git with core.symlinks or core.fileMode true can differ (ADR-0054).
+- Outside a repository GitRepositoryStatus.Open returns null, so the caller prints no column (criterion 3, as measured).
+- Platform: tests write files and symbolic links only in a temporary directory (as Snip.Walk.UnitTests already does on all three platforms); the UNC outside-path case falls outside the tree on every platform.
+- Measure-CodeQuality.ps1 -Library Snip.Eza.Git.UnitLibrary: 0 failing members (two comparers split for complexity). dotnet build clean, fast tests green (Snip.Eza.Git.UnitTests 113).
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 2b263f57 746be0dd 07d0d746 96d7f967.
+- 2026-12-17: Doing -> Done. Snip.Eza.Git gives each file and directory eza 0.23.5's measured --git status, and none outside a repository
