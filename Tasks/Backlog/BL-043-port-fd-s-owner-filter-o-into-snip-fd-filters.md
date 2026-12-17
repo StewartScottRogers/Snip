@@ -19,7 +19,7 @@ Snip.Fd.Filters decides fd's `-o`/`--owner` filter (`user`, `:group`, `user:grou
 
 fd 10.5.2's `--owner` is Unix-only; measure it with the pinned release on Linux or macOS before pinning
 behaviour. BL-007 built the filter library: add the owner's uid and gid to `FilterEntry`, an
-`OwnerFilter`, and one check in `EntryFilter` (ADR-0016). Resolving user and group names needs the
+`OwnerFilter`, and one check in `EntryFilter` (ADR-0018). Resolving user and group names needs the
 platform's lookup, BCL only.
 
 ## Acceptance criteria

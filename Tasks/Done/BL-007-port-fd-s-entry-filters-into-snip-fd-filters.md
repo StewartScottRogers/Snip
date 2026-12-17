@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: feature
 depends-on: [BL-001]
-touches: [Snip.Fd.Filters.UnitLibrary, Snip.Fd.Filters.UnitTests, Documentation/Planning/Decisions/ADR-0016-fd-filters-over-a-filter-entry.md]
+touches: [Snip.Fd.Filters.UnitLibrary, Snip.Fd.Filters.UnitTests, Documentation/Planning/Decisions/ADR-0018-fd-filters-over-a-filter-entry.md]
 requirement: none
 created: 2026-12-16
 completed: 2026-12-16
@@ -35,14 +35,14 @@ Behaviour: Documentation/Product/Upstreams/Fd.md (BL-001). Regex over System.Tex
     (`-H -e rs` leaves out `.rs`), and matches directories (`dir.rs/`).
   - `-t`: `e` alone gives empty files and empty directories, `e`+`f` only empty files, `x` only
     executable files. On Windows fd counts `README` and `ABC` (no extension) executable but not `a.d`;
-    deciding that is the command's job (ADR-0016).
+    deciding that is the command's job (ADR-0018).
   - `-S`: `+` at least, `-` at most, none exactly; units `b`, `k`/`kb`, `ki`/`kib`... case-insensitive;
     only files pass. `1x`, `+1.5k`, `2000` exit 2 with clap's `'<v>' is not a valid size constraint`.
   - Times: durations `2d`, `1 day`, `2days`, `1 d`, `1w 2d`, `1h30min`, `1y` work; `3M`, `1D`, `10`
     fail. Dates `YYYY-MM-DD` (midnight local), `... HH:MM`, `HH:MM:SS(.f)`, `T` separator, `Z` or an
     offset, `@unix`; `2020-6-16` and `... 1:00:00` fail. A failure exits 1 with
     `[fd error]: '<v>' is not a valid date or duration. See 'fd --help'.` Comparisons are strict.
-- Decisions in ADR-0016 (Decided by Claude under Stewart's delegation): filters judge a `FilterEntry`
+- Decisions in ADR-0018 (Decided by Claude under Stewart's delegation): filters judge a `FilterEntry`
   record, regexes use `RegexOptions.NonBacktracking`, plain static `Regex` fields instead of
   `[GeneratedRegex]` (its generated code failed the coverage gate on the first measurement).
 - Sensible defaults taken: `-F` (fixed strings) added beside regex and glob since it is one line;

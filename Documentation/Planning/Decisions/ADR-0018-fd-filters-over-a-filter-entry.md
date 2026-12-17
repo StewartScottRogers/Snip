@@ -1,4 +1,4 @@
-# ADR-0016 — fd's entry filters judge a described entry, with regular expressions on the non-backtracking engine
+# ADR-0018 — fd's entry filters judge a described entry, with regular expressions on the non-backtracking engine
 
 - **Status:** Accepted
 - **Date:** 2026-12-16
