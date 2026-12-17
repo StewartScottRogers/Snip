@@ -29,7 +29,12 @@ Miller is BSD-2-Clause (Documentation/Product/Upstreams/Miller.md, BL-027), so i
 
 ## Notes
 
+- 2026-12-17 (lane 2): Sized before any code. The pinned mlr 6.24.0 lists 266 functions in 12 classes (arithmetic 24, boolean 16, collections 18, conversion 17, hashing 4, higher-order 7, math 38, stats 22, string 35, system 7, time 36, typing 42; there is no separate bit class and no crc32). That is far beyond one run at 100% coverage with measured expectations, so, as Context allows, it is split by function class: BL-188 (contract, 266-name table with arity, error messages, seams, one registrar file per class folder), BL-189 arithmetic, BL-190 boolean, BL-191 collections, BL-192 conversion, BL-193 hashing and system, BL-194 higher-order, BL-195 math, BL-196 stats, BL-197 string, BL-198 typing, BL-199 UTC and duration time, BL-200 local-time and time-zone, and BL-201 the remainder (all 266 implemented, the whole library's gates, BL-174's criteria). Class tasks touch only their own folders so they run in parallel after BL-188. Measured: unknown name gives `mlr: function name not found: nosuch` (exit 1); wrong count gives `mlr: function strlen invoked with 2 arguments; expected 1`; the Windows binary answers `(error)` to `strftime_local(0,"%Y","Asia/Tokyo")` (no zone database). BL-175 and BL-176 now depend on the new IDs instead of BL-174.
+
+- 2026-12-17 (lane 2): Renumbered on rebase: another lane had taken BL-179..BL-187 for BL-168's split, so this split is BL-188..BL-201 (BL-188 contract, BL-189..BL-200 classes, BL-201 remainder).
+
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: 7278b954 f300f932 e61db092 73618814.
+- 2026-12-17: Doing -> Deferred. Split into BL-188, BL-189, BL-190, BL-191, BL-192, BL-193, BL-194, BL-195, BL-196, BL-197, BL-198, BL-199, BL-200, BL-201
