@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Snip.RustRegex;
 
 namespace Snip.Ripgrep.Matcher;
 
@@ -25,16 +26,25 @@ public sealed class RegexErrorTextTests
         Assert.AreEqual($"rg: regex parse error:\n    {joined}\n{expected}\n", text);
     }
 
+    /// <summary>Each expected text was measured with ripgrep 16.0.0: <c>rg -e PATTERN file</c>.</summary>
     [TestMethod]
-    [DataRow("(?:(a)", 0)]
-    [DataRow("a(\\)[)](", 7)]
-    [DataRow("a[", 0)]
-    [DataRow("a)(", 2)]
-    [DataRow("(?:a)", 0)]
-    public void LastUnclosedGroup_Pattern_FindsTheInnermostOpenGroup(string pattern, int expected)
+    [DataRow("(?:a\\)", "    ^\nerror: unclosed group")]
+    [DataRow("(?:(?)", "        ^\nerror: repetition operator missing expression")]
+    [DataRow("(?:\\p{Foo})", "       ^^^^^^^\nerror: Unicode property not found")]
+    [DataRow("(?:(?<1a>a))", "          ^\nerror: invalid capture group character")]
+    [DataRow("(?:(?<>a))", "          ^\nerror: empty capture group name")]
+    [DataRow("(?:(?<n)", "           ^\nerror: invalid capture group character")]
+    [DataRow("(?:(?P<n)", "            ^\nerror: invalid capture group character")]
+    [DataRow("(?:(?<a-b>x))", "           ^\nerror: invalid capture group character")]
+    [DataRow("(?:a(?<0>x))", "           ^\nerror: invalid capture group character")]
+    public void Describe_PatternDotNetRefuses_WritesRipgrepsText(string joined, string expected)
     {
-        int index = RegexErrorText.LastUnclosedGroup(pattern);
+        TranslationBuffer translated = RustRegexTranslator.Translate(joined);
+        RegexParseException exception = Assert.ThrowsExactly<RegexParseException>(() => new Regex(translated.ToString()));
+        int offset = translated.PatternOffset(exception.Offset, joined.Length);
 
-        Assert.AreEqual(expected, index);
+        string text = RegexErrorText.Describe(joined, exception.Error, offset, exception.Message);
+
+        Assert.AreEqual($"rg: regex parse error:\n    {joined}\n{expected}\n", text);
     }
 }
