@@ -14,7 +14,7 @@ public static class CommonOptions
 
     /// <summary>
     /// <c>QUOTING_CHOICES</c> (cli.py line 29): every <c>csv.QUOTE_*</c> constant, sorted. CPython 3.14's
-    /// <c>csv</c> has six, <c>QUOTE_MINIMAL</c> (0) to <c>QUOTE_NOTNULL</c> (5) (ADR-0080).
+    /// <c>csv</c> has six, <c>QUOTE_MINIMAL</c> (0) to <c>QUOTE_NOTNULL</c> (5) (ADR-0083).
     /// </summary>
     public static IReadOnlyList<object> QuotingChoices { get; } =
         [new BigInteger(0), new BigInteger(1), new BigInteger(2), new BigInteger(3), new BigInteger(4), new BigInteger(5)];

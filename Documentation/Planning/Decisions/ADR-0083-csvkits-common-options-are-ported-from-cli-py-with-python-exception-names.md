@@ -1,4 +1,4 @@
-# ADR-0080 — csvkit's common options are ported from cli.py, with Python's exception names and CPython 3.14's quoting choices
+# ADR-0083 — csvkit's common options are ported from cli.py, with Python's exception names and CPython 3.14's quoting choices
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

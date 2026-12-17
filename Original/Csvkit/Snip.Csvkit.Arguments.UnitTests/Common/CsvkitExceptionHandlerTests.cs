@@ -7,7 +7,7 @@ namespace Snip.Csvkit.Arguments.UnitTests.Common;
 /// <summary>
 /// Pins csvkit 2.2.0's <c>_install_exception_handler</c> (<c>csvkit/cli.py</c> lines 332-350): the
 /// <c>'&lt;Type&gt;: &lt;message&gt;'</c> line, the <c>UnicodeDecodeError</c> hint naming the encoding, and
-/// exit status 1; and the traceback's last line <c>-v</c> keeps (ADR-0080).
+/// exit status 1; and the traceback's last line <c>-v</c> keeps (ADR-0083).
 /// </summary>
 [TestClass]
 public sealed class CsvkitExceptionHandlerTests

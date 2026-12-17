@@ -30,7 +30,7 @@ public static class CsvkitExceptionHandler
     /// The handler's text: without <c>-v</c>, the encoding hint for a <c>UnicodeDecodeError</c> and
     /// <c>&lt;Type&gt;: &lt;message&gt;</c> for any other, the type's unqualified <c>__name__</c>. With
     /// <c>-v</c>, the last line of Python's traceback: the qualified type, then <c>: &lt;message&gt;</c>
-    /// unless the message is empty (ADR-0080).
+    /// unless the message is empty (ADR-0083).
     /// </summary>
     /// <param name="error">The exception the tool raised.</param>
     /// <param name="verbose">Whether <c>-v</c>/<c>--verbose</c> was given.</param>

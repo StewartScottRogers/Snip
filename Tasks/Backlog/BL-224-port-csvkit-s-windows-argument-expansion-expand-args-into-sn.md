@@ -19,7 +19,7 @@ On Windows, every csvkit tool expands its arguments as csvkit 2.2.0's `_expand_a
 
 ## Context
 
-csvkit/cli.py lines 83-84 and 593-611 (`CSVKitUtility.__init__` calls `_expand_args` when `os.name == 'nt'`): for each argument, `os.path.expanduser`, `os.path.expandvars` (ntpath: `$var`, `${var}`, `%var%`, `'...'` left literal), then `glob(arg, recursive=True)` (CPython 3.14 `Lib/glob.py`: `*`, `?`, `[...]`, `**`, hidden names matched only by a pattern starting with `.`), replaced by the matches or kept as given; a `re.error` counts as no match. Left out of BL-143 because it needs Python's glob ported over a file-system seam; see ADR-0080. Oracle and licences: ADR-0066, ADR-0077 (CPython 3.14.11, PSF). Lands beside BL-143's `Common/` code in its own `Common/WindowsArgumentExpansion` folders, with the file system behind a seam so unit tests use a fake.
+csvkit/cli.py lines 83-84 and 593-611 (`CSVKitUtility.__init__` calls `_expand_args` when `os.name == 'nt'`): for each argument, `os.path.expanduser`, `os.path.expandvars` (ntpath: `$var`, `${var}`, `%var%`, `'...'` left literal), then `glob(arg, recursive=True)` (CPython 3.14 `Lib/glob.py`: `*`, `?`, `[...]`, `**`, hidden names matched only by a pattern starting with `.`), replaced by the matches or kept as given; a `re.error` counts as no match. Left out of BL-143 because it needs Python's glob ported over a file-system seam; see ADR-0083. Oracle and licences: ADR-0066, ADR-0077 (CPython 3.14.11, PSF). Lands beside BL-143's `Common/` code in its own `Common/WindowsArgumentExpansion` folders, with the file system behind a seam so unit tests use a fake.
 
 ## Acceptance criteria
 
