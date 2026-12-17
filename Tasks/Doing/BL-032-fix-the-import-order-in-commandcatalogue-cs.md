@@ -30,3 +30,4 @@ It reports `CommandCatalogue.cs(1,1): error IMPORTS: Fix imports ordering`. The 
 ## Log
 
 - 2026-12-16: Created.
+- 2026-12-16: Backlog -> Doing. Criteria at claim: 43f426e7 3d836d5e.
