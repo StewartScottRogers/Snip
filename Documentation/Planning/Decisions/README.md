@@ -64,3 +64,4 @@ as one line.
 | [0049](ADR-0049-fzf-filter-ranks-by-the-backtraced-match-and-reads-whole-input.md) | fzf's filter ranks by the backtraced match and reads the whole input first | Accepted | 2026-12-17 |
 | [0050](ADR-0050-bat-decorations-are-a-per-input-printer-over-measured-layout.md) | bat's decorations are a per-input printer over measured layout | Accepted | 2026-12-17 |
 | [0051](ADR-0051-bat-syntax-definitions-read-by-a-hand-written-yaml-subset-and-oniguruma-translator.md) | bat's syntax definitions are read by a hand-written YAML subset reader and an Oniguruma-to-.NET pattern translator | Accepted | 2026-12-17 |
+| [0049](ADR-0049-bat-8-bit-colour-is-an-independent-approximation-of-ansi-colours.md) | bat's 8-bit colour is an independent approximation, because the ansi_colours crate bat uses is LGPL | Accepted | 2026-12-17 |
