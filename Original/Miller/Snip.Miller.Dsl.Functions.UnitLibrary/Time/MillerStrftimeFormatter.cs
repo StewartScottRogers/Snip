@@ -41,7 +41,6 @@ internal static class MillerStrftimeFormatter
         ['n'] = _ => "\n",
         ['p'] = time => time.Hour < 12 ? "AM" : "PM",
         ['S'] = time => Pad(time.Second, 2),
-        ['s'] = time => time.EpochSeconds.ToString(CultureInfo.InvariantCulture),
         ['t'] = _ => "\t",
         ['U'] = time => Pad((time.DayOfYear - 1 + 7 - time.DayOfWeek) / 7, 2),
         ['u'] = time => time.DayOfWeek == 0 ? "7" : time.DayOfWeek.ToString(CultureInfo.InvariantCulture),
@@ -50,25 +49,37 @@ internal static class MillerStrftimeFormatter
         ['w'] = time => time.DayOfWeek.ToString(CultureInfo.InvariantCulture),
         ['Y'] = time => Pad(time.Year, 4),
         ['y'] = time => Pad(Math.Abs(time.Year) % 100, 2),
-        ['Z'] = _ => "UTC",
-        ['z'] = _ => "+0000",
         ['%'] = _ => "%",
-        ['c'] = time => Expand(time, "%a %b %e %H:%M:%S %Y"),
-        ['D'] = time => Expand(time, "%m/%d/%y"),
-        ['F'] = time => Expand(time, "%Y-%m-%d"),
-        ['R'] = time => Expand(time, "%H:%M"),
-        ['r'] = time => Expand(time, "%I:%M:%S %p"),
-        ['T'] = time => Expand(time, "%H:%M:%S"),
-        ['v'] = time => Expand(time, "%e-%b-%Y"),
-        ['X'] = time => Expand(time, "%H:%M:%S"),
-        ['x'] = time => Expand(time, "%m/%d/%y"),
     };
 
-    /// <summary>Formats <paramref name="time"/> with <paramref name="format"/>.</summary>
+    private static readonly Dictionary<char, string> Composites = new()
+    {
+        ['c'] = "%a %b %e %H:%M:%S %Y",
+        ['D'] = "%m/%d/%y",
+        ['F'] = "%Y-%m-%d",
+        ['R'] = "%H:%M",
+        ['r'] = "%I:%M:%S %p",
+        ['T'] = "%H:%M:%S",
+        ['v'] = "%e-%b-%Y",
+        ['X'] = "%H:%M:%S",
+        ['x'] = "%m/%d/%y",
+    };
+
+    /// <summary>Formats the UTC instant <paramref name="time"/> with <paramref name="format"/>.</summary>
     /// <param name="time">The instant.</param>
     /// <param name="format">The format: literal text and <c>%</c> letters.</param>
     /// <returns>The text, or <see langword="null"/> when the format has a letter Miller rejects or ends in <c>%</c>.</returns>
-    public static string? Format(MillerUtcTime time, string format)
+    public static string? Format(MillerUtcTime time, string format) => Format(time, format, MillerZoneOffset.Utc);
+
+    /// <summary>
+    /// Formats a wall-clock time in a zone with <paramref name="format"/>: <c>%z</c> and <c>%Z</c> write the
+    /// zone's offset and abbreviation and <c>%s</c> the instant's epoch seconds.
+    /// </summary>
+    /// <param name="time">The wall-clock time's fields.</param>
+    /// <param name="format">The format: literal text and <c>%</c> letters.</param>
+    /// <param name="zone">The zone's offset and abbreviation at that time.</param>
+    /// <returns>The text, or <see langword="null"/> when the format has a letter Miller rejects or ends in <c>%</c>.</returns>
+    public static string? Format(MillerUtcTime time, string format, MillerZoneOffset zone)
     {
         StringBuilder text = new();
         int index = 0;
@@ -81,7 +92,7 @@ internal static class MillerStrftimeFormatter
                 continue;
             }
 
-            index = AppendDirective(text, time, format, index + 1);
+            index = AppendDirective(text, time, zone, format, index + 1);
             if (index < 0)
             {
                 return null;
@@ -108,7 +119,7 @@ internal static class MillerStrftimeFormatter
         return value < 0 ? "-" + digits : digits;
     }
 
-    private static int AppendDirective(StringBuilder text, MillerUtcTime time, string format, int index)
+    private static int AppendDirective(StringBuilder text, MillerUtcTime time, MillerZoneOffset zone, string format, int index)
     {
         if (index >= format.Length)
         {
@@ -122,18 +133,35 @@ internal static class MillerStrftimeFormatter
             return SkipSecondsLetter(format, index + 1);
         }
 
-        if (!Letters.TryGetValue(letter, out Func<MillerUtcTime, string>? write))
+        string? written = ZoneLetter(letter, time, zone) ?? CompositeOrLetter(letter, time, zone);
+        if (written is null)
         {
             return -1;
         }
 
-        text.Append(write(time));
+        text.Append(written);
         return index + 1;
     }
 
-    private static int SkipSecondsLetter(string format, int index) => index < format.Length && format[index] == 'S' ? index + 1 : index;
+    private static string? ZoneLetter(char letter, MillerUtcTime time, MillerZoneOffset zone) => letter switch
+    {
+        's' => unchecked(time.EpochSeconds - zone.OffsetSeconds).ToString(CultureInfo.InvariantCulture),
+        'z' => zone.NumericOffset,
+        'Z' => zone.Abbreviation,
+        _ => null,
+    };
 
-    private static string Expand(MillerUtcTime time, string composite) => Format(time, composite)!;
+    private static string? CompositeOrLetter(char letter, MillerUtcTime time, MillerZoneOffset zone)
+    {
+        if (Composites.TryGetValue(letter, out string? composite))
+        {
+            return Format(time, composite, zone);
+        }
+
+        return Letters.TryGetValue(letter, out Func<MillerUtcTime, string>? write) ? write(time) : null;
+    }
+
+    private static int SkipSecondsLetter(string format, int index) => index < format.Length && format[index] == 'S' ? index + 1 : index;
 
     private static string SpacePad(int value) => value.ToString(CultureInfo.InvariantCulture).PadLeft(2, ' ');
 

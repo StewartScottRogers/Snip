@@ -75,12 +75,12 @@ internal static class GmtTimestampFunctions
     /// <summary><c>gmt2sec(timestamp)</c>: <c>strptime</c> with <c>%Y-%m-%dT%H:%M:%SZ</c>.</summary>
     /// <param name="call">The call.</param>
     /// <returns>The float seconds, or an error.</returns>
-    public static MillerValue GmtToSeconds(MillerFunctionCall call) => TimeParsingFunctions.ParseToSeconds(call.Arguments[0], GmtFormat);
+    public static MillerValue GmtToSeconds(MillerFunctionCall call) => TimeParsingFunctions.ParseToSeconds(call.Arguments[0], GmtFormat, MillerTimeZone.Utc);
 
     /// <summary><c>gmt2nsec(timestamp)</c>: <c>strpntime</c> with <c>%Y-%m-%dT%H:%M:%SZ</c>.</summary>
     /// <param name="call">The call.</param>
     /// <returns>The int nanoseconds, or an error.</returns>
-    public static MillerValue GmtToNanoseconds(MillerFunctionCall call) => TimeParsingFunctions.ParseToNanoseconds(call.Arguments[0], GmtFormat);
+    public static MillerValue GmtToNanoseconds(MillerFunctionCall call) => TimeParsingFunctions.ParseToNanoseconds(call.Arguments[0], GmtFormat, MillerTimeZone.Utc);
 
     /// <summary>Gives the instant a numeric seconds value names.</summary>
     /// <param name="seconds">An int or a float.</param>
@@ -90,10 +90,20 @@ internal static class GmtTimestampFunctions
 
     private static MillerValue FormatDate(MillerUtcTime time) => MillerValue.FromString(MillerStrftimeFormatter.Format(time, "%Y-%m-%d")!);
 
-    private static string FormatGmt(MillerUtcTime time, long places)
+    /// <summary>
+    /// Writes a time as Go's <c>%04d-%02d-%02d?%02d:%02d:%02d</c> with <paramref name="places"/> decimal
+    /// places (0 to 9, clamped) of seconds, truncated.
+    /// </summary>
+    /// <param name="time">The time's fields.</param>
+    /// <param name="places">The decimal places.</param>
+    /// <param name="separator">What goes between the date and the time: <c>T</c> or a space.</param>
+    /// <returns>The timestamp.</returns>
+    internal static string FormatTimestamp(MillerUtcTime time, long places, string separator)
     {
         string year = time.Year < 0 ? "-" + MillerStrftimeFormatter.Pad(-time.Year, 3) : MillerStrftimeFormatter.Pad(time.Year, 4);
         string seconds = places <= 0 ? MillerStrftimeFormatter.Pad(time.Second, 2) : MillerStrftimeFormatter.FractionalSeconds(time, (int)Math.Min(places, 9));
-        return year + MillerStrftimeFormatter.Format(time, "-%m-%dT%H:%M:") + seconds + "Z";
+        return year + MillerStrftimeFormatter.Format(time, "-%m-%d") + separator + MillerStrftimeFormatter.Format(time, "%H:%M:") + seconds;
     }
+
+    private static string FormatGmt(MillerUtcTime time, long places) => FormatTimestamp(time, places, "T") + "Z";
 }

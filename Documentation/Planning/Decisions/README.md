@@ -123,3 +123,4 @@ as one line.
 | [0107](ADR-0107-miller-fmtnum-ports-gos-fmt-verbs-by-hand.md) | Miller's fmtnum ports Go's fmt verbs by hand | Accepted | 2026-12-17 |
 | [0108](ADR-0108-miller-stats-functions-reuse-millers-arithmetic-and-give-error-where-go-panics.md) | Miller's stats functions reuse Miller's arithmetic and give (error) where Go panics | Accepted | 2026-12-17 |
 | [0109](ADR-0109-miller-options-parse-in-two-passes-through-injected-seams.md) | Miller's main flags parse in two passes through injected seams | Accepted | 2026-12-17 |
+| [0109](ADR-0109-miller-local-time-functions-follow-gos-zone-rules-over-timezoneinfo.md) | Miller's local-time functions follow Go's zone rules over TimeZoneInfo | Accepted | 2026-12-17 |

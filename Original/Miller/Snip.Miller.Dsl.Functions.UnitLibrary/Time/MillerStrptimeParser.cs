@@ -58,14 +58,20 @@ internal sealed class MillerStrptimeParser
     private bool twelveHour;
     private int meridiemHours = -1;
     private long offsetSeconds;
+    private bool offsetGiven;
+    private string? zoneName;
 
     private MillerStrptimeParser(string input) => this.input = input;
 
-    /// <summary>Parses <paramref name="input"/> with <paramref name="format"/>.</summary>
+    /// <summary>
+    /// Parses <paramref name="input"/> with <paramref name="format"/> as a wall-clock time in
+    /// <paramref name="zone"/>; an offset the text gives with <c>%z</c> wins over the zone.
+    /// </summary>
     /// <param name="input">The timestamp text.</param>
     /// <param name="format">The format: literal text and <c>%</c> letters.</param>
+    /// <param name="zone">The zone the wall-clock time is in.</param>
     /// <returns>The instant in UTC, or <see langword="null"/> when the text does not match or names no real time.</returns>
-    public static MillerUtcTime? Parse(string input, string format)
+    public static MillerUtcTime? Parse(string input, string format, MillerTimeZone zone)
     {
         MillerStrptimeParser parser = new(input);
         if (!parser.Match(format) || parser.position != input.Length)
@@ -73,7 +79,10 @@ internal sealed class MillerStrptimeParser
             return null;
         }
 
-        return parser.Resolve();
+        MillerUtcTime? resolved = parser.Resolve();
+        return resolved is MillerUtcTime wall && !parser.offsetGiven
+            ? MillerUtcTime.FromEpochSeconds(zone.WallToEpochSeconds(wall.EpochSeconds, parser.zoneName), wall.Nanosecond)
+            : resolved;
     }
 
     private bool Match(string format)
@@ -284,6 +293,7 @@ internal sealed class MillerStrptimeParser
         int minutes = int.Parse(this.input.AsSpan(this.position + 3, 2), System.Globalization.CultureInfo.InvariantCulture);
         long magnitude = (hours * 3600L) + (minutes * 60L);
         this.offsetSeconds = sign == '-' ? -magnitude : magnitude;
+        this.offsetGiven = true;
         this.position += 5;
         return true;
     }
@@ -296,6 +306,7 @@ internal sealed class MillerStrptimeParser
             this.position++;
         }
 
+        this.zoneName = this.input[start..this.position];
         return this.position > start;
     }
 
