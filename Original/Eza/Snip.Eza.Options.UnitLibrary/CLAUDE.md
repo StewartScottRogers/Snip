@@ -1,7 +1,7 @@
 # Snip.Eza.Options.UnitLibrary
 
 eza 0.23.5's command line: every option, eza's argument-parser errors (exit 2), strict mode (exit 3)
-and the environment variables eza reads. Part of the eza port behind `snip list` (ADR-0041).
+and the environment variables eza reads. Part of the eza port behind `snip list` (ADR-0047).
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 

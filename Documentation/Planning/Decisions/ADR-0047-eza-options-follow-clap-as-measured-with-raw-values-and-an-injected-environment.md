@@ -1,4 +1,4 @@
-# ADR-0041 — eza's options follow its parser as measured, keep values as given and read the environment through an injected lookup
+# ADR-0047 — eza's options follow its parser as measured, keep values as given and read the environment through an injected lookup
 
 - **Status:** Accepted
 - **Date:** 2026-12-17
