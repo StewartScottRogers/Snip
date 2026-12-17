@@ -22,3 +22,4 @@ as one line.
 | [0007](ADR-0007-mcp-tool-mapping.md) | How a Snip command becomes an MCP tool | Accepted | 2026-12-16 |
 | [0008](ADR-0008-differential-harness-runs-child-processes.md) | The differential harness runs both programs as child processes on fresh fixtures | Accepted | 2026-12-16 |
 | [0009](ADR-0009-match-globs-with-a-hand-built-automaton.md) | Match globs on UTF-8 bytes with a hand-built automaton | Accepted | 2026-12-16 |
+| [0008](ADR-0008-snip-mcp-host.md) | How the snip-mcp host is wired | Accepted | 2026-12-16 |

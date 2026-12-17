@@ -54,6 +54,7 @@
   </Folder>
   <Folder Name="/Hosts/Mcp/">
     <Project Path="Hosts/Mcp/Snip.Mcp/Snip.Mcp.csproj" />
+    <Project Path="Hosts/Mcp/Snip.Mcp.IntegrationTests/Snip.Mcp.IntegrationTests.csproj" />
     <Project Path="Hosts/Mcp/Snip.Mcp.Protocol.UnitLibrary/Snip.Mcp.Protocol.UnitLibrary.csproj" />
     <Project Path="Hosts/Mcp/Snip.Mcp.Protocol.UnitTests/Snip.Mcp.Protocol.UnitTests.csproj" />
     <Project Path="Hosts/Mcp/Snip.Mcp.UnitLibrary/Snip.Mcp.UnitLibrary.csproj" />
