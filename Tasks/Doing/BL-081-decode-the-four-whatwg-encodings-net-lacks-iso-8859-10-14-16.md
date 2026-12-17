@@ -31,3 +31,4 @@ BL-061 mapped every WHATWG label to a .NET decoder (`Search/EncodingLabels.cs`, 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 14d1a451 0d328ac5 431fc4cf.
