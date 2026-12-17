@@ -30,3 +30,4 @@ Ports Calendar._convertUnitAsWords (296-323), _buildTime (324-392), _quantityToR
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: b7b5c2d9 abfc4037.
