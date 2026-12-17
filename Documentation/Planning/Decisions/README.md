@@ -83,3 +83,4 @@ as one line.
 | [0067](ADR-0067-snip-csv-takes-the-csvkit-tool-name-as-its-first-operand.md) | snip csv takes the csvkit tool name as its first operand | Accepted | 2026-12-17 |
 | [0068](ADR-0068-eza-color-scale-shades-in-oklab-as-measured.md) | eza's --color-scale shades in Oklab as measured | Accepted | 2026-12-17 |
 | [0069](ADR-0069-bat-syntax-assets-are-imported-byte-for-byte-and-embedded-under-their-paths.md) | bat's syntax assets are imported byte for byte and embedded under their paths | Accepted | 2026-12-17 |
+| [0066](ADR-0066-bat-change-markers-read-the-git-index-and-objects-by-hand.md) | bat's change markers read the Git index and objects by hand and diff as xdiff does | Accepted | 2026-12-17 |
