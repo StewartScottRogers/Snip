@@ -40,7 +40,7 @@ Snip.Ripgrep.Searcher runs --pre commands (filtered by --pre-glob) and -z decomp
   - The magic-number fallback (`build_by_magic`) is ported because rg 16.0.0 has it.
   - On Linux and macOS a missing `--pre` fails per file with `preprocessor command could not start: ...` (the source says so; this lane could not measure it there). The tests pass the platform as a parameter, so they run the same on every OS.
 - Left to BL-066, which depends on this task: printing the `rg: <path>: ` prefix and the `--debug` messages, exit 2, and formatting `GlobSyntaxException`.
-- Real-process tests are filed as BL-082.
+- Real-process tests are filed as BL-090.
 - Quality: Measure-CodeQuality reports Snip.Ripgrep.Searcher.UnitLibrary at 100% line and 100% branch coverage, 0 failing members, worst CRAP 10. `dotnet build` is clean and all 31 fast test projects pass. Every test is platform-neutral (fully qualified paths come from `Path.GetTempPath()`, and fakes stand in for processes), so CI on Linux and macOS should stay green.
 
 ## Log
