@@ -1,4 +1,4 @@
-# ADR-0097: Miller's higher-order functions port Go's pdqsort and stop through an exception
+# ADR-0103: Miller's higher-order functions port Go's pdqsort and stop through an exception
 
 - Status: Accepted
 - Date: 2026-12-17

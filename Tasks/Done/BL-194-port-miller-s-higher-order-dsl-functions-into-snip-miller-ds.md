@@ -29,7 +29,7 @@ Split from BL-174. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 ## Notes
 
 - Ported from Miller v6.24.0 `pkg/dsl/cst/hofs.go` and `pkg/mlrval/mlrval_cmp.go`; every expected value in `Snip.Miller.Dsl.Functions.UnitTests/HigherOrder` was measured with `mlr -n put 'end{print ...}'` on the pinned mlr.exe (about 90 expressions, incl. empty/absent/non-collection inputs giving `(error)` and every fatal message).
-- Decisions in ADR-0097: Go 1.24 `sort.Slice` (pdqsort) ported step for step in `GoSliceSorter` because sort is unstable in mlr (a 70-element case-folded sort pins the tie order); facette/natsort ported as `NaturalStringOrder`; fatal mlr errors (exit 1) are `HigherOrderFunctionException`, whose `DescribeFor(name)` adds the function literal name to sort's comparator message.
+- Decisions in ADR-0103: Go 1.24 `sort.Slice` (pdqsort) ported step for step in `GoSliceSorter` because sort is unstable in mlr (a 70-element case-folded sort pins the tie order); facette/natsort ported as `NaturalStringOrder`; fatal mlr errors (exit 1) are `HigherOrderFunctionException`, whose `DescribeFor(name)` adds the function literal name to sort's comparator message.
 - Left for the evaluator (BL-175): catch `HigherOrderFunctionException` and print it with exit 1, pass the literal's name to `DescribeFor`, and make Miller's arity check ("argument function ... has arity 2; needed 1 for array"), since only the evaluator knows a literal's arity and name.
 - Measure-CodeQuality.ps1 -Library Snip.Miller.Dsl.Functions.UnitLibrary: 0 failing members. dotnet build clean; fast tests green (816 in this project). Tests are platform-neutral (no paths, files or processes), so CI on Linux and macOS is covered by keeping the change platform-neutral.
 
