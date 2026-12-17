@@ -30,3 +30,4 @@ Create `Conformance/Fd/Snip.Conformance.Fd.IntegrationTests` with the new-projec
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: c5d3b153 4063fb6f.
