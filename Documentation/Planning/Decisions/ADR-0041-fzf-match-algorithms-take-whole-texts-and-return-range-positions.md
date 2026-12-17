@@ -1,4 +1,4 @@
-# ADR-0040 — fzf's match algorithms scan the whole text and return range positions for contiguous matches
+# ADR-0041 — fzf's match algorithms scan the whole text and return range positions for contiguous matches
 
 - **Status:** Accepted
 - **Date:** 2026-12-17

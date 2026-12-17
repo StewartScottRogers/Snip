@@ -53,4 +53,4 @@ as one line.
 | [0038](ADR-0038-duff-verification-takes-its-own-file-record-and-an-opener-seam.md) | duff's verification and report take their own file record and a file-opener seam | Accepted | 2026-12-17 |
 | [0039](ADR-0039-ripgrep-pre-and-search-zip-run-behind-a-child-process-seam.md) | ripgrep's --pre and -z run behind a child process seam in Snip.Ripgrep.Searcher | Accepted | 2026-12-17 |
 | [0040](ADR-0040-fzf-options-parse-into-one-record-with-injected-default-options-seams.md) | fzf's options parse into one record, with the default options read through injected seams | Accepted | 2026-12-17 |
-| [0040](ADR-0040-fzf-match-algorithms-take-whole-texts-and-return-range-positions.md) | fzf's match algorithms scan the whole text and return range positions for contiguous matches | Accepted | 2026-12-17 |
+| [0041](ADR-0041-fzf-match-algorithms-take-whole-texts-and-return-range-positions.md) | fzf's match algorithms scan the whole text and return range positions for contiguous matches | Accepted | 2026-12-17 |

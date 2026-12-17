@@ -29,7 +29,7 @@ fzf is MIT (Documentation/Product/Upstreams/Fzf.md, BL-020), so its Go source at
 
 ## Notes
 
-- Translated fzf v0.76.0 src/algo/algo.go and normalize.go into MatchAlgorithms (FuzzyMatchV2/V1, ExactMatch, ExactMatchBoundary, PrefixMatch, SuffixMatch, EqualMatch), ScoringScheme (FromName default|path|history, fzf's constants and bonus matrix), MatchSettings, MatchResult and LatinNormalization. Decisions (no prefilter or 1/2-char special cases, slab fallback, range positions for contiguous matches, Start without positions) in ADR-0040.
+- Translated fzf v0.76.0 src/algo/algo.go and normalize.go into MatchAlgorithms (FuzzyMatchV2/V1, ExactMatch, ExactMatchBoundary, PrefixMatch, SuffixMatch, EqualMatch), ScoringScheme (FromName default|path|history, fzf's constants and bonus matrix), MatchSettings, MatchResult and LatinNormalization. Decisions (no prefilter or 1/2-char special cases, slab fallback, range positions for contiguous matches, Start without positions) in ADR-0041.
 - Measured with the pinned fzf 0.76.0 (`-f <q> --tiebreak=index`, score order only): `fb` over 15 lines in all three schemes, `ba` with --algo=v1 and -e, `cafe` with and without --literal; every ranking matched the translation, and the unit tests pin those scores. `rs` under --scheme=path scores src/main.rs and src/sub/lib.rs alike (56); fzf ranks lib.rs first by the path scheme's pathname tiebreak, which is Filter's (BL-078) work.
 - Measure-CodeQuality.ps1 -Library Snip.Fzf.Algorithm.UnitLibrary: 0 failing members. CI on Linux and macOS: the tests use no file system or OS text and pin the path separator, so they are platform-neutral; fast tests green here.
 - --ai-help unchanged: no subcommand or option changes in this task.
