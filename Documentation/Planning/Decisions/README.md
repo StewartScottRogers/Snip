@@ -37,3 +37,4 @@ as one line.
 | [0022](ADR-0022-fd-exec-placeholders-exit-codes-and-launcher-seam.md) | fd --exec and --exec-batch: placeholders, exit rule and launcher seam | Accepted | 2026-12-16 |
 | [0023](ADR-0023-snip-ai-help-categories-from-each-command.md) | snip --ai-help lists categories and takes each command's text from its ISnipCommand | Accepted | 2026-12-16 |
 | [0024](ADR-0024-snip-find-walks-in-name-order-and-shows-roots-as-fd.md) | snip find walks one thread in name order and shows search roots as fd 10.5.2 does | Accepted | 2026-12-17 |
+| [0023](ADR-0023-fd-exec-real-processes-output-buffering-and-batch-limit.md) | fd --exec commands run as real processes, parallel -x output is written whole, and -X batches split at fd's measured command-line limit | Accepted | 2026-12-17 |
