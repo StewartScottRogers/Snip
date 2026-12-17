@@ -4,7 +4,7 @@ title: Port jq's path builtins into Snip.Jq.Builtins.Paths
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-214]
+depends-on: [BL-238, BL-239, BL-240, BL-241, BL-242]
 touches: [Original/Jq/Snip.Jq.Builtins.Paths.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Paths.UnitTests]
 requirement: none
 created: 2026-12-17

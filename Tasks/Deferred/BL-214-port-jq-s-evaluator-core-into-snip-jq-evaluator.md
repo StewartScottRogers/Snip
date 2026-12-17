@@ -29,7 +29,10 @@ Filed by BL-026. Port the core C builtins the language needs (length, keys, type
 
 ## Notes
 
+- 2026-12-17 (lane 1): The evaluator library is an empty scaffold (no code, no references to Parser or Json), and the task covers a whole jq interpreter plus every core C builtin and src/builtin.jq: far beyond one 80-turn run. Split before any edit into BL-238 (engine and builtin catalogue, also waits on BL-211 because runtime error messages dump values with the writer), BL-239 (path expressions and assignment), BL-240 (core C builtins), BL-241 (builtin.jq prelude) and BL-242 (the rest: BL-214's criteria checked together and the quality gates). Each subtask owns its own subfolder of the library and tests, so they never overlap. BL-215..BL-219 now depend on the new IDs instead of BL-214.
+
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing. Criteria at claim: d07aeae7 636e2256 5d24f5da 820b28fd.
+- 2026-12-17: Doing -> Deferred. Split into BL-238, BL-239, BL-240, BL-241, BL-242
