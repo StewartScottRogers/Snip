@@ -19,7 +19,7 @@ Snip.Walk's behaviour is confirmed against the pinned ripgrep 16.0.0 and fd 10.5
 
 ## Context
 
-ADR-0012 lists what BL-004 measured, on ripgrep 15.1.0 for Windows only, and what it chose without measuring. The
+ADR-0014 lists what BL-004 measured, on ripgrep 15.1.0 for Windows only, and what it chose without measuring. The
 cases to repeat are those of `DirectoryWalkerTests`: build each tree in a temporary directory and list it with
 `rg --files`, with and without `--sort path`, and with `fd`.
 

@@ -1,4 +1,4 @@
-# ADR-0012 — Walk trees in shared steps, and identify files with a native call
+# ADR-0014 — Walk trees in shared steps, and identify files with a native call
 
 - **Status:** Accepted
 - **Date:** 2026-12-16

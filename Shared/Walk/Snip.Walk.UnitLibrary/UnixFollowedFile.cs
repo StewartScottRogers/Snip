@@ -5,7 +5,7 @@ namespace Snip.Walk;
 
 /// <summary>
 /// Reads a <see cref="FollowedFile"/> on Linux and macOS through the .NET runtime's own <c>stat</c> wrapper, whose
-/// layout is the same on every Unix and processor (ADR-0012).
+/// layout is the same on every Unix and processor (ADR-0014).
 /// </summary>
 // Not measured: coverage is measured on Windows only, where this cannot run. DiskWalkFileSystemTests run it elsewhere.
 [ExcludeFromCodeCoverage(Justification = "Runs only on Linux and macOS; coverage is measured on Windows only.")]

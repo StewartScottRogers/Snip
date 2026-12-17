@@ -11,7 +11,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   `WalkProblem` and `IgnoreFileError` carry the facts.
 - The disk is reached only through `IWalkFileSystem` and Snip.Ignore's `IIgnoreFileSystem`.
 - `FileIdentity` needs a native call, because System.IO has no device or inode number: `WindowsFollowedFile` and
-  `UnixFollowedFile` (ADR-0012). `UnixFollowedFile` depends on the .NET runtime's internal `FileStatus` layout;
+  `UnixFollowedFile` (ADR-0014). `UnixFollowedFile` depends on the .NET runtime's internal `FileStatus` layout;
   `DiskWalkFileSystemTests` check it on Linux and macOS, so look there first after a .NET upgrade.
 - Behaviour was measured on ripgrep 15.1.0, not the pinned 16.0.0, and not on fd at all. It is provisional
   until the follow-up task "Re-measure Snip.Walk on the pinned ripgrep 16.0.0 and fd 10.5.2" is done.
