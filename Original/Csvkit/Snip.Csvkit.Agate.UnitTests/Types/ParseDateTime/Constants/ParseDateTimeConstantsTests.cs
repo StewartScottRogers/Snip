@@ -181,4 +181,37 @@ public sealed class ParseDateTimeConstantsTests
         Assert.AreEqual("AttributeError", exception.TypeName);
         Assert.AreEqual("CRE_NOPE", exception.Message);
     }
+
+    /// <summary>
+    /// BL-258: one instance's first uses of <c>Compiled</c>, the same and different names at once from
+    /// many threads, each get the one cached pattern and never corrupt the cache.
+    /// </summary>
+    [TestMethod]
+    public void Compiled_ConcurrentFirstUse_ReturnsOneCorrectPatternPerName()
+    {
+        ParseDateTimeConstants constants = new();
+        string[] names = [.. constants.CreSource.Keys];
+        const int Rounds = 64;
+        Regex[] results = new Regex[names.Length * Rounds];
+        int rejected = 0;
+
+        Parallel.For(0, results.Length, index =>
+        {
+            results[index] = constants.Compiled(names[index % names.Length]);
+            if (Assert.ThrowsExactly<PythonException>(() => constants.Compiled("CRE_NOPE")).TypeName == "AttributeError")
+            {
+                Interlocked.Increment(ref rejected);
+            }
+        });
+
+        Assert.AreEqual(results.Length, rejected);
+        ParseDateTimeConstants reference = new();
+        for (int index = 0; index < results.Length; index++)
+        {
+            string name = names[index % names.Length];
+            Assert.AreSame(constants.Compiled(name), results[index]);
+            Assert.AreEqual(reference.Compiled(name).ToString(), results[index].ToString());
+            Assert.AreEqual(ParseDateTimeConstants.ReOption, results[index].Options);
+        }
+    }
 }

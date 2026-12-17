@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 using System.Text.RegularExpressions;
 using Snip.Csvkit.Agate.Csv;
@@ -18,7 +19,7 @@ public sealed class ParseDateTimeConstants
 
     private readonly TimeProvider timeProvider;
     private readonly List<int> leapYears = [.. Enumerable.Range(0, 49).Select(static step => 1904 + (4 * step))];
-    private readonly Dictionary<string, Regex> compiled = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, Regex> compiled = new(StringComparer.Ordinal);
 
     /// <summary>Builds the constants with the system clock for <c>time.localtime()</c>.</summary>
     public ParseDateTimeConstants()
@@ -124,21 +125,22 @@ public sealed class ParseDateTimeConstants
     /// <param name="name">A <c>cre_keys</c> name, such as <c>CRE_DATE3</c>.</param>
     /// <returns>The compiled pattern, translated by <see cref="PythonRegexPattern.ToDotNet"/>.</returns>
     /// <exception cref="PythonException">An <c>AttributeError</c> for a name not in <c>cre_keys</c>.</exception>
-    public Regex Compiled(string name)
-    {
-        if (compiled.TryGetValue(name, out Regex? regex))
-        {
-            return regex;
-        }
+    public Regex Compiled(string name) => compiled.GetOrAdd(name, Compile, CreSource);
 
-        if (!CreSource.TryGetValue(name, out string? source))
+    /// <summary>
+    /// Compiles <paramref name="name"/>'s <c>cre_source</c> pattern, raising <c>AttributeError(name)</c>
+    /// for a name not in it. The cache is shared between threads, so the add is
+    /// <see cref="ConcurrentDictionary{TKey, TValue}.GetOrAdd{TArg}"/>: two first uses may both compile,
+    /// but every caller gets the one stored instance.
+    /// </summary>
+    private static Regex Compile(string name, OrderedDictionary<string, string> creSource)
+    {
+        if (!creSource.TryGetValue(name, out string? source))
         {
             throw new PythonException("AttributeError", name);
         }
 
-        regex = new Regex(PythonRegexPattern.ToDotNet(source), ReOption);
-        compiled[name] = regex;
-        return regex;
+        return new Regex(PythonRegexPattern.ToDotNet(source), ReOption);
     }
 
     /// <summary>
