@@ -30,3 +30,4 @@ Split from BL-120 (second of three: BL-125 theme, BL-126 LS_COLORS/EZA_COLORS, B
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 7d63c576 4ecbba08.
