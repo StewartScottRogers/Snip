@@ -32,3 +32,4 @@ ADR-0002. The flag list, the `--no-` negations, the `--x`-acts-as-`-x` quirk, th
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: 0fa04962 1ff555d6 3f0173c3 5970ef41.
