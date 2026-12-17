@@ -31,3 +31,4 @@ BL-010 wired snip find but rejects `--exec` in `FdCommand.Run` until Snip.Fd.Exe
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: f6ea9426 bc95bb1f c73dfc7b.
