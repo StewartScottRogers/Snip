@@ -30,3 +30,4 @@ Recipe contract: Documentation/Product/Technical-Requirements.md section 4. Crea
 ## Log
 
 - 2026-12-16: Created at repository setup.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: b11b0bb0 00db44f8.
