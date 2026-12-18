@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-BL-130 translates gdu's RE2 ignore patterns into .NET (`Filters/GoRegex`, ADR-0146). General categories come from .NET's `CharUnicodeInfo`, but .NET has no Unicode script data, so `GoRegexClassParser.TryUnicodeClass` throws `NotSupportedException` ("the Unicode script class `\p{Greek}` is not ported yet (BL-305)") for a script name, which gdu accepts (measured: `gdu -npa -I \p{Greek} t` exits 0). Go's script tables are `unicode.Scripts` in Go 1.27.4's `src/unicode/tables.go` (BSD-3-Clause, Unicode 17.0.0; licence recorded in ADR-0146). Build the script ranges by hand into `Filters/GoRegex` (a generated data file from Unicode's `Scripts.txt` or Go's tables, BCL only), fold them under `(?i)` as Go's `FoldScript` does, and drop the `NotSupportedException`.
+BL-130 translates gdu's RE2 ignore patterns into .NET (`Filters/GoRegex`, ADR-0147). General categories come from .NET's `CharUnicodeInfo`, but .NET has no Unicode script data, so `GoRegexClassParser.TryUnicodeClass` throws `NotSupportedException` ("the Unicode script class `\p{Greek}` is not ported yet (BL-305)") for a script name, which gdu accepts (measured: `gdu -npa -I \p{Greek} t` exits 0). Go's script tables are `unicode.Scripts` in Go 1.27.4's `src/unicode/tables.go` (BSD-3-Clause, Unicode 17.0.0; licence recorded in ADR-0147). Build the script ranges by hand into `Filters/GoRegex` (a generated data file from Unicode's `Scripts.txt` or Go's tables, BCL only), fold them under `(?i)` as Go's `FoldScript` does, and drop the `NotSupportedException`.
 
 ## Acceptance criteria
 
