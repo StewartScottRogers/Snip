@@ -15,9 +15,23 @@ csvkit 2.2.0 requires `agate>=1.12.0`, `agate-excel>=0.4.0`, `agate-dbf>=0.2.3`,
 `openpyxl`, `sqlalchemy` and `xlrd`. Type inference, CSV reading and writing, `csvlook`'s table and
 `csvstat`'s statistics are agate's code, so the oracle pins agate 1.14.2 (ADR-0066), whose
 `COPYING` is the MIT licence, "Copyright (c) 2017 Christopher Groskopf and contributors".
-agate-excel 0.4.3, agate-dbf 0.2.4 and agate-sql 0.7.3 are MIT by GitHub's detection. xlrd and
-openpyxl are not yet confirmed: BL-155, which ports in2csv's `xls`, `xlsx` and `dbf` readers, confirms
-them first.
+agate-excel 0.4.3, agate-dbf 0.2.4 and agate-sql 0.7.3 are MIT by GitHub's detection.
+
+The readers in2csv's `xls`, `xlsx` and `dbf` formats reach were confirmed by BL-155 on 2026-12-18,
+before any of their source was read, at the latest release on PyPI that day:
+
+| Library | Version | Licence | Evidence |
+|---|---|---|---|
+| agate-excel | 0.4.3 | MIT | `COPYING` at tag 0.4.3: "The MIT License / Copyright (c) 2017 Christopher Groskopf and contributors". |
+| agate-dbf | 0.2.4 | MIT | `COPYING` at tag 0.2.4: "The MIT License / Copyright (c) 2016 Christopher Groskopf and contributors". |
+| openpyxl | 3.1.5 | MIT | `LICENCE.rst` at tag 3.1.5 (foss.heptapod.net): "This software is under the MIT Licence / Copyright (c) 2010 openpyxl"; PyPI `license: MIT`. |
+| xlrd | 2.0.2 | BSD | `LICENSE` at tag 2.0.2: a three-clause BSD licence ("Portions copyright © 2005-2009, Stephen John Machin, Lingfo Pty Ltd") and, for earlier work, a four-clause BSD licence from David Giffin whose clauses 3 and 4 ask for the acknowledgment "This product includes software developed by David Giffin <david@giffin.org>." |
+| dbfread | 2.0.7 | MIT | `LICENSE` at tag 2.0.7: "The MIT License / Copyright (c) Ole Martin Bjørndalen / UiT The Arctic University of Norway". |
+
+All allow reading and translating their source with their notices kept. BL-155 translated agate-excel's
+`from_xlsx`, agate-dbf, openpyxl and dbfread (ADR-0143); their notices are carried in
+`Original/Csvkit/Snip.Csvkit.In2csv.UnitLibrary/CLAUDE.md`. xlrd's source is not read yet: the xls
+reader is BL-292, which carries xlrd's notices and acknowledgment there when it translates it.
 
 The attribution Snip ships is in `Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md`.
 
