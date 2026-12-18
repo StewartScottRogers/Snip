@@ -35,3 +35,4 @@ BCL survey: nothing new beyond `System.Collections.Immutable` (already used) and
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: eca9e411 f3bc02dc 53074091.
