@@ -22,14 +22,15 @@ Translate list_languages / get_languages (src/assets.rs, src/bin/bat/main.rs): p
 
 ## Acceptance criteria
 
-- [ ] --list-languages prints bat 0.27.0's lines for the embedded syntaxes, in bat's order and format, pinned by a unit test against the measured output.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Bat.Syntax.UnitLibrary passes every gate.
+- [x] --list-languages prints bat 0.27.0's lines for the embedded syntaxes, in bat's order and format, pinned by a unit test against the measured output.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Bat.Syntax.UnitLibrary passes every gate.
 
 ## Notes
 
 Split from BL-138.
 Continues the stashed work of BL-138.
 Take LanguageList, the Mapping files and their tests from the stash (28051cdebd5600cf704ba62d8f2dce7625929f3c^3). The Mapping files are the builtin mappings the list needs; BL-139 builds selection on them.
+2026-12-18 run: LanguageList, the three Mapping files and their tests came from the stash unchanged except two coverage fixes (an unreachable null branch in LanguageList; a `a/**b` glob case for SyntaxMappingRule). Re-measured bat 0.27.0 `--list-languages` (HOME and XDG_CONFIG_HOME unset, stdout to a file): 188 lines, byte-identical to MeasuredBatLanguageList. BL-253's open question resolved: ACUCOBOL, OpenCOBOL, Unit Test Report and R Console are not hidden; they declare `file_extensions: []`, an empty list, so bat's own filter (main.rs get_languages: not hidden and file_extensions not empty) drops them, as it drops the other seven Snip syntaxes with no extensions; pinned by Format_EmbeddedSyntaxesWithAnEmptyExtensionList_AreLeftOutAsBatLeavesThemOut. Snip prints 172 of bat's 188 lines (the 16 missing are the unembeddable syntaxes) and SystemVerilog keeps `v`, which bat gives Verilog: both are for the differential task's KnownDifferences line. Snip.Bat.Syntax.UnitLibrary: 100% line, 100% branch, worst CRAP 10.
 
 ## Log
 
