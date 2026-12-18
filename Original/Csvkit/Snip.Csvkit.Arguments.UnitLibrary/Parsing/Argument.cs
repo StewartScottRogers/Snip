@@ -18,7 +18,7 @@ public sealed class Argument
     /// <summary>The <c>action=</c>; <see cref="ArgumentAction.Store"/> by default.</summary>
     public ArgumentAction Action { get; init; } = ArgumentAction.Store;
 
-    /// <summary>The <c>nargs=</c> of a <see cref="ArgumentAction.Store"/>; the other actions take no strings.</summary>
+    /// <summary>The <c>nargs=</c> of a <see cref="ArgumentAction.Store"/> or <see cref="ArgumentAction.Append"/>; the other actions take no strings.</summary>
     public ArgumentNargs Nargs { get; init; } = ArgumentNargs.Single;
 
     /// <summary>The <c>default=</c>; <see langword="null"/> takes the action's own (<see langword="false"/> for store_true, <see langword="true"/> for store_false).</summary>

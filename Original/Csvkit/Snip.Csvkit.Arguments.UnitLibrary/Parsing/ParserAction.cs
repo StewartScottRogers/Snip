@@ -61,7 +61,7 @@ internal sealed class ParserAction
         argument.Action == ArgumentAction.Version ? argument.Help ?? "show program's version number and exit" : argument.Help;
 
     private static ArgumentNargs NargsOf(Argument argument) =>
-        argument.Action == ArgumentAction.Store ? argument.Nargs : ArgumentNargs.Exactly(0);
+        argument.Action is ArgumentAction.Store or ArgumentAction.Append ? argument.Nargs : ArgumentNargs.Exactly(0);
 
     private static object? DefaultOf(Argument argument) => argument.Default ?? ActionDefaults.GetValueOrDefault(argument.Action);
 
