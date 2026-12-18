@@ -9,7 +9,7 @@ touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Ast, Original/Csvkit/Snip.
 model: opus
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-339 — Define SQLite's SQL syntax tree and parse expressions
 
@@ -23,17 +23,20 @@ Expressions are the core of every later stage. Source: sqlite.org lang_expr and 
 
 ## Acceptance criteria
 
-- [ ] Unit tests parse each operator at its documented precedence and associativity (for example `1+2*3`, `a OR b AND c`, `NOT a = b`, `a || b + 1`) and compare the tree.
-- [ ] Unit tests cover CASE, CAST, BETWEEN, IN, LIKE with ESCAPE, GLOB, IS DISTINCT FROM, COLLATE, EXISTS, scalar subqueries and function calls.
-- [ ] A syntax error raises SqlException with SQLite's text (`near "x": syntax error`), pinned by tests.
-- [ ] Statement records for SELECT, CREATE TABLE/INDEX, INSERT, UPDATE, DELETE, DROP and transaction control exist in Ast/.
-- [ ] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
+- [x] Unit tests parse each operator at its documented precedence and associativity (for example `1+2*3`, `a OR b AND c`, `NOT a = b`, `a || b + 1`) and compare the tree.
+- [x] Unit tests cover CASE, CAST, BETWEEN, IN, LIKE with ESCAPE, GLOB, IS DISTINCT FROM, COLLATE, EXISTS, scalar subqueries and function calls.
+- [x] A syntax error raises SqlException with SQLite's text (`near "x": syntax error`), pinned by tests.
+- [x] Statement records for SELECT, CREATE TABLE/INDEX, INSERT, UPDATE, DELETE, DROP and transaction control exist in Ast/.
+- [x] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
 
 ## Notes
 
 BCL survey: System.Text (StringBuilder, Rune), System.Globalization, System.Collections.Generic and System.Numerics (BigInteger) cover it; no SQL package exists or may be added, so the SQLite dialect behaviour is hand-built from sqlite.org's documentation. A hand-written precedence-climbing parser over the lexer's tokens; no parser package.
 
+- 2026-12-18 (BL-339 run): Ast/ holds value-equal records (SqlList<T> for lists) for every expression and for every statement BL-340/BL-341 need (SELECT with joins, compounds, CTEs; CREATE TABLE/INDEX with all constraints; INSERT with upserts and RETURNING; UPDATE; DELETE; DROP; BEGIN/COMMIT/ROLLBACK/SAVEPOINT/RELEASE), so those tasks add no Ast files. Parsing/Expressions has SqlTokenCursor (lazy, comment-skipping, SQLite's `near "x": syntax error` / `incomplete input`), SqlExpressionParser (precedence climbing over lang_expr section 2) and ISqlSelectParser, which BL-340 implements for subqueries. Behaviour the pages do not state was observed from the pinned sqlite3 3.50.4 shell (re-checked: every row agrees with the 3.53.2 shell first used): the 89 keywords usable as names, ESCAPE taking the comparison level, a BETWEEN lower bound with OR erroring at the token after it, FILTER only before `(`, `CAST(x AS)`, the ?NNN range error and RAISE's error. OVER is left at the cursor for BL-340 to refuse. The library's CLAUDE.md (outside touches; no Doing task touches it) gained Ast and Parsing/Expressions sections.
+
 ## Log
 
 - 2026-12-18: Created (BL-158).
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 9a22d376 8f12ec52 c01c79a3 879e4786 f8e0fa2e.
+- 2026-12-18: Doing -> Done. Ast/ declares expression and statement records; SqlExpressionParser parses SQLite 3.50.4 expressions with SQLite's syntax errors, 265 new tests, 100% line and branch coverage
