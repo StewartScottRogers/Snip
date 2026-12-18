@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Snip.Gdu.Scanner.Filters.GoRegex;
 
 namespace Snip.Gdu.Scanner.Filters;
 
@@ -13,7 +14,8 @@ internal static class GitignorePatternTranslation
     /// <param name="pattern">The trimmed line, neither blank, a comment nor negated.</param>
     /// <param name="scanRoots">The scan's absolute roots, which a leading <c>/</c> anchors the pattern at.</param>
     /// <returns>The regular expression, without anchors.</returns>
-    /// <exception cref="ArgumentException">The pattern names nothing, matches every directory, or does not compile.</exception>
+    /// <exception cref="ArgumentException">The pattern names nothing, matches every directory, or Go refuses it (a <see cref="GoRegexSyntaxException"/>, with Go's message).</exception>
+    /// <exception cref="NotSupportedException">The pattern holds a Unicode script class, which Snip cannot match yet.</exception>
     public static string Translate(string pattern, IReadOnlyList<string> scanRoots)
     {
         (string body, bool rooted) = StripDecorations(pattern);
@@ -29,7 +31,7 @@ internal static class GitignorePatternTranslation
         }
 
         string translated = expression.ToString();
-        Regex compiled = new($"^(?:{translated})\\z", RegexOptions.CultureInvariant);
+        Regex compiled = new(GoRegexTranslation.ToDotNet($"^(?:{translated})$"), RegexOptions.CultureInvariant);
         if (compiled.IsMatch("\x00\x01") || compiled.IsMatch("\x00\x01/\x02\x03"))
         {
             throw new ArgumentException("pattern matches every directory, which would hide the whole scan");

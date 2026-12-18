@@ -113,7 +113,19 @@ public sealed class GduDifferentialTests
     [DataRow("-np --max-age bad t")]
     [DataRow("-np --since bad t")]
     [DataRow("-np --interactive t")]
+    [DataRow("-np -I ( t")]
+    [DataRow("-np -I a[b t")]
+    [DataRow(@"-np -I a\q t")]
+    [DataRow(@"-np -I (a)\1 t")]
+    [DataRow("-np -I a(?=b) t")]
+    [DataRow("-np -I a** t")]
     public async Task Error_PrintsOneLineAndExitsOne_MatchesGdu(string commandLine) =>
+        await AssertMatchesGduAsync(commandLine.Split(' '));
+
+    [TestMethod]
+    [DataRow(@"-npa -I (?P<name>.*\Wb)$ t")]
+    [DataRow(@"-npa -I (?i).*[/\\]A t")]
+    public async Task IgnoreDirsPattern_Re2Syntax_LeavesTheMatchingDirectoriesOut_MatchesGdu(string commandLine) =>
         await AssertMatchesGduAsync(commandLine.Split(' '));
 
     [TestMethod]

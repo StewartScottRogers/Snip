@@ -9,12 +9,46 @@ public sealed class IgnoredDirectoryPatternFilterTests
         Assert.IsNull(IgnoredDirectoryPatternFilter.Create([], string.Empty, string.Empty, [], new InMemoryScanFileSystem()));
     }
 
+    // Measured with gdu 6.0.0: gdu -npa -I <pattern> t prints "Error: " and this, and exits 1.
     [TestMethod]
-    public void Create_InvalidRegularExpression_GivesAParseError()
+    [DataRow("(", "error parsing regexp: missing closing ): `(`")]
+    [DataRow("a[b", "error parsing regexp: missing closing ]: `[b`")]
+    [DataRow(@"a\q", @"error parsing regexp: invalid escape sequence: `\q`")]
+    [DataRow(@"(a)\1", @"error parsing regexp: invalid escape sequence: `\1`")]
+    [DataRow("a(?=b)", "error parsing regexp: invalid or unsupported Perl syntax: `(?=`")]
+    [DataRow("(?<=a)b", "error parsing regexp: invalid named capture: `(?<=a)b`")]
+    public void Create_PatternRe2Refuses_GivesGdusMessage(string pattern, string expected)
     {
-        ScanFilterException failure = Assert.ThrowsExactly<ScanFilterException>(() => IgnoredDirectoryPatternFilter.Create(["("], string.Empty, string.Empty, [], new InMemoryScanFileSystem()));
+        ScanFilterException failure = Assert.ThrowsExactly<ScanFilterException>(() => IgnoredDirectoryPatternFilter.Create([pattern], string.Empty, string.Empty, [], new InMemoryScanFileSystem()));
 
-        Assert.StartsWith("error parsing regexp: ", failure.Message);
+        Assert.AreEqual(expected, failure.Message);
+    }
+
+    [TestMethod]
+    public void Create_UnclosedQuoteSwallowingTheCombinedPattern_GivesGdusMessageForTheWhole()
+    {
+        ScanFilterException failure = Assert.ThrowsExactly<ScanFilterException>(() => IgnoredDirectoryPatternFilter.Create([@"a\Q"], string.Empty, string.Empty, [], new InMemoryScanFileSystem()));
+
+        Assert.AreEqual(@"error parsing regexp: missing closing ): `^(?:(a\Q)|(?:/work/a\\Q))$`", failure.Message);
+    }
+
+    [TestMethod]
+    public void Create_UnicodeScriptClass_SaysItIsNotPortedYet()
+    {
+        ScanFilterException failure = Assert.ThrowsExactly<ScanFilterException>(() => IgnoredDirectoryPatternFilter.Create([@"\p{Greek}"], string.Empty, string.Empty, [], new InMemoryScanFileSystem()));
+
+        Assert.AreEqual(@"the Unicode script class `\p{Greek}` is not ported yet (BL-305)", failure.Message);
+    }
+
+    [TestMethod]
+    public void IncludesDirectory_Re2SyntaxDotNetReadsDifferently_MatchesAsGduDoes()
+    {
+        IgnoredDirectoryPatternFilter filter = IgnoredDirectoryPatternFilter.Create([@"(?P<name>/r/\w+)", "/s$"], string.Empty, string.Empty, [], new InMemoryScanFileSystem())!;
+
+        Assert.IsFalse(filter.IncludesDirectory(Directory("/r/x_1")));
+        Assert.IsTrue(filter.IncludesDirectory(Directory("/r/é")));
+        Assert.IsFalse(filter.IncludesDirectory(Directory("/s")));
+        Assert.IsTrue(filter.IncludesDirectory(Directory("/s\n")));
     }
 
     [TestMethod]
@@ -36,7 +70,7 @@ public sealed class IgnoredDirectoryPatternFilterTests
         {
             ScanFilterException failure = Assert.ThrowsExactly<ScanFilterException>(() => IgnoredDirectoryPatternFilter.Create([], file, string.Empty, [], new InMemoryScanFileSystem()));
 
-            Assert.StartsWith($"invalid pattern \"(\" on line 4 of {file}: error parsing regexp: ", failure.Message);
+            Assert.AreEqual($"invalid pattern \"(\" on line 4 of {file}: error parsing regexp: missing closing ): `(`", failure.Message);
         }
         finally
         {
@@ -64,6 +98,57 @@ public sealed class IgnoredDirectoryPatternFilterTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Create_UnicodeScriptClassInAFile_NamesTheLine(bool gitignore)
+    {
+        string file = TemporaryFile(@"[\p{Greek}]");
+        try
+        {
+            ScanFilterException failure = Assert.ThrowsExactly<ScanFilterException>(() => IgnoredDirectoryPatternFilter.Create(
+                [], gitignore ? string.Empty : file, gitignore ? file : string.Empty, [], new InMemoryScanFileSystem()));
+
+            Assert.AreEqual($"invalid pattern \"[\\\\p{{Greek}}]\" on line 1 of {file}: the Unicode script class `\\p{{Greek}}` is not ported yet (BL-305)", failure.Message);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [TestMethod]
+    public void IncludesDirectory_PatternAndGitignore_LeavesOutWhatEitherMatches()
+    {
+        string file = TemporaryFile("# only a comment\nbuild\n");
+        try
+        {
+            IgnoredDirectoryPatternFilter filter = IgnoredDirectoryPatternFilter.Create(["/r/x"], string.Empty, file, [], new InMemoryScanFileSystem())!;
+
+            Assert.IsFalse(filter.IncludesDirectory(Directory("/r/x")));
+            Assert.IsFalse(filter.IncludesDirectory(Directory("/r/build")));
+            Assert.IsTrue(filter.IncludesDirectory(Directory("/r/y")));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [TestMethod]
+    public void Create_GitignoreOfCommentsOnly_GivesNoFilter()
+    {
+        string file = TemporaryFile("# only a comment\n");
+        try
+        {
+            Assert.IsNull(IgnoredDirectoryPatternFilter.Create([], string.Empty, file, [], new InMemoryScanFileSystem()));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [TestMethod]
     public void Create_GitignoreClassInReverseOrder_GivesAnInvalidPatternError()
     {
         string file = TemporaryFile("[z-a]");
@@ -71,7 +156,7 @@ public sealed class IgnoredDirectoryPatternFilterTests
         {
             ScanFilterException failure = Assert.ThrowsExactly<ScanFilterException>(() => IgnoredDirectoryPatternFilter.Create([], string.Empty, file, [], new InMemoryScanFileSystem()));
 
-            Assert.StartsWith($"invalid pattern \"[z-a]\" on line 1 of {file}: ", failure.Message);
+            Assert.AreEqual($"invalid pattern \"[z-a]\" on line 1 of {file}: error parsing regexp: invalid character class range: `z-a`", failure.Message);
         }
         finally
         {
