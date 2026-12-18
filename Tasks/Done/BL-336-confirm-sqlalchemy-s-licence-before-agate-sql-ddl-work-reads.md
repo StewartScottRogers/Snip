@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Product/Upstreams/Csvkit.md]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-336 — Confirm SQLAlchemy's licence before agate-sql DDL work reads it
 
@@ -22,8 +22,8 @@ csvsql's CREATE TABLE output is agate-sql 0.7.3's `to_sql_create_statement` comp
 
 ## Acceptance criteria
 
-- [ ] Csvkit.md has a section stating SQLAlchemy's release, its licence and the file and copyright line that evidences it, and states what notice a port that translates its source must carry.
-- [ ] Csvkit.md names the SQLAlchemy built-in dialects of that release (the `--dialect` choices of csvsql), checked from its documentation.
+- [x] Csvkit.md has a section stating SQLAlchemy's release, its licence and the file and copyright line that evidences it, and states what notice a port that translates its source must carry.
+- [x] Csvkit.md names the SQLAlchemy built-in dialects of that release (the `--dialect` choices of csvsql), checked from its documentation.
 
 ## Notes
 
@@ -33,3 +33,5 @@ Docs only; no code changes.
 
 - 2026-12-18: Created (BL-158).
 - 2026-12-18: Backlog -> Doing. Criteria at claim: ca65b08c 78ad4dce.
+- 2026-12-18: SQLAlchemy 2.1.10 (PyPI latest; csvkit 2.2.0 wants `sqlalchemy`, agate-sql 0.7.3 `>=1.4`) is MIT per `LICENSE` at `rel_2_1_10` and PyPI metadata; dialects from docs.sqlalchemy.org/en/21/dialects and csvkit's csvsql.py/csvsql.rst. No SQLAlchemy source read.
+- 2026-12-18: Doing -> Done. Csvkit.md records SQLAlchemy 2.1.10 as MIT with its LICENSE evidence, required notice and the five built-in dialects
