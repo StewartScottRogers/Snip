@@ -29,3 +29,30 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `ListedWithoutQuery` follows fzf's `PassMerger`: with an empty query, header lines skip that many records from the
   first one `--tail` kept (measured: `fzf -f '' --header-lines=1 --tail=1` on four lines lists nothing, exit 1),
   while a query matches every candidate (`-f e` lists the last line).
+
+## Matching
+
+- `FzfMatcher` is fzf's `Matcher` (`src/matcher.go`): `Reset(request, cancelRunning)` keeps only the latest waiting
+  request; a query change cancels the running search (never published), new items let it finish first. Searches run on
+  an injected `TaskScheduler` and `await Task.Yield()` after every 1,000 items (`FzfMatchScan.ChunkSize`), so tests step
+  them with a manual scheduler and never sleep. The finder's loop awaits `Events`: `FzfResultsChanged`, then
+  `FzfMatcherIdle` when nothing waits.
+- Ranking is the headless filter's (`FzfRanking.Points`/`Compare`, fzf's `sortable`), and a test checks every query of
+  Fzf.md's Filter mode table lists what `FzfMatchOrder.Select` prints. Positions are always on: the ranking needs them.
+- `FzfMatchResult` never changes after it is made; the empty query lists `ListedWithoutQuery()` unranked.
+  `SearchPaused` (`--disabled`) searches the last query searched while searching was on, as fzf's `input()` does.
+- `FzfResultCache` is fzf's `mergerCache` (whole result per query while `ReadCount`, revision and sort are unchanged)
+  and `ChunkCache` (a cacheable query's matches, kept when at most a fifth of the candidates, narrow a later query whose
+  key has it as prefix or suffix; items read after it are scanned too). `FzfQueryCacheKey` is `buildCacheKey`.
+- Measured: 100,000 generated items and a changed query take about 0.6 s on the lane machine.
+
+## Selection
+
+- `FzfSelection` is the cursor, marks and tracking of fzf's `Terminal` (`UpdateList`, `vmove`, `vset`, `selectItem`).
+  Measured with fzf 0.76.0 under `script` in WSL (2026-12-18, input `xa ya za a`, Enter's output read): the cursor keeps
+  its position when the results change (Up Up, `a` accepts `ya`); `--track` follows the item (`za`); a list that
+  shrinks clamps the cursor for good; marks survive a query that hides them; `select-all` and `deselect-all` touch only
+  the matches; `-m2` stops at two. The scroll offset is the renderer's, so fzf's offset-keeping branch is not here.
+- Marks keep their marking order (fzf prints selections by time). `--tail` drops marks before `FirstKeptIndex`; a
+  reload (new major `FzfRevision`) clears them, restoring by `--id-nth` key after `reload-sync`.
+- An `--id-nth` key is what `--accept-nth` prints, so `FzfFilterItem.Create` builds it.
