@@ -23,6 +23,7 @@ internal static class FzfAiHelp
         - `-i`, `--ignore-case`; `+i`, `--no-ignore-case`; `--smart-case` (default).
         - `--literal`: do not normalize latin letters with accents.
         - `--scheme <default|path|history>`: scoring scheme; also resets the tiebreak.
+        - `--algo <v1|v2>`: fuzzy matching algorithm; `v2` (default) finds the best match, `v1` the first.
         - `-n`, `--nth <ranges>`: match only these fields. `--with-nth <ranges>`: show only these fields.
           `--accept-nth <ranges>`: print only these fields. `-d`, `--delimiter <str>`: field delimiter
           (default: AWK-style whitespace). Template expressions such as `{1}x` are not yet ported.

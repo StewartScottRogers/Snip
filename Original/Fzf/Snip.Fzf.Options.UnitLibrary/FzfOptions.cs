@@ -30,6 +30,9 @@ public sealed record FzfOptions
     /// <summary>The scoring scheme (<c>--scheme</c>).</summary>
     public FzfScheme Scheme { get; init; } = FzfScheme.Default;
 
+    /// <summary>The fuzzy matching algorithm (<c>--algo</c>).</summary>
+    public FzfAlgorithm Algorithm { get; init; } = FzfAlgorithm.V2;
+
     /// <summary>The fields the search is limited to (<c>-n</c>, <c>--nth</c>); empty means the whole line.</summary>
     public IReadOnlyList<FzfFieldRange> Nth { get; init; } = [];
 

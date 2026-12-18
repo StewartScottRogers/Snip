@@ -104,6 +104,7 @@ internal static class FzfOptionTable
     private static readonly (string Name, FzfValueKind Kind, string Missing, Func<FzfOptions, string?, FzfOptions> Apply)[] TypedValues =
     [
         ("scheme", FzfValueKind.Required, "scoring scheme required (default|path|history)", S.Scheme),
+        ("algo", FzfValueKind.Required, "algorithm required (v1|v2)", S.Algorithm),
         ("nth", FzfValueKind.Required, "nth expression required", S.Nth),
         ("with-nth", FzfValueKind.Required, "nth expression required", S.WithNth),
         ("accept-nth", FzfValueKind.Required, "nth expression required", S.AcceptNth),

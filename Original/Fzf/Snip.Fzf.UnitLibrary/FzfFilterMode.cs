@@ -53,6 +53,7 @@ internal static class FzfFilterMode
     internal static FzfQuerySettings QuerySettings(FzfOptions options, FzfFieldDelimiter delimiter) => new()
     {
         Fuzzy = !options.Exact,
+        FuzzyAlgorithm = options.Algorithm == FzfAlgorithm.V1 ? FzfFuzzyAlgorithm.V1 : FzfFuzzyAlgorithm.V2,
         Extended = options.Extended,
         CaseMode = options.CaseMode,
         Normalize = !options.Literal,

@@ -58,6 +58,17 @@ internal static class FzfOptionSetters
         return o with { Scheme = scheme, Tiebreak = SchemeTiebreak(scheme) };
     }
 
+    /// <summary>Sets <c>--algo</c>; as in fzf, only the lower-case names <c>v1</c> and <c>v2</c> are accepted.</summary>
+    public static FzfOptions Algorithm(FzfOptions o, string? v) => o with
+    {
+        Algorithm = v switch
+        {
+            "v1" => FzfAlgorithm.V1,
+            "v2" => FzfAlgorithm.V2,
+            _ => throw new FzfOptionsException("invalid algorithm (expected: v1 or v2)"),
+        },
+    };
+
     public static FzfOptions Nth(FzfOptions o, string? v) => o with { Nth = FzfFieldExpressions.ParseRanges(v!) };
 
     public static FzfOptions WithNth(FzfOptions o, string? v) => o with { WithNth = FzfFieldExpressions.ParseSelection(v!) };
