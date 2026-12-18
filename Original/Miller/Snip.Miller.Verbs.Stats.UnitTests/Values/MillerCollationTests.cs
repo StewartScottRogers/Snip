@@ -6,6 +6,30 @@ namespace Snip.Miller.Verbs.Stats.Values;
 public sealed class MillerCollationTests
 {
     [TestMethod]
+    public void Compare_StringAndBytes_StringSortsFirst()
+    {
+        int order = MillerCollation.Compare(MillerValue.FromString("z"), MillerValue.FromBytes([0]));
+
+        Assert.AreEqual(-1, order);
+    }
+
+    [TestMethod]
+    public void Compare_BytesAndArray_BytesSortFirst()
+    {
+        int order = MillerCollation.Compare(MillerValue.FromBytes([0]), MillerValue.FromArray([]));
+
+        Assert.AreEqual(-1, order);
+    }
+
+    [TestMethod]
+    public void Compare_TwoBytes_CompareByteByByte()
+    {
+        int order = MillerCollation.Compare(MillerValue.FromBytes([1, 255]), MillerValue.FromBytes([2]));
+
+        Assert.AreEqual(-1, order);
+    }
+
+    [TestMethod]
     public void Compare_TrueAndFalse_FalseSortsFirst()
     {
         int order = MillerCollation.Compare(MillerValue.True, MillerValue.False);

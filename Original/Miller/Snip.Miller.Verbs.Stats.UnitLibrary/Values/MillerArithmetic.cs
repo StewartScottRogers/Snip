@@ -189,8 +189,12 @@ internal static class MillerArithmetic
     /// <returns>The double.</returns>
     public static double ToDouble(MillerValue value) => value.Kind == MillerValueKind.Int ? value.IntValue : value.FloatValue;
 
+    // Go's matrices also have a row and a column for bytes, every cell an error, so bytes are
+    // settled here rather than widening every table.
     private static MillerValue Dispatch(Func<MillerValue, MillerValue, MillerValue>[][] table, MillerValue left, MillerValue right) =>
-        table[GoTypeIndex(left.Kind)][GoTypeIndex(right.Kind)](left, right);
+        left.Kind == MillerValueKind.Bytes || right.Kind == MillerValueKind.Bytes
+            ? MillerValue.Error
+            : table[GoTypeIndex(left.Kind)][GoTypeIndex(right.Kind)](left, right);
 
     private static int GoTypeIndex(MillerValueKind kind) => GoTypeIndexByKind[(int)kind];
 

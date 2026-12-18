@@ -1,5 +1,5 @@
-using Snip.Miller.Verbs.Stats.Values;
 using System.Globalization;
+using Snip.Miller.Verbs.Stats.Values;
 
 namespace Snip.Miller.Verbs.Stats.Stats2;
 

@@ -12,6 +12,22 @@ public sealed class MillerArithmeticTests
     private const long MinInt = long.MinValue;
 
     [TestMethod]
+    public void Plus_Bytes_IsError()
+    {
+        MillerValue sum = MillerArithmetic.Plus(MillerValue.FromInt(1), MillerValue.FromBytes([1, 2]));
+
+        Assert.AreEqual(MillerValueKind.Error, sum.Kind);
+    }
+
+    [TestMethod]
+    public void Max_BytesFirst_IsError()
+    {
+        MillerValue maximum = MillerArithmetic.Max(MillerValue.FromBytes([1]), MillerValue.FromInt(1));
+
+        Assert.AreEqual(MillerValueKind.Error, maximum.Kind);
+    }
+
+    [TestMethod]
     public void Plus_IntOverflow_GivesFloat()
     {
         MillerValue sum = MillerArithmetic.Plus(MillerValue.FromInt(long.MaxValue), MillerValue.FromInt(1));
