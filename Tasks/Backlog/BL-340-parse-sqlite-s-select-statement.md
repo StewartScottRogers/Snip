@@ -18,7 +18,7 @@ Parsing/Select parses a full SELECT into the tree: columns and aliases, FROM wit
 
 ## Context
 
-Source: sqlite.org lang_select and lang_with syntax diagrams. Window functions and RECURSIVE ctes are outside the subset (ADR-0150) and raise SQLite's syntax error text rather than parse. Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), ADR-0067 (snip csv <tool>), ADR-0004 (one project per part), ADR-0150 (this design). csvkit, agate and agate-sql are MIT: the port may read and translate their source (Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md). No csvkit binary exists to measure, so output is pinned from source or SQLite's documentation with a unit test citing the source line or page.
+Source: sqlite.org lang_select and lang_with syntax diagrams. Window functions and RECURSIVE ctes are outside the subset (ADR-0153) and raise SQLite's syntax error text rather than parse. Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), ADR-0067 (snip csv <tool>), ADR-0004 (one project per part), ADR-0153 (this design). csvkit, agate and agate-sql are MIT: the port may read and translate their source (Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md). No csvkit binary exists to measure, so output is pinned from source or SQLite's documentation with a unit test citing the source line or page.
 
 ## Acceptance criteria
 

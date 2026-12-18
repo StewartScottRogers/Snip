@@ -19,7 +19,7 @@ Execution/Select runs a parsed SELECT without grouping or compound operators ove
 
 ## Context
 
-Source: sqlite.org lang_select (column naming under 'The result set column names', join semantics, ORDER BY rules). Tables come through an ITableSource interface declared here, which the Session task (BL-323) implements, so this task depends on no storage engine. Compose GROUP BY and compound operators in BL-321 without editing these files. Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), ADR-0067 (snip csv <tool>), ADR-0004 (one project per part), ADR-0150 (this design). csvkit, agate and agate-sql are MIT: the port may read and translate their source (Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md). No csvkit binary exists to measure, so output is pinned from source or SQLite's documentation with a unit test citing the source line or page.
+Source: sqlite.org lang_select (column naming under 'The result set column names', join semantics, ORDER BY rules). Tables come through an ITableSource interface declared here, which the Session task (BL-323) implements, so this task depends on no storage engine. Compose GROUP BY and compound operators in BL-321 without editing these files. Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), ADR-0067 (snip csv <tool>), ADR-0004 (one project per part), ADR-0153 (this design). csvkit, agate and agate-sql are MIT: the port may read and translate their source (Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md). No csvkit binary exists to measure, so output is pinned from source or SQLite's documentation with a unit test citing the source line or page.
 
 ## Acceptance criteria
 

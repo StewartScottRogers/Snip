@@ -18,7 +18,7 @@ Documentation/Product/Upstreams/Csvkit.md records SQLAlchemy's licence, release 
 
 ## Context
 
-csvsql's CREATE TABLE output is agate-sql 0.7.3's `to_sql_create_statement` compiled by SQLAlchemy's dialect DDL compilers (ADR-0150). agate-sql is MIT (recorded). SQLAlchemy's licence is not yet recorded, so no task may read its source until this one lands. Read the licence file of the SQLAlchemy release that csvkit 2.2.0's metadata (`setup.py`, `sqlalchemy`) resolves on PyPI today, and say which release that is. Do not read any other SQLAlchemy source.
+csvsql's CREATE TABLE output is agate-sql 0.7.3's `to_sql_create_statement` compiled by SQLAlchemy's dialect DDL compilers (ADR-0153). agate-sql is MIT (recorded). SQLAlchemy's licence is not yet recorded, so no task may read its source until this one lands. Read the licence file of the SQLAlchemy release that csvkit 2.2.0's metadata (`setup.py`, `sqlalchemy`) resolves on PyPI today, and say which release that is. Do not read any other SQLAlchemy source.
 
 ## Acceptance criteria
 

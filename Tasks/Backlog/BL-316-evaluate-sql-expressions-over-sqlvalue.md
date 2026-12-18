@@ -19,7 +19,7 @@ Evaluation/ evaluates every expression node: arithmetic, comparison with affinit
 
 ## Context
 
-Source: sqlite.org lang_expr, datatype3 and lang_corefunc (LIKE/GLOB). Subquery nodes call an evaluator callback supplied by the executor, so this task has no dependency on execution. Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), ADR-0067 (snip csv <tool>), ADR-0004 (one project per part), ADR-0150 (this design). csvkit, agate and agate-sql are MIT: the port may read and translate their source (Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md). No csvkit binary exists to measure, so output is pinned from source or SQLite's documentation with a unit test citing the source line or page.
+Source: sqlite.org lang_expr, datatype3 and lang_corefunc (LIKE/GLOB). Subquery nodes call an evaluator callback supplied by the executor, so this task has no dependency on execution. Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), ADR-0067 (snip csv <tool>), ADR-0004 (one project per part), ADR-0153 (this design). csvkit, agate and agate-sql are MIT: the port may read and translate their source (Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md). No csvkit binary exists to measure, so output is pinned from source or SQLite's documentation with a unit test citing the source line or page.
 
 ## Acceptance criteria
 

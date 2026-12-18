@@ -8,7 +8,7 @@ depends-on: [BL-025]
 touches: [Documentation/Product/Upstreams/Csvkit.md]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-18
 ---
 # BL-158 — Plan the ports of csvkit's csvsql, sql2csv and csvpy
 
@@ -28,9 +28,10 @@ Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), 
 
 ## Notes
 
-Design in ADR-0150. Filed BL-336 (SQLAlchemy licence), BL-337..BL-326 (Snip.Csvkit.Sql engine and Snip.Csvkit.Sqlite), BL-327..BL-330 (Snip.Csvkit.Agatesql), BL-331, BL-332 (csvsql), BL-333 (sql2csv), BL-334 (csvpy), BL-335 (wiring).
+Design in ADR-0153. Filed BL-336 (SQLAlchemy licence), BL-337, BL-338, BL-339..BL-341, BL-316..BL-326 (Snip.Csvkit.Sql engine and Snip.Csvkit.Sqlite), BL-327..BL-330 (Snip.Csvkit.Agatesql), BL-331, BL-332 (csvsql), BL-333 (sql2csv), BL-334 (csvpy), BL-335 (wiring).
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 68c18001 dac86642 a4f6a798.
+- 2026-12-18: Doing -> Done. csvsql, sql2csv and csvpy planned in ADR-0153 and 26 part tasks filed

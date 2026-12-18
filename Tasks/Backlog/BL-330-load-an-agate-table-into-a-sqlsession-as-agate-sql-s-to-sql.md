@@ -18,7 +18,7 @@ Loading/ creates the table in a SqlSession (unless --no-create; IF NOT EXISTS; -
 
 ## Context
 
-Source: agate-sql 0.7.3 `table.py` (to_sql, create, insert, how Decimal, Date, DateTime, Boolean, TimeDelta and Time values are bound, empty-row handling) and csvsql.py's use of it. The session API is from BL-323; the Sql project is the only dependency. Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), ADR-0067 (snip csv <tool>), ADR-0004 (one project per part), ADR-0150 (this design). csvkit, agate and agate-sql are MIT: the port may read and translate their source (Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md). No csvkit binary exists to measure, so output is pinned from source or SQLite's documentation with a unit test citing the source line or page.
+Source: agate-sql 0.7.3 `table.py` (to_sql, create, insert, how Decimal, Date, DateTime, Boolean, TimeDelta and Time values are bound, empty-row handling) and csvsql.py's use of it. The session API is from BL-323; the Sql project is the only dependency. Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), ADR-0067 (snip csv <tool>), ADR-0004 (one project per part), ADR-0153 (this design). csvkit, agate and agate-sql are MIT: the port may read and translate their source (Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md). No csvkit binary exists to measure, so output is pinned from source or SQLite's documentation with a unit test citing the source line or page.
 
 ## Acceptance criteria
 

@@ -18,7 +18,7 @@ Parsing/Statements parses CREATE TABLE (column definitions, type names, constrai
 
 ## Context
 
-csvsql --insert --prefix uses the INSERT OR forms; --before-insert/--after-insert and --query take arbitrary DDL and DML. Source: sqlite.org lang_createtable, lang_insert, lang_update, lang_delete, lang_droptable, lang_transaction. Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), ADR-0067 (snip csv <tool>), ADR-0004 (one project per part), ADR-0150 (this design). csvkit, agate and agate-sql are MIT: the port may read and translate their source (Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md). No csvkit binary exists to measure, so output is pinned from source or SQLite's documentation with a unit test citing the source line or page.
+csvsql --insert --prefix uses the INSERT OR forms; --before-insert/--after-insert and --query take arbitrary DDL and DML. Source: sqlite.org lang_createtable, lang_insert, lang_update, lang_delete, lang_droptable, lang_transaction. Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), ADR-0067 (snip csv <tool>), ADR-0004 (one project per part), ADR-0153 (this design). csvkit, agate and agate-sql are MIT: the port may read and translate their source (Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md). No csvkit binary exists to measure, so output is pinned from source or SQLite's documentation with a unit test citing the source line or page.
 
 ## Acceptance criteria
 

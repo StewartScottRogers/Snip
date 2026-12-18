@@ -1,4 +1,4 @@
-# ADR-0150 — csvsql and sql2csv run over a hand-built SQLite engine; csvpy stops where the Python shell would start
+# ADR-0153 — csvsql and sql2csv run over a hand-built SQLite engine; csvpy stops where the Python shell would start
 
 - **Status:** Accepted
 - **Date:** 2026-12-18
