@@ -32,6 +32,11 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 BCL survey: `System.Text.Rune`, `System.Globalization.StringInfo` (grapheme clusters), `System.Threading.Channels` for the event queue. Pure data and logic only in this task; nothing touches the console.
 
+- Delivered in `Screen/`: `AnsiScreen` (public; partial over `AnsiScreen.cs`, `.ControlSequences.cs`, `.Editing.cs`), `SgrParser` and `StyledRun` (public), and internal `AnsiSequenceDecoder` (UTF-8 and escape state machine, safe across chunks), `IAnsiSequenceReceiver`, `ControlSequence`, `SgrRunCollector`, `TerminalCellWidth` (wide ranges copied from `FzfDisplayWidth`, since this library references only the BCL).
+- Measured 2026-12-18 in WSL with fzf 0.76.0 (96b2a980) under `script`, ADR-0161's command, with and without `--no-color`; the bytes are `FzfCapturedOutput.cs` (u8 literals, so the test project file needs no resource entry). fzf also sends `ESC[?2004$p` (DECRQM, a query, skipped) and `ESC[;1m` (an empty first SGR parameter, read as 0).
+- Choices: erase fills with the current background (xterm-256color has bce); a combining mark joins only the cell just printed (dropped after any control or sequence); a wide character that does not fit with wrap off is dropped; a CSI with a colon or misplaced marker, or longer than 256 bytes, is skipped whole; `ESC c` is not emitted by fzf and is skipped.
+- `Snip.Fzf.Terminal.UnitLibrary/CLAUDE.md` does not yet describe `Screen/`: outside this task's touches (the two `Screen` folders).
+
 ## Log
 
 - 2026-12-18: Created.
