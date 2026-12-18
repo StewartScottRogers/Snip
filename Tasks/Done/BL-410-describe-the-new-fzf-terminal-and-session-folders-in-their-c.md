@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Session.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-410 — Describe the new fzf Terminal and Session folders in their CLAUDE.md files
 
@@ -32,3 +32,4 @@ Four tasks added folders their CLAUDE.md doesn't mention, because the file was o
 
 - 2026-12-18: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 4d2f4879 451334a5 b13d9db9.
+- 2026-12-18: Doing -> Done. Terminal CLAUDE.md describes Model, Screen, Output and Input; Session CLAUDE.md describes Editing; both under 8,192 characters
