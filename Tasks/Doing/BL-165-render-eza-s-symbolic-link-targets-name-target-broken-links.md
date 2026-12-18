@@ -30,3 +30,4 @@ Found by BL-122 (ADR-0071). eza is EUPL-1.2: measure the pinned binary only, nev
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: acdca769 4ecbba08.
