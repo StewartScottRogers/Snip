@@ -32,3 +32,4 @@ Filed by BL-341.
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 00aa9a46 b4460a58.
