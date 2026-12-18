@@ -29,7 +29,10 @@ public static class HyperlinkTarget
         foreach (string component in full[resolved.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
         {
             string next = Path.Join(resolved, component);
-            resolved = new FileInfo(next).ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? next;
+            string? target = new FileInfo(next).ResolveLinkTarget(returnFinalTarget: true)?.FullName;
+
+            // A link's target may itself sit under a link (macOS's /var is /private/var), so it is canonicalized in turn.
+            resolved = target is null ? next : Canonical(target)!;
         }
 
         return resolved;
