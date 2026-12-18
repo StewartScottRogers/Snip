@@ -4,7 +4,7 @@ title: Port fzf's display toggle, history and key binding actions in Snip.Fzf.Ac
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-369]
+depends-on: [BL-369, BL-409]
 touches: [Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Display, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Binding, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/History, Original/Fzf/Snip.Fzf.Actions.UnitTests/Display, Original/Fzf/Snip.Fzf.Actions.UnitTests/Binding, Original/Fzf/Snip.Fzf.Actions.UnitTests/History]
 requirement: none
 created: 2026-12-18

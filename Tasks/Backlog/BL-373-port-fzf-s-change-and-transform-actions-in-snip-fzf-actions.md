@@ -4,7 +4,7 @@ title: Port fzf's change-* and transform-* actions in Snip.Fzf.Actions
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-369, BL-358]
+depends-on: [BL-369, BL-358, BL-409]
 touches: [Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Transform, Original/Fzf/Snip.Fzf.Actions.UnitTests/Transform]
 requirement: none
 created: 2026-12-18
