@@ -1,9 +1,11 @@
 namespace Snip.Miller.Dsl.Functions.StringFunctions;
 
 /// <summary>
-/// Miller's <c>.</c> operator, ported from <c>dot_dispositions</c> in <c>pkg/bifs/strings.go</c>: it joins the
-/// texts of two scalars. Absent and empty give way to the other side; a map, an array or an error on either
-/// side is an error, except that a map or array beside absent, empty or an error gives absent.
+/// Miller's <c>.</c> operator, as mlr 6.24.0 answers it: it joins the texts of two scalars. A map on the left gives
+/// absent and an array on the left an error; a map or array on the right gives absent beside absent, empty or an
+/// error, and an error otherwise. An error beside a scalar is an error. Bytes join only bytes, keep themselves
+/// beside absent or empty, and are an error beside any other scalar. Otherwise absent and empty give way to the
+/// other side.
 /// </summary>
 internal static class DotFunction
 {
@@ -14,14 +16,19 @@ internal static class DotFunction
 
     private static MillerValue Dot(MillerValue left, MillerValue right)
     {
-        if (IsCollectionBesideNothing(left, right) || IsCollectionBesideNothing(right, left))
+        if (left.Kind == MillerValueKind.Map)
         {
             return MillerValue.Absent;
         }
 
-        if (IsUnjoinable(left) || IsUnjoinable(right))
+        if (left.Kind == MillerValueKind.Array)
         {
             return MillerValue.Error;
+        }
+
+        if (MillerStringText.IsCollection(right))
+        {
+            return IsNothing(left) || left.Kind == MillerValueKind.Error ? MillerValue.Absent : MillerValue.Error;
         }
 
         return JoinScalars(left, right);
@@ -29,6 +36,16 @@ internal static class DotFunction
 
     private static MillerValue JoinScalars(MillerValue left, MillerValue right)
     {
+        if (left.Kind == MillerValueKind.Error || right.Kind == MillerValueKind.Error)
+        {
+            return MillerValue.Error;
+        }
+
+        if (left.Kind == MillerValueKind.Bytes || right.Kind == MillerValueKind.Bytes)
+        {
+            return JoinBytes(left, right);
+        }
+
         if (IsNothing(right))
         {
             return KeepTextOf(left, right);
@@ -37,11 +54,23 @@ internal static class DotFunction
         return IsNothing(left) ? KeepTextOf(right, left) : MillerValue.FromString(left.OutputText + right.OutputText);
     }
 
-    private static bool IsCollectionBesideNothing(MillerValue collection, MillerValue other) =>
-        MillerStringText.IsCollection(collection) && (IsNothing(other) || other.Kind == MillerValueKind.Error);
+    /// <summary>Joins two scalars of which at least one is bytes.</summary>
+    private static MillerValue JoinBytes(MillerValue left, MillerValue right)
+    {
+        if (IsNothing(right))
+        {
+            return left;
+        }
 
-    private static bool IsUnjoinable(MillerValue value) =>
-        value.Kind is MillerValueKind.Error or MillerValueKind.Map or MillerValueKind.Array;
+        if (IsNothing(left))
+        {
+            return right;
+        }
+
+        return left.Kind == MillerValueKind.Bytes && right.Kind == MillerValueKind.Bytes
+            ? MillerValue.FromBytes([.. left.BytesValue.Span, .. right.BytesValue.Span])
+            : MillerValue.Error;
+    }
 
     private static bool IsNothing(MillerValue value) => value.Kind is MillerValueKind.Absent or MillerValueKind.Empty;
 
