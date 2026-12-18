@@ -75,29 +75,6 @@ internal static class FzfValueChecks
         return criteria;
     }
 
-    /// <summary>Checks <c>--height=[~][-]HEIGHT[%]</c>.</summary>
-    public static string CheckHeight(string value)
-    {
-        string height = value.StartsWith('~') ? value[1..] : value;
-        bool percent = height.EndsWith('%');
-        string number = percent ? height[..^1] : height;
-        bool isDecimal = double.TryParse(number, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out _);
-        if (TryParseInteger(number) is not null || (percent && isDecimal))
-        {
-            return value;
-        }
-
-        throw new FzfOptionsException(isDecimal ? "height (without %) must be a non-negative integer" : $"not a valid integer: {value}");
-    }
-
-    /// <summary>Checks <c>--min-height=HEIGHT[+]</c>.</summary>
-    public static string CheckMinimumHeight(string value)
-    {
-        const string Message = "minimum height must be a non-negative integer";
-        ParseBoundedInteger(value.EndsWith('+') ? value[..^1] : value, 0, Message, Message);
-        return value;
-    }
-
     /// <summary>Checks a label position: an integer or <c>center</c>, optionally with <c>:top</c> or <c>:bottom</c>.</summary>
     public static string CheckLabelPosition(string value)
     {
@@ -111,10 +88,6 @@ internal static class FzfValueChecks
 
         return value;
     }
-
-    /// <summary>Checks <c>--layout</c>.</summary>
-    public static string CheckLayout(string value) =>
-        value is "default" or "reverse" or "reverse-list" ? value : throw new FzfOptionsException("invalid layout (expected: default / reverse / reverse-list)");
 
     /// <summary>Checks <c>--wrap</c>'s optional mode.</summary>
     public static string? CheckWrapMode(string? value) =>

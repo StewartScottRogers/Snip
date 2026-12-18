@@ -121,9 +121,9 @@ internal static class FzfOptionTable
 
     private static readonly (string Name, string Missing, Func<string, string> Check)[] CheckedValues =
     [
-        ("height", "height required: [~][-]HEIGHT[%]", FzfValueChecks.CheckHeight),
-        ("min-height", "minimum height required: HEIGHT[+]", FzfValueChecks.CheckMinimumHeight),
-        ("layout", "layout required (default / reverse / reverse-list)", FzfValueChecks.CheckLayout),
+        ("height", "height required: [~][-]HEIGHT[%]", value => FzfLayoutChecks.Check(value, FzfLayoutChecks.ParseHeight)),
+        ("min-height", "minimum height required: HEIGHT[+]", value => FzfLayoutChecks.Check(value, FzfLayoutChecks.ParseMinimumHeight)),
+        ("layout", "layout required (default / reverse / reverse-list)", value => FzfLayoutChecks.Check(value, FzfLayoutChecks.ParseLayout)),
         ("bind", "bind expression required", FzfBindingChecks.CheckBinding),
         ("id-nth", "nth expression required", FzfValueChecks.CheckRanges),
     ];

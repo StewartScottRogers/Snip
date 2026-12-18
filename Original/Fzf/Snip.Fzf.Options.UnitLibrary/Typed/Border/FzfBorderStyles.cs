@@ -87,7 +87,8 @@ public sealed record FzfBorderStyles(
         _ => WithFullPreset(FullPresetStyle(preset, platformDefault)),
     };
 
-    private static FzfBorderStyle FullPresetStyle(string preset, FzfBorderStyle platformDefault)
+    /// <summary>The style <c>--style full[:STYLE]</c> makes the default: <c>STYLE</c>, or the platform's when none is named.</summary>
+    internal static FzfBorderStyle FullPresetStyle(string preset, FzfBorderStyle platformDefault)
     {
         string[] tokens = preset.Split(':', 2);
         return tokens.Length == 2 && tokens[1].Length > 0 ? FzfBorderStyleNames.Parse(tokens[1]) : platformDefault;
