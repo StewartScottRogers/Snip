@@ -30,3 +30,4 @@ gdu is MIT (Gdu.md); its flag for an empty directory is 'e' (pkg/analyze/dir.go 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 1301d966 45a3a303.
