@@ -22,9 +22,13 @@ internal sealed class InMemoryScanTree : IScanFileSystem
         .AddFile("/work/t/.h/h.txt", 300);
 
     /// <summary>Scans paths of a tree, selects the listing for them and formats it.</summary>
-    public static async Task<string> FormatAsync(InMemoryScanTree tree, ListingOptions listingOptions, TextListingOptions textOptions, params string[] paths)
+    public static Task<string> FormatAsync(InMemoryScanTree tree, ListingOptions listingOptions, TextListingOptions textOptions, params string[] paths) =>
+        FormatAsync(tree, IncludeEverythingScanFilter.Instance, listingOptions, textOptions, paths);
+
+    /// <summary>Scans paths of a tree through a filter, selects the listing for them and formats it.</summary>
+    public static async Task<string> FormatAsync(InMemoryScanTree tree, IScanFilter filter, ListingOptions listingOptions, TextListingOptions textOptions, params string[] paths)
     {
-        ScanOutcome outcome = await new DirectoryScanner(tree, IncludeEverythingScanFilter.Instance, new ScanOptions { Sequential = true }).ScanAsync(paths, CancellationToken.None);
+        ScanOutcome outcome = await new DirectoryScanner(tree, filter, new ScanOptions { Sequential = true }).ScanAsync(paths, CancellationToken.None);
         DiskListing listing = DiskListingSelector.Select(outcome.Root!, listingOptions with { DirectorySeparator = '/' });
         return TextListingFormatter.Format(listing, textOptions);
     }

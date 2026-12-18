@@ -22,7 +22,7 @@ public sealed class GduDifferentialTests
     private static readonly string SnipExecutablePath =
         Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "snip.exe" : "snip");
 
-    // Gdu.md's fixtures t and u, an empty config file, and an analysis exported by gdu 6.0.0 for -f.
+    // Gdu.md's fixtures t and u, w (empty directories and empty files, for the e flag), an empty config file, and an analysis exported by gdu 6.0.0 for -f.
     private static readonly FixtureTreeBuilder Fixture = new FixtureTreeBuilder()
         .AddFile(EmptyConfigFile, string.Empty)
         .AddFileOfSize("t/a/one.txt", 1000)
@@ -33,6 +33,12 @@ public sealed class GduDifferentialTests
         .AddFileOfSize("u/f1024", 1024)
         .AddFileOfSize("u/f1536", 1536)
         .AddFileOfSize("u/f1048576", 1048576)
+        .AddDirectory("w/e")
+        .AddDirectory("w/f/inner")
+        .AddFile("w/h/a.txt", "hi")
+        .AddFile("w/many/z1", string.Empty)
+        .AddFile("w/many/z2", string.Empty)
+        .AddFile("w/many/z3", string.Empty)
         .AddFile(
             "import.json",
             "[1,2,{\"progname\":\"gdu\",\"progver\":\"v6.0.0\",\"timestamp\":1704164645},\n"
@@ -65,6 +71,9 @@ public sealed class GduDifferentialTests
     [DataRow("-npa -m 99 t")]
     [DataRow("-npa u")]
     [DataRow("-npa --si u")]
+    [DataRow("-npa w")]
+    [DataRow("-npaC w")]
+    [DataRow("-npa -E txt w")]
     public async Task Listing_ApparentSize_MatchesGdu(string commandLine) =>
         await AssertMatchesGduAsync(commandLine.Split(' '));
 

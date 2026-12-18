@@ -17,4 +17,7 @@ public static class DiskItemFlag
 
     /// <summary>A file with more than one hard link, counted once.</summary>
     public const char HardLink = 'H';
+
+    /// <summary>A directory that was read and held no entries at all, counted before any filter, as gdu 6.0.0 marks it.</summary>
+    public const char Empty = 'e';
 }
