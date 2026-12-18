@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/Binding/FzfKeyList.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/Binding/FzfExpectedKey.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/Binding/FzfBindings.cs, Original/Fzf/Snip.Fzf.Options.UnitTests/Typed/KeyListTypedTests.cs]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-409 — Expose fzf key-list parsing and --expect spellings from Snip.Fzf.Options
 
@@ -22,16 +22,20 @@ Found by BL-369 (ADR-0165). `FzfKeyNames.ParseKeyChords` and `FzfKeyNames.Trigge
 
 ## Acceptance criteria
 
-- [ ] `Typed/KeyListTypedTests.cs` pins `FzfKeyList.Parse("ctrl-a,alt-,,enter")` giving the triggers in order, and the error texts of an empty list and an unknown key matching `FzfKeyNames`' checks.
-- [ ] `FzfBindings` gives each `--expect` key's trigger with its written spelling; tests pin `--expect=RETURN` spelling `RETURN` and `--expect=ctrl-m --expect=return` spelling `return`.
-- [ ] No existing Options test changes its expectation.
-- [ ] `dotnet build Snip.Fzf.Options.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Options.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Options.UnitLibrary` passes every gate.
+- [x] `Typed/KeyListTypedTests.cs` pins `FzfKeyList.Parse("ctrl-a,alt-,,enter")` giving the triggers in order, and the error texts of an empty list and an unknown key matching `FzfKeyNames`' checks.
+- [x] `FzfBindings` gives each `--expect` key's trigger with its written spelling; tests pin `--expect=RETURN` spelling `RETURN` and `--expect=ctrl-m --expect=return` spelling `return`.
+- [x] No existing Options test changes its expectation.
+- [x] `dotnet build Snip.Fzf.Options.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Options.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Options.UnitLibrary` passes every gate.
 
 ## Notes
 
 Reuse `FzfKeyNames`; do not parse a second time.
 
+- Delivered: `FzfKeyList.Parse(keys)` (public; internal `Parse(keys, isWindows)` for tests) runs `FzfKeyNames.ParseKeyChords` then `FzfKeyNames.Trigger`, and throws `FormatException` with fzf's text (`key names required`, `unsupported key: KEY`), since `FzfOptionsException` is internal. `FzfBindings.ExpectedKeys` (an init property, so `new FzfBindings(bindings, expect)` in Actions still compiles) gives each `--expect` trigger in `Expect`'s order with its last written spelling (`FzfExpectedKey`).
+- Measured on pinned fzf 0.76.0 (WSL, `script`): `--expect=ctrl-m --expect=return` prints `return`; `--expect=return,ctrl-m` prints `ctrl-m` (the last spelling wins inside one value too); `--expect=ALT-,` prints `ALT-,`. fzf.exe: `--expect=` gives `key names required`, `--expect=nope` gives `unsupported key: nope`, exit 2; `trigger()` is accepted at parse time.
+
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: fdc60ace 287badbd 35803a1c 53074091.
+- 2026-12-18: Doing -> Done. FzfKeyList.Parse gives an action's KEYS as triggers and FzfBindings.ExpectedKeys gives each --expect key's printed spelling
