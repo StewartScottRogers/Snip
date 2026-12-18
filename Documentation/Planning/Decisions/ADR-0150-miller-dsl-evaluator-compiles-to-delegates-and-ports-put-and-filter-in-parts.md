@@ -51,4 +51,4 @@ literals) is more than one task can deliver under the gates.
   `DslVerbsTests`) run whole programs through the verbs and compare with mlr's answer;
   `DslConditionErrorMeasuredTests` compares the condition errors whole, location suffix included.
 - Built-in functions outside the typing class see a funct as absent, so `strlen(f)` or `f + 1` give
-  what absent gives where mlr gives `(error)`, until BL-411.
+  what absent gives where mlr gives `(error)`, until BL-412.
