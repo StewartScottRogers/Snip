@@ -30,7 +30,7 @@ Miller is BSD-2-Clause (Documentation/Product/Upstreams/Miller.md, BL-027), so i
 
 - Design: BasicVerbs.All lists each verb as a BasicVerb (name, measured --help text, BasicVerbParser). A parser takes the command line after the program name (bundled flags already split by Snip.Miller.Options) and the verb index, and answers a VerbParse: transformer and end index, help, or failure with the exact stderr text and exit code. The wiring task (BL-176) adapts it to MillerVerbScanner.
 - Measured with mlr 6.24.0 (Windows x64): every verb's --help, its outputs on the fixtures in Snip.Miller.Verbs.Basic.UnitTests and its flag errors. head and tail print their usage on stderr before an unknown-option message.
-- ADR-0124: head -n, tail -n and sort -c as the last word make mlr panic (exit 2); Snip gives the panic's first line and exit 2 without the goroutine trace. Regexes are .NET's with Go's error texts and replacement rules. sort uses Go's insertion sort up to twelve groups and a stable sort above; BL-273 ports pdqsort for ties past twelve.
+- ADR-0124: head -n, tail -n and sort -c as the last word make mlr panic (exit 2); Snip gives the panic's first line and exit 2 without the goroutine trace. Regexes are .NET's with Go's error texts and replacement rules. sort uses Go's insertion sort up to twelve groups and a stable sort above; BL-274 ports pdqsort for ties past twelve.
 - natsort (sort -t) translated from github.com/facette/natsort, BSD-3-Clause, recorded in the project CLAUDE.md. count-distinct (in uniq.go upstream) is left to Snip.Miller.Verbs.Stats.
 
 

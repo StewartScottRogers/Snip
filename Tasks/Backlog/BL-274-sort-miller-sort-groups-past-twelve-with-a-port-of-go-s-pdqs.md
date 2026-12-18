@@ -1,5 +1,5 @@
 ---
-id: BL-273
+id: BL-274
 title: Sort Miller sort groups past twelve with a port of Go's pdqsort
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-273 — Sort Miller sort groups past twelve with a port of Go's pdqsort
+# BL-274 — Sort Miller sort groups past twelve with a port of Go's pdqsort
 
 ## Goal
 
