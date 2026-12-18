@@ -48,7 +48,7 @@ Until this lands, a host (BL-221) can raise the limit by running the evaluation 
 
 - Model (ADR-0143): `JqGenerator<T>` objects stepped by `JqDriver<T>` on a heap stack (Yield, YieldLast, Push, Tail; `try`/`label` recover errors). A pipe-shaped node (`JqFlatMap`) tails the generator made from its source's last output, which is how tail calls run flat; nothing looks ahead. Value mode and path mode build the same generators; builtin.jq stays jq's text. No bigger-stack thread was added.
 - Tests: `Engine/JqDriverTests` (the eight table programs at 1e6, each on a new default-stack thread via `DefaultStackRunner`) and `Paths/JqPathEvaluatorTests.Recursion` (path mode at 1e5, measured with jq-1.8.2): repeat, range/3, until, while, recurse and the tail-recursive function. range/3 yields numbers, which are not paths, so its outputs are piped to `null` (`last(path(range(0; 100000; 1) | null))` is `[]`), and `path(range(0; 3; 1))` pins jq's invalid-path error. until and the function use a 1e5-deep `{a: ...}` value; while, recurse and repeat keep a constant path (jq copies a growing path per output, so a growing one is quadratic in jq too).
-- Still bounded: non-tail recursion (`(. - 1 | f) + 1`, `[f]`, a recursive pipe left side) nests one driver per level: about 1,000 levels on a default stack in Release (the old engine managed 700). Filed as BL-301.
+- Still bounded: non-tail recursion (`(. - 1 | f) + 1`, `[f]`, a recursive pipe left side) nests one driver per level: about 1,000 levels on a default stack in Release (the old engine managed 700). Filed as BL-302.
 - Timing: the million-step programs take about 1 to 4 s each in Release (jq 1 to 3 s); the evaluator's test run went from under 1 s to about 15 s.
 
 ## Log

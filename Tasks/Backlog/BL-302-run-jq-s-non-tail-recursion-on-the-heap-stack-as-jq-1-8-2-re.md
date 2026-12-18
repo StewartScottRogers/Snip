@@ -1,5 +1,5 @@
 ---
-id: BL-301
+id: BL-302
 title: Run jq's non-tail recursion on the heap stack, as jq-1.8.2 recurses a million levels
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-301 — Run jq's non-tail recursion on the heap stack, as jq-1.8.2 recurses a million levels
+# BL-302 — Run jq's non-tail recursion on the heap stack, as jq-1.8.2 recurses a million levels
 
 ## Goal
 
