@@ -1,4 +1,4 @@
-# ADR-0144: in2csv reads xlsx and dbf by hand, and leaves xls for later
+# ADR-0145: in2csv reads xlsx and dbf by hand, and leaves xls for later
 
 - Status: Accepted
 - Date: 2026-12-18
@@ -29,7 +29,7 @@ no packages, so every reader is built on the base class library. No csvkit binar
 - **`--write-sheets` files** are written as UTF-8 with the platform's newline. CPython's text mode
   writes the locale's encoding, which is UTF-8 on Linux and macOS and the ANSI code page on Windows.
 - **xls** stays `NotImplementedError: snip csv cannot read xls files yet` (exit 1), as ADR-0127
-  set, for `-f xls`, the `.xls` extension and `-n` with xls. Its BIFF8 reader is BL-303.
+  set, for `-f xls`, the `.xls` extension and `-n` with xls. Its BIFF8 reader is BL-304.
 
 ## Consequences
 
@@ -37,4 +37,4 @@ no packages, so every reader is built on the base class library. No csvkit binar
   `--reset-dimensions` and `snip csv in2csv table.dbf` give csvkit's bytes.
 - On Windows, a `--write-sheets` file holding characters outside the ANSI code page is UTF-8 where
   csvkit's would fail or differ.
-- BL-303 replaces `In2csvBinaryConversion.RefuseXls` with the xls reader.
+- BL-304 replaces `In2csvBinaryConversion.RefuseXls` with the xls reader.

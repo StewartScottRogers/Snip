@@ -1,5 +1,5 @@
 ---
-id: BL-303
+id: BL-304
 title: Port csvkit's in2csv xls reader (BIFF8 in an OLE2 compound file) into Snip.Csvkit.In2csv
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-303 — Port csvkit's in2csv xls reader (BIFF8 in an OLE2 compound file) into Snip.Csvkit.In2csv
+# BL-304 — Port csvkit's in2csv xls reader (BIFF8 in an OLE2 compound file) into Snip.Csvkit.In2csv
 
 ## Goal
 
@@ -18,7 +18,7 @@ in2csv converts xls files, with -n, --sheet, --write-sheets, --use-sheet-names a
 
 ## Context
 
-Split from BL-155 for size: BL-155 ported xlsx (openpyxl 3.1.5) and dbf (dbfread 2.0.7) into `Snip.Csvkit.In2csv` (ADR-0144) and left xls answering `NotImplementedError` from `In2csvBinaryConversion.RefuseXls`. xlrd 2.0.2's licence is already recorded in Documentation/Product/Upstreams/Csvkit.md (BSD; its David Giffin acknowledgment must be carried in the In2csv CLAUDE.md once its source is translated). Source: agateexcel/table_xls.py, xlrd's compdoc.py (OLE2), book.py, sheet.py, formatting.py and xldate.py. Build the reader by hand in a new `Xls/` folder, BCL only; the table and CSV path (`XlsxTableReader`'s `AgateTable.Create`, `AgateValueCast`) and `--write-sheets` file naming are already there. No Python runs: build the BIFF8 fixture by hand as bytes in a test and pin output from source.
+Split from BL-155 for size: BL-155 ported xlsx (openpyxl 3.1.5) and dbf (dbfread 2.0.7) into `Snip.Csvkit.In2csv` (ADR-0145) and left xls answering `NotImplementedError` from `In2csvBinaryConversion.RefuseXls`. xlrd 2.0.2's licence is already recorded in Documentation/Product/Upstreams/Csvkit.md (BSD; its David Giffin acknowledgment must be carried in the In2csv CLAUDE.md once its source is translated). Source: agateexcel/table_xls.py, xlrd's compdoc.py (OLE2), book.py, sheet.py, formatting.py and xldate.py. Build the reader by hand in a new `Xls/` folder, BCL only; the table and CSV path (`XlsxTableReader`'s `AgateTable.Create`, `AgateValueCast`) and `--write-sheets` file naming are already there. No Python runs: build the BIFF8 fixture by hand as bytes in a test and pin output from source.
 
 ## Acceptance criteria
 

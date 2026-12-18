@@ -16,7 +16,7 @@ Translated from csvkit 2.2.0's `csvkit/utilities/in2csv.py`, `csvkit/convert/__i
 a lane, so every pinned output is a unit test that cites the source line.
 
 `Excel/` translates agate-excel 0.4.3's `table_xlsx.py` and openpyxl 3.1.5's read-only loader; `Dbf/`
-translates agate-dbf 0.2.4's `table.py` and dbfread 2.0.7 (ADR-0144). All are MIT; whatever ships this
+translates agate-dbf 0.2.4's `table.py` and dbfread 2.0.7 (ADR-0145). All are MIT; whatever ships this
 library keeps their notices:
 
 > agate-excel and agate-dbf: Copyright (c) 2017 and 2016 Christopher Groskopf and contributors.
@@ -43,11 +43,11 @@ library keeps their notices:
 
 - Values from JSON keep their Python type (int, `Decimal`, bool, float for `NaN`), so type inference sees
   what agate sees: a JSON `1` or `true` makes a Boolean column, `2.0` stays `2.0` as a Number.
-- `xls` ends in `NotImplementedError` until BL-303 ports xlrd (ADR-0144).
+- `xls` ends in `NotImplementedError` until BL-304 ports xlrd (ADR-0145).
 - With `--write-sheets` and a text format, the output is written, then `BadZipFile` (for `-`) or
   `UnboundLocalError` ends the run, as csvkit's code reaches openpyxl or an unassigned `tables`.
 - `--write-sheets` files are UTF-8 with the platform's newline; an XML parse error's message is .NET's;
-  a dbf memo file is looked for as `.fpt`, `.FPT`, `.dbt`, `.DBT`; record length 0 does not loop (ADR-0144).
+  a dbf memo file is looked for as `.fpt`, `.FPT`, `.dbt`, `.DBT`; record length 0 does not loop (ADR-0145).
 - Delegates built in a method are cached by the compiler behind a branch the coverage gate counts:
   table-driven parsers live in a static initialiser (`DbfFieldParser`), and regexes are `Regex` fields,
   since source-generated ones are counted too.

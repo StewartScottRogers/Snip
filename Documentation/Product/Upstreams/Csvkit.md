@@ -29,9 +29,9 @@ before any of their source was read, at the latest release on PyPI that day:
 | dbfread | 2.0.7 | MIT | `LICENSE` at tag 2.0.7: "The MIT License / Copyright (c) Ole Martin Bjørndalen / UiT The Arctic University of Norway". |
 
 All allow reading and translating their source with their notices kept. BL-155 translated agate-excel's
-`from_xlsx`, agate-dbf, openpyxl and dbfread (ADR-0144); their notices are carried in
+`from_xlsx`, agate-dbf, openpyxl and dbfread (ADR-0145); their notices are carried in
 `Original/Csvkit/Snip.Csvkit.In2csv.UnitLibrary/CLAUDE.md`. xlrd's source is not read yet: the xls
-reader is BL-303, which carries xlrd's notices and acknowledgment there when it translates it.
+reader is BL-304, which carries xlrd's notices and acknowledgment there when it translates it.
 
 The attribution Snip ships is in `Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md`.
 

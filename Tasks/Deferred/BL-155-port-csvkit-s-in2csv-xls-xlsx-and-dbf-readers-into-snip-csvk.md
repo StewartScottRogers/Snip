@@ -29,12 +29,12 @@ Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), 
 
 ## Notes
 
-- Split for size. Delivered: xlsx (openpyxl's read-only loader by hand on System.IO.Compression and System.Xml.Linq) and dbf (dbfread by hand, with .fpt/.dbt memo files), with -n, --sheet, --write-sheets, --use-sheet-names and --reset-dimensions (ADR-0144). Left: xls, which still ends in `NotImplementedError: snip csv cannot read xls files yet` (exit 1), filed as BL-303 with --encoding-xls. Criterion 2 stays unticked because of its xls half; its dbf half is met by `In2csvBinaryConversionTests` and `DbfTableTests`.
-- Licences confirmed before reading any source: agate-excel 0.4.3, agate-dbf 0.2.4, openpyxl 3.1.5, dbfread 2.0.7 (MIT) and xlrd 2.0.2 (BSD, LICENSE only; its source is BL-303's).
+- Split for size. Delivered: xlsx (openpyxl's read-only loader by hand on System.IO.Compression and System.Xml.Linq) and dbf (dbfread by hand, with .fpt/.dbt memo files), with -n, --sheet, --write-sheets, --use-sheet-names and --reset-dimensions (ADR-0145). Left: xls, which still ends in `NotImplementedError: snip csv cannot read xls files yet` (exit 1), filed as BL-304 with --encoding-xls. Criterion 2 stays unticked because of its xls half; its dbf half is met by `In2csvBinaryConversionTests` and `DbfTableTests`.
+- Licences confirmed before reading any source: agate-excel 0.4.3, agate-dbf 0.2.4, openpyxl 3.1.5, dbfread 2.0.7 (MIT) and xlrd 2.0.2 (BSD, LICENSE only; its source is BL-304's).
 - Coverage: Measure-CodeQuality.ps1 -Library Snip.Csvkit.In2csv.UnitLibrary gives 100% line, 100% branch, 0 failing members, worst CRAP 10.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 949e847f c45f938c 94b006d0 5e23bed6.
-- 2026-12-18: Doing -> Deferred. Split for size: xlsx and dbf readers delivered and gated (ADR-0144); the xls reader is BL-303, so the xls half of criterion 2 stays open
+- 2026-12-18: Doing -> Deferred. Split for size: xlsx and dbf readers delivered and gated (ADR-0145); the xls reader is BL-304, so the xls half of criterion 2 stays open
