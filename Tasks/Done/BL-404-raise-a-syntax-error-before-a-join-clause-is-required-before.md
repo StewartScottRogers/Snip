@@ -8,7 +8,7 @@ depends-on: [BL-403]
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Parsing/Select/SqlFromClauseParser.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Parsing/Select/SqlFromClauseParserTests.cs]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-404 — Raise a syntax error before 'a JOIN clause is required before ON/USING' when the next token cannot follow the FROM clause
 
@@ -29,14 +29,17 @@ Measure the set of tokens that may follow the clause (WHERE, GROUP, HAVING, WIND
 
 ## Acceptance criteria
 
-- [ ] `SqlFromClauseParserTests` pin the four rows above, marked observed, and pass.
-- [ ] `Snip.Csvkit.Sql.UnitLibrary` stays at 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build` is clean.
+- [x] `SqlFromClauseParserTests` pin the four rows above, marked observed, and pass.
+- [x] `Snip.Csvkit.Sql.UnitLibrary` stays at 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build` is clean.
 
 ## Notes
 
 Filed by BL-403.
 
+Measured with the pinned sqlite3 3.50.4 shell over all 147 keywords and the symbols after `ON 1` and `USING (b)` in seven contexts (plain SELECT, UPDATE FROM, INSERT ... SELECT, parenthesized join, subquery, CTE, DELETE subquery). The set that can follow is context dependent; `SqlFromClauseParser.TokensThatCanFollow` is their union (join words and `,`, WHERE, GROUP, HAVING, ORDER, LIMIT, UNION, INTERSECT, EXCEPT, RETURNING, ON, `)`, `;`, end of input). WINDOW is left out: SQLite takes it as a keyword only before `name AS`, and the subset refuses that clause at WINDOW anyway. 31 rows pinned, every one observed. The per-statement differences are filed as BL-405. Coverage 100% line and branch, worst CRAP 10; solution build clean; 1635 tests pass.
+
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: b6867f85 b4460a58.
+- 2026-12-18: Doing -> Done. An ON or USING with no join is SQLite's syntax error at the next token unless that token can follow the FROM clause (31 observed rows)
