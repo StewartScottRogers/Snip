@@ -145,3 +145,4 @@ as one line.
 | [0132](ADR-0132-gdu-command-wiring-and-the-options-it-does-not-port-yet.md) | snip disk wires gdu's parts in gdu's order; the network and storage options answer not yet ported | Accepted | 2026-12-18 |
 | [0133](ADR-0133-csvkit-tools-write-agates-python-warnings-with-a-package-relative-path.md) | csvkit tools write agate's Python warnings with a package-relative path | Accepted | 2026-12-18 |
 | [0138](ADR-0138-miller-stats-verbs-contract-go-math-and-known-differences.md) | Miller's stats verbs register by name, stop by exception, use Go's own Exp and Log, and keep four known differences | Accepted | 2026-12-18 |
+| [0127](ADR-0127-in2csv-warnings-and-unported-binary-formats.md) | in2csv writes agate's warnings with site-packages paths and refuses its binary formats until they are ported | Accepted | 2026-12-18 |
