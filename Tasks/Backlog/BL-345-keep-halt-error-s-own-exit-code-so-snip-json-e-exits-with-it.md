@@ -1,5 +1,5 @@
 ---
-id: BL-317
+id: BL-345
 title: Keep halt_error's own exit code so snip json -e exits with its absolute value
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-317 — Keep halt_error's own exit code so snip json -e exits with its absolute value
+# BL-345 — Keep halt_error's own exit code so snip json -e exits with its absolute value
 
 ## Goal
 
