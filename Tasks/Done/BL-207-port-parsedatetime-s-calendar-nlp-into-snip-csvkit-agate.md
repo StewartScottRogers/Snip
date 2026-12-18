@@ -8,7 +8,7 @@ depends-on: [BL-202, BL-226, BL-227, BL-228, BL-229, BL-230, BL-231]
 touches: [Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTimeNlp, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/ParseDateTimeNlp]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-18
 ---
 # BL-207 — Port parsedatetime's Calendar.nlp into Snip.Csvkit.Agate
 
@@ -22,12 +22,17 @@ agate's Date.cast and DateTime.cast accept a value only when nlp finds exactly o
 
 ## Acceptance criteria
 
-- [ ] Unit tests pin nlp's tuples for a whole-value date, a whole-value date and time, a date inside other text, two separate dates, and text with none (None), each citing its source line.
-- [ ] Snip.Csvkit.Agate.UnitLibrary meets the coverage and complexity gates.
+- [x] Unit tests pin nlp's tuples for a whole-value date, a whole-value date and time, a date inside other text, two separate dates, and text with none (None), each citing its source line.
+- [x] Snip.Csvkit.Agate.UnitLibrary meets the coverage and complexity gates.
 
 ## Notes
+
+- Ported as the extension `ParseDateTimeCalendarNlp.Nlp(calendar, text, sourceTime)` (a `PythonStructTime?` or a `DateTime` source, as agate passes `ZERO_DT`) in `Types/ParseDateTimeNlp`, returning `ParseDateTimeNlpMatch` tuples, an empty list for an empty tuple, or null for None. Each `datetime(*parse(...)[:6])` is `ParseDT`; `version` is dropped since `Parse` always returns the context. Positions are reported in code points. Licence: ADR-0092 (Apache-2.0), cited in the folder README. Quirks kept literally: the `-` before a units quantity is looked for at the slice offset in the whole string (line 2009), and `CRE_NLP_PREFIX` searches the whole text before the match (line 2156).
+- With the real patterns, `_UnitsTrapped` never traps, `CRE_QUNITS` never beats `CRE_UNITS`, and `CRE_WEEKDAY` never matches a `dayOffsets` key; tests reach those branches by overriding `CreSource`, as BL-230's tests do.
+- ADR-0118 line 19 still said `NestedParse` raises NotImplementedError; corrected it in one line (no Doing task touches it).
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 5163c004 abfc4037.
+- 2026-12-18: Doing -> Done. Calendar.nlp returns parsedatetime's tuples (datetime, context, start, end, matched text) or None over the ported parse
