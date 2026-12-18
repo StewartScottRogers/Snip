@@ -139,3 +139,4 @@ as one line.
 | [0123](ADR-0123-gdu-config-file-read-by-a-hand-built-yaml-subset.md) | gdu's config file is read by a hand-built YAML subset that gives yaml.v3's errors | Accepted | 2026-12-18 |
 | [0124](ADR-0124-miller-basic-verbs-panics-regexes-and-sort-ties.md) | Miller's basic verbs answer Go panics with their first line, translate Go regexes to .NET, and sort ties stably past twelve groups | Accepted | 2026-12-18 |
 | [0125](ADR-0125-miller-formats-are-chosen-by-name-from-two-catalogues.md) | Miller's readers and writers are chosen by format name from two catalogues | Accepted | 2026-12-18 |
+| [0124](ADR-0124-miller-reshape-verbs-contract-and-known-differences.md) | Miller's reshape verbs parse in two steps and keep one field per name | Accepted | 2026-12-18 |
