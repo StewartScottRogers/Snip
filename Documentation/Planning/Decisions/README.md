@@ -136,3 +136,4 @@ as one line.
 | [0120](ADR-0120-csvgrep-translates-python-re-patterns-to-dotnet.md) | csvgrep translates Python re patterns to .NET, raising CPython's errors | Accepted | 2026-12-17 |
 | [0121](ADR-0121-miller-asin-acos-atan-atan2-and-atanh-use-ports-of-gos-math.md) | Miller's asin, acos, atan, atan2 and atanh use ports of Go's math, not the BCL's | Accepted | 2026-12-17 |
 | [0122](ADR-0122-nuget-debugging-and-native-aot-design.md) | How Snip meets NuGet source debugging and Native AOT | Accepted | 2026-12-17 |
+| [0123](ADR-0123-gdu-config-file-read-by-a-hand-built-yaml-subset.md) | gdu's config file is read by a hand-built YAML subset that gives yaml.v3's errors | Accepted | 2026-12-18 |
