@@ -30,3 +30,4 @@ Found by BL-192. Miller's MT_BYTES (pkg/mlrval) is made by bytes(), base64_decod
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: cf50dbbe 4997dd1e.
