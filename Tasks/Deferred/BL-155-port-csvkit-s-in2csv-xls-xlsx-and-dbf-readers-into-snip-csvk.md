@@ -22,10 +22,10 @@ Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), 
 
 ## Acceptance criteria
 
-- [ ] Unit tests convert an xlsx fixture with two sheets (--sheet, -n, --write-sheets -, --use-sheet-names) and pin the CSV, including dates and numbers as agate-excel renders them.
+- [x] Unit tests convert an xlsx fixture with two sheets (--sheet, -n, --write-sheets -, --use-sheet-names) and pin the CSV, including dates and numbers as agate-excel renders them.
 - [ ] Unit tests convert an xls and a dbf fixture and pin the CSV.
-- [ ] The licences of every library read are recorded in Documentation/Product/Upstreams/Csvkit.md.
-- [ ] Snip.Csvkit.In2csv.UnitLibrary meets the coverage and complexity gates.
+- [x] The licences of every library read are recorded in Documentation/Product/Upstreams/Csvkit.md.
+- [x] Snip.Csvkit.In2csv.UnitLibrary meets the coverage and complexity gates.
 
 ## Notes
 
@@ -33,3 +33,4 @@ Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), 
 
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 949e847f c45f938c 94b006d0 5e23bed6.
+- 2026-12-18: Doing -> Deferred. Split for size: xlsx and dbf readers delivered and gated (ADR-0143); the xls reader is BL-292, so the xls half of criterion 2 stays open
