@@ -30,3 +30,4 @@ eza has no macOS release binary, so its differential tests end Inconclusive ther
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-18: Backlog -> Deferred. Duplicate of BL-098 (Done 2026-12-18): same goal and touches; Conformance/Eza's 56 cases meet its criteria
