@@ -19,11 +19,17 @@ public sealed partial class ParseDateTimeCalendar
 
     /// <summary>
     /// Gets or sets <c>self.parse(s, sourceTime, VERSION_CONTEXT_STYLE)</c> as <c>_evalModifier</c> calls
-    /// it: the value and the sub-parse's context. <c>Calendar.parse</c> is ported by BL-231, which sets
-    /// this to it (ADR-0118); until then it raises <c>NotImplementedError</c>, and tests set their own.
+    /// it: the value and the sub-parse's context. It is <see cref="Parse"/> (ADR-0118) unless a test
+    /// sets its own.
     /// </summary>
-    internal Func<string, PythonStructTime?, (PythonStructTime Value, ParseDateTimeContext Context)> NestedParse { get; set; } =
-        static (_, _) => throw new PythonException("NotImplementedError", "Calendar.parse is not ported yet (BL-231)");
+    internal Func<string, PythonStructTime?, (PythonStructTime Value, ParseDateTimeContext Context)> NestedParse
+    {
+        get => nestedParse ?? Parse;
+        set => nestedParse = value;
+    }
+
+    /// <summary>A test's own <see cref="NestedParse"/>, or <see langword="null"/> for <see cref="Parse"/>.</summary>
+    private Func<string, PythonStructTime?, (PythonStructTime Value, ParseDateTimeContext Context)>? nestedParse;
 
     /// <summary>
     /// <c>_evalModifier(modifier, chunk1, chunk2, sourceTime)</c>: applies the modifier (<c>next</c>,

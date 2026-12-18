@@ -275,14 +275,27 @@ public sealed class ParseDateTimeCalendarModifiersTests
         CollectionAssert.AreEqual(new List<(string, PythonStructTime?)> { ("soon", Source) }, calls);
     }
 
-    /// <summary>Until BL-231 ports <c>Calendar.parse</c>, the nested parse raises <c>NotImplementedError</c>.</summary>
+    /// <summary>
+    /// With no test's own nested parse, <c>self.parse</c> is the ported <c>Calendar.parse</c> (ADR-0118):
+    /// <c>3 days ago</c> parses <c>-3.0 days</c> back from the source (lines 985-1003); <c>next noon</c>
+    /// parses <c>noon</c> from <c>time.localtime()</c>, 1 July, and adds a day (lines 941-948);
+    /// <c>eod friday</c> parses <c>friday</c>, the Friday after the source, and sets 17:00 (lines 903-907).
+    /// The nested parse's accuracy reaches the open context as its <c>with</c> block exits.
+    /// </summary>
     [TestMethod]
-    public void EvalModifier_NestedParseNotPorted_RaisesNotImplementedError()
+    [DataRow("3 days ago", 2024, 7, 12, 10, 20, 30, 4, 194, Day)]
+    [DataRow("next noon", 2024, 7, 2, 12, 0, 0, 1, 184, HalfDay)]
+    [DataRow("eod friday", 2024, 7, 19, 17, 0, 0, 4, 201, Day | HalfDay | Hour)]
+    public void PartialParseModifier_RealNestedParse_ParsesThroughCalendarParse(
+        string text, int year, int month, int day, int hour, int minute, int second, int weekDay, int yearDay, int accuracy)
     {
-        PythonException error = Assert.ThrowsExactly<PythonException>(
-            () => Evaluate(calendar => calendar.EvalModifier("next", string.Empty, "noon", Source)));
+        ((string Remaining, PythonStructTime? SourceTime, bool Matched) result, int contextAccuracy) =
+            Evaluate(calendar => calendar.PartialParseModifier(text, Source));
 
-        Assert.AreEqual("NotImplementedError", error.TypeName);
+        Assert.AreEqual(new PythonStructTime(year, month, day, hour, minute, second, weekDay, yearDay, -1), result.SourceTime);
+        Assert.IsTrue(result.Matched);
+        Assert.AreEqual(string.Empty, result.Remaining.Trim());
+        Assert.AreEqual(accuracy, contextAccuracy);
     }
 
     private static Func<string, PythonStructTime?, (PythonStructTime, ParseDateTimeContext)> FakeParse(
