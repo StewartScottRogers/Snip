@@ -56,3 +56,19 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - Marks keep their marking order (fzf prints selections by time). `--tail` drops marks before `FirstKeptIndex`; a
   reload (new major `FzfRevision`) clears them, restoring by `--id-nth` key after `reload-sync`.
 - An `--id-nth` key is what `--accept-nth` prints, so `FzfFilterItem.Create` builds it.
+
+## Editing
+
+- `FzfQueryEditor` is the finder's query: text, cursor and one-slot kill buffer, with every edit of fzf's query
+  actions (`src/terminal.go`, 0.76.0). It only edits: the actions that call it, and what fzf does when an edit
+  returns true because the query was empty (quit, or the `backward-eof` event), belong to the keymap.
+- Text is a list of runes: the cursor counts runes, so `backward-char` steps between a letter and its combining mark.
+  `CursorColumn(columnsOf)` is the display width of the text before the cursor, measured with the caller's width function (`日本語`, Left: four cells in).
+- `FzfWordBoundary` holds fzf's word patterns and `findLastMatch`, which takes non-overlapping left-to-right matches
+  (` aB` with `backward-kill-subword` leaves ` `). Words are runs of `\pL\pN`; a combining mark ends one.
+  `unix-word-rubout` splits on ASCII white space only (U+3000 does not). `--filepath-word` splits at
+  `os.PathSeparator`: `/` on Unix, `\` on Windows, pinned per OS.
+- The kill buffer keeps one kill: `abc def`, ctrl-w ctrl-w ctrl-y yields `abc `.
+- `transpose-chars` is not an fzf 0.76.0 action (measured: `unknown action: transpose-chars`, exit 2), so the editor
+  has none and a test pins its absence.
+- Sub-word edits, `put`, `change-query`, `cancel` and `backward-delete-char/eof` exist for the keymap (BL-369).

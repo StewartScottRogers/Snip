@@ -22,9 +22,9 @@ Four tasks added folders their CLAUDE.md doesn't mention, because the file was o
 
 ## Acceptance criteria
 
-- [ ] `Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/CLAUDE.md` has a section for each of `Model/`, `Screen/`, `Output/` and `Input/`, stating each folder's contract and the decisions its task Log records.
-- [ ] `Original/Fzf/Snip.Fzf.Session.UnitLibrary/CLAUDE.md` has a section for `Editing/`.
-- [ ] Both files are at most 8,192 characters.
+- [x] `Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/CLAUDE.md` has a section for each of `Model/`, `Screen/`, `Output/` and `Input/`, stating each folder's contract and the decisions its task Log records.
+- [x] `Original/Fzf/Snip.Fzf.Session.UnitLibrary/CLAUDE.md` has a section for `Editing/`.
+- [x] Both files are at most 8,192 characters.
 
 ## Notes
 
