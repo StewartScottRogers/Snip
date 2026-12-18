@@ -38,13 +38,13 @@ public sealed class MillerFunctionRegistryTests
     }
 
     [TestMethod]
-    public void Resolve_MillerNameNotImplemented_GivesNotYetPorted()
+    public void Resolve_MillerNameThisRegistryDoesNotHold_GivesMillersNameNotFound()
     {
         MillerFunctionResolution resolution = new MillerFunctionRegistry().Resolve("strlen", 1);
 
-        Assert.AreEqual(MillerFunctionResolutionOutcome.NotYetPorted, resolution.Outcome);
-        Assert.AreEqual("snip data: function strlen not yet ported from Miller.", resolution.Message);
-        Assert.AreEqual(MillerFunctionClass.String, resolution.Descriptor!.Class);
+        Assert.AreEqual(MillerFunctionResolutionOutcome.UnknownName, resolution.Outcome);
+        Assert.AreEqual("mlr: function name not found: strlen", resolution.Message);
+        Assert.IsNull(resolution.Descriptor);
         Assert.IsNull(resolution.Implementation);
     }
 

@@ -31,7 +31,4 @@ public sealed class MillerFunctionResolution
 
     internal static MillerFunctionResolution WrongArgumentCount(MillerFunctionDescriptor descriptor, string message) =>
         new(MillerFunctionResolutionOutcome.WrongArgumentCount, descriptor, null, message);
-
-    internal static MillerFunctionResolution NotYetPorted(MillerFunctionDescriptor descriptor) =>
-        new(MillerFunctionResolutionOutcome.NotYetPorted, descriptor, null, $"snip data: function {descriptor.Name} not yet ported from Miller.");
 }

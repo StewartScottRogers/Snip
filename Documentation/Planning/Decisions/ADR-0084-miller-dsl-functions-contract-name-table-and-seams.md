@@ -34,9 +34,10 @@ this library reference only `Snip.Miller.Records`.
   arity: `mlr: at CST BuildMultipleArityFunctionCallsiteNode: function name not found: <name>`.
   Range and variadic: `mlr: function <name> takes minimum argument count <m>; got <n>` and
   `... takes maximum argument count <m>; got <n>`. All exit 1.
-- **Not yet ported.** A name in the table with no implementation resolves to
-  `NotYetPorted` with `snip data: function <name> not yet ported from Miller.`, which the
-  evaluator reports with exit 2, like `NotYetPorted.Report`.
+- **Not yet ported** (superseded by BL-201). While the port was under way, a name in the table
+  with no implementation resolved to `NotYetPorted`. Since BL-201 all 266 functions are
+  implemented and that outcome is gone: a registry that holds no implementation of a name
+  answers as Miller does for a name it lacks, `mlr: function name not found: <name>`.
 - **Registrars.** One `internal static <Class>FunctionRegistrar.Register` per class folder,
   listed once in `MillerFunctionRegistrars.All`; `CreateRegistry` runs them all. A class task
   edits only its own folder.
