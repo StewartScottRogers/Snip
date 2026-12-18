@@ -4,7 +4,7 @@ namespace Snip.Gdu;
 
 /// <summary>
 /// The gdu options <c>snip disk</c> does not port yet, which answer through <c>NotYetPorted.Report</c>
-/// (exit 2) at the point gdu would act on them (ADR-0125).
+/// (exit 2) at the point gdu would act on them (ADR-0132).
 /// </summary>
 internal static class GduUnportedOptions
 {

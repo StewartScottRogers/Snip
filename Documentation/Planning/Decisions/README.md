@@ -142,3 +142,4 @@ as one line.
 | [0126](ADR-0126-miller-reshape-verbs-contract-and-known-differences.md) | Miller's reshape verbs parse in two steps and keep one field per name | Accepted | 2026-12-18 |
 | [0130](ADR-0130-miller-mlrrc-information-flags-stop-the-run-and-verbs-stop-at-double-dash.md) | Miller's .mlrrc information flags stop the run, and every verb stops its flags at `--` | Accepted | 2026-12-18 |
 | [0131](ADR-0131-jq-core-builtins-reach-the-host-through-a-process-host-and-halt-by-exception.md) | jq's core builtins reach the host through a process host, and halt by exception | Accepted | 2026-12-18 |
+| [0132](ADR-0132-gdu-command-wiring-and-the-options-it-does-not-port-yet.md) | snip disk wires gdu's parts in gdu's order; the network and storage options answer not yet ported | Accepted | 2026-12-18 |
