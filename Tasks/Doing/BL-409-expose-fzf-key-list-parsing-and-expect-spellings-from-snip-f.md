@@ -34,3 +34,4 @@ Reuse `FzfKeyNames`; do not parse a second time.
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: fdc60ace 287badbd 35803a1c 53074091.
