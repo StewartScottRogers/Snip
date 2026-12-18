@@ -5,7 +5,7 @@ using Snip.Fzf.Query;
 namespace Snip.Fzf.Filter;
 
 /// <summary>fzf 0.76.0's rank points and their order, translated from <c>buildResult</c> and <c>compareRanks</c> in <c>src/result.go</c>.</summary>
-internal static class FzfRanking
+public static class FzfRanking
 {
     /// <summary>Computes a match's rank points: the score's first, then one per tiebreak criterion before <see cref="FzfTiebreak.Index"/>.</summary>
     /// <param name="text">The text that was matched.</param>
@@ -14,6 +14,9 @@ internal static class FzfRanking
     /// <returns>The points; a smaller point ranks first.</returns>
     public static IReadOnlyList<ushort> Points(string text, FzfQueryMatch match, IReadOnlyList<FzfTiebreak> tiebreak)
     {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(match);
+        ArgumentNullException.ThrowIfNull(tiebreak);
         int[] runes = [.. text.EnumerateRunes().Select(rune => rune.Value)];
         MatchSpan span = MatchSpan.From(match.Offsets);
         List<ushort> points = [AsUInt16(ushort.MaxValue - AsUInt16(match.Score))];
@@ -28,6 +31,8 @@ internal static class FzfRanking
     /// <returns>Negative when <paramref name="left"/> ranks first, positive when <paramref name="right"/> does.</returns>
     public static int Compare(FzfRankedItem left, FzfRankedItem right, bool tac)
     {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
         for (int index = 0; index < left.Points.Count; index++)
         {
             int byPoint = left.Points[index].CompareTo(right.Points[index]);
@@ -46,6 +51,7 @@ internal static class FzfRanking
     /// <returns>The trimmed length, clamped to 65535.</returns>
     public static ushort TrimLength(int[] runes)
     {
+        ArgumentNullException.ThrowIfNull(runes);
         int last = Array.FindLastIndex(runes, rune => !IsSpace(rune));
         return last < 0 ? (ushort)0 : AsUInt16(last - Array.FindIndex(runes, rune => !IsSpace(rune)) + 1);
     }

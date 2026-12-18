@@ -1,4 +1,5 @@
 using Snip.Fzf.Options;
+using Snip.Fzf.Query;
 
 namespace Snip.Fzf.Filter;
 
@@ -62,5 +63,58 @@ public sealed class FzfRankingTests
         ushort length = FzfRanking.TrimLength([.. text.EnumerateRunes().Select(rune => rune.Value)]);
 
         Assert.AreEqual(expected, (int)length);
+    }
+
+    [TestMethod]
+    [DataRow(false, -1)]
+    [DataRow(true, 1)]
+    public void Compare_EqualPoints_OrdersByInputPositionReversedUnderTac(bool tac, int expectedSign)
+    {
+        FzfRankedItem first = new(new FzfFilterItem(0, "ab", [0x61, 0x62]), [7, 3]);
+        FzfRankedItem second = new(new FzfFilterItem(1, "ab", [0x61, 0x62]), [7, 3]);
+
+        int comparison = FzfRanking.Compare(first, second, tac);
+
+        Assert.AreEqual(expectedSign, Math.Sign(comparison));
+    }
+
+    [TestMethod]
+    public void Compare_SmallerPoint_RanksFirst()
+    {
+        FzfRankedItem better = new(new FzfFilterItem(1, "ab", [0x61, 0x62]), [7, 2]);
+        FzfRankedItem worse = new(new FzfFilterItem(0, "ab", [0x61, 0x62]), [7, 3]);
+
+        int comparison = FzfRanking.Compare(better, worse, tac: false);
+
+        Assert.IsLessThan(0, comparison);
+    }
+
+    [TestMethod]
+    public void Points_MatchAtTheStart_ScoreFirstThenLength()
+    {
+        FzfQueryMatch match = new(Score: 56, Offsets: [new FzfQueryOffset(0, 2)], Positions: null);
+
+        IReadOnlyList<ushort> points = FzfRanking.Points("ab c", match, [FzfTiebreak.Length, FzfTiebreak.Index, FzfTiebreak.Begin]);
+
+        CollectionAssert.AreEqual(new ushort[] { ushort.MaxValue - 56, 4 }, points.ToArray());
+    }
+
+    [TestMethod]
+    public void PublicMembers_NullArgument_Throw()
+    {
+        FzfRankedItem item = new(new FzfFilterItem(0, "ab", [0x61, 0x62]), [1]);
+        FzfQueryMatch match = new(1, [], null);
+
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfRanking.Points(null!, match, []));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfRanking.Points("ab", null!, []));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfRanking.Points("ab", match, null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfRanking.Compare(null!, item, tac: false));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfRanking.Compare(item, null!, tac: false));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfRanking.TrimLength(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfFilterItem.Create(0, null!, new FzfFilterSettings()));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfFilterItem.Create(0, [], null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfMatchOrder.Select(null!, FzfQuery.Parse("ab", new FzfQuerySettings()), new FzfFilterSettings()));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfMatchOrder.Select([], null!, new FzfFilterSettings()));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfMatchOrder.Select([], FzfQuery.Parse("ab", new FzfQuerySettings()), null!));
     }
 }

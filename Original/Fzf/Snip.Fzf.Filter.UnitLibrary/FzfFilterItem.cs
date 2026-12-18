@@ -8,7 +8,7 @@ namespace Snip.Fzf.Filter;
 /// <param name="Index">The candidate's position among the candidates, from 0.</param>
 /// <param name="MatchText">The text matched and ranked: the <c>--with-nth</c> fields, without colour codes under <c>--ansi</c>.</param>
 /// <param name="Printed">The bytes printed: the line as read, without colour codes under <c>--ansi</c>, or its <c>--accept-nth</c> fields.</param>
-internal sealed record FzfFilterItem(int Index, string MatchText, byte[] Printed)
+public sealed record FzfFilterItem(int Index, string MatchText, byte[] Printed)
 {
     /// <summary>Builds the item for one input record.</summary>
     /// <param name="index">The candidate's position.</param>
@@ -17,6 +17,8 @@ internal sealed record FzfFilterItem(int Index, string MatchText, byte[] Printed
     /// <returns>The item.</returns>
     public static FzfFilterItem Create(int index, byte[] record, FzfFilterSettings settings)
     {
+        ArgumentNullException.ThrowIfNull(record);
+        ArgumentNullException.ThrowIfNull(settings);
         string original = Encoding.UTF8.GetString(record);
         string shown = settings.Ansi ? FzfAnsiCodes.Strip(original) : original;
         string matchText = settings.WithNth.Count > 0 ? JoinFields(original, settings.Delimiter, settings.WithNth) : original;
