@@ -18,6 +18,8 @@ Everything below is a file of the rolling `preview` pre-release on GitHub, rebui
 - Snippy.Snip (kind `dotnet-tool`): the same `snip` as a .NET tool package, a tool package plus one package per platform; `dnx Snippy.Snip --yes --prerelease --add-source <folder> -- --help` from a folder holding all seven.
 - Snippy.Snip.Mcp (kind `mcp-server`): the MCP server `snip-mcp` (stdio), a tool package plus one native package per platform. Setup: [MCP setup](https://stewartscottrogers.github.io/Snip/mcp/).
 - Snippy.Snip.Api (kind `dotnet-library`): runs snip commands in-process from .NET code and returns the exit code, standard output and standard error as values; use the folder holding the nupkg as a package source, then `dotnet add package Snippy.Snip.Api --prerelease`.
+- Symbol packages (kind `symbol-package`): the `.snupkg` of Snippy.Snip.Api and of the two Windows Snippy.Snip packages, portable PDBs with Source Link; a numbered release pushes them to the nuget.org symbol server.
+- Native debug symbols (kind `debug-symbols`): one asset per native AOT binary, from the same build: `snip-<platform>-symbols`, `Snippy.Snip.<platform>-symbols` (Linux and macOS) and `Snippy.Snip.Mcp.<platform>-symbols`, a `.zip` holding the `.pdb` on Windows and a `.tar.gz` holding the `.dbg` (Linux) or `.dSYM` (macOS) elsewhere. See [Debugging and Native AOT](https://github.com/StewartScottRogers/Snip/blob/master/Documentation/Wiki/Debugging-and-Native-AOT.md).
 - SHA256SUMS (kind `checksums`): the checksums above.
 
 Numbered releases (tags `v*`) carry the same files and also publish the three packages to nuget.org; the rolling `preview` never reaches nuget.org.

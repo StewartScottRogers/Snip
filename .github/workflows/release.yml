@@ -8,18 +8,30 @@
 # Snippy.Snip.Api.
 #
 # resources.json and ai-help.md (snip --ai-help all) are made by the describe job, for
-# the dry run too, and SHA256SUMS covers every archive and every .nupkg.
+# the dry run too, and SHA256SUMS covers every archive, every .nupkg and .snupkg, and every
+# native symbol asset.
+#
+# Debugging (ADR-0122, BL-266). The managed packages (Snippy.Snip.Api and the two Windows
+# Snippy.Snip runtime packages) carry their portable PDBs in a .snupkg beside the .nupkg. Every
+# native AOT binary gets its native symbols as a release asset of its own, made by
+# .github/release/Save-NativeSymbols.ps1 in the job that compiled the binary: snip-<rid>-symbols
+# for the six snip archives, Snippy.Snip.<rid>-symbols for the four native Snippy.Snip packages
+# and Snippy.Snip.Mcp.<rid>-symbols for the six snip-mcp packages, a .zip holding the .pdb on
+# Windows and a .tar.gz holding the .dbg (Linux) or the .dSYM bundle (macOS) elsewhere.
+# ILCompiler writes those symbols before it strips a binary, no step here strips one, and the
+# job fails when the symbols were not kept, so no binary ships without them.
 #
 #   * Pushing a tag `v*` (e.g. v0.1.0) builds all six snip archives and the 15 `.nupkg` files,
-#     stamped with the tag's version, attaches them with SHA256SUMS and resources.json to a
-#     GitHub release of that name, and pushes the 15 `.nupkg` files to nuget.org through
-#     trusted publishing. A tag with a hyphen (v0.1.0-preview.1) makes a pre-release. Numbered
+#     stamped with the tag's version, attaches them, the 3 `.snupkg` files and the 16 native
+#     symbol assets with SHA256SUMS and resources.json to a GitHub release of that name, and
+#     pushes the 15 `.nupkg` files, then the 3 `.snupkg` files, to nuget.org through trusted
+#     publishing. A tag with a hyphen (v0.1.0-preview.1) makes a pre-release. Numbered
 #     tags and releases need the owner's say-so (CLAUDE.md), so this workflow never creates a
 #     numbered tag itself.
 #   * Every push to master (each shift-end merge, audit or gap merge) rebuilds the rolling
 #     pre-release `preview`: the old `preview` release and its tag are deleted and made again
-#     at the new commit, with packages stamped 0.1.0-rolling.<run number>. Moving that one tag
-#     is standing-authorized (CLAUDE.md). DOWNLOAD.md, install.sh and install.ps1 use
+#     at the new commit, with the same files and packages stamped 0.1.0-rolling.<run number>.
+#     Moving that one tag is standing-authorized (CLAUDE.md). DOWNLOAD.md, install.sh and install.ps1 use
 #     releases/download/preview/<file>, so they always get the latest build without being
 #     edited. A newer push to master cancels an older one's build. The preview never reaches
 #     nuget.org.
@@ -73,6 +85,7 @@ jobs:
     timeout-minutes: 30
     env:
       PACKAGE: snip-${{ matrix.rid }}.${{ matrix.archive }}
+      SYMBOLS: snip-${{ matrix.rid }}-symbols.${{ matrix.archive }}
     steps:
       - uses: actions/checkout@v4
 
@@ -105,6 +118,15 @@ jobs:
         shell: bash
         run: dotnet publish Hosts/Snip/Snip.Console -c Release -r ${{ matrix.rid }} -p:Version="$VERSION" -o publish
 
+      # ILCompiler leaves the native symbols beside the binary in publish/: snip.pdb on Windows;
+      # off Windows its StripSymbols (the default) first writes snip.dbg (objcopy --only-keep-debug,
+      # then --add-gnu-debuglink) or the snip.dSYM bundle (dsymutil; osx-x64, cross-built on this
+      # arm64 runner, the same way) and only then strips snip. This step fails the job when they
+      # were not kept, before the binary is packaged, and writes $SYMBOLS from this same compile.
+      - name: Keep the native symbols
+        shell: pwsh
+        run: ./.github/release/Save-NativeSymbols.ps1 -PublishDirectory publish -Name snip -Rid ${{ matrix.rid }} -AssetName snip-${{ matrix.rid }}-symbols -OutDirectory .
+
       # The binary must start and answer --version. osx-x64 is cross-built on an arm64 runner.
       - name: Smoke test
         if: matrix.rid != 'osx-x64'
@@ -134,7 +156,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.PACKAGE }}
-          path: ${{ env.PACKAGE }}
+          path: |
+            ${{ env.PACKAGE }}
+            ${{ env.SYMBOLS }}
           if-no-files-found: error
 
   # Snip.Mcp packs as a .NET tool of native-AOT binaries (PackageType McpServer, command
@@ -207,6 +231,15 @@ jobs:
         shell: bash
         run: dotnet pack Hosts/Mcp/Snip.Mcp -c Release -r "$RID" -p:PublishAot=true -p:Version="$VERSION" -o snip-mcp-packages
 
+      # The pack published Snip.Mcp natively into bin/Release/net10.0/<rid>/publish, where
+      # ILCompiler left its native symbols (written before it stripped the binary off Windows).
+      # The step fails unless they are there and the package holds that very binary, and writes
+      # Snippy.Snip.Mcp.<rid>-symbols beside the package.
+      - name: Keep the native symbols
+        if: matrix.rid != 'any'
+        shell: pwsh
+        run: ./.github/release/Save-NativeSymbols.ps1 -PublishDirectory "Hosts/Mcp/Snip.Mcp/bin/Release/net10.0/$env:RID/publish" -Name Snip.Mcp -Rid $env:RID -AssetName "Snippy.Snip.Mcp.$env:RID-symbols" -OutDirectory snip-mcp-packages -PackagePath "snip-mcp-packages/Snippy.Snip.Mcp.$env:RID.$env:VERSION.nupkg"
+
       # The tool package carries .mcp/server.json at the release's version when the project has
       # one; a runtime package carries its native binary, never Snip.Mcp.dll, and (where the
       # runner can run it) that binary starts and answers as Test-McpServerBinary.ps1 requires.
@@ -243,7 +276,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: snip-mcp-${{ matrix.rid }}
-          path: snip-mcp-packages/*.nupkg
+          path: |
+            snip-mcp-packages/*.nupkg
+            snip-mcp-packages/*-symbols.*
           if-no-files-found: error
 
   # Snip.Console packs as the .NET tool Snippy.Snip, command `snip`, in the shape of pack-mcp: a
@@ -314,6 +349,16 @@ jobs:
           fi
           dotnet pack Hosts/Snip/Snip.Console -c Release -r "$RID" -p:Version="$VERSION" $managed -o snip-tool-packages
 
+      # Off Windows the runtime package is a native snip, published into
+      # bin/Release/net10.0/<rid>/publish with its native symbols (written before ILCompiler
+      # stripped it). The step fails unless they are there and the package holds that very binary,
+      # and writes Snippy.Snip.<rid>-symbols beside the package. A Windows package is managed: its
+      # portable PDBs are in the .snupkg dotnet pack wrote beside it.
+      - name: Keep the native symbols
+        if: matrix.rid != 'any' && runner.os != 'Windows'
+        shell: pwsh
+        run: ./.github/release/Save-NativeSymbols.ps1 -PublishDirectory "Hosts/Snip/Snip.Console/bin/Release/net10.0/$env:RID/publish" -Name snip -Rid $env:RID -AssetName "Snippy.Snip.$env:RID-symbols" -OutDirectory snip-tool-packages -PackagePath "snip-tool-packages/Snippy.Snip.$env:RID.$env:VERSION.nupkg"
+
       # Every package names its runtime's settings; the tool package names the command `snip`; a
       # runtime package off Windows carries its native binary, never snip.dll, and (where the runner
       # can run it) that binary answers --version with no .NET runtime to be found. A Windows one
@@ -369,7 +414,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: snip-tool-${{ matrix.rid }}
-          path: snip-tool-packages/*.nupkg
+          path: |
+            snip-tool-packages/*.nupkg
+            snip-tool-packages/*.snupkg
+            snip-tool-packages/*-symbols.*
           if-no-files-found: error
 
   # Snip.Api is a plain managed library, so it packs once as a platform-neutral .nupkg that
@@ -400,11 +448,14 @@ jobs:
           dotnet pack Hosts/Api/Snip.Api -c Release -p:Version="$VERSION" -p:BundledProjectReferencesPrivateAssets=all -o snip-library-packages
           ls snip-library-packages
           [ -f "snip-library-packages/Snippy.Snip.Api.$VERSION.nupkg" ] || { echo "::error::no Snippy.Snip.Api.$VERSION.nupkg"; exit 1; }
+          [ -f "snip-library-packages/Snippy.Snip.Api.$VERSION.snupkg" ] || { echo "::error::no Snippy.Snip.Api.$VERSION.snupkg"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
           name: snip-library-packages
-          path: snip-library-packages/*.nupkg
+          path: |
+            snip-library-packages/*.nupkg
+            snip-library-packages/*.snupkg
           if-no-files-found: error
 
   # Lists the release's files in resources.json and, once snip answers `--ai-help all`, saves
@@ -426,9 +477,32 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Work out the version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/heads/master ]]; then
+            echo "VERSION=0.1.0-rolling.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          fi
+
+      # snip-* is the archives and their symbols; Snippy.*-symbols.* the packages' native symbols.
       - name: Checksums
         working-directory: dist
-        run: sha256sum snip-* *.nupkg > SHA256SUMS && cat SHA256SUMS
+        run: sha256sum snip-* *.nupkg *.snupkg Snippy.*-symbols.* > SHA256SUMS && cat SHA256SUMS
+
+      # Exactly the 15 .nupkg (a .snupkg is never counted as one), the 3 .snupkg of the managed
+      # packages, the 16 native symbol assets and the 6 archives, each non-empty and in SHA256SUMS.
+      - name: Check the release files
+        shell: pwsh
+        run: ./.github/release/Test-ReleaseFiles.ps1 -DistDirectory dist -Version $env:VERSION
+
+      # Every managed package has its .snupkg, every assembly's PDB matches it, and Source Link
+      # points at this repository's commit on raw.githubusercontent.com (ADR-0122, BL-265).
+      - name: Check the symbol packages
+        shell: pwsh
+        run: ./Test-PackageSymbols.ps1 dist
 
       # Until snip implements --ai-help it answers "unknown command" and exits non-zero; the
       # release then carries no ai-help.md rather than an error message.
@@ -482,13 +556,14 @@ jobs:
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
+          SYMBOL_NOTE: "Debug symbols: each *-symbols.zip or *-symbols.tar.gz asset holds the native symbols (.pdb, .dbg or .dSYM) of one native binary, from the same build; the .snupkg files hold the portable PDBs of the managed packages. See https://github.com/StewartScottRogers/Snip/blob/master/Documentation/Wiki/Debugging-and-Native-AOT.md."
         run: |
           if [[ "$GITHUB_REF" == refs/heads/master ]]; then
             # The rolling preview: drop the old one and its tag, then make it again here.
             gh release delete preview --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
             gh release create preview dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
               --title "Latest build (rolling preview)" \
-              --notes "The latest build of master, ${GITHUB_SHA:0:9}, made $(date -u +%Y-%m-%dT%H:%MZ), version 0.1.0-rolling.${GITHUB_RUN_NUMBER}. It is rebuilt on every merge to master; numbered releases are kept separately. Some snip subcommands are ported and the rest answer 'not yet ported' and exit 2: run 'snip --ai-help', or read ai-help.md in this release, to see which. snip-mcp serves one tool per subcommand, and the same holds for each."
+              --notes "The latest build of master, ${GITHUB_SHA:0:9}, made $(date -u +%Y-%m-%dT%H:%MZ), version 0.1.0-rolling.${GITHUB_RUN_NUMBER}. It is rebuilt on every merge to master; numbered releases are kept separately. Some snip subcommands are ported and the rest answer 'not yet ported' and exit 2: run 'snip --ai-help', or read ai-help.md in this release, to see which. snip-mcp serves one tool per subcommand, and the same holds for each. $SYMBOL_NOTE"
             exit 0
           fi
           # A rerun of a tag's job (say, after the nuget.org push failed) finds its release made
@@ -497,7 +572,7 @@ jobs:
             echo "Release $GITHUB_REF_NAME exists already; kept as it is."
             exit 0
           fi
-          flags=(--generate-notes --title "$GITHUB_REF_NAME")
+          flags=(--generate-notes --title "$GITHUB_REF_NAME" --notes "$SYMBOL_NOTE")
           [[ "$GITHUB_REF_NAME" == *-* ]] && flags+=(--prerelease)
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" "${flags[@]}"
 
@@ -508,6 +583,13 @@ jobs:
       # the policy's creator, from the repository variable NUGET_USER (StewartRogers86 when it
       # is unset). The rolling preview never reaches nuget.org. --skip-duplicate lets a rerun of
       # a tag's release job succeed once the packages are up.
+      #
+      # Symbols are pushed exactly once, each .snupkg after every .nupkg. A push of a .nupkg also
+      # pushes the .snupkg beside it, to the symbol endpoint the source's service index names and
+      # with the same key, but skips that when the .nupkg is a duplicate, so a rerun after a
+      # failed symbol push would never retry it (measured with dotnet 10.0.405 against a feed that
+      # serves PackagePublish and SymbolPackagePublish, as nuget.org does). So each .nupkg is
+      # pushed with --no-symbols and each .snupkg on its own.
       - name: Log in to nuget.org
         if: startsWith(github.ref, 'refs/tags/v')
         id: nuget-login
@@ -523,8 +605,14 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           shopt -s nullglob
+          # *".$version.nupkg" never matches a .snupkg: the character before "nupkg" is "s", not ".".
           packages=(*".$version.nupkg")
+          symbols=(*".$version.snupkg")
           if [ ${#packages[@]} -ne 15 ]; then echo "::error::expected 15 packages at $version, found ${#packages[@]}: ${packages[*]}"; exit 1; fi
+          if [ ${#symbols[@]} -ne 3 ]; then echo "::error::expected 3 symbol packages at $version, found ${#symbols[@]}: ${symbols[*]}"; exit 1; fi
           for package in "${packages[@]}"; do
-            dotnet nuget push "$package" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+            dotnet nuget push "$package" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate --no-symbols
+          done
+          for symbol in "${symbols[@]}"; do
+            dotnet nuget push "$symbol" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
           done

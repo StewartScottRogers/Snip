@@ -20,7 +20,15 @@
                                 native snip-mcp binary)
                 dotnet-tool     a Snippy.Snip NuGet package (the tool, or one platform's snip)
                 dotnet-library  the Snippy.Snip.Api NuGet package, platform-neutral
-                checksums       SHA256SUMS, covering the snip archives and the .nupkg files
+                symbol-package  a .snupkg: the portable PDBs of a managed package (Snippy.Snip.Api,
+                                and the Windows Snippy.Snip packages), pushed to the nuget.org
+                                symbol server with its .nupkg on a numbered release
+                debug-symbols   the native debug symbols of one native AOT binary, from the job
+                                that built it: snip.pdb or Snip.Mcp.pdb in a .zip (Windows),
+                                snip.dbg or Snip.Mcp.dbg (Linux) or the snip.dSYM or
+                                Snip.Mcp.dSYM bundle (macOS) in a .tar.gz
+                checksums       SHA256SUMS, covering the snip archives, the .nupkg and .snupkg
+                                files and the native symbol assets
                 ai-help         ai-help.md, the output of "snip --ai-help all" from this build,
                                 present only once snip answers --ai-help
       platform  a runtime identifier (win-x64, win-arm64, linux-x64, linux-arm64, osx-x64,
@@ -46,8 +54,44 @@ $site = "https://github.com/$Repository"
 $releasePage = "$site/releases/tag/$Tag"
 $blob = "$site/blob/master"
 
+function Get-SymbolFileName([string]$Binary, [string]$Rid) {
+    if ($Rid -like 'win-*') { return "$Binary.pdb" }
+    if ($Rid -like 'linux-*') { return "$Binary.dbg" }
+    return "$Binary.dSYM"
+}
+
 function Get-ResourceDescription([string]$File) {
     switch -Regex ($File) {
+        # Symbol files first: their names would otherwise match the archive and package patterns below.
+        '^snip-(?<rid>(win|linux|osx)-(x64|arm64))-symbols\.(zip|tar\.gz)$' {
+            $rid = $Matches['rid']
+            return @{ name = "snip debug symbols ($rid)"; kind = 'debug-symbols'; platform = $rid
+                use = "Native debug symbols ($(Get-SymbolFileName 'snip' $rid)) of the snip binary in this release's snip-$rid archive, from the same build. Extract them beside the binary and open it in a native debugger."
+                docs = "$blob/Documentation/Wiki/Debugging-and-Native-AOT.md" }
+        }
+        '^Snippy\.Snip\.Mcp\.(?<rid>(win|linux|osx)-(x64|arm64))-symbols\.(zip|tar\.gz)$' {
+            $rid = $Matches['rid']
+            return @{ name = "Snippy.Snip.Mcp debug symbols ($rid)"; kind = 'debug-symbols'; platform = $rid
+                use = "Native debug symbols ($(Get-SymbolFileName 'Snip.Mcp' $rid)) of the snip-mcp binary in this release's Snippy.Snip.Mcp.$rid package, from the same build. Extract them beside the installed binary and open it in a native debugger."
+                docs = "$blob/Documentation/Wiki/Debugging-and-Native-AOT.md" }
+        }
+        '^Snippy\.Snip\.(?<rid>(linux|osx)-(x64|arm64))-symbols\.tar\.gz$' {
+            $rid = $Matches['rid']
+            return @{ name = "Snippy.Snip debug symbols ($rid)"; kind = 'debug-symbols'; platform = $rid
+                use = "Native debug symbols ($(Get-SymbolFileName 'snip' $rid)) of the snip binary in this release's Snippy.Snip.$rid package, from the same build. Extract them beside the installed binary and open it in a native debugger."
+                docs = "$blob/Documentation/Wiki/Debugging-and-Native-AOT.md" }
+        }
+        '^Snippy\.Snip\.Api\.\d.*\.snupkg$' {
+            return @{ name = 'Snippy.Snip.Api symbols'; kind = 'symbol-package'; platform = 'any'
+                use = 'Portable PDBs, with Source Link, of Snippy.Snip.Api and every Snip library it bundles. Debuggers find them on the nuget.org symbol server; for a local package source, keep this file beside the nupkg.'
+                docs = "$blob/Documentation/Wiki/Debugging-and-Native-AOT.md" }
+        }
+        '^Snippy\.Snip\.(?<rid>win-(x64|arm64))\.\d.*\.snupkg$' {
+            $rid = $Matches['rid']
+            return @{ name = "Snippy.Snip platform package symbols ($rid)"; kind = 'symbol-package'; platform = $rid
+                use = "Portable PDBs, with Source Link, of the managed snip in the Snippy.Snip.$rid package. Debuggers find them on the nuget.org symbol server."
+                docs = "$blob/Documentation/Wiki/Debugging-and-Native-AOT.md" }
+        }
         '^snip-(?<rid>[a-z0-9-]+)\.(zip|tar\.gz)$' {
             $rid = $Matches['rid']
             $exe = if ($rid -like 'win-*') { 'snip.exe' } else { 'snip' }
@@ -55,29 +99,29 @@ function Get-ResourceDescription([string]$File) {
                 use = "Extract the archive and run $exe --help. The subcommands are not yet ported: each answers 'not yet ported' and exits 2."
                 docs = "$blob/DOWNLOAD.md" }
         }
-        '^Snippy\.Snip\.Mcp\.(?<rid>(win|linux|osx)-(x64|arm64))\.\d' {
+        '^Snippy\.Snip\.Mcp\.(?<rid>(win|linux|osx)-(x64|arm64))\.\d.*\.nupkg$' {
             $rid = $Matches['rid']
             return @{ name = "Snippy.Snip.Mcp native binary ($rid)"; kind = 'mcp-server'; platform = $rid
                 use = 'Installed for you by the Snippy.Snip.Mcp tool package; install that one, not this.'
                 docs = "$blob/Hosts/Mcp/Snip.Mcp/README.md" }
         }
-        '^Snippy\.Snip\.Mcp\.\d' {
+        '^Snippy\.Snip\.Mcp\.\d.*\.nupkg$' {
             return @{ name = 'Snippy.Snip.Mcp'; kind = 'mcp-server'; platform = 'any'
                 use = 'The MCP server snip-mcp (stdio). One tool per snip subcommand; a subcommand not ported yet says so. To run it, put every Snippy.Snip.Mcp nupkg in one folder and run: dnx Snippy.Snip.Mcp --yes --prerelease --add-source <folder>.'
                 docs = "$blob/Hosts/Mcp/Snip.Mcp/README.md" }
         }
-        '^Snippy\.Snip\.(?<rid>(win|linux|osx)-(x64|arm64))\.\d' {
+        '^Snippy\.Snip\.(?<rid>(win|linux|osx)-(x64|arm64))\.\d.*\.nupkg$' {
             $rid = $Matches['rid']
             return @{ name = "Snippy.Snip platform package ($rid)"; kind = 'dotnet-tool'; platform = $rid
                 use = 'Installed for you by the Snippy.Snip tool package; install that one, not this.'
                 docs = "$blob/DOWNLOAD.md" }
         }
-        '^Snippy\.Snip\.\d' {
+        '^Snippy\.Snip\.\d.*\.nupkg$' {
             return @{ name = 'Snippy.Snip'; kind = 'dotnet-tool'; platform = 'any'
                 use = 'Put every Snippy.Snip nupkg file in one folder and run snip with: dnx Snippy.Snip@<version> --yes --source <folder> -- --help. In PowerShell write the separator as ''--''.'
                 docs = "$blob/DOWNLOAD.md" }
         }
-        '^Snippy\.Snip\.Api\.\d' {
+        '^Snippy\.Snip\.Api\.\d.*\.nupkg$' {
             return @{ name = 'Snippy.Snip.Api'; kind = 'dotnet-library'; platform = 'any'
                 use = 'Run snip commands in-process from .NET. Use the folder holding the nupkg file as a package source, then: dotnet add package Snippy.Snip.Api --prerelease.'
                 docs = "$blob/Hosts/Api/Snip.Api/README.md" }
