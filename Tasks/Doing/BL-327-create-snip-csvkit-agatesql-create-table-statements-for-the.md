@@ -35,3 +35,4 @@ BCL survey: System.Text.StringBuilder and System.Globalization; no package may b
 ## Log
 
 - 2026-12-18: Created (BL-158).
+- 2026-12-18: Backlog -> Doing. Criteria at claim: fa4d8c89 73f49f7a af12b099 f8e0fa2e.
