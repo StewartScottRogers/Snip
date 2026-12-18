@@ -30,3 +30,4 @@ gdu's print.go (internal/stdout at v6.0.0, MIT) uses `%s %23s %s`, `%s %23s %25s
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 5e11de22 45a3a303.
