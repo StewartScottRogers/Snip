@@ -4,7 +4,7 @@ title: Port Miller's DSL evaluator and the put and filter verbs into Snip.Miller
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-178, BL-173, BL-188, BL-189, BL-190, BL-191, BL-192, BL-193, BL-194, BL-195, BL-196, BL-197, BL-198, BL-199, BL-200, BL-201]
+depends-on: [BL-178, BL-173, BL-188, BL-189, BL-190, BL-191, BL-192, BL-193, BL-194, BL-195, BL-196, BL-197, BL-198, BL-199, BL-200, BL-201, BL-310, BL-311, BL-312, BL-313, BL-314]
 touches: [Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary, Original/Miller/Snip.Miller.Dsl.Evaluator.UnitTests]
 requirement: none
 created: 2026-12-17
@@ -34,3 +34,4 @@ Miller is BSD-2-Clause (Documentation/Product/Upstreams/Miller.md, BL-027), so i
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 0659aef4 27bad6a3 82574a4f 7126d4c3.
 - 2026-12-18: Doing -> Deferred. Split for size (ADR-0150): the core landed as BL-310 (Done); the rest is BL-311 (emit family), BL-312 (tee, dump, redirects, writer flags), BL-313 (-w -W -z and the condition-error location suffix) and BL-314 (function literals). Revisit when those four are Done, then tick the first criterion and close it.
+- 2026-12-18: Deferred -> Backlog. Requeued by Claude: it closes once BL-311..BL-314 are Done (now in its depends-on), so BL-176 waits on real work, not a Deferred task
