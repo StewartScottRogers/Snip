@@ -30,3 +30,4 @@ One file per builtin in Core, each registered through BL-243's catalogue interfa
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: d6be9fed afa6a2f6.
