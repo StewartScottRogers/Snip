@@ -31,3 +31,4 @@ Filed by BL-026. Replace NotYetPorted.Report in JqCommand.cs. Exit codes and mes
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: ceb88cc1 5e5f3951 f7529e65.
