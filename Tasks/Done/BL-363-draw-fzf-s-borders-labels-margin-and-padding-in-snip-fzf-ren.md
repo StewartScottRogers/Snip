@@ -33,7 +33,7 @@ BCL survey: `System.Text.Rune`, `System.Globalization.StringInfo` for grapheme c
 - Translated from fzf 0.76.0 `tui.MakeBorderStyle`, `BorderShape.Has*`, `LightWindow.drawBorder`/`drawHLine`, `Terminal.printLabel`/`printLabelAt`/`ansiLabelPrinter` (plain path), `parseLabelPosition`, `adjustMarginAndPadding` and the border offsets of `resizeWindows`.
 - Measured 2026-12-18 on fzf 0.76.0 under `script` in WSL (20x6 and 30x12): all 15 styles with a label, label positions 3, -3, bottom, 2:bottom, 50, a top border with a bottom label, labels wider than the border (centred and from column 5), CJK labels, margins in one to four values, percent margin and padding, a margin that shrinks, padding without a border. Four of these are pinned as byte fixtures and compared cell by cell through `AnsiScreen` (`FzfBorderMeasuredTests`).
 - Decided (ADR-0166): a label fzf starts left of the screen (wider than its border, positive position) lands where fzf's ignored `ESC[-nG` leaves it, right of the border's last line.
-- Follow-up: BL-407, labels with ANSI colours and tabs.
+- Follow-up: BL-411, labels with ANSI colours and tabs.
 
 ## Log
 

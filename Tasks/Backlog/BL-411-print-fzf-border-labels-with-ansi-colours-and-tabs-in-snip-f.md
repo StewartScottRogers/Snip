@@ -1,5 +1,5 @@
 ---
-id: BL-407
+id: BL-411
 title: Print fzf border labels with ANSI colours and tabs in Snip.Fzf.Render
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-407 — Print fzf border labels with ANSI colours and tabs in Snip.Fzf.Render
+# BL-411 — Print fzf border labels with ANSI colours and tabs in Snip.Fzf.Render
 
 ## Goal
 
