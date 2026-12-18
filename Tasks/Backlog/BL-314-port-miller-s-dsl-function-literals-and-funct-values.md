@@ -1,16 +1,16 @@
 ---
-id: BL-296
+id: BL-314
 title: Port Miller's DSL function literals and funct values
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-292]
+depends-on: [BL-310]
 touches: [Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary, Original/Miller/Snip.Miller.Dsl.Evaluator.UnitTests]
 requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-296 — Port Miller's DSL function literals and funct values
+# BL-314 — Port Miller's DSL function literals and funct values
 
 ## Goal
 
@@ -18,7 +18,7 @@ Function literals (func(a, b) { ... }) are funct values that locals hold and hig
 
 ## Context
 
-Split from BL-175 for size (ADR-0146). Miller is BSD-2-Clause: translate mlr 6.24.0's pkg/dsl/cst and measure every output with the pinned binary (ADR-0002). Start from Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary/CLAUDE.md; measured tests run whole programs through DslRun. Go: pkg/dsl/cst/udf.go (UnnamedFunctionDefinition) and the funct type in types.go; Snip.Miller.Dsl.Functions already has the higher-order functions and HigherOrderFunctionException. Today DslCompiler answers UnnamedFunctionDefinition with the not-yet-ported message.
+Split from BL-175 for size (ADR-0150). Miller is BSD-2-Clause: translate mlr 6.24.0's pkg/dsl/cst and measure every output with the pinned binary (ADR-0002). Start from Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary/CLAUDE.md; measured tests run whole programs through DslRun. Go: pkg/dsl/cst/udf.go (UnnamedFunctionDefinition) and the funct type in types.go; Snip.Miller.Dsl.Functions already has the higher-order functions and HigherOrderFunctionException. Today DslCompiler answers UnnamedFunctionDefinition with the not-yet-ported message.
 
 ## Acceptance criteria
 

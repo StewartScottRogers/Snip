@@ -1,16 +1,16 @@
 ---
-id: BL-294
+id: BL-312
 title: Port Miller's tee, dump and edump statements, print redirects and put's main-writer flags
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-292]
+depends-on: [BL-310]
 touches: [Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary, Original/Miller/Snip.Miller.Dsl.Evaluator.UnitTests]
 requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-294 — Port Miller's tee, dump and edump statements, print redirects and put's main-writer flags
+# BL-312 — Port Miller's tee, dump and edump statements, print redirects and put's main-writer flags
 
 ## Goal
 
@@ -18,7 +18,7 @@ tee, dump and edump work, and print, emit and tee redirects (> >> |) write throu
 
 ## Context
 
-Split from BL-175 for size (ADR-0146). Miller is BSD-2-Clause: translate mlr 6.24.0's pkg/dsl/cst and measure every output with the pinned binary (ADR-0002). Start from Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary/CLAUDE.md; measured tests run whole programs through DslRun. Go: pkg/dsl/cst/tee.go, dump.go, print.go and pkg/output's file-output handlers. Redirect targets are files or pipes: put them behind a seam in DslVerbEnvironment so unit tests never touch the disk; a real file or child process belongs only in an integration test.
+Split from BL-175 for size (ADR-0150). Miller is BSD-2-Clause: translate mlr 6.24.0's pkg/dsl/cst and measure every output with the pinned binary (ADR-0002). Start from Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary/CLAUDE.md; measured tests run whole programs through DslRun. Go: pkg/dsl/cst/tee.go, dump.go, print.go and pkg/output's file-output handlers. Redirect targets are files or pipes: put them behind a seam in DslVerbEnvironment so unit tests never touch the disk; a real file or child process belongs only in an integration test.
 
 ## Acceptance criteria
 

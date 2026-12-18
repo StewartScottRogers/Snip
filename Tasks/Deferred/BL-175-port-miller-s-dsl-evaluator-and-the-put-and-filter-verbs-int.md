@@ -33,4 +33,4 @@ Miller is BSD-2-Clause (Documentation/Product/Upstreams/Miller.md, BL-027), so i
 
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 0659aef4 27bad6a3 82574a4f 7126d4c3.
-- 2026-12-18: Doing -> Deferred. Split for size (ADR-0146): the core landed as BL-292 (Done); the rest is BL-293 (emit family), BL-294 (tee, dump, redirects, writer flags), BL-295 (-w -W -z and the condition-error location suffix) and BL-296 (function literals). Revisit when those four are Done, then tick the first criterion and close it.
+- 2026-12-18: Doing -> Deferred. Split for size (ADR-0150): the core landed as BL-310 (Done); the rest is BL-311 (emit family), BL-312 (tee, dump, redirects, writer flags), BL-313 (-w -W -z and the condition-error location suffix) and BL-314 (function literals). Revisit when those four are Done, then tick the first criterion and close it.

@@ -4,7 +4,7 @@ namespace Snip.Miller.Dsl.Evaluator;
 
 /// <summary>
 /// What no whole program reaches: the exception's default text, assignables the compiler never
-/// nests, and the answers snip gives for the parts of the DSL it has not ported yet (ADR-0146).
+/// nests, and the answers snip gives for the parts of the DSL it has not ported yet (ADR-0150).
 /// </summary>
 [TestClass]
 public sealed class DslSeamTests
@@ -47,7 +47,7 @@ public sealed class DslSeamTests
     [TestMethod]
     public void PositionalNamesAndNFWithNoRecordAreAbsentWhereMlrPanics()
     {
-        // mlr 6.24.0 panics with a Go stack trace here (ADR-0146); snip gives absent.
+        // mlr 6.24.0 panics with a Go stack trace here (ADR-0150); snip gives absent.
         (string output, string error, int exitCode) = DslRun.Run(
             ["put", "func f() { return typeof($[[1]]) . typeof($[[[1]]]) . typeof(NF) } end { print f() }"],
             input: null);

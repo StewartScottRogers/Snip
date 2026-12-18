@@ -3,7 +3,7 @@
 Evaluating Miller DSL programs over records, and the `put` and `filter` verbs that run them. Part
 of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst`, `pkg/runtime`,
 `pkg/mlrval` (collections) and `pkg/transformers/put_or_filter.go` (BSD-2-Clause; attribution in
-`Original/Miller/Snip.Miller.UnitLibrary/CLAUDE.md`). Decisions: ADR-0146.
+`Original/Miller/Snip.Miller.UnitLibrary/CLAUDE.md`). Decisions: ADR-0150.
 
 ## Layout
 - Root: the public seams the host injects (`DslVerbEnvironment`: `IDslTextOutput`,

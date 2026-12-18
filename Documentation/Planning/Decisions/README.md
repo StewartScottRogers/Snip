@@ -159,4 +159,4 @@ as one line.
 | [0147](ADR-0147-jq-regexes-translate-oniguruma-perl-ng-into-dotnet.md) | jq's regexes translate Oniguruma's Perl_NG syntax into .NET | Accepted | 2026-12-18 |
 | [0148](ADR-0148-gdu-terminal-listing-pads-painted-text-escapes-included.md) | gdu's terminal listing pads painted text, escapes included | Accepted | 2026-12-18 |
 | [0149](ADR-0149-jq-math-builtins-call-the-platform-c-library-as-jq-does.md) | jq's math builtins call the platform C library, as jq does | Accepted | 2026-12-18 |
-| [0146](ADR-0146-miller-dsl-evaluator-compiles-to-delegates-and-ports-put-and-filter-in-parts.md) | Miller's DSL evaluator compiles to delegates, and put and filter are ported in parts | Accepted | 2026-12-18 |
+| [0150](ADR-0150-miller-dsl-evaluator-compiles-to-delegates-and-ports-put-and-filter-in-parts.md) | Miller's DSL evaluator compiles to delegates, and put and filter are ported in parts | Accepted | 2026-12-18 |

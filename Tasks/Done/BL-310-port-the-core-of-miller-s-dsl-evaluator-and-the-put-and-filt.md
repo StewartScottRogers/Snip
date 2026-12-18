@@ -1,5 +1,5 @@
 ---
-id: BL-292
+id: BL-310
 title: Port the core of Miller's DSL evaluator and the put and filter verbs
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed: 2026-12-18
 ---
-# BL-292 — Port the core of Miller's DSL evaluator and the put and filter verbs
+# BL-310 — Port the core of Miller's DSL evaluator and the put and filter verbs
 
 ## Goal
 
@@ -18,7 +18,7 @@ Snip.Miller.Dsl.Evaluator runs parsed Miller programs over records, and put and 
 
 ## Context
 
-Split from BL-175 for size (ADR-0146). Miller is BSD-2-Clause: translate mlr 6.24.0's pkg/dsl/cst and measure every output with the pinned binary (ADR-0002). Start from Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary/CLAUDE.md; measured tests run whole programs through DslRun. This is the part of BL-175 delivered under it: assignments with Miller's absent and empty rules, begin/end blocks, out-of-stream variables, typed locals, every control-flow statement, user functions and subroutines, unset, the filter statement, print/printn/eprint/eprintn, ENV, the context variables, M_PI, M_E and the separators.
+Split from BL-175 for size (ADR-0150). Miller is BSD-2-Clause: translate mlr 6.24.0's pkg/dsl/cst and measure every output with the pinned binary (ADR-0002). Start from Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary/CLAUDE.md; measured tests run whole programs through DslRun. This is the part of BL-175 delivered under it: assignments with Miller's absent and empty rules, begin/end blocks, out-of-stream variables, typed locals, every control-flow statement, user functions and subroutines, unset, the filter statement, print/printn/eprint/eprintn, ENV, the context variables, M_PI, M_E and the separators.
 
 ## Acceptance criteria
 
@@ -33,4 +33,4 @@ Split from BL-175 for size (ADR-0146). Miller is BSD-2-Clause: translate mlr 6.2
 
 - 2026-12-18: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: ab8a738c 6818170e 41cfb11d 7126d4c3.
-- 2026-12-18: Doing -> Done. Delivered under BL-175 (split for size, ADR-0146): evaluator, put and filter with 540 tests measured against mlr 6.24.0; 100% line and branch coverage.
+- 2026-12-18: Doing -> Done. Delivered under BL-175 (split for size, ADR-0150): evaluator, put and filter with 540 tests measured against mlr 6.24.0; 100% line and branch coverage.
