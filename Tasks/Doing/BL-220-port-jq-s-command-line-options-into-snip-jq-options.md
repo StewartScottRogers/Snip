@@ -31,3 +31,4 @@ Filed by BL-026. Usage errors are the message and the two lines `Use jq --help f
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 2fd8a532 b4a6b824 8c1db0cc.
