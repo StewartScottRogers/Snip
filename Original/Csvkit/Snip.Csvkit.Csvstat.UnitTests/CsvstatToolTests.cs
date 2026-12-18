@@ -240,13 +240,23 @@ public sealed class CsvstatToolTests
     }
 
     [TestMethod]
-    public void Run_LocaleNotPortedYet_ReportsNotSupported()
+    public void Run_UnknownLocale_ReportsUnknownLocaleError()
     {
-        (int exitCode, string output, string error) = CsvstatRunner.Run(["-L", "de_DE", "people.csv"]);
+        (int exitCode, string output, string error) = CsvstatRunner.Run(["-L", "en_XX", "people.csv"]);
 
         Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual("NotSupportedException: The number symbols of locale 'de_DE' are not ported yet (BL-208).\n", error);
+        Assert.AreEqual("UnknownLocaleError: unknown locale 'en_XX'\n", error);
         Assert.AreEqual(1, exitCode);
+    }
+
+    [TestMethod]
+    public void Run_GermanLocale_ParsesWithItsSymbolsAndPrintsInEnUs()
+    {
+        (int exitCode, string output, string error) = CsvstatRunner.Run(["--sum", "-L", "de_DE", "-y", "0"], "a\n\"1.234,5\"\n");
+
+        Assert.AreEqual(string.Empty, error);
+        Assert.AreEqual("1,234.5\n", output);
+        Assert.AreEqual(0, exitCode);
     }
 
     [TestMethod]
