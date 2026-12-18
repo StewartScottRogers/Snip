@@ -75,6 +75,17 @@ public sealed class FzfSessionItemTests
     }
 
     [TestMethod]
+    public void Create_AnsiWithNthEndingInBlanksUnderABackgroundColour_KeepsThoseBlanksInTheMatchText()
+    {
+        // fzf -f "'a\ \ " --with-nth=1.. --ansi matches "a <bg> <reset>": blanks under a background colour stay.
+        FzfFilterSettings settings = new() { Ansi = true, WithNth = [new FzfFieldRange(1, null)] };
+
+        FzfSessionItem item = FzfSessionItem.Create(0, Bytes("a \x1b[41m \x1b[0m"), settings);
+
+        Assert.AreEqual("a  ", item.MatchText);
+    }
+
+    [TestMethod]
     public void Create_WithoutAnsi_MatchesTheCodesAsText()
     {
         // fzf -f 31 matches the line by its colour code.

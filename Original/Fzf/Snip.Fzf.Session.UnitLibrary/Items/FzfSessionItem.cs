@@ -46,8 +46,8 @@ public sealed record FzfSessionItem(FzfFilterItem FilterItem, string OriginalTex
             return new FzfSessionItem(filterItem, originalText, originalText);
         }
 
-        // fzf trims the trailing white space the joined --with-nth fields end with; the colour codes stay for drawing.
-        string coloredText = FzfFilterItem.Create(index, record, settings with { Ansi = false, AcceptNth = [] }).MatchText.TrimEnd();
-        return new FzfSessionItem(filterItem with { MatchText = filterItem.MatchText.TrimEnd() }, originalText, coloredText);
+        // The filter item already holds fzf's trimmed --with-nth match text; the colour codes stay for drawing.
+        string coloredText = FzfFilterItem.Create(index, record, settings with { Ansi = false, AcceptNth = [] }).MatchText;
+        return new FzfSessionItem(filterItem, originalText, coloredText);
     }
 }
