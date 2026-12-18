@@ -9,7 +9,7 @@ of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst
 - Root: the public seams the host injects (`DslVerbEnvironment`: `IDslTextOutput`,
   `IDslEnvironmentVariables`, `IDslProgramFileReader`, `DslSeparators`, and `DslRedirectSeams`:
   `IDslOutputFiles`, `IDslOutputPipes`, `IDslRecordWriters` making `IDslRecordWriter`s) and
-  `MillerDslException`. The real files, commands and writers belong to `MillerCommand` (ADR-0162).
+  `MillerDslException`. The real files, commands and writers belong to `MillerCommand` (ADR-0164).
 - `Verbs/`: `DslVerbs.All` (`put`, `filter`) as `DslVerb` records; `DslVerbCommandLine` walks the
   flags, `DslVerbBuilder` parses, prints (`-v -p -E -d -D`), compiles and answers a `DslVerbParse`;
   `DslTransformer` is the `IRecordTransformer`. Help texts are measured (`PutUsage`, `FilterUsage`).
@@ -21,7 +21,7 @@ of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst
   `emit_emitp.go`, quirks kept: `emit @a, $b` is lashed, indexed `emit` past the first name goes
   on as `emitp`); `DslCompiler.Emit` compiles the emit family. Emitted records go to
   `DslState.EmitRecord`, the verb's sink, ahead of the current record.
-- Redirects (ADR-0162): `DslCompiler.Redirects` compiles print, dump, edump, tee and every `> >> |`.
+- Redirects (ADR-0164): `DslCompiler.Redirects` compiles print, dump, edump, tee and every `> >> |`.
   Each redirected statement owns a `DslOutputHandlerManager` (Go's `MultiOutputHandlerManager`): one
   `DslOutputHandler` per target name, opened at its first write, a record writer made at its first
   record, all closed at end of stream in compile order (`DslProgram.CloseOutputHandlers`). print/dump

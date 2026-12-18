@@ -1,4 +1,4 @@
-# ADR-0162 — Miller's DSL redirects write through file, pipe and record-writer seams
+# ADR-0164 — Miller's DSL redirects write through file, pipe and record-writer seams
 
 - **Status:** Accepted
 - **Date:** 2026-12-18

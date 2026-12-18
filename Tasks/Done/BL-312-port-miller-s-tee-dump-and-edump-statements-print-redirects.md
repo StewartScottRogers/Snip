@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-310]
-touches: [Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary, Original/Miller/Snip.Miller.Dsl.Evaluator.UnitTests, Documentation/Planning/Decisions/ADR-0162-miller-dsl-redirects-write-through-file-pipe-and-record-writer-seams.md, Documentation/Planning/Decisions/README.md]
+touches: [Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary, Original/Miller/Snip.Miller.Dsl.Evaluator.UnitTests, Documentation/Planning/Decisions/ADR-0164-miller-dsl-redirects-write-through-file-pipe-and-record-writer-seams.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-18
 completed: 2026-12-18
@@ -29,10 +29,10 @@ Split from BL-175 for size (ADR-0150). Miller is BSD-2-Clause: translate mlr 6.2
 
 ## Notes
 
-- Widened touches to the new ADR-0162 and its README row (a shared list file).
-- Seams (ADR-0162): DslVerbEnvironment.Redirects holds IDslOutputFiles (> and >>), IDslOutputPipes (|) and IDslRecordWriters (put's main writer flags such as --ojson, and the record writers); the real ones belong to MillerCommand (BL-176). Go's handler logic (one handler per target, opened at first write, record writer at first record, closed at end of stream in compile order) lives in the evaluator. tee/emit > stdout|stderr buffer until end of stream and write through the new IDslTextOutput.WriteStandardOutputAheadOfRecords / WriteStandardError. Redirected emits (BL-311's leftover) are covered, with Go's redirected emittable split.
+- Widened touches to the new ADR-0164 and its README row (a shared list file).
+- Seams (ADR-0164): DslVerbEnvironment.Redirects holds IDslOutputFiles (> and >>), IDslOutputPipes (|) and IDslRecordWriters (put's main writer flags such as --ojson, and the record writers); the real ones belong to MillerCommand (BL-176). Go's handler logic (one handler per target, opened at first write, record writer at first record, closed at end of stream in compile order) lives in the evaluator. tee/emit > stdout|stderr buffer until end of stream and write through the new IDslTextOutput.WriteStandardOutputAheadOfRecords / WriteStandardError. Redirected emits (BL-311's leftover) are covered, with Go's redirected emittable split.
 - Measured with mlr 6.24.0 over a scratch DKVP file: 65 new unit tests (586 -> 651; 5 "not yet ported" rows retired) in DslDumpAndTeeMeasuredTests, DslPrintRedirectMeasuredTests, DslEmitRedirectMeasuredTests, DslRedirectSeamTests (the last pins seam-only cases: a command that cannot start, a file that cannot be closed).
-- Found: Snip.Miller.Formats' non-JSON writers throw on a map or array field, which tee and emitf hand them unflattened (mlr writes multi-line JSON). The test fake renders collections as JSON first; filed BL-345 for the writers.
+- Found: Snip.Miller.Formats' non-JSON writers throw on a map or array field, which tee and emitf hand them unflattened (mlr writes multi-line JSON). The test fake renders collections as JSON first; filed BL-397 for the writers.
 
 ## Log
 
