@@ -34,3 +34,4 @@ Take LanguageList, the Mapping files and their tests from the stash (28051cdebd5
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 121393a8 4deda7fa.
