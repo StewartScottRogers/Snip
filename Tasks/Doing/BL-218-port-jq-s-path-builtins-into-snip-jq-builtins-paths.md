@@ -30,3 +30,4 @@ Filed by BL-026. Measure each against jq-1.8.2, including the error text for inv
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 1ac72f63 879daefa.
