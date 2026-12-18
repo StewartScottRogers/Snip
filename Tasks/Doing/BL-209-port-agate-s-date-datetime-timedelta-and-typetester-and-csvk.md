@@ -31,3 +31,4 @@ The last part of BL-141. Ports agate/data_types/date.py, date_time.py and time_d
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 81171279 efd1c609 abfc4037.
