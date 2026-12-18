@@ -1,0 +1,44 @@
+namespace Snip.Eza;
+
+/// <summary><c>snip list</c>'s section of <c>snip --ai-help</c>: the options it takes today and its exit codes.</summary>
+internal static class EzaAiHelp
+{
+    /// <summary>The Markdown section.</summary>
+    public const string Text = """
+        ## snip list (eza 0.23.5)
+
+        Usage: `snip list [options] [FILE]...` - eza's own options, output and exit codes. Lists each FILE (a
+        directory's contents, or a file itself). With no FILE it lists `.` when standard input is a terminal, and
+        otherwise reads the paths from standard input, one per line (`--stdin` forces this; `EZA_STDIN_SEPARATOR`
+        changes the separator) - so from a script or an agent, always name the paths.
+
+        Options that work today:
+        - Layout: `-1`/`--oneline`, `-l`/`--long`, `-G`/`--grid` (default; one name per line when no width is known),
+          `-x`/`--across`, `-w`/`--width COLS`, `-R`/`--recurse`, `-T`/`--tree`, `-L`/`--level DEPTH`, `--follow-symlinks`.
+        - Display: `-F`/`--classify [WHEN]`, `--absolute [on|off|follow]`, `--color [WHEN]`,
+          `--color-scale [all|age|size]`, `--color-scale-mode fixed|gradient`, `--icons [WHEN]`, `--hyperlink [WHEN]`,
+          `--no-quotes`. WHEN is `always`, `auto` or `never`; an optional value takes the next argument, so write `--icons=always`.
+        - Filtering: `-a`/`--all` (twice adds `.` and `..`), `-A`/`--almost-all`, `-d`/`--treat-dirs-as-files`,
+          `-D`/`--only-dirs`, `-f`/`--only-files`, `--show-symlinks`, `--no-symlinks`, `-I`/`--ignore-glob 'GLOB|GLOB'`.
+        - Sorting: `-s`/`--sort name|Name|.name|.Name|size|ext|Ext|date|age|changed|accessed|created|type|none`,
+          `-r`/`--reverse`, `--group-directories-first`, `--group-directories-last`.
+        - Long view: `-h`/`--header`, `-i`/`--inode`, `-o`/`--octal-permissions`, `-H`/`--links`, `-b`/`--binary`,
+          `-B`/`--bytes`, `-S`/`--blocksize`, `-g`/`--group`, `-n`/`--numeric`, `-t`/`--time FIELD`, `-m`, `-u`,
+          `--changed`, `-U`, `--time-style default|iso|long-iso|full-iso|relative|+FORMAT`, `-O`/`--flags`, `-Z`/`--context`,
+          `--no-permissions`, `--no-filesize`, `--no-user`, `--no-time`, `--no-git`. On Windows the permissions column
+          shows file attributes and there is no inode, links, blocks, user or group column.
+        - `-?`/`--help`, `-v`/`--version`.
+        Environment: `COLUMNS`, `NO_COLOR`, `LS_COLORS`, `EZA_COLORS`, `EZA_ICONS_AUTO`, `EZA_ICON_SPACING`,
+        `EZA_MIN_LUMINANCE`, `EZA_STRICT`, `EZA_STDIN_SEPARATOR` (each `EZA_` variable falls back to `EXA_`).
+        Not yet ported (exit 2 with a message): `--code`, `--loc`, `--git`, `--git-repos`, `--git-repos-no-status`,
+        `--git-ignore`, `--total-size`, `-M`/`--mounts`, `-@`/`--extended`, `-X`/`--dereference`, `--smart-group`,
+        `--short-nix`.
+
+        Example: `snip list -1 --group-directories-first src` prints the directories of `src`, then its files, one per line.
+
+        Exit codes: 0 success (an empty listing too); 2 a command-line error (unknown option, invalid value; eza's
+        message on stderr), a FILE that does not exist (`"nosuch": <OS message> (os error 2)` on stderr; the other
+        FILEs are still listed) or an option not yet ported; 3 strict mode (`EZA_STRICT` set) refusing options that do
+        not combine, `-T` with `-aa`, or an invalid `COLUMNS` or `EZA_ICON_SPACING`.
+        """;
+}
