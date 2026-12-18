@@ -32,3 +32,4 @@ Docs only; no code changes.
 ## Log
 
 - 2026-12-18: Created (BL-158).
+- 2026-12-18: Backlog -> Doing. Criteria at claim: ca65b08c 78ad4dce.
