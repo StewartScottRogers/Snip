@@ -1,0 +1,59 @@
+# Snip.Csvkit.Sql.UnitLibrary
+
+A hand-built subset of SQLite's SQL, the in-memory engine behind `snip csv csvsql --query` and `snip csv sql2csv`
+(ADR-0153). Part of the csvkit port behind `snip csv`; serves csvkit only (ADR-0004). Today it holds its first stage,
+the lexer: `SqlLexer.Tokenize(sql)`, or `new SqlLexer(sql).Next()` one token at a time.
+
+Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+
+## Oracle: SQLite 3.50.4
+
+csvkit's `sqlite://` connection runs on CPython 3.14's `sqlite3` module. CPython 3.14's changelog
+(docs.python.org/3.14/whatsnew/changelog.html, "Python 3.14.0 release candidate 2", gh-137134) says the Windows and
+macOS installers ship with **SQLite 3.50.4**, and no later 3.14.x entry (through 3.14.11) changes either; it was found
+from that documentation, never by running Python. The oracle is SQLite 3.50.4's documentation, read from
+sqlite.org's archive of that release (`sqlite.org/2025/sqlite-doc-3500400.zip`), pages cited by name:
+
+- `lang_keywords.html`: the 147 keywords, and the four quoting forms ('string', "identifier", [identifier], `identifier`).
+- `lang_expr.html`: section 2 (operators), section 3 (literal values: numeric literals with `_` separators, hexadecimal
+  integers, strings with '' escapes, BLOB literals), section 4 (parameters `?`, `?NNN`, `:AAAA`, `@AAAA`, `$AAAA`).
+- `lang_comment.html`: `--` to and including the next newline, `/* */` to and including the next `*/`, either one
+  to the end of input when unclosed; comments do not nest.
+
+## Licence
+
+SQLite and its documentation are in the public domain (sqlite.org/copyright.html). Only the documentation is read:
+**no SQLite source is read** for this library, so nothing here is a translation of SQLite's code. No SQLite binary is
+pinned. Where the documentation is silent (error message text, the extent of an unrecognized token), the behaviour was
+observed from a sqlite3 3.53.2 command-line shell, whose tokenizer agrees with the 3.50.4 pages, and each such test says
+"observed". Errors carry SQLite's own text in a `SqlException` (`unrecognized token: "@"`).
+
+## Layout: one folder per stage
+
+Each stage is its own folder and namespace (`Snip.Csvkit.Sql.<Stage>`), so lane tasks stay disjoint. Tests mirror the
+folders in `Snip.Csvkit.Sql.UnitTests`. `SqlException` sits at the root, shared by every stage.
+
+| Folder | Stage |
+|---|---|
+| `Lexing` | SQL text to tokens (present) |
+| `Ast` | the syntax tree's node types |
+| `Parsing` | tokens to the syntax tree |
+| `Storage` | in-memory tables, rows and indexes |
+| `Evaluation` | expressions, type affinity, comparison and collation |
+| `Functions` | scalar, aggregate and date/time functions, one per file |
+| `Execution` | running statements |
+| `Session` | a connection: statements in order, transactions |
+
+## Lexing
+
+- `SqlLexer` skips white space (space, tab, line feed, form feed, carriage return: not vertical tab) and yields
+  `SqlToken(Kind, Text, Value, Offset)`, comments included, then `EndOfInput` on every later call. It is pull-based
+  because SQLite's parser asks for tokens one at a time: a syntax error before an unrecognized token is reported first.
+- `SqlTokenScanner` picks a scanner by the first character: `SqlWordScanner` (bare names; `SqlKeywords` decides
+  keyword or identifier, ASCII case only), `SqlQuotedScanner` (strings, quoted identifiers, BLOBs), `SqlNumberScanner`,
+  `SqlParameterScanner`, `SqlSymbolScanner` (operators, punctuation, comments, anything else unrecognized).
+- An unrecognized token is a `SqlException` `unrecognized token: "<text>"`. Its text: an unclosed quote runs to the end
+  of input; a number followed by name characters takes them (`1abc`, `0x`, `1e`); a misplaced `_` makes the whole
+  number unrecognized (`1__0`, `1_`); a BLOB without an even count of hexadecimal digits runs to its closing quote.
+- The lexer is purely lexical: whether an integer fits 64 bits, `?NNN` is in range, a hexadecimal literal is too big
+  (`hex literal too big: 0x...`) or `#1` is allowed are the parser's and evaluator's questions.
