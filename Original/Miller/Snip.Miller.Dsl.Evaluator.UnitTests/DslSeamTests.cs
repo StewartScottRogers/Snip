@@ -56,15 +56,4 @@ public sealed class DslSeamTests
         Assert.AreEqual(string.Empty, error);
         Assert.AreEqual(0, exitCode);
     }
-
-    [TestMethod]
-    [DataRow("end { f = func(a) { return a } }", "mlr: the DSL's UnnamedFunctionDefinition is not yet ported to snip.\n")]
-    public void APartNotYetPortedFailsWhenTheVerbIsBuilt(string program, string expectedError)
-    {
-        (string output, string error, int exitCode) = DslRun.Run(["put", program], input: null);
-
-        Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual(expectedError, error);
-        Assert.AreEqual(1, exitCode);
-    }
 }

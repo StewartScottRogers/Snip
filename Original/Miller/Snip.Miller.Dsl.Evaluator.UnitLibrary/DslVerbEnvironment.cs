@@ -15,4 +15,8 @@ public sealed record DslVerbEnvironment(
     IDslTextOutput TextOutput,
     IDslProgramFileReader ProgramFiles,
     DslSeparators Separators,
-    DslRedirectSeams Redirects);
+    DslRedirectSeams Redirects)
+{
+    /// <summary>Gets the names given to function literals; one instance shared by a whole <c>then</c> chain numbers them as mlr does.</summary>
+    public DslFunctionLiteralNames FunctionLiteralNames { get; init; } = new();
+}

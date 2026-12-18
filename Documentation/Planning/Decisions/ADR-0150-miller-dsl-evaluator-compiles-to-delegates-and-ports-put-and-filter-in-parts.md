@@ -33,15 +33,22 @@ literals) is more than one task can deliver under the gates.
   begin/end blocks, out-of-stream variables, locals and their types, every control-flow statement,
   user functions and subroutines, unset, the `filter` statement, print/printn/eprint/eprintn, ENV,
   the context variables, M_PI, M_E and the separators) and the flags `-f -e -s -x -q -S -F -v -p
-  -E -X -d -D --explain -h`. The rest is answered with `mlr: the DSL's <node> is not yet ported to
-  snip.` (or `option "-w" is not yet ported to snip`), exit 1, and each part has a Backlog task:
-  emit/emitp/emitf/emit1; tee, dump, edump and print redirects with the main-writer flags; `-w`,
-  `-W`, `-z` and the ` at DSL expression line L column C` suffix of condition errors (the parser
-  keeps no token positions yet); function literals and funct values.
+  -E -X -d -D --explain -h`. The rest was answered with `mlr: the DSL's <node> is not yet ported to
+  snip.`, exit 1, until its own task landed it: emit/emitp/emitf/emit1 (BL-311); tee, dump, edump
+  and print redirects with the main-writer flags (BL-312); `-w`, `-W`, `-z` and the
+  ` at DSL expression line L column C` suffix of condition errors, now that the parser keeps token
+  positions (BL-313); function literals and funct values (BL-314). All of them are in.
+- **Funct values (BL-314).** A funct is a `MillerValue` of kind `Function` (`typeof` gives `funct`,
+  it prints as its name), as Go's `MT_FUNC` is an `Mlrval` type, so it can sit in a local, a field
+  or an out-of-stream variable. A built-in function gets each funct argument as a callback, and in
+  its place the funct itself for the typing class and absent for every other function, as
+  `Snip.Miller.Dsl.Functions` asks. Literals are named `function-literal-000001` and on by one
+  `DslFunctionLiteralNames`, which a `then` chain shares, as Go counts for the whole process.
 
 ## Consequences
 
 - The measured tests (`DslPutMeasuredTests`, `DslEndBlockMeasuredTests`, `DslFilterMeasuredTests`,
   `DslVerbsTests`) run whole programs through the verbs and compare with mlr's answer;
-  `DslConditionErrorMeasuredTests` compares the condition errors with the location suffix taken off.
-- Until the parts land, programs using them fail rather than give wrong output.
+  `DslConditionErrorMeasuredTests` compares the condition errors whole, location suffix included.
+- Built-in functions outside the typing class see a funct as absent, so `strlen(f)` or `f + 1` give
+  what absent gives where mlr gives `(error)`, until BL-405.

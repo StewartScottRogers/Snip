@@ -19,6 +19,10 @@ internal sealed partial class DslCompiler
         "=~", "!=~", "sub", "gsub", "regextract", "regextract_or_else",
     };
 
+    /// <summary>The typing class (typeof, is_..., asserting_...), which reads a funct argument's type rather than seeing it as absent.</summary>
+    private static readonly HashSet<string> TypingFunctionNames =
+        [.. MillerFunctionNameTable.All.Where(descriptor => descriptor.Class == MillerFunctionClass.Typing).Select(descriptor => descriptor.Name)];
+
     private static readonly Dictionary<string, Func<DslEvaluable[], DslEvaluable>> ShortCircuitOperators = new(StringComparer.Ordinal)
     {
         ["&&"] = arguments => LogicalShortCircuit(arguments[0], arguments[1], decidingValue: false, LogicalFunctions.And),
@@ -71,7 +75,7 @@ internal sealed partial class DslCompiler
         MillerFunctionResolution resolution = this.environment.Functions.Resolve(name, arguments.Length);
         return resolution.Outcome switch
         {
-            MillerFunctionResolutionOutcome.Resolved => this.BuiltinCall(name, resolution.Implementation!, arguments),
+            MillerFunctionResolutionOutcome.Resolved => BuiltinCall(name, resolution.Implementation!, arguments),
             MillerFunctionResolutionOutcome.WrongArgumentCount => throw new MillerDslException(resolution.Message + "\n"),
             _ => this.UserFunctionCall(name, arguments),
         };
@@ -132,28 +136,42 @@ internal sealed partial class DslCompiler
             return result.Value;
         };
 
-    private DslEvaluable BuiltinCall(string name, MillerFunction implementation, DslEvaluable[] arguments) =>
-        state =>
+    private static DslEvaluable BuiltinCall(string name, MillerFunction implementation, DslEvaluable[] arguments)
+    {
+        bool keepsFunctValues = TypingFunctionNames.Contains(name);
+        return state =>
         {
             MillerValue[] values = [.. arguments.Select(argument => argument(state))];
-            MillerFunctionCall call = new(name, values, this.environment.FunctionContext);
-            return StopOnFunctionFailure(state, () => implementation(call));
+            DslFunctValueArguments.CheckArity(name, values);
+            MillerFunctionCall call = DslFunctValueArguments.ToCall(name, values, keepsFunctValues, state);
+            return StopOnFunctionFailure(state, () => implementation(call), DslFunctValueArguments.FirstFunctName(values));
         };
+    }
 
+    // Go's UDFCallsite: a named function first, else a local holding a funct value.
     private DslEvaluable UserFunctionCall(string name, DslEvaluable[] arguments)
     {
         this.functionCallsites.Add((name, arguments.Length));
-        return state => this.Program.Functions.TryGetValue(name, out DslUserFunction? function)
-            ? function.Call(state, arguments)
-            : throw MillerDslException.ForMessage("function name not found: " + name);
+        return state =>
+        {
+            if (this.Program.Functions.TryGetValue(name, out DslUserFunction? function))
+            {
+                return function.Call(state, arguments);
+            }
+
+            return state.Locals.Get(name) is { Kind: MillerValueKind.Function } local
+                ? ((DslUserFunction)local.FunctionValue).CallThroughValue(state, arguments)
+                : throw MillerDslException.ForMessage("function name not found: " + name);
+        };
     }
 
     /// <summary>Runs a built-in function, turning the failures that make Miller exit into <see cref="MillerDslException"/>.</summary>
     /// <typeparam name="T">What the function gives.</typeparam>
     /// <param name="state">The program's state, for the record position a type assertion names.</param>
     /// <param name="run">Runs the function.</param>
+    /// <param name="callbackName">The name of the funct value passed to the function, which a <c>sort</c> comparator's failure names.</param>
     /// <returns>What the function gave.</returns>
-    private static T StopOnFunctionFailure<T>(DslState state, Func<T> run)
+    private static T StopOnFunctionFailure<T>(DslState state, Func<T> run, string callbackName = "")
     {
         try
         {
@@ -164,7 +182,11 @@ internal sealed partial class DslCompiler
             RecordContext context = state.Context;
             throw new MillerDslException(exception.DescribeFailure(context.RecordNumber, context.FileRecordNumber, context.FileName) + "\n", exception);
         }
-        catch (Exception exception) when (exception is MillerRegexParseException or MillerRegexException or HigherOrderFunctionException)
+        catch (HigherOrderFunctionException exception)
+        {
+            throw new MillerDslException(exception.DescribeFor(callbackName) + "\n", exception);
+        }
+        catch (Exception exception) when (exception is MillerRegexParseException or MillerRegexException)
         {
             throw new MillerDslException(exception.Message + "\n", exception);
         }

@@ -252,4 +252,34 @@ public sealed class MillerValueTests
 
         Assert.AreSame(value, value.DeepCopy());
     }
+
+    [TestMethod]
+    public void FromFunction_Literal_TypesAsFunctAndPrintsItsName()
+    {
+        // mlr 6.24.0: f = func(a) { return a }; print typeof(f); print f gives funct and function-literal-000001.
+        object function = new();
+        MillerValue value = MillerValue.FromFunction(function, "function-literal-000001");
+
+        Assert.AreEqual(MillerValueKind.Function, value.Kind);
+        Assert.AreEqual("funct", value.TypeName);
+        Assert.IsFalse(value.IsNumeric);
+        Assert.AreEqual("function-literal-000001", value.OutputText);
+        Assert.AreSame(function, value.FunctionValue);
+        Assert.AreSame(value, value.DeepCopy());
+    }
+
+    [TestMethod]
+    public void FromFunction_Null_Throws()
+    {
+        Assert.ThrowsExactly<ArgumentNullException>(() => MillerValue.FromFunction(null!, "f"));
+        Assert.ThrowsExactly<ArgumentNullException>(() => MillerValue.FromFunction(new object(), null!));
+    }
+
+    [TestMethod]
+    public void FunctionValue_NotFunct_Throws()
+    {
+        InvalidOperationException exception = Assert.ThrowsExactly<InvalidOperationException>(() => MillerValue.FromString("hi").FunctionValue);
+
+        Assert.AreEqual("The value is a string, not a funct.", exception.Message);
+    }
 }

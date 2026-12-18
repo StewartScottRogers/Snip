@@ -22,9 +22,9 @@ internal sealed class DslTypeGate
         ["arr"] = [MillerValueKind.Array],
         ["map"] = [MillerValueKind.Map],
         ["bytes"] = [MillerValueKind.Bytes],
-        ["funct"] = [],
+        ["funct"] = [MillerValueKind.Function],
         ["var"] = VarKinds,
-        ["any"] = [.. VarKinds, MillerValueKind.Absent, MillerValueKind.Error],
+        ["any"] = [.. VarKinds, MillerValueKind.Absent, MillerValueKind.Error, MillerValueKind.Function],
     };
 
     private readonly MillerValueKind[] allowedKinds;

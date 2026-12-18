@@ -95,20 +95,21 @@ internal static class DslProgramValidator
     private static string? CheckLoopControl(DslNode node, DslValidationScope scope) =>
         scope.InLoop ? null : "break statements are only valid within for/do/while loops";
 
+    // As in Go, a function literal inside a subr is in both: its return must and must not give a value.
     private static string? CheckReturn(DslNode node, DslValidationScope scope)
     {
         bool returnsValue = node.Children.Count > 0;
-        if (scope.InFunction)
+        if (scope.InFunction && !returnsValue)
         {
-            return returnsValue ? null : "return statements in func blocks must return a value";
+            return "return statements in func blocks must return a value";
         }
 
-        if (scope.InSubroutine)
+        if (scope.InSubroutine && returnsValue)
         {
-            return returnsValue ? "return statements in subr blocks must not return a value" : null;
+            return "return statements in subr blocks must not return a value";
         }
 
-        return "return statements are only valid within func/subr blocks";
+        return scope.InFunction || scope.InSubroutine ? null : "return statements are only valid within func/subr blocks";
     }
 
     private static string? CheckLoopVariables(DslNode node, DslValidationScope scope)

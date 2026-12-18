@@ -41,8 +41,13 @@ of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst
   stores back. Values bound to locals, fields and out-of-stream variables are deep copies.
 - Built-in functions come from `Snip.Miller.Dsl.Functions`; this library only skips evaluation
   for the short-circuit operators and keeps `=~` captures.
-- Not yet ported, and answered with `mlr: the DSL's <node> is not yet ported to snip.`: function
-  literals and funct values (a Backlog task).
+- Funct values (ADR-0150): a function literal compiles to a `DslUserFunction` (named by the
+  environment's shared `DslFunctionLiteralNames` before its body compiles) held in a `MillerValue`
+  of kind `Function`; a literal's call pushes a frame, not a frame set, so it sees its caller's
+  locals. A local read falls back to the named function of that name; `f(...)` tries the named
+  function, then a local holding a funct. `DslFunctValueArguments` hands functs to built-ins as
+  callbacks (the funct itself for the typing class, absent for the rest) and checks a higher-order
+  function's arity first, as Go's `getHOFSpace`.
 - Conditions that are not boolean end with Go's ` at DSL expression line L column C`
   (`DslCompiler.LocationOf`, the condition node's position from the parser).
 - `-w`/`-W` run `DslLocalVariableWarnings` (Go's `warn.go`) between each string's checks and its

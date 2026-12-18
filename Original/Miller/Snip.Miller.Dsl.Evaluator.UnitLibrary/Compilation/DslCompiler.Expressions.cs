@@ -46,7 +46,6 @@ internal sealed partial class DslCompiler
         ["Constant"] = node => DslLiterals.Constant(MillerValue.FromFloat(node.TokenText == "M_PI" ? Math.PI : Math.E)),
         ["FullSrec"] = _ => state => state.Record is null ? state.AbsentRead("$*") : MillerValue.FromMap(state.Record),
         ["FullOosvar"] = _ => state => MillerValue.FromMap(state.Oosvars),
-        ["LocalVariable"] = node => state => state.Locals.Get(node.TokenText) ?? state.AbsentRead("local variable " + node.TokenText),
     };
 
     private Dictionary<string, Func<DslNode, DslEvaluable>> BuildExpressionCompilers()
@@ -67,6 +66,8 @@ internal sealed partial class DslCompiler
             ["Operator"] = this.CompileCall,
             ["FunctionCallsite"] = this.CompileCall,
             ["DotOperator"] = this.CompileCall,
+            ["LocalVariable"] = this.CompileLocalVariable,
+            ["UnnamedFunctionDefinition"] = this.CompileFunctionLiteral,
         };
         foreach (string contextNodeType in ContextVariables.Keys)
         {
@@ -80,6 +81,14 @@ internal sealed partial class DslCompiler
         }
 
         return compilers;
+    }
+
+    // Go's LocalVariableNode: the local, else the named function of that name as a funct value, else absent.
+    private DslEvaluable CompileLocalVariable(DslNode node)
+    {
+        string name = node.TokenText;
+        return state => state.Locals.Get(name)
+            ?? (this.Program.Functions.TryGetValue(name, out DslUserFunction? function) ? function.ToValue() : state.AbsentRead("local variable " + name));
     }
 
     private DslEvaluable CompileFieldValue(DslNode node)

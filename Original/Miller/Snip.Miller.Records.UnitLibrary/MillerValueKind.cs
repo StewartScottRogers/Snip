@@ -35,4 +35,10 @@ public enum MillerValueKind
 
     /// <summary>A byte sequence, made by the DSL's <c>bytes</c> and its kin (<c>bytes</c>). It prints as lowercase hex.</summary>
     Bytes,
+
+    /// <summary>
+    /// A function value, made only by the DSL: a function literal, or a named function read as a local
+    /// (<c>funct</c>). It prints as the function's name.
+    /// </summary>
+    Function,
 }

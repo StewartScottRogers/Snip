@@ -99,10 +99,7 @@ internal sealed partial class DslCompiler
     /// <summary>Compiles an expression.</summary>
     /// <param name="node">The expression's node.</param>
     /// <returns>The evaluable.</returns>
-    internal DslEvaluable CompileExpression(DslNode node) =>
-        this.expressionCompilers.TryGetValue(node.NodeType, out Func<DslNode, DslEvaluable>? compile)
-            ? compile(node)
-            : throw NotYetPorted(node.NodeType);
+    internal DslEvaluable CompileExpression(DslNode node) => this.expressionCompilers[node.NodeType](node);
 
     /// <summary>Compiles a statement.</summary>
     /// <param name="node">The statement's node.</param>
@@ -126,12 +123,6 @@ internal sealed partial class DslCompiler
         return new DslStatementBlock([.. block.Children.Select(this.CompileStatement)]);
     }
 
-    /// <summary>Makes the error for a construct of Miller's DSL that snip has not ported yet.</summary>
-    /// <param name="construct">The construct's node type.</param>
-    /// <returns>The exception.</returns>
-    internal static MillerDslException NotYetPorted(string construct) =>
-        new($"mlr: the DSL's {construct} is not yet ported to snip.\n");
-
     private static string DescribeArityError(string what, string name, int arity, int expected) =>
         $"{what} {name} invoked with {arity} argument{(arity == 1 ? string.Empty : "s")}; expected {expected}";
 
@@ -153,10 +144,24 @@ internal sealed partial class DslCompiler
             throw MillerDslException.ForMessage($"function named \"{name}\" has already been defined");
         }
 
+        this.Program.Functions.Add(name, this.BuildFunction(node, name, isFunctionLiteral: false));
+    }
+
+    /// <summary>Compiles a function literal (Go's <c>BuildUnnamedUDFNode</c>): named before its body is compiled, it evaluates to its funct value.</summary>
+    /// <param name="node">The <c>UnnamedFunctionDefinition</c> node.</param>
+    /// <returns>The evaluable.</returns>
+    private DslEvaluable CompileFunctionLiteral(DslNode node)
+    {
+        MillerValue value = this.BuildFunction(node, this.environment.FunctionLiteralNames.Next(), isFunctionLiteral: true).ToValue();
+        return _ => value;
+    }
+
+    private DslUserFunction BuildFunction(DslNode node, string name, bool isFunctionLiteral)
+    {
         string returnType = node.Children.Count == 3 ? node.Children[1].TokenText : "any";
-        DslUserFunction function = new(name, ParametersOf(node.Children[0]), returnType);
+        DslUserFunction function = new(name, ParametersOf(node.Children[0]), returnType, isFunctionLiteral);
         function.Body = this.CompileBlock(node.Children[^1]);
-        this.Program.Functions.Add(name, function);
+        return function;
     }
 
     private void DefineSubroutine(DslNode node)

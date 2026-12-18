@@ -1,13 +1,16 @@
 namespace Snip.Miller.Dsl.Evaluator.Runtime;
 
 /// <summary>
-/// A function the program defines with <c>func</c>, called as Go's <c>UDFCallsite</c> calls it: in a
-/// frame set of its own with fresh captures, its arguments and return value held to their declared types.
+/// A function the program defines, named with <c>func f(...)</c> or as a function literal
+/// <c>func(...) {...}</c>, called as Go's <c>UDFCallsite</c> calls it: with fresh captures, its
+/// arguments and return value held to their declared types. A named function runs in a frame set of
+/// its own; a literal runs in one more frame, so it sees the locals where it is called.
 /// </summary>
-/// <param name="name">The function's name.</param>
+/// <param name="name">The function's name: its own, or <c>function-literal-000001</c> and so on for a literal.</param>
 /// <param name="parameters">The parameters.</param>
 /// <param name="returnTypeName">The declared return type (<c>any</c> when none is declared).</param>
-internal sealed class DslUserFunction(string name, IReadOnlyList<DslParameter> parameters, string returnTypeName)
+/// <param name="isFunctionLiteral">Whether the function is a literal.</param>
+internal sealed class DslUserFunction(string name, IReadOnlyList<DslParameter> parameters, string returnTypeName, bool isFunctionLiteral)
 {
     private readonly DslTypeGate returnGate = new("function return value", returnTypeName);
 
@@ -19,6 +22,10 @@ internal sealed class DslUserFunction(string name, IReadOnlyList<DslParameter> p
 
     /// <summary>Gets or sets the body, set once it is compiled (after the function is known, so it may call itself).</summary>
     public DslStatementBlock Body { get; set; } = new([]);
+
+    /// <summary>Gives the funct value that holds this function and prints as its name.</summary>
+    /// <returns>The funct value.</returns>
+    public MillerValue ToValue() => MillerValue.FromFunction(this, this.Name);
 
     /// <summary>Calls the function.</summary>
     /// <param name="state">The program's state.</param>
@@ -35,9 +42,29 @@ internal sealed class DslUserFunction(string name, IReadOnlyList<DslParameter> p
             values.Add(value);
         }
 
+        return this.CallWithValues(state, values);
+    }
+
+    /// <summary>Calls the function as a local holding it is called (<c>f(1)</c> after <c>f = func(a) {...}</c>), checking the argument count first.</summary>
+    /// <param name="state">The program's state.</param>
+    /// <param name="arguments">Give the arguments, evaluated in order.</param>
+    /// <returns>The returned value.</returns>
+    /// <exception cref="MillerDslException">The argument count is not the function's, or a value has the wrong type.</exception>
+    public MillerValue CallThroughValue(DslState state, IReadOnlyList<DslEvaluable> arguments) =>
+        arguments.Count == this.Parameters.Count
+            ? this.Call(state, arguments)
+            : throw new MillerDslException($"mlr: function \"{this.Name}\" invoked with argument count {arguments.Count}; expected {this.Parameters.Count}.\n");
+
+    /// <summary>Calls the function on values already evaluated, as a higher-order function such as <c>apply</c> does.</summary>
+    /// <param name="state">The program's state.</param>
+    /// <param name="values">The arguments' values, one per parameter.</param>
+    /// <returns>The returned value.</returns>
+    /// <exception cref="MillerDslException">A value or the returned value has the wrong type.</exception>
+    public MillerValue CallWithValues(DslState state, IReadOnlyList<MillerValue> values)
+    {
         try
         {
-            Stop(() => DslUserCallFrame.Enter(state, this.Parameters, values));
+            Stop(() => DslUserCallFrame.Enter(state, this.Parameters, values, isFunctionLiteral));
             return this.Finish(state, this.Body.Execute(state));
         }
         catch (DslRuntimeException exception)
@@ -46,7 +73,7 @@ internal sealed class DslUserFunction(string name, IReadOnlyList<DslParameter> p
         }
         finally
         {
-            DslUserCallFrame.Leave(state);
+            DslUserCallFrame.Leave(state, isFunctionLiteral);
         }
     }
 

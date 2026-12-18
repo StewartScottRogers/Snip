@@ -32,14 +32,14 @@ internal sealed class DslUserSubroutine(string name, IReadOnlyList<DslParameter>
             values.Add(value);
         }
 
-        DslUserCallFrame.Enter(state, this.Parameters, values);
+        DslUserCallFrame.Enter(state, this.Parameters, values, seesCallerLocals: false);
         try
         {
             return this.Body.Execute(state);
         }
         finally
         {
-            DslUserCallFrame.Leave(state);
+            DslUserCallFrame.Leave(state, seesCallerLocals: false);
         }
     }
 }

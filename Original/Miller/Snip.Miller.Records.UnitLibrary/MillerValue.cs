@@ -1,22 +1,23 @@
 namespace Snip.Miller.Records;
 
 /// <summary>
-/// One Miller value: absent, empty, error, string, int, float, boolean, map, array, JSON null or bytes. A
+/// One Miller value: absent, empty, error, string, int, float, boolean, map, array, JSON null, bytes or funct. A
 /// value inferred from text keeps that text and prints it back exactly as read; a computed number
 /// prints as Miller formats it (<see cref="MillerNumberFormatter"/>).
 /// </summary>
 public sealed class MillerValue
 {
-    private static readonly string[] TypeNames = ["absent", "empty", "error", "string", "int", "float", "bool", "map", "array", "null", "bytes"];
+    private static readonly string[] TypeNames = ["absent", "empty", "error", "string", "int", "float", "bool", "map", "array", "null", "bytes", "funct"];
 
     private readonly long intValue;
     private readonly double floatValue;
     private readonly MillerMap? mapValue;
     private readonly IReadOnlyList<MillerValue>? arrayValue;
     private readonly byte[]? bytesValue;
+    private readonly object? functionValue;
     private string? outputText;
 
-    private MillerValue(MillerValueKind kind, string? outputText, long intValue = 0, double floatValue = 0, MillerMap? mapValue = null, IReadOnlyList<MillerValue>? arrayValue = null, byte[]? bytesValue = null)
+    private MillerValue(MillerValueKind kind, string? outputText, long intValue = 0, double floatValue = 0, MillerMap? mapValue = null, IReadOnlyList<MillerValue>? arrayValue = null, byte[]? bytesValue = null, object? functionValue = null)
     {
         this.Kind = kind;
         this.outputText = outputText;
@@ -25,6 +26,7 @@ public sealed class MillerValue
         this.mapValue = mapValue;
         this.arrayValue = arrayValue;
         this.bytesValue = bytesValue;
+        this.functionValue = functionValue;
     }
 
     /// <summary>Gets the absent value: what reading a field the record lacks gives. It prints as nothing.</summary>
@@ -77,6 +79,10 @@ public sealed class MillerValue
     /// <summary>Gets the bytes, which the value never lets change.</summary>
     /// <exception cref="InvalidOperationException">The value is not bytes.</exception>
     public ReadOnlyMemory<byte> BytesValue => this.bytesValue ?? throw this.NotA(MillerValueKind.Bytes);
+
+    /// <summary>Gets the function a funct value holds, which only the DSL evaluator that made it knows how to call.</summary>
+    /// <exception cref="InvalidOperationException">The value is not a funct.</exception>
+    public object FunctionValue => this.functionValue ?? throw this.NotA(MillerValueKind.Function);
 
     /// <summary>
     /// Gets the text Miller prints for the value: the text it was read from, a computed number as
@@ -161,6 +167,21 @@ public sealed class MillerValue
     {
         ArgumentNullException.ThrowIfNull(bytes);
         return new MillerValue(MillerValueKind.Bytes, Convert.ToHexStringLower(bytes), bytesValue: [.. bytes]);
+    }
+
+    /// <summary>
+    /// Makes a funct value, as mlr 6.24.0's DSL makes for a function literal or a named function read as a
+    /// local: <c>typeof</c> gives <c>funct</c> and it prints as <paramref name="name"/>
+    /// (<c>function-literal-000001</c> for a literal).
+    /// </summary>
+    /// <param name="function">The function, opaque to everything but the evaluator that made it.</param>
+    /// <param name="name">The function's name.</param>
+    /// <returns>The funct value.</returns>
+    public static MillerValue FromFunction(object function, string name)
+    {
+        ArgumentNullException.ThrowIfNull(function);
+        ArgumentNullException.ThrowIfNull(name);
+        return new MillerValue(MillerValueKind.Function, name, functionValue: function);
     }
 
     /// <summary>Copies the value: a map or an array is copied all the way down, any other value is shared.</summary>
