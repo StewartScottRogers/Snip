@@ -32,9 +32,9 @@ bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its o
 
 - Touches widened to the whole Snip.Bat.UnitLibrary folder (the controller, printers, settings and seams are new files beside BatCommand.cs), the ADR folder and Bat.md (one row corrected). No Doing task touched them.
 - Translated from bat 0.27.0 (MIT) src/bin/bat/main.rs, app.rs, config.rs, directories.rs, input.rs, controller.rs and printer.rs at a1a7917; design in ADR-0134.
-- Measured with the pinned bat.exe on Windows x64: about 50 command lines compared byte for byte (stdout, stderr, exit) against snip view, all identical except -L (16 absent syntaxes) and --version --bogus (BL-282).
+- Measured with the pinned bat.exe on Windows x64: about 50 command lines compared byte for byte (stdout, stderr, exit) against snip view, all identical except -L (16 absent syntaxes) and --version --bogus (BL-299).
 - Bat.md showed `-A s.txt` as `b├──┤c`; the binary prints `b├─┤c` (a tab after one character). Row corrected.
-- Follow-ups filed: BL-275 colour, BL-276 pager, BL-277 --set-terminal-title, BL-278 colour-scheme detection, BL-279 vscreen re-emission of ANSI attributes, BL-280 --diagnostic/--acknowledgements/--generate-config-file/cache, BL-281 decorated -L, BL-282 --version before a bad argument.
+- Follow-ups filed: BL-292 colour, BL-293 pager, BL-294 --set-terminal-title, BL-295 colour-scheme detection, BL-296 vscreen re-emission of ANSI attributes, BL-297 --diagnostic/--acknowledgements/--generate-config-file/cache, BL-298 decorated -L, BL-299 --version before a bad argument.
 
 ## Log
 

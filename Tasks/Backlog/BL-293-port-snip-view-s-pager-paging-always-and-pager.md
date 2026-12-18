@@ -1,5 +1,5 @@
 ---
-id: BL-276
+id: BL-293
 title: Port snip view's pager: --paging=always and --pager
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-276 — Port snip view's pager: --paging=always and --pager
+# BL-293 — Port snip view's pager: --paging=always and --pager
 
 ## Goal
 

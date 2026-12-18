@@ -1,5 +1,5 @@
 ---
-id: BL-282
+id: BL-299
 title: Make snip view --version win over a later bad argument, as clap does in bat
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-282 — Make snip view --version win over a later bad argument, as clap does in bat
+# BL-299 — Make snip view --version win over a later bad argument, as clap does in bat
 
 ## Goal
 

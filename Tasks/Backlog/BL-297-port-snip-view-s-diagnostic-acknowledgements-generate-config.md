@@ -1,5 +1,5 @@
 ---
-id: BL-280
+id: BL-297
 title: Port snip view's --diagnostic, --acknowledgements, --generate-config-file and the cache subcommand
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-280 — Port snip view's --diagnostic, --acknowledgements, --generate-config-file and the cache subcommand
+# BL-297 — Port snip view's --diagnostic, --acknowledgements, --generate-config-file and the cache subcommand
 
 ## Goal
 

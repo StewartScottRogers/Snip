@@ -1,5 +1,5 @@
 ---
-id: BL-279
+id: BL-296
 title: Re-emit active ANSI attributes in snip view's decorated output as bat's vscreen does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-279 — Re-emit active ANSI attributes in snip view's decorated output as bat's vscreen does
+# BL-296 — Re-emit active ANSI attributes in snip view's decorated output as bat's vscreen does
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-277
+id: BL-294
 title: Port snip view's --set-terminal-title
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-277 — Port snip view's --set-terminal-title
+# BL-294 — Port snip view's --set-terminal-title
 
 ## Goal
 

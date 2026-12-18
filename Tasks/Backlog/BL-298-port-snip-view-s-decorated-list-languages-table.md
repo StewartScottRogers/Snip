@@ -1,5 +1,5 @@
 ---
-id: BL-281
+id: BL-298
 title: Port snip view's decorated --list-languages table
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-281 — Port snip view's decorated --list-languages table
+# BL-298 — Port snip view's decorated --list-languages table
 
 ## Goal
 

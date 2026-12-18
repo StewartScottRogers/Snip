@@ -1,5 +1,5 @@
 ---
-id: BL-278
+id: BL-295
 title: Port snip view's terminal colour-scheme detection for --theme=auto
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-278 — Port snip view's terminal colour-scheme detection for --theme=auto
+# BL-295 — Port snip view's terminal colour-scheme detection for --theme=auto
 
 ## Goal
 

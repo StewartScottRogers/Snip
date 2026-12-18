@@ -1,5 +1,5 @@
 ---
-id: BL-275
+id: BL-292
 title: Port snip view's colour output: highlighting through themes, coloured decorations, -H and coloured help
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-275 — Port snip view's colour output: highlighting through themes, coloured decorations, -H and coloured help
+# BL-292 — Port snip view's colour output: highlighting through themes, coloured decorations, -H and coloured help
 
 ## Goal
 
