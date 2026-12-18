@@ -1,4 +1,4 @@
-# ADR-0155 — gdu's --show-symlink-target keeps each listed link's own text
+# ADR-0156 — gdu's --show-symlink-target keeps each listed link's own text
 
 - **Status:** Accepted
 - **Date:** 2026-12-18

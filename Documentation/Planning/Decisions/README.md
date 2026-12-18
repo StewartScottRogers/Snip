@@ -166,4 +166,4 @@ as one line.
 | [0154](ADR-0154-gdu-ignore-patterns-are-parsed-as-go-re2-and-translated-to-dotnet.md) | gdu's ignore patterns are parsed as Go RE2 and translated to .NET | Accepted | 2026-12-18 |
 | [0155](ADR-0155-fzf-man-prints-the-manual-page-source-and-never-runs-man.md) | snip fuzzy --man prints fzf's manual page source and never runs man | Accepted | 2026-12-18 |
 | [0149](ADR-0149-gdu-show-symlink-target-keeps-each-listed-links-own-text.md) | gdu's --show-symlink-target keeps each listed link's own text | Accepted | 2026-12-18 |
-| [0155](ADR-0155-gdu-show-symlink-target-keeps-each-listed-links-own-text.md) | gdu's --show-symlink-target keeps each listed link's own text | Accepted | 2026-12-18 |
+| [0156](ADR-0156-gdu-show-symlink-target-keeps-each-listed-links-own-text.md) | gdu's --show-symlink-target keeps each listed link's own text | Accepted | 2026-12-18 |
