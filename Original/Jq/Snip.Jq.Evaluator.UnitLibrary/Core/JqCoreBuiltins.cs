@@ -56,7 +56,7 @@ public static class JqCoreBuiltins
             new JqImplodeBuiltin(), new JqExplodeBuiltin(), new JqHaltBuiltin(), new JqHaltErrorBuiltin(),
             new JqHaltErrorDefaultBuiltin(), new JqBuiltinsBuiltin(), new JqNegateBuiltin(), new JqEnvBuiltin(host),
             new JqDebugBuiltin(host), new JqStderrBuiltin(host), new JqInputFilenameBuiltin(host),
-            new JqInputLineNumberBuiltin(host), .. Operators,
+            new JqInputLineNumberBuiltin(host), new JqStrIndicesBuiltin(), .. Operators,
         ];
     }
 

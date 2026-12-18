@@ -14,9 +14,11 @@ public sealed class JqCompilation
     private readonly string source;
     private readonly JqProgram? program;
     private readonly JqBuiltinCatalogue catalogue;
+    private readonly IReadOnlyList<JqFunctionDefinition> prelude;
 
-    internal JqCompilation(string source, JqProgram? program, IReadOnlyList<JqSyntaxError> errors, JqBuiltinCatalogue catalogue)
+    internal JqCompilation(string source, JqProgram? program, IReadOnlyList<JqSyntaxError> errors, JqBuiltinCatalogue catalogue, IReadOnlyList<JqFunctionDefinition> prelude)
     {
+        this.prelude = prelude;
         this.source = source;
         this.program = program;
         this.catalogue = catalogue;
@@ -69,7 +71,7 @@ public sealed class JqCompilation
             throw new InvalidOperationException("The program did not compile.");
         }
 
-        JqScope scope = program!.Definitions.Aggregate(JqScope.Empty, (inner, definition) => JqInterpreter.Define(definition, inner));
+        JqScope scope = prelude.Concat(program!.Definitions).Aggregate(JqScope.Empty, (inner, definition) => JqInterpreter.Define(definition, inner));
         JqInterpreter interpreter = new(catalogue, context);
         return program.Body is null ? [input] : interpreter.Evaluate(program.Body, input, scope);
     }

@@ -22,6 +22,7 @@ internal sealed partial class JqInterpreter
         [("getpath", 1)] = (interpreter, call, input, scope) => interpreter.paths.EvaluateGetPath(call.Arguments[0], input, scope),
         [("range", 2)] = (interpreter, call, input, scope) => interpreter.EvaluateRange(call, input, scope),
         [("debug", 1)] = (interpreter, call, input, scope) => interpreter.DebugEach(call.Arguments[0], input, scope),
+        [("last", 1)] = (interpreter, call, input, scope) => LastOf(interpreter.Evaluate(call.Arguments[0], input, scope)),
     };
 
     /// <summary>
@@ -114,6 +115,22 @@ internal sealed partial class JqInterpreter
         }
 
         yield return input;
+    }
+
+    // builtin.c's bytecoded last/1: the generator's last output, or none when it has none. Its result is a stored
+    // value, so path mode finds it an invalid path, as jq-1.8.2 does.
+    private static IEnumerable<JqValue> LastOf(IEnumerable<JqValue> outputs)
+    {
+        JqValue? last = null;
+        foreach (JqValue output in outputs)
+        {
+            last = output;
+        }
+
+        if (last is not null)
+        {
+            yield return last;
+        }
     }
 
     private JqValue ReadInput()

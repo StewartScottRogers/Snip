@@ -22,6 +22,12 @@ catalogue builtins are registered in. Part of the jq port behind `snip json`.
   `halt`/`halt_error` throw `JqHalt` (not a `JqError`, so `try` misses it). `JqSorting` is jv_sort,
   jv_group, jv_unique and minmax_by as stable merge sorts. `range/2` (`Core/JqRange`) and `debug/1`
   are engine intrinsics, since they are generators. NaN orders as jq's does (`JqValueOrder`).
-- builtin.jq goes in `Prelude/` (BL-241). Tests sit in the same folder of the test project.
+- `Prelude/` (BL-241, ADR-0139): `JqPrelude` is jq-1.8.2's builtin.jq in jq, less the families the
+  Builtins libraries own (strings and regex, paths, dates, `abs`). `JqCompiler` binds, before the
+  program, each definition whose calls resolve against the intrinsics and the catalogue; one whose
+  C builtin is missing is left out (so `sort_by/1 is not defined`). A builtin.jq definition another
+  task ports goes in `JqPrelude.Source`, in builtin.jq's order. `last/1` (bytecoded in builtin.c)
+  is an engine intrinsic; `_strindices` is in `Core/`.
+- Tests sit in the same folder of the test project.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

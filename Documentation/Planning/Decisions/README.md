@@ -147,3 +147,4 @@ as one line.
 | [0138](ADR-0138-miller-stats-verbs-contract-go-math-and-known-differences.md) | Miller's stats verbs register by name, stop by exception, use Go's own Exp and Log, and keep four known differences | Accepted | 2026-12-18 |
 | [0127](ADR-0127-in2csv-warnings-and-unported-binary-formats.md) | in2csv writes agate's warnings with site-packages paths and refuses its binary formats until they are ported | Accepted | 2026-12-18 |
 | [0134](ADR-0134-bat-command-wiring-without-colour-and-the-features-it-does-not-port-yet.md) | snip view wires bat's parts as its controller does, without colour; what it does not do yet answers not yet ported | Accepted | 2026-12-18 |
+| [0139](ADR-0139-jq-builtin-jq-is-a-prelude-bound-only-where-its-calls-resolve.md) | jq's builtin.jq is a prelude, bound only where its calls resolve | Accepted | 2026-12-18 |
