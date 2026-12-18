@@ -23,7 +23,9 @@ catalogue builtins are registered in. Part of the jq port behind `snip json`.
   jv_group, jv_unique and minmax_by as stable merge sorts. `range/2` (`Core/JqRange`) and `debug/1`
   are engine intrinsics, since they are generators. NaN orders as jq's does (`JqValueOrder`).
 - `Prelude/` (BL-241, ADR-0139): `JqPrelude` is jq-1.8.2's builtin.jq in jq, less the families the
-  Builtins libraries own (strings and regex, paths, dates, `abs`). `JqCompiler` binds, before the
+  Builtins libraries own (strings and regex, dates, `abs`). The path family's jq definitions (`del`,
+  `paths`, `pick`, the entries and stream functions, BL-218) are here; they bind once
+  Snip.Jq.Builtins.Paths registers `setpath` and `delpaths`. `JqCompiler` binds, before the
   program, each definition whose calls resolve against the intrinsics and the catalogue; one whose
   C builtin is missing is left out (so `sort_by/1 is not defined`). A builtin.jq definition another
   task ports goes in `JqPrelude.Source`, in builtin.jq's order. `last/1` (bytecoded in builtin.c)

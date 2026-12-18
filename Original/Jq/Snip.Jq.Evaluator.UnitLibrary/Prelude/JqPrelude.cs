@@ -9,7 +9,7 @@ namespace Snip.Jq.Evaluator.Prelude;
 /// that the program can call them and path mode can follow them (<c>path(first(.a, .b))</c>). The definitions are
 /// builtin.jq's own text, in its order, less those another part of the port owns: <c>halt_error/0</c>,
 /// <c>error/1</c>, <c>inputs</c> and <c>debug/1</c> (C builtins and engine intrinsics), <c>_assign</c> and
-/// <c>_modify</c> (path mode), <c>abs</c> (Snip.Jq.Builtins.Math), the path family (Snip.Jq.Builtins.Paths), the date
+/// <c>_modify</c> (path mode), <c>abs</c> (Snip.Jq.Builtins.Math), the date
 /// family (Snip.Jq.Builtins.Dates), and the string and regex family (Snip.Jq.Builtins.Strings).
 /// </summary>
 internal static class JqPrelude
@@ -25,10 +25,15 @@ internal static class JqPrelude
         def min_by(f): _min_by_impl(map([f]));
         def add(f): reduce f as $x (null; . + $x);
         def add: add(.[]);
+        def del(f): delpaths([path(f)]);
         def map_values(f): .[] |= f;
         def recurse(f): def r: ., (f | r); r;
         def recurse(f; cond): def r: ., (f | select(cond) | r); r;
         def recurse: recurse(.[]?);
+        def to_entries: [keys_unsorted[] as $k | {key: $k, value: .[$k]}];
+        def from_entries: map({ (.key // .Key // .name // .Name):
+          if has("value") then .value else .Value end }) | add // {};
+        def with_entries(f): to_entries | map(f) | from_entries;
         def reverse: [.[length - 1 - range(0;length)]];
         def indices($i): if type == "array" and ($i|type) == "array" then .[$i]
           elif type == "array" then .[[$i]]
@@ -36,6 +41,8 @@ internal static class JqPrelude
           else .[$i] end;
         def index($i):   indices($i) | .[0];
         def rindex($i):  indices($i) | .[-1:][0];
+        def paths: path(recurse)|select(length > 0);
+        def paths(node_filter): path(recurse|select(node_filter))|select(length > 0);
         def isfinite: type == "number" and (isinfinite | not);
         def arrays: select(type == "array");
         def objects: select(type == "object");
@@ -103,6 +110,19 @@ internal static class JqPrelude
              def _repeat:
                  exp, _repeat;
              _repeat;
+        def truncate_stream(stream):
+          . as $n | null | stream | . as $input | if (.[0]|length) > $n then setpath([0];$input[0][$n:]) else empty end;
+        def fromstream(i): {x: null, e: false} as $init |
+          foreach i as $i ($init
+          ; if .e then $init else . end
+          | if $i|length == 2
+            then setpath(["e"]; $i[0]|length==0) | setpath(["x"]+$i[0]; $i[1])
+            else setpath(["e"]; $i[0]|length==1) end
+          ; if .e then .x else empty end);
+        def tostream:
+          path(def r: (.[]?|r), .; r) as $p |
+          getpath($p) |
+          reduce path(.[]?) as $q ([$p, .]; [$p+$q]);
         def walk(f):
           def w:
             if type == "object"
@@ -112,6 +132,10 @@ internal static class JqPrelude
             end
             | f;
           w;
+        def pick(pathexps):
+          . as $in
+          | reduce path(pathexps) as $a (null;
+              setpath($a; $in|getpath($a)) );
         def INDEX(stream; idx_expr):
           reduce stream as $row ({}; .[$row|idx_expr|tostring] = $row);
         def INDEX(idx_expr): INDEX(.[]; idx_expr);
