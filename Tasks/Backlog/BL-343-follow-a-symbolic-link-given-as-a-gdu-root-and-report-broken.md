@@ -1,5 +1,5 @@
 ---
-id: BL-309
+id: BL-343
 title: Follow a symbolic link given as a gdu root and report broken links under -L as gdu does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-309 — Follow a symbolic link given as a gdu root and report broken links under -L as gdu does
+# BL-343 — Follow a symbolic link given as a gdu root and report broken links under -L as gdu does
 
 ## Goal
 
