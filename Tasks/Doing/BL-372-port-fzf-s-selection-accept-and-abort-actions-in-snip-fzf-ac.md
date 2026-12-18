@@ -32,3 +32,4 @@ BCL survey: `System.Collections.Frozen` / `Dictionary` for the registry; no I/O.
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: d0420c9d 0f01df1d.
