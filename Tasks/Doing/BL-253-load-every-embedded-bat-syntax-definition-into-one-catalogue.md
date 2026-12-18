@@ -34,3 +34,4 @@ Take EmbeddedSyntaxResources, SyntaxCatalogue and their tests from the stash (in
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 9f08209a 4deda7fa.
