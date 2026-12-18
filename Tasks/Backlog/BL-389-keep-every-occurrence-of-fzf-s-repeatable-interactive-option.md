@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Part of the interactive finder plan (ADR-0160, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf 0.76.0 applies some options cumulatively: repeated `--bind` adds bindings (a later one for the same key wins), repeated `--color` merges colour settings, `--preview-window` merges onto the previous value, `--expect` accumulates keys, `--walker-skip` and `--walker-root` replace or extend. Find each one in fzf's `src/options.go` at v0.76.0 (MIT, translation allowed, ADR-0003) and confirm with the pinned binary where the source is unclear. `FzfOptions.InteractiveSettings` (`ImmutableDictionary<string, string?>`) stores the last value only; `FzfOptionSetters.cs` and `FzfOptionTable.cs` fill it.
+Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf 0.76.0 applies some options cumulatively: repeated `--bind` adds bindings (a later one for the same key wins), repeated `--color` merges colour settings, `--preview-window` merges onto the previous value, `--expect` accumulates keys, `--walker-skip` and `--walker-root` replace or extend. Find each one in fzf's `src/options.go` at v0.76.0 (MIT, translation allowed, ADR-0003) and confirm with the pinned binary where the source is unclear. `FzfOptions.InteractiveSettings` (`ImmutableDictionary<string, string?>`) stores the last value only; `FzfOptionSetters.cs` and `FzfOptionTable.cs` fill it.
 
 Add `FzfOptions.InteractiveOccurrences` (an immutable dictionary of option name to the ordered list of values given, `FZF_DEFAULT_OPTS` first, then the command line) for exactly the options that accumulate; keep `InteractiveSettings` unchanged for the rest. Record in the XML documentation which options are in it and why.
 

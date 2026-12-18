@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Part of the interactive finder plan (ADR-0160, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 (src/core.go, src/terminal.go) may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002); measure on a pseudo-terminal (ADR-0160). The Finder composes the Terminal, Session, Render, Actions, Process and Source parts and holds no rule of its own that a part could hold. Translate `src/history.go`: the file of one query per line, appended on accept, trimmed to `--history-size` (default 1000), a query that equals the last one not duplicated, the typed query kept while walking, a missing or unwritable file (fzf's messages and exit code, measured), and the path option checks of ADR-0144. The file system is an injected seam.
+Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 (src/core.go, src/terminal.go) may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002); measure on a pseudo-terminal (ADR-0161). The Finder composes the Terminal, Session, Render, Actions, Process and Source parts and holds no rule of its own that a part could hold. Translate `src/history.go`: the file of one query per line, appended on accept, trimmed to `--history-size` (default 1000), a query that equals the last one not duplicated, the typed query kept while walking, a missing or unwritable file (fzf's messages and exit code, measured), and the path option checks of ADR-0144. The file system is an injected seam.
 
 ## Acceptance criteria
 

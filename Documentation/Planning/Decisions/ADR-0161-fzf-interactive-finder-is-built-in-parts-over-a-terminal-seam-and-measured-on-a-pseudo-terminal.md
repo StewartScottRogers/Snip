@@ -1,4 +1,4 @@
-# ADR-0160 — fzf's interactive finder is built in parts over a terminal seam and measured on a pseudo-terminal
+# ADR-0161 — fzf's interactive finder is built in parts over a terminal seam and measured on a pseudo-terminal
 
 - **Status:** Accepted
 - **Date:** 2026-12-18

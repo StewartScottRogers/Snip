@@ -19,7 +19,7 @@ The documentation says what is true once the finder works: Fzf.md describes the 
 
 ## Context
 
-Part of the interactive finder plan (ADR-0160). After BL-385, BL-386 and BL-387: in `Documentation/Product/Upstreams/Fzf.md` replace the paragraph that says the interactive finder is later work and the "interactive only" cells of the Options table with what now runs, add an "Interactive measurements" section summarising the pty method and the measured frames (from the differential tests' comments), and list every `KnownDifferences.txt` entry for fzf with its reason, including `--listen`. In `Original/Fzf/Snip.Fzf.UnitLibrary/CLAUDE.md` update "Scope" and list the new part libraries (Terminal, Session, Process, Source, Render, Actions, Finder) with one line each; keep each CLAUDE.md under 8,192 characters. 
+Part of the interactive finder plan (ADR-0161). After BL-385, BL-386 and BL-387: in `Documentation/Product/Upstreams/Fzf.md` replace the paragraph that says the interactive finder is later work and the "interactive only" cells of the Options table with what now runs, add an "Interactive measurements" section summarising the pty method and the measured frames (from the differential tests' comments), and list every `KnownDifferences.txt` entry for fzf with its reason, including `--listen`. In `Original/Fzf/Snip.Fzf.UnitLibrary/CLAUDE.md` update "Scope" and list the new part libraries (Terminal, Session, Process, Source, Render, Actions, Finder) with one line each; keep each CLAUDE.md under 8,192 characters. 
 
 ## Acceptance criteria
 

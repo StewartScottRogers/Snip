@@ -132,7 +132,7 @@ From the man page's EXIT STATUS (`fzf --man`), with 0, 1 and 2 measured above:
 fzf also exports `FZF_*` variables (`FZF_QUERY`, `FZF_LINES`, `FZF_PREVIEW_LINES` and others) to
 the child processes it starts; they matter only to the interactive finder.
 
-## Interactive finder (the plan, ADR-0160)
+## Interactive finder (the plan, ADR-0161)
 
 `snip fuzzy` without `-f` is the interactive finder. It is built in seven libraries under
 `Original/Fzf/`, each with a `.UnitTests` twin, planned as BL-348 to BL-393. Every part is tested
