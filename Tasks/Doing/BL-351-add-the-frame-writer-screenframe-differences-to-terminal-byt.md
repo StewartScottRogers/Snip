@@ -22,13 +22,15 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Acceptance criteria
 
-- [ ] Tests in `Snip.Fzf.Terminal.UnitTests/Output` pin the bytes for each case above on a small frame.
-- [ ] A round trip test feeds the writer's bytes to `AnsiScreen` for ten generated frames and gets each frame back.
-- [ ] `dotnet build Snip.Fzf.Terminal.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Terminal.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Terminal.UnitLibrary` passes every gate.
+- [x] Tests in `Snip.Fzf.Terminal.UnitTests/Output` pin the bytes for each case above on a small frame.
+- [x] A round trip test feeds the writer's bytes to `AnsiScreen` for ten generated frames and gets each frame back.
+- [x] `dotnet build Snip.Fzf.Terminal.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Terminal.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Terminal.UnitLibrary` passes every gate.
 
 ## Notes
 
 BCL survey: `System.Text.Rune`, `System.Globalization.StringInfo` (grapheme clusters), `System.Threading.Channels` for the event queue. Pure data and logic only in this task; nothing touches the console.
+
+- 2026-12-18 (BL-351 run): `Output/FzfFrameWriter` (+ `.Rows.cs`), `FrameCursor`, internal `SgrSequence`. Decisions, within ADR-0161: cursor moves are relative to the frame (`ESC[nA/B`, `ESC[nG`, CR), as fzf's light renderer, so the inline mode task can draw a frame from any row; a whole redraw (first frame, other size, `Invalidate`, after entering or leaving the alternate screen) homes with `ESC[H` on the alternate screen, else returns to the frame's first row (CR when the cursor is unknown), then `ESC[0m ESC[J`. Each row draws one span from its first to its last changed cell, then `ESC[K` in the default style when the row now ends sooner. Every SGR starts with a reset (`ESC[0;...m`). Colours are written as fzf's csiColor does (0-7 as 30-37, 8-15 as 90-97, 16-255 as 38;5;n, RGB as 38;2;r;g;b) at every depth except `None`, which drops colours and keeps attributes: the theme, not the writer, picks colours the terminal has. A `ScreenCell.Continuation` is drawn by the wide cell to its left. Replaying the bytes through `AnsiScreen` gives each frame back (pinned cases plus 3x10 generated frames, alternate, primary and no-colour).
 
 ## Log
 
