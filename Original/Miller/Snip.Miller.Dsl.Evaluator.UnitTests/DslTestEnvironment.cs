@@ -5,20 +5,32 @@ namespace Snip.Miller.Dsl.Evaluator;
 
 /// <summary>
 /// The fakes a test runs <c>put</c> and <c>filter</c> against: an environment in a dictionary,
-/// program files in a dictionary, and one text buffer standard output and the records both go to, in
-/// the order mlr 6.24.0 writes them.
+/// program files in a dictionary, one text buffer standard output and the records both go to, in the
+/// order mlr 6.24.0 writes them, another for what redirects write ahead of the records, and fake
+/// files, commands and record writers for redirects.
 /// </summary>
 internal sealed class DslTestEnvironment : IDslTextOutput, IDslEnvironmentVariables, IDslProgramFileReader
 {
     public DslTestEnvironment()
     {
         MillerFunctionContext context = new(TimeProvider.System, new FakeTimeZones(), new FakeSystem(), new FakeFileStatus());
-        this.Environment = new DslVerbEnvironment(MillerFunctionRegistrars.CreateRegistry(), context, this, this, this, new DslSeparators());
+        MillerFunctionRegistry functions = MillerFunctionRegistrars.CreateRegistry();
+        this.RecordWriters = new FakeRecordWriters(functions, context);
+        this.Environment = new DslVerbEnvironment(
+            functions, context, this, this, this, new DslSeparators(), new DslRedirectSeams(this.Files, this.Pipes, this.RecordWriters));
     }
 
     public DslVerbEnvironment Environment { get; }
 
     public StringBuilder StandardOutput { get; } = new();
+
+    public StringBuilder StandardOutputAheadOfRecords { get; } = new();
+
+    public FakeOutputFiles Files { get; } = new();
+
+    public FakeOutputPipes Pipes { get; } = new();
+
+    public FakeRecordWriters RecordWriters { get; }
 
     public StringBuilder StandardError { get; } = new();
 
@@ -27,6 +39,8 @@ internal sealed class DslTestEnvironment : IDslTextOutput, IDslEnvironmentVariab
     public Dictionary<string, IReadOnlyList<string>> ProgramFiles { get; } = new(StringComparer.Ordinal);
 
     public void WriteStandardOutput(string text) => this.StandardOutput.Append(text);
+
+    public void WriteStandardOutputAheadOfRecords(string text) => this.StandardOutputAheadOfRecords.Append(text);
 
     public void WriteStandardError(string text) => this.StandardError.Append(text);
 

@@ -12,6 +12,9 @@ internal sealed class DslVerbSettings
     /// <summary>Gets the <c>-s name=value</c> presets, in order.</summary>
     public List<string> Presets { get; } = [];
 
+    /// <summary>Gets the main flags taken for redirected output (<c>--ojson</c>, <c>-o json</c>), each with its values, in order.</summary>
+    public List<string> WriterFlags { get; } = [];
+
     /// <summary>Gets or sets a value indicating whether <c>-x</c> inverts the filter.</summary>
     public bool InvertFilter { get; set; }
 

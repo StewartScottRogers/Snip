@@ -4,8 +4,8 @@ namespace Snip.Miller.Dsl.Evaluator.Compilation;
 
 /// <summary>
 /// The emit statements (mlr 6.24.0's <c>emit_emitp.go</c>, <c>emitf.go</c> and <c>emit1.go</c>):
-/// <c>emit</c> and <c>emitp</c> plain, indexed and lashed, <c>emitf</c> and <c>emit1</c>. Redirected
-/// emits are not ported yet.
+/// <c>emit</c> and <c>emitp</c> plain, indexed and lashed, <c>emitf</c> and <c>emit1</c>, each but
+/// <c>emit1</c> also redirected (<c>DslCompiler.Redirects</c>).
 /// </summary>
 internal sealed partial class DslCompiler
 {
@@ -26,14 +26,6 @@ internal sealed partial class DslCompiler
 
     private static bool IsEmittable(DslNode node) => IsNamedEmittable(node) || NamelessEmittableNodeTypes.Contains(node.NodeType);
 
-    private static void RefuseRedirect(DslNode node)
-    {
-        if (node.Children[0].NodeType.StartsWith("Redirect", StringComparison.Ordinal))
-        {
-            throw NotYetPorted(node.NodeType + " with a redirect");
-        }
-    }
-
     private DslExecutable CompileEmit1(DslNode node)
     {
         DslEvaluable emittable = this.CompileExpression(node.Children[0]);
@@ -51,15 +43,16 @@ internal sealed partial class DslCompiler
 
     private DslExecutable CompileEmitf(DslNode node)
     {
-        RefuseRedirect(node);
-        DslNode? unnamed = node.Children.FirstOrDefault(child => !EmitfNodeTypes.Contains(child.NodeType));
+        bool isRedirected = IsRedirector(node.Children[0]);
+        IReadOnlyList<DslNode> expressions = isRedirected ? node.Children[1].Children : node.Children;
+        DslNode? unnamed = expressions.FirstOrDefault(child => !EmitfNodeTypes.Contains(child.NodeType));
         if (unnamed is not null)
         {
             throw MillerDslException.ForMessage($"can't get name of node type \"{unnamed.NodeType}\" for emitf");
         }
 
-        (string Name, DslEvaluable Value)[] emittables = [.. node.Children.Select(child => (StripLeadingSigil(child.TokenText), this.CompileExpression(child)))];
-        return state =>
+        (string Name, DslEvaluable Value)[] emittables = [.. expressions.Select(child => (StripLeadingSigil(child.TokenText), this.CompileExpression(child)))];
+        DslExecutable emitf = state =>
         {
             MillerMap record = new();
             foreach ((string name, DslEvaluable value) in emittables)
@@ -74,17 +67,35 @@ internal sealed partial class DslCompiler
             state.EmitRecord(record);
             return null;
         };
+        return isRedirected ? this.Redirected(emitf, node.Children[0], flattens: false) : emitf;
     }
 
     private DslExecutable CompileEmitX(DslNode node, bool isEmitP)
     {
-        RefuseRedirect(node);
-        (IReadOnlyList<DslNode> emittables, IReadOnlyList<DslNode> keys) = SplitEmittablesFromKeys(node.Children);
+        bool isRedirected = IsRedirector(node.Children[0]);
+        (IReadOnlyList<DslNode> emittables, IReadOnlyList<DslNode> keys) = isRedirected
+            ? SplitRedirectedEmittablesFromKeys(node.Children)
+            : SplitEmittablesFromKeys(node.Children);
         DslEvaluable[] indexEvaluables = [.. keys.Select(this.CompileExpression)];
         DslEmitStatement statement = emittables.Count == 1
             ? this.CompileUnlashedEmit(emittables[0], indexEvaluables, isEmitP)
             : this.CompileLashedEmit(emittables, indexEvaluables, isEmitP);
-        return statement.Execute;
+        return isRedirected ? this.Redirected(statement.Execute, node.Children[0], flattens: true) : statement.Execute;
+    }
+
+    // Go's normalization of a redirected emit: the redirector, then the arguments (an emittable and the names
+    // after it, or a lashed list), or the redirector, a parenthesized lashed list and the names.
+    private static (IReadOnlyList<DslNode> Emittables, IReadOnlyList<DslNode> Keys) SplitRedirectedEmittablesFromKeys(IReadOnlyList<DslNode> children)
+    {
+        if (children.Count == 3)
+        {
+            return (children[1].Children, children[2].Children);
+        }
+
+        IReadOnlyList<DslNode> arguments = children[1].Children;
+        return arguments.Count >= 2 && IsEmittable(arguments[0]) && !IsNamedEmittable(arguments[1])
+            ? ([arguments[0]], [.. arguments.Skip(1)])
+            : (arguments, []);
     }
 
     // Go's normalization of the parser's emit node into the emittables and the names after them.
@@ -110,7 +121,8 @@ internal sealed partial class DslCompiler
 
     private static bool IsAllOosvarsKeyword(DslNode node) => node.NodeType == "LocalVariable" && node.TokenText == "all";
 
-    private static MillerValue AllOosvars(DslState state) => MillerValue.FromMap(state.Oosvars);
+    // One delegate for emit all and a bare dump, so neither call site converts the method group itself.
+    private static readonly DslEvaluable AllOosvars = state => MillerValue.FromMap(state.Oosvars);
 
     private static DslNode Unparenthesized(DslNode node) => node.NodeType == "Parenthesized" ? node.Children[0] : node;
 

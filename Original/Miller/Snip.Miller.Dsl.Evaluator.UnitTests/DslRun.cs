@@ -27,7 +27,9 @@ internal static class DslRun
             exitCode = Stream(parse.Transformer!, input, fakes);
         }
 
-        return (fakes.StandardOutput.ToString(), fakes.StandardError.ToString(), exitCode);
+        // The host holds these small outputs' records until the stream ends, so what tee > stdout and emit > stdout
+        // wrote then comes first, as mlr writes it.
+        return (fakes.StandardOutputAheadOfRecords.ToString() + fakes.StandardOutput, fakes.StandardError.ToString(), exitCode);
     }
 
     public static string Dkvp(MillerMap record)

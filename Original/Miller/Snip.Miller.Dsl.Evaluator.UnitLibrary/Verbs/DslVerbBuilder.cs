@@ -24,7 +24,7 @@ internal sealed class DslVerbBuilder(DslVerbEnvironment environment, string verb
     /// <returns>The answer.</returns>
     public DslVerbParse Build(int end)
     {
-        DslCompiler compiler = new(environment, this.Kind);
+        DslCompiler compiler = new(environment, this.Kind) { WriterFlags = settings.WriterFlags };
         try
         {
             foreach (string dslString in settings.DslStrings)

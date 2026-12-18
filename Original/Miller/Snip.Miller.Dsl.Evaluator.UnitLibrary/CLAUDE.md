@@ -7,7 +7,9 @@ of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst
 
 ## Layout
 - Root: the public seams the host injects (`DslVerbEnvironment`: `IDslTextOutput`,
-  `IDslEnvironmentVariables`, `IDslProgramFileReader`, `DslSeparators`) and `MillerDslException`.
+  `IDslEnvironmentVariables`, `IDslProgramFileReader`, `DslSeparators`, and `DslRedirectSeams`:
+  `IDslOutputFiles`, `IDslOutputPipes`, `IDslRecordWriters` making `IDslRecordWriter`s) and
+  `MillerDslException`. The real files, commands and writers belong to `MillerCommand` (ADR-0162).
 - `Verbs/`: `DslVerbs.All` (`put`, `filter`) as `DslVerb` records; `DslVerbCommandLine` walks the
   flags, `DslVerbBuilder` parses, prints (`-v -p -E -d -D`), compiles and answers a `DslVerbParse`;
   `DslTransformer` is the `IRecordTransformer`. Help texts are measured (`PutUsage`, `FilterUsage`).
@@ -19,6 +21,14 @@ of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst
   `emit_emitp.go`, quirks kept: `emit @a, $b` is lashed, indexed `emit` past the first name goes
   on as `emitp`); `DslCompiler.Emit` compiles the emit family. Emitted records go to
   `DslState.EmitRecord`, the verb's sink, ahead of the current record.
+- Redirects (ADR-0162): `DslCompiler.Redirects` compiles print, dump, edump, tee and every `> >> |`.
+  Each redirected statement owns a `DslOutputHandlerManager` (Go's `MultiOutputHandlerManager`): one
+  `DslOutputHandler` per target name, opened at its first write, a record writer made at its first
+  record, all closed at end of stream in compile order (`DslProgram.CloseOutputHandlers`). print/dump
+  `> stdout|stderr` behave as unredirected; tee/emit to stdout/stderr buffer until end of stream.
+  A redirected emit swaps `DslState.RecordSink` for a `DslRedirectedRecordSink`; emit and emitp
+  flatten for non-JSON writers, tee and emitf never. put's unknown flags go to
+  `IDslRecordWriters.ParseWriterFlag` (main writer flags such as `--ojson`).
 
 ## Rules
 - Compile to delegates (`DslEvaluable`, `DslExecutable`) through dictionaries keyed by node
@@ -32,8 +42,7 @@ of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst
 - Built-in functions come from `Snip.Miller.Dsl.Functions`; this library only skips evaluation
   for the short-circuit operators and keeps `=~` captures.
 - Not yet ported, and answered with `mlr: the DSL's <node> is not yet ported to snip.` or
-  `option "-w" is not yet ported to snip`: tee/dump/edump, print and emit redirects,
-  function literals, `-w -W -z`, main-flag passthrough, and the `at DSL expression line L column C`
+  `option "-w" is not yet ported to snip`: function literals, `-w -W -z`, and the `at DSL expression line L column C`
   suffix of condition errors (the parser keeps no token positions). Each has a Backlog task.
 - Every message and output is measured from the pinned mlr 6.24.0; the measured tests run whole
   programs through `DslRun` (DKVP in, DKVP out) and name mlr's answer.

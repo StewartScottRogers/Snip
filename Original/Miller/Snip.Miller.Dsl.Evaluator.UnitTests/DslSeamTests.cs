@@ -58,11 +58,6 @@ public sealed class DslSeamTests
     }
 
     [TestMethod]
-    [DataRow("end { dump }", "mlr: the DSL's DumpStatement is not yet ported to snip.\n")]
-    [DataRow("end { emit > stderr, @x }", "mlr: the DSL's EmitStatement with a redirect is not yet ported to snip.\n")]
-    [DataRow("end { emitp > \"x.txt\", @x, \"k\" }", "mlr: the DSL's EmitPStatement with a redirect is not yet ported to snip.\n")]
-    [DataRow("end { emitf > stdout, @x }", "mlr: the DSL's EmitFStatement with a redirect is not yet ported to snip.\n")]
-    [DataRow("end { print > stderr, 1 }", "mlr: the DSL's PrintStatement with a redirect is not yet ported to snip.\n")]
     [DataRow("end { f = func(a) { return a } }", "mlr: the DSL's UnnamedFunctionDefinition is not yet ported to snip.\n")]
     public void APartNotYetPortedFailsWhenTheVerbIsBuilt(string program, string expectedError)
     {

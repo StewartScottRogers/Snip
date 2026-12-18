@@ -2,7 +2,7 @@ using Snip.Miller.Dsl.Evaluator.Runtime;
 
 namespace Snip.Miller.Dsl.Evaluator.Compilation;
 
-/// <summary>The statements other than loops: assignments, unset, filters, conditionals, calls, returns and printing.</summary>
+/// <summary>The statements other than loops: assignments, unset, filters, conditionals, calls and returns, and the table of every statement compiler.</summary>
 internal sealed partial class DslCompiler
 {
     private Dictionary<string, Func<DslNode, DslExecutable>> BuildStatementCompilers() => new(StringComparer.Ordinal)
@@ -28,6 +28,9 @@ internal sealed partial class DslCompiler
         ["PrintnStatement"] = node => this.CompilePrint(node, string.Empty, toStandardError: false),
         ["EprintStatement"] = node => this.CompilePrint(node, "\n", toStandardError: true),
         ["EprintnStatement"] = node => this.CompilePrint(node, string.Empty, toStandardError: true),
+        ["DumpStatement"] = node => this.CompileDump(node, toStandardError: false),
+        ["EdumpStatement"] = node => this.CompileDump(node, toStandardError: true),
+        ["TeeStatement"] = this.CompileTee,
         ["EmitStatement"] = node => this.CompileEmitX(node, isEmitP: false),
         ["EmitPStatement"] = node => this.CompileEmitX(node, isEmitP: true),
         ["EmitFStatement"] = this.CompileEmitf,
@@ -148,30 +151,5 @@ internal sealed partial class DslCompiler
         DslEvaluable[] arguments = [.. node.Children.Select(this.CompileExpression)];
         this.subroutineCallsites.Add((name, arguments.Length));
         return state => this.Program.Subroutines[name].Call(state, arguments);
-    }
-
-    private DslExecutable CompilePrint(DslNode node, string terminator, bool toStandardError)
-    {
-        if (node.Children.Count > 0 && node.Children[0].NodeType.StartsWith("Redirect", StringComparison.Ordinal))
-        {
-            throw NotYetPorted(node.NodeType + " with a redirect");
-        }
-
-        DslEvaluable[] arguments = [.. node.Children.Select(this.CompileExpression)];
-        return state =>
-        {
-            string text = string.Join(' ', arguments.Select(argument => state.Text.ForPrint(argument(state)))) + terminator;
-            IDslTextOutput output = state.Environment.TextOutput;
-            if (toStandardError)
-            {
-                output.WriteStandardError(text);
-            }
-            else
-            {
-                output.WriteStandardOutput(text);
-            }
-
-            return null;
-        };
     }
 }

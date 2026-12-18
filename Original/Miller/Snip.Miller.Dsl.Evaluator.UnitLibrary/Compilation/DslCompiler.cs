@@ -105,10 +105,7 @@ internal sealed partial class DslCompiler
     /// <summary>Compiles a statement.</summary>
     /// <param name="node">The statement's node.</param>
     /// <returns>The executable.</returns>
-    internal DslExecutable CompileStatement(DslNode node) =>
-        this.statementCompilers.TryGetValue(node.NodeType, out Func<DslNode, DslExecutable>? compile)
-            ? compile(node)
-            : throw NotYetPorted(node.NodeType);
+    internal DslExecutable CompileStatement(DslNode node) => this.statementCompilers[node.NodeType](node);
 
     /// <summary>Compiles an assignment target or an <c>unset</c> operand.</summary>
     /// <param name="node">The target's node.</param>

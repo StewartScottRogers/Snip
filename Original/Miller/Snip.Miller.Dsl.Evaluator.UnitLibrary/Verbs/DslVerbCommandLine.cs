@@ -109,11 +109,29 @@ internal sealed class DslVerbCommandLine
         {
             applyValue(this.TakeValue(flag));
         }
+        else if (UnportedFlags.Contains(flag))
+        {
+            throw this.VerbError($"option \"{flag}\" is not yet ported to snip");
+        }
         else
         {
-            string message = UnportedFlags.Contains(flag) ? $"option \"{flag}\" is not yet ported to snip" : "option not recognized";
-            throw this.VerbError(message);
+            this.TakeWriterFlag();
         }
+    }
+
+    // Any other main flag sets the writer options of the verb's redirected output (Go's FLAG_TABLE.Parse over a
+    // copy of the main options), so mlr --ojson put --ojsonl 'tee > "x", $*' writes JSON Lines to x.
+    private void TakeWriterFlag()
+    {
+        int start = this.index - 1;
+        int end = this.environment.Redirects.RecordWriters.ParseWriterFlag(this.arguments, start);
+        if (end < 0)
+        {
+            throw this.VerbError("option not recognized");
+        }
+
+        this.settings.WriterFlags.AddRange(this.arguments.Skip(start).Take(end - start));
+        this.index = end;
     }
 
     private string TakeValue(string flag) =>

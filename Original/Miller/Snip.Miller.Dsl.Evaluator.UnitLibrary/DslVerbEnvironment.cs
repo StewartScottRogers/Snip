@@ -7,10 +7,12 @@ namespace Snip.Miller.Dsl.Evaluator;
 /// <param name="TextOutput">Where <c>print</c> and its kin write.</param>
 /// <param name="ProgramFiles">Reads the files <c>-f</c> names.</param>
 /// <param name="Separators">The separators the separator variables give.</param>
+/// <param name="Redirects">Where <c>&gt;</c>, <c>&gt;&gt;</c> and <c>|</c> redirects write, and the record writers for them.</param>
 public sealed record DslVerbEnvironment(
     MillerFunctionRegistry Functions,
     MillerFunctionContext FunctionContext,
     IDslEnvironmentVariables EnvironmentVariables,
     IDslTextOutput TextOutput,
     IDslProgramFileReader ProgramFiles,
-    DslSeparators Separators);
+    DslSeparators Separators,
+    DslRedirectSeams Redirects);

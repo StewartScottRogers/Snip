@@ -59,6 +59,7 @@ internal sealed class DslTransformer(DslProgram program, DslState state, DslProg
             }
 
             program.ExecuteEndBlocks(state);
+            program.CloseOutputHandlers();
         });
     }
 

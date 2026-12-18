@@ -20,6 +20,19 @@ internal sealed class DslProgram
     /// <summary>Gets the subroutines, by name.</summary>
     public Dictionary<string, DslUserSubroutine> Subroutines { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets the output handlers of the redirected statements, in the order they were compiled.</summary>
+    public List<DslOutputHandlerManager> OutputHandlerManagers { get; } = [];
+
+    /// <summary>Closes every redirect's handlers at end of stream, as Go's <c>ProcessEndOfStream</c> does.</summary>
+    /// <exception cref="DslRuntimeException">A handler cannot be closed.</exception>
+    public void CloseOutputHandlers()
+    {
+        foreach (DslOutputHandlerManager manager in this.OutputHandlerManagers)
+        {
+            manager.Close();
+        }
+    }
+
     /// <summary>Adds a main statement, run for every record.</summary>
     /// <param name="statement">The statement.</param>
     public void AddMainStatement(DslExecutable statement) => this.mainStatements.Add(statement);
