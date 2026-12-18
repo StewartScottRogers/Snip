@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <!--
+    The managed consumer is test input, not a project of the solution: its three files are plain text
+    (never .cs or .csproj, so nothing here compiles or builds them) that the test copies to a temporary
+    folder, where no Directory.Build.props or production gate reaches it.
+  -->
+  <ItemGroup>
+    <Content Include="Consumer\*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

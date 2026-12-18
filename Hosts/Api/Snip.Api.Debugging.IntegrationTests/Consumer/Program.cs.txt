@@ -1,0 +1,20 @@
+using Snip.Api;
+
+SnipClient client = SnipClients.CreateDefault();
+SnipResult result = await client.RunAsync(["find", "-e", "txt", ".", args[0]]);
+
+Console.WriteLine("EXIT:" + result.ExitCode);
+foreach (string line in result.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+{
+    Console.WriteLine("OUT:" + line.TrimEnd('\r'));
+}
+
+Console.WriteLine("ERR:" + result.StandardError.Length);
+foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+{
+    string name = assembly.GetName().Name ?? "";
+    if (name.StartsWith("Snip.", StringComparison.Ordinal))
+    {
+        Console.WriteLine("ASM:" + name);
+    }
+}
