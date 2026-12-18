@@ -39,7 +39,7 @@ folders in `Snip.Csvkit.Sql.UnitTests`. `SqlException` sits at the root, shared 
 | `Storage` | values, type affinity, comparison and collation (present); in-memory tables, rows and indexes |
 | `Evaluation` | see README.md |
 | `Functions` | scalar, aggregate and date/time functions, one per file; `Registry` (present) finds them |
-| `Execution` | running statements |
+| `Execution` | see README.md |
 | `Session` | a connection: statements in order, transactions |
 
 ## Lexing
