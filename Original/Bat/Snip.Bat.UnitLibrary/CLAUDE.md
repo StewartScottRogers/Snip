@@ -17,3 +17,10 @@ bat's bundled syntax definitions and themes (`assets/syntaxes`, `assets/themes`,
 ## Scope
 
 The first port is bat as it runs with standard output not a terminal, the way scripts and differential tests run it: no pager, and decorations and colour off unless `--decorations=always`, `--color=always` or `-f` turn them on. bat exits 0 on success, 1 on a runtime error (`[bat error]: ...` on stderr, the files before it still printed) and 2 on a command-line error (clap's message and usage). The interactive pager, terminal title and terminal colour-scheme detection are later work (ADR-0044).
+
+## Wiring (ADR-0134)
+
+- `BatCommand` parses with `BatOptionsParser`, then `BatRun` follows main.rs's order: `--version`, help, `--diagnostic`, `--completion`, the inputs (`BatInput`), the settings (`BatSettings`, app.rs's `config`), the listings, then `BatController` (controller.rs) with `SimpleBatPrinter` or `DecoratedBatPrinter` (printer.rs).
+- Everything outside the process comes through `BatSystem`; unit tests use `BatTestSystem`'s fakes. Only `DiskBatFiles` and `BatSystem.ForThisProcess` touch the disk and environment.
+- A runtime error is a `BatErrorException` (exit 1); a feature not ported yet is a `BatNotYetPortedException` (exit 2). Never print uncoloured output for a colour option.
+- `Assets/` holds bat's own help texts and completion scripts as the pinned binary printed them, LF line endings. Measure again before changing one.
