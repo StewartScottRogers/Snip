@@ -167,3 +167,4 @@ as one line.
 | [0155](ADR-0155-fzf-man-prints-the-manual-page-source-and-never-runs-man.md) | snip fuzzy --man prints fzf's manual page source and never runs man | Accepted | 2026-12-18 |
 | [0149](ADR-0149-gdu-show-symlink-target-keeps-each-listed-links-own-text.md) | gdu's --show-symlink-target keeps each listed link's own text | Accepted | 2026-12-18 |
 | [0156](ADR-0156-gdu-show-symlink-target-keeps-each-listed-links-own-text.md) | gdu's --show-symlink-target keeps each listed link's own text | Accepted | 2026-12-18 |
+| [0157](ADR-0157-csvsql-create-table-dialects-register-as-parts-of-one-partial-registry.md) | csvsql's CREATE TABLE dialects register themselves as parts of one partial registry | Accepted | 2026-12-18 |

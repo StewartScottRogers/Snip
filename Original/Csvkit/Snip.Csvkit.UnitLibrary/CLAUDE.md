@@ -15,6 +15,7 @@ Whatever ships code derived from csvkit or agate carries both notices and the MI
 > snip csv is a C# port of csvkit 2.2.0 and agate 1.14.2.
 > csvkit - Copyright (c) 2016 Christopher Groskopf and contributors. Licensed under the MIT License.
 > agate - Copyright (c) 2017 Christopher Groskopf and contributors. Licensed under the MIT License.
+> SQLAlchemy - Copyright 2005-2026 SQLAlchemy authors and contributors <see AUTHORS file>. Licensed under the MIT License (full notice in `Original/Csvkit/Snip.Csvkit.Agatesql.UnitLibrary/CLAUDE.md`).
 
 ## Oracle
 
