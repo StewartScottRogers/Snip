@@ -16,8 +16,8 @@ and be fully covered before `parse` exists.
 
 - `ParseDateTimeCalendar.NestedParse` (internal, in `Calendar/ParseDateTimeCalendarModifiers.cs`) is the
   `self.parse(s, sourceTime, VERSION_CONTEXT_STYLE)` `_evalModifier` calls: a delegate returning the
-  value and the sub-parse's `pdtContext`. Until `parse` is ported it raises `NotImplementedError`, so
-  nothing is described as working before it does.
+  value and the sub-parse's `pdtContext`. It raised `NotImplementedError` until `parse` was
+  ported; since BL-231 it defaults to the ported `Calendar.parse`.
 - BL-231 sets it to the ported `parse` when it lands (its `touches` and acceptance criteria say so) and
   pins the branches end to end.
 - Unit tests of `_evalModifier` set a fake that records the text and source it was given and answers a
