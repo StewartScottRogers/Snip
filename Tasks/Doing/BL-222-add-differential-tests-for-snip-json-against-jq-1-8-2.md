@@ -30,3 +30,4 @@ Filed by BL-026. Use Conformance/Harness (the pinned binary from Get-UpstreamBin
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 224e1c49 afa6a2f6.
