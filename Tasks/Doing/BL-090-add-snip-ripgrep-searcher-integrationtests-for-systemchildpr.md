@@ -30,3 +30,4 @@ ADR-0039 keeps `SystemChildProcessStarter` out of coverage because only an Integ
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 8a672861 472ea361 b87d76c6 51e34750.
