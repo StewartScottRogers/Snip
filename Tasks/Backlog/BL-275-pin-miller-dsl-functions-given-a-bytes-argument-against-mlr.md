@@ -1,5 +1,5 @@
 ---
-id: BL-273
+id: BL-275
 title: Pin Miller DSL functions given a bytes argument against mlr 6.24.0
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-273 — Pin Miller DSL functions given a bytes argument against mlr 6.24.0
+# BL-275 — Pin Miller DSL functions given a bytes argument against mlr 6.24.0
 
 ## Goal
 
