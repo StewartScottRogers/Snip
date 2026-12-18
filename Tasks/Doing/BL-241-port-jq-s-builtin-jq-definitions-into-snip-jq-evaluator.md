@@ -30,3 +30,4 @@ Translate src/builtin.jq at tag jq-1.8.2 into a prelude the engine compiles once
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 9c676a90 afa6a2f6.
