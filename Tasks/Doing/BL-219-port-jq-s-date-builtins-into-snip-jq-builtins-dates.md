@@ -30,3 +30,4 @@ Filed by BL-026. now reads an injected TimeProvider. strptime and strftime are w
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: a2998c0c 6d58bb45.
