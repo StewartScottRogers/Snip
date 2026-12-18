@@ -35,3 +35,4 @@ BCL survey: `System.Threading.Channels` or a lock-free snapshot for chunked item
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 425b747e 24050faa c0e4b499 ecd494a0.
