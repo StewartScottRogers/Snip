@@ -33,3 +33,4 @@ Ports Calendar.parse (1778-1869) and parseDT (1730-1777) into Calendar/ParseDate
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: dd1f612a 4604d8df abfc4037.
