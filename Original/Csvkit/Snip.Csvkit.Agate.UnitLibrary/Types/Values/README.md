@@ -10,4 +10,4 @@ tasks share: `decimal.Decimal` (`PythonDecimal`, from CPython 3.14's `Lib/_pydec
 - agate: MIT (`Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md`).
 - CPython 3.14: Python Software Foundation License Version 2 (ADR-0079, the library's `CLAUDE.md`).
 - Babel 2.19.0, which agate's `Number` reads its number symbols from: BSD-3-Clause, pinned in
-  ADR-0086; `AgateNumberLocale.cs` reads them through `Types/Locales` (ADR-0157, CLDR 49 data).
+  ADR-0086; `AgateNumberLocale.cs` reads them through `Types/Locales` (ADR-0162, CLDR 49 data).

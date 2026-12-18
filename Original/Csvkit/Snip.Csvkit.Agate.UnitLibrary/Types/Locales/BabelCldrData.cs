@@ -3,7 +3,7 @@
 // Copyright (c) 2001-2026 Unicode, Inc., under the Unicode License v3 (see README.md in this folder).
 namespace Snip.Csvkit.Agate.Types.Locales;
 
-/// <summary>The CLDR 49 data Babel 2.19.0 imports and <c>Locale.parse</c> and <c>number_symbols</c> read (ADR-0157).</summary>
+/// <summary>The CLDR 49 data Babel 2.19.0 imports and <c>Locale.parse</c> and <c>number_symbols</c> read (ADR-0162).</summary>
 internal static class BabelCldrData
 {
     /// <summary>

@@ -34,7 +34,7 @@ csvkit binary runs in a lane, so every pinned output is a unit test that cites t
   path in front of it differs per machine (ADR-0133).
 - Standard input's sniffing sample is `peek` of the bytes `TextIOWrapper` has not taken, counted in
   8,192-byte chunks once `-K` skipped a line, so short skipped input sniffs an empty sample and warns.
-- `-L` takes any locale Babel 2.19.0 has CLDR 49 data for (ADR-0157); another ends with
+- `-L` takes any locale Babel 2.19.0 has CLDR 49 data for (ADR-0162); another ends with
   `UnknownLocaleError` and exit 1.
 - With `-z 0` the reader keeps CPython's default limit, as csvstack does (`AgateCsvReader` reads 0 as unset).
 - `--zero` changes nothing: csvjoin calls `match_column_identifier` without the column offset.

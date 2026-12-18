@@ -1,4 +1,4 @@
-# ADR-0157 — Babel's number symbols for csvkit's -L locales come from CLDR 49
+# ADR-0162 — Babel's number symbols for csvkit's -L locales come from CLDR 49
 
 - **Status:** Accepted
 - **Date:** 2026-12-18

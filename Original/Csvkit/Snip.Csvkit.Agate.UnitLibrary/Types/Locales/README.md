@@ -1,7 +1,7 @@
 # Types/Locales
 
 Babel 2.19.0's `Locale.parse` and the `latn` number symbols its `Locale.number_symbols` gives, which
-agate 1.14.2's `Number.__init__` reads for csvkit's `-L`/`--locale` (ADR-0157).
+agate 1.14.2's `Number.__init__` reads for csvkit's `-L`/`--locale` (ADR-0162).
 
 ## Licences
 

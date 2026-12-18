@@ -4,7 +4,7 @@ namespace Snip.Csvkit.Agate.Types.Values;
 
 /// <summary>
 /// The number symbols agate's <c>Number</c> takes from Babel 2.19.0 (<c>number.py</c>, lines 38-52):
-/// <c>Locale.parse(locale).number_symbols.get('latn', ...)</c>'s group and decimal symbols, from CLDR 49 (ADR-0157).
+/// <c>Locale.parse(locale).number_symbols.get('latn', ...)</c>'s group and decimal symbols, from CLDR 49 (ADR-0162).
 /// </summary>
 public static class AgateNumberLocale
 {
