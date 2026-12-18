@@ -135,3 +135,4 @@ as one line.
 | [0119](ADR-0119-csvformat-answers-out-quoting-2-as-not-ported-until-agate-tables.md) | csvformat answers --out-quoting 2 as not ported until agate's tables are | Accepted | 2026-12-17 |
 | [0120](ADR-0120-csvgrep-translates-python-re-patterns-to-dotnet.md) | csvgrep translates Python re patterns to .NET, raising CPython's errors | Accepted | 2026-12-17 |
 | [0121](ADR-0121-miller-asin-acos-atan-atan2-and-atanh-use-ports-of-gos-math.md) | Miller's asin, acos, atan, atan2 and atanh use ports of Go's math, not the BCL's | Accepted | 2026-12-17 |
+| [0122](ADR-0122-nuget-debugging-and-native-aot-design.md) | How Snip meets NuGet source debugging and Native AOT | Accepted | 2026-12-17 |

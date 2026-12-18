@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/README.md, Documentation/Wiki/Debugging-and-Native-AOT.md, Documentation/Documentation.projitems]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-264 — Decide and document how Snip meets NuGet debugging and Native AOT requirements
 
@@ -42,13 +42,13 @@ Read first: `.claude/skills/task-board/SKILL.md`, ADR-0003, ADR-0004, `.github/w
 
 ## Acceptance criteria
 
-- [ ] A new ADR (next free number under `Documentation/Planning/Decisions/`, marked "Decided by Claude under Stewart's delegation", indexed in `Documentation/Planning/Decisions/README.md`) records each decision below, each in its own headed section.
-- [ ] The ADR states how Source Link is obtained from the .NET SDK alone (named MSBuild properties such as `PublishRepositoryUrl`, `EmbedUntrackedSources`, `ContinuousIntegrationBuild`, `DebugType=portable`, `IncludeSymbols`, `SymbolPackageFormat=snupkg`), after checking the SDK's own documentation for the pinned SDK in `global.json`; if the SDK alone cannot produce Source Link information it says so and `Tasks/Backlog` gains a `-Assignee Stewart` task for the package.
-- [ ] The ADR classifies all 15 release packages as managed (.nupkg + .snupkg) or native-bearing (RID packs), including the managed Windows snip packs and Snip.Api's bundled libraries (whose PDBs must be in the .snupkg), and says what a "native AOT consumer" means for each of the three package families (Snip.Api: an app that references the package and publishes with `PublishAot=true`; Snip.Console and Snip.Mcp: the released native binary is the artifact, so its publish warnings and symbols are what is validated).
-- [ ] The ADR names the native symbol artifact per OS (Windows .pdb, Linux .dbg via objcopy --only-keep-debug or the publish output's own, macOS .dSYM) and where each ships (GitHub release assets with SHA256SUMS entries, and whether also inside the runtime packs), and states that no stripping happens without that artifact.
-- [ ] The ADR lists the release gate checks (requirement item 8) and which task or test enforces each, referring to the task IDs filed alongside this one.
-- [ ] `Documentation/Wiki/Debugging-and-Native-AOT.md` exists (check how other Wiki pages are named and linked and follow that; add it to `Documentation/Documentation.projitems` if pages are listed there) and covers: how to load symbols and Source Link for a Snip package, how to debug a native AOT binary on each OS, the supported OS/architecture list, and an "AOT limitations" section.
-- [ ] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` passes.
+- [x] A new ADR (next free number under `Documentation/Planning/Decisions/`, marked "Decided by Claude under Stewart's delegation", indexed in `Documentation/Planning/Decisions/README.md`) records each decision below, each in its own headed section.
+- [x] The ADR states how Source Link is obtained from the .NET SDK alone (named MSBuild properties such as `PublishRepositoryUrl`, `EmbedUntrackedSources`, `ContinuousIntegrationBuild`, `DebugType=portable`, `IncludeSymbols`, `SymbolPackageFormat=snupkg`), after checking the SDK's own documentation for the pinned SDK in `global.json`; if the SDK alone cannot produce Source Link information it says so and `Tasks/Backlog` gains a `-Assignee Stewart` task for the package.
+- [x] The ADR classifies all 15 release packages as managed (.nupkg + .snupkg) or native-bearing (RID packs), including the managed Windows snip packs and Snip.Api's bundled libraries (whose PDBs must be in the .snupkg), and says what a "native AOT consumer" means for each of the three package families (Snip.Api: an app that references the package and publishes with `PublishAot=true`; Snip.Console and Snip.Mcp: the released native binary is the artifact, so its publish warnings and symbols are what is validated).
+- [x] The ADR names the native symbol artifact per OS (Windows .pdb, Linux .dbg via objcopy --only-keep-debug or the publish output's own, macOS .dSYM) and where each ships (GitHub release assets with SHA256SUMS entries, and whether also inside the runtime packs), and states that no stripping happens without that artifact.
+- [x] The ADR lists the release gate checks (requirement item 8) and which task or test enforces each, referring to the task IDs filed alongside this one.
+- [x] `Documentation/Wiki/Debugging-and-Native-AOT.md` exists (check how other Wiki pages are named and linked and follow that; add it to `Documentation/Documentation.projitems` if pages are listed there) and covers: how to load symbols and Source Link for a Snip package, how to debug a native AOT binary on each OS, the supported OS/architecture list, and an "AOT limitations" section.
+- [x] `dotnet build` is clean and `dotnet test --filter "TestCategory!=Integration"` passes.
 
 ## Notes
 
@@ -57,3 +57,6 @@ Docs pipeline: no behaviour change. Other tasks in this set depend on this one; 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing. Criteria at claim: e544978d e417df7b 3adc5a3d af3f7233 10d4ea99 7f4a3f4d 779790c0.
+- 2026-12-17: Delivered ADR-0122 and Documentation/Wiki/Debugging-and-Native-AOT.md. Source Link comes from the SDK alone (checked in SDK 10.0.405), so no Stewart task. Build clean, fast tests green.
+- 2026-12-17: Doing -> Done. ADR-0122 and the Debugging-and-Native-AOT wiki guide written; Source Link needs no package.
