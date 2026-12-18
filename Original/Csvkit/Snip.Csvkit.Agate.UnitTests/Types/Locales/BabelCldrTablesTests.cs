@@ -6,11 +6,11 @@ namespace Snip.Csvkit.Agate.UnitTests.Types.Locales;
 [TestClass]
 public sealed class BabelCldrTablesTests
 {
-    /// <summary>A later key replaces an earlier one, as a Python dict assignment does.</summary>
+    /// <summary>A later key, on the same line or a later one, replaces an earlier one, as a Python dict assignment does.</summary>
     [TestMethod]
     public void ReadPairs_RepeatedKey_KeepsLast()
     {
-        IReadOnlyDictionary<string, string> pairs = BabelCldrTables.ReadPairs("a>b c>d  a>e");
+        IReadOnlyDictionary<string, string> pairs = BabelCldrTables.ReadPairs(["a>b c>d  a>x", "a>e"]);
 
         Assert.HasCount(2, pairs);
         Assert.AreEqual("e", pairs["a"]);

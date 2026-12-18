@@ -32,11 +32,14 @@ internal static class BabelCldrTables
     /// <summary>Gets <c>get_global('likely_subtags')</c>.</summary>
     internal static IReadOnlyDictionary<string, string> LikelySubtags { get; } = ReadPairs(BabelCldrData.LikelySubtags);
 
-    /// <summary>Reads <c>key&gt;value</c> pairs separated by spaces, a later key replacing an earlier one as a Python dict does.</summary>
-    internal static IReadOnlyDictionary<string, string> ReadPairs(string table)
+    /// <summary>
+    /// Reads lines of <c>key&gt;value</c> pairs separated by spaces, in order, a later key replacing an earlier one
+    /// as a Python dict does.
+    /// </summary>
+    internal static IReadOnlyDictionary<string, string> ReadPairs(IEnumerable<string> table)
     {
         Dictionary<string, string> pairs = new(StringComparer.Ordinal);
-        foreach (string entry in table.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        foreach (string entry in table.SelectMany(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries)))
         {
             (string key, string value) = BabelLocaleIdentifier.Partition(entry, '>');
             pairs[key] = value;

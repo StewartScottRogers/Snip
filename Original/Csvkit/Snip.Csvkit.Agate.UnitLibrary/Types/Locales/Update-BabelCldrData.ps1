@@ -92,12 +92,11 @@ function Format-Table([string]$Name, [string]$Summary, [System.Collections.Gener
         $line = if ($line.Length -eq 0) { $entry } else { "$line $entry" }
     }
     if ($line.Length -gt 0) { $lines.Add($line) }
-    $text = "    /// <summary>$Summary</summary>`n    internal const string $Name =`n"
-    for ($index = 0; $index -lt $lines.Count; $index++) {
-        $separator = if ($index -eq $lines.Count - 1) { ';' } else { ' +' }
-        $tail = if ($index -eq $lines.Count - 1) { '' } else { ' ' }
-        $text += "        `"$($lines[$index])$tail`"$separator`n"
-    }
+    # One flat array of lines, never one string joined with '+': a chain of a thousand '+' is a
+    # thousand-deep expression tree, and that overflows the trim analyzer's stack (AD0001) on CI.
+    $text = "    /// <summary>$Summary</summary>`n    internal static readonly string[] $Name =`n    [`n"
+    foreach ($line in $lines) { $text += "        `"$line`",`n" }
+    $text += "    ];`n"
     return $text
 }
 
