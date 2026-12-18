@@ -30,3 +30,4 @@ gdu's printItem (internal/stdout/print.go at v6.0.0, MIT) replaces the name with
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: bed44a4f 45a3a303.
