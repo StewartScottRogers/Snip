@@ -31,3 +31,4 @@ ADR-0052: bat uses `ansi256_from_rgb` from the `ansi_colours` crate, which is LG
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 98c2636a 2cab3b20 96684f6e.
