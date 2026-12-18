@@ -24,7 +24,8 @@ internal sealed class FakeMillerSeams
 
     /// <summary>
     /// cat, sort and head take dash flags (head's -n takes a value), put and filter take dash
-    /// flags then one expression, seqgen reads no input; helpme exits 0 and bad fails.
+    /// flags then one expression, seqgen reads no input; helpme exits 0 and bad fails. Like
+    /// every Miller verb, each stops its flags at a "--" and leaves it for the main flags.
     /// </summary>
     private static MillerVerbScan ScanVerb(string verb, IReadOnlyList<string> arguments, int verbIndex)
     {
@@ -48,7 +49,7 @@ internal sealed class FakeMillerSeams
 
     private static int SkipFlags(IReadOnlyList<string> arguments, int index)
     {
-        while (index < arguments.Count && arguments[index].StartsWith('-'))
+        while (index < arguments.Count && arguments[index].StartsWith('-') && arguments[index] != "--")
         {
             index += arguments[index] == "-n" ? 2 : 1;
         }
