@@ -8,7 +8,7 @@ depends-on: [BL-337]
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Storage, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Storage, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Functions/Registry, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Functions/Registry]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-338 — Add SqlValue, type affinity, comparison and collation to Snip.Csvkit.Sql
 
@@ -22,16 +22,19 @@ Everything above the lexer works on SqlValue. Source: sqlite.org datatype3 (Data
 
 ## Acceptance criteria
 
-- [ ] Unit tests pin the affinity of a declared type name by the five rules, the conversion applied on storing in each affinity, and the cross-class comparison order NULL < numbers < text < blob, each citing the datatype3 section.
-- [ ] Unit tests pin BINARY, NOCASE and RTRIM and an unknown collation's error text.
-- [ ] An IScalarFunction and IAggregateFunction interface and a registry that finds implementations by name and argument count exist, with a test that a function in its own file is found without editing a central list.
-- [ ] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
+- [x] Unit tests pin the affinity of a declared type name by the five rules, the conversion applied on storing in each affinity, and the cross-class comparison order NULL < numbers < text < blob, each citing the datatype3 section.
+- [x] Unit tests pin BINARY, NOCASE and RTRIM and an unknown collation's error text.
+- [x] An IScalarFunction and IAggregateFunction interface and a registry that finds implementations by name and argument count exist, with a test that a function in its own file is found without editing a central list.
+- [x] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
 
 ## Notes
 
 BCL survey: System.Text (StringBuilder, Rune), System.Globalization, System.Collections.Generic and System.Numerics (BigInteger) cover it; no SQL package exists or may be added, so the SQLite dialect behaviour is hand-built from sqlite.org's documentation. Integers are long, reals double, text string (UTF-8 semantics for length in characters), blobs byte[]. Use System.Reflection or a source-listed table only if it keeps one-file-per-function; prefer a static self-registration the tests can reach.
 
+- 2026-12-18 (BL-338): Observed rows come from the real sqlite3 3.50.4 shell (sqlite.org/2025/sqlite-tools-win-x64-3500400.zip, run from the scratchpad, not pinned or committed), which settled what datatype3.html leaves open: REAL to TEXT is 15 significant digits (3.53.2 differs: 17 digits on failure to round-trip), a whole REAL becomes INTEGER only strictly inside (-2^63, 2^63), NOCASE stops at a shared U+0000 then compares lengths, and the unknown collation error is `no such collation sequence: <name as written>`. Registration by [ModuleInitializer] is ADR-0160. Also edited the library and tests CLAUDE.md (no task in Doing touches them) and the ADR index (shared list file).
+
 ## Log
 
 - 2026-12-18: Created (BL-158).
 - 2026-12-18: Backlog -> Doing. Criteria at claim: a7931586 84e6ade6 e1ccc08e f8e0fa2e.
+- 2026-12-18: Doing -> Done. Snip.Csvkit.Sql Storage pins SQLite 3.50.4's affinity, storing conversions, sort order and BINARY/NOCASE/RTRIM collations; Functions/Registry finds self-registering functions; 211 new tests, 100% line and branch coverage
