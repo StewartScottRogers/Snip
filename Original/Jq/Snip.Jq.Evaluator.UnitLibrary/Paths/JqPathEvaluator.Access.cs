@@ -19,7 +19,7 @@ internal sealed partial class JqPathEvaluator
         return target.IsIntact ? target.Step(key, JqIndexing.Index(target.Value, key)) : throw JqPathErrors.InvalidAccess(key, target.Value);
     }
 
-    private static IEnumerable<JqTrackedValue> Reach(JqTrackedValue target, JqValue key, bool optional, Func<JqValue> child)
+    private static JqGenerator<JqTrackedValue> Reach(JqTrackedValue target, JqValue key, bool optional, Func<JqValue> child)
     {
         if (!target.IsIntact)
         {
@@ -33,10 +33,10 @@ internal sealed partial class JqPathEvaluator
         }
         catch (JqError) when (optional)
         {
-            return [];
+            return JqNoOutputs<JqTrackedValue>.Instance;
         }
 
-        return [target.Step(key, value)];
+        return new JqSingleOutput<JqTrackedValue>(target.Step(key, value));
     }
 
     private static IEnumerable<JqTrackedValue> Children(JqTrackedValue container, bool optional)
@@ -64,24 +64,28 @@ internal sealed partial class JqPathEvaluator
         }
     }
 
-    private IEnumerable<JqTrackedValue> EvaluateIndex(JqIndex node, JqTrackedValue input, JqScope scope)
+    private JqFlatMap<JqValue, JqTrackedValue> EvaluateIndex(JqIndex node, JqTrackedValue input, JqScope scope)
     {
-        return interpreter.Evaluate(node.Key, input.Value, scope).SelectMany(key => Evaluate(node.Target, input, scope)
-            .SelectMany(target => Reach(target, key, node.Optional, () => JqIndexing.Index(target.Value, key))));
+        return new JqFlatMap<JqValue, JqTrackedValue>(
+            interpreter.Generate(node.Key, input.Value, scope),
+            key => new JqFlatMap<JqTrackedValue, JqTrackedValue>(
+                Generate(node.Target, input, scope),
+                target => Reach(target, key, node.Optional, () => JqIndexing.Index(target.Value, key))));
     }
 
-    private IEnumerable<JqTrackedValue> EvaluateSlice(JqSlice node, JqTrackedValue input, JqScope scope)
+    private JqFlatMap<JqValue[], JqTrackedValue> EvaluateSlice(JqSlice node, JqTrackedValue input, JqScope scope)
     {
-        return JqGenerators.Combinations([Bound(node.From, input.Value, scope), Bound(node.To, input.Value, scope)])
-            .SelectMany(bounds => Evaluate(node.Target, input, scope).SelectMany(target => Reach(
+        return new JqFlatMap<JqValue[], JqTrackedValue>(
+            new JqCombinationOutputs([Bound(node.From, input.Value, scope), Bound(node.To, input.Value, scope)]),
+            bounds => new JqFlatMap<JqTrackedValue, JqTrackedValue>(Generate(node.Target, input, scope), target => Reach(
                 target,
                 new JqObjectValue([new("start", bounds[0]), new("end", bounds[1])]),
                 node.Optional,
                 () => JqIndexing.Slice(target.Value, bounds[0], bounds[1]))));
     }
 
-    private Func<IEnumerable<JqValue>> Bound(JqNode? bound, JqValue input, JqScope scope)
+    private Func<JqGenerator<JqValue>> Bound(JqNode? bound, JqValue input, JqScope scope)
     {
-        return bound is null ? () => [JqValue.Null] : () => interpreter.Evaluate(bound, input, scope);
+        return bound is null ? () => new JqSingleOutput<JqValue>(JqValue.Null) : () => interpreter.Generate(bound, input, scope);
     }
 }

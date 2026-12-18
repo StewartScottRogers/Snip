@@ -48,7 +48,7 @@ internal sealed partial class JqPathEvaluator
 
     private JqValue AssignAll(JqNode target, JqValue input, JqScope scope, JqValue value)
     {
-        return EvaluatePath(target, input, scope).Aggregate(input, (result, path) => JqPathEditing.SetPath(result, path, value));
+        return JqDriver<JqValue>.Outputs(EvaluatePath(target, input, scope)).Aggregate(input, (result, path) => JqPathEditing.SetPath(result, path, value));
     }
 
     private IEnumerable<(JqValue Result, Json.Values.JqArray Deletions)> Modifications(JqAssignment node, JqValue input, JqScope scope)
@@ -67,7 +67,7 @@ internal sealed partial class JqPathEvaluator
     {
         JqValue result = input;
         List<JqValue> deletions = [];
-        foreach (JqValue path in EvaluatePath(target, input, scope))
+        foreach (JqValue path in JqDriver<JqValue>.Outputs(EvaluatePath(target, input, scope)))
         {
             JqValue? updated = update(JqPathEditing.GetPath(result, path)).FirstOrDefault();
             if (updated is null)

@@ -5,7 +5,7 @@ catalogue builtins are registered in. Part of the jq port behind `snip json`.
 
 - `Engine/`: `JqCompiler` (parse and resolve names, jq's compile errors), `JqCompilation` (run),
   `JqInterpreter` (one method per node, found through a table by node type), `JqError` (a jq error
-  value), scope, patterns, arithmetic, ordering and indexing. ADR-0116 records the semantics.
+  value), scope, patterns, arithmetic, ordering and indexing. ADR-0116 records the semantics, ADR-0143 the evaluation model.
 - `Catalogue/`: `IJqBuiltin` (a C-function builtin: one call per combination of argument outputs,
   the last argument varying slowest) and `JqBuiltinCatalogue`, which the host fills.
 - `Paths/` (BL-239): `JqPathEvaluator` runs a filter in jq's path mode (each output a `JqTrackedValue`:
@@ -28,9 +28,13 @@ catalogue builtins are registered in. Part of the jq port behind `snip json`.
   C builtin is missing is left out (so `sort_by/1 is not defined`). A builtin.jq definition another
   task ports goes in `JqPrelude.Source`, in builtin.jq's order. `last/1` (bytecoded in builtin.c)
   is an engine intrinsic; `_strindices` is in `Core/`.
-- Known limit (measured by BL-242, BL-300 removes it): each step of a recursive jq generator
-  (`repeat`, `while`, `until`, `range/3`, `recurse`, a self-call in tail position) nests C#
-  generators, so a few thousand steps overflow a default .NET stack where jq-1.8.2 runs a million.
+- Evaluation model (BL-300, ADR-0143): each node makes a `JqGenerator<T>` that a `JqDriver<T>`
+  steps on a heap stack (push, tail, recover for `try`/`label`), so recursive generators and calls
+  in tail position run a million steps in constant thread stack. Making a generator must evaluate
+  nothing (wrap lookups and label numbering in `JqDeferredGenerator`); give a single output as
+  `YieldLast` so a pipe after it runs as a tail. A node that runs no jq recursion of its own may wrap
+  a C# iterator in `JqEnumeratedOutputs`. Non-tail recursion (`(f) + 1`, `[f]`) still nests one
+  driver per level on the thread's stack (about 1,000 levels).
 - Tests sit in the same folder of the test project.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

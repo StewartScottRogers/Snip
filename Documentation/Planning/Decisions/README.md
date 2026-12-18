@@ -151,3 +151,4 @@ as one line.
 | [0140](ADR-0140-csvlook-writes-agates-warnings-and-models-its-input-from-source.md) | csvlook writes agate's warnings and models its input from source | Accepted | 2026-12-18 |
 | [0141](ADR-0141-the-snip-console-reads-and-writes-redirected-streams-as-utf-8.md) | The snip console reads and writes redirected streams as UTF-8 | Accepted | 2026-12-18 |
 | [0142](ADR-0142-gdu-scanner-reads-lstat-from-the-c-library-on-linux-and-macos.md) | gdu's scanner reads lstat from the C library on Linux and macOS | Accepted | 2026-12-18 |
+| [0143](ADR-0143-jq-generators-run-on-a-heap-stack-driver-with-tail-calls.md) | jq's generators run on a heap-stack driver, with tail calls | Accepted | 2026-12-18 |

@@ -15,12 +15,12 @@ internal sealed partial class JqPathEvaluator
 {
     private static JqValue Boolean(bool value) => value ? JqValue.True : JqValue.False;
 
-    private IEnumerable<JqTrackedValue> EvaluateBinary(JqBinary node, JqTrackedValue input, JqScope scope) => node.Operator switch
+    private JqGenerator<JqTrackedValue> EvaluateBinary(JqBinary node, JqTrackedValue input, JqScope scope) => node.Operator switch
     {
-        JqBinaryOperator.And => EvaluateAndOr(node, input, scope, shortCircuitOn: false),
-        JqBinaryOperator.Or => EvaluateAndOr(node, input, scope, shortCircuitOn: true),
-        JqBinaryOperator.Alternative => EvaluateAlternative(node, input, scope),
-        _ => interpreter.Evaluate(node, input.Value, scope).Select(input.WithValue),
+        JqBinaryOperator.And => new JqEnumeratedOutputs<JqTrackedValue>(() => EvaluateAndOr(node, input, scope, shortCircuitOn: false)),
+        JqBinaryOperator.Or => new JqEnumeratedOutputs<JqTrackedValue>(() => EvaluateAndOr(node, input, scope, shortCircuitOn: true)),
+        JqBinaryOperator.Alternative => new JqEnumeratedOutputs<JqTrackedValue>(() => EvaluateAlternative(node, input, scope)),
+        _ => Untracked(node, input, scope),
     };
 
     private IEnumerable<JqTrackedValue> EvaluateAndOr(JqBinary node, JqTrackedValue input, JqScope scope, bool shortCircuitOn)
@@ -61,45 +61,46 @@ internal sealed partial class JqPathEvaluator
         }
     }
 
-    private IEnumerable<JqTrackedValue> EvaluateIf(JqIf node, JqTrackedValue input, JqScope scope)
+    private JqFlatMap<JqValue, JqTrackedValue> EvaluateIf(JqIf node, JqTrackedValue input, JqScope scope)
     {
-        return interpreter.Evaluate(node.Condition, input.Value, scope).SelectMany(condition => JqValueOrder.IsTruthy(condition)
-            ? Evaluate(node.Then, input, scope)
-            : node.Else is null ? [input] : Evaluate(node.Else, input, scope));
+        return new JqFlatMap<JqValue, JqTrackedValue>(interpreter.Generate(node.Condition, input.Value, scope), condition => JqValueOrder.IsTruthy(condition)
+            ? Generate(node.Then, input, scope)
+            : node.Else is null ? new JqSingleOutput<JqTrackedValue>(input) : Generate(node.Else, input, scope));
     }
 
-    private IEnumerable<JqTrackedValue> EvaluateTry(JqTry node, JqTrackedValue input, JqScope scope)
+    private JqCatchingGenerator<JqTrackedValue> EvaluateTry(JqTry node, JqTrackedValue input, JqScope scope)
     {
-        return JqGenerators.Catching(
-            Evaluate(node.Body, input, scope),
-            error => node.Handler is null ? [] : Evaluate(node.Handler, input.WithValue(error.Value), scope));
+        return new JqCatchingGenerator<JqTrackedValue>(
+            Generate(node.Body, input, scope),
+            error => node.Handler is null ? JqNoOutputs<JqTrackedValue>.Instance : Generate(node.Handler, input.WithValue(error.Value), scope));
     }
 
-    private IEnumerable<JqTrackedValue> EvaluateLabel(JqLabel node, JqTrackedValue input, JqScope scope)
+    private JqBreakableGenerator<JqTrackedValue> EvaluateLabel(JqLabel node, JqTrackedValue input, JqScope scope)
     {
         JqValue token = interpreter.NewLabelToken();
-        return JqGenerators.UntilBreak(Evaluate(node.Body, input, scope.WithLabel(node.Name, token)), token);
+        return new JqBreakableGenerator<JqTrackedValue>(Generate(node.Body, input, scope.WithLabel(node.Name, token)), token);
     }
 
-    private IEnumerable<JqTrackedValue> EvaluateBind(JqBind node, JqTrackedValue input, JqScope scope)
+    private JqFlatMap<JqValue, JqTrackedValue> EvaluateBind(JqBind node, JqTrackedValue input, JqScope scope)
     {
-        return interpreter.Evaluate(node.Source, input.Value, scope).SelectMany(value => node.Patterns.Count == 1
+        return new JqFlatMap<JqValue, JqTrackedValue>(interpreter.Generate(node.Source, input.Value, scope), value => node.Patterns.Count == 1
             ? BindBody(node, 0, input.WithValue(value), input.Value, scope)
             : BindAlternatives(node, 0, input.WithValue(value), input.Value, JqPatterns.WithNullVariables(node.Patterns, scope)));
     }
 
-    private IEnumerable<JqTrackedValue> BindBody(JqBind node, int index, JqTrackedValue value, JqValue input, JqScope scope)
+    private JqFlatMap<JqTrackedBinding, JqTrackedValue> BindBody(JqBind node, int index, JqTrackedValue value, JqValue input, JqScope scope)
     {
-        return JqPathPatterns.Bind(interpreter, node.Patterns[index], value, scope)
-            .SelectMany(bound => Evaluate(node.Body, bound.Tracked.WithValue(input), bound.Scope));
+        return new JqFlatMap<JqTrackedBinding, JqTrackedValue>(
+            new JqEnumeratedOutputs<JqTrackedBinding>(() => JqPathPatterns.Bind(interpreter, node.Patterns[index], value, scope)),
+            bound => Generate(node.Body, bound.Tracked.WithValue(input), bound.Scope));
     }
 
-    private IEnumerable<JqTrackedValue> BindAlternatives(JqBind node, int index, JqTrackedValue value, JqValue input, JqScope scope)
+    private JqGenerator<JqTrackedValue> BindAlternatives(JqBind node, int index, JqTrackedValue value, JqValue input, JqScope scope)
     {
-        IEnumerable<JqTrackedValue> outputs = BindBody(node, index, value, input, scope);
+        JqFlatMap<JqTrackedBinding, JqTrackedValue> outputs = BindBody(node, index, value, input, scope);
         return index == node.Patterns.Count - 1
             ? outputs
-            : JqGenerators.Catching(outputs, _ => BindAlternatives(node, index + 1, value, input, scope));
+            : new JqCatchingGenerator<JqTrackedValue>(outputs, _ => BindAlternatives(node, index + 1, value, input, scope));
     }
 
     private IEnumerable<JqTrackedBinding> BindEach(IReadOnlyList<JqPattern> patterns, JqNode source, JqTrackedValue input, JqScope scope)
