@@ -77,4 +77,53 @@ public sealed class AgateValueCastTests
         Assert.IsTrue(types.All(type => !AgateValueCast.Test(type, BigInteger.One)));
         Assert.IsTrue(types.All(type => AgateValueCast.Test(type, null)));
     }
+
+    [TestMethod]
+    public void Str_DatesTimesAndBytes_AreWhatPythonPrints()
+    {
+        Assert.AreEqual("2023-01-02", AgateValueCast.Str(new PythonDate(new DateOnly(2023, 1, 2))));
+        Assert.AreEqual("2023-01-02 03:04:05", AgateValueCast.Str(new PythonDateTime(new DateTime(2023, 1, 2, 3, 4, 5, DateTimeKind.Unspecified), null)));
+        Assert.AreEqual("03:04:05", AgateValueCast.Str(new PythonTime(3, 4, 5, 0)));
+        Assert.AreEqual("1 day, 0:00:00", AgateValueCast.Str(new PythonTimeDelta(1, 0, 0)));
+        Assert.AreEqual("b'x'", AgateValueCast.Str(new byte[] { 0x78 }));
+        Assert.AreEqual("None", AgateValueCast.Str(null));
+    }
+
+    [TestMethod]
+    public void Cast_DateTimeValues_TakeTheirOwnTypes()
+    {
+        PythonDate date = new(new DateOnly(2023, 1, 2));
+        PythonDateTime dateTime = new(new DateTime(2023, 1, 2, 3, 4, 5, DateTimeKind.Unspecified), null);
+        PythonTimeDelta delta = new(0, 5, 0);
+
+        Assert.AreSame(date, AgateValueCast.Cast(new AgateDate(), date));
+        Assert.AreSame(dateTime, AgateValueCast.Cast(new AgateDateTime(), dateTime));
+        Assert.AreEqual("2023-01-02T00:00:00", ((PythonDateTime)AgateValueCast.Cast(new AgateDateTime(), date)!).IsoFormat());
+        Assert.AreSame(delta, AgateValueCast.Cast(new AgateTimeDelta(), delta));
+        Assert.AreEqual("2023-01-02 03:04:05", AgateValueCast.Cast(Text, dateTime));
+    }
+
+    [TestMethod]
+    public void Test_DateTimeValues_AreRefusedByOtherTypes()
+    {
+        PythonDateTime dateTime = new(new DateTime(2023, 1, 2, 3, 4, 5, DateTimeKind.Unspecified), null);
+        PythonTime time = new(1, 2, 3, 0);
+
+        Assert.IsFalse(AgateValueCast.Test(new AgateDate(), dateTime));
+        Assert.IsFalse(AgateValueCast.Test(new AgateDateTime(), time));
+        Assert.IsFalse(AgateValueCast.Test(Boolean, time));
+        Assert.IsFalse(AgateValueCast.Test(Number, time));
+        Assert.AreEqual("Can not convert value 01:02:03 to bool.", Assert.ThrowsExactly<AgateCastException>(() => AgateValueCast.Cast(Boolean, time)).Message);
+    }
+
+    [TestMethod]
+    public void Cast_UnknownType_IsRefused()
+    {
+        Assert.IsFalse(AgateValueCast.Test(new UnknownType(), BigInteger.One));
+    }
+
+    private sealed class UnknownType() : AgateDataType(null)
+    {
+        public override object? Cast(string? value) => value;
+    }
 }

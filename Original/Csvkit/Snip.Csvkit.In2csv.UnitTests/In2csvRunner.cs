@@ -1,5 +1,8 @@
+using System.Collections.Concurrent;
 using System.Text;
 using Snip.Csvkit.Arguments.Input;
+using Snip.Csvkit.In2csv.UnitTests.Dbf;
+using Snip.Csvkit.In2csv.UnitTests.Excel;
 
 namespace Snip.Csvkit.In2csv.UnitTests;
 
@@ -26,13 +29,39 @@ internal static class In2csvRunner
         ["data.txt"] = "a\n",
     };
 
-    internal static (int ExitCode, string Output, string Error) Run(string[] arguments, string standardInput = "")
+    internal static readonly Dictionary<string, byte[]> BinaryFiles = new(StringComparer.Ordinal)
     {
-        CsvkitToolEnvironment environment = new(_ => null, false, false, 0, path => Files.TryGetValue(path, out string? text) ? new MemoryStream(Encoding.UTF8.GetBytes(text)) : throw new FileNotFoundException(path));
+        ["book.xlsx"] = XlsxFixture.Book,
+        ["people.dbf"] = DbfFixture.People,
+    };
+
+    internal static (int ExitCode, string Output, string Error) Run(string[] arguments, string standardInput = "") =>
+        Run(arguments, new StringReader(standardInput), BinaryFiles, out _);
+
+    /// <summary>Runs in2csv with standard input read from a <see cref="StreamReader"/> over <paramref name="standardInput"/>'s bytes.</summary>
+    internal static (int ExitCode, string Output, string Error) RunWithBytes(string[] arguments, byte[] standardInput, out IReadOnlyDictionary<string, string> writtenFiles) =>
+        Run(arguments, new StreamReader(new MemoryStream(standardInput)), BinaryFiles, out writtenFiles);
+
+    /// <summary>Runs in2csv over the text files, the given binary files, and captures the files it writes, decoded as UTF-8.</summary>
+    internal static (int ExitCode, string Output, string Error) Run(string[] arguments, TextReader standardInput, IReadOnlyDictionary<string, byte[]> binaryFiles, out IReadOnlyDictionary<string, string> writtenFiles)
+    {
+        ConcurrentDictionary<string, MemoryStream> created = new(StringComparer.Ordinal);
+        CsvkitToolEnvironment environment = new(_ => null, false, false, 0, path => Open(path, binaryFiles));
         using StringWriter output = new();
         using StringWriter error = new();
-        int exitCode = In2csvTool.Run(arguments, new StringReader(standardInput), output, error, environment, new FixedTimeProvider());
+        int exitCode = In2csvTool.Run(arguments, standardInput, output, error, environment, new FixedTimeProvider(), path => created[path] = new MemoryStream());
+        writtenFiles = created.ToDictionary(pair => pair.Key, pair => Encoding.UTF8.GetString(pair.Value.ToArray()), StringComparer.Ordinal);
         return (exitCode, output.ToString(), error.ToString());
+    }
+
+    private static MemoryStream Open(string path, IReadOnlyDictionary<string, byte[]> binaryFiles)
+    {
+        if (binaryFiles.TryGetValue(path, out byte[]? bytes))
+        {
+            return new MemoryStream(bytes);
+        }
+
+        return Files.TryGetValue(path, out string? text) ? new MemoryStream(Encoding.UTF8.GetBytes(text)) : throw new FileNotFoundException(path);
     }
 
     private sealed class FixedTimeProvider : TimeProvider

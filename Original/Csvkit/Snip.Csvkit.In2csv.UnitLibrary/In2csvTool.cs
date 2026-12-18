@@ -9,10 +9,11 @@ using Snip.Csvkit.Arguments.Parsing;
 namespace Snip.Csvkit.In2csv;
 
 /// <summary>
-/// csvkit 2.2.0's in2csv (<c>csvkit/utilities/in2csv.py</c>, run through <c>CSVKitUtility.run</c>) for its text
-/// formats: <c>csv</c> through agate's <c>Table.from_csv</c>, <c>fixed</c> through <c>fixed2csv</c> and a schema,
-/// <c>json</c> and <c>ndjson</c> through <c>Table.from_json</c>, and <c>geojson</c> through <c>geojson2csv</c>.
-/// The <c>xls</c>, <c>xlsx</c> and <c>dbf</c> formats end in <c>NotImplementedError</c> until they are ported (ADR-0127).
+/// csvkit 2.2.0's in2csv (<c>csvkit/utilities/in2csv.py</c>, run through <c>CSVKitUtility.run</c>): <c>csv</c>
+/// through agate's <c>Table.from_csv</c>, <c>fixed</c> through <c>fixed2csv</c> and a schema, <c>json</c> and
+/// <c>ndjson</c> through <c>Table.from_json</c>, <c>geojson</c> through <c>geojson2csv</c>, <c>xlsx</c> through
+/// agate-excel's <c>from_xlsx</c> over openpyxl, and <c>dbf</c> through agate-dbf's <c>from_dbf</c> over dbfread.
+/// The <c>xls</c> format ends in <c>NotImplementedError</c> until it is ported (ADR-0127, ADR-0143).
 /// </summary>
 public static class In2csvTool
 {
@@ -32,8 +33,9 @@ public static class In2csvTool
     /// <param name="standardError">Standard error.</param>
     /// <param name="environment">The tool's surroundings.</param>
     /// <param name="timeProvider">The clock type inference reads for relative dates; the system clock when omitted.</param>
+    /// <param name="createFile">Creates (or truncates) a file <c>--write-sheets</c> writes; <see cref="File.Create(string)"/> when omitted.</param>
     /// <returns>The exit code: 0, 1 when an exception ended the run, 2 for an argument error.</returns>
-    public static int Run(IReadOnlyList<string> arguments, TextReader standardInput, TextWriter standardOutput, TextWriter standardError, CsvkitToolEnvironment environment, TimeProvider? timeProvider = null)
+    public static int Run(IReadOnlyList<string> arguments, TextReader standardInput, TextWriter standardOutput, TextWriter standardError, CsvkitToolEnvironment environment, TimeProvider? timeProvider = null, Func<string, Stream>? createFile = null)
     {
         ArgumentNullException.ThrowIfNull(standardInput);
         ArgumentNullException.ThrowIfNull(standardOutput);
@@ -48,7 +50,7 @@ public static class In2csvTool
 
         CommonArguments values = new(outcome.Values);
         string encoding = (string)values.GetAttribute("encoding")!;
-        In2csvStreams streams = new(standardInput, standardOutput, standardError, environment, timeProvider);
+        In2csvStreams streams = new(standardInput, standardOutput, standardError, environment, timeProvider, createFile ?? File.Create);
         try
         {
             return Convert(parser, values, streams);
@@ -82,20 +84,44 @@ public static class In2csvTool
             return WriteOutcome(parser.Error(error!, streams.Environment.ParserConsole), streams.Output, streams.Error);
         }
 
-        ConvertFormat(format, values, readerArguments, lineNumbers, streams);
-        WriteSheetsAfterConversion(values);
+        In2csvBinaryConversion binary = new(values, streams);
+        if (CommonArguments.IsTrue(values.GetAttribute("names_only")))
+        {
+            binary.WriteSheetNames(format);
+            return 0;
+        }
+
+        ConvertFormat(format, values, readerArguments, lineNumbers, streams, binary);
+        if (format == "xlsx")
+        {
+            binary.WriteSheets(lineNumbers);
+        }
+        else
+        {
+            WriteSheetsAfterConversion(values);
+        }
+
         return 0;
     }
 
     /// <summary>
     /// Lines 114-175 for one format: the input and schema opened lazily, a fixed-width input refused without a
-    /// schema, the column types, then the conversion. The Excel and dBASE formats are not ported yet (ADR-0127).
+    /// schema, the column types, then the conversion; <c>xlsx</c> and <c>dbf</c> go to their readers, and <c>xls</c>
+    /// is not ported yet (ADR-0127).
     /// </summary>
-    private static void ConvertFormat(string format, CommonArguments values, CsvReaderArguments readerArguments, bool lineNumbers, In2csvStreams streams)
+    private static void ConvertFormat(string format, CommonArguments values, CsvReaderArguments readerArguments, bool lineNumbers, In2csvStreams streams, In2csvBinaryConversion binary)
     {
-        if (format is "xls" or "xlsx" or "dbf")
+        In2csvBinaryConversion.RefuseXls(format);
+        if (format == "xlsx")
         {
-            throw new PythonException("NotImplementedError", $"snip csv cannot read {format} files yet");
+            binary.WriteXlsx(lineNumbers);
+            return;
+        }
+
+        if (format == "dbf")
+        {
+            binary.WriteDbf(lineNumbers);
+            return;
         }
 
         CsvkitInputFile input = OpenInput(values, values.GetAttribute("input_path") as string, streams);
@@ -138,7 +164,7 @@ public static class In2csvTool
     }
 
     /// <summary>What <c>get_column_types</c> reads from <c>self.args</c> (cli.py lines 352-389).</summary>
-    private static CsvkitTypeArguments TypeArguments(CommonArguments values) => new(
+    internal static CsvkitTypeArguments TypeArguments(CommonArguments values) => new(
         Blanks: CommonArguments.IsTrue(values.GetAttribute("blanks")),
         NullValues: [.. ((IEnumerable<object?>)values.GetAttribute("null_values")!).Cast<string>()],
         NoInference: CommonArguments.IsTrue(values.GetAttribute("no_inference")),
