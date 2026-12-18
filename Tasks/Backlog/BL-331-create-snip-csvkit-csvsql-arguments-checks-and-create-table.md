@@ -1,0 +1,36 @@
+---
+id: BL-331
+title: Create Snip.Csvkit.Csvsql: arguments, checks and CREATE TABLE output
+priority: Normal
+assignee: Claude
+pipeline: port
+depends-on: [BL-327, BL-286]
+touches: [Original/Csvkit/Snip.Csvkit.Csvsql.UnitLibrary, Original/Csvkit/Snip.Csvkit.Csvsql.UnitTests, Snip.slnx]
+requirement: none
+created: 2026-12-18
+completed:
+---
+# BL-331 — Create Snip.Csvkit.Csvsql: arguments, checks and CREATE TABLE output
+
+## Goal
+
+Original/Csvkit/Snip.Csvkit.Csvsql.UnitLibrary parses csvsql's arguments with csvkit's argparse behaviour and, with no --db and no --query, prints CREATE TABLE per input file in the chosen --dialect.
+
+## Context
+
+Source: csvkit 2.2.0 csvsql.py (add_arguments, main's option checks, _failsafe_main's no-connection branch) and cli.py. Add the projects with .claude/skills/new-project/SKILL.md, register them in Snip.slnx, and give each its own CLAUDE.md (at most 8,192 characters). Expose one entry point taking the arguments after the tool name, standard input, standard output and standard error, and returning the exit code, as CsvsortTool.Run does, so the wiring task registers it with one line. Execution (--query, --db, --insert) is BL-332 for this project's Execution/ folder and is stubbed here as the connection-present branch calling an IConnectionRunner interface. Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), ADR-0067 (snip csv <tool>), ADR-0004 (one project per part), ADR-0150 (this design). csvkit, agate and agate-sql are MIT: the port may read and translate their source (Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md). No csvkit binary exists to measure, so output is pinned from source or SQLite's documentation with a unit test citing the source line or page.
+
+## Acceptance criteria
+
+- [ ] Unit tests pin every csvsql option in Documentation/Product/Upstreams/Csvkit.md parsing (including unique-prefix abbreviations and mixed option order).
+- [ ] Unit tests pin each argparser.error text in csvsql.py (exit 2, usage first), including `You must provide an input file or piped data.`, the --dialect, --insert, --no-create, --create-if-not-exists, --overwrite, --before-insert, --after-insert and --chunk-size dependency checks and the mutual exclusion of --no-create and --create-if-not-exists.
+- [ ] Unit tests pin CREATE TABLE output for one and several files, --tables, stdin as `stdin`, -I, and -V printing `csvsql 2.2.0`.
+- [ ] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
+
+## Notes
+
+BCL survey: System.IO, System.Text; csvkit's shared pieces come from Snip.Csvkit.Arguments and Snip.Csvkit.Agate.
+
+## Log
+
+- 2026-12-18: Created (BL-158).

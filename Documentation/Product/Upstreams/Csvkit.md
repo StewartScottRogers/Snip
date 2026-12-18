@@ -67,13 +67,11 @@ snip csv csvcut -c 1,3 data.csv      # csvcut -c 1,3 data.csv
 | `csvstack` | `Snip.Csvkit.Csvstack` | Stack rows from several CSV files, with a grouping column. |
 | `csvstat` | `Snip.Csvkit.Csvstat` | Descriptive statistics per column. |
 | `in2csv` | `Snip.Csvkit.In2csv` | Convert csv, dbf, fixed, geojson, json, ndjson, xls, xlsx to CSV. |
-| `csvsql` | none yet | Generate SQL statements, or run them against a database. |
-| `sql2csv` | none yet | Run a SQL query on a database and print the result as CSV. |
-| `csvpy` | none yet | Load a CSV file and drop into a Python shell. |
+| `csvsql` | `Snip.Csvkit.Csvsql` | Generate SQL statements, or run them against a database. Uses `Snip.Csvkit.Agatesql` (CREATE TABLE per dialect), `Snip.Csvkit.Sql` (the SQLite-subset engine) and `Snip.Csvkit.Sqlite` (database files, URLs). |
+| `sql2csv` | `Snip.Csvkit.Sql2csv` | Run a SQL query on a database and print the result as CSV. Uses `Snip.Csvkit.Sql` and `Snip.Csvkit.Sqlite`; only `sqlite` databases. |
+| `csvpy` | `Snip.Csvkit.Csvpy` | Load a CSV file and drop into a Python shell. Snip loads the file, then reports it embeds no Python interpreter and exits 1. |
 
-`csvsql`, `sql2csv` and `csvpy` have no part library yet; BL-158 plans how they are
-ported (csvsql and sql2csv default to an in-memory SQLite database through SQLAlchemy; csvpy
-starts an interactive Python interpreter).
+ADR-0150 plans the last three. csvsql and sql2csv run over a hand-built SQLite-subset engine (`Snip.Csvkit.Sql`) with database files in `Snip.Csvkit.Sqlite`; other database schemes are refused because Snip never touches the network or loads a driver. csvsql's `CREATE TABLE` text per dialect is `Snip.Csvkit.Agatesql`. csvpy loads its file as csvkit does and then, because Snip runs no Python, reports that no shell can start and exits 1. Their tasks are on the board from BL-310 (SQLAlchemy's licence is confirmed there before any of its source is read) to BL-335 (wiring into `snip csv`).
 
 Every tool parses its arguments with CPython's `argparse` (`prog` is the tool's name, so messages
 read `csvcut: error: ...`): long options may be abbreviated to any unique prefix

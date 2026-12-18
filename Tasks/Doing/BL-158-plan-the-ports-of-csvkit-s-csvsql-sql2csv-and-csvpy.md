@@ -22,12 +22,15 @@ Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), 
 
 ## Acceptance criteria
 
-- [ ] An ADR under Documentation/Planning/Decisions records how csvsql, sql2csv and csvpy are ported and the libraries they need.
-- [ ] Documentation/Product/Upstreams/Csvkit.md names the part library for csvsql, sql2csv and csvpy.
-- [ ] One Backlog task exists per new part library, plus the tasks that wire csvsql, sql2csv and csvpy into Snip.Csvkit.UnitLibrary.
+- [x] An ADR under Documentation/Planning/Decisions records how csvsql, sql2csv and csvpy are ported and the libraries they need.
+- [x] Documentation/Product/Upstreams/Csvkit.md names the part library for csvsql, sql2csv and csvpy.
+- [x] One Backlog task exists per new part library, plus the tasks that wire csvsql, sql2csv and csvpy into Snip.Csvkit.UnitLibrary.
 
 ## Notes
+
+Design in ADR-0150. Filed BL-310 (SQLAlchemy licence), BL-311..BL-326 (Snip.Csvkit.Sql engine and Snip.Csvkit.Sqlite), BL-327..BL-330 (Snip.Csvkit.Agatesql), BL-331, BL-332 (csvsql), BL-333 (sql2csv), BL-334 (csvpy), BL-335 (wiring).
 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 68c18001 dac86642 a4f6a798.
