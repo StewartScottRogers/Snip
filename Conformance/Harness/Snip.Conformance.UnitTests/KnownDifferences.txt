@@ -4,3 +4,5 @@ view: --list-languages prints 172 of bat 0.27.0's 188 lines - the 16 syntaxes wi
 disk: -I with a pattern RE2 rejects - snip prints .NET's regular expression error text, gdu prints RE2's (BL-130)
 disk: -A (--show-annexed-size) - not yet ported, snip answers exit 2 through NotYetPorted.Report (ADR-0132, BL-282)
 view: colour output (-f, --color=always) is not yet ported - snip answers exit 2 through NotYetPorted.Report, so Bat.md's unknown --theme warning with colour on ([bat warning]: Unknown theme 'nosuch', using default.) is not compared (BL-292, BL-112)
+list: --code and --loc are not yet ported (BL-287) - snip exits 2 with 'not yet ported' where eza prints its lines-of-code table; the Conformance/Eza case ends Inconclusive until then
+list: on Unix eza 0.23.5 accepts --sort=inode and lists inode among --sort's possible values; snip does not yet (BL-300), so the invalid --sort case runs on Windows only
