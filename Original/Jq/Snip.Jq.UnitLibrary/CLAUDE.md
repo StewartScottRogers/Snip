@@ -18,3 +18,13 @@ Whatever ships code derived from jq carries this notice and the MIT permission t
 ## Oracle and layout
 
 The pinned jq-1.8.2 binary decides every byte and exit code (ADR-0002); `Documentation/Product/Upstreams/Jq.md` holds the measured options, exit codes and environment. The Windows build writes CR LF unless `-b` is given; Linux and macOS write LF. The part libraries and what each may reference are ADR-0081: `Snip.Jq.Json` (values, reading, writing), `Lexer`, `Parser`, `Evaluator`, the four `Builtins.*` libraries and `Options`; this project only wires them.
+
+## The wiring (BL-221)
+
+- `JqCommand` reads the command line (`Snip.Jq.Options`) and answers help, version, build configuration and usage errors; `--run-tests`, `--debug-dump-disasm` and `--debug-trace` answer not yet ported (exit 2). A run goes to `JqRun` on a thread with a 256 MiB stack (`JqDeepStackRunner`): the evaluator still nests non-tail recursion on the thread's stack (about 1,000 levels on a default stack, BL-302), and an overflow would kill the process and `snip-mcp` with it. The large stack is a margin, not the fix.
+- `JqRun` is `main` and `process` from `src/main.c`: `JQ_COLORS` (and `Failed to set $JQ_COLORS`), the program or `-f` file (`jv_load_file`), module settings (`-L` paths through `jq_realpath`, or the default list; `$ORIGIN` is the running application's directory; `HOME`, then on Windows `USERPROFILE`, `HOMEDRIVE`+`HOMEPATH`), every builtin library registered, `$ARGS`, `$JQ_BUILD_CONFIGURATION`, the input loop and jq's exit code (`-e`'s `last_result`).
+- Headless: standard output is never treated as a terminal, so there is no colour without `-C` and no program means `.` (jq's own rule when either stream is not a terminal).
+- `JqInputs` is `jq_util_input_*` (`src/util.c`): files in order, `-` for standard input, read a line at a time so `input_filename`, `input_line_number` and error positions (`<stdin>:N`, `<unknown>` before any input) match; a file that cannot be opened is reported and stops the loop before the next input (exit 2). Standard input is read in text mode on Windows unless `-b`; input files always.
+- `JqStreams` writes everything with LF and turns it into CR LF in text mode (Windows without `-b`), standard error included.
+- `JqSystem` holds the seams; `JqDiskFiles` is the real disk (text mode on Windows; a directory is `Permission denied` on Windows, `It's a directory` for `jv_load_file` and `Is a directory` for an input file elsewhere; Linux and macOS answers are from the source, not measured). Tests use `FakeJqFiles` and `JqRunner`.
+- Known difference: `-e` with `halt_error(n)` for negative n exits 0, jq `abs(n)` (BL-317). `realpath` on Linux and macOS is `Path.GetFullPath` of an existing path, without resolving symbolic links.
