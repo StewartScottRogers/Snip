@@ -1,5 +1,5 @@
 ---
-id: BL-300
+id: BL-303
 title: Check fzf's combined option rules after parsing in Snip.Fzf.Options
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-300 — Check fzf's combined option rules after parsing in Snip.Fzf.Options
+# BL-303 — Check fzf's combined option rules after parsing in Snip.Fzf.Options
 
 ## Goal
 

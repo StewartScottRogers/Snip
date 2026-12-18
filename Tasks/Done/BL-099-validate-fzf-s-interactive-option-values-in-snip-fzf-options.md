@@ -30,7 +30,7 @@ BL-076 parsed every option fzf 0.76.0 takes and validated the headless values pl
 
 - Widened touches (2026-12-18) to new files in Snip.Fzf.Options (one grammar per file), FzfArgumentReader.cs, FzfOptionsParser.cs and FzfValueKind.cs (the --walker-root directory seam and the after-parse sign checks), and ADR-0144; no task in Doing touched them.
 - Plan: translate fzf v0.76.0 src/options.go (MIT) per grammar, measuring every message on the pinned fzf.exe 0.76.0 first; ADR-0144 records it. Key names and actions checked against every name in `fzf --man` (152 keys, 149 actions, plain `toggle-bind` rejected by fzf too), each run through the pinned binary.
-- Left for BL-300: validateOptions checks that combine options (spinner, scrollbar, inline borders, nth colour, adaptive height margins) and `--walker-root=DIR DIR2`.
+- Left for BL-303: validateOptions checks that combine options (spinner, scrollbar, inline borders, nth colour, adaptive height margins) and `--walker-root=DIR DIR2`.
 
 ## Log
 
