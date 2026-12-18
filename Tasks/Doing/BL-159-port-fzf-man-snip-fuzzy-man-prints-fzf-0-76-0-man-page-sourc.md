@@ -31,3 +31,4 @@ BL-079 wired filter mode; FzfCommand answers --man through NotYetPorted (FzfFilt
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 0553f6ce 66c37e41 a0de1409.
