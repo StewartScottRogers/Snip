@@ -8,7 +8,7 @@ depends-on: [BL-264, BL-265]
 touches: [Hosts/Api/Snip.Api.AotConsumer.IntegrationTests, Snip.slnx]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-267 — Add a Native AOT consumer integration test for the Snippy.Snip.Api package
 
@@ -44,3 +44,4 @@ BCL survey: System.Diagnostics.Process, System.IO, System.Reflection.PortableExe
 - 2026-12-17: Built `Hosts/Api/Snip.Api.AotConsumer.IntegrationTests` (in Snip.slnx). The consumer is two `.template` files (csproj, Program.cs) copied beside the test assembly and then to a temp directory outside the repository, so Directory.Build.props does not apply; it sets `TreatWarningsAsErrors` and `IsAotCompatible` and calls `SnipClients.CreateDefault().RunAsync(["find","--type","f"])`. One shared publish per run (`PublishedConsumer`): `dotnet pack Hosts/Api/Snip.Api -c Release -p:Version=0.0.0-aot.<guid> -p:BundledProjectReferencesPrivateAssets=all -o <feed>` (release.yml's command plus a unique version, so the global packages folder never serves a stale copy), then `dotnet publish -c Release -r <host rid> -p:PublishAot=true`. Measured on win-x64: pack about 40 s, publish about 15 s, the four tests 24 s in all; the publish prints no warning lines and the published folder holds `AotConsumer.exe` and `AotConsumer.pdb` only.
 - 2026-12-17: Deviation, for Stewart to veto: the consumer's NuGet.config maps `Snippy.*` to the local feed alone and `*` to nuget.org, not "nuget.org not at all". A native publish must restore the ILCompiler and runtime packs, which a clean CI runner has only from nuget.org; without it the test would be Inconclusive on every CI run. The package under test still cannot come from anywhere but the feed. The test calls Assert.Inconclusive when the ILCompiler pack cannot be restored or the platform linker is missing, never when the publish warned.
 - 2026-12-17: Two things learned. The child `dotnet` must not inherit `MSBUILD*` variables from the MSBuild-launched test host: with them, publish failed with MSB4216 (task host cannot start) after 15 minutes, so `ProcessRunner` removes them. On Windows the test puts `Program Files (x86)\Microsoft Visual Studio\Installer` (vswhere.exe) on the child's PATH when it exists, as release.yml does; Linux needs clang and zlib1g-dev as release.yml installs. Only the Windows path ran here; the ELF, Mach-O, `.dbg`/`.debug` and `.dSYM` branches are written to ADR-0122 and unrun.
+- 2026-12-17: Doing -> Done. Native AOT consumer of Snippy.Snip.Api publishes warning-free, runs, finds files and keeps native symbols (win-x64 measured).
