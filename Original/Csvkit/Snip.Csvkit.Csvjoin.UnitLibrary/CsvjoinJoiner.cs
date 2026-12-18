@@ -1,3 +1,4 @@
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Arguments.Common;
 
 namespace Snip.Csvkit.Csvjoin;
@@ -15,7 +16,7 @@ internal static class CsvjoinJoiner
     /// <param name="warnings">Where agate's warnings go.</param>
     /// <returns>The joined table.</returns>
     /// <exception cref="ColumnIdentifierException">A name matches no column of its table.</exception>
-    public static AgateTable Join(IReadOnlyList<AgateTable> tables, CsvjoinKind kind, IReadOnlyList<string>? joinColumnNames, PythonWarnings warnings)
+    public static AgateTable Join(IReadOnlyList<AgateTable> tables, CsvjoinKind kind, IReadOnlyList<string>? joinColumnNames, AgateWarnings warnings)
     {
         IReadOnlyList<int> ids = JoinColumnIds(tables, joinColumnNames);
         return kind switch
@@ -33,7 +34,7 @@ internal static class CsvjoinJoiner
             : [.. tables.Select((table, i) => ColumnIdentifiers.Match(new ColumnNames([.. table.ColumnNames], isTuple: true), joinColumnNames[i], 1))];
 
     /// <summary>Lines 96-104: from the last table, left outer joins to each earlier one, right to left.</summary>
-    private static AgateTable JoinRight(IReadOnlyList<AgateTable> tables, IReadOnlyList<int> ids, PythonWarnings warnings) =>
+    private static AgateTable JoinRight(IReadOnlyList<AgateTable> tables, IReadOnlyList<int> ids, AgateWarnings warnings) =>
         Fold(tables[^1], tables.Take(tables.Count - 1).Reverse(), (joined, table, i) => AgateTableJoin.Join(joined, table, (ids[^1], ids[^(i + 2)]), inner: false, fullOuter: false, warnings));
 
     private static AgateTable Fold(AgateTable first, IEnumerable<AgateTable> rest, Func<AgateTable, AgateTable, int, AgateTable> join)

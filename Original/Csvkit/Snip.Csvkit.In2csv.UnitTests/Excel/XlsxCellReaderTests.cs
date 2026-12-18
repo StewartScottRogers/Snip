@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Xml.Linq;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.In2csv.Excel;
 using Snip.Csvkit.In2csv.Table;
 
@@ -59,13 +60,13 @@ public sealed class XlsxCellReaderTests
         Assert.AreEqual("one", Value("<c t=\"s\"><v>-1</v></c>"));
         Assert.AreEqual(true, Value("<c t=\"b\"><v>2</v></c>"));
         Assert.AreEqual(false, Value("<c t=\"b\"><v>0</v></c>"));
-        Assert.AreEqual("2023-01-02", AgateValueCast.Str(Value("<c t=\"d\"><v>2023-01-02</v></c>")));
+        Assert.AreEqual("2023-01-02", In2csvValueStr.Str(Value("<c t=\"d\"><v>2023-01-02</v></c>")));
         Assert.AreEqual("#DIV/0!", Value("<c t=\"e\"><v>#DIV/0!</v></c>"));
         Assert.AreEqual("text", Value("<c t=\"str\"><v>text</v></c>"));
         Assert.IsNull(Value("<c t=\"inlineStr\"/>"));
         Assert.IsNull(Value("<c><v></v></c>"));
         Assert.IsNull(Value("<c><f>A1</f></c>"));
-        Assert.AreEqual("1 day, 12:00:00", AgateValueCast.Str(Value("<c s=\"4\"><v>1.5</v></c>")));
+        Assert.AreEqual("1 day, 12:00:00", In2csvValueStr.Str(Value("<c s=\"4\"><v>1.5</v></c>")));
     }
 
     [TestMethod]

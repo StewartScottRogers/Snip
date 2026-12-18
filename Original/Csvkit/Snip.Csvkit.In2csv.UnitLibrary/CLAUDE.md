@@ -31,9 +31,10 @@ library keeps their notices:
 - `In2csvConversion`: which converter a format goes to, and the `-I` copy path.
 - `In2csvBinaryConversion`: xlsx and dbf, `-n` and `--write-sheets` for xlsx; `In2csvFiles` opens files
   in binary mode with Python's errors.
-- `Table/`: agate's `Table` (`AgateTable`), `cast` of non-string values (`AgateValueCast`), `from_csv`
-  with sniffing (`CsvTableReader`), Python's warning output (`AgateWarnings`, ADR-0127), and Python's
-  `bytes` repr, `time` and `int`/`float` text.
+- `Table/`: `CsvTableReader` (the `-I` copy, and `from_csv` through agate's shared reader),
+  `In2csvValueStr` (`str()` of every value a table holds, which agate's `AgateValueCast` is given), and
+  Python's `bytes` repr, `time` and `int`/`float` text. agate's `Table`, `cast` and warnings (ADR-0127)
+  are `Snip.Csvkit.Agate.UnitLibrary/Table` (ADR-0147).
 - `Excel/`: the xlsx package, styles, cells, worksheets and `from_xlsx`. `Dbf/`: the dBASE table, field
   parsers and memo files.
 - `Json/`: CPython's `json.loads` and `json.dumps`, `repr`/`str` of decoded values, and `from_json`.

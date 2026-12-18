@@ -20,15 +20,9 @@ so every pinned output is a unit test that cites the source line.
 
 - `CsvsortArguments`: the parser (no `override_flags`; `-n`, `-c`, `-r`, `-i`, `-y`, `-I`) and what
   `main` reads (`-y -1` is no limit; the `get_column_types` arguments).
-- `AgateCsvTable`: `Table.from_csv`: `-K`, sniffing (`AgateSniffSample`), the reader with the given
-  keyword arguments over the sniffed dialect, the header.
-- `AgateTable`: `Table.__init__`: names (`AgateColumnNames`), `TypeTester`, padding, casting.
-- `AgateTableOrdering`, `AgateSortKeyComparer`, `StableMergeSort`: `order_by` with Python's stable
-  `sorted`. `NullOrder` equals another null and is greater than any value, so two nulls let the
-  next key column decide. A NaN ordered against a number raises `InvalidOperation`; a naive and an
-  aware datetime raise `TypeError`. Strings compare by code point (`PythonStrings`).
-- `AgateTableCsvWriter`: `to_csv`; `Date`/`DateTime` write `isoformat()`, the rest `str()`.
-- `PythonWarning`: agate's warnings, as CPython's `showwarning` writes them to standard error.
+- Reading (`from_csv`), `order_by` (nulls last; a NaN ordered against a number raises `InvalidOperation`;
+  a naive and an aware datetime raise `TypeError`; strings compare by code point), `to_csv` and the
+  warnings are `Snip.Csvkit.Agate.UnitLibrary/Table` (ADR-0147).
 
 ## Kept on purpose
 
@@ -41,7 +35,6 @@ so every pinned output is a unit test that cites the source line.
 - `str.upper` applies the unconditional `SpecialCasing.txt` mappings for the sharp s, the Latin and
   Armenian ligatures and the letters with no single upper-case form; Greek letters with
   ypogegrammeni keep .NET's simple mapping.
-- Under `-u 2` a float cell is cast from `repr(float)`, and a column holding one is `Number` when every
-  value casts to it, else `Text`, as agate's types refuse a float except `Number` and `Text`.
+- Under `-u 2` a float is tested and cast as agate takes a float: only `Number` and `Text` accept it.
 - A locale other than `en_US` (`-L`) ends with `NotSupportedException` until BL-208 ports it.
 - agate's `FieldSizeLimitError` is reported under that name (`CsvsortTool.AsPythonException`).

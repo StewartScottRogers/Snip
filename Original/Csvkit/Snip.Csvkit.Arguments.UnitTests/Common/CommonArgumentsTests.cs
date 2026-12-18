@@ -101,6 +101,20 @@ public sealed class CommonArgumentsTests
     }
 
     [TestMethod]
+    [DataRow("-H", false)]
+    [DataRow("-z", true)]
+    public void ToTableOptions_CarriesTheDialectFieldSizeLimitAndHeader(string flag, bool header)
+    {
+        CsvReaderArguments reader = (flag == "-z" ? CommonTestParser.Parse("-z", "7") : CommonTestParser.Parse(flag)).ExtractCsvReaderArguments();
+
+        Snip.Csvkit.Agate.Table.AgateCsvTableOptions options = reader.ToTableOptions();
+
+        Assert.AreSame(reader.Options, options.Dialect);
+        Assert.AreEqual(reader.FieldSizeLimit, options.FieldSizeLimit);
+        Assert.AreEqual(header, options.Header);
+    }
+
+    [TestMethod]
     public void CreateReader_HeaderNotGiven_NamesTheLineNumberColumn()
     {
         CsvReaderArguments reader = CommonTestParser.Parse().ExtractCsvReaderArguments();

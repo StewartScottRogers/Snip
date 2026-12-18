@@ -36,7 +36,7 @@ public sealed class DbfFieldParserTests
     public void Parse_Date_IsADateOrNone(string data, string? expected)
     {
 
-        Assert.AreEqual(expected, Parse('D', data) is { } date ? AgateValueCast.Str(date) : null);
+        Assert.AreEqual(expected, Parse('D', data) is { } date ? In2csvValueStr.Str(date) : null);
     }
 
     [TestMethod]
@@ -89,7 +89,7 @@ public sealed class DbfFieldParserTests
     {
         byte[] data = [.. Little(2451545, 4), .. Little(3600500, 4)];
 
-        Assert.AreEqual("2000-01-01 01:00:00.500000", AgateValueCast.Str(Parse('T', data)));
+        Assert.AreEqual("2000-01-01 01:00:00.500000", In2csvValueStr.Str(Parse('T', data)));
         Assert.IsNull(Parse('@', "        "));
         Assert.IsNull(Parse('T', new byte[8]));
     }

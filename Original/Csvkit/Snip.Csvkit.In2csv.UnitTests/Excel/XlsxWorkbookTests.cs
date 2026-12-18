@@ -1,4 +1,5 @@
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.In2csv.Excel;
 using Snip.Csvkit.In2csv.Table;
 
@@ -71,7 +72,7 @@ public sealed class XlsxWorkbookTests
 
         XlsxCell date = book.Active!.Worksheet!.IterRows(2, 2).Single()[2]!;
 
-        Assert.AreEqual("2027-01-02 00:00:00", AgateValueCast.Str(date.Value));
+        Assert.AreEqual("2027-01-02 00:00:00", In2csvValueStr.Str(date.Value));
     }
 
     [TestMethod]

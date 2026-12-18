@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Arguments.Input;
 using Snip.Csvkit.In2csv.Table;
 
@@ -23,7 +24,7 @@ internal sealed class XlsxWorkbook
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml",
     ];
 
-    private static readonly AgateWarningLocation InvalidSheet = new("openpyxl/reader/workbook.py", 84, "warn(msg)");
+    private static readonly AgateWarningSite InvalidSheet = new("openpyxl/reader/workbook.py", 84, "warn(msg)");
 
     private static readonly HashSet<string> FalseValues = [string.Empty, "false", "f", "0"];
 

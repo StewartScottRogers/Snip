@@ -48,10 +48,24 @@ public sealed class AgateTypeTester
     /// <param name="columnNames">The column names.</param>
     /// <returns>The column types.</returns>
     /// <exception cref="Csv.PythonException">What a type's <c>cast</c> raises other than <c>CastError</c>.</exception>
-    public IReadOnlyList<AgateDataType> Run(IReadOnlyList<IReadOnlyList<string?>> rows, IReadOnlyList<string> columnNames)
+    public IReadOnlyList<AgateDataType> Run(IReadOnlyList<IReadOnlyList<string?>> rows, IReadOnlyList<string> columnNames) =>
+        Run(rows, columnNames, TestText);
+
+    /// <summary>
+    /// Ports <c>TypeTester.run</c> over values that need not be strings (a float a reader gives under
+    /// <c>QUOTE_NONNUMERIC</c>, or a value from JSON, a workbook or a dBASE file), each tested by <paramref name="test"/>.
+    /// </summary>
+    /// <typeparam name="T">The value type.</typeparam>
+    /// <param name="rows">The rows; a row shorter than the columns leaves its missing columns untested.</param>
+    /// <param name="columnNames">The column names.</param>
+    /// <param name="test">Whether a value casts to a type (<c>column_type.test(value)</c>).</param>
+    /// <returns>The column types.</returns>
+    /// <exception cref="Csv.PythonException">What a type's <c>cast</c> raises other than <c>CastError</c>.</exception>
+    public IReadOnlyList<AgateDataType> Run<T>(IReadOnlyList<IReadOnlyList<T>> rows, IReadOnlyList<string> columnNames, Func<AgateDataType, T, bool> test)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(columnNames);
+        ArgumentNullException.ThrowIfNull(test);
         int numColumns = columnNames.Count;
         List<int> forceIndices = ForceIndices(columnNames);
         if (limit == 0)
@@ -61,13 +75,15 @@ public sealed class AgateTypeTester
         }
 
         List<HashSet<AgateDataType>> hypotheses = [.. Enumerable.Range(0, numColumns).Select(_ => new HashSet<AgateDataType>(PossibleTypes, ReferenceEqualityComparer.Instance))];
-        foreach (IReadOnlyList<string?> row in SampleRows(rows))
+        foreach (IReadOnlyList<T> row in SampleRows(rows))
         {
-            RemoveFailedHypotheses(row, hypotheses, forceIndices);
+            RemoveFailedHypotheses(row, hypotheses, forceIndices, test);
         }
 
         return SelectTypes(columnNames, hypotheses, forceIndices);
     }
+
+    private static bool TestText(AgateDataType type, string? value) => type.Test(value);
 
     private static List<AgateDataType> DefaultTypes(IEnumerable<string>? nullValues, TimeProvider? timeProvider) =>
     [
@@ -99,7 +115,7 @@ public sealed class AgateTypeTester
     }
 
     /// <summary>Lines 94-100: <c>rows[:self._limit]</c> when the limit is set (a negative one counts from the end), else every row.</summary>
-    private IEnumerable<IReadOnlyList<string?>> SampleRows(IReadOnlyList<IReadOnlyList<string?>> rows)
+    private IEnumerable<IReadOnlyList<T>> SampleRows<T>(IReadOnlyList<IReadOnlyList<T>> rows)
     {
         if (limit is not int stop)
         {
@@ -114,7 +130,7 @@ public sealed class AgateTypeTester
     /// Lines 103-114: for each column not forced and with more than one hypothesis left, removes every type
     /// that the row's value (when the row reaches the column) does not cast to.
     /// </summary>
-    private static void RemoveFailedHypotheses(IReadOnlyList<string?> row, List<HashSet<AgateDataType>> hypotheses, List<int> forceIndices)
+    private static void RemoveFailedHypotheses<T>(IReadOnlyList<T> row, List<HashSet<AgateDataType>> hypotheses, List<int> forceIndices, Func<AgateDataType, T, bool> test)
     {
         for (int i = 0; i < hypotheses.Count; i++)
         {
@@ -124,8 +140,8 @@ public sealed class AgateTypeTester
                 continue;
             }
 
-            string? value = row[i];
-            h.RemoveWhere(columnType => !columnType.Test(value));
+            T value = row[i];
+            h.RemoveWhere(columnType => !test(columnType, value));
         }
     }
 

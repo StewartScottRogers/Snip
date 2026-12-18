@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Agate.Types.Inference;
 using Snip.Csvkit.Agate.Types.Values;
 using Snip.Csvkit.Arguments.Common;
@@ -197,7 +198,7 @@ public static class CsvjsonTool
             GeoJsonGenerator generator = new(new ColumnNames([.. table.ColumnNames], isTuple: true), GeoOptions());
             if (StreamOutput)
             {
-                foreach (object?[] row in table.Rows)
+                foreach (IReadOnlyList<object?> row in table.Rows)
                 {
                     Dump(generator.FeatureForRow(row), newline: true);
                 }
@@ -212,18 +213,17 @@ public static class CsvjsonTool
         {
             CsvkitInputFile input = OpenInput();
             BigInteger sniffLimit = (BigInteger)values.GetAttribute("sniff_limit")!;
-            return AgateTableReader.Read(
-                [.. input.Lines],
-                input.IsStandardInput,
-                (BigInteger)values.GetAttribute("skip_lines")!,
-                sniffLimit == -1 ? null : sniffLimit,
-                readerArguments,
-                ColumnTypes(),
-                warning => standardError.Write(warning.Text));
+            AgateCsvTableOptions options = readerArguments.ToTableOptions() with
+            {
+                SkipLines = (BigInteger)values.GetAttribute("skip_lines")!,
+                SniffLimit = sniffLimit == -1 ? null : sniffLimit,
+            };
+            AgateWarnings warnings = new(standardError, readerArguments.Header == false);
+            return AgateCsvTableReader.Read(AgateCsvInput.FromLines([.. input.Lines], input.IsStandardInput), options, ColumnTypes(), warnings);
         }
 
         /// <summary><c>get_column_types</c> (cli.py lines 352-389).</summary>
-        private IReadOnlyList<AgateDataType> ColumnTypes()
+        private AgateTypeTester ColumnTypes()
         {
             CsvkitTypeArguments typeArguments = new(
                 Blanks: CsvjsonArguments.IsGiven(values, "blanks"),
@@ -233,7 +233,7 @@ public static class CsvjsonTool
                 NoLeadingZeroes: CsvjsonArguments.IsGiven(values, "no_leading_zeroes"),
                 DateFormat: values.GetAttribute("date_format") as string,
                 DatetimeFormat: values.GetAttribute("datetime_format") as string);
-            return CsvkitColumnTypes.Get(typeArguments, timeProvider).PossibleTypes;
+            return CsvkitColumnTypes.Get(typeArguments, timeProvider);
         }
     }
 }

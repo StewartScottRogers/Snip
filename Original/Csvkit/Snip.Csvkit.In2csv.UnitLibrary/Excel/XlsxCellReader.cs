@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Xml.Linq;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Arguments.Input;
 using Snip.Csvkit.In2csv.Table;
 
@@ -18,7 +19,7 @@ namespace Snip.Csvkit.In2csv.Excel;
 /// <param name="warnings">Where Python's warnings go.</param>
 internal sealed class XlsxCellReader(IReadOnlyList<string> sharedStrings, XlsxStyles styles, DateTime epoch, AgateWarnings warnings)
 {
-    private static readonly AgateWarningLocation DateOutOfRange = new("openpyxl/worksheet/_reader.py", 223, "warn(msg)");
+    private static readonly AgateWarningSite DateOutOfRange = new("openpyxl/worksheet/_reader.py", 223, "warn(msg)");
 
     private int rowCounter;
     private int columnCounter;
@@ -114,7 +115,7 @@ internal sealed class XlsxCellReader(IReadOnlyList<string> sharedStrings, XlsxSt
         if (value is null)
         {
             string coordinateText = coordinate ?? "None";
-            warnings.Warn(DateOutOfRange, "UserWarning", $"Cell {coordinateText} is marked as a date but the serial value {AgateValueCast.Str(number)} is outside the limits for dates. The cell will be treated as an error.");
+            warnings.Warn(DateOutOfRange, "UserWarning", $"Cell {coordinateText} is marked as a date but the serial value {In2csvValueStr.Str(number)} is outside the limits for dates. The cell will be treated as an error.");
             return "#VALUE!";
         }
 

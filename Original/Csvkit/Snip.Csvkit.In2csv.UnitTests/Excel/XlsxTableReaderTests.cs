@@ -1,4 +1,5 @@
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Agate.Types.Inference;
 using Snip.Csvkit.In2csv.Excel;
 using Snip.Csvkit.In2csv.Table;

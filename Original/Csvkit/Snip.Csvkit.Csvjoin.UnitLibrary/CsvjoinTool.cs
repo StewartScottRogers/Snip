@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Agate.Types.Inference;
 using Snip.Csvkit.Arguments.Common;
 using Snip.Csvkit.Arguments.Input;
@@ -79,23 +80,23 @@ public static class CsvjoinTool
             return WriteOutcome(parser.Error(CsvjoinArguments.NoInputError, environment.ParserConsole), standardOutput, standardError);
         }
 
-        List<CsvjoinInput> inputs = OpenInputs(paths, (string)values.GetAttribute("encoding")!, standardInput, environment.OpenFile);
+        List<AgateCsvInput> inputs = OpenInputs(paths, (string)values.GetAttribute("encoding")!, standardInput, environment.OpenFile);
         string? argumentError = CsvjoinArguments.FindArgumentError(values);
         if (argumentError is not null)
         {
             return WriteOutcome(parser.Error(argumentError, environment.ParserConsole), standardOutput, standardError);
         }
 
-        PythonWarnings warnings = new(standardError, readerArguments.Header == false);
-        AgateTableReader reader = new(
-            readerArguments,
-            (BigInteger)values.GetAttribute("skip_lines")!,
-            CsvjoinArguments.SniffLimit(values),
-            CsvkitColumnTypes.Get(CsvjoinArguments.TypeArguments(values)),
-            warnings);
-        List<AgateTable> tables = [.. inputs.Select(input => ReadAndClose(reader, input))];
+        AgateWarnings warnings = new(standardError, readerArguments.Header == false);
+        AgateCsvTableOptions options = readerArguments.ToTableOptions() with
+        {
+            SkipLines = (BigInteger)values.GetAttribute("skip_lines")!,
+            SniffLimit = CsvjoinArguments.SniffLimit(values),
+        };
+        AgateTypeTester tester = CsvkitColumnTypes.Get(CsvjoinArguments.TypeArguments(values));
+        List<AgateTable> tables = [.. inputs.Select(input => ReadAndClose(input, options, tester, warnings))];
         AgateTable joined = CsvjoinJoiner.Join(tables, CsvjoinArguments.Kind(values), CsvjoinArguments.JoinColumnNames(values), warnings);
-        AgateTableCsv.Write(joined, standardOutput, lineNumbers);
+        joined.WriteCsv(standardOutput, lineNumbers);
         return 0;
     }
 
@@ -103,10 +104,10 @@ public static class CsvjoinTool
     /// csvjoin.py lines 49-52: <c>_open_input_file</c> for each path. Standard input is one object for every
     /// <c>-</c> or empty path, and each open of it reconfigures its encoding, which fails for an unknown codec.
     /// </summary>
-    private static List<CsvjoinInput> OpenInputs(IReadOnlyList<string> paths, string encoding, TextReader standardInput, Func<string, Stream> openFile)
+    private static List<AgateCsvInput> OpenInputs(IReadOnlyList<string> paths, string encoding, TextReader standardInput, Func<string, Stream> openFile)
     {
-        CsvjoinInput sharedStandardInput = CsvjoinInput.StandardInput(standardInput);
-        List<CsvjoinInput> inputs = [];
+        AgateCsvInput sharedStandardInput = CsvjoinInput.StandardInput(standardInput);
+        List<AgateCsvInput> inputs = [];
         foreach (string path in paths)
         {
             if (path is "" or "-")
@@ -124,9 +125,9 @@ public static class CsvjoinTool
     }
 
     /// <summary>csvjoin.py lines 74-82: <c>agate.Table.from_csv(f, ...)</c>, then <c>f.close()</c>.</summary>
-    private static AgateTable ReadAndClose(AgateTableReader reader, CsvjoinInput input)
+    private static AgateTable ReadAndClose(AgateCsvInput input, AgateCsvTableOptions options, AgateTypeTester tester, AgateWarnings warnings)
     {
-        AgateTable table = reader.Read(input);
+        AgateTable table = AgateCsvTableReader.Read(input, options, tester, warnings);
         input.Close();
         return table;
     }

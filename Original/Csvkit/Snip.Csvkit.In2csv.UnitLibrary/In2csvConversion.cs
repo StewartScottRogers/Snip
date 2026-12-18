@@ -1,3 +1,4 @@
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Agate.Types.Values;
 using Snip.Csvkit.Arguments.Common;
 using Snip.Csvkit.Arguments.Input;

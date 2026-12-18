@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Agate.Types.Inference;
 using Snip.Csvkit.Arguments.Common;
 using Snip.Csvkit.Arguments.Input;
@@ -98,11 +99,16 @@ public static class CsvsortTool
         }
 
         AgateTypeTester tester = CsvkitColumnTypes.Get(CsvsortArguments.TypeArguments(values), timeProvider);
-        AgateTable table = AgateCsvTable.Read(
-            [.. inputFile.Lines], inputFile.IsStandardInput, (BigInteger)values.GetAttribute("skip_lines")!, CsvsortArguments.SniffLimit(values), readerArguments, tester, streams.Error.Write);
+        AgateCsvTableOptions options = readerArguments.ToTableOptions() with
+        {
+            SkipLines = (BigInteger)values.GetAttribute("skip_lines")!,
+            SniffLimit = CsvsortArguments.SniffLimit(values),
+        };
+        AgateWarnings warnings = new(streams.Error, readerArguments.Header == false);
+        AgateTable table = AgateCsvTableReader.Read(AgateCsvInput.FromLines([.. inputFile.Lines], inputFile.IsStandardInput), options, tester, warnings);
         IReadOnlyList<int> key = ColumnIdentifiers.Parse(values.GetAttribute("columns") as string, new ColumnNames([.. table.ColumnNames], isTuple: true), values.GetColumnOffset());
         AgateTable sorted = AgateTableOrdering.OrderBy(table, key, CommonArguments.IsTrue(values.GetAttribute("ignore_case")), CommonArguments.IsTrue(values.GetAttribute("reverse")));
-        AgateTableCsvWriter.Write(sorted, streams.Output, lineNumbers);
+        sorted.WriteCsv(streams.Output, lineNumbers);
         return 0;
     }
 

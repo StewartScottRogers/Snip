@@ -18,13 +18,13 @@ public sealed class OpenpyxlDatesTests
     [DataRow(0.999999999999, "1900-01-01 00:00:00", DisplayName = "A fraction that rounds to a whole day is not a time")]
     public void FromExcel_WindowsEpoch_IsPythonsValue(double serial, string expected)
     {
-        Assert.AreEqual(expected, AgateValueCast.Str(OpenpyxlDates.FromExcel(serial, OpenpyxlDates.WindowsEpoch, asTimeDelta: false)));
+        Assert.AreEqual(expected, In2csvValueStr.Str(OpenpyxlDates.FromExcel(serial, OpenpyxlDates.WindowsEpoch, asTimeDelta: false)));
     }
 
     [TestMethod]
     public void FromExcel_MacEpoch_HasNoLeapDayCorrection()
     {
-        Assert.AreEqual("1904-01-31 00:00:00", AgateValueCast.Str(OpenpyxlDates.FromExcel(30, OpenpyxlDates.MacEpoch, asTimeDelta: false)));
+        Assert.AreEqual("1904-01-31 00:00:00", In2csvValueStr.Str(OpenpyxlDates.FromExcel(30, OpenpyxlDates.MacEpoch, asTimeDelta: false)));
     }
 
     [TestMethod]
@@ -33,7 +33,7 @@ public sealed class OpenpyxlDatesTests
     [DataRow(-0.5, "-1 day, 12:00:00", DisplayName = "A negative duration")]
     public void FromExcel_TimeDelta_IsPythonsTimedelta(double serial, string expected)
     {
-        Assert.AreEqual(expected, AgateValueCast.Str(OpenpyxlDates.FromExcel(serial, OpenpyxlDates.WindowsEpoch, asTimeDelta: true)));
+        Assert.AreEqual(expected, In2csvValueStr.Str(OpenpyxlDates.FromExcel(serial, OpenpyxlDates.WindowsEpoch, asTimeDelta: true)));
     }
 
     [TestMethod]
@@ -60,7 +60,7 @@ public sealed class OpenpyxlDatesTests
         object value = OpenpyxlDates.FromIso8601(text);
 
         Assert.IsInstanceOfType(value, expectedType);
-        Assert.AreEqual(expected, AgateValueCast.Str(value));
+        Assert.AreEqual(expected, In2csvValueStr.Str(value));
     }
 
     [TestMethod]

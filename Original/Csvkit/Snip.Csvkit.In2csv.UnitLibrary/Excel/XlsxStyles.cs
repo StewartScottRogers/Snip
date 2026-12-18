@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.In2csv.Table;
 
 namespace Snip.Csvkit.In2csv.Excel;
@@ -11,8 +12,8 @@ namespace Snip.Csvkit.In2csv.Excel;
 /// </summary>
 internal sealed class XlsxStyles
 {
-    private static readonly AgateWarningLocation NoStylesheet = new("openpyxl/styles/stylesheet.py", 232, "warn(\"Workbook contains no stylesheet, using openpyxl's defaults\")");
-    private static readonly AgateWarningLocation NoDefaultStyle = new("openpyxl/styles/stylesheet.py", 237, "warn(\"Workbook contains no default style, apply openpyxl's default\")");
+    private static readonly AgateWarningSite NoStylesheet = new("openpyxl/styles/stylesheet.py", 232, "warn(\"Workbook contains no stylesheet, using openpyxl's defaults\")");
+    private static readonly AgateWarningSite NoDefaultStyle = new("openpyxl/styles/stylesheet.py", 237, "warn(\"Workbook contains no default style, apply openpyxl's default\")");
 
     private readonly IReadOnlyList<int> styleFormatIds;
     private readonly IReadOnlyList<string> customFormats;

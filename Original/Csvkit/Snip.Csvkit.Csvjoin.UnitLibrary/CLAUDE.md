@@ -22,16 +22,11 @@ csvkit binary runs in a lane, so every pinned output is a unit test that cites t
 - `CsvjoinTool`: `run` and `main` in order: `--add-bom`, the terminal check, opening every file
   (standard input's `reconfigure` fails at once for an unknown `-e`; a file fails only when read),
   the argument checks, reading each table and closing its file, the join, the write.
-- `CsvjoinInput`: one opened file. Standard input is one object for every `-` or empty path; once its
-  table is read it is closed, so a second `-` fails as CPython does (`peek of closed file`, or
-  `I/O operation on closed file.`).
-- `AgateTableReader`: `from_csv` (skip lines, sniff, explicit reader options over the sniffed dialect,
-  header row). `AgateTable`: `Table.__init__` (names made unique, letter names, cast rows) and `_fork`.
-  `AgateTableJoin`: `Table.join`. `AgateTableCsv`: `to_csv` with `csvify`. `CsvjoinJoiner`: the join order.
-- `PythonEqualityKey`: join keys compare as Python's `==` and `hash` do (`1 == 1.0 == True`, a NaN
-  equals nothing, aware datetimes compare in UTC, a date never equals a datetime).
-- `PythonWarnings`, `PythonWarningSite`: agate's warnings on standard error, each shown once per text
-  and line (CPython's default action); `-H` ignores `Column names not specified`.
+- `CsvjoinInput`: opens each file as an `AgateCsvInput`. Standard input is one object for every `-` or
+  empty path; once its table is read it is closed, so a second `-` fails as CPython does (`peek of closed
+  file`, or `I/O operation on closed file.`).
+- `CsvjoinJoiner`: the join order. Reading, `join`, `to_csv` and the warnings are
+  `Snip.Csvkit.Agate.UnitLibrary/Table` (ADR-0147).
 
 ## Kept on purpose
 

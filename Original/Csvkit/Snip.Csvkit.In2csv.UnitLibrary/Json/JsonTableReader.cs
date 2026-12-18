@@ -1,5 +1,7 @@
 using System.Globalization;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
+using Snip.Csvkit.Agate.Types.Inference;
 using Snip.Csvkit.Agate.Types.Values;
 using Snip.Csvkit.Arguments.Input;
 using Snip.Csvkit.In2csv.Table;
@@ -69,7 +71,7 @@ internal static class JsonTableReader
         }
 
         List<IReadOnlyList<object?>> rows = [.. rowObjects.Select(row => (IReadOnlyList<object?>)[.. columnNames.Select(row.Get)])];
-        return AgateTable.Create(rows, [.. columnNames], possibleTypes, warnings, AgateWarningLocation.FromObjectTable);
+        return AgateTable.Create(rows, [.. columnNames], new AgateTypeTester(types: possibleTypes), warnings, AgateWarningSite.FromObjectTable, In2csvValueStr.Cast);
     }
 
     /// <summary><c>for sub in obj</c>: a list's items, a dict's keys, a string's characters; anything else is not iterable.</summary>

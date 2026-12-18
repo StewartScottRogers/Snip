@@ -24,7 +24,7 @@ runs in a lane, so every pinned output is a unit test that cites the source line
   fails with `io.UnsupportedOperation` once its buffer holds text, and it is closed after its rows are
   stacked (and after the first pass for an empty path), so a later read fails with
   `ValueError: I/O operation on closed file.`
-- `AgateCsvDictWriter`: agate's `DictWriter`; a row longer than its file's header raises
+- `AgateCsvDictWriter` (in `Snip.Csvkit.Agate.UnitLibrary/Csv`): agate's `DictWriter`; a row longer than its file's header raises
   `ValueError: dict contains fields not in fieldnames: None`, as csvkit does.
 
 ## Kept on purpose

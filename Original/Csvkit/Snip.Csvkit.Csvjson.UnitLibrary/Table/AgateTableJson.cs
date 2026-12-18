@@ -1,5 +1,6 @@
 using System.Numerics;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Agate.Types.Values;
 using Snip.Csvkit.Arguments.Input;
 using Snip.Csvkit.Csvjson.Json;
@@ -40,7 +41,7 @@ internal static class AgateTableJson
 
         if (newline)
         {
-            foreach (object?[] row in table.Rows)
+            foreach (IReadOnlyList<object?> row in table.Rows)
             {
                 encoder.Dump(RowObject(table, row));
                 output.Write('\n');
@@ -56,7 +57,7 @@ internal static class AgateTableJson
     private static PythonDict Keyed(AgateTable table, string key)
     {
         PythonDict output = new();
-        foreach (object?[] row in table.Rows)
+        foreach (IReadOnlyList<object?> row in table.Rows)
         {
             int column = IndexOfColumn(table, key);
             string text = KeyText(row[column]);
@@ -87,10 +88,10 @@ internal static class AgateTableJson
         _ => value.ToString()!,
     };
 
-    private static PythonDict RowObject(AgateTable table, object?[] row)
+    private static PythonDict RowObject(AgateTable table, IReadOnlyList<object?> row)
     {
         PythonDict data = new();
-        for (int column = 0; column < row.Length; column++)
+        for (int column = 0; column < row.Count; column++)
         {
             data.Set(table.ColumnNames[column], Jsonify(row[column]));
         }

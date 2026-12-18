@@ -19,9 +19,9 @@ csvkit binary and no Python run in a lane, so every pinned output is a unit test
 - `CsvjsonArguments`: the parser and the six `argparser.error` checks, in csvjson.py's order.
 - `CsvjsonTool`: `main`. `--stream` with `-I`, `--snifflimit 0` and no `-K` reads rows straight from the
   CSV reader; everything else goes through an agate table.
-- `Table/`: `AgateTableReader` (`Table.from_csv`: skip lines, sniff, header, deduplicated and letter
-  column names, inference unless `-I`, the row-length check), `AgateTableJson` (`Table.to_json`, keyed and
-  newline-delimited), `AgateWarning` (the warnings agate raises, as `warnings` prints them).
+- `Table/`: `AgateTableJson` (`Table.to_json`, keyed and newline-delimited). Reading the table
+  (`from_csv`, names, inference unless `-I`, casting) and agate's warnings are
+  `Snip.Csvkit.Agate.UnitLibrary/Table` (ADR-0147).
 - `Geo/`: `GeoJsonGenerator` (csvjson's GeoJSON, plain and `--stream`) and `GeoJsonBounds` (`--no-bbox`
   off). `--geometry` values go through `Json/PythonJsonDecoder` (`json.loads`).
 - `Json/`: `json.loads` and `json.dump(ensure_ascii=False, default=default_str_decimal)`, with CPython's
@@ -38,7 +38,7 @@ csvkit binary and no Python run in a lane, so every pinned output is a unit test
   `--stream` ends without a newline; a `timedelta` value raises `TypeError` after the text before it.
 - A warning is printed as `agate/<file>.py:<line>: <Category>: <message>` and its source line. The
   install path before `agate/` cannot be measured, so it is left out.
-- Standard input is sniffed from what CPython's `TextIOWrapper` would have peeked (8,192-character
-  chunks, a 65,536-byte peek), as csvkit's `-K` on standard input does.
+- Standard input after `-K` is sniffed from the bytes after the 8,192-byte chunks the skipped lines took
+  (ADR-0147).
 - `RecursionError` texts (deep `--geometry` JSON, a string as coordinates) follow CPython 3.14's source;
   a too-large `--indent` raises `MemoryError` where `' ' * n` would not fit in a .NET string.

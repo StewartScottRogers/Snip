@@ -1,4 +1,6 @@
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
+using Snip.Csvkit.Agate.Types.Inference;
 using Snip.Csvkit.Agate.Types.Values;
 using Snip.Csvkit.In2csv.Table;
 
@@ -12,7 +14,7 @@ namespace Snip.Csvkit.In2csv.Excel;
 /// </summary>
 internal static class XlsxTableReader
 {
-    private static readonly AgateWarningLocation TableLocation = new("agateexcel/table_xlsx.py", 122, "tables[sheet.title] = agate.Table(rows, column_names, **kwargs)");
+    private static readonly AgateWarningSite TableLocation = new("agateexcel/table_xlsx.py", 122, "tables[sheet.title] = agate.Table(rows, column_names, **kwargs)");
     private static readonly DateTime MacEpochDate = new(1904, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
 
     /// <summary><c>from_xlsx(f, sheet=sheet, ...)</c> for one sheet.</summary>
@@ -74,7 +76,7 @@ internal static class XlsxTableReader
         List<object?>? columnNames = options.Header ? ColumnNames(worksheet, firstRow) : null;
         int offset = options.Header ? 1 : 0;
         List<IReadOnlyList<object?>> rows = [.. worksheet.IterRows(firstRow + offset, null).Select(row => (IReadOnlyList<object?>)[.. row.Select(cell => Normalise(cell, worksheet.Styles))])];
-        return (worksheet.Title, AgateTable.Create(rows, columnNames, options.PossibleTypes, options.Warnings, TableLocation));
+        return (worksheet.Title, AgateTable.Create(rows, columnNames, new AgateTypeTester(types: options.PossibleTypes), options.Warnings, TableLocation, In2csvValueStr.Cast));
     }
 
     /// <summary>A chartsheet or a missing active sheet has none of a worksheet's attributes.</summary>
@@ -85,7 +87,7 @@ internal static class XlsxTableReader
 
     /// <summary>Lines 95-98: the header row's values, None or <c>str(value)</c>.</summary>
     private static List<object?> ColumnNames(XlsxWorksheet worksheet, int row) =>
-        [.. worksheet.IterRows(row, row).SelectMany(cells => cells).Select(cell => cell?.Value is null ? null : (object)AgateValueCast.Str(cell.Value))];
+        [.. worksheet.IterRows(row, row).SelectMany(cells => cells).Select(cell => cell?.Value is null ? null : (object)In2csvValueStr.Str(cell.Value))];
 
     /// <summary>
     /// Lines 106-117: a datetime on 1904-01-01 whose format has no <c>d</c> or <c>y</c> is a time, one at midnight a

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Agate.Types.Inference;
 using Snip.Csvkit.Agate.Types.Values;
 using Snip.Csvkit.Arguments.Common;
@@ -20,7 +21,7 @@ namespace Snip.Csvkit.In2csv;
 /// <param name="streams">The run's streams.</param>
 internal sealed class In2csvBinaryConversion(CommonArguments values, In2csvStreams streams)
 {
-    private static readonly AgateWarningLocation DbfTableLocation = new("agatedbf/table.py", 22, "table = agate.Table(dbf.records, column_names=dbf.field_names)");
+    private static readonly AgateWarningSite DbfTableLocation = new("agatedbf/table.py", 22, "table = agate.Table(dbf.records, column_names=dbf.field_names)");
 
     private readonly AgateWarnings warnings = new(streams.Error, CommonArguments.IsTrue(values.GetAttributeOrNone("no_header_row")));
     private byte[]? standardInput;
@@ -65,7 +66,7 @@ internal sealed class In2csvBinaryConversion(CommonArguments values, In2csvStrea
         Func<string, Stream> openFile = streams.Environment.OpenFile;
         DbfTable table = DbfTable.Read(path, In2csvFiles.ReadAllBytes(path, openFile), memoPath => In2csvFiles.ReadIfPresent(memoPath, openFile));
         IReadOnlyList<AgateDataType> types = CsvkitColumnTypes.Get(new CsvkitTypeArguments(), streams.TimeProvider).PossibleTypes;
-        AgateTable.Create(table.Records, [.. table.FieldNames], types, warnings, DbfTableLocation).WriteCsv(streams.Output, lineNumbers);
+        AgateTable.Create(table.Records, [.. table.FieldNames], new AgateTypeTester(types: types), warnings, DbfTableLocation, In2csvValueStr.Cast).WriteCsv(streams.Output, lineNumbers);
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.In2csv.Excel;
 using Snip.Csvkit.In2csv.Table;
 
@@ -15,7 +16,7 @@ public sealed class XlsxWorksheetTests
     }
 
     private static string Render(IEnumerable<XlsxCell?[]> rows) =>
-        string.Join("|", rows.Select(row => string.Join(",", row.Select(cell => cell is null ? "." : AgateValueCast.Str(cell.Value)))));
+        string.Join("|", rows.Select(row => string.Join(",", row.Select(cell => cell is null ? "." : In2csvValueStr.Str(cell.Value)))));
 
     [TestMethod]
     [DataRow(null, null, null, DisplayName = "No dimension")]

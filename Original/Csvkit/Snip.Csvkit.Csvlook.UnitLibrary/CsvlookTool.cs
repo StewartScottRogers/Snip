@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Agate.Types.Inference;
 using Snip.Csvkit.Arguments.Common;
 using Snip.Csvkit.Arguments.Input;
@@ -96,15 +97,16 @@ public static class CsvlookTool
 
         string numberTruncation = CommonArguments.IsTrue(values.GetAttribute("no_number_ellipsis")) ? string.Empty : AgateTablePrinter.NumberTruncation;
         BigInteger sniffLimit = (BigInteger)values.GetAttribute("sniff_limit")!;
-        AgateCsvTableOptions options = new(
-            (BigInteger)values.GetAttribute("skip_lines")!,
-            sniffLimit == BigInteger.MinusOne ? null : sniffLimit,
-            values.GetAttribute("max_rows") as BigInteger?,
-            CsvkitColumnTypes.Get(TypeArguments(values), timeProvider),
-            CommonArguments.IsTrue(values.GetAttribute("line_numbers")),
-            readerArguments);
-        bool noHeaderRow = CommonArguments.IsTrue(values.GetAttribute("no_header_row"));
-        AgateTable table = AgateCsvTable.Read([.. inputFile.Lines], inputFile.IsStandardInput, options, warning => streams.Error.Write(warning.Format()), !noHeaderRow);
+        AgateCsvTableOptions options = readerArguments.ToTableOptions() with
+        {
+            SkipLines = (BigInteger)values.GetAttribute("skip_lines")!,
+            SniffLimit = sniffLimit == BigInteger.MinusOne ? null : sniffLimit,
+            RowLimit = values.GetAttribute("max_rows") as BigInteger?,
+            LineNumbers = CommonArguments.IsTrue(values.GetAttribute("line_numbers")),
+        };
+        AgateTypeTester tester = CsvkitColumnTypes.Get(TypeArguments(values), timeProvider);
+        AgateWarnings warnings = new(streams.Error, CommonArguments.IsTrue(values.GetAttribute("no_header_row")));
+        AgateTable table = AgateCsvTableReader.Read(AgateCsvInput.FromLines([.. inputFile.Lines], inputFile.IsStandardInput), options, tester, warnings);
         AgateTablePrintLimits limits = new(
             Limit(values.GetAttribute("max_rows")),
             Limit(values.GetAttribute("max_columns")),
