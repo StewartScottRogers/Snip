@@ -8,7 +8,7 @@ depends-on: [BL-394, BL-350]
 touches: [Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Output, Original/Fzf/Snip.Fzf.Terminal.UnitTests/Output]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-351 — Add the frame writer: ScreenFrame differences to terminal bytes
 
@@ -36,3 +36,4 @@ BCL survey: `System.Text.Rune`, `System.Globalization.StringInfo` (grapheme clus
 
 - 2026-12-18: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 4f70ab14 ec02969f 3f985e1c.
+- 2026-12-18: Doing -> Done. FzfFrameWriter turns ScreenFrame differences into synchronized terminal bytes that AnsiScreen replays back to each frame
