@@ -17,12 +17,18 @@ public static class OklabGradient
     private static readonly FrozenDictionary<string, (double Red, double Green, double Blue)> NamedColours =
         new Dictionary<string, (double Red, double Green, double Blue)>(StringComparer.Ordinal)
         {
-            ["31"] = (1, 0, 0), ["91"] = (1, 0, 0),
-            ["32"] = (0, 1, 0), ["92"] = (0, 1, 0),
-            ["33"] = (1, 1, 0), ["93"] = (1, 1, 0),
-            ["34"] = (0, 0, 1), ["94"] = (0, 0, 1),
-            ["35"] = (0.5, 0, 0.5), ["95"] = (0.5, 0, 0.5),
-            ["36"] = (0, 1, 1), ["96"] = (0, 1, 1),
+            ["31"] = (1, 0, 0),
+            ["91"] = (1, 0, 0),
+            ["32"] = (0, 1, 0),
+            ["92"] = (0, 1, 0),
+            ["33"] = (1, 1, 0),
+            ["93"] = (1, 1, 0),
+            ["34"] = (0, 0, 1),
+            ["94"] = (0, 0, 1),
+            ["35"] = (0.5, 0, 0.5),
+            ["95"] = (0.5, 0, 0.5),
+            ["36"] = (0, 1, 1),
+            ["96"] = (0, 1, 1),
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>Returns <paramref name="style"/> with its foreground replaced by the shaded 24-bit colour; a style with no foreground is returned as it is.</summary>
