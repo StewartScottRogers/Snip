@@ -28,6 +28,10 @@ internal sealed partial class DslCompiler
         ["PrintnStatement"] = node => this.CompilePrint(node, string.Empty, toStandardError: false),
         ["EprintStatement"] = node => this.CompilePrint(node, "\n", toStandardError: true),
         ["EprintnStatement"] = node => this.CompilePrint(node, string.Empty, toStandardError: true),
+        ["EmitStatement"] = node => this.CompileEmitX(node, isEmitP: false),
+        ["EmitPStatement"] = node => this.CompileEmitX(node, isEmitP: true),
+        ["EmitFStatement"] = this.CompileEmitf,
+        ["Emit1Statement"] = this.CompileEmit1,
     };
 
     private DslExecutable CompileAssignment(DslNode node) =>

@@ -15,7 +15,10 @@ of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst
   family: expressions, calls, statements, loops, assignables), literal parsing.
 - `Runtime/`: what a running program touches: `DslState`, `DslLocalStack`, `DslTypeGate`,
   `DslIndexing` (Go's `PutIndexed`/`RemoveIndexed`), `DslCollectionAccess`, the assignables,
-  user functions and subroutines, loops.
+  user functions and subroutines, loops. `DslEmitStatement` runs `emit`/`emitp` (Go's
+  `emit_emitp.go`, quirks kept: `emit @a, $b` is lashed, indexed `emit` past the first name goes
+  on as `emitp`); `DslCompiler.Emit` compiles the emit family. Emitted records go to
+  `DslState.EmitRecord`, the verb's sink, ahead of the current record.
 
 ## Rules
 - Compile to delegates (`DslEvaluable`, `DslExecutable`) through dictionaries keyed by node
@@ -29,7 +32,7 @@ of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst
 - Built-in functions come from `Snip.Miller.Dsl.Functions`; this library only skips evaluation
   for the short-circuit operators and keeps `=~` captures.
 - Not yet ported, and answered with `mlr: the DSL's <node> is not yet ported to snip.` or
-  `option "-w" is not yet ported to snip`: emit statements, tee/dump/edump, print redirects,
+  `option "-w" is not yet ported to snip`: tee/dump/edump, print and emit redirects,
   function literals, `-w -W -z`, main-flag passthrough, and the `at DSL expression line L column C`
   suffix of condition errors (the parser keeps no token positions). Each has a Backlog task.
 - Every message and output is measured from the pinned mlr 6.24.0; the measured tests run whole

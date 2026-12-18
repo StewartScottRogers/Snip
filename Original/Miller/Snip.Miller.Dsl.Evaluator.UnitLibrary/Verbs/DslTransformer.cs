@@ -24,6 +24,7 @@ internal sealed class DslTransformer(DslProgram program, DslState state, DslProg
         ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(sink);
+        state.RecordSink = sink;
         Run(() =>
         {
             if (!this.executedBeginBlocks)
@@ -46,6 +47,8 @@ internal sealed class DslTransformer(DslProgram program, DslState state, DslProg
     public void EndOfStream(RecordContext context, IRecordSink sink)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(sink);
+        state.RecordSink = sink;
         Run(() =>
         {
             state.Update(null, context);

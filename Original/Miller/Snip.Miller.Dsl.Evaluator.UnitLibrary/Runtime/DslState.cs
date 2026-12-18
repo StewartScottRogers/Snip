@@ -42,6 +42,16 @@ internal sealed class DslState
     /// </summary>
     public MillerValue FilterCondition { get; set; } = MillerValue.Null;
 
+    /// <summary>
+    /// Gets or sets where <c>emit</c> statements send their records: the verb's output, ahead of the
+    /// current record. The transformer sets it before running any block.
+    /// </summary>
+    public IRecordSink? RecordSink { get; set; }
+
+    /// <summary>Sends a record an <c>emit</c> statement made into the record stream.</summary>
+    /// <param name="record">The record.</param>
+    public void EmitRecord(MillerMap record) => this.RecordSink!.Emit(record);
+
     /// <summary>Moves to a record (or to none, for <c>begin</c> and <c>end</c>), clearing the current captures.</summary>
     /// <param name="record">The record, or <see langword="null"/>.</param>
     /// <param name="context">The record's or the stream's context.</param>
