@@ -1,5 +1,5 @@
 ---
-id: BL-304
+id: BL-306
 title: Give jq's $__loc__ the module file's path inside an imported or included module
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-304 — Give jq's $__loc__ the module file's path inside an imported or included module
+# BL-306 — Give jq's $__loc__ the module file's path inside an imported or included module
 
 ## Goal
 
