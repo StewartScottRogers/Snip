@@ -32,3 +32,5 @@ BCL survey: no I/O in this task; child processes only through `IFzfProcessRunner
 ## Log
 
 - 2026-12-18: Created.
+
+- Coordinator: BL-371 already registered `backward-subword`, `forward-subword`, `kill-subword`, `backward-kill-subword`, `line-discard` and `word-rubout` in `Editing/`. Do not register them again: the registry throws on a duplicate name.
