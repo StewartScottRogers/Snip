@@ -340,10 +340,10 @@ public sealed class JqDifferentialTests
             "-c",
             "1425599621, 1436000000 | localtime, strflocaltime(\"%H %Z %z\"), (localtime | mktime), (gmtime | strftime(\"%z %Z\")), (localtime | todate)");
 
-    // jq-windows's C runtime reads TZ (EST5EDT gives 18 EST); snip reads the system zone (BL-394).
+    // jq-windows's C runtime reads TZ (EST5EDT gives 18 EST); snip reads the system zone (BL-396).
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
-    [Ignore("snip json differs from jq: TZ is not read on Windows (BL-394)")]
+    [Ignore("snip json differs from jq: TZ is not read on Windows (BL-396)")]
     public async Task DateBuiltins_InTheZoneTzNames_MatchesJqOnWindows() =>
         await AssertMatchesJqAsync(
             new JqRun { Environment = { ["TZ"] = "EST5EDT" } },
