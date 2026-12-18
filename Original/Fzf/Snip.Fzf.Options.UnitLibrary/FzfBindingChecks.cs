@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Text;
 using System.Text.RegularExpressions;
+using Snip.Fzf.Options.Typed.Binding;
 
 namespace Snip.Fzf.Options;
 
@@ -58,9 +59,20 @@ internal static class FzfBindingChecks
     /// <summary>Checks a <c>--bind</c> expression as fzf's <c>parseKeymap</c> does and gives it back unchanged.</summary>
     public static string CheckBinding(string value)
     {
+        ParseBinding(value);
+        return value;
+    }
+
+    /// <summary>
+    /// Parses a <c>--bind</c> expression as fzf's <c>parseKeymap</c> does, giving each key name it binds with its
+    /// action list, in order; a key named before a later key's <c>:</c> (<c>alt-j,alt-k:down</c>) gets that list too.
+    /// </summary>
+    public static IReadOnlyList<FzfBindingEntry> ParseBinding(string value)
+    {
         string masked = MaskActionContents(value);
         int index = 0;
         List<string> pendingKeys = [];
+        List<FzfBindingEntry> entries = [];
         foreach (string maskedPair in masked.Split(','))
         {
             string originalPair = value.Substring(index, maskedPair.Length);
@@ -74,20 +86,13 @@ internal static class FzfBindingChecks
             pendingKeys.Add(pair[0]);
             if (pair.Length == 2)
             {
-                CheckKeyActions(pendingKeys, pair[1], originalPair[(pair[0].Length + 1)..]);
+                string originalActions = originalPair[(pair[0].Length + 1)..];
+                entries.AddRange(pendingKeys.Select(keyName => ParseActionList(keyName, pair[1], originalActions)).ToList());
                 pendingKeys.Clear();
             }
         }
 
-        return pendingKeys.Count == 0 ? value : throw new FzfOptionsException($"bind action not specified: {string.Join(", ", pendingKeys)}");
-    }
-
-    private static void CheckKeyActions(IEnumerable<string> keyNames, string maskedActions, string originalActions)
-    {
-        foreach (string keyName in keyNames)
-        {
-            CheckActionList(maskedActions, originalActions, IsPrintableKeyName(keyName));
-        }
+        return pendingKeys.Count == 0 ? entries : throw new FzfOptionsException($"bind action not specified: {string.Join(", ", pendingKeys)}");
     }
 
     /// <summary>Whether a masked key name is a printable character: an escaped <c>:</c>, <c>,</c> or <c>+</c>, or a key fzf reads as one.</summary>
@@ -152,42 +157,52 @@ internal static class FzfBindingChecks
         .Replace("+:", $"{FzfKeyNames.EscapedPlus}:", StringComparison.Ordinal);
 
     /// <summary>
-    /// Checks each action of a <c>+</c>-separated list. fzf joins an action whose <c>:</c> argument runs past a
-    /// <c>+</c> to the next one, but masking leaves no <c>+</c> after such an argument, so each part is one action.
+    /// Parses each action of a <c>+</c>-separated list given to <paramref name="keyName"/>. fzf joins an action
+    /// whose <c>:</c> argument runs past a <c>+</c> to the next one, but masking leaves no <c>+</c> after such an
+    /// argument, so each part is one action. An empty first part keeps the key's earlier actions.
     /// </summary>
-    private static void CheckActionList(string masked, string original, bool putAllowed)
+    private static FzfBindingEntry ParseActionList(string keyName, string masked, string original)
     {
+        bool putAllowed = IsPrintableKeyName(keyName);
         string[] maskedSpecs = masked.Split('+');
-        int index = 0;
-        for (int i = 0; i < maskedSpecs.Length; i++)
+        bool keepsEarlierActions = maskedSpecs[0].Length == 0;
+        List<FzfBoundAction> actions = [];
+        int index = maskedSpecs[0].Length + 1;
+        if (!keepsEarlierActions)
         {
-            CheckAction(original.Substring(index, maskedSpecs[i].Length), i, putAllowed);
-            index += maskedSpecs[i].Length + 1;
+            actions.Add(ParseAction(original[..maskedSpecs[0].Length], putAllowed));
         }
+
+        foreach (string maskedSpec in maskedSpecs.Skip(1))
+        {
+            actions.Add(ParseAction(original.Substring(index, maskedSpec.Length), putAllowed));
+            index += maskedSpec.Length + 1;
+        }
+
+        return new FzfBindingEntry(keyName, keepsEarlierActions, actions);
     }
 
-    private static void CheckAction(string spec, int position, bool putAllowed)
+    private static FzfBoundAction ParseAction(string spec, bool putAllowed)
     {
         string lower = spec.ToLowerInvariant();
-        if (IsActionWithoutArgument(lower, position))
+        if (PlainActions.Contains(lower))
         {
-            return;
+            return new FzfBoundAction(lower, null, FzfActionArgumentForm.None);
         }
 
         if (lower == "put")
         {
             CheckPut(putAllowed);
-            return;
+            return new FzfBoundAction(lower, null, FzfActionArgumentForm.None);
         }
 
         string name = ArgumentActionName(lower) ?? throw new FzfOptionsException($"unknown action: {spec}");
         int offset = name.Length;
-        string argument = spec[offset] == ':' ? spec[(offset + 1)..] : spec[(offset + 1)..^1];
+        bool colon = spec[offset] == ':';
+        string argument = colon ? spec[(offset + 1)..] : spec[(offset + 1)..^1];
         CheckActionArgument(name, spec[..offset], argument);
+        return new FzfBoundAction(name, argument, colon ? FzfActionArgumentForm.Colon : FzfActionArgumentForm.Delimited);
     }
-
-    /// <summary>Whether an action takes no argument; an empty first action keeps the key's earlier actions.</summary>
-    private static bool IsActionWithoutArgument(string lower, int position) => PlainActions.Contains(lower) || (position == 0 && lower.Length == 0);
 
     private static void CheckPut(bool putAllowed)
     {

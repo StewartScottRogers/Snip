@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Snip.Fzf.Options.Typed.Binding;
 
 namespace Snip.Fzf.Options;
 
@@ -95,7 +96,8 @@ internal static class FzfKeyNames
     private static bool IsControlLetter(string lower, string prefix) =>
         lower.Length == prefix.Length + 1 && lower.StartsWith(prefix, StringComparison.Ordinal) && char.IsAsciiLetterLower(lower[^1]);
 
-    private static void CheckEveryInterval(string seconds)
+    /// <summary>fzf's interval for <c>every(N)</c> in whole milliseconds, at least 10, as its <c>parseEveryEvent</c> rounds it.</summary>
+    private static double CheckEveryInterval(string seconds)
     {
         bool parsed = double.TryParse(seconds.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double value);
         if (!parsed || !double.IsFinite(value) || value <= 0)
@@ -103,10 +105,100 @@ internal static class FzfKeyNames
             throw new FzfOptionsException("every() requires a positive number of seconds");
         }
 
-        if (Math.Round(Math.Max(value, 0.01) * 1000, MidpointRounding.AwayFromZero) > int.MaxValue)
+        double milliseconds = Math.Round(Math.Max(value, 0.01) * 1000, MidpointRounding.AwayFromZero);
+        return milliseconds > int.MaxValue ? throw new FzfOptionsException("every() interval is too large") : milliseconds;
+    }
+
+    /// <summary>
+    /// The trigger a key name fzf has checked stands for, as fzf's <c>parseKeyChords</c> turns it into an event:
+    /// names of one event give one trigger. <paramref name="isWindows"/> says whether <c>ctrl-h</c> and
+    /// <c>ctrl-alt-h</c> are keys of their own, as on Windows, or <c>ctrl-backspace</c> and <c>ctrl-alt-backspace</c>.
+    /// </summary>
+    public static FzfBindingTrigger Trigger(string key, bool isWindows)
+    {
+        string unescaped = key.Replace(EscapedColon, ':').Replace(EscapedComma, ',').Replace(EscapedPlus, '+');
+        string lower = unescaped.ToLowerInvariant();
+        if (EventNames.Contains(lower))
         {
-            throw new FzfOptionsException("every() interval is too large");
+            return FzfBindingTrigger.Event(lower);
         }
+
+        if (lower.StartsWith("every(", StringComparison.Ordinal) && lower.EndsWith(')'))
+        {
+            return FzfBindingTrigger.Every(TimeSpan.FromMilliseconds(CheckEveryInterval(unescaped[6..^1])));
+        }
+
+        return FzfBindingTrigger.Key(Named.Contains(lower) ? NamedKeySpellings.GetValueOrDefault(lower, lower) : PatternKeySpelling(unescaped, lower, isWindows));
+    }
+
+    /// <summary>The one spelling of a key fzf reads by pattern: <c>ctrl-</c> or <c>ctrl-alt-</c> a letter, <c>alt-</c> a character, <c>f1</c> to <c>f9</c>, or one character.</summary>
+    private static string PatternKeySpelling(string key, string lower, bool isWindows)
+    {
+        if (IsControlLetter(lower, "ctrl-alt-") || IsControlLetter(lower, "ctrl-"))
+        {
+            return ControlLetterSpelling(lower, isWindows);
+        }
+
+        if (IsFunctionKey(key, lower))
+        {
+            return lower;
+        }
+
+        return lower.StartsWith("alt-", StringComparison.Ordinal) ? "alt-" + CharacterSpelling(key[4..]) : CharacterSpelling(key);
+    }
+
+    /// <summary>
+    /// The one spelling of <c>ctrl-</c> or <c>ctrl-alt-</c> a letter: <c>ctrl-i</c> is <c>tab</c>, <c>ctrl-m</c> is
+    /// <c>enter</c>, and off Windows <c>ctrl-h</c> and <c>ctrl-alt-h</c> are <c>ctrl-backspace</c> and <c>ctrl-alt-backspace</c>.
+    /// </summary>
+    private static string ControlLetterSpelling(string lower, bool isWindows) =>
+        !isWindows && lower[^1] == 'h' ? lower[..^1] + "backspace" : ControlLetterSpellings.GetValueOrDefault(lower, lower);
+
+    /// <summary>A character key as written, except the space bar, which is <c>space</c>.</summary>
+    private static string CharacterSpelling(string character) => character == " " ? "space" : character;
+
+    /// <summary>The finder's own events, which <c>--bind</c> takes as triggers beside keys.</summary>
+    private static readonly FrozenSet<string> EventNames = new[]
+    {
+        "change", "backward-eof", "start", "load", "focus", "result", "result-final", "resize", "one", "zero", "jump",
+        "jump-cancel", "click-header", "click-footer", "multi",
+    }.ToFrozenSet(StringComparer.Ordinal);
+
+    /// <summary><c>ctrl-</c> letters that are another key's code: <c>ctrl-i</c> is <c>tab</c> and <c>ctrl-m</c> is <c>enter</c>.</summary>
+    private static readonly FrozenDictionary<string, string> ControlLetterSpellings = new Dictionary<string, string>
+    {
+        ["ctrl-i"] = "tab",
+        ["ctrl-m"] = "enter",
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>Each named key fzf reads as the same event as another name, with that event's one spelling.</summary>
+    private static readonly FrozenDictionary<string, string> NamedKeySpellings = new Dictionary<string, string>
+    {
+        ["return"] = "enter",
+        ["bspace"] = "backspace",
+        ["bs"] = "backspace",
+        ["ctrl-6"] = "ctrl-^",
+        ["ctrl-_"] = "ctrl-/",
+        ["alt-enter"] = "ctrl-alt-m",
+        ["alt-return"] = "ctrl-alt-m",
+        ["alt-bs"] = "alt-backspace",
+        ["alt-bspace"] = "alt-backspace",
+        ["ctrl-bs"] = "ctrl-backspace",
+        ["ctrl-bspace"] = "ctrl-backspace",
+        ["ctrl-alt-bs"] = "ctrl-alt-backspace",
+        ["ctrl-alt-bspace"] = "ctrl-alt-backspace",
+        ["btab"] = "shift-tab",
+        ["del"] = "delete",
+        ["pgup"] = "page-up",
+        ["pgdn"] = "page-down",
+    }.Concat(SwappedModifierSpellings()).ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary><c>shift-alt-</c>, <c>alt-ctrl-</c> and <c>shift-ctrl-</c> movement keys, spelled <c>alt-shift-</c>, <c>ctrl-alt-</c> and <c>ctrl-shift-</c>.</summary>
+    private static IEnumerable<KeyValuePair<string, string>> SwappedModifierSpellings()
+    {
+        string[] movements = ["up", "down", "left", "right", "home", "end", "delete", "page-up", "page-down"];
+        (string Swapped, string Spelling)[] pairs = [("shift-alt", "alt-shift"), ("alt-ctrl", "ctrl-alt"), ("shift-ctrl", "ctrl-shift")];
+        return movements.SelectMany(movement => pairs.Select(pair => KeyValuePair.Create($"{pair.Swapped}-{movement}", $"{pair.Spelling}-{movement}")));
     }
 
     private static bool IsGraphic(Rune rune) => Rune.GetUnicodeCategory(rune) is not (UnicodeCategory.Control or UnicodeCategory.Format
