@@ -33,3 +33,4 @@ BCL survey: System.Text (StringBuilder, Rune), System.Globalization, System.Coll
 ## Log
 
 - 2026-12-18: Created (BL-158).
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 8ed0c191 2554057f f8e0fa2e.
