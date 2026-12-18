@@ -12,4 +12,8 @@
     <ProjectReference Include="..\Snip.Jq.Options.UnitLibrary\Snip.Jq.Options.UnitLibrary.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Measured\*.txt" LogicalName="Measured.%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>
