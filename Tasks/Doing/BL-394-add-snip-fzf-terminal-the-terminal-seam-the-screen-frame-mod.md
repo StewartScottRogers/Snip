@@ -34,3 +34,4 @@ BCL survey: `System.Text.Rune`, `System.Globalization.StringInfo` (grapheme clus
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: e3c1252e 36f0d581 41a7334e 3f985e1c.
