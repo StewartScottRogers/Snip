@@ -1,5 +1,5 @@
 ---
-id: BL-411
+id: BL-413
 title: Truncate fzf's query to 1000 runes after each round in Snip.Fzf.Finder
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-411 — Truncate fzf's query to 1000 runes after each round in Snip.Fzf.Finder
+# BL-413 — Truncate fzf's query to 1000 runes after each round in Snip.Fzf.Finder
 
 ## Goal
 
