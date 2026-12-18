@@ -32,3 +32,4 @@ Model on Conformance/Fd/Snip.Conformance.Fd.IntegrationTests and the harness in 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: c645ea70 c520789c c43e016b afa6a2f6.
