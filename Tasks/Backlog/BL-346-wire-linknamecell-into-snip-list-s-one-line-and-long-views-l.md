@@ -1,5 +1,5 @@
 ---
-id: BL-343
+id: BL-346
 title: Wire LinkNameCell into snip list's one-line and long views (link -> target)
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-343 — Wire LinkNameCell into snip list's one-line and long views (link -> target)
+# BL-346 — Wire LinkNameCell into snip list's one-line and long views (link -> target)
 
 ## Goal
 
@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-BL-165 (ADR-0157) built `LinkNameCell`, `LinkTarget`, `LinkStyles` and `LinkTargetPath` in `Original/Eza/Snip.Eza.Render.UnitLibrary/Names/Links/` from measurements of the pinned binary on Linux (WSL) and Windows, but nothing calls them yet: the one-line and long views still print a link's name alone. The caller must read the link's stored target (readlink), resolve it through any chain to its final kind (a missing target or a loop is broken), pass `LinkStyles.FromTheme`/`LinkStyles.Plain`, the target's `EzaTheme.FileNameStyle` (or `mp` for a mount point) and `LinkPathFlavour.Windows` or `Unix` by platform. The grid and grid-details views show no target (they mark the link `@` under -F); there eza paints a broken link's own name in `or`, not `ln`. eza is EUPL-1.2: measure the binary, never read its source.
+BL-165 (ADR-0159) built `LinkNameCell`, `LinkTarget`, `LinkStyles` and `LinkTargetPath` in `Original/Eza/Snip.Eza.Render.UnitLibrary/Names/Links/` from measurements of the pinned binary on Linux (WSL) and Windows, but nothing calls them yet: the one-line and long views still print a link's name alone. The caller must read the link's stored target (readlink), resolve it through any chain to its final kind (a missing target or a loop is broken), pass `LinkStyles.FromTheme`/`LinkStyles.Plain`, the target's `EzaTheme.FileNameStyle` (or `mp` for a mount point) and `LinkPathFlavour.Windows` or `Unix` by platform. The grid and grid-details views show no target (they mark the link `@` under -F); there eza paints a broken link's own name in `or`, not `ln`. eza is EUPL-1.2: measure the binary, never read its source.
 
 ## Acceptance criteria
 

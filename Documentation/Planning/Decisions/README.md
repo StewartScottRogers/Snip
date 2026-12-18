@@ -167,4 +167,4 @@ as one line.
 | [0156](ADR-0156-gdu-show-symlink-target-keeps-each-listed-links-own-text.md) | gdu's --show-symlink-target keeps each listed link's own text | Accepted | 2026-12-18 |
 | [0157](ADR-0157-csvsql-create-table-dialects-register-as-parts-of-one-partial-registry.md) | csvsql's CREATE TABLE dialects register themselves as parts of one partial registry | Accepted | 2026-12-18 |
 | [0158](ADR-0158-fzf-shell-integration-options-print-fzfs-scripts-verbatim.md) | snip fuzzy --bash, --zsh, --fish and --nushell print fzf's scripts verbatim | Accepted | 2026-12-18 |
-| [0157](ADR-0157-eza-symbolic-link-targets-are-split-and-painted-as-measured.md) | eza's symbolic link targets are split and painted as measured | Accepted | 2026-12-18 |
+| [0159](ADR-0159-eza-symbolic-link-targets-are-split-and-painted-as-measured.md) | eza's symbolic link targets are split and painted as measured | Accepted | 2026-12-18 |

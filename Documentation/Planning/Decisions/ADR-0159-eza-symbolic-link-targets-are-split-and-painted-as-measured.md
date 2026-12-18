@@ -1,4 +1,4 @@
-# ADR-0157: eza's symbolic link targets are split and painted as measured
+# ADR-0159: eza's symbolic link targets are split and painted as measured
 
 - Status: Accepted
 - Date: 2026-12-18

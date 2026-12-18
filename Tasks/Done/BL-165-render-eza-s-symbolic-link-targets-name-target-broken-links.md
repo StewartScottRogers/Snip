@@ -27,7 +27,7 @@ Found by BL-122 (ADR-0071). eza is EUPL-1.2: measure the pinned binary only, nev
 
 ## Notes
 
-- Measured eza 0.23.5 on Windows x64 and on the Linux x86_64 release under WSL (fixture script `bl165-linux*.sh`), with `--color=always` and `EZA_COLORS` overrides naming `xx` (arrow), `or` (broken arrow), `lp` (target directory) and `or`+`bO` (broken target). Recorded in ADR-0157 (a new ADR file and one README row, outside `touches` but overlapping no task).
+- Measured eza 0.23.5 on Windows x64 and on the Linux x86_64 release under WSL (fixture script `bl165-linux*.sh`), with `--color=always` and `EZA_COLORS` overrides naming `xx` (arrow), `or` (broken arrow), `lp` (target directory) and `or`+`bO` (broken target). Recorded in ADR-0159 (a new ADR file and one README row, outside `touches` but overlapping no task).
 - Added `Names/Links/`: `LinkNameCell` (the cell), `LinkTarget`, `LinkStyles` (from the theme), `LinkTargetPath` and `LinkTargetParts` (Rust-like split of the stored target: `sub//./s2///in.txt` prints `sub//./s2/` + `in.txt`, `/home` one separator, `C:\Windows` two), `LinkPathFlavour` (Unix or Windows rules, so both platforms' answers are pinned without OS conditions).
 - Not wired into the one-line and long layouts yet: the caller (`EntryListRenderer`/`EzaCommand`, with the link reading in Snip.Eza.Metadata) still has to pass a `LinkTarget`. Seen while measuring: the grid paints a broken link's own name in `or`, not `ln`.
 
