@@ -30,6 +30,8 @@ Source: sqlite.org lang_select (column naming under 'The result set column names
 
 ## Notes
 
+- 2026-12-18 (coordinator): BL-340 parses a NATURAL join that also has ON or USING; SQLite rejects it after parsing, so this executor must raise SQLite's error for it (measure the text on the pinned 3.50.4 shell). Implement `ISqlEvaluationScope` from BL-342 (`Evaluation/README.md`). BL-340 also stores `(t JOIN u) AS x` as `(SELECT * FROM join) AS x`; SQLite resolves `x.b` and `t.b` but not `x.*` — decide and measure.
+
 BCL survey: System.Text, System.Globalization, System.Collections.Generic cover it; no SQL package exists or may be added, so behaviour is hand-built from sqlite.org's documentation. LINQ over lists is fine for scans; no index structures are needed, tables are small.
 
 ## Log
