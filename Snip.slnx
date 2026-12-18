@@ -236,6 +236,7 @@
     <Project Path="Original/Ripgrep/Snip.Ripgrep.Options.UnitTests/Snip.Ripgrep.Options.UnitTests.csproj" />
     <Project Path="Original/Ripgrep/Snip.Ripgrep.Printer.UnitLibrary/Snip.Ripgrep.Printer.UnitLibrary.csproj" />
     <Project Path="Original/Ripgrep/Snip.Ripgrep.Printer.UnitTests/Snip.Ripgrep.Printer.UnitTests.csproj" />
+    <Project Path="Original/Ripgrep/Snip.Ripgrep.Searcher.IntegrationTests/Snip.Ripgrep.Searcher.IntegrationTests.csproj" />
     <Project Path="Original/Ripgrep/Snip.Ripgrep.Searcher.UnitLibrary/Snip.Ripgrep.Searcher.UnitLibrary.csproj" />
     <Project Path="Original/Ripgrep/Snip.Ripgrep.Searcher.UnitTests/Snip.Ripgrep.Searcher.UnitTests.csproj" />
     <Project Path="Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Snip.Ripgrep.UnitLibrary.csproj" />
