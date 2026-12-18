@@ -1,6 +1,7 @@
 using Snip.Jq.Evaluator.Catalogue;
 using Snip.Jq.Evaluator.Engine;
 using Snip.Jq.Json.Values;
+using Snip.Jq.Parser.Syntax;
 
 namespace Snip.Jq.Evaluator.UnitTests.Engine;
 
@@ -87,7 +88,11 @@ public sealed class JqCompilerTests
     [TestMethod]
     public void AConstructNotYetPortedRaisesAnError()
     {
-        Assert.AreEqual(": (= (index . \"a\") 1) is not yet ported to snip json", JqProgramRunner.Run(".a = 1", "{}"));
+        JqInterpreter interpreter = new(new JqBuiltinCatalogue(), new JqRunContext());
+
+        JqError error = Assert.ThrowsExactly<JqError>(() => interpreter.Evaluate(new JqStringText("x"), JqValue.Null, JqScope.Empty).ToList());
+
+        StringAssert.EndsWith(error.Message, " is not yet ported to snip json");
     }
 
     [TestMethod]

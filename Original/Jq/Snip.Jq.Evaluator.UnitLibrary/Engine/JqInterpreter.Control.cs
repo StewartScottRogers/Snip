@@ -25,9 +25,15 @@ internal sealed partial class JqInterpreter
 
     private IEnumerable<JqValue> EvaluateLabel(JqLabel node, JqValue input, JqScope scope)
     {
-        JqValue token = new Json.Values.JqObject([new("__jq", new JqNumber(nextLabel++))]);
+        JqValue token = NewLabelToken();
         return JqGenerators.UntilBreak(Evaluate(node.Body, input, scope.WithLabel(node.Name, token)), token);
     }
+
+    /// <summary>
+    /// Gets the error value the <c>break</c> of a newly entered <c>label</c> raises, <c>{"__jq": n}</c> for the next
+    /// run-time number n, shared with path tracking so no two labels' tokens are equal.
+    /// </summary>
+    public JqValue NewLabelToken() => new Json.Values.JqObject([new("__jq", new JqNumber(nextLabel++))]);
 
     private IEnumerable<JqValue> EvaluateBind(JqBind node, JqValue input, JqScope scope)
     {

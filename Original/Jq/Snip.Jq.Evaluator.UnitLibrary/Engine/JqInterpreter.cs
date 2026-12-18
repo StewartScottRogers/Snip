@@ -1,4 +1,5 @@
 using Snip.Jq.Evaluator.Catalogue;
+using Snip.Jq.Evaluator.Paths;
 using Snip.Jq.Json.Values;
 using Snip.Jq.Parser.Syntax;
 
@@ -37,10 +38,12 @@ internal sealed partial class JqInterpreter
         [typeof(JqForeach)] = (interpreter, node, input, scope) => interpreter.EvaluateForeach((JqForeach)node, input, scope),
         [typeof(JqFunctionScope)] = (interpreter, node, input, scope) => interpreter.EvaluateFunctionScope((JqFunctionScope)node, input, scope),
         [typeof(JqCall)] = (interpreter, node, input, scope) => interpreter.EvaluateCall((JqCall)node, input, scope),
+        [typeof(JqAssignment)] = (interpreter, node, input, scope) => interpreter.paths.EvaluateAssignment((JqAssignment)node, input, scope),
     };
 
     private readonly JqBuiltinCatalogue catalogue;
     private readonly JqRunContext context;
+    private readonly JqPathEvaluator paths;
     private int nextLabel;
 
     /// <summary>
@@ -52,6 +55,7 @@ internal sealed partial class JqInterpreter
     {
         this.catalogue = catalogue;
         this.context = context;
+        paths = new JqPathEvaluator(this);
     }
 
     /// <summary>

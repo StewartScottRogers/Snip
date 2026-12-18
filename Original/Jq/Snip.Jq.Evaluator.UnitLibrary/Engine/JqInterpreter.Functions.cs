@@ -17,6 +17,8 @@ internal sealed partial class JqInterpreter
         [("error", 1)] = (interpreter, call, input, scope) => interpreter.Evaluate(call.Arguments[0], input, scope).Select<JqValue, JqValue>(message => throw new JqError(message)),
         [("input", 0)] = (interpreter, _, _, _) => [interpreter.ReadInput()],
         [("inputs", 0)] = (interpreter, _, _, _) => interpreter.ReadInputs(),
+        [("path", 1)] = (interpreter, call, input, scope) => interpreter.paths.EvaluatePath(call.Arguments[0], input, scope),
+        [("getpath", 1)] = (interpreter, call, input, scope) => interpreter.paths.EvaluateGetPath(call.Arguments[0], input, scope),
     };
 
     /// <summary>
@@ -60,14 +62,22 @@ internal sealed partial class JqInterpreter
 
     private IEnumerable<JqValue> Invoke(JqClosure closure, IReadOnlyList<JqNode> arguments, JqValue input, JqScope callerScope)
     {
+        return BindArguments(closure, arguments, input, callerScope).SelectMany(bound => Evaluate(closure.Body, input, bound));
+    }
+
+    /// <summary>
+    /// Gets the scopes a call to a jq function runs its body in: filter parameters bound to the arguments as closures
+    /// over the caller's scope, and one scope per combination of the value parameters' outputs.
+    /// </summary>
+    public IEnumerable<JqScope> BindArguments(JqClosure closure, IReadOnlyList<JqNode> arguments, JqValue input, JqScope callerScope)
+    {
         JqScope scope = closure.Scope;
         for (int index = 0; index < arguments.Count; index++)
         {
             scope = scope.WithFunction(closure.Parameters[index].Name, 0, new JqClosure([], arguments[index], callerScope));
         }
 
-        return BindValueParameters(closure, arguments, 0, input, callerScope, scope)
-            .SelectMany(bound => Evaluate(closure.Body, input, bound));
+        return BindValueParameters(closure, arguments, 0, input, callerScope, scope);
     }
 
     private IEnumerable<JqScope> BindValueParameters(JqClosure closure, IReadOnlyList<JqNode> arguments, int index, JqValue input, JqScope callerScope, JqScope scope)

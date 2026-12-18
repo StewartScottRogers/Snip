@@ -8,18 +8,18 @@ namespace Snip.Jq.Evaluator.Engine;
 internal static class JqGenerators
 {
     /// <summary>
-    /// Yields a generator's outputs until it raises a jq error, then the handler's outputs for that error, and stops.
+    /// Yields a generator's outputs (values, or values with their tracked paths) until it raises a jq error, then the handler's outputs for that error, and stops.
     /// Errors raised after an output is yielded, by whatever consumes it, are not caught.
     /// </summary>
-    public static IEnumerable<JqValue> Catching(IEnumerable<JqValue> source, Func<JqError, IEnumerable<JqValue>> handler)
+    public static IEnumerable<T> Catching<T>(IEnumerable<T> source, Func<JqError, IEnumerable<T>> handler)
     {
-        using IEnumerator<JqValue> outputs = source.GetEnumerator();
+        using IEnumerator<T> outputs = source.GetEnumerator();
         while (true)
         {
             (bool more, JqError? error) = Advance(outputs);
             if (error is not null)
             {
-                foreach (JqValue handled in handler(error))
+                foreach (T handled in handler(error))
                 {
                     yield return handled;
                 }
@@ -39,9 +39,9 @@ internal static class JqGenerators
     /// <summary>
     /// Yields a generator's outputs until it raises the given label's break error, then stops.
     /// </summary>
-    public static IEnumerable<JqValue> UntilBreak(IEnumerable<JqValue> source, JqValue token)
+    public static IEnumerable<T> UntilBreak<T>(IEnumerable<T> source, JqValue token)
     {
-        using IEnumerator<JqValue> outputs = source.GetEnumerator();
+        using IEnumerator<T> outputs = source.GetEnumerator();
         while (AdvanceUnlessBreak(outputs, token))
         {
             yield return outputs.Current;
@@ -75,7 +75,7 @@ internal static class JqGenerators
         }
     }
 
-    private static (bool More, JqError? Error) Advance(IEnumerator<JqValue> outputs)
+    private static (bool More, JqError? Error) Advance<T>(IEnumerator<T> outputs)
     {
         try
         {
@@ -87,7 +87,7 @@ internal static class JqGenerators
         }
     }
 
-    private static bool AdvanceUnlessBreak(IEnumerator<JqValue> outputs, JqValue token)
+    private static bool AdvanceUnlessBreak<T>(IEnumerator<T> outputs, JqValue token)
     {
         try
         {
