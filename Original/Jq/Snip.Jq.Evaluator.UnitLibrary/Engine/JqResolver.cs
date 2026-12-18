@@ -35,6 +35,7 @@ internal sealed class JqResolver
     };
 
     private readonly List<JqSyntaxError> errors = [];
+    private readonly HashSet<string> calls = new(StringComparer.Ordinal);
     private readonly Func<string, int, bool> isBuiltin;
     private readonly IReadOnlyCollection<string> globalVariables;
 
@@ -51,6 +52,12 @@ internal sealed class JqResolver
 
     /// <summary>Gets the errors found so far, in program order.</summary>
     public IReadOnlyList<JqSyntaxError> Errors => errors;
+
+    /// <summary>
+    /// Gets the <c>name/arity</c> of every function called so far, in sight or not: how module linking finds which
+    /// imported definitions a program reaches (jq reports a library definition's errors only when it is reached).
+    /// </summary>
+    public IReadOnlyCollection<string> Calls => calls;
 
     /// <summary>Resolves a function definition and gets the names in sight after it.</summary>
     public JqNames ResolveDefinition(JqFunctionDefinition definition, JqNames names)
@@ -170,6 +177,7 @@ internal sealed class JqResolver
     private void ResolveCall(JqCall node, JqNames names)
     {
         string signature = $"{node.Name}/{node.Arguments.Count}";
+        calls.Add(signature);
         if (!names.Contains(signature) && !isBuiltin(node.Name, node.Arguments.Count))
         {
             errors.Add(new JqSyntaxError($"{signature} is not defined", node.Start, node.Start + node.Name.Length));
