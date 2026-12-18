@@ -21,14 +21,15 @@ first, then the SELECT, INSERT, REPLACE, UPDATE or DELETE after it.
 - **Errors left to execution.** Checks SQLite makes while it builds the schema are not the parser's: `duplicate column
   name`, `table "t" has more than one primary key`, `PRIMARY KEY missing on table t` (WITHOUT ROWID), `missing datatype`
   (STRICT), `AUTOINCREMENT is only allowed on an INTEGER PRIMARY KEY`, `default value of column [a] is not constant`,
-  `subqueries prohibited in CHECK constraints`, `N columns assigned M values`, `no such index`.
+  `subqueries prohibited in CHECK constraints`, `N columns assigned M values`.
 - **Errors the parser gives (observed):** `unknown table option: <as written>`, `error in generated column "<column>"`,
   `syntax error after column name "<name>"` (COLLATE or ASC/DESC in a foreign key's columns),
   `unsupported use of NULLS FIRST|LAST` (index, PRIMARY KEY, UNIQUE and upsert columns), and
   `RETURNING may not use "TABLE.*" wildcards`.
 - **Parsed and not kept**, as the tree has no place for them and they change no result here: `NULL` and standalone
   `[NOT] DEFERRABLE` column constraints, foreign key actions and MATCH, a table CHECK's ON CONFLICT, AUTOINCREMENT
-  inside a table PRIMARY KEY, `INDEXED BY` and `NOT INDEXED`, a transaction's name after `TRANSACTION`.
+  inside a table PRIMARY KEY, `NOT INDEXED`, a transaction's name after `TRANSACTION`. `INDEXED BY` is refused at its
+  keyword, as the SELECT parser refuses it.
 - **DEFAULT** is not an ordinary expression: a literal, a sign and a literal, `(expr)`, or a bare name read as its
   string (`DEFAULT abc` is `'abc'`; unquoted TRUE/FALSE are 1/0). So `DEFAULT 0 NOT NULL` keeps NOT NULL.
 - **Type names** are kept as written in `SqlColumnDefinition.TypeName`; the type takes every name, GENERATED and

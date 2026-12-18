@@ -2,6 +2,7 @@ using Snip.Csvkit.Sql.Ast;
 using Snip.Csvkit.Sql.Ast.Statements;
 using Snip.Csvkit.Sql.Parsing.Expressions;
 using Snip.Csvkit.Sql.Parsing.Statements;
+using Snip.Csvkit.Sql.UnitTests.Parsing.Expressions;
 using static Snip.Csvkit.Sql.UnitTests.Parsing.Expressions.ExpressionTrees;
 using static Snip.Csvkit.Sql.UnitTests.Parsing.Statements.StatementTrees;
 
@@ -41,7 +42,7 @@ public sealed class SqlStatementParserTests
     {
         SqlStatement statement = ParseOne(sql);
 
-        Assert.AreEqual(Select(Integer("1"), "1"), statement);
+        Assert.AreEqual(ExpressionTrees.Select(Integer("1"), "1"), statement);
     }
 
     [TestMethod]
@@ -51,8 +52,8 @@ public sealed class SqlStatementParserTests
     {
         SqlStatement statement = ParseOne(sql);
 
-        SqlCommonTableExpression cte = new("x", [], SqlMaterialization.Default, Select(Integer("1"), "1"));
-        Assert.AreEqual(Select(Integer("2"), "2") with { With = [cte] }, statement);
+        SqlCommonTableExpression cte = new("x", [], SqlMaterialization.Default, ExpressionTrees.Select(Integer("1"), "1"));
+        Assert.AreEqual(ExpressionTrees.Select(Integer("2"), "2") with { With = [cte] }, statement);
     }
 
     [TestMethod]
@@ -65,7 +66,7 @@ public sealed class SqlStatementParserTests
         SqlStatement statement = ParseOne(sql);
 
         Assert.IsInstanceOfType(statement, expected);
-        SqlCommonTableExpression cte = new("x", [], SqlMaterialization.Default, Select(Integer("1"), "1"));
+        SqlCommonTableExpression cte = new("x", [], SqlMaterialization.Default, ExpressionTrees.Select(Integer("1"), "1"));
         SqlList<SqlCommonTableExpression> with = statement switch
         {
             SqlInsertStatement insert => insert.With,

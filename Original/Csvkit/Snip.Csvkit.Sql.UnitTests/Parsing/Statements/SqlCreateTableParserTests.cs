@@ -1,6 +1,7 @@
 using Snip.Csvkit.Sql.Ast;
 using Snip.Csvkit.Sql.Ast.Expressions;
 using Snip.Csvkit.Sql.Ast.Statements;
+using Snip.Csvkit.Sql.UnitTests.Parsing.Expressions;
 using static Snip.Csvkit.Sql.UnitTests.Parsing.Expressions.ExpressionTrees;
 using static Snip.Csvkit.Sql.UnitTests.Parsing.Statements.StatementTrees;
 
@@ -50,7 +51,7 @@ public sealed class SqlCreateTableParserTests
     {
         SqlCreateTableStatement statement = ParseCreateTable("CREATE TABLE t AS SELECT 1");
 
-        Assert.AreEqual(new SqlCreateTableStatement(false, false, TableT, [], [], Select(Integer("1"), "1"), false, false), statement);
+        Assert.AreEqual(new SqlCreateTableStatement(false, false, TableT, [], [], ExpressionTrees.Select(Integer("1"), "1"), false, false), statement);
     }
 
     [TestMethod]

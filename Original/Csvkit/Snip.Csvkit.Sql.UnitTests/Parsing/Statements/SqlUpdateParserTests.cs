@@ -33,13 +33,26 @@ public sealed class SqlUpdateParserTests
     }
 
     [TestMethod]
-    [DataRow("UPDATE t INDEXED BY i SET a = 1")]
     [DataRow("UPDATE t NOT INDEXED SET a = 1")]
-    public void Parse_IndexHint_ParsesAndIsNotKept(string sql)
+    public void Parse_NotIndexed_ParsesAndIsNotKept(string sql)
     {
         SqlStatement statement = ParseOne(sql);
 
         Assert.AreEqual(new SqlUpdateStatement([], null, TableT, null, [AIsOne], null, null, []), statement);
+    }
+
+    /// <summary>
+    /// Outside the subset, as in the SELECT parser: SQLite would answer <c>no such index: i</c>, or plan around an index
+    /// that exists, so INDEXED BY is refused at its keyword.
+    /// </summary>
+    [TestMethod]
+    [DataRow("update t indexed by i set a = 1")]
+    [DataRow("delete from t as x indexed by i")]
+    public void Parse_IndexedBy_IsRefusedAtTheKeyword(string sql)
+    {
+        string error = StatementErrorOf(sql);
+
+        Assert.AreEqual("near \"indexed\": syntax error", error);
     }
 
     /// <summary>Observed from the pinned sqlite3 3.50.4 shell.</summary>
@@ -49,7 +62,6 @@ public sealed class SqlUpdateParserTests
     [DataRow("update t set a = 1 from;", "near \";\": syntax error")]
     [DataRow("update set a = 1", "near \"set\": syntax error")]
     [DataRow("update or foo t set a = 1", "near \"foo\": syntax error")]
-    [DataRow("update t indexed i set a = 1", "near \"i\": syntax error")]
     [DataRow("update t not set a = 1", "near \"set\": syntax error")]
     public void Parse_Malformed_IsSqlitesSyntaxError(string sql, string message)
     {

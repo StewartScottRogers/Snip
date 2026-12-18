@@ -21,6 +21,8 @@ public static class SqlDeclaredType
 
     private const string Generated = "GENERATED";
 
+    private const string Quotes = "'\"`[";
+
     private static readonly char[] WhiteSpace = [' ', '\t', '\n', '\v', '\f', '\r'];
 
     /// <summary>Gives the declared type SQLite keeps for <paramref name="typeName"/>.</summary>
@@ -30,7 +32,7 @@ public static class SqlDeclaredType
     {
         ArgumentNullException.ThrowIfNull(typeName);
         string type = WithoutGeneratedAlways(typeName);
-        if (type.Length >= 2 && IsQuote(type[0]) && type.AsSpan(1, type.Length - 2).IndexOfAny("'\"`[") < 0)
+        if (type.Length >= 2 && IsQuote(type[0]) && type.AsSpan(1, type.Length - 2).IndexOfAny(Quotes) < 0)
         {
             type = type[1..^1];
         }
@@ -49,7 +51,7 @@ public static class SqlDeclaredType
         return rest.EndsWith(Generated, StringComparison.OrdinalIgnoreCase) ? rest[..^Generated.Length].TrimEnd(WhiteSpace) : type;
     }
 
-    private static bool IsQuote(char character) => character is '\'' or '"' or '`' or '[';
+    private static bool IsQuote(char character) => Quotes.Contains(character, StringComparison.Ordinal);
 
     /// <summary>The text inside the quote that opens <paramref name="type"/>, up to its closing quote or the end.</summary>
     private static string FirstQuotedName(string type)

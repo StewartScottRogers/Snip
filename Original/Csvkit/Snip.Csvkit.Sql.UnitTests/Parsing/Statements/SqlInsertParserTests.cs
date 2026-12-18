@@ -1,6 +1,7 @@
 using Snip.Csvkit.Sql.Ast;
 using Snip.Csvkit.Sql.Ast.Expressions;
 using Snip.Csvkit.Sql.Ast.Statements;
+using Snip.Csvkit.Sql.UnitTests.Parsing.Expressions;
 using static Snip.Csvkit.Sql.UnitTests.Parsing.Expressions.ExpressionTrees;
 using static Snip.Csvkit.Sql.UnitTests.Parsing.Statements.StatementTrees;
 
@@ -13,7 +14,7 @@ namespace Snip.Csvkit.Sql.UnitTests.Parsing.Statements;
 [TestClass]
 public sealed class SqlInsertParserTests
 {
-    private static readonly SqlSelectStatement ValuesOneTwo = Select(new SqlRowValueExpression([Integer("1"), Integer("2")]), "(1, 2)");
+    private static readonly SqlSelectStatement ValuesOneTwo = ExpressionTrees.Select(new SqlRowValueExpression([Integer("1"), Integer("2")]), "(1, 2)");
 
     [TestMethod]
     public void Parse_Values_IsGivenToTheSelectParser()
@@ -28,7 +29,7 @@ public sealed class SqlInsertParserTests
     {
         SqlStatement statement = ParseOne("INSERT INTO main.t AS x ('a', \"b\") SELECT 1");
 
-        Assert.AreEqual(new SqlInsertStatement([], null, new SqlQualifiedName("main", "t"), "x", ["a", "b"], Select(Integer("1"), "1"), [], []), statement);
+        Assert.AreEqual(new SqlInsertStatement([], null, new SqlQualifiedName("main", "t"), "x", ["a", "b"], ExpressionTrees.Select(Integer("1"), "1"), [], []), statement);
     }
 
     [TestMethod]

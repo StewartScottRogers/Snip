@@ -1,6 +1,7 @@
 using Snip.Csvkit.Sql.Ast;
 using Snip.Csvkit.Sql.Ast.Expressions;
 using Snip.Csvkit.Sql.Ast.Statements;
+using Snip.Csvkit.Sql.UnitTests.Parsing.Expressions;
 using static Snip.Csvkit.Sql.UnitTests.Parsing.Expressions.ExpressionTrees;
 using static Snip.Csvkit.Sql.UnitTests.Parsing.Statements.StatementTrees;
 
@@ -91,7 +92,7 @@ public sealed class SqlColumnConstraintParserTests
     {
         SqlColumnDefinition definition = ParseColumn("a CHECK ((SELECT 1))");
 
-        Assert.AreEqual(new SqlCheckColumnConstraint(null, new SqlSubqueryExpression(Select(Integer("1"), "1"))), definition.Constraints.Single());
+        Assert.AreEqual(new SqlCheckColumnConstraint(null, new SqlSubqueryExpression(ExpressionTrees.Select(Integer("1"), "1"))), definition.Constraints.Single());
     }
 
     [TestMethod]

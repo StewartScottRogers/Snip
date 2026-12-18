@@ -35,7 +35,7 @@ folders in `Snip.Csvkit.Sql.UnitTests`. `SqlException` sits at the root, shared 
 |---|---|
 | `Lexing` | SQL text to tokens (present) |
 | `Ast` | the syntax tree's node types (present) |
-| `Parsing` | tokens to the syntax tree (`Expressions`, `Select` present) |
+| `Parsing` | tokens to tree (`Expressions`, `Select`, `Statements`: see README.md) |
 | `Storage` | values, type affinity, comparison and collation (present); in-memory tables, rows and indexes |
 | `Evaluation` | expressions |
 | `Functions` | scalar, aggregate and date/time functions, one per file; `Registry` (present) finds them |
