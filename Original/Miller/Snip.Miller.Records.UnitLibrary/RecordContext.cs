@@ -14,4 +14,11 @@ public sealed record RecordContext
 
     /// <summary>Gets the file's number among the inputs, from 1 (Miller's <c>FILENUM</c>).</summary>
     public required long FileNumber { get; init; }
+
+    /// <summary>
+    /// Gets the field names of the header line the record was read under (CSV, TSV, PPRINT and
+    /// markdown, implicit headers included), or <see langword="null"/> for a format without one;
+    /// <c>unsparsify --from-header</c> and <c>--only-header</c> read it.
+    /// </summary>
+    public IReadOnlyList<string>? HeaderFieldNames { get; init; }
 }
