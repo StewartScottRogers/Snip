@@ -8,7 +8,7 @@ depends-on: [BL-083]
 touches: [Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/SystemScanFileSystem.cs, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Unix, Original/Gdu/Snip.Gdu.Scanner.UnitTests/Unix]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-18
 ---
 # BL-100 — Read exact disk usage, inode, device and link count on Linux and macOS in Snip.Gdu.Scanner
 
@@ -23,8 +23,8 @@ ADR-0043 (BL-083): the base class library exposes none of these, so the scanner 
 
 ## Acceptance criteria
 
-- [ ] On Linux and macOS a unit test (OSCondition excluding Windows) shows a file's DiskUsage equals its allocated blocks times 512 and a directory's own DiskUsage equals its allocated blocks times 512 (its own ApparentSize is 0, as gdu 6.0.0 measures).
-- [ ] On Linux and macOS two hard links to one file in a scanned temporary directory count the file's size once and are both flagged H.
+- [x] On Linux and macOS a unit test (OSCondition excluding Windows) shows a file's DiskUsage equals its allocated blocks times 512 and a directory's own DiskUsage equals its allocated blocks times 512 (its own ApparentSize is 0, as gdu 6.0.0 measures).
+- [x] On Linux and macOS two hard links to one file in a scanned temporary directory count the file's size once and are both flagged H.
 - [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Gdu.Scanner.UnitLibrary passes every gate.
 
 ## Notes
@@ -45,3 +45,5 @@ ADR-0043 (BL-083): the base class library exposes none of these, so the scanner 
 - 2026-12-18: Blocked -> Backlog. Decided by Claude under Stewart's delegation: criterion 1 reworded to gdu 6.0.0's measured behaviour (a directory's own apparent size is 0; its DiskUsage is its blocks x 512)
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 4777860d 78c55b81 b6b5ead5.
 - 2026-12-18: Claude (coordinator) claimed it to hold it while CI proves criteria 1 and 2: `LibcFileStatusReaderTests` already asserts every entry's DiskUsage equals its blocks x 512 (directories included) and a directory's own ApparentSize is 0, matching the reworded criterion. Also fixed the stale 4096-byte comment in GduDifferentialTests.cs. Tick 1 and 2 and move to Done when a CI run on Linux and macOS passes.
+- 2026-12-18: CI run 50401590171 (head 91beb612) passed on ubuntu-latest and macos-latest: Snip.Gdu.Scanner.UnitTests 459 passed, 0 skipped, including LibcFileStatusReaderTests.ReadDirectory_ThisMachine_GivesEachEntrysAllocatedBlocksTimes512 and ScanAsync_TwoHardLinksToOneFile_CountsItsSizeOnceAndFlagsBoth. Criteria 1 and 2 ticked by the coordinator.
+- 2026-12-18: Doing -> Done. Linux and macOS tests passed in CI run 50401590171
