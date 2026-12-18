@@ -34,3 +34,4 @@ Ports Calendar.parse (1778-1869) and parseDT (1730-1777) into Calendar/ParseDate
 
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: dd1f612a 4604d8df abfc4037.
+- 2026-12-18: Doing -> Backlog. Shift stopped at 07:14 on Stewart's say-so (no herdr tabs); requeued for Claude sub-agents. No work from the lane was integrated.
