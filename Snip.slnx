@@ -186,6 +186,8 @@
     <Project Path="Original/Fzf/Snip.Fzf.Options.UnitTests/Snip.Fzf.Options.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Query.UnitLibrary/Snip.Fzf.Query.UnitLibrary.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Query.UnitTests/Snip.Fzf.Query.UnitTests.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Snip.Fzf.Terminal.UnitLibrary.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Terminal.UnitTests/Snip.Fzf.Terminal.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.UnitLibrary/Snip.Fzf.UnitLibrary.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.UnitTests/Snip.Fzf.UnitTests.csproj" />
   </Folder>
