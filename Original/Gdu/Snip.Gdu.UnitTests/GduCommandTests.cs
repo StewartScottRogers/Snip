@@ -1,12 +1,15 @@
 using Snip.Command.Abstractions;
+using Snip.Gdu.Report.Json;
 
 namespace Snip.Gdu;
 
 [TestClass]
 public sealed class GduCommandTests
 {
+    private const string ListingOfT = "    5.9 KiB /a\n      300 B /.h\n        1 B /c\n";
+
     [TestMethod]
-    public void Command_NamesItsSubcommandAndUpstream()
+    public void Command_NamesItsSubcommandUpstreamAndHelp()
     {
         GduCommand command = new();
 
@@ -14,17 +17,278 @@ public sealed class GduCommandTests
         Assert.IsFalse(string.IsNullOrWhiteSpace(command.Summary));
         Assert.AreEqual("gdu", command.Upstream.Name);
         Assert.AreEqual(new Uri("https://github.com/dundee/gdu"), command.Upstream.Repository);
+        Assert.IsTrue(command.IsPorted);
+        StringAssert.StartsWith(command.AiHelp, "## snip disk (gdu 6.0.0)");
+        StringAssert.Contains(command.AiHelp, "Exit codes:");
     }
 
     [TestMethod]
-    public void Run_BeforeThePort_ReportsNotYetPorted()
+    public void Run_NullInvocation_Throws()
     {
-        using StringWriter error = new();
-        SnipInvocation invocation = new([], TextReader.Null, TextWriter.Null, error, CancellationToken.None);
+        Assert.ThrowsExactly<ArgumentNullException>(() => new GduCommand().Run(null!));
+    }
 
-        int exitCode = new GduCommand().Run(invocation);
+    [TestMethod]
+    public void Run_OnThisMachineWithVersion_PrintsGdusThreeVersionLines()
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int exitCode = new GduCommand().Run(new SnipInvocation(["--version"], TextReader.Null, output, error, CancellationToken.None));
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("Version:\t v6.0.0\nBuilt time:\t Mon Dec  7 09:09:20 PM UTC 2026\nBuilt user:\t runner\n", output.ToString());
+        Assert.AreEqual(string.Empty, error.ToString());
+    }
+
+    [TestMethod]
+    [DataRow("-npa", "t")]
+    [DataRow("-n", "-a", "t")]
+    [DataRow("-npau", "t")]
+    [DataRow("-npac", "--collapse-path", "-B", "-M", "t")]
+    [DataRow("-npa", "t", "t")]
+    [DataRow("--sequential", "-m", "2", "-npa", "t")]
+    public void Run_FixtureT_ListsItsChildrenLargestFirst(params string[] arguments)
+    {
+        (int exitCode, string output, string error) = new GduTestMachine().Run(arguments);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(ListingOfT, output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    [DataRow("    6.2 KiB /t\n", "-npa")]
+    [DataRow("  6.2 KiB t\n", "-npsa", "t")]
+    [DataRow("   11.7 KiB /a\n      600 B /.h\n        2 B /c\n", "-np", "t")]
+    [DataRow("       6000 /a\n        300 /.h\n          1 /c\n", "-npa", "--no-prefix", "t")]
+    [DataRow("     6.0 kB /a\n      300 B /.h\n        1 B /c\n", "-npa", "--si", "t")]
+    [DataRow("    5.9 KiB /a\n    0.3 KiB /.h\n    0.0 KiB /c\n", "-npak", "t")]
+    [DataRow("    5.9 KiB           3 /a\n      300 B           1 /.h\n        1 B           1 /c\n", "-npaC", "t")]
+    [DataRow("        1 B /c\n      300 B /.h\n    5.9 KiB /a\n", "-npa", "--reverse-sort", "t")]
+    [DataRow("    5.9 KiB /a\n        1 B /c\n", "-npaH", "t")]
+    [DataRow("    5.9 KiB /a\n        1 B /c\n", "-npa", "-I", "/work/t/\\.h", "t")]
+    [DataRow("    5.9 KiB /a\n", "-npa", "--min-size", "500", "t")]
+    [DataRow("  4.9 KiB /work/t/a/b/two.json\n   1000 B /work/t/a/one.txt\n", "-npa", "-t", "2", "t")]
+    [DataRow("  6.2 KiB /work/t\n  5.9 KiB /work/t/a\n    300 B /work/t/.h\n      1 B /work/t/c\n", "-npa", "--depth", "1", "t")]
+    [DataRow("    5.9 KiB /work/t/a\n        1 B /work/t/c\n", "-npa", "t/a", "t/c")]
+    [DataRow("   1000 B one.txt\n", "-npa", "t/a/one.txt")]
+    [DataRow("", "-npa", "--since", "2030-01-01", "t/a/one.txt")]
+    [DataRow("   1000 B one.txt\n", "-npa", "--since", "2020-01-01", "t/a/one.txt")]
+    public void Run_ListingOptions_PrintWhatGduPrints(string expected, params string[] arguments)
+    {
+        (int exitCode, string output, string error) = new GduTestMachine().Run(arguments);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(expected, output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    [DataRow("unknown flag: --bogus", "--bogus")]
+    [DataRow("stat /work/nosuch: no such file or directory", "-np", "nosuch")]
+    [DataRow("directory /work/t/c is nested in /work/t, scanning both would count it twice", "-np", "t", "t/c")]
+    [DataRow("--interactive and --non-interactive cannot be used at once", "-np", "--interactive", "t")]
+    [DataRow("unknown JSON output attribute \"bogus\"", "-np", "--output-attrs", "bogus", "-o", "-", "t")]
+    [DataRow("invalid time filter: invalid --since value: invalid time value \"bad\". Use RFC3339 timestamp or YYYY-MM-DD", "-np", "--since", "bad", "t")]
+    [DataRow("open /nowhere/ignore.txt: no such file or directory", "-np", "-X", "/nowhere/ignore.txt", "t")]
+    [DataRow("scanning dir: exporting a file is not supported: /work/t/a/one.txt", "-np", "-o", "-", "t/a/one.txt")]
+    [DataRow("stat /work/nosuch: no such file or directory", "-np", "-o", "-", "nosuch")]
+    [DataRow("opening input file: open in.json: no such file or directory", "-np", "-f", "in.json")]
+    public void Run_Error_PrintsGdusErrorLineAndExitsOne(string message, params string[] arguments)
+    {
+        (int exitCode, string output, string error) = new GduTestMachine().Run(arguments);
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual($"Error: {message}\n", error);
+    }
+
+    [TestMethod]
+    [DataRow("--self-update")]
+    [DataRow("--write-config")]
+    [DataRow("-l", "gdu.log")]
+    [DataRow("--interactive", "t")]
+    [DataRow("--web", "t")]
+    [DataRow("-D", "gdu.sqlite", "t")]
+    [DataRow("-d")]
+    [DataRow("--archive-browsing", "t")]
+    [DataRow("--enable-profiling", "t")]
+    [DataRow("-A", "t")]
+    [DataRow("--exclusive-size", "t")]
+    [DataRow("-o", "-", "-s", "t")]
+    [DataRow("-o", "-", "-t", "1", "t")]
+    [DataRow("-o", "-", "--depth", "1", "t")]
+    [DataRow("__complete", "")]
+    public void Run_OptionNotYetPorted_ReportsNotYetPorted(params string[] arguments)
+    {
+        (int exitCode, string output, string error) = new GduTestMachine().Run(arguments);
 
         Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
-        StringAssert.Contains(error.ToString(), "not yet ported from gdu");
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual("snip disk: not yet ported from gdu.\n", error.ReplaceLineEndings("\n"));
+    }
+
+    [TestMethod]
+    public void Run_ExclusiveSizeOnWindows_IsIgnoredAsGduIgnoresIt()
+    {
+        (int exitCode, string output, _) = new GduTestMachine(windows: true).Run("-npa", "--exclusive-size", "t");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(ListingOfT, output);
+    }
+
+    [TestMethod]
+    public void Run_OutputIsATerminal_RunsTheTerminalUiWhichIsNotYetPorted()
+    {
+        GduTestMachine machine = new() { OutputIsTerminal = true };
+
+        (int exitCode, _, string error) = machine.Run("t");
+
+        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
+        StringAssert.Contains(error, "not yet ported from gdu");
+    }
+
+    [TestMethod]
+    public void Run_OutputIsATerminalWithNonInteractive_PrintsTheListing()
+    {
+        GduTestMachine machine = new() { OutputIsTerminal = true };
+
+        (int exitCode, string output, _) = machine.Run("-na", "t");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(ListingOfT, output);
+    }
+
+    [TestMethod]
+    public void Run_Help_PrintsGdusHelpWithTheMachinesProcessorCount()
+    {
+        (int exitCode, string output, string error) = new GduTestMachine().Run("-np", "--help", "t");
+
+        Assert.AreEqual(0, exitCode);
+        StringAssert.StartsWith(output, "Pretty fast disk usage analyzer written in Go.\n");
+        StringAssert.Contains(output, "Set max cores that Gdu will use, at most 4; 0 leaves it to Go");
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    public void Run_ConfigFileMissing_PrintsGdusConfigMessageAndCarriesOn()
+    {
+        (int exitCode, string output, string error) = new GduTestMachine().Run("--config-file", "/missing.yaml", "-npa", "t");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(ListingOfT, output);
+        Assert.AreEqual("gdu: ignoring the config file: /missing.yaml: open /missing.yaml: no such file or directory\n", error);
+    }
+
+    [TestMethod]
+    public void Run_ConfigFileSetsAnOption_ListsWithIt()
+    {
+        GduTestMachine machine = new();
+        machine.ConfigFiles.Files["/c.yaml"] = "show-apparent-size: true\nno-prefix: true\n";
+
+        (int exitCode, string output, _) = machine.Run("--config-file", "/c.yaml", "-np", "t");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("       6000 /a\n        300 /.h\n          1 /c\n", output);
+    }
+
+    [TestMethod]
+    public void Run_UnreadableDirectory_ReportsItOnStandardErrorAndListsTheRest()
+    {
+        GduTestMachine machine = new();
+        machine.Disk.MakeUnreadable("/work/t/c", "open /work/t/c: permission denied");
+
+        (int exitCode, string output, string error) = machine.Run("-npa", "t");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("    5.9 KiB /a\n      300 B /.h\n!       0 B /c\n", output);
+        Assert.AreEqual("gdu: cannot read directory '/work/t/c': open /work/t/c: permission denied\n", error);
+    }
+
+    [TestMethod]
+    public void Run_OutputFileDash_WritesGdusJsonExportToStandardOutput()
+    {
+        (int exitCode, string output, string error) = new GduTestMachine().Run("-np", "-o", "-", "t/c");
+
+        Assert.AreEqual(0, exitCode);
+        StringAssert.StartsWith(output, $"[1,2,{{\"progname\":\"gdu\",\"progver\":\"v6.0.0\",\"timestamp\":{GduTestMachine.Now.ToUnixTimeSeconds()}}},\n[{{\"name\":\"/work/t/c\"");
+        StringAssert.Contains(output, "{\"name\":\"x.yaml\",\"asize\":1,\"dsize\":2,");
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    public void Run_OutputFile_WritesTheExportThereAndPrintsNothing()
+    {
+        string directory = Directory.CreateTempSubdirectory("snip-gdu-export-").FullName;
+        try
+        {
+            string path = Path.Join(directory, "out.json");
+
+            (int exitCode, string output, string error) = new GduTestMachine().Run("-np", "-o", path, "t/c");
+
+            Assert.AreEqual(0, exitCode);
+            Assert.AreEqual(string.Empty, output + error);
+            StringAssert.StartsWith(File.ReadAllText(path), "[1,2,{\"progname\":\"gdu\"");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public void Run_OutputFileInAMissingDirectory_FailsBeforeTheScan()
+    {
+        string path = Path.Join(Path.GetTempPath(), "snip-gdu-no-such-directory", "out.json");
+
+        (int exitCode, _, string error) = new GduTestMachine().Run("-np", "-o", path, "nosuch");
+
+        Assert.AreEqual(1, exitCode);
+        StringAssert.StartsWith(error, "Error: opening output file: open ");
+    }
+
+    [TestMethod]
+    public void Run_InputFileDash_ListsTheExportReadFromStandardInput()
+    {
+        GduTestMachine machine = new();
+        string export = machine.Run("-np", "-o", "-", "t").Output;
+
+        (int exitCode, string output, string error) = machine.RunWithInput(export, "-npa", "-f", "-");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(ListingOfT, output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    public void Run_InputFile_ListsTheExportReadFromIt()
+    {
+        GduTestMachine machine = new();
+        string export = machine.Run("-np", "-o", "-", "t").Output;
+        machine.ReadAnalysisFile = (_, windows) => JsonAnalysisReader.Read(export, windows);
+
+        (int exitCode, string output, _) = machine.Run("-npa", "-f", "in.json");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(ListingOfT, output);
+    }
+
+    [TestMethod]
+    public void Run_InputNotJson_PrintsGdusReadingAnalysisError()
+    {
+        (int exitCode, _, string error) = new GduTestMachine().RunWithInput("x", "-np", "-f", "-");
+
+        Assert.AreEqual(1, exitCode);
+        StringAssert.StartsWith(error, "Error: reading analysis: ");
+    }
+
+    [TestMethod]
+    public void Run_CompletionBash_PrintsCobrasBashScript()
+    {
+        (int exitCode, string output, _) = new GduTestMachine().Run("completion", "bash");
+
+        Assert.AreEqual(0, exitCode);
+        StringAssert.StartsWith(output, "# bash completion V2 for gdu");
     }
 }

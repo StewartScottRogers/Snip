@@ -1,0 +1,48 @@
+using Snip.Command.Abstractions;
+using Snip.Gdu.Options;
+using Snip.Gdu.Report.Json;
+using Snip.Gdu.Scanner;
+
+namespace Snip.Gdu;
+
+/// <summary>What <c>snip disk</c> reads from the machine, each through a seam tests replace.</summary>
+/// <param name="ConfigFiles">The config files and home directory.</param>
+/// <param name="ScanFiles">The file system scanned.</param>
+/// <param name="Clock">The current time, for the age filters and the export's timestamp.</param>
+/// <param name="TimeZone">The local time zone a <c>YYYY-MM-DD</c> filter day is read in.</param>
+/// <param name="OutputIsTerminal">Whether a run's standard output is an interactive terminal.</param>
+/// <param name="ProcessorCount">The machine's processor count.</param>
+/// <param name="ReadAnalysisFile">Reads a JSON export from a path (<c>-f</c>), given whether the machine is Windows.</param>
+/// <param name="OutputFile">The <c>-o</c> file on disk.</param>
+internal sealed record GduEnvironment(
+    IGduConfigFileSystem ConfigFiles,
+    IScanFileSystem ScanFiles,
+    TimeProvider Clock,
+    TimeZoneInfo TimeZone,
+    Func<SnipInvocation, bool> OutputIsTerminal,
+    int ProcessorCount,
+    Func<string, bool, JsonImportOutcome> ReadAnalysisFile,
+    GduOutputFile OutputFile)
+{
+    /// <summary>The real machine this process runs on.</summary>
+    public static GduEnvironment ForThisMachine()
+    {
+        bool windows = OperatingSystem.IsWindows();
+        return new GduEnvironment(
+            new SystemGduConfigFileSystem(windows, Environment.GetEnvironmentVariable, File.ReadAllText),
+            new SystemScanFileSystem(),
+            TimeProvider.System,
+            TimeZoneInfo.Local,
+            invocation => IsTerminal(invocation.Output, Console.Out, Console.IsOutputRedirected),
+            Environment.ProcessorCount,
+            JsonAnalysisFile.Read,
+            new GduOutputFile(windows));
+    }
+
+    /// <summary>Whether <paramref name="output"/> is the console's own standard output and that is not redirected.</summary>
+    /// <param name="output">The run's standard output.</param>
+    /// <param name="consoleOutput">The process's console output.</param>
+    /// <param name="consoleIsRedirected">Whether the process's standard output is redirected.</param>
+    internal static bool IsTerminal(TextWriter output, TextWriter consoleOutput, bool consoleIsRedirected) =>
+        ReferenceEquals(output, consoleOutput) && !consoleIsRedirected;
+}

@@ -1,0 +1,238 @@
+using Snip.Command.Abstractions;
+using Snip.Gdu.Analysis;
+using Snip.Gdu.Options;
+using Snip.Gdu.Report.Json;
+using Snip.Gdu.Report.Text;
+using Snip.Gdu.Scanner;
+using Snip.Gdu.Scanner.Filters;
+
+namespace Snip.Gdu;
+
+/// <summary>
+/// gdu 6.0.0's root command in non-interactive mode (<c>runE</c> and <c>App.Run</c>): the config
+/// files and the command line, the help and version, the checks of the roots and options, then a
+/// listing of a scan, of an imported JSON export, or a JSON export of a scan.
+/// </summary>
+/// <param name="command">The command, named by a not-yet-ported answer.</param>
+/// <param name="environment">The machine.</param>
+/// <param name="invocation">The run's arguments and streams.</param>
+internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environment, SnipInvocation invocation)
+{
+    /// <summary>gdu's <c>--version</c>, as the pinned release prints it.</summary>
+    public const string VersionText = "Version:\t v6.0.0\nBuilt time:\t Mon Dec  7 09:09:20 PM UTC 2026\nBuilt user:\t runner\n";
+
+    private bool Windows => environment.ScanFiles.IsWindows;
+
+    /// <summary>Runs gdu's root command over <paramref name="arguments"/>.</summary>
+    /// <param name="arguments">The arguments after <c>snip disk</c>.</param>
+    /// <returns>gdu's exit code, or 2 for an option not yet ported.</returns>
+    public int Run(IReadOnlyList<string> arguments)
+    {
+        GduCommandLineResult parsed = GduCommandLine.Parse(arguments, environment.ConfigFiles);
+        if (parsed.Options is not GduOptions options)
+        {
+            return GduExit.Failure(invocation, parsed.Error!);
+        }
+
+        if (options.Help)
+        {
+            return Print(GduHelpTexts.Root(environment.ProcessorCount));
+        }
+
+        if (GduUnportedOptions.StopsTheStart(options))
+        {
+            return NotYetPorted.Report(command, invocation);
+        }
+
+        foreach (string message in parsed.ConfigMessages)
+        {
+            invocation.Error.Write(message + "\n");
+        }
+
+        return RunConfigured(options);
+    }
+
+    /// <summary>
+    /// gdu's <c>ShouldRunInNonInteractiveMode</c>: <c>-n</c>, or an option that only makes sense
+    /// without the terminal UI, or (without <c>--interactive</c>) output that is not a terminal.
+    /// </summary>
+    /// <param name="options">The parsed options.</param>
+    /// <param name="outputIsTerminal">Whether standard output is a terminal.</param>
+    internal static bool RunsNonInteractively(GduOptions options, bool outputIsTerminal)
+    {
+        return options.NonInteractive || NeedsNoTerminal(options) || (!options.Interactive && !outputIsTerminal);
+    }
+
+    private static bool NeedsNoTerminal(GduOptions options) =>
+        options.Version || options.OutputFile.Length > 0 || options.NoPrefix || options.NoProgress || options.Summarize || options.Top > 0;
+
+    private int RunConfigured(GduOptions options)
+    {
+        if (!RunsNonInteractively(options, environment.OutputIsTerminal(invocation)))
+        {
+            return NotYetPorted.Report(command, invocation);
+        }
+
+        return options.Version ? Print(VersionText) : RunChecked(options);
+    }
+
+    private int RunChecked(GduOptions options)
+    {
+        IReadOnlyList<string> paths = options.Paths.Count > 0 ? options.Paths : ["."];
+        List<string> roots = [.. paths.Select(environment.ScanFiles.GetFullPath).Distinct(StringComparer.Ordinal)];
+        string? error = NestedRootError(roots) ?? GduOptionsValidator.Validate(options, roots.Count);
+        if (error is not null)
+        {
+            return GduExit.Failure(invocation, error);
+        }
+
+        return GduUnportedOptions.StopsTheRun(options, Windows) ? NotYetPorted.Report(command, invocation) : RunSettled(options, paths, roots);
+    }
+
+    // gdu's resolvePaths: a root inside another would be counted twice.
+    private string? NestedRootError(List<string> roots)
+    {
+        foreach (string outer in roots)
+        {
+            string? inner = roots.Find(root => ScanRoots.IsNested(root, outer, environment.ScanFiles.DirectorySeparator));
+            if (inner is not null)
+            {
+                return GoErrorText.NestedRoot(inner, outer);
+            }
+        }
+
+        return null;
+    }
+
+    private int RunSettled(GduOptions options, IReadOnlyList<string> paths, List<string> roots)
+    {
+        if (!JsonExportAttributes.TryParse(options.OutputAttrs, out JsonExportAttributes? attributes, out string? error))
+        {
+            return GduExit.Failure(invocation, error!);
+        }
+
+        GduScanFilters filters;
+        try
+        {
+            filters = GduScanFilters.Build(options, roots, environment);
+        }
+        catch (ScanFilterException failure)
+        {
+            return GduExit.Failure(invocation, failure.Message);
+        }
+
+        if (options.InputFile.Length > 0)
+        {
+            return Import(options);
+        }
+
+        return options.OutputFile.Length > 0
+            ? Export(options, attributes!, filters, paths, roots[0])
+            : List(options, filters, paths, roots);
+    }
+
+    private int Import(GduOptions options)
+    {
+        JsonImportOutcome imported = options.InputFile == "-"
+            ? JsonAnalysisReader.Read(invocation.Input.ReadToEnd(), Windows)
+            : environment.ReadAnalysisFile(options.InputFile, Windows);
+        return imported.Root is null ? GduExit.Failure(invocation, imported.ErrorMessage!) : PrintListing(imported.Root, options);
+    }
+
+    private int Export(GduOptions options, JsonExportAttributes attributes, GduScanFilters filters, IReadOnlyList<string> paths, string root)
+    {
+        bool toStandardOutput = options.OutputFile == "-";
+        string? error = toStandardOutput ? null : environment.OutputFile.CheckWritable(options.OutputFile);
+        if (error is not null)
+        {
+            return GduExit.Failure(invocation, error);
+        }
+
+        ScanOutcome outcome = Scan(options, filters, paths);
+        if (outcome.Error is not null)
+        {
+            return GduExit.Failure(invocation, outcome.Error);
+        }
+
+        if (outcome.Root is not DiskDirectory directory)
+        {
+            return GduExit.Failure(invocation, $"scanning dir: exporting a file is not supported: {root}");
+        }
+
+        string export = JsonAnalysisWriter.Write(directory, attributes, environment.Clock);
+        if (toStandardOutput)
+        {
+            return Print(export);
+        }
+
+        GduOutputFile.Write(options.OutputFile, export);
+        return GduExit.Success;
+    }
+
+    private int List(GduOptions options, GduScanFilters filters, IReadOnlyList<string> paths, List<string> roots)
+    {
+        // gdu measures a file given as the only root itself, and prints nothing when the time filter leaves it out.
+        if (IsFileRootLeftOut(filters, roots))
+        {
+            return GduExit.Success;
+        }
+
+        ScanOutcome outcome = Scan(options, filters, paths);
+        if (outcome.Error is not null)
+        {
+            return GduExit.Failure(invocation, outcome.Error);
+        }
+
+        foreach (string warning in outcome.Warnings)
+        {
+            invocation.Error.Write(warning + "\n");
+        }
+
+        return PrintListing(outcome.Root!, options);
+    }
+
+    private bool IsFileRootLeftOut(GduScanFilters filters, List<string> roots) =>
+        roots.Count == 1 && environment.ScanFiles.GetEntry(roots[0]) is { Kind: not ScanEntryKind.Directory } file && !filters.Time.IncludesFile(file);
+
+    private ScanOutcome Scan(GduOptions options, GduScanFilters filters, IReadOnlyList<string> paths)
+    {
+        ScanOptions scanOptions = new()
+        {
+            Sequential = options.Sequential,
+            MaxCores = (int)Math.Clamp(options.MaxCores, int.MinValue, int.MaxValue),
+            NoCross = options.NoCross,
+            FollowSymlinks = options.FollowSymlinks,
+        };
+
+        // ISnipCommand.Run is synchronous; the scan awaits only its own work, so waiting here cannot deadlock.
+        return new DirectoryScanner(environment.ScanFiles, filters.All, scanOptions).ScanAsync(paths, invocation.Cancellation).GetAwaiter().GetResult();
+    }
+
+    private int PrintListing(DiskItem root, GduOptions options)
+    {
+        ListingOptions listing = new()
+        {
+            ShowApparentSize = options.ShowApparentSize,
+            Top = (int)Math.Clamp(options.Top, int.MinValue, int.MaxValue),
+            Depth = (int)Math.Clamp(options.Depth, int.MinValue, int.MaxValue),
+            Summarize = options.Summarize,
+            ReverseSort = options.ReverseSort,
+            DirectorySeparator = environment.ScanFiles.DirectorySeparator,
+        };
+        TextListingOptions text = new()
+        {
+            ShowApparentSize = options.ShowApparentSize,
+            ShowItemCount = options.ShowItemCount,
+            NoPrefix = options.NoPrefix,
+            UseSIPrefix = options.Si,
+            FixedUnit = options.ShowInKib ? FixedSizeUnit.Kilo : FixedSizeUnit.None,
+        };
+        return Print(TextListingFormatter.Format(DiskListingSelector.Select(root, listing), text));
+    }
+
+    private int Print(string text)
+    {
+        invocation.Output.Write(text);
+        return GduExit.Success;
+    }
+}
