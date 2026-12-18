@@ -31,3 +31,4 @@ Found in BL-079: the pinned fzf accepts `--algo=v1` (exit 0) while Snip.Fzf.Opti
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 288bb2ac f32f1f20 2cfb5cfd.
