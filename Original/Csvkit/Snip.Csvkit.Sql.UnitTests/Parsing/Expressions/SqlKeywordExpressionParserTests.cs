@@ -78,7 +78,7 @@ public sealed class SqlKeywordExpressionParserTests
     {
         SqlExpression tree = Parse("EXISTS (SELECT 1)");
 
-        Assert.AreEqual(new SqlExistsExpression(Select(Integer("1"), "1")), tree);
+        Assert.AreEqual(new SqlExistsExpression(ExpressionTrees.Select(Integer("1"), "1")), tree);
     }
 
     [TestMethod]
@@ -86,7 +86,7 @@ public sealed class SqlKeywordExpressionParserTests
     {
         SqlExpression tree = Parse("NOT EXISTS (SELECT 1)");
 
-        Assert.AreEqual(Unary(SqlUnaryOperator.Not, new SqlExistsExpression(Select(Integer("1"), "1"))), tree);
+        Assert.AreEqual(Unary(SqlUnaryOperator.Not, new SqlExistsExpression(ExpressionTrees.Select(Integer("1"), "1"))), tree);
     }
 
     /// <summary>Observed: <c>SELECT EXISTS 1</c> and <c>SELECT EXISTS (1)</c>.</summary>

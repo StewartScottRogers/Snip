@@ -137,7 +137,7 @@ public sealed class SqlPrimaryParserTests
     {
         SqlExpression tree = Parse("(SELECT a + 1) * 2");
 
-        SqlSubqueryExpression subquery = new(Select(Binary(SqlBinaryOperator.Add, Column("a"), Integer("1")), "a + 1"));
+        SqlSubqueryExpression subquery = new(ExpressionTrees.Select(Binary(SqlBinaryOperator.Add, Column("a"), Integer("1")), "a + 1"));
         Assert.AreEqual(Binary(SqlBinaryOperator.Multiply, subquery, Integer("2")), tree);
     }
 

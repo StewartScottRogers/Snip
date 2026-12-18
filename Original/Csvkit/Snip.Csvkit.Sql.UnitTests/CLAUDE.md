@@ -15,3 +15,6 @@ Follow the root CLAUDE.md and `Snip.Csvkit.Sql.UnitLibrary/CLAUDE.md`. Keep this
   `SubquerySelectParser` stands in for the SELECT parser (first keyword, then one expression).
 - `Functions/Numeric/FunctionCalls` and `Functions/Aggregates/AggregateCalls` call a built-in through the registry, so every
   row also shows the function registers itself; rows are SQL literals and answers read as `typeof(x) || ':' || x`.
+- `Parsing/Select/SelectTrees` parses through the real `SqlSelectParser` (`ParseSelect`, `SelectErrorOf`, named apart from
+  `ExpressionTrees`' `Parse` and `ErrorOf`). The `Parsing.Select` namespace hides `ExpressionTrees.Select` inside
+  `Parsing.Expressions`, so tests there write `ExpressionTrees.Select(...)`.

@@ -3,31 +3,28 @@
 A hand-built subset of SQLite's SQL, the in-memory engine behind `snip csv csvsql --query` and `snip csv sql2csv`
 (ADR-0153). Part of the csvkit port behind `snip csv`; serves csvkit only (ADR-0004). Today it holds the lexer,
 `SqlLexer.Tokenize(sql)`; the value model, `Storage` (`SqlValue`, affinity, comparison, collation); the function registry;
-the syntax tree (`Ast`) with the expression parser (`SqlExpressionParser`); and the numeric and aggregate functions.
+the syntax tree (`Ast`) with the expression and SELECT parsers; and the numeric and aggregate functions.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
 ## Oracle: SQLite 3.50.4
 
-csvkit's `sqlite://` connection runs on CPython 3.14's `sqlite3` module. CPython 3.14's changelog
-(docs.python.org/3.14/whatsnew/changelog.html, "Python 3.14.0 release candidate 2", gh-137134) says the Windows and
-macOS installers ship with **SQLite 3.50.4**, and no later 3.14.x entry (through 3.14.11) changes either; it was found
-from that documentation, never by running Python. The oracle is SQLite 3.50.4's documentation, read from
-sqlite.org's archive of that release (`sqlite.org/2025/sqlite-doc-3500400.zip`), pages cited by name:
+csvkit's `sqlite://` runs on CPython 3.14's `sqlite3`, whose Windows and macOS installers ship **SQLite 3.50.4**
+(CPython 3.14 changelog, 3.14.0rc2, gh-137134; unchanged through 3.14.11; read, never run). The oracle is SQLite
+3.50.4's documentation (`sqlite.org/2025/sqlite-doc-3500400.zip`), pages cited by name:
 
 - `lang_keywords.html`: the 147 keywords, and the four quoting forms ('string', "identifier", [identifier], `identifier`).
 - `lang_expr.html`: section 2 (operators), section 3 (literal values: numeric literals with `_` separators, hexadecimal
   integers, strings with '' escapes, BLOB literals), section 4 (parameters `?`, `?NNN`, `:AAAA`, `@AAAA`, `$AAAA`).
-- `lang_comment.html`: `--` to and including the next newline, `/* */` to and including the next `*/`, either one
-  to the end of input when unclosed; comments do not nest.
+- `lang_comment.html`: `--` through the next newline, `/* */` through the next `*/`, either to the end when unclosed;
+  no nesting.
 
 ## Licence
 
-SQLite and its documentation are in the public domain (sqlite.org/copyright.html). Only the documentation is read:
-**no SQLite source is read** for this library, so nothing here is a translation of SQLite's code. No SQLite binary is
-pinned. Where the documentation is silent (error message text, the extent of an unrecognized token), the behaviour was
-observed from a sqlite3 shell (3.53.2 for the lexer, whose tokenizer agrees with the 3.50.4 pages; 3.50.4 itself for Storage), and each such test says
-"observed". Errors carry SQLite's own text in a `SqlException` (`unrecognized token: "@"`).
+SQLite and its documentation are public domain (sqlite.org/copyright.html). Only the documentation is read: **no SQLite
+source is read**, so nothing here translates SQLite's code. No binary is pinned. Where the pages are silent (error text,
+token extents) behaviour was observed from a sqlite3 shell (3.53.2 for the lexer, which agrees with the 3.50.4 pages;
+3.50.4 for the rest) and each such test says "observed". Errors carry SQLite's text in a `SqlException`.
 
 ## Layout: one folder per stage
 
@@ -38,7 +35,7 @@ folders in `Snip.Csvkit.Sql.UnitTests`. `SqlException` sits at the root, shared 
 |---|---|
 | `Lexing` | SQL text to tokens (present) |
 | `Ast` | the syntax tree's node types (present) |
-| `Parsing` | tokens to the syntax tree (`Expressions` present) |
+| `Parsing` | tokens to the syntax tree (`Expressions`, `Select` present) |
 | `Storage` | values, type affinity, comparison and collation (present); in-memory tables, rows and indexes |
 | `Evaluation` | expressions |
 | `Functions` | scalar, aggregate and date/time functions, one per file; `Registry` (present) finds them |
@@ -50,9 +47,8 @@ folders in `Snip.Csvkit.Sql.UnitTests`. `SqlException` sits at the root, shared 
 - `SqlLexer` skips white space (space, tab, line feed, form feed, carriage return: not vertical tab) and yields
   `SqlToken(Kind, Text, Value, Offset)`, comments included, then `EndOfInput` on every later call. It is pull-based
   because SQLite's parser asks for tokens one at a time: a syntax error before an unrecognized token is reported first.
-- `SqlTokenScanner` picks a scanner by the first character: `SqlWordScanner` (bare names; `SqlKeywords` decides
-  keyword or identifier, ASCII case only), `SqlQuotedScanner` (strings, quoted identifiers, BLOBs), `SqlNumberScanner`,
-  `SqlParameterScanner`, `SqlSymbolScanner` (operators, punctuation, comments, anything else unrecognized).
+- `SqlTokenScanner` picks a scanner by first character: `SqlWordScanner` (`SqlKeywords` decides keyword or identifier,
+  ASCII case), `SqlQuotedScanner`, `SqlNumberScanner`, `SqlParameterScanner`, `SqlSymbolScanner` (the rest).
 - An unrecognized token is a `SqlException` `unrecognized token: "<text>"`. Its text: an unclosed quote runs to the end
   of input; a number followed by name characters takes them (`1abc`, `0x`, `1e`); a misplaced `_` makes the whole
   number unrecognized (`1__0`, `1_`); a BLOB without an even count of hexadecimal digits runs to its closing quote.
@@ -61,8 +57,7 @@ folders in `Snip.Csvkit.Sql.UnitTests`. `SqlException` sits at the root, shared 
 
 ## Storage (datatype3.html)
 
-Behaviour the page leaves open is observed from the sqlite3 **3.50.4** shell (sqlite.org/2025/sqlite-tools-win-x64-3500400.zip,
-run from a scratch folder, never pinned or committed); tests say "observed".
+Gaps are observed from the 3.50.4 shell (sqlite.org/2025/sqlite-tools-win-x64-3500400.zip, scratch folder, never committed).
 - `SqlValue`: NULL, INTEGER (`long`), REAL (`double`; a NaN is NULL), TEXT, BLOB. `SqlTypeAffinity.OfDeclaredType` is
   section 3.1's five rules; `SqlAffinity.None` is an expression's "no affinity".
 - `SqlAffinityConversion.Apply` stores a value as a column of an affinity would. Well-formed numeric text (`SqlNumericText`):
@@ -90,6 +85,15 @@ citing ADR-0160. A method group used twice in one `Register` goes through one lo
 - Observed from the 3.50.4 shell: ESCAPE takes the comparison level; an OR in a BETWEEN's lower bound is an error at
   the token after it; `FILTER` is a clause only before `(`; `CAST(x AS)` parses; the `?NNN` range error; RAISE's error.
   `OVER` is left at the cursor for the SELECT parser; DEFAULT is not a bare expression, so its parser reads it.
+
+## Parsing/Select (lang_select, lang_with)
+
+- `SqlSelectParser` is the `ISqlSelectParser`; `Parse(sql)` reads one whole SELECT. Observed: join word sets, implicit
+  aliases, ORDER BY/LIMIT before a compound operator and after VALUES, VALUES row sizes, 500 terms, duplicate WITH names.
+- **Refused** with `near "<keyword as written>": syntax error`: a window `OVER` (after `)`, before `(` or a name), a
+  `WINDOW name AS` clause, `WITH RECURSIVE`, `INDEXED BY` (`NOT INDEXED` is dropped).
+- A NATURAL join with ON/USING parses (SQLite refuses it after parsing). An alias on a parenthesized join wraps it as
+  `(SELECT * FROM join)`, which SQLite resolves differently.
 
 ## Functions/Numeric and Functions/Aggregates (lang_corefunc, lang_mathfunc, lang_aggfunc)
 

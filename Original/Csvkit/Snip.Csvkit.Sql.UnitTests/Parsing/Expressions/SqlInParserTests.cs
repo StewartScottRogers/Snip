@@ -37,7 +37,7 @@ public sealed class SqlInParserTests
     {
         SqlExpression tree = Parse(sql);
 
-        Assert.AreEqual(new SqlInSelectExpression(Column("a"), false, Select(Integer("1"), "1")), tree, firstKeyword);
+        Assert.AreEqual(new SqlInSelectExpression(Column("a"), false, ExpressionTrees.Select(Integer("1"), "1")), tree, firstKeyword);
     }
 
     [TestMethod]
@@ -45,7 +45,7 @@ public sealed class SqlInParserTests
     {
         SqlExpression tree = Parse("a NOT IN (SELECT b)");
 
-        Assert.AreEqual(new SqlInSelectExpression(Column("a"), true, Select(Column("b"), "b")), tree);
+        Assert.AreEqual(new SqlInSelectExpression(Column("a"), true, ExpressionTrees.Select(Column("b"), "b")), tree);
     }
 
     [TestMethod]
