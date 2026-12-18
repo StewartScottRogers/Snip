@@ -31,3 +31,4 @@ Split from BL-192, which ported the rest of the conversion class (ADR-0107). pkg
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: f9d7a838 862e5fca ffa261ab.
