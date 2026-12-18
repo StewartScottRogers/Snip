@@ -1,0 +1,33 @@
+---
+id: BL-303
+title: Give snip json a disk IJqModuleFiles and wire -L, HOME and the origins into JqModuleSettings
+priority: Normal
+assignee: Claude
+pipeline: port
+depends-on: [BL-215, BL-221]
+touches: [Original/Jq/Snip.Jq.UnitLibrary, Original/Jq/Snip.Jq.UnitTests]
+requirement: none
+created: 2026-12-18
+completed:
+---
+# BL-303 — Give snip json a disk IJqModuleFiles and wire -L, HOME and the origins into JqModuleSettings
+
+## Goal
+
+`snip json` links jq modules from the real disk: `-L` paths, `~/.jq` and the default search path behave as jq-1.8.2 does.
+
+## Context
+
+BL-215 (ADR-0146) put jq's linker in `Snip.Jq.Evaluator/Modules` behind `IJqModuleFiles` and `JqModuleSettings`, with `modulemeta`, `get_search_list`, `get_prog_origin` and `get_jq_origin` registered by `JqModuleBuiltins.Register(catalogue, settings, host)`. The command (BL-221) must give `new JqCompiler(catalogue, settings)` real settings, measured on the pinned binary: `SearchPaths` is each `-L` path through `jq_realpath` (Windows: absolute even when missing), or `JqModuleSettings.DefaultSearchPaths`; `JqOrigin` is the executable's directory; `ProgramOrigin` is the realpath of `.`, or of the `-f` file's directory; `Home` is `HOME`, else on Windows `USERPROFILE`, else `HOMEDRIVE`+`HOMEPATH`, else none; `Newline` is CR LF on Windows. `JQ_LIBRARY_PATH` and `JQ_ORIGIN` are not read from the environment (measured). The disk `IJqModuleFiles` reads in text mode on Windows (CR LF to LF) and reports a directory as `Permission denied` on Windows, `It's a directory` elsewhere (src/jv_file.c).
+
+## Acceptance criteria
+
+- [ ] A differential test runs `snip json -n -L <fixture> 'import "a" as a; a::f'` and the pinned jq on the same fixture and matches exit code, stdout and stderr.
+- [ ] A differential test pins `module not found: x` (exit 3) against the pinned jq.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Jq.UnitLibrary passes every gate.
+
+## Notes
+
+## Log
+
+- 2026-12-18: Created.
