@@ -28,8 +28,8 @@ BL-084 compiles the patterns with .NET's `Regex` (`IgnoredDirectoryPatternFilter
 
 ## Notes
 
-- Design (ADR-0147): new `Filters/GoRegex/` in Snip.Gdu.Scanner ports Go 1.27.4 regexp/syntax's parser (BSD-3-Clause) and writes an equivalent .NET pattern; classes are code-point range sets, folded by case orbits. IgnoredDirectoryPatternFilter checks each pattern, then translates the combined `^(?:...)$` as gdu builds it (so an unclosed `\Q` gives gdu's whole-pattern error); GitignorePatternTranslation now checks its translation through the same parser, so `-G` errors carry Go's text too.
-- Files outside touches (no Doing task holds them): Filters/GoRegex/* and their tests, Filters/GitignorePatternTranslation.cs, the project CLAUDE.md, ADR-0147 and its README row, Conformance/Gdu differential tests, KnownDifferences.txt (BL-130 line removed).
+- Design (ADR-0154): new `Filters/GoRegex/` in Snip.Gdu.Scanner ports Go 1.27.4 regexp/syntax's parser (BSD-3-Clause) and writes an equivalent .NET pattern; classes are code-point range sets, folded by case orbits. IgnoredDirectoryPatternFilter checks each pattern, then translates the combined `^(?:...)$` as gdu builds it (so an unclosed `\Q` gives gdu's whole-pattern error); GitignorePatternTranslation now checks its translation through the same parser, so `-G` errors carry Go's text too.
+- Files outside touches (no Doing task holds them): Filters/GoRegex/* and their tests, Filters/GitignorePatternTranslation.cs, the project CLAUDE.md, ADR-0154 and its README row, Conformance/Gdu differential tests, KnownDifferences.txt (BL-130 line removed).
 - Measured with gdu 6.0.0 (Go 1.27.4) on Windows: about 110 patterns. gdu's -I splits on commas (cobra), so `x{2,1}` reaches Go as two patterns.
 - Unicode script classes (`\p{Greek}`) need script tables .NET lacks: refused with a not-ported-yet message, filed as BL-305.
 

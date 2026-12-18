@@ -1,4 +1,4 @@
-# ADR-0147 — gdu's ignore patterns are parsed as Go RE2 and translated to .NET
+# ADR-0154 — gdu's ignore patterns are parsed as Go RE2 and translated to .NET
 
 - **Status:** Accepted
 - **Date:** 2026-12-18
