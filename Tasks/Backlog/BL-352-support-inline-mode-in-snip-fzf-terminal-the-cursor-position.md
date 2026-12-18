@@ -4,7 +4,7 @@ title: Support inline mode in Snip.Fzf.Terminal: the cursor position request and
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-348, BL-349, BL-350, BL-351]
+depends-on: [BL-394, BL-349, BL-350, BL-351]
 touches: [Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Inline, Original/Fzf/Snip.Fzf.Terminal.UnitTests/Inline]
 requirement: none
 created: 2026-12-18

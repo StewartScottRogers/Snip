@@ -27,10 +27,10 @@ BL-079 ported only fzf's headless mode; without -f snip fuzzy reports not yet po
 
 ## Notes
 
-Plan: ADR-0161 and Fzf.md "Interactive finder". 46 tasks filed, BL-348 to BL-393; BL-383 wires the finder into FzfCommand.
+Plan: ADR-0161 and Fzf.md "Interactive finder". 46 tasks filed, BL-394 to BL-393; BL-383 wires the finder into FzfCommand.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 8a7693ac dc7073f8.
-- 2026-12-18: Doing -> Done. Interactive finder planned: ADR-0161, Fzf.md section and 46 tasks BL-348 to BL-393 filed with dependencies
+- 2026-12-18: Doing -> Done. Interactive finder planned: ADR-0161, Fzf.md section and 46 tasks BL-394 to BL-393 filed with dependencies

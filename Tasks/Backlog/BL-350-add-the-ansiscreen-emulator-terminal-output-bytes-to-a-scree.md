@@ -4,7 +4,7 @@ title: Add the AnsiScreen emulator: terminal output bytes to a ScreenFrame
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-348]
+depends-on: [BL-394]
 touches: [Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Screen, Original/Fzf/Snip.Fzf.Terminal.UnitTests/Screen]
 model: opus
 requirement: none

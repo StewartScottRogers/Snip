@@ -4,7 +4,7 @@ title: Decode fzf's terminal input: VT byte sequences to key, mouse and paste ev
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-348]
+depends-on: [BL-394]
 touches: [Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Input, Original/Fzf/Snip.Fzf.Terminal.UnitTests/Input]
 requirement: none
 created: 2026-12-18

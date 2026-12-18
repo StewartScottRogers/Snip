@@ -4,7 +4,7 @@ title: Add Snip.Fzf.Render: fzf's colour theme as resolved terminal styles
 priority: High
 assignee: Claude
 pipeline: feature
-depends-on: [BL-390, BL-348]
+depends-on: [BL-390, BL-394]
 touches: [Snip.slnx, Original/Fzf/Snip.Fzf.Render.UnitLibrary/Snip.Fzf.Render.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.Render.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Render.UnitLibrary/Theme, Original/Fzf/Snip.Fzf.Render.UnitTests/Snip.Fzf.Render.UnitTests.csproj, Original/Fzf/Snip.Fzf.Render.UnitTests/Theme]
 requirement: none
 created: 2026-12-18

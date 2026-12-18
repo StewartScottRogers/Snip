@@ -135,14 +135,14 @@ the child processes it starts; they matter only to the interactive finder.
 ## Interactive finder (the plan, ADR-0161)
 
 `snip fuzzy` without `-f` is the interactive finder. It is built in seven libraries under
-`Original/Fzf/`, each with a `.UnitTests` twin, planned as BL-348 to BL-393. Every part is tested
+`Original/Fzf/`, each with a `.UnitTests` twin, planned as BL-394 to BL-393. Every part is tested
 without a terminal; the real terminal is the one thin, excluded piece.
 
 | Library | Does | Tested by | Tasks |
 |---|---|---|---|
 | `Snip.Fzf.Options` (existing) | Typed interactive values: repeated options, colours, borders, info, walker, preview window, sizes, bindings | unit tests on option strings | BL-389 to BL-392 |
 | `Snip.Fzf.Filter` (existing) | Ranking made public for the live matcher | existing tests | BL-393 |
-| `Snip.Fzf.Terminal` | `IFzfTerminal` seam, `ScreenFrame` model, input decoder (keys, mouse, paste, cursor report), `AnsiScreen` emulator, frame writer, inline mode, the real Unix and Windows terminals | `ScriptedTerminal`; `AnsiScreen` replays bytes into cells | BL-348 to BL-353 |
+| `Snip.Fzf.Terminal` | `IFzfTerminal` seam, `ScreenFrame` model, input decoder (keys, mouse, paste, cursor report), `AnsiScreen` emulator, frame writer, inline mode, the real Unix and Windows terminals | `ScriptedTerminal`; `AnsiScreen` replays bytes into cells | BL-394 to BL-353 |
 | `Snip.Fzf.Session` | Items, query editor, live matcher, cursor, marks, `--track` | plain objects, manual clock | BL-354 to BL-356 |
 | `Snip.Fzf.Process` | `IFzfProcessRunner`, shell and quoting, `FZF_*` variables, placeholders | `ScriptedProcessRunner` | BL-357, BL-358 |
 | `Snip.Fzf.Source` | Standard input reader, directory walker, `FZF_DEFAULT_COMMAND` and `reload` | scripted streams, tree, runner | BL-359 to BL-361 |

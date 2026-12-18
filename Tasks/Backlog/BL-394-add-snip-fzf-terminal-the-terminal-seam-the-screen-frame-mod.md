@@ -1,5 +1,5 @@
 ---
-id: BL-348
+id: BL-394
 title: Add Snip.Fzf.Terminal: the terminal seam, the screen frame model and a scripted terminal
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-348 — Add Snip.Fzf.Terminal: the terminal seam, the screen frame model and a scripted terminal
+# BL-394 — Add Snip.Fzf.Terminal: the terminal seam, the screen frame model and a scripted terminal
 
 ## Goal
 

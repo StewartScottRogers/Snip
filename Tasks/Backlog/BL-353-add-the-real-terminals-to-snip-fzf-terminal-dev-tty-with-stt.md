@@ -4,7 +4,7 @@ title: Add the real terminals to Snip.Fzf.Terminal: /dev/tty with stty on Unix, 
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-348, BL-349]
+depends-on: [BL-394, BL-349]
 touches: [Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Platform, Original/Fzf/Snip.Fzf.Terminal.UnitTests/Platform]
 requirement: none
 created: 2026-12-18

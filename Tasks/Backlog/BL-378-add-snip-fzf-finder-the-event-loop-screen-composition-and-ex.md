@@ -4,7 +4,7 @@ title: Add Snip.Fzf.Finder: the event loop, screen composition and exit semantic
 priority: High
 assignee: Claude
 pipeline: feature
-depends-on: [BL-348, BL-351, BL-352, BL-355, BL-356, BL-370, BL-371, BL-372, BL-364, BL-365, BL-367, BL-359]
+depends-on: [BL-394, BL-351, BL-352, BL-355, BL-356, BL-370, BL-371, BL-372, BL-364, BL-365, BL-367, BL-359]
 touches: [Snip.slnx, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Snip.Fzf.Finder.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Output, Original/Fzf/Snip.Fzf.Finder.UnitTests/Snip.Fzf.Finder.UnitTests.csproj, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop, Original/Fzf/Snip.Fzf.Finder.UnitTests/Output]
 model: opus
 requirement: none

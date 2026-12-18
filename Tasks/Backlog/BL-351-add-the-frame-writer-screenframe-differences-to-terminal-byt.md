@@ -4,7 +4,7 @@ title: Add the frame writer: ScreenFrame differences to terminal bytes
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-348, BL-350]
+depends-on: [BL-394, BL-350]
 touches: [Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Output, Original/Fzf/Snip.Fzf.Terminal.UnitTests/Output]
 requirement: none
 created: 2026-12-18
