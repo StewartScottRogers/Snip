@@ -34,3 +34,4 @@ BCL survey: System.IO; the reader and table come from Snip.Csvkit.Agate. Snip ru
 ## Log
 
 - 2026-12-18: Created (BL-158).
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 5be7f3b1 b8a47c42 80056218 f8e0fa2e.
