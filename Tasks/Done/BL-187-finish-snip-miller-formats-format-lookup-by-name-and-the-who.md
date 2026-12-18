@@ -27,7 +27,7 @@ Split from BL-168. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 
 ## Notes
 
-- FormatCatalogue/RecordReaderCatalogue and RecordWriterCatalogue map each name Go Miller's input.Create and output.Create accept onto the ported readers and writers (md beside markdown, jsonl output only); unknown names throw mlr's measured messages (`mlr: unrecognized input format "x"`, `mlr: output file format "x" not found`), and names mlr knows but snip has not ported (dkvpx, yaml, dcf, recutils, box, gen) throw FormatNotYetPortedException. ADR-0124.
+- FormatCatalogue/RecordReaderCatalogue and RecordWriterCatalogue map each name Go Miller's input.Create and output.Create accept onto the ported readers and writers (md beside markdown, jsonl output only); unknown names throw mlr's measured messages (`mlr: unrecognized input format "x"`, `mlr: output file format "x" not found`), and names mlr knows but snip has not ported (dkvpx, yaml, dcf, recutils, box, gen) throw FormatNotYetPortedException. ADR-0125.
 - Every shorthand flag is pinned end to end in RecordReaderCatalogueTests and RecordWriterCatalogueTests: Snip.Miller.Options parses `mlr [flags] cat`, the catalogues pick by the names it leaves, and the output matches mlr 6.24.0 as measured. For that the test project gained a project reference to Snip.Miller.Options.UnitLibrary (Snip.Miller.Formats.UnitTests.csproj, outside touches; no task in Doing touches it). Mapping MillerReaderOptions/MillerWriterOptions onto the settings records in production is the command hub's wiring (the tests carry their own copy, MillerFlagFormats).
 - Measure-CodeQuality.ps1 -Library Snip.Miller.Formats.UnitLibrary: 100% line, 100% branch, 340 members, 0 failing, worst CRAP 10.
 

@@ -1,4 +1,4 @@
-# ADR-0124: Miller's readers and writers are chosen by format name from two catalogues
+# ADR-0125: Miller's readers and writers are chosen by format name from two catalogues
 
 - Status: Accepted
 - Date: 2026-12-18
