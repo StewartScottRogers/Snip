@@ -34,3 +34,4 @@ BCL survey: System.IO, System.Text; csvkit's shared pieces come from Snip.Csvkit
 ## Log
 
 - 2026-12-18: Created (BL-158).
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 1be87cad 6a454cfc 906ecda7 f8e0fa2e.
