@@ -1,5 +1,5 @@
 ---
-id: BL-398
+id: BL-402
 title: Accept fzf's --no-256 as the long form of +2
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-398 — Accept fzf's --no-256 as the long form of +2
+# BL-402 — Accept fzf's --no-256 as the long form of +2
 
 ## Goal
 
