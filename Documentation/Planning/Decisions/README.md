@@ -150,3 +150,4 @@ as one line.
 | [0139](ADR-0139-jq-builtin-jq-is-a-prelude-bound-only-where-its-calls-resolve.md) | jq's builtin.jq is a prelude, bound only where its calls resolve | Accepted | 2026-12-18 |
 | [0140](ADR-0140-csvlook-writes-agates-warnings-and-models-its-input-from-source.md) | csvlook writes agate's warnings and models its input from source | Accepted | 2026-12-18 |
 | [0141](ADR-0141-the-snip-console-reads-and-writes-redirected-streams-as-utf-8.md) | The snip console reads and writes redirected streams as UTF-8 | Accepted | 2026-12-18 |
+| [0142](ADR-0142-gdu-scanner-reads-lstat-from-the-c-library-on-linux-and-macos.md) | gdu's scanner reads lstat from the C library on Linux and macOS | Accepted | 2026-12-18 |
