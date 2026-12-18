@@ -164,3 +164,4 @@ as one line.
 | [0152](ADR-0152-jq-date-builtins-answer-as-the-windows-c-runtime-jq-was-measured-on.md) | jq's date builtins answer as the Windows C runtime jq was measured on | Accepted | 2026-12-18 |
 | [0153](ADR-0153-csvsql-sql2csv-and-csvpy-are-ported-over-a-hand-built-sqlite-engine-and-csvpy-stops-at-the-shell.md) | csvsql and sql2csv run over a hand-built SQLite engine; csvpy stops where the Python shell would start | Accepted | 2026-12-18 |
 | [0154](ADR-0154-gdu-ignore-patterns-are-parsed-as-go-re2-and-translated-to-dotnet.md) | gdu's ignore patterns are parsed as Go RE2 and translated to .NET | Accepted | 2026-12-18 |
+| [0155](ADR-0155-fzf-man-prints-the-manual-page-source-and-never-runs-man.md) | snip fuzzy --man prints fzf's manual page source and never runs man | Accepted | 2026-12-18 |
