@@ -13,3 +13,5 @@ Follow the root CLAUDE.md and `Snip.Csvkit.Sql.UnitLibrary/CLAUDE.md`. Keep this
 - `Functions/Registry/RegistryProbeFunction` registers itself from a module initializer; keep its name unique.
 - Parsing tests compare whole trees with `Assert.AreEqual`, built with `Parsing/Expressions/ExpressionTrees.cs`;
   `SubquerySelectParser` stands in for the SELECT parser (first keyword, then one expression).
+- `Functions/Numeric/FunctionCalls` and `Functions/Aggregates/AggregateCalls` call a built-in through the registry, so every
+  row also shows the function registers itself; rows are SQL literals and answers read as `typeof(x) || ':' || x`.

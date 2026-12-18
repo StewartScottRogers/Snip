@@ -3,7 +3,7 @@
 A hand-built subset of SQLite's SQL, the in-memory engine behind `snip csv csvsql --query` and `snip csv sql2csv`
 (ADR-0153). Part of the csvkit port behind `snip csv`; serves csvkit only (ADR-0004). Today it holds the lexer,
 `SqlLexer.Tokenize(sql)`; the value model, `Storage` (`SqlValue`, affinity, comparison, collation); the function registry;
-and the syntax tree (`Ast`) with the expression parser (`SqlExpressionParser`).
+the syntax tree (`Ast`) with the expression parser (`SqlExpressionParser`); and the numeric and aggregate functions.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -76,6 +76,8 @@ run from a scratch folder, never pinned or committed); tests say "observed".
 ## Functions/Registry (ADR-0160)
 
 One function per file; it adds itself to `SqlFunctionRegistry.BuiltIn` from a `[ModuleInitializer]` method. No list.
+CA2255 flags a module initializer in a library, so each `Register` carries `[SuppressMessage("Usage", "CA2255")]`
+citing ADR-0160. A method group used twice in one `Register` goes through one local delegate (an uncovered cache branch).
 
 ## Ast and Parsing/Expressions
 
@@ -88,3 +90,15 @@ One function per file; it adds itself to `SqlFunctionRegistry.BuiltIn` from a `[
 - Observed from the 3.50.4 shell: ESCAPE takes the comparison level; an OR in a BETWEEN's lower bound is an error at
   the token after it; `FILTER` is a clause only before `(`; `CAST(x AS)` parses; the `?NNN` range error; RAISE's error.
   `OVER` is left at the cursor for the SELECT parser; DEFAULT is not a bare expression, so its parser reads it.
+
+## Functions/Numeric and Functions/Aggregates (lang_corefunc, lang_mathfunc, lang_aggfunc)
+
+Gaps in the pages are observed from the 3.50.4 shell. CPython 3.14's Windows and macOS builds both enable the math
+functions (PCbuild defines `SQLITE_ENABLE_MATH_FUNCTIONS`; the macOS configure has no `--disable-math`).
+- `SqlNumericArguments`: `abs`, `round`, `sum`/`total`/`avg` read TEXT and BLOB by numeric prefix (`SqlNumericPrefix`);
+  math functions and `sign` take numbers and well-formed numeric TEXT only, else NULL. NaN is NULL; `ceil`/`floor`/
+  `trunc` keep an INTEGER; `degrees` is `X * (180 / pi)`.
+- `SqlDecimalRounding`: halves away from zero on the exact double, places held to 0..30, `trunc(X + 0.5)` with none.
+- `SqlSummation`: compensated REAL sum with INTEGERs added exactly, plus a 64-bit sum (`integer overflow` only if all
+  inputs were integers). `min`/`max` take a collation (`ICollatingAggregateFunction`); `SqlDistinctAccumulator` does
+  DISTINCT. `sign` lives here, not in `Functions/Scalar`.

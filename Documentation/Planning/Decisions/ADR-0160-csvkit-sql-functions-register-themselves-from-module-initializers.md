@@ -27,3 +27,6 @@ list, but it is not trim- or Native-AOT-safe, and every production project is AO
 
 - A function task adds one file and its tests and touches nothing shared.
 - `BuiltIn` is process-wide state filled at assembly load; tests that need an isolated registry create their own.
+- CA2255 flags `[ModuleInitializer]` in a library (warnings are errors), so each function's `Register` carries
+  `[SuppressMessage("Usage", "CA2255")]` citing this ADR; the rule warns against library initializers with side effects a
+  host does not expect, and filling `BuiltIn` is this library's own state (BL-318).
