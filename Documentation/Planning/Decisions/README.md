@@ -156,3 +156,4 @@ as one line.
 | [0143](ADR-0143-in2csv-reads-xlsx-and-dbf-by-hand-and-leaves-xls-for-later.md) | in2csv reads xlsx and dbf by hand, and leaves xls for later | Accepted | 2026-12-18 |
 | [0145](ADR-0145-in2csv-reads-xlsx-and-dbf-by-hand-and-leaves-xls-for-later.md) | in2csv reads xlsx and dbf by hand, and leaves xls for later | Accepted | 2026-12-18 |
 | [0146](ADR-0146-jq-modules-link-as-wrapper-definitions-through-a-file-seam.md) | jq modules link as wrapper definitions through a file seam | Accepted | 2026-12-18 |
+| [0144](ADR-0144-jq-regexes-translate-oniguruma-perl-ng-into-dotnet.md) | jq's regexes translate Oniguruma's Perl_NG syntax into .NET | Accepted | 2026-12-18 |

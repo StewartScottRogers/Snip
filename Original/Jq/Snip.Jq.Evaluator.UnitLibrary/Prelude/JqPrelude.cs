@@ -9,8 +9,9 @@ namespace Snip.Jq.Evaluator.Prelude;
 /// that the program can call them and path mode can follow them (<c>path(first(.a, .b))</c>). The definitions are
 /// builtin.jq's own text, in its order, less those another part of the port owns: <c>halt_error/0</c>,
 /// <c>error/1</c>, <c>inputs</c> and <c>debug/1</c> (C builtins and engine intrinsics), <c>_assign</c> and
-/// <c>_modify</c> (path mode), <c>abs</c> (Snip.Jq.Builtins.Math), the date
-/// family (Snip.Jq.Builtins.Dates), and the string and regex family (Snip.Jq.Builtins.Strings).
+/// <c>_modify</c> (path mode), <c>abs</c> (Snip.Jq.Builtins.Math) and the date family
+/// (Snip.Jq.Builtins.Dates). The string and regex definitions bind once Snip.Jq.Builtins.Strings registers
+/// the C builtins they call (<c>startswith</c>, <c>endswith</c>, <c>_match_impl</c>).
 /// </summary>
 internal static class JqPrelude
 {
@@ -55,10 +56,58 @@ internal static class JqPrelude
         def nulls: select(. == null);
         def values: select(. != null);
         def scalars: select(type|. != "array" and . != "object");
+        def join($x): reduce .[] as $i (null;
+                    (if .==null then "" else .+$x end) +
+                    ($i | if type=="boolean" or type=="number" then tostring else .//"" end)
+                ) // "";
         def _flatten($x): reduce .[] as $i ([]; if $i | type == "array" and $x != 0 then . + ($i | _flatten($x-1)) else . + [$i] end);
         def flatten($x): if $x < 0 then error("flatten depth must not be negative") else _flatten($x) end;
         def flatten: _flatten(-1);
         def range($x): range(0;$x);
+        def ltrimstr($left): if startswith($left) then .[$left | length:] end;
+        def rtrimstr($right): if endswith($right) then .[:length - ($right | length)] end;
+        def trimstr($val): ltrimstr($val) | rtrimstr($val);
+        def match(re; mode): _match_impl(re; mode; false)|.[];
+        def match($val): ($val|type) as $vt | if $vt == "string" then match($val; null)
+           elif $vt == "array" and ($val | length) > 1 then match($val[0]; $val[1])
+           elif $vt == "array" and ($val | length) > 0 then match($val[0]; null)
+           else error( $vt + " not a string or array") end;
+        def test(re; mode): _match_impl(re; mode; true);
+        def test($val): ($val|type) as $vt | if $vt == "string" then test($val; null)
+           elif $vt == "array" and ($val | length) > 1 then test($val[0]; $val[1])
+           elif $vt == "array" and ($val | length) > 0 then test($val[0]; null)
+           else error( $vt + " not a string or array") end;
+        def capture(re; mods): match(re; mods) | reduce ( .captures | .[] | select(.name != null) | { (.name) : .string } ) as $pair ({}; . + $pair);
+        def capture($val): ($val|type) as $vt | if $vt == "string" then capture($val; null)
+           elif $vt == "array" and ($val | length) > 1 then capture($val[0]; $val[1])
+           elif $vt == "array" and ($val | length) > 0 then capture($val[0]; null)
+           else error( $vt + " not a string or array") end;
+        def scan($re; $flags):
+          match($re; "g" + $flags)
+            | if (.captures|length > 0)
+              then [ .captures | .[] | .string ]
+              else .string
+              end;
+        def scan($re): scan($re; null);
+        def splits($re; $flags):
+          .[foreach (match($re; $flags+"g"), null) as {$offset, $length}
+              (null; {start: .next, end: $offset, next: ($offset+$length)})];
+        def splits($re): splits($re; null);
+        def split($re; $flags): [ splits($re; $flags) ];
+        def sub($re; s; $flags):
+           . as $in
+           | (reduce match($re; $flags) as $edit
+                ({result: [], previous: 0};
+                    $in[ .previous: ($edit | .offset) ] as $gap
+                    | [reduce ( $edit | .captures | .[] | select(.name != null) | { (.name) : .string } ) as $pair
+                         ({}; . + $pair) | s ] as $inserts
+                    | reduce range(0; $inserts|length) as $ix (.; .result[$ix] += $gap + $inserts[$ix])
+                    | .previous = ($edit | .offset + .length ) )
+                  | .result[] + $in[.previous:] )
+              // $in;
+        def sub($re; s): sub($re; s; "");
+        def gsub($re; s; flags): sub($re; s; flags + "g");
+        def gsub($re; s): sub($re; s; "g");
         def while(cond; update):
              def _while:
                  if cond then ., (update | _while) else empty end;
@@ -110,6 +159,10 @@ internal static class JqPrelude
              def _repeat:
                  exp, _repeat;
              _repeat;
+        def ascii_downcase:
+          explode | map( if 65 <= . and . <= 90 then . + 32  else . end) | implode;
+        def ascii_upcase:
+          explode | map( if 97 <= . and . <= 122 then . - 32  else . end) | implode;
         def truncate_stream(stream):
           . as $n | null | stream | . as $input | if (.[0]|length) > $n then setpath([0];$input[0][$n:]) else empty end;
         def fromstream(i): {x: null, e: false} as $init |
