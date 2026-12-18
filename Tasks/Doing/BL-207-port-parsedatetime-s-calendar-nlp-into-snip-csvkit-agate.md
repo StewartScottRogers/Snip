@@ -30,3 +30,4 @@ agate's Date.cast and DateTime.cast accept a value only when nlp finds exactly o
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 5163c004 abfc4037.
