@@ -30,7 +30,7 @@ Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), 
 
 - Entry point: `CsvstatTool.Run(arguments, standardInput, standardOutput, standardError)` for BL-156.
 - agate's aggregations, `decimal` arithmetic and `timedelta` arithmetic were added to
-  `Snip.Csvkit.Agate.UnitLibrary/Aggregations/` (ADR-0157); the locale is fixed at `en_US`.
+  `Snip.Csvkit.Agate.UnitLibrary/Aggregations/` (ADR-0163); the locale is fixed at `en_US`.
 - `--json` is written by csvstat's own small encoder, with its own `repr(float)` in `PythonFloatFormat`
   (agate's `PythonFloat` stays internal: making it public collides with csvjson's own `PythonFloat`).
   BL-315 can fold both into the shared `json` encoder.

@@ -173,3 +173,4 @@ as one line.
 | [0161](ADR-0161-fzf-interactive-finder-is-built-in-parts-over-a-terminal-seam-and-measured-on-a-pseudo-terminal.md) | fzf's interactive finder is built in parts over a terminal seam and measured on a pseudo-terminal | Accepted | 2026-12-18 |
 | [0162](ADR-0162-babel-number-symbols-for-csvkit-locales-come-from-cldr-49.md) | Babel's number symbols for csvkit's -L locales come from CLDR 49 | Accepted | 2026-12-18 |
 | [0157](ADR-0157-csvstat-formats-numbers-in-en-us-and-agate-aggregations-live-in-snip-csvkit-agate.md) | csvstat formats numbers in en_US, and agate's aggregations live in Snip.Csvkit.Agate | Accepted | 2026-12-18 |
+| [0163](ADR-0163-csvstat-formats-numbers-in-en-us-and-agate-aggregations-live-in-snip-csvkit-agate.md) | csvstat formats numbers in en_US, and agate's aggregations live in Snip.Csvkit.Agate | Accepted | 2026-12-18 |

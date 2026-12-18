@@ -1,4 +1,4 @@
-# ADR-0157: csvstat formats numbers in en_US, and agate's aggregations live in Snip.Csvkit.Agate
+# ADR-0163: csvstat formats numbers in en_US, and agate's aggregations live in Snip.Csvkit.Agate
 
 - Status: Accepted
 - Date: 2026-12-18

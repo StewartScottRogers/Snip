@@ -26,7 +26,7 @@ unit test that cites the source line.
 
 ## Kept on purpose
 
-- The locale is `en_US` whatever `LANG` says (ADR-0157): `,` groups by three, `.` is the point.
+- The locale is `en_US` whatever `LANG` says (ADR-0163): `,` groups by three, `.` is the point.
 - `--json` uses this library's own encoder for the values csvstat's rows hold, until BL-315 shares CPython's.
 - An `--indent` past an index-sized integer raises `OverflowError`; one that fits but would exhaust memory in
   Python is attempted.

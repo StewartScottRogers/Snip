@@ -9,7 +9,7 @@ ADR-0151): `from_csv` (`AgateCsvTableReader` over `AgateCsvInput`, the file obje
 value (`AgateValueCast`), Python's warnings (`AgateWarnings`, `AgateWarningSite`, ADR-0133), `join`
 (`AgateTableJoin`, `PythonEqualityKey`), `order_by` (`AgateTableOrdering`, `AgateSortKeyComparer`,
 `StableMergeSort`, `PythonStrSorting`) and `print_table` (`AgateTablePrinter`, with Babel 2.17.0's
-`format_decimal` in `AgateNumberFormat`). `Aggregations/` holds agate's aggregations (BL-153, ADR-0157): `HasNulls`,
+`format_decimal` in `AgateNumberFormat`). `Aggregations/` holds agate's aggregations (BL-153, ADR-0163): `HasNulls`,
 `Count`, `Min`, `Max`, `Sum`, `Mean`, `Percentiles`, `Median`, `Variance`, `StDev`, `MaxLength`, `MaxPrecision`
 over `AgateColumnValues`, with `decimal`'s arithmetic (`PythonDecimalArithmetic`) and `timedelta`'s
 (`PythonTimeDeltaArithmetic`). A tool keeps only what is its own; never copy these into a tool.
