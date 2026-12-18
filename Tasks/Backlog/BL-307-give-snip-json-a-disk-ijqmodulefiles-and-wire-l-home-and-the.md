@@ -1,5 +1,5 @@
 ---
-id: BL-305
+id: BL-307
 title: Give snip json a disk IJqModuleFiles and wire -L, HOME and the origins into JqModuleSettings
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-305 — Give snip json a disk IJqModuleFiles and wire -L, HOME and the origins into JqModuleSettings
+# BL-307 — Give snip json a disk IJqModuleFiles and wire -L, HOME and the origins into JqModuleSettings
 
 ## Goal
 
