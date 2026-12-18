@@ -62,6 +62,7 @@
   <Folder Name="/Hosts/Api/">
     <Project Path="Hosts/Api/Snip.Api/Snip.Api.csproj" />
     <Project Path="Hosts/Api/Snip.Api.Debugging.IntegrationTests/Snip.Api.Debugging.IntegrationTests.csproj" />
+    <Project Path="Hosts/Api/Snip.Api.AotConsumer.IntegrationTests/Snip.Api.AotConsumer.IntegrationTests.csproj" />
     <Project Path="Hosts/Api/Snip.Api.UnitLibrary/Snip.Api.UnitLibrary.csproj" />
     <Project Path="Hosts/Api/Snip.Api.UnitTests/Snip.Api.UnitTests.csproj" />
   </Folder>

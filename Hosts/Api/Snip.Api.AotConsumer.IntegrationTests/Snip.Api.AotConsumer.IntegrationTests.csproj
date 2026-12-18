@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <!--
+    The consumer app is test input, not a project of this solution: its files end in .template so that
+    neither the SDK's globbing nor the solution sees a second project, and the build copies them beside
+    the test assembly. The test copies them to a temporary directory outside the repository, where
+    Directory.Build.props does not apply, and packs Snippy.Snip.Api into a feed of its own.
+  -->
+  <ItemGroup>
+    <Content Include="Consumer\*.template" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
