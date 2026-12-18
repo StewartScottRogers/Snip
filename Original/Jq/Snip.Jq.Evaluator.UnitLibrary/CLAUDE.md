@@ -37,6 +37,13 @@ catalogue builtins are registered in. Part of the jq port behind `snip json`.
   `YieldLast` so a pipe after it runs as a tail. A node that runs no jq recursion of its own may wrap
   a C# iterator in `JqEnumeratedOutputs`. Non-tail recursion (`(f) + 1`, `[f]`) still nests one
   driver per level on the thread's stack (about 1,000 levels).
+- `Modules/` (BL-215, ADR-0146): jq's linker. `JqModuleLinker` reads, parses and links `import`, `include`,
+  data imports and `~/.jq` through `IJqModuleFiles` (the host's disk seam) and `JqModuleSettings` (search
+  path, origins, home); each exported function becomes a wrapper definition (`alias::name`) that
+  rebuilds the module's own world; a module definition's undefined names are reported only when the
+  program reaches it. `JqModuleBuiltins.Register` adds `modulemeta` and `get_search_list`,
+  `get_prog_origin`, `get_jq_origin`. Engine hooks: `JqResolver.Calls`, `JqCompiler(catalogue,
+  settings)`, the link in `JqCompilation`. `$__loc__` in a module still says `<top-level>`.
 - Tests sit in the same folder of the test project.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

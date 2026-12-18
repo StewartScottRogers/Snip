@@ -155,3 +155,4 @@ as one line.
 | [0144](ADR-0144-fzf-interactive-option-values-are-checked-by-translating-options-go.md) | fzf's interactive option values are checked by translating its options.go | Accepted | 2026-12-18 |
 | [0143](ADR-0143-in2csv-reads-xlsx-and-dbf-by-hand-and-leaves-xls-for-later.md) | in2csv reads xlsx and dbf by hand, and leaves xls for later | Accepted | 2026-12-18 |
 | [0145](ADR-0145-in2csv-reads-xlsx-and-dbf-by-hand-and-leaves-xls-for-later.md) | in2csv reads xlsx and dbf by hand, and leaves xls for later | Accepted | 2026-12-18 |
+| [0146](ADR-0146-jq-modules-link-as-wrapper-definitions-through-a-file-seam.md) | jq modules link as wrapper definitions through a file seam | Accepted | 2026-12-18 |
