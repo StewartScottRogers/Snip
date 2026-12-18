@@ -1,5 +1,8 @@
 using System.Collections.Frozen;
 using System.Globalization;
+using Snip.Fzf.Options.Typed.Border;
+using Snip.Fzf.Options.Typed.Info;
+using Snip.Fzf.Options.Typed.Walker;
 
 namespace Snip.Fzf.Options;
 
@@ -7,16 +10,6 @@ namespace Snip.Fzf.Options;
 internal static class FzfValueChecks
 {
     private static readonly string[] LabelPositionWords = ["center", "top", "bottom"];
-
-    private static readonly string[] InfoStyles = ["default", "right", "inline", "inline-right", "hidden"];
-
-    private static readonly string[] WalkerOptions = ["file", "dir", "hidden", "follow", ""];
-
-    private static readonly string[] BorderStyles =
-    [
-        "line", "inline", "rounded", "sharp", "bold", "block", "thinblock", "double", "dashed", "horizontal", "vertical",
-        "top", "bottom", "left", "right", "none",
-    ];
 
     private static readonly FrozenDictionary<string, FzfScheme> Schemes =
         Enum.GetValues<FzfScheme>().ToFrozenDictionary(s => s.ToString().ToLowerInvariant(), StringComparer.Ordinal);
@@ -150,24 +143,17 @@ internal static class FzfValueChecks
     }
 
     /// <summary>Checks <c>--info</c>: <c>default</c>, <c>right</c>, <c>hidden</c> or <c>inline[-right][:PREFIX]</c>.</summary>
-    public static string CheckInfoStyle(string value) =>
-        InfoStyles.Contains(value) || value.StartsWith("inline:", StringComparison.Ordinal) || value.StartsWith("inline-right:", StringComparison.Ordinal)
-            ? value
-            : throw new FzfOptionsException("invalid info style (expected: default|right|hidden|inline[-right][:PREFIX])");
+    public static string CheckInfoStyle(string value)
+    {
+        FzfInfoStyle.Parse(value);
+        return value;
+    }
 
     /// <summary>Checks <c>--walker</c>'s comma-separated options, ignoring case; <c>file</c> or <c>dir</c> must be among them.</summary>
     public static string CheckWalker(string value)
     {
-        string[] options = value.ToLowerInvariant().Split(',');
-        string? invalid = options.FirstOrDefault(option => !WalkerOptions.Contains(option));
-        if (invalid is not null)
-        {
-            throw new FzfOptionsException($"invalid walker option: {invalid}");
-        }
-
-        return options.Contains("file") || options.Contains("dir")
-            ? value
-            : throw new FzfOptionsException("at least one of 'file' or 'dir' should be specified");
+        FzfWalkerSettings.ParseFlags(value);
+        return value;
     }
 
     /// <summary>Checks <c>--listen</c>'s optional address: a <c>.sock</c> path, or <c>[HOST:]PORT</c> with a port up to 65535.</summary>
@@ -206,10 +192,11 @@ internal static class FzfValueChecks
     /// <summary>The text up to its first line feed, as fzf keeps of a sign.</summary>
     public static string FirstLine(string value) => value.Split('\n', 2)[0];
 
-    private static string CheckBorder(string value) =>
-        BorderStyles.Contains(value)
-            ? value
-            : throw new FzfOptionsException("invalid border style (expected: rounded|sharp|bold|block|thinblock|double|dashed|horizontal|vertical|top|bottom|left|right|line|inline|none)");
+    private static string CheckBorder(string value)
+    {
+        FzfBorderStyleNames.Parse(value);
+        return value;
+    }
 
     private static FzfTiebreak ParseCriterion(string name) =>
         Criteria.TryGetValue(name.ToLowerInvariant(), out FzfTiebreak criterion) ? criterion : throw new FzfOptionsException($"invalid sort criterion: {name}");

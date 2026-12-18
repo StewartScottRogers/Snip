@@ -129,4 +129,13 @@ public sealed record FzfOptions
     /// <para>Every other option replaces its earlier value and is not kept here.</para>
     /// </remarks>
     public ImmutableDictionary<string, ImmutableList<string?>> InteractiveOccurrences { get; init; } = ImmutableDictionary<string, ImmutableList<string?>>.Empty;
+
+    /// <summary>
+    /// Every interactive option kept in <see cref="InteractiveSettings"/>, by long name without dashes with its
+    /// value, in the order read (<c>FZF_DEFAULT_OPTS_FILE</c>, then <c>FZF_DEFAULT_OPTS</c>, then the command line).
+    /// fzf applies <c>--color</c>, <c>--no-color</c>, <c>+2</c>, <c>--style</c>, the border options and the
+    /// <c>--info</c> options one after another, so a later one can undo part of an earlier one; the typed values
+    /// (<c>FzfTheme</c>, <c>FzfBorderStyles</c>, <c>FzfInfoStyle</c>) fold over this list to rebuild fzf's state.
+    /// </summary>
+    public ImmutableList<KeyValuePair<string, string?>> InteractiveOrder { get; init; } = ImmutableList<KeyValuePair<string, string?>>.Empty;
 }

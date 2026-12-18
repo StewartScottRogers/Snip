@@ -103,11 +103,16 @@ internal static class FzfOptionSetters
 
     /// <summary>
     /// Stores an interactive option's value as its last one and, for an option fzf combines across occurrences
-    /// (<see cref="FzfOptions.InteractiveOccurrences"/>), also appends it to its occurrences.
+    /// (<see cref="FzfOptions.InteractiveOccurrences"/>), also appends it to its occurrences; every stored option
+    /// is appended to <see cref="FzfOptions.InteractiveOrder"/>.
     /// </summary>
     public static FzfOptions Store(FzfOptions o, string name, string? value)
     {
-        FzfOptions stored = o with { InteractiveSettings = o.InteractiveSettings.SetItem(name, value) };
+        FzfOptions stored = o with
+        {
+            InteractiveSettings = o.InteractiveSettings.SetItem(name, value),
+            InteractiveOrder = o.InteractiveOrder.Add(KeyValuePair.Create(name, value)),
+        };
         return RepeatableInteractiveOptions.Contains(name) ? Occur(stored, name, value) : stored;
     }
 
