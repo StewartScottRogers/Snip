@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Gdu/Snip.Gdu.Options.UnitLibrary, Original/Gdu/Snip.Gdu.Options.UnitTests, Snip.slnx]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-18
 ---
 # BL-082 — Port gdu's command line and config file into Snip.Gdu.Options
 
@@ -22,10 +22,10 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md, BL-022), so its Go source at
 
 ## Acceptance criteria
 
-- [ ] Every option in gdu 6.0.0's --help (Gdu.md, Options table) is recognised in its long and short forms with pflag's value syntax, and lands in a typed field.
-- [ ] Each error in Gdu.md's Errors table that comes from the command line or a time filter value (--max-age, --min-age, --since, --until) is pinned by a unit test with gdu's exact message.
-- [ ] The config file is read through injected seams before the command line, which overrides it; a missing --config-file gives gdu's ignoring message, pinned by a unit test.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Gdu.Options.UnitLibrary passes every gate.
+- [x] Every option in gdu 6.0.0's --help (Gdu.md, Options table) is recognised in its long and short forms with pflag's value syntax, and lands in a typed field.
+- [x] Each error in Gdu.md's Errors table that comes from the command line or a time filter value (--max-age, --min-age, --since, --until) is pinned by a unit test with gdu's exact message.
+- [x] The config file is read through injected seams before the command line, which overrides it; a missing --config-file gives gdu's ignoring message, pinned by a unit test.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Gdu.Options.UnitLibrary passes every gate.
 
 ## Notes
 
@@ -67,6 +67,18 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md, BL-022), so its Go source at
      caller) - the project's CLAUDE.md already cites it - with its README row.
   5. Measure again, tick the criteria, commit.
 
+- 2026-12-18 (second claim, Claude sub-agent): resumed from the code left in lane-5's worktree (no stash held it).
+  - The three generated regexes are gone: `GduRfc3339`, `GduYamlFloat` and a hand scan in `GduTimeFilter`. Every
+    method over complexity 10 is split; `Measure-CodeQuality.ps1 -Library Snip.Gdu.Options.UnitLibrary`: line 100%,
+    branch 100%, 0 failing members, worst CRAP 10; 259 unit tests green.
+  - Measuring gdu 6.0.0 showed eight pinned YAML texts were wrong (never measured): yaml.v3 prints `line N:` from the
+    context's or problem's 0-based mark, plus one for a scanner error, and none on the first line. The reader now
+    raises `GduYamlSyntaxException` with those marks; flow collections have their own reader
+    (`GduYamlFlowReader`); a plain value folds over deeper key-less lines; `a: b: c` is refused; lines after a
+    flow root are ignored. The decoder now resolves `!!timestamp` (`GduYamlTimestamp`) and unsigned `!!int`, and
+    decodes a float into an int as yaml.v3 does (`min-size: 1.5` is 1, not an error). Every new pin was measured.
+  - ADR-0040 was another lane's number, so the decision is ADR-0123 (with its README row).
+
 ## Log
 
 - 2026-12-17: Created.
@@ -75,3 +87,4 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md, BL-022), so its Go source at
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 13388d18 745fbb3d ad261236 7aec4c8f.
 - 2026-12-18: Doing -> Backlog. Shift stopped at 07:14 on Stewart's say-so (no herdr tabs); requeued for Claude sub-agents. No work from the lane was integrated.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 13388d18 745fbb3d ad261236 7aec4c8f.
+- 2026-12-18: Doing -> Done. Snip.Gdu.Options parses gdu 6.0.0's command line over its YAML config file with gdu's measured errors; 259 unit tests, 100% line and branch coverage
