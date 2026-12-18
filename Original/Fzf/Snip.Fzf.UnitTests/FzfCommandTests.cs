@@ -139,7 +139,7 @@ public sealed class FzfCommandTests
         Assert.AreEqual(0, exitCode);
         StringAssert.StartsWith(output, "fzf is an interactive filter program for any kind of list.\n\n");
         StringAssert.Contains(output, "Usage: fzf [options]\n");
-        StringAssert.EndsWith(output, "    FZF_API_KEY              X-API-Key header for HTTP server (--listen)\n");
+        StringAssert.EndsWith(output, "    FZF_API_KEY              X-API-Key header for HTTP server (--listen)\n\n");
         Assert.IsFalse(output.Contains('\r', StringComparison.Ordinal));
     }
 
