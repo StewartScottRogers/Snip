@@ -1,5 +1,5 @@
 ---
-id: BL-350
+id: BL-395
 title: Run the negated-number-literal differential case once BL-309 lands
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-350 — Run the negated-number-literal differential case once BL-309 lands
+# BL-395 — Run the negated-number-literal differential case once BL-309 lands
 
 ## Goal
 
