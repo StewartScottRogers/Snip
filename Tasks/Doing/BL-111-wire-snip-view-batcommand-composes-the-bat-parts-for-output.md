@@ -33,3 +33,4 @@ bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its o
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 66411d24 f23b71a8 0fd16d58 e18902b8 e2545c4f.
