@@ -4,7 +4,7 @@ title: Add the live matcher and selection to Snip.Fzf.Session: results, cursor, 
 priority: High
 assignee: Claude
 pipeline: feature
-depends-on: [BL-354, BL-347]
+depends-on: [BL-354, BL-393]
 touches: [Original/Fzf/Snip.Fzf.Session.UnitLibrary/Matching, Original/Fzf/Snip.Fzf.Session.UnitLibrary/Selection, Original/Fzf/Snip.Fzf.Session.UnitTests/Matching, Original/Fzf/Snip.Fzf.Session.UnitTests/Selection]
 model: opus
 requirement: none

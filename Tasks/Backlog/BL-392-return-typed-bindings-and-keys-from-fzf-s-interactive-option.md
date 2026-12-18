@@ -1,5 +1,5 @@
 ---
-id: BL-346
+id: BL-392
 title: Return typed bindings and keys from fzf's interactive option checks
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-346 — Return typed bindings and keys from fzf's interactive option checks
+# BL-392 — Return typed bindings and keys from fzf's interactive option checks
 
 ## Goal
 

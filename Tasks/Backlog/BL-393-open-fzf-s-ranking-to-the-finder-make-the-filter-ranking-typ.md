@@ -1,5 +1,5 @@
 ---
-id: BL-347
+id: BL-393
 title: Open fzf's ranking to the finder: make the Filter ranking types public
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-347 — Open fzf's ranking to the finder: make the Filter ranking types public
+# BL-393 — Open fzf's ranking to the finder: make the Filter ranking types public
 
 ## Goal
 
