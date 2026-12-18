@@ -154,3 +154,4 @@ as one line.
 | [0143](ADR-0143-jq-generators-run-on-a-heap-stack-driver-with-tail-calls.md) | jq's generators run on a heap-stack driver, with tail calls | Accepted | 2026-12-18 |
 | [0144](ADR-0144-fzf-interactive-option-values-are-checked-by-translating-options-go.md) | fzf's interactive option values are checked by translating its options.go | Accepted | 2026-12-18 |
 | [0143](ADR-0143-in2csv-reads-xlsx-and-dbf-by-hand-and-leaves-xls-for-later.md) | in2csv reads xlsx and dbf by hand, and leaves xls for later | Accepted | 2026-12-18 |
+| [0144](ADR-0144-in2csv-reads-xlsx-and-dbf-by-hand-and-leaves-xls-for-later.md) | in2csv reads xlsx and dbf by hand, and leaves xls for later | Accepted | 2026-12-18 |

@@ -13,7 +13,7 @@ namespace Snip.Csvkit.In2csv;
 /// through agate's <c>Table.from_csv</c>, <c>fixed</c> through <c>fixed2csv</c> and a schema, <c>json</c> and
 /// <c>ndjson</c> through <c>Table.from_json</c>, <c>geojson</c> through <c>geojson2csv</c>, <c>xlsx</c> through
 /// agate-excel's <c>from_xlsx</c> over openpyxl, and <c>dbf</c> through agate-dbf's <c>from_dbf</c> over dbfread.
-/// The <c>xls</c> format ends in <c>NotImplementedError</c> until it is ported (ADR-0127, ADR-0143).
+/// The <c>xls</c> format ends in <c>NotImplementedError</c> until it is ported (ADR-0127, ADR-0144).
 /// </summary>
 public static class In2csvTool
 {
