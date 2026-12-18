@@ -308,6 +308,57 @@ public sealed class BatOptionsParserTests
     }
 
     [TestMethod]
+    [DataRow("-n", new[] { "-A", "--show-all=x" }, "error: unexpected value 'x' for '--show-all' found; no more were expected\n\nUsage: bat.exe --show-all [FILE]...\n")]
+    [DataRow("-n", new[] { "--show-all=x" }, "error: unexpected value 'x' for '--show-all' found; no more were expected\n\nUsage: bat.exe --show-all [FILE]...\n")]
+    [DataRow("-n", new[] { "-p", "--show-all=x" }, "error: unexpected value 'x' for '--show-all' found; no more were expected\n\nUsage: bat.exe --plain... --show-all [FILE]...\n")]
+    [DataRow("-n", new[] { "-A", "--number=x" }, "error: unexpected value 'x' for '--number' found; no more were expected\n\nUsage: bat.exe --show-all --number [FILE]...\n")]
+    [DataRow("-A", new[] { "-n", "--number=x" }, "error: unexpected value 'x' for '--number' found; no more were expected\n\nUsage: bat.exe --number [FILE]...\n")]
+    [DataRow("-L", new[] { "-L", "-n", "--number=x" }, "error: unexpected value 'x' for '--number' found; no more were expected\n\nUsage: bat.exe --list-languages --number [FILE]...\n")]
+    [DataRow("-n", new[] { "-A", "--show-all=x", "--bogus" }, "error: unexpected value 'x' for '--show-all' found; no more were expected\n\nUsage: bat.exe --show-all [FILE]...\n")]
+    [DataRow("--bogus", new[] { "--number=x" }, "error: unexpected value 'x' for '--number' found; no more were expected\n\nUsage: bat.exe --number [FILE]...\n")]
+    [DataRow("--number=y", new[] { "--number=x" }, "error: unexpected value 'x' for '--number' found; no more were expected\n\nUsage: bat.exe --number [FILE]...\n")]
+    [DataRow("'unclosed", new[] { "--number=x" }, "error: unexpected value 'x' for '--number' found; no more were expected\n\nUsage: bat.exe --number [FILE]...\n")]
+    [DataRow("-n", new[] { "-A", "-l", "rust", "a.txt" }, "error: the argument '--show-all' cannot be used with '--language <language>'\n\nUsage: bat.exe --show-all <FILE>...\n")]
+    [DataRow("--bogus", new[] { "-A", "-l", "rust", "a.txt" }, "error: the argument '--show-all' cannot be used with '--language <language>'\n\nUsage: bat.exe --show-all <FILE>...\n")]
+    [DataRow("--bogus", new[] { "--wrap=bad" }, "error: invalid value 'bad' for '--wrap <mode>'\n  [possible values: auto, never, character, word]\n")]
+    [DataRow("--bogus", new[] { "-l" }, "error: a value is required for '--language <language>' but none was supplied\n")]
+    [DataRow("--bogus", new[] { "-L", "-L" }, "error: the argument '--list-languages' cannot be used multiple times\n\n" + MainUsage)]
+    [DataRow("-n", new[] { "--no-config", "-A", "--show-all=x" }, "error: unexpected value 'x' for '--show-all' found; no more were expected\n\nUsage: bat.exe --show-all [FILE]...\n")]
+    public void Parse_CommandLineAloneFails_ReportsItsErrorBeforeReadingBatOpts(string batOpts, string[] arguments, string expected)
+    {
+        BatOptionsParseResult result = Parse(arguments, new Dictionary<string, string> { ["BAT_OPTS"] = batOpts }, null);
+
+        Assert.AreEqual(expected, result.ErrorMessage);
+        Assert.AreEqual(2, result.ExitCode);
+    }
+
+    [TestMethod]
+    public void Parse_CommandLineAloneFails_LeavesConfigFileAndVariablesOffTheUsageLine()
+    {
+        BatOptionsParseResult config = Parse(["-n", "--show-all=x"], [], "-A");
+        BatOptionsParseResult configOnly = Parse(["--show-all=x"], [], "-A");
+        BatOptionsParseResult tabs = Parse(["--show-all=x"], new Dictionary<string, string> { ["BAT_TABS"] = "4" }, null);
+
+        Assert.AreEqual("error: unexpected value 'x' for '--show-all' found; no more were expected\n\nUsage: bat.exe --number --show-all [FILE]...\n", config.ErrorMessage);
+        Assert.AreEqual("error: unexpected value 'x' for '--show-all' found; no more were expected\n\nUsage: bat.exe --show-all [FILE]...\n", configOnly.ErrorMessage);
+        Assert.AreEqual("error: unexpected value 'x' for '--show-all' found; no more were expected\n\nUsage: bat.exe --show-all [FILE]...\n", tabs.ErrorMessage);
+    }
+
+    [TestMethod]
+    public void Parse_CommandLineAloneParsesButBatOptsDoesNot_ReportsTheCombinedError()
+    {
+        BatOptionsParseResult unknown = Parse(["-A"], new Dictionary<string, string> { ["BAT_OPTS"] = "-n --bogus" }, null);
+        BatOptionsParseResult repeated = Parse(["-L"], new Dictionary<string, string> { ["BAT_OPTS"] = "-L" }, null);
+        BatOptionsParseResult conflict = Parse(["-l", "rust", "a.txt"], new Dictionary<string, string> { ["BAT_OPTS"] = "-A" }, null);
+        BatOptionsParseResult flagValue = Parse(["-A"], new Dictionary<string, string> { ["BAT_OPTS"] = "--number=x" }, null);
+
+        Assert.AreEqual("error: unexpected argument '--bogus' found\n\n  tip: to pass '--bogus' as a value, use '-- --bogus'\n\nUsage: bat.exe --number [FILE]...\n", unknown.ErrorMessage);
+        Assert.AreEqual("error: the argument '--list-languages' cannot be used multiple times\n\n" + MainUsage, repeated.ErrorMessage);
+        Assert.AreEqual("error: the argument '--show-all' cannot be used with '--language <language>'\n\nUsage: bat.exe --show-all <FILE>...\n", conflict.ErrorMessage);
+        Assert.AreEqual("error: unexpected value 'x' for '--number' found; no more were expected\n\nUsage: bat.exe --number [FILE]...\n", flagValue.ErrorMessage);
+    }
+
+    [TestMethod]
     public void Parse_BadOptionInConfigFile_IsAClapError()
     {
         BatOptionsParseResult result = Parse(["a.txt"], [], "--bogus");

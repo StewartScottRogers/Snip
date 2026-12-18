@@ -37,11 +37,13 @@ measured with the pinned binary:
   config file and `BAT_OPTS` but keeps the variables; `bat cache` reads neither. Lines are split like
   the shell-words crate; an unclosed quote is `[bat error]: Could not parse configuration file`, exit 1.
 - `cache` is the subcommand only as the first argument; elsewhere it is a file.
+- bat parses its command line alone before it reads any of those sources (BL-135, measured): an
+  error there wins over every error in the config file, `BAT_OPTS` or the variables, an unclosed
+  quote included, and its usage line holds only command-line arguments
+  (`BAT_OPTS=-n bat -A --show-all=x` prints `Usage: bat.exe --show-all [FILE]...`). Only a command
+  line that parses alone is parsed again with the sources in front of it.
 
 ## Consequences
 
-One known gap is left to a follow-up task: for "unexpected value" bat also drops some earlier
-arguments from the usage line when they came from `BAT_OPTS` or repeat the failing flag (measured:
-`BAT_OPTS=-n bat -A --show-all=x` prints only `--show-all`), which this model does not reproduce.
-bat also drops the cache subcommand when a file named `cache` is in the current directory; the hub,
+bat drops the cache subcommand when a file named `cache` is in the current directory; the hub,
 which owns the file system, decides that.
