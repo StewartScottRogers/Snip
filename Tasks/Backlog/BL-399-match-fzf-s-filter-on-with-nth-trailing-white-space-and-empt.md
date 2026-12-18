@@ -1,5 +1,5 @@
 ---
-id: BL-397
+id: BL-399
 title: Match fzf's --filter on --with-nth trailing white space and empty-query --header-lines with --tail
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-397 — Match fzf's --filter on --with-nth trailing white space and empty-query --header-lines with --tail
+# BL-399 — Match fzf's --filter on --with-nth trailing white space and empty-query --header-lines with --tail
 
 ## Goal
 
