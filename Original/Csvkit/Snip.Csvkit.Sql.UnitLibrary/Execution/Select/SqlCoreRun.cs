@@ -1,0 +1,46 @@
+using Snip.Csvkit.Sql.Ast;
+using Snip.Csvkit.Sql.Ast.Statements;
+using Snip.Csvkit.Sql.Evaluation;
+using Snip.Csvkit.Sql.Storage;
+
+namespace Snip.Csvkit.Sql.Execution.Select;
+
+/// <summary>
+/// Runs one select core with its statement's ORDER BY and LIMIT, in <c>lang_select.html</c> section 2's order: the FROM
+/// clause's rows, those WHERE holds for, grouped if the core groups, each turned into a result row, DISTINCT, ORDER BY,
+/// then OFFSET and LIMIT.
+/// </summary>
+internal static class SqlCoreRun
+{
+    /// <summary>Runs the core.</summary>
+    /// <exception cref="SqlException">SQLite would report an error.</exception>
+    internal static SqlSelectResult Run(SqlSelectCore core, SqlSelectStatement statement, SqlSelectExecutor executor, ISqlEvaluationScope? outer)
+    {
+        SqlCorePlan plan = SqlCorePlan.Make(core, statement, executor, outer);
+        SqlLimitClause limit = SqlLimitClause.Evaluate(statement.Limit, statement.Offset, plan.NoSources);
+        List<SqlOutputRow> output = [.. FramesOf(plan, RowsOf(plan, executor.Evaluator)).Select(frame => OutputOf(frame, plan))];
+        return new SqlSelectResult(plan.Projection.Columns, [.. limit.Apply(Ordered(plan, output)).Select(row => (IReadOnlyList<SqlValue>)row.Values)]);
+    }
+
+    private static List<SqlSelectFrame> RowsOf(SqlCorePlan plan, SqlExpressionEvaluator evaluator)
+    {
+        bool Holds(SqlExpression condition, SqlValue[] row) => evaluator.IsTrue(condition, new SqlSelectFrame(plan.Filters, row)) == true;
+        SqlExpression? where = plan.Core.Where;
+        return [.. plan.Joins.Rows(plan.Relation.Width, Holds).Where(row => where is null || Holds(where, row)).Select(row => new SqlSelectFrame(plan.Filters, row))];
+    }
+
+    private static IReadOnlyList<SqlSelectFrame> FramesOf(SqlCorePlan plan, List<SqlSelectFrame> rows) =>
+        plan.Grouping is null ? rows : plan.Grouping.Group(plan.Core, rows, new SqlSelectFrame(plan.Filters, plan.Relation.NullRow()));
+
+    private static IEnumerable<SqlOutputRow> Ordered(SqlCorePlan plan, List<SqlOutputRow> output)
+    {
+        List<SqlOutputRow> distinct = plan.Distinct is null ? output : plan.Distinct.KeepFirst(output);
+        return plan.Ordering.IsEmpty ? distinct : distinct.Order(plan.Ordering);
+    }
+
+    private static SqlOutputRow OutputOf(SqlSelectFrame frame, SqlCorePlan plan)
+    {
+        SqlValue[] values = plan.Projection.Evaluate(frame.In(plan.Sources));
+        return new SqlOutputRow(values, plan.Ordering.KeysOf(frame, values));
+    }
+}
