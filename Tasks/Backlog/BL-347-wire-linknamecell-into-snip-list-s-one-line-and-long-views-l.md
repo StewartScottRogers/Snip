@@ -1,5 +1,5 @@
 ---
-id: BL-346
+id: BL-347
 title: Wire LinkNameCell into snip list's one-line and long views (link -> target)
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-346 — Wire LinkNameCell into snip list's one-line and long views (link -> target)
+# BL-347 — Wire LinkNameCell into snip list's one-line and long views (link -> target)
 
 ## Goal
 
