@@ -37,3 +37,4 @@ sign() was delivered by BL-318 (Functions/Numeric/SignFunction.cs, registered); 
 ## Log
 
 - 2026-12-18: Created (BL-158).
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 7d8a4598 843b2678 cbe7ca1f f8e0fa2e.
