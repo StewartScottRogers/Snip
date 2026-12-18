@@ -34,3 +34,4 @@ Split from BL-174. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: fd42b12b f300f932 ad07ef2d 73618814.
 - 2026-12-18: Doing -> Backlog. Shift stopped at 07:14 on Stewart's say-so (no herdr tabs); requeued for Claude sub-agents. No work from the lane was integrated.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: fd42b12b f300f932 ad07ef2d 73618814.
