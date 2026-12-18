@@ -73,6 +73,7 @@ public sealed class HyperlinkFormatTests
     [DataRow("f{{:{path}", "the hyperlink format must start with a valid URL scheme, i.e., [0-9A-Za-z+-.]+:")]
     [DataRow("nope", "at least a {path} variable is required in a hyperlink format, or otherwise use a valid alias: default, none, cursor, file, grep+, kitty, macvim, textmate, vscode, vscode-insiders, vscodium, zed")]
     [DataRow("{line}", "the {path} variable is required in a hyperlink format")]
+    [DataRow("x://{path}:{column}", "the hyperlink format contains a {column} variable, but no {line} variable is present")]
     [DataRow("{bogus}", "invalid hyperlink format variable: 'bogus', choose from: path, line, column, host, wslprefix")]
     [DataRow("f:{}{path}", "invalid hyperlink format variable: '', choose from: path, line, column, host, wslprefix")]
     [DataRow("f:{PATH}", "invalid hyperlink format variable: 'PATH', choose from: path, line, column, host, wslprefix")]

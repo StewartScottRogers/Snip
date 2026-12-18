@@ -1,7 +1,9 @@
+using Snip.Ripgrep.Printer.Colours;
+
 namespace Snip.Ripgrep.Printer.Standard;
 
 /// <summary>The output options of ripgrep's standard and summary printers, already resolved from the command line.</summary>
-public sealed class StandardPrinterOptions
+public sealed record StandardPrinterOptions
 {
     /// <summary>Gets what is printed for each file.</summary>
     public OutputMode Mode { get; init; } = OutputMode.Standard;
@@ -62,4 +64,21 @@ public sealed class StandardPrinterOptions
 
     /// <summary>Gets whether the statistics block is printed after the search (<c>--stats</c>).</summary>
     public bool Stats { get; init; }
+
+    /// <summary>
+    /// Gets the colours output is written in (<c>--colors</c> over rg's defaults) when colour is on (<c>--color</c>, resolved by
+    /// <see cref="ColourChoiceResolver"/>), or <see langword="null"/> when it is off and no escape sequence is written.
+    /// </summary>
+    public ColourSpecs? Colours { get; init; }
+
+    /// <summary>
+    /// Gets how paths are hyperlinked (<c>--hyperlink-format</c>), or <see langword="null"/> for no hyperlinks.
+    /// Hyperlinks are written only while <see cref="Colours"/> is set, as rg writes them only when colour is on.
+    /// </summary>
+    public PrinterHyperlinks? Hyperlinks { get; init; }
+
+    /// <summary>Gets <see cref="Colours"/>, or rg's defaults when colour is off, where the output writes no escape sequence for them.</summary>
+    internal ColourSpecs SpecsInUse => Colours ?? DefaultSpecs;
+
+    private static ColourSpecs DefaultSpecs { get; } = ColourSpecs.Default(OperatingSystem.IsWindows());
 }

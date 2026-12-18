@@ -2,11 +2,13 @@ using System.Globalization;
 
 namespace Snip.Ripgrep.Printer.Standard;
 
-/// <summary>Writes ripgrep's summary output for one file: <c>-c</c>, <c>--count-matches</c>, <c>-l</c> and <c>--files-without-match</c>.</summary>
-/// <param name="stream">The stream written to; summary output does not count as bytes printed in <c>--stats</c>.</param>
+/// <summary>Writes ripgrep's summary output for one file: <c>-c</c>, <c>--count-matches</c>, <c>-l</c> and <c>--files-without-match</c>, each path in its colour and hyperlink.</summary>
+/// <param name="output">The output written to; summary output does not count as bytes printed in <c>--stats</c>.</param>
 /// <param name="options">The printer options.</param>
-internal sealed class SummaryWriter(Stream stream, StandardPrinterOptions options)
+internal sealed class SummaryWriter(PrinterOutput output, StandardPrinterOptions options)
 {
+    private readonly PreludeWriter prelude = new(output, options);
+
     /// <summary>Writes the summary for one file.</summary>
     /// <param name="file">The file's search result.</param>
     public void WriteFile(FileSearchResult file)
@@ -37,19 +39,21 @@ internal sealed class SummaryWriter(Stream stream, StandardPrinterOptions option
 
         if (options.WithFilename)
         {
-            stream.Write(PrinterPath.Render(file.Path, options));
-            stream.WriteByte(options.Null ? (byte)0 : (byte)':');
+            prelude.WriteLinkedPath(Path(file));
+            output.Write(options.Null ? (byte)0 : (byte)':');
         }
 
-        stream.Write(System.Text.Encoding.ASCII.GetBytes(count.ToString(CultureInfo.InvariantCulture) + "\n"));
+        output.Write(count.ToString(CultureInfo.InvariantCulture) + "\n");
     }
 
     private void WritePathWhen(FileSearchResult file, bool shown)
     {
         if (shown)
         {
-            stream.Write(PrinterPath.Render(file.Path, options));
-            stream.WriteByte(options.Null ? (byte)0 : (byte)'\n');
+            prelude.WriteLinkedPath(Path(file));
+            output.Write(options.Null ? (byte)0 : (byte)'\n');
         }
     }
+
+    private PrintedPath Path(FileSearchResult file) => new(file.Path, PrinterPath.Render(file.Path, options));
 }

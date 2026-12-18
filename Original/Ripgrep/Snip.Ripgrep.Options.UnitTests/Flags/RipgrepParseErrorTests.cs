@@ -61,6 +61,12 @@ public sealed class RipgrepParseErrorTests
     [DataRow("x --engine=nope", "rg: error parsing flag --engine: unrecognized regex engine 'nope'")]
     // Other validation
     [DataRow("x --path-separator ab", "rg: error parsing flag --path-separator: A path separator must be exactly one byte, but the given separator is 2 bytes: ab\nIn some shells on Windows '/' is automatically expanded. Use '//' instead.")]
+    [DataRow("x --colors bad", "rg: error parsing flag --colors: invalid color spec format: 'bad'. Valid format is '(path|line|column|match|highlight):(fg|bg|style):(value)'.")]
+    [DataRow("x --colors match:fg:nope", "rg: error parsing flag --colors: unrecognized color name 'nope'. Choose from: black, blue, green, red, cyan, magenta, yellow, white")]
+    [DataRow("x --colors bad --nosuch", "rg: error parsing flag --colors: invalid color spec format: 'bad'. Valid format is '(path|line|column|match|highlight):(fg|bg|style):(value)'.")]
+    [DataRow("x --nosuch --colors bad", "rg: unrecognized flag --nosuch")]
+    [DataRow("x --hyperlink-format nope", "rg: error parsing flag --hyperlink-format: invalid hyperlink format: at least a {path} variable is required in a hyperlink format, or otherwise use a valid alias: default, none, cursor, file, grep+, kitty, macvim, textmate, vscode, vscode-insiders, vscodium, zed")]
+    [DataRow("x --hyperlink-format x://{path}:{column}", "rg: error parsing flag --hyperlink-format: invalid hyperlink format: the hyperlink format contains a {column} variable, but no {line} variable is present")]
     [DataRow("x -uuuu", "rg: error parsing flag -u: flag can only be repeated up to 3 times")]
     [DataRow("x --unrestricted -uuu", "rg: error parsing flag -u: flag can only be repeated up to 3 times")]
     public void Parse_InvalidCommandLine_ReportsRipgrepsTextAndExitCode2(string line, string expected)

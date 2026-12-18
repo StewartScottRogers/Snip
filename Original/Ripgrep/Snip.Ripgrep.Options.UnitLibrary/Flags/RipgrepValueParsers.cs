@@ -1,4 +1,5 @@
 using System.Globalization;
+using Snip.Ripgrep.Printer.Colours;
 
 namespace Snip.Ripgrep.Options.Flags;
 
@@ -58,6 +59,34 @@ internal static class RipgrepValueParsers
             : throw new RipgrepFlagValueException(
                 $"A path separator must be exactly one byte, but the given separator is {bytes} bytes: {value}\n"
                 + "In some shells on Windows '/' is automatically expanded. Use '//' instead.");
+    }
+
+    /// <summary>Checks a <c>--colors</c> value as rg does while parsing, and returns it as given.</summary>
+    public static string ColourSpec(string value)
+    {
+        try
+        {
+            UserColourSpec.Parse(value);
+            return value;
+        }
+        catch (ColourSpecFormatException exception)
+        {
+            throw new RipgrepFlagValueException(exception.Message);
+        }
+    }
+
+    /// <summary>Checks a <c>--hyperlink-format</c> value as rg does while parsing, and returns it as given.</summary>
+    public static string HyperlinkFormat(string value)
+    {
+        try
+        {
+            Printer.Colours.HyperlinkFormat.Parse(value, OperatingSystem.IsWindows());
+            return value;
+        }
+        catch (HyperlinkFormatException exception)
+        {
+            throw new RipgrepFlagValueException(exception.Message);
+        }
     }
 
     /// <summary>Parses <c>--engine</c>.</summary>
