@@ -31,3 +31,4 @@ Filed by BL-026. Regex: translate Oniguruma syntax and flags (g i x n s l p) to 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: BL-240 (Done) already ported `tojson`, `fromjson`, `tostring`, `implode`, `explode`, `tonumber`, `infinite`, `nan`, `isinfinite`, `isnan` and `isnormal` in `Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Core/` (see ADR-0131). Skip any of them this task lists; port the rest.
