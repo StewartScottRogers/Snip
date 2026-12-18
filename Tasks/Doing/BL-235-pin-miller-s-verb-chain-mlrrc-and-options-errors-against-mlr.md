@@ -34,3 +34,4 @@ Split from BL-167.
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: f4cec793 ee20ca55 78830d65 8bc57e7a.
