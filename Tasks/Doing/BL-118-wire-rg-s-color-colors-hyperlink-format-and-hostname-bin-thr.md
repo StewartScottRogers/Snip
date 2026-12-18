@@ -38,3 +38,4 @@ BL-065 built `Snip.Ripgrep.Printer.Colours` (ColourChoiceResolver, UserColourSpe
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: b4e95a6a b1611c8d 6f7d716a 40d6db03 db405df1.
