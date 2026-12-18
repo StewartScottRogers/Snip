@@ -1,0 +1,34 @@
+# Snip.Fzf.Render.UnitLibrary
+
+Draws fzf's interactive finder (ADR-0161): theme, borders, layout, list, input, info, header, footer and
+preview, as pure functions from what each section shows to `ScreenFrame` pieces. Part of the fzf port behind
+`snip fuzzy`.
+
+Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+
+## Rules
+
+- References `Snip.Fzf.Options` (typed option values, `FzfDisplayWidth`) and `Snip.Fzf.Terminal` (the frame
+  model); `Snip.Fzf.Session` only when a section needs it. Never the console, never a clock (inject a
+  `TimeProvider` where a spinner needs one).
+- fzf is MIT (ADR-0003): `src/terminal.go` and `src/tui/` at v0.76.0 may be translated; the pinned fzf 0.76.0
+  decides behaviour. Measure a frame on a pseudo-terminal (`script` in WSL, `stty rows R cols C -onlcr`) and
+  read its cells through `AnsiScreen` before pinning a style or a layout.
+- One folder per part, so lanes work side by side: `Theme/` (BL-362); borders, layout and each section in
+  their own sibling folders.
+- No big render-state type: each section renderer owns a small input record of exactly what it draws and
+  takes `FzfStyles`.
+
+## Theme
+
+- `FzfStyles.From(options, readEnvironmentVariable, depth)` or `FzfStyles.Resolve(FzfTheme, depth,
+  FzfStyleSettings)` gives every `tui.Col*` pair of fzf as a `CellStyle` (`Prompt`, `ListText`, `Match`,
+  `CurrentText`, `Gutter`, `Border`, `PreviewText`, ...), plus `Nth`, `NthCurrent`, `NthSelected`, `Nomatch` and
+  `AltBackground` as fzf colour attributes for the list renderer to merge.
+- `FzfThemeResolver` translates `tui.InitTheme`; `ThemeStyleConversion` translates `initPalette`'s `pair` and
+  the light renderer's attribute codes; `ThemeColour` is `tui.ColorAttr` with fzf's `BoldForce` bit.
+- `FzfStyleSettings` holds what `InitTheme` reads besides the theme: `--bold`/`--no-bold`, `--black`, and
+  whether the input and header have sections of their own and the header and footer borders are inline (the
+  layout's to set).
+- The colour depth only picks the default scheme (`dark` from 256 colours up, `16` below). Measured: fzf
+  0.76.0 sends an RGB colour as RGB under `TERM=xterm` too, so colours are never lowered to the depth.
