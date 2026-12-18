@@ -32,3 +32,17 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   layout's to set).
 - The colour depth only picks the default scheme (`dark` from 256 colours up, `16` below). Measured: fzf
   0.76.0 sends an RGB colour as RGB under `TERM=xterm` too, so colours are never lowered to the depth.
+
+## Borders
+
+- `Borders/` (BL-363, ADR-0166): `FzfBorderPainter.Paint(frame, window, FzfBorder)` draws a section's border
+  (`tui.MakeBorderStyle`'s characters in `FzfBorderGlyphs`, sides from `FzfBorderEdges`) and its label, and returns
+  the rectangle inside. The left side is its character and a space, the right side a space and its character, both
+  in the border's style.
+- `FzfInsets.From(screen, border, margin, padding)` is `adjustMarginAndPadding`: percentages of the screen rounded
+  down, the border's sides added to the margin, both shrunk in proportion below `MinimumWidth` and
+  `MinimumHeight`; `BorderRectangle` and `ContentRectangle` place the finder.
+- `FrameText.Print` puts text as fzf's terminal shows it with wrapping off: past a window's edge, overwriting the
+  screen's last column. A label fzf starts left of the screen lands right of the border's last line (ADR-0166).
+- Labels are plain text for now: colours and tabs in a label wait on fzf's ANSI label printer.
+- Display widths come from `Snip.Fzf.Options.FzfDisplayWidth`; never copy it.

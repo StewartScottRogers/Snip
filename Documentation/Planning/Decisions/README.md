@@ -176,3 +176,4 @@ as one line.
 | [0163](ADR-0163-csvstat-formats-numbers-in-en-us-and-agate-aggregations-live-in-snip-csvkit-agate.md) | csvstat formats numbers in en_US, and agate's aggregations live in Snip.Csvkit.Agate | Accepted | 2026-12-18 |
 | [0164](ADR-0164-miller-dsl-redirects-write-through-file-pipe-and-record-writer-seams.md) | Miller's DSL redirects write through file, pipe and record-writer seams | Accepted | 2026-12-18 |
 | [0165](ADR-0165-fzf-action-groups-are-named-by-assembly-attributes-and-dispatched-from-one-keymap.md) | fzf's action groups are named by assembly attributes and dispatched from one keymap | Accepted | 2026-12-18 |
+| [0166](ADR-0166-fzf-borders-are-painted-into-the-frame-and-a-label-fzf-starts-left-of-the-screen-lands-where-the-terminal-leaves-it.md) | fzf's borders are painted into the frame, and a label fzf starts left of the screen lands where the terminal leaves it | Accepted | 2026-12-18 |

@@ -8,7 +8,7 @@ namespace Snip.Fzf.Options;
 /// counts as its first visible character, two for East Asian wide and fullwidth characters and emoji
 /// shown as pictures, none for control, combining and format characters, one for the rest.
 /// </summary>
-internal static class FzfDisplayWidth
+public static class FzfDisplayWidth
 {
     private const int EmojiPresentationSelector = 0xFE0F;
 
@@ -42,7 +42,10 @@ internal static class FzfDisplayWidth
     /// <summary>The columns <paramref name="text"/> takes: the sum of its grapheme clusters' widths.</summary>
     public static int Of(string text) => Graphemes(text).Sum(OfGrapheme);
 
-    private static int OfGrapheme(string grapheme)
+    /// <summary>The columns one grapheme cluster takes: its first visible character's, or two when it asks for emoji presentation.</summary>
+    /// <param name="grapheme">One grapheme cluster.</param>
+    /// <returns>0, 1 or 2.</returns>
+    public static int OfGrapheme(string grapheme)
     {
         int width = grapheme.EnumerateRunes().Select(OfRune).FirstOrDefault(columns => columns > 0);
         return grapheme.EnumerateRunes().Any(rune => rune.Value == EmojiPresentationSelector) ? 2 : width;
