@@ -44,9 +44,9 @@ internal sealed partial class DslCompiler
         ["string_literal"] = node => DslStringLiterals.Compile(node.TokenText),
         ["RegexCaseInsensitive"] = node => DslLiterals.Constant(MillerValue.FromString(node.TokenText + "i")),
         ["Constant"] = node => DslLiterals.Constant(MillerValue.FromFloat(node.TokenText == "M_PI" ? Math.PI : Math.E)),
-        ["FullSrec"] = _ => state => state.Record is null ? MillerValue.Absent : MillerValue.FromMap(state.Record),
+        ["FullSrec"] = _ => state => state.Record is null ? state.AbsentRead("$*") : MillerValue.FromMap(state.Record),
         ["FullOosvar"] = _ => state => MillerValue.FromMap(state.Oosvars),
-        ["LocalVariable"] = node => state => state.Locals.Get(node.TokenText) ?? MillerValue.Absent,
+        ["LocalVariable"] = node => state => state.Locals.Get(node.TokenText) ?? state.AbsentRead("local variable " + node.TokenText),
     };
 
     private Dictionary<string, Func<DslNode, DslEvaluable>> BuildExpressionCompilers()
@@ -85,14 +85,22 @@ internal sealed partial class DslCompiler
     private DslEvaluable CompileFieldValue(DslNode node)
     {
         string name = StripSigil(node.TokenText);
-        return state => state.Record?.Get(name) ?? MillerValue.Absent;
+        return state => state.Record is null ? state.AbsentRead("$*") : FoundOrAbsentRead(state, state.Record.Get(name), "$" + name);
     }
 
     private DslEvaluable CompileOosvarValue(DslNode node)
     {
         string name = StripSigil(node.TokenText);
-        return state => state.Oosvars.Get(name);
+        return state => FoundOrAbsentRead(state, state.Oosvars.Get(name), "@" + name);
     }
+
+    /// <summary>Gives a value a read found, or, when it found nothing, absent (or the strict-mode stop) naming the read.</summary>
+    /// <param name="state">The program's state.</param>
+    /// <param name="found">What the read found: absent when nothing.</param>
+    /// <param name="description">The read, as mlr names it.</param>
+    /// <returns>The value.</returns>
+    private static MillerValue FoundOrAbsentRead(DslState state, MillerValue found, string description) =>
+        found.Kind == MillerValueKind.Absent ? state.AbsentRead(description) : found;
 
     private DslEvaluable CompileIndirectFieldValue(DslNode node)
     {
@@ -113,26 +121,33 @@ internal sealed partial class DslCompiler
 
     private static MillerValue PositionalField(DslState state, MillerValue position, bool byValue)
     {
+        (string open, string close) = byValue ? ("$[[[", "]]]") : ("$[[", "]]");
         if (position.Kind != MillerValueKind.Int)
         {
-            return position.Kind == MillerValueKind.Absent ? MillerValue.Absent : MillerValue.Error;
+            return position.Kind == MillerValueKind.Absent ? state.AbsentRead(open + "(absent)" + close) : MillerValue.Error;
         }
 
         // mlr 6.24.0 panics here when there is no record (in a subroutine an end block calls); snip gives absent.
         MillerValue record = state.Record is null ? MillerValue.FromMap(new MillerMap()) : MillerValue.FromMap(state.Record);
-        return byValue ? DslCollectionAccess.PositionalValue(record, position.IntValue) : DslCollectionAccess.PositionalName(record, position.IntValue);
+        MillerValue found = byValue ? DslCollectionAccess.PositionalValue(record, position.IntValue) : DslCollectionAccess.PositionalName(record, position.IntValue);
+        return FoundOrAbsentRead(state, found, open + state.Text.Of(position) + close);
     }
 
     private static MillerValue IndirectField(DslState state, MillerValue name)
     {
-        if (name.Kind == MillerValueKind.Absent || state.Record is null)
+        if (name.Kind == MillerValueKind.Absent)
         {
-            return MillerValue.Absent;
+            return state.AbsentRead("$[(absent)]");
+        }
+
+        if (state.Record is null)
+        {
+            return state.AbsentRead("$*");
         }
 
         try
         {
-            return DslCollectionAccess.GetWithIndex(state.Record, name);
+            return FoundOrAbsentRead(state, DslCollectionAccess.GetWithIndex(state.Record, name), "$[" + state.Text.Of(name) + "]");
         }
         catch (DslRuntimeException exception)
         {
@@ -146,7 +161,13 @@ internal sealed partial class DslCompiler
         return state =>
         {
             MillerValue nameValue = name(state);
-            return nameValue.Kind == MillerValueKind.Absent ? MillerValue.Absent : state.Oosvars.Get(state.Text.Of(nameValue));
+            if (nameValue.Kind == MillerValueKind.Absent)
+            {
+                return state.AbsentRead("@[(absent)]");
+            }
+
+            string text = state.Text.Of(nameValue);
+            return FoundOrAbsentRead(state, state.Oosvars.Get(text), "@[" + text + "]");
         };
     }
 
@@ -161,7 +182,7 @@ internal sealed partial class DslCompiler
             MillerValue nameValue = name(state);
             return nameValue.Kind switch
             {
-                MillerValueKind.Absent => MillerValue.Absent,
+                MillerValueKind.Absent => state.AbsentRead("ENV[(absent)]"),
                 MillerValueKind.String => MillerValue.FromString(state.Environment.EnvironmentVariables.Get(nameValue.OutputText) ?? string.Empty),
                 _ => MillerValue.Error,
             };

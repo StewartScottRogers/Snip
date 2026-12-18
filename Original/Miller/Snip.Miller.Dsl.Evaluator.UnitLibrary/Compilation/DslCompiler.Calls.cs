@@ -87,7 +87,7 @@ internal sealed partial class DslCompiler
         {
             MillerValue leftValue = left(state);
             return leftValue.Kind == MillerValueKind.Map
-                ? leftValue.MapValue.Get(key)
+                ? FoundOrAbsentRead(state, leftValue.MapValue.Get(key), "map access [" + key + "]")
                 : dot(new MillerFunctionCall(".", [leftValue, right(state)], this.environment.FunctionContext));
         };
     }

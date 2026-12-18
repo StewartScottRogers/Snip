@@ -38,4 +38,13 @@ internal sealed class DslVerbSettings
 
     /// <summary>Gets or sets a value indicating whether <c>--explain</c> reports whether the program is valid and exits.</summary>
     public bool Explain { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether <c>-w</c> or <c>-W</c> prints warnings about locals read before they are assigned.</summary>
+    public bool DoWarnings { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether <c>-W</c> (when it comes after any <c>-w</c>) ends the run when there are warnings.</summary>
+    public bool WarningsAreFatal { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether <c>-z</c> asks for strict mode: reading an absent value stops the program.</summary>
+    public bool StrictMode { get; set; }
 }

@@ -18,11 +18,12 @@ internal sealed class DslVerbCommandLine
         ["-D"] = settings => settings.PrintParexOneLine = true,
         ["-X"] = settings => settings.ExitAfterParse = true,
         ["--explain"] = settings => settings.Explain = true,
+        ["-w"] = settings => (settings.DoWarnings, settings.WarningsAreFatal) = (true, false),
+        ["-W"] = settings => (settings.DoWarnings, settings.WarningsAreFatal) = (true, true),
+        ["-z"] = settings => settings.StrictMode = true,
         ["-S"] = _ => { },
         ["-F"] = _ => { },
     };
-
-    private static readonly HashSet<string> UnportedFlags = new(StringComparer.Ordinal) { "-w", "-W", "-z" };
 
     private readonly IReadOnlyList<string> arguments;
     private readonly DslVerbEnvironment environment;
@@ -108,10 +109,6 @@ internal sealed class DslVerbCommandLine
         else if (this.flagsWithValue.TryGetValue(flag, out Action<string>? applyValue))
         {
             applyValue(this.TakeValue(flag));
-        }
-        else if (UnportedFlags.Contains(flag))
-        {
-            throw this.VerbError($"option \"{flag}\" is not yet ported to snip");
         }
         else
         {

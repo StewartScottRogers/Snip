@@ -64,9 +64,11 @@ internal sealed class DslUserFunction(string name, IReadOnlyList<DslParameter> p
 
     private MillerValue Finish(DslState state, DslBlockExit? exit)
     {
-        MillerValue value = exit?.Kind == DslBlockExitKind.ReturnValue ? exit.ReturnValue! : MillerValue.Absent;
+        bool returnedValue = exit?.Kind == DslBlockExitKind.ReturnValue;
+        MillerValue value = returnedValue ? exit!.ReturnValue! : MillerValue.Absent;
         Stop(() => this.returnGate.Check(value, state.Text));
-        return value;
+        string description = $"function {this.Name} {(returnedValue ? "return value" : "implicit return value")}";
+        return value.Kind == MillerValueKind.Absent ? state.AbsentRead(description) : value;
     }
 
     private MillerValue FinishWithError(DslState state, DslRuntimeException exception)

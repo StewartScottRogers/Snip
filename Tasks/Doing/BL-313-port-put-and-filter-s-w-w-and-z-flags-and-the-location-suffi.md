@@ -22,11 +22,17 @@ Split from BL-175 for size (ADR-0150). Miller is BSD-2-Clause: translate mlr 6.2
 
 ## Acceptance criteria
 
-- [ ] -w, -W and -z each have a unit test whose output and messages were measured with the pinned mlr 6.24.0.
-- [ ] DslConditionErrorMeasuredTests compares mlr's whole message, location suffix included.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Dsl.Evaluator.UnitLibrary passes every gate.
+- [x] -w, -W and -z each have a unit test whose output and messages were measured with the pinned mlr 6.24.0.
+- [x] DslConditionErrorMeasuredTests compares mlr's whole message, location suffix included.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Dsl.Evaluator.UnitLibrary passes every gate.
 
 ## Notes
+
+- Parser: every token and node keeps mlr's line and column (lines at `\n`, columns in UTF-8 bytes, measured with é, € and an emoji); nodes with a made-up token (`[]`, `{}`, `$[]`, `block`) sit at line 1 column 1, as mlr reports them even on line 3. 37 position tests in DslPositionTests.
+- Evaluator: if/elif, pattern-action, while, do-while and triple-for errors carry the location; DslConditionErrorMeasuredTests now compares the whole text (its Location() stripping is gone; 11 new rows, plus one for -e strings counting lines from 1). No other test relied on the stripping.
+- -w/-W translate warn.go (DslLocalVariableWarnings) faithfully, quirks kept: only the last DSL string that reached its checks counts for -W; fatal warnings win over -X and over a later parse/resolve error; a typed func/subr parameter stops with "Internal coding error detected at file warn.go line 216" (exit 1, even with -X). -z: DslState.AbsentRead at each StrictModeCheck read ($x, $*, @x, locals, $[..], $[[..]], $[[[..]]], @[..], ENV[..], map.attr, func return values).
+- Decided (no ADR, the Decisions folder is outside touches): where mlr 6.24.0 panics ($[[n]] in a subr an end block calls) snip keeps ADR-0150's empty-record reading, so -z names "$[[n]]" there. A local named like a func (funct values) still reads as absent under -z until BL-314.
+- 70 new measured rows in DslWarningsAndStrictModeMeasuredTests (mlr 6.24.0 over DslRun.Input); the three "not yet ported" flag rows retired. Evaluator 730 tests, parser 339; both libraries 100% line and branch, worst CRAP 10.
 
 ## Log
 

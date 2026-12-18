@@ -42,6 +42,16 @@ internal sealed class DslState
     /// </summary>
     public MillerValue FilterCondition { get; set; } = MillerValue.Null;
 
+    /// <summary>Gets a value indicating whether <c>-z</c> asked for strict mode: reading an absent value stops the program.</summary>
+    public bool StrictMode { get; init; }
+
+    /// <summary>Gives absent for a read that found nothing, or stops the program in strict mode, as Go's <c>StrictModeCheck</c>.</summary>
+    /// <param name="description">What was read, as mlr names it: <c>$x</c>, <c>@y</c>, <c>local variable z</c>.</param>
+    /// <returns>Absent.</returns>
+    /// <exception cref="MillerDslException">Strict mode is on; mlr exits at once, losing the batch of output in flight.</exception>
+    public MillerValue AbsentRead(string description) =>
+        this.StrictMode ? throw new MillerDslException($"mlr: {description} is absent and strict mode was requested.\n") : MillerValue.Absent;
+
     /// <summary>
     /// Gets or sets where <c>emit</c> statements send their records: the verb's output, ahead of the
     /// current record. The transformer sets it before running any block.

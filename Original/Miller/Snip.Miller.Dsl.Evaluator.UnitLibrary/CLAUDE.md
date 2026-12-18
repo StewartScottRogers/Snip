@@ -41,9 +41,19 @@ of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst
   stores back. Values bound to locals, fields and out-of-stream variables are deep copies.
 - Built-in functions come from `Snip.Miller.Dsl.Functions`; this library only skips evaluation
   for the short-circuit operators and keeps `=~` captures.
-- Not yet ported, and answered with `mlr: the DSL's <node> is not yet ported to snip.` or
-  `option "-w" is not yet ported to snip`: function literals, `-w -W -z`, and the `at DSL expression line L column C`
-  suffix of condition errors (the parser keeps no token positions). Each has a Backlog task.
+- Not yet ported, and answered with `mlr: the DSL's <node> is not yet ported to snip.`: function
+  literals and funct values (a Backlog task).
+- Conditions that are not boolean end with Go's ` at DSL expression line L column C`
+  (`DslCompiler.LocationOf`, the condition node's position from the parser).
+- `-w`/`-W` run `DslLocalVariableWarnings` (Go's `warn.go`) between each string's checks and its
+  compilation; as in Go only the last string that reached its checks counts for `-W`, and
+  `DslVerbBuilder.Conclude` keeps Go's order: `--explain`, fatal warnings (stdout `mlr: Exiting due
+  to warnings treated as fatal.`, exit 1), `-X`, then the build's failure. A typed func/subr
+  parameter stops `-w` with Go's `Internal coding error detected at file warn.go line 216`
+  (`DslInternalCodingErrorException`, exit 1 even with `-X`), as mlr 6.24.0 does.
+- `-z` sets `DslState.StrictMode`; each read Go passes through `StrictModeCheck` calls
+  `DslState.AbsentRead`, which stops at once (`MillerDslException`, the batch of output lost).
+  Where mlr panics (`$[[n]]` with no record) snip reads an empty record, so `-z` names `$[[n]]`.
 - Every message and output is measured from the pinned mlr 6.24.0; the measured tests run whole
   programs through `DslRun` (DKVP in, DKVP out) and name mlr's answer.
 

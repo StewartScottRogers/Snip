@@ -5,7 +5,7 @@ namespace Snip.Miller.Dsl.Evaluator.Verbs;
 /// <param name="End">The index after the verb's arguments, when parsed.</param>
 /// <param name="Transformer">The transformer, when parsed.</param>
 /// <param name="StandardOutputText">What the verb printed while parsing: <c>-v</c>, <c>-p</c>, <c>-d</c>, <c>-D</c>, <c>-E</c>, <c>--explain</c> or the help.</param>
-/// <param name="StandardErrorText">The error text, final newline included, or empty.</param>
+/// <param name="StandardErrorText">What the verb wrote on standard error (warnings, then any error), final newline included, or empty.</param>
 /// <param name="ExitCode">The exit code when parsing ends the run.</param>
 public sealed record DslVerbParse(
     DslVerbParseOutcome Outcome,
@@ -19,9 +19,10 @@ public sealed record DslVerbParse(
     /// <param name="end">The index after the verb's arguments.</param>
     /// <param name="transformer">The transformer.</param>
     /// <param name="standardOutputText">What the verb printed while parsing.</param>
+    /// <param name="standardErrorText">What the verb wrote on standard error while parsing: the <c>-w</c> warnings, or empty.</param>
     /// <returns>The answer.</returns>
-    public static DslVerbParse Parsed(int end, IRecordTransformer transformer, string standardOutputText) =>
-        new(DslVerbParseOutcome.Parsed, end, transformer, standardOutputText, string.Empty, 0);
+    public static DslVerbParse Parsed(int end, IRecordTransformer transformer, string standardOutputText, string standardErrorText) =>
+        new(DslVerbParseOutcome.Parsed, end, transformer, standardOutputText, standardErrorText, 0);
 
     /// <summary>Makes the answer for <c>-h</c> or <c>--help</c>.</summary>
     /// <param name="usage">The help text.</param>

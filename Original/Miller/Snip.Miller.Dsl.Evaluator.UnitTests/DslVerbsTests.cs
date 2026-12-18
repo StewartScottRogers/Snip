@@ -52,19 +52,6 @@ public sealed class DslVerbsTests
     }
 
     [TestMethod]
-    [DataRow("-w")]
-    [DataRow("-W")]
-    [DataRow("-z")]
-    public void WarningAndStrictFlagsAreReportedAsNotYetPorted(string flag)
-    {
-        (string output, string error, int exitCode) = DslRun.Run(["put", flag, "$y = 1"]);
-
-        Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual($"mlr put: option \"{flag}\" is not yet ported to snip\n", error);
-        Assert.AreEqual(1, exitCode);
-    }
-
-    [TestMethod]
     public void ProgramFilesAndExpressionsRunInOrder()
     {
         DslTestEnvironment fakes = new();
