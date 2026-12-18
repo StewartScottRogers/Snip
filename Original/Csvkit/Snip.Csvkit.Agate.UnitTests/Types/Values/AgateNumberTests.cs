@@ -114,14 +114,19 @@ public sealed class AgateNumberTests
         Assert.ThrowsExactly<AgateCastException>(() => custom.Cast("$12"));
     }
 
-    /// <summary>Babel's <c>en_US</c> number symbols are <c>,</c> and <c>.</c>; other locales are not ported yet.</summary>
+    /// <summary>
+    /// Lines 51-52: a given symbol wins over the locale's (<c>de_DE</c>'s are <c>.</c> and <c>,</c>), an empty one
+    /// does not; the locale symbols themselves are pinned in <c>Types/Locales/AgateNumberLocaleTests</c>.
+    /// </summary>
     [TestMethod]
-    public void Locale_EnUsOnly()
+    public void Constructor_GivenSymbols_OverrideLocale()
     {
-        Assert.AreEqual(",", AgateNumberLocale.GroupSymbolOf("en_US"));
-        Assert.AreEqual(".", AgateNumberLocale.DecimalSymbolOf("en_US"));
-        Assert.ThrowsExactly<NotSupportedException>(() => AgateNumberLocale.GroupSymbolOf("de_DE"));
-        Assert.ThrowsExactly<NotSupportedException>(() => AgateNumberLocale.DecimalSymbolOf("de_DE"));
-        Assert.ThrowsExactly<NotSupportedException>(() => new AgateNumber(locale: "de_DE"));
+        AgateNumber given = new(locale: "de_DE", groupSymbol: " ", decimalSymbol: ".");
+        AgateNumber empty = new(locale: "de_DE", groupSymbol: string.Empty, decimalSymbol: string.Empty);
+
+        Assert.AreEqual(" ", given.GroupSymbol);
+        Assert.AreEqual(".", given.DecimalSymbol);
+        Assert.AreEqual(".", empty.GroupSymbol);
+        Assert.AreEqual(",", empty.DecimalSymbol);
     }
 }

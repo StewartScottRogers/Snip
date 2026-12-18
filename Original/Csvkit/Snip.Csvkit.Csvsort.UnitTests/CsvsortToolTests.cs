@@ -149,7 +149,7 @@ public sealed class CsvsortToolTests
     [DataRow(new[] { "-n", "-H", "people.csv" }, "RequiredHeaderError: You cannot use --no-header-row with the -n or --names options.\n", DisplayName = "-n with -H")]
     [DataRow(new[] { "missing.csv" }, "FileNotFoundError: [Errno 2] No such file or directory: 'missing.csv'\n", DisplayName = "A missing file")]
     [DataRow(new[] { "-z", "3", "people.csv" }, "FieldSizeLimitError: CSV contains a field longer than the maximum length of 3 characters on line 1. Try raising the maximum with the field_size_limit parameter, or try setting quoting=csv.QUOTE_NONE.\n", DisplayName = "-z below a field's length")]
-    [DataRow(new[] { "-L", "de_DE", "people.csv" }, "NotSupportedException: The number symbols of locale 'de_DE' are not ported yet (BL-208).\n", DisplayName = "A locale not ported yet")]
+    [DataRow(new[] { "-L", "en_XX", "people.csv" }, "UnknownLocaleError: unknown locale 'en_XX'\n", DisplayName = "A locale Babel has no data for")]
     public void Run_Exception_ReportsItWithExitCode1(string[] arguments, string expectedError)
     {
         (int exitCode, _, string error) = CsvsortRunner.Run(arguments);

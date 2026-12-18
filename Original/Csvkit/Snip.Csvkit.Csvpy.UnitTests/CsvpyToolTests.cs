@@ -169,7 +169,7 @@ public sealed class CsvpyToolTests
     [DataRow(new[] { "-q", "ab", "people.csv" }, "TypeError: \"quotechar\" must be a unicode character or None, not a string of length 2\n", DisplayName = "The default reader validates the dialect (agate csv_py3.py line 24)")]
     [DataRow(new[] { "--agate", "-y", "0", "ragged.csv" }, "ValueError: Row 0 has 3 values, but Table only has 2 columns.\n", DisplayName = "--agate reads every row: a long row fails as csvsort's reader does (agate table/__init__.py lines 126-129)")]
     [DataRow(new[] { "--agate", "-z", "3", "people.csv" }, "FieldSizeLimitError: CSV contains a field longer than the maximum length of 3 characters on line 1. Try raising the maximum with the field_size_limit parameter, or try setting quoting=csv.QUOTE_NONE.\n", DisplayName = "--agate with -z below a field's length")]
-    [DataRow(new[] { "--agate", "-L", "de_DE", "people.csv" }, "NotSupportedException: The number symbols of locale 'de_DE' are not ported yet (BL-208).\n", DisplayName = "--agate with a locale not ported yet")]
+    [DataRow(new[] { "--agate", "-L", "en_XX", "people.csv" }, "UnknownLocaleError: unknown locale 'en_XX'\n", DisplayName = "--agate with a locale Babel has no data for")]
     [DataRow(new[] { "-v", "missing.csv" }, "FileNotFoundError: [Errno 2] No such file or directory: 'missing.csv'\n", DisplayName = "-v prints the traceback's last line")]
     public void Run_Exception_ReportsItWithExitCode1(string[] arguments, string expectedError)
     {

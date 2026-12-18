@@ -171,3 +171,4 @@ as one line.
 | [0160](ADR-0160-csvkit-sql-functions-register-themselves-from-module-initializers.md) | Snip.Csvkit.Sql's functions register themselves from module initializers | Accepted | 2026-12-18 |
 | [0155](ADR-0155-fzf-interactive-finder-is-built-in-parts-over-a-terminal-seam-and-measured-on-a-pseudo-terminal.md) | fzf's interactive finder is built in parts over a terminal seam and measured on a pseudo-terminal | Accepted | 2026-12-18 |
 | [0161](ADR-0161-fzf-interactive-finder-is-built-in-parts-over-a-terminal-seam-and-measured-on-a-pseudo-terminal.md) | fzf's interactive finder is built in parts over a terminal seam and measured on a pseudo-terminal | Accepted | 2026-12-18 |
+| [0157](ADR-0157-babel-number-symbols-for-csvkit-locales-come-from-cldr-49.md) | Babel's number symbols for csvkit's -L locales come from CLDR 49 | Accepted | 2026-12-18 |

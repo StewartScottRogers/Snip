@@ -56,7 +56,7 @@ public static class CsvsortTool
         {
             return Sort(parser, values, new CsvsortStreams(standardInput, standardOutput, standardError), environment, timeProvider);
         }
-        catch (Exception error) when (error is PythonException or DecoderFallbackException or AgateFieldSizeLimitException or NotSupportedException)
+        catch (Exception error) when (error is PythonException or DecoderFallbackException or AgateFieldSizeLimitException)
         {
             return CsvkitExceptionHandler.Report(AsPythonException(error), CommonArguments.IsTrue(values.GetAttribute("verbose")), encoding, standardError);
         }

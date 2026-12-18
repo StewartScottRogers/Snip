@@ -161,7 +161,7 @@ public sealed class CsvlookToolTests
     [DataRow(new[] { "--max-precision", "-1", "-y", "0" }, "a\n2\n", "IndexError: string index out of range\n", DisplayName = "A negative --max-precision (babel _format_frac)")]
     [DataRow(new[] { "-y", "0" }, "a\n1E+30\n", "InvalidOperation: [<class 'decimal.InvalidOperation'>]\n", DisplayName = "A number quantize cannot hold in 28 digits")]
     [DataRow(new[] { "-u", "2", "-y", "0" }, "1,\"b\"\n2,\"x\"\n", "ValueError: Column names must be strings or None.\n", DisplayName = "A float header name (utils.py line 276)")]
-    [DataRow(new[] { "-L", "de_DE", "-y", "0" }, "a\n1\n", "NotSupportedException: The number symbols of locale 'de_DE' are not ported yet (BL-208).\n", DisplayName = "-L with a locale not yet ported (BL-208)")]
+    [DataRow(new[] { "-L", "en_XX", "-y", "0" }, "a\n1\n", "UnknownLocaleError: unknown locale 'en_XX'\n", DisplayName = "-L with a locale Babel has no data for (babel/core.py line 456)")]
     public void Run_Exception_ReportsItAndExitsOne(string[] arguments, string input, string expectedError)
     {
         (int exitCode, string output, string error) = CsvlookRunner.Run(arguments, input);

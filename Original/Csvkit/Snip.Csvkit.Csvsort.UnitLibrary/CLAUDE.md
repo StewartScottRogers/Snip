@@ -36,5 +36,5 @@ so every pinned output is a unit test that cites the source line.
   Armenian ligatures and the letters with no single upper-case form; Greek letters with
   ypogegrammeni keep .NET's simple mapping.
 - Under `-u 2` a float is tested and cast as agate takes a float: only `Number` and `Text` accept it.
-- A locale other than `en_US` (`-L`) ends with `NotSupportedException` until BL-208 ports it.
+- `-L` takes any locale Babel 2.19.0 has CLDR 49 data for (ADR-0157); another ends with `UnknownLocaleError`.
 - agate's `FieldSizeLimitError` is reported under that name (`CsvsortTool.AsPythonException`).

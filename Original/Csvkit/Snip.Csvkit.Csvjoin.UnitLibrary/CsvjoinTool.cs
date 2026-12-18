@@ -51,7 +51,7 @@ public static class CsvjoinTool
         {
             return Join(parser, values, standardInput, standardOutput, standardError, environment);
         }
-        catch (Exception error) when (error is PythonException or DecoderFallbackException or AgateFieldSizeLimitException or NotSupportedException)
+        catch (Exception error) when (error is PythonException or DecoderFallbackException or AgateFieldSizeLimitException)
         {
             return CsvkitExceptionHandler.Report(error, CommonArguments.IsTrue(values.GetAttribute("verbose")), encoding, standardError);
         }
