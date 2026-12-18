@@ -32,7 +32,7 @@ BCL survey: `System.IO.Stream`, `System.IO.Pipelines` is not needed, `System.Thr
 Delivered: `Reading/FzfReadSettings` (delimiter, Windows-only CR trim, `--sync` hold, chunk size 1,024 = fzf's `chunkSize`, publish interval 10 ms = `readerPollIntervalMin`; `FromOptions(options[, onWindows])`), `Reading/FzfRecordSplitter` (fzf's `Reader.feed` cutting, public so BL-361's command output can reuse it) and `Reading/FzfStreamSource` (`ReadToEndAsync`, `Chunks` channel, `EndOfInput`). Tests use `ScriptedStream` (pieces delivered by the test) and `ManualTimeProvider`; 37 tests, 100% line and branch.
 Measured with fzf 0.76.0 (`-f ''`, Windows `fzf.exe` and Linux `fzf` in WSL): CR before LF dropped on Windows only, never under `--read0` nor from an unterminated last record; empty lines are records; last record without newline kept; invalid UTF-8 printed as U+FFFD (the items' decoding, so the reader keeps bytes); a 300,000-byte line is one record.
 Decided: a CR LF split across two reads drops its CR (fzf keeps it, as it checks within one read only), so records never depend on read boundaries; recorded in the project's CLAUDE.md.
-`FzfCandidateReader` (Snip.Fzf.Filter) is not reused: it is internal, reads the whole input at once, sits outside this task's touches, and drops the CR on every system - which differs from fzf off Windows, filed as BL-407. `--ansi` is not the reader's concern: `FzfItemStore.AppendChunk` builds items with it.
+`FzfCandidateReader` (Snip.Fzf.Filter) is not reused: it is internal, reads the whole input at once, sits outside this task's touches, and drops the CR on every system - which differs from fzf off Windows, filed as BL-408. `--ansi` is not the reader's concern: `FzfItemStore.AppendChunk` builds items with it.
 
 ## Log
 

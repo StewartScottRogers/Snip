@@ -1,5 +1,5 @@
 ---
-id: BL-407
+id: BL-408
 title: Keep the CR before LF in fzf's --filter input off Windows, as fzf 0.76.0 does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-407 — Keep the CR before LF in fzf's --filter input off Windows, as fzf 0.76.0 does
+# BL-408 — Keep the CR before LF in fzf's --filter input off Windows, as fzf 0.76.0 does
 
 ## Goal
 
