@@ -47,8 +47,10 @@ internal sealed class LinearRegressionPcaAccumulator(string prefix, bool verbose
     /// <inheritdoc/>
     public void Fit(double x, MillerMap record)
     {
+        // mlr writes an empty fit for fewer than two points, but never gets there: with one point the
+        // covariance matrix is 0/0 and the eigensolver stops mlr first, as it does here.
         this.fit ??= this.Solve(this.Eigensystem());
-        record.Put(prefix + "pca_fit", this.sums.Count < 2 ? MillerValue.Empty : MillerValue.FromFloat((this.fit.Value.M * x) + this.fit.Value.B));
+        record.Put(prefix + "pca_fit", MillerValue.FromFloat((this.fit.Value.M * x) + this.fit.Value.B));
     }
 
     private void PopulateEmpty(MillerMap record)

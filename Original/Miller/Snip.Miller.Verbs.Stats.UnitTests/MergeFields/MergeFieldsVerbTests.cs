@@ -42,6 +42,11 @@ public sealed class MergeFieldsVerbTests
     [DataRow("dups.dkvp", "merge-fields -a sum -c x -k", "g=a,x=3,_sum=3\ng=a,x=1,_sum=1\ng=b,x=3,_sum=3\ng=a,x=2,_sum=2\ng=a,x=3,_sum=3\ng=b,x=5,_sum=5\ng=a,x=1,_sum=1\ng=a,x=-4.5,_sum=-4.5\ng=b,x=0,_sum=0\n--- stderr\n--- exit 0\n")]
     [DataRow("-", "merge-fields -a sum -f x -r y -o o", "--- stderr\n--- exit 0\n")]
     [DataRow("-", "merge-fields -a sum -c x -f \"\" -o o", "--- stderr\n--- exit 0\n")]
+    [DataRow("abixy.dkvp", "merge-fields -a sum -f x,y -o s -S -F", "a=pan,b=pan,i=1,s_sum=1.0735930070815356\na=eks,b=pan,i=2,s_sum=1.2808310731234434\na=wye,b=wye,i=3,s_sum=0.5429218312829508\na=eks,b=wye,i=4,s_sum=0.5155881371554456\na=wye,b=pan,i=5,s_sum=1.4369133897052735\na=zee,b=pan,i=6,s_sum=1.0203474468402116\na=eks,b=zee,i=7,s_sum=0.7996689796860148\na=zee,b=wye,i=8,s_sum=1.5747353948054283\na=hat,b=wye,i=9,s_sum=0.7809926368116417\na=pan,b=wye,i=10,s_sum=1.4552443658382002\n--- stderr\n--- exit 0\n")]
+    [DataRow("-", "merge-fields -a sum -f x -o s -x", "--- stderr\nmlr merge-fields: option \"-x\" not recognized\n--- exit 1\n")]
+    [DataRow("-", "merge-fields -a sum -f x -o", "--- stderr\nmlr merge-fields: option \"-o\" missing argument(s)\n--- exit 1\n")]
+    [DataRow("voids.dkvp", "merge-fields -a mean,var,stddev,meaneb,skewness,kurtosis,p50,min,max,mode,antimode,mad,minlen,maxlen,sum,count,null_count,distinct_count -f x -o o", "y=1,o_mean=,o_var=,o_stddev=,o_meaneb=,o_skewness=,o_kurtosis=,o_p50=,o_min=,o_max=,o_mode=,o_antimode=,o_mad=,o_minlen=,o_maxlen=,o_sum=0,o_count=0,o_null_count=0,o_distinct_count=0\ny=2,o_mean=,o_var=,o_stddev=,o_meaneb=,o_skewness=,o_kurtosis=,o_p50=,o_min=,o_max=,o_mode=,o_antimode=,o_mad=,o_minlen=,o_maxlen=,o_sum=0,o_count=0,o_null_count=0,o_distinct_count=0\n--- stderr\n--- exit 0\n")]
+    [DataRow("voids.dkvp", "merge-fields -a p50,mean -i -c x", "y=1,_p50=,_mean=\ny=2,_p50=,_mean=\n--- stderr\n--- exit 0\n")]
     public void Registration_MeasuredCase_MatchesMlr(string fixture, string arguments, string expected)
     {
         string input = StatsFixtures.Get(fixture);

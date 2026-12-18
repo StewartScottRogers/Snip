@@ -53,9 +53,7 @@ internal sealed class PercentileKeeper(bool interpolate)
 
     private static int NonInterpolatedIndex(double percentile, int count)
     {
-        double position = percentile * count / 100.0;
-        int index = double.IsNaN(position) ? int.MinValue : (int)Math.Clamp(Math.Truncate(position), int.MinValue, int.MaxValue);
-        return Math.Clamp(index, 0, count - 1);
+        return Math.Clamp((int)(percentile * count / 100.0), 0, count - 1);
     }
 
     private MillerValue Interpolated(double percentile, int count)

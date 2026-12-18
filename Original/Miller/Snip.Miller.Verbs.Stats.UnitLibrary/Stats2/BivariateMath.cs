@@ -130,7 +130,7 @@ internal static class BivariateMath
             if (iterations > 100)
             {
                 throw new VerbRuntimeException(
-                    string.Create(CultureInfo.InvariantCulture, $"mlr_logistic_regression: Newton-Raphson convergence failed after {iterations} iterations. m={m:0.000000e+00}, b={b:0.000000e+00}.\n"),
+                    $"mlr_logistic_regression: Newton-Raphson convergence failed after {iterations} iterations. m={GoExponent(m)}, b={GoExponent(b)}.\n",
                     1);
             }
 
@@ -178,6 +178,13 @@ internal static class BivariateMath
         double gradientB = (hinvC * dldm) + (hinvD * dldb);
         return (m0 - gradientM, b0 - gradientB, ell0);
     }
+
+    /// <summary>Formats as Go's <c>%e</c>: six decimals and a signed exponent of at least two digits; NaN and the infinities as Go spells them.</summary>
+    /// <param name="value">The number.</param>
+    /// <returns>Its text.</returns>
+    public static string GoExponent(double value) => double.IsFinite(value) || double.IsNaN(value)
+        ? value.ToString("0.000000e+00", CultureInfo.InvariantCulture)
+        : (value > 0 ? "+Inf" : "-Inf");
 
     private static double P(double x, double m, double b) => 1.0 / (1.0 + GoMath.Exp((-m * x) - b));
 

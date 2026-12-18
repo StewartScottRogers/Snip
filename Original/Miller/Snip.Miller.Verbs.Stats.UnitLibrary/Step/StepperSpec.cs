@@ -125,12 +125,9 @@ internal sealed record StepperSpec(string Name, string Kind, long Count, int Num
     private static bool TryReadInteger(string text, ref int position, out long value)
     {
         int start = position;
-        position += position < text.Length && text[position] is '+' or '-' ? 1 : 0;
-        int digitsStart = position;
-        while (position < text.Length && char.IsAsciiDigit(text[position]))
-        {
-            position++;
-        }
+        int digitsStart = position + (text.AsSpan(position).IndexOfAny('+', '-') == 0 ? 1 : 0);
+        int digitsLength = text.AsSpan(digitsStart).IndexOfAnyExceptInRange('0', '9');
+        position = digitsLength < 0 ? text.Length : digitsStart + digitsLength;
 
         value = 0;
         return position > digitsStart

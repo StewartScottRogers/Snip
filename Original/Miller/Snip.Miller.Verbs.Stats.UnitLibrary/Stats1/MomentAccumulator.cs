@@ -12,6 +12,21 @@ namespace Snip.Miller.Verbs.Stats.Stats1;
 /// <param name="statistic">Which statistic.</param>
 internal sealed class MomentAccumulator(MomentStatistic statistic) : IStats1Accumulator
 {
+    // By MomentStatistic: how many powers of the values each keeps sums of.
+    private static readonly int[] PowersByStatistic = [1, 1, 2, 2, 2, 3, 4];
+
+    // By MomentStatistic: how each finishes.
+    private static readonly Func<MomentAccumulator, MillerValue>[] Finishers =
+    [
+        accumulator => accumulator.sums[0],
+        accumulator => accumulator.count == 0 ? MillerValue.Empty : MillerArithmetic.Divide(accumulator.sums[0], MillerValue.FromInt(accumulator.count)),
+        accumulator => MillerMoments.FromVariance(MomentStatistic.Variance, accumulator.count, accumulator.Doubles()),
+        accumulator => MillerMoments.FromVariance(MomentStatistic.StandardDeviation, accumulator.count, accumulator.Doubles()),
+        accumulator => MillerMoments.FromVariance(MomentStatistic.MeanErrorBar, accumulator.count, accumulator.Doubles()),
+        accumulator => MillerMoments.Skewness(accumulator.count, accumulator.Doubles()),
+        accumulator => MillerMoments.Kurtosis(accumulator.count, accumulator.Doubles()),
+    ];
+
     private readonly MillerValue[] sums = NewSums(statistic);
     private long count;
 
@@ -33,14 +48,7 @@ internal sealed class MomentAccumulator(MomentStatistic statistic) : IStats1Accu
     }
 
     /// <inheritdoc/>
-    public MillerValue Emit() => statistic switch
-    {
-        MomentStatistic.Sum => this.sums[0],
-        MomentStatistic.Mean => this.count == 0 ? MillerValue.Empty : MillerArithmetic.Divide(this.sums[0], MillerValue.FromInt(this.count)),
-        MomentStatistic.Skewness => MillerMoments.Skewness(this.count, this.Doubles()),
-        MomentStatistic.Kurtosis => MillerMoments.Kurtosis(this.count, this.Doubles()),
-        _ => MillerMoments.FromVariance(statistic, this.count, this.Doubles()),
-    };
+    public MillerValue Emit() => Finishers[(int)statistic](this);
 
     /// <inheritdoc/>
     public void Reset()
@@ -51,14 +59,7 @@ internal sealed class MomentAccumulator(MomentStatistic statistic) : IStats1Accu
 
     private static MillerValue[] NewSums(MomentStatistic statistic)
     {
-        int powers = statistic switch
-        {
-            MomentStatistic.Sum or MomentStatistic.Mean => 1,
-            MomentStatistic.Skewness => 3,
-            MomentStatistic.Kurtosis => 4,
-            _ => 2,
-        };
-        MillerValue[] sums = new MillerValue[powers];
+        MillerValue[] sums = new MillerValue[PowersByStatistic[(int)statistic]];
         Array.Fill(sums, MillerValue.FromInt(0));
         return sums;
     }

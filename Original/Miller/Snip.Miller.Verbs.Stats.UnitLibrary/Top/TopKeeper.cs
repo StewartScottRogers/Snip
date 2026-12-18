@@ -111,7 +111,7 @@ internal sealed class TopKeeper
             int newMiddle = (high + low) / 2;
             if (middle == newMiddle)
             {
-                return this.Settle(value, low, high);
+                return this.Settle(value, high);
             }
 
             middle = newMiddle;
@@ -120,13 +120,11 @@ internal sealed class TopKeeper
         return low;
     }
 
-    private int Settle(MillerValue value, int low, int high)
+    // Go first tests value >= array[lo] and returns lo; that never holds here, since every low
+    // but 0 was compared and found strictly before the value, and 0 is always compared before
+    // the search settles, so only the test against high is kept.
+    private int Settle(MillerValue value, int high)
     {
-        if (this.Order(value, this.values[low]) <= 0)
-        {
-            return low;
-        }
-
         return this.Order(value, this.values[high]) <= 0 ? high : high + 1;
     }
 

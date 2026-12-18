@@ -20,6 +20,8 @@ public sealed class CountDistinctVerbTests
     [DataRow("abixy.dkvp", "count-distinct -x a -f b", "a=pan,i=1,x=0.3467901443380824,y=0.7268028627434533,count=1\na=eks,i=2,x=0.7586799647899636,y=0.5221511083334797,count=1\na=wye,i=3,x=0.20460330576630303,y=0.33831852551664776,count=1\na=eks,i=4,x=0.38139939387114097,y=0.13418874328430463,count=1\na=wye,i=5,x=0.5732889198020006,y=0.8636244699032729,count=1\na=zee,i=6,x=0.5271261600918548,y=0.49322128674835697,count=1\na=eks,i=7,x=0.6117840605678454,y=0.1878849191181694,count=1\na=zee,i=8,x=0.5985540091064224,y=0.976181385699006,count=1\na=hat,i=9,x=0.03144187646093577,y=0.7495507603507059,count=1\na=pan,i=10,x=0.5026260055412137,y=0.9526183602969864,count=1\n--- stderr\n--- exit 0\n")]
     [DataRow("strs.dkvp", "count-distinct -f k,x", "k=a,x=hello,count=1\nk=a,x=wo,count=1\nk=b,x=,count=1\nk=a,x=0xff,count=1\nk=b,x=-3,count=1\n--- stderr\n--- exit 0\n")]
     [DataRow("-", "count-distinct -f a -x b -n", "count=0\n--- stderr\n--- exit 0\n")]
+    [DataRow("-", "count-distinct -f a -S", "--- stderr\nmlr count-distinct: option \"-S\" not recognized\n--- exit 1\n")]
+    [DataRow("-", "count-distinct -f a -o", "--- stderr\nmlr count-distinct: option \"-o\" missing argument(s)\n--- exit 1\n")]
     public void Registration_MeasuredCase_MatchesMlr(string fixture, string arguments, string expected)
     {
         string input = StatsFixtures.Get(fixture);

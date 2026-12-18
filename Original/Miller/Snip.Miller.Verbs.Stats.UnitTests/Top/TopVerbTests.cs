@@ -37,6 +37,8 @@ public sealed class TopVerbTests
     [DataRow("-", "top -n 1.5 -f x", "--- stderr\nmlr top: could not scan flag \"1.5\" argument \"1.5\" as int\n--- exit 1\n")]
     [DataRow("-", "top -n 0x10 -f x", "--- stderr\nmlr top: could not scan flag \"0x10\" argument \"0x10\" as int\n--- exit 1\n")]
     [DataRow("-", "top -n 1_000 -f x", "--- stderr\nmlr top: could not scan flag \"1_000\" argument \"1_000\" as int\n--- exit 1\n")]
+    [DataRow("-", "top -f x -S", "--- stderr\nmlr top: option \"-S\" not recognized\n--- exit 1\n")]
+    [DataRow("-", "top -f x -o", "--- stderr\nmlr top: option \"-o\" missing argument(s)\n--- exit 1\n")]
     public void Registration_MeasuredCase_MatchesMlr(string fixture, string arguments, string expected)
     {
         string input = StatsFixtures.Get(fixture);

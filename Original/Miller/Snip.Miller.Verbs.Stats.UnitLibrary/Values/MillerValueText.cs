@@ -46,20 +46,21 @@ internal static class MillerValueText
 
     private static void AppendJson(StringBuilder json, MillerValue value, int depth)
     {
-        switch (value.Kind)
+        if (value.Kind == MillerValueKind.Map)
         {
-            case MillerValueKind.Map:
-                AppendMap(json, value.MapValue, depth);
-                break;
-            case MillerValueKind.Array:
-                AppendArray(json, value.ArrayValue, depth);
-                break;
-            case MillerValueKind.String or MillerValueKind.Empty:
-                AppendQuoted(json, value.OutputText);
-                break;
-            default:
-                json.Append(value.OutputText);
-                break;
+            AppendMap(json, value.MapValue, depth);
+        }
+        else if (value.Kind == MillerValueKind.Array)
+        {
+            AppendArray(json, value.ArrayValue, depth);
+        }
+        else if (value.Kind is MillerValueKind.String or MillerValueKind.Empty)
+        {
+            AppendQuoted(json, value.OutputText);
+        }
+        else
+        {
+            json.Append(value.OutputText);
         }
     }
 

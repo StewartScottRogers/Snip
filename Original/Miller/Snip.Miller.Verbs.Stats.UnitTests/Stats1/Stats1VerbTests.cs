@@ -96,6 +96,13 @@ public sealed class Stats1VerbTests
     [DataRow("-", "stats1 -a p50x -f i", "--- stderr\nmlr stats1: accumulator \"p50x\" not found\n--- exit 1\n")]
     [DataRow("abixy.dkvp", "stats1 -a p1e1,p+5,p.5,p5.,p0x10 -f i", "--- stderr\nmlr stats1: accumulator \"p0x10\" not found\n--- exit 1\n")]
     [DataRow("-", "stats1 -w 1e3 -a sum -f x", "--- stderr\nmlr stats1: could not scan flag \"1e3\" argument \"1e3\" as int\n--- exit 1\n")]
+    [DataRow("voids.dkvp", "stats1 -a min,max,minlen,maxlen,mean,var,p50,mad,mode,antimode,sum,count,null_count,distinct_count,skewness,kurtosis,meaneb,stddev -f x", "x_min=,x_max=,x_minlen=,x_maxlen=,x_mean=,x_var=,x_p50=,x_mad=,x_mode=,x_antimode=,x_sum=0,x_count=0,x_null_count=2,x_distinct_count=0,x_skewness=,x_kurtosis=,x_meaneb=,x_stddev=\n--- stderr\n--- exit 0\n")]
+    [DataRow("voids.dkvp", "stats1 -a min,max,p50,mean -f x -i", "x_min=,x_max=,x_p50=,x_mean=\n--- stderr\n--- exit 0\n")]
+    [DataRow("single.dkvp", "stats1 -a var,stddev,meaneb,skewness,kurtosis,mad,mean,p50 -f x", "x_var=,x_stddev=,x_meaneb=,x_skewness=,x_kurtosis=,x_mad=0,x_mean=2,x_p50=2\n--- stderr\n--- exit 0\n")]
+    [DataRow("-", "stats1 -a sum -f x -z", "--- stderr\nmlr stats1: option \"-z\" not recognized\n--- exit 1\n")]
+    [DataRow("-", "stats1 -a sum -f x -g", "--- stderr\nmlr stats1: option \"-g\" missing argument(s)\n--- exit 1\n")]
+    [DataRow("-", "stats1 -a sum -f x --fr", "--- stderr\nmlr stats1: option \"--fr\" missing argument(s)\n--- exit 1\n")]
+    [DataRow("tenths.dkvp", "stats1 -a var,stddev,meaneb,mean,skewness,kurtosis,mad -f x", "x_var=0,x_stddev=0,x_meaneb=0,x_mean=0.10000000000000002,x_skewness=NaN,x_kurtosis=27021597764222972,x_mad=0.000000000000000013877787807814457\n--- stderr\n--- exit 0\n")]
     public void Registration_MeasuredCase_MatchesMlr(string fixture, string arguments, string expected)
     {
         string input = StatsFixtures.Get(fixture);

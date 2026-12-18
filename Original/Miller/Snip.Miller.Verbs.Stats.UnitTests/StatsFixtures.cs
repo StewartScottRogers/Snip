@@ -9,9 +9,15 @@ internal static class StatsFixtures
 
     private const string Empty = "";
 
+    private const string Flat = "x=0,y=0\nx=0,y=1\n";
+
     private const string Hetero = "k=a,y=1\nk=a,x=2,y=5\nk=b,x=4\nk=a,x=,y=2\nk=a,x=8,y=3\nk=b,y=7\nk=a,x=1\n";
 
     private const string Logi = "x=1,y=0\nx=2,y=0\nx=3,y=1\nx=4,y=0\nx=5,y=1\nx=6,y=1\nx=7,y=1\nx=2.5,y=1\n";
+
+    private const string Lone = "x=2,y=1\n";
+
+    private const string Lonelogi = "x=-45.19000000000003,y=0\n";
 
     private const string Merge = "a_in=1,a_out=2,b_in=5,b_out=,c=hello,d_in=abc\na_in=3,b_in=4,b_out=8,c=,x=9\n";
 
@@ -19,13 +25,21 @@ internal static class StatsFixtures
 
     private const string One = "g=a,x=1,y=2\ng=b,x=3,y=\ng=b,x=4,y=7\ng=c,x=abc,y=3\n";
 
+    private const string Ones = "x=1,y=1\nx=2,y=1\nx=3,y=1\n";
+
     private const string Out = "a=1,b=x y\na=3,b=\n";
 
     private const string Sep = "x=1,y=0\nx=2,y=0\nx=3,y=1\nx=4,y=1\n";
 
     private const string Sing = "x=1,y=1\nx=1,y=1\nx=1,y=1\n";
 
+    private const string Single = "x=2,y=3\n";
+
     private const string Strs = "k=a,x=hello,y=3\nk=a,x=wo,y=true\nk=b,x=,y=-1.5\nk=a,x=0xff,y=7\nk=b,x=-3,y=2e3\n";
+
+    private const string Tenths = "x=0.1\nx=0.1\nx=0.1\n";
+
+    private const string Voids = "x=,y=1\nx=,y=2\n";
 
     /// <summary>Gets a fixture by file name; <c>-</c> is no input.</summary>
     /// <param name="name">The fixture's file name.</param>
@@ -35,15 +49,22 @@ internal static class StatsFixtures
         "abixy.dkvp" => Abixy,
         "dups.dkvp" => Dups,
         "empty.dkvp" => Empty,
+        "flat.dkvp" => Flat,
         "hetero.dkvp" => Hetero,
         "logi.dkvp" => Logi,
+        "lone.dkvp" => Lone,
+        "lonelogi.dkvp" => Lonelogi,
         "merge.dkvp" => Merge,
         "mixed.dkvp" => Mixed,
         "one.dkvp" => One,
+        "ones.dkvp" => Ones,
         "out.dkvp" => Out,
         "sep.dkvp" => Sep,
         "sing.dkvp" => Sing,
+        "single.dkvp" => Single,
         "strs.dkvp" => Strs,
+        "tenths.dkvp" => Tenths,
+        "voids.dkvp" => Voids,
         _ => string.Empty,
     };
 }

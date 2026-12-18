@@ -18,6 +18,8 @@ public sealed class CountVerbTests
     [DataRow("-", "count -x", "--- stderr\nmlr count: option \"-x\" not recognized\n--- exit 1\n")]
     [DataRow("-", "count -g", "--- stderr\nmlr count: option \"-g\" missing argument(s)\n--- exit 1\n")]
     [DataRow("strs.dkvp", "count -g x", "x=hello,count=1\nx=wo,count=1\nx=,count=1\nx=0xff,count=1\nx=-3,count=1\n--- stderr\n--- exit 0\n")]
+    [DataRow("abixy.dkvp", "count -g a -S", "--- stderr\nmlr count: option \"-S\" not recognized\n--- exit 1\n")]
+    [DataRow("-", "count -n -x", "--- stderr\nmlr count: option \"-x\" not recognized\n--- exit 1\n")]
     public void Registration_MeasuredCase_MatchesMlr(string fixture, string arguments, string expected)
     {
         string input = StatsFixtures.Get(fixture);

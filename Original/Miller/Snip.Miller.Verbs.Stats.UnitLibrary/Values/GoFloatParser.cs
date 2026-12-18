@@ -4,12 +4,24 @@ namespace Snip.Miller.Verbs.Stats.Values;
 
 /// <summary>
 /// Reads a float as Miller's <c>lib.TryFloatFromString</c> does with Go's <c>strconv.ParseFloat</c>:
-/// decimal and exponent forms with an optional sign, <c>inf</c>, <c>infinity</c> and <c>nan</c> in
-/// any letter case, no underscores, no spaces, and nothing out of range.
+/// decimal and exponent forms with an optional sign; <c>inf</c> and <c>infinity</c> in any letter
+/// case with an optional sign; <c>nan</c> in any letter case without one; no underscores, no
+/// spaces, and nothing out of range.
 /// </summary>
 internal static class GoFloatParser
 {
     private const NumberStyles DecimalStyle = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent;
+
+    private static readonly Dictionary<string, double> Specials = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["inf"] = double.PositiveInfinity,
+        ["+inf"] = double.PositiveInfinity,
+        ["-inf"] = double.NegativeInfinity,
+        ["infinity"] = double.PositiveInfinity,
+        ["+infinity"] = double.PositiveInfinity,
+        ["-infinity"] = double.NegativeInfinity,
+        ["nan"] = double.NaN,
+    };
 
     /// <summary>Tries to read a float.</summary>
     /// <param name="text">The text.</param>
@@ -17,28 +29,13 @@ internal static class GoFloatParser
     /// <returns><see langword="true"/> when the text is a float.</returns>
     public static bool TryParse(string text, out double value)
     {
-        string unsigned = text.TrimStart('+', '-');
-        bool negative = text.StartsWith('-');
-        if (text.Length - unsigned.Length <= 1 && TryParseSpecial(unsigned, out double special))
+        if (Specials.TryGetValue(text, out value))
         {
-            value = negative ? -special : special;
             return true;
         }
 
-        value = 0;
         return !text.Contains('_', StringComparison.Ordinal)
             && double.TryParse(text, DecimalStyle, CultureInfo.InvariantCulture, out value)
             && double.IsFinite(value);
-    }
-
-    private static bool TryParseSpecial(string unsigned, out double value)
-    {
-        value = unsigned.ToUpperInvariant() switch
-        {
-            "INF" or "INFINITY" => double.PositiveInfinity,
-            "NAN" => double.NaN,
-            _ => 0,
-        };
-        return value != 0;
     }
 }
