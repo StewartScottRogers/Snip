@@ -4,17 +4,17 @@ namespace Snip.Fzf.Options;
 internal static class FzfArgumentReader
 {
     /// <summary>Applies <paramref name="arguments"/> to <paramref name="options"/>, or fails with fzf's message.</summary>
-    public static FzfOptions Apply(FzfOptions options, IReadOnlyList<string> arguments)
+    public static FzfOptions Apply(FzfOptions options, IReadOnlyList<string> arguments, Func<string, bool> directoryExists)
     {
         for (int i = 0; i < arguments.Count; i++)
         {
-            options = ApplyArgument(options, arguments, ref i);
+            options = ApplyArgument(options, arguments, directoryExists, ref i);
         }
 
         return options;
     }
 
-    private static FzfOptions ApplyArgument(FzfOptions options, IReadOnlyList<string> arguments, ref int index)
+    private static FzfOptions ApplyArgument(FzfOptions options, IReadOnlyList<string> arguments, Func<string, bool> directoryExists, ref int index)
     {
         string argument = arguments[index];
         if (argument == "--")
@@ -24,18 +24,18 @@ internal static class FzfArgumentReader
 
         if (argument.StartsWith("--", StringComparison.Ordinal))
         {
-            return ApplyLong(options, arguments, ref index);
+            return ApplyLong(options, arguments, directoryExists, ref index);
         }
 
         if (FzfOptionTable.Short.TryGetValue(argument, out FzfOptionSpec? spec))
         {
-            return ApplyWithoutAttachedValue(options, spec, arguments, ref index);
+            return ApplyWithoutAttachedValue(options, spec, arguments, directoryExists, ref index);
         }
 
         return ApplyShortWithAttachedValue(options, argument);
     }
 
-    private static FzfOptions ApplyLong(FzfOptions options, IReadOnlyList<string> arguments, ref int index)
+    private static FzfOptions ApplyLong(FzfOptions options, IReadOnlyList<string> arguments, Func<string, bool> directoryExists, ref int index)
     {
         string argument = arguments[index];
         int equals = argument.IndexOf('=', StringComparison.Ordinal);
@@ -46,7 +46,7 @@ internal static class FzfArgumentReader
         }
 
         return equals < 0
-            ? ApplyWithoutAttachedValue(options, spec, arguments, ref index)
+            ? ApplyWithoutAttachedValue(options, spec, arguments, directoryExists, ref index)
             : ApplyAttachedValue(options, spec, name, argument[(equals + 1)..]);
     }
 
@@ -78,20 +78,20 @@ internal static class FzfArgumentReader
         return spec.Apply(options, value);
     }
 
-    private static FzfOptions ApplyWithoutAttachedValue(FzfOptions options, FzfOptionSpec spec, IReadOnlyList<string> arguments, ref int index)
+    private static FzfOptions ApplyWithoutAttachedValue(FzfOptions options, FzfOptionSpec spec, IReadOnlyList<string> arguments, Func<string, bool> directoryExists, ref int index)
     {
         string? next = index + 1 < arguments.Count ? arguments[index + 1] : null;
-        string? value = TakeValue(spec, arguments, index, next);
+        string? value = TakeValue(spec, arguments, index, next, directoryExists);
         index += CountConsumed(spec.Kind, value);
         return spec.Apply(options, value);
     }
 
-    private static string? TakeValue(FzfOptionSpec spec, IReadOnlyList<string> arguments, int index, string? next) => spec.Kind switch
+    private static string? TakeValue(FzfOptionSpec spec, IReadOnlyList<string> arguments, int index, string? next, Func<string, bool> directoryExists) => spec.Kind switch
     {
         FzfValueKind.Required => next ?? throw new FzfOptionsException(spec.MissingMessage),
         FzfValueKind.OptionalString => OptionalString(next),
         FzfValueKind.OptionalInteger => OptionalInteger(next),
-        FzfValueKind.ValueList => TakeValueList(arguments, index, spec.MissingMessage),
+        FzfValueKind.ValueList => TakeDirectories(arguments, index, spec.MissingMessage, directoryExists),
         _ => null,
     };
 
@@ -108,10 +108,10 @@ internal static class FzfArgumentReader
         _ => 1,
     };
 
-    private static string TakeValueList(IReadOnlyList<string> arguments, int index, string missingMessage)
+    private static string TakeDirectories(IReadOnlyList<string> arguments, int index, string missingMessage, Func<string, bool> directoryExists)
     {
         List<string> values = [];
-        for (int i = index + 1; i < arguments.Count && !arguments[i].StartsWith('-'); i++)
+        for (int i = index + 1; i < arguments.Count && directoryExists(arguments[i]); i++)
         {
             values.Add(arguments[i]);
         }

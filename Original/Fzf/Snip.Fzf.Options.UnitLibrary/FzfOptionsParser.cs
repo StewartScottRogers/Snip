@@ -17,14 +17,29 @@ public static class FzfOptionsParser
     /// <param name="readEnvironmentVariable">Gives an environment variable's value, or <see langword="null"/> when it is unset.</param>
     /// <param name="readDefaultOptionsFile">Reads the file <c>FZF_DEFAULT_OPTS_FILE</c> names.</param>
     /// <returns>The options, or fzf's error message (fzf then exits <see cref="FzfOptionsParseResult.ErrorExitCode"/>).</returns>
+    /// <remarks><c>--walker-root</c> takes the next arguments that name directories on the real file system.</remarks>
     public static FzfOptionsParseResult Parse(
         IReadOnlyList<string> arguments,
         Func<string, string?> readEnvironmentVariable,
-        Func<string, FzfDefaultOptionsFile> readDefaultOptionsFile)
+        Func<string, FzfDefaultOptionsFile> readDefaultOptionsFile) =>
+        Parse(arguments, readEnvironmentVariable, readDefaultOptionsFile, Directory.Exists);
+
+    /// <summary>Parses the default options and <paramref name="arguments"/>.</summary>
+    /// <param name="arguments">The command-line arguments after the command name.</param>
+    /// <param name="readEnvironmentVariable">Gives an environment variable's value, or <see langword="null"/> when it is unset.</param>
+    /// <param name="readDefaultOptionsFile">Reads the file <c>FZF_DEFAULT_OPTS_FILE</c> names.</param>
+    /// <param name="directoryExists">Whether a path names a directory; <c>--walker-root</c> takes the next arguments that do.</param>
+    /// <returns>The options, or fzf's error message (fzf then exits <see cref="FzfOptionsParseResult.ErrorExitCode"/>).</returns>
+    public static FzfOptionsParseResult Parse(
+        IReadOnlyList<string> arguments,
+        Func<string, string?> readEnvironmentVariable,
+        Func<string, FzfDefaultOptionsFile> readDefaultOptionsFile,
+        Func<string, bool> directoryExists)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(readEnvironmentVariable);
         ArgumentNullException.ThrowIfNull(readDefaultOptionsFile);
+        ArgumentNullException.ThrowIfNull(directoryExists);
         string prefix = string.Empty;
         try
         {
@@ -35,13 +50,13 @@ public static class FzfOptionsParser
                 prefix = $"${DefaultOptionsFileVariable}: ";
                 string text = ReadFile(path, readDefaultOptionsFile);
                 prefix = $"{path}: ";
-                options = FzfArgumentReader.Apply(options, FzfShellWords.Split(WithoutCommentLines(text)));
+                options = FzfArgumentReader.Apply(options, FzfShellWords.Split(WithoutCommentLines(text)), directoryExists);
             }
 
             prefix = $"${DefaultOptionsVariable}: ";
-            options = FzfArgumentReader.Apply(options, FzfShellWords.Split(readEnvironmentVariable(DefaultOptionsVariable) ?? string.Empty));
+            options = FzfArgumentReader.Apply(options, FzfShellWords.Split(readEnvironmentVariable(DefaultOptionsVariable) ?? string.Empty), directoryExists);
             prefix = string.Empty;
-            return new FzfOptionsParseResult(FzfArgumentReader.Apply(options, arguments), null);
+            return new FzfOptionsParseResult(FzfSignChecks.Check(FzfArgumentReader.Apply(options, arguments, directoryExists)), null);
         }
         catch (FzfOptionsException error)
         {

@@ -20,17 +20,28 @@ internal static class FzfOptionTable
         "no-margin", "no-history", "no-listen", "clear", "no-clear", "no-id-nth",
     ];
 
-    private static readonly string[] InteractiveOptionalValues =
+    private static readonly (string Name, Func<string?, string?> Check)[] InteractiveOptionalValues =
     [
-        "color", "popup", "tmux", "border", "gap-line", "scrollbar", "list-border", "input-border", "preview-border",
-        "header-border", "header-lines-border", "footer-border", "listen", "listen-unsafe",
+        ("color", FzfColorChecks.CheckColor), ("popup", FzfLayoutChecks.CheckPopup), ("tmux", FzfLayoutChecks.CheckPopup),
+        ("border", FzfValueChecks.CheckOptionalBorder), ("gap-line", value => value), ("scrollbar", value => value),
+        ("list-border", FzfValueChecks.CheckListBorder), ("input-border", FzfValueChecks.CheckOptionalBorder),
+        ("preview-border", FzfValueChecks.CheckOptionalBorder), ("header-border", FzfValueChecks.CheckOptionalBorder),
+        ("header-lines-border", FzfValueChecks.CheckOptionalBorder), ("footer-border", FzfValueChecks.CheckOptionalBorder),
+        ("listen", FzfValueChecks.CheckListenAddress), ("listen-unsafe", FzfValueChecks.CheckListenAddress),
+    ];
+
+    private static readonly (string Name, string Missing, Func<string, string> Check)[] CheckedInteractiveValues =
+    [
+        ("margin", "margin required (TRBL / TB,RL / T,RL,B / T,R,B,L)", value => FzfLayoutChecks.CheckMargin(value, "margin")),
+        ("padding", "padding required (TRBL / TB,RL / T,RL,B / T,R,B,L)", value => FzfLayoutChecks.CheckMargin(value, "padding")),
+        ("marker-multi-line", "marker sign for multi-line entries required", FzfValueChecks.CheckMultiLineMarker),
+        ("info", "info style required", FzfValueChecks.CheckInfoStyle),
+        ("preview-window", "preview window layout required: [up|down|left|right|next][,SIZE[%]][,border-STYLE][,wrap][,cycle][,hidden][,+SCROLL[OFFSETS][/DENOM]][,~HEADER_LINES][,default]", FzfPreviewWindowChecks.CheckPreviewWindow),
+        ("walker", "walker options required [file][,dir][,follow][,hidden]", FzfValueChecks.CheckWalker),
     ];
 
     private static readonly (string Name, string Missing)[] InteractiveValues =
     [
-        ("style", "preset name required: [default|minimal|full[:BORDER_STYLE]]"),
-        ("margin", "margin required (TRBL / TB,RL / T,RL,B / T,R,B,L)"),
-        ("padding", "padding required (TRBL / TB,RL / T,RL,B / T,R,B,L)"),
         ("border-label", LabelRequired),
         ("wrap-sign", "wrap sign required"),
         ("jump-labels", "label characters required"),
@@ -38,18 +49,15 @@ internal static class FzfOptionTable
         ("gutter-raw", "gutter character for raw mode required"),
         ("pointer", "pointer sign required"),
         ("marker", "marker sign required"),
-        ("marker-multi-line", "marker sign for multi-line entries required"),
         ("ellipsis", "ellipsis string required"),
         ("list-label", LabelRequired),
         ("prompt", "prompt string required"),
-        ("info", "info style required"),
         ("info-command", "info command required"),
         ("spinner", "spinner characters required"),
         ("separator", "separator character required"),
         ("ghost", "ghost text required"),
         ("input-label", "input label required"),
         ("preview", "preview command required"),
-        ("preview-window", "preview window layout required: [up|down|left|right|next][,SIZE[%]][,border-STYLE][,wrap][,cycle][,hidden][,+SCROLL[OFFSETS][/DENOM]][,~HEADER_LINES][,default]"),
         ("preview-label", "preview label required"),
         ("preview-wrap-sign", "preview wrap sign required"),
         ("header", "header string required"),
@@ -57,7 +65,6 @@ internal static class FzfOptionTable
         ("footer", "footer string required"),
         ("footer-label", "footer label required"),
         ("with-shell", "shell command and flags required"),
-        ("walker", "walker options required [file][,dir][,follow][,hidden]"),
         ("walker-skip", "directory names to ignore required"),
         ("history", "history file path required"),
     ];
@@ -116,7 +123,7 @@ internal static class FzfOptionTable
         ("height", "height required: [~][-]HEIGHT[%]", FzfValueChecks.CheckHeight),
         ("min-height", "minimum height required: HEIGHT[+]", FzfValueChecks.CheckMinimumHeight),
         ("layout", "layout required (default / reverse / reverse-list)", FzfValueChecks.CheckLayout),
-        ("bind", "bind expression required", FzfValueChecks.CheckBinding),
+        ("bind", "bind expression required", FzfBindingChecks.CheckBinding),
         ("id-nth", "nth expression required", FzfValueChecks.CheckRanges),
     ];
 
@@ -158,18 +165,30 @@ internal static class FzfOptionTable
 
     private static IEnumerable<KeyValuePair<string, FzfOptionSpec>> InteractiveEntries() =>
         InteractiveFlags.Append("+2").Select(name => Entry(name, Flag((o, _) => S.Store(o, name, null))))
-            .Concat(InteractiveOptionalValues.Select(name => Entry(name, new FzfOptionSpec(FzfValueKind.OptionalString, string.Empty, (o, v) => S.Store(o, name, v)))))
-            .Concat(InteractiveValues.Select(v => Entry(v.Name, Stored(v.Name, v.Missing, value => value))))
+            .Concat(InteractiveValueEntries())
             .Concat(LabelPositions.Select(v => Entry(v.Name, Stored(v.Name, v.Missing, FzfValueChecks.CheckLabelPosition))))
             .Concat(BoundedIntegers.Select(v => Entry(v.Name, Stored(v.Name, v.Missing, value => FzfValueChecks.CheckBoundedInteger(value, v.Minimum, v.Missing, v.Range)))))
             .Concat(SpecialEntries());
+
+    private static IEnumerable<KeyValuePair<string, FzfOptionSpec>> InteractiveValueEntries() =>
+        InteractiveOptionalValues.Select(v => Entry(v.Name, new FzfOptionSpec(FzfValueKind.OptionalString, string.Empty, (o, value) => S.Store(o, v.Name, v.Check(value)))))
+            .Concat(InteractiveValues.Select(v => Entry(v.Name, Stored(v.Name, v.Missing, value => value))))
+            .Concat(CheckedInteractiveValues.Select(v => Entry(v.Name, Stored(v.Name, v.Missing, v.Check))));
 
     private static IEnumerable<KeyValuePair<string, FzfOptionSpec>> SpecialEntries() =>
     [
         Entry("wrap", new FzfOptionSpec(FzfValueKind.OptionalString, string.Empty, (o, v) => S.Store(o, "wrap", FzfValueChecks.CheckWrapMode(v)))),
         Entry("gap", new FzfOptionSpec(FzfValueKind.OptionalInteger, string.Empty, (o, v) => S.Store(o, "gap", v))),
         Entry("walker-root", new FzfOptionSpec(FzfValueKind.ValueList, "no directory specified", (o, v) => S.Store(o, "walker-root", v))),
+        Entry("style", new FzfOptionSpec(FzfValueKind.Required, "preset name required: [default|minimal|full[:BORDER_STYLE]]", (o, v) => StoreStyle(o, v!))),
     ];
+
+    /// <summary>Stores <c>--style</c>; as fzf's <c>minimal</c> preset does, it also sets the gutter to a space.</summary>
+    private static FzfOptions StoreStyle(FzfOptions options, string preset)
+    {
+        FzfOptions styled = S.Store(options, "style", FzfValueChecks.CheckStyle(preset));
+        return preset.Equals("minimal", StringComparison.OrdinalIgnoreCase) ? S.Store(styled, "gutter", " ") : styled;
+    }
 
     private static IEnumerable<KeyValuePair<string, FzfOptionSpec>> SwitchEntries((string On, string? Off, Func<FzfOptions, bool, FzfOptions> Set) entry)
     {

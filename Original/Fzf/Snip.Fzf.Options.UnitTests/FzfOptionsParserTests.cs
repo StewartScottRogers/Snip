@@ -6,7 +6,7 @@ namespace Snip.Fzf.Options;
 public sealed class FzfOptionsParserTests
 {
     private static FzfOptionsParseResult Parse(params string[] arguments) =>
-        FzfOptionsParser.Parse(arguments, _ => null, path => throw new AssertFailedException(path));
+        FzfOptionsParser.Parse(arguments, _ => null, path => throw new AssertFailedException(path), path => path is "a" or "b");
 
     private static FzfOptions ParseOptions(params string[] arguments)
     {
@@ -238,7 +238,12 @@ public sealed class FzfOptionsParserTests
     [TestMethod]
     public void Parse_EveryLongOption_IsRecognisedWithAValidValue()
     {
-        Dictionary<string, string> samples = new() { ["scheme"] = "path", ["tiebreak"] = "begin", ["layout"] = "reverse", ["bind"] = "a:b", ["wrap"] = "char" };
+        Dictionary<string, string> samples = new() { ["scheme"] = "path", ["tiebreak"] = "begin", ["layout"] = "reverse", ["bind"] = "a:accept", ["wrap"] = "char", ["color"] = "fg:1", ["style"] = "full", ["info"] = "default", ["walker"] = "file", ["marker-multi-line"] = "abc" };
+        foreach (string border in new[] { "border", "list-border", "input-border", "preview-border", "header-border", "header-lines-border", "footer-border" })
+        {
+            samples[border] = "rounded";
+        }
+
         foreach (KeyValuePair<string, FzfOptionSpec> option in FzfOptionTable.Long)
         {
             string argument = option.Value.Kind == FzfValueKind.Flag ? $"--{option.Key}" : $"--{option.Key}={samples.GetValueOrDefault(option.Key, "1")}";
@@ -346,5 +351,6 @@ public sealed class FzfOptionsParserTests
         Assert.ThrowsExactly<ArgumentNullException>(() => FzfOptionsParser.Parse(null!, _ => null, _ => new FzfDefaultOptionsFile(null, null)));
         Assert.ThrowsExactly<ArgumentNullException>(() => FzfOptionsParser.Parse([], null!, _ => new FzfDefaultOptionsFile(null, null)));
         Assert.ThrowsExactly<ArgumentNullException>(() => FzfOptionsParser.Parse([], _ => null, null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfOptionsParser.Parse([], _ => null, _ => new FzfDefaultOptionsFile(null, null), null!));
     }
 }
