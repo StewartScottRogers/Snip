@@ -1,4 +1,5 @@
 using System.Text;
+using Snip.Eza.Render.Colours.Theme;
 using Snip.Eza.Render.Grid;
 
 namespace Snip.Eza.Render.Long;
@@ -9,8 +10,7 @@ namespace Snip.Eza.Render.Long;
 /// </summary>
 internal sealed class LongTable
 {
-    private const string UnderlineOn = "\u001b[4m";
-    private const string StyleOff = "\u001b[0m";
+    private static readonly AnsiStyle DefaultHeaderStyle = new(AnsiAttributes.Underline);
 
     private readonly LongListing listing;
     private readonly int[] widths;
@@ -55,9 +55,11 @@ internal sealed class LongTable
 
     private static LongRow BuildHeaderRow(LongListing listing) =>
         new(
-            [.. listing.Columns.Select(column => HeaderCell(LongColumnHeaders.Header(column, listing.Windows), listing.UnderlineHeader))],
-            HeaderCell(LongColumnHeaders.NameHeader, listing.UnderlineHeader));
+            [.. listing.Columns.Select(column => HeaderCell(LongColumnHeaders.Header(column, listing.Windows), HeaderStyle(listing)))],
+            HeaderCell(LongColumnHeaders.NameHeader, HeaderStyle(listing)));
 
-    private static GridCell HeaderCell(string header, bool underline) =>
-        new(underline ? UnderlineOn + header + StyleOff : header, header.Length);
+    private static AnsiStyle HeaderStyle(LongListing listing) =>
+        listing.UnderlineHeader ? listing.HeaderStyle ?? DefaultHeaderStyle : AnsiStyle.Plain;
+
+    private static GridCell HeaderCell(string header, AnsiStyle style) => new(style.Paint(header), header.Length);
 }
