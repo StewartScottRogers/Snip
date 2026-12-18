@@ -1,5 +1,5 @@
 ---
-id: BL-404
+id: BL-409
 title: Expose fzf key-list parsing and --expect spellings from Snip.Fzf.Options
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-404 — Expose fzf key-list parsing and --expect spellings from Snip.Fzf.Options
+# BL-409 — Expose fzf key-list parsing and --expect spellings from Snip.Fzf.Options
 
 ## Goal
 
