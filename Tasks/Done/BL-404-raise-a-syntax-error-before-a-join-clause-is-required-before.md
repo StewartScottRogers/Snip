@@ -36,7 +36,7 @@ Measure the set of tokens that may follow the clause (WHERE, GROUP, HAVING, WIND
 
 Filed by BL-403.
 
-Measured with the pinned sqlite3 3.50.4 shell over all 147 keywords and the symbols after `ON 1` and `USING (b)` in seven contexts (plain SELECT, UPDATE FROM, INSERT ... SELECT, parenthesized join, subquery, CTE, DELETE subquery). The set that can follow is context dependent; `SqlFromClauseParser.TokensThatCanFollow` is their union (join words and `,`, WHERE, GROUP, HAVING, ORDER, LIMIT, UNION, INTERSECT, EXCEPT, RETURNING, ON, `)`, `;`, end of input). WINDOW is left out: SQLite takes it as a keyword only before `name AS`, and the subset refuses that clause at WINDOW anyway. 31 rows pinned, every one observed. The per-statement differences are filed as BL-405. Coverage 100% line and branch, worst CRAP 10; solution build clean; 1635 tests pass.
+Measured with the pinned sqlite3 3.50.4 shell over all 147 keywords and the symbols after `ON 1` and `USING (b)` in seven contexts (plain SELECT, UPDATE FROM, INSERT ... SELECT, parenthesized join, subquery, CTE, DELETE subquery). The set that can follow is context dependent; `SqlFromClauseParser.TokensThatCanFollow` is their union (join words and `,`, WHERE, GROUP, HAVING, ORDER, LIMIT, UNION, INTERSECT, EXCEPT, RETURNING, ON, `)`, `;`, end of input). WINDOW is left out: SQLite takes it as a keyword only before `name AS`, and the subset refuses that clause at WINDOW anyway. 31 rows pinned, every one observed. The per-statement differences are filed as BL-407. Coverage 100% line and branch, worst CRAP 10; solution build clean; 1635 tests pass.
 
 ## Log
 

@@ -1,5 +1,5 @@
 ---
-id: BL-405
+id: BL-407
 title: Raise 'a JOIN clause is required before ON/USING' only before a token that can follow the FROM clause in its own statement
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-405 — Raise 'a JOIN clause is required before ON/USING' only before a token that can follow the FROM clause in its own statement
+# BL-407 — Raise 'a JOIN clause is required before ON/USING' only before a token that can follow the FROM clause in its own statement
 
 ## Goal
 
