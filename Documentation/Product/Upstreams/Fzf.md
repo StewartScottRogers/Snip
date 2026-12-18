@@ -132,15 +132,15 @@ From the man page's EXIT STATUS (`fzf --man`), with 0, 1 and 2 measured above:
 fzf also exports `FZF_*` variables (`FZF_QUERY`, `FZF_LINES`, `FZF_PREVIEW_LINES` and others) to
 the child processes it starts; they matter only to the interactive finder.
 
-## Interactive finder (the plan, ADR-0155)
+## Interactive finder (the plan, ADR-0159)
 
 `snip fuzzy` without `-f` is the interactive finder. It is built in seven libraries under
-`Original/Fzf/`, each with a `.UnitTests` twin, planned as BL-343 to BL-388. Every part is tested
+`Original/Fzf/`, each with a `.UnitTests` twin, planned as BL-346 to BL-391. Every part is tested
 without a terminal; the real terminal is the one thin, excluded piece.
 
 | Library | Does | Tested by | Tasks |
 |---|---|---|---|
-| `Snip.Fzf.Options` (existing) | Typed interactive values: repeated options, colours, borders, info, walker, preview window, sizes, bindings | unit tests on option strings | BL-343 to BL-346 |
+| `Snip.Fzf.Options` (existing) | Typed interactive values: repeated options, colours, borders, info, walker, preview window, sizes, bindings | unit tests on option strings | BL-389 to BL-346 |
 | `Snip.Fzf.Filter` (existing) | Ranking made public for the live matcher | existing tests | BL-347 |
 | `Snip.Fzf.Terminal` | `IFzfTerminal` seam, `ScreenFrame` model, input decoder (keys, mouse, paste, cursor report), `AnsiScreen` emulator, frame writer, inline mode, the real Unix and Windows terminals | `ScriptedTerminal`; `AnsiScreen` replays bytes into cells | BL-348 to BL-353 |
 | `Snip.Fzf.Session` | Items, query editor, live matcher, cursor, marks, `--track` | plain objects, manual clock | BL-354 to BL-356 |

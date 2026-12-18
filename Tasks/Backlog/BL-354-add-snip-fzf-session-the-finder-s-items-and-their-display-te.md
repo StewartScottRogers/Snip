@@ -4,7 +4,7 @@ title: Add Snip.Fzf.Session: the finder's items and their display text
 priority: High
 assignee: Claude
 pipeline: feature
-depends-on: [BL-347, BL-343]
+depends-on: [BL-347, BL-389]
 touches: [Snip.slnx, Original/Fzf/Snip.Fzf.Session.UnitLibrary/Snip.Fzf.Session.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.Session.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Session.UnitLibrary/Items, Original/Fzf/Snip.Fzf.Session.UnitTests/Snip.Fzf.Session.UnitTests.csproj, Original/Fzf/Snip.Fzf.Session.UnitTests/Items]
 requirement: none
 created: 2026-12-18
@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Part of the interactive finder plan (ADR-0155, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). Add the projects with `.claude/skills/new-project/SKILL.md` (register in `Snip.slnx`; references Snip.Fzf.Options, Query, Algorithm and Filter only, not another upstream). The headless `FzfFilterItem.Create` (made public by BL-347) already builds match and printed text for `--filter`; reuse it and add what the screen needs: the ANSI spans kept for drawing (as the original text with colour codes, parsed later by the renderer), `--header-lines` held apart as the header, `--tac`, `--tail` limiting, `--read0` records with embedded newlines (multi-line items), tab expansion is the renderer's. Items arrive in chunks while the finder runs; readers take a stable snapshot (a count) so a match run never sees a half-added chunk (fzf's `ChunkList`, `src/chunklist.go`).
+Part of the interactive finder plan (ADR-0159, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). Add the projects with `.claude/skills/new-project/SKILL.md` (register in `Snip.slnx`; references Snip.Fzf.Options, Query, Algorithm and Filter only, not another upstream). The headless `FzfFilterItem.Create` (made public by BL-347) already builds match and printed text for `--filter`; reuse it and add what the screen needs: the ANSI spans kept for drawing (as the original text with colour codes, parsed later by the renderer), `--header-lines` held apart as the header, `--tac`, `--tail` limiting, `--read0` records with embedded newlines (multi-line items), tab expansion is the renderer's. Items arrive in chunks while the finder runs; readers take a stable snapshot (a count) so a match run never sees a half-added chunk (fzf's `ChunkList`, `src/chunklist.go`).
 
 ## Acceptance criteria
 

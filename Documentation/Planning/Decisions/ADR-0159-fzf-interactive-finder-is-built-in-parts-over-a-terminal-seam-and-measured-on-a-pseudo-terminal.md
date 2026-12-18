@@ -1,4 +1,4 @@
-# ADR-0155 — fzf's interactive finder is built in parts over a terminal seam and measured on a pseudo-terminal
+# ADR-0159 — fzf's interactive finder is built in parts over a terminal seam and measured on a pseudo-terminal
 
 - **Status:** Accepted
 - **Date:** 2026-12-18
@@ -87,7 +87,7 @@ a file per concern, so tasks name disjoint files.
 
 ## Consequences
 
-The board gets 46 tasks, BL-343 to BL-388; BL-383 makes `FzfCommand` run the finder when `-f` is absent and
+The board gets 46 tasks, BL-346 to BL-391; BL-383 makes `FzfCommand` run the finder when `-f` is absent and
 BL-385 to BL-387 are the differential tests. Interactive behaviour is verified by unit tests against a scripted terminal and,
 on Linux, by differential tests against fzf on a pseudo-terminal; Windows and macOS rely on the unit tests
 and on the real terminals being thin. fzf's `--listen` is a stated difference.

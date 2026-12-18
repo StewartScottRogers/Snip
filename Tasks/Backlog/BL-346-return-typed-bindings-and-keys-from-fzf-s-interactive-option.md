@@ -4,7 +4,7 @@ title: Return typed bindings and keys from fzf's interactive option checks
 priority: High
 assignee: Claude
 pipeline: feature
-depends-on: [BL-343]
+depends-on: [BL-389]
 touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfBindingChecks.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfKeyNames.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/Binding, Original/Fzf/Snip.Fzf.Options.UnitTests/Typed/BindingTypedTests.cs]
 requirement: none
 created: 2026-12-18
@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Part of the interactive finder plan (ADR-0155, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). `FzfBindingChecks.cs` translates `parseKeymap`, `maskActionContents` and `parseActionList`, and `FzfKeyNames.cs` `parseKeyChords`; they validate only. Return: for each binding, its trigger (a key chord, `any-key`, `every(N)`, or an event such as `start`, `load`, `focus`, `change`, `result`, `resize`, `one`, `zero`, `backward-eof`, `jump`, `click-header`, `multi`, `inactive-input`) and its action list as (action name, argument text, `isExecuteAction` form) records in order, with action names kept as strings: the catalogue of what each action does is the Actions part's. Resolve repeated bindings of one trigger as fzf does (later wins; `bind`-time `+` appends to the existing list). Types go in `Typed/`.
+Part of the interactive finder plan (ADR-0159, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). `FzfBindingChecks.cs` translates `parseKeymap`, `maskActionContents` and `parseActionList`, and `FzfKeyNames.cs` `parseKeyChords`; they validate only. Return: for each binding, its trigger (a key chord, `any-key`, `every(N)`, or an event such as `start`, `load`, `focus`, `change`, `result`, `resize`, `one`, `zero`, `backward-eof`, `jump`, `click-header`, `multi`, `inactive-input`) and its action list as (action name, argument text, `isExecuteAction` form) records in order, with action names kept as strings: the catalogue of what each action does is the Actions part's. Resolve repeated bindings of one trigger as fzf does (later wins; `bind`-time `+` appends to the existing list). Types go in `Typed/`.
 
 ## Acceptance criteria
 

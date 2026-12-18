@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Part of the interactive finder plan (ADR-0155, Documentation/Product/Upstreams/Fzf.md "Interactive finder"); the pinned fzf 0.76.0 decides behaviour (ADR-0002). ADR-0155 gives the method, measured with fzf 0.76.0 in WSL Ubuntu: `script -q -e -c "stty rows R cols C -onlcr; TERM=xterm-256color FZF_DEFAULT_OPTS= <program> <args> < input > output" /dev/null`, keys written to `script`'s standard input after fixed waits, `ESC[6n` answered with `ESC[R;CR` so fzf does not wait for its timeout. Standard output of the program goes to a file the driver reads (the pty carries only the screen). Provide: a `PtyScript` of steps (wait for the screen to contain text with a timeout, send bytes, send a named key, wait N ms), a `PtyResult`, the Linux-only guard (return Inconclusive through the harness's `DifferentialOutcome` elsewhere and when `script` is missing), and cleanup of a program that does not exit (kill the process group after the script's timeout). Reference `Snip.Fzf.Terminal.UnitLibrary` (a test project may reference it) for `AnsiScreen`.
+Part of the interactive finder plan (ADR-0159, Documentation/Product/Upstreams/Fzf.md "Interactive finder"); the pinned fzf 0.76.0 decides behaviour (ADR-0002). ADR-0159 gives the method, measured with fzf 0.76.0 in WSL Ubuntu: `script -q -e -c "stty rows R cols C -onlcr; TERM=xterm-256color FZF_DEFAULT_OPTS= <program> <args> < input > output" /dev/null`, keys written to `script`'s standard input after fixed waits, `ESC[6n` answered with `ESC[R;CR` so fzf does not wait for its timeout. Standard output of the program goes to a file the driver reads (the pty carries only the screen). Provide: a `PtyScript` of steps (wait for the screen to contain text with a timeout, send bytes, send a named key, wait N ms), a `PtyResult`, the Linux-only guard (return Inconclusive through the harness's `DifferentialOutcome` elsewhere and when `script` is missing), and cleanup of a program that does not exit (kill the process group after the script's timeout). Reference `Snip.Fzf.Terminal.UnitLibrary` (a test project may reference it) for `AnsiScreen`.
 
 ## Acceptance criteria
 
@@ -27,7 +27,7 @@ Part of the interactive finder plan (ADR-0155, Documentation/Product/Upstreams/F
 
 ## Notes
 
-BCL survey: `System.Diagnostics.Process` through the conformance harness's `IProcessRunner` (Conformance/Harness), `System.IO.Pipelines` not needed; the driver runs `script` (util-linux) as a child, feeds it timed keys on its standard input and reads its output; Linux only (ADR-0155), other platforms return Inconclusive.
+BCL survey: `System.Diagnostics.Process` through the conformance harness's `IProcessRunner` (Conformance/Harness), `System.IO.Pipelines` not needed; the driver runs `script` (util-linux) as a child, feeds it timed keys on its standard input and reads its output; Linux only (ADR-0159), other platforms return Inconclusive.
 
 ## Log
 

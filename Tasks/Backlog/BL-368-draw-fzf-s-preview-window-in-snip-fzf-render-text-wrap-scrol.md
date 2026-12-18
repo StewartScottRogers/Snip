@@ -4,7 +4,7 @@ title: Draw fzf's preview window in Snip.Fzf.Render: text, wrap, scroll, labels 
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-362, BL-364, BL-350, BL-345]
+depends-on: [BL-362, BL-364, BL-350, BL-391]
 touches: [Original/Fzf/Snip.Fzf.Render.UnitLibrary/Preview, Original/Fzf/Snip.Fzf.Render.UnitTests/Preview]
 requirement: none
 created: 2026-12-18
@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Part of the interactive finder plan (ADR-0155, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 (src/terminal.go, src/tui/) may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002); measure a frame on a pseudo-terminal and compare through AnsiScreen (ADR-0155) before pinning it. Translate the preview drawing of `src/terminal.go` (`printPreview`, the offset and `+SCROLL/DENOM` evaluation, `--preview-wrap-sign`, `wrap` and `cycle`, tab expansion, control characters shown as fzf shows them, `\r` handling, the "preview window too small" cases) and the escape handling of preview text (`SgrParser`, BL-350; unsupported escapes dropped as fzf does, measured). The preview's own size and position come from `FzfScreenLayout` and the spec from `FzfPreviewWindowSpec` (BL-345). This task draws text it is given; running commands is the Finder's preview runner, BL-380.
+Part of the interactive finder plan (ADR-0159, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 (src/terminal.go, src/tui/) may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002); measure a frame on a pseudo-terminal and compare through AnsiScreen (ADR-0159) before pinning it. Translate the preview drawing of `src/terminal.go` (`printPreview`, the offset and `+SCROLL/DENOM` evaluation, `--preview-wrap-sign`, `wrap` and `cycle`, tab expansion, control characters shown as fzf shows them, `\r` handling, the "preview window too small" cases) and the escape handling of preview text (`SgrParser`, BL-350; unsupported escapes dropped as fzf does, measured). The preview's own size and position come from `FzfScreenLayout` and the spec from `FzfPreviewWindowSpec` (BL-391). This task draws text it is given; running commands is the Finder's preview runner, BL-380.
 
 ## Acceptance criteria
 

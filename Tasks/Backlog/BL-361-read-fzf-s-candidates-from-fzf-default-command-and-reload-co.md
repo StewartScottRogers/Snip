@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Part of the interactive finder plan (ADR-0155, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). Translate the reload handling of `src/core.go` and `src/terminal.go` over BL-357's runner seam: the old items stay until the first new item arrives (`reload`) or until the command ends (`reload-sync`), a new reload cancels the running one, a command failing leaves what it printed, `FZF_DEFAULT_COMMAND` is used only when standard input is a terminal (the wiring task decides that; this task takes a command), its standard error goes to the terminal, and `--read0`, `--sync` apply. Reuse `FzfStreamSource` (BL-359) for reading its output.
+Part of the interactive finder plan (ADR-0159, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). Translate the reload handling of `src/core.go` and `src/terminal.go` over BL-357's runner seam: the old items stay until the first new item arrives (`reload`) or until the command ends (`reload-sync`), a new reload cancels the running one, a command failing leaves what it printed, `FZF_DEFAULT_COMMAND` is used only when standard input is a terminal (the wiring task decides that; this task takes a command), its standard error goes to the terminal, and `--read0`, `--sync` apply. Reuse `FzfStreamSource` (BL-359) for reading its output.
 
 ## Acceptance criteria
 

@@ -1,16 +1,16 @@
 ---
-id: BL-345
+id: BL-391
 title: Return typed preview window, size, margin and padding values from fzf's interactive option checks
 priority: High
 assignee: Claude
 pipeline: feature
-depends-on: [BL-343]
+depends-on: [BL-389]
 touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfPreviewWindowChecks.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfLayoutChecks.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/PreviewWindow, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/Sizes, Original/Fzf/Snip.Fzf.Options.UnitTests/Typed/PreviewWindowTypedTests.cs, Original/Fzf/Snip.Fzf.Options.UnitTests/Typed/SizesTypedTests.cs]
 requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-345 — Return typed preview window, size, margin and padding values from fzf's interactive option checks
+# BL-391 — Return typed preview window, size, margin and padding values from fzf's interactive option checks
 
 ## Goal
 
@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Part of the interactive finder plan (ADR-0155, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). `FzfPreviewWindowChecks.cs` translates `parsePreviewWindowImpl` and `FzfLayoutChecks.cs` translates `parseSize`, `parseMargin` and `parseTmuxOptions`; both only validate. Return: the preview window spec (position up/down/left/right with the `next` and responsive alternatives, size with percent or absolute and its sign for `-` offsets, border style, wrap, cycle, follow, hidden, scroll offset expression `+SCROLL[OFFSETS][/DENOM]`, header lines `~N`, `default` reset), merged over every earlier occurrence (BL-343); sizes as fixed-or-percent values with the four margin and padding sides; the layout (default, reverse, reverse-list); the popup options kept as parsed (they are not acted on, ADR-0155). Types go in `Typed/`, one file per type.
+Part of the interactive finder plan (ADR-0159, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). `FzfPreviewWindowChecks.cs` translates `parsePreviewWindowImpl` and `FzfLayoutChecks.cs` translates `parseSize`, `parseMargin` and `parseTmuxOptions`; both only validate. Return: the preview window spec (position up/down/left/right with the `next` and responsive alternatives, size with percent or absolute and its sign for `-` offsets, border style, wrap, cycle, follow, hidden, scroll offset expression `+SCROLL[OFFSETS][/DENOM]`, header lines `~N`, `default` reset), merged over every earlier occurrence (BL-389); sizes as fixed-or-percent values with the four margin and padding sides; the layout (default, reverse, reverse-list); the popup options kept as parsed (they are not acted on, ADR-0159). Types go in `Typed/`, one file per type.
 
 ## Acceptance criteria
 

@@ -4,7 +4,7 @@ title: Add Snip.Fzf.Render: fzf's colour theme as resolved terminal styles
 priority: High
 assignee: Claude
 pipeline: feature
-depends-on: [BL-344, BL-348]
+depends-on: [BL-390, BL-348]
 touches: [Snip.slnx, Original/Fzf/Snip.Fzf.Render.UnitLibrary/Snip.Fzf.Render.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.Render.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Render.UnitLibrary/Theme, Original/Fzf/Snip.Fzf.Render.UnitTests/Snip.Fzf.Render.UnitTests.csproj, Original/Fzf/Snip.Fzf.Render.UnitTests/Theme]
 requirement: none
 created: 2026-12-18
@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Part of the interactive finder plan (ADR-0155, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 (src/terminal.go, src/tui/) may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002); measure a frame on a pseudo-terminal and compare through AnsiScreen (ADR-0155) before pinning it. Add the projects with `.claude/skills/new-project/SKILL.md` (references Snip.Fzf.Options and Snip.Fzf.Terminal, and Session where later tasks need it). Take `FzfTheme` from BL-344 and translate the part of `src/tui/tui.go` that turns a theme into attributes: the default dark256, light256, dark16 and light16 schemes chosen by terminal colour depth and background, `--no-color`, `NO_COLOR`, the bold for `fg+`/`hl+` defaults, `reverse`, and colour downgrading from RGB to 256 to 16 when the terminal supports fewer. Design for the later tasks: each section renderer owns a small input record of exactly what it draws and takes `FzfStyles`; do not build one big render-state type here (it would make every Render task touch one file, root CLAUDE.md "Parallelism").
+Part of the interactive finder plan (ADR-0159, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 (src/terminal.go, src/tui/) may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002); measure a frame on a pseudo-terminal and compare through AnsiScreen (ADR-0159) before pinning it. Add the projects with `.claude/skills/new-project/SKILL.md` (references Snip.Fzf.Options and Snip.Fzf.Terminal, and Session where later tasks need it). Take `FzfTheme` from BL-390 and translate the part of `src/tui/tui.go` that turns a theme into attributes: the default dark256, light256, dark16 and light16 schemes chosen by terminal colour depth and background, `--no-color`, `NO_COLOR`, the bold for `fg+`/`hl+` defaults, `reverse`, and colour downgrading from RGB to 256 to 16 when the terminal supports fewer. Design for the later tasks: each section renderer owns a small input record of exactly what it draws and takes `FzfStyles`; do not build one big render-state type here (it would make every Render task touch one file, root CLAUDE.md "Parallelism").
 
 ## Acceptance criteria
 

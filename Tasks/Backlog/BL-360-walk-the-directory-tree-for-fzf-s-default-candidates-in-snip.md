@@ -4,7 +4,7 @@ title: Walk the directory tree for fzf's default candidates in Snip.Fzf.Source
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-359, BL-344]
+depends-on: [BL-359, BL-390]
 touches: [Original/Fzf/Snip.Fzf.Source.UnitLibrary/Walking, Original/Fzf/Snip.Fzf.Source.UnitTests/Walking, Original/Fzf/Snip.Fzf.Source.UnitLibrary/Snip.Fzf.Source.UnitLibrary.csproj]
 requirement: none
 created: 2026-12-18
@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Part of the interactive finder plan (ADR-0155, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). Translate `src/reader.go`'s walker and `--walker=file,dir,follow,hidden`, `--walker-root`, `--walker-skip` (typed by BL-344's `FzfWalkerSettings`) over `Snip.Walk` (Shared/Walk; add a project reference; read `Shared/Walk/Snip.Walk.UnitLibrary/CLAUDE.md` first and do not change Snip.Walk, file a task if it lacks something). Measure on the pinned fzf: output path form (`./` stripped, directories with a trailing separator?), order (sorted or arrival), the default skipped names (`.git`, `node_modules` are `--walker-skip`'s default), hidden files off by default, symlinks, unreadable directories, and Windows separators. Take the file system through the Walk library's seam so units use a scripted tree.
+Part of the interactive finder plan (ADR-0159, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). Translate `src/reader.go`'s walker and `--walker=file,dir,follow,hidden`, `--walker-root`, `--walker-skip` (typed by BL-390's `FzfWalkerSettings`) over `Snip.Walk` (Shared/Walk; add a project reference; read `Shared/Walk/Snip.Walk.UnitLibrary/CLAUDE.md` first and do not change Snip.Walk, file a task if it lacks something). Measure on the pinned fzf: output path form (`./` stripped, directories with a trailing separator?), order (sorted or arrival), the default skipped names (`.git`, `node_modules` are `--walker-skip`'s default), hidden files off by default, symlinks, unreadable directories, and Windows separators. Take the file system through the Walk library's seam so units use a scripted tree.
 
 ## Acceptance criteria
 
