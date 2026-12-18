@@ -1,6 +1,6 @@
 # Snip.Jq.Builtins.Math.UnitLibrary
 
-jq-1.8.2's math builtins (BL-217, ADR-0146). Part of the jq port behind `snip json`.
+jq-1.8.2's math builtins (BL-217, ADR-0149). Part of the jq port behind `snip json`.
 
 - `JqMathBuiltins.Register(catalogue[, JqMathPlatform])` adds every builtin: the libm functions of jq's
   src/libm.h, `abs`, `have_decnum` and `have_literal_numbers`. `infinite`, `nan`, `isinfinite`, `isnan`,

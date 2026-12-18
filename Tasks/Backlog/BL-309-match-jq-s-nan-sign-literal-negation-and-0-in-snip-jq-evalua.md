@@ -1,5 +1,5 @@
 ---
-id: BL-302
+id: BL-309
 title: Match jq's nan sign, literal negation and -0 in Snip.Jq.Evaluator
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-302 — Match jq's nan sign, literal negation and -0 in Snip.Jq.Evaluator
+# BL-309 — Match jq's nan sign, literal negation and -0 in Snip.Jq.Evaluator
 
 ## Goal
 
@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Found by BL-217 (ADR-0146) while measuring the math builtins against the pinned jq-1.8.2 binaries (same on jq-windows-amd64 and jq-linux-amd64): jq's `nan` is C's `NAN`, a positive not-a-number, where `Core/JqNanBuiltin` returns `double.NaN`, whose sign bit is set; jq's unary minus (`jv_number_negate`) keeps a literal's digits (`-1.10` prints `-1.10`, `-100000000000000000001` prints as written) where `JqArithmetic.Negate` makes a computed double; and the program literal `-0` is +0 in jq (`[-0 | copysign(5; .)]` is `[5]`, `-0 | modf` is `[0,0]`). Measure each on the binary before pinning, and check `0 * -1` still gives -0.
+Found by BL-217 (ADR-0149) while measuring the math builtins against the pinned jq-1.8.2 binaries (same on jq-windows-amd64 and jq-linux-amd64): jq's `nan` is C's `NAN`, a positive not-a-number, where `Core/JqNanBuiltin` returns `double.NaN`, whose sign bit is set; jq's unary minus (`jv_number_negate`) keeps a literal's digits (`-1.10` prints `-1.10`, `-100000000000000000001` prints as written) where `JqArithmetic.Negate` makes a computed double; and the program literal `-0` is +0 in jq (`[-0 | copysign(5; .)]` is `[5]`, `-0 | modf` is `[0,0]`). Measure each on the binary before pinning, and check `0 * -1` still gives -0.
 
 ## Acceptance criteria
 

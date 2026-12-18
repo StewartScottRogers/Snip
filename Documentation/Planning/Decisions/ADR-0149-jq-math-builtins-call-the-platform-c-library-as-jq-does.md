@@ -1,4 +1,4 @@
-# ADR-0146: jq's math builtins call the platform C library, as jq does
+# ADR-0149: jq's math builtins call the platform C library, as jq does
 
 - Status: Accepted
 - Date: 2026-12-18
