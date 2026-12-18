@@ -32,6 +32,8 @@ internal sealed class GduTestMachine
 
     public bool OutputIsTerminal { get; set; }
 
+    public Dictionary<string, string> Variables { get; } = new(StringComparer.Ordinal);
+
     public Func<string, bool, JsonImportOutcome> ReadAnalysisFile { get; set; } = (path, _) => new JsonImportOutcome(null, $"opening input file: open {path}: no such file or directory");
 
     public GduCommand Command() => new(new GduEnvironment(
@@ -42,7 +44,8 @@ internal sealed class GduTestMachine
         _ => OutputIsTerminal,
         4,
         ReadAnalysisFile,
-        new GduOutputFile(Disk.IsWindows)));
+        new GduOutputFile(Disk.IsWindows),
+        name => Variables.GetValueOrDefault(name)));
 
     public (int ExitCode, string Output, string Error) Run(params string[] arguments) => RunWithInput(string.Empty, arguments);
 

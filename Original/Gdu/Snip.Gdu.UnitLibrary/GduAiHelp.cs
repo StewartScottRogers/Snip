@@ -22,6 +22,10 @@ internal static class GduAiHelp
         - `--depth <n>`: every item to depth n, by absolute path. `--reverse-sort`: smallest first.
         - `-C`, `--show-item-count`: an item count column. `--si`: decimal prefixes (kB);
           `--no-prefix`: raw byte counts; `-k`, `--show-in-kib`: every size in KiB (kB with `--si`).
+        - Environment, read when none of `--si`, `--no-prefix` or `-k` is given: `BLOCK_SIZE` (else
+          `BLOCKSIZE`) counts sizes in blocks, rounded up: `1000` or `2k` prints bare counts, a unit
+          alone (`k`, `KiB`, `kB` ... `E`, `EB`) prints counts with that unit (`6kB`); `si` turns on
+          decimal prefixes; `human-readable` or a value gdu cannot read changes nothing.
         - Filters: `-i`, `--ignore-dirs <paths>`; `-I`, `--ignore-dirs-pattern <regexes>`;
           `-X`, `--ignore-from <file>`; `-G`, `--ignore-from-gitignore <file>`; `-H`, `--no-hidden`;
           `-T`, `--type <exts>`; `-E`, `--exclude-type <exts>`; `--min-size <bytes>`;

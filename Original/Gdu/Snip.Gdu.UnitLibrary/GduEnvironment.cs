@@ -14,6 +14,7 @@ namespace Snip.Gdu;
 /// <param name="ProcessorCount">The machine's processor count.</param>
 /// <param name="ReadAnalysisFile">Reads a JSON export from a path (<c>-f</c>), given whether the machine is Windows.</param>
 /// <param name="OutputFile">The <c>-o</c> file on disk.</param>
+/// <param name="ReadVariable">Reads an environment variable (<c>BLOCK_SIZE</c>, <c>BLOCKSIZE</c>), null when it is not set.</param>
 internal sealed record GduEnvironment(
     IGduConfigFileSystem ConfigFiles,
     IScanFileSystem ScanFiles,
@@ -22,21 +23,24 @@ internal sealed record GduEnvironment(
     Func<SnipInvocation, bool> OutputIsTerminal,
     int ProcessorCount,
     Func<string, bool, JsonImportOutcome> ReadAnalysisFile,
-    GduOutputFile OutputFile)
+    GduOutputFile OutputFile,
+    Func<string, string?> ReadVariable)
 {
     /// <summary>The real machine this process runs on.</summary>
     public static GduEnvironment ForThisMachine()
     {
         bool windows = OperatingSystem.IsWindows();
+        Func<string, string?> readVariable = Environment.GetEnvironmentVariable;
         return new GduEnvironment(
-            new SystemGduConfigFileSystem(windows, Environment.GetEnvironmentVariable, File.ReadAllText),
+            new SystemGduConfigFileSystem(windows, readVariable, File.ReadAllText),
             new SystemScanFileSystem(),
             TimeProvider.System,
             TimeZoneInfo.Local,
             invocation => IsTerminal(invocation.Output, Console.Out, Console.IsOutputRedirected),
             Environment.ProcessorCount,
             JsonAnalysisFile.Read,
-            new GduOutputFile(windows));
+            new GduOutputFile(windows),
+            readVariable);
     }
 
     /// <summary>Whether <paramref name="output"/> is the console's own standard output and that is not redirected.</summary>

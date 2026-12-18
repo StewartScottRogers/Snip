@@ -33,4 +33,26 @@ public sealed class GduDiskRunTests
 
         Assert.AreEqual(expected, GduDiskRun.RunsNonInteractively(options, terminal));
     }
+
+    /// <summary>Each as gdu 6.0.0 printed fixture t to a pipe with the variable set.</summary>
+    [TestMethod]
+    [DataRow("BLOCK_SIZE", "kB", "        6kB /a\n        1kB /.h\n        1kB /c\n", "-npa", "t")]
+    [DataRow("BLOCK_SIZE", "kB", "      7kB t\n", "-npsa", "t")]
+    [DataRow("BLOCK_SIZE", "1000", "          6           3 /a\n          1           1 /.h\n          1           1 /c\n", "-npaC", "t")]
+    [DataRow("BLOCKSIZE", "k", "         6k /a\n         1k /.h\n         1k /c\n", "-npa", "t")]
+    [DataRow("BLOCK_SIZE", "si", "     6.0 kB /a\n      300 B /.h\n        1 B /c\n", "-npa", "t")]
+    [DataRow("BLOCK_SIZE", "x", "    5.9 KiB /a\n      300 B /.h\n        1 B /c\n", "-npa", "t")]
+    [DataRow("BLOCK_SIZE", "kB", "    5.9 KiB /a\n    0.3 KiB /.h\n    0.0 KiB /c\n", "-npak", "t")]
+    [DataRow("BLOCK_SIZE", "kB", "       6000 /a\n        300 /.h\n          1 /c\n", "-npa", "--no-prefix", "t")]
+    public void Run_BlockSizeVariable_ListsSizesAsGduDoes(string variable, string value, string expected, params string[] arguments)
+    {
+        GduTestMachine machine = new();
+        machine.Variables[variable] = value;
+
+        (int exitCode, string output, string error) = machine.Run(arguments);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(expected, output);
+        Assert.AreEqual(string.Empty, error);
+    }
 }

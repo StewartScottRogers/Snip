@@ -219,7 +219,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             ReverseSort = options.ReverseSort,
             DirectorySeparator = environment.ScanFiles.DirectorySeparator,
         };
-        TextListingOptions text = new()
+        TextListingOptions commandLineText = new()
         {
             ShowApparentSize = options.ShowApparentSize,
             ShowItemCount = options.ShowItemCount,
@@ -227,6 +227,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             UseSIPrefix = options.Si,
             FixedUnit = options.ShowInKib ? FixedSizeUnit.Kilo : FixedSizeUnit.None,
         };
+        TextListingOptions text = BlockSizeSetting.ApplyFromEnvironment(commandLineText, environment.ReadVariable);
         return Print(TextListingFormatter.Format(DiskListingSelector.Select(root, listing), text));
     }
 

@@ -21,5 +21,6 @@ public sealed class GduEnvironmentTests
         Assert.AreEqual(Environment.ProcessorCount, environment.ProcessorCount);
         Assert.AreSame(TimeProvider.System, environment.Clock);
         Assert.AreEqual(OperatingSystem.IsWindows(), environment.ScanFiles.IsWindows);
+        Assert.AreEqual(Environment.GetEnvironmentVariable("PATH"), environment.ReadVariable("PATH"));
     }
 }

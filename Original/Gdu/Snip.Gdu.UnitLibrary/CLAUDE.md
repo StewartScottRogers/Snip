@@ -21,6 +21,6 @@ The first port is gdu's non-interactive mode, which gdu itself uses when standar
 ## Wiring (ADR-0132)
 
 - `GduCommand` finds the cobra command (`GduCommandFinder`): `help` and `completion` run in `GduSubcommandRun`, the root in `GduDiskRun`, which follows gdu's `runE` and `App.Run` order so the first problem decides the error.
-- The machine comes in through `GduEnvironment` (config files, scanned disk, clock, time zone, terminal test, processor count, `-f` reader, `-o` file); `ForThisMachine` is the only place the real one is built. Tests use `GduTestMachine` (fixture t in memory).
+- The machine comes in through `GduEnvironment` (config files, scanned disk, clock, time zone, terminal test, processor count, `-f` reader, `-o` file, environment variables such as `BLOCK_SIZE`); `ForThisMachine` is the only place the real one is built. Tests use `GduTestMachine` (fixture t in memory).
 - An option not yet ported is one line in `GduUnportedOptions`, answered with `NotYetPorted.Report` (exit 2). When it is ported, remove its line and list it in `GduAiHelp`.
 - Measure every text against the pinned gdu before pinning it; `Assets/` holds the measured help and completion texts, read with line feeds whatever the checkout's line endings.
