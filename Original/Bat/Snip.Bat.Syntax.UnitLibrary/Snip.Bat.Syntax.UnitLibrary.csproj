@@ -4,6 +4,10 @@
     <InternalsVisibleTo Include="Snip.Bat.Syntax.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Globset\Snip.Globset.UnitLibrary\Snip.Globset.UnitLibrary.csproj" />
+  </ItemGroup>
+
   <!-- bat's syntax definitions and their licences (Assets/Import-BatSyntaxes.ps1), embedded under
        their paths below Assets with forward slashes on every platform, e.g.
        "Assets/Packages/C#/C#.sublime-syntax"; read with GetManifestResourceStream only. -->

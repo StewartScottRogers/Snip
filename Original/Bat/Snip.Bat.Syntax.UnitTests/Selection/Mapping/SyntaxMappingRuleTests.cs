@@ -23,12 +23,30 @@ public sealed class SyntaxMappingRuleTests
     [DataRow("a/**b", "a/xb", true)]
     [DataRow("a/**b", "a/x/b", false)]
     [DataRow("a+b(c)", "a+b(c)", true)]
-    [DataRow("X:\\cfg/git/config", "X:\\cfg/git/config", true)]
+    [DataRow("[ab].{c,d}", "b.d", true)]
     public void Matches_CaseInsensitiveGlob_MatchesAsBatsGlobsetDoes(string glob, string path, bool expected)
     {
         SyntaxMappingRule rule = new(glob, SyntaxMappingTargetKind.MapTo, "Any", caseSensitive: false);
 
         Assert.AreEqual(expected, rule.Matches(path));
+    }
+
+    [TestMethod]
+    [DataRow(false, "X:\\cfg/git/config", true)]
+    [DataRow(false, "X:cfg/git/config", false)]
+    [DataRow(true, "X:\\cfg/git/config", false)]
+    [DataRow(true, "X:cfg/git/config", true)]
+    public void Matches_Backslash_IsLiteralOrEscapesAsAsked(bool backslashEscapes, string path, bool expected)
+    {
+        SyntaxMappingRule rule = new("X:\\cfg/git/config", SyntaxMappingTargetKind.MapTo, "Any", caseSensitive: false, backslashEscapes);
+
+        Assert.AreEqual(expected, rule.Matches(path));
+    }
+
+    [TestMethod]
+    public void BackslashEscapesOnThisPlatform_IsOffOnlyWhereABackslashSeparatesFolders()
+    {
+        Assert.AreEqual(Path.DirectorySeparatorChar != '\\', SyntaxMappingRule.BackslashEscapesOnThisPlatform);
     }
 
     [TestMethod]
