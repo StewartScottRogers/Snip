@@ -1,0 +1,115 @@
+{
+    "schema":  1,
+    "shift":  "20261218-070938",
+    "branch":  "work/dark-factory",
+    "state":  "running",
+    "publishedAt":  "2026-12-18T14:12:19Z",
+    "autoLanes":  {
+                      "lanes":  9,
+                      "target":  null,
+                      "binding":  "no burn rate",
+                      "reason":  "lanes auto: starting at 9 (last shift saved 9, raised to 16 by -MinStartLanes, capped at 9)",
+                      "changedAt":  "2026-12-18T14:09:46Z"
+                  },
+    "lanes":  [
+                  {
+                      "lane":  1,
+                      "task":  "BL-231",
+                      "title":  "Port parsedatetime\u0027s Calendar.parse and parseDT into Snip.Csvkit.Agate",
+                      "model":  "opus",
+                      "modelWhy":  "-Model forces it",
+                      "phase":  "run",
+                      "step":  "edit ParseDateTimeCalendarModifiers.cs",
+                      "taskStartedAt":  "2026-12-18T14:09:55Z",
+                      "heartbeatAt":  "2026-12-18T14:12:14Z"
+                  },
+                  {
+                      "lane":  2,
+                      "task":  "BL-239",
+                      "title":  "Port jq\u0027s path expressions and assignment operators into Snip.Jq.Evaluator",
+                      "model":  "opus",
+                      "modelWhy":  "-Model forces it",
+                      "phase":  "run",
+                      "step":  "skill task-run BL-239",
+                      "taskStartedAt":  "2026-12-18T14:10:12Z",
+                      "heartbeatAt":  "2026-12-18T14:12:16Z"
+                  },
+                  {
+                      "lane":  3,
+                      "task":  "BL-253",
+                      "title":  "Load every embedded bat syntax definition into one catalogue in Snip.Bat.Syntax",
+                      "model":  "opus",
+                      "modelWhy":  "-Model forces it",
+                      "phase":  "run",
+                      "step":  "build",
+                      "taskStartedAt":  "2026-12-18T14:10:28Z",
+                      "heartbeatAt":  "2026-12-18T14:11:36Z"
+                  },
+                  {
+                      "lane":  4,
+                      "task":  "BL-201",
+                      "title":  "Close BL-174: check all 266 Miller DSL functions are implemented and the library passes every gate",
+                      "model":  "opus",
+                      "modelWhy":  "-Model forces it",
+                      "phase":  "run",
+                      "step":  "test",
+                      "taskStartedAt":  "2026-12-18T14:10:45Z",
+                      "heartbeatAt":  "2026-12-18T14:11:57Z"
+                  },
+                  {
+                      "lane":  5,
+                      "task":  "BL-082",
+                      "title":  "Port gdu\u0027s command line and config file into Snip.Gdu.Options",
+                      "model":  "opus",
+                      "modelWhy":  "-Model forces it",
+                      "phase":  "run",
+                      "step":  "quality",
+                      "taskStartedAt":  "2026-12-18T14:11:03Z",
+                      "heartbeatAt":  "2026-12-18T14:11:34Z"
+                  },
+                  {
+                      "lane":  6,
+                      "task":  "BL-148",
+                      "title":  "Port csvkit\u0027s csvstack into Snip.Csvkit.Csvstack",
+                      "model":  "opus",
+                      "modelWhy":  "-Model forces it",
+                      "phase":  "run",
+                      "step":  "skill task-run BL-148",
+                      "taskStartedAt":  "2026-12-18T14:11:19Z",
+                      "heartbeatAt":  "2026-12-18T14:11:23Z"
+                  },
+                  {
+                      "lane":  7,
+                      "task":  "BL-169",
+                      "title":  "Port Miller\u0027s basic verbs into Snip.Miller.Verbs.Basic",
+                      "model":  "opus",
+                      "modelWhy":  "-Model forces it",
+                      "phase":  "run",
+                      "step":  "skill task-run BL-169",
+                      "taskStartedAt":  "2026-12-18T14:11:36Z",
+                      "heartbeatAt":  "2026-12-18T14:11:40Z"
+                  },
+                  {
+                      "lane":  8,
+                      "task":  "BL-170",
+                      "title":  "Port Miller\u0027s reshape verbs into Snip.Miller.Verbs.Reshape",
+                      "model":  "opus",
+                      "modelWhy":  "-Model forces it",
+                      "phase":  "run",
+                      "step":  "skill task-run BL-170",
+                      "taskStartedAt":  "2026-12-18T14:12:07Z",
+                      "heartbeatAt":  "2026-12-18T14:12:12Z"
+                  },
+                  {
+                      "lane":  9,
+                      "task":  null,
+                      "title":  null,
+                      "model":  null,
+                      "modelWhy":  null,
+                      "phase":  "claim",
+                      "step":  "",
+                      "taskStartedAt":  null,
+                      "heartbeatAt":  "2026-12-18T14:12:06Z"
+                  }
+              ]
+}
