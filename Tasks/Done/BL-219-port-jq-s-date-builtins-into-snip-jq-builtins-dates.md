@@ -28,7 +28,7 @@ Filed by BL-026. now reads an injected TimeProvider. strptime and strftime are w
 ## Notes
 
 - Measured jq-1.8.2 (Windows binary; zone US Mountain Standard Time, and TZ=EST5EDT and TZ=IST-5:30) before pinning anything. jq-1.8.2 lists 11 date builtins; `date`, `dateadd` and `datesub` are gone from 1.8 (compile error `date/0 is not defined`), so they are pinned as not defined rather than implemented.
-- The C library is reimplemented from the Windows runtime's measured behaviour (ranges, field checks, en-US forms, the NetBSD-derived strptime's quirks) with the BCL only; jq's own builtin.c (MIT) was read for the wrappers. Linux/macOS answers differ and could not be measured: ADR-0147 lists them, BL-303 implements them.
+- The C library is reimplemented from the Windows runtime's measured behaviour (ranges, field checks, en-US forms, the NetBSD-derived strptime's quirks) with the BCL only; jq's own builtin.c (MIT) was read for the wrappers. Linux/macOS answers differ and could not be measured: ADR-0152 lists them, BL-316 implements them.
 - builtin.jq's todate/fromdate/todateiso8601/fromdateiso8601 take no closure argument, so they are C# builtins in this library calling the same code: no prelude line was added to Snip.Jq.Evaluator.
 - `JqDateBuiltins.Register(catalogue, timeProvider)` takes the clock and its LocalTimeZone; Snip.Jq.UnitLibrary still has to call it (its wiring task).
 

@@ -2,7 +2,7 @@ namespace Snip.Jq.Builtins.Dates;
 
 /// <summary>
 /// The C library's conversions between seconds since the epoch and broken-down time, as the Windows C runtime the
-/// pinned jq-1.8.2 binary runs on does them (measured, ADR-0147): <c>gmtime</c>, <c>localtime</c>,
+/// pinned jq-1.8.2 binary runs on does them (measured, ADR-0152): <c>gmtime</c>, <c>localtime</c>,
 /// <c>_mkgmtime</c> and <c>mktime</c>, each with that runtime's range, and the local ones in an injected time zone.
 /// </summary>
 /// <param name="zone">The time zone local time is in, as the C runtime reads it from the system or <c>TZ</c>.</param>

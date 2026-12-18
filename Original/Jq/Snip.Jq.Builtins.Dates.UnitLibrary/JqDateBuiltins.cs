@@ -8,7 +8,7 @@ namespace Snip.Jq.Builtins.Dates;
 /// <c>todateiso8601</c>, <c>fromdateiso8601</c>, <c>todate</c> and <c>fromdate</c>, which take no closure argument
 /// and so behave the same written in C#. jq-1.8.2 no longer defines <c>date</c>, <c>dateadd</c> or <c>datesub</c>,
 /// so neither does this. The C functions answer as the Windows C runtime the pinned binary was measured on does
-/// (ADR-0147).
+/// (ADR-0152).
 /// </summary>
 public static class JqDateBuiltins
 {

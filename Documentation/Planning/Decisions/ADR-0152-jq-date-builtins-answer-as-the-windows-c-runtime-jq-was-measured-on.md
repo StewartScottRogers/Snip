@@ -1,4 +1,4 @@
-# ADR-0147: jq's date builtins answer as the Windows C runtime jq was measured on
+# ADR-0152: jq's date builtins answer as the Windows C runtime jq was measured on
 
 - Status: Accepted
 - Date: 2026-12-18

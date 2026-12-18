@@ -5,7 +5,7 @@ namespace Snip.Jq.Builtins.Dates;
 
 /// <summary>
 /// The C library's <c>strftime</c> as the Windows C runtime the pinned jq-1.8.2 binary runs on answers it, measured
-/// (ADR-0147): the en-US forms for <c>%c</c>, <c>%x</c>, <c>%X</c> and <c>%r</c>, the <c>#</c> flag (no leading
+/// (ADR-0152): the en-US forms for <c>%c</c>, <c>%x</c>, <c>%X</c> and <c>%r</c>, the <c>#</c> flag (no leading
 /// zeros; the long date for <c>%x</c> and <c>%c</c>), <c>E</c> and <c>O</c> modifiers ignored, <c>%z</c> and
 /// <c>%Z</c> from the local time zone whatever the fields say, and a failure for an unknown conversion, a field a
 /// conversion reads out of its range, or a result jq's buffer (the format's bytes plus 100) cannot hold.

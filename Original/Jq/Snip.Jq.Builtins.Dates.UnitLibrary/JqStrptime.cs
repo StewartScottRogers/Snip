@@ -2,7 +2,7 @@ namespace Snip.Jq.Builtins.Dates;
 
 /// <summary>
 /// The <c>strptime</c> the pinned jq-1.8.2 Windows binary links (a NetBSD-derived one), written from its measured
-/// behaviour (ADR-0147), not from its source: conversions match without skipping leading blanks, a numeric
+/// behaviour (ADR-0152), not from its source: conversions match without skipping leading blanks, a numeric
 /// conversion reads digits while the next could still be in range, names match whole or abbreviated in any case,
 /// blanks in the format match any run of blanks, and once a year is known the day of the year, month and day are
 /// filled in from whatever else was read, with that library's quirks (<c>%x</c> and <c>%D</c> read year/month/day;
