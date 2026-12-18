@@ -1,6 +1,8 @@
 using Snip.Csvkit.Sql.Ast;
 using Snip.Csvkit.Sql.Ast.Expressions;
 using Snip.Csvkit.Sql.Ast.Statements;
+using Snip.Csvkit.Sql.Parsing.Select;
+using Snip.Csvkit.Sql.Parsing.Statements;
 using static Snip.Csvkit.Sql.UnitTests.Parsing.Expressions.ExpressionTrees;
 using static Snip.Csvkit.Sql.UnitTests.Parsing.Select.SelectTrees;
 
@@ -83,4 +85,62 @@ public sealed class SqlFromClauseParserTests
 
         Assert.AreEqual(message, error);
     }
+
+    [TestMethod]
+    [DataRow("SELECT * FROM u ON a b", "near \"b\": syntax error", DisplayName = "ON, then a token that cannot follow the FROM clause (observed)")]
+    [DataRow("SELECT * FROM u ON a WHERE 1", "a JOIN clause is required before ON", DisplayName = "ON, then WHERE (observed)")]
+    [DataRow("SELECT * FROM u USING (b) x", "near \"x\": syntax error", DisplayName = "USING, then a token that cannot follow the FROM clause (observed)")]
+    [DataRow("UPDATE t SET a = 1 FROM u ON 1 x", "near \"x\": syntax error", DisplayName = "UPDATE's FROM, ON, then a token that cannot follow it (observed)")]
+    [DataRow("INSERT INTO t SELECT a, b FROM u ON CONFLICT DO NOTHING", "near \"DO\": syntax error", DisplayName = "INSERT ... SELECT, the upsert ambiguity (observed)")]
+    public void Parse_ConstraintWithoutJoin_IsTheNextTokensSyntaxErrorFirst(string sql, string message)
+    {
+        string error = StatementErrorOf(sql);
+
+        Assert.AreEqual(message, error);
+    }
+
+    [TestMethod]
+    [DataRow("SELECT * FROM u ON 1 JOIN v", "ON", DisplayName = "JOIN (observed)")]
+    [DataRow("SELECT * FROM u ON 1, v", "ON", DisplayName = "Comma (observed)")]
+    [DataRow("SELECT * FROM u USING (b) NATURAL JOIN v", "USING", DisplayName = "NATURAL (observed)")]
+    [DataRow("SELECT * FROM u ON 1 CROSS JOIN v", "ON", DisplayName = "CROSS (observed)")]
+    [DataRow("SELECT * FROM u ON 1 INNER JOIN v", "ON", DisplayName = "INNER (observed)")]
+    [DataRow("SELECT * FROM u ON 1 LEFT JOIN v", "ON", DisplayName = "LEFT (observed)")]
+    [DataRow("SELECT * FROM u ON 1 RIGHT JOIN v", "ON", DisplayName = "RIGHT (observed)")]
+    [DataRow("SELECT * FROM u ON 1 FULL JOIN v", "ON", DisplayName = "FULL (observed)")]
+    [DataRow("SELECT * FROM u ON 1 OUTER JOIN v", "ON", DisplayName = "OUTER (observed)")]
+    [DataRow("SELECT * FROM u ON 1 GROUP", "ON", DisplayName = "GROUP (observed)")]
+    [DataRow("SELECT * FROM u ON 1 HAVING", "ON", DisplayName = "HAVING (observed)")]
+    [DataRow("SELECT * FROM u USING (b) ORDER", "USING", DisplayName = "ORDER (observed)")]
+    [DataRow("SELECT * FROM u ON 1 LIMIT", "ON", DisplayName = "LIMIT (observed)")]
+    [DataRow("SELECT * FROM u ON 1 UNION", "ON", DisplayName = "UNION (observed)")]
+    [DataRow("SELECT * FROM u ON 1 INTERSECT", "ON", DisplayName = "INTERSECT (observed)")]
+    [DataRow("SELECT * FROM u ON 1 EXCEPT", "ON", DisplayName = "EXCEPT (observed)")]
+    [DataRow("SELECT * FROM u ON 1;", "ON", DisplayName = "Semicolon (observed)")]
+    [DataRow("SELECT * FROM (SELECT * FROM u USING (b))", "USING", DisplayName = "Closing parenthesis (observed)")]
+    [DataRow("SELECT * FROM (u ON 1)", "ON", DisplayName = "Closing parenthesis of a parenthesized join (observed)")]
+    [DataRow("UPDATE t SET a = 1 FROM u ON 1 RETURNING *", "ON", DisplayName = "UPDATE's RETURNING (observed)")]
+    [DataRow("INSERT INTO t SELECT * FROM u ON 1 ON CONFLICT DO NOTHING", "ON", DisplayName = "INSERT ... SELECT's ON (observed)")]
+    [DataRow("SELECT * FROM u ON 1 NOT NULL", "ON", DisplayName = "An expression's continuation, then the end (observed)")]
+    public void Parse_ConstraintWithoutJoin_BeforeATokenThatCanFollow_IsTheJoinError(string sql, string constraint)
+    {
+        string error = StatementErrorOf(sql);
+
+        Assert.AreEqual($"a JOIN clause is required before {constraint}", error);
+    }
+
+    [TestMethod]
+    [DataRow("SELECT * FROM u ON 1 AS", "near \"AS\": syntax error", DisplayName = "AS (observed)")]
+    [DataRow("SELECT * FROM u USING (b) INDEXED BY i", "near \"INDEXED\": syntax error", DisplayName = "INDEXED (observed)")]
+    [DataRow("SELECT * FROM u ON 1 WINDOW w", "near \"WINDOW\": syntax error", DisplayName = "WINDOW without AS (observed)")]
+    [DataRow("SELECT * FROM u ON 1 ISNULL x", "near \"x\": syntax error", DisplayName = "An expression's continuation, then a token that cannot follow (observed)")]
+    public void Parse_ConstraintWithoutJoin_BeforeATokenThatCannotFollow_IsItsSyntaxError(string sql, string message)
+    {
+        string error = StatementErrorOf(sql);
+
+        Assert.AreEqual(message, error);
+    }
+
+    private static string StatementErrorOf(string sql) =>
+        Assert.ThrowsExactly<SqlException>(() => SqlStatementParser.Parse(sql, new SqlSelectParser())).Message;
 }
