@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Fzf.Filter.UnitLibrary\Snip.Fzf.Filter.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>
