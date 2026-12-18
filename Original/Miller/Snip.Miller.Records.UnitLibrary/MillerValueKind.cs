@@ -32,4 +32,7 @@ public enum MillerValueKind
 
     /// <summary>JSON's <c>null</c>, made only by reading JSON (<c>null</c>). It prints as <c>null</c>.</summary>
     Null,
+
+    /// <summary>A byte sequence, made by the DSL's <c>bytes</c> and its kin (<c>bytes</c>). It prints as lowercase hex.</summary>
+    Bytes,
 }
