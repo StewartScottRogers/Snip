@@ -1,3 +1,6 @@
+using System.Collections.Frozen;
+using System.Collections.Immutable;
+
 namespace Snip.Fzf.Options;
 
 /// <summary>Sets one typed field of <see cref="FzfOptions"/>; each member is one option's effect.</summary>
@@ -47,7 +50,8 @@ internal static class FzfOptionSetters
 
     public static FzfOptions NoMulti(FzfOptions o, bool on) => o with { Multi = null };
 
-    public static FzfOptions NoExpect(FzfOptions o, bool on) => o with { Expect = [] };
+    public static FzfOptions NoExpect(FzfOptions o, bool on) =>
+        o with { Expect = [], InteractiveOccurrences = o.InteractiveOccurrences.Remove("expect") };
 
     public static FzfOptions NoHeaderLines(FzfOptions o, bool on) => o with { HeaderLines = 0 };
 
@@ -88,15 +92,35 @@ internal static class FzfOptionSetters
 
     public static FzfOptions Filter(FzfOptions o, string? v) => o with { Filter = v };
 
-    public static FzfOptions Expect(FzfOptions o, string? v) => o with { Expect = FzfValueChecks.ParseKeyNames(v!) };
+    /// <summary>Sets <c>--expect</c>; as in fzf, each occurrence adds its keys to those already expected.</summary>
+    public static FzfOptions Expect(FzfOptions o, string? v) => Occur(
+        o with { Expect = [.. o.Expect.Union(FzfValueChecks.ParseKeyNames(v!), StringComparer.Ordinal)] }, "expect", v);
 
     public static FzfOptions Multi(FzfOptions o, string? v) => o with { Multi = v is null ? int.MaxValue : FzfValueChecks.ParseInteger(v) };
 
     public static FzfOptions HeaderLines(FzfOptions o, string? v) =>
         o with { HeaderLines = FzfValueChecks.ParseBoundedInteger(v!, 0, "number of header lines required", "header lines must be a non-negative integer") };
 
-    public static FzfOptions Store(FzfOptions o, string name, string? value) =>
-        o with { InteractiveSettings = o.InteractiveSettings.SetItem(name, value) };
+    /// <summary>
+    /// Stores an interactive option's value as its last one and, for an option fzf combines across occurrences
+    /// (<see cref="FzfOptions.InteractiveOccurrences"/>), also appends it to its occurrences.
+    /// </summary>
+    public static FzfOptions Store(FzfOptions o, string name, string? value)
+    {
+        FzfOptions stored = o with { InteractiveSettings = o.InteractiveSettings.SetItem(name, value) };
+        return RepeatableInteractiveOptions.Contains(name) ? Occur(stored, name, value) : stored;
+    }
+
+    /// <summary>The interactive options stored through <see cref="Store"/> whose every occurrence is kept; <c>expect</c> is typed and kept by <see cref="Expect"/>.</summary>
+    private static readonly FrozenSet<string> RepeatableInteractiveOptions =
+        FrozenSet.Create(StringComparer.Ordinal, "bind", "color", "preview-window", "walker-skip");
+
+    /// <summary>Appends one occurrence of <paramref name="name"/> to <see cref="FzfOptions.InteractiveOccurrences"/>.</summary>
+    private static FzfOptions Occur(FzfOptions o, string name, string? value) => o with
+    {
+        InteractiveOccurrences = o.InteractiveOccurrences.SetItem(
+            name, o.InteractiveOccurrences.GetValueOrDefault(name, ImmutableList<string?>.Empty).Add(value)),
+    };
 
     /// <summary>The tiebreak fzf gives each scheme: <c>length</c>, <c>pathname,length</c> for <c>path</c>, and input order for <c>history</c>.</summary>
     private static IReadOnlyList<FzfTiebreak> SchemeTiebreak(FzfScheme scheme) => scheme switch

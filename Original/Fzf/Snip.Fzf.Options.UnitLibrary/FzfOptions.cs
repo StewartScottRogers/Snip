@@ -110,4 +110,23 @@ public sealed record FzfOptions
     /// (<see langword="null"/> for a flag or an optional value left out). They have no effect under <c>--filter</c>.
     /// </summary>
     public ImmutableDictionary<string, string?> InteractiveSettings { get; init; } = ImmutableDictionary<string, string?>.Empty;
+
+    /// <summary>
+    /// Every value given to an option fzf combines across occurrences, by long name without dashes, in the
+    /// order read (<c>FZF_DEFAULT_OPTS_FILE</c>, then <c>FZF_DEFAULT_OPTS</c>, then the command line), so the
+    /// finder's parts can rebuild fzf's final state; <see cref="InteractiveSettings"/> keeps only the last.
+    /// </summary>
+    /// <remarks>
+    /// <para>The options kept here, as fzf 0.76.0's <c>src/options.go</c> applies them:</para>
+    /// <list type="bullet">
+    /// <item><c>bind</c>: each occurrence adds bindings to the keymap; a later binding for the same key or event wins.</item>
+    /// <item><c>color</c>: each occurrence merges onto the theme so far; one without a value (a <see langword="null"/> entry) resets it to the empty theme.</item>
+    /// <item><c>preview-window</c>: each occurrence layers onto the layout so far; its <c>default</c> keyword resets it.</item>
+    /// <item><c>expect</c>: each occurrence adds keys; <c>--no-expect</c> clears them, and so empties this list.</item>
+    /// <item><c>walker-skip</c>: fzf replaces the skipped names with each occurrence, so the last entry is the one in effect;
+    /// every entry is kept so the walker reads all its option values in one place.</item>
+    /// </list>
+    /// <para>Every other option replaces its earlier value and is not kept here.</para>
+    /// </remarks>
+    public ImmutableDictionary<string, ImmutableList<string?>> InteractiveOccurrences { get; init; } = ImmutableDictionary<string, ImmutableList<string?>>.Empty;
 }
