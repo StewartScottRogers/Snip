@@ -30,3 +30,4 @@ gdu's SetBlockSizeFromEnvironment and parseBlockSize (internal/common/ui.go at v
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 70230971 45a3a303.
