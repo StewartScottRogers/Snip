@@ -8,7 +8,7 @@ depends-on: [BL-243, BL-239, BL-240, BL-241, BL-242]
 touches: [Original/Jq/Snip.Jq.Builtins.Math.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Math.UnitTests]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-18
 ---
 # BL-217 — Port jq's math builtins into Snip.Jq.Builtins.Math
 
@@ -22,8 +22,8 @@ Filed by BL-026. Measure `builtins` output on jq-1.8.2 for the exact list of mat
 
 ## Acceptance criteria
 
-- [ ] Every math builtin jq-1.8.2 lists has a unit test pinning its measured output.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Jq.Builtins.Math.UnitLibrary passes every gate.
+- [x] Every math builtin jq-1.8.2 lists has a unit test pinning its measured output.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Jq.Builtins.Math.UnitLibrary passes every gate.
 
 ## Notes
 
@@ -32,3 +32,4 @@ Filed by BL-026. Measure `builtins` output on jq-1.8.2 for the exact list of mat
 - 2026-12-17: Created.
 - 2026-12-18: BL-240 (Done) already ported `tojson`, `fromjson`, `tostring`, `implode`, `explode`, `tonumber`, `infinite`, `nan`, `isinfinite`, `isnan` and `isnormal` in `Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Core/` (see ADR-0131). Skip any of them this task lists; port the rest.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 81cdab14 e43a7f9f.
+- 2026-12-18: Doing -> Done. Every jq-1.8.2 math builtin and abs ported, calling the platform C library as jq does (ADR-0146); 152 tests pin measured output, all gates pass
