@@ -8,7 +8,7 @@ depends-on: [BL-286]
 touches: [Original/Csvkit/Snip.Csvkit.Csvpy.UnitLibrary, Original/Csvkit/Snip.Csvkit.Csvpy.UnitTests, Snip.slnx]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-334 — Create Snip.Csvkit.Csvpy: load the file as csvpy does and stop where the shell starts
 
@@ -22,16 +22,19 @@ Source: csvkit 2.2.0 csvpy.py and cli.py. Ported: --dict, --agate, --no-number-e
 
 ## Acceptance criteria
 
-- [ ] Unit tests pin every csvpy option in Documentation/Product/Upstreams/Csvkit.md, the removed options (-l, --zero, --add-bom) being rejected, and -V printing `csvpy 2.2.0`.
-- [ ] Unit tests pin the STDIN error (text, exit 2), a missing file's csvkit exception line (exit 1), and a malformed CSV failing during --agate loading exactly as csvsort's reader does.
-- [ ] Unit tests pin the final message and exit 1 for the default, --dict and --agate modes, and that nothing is written to standard output.
-- [ ] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
+- [x] Unit tests pin every csvpy option in Documentation/Product/Upstreams/Csvkit.md, the removed options (-l, --zero, --add-bom) being rejected, and -V printing `csvpy 2.2.0`.
+- [x] Unit tests pin the STDIN error (text, exit 2), a missing file's csvkit exception line (exit 1), and a malformed CSV failing during --agate loading exactly as csvsort's reader does.
+- [x] Unit tests pin the final message and exit 1 for the default, --dict and --agate modes, and that nothing is written to standard output.
+- [x] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
 
 ## Notes
 
 BCL survey: System.IO; the reader and table come from Snip.Csvkit.Agate. Snip runs no Python: no process is launched.
 
+2026-12-18 (delivery): measured nothing (csvkit has no binary); pinned from csvpy.py, cli.py, agate csv_py3.py and CPython 3.14 csv.py, _csv.c and getargs.c. The default and --dict modes read only the -K lines, so a malformed file loads there and only fails under --agate; --dict with -H raises CPython's `TypeError: this function got an unexpected keyword argument 'header'`. 84 unit tests; Measure-CodeQuality: 100% line and branch, worst CRAP 6.
+
 ## Log
 
 - 2026-12-18: Created (BL-158).
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 5be7f3b1 b8a47c42 80056218 f8e0fa2e.
+- 2026-12-18: Doing -> Done. snip's csvpy library loads the file as csvkit does and ends with the no-shell message, exit 1
