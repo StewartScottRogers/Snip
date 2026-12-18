@@ -1,0 +1,5 @@
+namespace Snip.Csvkit.Sql.Ast.Statements;
+
+/// <summary><c>SAVEPOINT name</c> (sqlite.org <c>lang_savepoint.html</c>).</summary>
+/// <param name="Name">The savepoint's name, without quotes.</param>
+public sealed record SqlSavepointStatement(string Name) : SqlStatement;

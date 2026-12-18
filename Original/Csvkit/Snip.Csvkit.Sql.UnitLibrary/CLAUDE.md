@@ -2,7 +2,8 @@
 
 A hand-built subset of SQLite's SQL, the in-memory engine behind `snip csv csvsql --query` and `snip csv sql2csv`
 (ADR-0153). Part of the csvkit port behind `snip csv`; serves csvkit only (ADR-0004). Today it holds the lexer,
-`SqlLexer.Tokenize(sql)`; the value model, `Storage` (`SqlValue`, affinity, comparison, collation); and the function registry.
+`SqlLexer.Tokenize(sql)`; the value model, `Storage` (`SqlValue`, affinity, comparison, collation); the function registry;
+and the syntax tree (`Ast`) with the expression parser (`SqlExpressionParser`).
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -36,8 +37,8 @@ folders in `Snip.Csvkit.Sql.UnitTests`. `SqlException` sits at the root, shared 
 | Folder | Stage |
 |---|---|
 | `Lexing` | SQL text to tokens (present) |
-| `Ast` | the syntax tree's node types |
-| `Parsing` | tokens to the syntax tree |
+| `Ast` | the syntax tree's node types (present) |
+| `Parsing` | tokens to the syntax tree (`Expressions` present) |
 | `Storage` | values, type affinity, comparison and collation (present); in-memory tables, rows and indexes |
 | `Evaluation` | expressions |
 | `Functions` | scalar, aggregate and date/time functions, one per file; `Registry` (present) finds them |
@@ -75,3 +76,15 @@ run from a scratch folder, never pinned or committed); tests say "observed".
 ## Functions/Registry (ADR-0160)
 
 One function per file; it adds itself to `SqlFunctionRegistry.BuiltIn` from a `[ModuleInitializer]` method. No list.
+
+## Ast and Parsing/Expressions
+
+- `Ast`: value-equal records (`SqlList<T>` for lists, written `[a, b]`) under the roots `SqlExpression` and
+  `SqlStatement`. Every statement node `Parsing/Select` and `Parsing/Statements` need is already declared there.
+  Alternative spellings share a node (`==` is `=`, `IS DISTINCT FROM` is `IS NOT`, `NOTNULL` is `IS NOT NULL`).
+- `SqlTokenCursor` is shared by every parser: lazy, skips comments; its error is `near "<token>": syntax error`, or
+  `incomplete input` at the end. `SqlExpressionParser` climbs `lang_expr.html` section 2; subqueries go through
+  `ISqlSelectParser`. `SqlNameKeywords` lists the 89 keywords SQLite takes as names; they keep their written case.
+- Observed from the 3.50.4 shell: ESCAPE takes the comparison level; an OR in a BETWEEN's lower bound is an error at
+  the token after it; `FILTER` is a clause only before `(`; `CAST(x AS)` parses; the `?NNN` range error; RAISE's error.
+  `OVER` is left at the cursor for the SELECT parser; DEFAULT is not a bare expression, so its parser reads it.
