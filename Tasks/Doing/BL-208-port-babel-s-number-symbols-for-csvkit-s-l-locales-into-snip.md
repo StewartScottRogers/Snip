@@ -31,3 +31,4 @@ csvkit passes -L/--locale (default en_US) to agate.Number, which reads Babel's C
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 2e06b75e 3b9f7434 abfc4037.
