@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-113, BL-114, BL-115, BL-116, BL-117, BL-136, BL-137, BL-255, BL-253, BL-254, BL-139, BL-110]
-touches: [Original/Bat/Snip.Bat.UnitLibrary/BatCommand.cs, Original/Bat/Snip.Bat.UnitLibrary/Snip.Bat.UnitLibrary.csproj, Original/Bat/Snip.Bat.UnitTests]
+touches: [Original/Bat/Snip.Bat.UnitLibrary, Original/Bat/Snip.Bat.UnitTests, Documentation/Planning/Decisions, Documentation/Product/Upstreams/Bat.md]
 requirement: none
 created: 2026-12-17
 completed:
@@ -22,15 +22,22 @@ bat is MIT or Apache-2.0 (Documentation/Product/Upstreams/Bat.md, BL-024): its o
 
 ## Acceptance criteria
 
-- [ ] Every row of Bat.md's Plain output, Decorations and Errors tables is reproduced by snip view, pinned by unit tests in Snip.Bat.UnitTests.
+- [x] Every row of Bat.md's Plain output, Decorations and Errors tables is reproduced by snip view, pinned by unit tests in Snip.Bat.UnitTests.
 - [ ] --version, --help, -h, --completion for each shell and --list-languages print bat 0.27.0's bytes, pinned by unit tests.
-- [ ] snip --ai-help describes snip view's options.
-- [ ] Tasks exist for the pager, --set-terminal-title and terminal colour-scheme detection.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Bat.UnitLibrary passes every gate.
+- [x] snip --ai-help describes snip view's options.
+- [x] Tasks exist for the pager, --set-terminal-title and terminal colour-scheme detection.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Bat.UnitLibrary passes every gate.
 
 ## Notes
+
+- Touches widened to the whole Snip.Bat.UnitLibrary folder (the controller, printers, settings and seams are new files beside BatCommand.cs), the ADR folder and Bat.md (one row corrected). No Doing task touched them.
+- Translated from bat 0.27.0 (MIT) src/bin/bat/main.rs, app.rs, config.rs, directories.rs, input.rs, controller.rs and printer.rs at a1a7917; design in ADR-0134.
+- Measured with the pinned bat.exe on Windows x64: about 50 command lines compared byte for byte (stdout, stderr, exit) against snip view, all identical except -L (16 absent syntaxes) and --version --bogus (BL-282).
+- Bat.md showed `-A s.txt` as `b├──┤c`; the binary prints `b├─┤c` (a tab after one character). Row corrected.
+- Follow-ups filed: BL-275 colour, BL-276 pager, BL-277 --set-terminal-title, BL-278 colour-scheme detection, BL-279 vscreen re-emission of ANSI attributes, BL-280 --diagnostic/--acknowledgements/--generate-config-file/cache, BL-281 decorated -L, BL-282 --version before a bad argument.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 66411d24 f23b71a8 0fd16d58 e18902b8 e2545c4f.
+- 2026-12-18: Criteria 1, 3, 4 and 5 met: 132 unit tests in Snip.Bat.UnitTests, Measure-CodeQuality -Library Snip.Bat.UnitLibrary 100% line and branch, worst CRAP 10. Criterion 2 is not met for --list-languages only: --version, --help, -h and the four completion scripts print bat's bytes (pinned by length and SHA-256), but -L prints 172 of bat's 188 lines because 16 bundled syntaxes have no recorded licence and are not embedded (ADR-0044). Stewart decides: accept the 172 lines (reword the criterion) or clear the 16 licences.
