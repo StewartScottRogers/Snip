@@ -1,5 +1,5 @@
 ---
-id: BL-277
+id: BL-289
 title: Port eza's --total-size, --mounts, --extended, --dereference, --smart-group and --short-nix into snip list
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-277 — Port eza's --total-size, --mounts, --extended, --dereference, --smart-group and --short-nix into snip list
+# BL-289 — Port eza's --total-size, --mounts, --extended, --dereference, --smart-group and --short-nix into snip list
 
 ## Goal
 

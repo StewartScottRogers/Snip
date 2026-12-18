@@ -29,12 +29,12 @@ eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza
 
 ## Notes
 
-- EzaCommand composes Options, Sorting, Tree, Metadata and Render (Git stays for BL-276). Every rule was measured on the pinned eza 0.23.5 (Windows x64): arguments listed as files first (sorted, -I applies, -D/-f do not), then directories in command-line order headed `path:` when more than one argument was read; -T sorts all arguments together; a FILE prints as parent + platform separator + file name, the parent quoted apart (`'sp ace'\x.txt`) and painted `lp`; tree branches painted `xx`; `-T -aa` exits 3; missing FILE as `"path": <OS message> (os error N)`, exit 2.
+- EzaCommand composes Options, Sorting, Tree, Metadata and Render (Git stays for BL-288). Every rule was measured on the pinned eza 0.23.5 (Windows x64): arguments listed as files first (sorted, -I applies, -D/-f do not), then directories in command-line order headed `path:` when more than one argument was read; -T sorts all arguments together; a FILE prints as parent + platform separator + file name, the parent quoted apart (`'sp ace'\x.txt`) and painted `lp`; tree branches painted `xx`; `-T -aa` exits 3; missing FILE as `"path": <OS message> (os error N)`, exit 2.
 - A manual run of snip.exe against eza.exe on the measured fixture matched exit code, stdout and stderr on every case but non-ASCII bytes (tree branches, icons), which the console host writes in the console code page until BL-164.
-- Options not yet ported answer `snip list: --X is not yet ported from eza.` (exit 2); follow-ups BL-275 (--code/--loc), BL-276 (git), BL-277 (--total-size, -M, -@, -X, --smart-group, --short-nix), BL-278 (colour details with icons, uu/gu, link targets, EZA_GRID_ROWS), BL-279 (differential tests).
+- Options not yet ported answer `snip list: --X is not yet ported from eza.` (exit 2); follow-ups BL-287 (--code/--loc), BL-288 (git), BL-289 (--total-size, -M, -@, -X, --smart-group, --short-nix), BL-290 (colour details with icons, uu/gu, link targets, EZA_GRID_ROWS), BL-291 (differential tests).
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 21f649f7 a0bee4f1 2ec3e79d ade92053.
-- 2026-12-18: Doing -> Done. snip list runs end to end: EzaCommand composes Options, Sorting, Tree, Metadata and Render with eza 0.23.5's measured bytes and exit codes; follow-ups BL-275 to BL-279
+- 2026-12-18: Doing -> Done. snip list runs end to end: EzaCommand composes Options, Sorting, Tree, Metadata and Render with eza 0.23.5's measured bytes and exit codes; follow-ups BL-287 to BL-291

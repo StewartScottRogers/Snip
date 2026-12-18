@@ -30,4 +30,4 @@ The pinned eza 0.23.5 binary (`Get-UpstreamBinaries.ps1`; none is published for 
   own and run over a temporary directory. `EzaConsole` and `EzaLinkResolution` are the only code excluded from
   coverage.
 - Every rule is measured from the pinned binary (BL-097). Plain output matches eza byte for byte; what is still
-  approximate or unported is filed as BL-275 to BL-279.
+  approximate or unported is filed as BL-287 to BL-291.

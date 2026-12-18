@@ -1,5 +1,5 @@
 ---
-id: BL-275
+id: BL-287
 title: Port eza's --code and --loc lines-of-code counting into snip list
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-275 — Port eza's --code and --loc lines-of-code counting into snip list
+# BL-287 — Port eza's --code and --loc lines-of-code counting into snip list
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-279
+id: BL-291
 title: Add differential tests for snip list against the pinned eza 0.23.5
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-279 — Add differential tests for snip list against the pinned eza 0.23.5
+# BL-291 — Add differential tests for snip list against the pinned eza 0.23.5
 
 ## Goal
 

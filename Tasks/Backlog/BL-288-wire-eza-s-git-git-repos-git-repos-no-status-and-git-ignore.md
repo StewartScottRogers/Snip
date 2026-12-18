@@ -1,5 +1,5 @@
 ---
-id: BL-276
+id: BL-288
 title: Wire eza's --git, --git-repos, --git-repos-no-status and --git-ignore into snip list
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-276 — Wire eza's --git, --git-repos, --git-repos-no-status and --git-ignore into snip list
+# BL-288 — Wire eza's --git, --git-repos, --git-repos-no-status and --git-ignore into snip list
 
 ## Goal
 

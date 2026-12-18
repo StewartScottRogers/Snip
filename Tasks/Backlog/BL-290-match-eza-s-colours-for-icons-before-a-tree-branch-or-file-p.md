@@ -1,5 +1,5 @@
 ---
-id: BL-278
+id: BL-290
 title: Match eza's colours for icons before a tree branch or FILE parent, the running user's cells, link targets and EZA_GRID_ROWS in snip list
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-278 — Match eza's colours for icons before a tree branch or FILE parent, the running user's cells, link targets and EZA_GRID_ROWS in snip list
+# BL-290 — Match eza's colours for icons before a tree branch or FILE parent, the running user's cells, link targets and EZA_GRID_ROWS in snip list
 
 ## Goal
 
