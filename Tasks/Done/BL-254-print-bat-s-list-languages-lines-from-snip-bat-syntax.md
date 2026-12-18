@@ -8,7 +8,7 @@ depends-on: [BL-105, BL-106, BL-107, BL-136, BL-137, BL-253]
 touches: [Original/Bat/Snip.Bat.Syntax.UnitLibrary/Selection/Catalogue/LanguageList.cs, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Selection/Mapping, Original/Bat/Snip.Bat.Syntax.UnitTests/Selection/Catalogue/LanguageListTests.cs, Original/Bat/Snip.Bat.Syntax.UnitTests/Selection/Catalogue/MeasuredBatLanguageList.cs, Original/Bat/Snip.Bat.Syntax.UnitTests/Selection/Mapping]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-18
 ---
 # BL-254 — Print bat's --list-languages lines from Snip.Bat.Syntax
 
@@ -36,3 +36,4 @@ Take LanguageList, the Mapping files and their tests from the stash (28051cdebd5
 
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 121393a8 4deda7fa.
+- 2026-12-18: Doing -> Done. LanguageList prints bat 0.27.0's --list-languages lines for the embedded syntaxes, pinned against the measured output; Snip.Bat.Syntax at 100% line and branch
