@@ -1,0 +1,35 @@
+---
+id: BL-358
+title: Expand fzf's placeholders in Snip.Fzf.Process: {}, {+}, {q}, {n}, {1}, {s}, {r} and the flags
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-357]
+touches: [Original/Fzf/Snip.Fzf.Process.UnitLibrary/Templates, Original/Fzf/Snip.Fzf.Process.UnitTests/Templates]
+requirement: none
+created: 2026-12-18
+completed:
+---
+# BL-358 — Expand fzf's placeholders in Snip.Fzf.Process: {}, {+}, {q}, {n}, {1}, {s}, {r} and the flags
+
+## Goal
+
+`FzfPlaceholderExpander` replaces fzf's placeholders in a command or action argument from a state, exactly as fzf does, and quotes each inserted value for the chosen shell.
+
+## Context
+
+Part of the interactive finder plan (ADR-0155, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). Translate `replacePlaceholder` and its flag parsing in `src/terminal.go`, and the `--help`'s "PREVIEW WINDOW"/"EXECUTE" text of fzf 0.76.0 (`fzf --man` section on placeholders). Cover: `{}` the current item, `{+}` the marked items (or the current), `{q}` the query, `{n}` the zero-based index, `{1}` `{-1}` `{2..4}` `{..2}` field expressions through `--delimiter`, `{s1}` (raw fields), `{+f}` (marked items written to a temp file whose path is substituted, file deleted after: put the file creation behind a seam), `{r}` raw (no quoting), `{fzf:query}`-style names (list the ones in the 0.76.0 man page), `\\{}` escapes, `{}` with `--ansi` (stripped text), and the zero-item case. Expansion takes an `IFzfPlaceholderState` (current item, marks, query, index, etc.) defined in this library, implemented by the Finder later. Verify against the pinned fzf by running `--preview 'echo {...}'` cases on a pseudo-terminal where the man page is silent (ADR-0155) and record them in the tests as comments.
+
+## Acceptance criteria
+
+- [ ] Tests in `Snip.Fzf.Process.UnitTests/Templates` pin each placeholder form above, quoting for Unix and Windows shells, escapes, field ranges and an unknown placeholder (as fzf leaves or rejects it, measured).
+- [ ] The temp-file form for `{+f}` is tested through the seam, including deletion.
+- [ ] `dotnet build Snip.Fzf.Process.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Process.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Process.UnitLibrary` passes every gate.
+
+## Notes
+
+BCL survey: `System.Diagnostics.Process` / `ProcessStartInfo` (the only way to run a child; it sits behind `IFzfProcessRunner` so units use a scripted runner), `System.Text.Encoding`, `Environment.GetEnvironmentVariable` behind an injected reader. Choosing the shell and the quoting is fzf's own behaviour, hand-built; starting the real process is platform code kept behind the seam and excluded from coverage with a justification, as `ChildProcessRunner` does in the conformance harness.
+
+## Log
+
+- 2026-12-18: Created.

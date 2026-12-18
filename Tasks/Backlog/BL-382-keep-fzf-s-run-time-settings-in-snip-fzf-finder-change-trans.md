@@ -1,0 +1,34 @@
+---
+id: BL-382
+title: Keep fzf's run-time settings in Snip.Fzf.Finder: change, transform, toggle and mouse services
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-378, BL-373, BL-375, BL-376, BL-366]
+touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Settings, Original/Fzf/Snip.Fzf.Finder.UnitTests/Settings]
+requirement: none
+created: 2026-12-18
+completed:
+---
+# BL-382 — Keep fzf's run-time settings in Snip.Fzf.Finder: change, transform, toggle and mouse services
+
+## Goal
+
+The finder implements the settings, display and mouse services that BL-373, BL-375 and BL-376 define, so `change-prompt`, `toggle-wrap`, clicks and the rest take effect on screen.
+
+## Context
+
+Part of the interactive finder plan (ADR-0155, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 (src/core.go, src/terminal.go) may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002); measure on a pseudo-terminal (ADR-0155). The Finder composes the Terminal, Session, Render, Actions, Process and Source parts and holds no rule of its own that a part could hold. `FzfRunTimeSettings` holds the mutable copy of the options the actions change (prompt, header, footer, labels, ghost, pointer, nth, with-nth, multi, wrap, multi-line, hscroll, raw, ignore-case, sort, search enabled, input hidden, header-first) and feeds the painters their next input record; `--with-nth` and `--nth` changes re-derive the items' match text (`FzfItemStore`, BL-354). Mouse clicks use the current layout (BL-364). Measure that each setting change redraws the frame as fzf does.
+
+## Acceptance criteria
+
+- [ ] Tests in `Snip.Fzf.Finder.UnitTests/Settings` pin each change-* and toggle-* effect on the next frame through `ScriptedTerminal` and `AnsiScreen`, `change-with-nth` re-matching, and a click selecting a row.
+- [ ] `dotnet build Snip.Fzf.Finder.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Finder.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Finder.UnitLibrary` passes every gate.
+
+## Notes
+
+BCL survey: `System.Threading.Channels` for the one event queue (key, resize, items arrived, matcher done, timer, preview done), `System.Threading.Tasks`, `TimeProvider` for every timer, `CancellationToken` throughout; the terminal, clock and process runner are injected, so units run with `ScriptedTerminal`, a manual `TimeProvider` and `ScriptedProcessRunner`. Hand-built: the loop and its redraw throttling are fzf's own behaviour.
+
+## Log
+
+- 2026-12-18: Created.

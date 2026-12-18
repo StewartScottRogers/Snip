@@ -169,3 +169,4 @@ as one line.
 | [0158](ADR-0158-fzf-shell-integration-options-print-fzfs-scripts-verbatim.md) | snip fuzzy --bash, --zsh, --fish and --nushell print fzf's scripts verbatim | Accepted | 2026-12-18 |
 | [0159](ADR-0159-eza-symbolic-link-targets-are-split-and-painted-as-measured.md) | eza's symbolic link targets are split and painted as measured | Accepted | 2026-12-18 |
 | [0160](ADR-0160-csvkit-sql-functions-register-themselves-from-module-initializers.md) | Snip.Csvkit.Sql's functions register themselves from module initializers | Accepted | 2026-12-18 |
+| [0155](ADR-0155-fzf-interactive-finder-is-built-in-parts-over-a-terminal-seam-and-measured-on-a-pseudo-terminal.md) | fzf's interactive finder is built in parts over a terminal seam and measured on a pseudo-terminal | Accepted | 2026-12-18 |

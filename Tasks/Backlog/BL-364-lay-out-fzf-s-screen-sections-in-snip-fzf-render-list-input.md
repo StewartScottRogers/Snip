@@ -1,0 +1,36 @@
+---
+id: BL-364
+title: Lay out fzf's screen sections in Snip.Fzf.Render: list, input, header, footer and preview rectangles
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-363, BL-345]
+touches: [Original/Fzf/Snip.Fzf.Render.UnitLibrary/Layout, Original/Fzf/Snip.Fzf.Render.UnitTests/Layout]
+model: opus
+requirement: none
+created: 2026-12-18
+completed:
+---
+# BL-364 — Lay out fzf's screen sections in Snip.Fzf.Render: list, input, header, footer and preview rectangles
+
+## Goal
+
+`FzfScreenLayout.Compute` gives the rectangle of every section for a terminal size and the options, as fzf does for `--layout`, `--height`, `--info`, `--header-first`, `--preview-window`, `--style` and the per-section borders.
+
+## Context
+
+Part of the interactive finder plan (ADR-0155, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 (src/terminal.go, src/tui/) may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002); measure a frame on a pseudo-terminal and compare through AnsiScreen (ADR-0155) before pinning it. Translate `src/terminal.go`'s layout code (`resizeWindows` and its helpers): `--layout=default|reverse|reverse-list`; the info line's place (own line, inline, right, hidden) from `FzfInfoStyle` (BL-344); header and `--header-lines` placement (`--header-first`, `--header-border`, `--header-lines-border`); footer; `--input-border`, `--list-border`, `--no-input`; the preview window at up, down, left, right with absolute or percent sizes, the `next` alternation when too narrow, hidden; `--min-height` and inline height. Each section's rectangle includes its border (BL-363's painter draws it). Measure the geometry of at least these frames on the pinned fzf through a pseudo-terminal at 80x24 and 40x10: default, reverse, `--info=inline`, `--header=H`, `--header-first`, `--preview 'echo x'` at each position, `--border`, `--style=full`. Tests assert the rectangles.
+
+## Acceptance criteria
+
+- [ ] Tests in `Snip.Fzf.Render.UnitTests/Layout` pin the rectangles for each case above at both terminal sizes, with the measured fzf screen's section positions noted in comments.
+- [ ] A tiny terminal (1 row, 10 columns) lays out without an exception, as fzf survives it (measured).
+- [ ] `dotnet build Snip.Fzf.Render.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Render.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Render.UnitLibrary` passes every gate.
+
+## Notes
+
+BCL survey: `System.Text.Rune`, `System.Globalization.StringInfo` for grapheme clusters, display width from the Options part's `FzfDisplayWidth` (reference Snip.Fzf.Options; do not copy it again). Pure functions from inputs to `ScreenFrame` pieces; no console, no clock (inject a `TimeProvider` where a spinner needs one).
+
+## Log
+
+- 2026-12-18: Created.
