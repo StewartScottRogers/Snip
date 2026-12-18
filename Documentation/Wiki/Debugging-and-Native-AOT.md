@@ -65,6 +65,40 @@ Build one yourself and keep the symbols: `dotnet publish Hosts/Snip/Snip.Console
 beside it (ILCompiler's `StripSymbols`, which needs `objcopy` on Linux and `dsymutil` on macOS);
 keep that file.
 
+## Release gate
+
+A `v*` tag reaches nuget.org only through the release gate in `.github/workflows/release.yml`
+(BL-270). Its `gate` job runs on `windows-latest`, `ubuntu-22.04` and `macos-latest`, each on its
+host RID, and on each it runs `Test-PackageSymbols.ps1` on the managed packages that same run
+packed, then `dotnet test --filter "TestCategory=Integration"` for
+`Hosts/Api/Snip.Api.AotConsumer.IntegrationTests` and `Hosts/Api/Snip.Api.Debugging.IntegrationTests`.
+The numbered GitHub release (`release`) and the push (`nuget`) both `need` it, so if any of the
+three legs fails, neither happens.
+
+The tests call `Assert.Inconclusive` when the Native AOT toolchain is missing, and `dotnet test`
+exits 0 for that (the `.trx` records it as `NotExecuted`). So
+`.github/release/Test-GateResults.ps1` reads the `.trx` files and fails the gate unless every test
+passed and each of the twelve tests below ran. An Inconclusive gate is a failed gate.
+
+| Requirement-8 check | Enforced by |
+| --- | --- |
+| Managed debugging works | `Snupkg_Exists_And_Pdb_Id_Matches_Every_Assembly`, `Consumer_Builds_And_Runs` (Debugging tests); `Test-PackageSymbols.ps1` |
+| Source Link works | `Source_Link_Maps_Documents_To_The_Repository`, `Build_Is_Deterministic_And_Has_Repository_Metadata` (Debugging tests); `Test-PackageSymbols.ps1` |
+| AOT compatibility verified | `Publish_Succeeds_With_Zero_Aot_Or_Trim_Warnings` (AOT consumer tests); `IsAotCompatible` and warnings as errors in `Directory.Build.props` |
+| AOT consumer publish succeeds | `Publish_Succeeds_With_Zero_Aot_Or_Trim_Warnings`, `Published_Binary_Runs_And_Finds_Files`, `Published_Output_Is_Native` (AOT consumer tests) |
+| AOT warnings resolved | `Publish_Succeeds_With_Zero_Aot_Or_Trim_Warnings` (AOT consumer tests) |
+| Release symbols preserved | `Native_Symbols_Sit_Beside_The_Binary`, `Native_Symbols_Match_The_Binary`, `Debug_Info_Is_Not_Disabled_By_Aot` (AOT consumer tests); `Test-PackageSymbols.ps1`; the `describe` job's `Test-ReleaseFiles.ps1` |
+| Disassembly available | `Symbol_Table_Exposes_A_Sized_Function_In_An_Executable_Section` (AOT consumer tests), `Managed_Disassembly_Is_Available` (Debugging tests) |
+
+"AOT consumer tests" is `Snip.Api.AotConsumer.IntegrationTests` (BL-267, BL-268); "Debugging
+tests" is `Snip.Api.Debugging.IntegrationTests` (BL-269). Stepping and breakpoints in a real
+debugger are not part of the gate: they are BL-271's manual release checklist.
+
+The gate also runs for a manual dry run (`workflow_dispatch`), so a release can be rehearsed
+before its tag is pushed. It does not run for master's rolling preview, which never reaches
+nuget.org, or for pull requests: `integration.yml` runs the same tests there on all three
+operating systems, and the preview is not held back.
+
 ## Supported platforms
 
 | RID | Operating system | Built on |

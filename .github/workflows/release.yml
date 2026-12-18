@@ -25,19 +25,23 @@
 #     stamped with the tag's version, attaches them, the 3 `.snupkg` files and the 16 native
 #     symbol assets with SHA256SUMS and resources.json to a GitHub release of that name, and
 #     pushes the 15 `.nupkg` files, then the 3 `.snupkg` files, to nuget.org through trusted
-#     publishing. A tag with a hyphen (v0.1.0-preview.1) makes a pre-release. Numbered
-#     tags and releases need the owner's say-so (CLAUDE.md), so this workflow never creates a
-#     numbered tag itself.
+#     publishing. Neither the numbered release nor the push happens unless the gate job (the
+#     release gate, below) passed on Windows, Linux and macOS for this same run. A tag with a
+#     hyphen (v0.1.0-preview.1) makes a pre-release. Numbered tags and releases need the
+#     owner's say-so (CLAUDE.md), so this workflow never creates a numbered tag itself.
 #   * Every push to master (each shift-end merge, audit or gap merge) rebuilds the rolling
 #     pre-release `preview`: the old `preview` release and its tag are deleted and made again
 #     at the new commit, with the same files and packages stamped 0.1.0-rolling.<run number>.
 #     Moving that one tag is standing-authorized (CLAUDE.md). DOWNLOAD.md, install.sh and install.ps1 use
 #     releases/download/preview/<file>, so they always get the latest build without being
 #     edited. A newer push to master cancels an older one's build. The preview never reaches
-#     nuget.org.
+#     nuget.org, and the gate does not run for it: Integration tests (integration.yml) runs the
+#     same tests on every push to master, and the preview is not held back by them.
 #   * Running it by hand (workflow_dispatch) builds the same files and uploads them as
-#     workflow artifacts only - a dry run that publishes nothing. A pull request that touches
-#     this file, a host project or the shared build settings gets the same dry run.
+#     workflow artifacts only - a dry run that publishes nothing - and runs the gate too, so a
+#     release can be rehearsed before its tag is pushed. A pull request that touches this
+#     file, a host project or the shared build settings gets the same dry run without the gate
+#     (integration.yml runs those tests on every pull request).
 #
 # Native AOT cannot cross-compile between operating systems, so each binary is built on a
 # runner of its own OS. Linux builds on Ubuntu 22.04 so the binary runs on glibc 2.35 and
@@ -539,14 +543,110 @@ jobs:
             dist/ai-help.md
           if-no-files-found: warn
 
+  # The release gate (ADR-0122, BL-270). A tag's numbered GitHub release and its nuget.org push
+  # both need this job, so neither happens unless all three legs pass for this run. Each leg runs
+  # the two Integration test projects on its runner's host RID and Test-PackageSymbols.ps1 on the
+  # managed packages this run packed (pack-tool and pack-libraries; the native packages carry no
+  # managed code and their symbols are checked by describe's Test-ReleaseFiles.ps1). The tests
+  # call Assert.Inconclusive when the Native AOT toolchain is missing, and dotnet test exits 0 for
+  # that, so Test-GateResults.ps1 reads their .trx files and fails unless every test Passed and
+  # each of the twelve named below ran: an Inconclusive gate is a failed gate.
+  #
+  # The seven requirement-8 checks and what enforces each here:
+  #   1. Managed debugging works        Snupkg_Exists_And_Pdb_Id_Matches_Every_Assembly,
+  #                                     Consumer_Builds_And_Runs (Snip.Api.Debugging.IntegrationTests);
+  #                                     Test-PackageSymbols.ps1 on this run's packages
+  #   2. Source Link works              Source_Link_Maps_Documents_To_The_Repository,
+  #                                     Build_Is_Deterministic_And_Has_Repository_Metadata
+  #                                     (Snip.Api.Debugging.IntegrationTests); Test-PackageSymbols.ps1
+  #   3. AOT compatibility verified     Publish_Succeeds_With_Zero_Aot_Or_Trim_Warnings
+  #                                     (Snip.Api.AotConsumer.IntegrationTests); IsAotCompatible and
+  #                                     warnings as errors in Directory.Build.props for every build
+  #   4. AOT consumer publish succeeds  Publish_Succeeds_With_Zero_Aot_Or_Trim_Warnings,
+  #                                     Published_Binary_Runs_And_Finds_Files,
+  #                                     Published_Output_Is_Native (Snip.Api.AotConsumer.IntegrationTests)
+  #   5. AOT warnings resolved          Publish_Succeeds_With_Zero_Aot_Or_Trim_Warnings
+  #                                     (Snip.Api.AotConsumer.IntegrationTests)
+  #   6. Release symbols preserved      Native_Symbols_Sit_Beside_The_Binary, Native_Symbols_Match_The_Binary,
+  #                                     Debug_Info_Is_Not_Disabled_By_Aot (Snip.Api.AotConsumer.IntegrationTests);
+  #                                     Test-PackageSymbols.ps1 here; describe's Test-ReleaseFiles.ps1
+  #                                     (every .snupkg and native symbol asset is in the release)
+  #   7. Disassembly available          Symbol_Table_Exposes_A_Sized_Function_In_An_Executable_Section
+  #                                     (Snip.Api.AotConsumer.IntegrationTests),
+  #                                     Managed_Disassembly_Is_Available (Snip.Api.Debugging.IntegrationTests)
+  #
+  # It runs on a tag and on a manual dry run, never on master's preview or a pull request:
+  # integration.yml runs these tests there, and macOS runners are scarce. One leg per OS (the host
+  # RID of each: win-x64, linux-x64 on Ubuntu 22.04 as the release builds, osx-arm64); a Native AOT
+  # publish cannot cross-compile, so the arm64 and osx-x64 RIDs rely on their own build jobs above.
+  gate:
+    name: Release gate (${{ matrix.os }})
+    needs: [pack-tool, pack-libraries]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # The consumer's AOT publish finds MSVC through vswhere (the test also adds it to the
+      # publish's PATH itself).
+      - name: Put vswhere on PATH
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "C:\\Program Files (x86)\\Microsoft Visual Studio\\Installer" >> "$GITHUB_PATH"
+
+      - name: Install the native toolchain
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: snip-tool-*
+          path: packages
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: snip-library-packages
+          path: packages
+
+      # Every managed package this run packed has its .snupkg, each assembly's PDB matches it and
+      # its Source Link points at this commit.
+      - name: Check the symbol packages
+        shell: pwsh
+        run: ./Test-PackageSymbols.ps1 packages
+
+      - name: Native AOT consumer tests
+        shell: bash
+        run: dotnet test Hosts/Api/Snip.Api.AotConsumer.IntegrationTests -c Release --filter "TestCategory=Integration" --logger "trx;LogFileName=aot-consumer.trx" --results-directory "$RUNNER_TEMP/gate-results"
+
+      - name: Managed debugging tests
+        shell: bash
+        run: dotnet test Hosts/Api/Snip.Api.Debugging.IntegrationTests -c Release --filter "TestCategory=Integration" --logger "trx;LogFileName=debugging.trx" --results-directory "$RUNNER_TEMP/gate-results"
+
+      # dotnet test passes a run whose tests were Inconclusive; the gate does not.
+      - name: Require every gate test to have passed
+        shell: pwsh
+        run: ./.github/release/Test-GateResults.ps1 -ResultsDirectory "$env:RUNNER_TEMP/gate-results"
+
+  # On a tag this waits for the gate as well as describe; master's preview waits only for
+  # describe (the gate is skipped there and never holds it back). !cancelled() is what lets the
+  # preview run with the gate skipped; on a tag the gate's result must still be success.
   release:
     name: Create the GitHub release
-    needs: [describe]
-    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
+    needs: [describe, gate]
+    if: ${{ !cancelled() && needs.describe.result == 'success' && (github.ref == 'refs/heads/master' || (startsWith(github.ref, 'refs/tags/v') && needs.gate.result == 'success')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      id-token: write   # nuget.org trusted publishing exchanges this token for a short-lived key
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -566,8 +666,8 @@ jobs:
               --notes "The latest build of master, ${GITHUB_SHA:0:9}, made $(date -u +%Y-%m-%dT%H:%MZ), version 0.1.0-rolling.${GITHUB_RUN_NUMBER}. It is rebuilt on every merge to master; numbered releases are kept separately. Some snip subcommands are ported and the rest answer 'not yet ported' and exit 2: run 'snip --ai-help', or read ai-help.md in this release, to see which. snip-mcp serves one tool per subcommand, and the same holds for each. $SYMBOL_NOTE"
             exit 0
           fi
-          # A rerun of a tag's job (say, after the nuget.org push failed) finds its release made
-          # already: it keeps that release and goes on to the push rather than failing here.
+          # A rerun of a tag's jobs (say, after the nuget.org push failed) finds its release made
+          # already: it keeps that release and lets the push go on rather than failing here.
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $GITHUB_REF_NAME exists already; kept as it is."
             exit 0
@@ -576,13 +676,30 @@ jobs:
           [[ "$GITHUB_REF_NAME" == *-* ]] && flags+=(--prerelease)
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" "${flags[@]}"
 
+  # The nuget.org push, a job of its own so that it can need the gate directly: with no status
+  # function in its if, it runs only when both the GitHub release and every leg of the gate
+  # succeeded, and never for master's preview or a dry run.
+  nuget:
+    name: Push to nuget.org
+    needs: [release, gate]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # nuget.org trusted publishing exchanges this token for a short-lived key
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
       # Pushes every package of a numbered tag to nuget.org through trusted publishing: a
       # nuget.org trusted publishing policy for this repository (StewartScottRogers/Snip) and
       # workflow file (release.yml) lets NuGet/login trade the job's OIDC token for a key that
       # lasts one hour, so no API key is stored. NuGet/login is given the nuget.org user name of
       # the policy's creator, from the repository variable NUGET_USER (StewartRogers86 when it
       # is unset). The rolling preview never reaches nuget.org. --skip-duplicate lets a rerun of
-      # a tag's release job succeed once the packages are up.
+      # a tag's push job succeed once the packages are up.
       #
       # Symbols are pushed exactly once, each .snupkg after every .nupkg. A push of a .nupkg also
       # pushes the .snupkg beside it, to the symbol endpoint the source's service index names and
@@ -591,14 +708,12 @@ jobs:
       # serves PackagePublish and SymbolPackagePublish, as nuget.org does). So each .nupkg is
       # pushed with --no-symbols and each .snupkg on its own.
       - name: Log in to nuget.org
-        if: startsWith(github.ref, 'refs/tags/v')
         id: nuget-login
         uses: NuGet/login@v1
         with:
           user: ${{ vars.NUGET_USER || 'StewartRogers86' }}
 
       - name: Push the packages to nuget.org
-        if: startsWith(github.ref, 'refs/tags/v')
         working-directory: dist
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
