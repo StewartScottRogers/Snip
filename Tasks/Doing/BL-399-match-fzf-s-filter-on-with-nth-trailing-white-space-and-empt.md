@@ -33,3 +33,4 @@ Found while building `Snip.Fzf.Session` (BL-354). fzf is MIT (ADR-0003). Measure
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 69ae7e8d 1f5d4fcf.
