@@ -10,6 +10,8 @@ internal sealed class InMemoryScanTree : IScanFileSystem
 
     private readonly Dictionary<string, ScanEntry> _entries = new(StringComparer.Ordinal) { ["/"] = Directory("/") };
 
+    private readonly Dictionary<string, string> _links = new(StringComparer.Ordinal);
+
     public bool IsWindows => false;
 
     public char DirectorySeparator => '/';
@@ -40,6 +42,15 @@ internal sealed class InMemoryScanTree : IScanFileSystem
         return this;
     }
 
+    /// <summary>Adds a symbolic link holding the text given, its apparent size that text's length as on Linux.</summary>
+    public InMemoryScanTree AddLink(string fullPath, string text)
+    {
+        AddParents(fullPath);
+        _links[fullPath] = text;
+        _entries[fullPath] = new ScanEntry(NameOf(fullPath), fullPath, ScanEntryKind.SymbolicLink, text.Length, 0, Epoch);
+        return this;
+    }
+
     public InMemoryScanTree AddDirectory(string fullPath)
     {
         AddParents(fullPath);
@@ -52,6 +63,8 @@ internal sealed class InMemoryScanTree : IScanFileSystem
     public ScanEntry? GetEntry(string fullPath) => _entries.GetValueOrDefault(fullPath);
 
     public ScanEntry? GetLinkTarget(string fullPath) => null;
+
+    public string? ReadLinkText(string fullPath) => _links.GetValueOrDefault(fullPath);
 
     public IReadOnlyList<ScanEntry> ReadDirectory(string fullPath) =>
         [.. _entries.Values.Where(entry => entry.FullPath != "/" && ParentOf(entry.FullPath) == fullPath)];

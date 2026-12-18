@@ -100,8 +100,12 @@ internal sealed class DirectoryScan(
         }
 
         ScanEntry file = Follow(child);
-        return filter.IncludesFile(file) ? new DiskFile(child.Name, file) : null;
+        return filter.IncludesFile(file) ? new DiskFile(child.Name, file) { SymlinkTarget = LinkTextOf(child) } : null;
     }
+
+    // gdu keeps a listed link's own text, followed or not; a scanned root keeps none.
+    private string LinkTextOf(ScanEntry child) =>
+        child.Kind == ScanEntryKind.SymbolicLink ? fileSystem.ReadLinkText(child.FullPath) ?? string.Empty : string.Empty;
 
     private ScanEntry Follow(ScanEntry child)
     {

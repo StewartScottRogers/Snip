@@ -165,3 +165,4 @@ as one line.
 | [0153](ADR-0153-csvsql-sql2csv-and-csvpy-are-ported-over-a-hand-built-sqlite-engine-and-csvpy-stops-at-the-shell.md) | csvsql and sql2csv run over a hand-built SQLite engine; csvpy stops where the Python shell would start | Accepted | 2026-12-18 |
 | [0154](ADR-0154-gdu-ignore-patterns-are-parsed-as-go-re2-and-translated-to-dotnet.md) | gdu's ignore patterns are parsed as Go RE2 and translated to .NET | Accepted | 2026-12-18 |
 | [0155](ADR-0155-fzf-man-prints-the-manual-page-source-and-never-runs-man.md) | snip fuzzy --man prints fzf's manual page source and never runs man | Accepted | 2026-12-18 |
+| [0149](ADR-0149-gdu-show-symlink-target-keeps-each-listed-links-own-text.md) | gdu's --show-symlink-target keeps each listed link's own text | Accepted | 2026-12-18 |

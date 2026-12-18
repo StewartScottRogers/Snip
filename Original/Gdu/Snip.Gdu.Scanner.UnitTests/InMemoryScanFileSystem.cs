@@ -38,6 +38,8 @@ internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSy
     public ScanEntry? GetLinkTarget(string fullPath) =>
         _links.TryGetValue(fullPath, out string? target) ? GetEntry(target) : null;
 
+    public string? ReadLinkText(string fullPath) => _links.GetValueOrDefault(fullPath);
+
     public IReadOnlyList<ScanEntry> ReadDirectory(string fullPath)
     {
         if (_unreadable.TryGetValue(fullPath, out string? reason))

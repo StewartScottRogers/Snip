@@ -182,6 +182,19 @@ public sealed class GduCommandTests
     }
 
     [TestMethod]
+    public void Run_ShowSymlinkTarget_ListsALinkAsNameArrowAndTarget()
+    {
+        GduTestMachine machine = new();
+        machine.Disk.AddDirectory("/work/v").AddLink("/work/v/up", "../real.txt");
+
+        (int exitCode, string output, string error) = machine.Run("-npa", "--show-symlink-target", "v");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("@      11 B up -> ../real.txt\n", output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
     public void Run_ConfigFileSetsAnOption_ListsWithIt()
     {
         GduTestMachine machine = new();

@@ -27,4 +27,7 @@ public sealed class DiskFile : DiskItem
 
     /// <summary>Gets a value indicating whether it has several hard links, so its size counts once in the tree.</summary>
     public bool IsHardLinked { get; }
+
+    /// <summary>Gets the text a symbolic link below a scanned root holds (gdu's <c>GetSymlinkTarget</c>), or empty for anything else.</summary>
+    public string SymlinkTarget { get; init; } = string.Empty;
 }

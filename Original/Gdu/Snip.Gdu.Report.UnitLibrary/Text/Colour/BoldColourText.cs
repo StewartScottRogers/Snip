@@ -30,5 +30,10 @@ public sealed class BoldColourText
     /// <returns>The painted text.</returns>
     public string Blue(string text) => Paint("\u001b[34;1m", text);
 
+    /// <summary>Paints a symbolic link's name in bold cyan <c>ESC[36;1m</c>, as <c>--show-symlink-target</c> shows it.</summary>
+    /// <param name="text">The text to paint.</param>
+    /// <returns>The painted text.</returns>
+    public string Cyan(string text) => Paint("\u001b[36;1m", text);
+
     private string Paint(string colourStart, string text) => _writesEscapes ? colourStart + text + Reset : text;
 }

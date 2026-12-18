@@ -9,6 +9,9 @@ public sealed record TextListingOptions
     /// <summary>Gets a value indicating whether a directory listing has an item count column (<c>-C</c>).</summary>
     public bool ShowItemCount { get; init; }
 
+    /// <summary>Gets a value indicating whether a symbolic link in a directory listing shows <c>name -> target</c> (<c>--show-symlink-target</c>).</summary>
+    public bool ShowSymlinkTarget { get; init; }
+
     /// <summary>Gets a value indicating whether sizes are raw byte counts without a unit (<c>--no-prefix</c>).</summary>
     public bool NoPrefix { get; init; }
 

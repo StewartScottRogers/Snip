@@ -223,6 +223,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         {
             ShowApparentSize = options.ShowApparentSize,
             ShowItemCount = options.ShowItemCount,
+            ShowSymlinkTarget = options.ShowSymlinkTarget,
             NoPrefix = options.NoPrefix,
             UseSIPrefix = options.Si,
             FixedUnit = options.ShowInKib ? FixedSizeUnit.Kilo : FixedSizeUnit.None,

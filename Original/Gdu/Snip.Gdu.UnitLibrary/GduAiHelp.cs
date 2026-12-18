@@ -22,6 +22,7 @@ internal static class GduAiHelp
         - `--depth <n>`: every item to depth n, by absolute path. `--reverse-sort`: smallest first.
         - `-C`, `--show-item-count`: an item count column. `--si`: decimal prefixes (kB);
           `--no-prefix`: raw byte counts; `-k`, `--show-in-kib`: every size in KiB (kB with `--si`).
+          `--show-symlink-target`: a listed symbolic link as `name -> target`.
         - Environment, read when none of `--si`, `--no-prefix` or `-k` is given: `BLOCK_SIZE` (else
           `BLOCKSIZE`) counts sizes in blocks, rounded up: `1000` or `2k` prints bare counts, a unit
           alone (`k`, `KiB`, `kB` ... `E`, `EB`) prints counts with that unit (`6kB`); `si` turns on
@@ -37,7 +38,7 @@ internal static class GduAiHelp
         - `-h`, `--help`; `-v`, `--version`; `snip disk help [command]`;
           `snip disk completion bash|zsh|fish|powershell [--no-descriptions]`: gdu's completion scripts.
         - Accepted with no effect on the listing, as in gdu: `-c`, `-u`, `-B`, `-M`, `--collapse-path`,
-          `--show-symlink-target`, `--mouse`, `--no-delete` and the other terminal UI options.
+          `--mouse`, `--no-delete` and the other terminal UI options.
 
         Not yet ported (exit 2, "not yet ported from gdu"): the terminal UI (a terminal on standard
         output without `-n`, or `--interactive`), `--web`, `--db`, `--read-from-storage`,
