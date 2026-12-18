@@ -36,3 +36,4 @@ Take EmbeddedSyntaxResources, SyntaxCatalogue and their tests from the stash (in
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 9f08209a 4deda7fa.
 - 2026-12-18: Doing -> Backlog. Shift stopped at 07:14 on Stewart's say-so (no herdr tabs); requeued for Claude sub-agents. No work from the lane was integrated.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 9f08209a 4deda7fa.
