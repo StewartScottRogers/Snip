@@ -35,14 +35,21 @@ internal static class FzfCandidateReader
     private static ReadOnlySpan<byte> TrimCarriageReturn(ReadOnlySpan<byte> record, bool readZero) =>
         !readZero && record.EndsWith("\r"u8) ? record[..^1] : record;
 
-    /// <summary>Drops the header lines, then keeps only the last <paramref name="tail"/> candidates when given.</summary>
+    /// <summary>
+    /// Keeps the last <paramref name="tail"/> records when given, header lines included, as fzf's
+    /// <c>ChunkList.Snapshot</c> does, then drops the header lines. A query drops the records among the first
+    /// <paramref name="headerLines"/> read; an empty query (fzf's <c>PassMerger</c>) drops that many from the first
+    /// record kept, so when <c>--tail</c> drops records the header lines still hide that many candidates.
+    /// </summary>
     /// <param name="records">Every input record.</param>
     /// <param name="headerLines">How many leading records are a header.</param>
-    /// <param name="tail">How many last candidates to keep, or <see langword="null"/> for all.</param>
+    /// <param name="tail">How many last records to keep, or <see langword="null"/> for all.</param>
+    /// <param name="emptyQuery">Whether the query has no term.</param>
     /// <returns>The candidates.</returns>
-    public static IReadOnlyList<byte[]> SelectCandidates(IReadOnlyList<byte[]> records, int headerLines, int? tail)
+    public static IReadOnlyList<byte[]> SelectCandidates(IReadOnlyList<byte[]> records, int headerLines, int? tail, bool emptyQuery)
     {
-        IEnumerable<byte[]> candidates = records.Skip(headerLines);
-        return tail is int count ? [.. candidates.TakeLast(count)] : [.. candidates];
+        int firstKept = tail is int count ? Math.Max(0, records.Count - count) : 0;
+        long skipped = emptyQuery ? (long)firstKept + headerLines : Math.Max(firstKept, headerLines);
+        return [.. records.Skip((int)Math.Min(skipped, int.MaxValue))];
     }
 }

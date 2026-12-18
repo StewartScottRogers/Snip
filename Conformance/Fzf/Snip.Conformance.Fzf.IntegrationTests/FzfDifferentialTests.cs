@@ -24,6 +24,9 @@ public sealed class FzfDifferentialTests
     private static readonly byte[] Candidates =
         Encoding.ASCII.GetBytes("src/main.rs\nsrc/sub/lib.rs\ndocs/readme.md\ndata.json\nMain.go\n");
 
+    // Lines whose --with-nth fields end in blanks, the last line's under a background colour.
+    private static readonly byte[] BlankEndedCandidates = Encoding.ASCII.GetBytes("a b\nab\na \u001b[41m \u001b[0m\n");
+
     // fzf reads candidates from standard input, so the tree it runs in stays empty.
     private static readonly FixtureTreeBuilder EmptyFixture = new();
 
@@ -92,13 +95,30 @@ public sealed class FzfDifferentialTests
         await AssertMatchesFzfAsync(arguments);
 
     [TestMethod]
+    [DataRow("", "--header-lines=1", "--tail=2")]
+    [DataRow("", "--header-lines=1", "--tail=1")]
+    [DataRow("main", "--header-lines=1", "--tail=1")]
+    public async Task HeaderLinesAndTail_AnEmptyQuerySkipsTheHeaderCountFromTheKeptLines_MatchesFzf(string query, params string[] options) =>
+        await AssertMatchesFzfAsync(["-f", query, .. options]);
+
+    [TestMethod]
+    [DataRow("'a\\ ", "--with-nth=1")]
+    [DataRow("'a\\ ", "--with-nth=1..")]
+    [DataRow("'a\\ \\ ", "--with-nth=1..", "--ansi")]
+    public async Task WithNth_MatchesTheFieldsWithoutTheirTrailingWhiteSpace_MatchesFzf(string query, params string[] options) =>
+        await AssertMatchesFzfAsync(BlankEndedCandidates, new Dictionary<string, string?>(), ["-f", query, .. options]);
+
+    [TestMethod]
     public async Task DefaultOptsError_NamesTheVariable_MatchesFzf() =>
         await AssertMatchesFzfAsync(new Dictionary<string, string?> { ["FZF_DEFAULT_OPTS"] = "--nope" }, "-f", "rs");
 
     private Task AssertMatchesFzfAsync(params string[] arguments) =>
         AssertMatchesFzfAsync(new Dictionary<string, string?>(), arguments);
 
-    private async Task AssertMatchesFzfAsync(Dictionary<string, string?> environmentOverrides, params string[] arguments)
+    private Task AssertMatchesFzfAsync(Dictionary<string, string?> environmentOverrides, params string[] arguments) =>
+        AssertMatchesFzfAsync(Candidates, environmentOverrides, arguments);
+
+    private async Task AssertMatchesFzfAsync(byte[] standardInput, Dictionary<string, string?> environmentOverrides, string[] arguments)
     {
         string? fzf = UpstreamEnvironment.Find("fzf", System.Environment.GetEnvironmentVariable);
         if (fzf is null)
@@ -115,7 +135,7 @@ public sealed class FzfDifferentialTests
         DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-fzf-");
         try
         {
-            DifferentialCase differentialCase = new(["fuzzy"], arguments) { StandardInput = Candidates, Environment = environment };
+            DifferentialCase differentialCase = new(["fuzzy"], arguments) { StandardInput = standardInput, Environment = environment };
             DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), fzf, SnipExecutablePath)
                 .RunAsync(differentialCase, EmptyFixture, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
             Assert.IsTrue(outcome.IsMatch, $"fzf {string.Join(' ', arguments)}{System.Environment.NewLine}{outcome.DifferenceReport}");
