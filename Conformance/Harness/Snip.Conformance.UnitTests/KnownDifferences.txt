@@ -1,3 +1,5 @@
 find: RegexParseError.ShorthandClassInCharacterGroup, MalformedUnicodePropertyEscape and Unknown - no pattern found that raises them in both engines; snip prints [fd error]: and .NET's message (ADR-0029)
 find: [a&&b], [a--b], [a~~b] and a negated class nested in a negated class - fd accepts them, snip does not yet translate them and prints [fd error]: and why (ADR-0031)
 view: --list-languages prints 172 of bat 0.27.0's 188 lines - the 16 syntaxes with no licence (ARM Assembly, FSharp, Fortran, INI, Jinja2, LESS, Racket, TodoTxt, Verilog, ssh-config and the in-tree conversions of them) are not bundled, and SystemVerilog keeps the v extension bat lists under Verilog (ADR-0044, BL-111)
+disk: -I with a pattern RE2 rejects - snip prints .NET's regular expression error text, gdu prints RE2's (BL-130)
+disk: -A (--show-annexed-size) - not yet ported, snip answers exit 2 through NotYetPorted.Report (ADR-0132, BL-282)
