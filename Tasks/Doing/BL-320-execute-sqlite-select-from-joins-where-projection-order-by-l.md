@@ -37,3 +37,4 @@ BCL survey: System.Text, System.Globalization, System.Collections.Generic cover 
 ## Log
 
 - 2026-12-18: Created (BL-158).
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 7409b587 3a9ae3d0 c2b976e7 f8e0fa2e.
