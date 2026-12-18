@@ -1,4 +1,4 @@
-# ADR-0124: Miller's reshape verbs parse in two steps and keep one field per name
+# ADR-0126: Miller's reshape verbs parse in two steps and keep one field per name
 
 - Status: Accepted
 - Date: 2026-12-18

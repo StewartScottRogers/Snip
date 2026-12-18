@@ -23,7 +23,7 @@ public sealed class NestExplodePairsAcrossFieldsTransformerTests
     public void TransformRecord_PiecesSharingAName_KeepsOneFieldOfIt()
     {
         // mlr 6.24.0 gives x=a,x=b,x=c,y=d: Go's record keeps three fields named x. A Miller record here
-        // holds one field per name, so the last piece wins in the first one's place (ADR-0124).
+        // holds one field per name, so the last piece wins in the first one's place (ADR-0126).
         IReadOnlyList<MillerMap> records = VerbHarness.Run("nest -e -p -F --nested-ps = -f x", "x=a;b;c,y=d");
 
         Assert.AreEqual("x=c,y=d", DkvpText.Write(records));

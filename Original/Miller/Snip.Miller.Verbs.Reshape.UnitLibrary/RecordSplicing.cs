@@ -5,7 +5,7 @@ namespace Snip.Miller.Verbs.Reshape;
 /// <summary>
 /// Puts fields where another field stood, as Go's <c>PutReferenceAfter</c> and <c>Unlink</c> do in
 /// <c>nest</c>. A new field whose name the record already has does not make a second field of that
-/// name: a Miller record holds one field per name, where Go's linked list can hold two (ADR-0124).
+/// name: a Miller record holds one field per name, where Go's linked list can hold two (ADR-0126).
 /// </summary>
 internal static class RecordSplicing
 {

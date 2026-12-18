@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-178]
-touches: [Original/Miller/Snip.Miller.Verbs.Reshape.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Reshape.UnitTests, Original/Miller/Snip.Miller.Records.UnitLibrary/RecordContext.cs, Original/Miller/Snip.Miller.Records.UnitTests/RecordContextTests.cs, Documentation/Planning/Decisions/ADR-0124-miller-reshape-verbs-contract-and-known-differences.md, Documentation/Planning/Decisions/README.md]
+touches: [Original/Miller/Snip.Miller.Verbs.Reshape.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Reshape.UnitTests, Original/Miller/Snip.Miller.Records.UnitLibrary/RecordContext.cs, Original/Miller/Snip.Miller.Records.UnitTests/RecordContextTests.cs, Documentation/Planning/Decisions/ADR-0126-miller-reshape-verbs-contract-and-known-differences.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-17
 completed: 2026-12-18
@@ -29,7 +29,7 @@ Miller is BSD-2-Clause (Documentation/Product/Upstreams/Miller.md, BL-027), so i
 ## Notes
 
 - 2026-12-18: touches widened from the two Reshape projects to add `RecordContext.HeaderFieldNames` (Records; no task in Doing touches it), which `unsparsify --from-header`/`--only-header` read as Go reads `context.HeaderFieldNames`, and the ADR recording the verbs' contract and known differences.
-- 2026-12-18: Translated from Miller v6.24.0 `pkg/transformers` (BSD-2-Clause). `ReshapeVerbCatalogue` lists one entry per verb (name, measured `--help`, parser); `VerbParseResult.Construct` is the second pass and throws `VerbConstructionException` on a bad regex (ADR-0124). 77 fixture rows (records, and `typeof` types for the 72 DKVP ones) and 54 error rows measured on mlr 6.24.0 and pinned; `reshape -S -n` ports natsort and Go's `sort.SliceStable` (pinned on 45- and 23-key fixtures). Known differences in ADR-0124: duplicate field names from `nest`, Go's panics on `sec2gmt ''` and `-r '"i'`, extreme `sec2gmt` times. For BL-176: fill `RecordContext.HeaderFieldNames` in the readers and `VerbConstructionOptions.InferType` from `-S`/`-A`/`-O`.
+- 2026-12-18: Translated from Miller v6.24.0 `pkg/transformers` (BSD-2-Clause). `ReshapeVerbCatalogue` lists one entry per verb (name, measured `--help`, parser); `VerbParseResult.Construct` is the second pass and throws `VerbConstructionException` on a bad regex (ADR-0126). 77 fixture rows (records, and `typeof` types for the 72 DKVP ones) and 54 error rows measured on mlr 6.24.0 and pinned; `reshape -S -n` ports natsort and Go's `sort.SliceStable` (pinned on 45- and 23-key fixtures). Known differences in ADR-0126: duplicate field names from `nest`, Go's panics on `sec2gmt ''` and `-r '"i'`, extreme `sec2gmt` times. For BL-176: fill `RecordContext.HeaderFieldNames` in the readers and `VerbConstructionOptions.InferType` from `-S`/`-A`/`-O`.
 
 ## Log
 
