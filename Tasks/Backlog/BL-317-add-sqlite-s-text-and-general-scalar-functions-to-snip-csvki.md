@@ -32,6 +32,8 @@ Source: sqlite.org lang_corefunc. Each file registers itself through the registr
 
 BCL survey: System.Text, System.Globalization, System.Collections.Generic cover it; no SQL package exists or may be added, so behaviour is hand-built from sqlite.org's documentation.
 
+sign() was delivered by BL-318 (Functions/Numeric/SignFunction.cs, registered); do not register it again here, as SqlFunctionRegistry throws on a duplicate name and count.
+
 ## Log
 
 - 2026-12-18: Created (BL-158).
