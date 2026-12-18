@@ -41,11 +41,11 @@ internal static class DotFunction
             return MillerValue.Error;
         }
 
-        if (left.Kind == MillerValueKind.Bytes || right.Kind == MillerValueKind.Bytes)
-        {
-            return JoinBytes(left, right);
-        }
+        return left.Kind == MillerValueKind.Bytes || right.Kind == MillerValueKind.Bytes ? JoinBytes(left, right) : JoinTexts(left, right);
+    }
 
+    private static MillerValue JoinTexts(MillerValue left, MillerValue right)
+    {
         if (IsNothing(right))
         {
             return KeepTextOf(left, right);
