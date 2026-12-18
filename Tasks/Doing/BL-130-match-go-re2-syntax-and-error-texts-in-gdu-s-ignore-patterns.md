@@ -31,3 +31,4 @@ BL-084 compiles the patterns with .NET's `Regex` (`IgnoredDirectoryPatternFilter
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 94e02a09 d0143866 b6b5ead5.
