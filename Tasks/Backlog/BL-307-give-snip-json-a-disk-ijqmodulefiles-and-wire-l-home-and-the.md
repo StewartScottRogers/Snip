@@ -31,3 +31,4 @@ BL-215 (ADR-0146) put jq's linker in `Snip.Jq.Evaluator/Modules` behind `IJqModu
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-18: BL-221 wired the disk IJqModuleFiles (JqDiskFiles), -L through jq_realpath, HOME/USERPROFILE/HOMEDRIVE+HOMEPATH and the program and jq origins into JqModuleSettings, with unit tests; what is left here is the two differential tests against the pinned jq.
