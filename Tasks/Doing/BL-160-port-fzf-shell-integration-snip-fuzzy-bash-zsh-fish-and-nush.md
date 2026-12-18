@@ -31,3 +31,4 @@ BL-079 wired filter mode; these answer through NotYetPorted (FzfFilterMode.Handl
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: fd1ab1bd d5ca1158 a0de1409.
