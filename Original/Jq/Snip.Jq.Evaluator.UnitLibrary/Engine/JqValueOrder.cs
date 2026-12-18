@@ -44,12 +44,23 @@ internal static class JqValueOrder
 
     private static int CompareSameKind(JqValue left, JqValue right) => left switch
     {
-        JqNumber a => a.Value.CompareTo(((JqNumber)right).Value),
+        JqNumber a => CompareNumbers(a.Value, ((JqNumber)right).Value),
         JqString a => CompareStrings(a.Value, ((JqString)right).Value),
         JqArray a => CompareLists(a.Elements, ((JqArray)right).Elements),
         JqObject a => CompareObjects(a, (JqObject)right),
         _ => 0,
     };
+
+    // jq-1.8.2 orders not-a-number as null when it meets a number, so NaN on the left sorts first and is never equal.
+    private static int CompareNumbers(double left, double right)
+    {
+        if (double.IsNaN(left))
+        {
+            return -1;
+        }
+
+        return double.IsNaN(right) ? 1 : left.CompareTo(right);
+    }
 
     private static int CompareStrings(string left, string right)
     {

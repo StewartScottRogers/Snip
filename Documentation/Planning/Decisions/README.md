@@ -141,3 +141,4 @@ as one line.
 | [0125](ADR-0125-miller-formats-are-chosen-by-name-from-two-catalogues.md) | Miller's readers and writers are chosen by format name from two catalogues | Accepted | 2026-12-18 |
 | [0126](ADR-0126-miller-reshape-verbs-contract-and-known-differences.md) | Miller's reshape verbs parse in two steps and keep one field per name | Accepted | 2026-12-18 |
 | [0130](ADR-0130-miller-mlrrc-information-flags-stop-the-run-and-verbs-stop-at-double-dash.md) | Miller's .mlrrc information flags stop the run, and every verb stops its flags at `--` | Accepted | 2026-12-18 |
+| [0131](ADR-0131-jq-core-builtins-reach-the-host-through-a-process-host-and-halt-by-exception.md) | jq's core builtins reach the host through a process host, and halt by exception | Accepted | 2026-12-18 |

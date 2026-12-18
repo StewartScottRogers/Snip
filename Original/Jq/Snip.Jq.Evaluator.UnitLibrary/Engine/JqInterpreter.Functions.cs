@@ -1,4 +1,5 @@
 using Snip.Jq.Evaluator.Catalogue;
+using Snip.Jq.Evaluator.Core;
 using Snip.Jq.Json.Values;
 using Snip.Jq.Parser.Syntax;
 
@@ -19,6 +20,8 @@ internal sealed partial class JqInterpreter
         [("inputs", 0)] = (interpreter, _, _, _) => interpreter.ReadInputs(),
         [("path", 1)] = (interpreter, call, input, scope) => interpreter.paths.EvaluatePath(call.Arguments[0], input, scope),
         [("getpath", 1)] = (interpreter, call, input, scope) => interpreter.paths.EvaluateGetPath(call.Arguments[0], input, scope),
+        [("range", 2)] = (interpreter, call, input, scope) => interpreter.EvaluateRange(call, input, scope),
+        [("debug", 1)] = (interpreter, call, input, scope) => interpreter.DebugEach(call.Arguments[0], input, scope),
     };
 
     /// <summary>
@@ -92,6 +95,25 @@ internal sealed partial class JqInterpreter
             ? Evaluate(arguments[index], input, callerScope).Select(value => scope.WithVariable(parameter.Name, value))
             : [scope];
         return bound.SelectMany(next => BindValueParameters(closure, arguments, index + 1, input, callerScope, next));
+    }
+
+    // builtin.c's bytecoded range/2: for each start (outer), each end, then start, start + 1, ... while below end.
+    private IEnumerable<JqValue> EvaluateRange(JqCall call, JqValue input, JqScope scope)
+    {
+        return Evaluate(call.Arguments[0], input, scope)
+            .SelectMany(start => Evaluate(call.Arguments[1], input, scope).SelectMany(end => JqRange.Count(start, end)));
+    }
+
+    // builtin.jq's `def debug(msgs): (msgs | debug | empty), .;`: every message to debug/0 first, then the input once.
+    private IEnumerable<JqValue> DebugEach(JqNode messages, JqValue input, JqScope scope)
+    {
+        IJqBuiltin debug = catalogue.TryFind("debug", 0, out IJqBuiltin? found) ? found : throw new JqError("debug/0 is not defined");
+        foreach (JqValue message in Evaluate(messages, input, scope))
+        {
+            debug.Invoke(message, []);
+        }
+
+        yield return input;
     }
 
     private JqValue ReadInput()

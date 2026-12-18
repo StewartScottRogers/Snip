@@ -16,7 +16,12 @@ catalogue builtins are registered in. Part of the jq port behind `snip json`.
   `path/1` and `getpath/1` intrinsics. Path mode follows calls into jq-defined functions only, so a
   builtin that must yield paths (select, recurse, first, limit, paths...) has to be a jq definition
   in `Prelude/`, not an `IJqBuiltin` (`path(last(.[]))` is an invalid path in jq-1.8.2 too).
-- C builtins go in `Core/` (BL-240), builtin.jq in `Prelude/` (BL-241), each with tests in the same
-  folder of the test project.
+- `Core/` (BL-240, ADR-0131): jq's C builtins, one `IJqBuiltin` per file, added by
+  `JqCoreBuiltins.Register(catalogue, host)`. `IJqProcessHost` gives `env`, `input_filename`,
+  `input_line_number` and the `debug`/`stderr` sinks; `JqMessageText` renders their stderr bytes;
+  `halt`/`halt_error` throw `JqHalt` (not a `JqError`, so `try` misses it). `JqSorting` is jv_sort,
+  jv_group, jv_unique and minmax_by as stable merge sorts. `range/2` (`Core/JqRange`) and `debug/1`
+  are engine intrinsics, since they are generators. NaN orders as jq's does (`JqValueOrder`).
+- builtin.jq goes in `Prelude/` (BL-241). Tests sit in the same folder of the test project.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
