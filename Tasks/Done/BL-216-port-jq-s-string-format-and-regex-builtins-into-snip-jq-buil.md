@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-243, BL-239, BL-240, BL-241, BL-242]
-touches: [Original/Jq/Snip.Jq.Builtins.Strings.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Strings.UnitTests, Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Prelude/JqPrelude.cs, Documentation/Planning/Decisions/ADR-0144-jq-regexes-translate-oniguruma-perl-ng-into-dotnet.md, Documentation/Planning/Decisions/README.md]
+touches: [Original/Jq/Snip.Jq.Builtins.Strings.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Strings.UnitTests, Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Prelude/JqPrelude.cs, Documentation/Planning/Decisions/ADR-0147-jq-regexes-translate-oniguruma-perl-ng-into-dotnet.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-17
 completed: 2026-12-18
@@ -29,9 +29,9 @@ Filed by BL-026. Regex: translate Oniguruma syntax and flags (g i x n s l p) to 
 ## Notes
 
 - C builtins here, one file each, registered by `JqStringBuiltins.Register`: startswith, endswith, split/1, trim, ltrim, rtrim, format/1 (behind @text @json @csv @tsv @html @uri @urid @sh @base64 @base64d) and _match_impl/3.
-- builtin.jq's definitions over them (join, ltrimstr, rtrimstr, trimstr, match, test, capture, scan, splits, split/2, sub, gsub, ascii_downcase, ascii_upcase) were added additively, in builtin.jq's order, to `Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Prelude/JqPrelude.cs` (BL-300, which owned Prelude, was Done). Touches widened to that file, ADR-0144 and the ADR index.
+- builtin.jq's definitions over them (join, ltrimstr, rtrimstr, trimstr, match, test, capture, scan, splits, split/2, sub, gsub, ascii_downcase, ascii_upcase) were added additively, in builtin.jq's order, to `Original/Jq/Snip.Jq.Evaluator.UnitLibrary/Prelude/JqPrelude.cs` (BL-300, which owned Prelude, was Done). Touches widened to that file, ADR-0147 and the ADR index.
 - jq-1.8.2 has no @base32 or @base32d: the tests pin its "base32 is not a valid format" error. tojson, fromjson, tostring, explode and implode are BL-240's and tested there.
-- Regexes: Oniguruma Perl_NG translated into .NET; flags g i x n s l p each have a measured test; every known difference is in ADR-0144.
+- Regexes: Oniguruma Perl_NG translated into .NET; flags g i x n s l p each have a measured test; every known difference is in ADR-0147.
 
 ## Log
 

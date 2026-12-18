@@ -8,7 +8,7 @@ namespace Snip.Jq.Builtins.Strings;
 /// jq's <c>_match_impl(re; modifiers; test)</c> (<c>f_match</c>), behind builtin.jq's <c>match</c>, <c>test</c>,
 /// <c>capture</c>, <c>scan</c>, <c>splits</c>, <c>split/2</c>, <c>sub</c> and <c>gsub</c>: with test true, whether
 /// the regex matches the input string; otherwise the array of match objects. jq compiles the regex with Oniguruma;
-/// snip translates it to .NET (ADR-0144).
+/// snip translates it to .NET (ADR-0147).
 /// </summary>
 internal sealed class JqMatchImplBuiltin : IJqBuiltin
 {

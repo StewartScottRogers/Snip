@@ -4,7 +4,7 @@ namespace Snip.Jq.Builtins.Strings.Oniguruma;
 /// Oniguruma's character property names (<c>\p{Lu}</c>, <c>\p{^Alpha}</c>) and POSIX bracket names
 /// (<c>[:alpha:]</c>) as .NET class text. Names are matched as Oniguruma matches them: case, spaces, underscores and
 /// hyphens ignored. The POSIX-like names are approximated by Unicode general categories; script names
-/// (<c>\p{Greek}</c>) have no .NET counterpart and are refused (ADR-0144).
+/// (<c>\p{Greek}</c>) have no .NET counterpart and are refused (ADR-0147).
 /// </summary>
 internal static class JqPatternProperties
 {

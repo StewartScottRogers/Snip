@@ -14,7 +14,7 @@ Part of the jq port behind `snip json`.
   pattern into .NET (`JqPatternReader`/`JqPatternWriter` and the Escapes, Classes, Groups, Quantifiers
   and Properties parts), `JqCompiledRegex` caches it, `JqRegexSearch` is f_match's search loop
   (including empty matches inside a character's UTF-8 bytes) and `JqMatchObjects` builds jq's match
-  objects. ADR-0144 records the translation and every known difference; a new one gets a test and a
+  objects. ADR-0147 records the translation and every known difference; a new one gets a test and a
   line there.
 - Tests run whole programs through `StringsProgramRunner` (core + string builtins); every expected
   answer was measured with the pinned jq-1.8.2 binary.

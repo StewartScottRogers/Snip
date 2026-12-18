@@ -4,7 +4,7 @@ namespace Snip.Jq.Builtins.Strings.Oniguruma;
 
 /// <summary>
 /// An Oniguruma pattern, in the Perl_NG syntax jq-1.8.2 compiles regexes with, translated into a .NET pattern whose
-/// capturing groups are numbered as Oniguruma numbers them (ADR-0144).
+/// capturing groups are numbered as Oniguruma numbers them (ADR-0147).
 /// </summary>
 /// <param name="Pattern">The .NET pattern.</param>
 /// <param name="GroupNames">Each capturing group's name, or null when unnamed, group 1 first.</param>

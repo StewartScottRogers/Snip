@@ -1,4 +1,4 @@
-# ADR-0144: jq's regexes translate Oniguruma's Perl_NG syntax into .NET
+# ADR-0147: jq's regexes translate Oniguruma's Perl_NG syntax into .NET
 
 - Status: Accepted
 - Date: 2026-12-18

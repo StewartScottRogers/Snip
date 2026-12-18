@@ -2,7 +2,7 @@ namespace Snip.Jq.Builtins.Strings.UnitTests.Oniguruma;
 
 /// <summary>
 /// Patterns Oniguruma refuses, with jq-1.8.2's measured <c>Regex failure</c> message, and the few constructs snip
-/// cannot translate (ADR-0144), which it refuses with a message naming itself.
+/// cannot translate (ADR-0147), which it refuses with a message naming itself.
 /// </summary>
 [TestClass]
 public sealed class JqRegexFailureTests

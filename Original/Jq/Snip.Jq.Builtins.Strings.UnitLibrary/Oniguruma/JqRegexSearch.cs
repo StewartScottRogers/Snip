@@ -7,7 +7,7 @@ namespace Snip.Jq.Builtins.Strings.Oniguruma;
 /// jq-1.8.2's <c>f_match</c> search loop over a string: the first match, or with <c>g</c> every match, each search
 /// starting where the last match ended and, after an empty match, one UTF-8 byte further on. That byte can be inside
 /// a character, where Oniguruma finds empty matches too; snip probes those positions with the character's remaining
-/// bytes standing as characters U+0080 to U+00BF (ADR-0144). With <c>n</c> an empty match does not count, and with
+/// bytes standing as characters U+0080 to U+00BF (ADR-0147). With <c>n</c> an empty match does not count, and with
 /// <c>l</c> the longest match from any later position wins.
 /// </summary>
 /// <param name="regex">The compiled pattern.</param>
