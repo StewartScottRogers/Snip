@@ -1,8 +1,8 @@
 # Snip.Csvkit.Sql.UnitLibrary
 
 A hand-built subset of SQLite's SQL, the in-memory engine behind `snip csv csvsql --query` and `snip csv sql2csv`
-(ADR-0153). Part of the csvkit port behind `snip csv`; serves csvkit only (ADR-0004). Today it holds its first stage,
-the lexer: `SqlLexer.Tokenize(sql)`, or `new SqlLexer(sql).Next()` one token at a time.
+(ADR-0153). Part of the csvkit port behind `snip csv`; serves csvkit only (ADR-0004). Today it holds the lexer,
+`SqlLexer.Tokenize(sql)`; the value model, `Storage` (`SqlValue`, affinity, comparison, collation); and the function registry.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -25,7 +25,7 @@ sqlite.org's archive of that release (`sqlite.org/2025/sqlite-doc-3500400.zip`),
 SQLite and its documentation are in the public domain (sqlite.org/copyright.html). Only the documentation is read:
 **no SQLite source is read** for this library, so nothing here is a translation of SQLite's code. No SQLite binary is
 pinned. Where the documentation is silent (error message text, the extent of an unrecognized token), the behaviour was
-observed from a sqlite3 3.53.2 command-line shell, whose tokenizer agrees with the 3.50.4 pages, and each such test says
+observed from a sqlite3 shell (3.53.2 for the lexer, whose tokenizer agrees with the 3.50.4 pages; 3.50.4 itself for Storage), and each such test says
 "observed". Errors carry SQLite's own text in a `SqlException` (`unrecognized token: "@"`).
 
 ## Layout: one folder per stage
@@ -38,9 +38,9 @@ folders in `Snip.Csvkit.Sql.UnitTests`. `SqlException` sits at the root, shared 
 | `Lexing` | SQL text to tokens (present) |
 | `Ast` | the syntax tree's node types |
 | `Parsing` | tokens to the syntax tree |
-| `Storage` | in-memory tables, rows and indexes |
-| `Evaluation` | expressions, type affinity, comparison and collation |
-| `Functions` | scalar, aggregate and date/time functions, one per file |
+| `Storage` | values, type affinity, comparison and collation (present); in-memory tables, rows and indexes |
+| `Evaluation` | expressions |
+| `Functions` | scalar, aggregate and date/time functions, one per file; `Registry` (present) finds them |
 | `Execution` | running statements |
 | `Session` | a connection: statements in order, transactions |
 
@@ -57,3 +57,21 @@ folders in `Snip.Csvkit.Sql.UnitTests`. `SqlException` sits at the root, shared 
   number unrecognized (`1__0`, `1_`); a BLOB without an even count of hexadecimal digits runs to its closing quote.
 - The lexer is purely lexical: whether an integer fits 64 bits, `?NNN` is in range, a hexadecimal literal is too big
   (`hex literal too big: 0x...`) or `#1` is allowed are the parser's and evaluator's questions.
+
+## Storage (datatype3.html)
+
+Behaviour the page leaves open is observed from the sqlite3 **3.50.4** shell (sqlite.org/2025/sqlite-tools-win-x64-3500400.zip,
+run from a scratch folder, never pinned or committed); tests say "observed".
+- `SqlValue`: NULL, INTEGER (`long`), REAL (`double`; a NaN is NULL), TEXT, BLOB. `SqlTypeAffinity.OfDeclaredType` is
+  section 3.1's five rules; `SqlAffinity.None` is an expression's "no affinity".
+- `SqlAffinityConversion.Apply` stores a value as a column of an affinity would. Well-formed numeric text (`SqlNumericText`):
+  sign, digits, fraction, exponent, white space around (VT included); no hex, no `_`. A whole REAL becomes INTEGER only
+  strictly inside (-2^63, 2^63). REAL to TEXT (`SqlRealText`) is 15 significant digits: `1.0e+15`, `1.0e-05`, `Inf`.
+- `SqlComparisonAffinity.ToApply` is section 4.2; `SqlValueComparer` is section 4.1's order (NULLs equal each other) with
+  exact INTEGER-to-REAL comparison. Collations compare UTF-8 bytes: BINARY (memcmp, then length), NOCASE (ASCII fold,
+  stops at a shared U+0000, then length), RTRIM (trailing U+0020 only). `SqlCollations.Find` throws
+  `no such collation sequence: <name as written>`.
+
+## Functions/Registry (ADR-0160)
+
+One function per file; it adds itself to `SqlFunctionRegistry.BuiltIn` from a `[ModuleInitializer]` method. No list.

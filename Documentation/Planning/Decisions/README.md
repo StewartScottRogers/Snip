@@ -168,3 +168,4 @@ as one line.
 | [0157](ADR-0157-csvsql-create-table-dialects-register-as-parts-of-one-partial-registry.md) | csvsql's CREATE TABLE dialects register themselves as parts of one partial registry | Accepted | 2026-12-18 |
 | [0158](ADR-0158-fzf-shell-integration-options-print-fzfs-scripts-verbatim.md) | snip fuzzy --bash, --zsh, --fish and --nushell print fzf's scripts verbatim | Accepted | 2026-12-18 |
 | [0159](ADR-0159-eza-symbolic-link-targets-are-split-and-painted-as-measured.md) | eza's symbolic link targets are split and painted as measured | Accepted | 2026-12-18 |
+| [0160](ADR-0160-csvkit-sql-functions-register-themselves-from-module-initializers.md) | Snip.Csvkit.Sql's functions register themselves from module initializers | Accepted | 2026-12-18 |
