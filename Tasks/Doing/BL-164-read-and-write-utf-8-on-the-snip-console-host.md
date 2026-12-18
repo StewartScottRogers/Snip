@@ -31,3 +31,4 @@ Found in BL-079: Program.cs passes System.Console.In/Out/Error, which on Windows
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 1707f0af 1246063e e73ab353.
