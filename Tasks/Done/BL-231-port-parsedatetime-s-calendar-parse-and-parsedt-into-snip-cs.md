@@ -8,7 +8,7 @@ depends-on: [BL-202, BL-226, BL-227, BL-228, BL-229, BL-230]
 touches: [Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Calendar/ParseDateTimeCalendarParse.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/ParseDateTime/Calendar/ParseDateTimeCalendarParseTests.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Types/ParseDateTime/Calendar/ParseDateTimeCalendarModifiers.cs, Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Types/ParseDateTime/Calendar/ParseDateTimeCalendarModifiersTests.cs]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-18
 ---
 # BL-231 — Port parsedatetime's Calendar.parse and parseDT into Snip.Csvkit.Agate
 
@@ -22,9 +22,9 @@ Ports Calendar.parse (1778-1869) and parseDT (1730-1777) into Calendar/ParseDate
 
 ## Acceptance criteria
 
-- [ ] Unit tests pin parseDT's value and context for numeric dates (2015-01-01, 1/1/2015, 01/01/15), month-name dates (Jan 1 2015, 1 January 2015), times (12:30, 3pm, 12:30:45), date and time together, a relative phrase (tomorrow, 3 days ago) and text it does not parse, each citing its source line.
-- [ ] ParseDateTimeCalendar.NestedParse (ADR-0118) calls the ported parse instead of raising NotImplementedError, and unit tests pin 3 days ago, next noon and eod friday through the real parse.
-- [ ] Snip.Csvkit.Agate.UnitLibrary meets the coverage and complexity gates.
+- [x] Unit tests pin parseDT's value and context for numeric dates (2015-01-01, 1/1/2015, 01/01/15), month-name dates (Jan 1 2015, 1 January 2015), times (12:30, 3pm, 12:30:45), date and time together, a relative phrase (tomorrow, 3 days ago) and text it does not parse, each citing its source line.
+- [x] ParseDateTimeCalendar.NestedParse (ADR-0118) calls the ported parse instead of raising NotImplementedError, and unit tests pin 3 days ago, next noon and eod friday through the real parse.
+- [x] Snip.Csvkit.Agate.UnitLibrary meets the coverage and complexity gates.
 
 ## Notes
 
@@ -36,3 +36,4 @@ Ports Calendar.parse (1778-1869) and parseDT (1730-1777) into Calendar/ParseDate
 - 2026-12-18: Backlog -> Doing. Criteria at claim: dd1f612a 4604d8df abfc4037.
 - 2026-12-18: Doing -> Backlog. Shift stopped at 07:14 on Stewart's say-so (no herdr tabs); requeued for Claude sub-agents. No work from the lane was integrated.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: dd1f612a 4604d8df abfc4037.
+- 2026-12-18: Doing -> Done. Calendar.parse and parseDT parse dates, times, relative phrases and modifiers through the real nested parse
