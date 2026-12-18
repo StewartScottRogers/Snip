@@ -22,7 +22,7 @@ so every pinned output is a unit test that cites the source line.
   `main` reads (`-y -1` is no limit; the `get_column_types` arguments).
 - Reading (`from_csv`), `order_by` (nulls last; a NaN ordered against a number raises `InvalidOperation`;
   a naive and an aware datetime raise `TypeError`; strings compare by code point), `to_csv` and the
-  warnings are `Snip.Csvkit.Agate.UnitLibrary/Table` (ADR-0147).
+  warnings are `Snip.Csvkit.Agate.UnitLibrary/Table` (ADR-0151).
 
 ## Kept on purpose
 

@@ -26,7 +26,7 @@ csvkit binary runs in a lane, so every pinned output is a unit test that cites t
   empty path; once its table is read it is closed, so a second `-` fails as CPython does (`peek of closed
   file`, or `I/O operation on closed file.`).
 - `CsvjoinJoiner`: the join order. Reading, `join`, `to_csv` and the warnings are
-  `Snip.Csvkit.Agate.UnitLibrary/Table` (ADR-0147).
+  `Snip.Csvkit.Agate.UnitLibrary/Table` (ADR-0151).
 
 ## Kept on purpose
 

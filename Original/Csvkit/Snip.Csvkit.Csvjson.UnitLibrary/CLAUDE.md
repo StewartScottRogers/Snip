@@ -21,7 +21,7 @@ csvkit binary and no Python run in a lane, so every pinned output is a unit test
   CSV reader; everything else goes through an agate table.
 - `Table/`: `AgateTableJson` (`Table.to_json`, keyed and newline-delimited). Reading the table
   (`from_csv`, names, inference unless `-I`, casting) and agate's warnings are
-  `Snip.Csvkit.Agate.UnitLibrary/Table` (ADR-0147).
+  `Snip.Csvkit.Agate.UnitLibrary/Table` (ADR-0151).
 - `Geo/`: `GeoJsonGenerator` (csvjson's GeoJSON, plain and `--stream`) and `GeoJsonBounds` (`--no-bbox`
   off). `--geometry` values go through `Json/PythonJsonDecoder` (`json.loads`).
 - `Json/`: `json.loads` and `json.dump(ensure_ascii=False, default=default_str_decimal)`, with CPython's
@@ -39,6 +39,6 @@ csvkit binary and no Python run in a lane, so every pinned output is a unit test
 - A warning is printed as `agate/<file>.py:<line>: <Category>: <message>` and its source line. The
   install path before `agate/` cannot be measured, so it is left out.
 - Standard input after `-K` is sniffed from the bytes after the 8,192-byte chunks the skipped lines took
-  (ADR-0147).
+  (ADR-0151).
 - `RecursionError` texts (deep `--geometry` JSON, a string as coordinates) follow CPython 3.14's source;
   a too-large `--indent` raises `MemoryError` where `' ' * n` would not fit in a .NET string.

@@ -24,14 +24,14 @@ cases are among them).
 - `CsvlookArguments`: the parser (no `override_flags`) and the one `argparser.error` text.
 - `CsvlookTool`: `run` and `main`: BOM, the terminal check, the types (`CsvkitColumnTypes`), the table and the print.
 - Reading (`from_csv` with `row_limit` and `line_numbers`), `print_table` and Babel's `format_decimal`
-  are `Snip.Csvkit.Agate.UnitLibrary/Table` (ADR-0147).
+  are `Snip.Csvkit.Agate.UnitLibrary/Table` (ADR-0151).
 
 ## Kept on purpose (ADR-0140)
 
 - Warnings are written as CPython writes them, with agate's module path relative to its install folder.
 - With `-K`, standard input's sniff sample starts after the 8,192-byte chunks the skipped lines took.
 - Numbers print with `en_US` symbols; `-L` with another locale fails until BL-208 ports it.
-- A `-u 2` float is typed and cast as agate takes a float: only `Number` and `Text` accept it (ADR-0147).
+- A `-u 2` float is typed and cast as agate takes a float: only `Number` and `Text` accept it (ADR-0151).
 - Upstream quirks are kept: `--max-rows` limits reading, so the row of ellipses never appears; a negative
   `--max-precision` raises `IndexError` in Babel; a value quantize cannot hold in 28 digits raises
   `InvalidOperation`; a negative `--max-columns` slices names from the end and breaks every row at once.

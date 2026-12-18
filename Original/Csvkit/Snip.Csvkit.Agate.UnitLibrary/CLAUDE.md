@@ -4,7 +4,7 @@ agate 1.14.2 and the CPython 3.14 modules under it, ported for the csvkit tools 
 `Csv/` holds agate's `csv_py3.py` (reader, writer, sniffer, line numbers, field size limit) over
 CPython's `csv` module (`Modules/_csv.c`, `Lib/csv.py`), and its `DictWriter`. `Types/` holds the data
 types and type inference (BL-141). `Table/` holds agate's `Table`, shared by every csvkit tool (BL-286,
-ADR-0147): `from_csv` (`AgateCsvTableReader` over `AgateCsvInput`, the file object it reads), `__init__`,
+ADR-0151): `from_csv` (`AgateCsvTableReader` over `AgateCsvInput`, the file object it reads), `__init__`,
 `_fork` and `to_csv` (`AgateTable`), `deduplicate` and `letter_name` (`AgateColumnNames`), `cast` of any
 value (`AgateValueCast`), Python's warnings (`AgateWarnings`, `AgateWarningSite`, ADR-0133), `join`
 (`AgateTableJoin`, `PythonEqualityKey`), `order_by` (`AgateTableOrdering`, `AgateSortKeyComparer`,

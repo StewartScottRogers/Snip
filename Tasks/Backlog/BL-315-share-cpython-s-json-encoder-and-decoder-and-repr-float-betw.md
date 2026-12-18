@@ -1,5 +1,5 @@
 ---
-id: BL-305
+id: BL-315
 title: Share CPython's json encoder and decoder and repr(float) between csvjson and in2csv
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-305 — Share CPython's json encoder and decoder and repr(float) between csvjson and in2csv
+# BL-315 — Share CPython's json encoder and decoder and repr(float) between csvjson and in2csv
 
 ## Goal
 
@@ -18,7 +18,7 @@ csvjson and in2csv write and read JSON, and write floats, through one translatio
 
 ## Context
 
-Found by BL-286 (ADR-0147), which moved agate's Table into `Snip.Csvkit.Agate`. Left behind, outside agate's Table: csvjson's `Json/PythonJsonEncoder.cs` and `Json/PythonJsonDecoder.cs` and in2csv's `Json/PythonJsonEncoder.cs` and `Json/PythonJsonDecoder.cs` both translate CPython's `Lib/json` and `Modules/_json.c`; `repr(float)` is translated three times (`Snip.Csvkit.Agate.UnitLibrary/Csv/PythonFloat.cs`, csvjson's `Values/PythonFloat.cs`, in2csv's `Json/PythonFloatRepr.cs`). csvjson's `Table/AgateTableJson.cs` (agate's `to_json`) has one user and could move with the encoder. Decide where the json translation lives (`Snip.Csvkit.Agate` holds CPython's `csv` already) and record it in an ADR.
+Found by BL-286 (ADR-0151), which moved agate's Table into `Snip.Csvkit.Agate`. Left behind, outside agate's Table: csvjson's `Json/PythonJsonEncoder.cs` and `Json/PythonJsonDecoder.cs` and in2csv's `Json/PythonJsonEncoder.cs` and `Json/PythonJsonDecoder.cs` both translate CPython's `Lib/json` and `Modules/_json.c`; `repr(float)` is translated three times (`Snip.Csvkit.Agate.UnitLibrary/Csv/PythonFloat.cs`, csvjson's `Values/PythonFloat.cs`, in2csv's `Json/PythonFloatRepr.cs`). csvjson's `Table/AgateTableJson.cs` (agate's `to_json`) has one user and could move with the encoder. Decide where the json translation lives (`Snip.Csvkit.Agate` holds CPython's `csv` already) and record it in an ADR.
 
 ## Acceptance criteria
 
