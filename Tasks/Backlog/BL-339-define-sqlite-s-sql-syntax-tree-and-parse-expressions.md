@@ -1,17 +1,17 @@
 ---
-id: BL-313
+id: BL-339
 title: Define SQLite's SQL syntax tree and parse expressions
 priority: High
 assignee: Claude
 pipeline: port
-depends-on: [BL-311]
+depends-on: [BL-337]
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Ast, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Ast, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Parsing/Expressions, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Parsing/Expressions]
 model: opus
 requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-313 — Define SQLite's SQL syntax tree and parse expressions
+# BL-339 — Define SQLite's SQL syntax tree and parse expressions
 
 ## Goal
 

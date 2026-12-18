@@ -4,7 +4,7 @@ title: Execute SQLite CREATE, INSERT, UPDATE, DELETE, DROP and transactions
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-315, BL-316, BL-312]
+depends-on: [BL-341, BL-316, BL-338]
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Execution/Statements]
 requirement: none
 created: 2026-12-18

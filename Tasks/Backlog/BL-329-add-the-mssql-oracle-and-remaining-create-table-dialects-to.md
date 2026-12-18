@@ -14,7 +14,7 @@ completed:
 
 ## Goal
 
-Every remaining dialect csvsql's --dialect accepts (the list BL-310 records for the SQLAlchemy release, such as mssql, oracle and any others) has a self-registering file.
+Every remaining dialect csvsql's --dialect accepts (the list BL-336 records for the SQLAlchemy release, such as mssql, oracle and any others) has a self-registering file.
 
 ## Context
 

@@ -4,7 +4,7 @@ title: Evaluate SQL expressions over SqlValue
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-313, BL-312]
+depends-on: [BL-339, BL-338]
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Evaluation, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Evaluation]
 model: opus
 requirement: none

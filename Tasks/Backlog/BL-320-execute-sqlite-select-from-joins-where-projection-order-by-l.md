@@ -4,7 +4,7 @@ title: Execute SQLite SELECT: FROM, joins, WHERE, projection, ORDER BY, LIMIT
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-314, BL-316, BL-312]
+depends-on: [BL-340, BL-316, BL-338]
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Select, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Execution/Select]
 model: opus
 requirement: none

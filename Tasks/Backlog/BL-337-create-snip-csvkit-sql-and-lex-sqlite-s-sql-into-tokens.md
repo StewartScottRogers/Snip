@@ -1,5 +1,5 @@
 ---
-id: BL-311
+id: BL-337
 title: Create Snip.Csvkit.Sql and lex SQLite's SQL into tokens
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-311 — Create Snip.Csvkit.Sql and lex SQLite's SQL into tokens
+# BL-337 — Create Snip.Csvkit.Sql and lex SQLite's SQL into tokens
 
 ## Goal
 

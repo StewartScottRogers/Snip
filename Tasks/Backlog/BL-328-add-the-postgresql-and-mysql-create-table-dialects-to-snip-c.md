@@ -18,7 +18,7 @@ Dialects/Postgresql and Dialects/Mysql each hold one self-registering dialect, s
 
 ## Context
 
-Source: agate-sql 0.7.3 and SQLAlchemy's postgresql and mysql DDL compilers and type compilers at the release BL-310 records (DECIMAL/NUMERIC, VARCHAR, TIMESTAMP, DATE, TIME, INTERVAL versus the mysql fallbacks, BOOLEAN, identifier quoting, backtick quoting, ENGINE clauses if any). Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), ADR-0067 (snip csv <tool>), ADR-0004 (one project per part), ADR-0150 (this design). csvkit, agate and agate-sql are MIT: the port may read and translate their source (Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md). No csvkit binary exists to measure, so output is pinned from source or SQLite's documentation with a unit test citing the source line or page.
+Source: agate-sql 0.7.3 and SQLAlchemy's postgresql and mysql DDL compilers and type compilers at the release BL-336 records (DECIMAL/NUMERIC, VARCHAR, TIMESTAMP, DATE, TIME, INTERVAL versus the mysql fallbacks, BOOLEAN, identifier quoting, backtick quoting, ENGINE clauses if any). Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), ADR-0067 (snip csv <tool>), ADR-0004 (one project per part), ADR-0150 (this design). csvkit, agate and agate-sql are MIT: the port may read and translate their source (Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md). No csvkit binary exists to measure, so output is pinned from source or SQLite's documentation with a unit test citing the source line or page.
 
 ## Acceptance criteria
 

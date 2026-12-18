@@ -4,7 +4,7 @@ title: Add SQLite's date and time functions to Snip.Csvkit.Sql
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-312]
+depends-on: [BL-338]
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Functions/DateTime, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Functions/DateTime]
 requirement: none
 created: 2026-12-18

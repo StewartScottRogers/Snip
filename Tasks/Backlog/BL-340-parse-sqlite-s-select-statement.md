@@ -1,16 +1,16 @@
 ---
-id: BL-314
+id: BL-340
 title: Parse SQLite's SELECT statement
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-313]
+depends-on: [BL-339]
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Parsing/Select, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Parsing/Select]
 requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-314 — Parse SQLite's SELECT statement
+# BL-340 — Parse SQLite's SELECT statement
 
 ## Goal
 
@@ -29,7 +29,7 @@ Source: sqlite.org lang_select and lang_with syntax diagrams. Window functions a
 
 ## Notes
 
-BCL survey: System.Text (StringBuilder, Rune), System.Globalization, System.Collections.Generic and System.Numerics (BigInteger) cover it; no SQL package exists or may be added, so the SQLite dialect behaviour is hand-built from sqlite.org's documentation. Same hand-written parser style as the expression parser (BL-313); reuse its helpers, do not edit its files.
+BCL survey: System.Text (StringBuilder, Rune), System.Globalization, System.Collections.Generic and System.Numerics (BigInteger) cover it; no SQL package exists or may be added, so the SQLite dialect behaviour is hand-built from sqlite.org's documentation. Same hand-written parser style as the expression parser (BL-339); reuse its helpers, do not edit its files.
 
 ## Log
 

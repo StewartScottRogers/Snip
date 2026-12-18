@@ -28,7 +28,7 @@ Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), 
 
 ## Notes
 
-Design in ADR-0150. Filed BL-310 (SQLAlchemy licence), BL-311..BL-326 (Snip.Csvkit.Sql engine and Snip.Csvkit.Sqlite), BL-327..BL-330 (Snip.Csvkit.Agatesql), BL-331, BL-332 (csvsql), BL-333 (sql2csv), BL-334 (csvpy), BL-335 (wiring).
+Design in ADR-0150. Filed BL-336 (SQLAlchemy licence), BL-337..BL-326 (Snip.Csvkit.Sql engine and Snip.Csvkit.Sqlite), BL-327..BL-330 (Snip.Csvkit.Agatesql), BL-331, BL-332 (csvsql), BL-333 (sql2csv), BL-334 (csvpy), BL-335 (wiring).
 
 ## Log
 

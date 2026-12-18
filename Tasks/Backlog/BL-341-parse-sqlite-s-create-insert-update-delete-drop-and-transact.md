@@ -1,16 +1,16 @@
 ---
-id: BL-315
+id: BL-341
 title: Parse SQLite's CREATE, INSERT, UPDATE, DELETE, DROP and transaction statements
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-313]
+depends-on: [BL-339]
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Parsing/Statements, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Parsing/Statements]
 requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-315 — Parse SQLite's CREATE, INSERT, UPDATE, DELETE, DROP and transaction statements
+# BL-341 — Parse SQLite's CREATE, INSERT, UPDATE, DELETE, DROP and transaction statements
 
 ## Goal
 

@@ -1,16 +1,16 @@
 ---
-id: BL-312
+id: BL-338
 title: Add SqlValue, type affinity, comparison and collation to Snip.Csvkit.Sql
 priority: High
 assignee: Claude
 pipeline: port
-depends-on: [BL-311]
+depends-on: [BL-337]
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Storage, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Storage, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Functions/Registry, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Functions/Registry]
 requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-312 — Add SqlValue, type affinity, comparison and collation to Snip.Csvkit.Sql
+# BL-338 — Add SqlValue, type affinity, comparison and collation to Snip.Csvkit.Sql
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-310
+id: BL-336
 title: Confirm SQLAlchemy's licence before agate-sql DDL work reads it
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-310 — Confirm SQLAlchemy's licence before agate-sql DDL work reads it
+# BL-336 — Confirm SQLAlchemy's licence before agate-sql DDL work reads it
 
 ## Goal
 
