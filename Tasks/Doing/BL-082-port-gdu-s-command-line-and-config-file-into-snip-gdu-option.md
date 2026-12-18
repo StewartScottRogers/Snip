@@ -74,3 +74,4 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md, BL-022), so its Go source at
 - 2026-12-17: Doing -> Backlog. Code and 142 tests are written (uncommitted, for the stash); left: drop the generated regexes, split methods over complexity 10, cover the last branches, write ADR-0040, pass Measure-CodeQuality
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 13388d18 745fbb3d ad261236 7aec4c8f.
 - 2026-12-18: Doing -> Backlog. Shift stopped at 07:14 on Stewart's say-so (no herdr tabs); requeued for Claude sub-agents. No work from the lane was integrated.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 13388d18 745fbb3d ad261236 7aec4c8f.
