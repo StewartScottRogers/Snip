@@ -8,8 +8,9 @@ namespace Snip.Jq.Builtins.Math.UnitTests.Functions;
 public sealed class JqAsinhBuiltinTests
 {
     [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
     [DataRow("[0, 1, -1, 0.5, 100] | map(asinh)", "null", JqMathPlatform.Windows, "[0,0.881373587019543,-0.881373587019543,0.48121182505960347,5.298342365610589]")]
-    public void Invoke_Program_MatchesJq(string program, string input, JqMathPlatform platform, string expected)
+    public void Invoke_ProgramOnWindows_MatchesJqWindows(string program, string input, JqMathPlatform platform, string expected)
     {
         string actual = MathProgramRunner.Run(program, input, platform);
 

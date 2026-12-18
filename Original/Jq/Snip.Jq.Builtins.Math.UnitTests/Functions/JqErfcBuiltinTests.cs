@@ -8,16 +8,8 @@ namespace Snip.Jq.Builtins.Math.UnitTests.Functions;
 public sealed class JqErfcBuiltinTests
 {
     [TestMethod]
-    [DataRow("[0, -1, 30, 0.01, 0.25] | map(erfc)", "null", JqMathPlatform.Windows, "[1,1.842700792949715,0,0.9887165844441503,0.7236736098317631]")]
-    public void Invoke_Program_MatchesJq(string program, string input, JqMathPlatform platform, string expected)
-    {
-        string actual = MathProgramRunner.Run(program, input, platform);
-
-        Assert.AreEqual(expected, actual);
-    }
-
-    [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
+    [DataRow("[0, -1, 30, 0.01, 0.25] | map(erfc)", "null", JqMathPlatform.Windows, "[1,1.842700792949715,0,0.9887165844441503,0.7236736098317631]")]
     [DataRow("[0.5, 1, 3] | map(erfc)", "null", JqMathPlatform.Windows, "[0.4795001221869534,0.1572992070502851,2.209049699858544e-05]")]
     public void Invoke_ProgramOnWindows_MatchesJqWindows(string program, string input, JqMathPlatform platform, string expected)
     {

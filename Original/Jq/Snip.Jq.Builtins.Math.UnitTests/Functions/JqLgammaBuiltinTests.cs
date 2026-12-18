@@ -8,8 +8,9 @@ namespace Snip.Jq.Builtins.Math.UnitTests.Functions;
 public sealed class JqLgammaBuiltinTests
 {
     [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
     [DataRow("[1, 2, 3, 0, -1, -0.5] | map(lgamma)", "null", JqMathPlatform.Windows, "[0,0,0.6931471805599453,1.7976931348623157e+308,1.7976931348623157e+308,1.2655121234846454]")]
-    public void Invoke_Program_MatchesJq(string program, string input, JqMathPlatform platform, string expected)
+    public void Invoke_ProgramOnWindows_MatchesJqWindows(string program, string input, JqMathPlatform platform, string expected)
     {
         string actual = MathProgramRunner.Run(program, input, platform);
 

@@ -8,8 +8,9 @@ namespace Snip.Jq.Builtins.Math.UnitTests.Functions;
 public sealed class JqAcosBuiltinTests
 {
     [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
     [DataRow("[0, 0.5, 1, -1, 2] | map(acos)", "null", JqMathPlatform.Windows, "[1.5707963267948966,1.0471975511965979,0,3.141592653589793,null]")]
-    public void Invoke_Program_MatchesJq(string program, string input, JqMathPlatform platform, string expected)
+    public void Invoke_ProgramOnWindows_MatchesJqWindows(string program, string input, JqMathPlatform platform, string expected)
     {
         string actual = MathProgramRunner.Run(program, input, platform);
 

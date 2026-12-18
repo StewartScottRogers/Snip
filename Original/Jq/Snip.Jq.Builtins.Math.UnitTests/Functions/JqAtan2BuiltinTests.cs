@@ -8,9 +8,18 @@ namespace Snip.Jq.Builtins.Math.UnitTests.Functions;
 public sealed class JqAtan2BuiltinTests
 {
     [TestMethod]
-    [DataRow("[atan2(0; 1), atan2(1; 0), atan2(1; 1), atan2(-1; -1), atan2(0; -1)]", "null", JqMathPlatform.Windows, "[0,1.5707963267948966,0.7853981633974483,-2.356194490192345,3.141592653589793]")]
     [DataRow("atan2(1; \"b\")", "null", JqMathPlatform.Windows, ": string (\"b\") number required")]
     public void Invoke_Program_MatchesJq(string program, string input, JqMathPlatform platform, string expected)
+    {
+        string actual = MathProgramRunner.Run(program, input, platform);
+
+        Assert.AreEqual(expected, actual);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("[atan2(0; 1), atan2(1; 0), atan2(1; 1), atan2(-1; -1), atan2(0; -1)]", "null", JqMathPlatform.Windows, "[0,1.5707963267948966,0.7853981633974483,-2.356194490192345,3.141592653589793]")]
+    public void Invoke_ProgramOnWindows_MatchesJqWindows(string program, string input, JqMathPlatform platform, string expected)
     {
         string actual = MathProgramRunner.Run(program, input, platform);
 

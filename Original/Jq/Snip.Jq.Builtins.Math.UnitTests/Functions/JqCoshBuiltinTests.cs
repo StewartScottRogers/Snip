@@ -8,16 +8,8 @@ namespace Snip.Jq.Builtins.Math.UnitTests.Functions;
 public sealed class JqCoshBuiltinTests
 {
     [TestMethod]
-    [DataRow("[0, 1, -1, 0.5] | map(cosh)", "null", JqMathPlatform.Windows, "[1,1.5430806348152437,1.5430806348152437,1.1276259652063807]")]
-    public void Invoke_Program_MatchesJq(string program, string input, JqMathPlatform platform, string expected)
-    {
-        string actual = MathProgramRunner.Run(program, input, platform);
-
-        Assert.AreEqual(expected, actual);
-    }
-
-    [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
+    [DataRow("[0, 1, -1, 0.5] | map(cosh)", "null", JqMathPlatform.Windows, "[1,1.5430806348152437,1.5430806348152437,1.1276259652063807]")]
     [DataRow("[10] | map(cosh)", "null", JqMathPlatform.Windows, "[11013.232920103323]")]
     public void Invoke_ProgramOnWindows_MatchesJqWindows(string program, string input, JqMathPlatform platform, string expected)
     {

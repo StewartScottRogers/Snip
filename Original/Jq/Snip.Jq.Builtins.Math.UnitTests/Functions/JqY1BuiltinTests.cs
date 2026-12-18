@@ -8,16 +8,8 @@ namespace Snip.Jq.Builtins.Math.UnitTests.Functions;
 public sealed class JqY1BuiltinTests
 {
     [TestMethod]
-    [DataRow("[1, 0, -1] | map(y1)", "null", JqMathPlatform.Windows, "[-0.7812128213002887,-1.7976931348623157e+308,null]")]
-    public void Invoke_Program_MatchesJq(string program, string input, JqMathPlatform platform, string expected)
-    {
-        string actual = MathProgramRunner.Run(program, input, platform);
-
-        Assert.AreEqual(expected, actual);
-    }
-
-    [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
+    [DataRow("[1, 0, -1] | map(y1)", "null", JqMathPlatform.Windows, "[-0.7812128213002887,-1.7976931348623157e+308,null]")]
     [DataRow("[2, 5, 10, 0.5] | map(y1)", "null", JqMathPlatform.Windows, "[-0.10703243154093753,0.14786314339122675,0.2490154242069539,-1.471472392670243]")]
     public void Invoke_ProgramOnWindows_MatchesJqWindows(string program, string input, JqMathPlatform platform, string expected)
     {

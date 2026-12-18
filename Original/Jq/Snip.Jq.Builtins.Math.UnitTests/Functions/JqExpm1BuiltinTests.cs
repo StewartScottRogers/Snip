@@ -8,8 +8,9 @@ namespace Snip.Jq.Builtins.Math.UnitTests.Functions;
 public sealed class JqExpm1BuiltinTests
 {
     [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
     [DataRow("[0, 1e-10, 1, -1, 0.5, 1000, -1000] | map(expm1)", "null", JqMathPlatform.Windows, "[0,1.00000000005e-10,1.718281828459045,-0.6321205588285577,0.6487212707001282,1.7976931348623157e+308,-1]")]
-    public void Invoke_Program_MatchesJq(string program, string input, JqMathPlatform platform, string expected)
+    public void Invoke_ProgramOnWindows_MatchesJqWindows(string program, string input, JqMathPlatform platform, string expected)
     {
         string actual = MathProgramRunner.Run(program, input, platform);
 

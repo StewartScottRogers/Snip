@@ -18,8 +18,11 @@ jq-1.8.2's math builtins (BL-217, ADR-0149). Part of the jq port behind `snip js
   same library; never port a libm algorithm for them, since jq's bits are that library's. Exact ones are managed
   (`CFloatingPoint`, `FdlibmRemainder`, `CIntegerArguments` with x86-64's double-to-integer conversion in
   `CIntegerConversion`).
-- Tests pin measured jq-1.8.2 answers. A value on which jq-windows-amd64 and jq-linux-amd64 disagree is pinned in an
-  `[OSCondition(OperatingSystems.Windows)]` test only; cross-platform tests use arguments where both agree.
+- Tests pin measured jq-1.8.2 answers. A row whose answer comes from the host's C library (`System.Math`'s
+  transcendental functions or `CMathLibrary`) runs only where that answer holds, whatever `JqMathPlatform` it passes:
+  `[OSCondition(OperatingSystems.Windows)]` for jq-windows-amd64's bits, `Windows | Linux` for jq-linux-amd64's bits
+  that the Universal C Runtime also gives (kept on Windows for coverage). So does a row that depends on the processor
+  (the sign of `infinite * 0`). Rows of managed functions, errors and exact integers run everywhere.
   `LinuxCMath` and `MacOSCMath` are excluded from coverage, which is measured on Windows.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
