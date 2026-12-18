@@ -30,3 +30,4 @@ BL-156 pinned the outputs of all eleven tools on recreated `examples/dummy.csv` 
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: fbda0d0e ec458674.
