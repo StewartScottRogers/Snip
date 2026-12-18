@@ -30,3 +30,4 @@ Paths mode in the engine (BL-243): a path-tracking evaluation where ., .a, .[n],
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: f3afe5c1 afa6a2f6.
