@@ -1,5 +1,5 @@
 ---
-id: BL-346
+id: BL-349
 title: Honour TZ for jq's local-time builtins in snip json on Windows
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-346 — Honour TZ for jq's local-time builtins in snip json on Windows
+# BL-349 — Honour TZ for jq's local-time builtins in snip json on Windows
 
 ## Goal
 

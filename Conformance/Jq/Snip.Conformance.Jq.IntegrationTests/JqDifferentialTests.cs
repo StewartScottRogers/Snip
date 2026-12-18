@@ -269,9 +269,9 @@ public sealed class JqDifferentialTests
     public async Task CoreBuiltins_MatchesJq(string program) =>
         await AssertMatchesJqAsync("[1,2,3]", "-c", program);
 
-    // jq keeps a literal's digits under negation and reads the program literal -0 as +0; snip makes a double (BL-309, BL-347).
+    // jq keeps a literal's digits under negation and reads the program literal -0 as +0; snip makes a double (BL-309, BL-350).
     [TestMethod]
-    [Ignore("snip json differs from jq: negating a number literal, and the literal -0 (BL-309, BL-347)")]
+    [Ignore("snip json differs from jq: negating a number literal, and the literal -0 (BL-309, BL-350)")]
     public async Task NegatedNumberLiterals_KeepTheirDigits_MatchesJq() =>
         await AssertMatchesJqAsync("[1, 1.0, 1.10, 100000000000000000001, 1e1000]", "-c", "., map(-.), [-0, -1.10, -1e1000]");
 
@@ -340,10 +340,10 @@ public sealed class JqDifferentialTests
             "-c",
             "1425599621, 1436000000 | localtime, strflocaltime(\"%H %Z %z\"), (localtime | mktime), (gmtime | strftime(\"%z %Z\")), (localtime | todate)");
 
-    // jq-windows's C runtime reads TZ (EST5EDT gives 18 EST); snip reads the system zone (BL-346).
+    // jq-windows's C runtime reads TZ (EST5EDT gives 18 EST); snip reads the system zone (BL-349).
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
-    [Ignore("snip json differs from jq: TZ is not read on Windows (BL-346)")]
+    [Ignore("snip json differs from jq: TZ is not read on Windows (BL-349)")]
     public async Task DateBuiltins_InTheZoneTzNames_MatchesJqOnWindows() =>
         await AssertMatchesJqAsync(
             new JqRun { Environment = { ["TZ"] = "EST5EDT" } },
