@@ -144,8 +144,31 @@ public sealed class FzfCommandTests
     }
 
     [TestMethod]
+    [DataRow("--man")]
+    [DataRow("-f,x,--help,--man")]
+    [DataRow("--version,--bash,--man")]
+    public void Run_Man_PrintsFzfsManualPageSource(string arguments)
+    {
+        (int exitCode, string output, string error) = Run(Candidates, arguments.Split(','));
+
+        // Measured: fzf 0.76.0 --man with no man program (Windows) prints 88,609 bytes, 2,475 lines, this SHA-256.
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(string.Empty, error);
+        StringAssert.StartsWith(output, ".ig\nThe MIT License (MIT)\n\nCopyright (c) 2013-2026 Junegunn Choi\n");
+        StringAssert.EndsWith(output, "\n.SH LICENSE\nMIT\n");
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(output);
+        Assert.AreEqual(88609, bytes.Length);
+        Assert.AreEqual(2475, output.Count(c => c == '\n'));
+        Assert.AreEqual("622950385b26a28b779cab9e2891b689a79de50d441f5959b92a104935b656ae", Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)));
+    }
+
+    [TestMethod]
+    public void AiHelp_ListsMan() =>
+        StringAssert.Contains(new FzfCommand().AiHelp, "`--man`: fzf's version line, help text and manual page source");
+
+    [TestMethod]
     [DataRow("")]
-    [DataRow("-f,x,--man")]
+    [DataRow("-f,x,--man,--bash")]
     [DataRow("-f,x,--bash")]
     [DataRow("-f,x,--with-nth={1}x")]
     [DataRow("-f,x,--accept-nth={1}x")]

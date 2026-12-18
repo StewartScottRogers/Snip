@@ -5,7 +5,7 @@ namespace Snip.Fzf;
 
 /// <summary>
 /// <c>snip fuzzy</c>: rank lines by fuzzy match against a query. Ported from fzf (https://github.com/junegunn/fzf).
-/// The headless mode, <c>-f</c>/<c>--filter</c>, runs for real; the interactive finder, <c>--man</c> and the shell
+/// The headless mode, <c>-f</c>/<c>--filter</c>, and <c>--man</c> run for real; the interactive finder and the shell
 /// integration scripts answer as not yet ported.
 /// </summary>
 public sealed class FzfCommand : ISnipCommand
@@ -66,6 +66,12 @@ public sealed class FzfCommand : ISnipCommand
         if (options.ShowVersion)
         {
             invocation.Output.Write(VersionLine + "\n");
+            return SnipExitCodes.Success;
+        }
+
+        if (options.ShowManual)
+        {
+            invocation.Output.Write(FzfManualText.Text);
             return SnipExitCodes.Success;
         }
 

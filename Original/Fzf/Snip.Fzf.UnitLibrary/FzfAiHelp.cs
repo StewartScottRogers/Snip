@@ -10,7 +10,7 @@ internal static class FzfAiHelp
         Usage: `printf 'a\nb\n' | snip fuzzy -f QUERY [options]` - fzf's own options, output and exit codes.
         Only fzf's headless mode runs today: `-f`/`--filter QUERY` reads candidates from standard input,
         prints the matching lines best first and exits. Without `-f` fzf opens its interactive finder,
-        which snip does not have yet: that, `--man` and `--bash`/`--zsh`/`--fish`/`--nushell` report
+        which snip does not have yet: that and `--bash`/`--zsh`/`--fish`/`--nushell` report
         "not yet ported" and exit 2. Options are read from `FZF_DEFAULT_OPTS_FILE` and `FZF_DEFAULT_OPTS`
         before the command line.
 
@@ -32,7 +32,8 @@ internal static class FzfAiHelp
         - `--header-lines <n>`: the first n lines are a header, not candidates.
         - `--read0` / `--print0`: NUL-separated input / output. `--print-query`: print the query first.
         - `--ansi`: strip ANSI colour codes before matching.
-        - `--version`, `--help`: fzf's version line and help text; the last of these wins.
+        - `--version`, `--help`, `--man`: fzf's version line, help text and manual page source (roff,
+          starting `.ig`; snip never pipes it to `man`); the last of these wins.
         Interactive options (`--height`, `--bind`, `--preview` and the rest) are checked and ignored.
 
         Exit codes: 0 at least one match, 1 no match, 2 an error (the message on stderr, no prefix)
