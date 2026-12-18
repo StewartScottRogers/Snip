@@ -39,7 +39,7 @@ public sealed class TypingFunctionRegistrarTests
     [DataRow("int", "int", "is_int is_not_array is_not_empty is_not_map is_not_null is_numeric is_present")]
     [DataRow("float", "float", "is_float is_not_array is_not_empty is_not_map is_not_null is_numeric is_present")]
     [DataRow("nan", "float", "is_float is_nan is_not_array is_not_empty is_not_map is_not_null is_numeric is_present")]
-    [DataRow("boolean", "boolean", "is_bool is_boolean is_not_array is_not_empty is_not_map is_not_null is_present")]
+    [DataRow("boolean", "bool", "is_bool is_boolean is_not_array is_not_empty is_not_map is_not_null is_present")]
     [DataRow("emptymap", "map", "is_empty_map is_map is_not_array is_not_empty is_not_null is_present")]
     [DataRow("map", "map", "is_map is_nonempty_map is_not_array is_not_empty is_not_null is_present")]
     [DataRow("emptyarray", "array", "is_array is_not_empty is_not_map is_not_null is_present")]

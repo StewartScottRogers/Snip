@@ -102,7 +102,7 @@ public sealed class MillerValueTests
         Assert.IsFalse(falseValue.BooleanValue);
         Assert.AreEqual("true", trueValue.OutputText);
         Assert.AreEqual("false", falseValue.OutputText);
-        Assert.AreEqual("boolean", trueValue.TypeName);
+        Assert.AreEqual("bool", trueValue.TypeName);
     }
 
     [TestMethod]

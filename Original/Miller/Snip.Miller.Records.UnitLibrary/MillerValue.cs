@@ -7,7 +7,7 @@ namespace Snip.Miller.Records;
 /// </summary>
 public sealed class MillerValue
 {
-    private static readonly string[] TypeNames = ["absent", "empty", "error", "string", "int", "float", "boolean", "map", "array", "null", "bytes"];
+    private static readonly string[] TypeNames = ["absent", "empty", "error", "string", "int", "float", "bool", "map", "array", "null", "bytes"];
 
     private readonly long intValue;
     private readonly double floatValue;
