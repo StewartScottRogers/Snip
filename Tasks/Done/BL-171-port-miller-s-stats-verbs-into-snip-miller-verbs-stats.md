@@ -29,7 +29,7 @@ Miller is BSD-2-Clause (Documentation/Product/Upstreams/Miller.md, BL-027), so i
 ## Notes
 
 - Every verb's records, flag errors and run-time errors were measured from mlr 6.24.0 on 16 DKVP fixtures and pinned as 314 generated cases (`<Verb>VerbTests.cs`); 428 tests in all.
-- Contract for BL-176, Go-faithful Exp/Log and the known differences from mlr: ADR-0132. BL-176 should write no records from a run that ends in `VerbRuntimeException` (mlr loses them).
+- Contract for BL-176, Go-faithful Exp/Log and the known differences from mlr: ADR-0138. BL-176 should write no records from a run that ends in `VerbRuntimeException` (mlr loses them).
 - Not measurable as mlr does it: shift_lead/slwin counts beyond 2^31-1 (mlr runs out of memory; Snip refuses at flag time); RE2-only regex errors keep .NET wording.
 
 ## Log

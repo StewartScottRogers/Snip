@@ -1,4 +1,4 @@
-# ADR-0132: Miller's stats verbs register by name, stop by exception, use Go's own Exp and Log, and keep four known differences
+# ADR-0138: Miller's stats verbs register by name, stop by exception, use Go's own Exp and Log, and keep four known differences
 
 - Status: Accepted
 - Date: 2026-12-18

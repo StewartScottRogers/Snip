@@ -7,7 +7,7 @@ public sealed class StepperSpecTests
     public void Parse_ShiftLeadBeyondAnArray_IsRefused()
     {
         // mlr 6.24.0 takes the count and runs out of memory sizing its window at the first
-        // record; Snip refuses it while reading the flags (a known difference, ADR-0132).
+        // record; Snip refuses it while reading the flags (a known difference, ADR-0138).
         StepperSpec? spec = StepperSpec.Parse("shift_lead_3000000000", out string errorMessage);
 
         Assert.IsNull(spec);
