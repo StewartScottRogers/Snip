@@ -1,0 +1,34 @@
+---
+id: BL-278
+title: Match eza's colours for icons before a tree branch or FILE parent, the running user's cells, link targets and EZA_GRID_ROWS in snip list
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-097]
+touches: [Original/Eza/Snip.Eza.UnitLibrary/Listing, Original/Eza/Snip.Eza.UnitLibrary/Settings, Original/Eza/Snip.Eza.UnitTests, Original/Eza/Snip.Eza.Render.UnitLibrary/Names, Original/Eza/Snip.Eza.Render.UnitTests/Names]
+requirement: none
+created: 2026-12-18
+completed:
+---
+# BL-278 — Match eza's colours for icons before a tree branch or FILE parent, the running user's cells, link targets and EZA_GRID_ROWS in snip list
+
+## Goal
+
+snip list's coloured output matches eza 0.23.5 byte for byte in the cases BL-097 left approximate.
+
+## Context
+
+eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md): never read eza's or exa's source; measure the pinned eza 0.23.5 binary (Get-UpstreamBinaries.ps1) and read its documentation only. BL-097 wired snip list (Original/Eza/Snip.Eza.UnitLibrary: EzaCommand, Settings/, Listing/); until this task lands the options below answer through Settings/EzaUnportedOptions.cs (exit 2, 'snip list: --X is not yet ported from eza.'). BL-097 matches plain output and most colours. Left approximate: (1) with icons shown, a tree branch or a FILE's parent before an icon (EzaRowRenderer.Prefixed writes a reset instead of eza's switch to the icon style; EzaListingWriter.ArgumentRow prints the parent unpainted when icons are on, since eza prints the icon before the parent); (2) the user and group cells' uu/gu styles need the running user's and groups' IDs (RenderSettings.CurrentUserId and CurrentGroupIds are left unset); (3) a symbolic link's target in the long view, not yet measured; (4) EZA_GRID_ROWS, read into EzaEnvironment.GridRows but not given to the grid-details view.
+
+## Acceptance criteria
+
+- [ ] Unit tests pin eza's measured bytes for --icons=always --color=always with -T and with a FILE that has a parent.
+- [ ] Unit tests pin the uu and gu styles for the running user's entries on Linux and macOS (marked to run off Windows only).
+- [ ] Unit tests pin the long view of a symbolic link and EZA_GRID_ROWS's effect, as measured.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Eza.UnitLibrary,Snip.Eza.Render.UnitLibrary passes every gate.
+
+## Notes
+
+## Log
+
+- 2026-12-18: Created.
