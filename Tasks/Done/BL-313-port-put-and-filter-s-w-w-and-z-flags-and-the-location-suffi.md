@@ -8,7 +8,7 @@ depends-on: [BL-310]
 touches: [Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary, Original/Miller/Snip.Miller.Dsl.Evaluator.UnitTests, Original/Miller/Snip.Miller.Dsl.Parser.UnitLibrary, Original/Miller/Snip.Miller.Dsl.Parser.UnitTests]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-313 — Port put and filter's -w, -W and -z flags and the location suffix of DSL condition errors
 
@@ -38,3 +38,4 @@ Split from BL-175 for size (ADR-0150). Miller is BSD-2-Clause: translate mlr 6.2
 
 - 2026-12-18: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: e6d77153 59030970 7126d4c3.
+- 2026-12-18: Doing -> Done. put and filter take -w, -W and -z, and non-boolean conditions end with mlr's 'at DSL expression line L column C', all measured against mlr 6.24.0
