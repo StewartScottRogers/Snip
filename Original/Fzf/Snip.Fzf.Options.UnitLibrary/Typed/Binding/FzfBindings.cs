@@ -13,6 +13,12 @@ namespace Snip.Fzf.Options.Typed.Binding;
 /// <param name="Expect">The <c>--expect</c> keys, in the order given, each once.</param>
 public sealed record FzfBindings(IReadOnlyList<FzfBinding> Bindings, IReadOnlyList<FzfBindingTrigger> Expect)
 {
+    /// <summary>
+    /// The <c>--expect</c> keys in the order of <see cref="Expect"/>, each with the spelling fzf prints for it: the
+    /// last one written for that trigger, so <c>--expect=ctrl-m --expect=return</c> prints <c>return</c>.
+    /// </summary>
+    public IReadOnlyList<FzfExpectedKey> ExpectedKeys { get; init; } = [];
+
     /// <summary>The bindings and expected keys of parsed options, reading keys as fzf does on this platform.</summary>
     public static FzfBindings From(FzfOptions options) => From(options, OperatingSystem.IsWindows());
 
@@ -20,7 +26,11 @@ public sealed record FzfBindings(IReadOnlyList<FzfBinding> Bindings, IReadOnlyLi
     /// The bindings and expected keys of parsed options; <paramref name="isWindows"/> says whether <c>ctrl-h</c> and
     /// <c>ctrl-alt-h</c> are keys of their own (Windows) or the same as <c>ctrl-backspace</c> and <c>ctrl-alt-backspace</c>.
     /// </summary>
-    internal static FzfBindings From(FzfOptions options, bool isWindows) => new(Keymap(options, isWindows), ExpectedKeys(options, isWindows));
+    internal static FzfBindings From(FzfOptions options, bool isWindows)
+    {
+        List<FzfExpectedKey> expectedKeys = ExpectedKeysOf(options, isWindows);
+        return new(Keymap(options, isWindows), [.. expectedKeys.Select(key => key.Trigger)]) { ExpectedKeys = expectedKeys };
+    }
 
     private static IEnumerable<string?> OccurrencesOf(FzfOptions options, string name) =>
         options.InteractiveOccurrences.GetValueOrDefault(name, ImmutableList<string?>.Empty);
@@ -44,11 +54,22 @@ public sealed record FzfBindings(IReadOnlyList<FzfBinding> Bindings, IReadOnlyLi
         return [.. order.Select(trigger => new FzfBinding(trigger, keymap[trigger]))];
     }
 
-    private static List<FzfBindingTrigger> ExpectedKeys(FzfOptions options, bool isWindows) =>
-    [
-        .. OccurrencesOf(options, "expect")
-            .SelectMany(value => FzfValueChecks.ParseKeyNames(value!))
-            .Select(key => FzfKeyNames.Trigger(key, isWindows))
-            .Distinct(),
-    ];
+    /// <summary>Each <c>--expect</c> trigger once, in first order, with the last spelling written for it, as fzf's <c>maps.Copy</c> keeps it.</summary>
+    private static List<FzfExpectedKey> ExpectedKeysOf(FzfOptions options, bool isWindows)
+    {
+        Dictionary<FzfBindingTrigger, string> spellings = [];
+        List<FzfBindingTrigger> order = [];
+        foreach (string key in OccurrencesOf(options, "expect").SelectMany(value => FzfValueChecks.ParseKeyNames(value!)))
+        {
+            FzfBindingTrigger trigger = FzfKeyNames.Trigger(key, isWindows);
+            if (spellings.TryAdd(trigger, key))
+            {
+                order.Add(trigger);
+            }
+
+            spellings[trigger] = key;
+        }
+
+        return [.. order.Select(trigger => new FzfExpectedKey(trigger, spellings[trigger]))];
+    }
 }
