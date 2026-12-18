@@ -1,5 +1,5 @@
 ---
-id: BL-316
+id: BL-342
 title: Evaluate SQL expressions over SqlValue
 priority: Normal
 assignee: Claude
@@ -11,7 +11,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-316 — Evaluate SQL expressions over SqlValue
+# BL-342 — Evaluate SQL expressions over SqlValue
 
 ## Goal
 
