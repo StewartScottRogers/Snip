@@ -32,3 +32,4 @@ ADR-0043 (BL-083): the base class library exposes none of these, so the scanner 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 7afba63c 78c55b81 b6b5ead5.
