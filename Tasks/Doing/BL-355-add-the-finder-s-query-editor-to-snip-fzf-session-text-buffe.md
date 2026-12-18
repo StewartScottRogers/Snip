@@ -33,3 +33,4 @@ BCL survey: `System.Collections.Immutable`, `System.Text.Rune`, `System.Text.Str
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 466dc6c2 2f9f30b2 ecd494a0.
