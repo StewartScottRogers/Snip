@@ -31,3 +31,4 @@ BL-076 parsed every option fzf 0.76.0 takes and validated the headless values pl
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 28ffaab0 064d3760 0908397c.
