@@ -8,7 +8,7 @@ depends-on: [BL-393, BL-389]
 touches: [Snip.slnx, Original/Fzf/Snip.Fzf.Session.UnitLibrary/Snip.Fzf.Session.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.Session.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Session.UnitLibrary/Items, Original/Fzf/Snip.Fzf.Session.UnitTests/Snip.Fzf.Session.UnitTests.csproj, Original/Fzf/Snip.Fzf.Session.UnitTests/Items]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-354 — Add Snip.Fzf.Session: the finder's items and their display text
 
@@ -22,15 +22,18 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Acceptance criteria
 
-- [ ] Tests in `Snip.Fzf.Session.UnitTests/Items` pin: indices and order, `--with-nth` match text, `--ansi` stripping with spans kept, `--header-lines` separation, `--tail`, a multi-line `--read0` item, and a snapshot taken before an append not seeing it.
-- [ ] A concurrency test appends from one task while another snapshots repeatedly and never observes a torn chunk.
-- [ ] `dotnet build Snip.Fzf.Session.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Session.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Session.UnitLibrary` passes every gate.
+- [x] Tests in `Snip.Fzf.Session.UnitTests/Items` pin: indices and order, `--with-nth` match text, `--ansi` stripping with spans kept, `--header-lines` separation, `--tail`, a multi-line `--read0` item, and a snapshot taken before an append not seeing it.
+- [x] A concurrency test appends from one task while another snapshots repeatedly and never observes a torn chunk.
+- [x] `dotnet build Snip.Fzf.Session.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Session.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Session.UnitLibrary` passes every gate.
 
 ## Notes
 
 BCL survey: `System.Collections.Immutable`, `System.Text.Rune`, `System.Text.StringBuilder`; no I/O. The item and cursor rules are fzf's own behaviour, hand-built.
 
+Delivered: `FzfItemStore` (fzf's `ChunkList`: `AppendChunk` under a `Lock`, `Snapshot` as read-only views over arrays that are copied, never rewritten, when they grow or `--tail` drops records), `FzfItemSnapshot` (`Header`, `Candidates`, `ReadCount`, `ListedWithoutQuery` as fzf's `PassMerger`) and `FzfSessionItem` (wraps `FzfFilterItem`, adds `OriginalText`, `ColoredText`, `IsMultiLine`). Settings reuse `FzfFilterSettings`. Measured with fzf 0.76.0 `--filter`: indices count header lines (`--accept-nth {n}`), `--with-nth` trims trailing white space, `--header-lines=1 --tail=1` with an empty query lists nothing. Those two `--filter` divergences in `snip fuzzy -f` are filed as BL-397. Left to the renderer: colour carried across lines and `--with-nth` fields, trailing white space with a background colour, tab expansion.
+
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: c6f0b3ad dc127d6b ecd494a0.
+- 2026-12-18: Doing -> Done. Snip.Fzf.Session's FzfItemStore holds the finder's items with header, --tail, --with-nth and --ansi text and stable snapshots
