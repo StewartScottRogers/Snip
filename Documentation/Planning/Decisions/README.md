@@ -153,7 +153,6 @@ as one line.
 | [0142](ADR-0142-gdu-scanner-reads-lstat-from-the-c-library-on-linux-and-macos.md) | gdu's scanner reads lstat from the C library on Linux and macOS | Accepted | 2026-12-18 |
 | [0143](ADR-0143-jq-generators-run-on-a-heap-stack-driver-with-tail-calls.md) | jq's generators run on a heap-stack driver, with tail calls | Accepted | 2026-12-18 |
 | [0144](ADR-0144-fzf-interactive-option-values-are-checked-by-translating-options-go.md) | fzf's interactive option values are checked by translating its options.go | Accepted | 2026-12-18 |
-| [0143](ADR-0143-in2csv-reads-xlsx-and-dbf-by-hand-and-leaves-xls-for-later.md) | in2csv reads xlsx and dbf by hand, and leaves xls for later | Accepted | 2026-12-18 |
 | [0145](ADR-0145-in2csv-reads-xlsx-and-dbf-by-hand-and-leaves-xls-for-later.md) | in2csv reads xlsx and dbf by hand, and leaves xls for later | Accepted | 2026-12-18 |
 | [0146](ADR-0146-jq-modules-link-as-wrapper-definitions-through-a-file-seam.md) | jq modules link as wrapper definitions through a file seam | Accepted | 2026-12-18 |
 | [0147](ADR-0147-jq-regexes-translate-oniguruma-perl-ng-into-dotnet.md) | jq's regexes translate Oniguruma's Perl_NG syntax into .NET | Accepted | 2026-12-18 |
@@ -165,8 +164,6 @@ as one line.
 | [0153](ADR-0153-csvsql-sql2csv-and-csvpy-are-ported-over-a-hand-built-sqlite-engine-and-csvpy-stops-at-the-shell.md) | csvsql and sql2csv run over a hand-built SQLite engine; csvpy stops where the Python shell would start | Accepted | 2026-12-18 |
 | [0154](ADR-0154-gdu-ignore-patterns-are-parsed-as-go-re2-and-translated-to-dotnet.md) | gdu's ignore patterns are parsed as Go RE2 and translated to .NET | Accepted | 2026-12-18 |
 | [0155](ADR-0155-fzf-man-prints-the-manual-page-source-and-never-runs-man.md) | snip fuzzy --man prints fzf's manual page source and never runs man | Accepted | 2026-12-18 |
-| [0149](ADR-0149-gdu-show-symlink-target-keeps-each-listed-links-own-text.md) | gdu's --show-symlink-target keeps each listed link's own text | Accepted | 2026-12-18 |
 | [0156](ADR-0156-gdu-show-symlink-target-keeps-each-listed-links-own-text.md) | gdu's --show-symlink-target keeps each listed link's own text | Accepted | 2026-12-18 |
 | [0157](ADR-0157-csvsql-create-table-dialects-register-as-parts-of-one-partial-registry.md) | csvsql's CREATE TABLE dialects register themselves as parts of one partial registry | Accepted | 2026-12-18 |
-| [0155](ADR-0155-gdu-show-symlink-target-keeps-each-listed-links-own-text.md) | gdu's --show-symlink-target keeps each listed link's own text | Accepted | 2026-12-18 |
 | [0158](ADR-0158-fzf-shell-integration-options-print-fzfs-scripts-verbatim.md) | snip fuzzy --bash, --zsh, --fish and --nushell print fzf's scripts verbatim | Accepted | 2026-12-18 |
