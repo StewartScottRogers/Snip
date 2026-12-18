@@ -42,7 +42,7 @@ internal static class MillerValueText
     {
         MillerValueKind.Map => WriteMap(text, value.MapValue, depth),
         MillerValueKind.Array => WriteArray(text, value.ArrayValue, depth),
-        MillerValueKind.String or MillerValueKind.Empty => WriteQuoted(text, value.OutputText),
+        MillerValueKind.String or MillerValueKind.Empty or MillerValueKind.Bytes => WriteQuoted(text, value.OutputText),
         _ => text.Append(ScalarJson(value)),
     };
 
