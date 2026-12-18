@@ -1,5 +1,5 @@
 ---
-id: BL-404
+id: BL-405
 title: Match fzf's --filter --no-sort ignoring --tail and --ansi colour state carried across lines
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-404 — Match fzf's --filter --no-sort ignoring --tail and --ansi colour state carried across lines
+# BL-405 — Match fzf's --filter --no-sort ignoring --tail and --ansi colour state carried across lines
 ## Goal
 
 `snip fuzzy -f` matches the pinned fzf 0.76.0 when `--no-sort` (without `--tac` or `--sync`) meets `--tail`, and when `--ansi` colour state runs on from one line into the next.
