@@ -14,13 +14,13 @@ namespace Snip.Fzf;
 internal static class FzfFilterMode
 {
     /// <summary>
-    /// Tells whether the options ask for what this mode does: a filter query, no shell script, and
+    /// Tells whether the options ask for what this mode does: a filter query, and
     /// <c>--with-nth</c>/<c>--accept-nth</c> given (if at all) as field ranges, not templates.
     /// </summary>
     /// <param name="options">The parsed options.</param>
     /// <returns><see langword="true"/> when <see cref="RunAsync"/> can answer them.</returns>
     public static bool Handles(FzfOptions options) =>
-        options is { Filter: not null, ShellIntegration: FzfShellIntegration.None }
+        options.Filter is not null
         && IsRangesOrAbsent(options.WithNth)
         && IsRangesOrAbsent(options.AcceptNth);
 

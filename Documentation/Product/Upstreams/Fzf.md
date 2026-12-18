@@ -99,7 +99,7 @@ Every error goes to stderr as one line, with no `fzf:` prefix, and exits 2:
 | Advanced | `--with-shell`, `--listen`, `--listen-unsafe` | interactive only |
 | Directory traversal | `--walker`, `--walker-root`, `--walker-skip` (used when standard input is a terminal and `FZF_DEFAULT_COMMAND` is unset) | interactive only |
 | History | `--history`, `--history-size` | interactive only |
-| Shell integration | `--bash`, `--zsh`, `--fish`, `--nushell` (print a script and exit 0) | later task |
+| Shell integration | `--bash`, `--zsh`, `--fish`, `--nushell` (print a script and exit 0; the same bytes on Windows and Linux, ADR-0158) | yes |
 
 "Parsed, no effect" is the expectation for these under `--filter`, measured so far only for
 `--height` (accepted and checked: `--height=abc` is an exit-2 error) and `--bind`; the options task
