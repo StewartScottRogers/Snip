@@ -43,3 +43,4 @@ Split from BL-174. Miller is BSD-2-Clause (Documentation/Product/Upstreams/Mille
 - 2026-12-18: Backlog -> Doing. Criteria at claim: fd42b12b f300f932 ad07ef2d 73618814.
 - 2026-12-18: Doing -> Blocked. Only bytes of 266 is missing: waits on BL-248 (bytes value kind in Snip.Miller.Records) and BL-249 (the bytes function); Claude clears it once BL-249 is Done
 - 2026-12-18: Blocked -> Backlog. BL-249 done
+- 2026-12-18: Backlog -> Doing. Criteria at claim: fd42b12b f300f932 ad07ef2d 73618814.
