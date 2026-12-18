@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: feature
 depends-on: [BL-389]
-touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfColorChecks.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfValueChecks.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/Theme, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/Border, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/Info, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/Walker, Original/Fzf/Snip.Fzf.Options.UnitTests/Typed/ThemeTypedTests.cs, Original/Fzf/Snip.Fzf.Options.UnitTests/Typed/BorderInfoWalkerTypedTests.cs]
+touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfColorChecks.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfOptions.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfOptionSetters.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfValueChecks.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/Theme, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/Border, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/Info, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/Walker, Original/Fzf/Snip.Fzf.Options.UnitTests/Typed/ThemeTypedTests.cs, Original/Fzf/Snip.Fzf.Options.UnitTests/Typed/BorderInfoWalkerTypedTests.cs]
 requirement: none
 created: 2026-12-18
 completed:
@@ -30,6 +30,8 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 ## Notes
 
 BCL survey: `System.Text.RegularExpressions` is not needed; the grammars are the existing checks in this library, which already translate fzf's own parsers. Return typed records from them rather than parse a second time.
+
+- 2026-12-18 (BL-390 run): touches widened by `FzfOptions.cs` and `FzfOptionSetters.cs` (no task in Doing touches them): fzf applies `--color`, `--no-color`, `+2`, `--style`, `--border`/`--no-border` and `--info`/`--no-info`/`--inline-info` in the order read, which `InteractiveSettings` (last value per name) loses, so `FzfOptions.InteractiveOrder` keeps every stored interactive option in order and the typed values fold over it.
 
 ## Log
 
