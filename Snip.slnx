@@ -127,6 +127,8 @@
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvlook.UnitTests/Snip.Csvkit.Csvlook.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvpy.UnitLibrary/Snip.Csvkit.Csvpy.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvpy.UnitTests/Snip.Csvkit.Csvpy.UnitTests.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Csvsql.UnitLibrary/Snip.Csvkit.Csvsql.UnitLibrary.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Csvsql.UnitTests/Snip.Csvkit.Csvsql.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvsort.UnitLibrary/Snip.Csvkit.Csvsort.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvsort.UnitTests/Snip.Csvkit.Csvsort.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvstack.UnitLibrary/Snip.Csvkit.Csvstack.UnitLibrary.csproj" />

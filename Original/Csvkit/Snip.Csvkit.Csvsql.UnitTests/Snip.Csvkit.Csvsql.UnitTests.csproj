@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Csvkit.Csvsql.UnitLibrary\Snip.Csvkit.Csvsql.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Agate.UnitLibrary\Snip.Csvkit.Agate.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Agatesql.UnitLibrary\Snip.Csvkit.Agatesql.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Arguments.UnitLibrary\Snip.Csvkit.Arguments.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>
