@@ -23,7 +23,7 @@ ADR-0043 (BL-083): the base class library exposes none of these, so the scanner 
 
 ## Acceptance criteria
 
-- [ ] On Linux and macOS a unit test (OSCondition excluding Windows) shows a file's DiskUsage equals its allocated blocks times 512 and a directory's own ApparentSize equals its stat size.
+- [ ] On Linux and macOS a unit test (OSCondition excluding Windows) shows a file's DiskUsage equals its allocated blocks times 512 and a directory's own DiskUsage equals its allocated blocks times 512 (its own ApparentSize is 0, as gdu 6.0.0 measures).
 - [ ] On Linux and macOS two hard links to one file in a scanned temporary directory count the file's size once and are both flagged H.
 - [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Gdu.Scanner.UnitLibrary passes every gate.
 
@@ -42,3 +42,6 @@ ADR-0043 (BL-083): the base class library exposes none of these, so the scanner 
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 7afba63c 78c55b81 b6b5ead5.
 - 2026-12-18: Delivered in be556561 (lstat reader, ADR-0142). Criterion 3 met on Windows (build clean, 77 fast test projects green, Measure-CodeQuality 0 failing members). Criterion 1 unticked: its directory clause contradicts gdu 6.0.0 (own apparent size 0, measured). Criterion 2 unticked: hard links count once and flag H on Linux through a linux-x64 snip under WSL (matched gdu byte for byte), but the OSCondition unit tests on Linux and macOS run only in CI, and CI run 50347649160 was still queued after 15 minutes.
 - 2026-12-18: Doing -> Blocked. Stewart: criterion 1 asks a directory's own ApparentSize to equal its stat size, but gdu 6.0.0 reports 0 (measured on ext4; BL-089 too) - reword it to 'its own DiskUsage equals its allocated blocks times 512'; then confirm CI's Linux and macOS run of Unix/LibcFileStatusReaderTests for criteria 1 and 2 and move to Done.
+- 2026-12-18: Blocked -> Backlog. Decided by Claude under Stewart's delegation: criterion 1 reworded to gdu 6.0.0's measured behaviour (a directory's own apparent size is 0; its DiskUsage is its blocks x 512)
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 4777860d 78c55b81 b6b5ead5.
+- 2026-12-18: Claude (coordinator) claimed it to hold it while CI proves criteria 1 and 2: `LibcFileStatusReaderTests` already asserts every entry's DiskUsage equals its blocks x 512 (directories included) and a directory's own ApparentSize is 0, matching the reworded criterion. Also fixed the stale 4096-byte comment in GduDifferentialTests.cs. Tick 1 and 2 and move to Done when a CI run on Linux and macOS passes.

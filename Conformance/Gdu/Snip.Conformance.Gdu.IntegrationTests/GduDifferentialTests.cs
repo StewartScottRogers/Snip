@@ -8,7 +8,7 @@ namespace Snip.Conformance.Gdu;
 /// <remarks>
 /// Both programs are given <c>--config-file empty.yaml</c>, so the developer's own <c>.gdu.yaml</c> does not leak in.
 /// Output goes to a pipe, so gdu runs non-interactively. Off Windows disk usage counts the blocks the file system
-/// allocated, which snip estimates as whole 4096-byte blocks, so every case run on all platforms shows the apparent
+/// allocated (snip reads them with lstat on Linux and macOS, ADR-0142), so every case run on all platforms shows the apparent
 /// size (<c>-a</c>). The rows Gdu.md measured without <c>-a</c>, and those whose stderr carries the operating system's
 /// error text, were compared on Windows and on Linux (ext4) and run on those two only: macOS is unmeasured. Absolute
 /// paths match because the harness runs both programs at the same path.
