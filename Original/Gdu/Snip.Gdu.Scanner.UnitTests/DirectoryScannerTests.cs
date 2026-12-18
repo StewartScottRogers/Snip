@@ -23,7 +23,7 @@ public sealed class DirectoryScannerTests
     }
 
     [TestMethod]
-    public async Task ScanAsync_FixtureTOnDiskAsGduOffWindows_CountsEachDirectoryEntry()
+    public async Task ScanAsync_FixtureTOnDiskAsGduOffWindows_CountsEachDirectoryInDiskUsageOnly()
     {
         string directory = FixtureT.Create();
         try
@@ -31,7 +31,8 @@ public sealed class DirectoryScannerTests
             ScanOutcome outcome = await Scanner(new SystemScanFileSystem(windows: false), new ScanOptions { Sequential = true }).ScanAsync([Path.Join(directory, "t")], CancellationToken.None);
 
             DiskItem root = outcome.Root!;
-            Assert.AreEqual(6301 + (5 * SystemScanFileSystem.UnixBlockSize), root.ApparentSize);
+            Assert.AreEqual(6301, root.ApparentSize);
+            Assert.AreEqual((5 + 5) * SystemScanFileSystem.UnixBlockSize, root.DiskUsage);
             Assert.AreEqual(9, root.ItemCount);
             Assert.AreEqual(1641117845, root.ModificationTime.ToUnixTimeSeconds());
         }

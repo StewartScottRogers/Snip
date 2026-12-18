@@ -6,8 +6,9 @@ namespace Snip.Gdu.Scanner;
 /// <remarks>
 /// The base class library exposes no inode, device, link count or allocated block count, so hard links are not
 /// detected here, and on Linux and macOS disk usage is the apparent size rounded up to whole 4096-byte blocks and a
-/// directory's own entry is taken as 4096 bytes. On Windows gdu itself reports disk usage equal to the apparent size
-/// and a directory's own entry as 0 bytes, which this matches.
+/// directory's own disk usage is taken as 4096 bytes. On Windows gdu itself reports disk usage equal to the apparent size
+/// and a directory's own disk usage as 0 bytes, which this matches. A directory's own apparent size is 0 everywhere:
+/// gdu 6.0.0 adds up only its children's apparent sizes (measured on Windows and Linux).
 /// </remarks>
 public sealed class SystemScanFileSystem : IScanFileSystem
 {
@@ -100,11 +101,11 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     /// <param name="kind">What kind of entry it is.</param>
     /// <param name="linkTarget">A symbolic link's target text, or <see langword="null"/>.</param>
     /// <param name="windows">Whether gdu runs on Windows or Linux and macOS.</param>
-    /// <returns>The apparent size: a file's length, a link's target length off Windows, a directory's entry size.</returns>
+    /// <returns>The apparent size: a file's length, a link's target length off Windows, 0 for a directory.</returns>
     internal static long ApparentSizeOf(FileSystemInfo info, ScanEntryKind kind, string? linkTarget, bool windows) => kind switch
     {
         ScanEntryKind.SymbolicLink => windows ? 0 : Encoding.UTF8.GetByteCount(linkTarget!),
-        ScanEntryKind.Directory => windows ? 0 : UnixBlockSize,
+        ScanEntryKind.Directory => 0,
         _ => ((FileInfo)info).Length,
     };
 }
