@@ -4,4 +4,8 @@
     <InternalsVisibleTo Include="Snip.Miller.Verbs.Join.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Miller.Records.UnitLibrary\Snip.Miller.Records.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>
