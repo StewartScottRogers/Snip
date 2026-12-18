@@ -3,6 +3,7 @@ using Snip.Csvkit.Sql.Ast.Expressions;
 using Snip.Csvkit.Sql.Ast.Statements;
 using Snip.Csvkit.Sql.Lexing;
 using Snip.Csvkit.Sql.Parsing.Expressions;
+using Snip.Csvkit.Sql.Parsing.Statements;
 
 namespace Snip.Csvkit.Sql.Parsing.Select;
 
@@ -10,7 +11,8 @@ namespace Snip.Csvkit.Sql.Parsing.Select;
 /// Parses a SELECT statement (sqlite.org <c>lang_select.html</c>, <c>lang_with.html</c>): an optional <c>WITH</c>
 /// clause, select cores and <c>VALUES</c> lists joined by <c>UNION [ALL]</c>, <c>INTERSECT</c> and <c>EXCEPT</c> (left
 /// to right, one precedence), then <c>ORDER BY</c> and <c>LIMIT a [OFFSET b | , b]</c> for the whole. It is the
-/// expression parser's <see cref="ISqlSelectParser"/>, so subqueries in expressions parse through it.
+/// expression parser's <see cref="ISqlSelectParser"/>, so subqueries in expressions parse through it, and the statement
+/// parser's <see cref="ISqlSelectClauseParser"/>, so INSERT, UPDATE and DELETE read their WITH and FROM clauses here.
 /// </summary>
 /// <remarks>
 /// Observed from the sqlite3 3.50.4 shell, where the pages are silent: each SELECT core may carry an ORDER BY and LIMIT,
@@ -19,7 +21,7 @@ namespace Snip.Csvkit.Sql.Parsing.Select;
 /// so <c>VALUES (1) LIMIT 1</c> is <c>near "LIMIT": syntax error</c>; more than 500 parts are
 /// <c>too many terms in compound SELECT</c>, raised once the whole statement is read.
 /// </remarks>
-public sealed class SqlSelectParser : ISqlSelectParser
+public sealed class SqlSelectParser : ISqlSelectClauseParser
 {
     private const int MaximumCompoundTerms = 500;
 
@@ -112,6 +114,22 @@ public sealed class SqlSelectParser : ISqlSelectParser
         {
             throw new SqlException($"LIMIT clause should come after {CompoundOperatorNames[compound]} not before");
         }
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>Reads the clause as a SELECT's own, so <c>WITH RECURSIVE</c> is refused the same way in every statement.</remarks>
+    public SqlList<SqlCommonTableExpression> ParseWith(SqlTokenCursor cursor)
+    {
+        ArgumentNullException.ThrowIfNull(cursor);
+        return SqlWithClauseParser.Parse(new SqlExpressionParser(cursor, this));
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>Reads the clause as a SELECT's own, so <c>INDEXED BY</c> is refused the same way in every statement.</remarks>
+    public SqlTableSource ParseFrom(SqlTokenCursor cursor)
+    {
+        ArgumentNullException.ThrowIfNull(cursor);
+        return SqlFromClauseParser.Parse(new SqlExpressionParser(cursor, this));
     }
 
     /// <summary>The ORDER BY and LIMIT after a select core; none after a VALUES list.</summary>

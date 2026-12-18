@@ -1,7 +1,9 @@
+using Snip.Csvkit.Sql.Ast;
 using Snip.Csvkit.Sql.Ast.Expressions;
 using Snip.Csvkit.Sql.Ast.Statements;
 using Snip.Csvkit.Sql.Parsing.Expressions;
 using Snip.Csvkit.Sql.Parsing.Select;
+using Snip.Csvkit.Sql.Parsing.Statements;
 using static Snip.Csvkit.Sql.UnitTests.Parsing.Expressions.ExpressionTrees;
 using static Snip.Csvkit.Sql.UnitTests.Parsing.Select.SelectTrees;
 
@@ -185,4 +187,147 @@ public sealed class SqlSelectParserTests
 
         Assert.ThrowsExactly<ArgumentNullException>(() => parser.ParseSelect(null!));
     }
+
+    [TestMethod]
+    public void ParseWith_NullCursor_Throws()
+    {
+        SqlSelectParser parser = new();
+
+        Assert.ThrowsExactly<ArgumentNullException>(() => parser.ParseWith(null!));
+    }
+
+    [TestMethod]
+    public void ParseFrom_NullCursor_Throws()
+    {
+        SqlSelectParser parser = new();
+
+        Assert.ThrowsExactly<ArgumentNullException>(() => parser.ParseFrom(null!));
+    }
+
+    [TestMethod]
+    public void ParseWith_LeavesTheCursorOnTheStatementAfterTheClause()
+    {
+        SqlTokenCursor cursor = new("WITH x AS (SELECT 1), y AS (SELECT 2) DELETE FROM t");
+
+        SqlList<SqlCommonTableExpression> with = new SqlSelectParser().ParseWith(cursor);
+
+        Assert.AreEqual(new SqlList<SqlCommonTableExpression>([WithTable("x", "1"), WithTable("y", "2")]), with);
+        Assert.AreEqual("DELETE", cursor.Current.Text);
+    }
+
+    [TestMethod]
+    public void ParseFrom_LeavesTheCursorOnTheTokenAfterTheSource()
+    {
+        SqlTokenCursor cursor = new("u, v WHERE 1");
+
+        SqlTableSource from = new SqlSelectParser().ParseFrom(cursor);
+
+        Assert.AreEqual(new SqlJoinSource(Table("u"), SqlJoinKind.Comma, false, Table("v"), null, []), from);
+        Assert.AreEqual("WHERE", cursor.Current.Text);
+    }
+
+    [TestMethod]
+    public void StatementParser_WithDelete_ReadsTheClauseThroughTheSelectParser()
+    {
+        SqlStatement tree = ParseStatement("WITH x AS (SELECT 1) DELETE FROM t");
+
+        Assert.AreEqual(new SqlDeleteStatement([WithTable("x", "1")], TableT, null, null, []), tree);
+    }
+
+    [TestMethod]
+    public void StatementParser_UpdateFromJoinUsing_ReadsTheSourceThroughTheSelectParser()
+    {
+        SqlStatement tree = ParseStatement("UPDATE t SET a = 1 FROM u JOIN v USING (b)");
+
+        SqlJoinSource from = new(Table("u"), SqlJoinKind.Inner, false, Table("v"), null, ["b"]);
+        Assert.AreEqual(new SqlUpdateStatement([], null, TableT, null, [AIsOne], from, null, []), tree);
+    }
+
+    [TestMethod]
+    public void StatementParser_UpdateFromSubqueryAndCommaJoin_ParsesBoth()
+    {
+        SqlStatement tree = ParseStatement("UPDATE t SET a = 1 FROM (SELECT 1 AS b) AS s, u WHERE b");
+
+        SqlSubquerySource subquery = new(Statement(Core(Column(Integer("1"), "1", "b"))), "s");
+        SqlJoinSource from = new(subquery, SqlJoinKind.Comma, false, Table("u"), null, []);
+        Assert.AreEqual(new SqlUpdateStatement([], null, TableT, null, [AIsOne], from, Column("b"), []), tree);
+    }
+
+    [TestMethod]
+    public void StatementParser_InsertSelect_ReadsTheRowsThroughTheSelectParser()
+    {
+        SqlStatement tree = ParseStatement("INSERT INTO t SELECT * FROM u UNION SELECT 1, 2");
+
+        SqlSelectCore right = Core(Column(Integer("1"), "1"), Column(Integer("2"), "2"));
+        SqlSelectStatement rows = Statement(new SqlCompoundSelect(CoreFrom(Table("u"), Star()), SqlCompoundOperator.Union, right));
+        Assert.AreEqual(new SqlInsertStatement([], null, TableT, null, [], rows, [], []), tree);
+    }
+
+    [TestMethod]
+    public void StatementParser_WithInsertSelect_KeepsTheClauseOnTheInsert()
+    {
+        SqlStatement tree = ParseStatement("WITH x AS (SELECT 1) INSERT INTO t SELECT * FROM x");
+
+        SqlSelectStatement rows = Statement(CoreFrom(Table("x"), Star()));
+        Assert.AreEqual(new SqlInsertStatement([WithTable("x", "1")], null, TableT, null, [], rows, [], []), tree);
+    }
+
+    [TestMethod]
+    public void StatementParser_InsertWithSelect_KeepsTheClauseOnTheSelect()
+    {
+        SqlStatement tree = ParseStatement("INSERT INTO t WITH x AS (SELECT 1) SELECT * FROM x");
+
+        SqlSelectStatement rows = new([WithTable("x", "1")], CoreFrom(Table("x"), Star()), [], null, null);
+        Assert.AreEqual(new SqlInsertStatement([], null, TableT, null, [], rows, [], []), tree);
+    }
+
+    [TestMethod]
+    public void StatementParser_WithUpdate_KeepsTheClauseAndReadsSubqueriesThroughTheSelectParser()
+    {
+        SqlStatement tree = ParseStatement("WITH x AS (SELECT 1) UPDATE t SET a = (SELECT * FROM x) FROM x");
+
+        SqlSubqueryExpression value = new(Statement(CoreFrom(Table("x"), Star())));
+        SqlUpdateStatement expected = new([WithTable("x", "1")], null, TableT, null, [new SqlAssignment(["a"], value)], Table("x"), null, []);
+        Assert.AreEqual(expected, tree);
+    }
+
+    [TestMethod]
+    public void StatementParser_InsertSelectWhereThenUpsert_TakesTheUpsert()
+    {
+        SqlStatement tree = ParseStatement("INSERT INTO t SELECT a, b FROM u WHERE 1 ON CONFLICT DO NOTHING");
+
+        SqlInsertStatement insert = (SqlInsertStatement)tree;
+        Assert.HasCount(1, insert.Upserts);
+        Assert.AreEqual(Integer("1"), ((SqlSelectCore)insert.Source!.Body).Where);
+    }
+
+    /// <summary>
+    /// SQLite 3.50.4 takes <c>WITH RECURSIVE</c> and <c>INDEXED BY</c>; this engine's subset refuses both at their keyword
+    /// in every statement (ADR-0153), as the SELECT parser does. The other rows were observed from the pinned sqlite3
+    /// 3.50.4 shell.
+    /// </summary>
+    [TestMethod]
+    [DataRow("WITH RECURSIVE x AS (SELECT 1) DELETE FROM t", "near \"RECURSIVE\": syntax error", DisplayName = "WITH RECURSIVE before DELETE (subset)")]
+    [DataRow("with recursive x AS (SELECT 1) INSERT INTO t SELECT 1", "near \"recursive\": syntax error", DisplayName = "WITH RECURSIVE before INSERT, as written (subset)")]
+    [DataRow("UPDATE t SET a = 1 FROM u INDEXED BY i", "near \"INDEXED\": syntax error", DisplayName = "INDEXED BY in UPDATE's FROM (subset)")]
+    [DataRow("UPDATE t SET a = 1 FROM u ON 1", "a JOIN clause is required before ON", DisplayName = "ON without a join in UPDATE's FROM (observed)")]
+    [DataRow("UPDATE t SET a = 1 FROM u USING (b)", "a JOIN clause is required before USING", DisplayName = "USING without a join in UPDATE's FROM (observed)")]
+    [DataRow("UPDATE t SET a = 1 FROM;", "near \";\": syntax error", DisplayName = "FROM with nothing after it (observed)")]
+    [DataRow("WITH x AS (SELECT 1) WITH y AS (SELECT 2) DELETE FROM t", "near \"WITH\": syntax error", DisplayName = "Two WITH clauses (observed)")]
+    [DataRow("WITH x AS (SELECT 1), X AS (SELECT 2) DELETE FROM t", "duplicate WITH table name: X", DisplayName = "Duplicate name before DELETE (observed)")]
+    [DataRow("WITH x AS (SELECT 1 LIMIT) DELETE FROM t", "near \")\": syntax error", DisplayName = "Malformed table SELECT (observed)")]
+    public void StatementParser_MalformedOrRefusedClause_IsTheSelectParsersError(string sql, string message)
+    {
+        string error = Assert.ThrowsExactly<SqlException>(() => ParseStatement(sql)).Message;
+
+        Assert.AreEqual(message, error);
+    }
+
+    private static readonly SqlQualifiedName TableT = new(null, "t");
+
+    private static readonly SqlAssignment AIsOne = new(["a"], Integer("1"));
+
+    private static SqlStatement ParseStatement(string sql) => SqlStatementParser.Parse(sql, new SqlSelectParser()).Single();
+
+    private static SqlCommonTableExpression WithTable(string name, string n) => new(name, [], SqlMaterialization.Default, Statement(SelectInteger(n)));
 }
