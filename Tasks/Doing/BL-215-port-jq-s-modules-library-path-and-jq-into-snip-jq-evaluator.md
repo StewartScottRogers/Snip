@@ -31,3 +31,4 @@ Filed by BL-026. Measured: `import "x" as x; 1` gives `jq: error: module not fou
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 63ba3b45 13f55904 820b28fd.
