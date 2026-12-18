@@ -9,7 +9,7 @@ touches: [Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Screen, Original/Fzf/Snip.F
 model: opus
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-350 — Add the AnsiScreen emulator: terminal output bytes to a ScreenFrame
 
@@ -23,10 +23,10 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Acceptance criteria
 
-- [ ] Tests in `Snip.Fzf.Terminal.UnitTests/Screen` feed the real bytes recorded from fzf 0.76.0 for the three-line example in ADR-0161 (copy them as a test resource; note the measurement date and command in the test) and assert the final alternate screen and the primary screen after `ESC[?1049l`.
-- [ ] Tests pin each sequence listed above, SGR code families, wide characters, combining marks, scrolling and an unknown sequence.
-- [ ] `SgrParser` has its own tests including 256-colour and RGB forms and a reset in mid-text.
-- [ ] `dotnet build Snip.Fzf.Terminal.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Terminal.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Terminal.UnitLibrary` passes every gate.
+- [x] Tests in `Snip.Fzf.Terminal.UnitTests/Screen` feed the real bytes recorded from fzf 0.76.0 for the three-line example in ADR-0161 (copy them as a test resource; note the measurement date and command in the test) and assert the final alternate screen and the primary screen after `ESC[?1049l`.
+- [x] Tests pin each sequence listed above, SGR code families, wide characters, combining marks, scrolling and an unknown sequence.
+- [x] `SgrParser` has its own tests including 256-colour and RGB forms and a reset in mid-text.
+- [x] `dotnet build Snip.Fzf.Terminal.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Terminal.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Terminal.UnitLibrary` passes every gate.
 
 ## Notes
 
@@ -36,3 +36,4 @@ BCL survey: `System.Text.Rune`, `System.Globalization.StringInfo` (grapheme clus
 
 - 2026-12-18: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 136aeec8 e27f1845 87779ab5 3f985e1c.
+- 2026-12-18: Doing -> Done. AnsiScreen replays fzf 0.76.0's bytes into primary and alternate ScreenFrames; SgrParser splits SGR text into styled runs
