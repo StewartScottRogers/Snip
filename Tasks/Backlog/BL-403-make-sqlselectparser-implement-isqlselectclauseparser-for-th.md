@@ -1,5 +1,5 @@
 ---
-id: BL-402
+id: BL-403
 title: Make SqlSelectParser implement ISqlSelectClauseParser for the statement parser
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-402 — Make SqlSelectParser implement ISqlSelectClauseParser for the statement parser
+# BL-403 — Make SqlSelectParser implement ISqlSelectClauseParser for the statement parser
 
 ## Goal
 

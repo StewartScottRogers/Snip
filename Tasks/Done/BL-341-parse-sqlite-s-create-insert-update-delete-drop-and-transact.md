@@ -30,7 +30,7 @@ csvsql --insert --prefix uses the INSERT OR forms; --before-insert/--after-inser
 
 BCL survey: System.Text (StringBuilder, Rune), System.Globalization, System.Collections.Generic and System.Numerics (BigInteger) cover it; no SQL package exists or may be added, so the SQLite dialect behaviour is hand-built from sqlite.org's documentation. Same hand-written parser style; do not edit the expression parser's files.
 
-Delivered: `Parsing/Statements`, `SqlStatementParser.Parse(sql, clauses)` with one parser per statement or clause, behind `ISqlSelectClauseParser` (ParseSelect, ParseWith, ParseFrom), which BL-402 has `SqlSelectParser` implement. Error texts and the gaps in the 3.50.4 pages (DEFAULT forms, GENERATED in type names, table options, NULLS refusals, RETURNING table.*) were observed from the pinned 3.50.4 shell; decisions are in `Parsing/Statements/README.md`, linked from the library CLAUDE.md. `SqlDeclaredType.Of` gives the type SQLite keeps. INDEXED BY is refused as BL-340 refuses it. 355 tests; the library is at 100% line and branch coverage, complexity at most 10.
+Delivered: `Parsing/Statements`, `SqlStatementParser.Parse(sql, clauses)` with one parser per statement or clause, behind `ISqlSelectClauseParser` (ParseSelect, ParseWith, ParseFrom), which BL-403 has `SqlSelectParser` implement. Error texts and the gaps in the 3.50.4 pages (DEFAULT forms, GENERATED in type names, table options, NULLS refusals, RETURNING table.*) were observed from the pinned 3.50.4 shell; decisions are in `Parsing/Statements/README.md`, linked from the library CLAUDE.md. `SqlDeclaredType.Of` gives the type SQLite keeps. INDEXED BY is refused as BL-340 refuses it. 355 tests; the library is at 100% line and branch coverage, complexity at most 10.
 
 ## Log
 
