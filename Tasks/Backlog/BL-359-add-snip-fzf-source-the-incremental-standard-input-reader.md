@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Part of the interactive finder plan (ADR-0159, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). Add the projects with `.claude/skills/new-project/SKILL.md` (references Snip.Fzf.Options only). Translate `src/reader.go`: newline or NUL (`--read0`) separators, a final record without a terminator, a CR before LF kept as fzf keeps it (measure), invalid UTF-8 kept as bytes, very long lines, `--sync` (hold all output until the stream ends), a signal when the stream ends so `--select-1`, `--exit-0` and the "loading" spinner know, and cancellation. The headless `FzfCandidateReader` in Snip.Fzf.Filter reads whole input and is not reused.
+Part of the interactive finder plan (ADR-0160, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). Add the projects with `.claude/skills/new-project/SKILL.md` (references Snip.Fzf.Options only). Translate `src/reader.go`: newline or NUL (`--read0`) separators, a final record without a terminator, a CR before LF kept as fzf keeps it (measure), invalid UTF-8 kept as bytes, very long lines, `--sync` (hold all output until the stream ends), a signal when the stream ends so `--select-1`, `--exit-0` and the "loading" spinner know, and cancellation. The headless `FzfCandidateReader` in Snip.Fzf.Filter reads whole input and is not reused.
 
 ## Acceptance criteria
 

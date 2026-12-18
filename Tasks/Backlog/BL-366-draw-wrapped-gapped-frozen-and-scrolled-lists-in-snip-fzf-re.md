@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Part of the interactive finder plan (ADR-0159, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 (src/terminal.go, src/tui/) may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002); measure a frame on a pseudo-terminal and compare through AnsiScreen (ADR-0159) before pinning it. Extends BL-365's painter: add each concern in its own file under `ListAdvanced/` and implement the extension point BL-365's painter exposes; do not edit `List/`. Translate the same part of `src/terminal.go` (`wrapLine`, the gap and scrollbar code, `jumpLabels`). Measure each option's frame on the pinned fzf at 40x10.
+Part of the interactive finder plan (ADR-0160, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 (src/terminal.go, src/tui/) may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002); measure a frame on a pseudo-terminal and compare through AnsiScreen (ADR-0160) before pinning it. Extends BL-365's painter: add each concern in its own file under `ListAdvanced/` and implement the extension point BL-365's painter exposes; do not edit `List/`. Translate the same part of `src/terminal.go` (`wrapLine`, the gap and scrollbar code, `jumpLabels`). Measure each option's frame on the pinned fzf at 40x10.
 
 ## Acceptance criteria
 

@@ -18,7 +18,7 @@ The Session part can rank matches exactly as `--filter` does: `FzfRanking`, `Fzf
 
 ## Context
 
-Part of the interactive finder plan (ADR-0159, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). ADR-0049 ranks by the backtraced match; those types are `internal` today, so a new library cannot use them. Make them public (a rename or a small reshaping to a clean public surface is fine if the existing tests still pass unchanged). Do not add `InternalsVisibleTo` for the new library: the gates and ADR-0004 prefer a real API.
+Part of the interactive finder plan (ADR-0160, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002). ADR-0049 ranks by the backtraced match; those types are `internal` today, so a new library cannot use them. Make them public (a rename or a small reshaping to a clean public surface is fine if the existing tests still pass unchanged). Do not add `InternalsVisibleTo` for the new library: the gates and ADR-0004 prefer a real API.
 
 ## Acceptance criteria
 
