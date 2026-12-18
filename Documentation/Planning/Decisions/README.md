@@ -161,3 +161,4 @@ as one line.
 | [0149](ADR-0149-jq-math-builtins-call-the-platform-c-library-as-jq-does.md) | jq's math builtins call the platform C library, as jq does | Accepted | 2026-12-18 |
 | [0150](ADR-0150-miller-dsl-evaluator-compiles-to-delegates-and-ports-put-and-filter-in-parts.md) | Miller's DSL evaluator compiles to delegates, and put and filter are ported in parts | Accepted | 2026-12-18 |
 | [0151](ADR-0151-csvkit-tools-share-one-agate-table-in-snip-csvkit-agate.md) | csvkit tools share one agate Table in Snip.Csvkit.Agate | Accepted | 2026-12-18 |
+| [0147](ADR-0147-jq-date-builtins-answer-as-the-windows-c-runtime-jq-was-measured-on.md) | jq's date builtins answer as the Windows C runtime jq was measured on | Accepted | 2026-12-18 |
