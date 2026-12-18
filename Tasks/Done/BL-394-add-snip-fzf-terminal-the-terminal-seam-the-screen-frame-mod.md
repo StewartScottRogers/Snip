@@ -8,7 +8,7 @@ depends-on: []
 touches: [Snip.slnx, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Snip.Fzf.Terminal.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Model, Original/Fzf/Snip.Fzf.Terminal.UnitTests/Snip.Fzf.Terminal.UnitTests.csproj, Original/Fzf/Snip.Fzf.Terminal.UnitTests/Model]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-394 — Add Snip.Fzf.Terminal: the terminal seam, the screen frame model and a scripted terminal
 
@@ -22,16 +22,19 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Acceptance criteria
 
-- [ ] The two projects are in `Snip.slnx`, build with `-warnaserror`, reference nothing but the BCL and have a CLAUDE.md under 8,192 characters.
-- [ ] A unit test shows two `ScreenFrame`s with the same cells are equal and a changed style or a wide grapheme in one cell makes them differ.
-- [ ] A unit test shows `ScriptedTerminal` returns queued events in order, records writes, and cancels a pending read.
-- [ ] `dotnet build Snip.Fzf.Terminal.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Terminal.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Terminal.UnitLibrary` passes every gate.
+- [x] The two projects are in `Snip.slnx`, build with `-warnaserror`, reference nothing but the BCL and have a CLAUDE.md under 8,192 characters.
+- [x] A unit test shows two `ScreenFrame`s with the same cells are equal and a changed style or a wide grapheme in one cell makes them differ.
+- [x] A unit test shows `ScriptedTerminal` returns queued events in order, records writes, and cancels a pending read.
+- [x] `dotnet build Snip.Fzf.Terminal.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Terminal.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Terminal.UnitLibrary` passes every gate.
 
 ## Notes
 
 BCL survey: `System.Text.Rune`, `System.Globalization.StringInfo` (grapheme clusters), `System.Threading.Channels` for the event queue. Pure data and logic only in this task; nothing touches the console.
 
+Delivered (2026-12-18): one type per file under Model/, namespace Snip.Fzf.Terminal.Model. Decisions: FzfKey is the base key and FzfKeyModifiers (Ctrl, Alt, Shift) the modifiers, so ctrl-a is Character a with Ctrl and btab is Tab with Shift; mapping fzf key names to them is the keymap's job above this library. Event rows and columns count from zero. A wide cell is followed by ScreenCell.Continuation (width 0), which ScreenFrame.Put writes. CellAttributes also carries blink, which fzf's --color accepts. ScriptedWrite records the bytes and the terminal size at the write. 43 unit tests; Measure-CodeQuality: 100% line and branch, worst CRAP 4.
+
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: e3c1252e 36f0d581 41a7334e 3f985e1c.
+- 2026-12-18: Doing -> Done. Snip.Fzf.Terminal exists: IFzfTerminal, the event cases, ScreenFrame with value equality and ScriptedTerminal, 43 tests at 100% line and branch
