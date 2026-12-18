@@ -8,7 +8,7 @@ depends-on: [BL-243, BL-239, BL-240, BL-241, BL-242]
 touches: [Original/Jq/Snip.Jq.Builtins.Paths.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Paths.UnitTests]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-18
 ---
 # BL-218 — Port jq's path builtins into Snip.Jq.Builtins.Paths
 
@@ -38,3 +38,4 @@ Filed by BL-026. Measure each against jq-1.8.2, including the error text for inv
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 1ac72f63 879daefa.
 - 2026-12-18: Added prelude lines to Snip.Jq.Evaluator's JqPrelude.cs (additive, outside touches; no Doing task holds it). 120 tests in Snip.Jq.Builtins.Paths.UnitTests; Paths library 100% line and branch, 0 failing members; Evaluator 782 and Snip.Jq 2 fast tests green.
+- 2026-12-18: Doing -> Done. setpath, delpaths, del, paths, pick, to/from/with_entries, tostream, fromstream and truncate_stream match jq-1.8.2
