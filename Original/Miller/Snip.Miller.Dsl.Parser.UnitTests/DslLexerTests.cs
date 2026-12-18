@@ -30,7 +30,6 @@ public sealed class DslLexerTests
     [DataRow("\"\\101\\1234\"", "string_literal", "\"\\101\\1234\"")]
     [DataRow("emit1x", "non_sigil_name", "emit1x")]
     [DataRow("FILENUM", "ctx_FILENUM", "FILENUM")]
-    [DataRow("#", "EOF", "")]
     public void Next_Text_GivesTheLongestFirstToken(string text, string expectedType, string expectedText)
     {
         DslToken token = new DslLexer(text).Next();

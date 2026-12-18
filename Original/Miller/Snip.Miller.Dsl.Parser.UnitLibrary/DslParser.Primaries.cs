@@ -141,7 +141,7 @@ public sealed partial class DslParser
 
         DslNode arguments = ParseFunctionArguments(null);
         tokens.Expect("rparen");
-        return new DslNode("FunctionCallsite", name.Type, name.Text, arguments.Children);
+        return NodeOf("FunctionCallsite", name, arguments.Children);
     }
 
     private DslNode ParseStringLiteral()

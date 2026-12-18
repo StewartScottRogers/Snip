@@ -101,14 +101,14 @@ internal sealed partial class DslCompiler
 
     private DslExecutable CompileIfChain(DslNode node)
     {
-        (DslEvaluable? Condition, DslStatementBlock Block)[] items = [.. node.Children.Select(item => item.Children.Count == 2
-            ? (this.CompileExpression(item.Children[0]), this.CompileBlock(item.Children[1]))
-            : ((DslEvaluable?)null, this.CompileBlock(item.Children[0])))];
+        (DslEvaluable? Condition, string Message, DslStatementBlock Block)[] items = [.. node.Children.Select(item => item.Children.Count == 2
+            ? (this.CompileExpression(item.Children[0]), ConditionNotBooleanAt(item.Children[0]), this.CompileBlock(item.Children[1]))
+            : ((DslEvaluable?)null, string.Empty, this.CompileBlock(item.Children[0])))];
         return state =>
         {
-            foreach ((DslEvaluable? condition, DslStatementBlock block) in items)
+            foreach ((DslEvaluable? condition, string message, DslStatementBlock block) in items)
             {
-                if (condition is null || RequireBoolean(condition(state), ConditionNotBoolean))
+                if (condition is null || RequireBoolean(condition(state), message))
                 {
                     return block.Execute(state);
                 }
@@ -121,15 +121,27 @@ internal sealed partial class DslCompiler
     private DslExecutable CompileCondBlock(DslNode node)
     {
         DslEvaluable condition = this.CompileExpression(node.Children[0]);
+        string message = ConditionNotBooleanAt(node.Children[0]);
         DslStatementBlock block = this.CompileBlock(node.Children[1]);
-        return state => IsTrueOrAbsentFalse(condition(state)) ? block.Execute(state) : null;
+        return state => IsTrueOrAbsentFalse(condition(state), message) ? block.Execute(state) : null;
     }
 
-    /// <summary>Reads an <c>if</c> or pattern-action condition: absent counts as false, anything but a boolean stops.</summary>
+    /// <summary>Reads a pattern-action condition: absent counts as false, anything but a boolean stops.</summary>
     /// <param name="condition">The condition's value.</param>
+    /// <param name="message">The error when it is not boolean.</param>
     /// <returns>Whether the block runs.</returns>
-    private static bool IsTrueOrAbsentFalse(MillerValue condition) =>
-        condition.Kind != MillerValueKind.Absent && RequireBoolean(condition, "conditional expression did not evaluate to boolean");
+    private static bool IsTrueOrAbsentFalse(MillerValue condition, string message) =>
+        condition.Kind != MillerValueKind.Absent && RequireBoolean(condition, message);
+
+    /// <summary>Gives mlr's error for a condition that is not boolean, ending with where the condition starts.</summary>
+    /// <param name="condition">The condition's node.</param>
+    /// <returns>The message.</returns>
+    private static string ConditionNotBooleanAt(DslNode condition) => ConditionNotBoolean + LocationOf(condition);
+
+    /// <summary>Gives Go's <c>pgpgTokenToLocationInfo</c> for a node: <c> at DSL expression line L column C</c>.</summary>
+    /// <param name="node">The node.</param>
+    /// <returns>The location suffix.</returns>
+    internal static string LocationOf(DslNode node) => $" at DSL expression line {node.Line} column {node.Column}";
 
     private static bool RequireBoolean(MillerValue condition, string message) =>
         condition.Kind == MillerValueKind.Boolean ? condition.BooleanValue : throw new DslRuntimeException(message);

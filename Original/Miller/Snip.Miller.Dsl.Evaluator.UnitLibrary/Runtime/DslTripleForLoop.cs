@@ -8,12 +8,14 @@ namespace Snip.Miller.Dsl.Evaluator.Runtime;
 /// <param name="start">The start statements.</param>
 /// <param name="precontinuation">The continuation's assignments before its boolean.</param>
 /// <param name="condition">The continuation's boolean, or <see langword="null"/> when it is empty.</param>
+/// <param name="conditionMessage">The error when the continuation's boolean is not boolean, ending with where it starts.</param>
 /// <param name="update">The update statements.</param>
 /// <param name="body">The loop's body.</param>
 internal sealed class DslTripleForLoop(
     DslStatementBlock start,
     IReadOnlyList<DslExecutable> precontinuation,
     DslEvaluable? condition,
+    string conditionMessage,
     DslStatementBlock update,
     DslStatementBlock body)
 {
@@ -60,6 +62,6 @@ internal sealed class DslTripleForLoop(
         MillerValue value = condition(state);
         return value.Kind == MillerValueKind.Boolean
             ? value.BooleanValue
-            : throw new DslRuntimeException("for-loop continuation did not evaluate to boolean");
+            : throw new DslRuntimeException(conditionMessage);
     }
 }

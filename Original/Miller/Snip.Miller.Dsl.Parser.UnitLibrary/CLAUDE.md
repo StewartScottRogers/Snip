@@ -14,3 +14,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   never by writing the expected tree by hand.
 - Checks Miller makes after parsing (a `return` outside a func, a constant assigned to) are
   not parse errors and stay out of `DslParser`.
+- Every node keeps the line and column where its token starts, as mlr's lexer counts them (lines
+  from 1 at `\n`, columns from 1 in UTF-8 bytes; `DslSourcePosition`). A node whose token Miller
+  makes up (`block`, `[]`, `{}`, `$[]`, `params`) sits at line 1 column 1, as mlr reports it; one
+  that takes another node's token (`Parenthesized`, `CondBlock`) takes its position too.

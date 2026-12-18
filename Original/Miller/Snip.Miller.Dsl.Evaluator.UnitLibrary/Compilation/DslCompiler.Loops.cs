@@ -10,10 +10,11 @@ internal sealed partial class DslCompiler
     private DslExecutable CompileWhileLoop(DslNode node)
     {
         DslEvaluable condition = this.CompileExpression(node.Children[0]);
+        string message = ConditionNotBooleanAt(node.Children[0]);
         DslStatementBlock block = this.CompileBlock(node.Children[1]);
         return state =>
         {
-            while (RequireBoolean(condition(state), ConditionNotBoolean))
+            while (RequireBoolean(condition(state), message))
             {
                 DslBlockExit? exit = block.Execute(state);
                 if (EndsLoop(exit))
@@ -30,6 +31,7 @@ internal sealed partial class DslCompiler
     {
         DslStatementBlock block = this.CompileBlock(node.Children[0]);
         DslEvaluable condition = this.CompileExpression(node.Children[1]);
+        string message = ConditionNotBooleanAt(node.Children[1]);
         return state =>
         {
             do
@@ -40,7 +42,7 @@ internal sealed partial class DslCompiler
                     return ExitAfterLoop(exit);
                 }
             }
-            while (RequireBoolean(condition(state), ConditionNotBoolean));
+            while (RequireBoolean(condition(state), message));
 
             return null;
         };
@@ -146,7 +148,8 @@ internal sealed partial class DslCompiler
 
         DslExecutable[] precontinuation = [.. continuation.SkipLast(1).Select(this.CompileStatement)];
         DslEvaluable? condition = continuation.Count > 0 ? this.CompileExpression(continuation[^1].Children[0]) : null;
-        DslTripleForLoop loop = new(start, precontinuation, condition, this.CompileBlock(node.Children[2]), this.CompileBlock(node.Children[3]));
+        string message = continuation.Count > 0 ? "for-loop continuation did not evaluate to boolean" + LocationOf(continuation[^1].Children[0]) : string.Empty;
+        DslTripleForLoop loop = new(start, precontinuation, condition, message, this.CompileBlock(node.Children[2]), this.CompileBlock(node.Children[3]));
         return loop.Execute;
     }
 }

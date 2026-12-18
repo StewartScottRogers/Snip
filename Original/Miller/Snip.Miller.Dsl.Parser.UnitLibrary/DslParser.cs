@@ -30,12 +30,12 @@ public sealed partial class DslParser
 
     private static DslNode NodeOf(string nodeType, DslToken token, params DslNode[] children)
     {
-        return new DslNode(nodeType, token.Type, token.Text, children);
+        return new DslNode(nodeType, token.Type, token.Text, children, token.Line, token.Column);
     }
 
-    private static DslNode NodeOf(string nodeType, DslToken token, List<DslNode> children)
+    private static DslNode NodeOf(string nodeType, DslToken token, IReadOnlyList<DslNode> children)
     {
-        return new DslNode(nodeType, token.Type, token.Text, children);
+        return new DslNode(nodeType, token.Type, token.Text, children, token.Line, token.Column);
     }
 
     private static DslNode LiteralNode(string literal, string nodeType, IReadOnlyList<DslNode> children)
@@ -45,7 +45,7 @@ public sealed partial class DslParser
 
     private static DslNode NodeTokenOf(string nodeType, DslNode tokenSource, params DslNode[] children)
     {
-        return new DslNode(nodeType, tokenSource.TokenType, tokenSource.TokenText, children);
+        return new DslNode(nodeType, tokenSource.TokenType, tokenSource.TokenText, children, tokenSource.Line, tokenSource.Column);
     }
 
     private DslParseException Unexpected()
