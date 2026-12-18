@@ -1,0 +1,30 @@
+namespace Snip.Fzf.Process.Running;
+
+/// <summary>One child process for an <see cref="IFzfProcessRunner"/> to run.</summary>
+/// <param name="CommandLine">The program and its arguments, usually from <see cref="FzfShell.CommandLineFor"/>.</param>
+public sealed record FzfProcessRequest(FzfCommandLine CommandLine)
+{
+    /// <summary>
+    /// Variables set in the child on top of the finder's own environment, in order (a later one
+    /// replaces an earlier one of the same name), as <see cref="FzfChildEnvironment.For"/> returns them.
+    /// </summary>
+    public IReadOnlyList<KeyValuePair<string, string>> Environment { get; init; } = [];
+
+    /// <summary>What the child reads as its standard input.</summary>
+    public FzfInputMode StandardInputMode { get; init; } = FzfInputMode.None;
+
+    /// <summary>The bytes the child reads when <see cref="StandardInputMode"/> is <see cref="FzfInputMode.Bytes"/>.</summary>
+    public ReadOnlyMemory<byte> StandardInput { get; init; }
+
+    /// <summary>Where the child's standard output goes.</summary>
+    public FzfOutputMode StandardOutput { get; init; } = FzfOutputMode.Capture;
+
+    /// <summary>Where the child's standard error goes.</summary>
+    public FzfOutputMode StandardError { get; init; } = FzfOutputMode.Capture;
+
+    /// <summary>
+    /// Reads the child's standard output as it arrives when <see cref="StandardOutput"/> is
+    /// <see cref="FzfOutputMode.Stream"/>; the run waits for it to return before the child's exit is reported.
+    /// </summary>
+    public Func<Stream, CancellationToken, Task>? StandardOutputReader { get; init; }
+}
