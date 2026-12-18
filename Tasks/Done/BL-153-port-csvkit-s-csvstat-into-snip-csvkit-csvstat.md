@@ -8,7 +8,7 @@ depends-on: [BL-209, BL-143]
 touches: [Original/Csvkit/Snip.Csvkit.Csvstat.UnitLibrary, Original/Csvkit/Snip.Csvkit.Csvstat.UnitTests]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-18
 ---
 # BL-153 — Port csvkit's csvstat into Snip.Csvkit.Csvstat
 
@@ -22,13 +22,23 @@ Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), 
 
 ## Acceptance criteria
 
-- [ ] Unit tests exercise every csvstat option listed in Documentation/Product/Upstreams/Csvkit.md and pin its output on a small fixture.
-- [ ] Unit tests pin each argparser.error check in csvstat.py (text on standard error, exit 2) and -V printing 'csvstat 2.2.0'.
-- [ ] Snip.Csvkit.Csvstat.UnitLibrary meets the coverage and complexity gates.
+- [x] Unit tests exercise every csvstat option listed in Documentation/Product/Upstreams/Csvkit.md and pin its output on a small fixture.
+- [x] Unit tests pin each argparser.error check in csvstat.py (text on standard error, exit 2) and -V printing 'csvstat 2.2.0'.
+- [x] Snip.Csvkit.Csvstat.UnitLibrary meets the coverage and complexity gates.
 
 ## Notes
+
+- Entry point: `CsvstatTool.Run(arguments, standardInput, standardOutput, standardError)` for BL-156.
+- agate's aggregations, `decimal` arithmetic and `timedelta` arithmetic were added to
+  `Snip.Csvkit.Agate.UnitLibrary/Aggregations/` (ADR-0157); the locale is fixed at `en_US`.
+- `--json` is written by csvstat's own small encoder, with its own `repr(float)` in `PythonFloatFormat`
+  (agate's `PythonFloat` stays internal: making it public collides with csvjson's own `PythonFloat`).
+  BL-315 can fold both into the shared `json` encoder.
+- Not measured: csvkit has no binary, so every pinned output is derived from csvkit 2.2.0, agate 1.14.2 and
+  CPython 3.14 source.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: dcd7e680 877bdf35 81cd12f8.
+- 2026-12-18: Doing -> Done. csvstat ported with every option and error pinned from csvkit 2.2.0 source; Csvstat and Agate libraries at 100% line and branch coverage, CRAP at most 10
