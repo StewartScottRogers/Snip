@@ -28,7 +28,7 @@ eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md, BL-023): never read eza
 
 ## Notes
 
-- Conformance/Eza/Snip.Conformance.Eza.IntegrationTests/EzaDifferentialTests.cs: 56 cases on Eza.md's fixture (every Measurements and Exit codes row, plus the time styles, strict mode, EZA_COLORS, COLUMNS, NO_COLOR, standard input names and EZA_STDIN_SEPARATOR). Windows: 54 pass, the --code case ends Inconclusive while snip answers 'not yet ported' (BL-287, KnownDifferences.txt), the Unix -lgH case is skipped. Also measured by hand on Linux x86_64 (eza musl release and a linux-x64 snip under WSL): every case matches except -i (the inode differs between the two fixture copies, so the Unix case is -lgH) and --sort=bogus, whose Unix list adds inode (filed as BL-300, KnownDifferences.txt; the case runs on Windows only). It also covers BL-291's criteria.
+- Conformance/Eza/Snip.Conformance.Eza.IntegrationTests/EzaDifferentialTests.cs: 56 cases on Eza.md's fixture (every Measurements and Exit codes row, plus the time styles, strict mode, EZA_COLORS, COLUMNS, NO_COLOR, standard input names and EZA_STDIN_SEPARATOR). Windows: 54 pass, the --code case ends Inconclusive while snip answers 'not yet ported' (BL-287, KnownDifferences.txt), the Unix -lgH case is skipped. Also measured by hand on Linux x86_64 (eza musl release and a linux-x64 snip under WSL): every case matches except -i (the inode differs between the two fixture copies, so the Unix case is -lgH) and --sort=bogus, whose Unix list adds inode (filed as BL-301, KnownDifferences.txt; the case runs on Windows only). It also covers BL-291's criteria.
 
 ## Log
 

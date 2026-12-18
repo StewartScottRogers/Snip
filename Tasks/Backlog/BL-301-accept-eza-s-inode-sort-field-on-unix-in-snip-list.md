@@ -1,5 +1,5 @@
 ---
-id: BL-300
+id: BL-301
 title: Accept eza's inode sort field on Unix in snip list
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-300 — Accept eza's inode sort field on Unix in snip list
+# BL-301 — Accept eza's inode sort field on Unix in snip list
 
 ## Goal
 
