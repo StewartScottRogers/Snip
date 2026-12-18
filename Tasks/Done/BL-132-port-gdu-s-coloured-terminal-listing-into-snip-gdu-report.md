@@ -27,7 +27,7 @@ gdu's print.go (internal/stdout at v6.0.0, MIT) uses `%s %23s %s`, `%s %23s %25s
 
 ## Notes
 
-- Measured 2026-12-18 with the pinned v6.0.0 Linux release (`gdu_linux_amd64`) in WSL Ubuntu on a pseudo-terminal: `script -q -e -c "stty -onlcr; TERM=xterm-256color gdu --config-file <empty> -npa ..." /dev/null` (`stty -onlcr` keeps gdu's own `\n`). Escapes: `ESC[33;1m` size number, `ESC[31;1m` count number, `ESC[34;1m` directory, each ended `ESC[0;22m`; padding counts the escapes. `NO_COLOR`/`TERM=dumb` keep the wide columns without escapes. Recorded in ADR-0147.
+- Measured 2026-12-18 with the pinned v6.0.0 Linux release (`gdu_linux_amd64`) in WSL Ubuntu on a pseudo-terminal: `script -q -e -c "stty -onlcr; TERM=xterm-256color gdu --config-file <empty> -npa ..." /dev/null` (`stty -onlcr` keeps gdu's own `\n`). Escapes: `ESC[33;1m` size number, `ESC[31;1m` count number, `ESC[34;1m` directory, each ended `ESC[0;22m`; padding counts the escapes. `NO_COLOR`/`TERM=dumb` keep the wide columns without escapes. Recorded in ADR-0148.
 - Added `Text/Colour`: `ColouredTextListingFormatter`, `ColouredSizeText`, `BoldColourText`; `TextListingFormatter.cs`/`TextListingOptions.cs` did not need widening. Wiring into `snip disk` is BL-308. Cyan symlink names wait for `--show-symlink-target` (ADR-0058).
 
 ## Log

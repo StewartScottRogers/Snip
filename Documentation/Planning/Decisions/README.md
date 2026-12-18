@@ -157,4 +157,4 @@ as one line.
 | [0145](ADR-0145-in2csv-reads-xlsx-and-dbf-by-hand-and-leaves-xls-for-later.md) | in2csv reads xlsx and dbf by hand, and leaves xls for later | Accepted | 2026-12-18 |
 | [0146](ADR-0146-jq-modules-link-as-wrapper-definitions-through-a-file-seam.md) | jq modules link as wrapper definitions through a file seam | Accepted | 2026-12-18 |
 | [0147](ADR-0147-jq-regexes-translate-oniguruma-perl-ng-into-dotnet.md) | jq's regexes translate Oniguruma's Perl_NG syntax into .NET | Accepted | 2026-12-18 |
-| [0147](ADR-0147-gdu-terminal-listing-pads-painted-text-escapes-included.md) | gdu's terminal listing pads painted text, escapes included | Accepted | 2026-12-18 |
+| [0148](ADR-0148-gdu-terminal-listing-pads-painted-text-escapes-included.md) | gdu's terminal listing pads painted text, escapes included | Accepted | 2026-12-18 |

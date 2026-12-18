@@ -1,4 +1,4 @@
-# ADR-0147 — gdu's terminal listing pads painted text, escapes included
+# ADR-0148 — gdu's terminal listing pads painted text, escapes included
 
 - **Status:** Accepted
 - **Date:** 2026-12-18

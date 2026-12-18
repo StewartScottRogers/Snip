@@ -18,11 +18,11 @@ completed:
 
 ## Context
 
-BL-132 (ADR-0147) ported the coloured form into `Snip.Gdu.Report.UnitLibrary/Text/Colour`: `ColouredTextListingFormatter.Format(listing, options, colours)` with `BoldColourText.Escaped` (escapes) or `BoldColourText.Plain` (wide columns, no escapes: what gdu prints to a terminal when `NO_COLOR` is set or `TERM` is `dumb`). gdu's `cmd/gdu/app/settings.go` colours the stdout frontend when `!NoColor && Istty`. The hub needs a seam saying whether standard output is a terminal (so units stay testable), and reads `NO_COLOR` and `TERM` through `GduEnvironment`. The progress line gdu writes to a terminal without `-p` is separate work.
+BL-132 (ADR-0148) ported the coloured form into `Snip.Gdu.Report.UnitLibrary/Text/Colour`: `ColouredTextListingFormatter.Format(listing, options, colours)` with `BoldColourText.Escaped` (escapes) or `BoldColourText.Plain` (wide columns, no escapes: what gdu prints to a terminal when `NO_COLOR` is set or `TERM` is `dumb`). gdu's `cmd/gdu/app/settings.go` colours the stdout frontend when `!NoColor && Istty`. The hub needs a seam saying whether standard output is a terminal (so units stay testable), and reads `NO_COLOR` and `TERM` through `GduEnvironment`. The progress line gdu writes to a terminal without `-p` is separate work.
 
 ## Acceptance criteria
 
-- [ ] A unit test with standard output reported as a terminal pins the coloured bytes of `snip disk -npa <fixture>` (ADR-0147's measured form).
+- [ ] A unit test with standard output reported as a terminal pins the coloured bytes of `snip disk -npa <fixture>` (ADR-0148's measured form).
 - [ ] A unit test pins that `-c` on a terminal prints the plain listing, and that `NO_COLOR=1` on a terminal prints the wide columns without escapes.
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
 
