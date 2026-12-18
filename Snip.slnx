@@ -180,6 +180,8 @@
     <Project Path="Original/Fd/Snip.Fd.UnitTests/Snip.Fd.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Original/Fzf/">
+    <Project Path="Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Snip.Fzf.Actions.UnitLibrary.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Actions.UnitTests/Snip.Fzf.Actions.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Algorithm.UnitLibrary/Snip.Fzf.Algorithm.UnitLibrary.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Algorithm.UnitTests/Snip.Fzf.Algorithm.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Filter.UnitLibrary/Snip.Fzf.Filter.UnitLibrary.csproj" />
