@@ -35,6 +35,31 @@ reader is BL-304, which carries xlrd's notices and acknowledgment there when it 
 
 The attribution Snip ships is in `Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md`.
 
+### SQLAlchemy
+
+csvsql's `CREATE TABLE` text is agate-sql 0.7.3's `to_sql_create_statement` compiled by SQLAlchemy's
+dialect DDL compilers (ADR-0153). csvkit 2.2.0's `setup.py` requires `sqlalchemy` with no version
+bound and agate-sql 0.7.3's `setup.py` requires `sqlalchemy>=1.4`, so the release they resolve is the
+latest on PyPI. BL-336 confirmed it on 2026-12-18, before any SQLAlchemy source was read, from its
+licence file and metadata only:
+
+| Library | Version | Licence | Evidence |
+|---|---|---|---|
+| SQLAlchemy | 2.1.10 (PyPI's latest on 2026-12-18, uploaded 2026-12-04, not yanked) | MIT | `LICENSE` at tag `rel_2_1_10`: "Copyright 2005-2026 SQLAlchemy authors and contributors <see AUTHORS file>.", followed by the MIT permission notice; PyPI `license_expression: MIT`, `license_files: ["LICENSE"]`. |
+
+The MIT licence allows reading and translating its source. A port that translates SQLAlchemy's source
+(the dialect DDL compilers, for `Snip.Csvkit.Agatesql`) must carry, in that project's `CLAUDE.md` and
+in the attribution Snip ships, the copyright line "Copyright 2005-2026 SQLAlchemy authors and
+contributors <see AUTHORS file>." and the full MIT permission notice from that `LICENSE` file.
+
+SQLAlchemy 2.1's documentation (<https://docs.sqlalchemy.org/en/21/dialects/>, "Included Dialects")
+names five built-in dialects: PostgreSQL (`postgresql`), MySQL and MariaDB (`mysql`), SQLite
+(`sqlite`), Oracle (`oracle`) and Microsoft SQL Server (`mssql`). csvsql's `--dialect` choices are
+`sqlalchemy.dialects.__all__` plus the name of every installed `sqlalchemy.dialects` entry point, so
+with only csvkit's own requirements installed they are `mssql`, `mysql`, `oracle`, `postgresql` and
+`sqlite`. csvkit's own `docs/scripts/csvsql.rst` shows `duckdb`, `crate` and `ingres` after them,
+from third-party dialect packages its author had installed; csvkit does not require those.
+
 ## How the port is made
 
 **The port may read csvkit's and agate's source** and translate it to C#, keeping the MIT notices.
