@@ -33,3 +33,4 @@ BCL survey: `System.Diagnostics.Process` / `ProcessStartInfo` (the only way to r
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 70215e79 0b255f17 a8ff950a.
