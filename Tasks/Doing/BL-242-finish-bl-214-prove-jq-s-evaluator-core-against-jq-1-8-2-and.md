@@ -32,3 +32,4 @@ The last part of BL-214, after BL-243 (engine and catalogue), BL-239 (paths and 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: 86ae1bf6 636e2256 5d24f5da 820b28fd.
