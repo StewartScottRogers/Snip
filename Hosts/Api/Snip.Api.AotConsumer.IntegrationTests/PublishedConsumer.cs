@@ -47,6 +47,12 @@ internal sealed class PublishedConsumer
         }
     }
 
+    /// <summary>The <c>dotnet publish</c> arguments of the one shared publish. They never switch debug info or symbols off.</summary>
+    /// <param name="outputDirectory">The directory to publish to.</param>
+    /// <returns>The arguments.</returns>
+    public static IReadOnlyList<string> PublishArguments(string outputDirectory) =>
+        ["publish", "-c", "Release", "-r", HostRuntimeIdentifier(), "-p:PublishAot=true", "-o", outputDirectory];
+
     /// <summary>The host's runtime identifier, as <c>dotnet publish -r</c> takes it.</summary>
     /// <returns>The RID.</returns>
     public static string HostRuntimeIdentifier()
@@ -112,7 +118,7 @@ internal sealed class PublishedConsumer
             string publishDirectory = Path.Combine(consumer, "out");
             ProcessOutcome publish = ProcessRunner.Run(
                 "dotnet",
-                ["publish", "-c", "Release", "-r", HostRuntimeIdentifier(), "-p:PublishAot=true", "-o", publishDirectory],
+                PublishArguments(publishDirectory),
                 consumer,
                 PublishTimeout,
                 VswhereDirectory());
