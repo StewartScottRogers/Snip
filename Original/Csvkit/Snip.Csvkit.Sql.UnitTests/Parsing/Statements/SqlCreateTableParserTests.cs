@@ -64,7 +64,7 @@ public sealed class SqlCreateTableParserTests
         [
             new SqlPrimaryKeyTableConstraint("pk", [new(Column("a"), SqlSortDirection.Descending), new(new SqlCollateExpression(Column("b"), "nocase"), SqlSortDirection.Ascending)], SqlConflictResolution.Abort),
             new SqlUniqueTableConstraint(null, [new(Column("a"), SqlSortDirection.Ascending), new(Column("b"), SqlSortDirection.Ascending)], null),
-            new SqlCheckTableConstraint(null, Binary(SqlBinaryOperator.Greater, Column("a"), Column("b"))),
+            new SqlCheckTableConstraint(null, Binary(SqlBinaryOperator.Greater, Column("a"), Column("b")), "a > b"),
             new SqlForeignKeyTableConstraint(null, ["a", "b"], new SqlForeignKeyReference("u", ["x", "y"])),
         ];
         Assert.AreEqual(new SqlList<SqlTableConstraint>(constraints), statement.Constraints);
@@ -96,10 +96,10 @@ public sealed class SqlCreateTableParserTests
 
         SqlTableConstraint[] constraints =
         [
-            new SqlCheckTableConstraint("c", Column("a")),
-            new SqlCheckTableConstraint("c", Column("b")),
+            new SqlCheckTableConstraint("c", Column("a"), "a"),
+            new SqlCheckTableConstraint("c", Column("b"), "b"),
             new SqlUniqueTableConstraint("d", [new(Column("a"), SqlSortDirection.Ascending)], null),
-            new SqlCheckTableConstraint(null, Column("c")),
+            new SqlCheckTableConstraint(null, Column("c"), "c"),
         ];
         Assert.AreEqual(new SqlList<SqlTableConstraint>(constraints), statement.Constraints);
     }

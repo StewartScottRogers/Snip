@@ -39,7 +39,7 @@ public sealed class SqlStatementTreesTests
     public void Constraints_Names_AreKeptOnTheBase()
     {
         SqlColumnConstraint column = new SqlCollateColumnConstraint("c", "nocase");
-        SqlTableConstraint table = new SqlCheckTableConstraint("t", One);
+        SqlTableConstraint table = new SqlCheckTableConstraint("t", One, "1");
 
         Assert.AreEqual("c", column.Name);
         Assert.AreEqual("t", table.Name);
@@ -71,7 +71,7 @@ public sealed class SqlStatementTreesTests
                 new SqlPrimaryKeyColumnConstraint(null, SqlSortDirection.Ascending, SqlConflictResolution.Replace, true),
                 new SqlNotNullColumnConstraint("nn", SqlConflictResolution.Ignore),
                 new SqlUniqueColumnConstraint(null, null),
-                new SqlCheckColumnConstraint(null, ColumnA),
+                new SqlCheckColumnConstraint(null, ColumnA, "a"),
                 new SqlDefaultColumnConstraint(null, One),
                 new SqlCollateColumnConstraint(null, "nocase"),
                 new SqlReferencesColumnConstraint(null, parent),
@@ -82,7 +82,7 @@ public sealed class SqlStatementTreesTests
         [
             new SqlPrimaryKeyTableConstraint("pk", [key], SqlConflictResolution.Abort),
             new SqlUniqueTableConstraint(null, [key], null),
-            new SqlCheckTableConstraint(null, ColumnA),
+            new SqlCheckTableConstraint(null, ColumnA, "a"),
             new SqlForeignKeyTableConstraint(null, ["a"], parent),
         ];
         return new SqlCreateTableStatement(true, true, new SqlQualifiedName(null, "t"), [column], [.. constraints], null, true, false);

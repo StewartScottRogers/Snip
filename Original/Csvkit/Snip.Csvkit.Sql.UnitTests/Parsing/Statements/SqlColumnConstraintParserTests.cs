@@ -25,7 +25,7 @@ public sealed class SqlColumnConstraintParserTests
             new SqlPrimaryKeyColumnConstraint(null, SqlSortDirection.Ascending, null, false),
             new SqlNotNullColumnConstraint(null, null),
             new SqlDefaultColumnConstraint(null, Integer("1")),
-            new SqlCheckColumnConstraint(null, Integer("1")),
+            new SqlCheckColumnConstraint(null, Integer("1"), "1"),
             new SqlReferencesColumnConstraint(null, new SqlForeignKeyReference("u", [])),
             new SqlCollateColumnConstraint(null, "nocase"),
         ];
@@ -79,11 +79,20 @@ public sealed class SqlColumnConstraintParserTests
 
         SqlColumnConstraint[] constraints =
         [
-            new SqlCheckColumnConstraint(null, Binary(SqlBinaryOperator.Greater, Column("a"), Integer("0"))),
+            new SqlCheckColumnConstraint(null, Binary(SqlBinaryOperator.Greater, Column("a"), Integer("0")), "a > 0"),
             new SqlCollateColumnConstraint(null, "nocase"),
             new SqlCollateColumnConstraint(null, "binary"),
         ];
         Assert.AreEqual(new SqlList<SqlColumnConstraint>(constraints), definition.Constraints);
+    }
+
+    /// <summary>Observed: a column's unnamed CHECK fails as <c>CHECK constraint failed: a&gt;0</c>, as written.</summary>
+    [TestMethod]
+    public void Parse_Check_KeepsTheConditionAsWritten()
+    {
+        SqlColumnDefinition definition = ParseColumn("a CHECK(a>0)");
+
+        Assert.AreEqual("a>0", ((SqlCheckColumnConstraint)definition.Constraints.Single()).Text);
     }
 
     /// <summary>Observed: <c>CHECK ((SELECT 1))</c> parses (SQLite then refuses the subquery when it builds the table).</summary>
@@ -92,7 +101,7 @@ public sealed class SqlColumnConstraintParserTests
     {
         SqlColumnDefinition definition = ParseColumn("a CHECK ((SELECT 1))");
 
-        Assert.AreEqual(new SqlCheckColumnConstraint(null, new SqlSubqueryExpression(ExpressionTrees.Select(Integer("1"), "1"))), definition.Constraints.Single());
+        Assert.AreEqual(new SqlCheckColumnConstraint(null, new SqlSubqueryExpression(ExpressionTrees.Select(Integer("1"), "1")), "(SELECT 1)"), definition.Constraints.Single());
     }
 
     [TestMethod]

@@ -46,7 +46,19 @@ public sealed class SqlTableConstraintParserTests
     {
         SqlTableConstraint constraint = ConstraintOf("CHECK (a) ON CONFLICT IGNORE");
 
-        Assert.AreEqual(new SqlCheckTableConstraint(null, Column("a")), constraint);
+        Assert.AreEqual(new SqlCheckTableConstraint(null, Column("a"), "a"), constraint);
+    }
+
+    /// <summary>
+    /// Observed: SQLite names an unnamed CHECK by its condition from the first token to the last, inner spacing kept:
+    /// <c>CHECK ( c  &lt;  10 )</c> fails as <c>CHECK constraint failed: c  &lt;  10</c>.
+    /// </summary>
+    [TestMethod]
+    public void Parse_Check_KeepsTheConditionAsWritten()
+    {
+        SqlTableConstraint constraint = ConstraintOf("CHECK ( c  <  10 )");
+
+        Assert.AreEqual("c  <  10", ((SqlCheckTableConstraint)constraint).Text);
     }
 
     [TestMethod]

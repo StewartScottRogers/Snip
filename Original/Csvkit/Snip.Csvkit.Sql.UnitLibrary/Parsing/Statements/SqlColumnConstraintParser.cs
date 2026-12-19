@@ -95,7 +95,8 @@ internal static class SqlColumnConstraintParser
     private static SqlCheckColumnConstraint ParseCheck(SqlStatementParser parser, string? name)
     {
         parser.Cursor.Advance();
-        return new SqlCheckColumnConstraint(name, SqlStatementTerms.ParseParenthesized(parser));
+        (SqlExpression condition, string text) = SqlStatementTerms.ParseCheckCondition(parser);
+        return new SqlCheckColumnConstraint(name, condition, text);
     }
 
     private static SqlDefaultColumnConstraint ParseDefault(SqlStatementParser parser, string? name)

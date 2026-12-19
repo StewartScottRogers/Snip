@@ -59,7 +59,7 @@ public sealed class SqlColumnDefinitionParserTests
     {
         SqlColumnDefinition definition = ParseColumn("a CONSTRAINT c CHECK (a) UNIQUE CONSTRAINT 'd' CONSTRAINT e NOT NULL CONSTRAINT f");
 
-        SqlColumnConstraint[] constraints = [new SqlCheckColumnConstraint("c", Column("a")), new SqlUniqueColumnConstraint("c", null), new SqlNotNullColumnConstraint("e", null)];
+        SqlColumnConstraint[] constraints = [new SqlCheckColumnConstraint("c", Column("a"), "a"), new SqlUniqueColumnConstraint("c", null), new SqlNotNullColumnConstraint("e", null)];
         Assert.AreEqual(new SqlColumnDefinition("a", "", [.. constraints]), definition);
     }
 
@@ -69,7 +69,7 @@ public sealed class SqlColumnDefinitionParserTests
     {
         SqlCreateTableStatement statement = ParseCreateTable("CREATE TABLE t(a CONSTRAINT c, b CHECK (b))");
 
-        Assert.AreEqual(new SqlColumnDefinition("b", "", [new SqlCheckColumnConstraint(null, Column("b"))]), statement.Columns[1]);
+        Assert.AreEqual(new SqlColumnDefinition("b", "", [new SqlCheckColumnConstraint(null, Column("b"), "b")]), statement.Columns[1]);
     }
 
     /// <summary>Observed from the pinned sqlite3 3.50.4 shell.</summary>

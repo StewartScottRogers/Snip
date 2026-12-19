@@ -93,6 +93,23 @@ internal static class SqlStatementTerms
     }
 
     /// <summary>
+    /// Parses a CHECK's <c>(condition)</c> as <see cref="ParseParenthesized"/> does, and keeps the condition as written
+    /// from its first token to its last, which SQLite's <c>CHECK constraint failed</c> names an unnamed CHECK by
+    /// (observed: <c>CHECK ( c  &lt;  10 )</c> fails as <c>c  &lt;  10</c>).
+    /// </summary>
+    /// <param name="parser">The statement parser.</param>
+    /// <returns>The condition and its text.</returns>
+    internal static (SqlExpression Condition, string Text) ParseCheckCondition(SqlStatementParser parser)
+    {
+        parser.Cursor.ExpectSymbol("(");
+        int start = parser.Cursor.Current.Offset;
+        SqlExpression condition = parser.Expressions.ParseExpression();
+        string text = parser.Cursor.Slice(start, parser.Cursor.PreviousEnd);
+        parser.Cursor.ExpectSymbol(")");
+        return (condition, text);
+    }
+
+    /// <summary>
     /// Parses <c>(expression)</c>, as after <c>CHECK</c> or a generated column's <c>AS</c>. The parentheses are the
     /// clause's own, so <c>CHECK (SELECT 1)</c> is a syntax error at <c>SELECT</c> (observed), while
     /// <c>CHECK ((SELECT 1))</c> parses.

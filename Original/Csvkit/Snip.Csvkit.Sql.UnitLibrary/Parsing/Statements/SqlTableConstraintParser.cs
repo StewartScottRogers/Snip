@@ -41,7 +41,8 @@ internal static class SqlTableConstraintParser
 
     private static SqlCheckTableConstraint ParseCheck(SqlStatementParser parser, string? name)
     {
-        SqlCheckTableConstraint check = new(name, SqlStatementTerms.ParseParenthesized(parser));
+        (SqlExpression condition, string text) = SqlStatementTerms.ParseCheckCondition(parser);
+        SqlCheckTableConstraint check = new(name, condition, text);
         SqlStatementTerms.TakeOnConflict(parser.Cursor);
         return check;
     }
