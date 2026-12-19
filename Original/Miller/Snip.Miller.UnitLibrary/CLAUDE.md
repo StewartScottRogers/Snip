@@ -18,4 +18,21 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 
 ## Scope
 
-`snip data` takes `mlr`'s own command line: main flags, then a verb chain joined by `then`, then file names (standard input when there are none). Exit 0 on success and 1 on every error Miller reports, each one `mlr: ...` line on stderr (`Documentation/Product/Upstreams/Miller.md`, Exit codes). The verbs in the four `Verbs.*` libraries are the first port; Miller's other verbs are planned by their own task.
+`snip data` takes `mlr`'s own command line: main flags, then a verb chain joined by `then`, then file names (standard input when there are none). Exit 0 on success and 1 on every error Miller reports, each one `mlr: ...` line on stderr (`Documentation/Product/Upstreams/Miller.md`, Exit codes). A Miller verb, format, main flag or help topic not yet ported answers `snip data: X is not yet ported from Miller.`, exit 2 (ADR-0168). The lists are in `MillerVerbCatalogue`, `MillerUnportedOptions` and `MillerHelp`. Remove a name there when its port lands.
+
+## Wiring (BL-176)
+
+- `MillerRun` follows mlr's two passes. Pass one is `MillerCommandLineParser` with the scan closure: each `IMillerVerb.Scan` measures its arguments, and help and flag errors stop the run there. Pass two (`Build`) makes the transformers in chain order, which is when DSL parse errors and `put -v` output appear. Then the reader is checked first and the writer second, as mlr checks them.
+- `VerbWiring/` holds one adapter per verb family (Basic, Reshape, Stats, Join, DSL) and `nothing`. `put` and `filter` share one `DslVerbEnvironment` per chain (`MillerDslSeams`), so function literals are numbered across `then`.
+- `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerOutput.Held`.
+  - An input that fails to open or read stops only that input. The last such error is printed after the stream ends.
+  - A DSL error with `WritesEarlierOutput` ends the writer and keeps the output.
+  - Assertions, verb runtime errors and `MillerStopException` (join's left file) lose the output.
+  - A writer error keeps the output.
+  - `WriteStandardOutputAheadOfRecords` (redirects to stdout) writes at once.
+- The real seams come from `MillerSystem.ForThisProcess`:
+  - `MillerDiskFiles` gives Go's error texts for each platform.
+  - `MillerProcesses` runs commands through mlr's shell: `/bin/sh -c`; on Windows, `sh -c` inside MSYS2, else `%COMSPEC% /c`.
+  - `MillerProcessEnvironment` and `MillerSystemTimeZones` complete the set.
+  - Only the process and environment classes are excluded from coverage. Tests use `FakeMillerSystem`.
+- `--tz` sets `TZ` in the environment, as mlr does.

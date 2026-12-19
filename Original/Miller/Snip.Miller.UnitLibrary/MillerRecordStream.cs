@@ -1,0 +1,148 @@
+using Snip.Miller.Dsl.Evaluator;
+using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Json;
+using Snip.Miller.Options;
+using Snip.Miller.Records;
+using Snip.Miller.Verbs.Stats;
+
+namespace Snip.Miller;
+
+/// <summary>
+/// Runs the record stream as mlr 6.24.0 does: each input in order (standard input when no file is named, none with
+/// <c>-n</c>) through the chain to the writer, output held a batch of records at a time. An input that cannot be
+/// opened or read stops at its error, the other inputs are still read, the stream ends as usual and the last such
+/// error is reported, exit 1 (measured). A verb or DSL failure stops at once, losing the batch in flight, except a DSL
+/// statement's error, after which the writer still ends its output. A writer failure keeps what was written.
+/// </summary>
+/// <param name="options">The main options.</param>
+/// <param name="files">The files.</param>
+/// <param name="standardInput">Standard input.</param>
+/// <param name="output">Standard output and standard error.</param>
+/// <param name="jsonList">Where the JSON reader marks a top-level array, shared with the writer.</param>
+internal sealed class MillerRecordStream(MillerOptions options, IMillerFiles files, TextReader standardInput, MillerOutput output, JsonListInput jsonList)
+{
+    private const string StandardInputName = "(stdin)";
+
+    private string? readError;
+
+    /// <summary>Runs the stream.</summary>
+    /// <param name="chain">The verb chain.</param>
+    /// <param name="writer">The record writer at its end.</param>
+    /// <returns>The exit code.</returns>
+    public int Run(MillerChain chain, IRecordWriter writer)
+    {
+        try
+        {
+            chain.End(this.SendInputs(chain));
+            writer.EndOfStream(output.Held);
+            return this.Stop(this.readError is null ? string.Empty : this.readError + "\n", this.readError is null ? 0 : 1, keepOutput: true);
+        }
+        catch (MillerDslException exception) when (exception.WritesEarlierOutput)
+        {
+            writer.EndOfStream(output.Held);
+            return this.Stop(exception.StandardErrorText, exception.ExitCode, keepOutput: true);
+        }
+        catch (MillerDslException exception)
+        {
+            return this.Stop(exception.StandardErrorText, exception.ExitCode, keepOutput: false);
+        }
+        catch (VerbRuntimeException exception)
+        {
+            return this.Stop(exception.StandardErrorText, exception.ExitCode, keepOutput: false);
+        }
+        catch (MillerStopException exception)
+        {
+            return this.Stop(exception.StandardErrorText, 1, keepOutput: false);
+        }
+        catch (MillerFormatException exception)
+        {
+            return this.Stop(exception.Message + "\n", 1, keepOutput: true);
+        }
+    }
+
+    private int Stop(string standardError, int exitCode, bool keepOutput)
+    {
+        if (keepOutput)
+        {
+            output.WriteHeld();
+        }
+        else
+        {
+            output.DropHeld();
+        }
+
+        output.Error.Write(standardError);
+        return exitCode;
+    }
+
+    private RecordContext SendInputs(MillerChain chain)
+    {
+        RecordContext context = new() { RecordNumber = 0, FileRecordNumber = 0, FileName = StandardInputName, FileNumber = 0 };
+        if (options.NoInput)
+        {
+            return context;
+        }
+
+        if (options.FileNames.Count == 0)
+        {
+            return this.Send(chain, context with { FileNumber = 1 }, standardInput);
+        }
+
+        foreach (string fileName in options.FileNames)
+        {
+            context = this.SendFile(chain, context with { FileName = fileName, FileNumber = context.FileNumber + 1, FileRecordNumber = 0 });
+        }
+
+        return context;
+    }
+
+    private RecordContext SendFile(MillerChain chain, RecordContext context)
+    {
+        TextReader input;
+        try
+        {
+            input = files.OpenInput(context.FileName);
+        }
+        catch (IOException exception)
+        {
+            this.readError = "mlr: " + exception.Message;
+            return context;
+        }
+
+        using (input)
+        {
+            return this.Send(chain, context, input);
+        }
+    }
+
+    private RecordContext Send(MillerChain chain, RecordContext context, TextReader input)
+    {
+        IRecordReader reader = MillerRecordReaders.Create(options, jsonList, context.FileName);
+        using IEnumerator<MillerMap> records = MillerRecordReaders.Read(reader, input, output.Direct, context.FileName).GetEnumerator();
+        long batchSize = Math.Max(1, options.Reader.RecordsPerBatch);
+        while (this.TryRead(records))
+        {
+            context = context with { RecordNumber = context.RecordNumber + 1, FileRecordNumber = context.FileRecordNumber + 1 };
+            chain.Send(records.Current, context);
+            if (context.RecordNumber % batchSize == 0)
+            {
+                output.WriteHeld();
+            }
+        }
+
+        return context;
+    }
+
+    private bool TryRead(IEnumerator<MillerMap> records)
+    {
+        try
+        {
+            return records.MoveNext();
+        }
+        catch (MillerFormatException exception)
+        {
+            this.readError = exception.Message;
+            return false;
+        }
+    }
+}

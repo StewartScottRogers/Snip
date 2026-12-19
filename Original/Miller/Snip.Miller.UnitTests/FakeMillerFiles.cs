@@ -1,0 +1,48 @@
+using Snip.Miller.Dsl.Functions;
+using Snip.Miller.Options;
+
+namespace Snip.Miller;
+
+/// <summary>
+/// Files in a dictionary, with mlr 6.24.0's Windows texts for a missing one. Writers opened for redirects keep what
+/// was written under their path when disposed; a path under <c>nodir/</c> cannot be opened for writing.
+/// </summary>
+internal sealed class FakeMillerFiles : IMillerFiles
+{
+    public Dictionary<string, string> Files { get; } = new(StringComparer.Ordinal);
+
+    public Dictionary<string, IReadOnlyList<string>> Programs { get; } = new(StringComparer.Ordinal);
+
+    public MillerFileRead ReadText(string path) =>
+        this.Files.TryGetValue(path, out string? text) ? MillerFileRead.Success(text) : MillerFileRead.Failure($"open {path}: The system cannot find the file specified.");
+
+    public TextReader OpenInput(string path) =>
+        this.Files.TryGetValue(path, out string? text) ? new StringReader(text) : throw new IOException($"open {path}: The system cannot find the file specified.");
+
+    public IReadOnlyList<string> ReadPrograms(string path) =>
+        this.Programs.TryGetValue(path, out IReadOnlyList<string>? programs)
+            ? programs
+            : throw new IOException($"GetFileAttributesEx {path}: The system cannot find the file specified.");
+
+    public TextWriter Open(string path, bool append)
+    {
+        if (path.StartsWith("nodir/", StringComparison.Ordinal))
+        {
+            throw new IOException($"open {path}: The system cannot find the path specified.");
+        }
+
+        return new FileWriter(this, path, append ? this.Files.GetValueOrDefault(path, string.Empty) : string.Empty);
+    }
+
+    public MillerFileStatus? ReadStatus(string path) =>
+        this.Files.TryGetValue(path, out string? text) ? new MillerFileStatus(path, text.Length, 420, 0, false) : null;
+
+    private sealed class FileWriter(FakeMillerFiles files, string path, string existing) : StringWriter
+    {
+        protected override void Dispose(bool disposing)
+        {
+            files.Files[path] = existing + this.ToString();
+            base.Dispose(disposing);
+        }
+    }
+}

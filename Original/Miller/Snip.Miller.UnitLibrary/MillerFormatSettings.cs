@@ -1,0 +1,94 @@
+using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Csv;
+using Snip.Miller.Formats.FormatCatalogue;
+using Snip.Miller.Formats.Json;
+using Snip.Miller.Formats.Markdown;
+using Snip.Miller.Formats.Pprint;
+using Snip.Miller.Formats.Tsv;
+using Snip.Miller.Formats.Xtab;
+using Snip.Miller.Options;
+
+namespace Snip.Miller;
+
+/// <summary>
+/// Turns the main options (<see cref="MillerReaderOptions"/>, <see cref="MillerWriterOptions"/>) into the settings the
+/// format catalogues make readers and writers from: a separator no flag set takes the format's default, and backslash
+/// sequences in separators are decoded.
+/// </summary>
+internal static class MillerFormatSettings
+{
+    /// <summary>Makes a reader's settings.</summary>
+    /// <param name="options">The main options.</param>
+    /// <param name="jsonList">Where the JSON reader marks a top-level array, shared with the writer.</param>
+    /// <param name="fileName">The input's name, <c>(stdin)</c> for standard input, which PPRINT and Markdown errors name.</param>
+    /// <returns>The settings.</returns>
+    public static InputFormatSettings Input(MillerOptions options, JsonListInput jsonList, string fileName)
+    {
+        MillerReaderOptions reader = options.Reader;
+        return new()
+        {
+            Reader = ReaderOptions(reader, options.TypeInference),
+            Csv = new CsvReaderOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput, LazyQuotes = reader.CsvLazyQuotes },
+            Tsv = new TsvInputOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput },
+            Table = new TableReaderOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput, FileName = fileName },
+            BarredPprintInput = reader.BarredPprintInput,
+            JsonList = jsonList,
+        };
+    }
+
+    /// <summary>Makes a writer's settings.</summary>
+    /// <param name="writer">The output options.</param>
+    /// <param name="jsonList">Whether the JSON input held a top-level array, shared with the reader.</param>
+    /// <returns>The settings.</returns>
+    public static OutputFormatSettings Output(MillerWriterOptions writer, JsonListInput jsonList) => new()
+    {
+        Writer = WriterOptions(writer),
+        Csv = new CsvWriterOptions { HeaderlessOutput = writer.HeaderlessOutput, QuoteAll = writer.CsvQuoteAll },
+        Json = new JsonWriterOptions { VerticalStack = writer.JsonOutputMultiline, ListWrap = writer.WrapJsonOutputInOuterList, QuoteAll = writer.JvQuoteAll },
+        Pprint = new PprintWriterOptions
+        {
+            Barred = writer.BarredPprintOutput,
+            BarredUnicode = writer.BarredUseUnicode,
+            RightAlignAll = writer.RightAlignedPprintOutput,
+            RightAlignNumeric = writer.RightAlignNumericOutput,
+            HeaderlessOutput = writer.HeaderlessOutput,
+        },
+        Markdown = new MarkdownWriterOptions { Aligned = writer.MarkdownAlignedOutput, RightAlignNumeric = writer.RightAlignNumericOutput },
+        Xtab = new XtabWriterOptions { RightAlignValues = writer.RightAlignedXtabOutput },
+        JsonList = jsonList,
+    };
+
+    /// <summary>Decodes a separator a flag set, or gives <see langword="null"/> for the format's default.</summary>
+    /// <param name="value">The separator as the options hold it.</param>
+    /// <param name="specified">Whether a flag set it.</param>
+    /// <returns>The separator, or <see langword="null"/>.</returns>
+    public static string? Separator(string value, bool specified) => specified ? SeparatorNames.Resolve(value) : null;
+
+    private static RecordReaderOptions ReaderOptions(MillerReaderOptions reader, MillerTypeInference typeInference) => new()
+    {
+        FieldSeparator = reader.IfsRegex is null ? Separator(reader.Ifs, reader.IfsWasSpecified) : null,
+        PairSeparator = reader.IpsRegex is null ? Separator(reader.Ips, reader.IpsWasSpecified) : null,
+        RecordSeparator = Separator(reader.Irs, reader.IrsWasSpecified),
+        AllowRepeatFieldSeparator = reader.AllowRepeatIfsWasSpecified ? reader.AllowRepeatIfs : null,
+        FieldSeparatorRegex = reader.IfsRegex,
+        PairSeparatorRegex = reader.IpsRegex,
+        Comments = Comments(reader.CommentHandling),
+        CommentPrefix = reader.CommentString.Length == 0 ? "#" : reader.CommentString,
+        DedupeFieldNames = reader.DedupeFieldNames,
+        LeadingZeroIsOctal = typeInference == MillerTypeInference.OctalAsInt,
+    };
+
+    private static RecordWriterOptions WriterOptions(MillerWriterOptions writer) => new()
+    {
+        FieldSeparator = Separator(writer.Ofs, writer.OfsWasSpecified),
+        PairSeparator = Separator(writer.Ops, writer.OpsWasSpecified),
+        RecordSeparator = Separator(writer.Ors, writer.OrsWasSpecified),
+    };
+
+    private static CommentHandling Comments(MillerCommentHandling handling) => handling switch
+    {
+        MillerCommentHandling.SkipComments => CommentHandling.Skip,
+        MillerCommentHandling.PassComments => CommentHandling.Pass,
+        _ => CommentHandling.None,
+    };
+}
