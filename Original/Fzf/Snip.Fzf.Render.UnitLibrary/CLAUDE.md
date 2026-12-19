@@ -46,3 +46,15 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   screen's last column. A label fzf starts left of the screen lands right of the border's last line (ADR-0166).
 - Labels are plain text for now: colours and tabs in a label wait on fzf's ANSI label printer.
 - Display widths come from `Snip.Fzf.Options.FzfDisplayWidth`; never copy it.
+
+## Layout
+
+- `Layout/` (BL-364): `FzfScreenLayout.Compute(screen, FzfLayoutSettings)` translates `resizeWindows` for the first
+  frame: each section's `FzfSection` (its border window for `FzfBorderPainter`, and the content window fzf draws text
+  in, which can differ from the border's inside), null for a section drawn inside the list (`InputLinesInList`,
+  `HeaderLinesInList`). `FzfLayoutSettings.From(options, platformDefault)` reads the options; header, footer and
+  header visibility can be changed with `with` as actions change them.
+- `FzfFinderHeight.Rows(terminalRows, settings)` is `maxHeightFunc` with the `--min-height=N+` sum; an adaptive
+  `~` height gives its most (shrinking to the items is the session's).
+- `FzfSectionShapes` resolves borders as `postProcessOptions` and `NewTerminal` do; header lines' `None` stands for
+  fzf's phantom border. Every rectangle in the tests was measured on fzf 0.76.0's screen first.
