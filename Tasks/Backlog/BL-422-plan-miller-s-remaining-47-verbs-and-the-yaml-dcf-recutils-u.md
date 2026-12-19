@@ -1,5 +1,5 @@
 ---
-id: BL-414
+id: BL-422
 title: Plan Miller's remaining 47 verbs and the YAML, DCF, recutils, USV/ASV, box and gen formats into part libraries
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-414 — Plan Miller's remaining 47 verbs and the YAML, DCF, recutils, USV/ASV, box and gen formats into part libraries
+# BL-422 — Plan Miller's remaining 47 verbs and the YAML, DCF, recutils, USV/ASV, box and gen formats into part libraries
 
 ## Goal
 

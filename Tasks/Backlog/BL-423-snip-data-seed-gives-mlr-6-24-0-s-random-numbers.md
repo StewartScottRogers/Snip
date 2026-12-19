@@ -1,5 +1,5 @@
 ---
-id: BL-415
+id: BL-423
 title: snip data --seed gives mlr 6.24.0's random numbers
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-415 — snip data --seed gives mlr 6.24.0's random numbers
+# BL-423 — snip data --seed gives mlr 6.24.0's random numbers
 
 ## Goal
 

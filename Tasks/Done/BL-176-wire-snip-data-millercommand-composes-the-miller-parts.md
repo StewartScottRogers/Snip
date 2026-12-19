@@ -31,11 +31,11 @@ Miller is BSD-2-Clause (Documentation/Product/Upstreams/Miller.md, BL-027), so i
 ## Notes
 
 - Touches widened (no Doing task touched Miller): Snip.Miller.Options gains a public MillerMainFlags.Parse over its internal flag table, which put/filter, join's left file and the redirect writers need; ADR-0168 and its README row.
-- Measured about 150 command lines against mlr 6.24.0 byte for byte (exit, stdout, stderr). 143 match, and every remaining difference has its own task: unported verbs and formats (BL-414), --seed (BL-415), Windows time zones (BL-416), help flags and topics (BL-417), unported main flags (BL-418), --ifs-regex with CSV (BL-419), the CSV comment prefix (BL-420), and redirects to unported formats (BL-421).
+- Measured about 150 command lines against mlr 6.24.0 byte for byte (exit, stdout, stderr). 143 match, and every remaining difference has its own task: unported verbs and formats (BL-422), --seed (BL-423), Windows time zones (BL-424), help flags and topics (BL-425), unported main flags (BL-426), --ifs-regex with CSV (BL-419), the CSV comment prefix (BL-420), and redirects to unported formats (BL-421).
 - Found while measuring and fixed here: system() and pipes use mlr's shell (sh inside MSYS2, else %COMSPEC%); redirects to stdout are written ahead of held records; --tz sets TZ in the environment; join -i checks the format name.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 22b0d36e 383793ba ac45ef13 8f80e66d d006a1c9.
-- 2026-12-18: Doing -> Done. snip data runs mlr 6.24.0's command line end to end over the 27 ported verbs; 143 of about 150 measured command lines match byte for byte, and BL-414 to BL-421 cover the rest
+- 2026-12-18: Doing -> Done. snip data runs mlr 6.24.0's command line end to end over the 27 ported verbs; 143 of about 150 measured command lines match byte for byte, and BL-422 to BL-421 cover the rest

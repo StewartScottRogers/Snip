@@ -1,5 +1,5 @@
 ---
-id: BL-417
+id: BL-425
 title: Port mlr 6.24.0's other help flags and topics to snip data
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-417 — Port mlr 6.24.0's other help flags and topics to snip data
+# BL-425 — Port mlr 6.24.0's other help flags and topics to snip data
 
 ## Goal
 

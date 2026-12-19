@@ -1,5 +1,5 @@
 ---
-id: BL-418
+id: BL-426
 title: Plan honouring snip data's unported main flags
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-418 — Plan honouring snip data's unported main flags
+# BL-426 — Plan honouring snip data's unported main flags
 
 ## Goal
 
