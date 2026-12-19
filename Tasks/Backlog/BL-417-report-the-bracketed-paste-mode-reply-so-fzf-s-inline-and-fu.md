@@ -1,5 +1,5 @@
 ---
-id: BL-414
+id: BL-417
 title: Report the bracketed paste mode reply so fzf's inline and full-screen exits restore ESC[?2004h
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-414 — Report the bracketed paste mode reply so fzf's inline and full-screen exits restore ESC[?2004h
+# BL-417 — Report the bracketed paste mode reply so fzf's inline and full-screen exits restore ESC[?2004h
 
 ## Goal
 

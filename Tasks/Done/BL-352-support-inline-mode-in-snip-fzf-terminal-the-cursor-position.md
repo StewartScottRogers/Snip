@@ -40,7 +40,7 @@ leading `LF ESC[G` and on exit `ESC[A ESC[{col+1}G`. A second answer further rig
 5, `50%` 10, `~8` (3 items) 5, `-3` 7, `2 --min-height 4` 3, `1 --min-height 1` 3. The scope writes its setup as its
 own synchronized update where fzf queues it with the first frame; the screen is the same. Touches widened to the
 project CLAUDE.md for its Inline section (no other Doing task touches it). Paste mode always ends `ESC[?2004l`
-because the decoder drops DECRPM: BL-414.
+because the decoder drops DECRPM: BL-417.
 
 ## Log
 
