@@ -1,0 +1,20 @@
+{
+  "platform": "Windows",
+  "commit": "dbe5c13281b01249debc5eafd0de9e88f8a4db9a",
+  "runUrl": "https://github.com/StewartScottRogers/Snip/actions/runs/50437589382",
+  "measuredAt": "2026-12-19T03:38:40Z",
+  "resultFiles": 218,
+  "projects": 15,
+  "passed": 60,
+  "failed": 7,
+  "notRun": 488,
+  "failedTests": [
+    "snip.api.aotconsumer.integrationtests: Debug_Info_Is_Not_Disabled_By_Aot",
+    "snip.api.aotconsumer.integrationtests: Published_Binary_Runs_And_Finds_Files",
+    "snip.api.aotconsumer.integrationtests: Native_Symbols_Sit_Beside_The_Binary",
+    "snip.api.aotconsumer.integrationtests: Published_Output_Is_Native",
+    "snip.api.aotconsumer.integrationtests: Symbol_Table_Exposes_A_Sized_Function_In_An_Executable_Section",
+    "snip.api.aotconsumer.integrationtests: Publish_Succeeds_With_Zero_Aot_Or_Trim_Warnings",
+    "snip.api.aotconsumer.integrationtests: Native_Symbols_Match_The_Binary"
+  ]
+}

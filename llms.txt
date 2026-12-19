@@ -1,0 +1,32 @@
+# Snip
+
+Snip is one .NET command line for files and data, `snip`, being ported to C# on .NET 10 from ten upstream tools. Each subcommand is to take its upstream's own options and give its upstream's output bytes and exit codes: `snip find` (fd), `snip search` (ripgrep), `snip fuzzy` (fzf), `snip duplicates` (duff), `snip disk` (gdu), `snip list` (eza), `snip view` (bat), `snip csv` (csvkit), `snip json` (jq) and `snip data` (Miller). Snip never touches the network. It is the tool the Snippy cookbook (https://snippy.ohreallymedia.com/) teaches.
+
+Status: early. `snip find` (fd), `snip duplicates` (duff) and `snip fuzzy` (fzf's filter mode) are ported; every other subcommand writes "snip <command>: not yet ported from <upstream>." to standard error and exits 2. `snip --ai-help` lists the subcommands and says which are ported. The MCP server `snip-mcp` lists one tool per subcommand; a call to one not yet ported answers the same way. Do not rely on Snip for the other upstream tools' work yet.
+
+Everything below is a file of the rolling `preview` pre-release on GitHub, rebuilt from master on every merge; start from `resources.json`, which lists every file with its URL, SHA-256, size and one line on how to use it.
+
+## Start here
+
+- [resources.json](https://github.com/StewartScottRogers/Snip/releases/download/preview/resources.json): every file in the release, one entry each with `name`, `kind`, `platform`, `file`, `url`, `sha256`, `size`, `use` and `docs`. Choose by `kind` and `platform`.
+- [SHA256SUMS](https://github.com/StewartScottRogers/Snip/releases/download/preview/SHA256SUMS): verify a download with `sha256sum --check --ignore-missing SHA256SUMS` (each line is `<sha256>  <file>`), or compare the file's `sha256` in resources.json.
+- [Download page](https://stewartscottrogers.github.io/Snip/download/): the same table as resources.json, as plain HTML.
+
+## Resources (kinds in resources.json)
+
+- snip command-line tool (kind `cli`): one native-AOT archive per platform (win-x64, win-arm64, linux-x64, linux-arm64, osx-x64, osx-arm64), `snip-<platform>.zip` on Windows and `snip-<platform>.tar.gz` elsewhere; extract it and run `snip --help`. Or install it with https://raw.githubusercontent.com/StewartScottRogers/Snip/master/install.sh (Linux, macOS) or install.ps1 (Windows).
+- Snippy.Snip (kind `dotnet-tool`): the same `snip` as a .NET tool package, a tool package plus one package per platform; `dnx Snippy.Snip --yes --prerelease --add-source <folder> -- --help` from a folder holding all seven.
+- Snippy.Snip.Mcp (kind `mcp-server`): the MCP server `snip-mcp` (stdio), a tool package plus one native package per platform. Setup: [MCP setup](https://stewartscottrogers.github.io/Snip/mcp/).
+- Snippy.Snip.Api (kind `dotnet-library`): runs snip commands in-process from .NET code and returns the exit code, standard output and standard error as values; use the folder holding the nupkg as a package source, then `dotnet add package Snippy.Snip.Api --prerelease`.
+- Symbol packages (kind `symbol-package`): the `.snupkg` of Snippy.Snip.Api and of the two Windows Snippy.Snip packages, portable PDBs with Source Link; a numbered release pushes them to the nuget.org symbol server.
+- Native debug symbols (kind `debug-symbols`): one asset per native AOT binary, from the same build: `snip-<platform>-symbols`, `Snippy.Snip.<platform>-symbols` (Linux and macOS) and `Snippy.Snip.Mcp.<platform>-symbols`, a `.zip` holding the `.pdb` on Windows and a `.tar.gz` holding the `.dbg` (Linux) or `.dSYM` (macOS) elsewhere. See [Debugging and Native AOT](https://github.com/StewartScottRogers/Snip/blob/master/Documentation/Wiki/Debugging-and-Native-AOT.md).
+- SHA256SUMS (kind `checksums`): the checksums above.
+
+Numbered releases (tags `v*`) carry the same files and also publish the three packages to nuget.org; the rolling `preview` never reaches nuget.org.
+
+## Project
+
+- [Repository](https://github.com/StewartScottRogers/Snip)
+- [Download instructions](https://github.com/StewartScottRogers/Snip/blob/master/DOWNLOAD.md)
+- [Pinned upstream versions](https://github.com/StewartScottRogers/Snip/blob/master/UpstreamVersions.json)
+- [Task board](https://stewartscottrogers.github.io/Snip/board/)
