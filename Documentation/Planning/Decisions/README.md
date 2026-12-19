@@ -177,3 +177,4 @@ as one line.
 | [0164](ADR-0164-miller-dsl-redirects-write-through-file-pipe-and-record-writer-seams.md) | Miller's DSL redirects write through file, pipe and record-writer seams | Accepted | 2026-12-18 |
 | [0165](ADR-0165-fzf-action-groups-are-named-by-assembly-attributes-and-dispatched-from-one-keymap.md) | fzf's action groups are named by assembly attributes and dispatched from one keymap | Accepted | 2026-12-18 |
 | [0166](ADR-0166-fzf-borders-are-painted-into-the-frame-and-a-label-fzf-starts-left-of-the-screen-lands-where-the-terminal-leaves-it.md) | fzf's borders are painted into the frame, and a label fzf starts left of the screen lands where the terminal leaves it | Accepted | 2026-12-18 |
+| [0167](ADR-0167-csvkit-sql-printf-and-quote-read-a-real-s-digits-exactly.md) | Snip.Csvkit.Sql's printf() and quote() read a REAL's digits exactly | Accepted | 2026-12-18 |
