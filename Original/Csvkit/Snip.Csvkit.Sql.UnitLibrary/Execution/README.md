@@ -118,3 +118,53 @@ Known differences: SQLite flattens a UNION ALL subquery in FROM and compares eac
 TEXT arm beside a numeric literal no affinity; here a compound column has one affinity, as SQLite's MATERIALIZED form
 does. An aggregate of only outer columns inside a subquery does not make the outer query aggregate. The GROUP BY and
 DISTINCT-argument checks run after FROM and WHERE have read the rows, so a runtime error there comes first.
+
+
+## Statements (`lang_createtable.html`, `lang_insert.html`, `lang_update.html`, `lang_delete.html`, `lang_conflict.html`, `lang_transaction.html`)
+
+`new SqlStatementExecutor(catalogue, environment).Execute(statement)` runs CREATE TABLE, CREATE INDEX, DROP, INSERT,
+REPLACE, UPDATE, DELETE, BEGIN, COMMIT/END, ROLLBACK [TO], SAVEPOINT and RELEASE over a `SqlCatalogue` and returns the
+rows written (`changes()`), 0 for the rest. SELECT runs through its `Select` executor, whose tables are the catalogue.
+
+### Seams
+
+- `SqlCatalogue` is the database and the `ITableSource`: tables and indexes of `main` and `temp` (an unqualified name
+  finds `temp` first), the open transaction (`IsInTransaction`), and the `SqlJournal` of undo actions every change goes
+  through. A statement that fails undoes to where it began (not under FAIL); ROLLBACK [TO] undoes to the start or the
+  savepoint; outside a transaction the journal is forgotten as each statement ends. `sqlite_sequence` is a real table,
+  made with a schema's first AUTOINCREMENT table.
+- `SqlTableRowScope` is the `ISqlEvaluationScope` of one row of the target table (WHERE, SET, CHECK, index terms):
+  a column bare, after the alias (else the table's name) or its schema, then `rowid`/`oid`/`_rowid_`. Subqueries run
+  through the SELECT executor with the row as outer row. With no row, names resolve to NULL, so `SqlReferenceCheck`
+  checks them before any row is read.
+
+### Rules worth knowing (observed)
+
+- Rows are stored with each column's affinity; an INTEGER PRIMARY KEY (declared type exactly INTEGER; a column's
+  `PRIMARY KEY DESC` is not one, a table's is) holds the rowid. A rowid given goes through INTEGER affinity and must be an
+  integer, else `datatype mismatch`; none is one more than the largest; AUTOINCREMENT (`autoinc.html`) never reuses one.
+- Constraints are checked in SQLite's order: NOT NULL by column, CHECK, the rowid, then UNIQUE constraints and indexes
+  newest first with ON CONFLICT REPLACE ones last. The statement's OR wins over the constraint's. REPLACE gives NOT NULL
+  its DEFAULT (else ABORT), is ABORT for CHECK, and deletes the rows in the way. Unique keys are hashed so a conflict is
+  found without a scan; NULL never conflicts. Messages: `NOT NULL constraint failed: t.c`, `UNIQUE constraint failed: t.a,
+  t.b` (or `index 'name'` with an expression), `CHECK constraint failed: <name, else the condition as written>`.
+- INSERT reads its whole source first. UPDATE computes every changed row from the old rows, then writes them in rowid
+  order, each checked against the table as it is by then; a row a REPLACE removed is skipped. DELETE finds every row first.
+- Schema errors raised at CREATE: duplicate column, two primary keys, AUTOINCREMENT off an INTEGER PRIMARY KEY,
+  non-constant DEFAULT (columns, subqueries, parameters; `random()` is allowed), CHECK with a subquery, parameter or
+  unknown name, expressions in PRIMARY KEY/UNIQUE, reserved `sqlite_` names, `unknown database`, TEMP rules.
+  A DEFAULT calling a non-scalar function fails when used: `unknown function: name()`.
+- Foreign keys are parsed and not enforced: CPython leaves `PRAGMA foreign_keys` off.
+
+### Known differences from SQLite
+
+- Refused with `... is not supported yet`: WITHOUT ROWID and STRICT tables, generated columns, upsert
+  (`ON CONFLICT DO`), RETURNING, UPDATE FROM; WITH on a DML statement goes through the common table binder, as SELECT's.
+- `AUTOINCREMENT` inside a table's `PRIMARY KEY (...)` is not kept by the tree, so it neither raises its error nor
+  chooses rowids as AUTOINCREMENT.
+- Past the largest rowid without AUTOINCREMENT, SQLite picks an unused rowid at random; here the lowest unused positive.
+- `SET (a) = (SELECT 1, 2)` is `sub-select returns 2 columns - expected 1` (SQLite: `1 columns assigned 2 values`): the
+  tree keeps no parentheses around one column.
+- No `sqlite_master`/`sqlite_schema` table; `sqlite_autoindex_*` indexes have no names, so DROP INDEX cannot name them.
+- Non-deterministic functions in an index are found by name (`random`, `randomblob`, `changes`, `last_insert_rowid`,
+  `total_changes`; `deterministic.html` 2), not date functions given `'now'`.
