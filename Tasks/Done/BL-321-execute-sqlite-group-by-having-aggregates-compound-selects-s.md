@@ -9,7 +9,7 @@ touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Grouping, Origin
 model: opus
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-321 — Execute SQLite GROUP BY, HAVING, aggregates, compound selects, subqueries and WITH
 
@@ -55,3 +55,4 @@ BCL survey: System.Text, System.Globalization, System.Collections.Generic cover 
 
 - 2026-12-18: Created (BL-158).
 - 2026-12-18: Backlog -> Doing. Criteria at claim: 3abb60d2 1fa04e9f 665df6d8 f8e0fa2e.
+- 2026-12-18: Doing -> Done. GROUP BY, HAVING, aggregates (FILTER, ORDER BY, DISTINCT, bare columns), UNION/INTERSECT/EXCEPT with ORDER BY and LIMIT, and non-recursive WITH run in Snip.Csvkit.Sql as sqlite3 3.50.4; library at 100% line and branch
