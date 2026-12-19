@@ -99,9 +99,12 @@ internal sealed class SqlOrdering : IComparer<SqlOutputRow>
             : throw new SqlException(string.Create(CultureInfo.InvariantCulture, $"{SqlOrdinals.Of(position)} ORDER BY term out of range - should be between 1 and {count}"));
     }
 
-    // An integer literal no greater than 2^31 - 1, with any unary + and - before it: 2147483648, and so
-    // -2147483648, is an expression, not an ordinal (observed, sqlite3 3.50.4).
-    private static int? SmallIntegerOf(SqlExpression expression, SqlSelectFrame resolver) => expression switch
+    /// <summary>
+    /// The ordinal an ORDER BY or GROUP BY term names: an integer literal no greater than 2^31 - 1, with any unary + and -
+    /// before it; 2147483648, and so -2147483648, is an expression, not an ordinal (observed, sqlite3 3.50.4). Null when
+    /// the term is no such literal.
+    /// </summary>
+    internal static int? SmallIntegerOf(SqlExpression expression, SqlSelectFrame resolver) => expression switch
     {
         SqlLiteralExpression literal => SmallIntegerOf(literal, resolver),
         SqlUnaryExpression unary => SmallIntegerOf(unary, resolver),

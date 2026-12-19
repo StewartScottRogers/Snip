@@ -87,8 +87,9 @@ public sealed class SqlSelectExecutorTests
     [TestMethod]
     [DataRow("SELECT count(*) FROM t", SqlCorePlan.GroupingNotSupported)]
     [DataRow("SELECT a FROM t GROUP BY a", SqlCorePlan.GroupingNotSupported)]
-    [DataRow("SELECT a FROM t HAVING a", SqlCorePlan.GroupingNotSupported)]
-    [DataRow("SELECT a FROM t ORDER BY max(a)", SqlCorePlan.GroupingNotSupported)]
+    [DataRow("SELECT a FROM t HAVING a", SqlCorePlan.HavingWithoutAggregate, DisplayName = "Observed: no GROUP BY and no aggregate result column")]
+    [DataRow("SELECT a FROM t ORDER BY max(a)", "misuse of aggregate: max()", DisplayName = "Observed: an aggregate ORDER BY term alone does not group")]
+    [DataRow("SELECT a FROM t GROUP BY a ORDER BY max(a)", SqlCorePlan.GroupingNotSupported)]
     [DataRow("SELECT 1 UNION SELECT 2", SqlSelectExecutor.CompoundNotSupported)]
     [DataRow("WITH c AS (SELECT 1) SELECT * FROM c", SqlSelectExecutor.WithNotSupported)]
     public void Execute_StageNotPluggedIn_IsRefused(string sql, string expected)

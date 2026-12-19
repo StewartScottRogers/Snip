@@ -19,6 +19,9 @@ internal sealed class SqlProjection
     /// <summary>The result's columns.</summary>
     internal IReadOnlyList<SqlSelectedColumn> Columns => [.. items.Select(item => item.Output)];
 
+    /// <summary>The result columns with the expression or <c>*</c> column each is computed from, in order.</summary>
+    internal IReadOnlyList<SqlProjectionItem> Items => items;
+
     /// <summary>How many columns the result has.</summary>
     internal int Count => items.Count;
 

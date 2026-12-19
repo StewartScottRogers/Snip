@@ -30,7 +30,7 @@ internal static class SqlCoreRun
     }
 
     private static IReadOnlyList<SqlSelectFrame> FramesOf(SqlCorePlan plan, List<SqlSelectFrame> rows) =>
-        plan.Grouping is null ? rows : plan.Grouping.Group(plan.Core, rows, new SqlSelectFrame(plan.Filters, plan.Relation.NullRow()));
+        plan.Grouping is null ? rows : plan.Grouping.Group(plan.Core, plan.OrderBy, rows, new SqlSelectFrame(plan.Filters, plan.Relation.NullRow()));
 
     private static IEnumerable<SqlOutputRow> Ordered(SqlCorePlan plan, List<SqlOutputRow> output)
     {
