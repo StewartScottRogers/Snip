@@ -33,3 +33,4 @@ BCL survey: `System.Threading.Tasks` and `TimeProvider` (inject it, no ambient c
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-18: Backlog -> Doing. Criteria at claim: feb5cd43 a1fed32c 3f985e1c.
