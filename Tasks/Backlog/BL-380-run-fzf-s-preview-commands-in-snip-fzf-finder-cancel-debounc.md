@@ -1,0 +1,34 @@
+---
+id: BL-380
+title: Run fzf's preview commands in Snip.Fzf.Finder: cancel, debounce, scroll state and redraw
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-378, BL-368, BL-374, BL-358]
+touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Preview, Original/Fzf/Snip.Fzf.Finder.UnitTests/Preview]
+requirement: none
+created: 2026-12-18
+completed:
+---
+# BL-380 — Run fzf's preview commands in Snip.Fzf.Finder: cancel, debounce, scroll state and redraw
+
+## Goal
+
+The finder shows `--preview` output: it runs the command for the current item, cancels it when the cursor moves, draws the output in the preview window and keeps the scroll state the preview actions change.
+
+## Context
+
+Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/Fzf.md "Interactive finder"). fzf is MIT (ADR-0003), so its Go source at v0.76.0 (src/core.go, src/terminal.go) may be translated; the pinned fzf 0.76.0 decides behaviour (ADR-0002); measure on a pseudo-terminal (ADR-0161). The Finder composes the Terminal, Session, Render, Actions, Process and Source parts and holds no rule of its own that a part could hold. Translate the preview runner of `src/terminal.go` (`startPreviewer`, the preview delay, the cache of previews per item, killing a running preview, `FZF_PREVIEW_LINES` and `FZF_PREVIEW_COLUMNS`, the item with no preview, `change-preview` and `change-preview-window`, the `refresh-preview` action, a command that prints a lot, standard error shown in the preview as fzf shows it, measured) over `IFzfProcessRunner` and `FzfPreviewPainter`. Implement the preview services of BL-374's Preview actions.
+
+## Acceptance criteria
+
+- [ ] Tests in `Snip.Fzf.Finder.UnitTests/Preview` with `ScriptedProcessRunner` and a manual clock pin: one run per settled cursor position, the previous run cancelled on movement, scroll actions changing the drawn offset, `toggle-preview`, `change-preview`, standard error handling, the environment and expanded command, and a frame of the preview window equal to the one measured on the pinned fzf through `AnsiScreen`.
+- [ ] `dotnet build Snip.Fzf.Finder.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Finder.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Finder.UnitLibrary` passes every gate.
+
+## Notes
+
+BCL survey: `System.Threading.Channels` for the one event queue (key, resize, items arrived, matcher done, timer, preview done), `System.Threading.Tasks`, `TimeProvider` for every timer, `CancellationToken` throughout; the terminal, clock and process runner are injected, so units run with `ScriptedTerminal`, a manual `TimeProvider` and `ScriptedProcessRunner`. Hand-built: the loop and its redraw throttling are fzf's own behaviour.
+
+## Log
+
+- 2026-12-18: Created.

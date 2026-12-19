@@ -1,11 +1,13 @@
 namespace Snip.Ripgrep.Printer.Standard;
 
-/// <summary>Writes one file's lines as ripgrep's standard printer does: the prelude fields, <c>-o</c>, <c>--vimgrep</c>, <c>-r</c> and the context separators.</summary>
+/// <summary>Writes one file's lines as ripgrep's standard printer does: the heading, the prelude fields, <c>-o</c>, <c>--vimgrep</c>, <c>-r</c> and the context separators.</summary>
 /// <param name="output">The output written to.</param>
 /// <param name="options">The printer options.</param>
-internal sealed class StandardLineWriter(CountingOutput output, StandardPrinterOptions options)
+internal sealed class StandardLineWriter(PrinterOutput output, StandardPrinterOptions options)
 {
     private readonly LineContentWriter content = new(output, options);
+
+    private readonly PreludeWriter prelude = new(output, options);
 
     /// <summary>Writes one file's lines, with its heading or file separator first.</summary>
     /// <param name="file">The file's search result.</param>
@@ -16,7 +18,7 @@ internal sealed class StandardLineWriter(CountingOutput output, StandardPrinterO
             return;
         }
 
-        byte[] path = PrinterPath.Render(file.Path, options);
+        PrintedPath path = new(file.Path, PrinterPath.Render(file.Path, options));
         WriteFilePrelude(path);
         long? previousLineNumber = null;
         foreach (SearchedLine line in file.Lines)
@@ -27,7 +29,7 @@ internal sealed class StandardLineWriter(CountingOutput output, StandardPrinterO
         }
     }
 
-    private void WriteFilePrelude(byte[] path)
+    private void WriteFilePrelude(PrintedPath path)
     {
         if (output.BytesWritten > 0)
         {
@@ -36,7 +38,7 @@ internal sealed class StandardLineWriter(CountingOutput output, StandardPrinterO
 
         if (options.Heading)
         {
-            output.Write(path);
+            prelude.WriteLinkedPath(path);
             output.Write(options.Null ? (byte)0 : (byte)'\n');
         }
     }
@@ -64,62 +66,48 @@ internal sealed class StandardLineWriter(CountingOutput output, StandardPrinterO
         }
     }
 
-    private void WriteLine(byte[] path, SearchedLine line)
+    private void WriteLine(PrintedPath path, SearchedLine line)
     {
         (byte[] bytes, IReadOnlyList<MatchSpan> matches) = LineReplacer.Apply(line.Bytes, line.Matches);
-        if (line.IsContext || !(options.OnlyMatching || options.Vimgrep))
+        bool recordsMatches = NeedsEachMatch(line.Matches);
+        PrintedLine printed = new(line.IsContext, recordsMatches ? matches : [], recordsMatches ? line.Matches.Count : 0);
+        if (printed.RecordedMatches.Count == 0)
         {
-            long? column = matches.Count > 0 ? matches[0].Start + 1 : null;
-            WritePrelude(path, line, column, line.AbsoluteOffset);
-            content.WriteLine(bytes, line.IsContext);
-            return;
+            prelude.Write(path, line, null, line.AbsoluteOffset);
+            content.WriteLine(bytes, printed);
         }
-
-        foreach (MatchSpan match in matches)
+        else if (options.OnlyMatching || options.Vimgrep)
         {
-            WritePrelude(path, line, match.Start + 1, line.AbsoluteOffset + match.Start);
-            WriteMatchContent(bytes, match);
-        }
-    }
-
-    private void WriteMatchContent(byte[] bytes, MatchSpan match)
-    {
-        if (options.OnlyMatching)
-        {
-            content.WriteMatch(bytes.AsSpan(match.Start, match.End - match.Start));
+            WriteEachMatch(path, line, bytes, printed);
         }
         else
         {
-            content.WriteLine(bytes, isContext: false);
+            prelude.Write(path, line, matches[0].Start + 1, line.AbsoluteOffset);
+            content.WriteColouredLine(bytes, matches, printed);
         }
     }
 
-    private void WritePrelude(byte[] path, SearchedLine line, long? column, long offset)
-    {
-        byte[] separator = line.IsContext ? options.FieldContextSeparator : options.FieldMatchSeparator;
-        WritePathField(path, separator);
-        WriteField(options.LineNumber || options.Vimgrep, line.LineNumber, separator);
-        WriteField(ShowsColumn(line), column ?? 0, separator);
-        WriteField(options.ByteOffset, offset, separator);
-    }
+    // rg's needs_match_granularity: only then does it find each match, which colours them and decides -M's messages.
+    private bool NeedsEachMatch(IReadOnlyList<MatchSpan> originalMatches) =>
+        ColoursMatches() || FieldsNeedEachMatch() || originalMatches.Any(match => match.Replacement is not null);
 
-    private bool ShowsColumn(SearchedLine line) => (options.Column || options.Vimgrep) && !line.IsContext;
+    private bool ColoursMatches() => options.Colours is { Match.IsNone: false };
 
-    private void WritePathField(byte[] path, byte[] separator)
+    private bool FieldsNeedEachMatch() => options.Column || options.Vimgrep || options.OnlyMatching || options.Stats;
+
+    private void WriteEachMatch(PrintedPath path, SearchedLine line, byte[] bytes, PrintedLine printed)
     {
-        if (options.WithFilename && !options.Heading)
+        foreach (MatchSpan match in printed.RecordedMatches)
         {
-            output.Write(path);
-            output.Write(options.Null ? [0] : separator);
-        }
-    }
-
-    private void WriteField(bool shown, long value, byte[] separator)
-    {
-        if (shown)
-        {
-            output.Write(value.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            output.Write(separator);
+            prelude.Write(path, line, match.Start + 1, line.AbsoluteOffset + match.Start);
+            if (options.OnlyMatching)
+            {
+                content.WriteColouredLine(bytes.AsSpan(match.Start, match.End - match.Start), [new MatchSpan(0, match.End - match.Start)], printed);
+            }
+            else
+            {
+                content.WriteColouredLine(bytes, [match], printed);
+            }
         }
     }
 }

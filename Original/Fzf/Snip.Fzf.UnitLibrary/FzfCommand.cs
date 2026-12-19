@@ -5,8 +5,8 @@ namespace Snip.Fzf;
 
 /// <summary>
 /// <c>snip fuzzy</c>: rank lines by fuzzy match against a query. Ported from fzf (https://github.com/junegunn/fzf).
-/// The headless mode, <c>-f</c>/<c>--filter</c>, runs for real; the interactive finder, <c>--man</c> and the shell
-/// integration scripts answer as not yet ported.
+/// The headless mode, <c>-f</c>/<c>--filter</c>, <c>--man</c> and the shell integration scripts (<c>--bash</c>,
+/// <c>--zsh</c>, <c>--fish</c>, <c>--nushell</c>) run for real; the interactive finder answers as not yet ported.
 /// </summary>
 public sealed class FzfCommand : ISnipCommand
 {
@@ -57,15 +57,9 @@ public sealed class FzfCommand : ISnipCommand
             return FzfOptionsParseResult.ErrorExitCode;
         }
 
-        if (options.ShowHelp)
+        if (ShownText(options) is { } shown)
         {
-            invocation.Output.Write(FzfHelpText.Text);
-            return SnipExitCodes.Success;
-        }
-
-        if (options.ShowVersion)
-        {
-            invocation.Output.Write(VersionLine + "\n");
+            invocation.Output.Write(shown);
             return SnipExitCodes.Success;
         }
 
@@ -74,4 +68,20 @@ public sealed class FzfCommand : ISnipCommand
             ? FzfFilterMode.RunAsync(options, invocation).GetAwaiter().GetResult()
             : NotYetPorted.Report(this, invocation);
     }
+
+    /// <summary>
+    /// The text <c>--help</c>, <c>--version</c>, <c>--man</c> or a shell option (<c>--bash</c>, <c>--zsh</c>,
+    /// <c>--fish</c>, <c>--nushell</c>) asks fzf to print instead of running. The options hold at most one of them:
+    /// the last given wins.
+    /// </summary>
+    /// <param name="options">The parsed options.</param>
+    /// <returns>The text to print, or <see langword="null"/> when none of them was given.</returns>
+    private static string? ShownText(FzfOptions options) => options switch
+    {
+        { ShowHelp: true } => FzfHelpText.Text,
+        { ShowVersion: true } => VersionLine + "\n",
+        { ShowManual: true } => FzfManualText.Text,
+        { ShellIntegration: not FzfShellIntegration.None } => FzfShellScripts.For(options.ShellIntegration),
+        _ => null,
+    };
 }

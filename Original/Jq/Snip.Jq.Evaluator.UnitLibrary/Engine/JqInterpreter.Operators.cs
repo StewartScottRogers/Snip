@@ -26,13 +26,14 @@ internal sealed partial class JqInterpreter
 
     private static JqValue Boolean(bool value) => value ? JqValue.True : JqValue.False;
 
-    private IEnumerable<JqValue> EvaluateBinary(JqBinary node, JqValue input, JqScope scope) => node.Operator switch
+    private JqGenerator<JqValue> EvaluateBinary(JqBinary node, JqValue input, JqScope scope) => node.Operator switch
     {
-        JqBinaryOperator.And => EvaluateAndOr(node, input, scope, shortCircuitOn: false),
-        JqBinaryOperator.Or => EvaluateAndOr(node, input, scope, shortCircuitOn: true),
-        JqBinaryOperator.Alternative => EvaluateAlternative(node, input, scope),
-        _ => JqGenerators.Combinations([Generator(node.Left, input, scope), Generator(node.Right, input, scope)])
-            .Select(operands => Operations[node.Operator](operands[0], operands[1])),
+        JqBinaryOperator.And => new JqEnumeratedOutputs<JqValue>(() => EvaluateAndOr(node, input, scope, shortCircuitOn: false)),
+        JqBinaryOperator.Or => new JqEnumeratedOutputs<JqValue>(() => EvaluateAndOr(node, input, scope, shortCircuitOn: true)),
+        JqBinaryOperator.Alternative => new JqEnumeratedOutputs<JqValue>(() => EvaluateAlternative(node, input, scope)),
+        _ => new JqMappedOutputs<JqValue[], JqValue>(
+            new JqCombinationOutputs([Generator(node.Left, input, scope), Generator(node.Right, input, scope)]),
+            operands => Operations[node.Operator](operands[0], operands[1])),
     };
 
     private IEnumerable<JqValue> EvaluateAndOr(JqBinary node, JqValue input, JqScope scope, bool shortCircuitOn)

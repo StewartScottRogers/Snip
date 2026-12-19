@@ -6,10 +6,12 @@
 
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    <Using Include="Snip.Miller.Records" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Snip.Miller.Dsl.Evaluator.UnitLibrary\Snip.Miller.Dsl.Evaluator.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Formats.UnitLibrary\Snip.Miller.Formats.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

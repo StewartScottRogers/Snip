@@ -5,20 +5,20 @@ namespace Snip.Miller.Dsl.Functions.ConversionFunctions;
 public sealed class TypeCastFunctionsTests
 {
     [TestMethod]
-    [DataRow("boolean", "s:true", "boolean true")]
-    [DataRow("boolean", "s:false", "boolean false")]
+    [DataRow("boolean", "s:true", "bool true")]
+    [DataRow("boolean", "s:false", "bool false")]
     [DataRow("boolean", "s:yes", "error (error)")]
     [DataRow("boolean", "s:TRUE", "error (error)")]
     [DataRow("boolean", "s:1", "error (error)")]
-    [DataRow("boolean", "1", "boolean true")]
-    [DataRow("boolean", "0", "boolean false")]
-    [DataRow("boolean", "2.5", "boolean true")]
-    [DataRow("boolean", "0.0", "boolean false")]
+    [DataRow("boolean", "1", "bool true")]
+    [DataRow("boolean", "0", "bool false")]
+    [DataRow("boolean", "2.5", "bool true")]
+    [DataRow("boolean", "0.0", "bool false")]
     [DataRow("boolean", "empty", "empty ")]
     [DataRow("boolean", "absent", "absent ")]
     [DataRow("boolean", "map", "error (error)")]
     [DataRow("boolean", "error", "error (error)")]
-    [DataRow("boolean", "true", "boolean true")]
+    [DataRow("boolean", "true", "bool true")]
     [DataRow("float", "3", "float 3")]
     [DataRow("float", "s:3", "float 3")]
     [DataRow("float", "s:0x10", "error (error)")]
@@ -156,7 +156,7 @@ public sealed class TypeCastFunctionsTests
     [DataRow("hexfmt|s:abc", "string abc")]
     [DataRow("hexfmt|empty", "empty ")]
     [DataRow("hexfmt|absent", "absent ")]
-    [DataRow("hexfmt|true", "boolean true")]
+    [DataRow("hexfmt|true", "bool true")]
     public void Evaluate_StringOrHexfmt_GivesMillersValue(string arguments, string expected)
     {
         (string name, string rest) = arguments.StartsWith("hexfmt|", StringComparison.Ordinal) ? ("hexfmt", arguments[7..]) : ("string", arguments);

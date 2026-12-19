@@ -15,6 +15,6 @@ internal enum FzfValueKind
     /// <summary>An optional integer: attached with <c>=</c>, or the next argument when it is an integer.</summary>
     OptionalInteger,
 
-    /// <summary>One or more values: the next arguments up to one that starts with <c>-</c>.</summary>
+    /// <summary>One or more directories: the next arguments while each names a directory that exists.</summary>
     ValueList,
 }

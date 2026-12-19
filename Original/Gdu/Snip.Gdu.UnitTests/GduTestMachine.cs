@@ -1,0 +1,60 @@
+using Snip.Command.Abstractions;
+using Snip.Gdu.Report.Json;
+
+namespace Snip.Gdu;
+
+/// <summary>
+/// A machine for <see cref="GduCommand"/>'s tests: Gdu.md's fixture t at /work/t on an in-memory disk
+/// (directories of 0 bytes, files using twice their size), a fixed clock and 4 processors.
+/// </summary>
+internal sealed class GduTestMachine
+{
+    public static readonly DateTimeOffset Now = new(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
+
+    public GduTestMachine(bool windows = false)
+    {
+        Disk = new InMemoryScanFileSystem(windows)
+            .AddDirectory("/work")
+            .AddDirectory("/work/t")
+            .AddDirectory("/work/t/a")
+            .AddFile("/work/t/a/one.txt", 1000)
+            .AddDirectory("/work/t/a/b")
+            .AddFile("/work/t/a/b/two.json", 5000)
+            .AddDirectory("/work/t/c")
+            .AddFile("/work/t/c/x.yaml", 1)
+            .AddDirectory("/work/t/.h")
+            .AddFile("/work/t/.h/h.txt", 300);
+    }
+
+    public InMemoryScanFileSystem Disk { get; }
+
+    public FakeConfigFileSystem ConfigFiles { get; } = new();
+
+    public bool OutputIsTerminal { get; set; }
+
+    public Dictionary<string, string> Variables { get; } = new(StringComparer.Ordinal);
+
+    public Func<string, bool, JsonImportOutcome> ReadAnalysisFile { get; set; } = (path, _) => new JsonImportOutcome(null, $"opening input file: open {path}: no such file or directory");
+
+    public GduCommand Command() => new(new GduEnvironment(
+        ConfigFiles,
+        Disk,
+        new FixedTimeProvider(Now),
+        TimeZoneInfo.Utc,
+        _ => OutputIsTerminal,
+        4,
+        ReadAnalysisFile,
+        new GduOutputFile(Disk.IsWindows),
+        name => Variables.GetValueOrDefault(name)));
+
+    public (int ExitCode, string Output, string Error) Run(params string[] arguments) => RunWithInput(string.Empty, arguments);
+
+    public (int ExitCode, string Output, string Error) RunWithInput(string input, params string[] arguments)
+    {
+        using StringReader reader = new(input);
+        using StringWriter output = new();
+        using StringWriter error = new();
+        int exitCode = Command().Run(new SnipInvocation(arguments, reader, output, error, CancellationToken.None));
+        return (exitCode, output.ToString(), error.ToString());
+    }
+}

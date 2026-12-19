@@ -1,0 +1,36 @@
+---
+id: BL-418
+title: Run SQLite WITHOUT ROWID, STRICT and generated-column tables, upsert, RETURNING and UPDATE FROM in Snip.Csvkit.Sql
+priority: Normal
+assignee: Claude
+pipeline: port
+depends-on: [BL-322]
+touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Execution/Statements]
+requirement: none
+created: 2026-12-18
+completed:
+---
+# BL-418 — Run SQLite WITHOUT ROWID, STRICT and generated-column tables, upsert, RETURNING and UPDATE FROM in Snip.Csvkit.Sql
+
+## Goal
+
+`SqlStatementExecutor` runs what BL-322 refuses with `... is not supported yet`: WITHOUT ROWID tables, STRICT tables, generated columns, upsert (`INSERT ... ON CONFLICT DO`), RETURNING on INSERT/UPDATE/DELETE, and UPDATE FROM, as SQLite 3.50.4 does.
+
+## Context
+
+BL-322 built `Execution/Statements` (see `Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/README.md`, "Statements", "Known differences"). Pages: sqlite.org `withoutrowid.html`, `stricttables.html`, `gencol.html`, `lang_upsert.html`, `lang_returning.html`, `lang_update.html` (UPDATE FROM). Observed from the pinned 3.50.4 shell already: `PRIMARY KEY missing on table u`, `missing datatype for s2.a`, `cannot store TEXT value in INT column s.a`, `must have at least one non-generated column`. RETURNING needs a result the session (BL-323) can return as rows. Licence and oracle as BL-322: SQLite docs (public domain) and the pinned shell, tests saying "observed".
+
+## Acceptance criteria
+
+- [ ] Unit tests pin WITHOUT ROWID and STRICT tables' creation errors, storage and constraint messages, observed from the pinned sqlite3 3.50.4 shell.
+- [ ] Unit tests pin generated columns (VIRTUAL and STORED), upsert DO NOTHING and DO UPDATE with `excluded.`, RETURNING and UPDATE FROM.
+- [ ] No statement answers `... is not supported yet` for these clauses.
+- [ ] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
+
+## Notes
+
+Filed by BL-322, which refused these clauses to keep its size.
+
+## Log
+
+- 2026-12-18: Created.

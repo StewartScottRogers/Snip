@@ -1,5 +1,6 @@
 using System.Text;
 using Snip.Jq.Evaluator.Catalogue;
+using Snip.Jq.Evaluator.Modules;
 using Snip.Jq.Json.Values;
 using Snip.Jq.Parser;
 using Snip.Jq.Parser.Syntax;
@@ -14,13 +15,24 @@ public sealed class JqCompilation
     private readonly string source;
     private readonly JqProgram? program;
     private readonly JqBuiltinCatalogue catalogue;
+    private readonly IReadOnlyList<JqFunctionDefinition> prelude;
+    private readonly IReadOnlyList<JqSyntaxError> programErrors;
+    private readonly JqModuleLink modules;
 
-    internal JqCompilation(string source, JqProgram? program, IReadOnlyList<JqSyntaxError> errors, JqBuiltinCatalogue catalogue)
+    internal JqCompilation(string source, JqProgram? program, IReadOnlyList<JqSyntaxError> errors, JqBuiltinCatalogue catalogue, IReadOnlyList<JqFunctionDefinition> prelude)
+        : this(source, program, errors, catalogue, prelude, JqModuleLink.Empty)
     {
+    }
+
+    internal JqCompilation(string source, JqProgram? program, IReadOnlyList<JqSyntaxError> errors, JqBuiltinCatalogue catalogue, IReadOnlyList<JqFunctionDefinition> prelude, JqModuleLink modules)
+    {
+        this.prelude = prelude;
         this.source = source;
         this.program = program;
         this.catalogue = catalogue;
-        Errors = errors;
+        this.modules = modules;
+        programErrors = errors;
+        Errors = [.. modules.Errors.Select(error => error.Error), .. errors];
     }
 
     /// <summary>Gets the compile errors, in program order; empty when the program compiled.</summary>
@@ -45,13 +57,19 @@ public sealed class JqCompilation
 
         byte[] bytes = Encoding.UTF8.GetBytes(source);
         StringBuilder text = new();
-        foreach (JqSyntaxError error in Errors)
+        foreach (JqModuleError error in modules.Errors)
+        {
+            text.Append(error.Render(newline));
+        }
+
+        foreach (JqSyntaxError error in programErrors)
         {
             text.Append(JqErrorRenderer.Render(bytes, error, newline));
         }
 
-        string noun = Errors.Count == 1 ? "error" : "errors";
-        return text.Append($"jq: {Errors.Count} compile {noun}{newline}").ToString();
+        int count = modules.ErrorCount + programErrors.Count;
+        string noun = count == 1 ? "error" : "errors";
+        return text.Append($"jq: {count} compile {noun}{newline}").ToString();
     }
 
     /// <summary>
@@ -69,7 +87,7 @@ public sealed class JqCompilation
             throw new InvalidOperationException("The program did not compile.");
         }
 
-        JqScope scope = program!.Definitions.Aggregate(JqScope.Empty, (inner, definition) => JqInterpreter.Define(definition, inner));
+        JqScope scope = prelude.Concat(modules.Definitions).Concat(program!.Definitions).Aggregate(modules.Seed(JqScope.Empty), (inner, definition) => JqInterpreter.Define(definition, inner));
         JqInterpreter interpreter = new(catalogue, context);
         return program.Body is null ? [input] : interpreter.Evaluate(program.Body, input, scope);
     }

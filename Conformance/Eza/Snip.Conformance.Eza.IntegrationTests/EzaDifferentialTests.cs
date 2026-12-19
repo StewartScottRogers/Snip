@@ -1,0 +1,224 @@
+using System.Text;
+
+namespace Snip.Conformance.Eza;
+
+/// <summary>
+/// Runs <c>snip list</c> and the pinned eza 0.23.5 on the same fixture, one test per row of the Measurements and
+/// Exit codes tables in Documentation/Product/Upstreams/Eza.md, and compares exit code, standard output and standard
+/// error byte for byte.
+/// </summary>
+/// <remarks>
+/// The harness always redirects standard input, and eza then reads file names from it, so every case names its
+/// paths. Every entry of the fixture carries <see cref="FixtureTreeBuilder.DefaultTimestamp" />, and both programs run
+/// in the same time zone, so the long view's dates agree. Both programs get eza's environment variables removed, so
+/// the developer's own settings never reach either. eza publishes no macOS binary, so there every case ends
+/// Inconclusive. Measured on Windows x64 and on Linux x86_64 (the musl release under WSL); a case whose answer
+/// differs by platform is pinned per platform.
+/// </remarks>
+[TestClass]
+[TestCategory("Integration")]
+public sealed class EzaDifferentialTests
+{
+    private static readonly string SnipExecutablePath =
+        Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "snip.exe" : "snip");
+
+    // The tree Eza.md was measured on.
+    private static readonly FixtureTreeBuilder Fixture = new FixtureTreeBuilder()
+        .AddFile("a.txt", "hello\n")
+        .AddFileOfSize("big.bin", 2000)
+        .AddFile(".hidden", string.Empty)
+        .AddFile("src/main.rs", string.Empty)
+        .AddFile("src/sub/lib.rs", string.Empty);
+
+    // Every variable Eza.md lists, and its EXA_ fallback, removed.
+    private static readonly string[] EzaVariables =
+    [
+        "COLUMNS", "NO_COLOR", "LS_COLORS", "EZA_COLORS", "EXA_COLORS", "EZA_STRICT", "EXA_STRICT", "EZA_GRID_ROWS",
+        "EXA_GRID_ROWS", "EZA_ICON_SPACING", "EXA_ICON_SPACING", "EZA_OVERRIDE_GIT", "EZA_MIN_LUMINANCE",
+        "EZA_ICONS_AUTO", "EZA_STDIN_SEPARATOR", "EZA_CONFIG_DIR",
+    ];
+
+    public TestContext TestContext { get; set; } = null!;
+
+    [TestMethod]
+    [DataRow("-1", ".")]
+    [DataRow(".")]
+    public async Task Listing_PrintsOneNamePerLineToAPipe_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(arguments);
+
+    [TestMethod]
+    [DataRow("-1a", ".")]
+    [DataRow("-1A", ".")]
+    [DataRow("-1aa", ".")]
+    public async Task All_AddsHiddenEntries_MatchesEza(params string[] arguments) => await AssertMatchesEzaAsync(arguments);
+
+    [TestMethod]
+    [DataRow("-1", "--sort=size", ".")]
+    [DataRow("-1", "-r", ".")]
+    [DataRow("-1", "-s", "ext", ".")]
+    [DataRow("-1", "--group-directories-first", ".")]
+    public async Task Sorting_OrdersTheEntries_MatchesEza(params string[] arguments) => await AssertMatchesEzaAsync(arguments);
+
+    [TestMethod]
+    [DataRow("-1D", ".")]
+    [DataRow("-1f", ".")]
+    [DataRow("-1", "-I", "*.txt|*.bin", ".")]
+    [DataRow("-1", "-d", "src")]
+    public async Task Filtering_KeepsTheEntriesAsked_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(arguments);
+
+    [TestMethod]
+    [DataRow("-w", "20", ".")]
+    [DataRow("-x", "-w", "20", ".")]
+    public async Task Grid_FillsTheWidth_MatchesEza(params string[] arguments) => await AssertMatchesEzaAsync(arguments);
+
+    [TestMethod]
+    [DataRow("-T", ".")]
+    [DataRow("-T", "-L", "1", ".")]
+    [DataRow("-1R", ".")]
+    public async Task TreeAndRecurse_DescendIntoDirectories_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(arguments);
+
+    [TestMethod]
+    public async Task SeveralFiles_ListsFilesThenEachDirectoryUnderAHeading_MatchesEza() =>
+        await AssertMatchesEzaAsync("-1", "a.txt", "src");
+
+    [TestMethod]
+    [DataRow("-lhB", "--time-style=long-iso", "a.txt")]
+    [DataRow("-l", "--no-time", "--no-permissions", "a.txt", "big.bin")]
+    [DataRow("-lb", "big.bin")]
+    [DataRow("-l", "-O", "a.txt")]
+    [DataRow("-l", "--no-time", "a.txt")]
+    [DataRow("-l", "--time-style=iso", "a.txt")]
+    [DataRow("-l", "--time-style=full-iso", "a.txt")]
+    [DataRow("-l", "--time-style=+%Y", "a.txt")]
+    public async Task LongView_PrintsTheColumnsAsked_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(arguments);
+
+    // Eza.md's row is -lgHi; on Windows those columns are empty.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public async Task LongViewGroupLinksInode_LeavesTheColumnsOutOnWindows_MatchesEza() =>
+        await AssertMatchesEzaAsync("-lgHi", "src");
+
+    // On Unix -i prints the inode, which differs between the two fresh copies of the fixture each program runs in,
+    // so the Unix case leaves -i out.
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public async Task LongViewGroupLinks_PrintsTheUnixColumns_MatchesEza() => await AssertMatchesEzaAsync("-lgH", "src");
+
+    [TestMethod]
+    [DataRow("-1", "--color=always", "a.txt", "src")]
+    [DataRow("-1", "--icons=always", "a.txt")]
+    public async Task ColourAndIcons_PaintTheNames_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(arguments);
+
+    // --code is not yet ported (BL-287): the case ends Inconclusive while snip says so, and compares once it is.
+    [TestMethod]
+    public async Task Code_PrintsTheLinesOfCodeTable_MatchesEza() => await AssertMatchesEzaAsync("--code", ".");
+
+    [TestMethod]
+    [DataRow("--help")]
+    [DataRow("--version")]
+    public async Task Meta_PrintsHelpOrVersion_MatchesEza(string option) => await AssertMatchesEzaAsync(option);
+
+    [TestMethod]
+    [DataRow("--bogus")]
+    [DataRow("--color=bogus", ".")]
+    [DataRow("--time=bogus", "-l", ".")]
+    [DataRow("--time-style=bogus", "-l", ".")]
+    [DataRow("--absolute=bogus", ".")]
+    [DataRow("-1F", ".")]
+    [DataRow("-L", "x", "-T", ".")]
+    [DataRow("-w", "x", ".")]
+    [DataRow("-L")]
+    public async Task ParserError_IsReportedWithExitTwo_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(arguments);
+
+    // On Unix eza also lists and accepts inode as a sort field; snip does not yet (KnownDifferences.txt).
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public async Task InvalidSortField_ListsTheFieldsWithExitTwo_MatchesEza() => await AssertMatchesEzaAsync("--sort=bogus", ".");
+
+    [TestMethod]
+    public async Task MissingFile_IsReportedAndTheRestListedWithExitTwo_MatchesEza() =>
+        await AssertMatchesEzaAsync("-1", "nosuch", "a.txt");
+
+    [TestMethod]
+    [DataRow("-1", "-l", "a.txt")]
+    [DataRow("-1", "-s", "name", "-s", "size", "a.txt")]
+    [DataRow("-lT", "-aa", ".")]
+    public async Task StrictMode_RejectsUselessOptionsWithExitThree_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { Environment = { ["EZA_STRICT"] = "1" } }, arguments);
+
+    [TestMethod]
+    public async Task TreeWithAllTwice_IsRejectedWithExitThree_MatchesEza() => await AssertMatchesEzaAsync("-T", "-aa", ".");
+
+    [TestMethod]
+    public async Task EzaColors_PaintsByGlob_MatchesEza() =>
+        await AssertMatchesEzaAsync(new EzaRun { Environment = { ["EZA_COLORS"] = "*.txt=31" } }, "-1", "--color=always", "a.txt");
+
+    [TestMethod]
+    public async Task Columns_NarrowsTheGrid_MatchesEza() =>
+        await AssertMatchesEzaAsync(new EzaRun { Environment = { ["COLUMNS"] = "10" } }, ".");
+
+    [TestMethod]
+    public async Task NoColor_IsOverriddenByColorAlways_MatchesEza() =>
+        await AssertMatchesEzaAsync(new EzaRun { Environment = { ["NO_COLOR"] = "1" } }, "--color=always", "-1", "src");
+
+    [TestMethod]
+    [DataRow("", "-1")]
+    [DataRow("a.txt\nsrc\n", "-1")]
+    [DataRow("a.txt\n", "--stdin", "-1")]
+    public async Task StandardInput_NamesTheFilesToList_MatchesEza(string names, params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { StandardInput = Encoding.UTF8.GetBytes(names) }, arguments);
+
+    [TestMethod]
+    public async Task StdinSeparator_SplitsTheNamesOnIt_MatchesEza() =>
+        await AssertMatchesEzaAsync(
+            new EzaRun { StandardInput = Encoding.UTF8.GetBytes("a.txt;big.bin"), Environment = { ["EZA_STDIN_SEPARATOR"] = ";" } },
+            "-1");
+
+    private Task AssertMatchesEzaAsync(params string[] arguments) => AssertMatchesEzaAsync(new EzaRun(), arguments);
+
+    private async Task AssertMatchesEzaAsync(EzaRun run, params string[] arguments)
+    {
+        string? eza = UpstreamEnvironment.Find("eza", System.Environment.GetEnvironmentVariable);
+        if (eza is null)
+        {
+            Assert.Inconclusive($"eza is not installed: set {UpstreamEnvironment.VariableName("eza")} with Set-DifferentialEnvironment.ps1 (eza publishes no macOS binary).");
+        }
+
+        Dictionary<string, string?> environment = EzaVariables.ToDictionary(name => name, string? (_) => null);
+        foreach (KeyValuePair<string, string?> pair in run.Environment)
+        {
+            environment[pair.Key] = pair.Value;
+        }
+
+        DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-eza-");
+        try
+        {
+            DifferentialCase differentialCase = new(["list"], arguments) { StandardInput = run.StandardInput, Environment = environment };
+            DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), eza, SnipExecutablePath)
+                .RunAsync(differentialCase, Fixture, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
+            string snipError = Encoding.UTF8.GetString(outcome.Snip.StandardError.Span);
+            if (!outcome.IsMatch && snipError.Contains("is not yet ported from eza.", StringComparison.Ordinal))
+            {
+                Assert.Inconclusive($"eza {string.Join(' ', arguments)}: {snipError.TrimEnd()}");
+            }
+
+            Assert.IsTrue(outcome.IsMatch, $"eza {string.Join(' ', arguments)}{System.Environment.NewLine}{outcome.DifferenceReport}");
+        }
+        finally
+        {
+            temporary.Delete(recursive: true);
+        }
+    }
+
+    private sealed class EzaRun
+    {
+        public byte[] StandardInput { get; init; } = [];
+
+        public Dictionary<string, string?> Environment { get; } = [];
+    }
+}

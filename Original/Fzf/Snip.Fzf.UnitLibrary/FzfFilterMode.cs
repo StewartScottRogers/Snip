@@ -14,13 +14,13 @@ namespace Snip.Fzf;
 internal static class FzfFilterMode
 {
     /// <summary>
-    /// Tells whether the options ask for what this mode does: a filter query, no <c>--man</c> or shell script, and
+    /// Tells whether the options ask for what this mode does: a filter query, and
     /// <c>--with-nth</c>/<c>--accept-nth</c> given (if at all) as field ranges, not templates.
     /// </summary>
     /// <param name="options">The parsed options.</param>
     /// <returns><see langword="true"/> when <see cref="RunAsync"/> can answer them.</returns>
     public static bool Handles(FzfOptions options) =>
-        options is { Filter: not null, ShowManual: false, ShellIntegration: FzfShellIntegration.None }
+        options.Filter is not null
         && IsRangesOrAbsent(options.WithNth)
         && IsRangesOrAbsent(options.AcceptNth);
 
@@ -53,6 +53,7 @@ internal static class FzfFilterMode
     internal static FzfQuerySettings QuerySettings(FzfOptions options, FzfFieldDelimiter delimiter) => new()
     {
         Fuzzy = !options.Exact,
+        FuzzyAlgorithm = options.Algorithm == FzfAlgorithm.V1 ? FzfFuzzyAlgorithm.V1 : FzfFuzzyAlgorithm.V2,
         Extended = options.Extended,
         CaseMode = options.CaseMode,
         Normalize = !options.Literal,

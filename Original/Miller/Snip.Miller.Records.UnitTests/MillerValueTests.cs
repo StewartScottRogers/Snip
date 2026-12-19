@@ -102,7 +102,7 @@ public sealed class MillerValueTests
         Assert.IsFalse(falseValue.BooleanValue);
         Assert.AreEqual("true", trueValue.OutputText);
         Assert.AreEqual("false", falseValue.OutputText);
-        Assert.AreEqual("boolean", trueValue.TypeName);
+        Assert.AreEqual("bool", trueValue.TypeName);
     }
 
     [TestMethod]
@@ -184,5 +184,102 @@ public sealed class MillerValueTests
         MillerValue value = MillerValue.FromInt(1);
 
         Assert.AreSame(value, value.DeepCopy());
+    }
+
+    [TestMethod]
+    public void FromBytes_Abc_TypesAsBytesAndPrintsLowercaseHex()
+    {
+        // mlr 6.24.0: print typeof(bytes("abc")) gives bytes; print bytes("abc") gives 616263.
+        MillerValue value = MillerValue.FromBytes([0x61, 0x62, 0x63]);
+
+        Assert.AreEqual(MillerValueKind.Bytes, value.Kind);
+        Assert.AreEqual("bytes", value.TypeName);
+        Assert.IsFalse(value.IsNumeric);
+        Assert.AreEqual("616263", value.OutputText);
+    }
+
+    [TestMethod]
+    public void FromBytes_HighByte_PrintsLowercaseHex()
+    {
+        // mlr 6.24.0: print bytes("A\xff") gives 41ff.
+        MillerValue value = MillerValue.FromBytes([0x41, 0xFF]);
+
+        Assert.AreEqual("41ff", value.OutputText);
+    }
+
+    [TestMethod]
+    public void FromBytes_Empty_PrintsNothingButIsStillBytes()
+    {
+        // mlr 6.24.0: print bytes("") prints an empty line; typeof(bytes("")) gives bytes.
+        MillerValue value = MillerValue.FromBytes([]);
+
+        Assert.AreEqual(MillerValueKind.Bytes, value.Kind);
+        Assert.AreEqual("bytes", value.TypeName);
+        Assert.AreEqual(string.Empty, value.OutputText);
+        Assert.AreEqual(0, value.BytesValue.Length);
+    }
+
+    [TestMethod]
+    public void FromBytes_LaterChangeToSource_DoesNotChangeValue()
+    {
+        byte[] source = [0x68, 0x69];
+        MillerValue value = MillerValue.FromBytes(source);
+
+        source[0] = 0x00;
+
+        CollectionAssert.AreEqual(new byte[] { 0x68, 0x69 }, value.BytesValue.ToArray());
+        Assert.AreEqual("6869", value.OutputText);
+    }
+
+    [TestMethod]
+    public void FromBytes_Null_Throws()
+    {
+        Assert.ThrowsExactly<ArgumentNullException>(() => MillerValue.FromBytes(null!));
+    }
+
+    [TestMethod]
+    public void BytesValue_NotBytes_Throws()
+    {
+        InvalidOperationException exception = Assert.ThrowsExactly<InvalidOperationException>(() => MillerValue.FromString("hi").BytesValue);
+
+        Assert.AreEqual("The value is a string, not a bytes.", exception.Message);
+    }
+
+    [TestMethod]
+    public void DeepCopy_Bytes_IsSameValue()
+    {
+        MillerValue value = MillerValue.FromBytes([0x68, 0x69]);
+
+        Assert.AreSame(value, value.DeepCopy());
+    }
+
+    [TestMethod]
+    public void FromFunction_Literal_TypesAsFunctAndPrintsItsName()
+    {
+        // mlr 6.24.0: f = func(a) { return a }; print typeof(f); print f gives funct and function-literal-000001.
+        object function = new();
+        MillerValue value = MillerValue.FromFunction(function, "function-literal-000001");
+
+        Assert.AreEqual(MillerValueKind.Function, value.Kind);
+        Assert.AreEqual("funct", value.TypeName);
+        Assert.IsFalse(value.IsNumeric);
+        Assert.AreEqual("function-literal-000001", value.OutputText);
+        Assert.AreSame(function, value.FunctionValue);
+        Assert.AreSame(value, value.DeepCopy());
+    }
+
+    [TestMethod]
+    public void FromFunction_Null_Throws()
+    {
+        Assert.ThrowsExactly<ArgumentNullException>(() => MillerValue.FromFunction(null!, "f"));
+        Assert.ThrowsExactly<ArgumentNullException>(() => MillerValue.FromFunction(new object(), null!));
+    }
+
+    [TestMethod]
+    public void FunctionValue_NotFunct_Throws()
+    {
+        InvalidOperationException exception = Assert.ThrowsExactly<InvalidOperationException>(() => MillerValue.FromString("hi").FunctionValue);
+
+        Assert.AreEqual("The value is a string, not a funct.", exception.Message);
     }
 }

@@ -32,7 +32,10 @@ public sealed class MillerFunctionRegistry
     /// <summary>Looks up a call of <paramref name="name"/> with <paramref name="argumentCount"/> arguments.</summary>
     /// <param name="name">The function name, as written in the call.</param>
     /// <param name="argumentCount">The number of arguments in the call.</param>
-    /// <returns>The implementation, or Miller's error for an unknown name or a wrong count, or snip's not-yet-ported message.</returns>
+    /// <returns>
+    /// The implementation, or Miller's error for a wrong count, or Miller's error for an unknown name when the name is
+    /// not Miller's or this registry holds no implementation of it.
+    /// </returns>
     public MillerFunctionResolution Resolve(string name, int argumentCount)
     {
         if (!MillerFunctionNameTable.TryFind(name, out MillerFunctionDescriptor? descriptor))
@@ -48,6 +51,6 @@ public sealed class MillerFunctionRegistry
 
         return this.implementations.TryGetValue(name, out MillerFunction? implementation)
             ? MillerFunctionResolution.Resolved(descriptor, implementation)
-            : MillerFunctionResolution.NotYetPorted(descriptor);
+            : MillerFunctionResolution.UnknownName(name);
     }
 }

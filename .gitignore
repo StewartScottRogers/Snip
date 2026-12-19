@@ -375,3 +375,6 @@ CLAUDE.local.md
 
 # Test fixtures that are log files by design (the factory-process audit reads them).
 !Audit/Tools/Fixtures/**/*.log
+
+# Claude Code sub-agent worktrees (local, each pushes its own work)
+.claude/worktrees/

@@ -103,10 +103,10 @@ public sealed class JqInterpreterTests
     [DataRow("{} % 1", "null", ": object ({}) and number (1) cannot be divided (remainder)")]
     [DataRow("1 % {}", "null", ": number (1) and object ({}) cannot be divided (remainder)")]
     [DataRow("{\"aaaaaaaaaaaaaaaaaaaa\":1} - 1", "null", ": object ({\"aaaaaaaaaaaaaaaaaaaa\":1}) and number (1) cannot be subtracted")]
-    [DataRow("\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" - 1", "null", ": string (\"aaaaaaaaaaaaaaaaaaaaaaaa...) and number (1) cannot be subtracted")]
+    [DataRow("\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" - 1", "null", ": string (\"aaaaaaaaaaaaaaaaaaaaaaaa...\") and number (1) cannot be subtracted")]
     [DataRow("(\"a\" * 27) - 1", "null", ": string (\"aaaaaaaaaaaaaaaaaaaaaaaaaaa\") and number (1) cannot be subtracted")]
-    [DataRow("[0,1,2,3,4,5,6,7,8,9,10,11,12] - 1", "null", ": array ([0,1,2,3,4,5,6,7,8,9,10,1...) and number (1) cannot be subtracted")]
-    [DataRow("(\"é\" * 20) - 1", "null", ": string (\"éééééééééééé...) and number (1) cannot be subtracted")]
+    [DataRow("[0,1,2,3,4,5,6,7,8,9,10,11,12] - 1", "null", ": array ([0,1,2,3,4,5,6,7,8,9,10,1...]) and number (1) cannot be subtracted")]
+    [DataRow("(\"é\" * 20) - 1", "null", ": string (\"éééééééééééé...\") and number (1) cannot be subtracted")]
     public void ArithmeticMatchesJq(string program, string input, string expected)
     {
         Assert.AreEqual(expected, JqProgramRunner.Run(program, input));

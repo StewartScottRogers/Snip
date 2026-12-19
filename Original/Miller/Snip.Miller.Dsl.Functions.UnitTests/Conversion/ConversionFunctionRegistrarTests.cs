@@ -4,10 +4,10 @@ namespace Snip.Miller.Dsl.Functions.ConversionFunctions;
 public sealed class ConversionFunctionRegistrarTests
 {
     private static readonly string[] ConversionNames =
-        ["boolean", "float", "fmtifnum", "fmtnum", "hexfmt", "int", "joink", "joinkv", "joinv", "splita", "splitax", "splitkv", "splitkvx", "splitnv", "splitnvx", "string"];
+        ["boolean", "bytes", "float", "fmtifnum", "fmtnum", "hexfmt", "int", "joink", "joinkv", "joinv", "splita", "splitax", "splitkv", "splitkvx", "splitnv", "splitnvx", "string"];
 
     [TestMethod]
-    public void Register_EmptyRegistry_ImplementsEveryConversionFunctionButBytes()
+    public void Register_EmptyRegistry_ImplementsEveryConversionFunction()
     {
         MillerFunctionRegistry registry = new();
 
@@ -18,6 +18,7 @@ public sealed class ConversionFunctionRegistrarTests
 
     [TestMethod]
     [DataRow("boolean", 1)]
+    [DataRow("bytes", 1)]
     [DataRow("float", 1)]
     [DataRow("fmtifnum", 2)]
     [DataRow("fmtnum", 2)]

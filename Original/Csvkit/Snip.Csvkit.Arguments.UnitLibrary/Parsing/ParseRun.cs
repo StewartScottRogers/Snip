@@ -280,10 +280,21 @@ internal sealed class ParseRun
             case ArgumentAction.StoreFalse:
                 values[action.Dest!] = false;
                 break;
+            case ArgumentAction.Append:
+                values[action.Dest!] = AppendedItems(values[action.Dest!], value);
+                break;
             default:
                 values[action.Dest!] = value;
                 break;
         }
+    }
+
+    // _AppendAction.__call__ and _copy_items (Lib/argparse.py lines 1097-1101 and 140-149): a copy of the items so far (None is an empty list) with the value added.
+    private static List<object?> AppendedItems(object? items, object? value)
+    {
+        List<object?> copy = items is IEnumerable<object?> list ? [.. list] : [];
+        copy.Add(value);
+        return copy;
     }
 
     // ArgumentParser._get_values.

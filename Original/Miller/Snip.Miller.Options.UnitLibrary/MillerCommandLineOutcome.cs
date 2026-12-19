@@ -12,7 +12,7 @@ public enum MillerCommandLineOutcome
     /// <summary>Print what <see cref="MillerCommandLine.Request"/> names (<c>--help</c>, <c>--version</c>, <c>-l</c>, <c>--list-color-names</c>, ...) and exit 0.</summary>
     Information,
 
-    /// <summary>No arguments: print the main usage on standard error and exit 1.</summary>
+    /// <summary>No arguments: print <see cref="MillerCommandLine.ErrorMessage"/>, the main usage, on standard error and exit 1.</summary>
     Usage,
 
     /// <summary>A verb printed its own help; exit with <see cref="MillerCommandLine.ExitCode"/>.</summary>

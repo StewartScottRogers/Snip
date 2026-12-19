@@ -10,6 +10,8 @@ internal sealed class InMemoryScanTree : IScanFileSystem
 
     private readonly Dictionary<string, ScanEntry> _entries = new(StringComparer.Ordinal) { ["/"] = Directory("/") };
 
+    private readonly Dictionary<string, string> _links = new(StringComparer.Ordinal);
+
     public bool IsWindows => false;
 
     public char DirectorySeparator => '/';
@@ -22,9 +24,13 @@ internal sealed class InMemoryScanTree : IScanFileSystem
         .AddFile("/work/t/.h/h.txt", 300);
 
     /// <summary>Scans paths of a tree, selects the listing for them and formats it.</summary>
-    public static async Task<string> FormatAsync(InMemoryScanTree tree, ListingOptions listingOptions, TextListingOptions textOptions, params string[] paths)
+    public static Task<string> FormatAsync(InMemoryScanTree tree, ListingOptions listingOptions, TextListingOptions textOptions, params string[] paths) =>
+        FormatAsync(tree, IncludeEverythingScanFilter.Instance, listingOptions, textOptions, paths);
+
+    /// <summary>Scans paths of a tree through a filter, selects the listing for them and formats it.</summary>
+    public static async Task<string> FormatAsync(InMemoryScanTree tree, IScanFilter filter, ListingOptions listingOptions, TextListingOptions textOptions, params string[] paths)
     {
-        ScanOutcome outcome = await new DirectoryScanner(tree, IncludeEverythingScanFilter.Instance, new ScanOptions { Sequential = true }).ScanAsync(paths, CancellationToken.None);
+        ScanOutcome outcome = await new DirectoryScanner(tree, filter, new ScanOptions { Sequential = true }).ScanAsync(paths, CancellationToken.None);
         DiskListing listing = DiskListingSelector.Select(outcome.Root!, listingOptions with { DirectorySeparator = '/' });
         return TextListingFormatter.Format(listing, textOptions);
     }
@@ -33,6 +39,15 @@ internal sealed class InMemoryScanTree : IScanFileSystem
     {
         AddParents(fullPath);
         _entries[fullPath] = new ScanEntry(NameOf(fullPath), fullPath, ScanEntryKind.RegularFile, size, size, Epoch);
+        return this;
+    }
+
+    /// <summary>Adds a symbolic link holding the text given, its apparent size that text's length as on Linux.</summary>
+    public InMemoryScanTree AddLink(string fullPath, string text)
+    {
+        AddParents(fullPath);
+        _links[fullPath] = text;
+        _entries[fullPath] = new ScanEntry(NameOf(fullPath), fullPath, ScanEntryKind.SymbolicLink, text.Length, 0, Epoch);
         return this;
     }
 
@@ -48,6 +63,8 @@ internal sealed class InMemoryScanTree : IScanFileSystem
     public ScanEntry? GetEntry(string fullPath) => _entries.GetValueOrDefault(fullPath);
 
     public ScanEntry? GetLinkTarget(string fullPath) => null;
+
+    public string? ReadLinkText(string fullPath) => _links.GetValueOrDefault(fullPath);
 
     public IReadOnlyList<ScanEntry> ReadDirectory(string fullPath) =>
         [.. _entries.Values.Where(entry => entry.FullPath != "/" && ParentOf(entry.FullPath) == fullPath)];

@@ -8,16 +8,18 @@ namespace Snip.Miller.Dsl.Parser;
 /// <param name="program">The DSL program.</param>
 internal sealed class DslLexer(string program)
 {
+    private readonly DslSourcePosition sourcePosition = new(program);
     private int position;
 
     /// <summary>Reads the next token, or an <see cref="DslToken.EndOfInputType"/> token at the end.</summary>
-    /// <returns>The token.</returns>
+    /// <returns>The token, with the line and column it starts at.</returns>
     public DslToken Next()
     {
         SkipWhitespaceAndComments();
+        (int line, int column) = sourcePosition.At(position);
         if (position >= program.Length)
         {
-            return new DslToken(DslToken.EndOfInputType, string.Empty);
+            return new DslToken(DslToken.EndOfInputType, string.Empty, line, column);
         }
 
         char first = program[position];
@@ -25,10 +27,10 @@ internal sealed class DslLexer(string program)
         if (length == 0)
         {
             position = program.Length;
-            return new DslToken(DslToken.LexerErrorType, first.ToString());
+            return new DslToken(DslToken.LexerErrorType, first.ToString(), line, column);
         }
 
-        DslToken token = new(type, program.Substring(position, length));
+        DslToken token = new(type, program.Substring(position, length), line, column);
         position += length;
         return token;
     }

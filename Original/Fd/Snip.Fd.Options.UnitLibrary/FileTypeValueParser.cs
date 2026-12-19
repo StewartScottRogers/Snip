@@ -9,15 +9,25 @@ internal static class FileTypeValueParser
 
     private static readonly Dictionary<string, FdFileType> Names = new(StringComparer.Ordinal)
     {
-        ["file"] = FdFileType.File, ["f"] = FdFileType.File,
-        ["directory"] = FdFileType.Directory, ["dir"] = FdFileType.Directory, ["d"] = FdFileType.Directory,
-        ["symlink"] = FdFileType.Symlink, ["l"] = FdFileType.Symlink,
-        ["block-device"] = FdFileType.BlockDevice, ["b"] = FdFileType.BlockDevice,
-        ["char-device"] = FdFileType.CharDevice, ["c"] = FdFileType.CharDevice,
-        ["executable"] = FdFileType.Executable, ["x"] = FdFileType.Executable,
-        ["empty"] = FdFileType.Empty, ["e"] = FdFileType.Empty,
-        ["socket"] = FdFileType.Socket, ["s"] = FdFileType.Socket,
-        ["pipe"] = FdFileType.Pipe, ["p"] = FdFileType.Pipe,
+        ["file"] = FdFileType.File,
+        ["f"] = FdFileType.File,
+        ["directory"] = FdFileType.Directory,
+        ["dir"] = FdFileType.Directory,
+        ["d"] = FdFileType.Directory,
+        ["symlink"] = FdFileType.Symlink,
+        ["l"] = FdFileType.Symlink,
+        ["block-device"] = FdFileType.BlockDevice,
+        ["b"] = FdFileType.BlockDevice,
+        ["char-device"] = FdFileType.CharDevice,
+        ["c"] = FdFileType.CharDevice,
+        ["executable"] = FdFileType.Executable,
+        ["x"] = FdFileType.Executable,
+        ["empty"] = FdFileType.Empty,
+        ["e"] = FdFileType.Empty,
+        ["socket"] = FdFileType.Socket,
+        ["s"] = FdFileType.Socket,
+        ["pipe"] = FdFileType.Pipe,
+        ["p"] = FdFileType.Pipe,
     };
 
     /// <summary>Parses one value.</summary>

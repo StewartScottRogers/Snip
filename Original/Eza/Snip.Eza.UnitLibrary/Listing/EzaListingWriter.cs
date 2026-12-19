@@ -1,0 +1,186 @@
+using Snip.Command.Abstractions;
+using Snip.Eza.Metadata;
+using Snip.Eza.Render.Names;
+using Snip.Eza.Settings;
+using Snip.Eza.Sorting;
+using Snip.Eza.Tree;
+
+namespace Snip.Eza.Listing;
+
+/// <summary>
+/// Lists eza's FILE arguments as eza 0.23.5 does (measured from the pinned binary). A FILE that cannot be read is
+/// reported on standard error and the rest are listed, ending with exit code 2. Without <c>-T</c>: the arguments listed
+/// as themselves (files, and directories under <c>-d</c>; <c>-I</c> leaves some out) come first, sorted, as one listing;
+/// then each directory's contents in command-line order, headed <c>path:</c> when more than one argument was read, a
+/// blank line before each heading that follows output; <c>-R</c> adds a section per directory below it, and <c>-aa</c>
+/// lists <c>.</c> and <c>..</c> first in each. With <c>-T</c>: every argument sorted, each drawn as a tree, all in one listing.
+/// </summary>
+internal sealed class EzaListingWriter
+{
+    private const int MissingFileExitCode = 2;
+    private const string BranchKey = "xx";
+    private const string ParentKey = "lp";
+
+    private readonly EzaSettings settings;
+    private readonly EzaHost host;
+    private readonly TextWriter output;
+    private readonly TextWriter error;
+    private readonly EzaEntryFilter filter;
+    private readonly FileSystemDirectorySource source;
+    private readonly EzaWalkOptions walkOptions;
+    private readonly EzaRowRenderer renderer;
+    private readonly EzaListedEntries listedEntries;
+
+    /// <summary>Initializes the writer for one run.</summary>
+    /// <param name="settings">The run's settings.</param>
+    /// <param name="host">The disk, clock and platform.</param>
+    /// <param name="invocation">The run's standard streams.</param>
+    public EzaListingWriter(EzaSettings settings, EzaHost host, SnipInvocation invocation)
+    {
+        this.settings = settings;
+        this.host = host;
+        output = invocation.Output;
+        error = invocation.Error;
+        filter = new EzaEntryFilter(settings.Filter, host.Windows, IsGitIgnored);
+        source = new FileSystemDirectorySource(info => host.Metadata.Read(info.FullName));
+        walkOptions = new EzaWalkOptions(filter, settings.Sort) { Level = settings.Level, FollowSymlinks = settings.FollowSymlinks };
+        renderer = new EzaRowRenderer(settings.Render, host.Time);
+        listedEntries = new EzaListedEntries(settings.Render.Names, host.Windows);
+    }
+
+    /// <summary>Lists the FILE arguments.</summary>
+    /// <param name="paths">The FILE arguments, as given.</param>
+    /// <returns>0, or 2 when a FILE could not be read.</returns>
+    public int Write(IReadOnlyList<string> paths)
+    {
+        List<EzaArgument> arguments = [];
+        foreach (string path in paths)
+        {
+            if (Read(path) is { } argument)
+            {
+                arguments.Add(argument);
+            }
+        }
+
+        if (settings.Tree)
+        {
+            WriteTrees(arguments);
+        }
+        else
+        {
+            WriteListings(arguments);
+        }
+
+        return arguments.Count == paths.Count ? SnipExitCodes.Success : MissingFileExitCode;
+    }
+
+    /// <summary>Answers whether git ignores an entry: never, while <c>--git-ignore</c> is not yet ported (it exits 2 before any listing).</summary>
+    /// <param name="entry">The entry.</param>
+    /// <returns><see langword="false"/>.</returns>
+    internal static bool IsGitIgnored(EzaEntry entry) => false;
+
+    private EzaArgument? Read(string path)
+    {
+        EntryMetadata metadata;
+        try
+        {
+            metadata = host.Metadata.Read(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            error.Write(EzaFileError.Line(path, exception, host.Windows));
+            return null;
+        }
+
+        (string parent, string fileName) = EzaPathText.Split(path, host.Windows);
+        EzaEntry entry = new(fileName, metadata) { LinksToDirectory = metadata.Kind == EntryKind.Symlink && Directory.Exists(path) };
+        return new EzaArgument(path, parent, entry);
+    }
+
+    private void WriteTrees(IReadOnlyList<EzaArgument> arguments)
+    {
+        EzaTreeWalker walker = new(source, walkOptions);
+        List<EzaRow> rows = [];
+        foreach (EzaArgument argument in Sorted(arguments))
+        {
+            rows.AddRange(walker.Walk(argument.Path, argument.Entry).Select(line => line.Depth == 0
+                ? ArgumentRow(argument)
+                : new EzaRow(listedEntries.Create(line.Entry, line.Path, line.Entry.Name), line.Branches, BranchKey)));
+        }
+
+        output.Write(renderer.Render(rows));
+    }
+
+    private void WriteListings(IReadOnlyList<EzaArgument> arguments)
+    {
+        IReadOnlyList<EzaArgument> files = Sorted([.. arguments.Where(argument => !filter.ListsContentsOf(argument.Entry) && !IsIgnored(argument.Entry))]);
+        output.Write(renderer.Render([.. files.Select(ArgumentRow)]));
+        bool wroteOutput = files.Count > 0;
+        bool headsArguments = arguments.Count > 1;
+        foreach (EzaArgument directory in arguments.Where(argument => filter.ListsContentsOf(argument.Entry)))
+        {
+            IReadOnlyList<RecursionSection> sections = settings.Recurse
+                ? new EzaRecursionWalker(source, walkOptions).Walk(directory.Path)
+                : [new RecursionSection(directory.Path, 0, EzaEntrySorter.Sort(filter.Apply(source.ReadEntries(directory.Path)), settings.Sort))];
+            for (int index = 0; index < sections.Count; index++)
+            {
+                WriteHeading(sections[index].DirectoryPath, wroteOutput, index > 0 || headsArguments);
+                output.Write(renderer.Render(SectionRows(sections[index])));
+                wroteOutput = true;
+            }
+        }
+    }
+
+    private void WriteHeading(string directoryPath, bool afterOutput, bool headed)
+    {
+        if (headed)
+        {
+            output.Write((afterOutput ? "\n" : string.Empty) + NameQuoting.Apply(directoryPath, settings.Render.Names.Quote) + ":\n");
+        }
+    }
+
+    private bool IsIgnored(EzaEntry entry) => settings.Filter.IgnoreGlobs.Any(glob => glob.IsMatch(entry.Name));
+
+    private IReadOnlyList<EzaArgument> Sorted(IReadOnlyList<EzaArgument> arguments)
+    {
+        List<EzaArgument> remaining = [.. arguments];
+        List<EzaArgument> sorted = [];
+        foreach (EzaEntry entry in EzaEntrySorter.Sort(arguments.Select(argument => argument.Entry), settings.Sort))
+        {
+            EzaArgument argument = remaining.First(candidate => ReferenceEquals(candidate.Entry, entry));
+            remaining.Remove(argument);
+            sorted.Add(argument);
+        }
+
+        return sorted;
+    }
+
+    private List<EzaRow> SectionRows(RecursionSection section)
+    {
+        List<EzaRow> rows = [.. section.Entries.Select(entry => Row(entry, Path.Join(section.DirectoryPath, entry.Name)))];
+        if (!filter.ListsDotAndDotDot)
+        {
+            return rows;
+        }
+
+        EzaRow[] dots = [DotRow(".", section.DirectoryPath), DotRow("..", Path.Join(section.DirectoryPath, ".."))];
+        return settings.Sort.Reverse ? [.. rows, .. dots.Reverse()] : [.. dots, .. rows];
+    }
+
+    private EzaRow DotRow(string name, string path) => Row(new EzaEntry(name, host.Metadata.Read(path)), path);
+
+    private EzaRow Row(EzaEntry entry, string path) => new(listedEntries.Create(entry, path, entry.Name), string.Empty, BranchKey);
+
+    private EzaRow ArgumentRow(EzaArgument argument)
+    {
+        NameSettings names = settings.Render.Names;
+        bool splitsParent = names.Absolute == AbsoluteMode.Off && !names.ShowIcons;
+        return splitsParent
+            ? new EzaRow(listedEntries.Create(argument.Entry, argument.Path, argument.Entry.Name), QuotedParent(argument.Parent), ParentKey)
+            : new EzaRow(listedEntries.Create(argument.Entry, argument.Path, argument.Parent + argument.Entry.Name), string.Empty, ParentKey);
+    }
+
+    // Measured: the parent is quoted apart from the name ('sp ace'\'y z.txt'), and so is a heading ('sp ace':).
+    private string QuotedParent(string parent) =>
+        parent.Length == 0 ? parent : NameQuoting.Apply(parent[..^1], settings.Render.Names.Quote) + parent[^1];
+}

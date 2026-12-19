@@ -1,0 +1,86 @@
+using Snip.Gdu.Scanner;
+
+namespace Snip.Gdu;
+
+/// <summary>A hand-written fake of the scan's file-system seam: '/'-separated paths, current directory /work.</summary>
+internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSystem
+{
+    public static readonly DateTimeOffset Epoch = new(2020, 5, 5, 0, 0, 0, TimeSpan.Zero);
+
+    private readonly Dictionary<string, ScanEntry> _entries = new(StringComparer.Ordinal) { ["/"] = Directory("/") };
+    private readonly Dictionary<string, string> _unreadable = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _links = new(StringComparer.Ordinal);
+
+    public bool IsWindows { get; } = windows;
+
+    public char DirectorySeparator => '/';
+
+    public List<string> MountPoints { get; } = [];
+
+    public string GetFullPath(string path)
+    {
+        List<string> names = [];
+        foreach (string name in (path.StartsWith('/') ? path : "/work/" + path).Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (name == "..")
+            {
+                names.RemoveAt(names.Count - 1);
+            }
+            else if (name != ".")
+            {
+                names.Add(name);
+            }
+        }
+
+        return "/" + string.Join('/', names);
+    }
+
+    public ScanEntry? GetEntry(string fullPath) => _entries.GetValueOrDefault(fullPath);
+
+    public ScanEntry? GetLinkTarget(string fullPath) =>
+        _links.TryGetValue(fullPath, out string? target) ? GetEntry(target) : null;
+
+    public string? ReadLinkText(string fullPath) => _links.GetValueOrDefault(fullPath);
+
+    public IReadOnlyList<ScanEntry> ReadDirectory(string fullPath)
+    {
+        if (_unreadable.TryGetValue(fullPath, out string? reason))
+        {
+            throw new DirectoryReadException(reason);
+        }
+
+        string prefix = fullPath == "/" ? "/" : fullPath + "/";
+        return [.. _entries.Values.Where(entry => entry.FullPath.StartsWith(prefix, StringComparison.Ordinal) && entry.FullPath.LastIndexOf('/') == prefix.Length - 1 && entry.FullPath != "/").Reverse()];
+    }
+
+    public IReadOnlyList<string> GetMountPoints() => MountPoints;
+
+    public InMemoryScanFileSystem AddDirectory(string fullPath, long ownSize = 0, DateTimeOffset? modified = null)
+    {
+        _entries[fullPath] = Directory(fullPath) with { ApparentSize = ownSize, DiskUsage = ownSize, ModificationTime = modified ?? Epoch };
+        return this;
+    }
+
+    public InMemoryScanFileSystem AddFile(string fullPath, long size, DateTimeOffset? modified = null, ScanEntryKind kind = ScanEntryKind.RegularFile, ulong? inode = null, long links = 1)
+    {
+        _entries[fullPath] = new ScanEntry(NameOf(fullPath), fullPath, kind, size, size * 2, modified ?? Epoch) { Inode = inode, Device = inode is null ? null : 7, LinkCount = links };
+        return this;
+    }
+
+    public InMemoryScanFileSystem AddLink(string fullPath, string target)
+    {
+        _links[fullPath] = target;
+        return AddFile(fullPath, target.Length, kind: ScanEntryKind.SymbolicLink);
+    }
+
+    public InMemoryScanFileSystem MakeUnreadable(string fullPath, string reason)
+    {
+        _unreadable[fullPath] = reason;
+        return this;
+    }
+
+    private static string NameOf(string fullPath) => fullPath[(fullPath.LastIndexOf('/') + 1)..];
+
+    private static ScanEntry Directory(string fullPath) =>
+        new(NameOf(fullPath), fullPath, ScanEntryKind.Directory, 0, 0, Epoch);
+}

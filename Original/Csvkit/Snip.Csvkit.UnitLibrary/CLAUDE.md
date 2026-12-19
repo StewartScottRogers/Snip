@@ -15,7 +15,12 @@ Whatever ships code derived from csvkit or agate carries both notices and the MI
 > snip csv is a C# port of csvkit 2.2.0 and agate 1.14.2.
 > csvkit - Copyright (c) 2016 Christopher Groskopf and contributors. Licensed under the MIT License.
 > agate - Copyright (c) 2017 Christopher Groskopf and contributors. Licensed under the MIT License.
+> SQLAlchemy - Copyright 2005-2026 SQLAlchemy authors and contributors <see AUTHORS file>. Licensed under the MIT License (full notice in `Original/Csvkit/Snip.Csvkit.Agatesql.UnitLibrary/CLAUDE.md`).
 
 ## Oracle
 
 csvkit is a Python package and lanes run no Python (ADR-0015), so no pinned binary exists to measure. Until one is supplied, its behaviour is read from the 2.2.0 tag's source, agate 1.14.2's source and CPython 3.14's `argparse` and `csv` (ADR-0066), and its differential tests end Inconclusive. `snip csv` takes the csvkit tool's name as its first operand: `snip csv csvcut -c 1 data.csv` (ADR-0067).
+
+## Wiring
+
+`CsvkitCommand` takes the first operand as the tool's name and runs the part registered for it in `CsvkitTools.ByName`, one line per tool (a `CsvkitToolRun` delegate, or `null` while the tool answers through `NotYetPorted.Report` as `snip csv <tool>: not yet ported from csvkit.`). No tool, or an unknown name, writes `CsvkitToolUsage`'s usage line and an argparse-style error to standard error and exits 2. A real run's surroundings come from `CsvkitProcessEnvironment` (process environment, real disk, and a terminal only when the invocation holds the console's own streams); tests inject their own through the internal constructor. `CsvkitAiHelp` is `snip --ai-help csv`: change it whenever a tool or option is wired.

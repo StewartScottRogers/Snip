@@ -1,0 +1,113 @@
+using Snip.Csvkit.Sql.Ast.Statements;
+using Snip.Csvkit.Sql.Execution.Select;
+using Snip.Csvkit.Sql.Storage;
+
+namespace Snip.Csvkit.Sql.Execution.Statements;
+
+/// <summary>
+/// A rowid table in the catalogue (<c>rowidtable.html</c>): its schema, and its rows by rowid, scanned in rowid order. An
+/// INTEGER PRIMARY KEY column is the rowid itself, so its value in a row is always the row's rowid.
+/// </summary>
+internal sealed class SqlTable
+{
+    private readonly Dictionary<long, SqlValue[]> rowsByRowId = [];
+    private readonly SortedSet<long> rowIds = [];
+    private SqlTableContents? contents;
+
+    /// <summary>Creates an empty table.</summary>
+    internal SqlTable(string schema, string name, IReadOnlyList<SqlColumnSchema> columns, SqlTableKey key, IReadOnlyList<SqlCheckRule> checks)
+    {
+        Schema = schema;
+        Name = name;
+        Columns = columns;
+        Key = key;
+        Checks = checks;
+    }
+
+    /// <summary>The schema the table is in: <c>main</c> or <c>temp</c>.</summary>
+    internal string Schema { get; }
+
+    /// <summary>The table's name as created.</summary>
+    internal string Name { get; }
+
+    /// <summary>The columns in declared order.</summary>
+    internal IReadOnlyList<SqlColumnSchema> Columns { get; }
+
+    /// <summary>The INTEGER PRIMARY KEY, if any, and how rowids are chosen.</summary>
+    internal SqlTableKey Key { get; }
+
+    /// <summary>The CHECK constraints, columns' first and then the table's, in declared order.</summary>
+    internal IReadOnlyList<SqlCheckRule> Checks { get; }
+
+    /// <summary>The UNIQUE and PRIMARY KEY constraints, then the UNIQUE indexes, in the order they were made.</summary>
+    internal List<SqlUniqueIndex> UniqueIndexes { get; } = [];
+
+    /// <summary>The rowids in scan order.</summary>
+    internal IReadOnlyCollection<long> RowIds => rowIds;
+
+    /// <summary>The largest rowid, or null when the table is empty.</summary>
+    internal long? LargestRowId => rowIds.Count == 0 ? null : rowIds.Max;
+
+    /// <summary>
+    /// The UNIQUE constraints and indexes in the order SQLite checks them: the latest made first, and those whose own
+    /// ON CONFLICT is REPLACE last (observed: <c>a UNIQUE, b UNIQUE, c UNIQUE</c> fails on c first).
+    /// </summary>
+    internal IEnumerable<SqlUniqueIndex> UniqueIndexesInCheckOrder =>
+        Enumerable.Reverse(UniqueIndexes).OrderBy(index => index.OnConflict == SqlConflictResolution.Replace);
+
+    /// <summary>The columns and rows as the SELECT executor reads them, made again only after a change.</summary>
+    internal SqlTableContents Contents => contents ??= new SqlTableContents(
+        [.. Columns.Select(column => new SqlTableColumn(column.Name, column.Affinity, column.Collation))],
+        [.. rowIds.Select(rowId => (IReadOnlyList<SqlValue>)rowsByRowId[rowId])]);
+
+    /// <summary>The position of the column with this name, or -1.</summary>
+    internal int FindColumn(string name)
+    {
+        for (int index = 0; index < Columns.Count; index++)
+        {
+            if (SqlNameComparer.Instance.Equals(Columns[index].Name, name))
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>The row with this rowid, or null.</summary>
+    internal SqlValue[]? FindRow(long rowId) => rowsByRowId.GetValueOrDefault(rowId);
+
+    /// <summary>Stores a row under a rowid, replacing any row there, and keeps every unique index in step.</summary>
+    /// <returns>The row it replaced, or null.</returns>
+    internal SqlValue[]? Put(long rowId, SqlValue[] row)
+    {
+        SqlValue[]? previous = Remove(rowId);
+        rowsByRowId[rowId] = row;
+        rowIds.Add(rowId);
+        foreach (SqlUniqueIndex index in UniqueIndexes)
+        {
+            index.Add(rowId, row);
+        }
+
+        return previous;
+    }
+
+    /// <summary>Removes the row with this rowid, if there is one.</summary>
+    /// <returns>The row removed, or null.</returns>
+    internal SqlValue[]? Remove(long rowId)
+    {
+        contents = null;
+        if (!rowsByRowId.Remove(rowId, out SqlValue[]? previous))
+        {
+            return null;
+        }
+
+        rowIds.Remove(rowId);
+        foreach (SqlUniqueIndex index in UniqueIndexes)
+        {
+            index.Remove(rowId);
+        }
+
+        return previous;
+    }
+}

@@ -4,7 +4,7 @@ namespace Snip.Miller.Dsl.Functions.StringFunctions;
 
 /// <summary>
 /// Calls string functions through the registry, with arguments and results written as short specs:
-/// <c>s:abc</c> a string, <c>i:12</c> an int, <c>f:1.5</c> a float, <c>d:123</c> a value inferred from data
+/// <c>s:abc</c> a string, <c>i:12</c> an int, <c>f:1.5</c> a float, <c>b:ab</c> the bytes of a UTF-8 text, <c>d:123</c> a value inferred from data
 /// text, <c>true</c>, <c>absent</c>, <c>empty</c>, <c>error</c>, <c>map</c> and <c>arr</c> (empty), <c>map1</c>
 /// (<c>{"a":1}</c>) and <c>arr1</c> (<c>[1]</c>). Results read as <c>type:text</c>, such as <c>string:abc</c>,
 /// <c>int:3</c>, <c>absent</c> or <c>array:[int:3,float:4.5]</c>.
@@ -59,6 +59,7 @@ internal static class StringCalls
         "s" => MillerValue.FromString(text),
         "i" => MillerValue.FromInt(long.Parse(text, CultureInfo.InvariantCulture)),
         "f" => MillerValue.FromFloat(double.Parse(text, CultureInfo.InvariantCulture)),
+        "b" => MillerValue.FromBytes(System.Text.Encoding.UTF8.GetBytes(text)),
         _ => MillerValue.InferFromText(text),
     };
 

@@ -25,7 +25,7 @@ public static class TextListingFormatter
             string size = DiskSizeText.Format(options.ShowApparentSize ? entry.Item.ApparentSize : entry.Item.DiskUsage, options).PadLeft(SizeWidth);
             if (listing.Kind == ListingKind.DirectoryChildren)
             {
-                AppendChildLine(text, entry, size, listing.IsUnderVirtualTop, options.ShowItemCount);
+                AppendChildLine(text, entry, size, listing.IsUnderVirtualTop, options);
                 continue;
             }
 
@@ -35,16 +35,17 @@ public static class TextListingFormatter
         return text.ToString();
     }
 
-    private static void AppendChildLine(StringBuilder text, ListingEntry entry, string size, bool isUnderVirtualTop, bool showItemCount)
+    private static void AppendChildLine(StringBuilder text, ListingEntry entry, string size, bool isUnderVirtualTop, TextListingOptions options)
     {
         text.Append(entry.Item.Flag).Append(' ').Append(size).Append(' ');
-        if (showItemCount)
+        if (options.ShowItemCount)
         {
             text.Append(ItemCountText.Format(DisplayedItemCount(entry.Item)).PadLeft(ItemCountWidth)).Append(' ');
         }
 
         bool isDirectory = entry.Item is DiskDirectory;
-        text.Append(isDirectory && !isUnderVirtualTop ? "/" : string.Empty).Append(entry.DisplayPath).Append('\n');
+        string name = (isDirectory && !isUnderVirtualTop ? "/" : string.Empty) + entry.DisplayPath;
+        text.Append(SymlinkTargetText.Format(entry.Item, name, options.ShowSymlinkTarget, static linkName => linkName)).Append('\n');
     }
 
     // gdu's DisplayedItemCount: a directory's count leaves out the directory itself.

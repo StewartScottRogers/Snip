@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Snip.Gdu.Scanner.Filters.GoRegex;
 
 namespace Snip.Gdu.Scanner.Filters;
 
@@ -35,12 +36,11 @@ public sealed class IgnoredDirectoryPatternFilter : IScanFilter
             fragments.AddRange(RegexFragments(FromIgnoreFile(ignoreFile, fileSystem.IsWindows), fileSystem));
         }
 
-        if (gitignoreFile.Length > 0)
-        {
-            fragments.AddRange(FromGitignoreFile(gitignoreFile, scanRoots, fileSystem.IsWindows));
-        }
-
-        return fragments.Count == 0 ? null : new(Compile($"^(?:{string.Join('|', fragments)})\\z"));
+        List<string> gitignoreFragments = gitignoreFile.Length > 0 ? FromGitignoreFile(gitignoreFile, scanRoots, fileSystem.IsWindows) : [];
+        List<string> anchored = [.. new[] { fragments, gitignoreFragments }
+            .Where(group => group.Count > 0)
+            .Select(group => Translate($"^(?:{string.Join('|', group)})$"))];
+        return anchored.Count == 0 ? null : new(new Regex(string.Join('|', anchored), RegexOptions.CultureInvariant));
     }
 
     /// <inheritdoc/>
@@ -58,7 +58,7 @@ public sealed class IgnoredDirectoryPatternFilter : IScanFilter
         List<string> fragments = [];
         foreach (string pattern in patterns)
         {
-            Compile(pattern);
+            _ = Translate(pattern);
             fragments.Add($"({pattern})");
             if (GoPathTwin.Of(pattern, fileSystem) is string twin)
             {
@@ -74,7 +74,7 @@ public sealed class IgnoredDirectoryPatternFilter : IScanFilter
         List<string> patterns = [];
         foreach ((int number, string pattern) in IgnoreFileLines.Read(ignoreFile, windows))
         {
-            if (!TryCompile(pattern, out string reason))
+            if (!TryTranslate(pattern, out _, out string reason))
             {
                 throw new ScanFilterException($"invalid pattern {GoQuote(pattern)} on line {number} of {ignoreFile}: {reason}");
             }
@@ -100,7 +100,7 @@ public sealed class IgnoredDirectoryPatternFilter : IScanFilter
             {
                 fragments.Add(GitignorePatternTranslation.Translate(pattern, scanRoots));
             }
-            catch (ArgumentException failure)
+            catch (Exception failure) when (failure is ArgumentException or NotSupportedException)
             {
                 throw new ScanFilterException($"invalid pattern {GoQuote(pattern)} on line {number} of {gitignoreFile}: {failure.Message}", failure);
             }
@@ -109,20 +109,21 @@ public sealed class IgnoredDirectoryPatternFilter : IScanFilter
         return fragments;
     }
 
-    private static Regex Compile(string pattern) =>
-        TryCompile(pattern, out string reason) ? new Regex(pattern, RegexOptions.CultureInvariant) : throw new ScanFilterException(reason);
+    private static string Translate(string pattern) =>
+        TryTranslate(pattern, out string translated, out string reason) ? translated : throw new ScanFilterException(reason);
 
-    private static bool TryCompile(string pattern, out string reason)
+    private static bool TryTranslate(string pattern, out string translated, out string reason)
     {
         try
         {
-            _ = new Regex(pattern, RegexOptions.CultureInvariant);
+            translated = GoRegexTranslation.ToDotNet(pattern);
             reason = string.Empty;
             return true;
         }
-        catch (ArgumentException failure)
+        catch (Exception failure) when (failure is GoRegexSyntaxException or NotSupportedException)
         {
-            reason = $"error parsing regexp: {failure.Message}";
+            translated = string.Empty;
+            reason = failure.Message;
             return false;
         }
     }

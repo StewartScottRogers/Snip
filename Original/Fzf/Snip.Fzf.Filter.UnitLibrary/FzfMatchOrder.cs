@@ -4,7 +4,7 @@ using Snip.Fzf.Query;
 namespace Snip.Fzf.Filter;
 
 /// <summary>Chooses and orders the matches, as fzf 0.76.0's matcher and merger do in filter mode.</summary>
-internal static class FzfMatchOrder
+public static class FzfMatchOrder
 {
     /// <summary>
     /// Returns the candidates the query matches. They are ranked when sorting is on and the query has a term that is
@@ -16,6 +16,9 @@ internal static class FzfMatchOrder
     /// <returns>The matches, in print order.</returns>
     public static IReadOnlyList<FzfFilterItem> Select(IReadOnlyList<FzfFilterItem> items, FzfQuery query, FzfFilterSettings settings)
     {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(settings);
         List<FzfRankedItem> ranked = Rank(items, query, settings.Tiebreak);
         if (settings.Sort && IsSortable(query))
         {

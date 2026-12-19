@@ -45,8 +45,14 @@
   <Folder Name="/Cookbook/">
     <Project Path="Cookbook/Snip.Cookbook.IntegrationTests/Snip.Cookbook.IntegrationTests.csproj" />
   </Folder>
+  <Folder Name="/Conformance/Bat/">
+    <Project Path="Conformance/Bat/Snip.Conformance.Bat.IntegrationTests/Snip.Conformance.Bat.IntegrationTests.csproj" />
+  </Folder>
   <Folder Name="/Conformance/Duff/">
     <Project Path="Conformance/Duff/Snip.Conformance.Duff.IntegrationTests/Snip.Conformance.Duff.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/Conformance/Eza/">
+    <Project Path="Conformance/Eza/Snip.Conformance.Eza.IntegrationTests/Snip.Conformance.Eza.IntegrationTests.csproj" />
   </Folder>
   <Folder Name="/Conformance/Fd/">
     <Project Path="Conformance/Fd/Snip.Conformance.Fd.IntegrationTests/Snip.Conformance.Fd.IntegrationTests.csproj" />
@@ -54,13 +60,21 @@
   <Folder Name="/Conformance/Fzf/">
     <Project Path="Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Snip.Conformance.Fzf.IntegrationTests.csproj" />
   </Folder>
+  <Folder Name="/Conformance/Gdu/">
+    <Project Path="Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/Snip.Conformance.Gdu.IntegrationTests.csproj" />
+  </Folder>
   <Folder Name="/Conformance/Harness/">
     <Project Path="Conformance/Harness/Snip.Conformance.IntegrationTests/Snip.Conformance.IntegrationTests.csproj" />
     <Project Path="Conformance/Harness/Snip.Conformance.UnitLibrary/Snip.Conformance.UnitLibrary.csproj" />
     <Project Path="Conformance/Harness/Snip.Conformance.UnitTests/Snip.Conformance.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Conformance/Jq/">
+    <Project Path="Conformance/Jq/Snip.Conformance.Jq.IntegrationTests/Snip.Conformance.Jq.IntegrationTests.csproj" />
+  </Folder>
   <Folder Name="/Hosts/Api/">
     <Project Path="Hosts/Api/Snip.Api/Snip.Api.csproj" />
+    <Project Path="Hosts/Api/Snip.Api.Debugging.IntegrationTests/Snip.Api.Debugging.IntegrationTests.csproj" />
+    <Project Path="Hosts/Api/Snip.Api.AotConsumer.IntegrationTests/Snip.Api.AotConsumer.IntegrationTests.csproj" />
     <Project Path="Hosts/Api/Snip.Api.UnitLibrary/Snip.Api.UnitLibrary.csproj" />
     <Project Path="Hosts/Api/Snip.Api.UnitTests/Snip.Api.UnitTests.csproj" />
   </Folder>
@@ -95,6 +109,8 @@
     <Project Path="Original/Csvkit/Snip.Csvkit.Arguments.UnitTests/Snip.Csvkit.Arguments.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Agate.UnitLibrary/Snip.Csvkit.Agate.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Agate.UnitTests/Snip.Csvkit.Agate.UnitTests.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Agatesql.UnitLibrary/Snip.Csvkit.Agatesql.UnitLibrary.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Agatesql.UnitTests/Snip.Csvkit.Agatesql.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvclean.UnitLibrary/Snip.Csvkit.Csvclean.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvclean.UnitTests/Snip.Csvkit.Csvclean.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvcut.UnitLibrary/Snip.Csvkit.Csvcut.UnitLibrary.csproj" />
@@ -109,6 +125,10 @@
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvjson.UnitTests/Snip.Csvkit.Csvjson.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvlook.UnitLibrary/Snip.Csvkit.Csvlook.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvlook.UnitTests/Snip.Csvkit.Csvlook.UnitTests.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Csvpy.UnitLibrary/Snip.Csvkit.Csvpy.UnitLibrary.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Csvpy.UnitTests/Snip.Csvkit.Csvpy.UnitTests.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Csvsql.UnitLibrary/Snip.Csvkit.Csvsql.UnitLibrary.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Csvsql.UnitTests/Snip.Csvkit.Csvsql.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvsort.UnitLibrary/Snip.Csvkit.Csvsort.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvsort.UnitTests/Snip.Csvkit.Csvsort.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvstack.UnitLibrary/Snip.Csvkit.Csvstack.UnitLibrary.csproj" />
@@ -117,6 +137,8 @@
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvstat.UnitTests/Snip.Csvkit.Csvstat.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.In2csv.UnitLibrary/Snip.Csvkit.In2csv.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.In2csv.UnitTests/Snip.Csvkit.In2csv.UnitTests.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Snip.Csvkit.Sql.UnitLibrary.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Snip.Csvkit.Sql.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.UnitLibrary/Snip.Csvkit.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.UnitTests/Snip.Csvkit.UnitTests.csproj" />
   </Folder>
@@ -158,20 +180,34 @@
     <Project Path="Original/Fd/Snip.Fd.UnitTests/Snip.Fd.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Original/Fzf/">
+    <Project Path="Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Snip.Fzf.Actions.UnitLibrary.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Actions.UnitTests/Snip.Fzf.Actions.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Algorithm.UnitLibrary/Snip.Fzf.Algorithm.UnitLibrary.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Algorithm.UnitTests/Snip.Fzf.Algorithm.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Filter.UnitLibrary/Snip.Fzf.Filter.UnitLibrary.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Filter.UnitTests/Snip.Fzf.Filter.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Options.UnitLibrary/Snip.Fzf.Options.UnitLibrary.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Options.UnitTests/Snip.Fzf.Options.UnitTests.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Process.UnitLibrary/Snip.Fzf.Process.UnitLibrary.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Process.UnitTests/Snip.Fzf.Process.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Query.UnitLibrary/Snip.Fzf.Query.UnitLibrary.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Query.UnitTests/Snip.Fzf.Query.UnitTests.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Render.UnitLibrary/Snip.Fzf.Render.UnitLibrary.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Render.UnitTests/Snip.Fzf.Render.UnitTests.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Session.UnitLibrary/Snip.Fzf.Session.UnitLibrary.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Session.UnitTests/Snip.Fzf.Session.UnitTests.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Source.UnitLibrary/Snip.Fzf.Source.UnitLibrary.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Source.UnitTests/Snip.Fzf.Source.UnitTests.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Snip.Fzf.Terminal.UnitLibrary.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Terminal.UnitTests/Snip.Fzf.Terminal.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.UnitLibrary/Snip.Fzf.UnitLibrary.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.UnitTests/Snip.Fzf.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Original/Gdu/">
     <Project Path="Original/Gdu/Snip.Gdu.Analysis.UnitLibrary/Snip.Gdu.Analysis.UnitLibrary.csproj" />
     <Project Path="Original/Gdu/Snip.Gdu.Analysis.UnitTests/Snip.Gdu.Analysis.UnitTests.csproj" />
+    <Project Path="Original/Gdu/Snip.Gdu.Options.UnitLibrary/Snip.Gdu.Options.UnitLibrary.csproj" />
+    <Project Path="Original/Gdu/Snip.Gdu.Options.UnitTests/Snip.Gdu.Options.UnitTests.csproj" />
     <Project Path="Original/Gdu/Snip.Gdu.Report.UnitLibrary/Snip.Gdu.Report.UnitLibrary.csproj" />
     <Project Path="Original/Gdu/Snip.Gdu.Report.UnitTests/Snip.Gdu.Report.UnitTests.csproj" />
     <Project Path="Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Snip.Gdu.Scanner.UnitLibrary.csproj" />
@@ -232,6 +268,7 @@
     <Project Path="Original/Ripgrep/Snip.Ripgrep.Options.UnitTests/Snip.Ripgrep.Options.UnitTests.csproj" />
     <Project Path="Original/Ripgrep/Snip.Ripgrep.Printer.UnitLibrary/Snip.Ripgrep.Printer.UnitLibrary.csproj" />
     <Project Path="Original/Ripgrep/Snip.Ripgrep.Printer.UnitTests/Snip.Ripgrep.Printer.UnitTests.csproj" />
+    <Project Path="Original/Ripgrep/Snip.Ripgrep.Searcher.IntegrationTests/Snip.Ripgrep.Searcher.IntegrationTests.csproj" />
     <Project Path="Original/Ripgrep/Snip.Ripgrep.Searcher.UnitLibrary/Snip.Ripgrep.Searcher.UnitLibrary.csproj" />
     <Project Path="Original/Ripgrep/Snip.Ripgrep.Searcher.UnitTests/Snip.Ripgrep.Searcher.UnitTests.csproj" />
     <Project Path="Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Snip.Ripgrep.UnitLibrary.csproj" />

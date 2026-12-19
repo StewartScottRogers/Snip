@@ -24,6 +24,12 @@ public interface IScanFileSystem
     /// <returns>The target, or <see langword="null"/> when the link is broken.</returns>
     ScanEntry? GetLinkTarget(string fullPath);
 
+    /// <summary>Reads the text a symbolic link holds, as Go's <c>os.Readlink</c> returns it (gdu's <c>--show-symlink-target</c>).</summary>
+    /// <param name="fullPath">The link's absolute path.</param>
+    /// <returns>The link's text, unresolved, or <see langword="null"/> when nothing there is a link.</returns>
+    /// <remarks>The default reads the real disk through <see cref="FileSystemInfo.LinkTarget"/>; an in-memory seam overrides it.</remarks>
+    string? ReadLinkText(string fullPath) => new FileInfo(fullPath).LinkTarget;
+
     /// <summary>Lists a directory's entries, in any order.</summary>
     /// <param name="fullPath">The directory's absolute path.</param>
     /// <returns>Its entries.</returns>

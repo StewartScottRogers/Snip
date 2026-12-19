@@ -1,0 +1,49 @@
+using Snip.Bat.Decorations.Style;
+using Snip.Bat.Options;
+
+namespace Snip.Bat;
+
+/// <summary>One input bat prints: a file, or standard input, with the name <c>--file-name</c> gives it
+/// (src/bin/bat/input.rs and src/input.rs).</summary>
+/// <param name="FilePath">The file's path as given, or <see langword="null"/> for standard input.</param>
+/// <param name="ProvidedName">The <c>--file-name</c> given for it, or <see langword="null"/>.</param>
+internal sealed record BatInput(string? FilePath, string? ProvidedName)
+{
+    private const string StandardInputName = "STDIN";
+
+    /// <summary>Gets the name bat matches syntax mapping rules against: the provided name, else the file's path.</summary>
+    public string? PathForSyntax => ProvidedName ?? FilePath;
+
+    /// <summary>Lists the inputs as bat's <c>App::inputs</c> does: standard input with no FILE, else each FILE
+    /// (<c>-</c> for standard input), the <c>--file-name</c> values given to them in order.</summary>
+    /// <param name="options">The parsed options.</param>
+    /// <returns>The inputs.</returns>
+    /// <exception cref="BatErrorException">FILE arguments and <c>--file-name</c> values differ in number.</exception>
+    public static IReadOnlyList<BatInput> FromOptions(BatOptions options)
+    {
+        IList<string> names = options.FileNames;
+        if (options.Files.Count == 0)
+        {
+            return [new BatInput(null, names.FirstOrDefault())];
+        }
+
+        if (names.Count > 0 && names.Count != options.Files.Count)
+        {
+            throw new BatErrorException("Must be one file name per input type.");
+        }
+
+        return [.. options.Files.Select((file, index) => new BatInput(file == "-" ? null : file, names.ElementAtOrDefault(index)))];
+    }
+
+    /// <summary>What the header and the binary warning say about the input.</summary>
+    /// <param name="size">The file's size, or <see langword="null"/>.</param>
+    /// <param name="content">What the input holds.</param>
+    /// <returns>The description.</returns>
+    public InputDescription Describe(long? size, ContentKind content)
+    {
+        string? name = ProvidedName ?? FilePath;
+        return name is null
+            ? new InputDescription(null, StandardInputName, StandardInputName, size, content)
+            : new InputDescription("File", name, $"file '{name}'", size, content);
+    }
+}

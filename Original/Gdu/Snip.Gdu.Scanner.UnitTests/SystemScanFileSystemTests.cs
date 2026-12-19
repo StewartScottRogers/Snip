@@ -31,13 +31,13 @@ public sealed class SystemScanFileSystemTests
     }
 
     [TestMethod]
-    public void ReadDirectory_AsOffWindows_RoundsUpToBlocksAndSizesLinksByTheirTarget()
+    public void ReadDirectory_AsOffWindows_RoundsUpToBlocksAndSizesLinksByTheirTarget_GivesDirectoriesNoApparentSize()
     {
         SystemScanFileSystem disk = new(windows: false);
 
         ScanEntry[] entries = [.. disk.ReadDirectory(_directory).OrderBy(entry => entry.Name, StringComparer.Ordinal)];
 
-        Assert.AreEqual("broken:SymbolicLink:7 file:RegularFile:5000 folder:Directory:4096 link:SymbolicLink:4", Describe(entries));
+        Assert.AreEqual("broken:SymbolicLink:7 file:RegularFile:5000 folder:Directory:0 link:SymbolicLink:4", Describe(entries));
         Assert.AreEqual(8192, entries[1].DiskUsage);
         Assert.AreEqual(4096, entries[2].DiskUsage);
     }

@@ -6,6 +6,8 @@ namespace Snip.Miller.Options;
 /// <c>$XDG_CONFIG_HOME/miller/mlrrc</c> (or <c>$HOME/.config/miller/mlrrc</c>), then
 /// <c>./.mlrrc</c>. Each line holds one flag, its leading <c>--</c> optional; <c>#</c>
 /// starts a comment; a <c>[name]</c> line starts a section that only <c>--profile name</c> reads.
+/// A flag that asks for information, such as <c>list-color-names</c>, stops the run there as
+/// it would on the command line (measured: mlr prints the colour names and exits 0).
 /// </summary>
 internal sealed class MillerRcLoader(MillerOptions options, string profileName, MillerOptionSeams seams)
 {
@@ -14,32 +16,38 @@ internal sealed class MillerRcLoader(MillerOptions options, string profileName, 
         "--prepipe", "--prepipex", "--load", "--mload", "--profile", "-P",
     };
 
+    /// <summary>What a line that is not a flag, a comment or a section header gives, before its place is known.</summary>
+    private static readonly MillerFlagResult ParseError = MillerFlagResult.Error("");
+
     private readonly List<string> loadedPaths = [];
     private bool foundProfile;
 
-    /// <summary>Loads the <c>.mlrrc</c> files, giving the whole error message on failure.</summary>
-    public string? Load()
+    /// <summary>
+    /// Loads the <c>.mlrrc</c> files: <see langword="null"/> when every line was applied, else
+    /// the error (its whole message) or the request for information that stops the run.
+    /// </summary>
+    public MillerFlagResult? Load()
     {
         string? mlrrc = Environment("MLRRC");
         if (mlrrc == "__none__")
         {
             return profileName == ""
                 ? null
-                : $"mlr: --profile \"{profileName}\" was specified, but .mlrrc processing is disabled since the MLRRC environment variable is set to \"__none__\"";
+                : MillerFlagResult.Error($"mlr: --profile \"{profileName}\" was specified, but .mlrrc processing is disabled since the MLRRC environment variable is set to \"__none__\"");
         }
 
-        (bool loaded, string? error) = mlrrc is null ? (false, null) : TryLoad(mlrrc);
-        return (loaded ? error : LoadDefaultPaths()) ?? CheckProfileFound();
+        (bool loaded, MillerFlagResult? stop) = mlrrc is null ? (false, null) : TryLoad(mlrrc);
+        return (loaded ? stop : LoadDefaultPaths()) ?? CheckProfileFound();
     }
 
-    private string? LoadDefaultPaths()
+    private MillerFlagResult? LoadDefaultPaths()
     {
         foreach (string path in DefaultPaths())
         {
-            (_, string? error) = TryLoad(path);
-            if (error is not null)
+            (_, MillerFlagResult? stop) = TryLoad(path);
+            if (stop is not null)
             {
-                return error;
+                return stop;
             }
         }
 
@@ -61,19 +69,19 @@ internal sealed class MillerRcLoader(MillerOptions options, string profileName, 
         return string.IsNullOrEmpty(value) ? null : value;
     }
 
-    private string? CheckProfileFound()
+    private MillerFlagResult? CheckProfileFound()
     {
         if (profileName == "" || foundProfile)
         {
             return null;
         }
 
-        return loadedPaths.Count == 0
+        return MillerFlagResult.Error(loadedPaths.Count == 0
             ? $"mlr: --profile \"{profileName}\" was specified, but no .mlrrc file was found"
-            : $"mlr: --profile \"{profileName}\" was specified, but no [{profileName}] section was found in {string.Join(", ", loadedPaths)}";
+            : $"mlr: --profile \"{profileName}\" was specified, but no [{profileName}] section was found in {string.Join(", ", loadedPaths)}");
     }
 
-    private (bool Loaded, string? Error) TryLoad(string path)
+    private (bool Loaded, MillerFlagResult? Stop) TryLoad(string path)
     {
         MillerFileRead read = seams.ReadFile(path);
         if (read.Contents is null)
@@ -87,18 +95,18 @@ internal sealed class MillerRcLoader(MillerOptions options, string profileName, 
         foreach (string line in MillerLines.CompleteLines(read.Contents))
         {
             lineNumber++;
-            string? error = ReadLine(line, ref section);
-            if (error is not null)
+            MillerFlagResult? stop = ReadLine(line, ref section);
+            if (stop is not null)
             {
-                return (true, error == "" ? $"mlr: parse error at file \"{path}\" line {lineNumber}: {line}" : error);
+                return (true, ReferenceEquals(stop, ParseError) ? MillerFlagResult.Error($"mlr: parse error at file \"{path}\" line {lineNumber}: {line}") : stop);
             }
         }
 
         return (true, null);
     }
 
-    /// <summary>Reads one line: <see langword="null"/> when fine, the empty string for a parse error, else an error message.</summary>
-    private string? ReadLine(string line, ref string section)
+    /// <summary>Reads one line: <see langword="null"/> when fine, <see cref="ParseError"/>, or the flag's error or request for information.</summary>
+    private MillerFlagResult? ReadLine(string line, ref string section)
     {
         int comment = line.IndexOf('#', StringComparison.Ordinal);
         string stripped = (comment < 0 ? line : line[..comment]).Trim();
@@ -115,12 +123,12 @@ internal sealed class MillerRcLoader(MillerOptions options, string profileName, 
         return section != "" && section != profileName ? null : ReadFlag(stripped);
     }
 
-    private string? ReadSectionHeader(string stripped, ref string section)
+    private MillerFlagResult? ReadSectionHeader(string stripped, ref string section)
     {
         string name = stripped.EndsWith(']') ? stripped[1..^1].Trim() : "";
         if (name == "" || name.Contains('[', StringComparison.Ordinal) || name.Contains(']', StringComparison.Ordinal))
         {
-            return "";
+            return ParseError;
         }
 
         section = name;
@@ -128,16 +136,21 @@ internal sealed class MillerRcLoader(MillerOptions options, string profileName, 
         return null;
     }
 
-    private string? ReadFlag(string stripped)
+    private MillerFlagResult? ReadFlag(string stripped)
     {
         string line = stripped.StartsWith('-') ? stripped : "--" + stripped;
         string[] fields = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         if (RefusedFlags.Contains(fields[0]))
         {
-            return "";
+            return ParseError;
         }
 
         MillerFlagResult? result = MillerFlagTable.TryParse(new MillerFlagInput(fields, 0, options, seams.ReadFile));
-        return result is null ? "" : result.ErrorMessage;
+        if (result is null)
+        {
+            return ParseError;
+        }
+
+        return result.Continues ? null : result;
     }
 }

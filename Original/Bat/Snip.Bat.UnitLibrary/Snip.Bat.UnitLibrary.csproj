@@ -6,10 +6,17 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Bat.Options.UnitLibrary\Snip.Bat.Options.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Bat.Syntax.UnitLibrary\Snip.Bat.Syntax.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Bat.Themes.UnitLibrary\Snip.Bat.Themes.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Bat.Decorations.UnitLibrary\Snip.Bat.Decorations.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Bat.Paging.UnitLibrary\Snip.Bat.Paging.UnitLibrary.csproj" />
+  </ItemGroup>
+
+  <!-- bat 0.27.0's own help texts and completion scripts (MIT), as the pinned binary printed them, with LF line
+       endings; read through BatInformationTexts only. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\*.txt" LogicalName="Snip.Bat.Assets.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

@@ -65,13 +65,19 @@ public sealed class ParseDateTimeLocale
     /// <summary>Gets <c>dateFormats</c>.</summary>
     public OrderedDictionary<string, string> DateFormats { get; } = new(StringComparer.Ordinal)
     {
-        ["full"] = "EEEE, MMMM d, yyyy", ["long"] = "MMMM d, yyyy", ["medium"] = "MMM d, yyyy", ["short"] = "M/d/yy",
+        ["full"] = "EEEE, MMMM d, yyyy",
+        ["long"] = "MMMM d, yyyy",
+        ["medium"] = "MMM d, yyyy",
+        ["short"] = "M/d/yy",
     };
 
     /// <summary>Gets <c>timeFormats</c>.</summary>
     public OrderedDictionary<string, string> TimeFormats { get; } = new(StringComparer.Ordinal)
     {
-        ["full"] = "h:mm:ss a z", ["long"] = "h:mm:ss a z", ["medium"] = "h:mm:ss a", ["short"] = "h:mm a",
+        ["full"] = "h:mm:ss a z",
+        ["long"] = "h:mm:ss a z",
+        ["medium"] = "h:mm:ss a",
+        ["short"] = "h:mm a",
     };
 
     /// <summary>Gets <c>dp_order</c>.</summary>
@@ -80,10 +86,28 @@ public sealed class ParseDateTimeLocale
     /// <summary>Gets <c>numbers</c>; as in base.py it has no <c>'twelve'</c>.</summary>
     public OrderedDictionary<string, int> Numbers { get; } = new(StringComparer.Ordinal)
     {
-        ["zero"] = 0, ["one"] = 1, ["a"] = 1, ["an"] = 1, ["two"] = 2, ["three"] = 3, ["four"] = 4,
-        ["five"] = 5, ["six"] = 6, ["seven"] = 7, ["eight"] = 8, ["nine"] = 9, ["ten"] = 10,
-        ["eleven"] = 11, ["thirteen"] = 13, ["fourteen"] = 14, ["fifteen"] = 15, ["sixteen"] = 16,
-        ["seventeen"] = 17, ["eighteen"] = 18, ["nineteen"] = 19, ["twenty"] = 20,
+        ["zero"] = 0,
+        ["one"] = 1,
+        ["a"] = 1,
+        ["an"] = 1,
+        ["two"] = 2,
+        ["three"] = 3,
+        ["four"] = 4,
+        ["five"] = 5,
+        ["six"] = 6,
+        ["seven"] = 7,
+        ["eight"] = 8,
+        ["nine"] = 9,
+        ["ten"] = 10,
+        ["eleven"] = 11,
+        ["thirteen"] = 13,
+        ["fourteen"] = 14,
+        ["fifteen"] = 15,
+        ["sixteen"] = 16,
+        ["seventeen"] = 17,
+        ["eighteen"] = 18,
+        ["nineteen"] = 19,
+        ["twenty"] = 20,
     };
 
     /// <summary>Gets <c>decimal_mark</c>.</summary>
@@ -121,45 +145,94 @@ public sealed class ParseDateTimeLocale
     /// <summary>Gets <c>Modifiers</c>.</summary>
     public OrderedDictionary<string, int> Modifiers { get; } = new(StringComparer.Ordinal)
     {
-        ["from"] = 1, ["before"] = -1, ["after"] = 1, ["ago"] = -1, ["prior"] = -1, ["prev"] = -1,
-        ["last"] = -1, ["next"] = 1, ["previous"] = -1, ["end of"] = 0, ["this"] = 0,
-        ["eod"] = 1, ["eom"] = 1, ["eoy"] = 1,
+        ["from"] = 1,
+        ["before"] = -1,
+        ["after"] = 1,
+        ["ago"] = -1,
+        ["prior"] = -1,
+        ["prev"] = -1,
+        ["last"] = -1,
+        ["next"] = 1,
+        ["previous"] = -1,
+        ["end of"] = 0,
+        ["this"] = 0,
+        ["eod"] = 1,
+        ["eom"] = 1,
+        ["eoy"] = 1,
     };
 
     /// <summary>Gets <c>dayOffsets</c>.</summary>
     public OrderedDictionary<string, int> DayOffsets { get; } = new(StringComparer.Ordinal)
     {
-        ["tomorrow"] = 1, ["today"] = 0, ["yesterday"] = -1,
+        ["tomorrow"] = 1,
+        ["today"] = 0,
+        ["yesterday"] = -1,
     };
 
     /// <summary>Gets <c>re_sources</c>: the time of day each word stands for, as <c>hr</c>, <c>mn</c> and <c>sec</c>.</summary>
     public OrderedDictionary<string, IReadOnlyDictionary<string, int>> ReSources { get; } = new(StringComparer.Ordinal)
     {
-        ["noon"] = HourOfDay(12), ["afternoon"] = HourOfDay(13), ["lunch"] = HourOfDay(12),
-        ["morning"] = HourOfDay(6), ["breakfast"] = HourOfDay(8), ["dinner"] = HourOfDay(19),
-        ["evening"] = HourOfDay(18), ["midnight"] = HourOfDay(0), ["night"] = HourOfDay(21),
-        ["tonight"] = HourOfDay(21), ["eod"] = HourOfDay(17),
+        ["noon"] = HourOfDay(12),
+        ["afternoon"] = HourOfDay(13),
+        ["lunch"] = HourOfDay(12),
+        ["morning"] = HourOfDay(6),
+        ["breakfast"] = HourOfDay(8),
+        ["dinner"] = HourOfDay(19),
+        ["evening"] = HourOfDay(18),
+        ["midnight"] = HourOfDay(0),
+        ["night"] = HourOfDay(21),
+        ["tonight"] = HourOfDay(21),
+        ["eod"] = HourOfDay(17),
     };
 
     /// <summary>Gets <c>small</c>.</summary>
     public OrderedDictionary<string, int> Small { get; } = new(StringComparer.Ordinal)
     {
-        ["zero"] = 0, ["one"] = 1, ["a"] = 1, ["an"] = 1, ["two"] = 2, ["three"] = 3, ["four"] = 4,
-        ["five"] = 5, ["six"] = 6, ["seven"] = 7, ["eight"] = 8, ["nine"] = 9, ["ten"] = 10,
-        ["eleven"] = 11, ["twelve"] = 12, ["thirteen"] = 13, ["fourteen"] = 14, ["fifteen"] = 15,
-        ["sixteen"] = 16, ["seventeen"] = 17, ["eighteen"] = 18, ["nineteen"] = 19, ["twenty"] = 20,
-        ["thirty"] = 30, ["forty"] = 40, ["fifty"] = 50, ["sixty"] = 60, ["seventy"] = 70,
-        ["eighty"] = 80, ["ninety"] = 90,
+        ["zero"] = 0,
+        ["one"] = 1,
+        ["a"] = 1,
+        ["an"] = 1,
+        ["two"] = 2,
+        ["three"] = 3,
+        ["four"] = 4,
+        ["five"] = 5,
+        ["six"] = 6,
+        ["seven"] = 7,
+        ["eight"] = 8,
+        ["nine"] = 9,
+        ["ten"] = 10,
+        ["eleven"] = 11,
+        ["twelve"] = 12,
+        ["thirteen"] = 13,
+        ["fourteen"] = 14,
+        ["fifteen"] = 15,
+        ["sixteen"] = 16,
+        ["seventeen"] = 17,
+        ["eighteen"] = 18,
+        ["nineteen"] = 19,
+        ["twenty"] = 20,
+        ["thirty"] = 30,
+        ["forty"] = 40,
+        ["fifty"] = 50,
+        ["sixty"] = 60,
+        ["seventy"] = 70,
+        ["eighty"] = 80,
+        ["ninety"] = 90,
     };
 
     /// <summary>Gets <c>magnitude</c>: thousand to decillion, as Python's unbounded <c>int</c>.</summary>
     public OrderedDictionary<string, BigInteger> Magnitude { get; } = new(StringComparer.Ordinal)
     {
-        ["thousand"] = BigInteger.Pow(10, 3), ["million"] = BigInteger.Pow(10, 6),
-        ["billion"] = BigInteger.Pow(10, 9), ["trillion"] = BigInteger.Pow(10, 12),
-        ["quadrillion"] = BigInteger.Pow(10, 15), ["quintillion"] = BigInteger.Pow(10, 18),
-        ["sextillion"] = BigInteger.Pow(10, 21), ["septillion"] = BigInteger.Pow(10, 24),
-        ["octillion"] = BigInteger.Pow(10, 27), ["nonillion"] = BigInteger.Pow(10, 30),
+        ["thousand"] = BigInteger.Pow(10, 3),
+        ["million"] = BigInteger.Pow(10, 6),
+        ["billion"] = BigInteger.Pow(10, 9),
+        ["trillion"] = BigInteger.Pow(10, 12),
+        ["quadrillion"] = BigInteger.Pow(10, 15),
+        ["quintillion"] = BigInteger.Pow(10, 18),
+        ["sextillion"] = BigInteger.Pow(10, 21),
+        ["septillion"] = BigInteger.Pow(10, 24),
+        ["octillion"] = BigInteger.Pow(10, 27),
+        ["nonillion"] = BigInteger.Pow(10, 30),
         ["decillion"] = BigInteger.Pow(10, 33),
     };
 

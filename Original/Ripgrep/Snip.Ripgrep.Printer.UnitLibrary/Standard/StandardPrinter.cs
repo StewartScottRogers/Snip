@@ -10,7 +10,7 @@ public sealed class StandardPrinter
     private readonly StandardPrinterOptions options;
     private readonly TimeProvider timeProvider;
     private readonly long startTimestamp;
-    private readonly CountingOutput standardOutput;
+    private readonly PrinterOutput standardOutput;
     private readonly StandardLineWriter lineWriter;
     private readonly SummaryWriter summaryWriter;
 
@@ -27,9 +27,10 @@ public sealed class StandardPrinter
         this.options = options;
         this.timeProvider = timeProvider;
         startTimestamp = timeProvider.GetTimestamp();
-        standardOutput = new CountingOutput(stream);
+        bool colour = options.Colours is not null;
+        standardOutput = new PrinterOutput(stream, colour);
         lineWriter = new StandardLineWriter(standardOutput, options);
-        summaryWriter = new SummaryWriter(stream, options);
+        summaryWriter = new SummaryWriter(new PrinterOutput(stream, colour), options);
     }
 
     /// <summary>Gets the totals gathered from the files printed so far.</summary>

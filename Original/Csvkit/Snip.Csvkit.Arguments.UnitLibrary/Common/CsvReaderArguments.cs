@@ -1,4 +1,5 @@
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Table;
 
 namespace Snip.Csvkit.Arguments.Common;
 
@@ -18,4 +19,8 @@ public sealed record CsvReaderArguments(CsvDialectOptions Options, long? FieldSi
     /// <returns>The reader.</returns>
     public AgateCsvReader CreateReader(IEnumerable<string> lines, bool lineNumbers = false) =>
         new(lines, Options, FieldSizeLimit, lineNumbers, Header ?? true);
+
+    /// <summary>These arguments as <c>Table.from_csv</c>'s keyword arguments: the dialect, the field size limit and <c>header</c>.</summary>
+    /// <returns>The options, with agate's defaults for the rest.</returns>
+    public AgateCsvTableOptions ToTableOptions() => new(Options) { FieldSizeLimit = FieldSizeLimit, Header = Header ?? true };
 }

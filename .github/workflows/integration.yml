@@ -8,6 +8,11 @@
 # the fast run skips unless SNIP_RUN_LONG_RUNNING_TESTS is 1 - and reports them with the
 # Integration results.
 #
+# On Linux it first installs clang and zlib1g-dev, the Native AOT toolchain, as release.yml
+# does: Snip.Api.AotConsumer.IntegrationTests publishes a consumer with PublishAot=true and
+# without them ends Inconclusive. macOS has it from Xcode; on Windows the test puts vswhere's
+# folder on the publish's PATH itself.
+#
 # It is a workflow of its own, not a job in ci.yml, because these tests take far longer than the
 # fast tests: inside CI they would hold every CI run, and the dark factory's merge to master that
 # waits on it. Its result does not count towards the CI workflow, so nothing here can block a merge.
@@ -112,6 +117,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+
+      # The Native AOT consumer test (Snip.Api.AotConsumer.IntegrationTests) publishes with
+      # PublishAot=true, which on Linux needs clang and zlib, as release.yml installs them.
+      - name: Install the native toolchain
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
 
       # A build failure is CI's to report; here it only means there are no results.
       - name: Build

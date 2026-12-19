@@ -25,7 +25,7 @@ fzf is an interactive full-screen program. Without a terminal it waits for one (
 main < file` with no TTY did not return in 5 seconds), so differential tests and the first port
 cover the headless mode, `-f`/`--filter`, which reads candidates from standard input, prints the
 ranked matches and exits. The interactive finder (layout, borders, preview, bindings, the HTTP
-`--listen` server, shell integration scripts) is later work, filed as its own tasks when the
+`--listen` server, shell integration scripts) is planned in "Interactive finder" below, filed as its own tasks when the
 headless port is done.
 
 ## Measurements
@@ -99,7 +99,7 @@ Every error goes to stderr as one line, with no `fzf:` prefix, and exits 2:
 | Advanced | `--with-shell`, `--listen`, `--listen-unsafe` | interactive only |
 | Directory traversal | `--walker`, `--walker-root`, `--walker-skip` (used when standard input is a terminal and `FZF_DEFAULT_COMMAND` is unset) | interactive only |
 | History | `--history`, `--history-size` | interactive only |
-| Shell integration | `--bash`, `--zsh`, `--fish`, `--nushell` (print a script and exit 0) | later task |
+| Shell integration | `--bash`, `--zsh`, `--fish`, `--nushell` (print a script and exit 0; the same bytes on Windows and Linux, ADR-0158) | yes |
 
 "Parsed, no effect" is the expectation for these under `--filter`, measured so far only for
 `--height` (accepted and checked: `--height=abc` is an exit-2 error) and `--bind`; the options task
@@ -131,3 +131,48 @@ From the man page's EXIT STATUS (`fzf --man`), with 0, 1 and 2 measured above:
 
 fzf also exports `FZF_*` variables (`FZF_QUERY`, `FZF_LINES`, `FZF_PREVIEW_LINES` and others) to
 the child processes it starts; they matter only to the interactive finder.
+
+## Interactive finder (the plan, ADR-0161)
+
+`snip fuzzy` without `-f` is the interactive finder. It is built in seven libraries under
+`Original/Fzf/`, each with a `.UnitTests` twin, planned as BL-394 to BL-393. Every part is tested
+without a terminal; the real terminal is the one thin, excluded piece.
+
+| Library | Does | Tested by | Tasks |
+|---|---|---|---|
+| `Snip.Fzf.Options` (existing) | Typed interactive values: repeated options, colours, borders, info, walker, preview window, sizes, bindings | unit tests on option strings | BL-389 to BL-392 |
+| `Snip.Fzf.Filter` (existing) | Ranking made public for the live matcher | existing tests | BL-393 |
+| `Snip.Fzf.Terminal` | `IFzfTerminal` seam, `ScreenFrame` model, input decoder (keys, mouse, paste, cursor report), `AnsiScreen` emulator, frame writer, inline mode, the real Unix and Windows terminals | `ScriptedTerminal`; `AnsiScreen` replays bytes into cells | BL-394 to BL-353 |
+| `Snip.Fzf.Session` | Items, query editor, live matcher, cursor, marks, `--track` | plain objects, manual clock | BL-354 to BL-356 |
+| `Snip.Fzf.Process` | `IFzfProcessRunner`, shell and quoting, `FZF_*` variables, placeholders | `ScriptedProcessRunner` | BL-357, BL-358 |
+| `Snip.Fzf.Source` | Standard input reader, directory walker, `FZF_DEFAULT_COMMAND` and `reload` | scripted streams, tree, runner | BL-359 to BL-361 |
+| `Snip.Fzf.Render` | Theme, borders, layout, list, input, info, header, footer, preview painters: state to `ScreenFrame` | frames compared cell by cell | BL-362 to BL-368 |
+| `Snip.Fzf.Actions` | Keymap, events, about 150 actions (one file each, found by reflection), mouse, a check that every action has a handler | unit tests per group | BL-369 to BL-377 |
+| `Snip.Fzf.Finder` | Event loop, exit semantics, history, preview runner, execute and become, run-time settings | scripted terminal, manual clock, scripted runner | BL-378 to BL-382 |
+| `Snip.Fzf.UnitLibrary` | Runs the finder when `-f` is absent; refuses `--listen` | injected seams | BL-383 |
+| Conformance | `PtyDriver` and three differential test classes | pinned fzf on a pseudo-terminal (Linux) | BL-384 to BL-387 |
+| Documentation | This file's measurements and scope | review | BL-388 |
+
+### How the finder is measured and compared
+
+The terminal is measured by running the pinned Linux fzf under `script` in WSL or on Linux:
+`script -q -e -c "stty rows R cols C -onlcr; TERM=xterm-256color <fzf ...>" /dev/null`, keys fed to
+`script`'s standard input after fixed waits. Measured on 2026-12-18 with fzf 0.76.0, a three-line
+input at 40 by 10: fzf enters the alternate screen (`ESC[?1049h`), turns on synchronized output
+(`ESC[?2026h`) and sends `ESC[6n` before it draws, redraws as cell diffs, and on Enter leaves the
+alternate screen and writes the selection to standard output (`src/main.rs`, exit 0). With no
+controlling terminal it wrote `inappropriate ioctl for device` to standard error. Raw bytes depend
+on timing, so the differential tests compare the final screen cells from `AnsiScreen`, standard
+output and the exit code, on Linux only (other systems end Inconclusive).
+
+### Decisions the plan records
+
+- `--listen` and `--listen-unsafe` are validated but an interactive run refuses them with exit 2:
+  Snip never touches the network. `FZF_API_KEY` and `FZF_PORT` are unused.
+- `--preview`, `execute`, `become`, `reload`, `transform` and `FZF_DEFAULT_COMMAND` run through
+  `IFzfProcessRunner`; `become` exits with the child's code.
+- `--tmux` and `--popup` are parsed; the finder runs in the current terminal.
+- Raw mode is `stty` on `/dev/tty` on Unix and `SetConsoleMode` on `CONIN$` on Windows, both
+  delivering VT sequences to one decoder.
+- `--man` (BL-159) and the shell integration scripts (BL-160) are separate tasks and do not wait
+  for the finder.

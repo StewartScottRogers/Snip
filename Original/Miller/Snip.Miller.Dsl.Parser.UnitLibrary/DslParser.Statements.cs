@@ -140,7 +140,7 @@ public sealed partial class DslParser
     {
         DslToken keyword = tokens.Advance();
         IReadOnlyList<DslNode> arguments = required || AtRvalueStart() ? ParseFunctionArguments(null).Children : [];
-        return new DslNode(nodeType, keyword.Type, keyword.Text, arguments);
+        return NodeOf(nodeType, keyword, arguments);
     }
 
     private DslNode ParseReturnStatement()
@@ -156,6 +156,6 @@ public sealed partial class DslParser
         tokens.Expect("lparen");
         IReadOnlyList<DslNode> arguments = tokens.At("rparen") ? [] : ParseFunctionArguments(null).Children;
         tokens.Expect("rparen");
-        return new DslNode("SubroutineCallsite", name.Type, name.Text, arguments);
+        return NodeOf("SubroutineCallsite", name, arguments);
     }
 }

@@ -138,12 +138,131 @@ public sealed class MillerRcLoaderTests
         Assert.AreEqual("mlr: parse error at file \"./.mlrrc\" line 1: nosuch", Parse(seams, "cat").ErrorMessage);
     }
 
+    // Each case below was measured from the pinned mlr 6.24.0 on 2026-12-18 (BL-235).
+
     [TestMethod]
-    public void Load_InformationFlagInMlrrc_IsTakenAsHandled()
+    public void Load_InformationFlagInMlrrc_StopsTheRunAsOnTheCommandLine()
+    {
+        // MLRRC=rc8 (list-color-names, ojson) mlr --icsv head -n 1 in.csv prints the colour names and exits 0.
+        FakeMillerSeams seams = new();
+        seams.Environment["MLRRC"] = "rc8";
+        seams.Files["rc8"] = "list-color-names\nojson\n";
+
+        MillerCommandLine commandLine = Parse(seams, "--icsv", "head", "-n", "1", "in.csv");
+
+        Assert.AreEqual(MillerCommandLineOutcome.Information, commandLine.Outcome);
+        Assert.AreEqual("--list-color-names", commandLine.Request);
+        Assert.AreEqual(0, commandLine.ExitCode);
+    }
+
+    [TestMethod]
+    public void Load_HomeThenCurrentDirectory_TheLaterFileWins()
+    {
+        // HOME/.mlrrc = ojson, ./.mlrrc = ojsonl gives JSON Lines; MLRRC=missing falls back to both.
+        FakeMillerSeams seams = new();
+        seams.Environment["HOME"] = "/h";
+        seams.Files["/h/.mlrrc"] = "ojson\n";
+        seams.Files["./.mlrrc"] = "ojsonl\n";
+        FakeMillerSeams missing = new();
+        missing.Environment["HOME"] = "/h";
+        missing.Environment["MLRRC"] = "missing";
+        missing.Files["/h/.mlrrc"] = "ojson\n";
+        missing.Files["./.mlrrc"] = "ojsonl\n";
+
+        Assert.AreEqual("jsonl", Parse(seams, "--icsv", "cat", "in.csv").Options.Writer.OutputFileFormat);
+        Assert.AreEqual("jsonl", Parse(missing, "--icsv", "cat", "in.csv").Options.Writer.OutputFileFormat);
+        CollectionAssert.AreEqual(new[] { "/h/.mlrrc", "/h/.config/miller/mlrrc", "./.mlrrc" }, seams.FilesRead);
+    }
+
+    [TestMethod]
+    public void Load_HomeOnly_IsRead()
+    {
+        // ./.mlrrc removed: HOME/.mlrrc alone (ojson) gives JSON.
+        FakeMillerSeams seams = new();
+        seams.Environment["HOME"] = "/h";
+        seams.Files["/h/.mlrrc"] = "ojson\n";
+
+        Assert.AreEqual("json", Parse(seams, "--icsv", "cat", "in.csv").Options.Writer.OutputFileFormat);
+    }
+
+    [TestMethod]
+    public void Load_EmptyHome_ReadsOnlyTheCurrentDirectory()
+    {
+        // HOME= mlr --icsv cat in.csv reads no $HOME/.mlrrc.
+        FakeMillerSeams seams = new();
+        seams.Environment["HOME"] = "";
+
+        Parse(seams, "--icsv", "cat", "in.csv");
+
+        CollectionAssert.AreEqual(new[] { "./.mlrrc" }, seams.FilesRead);
+    }
+
+    [TestMethod]
+    public void Load_MlrrcVariable_ReplacesHomeAndCurrentDirectory()
+    {
+        // MLRRC=mine (oxtab) with HOME/.mlrrc and ./.mlrrc present gives XTAB.
+        FakeMillerSeams seams = new();
+        seams.Environment["HOME"] = "/h";
+        seams.Environment["MLRRC"] = "mine";
+        seams.Files["mine"] = "oxtab\n";
+        seams.Files["/h/.mlrrc"] = "ojson\n";
+        seams.Files["./.mlrrc"] = "ojsonl\n";
+
+        Assert.AreEqual("xtab", Parse(seams, "--icsv", "cat", "in.csv").Options.Writer.OutputFileFormat);
+        CollectionAssert.AreEqual(new[] { "mine" }, seams.FilesRead);
+    }
+
+    [TestMethod]
+    public void Load_LastLineWithoutNewline_IsIgnored()
+    {
+        // MLRRC=rc4 holding "ojson" with no newline: mlr --icsv head -n 1 in.csv still writes DKVP.
+        FakeMillerSeams seams = new();
+        seams.Environment["MLRRC"] = "rc4";
+        seams.Files["rc4"] = "ojson";
+
+        Assert.AreEqual("dkvp", Parse(seams, "--icsv", "head", "-n", "1", "in.csv").Options.Writer.OutputFileFormat);
+    }
+
+    [TestMethod]
+    public void Load_NorcLine_IsAFlagLikeAnyOther()
+    {
+        // MLRRC=rc5 (norc, ojson) still gives JSON.
+        FakeMillerSeams seams = new();
+        seams.Environment["MLRRC"] = "rc5";
+        seams.Files["rc5"] = "norc\nojson\n";
+
+        Assert.AreEqual("json", Parse(seams, "--icsv", "cat", "in.csv").Options.Writer.OutputFileFormat);
+    }
+
+    [TestMethod]
+    [DataRow("ojson\r\nbad thing\r\n", "mlr: parse error at file \"rc\" line 2: bad thing\r")]
+    [DataRow("ifs=;\n", "mlr: parse error at file \"rc\" line 1: ifs=;")]
+    [DataRow("version\n", "mlr: parse error at file \"rc\" line 1: version")]
+    [DataRow("load f.mlr\n", "mlr: parse error at file \"rc\" line 1: load f.mlr")]
+    [DataRow("-P x\n", "mlr: parse error at file \"rc\" line 1: -P x")]
+    public void Load_MeasuredBadLines_GiveUpstreamErrors(string contents, string expected)
     {
         FakeMillerSeams seams = new();
-        seams.Files["./.mlrrc"] = "list-color-names\nojson\n";
+        seams.Environment["MLRRC"] = "rc";
+        seams.Files["rc"] = contents;
 
-        Assert.AreEqual("json", Parse(seams, "cat").Options.Writer.OutputFileFormat);
+        MillerCommandLine commandLine = Parse(seams, "--icsv", "head", "-n", "1", "in.csv");
+
+        Assert.AreEqual(expected, commandLine.ErrorMessage);
+        Assert.AreEqual(1, commandLine.ExitCode);
+    }
+
+    [TestMethod]
+    public void Load_ProfileInHomeAndCurrentDirectory_NamesBothInItsError()
+    {
+        // HOME/.mlrrc and ./.mlrrc with no [zz]: the error lists $HOME/.mlrrc (HOME joined with "/.mlrrc" as given), then ./.mlrrc.
+        FakeMillerSeams seams = new();
+        seams.Environment["HOME"] = "C:\\Users\\u";
+        seams.Files["C:\\Users\\u/.mlrrc"] = "ojson\n";
+        seams.Files["./.mlrrc"] = "ojsonl\n";
+
+        Assert.AreEqual(
+            "mlr: --profile \"zz\" was specified, but no [zz] section was found in C:\\Users\\u/.mlrrc, ./.mlrrc",
+            Parse(seams, "--icsv", "--profile", "zz", "cat", "in.csv").ErrorMessage);
     }
 }

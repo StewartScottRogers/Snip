@@ -22,4 +22,16 @@ public sealed class FzfFilterModeTests
         Assert.IsTrue(settings.WithPositions);
         Assert.AreEqual("history", settings.Scheme.Name);
     }
+
+    [TestMethod]
+    [DataRow(FzfAlgorithm.V1, FzfFuzzyAlgorithm.V1)]
+    [DataRow(FzfAlgorithm.V2, FzfFuzzyAlgorithm.V2)]
+    public void QuerySettings_Algo_MapsToTheFuzzyAlgorithm(FzfAlgorithm algorithm, FzfFuzzyAlgorithm expected)
+    {
+        FzfOptions options = FzfOptions.Default with { Algorithm = algorithm };
+
+        FzfQuerySettings settings = FzfFilterMode.QuerySettings(options, FzfFieldDelimiter.Awk);
+
+        Assert.AreEqual(expected, settings.FuzzyAlgorithm);
+    }
 }

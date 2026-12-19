@@ -1,0 +1,9 @@
+using Snip.Api;
+
+// Runs `snip find` in the current directory through the Snippy.Snip.Api package and prints
+// what the command wrote, so the test can compare it with the files it created.
+SnipClient client = SnipClients.CreateDefault();
+SnipResult result = await client.RunAsync(["find", "--type", "f"]);
+Console.Out.Write(result.StandardOutput);
+Console.Error.Write(result.StandardError);
+return result.ExitCode;

@@ -5,7 +5,8 @@ namespace Snip.Miller.Options;
 /// in upstream's two passes. The first pass expands a leading <c>-s</c>, splits bundled
 /// flags, checks every main flag, splits the verb chain on <c>then</c> (each verb measures its
 /// own arguments through <see cref="MillerOptionSeams.ScanVerb"/>) and takes the rest as file
-/// names. The second pass reads <c>.mlrrc</c> and then applies the main flags in order.
+/// names. Main flags may also follow the chain after a <c>--</c> (each verb stops its own
+/// arguments there), and a <c>then</c> after them carries the chain on. The second pass reads <c>.mlrrc</c> and then applies the main flags in order.
 /// </summary>
 public static class MillerCommandLineParser
 {
@@ -66,10 +67,10 @@ public static class MillerCommandLineParser
         {
             MillerOptions options = new();
             ApplyEnvironment(options);
-            string? error = LoadRc(options) ?? ApplyFlags(options);
-            if (error is not null)
+            MillerFlagResult? stop = LoadRc(options) ?? ApplyFlags(options);
+            if (stop is not null)
             {
-                return MillerCommandLine.ForError(error);
+                return Stop(stop);
             }
 
             return terminal is not null ? MillerCommandLine.ForTerminal(options, terminal) : Finish(options);
@@ -196,7 +197,7 @@ public static class MillerCommandLineParser
             options.Writer.FailOnDataError = !string.IsNullOrEmpty(seams.ReadEnvironmentVariable("MLR_FAIL_ON_DATA_ERROR"));
         }
 
-        private string? LoadRc(MillerOptions options)
+        private MillerFlagResult? LoadRc(MillerOptions options)
         {
             string profile = ProfileName();
             if (!flagSequences.Exists(sequence => sequence[0] == "--norc"))
@@ -206,21 +207,21 @@ public static class MillerCommandLineParser
 
             return profile == ""
                 ? null
-                : $"mlr: --profile \"{profile}\" was specified along with --norc, which disables .mlrrc processing.";
+                : MillerFlagResult.Error($"mlr: --profile \"{profile}\" was specified along with --norc, which disables .mlrrc processing.");
         }
 
-        // Pass one already stopped at any flag that fails or asks for information, so only
-        // a file --files reads between the passes can fail here.
         private string ProfileName()
         {
             List<string>? profile = flagSequences.LastOrDefault(sequence => sequence[0] is "--profile" or "-P");
             return profile is null ? "" : profile[1];
         }
 
-        private string? ApplyFlags(MillerOptions options)
+        // Pass one already stopped at any flag that fails or asks for information, so only
+        // a file --files reads between the passes can fail here.
+        private MillerFlagResult? ApplyFlags(MillerOptions options)
             => flagSequences
-                .Select(sequence => MillerFlagTable.TryParse(new MillerFlagInput(sequence, 0, options, seams.ReadFile))!.ErrorMessage)
-                .FirstOrDefault(error => error is not null);
+                .Select(sequence => MillerFlagTable.TryParse(new MillerFlagInput(sequence, 0, options, seams.ReadFile))!)
+                .FirstOrDefault(result => !result.Continues);
 
         private MillerCommandLine Finish(MillerOptions options)
         {

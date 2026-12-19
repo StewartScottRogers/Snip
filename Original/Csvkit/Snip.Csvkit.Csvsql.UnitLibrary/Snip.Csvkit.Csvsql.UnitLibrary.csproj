@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Csvkit.Csvsql.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Csvkit.Agate.UnitLibrary\Snip.Csvkit.Agate.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Agatesql.UnitLibrary\Snip.Csvkit.Agatesql.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Arguments.UnitLibrary\Snip.Csvkit.Arguments.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

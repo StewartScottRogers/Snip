@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Snip.Csvkit.Csvstat.UnitLibrary\Snip.Csvkit.Csvstat.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Agate.UnitLibrary\Snip.Csvkit.Agate.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Arguments.UnitLibrary\Snip.Csvkit.Arguments.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

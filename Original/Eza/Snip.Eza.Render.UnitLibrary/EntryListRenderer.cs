@@ -33,7 +33,10 @@ public sealed class EntryListRenderer(RenderSettings settings, TimeProvider time
 
         LongCells cells = new(settings, timestamps, entries);
         LongRow[] rows = [.. entries.Select(entry => new LongRow(cells.Row(entry), NameOf(entry)))];
-        LongListing listing = new(settings.Columns, rows, settings.Header, UnderlineHeader: settings.Colours is not null, settings.Windows);
+        LongListing listing = new(settings.Columns, rows, settings.Header, UnderlineHeader: settings.Colours is not null, settings.Windows)
+        {
+            HeaderStyle = settings.Colours?.Theme["hd"],
+        };
         return LongOutput.Render(listing, settings.LongGrid, settings.Width);
     }
 

@@ -135,21 +135,20 @@ public sealed class HyperlinkFormat
 
     private static void Validate(List<HyperlinkFormatPart> parts)
     {
-        if (parts.All(part => part.Variable is null))
+        string? problem = Problem(parts.Select(part => part.Variable).OfType<HyperlinkVariable>().ToHashSet(), parts[0]);
+        if (problem is not null)
         {
-            throw new HyperlinkFormatException(Invalid + "at least a {path} variable is required in a hyperlink format, or otherwise use a valid alias: " + string.Join(", ", HyperlinkAliases.Names));
-        }
-
-        if (!parts.Any(part => part.Variable == HyperlinkVariable.Path))
-        {
-            throw new HyperlinkFormatException(Invalid + "the {path} variable is required in a hyperlink format");
-        }
-
-        if (!StartsWithScheme(parts[0]))
-        {
-            throw new HyperlinkFormatException(Invalid + "the hyperlink format must start with a valid URL scheme, i.e., [0-9A-Za-z+-.]+:");
+            throw new HyperlinkFormatException(Invalid + problem);
         }
     }
+
+    // rg's checks in rg's order: some variable, {path}, {line} beside {column}, then the URL scheme.
+    private static string? Problem(HashSet<HyperlinkVariable> variables, HyperlinkFormatPart first) =>
+        variables.Count == 0 ? "at least a {path} variable is required in a hyperlink format, or otherwise use a valid alias: " + string.Join(", ", HyperlinkAliases.Names)
+        : !variables.Contains(HyperlinkVariable.Path) ? "the {path} variable is required in a hyperlink format"
+        : variables.Contains(HyperlinkVariable.Column) && !variables.Contains(HyperlinkVariable.Line) ? "the hyperlink format contains a {column} variable, but no {line} variable is present"
+        : !StartsWithScheme(first) ? "the hyperlink format must start with a valid URL scheme, i.e., [0-9A-Za-z+-.]+:"
+        : null;
 
     private static bool StartsWithScheme(HyperlinkFormatPart first)
     {

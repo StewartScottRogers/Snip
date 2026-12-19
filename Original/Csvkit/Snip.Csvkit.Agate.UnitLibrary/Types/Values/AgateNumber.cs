@@ -1,4 +1,5 @@
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Types.Locales;
 
 namespace Snip.Csvkit.Agate.Types.Values;
 
@@ -6,8 +7,8 @@ namespace Snip.Csvkit.Agate.Types.Values;
 public sealed class AgateNumber : AgateDataType
 {
     /// <summary>
-    /// Ports <c>Number.__init__</c> (number.py, lines 35-52): the group and decimal symbols are the
-    /// locale's unless given (an empty one counts as not given, as Python's <c>or</c> reads it).
+    /// Ports <c>Number.__init__</c> (number.py, lines 35-52): the locale is always parsed, so an unknown one
+    /// fails even when both symbols are given; the group and decimal symbols are the locale's unless given (an empty one counts as not given, as Python's <c>or</c> reads it).
     /// </summary>
     /// <param name="locale">The locale whose symbols are used, <c>en_US</c> by default.</param>
     /// <param name="groupSymbol">The group symbol, overriding the locale's.</param>
@@ -26,8 +27,9 @@ public sealed class AgateNumber : AgateDataType
     {
         CurrencySymbols = [.. currencySymbols ?? DefaultCurrencySymbols];
         NoLeadingZeroes = noLeadingZeroes;
-        GroupSymbol = string.IsNullOrEmpty(groupSymbol) ? AgateNumberLocale.GroupSymbolOf(locale) : groupSymbol;
-        DecimalSymbol = string.IsNullOrEmpty(decimalSymbol) ? AgateNumberLocale.DecimalSymbolOf(locale) : decimalSymbol;
+        BabelNumberSymbols symbols = AgateNumberLocale.NumberSymbolsOf(locale);
+        GroupSymbol = string.IsNullOrEmpty(groupSymbol) ? symbols.Group : groupSymbol;
+        DecimalSymbol = string.IsNullOrEmpty(decimalSymbol) ? symbols.Decimal : decimalSymbol;
     }
 
     /// <summary>Gets <c>DEFAULT_CURRENCY_SYMBOLS</c> (number.py, lines 10-11).</summary>

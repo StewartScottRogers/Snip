@@ -14,6 +14,15 @@ public sealed class DslNodeTests
         Assert.AreEqual("non_sigil_name", node.TokenType);
         Assert.AreEqual("x", node.TokenText);
         Assert.AreSame(child, node.Children[0]);
+        Assert.AreEqual((1, 1), (node.Line, node.Column));
+    }
+
+    [TestMethod]
+    public void Constructor_Position_KeepsIt()
+    {
+        DslNode node = new("LocalVariable", "non_sigil_name", "x", [], 3, 7);
+
+        Assert.AreEqual((3, 7), (node.Line, node.Column));
     }
 
     [TestMethod]

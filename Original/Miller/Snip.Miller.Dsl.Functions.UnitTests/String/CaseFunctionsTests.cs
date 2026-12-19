@@ -11,7 +11,7 @@ public sealed class CaseFunctionsTests
     [DataRow("toupper", "empty", "empty")]
     [DataRow("toupper", "absent", "absent")]
     [DataRow("toupper", "error", "error")]
-    [DataRow("toupper", "true", "boolean:true")]
+    [DataRow("toupper", "true", "bool:true")]
     [DataRow("toupper", "map1", "map:{a=int:1}")]
     [DataRow("tolower", "s:AbÉ", "string:abé")]
     [DataRow("tolower", "d:1E5", "float:1E5")]

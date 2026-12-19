@@ -15,11 +15,50 @@ csvkit 2.2.0 requires `agate>=1.12.0`, `agate-excel>=0.4.0`, `agate-dbf>=0.2.3`,
 `openpyxl`, `sqlalchemy` and `xlrd`. Type inference, CSV reading and writing, `csvlook`'s table and
 `csvstat`'s statistics are agate's code, so the oracle pins agate 1.14.2 (ADR-0066), whose
 `COPYING` is the MIT licence, "Copyright (c) 2017 Christopher Groskopf and contributors".
-agate-excel 0.4.3, agate-dbf 0.2.4 and agate-sql 0.7.3 are MIT by GitHub's detection. xlrd and
-openpyxl are not yet confirmed: BL-155, which ports in2csv's `xls`, `xlsx` and `dbf` readers, confirms
-them first.
+agate-excel 0.4.3, agate-dbf 0.2.4 and agate-sql 0.7.3 are MIT by GitHub's detection.
+
+The readers in2csv's `xls`, `xlsx` and `dbf` formats reach were confirmed by BL-155 on 2026-12-18,
+before any of their source was read, at the latest release on PyPI that day:
+
+| Library | Version | Licence | Evidence |
+|---|---|---|---|
+| agate-excel | 0.4.3 | MIT | `COPYING` at tag 0.4.3: "The MIT License / Copyright (c) 2017 Christopher Groskopf and contributors". |
+| agate-dbf | 0.2.4 | MIT | `COPYING` at tag 0.2.4: "The MIT License / Copyright (c) 2016 Christopher Groskopf and contributors". |
+| openpyxl | 3.1.5 | MIT | `LICENCE.rst` at tag 3.1.5 (foss.heptapod.net): "This software is under the MIT Licence / Copyright (c) 2010 openpyxl"; PyPI `license: MIT`. |
+| xlrd | 2.0.2 | BSD | `LICENSE` at tag 2.0.2: a three-clause BSD licence ("Portions copyright © 2005-2009, Stephen John Machin, Lingfo Pty Ltd") and, for earlier work, a four-clause BSD licence from David Giffin whose clauses 3 and 4 ask for the acknowledgment "This product includes software developed by David Giffin <david@giffin.org>." |
+| dbfread | 2.0.7 | MIT | `LICENSE` at tag 2.0.7: "The MIT License / Copyright (c) Ole Martin Bjørndalen / UiT The Arctic University of Norway". |
+
+All allow reading and translating their source with their notices kept. BL-155 translated agate-excel's
+`from_xlsx`, agate-dbf, openpyxl and dbfread (ADR-0145); their notices are carried in
+`Original/Csvkit/Snip.Csvkit.In2csv.UnitLibrary/CLAUDE.md`. xlrd's source is not read yet: the xls
+reader is BL-304, which carries xlrd's notices and acknowledgment there when it translates it.
 
 The attribution Snip ships is in `Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md`.
+
+### SQLAlchemy
+
+csvsql's `CREATE TABLE` text is agate-sql 0.7.3's `to_sql_create_statement` compiled by SQLAlchemy's
+dialect DDL compilers (ADR-0153). csvkit 2.2.0's `setup.py` requires `sqlalchemy` with no version
+bound and agate-sql 0.7.3's `setup.py` requires `sqlalchemy>=1.4`, so the release they resolve is the
+latest on PyPI. BL-336 confirmed it on 2026-12-18, before any SQLAlchemy source was read, from its
+licence file and metadata only:
+
+| Library | Version | Licence | Evidence |
+|---|---|---|---|
+| SQLAlchemy | 2.1.10 (PyPI's latest on 2026-12-18, uploaded 2026-12-04, not yanked) | MIT | `LICENSE` at tag `rel_2_1_10`: "Copyright 2005-2026 SQLAlchemy authors and contributors <see AUTHORS file>.", followed by the MIT permission notice; PyPI `license_expression: MIT`, `license_files: ["LICENSE"]`. |
+
+The MIT licence allows reading and translating its source. A port that translates SQLAlchemy's source
+(the dialect DDL compilers, for `Snip.Csvkit.Agatesql`) must carry, in that project's `CLAUDE.md` and
+in the attribution Snip ships, the copyright line "Copyright 2005-2026 SQLAlchemy authors and
+contributors <see AUTHORS file>." and the full MIT permission notice from that `LICENSE` file.
+
+SQLAlchemy 2.1's documentation (<https://docs.sqlalchemy.org/en/21/dialects/>, "Included Dialects")
+names five built-in dialects: PostgreSQL (`postgresql`), MySQL and MariaDB (`mysql`), SQLite
+(`sqlite`), Oracle (`oracle`) and Microsoft SQL Server (`mssql`). csvsql's `--dialect` choices are
+`sqlalchemy.dialects.__all__` plus the name of every installed `sqlalchemy.dialects` entry point, so
+with only csvkit's own requirements installed they are `mssql`, `mysql`, `oracle`, `postgresql` and
+`sqlite`. csvkit's own `docs/scripts/csvsql.rst` shows `duckdb`, `crate` and `ingres` after them,
+from third-party dialect packages its author had installed; csvkit does not require those.
 
 ## How the port is made
 
@@ -53,13 +92,11 @@ snip csv csvcut -c 1,3 data.csv      # csvcut -c 1,3 data.csv
 | `csvstack` | `Snip.Csvkit.Csvstack` | Stack rows from several CSV files, with a grouping column. |
 | `csvstat` | `Snip.Csvkit.Csvstat` | Descriptive statistics per column. |
 | `in2csv` | `Snip.Csvkit.In2csv` | Convert csv, dbf, fixed, geojson, json, ndjson, xls, xlsx to CSV. |
-| `csvsql` | none yet | Generate SQL statements, or run them against a database. |
-| `sql2csv` | none yet | Run a SQL query on a database and print the result as CSV. |
-| `csvpy` | none yet | Load a CSV file and drop into a Python shell. |
+| `csvsql` | `Snip.Csvkit.Csvsql` | Generate SQL statements, or run them against a database. Uses `Snip.Csvkit.Agatesql` (CREATE TABLE per dialect), `Snip.Csvkit.Sql` (the SQLite-subset engine) and `Snip.Csvkit.Sqlite` (database files, URLs). |
+| `sql2csv` | `Snip.Csvkit.Sql2csv` | Run a SQL query on a database and print the result as CSV. Uses `Snip.Csvkit.Sql` and `Snip.Csvkit.Sqlite`; only `sqlite` databases. |
+| `csvpy` | `Snip.Csvkit.Csvpy` | Load a CSV file and drop into a Python shell. Snip loads the file, then reports it embeds no Python interpreter and exits 1. |
 
-`csvsql`, `sql2csv` and `csvpy` have no part library yet; BL-158 plans how they are
-ported (csvsql and sql2csv default to an in-memory SQLite database through SQLAlchemy; csvpy
-starts an interactive Python interpreter).
+ADR-0153 plans the last three. csvsql and sql2csv run over a hand-built SQLite-subset engine (`Snip.Csvkit.Sql`) with database files in `Snip.Csvkit.Sqlite`; other database schemes are refused because Snip never touches the network or loads a driver. csvsql's `CREATE TABLE` text per dialect is `Snip.Csvkit.Agatesql`. csvpy loads its file as csvkit does and then, because Snip runs no Python, reports that no shell can start and exits 1. Their tasks are on the board from BL-336 (SQLAlchemy's licence is confirmed there before any of its source is read) to BL-335 (wiring into `snip csv`).
 
 Every tool parses its arguments with CPython's `argparse` (`prog` is the tool's name, so messages
 read `csvcut: error: ...`): long options may be abbreviated to any unique prefix

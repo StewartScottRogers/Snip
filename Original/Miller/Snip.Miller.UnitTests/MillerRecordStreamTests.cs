@@ -1,0 +1,121 @@
+namespace Snip.Miller;
+
+/// <summary>
+/// The record stream's inputs, contexts, batches and error policy, through <see cref="MillerCommand"/>; every
+/// expectation measured from the pinned mlr 6.24.0.
+/// </summary>
+[TestClass]
+public sealed class MillerRecordStreamTests
+{
+    private const string BothRecords = "[\n{\n  \"a\": 1,\n  \"b\": 2\n},\n{\n  \"a\": 3,\n  \"b\": 4\n}\n]\n";
+
+    [TestMethod]
+    public void Run_DslStatementError_KeepsTheOutputAndEndsTheWriter()
+    {
+        (int exitCode, string output, string error) = FakeMillerSystem.Run("--icsv", "--ojson", "put", "print \"p\"; if (NR==2) {int x = \"a\"}", "in.csv");
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual("p\n[\n{\n  \"a\": 1,\n  \"b\": 2\n}p\n\n]\n", output);
+        Assert.AreEqual("mlr: couldn't assign variable int x from value string a\n", error);
+    }
+
+    [TestMethod]
+    [DataRow(new[] { "--icsv", "--ojson", "put", "print \"x\"; $c = asserting_int(\"q\")", "in.csv" }, "mlr: is_int type-assertion failed at NR=1 FNR=1 FILENAME=in.csv\n", DisplayName = "assertion")]
+    [DataRow(new[] { "--icsv", "--ojson", "filter", "$a", "in.csv" }, "mlr: filter expression did not evaluate to boolean: got 1 value int\n", DisplayName = "filter not boolean")]
+    [DataRow(new[] { "--icsv", "--ojson", "put", "if (NR==2) {$a=\"x\"}", "then", "stats2", "-a", "linreg-ols", "-f", "a,b", "in.csv" }, "mlr: couldn't parse \"x\" as number.", DisplayName = "verb runtime error")]
+    public void Run_FatalError_LosesTheOutput(string[] arguments, string expectedError)
+    {
+        (int exitCode, string output, string error) = FakeMillerSystem.Run(arguments);
+
+        Assert.AreEqual((1, string.Empty, expectedError), (exitCode, output, error));
+    }
+
+    [TestMethod]
+    public void Run_CsvSchemaChange_KeepsTheEarlierOutput()
+    {
+        FakeMillerSystem system = new();
+        system.Files.Files["swap.csv"] = "b,a\n9,8\n";
+
+        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, "--icsv", "--ocsv", "cat", "in.csv", "swap.csv");
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual("a,b\n1,2\n3,4\n", output);
+        Assert.AreEqual("mlr: CSV schema change: first keys \"a,b\"; current keys \"b,a\"\nmlr: exiting due to data error\n", error);
+    }
+
+    [TestMethod]
+    public void Run_MissingFileBeforeAGoodOne_ReadsTheRestAndReportsItLast()
+    {
+        (int exitCode, string output, string error) = FakeMillerSystem.Run("--icsv", "--ojson", "cat", "missing.csv", "in.csv");
+
+        Assert.AreEqual((1, BothRecords), (exitCode, output));
+        Assert.AreEqual("mlr: open missing.csv: The system cannot find the file specified.\n", error);
+    }
+
+    [TestMethod]
+    public void Run_MalformedFileBetweenGoodOnes_StopsThatFileOnly()
+    {
+        FakeMillerSystem system = new();
+        system.Files.Files["rag.csv"] = "a,b\n1,2,3\n";
+        system.Files.Files["in2.csv"] = "a,b\n1,2\n";
+
+        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, "--icsv", "--ojson", "cat", "in.csv", "rag.csv", "in2.csv");
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual("[\n{\n  \"a\": 1,\n  \"b\": 2\n},\n{\n  \"a\": 3,\n  \"b\": 4\n},\n{\n  \"a\": 1,\n  \"b\": 2\n}\n]\n", output);
+        Assert.AreEqual("mlr: CSV header/data length mismatch 2 != 3 at filename rag.csv row 2\n", error);
+    }
+
+    [TestMethod]
+    public void Run_EndBlock_SeesTheLastFilesContext()
+    {
+        FakeMillerSystem system = new();
+        system.Files.Files["in2.csv"] = "a,b\n1,2\n";
+
+        (int exitCode, string output, _) = FakeMillerSystem.RunWith(system, string.Empty, "--icsv", "--ojson", "put", "-q", "end{print NR.FNR.FILENAME.FILENUM}", "in.csv", "in2.csv");
+
+        Assert.AreEqual((0, "31in2.csv2\n"), (exitCode, output));
+    }
+
+    [TestMethod]
+    [DataRow("-n", "00(stdin)0\n", DisplayName = "no input")]
+    [DataRow("--icsv", "00(stdin)1\n", DisplayName = "empty standard input")]
+    public void Run_EndBlockWithoutFiles_SeesStandardInputsContext(string flag, string expected)
+    {
+        (int exitCode, string output, _) = FakeMillerSystem.Run(flag, "put", "-q", "end{print NR.FNR.FILENAME.FILENUM}");
+
+        Assert.AreEqual((0, expected), (exitCode, output));
+    }
+
+    [TestMethod]
+    public void Run_NoFileNamed_ReadsStandardInput()
+    {
+        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(new FakeMillerSystem(), FakeMillerSystem.InCsv, "--icsv", "--ojson", "cat");
+
+        Assert.AreEqual((0, BothRecords, string.Empty), (exitCode, output, error));
+    }
+
+    [TestMethod]
+    public void Run_RecordsPerBatchOne_WritesEachRecordWithItsPrintOutput()
+    {
+        (int exitCode, string output, _) = FakeMillerSystem.Run("--icsv", "--ojson", "--records-per-batch", "1", "put", "print NR", "in.csv");
+
+        Assert.AreEqual((0, "1\n[\n{\n  \"a\": 1,\n  \"b\": 2\n}2\n,\n{\n  \"a\": 3,\n  \"b\": 4\n}\n]\n"), (exitCode, output));
+    }
+
+    [TestMethod]
+    public void Run_EndBlockEmit_FollowsTheRecords()
+    {
+        (int exitCode, string output, _) = FakeMillerSystem.Run("--icsv", "--ojson", "put", "begin{@c=0} @c += 1; end{emit @c}", "in.csv");
+
+        Assert.AreEqual((0, "[\n{\n  \"a\": 1,\n  \"b\": 2\n},\n{\n  \"a\": 3,\n  \"b\": 4\n},\n{\n  \"c\": 2\n}\n]\n"), (exitCode, output));
+    }
+
+    [TestMethod]
+    public void Run_ChainOfThreeVerbs_SendsEachRecordThroughEveryVerb()
+    {
+        (int exitCode, string output, _) = FakeMillerSystem.Run("--icsv", "--ojson", "head", "-n", "1", "then", "put", "$y = $a . \"x\"", "then", "sort", "-nr", "a", "in.csv");
+
+        Assert.AreEqual((0, "[\n{\n  \"a\": 1,\n  \"b\": 2,\n  \"y\": \"1x\"\n}\n]\n"), (exitCode, output));
+    }
+}

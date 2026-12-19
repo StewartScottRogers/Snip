@@ -1,6 +1,6 @@
 namespace Snip.Bat.Options;
 
-/// <summary>Puts together the arguments bat parses: the config file (or BAT_OPTS in its place), then the BAT_* variables, then the command line, so later ones win.</summary>
+/// <summary>Puts together the arguments bat parses for its main command (bat cache reads none of these): the config file (or BAT_OPTS in its place), then the BAT_* variables, then the command line, so later ones win.</summary>
 internal static class BatArgumentSources
 {
     private static readonly (string Option, string Variable)[] VariableOptions =
@@ -22,11 +22,6 @@ internal static class BatArgumentSources
     /// <returns>The arguments, or null when the config file or BAT_OPTS cannot be split into words.</returns>
     public static List<string>? Combine(IReadOnlyList<string> commandLine, Func<string, string?> readVariable, Func<string?> readConfigFile)
     {
-        if (commandLine.Count > 0 && commandLine[0] == "cache")
-        {
-            return [.. commandLine];
-        }
-
         List<string> arguments = [];
         if (!TryAddConfigArguments(commandLine, readVariable, readConfigFile, arguments))
         {

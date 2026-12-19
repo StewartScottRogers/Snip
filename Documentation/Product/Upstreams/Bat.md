@@ -250,7 +250,7 @@ Fixtures: `a.txt` is `a\nb\n`; `s.txt` is `a\n\n\n\nb\tc\n`; `b.bin` is `x\0y`.
 | `bat b.bin` | `x\0y` (binary content written as it is when undecorated) | 0 |
 | `printf q \| bat`, `printf q \| bat - a.txt` | `q`, `qa\nb\n` | 0 |
 | `-s s.txt` | `a\n\nb\tc\n` (blank runs squeezed to one) | 0 |
-| `-A s.txt` | `a␊\n␊\n␊\n␊\nb├──┤c␊\n` (tab drawn to the tab width, line feeds as `␊`) | 0 |
+| `-A s.txt` | `a␊\n␊\n␊\n␊\nb├─┤c␊\n` (a tab after one character drawn to the next stop, line feeds as `␊`) | 0 |
 | `-r 1:1 -r 5 s.txt` | `a\nb\tc\n` (several ranges allowed; tabs not expanded without decorations) | 0 |
 | `-r 2: a.txt` | `b\n` | 0 |
 | `-H 1 a.txt` | `a\nb\n` (highlighting is colour only) | 0 |

@@ -9,40 +9,45 @@ namespace Snip.Jq.Evaluator.Engine;
 /// </summary>
 internal sealed partial class JqInterpreter
 {
-    private IEnumerable<JqValue> EvaluateIf(JqIf node, JqValue input, JqScope scope)
+    private JqGenerator<JqValue> EvaluateIf(JqIf node, JqValue input, JqScope scope)
     {
-        return Evaluate(node.Condition, input, scope).SelectMany(condition => JqValueOrder.IsTruthy(condition)
-            ? Evaluate(node.Then, input, scope)
-            : node.Else is null ? [input] : Evaluate(node.Else, input, scope));
+        return new JqFlatMap<JqValue, JqValue>(Generate(node.Condition, input, scope), condition => JqValueOrder.IsTruthy(condition)
+            ? Generate(node.Then, input, scope)
+            : node.Else is null ? new JqSingleOutput<JqValue>(input) : Generate(node.Else, input, scope));
     }
 
-    private IEnumerable<JqValue> EvaluateTry(JqTry node, JqValue input, JqScope scope)
+    private JqCatchingGenerator<JqValue> EvaluateTry(JqTry node, JqValue input, JqScope scope)
     {
-        return JqGenerators.Catching(
-            Evaluate(node.Body, input, scope),
-            error => node.Handler is null ? [] : Evaluate(node.Handler, error.Value, scope));
+        return new JqCatchingGenerator<JqValue>(
+            Generate(node.Body, input, scope),
+            error => node.Handler is null ? JqNoOutputs<JqValue>.Instance : Generate(node.Handler, error.Value, scope));
     }
 
-    private IEnumerable<JqValue> EvaluateLabel(JqLabel node, JqValue input, JqScope scope)
+    private JqBreakableGenerator<JqValue> EvaluateLabel(JqLabel node, JqValue input, JqScope scope)
     {
-        JqValue token = new Json.Values.JqObject([new("__jq", new JqNumber(nextLabel++))]);
-        return JqGenerators.UntilBreak(Evaluate(node.Body, input, scope.WithLabel(node.Name, token)), token);
+        JqValue token = NewLabelToken();
+        return new JqBreakableGenerator<JqValue>(Generate(node.Body, input, scope.WithLabel(node.Name, token)), token);
     }
 
-    private IEnumerable<JqValue> EvaluateBind(JqBind node, JqValue input, JqScope scope)
+    /// <summary>
+    /// Gets the error value the <c>break</c> of a newly entered <c>label</c> raises, <c>{"__jq": n}</c> for the next
+    /// run-time number n, shared with path tracking so no two labels' tokens are equal.
+    /// </summary>
+    public JqValue NewLabelToken() => new Json.Values.JqObject([new("__jq", new JqNumber(nextLabel++))]);
+
+    private JqFlatMap<JqValue, JqValue> EvaluateBind(JqBind node, JqValue input, JqScope scope)
     {
-        return Evaluate(node.Source, input, scope).SelectMany(value => node.Patterns.Count == 1
-            ? JqPatterns.Bind(this, node.Patterns[0], value, scope).SelectMany(bound => Evaluate(node.Body, input, bound))
+        return new JqFlatMap<JqValue, JqValue>(Generate(node.Source, input, scope), value => node.Patterns.Count == 1
+            ? new JqFlatMap<JqScope, JqValue>(JqPatterns.Binding(this, node.Patterns[0], value, scope), bound => Generate(node.Body, input, bound))
             : BindAlternatives(node, 0, value, input, JqPatterns.WithNullVariables(node.Patterns, scope)));
     }
 
-    private IEnumerable<JqValue> BindAlternatives(JqBind node, int index, JqValue value, JqValue input, JqScope scope)
+    private JqGenerator<JqValue> BindAlternatives(JqBind node, int index, JqValue value, JqValue input, JqScope scope)
     {
-        IEnumerable<JqValue> outputs = JqPatterns.Bind(this, node.Patterns[index], value, scope)
-            .SelectMany(bound => Evaluate(node.Body, input, bound));
+        JqFlatMap<JqScope, JqValue> outputs = new(JqPatterns.Binding(this, node.Patterns[index], value, scope), bound => Generate(node.Body, input, bound));
         return index == node.Patterns.Count - 1
             ? outputs
-            : JqGenerators.Catching(outputs, _ => BindAlternatives(node, index + 1, value, input, scope));
+            : new JqCatchingGenerator<JqValue>(outputs, _ => BindAlternatives(node, index + 1, value, input, scope));
     }
 
     private IEnumerable<JqScope> BindEach(IReadOnlyList<JqPattern> patterns, JqNode source, JqValue input, JqScope scope)

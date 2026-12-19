@@ -1,0 +1,60 @@
+namespace Snip.Miller;
+
+/// <summary><c>snip data</c>'s section of <c>snip --ai-help</c>: what it runs, its main flags, verbs and exit codes.</summary>
+internal static class MillerAiHelp
+{
+    /// <summary>The Markdown section.</summary>
+    public const string Text = """
+        ## snip data (Miller 6.24.0)
+
+        Usage: `snip data [main flags] verb [verb flags] [then verb [verb flags] ...] [file]...` - mlr's own
+        command line, output bytes and exit codes. With no file it reads standard input; `-n` reads none.
+        A verb is required: a file name where the verb belongs is reported as an unknown verb. Verbs chain
+        with `then`; main flags may also follow the chain after `--`. Output lines end in LF on every
+        platform, as mlr's do.
+
+        Main flags:
+        - Formats: `--icsv --itsv --ijson --ijsonl --idkvp --inidx --ixtab --ipprint --imd` (input),
+          `--ocsv --otsv --ojson --ojsonl --odkvp --onidx --oxtab --opprint --omd` (output), `--csv`,
+          `--tsv`, `--json`, `-i fmt`, `-o fmt`, `--io fmt`, and the `--X2Y` savers (`--c2j`, `--c2p`,
+          `--t2j`, `--j2c`, ...). Default DKVP in and out. YAML, box, DCF, recutils, USV/ASV and gen are not
+          yet ported (exit 2).
+        - Separators: `--fs --ifs --ofs --ps --ips --ops --rs --irs --ors` (names such as `comma`,
+          `semicolon`, `tab`, `space`), `--ifs-regex`, `--ips-regex`, `--repifs`.
+        - CSV/TSV: `--implicit-csv-header`/`--hi`, `--headerless-csv-output`/`--ho`, `-N`,
+          `--allow-ragged-csv-input`, `--lazy-quotes`, `--quote-all`.
+        - JSON: `--jvstack`, `--no-jvstack`, `--jlistwrap`, `--no-jlistwrap`, `--jvquoteall`.
+        - PPRINT, XTAB, Markdown: `--barred`, `--barred-unicode`, `--barred-input`, `--right`,
+          `--right-align-numeric`, `--xvright`, `--md-aligned`.
+        - Flatten: `--flatsep`, `--no-auto-flatten`, `--no-auto-unflatten`.
+        - Comments: `--pass-comments`, `--skip-comments`, `--pass-comments-with x`, `--skip-comments-with x`.
+        - Other: `-n`, `--from file`, `--mfrom files --`, `--files file`, `-s file`, `--norc`, `--profile name`,
+          `--tz`, `--seed`, `-O`, `--no-dedupe-field-names`, `--records-per-batch`.
+        - `.mlrrc`: `MLRRC` (or `$HOME/.mlrrc`, then `./.mlrrc`) is read as mlr reads it; `MLRRC=__none__`
+          reads none.
+        - Information: `--version`, `--bare-version`, `-h`/`--help`, `-l` (the verb list), `snip data help`,
+          `snip data help verb <name>...`, `snip data version`, `snip data <verb> --help`.
+        - Not yet ported (exit 2, "not yet ported from Miller"): `-I`, `--prepipe`, `--prepipex`,
+          `--gzin`/`--bz2in`/`--zin`/`--zstdin`, `-S`, `-A`, `--ofmt` (and `MLR_OFMT`), `--load`, `--mload`,
+          `--nr-progress-mod`, `-C`, `--no-auto-unsparsify`, `--errors-json`, `--time`, and the other help
+          flags (`-L`, `-f`, `-F`, `-k`, `-K`, `help <topic>`).
+
+        Verbs ported: cat, head, tail, cut, having-fields, label, rename, reorder, sort, uniq, nothing,
+        join, reshape, nest, unsparsify, fill-down, fill-empty, sec2gmt, stats1, stats2, count,
+        count-distinct, merge-fields, top, step, put, filter (Miller's DSL, with `-f`, `-e`, `-s`, `-q`,
+        `-x`, `-v`, `-S`, `-w`, `-z` and redirects `> >> |` to files and commands). Miller's other verbs
+        answer `snip data: verb <name> is not yet ported from Miller.` (exit 2).
+
+        Examples:
+        - `snip data --icsv --ojson cat in.csv`
+        - `snip data --icsv --opprint head -n 1 then put '$c=$a+$b' in.csv`
+        - `snip data --c2p sort -nr x then head -n 3 in.csv`
+
+        Exit codes:
+        - 0: success (also no records out, help and version).
+        - 1: every error mlr reports, as `mlr: ...` or `mlr <verb>: ...` on standard error: an unknown flag
+          or verb, a bad flag value, a DSL parse or runtime error, an input that cannot be opened (the
+          operating system's text) or is malformed.
+        - 2: a part of Miller not yet ported; or where mlr itself panics (`head -n` with no value).
+        """;
+}

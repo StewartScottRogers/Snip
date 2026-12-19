@@ -85,4 +85,5 @@ internal sealed class ReaderSettings
 
     /// <summary>Gives the format's default field separator regular expression when the options give neither a field separator nor <c>--repifs</c>.</summary>
     private static string? DefaultFieldSeparatorRegex(RecordReaderOptions options, FormatSeparatorDefaults defaults) =>
-        options.FieldSeparator is null && options.AllowRepeatFieldSeparator is null ? defaults.FieldSeparatorRegex : null;}
+        options.FieldSeparator is null && options.AllowRepeatFieldSeparator is null ? defaults.FieldSeparatorRegex : null;
+}

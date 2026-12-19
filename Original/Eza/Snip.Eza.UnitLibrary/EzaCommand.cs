@@ -1,12 +1,32 @@
 using Snip.Command.Abstractions;
+using Snip.Eza.Listing;
+using Snip.Eza.Options;
+using Snip.Eza.Settings;
 
 namespace Snip.Eza;
 
 /// <summary>
-/// <c>snip list</c>: list directory contents with metadata, sorting and tree views. Ported from eza (https://github.com/eza-community/eza).
+/// <c>snip list</c>: list directory contents with metadata, sorting and tree views. Ported from eza (https://github.com/eza-community/eza),
+/// an independent reimplementation; eza is licensed under the EUPL-1.2. Parses through <c>Snip.Eza.Options</c>, filters and sorts
+/// through <c>Snip.Eza.Sorting</c>, walks through <c>Snip.Eza.Tree</c> and prints through <c>Snip.Eza.Render</c>.
 /// </summary>
 public sealed class EzaCommand : ISnipCommand
 {
+    /// <summary>What eza 0.23.5's <c>--version</c> prints, measured from the pinned binary with its output to a pipe.</summary>
+    internal const string VersionText = "eza eza - A modern, maintained replacement for ls\nv0.23.5 [+git]\nhttps://github.com/eza-community/eza\n\n";
+
+    private readonly EzaHost host;
+
+    /// <summary>Creates the command over the running process's environment, console, clock and disk.</summary>
+    public EzaCommand()
+        : this(EzaHost.Process)
+    {
+    }
+
+    /// <summary>Creates the command over the given host.</summary>
+    /// <param name="host">The environment, terminal, clock, disk and platform.</param>
+    internal EzaCommand(EzaHost host) => this.host = host;
+
     /// <inheritdoc/>
     public string Name => "list";
 
@@ -17,5 +37,48 @@ public sealed class EzaCommand : ISnipCommand
     public UpstreamReference Upstream { get; } = new("eza", new Uri("https://github.com/eza-community/eza"));
 
     /// <inheritdoc/>
-    public int Run(SnipInvocation invocation) => NotYetPorted.Report(this, invocation);
+    public bool IsPorted => true;
+
+    /// <inheritdoc/>
+    public string AiHelp => EzaAiHelp.Text;
+
+    /// <summary>Gets the program name eza's usage lines name: <c>eza</c>, with the running executable's extension (<c>eza.exe</c> on Windows).</summary>
+    internal static string ProgramName => "eza" + Path.GetExtension(Environment.ProcessPath);
+
+    /// <inheritdoc/>
+    public int Run(SnipInvocation invocation)
+    {
+        ArgumentNullException.ThrowIfNull(invocation);
+        EzaOptionsParseResult parsed = EzaOptionsParser.Parse(invocation.Arguments, ProgramName, host.ReadEnvironmentVariable);
+        if (parsed.Options is not { } options)
+        {
+            invocation.Error.Write(parsed.ErrorText);
+            return parsed.ExitCode;
+        }
+
+        if (options.Help || options.Version)
+        {
+            invocation.Output.Write(options.Help ? EzaHelpText.For(ProgramName) : VersionText);
+            return SnipExitCodes.Success;
+        }
+
+        return EzaUnportedOptions.FirstGiven(options) is { } unported
+            ? EzaUnportedOptions.Report(unported, invocation.Error)
+            : List(options, invocation);
+    }
+
+    private int List(EzaOptions options, SnipInvocation invocation)
+    {
+        EzaSettingsResult built = new EzaSettingsBuilder(host, host.OutputIsTerminal(invocation), host.TerminalWidth(invocation)).Build(options);
+        if (built.Settings is not { } settings)
+        {
+            invocation.Error.Write(built.ErrorText);
+            return built.ExitCode;
+        }
+
+        IReadOnlyList<string> paths = options.Files.Count > 0
+            ? options.Files
+            : EzaStandardInputNames.Read(options.Stdin || !host.InputIsTerminal(invocation), invocation.Input, settings.StdinSeparator);
+        return new EzaListingWriter(settings, host, invocation).Write(paths);
+    }
 }

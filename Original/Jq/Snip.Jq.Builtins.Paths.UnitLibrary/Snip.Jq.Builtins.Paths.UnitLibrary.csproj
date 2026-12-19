@@ -4,4 +4,9 @@
     <InternalsVisibleTo Include="Snip.Jq.Builtins.Paths.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Jq.Json.UnitLibrary\Snip.Jq.Json.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Jq.Evaluator.UnitLibrary\Snip.Jq.Evaluator.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>

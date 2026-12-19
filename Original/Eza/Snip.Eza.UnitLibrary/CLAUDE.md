@@ -17,3 +17,17 @@ Snip ships no eza code, so it ships no eza licence text. The attribution it carr
 ## Oracle
 
 The pinned eza 0.23.5 binary (`Get-UpstreamBinaries.ps1`; none is published for macOS). When standard input is not a terminal and no FILE is given, eza reads file names from standard input, so differential cases always name their paths.
+
+## Layout
+
+- `EzaCommand` parses through `Snip.Eza.Options`, answers `--help`/`--version`, refuses an option not yet ported
+  (`Settings/EzaUnportedOptions`, exit 2), builds `Settings/EzaSettings` (`EzaSettingsBuilder`: exit 3 for `-T -aa`,
+  an invalid `COLUMNS` or `EZA_ICON_SPACING`) and lists through `Listing/EzaListingWriter`.
+- `Listing/` resolves the FILE arguments (or the names on standard input), reports a missing one
+  (`EzaFileError`, exit 2), lists files then directories, recursions and trees, and prints rows through
+  `EzaRowRenderer`, which adds a tree's branches (`xx`) or a FILE's parent (`lp`) before each name cell.
+- `EzaHost` holds every outside seam (environment, terminal, clock, metadata reader, platform); tests inject their
+  own and run over a temporary directory. `EzaConsole` and `EzaLinkResolution` are the only code excluded from
+  coverage.
+- Every rule is measured from the pinned binary (BL-097). Plain output matches eza byte for byte; what is still
+  approximate or unported is filed as BL-287 to BL-291.

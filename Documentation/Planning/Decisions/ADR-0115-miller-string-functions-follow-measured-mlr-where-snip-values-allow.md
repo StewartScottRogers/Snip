@@ -40,3 +40,10 @@ function that must return a value:
 
 `snip data` gives mlr's bytes for every measured string-function case except the four above; each is
 pinned by a unit test that names this ADR. A bytes kind in `Snip.Miller.Records` would close the first.
+
+## Update (BL-201)
+
+Since BL-248 gave `MillerValue` a bytes kind, the decoders give a bytes value (`typeof` is `bytes`,
+and `base64_decode("")` is empty bytes), the encoders encode a bytes value's own bytes, and the
+Latin-1 conversions leave bytes as they are, all as measured on mlr 6.24.0. The first exception
+above is closed.

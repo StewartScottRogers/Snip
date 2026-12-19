@@ -6,7 +6,7 @@ namespace Snip.Fzf.Options;
 public sealed class FzfOptionsParserTests
 {
     private static FzfOptionsParseResult Parse(params string[] arguments) =>
-        FzfOptionsParser.Parse(arguments, _ => null, path => throw new AssertFailedException(path));
+        FzfOptionsParser.Parse(arguments, _ => null, path => throw new AssertFailedException(path), path => path is "a" or "b");
 
     private static FzfOptions ParseOptions(params string[] arguments)
     {
@@ -52,6 +52,11 @@ public sealed class FzfOptionsParserTests
     [DataRow("invalid format: abc", "-f", "x", "-n", "abc")]
     [DataRow("invalid scoring scheme: bad (expected: default|path|history)", "-f", "x", "--scheme=bad")]
     [DataRow("scoring scheme required (default|path|history)", "--scheme")]
+    [DataRow("invalid algorithm (expected: v1 or v2)", "-f", "main", "--algo=v3")]
+    [DataRow("invalid algorithm (expected: v1 or v2)", "--algo=V1")]
+    [DataRow("invalid algorithm (expected: v1 or v2)", "--algo=")]
+    [DataRow("invalid algorithm (expected: v1 or v2)", "--algo", "-f", "main")]
+    [DataRow("algorithm required (v1|v2)", "--algo")]
     [DataRow("bind action not specified: bad", "-f", "main", "--bind=bad")]
     [DataRow("bind expression required", "--bind")]
     [DataRow("not a valid integer: abc", "-f", "main", "--height=abc")]
@@ -186,6 +191,15 @@ public sealed class FzfOptionsParserTests
     }
 
     [TestMethod]
+    [DataRow(new string[0], FzfAlgorithm.V2)]
+    [DataRow(new[] { "--algo=v1" }, FzfAlgorithm.V1)]
+    [DataRow(new[] { "--algo", "v2" }, FzfAlgorithm.V2)]
+    [DataRow(new[] { "--algo=v2", "--algo", "v1" }, FzfAlgorithm.V1)]
+    [DataRow(new[] { "--algo=v1", "--algo=v2" }, FzfAlgorithm.V2)]
+    public void Parse_Algo_SetsTheFuzzyAlgorithmAndTheLastWins(string[] arguments, FzfAlgorithm expected) =>
+        Assert.AreEqual(expected, ParseOptions(arguments).Algorithm);
+
+    [TestMethod]
     [DataRow("--scheme=path", new[] { FzfTiebreak.Pathname, FzfTiebreak.Length })]
     [DataRow("--scheme=history", new[] { FzfTiebreak.Index })]
     [DataRow("--scheme=default", new[] { FzfTiebreak.Length })]
@@ -238,7 +252,12 @@ public sealed class FzfOptionsParserTests
     [TestMethod]
     public void Parse_EveryLongOption_IsRecognisedWithAValidValue()
     {
-        Dictionary<string, string> samples = new() { ["scheme"] = "path", ["tiebreak"] = "begin", ["layout"] = "reverse", ["bind"] = "a:b", ["wrap"] = "char" };
+        Dictionary<string, string> samples = new() { ["scheme"] = "path", ["algo"] = "v1", ["tiebreak"] = "begin", ["layout"] = "reverse", ["bind"] = "a:accept", ["wrap"] = "char", ["color"] = "fg:1", ["style"] = "full", ["info"] = "default", ["walker"] = "file", ["marker-multi-line"] = "abc" };
+        foreach (string border in new[] { "border", "list-border", "input-border", "preview-border", "header-border", "header-lines-border", "footer-border" })
+        {
+            samples[border] = "rounded";
+        }
+
         foreach (KeyValuePair<string, FzfOptionSpec> option in FzfOptionTable.Long)
         {
             string argument = option.Value.Kind == FzfValueKind.Flag ? $"--{option.Key}" : $"--{option.Key}={samples.GetValueOrDefault(option.Key, "1")}";
@@ -346,5 +365,6 @@ public sealed class FzfOptionsParserTests
         Assert.ThrowsExactly<ArgumentNullException>(() => FzfOptionsParser.Parse(null!, _ => null, _ => new FzfDefaultOptionsFile(null, null)));
         Assert.ThrowsExactly<ArgumentNullException>(() => FzfOptionsParser.Parse([], null!, _ => new FzfDefaultOptionsFile(null, null)));
         Assert.ThrowsExactly<ArgumentNullException>(() => FzfOptionsParser.Parse([], _ => null, null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfOptionsParser.Parse([], _ => null, _ => new FzfDefaultOptionsFile(null, null), null!));
     }
 }

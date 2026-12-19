@@ -56,7 +56,7 @@ internal sealed partial class JqInterpreter
     private IEnumerable<JqValue> EvaluateString(JqStringNode node, JqValue input, JqScope scope)
     {
         JqNode[] interpolated = [.. node.Parts.Where(part => part is not JqStringText)];
-        foreach (JqValue[] values in JqGenerators.Combinations([.. interpolated.Select(part => Generator(part, input, scope))]))
+        foreach (JqValue[] values in JqDriver<JqValue[]>.Outputs(new JqCombinationOutputs([.. interpolated.Select(part => Generator(part, input, scope))])))
         {
             StringBuilder text = new();
             int next = 0;
@@ -69,10 +69,10 @@ internal sealed partial class JqInterpreter
         }
     }
 
-    private IEnumerable<JqValue> EvaluateArray(JqArrayNode node, JqValue input, JqScope scope)
+    private JqArrayValue EvaluateArray(JqArrayNode node, JqValue input, JqScope scope)
     {
         IEnumerable<JqValue> elements = node.Content is null ? [] : Evaluate(node.Content, input, scope);
-        yield return new JqArrayValue(elements);
+        return new JqArrayValue(elements);
     }
 
     private IEnumerable<JqValue> EvaluateObject(JqObjectNode node, JqValue input, JqScope scope)

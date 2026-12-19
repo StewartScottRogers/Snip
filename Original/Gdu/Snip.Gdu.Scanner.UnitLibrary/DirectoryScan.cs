@@ -20,22 +20,23 @@ internal sealed class DirectoryScan(
     public async Task<DiskItem> ScanDirectoryAsync(string name, ScanEntry entry)
     {
         DiskDirectory directory = new(name, entry);
-        IReadOnlyList<ScanEntry> entries;
-        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
+        IReadOnlyList<ScanEntry>? entries = await ReadEntriesAsync(directory).ConfigureAwait(false);
+        if (entries is null)
         {
-            entries = fileSystem.ReadDirectory(entry.FullPath);
-        }
-        catch (DirectoryReadException failure)
-        {
-            directory.MarkUnreadable(failure.Message);
             return directory;
         }
-        finally
+
+        foreach (DiskItem? child in await ScanChildrenAsync(entries).ConfigureAwait(false))
         {
-            gate.Release();
+            AddIfKept(directory, child);
         }
 
+        return directory;
+    }
+
+    // Scans the entries files first, then directories, each in name order: one at a time when sequential, else all at once.
+    private async Task<DiskItem?[]> ScanChildrenAsync(IReadOnlyList<ScanEntry> entries)
+    {
         List<Task<DiskItem?>> children = [];
         foreach (ScanEntry child in entries.OrderBy(child => child.Kind == ScanEntryKind.Directory).ThenBy(child => child.Name, StringComparer.Ordinal))
         {
@@ -44,12 +45,29 @@ internal sealed class DirectoryScan(
             await WaitWhenSequentialAsync(scanned).ConfigureAwait(false);
         }
 
-        foreach (DiskItem? child in await Task.WhenAll(children).ConfigureAwait(false))
-        {
-            AddIfKept(directory, child);
-        }
+        return await Task.WhenAll(children).ConfigureAwait(false);
+    }
 
-        return directory;
+    // Reads the directory's entries under the gate, or marks it unreadable and gives null. As gdu 6.0.0 does (measured,
+    // BL-131), a directory read with no entries is flagged empty before any filter, so one a filter empties is not.
+    private async Task<IReadOnlyList<ScanEntry>?> ReadEntriesAsync(DiskDirectory directory)
+    {
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            IReadOnlyList<ScanEntry> entries = fileSystem.ReadDirectory(directory.FullPath);
+            directory.Flag = entries.Count == 0 ? DiskItemFlag.Empty : DiskItemFlag.None;
+            return entries;
+        }
+        catch (DirectoryReadException failure)
+        {
+            directory.MarkUnreadable(failure.Message);
+            return null;
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     private async Task WaitWhenSequentialAsync(Task<DiskItem?> scanned)
@@ -82,8 +100,12 @@ internal sealed class DirectoryScan(
         }
 
         ScanEntry file = Follow(child);
-        return filter.IncludesFile(file) ? new DiskFile(child.Name, file) : null;
+        return filter.IncludesFile(file) ? new DiskFile(child.Name, file) { SymlinkTarget = LinkTextOf(child) } : null;
     }
+
+    // gdu keeps a listed link's own text, followed or not; a scanned root keeps none.
+    private string LinkTextOf(ScanEntry child) =>
+        child.Kind == ScanEntryKind.SymbolicLink ? fileSystem.ReadLinkText(child.FullPath) ?? string.Empty : string.Empty;
 
     private ScanEntry Follow(ScanEntry child)
     {

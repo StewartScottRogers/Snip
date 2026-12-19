@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Fzf.Render.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Fzf.Options.UnitLibrary\Snip.Fzf.Options.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fzf.Terminal.UnitLibrary\Snip.Fzf.Terminal.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,29 @@
+using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Csv;
+using Snip.Miller.Formats.Json;
+using Snip.Miller.Formats.Pprint;
+using Snip.Miller.Formats.Tsv;
+
+namespace Snip.Miller.Formats.FormatCatalogue;
+
+/// <summary>Every input option a reader the <see cref="RecordReaderCatalogue"/> makes may take; each reader reads only its own format's options.</summary>
+public sealed record InputFormatSettings
+{
+    /// <summary>Gets the separators, comment handling and type inference every line-oriented reader takes.</summary>
+    public RecordReaderOptions Reader { get; init; } = new();
+
+    /// <summary>Gets the CSV and CSV-lite readers' header, ragged and quote options.</summary>
+    public CsvReaderOptions Csv { get; init; } = new();
+
+    /// <summary>Gets the TSV reader's header and ragged options.</summary>
+    public TsvInputOptions Tsv { get; init; } = new();
+
+    /// <summary>Gets the PPRINT and Markdown readers' header and ragged options.</summary>
+    public TableReaderOptions Table { get; init; } = new();
+
+    /// <summary>Gets a value indicating whether PPRINT input is a barred table (<c>--barred-input</c>).</summary>
+    public bool BarredPprintInput { get; init; }
+
+    /// <summary>Gets where the JSON reader marks a top-level array; give the writer's <see cref="OutputFormatSettings.JsonList"/> the same instance.</summary>
+    public JsonListInput JsonList { get; init; } = new();
+}

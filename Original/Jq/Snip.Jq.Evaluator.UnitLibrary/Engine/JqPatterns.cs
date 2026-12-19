@@ -18,6 +18,17 @@ internal static class JqPatterns
         }
     }
 
+    /// <summary>
+    /// Binds a pattern to a value as a generator: a <c>$name</c> pattern's one binding is known to be the last, so the
+    /// body of <c>. as $x | body</c> runs in tail position.
+    /// </summary>
+    public static JqGenerator<JqScope> Binding(JqInterpreter interpreter, JqPattern pattern, JqValue value, JqScope scope)
+    {
+        return pattern is JqVariablePattern variable
+            ? new JqSingleOutput<JqScope>(scope.WithVariable(variable.Name, value))
+            : new JqEnumeratedOutputs<JqScope>(() => Bind(interpreter, pattern, value, scope));
+    }
+
     private static IEnumerable<JqScope> BindPattern(JqInterpreter interpreter, JqPattern pattern, JqValue value, JqScope scope) => pattern switch
     {
         JqVariablePattern variable => [scope.WithVariable(variable.Name, value)],

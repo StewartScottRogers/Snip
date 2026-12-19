@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 
 namespace Snip.Miller.Dsl.Functions.ConversionFunctions;
 
@@ -18,7 +19,7 @@ internal static class TypeCastFunctions
         registry.Register("boolean", call => ToBoolean(call.Arguments[0]));
         registry.Register("float", call => ToFloat(call.Arguments[0]));
         registry.Register("int", call => call.Arguments.Count == 1 ? ToInt(call.Arguments[0]) : ToIntWithBase(call.Arguments[0], call.Arguments[1]));
-        registry.Register("string", call => MillerValue.FromString(MillerValueText.Format(call.Arguments[0])));
+        registry.Register("string", call => ToString(call.Arguments[0]));
         registry.Register("hexfmt", call => ToHex(call.Arguments[0]));
     }
 
@@ -27,6 +28,10 @@ internal static class TypeCastFunctions
     /// <returns>The int, truncated toward zero.</returns>
     public static long TruncateToInt(double value) =>
         value is >= -TwoToThe63 and < TwoToThe63 ? (long)value : long.MinValue;
+
+    /// <summary>Miller's <c>BIF_string</c>: bytes are read back as UTF-8 text, anything else is written as it prints.</summary>
+    private static MillerValue ToString(MillerValue input) =>
+        MillerValue.FromString(input.Kind == MillerValueKind.Bytes ? Encoding.UTF8.GetString(input.BytesValue.Span) : MillerValueText.Format(input));
 
     private static MillerValue ToBoolean(MillerValue input) => input.Kind switch
     {

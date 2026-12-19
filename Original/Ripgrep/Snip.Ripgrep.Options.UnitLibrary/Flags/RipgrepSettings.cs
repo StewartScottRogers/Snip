@@ -2,8 +2,9 @@ namespace Snip.Ripgrep.Options.Flags;
 
 /// <summary>
 /// Every ripgrep 16.0.0 flag as parsed from <c>RIPGREP_CONFIG_PATH</c> and the command line,
-/// with ripgrep's defaults. Values other parts validate (encodings, colour specs, hyperlink
-/// formats, file types, separators' escapes) are kept as given.
+/// with ripgrep's defaults. Values other parts validate (encodings, file types, separators'
+/// escapes) are kept as given; colour specs and hyperlink formats are checked as rg checks them
+/// while parsing, and kept as given.
 /// </summary>
 public sealed record RipgrepSettings
 {
@@ -183,7 +184,7 @@ public sealed record RipgrepSettings
     /// <summary><c>--color</c>, or <c>always</c> from <c>-p</c>.</summary>
     public RipgrepColorChoice Color { get; init; } = RipgrepColorChoice.Auto;
 
-    /// <summary><c>--colors</c> specs in order, unparsed.</summary>
+    /// <summary><c>--colors</c> specs in order, as given; each was checked with <c>UserColourSpec.Parse</c> when parsed.</summary>
     public IReadOnlyList<string> Colors { get; init; } = [];
 
     /// <summary><c>--column</c> (<see langword="true"/>), <c>--no-column</c> (<see langword="false"/>), or <see langword="null"/> for the default.</summary>
@@ -204,7 +205,7 @@ public sealed record RipgrepSettings
     /// <summary><c>--hostname-bin</c>.</summary>
     public string? HostnameBin { get; init; }
 
-    /// <summary><c>--hyperlink-format</c> as given, unvalidated.</summary>
+    /// <summary><c>--hyperlink-format</c> as given; it was checked with <c>HyperlinkFormat.Parse</c> when parsed.</summary>
     public string? HyperlinkFormat { get; init; }
 
     /// <summary><c>--include-zero</c>.</summary>

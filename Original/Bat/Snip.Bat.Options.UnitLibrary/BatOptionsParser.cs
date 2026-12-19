@@ -6,7 +6,7 @@ public static class BatOptionsParser
     /// <summary>The bytes bat writes when the config file or BAT_OPTS has an unclosed quote (exit code 1).</summary>
     public const string ConfigParseError = "\u001b[31m[bat error]\u001b[0m: Could not parse configuration file\n";
 
-    /// <summary>Parses bat's arguments.</summary>
+    /// <summary>Parses bat's arguments: the command line alone first, whose error wins as bat's does, then the config file or BAT_OPTS, the BAT_* variables and the command line together.</summary>
     /// <param name="programName">The executable's name as clap prints it on usage lines (bat.exe on Windows).</param>
     /// <param name="commandLine">The command-line arguments, without the program name.</param>
     /// <param name="readVariable">Reads an environment variable, or null when it is not set.</param>
@@ -25,24 +25,34 @@ public static class BatOptionsParser
         ArgumentNullException.ThrowIfNull(readVariable);
         ArgumentNullException.ThrowIfNull(readTextFile);
         ArgumentNullException.ThrowIfNull(defaultConfigDirectory);
-        List<string>? arguments = BatArgumentSources.Combine(
-            commandLine,
-            readVariable,
-            () => readTextFile(BatArgumentSources.ConfigFilePath(readVariable, defaultConfigDirectory)));
-        if (arguments is null)
-        {
-            return BatOptionsParseResult.ForError(ConfigParseError, 1);
-        }
-
         try
         {
             return commandLine.Count > 0 && commandLine[0] == "cache"
-                ? BatOptionsParseResult.ForCache(BatOptionsBuilder.BuildCacheOptions(BatCommandLineParser.Parse(BatArgumentTables.Cache, arguments[1..], programName)))
-                : BatOptionsParseResult.ForOptions(BatOptionsBuilder.BuildOptions(BatCommandLineParser.Parse(BatArgumentTables.Main, arguments, programName)));
+                ? BatOptionsParseResult.ForCache(BatOptionsBuilder.BuildCacheOptions(BatCommandLineParser.Parse(BatArgumentTables.Cache, [.. commandLine.Skip(1)], programName)))
+                : ParseMain(programName, commandLine, readVariable, readTextFile, defaultConfigDirectory);
         }
         catch (BatCommandLineException error)
         {
             return BatOptionsParseResult.ForError(error.Message, 2);
         }
+    }
+
+    private static BatOptionsParseResult ParseMain(
+        string programName,
+        IReadOnlyList<string> commandLine,
+        Func<string, string?> readVariable,
+        Func<string, string?> readTextFile,
+        string defaultConfigDirectory)
+    {
+        // bat checks its command line alone before it reads BAT_OPTS, the config file or the BAT_*
+        // variables, so an error there is reported with a usage line that holds none of them.
+        _ = BatCommandLineParser.Parse(BatArgumentTables.Main, commandLine, programName);
+        List<string>? arguments = BatArgumentSources.Combine(
+            commandLine,
+            readVariable,
+            () => readTextFile(BatArgumentSources.ConfigFilePath(readVariable, defaultConfigDirectory)));
+        return arguments is null
+            ? BatOptionsParseResult.ForError(ConfigParseError, 1)
+            : BatOptionsParseResult.ForOptions(BatOptionsBuilder.BuildOptions(BatCommandLineParser.Parse(BatArgumentTables.Main, arguments, programName)));
     }
 }

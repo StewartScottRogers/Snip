@@ -1,5 +1,8 @@
 using System.Collections.Frozen;
 using System.Globalization;
+using Snip.Fzf.Options.Typed.Border;
+using Snip.Fzf.Options.Typed.Info;
+using Snip.Fzf.Options.Typed.Walker;
 
 namespace Snip.Fzf.Options;
 
@@ -72,29 +75,6 @@ internal static class FzfValueChecks
         return criteria;
     }
 
-    /// <summary>Checks <c>--height=[~][-]HEIGHT[%]</c>.</summary>
-    public static string CheckHeight(string value)
-    {
-        string height = value.StartsWith('~') ? value[1..] : value;
-        bool percent = height.EndsWith('%');
-        string number = percent ? height[..^1] : height;
-        bool isDecimal = double.TryParse(number, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out _);
-        if (TryParseInteger(number) is not null || (percent && isDecimal))
-        {
-            return value;
-        }
-
-        throw new FzfOptionsException(isDecimal ? "height (without %) must be a non-negative integer" : $"not a valid integer: {value}");
-    }
-
-    /// <summary>Checks <c>--min-height=HEIGHT[+]</c>.</summary>
-    public static string CheckMinimumHeight(string value)
-    {
-        const string Message = "minimum height must be a non-negative integer";
-        ParseBoundedInteger(value.EndsWith('+') ? value[..^1] : value, 0, Message, Message);
-        return value;
-    }
-
     /// <summary>Checks a label position: an integer or <c>center</c>, optionally with <c>:top</c> or <c>:bottom</c>.</summary>
     public static string CheckLabelPosition(string value)
     {
@@ -109,21 +89,87 @@ internal static class FzfValueChecks
         return value;
     }
 
-    /// <summary>Checks that a <c>--bind</c> expression names an action.</summary>
-    public static string CheckBinding(string value) =>
-        value.Contains(':', StringComparison.Ordinal) ? value : throw new FzfOptionsException($"bind action not specified: {value}");
-
-    /// <summary>Checks <c>--layout</c>.</summary>
-    public static string CheckLayout(string value) =>
-        value is "default" or "reverse" or "reverse-list" ? value : throw new FzfOptionsException("invalid layout (expected: default / reverse / reverse-list)");
-
     /// <summary>Checks <c>--wrap</c>'s optional mode.</summary>
     public static string? CheckWrapMode(string? value) =>
         value is null or "char" or "word" ? value : throw new FzfOptionsException($"invalid wrap mode: {value} (expected: char or word)");
 
-    /// <summary>Splits <c>--expect</c>'s comma-separated key names.</summary>
-    public static IReadOnlyList<string> ParseKeyNames(string value) =>
-        value.Length > 0 ? value.Split(',') : throw new FzfOptionsException("key names required");
+    /// <summary>Checks and splits <c>--expect</c>'s comma-separated key names.</summary>
+    public static IReadOnlyList<string> ParseKeyNames(string value) => FzfKeyNames.ParseKeyChords(value, "key names required");
+
+    /// <summary>Checks a border style given to <c>--border</c> and the other border options; a left-out style is fzf's default.</summary>
+    public static string? CheckOptionalBorder(string? value) => value is null ? value : CheckBorder(value);
+
+    /// <summary>Checks <c>--list-border</c>'s style, which may be anything but <c>line</c>.</summary>
+    public static string? CheckListBorder(string? value) =>
+        CheckOptionalBorder(value) == "line" ? throw new FzfOptionsException("list border cannot be 'line'") : value;
+
+    /// <summary>Checks <c>--style</c>: <c>default</c>, <c>minimal</c> or <c>full[:BORDER_STYLE]</c>.</summary>
+    public static string CheckStyle(string value)
+    {
+        if (value.ToLowerInvariant() is "default" or "minimal")
+        {
+            return value;
+        }
+
+        string[] parts = value.Split(':', 2);
+        return parts[0] == "full" ? CheckFullStyleBorder(value, parts) : throw new FzfOptionsException($"unsupported style preset: {value}");
+    }
+
+    /// <summary>Checks <c>--info</c>: <c>default</c>, <c>right</c>, <c>hidden</c> or <c>inline[-right][:PREFIX]</c>.</summary>
+    public static string CheckInfoStyle(string value)
+    {
+        FzfInfoStyle.Parse(value);
+        return value;
+    }
+
+    /// <summary>Checks <c>--walker</c>'s comma-separated options, ignoring case; <c>file</c> or <c>dir</c> must be among them.</summary>
+    public static string CheckWalker(string value)
+    {
+        FzfWalkerSettings.ParseFlags(value);
+        return value;
+    }
+
+    /// <summary>Checks <c>--listen</c>'s optional address: a <c>.sock</c> path, or <c>[HOST:]PORT</c> with a port up to 65535.</summary>
+    public static string? CheckListenAddress(string? value)
+    {
+        if (value is null || value.EndsWith(".sock", StringComparison.Ordinal))
+        {
+            return value;
+        }
+
+        string[] parts = value.Split(':', 3);
+        return parts.Length <= 2 ? CheckListenPort(value, parts[^1]) : throw new FzfOptionsException($"invalid listen address: {value}");
+    }
+
+    private static string CheckListenPort(string value, string port) =>
+        TryParseInteger(port) is >= 0 and <= 65535 ? value : throw new FzfOptionsException($"invalid listen port: {port}");
+
+    private static string CheckFullStyleBorder(string value, string[] parts)
+    {
+        if (parts.Length == 2 && parts[1].Length > 0)
+        {
+            CheckBorder(parts[1]);
+        }
+
+        return value;
+    }
+
+    /// <summary>Checks <c>--marker-multi-line</c>: its first line is empty or takes three or six columns.</summary>
+    public static string CheckMultiLineMarker(string value)
+    {
+        string marker = FirstLine(value);
+        int width = FzfDisplayWidth.Of(marker);
+        return marker.Length == 0 || width is 3 or 6 ? value : throw new FzfOptionsException($"invalid total marker width: {width} (expected: 0, 3 or 6)");
+    }
+
+    /// <summary>The text up to its first line feed, as fzf keeps of a sign.</summary>
+    public static string FirstLine(string value) => value.Split('\n', 2)[0];
+
+    private static string CheckBorder(string value)
+    {
+        FzfBorderStyleNames.Parse(value);
+        return value;
+    }
 
     private static FzfTiebreak ParseCriterion(string name) =>
         Criteria.TryGetValue(name.ToLowerInvariant(), out FzfTiebreak criterion) ? criterion : throw new FzfOptionsException($"invalid sort criterion: {name}");

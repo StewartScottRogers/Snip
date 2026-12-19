@@ -135,3 +135,47 @@ as one line.
 | [0119](ADR-0119-csvformat-answers-out-quoting-2-as-not-ported-until-agate-tables.md) | csvformat answers --out-quoting 2 as not ported until agate's tables are | Accepted | 2026-12-17 |
 | [0120](ADR-0120-csvgrep-translates-python-re-patterns-to-dotnet.md) | csvgrep translates Python re patterns to .NET, raising CPython's errors | Accepted | 2026-12-17 |
 | [0121](ADR-0121-miller-asin-acos-atan-atan2-and-atanh-use-ports-of-gos-math.md) | Miller's asin, acos, atan, atan2 and atanh use ports of Go's math, not the BCL's | Accepted | 2026-12-17 |
+| [0122](ADR-0122-nuget-debugging-and-native-aot-design.md) | How Snip meets NuGet source debugging and Native AOT | Accepted | 2026-12-17 |
+| [0123](ADR-0123-gdu-config-file-read-by-a-hand-built-yaml-subset.md) | gdu's config file is read by a hand-built YAML subset that gives yaml.v3's errors | Accepted | 2026-12-18 |
+| [0124](ADR-0124-miller-basic-verbs-panics-regexes-and-sort-ties.md) | Miller's basic verbs answer Go panics with their first line, translate Go regexes to .NET, and sort ties stably past twelve groups | Accepted | 2026-12-18 |
+| [0125](ADR-0125-miller-formats-are-chosen-by-name-from-two-catalogues.md) | Miller's readers and writers are chosen by format name from two catalogues | Accepted | 2026-12-18 |
+| [0126](ADR-0126-miller-reshape-verbs-contract-and-known-differences.md) | Miller's reshape verbs parse in two steps and keep one field per name | Accepted | 2026-12-18 |
+| [0130](ADR-0130-miller-mlrrc-information-flags-stop-the-run-and-verbs-stop-at-double-dash.md) | Miller's .mlrrc information flags stop the run, and every verb stops its flags at `--` | Accepted | 2026-12-18 |
+| [0131](ADR-0131-jq-core-builtins-reach-the-host-through-a-process-host-and-halt-by-exception.md) | jq's core builtins reach the host through a process host, and halt by exception | Accepted | 2026-12-18 |
+| [0132](ADR-0132-gdu-command-wiring-and-the-options-it-does-not-port-yet.md) | snip disk wires gdu's parts in gdu's order; the network and storage options answer not yet ported | Accepted | 2026-12-18 |
+| [0133](ADR-0133-csvkit-tools-write-agates-python-warnings-with-a-package-relative-path.md) | csvkit tools write agate's Python warnings with a package-relative path | Accepted | 2026-12-18 |
+| [0138](ADR-0138-miller-stats-verbs-contract-go-math-and-known-differences.md) | Miller's stats verbs register by name, stop by exception, use Go's own Exp and Log, and keep four known differences | Accepted | 2026-12-18 |
+| [0127](ADR-0127-in2csv-warnings-and-unported-binary-formats.md) | in2csv writes agate's warnings with site-packages paths and refuses its binary formats until they are ported | Accepted | 2026-12-18 |
+| [0134](ADR-0134-bat-command-wiring-without-colour-and-the-features-it-does-not-port-yet.md) | snip view wires bat's parts as its controller does, without colour; what it does not do yet answers not yet ported | Accepted | 2026-12-18 |
+| [0139](ADR-0139-jq-builtin-jq-is-a-prelude-bound-only-where-its-calls-resolve.md) | jq's builtin.jq is a prelude, bound only where its calls resolve | Accepted | 2026-12-18 |
+| [0140](ADR-0140-csvlook-writes-agates-warnings-and-models-its-input-from-source.md) | csvlook writes agate's warnings and models its input from source | Accepted | 2026-12-18 |
+| [0141](ADR-0141-the-snip-console-reads-and-writes-redirected-streams-as-utf-8.md) | The snip console reads and writes redirected streams as UTF-8 | Accepted | 2026-12-18 |
+| [0142](ADR-0142-gdu-scanner-reads-lstat-from-the-c-library-on-linux-and-macos.md) | gdu's scanner reads lstat from the C library on Linux and macOS | Accepted | 2026-12-18 |
+| [0143](ADR-0143-jq-generators-run-on-a-heap-stack-driver-with-tail-calls.md) | jq's generators run on a heap-stack driver, with tail calls | Accepted | 2026-12-18 |
+| [0144](ADR-0144-fzf-interactive-option-values-are-checked-by-translating-options-go.md) | fzf's interactive option values are checked by translating its options.go | Accepted | 2026-12-18 |
+| [0145](ADR-0145-in2csv-reads-xlsx-and-dbf-by-hand-and-leaves-xls-for-later.md) | in2csv reads xlsx and dbf by hand, and leaves xls for later | Accepted | 2026-12-18 |
+| [0146](ADR-0146-jq-modules-link-as-wrapper-definitions-through-a-file-seam.md) | jq modules link as wrapper definitions through a file seam | Accepted | 2026-12-18 |
+| [0147](ADR-0147-jq-regexes-translate-oniguruma-perl-ng-into-dotnet.md) | jq's regexes translate Oniguruma's Perl_NG syntax into .NET | Accepted | 2026-12-18 |
+| [0148](ADR-0148-gdu-terminal-listing-pads-painted-text-escapes-included.md) | gdu's terminal listing pads painted text, escapes included | Accepted | 2026-12-18 |
+| [0149](ADR-0149-jq-math-builtins-call-the-platform-c-library-as-jq-does.md) | jq's math builtins call the platform C library, as jq does | Accepted | 2026-12-18 |
+| [0150](ADR-0150-miller-dsl-evaluator-compiles-to-delegates-and-ports-put-and-filter-in-parts.md) | Miller's DSL evaluator compiles to delegates, and put and filter are ported in parts | Accepted | 2026-12-18 |
+| [0151](ADR-0151-csvkit-tools-share-one-agate-table-in-snip-csvkit-agate.md) | csvkit tools share one agate Table in Snip.Csvkit.Agate | Accepted | 2026-12-18 |
+| [0152](ADR-0152-jq-date-builtins-answer-as-the-windows-c-runtime-jq-was-measured-on.md) | jq's date builtins answer as the Windows C runtime jq was measured on | Accepted | 2026-12-18 |
+| [0153](ADR-0153-csvsql-sql2csv-and-csvpy-are-ported-over-a-hand-built-sqlite-engine-and-csvpy-stops-at-the-shell.md) | csvsql and sql2csv run over a hand-built SQLite engine; csvpy stops where the Python shell would start | Accepted | 2026-12-18 |
+| [0154](ADR-0154-gdu-ignore-patterns-are-parsed-as-go-re2-and-translated-to-dotnet.md) | gdu's ignore patterns are parsed as Go RE2 and translated to .NET | Accepted | 2026-12-18 |
+| [0155](ADR-0155-fzf-man-prints-the-manual-page-source-and-never-runs-man.md) | snip fuzzy --man prints fzf's manual page source and never runs man | Accepted | 2026-12-18 |
+| [0156](ADR-0156-gdu-show-symlink-target-keeps-each-listed-links-own-text.md) | gdu's --show-symlink-target keeps each listed link's own text | Accepted | 2026-12-18 |
+| [0157](ADR-0157-csvsql-create-table-dialects-register-as-parts-of-one-partial-registry.md) | csvsql's CREATE TABLE dialects register themselves as parts of one partial registry | Accepted | 2026-12-18 |
+| [0158](ADR-0158-fzf-shell-integration-options-print-fzfs-scripts-verbatim.md) | snip fuzzy --bash, --zsh, --fish and --nushell print fzf's scripts verbatim | Accepted | 2026-12-18 |
+| [0159](ADR-0159-eza-symbolic-link-targets-are-split-and-painted-as-measured.md) | eza's symbolic link targets are split and painted as measured | Accepted | 2026-12-18 |
+| [0160](ADR-0160-csvkit-sql-functions-register-themselves-from-module-initializers.md) | Snip.Csvkit.Sql's functions register themselves from module initializers | Accepted | 2026-12-18 |
+| [0155](ADR-0155-fzf-interactive-finder-is-built-in-parts-over-a-terminal-seam-and-measured-on-a-pseudo-terminal.md) | fzf's interactive finder is built in parts over a terminal seam and measured on a pseudo-terminal | Accepted | 2026-12-18 |
+| [0161](ADR-0161-fzf-interactive-finder-is-built-in-parts-over-a-terminal-seam-and-measured-on-a-pseudo-terminal.md) | fzf's interactive finder is built in parts over a terminal seam and measured on a pseudo-terminal | Accepted | 2026-12-18 |
+| [0162](ADR-0162-babel-number-symbols-for-csvkit-locales-come-from-cldr-49.md) | Babel's number symbols for csvkit's -L locales come from CLDR 49 | Accepted | 2026-12-18 |
+| [0157](ADR-0157-csvstat-formats-numbers-in-en-us-and-agate-aggregations-live-in-snip-csvkit-agate.md) | csvstat formats numbers in en_US, and agate's aggregations live in Snip.Csvkit.Agate | Accepted | 2026-12-18 |
+| [0163](ADR-0163-csvstat-formats-numbers-in-en-us-and-agate-aggregations-live-in-snip-csvkit-agate.md) | csvstat formats numbers in en_US, and agate's aggregations live in Snip.Csvkit.Agate | Accepted | 2026-12-18 |
+| [0164](ADR-0164-miller-dsl-redirects-write-through-file-pipe-and-record-writer-seams.md) | Miller's DSL redirects write through file, pipe and record-writer seams | Accepted | 2026-12-18 |
+| [0165](ADR-0165-fzf-action-groups-are-named-by-assembly-attributes-and-dispatched-from-one-keymap.md) | fzf's action groups are named by assembly attributes and dispatched from one keymap | Accepted | 2026-12-18 |
+| [0166](ADR-0166-fzf-borders-are-painted-into-the-frame-and-a-label-fzf-starts-left-of-the-screen-lands-where-the-terminal-leaves-it.md) | fzf's borders are painted into the frame, and a label fzf starts left of the screen lands where the terminal leaves it | Accepted | 2026-12-18 |
+| [0167](ADR-0167-csvkit-sql-printf-and-quote-read-a-real-s-digits-exactly.md) | Snip.Csvkit.Sql's printf() and quote() read a REAL's digits exactly | Accepted | 2026-12-18 |
+| [0168](ADR-0168-snip-data-answers-not-yet-ported-for-millers-unported-verbs-formats-and-flags.md) | snip data answers "not yet ported" for Miller's unported verbs, formats and flags | Accepted | 2026-12-18 |

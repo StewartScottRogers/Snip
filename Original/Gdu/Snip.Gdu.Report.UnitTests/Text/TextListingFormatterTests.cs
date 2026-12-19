@@ -1,4 +1,5 @@
 using Snip.Gdu.Analysis;
+using Snip.Gdu.Scanner.Filters;
 
 namespace Snip.Gdu.Report.Text;
 
@@ -75,6 +76,26 @@ public sealed class TextListingFormatterTests
     }
 
     [TestMethod]
+    public async Task Format_EmptyDirectory_PrintsTheEFlagBeforeIt()
+    {
+        InMemoryScanTree tree = new InMemoryScanTree().AddDirectory("/work/w/e").AddFile("/work/w/many/z1", 0).AddFile("/work/w/many/z2", 0);
+
+        string text = await InMemoryScanTree.FormatAsync(tree, Apparent, ApparentText, "w");
+
+        Assert.AreEqual("e     512 B /e\n        0 B /many\n", text);
+    }
+
+    [TestMethod]
+    public async Task Format_EmptyDirectoryWithItemCount_PrintsTheEFlagAndNoItems()
+    {
+        InMemoryScanTree tree = new InMemoryScanTree().AddDirectory("/work/w/e");
+
+        string text = await InMemoryScanTree.FormatAsync(tree, Apparent, ApparentText with { ShowItemCount = true }, "w");
+
+        Assert.AreEqual("e     512 B           0 /e\n", text);
+    }
+
+    [TestMethod]
     public async Task Format_HiddenDirectoryLeftOut_PrintsTheOthers()
     {
         InMemoryScanTree tree = new InMemoryScanTree()
@@ -125,12 +146,9 @@ public sealed class TextListingFormatterTests
     [TestMethod]
     public async Task Format_OnlyJsonCounted_PrintsEmptyDirectoriesAt512Bytes()
     {
-        InMemoryScanTree tree = new InMemoryScanTree()
-            .AddFile("/work/t/a/b/two.json", 5000)
-            .AddDirectory("/work/t/c")
-            .AddDirectory("/work/t/.h");
+        FileTypeFilter onlyJson = new(["json"], []);
 
-        string text = await InMemoryScanTree.FormatAsync(tree, Apparent, ApparentText, "t");
+        string text = await InMemoryScanTree.FormatAsync(InMemoryScanTree.FixtureT(), onlyJson, Apparent, ApparentText, "t");
 
         Assert.AreEqual("    4.9 KiB /a\n      512 B /c\n      512 B /.h\n", text);
     }
@@ -138,12 +156,9 @@ public sealed class TextListingFormatterTests
     [TestMethod]
     public async Task Format_TxtExcluded_PrintsWhatIsLeft()
     {
-        InMemoryScanTree tree = new InMemoryScanTree()
-            .AddFile("/work/t/a/b/two.json", 5000)
-            .AddDirectory("/work/t/.h")
-            .AddFile("/work/t/c/x.yaml", 1);
+        FileTypeFilter txtExcluded = new([], ["txt"]);
 
-        string text = await InMemoryScanTree.FormatAsync(tree, Apparent, ApparentText, "t");
+        string text = await InMemoryScanTree.FormatAsync(InMemoryScanTree.FixtureT(), txtExcluded, Apparent, ApparentText, "t");
 
         Assert.AreEqual("    4.9 KiB /a\n      512 B /.h\n        1 B /c\n", text);
     }

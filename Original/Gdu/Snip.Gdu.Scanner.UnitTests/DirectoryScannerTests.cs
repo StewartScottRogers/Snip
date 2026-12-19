@@ -23,7 +23,7 @@ public sealed class DirectoryScannerTests
     }
 
     [TestMethod]
-    public async Task ScanAsync_FixtureTOnDiskAsGduOffWindows_CountsEachDirectoryEntry()
+    public async Task ScanAsync_FixtureTOnDiskAsGduOffWindows_CountsEachDirectoryInDiskUsageOnly()
     {
         string directory = FixtureT.Create();
         try
@@ -31,7 +31,8 @@ public sealed class DirectoryScannerTests
             ScanOutcome outcome = await Scanner(new SystemScanFileSystem(windows: false), new ScanOptions { Sequential = true }).ScanAsync([Path.Join(directory, "t")], CancellationToken.None);
 
             DiskItem root = outcome.Root!;
-            Assert.AreEqual(6301 + (5 * SystemScanFileSystem.UnixBlockSize), root.ApparentSize);
+            Assert.AreEqual(6301, root.ApparentSize);
+            Assert.AreEqual((5 + 5) * SystemScanFileSystem.UnixBlockSize, root.DiskUsage);
             Assert.AreEqual(9, root.ItemCount);
             Assert.AreEqual(1641117845, root.ModificationTime.ToUnixTimeSeconds());
         }
@@ -126,8 +127,58 @@ public sealed class DirectoryScannerTests
         DiskDirectory root = (DiskDirectory)outcome.Root!;
         Assert.AreEqual(DiskItemFlag.ErrorBelow, root.Flag);
         Assert.AreEqual(DiskItemFlag.ErrorBelow, root.Children[0].Flag);
-        Assert.AreEqual(DiskItemFlag.None, root.Children[1].Flag);
+        Assert.AreEqual(DiskItemFlag.Empty, root.Children[1].Flag);
         Assert.AreEqual("gdu: cannot read directory '/r/a/locked': open /r/a/locked: permission denied", outcome.Warnings.Single());
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_DirectoryWithNoEntries_FlagsItEmpty()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/w").AddDirectory("/w/e").AddDirectory("/w/f").AddDirectory("/w/f/inner")
+            .AddDirectory("/w/many").AddFile("/w/many/z", 0);
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/w"], CancellationToken.None);
+
+        DiskDirectory root = (DiskDirectory)outcome.Root!;
+        Assert.AreEqual("e f many", string.Join(' ', root.Children.Select(child => child.Name)));
+        Assert.AreEqual(DiskItemFlag.Empty, root.Children[0].Flag);
+        Assert.AreEqual(DiskItemFlag.None, root.Children[1].Flag);
+        Assert.AreEqual(DiskItemFlag.Empty, ((DiskDirectory)root.Children[1]).Children[0].Flag);
+        Assert.AreEqual(DiskItemFlag.None, root.Children[2].Flag);
+        Assert.AreEqual(DiskItemFlag.None, root.Flag);
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_EmptyDirectoryRoot_FlagsTheRootEmpty()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/e");
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/e"], CancellationToken.None);
+
+        Assert.AreEqual(DiskItemFlag.Empty, outcome.Root!.Flag);
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_EveryEntryFilteredOut_LeavesTheDirectoryUnflagged()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/w").AddDirectory("/w/many").AddFile("/w/many/z.txt", 0);
+
+        ScanOutcome outcome = await new DirectoryScanner(disk, new JsonOnlyNoHiddenFilter(), new ScanOptions()).ScanAsync(["/w"], CancellationToken.None);
+
+        DiskDirectory many = (DiskDirectory)((DiskDirectory)outcome.Root!).Children[0];
+        Assert.IsEmpty(many.Children);
+        Assert.AreEqual(DiskItemFlag.None, many.Flag);
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_UnreadableDirectory_FlagsItUnreadableNotEmpty()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/r/locked")
+            .MakeUnreadable("/r/locked", "open /r/locked: permission denied");
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/r"], CancellationToken.None);
+
+        Assert.AreEqual(DiskItemFlag.ReadError, ((DiskDirectory)outcome.Root!).Children[0].Flag);
     }
 
     [TestMethod]

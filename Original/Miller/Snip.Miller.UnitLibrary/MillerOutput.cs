@@ -1,0 +1,41 @@
+using Snip.Miller.Dsl.Evaluator;
+
+namespace Snip.Miller;
+
+/// <summary>
+/// Standard output and standard error as mlr 6.24.0 writes them. Records and the DSL's <c>print</c> text go down one
+/// ordered stream, held as Miller holds a batch of 500 records: written when a batch ends or the stream ends, and lost
+/// when a fatal error stops the run first. Standard error and passed comments are written at once.
+/// </summary>
+/// <param name="output">Standard output.</param>
+/// <param name="error">Standard error.</param>
+internal sealed class MillerOutput(TextWriter output, TextWriter error) : IDslTextOutput
+{
+    /// <summary>Gets the text held for standard output: records and print text, in order.</summary>
+    public StringWriter Held { get; } = new();
+
+    /// <summary>Gets standard output itself, for what Miller writes at once (passed comments, <c>put -v</c>).</summary>
+    public TextWriter Direct => output;
+
+    /// <summary>Gets standard error.</summary>
+    public TextWriter Error => error;
+
+    /// <summary>Writes what is held to standard output.</summary>
+    public void WriteHeld()
+    {
+        output.Write(this.Held.ToString());
+        this.Held.GetStringBuilder().Clear();
+    }
+
+    /// <summary>Drops what is held, as a fatal error loses the batch in flight.</summary>
+    public void DropHeld() => this.Held.GetStringBuilder().Clear();
+
+    /// <inheritdoc/>
+    public void WriteStandardOutput(string text) => this.Held.Write(text);
+
+    /// <inheritdoc/>
+    public void WriteStandardOutputAheadOfRecords(string text) => output.Write(text);
+
+    /// <inheritdoc/>
+    public void WriteStandardError(string text) => error.Write(text);
+}

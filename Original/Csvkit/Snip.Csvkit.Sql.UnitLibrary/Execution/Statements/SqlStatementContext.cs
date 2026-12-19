@@ -1,0 +1,49 @@
+using Snip.Csvkit.Sql.Ast;
+using Snip.Csvkit.Sql.Ast.Statements;
+using Snip.Csvkit.Sql.Evaluation;
+using Snip.Csvkit.Sql.Execution.Select;
+
+namespace Snip.Csvkit.Sql.Execution.Statements;
+
+/// <summary>What one statement runs with: the catalogue, the SELECT executor its subqueries run through, and the evaluator.</summary>
+internal sealed class SqlStatementContext
+{
+    /// <summary>Creates the context of a statement over a catalogue.</summary>
+    internal SqlStatementContext(SqlCatalogue catalogue, SqlSelectExecutor select)
+    {
+        Catalogue = catalogue;
+        Select = select;
+        Evaluator = new SqlExpressionEvaluator(select.Environment.Functions);
+    }
+
+    /// <summary>The database.</summary>
+    internal SqlCatalogue Catalogue { get; }
+
+    /// <summary>Runs subqueries and INSERT's SELECT.</summary>
+    internal SqlSelectExecutor Select { get; }
+
+    /// <summary>Evaluates expressions.</summary>
+    internal SqlExpressionEvaluator Evaluator { get; }
+
+    /// <summary>
+    /// Set by a conflict whose resolution is FAIL, which keeps the changes the statement made before it
+    /// (<c>lang_conflict.html</c>); any other error undoes them.
+    /// </summary>
+    internal bool KeepsChangesOnError { get; set; }
+
+    /// <summary>
+    /// The context whose subqueries also see a WITH clause's tables. With no WITH it is this one; with one and no
+    /// common table binder, <c>WITH is not supported yet</c>, as the SELECT executor says.
+    /// </summary>
+    internal SqlStatementContext With(SqlList<SqlCommonTableExpression> with)
+    {
+        if (with.Count == 0)
+        {
+            return this;
+        }
+
+        ISqlCommonTableBinder binder = Select.Environment.CommonTables ?? throw new SqlException(SqlSelectExecutor.WithNotSupported);
+        ITableSource tables = binder.Bind(with, Select, null);
+        return new SqlStatementContext(Catalogue, new SqlSelectExecutor(Select.Environment with { Tables = tables }));
+    }
+}

@@ -1,10 +1,94 @@
+using System.Text;
 using Snip.Command.Abstractions;
+using Snip.Csvkit.Arguments.Input;
 
 namespace Snip.Csvkit;
 
+// csvkit has no release binary, so the oracle for these end-to-end tests is csvkit 2.2.0's own test suite
+// and source (git tag 2.2.0 of github.com/wireservice/csvkit, MIT; ADR-0066), with agate 1.14.2 where csvkit
+// hands the bytes to agate. Every expectation cites the line it comes from. csvkit's tests read their output
+// back through get_output (tests/utils.py:51-60): assertLines (tests/utils.py:94-103) compares the bytes line
+// by line, and assertRows (tests/utils.py:86-92) compares the parsed rows, whose bytes agate's writer ends with
+// "\n" (agate 1.14.2 agate/csv_py3.py:110-111).
 [TestClass]
 public sealed class CsvkitCommandTests
 {
+    private const string UsageLine =
+        "usage: snip csv {csvclean,csvcut,csvformat,csvgrep,csvjoin,csvjson,csvlook,csvpy,csvsort,csvsql,csvstack,csvstat,in2csv,sql2csv} [arguments ...]\n";
+
+    // csvkit 2.2.0's examples/testjson.json, byte for byte (its lines end in a space after each comma).
+    private const string TestJsonJson =
+        "[\n" +
+        "    {\n" +
+        "        \"text\": \"Chicago Reader\", \n" +
+        "        \"float\": 1.0, \n" +
+        "        \"datetime\": \"1971-01-01T04:14:00\", \n" +
+        "        \"boolean\": true, \n" +
+        "        \"time\": \"04:14:00\", \n" +
+        "        \"date\": \"1971-01-01\", \n" +
+        "        \"integer\": 40\n" +
+        "    }, \n" +
+        "    {\n" +
+        "        \"text\": \"Chicago Sun-Times\", \n" +
+        "        \"float\": 1.27, \n" +
+        "        \"datetime\": \"1948-01-01T14:57:13\", \n" +
+        "        \"boolean\": true, \n" +
+        "        \"time\": \"14:57:13\", \n" +
+        "        \"date\": \"1948-01-01\", \n" +
+        "        \"integer\": 63\n" +
+        "    }, \n" +
+        "    {\n" +
+        "        \"text\": \"Chicago Tribune\", \n" +
+        "        \"float\": 41800000.01, \n" +
+        "        \"datetime\": \"1920-01-01T00:00:00\", \n" +
+        "        \"boolean\": false, \n" +
+        "        \"time\": \"00:00:00\", \n" +
+        "        \"date\": \"1920-01-01\", \n" +
+        "        \"integer\": 164\n" +
+        "    }, \n" +
+        "    {\n" +
+        "        \"text\": \"This row has blanks\", \n" +
+        "        \"float\": \"\", \n" +
+        "        \"datetime\": \"\", \n" +
+        "        \"boolean\": \"\", \n" +
+        "        \"time\": \"\", \n" +
+        "        \"date\": \"\", \n" +
+        "        \"integer\": \"\"\n" +
+        "    }, \n" +
+        "    {\n" +
+        "        \"text\": \"Unicode! Σ\", \n" +
+        "        \"float\": \"\", \n" +
+        "        \"datetime\": \"\", \n" +
+        "        \"boolean\": \"\", \n" +
+        "        \"time\": \"\", \n" +
+        "        \"date\": \"\", \n" +
+        "        \"integer\": \"\"\n" +
+        "    }\n" +
+        "]\n";
+
+    // csvkit 2.2.0's examples/testjson_converted.csv, byte for byte.
+    private const string TestJsonConvertedCsv =
+        "text,float,datetime,boolean,time,date,integer\n" +
+        "Chicago Reader,1.0,1971-01-01T04:14:00,True,4:14:00,1971-01-01,40\n" +
+        "Chicago Sun-Times,1.27,1948-01-01T14:57:13,True,14:57:13,1948-01-01,63\n" +
+        "Chicago Tribune,41800000.01,1920-01-01T00:00:00,False,0:00:00,1920-01-01,164\n" +
+        "This row has blanks,,,,,,\n" +
+        "Unicode! Σ,,,,,,\n";
+
+    // Each fixture is the csvkit 2.2.0 examples/ file of that name, byte for byte.
+    private static readonly Dictionary<string, string> Files = new(StringComparer.Ordinal)
+    {
+        ["dummy.csv"] = "a,b,c\n1,2,3\n",
+        ["dummy2.csv"] = "a,b,c\n1,2,3\n",
+        ["dummy3.csv"] = "a,b,c\n1,2,3\n1,4,5\n",
+        ["join_a_short.csv"] = "a,b,c\n1,b\n2\n3,b,c\n",
+        ["join_b.csv"] = "a,b,c\n1,b,c\n1,b,c\n4,b,c\n",
+        ["no_header_row.csv"] = "1,2,3\n",
+        ["test_utf8.csv"] = "foo,bar,baz\n1,2,3\n4,5,ʤ",
+        ["testjson.json"] = TestJsonJson,
+    };
+
+    // snip's own: the command's name and upstream (ADR-0067); csvkit has no counterpart.
     [TestMethod]
     public void Command_NamesItsSubcommandAndUpstream()
     {
@@ -14,17 +98,182 @@ public sealed class CsvkitCommandTests
         Assert.IsFalse(string.IsNullOrWhiteSpace(command.Summary));
         Assert.AreEqual("csvkit", command.Upstream.Name);
         Assert.AreEqual(new Uri("https://github.com/wireservice/csvkit"), command.Upstream.Repository);
+        Assert.IsTrue(command.IsPorted);
+    }
+
+    // snip's own: --ai-help names every tool csvkit 2.2.0's setup.py:6-21 (bins) installs as console scripts (setup.py:58-62).
+    [TestMethod]
+    [DataRow("csvclean")]
+    [DataRow("csvcut")]
+    [DataRow("csvformat")]
+    [DataRow("csvgrep")]
+    [DataRow("csvjoin")]
+    [DataRow("csvjson")]
+    [DataRow("csvlook")]
+    [DataRow("csvpy")]
+    [DataRow("csvsort")]
+    [DataRow("csvsql")]
+    [DataRow("csvstack")]
+    [DataRow("csvstat")]
+    [DataRow("in2csv")]
+    [DataRow("sql2csv")]
+    public void AiHelp_EveryCsvkitTool_IsListed(string toolName)
+    {
+        string aiHelp = new CsvkitCommand().AiHelp;
+
+        StringAssert.Contains(aiHelp, $"`{toolName}`");
+    }
+
+    // One case per ported tool, each a csvkit 2.2.0 test on its own examples/ fixture:
+    // csvclean:  tests/test_utilities/test_csvclean.py:87-90 (test_no_header_row).
+    // csvcut -c: tests/test_utilities/test_csvcut.py:21-25 (test_simple).
+    // csvcut -n: tests/utils.py:113-119 (NamesTests.test_names, mixed into TestCSVCut at test_csvcut.py:8);
+    //            the "%3i: %s\n" format is csvkit/cli.py:450-451.
+    // csvformat: tests/test_utilities/test_csvformat.py:44-48 (test_delimiter).
+    // csvgrep:   tests/test_utilities/test_csvgrep.py:31-35 (test_match).
+    // csvjoin:   in Run_CsvjoinOnShortRows_WritesJoinShortAndAgatesSniffWarning below.
+    // csvjson:  tests/test_utilities/test_csvjson.py:35-37 (test_simple) for the values; the bytes are one
+    //            json.dump of a list with no trailing newline (csvkit/utilities/csvjson.py:124-130, agate
+    //            1.14.2 agate/table/to_json.py:86-93), "1" infers as Boolean true (agate/data_types/boolean.py:7)
+    //            and a Number serialises as a float (agate/data_types/number.py:111-115).
+    // csvlook:   tests/test_utilities/test_csvlook.py:37-43 (test_simple).
+    // csvsort:   tests/test_utilities/test_csvsort.py:16-21 (test_runs); the fixture has no final newline.
+    // csvstack:  tests/test_utilities/test_csvstack.py:58-63 (test_multiple_file_stack).
+    // csvstat:   csvkit/utilities/csvstat.py:174-180 (--count writes "%i\n" of the rows after the header),
+    //            the format test_csvstat.py:57-59 (test_count_only) pins on a 212 KB fixture.
+    // in2csv:    tests/test_utilities/test_in2csv.py:131-132 (test_convert_json) through assertConverted
+    //            (test_in2csv.py:14-18), which compares the output with examples/testjson_converted.csv whole.
+    [TestMethod]
+    [DataRow(new[] { "csvclean", "--length-mismatch", "no_header_row.csv" }, "1,2,3\n")]
+    [DataRow(new[] { "csvcut", "-c", "1,3", "dummy.csv" }, "a,c\n1,3\n")]
+    [DataRow(new[] { "csvcut", "-n", "dummy.csv" }, "  1: a\n  2: b\n  3: c\n")]
+    [DataRow(new[] { "csvformat", "-D", "|", "dummy.csv" }, "a|b|c\n1|2|3\n")]
+    [DataRow(new[] { "csvgrep", "-c", "1", "-m", "1", "dummy.csv" }, "a,b,c\n1,2,3\n")]
+    [DataRow(new[] { "csvjson", "dummy.csv" }, """[{"a": true, "b": 2.0, "c": 3.0}]""")]
+    [DataRow(new[] { "csvlook", "dummy3.csv" }, "|    a | b | c |\n| ---- | - | - |\n| True | 2 | 3 |\n| True | 4 | 5 |\n")]
+    [DataRow(new[] { "csvsort", "test_utf8.csv" }, "foo,bar,baz\n1,2,3\n4,5,ʤ\n")]
+    [DataRow(new[] { "csvstack", "dummy.csv", "dummy2.csv" }, "a,b,c\n1,2,3\n1,2,3\n")]
+    [DataRow(new[] { "csvstat", "--count", "dummy3.csv" }, "2\n")]
+    [DataRow(new[] { "in2csv", "-f", "json", "testjson.json" }, TestJsonConvertedCsv)]
+    public void Run_PortedTool_WritesThatToolsOutput(string[] arguments, string expectedOutput)
+    {
+        (int exitCode, string output, string error) = Run(arguments);
+
+        Assert.AreEqual(0, exitCode, error);
+        Assert.AreEqual(expectedOutput, output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    // stdout: tests/test_utilities/test_csvjoin.py:71-74 (test_left_short_columns), whose expected output is
+    // examples/join_short.csv read whole. stderr: csvkit's tests ignore agate's warnings (tests/utils.py:49), but
+    // join_a_short.csv's ragged rows defeat the sniffer, so agate 1.14.2 warns (agate/csv_py3.py:149-153, with
+    // stacklevel=2 naming its caller agate/table/from_csv.py:83), in the package-relative form of ADR-0133.
+    [TestMethod]
+    public void Run_CsvjoinOnShortRows_WritesJoinShortAndAgatesSniffWarning()
+    {
+        (int exitCode, string output, string error) = Run(["csvjoin", "-c", "a", "join_a_short.csv", "join_b.csv"]);
+
+        Assert.AreEqual(0, exitCode, error);
+        Assert.AreEqual("a,b,c,b2,c2\n1,b,,b,c\n1,b,,b,c\n", output);
+        Assert.AreEqual(
+            "agate/table/from_csv.py:83: RuntimeWarning: Error sniffing CSV dialect: Could not determine delimiter\n" +
+            "  kwargs['dialect'] = csv.Sniffer().sniff(sample)\n",
+            error);
+    }
+
+    // tests/test_utilities/test_csvsort.py:90-98 (test_stdin): with no file, the tool reads standard input
+    // (csvkit/cli.py:273-277).
+    [TestMethod]
+    public void Run_ToolWithoutFile_ReadsTheInvocationsStandardInput()
+    {
+        (int exitCode, string output, _) = Run(["csvsort"], "a,b,c\n4,5,6\n1,2,3\n");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("a,b,c\n1,2,3\n4,5,6\n", output);
+    }
+
+    // tests/utils.py:71-84 (assertError): an argument error exits 2 and its last stderr line is
+    // "<tool>: error: <message>"; "unrecognized arguments: --bogus" is the message argparse's parse_args gives.
+    [TestMethod]
+    public void Run_ToolsArgumentError_IsTheToolsOwnUsageErrorAndExitCode()
+    {
+        (int exitCode, string output, string error) = Run(["csvcut", "--bogus"]);
+
+        Assert.AreEqual(2, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        StringAssert.StartsWith(error, "usage: csvcut ");
+        StringAssert.EndsWith(error, "csvcut: error: unrecognized arguments: --bogus\n");
+    }
+
+    // csvkit/cli.py:265-267 (-V's version is "%(prog)s 2.2.0"); tests/test_utilities/test_in2csv.py:24-28
+    // (test_version) pins exit 0.
+    [TestMethod]
+    public void Run_ToolsVersion_NamesTheTool()
+    {
+        (int exitCode, string output, _) = Run(["csvstat", "-V"]);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("csvstat 2.2.0\n", output);
+    }
+
+    // snip's own: the tool operand is snip csv's (ADR-0067); csvkit installs each tool as its own command.
+    [TestMethod]
+    public void Run_NoTool_WritesTheUsageLineAndExits2()
+    {
+        (int exitCode, string output, string error) = Run([]);
+
+        Assert.AreEqual(2, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual(UsageLine + "snip csv: error: the following arguments are required: tool\n", error);
+    }
+
+    // snip's own: the tool operand is snip csv's (ADR-0067); csvkit installs each tool as its own command.
+    [TestMethod]
+    public void Run_UnknownTool_WritesTheUsageLineAndExits2()
+    {
+        (int exitCode, string output, string error) = Run(["cut", "-c", "1"]);
+
+        Assert.AreEqual(2, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual(
+            UsageLine + "snip csv: error: argument tool: invalid choice: 'cut' (choose from csvclean, csvcut, csvformat, csvgrep, csvjoin, csvjson, csvlook, csvpy, csvsort, csvsql, csvstack, csvstat, in2csv, sql2csv)\n",
+            error);
+    }
+
+    // snip's own: a tool not yet ported answers through NotYetPorted.Report (CLAUDE.md, "Ports").
+    [TestMethod]
+    [DataRow("csvsql")]
+    [DataRow("sql2csv")]
+    [DataRow("csvpy")]
+    public void Run_ToolNotYetPorted_AnswersThroughNotYetPorted(string toolName)
+    {
+        (int exitCode, string output, string error) = Run([toolName, "dummy.csv"]);
+
+        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual($"snip csv {toolName}: not yet ported from csvkit.\n", error.ReplaceLineEndings("\n"));
     }
 
     [TestMethod]
-    public void Run_BeforeThePort_ReportsNotYetPorted()
+    public void Run_NullInvocation_Throws()
     {
+        Assert.ThrowsExactly<ArgumentNullException>(() => new CsvkitCommand().Run(null!));
+    }
+
+    private static (int ExitCode, string Output, string Error) Run(string[] arguments, string standardInput = "")
+    {
+        CsvkitToolEnvironment environment = new(
+            _ => null,
+            false,
+            false,
+            0,
+            path => Files.TryGetValue(path, out string? text) ? new MemoryStream(Encoding.UTF8.GetBytes(text)) : throw new FileNotFoundException(path));
+        using StringWriter output = new();
         using StringWriter error = new();
-        SnipInvocation invocation = new([], TextReader.Null, TextWriter.Null, error, CancellationToken.None);
+        SnipInvocation invocation = new(arguments, new StringReader(standardInput), output, error, CancellationToken.None);
 
-        int exitCode = new CsvkitCommand().Run(invocation);
+        int exitCode = new CsvkitCommand(_ => environment).Run(invocation);
 
-        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
-        StringAssert.Contains(error.ToString(), "not yet ported from csvkit");
+        return (exitCode, output.ToString(), error.ToString());
     }
 }

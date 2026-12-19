@@ -185,6 +185,126 @@ public sealed class FzfFilterTests
     }
 
     [TestMethod]
+    public async Task RunAsync_WithNthEndingInBlanks_MatchesTheFieldsWithoutTheirTrailingWhiteSpace()
+    {
+        // fzf -f "'a\ " --with-nth=1 on "a b" and "ab" prints nothing, exit 1: fzf trims what the joined fields end with.
+        FzfFilterSettings settings = new() { WithNth = [new FzfFieldRange(1, 1)] };
+
+        (int exitCode, string output) = await FzfFilterRun.RunAsync("a b\nab\n", "'a\\ ", settings);
+
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual(1, exitCode);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_WithNthEndingInIdeographicSpace_TrimsItAsWhiteSpace()
+    {
+        // fzf -f "'<U+3000>" --with-nth=1.. on "a<U+3000>b" and "a<U+3000>" prints only "a<U+3000>b".
+        FzfFilterSettings settings = new() { WithNth = [new FzfFieldRange(1, null)] };
+
+        (int _, string output) = await FzfFilterRun.RunAsync("a\u3000b\na\u3000\n", "'\u3000", settings);
+
+        Assert.AreEqual("a\u3000b\n", output);
+    }
+
+    [TestMethod]
+    [DataRow("a \u001b[41m \u001b[0m\n", "'a\\ \\ ", 0)]
+    [DataRow("a \u001b[31m \u001b[0m\n", "'a\\ ", 1)]
+    [DataRow("a  \u001b[41m\n", "'a\\ \\ ", 0)]
+    [DataRow("a\u001b[48;5;1m \u001b[0m\n", "'a\\ ", 0)]
+    [DataRow("a\u001b[38;5;41m \u001b[0m\n", "'a\\ ", 1)]
+    [DataRow("a\u001b[41m \u001b[49m \n", "'a\\ \\ ", 1)]
+    [DataRow("a\u001b[41m \u001b[49m \n", "'a\\ ", 0)]
+    [DataRow("a\u001b[48;2;1;2;3m \u001b[m\n", "'a\\ ", 0)]
+    [DataRow("a\u001b[48;2;1;2m \u001b[m\n", "'a\\ ", 1)]
+    [DataRow("a\u001b[4:41m \u001b[m\n", "'a\\ ", 1)]
+    [DataRow("a\u001b[41;0m \u001b[m\n", "'a\\ ", 1)]
+    [DataRow("a\u001b[41;;m \u001b[m\n", "'a\\ ", 0)]
+    [DataRow("a\u001b[41;xm \u001b[m\n", "'a\\ ", 1)]
+    [DataRow("a\u001b[101m \u001b[m\n", "'a\\ ", 0)]
+    [DataRow("a\u001b[48;5m \u001b[m\n", "'a\\ ", 1)]
+    [DataRow("a\u001b[48;7m \u001b[m\n", "'a\\ ", 1)]
+    [DataRow("a\u001b[41m\u001b[K \u001b[m\n", "'a\\ ", 0)]
+    [DataRow("a\u001b[41m\u001b[2;4;7;48m \u001b[m\n", "'a\\ ", 1)]
+    [DataRow("a\u001b[41m\u001b[39;59;30;90;48;5;3m \u001b[m\n", "'a\\ ", 0)]
+    [DataRow("a\u001b[41m\u001b[48;2;9;9;9;49m \u001b[m\n", "'a\\ ", 1)]
+    [DataRow("a\u001b[41m\u001b[38;2;9;9;9m \u001b[m\n", "'a\\ ", 0)]
+    [DataRow("a\u001b[41m\u001b(B \u001b[m\n", "'a\\ ", 0)]
+    [DataRow("a\u001b[41m\u001b[58;5;3m \u001b[m\n", "'a\\ ", 0)]
+    [DataRow("a\u001b[41m\u001b[108;1m \u001b[m\n", "'a\\ ", 0)]
+    [DataRow("a\u001b[41m\u001b[99999999999999999999m \u001b[m\n", "'a\\ ", 0)]
+    [DataRow("a\u001b[41m\u001b[4:3;7m \u001b[m\n", "'a\\ ", 0)]
+    public async Task RunAsync_AnsiWithNthEndingInBlanks_KeepsTheBlanksABackgroundColourCovers(string input, string query, int expectedExitCode)
+    {
+        // Measured with fzf -f <query> --with-nth=1.. --ansi: blanks under a background colour stay part of the match text.
+        FzfFilterSettings settings = new() { Ansi = true, WithNth = [new FzfFieldRange(1, null)] };
+
+        (int exitCode, string _) = await FzfFilterRun.RunAsync(input, query, settings);
+
+        Assert.AreEqual(expectedExitCode, exitCode);
+    }
+
+    [TestMethod]
+    [DataRow(1, 1)]
+    [DataRow(2, 0)]
+    public async Task RunAsync_AnsiWithNth_CarriesTheBackgroundColourOfEarlierFields(int field, int expectedExitCode)
+    {
+        // fzf -f "'a\ " --ansi --with-nth=2 on "<bg>x a <reset>" matches; --with-nth=1 on "a <bg>b<reset>" does not.
+        FzfFilterSettings settings = new() { Ansi = true, WithNth = [new FzfFieldRange(field, field)] };
+        string input = field == 2 ? "\u001b[41mx a \u001b[0m\n" : "a \u001b[41m \u001b[0m\n";
+
+        (int exitCode, string _) = await FzfFilterRun.RunAsync(input, "'a\\ ", settings);
+
+        Assert.AreEqual(expectedExitCode, exitCode);
+    }
+
+    [TestMethod]
+    [DataRow("", 1, false, "")]
+    [DataRow("", 2, false, "e f\n")]
+    [DataRow("", 3, false, "c d\ne f\n")]
+    [DataRow("", 10, false, "a b\nc d\ne f\n")]
+    [DataRow("", 2, true, "e f\n")]
+    [DataRow(" ", 2, false, "e f\n")]
+    [DataRow("!zz", 2, false, "c d\ne f\n")]
+    [DataRow("e", 1, false, "e f\n")]
+    public async Task RunAsync_HeaderLinesAndTail_SkipsTheHeaderCountFromTheKeptRecordsOnlyForAnEmptyQuery(string query, int tail, bool tac, string expected)
+    {
+        // fzf -f <query> --header-lines=1 --tail=<tail> [--tac]: an empty query lists the kept records after as many as
+        // there are header lines (fzf's PassMerger); any other query matches every kept record that is not a header.
+        FzfFilterSettings settings = new() { HeaderLines = 1, Tail = tail, Tac = tac };
+
+        (int exitCode, string output) = await FzfFilterRun.RunAsync("h1\na b\nc d\ne f\n", query, settings);
+
+        Assert.AreEqual(expected, output);
+        Assert.AreEqual(expected.Length > 0 ? 0 : 1, exitCode);
+    }
+
+    [TestMethod]
+    [DataRow("", "e f\n")]
+    [DataRow(" ", "c d\ne f\n")]
+    public async Task RunAsync_NoExtendedHeaderLinesAndTail_TreatsOnlyAnEmptyQueryAsEmpty(string query, string expected)
+    {
+        // fzf -f <query> --header-lines=1 --tail=2 --no-extended: a lone blank is a term there, so it matches.
+        FzfFilterSettings settings = new() { HeaderLines = 1, Tail = 2 };
+
+        (int _, string output) = await FzfFilterRun.RunAsync("h1\na b\nc d\ne f\n", query, settings, new FzfQuerySettings { Extended = false });
+
+        Assert.AreEqual(expected, output);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_EmptyQueryHeaderLinesAndTail_ListsNothingAndExitsOne()
+    {
+        // fzf -f '' --header-lines=1 --tail=1 on h1, "a b", "c d", "e f" prints nothing, exit 1.
+        FzfFilterSettings settings = new() { HeaderLines = 1, Tail = 1 };
+
+        (int exitCode, string output) = await FzfFilterRun.RunAsync("h1\na b\nc d\ne f\n", string.Empty, settings);
+
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual(1, exitCode);
+    }
+
+    [TestMethod]
     public async Task RunAsync_AcceptNth_PrintsOnlyTheFieldsWithoutTheLastDelimiter()
     {
         FzfFilterSettings settings = new() { AcceptNth = [new FzfFieldRange(1, 1)], Delimiter = Slash };

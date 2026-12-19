@@ -5,9 +5,9 @@ namespace Snip.Miller.Dsl.Functions.StringFunctions;
 /// <summary>
 /// Miller's <c>base64_encode</c>, <c>base64_decode</c>, <c>hex_encode</c>, <c>hex_decode</c>,
 /// <c>latin1_to_utf8</c> and <c>utf8_to_latin1</c>, ported from <c>pkg/bifs/base64.go</c>,
-/// <c>pkg/bifs/hex.go</c>, <c>pkg/bifs/strings.go</c> and <c>pkg/lib/latin1.go</c>. Miller's decoders give a
-/// bytes value, which prints as lowercase hex; snip has no bytes type, so they give that hex as a string
-/// (ADR-0115).
+/// <c>pkg/bifs/hex.go</c>, <c>pkg/bifs/strings.go</c> and <c>pkg/lib/latin1.go</c>. The decoders give a bytes
+/// value, which prints as lowercase hex; the encoders encode a string's UTF-8 bytes or a bytes value's own bytes;
+/// the Latin-1 conversions leave bytes as they are.
 /// </summary>
 internal static class EncodingFunctions
 {
@@ -30,8 +30,8 @@ internal static class EncodingFunctions
 
     private static void RegisterDecoders(MillerFunctionRegistry registry)
     {
-        registry.Register("base64_decode", call => DecodeToHex(call.Arguments[0], DecodeBase64));
-        registry.Register("hex_decode", call => DecodeToHex(call.Arguments[0], DecodeHex));
+        registry.Register("base64_decode", call => DecodeToBytes(call.Arguments[0], DecodeBase64));
+        registry.Register("hex_decode", call => DecodeToBytes(call.Arguments[0], DecodeHex));
     }
 
     private static void RegisterLatin1Conversions(MillerFunctionRegistry registry)
@@ -40,13 +40,20 @@ internal static class EncodingFunctions
         registry.Register("utf8_to_latin1", call => MapString(call.Arguments[0], Utf8ToLatin1));
     }
 
-    private static MillerValue EncodeBytes(MillerValue input, Func<byte[], string> encode) =>
-        MillerStringText.IsStringOrEmpty(input) ? MillerValue.FromString(encode(Encoding.UTF8.GetBytes(input.OutputText))) : MillerValue.Error;
+    private static MillerValue EncodeBytes(MillerValue input, Func<byte[], string> encode)
+    {
+        if (input.Kind == MillerValueKind.Bytes)
+        {
+            return MillerValue.FromString(encode(input.BytesValue.ToArray()));
+        }
 
-    private static MillerValue DecodeToHex(MillerValue input, Func<string, byte[]?> decode)
+        return MillerStringText.IsStringOrEmpty(input) ? MillerValue.FromString(encode(Encoding.UTF8.GetBytes(input.OutputText))) : MillerValue.Error;
+    }
+
+    private static MillerValue DecodeToBytes(MillerValue input, Func<string, byte[]?> decode)
     {
         byte[]? bytes = MillerStringText.IsStringOrEmpty(input) ? decode(input.OutputText) : null;
-        return bytes is null ? MillerValue.Error : MillerValue.FromString(Convert.ToHexStringLower(bytes));
+        return bytes is null ? MillerValue.Error : MillerValue.FromBytes(bytes);
     }
 
     private static byte[]? DecodeBase64(string text)

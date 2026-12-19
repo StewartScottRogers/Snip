@@ -1,0 +1,50 @@
+namespace Snip.Bat;
+
+/// <summary><c>snip view</c>'s section of <c>snip --ai-help</c>: the options it takes today and its exit codes.</summary>
+internal static class BatAiHelp
+{
+    /// <summary>The Markdown section.</summary>
+    public const string Text = """
+        ## snip view (bat 0.27.0)
+
+        Usage: `snip view [options] [file]...` - bat's own options, output and exit codes, as bat runs
+        with standard output not a terminal (a pipe or a file). With no file, or `-`, it reads standard
+        input. Undecorated (the default when piped) each file is written as it is, byte for byte.
+        Options also come from the config file (`--config-file` prints its path), `BAT_OPTS` and the
+        `BAT_STYLE`, `BAT_TABS`, `BAT_WIDTH` and `BAT_THEME` variables; the command line wins.
+
+        Options:
+        - `-A`, `--show-all`: draw non-printable characters (`␊` for a line feed, a tab after one character as `├─┤`);
+          `--nonprintable-notation <unicode|caret>`; `--binary <no-printing|as-text>`.
+        - `-n`, `--number` and `-b`, `--number-nonblank`: number the lines (even when piped).
+        - `--decorations <auto|never|always>`: `always` draws the `--style` components when piped.
+        - `--style <components>`: `default`, `full`, `plain`, `auto`, `changes` (Git change markers),
+          `header`, `header-filename`, `header-filesize`, `grid`, `rule`, `numbers`, `snip`; a list
+          of `+name`/`-name` changes the one before it. `-p`, `--plain` is `--style=plain`.
+        - `--terminal-width <width|+N|-N>`: the width decorations and wrapping use (79 by default
+          when piped); `--wrap <auto|never|character|word>`, `-S`, `--chop-long-lines`.
+        - `--tabs <T>`: tab width once decorations are on (default 4; tabs pass through undecorated).
+        - `-r`, `--line-range <N:M>` (repeatable; `N:`, `:M`, `-N:`, `N:+C`, `N::C` forms):
+          print only these lines. `-d`, `--diff` with `--diff-context <N>`: only lines changed
+          against the Git index, with N lines around them.
+        - `-s`, `--squeeze-blank` and `--squeeze-limit <N>`: squeeze runs of empty lines.
+        - `-E`, `--quiet-empty`: print nothing for an empty input.
+        - `--strip-ansi <never|always|auto>`, `--sanitize <never|always|auto>`: escape sequences in content.
+        - `-l`, `--language`, `-m`, `--map-syntax <glob:syntax>`, `--ignored-suffix`,
+          `--fallback-syntax`, `--file-name <name>` (the name a header shows, one per file).
+        - `-L`, `--list-languages` and `--list-themes`; `--theme`, `--theme-dark`, `--theme-light`.
+        - `-V`, `--version`; `-h` and `--help`; `--completion <bash|fish|zsh|ps1>`;
+          `--config-file`, `--config-dir`, `--cache-dir` print a path.
+        - `-u`, `-P`, `-pp`, `--paging=never|auto` and `--pager` are accepted; nothing is paged when piped.
+
+        Not yet ported (exit 2, "not yet ported from bat"): colour (`-f`, `--color=always`, and so
+        syntax highlighting, `-H` and themes in the output), `--paging=always`, `--diagnostic`,
+        `--acknowledgements`, `--generate-config-file`, decorated `--list-languages` and `snip view cache`.
+
+        Exit codes:
+        - 0: every input printed.
+        - 1: an input could not be read (`[bat error]: 'x': ...` on stderr; the other inputs still
+          print), an unknown `-l` language, or a bad `-r`, `-H` or `--map-syntax` value.
+        - 2: the command line is not valid (clap's error and usage), or asks for what is not yet ported.
+        """;
+}

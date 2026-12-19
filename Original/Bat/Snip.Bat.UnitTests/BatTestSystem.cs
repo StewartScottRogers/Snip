@@ -1,0 +1,79 @@
+using System.Text;
+using Snip.Bat.Decorations.Changes;
+using Snip.Command.Abstractions;
+
+namespace Snip.Bat;
+
+/// <summary>Runs <c>snip view</c> over an in-memory environment: files, variables, Git changes and standard input.</summary>
+internal sealed class BatTestSystem
+{
+    /// <summary>The fixtures of Bat.md's measurements: <c>a.txt</c> is <c>a\nb\n</c>, <c>s.txt</c> is
+    /// <c>a\n\n\n\nb\tc\n</c>, <c>b.bin</c> is <c>x\0y</c>, <c>e.txt</c> is empty and <c>q.txt</c> is <c>q</c>.</summary>
+    public Dictionary<string, byte[]> Files { get; } = new(StringComparer.Ordinal)
+    {
+        ["a.txt"] = "a\nb\n"u8.ToArray(),
+        ["s.txt"] = "a\n\n\n\nb\tc\n"u8.ToArray(),
+        ["b.bin"] = "x\0y"u8.ToArray(),
+        ["e.txt"] = [],
+        ["q.txt"] = "q"u8.ToArray(),
+        ["long.txt"] = "one two three four five six seven\n"u8.ToArray(),
+    };
+
+    public Dictionary<string, string> Variables { get; } = new(StringComparer.Ordinal);
+
+    public Dictionary<string, string> TextFiles { get; } = new(StringComparer.Ordinal);
+
+    public Dictionary<string, IReadOnlyDictionary<int, LineChange>> Changes { get; } = new(StringComparer.Ordinal);
+
+    public bool Windows { get; init; }
+
+    public string StandardInput { get; init; } = string.Empty;
+
+    public static string CurrentDirectory => Path.GetFullPath("work");
+
+    public BatSystem ToSystem() => new(
+        name => Variables.GetValueOrDefault(name),
+        path => TextFiles.GetValueOrDefault(path),
+        new FakeBatFiles(Files),
+        path => Changes.GetValueOrDefault(Path.GetFileName(path)),
+        () => CurrentDirectory,
+        Windows,
+        "/config/bat",
+        "/cache/bat");
+
+    public BatRunResult Run(params string[] arguments)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+        using StringReader input = new(StandardInput);
+        int exitCode = new BatCommand(ToSystem()).Run(new SnipInvocation(arguments, input, output, error, CancellationToken.None));
+        return new BatRunResult(exitCode, output.ToString(), error.ToString());
+    }
+
+    private sealed class FakeBatFiles(Dictionary<string, byte[]> files) : IBatFiles
+    {
+        public BatFileContents Read(string path) => files.TryGetValue(path, out byte[]? bytes)
+            ? new BatFileContents(bytes, null)
+            : new BatFileContents(null, $"'{path}': No such file or directory (os error 2)");
+
+        public long? Size(string path) => files.TryGetValue(path, out byte[]? bytes) ? bytes.Length : null;
+    }
+}
+
+/// <summary>What one run of <c>snip view</c> gave.</summary>
+/// <param name="ExitCode">The exit code.</param>
+/// <param name="Output">Standard output.</param>
+/// <param name="Error">Standard error.</param>
+internal sealed record BatRunResult(int ExitCode, string Output, string Error)
+{
+    public const string ErrorPrefix = "\u001b[31m[bat error]\u001b[0m: ";
+
+    public const string WarningPrefix = "\u001b[33m[bat warning]\u001b[0m: ";
+
+    /// <summary>A horizontal grid line: <paramref name="panel"/> lines, the corner, then lines to the width.</summary>
+    public static string GridLine(int panel, char corner, int width) =>
+        new StringBuilder().Insert(0, "─", panel).Append(corner).Insert(panel + 1, "─", width - panel - 1).Append('\n').ToString();
+
+    /// <summary>A rule across the whole width.</summary>
+    public static string Rule(int width) => new StringBuilder().Insert(0, "─", width).Append('\n').ToString();
+}

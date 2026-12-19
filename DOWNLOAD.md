@@ -126,7 +126,7 @@ snip-mcp
 
 ## Verify a download
 
-Every archive and `.nupkg` is listed in the release's `SHA256SUMS`:
+Every archive, `.nupkg`, `.snupkg` and native debug-symbol asset is listed in the release's `SHA256SUMS`:
 
 - **Linux:** `sha256sum --check --ignore-missing SHA256SUMS`
 - **macOS:** `shasum -a 256 --check --ignore-missing SHA256SUMS`
@@ -161,7 +161,9 @@ release run fails if it disagrees with them. See also [llms.txt](llms.txt).
 release page URL) and `resources`, one entry per file with `name`, `kind`, `platform`, `file`,
 `url`, `sha256`, `size` (bytes), `use` (one line on how to run or reference it) and `docs`.
 `kind` is `cli` (a snip archive), `dotnet-tool` (a Snippy.Snip package), `mcp-server` (a
-Snippy.Snip.Mcp package), `dotnet-library` (Snippy.Snip.Api) or `checksums` (`SHA256SUMS`);
+Snippy.Snip.Mcp package), `dotnet-library` (Snippy.Snip.Api), `symbol-package` (a `.snupkg`),
+`debug-symbols` (the native symbols of one native AOT binary, see
+[Debugging and Native AOT](Documentation/Wiki/Debugging-and-Native-AOT.md)) or `checksums` (`SHA256SUMS`);
 `platform` is a runtime identifier from the table above or `any`. Once `snip --ai-help` is
 implemented, the release will also carry `ai-help.md` (kind `ai-help`). The generator,
 `.github/release/New-ResourcesJson.ps1`, documents the same fields.

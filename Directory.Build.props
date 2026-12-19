@@ -48,6 +48,60 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
+  <!--
+    Debugging into the packages (ADR-0122, BL-265). Source Link comes from the .NET SDK alone: it
+    imports Microsoft.SourceLink.GitHub for every SDK-style project, so there is no package. These
+    apply to every production project, because the Snip libraries' assemblies and PDBs ship inside
+    the packages (Snippy.Snip.Api bundles them; the tools carry them): portable PDBs, deterministic
+    compiles, generated sources embedded. ContinuousIntegrationBuild maps the checkout to /_/ only
+    in GitHub Actions, never on a developer machine, where debugging needs the real paths.
+    Native AOT is never switched on here: only the two hosts do, for the binaries they publish.
+    Release optimisations are untouched: symbols do not change the code -c Release generates.
+  -->
+  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('UnitTests')) And !$(MSBuildProjectName.EndsWith('IntegrationTests'))">
+    <DebugType>portable</DebugType>
+    <Deterministic>true</Deterministic>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <!--
+    The pack projects (ADR-0122, BL-265): each package names its repository and commit, and
+    dotnet pack writes a .snupkg of portable PDBs beside each .nupkg that holds managed code.
+  -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Snip.Api' Or '$(MSBuildProjectName)' == 'Snip.Console' Or '$(MSBuildProjectName)' == 'Snip.Mcp'">
+    <RepositoryUrl>https://github.com/StewartScottRogers/Snip</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <TargetsForTfmSpecificDebugSymbolsInPackage>$(TargetsForTfmSpecificDebugSymbolsInPackage);AddReferencedProjectSymbols</TargetsForTfmSpecificDebugSymbolsInPackage>
+  </PropertyGroup>
+
+  <!--
+    Snippy.Snip.Api bundles the Snip libraries' assemblies into lib/ beside its own, so their PDBs go in its
+    .snupkg too, read from each referenced project's output. A tool package does not use this hook (the SDK sets
+    IncludeBuildOutput=false for it): its .snupkg takes the PDBs its publish folder holds.
+  -->
+  <Target Name="AddReferencedProjectSymbols" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <_ReferencedProjectSymbols Include="@(ReferenceCopyLocalPaths->'%(RootDir)%(Directory)%(Filename).pdb')" Condition="'%(ReferenceCopyLocalPaths.ReferenceSourceTarget)' == 'ProjectReference' And '%(ReferenceCopyLocalPaths.Extension)' == '.dll'" />
+      <TfmSpecificDebugSymbolsFile Include="@(_ReferencedProjectSymbols)" Condition="Exists('%(FullPath)')" TargetPath="%(Filename)%(Extension)" TargetFramework="$(TargetFramework)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    A tool package that holds no managed code gets no .snupkg (dotnet pack fails on an empty one, NU5017):
+    the pointer package that dotnet pack makes with no runtime, and a self-contained runtime package, which
+    in Snip is always native AOT (snip off Windows, snip-mcp everywhere): its symbols are native and ship as
+    release assets (ADR-0122). The managed Windows snip package is framework-dependent and keeps its .snupkg.
+  -->
+  <Target Name="OmitSymbolsWithoutManagedCode" BeforeTargets="_GetOutputItemsFromPack;GenerateNuspec" Condition="'$(PackAsTool)' == 'true' And ('$(RuntimeIdentifier)' == '' Or '$(SelfContained)' == 'true')">
+    <PropertyGroup>
+      <IncludeSymbols>false</IncludeSymbols>
+    </PropertyGroup>
+  </Target>
+
   <!-- Cyclomatic complexity (CA1502) reads its threshold from CodeMetricsConfig.txt; production projects only. -->
   <PropertyGroup>
     <CodeMetricsConfigFile Condition="'$(CodeMetricsConfigFile)' == ''">$(MSBuildThisFileDirectory)CodeMetricsConfig.txt</CodeMetricsConfigFile>
