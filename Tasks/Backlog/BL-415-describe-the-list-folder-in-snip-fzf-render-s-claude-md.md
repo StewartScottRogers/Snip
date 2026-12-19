@@ -1,5 +1,5 @@
 ---
-id: BL-412
+id: BL-415
 title: Describe the List folder in Snip.Fzf.Render's CLAUDE.md
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-412 — Describe the List folder in Snip.Fzf.Render's CLAUDE.md
+# BL-415 — Describe the List folder in Snip.Fzf.Render's CLAUDE.md
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-411
+id: BL-414
 title: Accept fzf's --hscroll in Snip.Fzf.Options
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-411 — Accept fzf's --hscroll in Snip.Fzf.Options
+# BL-414 — Accept fzf's --hscroll in Snip.Fzf.Options
 
 ## Goal
 
