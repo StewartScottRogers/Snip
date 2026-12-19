@@ -1,5 +1,5 @@
 ---
-id: BL-411
+id: BL-416
 title: Port fzf's track-blocked and input-hidden action gating in FzfActionDispatcher
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-411 — Port fzf's track-blocked and input-hidden action gating in FzfActionDispatcher
+# BL-416 — Port fzf's track-blocked and input-hidden action gating in FzfActionDispatcher
 
 ## Goal
 
