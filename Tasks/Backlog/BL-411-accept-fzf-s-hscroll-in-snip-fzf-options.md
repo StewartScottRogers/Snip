@@ -1,0 +1,32 @@
+---
+id: BL-411
+title: Accept fzf's --hscroll in Snip.Fzf.Options
+priority: Normal
+assignee: Claude
+pipeline: direct
+depends-on: []
+touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfOptionTable.cs, Original/Fzf/Snip.Fzf.Options.UnitTests]
+requirement: none
+created: 2026-12-18
+completed:
+---
+# BL-411 — Accept fzf's --hscroll in Snip.Fzf.Options
+
+## Goal
+
+`snip fuzzy --hscroll` is accepted as fzf 0.76.0 accepts it (it turns horizontal scrolling back on after `--no-hscroll`), and stored so `FzfListSettings.From` reads it.
+
+## Context
+
+fzf 0.76.0 `src/options.go` has `case "--hscroll": opts.Hscroll = true` beside `--no-hscroll`. Snip.Fzf.Options lists only `no-hscroll` in `FzfOptionTable.cs` (line 15), so `--hscroll` fails with `unknown option: --hscroll`. Found by BL-365, whose `FzfListSettings` already folds `hscroll`/`no-hscroll` over `InteractiveOrder`.
+
+## Acceptance criteria
+
+- [ ] A test in `Snip.Fzf.Options.UnitTests` parses `--no-hscroll --hscroll` without error and finds `hscroll` after `no-hscroll` in `InteractiveOrder`.
+- [ ] `dotnet test Original/Fzf/Snip.Fzf.Options.UnitTests --filter TestCategory!=Integration` is green.
+
+## Notes
+
+## Log
+
+- 2026-12-18: Created.
