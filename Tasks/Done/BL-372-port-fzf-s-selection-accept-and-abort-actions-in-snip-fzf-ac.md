@@ -8,7 +8,7 @@ depends-on: [BL-369, BL-356]
 touches: [Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Selection, Original/Fzf/Snip.Fzf.Actions.UnitTests/Selection]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-18
 ---
 # BL-372 — Port fzf's selection, accept and abort actions in Snip.Fzf.Actions
 
@@ -37,3 +37,4 @@ Measured with fzf 0.76.0 under `script` in WSL (keys 0.4 s apart; a burst of key
 
 - 2026-12-18: Created.
 - 2026-12-18: Backlog -> Doing. Criteria at claim: d0420c9d 0f01df1d.
+- 2026-12-18: Doing -> Done. fzf's selection, accept and abort actions run from Snip.Fzf.Actions' Selection group, accept and abort ending with a measured FzfExitRequest
