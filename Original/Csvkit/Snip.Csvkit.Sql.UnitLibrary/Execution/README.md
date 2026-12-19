@@ -119,7 +119,6 @@ TEXT arm beside a numeric literal no affinity; here a compound column has one af
 does. An aggregate of only outer columns inside a subquery does not make the outer query aggregate. The GROUP BY and
 DISTINCT-argument checks run after FROM and WHERE have read the rows, so a runtime error there comes first.
 
-
 ## Statements (`lang_createtable.html`, `lang_insert.html`, `lang_update.html`, `lang_delete.html`, `lang_conflict.html`, `lang_transaction.html`)
 
 `new SqlStatementExecutor(catalogue, environment).Execute(statement)` runs CREATE TABLE, CREATE INDEX, DROP, INSERT,

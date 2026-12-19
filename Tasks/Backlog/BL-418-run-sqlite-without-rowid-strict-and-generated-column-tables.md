@@ -1,5 +1,5 @@
 ---
-id: BL-412
+id: BL-418
 title: Run SQLite WITHOUT ROWID, STRICT and generated-column tables, upsert, RETURNING and UPDATE FROM in Snip.Csvkit.Sql
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-18
 completed:
 ---
-# BL-412 — Run SQLite WITHOUT ROWID, STRICT and generated-column tables, upsert, RETURNING and UPDATE FROM in Snip.Csvkit.Sql
+# BL-418 — Run SQLite WITHOUT ROWID, STRICT and generated-column tables, upsert, RETURNING and UPDATE FROM in Snip.Csvkit.Sql
 
 ## Goal
 
