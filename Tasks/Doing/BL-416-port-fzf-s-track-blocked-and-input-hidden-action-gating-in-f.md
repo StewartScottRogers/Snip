@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-372]
-touches: [Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Keymap/FzfActionDispatcher.cs, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Keymap/IFzfDispatchState.cs, Original/Fzf/Snip.Fzf.Actions.UnitTests/Keymap]
+touches: [Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Keymap/FzfActionDispatcher.cs, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Keymap/IFzfDispatchState.cs, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Actions.UnitTests/Keymap, Original/Fzf/Snip.Fzf.Session.UnitLibrary/Selection/FzfSelection.Tracking.cs, Original/Fzf/Snip.Fzf.Session.UnitTests/Selection/FzfSelectionTests.cs]
 requirement: none
 created: 2026-12-18
 completed:
@@ -27,6 +27,8 @@ Found by BL-372 (selection, accept and abort actions). fzf 0.76.0 (`src/terminal
 - [ ] `dotnet build Snip.Fzf.Actions.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Actions.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Actions.UnitLibrary` passes every gate.
 
 ## Notes
+
+Touches widened: `FzfSelection` had no public way to end the wait alone, so it gains `UnblockTrack`; the library CLAUDE.md records the rules. The new `IFzfDispatchState` members have defaults so the lanes beside this one keep compiling; BL-378 is told to implement them all. fzf also lets the results of commands started before the block through, hence `DispatchBackgroundResultAsync` (BL-382 calls it). Measured under `tmux` in WSL on the pinned 0.76.0; the cases are listed on `FzfActionGatingTests`.
 
 ## Log
 

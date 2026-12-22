@@ -8,14 +8,19 @@ namespace Snip.Fzf.Actions.Keymap;
 /// <c>src/terminal.go</c>, MIT): the trigger's actions in order, then <c>change</c> if the query changed,
 /// <c>backward-eof</c> if an action asked for it, and <c>multi</c> if the marks changed. Creating a dispatcher
 /// provides the keymap and the dispatcher itself in the context, so <c>unbind</c>, <c>rebind</c>,
-/// <c>toggle-bind</c> and <c>trigger</c> can reach them.
+/// <c>toggle-bind</c> and <c>trigger</c> can reach them. Every action, a triggered one included, passes the two checks of
+/// fzf's <c>doAction</c>: while the cursor waits for its tracked item only the actions that stop tracking run, and while
+/// the input section is hidden each action's change to the query is undone.
 /// </summary>
 public sealed class FzfActionDispatcher
 {
+    private static readonly HashSet<string> RunWhileTrackBlocked = ["toggle-track", "toggle-track-current", "untrack-current"];
+
     private readonly FzfActionRegistry registry;
     private readonly FzfActionContext context;
     private readonly HashSet<FzfBindingTrigger> triggering = [];
     private bool backwardEofRequested;
+    private bool applyingBackgroundResult;
 
     /// <summary>A dispatcher over <paramref name="keymap"/> and <paramref name="registry"/>.</summary>
     /// <param name="keymap">The keymap; provided in <paramref name="context"/>.</param>
@@ -62,30 +67,38 @@ public sealed class FzfActionDispatcher
             return FzfDispatchOutcome.ExpectedKey;
         }
 
-        IFzfDispatchState state = context.Get<IFzfDispatchState>();
-        string queryBefore = state.Query;
-        long marksBefore = state.MarksVersion;
-        triggering.Clear();
-        backwardEofRequested = false;
-        if (await RunAsync(ActionsOf(triggers, last), cancellationToken) == FzfActionResult.Stop)
-        {
-            return FzfDispatchOutcome.Stopped;
-        }
-
-        return await RaiseFollowingEventsAsync(state, queryBefore, marksBefore, cancellationToken);
+        return await RunRoundAsync(_ => RunAsync(ActionsOf(triggers, last), cancellationToken), cancellationToken);
     }
 
-    /// <summary>Runs <paramref name="actions"/> in order until one returns <see cref="FzfActionResult.Stop"/>.</summary>
+    /// <summary>
+    /// Runs one round for the result of a command a <c>bg-transform</c> action started. The actions
+    /// <paramref name="apply"/> runs are not held back while the cursor waits for its tracked item, because the command
+    /// started before the wait; those of the <c>change</c>, <c>backward-eof</c> and <c>multi</c> that follow are.
+    /// </summary>
+    /// <param name="apply">Puts the result to its target, running any actions through this dispatcher.</param>
+    /// <param name="cancellationToken">Cancels the running action.</param>
+    /// <returns><see cref="FzfDispatchOutcome.Stopped"/> or <see cref="FzfDispatchOutcome.Completed"/>.</returns>
+    /// <exception cref="InvalidOperationException">An action has no handler, or the context has no <see cref="IFzfDispatchState"/>.</exception>
+    public ValueTask<FzfDispatchOutcome> DispatchBackgroundResultAsync(Func<CancellationToken, ValueTask<FzfActionResult>> apply, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(apply);
+        return RunRoundAsync(state => ApplyBackgroundResultAsync(state, apply, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="actions"/> in order until one returns <see cref="FzfActionResult.Stop"/>, skipping those fzf
+    /// skips while the cursor waits for its tracked item.
+    /// </summary>
     /// <param name="actions">The actions.</param>
     /// <param name="cancellationToken">Cancels the running action.</param>
     /// <returns><see cref="FzfActionResult.Stop"/> when an action stopped the list.</returns>
-    /// <exception cref="InvalidOperationException">An action has no handler in the registry.</exception>
+    /// <exception cref="InvalidOperationException">An action has no handler in the registry, or the context has no <see cref="IFzfDispatchState"/>.</exception>
     public async ValueTask<FzfActionResult> RunAsync(IReadOnlyList<FzfBoundAction> actions, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actions);
         foreach (FzfBoundAction action in actions)
         {
-            if (await HandlerOf(action).ExecuteAsync(context, action, cancellationToken) == FzfActionResult.Stop)
+            if (await RunUnlessTrackBlockedAsync(action, cancellationToken) == FzfActionResult.Stop)
             {
                 return FzfActionResult.Stop;
             }
@@ -120,6 +133,64 @@ public sealed class FzfActionDispatcher
     /// backward kill actions do when they run on an empty query.
     /// </summary>
     public void RequestBackwardEof() => backwardEofRequested = true;
+
+    private async ValueTask<FzfDispatchOutcome> RunRoundAsync(Func<IFzfDispatchState, ValueTask<FzfActionResult>> run, CancellationToken cancellationToken)
+    {
+        IFzfDispatchState state = context.Get<IFzfDispatchState>();
+        string queryBefore = state.Query;
+        long marksBefore = state.MarksVersion;
+        triggering.Clear();
+        backwardEofRequested = false;
+        if (await run(state) == FzfActionResult.Stop)
+        {
+            return FzfDispatchOutcome.Stopped;
+        }
+
+        return await RaiseFollowingEventsAsync(state, queryBefore, marksBefore, cancellationToken);
+    }
+
+    private async ValueTask<FzfActionResult> ApplyBackgroundResultAsync(IFzfDispatchState state, Func<CancellationToken, ValueTask<FzfActionResult>> apply, CancellationToken cancellationToken)
+    {
+        applyingBackgroundResult = true;
+        try
+        {
+            return await RunKeepingHiddenQueryAsync(state, () => apply(cancellationToken));
+        }
+        finally
+        {
+            applyingBackgroundResult = false;
+        }
+    }
+
+    private async ValueTask<FzfActionResult> RunUnlessTrackBlockedAsync(FzfBoundAction action, CancellationToken cancellationToken)
+    {
+        IFzfDispatchState state = context.Get<IFzfDispatchState>();
+        if (!state.IsTrackBlocked || applyingBackgroundResult || RunWhileTrackBlocked.Contains(action.Name))
+        {
+            return await RunKeepingHiddenQueryAsync(state, () => HandlerOf(action).ExecuteAsync(context, action, cancellationToken));
+        }
+
+        if (action.Name is "abort" or "cancel")
+        {
+            state.UnblockTrack();
+        }
+
+        return FzfActionResult.Continue;
+    }
+
+    // fzf restores after each action, not after the list, so show-input+change-query(x)+hide-input changes a hidden query.
+    private async ValueTask<FzfActionResult> RunKeepingHiddenQueryAsync(IFzfDispatchState state, Func<ValueTask<FzfActionResult>> run)
+    {
+        string queryBefore = state.Query;
+        FzfActionResult result = await run();
+        if (result == FzfActionResult.Continue && state.IsInputHidden)
+        {
+            state.RestoreQuery(queryBefore);
+            backwardEofRequested = false;
+        }
+
+        return result;
+    }
 
     private List<FzfBoundAction> ActionsOf(IReadOnlyList<FzfBindingTrigger> triggers, FzfBindingTrigger last)
     {

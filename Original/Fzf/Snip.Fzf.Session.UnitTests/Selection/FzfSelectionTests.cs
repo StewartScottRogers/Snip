@@ -389,6 +389,20 @@ public sealed class FzfSelectionTests
     }
 
     [TestMethod]
+    public void UnblockTrack_DuringAReload_StopsWaitingAndKeepsTracking()
+    {
+        FzfSelection selection = Over(new FzfSelectionSettings { Track = true, IdNth = [new FzfFieldRange(1, 1)] }, InputOrder);
+        selection.BeginReload(sync: true);
+        bool blockedBefore = selection.IsTrackBlocked;
+
+        selection.UnblockTrack();
+
+        Assert.IsTrue(blockedBefore);
+        Assert.IsFalse(selection.IsTrackBlocked);
+        Assert.IsTrue(selection.Tracking.IsGlobal);
+    }
+
+    [TestMethod]
     public void BeginReload_WithoutIdNthOrTracking_DoesNotWaitForAKey()
     {
         FzfSelection withoutIdNth = Over(new FzfSelectionSettings { Track = true }, InputOrder);

@@ -29,6 +29,8 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Notes
 
+From BL-416: implement every member of `IFzfDispatchState`, `IsTrackBlocked`, `UnblockTrack`, `IsInputHidden` and `RestoreQuery` included; their defaults hold no action back.
+
 BCL survey: `System.Threading.Channels` for the one event queue (key, resize, items arrived, matcher done, timer, preview done), `System.Threading.Tasks`, `TimeProvider` for every timer, `CancellationToken` throughout; the terminal, clock and process runner are injected, so units run with `ScriptedTerminal`, a manual `TimeProvider` and `ScriptedProcessRunner`. Hand-built: the loop and its redraw throttling are fzf's own behaviour.
 
 ## Log

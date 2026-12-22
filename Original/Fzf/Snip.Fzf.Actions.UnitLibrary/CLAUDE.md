@@ -63,3 +63,13 @@ tokenizer (for the clicked word). Never another upstream (ADR-0004).
 - `tab`/`shift-tab` do nothing without `--multi`: the keymap is the same, the action checks. `--no-mouse`
   changes the terminal, not the keymap. `ctrl-z` has no default on Windows.
 - fzf 0.76.0 has no `any-key` and no `inactive-input` trigger.
+
+## Actions held back (measured on fzf 0.76.0, 2026-12-21)
+
+- `FzfActionDispatcher` checks both states around every action, so no action checks them itself. The finder must
+  implement every member of `IFzfDispatchState`; the defaults hold nothing back.
+- During a tracked reload (`IsTrackBlocked`) only `toggle-track`, `toggle-track-current` and `untrack-current` run;
+  `abort` and `cancel` only end the wait, and the rest of their list runs. An `--expect` key still ends the finder.
+- With the input section hidden (`IsInputHidden`) the query is put back after each action, not after the list, and
+  `backward-eof` is not raised: `show-input+change-query(x)+hide-input` changes a hidden query.
+- A finished `bg-transform` goes through `DispatchBackgroundResultAsync`, whose actions a tracked reload does not hold back.
