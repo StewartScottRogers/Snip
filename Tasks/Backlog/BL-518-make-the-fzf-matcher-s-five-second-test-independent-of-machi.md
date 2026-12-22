@@ -12,9 +12,6 @@ completed:
 ---
 # BL-518 — Make the fzf matcher's five-second test independent of machine load
 
-## Log
-
-- 2026-12-22: Created.
 ## Goal
 
 FzfMatcherTests.Reset_HundredThousandItemsAndAChangedQuery_FinishesWithinFiveSeconds fails only when the matcher itself is slow, not when the machine is busy.
