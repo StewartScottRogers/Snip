@@ -165,7 +165,7 @@ public sealed class FzfActionDispatcher
     private async ValueTask<FzfActionResult> RunUnlessTrackBlockedAsync(FzfBoundAction action, CancellationToken cancellationToken)
     {
         IFzfDispatchState state = context.Get<IFzfDispatchState>();
-        if (!state.IsTrackBlocked || applyingBackgroundResult || RunWhileTrackBlocked.Contains(action.Name))
+        if (!IsHeldBack(state, action))
         {
             return await RunKeepingHiddenQueryAsync(state, () => HandlerOf(action).ExecuteAsync(context, action, cancellationToken));
         }
@@ -177,6 +177,9 @@ public sealed class FzfActionDispatcher
 
         return FzfActionResult.Continue;
     }
+
+    private bool IsHeldBack(IFzfDispatchState state, FzfBoundAction action) =>
+        state.IsTrackBlocked && !applyingBackgroundResult && !RunWhileTrackBlocked.Contains(action.Name);
 
     // fzf restores after each action, not after the list, so show-input+change-query(x)+hide-input changes a hidden query.
     private async ValueTask<FzfActionResult> RunKeepingHiddenQueryAsync(IFzfDispatchState state, Func<ValueTask<FzfActionResult>> run)
