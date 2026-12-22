@@ -10,19 +10,27 @@ internal sealed class FzfFinderEnding(FzfSelectionWriter output) : IFzfExitReque
 {
     private readonly List<string> queuedLines = [];
     private Func<CancellationToken, ValueTask<int>>? finish;
+    private bool isAborted;
 
     /// <summary>Gets a value indicating whether something ended the finder.</summary>
     public bool IsRequested => finish is not null;
+
+    /// <summary>Gets a value indicating whether the finder ended without being aborted: it printed the selection or the query, had nothing to print, or runs a <c>become</c> command.</summary>
+    public bool IsCompleted => IsRequested && !isAborted;
 
     /// <inheritdoc/>
     public void Add(string line) => queuedLines.Add(line);
 
     /// <inheritdoc/>
-    public void RequestExit(FzfExitRequest request) => RequestEnd(async cancellationToken =>
+    public void RequestExit(FzfExitRequest request)
     {
-        await output.WriteAsync(request, queuedLines, cancellationToken);
-        return request.ExitCode;
-    });
+        isAborted |= !IsRequested && request.Kind == FzfExitKind.Aborted;
+        RequestEnd(async cancellationToken =>
+        {
+            await output.WriteAsync(request, queuedLines, cancellationToken);
+            return request.ExitCode;
+        });
+    }
 
     /// <summary>Ends the finder with something other than printing the selection, such as the command of <c>become</c>. Only the first request counts.</summary>
     /// <param name="end">Runs once the terminal is restored and gives the exit code.</param>

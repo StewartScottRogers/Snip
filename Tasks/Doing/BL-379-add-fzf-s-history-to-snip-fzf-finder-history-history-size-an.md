@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-378, BL-375]
-touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/History, Original/Fzf/Snip.Fzf.Finder.UnitTests/History]
+touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/History, Original/Fzf/Snip.Fzf.Finder.UnitTests/History, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderEnding.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/FzfFinderEndingTests.cs]
 requirement: none
 created: 2026-12-18
 completed:
