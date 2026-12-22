@@ -22,6 +22,7 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
     private const string ShowCursor = "\u001b[?25h";
     private const string MoveCursorHome = "\u001b[H";
     private const string ResetStyle = "\u001b[0m";
+    private const string ClearFromFirstLine = "\r\u001b[J";
 
     private readonly FzfFrameWriter writer = new(terminal.ColourDepth);
     private IDisposable? rawMode;
@@ -148,6 +149,17 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
 
         IsZoomed = isZoomed;
         await terminal.WriteAsync(isZoomed ? writer.EnterAlternateScreen() : writer.LeaveAlternateScreen(), cancellationToken);
+        shown = null;
+        Invalidate();
+    }
+
+    /// <summary>Clears what the finder drew, and leaves the cursor where its first row was; the next frame is drawn whole.</summary>
+    /// <param name="cancellationToken">Cancels the writing.</param>
+    /// <returns>A task that ends when the screen is clear.</returns>
+    public async ValueTask ClearAsync(CancellationToken cancellationToken)
+    {
+        await PutCursorOnFirstLineAsync(cancellationToken);
+        await WriteAsync(ClearFromFirstLine, cancellationToken);
         shown = null;
         Invalidate();
     }
