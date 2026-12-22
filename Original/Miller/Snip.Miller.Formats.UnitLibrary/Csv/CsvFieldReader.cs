@@ -18,6 +18,7 @@ internal sealed class CsvFieldReader
     private readonly TextReader input;
     private readonly char separator;
     private readonly bool lazyQuotes;
+    private readonly bool trimLeadingSpace;
     private readonly StringBuilder lineText = new();
     private readonly StringBuilder value = new();
     private List<string> fields = [];
@@ -31,12 +32,13 @@ internal sealed class CsvFieldReader
     /// <summary>Initializes a new instance of the <see cref="CsvFieldReader"/> class.</summary>
     /// <param name="input">The input text.</param>
     /// <param name="separator">The field separator.</param>
-    /// <param name="lazyQuotes">Whether quotes are read lazily (<c>--lazy-quotes</c>).</param>
-    public CsvFieldReader(TextReader input, char separator, bool lazyQuotes)
+    /// <param name="options">The CSV options, of which it reads <see cref="CsvReaderOptions.LazyQuotes"/> and <see cref="CsvReaderOptions.TrimLeadingSpace"/>.</param>
+    public CsvFieldReader(TextReader input, char separator, CsvReaderOptions options)
     {
         this.input = input;
         this.separator = separator;
-        this.lazyQuotes = lazyQuotes;
+        this.lazyQuotes = options.LazyQuotes;
+        this.trimLeadingSpace = options.TrimLeadingSpace;
     }
 
     /// <summary>Reads the next line with its line feed, if it has one; a carriage return before the line feed, or at the very end, is dropped, and a byte order mark at the start of the input is removed.</summary>
@@ -101,12 +103,30 @@ internal sealed class CsvFieldReader
         bool more = true;
         while (more && error is null)
         {
+            this.SkipLeadingSpace();
             more = this.at < this.current.Length && this.current[this.at] == '"'
                 ? this.ParseQuotedField(out error)
                 : this.ParseBareField(out error);
         }
 
         return error;
+    }
+
+    /// <summary>Under <c>--csv-trim-leading-space</c>, moves past the white space a field starts with, up to the line feed that ends the line; an error's column counts what was skipped.</summary>
+    private void SkipLeadingSpace()
+    {
+        if (!this.trimLeadingSpace)
+        {
+            return;
+        }
+
+        int start = this.at;
+        while (this.at < this.current.Length && this.current[this.at] != '\n' && char.IsWhiteSpace(this.current[this.at]))
+        {
+            this.at++;
+        }
+
+        this.column += this.ByteCount(start, this.at);
     }
 
     private bool ParseBareField(out string? error)

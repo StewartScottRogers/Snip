@@ -22,7 +22,7 @@ internal static class MillerAiHelp
         - Separators: `--fs --ifs --ofs --ps --ips --ops --rs --irs --ors` (names such as `comma`,
           `semicolon`, `tab`, `space`), `--ifs-regex`, `--ips-regex`, `--repifs`.
         - CSV/TSV: `--implicit-csv-header`/`--hi`, `--headerless-csv-output`/`--ho`, `-N`,
-          `--allow-ragged-csv-input`, `--lazy-quotes`, `--quote-all`.
+          `--allow-ragged-csv-input`, `--lazy-quotes`, `--csv-trim-leading-space`, `--quote-all`.
         - JSON: `--jvstack`, `--no-jvstack`, `--jlistwrap`, `--no-jlistwrap`, `--jvquoteall`.
         - PPRINT, XTAB, Markdown: `--barred`, `--barred-unicode`, `--barred-input`, `--right`,
           `--right-align-numeric`, `--xvright`, `--md-aligned`.
