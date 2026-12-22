@@ -18,4 +18,4 @@ Whatever ships code derived from fzf must carry this notice, followed by the ful
 
 - `-f`/`--filter` (`FzfFilterMode`): candidates from standard input, ranked matches to standard output, exit 0 (a match), 1 (no match) or 2 (an error). It works in every host.
 - Anything else (`FzfFinderMode`) is the interactive finder of `Snip.Fzf.Finder`: this library only chooses the candidates (standard input, `FZF_DEFAULT_COMMAND`, the files) and the terminal, and turns failures into fzf's message and exit code 2. `FzfFinderHost` holds every seam.
-- The finder runs only when `SnipInvocation.MayUseTerminal` is set, so the API and the MCP server cannot run commands through it (ADR-0183). `--listen` is refused (ADR-0161).
+- The finder runs only when `SnipInvocation.MayUseTerminal` is set, so the API and the MCP server cannot run commands through it (ADR-0185). `--listen` is refused (ADR-0161).

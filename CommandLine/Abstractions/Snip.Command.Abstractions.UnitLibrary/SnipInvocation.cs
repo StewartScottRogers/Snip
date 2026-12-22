@@ -18,7 +18,7 @@ public sealed record SnipInvocation(
 {
     /// <summary>
     /// Gets a value indicating whether the command may take over the process's controlling terminal and run what its user binds to
-    /// keys there. Only the console host says so (ADR-0183); a command that needs a terminal otherwise ends as if there was none.
+    /// keys there. Only the console host says so (ADR-0185); a command that needs a terminal otherwise ends as if there was none.
     /// </summary>
     public bool MayUseTerminal { get; init; }
 }

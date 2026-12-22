@@ -26,7 +26,7 @@ public sealed class SnipClientTests
         StringAssert.Contains(result.StandardError, "unknown command 'nope'");
     }
 
-    // The finder would take the calling program's console and run commands there (ADR-0183).
+    // The finder would take the calling program's console and run commands there (ADR-0185).
     [TestMethod]
     [DataRow("--preview=echo ran")]
     [DataRow("--bind=start:become(echo ran)")]

@@ -91,3 +91,6 @@ The board gets 46 tasks, BL-394 to BL-393; BL-383 makes `FzfCommand` run the fin
 BL-385 to BL-387 are the differential tests. Interactive behaviour is verified by unit tests against a scripted terminal and,
 on Linux, by differential tests against fzf on a pseudo-terminal; Windows and macOS rely on the unit tests
 and on the real terminals being thin. fzf's `--listen` is a stated difference.
+
+Since BL-383 an interactive run given `--listen` or `--listen-unsafe` prints `--listen is not supported: snip never opens a
+network port` on standard error and exits 2. Which hosts run the finder is ADR-0185's.

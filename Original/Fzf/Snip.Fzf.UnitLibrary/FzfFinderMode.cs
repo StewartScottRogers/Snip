@@ -15,7 +15,7 @@ namespace Snip.Fzf;
 
 /// <summary>
 /// fzf's interactive finder, for a run without <c>--filter</c>: chooses where the candidates come from, opens the terminal and
-/// turns failures into fzf's message and exit code. Only a host that lends its terminal gets it (ADR-0183).
+/// turns failures into fzf's message and exit code. Only a host that lends its terminal gets it (ADR-0185).
 /// </summary>
 /// <param name="host">The process it runs in.</param>
 internal sealed class FzfFinderMode(FzfFinderHost host)

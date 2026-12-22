@@ -107,7 +107,7 @@ public sealed class SnipToolCatalogueTests
         Assert.AreEqual(source.Token, received);
     }
 
-    // The finder would let a client run any command (ADR-0183).
+    // The finder would let a client run any command (ADR-0185).
     [TestMethod]
     [DataRow("--preview=echo ran")]
     [DataRow("--select-1\",\"--bind=start:reload(echo ran)")]

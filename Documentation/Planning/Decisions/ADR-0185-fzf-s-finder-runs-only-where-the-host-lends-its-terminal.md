@@ -1,4 +1,4 @@
-# ADR-0183 — fzf's finder runs only where the host lends its terminal
+# ADR-0185 — fzf's finder runs only where the host lends its terminal
 
 - **Status:** Accepted
 - **Date:** 2026-12-22
