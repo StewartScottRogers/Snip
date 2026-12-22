@@ -39,7 +39,8 @@ public sealed class SnipToolCatalogueTests
         SnipTool tool = new SnipToolCatalogue([new FakeCommand(FailBecauseTheCommandRan) { IsPorted = true }]).ListTools().Single();
 
         Assert.AreEqual(
-            "Do a sample thing. Takes upstream's own command-line options and returns its exit code, standard output and standard error.",
+            "Do a sample thing. Takes upstream's own command-line options and returns its exit code, standard output and standard error. "
+            + "Here it never starts a program and never creates, changes or deletes a file: a call that would is refused, with a message on standard error and a nonzero exit code.",
             tool.Description);
     }
 

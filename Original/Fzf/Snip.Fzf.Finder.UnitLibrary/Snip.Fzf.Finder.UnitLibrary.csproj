@@ -14,6 +14,7 @@
     <ProjectReference Include="..\Snip.Fzf.Session.UnitLibrary\Snip.Fzf.Session.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Fzf.Source.UnitLibrary\Snip.Fzf.Source.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Fzf.Terminal.UnitLibrary\Snip.Fzf.Terminal.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\SideEffects\Snip.SideEffects.UnitLibrary\Snip.SideEffects.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

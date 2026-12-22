@@ -112,7 +112,7 @@ Start from one address and find everything:
 
 - [`llms.txt`](https://stewartscottrogers.github.io/Snip/llms.txt): a short map of every resource, for a language model.
 - [`resources.json`](https://github.com/StewartScottRogers/Snip/releases/download/preview/resources.json): every file in the release with `url`, `sha256`, `size`, `kind`, `platform` and how to use it. Pick by `kind` and `platform`.
-- [MCP setup](https://stewartscottrogers.github.io/Snip/mcp/): configuration for each MCP client. `snip-mcp` serves one tool per subcommand over stdio.
+- [MCP setup](https://stewartscottrogers.github.io/Snip/mcp/): configuration for each MCP client. `snip-mcp` serves one tool per subcommand over stdio, and never starts a program or changes a file.
 - `snip --ai-help`: Markdown help for agents, built into the binary. It lists each subcommand with its upstream and whether it is ported yet.
 
 ```sh

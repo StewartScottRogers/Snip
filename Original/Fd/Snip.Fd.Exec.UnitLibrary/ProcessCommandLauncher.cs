@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using Snip.SideEffects;
 
 namespace Snip.Fd.Exec;
 
@@ -49,7 +50,7 @@ public sealed class ProcessCommandLauncher : IFdCommandLauncher
         using Process process = new() { StartInfo = StartInfoFor(commandLine) };
         try
         {
-            process.Start();
+            SideEffectGate.ForThisProcess.Start(process);
         }
         catch (Win32Exception exception)
         {

@@ -2,10 +2,14 @@ using System.Reflection;
 using Snip.Command.Abstractions;
 using Snip.Composition;
 using Snip.Mcp.Protocol;
+using Snip.SideEffects;
 
 namespace Snip.Mcp;
 
-/// <summary>Serves every command of <see cref="CommandCatalogue"/> as an MCP tool over a pair of streams; database files are only read (ADR-0183).</summary>
+/// <summary>
+/// Serves every command of <see cref="CommandCatalogue"/> as an MCP tool over a pair of streams. No command starts a program or
+/// changes a file: the process's <see cref="SideEffectGate"/> is closed before the first call (ADR-0187).
+/// </summary>
 internal static class SnipMcpHost
 {
     /// <summary>The exit code when the client's streams fail.</summary>
@@ -22,6 +26,7 @@ internal static class SnipMcpHost
     /// </returns>
     public static async Task<int> RunAsync(Stream input, Stream output, TextWriter error, CancellationToken cancellationToken)
     {
+        SideEffectGate.ForThisProcess.Close();
         SnipToolCatalogue catalogue = new(CommandCatalogue.AllWithReadOnlyDatabaseFiles);
         McpServerInfo serverInfo = new("snip-mcp", typeof(SnipMcpHost).Assembly.GetName().Version!.ToString(fieldCount: 3));
         McpServer server = new(serverInfo, catalogue.ListTools().Select(tool => new SnipMcpTool(tool, catalogue)));

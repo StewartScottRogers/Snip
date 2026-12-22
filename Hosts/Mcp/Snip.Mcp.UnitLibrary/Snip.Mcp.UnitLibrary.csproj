@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\SideEffects\Snip.SideEffects.UnitLibrary\Snip.SideEffects.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

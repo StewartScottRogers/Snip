@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using Snip.SideEffects;
 
 namespace Snip.Fzf.Terminal.Platform.Unix;
 
@@ -27,7 +28,8 @@ internal static class UnixCommand
         };
         try
         {
-            using System.Diagnostics.Process process = System.Diagnostics.Process.Start(start)!;
+            using System.Diagnostics.Process process = new() { StartInfo = start };
+            SideEffectGate.ForThisProcess.Start(process);
             process.StandardInput.Close();
 
             // One after the other cannot block: stty and tput write far less to standard error than a pipe holds.

@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Snip.Ripgrep.Matcher.UnitLibrary\Snip.Ripgrep.Matcher.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\Globset\Snip.Globset.UnitLibrary\Snip.Globset.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\SideEffects\Snip.SideEffects.UnitLibrary\Snip.SideEffects.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

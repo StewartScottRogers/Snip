@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Snip.Composition.UnitLibrary\Snip.Composition.UnitLibrary.csproj" />
+    <!-- Not reached by snip fuzzy yet (BL-383); SideEffectRoutesTests reads it all the same. -->
+    <ProjectReference Include="..\..\..\Original\Fzf\Snip.Fzf.Finder.UnitLibrary\Snip.Fzf.Finder.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

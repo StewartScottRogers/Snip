@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Snip.Mcp.UnitLibrary\Snip.Mcp.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Mcp\Snip.Mcp.csproj" />
+    <ProjectReference Include="..\..\..\Original\Fzf\Snip.Fzf.Finder.UnitLibrary\Snip.Fzf.Finder.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

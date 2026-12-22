@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Snip.Miller.Dsl.Functions;
 using Snip.Miller.Options;
+using Snip.SideEffects;
 
 namespace Snip.Miller;
 
@@ -71,7 +72,9 @@ internal sealed class MillerDiskFiles(bool windows) : IMillerFiles
     {
         try
         {
-            return new StreamWriter(path, append, Utf8);
+            // As new StreamWriter(path, append, Utf8) opens it.
+            FileStreamOptions options = new() { Mode = append ? FileMode.Append : FileMode.Create, Access = FileAccess.Write, Share = FileShare.Read };
+            return new StreamWriter(SideEffectGate.ForThisProcess.OpenFile(path, options), Utf8);
         }
         catch (Exception exception) when (IsFileFailure(exception))
         {

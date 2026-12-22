@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using Snip.SideEffects;
 
 namespace Snip.Ripgrep.Searcher.Preprocessing;
 
@@ -23,7 +24,7 @@ public sealed class SystemChildProcessStarter : IChildProcessStarter
         Process process = new() { StartInfo = startInfo };
         try
         {
-            process.Start();
+            SideEffectGate.ForThisProcess.Start(process);
         }
         catch (Win32Exception exception)
         {

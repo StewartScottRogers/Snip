@@ -1,5 +1,6 @@
 using System.Globalization;
 using Snip.Gdu.Scanner.Filters;
+using Snip.SideEffects;
 
 namespace Snip.Gdu;
 
@@ -14,10 +15,19 @@ internal sealed class GduOutputFile(bool windows)
     /// <param name="path">The path as given.</param>
     public string? CheckWritable(string path)
     {
+        // Before the probe file, so that a refusal names the file asked for.
+        SideEffectGate.ForThisProcess.ThrowIfFileChangeRefused(path);
         string probe = File.Exists(path) ? path : ProbePath(path);
         try
         {
-            using FileStream stream = new(probe, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite, 1, probe == path ? FileOptions.None : FileOptions.DeleteOnClose);
+            FileStreamOptions options = new()
+            {
+                Mode = FileMode.OpenOrCreate,
+                Access = FileAccess.Write,
+                Share = FileShare.ReadWrite,
+                Options = probe == path ? FileOptions.None : FileOptions.DeleteOnClose,
+            };
+            using FileStream stream = SideEffectGate.ForThisProcess.OpenFile(probe, options);
             return null;
         }
         catch (Exception failure) when (IsFileFailure(failure))
@@ -29,7 +39,12 @@ internal sealed class GduOutputFile(bool windows)
     /// <summary>Writes <paramref name="text"/> as the file's whole content.</summary>
     /// <param name="path">The path as given.</param>
     /// <param name="text">The export.</param>
-    public static void Write(string path, string text) => File.WriteAllText(path, text);
+    public static void Write(string path, string text)
+    {
+        FileStreamOptions options = new() { Mode = FileMode.Create, Access = FileAccess.Write, Share = FileShare.Read };
+        using StreamWriter file = new(SideEffectGate.ForThisProcess.OpenFile(path, options));
+        file.Write(text);
+    }
 
     /// <summary>Whether <paramref name="failure"/> is the file system refusing, which gdu reports, rather than a bug.</summary>
     /// <param name="failure">What was thrown.</param>

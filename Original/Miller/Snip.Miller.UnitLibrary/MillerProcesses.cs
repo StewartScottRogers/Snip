@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Snip.Miller.Dsl.Functions;
+using Snip.SideEffects;
 
 namespace Snip.Miller;
 
@@ -59,8 +60,7 @@ internal sealed class MillerProcesses : IMillerProcesses
         start.RedirectStandardInput = true;
         try
         {
-            Process process = Process.Start(start) ?? throw new IOException($"could not start \"{command}\"");
-            return new PipeWriter(process);
+            return new PipeWriter(StartProcess(start));
         }
         catch (Win32Exception exception)
         {
@@ -106,12 +106,19 @@ internal sealed class MillerProcesses : IMillerProcesses
             .Select(directory => Path.Combine(directory, program))
             .FirstOrDefault(File.Exists);
 
+    private static Process StartProcess(ProcessStartInfo start)
+    {
+        Process process = new() { StartInfo = start };
+        SideEffectGate.ForThisProcess.Start(process);
+        return process;
+    }
+
     private static string? Run(ProcessStartInfo start, string? standardInput, bool combineOutput)
     {
         start.RedirectStandardInput = standardInput is not null;
         try
         {
-            using Process process = Process.Start(start)!;
+            using Process process = StartProcess(start);
             if (standardInput is not null)
             {
                 process.StandardInput.Write(standardInput);

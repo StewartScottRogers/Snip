@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Snip.SideEffects;
 
 namespace Snip.Fzf.Finder.History;
 
@@ -21,7 +22,9 @@ internal sealed class DiskHistoryFiles : IFzfHistoryFiles
 
         try
         {
-            using FileStream file = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using FileStream file = SideEffectGate.ForThisProcess.OpenFile(
+                path,
+                new FileStreamOptions { Mode = FileMode.Open, Access = FileAccess.Read, Share = FileShare.ReadWrite | FileShare.Delete });
             using MemoryStream contents = new();
             file.CopyTo(contents);
             return contents.ToArray();
@@ -52,7 +55,7 @@ internal sealed class DiskHistoryFiles : IFzfHistoryFiles
 
         try
         {
-            using FileStream file = new(path, options);
+            using FileStream file = SideEffectGate.ForThisProcess.OpenFile(path, options);
             file.Write(contents);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)

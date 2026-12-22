@@ -33,6 +33,7 @@ If the ADR refuses something in a port, file one task per port or widen `touches
 
 - `touches` widened to the shared library that holds the gate and to each port file that starts a program or writes a file. None overlaps a task in Doing; `Snip.Fzf.Process` (BL-496) does, so its own two places are a follow-up task.
 
+- Paused 2026-12-22: Microsoft Defender blocks this machine's build of `Snip.Csvkit.Sqlite.UnitLibrary.dll`, which the catalogue, the hosts and their tests need. Only Stewart can decide what happens about it. The code is written and uncommitted in the lane's worktree, branch `shift/BL-501`; ADR-0187 records the decision. Still to do once it builds: the scan, MCP and integration tests, the full gate, and renumbering the two follow-up tasks, whose local IDs (BL-508, BL-509) other lanes have taken; `AllowedRoutes.cs` and the ADR cite them.
 
 ## Log
 

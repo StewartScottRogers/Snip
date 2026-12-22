@@ -26,10 +26,10 @@ public sealed record FzfFinderRequest(FzfOptions Options, IFzfTerminal Terminal,
     public bool IsWindows { get; init; } = OperatingSystem.IsWindows();
 
     /// <summary>Gets what runs child processes for the actions that need one.</summary>
-    public IFzfProcessRunner ProcessRunner { get; init; } = new SystemProcessRunner();
+    public IFzfProcessRunner ProcessRunner { get; init; } = new FzfGatedProcesses(new SystemProcessRunner());
 
     /// <summary>Gets where the files of the placeholders' <c>f</c> flag are written.</summary>
-    public IFzfTemporaryFileStore TemporaryFiles { get; init; } = new SystemTemporaryFileStore();
+    public IFzfTemporaryFileStore TemporaryFiles { get; init; } = new FzfGatedTemporaryFiles(new SystemTemporaryFileStore());
 
     /// <summary>Gets the scheduler searches run on.</summary>
     public TaskScheduler SearchScheduler { get; init; } = TaskScheduler.Default;
