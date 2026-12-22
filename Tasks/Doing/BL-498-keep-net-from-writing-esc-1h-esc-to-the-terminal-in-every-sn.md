@@ -33,3 +33,4 @@ BL-492 reports a closed output pipe to commands and changes the same file.
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 3692fa4e 1a87bb9d c2229c39.
