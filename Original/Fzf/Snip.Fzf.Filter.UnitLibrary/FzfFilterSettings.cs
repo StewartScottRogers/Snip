@@ -44,4 +44,27 @@ public sealed record FzfFilterSettings
 
     /// <summary>Gets a value indicating whether ANSI colour codes are removed before matching and printing (<c>--ansi</c>).</summary>
     public bool Ansi { get; init; }
+
+    /// <summary>The settings fzf's options give. A <c>--with-nth</c> or <c>--accept-nth</c> template counts as not given.</summary>
+    /// <param name="options">The parsed options.</param>
+    /// <returns>The settings.</returns>
+    public static FzfFilterSettings From(FzfOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return new FzfFilterSettings
+        {
+            Sort = options.Sort,
+            Tiebreak = options.Tiebreak,
+            Tac = options.Tac,
+            Read0 = options.Read0,
+            Print0 = options.Print0,
+            PrintQuery = options.PrintQuery,
+            HeaderLines = options.HeaderLines,
+            Tail = options.Tail,
+            WithNth = options.WithNth?.Ranges ?? [],
+            AcceptNth = options.AcceptNth?.Ranges ?? [],
+            Delimiter = FzfFieldDelimiter.FromOption(options.Delimiter),
+            Ansi = options.Ansi,
+        };
+    }
 }
