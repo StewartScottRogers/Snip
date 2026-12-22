@@ -33,3 +33,4 @@ Found by BL-211's run on 2026-12-17 (lane 1, Windows, commit after 44508cc): `do
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 82c38259 8c21c307 afa6a2f6.
