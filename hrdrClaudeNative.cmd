@@ -19,18 +19,19 @@ REM  for the Snip project -- no other files required.
 REM
 REM  It performs these steps, each a no-op if already satisfied:
 REM
-REM      [1/8] Ensure git            (installs if missing)
-REM      [2/8] Ensure Node.js / npm  (installs or updates the LTS release)
-REM      [3/8] Ensure Claude Code    (installs/updates via npm)
-REM      [4/8] Ensure ByteRover MCP  (installs/updates brv, registers it with Claude)
-REM      [5/8] Ensure herdr          (installs/updates the terminal multiplexer)
-REM      [6/8] Clone / update repo   (into %USERPROFILE%\Snip)
-REM      [7/8] Ensure herdr server   (starts a compatible one if needed)
-REM      [8/8] Launch Claude         (as a tracked pane anchored to the repo)
+REM      [1/9] Ensure git            (installs if missing)
+REM      [2/9] Ensure Node.js / npm  (installs or updates the LTS release)
+REM      [3/9] Ensure Claude Code    (installs/updates via npm)
+REM      [4/9] Ensure ByteRover MCP  (installs/updates brv, registers it with Claude)
+REM      [5/9] Ensure herdr          (installs/updates the terminal multiplexer)
+REM      [6/9] Clone / update repo   (into %USERPROFILE%\Snip)
+REM      [7/9] Ensure .NET 10 SDK    (installs/updates via winget, restores NuGet packages)
+REM      [8/9] Ensure herdr server   (starts a compatible one if needed)
+REM      [9/9] Launch Claude         (as a tracked pane anchored to the repo)
 REM
 REM  Claude shows up as a tracked "Claude" pane in herdr's sidebar; its live state
 REM  (idle / working / blocked) is reported by herdr's native Claude integration
-REM  hook. Step [5/8] guarantees both the "claude" and "copilot" integration hooks
+REM  hook. Step [5/9] guarantees both the "claude" and "copilot" integration hooks
 REM  are installed, running each install unless status confirms it already is.
 REM
 REM  WHERE IT RUNS THE REPO FROM
@@ -48,7 +49,8 @@ REM    downloads every Node.js library those programs use.
 REM  * winget (ships with Windows) is tried first for git and Node.js; its installs
 REM    may raise a UAC prompt. Without winget, or when it fails, git is downloaded
 REM    from github.com/git-for-windows and Node.js from nodejs.org, which needs no
-REM    administrator rights.
+REM    administrator rights. The .NET 10 SDK comes from winget only; without it the
+REM    script warns and still starts Claude.
 REM  * The repo is public, so cloning needs no credentials.
 REM  * Claude Code will ask you to sign in on first run -- that cannot be baked in.
 REM
@@ -73,35 +75,35 @@ REM ----------------------------------------------------------------------------
 if not defined CLAUDE_MODEL set "CLAUDE_MODEL=opus"
 REM  How long Claude waits for an MCP server to start, in milliseconds. ByteRover's
 REM  "brv mcp" (step 4) takes about 20s to answer, more on a busy machine, past
-REM  Claude's 30s default; step 8 forwards this into Claude's pane.
+REM  Claude's 30s default; step 9 forwards this into Claude's pane.
 if not defined MCP_TIMEOUT set "MCP_TIMEOUT=90000"
 set "REPO_URL=https://github.com/StewartScottRogers/Snip.git"
 set "DEFAULT_REPO_DIR=%USERPROFILE%\Snip"
-REM  The herdr workspace Claude always opens in. Step 7 reuses the workspace with
+REM  The herdr workspace Claude always opens in. Step 9 reuses the workspace with
 REM  this label, or creates it when none exists yet.
 set "HERDR_WORKSPACE_LABEL=Snip"
 
 REM  Decide which checkout to use. %~dp0 is the folder this script lives in (with a
 REM  trailing backslash, which we strip so the path quotes cleanly later). If that
 REM  folder is any git checkout we use it in place -- nothing here is tied to one
-REM  project -- otherwise we fall back to the clone location and clone in step 5.
+REM  project -- otherwise we fall back to the clone location and clone in step 6.
 set "SELF_DIR=%~dp0"
 if "%SELF_DIR:~-1%"=="\" set "SELF_DIR=%SELF_DIR:~0,-1%"
 set "REPO_DIR=%DEFAULT_REPO_DIR%"
 if exist "%SELF_DIR%\.git" set "REPO_DIR=%SELF_DIR%"
 
 REM  winget is our installer for git and Node.js. Locate it once; a blank WINGET
-REM  means "not available": both are then downloaded directly.
+REM  means "not available": both are then downloaded directly. It also installs .NET.
 set "WINGET="
 where winget >nul 2>nul && set "WINGET=winget"
 
 
 REM -----------------------------------------------------------------------------
-REM  [1/8]  Ensure git  (needed to clone the repo, and by Claude Code)
+REM  [1/9]  Ensure git  (needed to clone the repo, and by Claude Code)
 REM -----------------------------------------------------------------------------
 REM  Claude Code runs git by name and uses the bash.exe that comes with it.
 REM  Missing -> install: winget first, then a download from git-for-windows.
-echo [1/8] Checking for git ...
+echo [1/9] Checking for git ...
 set "GIT_PORTABLE_DIR=%LOCALAPPDATA%\Programs\git-portable"
 call :find_git
 if defined GIT goto :git_ready
@@ -129,13 +131,13 @@ echo       %GIT_VERSION%
 
 
 REM -----------------------------------------------------------------------------
-REM  [2/8]  Ensure Node.js / npm  (needed to install and run Claude Code)
+REM  [2/9]  Ensure Node.js / npm  (needed to install and run Claude Code)
 REM -----------------------------------------------------------------------------
 REM  Missing -> install the LTS release: winget first, then a download from
 REM             nodejs.org if winget is absent, fails or is refused.
 REM  Present -> best-effort update (a failure keeps the version already installed).
 REM  Either way the script goes on only once node and npm have both really run.
-echo [2/8] Checking for Node.js / npm ...
+echo [2/9] Checking for Node.js / npm ...
 set "NODE_PORTABLE_DIR=%LOCALAPPDATA%\Programs\nodejs-portable"
 call :find_node
 if defined NODE goto :node_update
@@ -204,11 +206,11 @@ set "PATH=%PATH%;%APPDATA%\npm"
 
 
 REM -----------------------------------------------------------------------------
-REM  [3/8]  Ensure Claude Code  (npm global package), then update it
+REM  [3/9]  Ensure Claude Code  (npm global package), then update it
 REM -----------------------------------------------------------------------------
 REM  Missing  -> install. Present -> best-effort update (an offline failure is
 REM  swallowed so the launch still proceeds on the version already installed).
-echo [3/8] Checking for Claude Code ...
+echo [3/9] Checking for Claude Code ...
 where claude >nul 2>nul
 if not errorlevel 1 goto :claude_update
 
@@ -237,7 +239,7 @@ echo       Claude Code %CLAUDE_VERSION%
 
 
 REM -----------------------------------------------------------------------------
-REM  [4/8]  Ensure the ByteRover MCP server, update it, register it with Claude
+REM  [4/9]  Ensure the ByteRover MCP server, update it, register it with Claude
 REM -----------------------------------------------------------------------------
 REM  ByteRover (npm byterover-cli, command "brv"; the successor of the deprecated
 REM  cipher, https://mcpmarket.com/server/cipher) gives Claude a project context
@@ -251,7 +253,7 @@ REM  on PATH. The registration is user-wide and redone on every launch, so it
 REM  always names the current install; the old "cipher" registration is removed.
 REM  brv's LLM provider is set once with "brv providers connect" (or "brv webui").
 REM  Any failure here only warns: Claude still starts.
-echo [4/8] Ensuring the ByteRover MCP server ...
+echo [4/9] Ensuring the ByteRover MCP server ...
 set "BRV_DIR=%LOCALAPPDATA%\byterover-cli"
 set "BRV_ENTRY=%BRV_DIR%\node_modules\byterover-cli\bin\run.js"
 if not exist "%BRV_DIR%" mkdir "%BRV_DIR%"
@@ -281,13 +283,13 @@ if errorlevel 1 echo       WARNING: ByteRover could not be registered with Claud
 
 
 REM -----------------------------------------------------------------------------
-REM  [5/8]  Ensure herdr, update it, and install its Claude integration hook
+REM  [5/9]  Ensure herdr, update it, and install its Claude integration hook
 REM -----------------------------------------------------------------------------
 REM  Locate herdr on PATH first, then at its default install location. If missing,
 REM  run the official Windows installer (a PowerShell script that drops versioned
 REM  binaries under %USERPROFILE%\.herdr and points %LOCALAPPDATA%\Programs\Herdr\
 REM  bin at the current one), then probe the known path again.
-echo [5/8] Checking for herdr ...
+echo [5/9] Checking for herdr ...
 set "HERDR="
 where herdr >nul 2>nul && set "HERDR=herdr"
 if not defined HERDR if exist "%LOCALAPPDATA%\Programs\Herdr\bin\herdr.exe" set "HERDR=%LOCALAPPDATA%\Programs\Herdr\bin\herdr.exe"
@@ -319,11 +321,11 @@ call :ensure_integration copilot
 
 
 REM -----------------------------------------------------------------------------
-REM  [6/8]  Clone or update the repo  (skipped when using an in-place checkout)
+REM  [6/9]  Clone or update the repo  (skipped when using an in-place checkout)
 REM -----------------------------------------------------------------------------
 REM  We only touch the DEFAULT clone location. If REPO_DIR points at a checkout the
 REM  script was launched from, we leave that working tree strictly alone.
-echo [6/8] Preparing the repository ...
+echo [6/9] Preparing the repository ...
 if /I not "%REPO_DIR%"=="%DEFAULT_REPO_DIR%" goto :repo_ready
 
 if exist "%REPO_DIR%\.git" (
@@ -346,7 +348,55 @@ if not exist "%REPO_DIR%\.git" (
 
 
 REM -----------------------------------------------------------------------------
-REM  [7/8]  Ensure a COMPATIBLE herdr server is running to host the pane
+REM  [7/9]  Ensure the .NET 10 SDK, update it, and restore the NuGet packages
+REM -----------------------------------------------------------------------------
+REM  Runs after the repo step because the repo's global.json names the SDK it needs.
+REM  A checkout whose global.json does not ask for .NET 10 skips this step. The SDK
+REM  installs beside any other .NET version. winget exits non-zero when there is no
+REM  update, so its exit code is ignored: "dotnet --version", run in the repo, is
+REM  the check, because it fails unless an installed SDK satisfies global.json.
+REM  Any failure here only warns: Claude still starts.
+echo [7/9] Checking for the .NET 10 SDK ...
+findstr /R /C:"version.: *.10\." "%REPO_DIR%\global.json" >nul 2>nul
+if errorlevel 1 (
+    echo       skipped - this repository's global.json does not ask for .NET 10.
+    goto :dotnet_ready
+)
+
+set "DOTNET=%ProgramFiles%\dotnet\dotnet.exe"
+set "DOTNET_NOLOGO=1"
+set "WINGET_VERB=install"
+"%DOTNET%" --list-sdks 2>nul | findstr /B /C:"10." >nul && set "WINGET_VERB=upgrade"
+if not defined WINGET (
+    echo       WARNING: winget is unavailable, so the .NET 10 SDK cannot be installed or updated.
+    goto :dotnet_check
+)
+if "%WINGET_VERB%"=="install" (echo       .NET 10 SDK not found - installing via winget ...) else (echo       updating the .NET 10 SDK ...)
+call winget %WINGET_VERB% -e --id Microsoft.DotNet.SDK.10 --source winget --silent --accept-package-agreements --accept-source-agreements
+
+:dotnet_check
+REM  Extend PATH for this session, as for git and Node.js above.
+where dotnet >nul 2>nul || set "PATH=%PATH%;%ProgramFiles%\dotnet"
+set "DOTNET_SDK="
+pushd "%REPO_DIR%"
+for /f "delims=" %%V in ('dotnet --version 2^>nul') do if not defined DOTNET_SDK set "DOTNET_SDK=%%V"
+dotnet --version >nul 2>nul || set "DOTNET_SDK="
+if not defined DOTNET_SDK (
+    echo       WARNING: no installed .NET SDK satisfies global.json, so this repository will not build.
+    echo                Run: winget install -e --id Microsoft.DotNet.SDK.10
+    popd
+    goto :dotnet_ready
+)
+echo       using .NET SDK %DOTNET_SDK%; restoring NuGet packages ...
+dotnet restore --verbosity quiet
+if errorlevel 1 echo       WARNING: the NuGet packages could not be restored. Run "dotnet restore" to see why.
+popd
+
+:dotnet_ready
+
+
+REM -----------------------------------------------------------------------------
+REM  [8/9]  Ensure a COMPATIBLE herdr server is running to host the pane
 REM -----------------------------------------------------------------------------
 REM  A server from an older herdr build still answers "status: running" but also
 REM  "private_protocol_compatible: no" (its wire protocol is older than this
@@ -358,7 +408,7 @@ REM  We match private_protocol_compatible specifically, NOT a bare "compatible: 
 REM  findstr /C: is a substring match and the status output also carries an
 REM  "endpoint_compatible:" line, so a bare pattern would match that instead and a
 REM  server with a stale private protocol would sail through the check.
-echo [7/8] Ensuring a herdr server is running ...
+echo [8/9] Ensuring a herdr server is running ...
 set "SRV_RUNNING="
 set "SRV_COMPAT="
 "%HERDR%" status server 2>nul | findstr /I /C:"status: running" >nul && set "SRV_RUNNING=1"
@@ -390,10 +440,10 @@ goto :die
 
 
 REM -----------------------------------------------------------------------------
-REM  [8/8]  Launch Claude as a tracked pane inside herdr
+REM  [9/9]  Launch Claude as a tracked pane inside herdr
 REM -----------------------------------------------------------------------------
 :server_ready
-echo [8/8] Launching Claude in herdr ...
+echo [9/9] Launching Claude in herdr ...
 
 REM  Choose a friendly, incrementing tab label ("Claude", "Claude 2", ...) by
 REM  counting the claude agents herdr already tracks. The agent itself is
