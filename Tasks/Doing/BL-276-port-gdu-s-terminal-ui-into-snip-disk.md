@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-088]
-touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary, Original/Gdu/Snip.Gdu.Tui.UnitTests, Original/Gdu/Snip.Gdu.UnitLibrary/GduDiskRun.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduUnportedOptions.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduAiHelp.cs, Snip.slnx]
+touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary, Original/Gdu/Snip.Gdu.Tui.UnitTests, Original/Gdu/Snip.Gdu.UnitLibrary, Original/Gdu/Snip.Gdu.UnitTests, Shared/TerminalDevices, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary, Original/Fzf/Snip.Fzf.Terminal.UnitTests, Directory.Build.props, .gitattributes, Tasks/SharedListFiles.txt, Documentation/Product/Upstreams/Gdu.md, Documentation/Planning/Decisions/ADR-0196-gdu-s-terminal-ui-is-drawn-by-hand-over-a-shared-terminal-device.md, Documentation/Planning/Decisions/README.md, Snip.slnx]
 requirement: none
 created: 2026-12-18
 completed:
@@ -28,6 +28,12 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md); its Go source at tag v6.0.0
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for the libraries changed.
 
 ## Notes
+
+Plan: gdu's UI does not fit one run. This task is the first slice: browsing, sorting, columns, ignoring, help, quitting with its question, the progress of a scan and stopping it, -f, and the options that shape them. The rest is BL-516 to BL-533; BL-516 (the seams key actions need) comes first, and after it most of them can run side by side.
+
+touches widened, no task in Doing naming these files: the terminal device moves from Snip.Fzf.Terminal to Shared/TerminalDevices so that gdu may use it (ADR-0004, hence Directory.Build.props and the fzf library and tests); the command's environment, wiring and tests change with the UI; KeyActionCatalogue.cs is registered as a shared list file. BL-513 names the Decisions folder for its own ADR; this task only adds ADR-0196 and its index row.
+
+Compared by hand with the pinned gdu in a Windows pseudo-terminal, same keys to both, text and styles: the same screens for listing, opening and leaving, every toggle and sort, narrow, -c -u -C, several roots, -C --si -M, -f (bad JSON, a directory), a file root, a missing root and long names. Known differences are in ADR-0196. The automated comparison is BL-533. The UI was not run on Linux or macOS.
 
 ## Log
 
