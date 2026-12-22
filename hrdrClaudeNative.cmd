@@ -153,17 +153,24 @@ if /I "%NODE%"=="%NODE_PORTABLE_DIR%\node.exe" (
     goto :node_ready
 )
 if not defined WINGET goto :node_ready
+REM  Only the MSI's Node.js is updated; one from a version manager (nvm, Volta, fnm)
+REM  is left at the version chosen there.
+if /I not "%NODE%"=="%ProgramFiles%\nodejs\node.exe" goto :node_ready
+REM  Compare versions here instead of using "winget upgrade": winget lists an older
+REM  release line under its own id (OpenJS.NodeJS.22), which an upgrade of
+REM  OpenJS.NodeJS.LTS does not match. Installing the LTS release replaces it.
+set "NODE_NEW="
+for /f "delims=" %%V in ('powershell -NoProfile -Command "$have = (& $env:NODE --version).TrimStart('v'); $want = @(winget show -e --id OpenJS.NodeJS.LTS --accept-source-agreements --disable-interactivity | Where-Object { $_ -match '\A\S+:\s*\d+\.\d+\.\d+\s*\z' })[0] -replace '\A\S+:\s*'; if ([version]$want -gt [version]$have) { $want.Trim() }" 2^>nul') do set "NODE_NEW=%%V"
+if not defined NODE_NEW goto :node_ready
 REM  Replacing node.exe while it runs can close the programs using it (other Claude
 REM  sessions, MCP servers), so the update then waits for a later launch.
 powershell -NoProfile -Command "if (@(Get-Process node -ErrorAction SilentlyContinue | Where-Object { -not $_.Path -or $_.Path -eq $env:NODE }).Count) { exit 1 }"
 if errorlevel 1 (
-    echo       Node.js is in use - it will be updated on a launch when nothing is using it.
+    echo       Node.js is in use - it will be updated to v%NODE_NEW% on a launch when nothing is using it.
     goto :node_ready
 )
-REM  Only an LTS release that winget knows is updated; a Node.js from a version
-REM  manager (nvm, Volta, fnm) is left at the version chosen there.
-echo       updating Node.js ...
-call winget upgrade -e --id OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements
+echo       updating Node.js to v%NODE_NEW% ...
+call winget install -e --id OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements
 call :find_node
 
 :node_ready
