@@ -42,3 +42,4 @@ From BL-381: `FzfFinderSession.LendTerminalAsync` pauses and resumes the screen 
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: a282a984 1f2408b6 82808e40 62a432c8.
