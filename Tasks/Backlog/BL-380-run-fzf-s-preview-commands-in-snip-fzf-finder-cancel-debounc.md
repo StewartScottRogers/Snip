@@ -27,6 +27,8 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Notes
 
+- From BL-368: `FzfPreviewPainter.Paint` returns whether the preview is scrollable, and fzf ignores scroll actions when it is not. Set `IsUnchanged` when redrawing the same output at the same offset. The runner supplies the spinner character and handles clear-screen codes. `FzfPreviewScrolling` works out the offsets.
+
 BCL survey: `System.Threading.Channels` for the one event queue (key, resize, items arrived, matcher done, timer, preview done), `System.Threading.Tasks`, `TimeProvider` for every timer, `CancellationToken` throughout; the terminal, clock and process runner are injected, so units run with `ScriptedTerminal`, a manual `TimeProvider` and `ScriptedProcessRunner`. Hand-built: the loop and its redraw throttling are fzf's own behaviour.
 
 ## Log

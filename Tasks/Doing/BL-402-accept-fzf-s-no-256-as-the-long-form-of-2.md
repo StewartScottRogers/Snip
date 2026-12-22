@@ -31,3 +31,4 @@ fzf 0.76.0's `src/options.go` handles `case "+2", "--no-256": opts.Theme = tui.D
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: bb7fb5fe 7206114d 393122b8.
