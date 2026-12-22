@@ -32,3 +32,4 @@ ADR-0176 records the difference. Measured in BL-067 with four 300,000-line files
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: f4ed41fc cfbc5e1a bdde1806 12a3fad7.
