@@ -19,10 +19,10 @@ and writer are hand-built in `Original/Miller/Snip.Miller.Formats.UnitLibrary/Js
 - **Values.** A JSON string stays a string (`"3"` is written back quoted, `typeof` says
   `string`); a number is inferred from its text and keeps it (`1.50`, `-0.0e5`); `true` and
   `false` are booleans; a repeated key keeps its last value in its first place.
-- **`null`.** `MillerValueKind` has no null, and mlr prints `null` in every format. The reader
-  gives one shared string value, `JsonNull.Value`, which prints `null` everywhere and which the
-  JSON writers recognise by reference to write unquoted. Giving Miller a real null kind belongs to
-  `Snip.Miller.Records` and to the DSL tasks that need `typeof` to say `null`.
+- **`null`.** The reader gives `MillerValue.Null` (ADR-0102), of the kind `MillerValueKind.Null`:
+  `typeof` says `null`, every text format prints `null`, and the JSON writers write it unquoted
+  (`"null"` with `--jvquoteall`), while the string `"null"` stays a quoted string. BL-183 first
+  gave a shared string value, because Records had no null kind then; BL-238 replaced it.
 - **Messages.** mlr's parser reports Go-scanner messages: `mlr: invalid character 'X' <context>`
   naming the first UTF-8 byte of the character as Go's `quoteChar` does (the byte order mark is
   `'ï'`), a bare `mlr: invalid character 'X'` where an object key should start after `{`,
@@ -49,4 +49,4 @@ and writer are hand-built in `Original/Miller/Snip.Miller.Formats.UnitLibrary/Js
 ## Consequences
 
 - The command layer must give the JSON reader and writer the same `JsonListInput`.
-- `typeof` of a JSON `null` says `string` until Records gains a null kind.
+- `typeof` of a JSON `null` says `null`, as mlr 6.24.0 does.

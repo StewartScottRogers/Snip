@@ -40,13 +40,7 @@ public sealed class JsonRecordReader : IRecordReader
 
     private static MillerMap RecordOf(MillerValue value) => value.Kind == MillerValueKind.Map
         ? value.MapValue
-        : throw new MillerFormatException("mlr: valid but unmillerable JSON. Expected map (JSON object); got " + JsonTypeName(value));
-
-    private static string JsonTypeName(MillerValue value) => value.Kind switch
-    {
-        _ when JsonNull.Is(value) => "null",
-        _ => value.TypeName,
-    };
+        : throw new MillerFormatException("mlr: valid but unmillerable JSON. Expected map (JSON object); got " + value.TypeName);
 
     private IEnumerable<MillerMap> ReadTopLevel(JsonValueParser parser)
     {
