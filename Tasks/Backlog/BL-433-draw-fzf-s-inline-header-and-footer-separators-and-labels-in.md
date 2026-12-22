@@ -1,5 +1,5 @@
 ---
-id: BL-428
+id: BL-433
 title: Draw fzf's inline header and footer separators and labels in Snip.Fzf.Render
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-428 — Draw fzf's inline header and footer separators and labels in Snip.Fzf.Render
+# BL-433 — Draw fzf's inline header and footer separators and labels in Snip.Fzf.Render
 
 ## Goal
 
