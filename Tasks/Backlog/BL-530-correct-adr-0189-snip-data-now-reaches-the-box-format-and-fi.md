@@ -1,5 +1,5 @@
 ---
-id: BL-520
+id: BL-530
 title: Correct ADR-0189: snip data now reaches the box format and fixed-width input
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-520 — Correct ADR-0189: snip data now reaches the box format and fixed-width input
+# BL-530 — Correct ADR-0189: snip data now reaches the box format and fixed-width input
 
 ## Goal
 

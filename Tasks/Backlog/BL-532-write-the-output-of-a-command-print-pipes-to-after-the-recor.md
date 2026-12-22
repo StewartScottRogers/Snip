@@ -1,5 +1,5 @@
 ---
-id: BL-522
+id: BL-532
 title: "Write the output of a command print pipes to after the records, as mlr 6.24.0 does"
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-522 — "Write the output of a command print pipes to after the records, as mlr 6.24.0 does"
+# BL-532 — "Write the output of a command print pipes to after the records, as mlr 6.24.0 does"
 
 ## Goal
 

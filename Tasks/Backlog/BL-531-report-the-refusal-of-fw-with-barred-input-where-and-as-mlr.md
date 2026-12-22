@@ -1,5 +1,5 @@
 ---
-id: BL-521
+id: BL-531
 title: Report the refusal of --fw with --barred-input where and as mlr does, after verb errors and as mlr join under join -s
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-521 — Report the refusal of --fw with --barred-input where and as mlr does, after verb errors and as mlr join under join -s
+# BL-531 — Report the refusal of --fw with --barred-input where and as mlr does, after verb errors and as mlr join under join -s
 
 ## Goal
 
