@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: [BL-163]
-touches: [Original/Fzf/Snip.Fzf.UnitLibrary/FzfFilterMode.cs, Original/Fzf/Snip.Fzf.UnitTests/FzfFilterModeTests.cs]
+touches: [Original/Fzf/Snip.Fzf.UnitLibrary/FzfFilterMode.cs, Original/Fzf/Snip.Fzf.UnitTests/FzfFilterModeTests.cs, Original/Fzf/Snip.Fzf.Filter.UnitLibrary/FzfRecordText.cs, Original/Fzf/Snip.Fzf.Filter.UnitLibrary/FzfFilterItem.cs, Original/Fzf/Snip.Fzf.Filter.UnitLibrary/FzfAnsiCodes.cs, Original/Fzf/Snip.Fzf.Filter.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Filter.UnitTests/FzfRecordTextTests.cs, Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/FzfDifferentialTests.cs]
 requirement: none
 created: 2026-12-21
 completed:
@@ -28,6 +28,10 @@ Found by BL-163. Measured on 2026-12-21: `printf '\xff:b\n' | fzf -f ''` with `-
 ## Notes
 
 BCL survey: `System.IO.Stream` for the bytes.
+
+- `touches` widened: `FzfFilterItem` in Snip.Fzf.Filter decides which bytes are printed and how a record is decoded, so the host's bytes alone are not enough. No task in Doing held these files.
+- Measured on fzf 0.76.0, Windows and Linux alike: fzf prints the record's own bytes only under `--with-nth`. Without it, `printf '\xff:b\n' | fzf -f ''` prints `EF BF BD 3A 62 0A`, with or without `--print0`, `--read0` and `--ansi`; `--accept-nth` prints U+FFFD too, `--with-nth` or not. snip follows fzf (ADR-0002).
+- fzf matches and ranks each invalid byte as one U+FFFD: `x E2 82` holds two, where .NET's decoder gives one.
 
 ## Log
 
