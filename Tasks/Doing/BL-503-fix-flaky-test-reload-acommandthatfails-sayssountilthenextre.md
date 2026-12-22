@@ -31,3 +31,4 @@ Added by BL-381. In BL-466's gate it failed in two whole fast runs (`dotnet test
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 7b74c025 1e299f05 afa6a2f6.
