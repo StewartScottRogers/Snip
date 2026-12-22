@@ -1,5 +1,5 @@
 ---
-id: BL-435
+id: BL-440
 title: Draw --ansi full-background markers and strip colours for fg:strip in fzf's result list
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-435 — Draw --ansi full-background markers and strip colours for fg:strip in fzf's result list
+# BL-440 — Draw --ansi full-background markers and strip colours for fg:strip in fzf's result list
 
 ## Goal
 

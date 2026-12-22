@@ -1,5 +1,5 @@
 ---
-id: BL-433
+id: BL-438
 title: Accept fzf's --wrap-word, --no-wrap-word and --no-gap-line in Snip.Fzf.Options
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-433 — Accept fzf's --wrap-word, --no-wrap-word and --no-gap-line in Snip.Fzf.Options
+# BL-438 — Accept fzf's --wrap-word, --no-wrap-word and --no-gap-line in Snip.Fzf.Options
 
 ## Goal
 

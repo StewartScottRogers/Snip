@@ -1,5 +1,5 @@
 ---
-id: BL-434
+id: BL-439
 title: Describe the ListAdvanced folder in Snip.Fzf.Render's CLAUDE.md
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-434 — Describe the ListAdvanced folder in Snip.Fzf.Render's CLAUDE.md
+# BL-439 — Describe the ListAdvanced folder in Snip.Fzf.Render's CLAUDE.md
 
 ## Goal
 

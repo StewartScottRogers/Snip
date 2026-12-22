@@ -34,7 +34,7 @@ BCL survey: `System.Text.Rune`, `System.Globalization.StringInfo`, `FzfDisplayWi
 - Measured 2026-12-21 with fzf 0.76.0 (96b2a980) under `script` in WSL at 40x10 (one at 40x12, for ten labelled rows): the captures are in `ListAdvanced/Fzf*Captures.cs`, each compared cell by cell through `AnsiScreen`, scroll bar column included.
 - Found by measuring: multi-line drawing needs `--read0` (`multiLine: opts.ReadZero && opts.MultiLine`), which also changes the scroll bar's size with `--gap`; a multi-line result cut off at the bottom shows a dim `␊`.
 - `--id-nth` draws nothing in the list: fzf uses it only to track and keep selections across reloads, and its bytes with and without the option were identical.
-- Not here: `--wrap-word`, `--no-wrap-word` and `--no-gap-line` are read but not yet accepted by Snip.Fzf.Options (BL-433); full-background `--ansi` markers and `fg:strip` (BL-435); the row code repeated from `List/`, which this task could not edit (BL-436); the CLAUDE.md section (BL-434).
+- Not here: `--wrap-word`, `--no-wrap-word` and `--no-gap-line` are read but not yet accepted by Snip.Fzf.Options (BL-438); full-background `--ansi` markers and `fg:strip` (BL-440); the row code repeated from `List/`, which this task could not edit (BL-441); the CLAUDE.md section (BL-439).
 
 ## Log
 

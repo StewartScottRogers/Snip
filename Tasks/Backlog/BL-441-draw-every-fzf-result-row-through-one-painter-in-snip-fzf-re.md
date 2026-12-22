@@ -1,5 +1,5 @@
 ---
-id: BL-436
+id: BL-441
 title: Draw every fzf result row through one painter in Snip.Fzf.Render
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-436 — Draw every fzf result row through one painter in Snip.Fzf.Render
+# BL-441 — Draw every fzf result row through one painter in Snip.Fzf.Render
 
 ## Goal
 
