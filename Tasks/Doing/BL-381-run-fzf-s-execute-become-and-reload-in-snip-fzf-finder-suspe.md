@@ -34,3 +34,4 @@ From BL-374: implement `IFzfCommandRequests`. The Commands and Preview section o
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 0a91417e 62a432c8.
