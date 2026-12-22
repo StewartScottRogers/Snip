@@ -8,6 +8,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 - `DirectoryScanner.ScanAsync` checks the roots (`ScanRoots`), walks them (`DirectoryScan`, parallel unless `--sequential`) and adds up the totals afterwards (`DiskUsageTotals`), so both modes give the same tree.
 - The tree is `DiskItem`, `DiskFile` and `DiskDirectory`; children are files first, then directories, each in name order, as gdu lists them.
+- A tree changes only through `DiskDirectory.Remove`, `ReplaceWithEmptyFile` and `ReplaceWithNewScan` (ADR-0197): the first two adjust the totals above as gdu does after a delete, the last adds the whole tree up again.
 - Seams: `IScanFileSystem` (`SystemScanFileSystem` is the real disk; tests use an in-memory fake) and `IScanFilter` (BL-084's filters go in `Filters/`, one file each).
 - A listed symbolic link keeps its own text in `DiskFile.SymlinkTarget` (ADR-0156), read through `IScanFileSystem.ReadLinkText`, a default member over `FileSystemInfo.LinkTarget` that fakes override; a root keeps none.
 - Error texts carry Go's wording (`GoErrorText`); each platform's text has its own test.

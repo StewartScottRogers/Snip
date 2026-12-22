@@ -3,7 +3,10 @@ namespace Snip.Gdu.Scanner;
 /// <summary>Adds up a scanned tree's sizes, item counts and modification times as gdu's <c>UpdateStats</c> does.</summary>
 public static class DiskUsageTotals
 {
-    /// <summary>Computes every directory's totals, depth first in child order, counting each hard-linked file once.</summary>
+    /// <summary>
+    /// Computes every directory's totals, depth first in child order, counting each hard-linked file once. Computing them
+    /// again after a change starts from the modification times and flags the directories have, as gdu does.
+    /// </summary>
     /// <param name="root">The tree's root.</param>
     /// <param name="filteringFiles">Whether the scan filtered files (<see cref="IScanFilter.FiltersFiles"/>): then a directory holding only empty directories counts as empty too, as gdu's <c>resolveDirStats</c> does.</param>
     public static void Compute(DiskItem root, bool filteringFiles)
@@ -16,10 +19,14 @@ public static class DiskUsageTotals
 
     private static void Compute(DiskDirectory directory, bool filteringFiles, HashSet<(ulong? Device, ulong? Inode)> countedLinks)
     {
+        if (directory.KeepsTotals)
+        {
+            return;
+        }
+
         directory.ApparentSize = directory.OwnApparentSize;
         directory.DiskUsage = directory.OwnDiskUsage;
         directory.ItemCount = 1;
-        directory.ModificationTime = directory.OwnModificationTime;
         foreach (DiskItem child in directory.Children)
         {
             if (child is DiskDirectory childDirectory)

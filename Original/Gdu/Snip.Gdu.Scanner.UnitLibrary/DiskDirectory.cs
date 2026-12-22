@@ -1,6 +1,9 @@
 namespace Snip.Gdu.Scanner;
 
-/// <summary>A directory in a scanned tree, with its counted children: files first, then directories, each in name order, as gdu lists them.</summary>
+/// <summary>
+/// A directory in a scanned tree, with its counted children: files first, then directories, each in name order, as gdu
+/// lists them. A child can be removed, emptied or replaced by a new scan; the totals of every directory above follow.
+/// </summary>
 public sealed class DiskDirectory : DiskItem
 {
     /// <summary>The apparent size gdu gives a directory left with nothing counted in it, when its own entry size is 0.</summary>
@@ -16,7 +19,6 @@ public sealed class DiskDirectory : DiskItem
     {
         OwnApparentSize = entry.ApparentSize;
         OwnDiskUsage = entry.DiskUsage;
-        OwnModificationTime = entry.ModificationTime;
     }
 
     /// <summary>Gets its counted children: files first, then directories, each in name order.</summary>
@@ -31,14 +33,100 @@ public sealed class DiskDirectory : DiskItem
     /// <summary>Gets its own entry's disk usage, before its children are added.</summary>
     public long OwnDiskUsage { get; }
 
-    /// <summary>Gets its own entry's modification time, before its children are compared.</summary>
-    public DateTimeOffset OwnModificationTime { get; }
+    /// <summary>Gets a value indicating whether its totals came with an export that left out its entries, so they are never added up again (gdu's <c>statsFromJSON</c>).</summary>
+    internal bool KeepsTotals { get; set; }
 
-    internal void Add(DiskItem child) => _children.Add(child);
+    /// <summary>Gets the top of the tree it is in.</summary>
+    internal DiskDirectory TreeTop
+    {
+        get
+        {
+            DiskDirectory top = this;
+            while (top.Parent is not null)
+            {
+                top = top.Parent;
+            }
+
+            return top;
+        }
+    }
+
+    /// <summary>
+    /// Removes a child and takes it out of the totals of this directory and every one above, as gdu does after a
+    /// delete. As in gdu, modification times and flags stay as they were, and a directory left with nothing in it has
+    /// no size, not <see cref="EmptyDirectoryApparentSize"/>.
+    /// </summary>
+    /// <param name="child">The child to remove.</param>
+    /// <exception cref="ArgumentException"><paramref name="child"/> is not a child of this directory.</exception>
+    public void Remove(DiskItem child)
+    {
+        int index = IndexOf(child);
+        ItemRemovalTotals.Subtract(this, child);
+        _children.RemoveAt(index);
+        child.Parent = null;
+    }
+
+    /// <summary>
+    /// Puts a file of 0 bytes in a file's place, as gdu does once it has truncated the file on disk: it keeps the name
+    /// and flag, and loses its modification time and its hard links.
+    /// </summary>
+    /// <param name="file">The file that was emptied.</param>
+    /// <returns>The file now in its place.</returns>
+    /// <exception cref="ArgumentException"><paramref name="file"/> is not a child of this directory.</exception>
+    public DiskFile ReplaceWithEmptyFile(DiskFile file)
+    {
+        int index = IndexOf(file);
+        ScanEntryKind kind = file.IsRegular ? ScanEntryKind.RegularFile : ScanEntryKind.Other;
+        DiskFile empty = new(file.Name, new ScanEntry(file.Name, file.FullPath, kind, 0, 0, DateTimeOffset.MinValue)) { Flag = file.Flag };
+        ReplaceAt(index, empty);
+        return empty;
+    }
+
+    /// <summary>
+    /// Puts a new scan of a child in its place, under the child's name, and adds up the whole tree's totals again, as
+    /// gdu does after a rescan. As in gdu, a directory above keeps a modification time later than anything now in it,
+    /// and keeps <see cref="DiskItemFlag.ErrorBelow"/>.
+    /// </summary>
+    /// <param name="child">The child that was scanned again.</param>
+    /// <param name="scanned">The root of the new scan.</param>
+    /// <param name="filteringFiles">Whether the scan filtered files (<see cref="IScanFilter.FiltersFiles"/>).</param>
+    /// <exception cref="ArgumentException"><paramref name="child"/> is not a child of this directory.</exception>
+    public void ReplaceWithNewScan(DiskItem child, DiskItem scanned, bool filteringFiles)
+    {
+        ArgumentNullException.ThrowIfNull(scanned);
+        int index = IndexOf(child);
+        scanned.Name = child.Name;
+        ReplaceAt(index, scanned);
+        DiskUsageTotals.Compute(TreeTop, filteringFiles);
+    }
+
+    internal void Add(DiskItem child)
+    {
+        _children.Add(child);
+        child.Parent = this;
+    }
 
     internal void MarkUnreadable(string reason)
     {
         ReadError = reason;
         Flag = DiskItemFlag.ReadError;
+    }
+
+    private int IndexOf(DiskItem child)
+    {
+        ArgumentNullException.ThrowIfNull(child);
+        int index = _children.IndexOf(child);
+        return index >= 0 ? index : throw new ArgumentException($"'{child.Name}' is not a child of '{Name}'.", nameof(child));
+    }
+
+    // Keeps the place: the first link in child order is the one counted.
+    private void ReplaceAt(int index, DiskItem replacement)
+    {
+        DiskItem replaced = _children[index];
+        ItemRemovalTotals.Subtract(this, replaced);
+        replaced.Parent = null;
+        _children[index] = replacement;
+        replacement.Parent = this;
+        ItemRemovalTotals.AddToChain(this, replacement.ItemCount, replacement.ApparentSize, replacement.DiskUsage);
     }
 }
