@@ -31,7 +31,7 @@ Found by BL-381. A host around `FzfFinder.RunAsync` with `FzfTerminalFactory.Ope
 - Cause: off Windows the first write to any `Console` stream, even an empty one, runs .NET's `ConsolePal.EnsureInitializedCore`, which sends terminfo's `keypad_xmit` to standard output or, when that is redirected, to standard input. The finder writes its selection there, an empty one after Escape. Not `stty`, not `ProcessExitWatch`, and not opening the stream.
 - Fix: `FzfStandardStreams` writes to the descriptors itself (ADR-0180).
 - Measured 2026-12-22 in WSL: `script -qfc "printf 'one\ntwo\n' | dotnet host.dll --bind 'ctrl-t:execute(...)'"`, a host around `FzfFinder.RunAsync` with `FzfTerminalFactory.Open()` and `FzfStandardStreams.OpenOutput()`, and the same with candidates from a command; standard output the terminal and a file; ended by Enter, Escape, and Enter after an `execute`. Before: the last bytes were `ESC[?25h ESC[?1h ESC=`, then the selection, whenever standard output or input was the terminal. After, in all 12 runs: `ESC[?1049l ESC[?1000l ESC[?1002l ESC[?1006l ESC[?2004l ESC[?25h`, then the selection, with no `ESC[?1h` or `ESC=`; fzf writes none either. `stty -a` was the same before, during the `execute` and after.
-- `snip` itself still writes the bytes for every command, through `Snip.Console`: BL-494.
+- `snip` itself still writes the bytes for every command, through `Snip.Console`: BL-498.
 
 ## Log
 

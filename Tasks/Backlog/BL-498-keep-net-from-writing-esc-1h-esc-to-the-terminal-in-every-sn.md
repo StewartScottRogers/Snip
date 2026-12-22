@@ -1,5 +1,5 @@
 ---
-id: BL-494
+id: BL-498
 title: Keep .NET from writing ESC[?1h ESC= to the terminal in every snip command off Windows
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-494 — Keep .NET from writing ESC[?1h ESC= to the terminal in every snip command off Windows
+# BL-498 — Keep .NET from writing ESC[?1h ESC= to the terminal in every snip command off Windows
 
 ## Goal
 

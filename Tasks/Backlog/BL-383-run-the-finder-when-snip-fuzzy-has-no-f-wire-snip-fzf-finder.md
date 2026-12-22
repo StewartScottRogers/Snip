@@ -35,7 +35,7 @@ From BL-379: `FzfFinder.RunAsync` throws `FzfHistoryException` before it takes t
 
 From BL-381: fzf takes a `start:reload(...)` or `start:reload-sync(...)` out of the bindings before it starts and reads that command in place of the first source (`extractReloadOnStart`, `src/options.go`); the last one counts. The finder runs it as an ordinary reload after the first source has started, so choose it as the source here. `FzfFinderRequest.ErrorOutput` is standard error for `become`.
 
-From BL-487: pass `FzfStandardStreams.OpenOutput()` as the request's `Output`, not a `Console` stream, which makes .NET send `ESC[?1h ESC=` to the terminal off Windows (ADR-0180). `Snip.Console` itself still causes it until BL-494.
+From BL-487: pass `FzfStandardStreams.OpenOutput()` as the request's `Output`, not a `Console` stream, which makes .NET send `ESC[?1h ESC=` to the terminal off Windows (ADR-0180). `Snip.Console` itself still causes it until BL-498.
 
 ## Log
 
