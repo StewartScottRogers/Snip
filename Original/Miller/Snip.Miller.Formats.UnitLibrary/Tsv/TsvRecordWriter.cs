@@ -47,7 +47,7 @@ public sealed class TsvRecordWriter : IRecordWriter
         else if (!SharesPrefix(this.header, names))
         {
             throw new MillerFormatException(
-                $"mlr: TSV schema change: first keys \"{string.Join(FieldSeparator, this.header)}\"; current keys \"{string.Join(FieldSeparator, names)}\"");
+                $"mlr: TSV schema change: first keys \"{string.Join(FieldSeparator, this.header)}\"; current keys \"{string.Join(FieldSeparator, names)}\"\nmlr: exiting due to data error");
         }
 
         List<string> values = [.. record.Select(field => TsvFieldCodec.Encode(field.Value.OutputText))];

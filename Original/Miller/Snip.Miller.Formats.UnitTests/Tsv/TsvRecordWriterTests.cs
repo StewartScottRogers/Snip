@@ -1,5 +1,6 @@
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.Dkvp;
+using Snip.Miller.Formats.Json;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Tsv;
@@ -63,8 +64,19 @@ public sealed class TsvRecordWriterTests
 
         MillerFormatException error = Assert.ThrowsExactly<MillerFormatException>(() => writer.WriteRecord(records[1], output));
 
-        Assert.AreEqual("mlr: TSV schema change: first keys \"a\tb\tc\"; current keys \"a\tc\"", error.Message);
+        Assert.AreEqual("mlr: TSV schema change: first keys \"a\tb\tc\"; current keys \"a\tc\"\nmlr: exiting due to data error", error.Message);
         Assert.AreEqual("a\tb\tc\n1\t2\t3\n", output.ToString());
+    }
+
+    [TestMethod]
+    public void WriteRecord_SchemaChangeFromJsonLines_EndsWithMillersExitingLine()
+    {
+        TsvRecordWriter writer = new(new RecordWriterOptions(), headerlessOutput: false);
+
+        MillerFormatException error = Assert.ThrowsExactly<MillerFormatException>(
+            () => RoundTrip.Run(new JsonLinesRecordReader(new RecordReaderOptions()), writer, "{\"a\":1,\"n\":null}\n{\"b\":2}\n"));
+
+        Assert.AreEqual("mlr: TSV schema change: first keys \"a\tn\"; current keys \"b\"\nmlr: exiting due to data error", error.Message);
     }
 
     [TestMethod]
