@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-143]
-touches: [Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/Common/WindowsArgumentExpansion, Original/Csvkit/Snip.Csvkit.Arguments.UnitTests/Common/WindowsArgumentExpansion]
+touches: [Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/Common/WindowsArgumentExpansion, Original/Csvkit/Snip.Csvkit.Arguments.UnitTests/Common/WindowsArgumentExpansion, Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/CLAUDE.md, Original/Csvkit/Snip.Csvkit.UnitLibrary/CsvkitCommand.cs, Original/Csvkit/Snip.Csvkit.UnitLibrary/CsvkitAiHelp.cs, Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md, Original/Csvkit/Snip.Csvkit.UnitTests/CsvkitCommandTests.cs, Documentation/Product/Upstreams/Csvkit.md, Documentation/Planning/Decisions/ADR-0173-snip-csv-expands-arguments-on-windows-once-before-the-tool-runs.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-17
 completed:
@@ -28,6 +28,8 @@ csvkit/cli.py lines 83-84 and 593-611 (`CSVKitUtility.__init__` calls `_expand_a
 - [ ] Snip.Csvkit.Arguments.UnitLibrary meets the coverage and complexity gates.
 
 ## Notes
+
+- 2026-12-21: `touches` widened to `CsvkitCommand.cs`, its tests and the documents that describe the expansion: nothing would call it otherwise, and `CsvkitCommand` is the one place every tool passes through. No task in Doing holds them.
 
 ## Log
 
