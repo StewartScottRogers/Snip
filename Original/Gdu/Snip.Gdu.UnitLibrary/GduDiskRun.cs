@@ -25,7 +25,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     /// <summary>Runs gdu's root command over <paramref name="arguments"/>.</summary>
     /// <param name="arguments">The arguments after <c>snip disk</c>.</param>
-    /// <returns>gdu's exit code, or 2 for an option not yet ported.</returns>
+    /// <returns>gdu's exit code, or 2 for an option refused or not yet ported.</returns>
     public int Run(IReadOnlyList<string> arguments)
     {
         GduCommandLineResult parsed = GduCommandLine.Parse(arguments, environment.ConfigFiles);
@@ -37,6 +37,11 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         if (options.Help)
         {
             return Print(GduHelpTexts.Root(environment.ProcessorCount));
+        }
+
+        if (GduRefusedOptions.AtStart(options) is string refused)
+        {
+            return GduRefusedOptions.Report(refused, invocation);
         }
 
         if (GduUnportedOptions.StopsTheStart(options))
@@ -84,6 +89,11 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         if (error is not null)
         {
             return GduExit.Failure(invocation, error);
+        }
+
+        if (GduRefusedOptions.BeforeTheScan(options) is string refused)
+        {
+            return GduRefusedOptions.Report(refused, invocation);
         }
 
         return GduUnportedOptions.StopsTheRun(options, Windows) ? NotYetPorted.Report(command, invocation) : RunSettled(options, paths, roots);

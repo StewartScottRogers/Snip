@@ -46,8 +46,8 @@ internal static class GduAiHelp
         `--exclusive-size` off Windows, an export with `-s`, `-t` or `--depth`, and the scripts'
         hidden `__complete` command.
 
-        Refused for good, with the same message and exit 2, because Snip never uses the network:
-        `--web`, `--enable-profiling` and `--self-update`.
+        Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
+        network: `--web`, `--enable-profiling` and `--self-update`.
 
         Exit codes:
         - 0: the listing, export, help or version was printed; directories that could not be read are

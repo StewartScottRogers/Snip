@@ -8,7 +8,7 @@ depends-on: [BL-088]
 touches: [Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-22
 ---
 # BL-284 — Decide whether snip disk may serve --enable-profiling or run --self-update
 
@@ -31,3 +31,5 @@ ADR-0132 keeps both refused (not yet ported, exit 2) because Snip never touches 
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Interactive session Criteria at claim: 924c8e1a.
+- 2026-12-22: Doing -> Done. Kept refused (ADR-0188); the message now says it is by design.

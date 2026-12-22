@@ -16,7 +16,10 @@ All three stay refused, for good. `snip disk` opens no socket, a loopback one in
 downloads nothing. BL-277 and BL-284 were put to Stewart together, and the answer was "keep both
 refused".
 
-- The refusal is unchanged: `NotYetPorted.Report`, exit 2, at the point gdu would act on the option.
+- The refusal stays at the point gdu would act on the option, with exit 2, but no longer says "not yet
+  ported", which suggested they were coming: `snip disk: <option> is not supported, by design: Snip
+  never touches the network.` (`GduRefusedOptions`). A refused option is reported before one not yet
+  ported at the same point.
 - `snip --ai-help` lists the three apart from the options that are still to be ported.
 
 ## Consequences

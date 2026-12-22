@@ -105,15 +105,12 @@ public sealed class GduCommandTests
     }
 
     [TestMethod]
-    [DataRow("--self-update")]
     [DataRow("--write-config")]
     [DataRow("-l", "gdu.log")]
     [DataRow("--interactive", "t")]
-    [DataRow("--web", "t")]
     [DataRow("-D", "gdu.sqlite", "t")]
     [DataRow("-d")]
     [DataRow("--archive-browsing", "t")]
-    [DataRow("--enable-profiling", "t")]
     [DataRow("-A", "t")]
     [DataRow("--exclusive-size", "t")]
     [DataRow("-o", "-", "-s", "t")]
@@ -127,6 +124,21 @@ public sealed class GduCommandTests
         Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
         Assert.AreEqual(string.Empty, output);
         Assert.AreEqual("snip disk: not yet ported from gdu.\n", error.ReplaceLineEndings("\n"));
+    }
+
+    [TestMethod]
+    [DataRow("--self-update", "--self-update")]
+    [DataRow("--self-update", "--self-update", "--write-config")]
+    [DataRow("--web", "--web", "t")]
+    [DataRow("--web", "--web", "--enable-profiling", "--archive-browsing", "t")]
+    [DataRow("--enable-profiling", "--enable-profiling", "t")]
+    public void Run_OptionNeedingTheNetwork_IsRefusedByDesign(string refused, params string[] arguments)
+    {
+        (int exitCode, string output, string error) = new GduTestMachine().Run(arguments);
+
+        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual($"snip disk: {refused} is not supported, by design: Snip never touches the network.\n", error.ReplaceLineEndings("\n"));
     }
 
     [TestMethod]
