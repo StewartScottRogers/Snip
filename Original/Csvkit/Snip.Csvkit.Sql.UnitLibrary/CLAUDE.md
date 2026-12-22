@@ -29,7 +29,7 @@ token extents) behaviour was observed from a sqlite3 shell (3.53.2 for the lexer
 ## Layout: one folder per stage
 
 Each stage is its own folder and namespace (`Snip.Csvkit.Sql.<Stage>`), so lane tasks stay disjoint. Tests mirror the
-folders in `Snip.Csvkit.Sql.UnitTests`. `SqlException` and `SqlDeepStack`, on which every entry runs (ADR-0177), sit at the root.
+folders in `Snip.Csvkit.Sql.UnitTests`. `SqlException` and `SqlDeepStack`, on which every entry runs (ADR-0178), sit at the root.
 
 | Folder | Stage |
 |---|---|

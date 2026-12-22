@@ -18,7 +18,7 @@ A SELECT, or an UPDATE's FROM clause with its table, joining more than 64 tables
 
 ## Context
 
-Found by BL-457, which added the parser's own limit (`too many FROM clause terms, max: 200`, ADR-0177). Observed from the sqlite3 3.50.4 shell: 64 subqueries joined by commas run and 65 are refused; parenthesized joins of 40 and 40 are refused too; UPDATE with 64 in FROM is refused, its own table counting; a missing table or column is reported first. `limits.html`, "Maximum Number Of Tables In A Join". No SQLite source is read.
+Found by BL-457, which added the parser's own limit (`too many FROM clause terms, max: 200`, ADR-0178). Observed from the sqlite3 3.50.4 shell: 64 subqueries joined by commas run and 65 are refused; parenthesized joins of 40 and 40 are refused too; UPDATE with 64 in FROM is refused, its own table counting; a missing table or column is reported first. `limits.html`, "Maximum Number Of Tables In A Join". No SQLite source is read.
 
 ## Acceptance criteria
 

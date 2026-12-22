@@ -8,7 +8,7 @@ namespace Snip.Csvkit.Sql.UnitTests.Session;
 
 /// <summary>
 /// Deeply nested SQL is answered or refused, never a stack overflow, which would end the test process. Every statement
-/// runs from a thread with a 1 MB stack, the size of a Windows main thread's (ADR-0177).
+/// runs from a thread with a 1 MB stack, the size of a Windows main thread's (ADR-0178).
 /// </summary>
 [TestClass]
 public sealed class SqlSessionNestingTests

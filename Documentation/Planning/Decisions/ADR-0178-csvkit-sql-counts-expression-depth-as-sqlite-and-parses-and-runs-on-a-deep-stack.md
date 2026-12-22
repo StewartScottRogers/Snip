@@ -1,4 +1,4 @@
-# ADR-0177 — Snip.Csvkit.Sql counts expression depth as SQLite does, and parses and runs on a deep stack
+# ADR-0178 — Snip.Csvkit.Sql counts expression depth as SQLite does, and parses and runs on a deep stack
 
 - **Status:** Accepted
 - **Date:** 2026-12-22

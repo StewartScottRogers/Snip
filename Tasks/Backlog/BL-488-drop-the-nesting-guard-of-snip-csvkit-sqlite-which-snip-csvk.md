@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Found by BL-457. `SqlNesting` refuses schema text nested past 400 tokens because the Sql library once overflowed the stack; it now limits nesting itself and parses on a deep stack (ADR-0177), so the guard only refuses files SQLite reads, and its comment is out of date.
+Found by BL-457. `SqlNesting` refuses schema text nested past 400 tokens because the Sql library once overflowed the stack; it now limits nesting itself and parses on a deep stack (ADR-0178), so the guard only refuses files SQLite reads, and its comment is out of date.
 
 ## Acceptance criteria
 

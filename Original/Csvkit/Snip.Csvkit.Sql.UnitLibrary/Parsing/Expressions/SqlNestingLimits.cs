@@ -5,7 +5,7 @@ using Snip.Csvkit.Sql.Ast.Statements;
 namespace Snip.Csvkit.Sql.Parsing.Expressions;
 
 /// <summary>
-/// Refuses SQL that nests too deeply while one text is parsed (ADR-0177). SQLite's limit is an expression tree of 1000
+/// Refuses SQL that nests too deeply while one text is parsed (ADR-0178). SQLite's limit is an expression tree of 1000
 /// (<c>limits.html</c>, "Maximum Depth Of An Expression Tree"), counted as observed from the sqlite3 3.50.4 shell: the
 /// height of an expression plus that of each expression enclosing the subquery it stands in. Parentheses, unary <c>+</c>,
 /// COLLATE and subqueries in FROM cost SQLite nothing there, so <see cref="MaximumLevels"/>, this library's own, bounds

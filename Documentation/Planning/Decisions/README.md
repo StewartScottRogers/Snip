@@ -189,3 +189,4 @@ as one line.
 | [0176](ADR-0176-snip-search-applies-ripgrep-s-file-rules-itself-prints-each-file-whole-and-refuses-what-is-not-ported.md) | snip search applies ripgrep's file rules itself, prints each file whole, and refuses what is not ported | Accepted | 2026-12-21 |
 | [0177](ADR-0177-a-command-of-fzf-s-finder-gets-the-terminal-by-name-and-become-runs-it-as-a-child.md) | A command of fzf's finder gets the terminal by name, and become runs it as a child | Accepted | 2026-12-22 |
 | [0177](ADR-0177-csvkit-sql-counts-expression-depth-as-sqlite-and-parses-and-runs-on-a-deep-stack.md) | Snip.Csvkit.Sql counts expression depth as SQLite does, and parses and runs on a deep stack | Accepted | 2026-12-22 |
+| [0178](ADR-0178-csvkit-sql-counts-expression-depth-as-sqlite-and-parses-and-runs-on-a-deep-stack.md) | Snip.Csvkit.Sql counts expression depth as SQLite does, and parses and runs on a deep stack | Accepted | 2026-12-22 |

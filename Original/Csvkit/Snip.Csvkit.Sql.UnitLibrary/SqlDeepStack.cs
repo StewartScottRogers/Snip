@@ -4,7 +4,7 @@ namespace Snip.Csvkit.Sql;
 
 /// <summary>
 /// Runs work on a thread whose stack holds the deepest recursion a parsed statement can cause
-/// (<see cref="Parsing.Expressions.SqlNestingLimits"/>, ADR-0177). A stack overflow ends the process and cannot be caught,
+/// (<see cref="Parsing.Expressions.SqlNestingLimits"/>, ADR-0178). A stack overflow ends the process and cannot be caught,
 /// so everything that parses SQL text or runs a statement starts here, whatever the size of its caller's stack.
 /// </summary>
 internal static class SqlDeepStack
