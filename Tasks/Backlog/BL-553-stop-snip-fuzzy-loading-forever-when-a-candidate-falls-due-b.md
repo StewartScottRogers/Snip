@@ -1,5 +1,5 @@
 ---
-id: BL-551
+id: BL-553
 title: Stop snip fuzzy loading forever when a candidate falls due between two reads
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-551 — Stop snip fuzzy loading forever when a candidate falls due between two reads
+# BL-553 — Stop snip fuzzy loading forever when a candidate falls due between two reads
 
 ## Goal
 

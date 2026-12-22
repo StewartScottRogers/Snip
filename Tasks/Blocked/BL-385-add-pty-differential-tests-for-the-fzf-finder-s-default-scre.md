@@ -4,7 +4,7 @@ title: Add pty differential tests for the fzf finder's default screen, typing, a
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-384, BL-383, BL-551, BL-552]
+depends-on: [BL-384, BL-383, BL-553, BL-552]
 touches: [Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfFinderCase.cs, Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfFinderComparer.cs, Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfScreenWaits.cs, Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/PtyScript.cs, Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/PtySession.cs, Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfDefaultScreenTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-18
@@ -33,11 +33,11 @@ BCL survey: none beyond the harness's `DifferentialHarness` and `PtyDriver`; all
 - No case waits a fixed time. fzf draws the prompt, the count and the list at different moments, so each key is followed by a wait for the last change it causes.
 - `FzfDefaultScreenTests` has 26 tests: the first screen (80x24, 40x10); a typed query; backspace; up and down; page keys over 30 lines at 40x10; Enter; abort (Esc, ctrl-c); Enter without a match; `-q main`; `-1` and `-0` settled by the query, and with two matches; `--print-query`, `--expect=ctrl-a` (ctrl-a and Enter), `--print0`; `-m` with Tab and shift-Tab; `--tac`; `--no-sort`; `--read0` with a line feed in a candidate; `--ansi`; an input that ends late; no controlling terminal under `setsid`.
 - No difference from fzf 0.76.0 in any case, so `KnownDifferences.txt` is unchanged.
-- Measured on Linux in a `mcr.microsoft.com/dotnet/sdk:10.0.405` container, the worktree mounted read-only and copied inside, fzf from `Get-UpstreamBinaries.ps1`. 2 of the first 16 runs of the suite failed in one test each: `snip fuzzy` sometimes loads for ever (BL-551). With BL-551's cause fixed in the container's copy only, 40 of 40 runs passed.
+- Measured on Linux in a `mcr.microsoft.com/dotnet/sdk:10.0.405` container, the worktree mounted read-only and copied inside, fzf from `Get-UpstreamBinaries.ps1`. 2 of the first 16 runs of the suite failed in one test each: `snip fuzzy` sometimes loads for ever (BL-553). With BL-553's cause fixed in the container's copy only, 40 of 40 runs passed.
 - CI cannot run these tests: the Integration tests workflow installs no fzf, so they end Inconclusive there (BL-552).
 
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: f02a6137 724602bc.
-- 2026-12-22: Doing -> Blocked. The 26 tests are written and match fzf 0.76.0 in a Linux container, but the criterion asks for green in CI: CI has no fzf (BL-552), and snip fuzzy sometimes loads for ever (BL-551). Claude can clear both.
+- 2026-12-22: Doing -> Blocked. The 26 tests are written and match fzf 0.76.0 in a Linux container, but the criterion asks for green in CI: CI has no fzf (BL-552), and snip fuzzy sometimes loads for ever (BL-553). Claude can clear both.
