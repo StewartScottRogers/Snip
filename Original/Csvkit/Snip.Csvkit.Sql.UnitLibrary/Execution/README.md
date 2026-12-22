@@ -163,7 +163,7 @@ the catalogue's and its views (`SqlTablesAndViews`).
   non-constant DEFAULT (columns, subqueries, parameters; `random()` is allowed), CHECK with a subquery, parameter or
   unknown name, expressions in PRIMARY KEY/UNIQUE, reserved `sqlite_` names, `unknown database`, TEMP rules.
   A DEFAULT calling a non-scalar function fails when used: `unknown function: name()`.
-- Views (`lang_createview.html`, ADR-0181): `SqlViewExpansion` checks a view and all it reads before it runs (circular, too
+- Views (`lang_createview.html`, ADR-0182): `SqlViewExpansion` checks a view and all it reads before it runs (circular, too
   deep, too many references); `SqlTablesAndViews` runs it when first read and keeps its rows until the catalogue changes.
   A view in `main` sees only `main` (`no such table: main.t`) and may name no other schema; one in `temp` sees both. The
   reading statement's WITH tables and rows are not visible in it. Writing to one is `cannot modify v because it is a view`,

@@ -1,4 +1,4 @@
-# ADR-0181 — Snip.Csvkit.Sql checks a view's expansion before it runs it, and keeps its rows for the statement
+# ADR-0182 — Snip.Csvkit.Sql checks a view's expansion before it runs it, and keeps its rows for the statement
 
 - **Status:** Accepted
 - **Date:** 2026-12-22
