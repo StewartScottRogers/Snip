@@ -1,5 +1,5 @@
 ---
-id: BL-476
+id: BL-484
 title: Count the bytes searched as rg does for binary and UTF-16 files
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-476 — Count the bytes searched as rg does for binary and UTF-16 files
+# BL-484 — Count the bytes searched as rg does for binary and UTF-16 files
 
 ## Goal
 

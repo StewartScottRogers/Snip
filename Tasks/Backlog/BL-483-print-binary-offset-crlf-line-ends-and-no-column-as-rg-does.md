@@ -1,5 +1,5 @@
 ---
-id: BL-475
+id: BL-483
 title: Print binary_offset, CRLF line ends and --no-column as rg does in snip search
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-475 — Print binary_offset, CRLF line ends and --no-column as rg does in snip search
+# BL-483 — Print binary_offset, CRLF line ends and --no-column as rg does in snip search
 
 ## Goal
 
