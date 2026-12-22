@@ -29,6 +29,7 @@ public sealed class BatDifferentialTests
         .AddFile("a.txt", "a\nb\n")
         .AddFile("s.txt", "a\n\n\n\nb\tc\n")
         .AddFile("b.bin", "x\0y")
+        .AddFile("a.rs", "// sum\nfn main() {\n    println!(\"{}\", 1 + 2);\n}\n")
         .AddDirectory("dd");
 
     private static readonly Dictionary<string, string?> Environment = new()
@@ -97,6 +98,18 @@ public sealed class BatDifferentialTests
         {
             Environment = new Dictionary<string, string?>(Environment) { ["BAT_STYLE"] = "numbers" },
         });
+
+    [TestMethod]
+    [DataRow("-f a.txt")]
+    [DataRow("-f a.rs")]
+    [DataRow("-f -H 2 a.rs")]
+    [DataRow("-f -H 1 --theme=ansi a.rs")]
+    [DataRow("-f --theme=GitHub --wrap=word --terminal-width=20 a.rs")]
+    [DataRow("-f --style=plain -l rust a.txt")]
+    [DataRow("-f --theme=nosuch a.txt")]
+    [DataRow("--paging=never --color=always --help")]
+    public async Task Colour_MatchesBat(string commandLine) =>
+        await AssertMatchesBatAsync(new(["view"], commandLine.Split(' ')));
 
     [TestMethod]
     [DataRow("--theme nosuch a.txt")]

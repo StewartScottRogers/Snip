@@ -279,6 +279,9 @@ columns (`--tabs`) once decorations are on.
 `COLORTERM=truecolor`; with `COLORTERM` empty the same text comes out in 8-bit colour
 (`\e[38;5;231m`). `-f -l rust --style=plain a.txt` writes `\e[38;2;248;248;242ma\e[0m` per line
 (default theme Monokai Extended on a dark terminal). `NO_COLOR=1` did not stop `-f`.
+`-f -H 1 a.txt` puts `48;2;51;51;51` (8-bit `48;5;236`) before the text colour and fills the line to the width with
+it; the `ansi` theme underlines instead. `--color=always` turns no decoration on, and `-f --help` is not coloured
+where `--color=always --help` is, always in 24-bit colour. `snip view` prints these bytes (ADR-0190, BL-292).
 
 ### Options
 
