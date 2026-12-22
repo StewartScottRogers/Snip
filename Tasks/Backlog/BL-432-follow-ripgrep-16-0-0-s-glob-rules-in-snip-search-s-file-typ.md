@@ -1,5 +1,5 @@
 ---
-id: BL-430
+id: BL-432
 title: Follow ripgrep 16.0.0's glob rules in snip search's file types and pre-globs
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-430 — Follow ripgrep 16.0.0's glob rules in snip search's file types and pre-globs
+# BL-432 — Follow ripgrep 16.0.0's glob rules in snip search's file types and pre-globs
 
 ## Goal
 
