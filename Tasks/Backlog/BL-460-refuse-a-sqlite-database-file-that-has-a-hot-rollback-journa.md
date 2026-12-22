@@ -1,5 +1,5 @@
 ---
-id: BL-452
+id: BL-460
 title: Refuse a SQLite database file that has a hot rollback journal or a WAL file beside it
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-452 — Refuse a SQLite database file that has a hot rollback journal or a WAL file beside it
+# BL-460 — Refuse a SQLite database file that has a hot rollback journal or a WAL file beside it
 
 ## Goal
 

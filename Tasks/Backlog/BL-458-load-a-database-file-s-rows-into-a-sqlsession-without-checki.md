@@ -1,5 +1,5 @@
 ---
-id: BL-450
+id: BL-458
 title: Load a database file's rows into a SqlSession without checking constraints again
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-450 — Load a database file's rows into a SqlSession without checking constraints again
+# BL-458 — Load a database file's rows into a SqlSession without checking constraints again
 
 ## Goal
 

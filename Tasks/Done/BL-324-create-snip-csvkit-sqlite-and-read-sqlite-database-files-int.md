@@ -35,7 +35,7 @@ BCL survey: System.Text, System.Collections.Generic cover it; no SQL package exi
 - `touches` gained ADR-0172 and its index row; no task in Doing touches them.
 - Design: `Reading/SqliteDatabaseReader.Read(stream, clock)` returns a new session and the schema objects it has no place for (views, triggers, `sqlite_stat` tables). Index b-trees are not read: the session builds each index from its table's rows. ADR-0172 has the reasons.
 - One-off check against the sqlite3 3.50.4 shell: 24 files it wrote (UTF-8, UTF-16le and UTF-16be; page sizes 512, 1024, 4096 and 65536; auto_vacuum none and incremental; 17,143 rows with overflow, added columns, indexes and AUTOINCREMENT) read back with every rowid, type and value the same. Nothing from it is committed.
-- Follow-ups: BL-449 (expression depth), BL-450 (constraints on load), BL-451 (views), BL-452 (journals beside the file).
+- Follow-ups: BL-457 (expression depth), BL-458 (constraints on load), BL-459 (views), BL-460 (journals beside the file).
 
 ## Log
 

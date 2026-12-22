@@ -1,5 +1,5 @@
 ---
-id: BL-451
+id: BL-459
 title: Run CREATE VIEW and read views in Snip.Csvkit.Sql, and load a database file's views
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-451 — Run CREATE VIEW and read views in Snip.Csvkit.Sql, and load a database file's views
+# BL-459 — Run CREATE VIEW and read views in Snip.Csvkit.Sql, and load a database file's views
 
 ## Goal
 

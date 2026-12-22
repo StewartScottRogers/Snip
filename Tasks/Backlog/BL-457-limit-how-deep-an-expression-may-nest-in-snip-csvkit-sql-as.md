@@ -1,5 +1,5 @@
 ---
-id: BL-449
+id: BL-457
 title: Limit how deep an expression may nest in Snip.Csvkit.Sql, as SQLite does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-449 — Limit how deep an expression may nest in Snip.Csvkit.Sql, as SQLite does
+# BL-457 — Limit how deep an expression may nest in Snip.Csvkit.Sql, as SQLite does
 
 ## Goal
 
