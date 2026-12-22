@@ -233,7 +233,7 @@ public sealed class Sql2csvToolTests
 
         (int exitCode, string output, string error) = Sql2csvRunner.Run(["--db", files.UrlOf("x.db")], "select 1");
 
-        Assert.AreEqual("OperationalError: (sqlite3.OperationalError) file is not a database\n[SQL: select 1]\n" + OperationalErrorLink, error);
+        Assert.AreEqual("DatabaseError: (sqlite3.DatabaseError) file is not a database\n[SQL: select 1]\n(Background on this error at: https://sqlalche.me/e/21/4xp6)\n", error);
         Assert.AreEqual(string.Empty, output);
         Assert.AreEqual(1, exitCode);
         CollectionAssert.AreEqual(text, File.ReadAllBytes(path));

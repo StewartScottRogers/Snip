@@ -31,12 +31,13 @@ public sealed class SqlStatementExceptionTests
     [DataRow(PythonSqliteErrorClass.IntegrityError, "IntegrityError", "gkpj")]
     [DataRow(PythonSqliteErrorClass.ProgrammingError, "ProgrammingError", "f405")]
     [DataRow(PythonSqliteErrorClass.DataError, "DataError", "9h9h")]
+    [DataRow(PythonSqliteErrorClass.DatabaseError, "DatabaseError", "4xp6")]
     public void FromDriver_EachClass_HasSqlAlchemysNameAndCode(PythonSqliteErrorClass pythonClass, string typeName, string code)
     {
         SqlStatementException error = SqlStatementException.FromDriver(new SqlException("m", pythonClass), "s", SqlStatementParameters.None);
 
         Assert.AreEqual(typeName, error.TypeName, "exc.py line 674, DBAPIError.instance.");
-        Assert.AreEqual($"(sqlite3.{typeName}) m\n[SQL: s]\n(Background on this error at: https://sqlalche.me/e/21/{code})", error.Message, "exc.py lines 840, 846, 852 and 864, each class's code.");
+        Assert.AreEqual($"(sqlite3.{typeName}) m\n[SQL: s]\n(Background on this error at: https://sqlalche.me/e/21/{code})", error.Message, "exc.py lines 834, 840, 846, 852 and 864, each class's code.");
     }
 
     [TestMethod]

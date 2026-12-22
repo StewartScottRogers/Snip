@@ -18,4 +18,7 @@ public enum PythonSqliteErrorClass
 
     /// <summary>A <c>string or blob too big</c> (<c>SQLITE_TOOBIG</c>).</summary>
     DataError,
+
+    /// <summary>A file that is no database (<c>SQLITE_NOTADB</c>) or a damaged one (<c>SQLITE_CORRUPT</c>).</summary>
+    DatabaseError,
 }

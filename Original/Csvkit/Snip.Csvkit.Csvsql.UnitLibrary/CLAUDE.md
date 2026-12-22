@@ -42,8 +42,7 @@ first input's table is there, empty, and with `--overwrite` its old rows are gon
 ## Known gaps
 
 - An error part-way through a query prints none of its rows, and one in a later row of an earlier query is reported (BL-500).
-- A file that is no database is reported as `OperationalError`, not `DatabaseError` (BL-499), with no `[SQL: ...]` line, before
-  any CSV file is read; csvkit finds it at the first statement.
+- The error of a file that is no database has no `[SQL: ...]` line and comes before any CSV file is read (BL-504); csvkit finds it at the first statement.
 - A database with a trigger, a `sqlite_stat` table (BL-473) or a view the Sql library cannot run can be queried but not changed.
 - `--dialect` accepts all five of csvkit's choices, but `Snip.Csvkit.Agatesql` registers only `sqlite` (and
   the default) until BL-328 and BL-329 land; another dialect ends in `NoSuchModuleError` (exit 1).

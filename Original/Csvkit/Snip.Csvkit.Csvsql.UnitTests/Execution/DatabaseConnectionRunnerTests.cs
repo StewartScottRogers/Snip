@@ -350,7 +350,7 @@ public sealed class DatabaseConnectionRunnerTests
         string text = new('x', 2000);
         database.Write("x.db", text);
 
-        Assert.AreEqual((1, string.Empty, "OperationalError: (sqlite3.OperationalError) file is not a database" + OperationalErrorLink), database.RunOnFile("--insert", database.Write("t.csv", Dummy)));
+        Assert.AreEqual((1, string.Empty, "DatabaseError: (sqlite3.DatabaseError) file is not a database\n(Background on this error at: https://sqlalche.me/e/21/4xp6)\n"), database.RunOnFile("--insert", database.Write("t.csv", Dummy)));
 
         Assert.AreEqual(text, File.ReadAllText(database.DatabasePath));
     }

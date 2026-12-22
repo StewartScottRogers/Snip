@@ -30,5 +30,4 @@ cites its source.
 
 - An error SQLite raises part-way through the rows (`abs()` of the smallest integer in row 3) ends csvkit's output after the
   rows before it, and its message has no `[SQL: ...]` line. Snip runs the whole query first: no rows, and the line is there.
-- A file that is no database is `OperationalError` here and `DatabaseError` in csvkit: `PythonSqliteErrorClass` has no such class.
 - `isolation_level AUTOCOMMIT` is refused until BL-494.

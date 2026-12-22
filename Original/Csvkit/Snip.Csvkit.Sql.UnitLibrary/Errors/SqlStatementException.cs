@@ -17,6 +17,7 @@ public sealed class SqlStatementException : Exception
         [PythonSqliteErrorClass.IntegrityError] = "gkpj",
         [PythonSqliteErrorClass.ProgrammingError] = "f405",
         [PythonSqliteErrorClass.DataError] = "9h9h",
+        [PythonSqliteErrorClass.DatabaseError] = "4xp6",
     };
 
     private SqlStatementException(string typeName, string message, Exception innerException)

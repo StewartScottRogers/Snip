@@ -143,8 +143,8 @@ public sealed class DatabaseConnectionUseTests
     {
         Sql.SqlException error = Assert.ThrowsExactly<Sql.SqlException>(() => DatabaseFiles.Read(new byte[2000]));
 
-        Assert.AreEqual("(sqlite3.OperationalError) file is not a database\n[SQL: SELECT 1]\n(Background on this error at: https://sqlalche.me/e/21/e3q8)", DatabaseErrors.OfUnreadableDatabase(error, "SELECT 1").Message);
-        Assert.AreEqual("(sqlite3.OperationalError) file is not a database\n(Background on this error at: https://sqlalche.me/e/21/e3q8)", DatabaseErrors.OfUnreadableDatabase(error, string.Empty).Message);
+        Assert.AreEqual("(sqlite3.DatabaseError) file is not a database\n[SQL: SELECT 1]\n(Background on this error at: https://sqlalche.me/e/21/4xp6)", DatabaseErrors.OfUnreadableDatabase(error, "SELECT 1").Message);
+        Assert.AreEqual("(sqlite3.DatabaseError) file is not a database\n(Background on this error at: https://sqlalche.me/e/21/4xp6)", DatabaseErrors.OfUnreadableDatabase(error, string.Empty).Message);
     }
 
     private static void CreateThenFail(DatabaseConnection connection)
