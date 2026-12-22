@@ -87,13 +87,17 @@ internal static class FzfBindingChecks
             if (pair.Length == 2)
             {
                 string originalActions = originalPair[(pair[0].Length + 1)..];
-                entries.AddRange(pendingKeys.Select(keyName => ParseActionList(keyName, pair[1], originalActions)).ToList());
+                entries.AddRange(pendingKeys.Select(keyName => ParseActionList(keyName, IsPrintableKeyName(keyName), pair[1], originalActions)).ToList());
                 pendingKeys.Clear();
             }
         }
 
         return pendingKeys.Count == 0 ? entries : throw new FzfOptionsException($"bind action not specified: {string.Join(", ", pendingKeys)}");
     }
+
+    /// <summary>Parses an action list that belongs to no key, as fzf's <c>parseSingleActionList</c> does.</summary>
+    public static IReadOnlyList<FzfBoundAction> ParseSingleActionList(string value, bool putAllowed) =>
+        ParseActionList(string.Empty, putAllowed, MaskActionContents(":" + value)[1..], value).Actions;
 
     /// <summary>Whether a masked key name is a printable character: an escaped <c>:</c>, <c>,</c> or <c>+</c>, or a key fzf reads as one.</summary>
     private static bool IsPrintableKeyName(string keyName) =>
@@ -161,9 +165,8 @@ internal static class FzfBindingChecks
     /// whose <c>:</c> argument runs past a <c>+</c> to the next one, but masking leaves no <c>+</c> after such an
     /// argument, so each part is one action. An empty first part keeps the key's earlier actions.
     /// </summary>
-    private static FzfBindingEntry ParseActionList(string keyName, string masked, string original)
+    private static FzfBindingEntry ParseActionList(string keyName, bool putAllowed, string masked, string original)
     {
-        bool putAllowed = IsPrintableKeyName(keyName);
         string[] maskedSpecs = masked.Split('+');
         bool keepsEarlierActions = maskedSpecs[0].Length == 0;
         List<FzfBoundAction> actions = [];
