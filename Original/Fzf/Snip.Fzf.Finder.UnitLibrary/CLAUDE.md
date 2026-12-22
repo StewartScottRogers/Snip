@@ -19,6 +19,10 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `FzfFinderWork` is the one queue. Keys, candidates, results and timers post a step; `FzfFinderLoop` runs the steps
   one at a time and then draws, so nothing here needs a lock. Work on another thread comes back with `Post`.
 - `FzfFinderSession` holds one run's state and provides the services the actions ask for (`Services`).
+- `FzfFinderSession.ProvideCommandServices` gives every part what a command needs, before the parts attach:
+  `FzfPlaceholderExpander`, `IFzfPlaceholderState`, `IFzfChildEnvironmentSource` (both read the state when asked),
+  `FzfShell`, `IFzfProcessRunner` and `FzfSectionClicks`. `FzfFinderActivity` keeps the last key and the idle time.
+  The variables come from `Display.Look` and `IFzfSettingsService`, so a command sees what actions changed.
 - `FzfFinderRounds` is the body of `Terminal.Loop`: keys, pastes, resizes, timers, jump mode, then `focus`, a new search
   when the round asked for one, and a drawing. `FzfFinderRounds.Results.cs` is `UpdateList` and its events.
 - `FzfTerminalReader` reads the next event only when the last is handled, so a command that borrows the terminal gets

@@ -71,7 +71,7 @@ internal sealed class FzfRunTimeSettings(FzfFinderSession session) : IFzfSetting
     }
 
     /// <inheritdoc/>
-    public string InfoCommand { get; set; } = session.Options.InteractiveSettings.GetValueOrDefault("info-command") ?? string.Empty;
+    public string InfoCommand { get; set; } = OptionOf(session.Options, "info-command");
 
     /// <inheritdoc/>
     public string Nth
@@ -98,10 +98,10 @@ internal sealed class FzfRunTimeSettings(FzfFinderSession session) : IFzfSetting
             });
             session.Rounds.DropsUnmatchedMarks = true;
         }
-    } = session.Options.WithNth?.Expression ?? string.Empty;
+    } = WithNthOf(session.Options);
 
     /// <inheritdoc/>
-    public string InitialWithNth { get; } = session.Options.WithNth?.Expression ?? string.Empty;
+    public string InitialWithNth { get; } = WithNthOf(session.Options);
 
     /// <inheritdoc/>
     public string BorderLabel
@@ -139,11 +139,15 @@ internal sealed class FzfRunTimeSettings(FzfFinderSession session) : IFzfSetting
     }
 
     /// <inheritdoc/>
-    public string PreviewLabel { get; set; } = string.Empty;
+    public string PreviewLabel { get; set; } = OptionOf(session.Options, "preview-label");
 
     private FzfFinderLook Look
     {
         get => session.Display.Look;
         set => session.Display.Look = value;
     }
+
+    private static string OptionOf(FzfOptions options, string name) => options.InteractiveSettings.GetValueOrDefault(name) ?? string.Empty;
+
+    private static string WithNthOf(FzfOptions options) => options.WithNth?.Expression ?? string.Empty;
 }

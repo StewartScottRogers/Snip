@@ -17,6 +17,7 @@ internal sealed partial class FzfScreenLayoutBuilder
         return new FzfScreenLayout(BorderSection(), new FzfSection(Outer, list!.Value, shapes.List), InputSection(), header, headerLines, footer, preview, activePreview, InputLines())
         {
             HeaderLinesInList = HeaderLinesInList(header, headerLines),
+            Area = Window(top, left, width, height),
             HasSeparator = rules.HasSeparator,
             ScrollbarColumns = NeedsScrollbarColumn() ? 1 : 0,
         };

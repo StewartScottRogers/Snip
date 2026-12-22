@@ -27,6 +27,8 @@ internal sealed partial class FzfFinderRounds(FzfFinderSession session)
     /// <returns>A task that ends when the event is handled.</returns>
     public async ValueTask HandleAsync(FzfTerminalEvent terminalEvent, CancellationToken cancellationToken)
     {
+        session.Activity.Note(terminalEvent);
+
         // While wait waits, fzf drops the mouse; the dispatcher drops the keys.
         if (terminalEvent is FzfMouseEvent && session.Dispatcher.IsWaitingForSearch)
         {

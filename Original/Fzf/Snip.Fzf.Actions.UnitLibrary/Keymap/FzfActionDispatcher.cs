@@ -27,6 +27,7 @@ public sealed class FzfActionDispatcher
     private bool backwardEofRequested;
     private bool applyingBackgroundResult;
     private bool queryChangedInRound;
+    private FzfBoundAction? typing;
 
     /// <summary>A dispatcher over <paramref name="keymap"/> and <paramref name="registry"/>.</summary>
     /// <param name="keymap">The keymap; provided in <paramref name="context"/>.</param>
@@ -52,6 +53,13 @@ public sealed class FzfActionDispatcher
     /// do is end the wait and discard the actions it held back.
     /// </summary>
     public bool IsWaitingForSearch => wait.IsWaiting;
+
+    /// <summary>
+    /// Gets the last action that ran, by the name fzf gives commands as <c>FZF_ACTION</c> and <c>{fzf:action}</c>:
+    /// <c>start</c> before any, <c>char</c> for a typed character. Actions that run commands themselves do not count
+    /// (measured: <c>toggle-down+execute(...)</c> sees <c>down</c>).
+    /// </summary>
+    public string LastActionName { get; private set; } = FzfExportedActionName.BeforeAnyAction;
 
     /// <summary>
     /// Ends the wait of <c>wait</c>, if there is one. The finder calls it for every final search result, whichever search
@@ -254,7 +262,7 @@ public sealed class FzfActionDispatcher
     {
         if (applyingBackgroundResult || !IsHeldBack(state, action))
         {
-            return await RunKeepingHiddenQueryAsync(state, () => HandlerOf(action).ExecuteAsync(context, action, cancellationToken));
+            return await RunKeepingHiddenQueryAsync(state, () => RunAndNoteAsync(action, cancellationToken));
         }
 
         if (action.Name is "abort" or "cancel")
@@ -295,13 +303,26 @@ public sealed class FzfActionDispatcher
         return result;
     }
 
+    // As in fzf's doAction, an action that stopped the list is not noted.
+    private async ValueTask<FzfActionResult> RunAndNoteAsync(FzfBoundAction action, CancellationToken cancellationToken)
+    {
+        FzfActionResult result = await HandlerOf(action).ExecuteAsync(context, action, cancellationToken);
+        if (result == FzfActionResult.Continue)
+        {
+            LastActionName = ReferenceEquals(action, typing) ? FzfExportedActionName.TypedCharacter : FzfExportedActionName.Of(action.Name) ?? LastActionName;
+        }
+
+        return result;
+    }
+
     private List<FzfBoundAction> ActionsOf(IReadOnlyList<FzfBindingTrigger> triggers, FzfBindingTrigger last)
     {
         List<FzfBoundAction> actions = [.. triggers.SelectMany(Keymap.ActionsFor)];
         string? typed = FzfKeyTriggers.TypedCharacter(last);
         if (actions.Count == 0 && typed is not null)
         {
-            actions.Add(new FzfBoundAction("put", typed, FzfActionArgumentForm.Delimited));
+            typing = new FzfBoundAction("put", typed, FzfActionArgumentForm.Delimited);
+            actions.Add(typing);
         }
 
         return actions;

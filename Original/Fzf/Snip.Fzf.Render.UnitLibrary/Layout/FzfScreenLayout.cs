@@ -1,4 +1,5 @@
 using Snip.Fzf.Options.Typed.PreviewWindow;
+using Snip.Fzf.Render.Borders;
 using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Fzf.Render.Layout;
@@ -33,6 +34,9 @@ public sealed record FzfScreenLayout(
 
     /// <summary>fzf's <c>visibleHeaderLinesInList</c>: the header's lines drawn inside the list window, when neither header part has a window of its own.</summary>
     public int HeaderLinesInList { get; init; }
+
+    /// <summary>The rectangle inside the margin, the border around the finder and the padding, which holds every section: fzf's <c>FZF_LINES</c> and <c>FZF_COLUMNS</c>.</summary>
+    public FzfRectangle Area { get; init; }
 
     /// <summary>Whether the separator is drawn beside the counter: one is given, or fzf's default is not made redundant by a border facing the input (<c>separatorLength</c>).</summary>
     public bool HasSeparator { get; init; }

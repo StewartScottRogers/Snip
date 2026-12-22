@@ -1,5 +1,6 @@
 using Snip.Fzf.Options;
 using Snip.Fzf.Process.Running;
+using Snip.Fzf.Process.Templates;
 using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Fzf.Finder.Loop;
@@ -22,6 +23,9 @@ public sealed record FzfFinderRequest(FzfOptions Options, IFzfTerminal Terminal,
 
     /// <summary>Gets what runs child processes for the actions that need one.</summary>
     public IFzfProcessRunner ProcessRunner { get; init; } = new SystemProcessRunner();
+
+    /// <summary>Gets where the files of the placeholders' <c>f</c> flag are written.</summary>
+    public IFzfTemporaryFileStore TemporaryFiles { get; init; } = new SystemTemporaryFileStore();
 
     /// <summary>Gets the scheduler searches run on.</summary>
     public TaskScheduler SearchScheduler { get; init; } = TaskScheduler.Default;

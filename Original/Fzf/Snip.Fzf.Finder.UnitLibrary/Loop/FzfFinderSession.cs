@@ -1,14 +1,18 @@
 using Snip.Fzf.Actions.Display;
 using Snip.Fzf.Actions.Editing;
 using Snip.Fzf.Actions.Keymap;
+using Snip.Fzf.Actions.Mouse;
 using Snip.Fzf.Actions.Movement;
 using Snip.Fzf.Actions.Registry;
 using Snip.Fzf.Actions.Selection;
+using Snip.Fzf.Actions.Transform;
 using Snip.Fzf.Filter;
 using Snip.Fzf.Finder.Output;
+using Snip.Fzf.Finder.Settings;
 using Snip.Fzf.Options;
 using Snip.Fzf.Options.Typed.Binding;
 using Snip.Fzf.Process.Running;
+using Snip.Fzf.Process.Templates;
 using Snip.Fzf.Query;
 using Snip.Fzf.Session.Editing;
 using Snip.Fzf.Session.Matching;
@@ -27,6 +31,7 @@ internal sealed class FzfFinderSession : IDisposable
     public FzfFinderSession(FzfFinderRequest request)
     {
         Request = request;
+        Activity = new FzfFinderActivity(request.TimeProvider, request.IsWindows);
         Bindings = FzfBindings.From(Options);
         FzfQuerySettings querySettings = FzfQuerySettings.From(Options);
         Selection = new FzfSelection(SelectionSettingsOf(Options, querySettings.Delimiter));
@@ -46,6 +51,7 @@ internal sealed class FzfFinderSession : IDisposable
         FzfKeymap keymap = FzfKeymap.Build(Bindings, new FzfKeymapSettings(request.IsWindows, HasHistory: FzfInteractiveOptions.ValueOf(Options, "history", "no-history") is not null, EmitsResizeEvents: false));
         Dispatcher = new FzfActionDispatcher(keymap, FzfActionRegistry.BuiltIn(), Services);
         ProvideServices(look);
+        ProvideCommandServices(querySettings.Delimiter);
         Rounds = new FzfFinderRounds(this);
         Reader = new FzfTerminalReader(request.Terminal, Work, Rounds.HandleAsync);
         Feed = new FzfCandidateFeed(Candidates, Work, request.TimeProvider, Rounds.ShowCandidatesAsync);
@@ -87,6 +93,9 @@ internal sealed class FzfFinderSession : IDisposable
 
     /// <summary>Gets the query.</summary>
     public FzfFinderQuery Query { get; }
+
+    /// <summary>Gets the last key and when it was pressed.</summary>
+    public FzfFinderActivity Activity { get; }
 
     /// <summary>Gets the jump mode.</summary>
     public FzfJumpState Jump { get; } = new();
@@ -157,10 +166,32 @@ internal sealed class FzfFinderSession : IDisposable
         Services.Provide<IFzfSearchSwitches>(Search);
         Services.Provide<IFzfSourceProgress>(Candidates);
         Services.Provide<IFzfItemExclusion>(new FzfExclusionSearch(Candidates, Search));
-        Services.Provide(Request.ProcessRunner);
-        Services.Provide(FzfShell.Choose(
+    }
+
+    // What every command an action or the preview runs needs, whichever part runs it.
+    private void ProvideCommandServices(FzfFieldDelimiter delimiter)
+    {
+        FzfShell shell = FzfShell.Choose(
             Request.IsWindows ? FzfPlatform.Windows : FzfPlatform.Unix,
             Request.ReadEnvironmentVariable("SHELL"),
-            Options.InteractiveSettings.GetValueOrDefault("with-shell") ?? string.Empty));
+            Options.InteractiveSettings.GetValueOrDefault("with-shell") ?? string.Empty);
+        FzfPlaceholderSettings placeholders = new(shell, PlaceholderDelimiterOf(delimiter), Options.Ansi, Options.Print0 ? "\0" : "\n");
+        Services.Provide(Request.ProcessRunner);
+        Services.Provide(shell);
+        Services.Provide(new FzfPlaceholderExpander(placeholders, Request.TemporaryFiles));
+        Services.Provide<IFzfPlaceholderState>(new FzfFinderPlaceholderState(this));
+        Services.Provide<IFzfChildEnvironmentSource>(new FzfFinderChildEnvironment(this));
+        Services.Provide<IFzfSettingsService>(new FzfRunTimeSettings(this));
+        Services.Provide(new FzfSectionClicks());
+    }
+
+    private static FzfPlaceholderDelimiter PlaceholderDelimiterOf(FzfFieldDelimiter delimiter)
+    {
+        if (delimiter.Pattern is not null)
+        {
+            return FzfPlaceholderDelimiter.OfPattern(delimiter.Pattern);
+        }
+
+        return delimiter.Literal is null ? FzfPlaceholderDelimiter.Awk : FzfPlaceholderDelimiter.OfLiteral(delimiter.Literal);
     }
 }

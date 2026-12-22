@@ -67,6 +67,7 @@ tokenizer (for the clicked word). Never another upstream (ADR-0004).
 
 ## Actions held back (measured on fzf 0.76.0, 2026-12-21)
 
+- `FzfActionDispatcher.LastActionName` is `FZF_ACTION`; `FzfExportedActionName` has the names that differ from `--bind`'s.
 - `FzfActionDispatcher` checks these states around every action, so no action checks them itself. The finder must
   implement every member of `IFzfDispatchState`; the defaults hold nothing back.
 - During a tracked reload (`IsTrackBlocked`) only `toggle-track`, `toggle-track-current` and `untrack-current` run;

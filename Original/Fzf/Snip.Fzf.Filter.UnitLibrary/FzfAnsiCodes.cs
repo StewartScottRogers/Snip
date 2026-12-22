@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Snip.Fzf.Filter;
 
 /// <summary>Removes ANSI escape sequences as fzf 0.76.0's <c>src/ansi.go</c> does for <c>--ansi</c>.</summary>
-internal static class FzfAnsiCodes
+public static class FzfAnsiCodes
 {
     // CSI and charset selections, OSC strings ended by BEL or ST, any other two-character escape, shift out/in, and a
     // character erased by a backspace.
