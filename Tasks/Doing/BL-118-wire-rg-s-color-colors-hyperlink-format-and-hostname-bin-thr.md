@@ -52,3 +52,4 @@ BL-065 built `Snip.Ripgrep.Printer.Colours` (ColourChoiceResolver, UserColourSpe
 - 2026-12-18: Blocked -> Backlog. Waits on BL-066 (wiring snip search), now in its depends-on; the printer work is pushed
 - 2026-12-22: Backlog -> Doing. Criteria at claim: b4e95a6a b1611c8d 6f7d716a 40d6db03 db405df1.
 - 2026-12-22: Doing -> Backlog. needs Snip.Ripgrep.UnitLibrary/RipgrepRun.cs, which BL-492 changes first; claim after BL-492 is done
+- 2026-12-22: Backlog -> Doing. Criteria at claim: b4e95a6a b1611c8d 6f7d716a 40d6db03 db405df1.
