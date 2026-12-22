@@ -1,5 +1,5 @@
 ---
-id: BL-471
+id: BL-473
 title: Keep a database's views, triggers and sqlite_stat tables when Snip.Csvkit.Sqlite saves it
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-471 — Keep a database's views, triggers and sqlite_stat tables when Snip.Csvkit.Sqlite saves it
+# BL-473 — Keep a database's views, triggers and sqlite_stat tables when Snip.Csvkit.Sqlite saves it
 
 ## Goal
 

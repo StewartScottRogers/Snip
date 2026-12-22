@@ -84,4 +84,4 @@ tell what a save would lose. `ISqliteFileStore` is the file seam, `DiskSqliteFil
 - An index entry is on a leaf or an interior page, never both. A table's interior keys repeat the largest rowid to their left.
 - Page 1 has 100 bytes less, so the schema table's root may be an interior page with one child and no keys, as SQLite's is.
 - After a change here, check files against the sqlite3 3.50.4 shell's `PRAGMA integrity_check`: the reader skips index b-trees.
-- Not kept: auto-vacuum (BL-472). Refused: views, triggers, `sqlite_stat` tables (BL-471).
+- Not kept: auto-vacuum (BL-474). Refused: views, triggers, `sqlite_stat` tables (BL-473).

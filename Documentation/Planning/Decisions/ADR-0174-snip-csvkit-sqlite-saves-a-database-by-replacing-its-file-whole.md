@@ -36,7 +36,7 @@ journal, so it writes a whole new file. A session does not hold everything a fil
 | `user_version`, `application_id`, default cache size | 0 | kept |
 | change counter, schema cookie | 1 | one more than before, so open connections read the file again |
 | schema format | 4 | 4, as the session's DESC indexes and integers 0 and 1 are written so |
-| auto-vacuum, incremental vacuum | 0 | 0: the setting is lost (BL-472) |
+| auto-vacuum, incremental vacuum | 0 | 0: the setting is lost (BL-474) |
 | SQLite version | 3050004 | 3050004, the version whose behaviour Snip follows |
 
 - **A UTF-16 file's indexes are sorted again.** SQLite compares BINARY text by its bytes in the file's encoding, and NOCASE

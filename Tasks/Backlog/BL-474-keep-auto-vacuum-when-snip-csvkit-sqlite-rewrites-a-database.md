@@ -1,5 +1,5 @@
 ---
-id: BL-472
+id: BL-474
 title: Keep auto-vacuum when Snip.Csvkit.Sqlite rewrites a database file
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-472 — Keep auto-vacuum when Snip.Csvkit.Sqlite rewrites a database file
+# BL-474 — Keep auto-vacuum when Snip.Csvkit.Sqlite rewrites a database file
 
 ## Goal
 

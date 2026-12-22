@@ -34,7 +34,7 @@ csvsql --db sqlite:///file.db --insert creates or appends to a database file. So
 BCL survey: System.Text, System.Collections.Generic cover it; no SQL package exists or may be added, so behaviour is hand-built from sqlite.org's documentation. System.IO, System.Buffers.Binary; an injected file seam so tests use memory.
 
 - `touches` gained three files of `Reading/` (the local payload formula and the text encoding lookup, now shared with the writer), `SqlSchemaIndex.Terms` in Snip.Csvkit.Sql with its test (index order in a UTF-16 file needs each term's collation), the documents, ADR-0174 and its index row, and notes in BL-326 and BL-460. No task in Doing touches them.
-- Design: `Writing/SqliteDatabaseFile` opens, holds the session and saves; ADR-0174 has the order of a save, what is refused and what each header field becomes. Views, triggers and `sqlite_stat` tables refuse the save (BL-471). Auto-vacuum is not kept (BL-472).
+- Design: `Writing/SqliteDatabaseFile` opens, holds the session and saves; ADR-0174 has the order of a save, what is refused and what each header field becomes. Views, triggers and `sqlite_stat` tables refuse the save (BL-473). Auto-vacuum is not kept (BL-474).
 - The journal and `-wal` check is here, as BL-460 had not landed; BL-460 says what is left of it.
 - Oracle: the sqlite3 3.50.4 shell from sqlite.org/2025/sqlite-tools-win-x64-3500400.zip and its documentation; no SQLite source was read. ADR-0174 says what was compared.
 
