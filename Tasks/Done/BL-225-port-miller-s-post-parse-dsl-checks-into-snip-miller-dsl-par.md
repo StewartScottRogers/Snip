@@ -32,7 +32,7 @@ BL-173 parses a program into Miller's AST (`DslParser`, ADR-0085) but, like Mill
 - `touches` widened to the evaluator files the validator moved out of, the test project's fixtures and ADR-0085: no other task in Doing touches Original/Miller.
 - Measured on mlr 6.24.0 (247 written programs and the 138 tree fixtures): the first broken rule in a depth-first walk is reported, a node before its children; every check on a DSL string comes before any error from building it (`x[1:2] = 3; break` reports `break`), but each `-e` string is checked and built before the next is parsed.
 - `the non-final triple-for continuation statements must be assignments` is not in Miller's validator (`validate.go`) but in its CST builder, so it stays in `DslCompiler`, where `DslPutMeasuredTests` pins it.
-- `%%%panic%%%` crashes `snip data put`: BL-464.
+- `%%%panic%%%` crashes `snip data put`: BL-470.
 
 ## Log
 

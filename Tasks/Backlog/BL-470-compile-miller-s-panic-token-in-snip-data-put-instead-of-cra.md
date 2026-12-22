@@ -1,5 +1,5 @@
 ---
-id: BL-464
+id: BL-470
 title: Compile Miller's %%%panic%%% token in snip data put instead of crashing
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-464 — Compile Miller's %%%panic%%% token in snip data put instead of crashing
+# BL-470 — Compile Miller's %%%panic%%% token in snip data put instead of crashing
 
 ## Goal
 
