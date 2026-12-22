@@ -8,7 +8,7 @@ depends-on: []
 touches: [global.json]
 requirement: none
 created: 2026-12-21
-completed:
+completed: 2026-12-21
 ---
 # BL-450 — Pin the .NET SDK to 10.0.405, past the Brotli advisory in the 10.0.401 build packages
 
@@ -22,15 +22,18 @@ Found by BL-384 and BL-445: a restore with SDK 10.0.401 in WSL fails with NU1903
 
 ## Acceptance criteria
 
-- [ ] `global.json` pins 10.0.405 with `rollForward` unchanged.
-- [ ] `dotnet restore` of the solution reports no NU1903.
-- [ ] `dotnet build` is clean and the fast tests are green.
+- [x] `global.json` pins 10.0.405 with `rollForward` unchanged.
+- [x] `dotnet restore` of the solution reports no NU1903.
+- [x] `dotnet build` is clean and the fast tests are green.
 
 ## Notes
 
-None.
+- `dotnet restore --force` with SDK 10.0.405: no NU1903. `dotnet build -warnaserror`: 0 warnings.
+- No other document states 10.0.401 as current; ADR-0122 records what was measured on 2026-12-17 and stays. `ci.yml` reads `global.json`, so it needs no change.
+- BL-451 filed: `Setup-UnixFactoryHost.sh` accepts any 10.0 SDK, one older than the pin included.
 
 ## Log
 
 - 2026-12-21: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: d21b8397 16eb3b09 e4d345af.
+- 2026-12-21: Doing -> Done. global.json pins SDK 10.0.405, so no build uses the ILCompiler packages GHSA-p3jp-9v83-76w9 names
