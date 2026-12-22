@@ -1,29 +1,40 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Snip.Fzf.Options;
 
-/// <summary>Parses fzf's field index expressions (<c>-n</c>, <c>--with-nth</c>, <c>--accept-nth</c>, <c>--id-nth</c>).</summary>
+/// <summary>
+/// Parses fzf's field index expressions (<c>-n</c>, <c>--with-nth</c>, <c>--accept-nth</c>, <c>--id-nth</c>), translated
+/// from <c>ParseRange</c>, <c>splitNth</c> and <c>nthTransformer</c> in fzf 0.76.0's <c>src/tokenizer.go</c> and
+/// <c>src/options.go</c> (MIT).
+/// </summary>
 internal static class FzfFieldExpressions
 {
     private const string Ellipsis = "..";
+
+    // fzf's own expressions; their ",-." is the range of the three characters ',', '-' and '.'.
+    private static readonly Regex IndexCharactersOnly = new(@"\A[0-9,-.]+\z", RegexOptions.CultureInvariant);
+    private static readonly Regex Placeholder = new(@"\{[0-9,-.]+\}|\{n\}", RegexOptions.CultureInvariant);
 
     /// <summary>Parses a comma-separated list of ranges, or fails with <c>invalid format: VALUE</c>.</summary>
     public static IReadOnlyList<FzfFieldRange> ParseRanges(string value) =>
         TryParseRanges(value) ?? throw new FzfOptionsException($"invalid format: {value}");
 
     /// <summary>
-    /// Parses <c>--with-nth</c> or <c>--accept-nth</c>: a range list, or a template holding at least one
-    /// <c>{N}</c> or <c>{n}</c> placeholder.
+    /// Parses <c>--with-nth</c> or <c>--accept-nth</c>. A value of field index characters only is a range list, never a
+    /// template; any other value is a template, which needs a <c>{n}</c> or a placeholder of field index characters,
+    /// valid as a range list or not.
     /// </summary>
     public static FzfFieldSelection ParseSelection(string value)
     {
-        IReadOnlyList<FzfFieldRange>? ranges = TryParseRanges(value);
-        if (ranges is null && !HasPlaceholder(value))
+        if (IndexCharactersOnly.IsMatch(value))
         {
-            throw new FzfOptionsException($"template should include at least 1 placeholder: {value}");
+            return new FzfFieldSelection(value, ParseRanges(value));
         }
 
-        return new FzfFieldSelection(value, ranges);
+        return Placeholder.IsMatch(value)
+            ? new FzfFieldSelection(value, null)
+            : throw new FzfOptionsException($"template should include at least 1 placeholder: {value}");
     }
 
     /// <summary>Parses a comma-separated list of ranges, or gives <see langword="null"/> when one is malformed.</summary>
@@ -44,29 +55,6 @@ internal static class FzfFieldExpressions
         return ranges;
     }
 
-    private static bool HasPlaceholder(string value)
-    {
-        int open = value.IndexOf('{', StringComparison.Ordinal);
-        while (open >= 0)
-        {
-            int close = value.IndexOf('}', open + 1);
-            if (close < 0)
-            {
-                return false;
-            }
-
-            string inner = value[(open + 1)..close];
-            if (inner == "n" || TryParseRanges(inner) is not null)
-            {
-                return true;
-            }
-
-            open = value.IndexOf('{', open + 1);
-        }
-
-        return false;
-    }
-
     private static FzfFieldRange? TryParseRange(string part)
     {
         int ellipsis = part.IndexOf(Ellipsis, StringComparison.Ordinal);
@@ -79,8 +67,11 @@ internal static class FzfFieldExpressions
         string end = part[(ellipsis + Ellipsis.Length)..];
         bool beginValid = TryParseBound(begin, out int? first);
         bool endValid = TryParseBound(end, out int? last);
-        return beginValid && endValid ? new FzfFieldRange(first, last) : null;
+        return beginValid && endValid && !RunsFromEndToStart(first, last) ? new FzfFieldRange(first, last) : null;
     }
+
+    // A range from a field counted from the end to one counted from the start, such as "-2..1", is invalid.
+    private static bool RunsFromEndToStart(int? begin, int? end) => begin is < 0 && end is > 0;
 
     private static bool TryParseBound(string text, out int? bound)
     {
@@ -95,13 +86,14 @@ internal static class FzfFieldExpressions
         return valid;
     }
 
+    // fzf reads 64-bit indexes: one past int's range names a field no record has, as int's limit does.
     private static bool TryParseIndex(string text, out int index)
     {
-        index = 0;
         string digits = text.StartsWith('-') ? text[1..] : text;
-        return digits.Length > 0
+        bool valid = long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long value)
             && digits.All(char.IsAsciiDigit)
-            && int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out index)
-            && index != 0;
+            && value != 0;
+        index = (int)Math.Clamp(value, -int.MaxValue, int.MaxValue);
+        return valid;
     }
 }

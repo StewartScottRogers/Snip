@@ -13,7 +13,7 @@ public sealed class FzfNthTextTests
     [DataRow("..", "..")]
     [DataRow("-1", "-1")]
     [DataRow("-1..", "-1")]
-    [DataRow("-1..3", "-1")]
+    [DataRow("-1..-2", "-1")]
     [DataRow("2..,..3,-2..-1", "2..,..3,-2..")]
     public void Of_Ranges_SpellsThemAsFzfDoes(string option, string expected) =>
         Assert.AreEqual(expected, FzfNthText.Of(FinderRun.OptionsOf("--nth=" + option).Nth));
