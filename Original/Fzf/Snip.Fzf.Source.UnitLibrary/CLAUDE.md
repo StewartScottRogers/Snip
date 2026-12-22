@@ -9,7 +9,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 ## Rules
 
 - Translated from fzf 0.76.0 (MIT, ADR-0003); the pinned fzf 0.76.0 decides behaviour (ADR-0002). References only
-  `Snip.Fzf.Options`, never another upstream (ADR-0004). Sources hand out records as `byte[]`; the finder turns them
+  `Snip.Fzf.Options` and `Snip.Fzf.Process`, never another upstream (ADR-0004). Sources hand out records as `byte[]`; the finder turns them
   into items (`Snip.Fzf.Session`'s `FzfItemStore.AppendChunk`), so `--ansi`, `--with-nth` and UTF-8 decoding are the
   items' concern, not a source's.
 - Each area keeps its own subfolder and namespace (`Snip.Fzf.Source.Reading`), so tasks in different areas never touch
@@ -39,3 +39,23 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   its CR on Windows. `FzfRecordSplitter` drops it after joining, so a record never depends on where reads broke.
 - The headless `FzfCandidateReader` in `Snip.Fzf.Filter` reads the whole input at once, is internal, and drops a CR
   on every system; it is not reused here.
+
+## Commands
+
+- `FzfCommandSource` runs one shell command at a time through `IFzfProcessRunner`: `Start` (`FZF_DEFAULT_COMMAND` or a
+  `start:reload`), `Reload`, `ReloadSync`. The finder awaits `RunAsync` for its whole life and cancels it to quit; it
+  passes a shell already resolved by `FzfShell.WithWindowsProgramPathAsync`. The source knows only its own commands: on
+  a reload the finder itself cancels a standard input or walker read still going.
+- `Updates` carries `FzfCandidateUpdate`s; the finder applies each as a whole. The first of each command has
+  `ReplacesItems`: it comes with the first chunk (`reload`), or with the end (`reload-sync`, `Start` under `--sync`, or
+  a command that printed nothing). `EndsCommand` is fzf's `EvtReadFin`; a cancelled command never sends it.
+- A new command cancels the running one and starts once it and its output reader have gone. Only the newest waiting
+  command runs. `FzfSourceCommand.TemporaryFiles` is disposed after the command, and also for one that never runs
+  (fzf leaves the files of a waiting command that a newer one replaces).
+- Measured with fzf 0.76.0 (2026-12-21, Linux under tmux, screens captured while the commands ran):
+  - `--sync` holds only the first command; a later plain `reload` still shows records as they arrive.
+  - The command's standard input and standard error are both the null device (`readlink /proc/self/fd/2`), so its error
+    text is never seen.
+  - A failing command keeps what it printed; with no items fzf shows `[Command failed: <command>]` (`FailedCommand`).
+  - For the finder: typing a query while a plain `reload` has printed nothing yet empties the list at once (`0/2`);
+    during a `reload-sync` the query filters the old items (`1/2`).
