@@ -32,3 +32,4 @@ Found by BL-382.
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 59c5e3f0 62a432c8.
