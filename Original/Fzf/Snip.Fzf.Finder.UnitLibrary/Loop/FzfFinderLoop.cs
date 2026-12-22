@@ -17,17 +17,12 @@ internal sealed class FzfFinderLoop(FzfFinderSession session)
         Task receiving = session.Search.ReceiveAsync(session.Rounds.ShowResultsAsync);
         Task running = RunUntilEndAsync(start, drawer, cancellationToken);
 
-        // Whatever ended it, the terminal is given back before a failure is thrown on.
+        // Whatever ended it, the terminal is given back and the parts stop before a failure is thrown on.
         await running.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        try
-        {
-            await session.Reader.StopAsync();
-            await session.Screen.EndAsync();
-        }
-        finally
-        {
-            await StopPartsAsync();
-        }
+        Task restoring = RestoreTerminalAsync();
+        await restoring.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await StopPartsAsync();
+        await restoring;
 
         await session.Search.StopAsync();
         await receiving;
@@ -40,6 +35,12 @@ internal sealed class FzfFinderLoop(FzfFinderSession session)
         }
 
         return exitCode;
+    }
+
+    private async Task RestoreTerminalAsync()
+    {
+        await session.Reader.StopAsync();
+        await session.Screen.EndAsync();
     }
 
     private async ValueTask StopPartsAsync()
