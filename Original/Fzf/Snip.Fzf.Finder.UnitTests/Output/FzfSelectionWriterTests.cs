@@ -50,6 +50,15 @@ public sealed class FzfSelectionWriterTests
         Assert.AreEqual("queued\nb\n", written);
     }
 
+    [TestMethod]
+    public async Task WriteAsync_AcceptNthTemplate_WritesTheFilledTemplate()
+    {
+        // The bytes fzf --filter prints for the same lines: each record's position, then its second field.
+        string written = await WriteAsync(FzfExitKind.Accepted, ["a:b:c", "d::f"], "--delimiter=:", "--with-nth={n} {1}", "--accept-nth={n}:{2}-{3}");
+
+        Assert.AreEqual("queued\n0:b-c\n1:-f\n", written);
+    }
+
     private static async Task<string> WriteAsync(FzfExitKind kind, string[] lines, params string[] arguments)
     {
         FzfOptions options = FinderRun.OptionsOf(arguments);

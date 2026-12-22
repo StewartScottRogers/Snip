@@ -26,7 +26,8 @@ internal static class FzfAiHelp
         - `--algo <v1|v2>`: fuzzy matching algorithm; `v2` (default) finds the best match, `v1` the first.
         - `-n`, `--nth <ranges>`: match only these fields. `--with-nth <ranges>`: show only these fields.
           `--accept-nth <ranges>`: print only these fields. `-d`, `--delimiter <str>`: field delimiter
-          (default: AWK-style whitespace). Template expressions such as `{1}x` are not yet ported.
+          (default: AWK-style whitespace). `--with-nth` and `--accept-nth` also take a template such as
+          `{n}: {1} - {3..}`: `{1}` is a field without its delimiter, `{n}` the line's position from 0.
         - `+s`, `--no-sort`: keep input order. `--tiebreak <length|chunk|pathname|begin|end|index,...>`.
         - `--tac`: reverse input order. `--tail <n>`: keep only the last n input lines.
         - `--header-lines <n>`: the first n lines are a header, not candidates.

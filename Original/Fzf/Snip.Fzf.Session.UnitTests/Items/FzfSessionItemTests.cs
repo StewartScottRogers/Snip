@@ -86,6 +86,19 @@ public sealed class FzfSessionItemTests
     }
 
     [TestMethod]
+    public void Create_Templates_ShowAndPrintTheFilledTemplates()
+    {
+        // fzf --ansi -f "^3:red!$" --with-nth="{n}:{1}!" --accept-nth="{2}/{n}" prints "x/3" for the fourth line.
+        FzfFilterSettings settings = new() { Ansi = true, WithNthTemplate = FzfFieldTemplate.Parse("{n}:{1}!"), AcceptNthTemplate = FzfFieldTemplate.Parse("{2}/{n}") };
+
+        FzfSessionItem item = FzfSessionItem.Create(3, Bytes(Red), settings);
+
+        Assert.AreEqual("3:red!", item.MatchText);
+        Assert.AreEqual("3:\x1b[31mred\x1b[0m!", item.ColoredText);
+        Assert.AreEqual("x/3", Text(item.Printed));
+    }
+
+    [TestMethod]
     public void Create_WithoutAnsi_MatchesTheCodesAsText()
     {
         // fzf -f 31 matches the line by its colour code.

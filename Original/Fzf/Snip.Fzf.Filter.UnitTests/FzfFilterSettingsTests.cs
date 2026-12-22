@@ -35,14 +35,18 @@ public sealed class FzfFilterSettingsTests
     }
 
     [TestMethod]
-    public void From_ATemplate_CountsAsNoFields()
+    public void From_ATemplate_IsCarriedOverInPlaceOfRanges()
     {
         FzfOptions options = FzfOptions.Default with { WithNth = new FzfFieldSelection("{1}", null), AcceptNth = new FzfFieldSelection("{2}", null) };
 
         FzfFilterSettings settings = FzfFilterSettings.From(options);
 
+        FzfFilterItem item = FzfFilterItem.Create(0, "a b"u8.ToArray(), settings);
+
         Assert.IsEmpty(settings.WithNth);
         Assert.IsEmpty(settings.AcceptNth);
+        Assert.AreEqual("a", item.MatchText);
+        CollectionAssert.AreEqual("b"u8.ToArray(), item.Printed);
     }
 
     [TestMethod]
@@ -52,6 +56,8 @@ public sealed class FzfFilterSettingsTests
 
         Assert.IsEmpty(settings.WithNth);
         Assert.IsEmpty(settings.AcceptNth);
+        Assert.IsNull(settings.WithNthTemplate);
+        Assert.IsNull(settings.AcceptNthTemplate);
         Assert.IsTrue(settings.Delimiter.IsAwk);
     }
 }

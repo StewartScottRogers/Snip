@@ -10,7 +10,7 @@ namespace Snip.Fzf.Session.Items;
 /// <param name="FilterItem">The item the ranking works on (<see cref="FzfRanking"/>, <see cref="FzfMatchOrder"/>).</param>
 /// <param name="OriginalText">The record as read, colour codes included: what <c>{}</c> stands for.</param>
 /// <param name="ColoredText">
-/// The shown text with its colour codes kept: the <c>--with-nth</c> fields joined (or the whole record), which the
+/// The shown text with its colour codes kept: the <c>--with-nth</c> fields joined or template filled (or the whole record), which the
 /// renderer parses into colour spans under <c>--ansi</c>. Without <c>--ansi</c> it is drawn as it is, codes and all.
 /// </param>
 public sealed record FzfSessionItem(FzfFilterItem FilterItem, string OriginalText, string ColoredText)
@@ -19,12 +19,12 @@ public sealed record FzfSessionItem(FzfFilterItem FilterItem, string OriginalTex
     public int Index => FilterItem.Index;
 
     /// <summary>
-    /// Gets the text the query is matched on and the list shows: the <c>--with-nth</c> fields joined, with trailing
+    /// Gets the text the query is matched on and the list shows: the <c>--with-nth</c> fields joined or template filled, with trailing
     /// white space trimmed, or the whole record; without colour codes under <c>--ansi</c>.
     /// </summary>
     public string MatchText => FilterItem.MatchText;
 
-    /// <summary>Gets the bytes printed when the item is accepted: the record (without colour codes under <c>--ansi</c>) or its <c>--accept-nth</c> fields.</summary>
+    /// <summary>Gets the bytes printed when the item is accepted: the record (without colour codes under <c>--ansi</c>) or its <c>--accept-nth</c> fields or filled template.</summary>
     public IReadOnlyList<byte> Printed => FilterItem.Printed;
 
     /// <summary>Gets a value indicating whether the shown text spans several lines, as a <c>--read0</c> record with a newline does.</summary>
@@ -41,13 +41,13 @@ public sealed record FzfSessionItem(FzfFilterItem FilterItem, string OriginalTex
         ArgumentNullException.ThrowIfNull(settings);
         FzfFilterItem filterItem = FzfFilterItem.Create(index, record, settings);
         string originalText = Encoding.UTF8.GetString(record);
-        if (settings.WithNth.Count == 0)
+        if (settings.WithNth.Count == 0 && settings.WithNthTemplate is null)
         {
             return new FzfSessionItem(filterItem, originalText, originalText);
         }
 
         // The filter item already holds fzf's trimmed --with-nth match text; the colour codes stay for drawing.
-        string coloredText = FzfFilterItem.Create(index, record, settings with { Ansi = false, AcceptNth = [] }).MatchText;
+        string coloredText = FzfFilterItem.Create(index, record, settings with { Ansi = false, AcceptNth = [], AcceptNthTemplate = null }).MatchText;
         return new FzfSessionItem(filterItem, originalText, coloredText);
     }
 }

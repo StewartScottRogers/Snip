@@ -32,8 +32,9 @@ fields.
   is printed as the bytes read unless `--ansi` or `--accept-nth` changes it.
 - **Fields:** `--with-nth` matches on its fields joined as they are, keeping the last delimiter
   (`foo:bar` with `-d : --with-nth=1` matches `foo:$`); `--accept-nth` joins its fields the same way and
-  then drops the delimiter (or, with AWK fields, the blanks) the result ends with. Templates such as
-  `{1}` are not ranges and are left to the wiring task.
+  then drops the delimiter (or, with AWK fields, the blanks) the result ends with. A template
+  such as `{1}: {n}` is an `FzfFieldTemplate` (BL-163), filled in the same two places: each placeholder
+  loses its own last delimiter, and `{n}` counts every record read, header lines included.
 - **ANSI:** `--ansi` strips CSI, charset, OSC and two-character escapes, shift out/in and backspaced
   characters with one .NET regular expression (not the source generator, whose generated members the
   coverage gate would count), after `--with-nth` has chosen its fields from the raw line.

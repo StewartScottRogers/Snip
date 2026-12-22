@@ -58,7 +58,7 @@ BL-382 land that is history, `execute`, `become`, `reload`, the preview, `change
 
 ## Not here yet
 
-- The `--raw` list (BL-382), templates in `--with-nth` and `--accept-nth` (BL-163), a query cut at 1,000 runes (BL-413), and
+- The `--raw` list (BL-382), a query cut at 1,000 runes (BL-413), and
   the percentage a long search shows.
 
 ## Tests

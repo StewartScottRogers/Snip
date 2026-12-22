@@ -12,16 +12,10 @@ namespace Snip.Fzf;
 /// </summary>
 internal static class FzfFilterMode
 {
-    /// <summary>
-    /// Tells whether the options ask for what this mode does: a filter query, and
-    /// <c>--with-nth</c>/<c>--accept-nth</c> given (if at all) as field ranges, not templates.
-    /// </summary>
+    /// <summary>Tells whether the options ask for what this mode does: a filter query.</summary>
     /// <param name="options">The parsed options.</param>
     /// <returns><see langword="true"/> when <see cref="RunAsync"/> can answer them.</returns>
-    public static bool Handles(FzfOptions options) =>
-        options.Filter is not null
-        && IsRangesOrAbsent(options.WithNth)
-        && IsRangesOrAbsent(options.AcceptNth);
+    public static bool Handles(FzfOptions options) => options.Filter is not null;
 
     /// <summary>Runs the filter: reads standard input whole, ranks it and writes the matches to standard output.</summary>
     /// <param name="options">Options <see cref="Handles"/> accepts.</param>
@@ -39,6 +33,4 @@ internal static class FzfFilterMode
         await invocation.Output.FlushAsync(invocation.Cancellation).ConfigureAwait(false);
         return exitCode;
     }
-
-    private static bool IsRangesOrAbsent(FzfFieldSelection? selection) => selection is null || selection.Ranges is not null;
 }

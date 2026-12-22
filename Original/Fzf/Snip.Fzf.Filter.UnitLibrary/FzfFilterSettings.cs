@@ -33,19 +33,25 @@ public sealed record FzfFilterSettings
     /// <summary>Gets the number of last candidates kept (<c>--tail</c>), or <see langword="null"/> to keep every one.</summary>
     public int? Tail { get; init; }
 
-    /// <summary>Gets the fields each candidate is matched on (<c>--with-nth</c>); empty to match the whole line.</summary>
+    /// <summary>Gets the fields each candidate is matched on (<c>--with-nth</c>); empty to match the whole line, or when <see cref="WithNthTemplate"/> is given.</summary>
     public IReadOnlyList<FzfFieldRange> WithNth { get; init; } = [];
 
-    /// <summary>Gets the fields printed for each match (<c>--accept-nth</c>); empty to print the whole line.</summary>
+    /// <summary>Gets the template each candidate is matched on (<c>--with-nth</c>), used instead of <see cref="WithNth"/>; <see langword="null"/> when the option is absent or holds ranges.</summary>
+    public FzfFieldTemplate? WithNthTemplate { get; init; }
+
+    /// <summary>Gets the fields printed for each match (<c>--accept-nth</c>); empty to print the whole line, or when <see cref="AcceptNthTemplate"/> is given.</summary>
     public IReadOnlyList<FzfFieldRange> AcceptNth { get; init; } = [];
 
-    /// <summary>Gets the field delimiter of <see cref="WithNth"/> and <see cref="AcceptNth"/> (<c>--delimiter</c>).</summary>
+    /// <summary>Gets the template printed for each match (<c>--accept-nth</c>), used instead of <see cref="AcceptNth"/>; <see langword="null"/> when the option is absent or holds ranges.</summary>
+    public FzfFieldTemplate? AcceptNthTemplate { get; init; }
+
+    /// <summary>Gets the field delimiter of the <c>--with-nth</c> and <c>--accept-nth</c> fields (<c>--delimiter</c>).</summary>
     public FzfFieldDelimiter Delimiter { get; init; } = FzfFieldDelimiter.Awk;
 
     /// <summary>Gets a value indicating whether ANSI colour codes are removed before matching and printing (<c>--ansi</c>).</summary>
     public bool Ansi { get; init; }
 
-    /// <summary>The settings fzf's options give. A <c>--with-nth</c> or <c>--accept-nth</c> template counts as not given.</summary>
+    /// <summary>The settings fzf's options give, <c>--with-nth</c> and <c>--accept-nth</c> each as ranges or a template.</summary>
     /// <param name="options">The parsed options.</param>
     /// <returns>The settings.</returns>
     public static FzfFilterSettings From(FzfOptions options)
@@ -62,7 +68,9 @@ public sealed record FzfFilterSettings
             HeaderLines = options.HeaderLines,
             Tail = options.Tail,
             WithNth = options.WithNth?.Ranges ?? [],
+            WithNthTemplate = FzfFieldTemplate.FromSelection(options.WithNth),
             AcceptNth = options.AcceptNth?.Ranges ?? [],
+            AcceptNthTemplate = FzfFieldTemplate.FromSelection(options.AcceptNth),
             Delimiter = FzfFieldDelimiter.FromOption(options.Delimiter),
             Ansi = options.Ansi,
         };

@@ -33,8 +33,11 @@ public static class FzfFilter
         using MemoryStream buffer = new();
         await input.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<byte[]> records = FzfCandidateReader.Split(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), settings.Read0);
-        List<FzfFilterItem> items = [.. FzfCandidateReader.SelectCandidates(records, settings.HeaderLines, settings.Tail, query.IsEmpty)
-            .Select((record, index) => FzfFilterItem.Create(index, record, settings))];
+        IReadOnlyList<byte[]> candidates = FzfCandidateReader.SelectCandidates(records, settings.HeaderLines, settings.Tail, query.IsEmpty);
+
+        // The candidates are the last records read, so the count skipped before them gives each its position among all records.
+        int skipped = records.Count - candidates.Count;
+        List<FzfFilterItem> items = [.. candidates.Select((record, offset) => FzfFilterItem.Create(skipped + offset, record, settings))];
         IReadOnlyList<FzfFilterItem> matches = FzfMatchOrder.Select(items, query, settings);
         byte terminator = settings.Print0 ? (byte)0 : (byte)'\n';
         using MemoryStream printed = new();

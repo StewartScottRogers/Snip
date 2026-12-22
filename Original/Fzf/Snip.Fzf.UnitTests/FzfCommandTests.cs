@@ -74,6 +74,9 @@ public sealed class FzfCommandTests
     [DataRow("-f,m,-n,2,-d,/", "src/main.rs\ndocs/readme.md\n", 0)]
     [DataRow("-f,main,--with-nth=2..,-d,/", "src/main.rs\n", 0)]
     [DataRow("-f,main,--accept-nth=1,-d,/", "Main.go\nsrc\n", 0)]
+    [DataRow("-f,main,--accept-nth={1}x,-d,/", "Main.gox\nsrcx\n", 0)]
+    [DataRow("-f,main,--accept-nth={n}:{-1},-d,/", "4:Main.go\n0:main.rs\n", 0)]
+    [DataRow("-f,main,--with-nth={1}x,-d,/", "Main.go\n", 0)]
     [DataRow("-f,main,--header-lines=1", "Main.go\n", 0)]
     [DataRow("-f,main,--tail=1", "Main.go\n", 0)]
     [DataRow("-f,main,--literal,--tac,--ansi", "Main.go\nsrc/main.rs\n", 0)]
@@ -237,12 +240,11 @@ public sealed class FzfCommandTests
         StringAssert.Contains(new FzfCommand().AiHelp, "`--bash`, `--zsh`, `--fish`, `--nushell`: print fzf's");
 
     [TestMethod]
-    [DataRow("")]
-    [DataRow("-f,x,--with-nth={1}x")]
-    [DataRow("-f,x,--accept-nth={1}x")]
-    public void Run_ModeNotYetPorted_ReportsNotYetPorted(string arguments)
+    [DataRow("--with-nth={1}x")]
+    [DataRow]
+    public void Run_InteractiveFinder_ReportsNotYetPorted(params string[] arguments)
     {
-        (int exitCode, string output, string error) = Run(Candidates, arguments.Split(',', StringSplitOptions.RemoveEmptyEntries));
+        (int exitCode, string output, string error) = Run(Candidates, arguments);
 
         Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
         Assert.AreEqual(string.Empty, output);

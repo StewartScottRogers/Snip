@@ -10,6 +10,10 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `FzfFilter.RunAsync` reads every candidate, prints the ranked matches and returns 0 or 1. Parse its query with
   `FzfQuerySettings.WithPositions` on: fzf ranks by where the best match begins.
 - Rank points live in `FzfRanking`, match order in `FzfMatchOrder`, input splitting in `FzfCandidateReader`.
+- `FzfFieldTemplate` is a `--with-nth`/`--accept-nth` template (fzf's `nthTransformer`); `FzfFilterItem.Create` is the one
+  place that applies it, for the filter and the finder. `FzfFilterSettings.From` maps the options, ranges or
+  template, for both. `{n}` is the item's index, which
+  counts every record read, header lines and those `--tail` drops included.
 - `--with-nth` match text drops the white space the joined fields end with, except what a background colour covers
   under `--ansi` (`FzfAnsiCodes.StripAndTrimEnd`, `FzfSgrBackground`). An empty query with `--tail` skips the header
   count from the first record kept (`FzfCandidateReader.SelectCandidates`).

@@ -81,6 +81,10 @@ public sealed class FzfDifferentialTests
     [DataRow("m", "-n", "2")]
     [DataRow("main", "--with-nth=2..")]
     [DataRow("main", "--accept-nth=1")]
+    [DataRow("main", "--accept-nth={1}x")]
+    [DataRow("main", "--accept-nth={n}: {-1} <{2..}> \\{{1}} {q}{0}")]
+    [DataRow("main", "--with-nth={1}x")]
+    [DataRow("^0:main.rs$", "--with-nth={n}:{2}")]
     public async Task Fields_SplitEachLineOnTheDelimiter_MatchesFzf(string query, params string[] options) =>
         await AssertMatchesFzfAsync(["-f", query, .. options, "-d", "/"]);
 
