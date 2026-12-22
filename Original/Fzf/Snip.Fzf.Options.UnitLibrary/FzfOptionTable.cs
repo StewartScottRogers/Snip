@@ -14,7 +14,7 @@ internal static class FzfOptionTable
         "no-color", "bold", "no-bold", "black", "no-black", "highlight-line", "no-highlight-line", "cycle", "no-cycle", "multi-line", "no-multi-line",
         "raw", "no-raw", "track", "no-track", "keep-right", "no-keep-right", "hscroll", "no-hscroll", "no-scrollbar", "no-input",
         "no-spinner", "no-separator", "filepath-word", "no-filepath-word", "header-first", "no-header-first", "no-height",
-        "no-mouse", "no-header", "no-preview", "no-border", "no-info", "no-wrap", "no-gap", "unicode", "no-unicode",
+        "no-mouse", "no-header", "no-preview", "no-border", "no-info", "no-wrap", "wrap-word", "no-wrap-word", "no-gap", "no-gap-line", "unicode", "no-unicode",
         "reverse", "no-reverse", "inline-info", "no-inline-info", "no-tmux", "no-popup", "no-footer", "no-preview-border",
         "no-list-border", "no-input-border", "no-header-border", "no-footer-border", "no-header-lines-border", "no-padding",
         "no-margin", "no-history", "no-listen", "clear", "no-clear", "no-id-nth",
