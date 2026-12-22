@@ -1,5 +1,5 @@
 ---
-id: BL-551
+id: BL-554
 title: Port bat's builtin pager (--pager=builtin) at a terminal for snip view
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-551 — Port bat's builtin pager (--pager=builtin) at a terminal for snip view
+# BL-554 — Port bat's builtin pager (--pager=builtin) at a terminal for snip view
 
 ## Goal
 

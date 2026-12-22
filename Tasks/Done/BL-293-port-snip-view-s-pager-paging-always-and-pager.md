@@ -29,7 +29,7 @@ BL-111 (ADR-0134) answers --paging=always with "not yet ported" (BatSettings.Ref
 
 - Found in BL-292: bat pages --help even when piped (App::display_help, use_pager). Without less on PATH it writes "\e[33m[bat warning]\e[0m: Pager 'less' not found, outputting to stdout instead" to stderr; --paging=never or -P does not. snip view writes no warning, so BatDifferentialTests compares the coloured help with --paging=never.
 - Touches widened (no other task in Doing names these): the options say whether `-p` came after `--paging`, the real pager start needs a differential test, and the decision and measurements need an ADR and Bat.md.
-- Plan and measurements: ADR-0197 and Bat.md, "The pager". Follow-ups: BL-551 (builtin pager at a terminal), BL-552 (bat at a terminal), BL-553 (NO_COLOR and the message prefixes).
+- Plan and measurements: ADR-0197 and Bat.md, "The pager". Follow-ups: BL-554 (builtin pager at a terminal), BL-555 (bat at a terminal), BL-556 (NO_COLOR and the message prefixes).
 
 ## Log
 

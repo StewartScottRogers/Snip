@@ -1,5 +1,5 @@
 ---
-id: BL-553
+id: BL-556
 title: Leave snip view's [bat error] and [bat warning] uncoloured when NO_COLOR is set
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-553 — Leave snip view's [bat error] and [bat warning] uncoloured when NO_COLOR is set
+# BL-556 — Leave snip view's [bat error] and [bat warning] uncoloured when NO_COLOR is set
 
 ## Goal
 

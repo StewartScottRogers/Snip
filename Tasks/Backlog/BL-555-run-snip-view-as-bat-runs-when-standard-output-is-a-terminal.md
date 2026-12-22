@@ -1,5 +1,5 @@
 ---
-id: BL-552
+id: BL-555
 title: Run snip view as bat runs when standard output is a terminal: automatic paging, colour and decorations
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-552 — Run snip view as bat runs when standard output is a terminal: automatic paging, colour and decorations
+# BL-555 — Run snip view as bat runs when standard output is a terminal: automatic paging, colour and decorations
 
 ## Goal
 
