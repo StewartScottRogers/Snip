@@ -52,6 +52,24 @@ public sealed class RipgrepRunTests : IDisposable
     }
 
     [TestMethod]
+    [DataRow("${1}x|$1x|${}|${a b}|$9|$$1|${ 1}|$-", "(\\w+) (\\w+)", "", "onex||${}|${a b}||$1|${ 1}|$-\n")]
+    [DataRow("$2 $1", "(\\w+) (\\w+)", "", "two one\n")]
+    [DataRow("$2-$w-$1", "(\\w+) (?P<w>\\w+)", "", "two-two-one\n")]
+    [DataRow("$2-$w-$1", "(?P<w>\\w+) (\\w+)", "-P", "two-one-one\n")]
+    [DataRow("$first", "(?P<first>o)", "--no-unicode", "one two\n")]
+    [DataRow("$w-$2-$9", "(o)(?P<w>n)", "--json", "\"replacement\":{\"text\":\"n-n-\"}")]
+    [DataRow("$w-$1-$9", "(o)(?<w>n)", "--json -P", "\"replacement\":{\"text\":\"n-o-\"}")]
+    public void Run_ReplaceWithGroups_PrintsWhatRgPrints(string template, string pattern, string options, string expected)
+    {
+        fixture.Write("words.txt", "one two\n");
+
+        RunResult result = fixture.Run([.. options.Split(' ', StringSplitOptions.RemoveEmptyEntries), "-r", template, pattern, "words.txt"]);
+
+        Assert.AreEqual(0, result.ExitCode, result.Error);
+        Assert.AreEqual(expected, options.StartsWith("--json", StringComparison.Ordinal) && result.Output.Contains(expected, StringComparison.Ordinal) ? expected : result.Output);
+    }
+
+    [TestMethod]
     [DataRow("-l hello --sort path", "docs/readme.md\nsrc/main.rs\nsrc/sub/deep.txt\n")]
     [DataRow("--files-without-match hello --sort path docs bin.dat", "bin.dat\n")]
     [DataRow("-c --include-zero hello --sort path docs src", "docs/readme.md:1\nsrc/main.rs:1\nsrc/sub/deep.txt:1\n")]

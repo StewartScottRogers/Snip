@@ -52,7 +52,8 @@ internal static class RipgrepAiHelp
         - `-n`, `--line-number`; `--column`; `-b`, `--byte-offset`; `-H`, `--with-filename`; `-I`, `--no-filename`; `--heading`.
         - `-A`, `-B`, `-C <n>`: lines after, before or around each match; `--passthru` prints every line.
         - `-o`, `--only-matching`; `--vimgrep`; `--trim`; `-M`, `--max-columns <n>`; `--max-columns-preview`.
-        - `-r`, `--replace <text>`: print each match as this text; `$0` is the match and `$$` a dollar sign.
+        - `-r`, `--replace <text>`: print each match as this text; `$0` is the match, `$1`, `$name` and
+          `${name}` a capture group (empty when there is none) and `$$` a dollar sign.
         - `-c`, `--count`; `--count-matches`; `--include-zero`; `-l`, `--files-with-matches`; `--files-without-match`.
         - `--files`: list the files that would be searched, and search nothing.
         - `--json`: one JSON message per line. `binary_offset` is always null.
@@ -62,7 +63,7 @@ internal static class RipgrepAiHelp
         - `-h`, `--help`, `-V`, `--version`, `--generate <kind>`: rg's own texts, which name options not ported here.
 
         Not yet ported, refused with exit code 2 and "not yet ported from ripgrep": `-U`/`--multiline`,
-        `--null-data`, `-r` with `$1` or a named group, `--color always`, `-p`/`--pretty`, `--colors`,
+        `--null-data`, `--color always`, `-p`/`--pretty`, `--colors`,
         `--hyperlink-format`, `--hostname-bin`, `--regex-size-limit`, `--debug` and `--trace`. Output is
         never coloured. `--dfa-size-limit`, `--mmap` and `--line-buffered` are accepted and change no results.
 

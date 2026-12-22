@@ -38,7 +38,8 @@ public sealed class RipgrepMatcher
         RefuseLiteralNewline(joined, options);
         string expression = options.Pcre2 ? CheckPcre2(joined) : TranslateRust(joined);
         bool dotAll = options.Multiline && options.MultilineDotAll;
-        string rewritten = new ExpressionRewriter(options.LineTerminator, dotAll, options.NoUnicode).Rewrite(Wrap(expression, options));
+        string numbered = CaptureGroups.NumberInOpeningOrder(expression);
+        string rewritten = new ExpressionRewriter(options.LineTerminator, dotAll, options.NoUnicode).Rewrite(Wrap(numbered, options));
         return new RipgrepMatcher(new Regex(rewritten, RegexOptionsFor(options, dotAll)), options.InvertMatch);
     }
 
@@ -48,6 +49,14 @@ public sealed class RipgrepMatcher
     {
         ArgumentNullException.ThrowIfNull(text);
         return regex is null ? [] : regex.Matches(text).Select(match => new MatchSpan(match.Index, match.Length)).ToList();
+    }
+
+    /// <summary>Every match in <paramref name="text"/> with its capture groups, leftmost first; none when there are no patterns.</summary>
+    /// <param name="text">A line without its terminator, or under <c>-U</c> the whole text.</param>
+    public IReadOnlyList<CapturedMatch> FindCaptures(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return regex is null ? [] : regex.Matches(text).Select(match => new CapturedMatch(match)).ToList();
     }
 
     /// <summary>Whether ripgrep prints <paramref name="line"/>: it matches, or under <c>-v</c> it does not.</summary>
@@ -84,16 +93,17 @@ public sealed class RipgrepMatcher
 
     private static string CheckPcre2(string joined)
     {
+        string translated = CaptureGroups.TranslatePythonNames(joined);
         try
         {
-            _ = new Regex(joined);
+            _ = new Regex(translated);
         }
         catch (RegexParseException exception)
         {
             throw new RipgrepPatternException(Pcre2ErrorText.Describe(joined, exception));
         }
 
-        return joined;
+        return translated;
     }
 
     private static string TranslateRust(string joined)

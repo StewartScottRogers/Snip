@@ -20,7 +20,6 @@ internal static class RipgrepUnportedOptions
         (settings => settings.Multiline, "--multiline (-U)"),
         (settings => settings.NullData, "--null-data"),
         (settings => settings.RegexSizeLimit is not null, "--regex-size-limit"),
-        (settings => settings.Replace is string template && !ReplacementTemplate.IsSupported(template), "--replace (-r) with a capture group other than $0"),
     ];
 
     /// <summary>Refuses the first option that is not ported.</summary>

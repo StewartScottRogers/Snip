@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Snip.Ripgrep.Matcher;
 
@@ -17,9 +19,6 @@ internal sealed class ExpressionRewriter
     /// </summary>
     private const string AsciiLetterPartners = "(?-i:[\\u017F\\u212A])";
     private const string Word = "[a-zA-Z0-9_]";
-
-    /// <summary>The ASCII letters .NET's <c>-i</c> also matches against a non-ASCII character.</summary>
-    private static readonly HashSet<string> FoldsIntoNonAscii = new(StringComparer.Ordinal) { "k", "K", "s", "S" };
 
     private static readonly Dictionary<string, string> AsciiOutsideClass = new(StringComparer.Ordinal)
     {
@@ -46,6 +45,18 @@ internal sealed class ExpressionRewriter
         ["\\D"] = "\\x00-\\x2F\\x3A-\\uFFFF",
         ["\\S"] = "\\x00-\\x08\\x0E-\\x1F\\x21-\\uFFFF",
     };
+
+    /// <summary>
+    /// What is no literal although it holds letters: how a group opens, with its name, flags or condition, a comment, and
+    /// the escapes that take a name or a control character.
+    /// </summary>
+    private static readonly Regex Syntax = new(
+        @"\G(?:\(\?(?:\#[^)]*\)|\(\w+\)|[<'](?![=!])[^>']*[>']|[A-Za-z-]*[:)])|\\[pP]\{[^}]*\}|\\k[<'{][^>'}]*[>'}]|\\c.)",
+        RegexOptions.CultureInvariant);
+
+    /// <summary>A character written as its code: <c>\u</c> and four digits, or <c>\x</c> and two.</summary>
+    private static readonly Regex CodePoint = new(@"\G\\(?:u(?<digits>[0-9A-Fa-f]{4})|x(?<digits>[0-9A-Fa-f]{2}))", RegexOptions.CultureInvariant);
+
     private readonly string lineStart;
     private readonly string lineEnd;
     private readonly string dot;
@@ -84,8 +95,23 @@ internal sealed class ExpressionRewriter
 
     private int RewriteOutsideClass(string expression, int index, StringBuilder output)
     {
+        Match syntax = Syntax.Match(expression, index);
+        if (syntax.Success)
+        {
+            output.Append(syntax.Value);
+            return index + syntax.Length;
+        }
+
+        Match codePoint = CodePoint.Match(expression, index);
+        if (codePoint.Success)
+        {
+            output.Append(KeepCase(codePoint.Value, (char)int.Parse(codePoint.Groups["digits"].ValueSpan, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture)));
+            return index + codePoint.Length;
+        }
+
         string token = ReadToken(expression, index);
-        output.Append(KeepCase(token.Length == 2 ? Replace(token, AsciiOutsideClass) : RewriteCharacter(token[0])));
+        string atom = token.Length == 2 ? Replace(token, AsciiOutsideClass) : RewriteCharacter(token[0]);
+        output.Append(KeepCase(atom, token.Length == 2 && char.IsAscii(token[1]) ? '\\' : token[^1]));
         return index + token.Length;
     }
 
@@ -93,12 +119,22 @@ internal sealed class ExpressionRewriter
     /// Under <c>--no-unicode</c>, a non-ASCII character (or its escape) wrapped so <c>-i</c> does not fold it, and an
     /// ASCII <c>k</c> or <c>s</c> held to ASCII input, since <c>-i</c> would fold in the Kelvin sign or the long s.
     /// </summary>
-    private string KeepCase(string atom) => !ascii ? atom : atom switch
+    /// <param name="atom">The atom as written.</param>
+    /// <param name="character">The character it matches; a backslash for an escape that names no one letter.</param>
+    private string KeepCase(string atom, char character)
     {
-        _ when FoldsIntoNonAscii.Contains(atom) => $"(?:(?!{AsciiLetterPartners}){atom})",
-        _ when !char.IsAscii(atom[^1]) => "(?-i:" + atom + ")",
-        _ => atom,
-    };
+        if (!ascii)
+        {
+            return atom;
+        }
+
+        if (!char.IsAscii(character))
+        {
+            return "(?-i:" + atom + ")";
+        }
+
+        return "kKsS".Contains(character, StringComparison.Ordinal) ? $"(?:(?!{AsciiLetterPartners}){atom})" : atom;
+    }
 
     private string RewriteCharacter(char character) => character switch
     {

@@ -22,12 +22,13 @@ internal static class Pcre2ErrorText
 
     /// <summary>ripgrep's whole error text, ending in a line feed.</summary>
     /// <param name="joined">The joined pattern, each pattern wrapped as <c>(?:...)</c> and joined with <c>|</c>.</param>
-    /// <param name="exception">What .NET raised for <paramref name="joined"/>.</param>
+    /// <param name="exception">What .NET raised for <paramref name="joined"/> after <see cref="CaptureGroups.TranslatePythonNames"/>.</param>
     public static string Describe(string joined, RegexParseException exception)
     {
+        int raisedAt = CaptureGroups.OffsetBeforeTranslation(joined, exception.Offset);
         (string reason, int offset) = Reasons.TryGetValue(exception.Error, out (string Reason, bool AtEnd) mapped)
-            ? (mapped.Reason, mapped.AtEnd ? joined.Length : exception.Offset - 1)
-            : (exception.Message, exception.Offset);
+            ? (mapped.Reason, mapped.AtEnd ? joined.Length : raisedAt - 1)
+            : (exception.Message, raisedAt);
         return $"rg: PCRE2: error compiling pattern at offset {offset}: {reason}\n";
     }
 }

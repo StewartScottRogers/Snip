@@ -115,14 +115,14 @@ internal sealed class LineCollector(
         int length = line.AsSpan().TrimEnd((byte)'\n').Length;
         string text = Encoding.UTF8.GetString(line, 0, length);
         int[] offsets = ByteOffsets.Map(line.AsSpan(0, length), text.Length);
-        List<PrintedMatch> matches = [];
-        foreach (Matcher.MatchSpan match in matcher.FindMatches(text))
-        {
-            int start = offsets[match.Index];
-            int end = offsets[match.Index + match.Length];
-            matches.Add(new PrintedMatch(start, end, template?.Expand(line.AsSpan(start, end - start))));
-        }
+        return template is null
+            ? [.. matcher.FindMatches(text).Select(match => ToPrinted(match, null))]
+            : [.. matcher.FindCaptures(text).Select(match => ToPrinted(match.Span, template.Expand(name => ReadGroup(match, name))))];
 
-        return matches;
+        PrintedMatch ToPrinted(Matcher.MatchSpan match, byte[]? replacement) =>
+            new(offsets[match.Index], offsets[match.Index + match.Length], replacement);
+
+        byte[] ReadGroup(CapturedMatch match, string name) =>
+            match.FindGroup(name) is Matcher.MatchSpan group ? line[offsets[group.Index]..offsets[group.Index + group.Length]] : [];
     }
 }

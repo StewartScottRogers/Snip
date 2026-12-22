@@ -39,6 +39,26 @@ public sealed class ExpressionRewriterTests
     }
 
     [TestMethod]
+    [DataRow("(?<ks>a)\\k<ks>")]
+    [DataRow("(?'ks'a)")]
+    [DataRow("(?s)a(?s-i:b)(?:c)")]
+    [DataRow("(?(ks)a|b)")]
+    [DataRow("(?#ks)a")]
+    [DataRow("\\p{Lsk}\\P{Ks}")]
+    [DataRow("\\cK")]
+    [DataRow("(?=a)(?<!b)(?>c)")]
+    public void Rewrite_AsciiLettersThatAreNoLiterals_AreKept(string expression) =>
+        Assert.AreEqual(expression, new ExpressionRewriter(LineTerminator.LineFeed, dotAll: false, ascii: true).Rewrite(expression));
+
+    [TestMethod]
+    [DataRow("\\u006B", "(?:(?!(?-i:[\\u017F\\u212A]))\\u006B)")]
+    [DataRow("\\x53", "(?:(?!(?-i:[\\u017F\\u212A]))\\x53)")]
+    [DataRow("\\u00E9", "(?-i:\\u00E9)")]
+    [DataRow("\\u0061", "\\u0061")]
+    public void Rewrite_AsciiCodePointEscape_IsHeldAsItsCharacterIs(string expression, string expected) =>
+        Assert.AreEqual(expected, new ExpressionRewriter(LineTerminator.LineFeed, dotAll: false, ascii: true).Rewrite(expression));
+
+    [TestMethod]
     public void Rewrite_UnicodeLineFeed_LeavesExpressionAlone()
     {
         ExpressionRewriter rewriter = new(LineTerminator.LineFeed, dotAll: false, ascii: false);
