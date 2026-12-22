@@ -32,3 +32,4 @@ Left out of BL-185 for size (ADR-0114). Upstream: `pkg/output/record_writer_ppri
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 1ee7abdc 477acac3 960668a0.
