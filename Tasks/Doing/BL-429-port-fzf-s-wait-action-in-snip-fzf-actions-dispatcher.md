@@ -33,3 +33,4 @@ Found by BL-375.
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 4eef922b 6dfbdc1d 0f01df1d.
