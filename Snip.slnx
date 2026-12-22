@@ -48,6 +48,9 @@
   <Folder Name="/Conformance/Bat/">
     <Project Path="Conformance/Bat/Snip.Conformance.Bat.IntegrationTests/Snip.Conformance.Bat.IntegrationTests.csproj" />
   </Folder>
+  <Folder Name="/Conformance/Csvkit/">
+    <Project Path="Conformance/Csvkit/Snip.Conformance.Csvkit.IntegrationTests/Snip.Conformance.Csvkit.IntegrationTests.csproj" />
+  </Folder>
   <Folder Name="/Conformance/Duff/">
     <Project Path="Conformance/Duff/Snip.Conformance.Duff.IntegrationTests/Snip.Conformance.Duff.IntegrationTests.csproj" />
   </Folder>
