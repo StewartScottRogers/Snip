@@ -1,5 +1,5 @@
 ---
-id: BL-517
+id: BL-528
 title: Compute the Miller DSL's skewness as mlr does, to the last digit
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-517 — Compute the Miller DSL's skewness as mlr does, to the last digit
+# BL-528 — Compute the Miller DSL's skewness as mlr does, to the last digit
 
 ## Goal
 

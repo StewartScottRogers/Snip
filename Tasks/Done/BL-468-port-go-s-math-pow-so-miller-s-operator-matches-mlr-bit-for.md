@@ -40,7 +40,7 @@ BL-247 covers Go's trigonometric, hyperbolic and cbrt functions but not pow. Go 
 - mlr's assembly log does not normalize a subnormal, so `1e-310**0.3` is 4.1e-93, not the true 1e-93; snip gives the same.
 - `touches` widened by GoLog.cs and GoExp.cs: only their doc comments change, which listed callers and accepted arguments. No task in Doing named them.
 - Measured: 60,000 random pairs (fractional, negative, whole, huge and subnormal operands) print the same through the pinned mlr and snip data.
-- The DSL's skewness still calls `Math.Pow` and differs from mlr: BL-517.
+- The DSL's skewness still calls `Math.Pow` and differs from mlr: BL-528.
 
 ## Log
 
