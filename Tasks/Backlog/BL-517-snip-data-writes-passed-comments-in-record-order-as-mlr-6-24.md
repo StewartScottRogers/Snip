@@ -1,5 +1,5 @@
 ---
-id: BL-516
+id: BL-517
 title: snip data writes passed comments in record order as mlr 6.24.0 does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-516 — snip data writes passed comments in record order as mlr 6.24.0 does
+# BL-517 — snip data writes passed comments in record order as mlr 6.24.0 does
 
 ## Goal
 

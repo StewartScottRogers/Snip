@@ -30,7 +30,7 @@ Follow-up from BL-181, which ported the CSV reader as a hand translation of Go's
 - `touches` widened by the option's wiring (`MillerFormatSettings.cs` and its tests, `MillerAiHelp.cs`, the test helper `MillerFlagFormats.cs`): without it `snip data` accepted the flag and ignored it. No other task in Doing named them.
 - Measured with mlr 6.24.0: white space is Go's `unicode.IsSpace` (U+001C-U+001F, U+180E and U+200B stay), which `char.IsWhiteSpace` matches; trimming comes before the quote check; an error's column counts the trimmed bytes; a space or tab separator is itself trimmed; CSV-lite and TSV ignore the flag.
 - Miller checks for a comment again on the first parsed field (`maybeConsumeComment` in `record_reader_csv.go`), so an indented `#c` under this flag, and a quoted `"#c"` without it, is a comment: skipped, or passed without its line feed; a passed one with several fields ends in `Internal coding error detected at file record_reader_csv.go line 420`. Such a record is not counted as a row. The reader now does the same.
-- Not matched here: where a passed comment lands among the records, which already differed for every format, and the batch mlr loses on that internal error. Filed as BL-516.
+- Not matched here: where a passed comment lands among the records, which already differed for every format, and the batch mlr loses on that internal error. Filed as BL-517.
 
 ## Log
 
