@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Parsing/Expressions, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Parsing/Expressions]
+touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Parsing/Expressions, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Parsing/Expressions, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/SqlDeepStack.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Parsing/Select, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Parsing/Statements/SqlStatementParser.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Session/SqlSession.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Select/SqlSelectExecutor.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/CLAUDE.md, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Session, Documentation/Planning/Decisions/ADR-0177-csvkit-sql-counts-expression-depth-as-sqlite-and-parses-and-runs-on-a-deep-stack.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-21
 completed:
@@ -22,13 +22,17 @@ Found by BL-324. `SqlExpressionParser` and the evaluator recurse once per level 
 
 ## Acceptance criteria
 
-- [ ] Unit tests pin the message for an expression past the limit, observed from the sqlite3 3.50.4 shell, for parentheses, prefix operators, a left-to-right operator chain, nested calls and nested subqueries.
-- [ ] A unit test runs an expression at the limit on a thread with a 1 MB stack, parsed and evaluated.
-- [ ] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
+- [x] Unit tests pin the message for an expression past the limit, observed from the sqlite3 3.50.4 shell, for parentheses, prefix operators, a left-to-right operator chain, nested calls and nested subqueries.
+- [x] A unit test runs an expression at the limit on a thread with a 1 MB stack, parsed and evaluated.
+- [x] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
 
 ## Notes
 
 If 1000 levels do not fit a 1 MB stack, record the limit chosen in an ADR.
+
+They fit once parsing and running moved to a thread with a deep stack (ADR-0177), so the limit is SQLite's 1000. `touches`
+widened for that: every recursion had to be covered, SELECT and FROM nesting, long joins and WITH chains included. No task
+in Doing held those files. BL-324's `SqlNesting` guard is left as it is; it is no longer needed against a crash.
 
 ## Log
 
