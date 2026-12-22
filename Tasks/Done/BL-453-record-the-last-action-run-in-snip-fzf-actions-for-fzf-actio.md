@@ -8,7 +8,7 @@ depends-on: [BL-369]
 touches: [Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Keymap/FzfActionDispatcher.cs, Original/Fzf/Snip.Fzf.Actions.UnitTests/Keymap/FzfActionDispatcherTests.cs]
 requirement: none
 created: 2026-12-21
-completed:
+completed: 2026-12-22
 ---
 # BL-453 — Record the last action run in Snip.Fzf.Actions for {fzf:action} and FZF_ACTION
 
@@ -32,3 +32,5 @@ Done by BL-381 in ee535ac7 (`FzfActionDispatcher.LastActionName`), which needed 
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: f7648135 0f01df1d.
+- 2026-12-22: Doing -> Done. FzfActionDispatcher.LastActionName, delivered by BL-381 in ee535ac7; its tests and every gate of Snip.Fzf.Actions pass
