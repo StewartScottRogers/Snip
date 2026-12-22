@@ -31,3 +31,4 @@ BL-111 (ADR-0134) answers every colour option with "not yet ported" (BatSettings
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Claimed for a subagent Criteria at claim: 74ec5b24 9b5025c9 e2545c4f.

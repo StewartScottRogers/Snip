@@ -33,3 +33,4 @@ Neither upstream publishes a binary (ADR-0015), so nothing sets SNIP_UPSTREAM_CS
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Claimed for a subagent Criteria at claim: e7a854ed 60f2305c 9debbe5d d20ffd0a.
