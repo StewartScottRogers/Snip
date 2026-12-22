@@ -234,12 +234,12 @@ public sealed class SqliteDatabaseFileTests
     }
 
     [TestMethod]
-    public void Save_ViewsTriggersOrStatistics_IsRefused()
+    public void Save_TriggersStatisticsOrViewsNotLoaded_IsRefused()
     {
         byte[] original = new SqliteFileBuilder()
             .Table("t", "CREATE TABLE t(a)", ["old"])
             .Table("sqlite_stat1", "CREATE TABLE sqlite_stat1(tbl,idx,stat)")
-            .Schema("view", "v", "v", 0L, "CREATE VIEW v AS SELECT 1")
+            .Schema("view", "v", "v", 0L, "CREATE VIEW v AS SELECT row_number() OVER () FROM t")
             .Schema("trigger", "r", "t", 0L, "CREATE TRIGGER r AFTER INSERT ON t BEGIN SELECT 1; END")
             .Build();
         MemorySqliteFileStore files = new() { Files = { [Path] = original } };
@@ -250,6 +250,49 @@ public sealed class SqliteDatabaseFileTests
         Assert.AreEqual("cannot save database /db/x.db: saving it would lose what Snip cannot write yet: table sqlite_stat1, view v, trigger r", error.Message);
         Assert.AreSame(original, files.Files[Path]);
         Assert.IsEmpty(files.Changes);
+    }
+
+    /// <summary>A view a file holds is there, letter for letter, after the session has changed the file and it is saved.</summary>
+    [TestMethod]
+    [DataRow(1u)]
+    [DataRow(2u)]
+    public void Save_FileWithViews_KeepsTheirTextExactly(uint textEncoding)
+    {
+        const string text = "CREATE VIEW \"The Größe\" /* why */ (a,  'b c')\n\tAS  select A, [a]+1 From t -- the end";
+        byte[] original = new SqliteFileBuilder(4096, 0, textEncoding)
+            .Schema("view", "later", "later", 0L, "CREATE VIEW later AS SELECT * FROM \"The Größe\", missing")
+            .Schema("view", "The Größe", "The Größe", 0L, text)
+            .Table("t", "CREATE TABLE t(a)", [1L])
+            .Build();
+        MemorySqliteFileStore files = new() { Files = { [Path] = original } };
+        SqliteDatabaseFile database = Open(files);
+
+        Run(database, "INSERT INTO t VALUES (5)", "CREATE TABLE u(b)");
+        database.Save();
+        SqliteDatabaseFile saved = Open(files);
+
+        CollectionAssert.AreEquivalent(
+            new[]
+            {
+                "table t t CREATE TABLE t(a)\n1: integer:1\n2: integer:5",
+                "table u u CREATE TABLE u(b)",
+                "view later later CREATE VIEW later AS SELECT * FROM \"The Größe\", missing",
+                "view The Größe The Größe " + text,
+            },
+            Listed(saved.Session));
+        Assert.HasCount(2, saved.Session.Execute("SELECT \"b c\" FROM \"The Größe\"").Rows);
+    }
+
+    [TestMethod]
+    public void Save_ViewMadeAndDropped_SavesTheChange()
+    {
+        MemorySqliteFileStore files = StoreWithTable();
+        SqliteDatabaseFile database = Open(files);
+
+        Run(database, "CREATE VIEW v AS SELECT a FROM t", "CREATE VIEW w AS SELECT 1", "DROP VIEW w", "CREATE TEMP VIEW x AS SELECT 1");
+        database.Save();
+
+        CollectionAssert.AreEqual(new[] { "table t t CREATE TABLE t(a)\n1: text:old", "view v v CREATE VIEW v AS SELECT a FROM t" }, Listed(Open(files).Session));
     }
 
     [TestMethod]

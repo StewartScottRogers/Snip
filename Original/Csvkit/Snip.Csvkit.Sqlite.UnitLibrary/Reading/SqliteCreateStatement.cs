@@ -16,12 +16,16 @@ internal static class SqliteCreateStatement
     /// <summary>SQLite's default limit on a table's columns (<c>limits.html</c> 2).</summary>
     internal const int MostColumns = 2000;
 
-    /// <summary>The CREATE TABLE or CREATE INDEX text of a schema row.</summary>
+    /// <summary>The CREATE TABLE, CREATE INDEX or CREATE VIEW text of a schema row.</summary>
     /// <exception cref="SqlException">The text is missing, malformed, or another statement than the row's.</exception>
     internal static string TextOf(SqliteSchemaEntry entry)
     {
         string text = entry.Sql ?? throw NotItsCreateStatement();
-        SqlNesting.RequireShallow(text);
+        if (entry.Type != "view")
+        {
+            SqlNesting.RequireShallow(text);
+        }
+
         SqlList<SqlStatement> statements = SqlStatementParser.Parse(text, new SqlSelectParser());
         return statements.Count == 1 && IsCreateOf(entry, statements[0]) ? text : throw NotItsCreateStatement();
     }
@@ -30,6 +34,7 @@ internal static class SqliteCreateStatement
     {
         SqlCreateTableStatement table => IsPlainTable(entry, table),
         SqlCreateIndexStatement index => IsPlainIndex(entry, index),
+        SqlCreateViewStatement view => IsPlainView(entry, view),
         _ => false,
     };
 
@@ -46,6 +51,13 @@ internal static class SqliteCreateStatement
         && entry.Type == "index"
         && Names(index.Index, entry.Name)
         && string.Equals(index.Table, entry.TableName, StringComparison.OrdinalIgnoreCase);
+
+    // The session keeps a view's text as SQLite would store it, so text of any other form could not be saved as it was.
+    private static bool IsPlainView(SqliteSchemaEntry entry, SqlCreateViewStatement view) =>
+        entry.Type == "view"
+        && entry.Sql == "CREATE VIEW " + view.Definition
+        && view.View == new SqlQualifiedName(null, entry.Name)
+        && entry.TableName == entry.Name;
 
     private static bool HasAllowedColumnCount(SqlCreateTableStatement table) =>
         table.Columns.Count <= MostColumns ? true : throw new SqlException($"too many columns on {table.Table.Name}");

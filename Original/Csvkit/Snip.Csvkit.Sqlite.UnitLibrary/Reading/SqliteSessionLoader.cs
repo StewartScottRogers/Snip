@@ -7,7 +7,8 @@ using Snip.Csvkit.Sql.Storage;
 namespace Snip.Csvkit.Sqlite.Reading;
 
 /// <summary>
-/// Makes the schema's tables and indexes in an empty session and fills the tables. Index b-trees are not read: the session
+/// Makes the schema's tables, indexes and views in an empty session and fills the tables. No view's SELECT
+/// runs here. Index b-trees are not read: the session
 /// builds an index's keys from its table's rows.
 /// </summary>
 internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows rows)
@@ -25,7 +26,7 @@ internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows ro
 
     private long missingValues;
 
-    /// <summary>Loads the whole schema and commits; returns the entries the session has no place for.</summary>
+    /// <summary>Loads the whole schema and commits; returns the entries the session does not hold.</summary>
     /// <exception cref="SqlException">Something in the file is malformed, or the session cannot hold it.</exception>
     internal IReadOnlyList<SqliteSchemaEntry> Load(IReadOnlyList<SqliteSchemaEntry> schema)
     {
@@ -43,9 +44,12 @@ internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows ro
             Run(index);
         }
 
+        // By reference: a damaged file may repeat a row, and only the first is loaded.
+        HashSet<SqliteSchemaEntry> views = new(ReferenceEqualityComparer.Instance);
+        views.UnionWith(schema.Where(entry => entry.Type == "view" && TryRun(entry)));
         Array.ForEach(sequence, RestoreSequences);
         session.Commit();
-        return [.. schema.Where(IsNotLoaded)];
+        return [.. schema.Where(entry => !views.Contains(entry) && IsNotLoaded(entry))];
     }
 
     private static IEnumerable<SqliteSchemaEntry> MadeByUser(IReadOnlyList<SqliteSchemaEntry> schema, string type) =>
@@ -79,6 +83,21 @@ internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows ro
     }
 
     private void Run(SqliteSchemaEntry entry) => Attempt(entry, () => session.Execute(SqliteCreateStatement.TextOf(entry)));
+
+    // A view holds no rows, so one the session cannot hold (its SELECT may be outside the Sql library's subset) keeps no
+    // table from being read. The caller is told of it instead.
+    private bool TryRun(SqliteSchemaEntry view)
+    {
+        try
+        {
+            Run(view);
+            return true;
+        }
+        catch (SqlException)
+        {
+            return false;
+        }
+    }
 
     private void Fill(SqliteSchemaEntry entry)
     {

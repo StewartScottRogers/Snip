@@ -6,11 +6,11 @@ using Snip.Csvkit.Sqlite.Reading;
 
 namespace Snip.Csvkit.Sqlite.Writing;
 
-/// <summary>Writes a catalogue's tables and indexes as a whole SQLite 3 database file, as <c>fileformat2.html</c> describes it.</summary>
+/// <summary>Writes a catalogue's tables, indexes and views as a whole SQLite 3 database file, as <c>fileformat2.html</c> describes it.</summary>
 internal static class SqliteDatabaseWriter
 {
     /// <summary>
-    /// Writes the <c>main</c> schema's tables, rows and indexes in the order they were made. TEMP tables are never in a
+    /// Writes the <c>main</c> schema's tables, rows, indexes and views in the order they were made. TEMP objects are never in a
     /// database file (<c>lang_createtable.html</c> 2).
     /// </summary>
     /// <param name="catalogue">The database.</param>
@@ -39,9 +39,7 @@ internal static class SqliteDatabaseWriter
         try
         {
             RequireReadableText(schemaObject);
-            uint rootPage = schemaObject is SqlSchemaTable table
-                ? trees.WriteTable(table.Rows.Select(row => (row.RowId, SqliteRecordEncoder.Encode(StoredValues(table, row), textEncoding))))
-                : trees.WriteIndex([.. SqliteIndexOrder.EntriesOf((SqlSchemaIndex)schemaObject, textEncoding).Select(entry => IndexRecord(entry, textEncoding))]);
+            uint rootPage = WriteTree(trees, schemaObject, textEncoding);
             SqlValue[] schemaRow =
             [
                 SqlValue.FromText(schemaObject.Type),
@@ -57,6 +55,14 @@ internal static class SqliteDatabaseWriter
             throw new SqlException($"cannot write {schemaObject.Type} {schemaObject.Name}: {error.Message}", error);
         }
     }
+
+    // 2.6: a view has no b-tree, and its root page is 0.
+    private static uint WriteTree(SqliteTreeWriter trees, SqlSchemaObject schemaObject, Encoding textEncoding) => schemaObject switch
+    {
+        SqlSchemaTable table => trees.WriteTable(table.Rows.Select(row => (row.RowId, SqliteRecordEncoder.Encode(StoredValues(table, row), textEncoding)))),
+        SqlSchemaIndex index => trees.WriteIndex([.. SqliteIndexOrder.EntriesOf(index, textEncoding).Select(entry => IndexRecord(entry, textEncoding))]),
+        _ => 0,
+    };
 
     // The checks the reader makes of the text: a file it would refuse to open again must not replace one it can. An index
     // that a constraint makes has no text.

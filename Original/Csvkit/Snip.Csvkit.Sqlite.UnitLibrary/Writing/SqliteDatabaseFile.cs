@@ -26,7 +26,7 @@ public sealed class SqliteDatabaseFile
         this.stored = stored;
     }
 
-    /// <summary>The session over the file's tables, rows and indexes.</summary>
+    /// <summary>The session over the file's tables, rows, indexes and views.</summary>
     public SqlSession Session => database.Session;
 
     /// <summary>Reads a database file. A path with no file is an empty database, which <see cref="Save"/> creates.</summary>

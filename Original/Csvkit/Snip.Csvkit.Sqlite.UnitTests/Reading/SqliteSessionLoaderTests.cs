@@ -138,19 +138,105 @@ public sealed class SqliteSessionLoaderTests
     }
 
     [TestMethod]
-    public void Read_ViewsTriggersAndStatistics_AreListedAsNotLoaded()
+    public void Read_TriggersAndStatistics_AreListedAsNotLoaded()
     {
         SqliteFileBuilder builder = new();
         builder.Table("t", "CREATE TABLE t(a)", [1L])
-            .Schema("view", "v", "v", 0L, "CREATE VIEW v AS SELECT a FROM t")
             .Schema("trigger", "g", "t", null, "CREATE TRIGGER g AFTER INSERT ON t BEGIN SELECT 1; END")
             .Table("sqlite_stat1", "CREATE TABLE sqlite_stat1(tbl,idx,stat)", ["t", null, "1"]);
 
         SqliteDatabase database = Read(builder.Build());
 
         CollectionAssert.AreEqual(new[] { "integer:1" }, Query(database, "SELECT a FROM t"));
-        CollectionAssert.AreEqual(new[] { "view v on v at 0", "trigger g on t at 0", "table sqlite_stat1 on sqlite_stat1 at 3" }, database.NotLoaded.Select(entry => $"{entry.Type} {entry.Name} on {entry.TableName} at {entry.RootPage}").ToArray());
-        Assert.AreEqual("CREATE VIEW v AS SELECT a FROM t", database.NotLoaded[0].Sql);
+        CollectionAssert.AreEqual(new[] { "trigger g on t at 0", "table sqlite_stat1 on sqlite_stat1 at 3" }, database.NotLoaded.Select(entry => $"{entry.Type} {entry.Name} on {entry.TableName} at {entry.RootPage}").ToArray());
+        Assert.AreEqual("CREATE TRIGGER g AFTER INSERT ON t BEGIN SELECT 1; END", database.NotLoaded[0].Sql);
+    }
+
+    // The views come before what they read, in an order CREATE VIEW allows.
+    [TestMethod]
+    public void Read_Views_CanBeQueried()
+    {
+        SqliteFileBuilder builder = new();
+        builder.Schema("view", "w", "w", 0L, "CREATE VIEW w(n) AS SELECT count(*) FROM v")
+            .Schema("view", "v", "v", null, "CREATE VIEW v AS SELECT a, b FROM t WHERE a > 1 -- the large ones")
+            .Table("t", "CREATE TABLE t(a, b)", [1L, "x"], [2L, "y"], [3L, "z"]);
+
+        SqliteDatabase database = Read(builder.Build());
+
+        CollectionAssert.AreEqual(new[] { "integer:2|text:y", "integer:3|text:z" }, Query(database, "SELECT * FROM v"));
+        CollectionAssert.AreEqual(new[] { "integer:2" }, Query(database, "SELECT n FROM w"));
+        Assert.IsFalse(database.Session.IsInTransaction);
+        Assert.IsEmpty(database.NotLoaded);
+    }
+
+    // Loading runs no view, so views that could never run keep nothing from being read.
+    [TestMethod]
+    public void Read_CircularAndDeepViews_FailOnlyWhenQueried()
+    {
+        SqliteFileBuilder builder = new(65536);
+        builder.Table("t", "CREATE TABLE t(a)", [1L])
+            .Schema("view", "a", "a", 0L, "CREATE VIEW a AS SELECT * FROM b")
+            .Schema("view", "b", "b", 0L, "CREATE VIEW b AS SELECT * FROM a")
+            .Schema("view", "deep", "deep", 0L, $"CREATE VIEW deep AS SELECT {string.Concat(Enumerable.Repeat("1+", 999))}1");
+
+        SqliteDatabase database = Read(builder.Build());
+
+        Assert.AreEqual("view a is circularly defined", FailureOf(database, "SELECT * FROM a"));
+        CollectionAssert.AreEqual(new[] { "integer:1000" }, Query(database, "SELECT * FROM deep"));
+        CollectionAssert.AreEqual(new[] { "integer:1" }, Query(database, "SELECT * FROM t"));
+    }
+
+    // The text could be any SQL. Only a view exactly as SQLite stores it is run; the rest of the file is still read.
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    [DataRow("DROP TABLE t")]
+    [DataRow("DELETE FROM t")]
+    [DataRow("CREATE TABLE v(a)")]
+    [DataRow("CREATE INDEX v ON t(a)")]
+    [DataRow("CREATE VIEW v AS SELECT 1; DROP TABLE t")]
+    [DataRow("CREATE VIEW u AS SELECT 1")]
+    [DataRow("CREATE VIEW V AS SELECT 1")]
+    [DataRow("CREATE VIEW main.v AS SELECT 1")]
+    [DataRow("CREATE TEMP VIEW v AS SELECT 1")]
+    [DataRow("CREATE VIEW IF NOT EXISTS v AS SELECT 1")]
+    [DataRow("create view v AS SELECT 1")]
+    [DataRow("CREATE VIEW v AS SELECT 1;")]
+    [DataRow("CREATE VIEW v AS SELECT 1 ")]
+    [DataRow("CREATE VIEW v AS SELECT * FROM temp.t")]
+    [DataRow("CREATE VIEW v AS SELECT ?")]
+    [DataRow("CREATE VIEW v AS SELECT row_number() OVER () FROM t", DisplayName = "Outside the Sql library's subset")]
+    public void Read_ViewThatCannotBeHeldAsItIs_IsListedAsNotLoaded(string? sql)
+    {
+        SqliteFileBuilder builder = new();
+        builder.Table("t", "CREATE TABLE t(a)", [1L]).Schema("view", "v", "v", 0L, sql);
+
+        SqliteDatabase database = Read(builder.Build());
+
+        Assert.AreEqual(sql, database.NotLoaded.Single().Sql);
+        CollectionAssert.AreEqual(new[] { "text:table|text:t" }, Query(database, "SELECT type, name FROM sqlite_schema"));
+        CollectionAssert.AreEqual(new[] { "integer:1" }, Query(database, "SELECT a FROM t"));
+    }
+
+    [TestMethod]
+    public void Read_ViewRowRepeated_ListsTheSecondAsNotLoaded()
+    {
+        SqliteFileBuilder builder = new();
+        builder.Schema("view", "v", "v", 0L, "CREATE VIEW v AS SELECT 1").Schema("view", "v", "v", 0L, "CREATE VIEW v AS SELECT 1");
+
+        Assert.AreEqual("v", Read(builder.Build()).NotLoaded.Single().Name);
+    }
+
+    [TestMethod]
+    [DataRow("view", "v", "t", "CREATE VIEW v AS SELECT 1")]
+    [DataRow("view", "t", "t", "CREATE VIEW t AS SELECT 1")]
+    [DataRow("view", "sqlite_v", "sqlite_v", "CREATE VIEW sqlite_v AS SELECT 1")]
+    public void Read_ViewWhoseRowContradictsItOrTheTables_IsListedAsNotLoaded(string type, string name, string table, string sql)
+    {
+        SqliteFileBuilder builder = new();
+        builder.Table("t", "CREATE TABLE t(a)", [1L]).Schema(type, name, table, 0L, sql);
+
+        Assert.AreEqual(name, Read(builder.Build()).NotLoaded.Single().Name);
     }
 
     [TestMethod]
@@ -179,6 +265,7 @@ public sealed class SqliteSessionLoaderTests
     [DataRow("index", "CREATE INDEX u ON t(a)")]
     [DataRow("index", "CREATE INDEX t ON u(a)")]
     [DataRow("index", "CREATE INDEX IF NOT EXISTS t ON t(a)")]
+    [DataRow("table", "CREATE VIEW t AS SELECT 1")]
     public void Read_SchemaTextThatIsNotTheRowsCreateStatement_IsNotRun(string type, string? sql)
     {
         Assert.AreEqual($"cannot load {type} t: its sqlite_schema row does not hold its CREATE statement", ErrorOf(SchemaOnly(type, sql)));
