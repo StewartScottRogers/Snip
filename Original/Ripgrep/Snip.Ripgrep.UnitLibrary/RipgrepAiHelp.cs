@@ -75,7 +75,8 @@ internal static class RipgrepAiHelp
 
         Exit codes:
         - 0: something matched, and there was no error (with `-q`, whether or not there was one).
-        - 1: nothing matched.
+        - 1: nothing matched, or, on one thread, the program reading the output (as `head -1`) went
+          before a matching file was printed whole.
         - 2: an error: an invalid option or pattern, a path that cannot be read, or, without a path,
           no file left to search.
 

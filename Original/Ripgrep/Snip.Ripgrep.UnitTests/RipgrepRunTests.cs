@@ -485,6 +485,15 @@ public sealed class RipgrepRunTests : IDisposable
         Assert.AreEqual("hello\n", fixture.Run(["-z", "--pre", string.Empty, "hello", "src/sub/deep.txt"]).Output);
     }
 
+    [TestMethod]
+    public void Run_SearchZip_DecompressesAFileItKnowsByItsMagicNumber()
+    {
+        fixture.Write("notes.dat", [0x1F, 0x8B, 8, 0]);
+        fixture.Environment = fixture.Environment with { Programs = new ExecutableResolver(false, null, _ => true), ProgramStarter = new FakeStarter("unpacked hello\n", exitCode: 0) };
+
+        Assert.AreEqual(new RunResult(0, "unpacked hello\n", string.Empty), fixture.Run("-z hello notes.dat"));
+    }
+
     private void SetTimes(string path, int day)
     {
         string full = Path.Join(fixture.Root, path);
@@ -516,6 +525,56 @@ public sealed class RipgrepRunTests : IDisposable
 
         public void Dispose()
         {
+        }
+    }
+
+    [TestMethod]
+    [DataRow("hello docs/readme.md", 0, 1, DisplayName = "one file")]
+    [DataRow("--json hello docs/readme.md", 0, 1, DisplayName = "one file, --json")]
+    [DataRow("-j1 hello docs src", 0, 1, DisplayName = "one thread, gone before the first file")]
+    [DataRow("--sort path hello docs src", 0, 1, DisplayName = "--sort, gone before the first file")]
+    [DataRow("-j1 hello docs src", 1, 0, DisplayName = "one thread, gone after the first file")]
+    [DataRow("hello docs src", 0, 0, DisplayName = "several threads")]
+    [DataRow("-c hello docs src", 0, 0, DisplayName = "several threads, -c")]
+    [DataRow("-j1 --files docs src", 0, 0, DisplayName = "--files")]
+    public void Run_ReaderOfThePipeGoes_ExitsAsRgDoes(string arguments, int writesRead, int expectedExitCode)
+    {
+        using StreamWriter output = new(new PipeReadFor(writesRead));
+        using StringWriter error = new();
+
+        int exitCode = new RipgrepCommand(() => fixture.Environment).Run(new SnipInvocation(arguments.Split(' '), TextReader.Null, output, error, CancellationToken.None));
+
+        Assert.AreEqual(expectedExitCode, exitCode);
+        Assert.AreEqual(string.Empty, error.ToString());
+    }
+
+    [TestMethod]
+    public void Run_ReaderOfThePipeGoesOnSeveralThreads_StillReportsAMissingPath()
+    {
+        using StreamWriter output = new(new PipeReadFor(0));
+        using StringWriter error = new();
+
+        int exitCode = new RipgrepCommand(() => fixture.Environment).Run(
+            new SnipInvocation(["hello", "docs/readme.md", "src/main.rs", "nofile"], TextReader.Null, output, error, CancellationToken.None));
+
+        Assert.AreEqual(2, exitCode);
+        Assert.AreEqual($"rg: nofile: {RipgrepFixture.NotFound}\n", error.ToString());
+    }
+
+    /// <summary>A pipe whose reader goes away after a number of writes.</summary>
+    /// <param name="writes">How many writes it still reads.</param>
+    private sealed class PipeReadFor(int writes) : MemoryStream
+    {
+        private int left = writes;
+
+        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            if (left-- <= 0)
+            {
+                throw new IOException("The pipe is being closed.");
+            }
         }
     }
 }

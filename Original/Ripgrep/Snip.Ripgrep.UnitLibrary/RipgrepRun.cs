@@ -26,6 +26,7 @@ internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invoca
 
     private int foundFiles;
     private int matchedFiles;
+    private volatile bool isReaderGone;
 
     /// <summary>Searches or lists the files and returns rg's exit code.</summary>
     /// <exception cref="RipgrepStoppedException">Something is wrong with the command line, so nothing is searched.</exception>
@@ -83,13 +84,7 @@ internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invoca
         ResultWriter writer = new(new BufferedStream(Utf8TextStream.For(invocation.Output)), parts.Output, walk.IsSerial, environment.Clock);
         try
         {
-            VisitFiles(walk, rules, haystack =>
-            {
-                SearchedFile file = searcher.Search(haystack, out bool isComplete);
-                bool counts = writer.Write(file, isComplete);
-                CountMatch(counts);
-                return !(counts && parts.Output.StopsAtFirstFile);
-            });
+            VisitFiles(walk, rules, haystack => isReaderGone ? haystack.IsExplicit : SearchFile(haystack, searcher, writer, walk.IsSerial, parts.Output.StopsAtFirstFile));
             if (walk.Paths.IsImplicit && foundFiles == 0)
             {
                 messages.ReportError(NothingSearched);
@@ -101,6 +96,31 @@ internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invoca
         {
             // Standard output is a pipe whose reader has seen enough, as head has. ripgrep ends quietly too.
         }
+    }
+
+    /// <summary>Searches one file and prints what was found.</summary>
+    /// <returns>Whether the walk goes on.</returns>
+    /// <remarks>
+    /// When the reader of the output has gone, rg on one thread stops there, without counting the file. On several threads it has
+    /// counted the file by then, and the other paths of the command line are still looked at, so a missing one is reported.
+    /// </remarks>
+    private bool SearchFile(Haystack haystack, FileSearcher searcher, ResultWriter writer, bool isSerial, bool stopsAtFirstFile)
+    {
+        SearchedFile file = searcher.Search(haystack, out bool isComplete);
+        bool counts = writer.CountsAsMatch(file, isComplete);
+        CountMatch(counts && !isSerial);
+        try
+        {
+            writer.Write(file, isComplete);
+        }
+        catch (IOException) when (!isSerial)
+        {
+            isReaderGone = true;
+            return haystack.IsExplicit;
+        }
+
+        CountMatch(counts && isSerial);
+        return !(counts && stopsAtFirstFile);
     }
 
     private void ListFiles(WalkSettings walk, EntryRules rules, OutputSettings output)
