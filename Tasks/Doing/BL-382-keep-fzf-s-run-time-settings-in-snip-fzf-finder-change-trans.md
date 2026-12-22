@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-378, BL-373, BL-375, BL-376, BL-366]
-touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Settings, Original/Fzf/Snip.Fzf.Finder.UnitTests/Settings]
+touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Settings, Original/Fzf/Snip.Fzf.Finder.UnitTests/Settings, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfCandidates.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderDisplay.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderDrawer.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderList.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfMatchedOnlyList.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderRounds.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderRounds.Results.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderScreen.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderSearch.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderSession.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderViewBuilder.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfListEntries.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/FzfFinderListTests.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/FzfFinderScreenTests.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/FzfListEntriesTests.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/Keys.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/FinderRun.cs, Original/Fzf/Snip.Fzf.Session.UnitLibrary, Original/Fzf/Snip.Fzf.Session.UnitTests]
 requirement: none
 created: 2026-12-18
 completed:
@@ -28,6 +28,8 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 ## Notes
 
 From BL-416: apply a finished `bg-transform` through `FzfActionDispatcher.DispatchBackgroundResultAsync`, so a tracked reload does not hold back its actions.
+
+`touches` widened (2026-12-21; no task in Doing named these files): the loop and Snip.Fzf.Session held the option values for the whole run. `FzfItemStore.Change` builds the items again under other `--header-lines` or `--with-nth`, `FzfMatchRequest.Nth` searches other fields, `FzfMatchResult.Matches` and `FzfFinderList` give the `--raw` list, and `FzfFinderScreen.ZoomAsync` moves a `--height` finder to the alternate screen.
 
 BCL survey: `System.Threading.Channels` for the one event queue (key, resize, items arrived, matcher done, timer, preview done), `System.Threading.Tasks`, `TimeProvider` for every timer, `CancellationToken` throughout; the terminal, clock and process runner are injected, so units run with `ScriptedTerminal`, a manual `TimeProvider` and `ScriptedProcessRunner`. Hand-built: the loop and its redraw throttling are fzf's own behaviour.
 

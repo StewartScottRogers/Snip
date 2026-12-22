@@ -507,6 +507,25 @@ public sealed class FzfSelectionTests
         Assert.AreEqual(1, selection.MarkedCount);
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => selection.ChangeMulti(-1));
     }
+
+    [TestMethod]
+    public void SelectAll_InAListOfEveryItem_MarksTheMatchesOnly()
+    {
+        FzfSelection selection = new(Multi);
+        FzfMatchResult matches = fixture.Result("ya");
+        selection.ApplyResults(fixture.Result(InputOrder, isSorted: false) with { Matches = matches });
+
+        selection.SelectAll();
+
+        Assert.AreEqual(1, selection.MatchedCount);
+        Assert.AreEqual(1, selection.MarkedCount);
+        selection.ToggleAll();
+        Assert.AreEqual(0, selection.MarkedCount);
+        selection.ToggleAll();
+        selection.DeselectAll();
+        Assert.AreEqual(0, selection.MarkedCount);
+    }
+
     [TestMethod]
     public void Members_NullArguments_Throw()
     {

@@ -54,10 +54,11 @@ internal sealed class FzfFinderViewBuilder(FzfFinderSession session)
     private FzfAdvancedListView ListOf(FzfSelection selection)
     {
         FzfFinderDisplay display = session.Display;
+        entries.Nth = session.Search.Nth;
         FzfAdvancedListItem[] visible =
         [
             .. selection.Results.Items.Skip(display.Offset).Take(display.MaxItems)
-                .Select(matched => entries.Of(matched, selection.IsMarked(matched.Index), display.Look.List)),
+                .Select(matched => entries.Of(matched, selection.IsMarked(matched.Index), display.Look.List) with { IsMatched = !display.Look.List.Raw || session.List.IsMatch(matched.Index) }),
         ];
         return new FzfAdvancedListView(visible, selection.Cursor - display.Offset)
         {
@@ -70,7 +71,7 @@ internal sealed class FzfFinderViewBuilder(FzfFinderSession session)
         };
     }
 
-    private FzfInfoView InfoOf(FzfSelection selection) => new(selection.Results.Count, session.Candidates.Count)
+    private FzfInfoView InfoOf(FzfSelection selection) => new(selection.MatchedCount, session.Candidates.Count)
     {
         MultiLimit = selection.Multi,
         SelectedCount = selection.MarkedCount,

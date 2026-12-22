@@ -19,6 +19,20 @@ public sealed class FzfMatcherTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
+    public void Reset_WithOtherFields_MatchesOnThem()
+    {
+        (FzfQuerySettings querySettings, FzfFilterSettings filterSettings) = Settings("-n2");
+        ManualTaskScheduler scheduler = new();
+        FzfMatcher matcher = new(querySettings, scheduler);
+        FzfItemSnapshot items = Store(filterSettings, "one/two", "two/one").Snapshot();
+
+        matcher.Reset(new FzfMatchRequest(items, "two") { Nth = [new FzfFieldRange(1, 1)] }, cancelRunning: false);
+        scheduler.RunAll();
+
+        CollectionAssert.AreEqual(new[] { "two/one" }, Printed(matcher.Latest));
+    }
+
+    [TestMethod]
     [DataRow("main", "", "Main.go|src/main.rs")]
     [DataRow("Main", "", "Main.go")]
     [DataRow("main", "-i", "Main.go|src/main.rs")]

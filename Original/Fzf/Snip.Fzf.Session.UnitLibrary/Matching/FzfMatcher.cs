@@ -177,7 +177,7 @@ public sealed class FzfMatcher
             return cached;
         }
 
-        FzfQuery query = FzfQuery.Parse(queryText, querySettings);
+        FzfQuery query = FzfQuery.Parse(queryText, request.Nth is null ? querySettings : querySettings with { Nth = request.Nth });
         return query.IsEmpty ? Listed(request, queryText) : await ScanAsync(request, queryText, query, cancellation).ConfigureAwait(true);
     }
 

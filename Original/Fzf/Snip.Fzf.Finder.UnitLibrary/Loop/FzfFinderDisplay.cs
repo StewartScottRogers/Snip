@@ -4,6 +4,7 @@ using Snip.Fzf.Options.Typed.Sizes;
 using Snip.Fzf.Render.Layout;
 using Snip.Fzf.Render.List;
 using Snip.Fzf.Render.ListAdvanced;
+using Snip.Fzf.Render.Sections;
 using Snip.Fzf.Session.Selection;
 using Snip.Fzf.Terminal.Model;
 
@@ -47,6 +48,15 @@ internal sealed class FzfFinderDisplay(FzfSelection selection, FzfFinderLook loo
     /// <summary>Gets or sets a value indicating whether something shown changed since the screen was last drawn.</summary>
     public bool IsDrawPending { get; set; }
 
+    /// <summary>Gets or sets how many runes of a long query are scrolled off to the left on the screen last drawn.</summary>
+    public int QueryScroll { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether a <c>--height</c> finder has the whole terminal (<c>toggle-zoom</c>); <see cref="Fit"/> applies it.</summary>
+    public bool IsZoomed { get; set; }
+
+    /// <summary>Gets or sets what the counter shows in place of its own text, asked before each frame is composed (<c>--info-command</c>).</summary>
+    public Func<FzfInfoView, CancellationToken, ValueTask<FzfInfoView>> DescribeInfo { get; set; } = (info, _) => ValueTask.FromResult(info);
+
     /// <summary>Gets where the results go.</summary>
     public FzfListArea ListArea => FzfFinderComposer.ListAreaOf(Layout, Look.Layout.Layout);
 
@@ -82,7 +92,7 @@ internal sealed class FzfFinderDisplay(FzfSelection selection, FzfFinderLook loo
 
     /// <summary>Takes the size a terminal leaves the finder.</summary>
     /// <param name="terminal">The terminal's size.</param>
-    public void Fit(TerminalSize terminal) => Size = terminal with { Rows = RowsOf(terminal.Rows) };
+    public void Fit(TerminalSize terminal) => Size = IsZoomed ? terminal : terminal with { Rows = RowsOf(terminal.Rows) };
 
     /// <inheritdoc/>
     public void HidePreview() => Look = Look with { Layout = Look.Layout with { HasPreviewCommand = false } };

@@ -13,8 +13,11 @@ internal sealed class FzfListEntries(FzfOptions options)
 {
     private readonly FzfFieldDelimiter delimiter = FzfFieldDelimiter.FromOption(options.Delimiter);
 
+    /// <summary>Gets or sets the fields the query is matched on, which <c>change-nth</c> changes.</summary>
+    public IReadOnlyList<FzfFieldRange> Nth { get; set; } = options.Nth;
+
     /// <summary>Gets a value indicating whether the query matches on the whole line, so that no <c>--nth</c> field stands out.</summary>
-    public bool NthCoversWholeLine => options.Nth.Count == 0;
+    public bool NthCoversWholeLine => Nth.Count == 0 || Nth.Any(range => range is { Begin: null or 1, End: null or -1 });
 
     /// <summary>An item as the list or the header draws it.</summary>
     /// <param name="item">The item.</param>
@@ -31,7 +34,7 @@ internal sealed class FzfListEntries(FzfOptions options)
         FzfListItem item = Plain(matched.Item) with
         {
             MatchPositions = matched.Match?.Positions,
-            NthRanges = [.. FzfFieldTokenizer.SelectFields(matched.Item.MatchText, delimiter, options.Nth).Select(field => RangeOf(field.PrefixLength, field.Text.TrimEnd()))],
+            NthRanges = [.. FzfFieldTokenizer.SelectFields(matched.Item.MatchText, delimiter, Nth).Select(field => RangeOf(field.PrefixLength, field.Text.TrimEnd()))],
             IsSelected = isSelected,
         };
         bool freezes = settings.FreezeLeft > 0 || settings.FreezeRight > 0;

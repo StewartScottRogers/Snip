@@ -36,10 +36,12 @@ internal sealed class FzfFinderSession : IDisposable
         Ending = new FzfFinderEnding(new FzfSelectionWriter(request.Output, Options));
         Query = new FzfFinderQuery(EditorOf(Options), Selection, Display, Ending, () => Search!.IsPending);
         Candidates = new FzfCandidates(FzfFilterSettings.From(Options));
+        List = new FzfFinderList(Candidates, Display);
         Search = new FzfFinderSearch(new FzfMatcher(querySettings, request.SearchScheduler), Candidates, Query.SearchInput, Work)
         {
             IsSorted = Options.Sort,
             IsSearchPaused = Options.Disabled,
+            Nth = Options.Nth,
         };
         FzfKeymap keymap = FzfKeymap.Build(Bindings, new FzfKeymapSettings(request.IsWindows, HasHistory: FzfInteractiveOptions.ValueOf(Options, "history", "no-history") is not null, EmitsResizeEvents: false));
         Dispatcher = new FzfActionDispatcher(keymap, FzfActionRegistry.BuiltIn(), Services);
@@ -80,6 +82,9 @@ internal sealed class FzfFinderSession : IDisposable
     /// <summary>Gets the results, cursor and marks.</summary>
     public FzfSelection Selection { get; }
 
+    /// <summary>Gets what the list holds: the matches, or every item under <c>--raw</c>.</summary>
+    public FzfFinderList List { get; }
+
     /// <summary>Gets the query.</summary>
     public FzfFinderQuery Query { get; }
 
@@ -114,7 +119,7 @@ internal sealed class FzfFinderSession : IDisposable
         await Screen.EndAsync();
         await use(cancellationToken);
         Display.Fit(Request.Terminal.Size);
-        Reader.Start(await Screen.StartAsync(Display.Size.Rows, cancellationToken));
+        Reader.Start(await Screen.StartAsync(Display.RowsOf(Request.Terminal.Size.Rows), cancellationToken));
     }
 
     /// <inheritdoc/>
@@ -147,7 +152,8 @@ internal sealed class FzfFinderSession : IDisposable
         Services.Provide<IFzfListLayout>(Display);
         Services.Provide<IFzfInputSwitch>(Display);
         Services.Provide<IFzfPreviewWindowSwitch>(Display);
-        Services.Provide<IFzfRawList>(new FzfMatchedOnlyList(Selection));
+        Services.Provide<IFzfRawList>(List);
+        Services.Provide<IFzfRawSwitch>(List);
         Services.Provide<IFzfSearchSwitches>(Search);
         Services.Provide<IFzfSourceProgress>(Candidates);
         Services.Provide<IFzfItemExclusion>(new FzfExclusionSearch(Candidates, Search));

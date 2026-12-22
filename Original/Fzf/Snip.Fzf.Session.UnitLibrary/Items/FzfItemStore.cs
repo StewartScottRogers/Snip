@@ -14,7 +14,7 @@ namespace Snip.Fzf.Session.Items;
 /// <param name="settings">How items are matched, shown and printed, and the <c>--header-lines</c>, <c>--tail</c> and <c>--tac</c> the store applies.</param>
 public sealed class FzfItemStore(FzfFilterSettings settings)
 {
-    private readonly FzfFilterSettings settings = settings ?? throw new ArgumentNullException(nameof(settings));
+    private FzfFilterSettings settings = settings ?? throw new ArgumentNullException(nameof(settings));
     private readonly Lock gate = new();
     private FzfSessionItem[] header = [];
     private int headerCount;
@@ -40,6 +40,29 @@ public sealed class FzfItemStore(FzfFilterSettings settings)
             readCount += items.Count;
             DropRecordsBeforeTail();
             return readCount;
+        }
+    }
+
+    /// <summary>
+    /// Changes the settings of the items read so far and of those still to come: other <c>--header-lines</c> split the
+    /// header from the candidates again, and another <c>--with-nth</c> builds every item again. Snapshots already taken stay as they were.
+    /// </summary>
+    /// <param name="changed">The settings from now on.</param>
+    public void Change(FzfFilterSettings changed)
+    {
+        ArgumentNullException.ThrowIfNull(changed);
+        lock (gate)
+        {
+            bool showsOtherText = !ReferenceEquals(changed.WithNth, settings.WithNth) || !ReferenceEquals(changed.WithNthTemplate, settings.WithNthTemplate);
+            FzfSessionItem[] items = [.. header.Take(headerCount), .. candidates.Take(firstCandidate..candidateEnd)];
+            settings = changed;
+            (header, headerCount, candidates, firstCandidate, candidateEnd) = ([], 0, [], 0, 0);
+            foreach (FzfSessionItem item in items)
+            {
+                AppendItem(showsOtherText ? item.ShownWith(changed) : item);
+            }
+
+            DropRecordsBeforeTail();
         }
     }
 

@@ -10,13 +10,16 @@ namespace Snip.Fzf.Finder.Loop;
 /// The finder's candidates: what has been read, what searches see of it, and how far reading is, as fzf 0.76.0's
 /// coordinator keeps them (<c>src/core.go</c>). Records are added as they arrive; searches see them after <see cref="Refresh"/>.
 /// </summary>
-/// <param name="settings">How records become items.</param>
+/// <param name="settings">How records become items, until <see cref="Change"/>.</param>
 internal sealed class FzfCandidates(FzfFilterSettings settings) : IFzfSourceProgress
 {
     private readonly HashSet<int> excluded = [];
     private FzfItemStore store = new(settings);
     private bool isClearedForReload;
-    private bool hasNewExclusions;
+    private bool isChanged;
+
+    /// <summary>Gets how records become items now.</summary>
+    public FzfFilterSettings Settings { get; private set; } = settings;
 
     /// <inheritdoc/>
     public bool IsReading { get; private set; } = true;
@@ -30,11 +33,14 @@ internal sealed class FzfCandidates(FzfFilterSettings settings) : IFzfSourceProg
     /// <summary>Gets the items searches see, without the excluded ones.</summary>
     public FzfItemSnapshot Snapshot { get; private set; } = new FzfItemStore(settings).Snapshot();
 
-    /// <summary>Gets the revision of <see cref="Snapshot"/>: a new major one when a reload replaced the items, a new minor one when some were dropped.</summary>
+    /// <summary>Gets the same items with the excluded ones, which <c>--raw</c> still lists.</summary>
+    public FzfItemSnapshot WithExcluded { get; private set; } = new FzfItemStore(settings).Snapshot();
+
+    /// <summary>Gets the revision of <see cref="Snapshot"/>: a new major one when a reload replaced the items, a new minor one when some were dropped or what is searched in them changed.</summary>
     public FzfRevision Revision { get; private set; }
 
     /// <summary>Gets how many candidates the counter shows: every record kept, less the header lines.</summary>
-    public int Count => Math.Max(0, Math.Min(Snapshot.ReadCount, settings.Tail ?? int.MaxValue) - settings.HeaderLines);
+    public int Count => Math.Max(0, Math.Min(Snapshot.ReadCount, Settings.Tail ?? int.MaxValue) - Settings.HeaderLines);
 
     /// <summary>Gets the index of the first candidate <c>--tail</c> has kept.</summary>
     private int FirstKeptIndex { get; set; } = settings.HeaderLines;
@@ -66,14 +72,15 @@ internal sealed class FzfCandidates(FzfFilterSettings settings) : IFzfSourceProg
     public void Refresh()
     {
         FzfItemSnapshot kept = store.Snapshot();
-        int firstKeptIndex = kept.Candidates.Count > 0 ? kept.Candidates[0].Index : settings.HeaderLines;
-        if (firstKeptIndex != FirstKeptIndex || hasNewExclusions)
+        int firstKeptIndex = kept.Candidates.Count > 0 ? kept.Candidates[0].Index : Settings.HeaderLines;
+        if (firstKeptIndex != FirstKeptIndex || isChanged)
         {
             Revision = Revision.NextMinor();
         }
 
         FirstKeptIndex = firstKeptIndex;
-        hasNewExclusions = false;
+        WithExcluded = kept;
+        isChanged = false;
         Snapshot = excluded.Count == 0 ? kept : kept with { Candidates = [.. kept.Candidates.Where(item => !excluded.Contains(item.Index))] };
     }
 
@@ -98,8 +105,20 @@ internal sealed class FzfCandidates(FzfFilterSettings settings) : IFzfSourceProg
     public void Exclude(IReadOnlyList<int> itemIndexes)
     {
         excluded.UnionWith(itemIndexes);
-        hasNewExclusions = true;
+        isChanged = true;
     }
+
+    /// <summary>Changes how records become items, those already read included (<c>change-header-lines</c>, <c>change-with-nth</c>).</summary>
+    /// <param name="changed">The settings from the next refresh on.</param>
+    public void Change(FzfFilterSettings changed)
+    {
+        Settings = changed;
+        store.Change(changed);
+        BeginRevision();
+    }
+
+    /// <summary>Gives the items a new revision at the next refresh, because what is searched in them changed (<c>change-nth</c>).</summary>
+    public void BeginRevision() => isChanged = true;
 
     /// <summary>Puts right the first kept index of a result searched without the excluded items, which would otherwise drop marks.</summary>
     /// <param name="result">The result.</param>
@@ -108,9 +127,9 @@ internal sealed class FzfCandidates(FzfFilterSettings settings) : IFzfSourceProg
 
     private void Clear()
     {
-        store = new FzfItemStore(settings);
+        store = new FzfItemStore(Settings);
         excluded.Clear();
-        FirstKeptIndex = settings.HeaderLines;
+        FirstKeptIndex = Settings.HeaderLines;
         Revision = Revision.NextMajor();
     }
 }

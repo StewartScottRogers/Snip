@@ -27,6 +27,9 @@ public sealed record FzfSessionItem(FzfFilterItem FilterItem, string OriginalTex
     /// <summary>Gets the bytes printed when the item is accepted: the record (without colour codes under <c>--ansi</c>) or its <c>--accept-nth</c> fields or filled template.</summary>
     public IReadOnlyList<byte> Printed => FilterItem.Printed;
 
+    // Invalid UTF-8 is lost in OriginalText, so the item is built again from what was read.
+    private byte[]? Record { get; init; }
+
     /// <summary>Gets a value indicating whether the shown text spans several lines, as a <c>--read0</c> record with a newline does.</summary>
     public bool IsMultiLine => MatchText.Contains('\n', StringComparison.Ordinal);
 
@@ -43,11 +46,16 @@ public sealed record FzfSessionItem(FzfFilterItem FilterItem, string OriginalTex
         string originalText = Encoding.UTF8.GetString(record);
         if (settings.WithNth.Count == 0 && settings.WithNthTemplate is null)
         {
-            return new FzfSessionItem(filterItem, originalText, originalText);
+            return new FzfSessionItem(filterItem, originalText, originalText) { Record = record };
         }
 
         // The filter item already holds fzf's trimmed --with-nth match text; the colour codes stay for drawing.
         string coloredText = FzfFilterItem.Create(index, record, settings with { Ansi = false, AcceptNth = [], AcceptNthTemplate = null }).MatchText;
-        return new FzfSessionItem(filterItem, originalText, coloredText);
+        return new FzfSessionItem(filterItem, originalText, coloredText) { Record = record };
     }
+
+    /// <summary>Builds the same record's item again under other settings, as <c>change-with-nth</c> does.</summary>
+    /// <param name="settings">How items are matched, shown and printed from now on.</param>
+    /// <returns>The item, at the same position.</returns>
+    public FzfSessionItem ShownWith(FzfFilterSettings settings) => Create(Index, Record ?? Encoding.UTF8.GetBytes(OriginalText), settings);
 }

@@ -13,6 +13,12 @@ internal sealed partial class FzfFinderRounds
     /// <summary>Gets or sets what refreshed candidates may still have to do before the finder shows itself; <see langword="null"/> once it has.</summary>
     public FzfFinderStart? Start { get; set; }
 
+    /// <summary>Gets or sets the item the cursor goes to with the next results, whatever <c>--track</c> says (<c>change-header-lines</c>); <see langword="null"/> for none.</summary>
+    public int? CursorItemIndex { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether marks on items the query does not match are dropped with the results of the next revision (<c>change-with-nth</c>).</summary>
+    public bool DropsUnmatchedMarks { get; set; }
+
     /// <summary>Searches refreshed candidates and shows their count.</summary>
     /// <param name="cancellationToken">Cancelled when the finder is interrupted.</param>
     /// <returns>A task that ends when all is done.</returns>
@@ -32,7 +38,7 @@ internal sealed partial class FzfFinderRounds
     /// <returns>A task that ends when the actions have run.</returns>
     public async ValueTask ShowResultsAsync(FzfMatchResult results, CancellationToken cancellationToken)
     {
-        ApplyKeepingRow(session.Candidates.WithFirstKeptIndex(results));
+        ApplyKeepingRow(session.List.Receive(session.Candidates.WithFirstKeptIndex(results)));
         bool isHeldBack = results.IsFinal && EndWait();
         eventsBeforeStart.AddRange(EventsOf(results));
         if (Start is not null)
@@ -97,14 +103,18 @@ internal sealed partial class FzfFinderRounds
         int row = selection.Cursor - session.Display.Offset;
         int cursor = selection.Cursor;
         bool wasTrackingCurrent = selection.Tracking.IsCurrent;
-        int? tracked = TrackedIndex(results);
-        selection.ApplyResults(results);
-        if (tracked is null)
+        int? tracked = CursorItemIndex ?? TrackedIndex(results);
+        DropsUnmatchedMarks &= !ApplyResults(results);
+        if (tracked is int item)
         {
-            return;
+            KeepRow(item, row, cursor, wasTrackingCurrent);
         }
+    }
 
-        if (selection.Current?.Index == tracked)
+    private void KeepRow(int trackedItem, int row, int cursor, bool wasTrackingCurrent)
+    {
+        FzfSelection selection = session.Selection;
+        if (selection.Current?.Index == trackedItem)
         {
             session.Display.Offset = selection.Cursor - row;
         }
@@ -113,10 +123,30 @@ internal sealed partial class FzfFinderRounds
             selection.SetCursor(row);
             session.Display.Offset = 0;
         }
-        else if (cursor > results.Count)
+        else if (cursor > selection.Results.Count)
         {
-            selection.SetCursor(results.Count - Math.Min(results.Count, session.Display.MaxItems) + row);
+            selection.SetCursor(selection.Results.Count - Math.Min(selection.Results.Count, session.Display.MaxItems) + row);
         }
+    }
+
+    // Shows the results and tells whether they brought a new revision and unmarked what it does not match.
+    private bool ApplyResults(FzfMatchResult results)
+    {
+        FzfSelection selection = session.Selection;
+        bool dropsMarks = DropsUnmatchedMarks && selection.Results.Revision != results.Revision;
+        selection.ApplyResults(results);
+        if (CursorItemIndex is int item && results.FindIndex(item) is >= 0 and int position)
+        {
+            selection.SetCursor(position);
+        }
+
+        CursorItemIndex = null;
+        if (dropsMarks)
+        {
+            selection.Marks.Where(marked => !session.List.IsMatch(marked.Index)).ToList().ForEach(marked => selection.Deselect(marked));
+        }
+
+        return dropsMarks;
     }
 
     private int? TrackedIndex(FzfMatchResult results)

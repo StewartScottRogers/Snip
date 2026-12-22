@@ -18,6 +18,8 @@ internal static class Keys
 
     public static FzfKeyEvent Tab { get; } = Named(FzfKey.Tab);
 
+    public static FzfKeyEvent F5 { get; } = Named(FzfKey.F5);
+
     public static FzfKeyEvent Backspace { get; } = Named(FzfKey.Backspace);
 
     public static FzfKeyEvent Of(Rune character) => new(FzfKey.Character, FzfKeyModifiers.None, character, []);

@@ -39,18 +39,7 @@ internal sealed partial class FzfFinderRounds(FzfFinderSession session)
             return;
         }
 
-        switch (terminalEvent)
-        {
-            case FzfKeyEvent key:
-                await PressAsync(key, cancellationToken);
-                break;
-            case FzfPasteEvent paste:
-                await PasteAsync(paste.Text, cancellationToken);
-                break;
-            case FzfResizeEvent resize:
-                await ResizeAsync(resize.Size, cancellationToken);
-                break;
-        }
+        await HandleItselfAsync(terminalEvent, cancellationToken);
     }
 
     /// <summary>Raises finder events that happened together: their actions run as one list, in order.</summary>
@@ -108,6 +97,26 @@ internal sealed partial class FzfFinderRounds(FzfFinderSession session)
         foreach (FzfFinderPart part in session.Request.Parts)
         {
             await part.AfterRoundAsync(cancellationToken);
+        }
+    }
+
+    private async ValueTask HandleItselfAsync(FzfTerminalEvent terminalEvent, CancellationToken cancellationToken)
+    {
+        switch (terminalEvent)
+        {
+            case FzfKeyEvent key:
+                await PressAsync(key, cancellationToken);
+                break;
+            case FzfPasteEvent paste:
+                await PasteAsync(paste.Text, cancellationToken);
+                break;
+            case FzfResizeEvent resize:
+                await ResizeAsync(resize.Size, cancellationToken);
+                break;
+            case FzfMouseEvent when session.Jump.Mode != FzfJumpMode.Disabled:
+                // As any key that is no label, the mouse ends jump mode and does nothing else.
+                await LandAsync(null, cancellationToken);
+                break;
         }
     }
 

@@ -23,7 +23,6 @@ internal sealed class FzfFinderDrawer : IDisposable
     private readonly FzfFinderTimer longWait;
     private bool isWaitLong;
     private bool isShowing;
-    private int queryScroll;
 
     /// <summary>Creates a drawer that has drawn nothing.</summary>
     /// <param name="session">The finder's state.</param>
@@ -42,6 +41,7 @@ internal sealed class FzfFinderDrawer : IDisposable
     /// <returns>A task that ends when the screen is drawn.</returns>
     public async ValueTask DrawAsync(CancellationToken cancellationToken)
     {
+        await LeaveZoomAsync(cancellationToken);
         if (!session.Screen.IsStarted || !IsShowing() || !session.Display.IsDrawPending)
         {
             return;
@@ -49,8 +49,10 @@ internal sealed class FzfFinderDrawer : IDisposable
 
         session.Display.IsDrawPending = false;
         FollowWait();
-        FzfFinderPicture picture = composer.Compose(session.Display.Size, session.Display.Layout, session.Display.Look, views.Build(queryScroll, isWaitLong));
-        queryScroll = picture.QueryScroll;
+        FzfFinderView view = views.Build(session.Display.QueryScroll, isWaitLong);
+        view = view with { Info = await session.Display.DescribeInfo(view.Info, cancellationToken) };
+        FzfFinderPicture picture = composer.Compose(session.Display.Size, session.Display.Layout, session.Display.Look, view);
+        session.Display.QueryScroll = picture.QueryScroll;
         foreach (FzfFinderPart part in session.Request.Parts)
         {
             part.Paint(picture.Frame, session.Display.Layout);
@@ -69,6 +71,17 @@ internal sealed class FzfFinderDrawer : IDisposable
         firstWait.Dispose();
         spinner.Dispose();
         longWait.Dispose();
+    }
+
+    // The last screen goes on the finder's own lines, where --no-clear leaves it.
+    private async ValueTask LeaveZoomAsync(CancellationToken cancellationToken)
+    {
+        if (session.Ending.IsRequested && session.Screen.IsZoomed)
+        {
+            session.Display.IsZoomed = false;
+            session.Display.Fit(session.Request.Terminal.Size);
+            await session.Screen.ZoomAsync(false, cancellationToken);
+        }
     }
 
     private bool IsShowing()

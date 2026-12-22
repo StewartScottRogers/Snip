@@ -130,4 +130,15 @@ public sealed class FzfSessionItemTests
     private static byte[] Bytes(string text) => Encoding.UTF8.GetBytes(text);
 
     private static string Text(IReadOnlyList<byte> bytes) => Encoding.UTF8.GetString([.. bytes]);
+
+    [TestMethod]
+    public void ShownWith_AnItemMadeWithoutItsRecord_TakesItsOriginalText()
+    {
+        FzfSessionItem item = new(new FzfFilterItem(3, "a b", []), "a b", "a b");
+
+        FzfSessionItem changed = item.ShownWith(new FzfFilterSettings { WithNth = [new FzfFieldRange(2, 2)] });
+
+        Assert.AreEqual("b", changed.MatchText);
+        Assert.AreEqual(3, changed.Index);
+    }
 }

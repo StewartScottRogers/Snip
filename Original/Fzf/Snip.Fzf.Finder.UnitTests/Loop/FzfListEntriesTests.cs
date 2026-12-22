@@ -42,7 +42,11 @@ public sealed class FzfListEntriesTests
 
     [TestMethod]
     [DataRow("--nth=1", false)]
+    [DataRow("--nth=2..", false)]
+    [DataRow("--nth=..2", false)]
     [DataRow("--exact", true)]
+    [DataRow("--nth=..", true)]
+    [DataRow("--nth=2,1..-1", true)]
     public void NthCoversWholeLine_WithoutNth_IsTrue(string option, bool expected) =>
         Assert.AreEqual(expected, new FzfListEntries(FinderRun.OptionsOf(option)).NthCoversWholeLine);
 

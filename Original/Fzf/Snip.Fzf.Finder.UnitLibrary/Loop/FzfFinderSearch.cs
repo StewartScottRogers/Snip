@@ -1,5 +1,6 @@
 using Snip.Fzf.Actions.Editing;
 using Snip.Fzf.Actions.Selection;
+using Snip.Fzf.Options;
 using Snip.Fzf.Query;
 using Snip.Fzf.Session.Matching;
 
@@ -35,6 +36,17 @@ internal sealed class FzfFinderSearch : IFzfSearchSwitches
 
     /// <inheritdoc/>
     public bool IsSearchPaused { get; set; }
+
+    /// <summary>Gets or sets the fields the query is matched on (<c>--nth</c>); none for the whole line.</summary>
+    public IReadOnlyList<FzfFieldRange> Nth
+    {
+        get;
+        set
+        {
+            field = value;
+            candidates.BeginRevision();
+        }
+    } = [];
 
     /// <inheritdoc/>
     public void SearchAgain() => mustSearchAgain = true;
@@ -91,6 +103,7 @@ internal sealed class FzfFinderSearch : IFzfSearchSwitches
                 Sort = IsSorted,
                 IsFinal = !candidates.IsReading,
                 SearchPaused = query.SearchPaused,
+                Nth = Nth,
                 Revision = candidates.Revision,
             },
             cancelRunning);

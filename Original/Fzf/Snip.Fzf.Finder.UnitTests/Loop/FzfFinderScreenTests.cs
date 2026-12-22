@@ -49,6 +49,75 @@ public sealed class FzfFinderScreenTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ZoomAsync_AHeightFinder_TakesTheAlternateScreenAndLeavesTheLastFrameOnItsLines(bool returnsFirst)
+    {
+        ObservedTerminal terminal = Answering(top: 2);
+        RecordingPart part = new();
+        part.OnF5 = async token =>
+        {
+            FzfFinderSession session = part.Session;
+            session.Display.IsZoomed = !session.Display.IsZoomed;
+            session.Display.Fit(terminal.Size);
+            await session.Screen.ZoomAsync(session.Display.IsZoomed, token);
+        };
+        FinderRun run = FinderRun.With([part], Files, ["--height=5", "--no-clear"], terminal);
+        await run.SeesAsync("4/4");
+
+        run.Press(Keys.F5);
+        await terminal.SeesAsync(screen => screen.IsAlternateScreenActive && screen.Frame.RowText(9).StartsWith('>'));
+        Assert.AreEqual(0, part.Session.Screen.TopRow);
+        if (returnsFirst)
+        {
+            run.Press(Keys.F5);
+            await terminal.SeesAsync(screen => !screen.IsAlternateScreenActive);
+            Assert.AreEqual(2, part.Session.Screen.TopRow);
+        }
+
+        run.Type("lib");
+        await run.SeesAsync("1/4");
+        run.Press(Keys.Escape);
+
+        Assert.AreEqual(130, await run.EndsAsync());
+        Assert.IsFalse(terminal.Read(screen => screen.IsAlternateScreenActive));
+        StringAssert.Contains(terminal.Read(screen => screen.PrimaryFrame.ToString()), "> lib");
+    }
+
+    [TestMethod]
+    public async Task LendTerminalAsync_WhileZoomed_GivesTheMainScreenAndZoomsAgain()
+    {
+        ObservedTerminal terminal = Answering(top: 0);
+        RecordingPart part = new();
+        bool wasAlternate = true;
+        part.OnF5 = async token =>
+        {
+            FzfFinderSession session = part.Session;
+            session.Display.IsZoomed = true;
+            session.Display.Fit(terminal.Size);
+            await session.Screen.ZoomAsync(true, token);
+            terminal.Script.Enqueue(new FzfCursorPositionEvent(0, 0), new FzfCursorPositionEvent(0, 0), new FzfCursorPositionEvent(0, 0));
+            await session.LendTerminalAsync(
+                _ =>
+                {
+                    wasAlternate = terminal.Read(screen => screen.IsAlternateScreenActive);
+                    return ValueTask.CompletedTask;
+                },
+                token);
+        };
+        FinderRun run = FinderRun.With([part], Files, ["--height=5"], terminal);
+        await run.SeesAsync("4/4");
+
+        run.Press(Keys.F5);
+
+        await terminal.SeesAsync(screen => screen.IsAlternateScreenActive && screen.Frame.RowText(8).Contains("4/4", StringComparison.Ordinal));
+        Assert.IsFalse(wasAlternate);
+        run.Interrupt();
+        Assert.AreEqual(130, await run.EndsAsync());
+        Assert.IsTrue(terminal.Read(screen => string.IsNullOrWhiteSpace(screen.PrimaryFrame.ToString())));
+    }
+
+    [TestMethod]
     public async Task RunAsync_InterruptedWhileTheTerminalIsAsked_RestoresIt()
     {
         RecordingPart part = new();

@@ -81,7 +81,7 @@ public sealed partial class FzfSelection
             return false;
         }
 
-        foreach (FzfMatchedItem entry in Results.Items)
+        foreach (FzfMatchedItem entry in Matches.Items)
         {
             if (!Select(entry.Item))
             {
@@ -101,7 +101,7 @@ public sealed partial class FzfSelection
             return false;
         }
 
-        foreach (FzfMatchedItem entry in Results.Items)
+        foreach (FzfMatchedItem entry in Matches.Items)
         {
             marks.Remove(entry.Index);
         }
@@ -118,7 +118,7 @@ public sealed partial class FzfSelection
             return false;
         }
 
-        List<FzfMatchedItem> unmarked = [.. Results.Items.Where(entry => !marks.Remove(entry.Index))];
+        List<FzfMatchedItem> unmarked = [.. Matches.Items.Where(entry => !marks.Remove(entry.Index))];
         foreach (FzfMatchedItem entry in unmarked)
         {
             if (!Select(entry.Item))

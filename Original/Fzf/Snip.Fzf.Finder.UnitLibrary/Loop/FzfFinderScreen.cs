@@ -30,8 +30,11 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
     /// <summary>Gets a value indicating whether the finder holds the terminal.</summary>
     public bool IsStarted => rawMode is not null;
 
+    /// <summary>Gets a value indicating whether a <c>--height</c> finder draws on the alternate screen for now (<c>toggle-zoom</c>).</summary>
+    public bool IsZoomed { get; private set; }
+
     /// <summary>Gets the terminal's row the finder's first row is on, or <see langword="null"/> when the terminal did not tell.</summary>
-    public int? TopRow => settings.IsFullscreen ? 0 : inline?.AreaTopRow;
+    public int? TopRow => settings.IsFullscreen || IsZoomed ? 0 : inline?.AreaTopRow;
 
     /// <summary>Takes the terminal and clears the finder's lines.</summary>
     /// <param name="lines">How many lines the finder takes; the whole screen when it is full screen.</param>
@@ -50,6 +53,11 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
 
         writer.Invalidate();
         inline = await FzfInlineScope.StartAsync(terminal, new FzfInlineOptions(lines, settings.ClearsOnExit, settings.HasMouse), timeProvider, cancellationToken);
+        if (IsZoomed)
+        {
+            await terminal.WriteAsync(writer.EnterAlternateScreen(), cancellationToken);
+        }
+
         return inline.PendingEvents;
     }
 
@@ -75,6 +83,24 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
     public void Invalidate()
     {
         writer.Invalidate();
+        isStale = true;
+    }
+
+    /// <summary>Moves a <c>--height</c> finder to the alternate screen or back to its lines, which stay as they are meanwhile; the next frame is drawn whole.</summary>
+    /// <param name="isZoomed">Whether it goes to the alternate screen.</param>
+    /// <param name="cancellationToken">Cancels the writing.</param>
+    /// <returns>A task that ends when the terminal shows the other screen.</returns>
+    public async ValueTask ZoomAsync(bool isZoomed, CancellationToken cancellationToken)
+    {
+        if (isZoomed)
+        {
+            // The terminal keeps the cursor for the way back, so it must be on the first line.
+            await PutCursorOnFirstLineAsync(cancellationToken);
+        }
+
+        IsZoomed = isZoomed;
+        await terminal.WriteAsync(isZoomed ? writer.EnterAlternateScreen() : writer.LeaveAlternateScreen(), cancellationToken);
+        shown = null;
         isStale = true;
     }
 
@@ -113,9 +139,13 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
     // when the finder hid the cursor or a resize gave it more lines than it started with.
     private async ValueTask LeaveLinesAsync()
     {
-        if (shown is not null)
+        if (writer.IsAlternateScreenActive)
         {
-            await writer.WriteFrameAsync(terminal, shown, new FrameCursor(0, 0), CancellationToken.None);
+            await terminal.WriteAsync(writer.LeaveAlternateScreen(), CancellationToken.None);
+        }
+        else
+        {
+            await PutCursorOnFirstLineAsync(CancellationToken.None);
         }
 
         if (inline is not null)
@@ -123,6 +153,9 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
             await inline.EndAsync(0, CancellationToken.None);
         }
     }
+
+    private ValueTask PutCursorOnFirstLineAsync(CancellationToken cancellationToken) =>
+        shown is null ? ValueTask.CompletedTask : writer.WriteFrameAsync(terminal, shown, new FrameCursor(0, 0), cancellationToken);
 
     private ValueTask WriteAsync(string text, CancellationToken cancellationToken) => terminal.WriteAsync(Encoding.UTF8.GetBytes(text), cancellationToken);
 }
