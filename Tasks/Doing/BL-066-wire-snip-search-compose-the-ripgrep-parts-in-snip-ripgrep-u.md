@@ -40,3 +40,4 @@ ADR-0002, ADR-0005. Exit codes and error texts are in Documentation/Product/Upst
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: b69c4394 a5572baa 0c03d742 a1900539.
