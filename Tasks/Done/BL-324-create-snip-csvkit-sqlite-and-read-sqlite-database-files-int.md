@@ -5,11 +5,11 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-323]
-touches: [Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests, Snip.slnx]
+touches: [Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests, Snip.slnx, Documentation/Planning/Decisions/ADR-0172-snip-csvkit-sqlite-reads-a-database-file-whole-or-refuses-it.md, Documentation/Planning/Decisions/README.md]
 model: opus
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-21
 ---
 # BL-324 — Create Snip.Csvkit.Sqlite and read SQLite database files into a SqlSession
 
@@ -23,16 +23,22 @@ sql2csv --db sqlite:///file.db reads an existing database; csvsql --db the same.
 
 ## Acceptance criteria
 
-- [ ] Unit tests build database files byte by byte in the test (a fixture builder in the tests) and read back their tables, rows, NULLs, integers of every serial type, reals, text and blobs, citing fileformat2.
-- [ ] Unit tests pin multi-page tables (interior pages), overflow payloads, and the schema's CREATE TABLE text parsed through the Sql library.
-- [ ] Unit tests pin a file that is not a database (`file is not a database`), a truncated file, and a WAL file's refusal.
-- [ ] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
+- [x] Unit tests build database files byte by byte in the test (a fixture builder in the tests) and read back their tables, rows, NULLs, integers of every serial type, reals, text and blobs, citing fileformat2.
+- [x] Unit tests pin multi-page tables (interior pages), overflow payloads, and the schema's CREATE TABLE text parsed through the Sql library.
+- [x] Unit tests pin a file that is not a database (`file is not a database`), a truncated file, and a WAL file's refusal.
+- [x] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
 
 ## Notes
 
 BCL survey: System.Text, System.Collections.Generic cover it; no SQL package exists or may be added, so behaviour is hand-built from sqlite.org's documentation. System.IO (FileStream, BinaryPrimitives for the big-endian fields) is enough; the file seam is an injected Stream.
 
+- `touches` gained ADR-0172 and its index row; no task in Doing touches them.
+- Design: `Reading/SqliteDatabaseReader.Read(stream, clock)` returns a new session and the schema objects it has no place for (views, triggers, `sqlite_stat` tables). Index b-trees are not read: the session builds each index from its table's rows. ADR-0172 has the reasons.
+- One-off check against the sqlite3 3.50.4 shell: 24 files it wrote (UTF-8, UTF-16le and UTF-16be; page sizes 512, 1024, 4096 and 65536; auto_vacuum none and incremental; 17,143 rows with overflow, added columns, indexes and AUTOINCREMENT) read back with every rowid, type and value the same. Nothing from it is committed.
+- Follow-ups: BL-449 (expression depth), BL-450 (constraints on load), BL-451 (views), BL-452 (journals beside the file).
+
 ## Log
 
 - 2026-12-18: Created (BL-158).
 - 2026-12-21: Backlog -> Doing. Criteria at claim: 06479760 43bd1ec0 ac92db1b f8e0fa2e.
+- 2026-12-21: Doing -> Done. SqliteDatabaseReader reads a SQLite 3 database file whole into a SqlSession, or refuses it with a message
