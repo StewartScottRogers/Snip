@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Parsing/Expressions, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Parsing/Expressions, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/SqlDeepStack.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Parsing/Select, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Parsing/Statements/SqlStatementParser.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Session/SqlSession.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Select/SqlSelectExecutor.cs, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/CLAUDE.md, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Session, Documentation/Planning/Decisions/ADR-0177-csvkit-sql-counts-expression-depth-as-sqlite-and-parses-and-runs-on-a-deep-stack.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-21
-completed:
+completed: 2026-12-22
 ---
 # BL-457 — Limit how deep an expression may nest in Snip.Csvkit.Sql, as SQLite does
 
@@ -38,3 +38,4 @@ in Doing held those files. BL-324's `SqlNesting` guard is left as it is; it is n
 
 - 2026-12-21: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: b2b15c97 a83b57d7 f8e0fa2e.
+- 2026-12-22: Doing -> Done. Expression depth is limited as SQLite's, all recursion stops at 2500 levels, and SQL is parsed and run on a 128 MB stack.

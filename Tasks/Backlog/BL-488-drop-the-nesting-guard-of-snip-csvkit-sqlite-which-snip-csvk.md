@@ -1,5 +1,5 @@
 ---
-id: BL-478
+id: BL-488
 title: Drop the nesting guard of Snip.Csvkit.Sqlite, which Snip.Csvkit.Sql now makes needless
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-478 — Drop the nesting guard of Snip.Csvkit.Sqlite, which Snip.Csvkit.Sql now makes needless
+# BL-488 — Drop the nesting guard of Snip.Csvkit.Sqlite, which Snip.Csvkit.Sql now makes needless
 
 ## Goal
 
