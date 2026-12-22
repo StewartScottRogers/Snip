@@ -1,5 +1,5 @@
 ---
-id: BL-431
+id: BL-442
 title: Carry underline styles, underline colours and links in Snip.Fzf.Terminal's cells
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-431 — Carry underline styles, underline colours and links in Snip.Fzf.Terminal's cells
+# BL-442 — Carry underline styles, underline colours and links in Snip.Fzf.Terminal's cells
 
 ## Goal
 

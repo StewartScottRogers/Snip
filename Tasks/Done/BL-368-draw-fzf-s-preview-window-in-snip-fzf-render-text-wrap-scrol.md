@@ -29,11 +29,11 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 BCL survey: `System.Text.Rune`, `System.Globalization.StringInfo`, `FzfDisplayWidth` from Snip.Fzf.Options; pure functions from inputs to `ScreenFrame` pieces; inject `TimeProvider` where a spinner needs the time.
 
-- Measured 83 previews on fzf 0.76.0 in WSL and compared each cell by cell through `AnsiScreen`: 80 match. The other three differ only in cells with `58;...` or `4:N`, which `AnsiScreen` misreads (BL-431). Four captures are kept in `FzfPreviewCaptures`; the other expected rows in the tests were read from the rest.
+- Measured 83 previews on fzf 0.76.0 in WSL and compared each cell by cell through `AnsiScreen`: 80 match. The other three differ only in cells with `58;...` or `4:N`, which `AnsiScreen` misreads (BL-442). Four captures are kept in `FzfPreviewCaptures`; the other expected rows in the tests were read from the rest.
 - `SgrParser` is not used for the preview: fzf's `interpretCode` differs from it on 6, `58`, `ESC[K`, a colour cut short and components past 255, so `FzfPreviewSgr` translates it.
 - `FzfPreviewPainter.Paint` returns whether the preview is scrollable, which BL-380's scroll actions need. BL-380 sets `IsUnchanged` when the output, version and offset are those last drawn: fzf then shows `1/3` even for three lines that fit (measured).
 - For BL-380: the clear-screen handling of `clearCode` and the spinner's timing belong to the runner; the painter takes the spinner's character.
-- Images, links and underline styles are not drawn, since a cell cannot hold them (BL-431, BL-432). Coloured labels are BL-411's.
+- Images, links and underline styles are not drawn, since a cell cannot hold them (BL-442, BL-443). Coloured labels are BL-411's.
 
 ## Log
 

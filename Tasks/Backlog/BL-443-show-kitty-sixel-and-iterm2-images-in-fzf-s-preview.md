@@ -1,5 +1,5 @@
 ---
-id: BL-432
+id: BL-443
 title: Show Kitty, Sixel and iTerm2 images in fzf's preview
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-432 — Show Kitty, Sixel and iTerm2 images in fzf's preview
+# BL-443 — Show Kitty, Sixel and iTerm2 images in fzf's preview
 
 ## Goal
 
