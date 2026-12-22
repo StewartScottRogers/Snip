@@ -8,6 +8,7 @@ using Snip.Csvkit.Arguments.Common;
 using Snip.Csvkit.Arguments.Input;
 using Snip.Csvkit.Arguments.Parsing;
 using Snip.Csvkit.Csvsql.Execution;
+using Snip.Csvkit.Sqlite.Writing;
 
 namespace Snip.Csvkit.Csvsql;
 
@@ -37,6 +38,17 @@ public static class CsvsqlTool
     /// <returns>The exit code: 0, 1 when an exception ended the run, 2 for an argument error.</returns>
     public static int Run(IReadOnlyList<string> arguments, TextReader standardInput, TextWriter standardOutput, TextWriter standardError, CsvkitToolEnvironment environment) =>
         Run(arguments, new CsvsqlStreams(standardInput, standardOutput, standardError), environment, CsvsqlConnectionRunners.Default, TimeProvider.System);
+
+    /// <summary>Runs csvsql with the database files <c>--db</c> names in a store.</summary>
+    /// <param name="arguments">The arguments after the tool's name.</param>
+    /// <param name="standardInput">Standard input.</param>
+    /// <param name="standardOutput">Standard output.</param>
+    /// <param name="standardError">Standard error.</param>
+    /// <param name="environment">The tool's surroundings.</param>
+    /// <param name="databaseFiles">The file system of the database files.</param>
+    /// <returns>The exit code: 0, 1 when an exception ended the run, 2 for an argument error.</returns>
+    public static int Run(IReadOnlyList<string> arguments, TextReader standardInput, TextWriter standardOutput, TextWriter standardError, CsvkitToolEnvironment environment, ISqliteFileStore databaseFiles) =>
+        Run(arguments, new CsvsqlStreams(standardInput, standardOutput, standardError), environment, new DatabaseConnectionRunner(TimeProvider.System, databaseFiles), TimeProvider.System);
 
     /// <summary>Runs csvsql with the given connection runner and the clock type inference reads today's date from.</summary>
     internal static int Run(IReadOnlyList<string> arguments, CsvsqlStreams streams, CsvkitToolEnvironment environment, IConnectionRunner connectionRunner, TimeProvider timeProvider)

@@ -2,7 +2,7 @@
 
 csvkit 2.2.0's sql2csv: runs one SQL statement on a sqlite database and writes its rows as CSV. Part of the csvkit port
 behind `snip csv`. The entry point is `Sql2csvTool.Run(arguments, standardInput, standardOutput, standardError)`, returning
-the exit code. `snip csv sql2csv` reaches it only once BL-335 wires it in.
+the exit code.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 

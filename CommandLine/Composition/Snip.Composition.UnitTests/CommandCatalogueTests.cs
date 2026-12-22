@@ -23,4 +23,14 @@ public sealed class CommandCatalogueTests
             Assert.IsFalse(string.IsNullOrWhiteSpace(command.Upstream.Name), command.Name);
         }
     }
+
+    [TestMethod]
+    public void AllWithReadOnlyDatabaseFiles_IsAllWithAnotherCsvCommand()
+    {
+        ISnipCommand[] replaced = [.. CommandCatalogue.AllWithReadOnlyDatabaseFiles.Except(CommandCatalogue.All)];
+
+        CollectionAssert.AreEqual(CommandCatalogue.All.Select(command => command.Name).ToArray(), CommandCatalogue.AllWithReadOnlyDatabaseFiles.Select(command => command.Name).ToArray());
+        Assert.AreEqual("csv", replaced.Single().Name);
+        StringAssert.Contains(replaced[0].Summary, "never create or change a database file");
+    }
 }

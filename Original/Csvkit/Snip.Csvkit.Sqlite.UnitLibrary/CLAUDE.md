@@ -67,7 +67,8 @@ The reader sees only the stream: a hot `-journal` file beside the database (1.1)
 
 `SqliteDatabaseFile.Open(path, clock, files)` reads a file, or starts an empty database where there is none; `Session` is
 used and committed; `Save()` replaces the file whole. This is the way to a database file: it knows what was read, so it can
-tell what a save would lose. `ISqliteFileStore` is the file seam, `DiskSqliteFileStore` the real disk.
+tell what a save would lose. `ISqliteFileStore` is the file seam, `DiskSqliteFileStore` the real disk,
+`ReadOnlySqliteFileStore` one that refuses every change (ADR-0183, the MCP server).
 
 | Type | Does |
 |---|---|

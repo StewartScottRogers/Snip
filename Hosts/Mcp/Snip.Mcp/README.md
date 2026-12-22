@@ -30,3 +30,5 @@ The result is a JSON object with `exitCode`, `standardOutput` and `standardError
 as a tool error, because it means what the upstream tool says it means.
 
 The server runs with the rights of the user who starts it and does not confine which files a command can reach.
+One thing is refused: `snip_csv`'s csvsql and sql2csv read sqlite database files but never create or change one. Run
+`snip csv csvsql` at the command line for that.

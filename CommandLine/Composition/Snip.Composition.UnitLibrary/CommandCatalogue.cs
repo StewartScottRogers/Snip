@@ -32,4 +32,11 @@ public static class CommandCatalogue
         new MillerCommand(),
         new RipgrepCommand(),
     ];
+
+    /// <summary>
+    /// Gets every command for a host whose caller is not the user, such as the MCP server: <c>snip csv</c> reads database
+    /// files but never creates or changes one (ADR-0183). Every other command is the one in <see cref="All"/>.
+    /// </summary>
+    public static IReadOnlyList<ISnipCommand> AllWithReadOnlyDatabaseFiles { get; } =
+        [.. All.Select(command => command is CsvkitCommand ? CsvkitCommand.WithReadOnlyDatabaseFiles() : command)];
 }

@@ -73,9 +73,8 @@ source untouched, and stay off the network, which is the job of Snip's sibling, 
 Snip is the tool the **Snippy** cookbook (https://snippy.ohreallymedia.com/) teaches, from
 [Oh Really Media](https://www.ohreallymedia.com/). Its sibling is Surly, which teaches surl and Curl.
 
-> **Status: early.** `snip find` (fd), `snip duplicates` (duff) and `snip fuzzy` (fzf's filter
-> mode) are ported; every other subcommand answers `not yet ported` with exit code 2.
-> `snip --ai-help` says which is which.
+> **Status: early.** Every subcommand runs its port, some with parts still missing. A missing part says so,
+> mostly with `not yet ported` and exit code 2; `snip --ai-help <command>` lists what each one takes.
 
 | Command | Ports | Upstream | Library package |
 | --- | --- | --- | --- |

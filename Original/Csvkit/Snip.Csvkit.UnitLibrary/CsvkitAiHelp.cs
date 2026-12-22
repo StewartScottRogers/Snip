@@ -38,7 +38,25 @@ internal static class CsvkitAiHelp
         - `in2csv`: convert to CSV. `-f`/`--format` (`csv`, `dbf`, `fixed`, `geojson`, `json`, `ndjson`, `xlsx`;
           `xls` is not yet ported and ends in exit 1), `-s`/`--schema`, `-k`/`--key`, `-n`/`--names`,
           `--sheet`, `--write-sheets`, `--use-sheet-names`, `--reset-dimensions`, `--encoding-xls`.
-        - Not yet ported (exit 2, "snip csv <tool>: not yet ported from csvkit."): `csvsql`, `sql2csv`, `csvpy`.
+        - `csvsql`: print `CREATE TABLE` for `FILE ...`, load them into a database, or query them with SQL.
+          `-i`/`--dialect`, `--db URL`, `--query` (SQL or a file of it; repeatable, the last result is printed;
+          without `--db` it runs in memory on the files), `--insert`, `--prefix`, `--before-insert`, `--after-insert`,
+          `--sql-delimiter`, `--tables`, `--no-constraints`, `--unique-constraint`, `--no-create`,
+          `--create-if-not-exists`, `--overwrite`, `--db-schema`, `--chunk-size`, `--min-col-len`,
+          `--col-len-multiplier`, `--engine-option NAME VALUE`.
+        - `sql2csv`: run one SQL query on a database and print its rows as CSV. `--db URL` (default an empty
+          database in memory), `--query` (else `FILE` or standard input holds the SQL), `-e`/`--encoding`,
+          `-H`/`--no-header-row`, `--engine-option NAME VALUE`, `--execution-option NAME VALUE`. It never commits: rows it
+          inserts, updates or deletes are undone, but a CREATE or DROP stays, as in csvkit.
+        - `csvpy`: load `FILE` as a CSV reader, a `--dict` reader or an `--agate` table, reporting its errors. Snip has no
+          Python shell, so a file that loads ends in a message saying so and exit 1. `--no-number-ellipsis`.
+
+        Databases (`--db`): only sqlite works, `sqlite:///relative.db`, `sqlite:////absolute.db` (Windows:
+        `sqlite:///C:/dir/x.db`) or `sqlite://` in memory; any other database ends in exit 1. A file that does not exist is
+        created. csvsql commits once, after its last query, so a run that fails keeps no rows it inserted. As in csvkit, a
+        table created or dropped before the first row went in stays so: `--overwrite` CAN LOSE THE FIRST TABLE'S OLD ROWS when
+        a later step fails. Back the file up first. A database file with a trigger can be queried, not changed.
+        Through the MCP server database files can be read but are never created or changed.
 
         On Windows only, as csvkit does there, every argument has `~`, `%NAME%`, `$NAME` and `${NAME}` expanded, then is
         replaced by the paths it matches as a wildcard (`*`, `?`, `[...]`, `**`); one that matches nothing is kept.
@@ -50,14 +68,13 @@ internal static class CsvkitAiHelp
         `--blanks`, `--null-value`, `--date-format`, `--datetime-format`, `--no-leading-zeroes`,
         `-H`/`--no-header-row`, `-K`/`--skip-lines`, `-v`/`--verbose`, `-l`/`--linenumbers`, `--add-bom`, `--zero`,
         `-V`/`--version` (`<tool> 2.2.0`), `-h`/`--help`. The tools that infer types (csvjoin, csvjson, csvlook,
-        csvsort, csvstat, in2csv) add `-y`/`--snifflimit` and `-I`/`--no-inference`. Column lists take names,
+        csvsort, csvstat, in2csv, csvsql, csvpy) add `-y`/`--snifflimit` and `-I`/`--no-inference`. Column lists take names,
         1-based indices (0-based with `--zero`) and ranges (`3-5`). Long options may be abbreviated to a unique prefix.
 
         Exit codes:
         - 0: success, `-h`, `-V` and `-n` listings.
         - 1: an error ended the run (`<ExceptionType>: <message>` on standard error, a full traceback with `-v`),
           or csvclean found an error.
-        - 2: an argument error (`usage: <tool> ...` then `<tool>: error: ...`), no tool or an unknown tool,
-          or a tool not yet ported.
+        - 2: an argument error (`usage: <tool> ...` then `<tool>: error: ...`), no tool or an unknown tool.
         """;
 }

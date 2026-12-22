@@ -2,6 +2,8 @@ using System.Text;
 using Snip.Command.Abstractions;
 using Snip.Csvkit.Arguments.Common.WindowsArgumentExpansion;
 using Snip.Csvkit.Arguments.Input;
+using Snip.Csvkit.Sqlite.UnitTests.Writing;
+using Snip.Csvkit.Sqlite.Writing;
 
 namespace Snip.Csvkit;
 
@@ -142,6 +144,8 @@ public sealed class CsvkitCommandTests
     // csvstack:  tests/test_utilities/test_csvstack.py:58-63 (test_multiple_file_stack).
     // csvstat:   csvkit/utilities/csvstat.py:174-180 (--count writes "%i\n" of the rows after the header),
     //            the format test_csvstat.py:57-59 (test_count_only) pins on a 212 KB fixture.
+    // csvsql:    the CREATE TABLE of test_csvsql.py:78-86 (test_linenumbers), whose file is dummy.csv too, under the file's own name.
+    // sql2csv:   test_csvsql.py's test_query_empty query, through sql2csv.py:84-91.
     // in2csv:    tests/test_utilities/test_in2csv.py:131-132 (test_convert_json) through assertConverted
     //            (test_in2csv.py:14-18), which compares the output with examples/testjson_converted.csv whole.
     [TestMethod]
@@ -155,6 +159,9 @@ public sealed class CsvkitCommandTests
     [DataRow(new[] { "csvsort", "test_utf8.csv" }, "foo,bar,baz\n1,2,3\n4,5,ʤ\n")]
     [DataRow(new[] { "csvstack", "dummy.csv", "dummy2.csv" }, "a,b,c\n1,2,3\n1,2,3\n")]
     [DataRow(new[] { "csvstat", "--count", "dummy3.csv" }, "2\n")]
+    [DataRow(new[] { "csvsql", "dummy.csv" }, "CREATE TABLE dummy (\n\ta BOOLEAN NOT NULL, \n\tb DECIMAL NOT NULL, \n\tc DECIMAL NOT NULL\n);\n")]
+    [DataRow(new[] { "csvsql", "--query", "select c, b from dummy", "dummy.csv" }, "c,b\n3.0,2.0\n")]
+    [DataRow(new[] { "sql2csv", "--query", "SELECT 1" }, "1\n1\n")]
     [DataRow(new[] { "in2csv", "-f", "json", "testjson.json" }, TestJsonConvertedCsv)]
     public void Run_PortedTool_WritesThatToolsOutput(string[] arguments, string expectedOutput)
     {
@@ -241,18 +248,89 @@ public sealed class CsvkitCommandTests
             error);
     }
 
-    // snip's own: a tool not yet ported answers through NotYetPorted.Report (CLAUDE.md, "Ports").
+    // Snip has no Python shell to start (ADR-0153): csvpy loads the file and says so.
     [TestMethod]
-    [DataRow("csvsql")]
-    [DataRow("sql2csv")]
-    [DataRow("csvpy")]
-    public void Run_ToolNotYetPorted_AnswersThroughNotYetPorted(string toolName)
+    public void Run_Csvpy_LoadsTheFileAndSaysThereIsNoShell()
     {
-        (int exitCode, string output, string error) = Run([toolName, "dummy.csv"]);
+        Assert.AreEqual((1, string.Empty, "csvpy: Snip does not embed a Python interpreter, so there is no shell to start.\n"), Run(["csvpy", "dummy.csv"]));
+        StringAssert.StartsWith(Run(["csvpy", "missing.csv"]).Error, "FileNotFoundError: ");
+    }
 
-        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
-        Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual($"snip csv {toolName}: not yet ported from csvkit.\n", error.ReplaceLineEndings("\n"));
+    // snip's own: every tool of csvkit 2.2.0's setup.py:6-21 answers as itself, none through NotYetPorted.Report.
+    [TestMethod]
+    public void Run_EveryToolsVersion_IsTheToolsOwn()
+    {
+        Assert.HasCount(14, CsvkitTools.Names);
+        foreach (string toolName in CsvkitTools.Names)
+        {
+            Assert.AreEqual((0, $"{toolName} 2.2.0\n", string.Empty), Run([toolName, "-V"]));
+        }
+    }
+
+    [TestMethod]
+    public void Run_CsvsqlThenSql2csv_ShareTheCommandsDatabaseFiles()
+    {
+        MemorySqliteFileStore files = new();
+
+        Assert.AreEqual((0, string.Empty, string.Empty), Run(["csvsql", "--db", "sqlite:///x.db", "--insert", "dummy.csv"], databaseFiles: files));
+        Assert.AreEqual((0, "a,b,c\n1,2.0,3.0\n", string.Empty), Run(["sql2csv", "--db", "sqlite:///x.db", "--query", "select * from dummy"], databaseFiles: files));
+
+        Assert.HasCount(1, files.Files);
+    }
+
+    // snip's own (ADR-0183): the command the MCP server serves, on the real disk.
+    [TestMethod]
+    public void WithReadOnlyDatabaseFiles_ReadsADatabaseFileAndNeverCreatesOrChangesOne()
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("snip-csv-");
+        try
+        {
+            string path = Path.Join(directory.FullName, "x.db");
+            string csv = Path.Join(directory.FullName, "t.csv");
+            File.WriteAllText(csv, "a,b\nx,z\n");
+            CsvkitCommand readOnly = CsvkitCommand.WithReadOnlyDatabaseFiles();
+            string[] insert = ["csvsql", "--db", $"sqlite:///{path}", "--insert", csv];
+
+            AssertRefused(RunCommand(readOnly, insert));
+            Assert.IsFalse(File.Exists(path));
+
+            Assert.AreEqual((0, string.Empty, string.Empty), RunCommand(new CsvkitCommand(), insert));
+            byte[] before = File.ReadAllBytes(path);
+
+            Assert.AreEqual((0, "a,b\nx,z\n", string.Empty), RunCommand(readOnly, ["sql2csv", "--db", $"sqlite:///{path}", "--query", "select * from t"]));
+            AssertRefused(RunCommand(readOnly, [.. insert, "--no-create"]));
+            AssertRefused(RunCommand(readOnly, [.. insert, "--overwrite", "--no-inference", "--no-constraints"]));
+            AssertRefused(RunCommand(readOnly, ["sql2csv", "--db", $"sqlite:///{path}", "--query", "drop table t"]));
+            CollectionAssert.AreEqual(before, File.ReadAllBytes(path));
+            Assert.HasCount(2, directory.GetFiles());
+            Assert.AreEqual((0, "b\nz\n", string.Empty), RunCommand(readOnly, ["csvsql", "--query", "select b from t", csv]));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public void WithReadOnlyDatabaseFiles_SaysSoInItsSummary()
+    {
+        StringAssert.EndsWith(CsvkitCommand.WithReadOnlyDatabaseFiles().Summary, "csvsql and sql2csv never create or change a database file here");
+    }
+
+    // snip's own: what a caller must know before it lets csvsql write.
+    [TestMethod]
+    [DataRow("--insert")]
+    [DataRow("--execution-option")]
+    [DataRow("--no-number-ellipsis")]
+    [DataRow("only sqlite works")]
+    [DataRow("`--overwrite` CAN LOSE THE FIRST TABLE'S OLD ROWS")]
+    [DataRow("so a file that loads ends in a message saying so and exit 1")]
+    public void AiHelp_DatabaseTools_AreDocumentedWithTheirLimits(string text)
+    {
+        string aiHelp = new CsvkitCommand().AiHelp;
+
+        StringAssert.Contains(aiHelp, text);
+        Assert.IsFalse(aiHelp.Contains("not yet ported from csvkit", StringComparison.Ordinal));
     }
 
     [TestMethod]
@@ -282,7 +360,7 @@ public sealed class CsvkitCommandTests
         StringAssert.Contains(error, "dummy[2-3].csv");
     }
 
-    private static (int ExitCode, string Output, string Error) Run(string[] arguments, string standardInput = "", bool isWindows = false)
+    private static (int ExitCode, string Output, string Error) Run(string[] arguments, string standardInput = "", bool isWindows = false, ISqliteFileStore? databaseFiles = null)
     {
         CsvkitToolEnvironment environment = new(
             name => name == "name" ? "dummy" : null,
@@ -290,11 +368,24 @@ public sealed class CsvkitCommandTests
             false,
             0,
             path => Files.TryGetValue(path, out string? text) ? new MemoryStream(Encoding.UTF8.GetBytes(text)) : throw new FileNotFoundException(path));
+        CsvkitCommand command = new(_ => environment, new FixtureFileSystem(), isWindows, databaseFiles ?? new MemorySqliteFileStore());
+
+        return RunCommand(command, arguments, standardInput);
+    }
+
+    private static void AssertRefused((int ExitCode, string Output, string Error) result)
+    {
+        StringAssert.Contains(result.Error, "attempt to write a readonly database: ");
+        Assert.AreEqual(string.Empty, result.Output);
+        Assert.AreEqual(1, result.ExitCode);
+    }
+
+    private static (int ExitCode, string Output, string Error) RunCommand(CsvkitCommand command, string[] arguments, string standardInput = "")
+    {
         using StringWriter output = new();
         using StringWriter error = new();
-        SnipInvocation invocation = new(arguments, new StringReader(standardInput), output, error, CancellationToken.None);
 
-        int exitCode = new CsvkitCommand(_ => environment, new FixtureFileSystem(), isWindows).Run(invocation);
+        int exitCode = command.Run(new SnipInvocation(arguments, new StringReader(standardInput), output, error, CancellationToken.None));
 
         return (exitCode, output.ToString(), error.ToString());
     }

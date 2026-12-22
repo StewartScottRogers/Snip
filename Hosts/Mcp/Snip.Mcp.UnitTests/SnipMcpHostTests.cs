@@ -27,6 +27,25 @@ public sealed class SnipMcpHostTests
         Assert.AreEqual(string.Empty, error.ToString());
     }
 
+    // ADR-0183: an agent's call may read a database file, never create or change one, and the tool says so.
+    [TestMethod]
+    public async Task RunAsync_CsvsqlOnADatabaseFile_IsRefusedAndDescribed()
+    {
+        string path = Path.Join(Path.GetTempPath(), $"snip-mcp-{Guid.NewGuid():N}.db");
+        string url = JsonSerializer.Serialize($"sqlite:///{path}");
+        using MemoryStream input = new(Encoding.UTF8.GetBytes(
+            """{"jsonrpc":"2.0","id":1,"method":"tools/list"}""" + "\n"
+            + """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"snip_csv","arguments":{"arguments":["csvsql","--db",URL,"--insert"],"standardInput":"a,b\nx,z\n"}}}""".Replace("URL", url, StringComparison.Ordinal) + "\n"));
+        using MemoryStream output = new();
+
+        await SnipMcpHost.RunAsync(input, output, TextWriter.Null, TestContext.CancellationToken);
+
+        string[] answers = Encoding.UTF8.GetString(output.ToArray()).Split('\n');
+        StringAssert.Contains(answers[0], "never create or change a database file");
+        StringAssert.Contains(answers[1], "attempt to write a readonly database");
+        Assert.IsFalse(File.Exists(path));
+    }
+
     [TestMethod]
     public async Task RunAsync_OutputCannotBeWritten_SaysSoAndReturnsStreamFailure()
     {

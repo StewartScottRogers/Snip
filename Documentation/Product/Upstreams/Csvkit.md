@@ -96,7 +96,16 @@ snip csv csvcut -c 1,3 data.csv      # csvcut -c 1,3 data.csv
 | `sql2csv` | `Snip.Csvkit.Sql2csv` | Run a SQL query on a database and print the result as CSV. Uses `Snip.Csvkit.Sql` and `Snip.Csvkit.Sqlite`; only `sqlite` databases. |
 | `csvpy` | `Snip.Csvkit.Csvpy` | Load a CSV file and drop into a Python shell. Snip loads the file, then reports it embeds no Python interpreter and exits 1. |
 
-ADR-0153 plans the last three. csvsql and sql2csv run over a hand-built SQLite-subset engine (`Snip.Csvkit.Sql`) with database files in `Snip.Csvkit.Sqlite`; other database schemes are refused because Snip never touches the network or loads a driver. csvsql's `CREATE TABLE` text per dialect is `Snip.Csvkit.Agatesql`. csvpy loads its file as csvkit does and then, because Snip runs no Python, reports that no shell can start and exits 1. Their tasks are on the board from BL-336 (SQLAlchemy's licence is confirmed there before any of its source is read) to BL-335 (wiring into `snip csv`).
+ADR-0153 plans the last three, and `snip csv` runs them all. csvsql and sql2csv run over a hand-built SQLite-subset engine (`Snip.Csvkit.Sql`) with database files in `Snip.Csvkit.Sqlite`; other database schemes are refused because Snip never touches the network or loads a driver. csvsql's `CREATE TABLE` text per dialect is `Snip.Csvkit.Agatesql`. csvpy loads its file as csvkit does and then, because Snip runs no Python, reports that no shell can start and exits 1.
+
+What a user of csvsql and sql2csv must know:
+
+- **Only sqlite works.** Any other database scheme ends in csvkit's `ImportError` and exit 1.
+- **`--overwrite` follows csvkit and can lose the first table's old rows** when a later step fails: Python's `sqlite3` commits
+  the DROP and CREATE that run before the first INSERT by themselves (ADR-0171). Rows a failed run inserted are always undone.
+- sql2csv never commits, so its INSERT, UPDATE or DELETE is undone; a CREATE or DROP stays.
+- A database file with a trigger or a `sqlite_stat` table can be queried, not changed (BL-473).
+- **Through the MCP server, csvsql and sql2csv only read database files** (ADR-0183); the console and the .NET API create and change them.
 
 Every tool parses its arguments with CPython's `argparse` (`prog` is the tool's name, so messages
 read `csvcut: error: ...`): long options may be abbreviated to any unique prefix

@@ -8,11 +8,9 @@ It ships as one native executable per platform, named `snip` (`snip.exe` on Wind
 [Release workflow](.github/workflows/release.yml) and attached to a
 [GitHub release](https://github.com/StewartScottRogers/Snip/releases) with a `SHA256SUMS` file.
 
-> **Status:** none of the subcommands is ported yet. `snip --help` lists them and
-> `snip --version` prints the version; every subcommand answers
-> `snip <command>: not yet ported from <upstream>.` on standard error and exits 2. The MCP
-> server `snip-mcp` works, but its tools run those same subcommands. Keep using the
-> upstream tools for real work.
+> **Status:** early. Every subcommand runs its port, some with parts still missing; a missing part says so,
+> mostly with `not yet ported` and exit code 2. `snip --ai-help <command>` lists what each one takes. The MCP
+> server `snip-mcp` serves the same subcommands, but its `snip csv` never creates or changes a database file.
 
 ## Supported platforms
 
@@ -103,7 +101,7 @@ dotnet tool install -g Snippy.Snip --prerelease --add-source ./folder-with-the-p
 `Snippy.Snip.Api` runs snip's commands in-process from .NET code and test suites, returning the
 exit code, standard output and standard error as values
 ([Hosts/Api/Snip.Api/README.md](Hosts/Api/Snip.Api/README.md)). It answers exactly as the
-command line does, so today every command reports that it is not yet ported. Its
+command line does, and writes files where the command line would. Its
 `Snippy.Snip.Api.<version>.nupkg` is attached to each release and is platform-neutral. To use
 the `preview` build, download it into a folder and use the folder as a package source:
 

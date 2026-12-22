@@ -2,7 +2,7 @@
 
 csvkit 2.2.0's csvsql: its arguments and `main`'s checks; with no connection (no `--db` and no `--query`), one `CREATE TABLE`
 per input file in `--dialect`; with one, the tables loaded into a sqlite database and SQL run on it (ADR-0153). Part of the
-csvkit port behind `snip csv`, which reaches it only once BL-335 wires it in. The entry point is `CsvsqlTool.Run(arguments, standardInput, standardOutput, standardError)`, returning the exit code.
+csvkit port behind `snip csv`. The entry point is `CsvsqlTool.Run(arguments, standardInput, standardOutput, standardError)`, returning the exit code.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 

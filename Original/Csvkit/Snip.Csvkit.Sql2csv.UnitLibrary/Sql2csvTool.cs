@@ -32,7 +32,18 @@ public static class Sql2csvTool
     /// <param name="standardError">Standard error.</param>
     /// <param name="environment">The tool's surroundings.</param>
     /// <returns>The exit code: 0, 1 when an exception ended the run, 2 for an argument error.</returns>
-    public static int Run(IReadOnlyList<string> arguments, TextReader standardInput, TextWriter standardOutput, TextWriter standardError, CsvkitToolEnvironment environment)
+    public static int Run(IReadOnlyList<string> arguments, TextReader standardInput, TextWriter standardOutput, TextWriter standardError, CsvkitToolEnvironment environment) =>
+        Run(arguments, standardInput, standardOutput, standardError, environment, new DiskSqliteFileStore());
+
+    /// <summary>Runs sql2csv with the database files <c>--db</c> names in a store.</summary>
+    /// <param name="arguments">The arguments after the tool's name.</param>
+    /// <param name="standardInput">Standard input.</param>
+    /// <param name="standardOutput">Standard output.</param>
+    /// <param name="standardError">Standard error.</param>
+    /// <param name="environment">The tool's surroundings.</param>
+    /// <param name="databaseFiles">The file system of the database files.</param>
+    /// <returns>The exit code: 0, 1 when an exception ended the run, 2 for an argument error.</returns>
+    public static int Run(IReadOnlyList<string> arguments, TextReader standardInput, TextWriter standardOutput, TextWriter standardError, CsvkitToolEnvironment environment, ISqliteFileStore databaseFiles)
     {
         ArgumentNullException.ThrowIfNull(standardInput);
         ArgumentNullException.ThrowIfNull(standardOutput);
@@ -49,7 +60,7 @@ public static class Sql2csvTool
         CommonArguments values = new(outcome.Values);
         try
         {
-            return Main(parser, values, streams, environment);
+            return Main(parser, values, streams, environment, databaseFiles);
         }
         catch (Exception error) when (error is PythonException or DecoderFallbackException)
         {
@@ -65,24 +76,24 @@ public static class Sql2csvTool
     }
 
     /// <summary><c>main</c> (sql2csv.py lines 54-94): connect first, then read the query, then run it.</summary>
-    private static int Main(ArgumentParser parser, CommonArguments values, Sql2csvStreams streams, CsvkitToolEnvironment environment)
+    private static int Main(ArgumentParser parser, CommonArguments values, Sql2csvStreams streams, CsvkitToolEnvironment environment, ISqliteFileStore databaseFiles)
     {
         if (values.AdditionalInputExpected(environment.StandardInputIsTerminal) && !CommonArguments.IsTrue(values.GetAttribute("query")))
         {
             return WriteOutcome(parser.Error(Sql2csvArguments.NoInputError, environment.ParserConsole), streams);
         }
 
-        DatabaseConnection connection = Connect(values, streams, environment);
+        DatabaseConnection connection = Connect(values, streams, environment, databaseFiles);
         connection.UseThenClose(() => WriteQueryResult(connection, values, streams, environment), streams.Error);
         return 0;
     }
 
     /// <summary>Lines 58-69. A file that is no database is reported with the query, the first statement SQLite would run on it.</summary>
-    private static DatabaseConnection Connect(CommonArguments values, Sql2csvStreams streams, CsvkitToolEnvironment environment)
+    private static DatabaseConnection Connect(CommonArguments values, Sql2csvStreams streams, CsvkitToolEnvironment environment, ISqliteFileStore databaseFiles)
     {
         try
         {
-            return DatabaseConnection.Open((string)values.GetAttribute("connection_string")!, PairsOf(values, "engine_option"), TimeProvider.System, new DiskSqliteFileStore());
+            return DatabaseConnection.Open((string)values.GetAttribute("connection_string")!, PairsOf(values, "engine_option"), TimeProvider.System, databaseFiles);
         }
         catch (SqlException error)
         {
