@@ -31,3 +31,4 @@ Found by BL-372 (selection, accept and abort actions). fzf 0.76.0 (`src/terminal
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 6e16ae3a b1b6bc79 0f01df1d.
