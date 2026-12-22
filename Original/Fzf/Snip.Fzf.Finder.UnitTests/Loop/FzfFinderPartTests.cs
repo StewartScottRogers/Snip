@@ -224,6 +224,7 @@ public sealed class FzfFinderPartTests
         FzfFinderSession session = part.Session;
 
         Assert.AreEqual(0, session.Screen.TopRow);
+        Assert.AreEqual(new TerminalSize(40, 10), part.SizeWhenShown);
         Assert.AreEqual(FzfLayout.Default, session.Services.Get<IFzfListLayout>().Layout);
         Assert.IsTrue(session.Display.IsPreviewShown);
         session.Services.Get<IFzfPreviewWindowSwitch>().HidePreview();
@@ -245,6 +246,37 @@ public sealed class FzfFinderPartTests
         session.Query.RequestQuit();
         run.Press(Keys.Of('x'));
         Assert.AreEqual(130, await run.EndsAsync());
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task RunAsync_ThatFails_StopsItsPartsOnce(bool failsToRestore)
+    {
+        RecordingPart part = new() { OnF5 = _ => throw new IOException("failed") };
+        ObservedTerminal terminal = FinderRun.ScreenOf(40, 10);
+        FinderRun run = FinderRun.With([part, new EmptyPart()], ["one"], [], terminal);
+        await run.SeesAsync("1/1");
+        terminal.WriteFailure = failsToRestore ? new IOException("gone") : null;
+
+        run.Press(F5);
+
+        await Assert.ThrowsExactlyAsync<IOException>(run.EndsAsync);
+        Assert.AreEqual(1, part.Stops);
+        Assert.IsNull(part.ExitCode);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_Interrupted_StopsItsParts()
+    {
+        RecordingPart part = new();
+        FinderRun run = FinderRun.With([part], ["one"], []);
+        await run.SeesAsync("1/1");
+
+        run.Interrupt();
+
+        Assert.AreEqual(130, await run.EndsAsync());
+        Assert.AreEqual(1, part.Stops);
     }
 
     private sealed class EmptyPart : FzfFinderPart;

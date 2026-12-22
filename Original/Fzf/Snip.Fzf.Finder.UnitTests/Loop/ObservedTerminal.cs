@@ -21,6 +21,9 @@ internal sealed class ObservedTerminal(TerminalSize size) : IFzfTerminal
     /// <summary>Gets or sets what the next read throws in place of an event.</summary>
     public Exception? ReadFailure { get; set; }
 
+    /// <summary>Gets or sets what the next write throws.</summary>
+    public Exception? WriteFailure { get; set; }
+
     public async ValueTask<FzfTerminalEvent> ReadEventAsync(CancellationToken cancellationToken)
     {
         if (ReadFailure is not null)
@@ -56,6 +59,11 @@ internal sealed class ObservedTerminal(TerminalSize size) : IFzfTerminal
 
     public async ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
+        if (WriteFailure is not null)
+        {
+            throw WriteFailure;
+        }
+
         await Script.WriteAsync(bytes, cancellationToken);
         lock (gate)
         {

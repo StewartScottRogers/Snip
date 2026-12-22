@@ -13,12 +13,18 @@ internal sealed class RecordingPart : FzfFinderPart
 
     public int? ExitCode { get; private set; }
 
+    public int Stops { get; private set; }
+
+    public TerminalSize? SizeWhenShown { get; private set; }
+
     public int Rounds { get; private set; }
 
     /// <summary>Gets or sets what the part does with F5, which it takes from the finder.</summary>
     public Func<CancellationToken, ValueTask> OnF5 { get; set; } = _ => ValueTask.CompletedTask;
 
     public override void Attach(FzfFinderSession session) => Session = session;
+
+    public override void Show() => SizeWhenShown = Session.Display.Size;
 
     public override async ValueTask<bool> HandleAsync(FzfTerminalEvent terminalEvent, CancellationToken cancellationToken)
     {
@@ -39,6 +45,12 @@ internal sealed class RecordingPart : FzfFinderPart
 
     public override void Paint(ScreenFrame frame, FzfScreenLayout layout) =>
         frame.Put(0, frame.Size.Columns - 1, new ScreenCell("P", 1, CellStyle.Default));
+
+    public override ValueTask StopAsync()
+    {
+        Stops++;
+        return ValueTask.CompletedTask;
+    }
 
     public override ValueTask EndAsync(int exitCode)
     {

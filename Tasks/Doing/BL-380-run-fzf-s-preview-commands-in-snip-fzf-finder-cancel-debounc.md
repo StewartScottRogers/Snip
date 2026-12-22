@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-378, BL-368, BL-374, BL-358, BL-454]
-touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Preview, Original/Fzf/Snip.Fzf.Finder.UnitTests/Preview]
+touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Preview, Original/Fzf/Snip.Fzf.Finder.UnitTests/Preview, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderLoop.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderPart.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderStart.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/FzfFinderPartTests.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/ObservedTerminal.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/RecordingPart.cs]
 requirement: none
 created: 2026-12-18
 completed:
@@ -31,6 +31,8 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 - From BL-454: `FzfPreviewScrolling` takes the layout and the height, and its `Following` also the painter's `FzfPreviewSettings` and the width. `FzfPreviewWindow` of Snip.Fzf.Actions is made from `FzfPreviewWindowSettings` (was `FzfPreviewSettings`); the only `FzfPreviewSettings` left is the painter's in Snip.Fzf.Render. `FzfPreviewWindow` already asks `FzfPreviewScrolling` where a preview starts and scrolls to.
 
 BCL survey: `System.Threading.Channels` for the one event queue (key, resize, items arrived, matcher done, timer, preview done), `System.Threading.Tasks`, `TimeProvider` for every timer, `CancellationToken` throughout; the terminal, clock and process runner are injected, so units run with `ScriptedTerminal`, a manual `TimeProvider` and `ScriptedProcessRunner`. Hand-built: the loop and its redraw throttling are fzf's own behaviour.
+
+`touches` widened to the loop's part contract (`FzfFinderPart.StopAsync`, called however the finder ends, and `Show`, called before `start` is raised) and its tests: fzf lays the preview out before the `start` actions run, and `EndAsync` is skipped when the finder throws, which would leave a preview running. No task in Doing held those files.
 
 From BL-374: implement `IFzfPreviewScreen` and `IFzfPreviewCommands`, make one `FzfPreviewWindow`, and set its `Text.LineCount`, `Text.Offset` and `Text.IsScrollable` as text arrives and is drawn. The Commands and Preview section of the Actions CLAUDE.md has the measured rules.
 

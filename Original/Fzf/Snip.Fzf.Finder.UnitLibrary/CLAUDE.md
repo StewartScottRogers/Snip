@@ -37,8 +37,11 @@ Write one `FzfFinderPart` in your own folder and name it in the same file; the l
 ```
 
 - `Attach` provides your services (`session.Services.Provide<T>`, which replaces one already there).
+- `Show` runs once the finder has the terminal and its size, before `start` is raised.
 - `HandleAsync` sees each terminal event first; return true to keep it. `AfterRoundAsync` runs after every round.
 - `Paint` draws over the finished frame, such as the preview in `layout.Preview`. `EndAsync` gets the exit code.
+- `StopAsync` runs once however the finder ends, a failure included: end your child processes there, not in `EndAsync`,
+  which a failure skips.
 - Change how things look by setting `session.Display.Look` to a changed copy: it is laid out and drawn next.
 - A reload is `Candidates.BeginReload`, `Selection.BeginReload`, `Search.SearchAgain`, then `Feed.SwitchTo(source)`.
 - Run an action list yourself through `Dispatcher`, then `Rounds.Follow` and `Rounds.FinishAsync`.

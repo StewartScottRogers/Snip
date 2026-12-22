@@ -17,6 +17,11 @@ internal abstract class FzfFinderPart
     {
     }
 
+    /// <summary>Called once, when the finder has taken the terminal and knows its size, before <c>start</c> is raised and anything is drawn.</summary>
+    public virtual void Show()
+    {
+    }
+
     /// <summary>Offers the part a terminal event before the finder handles it.</summary>
     /// <param name="terminalEvent">The event.</param>
     /// <param name="cancellationToken">Cancelled when the finder is interrupted.</param>
@@ -34,6 +39,13 @@ internal abstract class FzfFinderPart
     public virtual void Paint(ScreenFrame frame, FzfScreenLayout layout)
     {
     }
+
+    /// <summary>
+    /// Called once when the loop has ended, whatever ended it (a key, an interrupt or a failure), after the terminal is restored and
+    /// before the selection is printed or a <c>become</c> command runs: ends every child process the part still has. It must not throw.
+    /// </summary>
+    /// <returns>A task that ends when nothing of the part runs any more.</returns>
+    public virtual ValueTask StopAsync() => ValueTask.CompletedTask;
 
     /// <summary>Called when the finder has ended, after the terminal is restored and the selection printed.</summary>
     /// <param name="exitCode">The exit code.</param>
