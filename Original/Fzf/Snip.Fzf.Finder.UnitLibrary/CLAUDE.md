@@ -50,8 +50,19 @@ Write one `FzfFinderPart` in your own folder and name it in the same file; the l
 - Other candidates are `Candidates.BeginReload`, then `Feed.SwitchTo(source)`; `Search.AwaitResults` makes `wait` wait for them.
 - Run an action list yourself through `Dispatcher`, then `Rounds.Follow` and `Rounds.FinishAsync`.
 
-An action whose service no part provides throws `InvalidOperationException` and ends the finder: until BL-380
-lands that is the preview.
+An action whose service no part provides throws `InvalidOperationException` and ends the finder.
+
+## Preview (`Preview/`, BL-380; measured in WSL on a pseudo-terminal, 2026-12-21)
+
+- `FzfPreviewPart` provides the one `FzfPreviewWindow`, which owns `change-preview`, `change-preview-window` and the scrolling, also
+  as `IFzfPreviewWindowSwitch` and `IFzfMousePreview`. `FzfPreviewPane` draws it; set its `Settings` to change the label.
+- `FzfPreviewTrigger` runs the command again for another item, other marks or items, or another query when the command reads it.
+  It is not run before the first results. A command that reads an item is not run when nothing matches: the preview is empty.
+- One command runs at a time (`FzfPreviewRunner`), and only the last one asked for waits. A cancelled command is killed at once when
+  its output is shown, otherwise after 500 ms, in which it may end by itself.
+- Output so far is shown every 100 ms with a spinner, `Loading ..` over the old text after 500 ms without any. Standard error
+  is joined to it and the exit code is not shown. `ESC[2J` starts the preview afresh.
+- `StopAsync` kills the command without the 500 ms, waits for it and deletes its files.
 
 ## Commands (`Execution/`, BL-381; measured in WSL on a pseudo-terminal, 2026-12-21)
 
