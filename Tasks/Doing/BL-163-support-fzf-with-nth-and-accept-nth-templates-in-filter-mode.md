@@ -31,3 +31,4 @@ BL-079 maps --with-nth/--accept-nth only as field ranges; a template expression 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 82bd3019 9bcb8ec5 b77809fe.
