@@ -1,4 +1,4 @@
-# ADR-0172 — Snip.Csvkit.Sql's catalogue lists its objects as sqlite_schema does, with no pages
+# ADR-0173 — Snip.Csvkit.Sql's catalogue lists its objects as sqlite_schema does, with no pages
 
 - **Status:** Accepted
 - **Date:** 2026-12-21

@@ -7,7 +7,7 @@ the parser, the executors and the function registry over one in-memory `SqlCatal
 | Member | Does |
 |---|---|
 | `Execute(sql)` | runs one statement; returns a `SqlResult` (`ColumnNames`, `Rows`, `ReturnsRows`, `RowsAffected`) |
-| `CreateTable(table, columns)` | CREATE TABLE from a list of `SqlColumnDefinition`; its CREATE text is laid out as AS SELECT's (ADR-0172) |
+| `CreateTable(table, columns)` | CREATE TABLE from a list of `SqlColumnDefinition`; its CREATE text is laid out as AS SELECT's (ADR-0173) |
 | `InsertRows(table, columns, rows, orConflict)` | one INSERT per row, as `executemany`; name `rowid` among the columns to give rowids |
 | `Commit()`, `Rollback()` | end the open transaction, if any; `IsInTransaction` says whether one is open |
 | `Catalogue` | the database, an `ITableSource`; `MainObjects` lists its tables and indexes with their CREATE text, rows and entries |

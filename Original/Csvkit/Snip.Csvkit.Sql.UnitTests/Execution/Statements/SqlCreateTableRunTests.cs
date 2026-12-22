@@ -79,7 +79,7 @@ public sealed class SqlCreateTableRunTests
         Assert.AreEqual(expected, transcript);
     }
 
-    /// <summary>A tree built without text has no table constraints' text to list (ADR-0172).</summary>
+    /// <summary>A tree built without text has no table constraints' text to list (ADR-0173).</summary>
     [TestMethod]
     public void Run_TableConstraintsWithoutText_AreRefused()
     {

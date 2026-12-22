@@ -29,11 +29,11 @@ Found by BL-323. `SqlCatalogue` keeps no CREATE text and its `FindTable`, `RowId
 
 ## Notes
 
-- Touches gained Execution/README.md (it documents Execution/Statements) and Documentation/Planning/Decisions for ADR-0172; no task in Doing holds them.
+- Touches gained Execution/README.md (it documents Execution/Statements) and Documentation/Planning/Decisions for ADR-0173; no task in Doing holds them.
 - Oracle: the sqlite3 3.50.4 shell from sqlite.org/2025/sqlite-tools-win-x64-3500400.zip; no SQLite source was read.
 - Surface for BL-325: `SqlCatalogue.MainObjects` and `TempObjects`, of `SqlSchemaTable` (`Columns`, `RowIdColumn`, `Rows`) and `SqlSchemaIndex` (`Entries` in b-tree order, DESC and partial indexes included). A `sqlite_autoindex_*` has `Sql` null.
 - Also changed, as listing the constraints' indexes needs it: constraints on the same columns and collations share one index, with SQLite's `conflicting ON CONFLICT clauses specified`; writing, indexing or dropping a schema table or an automatic index is SQLite's error.
-- `rootpage` counts from 2 (ADR-0172).
+- `rootpage` counts from 2 (ADR-0173).
 
 ## Log
 

@@ -137,7 +137,7 @@ rows written (`changes()`), 0 for the rest. SELECT runs through its `Select` exe
   through the SELECT executor with the row as outer row. With no row, names resolve to NULL, so `SqlReferenceCheck`
   checks them before any row is read.
 
-- `SqlCatalogue.MainObjects` and `TempObjects` list a schema's tables and indexes in creation order (ADR-0172): `Type`,
+- `SqlCatalogue.MainObjects` and `TempObjects` list a schema's tables and indexes in creation order (ADR-0173): `Type`,
   `Name`, `TableName` and `Sql` as `sqlite_schema` shows them; a `SqlSchemaTable` also its columns, INTEGER PRIMARY KEY
   position and rows by rowid, a `SqlSchemaIndex` its entries in b-tree order. `sqlite_schema`, `sqlite_master` and their
   `temp` twins read the same list (`SqlSchemaTables`).
