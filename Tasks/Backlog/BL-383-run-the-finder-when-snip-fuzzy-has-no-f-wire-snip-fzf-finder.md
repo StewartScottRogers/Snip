@@ -31,6 +31,8 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 BCL survey: `Console.IsInputRedirected`/`IsOutputRedirected` behind an injected seam as `EzaConsole` does in Snip.Eza; `Environment.GetEnvironmentVariable` through the existing injected reader. Wiring only: no finder logic belongs here.
 
+From BL-379: `FzfFinder.RunAsync` throws `FzfHistoryException` before it takes the terminal when the `--history` file cannot be used: print its message and a line feed on standard error and exit 2.
+
 ## Log
 
 - 2026-12-18: Created.

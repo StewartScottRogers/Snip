@@ -29,6 +29,10 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 BCL survey: `System.Threading.Channels` for the one event queue (key, resize, items arrived, matcher done, timer, preview done), `System.Threading.Tasks`, `TimeProvider` for every timer, `CancellationToken` throughout; the terminal, clock and process runner are injected, so units run with `ScriptedTerminal`, a manual `TimeProvider` and `ScriptedProcessRunner`. Hand-built: the loop and its redraw throttling are fzf's own behaviour.
 
+- fzf 0.76.0 does not suppress duplicates: the same query twice leaves two lines (measured in WSL, 2026-12-21, and `src/history.go` has no such rule). The pinned fzf decides (ADR-0002), so the test pins that.
+- `touches` gained `Loop/FzfFinderEnding.cs` and its test: a part had no way to tell an abort from a completed run before `become` starts.
+- BL-471 has the rest of the option checks: the file opened while options are read, under `-f` too.
+
 ## Log
 
 - 2026-12-18: Created.
