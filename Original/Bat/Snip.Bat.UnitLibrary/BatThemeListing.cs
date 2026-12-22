@@ -1,5 +1,6 @@
 using Snip.Bat.Decorations.Style;
 using Snip.Bat.Options;
+using Snip.Bat.Pager;
 using Snip.Bat.Themes.Selection;
 using Snip.Command.Abstractions;
 
@@ -14,32 +15,40 @@ internal sealed class BatThemeListing(BatSystem system, SnipInvocation invocatio
     /// <summary>Prints the list.</summary>
     /// <param name="options">The parsed options.</param>
     /// <param name="settings">The run's settings.</param>
-    public void Print(BatOptions options, BatSettings settings)
+    /// <returns>The exit code.</returns>
+    public int Print(BatOptions options, BatSettings settings)
     {
         string selected = ThemeSelector.SelectThemeName(ThemeOptions.FromArguments(options.Theme, options.ThemeDark, options.ThemeLight, _ => null), invocation.Error);
+        return new PagedOutput(system, invocation).Print(settings.Paging, (target, _) => Print(settings, selected, target));
+    }
+
+    private int Print(BatSettings settings, string selected, SnipInvocation target)
+    {
         if (settings.Coloured)
         {
-            PrintPreviews(settings, selected);
+            PrintPreviews(settings, selected, target);
         }
         else
         {
-            ThemeListing.Write(invocation.Output, EmbeddedThemes.Names, selected, settings.LoopThrough);
+            ThemeListing.Write(target.Output, EmbeddedThemes.Names, selected, settings.LoopThrough);
         }
+
+        return 0;
     }
 
-    private void PrintPreviews(BatSettings settings, string selected)
+    private void PrintPreviews(BatSettings settings, string selected, SnipInvocation target)
     {
         BatInput sample = BatInput.FromText(BatInformationTexts.ThemePreview(system.Windows));
         foreach (string theme in EmbeddedThemes.Names)
         {
             using StringWriter name = new();
             ThemeListing.Write(name, [theme], selected, namesOnly: false);
-            invocation.Output.Write(DecorationColours.Paint("1", theme) + name.ToString()[theme.Length..] + "\n");
+            target.Output.Write(DecorationColours.Paint("1", theme) + name.ToString()[theme.Length..] + "\n");
             BatSettings preview = settings with { ThemeName = theme, Language = "Rust", Components = StyleComponent.None };
-            _ = new BatController(preview, system, invocation).Run([sample]);
-            invocation.Output.Write("\n");
+            _ = new BatController(preview, system, target).Run([sample]);
+            target.Output.Write("\n");
         }
 
-        invocation.Output.Write($"Further themes can be installed to '{Path.Combine(system.ConfigDirectory, "themes")}', and are added to the cache with `bat cache --build`. For more information, see:\n\n  https://github.com/sharkdp/bat#adding-new-themes");
+        target.Output.Write($"Further themes can be installed to '{Path.Combine(system.ConfigDirectory, "themes")}', and are added to the cache with `bat cache --build`. For more information, see:\n\n  https://github.com/sharkdp/bat#adding-new-themes");
     }
 }

@@ -16,13 +16,14 @@ bat's bundled syntax definitions and themes (`assets/syntaxes`, `assets/themes`,
 
 ## Scope
 
-The first port is bat as it runs with standard output not a terminal, the way scripts and differential tests run it: no pager, and decorations and colour off unless `--decorations=always`, `--color=always` or `-f` turn them on. bat exits 0 on success, 1 on a runtime error (`[bat error]: ...` on stderr, the files before it still printed) and 2 on a command-line error (clap's message and usage). The interactive pager, terminal title and terminal colour-scheme detection are later work (ADR-0044).
+The first port is bat as it runs with standard output not a terminal, the way scripts and differential tests run it: no pager unless `--paging=always` asks for one, and decorations and colour off unless `--decorations=always`, `--color=always` or `-f` turn them on. bat exits 0 on success, 1 on a runtime error (`[bat error]: ...` on stderr, the files before it still printed) and 2 on a command-line error (clap's message and usage). The builtin pager at a terminal, terminal title and terminal colour-scheme detection are later work (ADR-0044).
 
 ## Wiring (ADR-0134)
 
 - `BatCommand` parses with `BatOptionsParser`, then `BatRun` follows main.rs's order: `--version`, help, `--diagnostic`, `--completion`, the inputs (`BatInput`), the settings (`BatSettings`, app.rs's `config`), the listings, then `BatController` (controller.rs) with `SimpleBatPrinter` or `DecoratedBatPrinter` (printer.rs).
-- Everything outside the process comes through `BatSystem`; unit tests use `BatTestSystem`'s fakes. Only `DiskBatFiles` and `BatSystem.ForThisProcess` touch the disk and environment.
+- Everything outside the process comes through `BatSystem`; unit tests use `BatTestSystem`'s fakes. Only `DiskBatFiles`, `BatSystem.ForThisProcess` and `SystemPagerProcesses` touch the disk, environment and child processes.
 - A runtime error is a `BatErrorException` (exit 1); a feature not ported yet is a `BatNotYetPortedException` (exit 2).
 - `BatPrinterFactory` picks the printer. A decorated line goes `LinePreparation` (tabs, `-A`, escapes) → `LineHighlighter` (syntax and theme runs) → `LinePainter` (`StyledLine`, `-H`) → `StylePrinter` (Snip.Bat.Decorations: wrapping, panels, grid). Change the step that owns the behaviour (ADR-0190).
 - `BatSyntaxes` holds the catalogue, its linked form and bat's builtin mapping rules; `BatHelp` and `BatThemeListing` print those options' text, coloured through a `BatController` of their own.
+- `Pager/` (ADR-0197): `PagedOutput` sends the inputs, the listings and the help to the pager. `BatPager`, `PagerProgramSearch` and `PagerCommandLine` build the command line without starting anything; only `SystemPagerProcesses` starts a process, and `BatPagerDifferentialTests` runs it.
 - `Assets/` holds bat's own help texts and completion scripts as the pinned binary printed them, LF line endings. Measure again before changing one.

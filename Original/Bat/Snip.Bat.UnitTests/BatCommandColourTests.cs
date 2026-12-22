@@ -171,7 +171,7 @@ public sealed partial class BatCommandTests
     [DataRow("-h", 7084, "368fd587903f2fa44e6dca7c62a152c177b0e28bcc841a016cce7a5f69471bc2")]
     public void Run_HelpInColour_PrintsBatsHelpIn24BitColourWhateverColorterm(string option, int length, string sha256)
     {
-        BatRunResult result = Coloured(null).Run("--color=always", option);
+        BatRunResult result = Coloured(null).Run("--paging=never", "--color=always", option);
 
         Assert.AreEqual(0, result.ExitCode);
         Assert.AreEqual(string.Empty, result.Error);
@@ -189,7 +189,7 @@ public sealed partial class BatCommandTests
     [TestMethod]
     public void Run_HelpWithAnUnknownTheme_WarnsAsBatDoes()
     {
-        BatRunResult result = Coloured(null).Run("--theme=nosuch", "--help");
+        BatRunResult result = Coloured(null).Run("--paging=never", "--theme=nosuch", "--help");
 
         Assert.AreEqual(BatRunResult.WarningPrefix + "Unknown theme 'nosuch', using default.\n", result.Error);
         StringAssert.StartsWith(result.Output, "A cat(1) clone with syntax highlighting and Git integration.\n");

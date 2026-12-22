@@ -12,4 +12,9 @@ internal interface IBatFiles
     /// <param name="path">The path as given on the command line.</param>
     /// <returns>The size in bytes, or <see langword="null"/> when there is no file.</returns>
     long? Size(string path);
+
+    /// <summary>Whether a path names a file or a directory.</summary>
+    /// <param name="path">The path as given on the command line.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    bool Exists(string path);
 }

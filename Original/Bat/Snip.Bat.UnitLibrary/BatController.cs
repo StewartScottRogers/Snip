@@ -12,7 +12,8 @@ namespace Snip.Bat;
 /// <param name="settings">The run's settings.</param>
 /// <param name="system">The environment.</param>
 /// <param name="invocation">The standard streams.</param>
-internal sealed class BatController(BatSettings settings, BatSystem system, SnipInvocation invocation)
+/// <param name="stopsAtFirstError">Whether an input that fails ends the run with its error rather than being reported here.</param>
+internal sealed class BatController(BatSettings settings, BatSystem system, SnipInvocation invocation, bool stopsAtFirstError = false)
 {
     private readonly BatPrinterFactory printers = new(settings, system, invocation.Output, invocation.Error);
 
@@ -21,6 +22,7 @@ internal sealed class BatController(BatSettings settings, BatSystem system, Snip
     /// <summary>Prints the inputs.</summary>
     /// <param name="inputs">The inputs, in order.</param>
     /// <returns><see langword="true"/> when every input printed without an error.</returns>
+    /// <exception cref="BatErrorException">An input failed and the run stops at the first error.</exception>
     public bool Run(IReadOnlyList<BatInput> inputs)
     {
         bool noErrors = true;
@@ -30,7 +32,7 @@ internal sealed class BatController(BatSettings settings, BatSystem system, Snip
             {
                 PrintInput(inputs[index], index == 0);
             }
-            catch (BatErrorException error)
+            catch (BatErrorException error) when (!stopsAtFirstError)
             {
                 BatErrorException.Write(invocation.Error, error.Message);
                 noErrors = false;

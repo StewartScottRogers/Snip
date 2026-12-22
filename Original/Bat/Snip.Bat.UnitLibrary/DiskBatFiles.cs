@@ -38,6 +38,9 @@ internal sealed class DiskBatFiles(bool windows, Func<string, byte[]> readAllByt
         return file.Exists ? file.Length : null;
     }
 
+    /// <inheritdoc/>
+    public bool Exists(string path) => Path.Exists(path);
+
     /// <summary>Rust's <c>io::Error</c> text for an error, as bat prints it on this platform.</summary>
     /// <param name="error">The error.</param>
     /// <returns>The text.</returns>

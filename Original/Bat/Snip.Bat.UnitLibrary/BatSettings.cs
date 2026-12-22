@@ -1,5 +1,6 @@
 using Snip.Bat.Decorations.Style;
 using Snip.Bat.Options;
+using Snip.Bat.Pager;
 using Snip.Bat.Paging.Content;
 using Snip.Bat.Paging.Ranges;
 using Snip.Bat.Syntax.Selection.Mapping;
@@ -73,23 +74,27 @@ internal sealed record BatSettings
     /// <summary>Gets a value indicating whether <c>-E</c> prints nothing for an empty input.</summary>
     public bool QuietEmpty { get; private init; }
 
+    /// <summary>Gets what the options say about paging.</summary>
+    public BatPaging Paging { get; private init; } = null!;
+
     /// <summary>Gets the chosen theme's name.</summary>
     public string ThemeName { get; init; } = ThemeSelector.DefaultDarkTheme;
 
     /// <summary>The settings bat prints its own help with: plain, and in colour always 24-bit.</summary>
     /// <param name="themeName">The chosen theme's name.</param>
-    /// <param name="coloured">Whether <c>--color=always</c> is given.</param>
+    /// <param name="options">The parsed options; bat reads <c>--color</c> here, not <c>-f</c>.</param>
     /// <returns>The settings.</returns>
-    public static BatSettings ForHelp(string themeName, bool coloured) => new()
+    public static BatSettings ForHelp(string themeName, BatOptions options) => new()
     {
-        Coloured = coloured,
-        TrueColour = coloured,
+        Coloured = options.Color == BatWhen.Always,
+        TrueColour = options.Color == BatWhen.Always,
         TerminalWidth = Decorations.Style.TerminalWidth.WithoutConsole,
         Wrapping = WrappingMode.Never,
         Content = new ContentOptions(TabWidth: 0),
-        Language = coloured ? "help" : null,
+        Language = options.Color == BatWhen.Always ? "help" : null,
         Mapping = SyntaxMapping.FromOptions([], [], [], false),
         ThemeName = themeName,
+        Paging = BatPaging.ForHelp(options),
     };
 
     /// <summary>Resolves the settings.</summary>
@@ -98,12 +103,10 @@ internal sealed record BatSettings
     /// <param name="error">Standard error, for bat's warnings.</param>
     /// <returns>The settings.</returns>
     /// <exception cref="BatErrorException">A <c>--map-syntax</c>, <c>-r</c> or <c>-H</c> value is refused.</exception>
-    /// <exception cref="BatNotYetPortedException">The pager is asked for.</exception>
     public static BatSettings Resolve(BatOptions options, BatSystem system, TextWriter error)
     {
         StyleComponent components = ResolveComponents(options, error);
         bool plain = components == StyleComponent.None;
-        RefuseWhatIsNotPorted(options);
         SyntaxMapping mapping = ResolveMapping(options, system);
         int? givenWidth = GivenTerminalWidth(options.TerminalWidth);
         string themeName = ThemeSelector.SelectThemeName(ThemeOptions.FromArguments(options.Theme, options.ThemeDark, options.ThemeLight, _ => null), error);
@@ -128,6 +131,7 @@ internal sealed record BatSettings
             SqueezeLimit = options.SqueezeBlank ? options.SqueezeLimit ?? 1 : null,
             NumberNonblank = options.NumberNonblank,
             QuietEmpty = options.QuietEmpty,
+            Paging = BatPaging.ForInputs(options),
         };
     }
 
@@ -142,14 +146,6 @@ internal sealed record BatSettings
 
     private static HighlightedLineRanges ParseHighlightedLines(IList<string> values) =>
         HighlightedLineRanges.TryParse([.. values], out HighlightedLineRanges marked, out string? message) ? marked : throw new BatErrorException(message!);
-
-    private static void RefuseWhatIsNotPorted(BatOptions options)
-    {
-        if (options.Paging == BatWhen.Always && options.PlainCount < 2)
-        {
-            throw new BatNotYetPortedException("the pager (--paging=always)");
-        }
-    }
 
     private static StyleComponent ResolveComponents(BatOptions options, TextWriter error)
     {

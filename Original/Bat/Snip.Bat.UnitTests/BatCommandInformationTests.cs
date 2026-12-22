@@ -24,7 +24,7 @@ public sealed partial class BatCommandTests
     [DataRow("-h", 3015, "49bb6c4694e3c7e24478353c9a3052ea709daf6b6a112a144456aa90325bff11")]
     public void Run_Help_PrintsBatsHelp(string option, int length, string sha256)
     {
-        BatRunResult result = new BatTestSystem().Run(option, "a.txt");
+        BatRunResult result = new BatTestSystem().Run("--paging=never", option, "a.txt");
 
         Assert.AreEqual(0, result.ExitCode);
         Assert.AreEqual(string.Empty, result.Error);

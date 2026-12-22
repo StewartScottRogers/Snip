@@ -1,4 +1,6 @@
+using Snip.Bat.Decorations.Style;
 using Snip.Bat.Options;
+using Snip.Bat.Pager;
 using Snip.Bat.Syntax.Selection.Catalogue;
 using Snip.Command.Abstractions;
 
@@ -60,20 +62,26 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
         BatSettings settings = BatSettings.Resolve(options, system, invocation.Error);
         if (options.ListLanguages)
         {
-            return Write(ListLanguages(settings));
+            return PrintInputs([BatInput.FromText(ListLanguages(settings))], settings with { Components = StyleComponent.None });
         }
 
         if (options.ListThemes)
         {
-            new BatThemeListing(system, invocation).Print(options, settings);
-            return 0;
+            return new BatThemeListing(system, invocation).Print(options, settings);
         }
 
         return PathListing(options) is string path ? Write(path) : PrintInputs(inputs, settings);
     }
 
-    private int PrintInputs(IReadOnlyList<BatInput> inputs, BatSettings settings) =>
-        new BatController(settings, system, invocation).Run(inputs) ? 0 : 1;
+    // No pager is started when none of the files exists.
+    private int PrintInputs(IReadOnlyList<BatInput> inputs, BatSettings settings)
+    {
+        bool anyExists = inputs.Any(input => input.FilePath is null || system.Files.Exists(input.FilePath));
+        BatPaging paging = anyExists ? settings.Paging : settings.Paging with { Mode = BatPagingMode.Never };
+        return new PagedOutput(system, invocation).Print(
+            paging,
+            (target, stopsAtFirstError) => new BatController(settings, system, target, stopsAtFirstError).Run(inputs) ? 0 : 1);
+    }
 
     // The hidden options that print a path, in the order main.rs tries them, and those not yet ported between them.
     private string? PathListing(BatOptions options) => options.ConfigFile

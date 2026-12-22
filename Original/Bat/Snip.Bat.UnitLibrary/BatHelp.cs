@@ -1,11 +1,12 @@
 using Snip.Bat.Options;
+using Snip.Bat.Pager;
 using Snip.Bat.Themes.Selection;
 using Snip.Command.Abstractions;
 
 namespace Snip.Bat;
 
 /// <summary>bat's <c>--help</c> and <c>-h</c> (<c>App::display_help</c>, src/bin/bat/app.rs): the help text printed as an
-/// input of its own, in the Command Help syntax and 24-bit colour with <c>--color=always</c>.</summary>
+/// input of its own, in the Command Help syntax and 24-bit colour with <c>--color=always</c>, and paged even when piped.</summary>
 /// <param name="system">The environment.</param>
 /// <param name="invocation">The standard streams.</param>
 internal sealed class BatHelp(BatSystem system, SnipInvocation invocation)
@@ -16,7 +17,21 @@ internal sealed class BatHelp(BatSystem system, SnipInvocation invocation)
     {
         string text = options.ShortHelp ? BatInformationTexts.ShortHelp : BatInformationTexts.LongHelp;
         string themeName = ThemeSelector.SelectThemeName(ThemeOptions.FromArguments(options.Theme, options.ThemeDark, options.ThemeLight, _ => null), invocation.Error);
-        BatSettings settings = BatSettings.ForHelp(themeName, options.Color == BatWhen.Always);
-        _ = new BatController(settings, system, invocation).Run([BatInput.FromText(text)]);
+        BatSettings settings = BatSettings.ForHelp(themeName, options);
+
+        try
+        {
+            _ = new PagedOutput(system, invocation).Print(
+                settings.Paging,
+                (target, _) =>
+                {
+                    _ = new BatController(settings, system, target).Run([BatInput.FromText(text)]);
+                    return 0;
+                });
+        }
+        catch (BatErrorException)
+        {
+            // bat drops an error here, such as a pager command it refuses: it prints nothing and exits with 0 (measured).
+        }
     }
 }

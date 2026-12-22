@@ -59,6 +59,9 @@ public sealed class DiskBatFilesTests
 
             CollectionAssert.AreEqual("a\nb\n"u8.ToArray(), contents.Bytes);
             Assert.IsNull(contents.Error);
+            Assert.IsTrue(files.Exists(path));
+            Assert.IsTrue(files.Exists(directory));
+            Assert.IsFalse(files.Exists(Path.Combine(directory, "missing.txt")));
             Assert.AreEqual(4L, files.Size(path));
             Assert.IsNull(files.Size(Path.Combine(directory, "missing.txt")));
         }
