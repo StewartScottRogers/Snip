@@ -5,10 +5,10 @@ priority: High
 assignee: Claude
 pipeline: feature
 depends-on: [BL-378, BL-379, BL-380, BL-381, BL-382, BL-353, BL-360, BL-361, BL-377, BL-428, BL-472, BL-475, BL-430]
-touches: [Original/Fzf/Snip.Fzf.UnitLibrary/FzfCommand.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfFinderMode.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfTerminalInput.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfHelpText.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfAiHelp.cs, Original/Fzf/Snip.Fzf.UnitLibrary/Snip.Fzf.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.UnitTests/FzfFinderModeTests.cs, Original/Fzf/Snip.Fzf.UnitTests/FzfCommandTests.cs]
+touches: [Original/Fzf/Snip.Fzf.UnitLibrary/FzfCommand.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfFinderMode.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfTerminalInput.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfHelpText.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfAiHelp.cs, Original/Fzf/Snip.Fzf.UnitLibrary/Snip.Fzf.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.UnitTests/FzfFinderModeTests.cs, Original/Fzf/Snip.Fzf.UnitTests/FzfCommandTests.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfFinderSystem.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfFirstCandidates.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfOnDemandTerminal.cs, Original/Fzf/Snip.Fzf.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.UnitTests, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Execution, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderSession.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderLoop.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Finder.UnitTests/Execution/FzfStartReloadTests.cs, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Platform/FzfTerminalFactory.cs, Documentation/Planning/Decisions/ADR-0161-fzf-interactive-finder-is-built-in-parts-over-a-terminal-seam-and-measured-on-a-pseudo-terminal.md]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-22
 ---
 # BL-383 — Run the finder when snip fuzzy has no -f: wire Snip.Fzf.Finder into FzfCommand
 
@@ -22,10 +22,10 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Acceptance criteria
 
-- [ ] Tests in `Snip.Fzf.UnitTests/FzfFinderModeTests.cs` with an injected terminal seam, source and clock pin: the source chosen for each combination of stdin terminal or not and `FZF_DEFAULT_COMMAND` set or not, the `--listen` refusal text and exit 2, the no-terminal message and exit code, and exit codes 0, 1 and 130 reaching the caller.
-- [ ] `FzfCommandTests` no longer expects not-yet-ported for a run without `-f`, and `snip fuzzy --help` and `--ai-help` describe the finder as working and name `--listen` as unsupported.
-- [ ] `dotnet test --filter "TestCategory!=Integration"` is green for the whole solution, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.UnitLibrary` passes every gate.
-- [ ] `dotnet build Snip.Fzf.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.UnitLibrary` passes every gate.
+- [x] Tests in `Snip.Fzf.UnitTests/FzfFinderModeTests.cs` with an injected terminal seam, source and clock pin: the source chosen for each combination of stdin terminal or not and `FZF_DEFAULT_COMMAND` set or not, the `--listen` refusal text and exit 2, the no-terminal message and exit code, and exit codes 0, 1 and 130 reaching the caller.
+- [x] `FzfCommandTests` no longer expects not-yet-ported for a run without `-f`, and `snip fuzzy --help` and `--ai-help` describe the finder as working and name `--listen` as unsupported.
+- [x] `dotnet test --filter "TestCategory!=Integration"` is green for the whole solution, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.UnitLibrary` passes every gate.
+- [x] `dotnet build Snip.Fzf.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.UnitLibrary` passes every gate.
 
 ## Notes
 
@@ -37,9 +37,23 @@ From BL-381: fzf takes a `start:reload(...)` or `start:reload-sync(...)` out of 
 
 From BL-487: pass `FzfStandardStreams.OpenOutput()` as the request's `Output`, not a `Console` stream, which makes .NET send `ESC[?1h ESC=` to the terminal off Windows (ADR-0180). `Snip.Console` itself still causes it until BL-498.
 
+Measured on fzf 0.76.0 on 2026-12-22, on Linux (a container; `setsid` and `script`) and Windows (no console, and a hidden console); the results are in ADR-0161 and the tests. `snip fuzzy` was run beside it on both.
+
+`touches` widened; no other task in Doing names an fzf file:
+- `start:reload` needs the finder's placeholders and `FZF_*` variables, so `Snip.Fzf.Finder` takes it out of the bindings and reads it first; `FzfFirstCandidates` chooses the other three sources.
+- `FzfTerminalFactory.ColourDepth` is public, so the terminal is opened only when the finder shows itself: fzf needs none for `-1` and `-0`.
+- ADR-0161 records the `--listen` text, as the Context asks. BL-513 names the Decisions folder but not this file.
+
+Not done as BL-487's note says: the finder writes to memory and the run's own writer prints it. ADR-0185 has since made that writer safe off Windows, and every host then works the same.
+
+`--help` was fzf's text exactly; the criterion asks it to name `--listen` as unsupported, so it has one added line.
+
+Filed: BL-516 (`start:reload` under `-f`), BL-517 (`--no-listen-unsafe`), BL-518 (popups inside tmux).
+
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: cb8bd408 272c77f9 b5d2dbd9 8c744142.
 - 2026-12-22: Doing -> Backlog. Returned from Doing at shift start: no lane held it and no work for it exists anywhere (no uncommitted work, no parked branch, no lane branch ahead of the shift branch).
 - 2026-12-22: Backlog -> Doing. Criteria at claim: cb8bd408 272c77f9 b5d2dbd9 8c744142.
+- 2026-12-22: Doing -> Done. snip fuzzy without -f runs the finder; whole-solution fast tests, quality gates and the fzf differential tests on Windows pass
