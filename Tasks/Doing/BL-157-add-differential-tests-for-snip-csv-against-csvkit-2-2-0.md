@@ -31,3 +31,4 @@ Oracle and licence: ADR-0066 (csvkit 2.2.0 source, agate 1.14.2, CPython 3.14), 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: d25ca639 e28e8e4f 870c6d54.
