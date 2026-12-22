@@ -8,7 +8,7 @@ depends-on: [BL-372]
 touches: [Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Keymap/FzfActionDispatcher.cs, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Keymap/IFzfDispatchState.cs, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Actions.UnitTests/Keymap, Original/Fzf/Snip.Fzf.Session.UnitLibrary/Selection/FzfSelection.Tracking.cs, Original/Fzf/Snip.Fzf.Session.UnitTests/Selection/FzfSelectionTests.cs]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-21
 ---
 # BL-416 — Port fzf's track-blocked and input-hidden action gating in FzfActionDispatcher
 
@@ -22,9 +22,9 @@ Found by BL-372 (selection, accept and abort actions). fzf 0.76.0 (`src/terminal
 
 ## Acceptance criteria
 
-- [ ] Tests in `Snip.Fzf.Actions.UnitTests/Keymap` pin that while track-blocked an ordinary action is skipped, `abort` and `cancel` unblock without ending the finder, and the three tracking actions run.
-- [ ] Tests in `Snip.Fzf.Actions.UnitTests/Keymap` pin that with the input hidden a typed character leaves the query unchanged, matching the measurement above.
-- [ ] `dotnet build Snip.Fzf.Actions.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Actions.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Actions.UnitLibrary` passes every gate.
+- [x] Tests in `Snip.Fzf.Actions.UnitTests/Keymap` pin that while track-blocked an ordinary action is skipped, `abort` and `cancel` unblock without ending the finder, and the three tracking actions run.
+- [x] Tests in `Snip.Fzf.Actions.UnitTests/Keymap` pin that with the input hidden a typed character leaves the query unchanged, matching the measurement above.
+- [x] `dotnet build Snip.Fzf.Actions.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Actions.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Actions.UnitLibrary` passes every gate.
 
 ## Notes
 
@@ -34,3 +34,4 @@ Touches widened: `FzfSelection` had no public way to end the wait alone, so it g
 
 - 2026-12-18: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: 6e16ae3a b1b6bc79 0f01df1d.
+- 2026-12-21: Doing -> Done. FzfActionDispatcher holds back actions during a tracked reload and undoes query changes while the input is hidden, as fzf 0.76.0 does
