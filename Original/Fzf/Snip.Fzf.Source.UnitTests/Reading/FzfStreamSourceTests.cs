@@ -235,6 +235,25 @@ public sealed class FzfStreamSourceTests
     }
 
     [TestMethod]
+    public async Task ReadToEndAsync_IntervalPassesAsAnUnfinishedReadStarts_PublishesEveryRecord()
+    {
+        ManualTimeProvider clock = new();
+        ScriptedStream stream = new();
+        stream.Deliver(Bytes("a\n"));
+        StreamReportingUnfinishedReads slowToStart = new(stream, whenUnfinished: () => clock.Advance(Interval + Interval));
+        FzfStreamSource source = new(slowToStart, Lines, clock);
+
+        Task reading = source.ReadToEndAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual("a", Text(await source.Chunks.ReadAsync(TestContext.CancellationToken)));
+        Assert.IsFalse(source.EndOfInput.IsCompleted);
+        stream.Deliver(Bytes("b\n"));
+        stream.End();
+        await reading;
+        CollectionAssert.AreEqual(new[] { "b" }, await ChunksAsync(source));
+    }
+
+    [TestMethod]
     public async Task ReadToEndAsync_Sync_HoldsEveryChunkUntilTheStreamEnds()
     {
         ScriptedStream stream = new();
@@ -315,5 +334,20 @@ public sealed class FzfStreamSourceTests
         }
 
         return chunks;
+    }
+
+    /// <summary>Reads <paramref name="inner"/>, running <paramref name="whenUnfinished"/> before it returns a read that has not finished.</summary>
+    private sealed class StreamReportingUnfinishedReads(Stream inner, Action whenUnfinished) : MemoryStream
+    {
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            ValueTask<int> read = inner.ReadAsync(buffer, cancellationToken);
+            if (!read.IsCompleted)
+            {
+                whenUnfinished();
+            }
+
+            return read;
+        }
     }
 }
