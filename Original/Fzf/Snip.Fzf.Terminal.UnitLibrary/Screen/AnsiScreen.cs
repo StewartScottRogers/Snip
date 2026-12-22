@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Snip.Fzf.Terminal.Model;
+using Snip.TerminalDevices;
 
 namespace Snip.Fzf.Terminal.Screen;
 

@@ -5,5 +5,6 @@
 # characters except /.
 Snip.slnx
 CommandLine/Composition/Snip.Composition.UnitLibrary/CommandCatalogue.cs
+Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs
 Documentation/Planning/Decisions/README.md
 Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt

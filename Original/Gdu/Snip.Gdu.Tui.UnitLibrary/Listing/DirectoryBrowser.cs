@@ -1,0 +1,185 @@
+using Snip.Gdu.Analysis;
+using Snip.Gdu.Scanner;
+using Snip.Gdu.Tui.Input;
+
+namespace Snip.Gdu.Tui.Listing;
+
+/// <summary>Which directory of the tree is listed, in what order, and which row is selected.</summary>
+/// <param name="order">Sorts and names items.</param>
+/// <param name="columns">What the listing shows at the start.</param>
+internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns columns)
+{
+    private readonly Stack<DiskItem> parents = new();
+    private readonly HashSet<int> ignoredRows = [];
+    private List<ListingRow> rows = [];
+    private int visibleRows;
+
+    /// <summary>Gets what is listed: a directory, or a file scanned as the only root, which lists nothing; null before there is a tree.</summary>
+    public DiskItem? Current { get; private set; }
+
+    /// <summary>Gets the listed directory's path, empty before there is a tree.</summary>
+    public string CurrentPath => Current is null ? string.Empty : DiskItemOrder.IsVirtualTop(Current) ? DiskItemOrder.VirtualTopName : Current.FullPath;
+
+    /// <summary>Gets the rows, in order.</summary>
+    public IReadOnlyList<ListingRow> Rows => rows;
+
+    /// <summary>Gets the index of the selected row.</summary>
+    public int SelectedRow { get; private set; }
+
+    /// <summary>Gets the index of the first row shown.</summary>
+    public int FirstVisibleRow { get; private set; }
+
+    /// <summary>Gets what the listing shows.</summary>
+    public ListingColumns Columns { get; private set; } = columns;
+
+    /// <summary>Gets what the rows are sorted by: never <see cref="DiskSortKey.ApparentSize"/>, which size means with <see cref="ListingColumns.ShowApparentSize"/>.</summary>
+    public DiskSortKey SortKey { get; private set; } = DiskSortKey.Size;
+
+    /// <summary>Gets which way the rows are sorted.</summary>
+    public DiskSortOrder SortOrder { get; private set; } = DiskSortOrder.Descending;
+
+    /// <summary>Gets the sums the footer shows.</summary>
+    public ListingTotals Totals { get; private set; }
+
+    /// <summary>Gets what each bar is a part of.</summary>
+    public (long DiskUsage, long ApparentSize) BarMaxima { get; private set; }
+
+    /// <summary>Lists the top of a tree.</summary>
+    /// <param name="root">The tree.</param>
+    public void Show(DiskItem root)
+    {
+        parents.Clear();
+        List(root);
+    }
+
+    /// <summary>Lists the selected directory, or the parent when the <c>/..</c> row is selected; a file stays closed.</summary>
+    public void OpenSelected()
+    {
+        if (SelectedRow >= rows.Count)
+        {
+            return;
+        }
+
+        switch (rows[SelectedRow].Item)
+        {
+            case null:
+                OpenParent();
+                break;
+            case DiskDirectory directory:
+                parents.Push(Current!);
+                List(directory);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>Lists the parent directory with the one left selected; does nothing at the top.</summary>
+    public void OpenParent()
+    {
+        if (!parents.TryPop(out DiskItem? parent))
+        {
+            return;
+        }
+
+        string left = order.BaseName(Current!);
+        List(parent);
+        Select(rows.FindIndex(row => row.Item is not null && order.BaseName(row.Item) == left));
+    }
+
+    /// <summary>Sorts by a key: ascending at first, and the other way each time the same key is asked for again.</summary>
+    /// <param name="key">The key.</param>
+    public void SortBy(DiskSortKey key)
+    {
+        SortOrder = key == SortKey && SortOrder == DiskSortOrder.Ascending ? DiskSortOrder.Descending : DiskSortOrder.Ascending;
+        SortKey = key;
+        Refresh();
+        Select(0);
+    }
+
+    /// <summary>Changes what the listing shows, keeping the selected row's index.</summary>
+    /// <param name="newColumns">What it shows from now on.</param>
+    public void ChangeColumns(ListingColumns newColumns)
+    {
+        Columns = newColumns;
+        Refresh();
+        FirstVisibleRow = 0;
+    }
+
+    /// <summary>Leaves the selected item out of the totals, or takes it back in, and selects the next row.</summary>
+    public void ToggleIgnored()
+    {
+        if (SelectedRow >= rows.Count || rows[SelectedRow].Item is null)
+        {
+            return;
+        }
+
+        if (!ignoredRows.Remove(SelectedRow))
+        {
+            ignoredRows.Add(SelectedRow);
+        }
+
+        Refresh();
+        FirstVisibleRow = 0;
+        Select(SelectedRow + 1);
+    }
+
+    /// <summary>Moves the selection.</summary>
+    /// <param name="movement">Where to.</param>
+    public void Move(Movement movement) => Select(movement switch
+    {
+        Movement.Up => SelectedRow - 1,
+        Movement.Down => SelectedRow + 1,
+        Movement.PageUp => SelectedRow - visibleRows,
+        Movement.PageDown => SelectedRow + visibleRows,
+        Movement.First => 0,
+        Movement.Last => rows.Count - 1,
+        _ => SelectedRow,
+    });
+
+    /// <summary>Scrolls so that the selected row is among the rows shown, and no more of the space than needed is empty, as tview's table does.</summary>
+    /// <param name="height">How many rows fit.</param>
+    public void ScrollToSelection(int height)
+    {
+        height = Math.Max(1, height);
+        visibleRows = height;
+        int first = Math.Clamp(FirstVisibleRow, Math.Max(0, SelectedRow + 1 - height), SelectedRow);
+        FirstVisibleRow = Math.Clamp(first, 0, Math.Max(0, rows.Count - height));
+    }
+
+    private void List(DiskItem item)
+    {
+        Current = item;
+        ignoredRows.Clear();
+        Refresh();
+        FirstVisibleRow = 0;
+        SelectedRow = 0;
+    }
+
+    private void Select(int row) => SelectedRow = Math.Clamp(row, 0, Math.Max(0, rows.Count - 1));
+
+    private void Refresh()
+    {
+        ListRows();
+        List<DiskItem> counted = [.. rows.Where(row => row.Item is not null && !row.IsIgnored).Select(row => row.Item!)];
+        Totals = TotalsOf(counted);
+        BarMaxima = Columns.ShowRelativeSize ? LargestOf(counted) : (Totals.DiskUsage, Totals.ApparentSize);
+    }
+
+    private static ListingTotals TotalsOf(List<DiskItem> items) =>
+        new(items.Sum(item => item.DiskUsage), items.Sum(item => item.ApparentSize), items.Sum(item => item.ItemCount));
+
+    private void ListRows()
+    {
+        IReadOnlyList<DiskItem> children = Current is DiskDirectory directory ? directory.Children : [];
+        rows = parents.Count > 0 ? [new ListingRow(null, IsIgnored: false)] : [];
+        int firstItemRow = rows.Count;
+        rows.AddRange(order.Sort(children, KeyInColumns(), SortOrder).Select((item, index) => new ListingRow(item, ignoredRows.Contains(firstItemRow + index))));
+    }
+
+    private DiskSortKey KeyInColumns() =>
+        SortKey == DiskSortKey.Size && Columns.ShowApparentSize ? DiskSortKey.ApparentSize : SortKey;
+
+    private static (long DiskUsage, long ApparentSize) LargestOf(List<DiskItem> items) =>
+        (items.Select(item => item.DiskUsage).DefaultIfEmpty().Max(), items.Select(item => item.ApparentSize).DefaultIfEmpty().Max());
+}

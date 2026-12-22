@@ -24,6 +24,14 @@ internal static class GduUnportedOptions
         (options, _) => options.OutputFile.Length > 0 && ShapesTheExport(options),
     ];
 
+    private static readonly Func<GduOptions, bool>[] InTheTerminalUi =
+    [
+        options => options.Mouse,
+        options => options.CollapsePath,
+        options => options.ChangeCwd,
+        options => options.BrowseParentDirs,
+    ];
+
     /// <summary>
     /// Whether an option gdu acts on before it reads anything is set:
     /// <c>--write-config</c>, or a <c>--log-file</c> other than <c>/dev/null</c>.
@@ -40,6 +48,13 @@ internal static class GduUnportedOptions
     /// <param name="options">The parsed options.</param>
     /// <param name="windows">Whether the machine is Windows.</param>
     public static bool StopsTheRun(GduOptions options, bool windows) => BeforeTheScan.Any(isSet => isSet(options, windows));
+
+    /// <summary>
+    /// Whether an option that changes only the terminal UI is set, in a run that shows it: <c>--mouse</c>,
+    /// <c>--collapse-path</c>, <c>--change-cwd</c> or <c>--browse-parent-dirs</c>.
+    /// </summary>
+    /// <param name="options">The parsed options.</param>
+    public static bool StopsTheTerminalUi(GduOptions options) => InTheTerminalUi.Any(isSet => isSet(options));
 
     private static bool ShapesTheExport(GduOptions options) => options.Summarize || options.Top > 0 || options.Depth > 0;
 }

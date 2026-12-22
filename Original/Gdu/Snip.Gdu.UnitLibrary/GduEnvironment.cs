@@ -2,6 +2,7 @@ using Snip.Command.Abstractions;
 using Snip.Gdu.Options;
 using Snip.Gdu.Report.Json;
 using Snip.Gdu.Scanner;
+using Snip.Gdu.Tui;
 
 namespace Snip.Gdu;
 
@@ -15,6 +16,7 @@ namespace Snip.Gdu;
 /// <param name="ReadAnalysisFile">Reads a JSON export from a path (<c>-f</c>), given whether the machine is Windows.</param>
 /// <param name="OutputFile">The <c>-o</c> file on disk.</param>
 /// <param name="ReadVariable">Reads an environment variable (<c>BLOCK_SIZE</c>, <c>BLOCKSIZE</c>), null when it is not set.</param>
+/// <param name="Terminal">What the terminal UI needs of the machine.</param>
 internal sealed record GduEnvironment(
     IGduConfigFileSystem ConfigFiles,
     IScanFileSystem ScanFiles,
@@ -24,7 +26,8 @@ internal sealed record GduEnvironment(
     int ProcessorCount,
     Func<string, bool, JsonImportOutcome> ReadAnalysisFile,
     GduOutputFile OutputFile,
-    Func<string, string?> ReadVariable)
+    Func<string, string?> ReadVariable,
+    TuiMachine Terminal)
 {
     /// <summary>The real machine this process runs on.</summary>
     public static GduEnvironment ForThisMachine()
@@ -40,7 +43,8 @@ internal sealed record GduEnvironment(
             Environment.ProcessorCount,
             JsonAnalysisFile.Read,
             new GduOutputFile(windows),
-            readVariable);
+            readVariable,
+            TuiMachine.ForThisMachine());
     }
 
     /// <summary>Whether <paramref name="output"/> is the console's own standard output and that is not redirected.</summary>

@@ -9,9 +9,9 @@ using Snip.Gdu.Scanner.Filters;
 namespace Snip.Gdu;
 
 /// <summary>
-/// gdu 6.0.0's root command in non-interactive mode (<c>runE</c> and <c>App.Run</c>): the config
-/// files and the command line, the help and version, the checks of the roots and options, then a
-/// listing of a scan, of an imported JSON export, or a JSON export of a scan.
+/// gdu 6.0.0's root command (<c>runE</c> and <c>App.Run</c>): the config files and the command line, the help
+/// and version, the checks of the roots and options, then the terminal UI (<see cref="GduTuiRun"/>), a listing of a
+/// scan or of an imported JSON export, or a JSON export of a scan.
 /// </summary>
 /// <param name="command">The command, named by a not-yet-ported answer.</param>
 /// <param name="environment">The machine.</param>
@@ -73,15 +73,11 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     private int RunConfigured(GduOptions options)
     {
-        if (!RunsNonInteractively(options, environment.OutputIsTerminal(invocation)))
-        {
-            return NotYetPorted.Report(command, invocation);
-        }
-
-        return options.Version ? Print(VersionText) : RunChecked(options);
+        bool inTerminalUi = !RunsNonInteractively(options, environment.OutputIsTerminal(invocation));
+        return options.Version ? Print(VersionText) : RunChecked(options, inTerminalUi);
     }
 
-    private int RunChecked(GduOptions options)
+    private int RunChecked(GduOptions options, bool inTerminalUi)
     {
         IReadOnlyList<string> paths = options.Paths.Count > 0 ? options.Paths : ["."];
         List<string> roots = [.. paths.Select(environment.ScanFiles.GetFullPath).Distinct(StringComparer.Ordinal)];
@@ -96,8 +92,11 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduRefusedOptions.Report(refused, invocation);
         }
 
-        return GduUnportedOptions.StopsTheRun(options, Windows) ? NotYetPorted.Report(command, invocation) : RunSettled(options, paths, roots);
+        return IsUnported(options, inTerminalUi) ? NotYetPorted.Report(command, invocation) : RunSettled(options, paths, roots, inTerminalUi);
     }
+
+    private bool IsUnported(GduOptions options, bool inTerminalUi) =>
+        GduUnportedOptions.StopsTheRun(options, Windows) || (inTerminalUi && GduUnportedOptions.StopsTheTerminalUi(options));
 
     // gdu's resolvePaths: a root inside another would be counted twice.
     private string? NestedRootError(List<string> roots)
@@ -114,7 +113,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         return null;
     }
 
-    private int RunSettled(GduOptions options, IReadOnlyList<string> paths, List<string> roots)
+    private int RunSettled(GduOptions options, IReadOnlyList<string> paths, List<string> roots, bool inTerminalUi)
     {
         if (!JsonExportAttributes.TryParse(options.OutputAttrs, out JsonExportAttributes? attributes, out string? error))
         {
@@ -133,7 +132,12 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
         if (options.InputFile.Length > 0)
         {
-            return Import(options);
+            return Import(options, inTerminalUi);
+        }
+
+        if (inTerminalUi)
+        {
+            return new GduTuiRun(environment, invocation, options).Scan(filter => Scan(options, filter, paths, CancellationToken.None), filters.All, paths, roots);
         }
 
         return options.OutputFile.Length > 0
@@ -141,11 +145,16 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             : List(options, filters, paths, roots);
     }
 
-    private int Import(GduOptions options)
+    private int Import(GduOptions options, bool inTerminalUi)
     {
         JsonImportOutcome imported = options.InputFile == "-"
             ? JsonAnalysisReader.Read(invocation.Input.ReadToEnd(), Windows)
             : environment.ReadAnalysisFile(options.InputFile, Windows);
+        if (inTerminalUi)
+        {
+            return new GduTuiRun(environment, invocation, options).Browse(imported);
+        }
+
         return imported.Root is null ? GduExit.Failure(invocation, imported.ErrorMessage!) : PrintListing(imported.Root, options);
     }
 
@@ -158,7 +167,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(invocation, error);
         }
 
-        ScanOutcome outcome = Scan(options, filters, paths);
+        ScanOutcome outcome = Scan(options, filters.All, paths, invocation.Cancellation);
         if (outcome.Error is not null)
         {
             return GduExit.Failure(invocation, outcome.Error);
@@ -187,7 +196,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Success;
         }
 
-        ScanOutcome outcome = Scan(options, filters, paths);
+        ScanOutcome outcome = Scan(options, filters.All, paths, invocation.Cancellation);
         if (outcome.Error is not null)
         {
             return GduExit.Failure(invocation, outcome.Error);
@@ -204,7 +213,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     private bool IsFileRootLeftOut(GduScanFilters filters, List<string> roots) =>
         roots.Count == 1 && environment.ScanFiles.GetEntry(roots[0]) is { Kind: not ScanEntryKind.Directory } file && !filters.Time.IncludesFile(file);
 
-    private ScanOutcome Scan(GduOptions options, GduScanFilters filters, IReadOnlyList<string> paths)
+    private ScanOutcome Scan(GduOptions options, IScanFilter filter, IReadOnlyList<string> paths, CancellationToken cancellationToken)
     {
         ScanOptions scanOptions = new()
         {
@@ -215,7 +224,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         };
 
         // ISnipCommand.Run is synchronous; the scan awaits only its own work, so waiting here cannot deadlock.
-        return new DirectoryScanner(environment.ScanFiles, filters.All, scanOptions).ScanAsync(paths, invocation.Cancellation).GetAwaiter().GetResult();
+        return new DirectoryScanner(environment.ScanFiles, filter, scanOptions).ScanAsync(paths, cancellationToken).GetAwaiter().GetResult();
     }
 
     private int PrintListing(DiskItem root, GduOptions options)

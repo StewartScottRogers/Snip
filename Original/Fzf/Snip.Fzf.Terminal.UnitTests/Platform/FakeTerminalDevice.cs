@@ -1,6 +1,6 @@
-using Snip.Fzf.Terminal.Model;
 using Snip.Fzf.Terminal.Platform;
 using Snip.Fzf.Terminal.UnitTests.Input;
+using Snip.TerminalDevices;
 
 namespace Snip.Fzf.Terminal.UnitTests.Platform;
 
@@ -15,7 +15,7 @@ internal sealed class FakeTerminalDevice(ManualClock clock) : ITerminalDevice
 
     public List<TimeSpan> ReadTimeouts { get; } = [];
 
-    public TerminalSize? SizeNow { get; set; } = new(80, 24);
+    public TerminalDeviceSize? SizeNow { get; set; } = new(80, 24);
 
     public Action RaiseSizeSignal { get; private set; } = () => { };
 
@@ -35,7 +35,7 @@ internal sealed class FakeTerminalDevice(ManualClock clock) : ITerminalDevice
 
     public void RestoreMode() => Calls.Add("restore");
 
-    public TerminalSize? ReadSize() => SizeNow;
+    public TerminalDeviceSize? ReadSize() => SizeNow;
 
     public byte[] Read(TimeSpan timeout)
     {

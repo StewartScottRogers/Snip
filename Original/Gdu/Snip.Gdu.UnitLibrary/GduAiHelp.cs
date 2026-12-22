@@ -7,11 +7,11 @@ internal static class GduAiHelp
     public const string Text = """
         ## snip disk (gdu 6.0.0)
 
-        Usage: `snip disk [options] [directory]...` - gdu's own options, output and exit codes, in gdu's
-        non-interactive mode (used when standard output is not a terminal, or with `-n`). With no
-        directory the working directory is scanned. A listing shows the directory's direct children,
-        largest first: a size column, then the name (`/` before a directory's). Several directories are
-        listed together by their absolute paths. Options also come from gdu's config file
+        Usage: `snip disk [options] [directory]...` - gdu's own options, output and exit codes. When
+        standard output is a terminal it shows gdu's terminal UI, which waits for keys: scripts and agents
+        should pass `-n`. With no directory the working directory is scanned. Otherwise a listing shows the
+        directory's direct children, largest first: a size column, then the name (`/` before a directory's).
+        Several directories are listed together by their absolute paths. Options also come from gdu's config file
         (`--config-file`, else `.gdu.yaml` in the home directory, and `/etc/gdu.yaml` off Windows);
         flags override it.
 
@@ -37,11 +37,22 @@ internal static class GduAiHelp
           (`--output-attrs <list>` picks its attributes); `-f`, `--input-file <file|->`: list an export.
         - `-h`, `--help`; `-v`, `--version`; `snip disk help [command]`;
           `snip disk completion bash|zsh|fish|powershell [--no-descriptions]`: gdu's completion scripts.
-        - Accepted with no effect on the listing, as in gdu: `-c`, `-u`, `-B`, `-M`, `--collapse-path`,
-          `--mouse`, `--no-delete` and the other terminal UI options.
+        - Accepted with no effect on the listing, as in gdu: the terminal UI's options.
 
-        Not yet ported (exit 2, "not yet ported from gdu"): the terminal UI (a terminal on standard
-        output without `-n`, or `--interactive`), `--db`, `--read-from-storage`, `--show-disks`,
+        Terminal UI (standard output is a terminal and none of `-n`, `-p`, `-s`, `-t`, `-o` or `--no-prefix` is
+        given, or `--interactive`):
+        - Keys: arrows or `hjkl`, `g`/`G` and page up/down move, enter opens; `n`, `s`, `C`, `M` sort by name,
+          size, item count, mtime (again turns the order around); `a`, `B`, `c`, `m` toggle apparent size,
+          bars relative to the largest, item count, mtime; `I` ignores an item; `?` lists every key; `q`
+          quits, `Q` quits and prints the current directory. During a scan esc stops it and lists what was found.
+        - Options: `-a`, `-B`, `-C`, `-M` start with those columns; `-c` no colours; `-u` ASCII bars; `--si`;
+          `--show-symlink-target`; `--no-confirm-quit`; `--ctrl-c-quits`; `-f` browses an export.
+        - Not yet ported: rescanning, marking, deleting, trash, viewing and opening files, shell, clipboard,
+          item info, name and type filters, export and preview during a scan (the key says so), and the config
+          file's `style:` and `sorting:`.
+
+        Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path`, `--change-cwd` and
+        `--browse-parent-dirs` in the terminal UI, `--db`, `--read-from-storage`, `--show-disks`,
         `--archive-browsing`, `--write-config`, `--log-file`, `--show-annexed-size`,
         `--exclusive-size` off Windows, an export with `-s`, `-t` or `--depth`, and the scripts'
         hidden `__complete` command.

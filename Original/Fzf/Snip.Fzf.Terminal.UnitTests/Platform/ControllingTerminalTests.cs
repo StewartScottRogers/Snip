@@ -2,6 +2,7 @@ using System.Text;
 using Snip.Fzf.Terminal.Model;
 using Snip.Fzf.Terminal.Platform;
 using Snip.Fzf.Terminal.UnitTests.Input;
+using Snip.TerminalDevices;
 
 namespace Snip.Fzf.Terminal.UnitTests.Platform;
 
@@ -198,7 +199,7 @@ public sealed class ControllingTerminalTests
     {
         using ControllingTerminal terminal = OpenTerminal();
         device.RaiseSizeSignal();
-        device.SizeNow = new TerminalSize(100, 30);
+        device.SizeNow = new TerminalDeviceSize(100, 30);
 
         device.RaiseSizeSignal();
         device.RaiseSizeSignal();
@@ -219,7 +220,7 @@ public sealed class ControllingTerminalTests
         device.SizeNow = null;
         device.RaiseSizeSignal();
         terminal.Dispose();
-        device.SizeNow = new TerminalSize(100, 30);
+        device.SizeNow = new TerminalDeviceSize(100, 30);
         device.RaiseSizeSignal();
 
         Assert.AreEqual(new TerminalSize(80, 24), terminal.Size);

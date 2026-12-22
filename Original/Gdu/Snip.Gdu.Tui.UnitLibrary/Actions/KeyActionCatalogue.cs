@@ -1,0 +1,28 @@
+using Snip.Gdu.Analysis;
+
+namespace Snip.Gdu.Tui.Actions;
+
+/// <summary>
+/// The keys with an action of their own. A key the help names (<see cref="HelpLines"/>) that is not here answers that
+/// it is not yet ported, so porting one is a class beside this and one line below.
+/// </summary>
+internal static class KeyActionCatalogue
+{
+    // One order-free line per key: the file is merge=union, so tasks may add lines at once.
+    private static readonly Dictionary<char, IKeyAction> Actions = new()
+    {
+        ['a'] = new ChangeColumnsAction(columns => columns with { ShowApparentSize = !columns.ShowApparentSize }),
+        ['B'] = new ChangeColumnsAction(columns => columns with { ShowRelativeSize = !columns.ShowRelativeSize }),
+        ['c'] = new ChangeColumnsAction(columns => columns with { ShowItemCount = !columns.ShowItemCount }),
+        ['m'] = new ChangeColumnsAction(columns => columns with { ShowModificationTime = !columns.ShowModificationTime }),
+        ['n'] = new SortAction(DiskSortKey.Name),
+        ['s'] = new SortAction(DiskSortKey.Size),
+        ['C'] = new SortAction(DiskSortKey.ItemCount),
+        ['M'] = new SortAction(DiskSortKey.ModificationTime),
+        ['I'] = new IgnoreAction(),
+    };
+
+    /// <summary>The action of a key, or <see langword="null"/>.</summary>
+    /// <param name="key">The character typed.</param>
+    public static IKeyAction? Find(char key) => Actions.GetValueOrDefault(key);
+}

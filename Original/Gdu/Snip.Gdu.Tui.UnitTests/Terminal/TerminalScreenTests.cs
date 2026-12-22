@@ -1,0 +1,77 @@
+using Snip.Gdu.Tui.Input;
+using Snip.Gdu.Tui.Screen;
+using Snip.TerminalDevices;
+
+namespace Snip.Gdu.Tui.Terminal;
+
+[TestClass]
+public sealed class TerminalScreenTests
+{
+    private readonly FakeMachine fake = new();
+
+    [TestMethod]
+    public void Size_IsReadAgainOnlyAfterASignal()
+    {
+        using TerminalScreen screen = Open();
+        TerminalDeviceSize first = screen.Size;
+        fake.Device.SizeNow = new TerminalDeviceSize(100, 30);
+
+        TerminalDeviceSize unchanged = screen.Size;
+        fake.Device.RaiseSizeSignal();
+
+        Assert.AreEqual(new TerminalDeviceSize(80, 10), first);
+        Assert.AreEqual(first, unchanged);
+        Assert.AreEqual(new TerminalDeviceSize(100, 30), screen.Size);
+    }
+
+    [TestMethod]
+    public void Size_Unknown_Is80By24()
+    {
+        fake.Device.SizeNow = null;
+        using TerminalScreen screen = Open();
+
+        Assert.AreEqual(new TerminalDeviceSize(80, 24), screen.Size);
+    }
+
+    [TestMethod]
+    public void ReadKeys_NothingAfterAnEscape_IsTheEscapeKey()
+    {
+        using TerminalScreen screen = Open();
+        fake.Device.Input.Enqueue("\e");
+
+        IReadOnlyList<KeyPress> atOnce = screen.ReadKeys();
+
+        Assert.IsEmpty(atOnce);
+        Assert.AreSequenceEqual([new KeyPress(KeyKind.Escape)], screen.ReadKeys());
+    }
+
+    [TestMethod]
+    public void Show_TheSameFrameTwice_WritesItOnce()
+    {
+        using TerminalScreen screen = Open();
+        ScreenBuffer frame = new(2, 1);
+        frame.Put(0, 0, new StyledText().Append("x", default), 2);
+        screen.Show(frame);
+        int length = fake.Device.Written.Length;
+
+        screen.Show(frame);
+
+        Assert.AreEqual(length, fake.Device.Written.Length);
+    }
+
+    [TestMethod]
+    public void BeforeExit_GivesTheTerminalBackOnce_AndNothingMoreIsDrawn()
+    {
+        using TerminalScreen screen = Open();
+
+        fake.BeforeExit();
+        screen.Show(new ScreenBuffer(2, 1));
+        screen.Dispose();
+
+        Assert.EndsWith(ScreenWriter.Leave, fake.Device.Written.ToString());
+        Assert.HasCount(1, fake.Device.Calls.FindAll(call => call == "restore"));
+        Assert.IsFalse(fake.IgnoresInterrupt());
+    }
+
+    private TerminalScreen Open() => new(fake.Device, fake.Machine);
+}
