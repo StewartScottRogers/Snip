@@ -118,21 +118,42 @@ internal sealed class FzfFinderSession : IDisposable
     /// <summary>Gets what reads the terminal.</summary>
     public FzfTerminalReader Reader { get; }
 
-    /// <summary>Gives the terminal to something else, such as the command of <c>execute</c>, and takes it back after.</summary>
+    /// <summary>Gives the terminal and a screen of its own to something else, such as the command of <c>execute</c>, and takes them back after, whatever happens.</summary>
     /// <param name="use">What uses the terminal.</param>
     /// <param name="cancellationToken">Cancelled when the finder is interrupted.</param>
-    /// <returns>A task that ends when the finder has the terminal again.</returns>
-    public async ValueTask LendTerminalAsync(Func<CancellationToken, ValueTask> use, CancellationToken cancellationToken)
-    {
-        await Reader.StopAsync();
-        await Screen.EndAsync();
-        await use(cancellationToken);
-        Display.Fit(Request.Terminal.Size);
-        Reader.Start(await Screen.StartAsync(Display.RowsOf(Request.Terminal.Size.Rows), cancellationToken));
-    }
+    /// <returns>A task that ends when the finder has the terminal again; the next frame is drawn whole.</returns>
+    public ValueTask LendTerminalAsync(Func<CancellationToken, ValueTask> use, CancellationToken cancellationToken) =>
+        LendAsync(use, leavesScreen: true, cancellationToken);
+
+    /// <summary>Leaves raw mode while something runs, without a change to the screen, and takes the terminal back after.</summary>
+    /// <param name="use">What runs meanwhile.</param>
+    /// <param name="cancellationToken">Cancelled when the finder is interrupted.</param>
+    /// <returns>A task that ends when the finder has the terminal again; the next frame is drawn whole.</returns>
+    public ValueTask LendTerminalKeepingScreenAsync(Func<CancellationToken, ValueTask> use, CancellationToken cancellationToken) =>
+        LendAsync(use, leavesScreen: false, cancellationToken);
 
     /// <inheritdoc/>
     public void Dispose() => Feed.Dispose();
+
+    private static async Task UseAsync(Func<CancellationToken, ValueTask> use, CancellationToken cancellationToken) => await use(cancellationToken);
+
+    private async ValueTask LendAsync(Func<CancellationToken, ValueTask> use, bool leavesScreen, CancellationToken cancellationToken)
+    {
+        // What start is bound to runs before the first read.
+        bool wasReading = Reader.IsReading;
+        await Reader.StopAsync();
+        await Screen.PauseAsync(leavesScreen);
+        Task lent = UseAsync(use, cancellationToken);
+        await lent.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await Screen.ResumeAsync();
+        await lent;
+        Display.Fit(Request.Terminal.Size);
+        Display.IsDrawPending = true;
+        if (wasReading)
+        {
+            Reader.Start([]);
+        }
+    }
 
     private static FzfSelectionSettings SelectionSettingsOf(FzfOptions options, FzfFieldDelimiter delimiter) => new()
     {

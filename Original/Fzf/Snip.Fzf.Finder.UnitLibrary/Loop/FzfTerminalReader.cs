@@ -12,14 +12,23 @@ namespace Snip.Fzf.Finder.Loop;
 internal sealed class FzfTerminalReader(IFzfTerminal terminal, FzfFinderWork work, Func<FzfTerminalEvent, CancellationToken, ValueTask> onEvent)
 {
     private CancellationTokenSource stopping = new();
+    private readonly Queue<FzfTerminalEvent> read = new();
     private Task reading = Task.CompletedTask;
 
-    /// <summary>Starts reading.</summary>
-    /// <param name="alreadyRead">Events read before now, handled first.</param>
+    /// <summary>Gets a value indicating whether it reads: it has been started and not stopped since.</summary>
+    public bool IsReading => !reading.IsCompleted;
+
+    /// <summary>Starts reading. Events left from before it was stopped are handled first.</summary>
+    /// <param name="alreadyRead">Events read before now, handled next.</param>
     public void Start(IReadOnlyList<FzfTerminalEvent> alreadyRead)
     {
+        foreach (FzfTerminalEvent terminalEvent in alreadyRead)
+        {
+            read.Enqueue(terminalEvent);
+        }
+
         stopping = new CancellationTokenSource();
-        reading = ReadAsync(alreadyRead, stopping.Token);
+        reading = ReadAsync(stopping.Token);
     }
 
     /// <summary>Stops reading.</summary>
@@ -30,11 +39,11 @@ internal sealed class FzfTerminalReader(IFzfTerminal terminal, FzfFinderWork wor
         await reading;
     }
 
-    private async Task ReadAsync(IReadOnlyList<FzfTerminalEvent> alreadyRead, CancellationToken stopped)
+    private async Task ReadAsync(CancellationToken stopped)
     {
         try
         {
-            foreach (FzfTerminalEvent terminalEvent in alreadyRead)
+            while (read.TryDequeue(out FzfTerminalEvent? terminalEvent))
             {
                 await HandOverAsync(terminalEvent, stopped);
             }

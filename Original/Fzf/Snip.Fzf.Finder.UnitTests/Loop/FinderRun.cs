@@ -1,4 +1,5 @@
 using System.Text;
+using Snip.Fzf.Finder.Execution;
 using Snip.Fzf.Options;
 using Snip.Fzf.Process.Running;
 using Snip.Fzf.Terminal.Model;
@@ -13,6 +14,7 @@ internal sealed class FinderRun
 
     private readonly CancellationTokenSource interrupt = new();
     private readonly MemoryStream output = new();
+    private readonly MemoryStream errorOutput = new();
     private readonly Task<int> running;
 
     private FinderRun(string[] arguments, ScriptedCandidates candidates, FzfFinderPart[] parts, ObservedTerminal terminal, IFzfProcessRunner? commands = null)
@@ -26,6 +28,8 @@ internal sealed class FinderRun
                 ReadEnvironmentVariable = _ => null,
                 IsWindows = false,
                 Parts = parts,
+                TemporaryFiles = TemporaryFiles,
+                ErrorOutput = errorOutput,
                 ProcessRunner = commands ?? new ScriptedProcessRunner(),
             },
             interrupt.Token);
@@ -38,6 +42,16 @@ internal sealed class FinderRun
     public ScriptedCandidates Candidates { get; }
 
     public string Output => Encoding.UTF8.GetString(output.ToArray());
+
+    /// <summary>Gets what was written to standard error.</summary>
+    public string Errors => Encoding.UTF8.GetString(errorOutput.ToArray());
+
+    /// <summary>Gets the files placeholders wrote.</summary>
+    public MemoryTemporaryFiles TemporaryFiles { get; } = new();
+
+    /// <summary>Starts a finder that runs commands.</summary>
+    public static FinderRun Executing(string[] lines, string[] arguments, IFzfProcessRunner commands, ObservedTerminal? terminal = null) =>
+        new(arguments, new ScriptedCandidates().Send(lines).End(), [new FzfExecutionPart()], terminal ?? ScreenOf(40, 10), commands);
 
     /// <summary>Starts a finder whose candidates are all there.</summary>
     public static FinderRun Of(string[] lines, params string[] arguments) => new(arguments, new ScriptedCandidates().Send(lines).End(), [], ScreenOf(40, 10));

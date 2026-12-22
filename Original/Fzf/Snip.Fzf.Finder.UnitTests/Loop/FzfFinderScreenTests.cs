@@ -85,22 +85,21 @@ public sealed class FzfFinderScreenTests
     }
 
     [TestMethod]
-    public async Task LendTerminalAsync_WhileZoomed_GivesTheMainScreenAndZoomsAgain()
+    public async Task LendTerminalAsync_WhileZoomed_GivesAnEmptyAlternateScreenAndZoomsAgain()
     {
         ObservedTerminal terminal = Answering(top: 0);
         RecordingPart part = new();
-        bool wasAlternate = true;
+        bool wasEmpty = false;
         part.OnF5 = async token =>
         {
             FzfFinderSession session = part.Session;
             session.Display.IsZoomed = true;
             session.Display.Fit(terminal.Size);
             await session.Screen.ZoomAsync(true, token);
-            terminal.Script.Enqueue(new FzfCursorPositionEvent(0, 0), new FzfCursorPositionEvent(0, 0), new FzfCursorPositionEvent(0, 0));
             await session.LendTerminalAsync(
                 _ =>
                 {
-                    wasAlternate = terminal.Read(screen => screen.IsAlternateScreenActive);
+                    wasEmpty = terminal.Read(screen => screen.IsAlternateScreenActive && string.IsNullOrWhiteSpace(screen.Frame.ToString()));
                     return ValueTask.CompletedTask;
                 },
                 token);
@@ -111,7 +110,7 @@ public sealed class FzfFinderScreenTests
         run.Press(Keys.F5);
 
         await terminal.SeesAsync(screen => screen.IsAlternateScreenActive && screen.Frame.RowText(8).Contains("4/4", StringComparison.Ordinal));
-        Assert.IsFalse(wasAlternate);
+        Assert.IsTrue(wasEmpty);
         run.Interrupt();
         Assert.AreEqual(130, await run.EndsAsync());
         Assert.IsTrue(terminal.Read(screen => string.IsNullOrWhiteSpace(screen.PrimaryFrame.ToString())));

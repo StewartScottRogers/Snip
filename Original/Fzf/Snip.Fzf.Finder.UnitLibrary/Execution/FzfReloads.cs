@@ -1,0 +1,72 @@
+using Snip.Fzf.Actions.Commands;
+using Snip.Fzf.Finder.Loop;
+using Snip.Fzf.Process.Running;
+using Snip.Fzf.Source.Commands;
+using Snip.Fzf.Source.Reading;
+
+namespace Snip.Fzf.Finder.Execution;
+
+/// <summary>
+/// Reads the candidates from the commands of <c>reload</c> and <c>reload-sync</c>. A command starts at the end of its round, and
+/// only once the one before, which it cancels, has gone. The last request of a round counts.
+/// </summary>
+/// <param name="session">The finder's state.</param>
+/// <param name="commands">Tells the shell and the variables.</param>
+internal sealed class FzfReloads(FzfFinderSession session, FzfShellCommands commands)
+{
+    private FzfReloadRequest? requested;
+    private Task running = Task.CompletedTask;
+
+    /// <summary>Asks for a command to run at the end of the round.</summary>
+    /// <param name="request">The command.</param>
+    public void Request(FzfReloadRequest request)
+    {
+        requested?.Command.Dispose();
+        requested = request;
+        session.Search.AwaitResults();
+    }
+
+    /// <summary>Starts the command asked for in the round now ending, unless the round ended the finder.</summary>
+    /// <param name="cancellationToken">Cancels the shell's look-up.</param>
+    /// <returns>A task that ends when the command is on its way.</returns>
+    public async ValueTask StartRequestedAsync(CancellationToken cancellationToken)
+    {
+        if (requested is null || session.Ending.IsRequested)
+        {
+            return;
+        }
+
+        FzfShell shell = await commands.ShellAsync(cancellationToken);
+        FzfReloadRequest request = requested;
+        requested = null;
+        FzfReadSettings reading = FzfReadSettings.FromOptions(session.Options, session.Request.IsWindows);
+        FzfCommandSource source = new(session.Request.ProcessRunner, shell, reading, session.Request.TimeProvider);
+        FzfSourceCommand command = new(request.Command.Command, commands.ReadEnvironment(), request.Command);
+        if (request.IsSync)
+        {
+            source.ReloadSync(command);
+        }
+        else
+        {
+            source.Reload(command);
+        }
+
+        session.Candidates.BeginReload(request.IsSync);
+        session.Feed.SwitchTo(new FzfUpdateCandidates(source.Updates, stopped => running = RunAfterAsync(running, source, stopped)));
+    }
+
+    /// <summary>Ends the running command, and forgets the one that has not started.</summary>
+    /// <returns>A task that ends when no command runs and its temporary files are gone.</returns>
+    public async ValueTask StopAsync()
+    {
+        requested?.Command.Dispose();
+        session.Feed.Dispose();
+        await running.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+    }
+
+    private static async Task RunAfterAsync(Task previous, FzfCommandSource source, CancellationToken stopped)
+    {
+        await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await source.RunAsync(stopped);
+    }
+}

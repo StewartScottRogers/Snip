@@ -39,7 +39,9 @@ internal sealed partial class FzfFinderRounds
     public async ValueTask ShowResultsAsync(FzfMatchResult results, CancellationToken cancellationToken)
     {
         ApplyKeepingRow(session.List.Receive(session.Candidates.WithFirstKeptIndex(results)));
-        bool isHeldBack = results.IsFinal && EndWait();
+
+        // The last results of candidates a reload replaces are not what wait waits for.
+        bool isHeldBack = results.IsFinal && !session.Candidates.IsReading && EndWait();
         eventsBeforeStart.AddRange(EventsOf(results));
         if (Start is not null)
         {

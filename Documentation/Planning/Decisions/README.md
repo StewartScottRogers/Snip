@@ -187,3 +187,4 @@ as one line.
 | [0174](ADR-0174-snip-csvkit-sqlite-saves-a-database-by-replacing-its-file-whole.md) | Snip.Csvkit.Sqlite saves a database by replacing its file whole | Accepted | 2026-12-21 |
 | [0175](ADR-0175-snip-csv-expands-arguments-on-windows-once-before-the-tool-runs.md) | snip csv expands arguments on Windows once, before the tool runs | Accepted | 2026-12-21 |
 | [0176](ADR-0176-snip-search-applies-ripgrep-s-file-rules-itself-prints-each-file-whole-and-refuses-what-is-not-ported.md) | snip search applies ripgrep's file rules itself, prints each file whole, and refuses what is not ported | Accepted | 2026-12-21 |
+| [0177](ADR-0177-a-command-of-fzf-s-finder-gets-the-terminal-by-name-and-become-runs-it-as-a-child.md) | A command of fzf's finder gets the terminal by name, and become runs it as a child | Accepted | 2026-12-22 |

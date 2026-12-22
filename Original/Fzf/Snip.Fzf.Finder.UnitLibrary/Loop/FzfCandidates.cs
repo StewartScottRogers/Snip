@@ -97,6 +97,9 @@ internal sealed class FzfCandidates(FzfFilterSettings settings) : IFzfSourceProg
         }
     }
 
+    /// <summary>Forgets that the source command failed, so the counter no longer says so.</summary>
+    public void ForgetFailedCommand() => FailedCommand = null;
+
     /// <summary>Takes the pending <c>load</c> event.</summary>
     public void TakeLoad() => IsLoadPending = false;
 

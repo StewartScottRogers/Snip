@@ -12,6 +12,9 @@ namespace Snip.Fzf.Finder.Loop;
 /// <param name="Output">Standard output, which the selection is written to once the terminal is restored.</param>
 public sealed record FzfFinderRequest(FzfOptions Options, IFzfTerminal Terminal, IFzfCandidateSource Candidates, Stream Output)
 {
+    /// <summary>Gets standard error, which <c>become</c> writes to when its shell cannot be started.</summary>
+    public Stream ErrorOutput { get; init; } = Console.OpenStandardError();
+
     /// <summary>Gets the clock every timer runs on.</summary>
     public TimeProvider TimeProvider { get; init; } = TimeProvider.System;
 

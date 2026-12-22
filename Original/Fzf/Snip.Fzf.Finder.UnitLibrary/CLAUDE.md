@@ -26,7 +26,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `FzfFinderRounds` is the body of `Terminal.Loop`: keys, pastes, resizes, timers, jump mode, then `focus`, a new search
   when the round asked for one, and a drawing. `FzfFinderRounds.Results.cs` is `UpdateList` and its events.
 - `FzfTerminalReader` reads the next event only when the last is handled, so a command that borrows the terminal gets
-  the keys typed after it. `FzfFinderSession.LendTerminalAsync` lends it and takes it back.
+  the keys typed after it. `FzfFinderSession.LendTerminalAsync` lends it and takes it back, whatever happens.
 - `FzfFinderStart` decides when the finder shows itself (`--select-1`, `--exit-0`, `--sync`, `--height=~N`), and
   `FzfFinderEnding` keeps the first request to end it; `RequestEnd` ends it with something else, such as `become`.
 - `wait`: `FzfFinderSearch.IsPending`, `Finish` and the results step do what the Actions library's CLAUDE.md asks. The loop
@@ -47,11 +47,23 @@ Write one `FzfFinderPart` in your own folder and name it in the same file; the l
 - `StopAsync` runs once however the finder ends, a failure included: end your child processes there, not in `EndAsync`,
   which a failure skips.
 - Change how things look by setting `session.Display.Look` to a changed copy: it is laid out and drawn next.
-- A reload is `Candidates.BeginReload`, `Selection.BeginReload`, `Search.SearchAgain`, then `Feed.SwitchTo(source)`.
+- Other candidates are `Candidates.BeginReload`, then `Feed.SwitchTo(source)`; `Search.AwaitResults` makes `wait` wait for them.
 - Run an action list yourself through `Dispatcher`, then `Rounds.Follow` and `Rounds.FinishAsync`.
 
-An action whose service no part provides throws `InvalidOperationException` and ends the finder: until BL-380 to
-BL-382 land that is `execute`, `become`, `reload`, the preview, `change-*`, the mouse and `clear-screen`.
+An action whose service no part provides throws `InvalidOperationException` and ends the finder: until BL-380
+lands that is the preview.
+
+## Commands (`Execution/`, BL-381; measured in WSL on a pseudo-terminal, 2026-12-21)
+
+- `execute` gets the terminal in its own mode and a screen of its own: the main screen, or under `--height` an empty
+  alternate screen. The finder then takes both back and draws whole. A shell that cannot start is ignored.
+- `execute-silent` writes nothing. After 1 s (`blockDuration`) the finder leaves raw mode, not the screen, so Ctrl-C ends the
+  command and not the finder; keys typed meanwhile are handled after.
+- `become` runs once the terminal is restored and the history written, and gives its exit code. A shell that cannot start is
+  127 and `fzf (become): exec: "SHELL": ...` on standard error. It is a child, not an `exec` (ADR-0177).
+- `reload` starts at the end of its round, only the last one asked for, and not when the round ends the finder. The old items stay
+  until the first new one. The cursor keeps its position; with `--track --id-nth` it keeps its item. A new reload, `become` and
+  the end of the finder kill the running one and wait for it (fzf leaves it running under `become`).
 
 ## Measured with fzf 0.76.0 (WSL, `script`, 2026-12-21)
 

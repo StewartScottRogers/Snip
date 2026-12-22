@@ -57,6 +57,9 @@ internal sealed class FzfFinderSearch : IFzfSearchSwitches
     /// <summary>Notes that a final result is shown.</summary>
     public void Finish() => isSearching = false;
 
+    /// <summary>Tells that candidates are about to be read again, so <c>wait</c> waits for the results of all of them.</summary>
+    public void AwaitResults() => isSearching = true;
+
     /// <summary>Hands each search's results to the loop until the matcher stops.</summary>
     /// <param name="onResults">The step the loop runs for results.</param>
     /// <returns>A task that ends with the matcher.</returns>

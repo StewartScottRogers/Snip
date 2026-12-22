@@ -7,7 +7,7 @@ namespace Snip.Fzf.Finder.Loop;
 
 /// <summary>
 /// The finder's hold on the terminal: raw mode, and the alternate screen or, under <c>--height</c>, lines of the main
-/// screen. It can be started again after it has ended, for a command that needs the terminal in between.
+/// screen. It can be paused for a command that needs the terminal, as fzf 0.76.0's light renderer is (<c>src/tui/light.go</c>, MIT).
 /// </summary>
 /// <param name="terminal">The terminal.</param>
 /// <param name="settings">What the options ask of the screen.</param>
@@ -19,6 +19,8 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
     private const string PasteOn = "\u001b[?2004h";
     private const string PasteOff = "\u001b[?2004l";
     private const string ShowCursor = "\u001b[?25h";
+    private const string MoveCursorHome = "\u001b[H";
+    private const string ResetStyle = "\u001b[0m";
 
     private readonly FzfFrameWriter writer = new(terminal.ColourDepth);
     private IDisposable? rawMode;
@@ -26,6 +28,8 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
     private ScreenFrame? shown;
     private FrameCursor? shownCursor;
     private bool isStale;
+    private bool isScreenLent;
+    private bool hasMouse;
 
     /// <summary>Gets a value indicating whether the finder holds the terminal.</summary>
     public bool IsStarted => rawMode is not null;
@@ -35,6 +39,10 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
 
     /// <summary>Gets the terminal's row the finder's first row is on, or <see langword="null"/> when the terminal did not tell.</summary>
     public int? TopRow => settings.IsFullscreen || IsZoomed ? 0 : inline?.AreaTopRow;
+
+    private string ModesOn => (hasMouse ? MouseOn : string.Empty) + PasteOn;
+
+    private string ModesOff => (hasMouse ? MouseOff : string.Empty) + PasteOff + ShowCursor;
 
     /// <summary>Takes the terminal and clears the finder's lines.</summary>
     /// <param name="lines">How many lines the finder takes; the whole screen when it is full screen.</param>
@@ -46,18 +54,15 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
         shown = null;
         if (settings.IsFullscreen)
         {
+            hasMouse = settings.HasMouse;
             await terminal.WriteAsync(writer.EnterAlternateScreen(), cancellationToken);
-            await WriteAsync((settings.HasMouse ? MouseOn : string.Empty) + PasteOn, cancellationToken);
+            await WriteAsync(ModesOn, cancellationToken);
             return [];
         }
 
         writer.Invalidate();
         inline = await FzfInlineScope.StartAsync(terminal, new FzfInlineOptions(lines, settings.ClearsOnExit, settings.HasMouse), timeProvider, cancellationToken);
-        if (IsZoomed)
-        {
-            await terminal.WriteAsync(writer.EnterAlternateScreen(), cancellationToken);
-        }
-
+        hasMouse = inline.IsMouseEnabled;
         return inline.PendingEvents;
     }
 
@@ -104,6 +109,50 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
         isStale = true;
     }
 
+    /// <summary>
+    /// Gives the terminal to a command for now. As in fzf (measured) a full screen finder's command gets the main screen, and a
+    /// <c>--height</c> finder's an empty alternate screen, so that it does not touch the finder's lines.
+    /// </summary>
+    /// <param name="leavesScreen">Whether the command gets a screen of its own; otherwise what the finder drew stays.</param>
+    /// <returns>A task that ends when the terminal is out of raw mode and the command can have it.</returns>
+    public async ValueTask PauseAsync(bool leavesScreen)
+    {
+        isScreenLent = leavesScreen;
+        if (leavesScreen && !settings.IsFullscreen && !IsZoomed)
+        {
+            // The terminal keeps the cursor for the way back, so it must be on the first line.
+            await PutCursorOnFirstLineAsync(CancellationToken.None);
+        }
+
+        await WriteAsync(ModesOff, CancellationToken.None);
+        rawMode!.Dispose();
+        rawMode = null;
+        if (leavesScreen)
+        {
+            await ShowCommandScreenAsync();
+        }
+    }
+
+    /// <summary>Takes the terminal back after <see cref="PauseAsync"/>; the next frame is drawn whole.</summary>
+    /// <returns>A task that ends when the finder has the terminal.</returns>
+    public async ValueTask ResumeAsync()
+    {
+        rawMode = terminal.EnterRawMode();
+        if (isScreenLent && !settings.IsFullscreen)
+        {
+            await terminal.WriteAsync(writer.LeaveAlternateScreen(), CancellationToken.None);
+        }
+
+        if (isScreenLent && (settings.IsFullscreen || IsZoomed))
+        {
+            await terminal.WriteAsync(writer.EnterAlternateScreen(), CancellationToken.None);
+        }
+
+        await WriteAsync(ModesOn + ResetStyle, CancellationToken.None);
+        shown = null;
+        Invalidate();
+    }
+
     /// <summary>Gives the terminal back as it was, without the finder's lines unless <c>--no-clear</c> keeps them. Does nothing when it is not held.</summary>
     /// <returns>A task that ends when the terminal is restored.</returns>
     public async ValueTask EndAsync()
@@ -125,6 +174,20 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
         }
     }
 
+    private async ValueTask ShowCommandScreenAsync()
+    {
+        if (writer.IsAlternateScreenActive)
+        {
+            await terminal.WriteAsync(writer.LeaveAlternateScreen(), CancellationToken.None);
+        }
+
+        if (!settings.IsFullscreen)
+        {
+            await terminal.WriteAsync(writer.EnterAlternateScreen(), CancellationToken.None);
+            await WriteAsync(MoveCursorHome, CancellationToken.None);
+        }
+    }
+
     private async ValueTask LeaveFullscreenAsync()
     {
         if (settings.ClearsOnExit)
@@ -132,7 +195,7 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
             await terminal.WriteAsync(writer.LeaveAlternateScreen(), CancellationToken.None);
         }
 
-        await WriteAsync((settings.HasMouse ? MouseOff : string.Empty) + PasteOff + ShowCursor, CancellationToken.None);
+        await WriteAsync(ModesOff, CancellationToken.None);
     }
 
     // The inline scope clears from a row it is told; a frame drawn with its cursor at the top makes that row certain even

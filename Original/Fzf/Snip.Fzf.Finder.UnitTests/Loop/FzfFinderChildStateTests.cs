@@ -152,7 +152,7 @@ public sealed class FzfFinderChildStateTests
         using FzfExpandedCommand command = session.Services.Get<FzfPlaceholderExpander>().Expand("{+f} {*n} {q} {fzf:prompt} {fzf:action}", false, session.Services.Get<IFzfPlaceholderState>());
 
         StringAssert.EndsWith(command.Command, " 0 1 '' '> ' position");
-        Assert.AreEqual($"a{separator}b{separator}", await File.ReadAllTextAsync(command.TemporaryFiles.Single()));
+        Assert.AreEqual($"a{separator}b{separator}", run.TemporaryFiles.TextOf(command.TemporaryFiles.Single()));
     }
 
     [TestMethod]
