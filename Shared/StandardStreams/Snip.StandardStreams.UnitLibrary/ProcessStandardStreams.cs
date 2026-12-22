@@ -20,12 +20,34 @@ public static class ProcessStandardStreams
     public static Stream OpenInput() =>
         OperatingSystem.IsWindows() ? Console.OpenStandardInput() : new DescriptorStream(UnixStandardDescriptor.Input, FileAccess.Read);
 
-    /// <summary>Opens standard output.</summary>
+    /// <summary>Opens standard output, dropping what is written once the program reading the pipe has gone.</summary>
     /// <returns>The stream, unbuffered; disposing it leaves standard output open.</returns>
     public static Stream OpenOutput() =>
         OperatingSystem.IsWindows() ? Console.OpenStandardOutput() : new DescriptorStream(UnixStandardDescriptor.Output, FileAccess.Write);
 
-    /// <summary>Opens standard error.</summary>
+    /// <summary>Opens standard output so that a write tells when the program reading the pipe has gone (ADR-0191).</summary>
+    /// <returns>
+    /// The stream, unbuffered; every write to it once the reader has gone throws <see cref="OutputReaderGoneException"/>. Disposing it
+    /// leaves standard output open.
+    /// </returns>
+    public static Stream OpenOutputReportingGoneReader()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return new DescriptorStream(UnixStandardDescriptor.Output, FileAccess.Write, reportsGoneReader: true);
+        }
+
+        if (!Console.IsOutputRedirected)
+        {
+            return Console.OpenStandardOutput(); // The console itself, which has no reader to go.
+        }
+
+        return WindowsStandardDescriptor.FindOutput() is { } output
+            ? new DescriptorStream(output, FileAccess.Write, reportsGoneReader: true)
+            : Stream.Null;
+    }
+
+    /// <summary>Opens standard error, dropping what is written once the program reading the pipe has gone.</summary>
     /// <returns>The stream, unbuffered; disposing it leaves standard error open.</returns>
     public static Stream OpenError() =>
         OperatingSystem.IsWindows() ? Console.OpenStandardError() : new DescriptorStream(UnixStandardDescriptor.Error, FileAccess.Write);

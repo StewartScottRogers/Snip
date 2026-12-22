@@ -27,6 +27,30 @@ public sealed class DescriptorStreamTests
         Assert.AreSequenceEqual("bc"u8.ToArray(), descriptor.Written);
     }
 
+    [TestMethod]
+    public void Write_ReaderGoneAndReported_ThrowsAtEveryWrite()
+    {
+        FakeDescriptor descriptor = new(2) { ReaderGoesAfterCounts = true };
+        using DescriptorStream stream = new(descriptor, FileAccess.Write, reportsGoneReader: true);
+
+        Assert.ThrowsExactly<OutputReaderGoneException>(() => stream.Write("abcd"u8));
+        Assert.ThrowsExactly<OutputReaderGoneException>(() => stream.Write("ef"u8));
+        Assert.AreSequenceEqual("ab"u8.ToArray(), descriptor.Written);
+    }
+
+    // As OpenOutput and OpenError open it.
+    [TestMethod]
+    public void Write_ReaderGoneAndNotReported_DropsTheRest()
+    {
+        FakeDescriptor descriptor = new(2) { ReaderGoesAfterCounts = true };
+        using DescriptorStream stream = new(descriptor, FileAccess.Write);
+
+        stream.Write("abcd"u8);
+
+        Assert.AreSequenceEqual("ab"u8.ToArray(), descriptor.Written);
+        Assert.AreEqual(2, descriptor.Calls);
+    }
+
     // fzf's finder writes its empty selection when it is aborted.
     [TestMethod]
     public void Write_Nothing_DoesNotTouchTheDescriptor()
@@ -105,6 +129,8 @@ public sealed class DescriptorStreamTests
 
         public int Calls { get; private set; }
 
+        public bool ReaderGoesAfterCounts { get; init; }
+
         public int? Read(Span<byte> buffer)
         {
             int? count = counts[Calls++];
@@ -114,6 +140,12 @@ public sealed class DescriptorStreamTests
 
         public int Write(ReadOnlySpan<byte> bytes)
         {
+            if (ReaderGoesAfterCounts && Calls >= counts.Length)
+            {
+                Calls++;
+                throw new OutputReaderGoneException();
+            }
+
             int count = counts[Calls++] ?? 0;
             Written.AddRange(bytes[..count]);
             return count;
