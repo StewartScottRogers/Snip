@@ -33,3 +33,4 @@ If 1000 levels do not fit a 1 MB stack, record the limit chosen in an ADR.
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: b2b15c97 a83b57d7 f8e0fa2e.
