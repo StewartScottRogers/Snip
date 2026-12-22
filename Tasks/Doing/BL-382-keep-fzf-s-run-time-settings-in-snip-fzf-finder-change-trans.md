@@ -34,3 +34,4 @@ BCL survey: `System.Threading.Channels` for the one event queue (key, resize, it
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 7a359dcf 62a432c8.
