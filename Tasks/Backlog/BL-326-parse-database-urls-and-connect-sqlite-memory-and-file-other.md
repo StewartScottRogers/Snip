@@ -31,6 +31,8 @@ Used by csvsql --db/--engine-option and sql2csv --db/--engine-option/--execution
 
 BCL survey: System.Text, System.Collections.Generic cover it; no SQL package exists or may be added, so behaviour is hand-built from sqlite.org's documentation. System.Uri is not a SQLAlchemy URL parser; hand-built.
 
+- From BL-325 (ADR-0174): open and save through `Writing/SqliteDatabaseFile` (`Open`, `Session`, `Save`) with `ISqliteFileStore` as the file seam. `Save` throws while a transaction is open. Save only when something was changed: `Save` refuses a file with a view, a trigger or statistics, so saving after a plain query would make sql2csv fail on such files.
+
 ## Log
 
 - 2026-12-18: Created (BL-158).

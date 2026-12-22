@@ -28,7 +28,7 @@ Found by BL-324. `fileformat2.html` 1.1: a hot rollback journal must be rolled b
 
 ## Notes
 
-None.
+- BL-325 landed the check: `Writing/SqliteUnfinishedTransaction.RequireNone`, which `SqliteDatabaseFile.Open` and `Save` both call, with unit tests on its file seam (`ISqliteFileStore`). Do not write a second one. What is left is to see that BL-326 opens every file through `SqliteDatabaseFile.Open`, and to pin the refusals there.
 
 ## Log
 
