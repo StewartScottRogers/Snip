@@ -6,6 +6,7 @@ using Snip.Miller.Formats.Json;
 using Snip.Miller.Options;
 using Snip.Miller.Records;
 using Snip.Miller.VerbWiring;
+using Snip.StandardStreams;
 
 namespace Snip.Miller;
 
@@ -18,6 +19,9 @@ namespace Snip.Miller;
 /// <param name="invocation">The arguments and the standard streams.</param>
 internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation)
 {
+    /// <summary>What a shell reports for a program that SIGPIPE ended: 128 and the signal's number.</summary>
+    private const int EndedByClosedPipe = 141;
+
     private readonly MillerOutput output = new(invocation.Output, invocation.Error);
 
     /// <summary>Runs.</summary>
@@ -28,7 +32,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation)
         MillerCommandLine commandLine = MillerCommandLineParser.Parse(invocation.Arguments, seams);
         return commandLine.Outcome switch
         {
-            MillerCommandLineOutcome.Run => this.RunChain(commandLine.Options, commandLine.Verbs),
+            MillerCommandLineOutcome.Run => this.RunChainWhileOutputIsRead(commandLine.Options, commandLine.Verbs),
             MillerCommandLineOutcome.Terminal => MillerHelp.Terminal(commandLine.TerminalArguments, system.Platform, invocation.Output, invocation.Error),
             MillerCommandLineOutcome.Information => MillerHelp.Information(commandLine.Request, invocation.Output, invocation.Error),
             MillerCommandLineOutcome.VerbExited => commandLine.ExitCode,
@@ -47,6 +51,21 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation)
 
         MillerVerbAnswer answer = millerVerb.Scan(arguments, verbIndex, system.Files.ReadText);
         return answer.Continues ? MillerVerbScan.Consumed(answer.End) : MillerVerbScan.Exited(this.Print(answer));
+    }
+
+    /// <summary>Runs the chain, ending as mlr does when the program reading its output has gone: an error on Windows, killed by the signal elsewhere.</summary>
+    private int RunChainWhileOutputIsRead(MillerOptions options, IReadOnlyList<MillerVerbSegment> segments)
+    {
+        try
+        {
+            return this.RunChain(options, segments);
+        }
+        catch (OutputReaderGoneException)
+        {
+            return system.Platform.StartsWith("windows/", StringComparison.Ordinal)
+                ? this.Fail("mlr: write /dev/stdout: The pipe is being closed.\n", 1)
+                : EndedByClosedPipe;
+        }
     }
 
     private int RunChain(MillerOptions options, IReadOnlyList<MillerVerbSegment> segments)
