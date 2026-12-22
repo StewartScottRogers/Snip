@@ -71,7 +71,7 @@ public sealed class DirectoryWalkerTests
     }
 
     [TestMethod]
-    public async Task WalkAsync_UnlistableDirectoryAtTheDepthLimit_IsReportedOnlyByAParallelWalk()
+    public async Task WalkAsync_UnlistableDirectoryAtTheDepthLimit_IsVisitedAndNotReported()
     {
         FakeFileSystem files = Tree().Directory("/w/s/empty").Unlistable("/w/s/empty", new IOException("denied"));
         WalkOptions options = new() { MaximumDepth = 1 };
@@ -79,8 +79,10 @@ public sealed class DirectoryWalkerTests
         RecordingVisitor parallel = await WalkAsync(files, options, ["s"]);
         RecordingVisitor ordered = await WalkAsync(files, options with { NameOrder = StringComparer.Ordinal }, ["s"]);
 
-        Assert.AreEqual("s/empty:1:Unreadable", parallel.ProblemSummary);
-        Assert.AreEqual("", ordered.ProblemSummary);
+        Assert.AreEqual("s s/a s/empty s/f", parallel.SortedPaths);
+        Assert.AreEqual("s s/a s/empty s/f", ordered.Paths);
+        Assert.IsEmpty(parallel.Problems);
+        Assert.IsEmpty(ordered.Problems);
     }
 
     [TestMethod]
@@ -111,7 +113,7 @@ public sealed class DirectoryWalkerTests
     public async Task WalkAsync_LinksFollowed_VisitsTheirTargetsAndReportsLoopsAndBrokenLinks()
     {
         FakeFileSystem files = Tree().Directory("/o").File("/o/p")
-            .Link("/w/s/a/up", "/w/s").Link("/w/s/broken", "/w/gone").Link("/w/s/out", "/o").Link("/w/s/file", "/o/p").File("/w/s/.ignore", "broken");
+            .Link("/w/s/a/up", "/w/s").Link("/w/s/broken", "/w/gone").Link("/w/s/out", "/o").Link("/w/s/file", "/o/p");
 
         RecordingVisitor visitor = await WalkAsync(files, Ordered with { FollowLinks = true }, ["s"]);
 
@@ -121,6 +123,45 @@ public sealed class DirectoryWalkerTests
         Assert.AreEqual("s", loop.LoopAncestorPath);
         Assert.IsNull(loop.Exception);
         Assert.AreEqual(FileAttributes.Normal, visitor.Entries.Single(entry => entry.Name == "file").Attributes);
+    }
+
+    [TestMethod]
+    [DataRow("", false, "s/a/up:2:LinkLoop s/broken:1:LinkNotFollowed")]
+    [DataRow("broken/", false, "s/a/up:2:LinkLoop s/broken:1:LinkNotFollowed")]
+    [DataRow("broken\nup", false, "s/a/up:2:LinkLoop")]
+    [DataRow("broken\nup", true, "s/.hidden:1:LinkNotFollowed s/a/up:2:LinkLoop s/broken:1:LinkNotFollowed")]
+    public async Task WalkAsync_IgnoredLinksCannotBeFollowed_ReportsThemOnlyWhenAskedButAlwaysReportsLoops(string ignoreFile, bool reportIgnored, string expected)
+    {
+        FakeFileSystem files = Tree().Link("/w/s/a/up", "/w/s").Link("/w/s/broken", "/w/gone").Link("/w/s/.hidden", "/w/gone").File("/w/s/.ignore", ignoreFile);
+
+        RecordingVisitor visitor = await WalkAsync(files, Ordered with { FollowLinks = true, ReportIgnoredLinksNotFollowed = reportIgnored }, ["s"]);
+
+        Assert.AreEqual("s s/a s/a/b s/a/b/h s/a/g s/f", visitor.Paths);
+        Assert.AreEqual(expected, visitor.ProblemSummary);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task WalkAsync_BrokenLinkAsRoot_IsReportedAndTheNextRootIsWalked(bool followLinks)
+    {
+        FakeFileSystem files = Tree().Link("/w/broken", "/w/gone").File("/w/.ignore", "broken");
+
+        RecordingVisitor visitor = await WalkAsync(files, Ordered with { FollowLinks = followLinks }, ["broken", "s/f"]);
+
+        Assert.AreEqual("s/f", visitor.Paths);
+        Assert.AreEqual("broken:0:LinkNotFollowed", visitor.ProblemSummary);
+    }
+
+    [TestMethod]
+    public async Task WalkAsync_ProblemsAboveTheMinimumDepth_AreStillReported()
+    {
+        FakeFileSystem files = Tree().Link("/w/s/a/up", "/w/s").Directory("/w/s/locked").Unlistable("/w/s/locked", new UnauthorizedAccessException("denied"));
+
+        RecordingVisitor visitor = await WalkAsync(files, Ordered with { FollowLinks = true, MinimumDepth = 3 }, ["s"]);
+
+        Assert.AreEqual("s/a/b/h", visitor.Paths);
+        Assert.AreEqual("s/a/up:2:LinkLoop s/locked:1:Unreadable", visitor.ProblemSummary);
     }
 
     [TestMethod]
@@ -136,9 +177,11 @@ public sealed class DirectoryWalkerTests
     }
 
     [TestMethod]
-    public async Task WalkAsync_StayOnFileSystemAndADirectoryCannotBeIdentified_ReportsItAndStaysOut()
+    [DataRow(null)]
+    [DataRow(1)]
+    public async Task WalkAsync_StayOnFileSystemAndADirectoryCannotBeIdentified_ReportsItAndStaysOut(int? maximumDepth)
     {
-        RecordingVisitor visitor = await WalkAsync(Tree().Unfollowable("/w/s/a"), Ordered with { StayOnFileSystem = true }, ["s"]);
+        RecordingVisitor visitor = await WalkAsync(Tree().Unfollowable("/w/s/a"), Ordered with { StayOnFileSystem = true, MaximumDepth = maximumDepth }, ["s"]);
 
         Assert.AreEqual("s s/a s/f", visitor.Paths);
         Assert.AreEqual("s/a:1:Unreadable", visitor.ProblemSummary);

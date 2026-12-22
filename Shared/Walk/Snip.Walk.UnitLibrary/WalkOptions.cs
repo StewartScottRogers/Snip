@@ -17,6 +17,12 @@ public sealed record WalkOptions
     /// <summary>Whether links are followed. A search root that is a link is followed either way.</summary>
     public bool FollowLinks { get; init; }
 
+    /// <summary>
+    /// Whether a link that cannot be followed is reported even when <see cref="Ignore"/> skips it, as fd does. ripgrep
+    /// does not. A link loop is reported either way, as both do.
+    /// </summary>
+    public bool ReportIgnoredLinksNotFollowed { get; init; }
+
     /// <summary>Whether to stay out of directories on another file system than their search root's. They are still visited.</summary>
     public bool StayOnFileSystem { get; init; }
 
