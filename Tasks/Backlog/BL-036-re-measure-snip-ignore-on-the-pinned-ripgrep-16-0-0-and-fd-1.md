@@ -36,6 +36,7 @@ XDG_CONFIG_HOME pointing at an empty one, and list it with `rg --files --sort pa
 ## Notes
 
 - Interactive only: the pinned binaries must be installed first. Remove `lane: no` once `Set-DifferentialEnvironment.ps1` reports ripgrep 16.0.0 and fd 10.5.2 as found.
+- From BL-035: `GitignoreGlob.Parse` takes a `GlobRules`. Its default suits fd 10.5.2, where `a[/]b` in an ignore file matches `a/b`; rg 16.0.0 needs `GlobRules.Ripgrep16`, where it does not and a 101st nested `{` is an error. Snip.Ignore serves both, so its caller has to choose.
 
 ## Log
 

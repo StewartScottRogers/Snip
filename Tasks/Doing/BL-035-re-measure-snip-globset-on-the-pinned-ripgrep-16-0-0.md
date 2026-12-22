@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: direct
 depends-on: [BL-002]
-touches: [Shared/Globset/Snip.Globset.UnitLibrary, Shared/Globset/Snip.Globset.UnitTests]
+touches: [Shared/Globset/Snip.Globset.UnitLibrary, Shared/Globset/Snip.Globset.UnitTests, Documentation/Planning/Decisions/ADR-0009-match-globs-with-a-hand-built-automaton.md]
 lane: no
 requirement: none
 created: 2026-12-16
@@ -37,6 +37,18 @@ temporary directory, listed with `rg --no-config --files --hidden --sort path` a
 
 - Interactive only: the pinned binary must be installed first. Remove `lane: no` once
   `Set-DifferentialEnvironment.ps1` reports ripgrep 16.0.0 as found.
+- Measured 2026-12-21. The pinned binary says `ripgrep 16.0.0 (rev 669cb4c755)`; 15.1.0 (rev af60c2de9d) ran beside it. Both ran
+  on Windows, and as the published Linux builds (SHA-256 checked) under WSL for the names Windows cannot hold.
+- 204 of the 220 data rows can be shown by `rg` on Linux. The other 16 have an empty or absolute path, an empty or directory-only
+  glob, the reserved name `.`, or an option `rg` never uses (LiteralSeparator off, EmptyAlternates on, BackslashEscapes off).
+- Differences of 16.0.0 from 15.1.0, all now in `GlobRules.Ripgrep16` or `GitignoreGlob.IsBlank`:
+  1. A `[...]` class never matches `/`: `a[/]x` and `a[!b]x` no longer match `a/x`, and `a[/]b` in an ignore file no longer matches `a/b`.
+  2. A 101st nested `{` is the error `alternate groups nested too deeply` (15.1.0 took 249, then failed in its regex engine).
+  3. `-g /` and `-g !` add no rule, so alone they list every file; in 15.1.0 they listed none.
+- One test was wrong on both versions: `[a-c-z]` is `[a-z]`, not `a-c`, `-` and `z`. Fixed for every caller; fd 10.5.2 and bat 0.27.0 read it so too.
+- fd 10.5.2 and bat 0.27.0 follow 15.1.0 on differences 1 and 2, so the 16.0.0 rules are chosen by the caller and are not the default.
+- Afterwards 4,000 random globs through `-g`, `--iglob` and `--ignore-file` gave no difference between Snip.Globset and either version.
+- `touches` gained ADR-0009, whose text called the behaviour provisional.
 
 ## Log
 
