@@ -32,3 +32,4 @@ csvkit/cli.py lines 83-84 and 593-611 (`CSVKitUtility.__init__` calls `_expand_a
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 7ee5dceb 01341b3e a7d6ebd3.
