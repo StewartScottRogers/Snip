@@ -1,4 +1,5 @@
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Box;
 using Snip.Miller.Formats.Csv;
 using Snip.Miller.Formats.Dkvp;
 using Snip.Miller.Formats.Json;
@@ -18,7 +19,7 @@ namespace Snip.Miller.Formats.FormatCatalogue;
 /// <remarks>Each table holds at most four lambdas: every non-capturing lambda adds a cached-delegate branch to the method that makes it.</remarks>
 public static class RecordWriterCatalogue
 {
-    private static readonly HashSet<string> UnportedNames = new(StringComparer.Ordinal) { "dkvpx", "yaml", "dcf", "recutils", "box" };
+    private static readonly HashSet<string> UnportedNames = new(StringComparer.Ordinal) { "dkvpx", "yaml", "dcf", "recutils" };
 
     private static readonly Dictionary<string, Func<OutputFormatSettings, IRecordWriter>> Writers =
         new[] { DelimitedWriters(), KeyedWriters(), JsonWriters(), TableWriters() }.SelectMany(table => table).ToDictionary(StringComparer.Ordinal);
@@ -74,5 +75,6 @@ public static class RecordWriterCatalogue
         ["pprint"] = s => new PprintRecordWriter(s.Writer, s.Pprint),
         ["markdown"] = s => new MarkdownRecordWriter(s.Writer, s.Markdown),
         ["md"] = s => new MarkdownRecordWriter(s.Writer, s.Markdown),
+        ["box"] = s => new BoxRecordWriter(s.Writer, s.Pprint),
     };
 }

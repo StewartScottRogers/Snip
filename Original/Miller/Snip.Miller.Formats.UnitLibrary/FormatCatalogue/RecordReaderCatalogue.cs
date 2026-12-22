@@ -1,6 +1,8 @@
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Box;
 using Snip.Miller.Formats.Csv;
 using Snip.Miller.Formats.Dkvp;
+using Snip.Miller.Formats.FixedWidth;
 using Snip.Miller.Formats.Json;
 using Snip.Miller.Formats.Markdown;
 using Snip.Miller.Formats.Nidx;
@@ -18,7 +20,7 @@ namespace Snip.Miller.Formats.FormatCatalogue;
 /// <remarks>Each table holds at most four lambdas: every non-capturing lambda adds a cached-delegate branch to the method that makes it.</remarks>
 public static class RecordReaderCatalogue
 {
-    private static readonly HashSet<string> UnportedNames = new(StringComparer.Ordinal) { "dkvpx", "yaml", "box", "dcf", "recutils", "gen" };
+    private static readonly HashSet<string> UnportedNames = new(StringComparer.Ordinal) { "dkvpx", "yaml", "dcf", "recutils", "gen" };
 
     private static readonly Dictionary<string, Func<InputFormatSettings, IRecordReader>> Readers =
         new[] { DelimitedReaders(), KeyedReaders(), TableReaders() }.SelectMany(table => table).ToDictionary(StringComparer.Ordinal);
@@ -66,8 +68,13 @@ public static class RecordReaderCatalogue
 
     private static Dictionary<string, Func<InputFormatSettings, IRecordReader>> TableReaders() => new(StringComparer.Ordinal)
     {
-        ["pprint"] = s => new PprintRecordReader(s.Reader, s.Table, s.BarredPprintInput),
+        ["pprint"] = PprintReader,
         ["markdown"] = s => new MarkdownRecordReader(s.Reader, s.Table),
         ["md"] = s => new MarkdownRecordReader(s.Reader, s.Table),
+        ["box"] = s => new BoxRecordReader(s.Reader, s.Table),
     };
+
+    private static IRecordReader PprintReader(InputFormatSettings settings) => settings.FixedWidthColumns is null
+        ? new PprintRecordReader(settings.Reader, settings.Table, settings.BarredPprintInput)
+        : new FixedWidthRecordReader(settings.Reader, settings.Table, settings.FixedWidthColumns, settings.BarredPprintInput);
 }

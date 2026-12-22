@@ -14,11 +14,11 @@ internal static class MillerAiHelp
         platform, as mlr's do.
 
         Main flags:
-        - Formats: `--icsv --itsv --ijson --ijsonl --idkvp --inidx --ixtab --ipprint --imd` (input),
-          `--ocsv --otsv --ojson --ojsonl --odkvp --onidx --oxtab --opprint --omd` (output), `--csv`,
-          `--tsv`, `--json`, `-i fmt`, `-o fmt`, `--io fmt`, and the `--X2Y` savers (`--c2j`, `--c2p`,
-          `--t2j`, `--j2c`, ...). Default DKVP in and out. YAML, box, DCF, recutils, USV/ASV and gen are not
-          yet ported (exit 2).
+        - Formats: `--icsv --itsv --ijson --ijsonl --idkvp --inidx --ixtab --ipprint --imd --ibox` (input),
+          `--ocsv --otsv --ojson --ojsonl --odkvp --onidx --oxtab --opprint --omd --obox` (output), `--csv`,
+          `--tsv`, `--json`, `--box`, `-i fmt`, `-o fmt`, `--io fmt`, and the `--X2Y` savers (`--c2j`, `--c2p`,
+          `--t2j`, `--j2c`, ...; `u` is box: `--c2u`, `--u2j`). Default DKVP in and out. YAML, DCF, recutils,
+          USV/ASV and gen are not yet ported (exit 2).
         - Separators: `--fs --ifs --ofs --ps --ips --ops --rs --irs --ors` (names such as `comma`,
           `semicolon`, `tab`, `space`), `--ifs-regex`, `--ips-regex`, `--repifs`.
         - CSV/TSV: `--implicit-csv-header`/`--hi`, `--headerless-csv-output`/`--ho`, `-N`,
@@ -26,6 +26,8 @@ internal static class MillerAiHelp
         - JSON: `--jvstack`, `--no-jvstack`, `--jlistwrap`, `--no-jlistwrap`, `--jvquoteall`.
         - PPRINT, XTAB, Markdown: `--barred`, `--barred-unicode`, `--barred-input`, `--right`,
           `--right-align-numeric`, `--xvright`, `--md-aligned`.
+        - Fixed-width PPRINT input, whose names and values may hold spaces: `--fw`, or `--fixed spec` (`widths:4,5`,
+          `left-align`, `left-align-multi-word` (what `--fw` means), `right-align`, `right-align-multi-word`).
         - Flatten: `--flatsep`, `--no-auto-flatten`, `--no-auto-unflatten`.
         - Comments: `--pass-comments`, `--skip-comments`, `--pass-comments-with x`, `--skip-comments-with x`.
         - Other: `-n`, `--from file`, `--mfrom files --`, `--files file`, `-s file`, `--norc`, `--profile name`,

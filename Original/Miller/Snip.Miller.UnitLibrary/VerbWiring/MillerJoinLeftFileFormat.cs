@@ -46,7 +46,7 @@ internal sealed class MillerJoinLeftFileFormat(Func<string, MillerFileRead> read
 
         try
         {
-            MillerRecordReaders.Create(options, new JsonListInput(), string.Empty);
+            MillerRecordReaders.Create(options, new JsonListInput(), MillerFormatSettings.Columns(options.Reader), string.Empty);
             return null;
         }
         catch (MillerFormatException exception) when (exception.Message.StartsWith(UnknownFormat, StringComparison.Ordinal))

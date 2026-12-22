@@ -1,4 +1,5 @@
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Box;
 using Snip.Miller.Formats.Csv;
 using Snip.Miller.Formats.Dkvp;
 using Snip.Miller.Formats.Json;
@@ -69,13 +70,14 @@ public sealed class RecordWriterCatalogueTests
     [DataRow("pprint", typeof(PprintRecordWriter))]
     [DataRow("markdown", typeof(MarkdownRecordWriter))]
     [DataRow("md", typeof(MarkdownRecordWriter))]
+    [DataRow("box", typeof(BoxRecordWriter))]
     public void Create_PortedName_MakesThatFormatsWriter(string formatName, Type writerType) =>
         Assert.IsInstanceOfType(RecordWriterCatalogue.Create(formatName, new OutputFormatSettings()), writerType);
 
     [TestMethod]
     public void PortedFormatNames_ListsEveryNameWithAWriter() =>
         CollectionAssert.AreEquivalent(
-            new[] { "csv", "csvlite", "tsv", "json", "jsonl", "dkvp", "nidx", "xtab", "pprint", "markdown", "md" },
+            new[] { "csv", "csvlite", "tsv", "json", "jsonl", "dkvp", "nidx", "xtab", "pprint", "markdown", "md", "box" },
             RecordWriterCatalogue.PortedFormatNames.ToArray());
 
     [TestMethod]
@@ -83,7 +85,6 @@ public sealed class RecordWriterCatalogueTests
     [DataRow("yaml")]
     [DataRow("dcf")]
     [DataRow("recutils")]
-    [DataRow("box")]
     public void Create_NameMillerKnowsButSnipHasNotPorted_ThrowsNotYetPorted(string formatName)
     {
         FormatNotYetPortedException error = Assert.ThrowsExactly<FormatNotYetPortedException>(() => RecordWriterCatalogue.Create(formatName, new OutputFormatSettings()));

@@ -1,5 +1,6 @@
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.Csv;
+using Snip.Miller.Formats.FixedWidth;
 using Snip.Miller.Formats.FormatCatalogue;
 using Snip.Miller.Formats.Json;
 using Snip.Miller.Formats.Markdown;
@@ -20,9 +21,10 @@ internal static class MillerFormatSettings
     /// <summary>Makes a reader's settings.</summary>
     /// <param name="options">The main options.</param>
     /// <param name="jsonList">Where the JSON reader marks a top-level array, shared with the writer.</param>
+    /// <param name="columns">The columns of fixed-width PPRINT input, from <see cref="Columns"/>, shared by the readers of all of a run's inputs.</param>
     /// <param name="fileName">The input's name, <c>(stdin)</c> for standard input, which PPRINT and Markdown errors name.</param>
     /// <returns>The settings.</returns>
-    public static InputFormatSettings Input(MillerOptions options, JsonListInput jsonList, string fileName)
+    public static InputFormatSettings Input(MillerOptions options, JsonListInput jsonList, FixedWidthColumns? columns, string fileName)
     {
         MillerReaderOptions reader = options.Reader;
         return new()
@@ -32,9 +34,16 @@ internal static class MillerFormatSettings
             Tsv = new TsvInputOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput },
             Table = new TableReaderOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput, FileName = fileName },
             BarredPprintInput = reader.BarredPprintInput,
+            FixedWidthColumns = columns,
             JsonList = jsonList,
         };
     }
+
+    /// <summary>Makes the columns of fixed-width PPRINT input, once for all of a run's inputs, as mlr keeps them from one file to the next.</summary>
+    /// <param name="reader">The input options.</param>
+    /// <returns>The columns, or <see langword="null"/> when <c>--fixed</c> and <c>--fw</c> are not given or the <c>--fixed</c> value is empty.</returns>
+    public static FixedWidthColumns? Columns(MillerReaderOptions reader) =>
+        string.IsNullOrEmpty(reader.FixedWidthSpec) ? null : new FixedWidthColumns(reader.FixedWidthSpec);
 
     /// <summary>Makes a writer's settings.</summary>
     /// <param name="writer">The output options.</param>

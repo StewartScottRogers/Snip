@@ -3,6 +3,8 @@ namespace Snip.Miller;
 [TestClass]
 public sealed class MillerRunTests
 {
+    private const string BoxTable = "┌───┬───┐\n│ a │ b │\n├───┼───┤\n│ 1 │ 2 │\n├───┼───┤\n│ 3 │ 4 │\n└───┴───┘\n";
+
     [TestMethod]
     [DataRow(new[] { "--icsv", "--oyaml", "cat", "in.csv" }, DisplayName = "output")]
     [DataRow(new[] { "--iyaml", "cat", "in.csv" }, DisplayName = "input")]
@@ -64,5 +66,33 @@ public sealed class MillerRunTests
         (int exitCode, string output, string error) = FakeMillerSystem.RunWith(new FakeMillerSystem(), string.Empty, "--from", "", "cat");
 
         Assert.AreEqual((1, string.Empty, "mlr: open : The system cannot find the file specified.\n"), (exitCode, output, error));
+    }
+
+    /// <summary>Measured with mlr 6.24.0.</summary>
+    [TestMethod]
+    [DataRow(new[] { "--icsv", "--obox", "cat", "in.csv" }, BoxTable, DisplayName = "--obox")]
+    [DataRow(new[] { "--c2u", "cat", "in.csv" }, BoxTable, DisplayName = "--c2u")]
+    [DataRow(new[] { "--box", "cat", "in.box" }, BoxTable, DisplayName = "--box")]
+    [DataRow(new[] { "--ibox", "--ojson", "cat", "in.box" }, "[\n{\n  \"a\": 1,\n  \"b\": 2\n},\n{\n  \"a\": 3,\n  \"b\": 4\n}\n]\n", DisplayName = "--ibox")]
+    [DataRow(new[] { "--icsv", "--ojsonl", "join", "-i", "box", "-j", "a", "-f", "in.box", "in.csv" }, "{\"a\": 1, \"b\": 2}\n{\"a\": 3, \"b\": 4}\n", DisplayName = "join's left file")]
+    public void Run_BoxFormat_GivesMillersOutput(string[] arguments, string expected)
+    {
+        FakeMillerSystem system = new();
+        system.Files.Files["in.box"] = BoxTable;
+
+        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, arguments);
+
+        Assert.AreEqual((0, expected, string.Empty), (exitCode, output, error));
+    }
+
+    /// <summary>Measured with mlr 6.24.0: the reader is refused before any input is opened, and only PPRINT input reads the fixed-width flags.</summary>
+    [TestMethod]
+    [DataRow("--ipprint", 1, "", "mlr: --fixed or --fw not allowed with barred input\n", DisplayName = "PPRINT")]
+    [DataRow("--icsv", 0, "{\"a\": 1, \"b\": 2}\n{\"a\": 3, \"b\": 4}\n", "", DisplayName = "CSV ignores both")]
+    public void Run_FixedWidthWithBarredInput_GivesMillersAnswer(string format, int expectedExit, string expectedOutput, string expectedError)
+    {
+        (int exitCode, string output, string error) = FakeMillerSystem.Run(format, "--fw", "--barred-input", "--ojsonl", "cat", "in.csv");
+
+        Assert.AreEqual((expectedExit, expectedOutput, expectedError), (exitCode, output, error));
     }
 }

@@ -1,5 +1,6 @@
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.Csv;
+using Snip.Miller.Formats.FixedWidth;
 using Snip.Miller.Formats.Json;
 using Snip.Miller.Formats.Pprint;
 using Snip.Miller.Formats.Tsv;
@@ -23,6 +24,9 @@ public sealed record InputFormatSettings
 
     /// <summary>Gets a value indicating whether PPRINT input is a barred table (<c>--barred-input</c>).</summary>
     public bool BarredPprintInput { get; init; }
+
+    /// <summary>Gets the columns of fixed-width PPRINT input (<c>--fixed</c>, <c>--fw</c>), or <see langword="null"/> to read plain PPRINT; give the readers of all of a run's inputs the same instance. Other formats ignore it, as mlr does.</summary>
+    public FixedWidthColumns? FixedWidthColumns { get; init; }
 
     /// <summary>Gets where the JSON reader marks a top-level array; give the writer's <see cref="OutputFormatSettings.JsonList"/> the same instance.</summary>
     public JsonListInput JsonList { get; init; } = new();
