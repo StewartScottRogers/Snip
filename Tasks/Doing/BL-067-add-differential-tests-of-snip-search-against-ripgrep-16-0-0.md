@@ -30,3 +30,4 @@ The harness already finds rg through SNIP_UPSTREAM_RIPGREP (Set-DifferentialEnvi
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 3436cca0 5586b177.
