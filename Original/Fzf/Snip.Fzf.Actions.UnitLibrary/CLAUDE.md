@@ -15,7 +15,8 @@ decides behaviour; measure on a pseudo-terminal (WSL, `script`) before pinning.
 ## References
 
 Snip.Fzf.Options (typed `--bind`/`--expect`), Snip.Fzf.Terminal (`FzfKeyEvent`), Snip.Fzf.Session and
-Snip.Fzf.Process (for the action groups). Never another upstream (ADR-0004).
+Snip.Fzf.Process (for the action groups), Snip.Fzf.Render (`FzfScreenLayout`, for `Mouse/`) and Snip.Fzf.Query's
+tokenizer (for the clicked word). Never another upstream (ADR-0004).
 
 ## Layout - one folder per task, so lanes work side by side
 
@@ -40,6 +41,16 @@ Snip.Fzf.Process (for the action groups). Never another upstream (ADR-0004).
 5. Return `FzfActionResult.Stop` where fzf's `doAction` returns false (accept, abort and the like). Actions
    that delete backward on an empty query call `dispatcher.RequestBackwardEof()`; `trigger` calls
    `dispatcher.TriggerAsync`, which carries the loop guard.
+
+## Mouse (measured on fzf 0.76.0, 2026-12-21)
+
+- `FzfMouseHandler.HandleAsync` is fzf's `actMouse`: the finder calls it for every `FzfMouseEvent`, the row counted
+  from the finder's top. It moves the cursors, scroll bars and preview border, then dispatches what the event is bound
+  to. It times double clicks itself (500 ms, injected `TimeProvider`) and does not read `FzfMouseEvent.IsDoubleClick`.
+- The finder provides `IFzfMouseScreen`, `IFzfMousePreview` and `FzfSectionClicks`, and constrains the list after each
+  event as after a key. `FzfClickedWords` gives `FZF_CLICK_HEADER_WORD`, `FZF_CLICK_HEADER_NTH` and `FZF_CLICK_FOOTER_WORD`.
+- Quirks kept: the middle button is `right-click`; Ctrl and Alt count as Shift; a click on a `--gap` line goes to the
+  first item; of the mouse names only `double-click` works with `--expect`, and then anywhere on the screen.
 
 ## Keymap rules (measured on fzf 0.76.0, 2026-12-18)
 
