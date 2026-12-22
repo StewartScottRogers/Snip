@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-330, BL-448]
-touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Errors, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Errors, Original/Csvkit/Snip.Csvkit.Agatesql.UnitLibrary/Loading, Original/Csvkit/Snip.Csvkit.Agatesql.UnitTests/Loading]
+touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Errors, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Errors, Original/Csvkit/Snip.Csvkit.Agatesql.UnitLibrary/Loading, Original/Csvkit/Snip.Csvkit.Agatesql.UnitTests/Loading, Original/Csvkit/Snip.Csvkit.Agatesql.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-21
 completed:
@@ -30,6 +30,9 @@ Found by BL-330. `AgateSqlTableLoader.Load` lets `SqlException` and `PythonExcep
 
 BL-332 and BL-333 print these errors.
 
+Touches widened to Agatesql's `CLAUDE.md`, which said its SQL errors leave bare.
+
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 54f1461d abd2f49b 47968052.
