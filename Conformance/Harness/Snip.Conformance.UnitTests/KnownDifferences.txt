@@ -18,5 +18,5 @@ search: a pattern that names a NUL byte or compiles too large is searched for wh
 search: an empty match at the end of a last line without a line feed is counted and printed where rg leaves it out, as with -o '' (BL-491)
 search: piped to a program that stops reading, as in | head -1, a search on one thread exits 0 where rg exits 1 - .NET's console stream hides the broken pipe (ADR-0176, BL-492)
 search: on Windows a walked file named like a device, such as nul, is passed over without the error and exit 2 rg gives (BL-493)
-search: under --no-unicode, \p{...} is searched for where rg refuses it, and -i lets k and s in a class match the Kelvin sign and the long s (BL-494)
-search: -P does not read POSIX classes such as [[:upper:]], refuses \Q...\E and (?P=name), and accepts a group name used twice (ADR-0034, BL-495)
+search: under --no-unicode, \p{...} is searched for where rg refuses it, and -i lets k and s in a class match the Kelvin sign and the long s (BL-505)
+search: -P does not read POSIX classes such as [[:upper:]], refuses \Q...\E and (?P=name), and accepts a group name used twice (ADR-0034, BL-506)
