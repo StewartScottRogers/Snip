@@ -1,6 +1,6 @@
 namespace Snip.Miller.Dsl.Functions.ArithmeticFunctions;
 
-/// <summary>Miller's <c>**</c> and <c>pow</c>. Every expected value was measured with mlr 6.24.0: <c>mlr -n put 'end{print typeof(...); print ...}'</c>.</summary>
+/// <summary>Miller's <c>**</c> and <c>pow</c>. Every expected value was measured with mlr 6.24.0: <c>mlr -n put 'end{print typeof(...); print ...}'</c>, with <c>1/0</c> for infinity and <c>sqrt(-1)</c> for NaN.</summary>
 [TestClass]
 public sealed class PowerFunctionsTests
 {
@@ -33,6 +33,50 @@ public sealed class PowerFunctionsTests
     [DataRow("**", "absent true", "absent ")]
     [DataRow("**", "map 2", "error (error)")]
     [DataRow("**", "2 s:a", "error (error)")]
+    [DataRow("**", "5 70", "float 8470329472543005000000000000000000000000000000000")]
+    [DataRow("**", "7 80", "float 40536215597144390000000000000000000000000000000000000000000000000000")]
+    [DataRow("**", "1.1 10", "float 2.593742460100002")]
+    [DataRow("**", "0.1 7", "float 0.00000010000000000000007")]
+    [DataRow("**", "1.7 33.3", "float 47200769.829521686")]
+    [DataRow("**", "1.7 -33.8", "float 0.000000016248993218065542")]
+    [DataRow("**", "7 -3", "float 0.0029154518950437317")]
+    [DataRow("**", "-1.1 7", "float -1.9487171000000012")]
+    [DataRow("**", "-1.1 0.3", "float NaN")]
+    [DataRow("**", "2.0 -0.5", "float 0.7071067811865475")]
+    [DataRow("**", "1e-310 0.3", "float 0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004116030317769531")]
+    [DataRow("**", "1e-310 1.5", "float 0")]
+    [DataRow("**", "1.5 -1800", "float 0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010857597")]
+    [DataRow("**", "10.5 400", "float +Inf")]
+    [DataRow("**", "1.5 -1e6", "float 0")]
+    [DataRow("**", "1.5 1e6", "float +Inf")]
+    [DataRow("**", "1.5 1e300", "float +Inf")]
+    [DataRow("**", "0.5 1e300", "float 0")]
+    [DataRow("**", "0.5 -1e300", "float +Inf")]
+    [DataRow("**", "-1.0 1e300", "float 1")]
+    [DataRow("**", "NaN 0", "float 1")]
+    [DataRow("**", "1 NaN", "float 1")]
+    [DataRow("**", "NaN 1.0", "float NaN")]
+    [DataRow("**", "NaN 2", "float NaN")]
+    [DataRow("**", "2 NaN", "float NaN")]
+    [DataRow("**", "Infinity 2", "float +Inf")]
+    [DataRow("**", "Infinity -1.5", "float 0")]
+    [DataRow("**", "-Infinity 3", "float -Inf")]
+    [DataRow("**", "-Infinity 2", "float +Inf")]
+    [DataRow("**", "-Infinity -3", "float -0")]
+    [DataRow("**", "-Infinity 1.5", "float +Inf")]
+    [DataRow("**", "2.0 Infinity", "float +Inf")]
+    [DataRow("**", "2.0 -Infinity", "float 0")]
+    [DataRow("**", "0.5 Infinity", "float 0")]
+    [DataRow("**", "0.5 -Infinity", "float +Inf")]
+    [DataRow("**", "-1.0 Infinity", "float 1")]
+    [DataRow("**", "0.0 Infinity", "float 0")]
+    [DataRow("**", "0.0 -Infinity", "float +Inf")]
+    [DataRow("**", "0.0 2.5", "float 0")]
+    [DataRow("**", "0.0 -2.5", "float +Inf")]
+    [DataRow("**", "-0.0 3", "float -0")]
+    [DataRow("**", "-0.0 2", "float 0")]
+    [DataRow("**", "-0.0 -3", "float -Inf")]
+    [DataRow("**", "-0.0 -2", "float +Inf")]
     public void Call_Arguments_GivesMillersAnswer(string name, string arguments, string expected)
     {
         string actual = ArithmeticCalls.Evaluate(name, arguments);
