@@ -18,7 +18,7 @@ snip view writing to a terminal pages (less -R -F -K), colours and decorates as 
 
 ## Context
 
-snip view behaves as bat with standard output not a terminal wherever it writes (ADR-0044, ADR-0134), so at a terminal --paging=auto starts no pager and nothing is coloured or decorated. The rules are in App::config, App::style_components and is_interactive_output (src/bin/bat/app.rs, MIT): paging, colour (unless NO_COLOR), decorations, wrapping, the terminal's width and loop_through all depend on it. BatPaging.ForInputs, BatSettings and IPagerProcesses.IsTerminal (ADR-0197) are where to start.
+snip view behaves as bat with standard output not a terminal wherever it writes (ADR-0044, ADR-0134), so at a terminal --paging=auto starts no pager and nothing is coloured or decorated. The rules are in App::config, App::style_components and is_interactive_output (src/bin/bat/app.rs, MIT): paging, colour (unless NO_COLOR), decorations, wrapping, the terminal's width and loop_through all depend on it. BatPaging.ForInputs, BatSettings and IPagerProcesses.IsTerminal (ADR-0198) are where to start.
 
 ## Acceptance criteria
 

@@ -1,4 +1,4 @@
-# ADR-0197 — snip view starts bat's pager behind a seam, and refuses the builtin one at a terminal
+# ADR-0198 — snip view starts bat's pager behind a seam, and refuses the builtin one at a terminal
 
 - **Status:** Accepted
 - **Date:** 2026-12-22

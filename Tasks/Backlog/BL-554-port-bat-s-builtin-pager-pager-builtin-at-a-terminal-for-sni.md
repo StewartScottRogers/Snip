@@ -18,7 +18,7 @@ snip view --paging=always --pager=builtin at a terminal shows its output in a pa
 
 ## Context
 
-bat's builtin pager is the minus crate (src/output.rs, BuiltinPager), with Home and End added. snip view answers exit 2 at a terminal today (PagedOutput.PrintToBuiltinPager, ADR-0197); without a terminal it already does what bat does. Confirm and record minus's licence before reading its source (ADR-0003). Shared/TerminalDevices has the terminal device snip fuzzy and snip disk use.
+bat's builtin pager is the minus crate (src/output.rs, BuiltinPager), with Home and End added. snip view answers exit 2 at a terminal today (PagedOutput.PrintToBuiltinPager, ADR-0198); without a terminal it already does what bat does. Confirm and record minus's licence before reading its source (ADR-0003). Shared/TerminalDevices has the terminal device snip fuzzy and snip disk use.
 
 ## Acceptance criteria
 

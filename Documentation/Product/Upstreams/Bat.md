@@ -318,7 +318,7 @@ From `bat --help` (263 lines). Short forms in brackets.
 | Syntax | `--language <language>` (`-l`), `--fallback-syntax <syntax>`, `--map-syntax <glob:syntax>` (`-m`), `--ignored-suffix <suffix>`, `--list-languages` (`-L`), `--file-name <name>` | Syntax |
 | Style | `--style <components>` (default, auto, full, plain, changes, header, header-filename, header-filesize, grid, rule, numbers, snip), `--number` (`-n`), `--number-nonblank` (`-b`), `--decorations <auto\|never\|always>`, `--wrap <auto\|never\|character\|word>`, `--chop-long-lines` (`-S`), `--terminal-width <width>`, `--plain` (`-p`, repeatable: `-pp` also disables paging) | Decorations |
 | Colour | `--color <auto\|never\|always>`, `--force-colorization` (`-f`), `--italic-text <always\|never>`, `--theme <theme>`, `--theme-light`, `--theme-dark`, `--list-themes` | Themes |
-| Paging | `--paging <auto\|never\|always>`, `-P` (`--paging=never`), `--pager <command>`, `--unbuffered` (`-u`, ignored), `--quiet-empty` (`-E`), `--set-terminal-title` | Paging; the pager in the hub (ADR-0197) |
+| Paging | `--paging <auto\|never\|always>`, `-P` (`--paging=never`), `--pager <command>`, `--unbuffered` (`-u`, ignored), `--quiet-empty` (`-E`), `--set-terminal-title` | Paging; the pager in the hub (ADR-0198) |
 | Info | `--completion <bash\|fish\|zsh\|ps1>`, `--diagnostic`, `--acknowledgements`, `--help` (`-h` short help), `--version` (`-V`) | hub |
 | Config (hidden from `--help`) | `--config-file`, `--config-dir`, `--cache-dir` (print a path, exit 0), `--generate-config-file`, `--no-config`, `--no-custom-assets` | Options, hub |
 
