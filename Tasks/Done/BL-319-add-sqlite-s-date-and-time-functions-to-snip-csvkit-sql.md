@@ -8,7 +8,7 @@ depends-on: [BL-338]
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Functions/DateTime, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Functions/DateTime, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Functions/Numeric/AbsFunctionTests.cs, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-21
 ---
 # BL-319 — Add SQLite's date and time functions to Snip.Csvkit.Sql
 
@@ -22,9 +22,9 @@ Source: sqlite.org lang_datefunc. 'now' reads an injected TimeProvider; localtim
 
 ## Acceptance criteria
 
-- [ ] Unit tests pin every documented time-string format and modifier with fixed TimeProvider input, citing lang_datefunc.
-- [ ] Unit tests pin invalid input returning NULL and strftime's format letters.
-- [ ] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
+- [x] Unit tests pin every documented time-string format and modifier with fixed TimeProvider input, citing lang_datefunc.
+- [x] Unit tests pin invalid input returning NULL and strftime's format letters.
+- [x] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
 
 ## Notes
 
@@ -34,9 +34,10 @@ Oracle: the sqlite3 3.50.4 shell (sqlite.org/2025/sqlite-tools-win-x64-3500400.z
 
 Touches widened by `AbsFunctionTests.cs` (one row: the library's one uncovered branch, an upper-case exponent in `SqlNumericPrefix`, was there before this task) and the ADR folder; no task in Doing touched either.
 
-Left out, filed: BL-427 (one `now` per statement, `date(*)`) and BL-428 (last digit of a REAL's text).
+Left out, filed: BL-435 (one `now` per statement, `date(*)`) and BL-436 (last digit of a REAL's text).
 
 ## Log
 
 - 2026-12-18: Created (BL-158).
 - 2026-12-21: Backlog -> Doing. Criteria at claim: 9a914782 f3fa2907 f8e0fa2e.
+- 2026-12-21: Doing -> Done. date, time, datetime, julianday, unixepoch, strftime and timediff answer as sqlite3 3.50.4 does, on an injected clock and time zone

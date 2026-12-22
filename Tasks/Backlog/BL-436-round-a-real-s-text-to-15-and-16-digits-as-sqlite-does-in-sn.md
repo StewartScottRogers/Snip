@@ -1,5 +1,5 @@
 ---
-id: BL-428
+id: BL-436
 title: Round a REAL's text to 15 and 16 digits as SQLite does in Snip.Csvkit.Sql
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-428 — Round a REAL's text to 15 and 16 digits as SQLite does in Snip.Csvkit.Sql
+# BL-436 — Round a REAL's text to 15 and 16 digits as SQLite does in Snip.Csvkit.Sql
 
 ## Goal
 

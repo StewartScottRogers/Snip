@@ -1,5 +1,5 @@
 ---
-id: BL-427
+id: BL-435
 title: Give Snip.Csvkit.Sql's date functions one now per statement, and accept date(*)
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-427 — Give Snip.Csvkit.Sql's date functions one now per statement, and accept date(*)
+# BL-435 — Give Snip.Csvkit.Sql's date functions one now per statement, and accept date(*)
 
 ## Goal
 
