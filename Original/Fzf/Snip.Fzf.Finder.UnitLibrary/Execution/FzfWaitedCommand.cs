@@ -34,12 +34,12 @@ internal sealed class FzfWaitedCommand(FzfFinderSession session, FzfShellCommand
             StandardOutput = FzfOutputMode.InheritOrTerminal,
             StandardError = FzfOutputMode.InheritOrTerminal,
         };
-        await session.LendTerminalAsync(async token => await session.Request.ProcessRunner.RunAsync(process, token), cancellationToken);
+        await session.LendTerminalAsync(async token => await session.Commands.RunAsync(process, token), cancellationToken);
     }
 
     private async ValueTask RunSilentlyAsync(FzfProcessRequest process, CancellationToken cancellationToken)
     {
-        Task running = session.Request.ProcessRunner.RunAsync(process, cancellationToken);
+        Task running = session.Commands.RunAsync(process, cancellationToken);
         try
         {
             await running.WaitAsync(LongestWaitInRawMode, session.Request.TimeProvider, CancellationToken.None);

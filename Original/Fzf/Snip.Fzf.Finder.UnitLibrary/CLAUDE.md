@@ -85,20 +85,19 @@ An action whose service no part provides throws `InvalidOperationException` and 
   until the first new one. The cursor keeps its position; with `--track --id-nth` it keeps its item. A new reload, `become` and
   the end of the finder kill the running one and wait for it (fzf leaves it running under `become`).
 
-## Suspend (`Suspend/`, BL-472)
+## Suspend and signals (`Suspend/`, `Signals/`)
 
 - `ctrl-z` off Windows clears, gives the terminal back and stops the process group with `SIGTSTP`; `--height` stays on the main
   screen. `SIGCONT` takes the terminal again, whatever stopped the finder. `IFzfJobControl` is the seam.
+- SIGTERM, SIGHUP and SIGINT end a shown finder with 130 (`IFzfEndSignals`), but not SIGINT while `session.Commands` runs a command.
 
 ## Measured with fzf 0.76.0 (WSL, `script`, 2026-12-21)
 
 - A key redraws the prompt at once and the list when its results come; there is no further delay. While candidates are
   read they are shown after 0, 10, 20 ... 100 ms (`FzfCandidateFeed`), and the first screen waits up to 20 ms
   (100 ms with `--tac`) for them (`FzfFinderDrawer`).
-- `--disabled --bind 'result:put(r)'` never ends: each change of the query gives new results. So does this finder.
 - `-1 -0 --print-query --expect=ctrl-t -q main` prints `main`, an empty line and the match; `-0` with no match prints the
   query and key lines and exits 1.
-- On one row of three columns the prompt is `·`.
 
 ## Not here yet
 

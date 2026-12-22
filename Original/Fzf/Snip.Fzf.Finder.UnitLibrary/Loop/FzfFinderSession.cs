@@ -32,6 +32,7 @@ internal sealed class FzfFinderSession : IDisposable
     public FzfFinderSession(FzfFinderRequest request)
     {
         Request = request;
+        Commands = new FzfWaitedProcesses(request.ProcessRunner);
         Activity = new FzfFinderActivity(request.TimeProvider, request.IsWindows);
         Bindings = FzfBindings.From(Options);
         FzfQuerySettings querySettings = FzfQuerySettings.From(Options);
@@ -106,6 +107,9 @@ internal sealed class FzfFinderSession : IDisposable
 
     /// <summary>Gets the terminal's screen.</summary>
     public FzfFinderScreen Screen { get; }
+
+    /// <summary>Gets what runs the commands the finder waits for.</summary>
+    public FzfWaitedProcesses Commands { get; }
 
     /// <summary>Gets how the finder ends.</summary>
     public FzfFinderEnding Ending { get; }
@@ -198,7 +202,7 @@ internal sealed class FzfFinderSession : IDisposable
             Request.ReadEnvironmentVariable("SHELL"),
             Options.InteractiveSettings.GetValueOrDefault("with-shell") ?? string.Empty);
         FzfPlaceholderSettings placeholders = new(shell, PlaceholderDelimiterOf(delimiter), Options.Ansi, Options.Print0 ? "\0" : "\n");
-        Services.Provide(Request.ProcessRunner);
+        Services.Provide<IFzfProcessRunner>(Commands);
         Services.Provide(shell);
         Services.Provide(new FzfPlaceholderExpander(placeholders, Request.TemporaryFiles));
         Services.Provide<IFzfPlaceholderState>(new FzfFinderPlaceholderState(this));

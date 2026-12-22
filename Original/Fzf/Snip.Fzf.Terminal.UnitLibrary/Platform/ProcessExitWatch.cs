@@ -23,8 +23,12 @@ internal sealed class ProcessExitWatch : IDisposable
 
         signals.Add(PosixSignalRegistration.Create(PosixSignal.SIGINT, context =>
         {
-            context.Cancel = ignoresInterrupt();
-            if (!context.Cancel)
+            // Never set to false: the finder may have cancelled the default action already.
+            if (ignoresInterrupt())
+            {
+                context.Cancel = true;
+            }
+            else
             {
                 beforeExit();
             }

@@ -52,7 +52,7 @@ internal sealed class FzfInfoCommand(FzfFinderSession session, IFzfSettingsServi
             Environment = FzfChildEnvironment.For(state, forPreview: false, counter),
             StandardError = FzfOutputMode.Discard,
         };
-        FzfProcessResult result = await session.Request.ProcessRunner.RunAsync(request, cancellationToken);
+        FzfProcessResult result = await session.Commands.RunAsync(request, cancellationToken);
         return result.StandardOutputText.Split('\n', 2)[0].TrimEnd('\r');
     }
 
