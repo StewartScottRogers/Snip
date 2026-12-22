@@ -4,7 +4,7 @@ title: Add fzf's history to Snip.Fzf.Finder: --history, --history-size and the h
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-378, BL-375]
+depends-on: [BL-378, BL-375, BL-380]
 touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/History, Original/Fzf/Snip.Fzf.Finder.UnitTests/History, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderEnding.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/FzfFinderEndingTests.cs]
 requirement: none
 created: 2026-12-18
@@ -22,7 +22,7 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Acceptance criteria
 
-- [ ] Tests in `Snip.Fzf.Finder.UnitTests/History` pin reading, appending, trimming at the size, duplicate suppression, walking back and forward with a typed query, and an unwritable file, with the messages measured on the pinned fzf.
+- [x] Tests in `Snip.Fzf.Finder.UnitTests/History` pin reading, appending, trimming at the size, duplicate suppression, walking back and forward with a typed query, and an unwritable file, with the messages measured on the pinned fzf.
 - [ ] `dotnet build Snip.Fzf.Finder.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Finder.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Finder.UnitLibrary` passes every gate.
 
 ## Notes
@@ -32,8 +32,10 @@ BCL survey: `System.Threading.Channels` for the one event queue (key, resize, it
 - fzf 0.76.0 does not suppress duplicates: the same query twice leaves two lines (measured in WSL, 2026-12-21, and `src/history.go` has no such rule). The pinned fzf decides (ADR-0002), so the test pins that.
 - `touches` gained `Loop/FzfFinderEnding.cs` and its test: a part had no way to tell an abort from a completed run before `become` starts.
 - BL-471 has the rest of the option checks: the file opened while options are read, under `-f` too.
+- The code is finished and pushed (6fe52d6b, e93d551f); every History member meets the gates. The one failing gate of the library is the branch coverage of `FzfFinderLoop.RunAsync` (83.33%), from a75f9d5a of BL-380, which holds that file: the await in its `finally` compiles to a rethrow branch no test reaches. Awaiting the restore as a task with `ConfigureAwaitOptions.SuppressThrowing`, then `StopPartsAsync`, then the task again has no such branch. Once it is fixed, run the second criterion and move this to Done.
 
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: f262e694 62a432c8.
+- 2026-12-22: Doing -> Blocked. Snip.Fzf.Finder.UnitLibrary fails the branch gate at FzfFinderLoop.RunAsync, BL-380's code in a file BL-380 holds; BL-380 clears it, and nothing of BL-379 is left but the re-check
