@@ -33,3 +33,4 @@ BCL survey: no I/O in this task; child processes only through `IFzfProcessRunner
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: f3eb8ce6 0f01df1d.
