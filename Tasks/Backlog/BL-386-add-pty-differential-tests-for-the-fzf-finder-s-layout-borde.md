@@ -4,7 +4,7 @@ title: Add pty differential tests for the fzf finder's layout, borders, colours 
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-384, BL-383]
+depends-on: [BL-384, BL-383, BL-438]
 touches: [Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfLayoutTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-18
