@@ -10,6 +10,7 @@ internal sealed class BatCommandLineParser
     private BatArgumentOccurrence? pending;
     private BatArgumentSpec? missingValue;
     private int index;
+    private int argumentsGiven;
 
     private BatCommandLineParser(BatCommandDefinition definition, IReadOnlyList<string> tokens, string programName)
     {
@@ -200,6 +201,7 @@ internal sealed class BatCommandLineParser
         }
 
         occurrence.Count++;
+        occurrence.LastPosition = ++argumentsGiven;
         occurrence.LastGivenShort = givenShort;
         return occurrence;
     }

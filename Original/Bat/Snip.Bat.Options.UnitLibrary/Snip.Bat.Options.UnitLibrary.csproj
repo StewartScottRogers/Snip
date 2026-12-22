@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Snip.Bat.Options.UnitTests" />
+    <InternalsVisibleTo Include="Snip.Bat.UnitLibrary" />
   </ItemGroup>
 
 </Project>

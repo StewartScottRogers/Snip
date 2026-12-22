@@ -12,8 +12,11 @@ public sealed class BatOptions
     /// <summary>Gets the --binary value, or null.</summary>
     public BatBinaryBehavior? Binary { get; internal set; }
 
-    /// <summary>Gets how many times -p/--plain was given (two or more also turns paging off).</summary>
+    /// <summary>Gets how many times -p/--plain was given (two or more also turn paging off, unless --paging=always comes after them).</summary>
     public int PlainCount { get; internal set; }
+
+    /// <summary>Gets a value indicating whether -p/--plain was last given after --paging (or without it).</summary>
+    public bool PlainGivenAfterPaging { get; internal set; }
 
     /// <summary>Gets the -l/--language value, or null.</summary>
     public string? Language { get; internal set; }
