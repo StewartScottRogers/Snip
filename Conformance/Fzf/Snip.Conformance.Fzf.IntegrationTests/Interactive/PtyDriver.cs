@@ -5,7 +5,7 @@ using Snip.Fzf.Terminal.Model;
 namespace Snip.Conformance.Fzf.Interactive;
 
 /// <summary>
-/// Runs a program under a pseudo-terminal of a fixed size, performs a <see cref="PtyScript"/> on it and collects what
+/// Runs a program under a pseudo-terminal, performs a <see cref="PtyScript"/> on it and collects what
 /// it showed and wrote (ADR-0161). The pseudo-terminal is util-linux's <c>script</c>, so it works on Linux only: a
 /// test ends Inconclusive when <see cref="FindUnavailableReason"/> gives a reason.
 /// </summary>
@@ -14,7 +14,7 @@ namespace Snip.Conformance.Fzf.Interactive;
 /// The terminal echoes keys until the program turns that off, and a line feed does not return the carriage
 /// (<c>-onlcr</c>), as <c>AnsiScreen</c> expects.
 /// </remarks>
-/// <param name="size">The terminal's columns and rows.</param>
+/// <param name="size">The terminal's columns and rows at the start; <see cref="PtyScript.Resize"/> changes them.</param>
 internal sealed class PtyDriver(TerminalSize size)
 {
     // Set before the command's own variables, so the developer's settings never reach the program; null removes one.

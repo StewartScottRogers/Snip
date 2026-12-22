@@ -191,6 +191,76 @@ public sealed class PtyDriverTests
         Assert.AreEqual(-1, result.TerminalOutput.Span.IndexOf("\u001b[?1049h"u8));
     }
 
+    [TestMethod]
+    [DataRow(60, 15)]
+    [DataRow(24, 6)]
+    public async Task RunAsync_ResizeWhileFzfRuns_FzfRedrawsAtTheNewSize(int columns, int rows)
+    {
+        ProcessCommand command = Fzf();
+        PtyScript script = ResizeAfterFirstScreen(columns, rows).Press("enter");
+
+        PtyResult result = await new PtyDriver(Size).RunAsync(command, script, TestContext.CancellationToken);
+
+        Assert.AreEqual(0, result.ExitCode);
+        Assert.AreEqual("src/main.rs\n", Encoding.UTF8.GetString(result.StandardOutput.Span));
+        Assert.AreEqual(new TerminalSize(columns, rows), result.FinalFrame.Size);
+        AssertFzfScreenEndsAtRow(rows - 1, result.FinalFrame);
+        Assert.AreEqual(new ScreenFrame(new TerminalSize(columns, rows)), result.PrimaryFrame);
+    }
+
+    [TestMethod]
+    [DataRow(60, 15)]
+    [DataRow(24, 6)]
+    public async Task RunAsync_ResizeWhileFzfRunsInline_FzfRedrawsInPlace(int columns, int rows)
+    {
+        ProcessCommand command = Fzf("--height=5");
+        // fzf erases its inline screen when it exits, so the run ends with it still open.
+        PtyScript script = ResizeAfterFirstScreen(columns, rows, exitTimeout: TimeSpan.Zero);
+
+        PtyResult result = await new PtyDriver(Size).RunAsync(command, script, TestContext.CancellationToken);
+
+        Assert.IsTrue(result.WasKilled);
+        AssertFzfScreenEndsAtRow(4, result.FinalFrame);
+        for (int row = 5; row < rows; row++)
+        {
+            Assert.AreEqual(string.Empty, result.FinalFrame.RowText(row).Trim());
+        }
+    }
+
+    [TestMethod]
+    public async Task RunAsync_ResizeToFewerRows_KeepsTheRowsUpToTheCursor()
+    {
+        RequireDriver();
+        // The shell reads one line after the resize, then reports the size the terminal gives it.
+        ProcessCommand command = Shell(@"printf 'one\r\ntwo\r\nthree\r\nfour ready' >&2; read line; stty size");
+        PtyScript script = new PtyScript().WaitForText("four ready").Resize(new TerminalSize(Columns: 5, Rows: 3)).Type("\n");
+
+        PtyResult result = await new PtyDriver(Size) { StandardInputIsTerminal = true }
+            .RunAsync(command, script, TestContext.CancellationToken);
+
+        Assert.AreEqual("3 5\n", Encoding.UTF8.GetString(result.StandardOutput.Span));
+        // The echoed line feed scrolled one more row off the top.
+        Assert.AreEqual("three\nfour \n     ", result.FinalFrame.ToString());
+    }
+
+    // The separator is drawn to two columns short of the right edge, so a row of this text exists only at the new size.
+    private static PtyScript ResizeAfterFirstScreen(int columns, int rows, TimeSpan? exitTimeout = null)
+    {
+        PtyScript script = exitTimeout is TimeSpan timeout ? new PtyScript { ExitTimeout = timeout } : new PtyScript();
+        return script.WaitForText("3/3").Resize(new TerminalSize(columns, rows)).WaitForText(SeparatorRow(columns));
+    }
+
+    private static string SeparatorRow(int columns) => $"  3/3 {new string('─', columns - 7)} ";
+
+    private static void AssertFzfScreenEndsAtRow(int promptRow, ScreenFrame frame)
+    {
+        Assert.AreEqual(">", frame.RowText(promptRow).TrimEnd());
+        Assert.AreEqual(SeparatorRow(frame.Size.Columns), frame.RowText(promptRow - 1));
+        Assert.AreEqual("▌ src/main.rs", frame.RowText(promptRow - 2).TrimEnd());
+        Assert.AreEqual("▌ src/lib.rs", frame.RowText(promptRow - 3).TrimEnd());
+        Assert.AreEqual("▌ README.md", frame.RowText(promptRow - 4).TrimEnd());
+    }
+
     private static void RequireDriver()
     {
         if (PtyDriver.FindUnavailableReason() is string reason)

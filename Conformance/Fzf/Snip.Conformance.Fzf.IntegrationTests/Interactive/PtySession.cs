@@ -25,7 +25,6 @@ internal sealed class PtySession : IAsyncDisposable
     private static readonly TimeSpan KillTimeout = TimeSpan.FromSeconds(5);
 
     private readonly Process scriptProcess;
-    private readonly AnsiScreen screen;
     private readonly Lock gate = new();
     private readonly MemoryStream startOutput = new();
     private readonly MemoryStream terminalOutput = new();
@@ -33,6 +32,7 @@ internal sealed class PtySession : IAsyncDisposable
     private readonly Task<string> scriptErrors;
     private readonly Task reading;
     private TaskCompletionSource screenChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private AnsiScreen screen;
     private int matchedQueryBytes;
     private bool outputEnded;
 
@@ -111,6 +111,37 @@ internal sealed class PtySession : IAsyncDisposable
             {
                 // script has exited: the exit code and screen tell the test what happened.
             }
+        }
+    }
+
+    /// <summary>
+    /// Changes the terminal's size, for which the kernel sends the program <c>SIGWINCH</c>. Does not wait for the
+    /// program to redraw.
+    /// </summary>
+    /// <param name="size">The new size.</param>
+    /// <param name="cancellation">Stops the change.</param>
+    /// <returns>A task that ends when the terminal has the new size.</returns>
+    /// <exception cref="InvalidOperationException">The size could not be set, as when the program has exited.</exception>
+    public async Task ResizeAsync(TerminalSize size, CancellationToken cancellation)
+    {
+        int programId = await programStarted.Task;
+        if (!LeadsGroupStartedByScript(programId))
+        {
+            throw new InvalidOperationException($"The program exited before the terminal was resized. {DescribeScreen()}");
+        }
+
+        // The screen changes first, so everything the program draws for the new size lands on it.
+        lock (gate)
+        {
+            screen = CopyToSize(screen, size);
+            AnnounceScreenChange();
+        }
+
+        string[] arguments = ["-F", $"/proc/{programId}/fd/2", "rows", size.Rows.ToString(CultureInfo.InvariantCulture), "cols", size.Columns.ToString(CultureInfo.InvariantCulture)];
+        ProcessResult result = await new ChildProcessRunner().RunAsync(new ProcessCommand("stty", arguments, Path.GetTempPath()), cancellation);
+        if (result.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"stty did not resize the terminal: {Encoding.UTF8.GetString(result.StandardError.Span)}");
         }
     }
 
@@ -195,6 +226,43 @@ internal sealed class PtySession : IAsyncDisposable
             return outputEnded
                 ? throw new InvalidOperationException($"The program exited before the screen showed '{text}'. {DescribeScreen()}")
                 : screenChanged.Task;
+        }
+    }
+
+    // As a terminal without reflow: the cells and cursor stay (fzf --height redraws relative to its cursor), and rows
+    // scroll off the top when the cursor would fall below the last one. The text style is not carried over, nor the
+    // primary screen's cursor while the alternate screen shows.
+    private static AnsiScreen CopyToSize(AnsiScreen source, TerminalSize size)
+    {
+        int scrolledRows = Math.Max(0, source.CursorRow - (size.Rows - 1));
+        AnsiScreen target = new(size);
+        CopyCells(source.PrimaryFrame, target.PrimaryFrame, source.IsAlternateScreenActive ? 0 : scrolledRows);
+        target.Write(EnterAlternateScreen);
+        CopyCells(source.AlternateFrame, target.AlternateFrame, source.IsAlternateScreenActive ? scrolledRows : 0);
+        if (!source.IsAlternateScreenActive)
+        {
+            target.Write("\u001b[?1049l"u8);
+        }
+
+        target.Write(source.IsAutoWrapEnabled ? "\u001b[?7h"u8 : "\u001b[?7l"u8);
+        target.Write(source.IsSynchronizedOutputActive ? "\u001b[?2026h"u8 : "\u001b[?2026l"u8);
+        target.Write(Encoding.ASCII.GetBytes(string.Create(CultureInfo.InvariantCulture, $"\u001b[{source.CursorRow - scrolledRows + 1};{source.CursorColumn + 1}H")));
+        return target;
+    }
+
+    private static void CopyCells(ScreenFrame source, ScreenFrame target, int firstRow)
+    {
+        int rows = Math.Min(source.Size.Rows - firstRow, target.Size.Rows);
+        for (int row = 0; row < rows; row++)
+        {
+            for (int column = 0; column < Math.Min(source.Size.Columns, target.Size.Columns); column++)
+            {
+                ScreenCell cell = source[row + firstRow, column];
+                if (cell.Width > 0 && column + cell.Width <= target.Size.Columns)
+                {
+                    target.Put(row, column, cell);
+                }
+            }
         }
     }
 

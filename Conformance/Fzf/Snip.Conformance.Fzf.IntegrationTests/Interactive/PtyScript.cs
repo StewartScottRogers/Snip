@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Text;
+using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Conformance.Fzf.Interactive;
 
@@ -76,6 +77,14 @@ internal sealed class PtyScript
     /// <returns>This script.</returns>
     /// <exception cref="ArgumentException">No key has that name.</exception>
     public PtyScript Press(string keyName) => Type(BytesOfKey(keyName));
+
+    /// <summary>
+    /// Changes the terminal's size. What was on screen stays there until the program redraws, so next wait for text
+    /// that only the redrawn screen can show, such as a separator longer than the old width.
+    /// </summary>
+    /// <param name="size">The new columns and rows.</param>
+    /// <returns>This script.</returns>
+    public PtyScript Resize(TerminalSize size) => Add((session, cancellation) => session.ResizeAsync(size, cancellation));
 
     /// <summary>Waits a fixed time, for a case where nothing on screen shows that the program is ready.</summary>
     /// <param name="duration">The time to wait.</param>
