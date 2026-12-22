@@ -30,3 +30,4 @@ Found by BL-222: with input `[1, 1.0, 1.10, 100000000000000000001, 1e1000]`, `jq
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 729c42fc afa6a2f6.
