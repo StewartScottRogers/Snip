@@ -28,7 +28,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `wait`: `FzfFinderSearch.IsPending`, `Finish` and the results step do what the Actions library's CLAUDE.md asks. The loop
   drops mouse events while it waits, so a part never sees them; after 200 ms the counter shows `(..)`.
 
-## Adding a group of services (BL-379 to BL-382)
+## Adding a group of services
 
 Write one `FzfFinderPart` in your own folder and name it in the same file; the loop needs no change:
 
@@ -46,8 +46,8 @@ Write one `FzfFinderPart` in your own folder and name it in the same file; the l
 - A reload is `Candidates.BeginReload`, `Selection.BeginReload`, `Search.SearchAgain`, then `Feed.SwitchTo(source)`.
 - Run an action list yourself through `Dispatcher`, then `Rounds.Follow` and `Rounds.FinishAsync`.
 
-An action whose service no part provides throws `InvalidOperationException` and ends the finder: until BL-379 to
-BL-382 land that is history, `execute`, `become`, `reload`, the preview, `change-*`, the mouse and `clear-screen`.
+An action whose service no part provides throws `InvalidOperationException` and ends the finder: until BL-380 to
+BL-382 land that is `execute`, `become`, `reload`, the preview, `change-*`, the mouse and `clear-screen`.
 
 ## Measured with fzf 0.76.0 (WSL, `script`, 2026-12-21)
 
