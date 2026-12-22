@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Hosts/Mcp, CommandLine/Composition, Documentation/Planning/Decisions]
+touches: [Hosts/Mcp, CommandLine/Composition, Documentation/Planning/Decisions, Documentation/Product/Upstreams/Csvkit.md, DOWNLOAD.md, README.md, Shared/SideEffects, Directory.Build.props, Snip.slnx, .claude/skills/new-project/SKILL.md, Original/Fd/Snip.Fd.Exec.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitLibrary, Original/Gdu/Snip.Gdu.UnitLibrary/GduOutputFile.cs, Original/Gdu/Snip.Gdu.UnitLibrary/Snip.Gdu.UnitLibrary.csproj, Original/Miller/Snip.Miller.UnitLibrary/MillerDiskFiles.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerProcesses.cs, Original/Miller/Snip.Miller.UnitLibrary/Snip.Miller.UnitLibrary.csproj, Original/Csvkit/Snip.Csvkit.In2csv.UnitLibrary, Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/History, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Snip.Fzf.Finder.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop]
 requirement: none
 created: 2026-12-22
 completed:
@@ -30,6 +30,8 @@ Found by BL-335. ADR-0183 stops csvsql and sql2csv changing database files throu
 ## Notes
 
 If the ADR refuses something in a port, file one task per port or widen `touches`.
+
+- `touches` widened to the shared library that holds the gate and to each port file that starts a program or writes a file. None overlaps a task in Doing; `Snip.Fzf.Process` (BL-496) does, so its own two places are a follow-up task.
 
 
 ## Log
