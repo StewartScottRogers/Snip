@@ -9,7 +9,7 @@ touches: [Shared/Ignore/Snip.Ignore.UnitLibrary, Shared/Ignore/Snip.Ignore.UnitT
 lane: no
 requirement: none
 created: 2026-12-16
-completed:
+completed: 2026-12-21
 ---
 # BL-036 — Re-measure Snip.Ignore on the pinned ripgrep 16.0.0 and fd 10.5.2
 
@@ -62,3 +62,4 @@ XDG_CONFIG_HOME pointing at an empty one, and list it with `rg --files --sort pa
 
 - 2026-12-16: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: 2584f71f 1e786f5d 477f7ed5 31a77110.
+- 2026-12-21: Doing -> Done. Snip.Ignore matches the pinned ripgrep 16.0.0 under GlobRules.Ripgrep16, and fd 10.5.2 by default.
