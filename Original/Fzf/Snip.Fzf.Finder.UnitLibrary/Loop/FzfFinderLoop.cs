@@ -55,7 +55,7 @@ internal sealed class FzfFinderLoop(FzfFinderSession session)
     {
         try
         {
-            session.Feed.SwitchTo(session.Request.Candidates);
+            session.Feed.SwitchTo(await session.OpenCandidatesAsync(cancellationToken));
             if (start.IsAtOnce)
             {
                 await start.ShowAsync(cancellationToken);

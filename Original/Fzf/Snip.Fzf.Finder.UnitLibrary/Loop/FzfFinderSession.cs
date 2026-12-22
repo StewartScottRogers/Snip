@@ -7,6 +7,7 @@ using Snip.Fzf.Actions.Registry;
 using Snip.Fzf.Actions.Selection;
 using Snip.Fzf.Actions.Transform;
 using Snip.Fzf.Filter;
+using Snip.Fzf.Finder.Execution;
 using Snip.Fzf.Finder.Output;
 using Snip.Fzf.Finder.Preview;
 using Snip.Fzf.Finder.Settings;
@@ -34,7 +35,10 @@ internal sealed class FzfFinderSession : IDisposable
         Request = request;
         Commands = new FzfWaitedProcesses(request.ProcessRunner);
         Activity = new FzfFinderActivity(request.TimeProvider, request.IsWindows);
-        Bindings = FzfBindings.From(Options);
+        FzfStartReload startReload = FzfStartReload.TakeFrom(FzfBindings.From(Options));
+        Bindings = startReload.Bindings;
+        StartCommand = startReload.Command;
+        OpenCandidatesAsync = _ => ValueTask.FromResult(request.Candidates);
         FzfQuerySettings querySettings = FzfQuerySettings.From(Options);
         Selection = new FzfSelection(SelectionSettingsOf(Options, querySettings.Delimiter));
         FzfFinderLook look = FzfFinderLook.From(Options, request);
@@ -69,8 +73,14 @@ internal sealed class FzfFinderSession : IDisposable
     /// <summary>Gets the parsed options.</summary>
     public FzfOptions Options => Request.Options;
 
-    /// <summary>Gets the typed <c>--bind</c> and <c>--expect</c> values.</summary>
+    /// <summary>Gets the typed <c>--bind</c> and <c>--expect</c> values, without a <c>reload</c> bound to <c>start</c>.</summary>
     public FzfBindings Bindings { get; }
+
+    /// <summary>Gets the command of the <c>reload</c> bound to <c>start</c>, which gives the first candidates in place of the request's, or <see langword="null"/>.</summary>
+    public string? StartCommand { get; }
+
+    /// <summary>Gets or sets what opens the first candidates: the request's, unless a part opens others.</summary>
+    public Func<CancellationToken, ValueTask<IFzfCandidateSource>> OpenCandidatesAsync { get; set; }
 
     /// <summary>Gets the services the actions ask for.</summary>
     public FzfActionContext Services { get; } = new();
