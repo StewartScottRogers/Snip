@@ -1,5 +1,5 @@
 ---
-id: BL-504
+id: BL-508
 title: Compute Miller's skewness function's 3/2 power with GoPow as mlr does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-504 — Compute Miller's skewness function's 3/2 power with GoPow as mlr does
+# BL-508 — Compute Miller's skewness function's 3/2 power with GoPow as mlr does
 
 ## Goal
 
