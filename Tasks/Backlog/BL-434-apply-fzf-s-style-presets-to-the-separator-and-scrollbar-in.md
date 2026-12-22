@@ -1,5 +1,5 @@
 ---
-id: BL-432
+id: BL-434
 title: Apply fzf's --style presets to the separator and scrollbar in FzfLayoutSettings
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-432 — Apply fzf's --style presets to the separator and scrollbar in FzfLayoutSettings
+# BL-434 — Apply fzf's --style presets to the separator and scrollbar in FzfLayoutSettings
 
 ## Goal
 

@@ -33,7 +33,7 @@ BCL survey: `System.Text.Rune`, `System.Globalization.StringInfo`, `FzfDisplayWi
 
 For BL-378: paint borders, input, info (`InputEndColumn` from the painted input), header, footer; pass `HorizontalOffset` back each frame. For BL-411: `FzfLabelText` is already the ANSI label printer.
 
-From the source only, not seen on a measured screen: the `(N%)` progress, `(..)` waiting, `+T*` and `+t*` signs and the dimmed blocked query. BL-432 and BL-433 hold what is left.
+From the source only, not seen on a measured screen: the `(N%)` progress, `(..)` waiting, `+T*` and `+t*` signs and the dimmed blocked query. BL-434 and BL-433 hold what is left.
 
 ## Log
 
