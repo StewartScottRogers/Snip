@@ -44,5 +44,5 @@ internal static class GoAcosh
 
     /// <summary>Go's path for x &gt; 2: Go's log(x) + ln 2 from 2**28 up, log(2x - 1/(x + sqrt(x*x - 1))) below.</summary>
     private static double AboveTwo(double x) =>
-        x >= Large ? GoLog.LogOfPositiveNormal(x) + Ln2 : GoLog.LogOfPositiveNormal((2 * x) - (1 / (x + Math.Sqrt((x * x) - 1))));
+        x >= Large ? GoLog.LogOfPositive(x) + Ln2 : GoLog.LogOfPositive((2 * x) - (1 / (x + Math.Sqrt((x * x) - 1))));
 }

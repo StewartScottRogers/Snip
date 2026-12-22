@@ -1,11 +1,12 @@
 namespace Snip.Miller.Dsl.Functions.MathFunctions;
 
 /// <summary>
-/// Go's <c>math.Log</c> for a positive normal x, ported from go1.24.0's <c>src/math/log.go</c> (BSD-3-Clause,
-/// from FreeBSD's <c>e_log.c</c>, Copyright (C) 1993 by Sun Microsystems, Inc.; permission to use, copy,
-/// modify and distribute this software is freely granted, provided that this notice is preserved). Only
-/// <see cref="GoAcosh"/> calls it, always with x &gt; 2; Go's special cases and subnormal x are not ported,
-/// since mlr's amd64 build answers a subnormal x through assembly that differs from <c>log.go</c>. The BCL's
+/// Go's <c>math.Log</c> for a positive finite x, as mlr's amd64 build computes it: ported from Go's
+/// <c>src/math/log.go</c> and <c>log_amd64.s</c> (BSD-3-Clause, Copyright 2009 The Go Authors, from FreeBSD's
+/// <c>e_log.c</c>, Copyright (C) 1993 by Sun Microsystems, Inc.; permission to use, copy, modify and distribute
+/// this software is freely granted, provided that this notice is preserved). The assembly, unlike
+/// <c>log.go</c>, does not normalize a subnormal x, so its answer for one is only roughly right, and snip gives
+/// the same. Go's special cases are not ported: <see cref="GoAcosh"/> and <see cref="GoPow"/> never pass them. The BCL's
 /// <c>Math.Log</c> calls the platform's C library, whose last digit can differ from Go's (it gives
 /// 1.762747174039086 where Go's acosh(3) gives 1.7627471740390859).
 /// </summary>
@@ -23,17 +24,17 @@ internal static class GoLog
     private const double HalfSqrt2 = 0.70710678118654752440084436210484903928483593768847;
 
     /// <summary>
-    /// Go's <c>math.Log</c> of a positive normal x: x reduced to f1 * 2**k with Sqrt(2)/2 &lt;= f1 &lt; Sqrt(2),
+    /// Go's amd64 <c>math.Log</c> of a positive x: x reduced to f1 * 2**k with Sqrt(2)/2 &lt; f1 &lt;= Sqrt(2),
     /// then Go's series for log(f1).
     /// </summary>
-    /// <param name="x">A positive, finite, normal argument.</param>
+    /// <param name="x">A positive, finite argument.</param>
     /// <returns>The natural log of x.</returns>
-    public static double LogOfPositiveNormal(double x)
+    public static double LogOfPositive(double x)
     {
         ulong bits = BitConverter.DoubleToUInt64Bits(x);
         int ki = (int)(bits >> 52) - 1022;
         double f1 = BitConverter.UInt64BitsToDouble((bits & 0x000fffffffffffffUL) | (1022UL << 52));
-        if (f1 < HalfSqrt2)
+        if (f1 <= HalfSqrt2)
         {
             f1 *= 2;
             ki--;

@@ -195,3 +195,4 @@ as one line.
 | [0182](ADR-0182-csvkit-sql-checks-a-view-s-expansion-before-it-runs-and-keeps-its-rows-for-the-statement.md) | Snip.Csvkit.Sql checks a view's expansion before it runs it, and keeps its rows for the statement | Accepted | 2026-12-22 |
 | [0185](ADR-0185-snip-opens-its-standard-streams-itself-off-windows-in-the-shared-snip-standardstreams.md) | snip opens its standard streams itself off Windows, in the shared Snip.StandardStreams | Accepted | 2026-12-22 |
 | [0183](ADR-0183-the-mcp-server-reads-database-files-but-never-creates-or-changes-one.md) | The MCP server reads database files but never creates or changes one | Accepted | 2026-12-22 |
+| [0184](ADR-0184-miller-s-power-operator-gives-go-s-amd64-bits-on-every-platform.md) | Miller's ** gives Go's amd64 bits on every platform | Accepted | 2026-12-22 |

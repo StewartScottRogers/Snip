@@ -1,3 +1,5 @@
+using Snip.Miller.Dsl.Functions.MathFunctions;
+
 namespace Snip.Miller.Dsl.Functions.ArithmeticFunctions;
 
 /// <summary>
@@ -11,7 +13,7 @@ internal static class PowerFunctions
     /// <param name="registry">The registry to add to.</param>
     public static void Register(MillerFunctionRegistry registry)
     {
-        MillerFunction power = ArithmeticDispositions.Power.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(RaiseInts), new FloatOperation(Math.Pow)));
+        MillerFunction power = ArithmeticDispositions.Power.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(RaiseInts), new FloatOperation(GoPow.Pow)));
         registry.Register("**", power);
         registry.Register("pow", power);
     }
@@ -22,10 +24,10 @@ internal static class PowerFunctions
         {
             return TryRaiseExactly(baseValue, exponent, out long exact)
                 ? MillerValue.FromInt(exact)
-                : MillerValue.FromFloat(Math.Pow(baseValue, exponent));
+                : MillerValue.FromFloat(GoPow.Pow(baseValue, exponent));
         }
 
-        double result = Math.Pow(baseValue, exponent);
+        double result = GoPow.Pow(baseValue, exponent);
         long truncated = (long)result;
         return truncated == result ? MillerValue.FromInt(truncated) : MillerValue.FromFloat(result);
     }
