@@ -159,7 +159,7 @@ public sealed record FzfStyles
 
     /// <summary>
     /// The styles for the theme the options build (with <c>NO_COLOR</c> from <paramref name="readEnvironmentVariable"/>)
-    /// on a terminal of <paramref name="depth"/>, with <c>--no-bold</c> from the options and no section borders.
+    /// on a terminal of <paramref name="depth"/>, with <c>--bold</c> and <c>--black</c> from the options and no section borders.
     /// </summary>
     /// <param name="options">The parsed options.</param>
     /// <param name="readEnvironmentVariable">Gives an environment variable's value, or <see langword="null"/> when it is unset.</param>

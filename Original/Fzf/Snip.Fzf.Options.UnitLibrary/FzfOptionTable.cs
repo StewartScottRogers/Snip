@@ -11,7 +11,7 @@ internal static class FzfOptionTable
 
     private static readonly string[] InteractiveFlags =
     [
-        "no-color", "no-bold", "highlight-line", "no-highlight-line", "cycle", "no-cycle", "multi-line", "no-multi-line",
+        "no-color", "bold", "no-bold", "black", "no-black", "highlight-line", "no-highlight-line", "cycle", "no-cycle", "multi-line", "no-multi-line",
         "raw", "no-raw", "track", "no-track", "keep-right", "no-keep-right", "no-hscroll", "no-scrollbar", "no-input",
         "no-spinner", "no-separator", "filepath-word", "no-filepath-word", "header-first", "no-header-first", "no-height",
         "no-mouse", "no-header", "no-preview", "no-border", "no-info", "no-wrap", "no-gap", "unicode", "no-unicode",

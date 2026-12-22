@@ -190,6 +190,28 @@ public sealed class FzfOptionsParserTests
         Assert.AreEqual("4", options.InteractiveSettings["tabstop"]);
     }
 
+    /// <remarks>Measured on the pinned fzf 0.76.0 with <c>--filter a</c>: each form exits 0, and with <c>=1</c> fails with this message, exit 2.</remarks>
+    [TestMethod]
+    [DataRow("bold")]
+    [DataRow("no-bold")]
+    [DataRow("black")]
+    [DataRow("no-black")]
+    public void Parse_BoldAndBlackForms_AreFlags(string name)
+    {
+        Assert.IsTrue(ParseOptions($"--{name}", "--filter", "a").InteractiveSettings.ContainsKey(name));
+        Assert.AreEqual($"unexpected value for --{name}: 1", Parse($"--{name}=1", "--filter", "a").ErrorMessage);
+    }
+
+    [TestMethod]
+    public void Parse_BoldAndBlackForms_AreOrderedAmongTheOtherInteractiveOptions()
+    {
+        FzfOptions options = ParseOptions("--no-bold", "--black", "--color=bw", "--bold", "--no-black", "--bold");
+
+        CollectionAssert.AreEqual(
+            new[] { "no-bold", "black", "color", "bold", "no-black", "bold" },
+            options.InteractiveOrder.Select(option => option.Key).ToArray());
+    }
+
     [TestMethod]
     [DataRow(new string[0], FzfAlgorithm.V2)]
     [DataRow(new[] { "--algo=v1" }, FzfAlgorithm.V1)]

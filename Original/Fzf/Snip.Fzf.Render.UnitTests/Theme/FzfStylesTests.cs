@@ -220,6 +220,25 @@ public sealed class FzfStylesTests
         Assert.AreEqual(expected, styles);
     }
 
+    /// <remarks>
+    /// Measured on 2026-12-21 as <see cref="FzfStylesMeasured"/> says: with <c>--black</c> cells are drawn on ANSI black (0),
+    /// before or after <c>--color=bg:1</c> or <c>--color=bw</c>, and with <c>--no-color</c>; a later <c>--no-black</c> undoes it.
+    /// </remarks>
+    [TestMethod]
+    [DataRow("--black")]
+    [DataRow("--no-black", "--black")]
+    [DataRow("--black", "--color=bg:1")]
+    [DataRow("--color=bg:1", "--black")]
+    [DataRow("--black", "--color=bw")]
+    [DataRow("--color=bw", "--black")]
+    [DataRow("--black", "--no-color")]
+    public void From_Black_DrawsOnAnsiBlack(params string[] arguments) =>
+        Assert.AreEqual(Ansi(0), StylesOf(TerminalColourDepth.Extended256, arguments).ListText.Background);
+
+    [TestMethod]
+    public void From_BoldAfterNoBoldAndNoBlackAfterBlack_IsTheDefault() =>
+        Assert.AreEqual(Dark256, StylesOf(TerminalColourDepth.Extended256, "--no-bold", "--bold", "--black", "--no-black"));
+
     [TestMethod]
     public void From_RgbColoursOn16Colours_KeepsThemRgb()
     {
