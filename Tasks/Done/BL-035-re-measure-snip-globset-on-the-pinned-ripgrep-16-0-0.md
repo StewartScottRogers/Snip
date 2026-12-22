@@ -9,7 +9,7 @@ touches: [Shared/Globset/Snip.Globset.UnitLibrary, Shared/Globset/Snip.Globset.U
 lane: no
 requirement: none
 created: 2026-12-16
-completed:
+completed: 2026-12-21
 ---
 # BL-035 — Re-measure Snip.Globset on the pinned ripgrep 16.0.0
 
@@ -28,10 +28,10 @@ temporary directory, listed with `rg --no-config --files --hidden --sort path` a
 
 ## Acceptance criteria
 
-- [ ] `rg --version` of the binary measured says 16.0.0, recorded under Notes.
-- [ ] Every pattern in `GlobTests` and `GitignoreGlobTests` that `rg` can show was run on it, and each difference from 15.1.0 is listed under Notes.
-- [ ] Each difference is fixed in Snip.Globset with a unit test, and `Shared/Globset/Snip.Globset.UnitLibrary/CLAUDE.md` no longer calls the behaviour provisional.
-- [ ] Measure-CodeQuality.ps1 passes for Snip.Globset.UnitLibrary.
+- [x] `rg --version` of the binary measured says 16.0.0, recorded under Notes.
+- [x] Every pattern in `GlobTests` and `GitignoreGlobTests` that `rg` can show was run on it, and each difference from 15.1.0 is listed under Notes.
+- [x] Each difference is fixed in Snip.Globset with a unit test, and `Shared/Globset/Snip.Globset.UnitLibrary/CLAUDE.md` no longer calls the behaviour provisional.
+- [x] Measure-CodeQuality.ps1 passes for Snip.Globset.UnitLibrary.
 
 ## Notes
 
@@ -54,3 +54,4 @@ temporary directory, listed with `rg --no-config --files --hidden --sort path` a
 
 - 2026-12-16: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: d74f28a4 9e25888a da32a8dc c83c5726.
+- 2026-12-21: Doing -> Done. Snip.Globset matches the pinned ripgrep 16.0.0 under GlobRules.Ripgrep16, and fd 10.5.2 and bat 0.27.0 by default.
