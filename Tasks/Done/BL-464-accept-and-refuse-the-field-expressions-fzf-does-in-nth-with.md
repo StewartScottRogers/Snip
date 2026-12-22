@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-163]
-touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfFieldExpressions.cs, Original/Fzf/Snip.Fzf.Options.UnitTests/FzfFieldExpressionsTests.cs]
+touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfFieldExpressions.cs, Original/Fzf/Snip.Fzf.Options.UnitTests/FzfFieldExpressionsTests.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Settings/FzfNthTextTests.cs]
 requirement: none
 created: 2026-12-21
-completed:
+completed: 2026-12-22
 ---
 # BL-464 — Accept and refuse the field expressions fzf does in --nth, --with-nth and --accept-nth
 
@@ -33,14 +33,19 @@ A range from a negative index to a positive one is invalid; `2..1` and `-1..-2` 
 
 ## Acceptance criteria
 
-- [ ] FzfFieldExpressionsTests pins every row of the table above, for both --with-nth and --accept-nth where the option is one of them.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Fzf.Options.UnitLibrary passes every gate.
+- [x] FzfFieldExpressionsTests pins every row of the table above, for both --with-nth and --accept-nth where the option is one of them.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Fzf.Options.UnitLibrary passes every gate.
 
 ## Notes
 
 BCL survey: `long.TryParse` for 64-bit indexes, `System.Text.RegularExpressions` for the two character tests.
 
+- `touches` widened to `FzfNthTextTests.cs`, agreed with the coordinating session: one row parsed `--nth=-1..3`, which fzf refuses and snip now refuses too. It is now `-1..-2`, for which fzf 0.76.0 exports `FZF_NTH` as `-1` (measured on Linux), the same branch of `FzfNthText`.
+- Measured on fzf 0.76.0: an index past 32 bits is accepted and one past 64 bits is `invalid format`; `+1` is `invalid format` for `--nth` and a template without a placeholder for `--with-nth` and `--accept-nth`, as is an empty value.
+- `snip fuzzy` and fzf gave the same exit code, stdout and stderr for 20 command lines, every row of the table among them.
+
 ## Log
 
 - 2026-12-21: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: eacff307 0908397c.
+- 2026-12-22: Doing -> Done. snip fuzzy accepts and refuses --nth, --id-nth, --with-nth and --accept-nth values as fzf 0.76.0 does, with its messages.
