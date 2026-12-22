@@ -41,3 +41,4 @@ BL-247 covers Go's trigonometric, hyperbolic and cbrt functions but not pow. Go 
 - 2026-12-21: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: f953102d 50ee9339 afa6a2f6.
 - 2026-12-22: Doing -> Backlog. Returned from Doing at shift start: no lane held it and no work for it exists anywhere (no uncommitted work, no parked branch, no lane branch ahead of the shift branch).
+- 2026-12-22: Backlog -> Doing. Claimed for a subagent Criteria at claim: f953102d 50ee9339 afa6a2f6.
