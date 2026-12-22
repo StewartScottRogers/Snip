@@ -39,3 +39,4 @@ BL-247 covers Go's trigonometric, hyperbolic and cbrt functions but not pow. Go 
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: f953102d 50ee9339 afa6a2f6.
