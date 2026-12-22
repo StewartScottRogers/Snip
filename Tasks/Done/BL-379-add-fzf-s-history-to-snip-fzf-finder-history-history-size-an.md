@@ -8,7 +8,7 @@ depends-on: [BL-378, BL-375]
 touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/History, Original/Fzf/Snip.Fzf.Finder.UnitTests/History, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderEnding.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/FzfFinderEndingTests.cs]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-22
 ---
 # BL-379 — Add fzf's history to Snip.Fzf.Finder: --history, --history-size and the history actions
 
@@ -40,3 +40,4 @@ BCL survey: `System.Threading.Channels` for the one event queue (key, resize, it
 - 2026-12-21: Backlog -> Doing. Criteria at claim: f262e694 62a432c8.
 - 2026-12-22: Doing -> Blocked. Snip.Fzf.Finder.UnitLibrary fails the branch gate at FzfFinderLoop.RunAsync, BL-380's code in a file BL-380 holds; BL-380 clears it, and nothing of BL-379 is left but the re-check
 - 2026-12-22: Blocked -> Doing. Criteria at claim: f262e694 62a432c8.
+- 2026-12-22: Doing -> Done. BL-380 fixed the loop's branch gate in 2ace7c30. Re-checked at e4841652: finder build clean, 261 tests passed, 2 skipped, 0 failing members.
