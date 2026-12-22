@@ -1,0 +1,33 @@
+---
+id: BL-458
+title: End snip data's TSV schema change error with mlr's exiting due to data error line
+priority: Normal
+assignee: Claude
+pipeline: port
+depends-on: []
+touches: [Original/Miller/Snip.Miller.Formats.UnitLibrary/Tsv/TsvRecordWriter.cs, Original/Miller/Snip.Miller.Formats.UnitTests/Tsv, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/TsvSchemaChangeDifferentialTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
+requirement: none
+created: 2026-12-21
+completed:
+---
+# BL-458 — End snip data's TSV schema change error with mlr's exiting due to data error line
+
+## Goal
+
+A TSV schema change error in snip data ends with the `mlr: exiting due to data error` line, as mlr 6.24.0's does.
+
+## Context
+
+Found in BL-177. Measured: `mlr --ijsonl --otsv cat` on `{"a":1,"n":null}` then `{"b":2}` writes `mlr: TSV schema change: first keys "a<TAB>n"; current keys "b"` and then `mlr: exiting due to data error` on stderr, and exits 1. snip data writes only the first line. `TsvRecordWriter` makes the message; `CsvRecordWriter` already adds the second line.
+
+## Acceptance criteria
+
+- [ ] A unit test in Snip.Miller.Formats.UnitTests pins both lines for the measured input.
+- [ ] `Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/TsvSchemaChangeDifferentialTests.cs` compares the command lines above with the pinned mlr 6.24.0 and passes, and the BL-458 line is gone from KnownDifferences.txt.
+- [ ] dotnet build is clean and the fast tests are green.
+
+## Notes
+
+## Log
+
+- 2026-12-21: Created.

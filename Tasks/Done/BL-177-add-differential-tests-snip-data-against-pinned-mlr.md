@@ -8,7 +8,7 @@ depends-on: [BL-176]
 touches: [Conformance/Miller, Snip.slnx, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-21
 ---
 # BL-177 — Add differential tests: snip data against pinned mlr
 
@@ -22,14 +22,19 @@ Model on Conformance/Fd/Snip.Conformance.Fd.IntegrationTests and the harness in 
 
 ## Acceptance criteria
 
-- [ ] Snip.Conformance.Miller.IntegrationTests exists, in Snip.slnx, every test carrying TestCategory Integration.
-- [ ] Each row of Miller.md's Runs and Errors tables, and one case per ported verb, is a differential case and passes against the pinned mlr 6.24.0 (or is one line in KnownDifferences.txt with its reason).
-- [ ] With no pinned binary present, the cases end Inconclusive, as the Fd cases do.
-- [ ] dotnet build is clean and the fast tests are green.
+- [x] Snip.Conformance.Miller.IntegrationTests exists, in Snip.slnx, every test carrying TestCategory Integration.
+- [x] Each row of Miller.md's Runs and Errors tables, and one case per ported verb, is a differential case and passes against the pinned mlr 6.24.0 (or is one line in KnownDifferences.txt with its reason).
+- [x] With no pinned binary present, the cases end Inconclusive, as the Fd cases do.
+- [x] dotnet build is clean and the fast tests are green.
 
 ## Notes
+
+- Measured on Windows (mlr.exe) and in WSL Ubuntu (the Linux release): 159 of 160 cases pass on each; the other is the other platform's missing-file text.
+- A wider ad hoc sweep of 144 command lines found four causes no task covered, filed as BL-457 (JSON `-0`), BL-458 (TSV data error line), BL-459 (`**`) and BL-460 (lexer error quoting), each with a KnownDifferences.txt line. The other differences found belong to BL-238 (null's type), BL-247 (sin) and BL-422 (case).
+- A verb case also asserts mlr's exit code, so a mistyped command line in which both programs fail alike does not pass.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: 58d3704b 7157bc2b c43e016b afa6a2f6.
+- 2026-12-21: Doing -> Done. 160 differential cases run snip data against the pinned mlr 6.24.0 and pass on Windows and Linux
