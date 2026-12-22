@@ -13,6 +13,10 @@ internal static class JqNumberLiteral
     private const long LargestAdjustedExponent = 999_999_999;
     private const long ExponentCeiling = 1_000_000_000_000_000;
     private const int LongestSpecialWord = 8;
+
+    // jq reads every nan, "-nan" included, with its sign bit clear; double.NaN has it set.
+    private const ulong PositiveNanBits = 0x7FF8_0000_0000_0000;
+
     private static readonly string[] NotANumberWords = ["nan", "snan"];
     private static readonly string[] InfinityWords = ["inf", "infinity"];
 
@@ -34,7 +38,7 @@ internal static class JqNumberLiteral
         string word = text.Length > LongestSpecialWord ? string.Empty : Encoding.ASCII.GetString(text).ToLowerInvariant();
         if (NotANumberWords.Contains(word))
         {
-            return new JqNumber(double.NaN);
+            return new JqNumber(BitConverter.UInt64BitsToDouble(PositiveNanBits));
         }
 
         return InfinityWords.Contains(word) ? Infinity(negative) : null;
