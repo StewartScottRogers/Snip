@@ -21,8 +21,8 @@ confirmed first, and it is, above; the MIT licence allows a derived work that ke
 and permission notice. The fzf 0.76.0 binary, not the source, decides what the correct output and
 exit codes are (ADR-0002).
 
-fzf is an interactive full-screen program. Without a terminal it waits for one (measured: `fzf -q
-main < file` with no TTY did not return in 5 seconds), so differential tests and the first port
+fzf is an interactive full-screen program. With no terminal at all
+it prints `inappropriate ioctl for device` (Windows: `The handle is invalid.`) and exits 2, so differential tests and the first port
 cover the headless mode, `-f`/`--filter`, which reads candidates from standard input, prints the
 ranked matches and exits. The interactive finder (layout, borders, preview, bindings, the HTTP
 `--listen` server, shell integration scripts) is described in "Interactive finder" below, first planned as its own tasks when the

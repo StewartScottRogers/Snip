@@ -31,6 +31,10 @@ public sealed class ProgramTests
         throw new AssertFailedException("A standard stream left on the console must not be reopened.");
 
     [TestMethod]
+    public void InvocationOf_LendsTheTerminal() =>
+        Assert.IsTrue(Program.InvocationOf(["fuzzy"], TextReader.Null, TextWriter.Null, TextWriter.Null).MayUseTerminal);
+
+    [TestMethod]
     public void Utf8WriterWhenRedirected_Redirected_WritesUtf8WithoutByteOrderMark()
     {
         using MemoryStream standardOutput = new();

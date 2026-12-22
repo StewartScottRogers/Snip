@@ -21,9 +21,17 @@ public static class Program
         TextReader input = Utf8ReaderWhenRedirected(System.Console.IsInputRedirected, ProcessStandardStreams.OpenInput, System.Console.In);
         TextWriter output = Utf8WriterWhenRedirected(System.Console.IsOutputRedirected, ProcessStandardStreams.OpenOutput, System.Console.Out);
         TextWriter error = Utf8WriterWhenRedirected(System.Console.IsErrorRedirected, ProcessStandardStreams.OpenError, System.Console.Error);
-        SnipInvocation invocation = new(args, input, output, error, CancellationToken.None);
-        return SnipCli.Run(CommandCatalogue.All, invocation);
+        return SnipCli.Run(CommandCatalogue.All, InvocationOf(args, input, output, error));
     }
+
+    /// <summary>The run of a command line typed at a terminal, or by a script: the one host whose terminal a command may take over (ADR-0185).</summary>
+    /// <param name="arguments">The command-line arguments.</param>
+    /// <param name="input">Standard input.</param>
+    /// <param name="output">Standard output.</param>
+    /// <param name="error">Standard error.</param>
+    /// <returns>The invocation.</returns>
+    internal static SnipInvocation InvocationOf(string[] arguments, TextReader input, TextWriter output, TextWriter error) =>
+        new(arguments, input, output, error, CancellationToken.None) { MayUseTerminal = true };
 
     /// <summary>
     /// Reads a redirected standard input as UTF-8, whatever the console's code page; input from the

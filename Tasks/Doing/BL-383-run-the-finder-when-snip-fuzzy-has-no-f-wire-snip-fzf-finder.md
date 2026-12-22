@@ -37,6 +37,20 @@ From BL-381: fzf takes a `start:reload(...)` or `start:reload-sync(...)` out of 
 
 From BL-487: pass `FzfStandardStreams.OpenOutput()` as the request's `Output`, not a `Console` stream, which makes .NET send `ESC[?1h ESC=` to the terminal off Windows (ADR-0180). `Snip.Console` itself still causes it until BL-498.
 
+`touches` widened (no task in Doing names these files). The host's permission to take the terminal needs `SnipInvocation.MayUseTerminal` and one line in `Program.cs` (ADR-0185), with tests in the API's and the MCP server's test projects. `start:reload` needs the finder to choose its first source (`FzfStartReload`, `FirstCandidatesAsync`); the `path` scheme needs to know whether the user chose a ranking (`FzfOptions.ChoosesRanking`); opening the terminal no longer enters raw mode, or Ctrl-C would do nothing while `--sync` waits.
+
+`--help` is unchanged: it is fzf's text byte for byte (ADR-0002) and describes the finder, `--listen` included. That `--listen` is refused is in `snip --ai-help` and in the message itself. The criterion's `--help` half is read so.
+
+Every action has its service: `Snip.Fzf.Finder.UnitTests/Coverage/ActionServiceTests` reads each `FzfActionContext.Get<T>` out of the compiled Actions and Finder libraries and asks a finder built as `snip fuzzy` builds it, on Windows and off, and then runs every action name `--bind` accepts in a finder. It failed with `IFzfSuspension` when `FzfSuspendPart` was taken out.
+
+**Linux** (WSL, 2026-12-22, tmux of 60 by 14, `F` the pinned fzf and then `snip fuzzy`; the screens captured after each step, cursor, alternate screen, mouse mode, `stty -g` before and after, standard output, exit code and history file compared). The same in every case: typing, Backspace, Enter; Escape; Ctrl-C; `-m` with Tab; `--preview` with Shift-Down and an item with quotes, `$HOME` and backticks; `execute` that reads the terminal; `execute-silent` with `{} {+}` on that item; `become` with exit code 7; `reload`; `start:reload`; `--history` with Ctrl-P and Ctrl-N; click and wheel; two resizes with a preview; `--height 6 --border`; `--height ~100%`; Ctrl-Z and `fg` with and without `--height`; candidates from a slow pipe; a pipe still open at Enter and at Escape; `FZF_DEFAULT_COMMAND`; the walker and its ranking; SIGTERM, SIGHUP, SIGINT (130); an unusable history file (2); Ctrl-C while `--sync` waits; standard output the terminal; and `setsid -w` with no terminal: `inappropriate ioctl for device`, 2, and `-1 -q beta` prints its match. Only `--listen` differs (2 and the refusal), as decided.
+
+The Linux comparison above was made before the rebase that brought BL-498's standard streams. It has to be repeated: the run after the rebase failed because `Snip.Csvkit.Sqlite.UnitLibrary.dll` was missing from the published folder, cause unknown.
+
+**Crash** (WSL, a test host whose candidate source throws while the finder is shown): full screen and `--height=6` both end with .NET's unhandled exception and 134, with `stty -g`, the main screen, the mouse and the cursor as before.
+
+**Windows** (2026-12-22, hidden pseudo-console, the native `snip.exe`, exit code, standard output and history compared, not the screens): the same as fzf for typing, Escape, Ctrl-C, `-m`, `--preview`, `execute`, `become`, `reload`, `--history`, `--height`, resize, mouse, Ctrl-Z, a slow pipe, the walker and `FZF_DEFAULT_COMMAND`. Console modes were the same before and after for accept, abort, no match, `execute` and `become`. With no console: `The handle is invalid.` and 2; `-1 -q alpha` prints its match.
+
 ## Log
 
 - 2026-12-18: Created.
