@@ -32,3 +32,4 @@ BCL survey: `System.IO.Stream` for the bytes.
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 6b620082 a0de1409.
