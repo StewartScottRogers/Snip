@@ -55,8 +55,8 @@ XDG_CONFIG_HOME pointing at an empty one, and list it with `rg --files --sort pa
 - Afterwards 3,000 random trees, half on Windows and half on Linux, listed by both pinned binaries and by Snip.Ignore gave no difference.
 - fd 10.5.2 has none of 16.0.0's four differences. It also matches the working directory itself as an empty path when the walk starts above it.
 - Known and left: on Unix fd takes `/w` off the front of `/w2/a`, and reads the root `.//` as `./`; with `--no-ignore-parent --no-ignore-vcs`
-  rg reports no errors from above the root unless it follows links; on Windows `**\` means `**/` in both, which is Snip.Globset's (BL-434).
-- `touches` gained ADR-0011 and ADR-0013, whose text called the behaviour provisional. Filed BL-433 (`snip find` and the global excludes file) and BL-434.
+  rg reports no errors from above the root unless it follows links; on Windows `**\` means `**/` in both, which is Snip.Globset's (BL-451).
+- `touches` gained ADR-0011 and ADR-0013, whose text called the behaviour provisional. Filed BL-450 (`snip find` and the global excludes file) and BL-451.
 
 ## Log
 

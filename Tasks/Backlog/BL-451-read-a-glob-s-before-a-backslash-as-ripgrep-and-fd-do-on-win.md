@@ -1,5 +1,5 @@
 ---
-id: BL-434
+id: BL-451
 title: Read a glob's ** before a backslash as ripgrep and fd do on Windows in Snip.Globset
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-434 — Read a glob's ** before a backslash as ripgrep and fd do on Windows in Snip.Globset
+# BL-451 — Read a glob's ** before a backslash as ripgrep and fd do on Windows in Snip.Globset
 
 ## Goal
 
