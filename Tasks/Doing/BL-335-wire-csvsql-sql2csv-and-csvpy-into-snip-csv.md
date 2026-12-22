@@ -35,3 +35,4 @@ BCL survey: none needed; registration lines only.
 ## Log
 
 - 2026-12-18: Created (BL-158).
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 0936657e 5dd705f8 6098345e 0253f8fd.
