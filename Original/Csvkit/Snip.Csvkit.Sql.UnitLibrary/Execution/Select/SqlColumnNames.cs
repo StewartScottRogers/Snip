@@ -37,6 +37,18 @@ internal static class SqlColumnNames
         });
 
     /// <summary>
+    /// The column's name inside a view: as <see cref="SourceNameOf"/>, but a column of a FROM source has its declared name,
+    /// past any COLLATE.
+    /// </summary>
+    /// <param name="column">The result column.</param>
+    /// <param name="position">Its position in the result, from 1.</param>
+    /// <param name="relation">The FROM clause's sources.</param>
+    internal static string ViewNameOf(SqlExpressionResultColumn column, int position, SqlRelation relation) =>
+        column.Alias is null && WithoutCollate(column.Expression) is SqlColumnExpression reference && !IsTruthLiteral(reference) && relation.Find(reference) is SqlBoundColumn bound
+            ? bound.Column.Name
+            : SourceNameOf(column, position);
+
+    /// <summary>
     /// A FROM subquery's column names made unique without regard to ASCII case: a repeated name loses any <c>:digits</c>
     /// ending and takes <c>:1</c>, <c>:2</c> and so on, the first not yet taken (<c>a, a, a</c> are <c>a, a:1, a:2</c>;
     /// <c>x:</c> repeated is <c>x:1</c>). SQLite picks a random number past <c>:4</c>; here the count goes on.

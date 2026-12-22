@@ -7,9 +7,9 @@ namespace Snip.Csvkit.Sql.Parsing.Statements;
 
 /// <summary>
 /// Parses SQLite statements into the syntax tree: SELECT (through <see cref="ISqlSelectClauseParser"/>), CREATE TABLE,
-/// CREATE INDEX, INSERT, REPLACE, UPDATE, DELETE, DROP, BEGIN, COMMIT, END, ROLLBACK, SAVEPOINT and RELEASE
+/// CREATE INDEX, CREATE VIEW, INSERT, REPLACE, UPDATE, DELETE, DROP, BEGIN, COMMIT, END, ROLLBACK, SAVEPOINT and RELEASE
 /// (sqlite.org <c>lang.html</c> and the pages each statement's parser cites). A statement outside that subset
-/// (<c>CREATE VIEW</c>, <c>PRAGMA</c>, <c>ALTER TABLE</c>, ...) is SQLite's syntax error at the first keyword the subset
+/// (<c>CREATE TRIGGER</c>, <c>PRAGMA</c>, <c>ALTER TABLE</c>, ...) is SQLite's syntax error at the first keyword the subset
 /// does not take, so it fails loudly instead of being skipped.
 /// </summary>
 public sealed class SqlStatementParser

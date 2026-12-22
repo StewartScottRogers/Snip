@@ -15,7 +15,7 @@ internal static class SqlUpdateRun
     /// <summary>Updates the rows; returns how many were written.</summary>
     internal static int Run(SqlStatementContext context, SqlUpdateStatement update)
     {
-        SqlTable table = context.Catalogue.RequireTable(update.Table);
+        SqlTable table = context.RequireTable(update.Table);
         SqlStatementRefusals.Refuse(update.From is not null, "UPDATE FROM is not supported yet");
         SqlStatementRefusals.Refuse(update.Returning.Count > 0, "RETURNING is not supported yet");
         context = context.With(update.With);

@@ -19,7 +19,7 @@ public sealed class SqlCatalogue : ITableSource
     /// <summary>The schema of <c>CREATE TEMP</c> tables.</summary>
     internal const string TempSchema = "temp";
 
-    private readonly Dictionary<string, Dictionary<string, SqlTable>> tablesBySchema = new(SqlNameComparer.Instance)
+    private readonly Dictionary<string, Dictionary<string, SqlTableOrView>> tablesBySchema = new(SqlNameComparer.Instance)
     {
         [MainSchema] = new(SqlNameComparer.Instance),
         [TempSchema] = new(SqlNameComparer.Instance),
@@ -31,7 +31,7 @@ public sealed class SqlCatalogue : ITableSource
         [TempSchema] = new(SqlNameComparer.Instance),
     };
 
-    // Each schema's sqlite_schema: its tables and indexes in creation order, which is that table's rowid order.
+    // Each schema's sqlite_schema: its tables, indexes and views in creation order, which is that table's rowid order.
     private readonly Dictionary<string, List<SqlSchemaObject>> objectsBySchema = new(SqlNameComparer.Instance)
     {
         [MainSchema] = [],
@@ -47,10 +47,10 @@ public sealed class SqlCatalogue : ITableSource
     /// <summary>Whether a transaction is open (BEGIN, or a SAVEPOINT outside one, not yet committed or rolled back).</summary>
     public bool IsInTransaction => Transaction.IsActive;
 
-    /// <summary>The tables and indexes a database file holds, in creation order, as <c>sqlite_schema</c> lists them.</summary>
+    /// <summary>The tables, indexes and views a database file holds, in creation order, as <c>sqlite_schema</c> lists them.</summary>
     public IReadOnlyList<SqlSchemaObject> MainObjects => [.. objectsBySchema[MainSchema]];
 
-    /// <summary>The <c>CREATE TEMP</c> tables and their indexes, in creation order, as <c>sqlite_temp_schema</c> lists them.</summary>
+    /// <summary>The <c>CREATE TEMP</c> tables and their indexes, and <c>CREATE TEMP</c> views, in creation order, as <c>sqlite_temp_schema</c> lists them.</summary>
     public IReadOnlyList<SqlSchemaObject> TempObjects => [.. objectsBySchema[TempSchema]];
 
     /// <summary>What undoes each change of the open transaction or statement.</summary>
@@ -59,7 +59,10 @@ public sealed class SqlCatalogue : ITableSource
     /// <summary>The open transaction and its savepoints.</summary>
     internal SqlTransactionState Transaction { get; }
 
-    /// <inheritdoc/>
+    /// <summary>Finds a table, or a schema table. A view is not one: it has no rows until a statement runs its SELECT.</summary>
+    /// <param name="name">The name as written.</param>
+    /// <param name="table">The table's columns and rows, or <see langword="null"/>.</param>
+    /// <returns>False when no table has the name.</returns>
     public bool TryFindTable(SqlQualifiedName name, [NotNullWhen(true)] out SqlTableContents? table)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -73,24 +76,30 @@ public sealed class SqlCatalogue : ITableSource
     /// <summary>Whether a schema of this name exists: <c>main</c> or <c>temp</c>.</summary>
     internal bool IsSchema(string schema) => tablesBySchema.ContainsKey(schema);
 
-    /// <summary>The table of this name, or null.</summary>
-    internal SqlTable? FindTable(SqlQualifiedName name) =>
-        Find(tablesBySchema, name, out _);
+    /// <summary>The table or view of this name, or null; a TEMP one hides one in <c>main</c>.</summary>
+    internal SqlTableOrView? FindTableOrView(SqlQualifiedName name) => Find(tablesBySchema, name, out _);
+
+    /// <summary>The table of this name, or null when there is none or the name is a view's.</summary>
+    internal SqlTable? FindTable(SqlQualifiedName name) => FindTableOrView(name) as SqlTable;
 
     /// <summary>
-    /// The table of this name to write to, else <c>no such table: name</c>, or <c>table sqlite_master may not be modified</c>
-    /// for a schema table (observed).
+    /// The table of this name to write to, else <c>no such table: name</c>, <c>cannot modify v because it is a view</c>, or
+    /// <c>table sqlite_master may not be modified</c> for a schema table (observed).
     /// </summary>
-    internal SqlTable RequireTable(SqlQualifiedName name) =>
-        FindTable(name) ?? throw new SqlException(SqlSchemaTables.SchemaListedBy(name) is string schema
+    internal SqlTable RequireTable(SqlQualifiedName name) => FindTableOrView(name) switch
+    {
+        SqlTable table => table,
+        SqlTableOrView view => throw new SqlException($"cannot modify {view.Name} because it is a view"),
+        null => throw new SqlException(SqlSchemaTables.SchemaListedBy(name) is string schema
             ? $"table {SqlSchemaTables.NameInMessages(schema)} may not be modified"
-            : $"no such table: {Qualified(name)}");
+            : $"no such table: {Qualified(name)}"),
+    };
 
     /// <summary>The index of this name, or null; <paramref name="schema"/> is the one it is in.</summary>
     internal SqlIndex? FindIndex(SqlQualifiedName name, out string schema) => Find(indexesBySchema, name, out schema);
 
-    /// <summary>Whether a table of this name is in the schema.</summary>
-    internal bool HasTable(string schema, string name) => tablesBySchema[schema].ContainsKey(name);
+    /// <summary>Whether a table or view of this name is in the schema.</summary>
+    internal bool HasTableOrView(string schema, string name) => tablesBySchema[schema].ContainsKey(name);
 
     /// <summary>Whether an index of this name is in the schema.</summary>
     internal bool HasIndex(string schema, string name) => indexesBySchema[schema].ContainsKey(name);
@@ -100,18 +109,15 @@ public sealed class SqlCatalogue : ITableSource
         indexesBySchema.SelectMany(schema => schema.Value.Values.Where(index => index.Table == table).Select(index => (schema.Key, index)));
 
     /// <summary>Adds a table to its schema.</summary>
-    internal void AddTable(SqlTable table)
-    {
-        Dictionary<string, SqlTable> tables = tablesBySchema[table.Schema];
-        tables.Add(table.Name, table);
-        Journal.Record(() => tables.Remove(table.Name));
-        ListLast(table.Schema, new SqlSchemaTable(table));
-    }
+    internal void AddTable(SqlTable table) => Add(table, new SqlSchemaTable(table));
 
-    /// <summary>Removes a table from its schema.</summary>
-    internal void RemoveTable(SqlTable table)
+    /// <summary>Adds a view to its schema.</summary>
+    internal void AddView(SqlView view) => Add(view, new SqlSchemaView(view));
+
+    /// <summary>Removes a table or view from its schema.</summary>
+    internal void RemoveTableOrView(SqlTableOrView table)
     {
-        Dictionary<string, SqlTable> tables = tablesBySchema[table.Schema];
+        Dictionary<string, SqlTableOrView> tables = tablesBySchema[table.Schema];
         tables.Remove(table.Name);
         Journal.Record(() => tables.Add(table.Name, table));
         Unlist(table.Schema, table.Name);
@@ -168,6 +174,14 @@ public sealed class SqlCatalogue : ITableSource
 
     private SqlTableContents? FindSchemaTable(SqlQualifiedName name) =>
         SqlSchemaTables.SchemaListedBy(name) is string schema ? SqlSchemaTables.ContentsOf(objectsBySchema[schema]) : null;
+
+    private void Add(SqlTableOrView table, SqlSchemaObject listed)
+    {
+        Dictionary<string, SqlTableOrView> tables = tablesBySchema[table.Schema];
+        tables.Add(table.Name, table);
+        Journal.Record(() => tables.Remove(table.Name));
+        ListLast(table.Schema, listed);
+    }
 
     private void ListLast(string schema, SqlSchemaObject schemaObject)
     {

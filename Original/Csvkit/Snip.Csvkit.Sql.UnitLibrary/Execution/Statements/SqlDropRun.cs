@@ -5,8 +5,8 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 
 /// <summary>
 /// <c>DROP TABLE</c>, <c>DROP INDEX</c>, <c>DROP VIEW</c> and <c>DROP TRIGGER</c> (<c>lang_droptable.html</c>,
-/// <c>lang_dropindex.html</c>). There are no views or triggers, so those only answer as SQLite does when none of the name
-/// exists. Messages are observed.
+/// <c>lang_dropindex.html</c>, <c>lang_dropview.html</c>). There are no triggers, so DROP TRIGGER only answers as SQLite does
+/// when none of the name exists. Messages are observed.
 /// </summary>
 internal static class SqlDropRun
 {
@@ -34,6 +34,11 @@ internal static class SqlDropRun
 
     private static void DropTable(SqlCatalogue catalogue, SqlDropStatement drop)
     {
+        if (catalogue.FindTableOrView(drop.Name) is SqlView view)
+        {
+            throw new SqlException($"use DROP VIEW to delete view {view.Name}");
+        }
+
         SqlTable? table = catalogue.FindTable(drop.Name);
         if (table is null)
         {
@@ -49,7 +54,7 @@ internal static class SqlDropRun
         }
 
         SqlSequence.Forget(catalogue, table);
-        catalogue.RemoveTable(table);
+        catalogue.RemoveTableOrView(table);
     }
 
     private static void DropIndex(SqlCatalogue catalogue, SqlDropStatement drop)
@@ -70,13 +75,18 @@ internal static class SqlDropRun
 
     private static void DropView(SqlCatalogue catalogue, SqlDropStatement drop)
     {
-        if (catalogue.FindTable(drop.Name) is SqlTable table)
+        switch (catalogue.FindTableOrView(drop.Name))
         {
-            throw new SqlException($"use DROP TABLE to delete table {table.Name}");
+            case SqlView view:
+                catalogue.RemoveTableOrView(view);
+                break;
+            case SqlTable table:
+                throw new SqlException($"use DROP TABLE to delete table {table.Name}");
+            default:
+                RequireNoSchemaTable(drop.Name);
+                Missing(drop, "view");
+                break;
         }
-
-        RequireNoSchemaTable(drop.Name);
-        Missing(drop, "view");
     }
 
     private static void RequireNoSchemaTable(SqlQualifiedName name)

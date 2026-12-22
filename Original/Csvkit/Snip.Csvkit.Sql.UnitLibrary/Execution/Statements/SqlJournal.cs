@@ -12,8 +12,15 @@ internal sealed class SqlJournal
     /// <summary>The position a later <see cref="UndoTo"/> returns to.</summary>
     internal int Mark => undoActions.Count;
 
+    /// <summary>Another number after each change made or undone.</summary>
+    internal long Version { get; private set; }
+
     /// <summary>Records what undoes the change just made.</summary>
-    internal void Record(Action undo) => undoActions.Add(undo);
+    internal void Record(Action undo)
+    {
+        undoActions.Add(undo);
+        Version++;
+    }
 
     /// <summary>Undoes every change after <paramref name="mark"/>, newest first.</summary>
     internal void UndoTo(int mark)
@@ -22,6 +29,7 @@ internal sealed class SqlJournal
         {
             undoActions[index]();
             undoActions.RemoveAt(index);
+            Version++;
         }
     }
 

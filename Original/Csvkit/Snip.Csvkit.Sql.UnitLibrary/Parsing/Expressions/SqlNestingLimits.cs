@@ -49,7 +49,7 @@ internal sealed class SqlNestingLimits
     {
         SqlNesting limit = NestingAbove(new[] { select.Limit, select.Offset }.OfType<SqlExpression>());
         scopes.Peek().Include(limit);
-        RequireTreeDepth(limit);
+        RequireTreeDepth(limit.TreeDepth);
         Scope scope = scopes.Pop();
         Close();
         int height = SqlSelectExpressions.Of(select).Select(HeightOf).Append(select.Limit is null ? 0 : limit.Height).Max();
@@ -81,22 +81,32 @@ internal sealed class SqlNestingLimits
             parts.Max(part => part.Enclosed),
             parts.Max(part => part.Levels) + 1,
             parts.All(part => part.IsConstant));
-        RequireTreeDepth(nesting);
+        RequireTreeDepth(nesting.TreeDepth);
         RequireLevels(nesting.Levels);
         measured[expression] = nesting;
         scopes.Peek().Include(nesting);
         return expression;
     }
 
-    private static void RequireTreeDepth(SqlNesting nesting)
+    /// <summary>How deep a SELECT already closed nests, everything inside it counted.</summary>
+    internal int LevelsOf(SqlSelectStatement select) => NestingOf(select).Levels;
+
+    /// <summary>The height of an expression's tree as SQLite counts it; 1 for a column or literal.</summary>
+    internal int HeightOf(object part) => NestingOf(part).Height;
+
+    /// <summary>Holds a tree to SQLite's limit.</summary>
+    /// <exception cref="SqlException"><c>Expression tree is too large (maximum depth 1000)</c>.</exception>
+    internal static void RequireTreeDepth(int depth)
     {
-        if (nesting.TreeDepth > MaximumTreeDepth)
+        if (depth > MaximumTreeDepth)
         {
             throw new SqlException("Expression tree is too large (maximum depth 1000)");
         }
     }
 
-    private static void RequireLevels(int levels)
+    /// <summary>Holds a recursion to this library's own limit.</summary>
+    /// <exception cref="SqlException"><c>parser stack overflow</c>.</exception>
+    internal static void RequireLevels(int levels)
     {
         if (levels > MaximumLevels)
         {
@@ -109,8 +119,6 @@ internal sealed class SqlNestingLimits
         expression is SqlInListExpression { Values: [SqlExpression only] } membership && NestingOf(only).IsConstant
             ? Math.Max(HeightOf(membership.Operand), HeightOf(only) + 1)
             : SqlExpressionParts.CountedIn(expression).Select(HeightOf).DefaultIfEmpty(0).Max();
-
-    private int HeightOf(object part) => NestingOf(part).Height;
 
     private SqlNesting NestingOf(object part) =>
         measured.TryGetValue(part, out SqlNesting nesting) ? nesting : Leaf with { IsConstant = part is not SqlColumnExpression };

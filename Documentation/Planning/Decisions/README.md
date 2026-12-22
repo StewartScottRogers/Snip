@@ -192,3 +192,4 @@ as one line.
 | [0179](ADR-0179-csvkit-s-database-connection-saves-a-file-only-when-its-contents-changed.md) | csvkit's database connection saves a file only when its contents changed | Accepted | 2026-12-22 |
 | [0180](ADR-0180-fzf-s-finder-writes-its-standard-streams-without-system-console-off-windows.md) | fzf's finder writes its standard streams without System.Console off Windows | Accepted | 2026-12-22 |
 | [0181](ADR-0181-csvsql-and-sql2csv-close-their-database-connection-after-a-failure-and-report-both-errors.md) | csvsql and sql2csv close their database connection after a failure and report both errors | Accepted | 2026-12-22 |
+| [0181](ADR-0181-csvkit-sql-checks-a-view-s-expansion-before-it-runs-and-keeps-its-rows-for-the-statement.md) | Snip.Csvkit.Sql checks a view's expansion before it runs it, and keeps its rows for the statement | Accepted | 2026-12-22 |

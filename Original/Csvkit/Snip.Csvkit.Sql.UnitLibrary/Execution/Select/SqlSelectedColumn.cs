@@ -26,6 +26,12 @@ public sealed record SqlSelectedColumn(string Name, SqlAffinity Affinity, SqlCol
     /// </summary>
     internal string SourceName { get; init; } = Name;
 
+    /// <summary>
+    /// The name the column takes when the SELECT is a view's, before duplicates are renamed: as <see cref="SourceName"/>, but a
+    /// column's declared name (<c>t.A</c> of a column declared <c>a</c> is <c>a</c>) (observed).
+    /// </summary>
+    internal string ViewName { get; init; } = Name;
+
     /// <summary>The collation a comparison of this column uses: the explicit one, else the column's, else null.</summary>
     /// <returns>The collation, or null when the expression has none.</returns>
     /// <exception cref="SqlException">The explicit collation is not one SQLite knows: <c>no such collation sequence: name</c>.</exception>

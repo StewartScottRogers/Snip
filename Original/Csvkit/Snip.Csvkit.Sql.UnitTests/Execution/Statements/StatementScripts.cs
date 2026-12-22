@@ -1,5 +1,7 @@
 using Snip.Csvkit.Sql.Ast;
 using Snip.Csvkit.Sql.Ast.Statements;
+using Snip.Csvkit.Sql.Execution.Compound;
+using Snip.Csvkit.Sql.Execution.Grouping;
 using Snip.Csvkit.Sql.Execution.Select;
 using Snip.Csvkit.Sql.Execution.Statements;
 using Snip.Csvkit.Sql.Functions.Registry;
@@ -20,6 +22,15 @@ internal static class StatementScripts
 
     internal static SqlStatementExecutor NewDatabase() =>
         new(new SqlCatalogue(), new SqlSelectEnvironment(new FakeNoTables(), SqlFunctionRegistry.BuiltIn, StatementTime));
+
+    /// <summary>A new database whose SELECTs may also group, compound and use WITH, as a session's do.</summary>
+    internal static SqlStatementExecutor NewDatabaseWithEveryStage() =>
+        new(new SqlCatalogue(), new SqlSelectEnvironment(new FakeNoTables(), SqlFunctionRegistry.BuiltIn, StatementTime)
+        {
+            Grouping = new SqlGroupingStage(),
+            Compounds = new SqlCompoundRunner(),
+            CommonTables = new SqlCommonTableBinder(),
+        });
 
     /// <summary>Runs the script on a new database and returns its transcript.</summary>
     internal static string Run(string sql) => Run(NewDatabase(), sql);
@@ -51,9 +62,11 @@ internal static class StatementScripts
     }
 
     /// <summary>The error the script raises: its last statement, after the others ran, or the parser.</summary>
-    internal static string ErrorOf(string sql)
+    internal static string ErrorOf(string sql) => ErrorOf(NewDatabase(), sql);
+
+    /// <summary>The error the script raises on the database: its last statement, after the others ran, or the parser.</summary>
+    internal static string ErrorOf(SqlStatementExecutor database, string sql)
     {
-        SqlStatementExecutor database = NewDatabase();
         return Assert.ThrowsExactly<SqlException>(() =>
         {
             SqlList<SqlStatement> statements = Parse(sql);

@@ -43,6 +43,21 @@ internal static class SqlSchemaNames
         }
     }
 
+    /// <summary>
+    /// Holds a new table's or view's name to what may be created: not reserved, and no other object's in the schema.
+    /// </summary>
+    /// <returns>False when a table or view has the name and IF NOT EXISTS makes that no error (observed: whichever it is).</returns>
+    internal static bool RequireNew(SqlCatalogue catalogue, string schema, string name, bool ifNotExists)
+    {
+        RequireUnreserved(name);
+        if (catalogue.FindTableOrView(new SqlQualifiedName(schema, name)) is SqlTableOrView existing)
+        {
+            return ifNotExists ? false : throw new SqlException($"{existing.Kind} {name} already exists");
+        }
+
+        return catalogue.HasIndex(schema, name) ? throw new SqlException($"there is already an index named {name}") : true;
+    }
+
     /// <summary>Whether a name starts <c>sqlite_</c>, ASCII case ignored.</summary>
     internal static bool IsReserved(string name) =>
         name.Length >= 7 && SqlNameComparer.Instance.Equals(name[..7], "sqlite_");

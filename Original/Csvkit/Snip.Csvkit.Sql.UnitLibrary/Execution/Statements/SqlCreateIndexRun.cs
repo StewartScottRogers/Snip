@@ -16,6 +16,7 @@ internal static class SqlCreateIndexRun
     {
         SqlCatalogue catalogue = context.Catalogue;
         string name = create.Index.Name;
+        RequireNotAView(catalogue, create);
         SqlSchemaNames.RequireUnreserved(name);
         SqlTable table = FindTable(catalogue, SqlSchemaNames.Written(catalogue, create.Index), create.Table);
         if (catalogue.HasIndex(table.Schema, name))
@@ -23,7 +24,7 @@ internal static class SqlCreateIndexRun
             return create.IfNotExists ? 0 : throw new SqlException($"index {name} already exists");
         }
 
-        if (catalogue.HasTable(table.Schema, name))
+        if (catalogue.HasTableOrView(table.Schema, name))
         {
             throw new SqlException($"there is already a table named {name}");
         }
@@ -39,6 +40,15 @@ internal static class SqlCreateIndexRun
     private static string TextOf(SqlCreateIndexStatement create) => create.Definition is null
         ? throw new SqlException("CREATE INDEX without its text is not supported yet")
         : (create.IsUnique ? "CREATE UNIQUE INDEX " : "CREATE INDEX ") + create.Definition;
+
+    // Observed: before the index's own name is looked at.
+    private static void RequireNotAView(SqlCatalogue catalogue, SqlCreateIndexStatement create)
+    {
+        if (catalogue.FindTableOrView(new SqlQualifiedName(create.Index.Schema, create.Table)) is SqlView)
+        {
+            throw new SqlException("views may not be indexed");
+        }
+    }
 
     private static SqlTable FindTable(SqlCatalogue catalogue, string? schema, string table)
     {
@@ -71,7 +81,7 @@ internal static class SqlCreateIndexRun
     private static bool IsInMain(SqlCatalogue catalogue, string table)
     {
         SqlQualifiedName name = new(SqlCatalogue.MainSchema, table);
-        return catalogue.FindTable(name) is not null || SqlSchemaTables.SchemaListedBy(name) is not null;
+        return catalogue.FindTableOrView(name) is not null || SqlSchemaTables.SchemaListedBy(name) is not null;
     }
 
     private static SqlException NotIndexable(string table) => new($"table {table} may not be indexed");

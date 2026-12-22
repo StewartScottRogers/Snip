@@ -72,6 +72,7 @@ internal sealed class SqlProjection
             SqlComparisonCollation.ExplicitName(column.Expression))
         {
             SourceName = SqlColumnNames.SourceNameOf(column, position),
+            ViewName = SqlColumnNames.ViewNameOf(column, position, resolver.Context.Relation),
         };
         return new SqlProjectionItem(output, column.Expression, null, column.Alias);
     }

@@ -13,15 +13,9 @@ internal static class SqlCreateTableRun
         SqlCatalogue catalogue = context.Catalogue;
         string schema = SqlSchemaNames.ForNewTable(catalogue, create.Table, create.IsTemporary);
         string name = create.Table.Name;
-        SqlSchemaNames.RequireUnreserved(name);
-        if (catalogue.HasTable(schema, name))
+        if (!SqlSchemaNames.RequireNew(catalogue, schema, name, create.IfNotExists))
         {
-            return create.IfNotExists ? 0 : throw new SqlException($"table {name} already exists");
-        }
-
-        if (catalogue.HasIndex(schema, name))
-        {
-            throw new SqlException($"there is already an index named {name}");
+            return 0;
         }
 
         RefuseOutsideTheSubset(create);

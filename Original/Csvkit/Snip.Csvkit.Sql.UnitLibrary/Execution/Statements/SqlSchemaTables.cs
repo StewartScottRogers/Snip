@@ -52,8 +52,11 @@ internal static class SqlSchemaTables
     /// The schema table's columns and one row per object. A database in memory has no pages, so <c>rootpage</c> counts the
     /// objects from 2, which is what SQLite gives when each was created before a table outgrew a page and none was dropped.
     /// </summary>
-    internal static SqlTableContents ContentsOf(IReadOnlyList<SqlSchemaObject> objects) =>
-        new(Columns, [.. objects.Select((schemaObject, position) => RowOf(schemaObject, FirstRootPage + position))]);
+    internal static SqlTableContents ContentsOf(IReadOnlyList<SqlSchemaObject> objects)
+    {
+        int nextRootPage = FirstRootPage;
+        return new SqlTableContents(Columns, [.. objects.Select(schemaObject => RowOf(schemaObject, schemaObject is SqlSchemaView ? 0 : nextRootPage++))]);
+    }
 
     private static SqlValue[] RowOf(SqlSchemaObject schemaObject, int rootPage) =>
     [

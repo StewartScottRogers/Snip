@@ -121,13 +121,14 @@ DISTINCT-argument checks run after FROM and WHERE have read the rows, so a runti
 
 ## Statements (`lang_createtable.html`, `lang_insert.html`, `lang_update.html`, `lang_delete.html`, `lang_conflict.html`, `lang_transaction.html`)
 
-`new SqlStatementExecutor(catalogue, environment).Execute(statement)` runs CREATE TABLE, CREATE INDEX, DROP, INSERT,
+`new SqlStatementExecutor(catalogue, environment).Execute(statement)` runs CREATE TABLE, CREATE INDEX, CREATE VIEW, DROP, INSERT,
 REPLACE, UPDATE, DELETE, BEGIN, COMMIT/END, ROLLBACK [TO], SAVEPOINT and RELEASE over a `SqlCatalogue` and returns the
-rows written (`changes()`), 0 for the rest. SELECT runs through its `Select` executor, whose tables are the catalogue.
+rows written (`changes()`), 0 for the rest. SELECT runs through its `Select` executor, whose tables are
+the catalogue's and its views (`SqlTablesAndViews`).
 
 ### Seams
 
-- `SqlCatalogue` is the database and the `ITableSource`: tables and indexes of `main` and `temp` (an unqualified name
+- `SqlCatalogue` is the database and the `ITableSource` of its tables, not its views: tables, indexes and views of `main` and `temp` (an unqualified name
   finds `temp` first), the open transaction (`IsInTransaction`), and the `SqlJournal` of undo actions every change goes
   through. A statement that fails undoes to where it began (not under FAIL); ROLLBACK [TO] undoes to the start or the
   savepoint; outside a transaction the journal is forgotten as each statement ends. `sqlite_sequence` is a real table,
@@ -137,7 +138,7 @@ rows written (`changes()`), 0 for the rest. SELECT runs through its `Select` exe
   through the SELECT executor with the row as outer row. With no row, names resolve to NULL, so `SqlReferenceCheck`
   checks them before any row is read.
 
-- `SqlCatalogue.MainObjects` and `TempObjects` list a schema's tables and indexes in creation order (ADR-0173): `Type`,
+- `SqlCatalogue.MainObjects` and `TempObjects` list a schema's tables, indexes and views in creation order (ADR-0173): `Type`,
   `Name`, `TableName` and `Sql` as `sqlite_schema` shows them; a `SqlSchemaTable` also its columns, INTEGER PRIMARY KEY
   position and rows by rowid, a `SqlSchemaIndex` its entries in b-tree order and each term's collation and direction. `sqlite_schema`, `sqlite_master` and their
   `temp` twins read the same list (`SqlSchemaTables`).
@@ -162,6 +163,11 @@ rows written (`changes()`), 0 for the rest. SELECT runs through its `Select` exe
   non-constant DEFAULT (columns, subqueries, parameters; `random()` is allowed), CHECK with a subquery, parameter or
   unknown name, expressions in PRIMARY KEY/UNIQUE, reserved `sqlite_` names, `unknown database`, TEMP rules.
   A DEFAULT calling a non-scalar function fails when used: `unknown function: name()`.
+- Views (`lang_createview.html`, ADR-0181): `SqlViewExpansion` checks a view and all it reads before it runs (circular, too
+  deep, too many references); `SqlTablesAndViews` runs it when first read and keeps its rows until the catalogue changes.
+  A view in `main` sees only `main` (`no such table: main.t`) and may name no other schema; one in `temp` sees both. The
+  reading statement's WITH tables and rows are not visible in it. Writing to one is `cannot modify v because it is a view`,
+  once its own SELECT is found to run. Its columns are named as a FROM subquery's, but a bare column by its declared name.
 - Foreign keys are parsed and not enforced: CPython leaves `PRAGMA foreign_keys` off.
 
 ### Known differences from SQLite
@@ -173,7 +179,9 @@ rows written (`changes()`), 0 for the rest. SELECT runs through its `Select` exe
 - Past the largest rowid without AUTOINCREMENT, SQLite picks an unused rowid at random; here the lowest unused positive.
 - `SET (a) = (SELECT 1, 2)` is `sub-select returns 2 columns - expected 1` (SQLite: `1 columns assigned 2 values`): the
   tree keeps no parentheses around one column.
-- `sqlite_schema`'s `rootpage` counts the objects from 2, as nothing here has pages: SQLite's number until a table outgrows
+- A view read twice by one statement gives the same rows, even with `random()`. `v(1)` over a view is `no such table: v`
+  (SQLite: `'v' is not a function`).
+- `sqlite_schema`'s `rootpage` counts the tables and indexes from 2, as nothing here has pages: SQLite's number until a table outgrows
   a page or an object is dropped. A column cannot be qualified by the schema table's other name
   (`sqlite_master.name FROM sqlite_schema`), which SQLite allows.
 - A `CREATE` tree built without its text (`Definition`) is refused for an index, for table constraints and for a DEFAULT

@@ -31,6 +31,21 @@ internal sealed class SqlStatementContext
     /// </summary>
     internal bool KeepsChangesOnError { get; set; }
 
+    /// <summary>The table a statement changes.</summary>
+    /// <exception cref="SqlException">
+    /// <c>cannot modify v because it is a view</c>, once the view's SELECT has been found to run (observed); or no table has
+    /// the name.
+    /// </exception>
+    internal SqlTable RequireTable(SqlQualifiedName name)
+    {
+        if (Catalogue.FindTableOrView(name) is SqlView view)
+        {
+            new SqlTablesAndViews(Catalogue, Select.Environment).Run(view);
+        }
+
+        return Catalogue.RequireTable(name);
+    }
+
     /// <summary>
     /// The context whose subqueries also see a WITH clause's tables. With no WITH it is this one; with one and no
     /// common table binder, <c>WITH is not supported yet</c>, as the SELECT executor says.
