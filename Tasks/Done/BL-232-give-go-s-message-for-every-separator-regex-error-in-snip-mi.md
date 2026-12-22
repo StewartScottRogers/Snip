@@ -29,7 +29,7 @@ Found in BL-180 (ADR-0088). GoRegex.Compile maps four .NET RegexParseError codes
 
 - `GoRegexSyntax` reads the pattern as Go's parser does before .NET compiles it, in place of the table of .NET error codes. `touches` gained its three files, their tests, a differential test and ADR-0088, whose regex rule changed; no task in Doing touched them.
 - About 150 patterns measured on mlr 6.24.0 (built with Go 1.26.10): two kinds the task did not list, `expression nests too deeply` and `expression too large`, are reachable and pinned. This Go refuses every multi-word script (`\p{Old_Italic}`), however it is written, and the scripts added in Unicode 16 and 17.
-- The DSL's regex functions and the regex verbs need the same check (`sub("abc","(?=a)","x")` gives `xabc` in snip and an error in mlr): BL-477, which also covers patterns Go accepts and .NET refuses.
+- The DSL's regex functions and the regex verbs need the same check (`sub("abc","(?=a)","x")` gives `xabc` in snip and an error in mlr): BL-490, which also covers patterns Go accepts and .NET refuses.
 
 ## Log
 

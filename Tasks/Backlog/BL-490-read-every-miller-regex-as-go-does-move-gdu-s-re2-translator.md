@@ -1,5 +1,5 @@
 ---
-id: BL-477
+id: BL-490
 title: Read every Miller regex as Go does: move gdu's RE2 translator to Shared and use it in snip data
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-477 — Read every Miller regex as Go does: move gdu's RE2 translator to Shared and use it in snip data
+# BL-490 — Read every Miller regex as Go does: move gdu's RE2 translator to Shared and use it in snip data
 
 ## Goal
 
