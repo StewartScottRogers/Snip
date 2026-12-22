@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\StandardStreams\Snip.StandardStreams.UnitLibrary\Snip.StandardStreams.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\CommandLine\Output\Snip.Output.UnitLibrary\Snip.Output.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\Walk\Snip.Walk.UnitLibrary\Snip.Walk.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\Ignore\Snip.Ignore.UnitLibrary\Snip.Ignore.UnitLibrary.csproj" />

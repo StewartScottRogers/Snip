@@ -54,7 +54,8 @@ internal static class FdAiHelp
         Exit codes:
         - 0: the search ran, whether or not anything matched.
         - 1: an error stopped it: an invalid pattern, a time value that is not a valid date or duration,
-          or no search path is a directory; or a `-x`/`-X` command failed, exited non-zero or was not found.
+          or no search path is a directory; or a `-x`/`-X` command failed, exited non-zero or was not found; or the program
+          reading the output (as `head -1`) went before the end.
         - 2: the command line is not valid, or names an option not yet ported.
 
         Example: `snip find -e cs` lists every C# file below the working directory.

@@ -2,6 +2,7 @@ using Snip.Command.Abstractions;
 using Snip.Fd.Filters;
 using Snip.Fd.Options;
 using Snip.Ignore;
+using Snip.StandardStreams;
 using Snip.Walk;
 
 namespace Snip.Fd;
@@ -460,5 +461,28 @@ public sealed class FdCommandTests
         FdCommand command = new(new FdSearch(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), FdEntryInspector.ForCurrentPlatform, new FixedClock(Now)), () => root);
         int exitCode = command.Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));
         return (exitCode, output.ToString(), error.ToString());
+    }
+
+    [TestMethod]
+    [DataRow(".")]
+    [DataRow("-j1 .")]
+    public void Run_ReaderOfTheOutputIsGone_ExitsOneAndSaysNothing(string arguments)
+    {
+        using OutputWithoutReader output = new();
+        using StringWriter error = new();
+        FdCommand command = new(new FdSearch(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), FdEntryInspector.ForCurrentPlatform, new FixedClock(Now)), () => root);
+
+        int exitCode = command.Run(new SnipInvocation(arguments.Split(' '), TextReader.Null, output, error, CancellationToken.None));
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual(string.Empty, error.ToString());
+    }
+
+    /// <summary>Standard output once the program reading it has gone.</summary>
+    private sealed class OutputWithoutReader : StringWriter
+    {
+        public override void Write(char value) => throw new OutputReaderGoneException();
+
+        public override void Write(string? value) => throw new OutputReaderGoneException();
     }
 }
