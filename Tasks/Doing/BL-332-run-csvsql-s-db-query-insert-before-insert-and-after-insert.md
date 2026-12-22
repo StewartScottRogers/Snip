@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-331, BL-330, BL-326, BL-448, BL-456]
-touches: [Original/Csvkit/Snip.Csvkit.Csvsql.UnitLibrary/Execution, Original/Csvkit/Snip.Csvkit.Csvsql.UnitTests/Execution]
+touches: [Original/Csvkit/Snip.Csvkit.Csvsql.UnitLibrary/Execution, Original/Csvkit/Snip.Csvkit.Csvsql.UnitTests/Execution, Original/Csvkit/Snip.Csvkit.Csvsql.UnitLibrary/Snip.Csvkit.Csvsql.UnitLibrary.csproj, Original/Csvkit/Snip.Csvkit.Csvsql.UnitLibrary/CLAUDE.md, Original/Csvkit/Snip.Csvkit.Csvsql.UnitLibrary/CsvsqlTool.cs, Original/Csvkit/Snip.Csvkit.Csvsql.UnitLibrary/CsvsqlConnectionRun.cs, Original/Csvkit/Snip.Csvkit.Csvsql.UnitTests/CsvsqlToolTests.cs, Original/Csvkit/Snip.Csvkit.Csvsql.UnitTests/CsvsqlRunner.cs, Original/Csvkit/Snip.Csvkit.Csvsql.UnitTests/NotYetPortedConnectionRunnerTests.cs, Original/Csvkit/Snip.Csvkit.Csvsql.UnitTests/Snip.Csvkit.Csvsql.UnitTests.csproj, Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary/CLAUDE.md, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-18
 completed:
@@ -32,8 +32,10 @@ Source: csvkit 2.2.0 csvsql.py (_failsafe_main's connection branch, the query fi
 
 BCL survey: System.IO, System.Text; the engine is Snip.Csvkit.Sql through Snip.Csvkit.Sqlite.
 
+- `touches` widened to the project files, CLAUDE.md and the tests of NotYetPortedConnectionRunner, which this task removes; no task in Doing touches them.
 - From BL-326: connect with `DatabaseConnection.Open(url, engineOptions, clock, new DiskSqliteFileStore())` in Snip.Csvkit.Sqlite (`Connections/README.md`, ADR-0179), with the `--engine-option` pairs as written; then `connection.Session`; then `connection.Close()` in a `finally`, or nothing reaches the file. `Open` throws `PythonException` ready for csvkit's handler (ImportError, ArgumentError, TypeError, OperationalError ...); a bare `SqlException` from `Open` (`file is not a database`) is what SQLAlchemy raises at the first statement, so word it with that statement (BL-456); one from `Close` (`cannot save database ...`) is Snip's own. Call `Session.Commit()` where csvsql calls `transaction.commit()`: `Close` rolls back the rest. Open it before the CSV files are read, as csvsql.py does.
 
 ## Log
 
 - 2026-12-18: Created (BL-158).
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 5a730ebe 31e18185 796e65bc 9d914136 f8e0fa2e.
