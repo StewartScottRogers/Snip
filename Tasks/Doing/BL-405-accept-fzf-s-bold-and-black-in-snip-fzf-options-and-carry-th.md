@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-402]
-touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfOptionTable.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfOptionSetters.cs, Original/Fzf/Snip.Fzf.Options.UnitTests/FzfOptionsParserTests.cs]
+touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfOptionTable.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfOptionSetters.cs, Original/Fzf/Snip.Fzf.Options.UnitTests/FzfOptionsParserTests.cs, Original/Fzf/Snip.Fzf.Render.UnitLibrary/Theme/FzfStyleSettings.cs, Original/Fzf/Snip.Fzf.Render.UnitLibrary/Theme/FzfStyles.cs, Original/Fzf/Snip.Fzf.Render.UnitTests/Theme]
 requirement: none
 created: 2026-12-18
 completed:
@@ -28,6 +28,9 @@ BL-362 found Snip's option table accepts `--no-bold` but rejects `--bold` and `-
 
 ## Notes
 
+- 2026-12-21: added the Render theme files to `touches`: `FzfStyleSettings.From` reads only `no-bold`, so the second criterion needs it changed. No task in Doing touches them.
+
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 1992ac15 05fc7934 af789322.
