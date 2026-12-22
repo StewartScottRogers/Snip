@@ -40,3 +40,4 @@ From BL-487: pass `FzfStandardStreams.OpenOutput()` as the request's `Output`, n
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: cb8bd408 272c77f9 b5d2dbd9 8c744142.
