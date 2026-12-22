@@ -30,3 +30,4 @@ Found in BL-180 (ADR-0088). GoRegex.Compile maps four .NET RegexParseError codes
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 88bea26f 960668a0.
