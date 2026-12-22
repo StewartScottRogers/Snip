@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: [BL-366]
-touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfOptionTable.cs, Original/Fzf/Snip.Fzf.Options.UnitTests]
+touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfOptionTable.cs, Original/Fzf/Snip.Fzf.Options.UnitTests/FzfWordWrapAndGapLineTests.cs]
 requirement: none
 created: 2026-12-21
 completed:
@@ -27,6 +27,9 @@ fzf 0.76.0's `src/options.go` has all three switches (measured: each exits 0 wit
 
 ## Notes
 
+- 2026-12-21: narrowed `touches` from all of Snip.Fzf.Options.UnitTests to the one new test file.
+
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 0c04b13a 004654ed.
