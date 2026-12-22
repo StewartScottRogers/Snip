@@ -31,7 +31,7 @@ public sealed class CsvkitInputFile
     /// only at <c>\n</c>, as CPython reads <c>sys.stdin</c> on POSIX; a file's <c>\r\n</c> and <c>\r</c> read as <c>\n</c>.
     /// </summary>
     /// <exception cref="PythonException">The file cannot be opened (<c>FileNotFoundError</c>, <c>PermissionError</c>,
-    /// <c>IsADirectoryError</c>), is not gzip data (<c>BadGzipFile</c>, <c>zlib.error</c>), has a compression snip does
+    /// <c>IsADirectoryError</c>, or <c>OSError</c> itself), is not gzip data (<c>BadGzipFile</c>, <c>zlib.error</c>), has a compression snip does
     /// not read yet (<c>NotImplementedError</c>), or the encoding is unknown (<c>LookupError</c>).</exception>
     /// <exception cref="DecoderFallbackException">The file is not in the encoding (<c>UnicodeDecodeError</c>).</exception>
     public IEnumerable<string> Lines => ReadWhenEnumerated();
@@ -106,15 +106,9 @@ public sealed class CsvkitInputFile
             stream.CopyTo(buffer);
             return buffer.ToArray();
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            throw new PythonException("FileNotFoundError", $"[Errno 2] No such file or directory: {PythonStrings.Repr(path)}");
-        }
-        catch (UnauthorizedAccessException)
-        {
-            throw Directory.Exists(path)
-                ? new PythonException("IsADirectoryError", $"[Errno 21] Is a directory: {PythonStrings.Repr(path)}")
-                : new PythonException("PermissionError", $"[Errno 13] Permission denied: {PythonStrings.Repr(path)}");
+            throw PythonOpenError.From(error, path);
         }
     }
 
