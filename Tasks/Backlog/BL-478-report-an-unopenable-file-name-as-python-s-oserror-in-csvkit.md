@@ -1,5 +1,5 @@
 ---
-id: BL-465
+id: BL-478
 title: Report an unopenable file name as Python's OSError in csvkit's input layer
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-465 — Report an unopenable file name as Python's OSError in csvkit's input layer
+# BL-478 — Report an unopenable file name as Python's OSError in csvkit's input layer
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-464
+id: BL-477
 title: Name csvstack's --filenames groups by ntpath's basename on Windows
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-464 — Name csvstack's --filenames groups by ntpath's basename on Windows
+# BL-477 — Name csvstack's --filenames groups by ntpath's basename on Windows
 
 ## Goal
 
