@@ -31,3 +31,4 @@ Found in BL-177. Measured: `mlr --ijsonl --otsv cat` on `{"a":1,"n":null}` then 
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 2d56eeef 06962f56 afa6a2f6.
