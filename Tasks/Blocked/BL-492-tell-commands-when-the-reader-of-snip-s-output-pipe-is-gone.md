@@ -29,7 +29,10 @@ ADR-0176 records the difference. Measured in BL-067 with four 300,000-line files
 
 ## Notes
 
+BL-496's lane has this built and measured on a local branch. `snip search` on several threads must count a file's match before it prints it, as rg does, or `x dir` would exit 1: that is one change in `RipgrepRun.cs`, which BL-486 holds.
+
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: f4ed41fc cfbc5e1a bdde1806 12a3fad7.
+- 2026-12-22: Doing -> Blocked. needs RipgrepRun.cs, which BL-486 holds; clears when BL-486 is done, and the same lane then finishes it
