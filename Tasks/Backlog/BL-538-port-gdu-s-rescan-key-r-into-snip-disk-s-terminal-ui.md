@@ -1,16 +1,16 @@
 ---
-id: BL-520
+id: BL-538
 title: Port gdu's rescan key (r) into snip disk's terminal UI
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-516, BL-517]
+depends-on: [BL-534, BL-535]
 touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/RescanAction.cs, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/RescanActionTests.cs, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Loading, Original/Gdu/Snip.Gdu.Tui.UnitTests/Loading, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-520 — Port gdu's rescan key (r) into snip disk's terminal UI
+# BL-538 — Port gdu's rescan key (r) into snip disk's terminal UI
 
 ## Goal
 

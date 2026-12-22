@@ -1,16 +1,16 @@
 ---
-id: BL-524
+id: BL-542
 title: Port gdu's copy path key (y) into snip disk's terminal UI
 priority: Low
 assignee: Claude
 pipeline: port
-depends-on: [BL-516]
+depends-on: [BL-534]
 touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/CopyPathAction.cs, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/CopyPathActionTests.cs, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-524 — Port gdu's copy path key (y) into snip disk's terminal UI
+# BL-542 — Port gdu's copy path key (y) into snip disk's terminal UI
 
 ## Goal
 

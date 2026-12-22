@@ -1,16 +1,16 @@
 ---
-id: BL-523
+id: BL-541
 title: Port gdu's shell and open keys (b, o, Ctrl+Z, --no-spawn-shell, --shell, --change-cwd) into snip disk's terminal UI
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-516]
+depends-on: [BL-534]
 touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Launching, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/Launching, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduUnportedOptions.cs, Original/Gdu/Snip.Gdu.UnitTests/GduUnportedOptionsTests.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-523 — Port gdu's shell and open keys (b, o, Ctrl+Z, --no-spawn-shell, --shell, --change-cwd) into snip disk's terminal UI
+# BL-541 — Port gdu's shell and open keys (b, o, Ctrl+Z, --no-spawn-shell, --shell, --change-cwd) into snip disk's terminal UI
 
 ## Goal
 

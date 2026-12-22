@@ -1,16 +1,16 @@
 ---
-id: BL-527
+id: BL-545
 title: Port gdu's export key (E) into snip disk's terminal UI
 priority: Low
 assignee: Claude
 pipeline: port
-depends-on: [BL-516]
+depends-on: [BL-534]
 touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Export, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/Export, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Snip.Gdu.Tui.UnitLibrary.csproj]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-527 — Port gdu's export key (E) into snip disk's terminal UI
+# BL-545 — Port gdu's export key (E) into snip disk's terminal UI
 
 ## Goal
 

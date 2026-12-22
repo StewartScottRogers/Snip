@@ -1,5 +1,5 @@
 ---
-id: BL-516
+id: BL-534
 title: Give snip disk's key actions the seams the unported gdu keys need
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-516 — Give snip disk's key actions the seams the unported gdu keys need
+# BL-534 — Give snip disk's key actions the seams the unported gdu keys need
 
 ## Goal
 

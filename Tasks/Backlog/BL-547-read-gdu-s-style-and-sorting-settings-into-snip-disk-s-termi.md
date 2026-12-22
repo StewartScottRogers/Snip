@@ -1,16 +1,16 @@
 ---
-id: BL-529
+id: BL-547
 title: Read gdu's style and sorting settings into snip disk's terminal UI
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-516]
+depends-on: [BL-534]
 touches: [Original/Gdu/Snip.Gdu.Options.UnitLibrary, Original/Gdu/Snip.Gdu.Options.UnitTests, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Widgets/TuiTheme.cs, Original/Gdu/Snip.Gdu.Tui.UnitTests/Widgets/TuiThemeTests.cs, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Listing/ListingRowFormatter.cs, Original/Gdu/Snip.Gdu.Tui.UnitTests/Listing/ListingRowFormatterTests.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduTuiRun.cs, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/GduTuiOptions.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-529 — Read gdu's style and sorting settings into snip disk's terminal UI
+# BL-547 — Read gdu's style and sorting settings into snip disk's terminal UI
 
 ## Goal
 

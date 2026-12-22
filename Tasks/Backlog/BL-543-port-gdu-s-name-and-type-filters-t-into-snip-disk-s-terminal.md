@@ -1,16 +1,16 @@
 ---
-id: BL-525
+id: BL-543
 title: Port gdu's name and type filters (/, T) into snip disk's terminal UI
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-516]
+depends-on: [BL-534]
 touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Filtering, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/Filtering, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Listing/DirectoryBrowser.cs, Original/Gdu/Snip.Gdu.Tui.UnitTests/Listing/DirectoryBrowserTests.cs, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Listing/ListingView.cs, Original/Gdu/Snip.Gdu.Tui.UnitTests/Listing/ListingViewTests.cs, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-525 — Port gdu's name and type filters (/, T) into snip disk's terminal UI
+# BL-543 — Port gdu's name and type filters (/, T) into snip disk's terminal UI
 
 ## Goal
 

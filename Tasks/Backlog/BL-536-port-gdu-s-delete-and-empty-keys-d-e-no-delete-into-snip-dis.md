@@ -1,16 +1,16 @@
 ---
-id: BL-518
+id: BL-536
 title: Port gdu's delete and empty keys (d, e, --no-delete) into snip disk's terminal UI
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-516, BL-517]
+depends-on: [BL-534, BL-535]
 touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Deletion, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/Deletion, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-518 — Port gdu's delete and empty keys (d, e, --no-delete) into snip disk's terminal UI
+# BL-536 — Port gdu's delete and empty keys (d, e, --no-delete) into snip disk's terminal UI
 
 ## Goal
 

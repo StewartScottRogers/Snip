@@ -1,16 +1,16 @@
 ---
-id: BL-519
+id: BL-537
 title: Port gdu's trash key (D, --trash-command) into snip disk's terminal UI
 priority: Low
 assignee: Claude
 pipeline: port
-depends-on: [BL-518]
+depends-on: [BL-536]
 touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Trash, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/Trash, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-519 — Port gdu's trash key (D, --trash-command) into snip disk's terminal UI
+# BL-537 — Port gdu's trash key (D, --trash-command) into snip disk's terminal UI
 
 ## Goal
 

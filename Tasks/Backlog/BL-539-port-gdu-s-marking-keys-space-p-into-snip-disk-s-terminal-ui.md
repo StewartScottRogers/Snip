@@ -1,16 +1,16 @@
 ---
-id: BL-521
+id: BL-539
 title: Port gdu's marking keys (space, p) into snip disk's terminal UI
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-518]
+depends-on: [BL-536]
 touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Marking, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/Marking, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Deletion, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/Deletion, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Listing/ListingRowFormatter.cs, Original/Gdu/Snip.Gdu.Tui.UnitTests/Listing/ListingRowFormatterTests.cs, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-521 — Port gdu's marking keys (space, p) into snip disk's terminal UI
+# BL-539 — Port gdu's marking keys (space, p) into snip disk's terminal UI
 
 ## Goal
 

@@ -1,16 +1,16 @@
 ---
-id: BL-532
+id: BL-550
 title: End snip disk's terminal UI with exit 0 on a termination signal, as gdu does
 priority: Low
 assignee: Claude
 pipeline: port
-depends-on: [BL-516]
+depends-on: [BL-534]
 touches: [Shared/TerminalDevices/Snip.TerminalDevices.UnitLibrary/ProcessExitWatch.cs, Shared/TerminalDevices/Snip.TerminalDevices.UnitTests/ProcessExitWatchTests.cs, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Terminal, Original/Gdu/Snip.Gdu.Tui.UnitTests/Terminal]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-532 — End snip disk's terminal UI with exit 0 on a termination signal, as gdu does
+# BL-550 — End snip disk's terminal UI with exit 0 on a termination signal, as gdu does
 
 ## Goal
 

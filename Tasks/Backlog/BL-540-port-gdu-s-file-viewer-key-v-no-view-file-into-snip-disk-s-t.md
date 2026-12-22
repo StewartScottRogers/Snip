@@ -1,16 +1,16 @@
 ---
-id: BL-522
+id: BL-540
 title: Port gdu's file viewer key (v, --no-view-file) into snip disk's terminal UI
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-516]
+depends-on: [BL-534]
 touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Viewing, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/Viewing, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-522 — Port gdu's file viewer key (v, --no-view-file) into snip disk's terminal UI
+# BL-540 — Port gdu's file viewer key (v, --no-view-file) into snip disk's terminal UI
 
 ## Goal
 

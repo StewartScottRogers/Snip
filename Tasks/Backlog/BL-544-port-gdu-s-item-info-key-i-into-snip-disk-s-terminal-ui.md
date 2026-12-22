@@ -1,16 +1,16 @@
 ---
-id: BL-526
+id: BL-544
 title: Port gdu's item info key (i) into snip disk's terminal UI
 priority: Low
 assignee: Claude
 pipeline: port
-depends-on: [BL-516]
+depends-on: [BL-534]
 touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/ItemInfo, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/ItemInfo, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-526 — Port gdu's item info key (i) into snip disk's terminal UI
+# BL-544 — Port gdu's item info key (i) into snip disk's terminal UI
 
 ## Goal
 

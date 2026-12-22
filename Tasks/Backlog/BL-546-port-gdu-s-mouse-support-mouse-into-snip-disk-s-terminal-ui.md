@@ -1,16 +1,16 @@
 ---
-id: BL-528
+id: BL-546
 title: Port gdu's mouse support (--mouse) into snip disk's terminal UI
 priority: Low
 assignee: Claude
 pipeline: port
-depends-on: [BL-516]
+depends-on: [BL-534]
 touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Input, Original/Gdu/Snip.Gdu.Tui.UnitTests/Input, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Screen/ScreenWriter.cs, Original/Gdu/Snip.Gdu.Tui.UnitTests/Screen/ScreenWriterTests.cs, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/TuiSession.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduUnportedOptions.cs, Original/Gdu/Snip.Gdu.UnitTests/GduUnportedOptionsTests.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-528 — Port gdu's mouse support (--mouse) into snip disk's terminal UI
+# BL-546 — Port gdu's mouse support (--mouse) into snip disk's terminal UI
 
 ## Goal
 

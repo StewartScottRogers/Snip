@@ -1,5 +1,5 @@
 ---
-id: BL-517
+id: BL-535
 title: Let snip disk's tree remove an item or replace a directory with a new scan
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-517 — Let snip disk's tree remove an item or replace a directory with a new scan
+# BL-535 — Let snip disk's tree remove an item or replace a directory with a new scan
 
 ## Goal
 
