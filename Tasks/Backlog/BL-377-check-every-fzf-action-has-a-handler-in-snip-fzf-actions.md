@@ -4,7 +4,7 @@ title: Check every fzf action has a handler in Snip.Fzf.Actions
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-370, BL-371, BL-372, BL-373, BL-374, BL-375, BL-376, BL-427]
+depends-on: [BL-370, BL-371, BL-372, BL-373, BL-374, BL-375, BL-376, BL-429]
 touches: [Original/Fzf/Snip.Fzf.Actions.UnitTests/Coverage]
 model: sonnet
 requirement: none

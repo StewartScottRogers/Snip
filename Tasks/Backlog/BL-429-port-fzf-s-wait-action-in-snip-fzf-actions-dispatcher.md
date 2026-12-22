@@ -1,5 +1,5 @@
 ---
-id: BL-427
+id: BL-429
 title: Port fzf's wait action in Snip.Fzf.Actions' dispatcher
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-427 — Port fzf's wait action in Snip.Fzf.Actions' dispatcher
+# BL-429 — Port fzf's wait action in Snip.Fzf.Actions' dispatcher
 
 ## Goal
 
