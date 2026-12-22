@@ -28,6 +28,8 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 BCL survey: none beyond the harness's `DifferentialHarness` and `PtyDriver`; all candidates are plain ASCII named after no real file, the terminal is 80x24 unless a case says 40x10.
 
+- From BL-445: fzf erases a `--height` screen when it exits, so an inline case that accepts or aborts compares blank frames. End its script with the program still open (a short `PtyScript.ExitTimeout`) and test the exit code apart. After `PtyScript.Resize`, wait for text only the new size can show.
+
 ## Log
 
 - 2026-12-18: Created.
