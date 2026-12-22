@@ -223,6 +223,9 @@ public sealed class JqDifferentialTests
     [DataRow("try error(\"x\") catch . | error")]
     [DataRow("limit(-1; 1, 2)")]
     [DataRow("\"x\" | splits(1)")]
+    [DataRow("\"x\" | .a.b?")]
+    [DataRow("null | .[error(\"x\")]?")]
+    [DataRow("[1] | . |= (. as [$a] ?// $a | $a)")]
     public async Task RuntimeError_ExitsFive_MatchesJq(string program) =>
         await AssertMatchesJqAsync(string.Empty, "-n", "-c", program);
 
@@ -245,6 +248,10 @@ public sealed class JqDifferentialTests
     [DataRow("[.[]?], (try error(\"x\") catch .), (1 as $x | 2 as $y | [$x, $y]), ({\"a\":1} as {a: $v} | $v)")]
     [DataRow("[[1,2]] | .[] as [$a, $b] | {a: $a, b: $b}")]
     [DataRow("[[1], {\"a\":2}] | .[] as [$a] ?// {a: $a} | $a")]
+    [DataRow("[1] | (. as [$a] ?// $a | $a) | if . == 1 then error(\"x\") else . end")]
+    [DataRow("[1] | path(. as [$a] ?// $a | .), first(. as [$a] ?// $a | $a)")]
+    [DataRow("[1] | reduce (. as [$a] ?// $a | $a) as $x (0; if $x == 1 then error(\"x\") else [., $x] end)")]
+    [DataRow("[foreach (1, 2) as $x (0; if $x == 1 then empty else [., $x] end)]")]
     [DataRow("[until(. > 100; . * 2)], [1 | limit(5; repeat(. * 2))], [1 | while(. < 50; . * 3)], [10 | recurse(if . > 0 then . - 3 else empty end)]")]
     [DataRow("def f(x): x * 2; def g($a; $b): $a + $b; f(3), g(1; 2), ([1,2] | map(f(.)))")]
     [DataRow("def fac: if . <= 1 then 1 else . * (. - 1 | fac) end; 10 | fac")]

@@ -28,49 +28,30 @@ internal sealed partial class JqInterpreter
 
     private JqGenerator<JqValue> EvaluateBinary(JqBinary node, JqValue input, JqScope scope) => node.Operator switch
     {
-        JqBinaryOperator.And => new JqEnumeratedOutputs<JqValue>(() => EvaluateAndOr(node, input, scope, shortCircuitOn: false)),
-        JqBinaryOperator.Or => new JqEnumeratedOutputs<JqValue>(() => EvaluateAndOr(node, input, scope, shortCircuitOn: true)),
-        JqBinaryOperator.Alternative => new JqEnumeratedOutputs<JqValue>(() => EvaluateAlternative(node, input, scope)),
+        JqBinaryOperator.And => EvaluateAndOr(node, input, scope, shortCircuitOn: false),
+        JqBinaryOperator.Or => EvaluateAndOr(node, input, scope, shortCircuitOn: true),
+        JqBinaryOperator.Alternative => EvaluateAlternative(node, input, scope),
         _ => new JqMappedOutputs<JqValue[], JqValue>(
             new JqCombinationOutputs([Generator(node.Left, input, scope), Generator(node.Right, input, scope)]),
             operands => Operations[node.Operator](operands[0], operands[1])),
     };
 
-    private IEnumerable<JqValue> EvaluateAndOr(JqBinary node, JqValue input, JqScope scope, bool shortCircuitOn)
+    private JqFlatMap<JqValue, JqValue> EvaluateAndOr(JqBinary node, JqValue input, JqScope scope, bool shortCircuitOn)
     {
-        foreach (JqValue left in Evaluate(node.Left, input, scope))
-        {
-            if (JqValueOrder.IsTruthy(left) == shortCircuitOn)
-            {
-                yield return Boolean(shortCircuitOn);
-                continue;
-            }
-
-            foreach (JqValue right in Evaluate(node.Right, input, scope))
-            {
-                yield return Boolean(JqValueOrder.IsTruthy(right));
-            }
-        }
+        return new JqFlatMap<JqValue, JqValue>(Generate(node.Left, input, scope), left => JqValueOrder.IsTruthy(left) == shortCircuitOn
+            ? new JqSingleOutput<JqValue>(Boolean(shortCircuitOn))
+            : new JqMappedOutputs<JqValue, JqValue>(Generate(node.Right, input, scope), right => Boolean(JqValueOrder.IsTruthy(right))));
     }
 
-    private IEnumerable<JqValue> EvaluateAlternative(JqBinary node, JqValue input, JqScope scope)
+    private JqConcatenation<JqValue> EvaluateAlternative(JqBinary node, JqValue input, JqScope scope)
     {
         bool any = false;
-        foreach (JqValue left in Evaluate(node.Left, input, scope))
+        JqFlatMap<JqValue, JqValue> truthy = new(Generate(node.Left, input, scope), left =>
         {
-            if (JqValueOrder.IsTruthy(left))
-            {
-                any = true;
-                yield return left;
-            }
-        }
-
-        if (!any)
-        {
-            foreach (JqValue right in Evaluate(node.Right, input, scope))
-            {
-                yield return right;
-            }
-        }
+            bool isTruthy = JqValueOrder.IsTruthy(left);
+            any |= isTruthy;
+            return isTruthy ? new JqSingleOutput<JqValue>(left) : JqNoOutputs<JqValue>.Instance;
+        });
+        return new JqConcatenation<JqValue>(truthy, () => any ? JqNoOutputs<JqValue>.Instance : Generate(node.Right, input, scope));
     }
 }

@@ -24,62 +24,61 @@ internal sealed partial class JqPathEvaluator
     };
 
     /// <summary>Runs an assignment: its outputs, each the input changed.</summary>
-    public IEnumerable<JqValue> EvaluateAssignment(JqAssignment node, JqValue input, JqScope scope)
+    public JqGenerator<JqValue> EvaluateAssignment(JqAssignment node, JqValue input, JqScope scope)
     {
         return node.Operator == JqAssignmentOperator.Assign
-            ? interpreter.Evaluate(node.Value, input, scope).Select(value => AssignAll(node.Target, input, scope, value))
-            : Modifications(node, input, scope).Select(modified => JqPathEditing.DeletePaths(modified.Result, modified.Deletions));
+            ? new JqMappedOutputs<JqValue, JqValue>(interpreter.Generate(node.Value, input, scope), value => AssignAll(node.Target, input, scope, value))
+            : new JqMappedOutputs<JqPathModification, JqValue>(Modifications(node, input, scope), modification => modification.Finish());
     }
-
-    private static Json.Values.JqArray PairOf((JqValue Result, Json.Values.JqArray Deletions) modified) => new([modified.Result, modified.Deletions]);
 
     /// <summary>
     /// Runs an assignment in path mode. <c>=</c> gives its result at the input's path, a path only when nothing was
     /// assigned; an update raises the invalid path error jq's <c>_modify</c> raises when it takes element 0 of its
     /// <c>[result, deletions]</c> pair.
     /// </summary>
-    private IEnumerable<JqTrackedValue> EvaluateTrackedAssignment(JqAssignment node, JqTrackedValue input, JqScope scope)
+    private JqGenerator<JqTrackedValue> EvaluateTrackedAssignment(JqAssignment node, JqTrackedValue input, JqScope scope)
     {
         return node.Operator == JqAssignmentOperator.Assign
-            ? EvaluateAssignment(node, input.Value, scope).Select(input.WithValue)
-            : Modifications(node, input.Value, scope).Select<(JqValue, Json.Values.JqArray), JqTrackedValue>(
-                modified => throw JqPathErrors.InvalidAccess(new JqNumber(0), PairOf(modified)));
+            ? new JqMappedOutputs<JqValue, JqTrackedValue>(EvaluateAssignment(node, input.Value, scope), input.WithValue)
+            : new JqMappedOutputs<JqPathModification, JqTrackedValue>(
+                Modifications(node, input.Value, scope),
+                modification => throw JqPathErrors.InvalidAccess(new JqNumber(0), modification.State));
     }
 
     private JqValue AssignAll(JqNode target, JqValue input, JqScope scope, JqValue value)
     {
-        return JqDriver<JqValue>.Outputs(EvaluatePath(target, input, scope)).Aggregate(input, (result, path) => JqPathEditing.SetPath(result, path, value));
+        return JqFolding.Fold(
+            EvaluatePath(target, input, scope),
+            input,
+            (state, path) => new JqComputedOutput<JqValue>(() => JqPathEditing.SetPath(state, path, value)));
     }
 
-    private IEnumerable<(JqValue Result, Json.Values.JqArray Deletions)> Modifications(JqAssignment node, JqValue input, JqScope scope)
+    private JqGenerator<JqPathModification> Modifications(JqAssignment node, JqValue input, JqScope scope)
     {
         if (node.Operator == JqAssignmentOperator.Update)
         {
-            return [Modify(node.Target, input, scope, current => interpreter.Evaluate(node.Value, current, scope))];
+            return new JqComputedOutput<JqPathModification>(() => Modify(node.Target, input, scope, current => interpreter.Generate(node.Value, current, scope)));
         }
 
         Func<JqValue, JqValue, JqValue> operation = Operations[node.Operator];
-        return interpreter.Evaluate(node.Value, input, scope)
-            .Select(operand => Modify(node.Target, input, scope, current => [operation(current, operand)]));
+        return new JqMappedOutputs<JqValue, JqPathModification>(
+            interpreter.Generate(node.Value, input, scope),
+            operand => Modify(node.Target, input, scope, current => new JqComputedOutput<JqValue>(() => operation(current, operand))));
     }
 
-    private (JqValue Result, Json.Values.JqArray Deletions) Modify(JqNode target, JqValue input, JqScope scope, Func<JqValue, IEnumerable<JqValue>> update)
+    private JqPathModification Modify(JqNode target, JqValue input, JqScope scope, Func<JqValue, JqGenerator<JqValue>> update)
     {
-        JqValue result = input;
-        List<JqValue> deletions = [];
-        foreach (JqValue path in JqDriver<JqValue>.Outputs(EvaluatePath(target, input, scope)))
+        JqPathModification modification = new(input);
+        JqMappedOutputs<JqValue, JqValue> updates = new(EvaluatePath(target, input, scope), path =>
         {
-            JqValue? updated = update(JqPathEditing.GetPath(result, path)).FirstOrDefault();
-            if (updated is null)
-            {
-                deletions.Add(path);
-            }
-            else
-            {
-                result = JqPathEditing.SetPath(result, path, updated);
-            }
+            modification.UpdatePath(path, update, interpreter.NewLabelToken());
+            return path;
+        });
+        foreach (JqValue _ in JqDriver<JqValue>.Outputs(updates))
+        {
+            // Each step updates one path.
         }
 
-        return (result, new Json.Values.JqArray(deletions));
+        return modification;
     }
 }

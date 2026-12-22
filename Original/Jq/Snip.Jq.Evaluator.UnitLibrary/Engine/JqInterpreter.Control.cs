@@ -20,7 +20,8 @@ internal sealed partial class JqInterpreter
     {
         return new JqCatchingGenerator<JqValue>(
             Generate(node.Body, input, scope),
-            error => node.Handler is null ? JqNoOutputs<JqValue>.Instance : Generate(node.Handler, error.Value, scope));
+            error => node.Handler is null ? JqNoOutputs<JqValue>.Instance : Generate(node.Handler, error.Value, scope),
+            catchesDownstream: false);
     }
 
     private JqBreakableGenerator<JqValue> EvaluateLabel(JqLabel node, JqValue input, JqScope scope)
@@ -37,55 +38,41 @@ internal sealed partial class JqInterpreter
 
     private JqFlatMap<JqValue, JqValue> EvaluateBind(JqBind node, JqValue input, JqScope scope)
     {
-        return new JqFlatMap<JqValue, JqValue>(Generate(node.Source, input, scope), value => node.Patterns.Count == 1
-            ? new JqFlatMap<JqScope, JqValue>(JqPatterns.Binding(this, node.Patterns[0], value, scope), bound => Generate(node.Body, input, bound))
-            : BindAlternatives(node, 0, value, input, JqPatterns.WithNullVariables(node.Patterns, scope)));
+        return new JqFlatMap<JqValue, JqValue>(
+            Generate(node.Source, input, scope),
+            value => new JqFlatMap<JqScope, JqValue>(JqPatterns.Bind(this, node.Patterns, value, scope), bound => Generate(node.Body, input, bound)));
     }
 
-    private JqGenerator<JqValue> BindAlternatives(JqBind node, int index, JqValue value, JqValue input, JqScope scope)
+    private JqFlatMap<JqValue, JqScope> BindEach(IReadOnlyList<JqPattern> patterns, JqNode source, JqValue input, JqScope scope)
     {
-        JqFlatMap<JqScope, JqValue> outputs = new(JqPatterns.Binding(this, node.Patterns[index], value, scope), bound => Generate(node.Body, input, bound));
-        return index == node.Patterns.Count - 1
-            ? outputs
-            : new JqCatchingGenerator<JqValue>(outputs, _ => BindAlternatives(node, index + 1, value, input, scope));
+        return new JqFlatMap<JqValue, JqScope>(Generate(source, input, scope), value => JqPatterns.Bind(this, patterns, value, scope));
     }
 
-    private IEnumerable<JqScope> BindEach(IReadOnlyList<JqPattern> patterns, JqNode source, JqValue input, JqScope scope)
+    private JqMappedOutputs<JqValue, JqValue> EvaluateReduce(JqReduce node, JqValue input, JqScope scope)
     {
-        JqScope unbound = patterns.Count == 1 ? scope : JqPatterns.WithNullVariables(patterns, scope);
-        return Evaluate(source, input, scope).SelectMany(value => JqPatterns.BindFirstMatching(this, patterns, value, unbound));
+        return new JqMappedOutputs<JqValue, JqValue>(
+            Generate(node.Initial, input, scope),
+            initial => JqFolding.Fold(BindEach(node.Patterns, node.Source, input, scope), initial, (state, bound) => Generate(node.Update, state, bound)));
     }
 
-    private IEnumerable<JqValue> EvaluateReduce(JqReduce node, JqValue input, JqScope scope)
+    private JqFlatMap<JqValue, JqValue> EvaluateForeach(JqForeach node, JqValue input, JqScope scope)
     {
-        foreach (JqValue initial in Evaluate(node.Initial, input, scope))
+        return new JqFlatMap<JqValue, JqValue>(Generate(node.Initial, input, scope), initial => ForeachFrom(node, initial, input, scope));
+    }
+
+    // As in reduce, each update takes the state, leaving null until it gives an output.
+    private JqFlatMap<JqScope, JqValue> ForeachFrom(JqForeach node, JqValue initial, JqValue input, JqScope scope)
+    {
+        JqValue state = initial;
+        return new JqFlatMap<JqScope, JqValue>(BindEach(node.Patterns, node.Source, input, scope), bound =>
         {
-            JqValue state = initial;
-            foreach (JqScope bound in BindEach(node.Patterns, node.Source, input, scope))
+            JqValue taken = state;
+            state = JqValue.Null;
+            return new JqFlatMap<JqValue, JqValue>(Generate(node.Update, taken, bound), updated =>
             {
-                state = Evaluate(node.Update, state, bound).LastOrDefault() ?? JqValue.Null;
-            }
-
-            yield return state;
-        }
-    }
-
-    private IEnumerable<JqValue> EvaluateForeach(JqForeach node, JqValue input, JqScope scope)
-    {
-        foreach (JqValue initial in Evaluate(node.Initial, input, scope))
-        {
-            JqValue state = initial;
-            foreach (JqScope bound in BindEach(node.Patterns, node.Source, input, scope))
-            {
-                foreach (JqValue updated in Evaluate(node.Update, state, bound))
-                {
-                    state = updated;
-                    foreach (JqValue extracted in node.Extract is null ? [updated] : Evaluate(node.Extract, updated, bound))
-                    {
-                        yield return extracted;
-                    }
-                }
-            }
-        }
+                state = updated;
+                return node.Extract is null ? new JqSingleOutput<JqValue>(updated) : Generate(node.Extract, updated, bound);
+            });
+        });
     }
 }

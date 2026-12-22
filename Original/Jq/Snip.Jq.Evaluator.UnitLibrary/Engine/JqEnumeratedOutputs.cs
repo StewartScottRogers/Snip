@@ -1,8 +1,9 @@
 namespace Snip.Jq.Evaluator.Engine;
 
 /// <summary>
-/// A generator over a C# sequence, made when it first runs: for a node that runs no jq recursion of its own
-/// (<c>reduce</c>, <c>foreach</c>, object construction), whose sub-generators each run on a driver of their own.
+/// A generator over a C# sequence, made when it first runs: for a node whose outputs need no jq filter run between them
+/// (<c>.[]</c>, <c>..</c>, <c>range</c>'s counting, <c>inputs</c>). It never recovers a jq error raised downstream, so a sequence
+/// that runs a filter lazily, which may hold a <c>?//</c>, must be built from the other generators instead.
 /// </summary>
 /// <typeparam name="T">The kind of output.</typeparam>
 /// <param name="make">Makes the sequence.</param>
