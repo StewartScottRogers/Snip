@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Csvkit.Sqlite.UnitLibrary\Snip.Csvkit.Sqlite.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Sql.UnitLibrary\Snip.Csvkit.Sql.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -182,3 +182,4 @@ as one line.
 | [0169](ADR-0169-fzf-s-real-terminal-waits-for-input-with-select-and-reads-windows-keys-as-console-records.md) | fzf's real terminal waits for input with select and reads Windows keys as console records | Accepted | 2026-12-21 |
 | [0170](ADR-0170-csvkit-sql-date-functions-follow-the-observed-shell-and-are-null-where-local-time-is-undefined.md) | Snip.Csvkit.Sql's date functions follow the observed shell, and are NULL where local time is undefined | Accepted | 2026-12-21 |
 | [0171](ADR-0171-csvkit-sql-s-session-keeps-transactions-and-single-statements-as-cpython-s-sqlite3-does.md) | Snip.Csvkit.Sql's session keeps transactions and single statements as CPython's sqlite3 does | Accepted | 2026-12-21 |
+| [0172](ADR-0172-snip-csvkit-sqlite-reads-a-database-file-whole-or-refuses-it.md) | Snip.Csvkit.Sqlite reads a database file whole or refuses it | Accepted | 2026-12-21 |

@@ -1,0 +1,64 @@
+# Snip.Csvkit.Sqlite.UnitLibrary
+
+SQLite 3 database files for `snip csv sql2csv --db` and `snip csv csvsql --db` (ADR-0153 decision 2). Part of the csvkit
+port; serves csvkit only (ADR-0004). Today it reads a file into a `SqlSession`; no tool calls it yet. Writing (BL-325) and
+database URLs (BL-326) get their own folders, `Writing/` and `Connections/`.
+
+Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+
+## Oracle and licence
+
+sqlite.org's `fileformat2.html` (public domain), cited by section. No SQLite source is read. Where the page is silent
+the answer is observed from the sqlite3 3.50.4 shell on patched files, and the test says "observed".
+
+## Reading/
+
+`SqliteDatabaseReader.Read(stream, clock)` takes a seekable stream and returns a `SqliteDatabase`: the `Session`, with no
+transaction open, and `NotLoaded`. Every error is a `SqlException`; a failed read returns nothing.
+
+| Type | Does |
+|---|---|
+| `SqliteDatabaseHeader` | the 100-byte header (1.3): page size, reserved bytes, page count, text encoding |
+| `SqlitePages` | gives out each page once |
+| `SqliteTableTree`, `SqliteTreePage`, `SqlitePayload` | a table b-tree's rows in rowid order (1.6), overflow chains (1.7) |
+| `SqliteRecord`, `SqliteVarint` | the record format (2.1) |
+| `SqliteSchemaEntry` | one `sqlite_schema` row (2.6) |
+| `SqliteCreateStatement`, `SqlNesting` | check a schema row's text before the session runs it |
+| `SqliteSessionLoader` | makes the tables, fills them, makes the indexes, restores `sqlite_sequence`, commits |
+
+- Index b-trees are not read: the session builds an index's keys from its table's rows.
+- `NotLoaded` lists views, triggers and the `sqlite_stat` tables, which a session has no place for. **A writer must not
+  drop them silently**; nor does the session keep `user_version`, `application_id` or auto-vacuum settings.
+- Rowids are kept: `InsertRows` is given the first of `rowid`, `oid`, `_rowid_` that is no column's name, listed first so
+  that it wins over the NULL an INTEGER PRIMARY KEY column is stored as (2.3).
+- A record shorter than its table takes the missing columns' defaults (2.1); values past the last column are ignored.
+
+## The file is untrusted (ADR-0172)
+
+- Each page belongs to one structure, so a page asked for twice is a cycle or is shared: malformed. The walk keeps its own
+  stack. A page's cells may not add up to more than the page. A payload length is checked against the file's size before
+  anything is allocated.
+- The schema's text could be any SQL. It runs only when it parses as the plain CREATE TABLE or CREATE INDEX its row names.
+  `SqlNesting` refuses very deep expressions first: the Sql library's parser recurses with no limit, and a stack
+  overflow ends the process.
+- Columns are at most 2,000 (SQLite's default limit), and values left to defaults at most 50,000,000 in all.
+- `SqliteDatabaseReaderTests` replaces every byte of a small file and cuts it at every length: keep that green.
+- Not bounded: what a CHECK, or an expression of a unique index, costs to evaluate for each row.
+
+## Messages
+
+| Message | When |
+|---|---|
+| `file is not a database` | no magic string, or a header field out of range (SQLite's text) |
+| `database disk image is malformed` | a file cut short, or contradicting its format (SQLite's text) |
+| `malformed database schema (t)`, `... - invalid rootpage` | a schema row of no known type, or a root page that is no integer (SQLite's text) |
+| `unsupported file format` | schema format past 4 (SQLite's text) |
+| `unsupported text encoding: N` | N is not 1 to 3; 0, a file with no tables yet, is read as UTF-8 |
+| `database is in write-ahead log (WAL) mode, ...` | header version 2 in either field; SQLite opens these, Snip refuses |
+| `could not decode text as utf-8` | text that is not in the file's encoding; never replaced |
+| `cannot load table t: <reason>` | the session cannot hold the table, index or a row: the Sql library's reason |
+
+Stricter than SQLite: a file missing any part of its last page, a cell pointer outside the cell area and rowids out of
+order are malformed here. A whole file is refused for one table the Sql library cannot hold (STRICT, WITHOUT ROWID,
+generated columns, virtual tables) or one row that breaks its table's CHECK, UNIQUE or NOT NULL, which SQLite would read.
+The reader sees only the stream: a hot `-journal` file beside the database (1.1) is for whoever opens the file.
