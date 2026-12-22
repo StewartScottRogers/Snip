@@ -34,3 +34,4 @@ BCL survey: `System.IO.FileStream` over `/dev/tty` and `CONIN$`/`CONOUT$`, `Syst
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 43bfbb4d 51edc681 501f264b 3f985e1c.

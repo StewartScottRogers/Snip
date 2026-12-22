@@ -37,3 +37,4 @@ cases to repeat are those of `DirectoryWalkerTests`: build each tree in a tempor
 ## Log
 
 - 2026-12-16: Created while finishing BL-004.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 2584f71f b003bfb5 dac90305 cbc1de9f.

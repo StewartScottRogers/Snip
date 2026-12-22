@@ -41,3 +41,4 @@ temporary directory, listed with `rg --no-config --files --hidden --sort path` a
 ## Log
 
 - 2026-12-16: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: d74f28a4 9e25888a da32a8dc c83c5726.
