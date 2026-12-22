@@ -30,8 +30,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `Loading/` - `AgateSqlTableLoader.Load`, agate-sql's `Table.to_sql` on a `SqlSession` (Snip.Csvkit.Sql), always the
   `sqlite` dialect: drop, create and insert as `AgateSqlLoadOptions` says. `AgateSqlValueBinder` holds SQLAlchemy's bind
   processors, `AgateSqlRowBatches` the `--chunk-size` slices, `AgateSqlInsert` the INSERT with its `--prefix` texts. The
-  caller commits, and turns `Insert` off for a table with no rows, as csvsql does. A `SqlException` leaves as SQLite
-  words it, without the class, `[SQL: ...]` and link SQLAlchemy adds.
+  caller commits, and turns `Insert` off for a table with no rows, as csvsql does. An error of SQLite's or of
+  a value's conversion leaves as `SqlStatementException` (`AgateSqlDriver`), SQLAlchemy's class name and text with the
+  statement and its parameters, whose `repr()`s `AgateSqlValueRepr` writes; `CompileError` and `ZeroDivisionError` stay bare.
 
 ## Rules
 

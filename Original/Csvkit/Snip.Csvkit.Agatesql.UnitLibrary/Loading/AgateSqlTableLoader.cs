@@ -3,8 +3,8 @@ using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Agatesql.Dialects;
 using Snip.Csvkit.Agatesql.Schema;
 using Snip.Csvkit.Agatesql.Tables;
-using Snip.Csvkit.Sql;
 using Snip.Csvkit.Sql.Ast;
+using Snip.Csvkit.Sql.Errors;
 using Snip.Csvkit.Sql.Session;
 
 namespace Snip.Csvkit.Agatesql.Loading;
@@ -23,10 +23,13 @@ public static class AgateSqlTableLoader
     /// <param name="session">The session.</param>
     /// <param name="tableOptions">The SQL table's name and shape; <see cref="AgateSqlTableOptions.Dialect"/> is ignored.</param>
     /// <param name="loadOptions">Whether to drop, create and insert, and how.</param>
-    /// <exception cref="SqlException">SQLite's error, such as <c>table t already exists</c>, without the text SQLAlchemy adds around it.</exception>
+    /// <exception cref="SqlStatementException">
+    /// SQLite's error, such as <c>table t already exists</c>, or <c>OverflowError</c> or <c>ValueError</c> for a value
+    /// SQLAlchemy cannot convert, with SQLAlchemy's type name and text.
+    /// </exception>
     /// <exception cref="PythonException">
-    /// What <see cref="AgateSqlTable.Make"/> or the DDL compiler raises, <c>ZeroDivisionError</c> for a chunk size of
-    /// zero, or <c>OverflowError</c> or <c>ValueError</c> for a value SQLAlchemy cannot convert.
+    /// What <see cref="AgateSqlTable.Make"/> or the DDL compiler raises, or <c>ZeroDivisionError</c> for a chunk size
+    /// of zero.
     /// </exception>
     public static void Load(AgateTable table, SqlSession session, AgateSqlTableOptions tableOptions, AgateSqlLoadOptions loadOptions)
     {
@@ -61,12 +64,12 @@ public static class AgateSqlTableLoader
     {
         if (options.Overwrite && HasTable(session, table))
         {
-            session.Execute("\nDROP TABLE " + dialect.Preparer.FormatTable(table));
+            AgateSqlDriver.Execute(session, "\nDROP TABLE " + dialect.Preparer.FormatTable(table));
         }
 
         if (!options.CreateIfNotExists || !HasTable(session, table))
         {
-            session.Execute(dialect.CompileCreateTable(table));
+            AgateSqlDriver.Execute(session, dialect.CompileCreateTable(table));
         }
     }
 

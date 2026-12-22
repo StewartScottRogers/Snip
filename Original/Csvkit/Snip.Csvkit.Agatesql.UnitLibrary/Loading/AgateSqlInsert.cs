@@ -1,7 +1,8 @@
+using Snip.Csvkit.Agate.Csv;
 using Snip.Csvkit.Agatesql.Compiling;
 using Snip.Csvkit.Agatesql.Schema;
-using Snip.Csvkit.Sql;
 using Snip.Csvkit.Sql.Ast.Statements;
+using Snip.Csvkit.Sql.Errors;
 using Snip.Csvkit.Sql.Parsing.Select;
 using Snip.Csvkit.Sql.Parsing.Statements;
 using Snip.Csvkit.Sql.Session;
@@ -25,19 +26,45 @@ internal sealed class AgateSqlInsert(SqlIdentifierPreparer preparer, SqlTable ta
     /// </summary>
     /// <param name="session">The session.</param>
     /// <param name="rows">The batch.</param>
-    /// <exception cref="SqlException">SQLite's error, a prefix's syntax error included.</exception>
+    /// <exception cref="SqlStatementException">
+    /// SQLite's error, a prefix's syntax error included, or a <c>StatementError</c> for a value that cannot be converted.
+    /// </exception>
     internal void Execute(SqlSession session, IReadOnlyList<IReadOnlyList<object?>> rows)
     {
         if (rows.Count == 0)
         {
-            session.Execute(InsertInto() + " DEFAULT VALUES");
+            AgateSqlDriver.Execute(session, InsertInto() + " DEFAULT VALUES");
             return;
         }
 
         string sql = InsertValues();
-        SqlValue[][] values = [.. rows.Select(row => row.Select(AgateSqlValueBinder.Bind).ToArray())];
-        SqlInsertStatement statement = Parse(sql);
-        session.InsertRows(statement.Table, statement.Columns, values, statement.OrConflict);
+        SqlValue[][] values = Convert(sql, rows);
+        AgateSqlDriver.Run(
+            sql,
+            () => SqlStatementParameters.OfRows([.. rows.Select(row => row.Select(AgateSqlValueRepr.OfBound).ToArray())]),
+            () =>
+            {
+                SqlInsertStatement statement = Parse(sql);
+                session.InsertRows(statement.Table, statement.Columns, values, statement.OrConflict);
+            });
+    }
+
+    /// <summary>
+    /// Converts every value. SQLAlchemy wraps what a bind processor raises too (<c>engine/base.py</c>,
+    /// <c>_execute_context</c>), and shows the rows as agate-sql gave them.
+    /// </summary>
+    private SqlValue[][] Convert(string sql, IReadOnlyList<IReadOnlyList<object?>> rows)
+    {
+        try
+        {
+            return [.. rows.Select(row => row.Select(AgateSqlValueBinder.Bind).ToArray())];
+        }
+        catch (PythonException error)
+        {
+            string[] names = [.. table.Columns.Select(column => column.Name)];
+            SqlStatementParameters parameters = SqlStatementParameters.OfUnconvertedRows([.. rows.Select(row => AgateSqlValueRepr.OfRow(names, row))]);
+            throw SqlStatementException.FromConversion(error, error.TypeName, sql, parameters);
+        }
     }
 
     /// <summary><c>INSERT</c>, each prefix (<c>_generate_prefixes</c>, lines 5587-5595), <c>INTO</c> and the table.</summary>

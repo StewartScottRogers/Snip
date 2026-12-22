@@ -1,10 +1,9 @@
 using System.Globalization;
-using Snip.Csvkit.Agate.Csv;
 using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Agate.Types.Inference;
 using Snip.Csvkit.Agate.Types.Values;
 using Snip.Csvkit.Agatesql.Tables;
-using Snip.Csvkit.Sql;
+using Snip.Csvkit.Sql.Errors;
 using Snip.Csvkit.Sql.Session;
 using Snip.Csvkit.Sql.Storage;
 
@@ -88,9 +87,13 @@ public sealed class AgateSqlTableLoaderTests
     {
         SqlSession session = Loaded("old");
 
-        SqlException error = Assert.ThrowsExactly<SqlException>(() => AgateSqlTableLoader.Load(Texts("new"), session, new AgateSqlTableOptions("t"), Defaults));
+        SqlStatementException error = Assert.ThrowsExactly<SqlStatementException>(() => AgateSqlTableLoader.Load(Texts("new"), session, new AgateSqlTableOptions("t"), Defaults));
 
-        Assert.AreEqual("table t already exists", error.Message);
+        Assert.AreEqual("OperationalError", error.TypeName);
+        Assert.AreEqual(
+            "(sqlite3.OperationalError) table t already exists\n[SQL: \nCREATE TABLE t (\n\ta VARCHAR NOT NULL\n)\n\n]\n(Background on this error at: https://sqlalche.me/e/21/e3q8)",
+            error.Message,
+            "SQLAlchemy 2.1.10 exc.py, StatementError._sql_message.");
         CollectionAssert.AreEqual(new[] { "old" }, Query(session, "SELECT a FROM t"));
     }
 
@@ -102,10 +105,10 @@ public sealed class AgateSqlTableLoaderTests
         AgateSqlLoadOptions noCreate = Defaults with { Create = false };
 
         AgateSqlTableLoader.Load(Texts("new"), session, new AgateSqlTableOptions("t"), noCreate);
-        SqlException error = Assert.ThrowsExactly<SqlException>(() => AgateSqlTableLoader.Load(Texts("new"), session, new AgateSqlTableOptions("u"), noCreate));
+        SqlStatementException error = Assert.ThrowsExactly<SqlStatementException>(() => AgateSqlTableLoader.Load(Texts("new"), session, new AgateSqlTableOptions("u"), noCreate));
 
         CollectionAssert.AreEqual(new[] { "old", "new" }, Query(session, "SELECT a FROM t"));
-        Assert.AreEqual("no such table: u", error.Message);
+        Assert.StartsWith("(sqlite3.OperationalError) no such table: u\n[SQL: INSERT ", error.Message);
     }
 
     /// <summary><c>--create-if-not-exists</c> (line 288, <c>checkfirst</c>) creates a missing table and keeps an existing one, its rows included.</summary>
@@ -149,7 +152,7 @@ public sealed class AgateSqlTableLoaderTests
         AgateSqlTableLoader.Load(Texts("1"), session, main, ifNotExists);
         AgateSqlTableLoader.Load(Texts("2"), session, main, ifNotExists);
         AgateSqlTableLoader.Load(Texts("3"), session, temp, ifNotExists);
-        SqlException error = Assert.ThrowsExactly<SqlException>(() => AgateSqlTableLoader.Load(Texts("4"), session, temp, ifNotExists));
+        SqlStatementException error = Assert.ThrowsExactly<SqlStatementException>(() => AgateSqlTableLoader.Load(Texts("4"), session, temp, ifNotExists));
 
         CollectionAssert.AreEqual(new[] { "1", "2" }, Query(session, "SELECT a FROM main.t"));
         CollectionAssert.AreEqual(new[] { "3" }, Query(session, "SELECT a FROM temp.t"));
@@ -164,10 +167,10 @@ public sealed class AgateSqlTableLoaderTests
         SqlSession session = NewSession();
 
         AgateSqlTableLoader.Load(Texts("x", "x", "y"), session, unique, Defaults with { Prefixes = ["OR IGNORE"] });
-        SqlException error = Assert.ThrowsExactly<SqlException>(() => AgateSqlTableLoader.Load(Texts("x"), session, unique, Defaults with { Create = false }));
+        SqlStatementException error = Assert.ThrowsExactly<SqlStatementException>(() => AgateSqlTableLoader.Load(Texts("x"), session, unique, Defaults with { Create = false }));
 
         CollectionAssert.AreEqual(new[] { "x", "y" }, Query(session, "SELECT a FROM t"));
-        Assert.AreEqual("UNIQUE constraint failed: t.a", error.Message);
+        Assert.StartsWith("(sqlite3.IntegrityError) UNIQUE constraint failed: t.a\n[SQL: INSERT ", error.Message);
     }
 
     /// <summary>Several prefixes are joined by a space (SQLAlchemy 2.1.10 <c>sql/compiler.py</c> lines 5587-5595), and SQLite reads them: a wrong one is its syntax error.</summary>
@@ -178,10 +181,10 @@ public sealed class AgateSqlTableLoaderTests
         SqlSession session = NewSession();
 
         AgateSqlTableLoader.Load(Texts("x", "x"), session, unique, Defaults with { Prefixes = ["OR", "REPLACE"] });
-        SqlException error = Assert.ThrowsExactly<SqlException>(() => AgateSqlTableLoader.Load(Texts("z"), session, unique, Defaults with { Create = false, Prefixes = ["IGNORE"] }));
+        SqlStatementException error = Assert.ThrowsExactly<SqlStatementException>(() => AgateSqlTableLoader.Load(Texts("z"), session, unique, Defaults with { Create = false, Prefixes = ["IGNORE"] }));
 
         CollectionAssert.AreEqual(new[] { "x" }, Query(session, "SELECT a FROM t"));
-        Assert.AreEqual("near \"IGNORE\": syntax error", error.Message);
+        Assert.StartsWith("(sqlite3.OperationalError) near \"IGNORE\": syntax error\n[SQL: INSERT ", error.Message);
     }
 
     /// <summary>
@@ -196,8 +199,8 @@ public sealed class AgateSqlTableLoaderTests
         SqlSession chunked = NewSession();
         SqlSession whole = NewSession();
 
-        Assert.ThrowsExactly<PythonException>(() => AgateSqlTableLoader.Load(table, chunked, new AgateSqlTableOptions("t"), Defaults with { ChunkSize = 2 }));
-        Assert.ThrowsExactly<PythonException>(() => AgateSqlTableLoader.Load(table, whole, new AgateSqlTableOptions("t"), Defaults));
+        Assert.ThrowsExactly<SqlStatementException>(() => AgateSqlTableLoader.Load(table, chunked, new AgateSqlTableOptions("t"), Defaults with { ChunkSize = 2 }));
+        Assert.ThrowsExactly<SqlStatementException>(() => AgateSqlTableLoader.Load(table, whole, new AgateSqlTableOptions("t"), Defaults));
 
         CollectionAssert.AreEqual(new[] { "1970-01-01 00:00:00.000000", "1970-01-02 00:00:00.000000" }, Query(chunked, "SELECT d FROM t"));
         Assert.IsEmpty(Query(whole, "SELECT d FROM t"));
@@ -242,9 +245,42 @@ public sealed class AgateSqlTableLoaderTests
     {
         AgateTable table = AgateTables.Create(["n"], [new AgateNumber()], [AgateTables.Number("NaN")]);
 
-        SqlException error = Assert.ThrowsExactly<SqlException>(() => AgateSqlTableLoader.Load(table, NewSession(), new AgateSqlTableOptions("t"), Defaults));
+        SqlStatementException error = Assert.ThrowsExactly<SqlStatementException>(() => AgateSqlTableLoader.Load(table, NewSession(), new AgateSqlTableOptions("t"), Defaults));
 
-        Assert.AreEqual("NOT NULL constraint failed: t.n", error.Message);
+        Assert.AreEqual(
+            "(sqlite3.IntegrityError) NOT NULL constraint failed: t.n\n[SQL: INSERT INTO t (n) VALUES (?)]\n[parameters: (nan,)]\n(Background on this error at: https://sqlalche.me/e/21/gkpj)",
+            error.Message);
+    }
+
+    /// <summary>A batch of several rows is an <c>executemany</c>, whose error shows every row as bound (SQLAlchemy 2.1.10 <c>sql/util.py</c>, <c>_repr_multi</c>).</summary>
+    [TestMethod]
+    public void Load_UniqueFailureInABatch_ShowsTheBatchsRows()
+    {
+        AgateSqlTableOptions unique = new("t") { UniqueConstraint = ["a"] };
+
+        SqlStatementException error = Assert.ThrowsExactly<SqlStatementException>(() => AgateSqlTableLoader.Load(Texts("x", "it's", "x", "y"), NewSession(), unique, Defaults with { ChunkSize = 3 }));
+
+        Assert.AreEqual("IntegrityError", error.TypeName);
+        Assert.AreEqual(
+            "(sqlite3.IntegrityError) UNIQUE constraint failed: t.a\n[SQL: INSERT INTO t (a) VALUES (?)]\n[parameters: [('x',), (\"it's\",), ('x',)]]\n(Background on this error at: https://sqlalche.me/e/21/gkpj)",
+            error.Message);
+    }
+
+    /// <summary>
+    /// A value the bind processor cannot convert is a <c>StatementError</c> with the rows as agate-sql gave them and no
+    /// link (SQLAlchemy 2.1.10 <c>engine/base.py</c> lines 1842-1845, <c>exc.py</c> <c>DBAPIError.instance</c>).
+    /// </summary>
+    [TestMethod]
+    public void Load_TimeDeltaOutOfRange_IsAStatementErrorWithTheUnconvertedRows()
+    {
+        AgateTable table = AgateTables.Create(["d"], [new AgateTimeDelta()], [Days(1)], [Days(2932897)]);
+
+        SqlStatementException error = Assert.ThrowsExactly<SqlStatementException>(() => AgateSqlTableLoader.Load(table, NewSession(), new AgateSqlTableOptions("t"), Defaults));
+
+        Assert.AreEqual("StatementError", error.TypeName);
+        Assert.AreEqual(
+            "(builtins.OverflowError) date value out of range\n[SQL: INSERT INTO t (d) VALUES (?)]\n[parameters: [{'d': datetime.timedelta(days=1)}, {'d': datetime.timedelta(days=2932897)}]]",
+            error.Message);
     }
 
     private static SqlSession NewSession() => new(TimeProvider.System);
