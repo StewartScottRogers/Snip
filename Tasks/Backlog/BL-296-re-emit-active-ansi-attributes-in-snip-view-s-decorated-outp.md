@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Bat/Snip.Bat.UnitLibrary/DecoratedBatPrinter.cs, Original/Bat/Snip.Bat.UnitTests, Original/Bat/Snip.Bat.Paging.UnitLibrary/Content, Original/Bat/Snip.Bat.Paging.UnitTests/Content]
+touches: [Original/Bat/Snip.Bat.UnitLibrary/DecoratedBatPrinter.cs, Original/Bat/Snip.Bat.UnitLibrary/LinePainter.cs, Original/Bat/Snip.Bat.UnitTests, Original/Bat/Snip.Bat.Paging.UnitLibrary/Content, Original/Bat/Snip.Bat.Paging.UnitTests/Content]
 requirement: none
 created: 2026-12-18
 completed:
@@ -26,6 +26,8 @@ Measured in BL-111: printf '\e[31mred\e[0m\n' | bat --decorations=always --color
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Bat.UnitLibrary passes every gate.
 
 ## Notes
+
+- BL-292 moved escape sequences into LinePainter.cs. In colour bat writes \e[31m, then \e[38;2;248;248;242m\e[31mred\e[0m\e[0m (measured).
 
 ## Log
 
