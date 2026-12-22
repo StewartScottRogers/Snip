@@ -37,6 +37,8 @@ BL-428 added the action (`sigstop`) and its service, `IFzfSuspension` in Snip.Fz
 
 Found by BL-428.
 
+From BL-381: `FzfFinderSession.LendTerminalAsync` pauses and resumes the screen as the context above describes (`FzfFinderScreen.PauseAsync`, `ResumeAsync`). It does not leave the zoom or clear the screen first.
+
 ## Log
 
 - 2026-12-21: Created.

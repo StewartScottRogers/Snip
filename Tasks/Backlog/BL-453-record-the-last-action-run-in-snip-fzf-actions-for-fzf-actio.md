@@ -22,12 +22,12 @@ Found by BL-374. Nothing records the last action yet: both properties are only r
 
 ## Acceptance criteria
 
-- [ ] Tests in `FzfActionDispatcherTests` pin the last action before any ran, within a list, after an action that is not recorded, and after an unbound character typed itself through `put`.
-- [ ] `dotnet build Snip.Fzf.Actions.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Actions.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Actions.UnitLibrary` passes every gate.
+- [x] Tests in `FzfActionDispatcherTests` pin the last action before any ran, within a list, after an action that is not recorded, and after an unbound character typed itself through `put`.
+- [x] `dotnet build Snip.Fzf.Actions.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Actions.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Actions.UnitLibrary` passes every gate.
 
 ## Notes
 
-None.
+Done by BL-381 in ee535ac7 (`FzfActionDispatcher.LastActionName`), which needed it. The names come from fzf's source; `start`, `char`, `down` after `toggle-down` and `position` after `pos` were measured (WSL, 2026-12-21).
 
 ## Log
 

@@ -37,6 +37,8 @@ BL-382 keeps the run-time settings in `FzfRunTimeSettings` (`IFzfSettingsService
 
 Found by BL-382.
 
+From BL-381: `FzfFinderChildEnvironment` already reads `Nth`, `WithNth` and `PreviewLabel` from `IFzfSettingsService`, which the session provides by default, and `PreviewLabel` starts as `--preview-label`. The measurements, the preview's border and the deletions remain.
+
 ## Log
 
 - 2026-12-22: Created.

@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-378, BL-374, BL-357, BL-361]
-touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Execution, Original/Fzf/Snip.Fzf.Finder.UnitTests/Execution, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Settings/FzfRunTimeSettings.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Keymap, Original/Fzf/Snip.Fzf.Actions.UnitTests/Keymap, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Filter.UnitLibrary/FzfAnsiCodes.cs, Original/Fzf/Snip.Fzf.Render.UnitLibrary/Layout, Original/Fzf/Snip.Fzf.Render.UnitTests/Layout, Original/Fzf/Snip.Fzf.Process.UnitLibrary/Running, Original/Fzf/Snip.Fzf.Process.UnitTests/Running, Original/Fzf/Snip.Fzf.Process.UnitLibrary/CLAUDE.md]
+touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Execution, Original/Fzf/Snip.Fzf.Finder.UnitTests/Execution, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Settings/FzfRunTimeSettings.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Keymap, Original/Fzf/Snip.Fzf.Actions.UnitTests/Keymap, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Filter.UnitLibrary/FzfAnsiCodes.cs, Original/Fzf/Snip.Fzf.Render.UnitLibrary/Layout, Original/Fzf/Snip.Fzf.Render.UnitTests/Layout, Original/Fzf/Snip.Fzf.Process.UnitLibrary/Running, Original/Fzf/Snip.Fzf.Process.UnitTests/Running, Original/Fzf/Snip.Fzf.Process.UnitLibrary/CLAUDE.md, Documentation/Planning/Decisions/ADR-0177-a-command-of-fzf-s-finder-gets-the-terminal-by-name-and-become-runs-it-as-a-child.md]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-22
 ---
 # BL-381 — Run fzf's execute, become and reload in Snip.Fzf.Finder: suspend the screen, run, resume
 
@@ -22,8 +22,8 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Acceptance criteria
 
-- [ ] Tests in `Snip.Fzf.Finder.UnitTests/Execution` pin the bytes written to the scripted terminal around an `execute` (leave, restore, resume), `execute-silent` leaving the screen untouched, `become` with exit codes 0, 3, 126 and 127, and `reload` keeping the cursor on the same item when it still exists.
-- [ ] `dotnet build Snip.Fzf.Finder.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Finder.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Finder.UnitLibrary` passes every gate.
+- [x] Tests in `Snip.Fzf.Finder.UnitTests/Execution` pin the bytes written to the scripted terminal around an `execute` (leave, restore, resume), `execute-silent` leaving the screen untouched, `become` with exit codes 0, 3, 126 and 127, and `reload` keeping the cursor on the same item when it still exists.
+- [x] `dotnet build Snip.Fzf.Finder.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Finder.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Finder.UnitLibrary` passes every gate.
 
 ## Notes
 
@@ -39,3 +39,4 @@ needs the loop's screen and reader; a child on the terminal needs process modes 
 
 - 2026-12-18: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: 0a91417e 62a432c8.
+- 2026-12-22: Doing -> Done. execute, execute-silent, become, reload and reload-sync run through the finder; every gate passes

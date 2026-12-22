@@ -33,6 +33,8 @@ BCL survey: `Console.IsInputRedirected`/`IsOutputRedirected` behind an injected 
 
 From BL-379: `FzfFinder.RunAsync` throws `FzfHistoryException` before it takes the terminal when the `--history` file cannot be used: print its message and a line feed on standard error and exit 2.
 
+From BL-381: fzf takes a `start:reload(...)` or `start:reload-sync(...)` out of the bindings before it starts and reads that command in place of the first source (`extractReloadOnStart`, `src/options.go`); the last one counts. The finder runs it as an ordinary reload after the first source has started, so choose it as the source here. `FzfFinderRequest.ErrorOutput` is standard error for `become`.
+
 ## Log
 
 - 2026-12-18: Created.
