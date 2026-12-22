@@ -269,9 +269,8 @@ public sealed class JqDifferentialTests
     public async Task CoreBuiltins_MatchesJq(string program) =>
         await AssertMatchesJqAsync("[1,2,3]", "-c", program);
 
-    // jq keeps a literal's digits under negation and reads the program literal -0 as +0; snip makes a double (BL-309, BL-395).
+    // jq keeps a literal's digits under negation and reads the program literal -0 as +0.
     [TestMethod]
-    [Ignore("snip json differs from jq: negating a number literal, and the literal -0 (BL-309, BL-395)")]
     public async Task NegatedNumberLiterals_KeepTheirDigits_MatchesJq() =>
         await AssertMatchesJqAsync("[1, 1.0, 1.10, 100000000000000000001, 1e1000]", "-c", "., map(-.), [-0, -1.10, -1e1000]");
 

@@ -8,7 +8,7 @@ depends-on: [BL-222, BL-309]
 touches: [Conformance/Jq/Snip.Conformance.Jq.IntegrationTests/JqDifferentialTests.cs]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-21
 ---
 # BL-395 — Run the negated-number-literal differential case once BL-309 lands
 
@@ -22,12 +22,15 @@ Found by BL-222: with input `[1, 1.0, 1.10, 100000000000000000001, 1e1000]`, `jq
 
 ## Acceptance criteria
 
-- [ ] `NegatedNumberLiterals_KeepTheirDigits_MatchesJq` in Conformance/Jq/Snip.Conformance.Jq.IntegrationTests has no `[Ignore]` and passes against jq-1.8.2.
-- [ ] dotnet build is clean and the fast tests are green.
+- [x] `NegatedNumberLiterals_KeepTheirDigits_MatchesJq` in Conformance/Jq/Snip.Conformance.Jq.IntegrationTests has no `[Ignore]` and passes against jq-1.8.2.
+- [x] dotnet build is clean and the fast tests are green.
 
 ## Notes
+
+- On Windows against jq-1.8.2 the case passes, and so does the whole project (233 passed, 2 other cases still ignored). No byte differs, so no task was filed.
 
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: 729c42fc afa6a2f6.
+- 2026-12-21: Doing -> Done. the negated-number-literal differential case runs and matches jq-1.8.2
