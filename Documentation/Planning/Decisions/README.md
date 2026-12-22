@@ -199,6 +199,7 @@ as one line.
 | [0188](ADR-0188-snip-disk-keeps-gdu-s-web-ui-profiling-and-self-update-refused.md) | snip disk keeps gdu's web UI, profiling and self-update refused | Accepted | 2026-12-22 |
 | [0189](ADR-0189-miller-box-and-fixed-width-input-reuse-the-pprint-table-code.md) | Miller's box format and fixed-width PPRINT input reuse the PPRINT table code, and columns are shared between inputs | Accepted | 2026-12-22 |
 | [0189](ADR-0189-the-csvkit-and-duff-differential-tests-run-in-a-linux-container.md) | The csvkit and duff differential tests run in a Linux container | Accepted | 2026-12-22 |
+| [0192](ADR-0192-snip-ends-a-command-when-the-reader-of-its-output-has-gone.md) | snip ends a command when the reader of its output has gone | Accepted | 2026-12-22 |
 | [0191](ADR-0191-snip-standardstreams-has-a-standard-output-stream-that-reports-a-gone-reader.md) | Snip.StandardStreams has a standard output stream that reports a gone reader | Accepted | 2026-12-22 |
 | [0190](ADR-0190-snip-view-colours-through-a-line-of-segments-and-leaves-unlicensed-syntaxes-plain.md) | snip view colours through a line of segments and leaves unlicensed syntaxes plain | Accepted | 2026-12-22 |
 | [0195](ADR-0195-the-csvkit-and-duff-differential-tests-run-in-a-linux-container.md) | The csvkit and duff differential tests run in a Linux container | Accepted | 2026-12-22 |

@@ -29,8 +29,8 @@ were built before anything used them together. Behaviour was measured on the pin
 ## Consequences
 
 - A very large file or endless standard input prints nothing until its search ends, and its matches are held in memory.
-- When the reader of a pipe has gone, .NET's console stream reports no error on Windows, so the search runs on to its end
-  and can exit 0 where rg stops and exits 1.
+- When the reader of a pipe has gone, the search stops and exits as rg does: 1 on one thread, unless a file was printed whole
+  before, and 0 on several threads once a file has matched (ADR-0192, BL-492).
 - `--json` always gives `binary_offset` as null, and `--stats` counts bytes differently in some files with a NUL byte or
   in UTF-16, until the printer and searcher parts tell more.
 
