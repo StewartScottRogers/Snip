@@ -37,3 +37,4 @@ From BL-374: implement `IFzfPreviewScreen` and `IFzfPreviewCommands`, make one `
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 1487074a 62a432c8.
