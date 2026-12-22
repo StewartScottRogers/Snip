@@ -1,0 +1,23 @@
+# Snip.TerminalDevices.UnitLibrary
+
+The process's controlling terminal as a device of bytes: raw mode, size, reading with a timeout, writing. Shared by the
+interactive ports (`snip fuzzy`'s finder and `snip disk`'s terminal UI), which may not reference each other (ADR-0004,
+ADR-0196).
+
+Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+
+## Rules
+
+- References only the BCL. What a program makes of the bytes - keys, frames, colours - stays in that program's port.
+- `SystemTerminalDevice.Open` gives the real `ITerminalDevice`: `/dev/tty` on Unix (`UnixTerminalDevice` over `IStty` and
+  `ITtyStream`), `CONIN$` and `CONOUT$` on Windows (`WindowsTerminalDevice` over `IWindowsConsole`), so it works
+  whatever the standard streams are. Input is VT bytes on both; Ctrl+C arrives as byte 3 (ADR-0169).
+- `ProcessExitWatch` calls back before the process ends, so a program can restore the terminal.
+- `TerminalCellWidth`: 2 columns for East Asian wide characters and emoji, 1 for the rest.
+- Only the operating system call sites are excluded from coverage; the devices are tested with fakes.
+- Both ports build against this: change an existing member only as its own task.
+
+## Licence
+
+`SttyArguments`, `ConsoleInputModes`, `ConsoleOutputModes` and `DefaultTerminalSize` follow `src/tui` of fzf 0.76.0, which
+is MIT, `Copyright (c) 2013-2026 Junegunn Choi` (ADR-0003; `Documentation/Product/Upstreams/Fzf.md`).

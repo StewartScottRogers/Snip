@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Snip.Fzf.Terminal.Input;
 using Snip.Fzf.Terminal.Model;
+using Snip.TerminalDevices;
 
 namespace Snip.Fzf.Terminal.Platform;
 
@@ -36,7 +37,7 @@ public sealed class ControllingTerminal : IFzfTerminal, IDisposable
         this.device = device;
         ColourDepth = colourDepth;
         decoder = new FzfInputDecoder(timeProvider, FzfInputDecoder.EscapeDelayFrom(readEnvironmentVariable("ESCDELAY")));
-        Size = device.ReadSize() ?? DefaultTerminalSize.From(readEnvironmentVariable);
+        Size = ToTerminalSize(device.ReadSize() ?? DefaultTerminalSize.From(readEnvironmentVariable));
         sizeWatch = device.WatchSize(CheckSize);
         exitWatch = watchExit(RestoreMode, LeavesInterruptToCommand);
     }
@@ -147,6 +148,8 @@ public sealed class ControllingTerminal : IFzfTerminal, IDisposable
         }
     }
 
+    private static TerminalSize ToTerminalSize(TerminalDeviceSize size) => new(size.Columns, size.Rows);
+
     private void SetRawMode()
     {
         lock (modeGate)
@@ -200,7 +203,7 @@ public sealed class ControllingTerminal : IFzfTerminal, IDisposable
     {
         lock (sizeGate)
         {
-            if (!isClosed && device.ReadSize() is TerminalSize size && size != Size)
+            if (!isClosed && device.ReadSize() is TerminalDeviceSize reported && ToTerminalSize(reported) is TerminalSize size && size != Size)
             {
                 Size = size;
                 events.Enqueue(new FzfResizeEvent(size));

@@ -305,6 +305,10 @@
     <Project Path="Shared/StandardStreams/Snip.StandardStreams.UnitLibrary/Snip.StandardStreams.UnitLibrary.csproj" />
     <Project Path="Shared/StandardStreams/Snip.StandardStreams.UnitTests/Snip.StandardStreams.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Shared/TerminalDevices/">
+    <Project Path="Shared/TerminalDevices/Snip.TerminalDevices.UnitLibrary/Snip.TerminalDevices.UnitLibrary.csproj" />
+    <Project Path="Shared/TerminalDevices/Snip.TerminalDevices.UnitTests/Snip.TerminalDevices.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Shared/Walk/">
     <Project Path="Shared/Walk/Snip.Walk.IntegrationTests/Snip.Walk.IntegrationTests.csproj" />
     <Project Path="Shared/Walk/Snip.Walk.UnitLibrary/Snip.Walk.UnitLibrary.csproj" />

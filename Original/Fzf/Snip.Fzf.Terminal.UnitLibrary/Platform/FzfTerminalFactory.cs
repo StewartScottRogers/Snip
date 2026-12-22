@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
-using Snip.Fzf.Terminal.Platform.Unix;
-using Snip.Fzf.Terminal.Platform.Windows;
+using Snip.Fzf.Terminal.Model;
+using Snip.TerminalDevices;
 
 namespace Snip.Fzf.Terminal.Platform;
 
@@ -15,15 +15,11 @@ public static class FzfTerminalFactory
     /// </summary>
     /// <returns><see cref="FzfTerminalOpened"/>, or <see cref="FzfTerminalUnavailable"/> when there is no terminal to open.</returns>
     public static FzfTerminalOpening Open() =>
-        ControllingTerminal.Open(OpenDevice, ProcessExitWatch.Start, ColourDepth, Environment.GetEnvironmentVariable, TimeProvider.System);
-
-    private static ITerminalDevice OpenDevice() => OperatingSystem.IsWindows()
-        ? new WindowsTerminalDevice(new Kernel32Console(), TimeProvider.System)
-        : new UnixTerminalDevice(new ShellStty(), () => new DevTty(), WindowSizeSignal.Watch);
+        ControllingTerminal.Open(SystemTerminalDevice.Open, ProcessExitWatch.Start, ColourDepth, Environment.GetEnvironmentVariable, TimeProvider.System);
 
     /// <summary>Finds how many colours the terminal shows, from the environment and, off Windows, <c>tput</c>, without opening it.</summary>
     /// <returns>The colour depth.</returns>
-    public static Model.TerminalColourDepth ColourDepth() => OperatingSystem.IsWindows()
+    public static TerminalColourDepth ColourDepth() => OperatingSystem.IsWindows()
         ? TerminalColourSupport.OnWindows(Environment.GetEnvironmentVariable)
-        : TerminalColourSupport.OnUnix(Environment.GetEnvironmentVariable, UnixCommand.TputColours);
+        : TerminalColourSupport.OnUnix(Environment.GetEnvironmentVariable, SystemTerminalDevice.TputColours);
 }

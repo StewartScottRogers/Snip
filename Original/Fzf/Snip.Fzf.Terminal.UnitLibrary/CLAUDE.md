@@ -7,7 +7,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Rules
 
-- References only the BCL and `Snip.StandardStreams`: no other Snip project, not even `Snip.Fzf.Options`. Code that maps
+- References only the BCL, `Snip.StandardStreams` and `Snip.TerminalDevices`: no other Snip project, not even `Snip.Fzf.Options`. Code that maps
   fzf's key names to `FzfKey` lives above this library (the keymap), not here.
 - fzf is MIT (ADR-0003): `src/tui/` at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour.
 - Folders, one per task so lanes work side by side: `Model/` (the seam and data model, BL-394), `Screen/`
@@ -15,8 +15,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   `Platform/` (BL-353) too.
 - `Model/` is the stable base every other part builds on. Add to it; change an existing member only as
   its own task.
-- The only code that touches the console is the real Unix and Windows terminals, behind
-  `[ExcludeFromCodeCoverage]` with a justification. Everything else is held to the full gates.
+- The real Unix and Windows terminals are `Snip.TerminalDevices` (ADR-0196); only what connects them is
+  `[ExcludeFromCodeCoverage]`, with a justification. Everything else is held to the full gates.
 
 ## Model
 
@@ -48,8 +48,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `SgrParser` applies SGR parameters to a `CellStyle` and splits text with SGR codes into `StyledRun`s (what
   `--ansi` items and preview text need). Unknown codes are ignored; a malformed `38` or `48` ends the parameters, as
   xterm does.
-- `TerminalCellWidth`: 2 columns for East Asian wide and emoji, 1 for the rest; ambiguous-width characters (`▌`,
-  `─`) are narrow, as fzf and xterm-256color count them.
+- A character is as wide as `Snip.TerminalDevices`' `TerminalCellWidth` says.
 
 ## Output
 
@@ -96,8 +95,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 ## Platform
 
 - `FzfTerminalFactory.Open` gives `FzfTerminalOpened` (raw mode on; dispose it) or `FzfTerminalUnavailable`
-  (ADR-0169). `ControllingTerminal` holds every rule over an `ITerminalDevice`: Unix over `IStty` and `ITtyStream`,
-  Windows over `IWindowsConsole`. Only the OS call sites are excluded from coverage.
+  (ADR-0169). `ControllingTerminal` holds every rule over an `ITerminalDevice` of `Snip.TerminalDevices`.
 - To run a command on the terminal: end the pending read, dispose the `EnterRawMode` scope, run, enter again.
 - Off Windows a write to any `Console` stream makes .NET send `ESC[?1h ESC=`: open standard output and error with
   `FzfStandardStreams`, a thin name for `Snip.StandardStreams` (ADR-0180, ADR-0185).

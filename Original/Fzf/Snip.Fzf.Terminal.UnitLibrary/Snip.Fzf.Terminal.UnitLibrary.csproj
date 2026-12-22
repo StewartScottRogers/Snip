@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\StandardStreams\Snip.StandardStreams.UnitLibrary\Snip.StandardStreams.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\TerminalDevices\Snip.TerminalDevices.UnitLibrary\Snip.TerminalDevices.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>
