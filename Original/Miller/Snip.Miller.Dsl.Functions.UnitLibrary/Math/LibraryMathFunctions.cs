@@ -1,4 +1,5 @@
 using Snip.Miller.Dsl.Functions.ArithmeticFunctions;
+using Snip.Miller.Dsl.Functions.MathFunctions.GoTrigonometry;
 
 namespace Snip.Miller.Dsl.Functions.MathFunctions;
 
@@ -16,12 +17,12 @@ internal static class LibraryMathFunctions
         ("acos", GoArcTangent.Acos),
         ("acosh", GoAcosh.Acosh),
         ("asin", GoArcTangent.Asin),
-        ("asinh", Math.Asinh),
+        ("asinh", GoAsinh.Asinh),
         ("atan", GoArcTangent.Atan),
         ("atanh", GoAtanh.Atanh),
         ("cbrt", GoCbrt.Cbrt),
-        ("cos", Math.Cos),
-        ("cosh", Math.Cosh),
+        ("cos", GoSineCosine.Cos),
+        ("cosh", GoHyperbolic.Cosh),
         ("erf", GoErrorFunctions.Erf),
         ("erfc", GoErrorFunctions.Erfc),
         ("exp", Math.Exp),
@@ -31,11 +32,11 @@ internal static class LibraryMathFunctions
         ("log10", Log10),
         ("log1p", GoLog1p.Log1p),
         ("qnorm", NormalDistribution.Qnorm),
-        ("sin", Math.Sin),
-        ("sinh", Math.Sinh),
+        ("sin", GoSineCosine.Sin),
+        ("sinh", GoHyperbolic.Sinh),
         ("sqrt", Math.Sqrt),
-        ("tan", Math.Tan),
-        ("tanh", Math.Tanh),
+        ("tan", GoTangent.Tan),
+        ("tanh", GoHyperbolic.Tanh),
     ];
 
     /// <summary>Adds every one-argument math-library function to <paramref name="registry"/>.</summary>

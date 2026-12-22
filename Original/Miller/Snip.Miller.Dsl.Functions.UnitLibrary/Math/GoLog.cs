@@ -4,7 +4,7 @@ namespace Snip.Miller.Dsl.Functions.MathFunctions;
 /// Go's <c>math.Log</c> for a positive normal x, ported from go1.24.0's <c>src/math/log.go</c> (BSD-3-Clause,
 /// from FreeBSD's <c>e_log.c</c>, Copyright (C) 1993 by Sun Microsystems, Inc.; permission to use, copy,
 /// modify and distribute this software is freely granted, provided that this notice is preserved). Only
-/// <see cref="GoAcosh"/> calls it, always with x &gt; 2; Go's special cases and subnormal x are not ported,
+/// <see cref="GoAcosh"/> and <see cref="GoTrigonometry.GoAsinh"/> call it, always with x &gt; 2; Go's special cases and subnormal x are not ported,
 /// since mlr's amd64 build answers a subnormal x through assembly that differs from <c>log.go</c>. The BCL's
 /// <c>Math.Log</c> calls the platform's C library, whose last digit can differ from Go's (it gives
 /// 1.762747174039086 where Go's acosh(3) gives 1.7627471740390859).

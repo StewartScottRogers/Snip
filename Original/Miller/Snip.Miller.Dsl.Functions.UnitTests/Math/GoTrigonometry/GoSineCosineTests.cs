@@ -1,0 +1,83 @@
+namespace Snip.Miller.Dsl.Functions.MathFunctions.GoTrigonometry;
+
+/// <summary>
+/// Go's sine and cosine in every octant, below and above the Payne-Hanek threshold (2**29). Every expected value was
+/// measured with mlr 6.24.0: <c>mlr -n put 'end{print sin(1)}'</c>, with <c>1/0</c> for infinity and <c>sqrt(-1)</c> for NaN.
+/// </summary>
+[TestClass]
+public sealed class GoSineCosineTests
+{
+    [TestMethod]
+    [DataRow("sin", "0", "float 0")]
+    [DataRow("sin", "-0.0", "float -0")]
+    [DataRow("sin", "Infinity", "float NaN")]
+    [DataRow("sin", "-Infinity", "float NaN")]
+    [DataRow("sin", "NaN", "float NaN")]
+    [DataRow("sin", "0.5", "float 0.479425538604203")]
+    [DataRow("sin", "-0.5", "float -0.479425538604203")]
+    [DataRow("sin", "1", "float 0.8414709848078965")]
+    [DataRow("sin", "-1", "float -0.8414709848078965")]
+    [DataRow("sin", "2", "float 0.9092974268256816")]
+    [DataRow("sin", "3", "float 0.1411200080598672")]
+    [DataRow("sin", "4", "float -0.7568024953079282")]
+    [DataRow("sin", "5", "float -0.9589242746631385")]
+    [DataRow("sin", "6", "float -0.27941549819892586")]
+    [DataRow("sin", "7", "float 0.6569865987187891")]
+    [DataRow("sin", "-4", "float 0.7568024953079282")]
+    [DataRow("sin", "100.7", "float 0.16823126505448824")]
+    [DataRow("sin", "1e-8", "float 0.00000001")]
+    [DataRow("sin", "536870911", "float 0.9717816115810095")]
+    [DataRow("sin", "536870912", "float 0.3265676630185634")]
+    [DataRow("sin", "-536870912", "float -0.3265676630185634")]
+    [DataRow("sin", "1000000000", "float 0.5458434494486994")]
+    [DataRow("sin", "1500000000", "float -0.7618038601331997")]
+    [DataRow("sin", "2e9", "float 0.9147104586490411")]
+    [DataRow("sin", "3e9", "float 0.9870048864743552")]
+    [DataRow("sin", "4e9", "float 0.7392870259917509")]
+    [DataRow("sin", "5e9", "float 0.2518733583799049")]
+    [DataRow("sin", "6e9", "float -0.31720410936455373")]
+    [DataRow("sin", "40000000000000000", "float 0.42148019657315344")]
+    [DataRow("sin", "1e22", "float -0.8522008497671889")]
+    [DataRow("sin", "-1e22", "float 0.8522008497671889")]
+    [DataRow("sin", "5.319372648326541e255", "float 1")]
+    [DataRow("sin", "1.7976931348623157e308", "float 0.004961954789184084")]
+    [DataRow("cos", "0", "float 1")]
+    [DataRow("cos", "-0.0", "float 1")]
+    [DataRow("cos", "Infinity", "float NaN")]
+    [DataRow("cos", "-Infinity", "float NaN")]
+    [DataRow("cos", "NaN", "float NaN")]
+    [DataRow("cos", "0.5", "float 0.8775825618903728")]
+    [DataRow("cos", "-0.5", "float 0.8775825618903728")]
+    [DataRow("cos", "1", "float 0.5403023058681398")]
+    [DataRow("cos", "-1", "float 0.5403023058681398")]
+    [DataRow("cos", "2", "float -0.4161468365471424")]
+    [DataRow("cos", "3", "float -0.9899924966004454")]
+    [DataRow("cos", "4", "float -0.6536436208636119")]
+    [DataRow("cos", "5", "float 0.2836621854632263")]
+    [DataRow("cos", "6", "float 0.9601702866503661")]
+    [DataRow("cos", "7", "float 0.7539022543433046")]
+    [DataRow("cos", "-4", "float -0.6536436208636119")]
+    [DataRow("cos", "100.7", "float 0.9857475546295646")]
+    [DataRow("cos", "1e-8", "float 1")]
+    [DataRow("cos", "536870911", "float -0.23588238466027067")]
+    [DataRow("cos", "536870912", "float -0.9451738260608966")]
+    [DataRow("cos", "-536870912", "float -0.9451738260608966")]
+    [DataRow("cos", "1000000000", "float 0.8378871813639024")]
+    [DataRow("cos", "1500000000", "float -0.6478077482449222")]
+    [DataRow("cos", "2e9", "float 0.40410985738788996")]
+    [DataRow("cos", "3e9", "float -0.16069024262768705")]
+    [DataRow("cos", "4e9", "float -0.6733904463238785")]
+    [DataRow("cos", "5e9", "float -0.9677602034277024")]
+    [DataRow("cos", "6e9", "float -0.9483572918485101")]
+    [DataRow("cos", "40000000000000000", "float -0.9068376061327937")]
+    [DataRow("cos", "1e22", "float 0.5232147853951389")]
+    [DataRow("cos", "-1e22", "float 0.5232147853951389")]
+    [DataRow("cos", "5.319372648326541e255", "float -0.0000000000000000004843547715640022")]
+    [DataRow("cos", "1.7976931348623157e308", "float -0.9999876894265599")]
+    public void Call_BranchArguments_GivesMillersAnswer(string name, string argument, string expected)
+    {
+        string actual = MathCalls.Evaluate(name, argument);
+
+        Assert.AreEqual(expected, actual);
+    }
+}

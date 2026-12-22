@@ -1,7 +1,7 @@
 namespace Snip.Miller.Dsl.Functions.MathFunctions;
 
 /// <summary>
-/// The Go math functions snip ports (acos, acosh, asin, atan, atan2, atanh, cbrt, erf, erfc, expm1, log1p, and the log acosh calls): the rows through <see cref="MathCalls"/> were
+/// The Go math functions snip ports outside <c>GoTrigonometry</c> (acos, acosh, asin, atan, atan2, atanh, cbrt, erf, erfc, expm1, log1p, and the log acosh calls): the rows through <see cref="MathCalls"/> were
 /// measured with mlr 6.24.0 to reach each branch; the special cases are Go's documented ones, which mlr's
 /// DSL cannot spell.
 /// </summary>
