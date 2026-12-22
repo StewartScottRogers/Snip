@@ -16,7 +16,7 @@ internal static class SqlBindings
         {
             throw new SqlException(string.Create(
                 CultureInfo.InvariantCulture,
-                $"Incorrect number of bindings supplied. The current statement uses {needed}, and there are {supplied} supplied."));
+                $"Incorrect number of bindings supplied. The current statement uses {needed}, and there are {supplied} supplied."), PythonSqliteErrorClass.ProgrammingError);
         }
     }
 

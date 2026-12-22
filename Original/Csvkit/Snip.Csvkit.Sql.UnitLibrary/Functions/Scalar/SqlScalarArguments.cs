@@ -47,5 +47,5 @@ internal static class SqlScalarArguments
     /// <summary>A length in bytes held to <see cref="LengthLimit"/>.</summary>
     /// <exception cref="SqlException"><c>string or blob too big</c> past the limit (observed, sqlite3 3.50.4).</exception>
     internal static int RequireLength(long length) =>
-        length > LengthLimit ? throw new SqlException("string or blob too big") : (int)Math.Max(length, 0);
+        length > LengthLimit ? throw new SqlException("string or blob too big", PythonSqliteErrorClass.DataError) : (int)Math.Max(length, 0);
 }

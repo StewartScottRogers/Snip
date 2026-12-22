@@ -33,6 +33,6 @@ internal sealed record SqlLimitClause(long Count, long Skipped)
         }
 
         SqlValue value = SqlAffinityConversion.Apply(scope.Context.Executor.Evaluator.Evaluate(expression, scope), SqlAffinity.Numeric);
-        return value.StorageClass == SqlStorageClass.Integer ? value.Integer : throw new SqlException("datatype mismatch");
+        return value.StorageClass == SqlStorageClass.Integer ? value.Integer : throw new SqlException("datatype mismatch", PythonSqliteErrorClass.IntegrityError);
     }
 }

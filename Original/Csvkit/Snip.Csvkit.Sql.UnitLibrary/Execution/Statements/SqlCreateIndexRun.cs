@@ -84,7 +84,7 @@ internal static class SqlCreateIndexRun
             SqlValue[] row = table.FindRow(rowId)!;
             if (unique.FindConflict(unique.KeyOf(rowId, row), rowId) is not null)
             {
-                throw new SqlException($"UNIQUE constraint failed: {unique.Label}");
+                throw new SqlException($"UNIQUE constraint failed: {unique.Label}", PythonSqliteErrorClass.IntegrityError);
             }
 
             unique.Add(rowId, row);

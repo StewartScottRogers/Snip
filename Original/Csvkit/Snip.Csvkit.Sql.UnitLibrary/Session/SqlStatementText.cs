@@ -64,7 +64,7 @@ internal sealed record SqlStatementText(SqlStatement? Statement, bool BeginsTran
 
         if (!isAtEnd)
         {
-            throw new SqlException("You can only execute one statement at a time.");
+            throw new SqlException("You can only execute one statement at a time.", PythonSqliteErrorClass.ProgrammingError);
         }
     }
 }
