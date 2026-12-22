@@ -104,7 +104,7 @@ internal sealed class FzfSingleLineRowPainter : IFzfListRowPainter
     }
 
     /// <summary><c>printColoredString</c>: the text in the base style, each styled stretch in its own, tabs expanded.</summary>
-    private static void WriteColoured(FzfRowWriter writer, FzfFittedText fitted, CellStyle baseStyle, int tabstop)
+    internal static void WriteColoured(FzfRowWriter writer, FzfFittedText fitted, CellStyle baseStyle, int tabstop)
     {
         Rune[] text = fitted.Runes;
         int index = 0;

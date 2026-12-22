@@ -41,6 +41,12 @@ public sealed partial class FzfSelection
         }
     }
 
+    /// <summary>
+    /// Stops waiting for the tracked item (<see cref="IsTrackBlocked"/>), leaving tracking as it is: what <c>abort</c> and
+    /// <c>cancel</c> do during the wait instead of ending the finder.
+    /// </summary>
+    public void UnblockTrack() => trackKey = null;
+
     /// <summary>Turns <c>--track</c> on or off (the <c>toggle-track</c> action); <c>track-current</c> stays as it is.</summary>
     public void ToggleTrack()
     {

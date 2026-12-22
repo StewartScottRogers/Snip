@@ -31,7 +31,7 @@ internal static class SqlForeignKeyClauseParser
     }
 
     /// <summary>
-    /// Takes <c>(name, ...)</c> of a foreign key's child or parent columns: names only, though SQLite reads a
+    /// Takes <c>(name, ...)</c> of a foreign key's child or parent columns, or of a view's: names only, though SQLite reads a
     /// <c>COLLATE</c> and a direction after each to refuse them.
     /// </summary>
     /// <param name="cursor">The cursor.</param>

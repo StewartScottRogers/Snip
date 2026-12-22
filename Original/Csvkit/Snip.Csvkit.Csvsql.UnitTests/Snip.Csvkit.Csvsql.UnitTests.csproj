@@ -9,6 +9,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Snip.Csvkit.Sqlite.UnitTests\Reading\SqliteFileBuilder.cs" Link="Execution\SqliteFileBuilder.cs" />
+    <Compile Include="..\Snip.Csvkit.Sqlite.UnitTests\Writing\MemorySqliteFileStore.cs" Link="Execution\MemorySqliteFileStore.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Snip.Csvkit.Csvsql.UnitLibrary\Snip.Csvkit.Csvsql.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Csvkit.Agate.UnitLibrary\Snip.Csvkit.Agate.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Csvkit.Agatesql.UnitLibrary\Snip.Csvkit.Agatesql.UnitLibrary.csproj" />

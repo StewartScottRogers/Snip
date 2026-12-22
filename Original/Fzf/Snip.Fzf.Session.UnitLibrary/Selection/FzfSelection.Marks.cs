@@ -15,6 +15,21 @@ public sealed partial class FzfSelection
     /// <summary>Gets the marked items in the order they were marked, which is the order fzf prints them in.</summary>
     public IReadOnlyList<FzfSessionItem> Marks => [.. marks.Values.OrderBy(mark => mark.Order).Select(mark => mark.Item)];
 
+    /// <summary>Gets how many items may be marked now: the <c>-m</c> limit, or what <see cref="ChangeMulti"/> set.</summary>
+    public int Multi => settings.Multi;
+
+    /// <summary>Changes how many items may be marked (the <c>change-multi</c> action); a different limit clears the marks.</summary>
+    /// <param name="multi">The limit: 0 turns multi-select off, <see cref="int.MaxValue"/> is no limit.</param>
+    public void ChangeMulti(int multi)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(multi);
+        if (multi != settings.Multi)
+        {
+            marks.Clear();
+            settings = settings with { Multi = multi };
+        }
+    }
+
     /// <summary>Tells whether an item is marked.</summary>
     /// <param name="itemIndex">The item's index among every record read.</param>
     /// <returns><see langword="true"/> when it is marked.</returns>
@@ -66,7 +81,7 @@ public sealed partial class FzfSelection
             return false;
         }
 
-        foreach (FzfMatchedItem entry in Results.Items)
+        foreach (FzfMatchedItem entry in Matches.Items)
         {
             if (!Select(entry.Item))
             {
@@ -86,7 +101,7 @@ public sealed partial class FzfSelection
             return false;
         }
 
-        foreach (FzfMatchedItem entry in Results.Items)
+        foreach (FzfMatchedItem entry in Matches.Items)
         {
             marks.Remove(entry.Index);
         }
@@ -103,7 +118,7 @@ public sealed partial class FzfSelection
             return false;
         }
 
-        List<FzfMatchedItem> unmarked = [.. Results.Items.Where(entry => !marks.Remove(entry.Index))];
+        List<FzfMatchedItem> unmarked = [.. Matches.Items.Where(entry => !marks.Remove(entry.Index))];
         foreach (FzfMatchedItem entry in unmarked)
         {
             if (!Select(entry.Item))

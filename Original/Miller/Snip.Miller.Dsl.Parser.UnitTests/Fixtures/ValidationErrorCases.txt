@@ -1,0 +1,312 @@
+### begin { begin { } }
+mlr: begin blocks can only be at top level
+### begin { end { } }
+mlr: end blocks can only be at top level
+### end { func f() { return 1 } }
+mlr: func blocks can only be at top level
+### end { subr s() { } }
+mlr: subr blocks can only be at top level
+### if (true) { begin { } }
+mlr: begin blocks can only be at top level
+### if (true) { end { } }
+mlr: end blocks can only be at top level
+### while (true) { func f() { return 1 } }
+mlr: func blocks can only be at top level
+### func f() { subr s() { } }
+mlr: subr blocks can only be at top level
+### func f() { func g() { return 1 } }
+mlr: func blocks can only be at top level
+### begin { $x = 1 }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { x = $y }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { x = $* }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { $* = {} }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { x = $[1] }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { x = $["a"] }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { x = $[[1]] }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { x = $[[[1]]] }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { $[[1]] = "a" }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { unset $x }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { unset $* }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { emit $* }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { emit mapsum({"a":1},$*) }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { tee > "x", $* }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { x = func(a) { return $x } }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### end { print $x }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### end { for (k, v in $*) { } }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### end { if (true) { x = $y } }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### end { $x[1] = 1 }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### break
+mlr: break statements are only valid within for/do/while loops
+### continue
+mlr: break statements are only valid within for/do/while loops
+### if (true) { break }
+mlr: break statements are only valid within for/do/while loops
+### if (true) { continue }
+mlr: break statements are only valid within for/do/while loops
+### begin { break }
+mlr: break statements are only valid within for/do/while loops
+### func f() { break }
+mlr: break statements are only valid within for/do/while loops
+### subr s() { continue }
+mlr: break statements are only valid within for/do/while loops
+### return
+mlr: return statements are only valid within func/subr blocks
+### return 1
+mlr: return statements are only valid within func/subr blocks
+### begin { return }
+mlr: return statements are only valid within func/subr blocks
+### if (true) { return 1 }
+mlr: return statements are only valid within func/subr blocks
+### func f() { return }
+mlr: return statements in func blocks must return a value
+### func f() { if (true) { return } }
+mlr: return statements in func blocks must return a value
+### subr s() { return 1 }
+mlr: return statements in subr blocks must not return a value
+### subr s() { while (true) { return 2 } }
+mlr: return statements in subr blocks must not return a value
+### x = func(a) { return }
+mlr: return statements in func blocks must return a value
+### subr s() { x = func(a) { return a } }
+mlr: return statements in subr blocks must not return a value
+### subr s() { x = func(a) { return } }
+mlr: return statements in func blocks must return a value
+### M_PI = 3
+mlr: Constant is not valid on the left-hand side of an assignment
+### M_E = 3
+mlr: Constant is not valid on the left-hand side of an assignment
+### NR = 3
+mlr: ctx_NR is not valid on the left-hand side of an assignment
+### FILENAME = "a"
+mlr: ctx_FILENAME is not valid on the left-hand side of an assignment
+### FNR += 1
+mlr: ctx_FNR is not valid on the left-hand side of an assignment
+### IPS = 1
+mlr: ctx_IPS is not valid on the left-hand side of an assignment
+### 1 = 2
+mlr: int_literal is not valid on the left-hand side of an assignment
+### 1.5 = 2
+mlr: float_literal is not valid on the left-hand side of an assignment
+### 0xff = 2
+mlr: int_literal is not valid on the left-hand side of an assignment
+### "a" = 2
+mlr: string_literal is not valid on the left-hand side of an assignment
+### "a" .= 2
+mlr: string_literal is not valid on the left-hand side of an assignment
+### true = 2
+mlr: bool_literal is not valid on the left-hand side of an assignment
+### null = 2
+mlr: null_literal is not valid on the left-hand side of an assignment
+### {} = 2
+mlr: MapLiteral is not valid on the left-hand side of an assignment
+### {"a":1} = 2
+mlr: MapLiteral is not valid on the left-hand side of an assignment
+### [] = 2
+mlr: ArrayLiteral is not valid on the left-hand side of an assignment
+### [1,2] = 2
+mlr: ArrayLiteral is not valid on the left-hand side of an assignment
+### 1 + 2 = 3 + 4
+mlr: Operator is not valid on the left-hand side of an assignment
+### !x = 3
+mlr: Operator is not valid on the left-hand side of an assignment
+### (x) = 3
+mlr: Parenthesized is not valid on the left-hand side of an assignment
+### (1) = 3
+mlr: Parenthesized is not valid on the left-hand side of an assignment
+### x ? y : z = 3
+mlr: Operator is not valid on the left-hand side of an assignment
+### x .+ y = 3
+mlr: Operator is not valid on the left-hand side of an assignment
+### x && y = 3
+mlr: Operator is not valid on the left-hand side of an assignment
+### x < y = 3
+mlr: Operator is not valid on the left-hand side of an assignment
+### x ** y = 3
+mlr: Operator is not valid on the left-hand side of an assignment
+### f(x) = 3
+mlr: FunctionCallsite is not valid on the left-hand side of an assignment
+### strlen("a") = 3
+mlr: FunctionCallsite is not valid on the left-hand side of an assignment
+### func(a) { return a } = 3
+mlr: UnnamedFunctionDefinition is not valid on the left-hand side of an assignment
+### b"ab" = 3
+mlr: bytes_literal is not valid on the left-hand side of an assignment
+### "a"i = 3
+mlr: RegexCaseInsensitive is not valid on the left-hand side of an assignment
+### unset M_PI
+mlr: Constant is not valid for unset statement
+### unset NR
+mlr: ctx_NR is not valid for unset statement
+### unset 1
+mlr: int_literal is not valid for unset statement
+### unset "a"
+mlr: string_literal is not valid for unset statement
+### unset x + 1
+mlr: Operator is not valid for unset statement
+### unset -x
+mlr: Operator is not valid for unset statement
+### unset {}
+mlr: MapLiteral is not valid for unset statement
+### unset []
+mlr: ArrayLiteral is not valid for unset statement
+### unset f(x)
+mlr: FunctionCallsite is not valid for unset statement
+### unset (x)
+mlr: Parenthesized is not valid for unset statement
+### unset true
+mlr: bool_literal is not valid for unset statement
+### unset x, 1
+mlr: int_literal is not valid for unset statement
+### unset 1, NR
+mlr: int_literal is not valid for unset statement
+### unset null
+mlr: null_literal is not valid for unset statement
+### unset func(a) { return a }
+mlr: UnnamedFunctionDefinition is not valid for unset statement
+### for (k, k in $*) { }
+mlr: redefinition of variable k in the same scope
+### for ((a, a), b in $*) { }
+mlr: redefinition of variable a in the same scope
+### for ((a, b), a in $*) { }
+mlr: redefinition of variable a in the same scope
+### for ((a, b), b in $*) { }
+mlr: redefinition of variable b in the same scope
+### for ((a, b, b), a in $*) { }
+mlr: redefinition of variable b in the same scope
+### for ((a, b, a), b in $*) { }
+mlr: redefinition of variable a in the same scope
+### for (k, k in $*) { return }
+mlr: redefinition of variable k in the same scope
+### return; for (k, k in $*) { }
+mlr: return statements are only valid within func/subr blocks
+### begin { for (k, k in $*) { } }
+mlr: redefinition of variable k in the same scope
+### for (i = 0; 1 = 2, true; ) {}
+mlr: int_literal is not valid on the left-hand side of an assignment
+### for (1 = 0; ; ) {}
+mlr: int_literal is not valid on the left-hand side of an assignment
+### for (; ; 1 = 0) {}
+mlr: int_literal is not valid on the left-hand side of an assignment
+### for (i = 0; i < 3, true; ) { break; return }
+mlr: return statements are only valid within func/subr blocks
+### for (i = 0; i < 3, true; ) {} M_PI = 3
+mlr: Constant is not valid on the left-hand side of an assignment
+### for (i = 0; i < 3, true; ) {}; M_PI = 3
+mlr: Constant is not valid on the left-hand side of an assignment
+### break; return
+mlr: break statements are only valid within for/do/while loops
+### return; break
+mlr: return statements are only valid within func/subr blocks
+### begin { break; $x = 1 }
+mlr: break statements are only valid within for/do/while loops
+### begin { $x = 1; break }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { return $x }
+mlr: return statements are only valid within func/subr blocks
+### begin { 1 = $x }
+mlr: int_literal is not valid on the left-hand side of an assignment
+### begin { $x[$y] = 1 }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { M_PI = $x }
+mlr: Constant is not valid on the left-hand side of an assignment
+### begin { unset 1, $x }
+mlr: int_literal is not valid for unset statement
+### begin { unset $x, 1 }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### if ($x) { begin { return } }
+mlr: begin blocks can only be at top level
+### if (true) { func f() { return } }
+mlr: func blocks can only be at top level
+### func f() { begin { $x = 1 } }
+mlr: begin blocks can only be at top level
+### func f() { return; begin { } }
+mlr: return statements in func blocks must return a value
+### func f() { begin { } return }
+mlr: begin blocks can only be at top level
+### func f() { begin { }; return }
+mlr: begin blocks can only be at top level
+### func strlen(s) { return }
+mlr: return statements in func blocks must return a value
+### func strlen(s) { return 1 } M_PI = 3
+mlr: Constant is not valid on the left-hand side of an assignment
+### func strlen(s) { return 1 }; M_PI = 3
+mlr: Constant is not valid on the left-hand side of an assignment
+### nosuch(1); M_PI = 3
+mlr: Constant is not valid on the left-hand side of an assignment
+### M_PI = nosuch(1)
+mlr: Constant is not valid on the left-hand side of an assignment
+### call s(1); break
+mlr: break statements are only valid within for/do/while loops
+### func f() { return 1 } func f() { return }
+mlr: return statements in func blocks must return a value
+### x[1:2] = 3; break
+mlr: break statements are only valid within for/do/while loops
+### $x = nosuch(1); break
+mlr: break statements are only valid within for/do/while loops
+### $x = strlen(1,2); break
+mlr: break statements are only valid within for/do/while loops
+### M_PI = 3; NR = 4
+mlr: Constant is not valid on the left-hand side of an assignment
+### 1 = 2; unset 3
+mlr: int_literal is not valid on the left-hand side of an assignment
+### M_PI[$x] = func(a) { return }
+mlr: return statements in func blocks must return a value
+### emit 3; break
+mlr: break statements are only valid within for/do/while loops
+### emit @x, $y; break
+mlr: break statements are only valid within for/do/while loops
+### begin { emit @x, $y }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { print > $x, 3 }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { dump > $x, 3 }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { ENV[$x] = 1 }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { x = asserting_int($x) }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### filter false; break
+mlr: break statements are only valid within for/do/while loops
+### int x = 1; int x = 2; break
+mlr: break statements are only valid within for/do/while loops
+### if (true) {} else { break }
+mlr: break statements are only valid within for/do/while loops
+### if (true) {} elif (true) { return }
+mlr: return statements are only valid within func/subr blocks
+### $x > 1 { break }
+mlr: break statements are only valid within for/do/while loops
+### $x > 1 { begin { } }
+mlr: begin blocks can only be at top level
+### begin { $x > 1 { y = 1 } }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### begin { x = apply([1], func(e) { return $z }) }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### x = sort([1], func(a, b) { return })
+mlr: return statements in func blocks must return a value
+### begin { x = $x .+ $y }
+mlr: begin/end blocks cannot refer to records via $x, $*, etc
+### M_PI ??= 1
+mlr: Constant is not valid on the left-hand side of an assignment
+### NR ???= 1
+mlr: ctx_NR is not valid on the left-hand side of an assignment
+### 1 .= 1
+mlr: int_literal is not valid on the left-hand side of an assignment

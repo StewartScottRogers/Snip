@@ -13,8 +13,9 @@ of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst
 - `Verbs/`: `DslVerbs.All` (`put`, `filter`) as `DslVerb` records; `DslVerbCommandLine` walks the
   flags, `DslVerbBuilder` parses, prints (`-v -p -E -d -D`), compiles and answers a `DslVerbParse`;
   `DslTransformer` is the `IRecordTransformer`. Help texts are measured (`PutUsage`, `FilterUsage`).
-- `Compilation/`: `DslProgramValidator` (Go's `validate.go`), `DslCompiler` (partial, one file per
-  family: expressions, calls, statements, loops, assignables), literal parsing.
+- `Compilation/`: `DslCompiler` (partial, one file per family: expressions, calls, statements,
+  loops, assignables), literal parsing. `Ingest` first runs `DslProgramValidator` (Go's
+  `validate.go`), which is in `Snip.Miller.Dsl.Parser`.
 - `Runtime/`: what a running program touches: `DslState`, `DslLocalStack`, `DslTypeGate`,
   `DslIndexing` (Go's `PutIndexed`/`RemoveIndexed`), `DslCollectionAccess`, the assignables,
   user functions and subroutines, loops. `DslEmitStatement` runs `emit`/`emitp` (Go's

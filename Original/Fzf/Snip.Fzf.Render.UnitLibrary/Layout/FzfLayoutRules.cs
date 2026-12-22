@@ -37,7 +37,10 @@ internal sealed class FzfLayoutRules(FzfLayoutSettings settings, FzfSectionShape
     public int VisibleHeaderLines => settings.HeaderVisible ? settings.HeaderTextLines + settings.HeaderLines : 0;
 
     /// <summary>fzf's <c>noSeparatorLine</c>: whether the input takes one line rather than two.</summary>
-    public bool NoSeparatorLine => settings.Inputless || NoSeparatorLineFor(settings.Info, SeparatorLength > 0);
+    public bool NoSeparatorLine => settings.Inputless || NoSeparatorLineFor(settings.Info, HasSeparator);
+
+    /// <summary>Whether the separator is drawn (<c>separatorLength</c> more than zero): one is given, or fzf's default is not made redundant by a border.</summary>
+    public bool HasSeparator => SeparatorLength > 0;
 
     /// <summary>fzf's <c>needPreviewWindow</c> for the first frame: a preview command and a visible preview layout.</summary>
     public bool NeedPreviewWindow => settings.HasPreviewCommand && IsVisible(settings.Preview);

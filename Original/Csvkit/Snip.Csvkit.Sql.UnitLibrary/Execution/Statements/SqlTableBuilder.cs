@@ -1,3 +1,4 @@
+using System.Globalization;
 using Snip.Csvkit.Sql.Ast;
 using Snip.Csvkit.Sql.Ast.Expressions;
 using Snip.Csvkit.Sql.Ast.Statements;
@@ -20,7 +21,13 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
     private SqlTableKey key = SqlTableKey.RowIdOnly;
     private bool hasPrimaryKey;
 
-    /// <summary>The table, with its unique constraints' keys and no rows.</summary>
+    /// <summary>
+    /// The indexes of the UNIQUE and PRIMARY KEY constraints of the table <see cref="Build"/> built, for the caller to add
+    /// after the table: <c>sqlite_autoindex_table_N</c>, N from 1 (<c>fileformat2.html</c> 2.6.2).
+    /// </summary>
+    internal List<SqlIndex> ConstraintIndexes { get; } = [];
+
+    /// <summary>The table, with no rows and none of <see cref="ConstraintIndexes"/> added.</summary>
     internal SqlTable Build()
     {
         foreach (SqlColumnDefinition definition in create.Columns)
@@ -33,7 +40,7 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
             AddTableConstraint(constraint);
         }
 
-        SqlTable table = new(schema, create.Table.Name, columns, key, checks);
+        SqlTable table = new(schema, create.Table.Name, columns, key, checks, TextOf(create));
         foreach (SqlCheckRule check in checks)
         {
             RequireValidCheck(table, check.Condition);
@@ -41,8 +48,7 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
 
         foreach ((SqlList<SqlIndexedColumn> terms, SqlConflictResolution? onConflict) in uniques)
         {
-            SqlIndexPart[] parts = SqlIndexParts.OfConstraint(table, terms);
-            table.UniqueIndexes.Add(SqlIndexParts.Unique(context, table, parts, SqlIndexParts.LabelOf(table, parts, null), onConflict, null));
+            AddConstraintIndex(table, SqlIndexParts.OfConstraint(table, terms), onConflict);
         }
 
         return table;
@@ -54,8 +60,48 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
     /// </summary>
     internal static bool IsIntegerType(string declaredType) => SqlAsciiCase.ToUpper(declaredType) == "INTEGER";
 
-    private static SqlIndexedColumn Term(string column) =>
-        new(new SqlColumnExpression(null, null, column, false), SqlSortDirection.Ascending);
+    private static string TextOf(SqlCreateTableStatement create)
+    {
+        if (create.Definition is not null)
+        {
+            return "CREATE TABLE " + create.Definition;
+        }
+
+        return create.Constraints.Count == 0
+            ? SqlCreateTableText.Of(create.Table.Name, create.Columns)
+            : throw new SqlException("table constraints without their CREATE TABLE text are not supported yet");
+    }
+
+    // Observed: constraints on the same columns under the same collations share one index, whatever their directions, and
+    // the first one's directions stay. One ON CONFLICT among them holds for all; two that differ are an error.
+    private void AddConstraintIndex(SqlTable table, SqlIndexPart[] parts, SqlConflictResolution? onConflict)
+    {
+        int position = ConstraintIndexes.FindIndex(index => HasSameTerms(index.Keys.Parts, parts));
+        if (position < 0)
+        {
+            ConstraintIndexes.Add(ConstraintIndex(table, ConstraintIndexes.Count + 1, parts, onConflict));
+            return;
+        }
+
+        SqlIndex shared = ConstraintIndexes[position];
+        SqlConflictResolution? first = shared.Unique!.OnConflict;
+        if (first is not null && onConflict is not null && first != onConflict)
+        {
+            throw new SqlException("conflicting ON CONFLICT clauses specified");
+        }
+
+        ConstraintIndexes[position] = ConstraintIndex(table, position + 1, shared.Keys.Parts, first ?? onConflict);
+    }
+
+    private SqlIndex ConstraintIndex(SqlTable table, int number, IReadOnlyList<SqlIndexPart> parts, SqlConflictResolution? onConflict)
+    {
+        SqlIndexKeys keys = new(context, table, parts, null);
+        string name = string.Create(CultureInfo.InvariantCulture, $"sqlite_autoindex_{table.Name}_{number}");
+        return new SqlIndex(name, table, null, keys, SqlIndexParts.Unique(keys, SqlIndexParts.LabelOf(table, parts, null), onConflict));
+    }
+
+    private static bool HasSameTerms(IReadOnlyList<SqlIndexPart> left, SqlIndexPart[] right) =>
+        left.Select(part => (part.ColumnIndex, part.Collation)).SequenceEqual(right.Select(part => (part.ColumnIndex, part.Collation)));
 
     private void AddColumn(SqlColumnDefinition definition)
     {
@@ -77,7 +123,7 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
     private SqlColumnSchema Apply(SqlColumnSchema column, SqlColumnConstraint constraint) => constraint switch
     {
         SqlPrimaryKeyColumnConstraint primaryKey => AddPrimaryKey(column, primaryKey),
-        SqlUniqueColumnConstraint unique => AddUnique(column, unique.OnConflict),
+        SqlUniqueColumnConstraint unique => AddUnique(column, SqlSortDirection.Ascending, unique.OnConflict),
         SqlCheckColumnConstraint check => AddCheck(column, new SqlCheckRule(check.Name ?? check.Text, check.Condition)),
         _ => ApplyValueConstraint(column, constraint),
     };
@@ -107,12 +153,12 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
             throw new SqlException("AUTOINCREMENT is only allowed on an INTEGER PRIMARY KEY");
         }
 
-        return AddUnique(column, primaryKey.OnConflict);
+        return AddUnique(column, primaryKey.Direction, primaryKey.OnConflict);
     }
 
-    private SqlColumnSchema AddUnique(SqlColumnSchema column, SqlConflictResolution? onConflict)
+    private SqlColumnSchema AddUnique(SqlColumnSchema column, SqlSortDirection direction, SqlConflictResolution? onConflict)
     {
-        uniques.Add(([Term(column.Name)], onConflict));
+        uniques.Add(([new SqlIndexedColumn(new SqlColumnExpression(null, null, column.Name, false), direction)], onConflict));
         return column;
     }
 

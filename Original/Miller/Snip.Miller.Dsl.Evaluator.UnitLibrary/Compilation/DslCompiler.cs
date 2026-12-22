@@ -44,7 +44,8 @@ internal sealed partial class DslCompiler
     /// <summary>Checks and compiles one parsed DSL string into the program.</summary>
     /// <param name="root">The string's parsed root, a <c>StatementBlock</c>.</param>
     /// <param name="afterValidation">Runs once the string passes Miller's checks and before it is compiled, where Go prints the <c>-w</c> warnings.</param>
-    /// <exception cref="MillerDslException">The program breaks one of Miller's rules.</exception>
+    /// <exception cref="DslValidationException">The string breaks one of the rules Miller checks before building.</exception>
+    /// <exception cref="MillerDslException">The string cannot be compiled.</exception>
     public void Ingest(DslNode root, Action afterValidation)
     {
         DslProgramValidator.Validate(root, this.kind);

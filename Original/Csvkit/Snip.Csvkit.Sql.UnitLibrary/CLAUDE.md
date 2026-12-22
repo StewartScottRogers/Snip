@@ -29,16 +29,16 @@ token extents) behaviour was observed from a sqlite3 shell (3.53.2 for the lexer
 ## Layout: one folder per stage
 
 Each stage is its own folder and namespace (`Snip.Csvkit.Sql.<Stage>`), so lane tasks stay disjoint. Tests mirror the
-folders in `Snip.Csvkit.Sql.UnitTests`. `SqlException` sits at the root, shared by every stage.
+folders in `Snip.Csvkit.Sql.UnitTests`. `SqlException` and `SqlDeepStack`, on which every entry runs (ADR-0178), sit at the root.
 
 | Folder | Stage |
 |---|---|
-| `Lexing` | SQL text to tokens (present) |
-| `Ast` | the syntax tree's node types (present) |
+| `Lexing` | SQL text to tokens |
+| `Ast` | the syntax tree's node types |
 | `Parsing` | tokens to tree (`Expressions`, `Select`, `Statements`: see README.md) |
-| `Storage` | values, type affinity, comparison and collation (present); in-memory tables, rows and indexes |
+| `Storage` | values, type affinity, comparison and collation; in-memory tables, rows and indexes |
 | `Evaluation` | see README.md |
-| `Functions` | scalar, aggregate and date/time functions, one per file; `Registry` (present) finds them |
+| `Functions` | scalar, aggregate and date/time functions, one per file; `Registry` finds them |
 | `Execution` | see README.md |
 | `Session` | a connection: statements in order, transactions |
 

@@ -4,22 +4,21 @@ using Snip.Fzf.Query;
 
 namespace Snip.Fzf.Filter;
 
-/// <summary>One candidate: its position, the text the query is matched on and the bytes printed when it matches.</summary>
-/// <param name="Index">The candidate's position among the candidates, from 0.</param>
+/// <summary>One candidate: its record's position, the text the query is matched on and the bytes printed when it matches.</summary>
+/// <param name="Index">The record's position among every record read, header lines included, from 0: what <c>{n}</c> stands for in a template.</param>
 /// <param name="MatchText">
-/// The text matched and ranked: the line, or its <c>--with-nth</c> fields without the white space they end with (unless a
+/// The text matched and ranked: the line, or its <c>--with-nth</c> fields or filled template without the white space they end with (unless a
 /// background colour covers it under <c>--ansi</c>); without colour codes under <c>--ansi</c>.
 /// </param>
-/// <param name="Printed">The bytes printed: the line as read, without colour codes under <c>--ansi</c>, or its <c>--accept-nth</c> fields.</param>
+/// <param name="Printed">The bytes printed: the line as read, without colour codes under <c>--ansi</c>, or its <c>--accept-nth</c> fields or filled template.</param>
 public sealed record FzfFilterItem(int Index, string MatchText, byte[] Printed)
 {
-    // fzf's transformItem starts each field of a line of two or more with a reset and the colour state the line had there; a
-    // lone field starts with no colour state, so starting it with a reset changes nothing.
+    // fzf's transformItem starts each field of a line of two or more with a reset and the colour state the line had there.
     private const string Reset = "\u001b[m";
     private const string BackgroundSet = "\u001b[m\u001b[40m";
 
     /// <summary>Builds the item for one input record.</summary>
-    /// <param name="index">The candidate's position.</param>
+    /// <param name="index">The record's position among every record read.</param>
     /// <param name="record">The record's bytes as read.</param>
     /// <param name="settings">The filter settings.</param>
     /// <returns>The item.</returns>
@@ -29,33 +28,50 @@ public sealed record FzfFilterItem(int Index, string MatchText, byte[] Printed)
         ArgumentNullException.ThrowIfNull(settings);
         string original = Encoding.UTF8.GetString(record);
         string shown = settings.Ansi ? FzfAnsiCodes.Strip(original) : original;
-        string matchText = settings.WithNth.Count > 0 ? WithNthText(original, settings) : shown;
-        return new FzfFilterItem(index, matchText, Print(record, shown, settings));
+        string matchText = ShowsFields(settings) ? WithNthText(index, original, settings) : shown;
+        return new FzfFilterItem(index, matchText, Print(index, record, shown, settings));
     }
 
-    private static byte[] Print(byte[] record, string shown, FzfFilterSettings settings)
+    /// <summary>Joins the chosen fields as they are, each keeping its delimiter, as <c>--with-nth</c> and <c>--accept-nth</c> do.</summary>
+    /// <param name="fields">The record's fields.</param>
+    /// <param name="ranges">The fields chosen, in order.</param>
+    /// <returns>The joined text.</returns>
+    internal static string JoinFields(IReadOnlyList<FzfFieldToken> fields, IReadOnlyList<FzfFieldRange> ranges) =>
+        string.Concat(ranges.Select(range => FzfFieldTokenizer.Transform(fields, range).Text));
+
+    private static bool ShowsFields(FzfFilterSettings settings) => settings.WithNthTemplate is not null || settings.WithNth.Count > 0;
+
+    private static bool PrintsFields(FzfFilterSettings settings) => settings.AcceptNthTemplate is not null || settings.AcceptNth.Count > 0;
+
+    private static byte[] Print(int index, byte[] record, string shown, FzfFilterSettings settings)
     {
-        if (settings.AcceptNth.Count > 0)
+        if (PrintsFields(settings))
         {
-            // --accept-nth joins the chosen fields as they are, then drops the delimiter (or blanks) the result ends with.
-            return Encoding.UTF8.GetBytes(FzfFieldTokenizer.StripLastDelimiter(JoinFields(FzfFieldTokenizer.Tokenize(shown, settings.Delimiter), settings.AcceptNth), settings.Delimiter));
+            // --accept-nth drops the delimiter (or blanks) the joined fields or the filled template end with.
+            IReadOnlyList<FzfFieldToken> fields = FzfFieldTokenizer.Tokenize(shown, settings.Delimiter);
+            string chosen = ChosenText(index, fields, settings.AcceptNthTemplate, settings.AcceptNth, settings.Delimiter);
+            return Encoding.UTF8.GetBytes(FzfFieldTokenizer.StripLastDelimiter(chosen, settings.Delimiter));
         }
 
         return settings.Ansi ? Encoding.UTF8.GetBytes(shown) : record;
     }
 
-    // fzf's transformItem: joins the --with-nth fields, then trims the white space they end with. Under --ansi each field
-    // first carries the line's colour state, and trailing white space under a background colour stays.
-    private static string WithNthText(string original, FzfFilterSettings settings)
+    private static string ChosenText(int index, IReadOnlyList<FzfFieldToken> fields, FzfFieldTemplate? template, IReadOnlyList<FzfFieldRange> ranges, FzfFieldDelimiter delimiter) =>
+        template is null ? JoinFields(fields, ranges) : template.Fill(fields, index, delimiter);
+
+    // fzf's transformItem: joins the --with-nth fields or fills the template, then trims the white space the text ends
+    // with. Under --ansi each field of a line of two or more first carries the line's colour state, and trailing white
+    // space under a background colour stays.
+    private static string WithNthText(int index, string original, FzfFilterSettings settings)
     {
-        IReadOnlyList<FzfFieldToken> tokens = FzfFieldTokenizer.Tokenize(original, settings.Delimiter);
-        if (!settings.Ansi)
+        IReadOnlyList<FzfFieldToken> fields = FzfFieldTokenizer.Tokenize(original, settings.Delimiter);
+        if (settings.Ansi && fields.Count > 1)
         {
-            return JoinFields(tokens, settings.WithNth).TrimEnd();
+            fields = WithColourState(fields);
         }
 
-        List<FzfFieldToken> coloured = WithColourState(tokens);
-        return FzfAnsiCodes.StripAndTrimEnd(JoinFields(coloured, settings.WithNth));
+        string chosen = ChosenText(index, fields, settings.WithNthTemplate, settings.WithNth, settings.Delimiter);
+        return settings.Ansi ? FzfAnsiCodes.StripAndTrimEnd(chosen) : chosen.TrimEnd();
     }
 
     // Starts each field with a reset and, when the line had a background colour there, a background colour.
@@ -71,8 +87,4 @@ public sealed record FzfFilterItem(int Index, string MatchText, byte[] Printed)
 
         return coloured;
     }
-
-    // Joins the chosen fields as they are, each keeping its delimiter, as --with-nth and --accept-nth do.
-    private static string JoinFields(IReadOnlyList<FzfFieldToken> tokens, IReadOnlyList<FzfFieldRange> ranges) =>
-        string.Concat(ranges.Select(range => FzfFieldTokenizer.Transform(tokens, range).Text));
 }

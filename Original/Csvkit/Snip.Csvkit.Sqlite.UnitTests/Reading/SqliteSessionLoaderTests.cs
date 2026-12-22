@@ -1,0 +1,312 @@
+using Snip.Csvkit.Sql;
+using Snip.Csvkit.Sqlite.Reading;
+using static Snip.Csvkit.Sqlite.UnitTests.Reading.DatabaseFiles;
+
+namespace Snip.Csvkit.Sqlite.UnitTests.Reading;
+
+/// <summary>The schema table (fileformat2.html 2.6) and the tables and indexes a session gets from it.</summary>
+[TestClass]
+public sealed class SqliteSessionLoaderTests
+{
+    [TestMethod]
+    public void Read_TablesAndRows_RunsTheirCreateTextAndFillsThem()
+    {
+        byte[] file = new SqliteFileBuilder()
+            .Table("t", "CREATE TABLE t(a INTEGER, \"b c\" TEXT DEFAULT 'none', r REAL)", [1L, "x", 1L], [null, null, 2.5])
+            .Table("empty", "CREATE TABLE empty(a)")
+            .Build();
+
+        SqliteDatabase database = Read(file);
+
+        // 2.1: an integer stored in a REAL column is read back as a REAL.
+        CollectionAssert.AreEqual(new[] { "integer:1|text:x|real:1", "null|null|real:2.5" }, Query(database, "SELECT a, \"b c\", r FROM t"));
+        Assert.IsEmpty(Query(database, "SELECT * FROM empty"));
+        Assert.IsFalse(database.Session.IsInTransaction);
+        Assert.IsEmpty(database.NotLoaded);
+    }
+
+    // The CREATE text went through the Sql library, so the table's constraints hold for later rows.
+    [TestMethod]
+    public void Read_ConstraintsAndIndexes_HoldForNewRows()
+    {
+        SqliteFileBuilder builder = new();
+        builder.Table("t", "CREATE TABLE t(a UNIQUE, b NOT NULL, c)", [1L, 1L, 1L])
+            .Schema("index", "sqlite_autoindex_t_1", "t", 90L, null)
+            .Schema("index", "byC", "t", 91L, "CREATE UNIQUE INDEX byC ON t(c)");
+        SqliteDatabase database = Read(builder.Build());
+
+        Assert.AreEqual("UNIQUE constraint failed: t.a", FailureOf(database, "INSERT INTO t VALUES(1, 2, 2)"));
+        Assert.AreEqual("NOT NULL constraint failed: t.b", FailureOf(database, "INSERT INTO t VALUES(2, NULL, 2)"));
+        Assert.AreEqual("UNIQUE constraint failed: t.c", FailureOf(database, "INSERT INTO t VALUES(2, 2, 1)"));
+        Assert.IsEmpty(database.NotLoaded);
+    }
+
+    // 2.3: an INTEGER PRIMARY KEY column is stored as NULL; its value is the rowid.
+    [TestMethod]
+    [DataRow("CREATE TABLE t(id INTEGER PRIMARY KEY, a)")]
+    [DataRow("CREATE TABLE t(rowid INTEGER PRIMARY KEY, a)")]
+    [DataRow("CREATE TABLE t(ROWID INTEGER, oid INTEGER, PRIMARY KEY(rowid))")]
+    public void Read_IntegerPrimaryKey_IsTheRowId(string sql)
+    {
+        SqliteFileBuilder builder = new();
+        int leaf = builder.AddLeaf((7, builder.Record(null, 1L)), (9, builder.Record(null, 2L)));
+
+        SqliteDatabase database = Read(builder.Schema("table", "t", "t", (long)leaf, sql).Build());
+
+        CollectionAssert.AreEqual(new[] { "integer:7|integer:1", "integer:9|integer:2" }, Query(database, "SELECT * FROM t"));
+    }
+
+    [TestMethod]
+    public void Read_ColumnNamedRowId_KeepsTheRowIds()
+    {
+        SqliteFileBuilder builder = new();
+        int leaf = builder.AddLeaf((7, builder.Record("a", "b")));
+        SqliteDatabase database = Read(builder.Schema("table", "t", "t", (long)leaf, "CREATE TABLE t(rowid, OID)").Build());
+
+        Assert.AreEqual(1, database.Session.Execute("DELETE FROM t WHERE _rowid_ = 7 AND rowid = 'a'").RowsAffected);
+    }
+
+    [TestMethod]
+    public void Read_ColumnsHidingEveryRowIdName_IsRefused()
+    {
+        byte[] file = new SqliteFileBuilder().Table("t", "CREATE TABLE t(rowid, oid, _rowid_)").Build();
+
+        Assert.AreEqual("cannot load table t: its columns rowid, oid and _rowid_ hide its rowids", ErrorOf(file));
+    }
+
+    // 2.1: records written before ALTER TABLE ADD COLUMN are short; the missing columns take their defaults. Values past
+    // the last column are ignored (observed, with a schema edited to one column fewer).
+    [TestMethod]
+    public void Read_RecordsShorterAndLongerThanTheTable_TakeDefaultsAndDropTheRest()
+    {
+        byte[] file = new SqliteFileBuilder()
+            .Table("t", "CREATE TABLE t(a, b TEXT DEFAULT 5, c)", [1L], [2L, "x", "y", "z"], [3L, "w"], [4L])
+            .Build();
+
+        string[] rows = Query(Read(file), "SELECT * FROM t");
+
+        CollectionAssert.AreEqual(new[] { "integer:1|text:5|null", "integer:2|text:x|text:y", "integer:3|text:w|null", "integer:4|text:5|null" }, rows);
+    }
+
+    // A 2,000-column table of 30,000 empty records would hold 60 million values from a 200 KB file.
+    [TestMethod]
+    public void Read_ShortRecordsUnderAWideTable_IsRefused()
+    {
+        SqliteFileBuilder builder = new(65536);
+        List<(int Child, long Key)> leaves = [];
+        for (long first = 1; first <= 30_000; first += 5000)
+        {
+            leaves.Add((builder.AddLeaf([.. Enumerable.Range(0, 5000).Select(index => (first + index, new byte[] { 1 }))]), first + 4999));
+        }
+
+        int root = builder.AddInterior(leaves[^1].Child, [.. leaves[..^1]]);
+        builder.Schema("table", "t", "t", (long)root, $"CREATE TABLE t({ColumnNames(2000)})");
+
+        Assert.AreEqual("the database's records leave out more than 50000000 values", ErrorOf(builder.Build()));
+    }
+
+    [TestMethod]
+    public void Read_MoreThan2000Columns_IsRefused()
+    {
+        Assert.AreEqual("cannot load table t: too many columns on t", ErrorOf(SchemaOnly("table", $"CREATE TABLE t({ColumnNames(2001)})")));
+    }
+
+    // 2.6.3: one row per AUTOINCREMENT table, the largest rowid it ever held.
+    [TestMethod]
+    public void Read_SequenceTable_KeepsTheFilesSequences()
+    {
+        byte[] file = new SqliteFileBuilder()
+            .Table("sqlite_sequence", "CREATE TABLE sqlite_sequence(name,seq)", ["gone", 5L], ["t", 40L])
+            .Table("t", "CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT)", [[null]])
+            .Build();
+
+        SqliteDatabase database = Read(file);
+
+        CollectionAssert.AreEqual(new[] { "text:gone|integer:5", "text:t|integer:40" }, Query(database, "SELECT * FROM sqlite_sequence"));
+        database.Session.Execute("INSERT INTO t VALUES(NULL)");
+        CollectionAssert.AreEqual(new[] { "integer:1", "integer:41" }, Query(database, "SELECT id FROM t"));
+        Assert.IsEmpty(database.NotLoaded);
+    }
+
+    // autoinc.html: the table stays when the last AUTOINCREMENT table is dropped.
+    [TestMethod]
+    public void Read_SequenceTableAlone_IsKept()
+    {
+        byte[] file = new SqliteFileBuilder().Table("sqlite_sequence", "CREATE TABLE sqlite_sequence(name,seq)").Build();
+
+        Assert.IsEmpty(Query(Read(file), "SELECT * FROM sqlite_sequence"));
+    }
+
+    [TestMethod]
+    public void Read_TriggersAndStatistics_AreListedAsNotLoaded()
+    {
+        SqliteFileBuilder builder = new();
+        builder.Table("t", "CREATE TABLE t(a)", [1L])
+            .Schema("trigger", "g", "t", null, "CREATE TRIGGER g AFTER INSERT ON t BEGIN SELECT 1; END")
+            .Table("sqlite_stat1", "CREATE TABLE sqlite_stat1(tbl,idx,stat)", ["t", null, "1"]);
+
+        SqliteDatabase database = Read(builder.Build());
+
+        CollectionAssert.AreEqual(new[] { "integer:1" }, Query(database, "SELECT a FROM t"));
+        CollectionAssert.AreEqual(new[] { "trigger g on t at 0", "table sqlite_stat1 on sqlite_stat1 at 3" }, database.NotLoaded.Select(entry => $"{entry.Type} {entry.Name} on {entry.TableName} at {entry.RootPage}").ToArray());
+        Assert.AreEqual("CREATE TRIGGER g AFTER INSERT ON t BEGIN SELECT 1; END", database.NotLoaded[0].Sql);
+    }
+
+    // The views come before what they read, in an order CREATE VIEW allows.
+    [TestMethod]
+    public void Read_Views_CanBeQueried()
+    {
+        SqliteFileBuilder builder = new();
+        builder.Schema("view", "w", "w", 0L, "CREATE VIEW w(n) AS SELECT count(*) FROM v")
+            .Schema("view", "v", "v", null, "CREATE VIEW v AS SELECT a, b FROM t WHERE a > 1 -- the large ones")
+            .Table("t", "CREATE TABLE t(a, b)", [1L, "x"], [2L, "y"], [3L, "z"]);
+
+        SqliteDatabase database = Read(builder.Build());
+
+        CollectionAssert.AreEqual(new[] { "integer:2|text:y", "integer:3|text:z" }, Query(database, "SELECT * FROM v"));
+        CollectionAssert.AreEqual(new[] { "integer:2" }, Query(database, "SELECT n FROM w"));
+        Assert.IsFalse(database.Session.IsInTransaction);
+        Assert.IsEmpty(database.NotLoaded);
+    }
+
+    // Loading runs no view, so views that could never run keep nothing from being read.
+    [TestMethod]
+    public void Read_CircularAndDeepViews_FailOnlyWhenQueried()
+    {
+        SqliteFileBuilder builder = new(65536);
+        builder.Table("t", "CREATE TABLE t(a)", [1L])
+            .Schema("view", "a", "a", 0L, "CREATE VIEW a AS SELECT * FROM b")
+            .Schema("view", "b", "b", 0L, "CREATE VIEW b AS SELECT * FROM a")
+            .Schema("view", "deep", "deep", 0L, $"CREATE VIEW deep AS SELECT {string.Concat(Enumerable.Repeat("1+", 999))}1");
+
+        SqliteDatabase database = Read(builder.Build());
+
+        Assert.AreEqual("view a is circularly defined", FailureOf(database, "SELECT * FROM a"));
+        CollectionAssert.AreEqual(new[] { "integer:1000" }, Query(database, "SELECT * FROM deep"));
+        CollectionAssert.AreEqual(new[] { "integer:1" }, Query(database, "SELECT * FROM t"));
+    }
+
+    // The text could be any SQL. Only a view exactly as SQLite stores it is run; the rest of the file is still read.
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    [DataRow("DROP TABLE t")]
+    [DataRow("DELETE FROM t")]
+    [DataRow("CREATE TABLE v(a)")]
+    [DataRow("CREATE INDEX v ON t(a)")]
+    [DataRow("CREATE VIEW v AS SELECT 1; DROP TABLE t")]
+    [DataRow("CREATE VIEW u AS SELECT 1")]
+    [DataRow("CREATE VIEW V AS SELECT 1")]
+    [DataRow("CREATE VIEW main.v AS SELECT 1")]
+    [DataRow("CREATE TEMP VIEW v AS SELECT 1")]
+    [DataRow("CREATE VIEW IF NOT EXISTS v AS SELECT 1")]
+    [DataRow("create view v AS SELECT 1")]
+    [DataRow("CREATE VIEW v AS SELECT 1;")]
+    [DataRow("CREATE VIEW v AS SELECT 1 ")]
+    [DataRow("CREATE VIEW v AS SELECT * FROM temp.t")]
+    [DataRow("CREATE VIEW v AS SELECT ?")]
+    [DataRow("CREATE VIEW v AS SELECT row_number() OVER () FROM t", DisplayName = "Outside the Sql library's subset")]
+    public void Read_ViewThatCannotBeHeldAsItIs_IsListedAsNotLoaded(string? sql)
+    {
+        SqliteFileBuilder builder = new();
+        builder.Table("t", "CREATE TABLE t(a)", [1L]).Schema("view", "v", "v", 0L, sql);
+
+        SqliteDatabase database = Read(builder.Build());
+
+        Assert.AreEqual(sql, database.NotLoaded.Single().Sql);
+        CollectionAssert.AreEqual(new[] { "text:table|text:t" }, Query(database, "SELECT type, name FROM sqlite_schema"));
+        CollectionAssert.AreEqual(new[] { "integer:1" }, Query(database, "SELECT a FROM t"));
+    }
+
+    [TestMethod]
+    public void Read_ViewRowRepeated_ListsTheSecondAsNotLoaded()
+    {
+        SqliteFileBuilder builder = new();
+        builder.Schema("view", "v", "v", 0L, "CREATE VIEW v AS SELECT 1").Schema("view", "v", "v", 0L, "CREATE VIEW v AS SELECT 1");
+
+        Assert.AreEqual("v", Read(builder.Build()).NotLoaded.Single().Name);
+    }
+
+    [TestMethod]
+    [DataRow("view", "v", "t", "CREATE VIEW v AS SELECT 1")]
+    [DataRow("view", "t", "t", "CREATE VIEW t AS SELECT 1")]
+    [DataRow("view", "sqlite_v", "sqlite_v", "CREATE VIEW sqlite_v AS SELECT 1")]
+    public void Read_ViewWhoseRowContradictsItOrTheTables_IsListedAsNotLoaded(string type, string name, string table, string sql)
+    {
+        SqliteFileBuilder builder = new();
+        builder.Table("t", "CREATE TABLE t(a)", [1L]).Schema(type, name, table, 0L, sql);
+
+        Assert.AreEqual(name, Read(builder.Build()).NotLoaded.Single().Name);
+    }
+
+    [TestMethod]
+    [DataRow("CREATE TABLE t(a) STRICT", "STRICT tables are not supported yet")]
+    [DataRow("CREATE TABLE t(a PRIMARY KEY) WITHOUT ROWID", "WITHOUT ROWID tables are not supported yet")]
+    [DataRow("CREATE VIRTUAL TABLE t USING fts5(a)", "near \"VIRTUAL\": syntax error")]
+    [DataRow("CREATE TABLE t(a,,)", "near \",\": syntax error")]
+    [DataRow("CREATE TABLE t(a, a)", "duplicate column name: a")]
+    public void Read_TableTheSessionCannotHold_NamesTheTableAndWhy(string sql, string reason)
+    {
+        Assert.AreEqual($"cannot load table t: {reason}", ErrorOf(SchemaOnly("table", sql)));
+    }
+
+    [TestMethod]
+    [DataRow("table", null)]
+    [DataRow("table", "")]
+    [DataRow("table", "DROP TABLE t")]
+    [DataRow("table", "CREATE TABLE t(a); CREATE TABLE u(a)")]
+    [DataRow("table", "CREATE TABLE u(a)")]
+    [DataRow("table", "CREATE TABLE main.t(a)")]
+    [DataRow("table", "CREATE TEMP TABLE t(a)")]
+    [DataRow("table", "CREATE TABLE IF NOT EXISTS t(a)")]
+    [DataRow("table", "CREATE TABLE t AS SELECT 1")]
+    [DataRow("table", "CREATE INDEX t ON t(a)")]
+    [DataRow("index", "CREATE TABLE t(a)")]
+    [DataRow("index", "CREATE INDEX u ON t(a)")]
+    [DataRow("index", "CREATE INDEX t ON u(a)")]
+    [DataRow("index", "CREATE INDEX IF NOT EXISTS t ON t(a)")]
+    [DataRow("table", "CREATE VIEW t AS SELECT 1")]
+    public void Read_SchemaTextThatIsNotTheRowsCreateStatement_IsNotRun(string type, string? sql)
+    {
+        Assert.AreEqual($"cannot load {type} t: its sqlite_schema row does not hold its CREATE statement", ErrorOf(SchemaOnly(type, sql)));
+    }
+
+    [TestMethod]
+    public void Read_RowBreakingItsTablesConstraint_IsRefused()
+    {
+        byte[] file = new SqliteFileBuilder().Table("t", "CREATE TABLE t(a CHECK(a > 5))", [1L]).Build();
+
+        Assert.AreEqual("cannot load table t: CHECK constraint failed: a > 5", ErrorOf(file));
+    }
+
+    // Observed, with the same rows written through PRAGMA writable_schema.
+    [TestMethod]
+    [DataRow("gizmo", "t", 0L, "malformed database schema (t)")]
+    [DataRow(null, "t", 0L, "malformed database schema (t)")]
+    [DataRow("table", null, 0L, "malformed database schema (t)")]
+    [DataRow("table", "t", "abc", "malformed database schema (t) - invalid rootpage")]
+    public void Read_CorruptSchemaRow_IsAMalformedSchema(string? type, string? table, object rootPage, string expected)
+    {
+        Assert.AreEqual(expected, ErrorOf(new SqliteFileBuilder().Schema(type, "t", table, rootPage, "CREATE TABLE t(a)").Build()));
+    }
+
+    [TestMethod]
+    public void Read_SchemaRowWithoutANameOrColumn_IsMalformed()
+    {
+        SqliteFileBuilder builder = new();
+
+        Assert.AreEqual("database disk image is malformed", ErrorOf(new SqliteFileBuilder().Schema("table", 1L, "t", 0L, null).Build()));
+        Assert.AreEqual("database disk image is malformed", ErrorOf(builder.SchemaRecord(builder.Record("table", "t", "t", 2L)).Build()));
+    }
+
+    private static byte[] SchemaOnly(string type, string? sql)
+    {
+        SqliteFileBuilder builder = new(65536);
+        return builder.Schema(type, "t", "t", (long)builder.AddLeaf(), sql).Build();
+    }
+
+    private static string ColumnNames(int count) => string.Join(',', Enumerable.Range(1, count).Select(number => $"c{number}"));
+
+    private static string FailureOf(SqliteDatabase database, string sql) =>
+        Assert.ThrowsExactly<SqlException>(() => database.Session.Execute(sql)).Message;
+}

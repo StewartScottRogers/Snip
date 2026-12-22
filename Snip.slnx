@@ -48,6 +48,9 @@
   <Folder Name="/Conformance/Bat/">
     <Project Path="Conformance/Bat/Snip.Conformance.Bat.IntegrationTests/Snip.Conformance.Bat.IntegrationTests.csproj" />
   </Folder>
+  <Folder Name="/Conformance/Csvkit/">
+    <Project Path="Conformance/Csvkit/Snip.Conformance.Csvkit.IntegrationTests/Snip.Conformance.Csvkit.IntegrationTests.csproj" />
+  </Folder>
   <Folder Name="/Conformance/Duff/">
     <Project Path="Conformance/Duff/Snip.Conformance.Duff.IntegrationTests/Snip.Conformance.Duff.IntegrationTests.csproj" />
   </Folder>
@@ -70,6 +73,12 @@
   </Folder>
   <Folder Name="/Conformance/Jq/">
     <Project Path="Conformance/Jq/Snip.Conformance.Jq.IntegrationTests/Snip.Conformance.Jq.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/Conformance/Miller/">
+    <Project Path="Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/Snip.Conformance.Miller.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/Conformance/Ripgrep/">
+    <Project Path="Conformance/Ripgrep/Snip.Conformance.Ripgrep.IntegrationTests/Snip.Conformance.Ripgrep.IntegrationTests.csproj" />
   </Folder>
   <Folder Name="/Hosts/Api/">
     <Project Path="Hosts/Api/Snip.Api/Snip.Api.csproj" />
@@ -137,8 +146,12 @@
     <Project Path="Original/Csvkit/Snip.Csvkit.Csvstat.UnitTests/Snip.Csvkit.Csvstat.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.In2csv.UnitLibrary/Snip.Csvkit.In2csv.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.In2csv.UnitTests/Snip.Csvkit.In2csv.UnitTests.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Sql2csv.UnitLibrary/Snip.Csvkit.Sql2csv.UnitLibrary.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Sql2csv.UnitTests/Snip.Csvkit.Sql2csv.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Snip.Csvkit.Sql.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Snip.Csvkit.Sql.UnitTests.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary/Snip.Csvkit.Sqlite.UnitLibrary.csproj" />
+    <Project Path="Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Snip.Csvkit.Sqlite.UnitTests.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.UnitLibrary/Snip.Csvkit.UnitLibrary.csproj" />
     <Project Path="Original/Csvkit/Snip.Csvkit.UnitTests/Snip.Csvkit.UnitTests.csproj" />
   </Folder>
@@ -186,6 +199,8 @@
     <Project Path="Original/Fzf/Snip.Fzf.Algorithm.UnitTests/Snip.Fzf.Algorithm.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Filter.UnitLibrary/Snip.Fzf.Filter.UnitLibrary.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Filter.UnitTests/Snip.Fzf.Filter.UnitTests.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Snip.Fzf.Finder.UnitLibrary.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Finder.UnitTests/Snip.Fzf.Finder.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Options.UnitLibrary/Snip.Fzf.Options.UnitLibrary.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Options.UnitTests/Snip.Fzf.Options.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Process.UnitLibrary/Snip.Fzf.Process.UnitLibrary.csproj" />
@@ -285,6 +300,10 @@
   <Folder Name="/Shared/RustRegex/">
     <Project Path="Shared/RustRegex/Snip.RustRegex.UnitLibrary/Snip.RustRegex.UnitLibrary.csproj" />
     <Project Path="Shared/RustRegex/Snip.RustRegex.UnitTests/Snip.RustRegex.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/Shared/StandardStreams/">
+    <Project Path="Shared/StandardStreams/Snip.StandardStreams.UnitLibrary/Snip.StandardStreams.UnitLibrary.csproj" />
+    <Project Path="Shared/StandardStreams/Snip.StandardStreams.UnitTests/Snip.StandardStreams.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Shared/Walk/">
     <Project Path="Shared/Walk/Snip.Walk.IntegrationTests/Snip.Walk.IntegrationTests.csproj" />

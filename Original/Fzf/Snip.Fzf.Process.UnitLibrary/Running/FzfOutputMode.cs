@@ -9,8 +9,11 @@ public enum FzfOutputMode
     /// <summary>Handed to <see cref="FzfProcessRequest.StandardOutputReader"/> as it arrives (standard output only).</summary>
     Stream,
 
-    /// <summary>The finder's own stream (or terminal), as <c>execute</c> and <c>become</c> give it.</summary>
+    /// <summary>The finder's own stream, redirected or not, as <c>become</c> gives it.</summary>
     Inherit,
+
+    /// <summary>The finder's own stream, or the terminal when that is redirected, as <c>execute</c> gives it.</summary>
+    InheritOrTerminal,
 
     /// <summary>Thrown away.</summary>
     Discard,

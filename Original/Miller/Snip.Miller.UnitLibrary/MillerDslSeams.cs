@@ -15,8 +15,9 @@ internal static class MillerDslSeams
     /// <summary>Makes the functions' context.</summary>
     /// <param name="system">The surroundings.</param>
     /// <param name="options">The main options.</param>
+    /// <param name="output">Whose standard output <c>fmtnum</c> writes to at once.</param>
     /// <returns>The context.</returns>
-    public static MillerFunctionContext FunctionContext(MillerSystem system, MillerOptions options)
+    public static MillerFunctionContext FunctionContext(MillerSystem system, MillerOptions options, MillerOutput output)
     {
         if (options.TimeZone is not null)
         {
@@ -26,6 +27,7 @@ internal static class MillerDslSeams
         MillerFunctionContext context = new(system.Clock, system.TimeZones, system.Processes, system.Files)
         {
             TzEnvironmentValue = system.Environment.Get("TZ"),
+            StandardOutput = output.Direct,
         };
         if (options.RandomSeed is long seed)
         {

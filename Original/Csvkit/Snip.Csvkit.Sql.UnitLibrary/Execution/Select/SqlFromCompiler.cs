@@ -79,6 +79,9 @@ internal sealed class SqlFromCompiler(SqlSelectExecutor executor, ISqlEvaluation
             : throw new SqlException($"cannot join using column {name} - column not present in both tables");
     }
 
-    private static SqlException NoSuchTable(SqlQualifiedName name) =>
-        new(name.Schema is null ? $"no such table: {name.Name}" : $"no such table: {name.Schema}.{name.Name}");
+    private SqlException NoSuchTable(SqlQualifiedName name)
+    {
+        string? schema = name.Schema ?? executor.Environment.UnqualifiedSchema;
+        return new SqlException(schema is null ? $"no such table: {name.Name}" : $"no such table: {schema}.{name.Name}");
+    }
 }

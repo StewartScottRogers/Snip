@@ -38,9 +38,11 @@ was pinned in a unit test.
 - **Field names.** A repeated name gets the first free `_2`, `_3`... suffix
   (`--no-dedupe-field-names` overwrites in place). DKVP names a field without a pair separator by
   its position from 1, counting empty fields, which it then skips.
-- **Regular expression errors** give Go's message for a missing `)` or `]`, an unexpected `)` and
-  a repetition with nothing before it; any other parse error keeps the `mlr: error parsing
-  regexp: ` prefix with .NET's description.
+- **Regular expression errors** are Go's. `GoRegexSyntax` reads every separator pattern as Go's parser
+  does before .NET compiles it, and refuses what Go refuses with Go's message, lookarounds and
+  backreferences included (changed by BL-232; until then four .NET error codes were mapped). A
+  pattern Go accepts and .NET does not, such as `\p{Greek}` or `\Q...\E`, still fails, with the
+  `mlr: error parsing regexp: ` prefix and .NET's description.
 
 ## Consequences
 

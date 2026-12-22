@@ -18,6 +18,10 @@
     <ProjectReference Include="..\Snip.Csvkit.In2csv.UnitLibrary\Snip.Csvkit.In2csv.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Csvkit.Csvformat.UnitLibrary\Snip.Csvkit.Csvformat.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Csvkit.Csvclean.UnitLibrary\Snip.Csvkit.Csvclean.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Csvsql.UnitLibrary\Snip.Csvkit.Csvsql.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Sql2csv.UnitLibrary\Snip.Csvkit.Sql2csv.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Csvpy.UnitLibrary\Snip.Csvkit.Csvpy.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Sqlite.UnitLibrary\Snip.Csvkit.Sqlite.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

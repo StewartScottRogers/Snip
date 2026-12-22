@@ -400,13 +400,9 @@ public sealed class CsvsqlToolTests
     }
 
     [TestMethod]
-    public void Run_DbWithTheDefaultRunner_SaysTheConnectionBranchIsNotYetPorted()
+    public void Run_DbWithTheDefaultRunner_RunsTheQuery()
     {
-        (int exitCode, string output, string error) = CsvsqlRunner.Run(["--db", "sqlite:///:memory:", "examples/dummy.csv"]);
-
-        Assert.AreEqual(NotYetPortedConnectionRunner.Message, error);
-        Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual(2, exitCode);
+        Assert.AreEqual((0, "b,c\n2.0,3.0\n", string.Empty), CsvsqlRunner.Run(["--query", "select b, c from dummy", "examples/dummy.csv"]));
     }
 
     [TestMethod]

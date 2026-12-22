@@ -1,3 +1,4 @@
+using Snip.Csvkit.Sql.Ast.Statements;
 using Snip.Csvkit.Sql.Execution.Statements;
 using Snip.Csvkit.Sql.Storage;
 using static Snip.Csvkit.Sql.UnitTests.Execution.Statements.StatementScripts;
@@ -39,6 +40,7 @@ public sealed class SqlCreateTableRunTests
     [DataRow("CREATE TABLE u(a, PRIMARY KEY(a+1))", "expressions prohibited in PRIMARY KEY and UNIQUE constraints")]
     [DataRow("CREATE TABLE u(a, UNIQUE(a COLLATE nocase, a+1))", "expressions prohibited in PRIMARY KEY and UNIQUE constraints")]
     [DataRow("CREATE TABLE u AS SELECT 1; CREATE TABLE u AS SELECT 1", "table u already exists")]
+    [DataRow("CREATE TABLE t(a UNIQUE ON CONFLICT IGNORE, UNIQUE(a), UNIQUE(a) ON CONFLICT REPLACE)", "conflicting ON CONFLICT clauses specified")]
     public void Run_SchemaError_IsSqliteError(string sql, string expected)
     {
         string error = ErrorOf(sql);
@@ -66,12 +68,28 @@ public sealed class SqlCreateTableRunTests
     [DataRow("CREATE TABLE v(a, CHECK(v.a > 0), CHECK(main.v.a > 0)); INSERT INTO v VALUES(0)", "error: CHECK constraint failed: v.a > 0")]
     [DataRow("CREATE TABLE t(a REFERENCES p(x), b, FOREIGN KEY(b) REFERENCES p); INSERT INTO t VALUES(1, 2); SELECT * FROM t", "1,2", DisplayName = "foreignkeys.html 2: not enforced")]
     [DataRow("CREATE TEMP TABLE t(a); CREATE TABLE t(b); INSERT INTO t VALUES(1); SELECT 'temp', * FROM temp.t; SELECT 'main', * FROM main.t", "'temp',1", DisplayName = "Observed: a TEMP table hides a main one")]
+    [DataRow("CREATE TABLE t(a UNIQUE ON CONFLICT IGNORE, UNIQUE(a)); INSERT INTO t VALUES(1),(1); SELECT * FROM t", "1", DisplayName = "Observed: constraints that share an index share its ON CONFLICT")]
+    [DataRow("CREATE TABLE t(a UNIQUE, UNIQUE(a) ON CONFLICT IGNORE); INSERT INTO t VALUES(1),(1); SELECT * FROM t", "1")]
+    [DataRow("CREATE TABLE t(a UNIQUE ON CONFLICT IGNORE, UNIQUE(a) ON CONFLICT IGNORE); INSERT INTO t VALUES(1),(1); SELECT * FROM t", "1")]
     [DataRow("CREATE TABLE temp.u(a); INSERT INTO temp.u VALUES(1); SELECT * FROM u", "1")]
     public void Run_Table_IsCreated(string sql, string expected)
     {
         string transcript = Run(sql);
 
         Assert.AreEqual(expected, transcript);
+    }
+
+    /// <summary>A tree built without text has no table constraints' text to list (ADR-0173).</summary>
+    [TestMethod]
+    public void Run_TableConstraintsWithoutText_AreRefused()
+    {
+        SqlStatementExecutor database = NewDatabase();
+        SqlCreateTableStatement create = (SqlCreateTableStatement)Parse("CREATE TABLE t(a, UNIQUE(a))")[0] with { Definition = null };
+
+        SqlException error = Assert.ThrowsExactly<SqlException>(() => database.Execute(create));
+
+        Assert.AreEqual("table constraints without their CREATE TABLE text are not supported yet", error.Message);
+        Assert.IsEmpty(database.Catalogue.MainObjects);
     }
 
     /// <summary>

@@ -15,7 +15,7 @@ internal static class SqlInsertRun
     /// <summary>Inserts the rows; returns how many were written.</summary>
     internal static int Run(SqlStatementContext context, SqlInsertStatement insert)
     {
-        SqlTable table = context.Catalogue.RequireTable(insert.Table);
+        SqlTable table = context.RequireTable(insert.Table);
         SqlStatementRefusals.Refuse(insert.Upserts.Count > 0, "upsert (ON CONFLICT DO) is not supported yet");
         SqlStatementRefusals.Refuse(insert.Returning.Count > 0, "RETURNING is not supported yet");
         int[] targets = insert.Columns.Count > 0

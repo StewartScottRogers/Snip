@@ -5,14 +5,11 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 
 /// <summary>
 /// <c>DROP TABLE</c>, <c>DROP INDEX</c>, <c>DROP VIEW</c> and <c>DROP TRIGGER</c> (<c>lang_droptable.html</c>,
-/// <c>lang_dropindex.html</c>). There are no views or triggers, so those only answer as SQLite does when none of the name
-/// exists. Messages are observed.
+/// <c>lang_dropindex.html</c>, <c>lang_dropview.html</c>). There are no triggers, so DROP TRIGGER only answers as SQLite does
+/// when none of the name exists. Messages are observed.
 /// </summary>
 internal static class SqlDropRun
 {
-    // The schema tables SQLite keeps, which are not tables here (lang_schematab.html).
-    private static readonly string[] SchemaTables = ["sqlite_master", "sqlite_schema", "sqlite_temp_master", "sqlite_temp_schema"];
-
     /// <summary>Drops the object; IF EXISTS makes a missing one no error.</summary>
     internal static int Run(SqlStatementContext context, SqlDropStatement drop)
     {
@@ -37,11 +34,15 @@ internal static class SqlDropRun
 
     private static void DropTable(SqlCatalogue catalogue, SqlDropStatement drop)
     {
+        if (catalogue.FindTableOrView(drop.Name) is SqlView view)
+        {
+            throw new SqlException($"use DROP VIEW to delete view {view.Name}");
+        }
+
         SqlTable? table = catalogue.FindTable(drop.Name);
         if (table is null)
         {
-            string? schemaTable = SchemaTables.FirstOrDefault(name => SqlNameComparer.Instance.Equals(name, drop.Name.Name));
-            RequireDroppable(schemaTable);
+            RequireNoSchemaTable(drop.Name);
             Missing(drop, "table");
             return;
         }
@@ -53,13 +54,18 @@ internal static class SqlDropRun
         }
 
         SqlSequence.Forget(catalogue, table);
-        catalogue.RemoveTable(table);
+        catalogue.RemoveTableOrView(table);
     }
 
     private static void DropIndex(SqlCatalogue catalogue, SqlDropStatement drop)
     {
         if (catalogue.FindIndex(drop.Name, out string schema) is SqlIndex index)
         {
+            if (index.Sql is null)
+            {
+                throw new SqlException("index associated with UNIQUE or PRIMARY KEY constraint cannot be dropped");
+            }
+
             catalogue.RemoveIndex(schema, index);
             return;
         }
@@ -69,12 +75,24 @@ internal static class SqlDropRun
 
     private static void DropView(SqlCatalogue catalogue, SqlDropStatement drop)
     {
-        if (catalogue.FindTable(drop.Name) is SqlTable table)
+        switch (catalogue.FindTableOrView(drop.Name))
         {
-            throw new SqlException($"use DROP TABLE to delete table {table.Name}");
+            case SqlView view:
+                catalogue.RemoveTableOrView(view);
+                break;
+            case SqlTable table:
+                throw new SqlException($"use DROP TABLE to delete table {table.Name}");
+            default:
+                RequireNoSchemaTable(drop.Name);
+                Missing(drop, "view");
+                break;
         }
+    }
 
-        Missing(drop, "view");
+    private static void RequireNoSchemaTable(SqlQualifiedName name)
+    {
+        string? listed = SqlSchemaTables.SchemaListedBy(name);
+        RequireDroppable(listed is null ? null : SqlSchemaTables.NameInMessages(listed));
     }
 
     private static void RequireDroppable(string? reservedName)

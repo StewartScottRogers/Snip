@@ -23,7 +23,7 @@ public sealed class SqlCreateTableParserTests
         SqlCreateTableStatement statement = ParseCreateTable("CREATE TABLE t(a, b TEXT)");
 
         SqlColumnDefinition b = new("b", "TEXT", []);
-        Assert.AreEqual(new SqlCreateTableStatement(false, false, TableT, [PlainA, b], [], null, false, false), statement);
+        Assert.AreEqual(new SqlCreateTableStatement(false, false, TableT, [PlainA, b], [], null, false, false) { Definition = "t(a, b TEXT)" }, statement);
     }
 
     [TestMethod]
@@ -33,7 +33,7 @@ public sealed class SqlCreateTableParserTests
     {
         SqlCreateTableStatement statement = ParseCreateTable(sql);
 
-        Assert.AreEqual(new SqlCreateTableStatement(true, true, new SqlQualifiedName("main", "t"), [PlainA], [], null, false, false), statement);
+        Assert.AreEqual(new SqlCreateTableStatement(true, true, new SqlQualifiedName("main", "t"), [PlainA], [], null, false, false) { Definition = "t(a)" }, statement);
     }
 
     /// <summary>Observed: <c>CREATE TABLE 'x'('a' int, "b", [c], `d`)</c> names the table x and the columns a to d.</summary>
@@ -43,7 +43,7 @@ public sealed class SqlCreateTableParserTests
         SqlCreateTableStatement statement = ParseCreateTable("CREATE TABLE 'x'('a' int, \"b\", [c], `d`)");
 
         SqlColumnDefinition[] columns = [new("a", "int", []), new("b", "", []), new("c", "", []), new("d", "", [])];
-        Assert.AreEqual(new SqlCreateTableStatement(false, false, new SqlQualifiedName(null, "x"), [.. columns], [], null, false, false), statement);
+        Assert.AreEqual(new SqlCreateTableStatement(false, false, new SqlQualifiedName(null, "x"), [.. columns], [], null, false, false) { Definition = "'x'('a' int, \"b\", [c], `d`)" }, statement);
     }
 
     [TestMethod]
@@ -69,6 +69,20 @@ public sealed class SqlCreateTableParserTests
         ];
         Assert.AreEqual(new SqlList<SqlTableConstraint>(constraints), statement.Constraints);
         Assert.HasCount(2, statement.Columns);
+    }
+
+    /// <summary>Observed: what <c>sqlite_schema</c> keeps after <c>CREATE TABLE </c>.</summary>
+    [TestMethod]
+    [DataRow("CREATE TABLE main . t(a) /* c */ ;", "t(a)")]
+    [DataRow("CREATE TABLE t(a)\n\n--x\n", "t(a)")]
+    [DataRow("CREATE TABLE t(a text) strict  /*c*/ ;", "t(a text) strict  /*c*/ ")]
+    [DataRow("CREATE TABLE t(a text) , strict ;", "t(a text) , strict ")]
+    [DataRow("CREATE TABLE t(a primary key)without rowid", "t(a primary key)without rowid")]
+    public void Parse_Definition_EndsWhereSqliteEndsIt(string sql, string expected)
+    {
+        SqlCreateTableStatement statement = ParseCreateTable(sql);
+
+        Assert.AreEqual(expected, statement.Definition);
     }
 
     /// <summary>Observed: <c>(a, PRIMARY KEY (a) UNIQUE (a))</c> and <c>(a, CHECK (a) FOREIGN KEY (a) REFERENCES u)</c> parse.</summary>

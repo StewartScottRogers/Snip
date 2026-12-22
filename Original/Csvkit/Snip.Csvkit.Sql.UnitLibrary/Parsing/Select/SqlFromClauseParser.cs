@@ -16,6 +16,8 @@ namespace Snip.Csvkit.Sql.Parsing.Select;
 /// </summary>
 internal static class SqlFromClauseParser
 {
+    private const int MaximumTerms = 200;
+
     /// <summary>
     /// The tokens after which the sqlite3 3.50.4 shell reports <c>a JOIN clause is required before ON</c> rather than a
     /// syntax error at the token (observed over every keyword and symbol): a join operator's first word or comma, the
@@ -41,15 +43,27 @@ internal static class SqlFromClauseParser
         SqlTokenCursor cursor = expressions.Cursor;
         SqlTableSource source = SqlTableOrSubqueryParser.Parse(expressions);
         RefuseConstraintWithoutJoin(expressions);
+        int terms = 1;
         while (SqlJoinOperatorParser.TryParse(cursor, out SqlJoinKind kind, out bool isNatural))
         {
             SqlTableSource right = SqlTableOrSubqueryParser.Parse(expressions);
             SqlExpression? on = cursor.TryTakeKeyword("ON") ? expressions.ParseExpression() : null;
             SqlList<string> usingColumns = on is null ? ParseUsing(cursor) : [];
             source = new SqlJoinSource(source, kind, isNatural, right, on, usingColumns);
+            cursor.Nesting.AddLevel();
+            RequireFewTerms(++terms);
         }
 
         return source;
+    }
+
+    // Observed: 201 terms are refused once the last is read, before a table is looked for; a parenthesized join counts its own.
+    private static void RequireFewTerms(int terms)
+    {
+        if (terms > MaximumTerms)
+        {
+            throw new SqlException("too many FROM clause terms, max: 200");
+        }
     }
 
     private static void RefuseConstraintWithoutJoin(SqlExpressionParser expressions)

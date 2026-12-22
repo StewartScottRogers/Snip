@@ -27,10 +27,10 @@ internal static class SqlInParser
         {
             SqlInSelectExpression inSelect = new(operand, isNegated, parser.SelectParser.ParseSelect(cursor));
             cursor.ExpectSymbol(")");
-            return inSelect;
+            return parser.Measure(inSelect);
         }
 
-        return new SqlInListExpression(operand, isNegated, ParseArgumentsAfterParenthesis(parser));
+        return parser.Measure(new SqlInListExpression(operand, isNegated, ParseArgumentsAfterParenthesis(parser)));
     }
 
     /// <summary>Parses the rest of a parenthesized list, possibly empty, whose <c>(</c> is already taken, and its <c>)</c>.</summary>
@@ -54,6 +54,6 @@ internal static class SqlInParser
         string first = cursor.TakeName();
         SqlQualifiedName table = cursor.TryTakeSymbol(".") ? new SqlQualifiedName(first, cursor.TakeName()) : new SqlQualifiedName(null, first);
         SqlList<SqlExpression>? arguments = cursor.TryTakeSymbol("(") ? ParseArgumentsAfterParenthesis(parser) : null;
-        return new SqlInTableExpression(operand, isNegated, table, arguments);
+        return parser.Measure(new SqlInTableExpression(operand, isNegated, table, arguments));
     }
 }

@@ -9,6 +9,16 @@ public sealed class SqlExceptionTests
         SqlException exception = new("unrecognized token: \"@\"");
 
         Assert.AreEqual("unrecognized token: \"@\"", exception.Message);
+        Assert.AreEqual(PythonSqliteErrorClass.OperationalError, exception.PythonClass, "get_exception_class, Modules/_sqlite/util.c: SQLITE_ERROR.");
+    }
+
+    [TestMethod]
+    public void Constructor_AMessageAndAPythonClass_KeepsBoth()
+    {
+        SqlException exception = new("datatype mismatch", PythonSqliteErrorClass.IntegrityError);
+
+        Assert.AreEqual("datatype mismatch", exception.Message);
+        Assert.AreEqual(PythonSqliteErrorClass.IntegrityError, exception.PythonClass);
     }
 
     [TestMethod]

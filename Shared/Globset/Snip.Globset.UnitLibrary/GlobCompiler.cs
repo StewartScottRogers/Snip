@@ -16,6 +16,9 @@ internal sealed class GlobCompiler
         public List<int> Exits { get; } = [];
     }
 
+    /// <summary>How many <c>{</c> groups <see cref="GlobRules.Ripgrep16"/> lets be open at once.</summary>
+    private const int Ripgrep16MaximumOpenGroups = 100;
+
     private readonly string _pattern;
 
     private readonly GlobOptions _options;
@@ -173,11 +176,7 @@ internal sealed class GlobCompiler
     private void CompileClass()
     {
         int membersStart = _position;
-        bool isNegated = IsAt('!') || IsAt('^');
-        if (isNegated)
-        {
-            _position++;
-        }
+        bool isNegated = SkipNegation();
 
         // A ] straight after the opening is a member, not the end.
         ByteSet bytes = new();
@@ -195,7 +194,30 @@ internal sealed class GlobCompiler
 
         _position++;
         FoldCase(bytes);
-        EmitConsume(isNegated ? bytes.Complement() : bytes);
+        EmitClass(isNegated ? bytes.Complement() : bytes);
+    }
+
+    /// <summary>Emits a class that matches <paramref name="bytes"/>, without <c>/</c> where the rules keep a class from matching it.</summary>
+    private void EmitClass(ByteSet bytes)
+    {
+        if (_options is { Rules: GlobRules.Ripgrep16, LiteralSeparator: true })
+        {
+            bytes.Remove((byte)'/');
+        }
+
+        EmitConsume(bytes);
+    }
+
+    /// <summary>Reads past the <c>!</c> or <c>^</c> that negates a class, and returns whether there was one.</summary>
+    private bool SkipNegation()
+    {
+        bool isNegated = IsAt('!') || IsAt('^');
+        if (isNegated)
+        {
+            _position++;
+        }
+
+        return isNegated;
     }
 
     private void CompileUnclosedClass(int membersStart)
@@ -210,30 +232,36 @@ internal sealed class GlobCompiler
         EmitConsume(ByteSet.Of((byte)'['));
     }
 
+    /// <summary>
+    /// Compiles one character or range of a class. A range may be continued, and each continuation moves its end, so
+    /// <c>a-c-z</c> is <c>a-z</c> and <c>a-z-c</c> is <c>a-c</c>.
+    /// </summary>
     private void CompileClassMember(ByteSet bytes)
     {
         Rune first = ReadRune();
         Rune last = first;
-        bool isRange = _position + 1 < _pattern.Length && _pattern[_position] == '-' && _pattern[_position + 1] != ']';
-        if (isRange)
+        while (IsAtRangeEnd())
         {
             _position++;
             last = ReadRune();
+            if (first > last)
+            {
+                throw new GlobSyntaxException(_pattern, GlobSyntaxError.InvalidRange, (first, last));
+            }
         }
 
-        if (first > last)
-        {
-            throw new GlobSyntaxException(_pattern, GlobSyntaxError.InvalidRange, (first, last));
-        }
-
-        AddRuneRange(bytes, first, last, isRange);
+        AddRuneRange(bytes, first, last);
     }
+
+    /// <summary>Whether the position is at a <c>-</c> and the character that ends its range; a <c>-</c> before the closing <c>]</c> is a member.</summary>
+    private bool IsAtRangeEnd() =>
+        _position + 1 < _pattern.Length && _pattern[_position] == '-' && _pattern[_position + 1] != ']';
 
     /// <summary>
     /// Adds a class member byte by byte: a class matches one byte, so a character outside ASCII contributes each
     /// of its UTF-8 bytes, and a range spans from its first character's last byte to its last character's first.
     /// </summary>
-    private static void AddRuneRange(ByteSet bytes, Rune first, Rune last, bool isRange)
+    private static void AddRuneRange(ByteSet bytes, Rune first, Rune last)
     {
         Span<byte> firstBytes = stackalloc byte[4];
         Span<byte> lastBytes = stackalloc byte[4];
@@ -249,7 +277,7 @@ internal sealed class GlobCompiler
             bytes.AddRange(value, value);
         }
 
-        if (isRange && first != last)
+        if (first != last)
         {
             bytes.AddRange(firstBytes[^1], lastBytes[0]);
         }
@@ -257,6 +285,11 @@ internal sealed class GlobCompiler
 
     private void OpenGroup()
     {
+        if (_options.Rules == GlobRules.Ripgrep16 && _openGroups.Count == Ripgrep16MaximumOpenGroups)
+        {
+            throw SyntaxError(GlobSyntaxError.AlternatesNestedTooDeeply);
+        }
+
         _openGroups.Push(new AlternateGroup());
         StartAlternate();
     }

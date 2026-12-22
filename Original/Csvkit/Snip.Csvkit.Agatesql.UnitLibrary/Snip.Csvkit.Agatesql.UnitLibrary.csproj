@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Snip.Csvkit.Agate.UnitLibrary\Snip.Csvkit.Agate.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Csvkit.Sql.UnitLibrary\Snip.Csvkit.Sql.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

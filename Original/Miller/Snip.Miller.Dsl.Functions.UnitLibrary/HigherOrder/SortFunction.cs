@@ -35,7 +35,7 @@ internal static class SortFunction
         MillerValue flags = call.Arguments[1];
         return flags.Kind is MillerValueKind.String or MillerValueKind.Empty
             ? SortByFlags(input, SortFlags.Decode(flags.OutputText))
-            : throw new HigherOrderFunctionException($"mlr: sort: second argument must be a string or function; got {HigherOrderArguments.TypeName(flags)}.");
+            : throw new HigherOrderFunctionException($"mlr: sort: second argument must be a string or function; got {flags.TypeName}.");
     }
 
     private static MillerValue SortByFlags(MillerValue input, SortFlags flags) => input.Kind switch

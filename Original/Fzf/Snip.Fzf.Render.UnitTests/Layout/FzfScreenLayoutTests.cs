@@ -41,6 +41,26 @@ public sealed class FzfScreenLayoutTests
     }
 
     [TestMethod]
+    [DataRow("", true)]
+    [DataRow("--info=hidden", true)]
+    [DataRow("--no-separator", false)]
+    [DataRow("--input-border", false)]
+    [DataRow("--input-border --separator==", true)]
+    public void Compute_Separator_SaysWhetherItIsDrawn(string options, bool expected) =>
+        Assert.AreEqual(expected, LayoutOf(options, 40, 10).HasSeparator);
+
+    [TestMethod]
+    [DataRow("", 1)]
+    [DataRow("--no-scrollbar", 0)]
+    [DataRow("--no-scrollbar --list-border", 1)]
+    [DataRow("--no-scrollbar --border", 1)]
+    [DataRow("--no-scrollbar --preview=x --preview-window=right", 1)]
+    [DataRow("--no-scrollbar --preview=x --preview-window=up", 0)]
+    [DataRow("--no-scrollbar --preview=x --preview-window=right,hidden", 0)]
+    public void Compute_ScrollbarOrRightSide_LeavesItsColumnFree(string options, int expected) =>
+        Assert.AreEqual(expected, LayoutOf(options, 40, 10).ScrollbarColumns);
+
+    [TestMethod]
     public void Compute_NullSettings_Throws()
     {
         Assert.ThrowsExactly<ArgumentNullException>(() => FzfScreenLayout.Compute(new TerminalSize(40, 10), null!));

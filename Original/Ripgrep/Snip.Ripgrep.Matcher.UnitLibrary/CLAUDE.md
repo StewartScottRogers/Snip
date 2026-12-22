@@ -7,4 +7,5 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 `RipgrepMatcher.Build` takes `MatcherOptions` (-e/-f patterns, -F, -w, -x, -s/-i/-S, -v, -U,
 --multiline-dotall, --no-unicode, --crlf, --null-data, -P) and raises `RipgrepPatternException` with
 rg's own error text. Default-engine patterns go through `Snip.RustRegex` (ADR-0031); -P patterns go to
-.NET as they are (ADR-0034). Every expected match and error text in the tests is measured with rg 16.0.0.
+.NET with only their capture groups rewritten (ADR-0034). `CaptureGroups` makes .NET number the groups in the order they open,
+as both of rg's engines do: .NET alone numbers unnamed groups first. Every expected match and error text in the tests is measured with rg 16.0.0.

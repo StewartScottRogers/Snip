@@ -19,6 +19,6 @@ public static class FzfInternalActionNames
     /// <summary><c>left-click</c>'s default: moves the cursor to the clicked item (fzf's <c>actClick</c>).</summary>
     public const string Click = "click";
 
-    /// <summary><c>ctrl-z</c>'s default off Windows: suspends fzf with <c>SIGSTOP</c> (fzf's <c>actSigStop</c>).</summary>
+    /// <summary><c>ctrl-z</c>'s default off Windows: suspends fzf with <c>SIGTSTP</c> (fzf's <c>actSigStop</c>).</summary>
     public const string SignalStop = "sigstop";
 }

@@ -3,7 +3,7 @@ using Snip.Csvkit.Sql.Ast;
 namespace Snip.Csvkit.Sql.Parsing.Statements;
 
 /// <summary>
-/// <c>CREATE [TEMP|TEMPORARY] TABLE ...</c> and <c>CREATE [UNIQUE] INDEX ...</c>. Every other CREATE (VIEW, TRIGGER,
+/// <c>CREATE [TEMP|TEMPORARY] TABLE|VIEW ...</c> and <c>CREATE [UNIQUE] INDEX ...</c>. Every other CREATE (TRIGGER,
 /// VIRTUAL TABLE, a TEMP INDEX) is outside the subset: SQLite's syntax error at the keyword after CREATE or TEMP.
 /// </summary>
 internal static class SqlCreateParser
@@ -14,15 +14,16 @@ internal static class SqlCreateParser
     internal static SqlStatement Parse(SqlStatementParser parser)
     {
         parser.Cursor.ExpectKeyword("CREATE");
-        if (parser.Cursor.TryTakeKeyword("TEMP") || parser.Cursor.TryTakeKeyword("TEMPORARY"))
+        bool isTemporary = parser.Cursor.TryTakeKeyword("TEMP") || parser.Cursor.TryTakeKeyword("TEMPORARY");
+        if (parser.Cursor.TryTakeKeyword("VIEW"))
         {
-            parser.Cursor.ExpectKeyword("TABLE");
-            return SqlCreateTableParser.Parse(parser, true);
+            return SqlCreateViewParser.Parse(parser, isTemporary);
         }
 
-        if (parser.Cursor.TryTakeKeyword("TABLE"))
+        if (isTemporary || parser.Cursor.IsKeyword("TABLE"))
         {
-            return SqlCreateTableParser.Parse(parser, false);
+            parser.Cursor.ExpectKeyword("TABLE");
+            return SqlCreateTableParser.Parse(parser, isTemporary);
         }
 
         bool isUnique = parser.Cursor.TryTakeKeyword("UNIQUE");

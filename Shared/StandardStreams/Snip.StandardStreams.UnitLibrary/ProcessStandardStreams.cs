@@ -1,0 +1,49 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Text;
+
+namespace Snip.StandardStreams;
+
+/// <summary>
+/// The process's standard streams, without .NET's own terminal set-up. Off Windows, <see cref="Console"/> sets the terminal up for
+/// .NET when its reader or a writer is first asked for, or a stream of it is first written to, even when that is a file, and sends
+/// the terminal the terminfo string <c>keypad_xmit</c> (<c>ESC[?1h ESC=</c>). No upstream writes that, and it changes what the cursor
+/// keys send to a shell afterwards. These streams read and write the descriptors themselves (ADR-0185).
+/// </summary>
+[ExcludeFromCodeCoverage(Justification = "Only chooses the real standard streams by platform; DescriptorStreamTests cover the stream.")]
+public static class ProcessStandardStreams
+{
+    // As the upstreams read and write, whatever the locale says (ADR-0141).
+    private static readonly UTF8Encoding Utf8WithoutByteOrderMark = new(encoderShouldEmitUTF8Identifier: false);
+
+    /// <summary>Opens standard input.</summary>
+    /// <returns>The stream, unbuffered; disposing it leaves standard input open.</returns>
+    public static Stream OpenInput() =>
+        OperatingSystem.IsWindows() ? Console.OpenStandardInput() : new DescriptorStream(UnixStandardDescriptor.Input, FileAccess.Read);
+
+    /// <summary>Opens standard output.</summary>
+    /// <returns>The stream, unbuffered; disposing it leaves standard output open.</returns>
+    public static Stream OpenOutput() =>
+        OperatingSystem.IsWindows() ? Console.OpenStandardOutput() : new DescriptorStream(UnixStandardDescriptor.Output, FileAccess.Write);
+
+    /// <summary>Opens standard error.</summary>
+    /// <returns>The stream, unbuffered; disposing it leaves standard error open.</returns>
+    public static Stream OpenError() =>
+        OperatingSystem.IsWindows() ? Console.OpenStandardError() : new DescriptorStream(UnixStandardDescriptor.Error, FileAccess.Write);
+
+    /// <summary>
+    /// Off Windows, puts a reader and writers over these streams in place of <see cref="Console.In"/>, <see cref="Console.Out"/> and
+    /// <see cref="Console.Error"/>, so that nothing in the process that asks for one makes .NET set the terminal up. A terminal
+    /// still gives its input line by line, because the terminal itself does that. On Windows it does nothing.
+    /// </summary>
+    public static void ReplaceConsoleOffWindows()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        Console.SetIn(new StreamReader(OpenInput(), Utf8WithoutByteOrderMark, detectEncodingFromByteOrderMarks: false));
+        Console.SetOut(new StreamWriter(OpenOutput(), Utf8WithoutByteOrderMark) { AutoFlush = true });
+        Console.SetError(new StreamWriter(OpenError(), Utf8WithoutByteOrderMark) { AutoFlush = true });
+    }
+}

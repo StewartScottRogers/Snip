@@ -12,7 +12,7 @@ internal static class HigherOrderArguments
     public static MillerFunctionCallback RequireCallback(MillerFunctionCall call) =>
         call.TryGetCallback(1, out MillerFunctionCallback? callback)
             ? callback
-            : throw new HigherOrderFunctionException($"mlr: {call.Name}: second argument must be a function; got {TypeName(call.Arguments[1])}.");
+            : throw new HigherOrderFunctionException($"mlr: {call.Name}: second argument must be a function; got {call.Arguments[1].TypeName}.");
 
     /// <summary>Gets a predicate's boolean answer, or stops on any other value.</summary>
     /// <param name="returned">What the function literal returned.</param>
@@ -47,12 +47,6 @@ internal static class HigherOrderArguments
     /// <returns>The single-entry map.</returns>
     public static MillerMap RequireAccumulatorPair(MillerValue accumulator) =>
         RequirePair(accumulator, "reduce", "accumulator value must be a single-element map");
-
-    /// <summary>Gets the type name Miller's <c>GetTypeName</c> gives, which calls a boolean <c>bool</c>.</summary>
-    /// <param name="value">The value.</param>
-    /// <returns>The type name.</returns>
-    public static string TypeName(MillerValue value) =>
-        value.Kind == MillerValueKind.Boolean ? "bool" : value.TypeName;
 
     /// <summary>Makes the key-and-value arguments Miller passes a function literal for one map entry.</summary>
     /// <param name="key">The entry's key.</param>

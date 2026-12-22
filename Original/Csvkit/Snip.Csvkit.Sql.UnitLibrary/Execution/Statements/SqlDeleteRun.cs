@@ -12,7 +12,7 @@ internal static class SqlDeleteRun
     /// <summary>Deletes the rows; returns how many.</summary>
     internal static int Run(SqlStatementContext context, SqlDeleteStatement delete)
     {
-        SqlTable table = context.Catalogue.RequireTable(delete.Table);
+        SqlTable table = context.RequireTable(delete.Table);
         SqlStatementRefusals.Refuse(delete.Returning.Count > 0, "RETURNING is not supported yet");
         context = context.With(delete.With);
         new SqlReferenceCheck(context.Select.Environment.Functions).Check(delete.Where, new SqlTableRowScope(context, table, delete.Alias, 0, null), false);

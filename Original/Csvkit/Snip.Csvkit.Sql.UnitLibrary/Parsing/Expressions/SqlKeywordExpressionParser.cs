@@ -47,7 +47,7 @@ internal sealed class SqlKeywordExpressionParser(SqlExpressionParser parser)
 
         SqlExpression? otherwise = Cursor.TryTakeKeyword("ELSE") ? parser.ParseExpression() : null;
         Cursor.ExpectKeyword("END");
-        return new SqlCaseExpression(operand, new SqlList<SqlCaseBranch>(branches), otherwise);
+        return parser.Measure(new SqlCaseExpression(operand, new SqlList<SqlCaseBranch>(branches), otherwise));
     }
 
     /// <summary><c>CAST(expression AS [type-name])</c>; an empty type name is accepted (observed: <c>CAST(1 AS)</c> is 1).</summary>
@@ -59,7 +59,7 @@ internal sealed class SqlKeywordExpressionParser(SqlExpressionParser parser)
         Cursor.ExpectKeyword("AS");
         string typeName = parser.ParseTypeName(NoEndingKeywords);
         Cursor.ExpectSymbol(")");
-        return new SqlCastExpression(operand, typeName);
+        return parser.Measure(new SqlCastExpression(operand, typeName));
     }
 
     /// <summary><c>EXISTS (select)</c>; anything but a SELECT in the parentheses is a syntax error at it (observed: <c>EXISTS (1)</c>).</summary>
@@ -74,7 +74,7 @@ internal sealed class SqlKeywordExpressionParser(SqlExpressionParser parser)
 
         SqlExistsExpression exists = new(parser.SelectParser.ParseSelect(Cursor));
         Cursor.ExpectSymbol(")");
-        return exists;
+        return parser.Measure(exists);
     }
 
     /// <summary>

@@ -15,6 +15,12 @@ public sealed record SqlSelectEnvironment(ITableSource Tables, SqlFunctionRegist
     /// <summary>The bound parameters by name as written (<c>?1</c>, <c>:name</c>); one not here is NULL.</summary>
     public IReadOnlyDictionary<string, SqlValue> Parameters { get; init; } = new Dictionary<string, SqlValue>();
 
+    /// <summary>
+    /// The schema whose tables unqualified names stand for, which <c>no such table: main.t</c> then shows (observed, in a view
+    /// of <c>main</c>); null where a name is looked up in every schema.
+    /// </summary>
+    public string? UnqualifiedSchema { get; init; }
+
     /// <summary>Groups rows for GROUP BY, HAVING and aggregate functions, or null when none is plugged in.</summary>
     public ISqlGroupingStage? Grouping { get; init; }
 

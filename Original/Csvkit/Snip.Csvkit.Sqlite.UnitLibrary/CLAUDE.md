@@ -1,0 +1,98 @@
+# Snip.Csvkit.Sqlite.UnitLibrary
+
+SQLite 3 database files for `snip csv sql2csv --db` and `snip csv csvsql --db` (ADR-0153 decision 2). Part of the csvkit
+port; serves csvkit only (ADR-0004). It opens the database a SQLAlchemy URL names and saves what changed. sql2csv and csvsql call it.
+
+Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+
+## Oracle and licence
+
+sqlite.org's `fileformat2.html` (public domain), cited by section. No SQLite source is read. Where the page is silent
+the answer is observed from the sqlite3 3.50.4 shell on patched files, and the test says "observed".
+
+## Reading/
+
+`SqliteDatabaseReader.Read(stream, clock)` takes a seekable stream and returns a `SqliteDatabase`: the `Session`, with no
+transaction open, and `NotLoaded`. Every error is a `SqlException`; a failed read returns nothing.
+
+| Type | Does |
+|---|---|
+| `SqliteDatabaseHeader` | the 100-byte header (1.3): page size, reserved bytes, page count, text encoding |
+| `SqlitePages` | gives out each page once |
+| `SqliteTableTree`, `SqliteTreePage`, `SqlitePayload` | a table b-tree's rows in rowid order (1.6), overflow chains (1.7) |
+| `SqliteRecord`, `SqliteVarint` | the record format (2.1) |
+| `SqliteSchemaEntry` | one `sqlite_schema` row (2.6) |
+| `SqliteCreateStatement`, `SqlNesting` | check a schema row's text before the session runs it |
+| `SqliteSessionLoader` | makes the tables, fills them, makes the indexes, restores `sqlite_sequence`, commits |
+
+- Index b-trees are not read: the session builds an index's keys from its table's rows.
+- `NotLoaded` lists triggers, the `sqlite_stat` tables and each view whose text the session cannot run or could not give
+  back exactly (ADR-0182). No view's SELECT runs on loading. **A writer must not
+  drop them silently**. The session keeps none of the header's settings.
+- Rowids are kept: `InsertRows` is given the first of `rowid`, `oid`, `_rowid_` that is no column's name, listed first so
+  that it wins over the NULL an INTEGER PRIMARY KEY column is stored as (2.3).
+- A record shorter than its table takes the missing columns' defaults (2.1); values past the last column are ignored.
+
+## The file is untrusted (ADR-0172)
+
+- Each page belongs to one structure, so a page asked for twice is a cycle or is shared: malformed. The walk keeps its own
+  stack. A page's cells may not add up to more than the page. A payload length is checked against the file's size before
+  anything is allocated.
+- The schema's text could be any SQL. It runs only when it parses as the plain CREATE TABLE or CREATE INDEX its row names.
+  `SqlNesting` refuses very deep expressions first: the Sql library's parser recurses with no limit, and a stack
+  overflow ends the process.
+- Columns are at most 2,000 (SQLite's default limit), and values left to defaults at most 50,000,000 in all.
+- `SqliteDatabaseReaderTests` replaces every byte of a small file and cuts it at every length: keep that green.
+- Not bounded: what a CHECK, or an expression of a unique index, costs to evaluate for each row.
+
+## Messages
+
+| Message | When |
+|---|---|
+| `file is not a database` | no magic string, or a header field out of range (SQLite's text) |
+| `database disk image is malformed` | a file cut short, or contradicting its format (SQLite's text) |
+| `malformed database schema (t)`, `... - invalid rootpage` | a schema row of no known type, or a root page that is no integer (SQLite's text) |
+| `unsupported file format` | schema format past 4 (SQLite's text) |
+| `unsupported text encoding: N` | N is not 1 to 3; 0, a file with no tables yet, is read as UTF-8 |
+| `database is in write-ahead log (WAL) mode, ...` | header version 2 in either field; SQLite opens these, Snip refuses |
+| `could not decode text as utf-8` | text that is not in the file's encoding; never replaced |
+| `cannot load table t: <reason>` | the session cannot hold the table, index or a row: the Sql library's reason |
+
+Stricter than SQLite: a file missing any part of its last page, a cell pointer outside the cell area and rowids out of
+order are malformed here. A whole file is refused for one table the Sql library cannot hold (STRICT, WITHOUT ROWID,
+generated columns, virtual tables) or one row that breaks its table's CHECK, UNIQUE or NOT NULL, which SQLite would read.
+The reader sees only the stream: a hot `-journal` file beside the database (1.1) is for `SqliteDatabaseFile`, below.
+
+## Writing/ (ADR-0174)
+
+`SqliteDatabaseFile.Open(path, clock, files)` reads a file, or starts an empty database where there is none; `Session` is
+used and committed; `Save()` replaces the file whole. This is the way to a database file: it knows what was read, so it can
+tell what a save would lose. `ISqliteFileStore` is the file seam, `DiskSqliteFileStore` the real disk,
+`ReadOnlySqliteFileStore` one that refuses every change (ADR-0183, the MCP server).
+
+| Type | Does |
+|---|---|
+| `SqliteDatabaseFile` | the order of a save, and every refusal |
+| `SqliteUnfinishedTransaction`, `SqliteFileContents` | a journal or `-wal` file beside the database; whether the file has changed |
+| `SqliteDatabaseWriter` | one b-tree per `SqlCatalogue.MainObjects` entry, then `sqlite_schema` on page 1, then the header |
+| `SqliteFileSettings` | the header fields a rewrite keeps |
+| `SqliteTreeWriter`, `SqlitePageCells`, `SqlitePageWriter` | b-trees from the leaves up (1.6), overflow (1.7), page numbers past the lock-byte page (1.4) |
+| `SqliteRecordEncoder`, `SqliteVarintEncoder` | the record format (2.1) |
+| `SqliteIndexOrder` | index entries in the order of the file's text encoding |
+
+- **The order of a save is what keeps the user's data**: check, create a uniquely named file beside the database, copy its
+  permissions, write, flush to the disk, check again, rename. Only the new file is ever deleted.
+- An index entry is on a leaf or an interior page, never both. A table's interior keys repeat the largest rowid to their left.
+- Page 1 has 100 bytes less, so the schema table's root may be an interior page with one child and no keys, as SQLite's is.
+- After a change here, check files against the sqlite3 3.50.4 shell's `PRAGMA integrity_check`: the reader skips index b-trees.
+- Not kept: auto-vacuum (BL-474). Refused: triggers, `sqlite_stat` tables (BL-473), views in `NotLoaded`.
+
+## Connections/ (ADR-0179)
+
+The way in for csvsql and sql2csv: `DatabaseConnection.Open(...)`, `Execute(sql)`, `UseThenClose(use, standardError)`. Read
+`Connections/README.md` first. Errors are `PythonException` with SQLAlchemy's or csvkit's type and text. A URL's password
+goes in no message. `Close` saves only when `SessionContents` finds the tables, indexes or rows different; anything new that
+the writer takes from a session must be compared there too, or a change to it would be lost.
+
+Translated from SQLAlchemy 2.1.10 (MIT, "Copyright 2005-2026 SQLAlchemy authors and contributors <see AUTHORS file>."); the
+full notice is in `Connections/README.md`.

@@ -28,7 +28,7 @@ A stream still attached to the console keeps the console's own reader or writer:
 bytes to a console whose code page is not 65001 shows them as mojibake, which is worse than the
 code page's own rendering. The commands that ask whether they write to a terminal
 (`ReferenceEquals(invocation.Output, Console.Out)` in eza and gdu) still see the console writer.
-`Console.SetOut` is not called, so the process-wide console state is left alone.
+`Console.SetOut` is not called, so the process-wide console state is left alone (off Windows ADR-0185 changed this).
 
 ## Consequences
 

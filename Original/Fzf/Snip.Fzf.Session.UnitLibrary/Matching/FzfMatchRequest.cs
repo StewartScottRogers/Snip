@@ -1,3 +1,4 @@
+using Snip.Fzf.Options;
 using Snip.Fzf.Session.Items;
 
 namespace Snip.Fzf.Session.Matching;
@@ -24,6 +25,9 @@ public sealed record FzfMatchRequest(FzfItemSnapshot Items, string QueryText)
     /// is ignored and the matcher searches again with the last query it searched while searching was on, at first none.
     /// </summary>
     public bool SearchPaused { get; init; }
+
+    /// <summary>Gets the fields the query is matched on when <c>change-nth</c> changed them, or <see langword="null"/> for the matcher's own; a change needs a new <see cref="Revision"/>.</summary>
+    public IReadOnlyList<FzfFieldRange>? Nth { get; init; }
 
     /// <summary>Gets the revision of the items; a new revision clears the matcher's caches.</summary>
     public FzfRevision Revision { get; init; }

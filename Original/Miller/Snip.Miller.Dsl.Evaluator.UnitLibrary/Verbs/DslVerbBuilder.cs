@@ -49,6 +49,10 @@ internal sealed class DslVerbBuilder(DslVerbEnvironment environment, string verb
         {
             failure = new DslBuildFailure(exception.Message, DslParseException.CannotParseLine + "\n");
         }
+        catch (DslValidationException exception)
+        {
+            failure = new DslBuildFailure(exception.Message, string.Empty);
+        }
         catch (MillerDslException exception)
         {
             failure = new DslBuildFailure(exception.StandardErrorText, string.Empty);

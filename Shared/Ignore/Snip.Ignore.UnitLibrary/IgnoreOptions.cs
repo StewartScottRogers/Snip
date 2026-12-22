@@ -1,6 +1,8 @@
+using Snip.Globset;
+
 namespace Snip.Ignore;
 
-/// <summary>Which ignore files apply, and whether hidden entries are kept. The defaults are ripgrep's.</summary>
+/// <summary>Which ignore files apply, and whether hidden entries are kept. The defaults select what ripgrep and fd do.</summary>
 public sealed record IgnoreOptions
 {
     /// <summary>
@@ -43,6 +45,20 @@ public sealed record IgnoreOptions
     /// Whether ASCII letters match in either case. It does not reach <see cref="ExplicitIgnoreFiles"/>, as in ripgrep.
     /// </summary>
     public bool CaseInsensitive { get; init; }
+
+    /// <summary>
+    /// Which upstream releases' reading of an ignore file to follow. The default suits fd 10.5.2; ripgrep 16.0.0 needs
+    /// <see cref="GlobRules.Ripgrep16"/>. Besides the globs, the choice decides:
+    /// <list type="bullet">
+    /// <item>What is dropped from a line's end: by default all white space, unless the line ends in an escaped space.
+    /// ripgrep 16.0.0 drops only the spaces that are not escaped, as git does.</item>
+    /// <item>What a lone <c>!</c> means: by default it keeps everything; to ripgrep 16.0.0 it is no rule.</item>
+    /// <item>What a line that is not UTF-8 does: by default it ends its file; ripgrep 16.0.0 passes over it.</item>
+    /// <item>What the global and explicit files match when a walk from further up reaches the working directory: by
+    /// default an empty path, so <c>/*</c> skips it; in ripgrep 16.0.0 its full path.</item>
+    /// </list>
+    /// </summary>
+    public GlobRules Rules { get; init; }
 
     /// <summary>Whether hidden entries are kept.</summary>
     public bool IncludeHidden { get; init; }

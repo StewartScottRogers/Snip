@@ -31,6 +31,9 @@ public sealed class SqlTokenCursor
     /// <summary>The index just past the last token taken, or 0 before any is taken.</summary>
     public int PreviousEnd { get; private set; }
 
+    /// <summary>How deeply the text read so far nests, shared by every parser on this cursor.</summary>
+    internal SqlNestingLimits Nesting { get; } = new();
+
     /// <summary>The token <paramref name="ahead"/> places after the current one (0 is the current token).</summary>
     /// <param name="ahead">How many tokens ahead to look.</param>
     /// <returns>The token.</returns>

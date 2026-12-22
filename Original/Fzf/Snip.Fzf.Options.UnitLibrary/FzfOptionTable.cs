@@ -11,10 +11,10 @@ internal static class FzfOptionTable
 
     private static readonly string[] InteractiveFlags =
     [
-        "no-color", "no-bold", "highlight-line", "no-highlight-line", "cycle", "no-cycle", "multi-line", "no-multi-line",
-        "raw", "no-raw", "track", "no-track", "keep-right", "no-keep-right", "no-hscroll", "no-scrollbar", "no-input",
+        "no-color", "bold", "no-bold", "black", "no-black", "highlight-line", "no-highlight-line", "cycle", "no-cycle", "multi-line", "no-multi-line",
+        "raw", "no-raw", "track", "no-track", "keep-right", "no-keep-right", "hscroll", "no-hscroll", "no-scrollbar", "no-input",
         "no-spinner", "no-separator", "filepath-word", "no-filepath-word", "header-first", "no-header-first", "no-height",
-        "no-mouse", "no-header", "no-preview", "no-border", "no-info", "no-wrap", "no-gap", "unicode", "no-unicode",
+        "no-mouse", "no-header", "no-preview", "no-border", "no-info", "no-wrap", "wrap-word", "no-wrap-word", "no-gap", "no-gap-line", "unicode", "no-unicode",
         "reverse", "no-reverse", "inline-info", "no-inline-info", "no-tmux", "no-popup", "no-footer", "no-preview-border",
         "no-list-border", "no-input-border", "no-header-border", "no-footer-border", "no-header-lines-border", "no-padding",
         "no-margin", "no-history", "no-listen", "clear", "no-clear", "no-id-nth",
@@ -143,7 +143,7 @@ internal static class FzfOptionTable
         ("-e", "exact"), ("+e", "no-exact"), ("-x", "extended"), ("+x", "no-extended"), ("-i", "ignore-case"),
         ("+i", "no-ignore-case"), ("+s", "no-sort"), ("-1", "select-1"), ("+1", "no-select-1"), ("-0", "exit-0"),
         ("+0", "no-exit-0"), ("-m", "multi"), ("+m", "no-multi"), ("-q", "query"), ("-f", "filter"), ("-n", "nth"),
-        ("-d", "delimiter"), ("-h", "help"), ("+c", "no-color"), ("+2", "+2"),
+        ("-d", "delimiter"), ("-h", "help"), ("+c", "no-color"), ("+2", "no-256"),
     ];
 
     /// <summary>The long options by name, without the leading <c>--</c>.</summary>
@@ -165,7 +165,7 @@ internal static class FzfOptionTable
     }
 
     private static IEnumerable<KeyValuePair<string, FzfOptionSpec>> InteractiveEntries() =>
-        InteractiveFlags.Append("+2").Select(name => Entry(name, Flag((o, _) => S.Store(o, name, null))))
+        InteractiveFlags.Select(name => Entry(name, Flag((o, _) => S.Store(o, name, null))))
             .Concat(InteractiveValueEntries())
             .Concat(LabelPositions.Select(v => Entry(v.Name, Stored(v.Name, v.Missing, FzfValueChecks.CheckLabelPosition))))
             .Concat(BoundedIntegers.Select(v => Entry(v.Name, Stored(v.Name, v.Missing, value => FzfValueChecks.CheckBoundedInteger(value, v.Minimum, v.Missing, v.Range)))))
@@ -178,6 +178,7 @@ internal static class FzfOptionTable
 
     private static IEnumerable<KeyValuePair<string, FzfOptionSpec>> SpecialEntries() =>
     [
+        Entry("no-256", Flag((o, _) => S.Store(o, "+2", null))),
         Entry("wrap", new FzfOptionSpec(FzfValueKind.OptionalString, string.Empty, (o, v) => S.Store(o, "wrap", FzfValueChecks.CheckWrapMode(v)))),
         Entry("gap", new FzfOptionSpec(FzfValueKind.OptionalInteger, string.Empty, (o, v) => S.Store(o, "gap", v))),
         Entry("walker-root", new FzfOptionSpec(FzfValueKind.ValueList, "no directory specified", (o, v) => S.Store(o, "walker-root", v))),

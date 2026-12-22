@@ -15,14 +15,21 @@ recorded yet), the machine had ripgrep 15.1.0 rather than the pinned 16.0.0, and
 
 - One set of steps (`WalkSteps`) visits an entry and lists a directory. `ParallelWalk` runs them on several
   threads over a queue of directories; `OrderedWalk` runs them on one thread, depth first, in the caller's name order.
-- The rules follow the observed behaviour of `rg --files`, **measured on ripgrep 15.1.0 for Windows**:
+- The rules follow the observed behaviour of `rg --files` and `fd`, **measured on the pinned ripgrep 16.0.0 and fd
+  10.5.2 for Windows** (BL-041, 2026-12-21; first measured on ripgrep 15.1.0 only):
   - a search root that is a link is followed, whatever the options say;
-  - with links followed, a link to a directory it is inside of is reported with that directory and not entered;
-  - a link that cannot be followed is reported even when an ignore rule matches it;
+  - with links followed, a link to a directory it is inside of is reported with that directory and not entered,
+    even when it is ignored;
+  - a link that cannot be followed is reported. When an ignore rule or hiddenness skips it, fd still reports it and
+    ripgrep does not, so `WalkOptions.ReportIgnoredLinksNotFollowed` chooses, and is off unless a port sets it;
   - a directory that cannot be listed is reported and the walk goes on;
-  - one at the depth limit is reported too, but only by the unsorted walk.
-- Not measured, and chosen from the options' documentation: a directory on another file system is visited but not
-  entered, a minimum depth hides entries without stopping the descent, and a broken link given as a root is reported.
+  - one at the depth limit is not opened, so it is not reported;
+  - a directory on another file system is visited but not entered;
+  - a minimum depth hides entries without stopping the descent or hiding problems (fd only; ripgrep has no such option);
+  - a broken link given as a root is reported, followed links or not. fd checks its roots before it walks, so there
+    the message is its port's;
+  - when staying on one file system, a directory that cannot be opened to read its file system is visited, reported
+    and not entered, at the depth limit too.
 - A file's identity comes from `GetFileInformationByHandle` on Windows, and on Unix from `SystemNative_Stat` in
   `libSystem.Native`, the library the .NET runtime ships. Calling libc directly would need a different structure
   for Linux and macOS, and a different symbol for each macOS processor.

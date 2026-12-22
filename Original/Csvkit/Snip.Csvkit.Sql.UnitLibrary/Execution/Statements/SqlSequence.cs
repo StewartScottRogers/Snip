@@ -16,10 +16,10 @@ internal static class SqlSequence
     /// <summary>Makes <c>sqlite_sequence</c> in the schema if it is not there.</summary>
     internal static void Ensure(SqlCatalogue catalogue, string schema)
     {
-        if (!catalogue.HasTable(schema, TableName))
+        if (!catalogue.HasTableOrView(schema, TableName))
         {
             SqlColumnSchema[] columns = [Column("name"), Column("seq")];
-            catalogue.AddTable(new SqlTable(schema, TableName, columns, SqlTableKey.RowIdOnly, []));
+            catalogue.AddTable(new SqlTable(schema, TableName, columns, SqlTableKey.RowIdOnly, [], "CREATE TABLE sqlite_sequence(name,seq)"));
         }
     }
 

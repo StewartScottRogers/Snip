@@ -102,7 +102,7 @@ flags `-npa`, list flags split on commas):
 | `--ctrl-c-quits` | | Interactive only |
 | `-D`, `--db` | path | Store analysis in SQLite/BadgerDB (later work) |
 | `--depth` | int | Listing to that depth (0 ignores it) |
-| `--enable-profiling` | | pprof on localhost:6060 (snip never touches the network; later decision) |
+| `--enable-profiling` | | pprof on localhost:6060 (refused by design, exit 2: snip never touches the network, ADR-0188) |
 | `-E`, `--exclude-type` | list | Exclude files by extension |
 | `--exclusive-size` | | Linux and macOS only |
 | `-L`, `--follow-symlinks` | | Size of the file a symlink points to |
@@ -130,7 +130,7 @@ flags `-npa`, list flags split on commas):
 | `-o`, `--output-file` | path | Export JSON |
 | `-r`, `--read-from-storage` | | Read `--db` (later work) |
 | `--reverse-sort` | | Smallest first |
-| `--self-update` | | Update from GitHub (snip never touches the network; later decision) |
+| `--self-update` | | Update from GitHub (refused by design, exit 2: snip never touches the network, ADR-0188) |
 | `--sequential` | | Sequential scan |
 | `--shell` | string | Interactive only |
 | `-A`, `--show-annexed-size` | | git-annex apparent size |
@@ -148,7 +148,7 @@ flags `-npa`, list flags split on commas):
 | `--trash-command` | string | Interactive only |
 | `-T`, `--type` | list | Include files by extension |
 | `-v`, `--version` | | Version, exit 0 |
-| `--web`, `--web-listen`, `--web-open` | | Web UI (snip never touches the network; later decision) |
+| `--web`, `--web-listen`, `--web-open` | | Web UI (refused by design, exit 2: snip never touches the network, ADR-0188) |
 | `--write-config` | | Write the configuration to the config file |
 
 Subcommands: `gdu help` (the help text, exit 0) and `gdu completion bash|zsh|fish|powershell`

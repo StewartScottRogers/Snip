@@ -1,0 +1,72 @@
+using Snip.Command.Abstractions;
+using Snip.Ignore;
+using Snip.Ripgrep.Searcher.Preprocessing;
+using Snip.Walk;
+
+namespace Snip.Ripgrep;
+
+/// <summary>What <c>snip search</c> reads from the machine, each through a seam tests replace.</summary>
+/// <param name="WorkingDirectory">The full path that relative paths start from.</param>
+/// <param name="ReadVariable">Reads an environment variable, null when it is not set.</param>
+/// <param name="IsWindows">Whether paths, error numbers and the home directory are Windows'.</param>
+/// <param name="ProcessorCount">The machine's processor count, which decides the number of threads.</param>
+/// <param name="Clock">Times the search for <c>--stats</c> and <c>--json</c>.</param>
+/// <param name="OutputIsTerminal">Whether a run's standard output is an interactive terminal.</param>
+/// <param name="InputIsReadable">Whether a run's standard input is a file or pipe, so that a search without a path reads it.</param>
+/// <param name="FindOutputFile">Finds the file a run's standard output is redirected to; null when there is none.</param>
+/// <param name="IsRegularFile">Whether a path leads to a regular file.</param>
+/// <param name="Disk">The file system walked.</param>
+/// <param name="IgnoreFiles">Where ignore files and git's configuration are read.</param>
+/// <param name="Programs">Finds the programs of <c>--pre</c> and <c>-z</c>.</param>
+/// <param name="ProgramStarter">Starts them.</param>
+internal sealed record RipgrepEnvironment(
+    string WorkingDirectory,
+    Func<string, string?> ReadVariable,
+    bool IsWindows,
+    int ProcessorCount,
+    TimeProvider Clock,
+    Func<SnipInvocation, bool> OutputIsTerminal,
+    Func<SnipInvocation, bool> InputIsReadable,
+    Func<SnipInvocation, FileIdentity?> FindOutputFile,
+    Func<string, bool> IsRegularFile,
+    IWalkFileSystem Disk,
+    IIgnoreFileSystem IgnoreFiles,
+    ExecutableResolver Programs,
+    IChildProcessStarter ProgramStarter)
+{
+    /// <summary>The real machine this process runs on.</summary>
+    public static RipgrepEnvironment ForThisMachine() => new(
+        Environment.CurrentDirectory,
+        Environment.GetEnvironmentVariable,
+        OperatingSystem.IsWindows(),
+        Environment.ProcessorCount,
+        TimeProvider.System,
+        invocation => IsTerminal(invocation.Output, Console.Out, Console.IsOutputRedirected),
+        invocation => IsReadable(invocation.Input, Console.In, ProcessFiles.StandardInputIsReadable),
+        invocation => invocation.Output is StreamWriter ? ProcessFiles.FindStandardOutputFile() : null,
+        ProcessFiles.IsRegularFile,
+        new DiskWalkFileSystem(),
+        new DiskIgnoreFileSystem(),
+        ExecutableResolver.ForCurrentProcess(),
+        new SystemChildProcessStarter());
+
+    /// <summary>Whether <paramref name="output"/> is the console's own standard output and that is not redirected.</summary>
+    /// <param name="output">The run's standard output.</param>
+    /// <param name="consoleOutput">The process's console output.</param>
+    /// <param name="consoleIsRedirected">Whether the process's standard output is redirected.</param>
+    internal static bool IsTerminal(TextWriter output, TextWriter consoleOutput, bool consoleIsRedirected) =>
+        ReferenceEquals(output, consoleOutput) && !consoleIsRedirected;
+
+    /// <summary>
+    /// Whether a search without a path reads <paramref name="input"/>. The <c>snip</c> executable passes a
+    /// <see cref="StreamReader"/> over the process's redirected standard input; the .NET API and the MCP server pass a
+    /// text, which counts when it is not empty.
+    /// </summary>
+    /// <param name="input">The run's standard input.</param>
+    /// <param name="consoleInput">The process's console input, which is never read.</param>
+    /// <param name="processInputIsReadable">Whether the process's standard input is a file or pipe.</param>
+    internal static bool IsReadable(TextReader input, TextReader consoleInput, Func<bool> processInputIsReadable) =>
+        input is StreamReader && !ReferenceEquals(input, TextReader.Null)
+            ? processInputIsReadable()
+            : !ReferenceEquals(input, consoleInput) && input.Peek() >= 0;
+}

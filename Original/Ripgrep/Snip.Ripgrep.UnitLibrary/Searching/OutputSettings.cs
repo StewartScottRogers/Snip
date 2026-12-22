@@ -1,0 +1,122 @@
+using Snip.Ripgrep.Options.Flags;
+using Snip.Ripgrep.Printer.Standard;
+
+namespace Snip.Ripgrep.Searching;
+
+/// <summary>What a search prints, resolved from the settings and from where it searches and prints to.</summary>
+/// <param name="Printer">The printer's options. Its <c>Mode</c> is <see cref="OutputMode.Quiet"/> under <c>-q</c>.</param>
+/// <param name="IsJson">Whether matches are printed as JSON messages.</param>
+/// <param name="CountsFilesWithoutMatch">Whether a file counts as a match when nothing matches in it (<c>--files-without-match</c>).</param>
+/// <param name="HasStatistics">Whether totals are kept, so that no file's search ends at its first match.</param>
+/// <param name="NeedsMatches">Whether each match's place in its line is needed, not only the lines.</param>
+/// <param name="FileSeparator">The line between two files' output; null for none.</param>
+internal sealed record OutputSettings(
+    StandardPrinterOptions Printer, bool IsJson, bool CountsFilesWithoutMatch, bool HasStatistics, bool NeedsMatches, byte[]? FileSeparator)
+{
+    /// <summary>Whether matching lines are printed, rather than a count, a path or nothing for each file.</summary>
+    public bool PrintsLines => Printer.Mode == OutputMode.Standard;
+
+    /// <summary>Whether a file's first match says all that is asked about it.</summary>
+    public bool StopsAtFirstMatch => !HasStatistics && Printer.Mode is OutputMode.FilesWithMatches or OutputMode.FilesWithoutMatch or OutputMode.Quiet;
+
+    /// <summary>Whether the first file that counts as a match ends the run.</summary>
+    public bool StopsAtFirstFile => !HasStatistics && Printer.Mode == OutputMode.Quiet;
+
+    /// <summary>Resolves the settings.</summary>
+    /// <param name="settings">The parsed settings.</param>
+    /// <param name="paths">Where the run searches.</param>
+    /// <param name="toTerminal">Whether standard output is a terminal: by default ripgrep then prints headings and line numbers.</param>
+    public static OutputSettings From(RipgrepSettings settings, SearchPaths paths, bool toTerminal)
+    {
+        RipgrepSearchMode mode = ResolveMode(settings);
+        bool isJson = mode == RipgrepSearchMode.Json;
+        bool hasHeadings = !settings.Vimgrep && (settings.Heading ?? toTerminal);
+        StandardPrinterOptions printer = WithSeparators(settings, PrinterFor(settings, mode, paths, toTerminal));
+
+        // Without paths there is nothing to put in a heading, but the files are still set apart.
+        printer = printer with { Stats = settings.Stats || isJson, Heading = hasHeadings && printer.WithFilename };
+        return new OutputSettings(
+            printer,
+            isJson,
+            mode == RipgrepSearchMode.FilesWithoutMatch,
+            printer.Stats,
+            printer.Stats || mode == RipgrepSearchMode.CountMatches || PrintsEachMatch(printer, settings),
+            mode == RipgrepSearchMode.Standard ? FileSeparatorOf(printer, hasHeadings) : null);
+    }
+
+    /// <summary>How many lines are printed before each match.</summary>
+    /// <param name="settings">The parsed settings.</param>
+    public static ulong ContextBefore(RipgrepSettings settings) => settings.BeforeContext ?? settings.Context ?? 0;
+
+    /// <summary>How many lines are printed after each match.</summary>
+    /// <param name="settings">The parsed settings.</param>
+    public static ulong ContextAfter(RipgrepSettings settings) => settings.AfterContext ?? settings.Context ?? 0;
+
+    // As ripgrep does, -v --count-matches counts lines, and -o -c counts matches.
+    private static RipgrepSearchMode ResolveMode(RipgrepSettings settings) => settings.SearchMode switch
+    {
+        RipgrepSearchMode.CountMatches when settings.InvertMatch => RipgrepSearchMode.Count,
+        RipgrepSearchMode.Count when settings.OnlyMatching => RipgrepSearchMode.CountMatches,
+        RipgrepSearchMode mode => mode,
+    };
+
+    private static OutputMode PrinterMode(RipgrepSearchMode mode) => mode switch
+    {
+        RipgrepSearchMode.Count => OutputMode.Count,
+        RipgrepSearchMode.CountMatches => OutputMode.CountMatches,
+        RipgrepSearchMode.FilesWithMatches => OutputMode.FilesWithMatches,
+        RipgrepSearchMode.FilesWithoutMatch => OutputMode.FilesWithoutMatch,
+        _ => OutputMode.Standard,
+    };
+
+    private static StandardPrinterOptions PrinterFor(RipgrepSettings settings, RipgrepSearchMode mode, SearchPaths paths, bool toTerminal)
+    {
+        bool column = settings.Column ?? settings.Vimgrep;
+        return new StandardPrinterOptions
+        {
+            Mode = settings.Quiet ? OutputMode.Quiet : PrinterMode(mode),
+            WithFilename = settings.WithFilename ?? NamesFilesUnasked(settings, paths),
+            LineNumber = settings.LineNumber ?? NumbersLinesUnasked(settings, column, paths, toTerminal),
+            Column = column,
+            ByteOffset = settings.ByteOffset,
+            OnlyMatching = settings.OnlyMatching,
+            Vimgrep = settings.Vimgrep,
+            Trim = settings.Trim,
+            MaxColumns = MaxColumnsOf(settings),
+            MaxColumnsPreview = settings.MaxColumnsPreview,
+            Null = settings.Null,
+            IncludeZero = settings.IncludeZero,
+        };
+    }
+
+    private static StandardPrinterOptions WithSeparators(RipgrepSettings settings, StandardPrinterOptions printer) => printer with
+    {
+        ContextRequested = !settings.Passthru && (ContextBefore(settings) > 0 || ContextAfter(settings) > 0),
+        ContextSeparator = settings.ContextSeparator is string separator ? EscapedText.Unescape(separator) : null,
+        FieldMatchSeparator = EscapedText.Unescape(settings.FieldMatchSeparator),
+        FieldContextSeparator = EscapedText.Unescape(settings.FieldContextSeparator),
+        PathSeparator = settings.PathSeparator is { Length: > 0 } given ? EscapedText.Unescape(given)[0] : null,
+    };
+
+    private static bool NamesFilesUnasked(RipgrepSettings settings, SearchPaths paths) => settings.Vimgrep || !paths.IsOneFile;
+
+    private static bool NumbersLinesUnasked(RipgrepSettings settings, bool hasColumn, SearchPaths paths, bool toTerminal) =>
+        settings.Vimgrep || hasColumn || (toTerminal && !paths.IsOnlyStandardInput);
+
+    // Zero means no limit.
+    private static long? MaxColumnsOf(RipgrepSettings settings) =>
+        settings.MaxColumns is ulong limit and > 0 ? (long)Math.Min(limit, long.MaxValue) : null;
+
+    private static bool PrintsEachMatch(StandardPrinterOptions printer, RipgrepSettings settings) =>
+        printer.Column || printer.Vimgrep || printer.OnlyMatching || settings.Replace is not null;
+
+    private static byte[]? FileSeparatorOf(StandardPrinterOptions printer, bool hasHeadings)
+    {
+        if (hasHeadings)
+        {
+            return [];
+        }
+
+        return printer.ContextRequested ? printer.ContextSeparator : null;
+    }
+}

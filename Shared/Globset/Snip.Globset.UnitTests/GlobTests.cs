@@ -53,6 +53,18 @@ public sealed class GlobTests
         AssertMatch(expected, pattern, path, new GlobOptions { LiteralSeparator = literalSeparator });
 
     [TestMethod]
+    [DataRow("a[/]x", "a/x", true, false)]
+    [DataRow("a[!b]x", "a/x", true, false)]
+    [DataRow("a[+-a]x", "a/x", true, false)]
+    [DataRow("a[/b]x", "abx", true, true)]
+    [DataRow("a[!b]x", "acx", true, true)]
+    [DataRow("a/**/x", "a/b/c/x", true, true)]
+    [DataRow("a[/]x", "a/x", false, true)]
+    public void IsMatch_WithRipgrep16Rules_KeepsClassesFromMatchingSlashWhenTheSeparatorIsLiteral(
+        string pattern, string path, bool literalSeparator, bool expected) =>
+        AssertMatch(expected, pattern, path, new GlobOptions { LiteralSeparator = literalSeparator, Rules = GlobRules.Ripgrep16 });
+
+    [TestMethod]
     [DataRow("**", "", true)]
     [DataRow("**", "a/b/c", true)]
     [DataRow("**/", "a/b/c", true)]
@@ -112,9 +124,12 @@ public sealed class GlobTests
     [DataRow("[-b]", "-", true)]
     [DataRow("[b-]", "-", true)]
     [DataRow("[--0]", ".", true)]
-    [DataRow("[a-c-z]", "-", true)]
+    [DataRow("[a-c-z]", "-", false)]
     [DataRow("[a-c-z]", "z", true)]
-    [DataRow("[a-c-z]", "m", false)]
+    [DataRow("[a-c-z]", "m", true)]
+    [DataRow("[a-z-c]", "c", true)]
+    [DataRow("[a-z-c]", "d", false)]
+    [DataRow("[a-c-]", "-", true)]
     [DataRow("[*?{]", "*", true)]
     [DataRow("[*?{]", "a", false)]
     [DataRow("[\\-]", "\\", true)]
@@ -231,6 +246,17 @@ public sealed class GlobTests
     }
 
     [TestMethod]
+    public void Parse_WithRipgrep16Rules_RefusesMoreThan100NestedAlternates()
+    {
+        GlobOptions options = new() { Rules = GlobRules.Ripgrep16 };
+        string deepest = new string('{', 100) + "a" + new string('}', 100);
+
+        Assert.IsTrue(Glob.Parse(deepest + deepest, options).IsMatch("aa"));
+        GlobSyntaxException exception = Assert.ThrowsExactly<GlobSyntaxException>(() => Glob.Parse("{" + deepest + "}", options));
+        Assert.AreEqual(GlobSyntaxError.AlternatesNestedTooDeeply, exception.Error);
+    }
+
+    [TestMethod]
     [DataRow("[", GlobSyntaxError.UnclosedClass)]
     [DataRow("[a", GlobSyntaxError.UnclosedClass)]
     [DataRow("[a-", GlobSyntaxError.UnclosedClass)]
@@ -260,6 +286,15 @@ public sealed class GlobTests
 
         Assert.AreEqual(GlobSyntaxError.InvalidRange, exception.Error);
         Assert.AreEqual((new System.Text.Rune('é'), new System.Text.Rune('a')), exception.InvalidRange);
+    }
+
+    [TestMethod]
+    public void Parse_WithContinuedRangeThatEndsBeforeItStarts_ThrowsWithTheRange()
+    {
+        GlobSyntaxException exception = Assert.ThrowsExactly<GlobSyntaxException>(() => Glob.Parse("[a-c-A]"));
+
+        Assert.AreEqual(GlobSyntaxError.InvalidRange, exception.Error);
+        Assert.AreEqual((new System.Text.Rune('a'), new System.Text.Rune('A')), exception.InvalidRange);
     }
 
     [TestMethod]

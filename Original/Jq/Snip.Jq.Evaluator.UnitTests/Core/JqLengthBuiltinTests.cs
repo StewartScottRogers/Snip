@@ -14,6 +14,7 @@ public sealed class JqLengthBuiltinTests
     [DataRow("length", "-100000000000000000001", "100000000000000000001")]
     [DataRow("length", "100000000000000000001", "100000000000000000001")]
     [DataRow("-.|length", "1.5", "1.5")]
+    [DataRow(". + 0 | length", "-1.50", "1.5")]
     [DataRow("length", "true", ": boolean (true) has no length")]
     [DataRow("length", "false", ": boolean (false) has no length")]
     public void Invoke_EachKindOfInput_MatchesJq(string program, string input, string expected)

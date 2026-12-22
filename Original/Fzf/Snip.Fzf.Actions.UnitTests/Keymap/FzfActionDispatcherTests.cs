@@ -215,4 +215,29 @@ public sealed class FzfActionDispatcherTests
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(async () => await dispatcher.RunAsync(null!, CancellationToken.None));
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(async () => await dispatcher.TriggerAsync(null!, CancellationToken.None));
     }
+
+    /// <summary>Measured on fzf 0.76.0 (WSL, pseudo-terminal, 2026-12-21) with <c>echo $FZF_ACTION</c>.</summary>
+    [TestMethod]
+    public async Task LastActionName_NamesTheLastActionThatRanNoCommand()
+    {
+        DispatchHarness harness = new("--bind", "ctrl-x:up+execute-silent(1),ctrl-y:put(y),ctrl-z:toggle+accept,ctrl-o:backward-delete-char/eof");
+        Assert.AreEqual("start", harness.Dispatcher.LastActionName);
+
+        await harness.Press("b");
+        Assert.AreEqual("char", harness.Dispatcher.LastActionName);
+        await harness.Press("ctrl-x");
+        Assert.AreEqual("up", harness.Dispatcher.LastActionName);
+        await harness.Press("ctrl-y");
+        Assert.AreEqual("put", harness.Dispatcher.LastActionName);
+        await harness.Press("ctrl-o");
+        Assert.AreEqual("backward-delete-char-eof", harness.Dispatcher.LastActionName);
+        await harness.Press("ctrl-z");
+        Assert.AreEqual("toggle", harness.Dispatcher.LastActionName);
+    }
+
+    [TestMethod]
+    [DataRow("transform-prompt")]
+    [DataRow("bg-transform")]
+    [DataRow("reload")]
+    public void ExportedActionName_OfAnActionThatRunsACommand_IsNull(string name) => Assert.IsNull(FzfExportedActionName.Of(name));
 }

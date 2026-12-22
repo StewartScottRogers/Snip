@@ -27,8 +27,10 @@ the revision fzf 0.76.0's `go.mod` pins (MIT, Copyright (c) 2017 Yasuhiro Matsum
   `-NonInteractive` first.
 - `FzfChildEnvironment.For(state, forPreview, info)` returns the variables in fzf's order; a preview also
   gets `LINES` and `COLUMNS`. `FZF_PORT` and `FZF_SOCK` are never set (no `--listen`, ADR-0161).
-- `ScriptedProcessRunner` is public so other fzf parts' tests can use it. `SystemProcessRunner` is the
-  only code excluded from coverage.
+- `FzfInputMode.Terminal` and `FzfOutputMode.InheritOrTerminal` give a child the terminal when the finder's own stream is
+  redirected (ADR-0177, `TerminalStreams`). `FzfUnixProgramSearch` says why a program cannot start, in Go's words.
+- `ScriptedProcessRunner` is public so other fzf parts' tests can use it. `SystemProcessRunner` and
+  `TerminalStreams` are the only code excluded from coverage.
 
 ## Known differences from fzf (BCL limits)
 

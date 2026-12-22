@@ -18,8 +18,11 @@ internal sealed class WalkSteps(
     public WalkedDirectory? Visit(WalkCandidate candidate)
     {
         ExaminedEntry? examined = Examine(candidate);
-        return examined is not null && !IsIgnored(candidate, examined.Entry) && ShowAndEnter(examined.Entry) && IsReachable(examined, candidate.Parent)
-            ? new WalkedDirectory(examined.Entry, candidate.Parent, examined.Identity, OpenIgnore(examined.Entry, candidate.Parent))
+        return examined?.Entry is WalkEntry entry
+            && !IsIgnored(candidate.Parent, entry.Name, entry.IsDirectory, entry.Attributes)
+            && ShowAndEnter(entry)
+            && IsReachable(examined, candidate.Parent)
+            ? new WalkedDirectory(entry, candidate.Parent, examined.Identity, OpenIgnore(entry, candidate.Parent))
             : null;
     }
 
@@ -82,11 +85,16 @@ internal sealed class WalkSteps(
 
     private ExaminedEntry? Follow(WalkCandidate candidate, DirectoryItem item, string fullPath)
     {
-        (FollowedFile Target, WalkedDirectory? Ancestor)? followed = Attempt(candidate.Path, candidate.Depth, WalkProblemKind.LinkNotFollowed, () =>
-        {
-            FollowedFile target = fileSystem.Follow(fullPath);
-            return (target, target.Attributes.HasFlag(FileAttributes.Directory) ? candidate.Parent?.FindInChain(target.Identity) : null);
-        });
+        (FollowedFile Target, WalkedDirectory? Ancestor)? followed = Attempt(
+            candidate.Path,
+            candidate.Depth,
+            WalkProblemKind.LinkNotFollowed,
+            () =>
+            {
+                FollowedFile target = fileSystem.Follow(fullPath);
+                return (target, target.Attributes.HasFlag(FileAttributes.Directory) ? candidate.Parent?.FindInChain(target.Identity) : null);
+            },
+            () => options.ReportIgnoredLinksNotFollowed || !IsIgnored(candidate.Parent, item.Name, isDirectory: false, item.Attributes));
         if (followed is not (FollowedFile found, var ancestor))
         {
             return null;
@@ -103,10 +111,8 @@ internal sealed class WalkSteps(
         return new ExaminedEntry(entry, new Lazy<FileIdentity>(found.Identity));
     }
 
-    private static bool IsIgnored(WalkCandidate candidate, WalkEntry entry) =>
-        candidate.Parent?.Ignore is IgnoreDirectory ignore && ignore.IsSkipped(entry.Name, entry.IsDirectory, HasHiddenAttribute(entry));
-
-    private static bool HasHiddenAttribute(WalkEntry entry) => entry.Attributes.HasFlag(FileAttributes.Hidden);
+    private static bool IsIgnored(WalkedDirectory? parent, string name, bool isDirectory, FileAttributes attributes) =>
+        parent?.Ignore is IgnoreDirectory ignore && ignore.IsSkipped(name, isDirectory, attributes.HasFlag(FileAttributes.Hidden));
 
     /// <summary>Whether the depth limit and the file-system boundary let the walk go into the directory.</summary>
     private bool IsReachable(ExaminedEntry examined, WalkedDirectory? parent)
@@ -118,18 +124,7 @@ internal sealed class WalkSteps(
             return false;
         }
 
-        if (directory.Depth < (options.MaximumDepth ?? int.MaxValue))
-        {
-            return true;
-        }
-
-        // ripgrep's parallel walk opens a directory at the limit and reports one it cannot; its sorted walk does not.
-        if (options.NameOrder is null)
-        {
-            Attempt(directory.Path, directory.Depth, WalkProblemKind.Unreadable, () => fileSystem.List(directory.FullPath).Any());
-        }
-
-        return false;
+        return directory.Depth < (options.MaximumDepth ?? int.MaxValue);
     }
 
     private IgnoreDirectory? OpenIgnore(WalkEntry directory, WalkedDirectory? parent)
@@ -150,8 +145,11 @@ internal sealed class WalkSteps(
         return opened;
     }
 
-    /// <summary>The answer to a file-system question, or null after telling the visitor why there is none.</summary>
-    private T? Attempt<T>(string path, int depth, WalkProblemKind kind, Func<T> question)
+    /// <summary>
+    /// The answer to a file-system question, or null after telling the visitor why there is none, unless
+    /// <paramref name="isReported"/> says to keep quiet about it.
+    /// </summary>
+    private T? Attempt<T>(string path, int depth, WalkProblemKind kind, Func<T> question, Func<bool>? isReported = null)
         where T : struct
     {
         try
@@ -160,7 +158,11 @@ internal sealed class WalkSteps(
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            visitor.VisitProblem(new WalkProblem(path, depth, kind, exception, null));
+            if (isReported?.Invoke() ?? true)
+            {
+                visitor.VisitProblem(new WalkProblem(path, depth, kind, exception, null));
+            }
+
             return null;
         }
     }

@@ -1,6 +1,6 @@
 # Snip.Csvkit.Agatesql.UnitLibrary
 
-csvsql's `CREATE TABLE` text (ADR-0153 decision 4): agate-sql 0.7.3's `make_sql_table` and
+csvsql's `CREATE TABLE` text and its table loading (ADR-0153 decision 4): agate-sql 0.7.3's `make_sql_table` and
 `to_sql_create_statement` (`agatesql/table.py`) over a hand port of SQLAlchemy 2.1.10's DDL compiler, type
 compiler and identifier preparer, one dialect per file. csvsql with no `--db` and no `--query` prints what
 `AgateSqlCreateStatement.Create` returns, plus a newline.
@@ -27,6 +27,12 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   no `--dialect` and not registered by name; `Sqlite/` is `sqlite`. BL-328 and BL-329 add the others.
 - `Naming/` - `CsvsqlTableNames`, csvsql's table name per input (`--tables`, `stdin`, the file's stem, with
   `posixpath` or `ntpath` rules).
+- `Loading/` - `AgateSqlTableLoader.Load`, agate-sql's `Table.to_sql` on a `SqlSession` (Snip.Csvkit.Sql), always the
+  `sqlite` dialect: drop, create and insert as `AgateSqlLoadOptions` says. `AgateSqlValueBinder` holds SQLAlchemy's bind
+  processors, `AgateSqlRowBatches` the `--chunk-size` slices, `AgateSqlInsert` the INSERT with its `--prefix` texts. The
+  caller commits, and turns `Insert` off for a table with no rows, as csvsql does. An error of SQLite's or of
+  a value's conversion leaves as `SqlStatementException` (`AgateSqlDriver`), SQLAlchemy's class name and text with the
+  statement and its parameters, whose `repr()`s `AgateSqlValueRepr` writes; `CompileError` and `ZeroDivisionError` stay bare.
 
 ## Rules
 

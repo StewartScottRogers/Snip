@@ -24,6 +24,9 @@ public sealed class SqlDropRunTests
     [DataRow("DROP TABLE sqlite_nothing", "no such table: sqlite_nothing")]
     [DataRow("DROP INDEX sqlite_nothing", "no such index: sqlite_nothing")]
     [DataRow("CREATE TABLE t(a); DROP TABLE t; SELECT * FROM t", "no such table: t")]
+    [DataRow("CREATE TABLE t(a UNIQUE); DROP INDEX sqlite_autoindex_t_1", "index associated with UNIQUE or PRIMARY KEY constraint cannot be dropped")]
+    [DataRow("CREATE TABLE t(a UNIQUE); DROP INDEX IF EXISTS main.SQLITE_AUTOINDEX_T_1", "index associated with UNIQUE or PRIMARY KEY constraint cannot be dropped")]
+    [DataRow("CREATE TABLE t(a UNIQUE); DROP INDEX temp.sqlite_autoindex_t_1", "no such index: temp.sqlite_autoindex_t_1")]
     public void Run_Drop_IsSqliteError(string sql, string expected)
     {
         string error = ErrorOf(sql);

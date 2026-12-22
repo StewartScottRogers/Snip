@@ -1,5 +1,6 @@
 using System.Text;
 using Snip.Fzf.Filter;
+using Snip.Fzf.Options;
 
 namespace Snip.Fzf.Session.Items;
 
@@ -105,6 +106,41 @@ public sealed class FzfItemStoreTests
         CollectionAssert.AreEqual(new[] { "0", "1", "2" }, early.Candidates.Select(item => item.MatchText).ToArray());
         CollectionAssert.AreEqual(new[] { "60", "61", "62" }, late.Candidates.Select(item => item.MatchText).ToArray());
         Assert.AreEqual(63, late.ReadCount);
+    }
+
+    [TestMethod]
+    public void Change_HeaderLines_SplitsTheItemsReadAgain()
+    {
+        FzfItemStore store = new(new FzfFilterSettings { HeaderLines = 1 });
+        store.AppendChunk(Records(FourLines));
+        FzfItemSnapshot before = store.Snapshot();
+
+        store.Change(new FzfFilterSettings { HeaderLines = 2 });
+        store.AppendChunk(Records("g h"));
+        FzfItemSnapshot after = store.Snapshot();
+
+        CollectionAssert.AreEqual(new[] { "h1", "a b" }, after.Header.Select(item => item.MatchText).ToArray());
+        CollectionAssert.AreEqual(new[] { 2, 3, 4 }, after.Candidates.Select(item => item.Index).ToArray());
+        CollectionAssert.AreEqual(new[] { 2, 3, 4 }, after.ListedWithoutQuery().Select(item => item.Index).ToArray());
+        Assert.HasCount(1, before.Header);
+        Assert.HasCount(3, before.Candidates);
+    }
+
+    [TestMethod]
+    public void Change_WithNth_ShowsOtherTextAndPrintsTheRecordAsRead()
+    {
+        byte[] record = [(byte)'a', (byte)' ', 0xff];
+        FzfFilterSettings settings = new() { WithNth = [new FzfFieldRange(1, 1)], Tail = 1 };
+        FzfItemStore store = new(settings);
+        store.AppendChunk([[(byte)'z'], record]);
+
+        store.Change(settings with { WithNth = [], WithNthTemplate = FzfFieldTemplate.Parse("<{1}>") });
+        FzfSessionItem item = store.Snapshot().Candidates.Single();
+
+        Assert.AreEqual("<a>", item.MatchText);
+        Assert.AreEqual(1, item.Index);
+        CollectionAssert.AreEqual(record, item.Printed.ToArray());
+        Assert.ThrowsExactly<ArgumentNullException>(() => store.Change(null!));
     }
 
     [TestMethod]

@@ -389,6 +389,20 @@ public sealed class FzfSelectionTests
     }
 
     [TestMethod]
+    public void UnblockTrack_DuringAReload_StopsWaitingAndKeepsTracking()
+    {
+        FzfSelection selection = Over(new FzfSelectionSettings { Track = true, IdNth = [new FzfFieldRange(1, 1)] }, InputOrder);
+        selection.BeginReload(sync: true);
+        bool blockedBefore = selection.IsTrackBlocked;
+
+        selection.UnblockTrack();
+
+        Assert.IsTrue(blockedBefore);
+        Assert.IsFalse(selection.IsTrackBlocked);
+        Assert.IsTrue(selection.Tracking.IsGlobal);
+    }
+
+    [TestMethod]
     public void BeginReload_WithoutIdNthOrTracking_DoesNotWaitForAKey()
     {
         FzfSelection withoutIdNth = Over(new FzfSelectionSettings { Track = true }, InputOrder);
@@ -474,6 +488,42 @@ public sealed class FzfSelectionTests
 
         Assert.IsTrue(current.Tracking.IsDisabled);
         Assert.IsTrue(global.Tracking.IsGlobal);
+    }
+
+    [TestMethod]
+    public void ChangeMulti_ADifferentLimit_ClearsTheMarks_AndLimitsTheNextOnes()
+    {
+        FzfSelection selection = Over(new FzfSelectionSettings { Multi = int.MaxValue }, InputOrder);
+        selection.SelectAll();
+
+        selection.ChangeMulti(int.MaxValue);
+        Assert.IsGreaterThan(1, selection.MarkedCount);
+
+        selection.ChangeMulti(1);
+        Assert.AreEqual(0, selection.MarkedCount);
+        Assert.AreEqual(1, selection.Multi);
+
+        selection.SelectAll();
+        Assert.AreEqual(1, selection.MarkedCount);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => selection.ChangeMulti(-1));
+    }
+
+    [TestMethod]
+    public void SelectAll_InAListOfEveryItem_MarksTheMatchesOnly()
+    {
+        FzfSelection selection = new(Multi);
+        FzfMatchResult matches = fixture.Result("ya");
+        selection.ApplyResults(fixture.Result(InputOrder, isSorted: false) with { Matches = matches });
+
+        selection.SelectAll();
+
+        Assert.AreEqual(1, selection.MatchedCount);
+        Assert.AreEqual(1, selection.MarkedCount);
+        selection.ToggleAll();
+        Assert.AreEqual(0, selection.MarkedCount);
+        selection.ToggleAll();
+        selection.DeselectAll();
+        Assert.AreEqual(0, selection.MarkedCount);
     }
 
     [TestMethod]

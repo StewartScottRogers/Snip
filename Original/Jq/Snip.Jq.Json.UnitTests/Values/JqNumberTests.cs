@@ -54,6 +54,21 @@ public sealed class JqNumberTests
         Assert.AreEqual(value, number.Value);
     }
 
+    // jq-1.8.2 answers 3 to copysign(-3; x) for each of these read as x, whatever sign the text gives.
+    [TestMethod]
+    [DataRow("nan")]
+    [DataRow("-nan")]
+    [DataRow("+nan")]
+    [DataRow("-snan")]
+    public void TryParseLiteral_NotANumberWithAnySign_HasAClearSignBit(string token)
+    {
+        bool parsed = JqNumber.TryParseLiteral(Encoding.ASCII.GetBytes(token), out JqNumber? number);
+
+        Assert.IsTrue(parsed);
+        Assert.IsTrue(double.IsNaN(number!.Value));
+        Assert.IsFalse(double.IsNegative(number.Value));
+    }
+
     [TestMethod]
     [DataRow("")]
     [DataRow("-")]

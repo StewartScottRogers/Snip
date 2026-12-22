@@ -2,11 +2,15 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Unicode;
 
+using Snip.Globset;
+
 namespace Snip.Ignore;
 
-/// <summary>Finds git's global excludes file where ripgrep looks for it, which is not everywhere git looks (ADR-0013).</summary>
+/// <summary>Finds git's global excludes file where ripgrep and fd look for it, which is not everywhere git looks (ADR-0013).</summary>
 public static class GitGlobalExcludesFile
 {
+    private const string DefaultSystemConfiguration = "/etc/gitconfig";
+
     // Blanks are ASCII only and include line feeds, so a value may start on a later line. One quote may stand at either
     // end. Any other blank inside the value, a trailing comment included, stops the line from matching.
     // NonBacktracking keeps the time linear in the file's length, however many blanks it holds.
@@ -16,9 +20,15 @@ public static class GitGlobalExcludesFile
 
     /// <summary>
     /// The full path of the file for <see cref="IgnoreOptions.GlobalGitIgnoreFile"/>, or null when there is nowhere to
-    /// look. The path comes from the first <c>excludesFile</c> setting in <c>~/.gitconfig</c>, then in
-    /// <c>git/config</c> of the configuration directory, and is otherwise <c>git/ignore</c> of that directory. Whether a
-    /// file exists there is not checked. A configuration file that cannot be read counts as absent.
+    /// look. The path comes from the first <c>excludesFile</c> setting in these files, and is otherwise
+    /// <c>git/ignore</c> of the configuration directory:
+    /// <list type="number">
+    /// <item>the one <c>GIT_CONFIG_GLOBAL</c> names;</item>
+    /// <item><c>~/.gitconfig</c>;</item>
+    /// <item><c>git/config</c> of the configuration directory;</item>
+    /// <item>the one <c>GIT_CONFIG_SYSTEM</c> names, or <c>/etc/gitconfig</c>.</item>
+    /// </list>
+    /// Whether a file exists at the path is not checked. A configuration file that cannot be read counts as absent.
     /// </summary>
     /// <param name="fileSystem">Reads the configuration files.</param>
     /// <param name="workingDirectory">The full path that relative paths start at.</param>
@@ -30,24 +40,44 @@ public static class GitGlobalExcludesFile
     /// The value of <c>XDG_CONFIG_HOME</c>. When it is null or empty, the configuration directory is <c>.config</c> in
     /// the home directory.
     /// </param>
-    public static string? Locate(IIgnoreFileSystem fileSystem, string workingDirectory, string? homeDirectory, string? xdgConfigHome)
+    /// <param name="gitConfigGlobal">The value of <c>GIT_CONFIG_GLOBAL</c>. Null or empty means not set.</param>
+    /// <param name="gitConfigSystem">The value of <c>GIT_CONFIG_SYSTEM</c>. Null or empty means not set.</param>
+    /// <param name="rules">
+    /// Which upstream releases to follow for a <c>~</c> in the path. By default, as in fd 10.5.2, every one becomes the
+    /// home directory. In ripgrep 16.0.0 only a leading one that ends the path or stands before a separator does.
+    /// </param>
+    public static string? Locate(
+        IIgnoreFileSystem fileSystem,
+        string workingDirectory,
+        string? homeDirectory,
+        string? xdgConfigHome,
+        string? gitConfigGlobal = null,
+        string? gitConfigSystem = null,
+        GlobRules rules = GlobRules.BeforeRipgrep16)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(workingDirectory);
 
-        string? home = string.IsNullOrEmpty(homeDirectory) ? null : homeDirectory;
-        string? configuration = string.IsNullOrEmpty(xdgConfigHome) ? Within(home, ".config") : xdgConfigHome;
+        string? home = NullWhenEmpty(homeDirectory);
+        string? configuration = NullWhenEmpty(xdgConfigHome) ?? Within(home, ".config");
+        string?[] configurationFiles =
+        [
+            NullWhenEmpty(gitConfigGlobal),
+            Within(home, ".gitconfig"),
+            Within(configuration, "git/config"),
+            NullWhenEmpty(gitConfigSystem) ?? DefaultSystemConfiguration,
+        ];
 
-        string? path = ReadSetting(Within(home, ".gitconfig"))
-            ?? ReadSetting(Within(configuration, "git/config"))
-            ?? Within(configuration, "git/ignore");
+        string? path = configurationFiles.Select(ReadSetting).FirstOrDefault(setting => setting is not null) ?? Within(configuration, "git/ignore");
         return path is null ? null : Path.Combine(workingDirectory, path);
 
         string? ReadSetting(string? configurationFile) =>
             configurationFile is not null && ReadOrNull(fileSystem, Path.Combine(workingDirectory, configurationFile)) is byte[] content
-                ? ExpandHome(FindExcludesFile(content), home)
+                ? ExpandHome(FindExcludesFile(content), home, rules)
                 : null;
     }
+
+    private static string? NullWhenEmpty(string? value) => string.IsNullOrEmpty(value) ? null : value;
 
     private static string? Within(string? directory, string relativePath) =>
         directory is null ? null : Path.Join(directory, relativePath);
@@ -72,7 +102,21 @@ public static class GitGlobalExcludesFile
         return setting.Success && Utf8.IsValid(value) ? Encoding.UTF8.GetString(value) : null;
     }
 
-    // ripgrep replaces every tilde, not only a leading one.
-    private static string? ExpandHome(string? path, string? home) =>
-        home is null ? path : path?.Replace("~", home, StringComparison.Ordinal);
+    private static string? ExpandHome(string? path, string? home, GlobRules rules)
+    {
+        if (path is null || home is null)
+        {
+            return path;
+        }
+
+        return rules == GlobRules.Ripgrep16 ? ExpandLeadingTilde(path, home) : path.Replace("~", home, StringComparison.Ordinal);
+    }
+
+    private static string ExpandLeadingTilde(string path, string home)
+    {
+        bool isHome = path == "~"
+            || path.StartsWith("~/", StringComparison.Ordinal)
+            || path.StartsWith("~" + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+        return isHome ? home + path[1..] : path;
+    }
 }

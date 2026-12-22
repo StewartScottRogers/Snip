@@ -1,0 +1,1 @@
+ripgrep 16.0.0 (rev 669cb4c755)

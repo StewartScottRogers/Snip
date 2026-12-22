@@ -15,7 +15,7 @@ namespace Snip.Fzf.Session.Selection;
 /// </remarks>
 public sealed partial class FzfSelection
 {
-    private readonly FzfSelectionSettings settings;
+    private FzfSelectionSettings settings;
     private FzfRevision revision;
 
     /// <summary>Initializes a new instance of the <see cref="FzfSelection"/> class over an empty result list.</summary>
@@ -36,8 +36,11 @@ public sealed partial class FzfSelection
     /// <summary>Gets the entry under the cursor, or <see langword="null"/> when nothing matched.</summary>
     public FzfMatchedItem? Current => Cursor >= 0 && Cursor < Results.Count ? Results.Items[Cursor] : null;
 
+    /// <summary>Gets the matches: <see cref="Results"/>, or under <c>--raw</c> those among them.</summary>
+    public FzfMatchResult Matches => Results.Matches ?? Results;
+
     /// <summary>Gets how many items matched, for the info line.</summary>
-    public int MatchedCount => Results.Count;
+    public int MatchedCount => Matches.Count;
 
     /// <summary>Gets how many items the empty query lists, for the info line.</summary>
     public int TotalCount => Results.TotalCount;

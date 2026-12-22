@@ -46,20 +46,14 @@ public sealed class SqlSelectParser : ISqlSelectClauseParser
     /// <exception cref="SqlException">The text is not one SELECT: SQLite's error at the first token that does not fit.</exception>
     public static SqlSelectStatement Parse(string sql)
     {
-        SqlTokenCursor cursor = new(sql);
-        SqlSelectStatement select = new SqlSelectParser().ParseSelect(cursor);
-        if (cursor.Current.Kind != SqlTokenKind.EndOfInput)
-        {
-            throw cursor.SyntaxError();
-        }
-
-        return select;
+        return SqlDeepStack.Run(() => ParseWhole(new SqlTokenCursor(sql)));
     }
 
     /// <inheritdoc/>
     public SqlSelectStatement ParseSelect(SqlTokenCursor cursor)
     {
         ArgumentNullException.ThrowIfNull(cursor);
+        cursor.Nesting.OpenSelect();
         SqlExpressionParser expressions = new(cursor, this);
         SqlList<SqlCommonTableExpression> with = SqlWithClauseParser.Parse(expressions);
         SqlSelectBody body = ParseTerm(expressions);
@@ -70,6 +64,7 @@ public sealed class SqlSelectParser : ISqlSelectClauseParser
             SqlSelectBody right = ParseTerm(expressions);
             RefuseTailBefore(tail, compound);
             body = new SqlCompoundSelect(body, compound, right);
+            cursor.Nesting.AddLevel();
             terms++;
             tail = ParseTail(expressions, right);
         }
@@ -79,7 +74,18 @@ public sealed class SqlSelectParser : ISqlSelectClauseParser
             throw new SqlException("too many terms in compound SELECT");
         }
 
-        return new SqlSelectStatement(with, body, tail.OrderBy, tail.Limit, tail.Offset);
+        return cursor.Nesting.CloseSelect(new SqlSelectStatement(with, body, tail.OrderBy, tail.Limit, tail.Offset));
+    }
+
+    private static SqlSelectStatement ParseWhole(SqlTokenCursor cursor)
+    {
+        SqlSelectStatement select = new SqlSelectParser().ParseSelect(cursor);
+        if (cursor.Current.Kind != SqlTokenKind.EndOfInput)
+        {
+            throw cursor.SyntaxError();
+        }
+
+        return select;
     }
 
     private static SqlSelectBody ParseTerm(SqlExpressionParser expressions) =>

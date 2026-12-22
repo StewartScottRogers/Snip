@@ -134,6 +134,6 @@ internal sealed class SqlRowWriter(SqlStatementContext context, SqlTable table, 
             context.Catalogue.Transaction.RollbackOpenTransaction();
         }
 
-        throw new SqlException(message);
+        throw new SqlException(message, PythonSqliteErrorClass.IntegrityError);
     }
 }

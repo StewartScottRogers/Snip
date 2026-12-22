@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
+using System.Runtime.Versioning;
 using ChildProcess = System.Diagnostics.Process;
 
 namespace Snip.Fzf.Process.Running;
@@ -14,19 +15,33 @@ namespace Snip.Fzf.Process.Running;
 [ExcludeFromCodeCoverage(Justification = "Starts real child processes, which a unit test cannot; units use ScriptedProcessRunner and the pty differential tests (ADR-0161) run this one.")]
 public sealed class SystemProcessRunner : IFzfProcessRunner
 {
+    private const int WindowsFileNotFound = 2;
+    private const int WindowsPathNotFound = 3;
+
     /// <inheritdoc/>
     public async Task<FzfProcessResult> RunAsync(FzfProcessRequest request, CancellationToken cancellationToken)
     {
         FzfProcessRequestRules.ThrowIfInvalid(request);
         cancellationToken.ThrowIfCancellationRequested();
+        TerminalStreams terminal = TerminalStreams.Of(request);
         using ChildProcess child = new() { StartInfo = StartInfoFor(request) };
+        if (!OperatingSystem.IsWindows())
+        {
+            if (FailureOnUnix(child.StartInfo) is string failure)
+            {
+                return FzfProcessResult.NotStarted(failure);
+            }
+
+            terminal.RedirectThroughShell(child.StartInfo);
+        }
+
         try
         {
-            child.Start();
+            terminal.Start(child);
         }
         catch (Win32Exception exception)
         {
-            return FzfProcessResult.NotStarted(exception.Message);
+            return FzfProcessResult.NotStarted(FailureOnStart(request.CommandLine.Program, exception));
         }
 
         using CancellationTokenRegistration kill = cancellationToken.Register(() => KillTree(child));
@@ -45,9 +60,9 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
         ProcessStartInfo startInfo = new(request.CommandLine.Program)
         {
             UseShellExecute = false,
-            RedirectStandardInput = request.StandardInputMode != FzfInputMode.Inherit,
-            RedirectStandardOutput = request.StandardOutput != FzfOutputMode.Inherit,
-            RedirectStandardError = request.StandardError != FzfOutputMode.Inherit,
+            RedirectStandardInput = !IsPassedOn(request.StandardInputMode),
+            RedirectStandardOutput = !IsPassedOn(request.StandardOutput),
+            RedirectStandardError = !IsPassedOn(request.StandardError),
         };
         if (request.CommandLine.RawArguments is not null)
         {
@@ -67,18 +82,46 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
         return startInfo;
     }
 
+    private static bool IsPassedOn(FzfInputMode mode) => mode is FzfInputMode.Inherit or FzfInputMode.Terminal;
+
+    private static bool IsPassedOn(FzfOutputMode mode) => mode is FzfOutputMode.Inherit or FzfOutputMode.InheritOrTerminal;
+
+    [UnsupportedOSPlatform("windows")]
+    private static string? FailureOnUnix(ProcessStartInfo startInfo) =>
+        FzfUnixProgramSearch.FailureOf(startInfo.FileName, startInfo.Environment["PATH"] ?? string.Empty, Look);
+
+    [UnsupportedOSPlatform("windows")]
+    private static FzfProgramFile Look(string path)
+    {
+        if (Directory.Exists(path))
+        {
+            return FzfProgramFile.Directory;
+        }
+
+        const UnixFileMode AnyExecute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+        return !File.Exists(path) ? FzfProgramFile.Missing
+            : (File.GetUnixFileMode(path) & AnyExecute) == 0 ? FzfProgramFile.NotExecutable
+            : FzfProgramFile.Executable;
+    }
+
+    // Go's words for a program that is not found on Windows (os/exec/lp_windows.go; read, not measured).
+    private static string FailureOnStart(string program, Win32Exception exception) =>
+        OperatingSystem.IsWindows() && exception.NativeErrorCode is WindowsFileNotFound or WindowsPathNotFound
+            ? $"exec: \"{program}\": executable file not found in %PATH%"
+            : exception.Message;
+
     private static async Task<FzfProcessResult> CollectAsync(ChildProcess child, FzfProcessRequest request, CancellationToken cancellationToken)
     {
         Task feedInput = FeedInputAsync(child, request, cancellationToken);
         using MemoryStream capturedOutput = new();
         using MemoryStream capturedError = new();
         using OutputSink outputSink = OutputSink.For(request, capturedOutput, cancellationToken);
-        Task readOutput = request.StandardOutput == FzfOutputMode.Inherit
+        Task readOutput = IsPassedOn(request.StandardOutput)
             ? Task.CompletedTask
             : outputSink.CopyFromAsync(child.StandardOutput.BaseStream, cancellationToken);
         Task readError = request.StandardError switch
         {
-            FzfOutputMode.Inherit => Task.CompletedTask,
+            FzfOutputMode.Inherit or FzfOutputMode.InheritOrTerminal => Task.CompletedTask,
             FzfOutputMode.MergeIntoStandardOutput => outputSink.CopyFromAsync(child.StandardError.BaseStream, cancellationToken),
             FzfOutputMode.Capture => child.StandardError.BaseStream.CopyToAsync(capturedError, cancellationToken),
             _ => child.StandardError.BaseStream.CopyToAsync(Stream.Null, cancellationToken),
@@ -92,7 +135,7 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
 
     private static async Task FeedInputAsync(ChildProcess child, FzfProcessRequest request, CancellationToken cancellationToken)
     {
-        if (request.StandardInputMode == FzfInputMode.Inherit)
+        if (IsPassedOn(request.StandardInputMode))
         {
             return;
         }

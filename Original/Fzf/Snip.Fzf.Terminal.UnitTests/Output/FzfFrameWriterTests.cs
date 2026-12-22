@@ -76,6 +76,22 @@ public sealed partial class FzfFrameWriterTests
     }
 
     [TestMethod]
+    public void Cursor_IsWhereTheLastWriteLeftItAndTheOriginOnAnotherScreen()
+    {
+        FzfFrameWriter writer = new(TerminalColourDepth.TrueColour);
+        Assert.AreEqual(new FrameCursor(0, 0), writer.Cursor);
+
+        writer.Render(Frame(Small, "ab", "c"), new FrameCursor(0, 1));
+        Assert.AreEqual(new FrameCursor(0, 1), writer.Cursor);
+
+        writer.Render(Frame(Small, "ab", "d"), cursorAfter: null);
+        Assert.AreEqual(new FrameCursor(1, 1), writer.Cursor);
+
+        writer.EnterAlternateScreen();
+        Assert.AreEqual(new FrameCursor(0, 0), writer.Cursor);
+    }
+
+    [TestMethod]
     public void Render_NoCursor_LeavesTheCursorHidden()
     {
         (FzfFrameWriter writer, AnsiScreen screen) = StartOnAlternateScreen(Small);

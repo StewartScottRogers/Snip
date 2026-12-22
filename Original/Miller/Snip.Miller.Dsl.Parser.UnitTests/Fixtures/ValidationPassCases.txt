@@ -1,0 +1,73 @@
+### ;
+### begin { x = ${y} }
+### begin { ${y} = 1 }
+mlr: there is no current record to assign to
+### begin { unset all }
+### begin { x = M_PI + NR + FILENAME }
+### func f() { return $x }
+### while (true) { break }
+### do { continue } while (true)
+### for (k in $*) { break }
+### for (k, v in $*) { break }
+### for ((a, b), c in $*) { continue }
+### for (;;) { break }
+### for (i = 0; i < 1; i += 1) { if (true) { break } }
+### for (;;) { x = func(a) { break; return 1 } }
+### func f() { return 1 }
+### func f() { }
+### subr s() { return }
+### x = func(a) { return a }
+### x . y = 3
+### ENV["X"] = 3
+### ENV["X"]["Y"] = 3
+### x[1:2] = 3
+mlr: at CST BuildAssignableNode: unhandled AST node ArraySliceLoHi
+### x[1:] = 3
+mlr: at CST BuildAssignableNode: unhandled AST node ArraySliceLoOnly
+### x[:2] = 3
+mlr: at CST BuildAssignableNode: unhandled AST node ArraySliceHiOnly
+### x[:] = 3
+mlr: at CST BuildAssignableNode: unhandled AST node ArraySliceFull
+### $*["a"] = 3
+### @* = {}
+### all = {}
+### @x = 1
+### @{x} = 1
+### @["x"] = 1
+### $["x"] = 1
+### x[[1]] = 1
+### x[[[1]]] = 1
+### $*[[1]] = 1
+### x[1][2:3] = 4
+mlr: at CST BuildAssignableNode: unhandled AST node ArraySliceLoHi
+### 1[2] = 3
+mlr: at CST BuildAssignableNode: unhandled AST node int_literal
+### "abc"[1] = 3
+mlr: at CST BuildAssignableNode: unhandled AST node string_literal
+### f(1)[2] = 3
+mlr: at CST BuildAssignableNode: unhandled AST node FunctionCallsite
+### M_PI[1] = 3
+mlr: at CST BuildAssignableNode: unhandled AST node Constant
+### int x = 3
+### absent = 3
+### error = 3
+### unset x . y
+### unset ENV["X"]
+### unset all
+### unset @*
+### unset $x, @y, z, $*
+### unset x[1:2]
+mlr: at CST BuildAssignableNode: unhandled AST node ArraySliceLoHi
+### unset x[[1]]
+### for (k, v in $*) { for (k, v in $*) { } }
+### for (i = 0; i < 3, true; ) {}
+mlr: the non-final triple-for continuation statements must be assignments
+### for (i = 0; i < 3, i = 1; ) {}
+mlr: the non-final triple-for continuation statements must be assignments
+### for (i = 0; i = 1; ) {}
+mlr: the triple-for continuation statement must be a bare boolean
+### func f() { return 1 } func f() { return 2 }
+mlr: function named "f" has already been defined
+### filter true
+### begin { filter true }
+### num x = $y; str s = 1; map m = {}; funct f = func(a) { return a }

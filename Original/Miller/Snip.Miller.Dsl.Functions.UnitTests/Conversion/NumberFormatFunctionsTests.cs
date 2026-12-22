@@ -218,6 +218,35 @@ public sealed class NumberFormatFunctionsTests
     }
 
     [TestMethod]
+    [DataRow("fmtnum", "abc", "error (error)", "mlr: unhandled format string \"abc\": no leading \"%\"\n")]
+    [DataRow("fmtifnum", "abc", "int 17", "mlr: unhandled format string \"abc\": no leading \"%\"\n")]
+    [DataRow("fmtnum", "%d%d", "error (error)", "mlr: unhandled format string \"%d%d\": needs no \"%\" after the first\n")]
+    [DataRow("fmtnum", "%%", "error (error)", "mlr: unhandled format string \"%%\": needs no \"%\" after the first\n")]
+    [DataRow("fmtnum", "a\"b\t\\é", "error (error)", "mlr: unhandled format string \"a\"b\t\\é\": no leading \"%\"\n")]
+    [DataRow("fmtnum", "%d", "int 17", "")]
+    public void Call_UnhandledFormat_PrintsMillersLineOnEveryCall(string name, string format, string expected, string expectedLine)
+    {
+        using StringWriter output = new();
+
+        string first = ConversionCalls.CallWritingTo(output, name, MillerValue.FromInt(17), ConversionCalls.S(format));
+        string second = ConversionCalls.CallWritingTo(output, name, MillerValue.FromInt(17), ConversionCalls.S(format));
+
+        Assert.AreEqual((expected, expected), (first, second));
+        Assert.AreEqual(expectedLine + expectedLine, output.ToString());
+    }
+
+    [TestMethod]
+    public void Call_UnhandledFormatOfArray_PrintsALineForEachNumber()
+    {
+        using StringWriter output = new();
+        MillerValue array = ConversionCalls.Array(MillerValue.FromInt(1), MillerValue.True, ConversionCalls.S("x"));
+
+        ConversionCalls.CallWritingTo(output, "fmtnum", array, ConversionCalls.S("abc"));
+
+        Assert.AreEqual(string.Concat(Enumerable.Repeat("mlr: unhandled format string \"abc\": no leading \"%\"\n", 2)), output.ToString());
+    }
+
+    [TestMethod]
     public void Evaluate_FmtnumOfMap_FormatsEveryValue()
     {
         MillerValue map = ConversionCalls.Map(("a", MillerValue.FromFloat(3.1)), ("b", ConversionCalls.Array(MillerValue.FromInt(1), ConversionCalls.S("x"))));

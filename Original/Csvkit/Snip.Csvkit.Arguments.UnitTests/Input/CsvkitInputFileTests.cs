@@ -64,6 +64,19 @@ public sealed class CsvkitInputFileTests
     }
 
     [TestMethod]
+    [DataRow(123, "OSError", "[Errno 22] Invalid argument: 'q*.csv'", DisplayName = "An invalid name")]
+    [DataRow(32, "PermissionError", "[Errno 13] Permission denied: 'q*.csv'", DisplayName = "A sharing violation")]
+    public void Lines_WindowsCannotOpenTheName_IsPythonsOSError(int windowsError, string typeName, string message)
+    {
+        CsvkitInputFile file = CsvkitInputFile.Open("q*.csv", "utf-8", TextReader.Null, _ => throw new IOException("The system's text", unchecked((int)0x80070000) | windowsError));
+
+        PythonException error = Assert.ThrowsExactly<PythonException>(() => file.Lines.ToArray());
+
+        Assert.AreEqual(typeName, error.TypeName);
+        Assert.AreEqual(message, error.Message);
+    }
+
+    [TestMethod]
     public void Lines_Directory_IsIsADirectoryError()
     {
         string directory = Directory.CreateTempSubdirectory("snip-csvkit-input-").FullName;

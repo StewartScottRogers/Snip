@@ -13,7 +13,7 @@ internal static class SqlRowIds
     internal static long FromValue(SqlValue value)
     {
         SqlValue stored = SqlAffinityConversion.Apply(value, SqlAffinity.Integer);
-        return stored.StorageClass == SqlStorageClass.Integer ? stored.Integer : throw new SqlException("datatype mismatch");
+        return stored.StorageClass == SqlStorageClass.Integer ? stored.Integer : throw new SqlException("datatype mismatch", PythonSqliteErrorClass.IntegrityError);
     }
 
     /// <summary>

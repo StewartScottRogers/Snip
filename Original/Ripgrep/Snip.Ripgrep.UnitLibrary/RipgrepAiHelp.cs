@@ -1,0 +1,79 @@
+namespace Snip.Ripgrep;
+
+/// <summary><c>snip search</c>'s section of <c>snip --ai-help</c>: the options it takes today and its exit codes.</summary>
+internal static class RipgrepAiHelp
+{
+    /// <summary>The Markdown section.</summary>
+    public const string Text = """
+        ## snip search (ripgrep 16.0.0)
+
+        Usage: `snip search [options] <pattern> [path]...` - rg's own options, output and exit codes.
+        The pattern is a regular expression in the Rust regex crate's syntax, matched line by line,
+        case-sensitive. Without a path it searches standard input when that is a file or pipe that is
+        not empty, otherwise the working directory. Hidden files, binary files and files ignored by
+        `.gitignore`, `.ignore` or `.rgignore` are skipped; a file named on the command line never is.
+        Files are searched on several threads, so their order varies unless `--sort` is given.
+        `RIPGREP_CONFIG_PATH` and `RIPGREP_THREADS` are read; `--no-config` skips the config file.
+
+        Patterns:
+        - `-e`, `--regexp <pattern>`: a pattern; repeatable. Every positional argument is then a path.
+        - `-f`, `--file <file>`: read patterns from a file, one per line; `-` is standard input.
+        - `-F`, `--fixed-strings`: patterns are literal text.
+        - `-i`, `--ignore-case`; `-S`, `--smart-case`: ignore case, or do so unless a pattern has an uppercase letter; `-s` undoes both.
+        - `-w`, `--word-regexp`; `-x`, `--line-regexp`: match whole words, or whole lines.
+        - `-v`, `--invert-match`: search for lines that do not match.
+        - `-P`, `--pcre2`; `--engine default|pcre2|auto`: PCRE2 syntax (look-around, backreferences), run by .NET's regular expressions.
+        - `--no-unicode`, `--crlf`: ASCII-only classes; `\r\n` ends a line.
+
+        Which files:
+        - `-g`, `--glob <glob>`: search only files matching the glob, or with a leading `!` skip them; it
+          overrides ignore files and hiddenness. Repeatable, the last match wins. `--iglob` ignores
+          case, as `--glob-case-insensitive` makes every `-g` do.
+        - `-t`, `--type <type>`; `-T`, `--type-not <type>`: search only, or skip, a file type; `--type-list`
+          prints the types; `--type-add <type:glob>` and `--type-clear <type>` change them.
+        - `-.`, `--hidden`: include hidden files and directories.
+        - `--no-ignore`: ignore no files listed in ignore files; also `--no-ignore-dot`, `-exclude`, `-files`,
+          `-global`, `-parent` and `-vcs`, and `--no-require-git`.
+        - `-u`, `-uu`, `-uuu`: `--no-ignore`, then also `--hidden`, then also `--binary`.
+        - `--ignore-file <file>`, `--ignore-file-case-insensitive`: one more ignore file; ignore case in ignore files.
+        - `-d`, `--max-depth <n>`; `--max-filesize <size>`; `-L`, `--follow`; `--one-file-system`.
+        - `-a`, `--text`; `--binary`: search binary files as text, or as rg searches one that is named.
+        - `--in <file>`, `--in0 <file>`: read paths from a file, one per line or NUL-separated; `-` is standard input.
+        - `--sort`, `--sortr path|modified|accessed|created|none`: sort files, ascending or descending, on one thread.
+        - `-j`, `--threads <n>`: how many threads search.
+
+        What is read:
+        - `-E`, `--encoding <label>`: the files' encoding; `auto` (the default) reads UTF-8 and any byte-order mark.
+        - `-z`, `--search-zip`: search compressed files, through their decompression programs.
+        - `--pre <command>`, `--pre-glob <glob>`: search each file's output from this command instead.
+        - `-m`, `--max-count <n>`; `--max-bytes <size>`; `--stop-on-nonmatch`: stop a file's search early.
+
+        What is printed:
+        - `-n`, `--line-number`; `--column`; `-b`, `--byte-offset`; `-H`, `--with-filename`; `-I`, `--no-filename`; `--heading`.
+        - `-A`, `-B`, `-C <n>`: lines after, before or around each match; `--passthru` prints every line.
+        - `-o`, `--only-matching`; `--vimgrep`; `--trim`; `-M`, `--max-columns <n>`; `--max-columns-preview`.
+        - `-r`, `--replace <text>`: print each match as this text; `$0` is the match, `$1`, `$name` and
+          `${name}` a capture group (empty when there is none) and `$$` a dollar sign.
+        - `-c`, `--count`; `--count-matches`; `--include-zero`; `-l`, `--files-with-matches`; `--files-without-match`.
+        - `--files`: list the files that would be searched, and search nothing.
+        - `--json`: one JSON message per line. `binary_offset` is always null.
+        - `-q`, `--quiet`; `--stats`; `-0`, `--null`; `--path-separator <byte>`.
+        - `--context-separator`, `--field-match-separator`, `--field-context-separator <text>`: escapes such as `\t` and `\x7F` work.
+        - `--no-messages`, `--no-ignore-messages`: do not print errors about files, or about ignore files.
+        - `-h`, `--help`, `-V`, `--version`, `--generate <kind>`: rg's own texts, which name options not ported here.
+
+        Not yet ported, refused with exit code 2 and "not yet ported from ripgrep": `-U`/`--multiline`,
+        `--null-data`, `--color always`, `-p`/`--pretty`, `--colors`,
+        `--hyperlink-format`, `--hostname-bin`, `--regex-size-limit`, `--debug` and `--trace`. Output is
+        never coloured. `--dfa-size-limit`, `--mmap` and `--line-buffered` are accepted and change no results.
+
+        Exit codes:
+        - 0: something matched, and there was no error (with `-q`, whether or not there was one).
+        - 1: nothing matched.
+        - 2: an error: an invalid option or pattern, a path that cannot be read, or, without a path,
+          no file left to search.
+
+        Example: `snip search -t cs -n "TODO" src` finds TODO in the C# files below `src`, with line numbers.
+
+        """;
+}

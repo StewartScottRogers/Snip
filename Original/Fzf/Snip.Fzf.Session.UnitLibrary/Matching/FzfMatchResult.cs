@@ -16,7 +16,10 @@ public sealed record FzfMatchResult(IReadOnlyList<FzfMatchedItem> Items, string 
     /// <summary>Gets the result before any search has finished: nothing matched, nothing read.</summary>
     public static FzfMatchResult Empty { get; } = new([], string.Empty, 0, false, false, default, 0);
 
-    /// <summary>Gets how many items matched: the info line's matched count.</summary>
+    /// <summary>Gets the matches among <see cref="Items"/> when those are every item listed (<c>--raw</c>), or <see langword="null"/> when <see cref="Items"/> are the matches.</summary>
+    public FzfMatchResult? Matches { get; init; }
+
+    /// <summary>Gets how many items are listed: the matches, unless <see cref="Matches"/> holds them.</summary>
     public int Count => Items.Count;
 
     /// <summary>

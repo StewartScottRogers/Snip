@@ -22,7 +22,7 @@ public sealed class SqlStatementExecutor
         ArgumentNullException.ThrowIfNull(catalogue);
         ArgumentNullException.ThrowIfNull(environment);
         Catalogue = catalogue;
-        Select = new SqlSelectExecutor(environment with { Tables = catalogue });
+        Select = new SqlSelectExecutor(environment with { Tables = new SqlTablesAndViews(catalogue, environment) });
     }
 
     /// <summary>The database the statements change.</summary>
@@ -66,6 +66,7 @@ public sealed class SqlStatementExecutor
     [
         new(typeof(SqlCreateTableStatement), (context, statement) => SqlCreateTableRun.Run(context, (SqlCreateTableStatement)statement)),
         new(typeof(SqlCreateIndexStatement), (context, statement) => SqlCreateIndexRun.Run(context, (SqlCreateIndexStatement)statement)),
+        new(typeof(SqlCreateViewStatement), (context, statement) => SqlCreateViewRun.Run(context, (SqlCreateViewStatement)statement)),
         new(typeof(SqlDropStatement), (context, statement) => SqlDropRun.Run(context, (SqlDropStatement)statement)),
     ];
 

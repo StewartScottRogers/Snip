@@ -13,15 +13,9 @@ internal static class SqlCreateTableRun
         SqlCatalogue catalogue = context.Catalogue;
         string schema = SqlSchemaNames.ForNewTable(catalogue, create.Table, create.IsTemporary);
         string name = create.Table.Name;
-        SqlSchemaNames.RequireUnreserved(name);
-        if (catalogue.HasTable(schema, name))
+        if (!SqlSchemaNames.RequireNew(catalogue, schema, name, create.IfNotExists))
         {
-            return create.IfNotExists ? 0 : throw new SqlException($"table {name} already exists");
-        }
-
-        if (catalogue.HasIndex(schema, name))
-        {
-            throw new SqlException($"there is already an index named {name}");
+            return 0;
         }
 
         RefuseOutsideTheSubset(create);
@@ -31,13 +25,7 @@ internal static class SqlCreateTableRun
             return 0;
         }
 
-        SqlTable table = new SqlTableBuilder(context, create, schema).Build();
-        if (table.Key.IsAutoincrement)
-        {
-            SqlSequence.Ensure(catalogue, schema);
-        }
-
-        catalogue.AddTable(table);
+        AddTable(catalogue, new SqlTableBuilder(context, create, schema));
         return 0;
     }
 
@@ -53,6 +41,22 @@ internal static class SqlCreateTableRun
         SqlAffinity.Text => "TEXT",
         _ => string.Empty,
     };
+
+    private static void AddTable(SqlCatalogue catalogue, SqlTableBuilder builder)
+    {
+        SqlTable table = builder.Build();
+        catalogue.AddTable(table);
+        foreach (SqlIndex index in builder.ConstraintIndexes)
+        {
+            catalogue.AddIndex(table.Schema, index);
+        }
+
+        // Observed: sqlite_sequence is listed after the first table that needs it and that table's indexes.
+        if (table.Key.IsAutoincrement)
+        {
+            SqlSequence.Ensure(catalogue, table.Schema);
+        }
+    }
 
     private static void RefuseOutsideTheSubset(SqlCreateTableStatement create)
     {
@@ -74,7 +78,8 @@ internal static class SqlCreateTableRun
         SqlSelectResult result = context.Select.Execute(select);
         string[] names = SqlColumnNames.MakeUnique(result.Columns.Select(column => column.Name));
         SqlColumnSchema[] columns = [.. result.Columns.Select((column, index) => ColumnOf(names[index], column.Affinity))];
-        SqlTable table = new(schema, name, columns, SqlTableKey.RowIdOnly, []);
+        string sql = SqlCreateTableText.Of(name, [.. columns.Select(column => new SqlColumnDefinition(column.Name, column.DeclaredType, []))]);
+        SqlTable table = new(schema, name, columns, SqlTableKey.RowIdOnly, [], sql);
         context.Catalogue.AddTable(table);
         long rowId = 0;
         foreach (IReadOnlyList<SqlValue> row in result.Rows)

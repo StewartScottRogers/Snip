@@ -293,4 +293,27 @@ public sealed class PreviewWindowTypedTests
     {
         Assert.AreEqual(message, ErrorOf("-f", "x", argument));
     }
+
+    [TestMethod]
+    [DataRow("--style=full:double", FzfBorderStyle.Double)]
+    [DataRow("--style=minimal", Platform)]
+    [DataRow("--preview-border=sharp", Platform)]
+    public void DefaultBorderFrom_StyleOption_GivesTheStyleDefaultResetsTo(string option, FzfBorderStyle expected)
+    {
+        Assert.AreEqual(expected, FzfPreviewWindowSpec.DefaultBorderFrom(OptionsOf(option), Platform));
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfPreviewWindowSpec.DefaultBorderFrom(null!, Platform));
+    }
+
+    [TestMethod]
+    public void Apply_Layout_ChangesOnlyWhatItNames()
+    {
+        FzfPreviewWindowSpec start = Window("up,40%,wrap,<50(left)");
+
+        FzfPreviewWindowSpec changed = start.Apply("down", Platform);
+
+        Assert.AreEqual(start with { Position = FzfPreviewPosition.Down }, changed);
+        Assert.AreSame(start.Alternative, changed.Alternative);
+        Assert.AreEqual(FzfPreviewWindowSpec.Default(FzfBorderStyle.Double), start.Apply("default", FzfBorderStyle.Double));
+        Assert.ThrowsExactly<ArgumentNullException>(() => start.Apply(null!, Platform));
+    }
 }

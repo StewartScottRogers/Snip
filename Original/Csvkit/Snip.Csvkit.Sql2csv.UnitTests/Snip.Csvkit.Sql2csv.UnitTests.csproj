@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Snip.Csvkit.Sqlite.UnitTests\Reading\SqliteFileBuilder.cs" Link="SqliteFileBuilder.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Csvkit.Sql2csv.UnitLibrary\Snip.Csvkit.Sql2csv.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

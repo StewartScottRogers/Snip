@@ -1,8 +1,10 @@
+using System.Text;
+
 using Snip.Globset;
 
 namespace Snip.Ignore;
 
-/// <summary>Expected answers were measured on ripgrep 15.1.0 with <c>rg --files</c>, not on the pinned 16.0.0.</summary>
+/// <summary>Expected answers were measured on ripgrep 16.0.0 and fd 10.5.2, with <c>rg --files</c> and <c>fd</c>.</summary>
 [TestClass]
 public sealed class IgnoreDirectoryTests
 {
@@ -118,6 +120,11 @@ public sealed class IgnoreDirectoryTests
     [DataRow("", "/s/a", "s", IgnoreMatch.Ignored)]
     [DataRow(".", "/s/a", "s", IgnoreMatch.Ignored)]
     [DataRow("./s", "/s/a", null, IgnoreMatch.Ignored)]
+    [DataRow("././s", "/s/a", null, IgnoreMatch.Ignored)]
+    [DataRow("./.", "/s/a", "s", IgnoreMatch.Ignored)]
+    [DataRow("./s/./t", "/s/t/a", null, IgnoreMatch.None)]
+    [DataRow("..", "/s/a", "w/s", IgnoreMatch.None)]
+    [DataRow("/", "/s/a", "w/s", IgnoreMatch.Ignored)]
     [DataRow("s", "/s/a", null, IgnoreMatch.Ignored)]
     [DataRow("/w/s", "/s/a", null, IgnoreMatch.Ignored)]
     [DataRow("s/../s", "/s/a", null, IgnoreMatch.None)]
@@ -127,9 +134,30 @@ public sealed class IgnoreDirectoryTests
     [DataRow("/o", "a", null, IgnoreMatch.Ignored)]
     public void Match_WithAnExplicitFile_AnchorsItToTheWorkingDirectory(string searchRoot, string pattern, string? child, IgnoreMatch expected)
     {
-        IgnoreDirectory directory = Open(new FakeIgnoreFileSystem().File("/w/explicit", pattern), Everything, searchRoot);
+        // Windows compares drives, so give a full path the one the fake file system uses.
+        string root = searchRoot.StartsWith('/') ? Path.GetFullPath(searchRoot) : searchRoot;
+        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem().File("/w/explicit", pattern);
+        IgnoreDirectory directory = IgnoreDirectory.OpenRoot(Everything, files, Path.GetFullPath("/w"), root);
+        foreach (string name in child?.Split('/') ?? [])
+        {
+            directory = directory.OpenChild(name);
+        }
 
-        Assert.AreEqual(expected, (child is null ? directory : directory.OpenChild(child)).Match("a", isDirectory: false));
+        Assert.AreEqual(expected, directory.Match("a", isDirectory: false));
+    }
+
+    [TestMethod]
+    [DataRow(GlobRules.BeforeRipgrep16, "/*", IgnoreMatch.Ignored)]
+    [DataRow(GlobRules.BeforeRipgrep16, "w", IgnoreMatch.None)]
+    [DataRow(GlobRules.Ripgrep16, "/*", IgnoreMatch.None)]
+    [DataRow(GlobRules.Ripgrep16, "w", IgnoreMatch.Ignored)]
+    public void Match_ForTheWorkingDirectoryItself_SeesAnEmptyPathExceptForRipgrep16(GlobRules rules, string pattern, IgnoreMatch expected)
+    {
+        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem().File("/r/w/explicit", pattern);
+        IgnoreDirectory directory = IgnoreDirectory.OpenRoot(Everything with { Rules = rules }, files, Path.GetFullPath("/r/w"), Path.GetFullPath("/r"));
+
+        Assert.AreEqual(expected, directory.Match("w", isDirectory: true));
+        Assert.AreEqual(IgnoreMatch.None, directory.Match("v", isDirectory: true));
     }
 
     [TestMethod]
@@ -157,9 +185,12 @@ public sealed class IgnoreDirectoryTests
     [DataRow("gitdir: /real/.git/worktrees/x", "/real/.git\r\n", true, DisplayName = "Both paths may be full")]
     [DataRow("gitdir:/real/.git/worktrees/x\n", "../..\n", false, DisplayName = "The space after gitdir: is needed")]
     [DataRow("gitdir: /real/.git/worktrees/x\n", null, false, DisplayName = "Without commondir there is no exclude file")]
+    [DataRow("gitdir: /real/.git/worktrees/x\n", "", false, DisplayName = "Nor with an empty one")]
+    [DataRow("gitdir: /real/.git/worktrees/x\n", "../real/.git\n", false, DisplayName = "A path that starts with a dot starts at the git directory")]
+    [DataRow("gitdir: /real/.git/worktrees/x\n", "common\n", true, DisplayName = "Any other relative path starts at the working directory")]
     public void Match_InALinkedWorktree_AppliesTheMainRepositorysExclude(string dotGit, string? commonDirectory, bool isApplied)
     {
-        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem().File("/w/.git", dotGit).File("/real/.git/info/exclude", "a").File("/w/.gitignore", "b");
+        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem().File("/w/.git", dotGit).File("/real/.git/info/exclude", "a").File("/w/common/info/exclude", "a").File("/w/.gitignore", "b");
         if (commonDirectory is not null)
         {
             files.File("/real/.git/worktrees/x/commondir", commonDirectory);
@@ -193,10 +224,51 @@ public sealed class IgnoreDirectoryTests
         IgnoreDirectory root = Open(files, Everything, "/w/s");
         IgnoreDirectory child = root.OpenChild("t");
 
-        CollectionAssert.AreEqual(new[] { "{a", "{b", "{d" }, root.Errors.Select(error => error.Line).ToArray());
+        CollectionAssert.AreEqual(new[] { "{d", "{a", "{b" }, root.Errors.Select(error => error.Line).ToArray());
         CollectionAssert.AreEqual(new[] { "{c" }, child.Errors.Select(error => error.Line).ToArray());
-        Assert.AreEqual("explicit", root.Errors[2].Path);
+        Assert.AreEqual("explicit", root.Errors[0].Path);
         Assert.IsInstanceOfType<GlobSyntaxException>(child.Errors[0].Exception);
+    }
+
+    [TestMethod]
+    public void Errors_ForAGitFileOutsideARepository_AreReportedThoughItsRulesDoNotApply()
+    {
+        IgnoreDirectory directory = Open(new FakeIgnoreFileSystem().File("/w/.gitignore", "{a\nb"), new IgnoreOptions());
+
+        Assert.AreEqual("{a", directory.Errors.Single().Line);
+        Assert.AreEqual(IgnoreMatch.None, directory.Match("b", isDirectory: false));
+    }
+
+    [TestMethod]
+    public void Errors_WithoutParentDirectories_StillIncludeTheirs()
+    {
+        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem().File("/w/.ignore", "{a");
+
+        IgnoreDirectory directory = Open(files, new IgnoreOptions { UseParentDirectories = false }, "/w/s");
+
+        Assert.AreEqual("{a", directory.Errors.Single().Line);
+    }
+
+    [TestMethod]
+    [DataRow(".ignore", "\u00ff\n", 0, DisplayName = "Dropped when it is the only problem")]
+    [DataRow(".ignore", "{a\n\u00ff\n", 2, DisplayName = "Reported beside another")]
+    [DataRow("explicit", "\u00ff\n", 1, DisplayName = "Reported for an explicit file")]
+    public void Errors_ForALineThatIsNotUtf8_DependOnTheFileAndItsOtherErrors(string file, string latin1Content, int expected)
+    {
+        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem().File("/w/explicit", "").File("/w/" + file, Encoding.Latin1.GetBytes(latin1Content));
+
+        Assert.HasCount(expected, Open(files, Everything).Errors);
+    }
+
+    [TestMethod]
+    [DataRow(".ignore")]
+    [DataRow("explicit")]
+    public void Match_WithRipgrep16Rules_ReachesEveryKindOfFile(string file)
+    {
+        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem().File("/w/explicit", "").File("/w/" + file, "*\n!\n");
+
+        Assert.AreEqual(IgnoreMatch.Whitelisted, Open(files, Everything).Match("a", isDirectory: false));
+        Assert.AreEqual(IgnoreMatch.Ignored, Open(files, Everything with { Rules = GlobRules.Ripgrep16 }).Match("a", isDirectory: false));
     }
 
     [TestMethod]

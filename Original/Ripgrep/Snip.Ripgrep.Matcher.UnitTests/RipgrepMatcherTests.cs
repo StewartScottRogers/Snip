@@ -278,6 +278,7 @@ public sealed class RipgrepMatcherTests
     [DataRow("a**", "rg: PCRE2: error compiling pattern at offset 5: quantifier does not follow a repeatable item\n")]
     [DataRow("*", "rg: PCRE2: error compiling pattern at offset 3: quantifier does not follow a repeatable item\n")]
     [DataRow("[a", "rg: PCRE2: error compiling pattern at offset 6: missing terminating ] for character class\n")]
+    [DataRow("(?P<n>a)**", "rg: PCRE2: error compiling pattern at offset 12: quantifier does not follow a repeatable item\n")]
     [DataRow("[z-a]", "rg: PCRE2: error compiling pattern at offset 6: range out of order in character class\n")]
     public void Build_PatternPcre2Refuses_ThrowsRipgrepsText(string pattern, string expected)
     {
@@ -298,13 +299,38 @@ public sealed class RipgrepMatcherTests
         StringAssert.StartsWith(exception.ErrorText, "rg: PCRE2: error compiling pattern at offset ");
     }
 
+    // Measured with rg -r, as the text each group is replaced by.
+    [TestMethod]
+    [DataRow("(\\w)(?P<w>\\w+) (?P<v>\\w+)", false, "one two", "o|ne|two|ne|two|")]
+    [DataRow("(\\w)(?P<w>\\w+) (?P<v>\\w+)", true, "one two", "o|ne|two|ne|two|")]
+    [DataRow("(?<w>[eo])(n|r)?.*\\1", true, "one two three", "o|n||o||")]
+    [DataRow("(a)|(?P<w>o)", false, "o", "|o||o||")]
+    public void FindCaptures_Groups_AreNumberedInOpeningOrder(string pattern, bool pcre2, string line, string expected)
+    {
+        CapturedMatch match = RipgrepMatcher.Build(Patterns(pattern) with { Pcre2 = pcre2 }).FindCaptures(line)[0];
+
+        string groups = string.Join('|', new[] { "1", "02", "3", "w", "v", "99999999999" }.Select(name =>
+            match.FindGroup(name) is MatchSpan group ? line.Substring(group.Index, group.Length) : string.Empty));
+
+        Assert.AreEqual(expected, groups);
+        Assert.AreEqual(match.Span, match.FindGroup("0"));
+    }
+
+    [TestMethod]
+    [DataRow("(?P<first>o)", false)]
+    [DataRow("(?<s>o)\\w", true)]
+    public void FindMatches_NoUnicodeWithANamedGroup_KeepsTheName(string pattern, bool pcre2) =>
+        Assert.AreEqual(pcre2 ? "0:on" : "0:o", Find(Patterns(pattern) with { NoUnicode = true, Pcre2 = pcre2 }, "one"));
+
     [TestMethod]
     public void FindMatches_NullText_Throws()
     {
         RipgrepMatcher matcher = RipgrepMatcher.Build(Patterns("a"));
 
         Assert.ThrowsExactly<ArgumentNullException>(() => matcher.FindMatches(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => matcher.FindCaptures(null!));
         Assert.ThrowsExactly<ArgumentNullException>(() => matcher.SelectsLine(null!));
+        Assert.IsEmpty(RipgrepMatcher.Build(Patterns()).FindCaptures("a"));
         Assert.ThrowsExactly<ArgumentNullException>(() => RipgrepMatcher.Build(null!));
     }
 

@@ -1,5 +1,7 @@
 using Snip.Command.Abstractions;
+using Snip.Csvkit.Arguments.Common.WindowsArgumentExpansion;
 using Snip.Csvkit.Arguments.Input;
+using Snip.Csvkit.Sqlite.Writing;
 
 namespace Snip.Csvkit;
 
@@ -7,29 +9,55 @@ namespace Snip.Csvkit;
 /// <c>snip csv</c>: filter, convert and summarise CSV data. Ported from csvkit 2.2.0 (https://github.com/wireservice/csvkit).
 /// The first operand names the csvkit tool (<c>snip csv csvcut -c 1 data.csv</c> runs <c>csvcut -c 1 data.csv</c>);
 /// the rest are that tool's own arguments, and the tool's own output and exit code are returned (ADR-0067).
+/// On Windows the tool's arguments are first expanded as csvkit expands them there: <c>~</c>, environment variables and wildcards (ADR-0175).
 /// </summary>
 public sealed class CsvkitCommand : ISnipCommand
 {
     private readonly Func<SnipInvocation, CsvkitToolEnvironment> environmentFor;
+    private readonly IArgumentFileSystem argumentFileSystem;
+    private readonly bool isWindows;
+    private readonly ISqliteFileStore databaseFiles;
 
     /// <summary>Initializes a new instance of the <see cref="CsvkitCommand"/> class over the process's environment, console and disk.</summary>
     public CsvkitCommand()
-        : this(CsvkitProcessEnvironment.For)
+        : this(new DiskSqliteFileStore())
     {
     }
 
     /// <summary>Initializes a new instance of the <see cref="CsvkitCommand"/> class over the given surroundings.</summary>
     /// <param name="environmentFor">Returns the environment variables, terminals and file system a run's tool reads.</param>
-    internal CsvkitCommand(Func<SnipInvocation, CsvkitToolEnvironment> environmentFor)
+    /// <param name="argumentFileSystem">The file system wildcard arguments are matched against on Windows.</param>
+    /// <param name="isWindows">Whether the platform is Windows, where csvkit expands its own arguments.</param>
+    /// <param name="databaseFiles">The file system of the database files csvsql and sql2csv open.</param>
+    internal CsvkitCommand(Func<SnipInvocation, CsvkitToolEnvironment> environmentFor, IArgumentFileSystem argumentFileSystem, bool isWindows, ISqliteFileStore databaseFiles)
     {
         this.environmentFor = environmentFor;
+        this.argumentFileSystem = argumentFileSystem;
+        this.isWindows = isWindows;
+        this.databaseFiles = databaseFiles;
     }
+
+    private CsvkitCommand(ISqliteFileStore databaseFiles)
+        : this(CsvkitProcessEnvironment.For, new DiskArgumentFileSystem(), OperatingSystem.IsWindows(), databaseFiles)
+    {
+    }
+
+    /// <summary>
+    /// Returns a command whose csvsql and sql2csv read sqlite database files but never create or change one, for a host
+    /// whose caller is not the user, such as the MCP server (ADR-0183). Databases in memory are not limited.
+    /// </summary>
+    /// <returns>The command; its summary states the limit.</returns>
+    public static CsvkitCommand WithReadOnlyDatabaseFiles() =>
+        new(new ReadOnlySqliteFileStore(new DiskSqliteFileStore()))
+        {
+            Summary = "Filter, convert and summarise CSV data, and query it or a sqlite database file with SQL; csvsql and sql2csv never create or change a database file here",
+        };
 
     /// <inheritdoc/>
     public string Name => "csv";
 
     /// <inheritdoc/>
-    public string Summary => "Filter, convert and summarise CSV data";
+    public string Summary { get; private init; } = "Filter, convert and summarise CSV data";
 
     /// <inheritdoc/>
     public UpstreamReference Upstream { get; } = new("csvkit", new Uri("https://github.com/wireservice/csvkit"));
@@ -55,12 +83,9 @@ public sealed class CsvkitCommand : ISnipCommand
             return CsvkitToolUsage.ReportUnknownTool(invocation.Error, toolName);
         }
 
-        if (run is null)
-        {
-            return NotYetPorted.Report(new CsvkitToolNotYetPorted(this, toolName), invocation);
-        }
-
-        string[] toolArguments = [.. invocation.Arguments.Skip(1)];
-        return run(toolArguments, invocation.Input, invocation.Output, invocation.Error, environmentFor(invocation));
+        CsvkitToolEnvironment environment = environmentFor(invocation);
+        WindowsArgumentExpander expander = new(environment.ReadEnvironmentVariable, argumentFileSystem);
+        IReadOnlyList<string> toolArguments = expander.Expand([.. invocation.Arguments.Skip(1)], isWindows);
+        return run(toolArguments, invocation.Input, invocation.Output, invocation.Error, environment, databaseFiles);
     }
 }

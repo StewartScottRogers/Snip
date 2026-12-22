@@ -51,6 +51,14 @@ public sealed class MillerRunTests
     }
 
     [TestMethod]
+    public void Run_FmtnumUnhandledFormat_PrintsItsLineAheadOfTheRecords()
+    {
+        (int exitCode, string output, _) = FakeMillerSystem.Run("--icsv", "--ojsonl", "head", "-n", "1", "then", "put", "print \"p\"; $b=fmtnum($a,\"abc\")", "in.csv");
+
+        Assert.AreEqual((0, "mlr: unhandled format string \"abc\": no leading \"%\"\np\n{\"a\": 1, \"b\": (error)}\n"), (exitCode, output));
+    }
+
+    [TestMethod]
     public void Run_EmptyFileName_GivesTheOperatingSystemsText()
     {
         (int exitCode, string output, string error) = FakeMillerSystem.RunWith(new FakeMillerSystem(), string.Empty, "--from", "", "cat");

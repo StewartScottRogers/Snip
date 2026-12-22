@@ -17,4 +17,7 @@ public enum GlobSyntaxError
 
     /// <summary>The glob ends with a backslash that escapes nothing.</summary>
     DanglingEscape,
+
+    /// <summary>More than 100 <c>{</c> groups are open at once, which <see cref="GlobRules.Ripgrep16"/> refuses.</summary>
+    AlternatesNestedTooDeeply,
 }

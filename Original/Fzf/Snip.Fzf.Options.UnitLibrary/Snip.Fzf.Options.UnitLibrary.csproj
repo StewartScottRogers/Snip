@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Fzf.Finder.UnitLibrary" />
     <InternalsVisibleTo Include="Snip.Fzf.Options.UnitTests" />
     <InternalsVisibleTo Include="Snip.Fzf.Render.UnitLibrary" />
   </ItemGroup>

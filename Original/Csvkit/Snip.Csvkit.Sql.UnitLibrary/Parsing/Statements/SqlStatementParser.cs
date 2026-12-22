@@ -7,9 +7,9 @@ namespace Snip.Csvkit.Sql.Parsing.Statements;
 
 /// <summary>
 /// Parses SQLite statements into the syntax tree: SELECT (through <see cref="ISqlSelectClauseParser"/>), CREATE TABLE,
-/// CREATE INDEX, INSERT, REPLACE, UPDATE, DELETE, DROP, BEGIN, COMMIT, END, ROLLBACK, SAVEPOINT and RELEASE
+/// CREATE INDEX, CREATE VIEW, INSERT, REPLACE, UPDATE, DELETE, DROP, BEGIN, COMMIT, END, ROLLBACK, SAVEPOINT and RELEASE
 /// (sqlite.org <c>lang.html</c> and the pages each statement's parser cites). A statement outside that subset
-/// (<c>CREATE VIEW</c>, <c>PRAGMA</c>, <c>ALTER TABLE</c>, ...) is SQLite's syntax error at the first keyword the subset
+/// (<c>CREATE TRIGGER</c>, <c>PRAGMA</c>, <c>ALTER TABLE</c>, ...) is SQLite's syntax error at the first keyword the subset
 /// does not take, so it fails loudly instead of being skipped.
 /// </summary>
 public sealed class SqlStatementParser
@@ -74,7 +74,18 @@ public sealed class SqlStatementParser
     /// <exception cref="SqlException">A statement is malformed: SQLite's error at the first token that does not fit.</exception>
     public static SqlList<SqlStatement> Parse(string sql, ISqlSelectClauseParser clauses)
     {
-        SqlStatementParser parser = new(new SqlTokenCursor(sql), clauses);
+        return SqlDeepStack.Run(() => ParseAll(new SqlStatementParser(new SqlTokenCursor(sql), clauses)));
+    }
+
+    /// <summary>Parses one statement at the cursor and leaves the cursor on the token after it, such as its <c>;</c>.</summary>
+    /// <returns>The statement's tree.</returns>
+    /// <exception cref="SqlException">The statement is malformed or outside the subset: SQLite's error text.</exception>
+    public SqlStatement ParseStatement() => Dispatch(StatementsByKeyword)(this);
+
+    private bool IsAtEnd => Cursor.Current.Kind == SqlTokenKind.EndOfInput;
+
+    private static SqlList<SqlStatement> ParseAll(SqlStatementParser parser)
+    {
         List<SqlStatement> statements = [];
         while (parser.SkipSemicolons())
         {
@@ -87,13 +98,6 @@ public sealed class SqlStatementParser
 
         return new SqlList<SqlStatement>(statements);
     }
-
-    /// <summary>Parses one statement at the cursor and leaves the cursor on the token after it, such as its <c>;</c>.</summary>
-    /// <returns>The statement's tree.</returns>
-    /// <exception cref="SqlException">The statement is malformed or outside the subset: SQLite's error text.</exception>
-    public SqlStatement ParseStatement() => Dispatch(StatementsByKeyword)(this);
-
-    private bool IsAtEnd => Cursor.Current.Kind == SqlTokenKind.EndOfInput;
 
     private bool SkipSemicolons()
     {

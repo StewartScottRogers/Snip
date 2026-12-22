@@ -12,5 +12,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   the exception's properties.
 - This is an independent implementation: do not read or translate ripgrep's source unless its recorded
   licence allows it (ADR-0003).
-- Behaviour the globset documentation leaves open was measured on ripgrep 15.1.0, not the pinned 16.0.0.
-  It is provisional until the follow-up task "Re-measure Snip.Globset on the pinned ripgrep 16.0.0" is done.
+- Behaviour the globset documentation leaves open was measured on the pinned ripgrep 16.0.0 (BL-035). The pinned
+  fd 10.5.2 and bat 0.27.0 still follow ripgrep 15.1.0 where it differs, so `GlobRules` chooses: `Ripgrep16` for
+  a port of ripgrep, `BeforeRipgrep16` (the default) for fd and bat.
+- ripgrep 16.0.0 adds no rule for a `-g` glob that is blank once its `!` is removed: a ripgrep caller skips a
+  `GitignoreGlob` whose `IsBlank` is true.

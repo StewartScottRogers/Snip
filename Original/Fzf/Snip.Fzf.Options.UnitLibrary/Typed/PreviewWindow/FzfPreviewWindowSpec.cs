@@ -62,7 +62,39 @@ public sealed record FzfPreviewWindowSpec(
     public static FzfPreviewWindowSpec From(FzfOptions options, FzfBorderStyle platformDefault)
     {
         ArgumentNullException.ThrowIfNull(options);
+        return StateAfter(options, platformDefault).Spec;
+    }
+
+    /// <summary>
+    /// The border style <c>default</c> and a border option without a style give once every option is read (fzf's
+    /// <c>defaultBorderShape</c>, which <c>--style full:STYLE</c> changes); <see cref="Apply"/> takes it.
+    /// </summary>
+    /// <param name="options">The parsed options.</param>
+    /// <param name="platformDefault">The platform's default border style, as for <see cref="From"/>.</param>
+    /// <returns>The border style.</returns>
+    public static FzfBorderStyle DefaultBorderFrom(FzfOptions options, FzfBorderStyle platformDefault)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return StateAfter(options, platformDefault).DefaultBorder;
+    }
+
+    /// <summary>This layout with a <c>--preview-window</c> value applied onto it, as <c>change-preview-window</c> does.</summary>
+    /// <param name="layout">The value, such as <c>up,40%,wrap</c>; empty changes nothing.</param>
+    /// <param name="defaultBorder">The border style <c>default</c> resets to, from <see cref="DefaultBorderFrom"/>.</param>
+    /// <returns>
+    /// The layout; its <see cref="Alternative"/> is this layout's own instance unless <paramref name="layout"/> gives
+    /// another or resets it.
+    /// </returns>
+    /// <remarks>Parsing the options has checked every <c>change-preview-window</c> value, so one from a binding is always accepted; another value fzf rejects throws.</remarks>
+    public FzfPreviewWindowSpec Apply(string layout, FzfBorderStyle defaultBorder)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        return FzfPreviewWindowChecks.ApplyPreviewWindow(this, layout, defaultBorder);
+    }
+
+    private static FzfPreviewWindowState StateAfter(FzfOptions options, FzfBorderStyle platformDefault)
+    {
         FzfPreviewWindowState start = new(Default(platformDefault), platformDefault);
-        return options.InteractiveOrder.Aggregate(start, (state, option) => state.Apply(option.Key, option.Value, platformDefault)).Spec;
+        return options.InteractiveOrder.Aggregate(start, (state, option) => state.Apply(option.Key, option.Value, platformDefault));
     }
 }

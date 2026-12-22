@@ -23,7 +23,7 @@ internal static class SqlCreateTableParser
     internal static SqlCreateTableStatement Parse(SqlStatementParser parser, bool isTemporary)
     {
         bool ifNotExists = SqlCreateParser.TakeIfNotExists(parser);
-        SqlQualifiedName table = SqlStatementTerms.TakeQualifiedName(parser.Cursor);
+        SqlQualifiedName table = SqlStatementTerms.TakeQualifiedName(parser.Cursor, out int nameOffset);
         if (parser.Cursor.TryTakeKeyword("AS"))
         {
             SqlSelectStatement select = SqlStatementTerms.ParseSelect(parser);
@@ -34,8 +34,17 @@ internal static class SqlCreateTableParser
         SqlList<SqlColumnDefinition> columns = ParseColumns(parser);
         SqlList<SqlTableConstraint> constraints = ParseTableConstraints(parser);
         parser.Cursor.ExpectSymbol(")");
+        int end = parser.Cursor.PreviousEnd;
         TableOptions options = ParseOptions(parser.Cursor);
-        return new SqlCreateTableStatement(isTemporary, ifNotExists, table, columns, constraints, null, options.IsWithoutRowId, options.IsStrict);
+        if (parser.Cursor.PreviousEnd > end)
+        {
+            end = parser.Cursor.Current.Offset;
+        }
+
+        return new SqlCreateTableStatement(isTemporary, ifNotExists, table, columns, constraints, null, options.IsWithoutRowId, options.IsStrict)
+        {
+            Definition = parser.Cursor.Slice(nameOffset, end),
+        };
     }
 
     /// <summary>

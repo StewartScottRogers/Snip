@@ -35,4 +35,28 @@ public sealed record FzfQuerySettings
 
     /// <summary>Gets how a candidate is split into fields for <see cref="Nth"/> (<c>-d</c>/<c>--delimiter</c>).</summary>
     public FzfFieldDelimiter Delimiter { get; init; } = FzfFieldDelimiter.Awk;
+
+    /// <summary>
+    /// The settings fzf's options give. The match direction follows the first <c>begin</c> or <c>end</c> tiebreak, as in
+    /// fzf; positions are always computed, since ranking uses the backtraced match start (ADR-0049).
+    /// </summary>
+    /// <param name="options">The parsed options.</param>
+    /// <returns>The settings.</returns>
+    public static FzfQuerySettings From(FzfOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return new FzfQuerySettings
+        {
+            Fuzzy = !options.Exact,
+            FuzzyAlgorithm = options.Algorithm == FzfAlgorithm.V1 ? FzfFuzzyAlgorithm.V1 : FzfFuzzyAlgorithm.V2,
+            Extended = options.Extended,
+            CaseMode = options.CaseMode,
+            Normalize = !options.Literal,
+            Forward = options.Tiebreak.FirstOrDefault(tiebreak => tiebreak is FzfTiebreak.Begin or FzfTiebreak.End) != FzfTiebreak.End,
+            WithPositions = true,
+            Scheme = ScoringScheme.FromName(options.Scheme.ToString().ToLowerInvariant())!,
+            Nth = options.Nth,
+            Delimiter = FzfFieldDelimiter.FromOption(options.Delimiter),
+        };
+    }
 }

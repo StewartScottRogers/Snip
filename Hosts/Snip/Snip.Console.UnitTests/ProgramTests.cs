@@ -9,9 +9,22 @@ public sealed class ProgramTests
     [TestMethod]
     public void Main_Version_Succeeds()
     {
-        int exitCode = Program.Main(["--version"]);
+        // Off Windows Main replaces the console streams of the whole process, here the test host.
+        TextReader input = System.Console.In;
+        TextWriter output = System.Console.Out;
+        TextWriter error = System.Console.Error;
+        try
+        {
+            int exitCode = Program.Main(["--version"]);
 
-        Assert.AreEqual(SnipExitCodes.Success, exitCode);
+            Assert.AreEqual(SnipExitCodes.Success, exitCode);
+        }
+        finally
+        {
+            System.Console.SetIn(input);
+            System.Console.SetOut(output);
+            System.Console.SetError(error);
+        }
     }
 
     private static Stream StreamThatMustNotBeOpened() =>

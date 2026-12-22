@@ -9,6 +9,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Snip.Csvkit.Sqlite.UnitTests\Writing\MemorySqliteFileStore.cs" Link="MemorySqliteFileStore.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Snip.Csvkit.UnitLibrary\Snip.Csvkit.UnitLibrary.csproj" />
   </ItemGroup>
 

@@ -16,11 +16,12 @@ The help and completion texts under `Assets/` are gdu 6.0.0's output, measured f
 
 ## Scope
 
-The first port is gdu's non-interactive mode, which gdu itself uses when standard output is not a terminal: the listing, `--summarize`, `--top`, `--depth`, the scan filters and the JSON export and import. gdu exits 0 on success and 1 on every error (one stderr line starting `Error: `). The terminal UI, web UI, database storage and archive browsing are later work.
+The first port is gdu's non-interactive mode, which gdu itself uses when standard output is not a terminal: the listing, `--summarize`, `--top`, `--depth`, the scan filters and the JSON export and import. gdu exits 0 on success and 1 on every error (one stderr line starting `Error: `). The terminal UI, database storage and archive browsing are later work.
 
 ## Wiring (ADR-0132)
 
 - `GduCommand` finds the cobra command (`GduCommandFinder`): `help` and `completion` run in `GduSubcommandRun`, the root in `GduDiskRun`, which follows gdu's `runE` and `App.Run` order so the first problem decides the error.
 - The machine comes in through `GduEnvironment` (config files, scanned disk, clock, time zone, terminal test, processor count, `-f` reader, `-o` file, environment variables such as `BLOCK_SIZE`); `ForThisMachine` is the only place the real one is built. Tests use `GduTestMachine` (fixture t in memory).
 - An option not yet ported is one line in `GduUnportedOptions`, answered with `NotYetPorted.Report` (exit 2). When it is ported, remove its line and list it in `GduAiHelp`.
+- `--web`, `--enable-profiling` and `--self-update` are refused for good through `GduRefusedOptions` (exit 2, ADR-0188, Stewart's decision): do not port them.
 - Measure every text against the pinned gdu before pinning it; `Assets/` holds the measured help and completion texts, read with line feeds whatever the checkout's line endings.

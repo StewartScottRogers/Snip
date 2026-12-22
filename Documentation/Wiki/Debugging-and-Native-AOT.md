@@ -4,11 +4,9 @@ How to debug into a Snip NuGet package, how to debug a native AOT `snip` or `sni
 platforms are supported, and what Native AOT rules out. The design is
 [ADR-0122](../Planning/Decisions/ADR-0122-nuget-debugging-and-native-aot-design.md).
 
-**Status of this page.** ADR-0122 decides all of this; the tasks that make it true are BL-265
-(Source Link and `.snupkg` in the build), BL-266 (native symbols in the release), BL-267 to
-BL-269 (the tests) and BL-270 (the release gate). Until each lands, the matching section below
-says what it will do, not what a published package already does. The preview release
-`v0.1.0-preview.1` on nuget.org predates all of it and has no symbol packages.
+**Status of this page.** Everything here holds from release `v0.1.0-preview.2` on, which was checked in
+real debuggers on Windows and Linux on 2026-12-22 (BL-271, BL-512). `v0.1.0-preview.1` predates it and
+has no symbol packages.
 
 ## What each package holds
 
@@ -25,17 +23,20 @@ Only `Snippy.Snip.Api` is referenced by code. The tools are installed, not refer
 ## Debug into Snippy.Snip.Api (managed)
 
 1. Reference the package from a normal `net10.0` app: `dotnet add package Snippy.Snip.Api`.
-2. In Visual Studio: Tools, Options, Debugging, General, turn off "Enable Just My Code" and turn on
-   "Enable Source Link support". Symbols come from the
-   `.snupkg` on nuget.org's symbol server (`https://symbols.nuget.org/download/symbols`), which
-   is added under Tools, Options, Debugging, Symbols. In Rider, turn on "Enable external
-   source debugging".
+2. In Visual Studio, under Tools, Options, Debugging: turn off "Enable Just My Code", keep "Enable Source
+   Link support" on, and under Symbols tick "NuGet.org Symbol Server", which is off by default. Turn off
+   automatic decompilation too: with it on, missing symbols go unnoticed, because Visual Studio shows
+   decompiled source that looks like the real file (variables named `stringWriter2` give it away).
+   In Rider, turn on "Enable external source debugging".
 3. With the `dotnet` CLI debuggers (`dotnet-dump`, `netcoredbg`), point the symbol path at the
    same server, or at a folder holding the downloaded `.snupkg` unzipped.
 4. Step into a `SnipClient` call: the debugger fetches the file at the commit the
    package was built from, from `raw.githubusercontent.com/StewartScottRogers/Snip`, and shows
    it. The PDBs of the bundled libraries (`Snip.Walk`, `Snip.Composition`, ...) are in the same
    `.snupkg`, so stepping continues into them.
+   In Visual Studio, start with a breakpoint on your own line and step in. A breakpoint by function name
+   (`Snip.Api.SnipClient.RunAsync`) also stops there, but may show no source, because it binds before the
+   symbols load.
 
 If a frame shows "source not available", check in this order: the package version is one built
 with BL-265's configuration; the PDB loaded (Modules window, "Symbol status"); the commit named in
@@ -65,6 +66,33 @@ Build one yourself and keep the symbols: `dotnet publish Hosts/Snip/Snip.Console
 beside it (ILCompiler's `StripSymbols`, which needs `objcopy` on Linux and `dsymutil` on macOS);
 keep that file.
 
+## Check a release on Linux
+
+`Sandbox/debugger-checks/Test-LinuxDebugging.sh` drives real debuggers over a published release's Linux
+x64 files, in a container (BL-512). From the repository root:
+
+```
+docker build -t snip-debugger-check -f Sandbox/debugger-checks/linux-debugger.dockerfile Sandbox/debugger-checks
+docker run --rm --cap-add=SYS_PTRACE snip-debugger-check v0.1.0-preview.2
+```
+
+It checks that `gdb` and `lldb` stop in the native `snip`, and that `lldb` with SOS stops in
+`SnipClient.RunAsync` of `Snippy.Snip.Api`, each with source lines and disassembly. It exits 1 if a
+check fails. Two settings matter when you do the same by hand:
+
+- In a container, `settings set target.disable-aslr false` in `lldb`: the default seccomp profile
+  refuses to turn address randomisation off.
+- For a `bpmd` breakpoint in managed code, start the program with `DOTNET_EnableWriteXorExecute=0`:
+  otherwise `lldb` cannot write the breakpoint into the compiled method.
+
+## Check a release on Windows
+
+`powershell -NoProfile -File Sandbox/debugger-checks/Test-WindowsNativeDebugging.ps1 -Tag v0.1.0-preview.2`
+drives `cdb` over a published release's native x64 `snip.exe` and `snip.pdb` (BL-271). It needs WinDbg
+(`winget install Microsoft.WinDbg`). It checks a breakpoint, the source line, disassembly, stepping, and
+that Source Link fetches the source file from GitHub. By hand, type `.srcpath srv*` in WinDbg to turn
+Source Link on. Debugging the managed package in Visual Studio is checked by hand, as described above.
+
 ## Release gate
 
 A `v*` tag reaches nuget.org only through the release gate in `.github/workflows/release.yml`
@@ -92,7 +120,8 @@ passed and each of the twelve tests below ran. An Inconclusive gate is a failed 
 
 "AOT consumer tests" is `Snip.Api.AotConsumer.IntegrationTests` (BL-267, BL-268); "Debugging
 tests" is `Snip.Api.Debugging.IntegrationTests` (BL-269). Stepping and breakpoints in a real
-debugger are not part of the gate: they are BL-271's manual release checklist.
+debugger are not part of the gate: they are the two release checks above.
+The managed package was checked in Visual Studio 18 for `v0.1.0-preview.2` (BL-271); repeat that by hand.
 
 The gate also runs for a manual dry run (`workflow_dispatch`), so a release can be rehearsed
 before its tag is pushed. It does not run for master's rolling preview, which never reaches

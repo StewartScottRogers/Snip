@@ -26,6 +26,10 @@ a missing `)` and an unclosed `[` (offset at the joined pattern's end), an unmat
 after nothing or after another quantifier, and a reversed class range (offset one before .NET's). Any
 other kind keeps .NET's message and offset.
 
+Capture groups are the exception (BL-486): `(?P<name>` is written as `(?<name>`, the spelling .NET knows, and when a
+pattern names a group its unnamed groups get explicit numbers, because .NET would number them before the named ones.
+`$1` under `-r` and `\1` in the pattern then mean the group they mean in PCRE2. Error offsets are mapped back.
+
 ## Consequences
 
 - `-P` searches match as ripgrep's do wherever PCRE2 and .NET share a construct.

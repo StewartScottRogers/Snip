@@ -4,7 +4,7 @@ title: Add pty differential tests for the fzf finder's layout, borders, colours 
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-384, BL-383]
+depends-on: [BL-384, BL-383, BL-445]
 touches: [Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfLayoutTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-18
@@ -27,6 +27,8 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 ## Notes
 
 BCL survey: none beyond the harness's `DifferentialHarness` and `PtyDriver`; all candidates are plain ASCII named after no real file, the terminal is 80x24 unless a case says 40x10.
+
+- From BL-445: fzf erases a `--height` screen when it exits, so an inline case that accepts or aborts compares blank frames. End its script with the program still open (a short `PtyScript.ExitTimeout`) and test the exit code apart. After `PtyScript.Resize`, wait for text only the new size can show.
 
 ## Log
 

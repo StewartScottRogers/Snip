@@ -10,8 +10,8 @@ public sealed record GlobOptions
     public bool CaseInsensitive { get; init; }
 
     /// <summary>
-    /// Whether <c>*</c> and <c>?</c> stop at <c>/</c>, as they do in ignore files. A <c>[...]</c> class and a
-    /// recursive <c>**</c> still match <c>/</c>.
+    /// Whether <c>*</c> and <c>?</c> stop at <c>/</c>, as they do in ignore files. A recursive <c>**</c> still
+    /// matches <c>/</c>, and so does a <c>[...]</c> class unless <see cref="Rules"/> is <see cref="GlobRules.Ripgrep16"/>.
     /// </summary>
     public bool LiteralSeparator { get; init; }
 
@@ -29,4 +29,7 @@ public sealed record GlobOptions
     /// that starts with <c>a[</c>. When off, it is an <see cref="GlobSyntaxError.UnclosedClass"/> error.
     /// </summary>
     public bool UnclosedClassIsLiteral { get; init; }
+
+    /// <summary>Which upstream releases' globs to follow; <see cref="GlobRules.BeforeRipgrep16"/> by default.</summary>
+    public GlobRules Rules { get; init; }
 }

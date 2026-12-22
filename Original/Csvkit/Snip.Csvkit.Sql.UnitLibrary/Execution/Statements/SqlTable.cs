@@ -8,27 +8,23 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// A rowid table in the catalogue (<c>rowidtable.html</c>): its schema, and its rows by rowid, scanned in rowid order. An
 /// INTEGER PRIMARY KEY column is the rowid itself, so its value in a row is always the row's rowid.
 /// </summary>
-internal sealed class SqlTable
+internal sealed class SqlTable : SqlTableOrView
 {
     private readonly Dictionary<long, SqlValue[]> rowsByRowId = [];
     private readonly SortedSet<long> rowIds = [];
     private SqlTableContents? contents;
 
     /// <summary>Creates an empty table.</summary>
-    internal SqlTable(string schema, string name, IReadOnlyList<SqlColumnSchema> columns, SqlTableKey key, IReadOnlyList<SqlCheckRule> checks)
+    internal SqlTable(string schema, string name, IReadOnlyList<SqlColumnSchema> columns, SqlTableKey key, IReadOnlyList<SqlCheckRule> checks, string sql)
+        : base(schema, name, sql)
     {
-        Schema = schema;
-        Name = name;
         Columns = columns;
         Key = key;
         Checks = checks;
     }
 
-    /// <summary>The schema the table is in: <c>main</c> or <c>temp</c>.</summary>
-    internal string Schema { get; }
-
-    /// <summary>The table's name as created.</summary>
-    internal string Name { get; }
+    /// <inheritdoc/>
+    internal override string Kind => "table";
 
     /// <summary>The columns in declared order.</summary>
     internal IReadOnlyList<SqlColumnSchema> Columns { get; }
@@ -39,7 +35,7 @@ internal sealed class SqlTable
     /// <summary>The CHECK constraints, columns' first and then the table's, in declared order.</summary>
     internal IReadOnlyList<SqlCheckRule> Checks { get; }
 
-    /// <summary>The UNIQUE and PRIMARY KEY constraints, then the UNIQUE indexes, in the order they were made.</summary>
+    /// <summary>What the UNIQUE and PRIMARY KEY constraints' indexes, then the UNIQUE indexes, hold rows to, in the order they were made.</summary>
     internal List<SqlUniqueIndex> UniqueIndexes { get; } = [];
 
     /// <summary>The rowids in scan order.</summary>

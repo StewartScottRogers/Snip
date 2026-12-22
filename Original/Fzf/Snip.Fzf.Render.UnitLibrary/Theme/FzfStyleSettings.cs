@@ -23,14 +23,24 @@ public sealed record FzfStyleSettings(
     public static FzfStyleSettings Default { get; } = new(true, false, false, false, false, false);
 
     /// <summary>
-    /// The settings the options give: <see cref="Default"/>, with <see cref="Bold"/> off when <c>--no-bold</c> is
-    /// given. The sections' borders are the layout's to set.
+    /// The settings the options give: <see cref="Default"/>, with the last of <c>--bold</c> and
+    /// <c>--no-bold</c> setting <see cref="Bold"/> and the last of <c>--black</c> and <c>--no-black</c> setting
+    /// <see cref="Black"/>. The sections' borders are the layout's to set.
     /// </summary>
     /// <param name="options">The parsed options.</param>
     /// <returns>The settings.</returns>
     public static FzfStyleSettings From(FzfOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return Default with { Bold = !options.InteractiveSettings.ContainsKey("no-bold") };
+        return options.InteractiveOrder.Aggregate(Default, (settings, option) => settings.Apply(option.Key));
     }
+
+    private FzfStyleSettings Apply(string name) => name switch
+    {
+        "bold" => this with { Bold = true },
+        "no-bold" => this with { Bold = false },
+        "black" => this with { Black = true },
+        "no-black" => this with { Black = false },
+        _ => this,
+    };
 }
