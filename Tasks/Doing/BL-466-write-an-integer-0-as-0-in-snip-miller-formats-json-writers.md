@@ -31,3 +31,4 @@ Found in BL-177. Measured with mlr 6.24.0: `mlr --icsv --ojsonl cat` on a CSV fi
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 37788298 6be4ba35 afa6a2f6.
