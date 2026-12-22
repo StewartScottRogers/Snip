@@ -1,5 +1,5 @@
 ---
-id: BL-450
+id: BL-452
 title: Work out fzf's preview scrolling in one place for Snip.Fzf.Actions and Snip.Fzf.Render
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-450 — Work out fzf's preview scrolling in one place for Snip.Fzf.Actions and Snip.Fzf.Render
+# BL-452 — Work out fzf's preview scrolling in one place for Snip.Fzf.Actions and Snip.Fzf.Render
 
 ## Goal
 

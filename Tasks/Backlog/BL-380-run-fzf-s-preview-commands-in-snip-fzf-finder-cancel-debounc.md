@@ -4,7 +4,7 @@ title: Run fzf's preview commands in Snip.Fzf.Finder: cancel, debounce, scroll s
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-378, BL-368, BL-374, BL-358, BL-450]
+depends-on: [BL-378, BL-368, BL-374, BL-358, BL-452]
 touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Preview, Original/Fzf/Snip.Fzf.Finder.UnitTests/Preview]
 requirement: none
 created: 2026-12-18
