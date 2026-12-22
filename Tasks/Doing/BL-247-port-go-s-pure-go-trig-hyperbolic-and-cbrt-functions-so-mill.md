@@ -29,3 +29,4 @@ Found in BL-195 (ADR-0106): those functions call System.Math, which uses the C r
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: db64062c eb4ad662 73618814.
