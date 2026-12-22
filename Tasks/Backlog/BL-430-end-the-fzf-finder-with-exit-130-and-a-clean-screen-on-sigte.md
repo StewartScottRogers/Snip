@@ -1,5 +1,5 @@
 ---
-id: BL-428
+id: BL-430
 title: End the fzf finder with exit 130 and a clean screen on SIGTERM and SIGHUP
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-428 — End the fzf finder with exit 130 and a clean screen on SIGTERM and SIGHUP
+# BL-430 — End the fzf finder with exit 130 and a clean screen on SIGTERM and SIGHUP
 
 ## Goal
 

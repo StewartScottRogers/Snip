@@ -33,7 +33,7 @@ BCL survey: `System.IO.FileStream` over `/dev/tty` and `CONIN$`/`CONOUT$`, `Syst
 
 Touches widened by the project CLAUDE.md, ADR-0169 and the ADR index (a shared list); no task in Doing touches them.
 
-ADR-0169 records where this departs from the survey above: `select` and console records in place of blocking `FileStream` reads (which would take the first key typed to an `execute` command), and `stty size` in place of `Console.WindowWidth`. BL-428 holds fzf exit code 130 on signals.
+ADR-0169 records where this departs from the survey above: `select` and console records in place of blocking `FileStream` reads (which would take the first key typed to an `execute` command), and `stty size` in place of `Console.WindowWidth`. BL-430 holds fzf exit code 130 on signals.
 
 ## Log
 
