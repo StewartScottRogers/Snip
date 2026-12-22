@@ -1,5 +1,5 @@
 ---
-id: BL-431
+id: BL-437
 title: Correct three mouse doc comments in Snip.Fzf.Terminal and Snip.Fzf.Actions
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-431 — Correct three mouse doc comments in Snip.Fzf.Terminal and Snip.Fzf.Actions
+# BL-437 — Correct three mouse doc comments in Snip.Fzf.Terminal and Snip.Fzf.Actions
 
 ## Goal
 
