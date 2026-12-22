@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Bat/Snip.Bat.UnitLibrary, Original/Bat/Snip.Bat.UnitTests]
+touches: [Original/Bat/Snip.Bat.UnitLibrary, Original/Bat/Snip.Bat.UnitTests, Original/Bat/Snip.Bat.Options.UnitLibrary, Original/Bat/Snip.Bat.Options.UnitTests, Conformance/Bat/Snip.Conformance.Bat.IntegrationTests/BatPagerDifferentialTests.cs, Documentation/Product/Upstreams/Bat.md, Documentation/Planning/Decisions/ADR-0197-snip-view-starts-bat-s-pager-behind-a-seam-and-refuses-the-builtin-one-at-a-terminal.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-18
 completed:
@@ -28,6 +28,8 @@ BL-111 (ADR-0134) answers --paging=always with "not yet ported" (BatSettings.Ref
 ## Notes
 
 - Found in BL-292: bat pages --help even when piped (App::display_help, use_pager). Without less on PATH it writes "\e[33m[bat warning]\e[0m: Pager 'less' not found, outputting to stdout instead" to stderr; --paging=never or -P does not. snip view writes no warning, so BatDifferentialTests compares the coloured help with --paging=never.
+- Touches widened (no other task in Doing names these): the options say whether `-p` came after `--paging`, the real pager start needs a differential test, and the decision and measurements need an ADR and Bat.md.
+- Plan and measurements: ADR-0197 and Bat.md, "The pager". Follow-ups: BL-551 (builtin pager at a terminal), BL-552 (bat at a terminal), BL-553 (NO_COLOR and the message prefixes).
 
 ## Log
 
