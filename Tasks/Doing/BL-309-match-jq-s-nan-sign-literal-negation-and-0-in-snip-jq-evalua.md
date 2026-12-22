@@ -30,3 +30,4 @@ Found by BL-217 (ADR-0149) while measuring the math builtins against the pinned 
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 4f839988 820b28fd.
