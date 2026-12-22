@@ -29,6 +29,8 @@ csvsql --db sqlite:///file.db --insert creates or appends to a database file. So
 
 ## Notes
 
+- From BL-324: `SqliteDatabaseReader` returns views, triggers and `sqlite_stat` tables in `NotLoaded`. Writing a file that had any must not drop them silently: keep them or refuse the write with a message. See ADR-0172.
+
 BCL survey: System.Text, System.Collections.Generic cover it; no SQL package exists or may be added, so behaviour is hand-built from sqlite.org's documentation. System.IO, System.Buffers.Binary; an injected file seam so tests use memory.
 
 ## Log
