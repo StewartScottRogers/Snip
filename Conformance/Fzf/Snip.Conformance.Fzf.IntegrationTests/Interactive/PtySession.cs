@@ -71,18 +71,19 @@ internal sealed class PtySession : IAsyncDisposable
         }
     }
 
-    /// <summary>Waits until one row of the screen contains a text, looking only at whole synchronized updates.</summary>
-    /// <param name="text">The text.</param>
+    /// <summary>Waits until the screen meets a condition, looking only at whole synchronized updates.</summary>
+    /// <param name="condition">What the screen must show; it only reads the frame it is given.</param>
+    /// <param name="expectation">What the condition asks for, to finish "The screen did not show" in a failure message.</param>
     /// <param name="timeout">How long to wait.</param>
     /// <param name="cancellation">Stops waiting.</param>
-    /// <returns>A task that ends when the text shows.</returns>
-    /// <exception cref="TimeoutException">The text did not appear in time.</exception>
+    /// <returns>A task that ends when the screen meets the condition.</returns>
+    /// <exception cref="TimeoutException">The screen did not meet the condition in time.</exception>
     /// <exception cref="InvalidOperationException">The program exited first.</exception>
-    public async Task WaitForTextAsync(string text, TimeSpan timeout, CancellationToken cancellation)
+    public async Task WaitForScreenAsync(Func<ScreenFrame, bool> condition, string expectation, TimeSpan timeout, CancellationToken cancellation)
     {
         using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         limit.CancelAfter(timeout);
-        while (NextScreenChangeUnlessShown(text) is Task change)
+        while (NextScreenChangeUnlessMet(condition, expectation) is Task change)
         {
             try
             {
@@ -90,7 +91,7 @@ internal sealed class PtySession : IAsyncDisposable
             }
             catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
             {
-                throw new TimeoutException($"The screen did not show '{text}' within {timeout.TotalSeconds} s. {DescribeScreen()}");
+                throw new TimeoutException($"The screen did not show {expectation} within {timeout.TotalSeconds} s. {DescribeScreen()}");
             }
         }
     }
@@ -212,19 +213,19 @@ internal sealed class PtySession : IAsyncDisposable
         scriptProcess.Dispose();
     }
 
-    // A null task means the text is on screen.
-    private Task? NextScreenChangeUnlessShown(string text)
+    // A null task means the screen meets the condition.
+    private Task? NextScreenChangeUnlessMet(Func<ScreenFrame, bool> condition, string expectation)
     {
         lock (gate)
         {
             bool isWholeUpdate = outputEnded || !screen.IsSynchronizedOutputActive;
-            if (isWholeUpdate && Enumerable.Range(0, screen.Size.Rows).Any(row => screen.Frame.RowText(row).Contains(text, StringComparison.Ordinal)))
+            if (isWholeUpdate && condition(screen.Frame))
             {
                 return null;
             }
 
             return outputEnded
-                ? throw new InvalidOperationException($"The program exited before the screen showed '{text}'. {DescribeScreen()}")
+                ? throw new InvalidOperationException($"The program exited before the screen showed {expectation}. {DescribeScreen()}")
                 : screenChanged.Task;
         }
     }
