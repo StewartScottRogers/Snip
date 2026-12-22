@@ -1,5 +1,5 @@
 ---
-id: BL-450
+id: BL-452
 title: Read git's global excludes file in snip find as fd 10.5.2 does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-450 — Read git's global excludes file in snip find as fd 10.5.2 does
+# BL-452 — Read git's global excludes file in snip find as fd 10.5.2 does
 
 ## Goal
 
