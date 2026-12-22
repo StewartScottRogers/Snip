@@ -28,7 +28,9 @@ Found by BL-333 (ADR-0181). csvkit iterates SQLAlchemy's result (`sql2csv.py` li
 
 ## Notes
 
-None.
+- **The first criterion contradicts csvkit and needs its author's or Stewart's correction before this is claimed.** CPython v3.14.0 `Modules/_sqlite/cursor.c` `pysqlite_cursor_iternext` takes the current row, steps to the next, and when that step fails drops the row it took. SQLAlchemy 2.1.10's `_fetchiter_impl` calls `fetchone` row by row. So a query that fails in its third row prints the header and **one** row, not two; one that fails in its second prints the header only; one that fails in its first prints nothing and shows the statement. The Goal and Context say the same wrong thing.
+- Measured with the sqlite3 3.50.4 shell, which prints each row as it is stepped: lazy are a plain SELECT, WHERE, joins, DISTINCT, UNION ALL, several VALUES, a LIMIT (which stops before a later bad row: Snip fails there today), ORDER BY the rowid, a subquery in FROM, a view and a recursive CTE. Nothing comes before the error with GROUP BY, an aggregate, UNION, ORDER BY another column, or a MATERIALIZED CTE.
+- The work is in `Snip.Csvkit.Sql`'s `Execution/Select` (`SqlCoreRun` builds every row before it returns) and `Execution/Compound`, not only in `Session`: widen `touches`. A stream of rows that `Execute` reads whole for every subquery, and `SqlSession` reads row by row, keeps subqueries as they are.
 
 ## Log
 
