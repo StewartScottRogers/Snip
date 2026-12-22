@@ -1,5 +1,5 @@
 ---
-id: BL-518
+id: BL-525
 title: Open fzf's finder in a tmux or Zellij popup under --tmux and --popup
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-518 — Open fzf's finder in a tmux or Zellij popup under --tmux and --popup
+# BL-525 — Open fzf's finder in a tmux or Zellij popup under --tmux and --popup
 
 ## Goal
 

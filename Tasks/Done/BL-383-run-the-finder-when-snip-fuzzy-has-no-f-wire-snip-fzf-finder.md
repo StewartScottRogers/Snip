@@ -48,7 +48,7 @@ Not done as BL-487's note says: the finder writes to memory and the run's own wr
 
 `--help` was fzf's text exactly; the criterion asks it to name `--listen` as unsupported, so it has one added line.
 
-Filed: BL-516 (`start:reload` under `-f`), BL-517 (`--no-listen-unsafe`), BL-518 (popups inside tmux).
+Filed: BL-523 (`start:reload` under `-f`), BL-524 (`--no-listen-unsafe`), BL-525 (popups inside tmux).
 
 ## Log
 

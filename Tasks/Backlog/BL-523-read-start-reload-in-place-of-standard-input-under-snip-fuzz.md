@@ -1,5 +1,5 @@
 ---
-id: BL-516
+id: BL-523
 title: Read start:reload in place of standard input under snip fuzzy -f
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-516 — Read start:reload in place of standard input under snip fuzzy -f
+# BL-523 — Read start:reload in place of standard input under snip fuzzy -f
 
 ## Goal
 

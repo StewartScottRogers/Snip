@@ -1,5 +1,5 @@
 ---
-id: BL-517
+id: BL-524
 title: Accept fzf's --no-listen-unsafe in Snip.Fzf.Options
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-517 — Accept fzf's --no-listen-unsafe in Snip.Fzf.Options
+# BL-524 — Accept fzf's --no-listen-unsafe in Snip.Fzf.Options
 
 ## Goal
 
