@@ -28,6 +28,8 @@ Found in BL-177. Measured with mlr 6.24.0: `mlr --icsv --ojsonl cat` on a CSV fi
 
 ## Notes
 
+- Measured again on mlr 6.24.0, also nested in arrays and maps, under `--jvquoteall` (keeps `"-0"`) and with `-O`: only an int whose text is `-0` differed. `-00` stays the string `"-00"` and `-0e0` stays as written in both programs.
+
 ## Log
 
 - 2026-12-21: Created.
