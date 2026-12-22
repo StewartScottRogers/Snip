@@ -18,7 +18,7 @@ The text fields of snip disk's terminal UI (the name and type filters, the expor
 
 ## Context
 
-ADR-0197 lists this as a known difference. TextField in Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Widgets has the plain editing keys only; KeyDecoder drops the sequences of Ctrl+Left, Ctrl+Right, Shift and an arrow, Alt+B and Alt+F, and the undo keys. tview v0.42.0's inputfield.go and textarea.go (MIT, may be read) say which keys there are; the pinned gdu 6.0.0 decides: measure each key in a pseudo-terminal first.
+ADR-0200 lists this as a known difference. TextField in Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Widgets has the plain editing keys only; KeyDecoder drops the sequences of Ctrl+Left, Ctrl+Right, Shift and an arrow, Alt+B and Alt+F, and the undo keys. tview v0.42.0's inputfield.go and textarea.go (MIT, may be read) say which keys there are; the pinned gdu 6.0.0 decides: measure each key in a pseudo-terminal first.
 
 ## Acceptance criteria
 

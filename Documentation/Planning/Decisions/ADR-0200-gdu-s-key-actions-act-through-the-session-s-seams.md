@@ -1,4 +1,4 @@
-# ADR-0197 — gdu's key actions act through the session's seams
+# ADR-0200 — gdu's key actions act through the session's seams
 
 - **Status:** Accepted
 - **Date:** 2026-12-22

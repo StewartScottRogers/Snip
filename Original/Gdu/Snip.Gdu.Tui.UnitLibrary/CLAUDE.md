@@ -37,7 +37,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 2. Write an `IKeyAction` in `Actions/` and add its line to `KeyActionCatalogue` (`merge=union`: one order-free line per key).
 3. The help's ` (not ported)` mark, its ` (disabled)` marks and the keys in `snip --ai-help` go by themselves (`HelpLines`).
 
-What an action does goes through `TuiSession` (ADR-0197):
+What an action does goes through `TuiSession` (ADR-0200):
 
 | To | Use |
 | --- | --- |
