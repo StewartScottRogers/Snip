@@ -1,5 +1,5 @@
 ---
-id: BL-427
+id: BL-431
 title: End fzf action lists when a triggered one ends the finder, and give finished bg-transforms a round
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-427 — End fzf action lists when a triggered one ends the finder, and give finished bg-transforms a round
+# BL-431 — End fzf action lists when a triggered one ends the finder, and give finished bg-transforms a round
 
 ## Goal
 
