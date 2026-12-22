@@ -43,3 +43,4 @@ BCL survey: `long.TryParse` for 64-bit indexes, `System.Text.RegularExpressions`
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: eacff307 0908397c.
