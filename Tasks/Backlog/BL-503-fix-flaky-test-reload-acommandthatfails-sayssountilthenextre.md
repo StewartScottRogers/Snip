@@ -1,5 +1,5 @@
 ---
-id: BL-498
+id: BL-503
 title: Fix flaky test Reload_ACommandThatFails_SaysSoUntilTheNextReloadIsAskedFor in Snip.Fzf.Finder.UnitTests
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-498 — Fix flaky test Reload_ACommandThatFails_SaysSoUntilTheNextReloadIsAskedFor in Snip.Fzf.Finder.UnitTests
+# BL-503 — Fix flaky test Reload_ACommandThatFails_SaysSoUntilTheNextReloadIsAskedFor in Snip.Fzf.Finder.UnitTests
 
 ## Goal
 
