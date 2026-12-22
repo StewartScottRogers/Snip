@@ -19,7 +19,7 @@ REM  for the Snip project -- no other files required.
 REM
 REM  It performs these steps, each a no-op if already satisfied:
 REM
-REM      [1/8] Ensure git            (installs via winget if missing)
+REM      [1/8] Ensure git            (installs if missing)
 REM      [2/8] Ensure Node.js / npm  (installs or updates the LTS release)
 REM      [3/8] Ensure Claude Code    (installs/updates via npm)
 REM      [4/8] Ensure ByteRover MCP  (installs/updates brv, registers it with Claude)
@@ -42,10 +42,13 @@ REM    %USERPROFILE%\Snip.
 REM
 REM  REQUIREMENTS ON A BARE MACHINE
 REM  ------------------------------
-REM  * winget (ships with Windows 10 1809+ / Windows 11) is used to install git
-REM    and Node.js when they are absent, and to update Node.js; those MSI installs
-REM    may raise a UAC prompt. If winget cannot provide Node.js, it is downloaded
-REM    from nodejs.org instead, which needs no administrator rights.
+REM  * Windows 10 1809+ or Windows 11, and an internet connection. Nothing else has
+REM    to be installed first: this script downloads every program it uses, and npm
+REM    downloads every Node.js library those programs use.
+REM  * winget (ships with Windows) is tried first for git and Node.js; its installs
+REM    may raise a UAC prompt. Without winget, or when it fails, git is downloaded
+REM    from github.com/git-for-windows and Node.js from nodejs.org, which needs no
+REM    administrator rights.
 REM  * The repo is public, so cloning needs no credentials.
 REM  * Claude Code will ask you to sign in on first run -- that cannot be baked in.
 REM
@@ -88,40 +91,41 @@ set "REPO_DIR=%DEFAULT_REPO_DIR%"
 if exist "%SELF_DIR%\.git" set "REPO_DIR=%SELF_DIR%"
 
 REM  winget is our installer for git and Node.js. Locate it once; a blank WINGET
-REM  means "not available", which is only fatal if git is missing.
+REM  means "not available": both are then downloaded directly.
 set "WINGET="
 where winget >nul 2>nul && set "WINGET=winget"
 
 
 REM -----------------------------------------------------------------------------
-REM  [1/8]  Ensure git  (needed to clone the repo)
+REM  [1/8]  Ensure git  (needed to clone the repo, and by Claude Code)
 REM -----------------------------------------------------------------------------
-REM  Prefer git on PATH; otherwise try its default install location. Only if both
-REM  miss do we install it, then look again (a fresh winget install does not update
-REM  THIS session's PATH, so we must probe the known path directly).
+REM  Claude Code runs git by name and uses the bash.exe that comes with it.
+REM  Missing -> install: winget first, then a download from git-for-windows.
 echo [1/8] Checking for git ...
-set "GIT="
-where git >nul 2>nul && set "GIT=git"
-if not defined GIT if exist "%ProgramFiles%\Git\cmd\git.exe" set "GIT=%ProgramFiles%\Git\cmd\git.exe"
+set "GIT_PORTABLE_DIR=%LOCALAPPDATA%\Programs\git-portable"
+call :find_git
 if defined GIT goto :git_ready
 
-echo       git not found - installing via winget ...
-if not defined WINGET (
-    set "ERRMSG=winget is unavailable, so git cannot be auto-installed. Install Git for Windows from git-scm.com, then retry."
-    goto :die
-)
-winget install -e --id Git.Git --silent --accept-package-agreements --accept-source-agreements
-REM  A fresh winget install does not refresh THIS session's PATH, so extend it to
-REM  git's install dir and then locate git (by PATH lookup, or the known path).
-set "PATH=%PATH%;%ProgramFiles%\Git\cmd"
-where git >nul 2>nul && set "GIT=git"
-if not defined GIT if exist "%ProgramFiles%\Git\cmd\git.exe" set "GIT=%ProgramFiles%\Git\cmd\git.exe"
+echo       git not found - installing ...
+if defined WINGET call winget install -e --id Git.Git --silent --accept-package-agreements --accept-source-agreements
+call :find_git
+if defined GIT goto :git_ready
+echo       winget did not provide git - downloading it from github.com/git-for-windows ...
+call :portable_git
+call :find_git
 
 :git_ready
 if not defined GIT (
     set "ERRMSG=git could not be installed or located. Install Git for Windows from git-scm.com, then retry."
     goto :die
 )
+set "GIT_VERSION="
+for /f "delims=" %%V in ('call "%GIT%" --version 2^>nul') do set "GIT_VERSION=%%V"
+if not defined GIT_VERSION (
+    set "ERRMSG=git was found but does not run. Reinstall Git for Windows from git-scm.com, then retry."
+    goto :die
+)
+echo       %GIT_VERSION%
 
 
 REM -----------------------------------------------------------------------------
@@ -209,11 +213,7 @@ where claude >nul 2>nul
 if not errorlevel 1 goto :claude_update
 
 echo       installing Claude Code via npm ...
-call "%NPM%" install -g @anthropic-ai/claude-code
-if errorlevel 1 (
-    set "ERRMSG=npm could not install Claude Code ^(exit code !ERRORLEVEL!^). Check your network connection and npm's output above, then retry."
-    goto :die
-)
+call :install_claude
 goto :claude_ready
 
 :claude_update
@@ -221,6 +221,19 @@ echo       updating Claude Code ...
 call claude update 2>nul
 
 :claude_ready
+REM  Go on only once Claude Code has really run; an install that is missing one of
+REM  its files is installed again.
+call :claude_version
+if not defined CLAUDE_VERSION (
+    echo       Claude Code does not run - installing it again ...
+    call :install_claude
+    call :claude_version
+)
+if not defined CLAUDE_VERSION (
+    set "ERRMSG=Claude Code could not be installed or does not run. Check your network connection and npm's output above, then retry."
+    goto :die
+)
+echo       Claude Code %CLAUDE_VERSION%
 
 
 REM -----------------------------------------------------------------------------
@@ -251,6 +264,14 @@ if not exist "%BRV_ENTRY%" (
     echo       WARNING: ByteRover could not be installed; Claude will start without it.
     goto :byterover_ready
 )
+REM  Run it once, so a missing library shows here and not as a dead MCP server.
+set "BRV_VERSION="
+for /f "delims=" %%V in ('call "%NODE%" "%BRV_ENTRY%" --version 2^>nul') do set "BRV_VERSION=%%V"
+if not defined BRV_VERSION (
+    echo       WARNING: ByteRover was installed but does not run; Claude will start without it.
+    goto :byterover_ready
+)
+echo       ByteRover %BRV_VERSION%
 call claude mcp remove cipher -s user >nul 2>nul
 call claude mcp remove byterover -s user >nul 2>nul
 call claude mcp add byterover -s user -- "%NODE%" "%BRV_ENTRY%" mcp >nul
@@ -517,4 +538,49 @@ REM  .NET hashes and unpacks, not Get-FileHash and Expand-Archive: those are mis
 REM  when this script is started from PowerShell 7.
 :portable_node
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = 'Tls12'; $dir = $env:NODE_PORTABLE_DIR; $tmp = $dir + '.' + [guid]::NewGuid().ToString('N').Substring(0, 8); try { $v = @((Invoke-RestMethod 'https://nodejs.org/dist/index.json') | Where-Object { $_.lts })[0].version; $exe = Join-Path $dir 'node.exe'; if ((Test-Path $exe) -and ((& $exe --version) -eq $v)) { exit 0 }; $arch = if ('ARM64' -in $env:PROCESSOR_ARCHITECTURE, $env:PROCESSOR_ARCHITEW6432) { 'arm64' } else { 'x64' }; $name = 'node-' + $v + '-win-' + $arch; $base = 'https://nodejs.org/dist/' + $v + '/'; New-Item -ItemType Directory -Force $tmp | Out-Null; $zip = Join-Path $tmp 'node.zip'; Invoke-WebRequest -UseBasicParsing ($base + $name + '.zip') -OutFile $zip; $sums = (Invoke-WebRequest -UseBasicParsing ($base + 'SHASUMS256.txt')).ToString() -split '\n'; $want = (@($sums | Where-Object { $_.Trim().EndsWith('  ' + $name + '.zip') })[0] -split ' ')[0]; $got = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($zip))) -replace '-'; if ($got -ne $want) { throw 'the download does not match its published SHA-256' }; Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp); $new = Join-Path $tmp $name; Set-Content (Join-Path $new 'node_modules\npm\npmrc') 'prefix=${APPDATA}\npm'; if (Test-Path $dir) { Move-Item $dir (Join-Path $tmp 'old') }; try { Move-Item $new $dir } catch { if (Test-Path (Join-Path $tmp 'old')) { Move-Item (Join-Path $tmp 'old') $dir }; throw } } catch { Write-Host ('      WARNING: Node.js download failed: ' + $_.Exception.Message); exit 1 } finally { if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue } }"
+goto :eof
+
+
+REM -----------------------------------------------------------------------------
+REM  :find_git  --  set GIT (full path of git.exe), or leave it blank
+REM -----------------------------------------------------------------------------
+REM  Looks on PATH, then where the installer puts git (for everyone, for one user),
+REM  then in our own download's folder. The folder found is put on PATH for Claude
+REM  Code, which is also told where git's bash.exe is.
+:find_git
+set "GIT="
+for /f "delims=" %%G in ('where git.exe 2^>nul') do if not defined GIT set "GIT=%%G"
+for %%D in ("%ProgramFiles%\Git" "%LOCALAPPDATA%\Programs\Git" "%GIT_PORTABLE_DIR%") do if not defined GIT if exist "%%~D\cmd\git.exe" set "GIT=%%~D\cmd\git.exe"
+if not defined GIT goto :eof
+for %%G in ("%GIT%") do set "GIT_DIR=%%~dpG"
+where git.exe >nul 2>nul || set "PATH=%PATH%;%GIT_DIR%"
+if not defined CLAUDE_CODE_GIT_BASH_PATH for %%B in ("%GIT_DIR%..\bin\bash.exe") do if exist "%%~fB" set "CLAUDE_CODE_GIT_BASH_PATH=%%~fB"
+goto :eof
+
+
+REM -----------------------------------------------------------------------------
+REM  :portable_git  --  download the newest Git for Windows into GIT_PORTABLE_DIR
+REM -----------------------------------------------------------------------------
+REM  The download must match the SHA-256 GitHub publishes for it. PortableGit, not
+REM  the smaller MinGit, because only PortableGit has the bash.exe Claude Code uses.
+:portable_git
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = 'Tls12'; $dir = $env:GIT_PORTABLE_DIR; $tmp = $dir + '.' + [guid]::NewGuid().ToString('N').Substring(0, 8); try { $arch = if ('ARM64' -in $env:PROCESSOR_ARCHITECTURE, $env:PROCESSOR_ARCHITEW6432) { 'arm64' } else { '64-bit' }; $asset = @((Invoke-RestMethod 'https://api.github.com/repos/git-for-windows/git/releases/latest').assets | Where-Object { $_.name -like ('PortableGit-*-' + $arch + '.7z.exe') })[0]; New-Item -ItemType Directory -Force $tmp | Out-Null; $exe = Join-Path $tmp 'git.exe'; Invoke-WebRequest -UseBasicParsing $asset.browser_download_url -OutFile $exe; $got = 'sha256:' + ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($exe))) -replace '-'); if ($got -ne $asset.digest) { throw 'the download does not match its published SHA-256' }; $new = Join-Path $tmp 'new'; $run = Start-Process $exe -ArgumentList '-y', ('-o\"' + $new + '\"') -Wait -PassThru; if ($run.ExitCode -ne 0 -or -not (Test-Path (Join-Path $new 'cmd\git.exe'))) { throw 'the download could not be unpacked' }; if (Test-Path $dir) { Move-Item $dir (Join-Path $tmp 'old') }; Move-Item $new $dir } catch { Write-Host ('      WARNING: git download failed: ' + $_.Exception.Message); exit 1 } finally { if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue } }"
+goto :eof
+
+
+REM -----------------------------------------------------------------------------
+REM  :install_claude   --  install Claude Code and all its libraries with npm
+REM  :claude_version   --  set CLAUDE_VERSION, or leave it blank if it does not run
+REM -----------------------------------------------------------------------------
+REM  Claude Code's program itself is an optional dependency, so optional ones are
+REM  asked for by name in case this machine's npm settings leave them out.
+REM  npm 12 blocks install scripts unless allowed, and Claude Code's puts that
+REM  program in place.
+:install_claude
+call "%NPM%" install -g @anthropic-ai/claude-code@latest --include=optional --allow-scripts=@anthropic-ai/claude-code --no-audit --no-fund
+goto :eof
+
+:claude_version
+set "CLAUDE_VERSION="
+for /f "delims=" %%V in ('call claude --version 2^>nul') do set "CLAUDE_VERSION=%%V"
 goto :eof
