@@ -2,7 +2,7 @@
 id: BL-277
 title: Port gdu's web UI (--web) into snip disk, if Stewart allows a loopback socket
 priority: Normal
-assignee: Stewart
+assignee: Claude
 pipeline: port
 depends-on: [BL-088]
 touches: [Original/Gdu/Snip.Gdu.Web.UnitLibrary, Original/Gdu/Snip.Gdu.Web.UnitTests, Original/Gdu/Snip.Gdu.UnitLibrary/GduUnportedOptions.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduAiHelp.cs]
@@ -22,11 +22,13 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md); its Go source at tag v6.0.0
 
 ## Acceptance criteria
 
-- [ ] Stewart has decided whether snip disk may listen on a loopback socket, recorded in an ADR.
-- [ ] If allowed: snip disk --web --web-listen 127.0.0.1:<port> -n t serves the pages the pinned gdu serves for fixture t; if not, the ADR says why --web stays refused.
+- [x] Stewart has decided whether snip disk may listen on a loopback socket, recorded in an ADR.
+- [x] If allowed: snip disk --web --web-listen 127.0.0.1:<port> -n t serves the pages the pinned gdu serves for fixture t; if not, the ADR says why --web stays refused.
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for the libraries changed.
 
 ## Notes
+
+- Stewart decided on 2026-12-22: "keep both refused" (ADR-0188). Only recording it was left, so the task was handed to Claude.
 
 ## Log
 

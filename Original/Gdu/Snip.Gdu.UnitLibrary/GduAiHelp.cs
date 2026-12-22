@@ -41,10 +41,13 @@ internal static class GduAiHelp
           `--mouse`, `--no-delete` and the other terminal UI options.
 
         Not yet ported (exit 2, "not yet ported from gdu"): the terminal UI (a terminal on standard
-        output without `-n`, or `--interactive`), `--web`, `--db`, `--read-from-storage`,
-        `--show-disks`, `--archive-browsing`, `--enable-profiling`, `--self-update`, `--write-config`,
-        `--log-file`, `--show-annexed-size`, `--exclusive-size` off Windows, an export with `-s`,
-        `-t` or `--depth`, and the scripts' hidden `__complete` command.
+        output without `-n`, or `--interactive`), `--db`, `--read-from-storage`, `--show-disks`,
+        `--archive-browsing`, `--write-config`, `--log-file`, `--show-annexed-size`,
+        `--exclusive-size` off Windows, an export with `-s`, `-t` or `--depth`, and the scripts'
+        hidden `__complete` command.
+
+        Refused for good, with the same message and exit 2, because Snip never uses the network:
+        `--web`, `--enable-profiling` and `--self-update`.
 
         Exit codes:
         - 0: the listing, export, help or version was printed; directories that could not be read are
@@ -52,7 +55,7 @@ internal static class GduAiHelp
         - 1: an error, printed as one `Error: ...` line on standard error: an unknown or malformed
           option, a root that does not exist or is nested in another, contradicting options, a bad
           pattern, time value, export file or JSON input.
-        - 2: an option not yet ported.
+        - 2: an option not yet ported, or refused for good.
 
         Example: `snip disk -np .` lists the working directory's entries by size.
 

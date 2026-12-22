@@ -2,7 +2,7 @@
 id: BL-284
 title: Decide whether snip disk may serve --enable-profiling or run --self-update
 priority: Normal
-assignee: Stewart
+assignee: Claude
 pipeline: docs
 depends-on: [BL-088]
 touches: [Documentation/Planning/Decisions]
@@ -22,9 +22,11 @@ ADR-0132 keeps both refused (not yet ported, exit 2) because Snip never touches 
 
 ## Acceptance criteria
 
-- [ ] An ADR records Stewart's decision on --enable-profiling and --self-update, and GduAiHelp says what snip disk does with each.
+- [x] An ADR records Stewart's decision on --enable-profiling and --self-update, and GduAiHelp says what snip disk does with each.
 
 ## Notes
+
+- Stewart decided on 2026-12-22: "keep both refused" (ADR-0188). Only recording it was left, so the task was handed to Claude.
 
 ## Log
 
