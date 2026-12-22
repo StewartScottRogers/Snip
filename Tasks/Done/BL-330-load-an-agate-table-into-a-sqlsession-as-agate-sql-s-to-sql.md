@@ -33,7 +33,7 @@ BCL survey: System.Globalization for invariant text of numbers and ISO dates.
 
 Widened touches (2026-12-21): the two project files gain the reference to Snip.Csvkit.Sql and CLAUDE.md describes Loading; no task in Doing touches them.
 
-Found: `checkfirst` is SQLAlchemy looking for the table (`has_table`), not `IF NOT EXISTS` in the SQL, and with --db-schema it finds only `main`. Each execution converts all its values before writing any, which is how chunking shows. An empty batch is `INSERT ... DEFAULT VALUES`, so csvsql turns insert off for a table with no rows. agate has no Time column type; a time of day loads as a TimeDelta. Errors leave without SQLAlchemy's wrapping: BL-451.
+Found: `checkfirst` is SQLAlchemy looking for the table (`has_table`), not `IF NOT EXISTS` in the SQL, and with --db-schema it finds only `main`. Each execution converts all its values before writing any, which is how chunking shows. An empty batch is `INSERT ... DEFAULT VALUES`, so csvsql turns insert off for a table with no rows. agate has no Time column type; a time of day loads as a TimeDelta. Errors leave without SQLAlchemy's wrapping: BL-456.
 
 ## Log
 

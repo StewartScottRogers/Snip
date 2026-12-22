@@ -1,5 +1,5 @@
 ---
-id: BL-451
+id: BL-456
 title: Word SQL errors as SQLAlchemy's StatementError does, with the statement, parameters and link
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-451 — Word SQL errors as SQLAlchemy's StatementError does, with the statement, parameters and link
+# BL-456 — Word SQL errors as SQLAlchemy's StatementError does, with the statement, parameters and link
 
 ## Goal
 
