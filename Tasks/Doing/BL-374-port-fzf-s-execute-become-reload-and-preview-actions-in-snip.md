@@ -29,6 +29,8 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 BCL survey: no I/O in this task; child processes only through `IFzfProcessRunner` (BL-357) and `FzfPlaceholderExpander` (BL-358) where an action runs a command.
 
+Also port the two options-table actions the Context does not name (found by BL-375, which left them because these folders own the command requests and the preview state): `execute-multi(CMD)`, fzf's `executeCommand` with every placeholder forced to its `+` form, and `toggle-preview-wrap-word`, which flips word wrapping and sets wrapping to match, while `toggle-preview-wrap` turned off also ends word wrapping (`src/terminal.go`, `actTogglePreviewWrap`).
+
 ## Log
 
 - 2026-12-18: Created.
