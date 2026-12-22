@@ -10,7 +10,10 @@ namespace Snip.Fzf.Filter;
 /// The text matched and ranked: the line, or its <c>--with-nth</c> fields or filled template without the white space they end with (unless a
 /// background colour covers it under <c>--ansi</c>); without colour codes under <c>--ansi</c>.
 /// </param>
-/// <param name="Printed">The bytes printed: the line as read, without colour codes under <c>--ansi</c>, or its <c>--accept-nth</c> fields or filled template.</param>
+/// <param name="Printed">
+/// The bytes printed: the line, without colour codes under <c>--ansi</c>, or its <c>--accept-nth</c> fields or filled template. Bytes that
+/// are not valid UTF-8 are printed as read under <c>--with-nth</c> alone, and as U+FFFD each otherwise.
+/// </param>
 public sealed record FzfFilterItem(int Index, string MatchText, byte[] Printed)
 {
     // fzf's transformItem starts each field of a line of two or more with a reset and the colour state the line had there.
@@ -26,7 +29,7 @@ public sealed record FzfFilterItem(int Index, string MatchText, byte[] Printed)
     {
         ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(settings);
-        string original = Encoding.UTF8.GetString(record);
+        string original = FzfRecordText.Decode(record);
         string shown = settings.Ansi ? FzfAnsiCodes.Strip(original) : original;
         string matchText = ShowsFields(settings) ? WithNthText(index, original, settings) : shown;
         return new FzfFilterItem(index, matchText, Print(index, record, shown, settings));
@@ -53,7 +56,13 @@ public sealed record FzfFilterItem(int Index, string MatchText, byte[] Printed)
             return Encoding.UTF8.GetBytes(FzfFieldTokenizer.StripLastDelimiter(chosen, settings.Delimiter));
         }
 
-        return settings.Ansi ? Encoding.UTF8.GetBytes(shown) : record;
+        if (!ShowsFields(settings))
+        {
+            return Encoding.UTF8.GetBytes(shown);
+        }
+
+        // Only for an item built from fields does fzf keep the bytes read.
+        return settings.Ansi ? FzfRecordText.Edit(record, FzfAnsiCodes.Strip) : record;
     }
 
     private static string ChosenText(int index, IReadOnlyList<FzfFieldToken> fields, FzfFieldTemplate? template, IReadOnlyList<FzfFieldRange> ranges, FzfFieldDelimiter delimiter) =>

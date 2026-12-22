@@ -19,18 +19,37 @@ internal static class FzfFilterMode
 
     /// <summary>Runs the filter: reads standard input whole, ranks it and writes the matches to standard output.</summary>
     /// <param name="options">Options <see cref="Handles"/> accepts.</param>
-    /// <param name="invocation">Standard input, output and cancellation.</param>
+    /// <param name="invocation">Standard input, output and cancellation. The bytes under a <see cref="StreamReader"/> and a <see cref="StreamWriter"/> are read and written as they are, valid UTF-8 or not.</param>
     /// <returns>fzf's exit code: 0 when something matched, 1 when nothing did.</returns>
     public static async Task<int> RunAsync(FzfOptions options, SnipInvocation invocation)
     {
         string queryText = options.Filter!;
         FzfQuery query = FzfQuery.Parse(queryText, FzfQuerySettings.From(options));
-        string text = await invocation.Input.ReadToEndAsync(invocation.Cancellation).ConfigureAwait(false);
-        using MemoryStream input = new(Encoding.UTF8.GetBytes(text));
+        Stream input = await OpenBytesAsync(invocation.Input, invocation.Cancellation).ConfigureAwait(false);
         using MemoryStream output = new();
         int exitCode = await FzfFilter.RunAsync(input, output, query, queryText, FzfFilterSettings.From(options), invocation.Cancellation).ConfigureAwait(false);
-        await invocation.Output.WriteAsync(Encoding.UTF8.GetString(output.GetBuffer(), 0, (int)output.Length)).ConfigureAwait(false);
-        await invocation.Output.FlushAsync(invocation.Cancellation).ConfigureAwait(false);
+        await WriteBytesAsync(invocation.Output, output.GetBuffer().AsMemory(0, (int)output.Length), invocation.Cancellation).ConfigureAwait(false);
         return exitCode;
+    }
+
+    // The console host reads a byte stream, which holds the bytes its reader would replace; the other hosts give text.
+    private static async Task<Stream> OpenBytesAsync(TextReader reader, CancellationToken cancellation) =>
+        reader is StreamReader { BaseStream: Stream bytes }
+            ? bytes
+            : new MemoryStream(Encoding.UTF8.GetBytes(await reader.ReadToEndAsync(cancellation).ConfigureAwait(false)));
+
+    private static async Task WriteBytesAsync(TextWriter writer, ReadOnlyMemory<byte> printed, CancellationToken cancellation)
+    {
+        if (writer is StreamWriter { BaseStream: Stream bytes })
+        {
+            // What the host has already written goes first.
+            await writer.FlushAsync(cancellation).ConfigureAwait(false);
+            await bytes.WriteAsync(printed, cancellation).ConfigureAwait(false);
+            await bytes.FlushAsync(cancellation).ConfigureAwait(false);
+            return;
+        }
+
+        await writer.WriteAsync(Encoding.UTF8.GetString(printed.Span)).ConfigureAwait(false);
+        await writer.FlushAsync(cancellation).ConfigureAwait(false);
     }
 }

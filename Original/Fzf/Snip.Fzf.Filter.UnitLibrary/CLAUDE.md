@@ -17,3 +17,5 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `--with-nth` match text drops the white space the joined fields end with, except what a background colour covers
   under `--ansi` (`FzfAnsiCodes.StripAndTrimEnd`, `FzfSgrBackground`). An empty query with `--tail` skips the header
   count from the first record kept (`FzfCandidateReader.SelectCandidates`).
+- `FzfRecordText` decodes a record as Go does, one U+FFFD per invalid byte; never decode a record with `Encoding.UTF8`.
+  fzf prints the bytes as read only for a `--with-nth` item without `--accept-nth`, so `FzfFilterItem.Print` does too.

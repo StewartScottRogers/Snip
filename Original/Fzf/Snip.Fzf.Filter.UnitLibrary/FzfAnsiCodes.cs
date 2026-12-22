@@ -5,10 +5,13 @@ namespace Snip.Fzf.Filter;
 /// <summary>Removes ANSI escape sequences as fzf 0.76.0's <c>src/ansi.go</c> does for <c>--ansi</c>.</summary>
 public static class FzfAnsiCodes
 {
+    // One character but a line feed, both halves of it when UTF-16 needs two.
+    private const string AnyCharacter = "(?:[\ud800-\udbff][\udc00-\udfff]|.)";
+
     // CSI and charset selections, OSC strings ended by BEL or ST, any other two-character escape, shift out/in, and a
     // character erased by a backspace.
     private static readonly Regex EscapeSequence = new(
-        "\x1b[\\[()][0-9;:?]*[a-zA-Z@]|\x1b\\][0-9]+[;:][\x20-\x7e]*(?:\x1b\\\\|\x07)|\x1b.|[\x0e\x0f]|.\x08",
+        "\x1b[\\[()][0-9;:?]*[a-zA-Z@]|\x1b\\][0-9]+[;:][\x20-\x7e]*(?:\x1b\\\\|\x07)|\x1b" + AnyCharacter + "|[\x0e\x0f]|" + AnyCharacter + "\x08",
         RegexOptions.CultureInvariant);
 
     /// <summary>Returns <paramref name="text"/> without its escape sequences.</summary>

@@ -27,6 +27,9 @@ public sealed class FzfDifferentialTests
     // Lines whose --with-nth fields end in blanks, the last line's under a background colour.
     private static readonly byte[] BlankEndedCandidates = Encoding.ASCII.GetBytes("a b\nab\na \u001b[41m \u001b[0m\n");
 
+    // Records holding bytes that are not valid UTF-8, one of them a truncated character.
+    private static readonly byte[] InvalidUtf8Candidates = [0xFF, .. ":b\nx"u8, 0xE2, 0x82, .. ":b\nzzzz:b\n\u001b[31m"u8, 0xFE, .. "\u001b[0m:b\n"u8];
+
     // fzf reads candidates from standard input, so the tree it runs in stays empty.
     private static readonly FixtureTreeBuilder EmptyFixture = new();
 
@@ -111,6 +114,20 @@ public sealed class FzfDifferentialTests
     [DataRow("'a\\ \\ ", "--with-nth=1..", "--ansi")]
     public async Task WithNth_MatchesTheFieldsWithoutTheirTrailingWhiteSpace_MatchesFzf(string query, params string[] options) =>
         await AssertMatchesFzfAsync(BlankEndedCandidates, new Dictionary<string, string?>(), ["-f", query, .. options]);
+
+    [TestMethod]
+    [DataRow("b")]
+    [DataRow("b", "--print0", "--tac")]
+    [DataRow("b", "--ansi")]
+    [DataRow("b", "--with-nth=2")]
+    [DataRow("b", "--with-nth=2", "--ansi")]
+    [DataRow("b", "--with-nth={1}x{2}", "--print0")]
+    [DataRow("", "--with-nth=1..", "--read0")]
+    [DataRow("b", "--accept-nth=1")]
+    [DataRow("b", "--with-nth=2", "--accept-nth={1}x")]
+    [DataRow("\uFFFD", "--with-nth=1")]
+    public async Task InvalidUtf8_IsMatchedAndPrinted_MatchesFzf(string query, params string[] options) =>
+        await AssertMatchesFzfAsync(InvalidUtf8Candidates, new Dictionary<string, string?>(), ["-f", query, "-d", ":", .. options]);
 
     [TestMethod]
     public async Task DefaultOptsError_NamesTheVariable_MatchesFzf() =>
