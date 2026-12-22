@@ -1,5 +1,5 @@
 ---
-id: BL-507
+id: BL-511
 title: Open csvkit input files that another process is writing, as Python does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-507 — Open csvkit input files that another process is writing, as Python does
+# BL-511 — Open csvkit input files that another process is writing, as Python does
 
 ## Goal
 

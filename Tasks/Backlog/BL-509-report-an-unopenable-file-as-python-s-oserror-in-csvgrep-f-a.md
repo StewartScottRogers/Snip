@@ -1,5 +1,5 @@
 ---
-id: BL-505
+id: BL-509
 title: Report an unopenable file as Python's OSError in csvgrep -f and csvpy
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-505 — Report an unopenable file as Python's OSError in csvgrep -f and csvpy
+# BL-509 — Report an unopenable file as Python's OSError in csvgrep -f and csvpy
 
 ## Goal
 
