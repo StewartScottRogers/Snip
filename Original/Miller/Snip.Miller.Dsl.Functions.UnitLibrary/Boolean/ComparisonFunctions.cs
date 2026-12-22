@@ -4,13 +4,13 @@ namespace Snip.Miller.Dsl.Functions.BooleanFunctions;
 /// Miller's comparison operators <c>== != &lt; &lt;= &gt; &gt;=</c> and <c>&lt;=&gt;</c>, translated from the
 /// disposition matrices of mlr 6.24.0's <c>pkg/bifs/cmp.go</c>. Numbers compare as numbers; a number
 /// against a string or empty compares as text; booleans compare false before true; an error operand
-/// gives an error and an absent one gives absent.
+/// gives an error and an absent one gives absent. JSON null is ordered by <see cref="NullComparison"/>.
 /// </summary>
 public static class ComparisonFunctions
 {
     /// <summary>
     /// Where each kind falls when values of different kinds are ordered, by <see cref="MillerValueKind"/>:
-    /// numbers, then booleans, strings and empty, arrays, maps. Absent and error never get here.
+    /// numbers, then booleans, strings and empty, arrays, maps. Absent, error and null never get here.
     /// </summary>
     private static readonly int[] CollatingRanks = [0, 2, 0, 2, 0, 0, 1, 4, 3];
 
@@ -20,10 +20,17 @@ public static class ComparisonFunctions
     /// <param name="relation">The relation to test.</param>
     /// <returns>
     /// A boolean; absent when an operand is absent; an error when one is an error, or when ordering two
-    /// maps or two arrays. Values of kinds Miller does not compare give false (true for <c>!=</c>).
+    /// maps or two arrays. Values of kinds Miller does not compare give false (true for <c>!=</c>); two nulls are equal.
     /// </returns>
     public static MillerValue Relate(MillerValue left, MillerValue right, MillerRelation relation)
     {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        if (relation is not (MillerRelation.Equal or MillerRelation.NotEqual) && NullComparison.Applies(left, right))
+        {
+            return NullComparison.Order(left, right, relation);
+        }
+
         MillerValue? undecided = ErrorOrAbsent(left, right);
         if (undecided is not null)
         {
@@ -43,6 +50,13 @@ public static class ComparisonFunctions
     /// </returns>
     public static MillerValue Compare(MillerValue left, MillerValue right)
     {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        if (NullComparison.Applies(left, right))
+        {
+            return NullComparison.Compare(left, right);
+        }
+
         MillerValue? undecided = ErrorOrAbsent(left, right);
         if (undecided is not null)
         {
@@ -62,8 +76,6 @@ public static class ComparisonFunctions
 
     private static MillerValue? ErrorOrAbsent(MillerValue left, MillerValue right)
     {
-        ArgumentNullException.ThrowIfNull(left);
-        ArgumentNullException.ThrowIfNull(right);
         if (left.Kind == MillerValueKind.Error || right.Kind == MillerValueKind.Error)
         {
             return MillerValue.Error;
@@ -136,7 +148,12 @@ public static class ComparisonFunctions
     private static bool IsTextual(MillerValue value) =>
         value.Kind is MillerValueKind.String or MillerValueKind.Empty or MillerValueKind.Int or MillerValueKind.Float;
 
-    private static bool Holds(MillerRelation relation, double x, double y) => relation switch
+    /// <summary>Tells whether a relation holds between two numbers.</summary>
+    /// <param name="relation">The relation.</param>
+    /// <param name="x">The left number.</param>
+    /// <param name="y">The right number.</param>
+    /// <returns>Whether it holds.</returns>
+    internal static bool Holds(MillerRelation relation, double x, double y) => relation switch
     {
         MillerRelation.Equal => x == y,
         MillerRelation.NotEqual => x != y,
@@ -151,6 +168,11 @@ public static class ComparisonFunctions
         if (left.Kind != right.Kind)
         {
             return MillerValue.FromBoolean(relation == MillerRelation.NotEqual);
+        }
+
+        if (left.Kind == MillerValueKind.Null)
+        {
+            return MillerValue.FromBoolean(relation == MillerRelation.Equal);
         }
 
         return relation switch

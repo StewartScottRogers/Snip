@@ -18,9 +18,9 @@ internal static class MultiplicativeFunctions
         FloatOperation divide = new(Divide);
         registry.Register("*", ArithmeticDispositions.Plus.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(MultiplyInts), multiply)));
         registry.Register("/", ArithmeticDispositions.Divide.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(DivideInts), divide)));
-        registry.Register("//", ArithmeticDispositions.Divide.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(FloorDivideInts), new FloatOperation(FloorDivide))));
-        registry.Register("%", ArithmeticDispositions.Divide.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(ModulusInts), new FloatOperation(Modulus))));
-        registry.Register(".*", ArithmeticDispositions.Minus.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(MultiplyIntsWrapping), multiply)));
+        registry.Register("//", ArithmeticDispositions.FloorDivide.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(FloorDivideInts), new FloatOperation(FloorDivide))));
+        registry.Register("%", ArithmeticDispositions.FloorDivide.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(ModulusInts), new FloatOperation(Modulus))));
+        registry.Register(".*", ArithmeticDispositions.DotTimes.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(MultiplyIntsWrapping), multiply)));
         registry.Register("./", ArithmeticDispositions.DotDivide.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(DotDivideInts), divide)));
     }
 
