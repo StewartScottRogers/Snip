@@ -37,7 +37,7 @@ BCL survey: `System.Threading.Channels` for the one event queue (key, resize, it
 
 Later groups attach with one `FzfFinderPart` in their own folder; the Finder library's CLAUDE.md says how. `wait` (BL-429) is supported, and the loop itself drops mouse events while it waits, so BL-382 need not.
 
-Follow-ups: BL-457 (pathname tiebreak direction), BL-458 (focus by `--id-nth` after a reload), BL-459 (search progress percentage).
+Follow-ups: BL-461 (pathname tiebreak direction), BL-462 (focus by `--id-nth` after a reload), BL-463 (search progress percentage).
 
 ## Log
 

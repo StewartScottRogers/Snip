@@ -1,5 +1,5 @@
 ---
-id: BL-459
+id: BL-463
 title: Show fzf's search progress percentage in Snip.Fzf.Finder
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-459 — Show fzf's search progress percentage in Snip.Fzf.Finder
+# BL-463 — Show fzf's search progress percentage in Snip.Fzf.Finder
 
 ## Goal
 
