@@ -36,7 +36,20 @@ shared layer, and no csvkit installation exists to measure (ADR-0066).
 - `.gz` is decompressed with `GZipStream`. A file not starting with the gzip magic raises
   `gzip.BadGzipFile: Not a gzipped file (b'..')`; any other corrupt body raises `zlib.error`.
   `.zst` is read as plain text, since `zstandard` is an optional extra a plain install lacks.
-  `.bz2` and `.xz` raise `NotImplementedError` until hand-built decoders land (BL-236).
+- `.bz2` and `.xz` are decompressed by hand-built decoders under `Input/Decompression` (BL-236,
+  2026-12-22), since the BCL has none. They follow libbz2 1.0.8's `decompress.c` and liblzma 5.8.4's
+  decoders, whose licences `Documentation/Product/Upstreams/Csvkit.md` records:
+  - Streams follow one another as in CPython 3.14.11's `DecompressReader`: data after the first stream
+    that is no stream is ignored, a damaged or truncated later stream is an error, and an empty file is
+    `EOFError`. The error types are `OSError`, `_lzma.LZMAError` and `EOFError` with Python's messages.
+  - A `.xz` file may hold the older `.lzma` format, as `lzma.open`'s `FORMAT_AUTO` allows. So the zero
+    padding xz permits after a stream is read as `.lzma` data, and mostly ends in `EOFError`, as in
+    Python. lzip data is refused, as by the liblzma 5.2.5 CPython's Windows build carries.
+  - Files that use xz's Delta or branch (BCJ) filters raise `NotImplementedError` until they are ported.
+  - The files are untrusted. Memory grows with the bytes decoded, never with a size a header declares
+    (LZMA's window is the output itself; a bzip2 block takes at most 3.6 MB), every step of work reads
+    input or writes output, and a file that decompresses to more than 1,073,741,791 bytes, the most
+    characters a .NET string holds, raises `MemoryError`, where Python would read on in pieces.
 - Opening errors carry Python's names and errno text: `FileNotFoundError` (`[Errno 2]`),
   `PermissionError` (`[Errno 13]`) and `IsADirectoryError` (`[Errno 21]`, POSIX's answer).
 

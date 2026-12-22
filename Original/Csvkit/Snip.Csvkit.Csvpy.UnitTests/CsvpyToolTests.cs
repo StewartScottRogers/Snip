@@ -163,7 +163,7 @@ public sealed class CsvpyToolTests
     [DataRow(new[] { "locked.csv" }, "PermissionError: [Errno 13] Permission denied: 'locked.csv'\n", DisplayName = "A file that refuses access")]
     [DataRow(new[] { "-e", "bogus", "people.csv" }, "LookupError: unknown encoding: bogus\n", DisplayName = "An unknown encoding: open's TextIOWrapper looks it up")]
     [DataRow(new[] { "-K", "1", "-e", "ascii", "latin1.csv" }, "Your file is not \"ascii\" encoded. Please specify the correct encoding with the --encoding flag. Use the -v flag to see the complete error.\n", DisplayName = "-K reads lines, so a wrong encoding fails (cli.py lines 342-346)")]
-    [DataRow(new[] { "--dict", "-K", "1", "data.bz2" }, "NotImplementedError: snip csv cannot read .bz2 files yet\n", DisplayName = "-K reads a compressed file")]
+    [DataRow(new[] { "--dict", "-K", "1", "data.bz2" }, "EOFError: Compressed file ended before the end-of-stream marker was reached\n", DisplayName = "-K reads a compressed file, here a truncated one")]
     [DataRow(new[] { "--dict", "-H", "people.csv" }, "TypeError: this function got an unexpected keyword argument 'header'\n", DisplayName = "--dict with -H: csv.reader refuses header (csv.py line 152, getargs.c lines 1534-1539)")]
     [DataRow(new[] { "--dict", "-d", "ab", "people.csv" }, "TypeError: \"delimiter\" must be a unicode character, not a string of length 2\n", DisplayName = "--dict validates the dialect (_csv.c lines 303-307)")]
     [DataRow(new[] { "-q", "ab", "people.csv" }, "TypeError: \"quotechar\" must be a unicode character or None, not a string of length 2\n", DisplayName = "The default reader validates the dialect (agate csv_py3.py line 24)")]
