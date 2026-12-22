@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Snip.Fzf.Options.UnitLibrary\Snip.Fzf.Options.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Fzf.Process.UnitLibrary\Snip.Fzf.Process.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\Walk\Snip.Walk.UnitLibrary\Snip.Walk.UnitLibrary.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -4,8 +4,8 @@ using Snip.Fzf.Source.Reading;
 namespace Snip.Fzf.Source.Commands;
 
 /// <summary>
-/// Turns one command's standard output into <see cref="FzfCandidateUpdate"/>s: a chunk at a time as they arrive, or all
-/// at once with the command's end under <see cref="FzfReadSettings.HoldsUntilEnd"/>.
+/// Turns one command's standard output, or the paths of one walk, into <see cref="FzfCandidateUpdate"/>s: a chunk at a
+/// time as they arrive, or all at once with its end under <see cref="FzfReadSettings.HoldsUntilEnd"/>.
 /// </summary>
 /// <param name="updates">Receives the updates.</param>
 /// <param name="settings">How the output is cut into records and chunks, and whether it is held until the end.</param>
