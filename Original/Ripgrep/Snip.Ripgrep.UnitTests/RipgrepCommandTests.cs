@@ -30,7 +30,7 @@ public sealed class RipgrepCommandTests : IDisposable
         string help = new RipgrepCommand().AiHelp;
 
         StringAssert.StartsWith(help, "## snip search (ripgrep 16.0.0)");
-        foreach (string option in new[] { "`-g`, `--glob <glob>`", "`-t`, `--type <type>`", "`--files`", "`--sort`", "`--json`", "`-uu`", "`-j`, `--threads <n>`", "`--type-list`" })
+        foreach (string option in new[] { "`-g`, `--glob <glob>`", "`-t`, `--type <type>`", "`--files`", "`--sort`", "`--json`", "`-uu`", "`-j`, `--threads <n>`", "`--type-list`", "`--color never|auto|always|ansi`", "`--colors <type>:<attribute>:<value>`", "`--hyperlink-format <format>`", "`--hostname-bin <command>`" })
         {
             StringAssert.Contains(help, option);
         }

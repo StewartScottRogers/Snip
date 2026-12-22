@@ -55,9 +55,6 @@ public sealed class RipgrepHostnameTests
         Assert.IsEmpty(starter.Started);
     }
 
-    [TestMethod]
-    public void ForCurrentProcess_BuildsAFinder() => Assert.IsNotNull(RipgrepHostname.ForCurrentProcess());
-
     /// <summary>Hands back one process printing <c>output</c>; a null output means the program cannot start.</summary>
     private sealed class FakeStarter(string? output, int exitCode = 0) : IChildProcessStarter
     {

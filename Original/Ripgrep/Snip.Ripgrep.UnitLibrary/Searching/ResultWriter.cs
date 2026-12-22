@@ -115,13 +115,15 @@ internal sealed class ResultWriter
     private void WriteText(SearchedFile file, bool isComplete)
     {
         using MemoryStream buffer = new();
+        StandardPrinter printer = new(buffer, output.Printer, clock);
         if (output.PrintsLines || !file.IsSummarySuppressed)
         {
-            new StandardPrinter(buffer, output.Printer, clock).Print(new FileSearchResult(file.Path, file.Lines, file.BytesSearched, file.Elapsed));
+            printer.Print(new FileSearchResult(file.Path, file.Lines, file.BytesSearched, file.Elapsed));
         }
 
         bool hasLines = buffer.Length > 0;
-        buffer.Write(BinaryMessage(file));
+        buffer.Write(BinaryMessage(file, output.Printer));
+        long bytesOfText = printer.BytesPrinted + BinaryMessage(file, output.Printer with { Colours = null }).Length;
         lock (writing)
         {
             if (isComplete)
@@ -132,6 +134,9 @@ internal sealed class ResultWriter
             if (buffer.Length > 0)
             {
                 WriteBuffer(buffer, isSeparated: hasLines || !isSerial);
+
+                // ripgrep counts the bytes of lines, but not those of counts, paths and escape sequences.
+                bytesPrinted += bytesOfText;
             }
         }
     }
@@ -145,9 +150,6 @@ internal sealed class ResultWriter
 
         stream.Write(buffer.GetBuffer(), 0, (int)buffer.Length);
         hasWritten = true;
-
-        // ripgrep counts the bytes of lines, but not those of counts and paths.
-        bytesPrinted += output.PrintsLines ? buffer.Length : 0;
     }
 
     private void WriteFileSeparator()
@@ -159,7 +161,7 @@ internal sealed class ResultWriter
         }
     }
 
-    private byte[] BinaryMessage(SearchedFile file)
+    private byte[] BinaryMessage(SearchedFile file, StandardPrinterOptions printer)
     {
         if (!output.PrintsLines || !file.HasMatchingLine || file.Binary is not BinaryFinding binary)
         {
@@ -168,7 +170,7 @@ internal sealed class ResultWriter
 
         string text = binary.StoppedSearch ? "WARNING: stopped searching binary file after match" : "binary file matches";
         string message = string.Create(CultureInfo.InvariantCulture, $"{text} (found \"\\0\" byte around offset {binary.Offset})\n");
-        return [.. output.Printer.WithFilename ? [.. PathText.Render(file.Path, output.Printer), .. ": "u8] : Array.Empty<byte>(), .. Encoding.UTF8.GetBytes(message)];
+        return [.. printer.WithFilename ? [.. PathText.Render(file.Path, printer), .. ": "u8] : Array.Empty<byte>(), .. Encoding.UTF8.GetBytes(message)];
     }
 
     private string FormatTotals()

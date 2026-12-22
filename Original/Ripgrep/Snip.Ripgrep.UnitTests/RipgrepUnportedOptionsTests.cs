@@ -10,12 +10,6 @@ public sealed class RipgrepUnportedOptionsTests : IDisposable
     [TestMethod]
     [DataRow("--debug", "--debug")]
     [DataRow("--trace", "--trace")]
-    [DataRow("--color always", "colour (--color=always, --color=ansi, --pretty)")]
-    [DataRow("--color ansi", "colour (--color=always, --color=ansi, --pretty)")]
-    [DataRow("--pretty", "colour (--color=always, --color=ansi, --pretty)")]
-    [DataRow("--colors path:none", "--colors")]
-    [DataRow("--hyperlink-format vscode", "--hyperlink-format")]
-    [DataRow("--hostname-bin x", "--hostname-bin")]
     [DataRow("--multiline", "--multiline (-U)")]
     [DataRow("--null-data", "--null-data")]
     [DataRow("--regex-size-limit 1M", "--regex-size-limit")]
@@ -25,6 +19,9 @@ public sealed class RipgrepUnportedOptionsTests : IDisposable
     [TestMethod]
     [DataRow("--color never")]
     [DataRow("--color auto")]
+    [DataRow("--color always")]
+    [DataRow("--colors path:none")]
+    [DataRow("--hyperlink-format vscode")]
     [DataRow("-r $1")]
     public void Refuse_PortedOption_IsNotRefused(string option) => Assert.AreEqual(0, fixture.Run(option + " hello").ExitCode);
 

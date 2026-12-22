@@ -9,10 +9,6 @@ internal static class RipgrepUnportedOptions
     [
         (settings => settings.Debug, "--debug"),
         (settings => settings.Trace, "--trace"),
-        (settings => settings.Color is RipgrepColorChoice.Always or RipgrepColorChoice.Ansi, "colour (--color=always, --color=ansi, --pretty)"),
-        (settings => settings.Colors.Count > 0, "--colors"),
-        (settings => settings.HyperlinkFormat is not null, "--hyperlink-format"),
-        (settings => settings.HostnameBin is not null, "--hostname-bin"),
     ];
 
     private static readonly (Func<RipgrepSettings, bool> IsSet, string Name)[] WhenSearching =

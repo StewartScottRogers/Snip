@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text;
 using Snip.Ripgrep.Printer.Colours;
 using Snip.Ripgrep.Searcher.Preprocessing;
@@ -16,10 +15,6 @@ namespace Snip.Ripgrep;
 public sealed class RipgrepHostname(IChildProcessStarter starter, ExecutableResolver resolver, Func<string> systemHostname)
 {
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-
-    /// <summary>A hostname finder that starts real processes and reads the system's hostname (<see cref="Dns.GetHostName"/>, which asks no server).</summary>
-    /// <returns>The finder.</returns>
-    public static RipgrepHostname ForCurrentProcess() => new(new SystemChildProcessStarter(), ExecutableResolver.ForCurrentProcess(), Dns.GetHostName);
 
     /// <summary>The hostname.</summary>
     /// <param name="hostnameProgram">The <c>--hostname-bin</c> value, or <see langword="null"/> when it was not given.</param>

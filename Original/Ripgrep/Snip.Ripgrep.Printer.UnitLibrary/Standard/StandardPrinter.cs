@@ -36,6 +36,9 @@ public sealed class StandardPrinter
     /// <summary>Gets the totals gathered from the files printed so far.</summary>
     public SearchStatistics Statistics { get; } = new();
 
+    /// <summary>Gets the bytes of lines printed so far, as <c>--stats</c> counts them: escape sequences and summary output are left out.</summary>
+    public long BytesPrinted => standardOutput.BytesWritten;
+
     /// <summary>Prints one searched file.</summary>
     /// <param name="file">The file's search result.</param>
     public void Print(FileSearchResult file)
@@ -66,7 +69,7 @@ public sealed class StandardPrinter
             .Append(CultureInfo.InvariantCulture, $"{Statistics.MatchedLines} matched lines\n")
             .Append(CultureInfo.InvariantCulture, $"{Statistics.FilesWithMatches} files contained matches\n")
             .Append(CultureInfo.InvariantCulture, $"{Statistics.FilesSearched} files searched\n")
-            .Append(CultureInfo.InvariantCulture, $"{standardOutput.BytesWritten} bytes printed\n")
+            .Append(CultureInfo.InvariantCulture, $"{BytesPrinted} bytes printed\n")
             .Append(CultureInfo.InvariantCulture, $"{Statistics.BytesSearched} bytes searched\n")
             .Append(CultureInfo.InvariantCulture, $"{Statistics.SearchElapsed.TotalSeconds:F6} seconds spent searching\n")
             .Append(CultureInfo.InvariantCulture, $"{total.TotalSeconds:F6} seconds total\n");

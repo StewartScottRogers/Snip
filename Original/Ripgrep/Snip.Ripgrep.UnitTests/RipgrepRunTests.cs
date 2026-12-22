@@ -94,8 +94,8 @@ public sealed class RipgrepRunTests : IDisposable
     {
         fixture.Environment = fixture.Environment with { OutputIsTerminal = _ => true };
 
-        Assert.AreEqual(RipgrepFixture.Native("docs/readme.md\n3:hello again hello\n"), fixture.Run("hello docs").Output);
-        Assert.AreEqual("a hello\n", fixture.Run(["hello"], "a hello\n").Output);
+        Assert.AreEqual(RipgrepFixture.Native("docs/readme.md\n3:hello again hello\n"), fixture.Run("--color=never hello docs").Output);
+        Assert.AreEqual("a hello\n", fixture.Run(["--color=never", "hello"], "a hello\n").Output);
     }
 
     [TestMethod]

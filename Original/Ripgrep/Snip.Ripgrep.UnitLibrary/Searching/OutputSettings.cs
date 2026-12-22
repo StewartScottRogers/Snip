@@ -25,8 +25,9 @@ internal sealed record OutputSettings(
     /// <summary>Resolves the settings.</summary>
     /// <param name="settings">The parsed settings.</param>
     /// <param name="paths">Where the run searches.</param>
+    /// <param name="colours">The colours and hyperlinks.</param>
     /// <param name="toTerminal">Whether standard output is a terminal: by default ripgrep then prints headings and line numbers.</param>
-    public static OutputSettings From(RipgrepSettings settings, SearchPaths paths, bool toTerminal)
+    public static OutputSettings From(RipgrepSettings settings, SearchPaths paths, RipgrepPrinterColours colours, bool toTerminal)
     {
         RipgrepSearchMode mode = ResolveMode(settings);
         bool isJson = mode == RipgrepSearchMode.Json;
@@ -34,13 +35,19 @@ internal sealed record OutputSettings(
         StandardPrinterOptions printer = WithSeparators(settings, PrinterFor(settings, mode, paths, toTerminal));
 
         // Without paths there is nothing to put in a heading, but the files are still set apart.
-        printer = printer with { Stats = settings.Stats || isJson, Heading = hasHeadings && printer.WithFilename };
+        printer = printer with
+        {
+            Stats = settings.Stats || isJson,
+            Heading = hasHeadings && printer.WithFilename,
+            Colours = colours.Colours,
+            Hyperlinks = colours.Hyperlinks,
+        };
         return new OutputSettings(
             printer,
             isJson,
             mode == RipgrepSearchMode.FilesWithoutMatch,
             printer.Stats,
-            printer.Stats || mode == RipgrepSearchMode.CountMatches || PrintsEachMatch(printer, settings),
+            NeedsEachMatch(printer, settings, mode),
             mode == RipgrepSearchMode.Standard ? FileSeparatorOf(printer, hasHeadings) : null);
     }
 
@@ -109,6 +116,11 @@ internal sealed record OutputSettings(
 
     private static bool PrintsEachMatch(StandardPrinterOptions printer, RipgrepSettings settings) =>
         printer.Column || printer.Vimgrep || printer.OnlyMatching || settings.Replace is not null;
+
+    private static bool NeedsEachMatch(StandardPrinterOptions printer, RipgrepSettings settings, RipgrepSearchMode mode) =>
+        printer.Stats || mode == RipgrepSearchMode.CountMatches || PrintsEachMatch(printer, settings) || ColoursMatches(printer);
+
+    private static bool ColoursMatches(StandardPrinterOptions printer) => printer.Colours is { Match.IsNone: false };
 
     private static byte[]? FileSeparatorOf(StandardPrinterOptions printer, bool hasHeadings)
     {
