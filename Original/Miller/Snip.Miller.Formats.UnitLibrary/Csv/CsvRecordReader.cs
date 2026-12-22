@@ -6,10 +6,13 @@ namespace Snip.Miller.Formats.Csv;
 /// <summary>
 /// Reads CSV as mlr 6.24.0 does: the first record is the header unless the header is implicit; fields in double
 /// quotes may span lines; a data record must have as many fields as the header unless ragged input is allowed;
-/// comment lines are taken only where a record starts.
+/// comment lines are taken only where a record starts, and so is a record whose first field, once parsed, starts with
+/// the comment prefix.
 /// </summary>
 public sealed class CsvRecordReader : IRecordReader
 {
+    private const string PassedCommentWithManyFields = "Internal coding error detected at file record_reader_csv.go line 420";
+
     private readonly RecordReaderOptions options;
     private readonly CsvReaderOptions csvOptions;
     private readonly char separator;
@@ -44,7 +47,7 @@ public sealed class CsvRecordReader : IRecordReader
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(commentOutput);
         ArgumentNullException.ThrowIfNull(fileName);
-        return this.ReadAll(new CsvFieldReader(input, this.separator, this.csvOptions.LazyQuotes), commentOutput, fileName);
+        return this.ReadAll(new CsvFieldReader(input, this.separator, this.csvOptions), commentOutput, fileName);
     }
 
     private static char FieldSeparatorOf(RecordReaderOptions options)
@@ -75,6 +78,11 @@ public sealed class CsvRecordReader : IRecordReader
         while ((line = this.NextRecordLine(reader, commentOutput)) is not null)
         {
             List<string> values = reader.ParseRecord(line);
+            if (this.TakeCommentRecord(values, commentOutput))
+            {
+                continue;
+            }
+
             row++;
             if (header is null && !this.csvOptions.ImplicitHeader)
             {
@@ -101,6 +109,25 @@ public sealed class CsvRecordReader : IRecordReader
         return line;
     }
 
-    private bool IsComment(string line) =>
-        this.options.Comments != CommentHandling.None && line.StartsWith(this.options.CommentPrefix, StringComparison.Ordinal);
+    /// <summary>
+    /// Takes a record whose line did not start with the comment prefix but whose first field does, after its quotes or
+    /// leading space went. Miller passes such a comment on without a line feed, and stops when it has more than one field.
+    /// </summary>
+    private bool TakeCommentRecord(List<string> values, TextWriter commentOutput)
+    {
+        if (!this.IsComment(values[0]))
+        {
+            return false;
+        }
+
+        if (this.options.Comments == CommentHandling.Pass)
+        {
+            commentOutput.Write(values.Count == 1 ? values[0] : throw new MillerFormatException(PassedCommentWithManyFields));
+        }
+
+        return true;
+    }
+
+    private bool IsComment(string text) =>
+        this.options.Comments != CommentHandling.None && text.StartsWith(this.options.CommentPrefix, StringComparison.Ordinal);
 }

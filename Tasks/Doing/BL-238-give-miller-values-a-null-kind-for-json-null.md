@@ -31,3 +31,4 @@ BL-183 (ADR-0099) reads JSON `null` as one shared string value `JsonNull.Value` 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: ad0ddd5a f00c9c37 c30b4689.

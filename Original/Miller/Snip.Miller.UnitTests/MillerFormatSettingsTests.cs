@@ -18,6 +18,17 @@ public sealed class MillerFormatSettingsTests
     }
 
     [TestMethod]
+    [DataRow("--icsv", "{\"a\": 1, \"b\": \"x,y\"}\n", DisplayName = "csv trims")]
+    [DataRow("--icsvlite", "{\"a\": 1, \"b\": \"  \\\"x\", \"3\": \"y\\\"\"}\n", DisplayName = "csvlite keeps the space")]
+    public void Input_CsvTrimLeadingSpace_ReachesOnlyTheCsvReader(string format, string expected)
+    {
+        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(
+            new FakeMillerSystem(), "a,b\n1,  \"x,y\"\n", format, "--ojsonl", "--ragged", "--csv-trim-leading-space", "cat");
+
+        Assert.AreEqual((0, expected, string.Empty), (exitCode, output, error));
+    }
+
+    [TestMethod]
     public void Input_FieldSeparatorName_IsResolved()
     {
         (int exitCode, string output, _) = FakeMillerSystem.RunWith(new FakeMillerSystem(), "a;b\n1;2\n", "--icsv", "--ifs", "semicolon", "--ojson", "cat");

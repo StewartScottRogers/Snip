@@ -41,3 +41,4 @@ ADR-0009 (amendment), BL-035. `FileTypeTable` and `PreprocessorGlobs` parse with
 
 - 2026-12-21: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 0c0ddb1d 6f4f77ae 58ec47db 721d7ba5.
+- 2026-12-22: Doing -> Backlog. Returned from Doing at shift start: no lane held it and no work for it exists anywhere (no uncommitted work, no parked branch, no lane branch ahead of the shift branch).

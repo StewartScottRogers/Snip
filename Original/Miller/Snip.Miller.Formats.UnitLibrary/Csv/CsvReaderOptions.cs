@@ -11,4 +11,7 @@ public sealed record CsvReaderOptions
 
     /// <summary>Gets whether a quote may appear in an unquoted field and a lone quote inside a quoted field (<c>--lazy-quotes</c>); CSV-lite does not parse quotes, so only CSV reads it.</summary>
     public bool LazyQuotes { get; init; }
+
+    /// <summary>Gets whether white space at the start of every field is dropped, before the check for an opening quote (<c>--csv-trim-leading-space</c>); only CSV reads it, as CSV-lite keeps the space.</summary>
+    public bool TrimLeadingSpace { get; init; }
 }

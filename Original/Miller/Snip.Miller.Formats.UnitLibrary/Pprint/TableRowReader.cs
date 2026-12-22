@@ -4,7 +4,7 @@ using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Pprint;
 
-/// <summary>Reads blocks of a header line and data lines, as Miller's PPRINT, barred PPRINT and Markdown readers do: an empty line ends a block, and the next line is a new header.</summary>
+/// <summary>Reads blocks of a header line and data lines, as Miller's PPRINT, barred PPRINT, fixed-width PPRINT, box and Markdown readers do: an empty line ends a block, and the next line is a new header.</summary>
 internal sealed class TableRowReader
 {
     private const char ByteOrderMark = '\uFEFF';
@@ -60,6 +60,7 @@ internal sealed class TableRowReader
         if (line.Length == 0)
         {
             header.Names = null;
+            this.format.BlockEnded?.Invoke();
             return null;
         }
 

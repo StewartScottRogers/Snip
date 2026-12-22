@@ -197,3 +197,4 @@ as one line.
 | [0183](ADR-0183-the-mcp-server-reads-database-files-but-never-creates-or-changes-one.md) | The MCP server reads database files but never creates or changes one | Accepted | 2026-12-22 |
 | [0184](ADR-0184-csvkit-tools-name-a-file-that-cannot-be-opened-as-cpythons-open-does.md) | csvkit tools name a file that cannot be opened as CPython's open does | Accepted | 2026-12-22 |
 | [0188](ADR-0188-snip-disk-keeps-gdu-s-web-ui-profiling-and-self-update-refused.md) | snip disk keeps gdu's web UI, profiling and self-update refused | Accepted | 2026-12-22 |
+| [0189](ADR-0189-miller-box-and-fixed-width-input-reuse-the-pprint-table-code.md) | Miller's box format and fixed-width PPRINT input reuse the PPRINT table code, and columns are shared between inputs | Accepted | 2026-12-22 |

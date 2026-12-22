@@ -34,3 +34,4 @@ Found by BL-380. Stop only processes the test itself started, by their IDs.
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: c2084087 fb970eba 889146ae.
+- 2026-12-22: Doing -> Backlog. Returned from Doing at shift start: no lane held it and no work for it exists anywhere (no uncommitted work, no parked branch, no lane branch ahead of the shift branch).

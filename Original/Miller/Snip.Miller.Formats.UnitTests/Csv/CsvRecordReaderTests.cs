@@ -170,6 +170,91 @@ public sealed class CsvRecordReaderTests
     }
 
     [TestMethod]
+    [DataRow("a,b,c\n1,  \"x,y\",3\n", "{\"a\": 1, \"b\": \"x,y\", \"c\": 3}\n", DisplayName = "quoted after spaces")]
+    [DataRow("a, b,c\n 1,\t2,  3 \n", "{\"a\": 1, \"b\": 2, \"c\": \"3 \"}\n", DisplayName = "unquoted, tab, trailing space kept")]
+    [DataRow("  \"a\", \"b\"\n  \"1\", \" x \"\n", "{\"a\": 1, \"b\": \" x \"}\n", DisplayName = "space inside quotes kept")]
+    [DataRow("a,b\n1,  \"x\n  y\"\n", "{\"a\": 1, \"b\": \"x\\n  y\"}\n", DisplayName = "space inside a quoted field's next line kept")]
+    [DataRow("a\n\u2003\u3000\u000b\u000c\u0085\u00a0z\n", "{\"a\": \"z\"}\n", DisplayName = "Unicode white space")]
+    [DataRow("a\n\u200bz\n", "{\"a\": \"\u200bz\"}\n", DisplayName = "zero width space kept")]
+    [DataRow("a\n\u001cz\n", "{\"a\": \"\\u001cz\"}\n", DisplayName = "file separator kept")]
+    [DataRow("a,b\n1,   \n", "{\"a\": 1, \"b\": \"\"}\n", DisplayName = "only spaces")]
+    [DataRow("a,b\n1,   ", "{\"a\": 1, \"b\": \"\"}\n", DisplayName = "only spaces at the end of the input")]
+    [DataRow("a\n   \n\n2\n", "{\"a\": \"\"}\n{\"a\": \"\"}\n{\"a\": 2}\n", DisplayName = "blank lines")]
+    [DataRow("a,b\r\n1,  \r\n", "{\"a\": 1, \"b\": \"\"}\n", DisplayName = "carriage return and line feed")]
+    [DataRow("\ufeff  a,b\n1,2\n", "{\"a\": 1, \"b\": 2}\n", DisplayName = "byte order mark")]
+    public void ReadRecords_TrimLeadingSpace_DropsWhiteSpaceBeforeEachField(string input, string expected)
+    {
+        Assert.AreEqual(expected, ReadAsJsonLines(new CsvReaderOptions { TrimLeadingSpace = true }, input));
+    }
+
+    [TestMethod]
+    [DataRow("a,b\n1,  x\"y\n")]
+    [DataRow("a,b\n1,  \"x\"y\"\n")]
+    public void ReadRecords_TrimLeadingSpaceAndLazyQuotes_KeepsStrayQuotes(string input)
+    {
+        Assert.AreEqual("{\"a\": 1, \"b\": \"x\\\"y\"}\n", ReadAsJsonLines(new CsvReaderOptions { TrimLeadingSpace = true, LazyQuotes = true }, input));
+    }
+
+    [TestMethod]
+    [DataRow("\t", "a\tb\n1\t\t2\n")]
+    [DataRow(" ", "a b\n1  2\n")]
+    public void ReadRecords_TrimLeadingSpaceWithWhiteSpaceSeparator_TrimsRepeatedSeparators(string separator, string input)
+    {
+        CsvRecordReader reader = new(new RecordReaderOptions { FieldSeparator = separator }, new CsvReaderOptions { TrimLeadingSpace = true });
+
+        (string records, _) = RoundTrip.Run(reader, new JsonLinesRecordWriter(false), input);
+
+        Assert.AreEqual("{\"a\": 1, \"b\": 2}\n", records);
+    }
+
+    [TestMethod]
+    [DataRow("a\n  x\"y\n", "mlr: parse error on line 2, column 4: bare \" in non-quoted-field")]
+    [DataRow("a\n  \"x\"y\n", "mlr: parse error on line 2, column 5: extraneous or missing \" in quoted-field")]
+    [DataRow("a\n \u00a0\"x\"y\n", "mlr: parse error on line 2, column 6: extraneous or missing \" in quoted-field")]
+    [DataRow("a\n \u00a0x\"y\n", "mlr: parse error on line 2, column 5: bare \" in non-quoted-field")]
+    [DataRow("a\n  \"unterm\n", "mlr: parse error on line 2, column 11: extraneous or missing \" in quoted-field")]
+    [DataRow("a,b\n  \"x\nyy", "mlr: record on line 2; parse error on line 3, column 3: extraneous or missing \" in quoted-field")]
+    [DataRow("a,b\n1,  x\"y\n", "mlr: CSV header/data length mismatch 2 != 1 at filename (stdin) row 2")]
+    [DataRow("a,b\n   \n", "mlr: CSV header/data length mismatch 2 != 1 at filename (stdin) row 2")]
+    public void ReadRecords_TrimLeadingSpaceBadInput_CountsTheTrimmedBytesInTheColumn(string input, string expected)
+    {
+        CsvRecordReader reader = new(new RecordReaderOptions(), new CsvReaderOptions { TrimLeadingSpace = true });
+        using StringReader text = new(input);
+
+        MillerFormatException error = Assert.ThrowsExactly<MillerFormatException>(() => reader.ReadRecords(text, TextWriter.Null).ToList());
+
+        Assert.AreEqual(expected, error.Message);
+    }
+
+    [TestMethod]
+    [DataRow(true, CommentHandling.Pass, "  #c\na,b\n1,2\n\t#t\r\n3,4\n  #end", "#c#t#end", DisplayName = "trimmed, passed without line feeds")]
+    [DataRow(true, CommentHandling.Skip, "  #c\na,b\n1,2\n   #x,y  \n3,4\n", "", DisplayName = "trimmed, skipped with any number of fields")]
+    [DataRow(false, CommentHandling.Pass, "\"#c\"\na,b\n1,2\n3,4\n", "#c", DisplayName = "quoted, passed without its quotes")]
+    [DataRow(false, CommentHandling.Skip, "a,b\n1,2\n\"#x\",y\n3,4\n", "", DisplayName = "quoted, skipped")]
+    public void ReadRecords_FirstFieldStartsWithCommentPrefixOnceParsed_IsAComment(bool trim, CommentHandling handling, string input, string expectedComments)
+    {
+        CsvRecordReader reader = new(new RecordReaderOptions { Comments = handling }, new CsvReaderOptions { TrimLeadingSpace = trim });
+
+        (string records, string comments) = RoundTrip.Run(reader, new JsonLinesRecordWriter(false), input);
+
+        Assert.AreEqual("{\"a\": 1, \"b\": 2}\n{\"a\": 3, \"b\": 4}\n", records);
+        Assert.AreEqual(expectedComments, comments);
+    }
+
+    [TestMethod]
+    [DataRow(CommentHandling.Pass, "a,b\n  \"#x\",2\n", "Internal coding error detected at file record_reader_csv.go line 420")]
+    [DataRow(CommentHandling.Skip, "a,b\n  #x,2\n3\n", "mlr: CSV header/data length mismatch 2 != 1 at filename (stdin) row 2")]
+    public void ReadRecords_CommentOnceParsedThenError_ThrowsMillersMessage(CommentHandling handling, string input, string expected)
+    {
+        CsvRecordReader reader = new(new RecordReaderOptions { Comments = handling }, new CsvReaderOptions { TrimLeadingSpace = true });
+        using StringReader text = new(input);
+
+        MillerFormatException error = Assert.ThrowsExactly<MillerFormatException>(() => reader.ReadRecords(text, TextWriter.Null).ToList());
+
+        Assert.AreEqual(expected, error.Message);
+    }
+
+    [TestMethod]
     [DataRow("::", null, "mlr: for CSV, IFS can only be a single character")]
     [DataRow(null, ";", "mlr: for CSV, IRS cannot be altered; LF vs CR/LF is autodetected")]
     public void Constructor_BadSeparator_ThrowsMillersMessage(string? fieldSeparator, string? recordSeparator, string expected)
