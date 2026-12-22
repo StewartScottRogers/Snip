@@ -42,6 +42,19 @@ public sealed class CsvkitExceptionHandlerTests
         Assert.AreEqual(expected, CsvkitExceptionHandler.FormatReport(new CsvException("line contains NUL"), verbose, "utf-8-sig"));
     }
 
+    // The type and its message: agate 1.14.2's agate/exceptions.py lines 29-40.
+    [TestMethod]
+    [DataRow(false, "FieldSizeLimitError: ")]
+    [DataRow(true, "agate.exceptions.FieldSizeLimitError: ")]
+    public void FormatReport_FieldOverTheSizeLimit_NamesAgatesFieldSizeLimitError(bool verbose, string expectedStart)
+    {
+        string report = CsvkitExceptionHandler.FormatReport(new AgateFieldSizeLimitException(3, 2), verbose, "utf-8-sig");
+
+        Assert.AreEqual(
+            expectedStart + "CSV contains a field longer than the maximum length of 3 characters on line 2. Try raising the maximum with the field_size_limit parameter, or try setting quoting=csv.QUOTE_NONE.\n",
+            report);
+    }
+
     [TestMethod]
     [DataRow(false, "StopIteration: \n")]
     [DataRow(true, "StopIteration\n")]
