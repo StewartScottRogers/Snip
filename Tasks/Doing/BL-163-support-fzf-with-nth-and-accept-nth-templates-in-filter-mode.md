@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-079]
-touches: [Original/Fzf/Snip.Fzf.Filter.UnitLibrary, Original/Fzf/Snip.Fzf.Filter.UnitTests, Original/Fzf/Snip.Fzf.UnitLibrary/FzfFilterMode.cs, Original/Fzf/Snip.Fzf.UnitTests/FzfFilterModeTests.cs, Original/Fzf/Snip.Fzf.UnitTests/FzfCommandTests.cs]
+touches: [Original/Fzf/Snip.Fzf.Filter.UnitLibrary, Original/Fzf/Snip.Fzf.Filter.UnitTests, Original/Fzf/Snip.Fzf.UnitLibrary/FzfFilterMode.cs, Original/Fzf/Snip.Fzf.UnitTests/FzfFilterModeTests.cs, Original/Fzf/Snip.Fzf.UnitTests/FzfCommandTests.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfAiHelp.cs, Original/Fzf/Snip.Fzf.Session.UnitLibrary/Items/FzfSessionItem.cs, Original/Fzf/Snip.Fzf.Session.UnitTests/Items/FzfSessionItemTests.cs, Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/FzfDifferentialTests.cs, Documentation/Planning/Decisions/ADR-0049-fzf-filter-ranks-by-the-backtraced-match-and-reads-whole-input.md]
 requirement: none
 created: 2026-12-17
 completed:
@@ -27,6 +27,21 @@ BL-079 maps --with-nth/--accept-nth only as field ranges; a template expression 
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Fzf.Filter.UnitLibrary,Snip.Fzf.UnitLibrary passes every gate.
 
 ## Notes
+
+- Widened `touches`: `FzfSessionItem` tested only `WithNth.Count`, so the finder would have ignored a template; the
+  others are the help, ADR and differential test that named templates as missing. No task in Doing touched them.
+- `FzfFieldTemplate` (Snip.Fzf.Filter) is fzf's `nthTransformer`; `FzfFilterItem.Create` is the one place that applies it.
+- **For the finder (BL-378):** build `FzfFilterSettings` with `WithNth = options.WithNth?.Ranges ?? []`,
+  `WithNthTemplate = FzfFieldTemplate.FromSelection(options.WithNth)` and the same pair for `AcceptNth`, as
+  `FzfFilterMode.FilterSettings` does. Then `FzfItemStore`/`FzfSessionItem.Create` fill both templates: write
+  `FzfSessionItem.Printed` for an accepted item. No other call is needed. `{n}` is the item's `Index`, so pass the
+  record's position among every record read, header lines included, as `FzfItemStore` does.
+- `FzfFilterItem.Index` in filter mode now counts every record read, not only the candidates: fzf's `{n}` counts header
+  lines and what `--tail` drops (`--header-lines=1 --accept-nth={n}` starts at 1).
+- Measured on fzf 0.76.0: each placeholder loses its own last delimiter, then --accept-nth strips one more from the whole;
+  `{q}`, `{}`, `{+1}`, `{ 1}` and backslashes are plain text; `{0}`, `{,}` and `{-3..1}` stand for nothing.
+- Differences left, filed: BL-455 (option values fzf accepts or refuses otherwise, so a template of only `{0}` or `{,}`
+  still ends in an error) and BL-456 (candidates that are not valid UTF-8).
 
 ## Log
 

@@ -1,0 +1,45 @@
+---
+id: BL-455
+title: Accept and refuse the field expressions fzf does in --nth, --with-nth and --accept-nth
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-163]
+touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfFieldExpressions.cs, Original/Fzf/Snip.Fzf.Options.UnitTests/FzfFieldExpressionsTests.cs]
+requirement: none
+created: 2026-12-21
+completed:
+---
+# BL-455 — Accept and refuse the field expressions fzf does in --nth, --with-nth and --accept-nth
+
+## Goal
+
+snip fuzzy accepts and refuses the values of --nth, --id-nth, --with-nth and --accept-nth that fzf 0.76.0 does, with its messages.
+
+## Context
+
+Found by BL-163. `FzfFieldExpressions` differs from fzf's `ParseRange`, `splitNth` and `nthTransformer` (`src/tokenizer.go`, `src/options.go`, MIT, ADR-0003). Measured on 2026-12-21, input `a:b`, `-d : -f a`:
+
+| Option | fzf 0.76.0 | snip |
+|---|---|---|
+| `--nth=-3..1` | `invalid format: -3..1`, 2 | `a:b`, 0 |
+| `--id-nth=-2..1` | `invalid format: -2..1`, 2 | `a:b`, 0 |
+| `--accept-nth=-3..1` | `invalid format: -3..1`, 2 | `a`, 0 |
+| `--accept-nth=0` (also `1,` and `,`) | `invalid format: 0`, 2 | `template should include at least 1 placeholder: 0`, 2 |
+| `--accept-nth={0}` (also `{,}`) | an empty line, 0 | `template should include at least 1 placeholder: {0}`, 2 |
+| `--accept-nth=9999999999` | an empty line, 0 | `template should include at least 1 placeholder: 9999999999`, 2 |
+
+A range from a negative index to a positive one is invalid; `2..1` and `-1..-2` are valid and empty. A value of only `0-9 , - .` characters is a range list, never a template; a template needs only a placeholder of those characters, valid or not, or `{n}`. `FzfFieldTemplate` in Snip.Fzf.Filter already fills such templates as fzf does.
+
+## Acceptance criteria
+
+- [ ] FzfFieldExpressionsTests pins every row of the table above, for both --with-nth and --accept-nth where the option is one of them.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Fzf.Options.UnitLibrary passes every gate.
+
+## Notes
+
+BCL survey: `long.TryParse` for 64-bit indexes, `System.Text.RegularExpressions` for the two character tests.
+
+## Log
+
+- 2026-12-21: Created.
