@@ -185,3 +185,4 @@ as one line.
 | [0172](ADR-0172-snip-csvkit-sqlite-reads-a-database-file-whole-or-refuses-it.md) | Snip.Csvkit.Sqlite reads a database file whole or refuses it | Accepted | 2026-12-21 |
 | [0173](ADR-0173-csvkit-sql-s-catalogue-lists-its-objects-as-sqlite-schema-with-no-pages.md) | Snip.Csvkit.Sql's catalogue lists its objects as sqlite_schema does, with no pages | Accepted | 2026-12-21 |
 | [0174](ADR-0174-snip-csvkit-sqlite-saves-a-database-by-replacing-its-file-whole.md) | Snip.Csvkit.Sqlite saves a database by replacing its file whole | Accepted | 2026-12-21 |
+| [0175](ADR-0175-snip-csv-expands-arguments-on-windows-once-before-the-tool-runs.md) | snip csv expands arguments on Windows once, before the tool runs | Accepted | 2026-12-21 |

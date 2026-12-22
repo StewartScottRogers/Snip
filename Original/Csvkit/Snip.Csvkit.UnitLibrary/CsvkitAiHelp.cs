@@ -40,6 +40,10 @@ internal static class CsvkitAiHelp
           `--sheet`, `--write-sheets`, `--use-sheet-names`, `--reset-dimensions`, `--encoding-xls`.
         - Not yet ported (exit 2, "snip csv <tool>: not yet ported from csvkit."): `csvsql`, `sql2csv`, `csvpy`.
 
+        On Windows only, as csvkit does there, every argument has `~`, `%NAME%`, `$NAME` and `${NAME}` expanded, then is
+        replaced by the paths it matches as a wildcard (`*`, `?`, `[...]`, `**`); one that matches nothing is kept.
+        Text in single quotes keeps its `%` and `$`. Elsewhere the shell expands arguments.
+
         Common options (a tool may drop some): `-d`/`--delimiter`, `-t`/`--tabs`, `-q`/`--quotechar`,
         `-u`/`--quoting`, `-b`/`--no-doublequote`, `-p`/`--escapechar`, `-z`/`--maxfieldsize`,
         `-e`/`--encoding` (default `PYTHONIOENCODING`, else `utf-8-sig`), `-L`/`--locale`, `-S`/`--skipinitialspace`,

@@ -183,6 +183,6 @@ to standard error and read on.
 | `PYTHONIOENCODING` | `cli.py` | Default for `-e`/`--encoding` (else `utf-8-sig`). |
 | `COLUMNS` | CPython `argparse` | Width `-h` help and usage lines wrap to (`shutil.get_terminal_size`). |
 | `NO_COLOR`, `FORCE_COLOR`, `PYTHON_COLORS`, `TERM` | CPython 3.14 `argparse` (`_colorize`) | Whether `-h` help and usage messages are coloured; colour needs a terminal unless forced. |
-| `HOME`, `USERPROFILE` and any `%VAR%`/`$VAR` | `_expand_args`, Windows only | `~` and variable expansion of every argument. |
+| `USERPROFILE` (else `HOMEDRIVE` and `HOMEPATH`), `USERNAME` and any `%VAR%`/`$VAR` | `_expand_args`, Windows only | `~` and variable expansion of every argument. |
 
 csvkit reads no configuration file.

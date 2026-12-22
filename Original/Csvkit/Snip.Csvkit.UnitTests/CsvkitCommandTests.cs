@@ -1,5 +1,6 @@
 using System.Text;
 using Snip.Command.Abstractions;
+using Snip.Csvkit.Arguments.Common.WindowsArgumentExpansion;
 using Snip.Csvkit.Arguments.Input;
 
 namespace Snip.Csvkit;
@@ -260,10 +261,31 @@ public sealed class CsvkitCommandTests
         Assert.ThrowsExactly<ArgumentNullException>(() => new CsvkitCommand().Run(null!));
     }
 
-    private static (int ExitCode, string Output, string Error) Run(string[] arguments, string standardInput = "")
+    // csvkit/cli.py:83-84 and 593-611: on Windows only, every argument is expanded before the tool parses it.
+    [TestMethod]
+    public void Run_WildcardAndVariableOnWindows_RunsTheToolOnTheExpandedArguments()
+    {
+        (int exitCode, string output, string error) = Run(["csvstack", "%name%[2-3].csv"], isWindows: true);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("a,b,c\n1,2,3\n1,2,3\n1,4,5\n", output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    public void Run_WildcardOffWindows_IsLeftToTheShell()
+    {
+        (int exitCode, string output, string error) = Run(["csvstack", "dummy[2-3].csv"]);
+
+        Assert.AreEqual(1, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        StringAssert.Contains(error, "dummy[2-3].csv");
+    }
+
+    private static (int ExitCode, string Output, string Error) Run(string[] arguments, string standardInput = "", bool isWindows = false)
     {
         CsvkitToolEnvironment environment = new(
-            _ => null,
+            name => name == "name" ? "dummy" : null,
             false,
             false,
             0,
@@ -272,8 +294,18 @@ public sealed class CsvkitCommandTests
         using StringWriter error = new();
         SnipInvocation invocation = new(arguments, new StringReader(standardInput), output, error, CancellationToken.None);
 
-        int exitCode = new CsvkitCommand(_ => environment).Run(invocation);
+        int exitCode = new CsvkitCommand(_ => environment, new FixtureFileSystem(), isWindows).Run(invocation);
 
         return (exitCode, output.ToString(), error.ToString());
+    }
+
+    // The fixtures above, all in the current directory.
+    private sealed class FixtureFileSystem : IArgumentFileSystem
+    {
+        public bool Exists(string path) => Files.ContainsKey(path);
+
+        public bool IsDirectory(string path) => path == ".";
+
+        public IReadOnlyList<string> ListNames(string directory) => directory == "." ? [.. Files.Keys] : [];
     }
 }
