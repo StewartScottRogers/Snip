@@ -1,5 +1,5 @@
 ---
-id: BL-455
+id: BL-464
 title: Accept and refuse the field expressions fzf does in --nth, --with-nth and --accept-nth
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-455 — Accept and refuse the field expressions fzf does in --nth, --with-nth and --accept-nth
+# BL-464 — Accept and refuse the field expressions fzf does in --nth, --with-nth and --accept-nth
 
 ## Goal
 

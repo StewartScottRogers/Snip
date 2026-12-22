@@ -1,5 +1,5 @@
 ---
-id: BL-456
+id: BL-465
 title: Print candidates that are not valid UTF-8 as snip fuzzy read them
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-456 — Print candidates that are not valid UTF-8 as snip fuzzy read them
+# BL-465 — Print candidates that are not valid UTF-8 as snip fuzzy read them
 
 ## Goal
 

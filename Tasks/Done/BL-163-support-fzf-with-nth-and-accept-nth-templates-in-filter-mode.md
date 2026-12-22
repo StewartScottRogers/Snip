@@ -39,8 +39,8 @@ BL-079 maps --with-nth/--accept-nth only as field ranges; a template expression 
   lines and what `--tail` drops (`--header-lines=1 --accept-nth={n}` starts at 1).
 - Measured on fzf 0.76.0: each placeholder loses its own last delimiter, then --accept-nth strips one more from the whole;
   `{q}`, `{}`, `{+1}`, `{ 1}` and backslashes are plain text; `{0}`, `{,}` and `{-3..1}` stand for nothing.
-- Differences left, filed: BL-455 (option values fzf accepts or refuses otherwise, so a template of only `{0}` or `{,}`
-  still ends in an error) and BL-456 (candidates that are not valid UTF-8).
+- Differences left, filed: BL-464 (option values fzf accepts or refuses otherwise, so a template of only `{0}` or `{,}`
+  still ends in an error) and BL-465 (candidates that are not valid UTF-8).
 
 ## Log
 
