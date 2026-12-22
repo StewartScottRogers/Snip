@@ -30,3 +30,4 @@ Found by BL-145 (csvcut). `CsvkitExceptionHandler.QualifiedTypeName` falls back 
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 886970aa a7d6ebd3.
