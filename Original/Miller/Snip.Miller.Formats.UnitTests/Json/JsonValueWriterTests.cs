@@ -19,6 +19,39 @@ public sealed class JsonValueWriterTests
         Assert.AreEqual("{\"a\": 5, \"b\": 15, \"c\": \"1_000\", \"d\": -31, \"e\": -1, \"f\": 0.5, \"g\": 5, \"h\": 3, \"i\": 1E5, \"j\": \"Inf\", \"k\": \"NaN\", \"l\": -0.5, \"m\": \"0x1.8p1\", \"n\": \"1e\", \"o\": \"017\"}\n", records);
     }
 
+    /// <summary>Measured: <c>mlr --icsv --ojsonl cat</c> on each text as a CSV field.</summary>
+    [TestMethod]
+    [DataRow("-0", "0")]
+    [DataRow("+0", "0")]
+    [DataRow("-0x0", "0")]
+    [DataRow("-0b0", "0")]
+    [DataRow("-0.0", "-0.0")]
+    [DataRow("+5", "5")]
+    [DataRow("-5", "-5")]
+    public void WriteRecord_SignedNumber_WritesMillersText(string field, string expected)
+    {
+        MillerMap record = new();
+        record.Put("k", MillerValue.InferFromText(field));
+        using StringWriter output = new();
+
+        new JsonLinesRecordWriter(quoteAll: false).WriteRecord(record, output);
+
+        Assert.AreEqual($"{{\"k\": {expected}}}\n", output.ToString());
+    }
+
+    /// <summary>Measured: <c>mlr -n put 'end{dump {"b": -0.0}}'</c> writes a float zero with its sign.</summary>
+    [TestMethod]
+    public void WriteRecord_FloatMinusZero_KeepsItsSign()
+    {
+        MillerMap record = new();
+        record.Put("k", MillerValue.FromFloat(-0.0));
+        using StringWriter output = new();
+
+        new JsonLinesRecordWriter(quoteAll: false).WriteRecord(record, output);
+
+        Assert.AreEqual("{\"k\": -0}\n", output.ToString());
+    }
+
     /// <summary>Measured: <c>mlr --ojson put '$c = 1/0; $d = -1/0; $f = 3.0 * 1; $h = 0/0; $x = asserting_error(...)'</c> writes computed values unquoted.</summary>
     [TestMethod]
     public void WriteRecord_ComputedValues_WritesThemUnquoted()
