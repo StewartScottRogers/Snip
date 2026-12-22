@@ -29,3 +29,4 @@ BL-386's "resize mid-run" case needs it: BL-384 built `PtyDriver` for a fixed si
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: e190a11d.
