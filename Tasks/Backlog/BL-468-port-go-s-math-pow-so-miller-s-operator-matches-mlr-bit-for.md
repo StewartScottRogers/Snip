@@ -1,5 +1,5 @@
 ---
-id: BL-459
+id: BL-468
 title: Port Go's math.Pow so Miller's ** operator matches mlr bit for bit
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-459 — Port Go's math.Pow so Miller's ** operator matches mlr bit for bit
+# BL-468 — Port Go's math.Pow so Miller's ** operator matches mlr bit for bit
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-457
+id: BL-466
 title: Write an integer -0 as 0 in Snip.Miller.Formats' JSON writers, as mlr does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-457 — Write an integer -0 as 0 in Snip.Miller.Formats' JSON writers, as mlr does
+# BL-466 — Write an integer -0 as 0 in Snip.Miller.Formats' JSON writers, as mlr does
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-460
+id: BL-469
 title: Quote the character in Miller's DSL lexer error as Go does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-460 — Quote the character in Miller's DSL lexer error as Go does
+# BL-469 — Quote the character in Miller's DSL lexer error as Go does
 
 ## Goal
 
