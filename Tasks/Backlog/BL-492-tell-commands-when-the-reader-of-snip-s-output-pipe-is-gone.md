@@ -34,6 +34,7 @@ BL-496's lane has this built and measured on a local branch. `snip search` on se
 - The branch BL-496's lane is said to have was not among this repository's branches.
 - What is left once BL-515 is Done: open standard output in `Program.cs` with its reporting stream; catch `OutputReaderGoneException` around `SnipCli.Run`, so no command prints a stack trace; count the match before the write in `RipgrepRun` when the walk is not serial, and after it when it is; then measure each command against its upstream. `RipgrepRun.cs`, `ResultWriter.cs` and `RipgrepRunTests.cs` were added to `touches` for the counting; no other task in Doing names them.
 - Watch for commands that catch `IOException` around reading and writing together (such as `EzaListingWriter`, fzf's `FzfCandidateFeed` and `FzfStreamCandidates`): they could report a gone reader as a file that cannot be read. Found by search, not measured.
+- BL-515 is built: `ProcessStandardStreams.OpenOutputReportingGoneReader` throws `OutputReaderGoneException` at every write once the reader has gone, so a `StreamWriter` over it throws again when it is flushed or disposed (ADR-0191).
 
 ## Log
 
