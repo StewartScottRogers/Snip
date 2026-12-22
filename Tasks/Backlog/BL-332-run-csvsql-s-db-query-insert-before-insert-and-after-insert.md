@@ -4,7 +4,7 @@ title: Run csvsql's --db, --query, --insert, --before-insert and --after-insert
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-331, BL-330, BL-326, BL-448]
+depends-on: [BL-331, BL-330, BL-326, BL-448, BL-451]
 touches: [Original/Csvkit/Snip.Csvkit.Csvsql.UnitLibrary/Execution, Original/Csvkit/Snip.Csvkit.Csvsql.UnitTests/Execution]
 requirement: none
 created: 2026-12-18
