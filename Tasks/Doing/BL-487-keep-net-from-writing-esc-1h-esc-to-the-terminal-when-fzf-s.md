@@ -30,3 +30,4 @@ Found by BL-381. A host around `FzfFinder.RunAsync` with `FzfTerminalFactory.Ope
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: b4309265 a9ad5c17.
