@@ -4,6 +4,7 @@
     <InternalsVisibleTo Include="Snip.Fzf.Query.UnitTests" />
     <InternalsVisibleTo Include="Snip.Fzf.Actions.UnitLibrary" />
     <InternalsVisibleTo Include="Snip.Fzf.Filter.UnitLibrary" />
+    <InternalsVisibleTo Include="Snip.Fzf.Finder.UnitLibrary" />
   </ItemGroup>
 
   <ItemGroup>

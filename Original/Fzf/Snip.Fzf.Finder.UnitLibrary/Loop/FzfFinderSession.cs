@@ -1,0 +1,160 @@
+using Snip.Fzf.Actions.Display;
+using Snip.Fzf.Actions.Editing;
+using Snip.Fzf.Actions.Keymap;
+using Snip.Fzf.Actions.Movement;
+using Snip.Fzf.Actions.Registry;
+using Snip.Fzf.Actions.Selection;
+using Snip.Fzf.Filter;
+using Snip.Fzf.Finder.Output;
+using Snip.Fzf.Options;
+using Snip.Fzf.Options.Typed.Binding;
+using Snip.Fzf.Process.Running;
+using Snip.Fzf.Query;
+using Snip.Fzf.Session.Editing;
+using Snip.Fzf.Session.Matching;
+using Snip.Fzf.Session.Selection;
+
+namespace Snip.Fzf.Finder.Loop;
+
+/// <summary>
+/// One run of the finder: its state, and the services the actions ask for. A <see cref="FzfFinderPart"/> replaces or adds
+/// services in <see cref="Services"/> and reaches everything else from here.
+/// </summary>
+internal sealed class FzfFinderSession : IDisposable
+{
+    /// <summary>Builds the state the request's options ask for and attaches its parts.</summary>
+    /// <param name="request">The request.</param>
+    public FzfFinderSession(FzfFinderRequest request)
+    {
+        Request = request;
+        Bindings = FzfBindings.From(Options);
+        FzfQuerySettings querySettings = FzfQuerySettings.From(Options);
+        Selection = new FzfSelection(SelectionSettingsOf(Options, querySettings.Delimiter));
+        FzfFinderLook look = FzfFinderLook.From(Options, request);
+        Display = new FzfFinderDisplay(Selection, look);
+        Screen = new FzfFinderScreen(request.Terminal, FzfFinderScreenSettings.From(Options, look.Layout.IsFullscreen), request.TimeProvider);
+        Ending = new FzfFinderEnding(new FzfSelectionWriter(request.Output, Options));
+        Query = new FzfFinderQuery(EditorOf(Options), Selection, Display, Ending, () => Search!.IsPending);
+        Candidates = new FzfCandidates(FzfFilterSettings.From(Options));
+        Search = new FzfFinderSearch(new FzfMatcher(querySettings, request.SearchScheduler), Candidates, Query.SearchInput, Work)
+        {
+            IsSorted = Options.Sort,
+            IsSearchPaused = Options.Disabled,
+        };
+        FzfKeymap keymap = FzfKeymap.Build(Bindings, new FzfKeymapSettings(request.IsWindows, HasHistory: FzfInteractiveOptions.ValueOf(Options, "history", "no-history") is not null, EmitsResizeEvents: false));
+        Dispatcher = new FzfActionDispatcher(keymap, FzfActionRegistry.BuiltIn(), Services);
+        ProvideServices(look);
+        Rounds = new FzfFinderRounds(this);
+        Reader = new FzfTerminalReader(request.Terminal, Work, Rounds.HandleAsync);
+        Feed = new FzfCandidateFeed(Candidates, Work, request.TimeProvider, Rounds.ShowCandidatesAsync);
+        foreach (FzfFinderPart part in request.Parts)
+        {
+            part.Attach(this);
+        }
+    }
+
+    /// <summary>Gets what the finder runs on.</summary>
+    public FzfFinderRequest Request { get; }
+
+    /// <summary>Gets the parsed options.</summary>
+    public FzfOptions Options => Request.Options;
+
+    /// <summary>Gets the typed <c>--bind</c> and <c>--expect</c> values.</summary>
+    public FzfBindings Bindings { get; }
+
+    /// <summary>Gets the services the actions ask for.</summary>
+    public FzfActionContext Services { get; } = new();
+
+    /// <summary>Gets the loop's queue.</summary>
+    public FzfFinderWork Work { get; } = new();
+
+    /// <summary>Gets the candidates.</summary>
+    public FzfCandidates Candidates { get; }
+
+    /// <summary>Gets what reads the candidates.</summary>
+    public FzfCandidateFeed Feed { get; }
+
+    /// <summary>Gets the background search.</summary>
+    public FzfFinderSearch Search { get; }
+
+    /// <summary>Gets the results, cursor and marks.</summary>
+    public FzfSelection Selection { get; }
+
+    /// <summary>Gets the query.</summary>
+    public FzfFinderQuery Query { get; }
+
+    /// <summary>Gets the jump mode.</summary>
+    public FzfJumpState Jump { get; } = new();
+
+    /// <summary>Gets the look, size and layout.</summary>
+    public FzfFinderDisplay Display { get; }
+
+    /// <summary>Gets the terminal's screen.</summary>
+    public FzfFinderScreen Screen { get; }
+
+    /// <summary>Gets how the finder ends.</summary>
+    public FzfFinderEnding Ending { get; }
+
+    /// <summary>Gets what runs the actions bound to keys and events.</summary>
+    public FzfActionDispatcher Dispatcher { get; }
+
+    /// <summary>Gets what the finder does with keys, events, candidates and results.</summary>
+    public FzfFinderRounds Rounds { get; }
+
+    /// <summary>Gets what reads the terminal.</summary>
+    public FzfTerminalReader Reader { get; }
+
+    /// <summary>Gives the terminal to something else, such as the command of <c>execute</c>, and takes it back after.</summary>
+    /// <param name="use">What uses the terminal.</param>
+    /// <param name="cancellationToken">Cancelled when the finder is interrupted.</param>
+    /// <returns>A task that ends when the finder has the terminal again.</returns>
+    public async ValueTask LendTerminalAsync(Func<CancellationToken, ValueTask> use, CancellationToken cancellationToken)
+    {
+        await Reader.StopAsync();
+        await Screen.EndAsync();
+        await use(cancellationToken);
+        Display.Fit(Request.Terminal.Size);
+        Reader.Start(await Screen.StartAsync(Display.Size.Rows, cancellationToken));
+    }
+
+    /// <inheritdoc/>
+    public void Dispose() => Feed.Dispose();
+
+    private static FzfSelectionSettings SelectionSettingsOf(FzfOptions options, FzfFieldDelimiter delimiter) => new()
+    {
+        Multi = options.Multi ?? 0,
+        Track = FzfInteractiveOptions.IsOn(options, "track", "no-track", defaultValue: false),
+        IdNth = FzfInteractiveOptions.ValueOf(options, "id-nth", "no-id-nth") is string fields ? FzfFieldExpressions.ParseRanges(fields) : [],
+        Delimiter = delimiter,
+        Ansi = options.Ansi,
+    };
+
+    private static FzfQueryEditor EditorOf(FzfOptions options) => new(
+        (options.Query ?? string.Empty).Replace('\t', ' '),
+        FzfInteractiveOptions.IsOn(options, "filepath-word", "no-filepath-word", defaultValue: false));
+
+    private void ProvideServices(FzfFinderLook look)
+    {
+        Services.Provide(Selection);
+        Services.Provide(Query.Editor);
+        Services.Provide(Jump);
+        Services.Provide(look.Movement);
+        Services.Provide<IFzfDispatchState>(Query);
+        Services.Provide<IFzfQueryService>(Query);
+        Services.Provide<IFzfExitRequests>(Ending);
+        Services.Provide<IFzfPrintQueue>(Ending);
+        Services.Provide<IFzfListViewport>(Display);
+        Services.Provide<IFzfListLayout>(Display);
+        Services.Provide<IFzfInputSwitch>(Display);
+        Services.Provide<IFzfPreviewWindowSwitch>(Display);
+        Services.Provide<IFzfRawList>(new FzfMatchedOnlyList(Selection));
+        Services.Provide<IFzfSearchSwitches>(Search);
+        Services.Provide<IFzfSourceProgress>(Candidates);
+        Services.Provide<IFzfItemExclusion>(new FzfExclusionSearch(Candidates, Search));
+        Services.Provide(Request.ProcessRunner);
+        Services.Provide(FzfShell.Choose(
+            Request.IsWindows ? FzfPlatform.Windows : FzfPlatform.Unix,
+            Request.ReadEnvironmentVariable("SHELL"),
+            Options.InteractiveSettings.GetValueOrDefault("with-shell") ?? string.Empty));
+    }
+}

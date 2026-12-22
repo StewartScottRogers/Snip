@@ -191,6 +191,8 @@
     <Project Path="Original/Fzf/Snip.Fzf.Algorithm.UnitTests/Snip.Fzf.Algorithm.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Filter.UnitLibrary/Snip.Fzf.Filter.UnitLibrary.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Filter.UnitTests/Snip.Fzf.Filter.UnitTests.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Snip.Fzf.Finder.UnitLibrary.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Finder.UnitTests/Snip.Fzf.Finder.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Options.UnitLibrary/Snip.Fzf.Options.UnitLibrary.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Options.UnitTests/Snip.Fzf.Options.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Process.UnitLibrary/Snip.Fzf.Process.UnitLibrary.csproj" />
