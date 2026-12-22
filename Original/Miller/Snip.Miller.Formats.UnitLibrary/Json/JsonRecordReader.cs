@@ -45,7 +45,6 @@ public sealed class JsonRecordReader : IRecordReader
     private static string JsonTypeName(MillerValue value) => value.Kind switch
     {
         _ when JsonNull.Is(value) => "null",
-        MillerValueKind.Boolean => "bool",
         _ => value.TypeName,
     };
 

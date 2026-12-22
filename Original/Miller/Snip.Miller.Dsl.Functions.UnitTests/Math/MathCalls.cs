@@ -42,8 +42,7 @@ internal static class MathCalls
     /// <summary>Writes a value as Miller's <c>typeof</c>, a space, and the text <c>print</c> shows.</summary>
     /// <param name="value">The value.</param>
     /// <returns>The text.</returns>
-    /// <remarks>mlr 6.24.0's typeof says <c>bool</c> where <see cref="MillerValue.TypeName"/> says <c>boolean</c> (BL-237).</remarks>
-    public static string Format(MillerValue value) => $"{(value.Kind == MillerValueKind.Boolean ? "bool" : value.TypeName)} {value.OutputText}";
+    public static string Format(MillerValue value) => $"{value.TypeName} {value.OutputText}";
 
     private static MillerValue Parse(string token) => token switch
     {
