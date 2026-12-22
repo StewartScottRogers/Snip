@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Snip.Command.Abstractions;
+using Snip.StandardStreams;
 
 namespace Snip.Eza;
 
@@ -25,7 +26,7 @@ internal static class EzaConsole
 
     /// <summary>Returns the terminal's width.</summary>
     /// <param name="invocation">The invocation.</param>
-    /// <returns>The console window's width when the output is a terminal, otherwise <see langword="null"/>.</returns>
+    /// <returns>The terminal's width when the output is a terminal, otherwise <see langword="null"/>.</returns>
     public static ulong? TerminalWidth(SnipInvocation invocation) =>
-        OutputIsTerminal(invocation) ? (ulong)Math.Max(0, Console.WindowWidth) : null;
+        OutputIsTerminal(invocation) && ProcessTerminalWidth.OfStandardOutput() is int width ? (ulong)Math.Max(0, width) : null;
 }
