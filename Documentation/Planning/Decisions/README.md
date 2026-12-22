@@ -204,3 +204,4 @@ as one line.
 | [0195](ADR-0195-the-csvkit-and-duff-differential-tests-run-in-a-linux-container.md) | The csvkit and duff differential tests run in a Linux container | Accepted | 2026-12-22 |
 | [0196](ADR-0196-gdu-s-terminal-ui-is-drawn-by-hand-over-a-shared-terminal-device.md) | gdu's terminal UI is drawn by hand over a shared terminal device | Accepted | 2026-12-22 |
 | [0197](ADR-0197-gdu-s-tree-changes-in-place-and-finds-hard-links-by-walking-it.md) | gdu's tree changes in place and finds hard links by walking it | Accepted | 2026-12-22 |
+| [0197](ADR-0197-snip-view-starts-bat-s-pager-behind-a-seam-and-refuses-the-builtin-one-at-a-terminal.md) | snip view starts bat's pager behind a seam, and refuses the builtin one at a terminal | Accepted | 2026-12-22 |
