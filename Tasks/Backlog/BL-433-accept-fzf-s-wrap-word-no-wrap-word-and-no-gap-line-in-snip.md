@@ -1,0 +1,32 @@
+---
+id: BL-433
+title: Accept fzf's --wrap-word, --no-wrap-word and --no-gap-line in Snip.Fzf.Options
+priority: Normal
+assignee: Claude
+pipeline: direct
+depends-on: [BL-366]
+touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfOptionTable.cs, Original/Fzf/Snip.Fzf.Options.UnitTests]
+requirement: none
+created: 2026-12-21
+completed:
+---
+# BL-433 — Accept fzf's --wrap-word, --no-wrap-word and --no-gap-line in Snip.Fzf.Options
+
+## Goal
+
+`snip fuzzy` accepts `--wrap-word`, `--no-wrap-word` and `--no-gap-line` as fzf 0.76.0 does, and stores them so `FzfAdvancedListSettings.From` reads them.
+
+## Context
+
+fzf 0.76.0's `src/options.go` has all three switches (measured: each exits 0 with `-f a`). `FzfOptionTable.cs` lists none of them, so they are unknown options. `FzfAdvancedListSettings` (BL-366) already folds the names `wrap-word`, `no-wrap-word` and `no-gap-line` over `InteractiveOrder`; its tests build those options by hand. Found by BL-366.
+
+## Acceptance criteria
+
+- [ ] A test in `Snip.Fzf.Options.UnitTests` parses each switch without error and finds it in `InteractiveOrder`.
+- [ ] `dotnet test Original/Fzf/Snip.Fzf.Options.UnitTests --filter TestCategory!=Integration` is green.
+
+## Notes
+
+## Log
+
+- 2026-12-21: Created.
