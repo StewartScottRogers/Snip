@@ -1,0 +1,34 @@
+---
+id: BL-516
+title: Port the xz Delta and branch (BCJ) filters for csvkit's .xz input
+priority: Low
+assignee: Claude
+pipeline: port
+depends-on: [BL-236]
+touches: [Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/Input/Decompression, Original/Csvkit/Snip.Csvkit.Arguments.UnitTests/Input/Decompression]
+requirement: none
+created: 2026-12-22
+completed:
+---
+# BL-516 — Port the xz Delta and branch (BCJ) filters for csvkit's .xz input
+
+## Goal
+
+A csvkit tool reads a `.xz` file whose blocks use the Delta filter (ID 0x03) or a branch filter (x86, PowerPC, IA-64, ARM, ARM-Thumb, SPARC, ARM64, RISC-V: IDs 0x04 to 0x0B) before LZMA2, instead of raising `NotImplementedError`.
+
+## Context
+
+BL-236 decodes blocks that use LZMA2 alone; `XzBlockHeader.ReadFilters` raises `CompressedDataErrors.UnportedXzFilter` for the others. Port them from liblzma 5.8.4's `src/liblzma/delta/` and `src/liblzma/simple/` (0BSD, recorded in `Documentation/Product/Upstreams/Csvkit.md`). A filter works on the block's decoded bytes, so it can run over `DecompressedOutput` once `Lzma2Decoder` is done, before the integrity check. Python reads these files through `lzma.open`. Few CSV files use them. ADR-0091 names the gap; update it.
+
+## Acceptance criteria
+
+- [ ] Unit tests decompress a fixture `xz` wrote with `--delta` and one with each branch filter, chained filters included.
+- [ ] Unit tests pin `_lzma.LZMAError: Invalid or unsupported options` for a filter whose properties liblzma refuses.
+- [ ] `XzStreamTests.Decode_DeltaOrBranchFilter_IsNotImplementedYet` is replaced and ADR-0091 no longer names the gap.
+- [ ] Snip.Csvkit.Arguments.UnitLibrary meets the coverage and complexity gates.
+
+## Notes
+
+## Log
+
+- 2026-12-22: Created.
