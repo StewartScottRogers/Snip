@@ -18,7 +18,7 @@ A `--db` file that is no database, or a damaged one, ends csvsql and sql2csv in 
 
 ## Context
 
-Found by BL-333. CPython 3.14 `Modules/_sqlite/util.c` `get_exception_class` gives `SQLITE_NOTADB` (`file is not a database`) and `SQLITE_CORRUPT` (`database disk image is malformed`, `malformed database schema (...)`) as `DatabaseError`; `PythonSqliteErrorClass` has no such member, so `SqliteErrors` makes them `OperationalError`. SQLAlchemy 2.1.10's `exc.py` gives `DatabaseError` its own link code: read it there. Update the known gaps in the CLAUDE.md of Snip.Csvkit.Sql2csv and Snip.Csvkit.Csvsql.
+Found by BL-333. CPython 3.14 `Modules/_sqlite/util.c` `get_exception_class` gives `SQLITE_NOTADB` (`file is not a database`) and `SQLITE_CORRUPT` (`database disk image is malformed`, `malformed database schema (...)`) as `DatabaseError`; `PythonSqliteErrorClass` has no such member, so `SqliteErrors` makes them `OperationalError`. SQLAlchemy 2.1.10's `exc.py` gives `DatabaseError` its own link code: read it there. csvsql's error also lacks the first statement's `[SQL: ...]` line (`DatabaseConnectionRunner.Connect`), which is the first `--before-insert` piece, a `PRAGMA main.table_info(...)` with `--overwrite` or `--create-if-not-exists`, the CREATE TABLE, the INSERT or the first query. Update the known gaps in the CLAUDE.md of Snip.Csvkit.Sql2csv and Snip.Csvkit.Csvsql.
 
 ## Acceptance criteria
 
