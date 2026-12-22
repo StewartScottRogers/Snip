@@ -143,7 +143,7 @@ internal static class FzfOptionTable
         ("-e", "exact"), ("+e", "no-exact"), ("-x", "extended"), ("+x", "no-extended"), ("-i", "ignore-case"),
         ("+i", "no-ignore-case"), ("+s", "no-sort"), ("-1", "select-1"), ("+1", "no-select-1"), ("-0", "exit-0"),
         ("+0", "no-exit-0"), ("-m", "multi"), ("+m", "no-multi"), ("-q", "query"), ("-f", "filter"), ("-n", "nth"),
-        ("-d", "delimiter"), ("-h", "help"), ("+c", "no-color"), ("+2", "+2"),
+        ("-d", "delimiter"), ("-h", "help"), ("+c", "no-color"), ("+2", "no-256"),
     ];
 
     /// <summary>The long options by name, without the leading <c>--</c>.</summary>
@@ -165,7 +165,7 @@ internal static class FzfOptionTable
     }
 
     private static IEnumerable<KeyValuePair<string, FzfOptionSpec>> InteractiveEntries() =>
-        InteractiveFlags.Append("+2").Select(name => Entry(name, Flag((o, _) => S.Store(o, name, null))))
+        InteractiveFlags.Select(name => Entry(name, Flag((o, _) => S.Store(o, name, null))))
             .Concat(InteractiveValueEntries())
             .Concat(LabelPositions.Select(v => Entry(v.Name, Stored(v.Name, v.Missing, FzfValueChecks.CheckLabelPosition))))
             .Concat(BoundedIntegers.Select(v => Entry(v.Name, Stored(v.Name, v.Missing, value => FzfValueChecks.CheckBoundedInteger(value, v.Minimum, v.Missing, v.Range)))))
@@ -178,6 +178,7 @@ internal static class FzfOptionTable
 
     private static IEnumerable<KeyValuePair<string, FzfOptionSpec>> SpecialEntries() =>
     [
+        Entry("no-256", Flag((o, _) => S.Store(o, "+2", null))),
         Entry("wrap", new FzfOptionSpec(FzfValueKind.OptionalString, string.Empty, (o, v) => S.Store(o, "wrap", FzfValueChecks.CheckWrapMode(v)))),
         Entry("gap", new FzfOptionSpec(FzfValueKind.OptionalInteger, string.Empty, (o, v) => S.Store(o, "gap", v))),
         Entry("walker-root", new FzfOptionSpec(FzfValueKind.ValueList, "no directory specified", (o, v) => S.Store(o, "walker-root", v))),
