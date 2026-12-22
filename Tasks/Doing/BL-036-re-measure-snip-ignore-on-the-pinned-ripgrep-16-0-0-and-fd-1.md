@@ -41,3 +41,4 @@ XDG_CONFIG_HOME pointing at an empty one, and list it with `rg --files --sort pa
 ## Log
 
 - 2026-12-16: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 2584f71f 1e786f5d 477f7ed5 31a77110.
