@@ -79,3 +79,26 @@ tokenizer (for the clicked word). Never another upstream (ADR-0004).
 - For `wait` the finder implements `IsSearchPending`, calls `ReportSearchFinished()` for every final result (and, when that
   returns true, `DispatchHeldBackActionsAsync`), and does not call `FzfMouseHandler` while
   `IsWaitingForSearch` (from fzf's source, not measured).
+
+## Commands and Preview (measured on fzf 0.76.0 under tmux, 2026-12-21)
+
+- An action expands its command and hands a request to `IFzfCommandRequests` or, through `FzfPreviewWindow`, to
+  `IFzfPreviewCommands`. A command that is not `IsRunnable` (no match, only `{}`-like placeholders) runs nothing:
+  `become` then goes on with the list, `reload` still forgets the last `[Command failed: ...]`, `refresh-preview` empties
+  the preview.
+- What the finder connects to each command:
+
+  | Action | stdin | stdout | stderr |
+  |---|---|---|---|
+  | `execute`, `execute-multi` | terminal | fzf's own, or the terminal when redirected | the same rule |
+  | `execute-silent`, `reload` | null | null (`reload`: the candidates) | null |
+  | `become` | terminal | fzf's own, redirected or not | fzf's own |
+  | preview | null | the preview's text | joined into it |
+
+- `become`: exit code is the child's (126 and 127 from the shell); a shell that does not exist gives 127 and
+  `fzf (become): exec: "SHELL": executable file not found in $PATH`. The query goes to `--history` first; `{f}` files stay.
+- The finder makes one `FzfPreviewWindow` and provides it as itself, `IFzfPreviewWindowSwitch` and
+  `IFzfMousePreview`. It holds fzf's rules for hiding, forcing, wrapping, thresholds and scrolling, and works out `+SCROLL/DENOM`.
+- fzf 0.76.0 has no `toggle-preview-follow` or `toggle-preview-cycle` (`unknown action`, exit 2).
+- Kept different: scrolling with `cycle` when every line is a `~N` header line makes fzf panic (integer divide by
+  zero, exit 2); here the text stays put.
