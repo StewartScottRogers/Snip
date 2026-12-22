@@ -32,3 +32,4 @@ Found by BL-375. The finder task that implements the service should be named her
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: ecffb255 0f01df1d.
