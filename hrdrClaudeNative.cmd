@@ -20,7 +20,7 @@ REM
 REM  It performs these steps, each a no-op if already satisfied:
 REM
 REM      [1/8] Ensure git            (installs via winget if missing)
-REM      [2/8] Ensure Node.js / npm  (installs via winget if missing)
+REM      [2/8] Ensure Node.js / npm  (installs or updates the LTS release)
 REM      [3/8] Ensure Claude Code    (installs/updates via npm)
 REM      [4/8] Ensure ByteRover MCP  (installs/updates brv, registers it with Claude)
 REM      [5/8] Ensure herdr          (installs/updates the terminal multiplexer)
@@ -43,7 +43,9 @@ REM
 REM  REQUIREMENTS ON A BARE MACHINE
 REM  ------------------------------
 REM  * winget (ships with Windows 10 1809+ / Windows 11) is used to install git
-REM    and Node.js when they are absent; those MSI installs may raise a UAC prompt.
+REM    and Node.js when they are absent, and to update Node.js; those MSI installs
+REM    may raise a UAC prompt. If winget cannot provide Node.js, it is downloaded
+REM    from nodejs.org instead, which needs no administrator rights.
 REM  * The repo is public, so cloning needs no credentials.
 REM  * Claude Code will ask you to sign in on first run -- that cannot be baked in.
 REM
@@ -85,8 +87,8 @@ if "%SELF_DIR:~-1%"=="\" set "SELF_DIR=%SELF_DIR:~0,-1%"
 set "REPO_DIR=%DEFAULT_REPO_DIR%"
 if exist "%SELF_DIR%\.git" set "REPO_DIR=%SELF_DIR%"
 
-REM  winget is our fallback installer for git and Node.js. Locate it once; a blank
-REM  WINGET means "not available", which is only fatal if a tool actually needs it.
+REM  winget is our installer for git and Node.js. Locate it once; a blank WINGET
+REM  means "not available", which is only fatal if git is missing.
 set "WINGET="
 where winget >nul 2>nul && set "WINGET=winget"
 
@@ -123,37 +125,71 @@ if not defined GIT (
 
 
 REM -----------------------------------------------------------------------------
-REM  [2/8]  Ensure Node.js / npm  (needed to install Claude Code)
+REM  [2/8]  Ensure Node.js / npm  (needed to install and run Claude Code)
 REM -----------------------------------------------------------------------------
+REM  Missing -> install the LTS release: winget first, then a download from
+REM             nodejs.org if winget is absent, fails or is refused.
+REM  Present -> best-effort update (a failure keeps the version already installed).
+REM  Either way the script goes on only once node and npm have both really run.
 echo [2/8] Checking for Node.js / npm ...
-set "NPM="
-where npm >nul 2>nul && set "NPM=npm"
-if not defined NPM if exist "%ProgramFiles%\nodejs\npm.cmd" set "NPM=%ProgramFiles%\nodejs\npm.cmd"
-if defined NPM goto :node_ready
+set "NODE_PORTABLE_DIR=%LOCALAPPDATA%\Programs\nodejs-portable"
+call :find_node
+if defined NODE goto :node_update
 
-echo       Node.js not found - installing via winget ...
-if not defined WINGET (
-    set "ERRMSG=winget is unavailable, so Node.js cannot be auto-installed. Install Node.js LTS from nodejs.org, then retry."
-    goto :die
+echo       Node.js not found - installing the LTS release ...
+if defined WINGET call winget install -e --id OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements
+call :find_node
+if defined NODE goto :node_ready
+echo       winget did not provide Node.js - downloading it from nodejs.org ...
+call :portable_node
+call :find_node
+if defined NODE echo       starting it for the first time - Windows may check it for several minutes, please wait ...
+goto :node_ready
+
+:node_update
+if /I "%NODE%"=="%NODE_PORTABLE_DIR%\node.exe" (
+    echo       updating Node.js ...
+    call :portable_node
+    goto :node_ready
 )
-winget install -e --id OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements
-REM  Extend PATH to Node's install dir (winget will not refresh it this session),
-REM  then locate npm (by PATH lookup, or the known path).
-set "PATH=%PATH%;%ProgramFiles%\nodejs"
-where npm >nul 2>nul && set "NPM=npm"
-if not defined NPM if exist "%ProgramFiles%\nodejs\npm.cmd" set "NPM=%ProgramFiles%\nodejs\npm.cmd"
+if not defined WINGET goto :node_ready
+REM  Replacing node.exe while it runs can close the programs using it (other Claude
+REM  sessions, MCP servers), so the update then waits for a later launch.
+powershell -NoProfile -Command "if (@(Get-Process node -ErrorAction SilentlyContinue | Where-Object { -not $_.Path -or $_.Path -eq $env:NODE }).Count) { exit 1 }"
+if errorlevel 1 (
+    echo       Node.js is in use - it will be updated on a launch when nothing is using it.
+    goto :node_ready
+)
+REM  Only an LTS release that winget knows is updated; a Node.js from a version
+REM  manager (nvm, Volta, fnm) is left at the version chosen there.
+echo       updating Node.js ...
+call winget upgrade -e --id OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements
+call :find_node
 
 :node_ready
-if not defined NPM (
-    set "ERRMSG=npm could not be installed or located. Install Node.js LTS from nodejs.org, then retry."
+if not defined NODE (
+    set "ERRMSG=Node.js could not be installed or located. Install Node.js LTS from nodejs.org, then retry."
     goto :die
 )
+set "NODE_VERSION="
+for /f "delims=" %%V in ('call "%NODE%" --version 2^>nul') do set "NODE_VERSION=%%V"
+set "NPM_VERSION="
+for /f "delims=" %%V in ('call "%NPM%" --version 2^>nul') do set "NPM_VERSION=%%V"
+if not defined NODE_VERSION (
+    set "ERRMSG=Node.js was found but does not run. Reinstall Node.js LTS from nodejs.org, then retry."
+    goto :die
+)
+if not defined NPM_VERSION (
+    set "ERRMSG=npm was found but does not run. Reinstall Node.js LTS from nodejs.org, then retry."
+    goto :die
+)
+echo       Node.js %NODE_VERSION%, npm %NPM_VERSION%
 
 REM  Put Node and the npm global-bin directory on THIS session's PATH. This matters
 REM  twice over: `claude` resolves here, and it also resolves inside the herdr
 REM  server (and its panes) that we launch later, because a freshly started server
 REM  inherits this console's environment.
-set "PATH=%PATH%;%ProgramFiles%\nodejs;%APPDATA%\npm"
+set "PATH=%PATH%;%APPDATA%\npm"
 
 
 REM -----------------------------------------------------------------------------
@@ -210,7 +246,7 @@ if not exist "%BRV_ENTRY%" (
 )
 call claude mcp remove cipher -s user >nul 2>nul
 call claude mcp remove byterover -s user >nul 2>nul
-call claude mcp add byterover -s user -- node "%BRV_ENTRY%" mcp >nul
+call claude mcp add byterover -s user -- "%NODE%" "%BRV_ENTRY%" mcp >nul
 if errorlevel 1 echo       WARNING: ByteRover could not be registered with Claude.
 
 :byterover_ready
@@ -435,4 +471,43 @@ if not errorlevel 1 (
 )
 echo       installing herdr %~1 integration hook ...
 "%HERDR%" integration install %~1
+goto :eof
+
+
+REM -----------------------------------------------------------------------------
+REM  :find_node  --  set NODE (full path of node.exe) and NPM, or leave both blank
+REM -----------------------------------------------------------------------------
+REM  Looks on PATH, then in the MSI's folder, then in our own download's folder: a
+REM  fresh install does not refresh THIS session's PATH. The folder found is put on
+REM  PATH, because npm and claude start "node" by name. Node.js without npm does
+REM  not count as found.
+:find_node
+set "NODE="
+set "NPM="
+for /f "delims=" %%N in ('where node.exe 2^>nul') do if not defined NODE set "NODE=%%N"
+if not defined NODE if exist "%ProgramFiles%\nodejs\node.exe" set "NODE=%ProgramFiles%\nodejs\node.exe"
+if not defined NODE if exist "%NODE_PORTABLE_DIR%\node.exe" set "NODE=%NODE_PORTABLE_DIR%\node.exe"
+if not defined NODE goto :eof
+for %%N in ("%NODE%") do set "NODE_DIR=%%~dpN"
+if exist "%NODE_DIR%npm.cmd" set "NPM=%NODE_DIR%npm.cmd"
+if not defined NPM for /f "delims=" %%N in ('where npm.cmd npm.exe 2^>nul') do if not defined NPM set "NPM=%%N"
+if not defined NPM (
+    set "NODE="
+    goto :eof
+)
+where node.exe >nul 2>nul || set "PATH=%PATH%;%NODE_DIR%"
+goto :eof
+
+
+REM -----------------------------------------------------------------------------
+REM  :portable_node  --  download the newest Node.js LTS into NODE_PORTABLE_DIR
+REM -----------------------------------------------------------------------------
+REM  Does nothing when that version is already there. The zip must match nodejs.org's
+REM  published SHA-256, and it replaces the old folder only once it is unpacked, so a
+REM  failed download leaves a working Node.js alone. The npmrc is the one the MSI
+REM  ships: it keeps global packages in %APPDATA%\npm, out of the replaced folder.
+REM  .NET hashes and unpacks, not Get-FileHash and Expand-Archive: those are missing
+REM  when this script is started from PowerShell 7.
+:portable_node
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = 'Tls12'; $dir = $env:NODE_PORTABLE_DIR; $tmp = $dir + '.' + [guid]::NewGuid().ToString('N').Substring(0, 8); try { $v = @((Invoke-RestMethod 'https://nodejs.org/dist/index.json') | Where-Object { $_.lts })[0].version; $exe = Join-Path $dir 'node.exe'; if ((Test-Path $exe) -and ((& $exe --version) -eq $v)) { exit 0 }; $arch = if ('ARM64' -in $env:PROCESSOR_ARCHITECTURE, $env:PROCESSOR_ARCHITEW6432) { 'arm64' } else { 'x64' }; $name = 'node-' + $v + '-win-' + $arch; $base = 'https://nodejs.org/dist/' + $v + '/'; New-Item -ItemType Directory -Force $tmp | Out-Null; $zip = Join-Path $tmp 'node.zip'; Invoke-WebRequest -UseBasicParsing ($base + $name + '.zip') -OutFile $zip; $sums = (Invoke-WebRequest -UseBasicParsing ($base + 'SHASUMS256.txt')).ToString() -split '\n'; $want = (@($sums | Where-Object { $_.Trim().EndsWith('  ' + $name + '.zip') })[0] -split ' ')[0]; $got = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($zip))) -replace '-'; if ($got -ne $want) { throw 'the download does not match its published SHA-256' }; Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp); $new = Join-Path $tmp $name; Set-Content (Join-Path $new 'node_modules\npm\npmrc') 'prefix=${APPDATA}\npm'; if (Test-Path $dir) { Move-Item $dir (Join-Path $tmp 'old') }; try { Move-Item $new $dir } catch { if (Test-Path (Join-Path $tmp 'old')) { Move-Item (Join-Path $tmp 'old') $dir }; throw } } catch { Write-Host ('      WARNING: Node.js download failed: ' + $_.Exception.Message); exit 1 } finally { if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue } }"
 goto :eof
