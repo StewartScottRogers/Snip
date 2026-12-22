@@ -31,6 +31,13 @@ public sealed class SqlCatalogue : ITableSource
         [TempSchema] = new(SqlNameComparer.Instance),
     };
 
+    // Each schema's sqlite_schema: its tables and indexes in creation order, which is that table's rowid order.
+    private readonly Dictionary<string, List<SqlSchemaObject>> objectsBySchema = new(SqlNameComparer.Instance)
+    {
+        [MainSchema] = [],
+        [TempSchema] = [],
+    };
+
     /// <summary>Creates an empty database with no transaction open.</summary>
     public SqlCatalogue()
     {
@@ -39,6 +46,12 @@ public sealed class SqlCatalogue : ITableSource
 
     /// <summary>Whether a transaction is open (BEGIN, or a SAVEPOINT outside one, not yet committed or rolled back).</summary>
     public bool IsInTransaction => Transaction.IsActive;
+
+    /// <summary>The tables and indexes a database file holds, in creation order, as <c>sqlite_schema</c> lists them.</summary>
+    public IReadOnlyList<SqlSchemaObject> MainObjects => [.. objectsBySchema[MainSchema]];
+
+    /// <summary>The <c>CREATE TEMP</c> tables and their indexes, in creation order, as <c>sqlite_temp_schema</c> lists them.</summary>
+    public IReadOnlyList<SqlSchemaObject> TempObjects => [.. objectsBySchema[TempSchema]];
 
     /// <summary>What undoes each change of the open transaction or statement.</summary>
     internal SqlJournal Journal { get; } = new();
@@ -50,7 +63,7 @@ public sealed class SqlCatalogue : ITableSource
     public bool TryFindTable(SqlQualifiedName name, [NotNullWhen(true)] out SqlTableContents? table)
     {
         ArgumentNullException.ThrowIfNull(name);
-        table = FindTable(name)?.Contents;
+        table = FindTable(name)?.Contents ?? FindSchemaTable(name);
         return table is not null;
     }
 
@@ -64,9 +77,14 @@ public sealed class SqlCatalogue : ITableSource
     internal SqlTable? FindTable(SqlQualifiedName name) =>
         Find(tablesBySchema, name, out _);
 
-    /// <summary>The table of this name, else <c>no such table: name</c>.</summary>
+    /// <summary>
+    /// The table of this name to write to, else <c>no such table: name</c>, or <c>table sqlite_master may not be modified</c>
+    /// for a schema table (observed).
+    /// </summary>
     internal SqlTable RequireTable(SqlQualifiedName name) =>
-        FindTable(name) ?? throw new SqlException($"no such table: {Qualified(name)}");
+        FindTable(name) ?? throw new SqlException(SqlSchemaTables.SchemaListedBy(name) is string schema
+            ? $"table {SqlSchemaTables.NameInMessages(schema)} may not be modified"
+            : $"no such table: {Qualified(name)}");
 
     /// <summary>The index of this name, or null; <paramref name="schema"/> is the one it is in.</summary>
     internal SqlIndex? FindIndex(SqlQualifiedName name, out string schema) => Find(indexesBySchema, name, out schema);
@@ -87,6 +105,7 @@ public sealed class SqlCatalogue : ITableSource
         Dictionary<string, SqlTable> tables = tablesBySchema[table.Schema];
         tables.Add(table.Name, table);
         Journal.Record(() => tables.Remove(table.Name));
+        ListLast(table.Schema, new SqlSchemaTable(table));
     }
 
     /// <summary>Removes a table from its schema.</summary>
@@ -95,6 +114,7 @@ public sealed class SqlCatalogue : ITableSource
         Dictionary<string, SqlTable> tables = tablesBySchema[table.Schema];
         tables.Remove(table.Name);
         Journal.Record(() => tables.Add(table.Name, table));
+        Unlist(table.Schema, table.Name);
     }
 
     /// <summary>Adds an index to a schema, and its keys to its table when it is UNIQUE.</summary>
@@ -103,6 +123,7 @@ public sealed class SqlCatalogue : ITableSource
         Dictionary<string, SqlIndex> indexes = indexesBySchema[schema];
         indexes.Add(index.Name, index);
         Journal.Record(() => indexes.Remove(index.Name));
+        ListLast(schema, new SqlSchemaIndex(index));
         if (index.Unique is not null)
         {
             AttachUnique(index.Table, index.Unique);
@@ -115,6 +136,7 @@ public sealed class SqlCatalogue : ITableSource
         Dictionary<string, SqlIndex> indexes = indexesBySchema[schema];
         indexes.Remove(index.Name);
         Journal.Record(() => indexes.Add(index.Name, index));
+        Unlist(schema, index.Name);
         if (index.Unique is SqlUniqueIndex unique)
         {
             int position = index.Table.UniqueIndexes.IndexOf(unique);
@@ -123,7 +145,7 @@ public sealed class SqlCatalogue : ITableSource
         }
     }
 
-    /// <summary>Adds a unique constraint's or index's keys to a table, whose rows it must already hold.</summary>
+    /// <summary>Adds a UNIQUE index's keys to a table, whose rows it must already hold.</summary>
     internal void AttachUnique(SqlTable table, SqlUniqueIndex unique)
     {
         table.UniqueIndexes.Add(unique);
@@ -142,6 +164,25 @@ public sealed class SqlCatalogue : ITableSource
     {
         SqlValue[] previous = table.Remove(rowId)!;
         Journal.Record(() => table.Put(rowId, previous));
+    }
+
+    private SqlTableContents? FindSchemaTable(SqlQualifiedName name) =>
+        SqlSchemaTables.SchemaListedBy(name) is string schema ? SqlSchemaTables.ContentsOf(objectsBySchema[schema]) : null;
+
+    private void ListLast(string schema, SqlSchemaObject schemaObject)
+    {
+        List<SqlSchemaObject> objects = objectsBySchema[schema];
+        objects.Add(schemaObject);
+        Journal.Record(() => objects.Remove(schemaObject));
+    }
+
+    private void Unlist(string schema, string name)
+    {
+        List<SqlSchemaObject> objects = objectsBySchema[schema];
+        int position = objects.FindIndex(schemaObject => schemaObject.Name == name);
+        SqlSchemaObject removed = objects[position];
+        objects.RemoveAt(position);
+        Journal.Record(() => objects.Insert(position, removed));
     }
 
     private static T? Find<T>(Dictionary<string, Dictionary<string, T>> bySchema, SqlQualifiedName name, out string schema)

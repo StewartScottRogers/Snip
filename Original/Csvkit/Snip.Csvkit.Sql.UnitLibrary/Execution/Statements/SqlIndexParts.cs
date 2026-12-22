@@ -18,14 +18,14 @@ internal static class SqlIndexParts
     /// <c>expressions prohibited in PRIMARY KEY and UNIQUE constraints</c> or <c>no such column: name</c> (observed).
     /// </summary>
     internal static SqlIndexPart[] OfConstraint(SqlTable table, SqlList<SqlIndexedColumn> columns) =>
-        [.. columns.Select(column => ConstraintPart(table, column.Expression))];
+        [.. columns.Select(column => ConstraintPart(table, column))];
 
     /// <summary>
     /// An index's terms: a column, or an expression of the table's columns (not its rowid) with no subquery and no
     /// non-deterministic function (observed: <c>subqueries prohibited in index expressions</c>).
     /// </summary>
     internal static SqlIndexPart[] OfIndex(SqlStatementContext context, SqlTable table, SqlList<SqlIndexedColumn> columns) =>
-        [.. columns.Select(column => IndexPart(context, table, column.Expression))];
+        [.. columns.Select(column => IndexPart(context, table, column))];
 
     /// <summary>What <c>UNIQUE constraint failed</c> names the keys by: <c>t.a, t.b</c>, or <c>index 'name'</c> with an expression.</summary>
     internal static string LabelOf(SqlTable table, IReadOnlyList<SqlIndexPart> parts, string? indexName) =>
@@ -33,37 +33,13 @@ internal static class SqlIndexParts
             ? string.Join(", ", parts.Select(part => $"{table.Name}.{table.Columns[part.ColumnIndex!.Value].Name}"))
             : $"index '{indexName}'";
 
-    /// <summary>The unique keys of a table's rows under these terms, kept only for rows a partial index's WHERE is true for.</summary>
-    internal static SqlUniqueIndex Unique(
-        SqlStatementContext context,
-        SqlTable table,
-        IReadOnlyList<SqlIndexPart> parts,
-        string label,
-        SqlConflictResolution? onConflict,
-        SqlExpression? where) =>
-        new(label, [.. parts.Select(part => part.Collation)], onConflict, (rowId, row) => KeyOf(context, table, parts, where, rowId, row));
+    /// <summary>What holds rows to a UNIQUE index's keys; a key with a NULL term conflicts with nothing, so it is not kept.</summary>
+    internal static SqlUniqueIndex Unique(SqlIndexKeys keys, string label, SqlConflictResolution? onConflict) =>
+        new(label, [.. keys.Parts.Select(part => part.Collation)], onConflict, (rowId, row) => keys.KeyOf(rowId, row) is SqlValue[] key && !Array.Exists(key, value => value.IsNull) ? key : null);
 
-    private static SqlValue[]? KeyOf(
-        SqlStatementContext context,
-        SqlTable table,
-        IReadOnlyList<SqlIndexPart> parts,
-        SqlExpression? where,
-        long rowId,
-        IReadOnlyList<SqlValue> row)
+    private static SqlIndexPart ConstraintPart(SqlTable table, SqlIndexedColumn term)
     {
-        SqlTableRowScope scope = new(context, table, null, rowId, row);
-        if (where is not null && context.Evaluator.IsTrue(where, scope) != true)
-        {
-            return null;
-        }
-
-        SqlValue[] key = [.. parts.Select(part => part.ColumnIndex is int column ? row[column] : context.Evaluator.Evaluate(part.Expression, scope))];
-        return Array.Exists(key, value => value.IsNull) ? null : key;
-    }
-
-    private static SqlIndexPart ConstraintPart(SqlTable table, SqlExpression term)
-    {
-        (SqlExpression expression, string? collation) = SqlExpressionRules.WithoutCollate(term);
+        (SqlExpression expression, string? collation) = SqlExpressionRules.WithoutCollate(term.Expression);
         if (expression is not SqlColumnExpression { Schema: null, Table: null } name)
         {
             throw new SqlException("expressions prohibited in PRIMARY KEY and UNIQUE constraints");
@@ -71,13 +47,13 @@ internal static class SqlIndexParts
 
         int column = table.FindColumn(name.Name);
         return column >= 0
-            ? new SqlIndexPart(expression, CollationOf(collation, table.Columns[column].Collation), column)
+            ? new SqlIndexPart(expression, CollationOf(collation, table.Columns[column].Collation), column, term.Direction)
             : throw new SqlException($"no such column: {name.Name}");
     }
 
-    private static SqlIndexPart IndexPart(SqlStatementContext context, SqlTable table, SqlExpression term)
+    private static SqlIndexPart IndexPart(SqlStatementContext context, SqlTable table, SqlIndexedColumn term)
     {
-        (SqlExpression expression, string? collation) = SqlExpressionRules.WithoutCollate(term);
+        (SqlExpression expression, string? collation) = SqlExpressionRules.WithoutCollate(term.Expression);
         if (SqlExpressionRules.HasSubquery(expression))
         {
             throw new SqlException("subqueries prohibited in index expressions");
@@ -88,8 +64,8 @@ internal static class SqlIndexParts
             .Check(expression, new SqlTableRowScope(context, table, null, 0, null) { ReadsRowId = false }, false);
         int column = expression is SqlColumnExpression name ? table.FindColumn(name.Name) : -1;
         return column >= 0
-            ? new SqlIndexPart(expression, CollationOf(collation, table.Columns[column].Collation), column)
-            : new SqlIndexPart(expression, CollationOf(collation, SqlCollations.Binary), null);
+            ? new SqlIndexPart(expression, CollationOf(collation, table.Columns[column].Collation), column, term.Direction)
+            : new SqlIndexPart(expression, CollationOf(collation, SqlCollations.Binary), null, term.Direction);
     }
 
     private static SqlCollation CollationOf(string? written, SqlCollation otherwise) =>

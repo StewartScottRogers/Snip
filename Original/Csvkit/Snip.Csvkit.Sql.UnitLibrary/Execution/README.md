@@ -137,6 +137,11 @@ rows written (`changes()`), 0 for the rest. SELECT runs through its `Select` exe
   through the SELECT executor with the row as outer row. With no row, names resolve to NULL, so `SqlReferenceCheck`
   checks them before any row is read.
 
+- `SqlCatalogue.MainObjects` and `TempObjects` list a schema's tables and indexes in creation order (ADR-0172): `Type`,
+  `Name`, `TableName` and `Sql` as `sqlite_schema` shows them; a `SqlSchemaTable` also its columns, INTEGER PRIMARY KEY
+  position and rows by rowid, a `SqlSchemaIndex` its entries in b-tree order. `sqlite_schema`, `sqlite_master` and their
+  `temp` twins read the same list (`SqlSchemaTables`).
+
 ### Rules worth knowing (observed)
 
 - Rows are stored with each column's affinity; an INTEGER PRIMARY KEY (declared type exactly INTEGER; a column's
@@ -149,6 +154,10 @@ rows written (`changes()`), 0 for the rest. SELECT runs through its `Select` exe
   t.b` (or `index 'name'` with an expression), `CHECK constraint failed: <name, else the condition as written>`.
 - INSERT reads its whole source first. UPDATE computes every changed row from the old rows, then writes them in rowid
   order, each checked against the table as it is by then; a row a REPLACE removed is skipped. DELETE finds every row first.
+- CREATE text (`schematab.html`): `CREATE TABLE ` or `CREATE [UNIQUE] INDEX `, then the text from the unqualified name on: a
+  table's through its `)` (with table options, up to the token after them), an index's up to the `;` or the end. AS SELECT
+  composes its text (`SqlCreateTableText`). UNIQUE and PRIMARY KEY constraints on the same columns and collations share
+  one `sqlite_autoindex_t_N`, whose `sql` is NULL.
 - Schema errors raised at CREATE: duplicate column, two primary keys, AUTOINCREMENT off an INTEGER PRIMARY KEY,
   non-constant DEFAULT (columns, subqueries, parameters; `random()` is allowed), CHECK with a subquery, parameter or
   unknown name, expressions in PRIMARY KEY/UNIQUE, reserved `sqlite_` names, `unknown database`, TEMP rules.
@@ -164,6 +173,10 @@ rows written (`changes()`), 0 for the rest. SELECT runs through its `Select` exe
 - Past the largest rowid without AUTOINCREMENT, SQLite picks an unused rowid at random; here the lowest unused positive.
 - `SET (a) = (SELECT 1, 2)` is `sub-select returns 2 columns - expected 1` (SQLite: `1 columns assigned 2 values`): the
   tree keeps no parentheses around one column.
-- No `sqlite_master`/`sqlite_schema` table; `sqlite_autoindex_*` indexes have no names, so DROP INDEX cannot name them.
+- `sqlite_schema`'s `rootpage` counts the objects from 2, as nothing here has pages: SQLite's number until a table outgrows
+  a page or an object is dropped. A column cannot be qualified by the schema table's other name
+  (`sqlite_master.name FROM sqlite_schema`), which SQLite allows.
+- A `CREATE` tree built without its text (`Definition`) is refused for an index, for table constraints and for a DEFAULT
+  that is not a literal.
 - Non-deterministic functions in an index are found by name (`random`, `randomblob`, `changes`, `last_insert_rowid`,
   `total_changes`; `deterministic.html` 2), not date functions given `'now'`.

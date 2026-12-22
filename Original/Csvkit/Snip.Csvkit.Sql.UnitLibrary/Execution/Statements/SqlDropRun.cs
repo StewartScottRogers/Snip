@@ -10,9 +10,6 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// </summary>
 internal static class SqlDropRun
 {
-    // The schema tables SQLite keeps, which are not tables here (lang_schematab.html).
-    private static readonly string[] SchemaTables = ["sqlite_master", "sqlite_schema", "sqlite_temp_master", "sqlite_temp_schema"];
-
     /// <summary>Drops the object; IF EXISTS makes a missing one no error.</summary>
     internal static int Run(SqlStatementContext context, SqlDropStatement drop)
     {
@@ -40,8 +37,7 @@ internal static class SqlDropRun
         SqlTable? table = catalogue.FindTable(drop.Name);
         if (table is null)
         {
-            string? schemaTable = SchemaTables.FirstOrDefault(name => SqlNameComparer.Instance.Equals(name, drop.Name.Name));
-            RequireDroppable(schemaTable);
+            RequireNoSchemaTable(drop.Name);
             Missing(drop, "table");
             return;
         }
@@ -60,6 +56,11 @@ internal static class SqlDropRun
     {
         if (catalogue.FindIndex(drop.Name, out string schema) is SqlIndex index)
         {
+            if (index.Sql is null)
+            {
+                throw new SqlException("index associated with UNIQUE or PRIMARY KEY constraint cannot be dropped");
+            }
+
             catalogue.RemoveIndex(schema, index);
             return;
         }
@@ -74,7 +75,14 @@ internal static class SqlDropRun
             throw new SqlException($"use DROP TABLE to delete table {table.Name}");
         }
 
+        RequireNoSchemaTable(drop.Name);
         Missing(drop, "view");
+    }
+
+    private static void RequireNoSchemaTable(SqlQualifiedName name)
+    {
+        string? listed = SqlSchemaTables.SchemaListedBy(name);
+        RequireDroppable(listed is null ? null : SqlSchemaTables.NameInMessages(listed));
     }
 
     private static void RequireDroppable(string? reservedName)

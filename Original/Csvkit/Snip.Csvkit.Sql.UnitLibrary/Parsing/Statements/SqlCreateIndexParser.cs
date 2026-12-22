@@ -16,10 +16,14 @@ internal static class SqlCreateIndexParser
     internal static SqlCreateIndexStatement Parse(SqlStatementParser parser, bool isUnique)
     {
         bool ifNotExists = SqlCreateParser.TakeIfNotExists(parser);
-        SqlQualifiedName index = SqlStatementTerms.TakeQualifiedName(parser.Cursor);
+        SqlQualifiedName index = SqlStatementTerms.TakeQualifiedName(parser.Cursor, out int nameOffset);
         parser.Cursor.ExpectKeyword("ON");
         string table = SqlStatementTerms.TakeName(parser.Cursor);
         SqlList<SqlIndexedColumn> columns = SqlStatementTerms.ParseIndexedColumns(parser);
-        return new SqlCreateIndexStatement(isUnique, ifNotExists, index, table, columns, SqlStatementTerms.ParseWhere(parser));
+        SqlExpression? where = SqlStatementTerms.ParseWhere(parser);
+        return new SqlCreateIndexStatement(isUnique, ifNotExists, index, table, columns, where)
+        {
+            Definition = parser.Cursor.Slice(nameOffset, parser.Cursor.Current.Offset),
+        };
     }
 }

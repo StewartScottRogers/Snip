@@ -19,7 +19,7 @@ internal static class SqlSequence
         if (!catalogue.HasTable(schema, TableName))
         {
             SqlColumnSchema[] columns = [Column("name"), Column("seq")];
-            catalogue.AddTable(new SqlTable(schema, TableName, columns, SqlTableKey.RowIdOnly, []));
+            catalogue.AddTable(new SqlTable(schema, TableName, columns, SqlTableKey.RowIdOnly, [], "CREATE TABLE sqlite_sequence(name,seq)"));
         }
     }
 

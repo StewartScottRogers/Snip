@@ -7,10 +7,10 @@ the parser, the executors and the function registry over one in-memory `SqlCatal
 | Member | Does |
 |---|---|
 | `Execute(sql)` | runs one statement; returns a `SqlResult` (`ColumnNames`, `Rows`, `ReturnsRows`, `RowsAffected`) |
-| `CreateTable(table, columns)` | CREATE TABLE from a list of `SqlColumnDefinition` |
+| `CreateTable(table, columns)` | CREATE TABLE from a list of `SqlColumnDefinition`; its CREATE text is laid out as AS SELECT's (ADR-0172) |
 | `InsertRows(table, columns, rows, orConflict)` | one INSERT per row, as `executemany`; name `rowid` among the columns to give rowids |
 | `Commit()`, `Rollback()` | end the open transaction, if any; `IsInTransaction` says whether one is open |
-| `Catalogue` | the database, an `ITableSource` |
+| `Catalogue` | the database, an `ITableSource`; `MainObjects` lists its tables and indexes with their CREATE text, rows and entries |
 
 - One `Execute` is one statement: text after its `;` other than white space and comments is `You can only execute one
   statement at a time.`, and nothing runs. Blank text, comments and lone semicolons do nothing and return no rows.

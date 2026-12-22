@@ -35,10 +35,23 @@ internal static class SqlStatementTerms
     /// <summary>Takes <c>name</c> or <c>schema.name</c>; a third part is a syntax error at its dot (observed).</summary>
     /// <param name="cursor">The cursor.</param>
     /// <returns>The name.</returns>
-    internal static SqlQualifiedName TakeQualifiedName(SqlTokenCursor cursor)
+    internal static SqlQualifiedName TakeQualifiedName(SqlTokenCursor cursor) => TakeQualifiedName(cursor, out _);
+
+    /// <summary>Takes a name as <see cref="TakeQualifiedName(SqlTokenCursor)"/> does, and says where its last part starts.</summary>
+    /// <param name="cursor">The cursor.</param>
+    /// <param name="nameOffset">The index of the name's first character, after any schema and dot.</param>
+    /// <returns>The name.</returns>
+    internal static SqlQualifiedName TakeQualifiedName(SqlTokenCursor cursor, out int nameOffset)
     {
+        nameOffset = cursor.Current.Offset;
         string first = TakeName(cursor);
-        return cursor.TryTakeSymbol(".") ? new SqlQualifiedName(first, TakeName(cursor)) : new SqlQualifiedName(null, first);
+        if (!cursor.TryTakeSymbol("."))
+        {
+            return new SqlQualifiedName(null, first);
+        }
+
+        nameOffset = cursor.Current.Offset;
+        return new SqlQualifiedName(first, TakeName(cursor));
     }
 
     /// <summary>Takes an optional <c>AS name</c>.</summary>

@@ -15,13 +15,14 @@ internal sealed class SqlTable
     private SqlTableContents? contents;
 
     /// <summary>Creates an empty table.</summary>
-    internal SqlTable(string schema, string name, IReadOnlyList<SqlColumnSchema> columns, SqlTableKey key, IReadOnlyList<SqlCheckRule> checks)
+    internal SqlTable(string schema, string name, IReadOnlyList<SqlColumnSchema> columns, SqlTableKey key, IReadOnlyList<SqlCheckRule> checks, string sql)
     {
         Schema = schema;
         Name = name;
         Columns = columns;
         Key = key;
         Checks = checks;
+        Sql = sql;
     }
 
     /// <summary>The schema the table is in: <c>main</c> or <c>temp</c>.</summary>
@@ -39,7 +40,10 @@ internal sealed class SqlTable
     /// <summary>The CHECK constraints, columns' first and then the table's, in declared order.</summary>
     internal IReadOnlyList<SqlCheckRule> Checks { get; }
 
-    /// <summary>The UNIQUE and PRIMARY KEY constraints, then the UNIQUE indexes, in the order they were made.</summary>
+    /// <summary>The CREATE TABLE text as <c>sqlite_schema</c> keeps it (<c>schematab.html</c>).</summary>
+    internal string Sql { get; }
+
+    /// <summary>What the UNIQUE and PRIMARY KEY constraints' indexes, then the UNIQUE indexes, hold rows to, in the order they were made.</summary>
     internal List<SqlUniqueIndex> UniqueIndexes { get; } = [];
 
     /// <summary>The rowids in scan order.</summary>

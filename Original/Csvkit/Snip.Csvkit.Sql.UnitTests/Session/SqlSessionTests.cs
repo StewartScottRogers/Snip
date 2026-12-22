@@ -245,6 +245,7 @@ public sealed class SqlSessionTests
         CollectionAssert.AreEqual(new[] { "a b", "c" }, table.Columns.Select(column => column.Name).ToArray());
         CollectionAssert.AreEqual(new[] { SqlAffinity.Integer, SqlAffinity.Text }, table.Columns.Select(column => column.Affinity).ToArray());
         Assert.AreEqual("NOT NULL constraint failed: t.c", ErrorOf(session, "INSERT INTO t VALUES (1, NULL)"));
+        Assert.AreEqual("CREATE TABLE t(\"a b\" INTEGER,c VARCHAR NOT NULL)", session.Catalogue.MainObjects.Single().Sql);
     }
 
     [TestMethod]

@@ -18,7 +18,7 @@ public sealed class SqlCreateIndexParserTests
     {
         SqlStatement statement = ParseOne("CREATE INDEX i ON t(a)");
 
-        Assert.AreEqual(new SqlCreateIndexStatement(false, false, new SqlQualifiedName(null, "i"), "t", [new(Column("a"), SqlSortDirection.Ascending)], null), statement);
+        Assert.AreEqual(new SqlCreateIndexStatement(false, false, new SqlQualifiedName(null, "i"), "t", [new(Column("a"), SqlSortDirection.Ascending)], null) { Definition = "i ON t(a)" }, statement);
     }
 
     [TestMethod]
@@ -32,7 +32,7 @@ public sealed class SqlCreateIndexParserTests
             new(Binary(SqlBinaryOperator.Add, Column("b"), Integer("1")), SqlSortDirection.Ascending),
         ];
         SqlExpression where = Binary(SqlBinaryOperator.Greater, Column("a"), Integer("0"));
-        Assert.AreEqual(new SqlCreateIndexStatement(true, true, new SqlQualifiedName("main", "i"), "t", [.. columns], where), statement);
+        Assert.AreEqual(new SqlCreateIndexStatement(true, true, new SqlQualifiedName("main", "i"), "t", [.. columns], where) { Definition = "i ON 't'(a COLLATE nocase DESC, b + 1 ASC) WHERE a > 0" }, statement);
     }
 
     /// <summary>Observed from the pinned sqlite3 3.50.4 shell.</summary>

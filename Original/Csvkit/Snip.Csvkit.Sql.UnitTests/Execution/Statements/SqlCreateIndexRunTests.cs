@@ -1,3 +1,5 @@
+using Snip.Csvkit.Sql.Ast.Statements;
+using Snip.Csvkit.Sql.Execution.Statements;
 using static Snip.Csvkit.Sql.UnitTests.Execution.Statements.StatementScripts;
 
 namespace Snip.Csvkit.Sql.UnitTests.Execution.Statements;
@@ -52,5 +54,18 @@ public sealed class SqlCreateIndexRunTests
         string transcript = Run(sql);
 
         Assert.AreEqual(expected, transcript);
+    }
+
+    [TestMethod]
+    public void Run_IndexWithoutText_IsRefused()
+    {
+        SqlStatementExecutor database = NewDatabase();
+        Run(database, "CREATE TABLE t(a)");
+        SqlCreateIndexStatement create = (SqlCreateIndexStatement)Parse("CREATE INDEX i ON t(a)")[0] with { Definition = null };
+
+        SqlException error = Assert.ThrowsExactly<SqlException>(() => database.Execute(create));
+
+        Assert.AreEqual("CREATE INDEX without its text is not supported yet", error.Message);
+        Assert.HasCount(1, database.Catalogue.MainObjects);
     }
 }
