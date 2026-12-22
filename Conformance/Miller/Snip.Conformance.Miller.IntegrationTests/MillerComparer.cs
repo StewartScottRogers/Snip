@@ -1,0 +1,86 @@
+using System.Text;
+
+namespace Snip.Conformance.Miller;
+
+/// <summary>
+/// Runs <c>snip data</c> and the pinned mlr 6.24.0 on the same fixture, and asserts that exit code, standard output
+/// and standard error are the same byte for byte.
+/// </summary>
+/// <remarks>
+/// <c>MLRRC=__none__</c> and <c>MLR_NO_COLOR=true</c> are set, and <c>TZ</c> and Miller's other variables removed, for
+/// both programs, so the developer's own settings do not leak in. A case ends Inconclusive until
+/// <c>SNIP_UPSTREAM_MILLER</c> names the pinned binary.
+/// </remarks>
+internal static class MillerComparer
+{
+    private static readonly string SnipExecutablePath =
+        Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "snip.exe" : "snip");
+
+    // The files every case runs beside. Every line ending is written out, so the bytes are the same on every platform.
+    private static readonly FixtureTreeBuilder Fixture = new FixtureTreeBuilder()
+        .AddFile("in.csv", "a,b\n1,2\n3,4\n")
+        .AddFile("rag.csv", "a,b\n1,2,3\n")
+        .AddFile("shapes.csv", "color,shape,k,x,y\nred,square,1,0.5,10\nblue,circle,2,1.25,20\nred,circle,3,-3,15\nblue,square,4,2e2,5\nred,square,5,,7\nred,square,1,0.5,10\n")
+        .AddFile("colors.csv", "color,code\nred,R\ngreen,G\n")
+        .AddFile("gaps.csv", "a,b,c\n1,,3\n,,\n4,x,\n")
+        .AddFile("long.csv", "id,key,value\n1,x,3\n1,y,4\n2,x,5\n2,y,6\n")
+        .AddFile("packed.csv", "id,v\n1,a;b;c\n2,d\n3,\n")
+        .AddFile("times.csv", "t,u\n0,x\n1500000000,-1\n1500000000.123456,\n")
+        .AddFile("sparse.jsonl", "{\"a\":1}\n{\"b\":2,\"c\":{\"d\":3}}\n{\"a\":4,\"c\":5}\n");
+
+    private static readonly Dictionary<string, string?> NeutralEnvironment = new()
+    {
+        ["MLRRC"] = "__none__",
+        ["MLR_NO_COLOR"] = "true",
+        ["MLR_ALWAYS_COLOR"] = null,
+        ["MLR_KEY_COLOR"] = null,
+        ["MLR_VALUE_COLOR"] = null,
+        ["MLR_PASS_COLOR"] = null,
+        ["MLR_FAIL_COLOR"] = null,
+        ["MLR_HELP_COLOR"] = null,
+        ["MLR_NO_SHELL"] = null,
+        ["MLR_ERRORS_JSON"] = null,
+        ["MLR_OFMT"] = null,
+        ["NO_COLOR"] = null,
+        ["TZ"] = null,
+    };
+
+    /// <summary>Compares the two programs, each with empty standard input.</summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>mlr's result, which snip's equals.</returns>
+    public static Task<ProcessResult> AssertMatchesAsync(TestContext context, params string[] arguments) =>
+        AssertMatchesWithInputAsync(context, string.Empty, arguments);
+
+    /// <summary>Compares the two programs, each reading the given text from standard input.</summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="standardInput">The text both programs read, as UTF-8.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>mlr's result, which snip's equals.</returns>
+    public static async Task<ProcessResult> AssertMatchesWithInputAsync(TestContext context, string standardInput, params string[] arguments)
+    {
+        string? mlrPath = UpstreamEnvironment.Find("Miller", Environment.GetEnvironmentVariable);
+        if (mlrPath is null)
+        {
+            Assert.Inconclusive($"The pinned mlr is not installed: set {UpstreamEnvironment.VariableName("Miller")} with Set-DifferentialEnvironment.ps1.");
+        }
+
+        DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-miller-");
+        try
+        {
+            DifferentialCase differentialCase = new(["data"], arguments)
+            {
+                StandardInput = Encoding.UTF8.GetBytes(standardInput),
+                Environment = NeutralEnvironment,
+            };
+            DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), mlrPath, SnipExecutablePath)
+                .RunAsync(differentialCase, Fixture, Path.Combine(temporary.FullName, "fixture"), context.CancellationToken);
+            Assert.IsTrue(outcome.IsMatch, $"mlr {string.Join(' ', arguments)}{Environment.NewLine}{outcome.DifferenceReport}");
+            return outcome.Upstream;
+        }
+        finally
+        {
+            temporary.Delete(recursive: true);
+        }
+    }
+}

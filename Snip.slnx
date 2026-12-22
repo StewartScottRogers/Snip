@@ -74,6 +74,9 @@
   <Folder Name="/Conformance/Jq/">
     <Project Path="Conformance/Jq/Snip.Conformance.Jq.IntegrationTests/Snip.Conformance.Jq.IntegrationTests.csproj" />
   </Folder>
+  <Folder Name="/Conformance/Miller/">
+    <Project Path="Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/Snip.Conformance.Miller.IntegrationTests.csproj" />
+  </Folder>
   <Folder Name="/Hosts/Api/">
     <Project Path="Hosts/Api/Snip.Api/Snip.Api.csproj" />
     <Project Path="Hosts/Api/Snip.Api.Debugging.IntegrationTests/Snip.Api.Debugging.IntegrationTests.csproj" />
