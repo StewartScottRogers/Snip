@@ -1,5 +1,5 @@
 ---
-id: BL-487
+id: BL-489
 title: Refuse a join of more than 64 tables in Snip.Csvkit.Sql, as SQLite does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-487 — Refuse a join of more than 64 tables in Snip.Csvkit.Sql, as SQLite does
+# BL-489 — Refuse a join of more than 64 tables in Snip.Csvkit.Sql, as SQLite does
 
 ## Goal
 
