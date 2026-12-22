@@ -1,5 +1,5 @@
 ---
-id: BL-516
+id: BL-522
 title: Stop Miller's operators and sorting crashing on a bytes value
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-516 — Stop Miller's operators and sorting crashing on a bytes value
+# BL-522 — Stop Miller's operators and sorting crashing on a bytes value
 
 ## Goal
 

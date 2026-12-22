@@ -1,5 +1,5 @@
 ---
-id: BL-515
+id: BL-521
 title: Give Miller's typing, cast, dot and counting functions mlr's answers for JSON null
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-515 — Give Miller's typing, cast, dot and counting functions mlr's answers for JSON null
+# BL-521 — Give Miller's typing, cast, dot and counting functions mlr's answers for JSON null
 
 ## Goal
 
