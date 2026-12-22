@@ -6,11 +6,15 @@ namespace Snip.Bat.Syntax.Definitions;
 /// <summary>Translates an Oniguruma pattern (Ruby syntax, as syntect compiles it) into a .NET pattern that
 /// matches the same text, rewriting the constructs .NET lacks or reads differently: <c>\h</c> and <c>\H</c>,
 /// <c>\p{...}</c> property names and <c>[:name:]</c> brackets, <c>\x{...}</c>, possessive quantifiers,
-/// Ruby's <c>{,n}</c>, <c>{n}+</c> and <c>{n}?</c> intervals, and Ruby's <c>(?m)</c>, which is .NET's <c>(?s)</c>.
+/// nested character classes and <c>&amp;&amp;</c> intersections, Ruby's <c>{,n}</c>, <c>{n}+</c> and <c>{n}?</c> intervals, and Ruby's <c>(?m)</c>, which is .NET's <c>(?s)</c>.
 /// Every other construct, <c>\z</c> and <c>\A</c> among them, means the same in both and is copied.</summary>
 public sealed class OnigurumaPatternTranslator
 {
     private const string Quantifiers = "*+?";
+
+    // The one subexpression call the JavaScript syntax makes: a balanced pair of parentheses, which .NET counts instead.
+    private const string RecursiveParentheses = @"(\((?>(?>[^()]+)|\g<-1>)*\))";
+    private const string CountedParentheses = @"(\((?>[^()]+|\((?<depth>)|\)(?<-depth>))*(?(depth)(?!))\))";
 
     private readonly string pattern;
     private readonly StringBuilder output = new();
@@ -33,7 +37,7 @@ public sealed class OnigurumaPatternTranslator
             translator.TranslateNext();
         }
 
-        return translator.output.ToString();
+        return translator.output.ToString().Replace(RecursiveParentheses, CountedParentheses, StringComparison.Ordinal);
     }
 
     private static readonly Regex EscapeSyntax = new(@"\G\\(?:x\{[0-9a-fA-F]{1,6}\}|x[0-9a-fA-F]{0,2}|u[0-9a-fA-F]{4}|0[0-7]{0,2}|[1-9][0-9]*|k<[^>]*>|[pP]\{\^?[^}]*\}|.)?", RegexOptions.Singleline | RegexOptions.CultureInvariant);
@@ -184,6 +188,11 @@ public sealed class OnigurumaPatternTranslator
             return TranslateCodePoint(escape);
         }
 
+        if (escape == @"\_")
+        {
+            return "_";
+        }
+
         return PropertySyntax.IsMatch(escape) ? TranslateProperty(escape, insideClass) : escape;
     }
 
@@ -213,47 +222,25 @@ public sealed class OnigurumaPatternTranslator
 
     private void TranslateClass()
     {
+        OnigurumaClassReader reader = new(pattern, position, ReadClassEscape);
         lastAtomStart = output.Length;
-        output.Append('[');
-        position++;
-        CopyIf('^');
-        CopyIf(']');
-        while (position < pattern.Length && pattern[position] != ']')
-        {
-            TranslateClassItem();
-        }
-
-        CopyIf(']');
+        output.Append(reader.ReadClass());
+        position = reader.Position;
     }
 
-    private void CopyIf(char expected)
+    // An escape or a [:name:] bracket inside a class, or null for any other character.
+    private (string Content, int Length)? ReadClassEscape(int index)
     {
-        if (Peek() == expected)
+        if (pattern[index] == '\\')
         {
-            output.Append(expected);
-            position++;
-        }
-    }
-
-    private void TranslateClassItem()
-    {
-        if (pattern[position] == '\\')
-        {
-            string escape = EscapeSyntax.Match(pattern, position).Value;
-            position += escape.Length;
-            output.Append(TranslateEscapeText(escape, insideClass: true));
-            return;
+            string escape = EscapeSyntax.Match(pattern, index).Value;
+            return (TranslateEscapeText(escape, insideClass: true), escape.Length);
         }
 
-        Match posix = PosixBracketSyntax.Match(pattern, position);
-        if (posix.Success)
-        {
-            position += posix.Length;
-            output.Append(TranslateClassName(posix.Groups[2].Value, posix.Groups[1].Length > 0, insideClass: true) ?? posix.Value);
-            return;
-        }
-
-        output.Append(pattern[position++]);
+        Match posix = PosixBracketSyntax.Match(pattern, index);
+        return posix.Success
+            ? (TranslateClassName(posix.Groups[2].Value, posix.Groups[1].Length > 0, insideClass: true) ?? posix.Value, posix.Length)
+            : null;
     }
 
     private void OpenGroup()

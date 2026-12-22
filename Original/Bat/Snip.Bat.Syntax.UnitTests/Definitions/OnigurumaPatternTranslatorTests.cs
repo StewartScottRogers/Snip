@@ -53,7 +53,55 @@ public sealed class OnigurumaPatternTranslatorTests
         Assert.AreEqual("ab", WholeMatch("[[:^digit:]]+", "ab12"));
         Assert.AreEqual(" \t", WholeMatch("[[:blank:]]+", "a \t"));
         Assert.AreEqual("[[:^alpha:]]", OnigurumaPatternTranslator.Translate("[[:^alpha:]]"));
-        Assert.AreEqual("[[x]", OnigurumaPatternTranslator.Translate("[[x]"));
+    }
+
+    [TestMethod]
+    [DataRow(@"[^[ \t,=\[</:|]]+", @"[^ \t,=\[</:|]+")]
+    [DataRow("[x[-+]y]", @"[x\-+y]")]
+    [DataRow("[[a-z]-[0-9]]", @"[a-z\-0-9]")]
+    [DataRow("[[+-]a]", @"[+\-a]")]
+    [DataRow("[]a]", @"[\]a]")]
+    [DataRow("[[x]", "[x")]
+    public void Translate_NestedClass_IsMergedIntoTheOneAroundIt(string pattern, string expected)
+    {
+        Assert.AreEqual(expected, OnigurumaPatternTranslator.Translate(pattern));
+    }
+
+    [TestMethod]
+    [DataRow("[a-z&&[^aeiou]]+", "aebcd", "bcd")]
+    [DataRow("[a-z&&[^aeiou]&&[^x]]+", "xbcx", "bc")]
+    [DataRow("[^a-c&&[b-d]]+", "bad", "ad")]
+    [DataRow("[a[^b]]+", "bca", "ca")]
+    [DataRow("[^a[^b]]+", "abbc", "bb")]
+    [DataRow("[[^a-z][x&&[a-z]]]+", "ab1x2", "1x2")]
+    public void Translate_IntersectedAndNegatedNestedClasses_MatchTheSameCharacters(string pattern, string text, string expected)
+    {
+        Assert.AreEqual(expected, WholeMatch(pattern, text));
+    }
+
+    [TestMethod]
+    [DataRow(@"[a-z\x{10000}-\x{EFFFF}]+", "Aa😀b", "a😀b")]
+    [DataRow(@"[\x{80}-\x{10FFFF}]+", "aé😀b", "é😀")]
+    [DataRow(@"[\x{1F600}-\x{1F64F}]+", "🌍😀😁", "😀😁")]
+    [DataRow(@"[\x{1F3FF}-\x{1F600}]+", "🏿😀😁", "🏿😀")]
+    [DataRow(@"[\x{10FFF}-\x{11000}]+", "x\U00010FFF\U00011000", "\U00010FFF\U00011000")]
+    [DataRow("[😀x]+", "ax😀😁", "x😀")]
+    [DataRow("[^😀x]+", "😀a😁x", "a😁")]
+    public void Translate_ClassPastTheFirstPlane_MatchesWholeCharacters(string pattern, string text, string expected)
+    {
+        Assert.AreEqual(expected, WholeMatch(pattern, text));
+    }
+
+    [TestMethod]
+    public void Translate_RecursiveParentheses_MatchesABalancedPair()
+    {
+        Assert.AreEqual("(a(b)(c(d))) =>", WholeMatch(@"(\((?>(?>[^()]+)|\g<-1>)*\))\s*(=>)", "f((a(b)(c(d))) => 1"));
+    }
+
+    [TestMethod]
+    public void Translate_EscapedUnderscore_IsTheUnderscore()
+    {
+        Assert.AreEqual("a_", WholeMatch(@"a\_?", "a_"));
     }
 
     [TestMethod]

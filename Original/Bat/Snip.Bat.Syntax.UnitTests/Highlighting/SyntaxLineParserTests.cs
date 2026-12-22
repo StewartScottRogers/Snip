@@ -285,12 +285,31 @@ public sealed class SyntaxLineParserTests
     }
 
     [TestMethod]
+    [DataRow("push: scope:source.absent")]
+    [DataRow("embed: scope:source.absent\n      escape: $")]
+    public void ParseLine_ReferenceToASyntaxTheSetDoesNotHold_LeavesItsTextUnmarked(string operation)
+    {
+        SyntaxDefinition syntax = HighlightingTestSyntax.Load($"""
+              main:
+                - match: x
+                  scope: word
+                  {operation}
+            """);
+
+        string[] runs = HighlightingTestSyntax.ParseWith(new LinkedSyntaxSet([syntax]), syntax, "xy;\n");
+
+        Assert.AreEqual("x=source.t word", runs[0]);
+        Assert.StartsWith("y;", runs[1]);
+        Assert.EndsWith("=source.t", runs[1]);
+    }
+
+    [TestMethod]
     public void ParseLine_PushOfAContextThatDoesNotExist_Throws()
     {
         SyntaxDefinition syntax = HighlightingTestSyntax.Load("""
               main:
                 - match: x
-                  push: scope:source.absent
+                  push: absent
             """);
         SyntaxLineParser parser = new(new LinkedSyntaxSet([syntax]), syntax);
 

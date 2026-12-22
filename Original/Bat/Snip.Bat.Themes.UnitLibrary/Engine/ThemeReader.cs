@@ -20,7 +20,7 @@ public static class ThemeReader
             AddWhenReadable(items, entry);
         }
 
-        return new Theme(name, ReadSettings((Dictionary<string, object>)entries[0]), items);
+        return new Theme(name, ReadSettings((Dictionary<string, object>)entries[0], root), items);
     }
 
     private static string? ReadName(Dictionary<string, object> root)
@@ -45,19 +45,31 @@ public static class ThemeReader
             : throw new ThemeReadException("The theme's first settings entry is not a dictionary.");
     }
 
-    private static ThemeSettings ReadSettings(Dictionary<string, object> first)
+    private static ThemeSettings ReadSettings(Dictionary<string, object> first, Dictionary<string, object> root)
     {
-        if (!first.TryGetValue("settings", out object? settings))
-        {
-            return new ThemeSettings(new Dictionary<string, ThemeColour>());
-        }
-
-        if (settings is not Dictionary<string, object> values)
-        {
-            throw new ThemeReadException("The theme's global settings is not a dictionary.");
-        }
-
         Dictionary<string, ThemeColour> colours = new(StringComparer.Ordinal);
+        if (first.TryGetValue("settings", out object? settings))
+        {
+            AddColours(colours, settings as Dictionary<string, object> ?? throw new ThemeReadException("The theme's global settings is not a dictionary."));
+        }
+
+        AddGutterForeground(colours, root);
+        return new ThemeSettings(colours);
+    }
+
+    // Some themes keep the gutter's colours apart from the global settings, which win over them.
+    private static void AddGutterForeground(Dictionary<string, ThemeColour> colours, Dictionary<string, object> root)
+    {
+        if (root.GetValueOrDefault("gutterSettings") is Dictionary<string, object> gutter
+            && gutter.GetValueOrDefault("foreground") is string text
+            && ThemeColour.TryParse(text, out ThemeColour colour))
+        {
+            colours.TryAdd("gutterForeground", colour);
+        }
+    }
+
+    private static void AddColours(Dictionary<string, ThemeColour> colours, Dictionary<string, object> values)
+    {
         foreach ((string key, object value) in values)
         {
             if (value is string text && ThemeColour.TryParse(text, out ThemeColour colour))
@@ -65,8 +77,6 @@ public static class ThemeReader
                 colours[key] = colour;
             }
         }
-
-        return new ThemeSettings(colours);
     }
 
     private static void AddWhenReadable(List<ThemeItem> items, object entry)

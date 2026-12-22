@@ -6,6 +6,8 @@ namespace Snip.Bat.Syntax.Definitions;
 /// <see cref="System.Text.RegularExpressions.Regex"/> the first time it is used.</summary>
 public sealed class SyntaxRegex
 {
+    private const string NeverMatches = "(?!)";
+
     private readonly Lazy<Regex> regex;
 
     /// <summary>Creates the pattern; nothing is translated or compiled until <see cref="Regex"/> is read.</summary>
@@ -21,12 +23,22 @@ public sealed class SyntaxRegex
     public string Source { get; }
 
     /// <summary>The .NET pattern <see cref="Source"/> translates to, compiled on first use with
-    /// <see cref="RegexOptions.Multiline"/>, since Oniguruma's <c>^</c> and <c>$</c> always match at line breaks.</summary>
-    /// <exception cref="ArgumentException">The translated pattern is not a valid .NET pattern.</exception>
+    /// <see cref="RegexOptions.Multiline"/>, since Oniguruma's <c>^</c> and <c>$</c> always match at line breaks. A pattern
+    /// .NET cannot express (a <c>\g&lt;1&gt;</c> subexpression call) never matches, so the text it would mark keeps the
+    /// scopes around it.</summary>
     public Regex Regex => regex.Value;
 
     private Regex Compile()
-        => new(OnigurumaPatternTranslator.Translate(Source), RegexOptions.Multiline | RegexOptions.CultureInvariant);
+    {
+        try
+        {
+            return new Regex(OnigurumaPatternTranslator.Translate(Source), RegexOptions.Multiline | RegexOptions.CultureInvariant);
+        }
+        catch (ArgumentException)
+        {
+            return new Regex(NeverMatches);
+        }
+    }
 
     /// <inheritdoc/>
     public override string ToString() => Source;
