@@ -4,7 +4,7 @@ title: Create Snip.Csvkit.Sql2csv: run a SQL query and print the result as CSV
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-326, BL-286, BL-439]
+depends-on: [BL-326, BL-286, BL-448]
 touches: [Original/Csvkit/Snip.Csvkit.Sql2csv.UnitLibrary, Original/Csvkit/Snip.Csvkit.Sql2csv.UnitTests, Snip.slnx]
 requirement: none
 created: 2026-12-18

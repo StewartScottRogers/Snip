@@ -4,7 +4,7 @@ title: Write SQLite database files from a SqlSession
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-324, BL-438]
+depends-on: [BL-324, BL-447]
 touches: [Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary/Writing, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Writing]
 requirement: none
 created: 2026-12-18

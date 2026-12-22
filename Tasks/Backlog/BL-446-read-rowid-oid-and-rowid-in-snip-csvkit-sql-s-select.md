@@ -1,5 +1,5 @@
 ---
-id: BL-437
+id: BL-446
 title: Read rowid, oid and _rowid_ in Snip.Csvkit.Sql's SELECT
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-437 — Read rowid, oid and _rowid_ in Snip.Csvkit.Sql's SELECT
+# BL-446 — Read rowid, oid and _rowid_ in Snip.Csvkit.Sql's SELECT
 
 ## Goal
 

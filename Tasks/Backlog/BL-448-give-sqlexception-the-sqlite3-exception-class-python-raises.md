@@ -1,5 +1,5 @@
 ---
-id: BL-439
+id: BL-448
 title: Give SqlException the sqlite3 exception class Python raises
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-439 — Give SqlException the sqlite3 exception class Python raises
+# BL-448 — Give SqlException the sqlite3 exception class Python raises
 
 ## Goal
 

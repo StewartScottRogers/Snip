@@ -1,5 +1,5 @@
 ---
-id: BL-438
+id: BL-447
 title: List SqlCatalogue's tables and indexes with their CREATE text and rowids, for sqlite_schema
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-438 — List SqlCatalogue's tables and indexes with their CREATE text and rowids, for sqlite_schema
+# BL-447 — List SqlCatalogue's tables and indexes with their CREATE text and rowids, for sqlite_schema
 
 ## Goal
 
