@@ -4,7 +4,7 @@ title: Add fzf's history to Snip.Fzf.Finder: --history, --history-size and the h
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-378, BL-375, BL-380]
+depends-on: [BL-378, BL-375]
 touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/History, Original/Fzf/Snip.Fzf.Finder.UnitTests/History, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderEnding.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/FzfFinderEndingTests.cs]
 requirement: none
 created: 2026-12-18
@@ -23,7 +23,7 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 ## Acceptance criteria
 
 - [x] Tests in `Snip.Fzf.Finder.UnitTests/History` pin reading, appending, trimming at the size, duplicate suppression, walking back and forward with a typed query, and an unwritable file, with the messages measured on the pinned fzf.
-- [ ] `dotnet build Snip.Fzf.Finder.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Finder.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Finder.UnitLibrary` passes every gate.
+- [x] `dotnet build Snip.Fzf.Finder.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Finder.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Finder.UnitLibrary` passes every gate.
 
 ## Notes
 
@@ -39,3 +39,4 @@ BCL survey: `System.Threading.Channels` for the one event queue (key, resize, it
 - 2026-12-18: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: f262e694 62a432c8.
 - 2026-12-22: Doing -> Blocked. Snip.Fzf.Finder.UnitLibrary fails the branch gate at FzfFinderLoop.RunAsync, BL-380's code in a file BL-380 holds; BL-380 clears it, and nothing of BL-379 is left but the re-check
+- 2026-12-22: Blocked -> Doing. Criteria at claim: f262e694 62a432c8.
