@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfOptionTable.cs, Original/Fzf/Snip.Fzf.Options.UnitTests/FzfHorizontalScrollTests.cs]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-21
 ---
 # BL-414 — Accept fzf's --hscroll in Snip.Fzf.Options
 
@@ -22,10 +22,12 @@ fzf 0.76.0 `src/options.go` has `case "--hscroll": opts.Hscroll = true` beside `
 
 ## Acceptance criteria
 
-- [ ] A test in `Snip.Fzf.Options.UnitTests` parses `--no-hscroll --hscroll` without error and finds `hscroll` after `no-hscroll` in `InteractiveOrder`.
-- [ ] `dotnet test Original/Fzf/Snip.Fzf.Options.UnitTests --filter TestCategory!=Integration` is green.
+- [x] A test in `Snip.Fzf.Options.UnitTests` parses `--no-hscroll --hscroll` without error and finds `hscroll` after `no-hscroll` in `InteractiveOrder`.
+- [x] `dotnet test Original/Fzf/Snip.Fzf.Options.UnitTests --filter TestCategory!=Integration` is green.
 
 ## Notes
+
+- 2026-12-21: measured on fzf 0.76.0 (96b2a980): `--hscroll --filter a` exits 0; `--hscroll=1` fails with `unexpected value for --hscroll: 1`, exit 2. On screen (Linux build in WSL under `script`, 40x12, a 73-column line matching at its end): `--no-hscroll --hscroll` scrolls to the match and `--hscroll --no-hscroll` does not, so the last wins, as `FzfListSettings.From` folds them.
 
 - 2026-12-21: narrowed `touches` from all of Snip.Fzf.Options.UnitTests to the one new test file.
 
@@ -33,3 +35,4 @@ fzf 0.76.0 `src/options.go` has `case "--hscroll": opts.Hscroll = true` beside `
 
 - 2026-12-18: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: 62b05cfc 004654ed.
+- 2026-12-21: Doing -> Done. snip fuzzy accepts --hscroll, which undoes an earlier --no-hscroll
