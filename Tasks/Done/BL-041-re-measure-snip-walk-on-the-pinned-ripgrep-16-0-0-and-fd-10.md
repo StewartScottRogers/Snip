@@ -9,7 +9,7 @@ touches: [Shared/Walk/Snip.Walk.UnitLibrary/WalkSteps.cs, Shared/Walk/Snip.Walk.
 lane: no
 requirement: none
 created: 2026-12-16
-completed:
+completed: 2026-12-21
 ---
 # BL-041 — Re-measure Snip.Walk on the pinned ripgrep 16.0.0 and fd 10.5.2
 
@@ -25,10 +25,10 @@ cases to repeat are those of `DirectoryWalkerTests`: build each tree in a tempor
 
 ## Acceptance criteria
 
-- [ ] The versions measured, 16.0.0 and 10.5.2, are recorded under Notes.
-- [ ] Links followed and not, loops, broken links, a broken link as a root, unlistable directories at and above the depth limit, and minimum depth were run on both binaries, and each difference from the tests is listed under Notes.
-- [ ] Each difference is fixed in Snip.Walk with a unit test, and its `CLAUDE.md` no longer calls the behaviour provisional.
-- [ ] Measure-CodeQuality.ps1 passes for Snip.Walk.UnitLibrary.
+- [x] The versions measured, 16.0.0 and 10.5.2, are recorded under Notes.
+- [x] Links followed and not, loops, broken links, a broken link as a root, unlistable directories at and above the depth limit, and minimum depth were run on both binaries, and each difference from the tests is listed under Notes.
+- [x] Each difference is fixed in Snip.Walk with a unit test, and its `CLAUDE.md` no longer calls the behaviour provisional.
+- [x] Measure-CodeQuality.ps1 passes for Snip.Walk.UnitLibrary.
 
 ## Notes
 
@@ -56,3 +56,4 @@ cases to repeat are those of `DirectoryWalkerTests`: build each tree in a tempor
 
 - 2026-12-16: Created while finishing BL-004.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: 2584f71f b003bfb5 dac90305 cbc1de9f.
+- 2026-12-21: Doing -> Done. Snip.Walk matches the pinned ripgrep 16.0.0 and fd 10.5.2: an unlistable directory at the depth limit is not reported, and ports choose whether ignored broken links are reported
