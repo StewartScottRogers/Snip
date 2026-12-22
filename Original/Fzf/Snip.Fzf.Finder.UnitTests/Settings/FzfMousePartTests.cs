@@ -6,7 +6,7 @@ namespace Snip.Fzf.Finder.Settings;
 
 // The list is on rows 7 up to 4, "alpha one" the lowest; the counter is on row 8 and the prompt on row 9.
 [TestClass]
-public sealed class FzfMousePartTests
+public sealed partial class FzfMousePartTests
 {
     [TestMethod]
     public async Task Click_ARow_PutsTheCursorOnIt()

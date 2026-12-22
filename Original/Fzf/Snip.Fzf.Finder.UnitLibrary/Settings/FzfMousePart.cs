@@ -29,14 +29,24 @@ internal sealed class FzfMousePart : FzfFinderPart
     /// <inheritdoc/>
     public override async ValueTask<bool> HandleAsync(FzfTerminalEvent terminalEvent, CancellationToken cancellationToken)
     {
-        // In jump mode the finder ends the mode instead. A terminal that did not tell where the finder is reports no mouse.
-        if (terminalEvent is not FzfMouseEvent mouse || session.Jump.Mode != FzfJumpMode.Disabled || session.Screen.TopRow is not int top)
+        if (terminalEvent is not FzfMouseEvent mouse)
+        {
+            return false;
+        }
+
+        if (!await session.Screen.FindTopRowAsync(session.Reader, cancellationToken))
+        {
+            return true;
+        }
+
+        // In jump mode the finder ends the mode instead.
+        if (session.Jump.Mode != FzfJumpMode.Disabled)
         {
             return false;
         }
 
         session.Query.PressedCharacter = default;
-        FzfDispatchOutcome outcome = await handler.HandleAsync(mouse with { Row = mouse.Row - top }, cancellationToken);
+        FzfDispatchOutcome outcome = await handler.HandleAsync(mouse with { Row = mouse.Row - session.Screen.TopRow!.Value }, cancellationToken);
         session.Rounds.Follow(outcome, FzfBindingTrigger.Key("double-click"));
         FzfListConstraint.Apply(session.Selection, session.Display, session.Services.Get<FzfMovementSettings>().ScrollOff);
         return true;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Snip.Fzf.Terminal.Inline;
 using Snip.Fzf.Terminal.Model;
@@ -30,6 +31,9 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
     private bool isStale;
     private bool isScreenLent;
     private bool hasMouse;
+    private int? topRow;
+    private TerminalSize topRowSize;
+    private bool isTopRowStale;
 
     /// <summary>Gets a value indicating whether the finder holds the terminal.</summary>
     public bool IsStarted => rawMode is not null;
@@ -37,8 +41,8 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
     /// <summary>Gets a value indicating whether a <c>--height</c> finder draws on the alternate screen for now (<c>toggle-zoom</c>).</summary>
     public bool IsZoomed { get; private set; }
 
-    /// <summary>Gets the terminal's row the finder's first row is on, or <see langword="null"/> when the terminal did not tell.</summary>
-    public int? TopRow => settings.IsFullscreen || IsZoomed ? 0 : inline?.AreaTopRow;
+    /// <summary>Gets the terminal's row the finder's first row was on when the terminal last told, or <see langword="null"/> when it never did.</summary>
+    public int? TopRow => settings.IsFullscreen || IsZoomed ? 0 : topRow;
 
     private string ModesOn => (hasMouse ? MouseOn : string.Empty) + PasteOn;
 
@@ -63,6 +67,9 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
         writer.Invalidate();
         inline = await FzfInlineScope.StartAsync(terminal, new FzfInlineOptions(lines, settings.ClearsOnExit, settings.HasMouse), timeProvider, cancellationToken);
         hasMouse = inline.IsMouseEnabled;
+        topRow = inline.AreaTopRow;
+        topRowSize = terminal.Size;
+        isTopRowStale = topRow is null;
         return inline.PendingEvents;
     }
 
@@ -84,11 +91,47 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
         return writer.WriteFrameAsync(terminal, frame, cursor, cancellationToken);
     }
 
-    /// <summary>Makes the next frame be drawn whole, whatever the terminal shows.</summary>
+    /// <summary>Makes the next frame be drawn whole, whatever the terminal shows, and the finder's lines be looked for before the next mouse event.</summary>
     public void Invalidate()
     {
-        writer.Invalidate();
-        isStale = true;
+        DrawWholeNext();
+        isTopRowStale = true;
+    }
+
+    /// <summary>
+    /// Makes <see cref="TopRow"/> right for a mouse event: asks the terminal again when it was resized or the finder's lines may have
+    /// moved, as fzf 0.76.0's <c>checkOffset</c> does (measured). A terminal that does not answer gets the mouse turned off.
+    /// </summary>
+    /// <param name="reader">What reads the terminal's answer.</param>
+    /// <param name="cancellationToken">Cancelled when the finder is interrupted.</param>
+    /// <returns><see langword="false"/> when the mouse event must be ignored: the mouse is off, or the finder starts above the screen until it is drawn again.</returns>
+    public async ValueTask<bool> FindTopRowAsync(FzfTerminalReader reader, CancellationToken cancellationToken)
+    {
+        TerminalSize size = terminal.Size;
+        if (!hasMouse || IsTopRowKnownAt(size))
+        {
+            return hasMouse;
+        }
+
+        FrameCursor cursor = writer.Cursor;
+        await WriteAsync(string.Create(CultureInfo.InvariantCulture, $"\u001b[G\u001b[6n\u001b[{cursor.Column + 1}G"), cancellationToken);
+        if (await reader.ReadFirstColumnReportAsync(FzfInlineScope.QueryTimeout, timeProvider, cancellationToken) is not FzfCursorPositionEvent report)
+        {
+            hasMouse = false;
+            await WriteAsync(MouseOff, cancellationToken);
+            return false;
+        }
+
+        if (report.Row < cursor.Row)
+        {
+            return false;
+        }
+
+        // Kept with the size it was asked at, so a resize meanwhile makes the next mouse event ask again.
+        topRow = report.Row - cursor.Row;
+        topRowSize = size;
+        isTopRowStale = false;
+        return true;
     }
 
     /// <summary>Moves a <c>--height</c> finder to the alternate screen or back to its lines, which stay as they are meanwhile; the next frame is drawn whole.</summary>
@@ -106,7 +149,7 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
         IsZoomed = isZoomed;
         await terminal.WriteAsync(isZoomed ? writer.EnterAlternateScreen() : writer.LeaveAlternateScreen(), cancellationToken);
         shown = null;
-        isStale = true;
+        Invalidate();
     }
 
     /// <summary>
@@ -150,7 +193,10 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
 
         await WriteAsync(ModesOn + ResetStyle, CancellationToken.None);
         shown = null;
-        Invalidate();
+        DrawWholeNext();
+
+        // A command that kept the finder's screen did not move its lines.
+        isTopRowStale |= isScreenLent;
     }
 
     /// <summary>Gives the terminal back as it was, without the finder's lines unless <c>--no-clear</c> keeps them. Does nothing when it is not held.</summary>
@@ -172,6 +218,14 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
             rawMode = null;
             inline = null;
         }
+    }
+
+    private bool IsTopRowKnownAt(TerminalSize size) => settings.IsFullscreen || IsZoomed || (!isTopRowStale && size == topRowSize);
+
+    private void DrawWholeNext()
+    {
+        writer.Invalidate();
+        isStale = true;
     }
 
     private async ValueTask ShowCommandScreenAsync()

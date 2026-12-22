@@ -39,18 +39,46 @@ internal sealed class FzfTerminalReader(IFzfTerminal terminal, FzfFinderWork wor
         await reading;
     }
 
+    /// <summary>
+    /// Reads the terminal's answer to a cursor position request made with the cursor in the first column. Only the step that handles an
+    /// event may ask, when no other read is under way. Everything else read meanwhile is handled after that event, in order.
+    /// </summary>
+    /// <param name="timeout">How long to wait in all.</param>
+    /// <param name="timeProvider">The clock the wait runs on.</param>
+    /// <param name="cancellationToken">Cancels the wait, which then throws.</param>
+    /// <returns>The answer, or <see langword="null"/> when none came in time.</returns>
+    public async ValueTask<FzfCursorPositionEvent?> ReadFirstColumnReportAsync(TimeSpan timeout, TimeProvider timeProvider, CancellationToken cancellationToken)
+    {
+        using CancellationTokenSource deadline = new(timeout, timeProvider);
+        using CancellationTokenSource deadlineOrCaller = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
+        try
+        {
+            while (true)
+            {
+                FzfTerminalEvent terminalEvent = await terminal.ReadEventAsync(deadlineOrCaller.Token);
+
+                // Modified F3 is spelled like a report, but of another column.
+                if (terminalEvent is FzfCursorPositionEvent { Column: 0 } report)
+                {
+                    return report;
+                }
+
+                read.Enqueue(terminalEvent);
+            }
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+
     private async Task ReadAsync(CancellationToken stopped)
     {
         try
         {
-            while (read.TryDequeue(out FzfTerminalEvent? terminalEvent))
-            {
-                await HandOverAsync(terminalEvent, stopped);
-            }
-
             while (true)
             {
-                await HandOverAsync(await terminal.ReadEventAsync(stopped), stopped);
+                await HandOverAsync(read.TryDequeue(out FzfTerminalEvent? terminalEvent) ? terminalEvent : await terminal.ReadEventAsync(stopped), stopped);
             }
         }
         catch (OperationCanceledException) when (stopped.IsCancellationRequested)

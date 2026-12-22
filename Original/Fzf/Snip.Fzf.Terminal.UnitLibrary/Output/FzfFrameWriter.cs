@@ -39,6 +39,9 @@ public sealed partial class FzfFrameWriter(TerminalColourDepth colourDepth)
     /// <summary>Whether <see cref="EnterAlternateScreen"/> has switched to the alternate screen and <see cref="LeaveAlternateScreen"/> has not switched back.</summary>
     public bool IsAlternateScreenActive { get; private set; }
 
+    /// <summary>Where the last write left the terminal's cursor, shown or hidden, counted from the frame's first row; the origin when nothing is drawn on this screen yet.</summary>
+    public FrameCursor Cursor => isCursorKnown ? cursor : default;
+
     /// <summary>
     /// The bytes that switch to the alternate screen (<c>ESC[?1049h</c>). The next frame is drawn whole
     /// from the screen's top left corner.
