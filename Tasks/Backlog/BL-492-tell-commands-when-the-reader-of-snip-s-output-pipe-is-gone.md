@@ -1,0 +1,34 @@
+---
+id: BL-492
+title: Tell commands when the reader of snip's output pipe is gone, so snip search exits 1 as rg does
+priority: Normal
+assignee: Claude
+pipeline: direct
+depends-on: [BL-066]
+touches: [Hosts/Snip/Snip.Console/Program.cs, Hosts/Snip/Snip.Console.UnitTests, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Documentation/Planning/Decisions/ADR-0176-snip-search-applies-ripgrep-s-file-rules-itself-prints-each-file-whole-and-refuses-what-is-not-ported.md]
+requirement: none
+created: 2026-12-22
+completed:
+---
+# BL-492 — Tell commands when the reader of snip's output pipe is gone, so snip search exits 1 as rg does
+
+## Goal
+
+When the program reading `snip`'s standard output has gone, a write to it fails, so a command can stop and end with its upstream's exit code. `snip search x big.txt | head -1` exits 1, as rg 16.0.0 does.
+
+## Context
+
+ADR-0176 records the difference. Measured in BL-067 with four 300,000-line files, on Windows and on Linux alike, three times on Windows: `x big.txt`, `-j1 x dir`, `--sort path x dir` and `--json x big.txt` piped to `head -1` exit 1 in rg and 0 in snip; `x dir`, `-c x dir` and `--files dir`, on several threads, exit 0 in both. Snip.Console opens standard output with `Console.OpenStandardOutput`, whose stream drops the broken pipe error on every platform. `RipgrepRun` already ends quietly on an IOException. A FileStream over the standard output handle would report the error. The other commands then see that IOException too: measure what each upstream does, and at least let none of them print a stack trace.
+
+## Acceptance criteria
+
+- [ ] With the reader of its output gone, `snip search x big.txt` and `-j1 x dir` exit 1 with nothing on standard error, and `x dir` on several threads exits 0, as rg 16.0.0 does.
+- [ ] Every other ported command ends without an unhandled exception when the reader of its output has gone; a difference from its upstream's exit code is fixed or filed as a task.
+- [ ] ADR-0176's consequence about the pipe, and the KnownDifferences.txt line tagged BL-492, say what now happens or are removed.
+- [ ] Snip.Console meets the quality gates (Measure-CodeQuality.ps1).
+
+## Notes
+
+## Log
+
+- 2026-12-22: Created.
