@@ -9,7 +9,7 @@ touches: [Original/Fzf/Snip.Fzf.Actions.UnitTests/Coverage]
 model: sonnet
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-21
 ---
 # BL-377 — Check every fzf action has a handler in Snip.Fzf.Actions
 
@@ -23,14 +23,20 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Acceptance criteria
 
-- [ ] `ActionCoverageTests` fails when an action name in `FzfBindingChecks` has neither a registered handler nor an entry in the test's documented unsupported list, and passes on the current tree.
-- [ ] `dotnet build Snip.Fzf.Actions.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Actions.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Actions.UnitLibrary` passes every gate.
+- [x] `ActionCoverageTests` fails when an action name in `FzfBindingChecks` has neither a registered handler nor an entry in the test's documented unsupported list, and passes on the current tree.
+- [x] `dotnet build Snip.Fzf.Actions.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Actions.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Actions.UnitLibrary` passes every gate.
 
 ## Notes
 
 BCL survey: no I/O in this task; child processes only through `IFzfProcessRunner` (BL-357) and `FzfPlaceholderExpander` (BL-358) where an action runs a command.
 
+2026-12-21: every accepted name has a handler, so the unsupported list is empty (fzf 0.76.0 has no
+`--listen`-only action). The names are read by reflection from `FzfBindingChecks`, and `wait` counts as
+handled because a dispatcher with no handlers runs it. A probe name added to `FzfBindingChecks` made the
+test fail. No follow-up filed: `sigstop` (BL-428) is not a `--bind` name, so it is outside this check.
+
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: f3eb8ce6 0f01df1d.
+- 2026-12-21: Doing -> Done. ActionCoverageTests proves every --bind action name fzf 0.76.0 accepts has a handler; none is unsupported
