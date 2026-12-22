@@ -10,16 +10,17 @@ internal static class GoRegex
     /// <summary>Compiles a separator regular expression.</summary>
     /// <param name="pattern">The pattern.</param>
     /// <returns>The regular expression; its groups capture nothing, so a split never returns them.</returns>
-    /// <exception cref="MillerFormatException">The pattern does not parse; the message is Go's where Snip maps the error.</exception>
+    /// <exception cref="MillerFormatException">Go refuses the pattern, and the message is mlr's; or Go accepts it and .NET does not (<c>\p{Greek}</c>, <c>\Q</c>), and the message is .NET's after mlr's prefix.</exception>
     public static Regex Compile(string pattern)
     {
+        GoRegexSyntax.Check(pattern);
         try
         {
             return new Regex(pattern, RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant);
         }
         catch (RegexParseException exception)
         {
-            throw new MillerFormatException(ErrorPrefix + DescribeError(pattern, exception), exception);
+            throw new MillerFormatException(ErrorPrefix + exception.Message, exception);
         }
     }
 
@@ -70,13 +71,4 @@ internal static class GoRegex
             }
         }
     }
-    /// <summary>Gives Go's description of a pattern error, with the part of the pattern Go quotes.</summary>
-    private static string DescribeError(string pattern, RegexParseException exception) => exception.Error switch
-    {
-        RegexParseError.UnterminatedBracket => $"missing closing ]: `{pattern[pattern.LastIndexOf('[')..]}`",
-        RegexParseError.InsufficientClosingParentheses => $"missing closing ): `{pattern}`",
-        RegexParseError.InsufficientOpeningParentheses => $"unexpected ): `{pattern}`",
-        RegexParseError.QuantifierAfterNothing => $"missing argument to repetition operator: `{pattern[exception.Offset - 1]}`",
-        _ => exception.Message,
-    };
 }
