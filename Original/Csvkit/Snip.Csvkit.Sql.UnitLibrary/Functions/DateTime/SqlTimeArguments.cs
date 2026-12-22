@@ -1,0 +1,92 @@
+using Snip.Csvkit.Sql.Functions.Scalar;
+using Snip.Csvkit.Sql.Storage;
+
+namespace Snip.Csvkit.Sql.Functions.DateTime;
+
+/// <summary>
+/// Reads the arguments the date and time functions share (<c>lang_datefunc.html</c> sections 2 and 3): a time value, or
+/// none for <c>now</c>, then modifiers applied left to right. Anything NULL, unreadable or outside -4713-11-24 12:00 to
+/// the end of 9999 makes the result NULL. Text ends at a NUL character (observed, sqlite3 3.50.4).
+/// </summary>
+/// <param name="clock">The clock <c>now</c> reads, and the time zone that is local.</param>
+internal sealed class SqlTimeArguments(TimeProvider clock)
+{
+    private const string JulianDay = "julianday";
+
+    /// <summary>
+    /// Reads a time value and its modifiers. With no modifiers a day after the 28th, and always the date of a time written
+    /// alone, is read again from the instant, though the time stays as written: <c>datetime('2023-02-30 24:30')</c> is
+    /// <c>2023-03-03 24:30:00</c>, and <c>date('2023-02-31','subsec')</c> is <c>2023-02-31</c> (observed, sqlite3 3.50.4).
+    /// </summary>
+    /// <param name="arguments">The function's arguments.</param>
+    /// <param name="first">The index of the time value.</param>
+    /// <returns>The time, in the valid range, or null.</returns>
+    internal SqlTimeValue? Read(IReadOnlyList<SqlValue> arguments, int first)
+    {
+        if (arguments.Count <= first)
+        {
+            return Now();
+        }
+
+        if (SqlScalarArguments.AnyNull(arguments))
+        {
+            return null;
+        }
+
+        string[] modifiers = [.. arguments.Skip(first + 1).Select(argument => SqlAsciiCase.ToLower(TextOf(argument)))];
+        SqlTimeValue? value = ApplyAll(modifiers, arguments[first]);
+        return value is not null && SqlJulianDay.IsInRange(value.Instant) ? WithShownDate(value, modifiers.Length == 0) : null;
+    }
+
+    /// <summary>A value's text, up to its first NUL character.</summary>
+    internal static string TextOf(SqlValue value) => SqlScalarArguments.ToText(value).Split('\0')[0];
+
+    private static SqlTimeValue WithShownDate(SqlTimeValue value, bool isUnmodified)
+    {
+        bool isPastEveryFebruary = value.Written?.Day > 28;
+        return value.IsTimeAlone || (isUnmodified && isPastEveryFebruary) ? value.WithDateOfInstant() : value;
+    }
+
+    private SqlTimeValue? ApplyAll(string[] modifiers, SqlValue timeValue)
+    {
+        bool hasMeaning = modifiers.Length > 0 && SqlTimeNumber.IsMeaning(modifiers[0]);
+        SqlTimeValue? value = ReadTimeValue(timeValue, hasMeaning ? modifiers[0] : null);
+        foreach (string modifier in modifiers.Skip(hasMeaning ? 1 : 0))
+        {
+            value = value is null ? null : SqlTimeModifiers.Apply(value, modifier, clock);
+        }
+
+        return value;
+    }
+
+    /// <summary>The time value itself; a <paramref name="meaning"/> other than <c>auto</c> takes only a number.</summary>
+    private SqlTimeValue? ReadTimeValue(SqlValue argument, string? meaning)
+    {
+        double? number = ReadNumber(argument);
+        if (number.HasValue)
+        {
+            return SqlTimeNumber.At(number.Value, meaning ?? JulianDay);
+        }
+
+        return AcceptsText(meaning) ? ReadText(TextOf(argument)) : null;
+    }
+
+    private static double? ReadNumber(SqlValue argument) =>
+        SqlTimeNumber.Read(argument.IsNumeric ? argument : SqlValue.FromText(TextOf(argument)));
+
+    private static bool AcceptsText(string? meaning) => meaning is null or "auto";
+
+    private SqlTimeValue? ReadText(string text)
+    {
+        string name = SqlAsciiCase.ToLower(text);
+        if (SqlTimeModifiers.IsSubsecond(name))
+        {
+            return Now() with { ShowsMilliseconds = true };
+        }
+
+        return name == "now" ? Now() : SqlTimeText.ReadDate(text) ?? SqlTimeText.ReadTime(text);
+    }
+
+    private SqlTimeValue Now() =>
+        new(clock.GetUtcNow().ToUnixTimeMilliseconds() + SqlJulianDay.UnixEpoch) { Zone = SqlTimeZoneKnowledge.Utc };
+}

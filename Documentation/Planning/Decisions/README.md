@@ -180,3 +180,4 @@ as one line.
 | [0167](ADR-0167-csvkit-sql-printf-and-quote-read-a-real-s-digits-exactly.md) | Snip.Csvkit.Sql's printf() and quote() read a REAL's digits exactly | Accepted | 2026-12-18 |
 | [0168](ADR-0168-snip-data-answers-not-yet-ported-for-millers-unported-verbs-formats-and-flags.md) | snip data answers "not yet ported" for Miller's unported verbs, formats and flags | Accepted | 2026-12-18 |
 | [0169](ADR-0169-fzf-s-real-terminal-waits-for-input-with-select-and-reads-windows-keys-as-console-records.md) | fzf's real terminal waits for input with select and reads Windows keys as console records | Accepted | 2026-12-21 |
+| [0170](ADR-0170-csvkit-sql-date-functions-follow-the-observed-shell-and-are-null-where-local-time-is-undefined.md) | Snip.Csvkit.Sql's date functions follow the observed shell, and are NULL where local time is undefined | Accepted | 2026-12-21 |
