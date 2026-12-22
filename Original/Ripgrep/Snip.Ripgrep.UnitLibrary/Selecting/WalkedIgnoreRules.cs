@@ -6,7 +6,7 @@ namespace Snip.Ripgrep.Selecting;
 
 /// <summary>
 /// The ignore rules of each directory a walk goes into, and the reports of what is wrong with their files.
-/// The walk itself is given no ignore rules, because <c>-g</c> and <c>-t</c> can keep an entry they would skip (ADR-0174).
+/// The walk itself is given no ignore rules, because <c>-g</c> and <c>-t</c> can keep an entry they would skip (ADR-0175).
 /// </summary>
 internal sealed class WalkedIgnoreRules
 {

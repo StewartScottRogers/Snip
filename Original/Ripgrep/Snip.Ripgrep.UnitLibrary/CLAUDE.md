@@ -12,7 +12,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `Searching/`: reading files (`FileSearcher`, `LineCollector`) and printing what was found (`ResultWriter`).
 - `Assets/`: rg 16.0.0's own texts, captured from the pinned Windows binary. U+240D stands for a carriage return.
 
-## Rules (ADR-0174)
+## Rules (ADR-0175)
 
 - The shared walk gets no ignore rules, because `-g` and `-t` can keep what an ignore file skips. Leave `WalkOptions.Ignore` null.
 - An option whose part is missing is refused by name with exit 2, and `RipgrepAiHelp` says so. Never accept and ignore one.
