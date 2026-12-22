@@ -28,7 +28,7 @@ Found by BL-224, and not caused by it: on Windows `snip csv csvcut q*.csv` with 
 
 ## Notes
 
-- `touches` widened to a new file `PythonOpenError.cs`, so csvgrep, csvpy and in2csv can share the mapping (BL-491, BL-492), with its tests, the licence record in CLAUDE.md and ADR-0184. No task in Doing holds them.
+- `touches` widened to a new file `PythonOpenError.cs`, so csvgrep, csvpy and in2csv can share the mapping (BL-505, BL-506), with its tests, the licence record in CLAUDE.md and ADR-0184. No task in Doing holds them.
 - Measured with `_wopen` in `ucrtbase.dll`, which CPython calls: 123 gives errno 22, 32 gives 13. .NET's exceptions were measured on Windows and on Linux (WSL).
 - csvstack, csvjoin, csvsql and in2csv's text formats all open their inputs through `CsvkitInputFile`, so they are fixed here.
 

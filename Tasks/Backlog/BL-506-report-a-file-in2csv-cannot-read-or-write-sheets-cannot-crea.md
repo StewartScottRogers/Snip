@@ -1,5 +1,5 @@
 ---
-id: BL-492
+id: BL-506
 title: Report a file in2csv cannot read or --write-sheets cannot create as Python's OSError
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-492 — Report a file in2csv cannot read or --write-sheets cannot create as Python's OSError
+# BL-506 — Report a file in2csv cannot read or --write-sheets cannot create as Python's OSError
 
 ## Goal
 

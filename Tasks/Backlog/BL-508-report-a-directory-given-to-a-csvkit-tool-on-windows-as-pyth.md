@@ -1,5 +1,5 @@
 ---
-id: BL-494
+id: BL-508
 title: Report a directory given to a csvkit tool on Windows as Python's PermissionError
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-494 — Report a directory given to a csvkit tool on Windows as Python's PermissionError
+# BL-508 — Report a directory given to a csvkit tool on Windows as Python's PermissionError
 
 ## Goal
 
