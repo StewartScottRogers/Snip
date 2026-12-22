@@ -15,7 +15,7 @@ namespace Snip.Fzf.Session.Selection;
 /// </remarks>
 public sealed partial class FzfSelection
 {
-    private readonly FzfSelectionSettings settings;
+    private FzfSelectionSettings settings;
     private FzfRevision revision;
 
     /// <summary>Initializes a new instance of the <see cref="FzfSelection"/> class over an empty result list.</summary>

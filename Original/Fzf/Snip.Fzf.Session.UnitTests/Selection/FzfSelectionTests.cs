@@ -477,6 +477,23 @@ public sealed class FzfSelectionTests
     }
 
     [TestMethod]
+    public void ChangeMulti_ADifferentLimit_ClearsTheMarks_AndLimitsTheNextOnes()
+    {
+        FzfSelection selection = Over(new FzfSelectionSettings { Multi = int.MaxValue }, InputOrder);
+        selection.SelectAll();
+
+        selection.ChangeMulti(int.MaxValue);
+        Assert.IsGreaterThan(1, selection.MarkedCount);
+
+        selection.ChangeMulti(1);
+        Assert.AreEqual(0, selection.MarkedCount);
+        Assert.AreEqual(1, selection.Multi);
+
+        selection.SelectAll();
+        Assert.AreEqual(1, selection.MarkedCount);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => selection.ChangeMulti(-1));
+    }
+    [TestMethod]
     public void Members_NullArguments_Throw()
     {
         FzfSelection selection = new(Multi);
