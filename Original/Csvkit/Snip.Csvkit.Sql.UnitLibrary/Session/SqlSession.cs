@@ -1,0 +1,155 @@
+using System.Globalization;
+using Snip.Csvkit.Sql.Ast;
+using Snip.Csvkit.Sql.Ast.Expressions;
+using Snip.Csvkit.Sql.Ast.Statements;
+using Snip.Csvkit.Sql.Execution.Compound;
+using Snip.Csvkit.Sql.Execution.Grouping;
+using Snip.Csvkit.Sql.Execution.Select;
+using Snip.Csvkit.Sql.Execution.Statements;
+using Snip.Csvkit.Sql.Functions.Registry;
+using Snip.Csvkit.Sql.Storage;
+
+namespace Snip.Csvkit.Sql.Session;
+
+/// <summary>
+/// A connection to an in-memory SQLite database, what csvsql and sql2csv call in place of SQLAlchemy's
+/// <c>connection.exec_driver_sql</c>. It keeps transactions as CPython's <c>sqlite3</c> does by default (ADR-0171): an
+/// INSERT, UPDATE, DELETE or REPLACE opens one when none is open, and it stays open until <see cref="Commit"/>,
+/// <see cref="Rollback"/> or the SQL's own COMMIT or ROLLBACK.
+/// </summary>
+/// <param name="clock">Read once as each statement starts, for the time its <c>CURRENT_TIMESTAMP</c> and kin show.</param>
+public sealed class SqlSession(TimeProvider clock)
+{
+    private readonly TimeProvider clock = clock ?? throw new ArgumentNullException(nameof(clock));
+
+    /// <summary>The database: its tables by name, as an <see cref="ITableSource"/>.</summary>
+    public SqlCatalogue Catalogue { get; } = new();
+
+    /// <summary>Whether a transaction is open, whether a statement opened it or the SQL did.</summary>
+    public bool IsInTransaction => Catalogue.IsInTransaction;
+
+    /// <summary>Runs one statement, which may end with a semicolon. Text holding no statement does nothing.</summary>
+    /// <param name="sql">The statement's text; csvsql splits its --query on --sql-delimiter first.</param>
+    /// <returns>The statement's column names and rows, or the rows it affected.</returns>
+    /// <exception cref="SqlException">
+    /// SQLite's error, or CPython's for a second statement (<c>You can only execute one statement at a time.</c>) or a
+    /// parameter, which has no value here (<c>Incorrect number of bindings supplied. ...</c>).
+    /// </exception>
+    public SqlResult Execute(string sql)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+        SqlStatementText text = SqlStatementText.Parse(sql);
+        if (text.Statement is null)
+        {
+            return new SqlResult([], [], 0);
+        }
+
+        SqlBindings.Require(SqlBindings.CountNeeded(sql), 0);
+        if (text.BeginsTransaction)
+        {
+            BeginUnlessInTransaction();
+        }
+
+        return Run(text.Statement);
+    }
+
+    /// <summary>Creates a table from a list of columns.</summary>
+    /// <param name="table">The table's name.</param>
+    /// <param name="columns">The columns, at least one.</param>
+    /// <exception cref="SqlException">SQLite's error, such as <c>table t already exists</c>.</exception>
+    public void CreateTable(SqlQualifiedName table, IReadOnlyList<SqlColumnDefinition> columns)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(columns);
+        ArgumentOutOfRangeException.ThrowIfZero(columns.Count);
+        Run(new SqlCreateTableStatement(false, false, table, new SqlList<SqlColumnDefinition>(columns), [], null, false, false));
+    }
+
+    /// <summary>
+    /// Inserts rows as <c>executemany</c> runs one INSERT per row: a row that fails leaves the rows before it in the open
+    /// transaction. Each value is stored with its column's affinity, and every constraint is checked.
+    /// </summary>
+    /// <param name="table">The table's name.</param>
+    /// <param name="columns">The columns the values are for, at least one; <c>rowid</c> gives a row's rowid.</param>
+    /// <param name="rows">The rows, each with one value per name in <paramref name="columns"/>.</param>
+    /// <param name="orConflict">The algorithm of <c>INSERT OR ...</c>, or null for a plain INSERT.</param>
+    /// <returns>How many rows were written; <c>OR IGNORE</c> can skip some.</returns>
+    /// <exception cref="SqlException">SQLite's error, or CPython's when a row has another number of values.</exception>
+    public int InsertRows(SqlQualifiedName table, IReadOnlyList<string> columns, IEnumerable<IReadOnlyList<SqlValue>> rows, SqlConflictResolution? orConflict = null)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(columns);
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentOutOfRangeException.ThrowIfZero(columns.Count);
+        Catalogue.RequireTable(table);
+        BeginUnlessInTransaction();
+        string[] parameters = [.. Enumerable.Range(1, columns.Count).Select(number => string.Create(CultureInfo.InvariantCulture, $"?{number}"))];
+        SqlInsertStatement insert = InsertOf(table, columns, parameters, orConflict);
+        int written = 0;
+        foreach (IReadOnlyList<SqlValue> row in rows)
+        {
+            SqlBindings.Require(parameters.Length, row.Count);
+            written += NewStatementExecutor(parameters.Zip(row).ToDictionary(pair => pair.First, pair => pair.Second)).Execute(insert);
+        }
+
+        return written;
+    }
+
+    /// <summary>Commits the open transaction; does nothing when none is open, as <c>connection.commit()</c>.</summary>
+    public void Commit()
+    {
+        if (IsInTransaction)
+        {
+            Catalogue.Transaction.Commit();
+        }
+    }
+
+    /// <summary>Undoes the open transaction; does nothing when none is open, as <c>connection.rollback()</c>.</summary>
+    public void Rollback()
+    {
+        if (IsInTransaction)
+        {
+            Catalogue.Transaction.Rollback();
+        }
+    }
+
+    private static SqlInsertStatement InsertOf(SqlQualifiedName table, IReadOnlyList<string> columns, string[] parameters, SqlConflictResolution? orConflict)
+    {
+        SqlList<SqlExpression> values = new(parameters.Select(parameter => new SqlParameterExpression(parameter)));
+        SqlSelectStatement source = new([], new SqlValuesBody([values]), [], null, null);
+        return new SqlInsertStatement([], orConflict, table, null, new SqlList<string>(columns), source, [], []);
+    }
+
+    private void BeginUnlessInTransaction()
+    {
+        if (!IsInTransaction)
+        {
+            Catalogue.Transaction.Begin();
+        }
+    }
+
+    private SqlResult Run(SqlStatement statement)
+    {
+        SqlStatementExecutor executor = NewStatementExecutor(new Dictionary<string, SqlValue>());
+        if (statement is SqlSelectStatement select)
+        {
+            SqlSelectResult result = executor.Select.Execute(select);
+            return new SqlResult([.. result.Columns.Select(column => column.Name)], result.Rows, 0);
+        }
+
+        return new SqlResult([], [], executor.Execute(statement));
+    }
+
+    /// <summary>
+    /// The executor of one run of one statement: the only place the session reads the clock, so everything that reads
+    /// the environment's <see cref="SqlSelectEnvironment.StatementTime"/> sees one instant.
+    /// </summary>
+    private SqlStatementExecutor NewStatementExecutor(IReadOnlyDictionary<string, SqlValue> parameters) =>
+        new(Catalogue, new SqlSelectEnvironment(Catalogue, SqlFunctionRegistry.BuiltIn, clock.GetUtcNow())
+        {
+            Parameters = parameters,
+            Grouping = new SqlGroupingStage(),
+            Compounds = new SqlCompoundRunner(),
+            CommonTables = new SqlCommonTableBinder(),
+        });
+}
