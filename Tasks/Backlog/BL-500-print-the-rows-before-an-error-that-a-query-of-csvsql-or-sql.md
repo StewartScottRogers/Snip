@@ -1,5 +1,5 @@
 ---
-id: BL-498
+id: BL-500
 title: Print the rows before an error that a query of csvsql or sql2csv meets part-way
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-498 — Print the rows before an error that a query of csvsql or sql2csv meets part-way
+# BL-500 — Print the rows before an error that a query of csvsql or sql2csv meets part-way
 
 ## Goal
 
@@ -18,7 +18,7 @@ When a query fails part-way through its rows, csvsql and sql2csv have printed th
 
 ## Context
 
-Found by BL-333 (ADR-0180). csvkit iterates SQLAlchemy's result (`sql2csv.py` lines 86-91, `csvsql.py` lines 261-265), which steps SQLite one row at a time (SQLAlchemy 2.1.10 `engine/cursor.py`), so `select abs(x) from t`, with the smallest integer in row 3, prints two rows and then fails. The first row is stepped by `exec_driver_sql` itself, so a failure there prints nothing. The error a fetch raises names no statement: `_handle_dbapi_exception` is given None, so there is no `[SQL: ...]` line. `SqlSession.Execute` returns every row at once, so Snip prints none and shows the statement. Of several `--query` values only the last is printed, and csvkit steps the earlier ones to their first row only, so an error in a later row of one of those never shows; Snip reports it. Confirm which plans SQLite steps lazily (ORDER BY and GROUP BY read everything first) with the sqlite3 3.50.4 shell.
+Found by BL-333 (ADR-0181). csvkit iterates SQLAlchemy's result (`sql2csv.py` lines 86-91, `csvsql.py` lines 261-265), which steps SQLite one row at a time (SQLAlchemy 2.1.10 `engine/cursor.py`), so `select abs(x) from t`, with the smallest integer in row 3, prints two rows and then fails. The first row is stepped by `exec_driver_sql` itself, so a failure there prints nothing. The error a fetch raises names no statement: `_handle_dbapi_exception` is given None, so there is no `[SQL: ...]` line. `SqlSession.Execute` returns every row at once, so Snip prints none and shows the statement. Of several `--query` values only the last is printed, and csvkit steps the earlier ones to their first row only, so an error in a later row of one of those never shows; Snip reports it. Confirm which plans SQLite steps lazily (ORDER BY and GROUP BY read everything first) with the sqlite3 3.50.4 shell.
 
 ## Acceptance criteria
 

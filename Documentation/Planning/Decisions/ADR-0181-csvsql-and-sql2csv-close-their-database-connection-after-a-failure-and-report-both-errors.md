@@ -1,4 +1,4 @@
-# ADR-0180 — csvsql and sql2csv close their database connection after a failure and report both errors
+# ADR-0181 — csvsql and sql2csv close their database connection after a failure and report both errors
 
 - **Status:** Accepted
 - **Date:** 2026-12-22
@@ -21,7 +21,7 @@ has no error like the second.
 - **SQLAlchemy's errors carry their full class name**, `sqlalchemy.exc.OperationalError`, which `-v` shows and csvkit's
   handler otherwise shortens.
 - **A result is complete before it is printed.** The session returns every row at once, so an error part-way through a query
-  prints no rows, where csvkit has printed those before it. BL-498 changes this.
+  prints no rows, where csvkit has printed those before it. BL-500 changes this.
 
 ## Consequences
 
