@@ -1,0 +1,35 @@
+---
+id: BL-498
+title: Print the rows before an error that a query of csvsql or sql2csv meets part-way
+priority: Low
+assignee: Claude
+pipeline: port
+depends-on: [BL-333, BL-459]
+touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Session, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Session, Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary/Connections, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Connections]
+requirement: none
+created: 2026-12-22
+completed:
+---
+# BL-498 — Print the rows before an error that a query of csvsql or sql2csv meets part-way
+
+## Goal
+
+When a query fails part-way through its rows, csvsql and sql2csv have printed the header and the rows before the failure, as csvkit has.
+
+## Context
+
+Found by BL-333 (ADR-0180). csvkit iterates SQLAlchemy's result (`sql2csv.py` lines 86-91, `csvsql.py` lines 261-265), which steps SQLite one row at a time (SQLAlchemy 2.1.10 `engine/cursor.py`), so `select abs(x) from t`, with the smallest integer in row 3, prints two rows and then fails. The first row is stepped by `exec_driver_sql` itself, so a failure there prints nothing. The error a fetch raises names no statement: `_handle_dbapi_exception` is given None, so there is no `[SQL: ...]` line. `SqlSession.Execute` returns every row at once, so Snip prints none and shows the statement. Of several `--query` values only the last is printed, and csvkit steps the earlier ones to their first row only, so an error in a later row of one of those never shows; Snip reports it. Confirm which plans SQLite steps lazily (ORDER BY and GROUP BY read everything first) with the sqlite3 3.50.4 shell.
+
+## Acceptance criteria
+
+- [ ] Unit tests pin that a query failing in its third row prints the header and two rows, then the error with no `[SQL: ...]` line, exit 1, and that one failing in its first row prints nothing and shows the statement.
+- [ ] A unit test pins that a query with ORDER BY that fails in any row prints nothing.
+- [ ] Each library changed and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
+
+## Notes
+
+None.
+
+## Log
+
+- 2026-12-22: Created.
