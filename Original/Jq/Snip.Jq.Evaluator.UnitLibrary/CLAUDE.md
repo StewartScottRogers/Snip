@@ -36,7 +36,7 @@ catalogue builtins are registered in. Part of the jq port behind `snip json`.
   nothing (wrap lookups and label numbering in `JqDeferredGenerator`); give a single output as
   `YieldLast` so a pipe after it runs as a tail. A C# iterator goes in
   `JqEnumeratedOutputs` only when it runs no filter between outputs: a `?//` recovers from errors raised
-  downstream of its outputs (`JqGenerator.Recover`, ADR-0197), which an iterator cannot pass on. Non-tail
+  downstream of its outputs (`JqGenerator.Recover`, ADR-0199), which an iterator cannot pass on. Non-tail
   recursion (`(f) + 1`, `[f]`) still nests one driver per level on the thread's stack (about 1,000 levels).
 - `Modules/` (BL-215, ADR-0146): jq's linker. `JqModuleLinker` reads, parses and links `import`, `include`,
   data imports and `~/.jq` through `IJqModuleFiles` (the host's disk seam) and `JqModuleSettings` (search

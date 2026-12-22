@@ -34,7 +34,7 @@ jq is MIT (Documentation/Product/Upstreams/Jq.md): src/execute.c (DESTRUCTURE_AL
   `CLAUDE.md`, the jq differential tests and the ADR folder: an error raised downstream must travel back through
   every generator between it and the `?//`, so the driver and every node that ran a filter in a C# iterator changed.
   No task in Doing named those files.
-- Decision in ADR-0197: `JqGenerator.Recover(error, isDownstream)`, and `JqDriver.RecoverDownstream` for a consumer
+- Decision in ADR-0199: `JqGenerator.Recover(error, isDownstream)`, and `JqDriver.RecoverDownstream` for a consumer
   to pass an error to its source.
 - Measured beside it and matched: `foreach` and `reduce` take the state (null after an update with no output or a
   recovered error), and `|=` stops its update with a `break` that a `?//` catches.

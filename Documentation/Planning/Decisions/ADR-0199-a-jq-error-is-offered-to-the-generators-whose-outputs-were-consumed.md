@@ -1,4 +1,4 @@
-# ADR-0197: a jq error is offered to the generators whose outputs were consumed
+# ADR-0199: a jq error is offered to the generators whose outputs were consumed
 
 - Status: Accepted
 - Date: 2026-12-22
