@@ -33,3 +33,4 @@ Found by BL-380. Stop only processes the test itself started, by their IDs.
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: c2084087 fb970eba 889146ae.
