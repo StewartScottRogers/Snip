@@ -6,6 +6,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fzf.Finder.UnitLibrary\Snip.Fzf.Finder.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fzf.Process.UnitLibrary\Snip.Fzf.Process.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fzf.Source.UnitLibrary\Snip.Fzf.Source.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fzf.Terminal.UnitLibrary\Snip.Fzf.Terminal.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Fzf.Options.UnitLibrary\Snip.Fzf.Options.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Fzf.Algorithm.UnitLibrary\Snip.Fzf.Algorithm.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Fzf.Query.UnitLibrary\Snip.Fzf.Query.UnitLibrary.csproj" />

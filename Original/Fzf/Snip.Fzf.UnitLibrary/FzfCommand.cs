@@ -5,8 +5,8 @@ namespace Snip.Fzf;
 
 /// <summary>
 /// <c>snip fuzzy</c>: rank lines by fuzzy match against a query. Ported from fzf (https://github.com/junegunn/fzf).
-/// The headless mode, <c>-f</c>/<c>--filter</c>, <c>--man</c> and the shell integration scripts (<c>--bash</c>,
-/// <c>--zsh</c>, <c>--fish</c>, <c>--nushell</c>) run for real; the interactive finder answers as not yet ported.
+/// Without <c>-f</c>/<c>--filter</c> it is the interactive finder on the controlling terminal; with it, the headless mode. <c>--man</c>
+/// and the shell integration scripts (<c>--bash</c>, <c>--zsh</c>, <c>--fish</c>, <c>--nushell</c>) print fzf's texts.
 /// </summary>
 public sealed class FzfCommand : ISnipCommand
 {
@@ -15,20 +15,23 @@ public sealed class FzfCommand : ISnipCommand
 
     private readonly Func<string, string?> readEnvironmentVariable;
     private readonly Func<string, FzfDefaultOptionsFile> readDefaultOptionsFile;
+    private readonly FzfFinderMode finderMode;
 
-    /// <summary>Creates the command over the process's environment and the real disk.</summary>
+    /// <summary>Creates the command over the process's environment, terminal and the real disk.</summary>
     public FzfCommand()
-        : this(Environment.GetEnvironmentVariable, FzfDiskDefaultOptionsFile.Read)
+        : this(Environment.GetEnvironmentVariable, FzfDiskDefaultOptionsFile.Read, FzfFinderSystem.ForThisMachine())
     {
     }
 
-    /// <summary>Creates the command over the given environment and default options file reader.</summary>
+    /// <summary>Creates the command over the given environment, default options file reader and machine.</summary>
     /// <param name="readEnvironmentVariable">Reads <c>FZF_DEFAULT_OPTS</c> and <c>FZF_DEFAULT_OPTS_FILE</c>.</param>
     /// <param name="readDefaultOptionsFile">Reads the file <c>FZF_DEFAULT_OPTS_FILE</c> names.</param>
-    internal FzfCommand(Func<string, string?> readEnvironmentVariable, Func<string, FzfDefaultOptionsFile> readDefaultOptionsFile)
+    /// <param name="finderSystem">What the interactive finder uses of the machine.</param>
+    internal FzfCommand(Func<string, string?> readEnvironmentVariable, Func<string, FzfDefaultOptionsFile> readDefaultOptionsFile, FzfFinderSystem finderSystem)
     {
         this.readEnvironmentVariable = readEnvironmentVariable;
         this.readDefaultOptionsFile = readDefaultOptionsFile;
+        finderMode = new FzfFinderMode(finderSystem);
     }
 
     /// <inheritdoc/>
@@ -63,10 +66,10 @@ public sealed class FzfCommand : ISnipCommand
             return SnipExitCodes.Success;
         }
 
-        // ISnipCommand.Run is synchronous; the filter reads and writes only in-memory buffers, so waiting cannot deadlock.
+        // ISnipCommand.Run is synchronous; the filter awaits only memory buffers and the finder runs on the thread pool, so waiting cannot deadlock.
         return FzfFilterMode.Handles(options)
             ? FzfFilterMode.RunAsync(options, invocation).GetAwaiter().GetResult()
-            : NotYetPorted.Report(this, invocation);
+            : Task.Run(() => finderMode.RunAsync(options, invocation)).GetAwaiter().GetResult();
     }
 
     /// <summary>

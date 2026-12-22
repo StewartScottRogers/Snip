@@ -91,3 +91,16 @@ The board gets 46 tasks, BL-394 to BL-393; BL-383 makes `FzfCommand` run the fin
 BL-385 to BL-387 are the differential tests. Interactive behaviour is verified by unit tests against a scripted terminal and,
 on Linux, by differential tests against fzf on a pseudo-terminal; Windows and macOS rely on the unit tests
 and on the real terminals being thin. fzf's `--listen` is a stated difference.
+
+Settled by BL-383 (2026-12-22):
+
+- **`--listen`.** `snip fuzzy` without `-f` given `--listen` or `--listen-unsafe`, and no later `--no-listen`, exits 2 and
+  writes to standard error: `snip fuzzy does not support --listen or --listen-unsafe: snip never opens a network port`.
+  `--help` is fzf's text with one line added that says so.
+- **No terminal.** Measured on the pinned fzf: exit 2 with `inappropriate ioctl for device` on Linux (`setsid`, standard
+  input a file or `/dev/null`) and `The handle is invalid.` on Windows (a process without a console). `-1` or `-0` that
+  settles the outcome first needs no terminal. Snip gives the same. macOS was not run; it gets Linux's text.
+- **Which runs get the terminal.** Only those that read the process's own standard input, which the `snip` executable passes.
+  The .NET API and the MCP server pass a text, and so get the no-terminal answer even when their process has a terminal.
+- **`--tmux` and `--popup`.** Outside tmux fzf writes the same bytes with and without them, as snip does. Inside tmux or
+  Zellij fzf opens a popup; snip draws in the current terminal.

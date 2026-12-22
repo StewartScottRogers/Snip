@@ -21,7 +21,9 @@ public static class FzfTerminalFactory
         ? new WindowsTerminalDevice(new Kernel32Console(), TimeProvider.System)
         : new UnixTerminalDevice(new ShellStty(), () => new DevTty(), WindowSizeSignal.Watch);
 
-    private static Model.TerminalColourDepth ColourDepth() => OperatingSystem.IsWindows()
+    /// <summary>Finds how many colours the terminal shows, from the environment and, off Windows, <c>tput</c>, without opening it.</summary>
+    /// <returns>The colour depth.</returns>
+    public static Model.TerminalColourDepth ColourDepth() => OperatingSystem.IsWindows()
         ? TerminalColourSupport.OnWindows(Environment.GetEnvironmentVariable)
         : TerminalColourSupport.OnUnix(Environment.GetEnvironmentVariable, UnixCommand.TputColours);
 }

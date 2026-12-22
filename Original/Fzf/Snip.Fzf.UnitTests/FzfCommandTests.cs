@@ -8,8 +8,11 @@ public sealed class FzfCommandTests
 {
     private const string Candidates = "src/main.rs\nsrc/sub/lib.rs\ndocs/readme.md\ndata.json\nMain.go\n";
 
+    // None of these runs may take the terminal of whoever runs the tests.
+    private static FzfFinderSystem Machine => new ScriptedFinderSystem { HasTerminal = false }.ToSystem();
+
     private static (int ExitCode, string Output, string Error) Run(string input, params string[] arguments) =>
-        RunWith(new FzfCommand(_ => null, path => throw new AssertFailedException(path)), input, arguments);
+        RunWith(new FzfCommand(_ => null, path => throw new AssertFailedException(path), Machine), input, arguments);
 
     private static (int ExitCode, string Output, string Error) RunWith(FzfCommand command, string input, params string[] arguments)
     {
@@ -106,7 +109,7 @@ public sealed class FzfCommandTests
     public void Run_DefaultOptions_ComeFromTheEnvironmentAndFile()
     {
         Dictionary<string, string> environment = new() { ["FZF_DEFAULT_OPTS_FILE"] = "opts", ["FZF_DEFAULT_OPTS"] = "--no-sort" };
-        FzfCommand command = new(name => environment.GetValueOrDefault(name), _ => new FzfDefaultOptionsFile("--tac\n", null));
+        FzfCommand command = new(name => environment.GetValueOrDefault(name), _ => new FzfDefaultOptionsFile("--tac\n", null), Machine);
 
         (int exitCode, string output, _) = RunWith(command, Candidates, "-f", "rs");
 
@@ -117,7 +120,7 @@ public sealed class FzfCommandTests
     [TestMethod]
     public void Run_DefaultOptionsError_IsPrefixed()
     {
-        FzfCommand command = new(name => name == "FZF_DEFAULT_OPTS" ? "--nope" : null, _ => throw new AssertFailedException());
+        FzfCommand command = new(name => name == "FZF_DEFAULT_OPTS" ? "--nope" : null, _ => throw new AssertFailedException(), Machine);
 
         (int exitCode, _, string error) = RunWith(command, Candidates, "-f", "rs");
 
@@ -216,7 +219,7 @@ public sealed class FzfCommandTests
     [TestMethod]
     public void Run_ShellOptionInDefaultOptions_PrintsTheScript()
     {
-        FzfCommand command = new(name => name == "FZF_DEFAULT_OPTS" ? "--zsh" : null, path => throw new AssertFailedException(path));
+        FzfCommand command = new(name => name == "FZF_DEFAULT_OPTS" ? "--zsh" : null, path => throw new AssertFailedException(path), Machine);
 
         (int exitCode, string output, _) = RunWith(command, Candidates, "--fish");
 
@@ -242,13 +245,27 @@ public sealed class FzfCommandTests
     [TestMethod]
     [DataRow("--with-nth={1}x")]
     [DataRow]
-    public void Run_InteractiveFinder_ReportsNotYetPorted(params string[] arguments)
+    public void Run_WithoutFilter_RunsTheInteractiveFinder(params string[] arguments)
     {
         (int exitCode, string output, string error) = Run(Candidates, arguments);
 
+        // Here it has no terminal, which is as far as fzf gets too; FzfFinderModeTests give it one.
         Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
         Assert.AreEqual(string.Empty, output);
-        StringAssert.Contains(error, "not yet ported from fzf");
+        Assert.AreEqual("inappropriate ioctl for device\n", error);
+    }
+
+    [TestMethod]
+    public void Help_NamesListenAsUnsupported()
+    {
+        (_, string help, _) = Run(string.Empty, "--help");
+        string aiHelp = new FzfCommand().AiHelp;
+
+        StringAssert.Contains(help, "(snip supports no form of --listen: it never opens a network port)\n");
+        StringAssert.Contains(help, "fzf is an interactive filter program");
+        StringAssert.Contains(aiHelp, "Without `-f` it is fzf's interactive finder");
+        StringAssert.Contains(aiHelp, "Not supported: `--listen` and `--listen-unsafe` exit 2");
+        Assert.IsFalse(aiHelp.Contains("not yet ported", StringComparison.Ordinal));
     }
 
     [TestMethod]
