@@ -126,7 +126,7 @@ public sealed class FzfFinderTests
     [TestMethod]
     public async Task RunAsync_AResize_RedrawsOnTheNewSize()
     {
-        FinderRun run = FinderRun.Of(Files, "--bind=resize:put(r)");
+        FinderRun run = FinderRun.Of(Files, "--disabled", "--bind=resize:put(r)");
         await run.SeesAsync("4/4");
 
         run.Terminal.Resize(new TerminalSize(20, 5));
