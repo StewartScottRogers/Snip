@@ -54,4 +54,6 @@ journal, so it writes a whole new file. A session does not hold everything a fil
 - A file's owner, hard links, alternate streams and creation time are not carried over. After a power failure on Linux or
   macOS the directory may still name the old file, which is whole.
 - A rewrite leaves no free pages, as VACUUM does.
-- Saving a database with a view is refused even when nothing changed, so a caller saves only what it has changed.
+- Saving a database with a trigger is refused even when nothing changed, so a caller saves only what it has changed.
+- Since BL-459 (ADR-0182) a view the session holds is written back with its exact text. Only one it could not load is
+  refused.

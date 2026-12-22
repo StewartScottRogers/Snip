@@ -6,7 +6,7 @@ namespace Snip.Csvkit.Sqlite.Connections;
 
 /// <summary>
 /// What a session would put in a database file at one moment, to tell whether it is still the same. It holds exactly what
-/// the writer takes from a session: the <c>main</c> schema's tables and indexes in order, their SQL text, and every row's
+/// the writer takes from a session: the <c>main</c> schema's tables, indexes and views in order, their SQL text, and every row's
 /// rowid and values. Everything else in the file follows from those.
 /// </summary>
 /// <remarks>

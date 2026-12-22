@@ -30,4 +30,6 @@ whole, so damage it passed over would be lost or written on. The Sql library is 
 
 - A database with a STRICT, WITHOUT ROWID, virtual or generated-column table cannot be read until the Sql library runs it
   (BL-418), and one row that breaks a CHECK keeps its file from being read.
-- A query on a view fails with `no such table`. The writer (BL-325) must refuse or keep what `NotLoaded` lists.
+- The writer (BL-325) must refuse or keep what `NotLoaded` lists.
+- Since BL-459 (ADR-0182) views are loaded too; `NotLoaded` keeps those the session cannot hold, and a query on one fails
+  with `no such table`.

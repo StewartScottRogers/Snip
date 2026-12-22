@@ -26,7 +26,8 @@ transaction open, and `NotLoaded`. Every error is a `SqlException`; a failed rea
 | `SqliteSessionLoader` | makes the tables, fills them, makes the indexes, restores `sqlite_sequence`, commits |
 
 - Index b-trees are not read: the session builds an index's keys from its table's rows.
-- `NotLoaded` lists views, triggers and the `sqlite_stat` tables, which a session has no place for. **A writer must not
+- `NotLoaded` lists triggers, the `sqlite_stat` tables and each view whose text the session cannot run or could not give
+  back exactly (ADR-0182). No view's SELECT runs on loading. **A writer must not
   drop them silently**. The session keeps none of the header's settings.
 - Rowids are kept: `InsertRows` is given the first of `rowid`, `oid`, `_rowid_` that is no column's name, listed first so
   that it wins over the NULL an INTEGER PRIMARY KEY column is stored as (2.3).
@@ -83,7 +84,7 @@ tell what a save would lose. `ISqliteFileStore` is the file seam, `DiskSqliteFil
 - An index entry is on a leaf or an interior page, never both. A table's interior keys repeat the largest rowid to their left.
 - Page 1 has 100 bytes less, so the schema table's root may be an interior page with one child and no keys, as SQLite's is.
 - After a change here, check files against the sqlite3 3.50.4 shell's `PRAGMA integrity_check`: the reader skips index b-trees.
-- Not kept: auto-vacuum (BL-474). Refused: views, triggers, `sqlite_stat` tables (BL-473).
+- Not kept: auto-vacuum (BL-474). Refused: triggers, `sqlite_stat` tables (BL-473), views in `NotLoaded`.
 
 ## Connections/ (ADR-0179)
 
