@@ -61,6 +61,15 @@ internal sealed class MillerNumberFormat
             : new(kind, userFormat[..(percentAt + 1)] + specifier + rest);
     }
 
+    /// <summary>Says why <see cref="TryCreate"/> refuses a format, in the line Miller prints for it.</summary>
+    /// <param name="userFormat">A format with no <c>%</c> or more than one.</param>
+    /// <returns>The line, without its line feed.</returns>
+    public static string DescribeUnhandled(string userFormat)
+    {
+        string reason = userFormat.Contains('%', StringComparison.Ordinal) ? "needs no \"%\" after the first" : "no leading \"%\"";
+        return $"mlr: unhandled format string \"{userFormat}\": {reason}";
+    }
+
     /// <summary>Formats an int or a float; the result is typed as Miller infers it from the formatted text.</summary>
     /// <param name="number">An int or a float.</param>
     /// <returns>The formatted value.</returns>

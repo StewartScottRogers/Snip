@@ -32,8 +32,9 @@ Miller is BSD-2-Clause, so its source may be translated.
 - `string` of a map or array writes Miller's multi-line JSON (`MillerValueText`).
 - `bytes`, and `string` of a bytes value, wait for a bytes value kind in `Snip.Miller.Records`
   (filed as its own tasks). When a format has no `%` or more than one, `fmtnum` gives `(error)` as
-  Miller does, but Miller also prints `mlr: unhandled format string ...` to stdout; that line
-  needs an output seam in the function context, filed as its own task.
+  Miller does, and prints `mlr: unhandled format string ...` to stdout for each number, on every
+  call, through `MillerFunctionContext.StandardOutput` (BL-250). The line goes out at once, ahead
+  of the records and `print` text still held.
 
 ## Consequences
 

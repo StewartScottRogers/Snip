@@ -57,6 +57,19 @@ public sealed class MillerFunctionContextTests
     }
 
     [TestMethod]
+    public void StandardOutput_Set_ReadsBack()
+    {
+        MillerFunctionContext context = CreateContext();
+        using StringWriter output = new();
+
+        Assert.AreSame(TextWriter.Null, context.StandardOutput);
+        context.StandardOutput = output;
+
+        Assert.AreSame(output, context.StandardOutput);
+        Assert.ThrowsExactly<ArgumentNullException>(() => context.StandardOutput = null!);
+    }
+
+    [TestMethod]
     public void Seams_ThroughFakes_AnswerWithoutTheRealSystem()
     {
         MillerFunctionContext context = CreateContext();

@@ -14,7 +14,7 @@ internal sealed class MillerOutput(TextWriter output, TextWriter error) : IDslTe
     /// <summary>Gets the text held for standard output: records and print text, in order.</summary>
     public StringWriter Held { get; } = new();
 
-    /// <summary>Gets standard output itself, for what Miller writes at once (passed comments, <c>put -v</c>).</summary>
+    /// <summary>Gets standard output itself, for what Miller writes at once (passed comments, <c>put -v</c>, <c>fmtnum</c>'s complaint about a format).</summary>
     public TextWriter Direct => output;
 
     /// <summary>Gets standard error.</summary>

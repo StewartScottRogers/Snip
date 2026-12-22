@@ -2,7 +2,8 @@ namespace Snip.Miller.Dsl.Functions;
 
 /// <summary>
 /// Everything outside the values that a Miller built-in function reads: the clock, time zones, the
-/// <c>TZ</c> environment value, the system and the file system. The host injects each seam.
+/// <c>TZ</c> environment value, the system and the file system; and the standard output <c>fmtnum</c> writes its
+/// complaint to. The host injects each seam.
 /// </summary>
 /// <param name="timeProvider">The clock <c>systime</c>, <c>sysntime</c>, <c>systimeint</c> and <c>uptime</c> read.</param>
 /// <param name="timeZones">Finds a time zone by its <c>TZ</c> name for the local-time functions.</param>
@@ -46,5 +47,16 @@ public sealed class MillerFunctionContext(TimeProvider timeProvider, IMillerTime
         set => this.randomSource = value ?? throw new ArgumentNullException(nameof(value));
     }
 
+    /// <summary>
+    /// Gets or sets the program's standard output, for the text Miller prints there from inside a function, at once
+    /// and ahead of the records and <c>print</c> text still held. It drops the text until the host sets it.
+    /// </summary>
+    public TextWriter StandardOutput
+    {
+        get => this.standardOutput;
+        set => this.standardOutput = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
     private IMillerRandomSource randomSource = new MillerRandomSource(new Random());
+    private TextWriter standardOutput = TextWriter.Null;
 }

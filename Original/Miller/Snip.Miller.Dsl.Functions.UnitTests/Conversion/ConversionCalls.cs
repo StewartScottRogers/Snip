@@ -22,10 +22,19 @@ internal static class ConversionCalls
     /// <param name="name">The function name.</param>
     /// <param name="arguments">The arguments.</param>
     /// <returns>The result as <see cref="Describe"/> writes it.</returns>
-    public static string Call(string name, params MillerValue[] arguments)
+    public static string Call(string name, params MillerValue[] arguments) => CallWritingTo(TextWriter.Null, name, arguments);
+
+    /// <summary>Calls <paramref name="name"/> with <paramref name="arguments"/> and a standard output.</summary>
+    /// <param name="standardOutput">The program's standard output.</param>
+    /// <param name="name">The function name.</param>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The result as <see cref="Describe"/> writes it.</returns>
+    public static string CallWritingTo(TextWriter standardOutput, string name, params MillerValue[] arguments)
     {
+        MillerFunctionContext context = MillerFunctionContextTests.CreateContext();
+        context.StandardOutput = standardOutput;
         MillerFunctionResolution resolution = Registry.Resolve(name, arguments.Length);
-        return Describe(resolution.Implementation!(new MillerFunctionCall(name, arguments, MillerFunctionContextTests.CreateContext())));
+        return Describe(resolution.Implementation!(new MillerFunctionCall(name, arguments, context)));
     }
 
     /// <summary>Writes a value as Miller's <c>typeof</c>, a space, and the text <c>print</c> shows.</summary>

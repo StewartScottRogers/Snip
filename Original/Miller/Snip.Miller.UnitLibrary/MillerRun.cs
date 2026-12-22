@@ -65,7 +65,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation)
         }
 
         MillerFunctionRegistry functions = MillerFunctionRegistrars.CreateRegistry();
-        MillerFunctionContext context = MillerDslSeams.FunctionContext(system, options);
+        MillerFunctionContext context = MillerDslSeams.FunctionContext(system, options, this.output);
         MillerVerbSeams seams = new(
             options,
             system.Files.ReadText,
