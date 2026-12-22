@@ -201,4 +201,4 @@ as one line.
 | [0189](ADR-0189-the-csvkit-and-duff-differential-tests-run-in-a-linux-container.md) | The csvkit and duff differential tests run in a Linux container | Accepted | 2026-12-22 |
 | [0191](ADR-0191-snip-standardstreams-has-a-standard-output-stream-that-reports-a-gone-reader.md) | Snip.StandardStreams has a standard output stream that reports a gone reader | Accepted | 2026-12-22 |
 | [0190](ADR-0190-snip-view-colours-through-a-line-of-segments-and-leaves-unlicensed-syntaxes-plain.md) | snip view colours through a line of segments and leaves unlicensed syntaxes plain | Accepted | 2026-12-22 |
-| [0190](ADR-0190-the-csvkit-and-duff-differential-tests-run-in-a-linux-container.md) | The csvkit and duff differential tests run in a Linux container | Accepted | 2026-12-22 |
+| [0195](ADR-0195-the-csvkit-and-duff-differential-tests-run-in-a-linux-container.md) | The csvkit and duff differential tests run in a Linux container | Accepted | 2026-12-22 |
