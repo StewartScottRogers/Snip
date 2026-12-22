@@ -32,3 +32,4 @@ BCL survey: `System.IO.Stream`, `System.IO.Pipelines` is not needed, `System.Thr
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 92dff9ae 6c290f6d.
