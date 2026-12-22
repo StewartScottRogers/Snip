@@ -154,6 +154,29 @@ public sealed class FileTypeTableTests
     }
 
     [TestMethod]
+    public void Build_101NestedGroups_ThrowsRgsNestedTooDeeplyText()
+    {
+        string glob = NestedGroups(101);
+        FileTypeTable table = new();
+        table.Add("foo:" + glob);
+        table.Select("foo");
+
+        FileTypeException error = Assert.ThrowsExactly<FileTypeException>(() => table.Build());
+
+        Assert.AreEqual($"error parsing glob '{glob}': alternate groups nested too deeply", error.Message);
+    }
+
+    [TestMethod]
+    public void Build_100NestedGroups_IsAccepted()
+    {
+        FileTypeTable table = new();
+        table.Add("foo:" + NestedGroups(100));
+        table.Select("foo");
+
+        Assert.AreEqual(FileTypeVerdict.Selected, table.Build().Judge("n", isDirectory: false));
+    }
+
+    [TestMethod]
     public void Build_UnselectedTypeWithBadGlob_DoesNotFail()
     {
         FileTypeTable table = new();
@@ -168,4 +191,6 @@ public sealed class FileTypeTableTests
         Assert.ThrowsExactly<ArgumentNullException>(() => new FileTypeTable().Add(null!));
         Assert.ThrowsExactly<ArgumentNullException>(() => new FileTypeTable().Select(null!));
     }
+
+    private static string NestedGroups(int depth) => new string('{', depth) + "n" + new string('}', depth);
 }

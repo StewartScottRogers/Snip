@@ -42,6 +42,15 @@ public sealed class PreprocessedInputOpenerTests
     [DataRow("!b.foo,*.foo", "b.foo", true)]
     [DataRow("/top.foo", "./top.foo", true)]
     [DataRow("/top.foo", "sub/top.foo", false)]
+    [DataRow("/", "a.txt", true)]
+    [DataRow("!", "a.txt", true)]
+    [DataRow("", "a.txt", true)]
+    [DataRow("!/", "a.txt", true)]
+    [DataRow("//", "a.txt", false)]
+    [DataRow("/,!*.foo", "a.txt", true)]
+    [DataRow("!/,*.foo", "a.txt", false)]
+    [DataRow("sub[/]a.txt", "sub/a.txt", false)]
+    [DataRow("sub[!x]a.txt", "sub/a.txt", false)]
     public void Open_PreprocessorGlobs_DecideWhichFilesThePreprocessorRunsOn(string globs, string path, bool preprocessed)
     {
         FakeChildProcessStarter starter = new();
