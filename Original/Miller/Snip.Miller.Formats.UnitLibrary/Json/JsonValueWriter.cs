@@ -46,7 +46,10 @@ internal sealed class JsonValueWriter
             : character.ToString();
     }
 
-    private static bool IsCollection(MillerValue value) => value.Kind is MillerValueKind.Map or MillerValueKind.Array;
+    /// <summary>Gets whether a value is a map or an array.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns><see langword="true"/> for a map or an array.</returns>
+    internal static bool IsCollection(MillerValue value) => value.Kind is MillerValueKind.Map or MillerValueKind.Array;
 
     private static string FormattedNumber(MillerValue value) => value.Kind == MillerValueKind.Int
         ? MillerNumberFormatter.FormatInt(value.IntValue)
@@ -68,7 +71,12 @@ internal sealed class JsonValueWriter
         output.Write(brackets[1]);
     }
 
-    private void WriteValue(MillerValue value, bool stacked, int depth, TextWriter output)
+    /// <summary>Writes any value as JSON, without a line feed after it.</summary>
+    /// <param name="value">The value.</param>
+    /// <param name="stacked">Whether a map, or an array that holds a map or an array, spans lines.</param>
+    /// <param name="depth">How many maps and arrays hold the value, which sets the indentation.</param>
+    /// <param name="output">Where the text goes.</param>
+    internal void WriteValue(MillerValue value, bool stacked, int depth, TextWriter output)
     {
         switch (value.Kind)
         {

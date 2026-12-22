@@ -1,4 +1,5 @@
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Json;
 using Snip.Miller.Formats.Pprint;
 using Snip.Miller.Records;
 
@@ -52,7 +53,7 @@ public sealed class MarkdownRecordWriter : IRecordWriter
         }
     }
 
-    private static string Escape(MillerValue value) => value.OutputText.Replace("|", "\\|", StringComparison.Ordinal);
+    private static string Escape(MillerValue value) => FieldValueText.Of(value).Replace("|", "\\|", StringComparison.Ordinal);
 
     private void WriteStreaming(MillerMap record, TextWriter output)
     {

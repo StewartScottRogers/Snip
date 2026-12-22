@@ -1,4 +1,5 @@
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Json;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Dkvp;
@@ -23,7 +24,7 @@ public sealed class DkvpRecordWriter : IRecordWriter
             output.Write(separator);
             output.Write(field.Key);
             output.Write(this.separators.Pair);
-            output.Write(field.Value.OutputText);
+            output.Write(FieldValueText.Of(field.Value));
             separator = this.separators.Field;
         }
 

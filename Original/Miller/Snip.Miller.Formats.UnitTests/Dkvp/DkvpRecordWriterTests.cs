@@ -68,4 +68,10 @@ public sealed class DkvpRecordWriterTests
 
         Assert.ThrowsExactly<ArgumentNullException>(() => writer.WriteRecord(new MillerMap(), null!));
     }
+
+    [TestMethod]
+    public void WriteRecord_MapAndArrayFields_WritesMultiLineJson() =>
+        Assert.AreEqual(
+            "a=1,m={\n  \"p|q\": \"│\",\n  \"y\": [\n    1,\n    {\n      \"z\": 31\n    }\n  ]\n},r=[1, \"b,c\"],e={},f=[]\n",
+            CollectionFields.Write(new DkvpRecordWriter(new RecordWriterOptions())));
 }

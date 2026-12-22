@@ -1,4 +1,5 @@
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Json;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Xtab;
@@ -36,7 +37,7 @@ public sealed class XtabRecordWriter : IRecordWriter
         foreach (KeyValuePair<string, MillerValue> field in record)
         {
             nameWidth = Math.Max(nameWidth, DisplayWidth.Of(field.Key));
-            valueWidth = Math.Max(valueWidth, this.rightAlignValues ? DisplayWidth.Of(field.Value.OutputText) : 0);
+            valueWidth = Math.Max(valueWidth, this.rightAlignValues ? DisplayWidth.Of(FieldValueText.Of(field.Value)) : 0);
         }
 
         if (this.wroteRecord)
@@ -47,7 +48,7 @@ public sealed class XtabRecordWriter : IRecordWriter
         this.wroteRecord = true;
         foreach (KeyValuePair<string, MillerValue> field in record)
         {
-            this.WriteField(field.Key, field.Value.OutputText, nameWidth, valueWidth, output);
+            this.WriteField(field.Key, FieldValueText.Of(field.Value), nameWidth, valueWidth, output);
         }
     }
 
