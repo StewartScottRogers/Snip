@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-378, BL-368, BL-374, BL-358, BL-454]
-touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Preview, Original/Fzf/Snip.Fzf.Finder.UnitTests/Preview, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderLoop.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderPart.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderStart.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/FzfFinderPartTests.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/ObservedTerminal.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/RecordingPart.cs]
+touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Preview, Original/Fzf/Snip.Fzf.Finder.UnitTests/Preview, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderLoop.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderPart.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderStart.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/FzfFinderPartTests.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/ObservedTerminal.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop/RecordingPart.cs, Original/Fzf/Snip.Fzf.Render.UnitLibrary/Preview/FzfPreviewIndexControl.cs, Original/Fzf/Snip.Fzf.Render.UnitTests/Preview/FzfPreviewIndexControlTests.cs]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-22
 ---
 # BL-380 — Run fzf's preview commands in Snip.Fzf.Finder: cancel, debounce, scroll state and redraw
 
@@ -22,8 +22,8 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Acceptance criteria
 
-- [ ] Tests in `Snip.Fzf.Finder.UnitTests/Preview` with `ScriptedProcessRunner` and a manual clock pin: one run per settled cursor position, the previous run cancelled on movement, scroll actions changing the drawn offset, `toggle-preview`, `change-preview`, standard error handling, the environment and expanded command, and a frame of the preview window equal to the one measured on the pinned fzf through `AnsiScreen`.
-- [ ] `dotnet build Snip.Fzf.Finder.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Finder.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Finder.UnitLibrary` passes every gate.
+- [x] Tests in `Snip.Fzf.Finder.UnitTests/Preview` with `ScriptedProcessRunner` and a manual clock pin: one run per settled cursor position, the previous run cancelled on movement, scroll actions changing the drawn offset, `toggle-preview`, `change-preview`, standard error handling, the environment and expanded command, and a frame of the preview window equal to the one measured on the pinned fzf through `AnsiScreen`.
+- [x] `dotnet build Snip.Fzf.Finder.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Finder.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Finder.UnitLibrary` passes every gate.
 
 ## Notes
 
@@ -34,9 +34,14 @@ BCL survey: `System.Threading.Channels` for the one event queue (key, resize, it
 
 `touches` widened to the loop's part contract (`FzfFinderPart.StopAsync`, called however the finder ends, and `Show`, called before `start` is raised) and its tests: fzf lays the preview out before the `start` actions run, and `EndAsync` is skipped when the finder throws, which would leave a preview running. No task in Doing held those files.
 
+`touches` widened to `FzfPreviewIndexControl` in Snip.Fzf.Render, new files: it splits a preview line at `ESC D` and works on columns as the painter does. No task in Doing held them.
+
+fzf 0.76.0 keeps no cache of previews: going back to an item runs its command again.
+
 From BL-374: implement `IFzfPreviewScreen` and `IFzfPreviewCommands`, make one `FzfPreviewWindow`, and set its `Text.LineCount`, `Text.Offset` and `Text.IsScrollable` as text arrives and is drawn. The Commands and Preview section of the Actions CLAUDE.md has the measured rules.
 
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: 1487074a 62a432c8.
+- 2026-12-22: Doing -> Done. The finder runs, cancels, scrolls and draws the preview; gates pass; follow-ups BL-491 and BL-492.
