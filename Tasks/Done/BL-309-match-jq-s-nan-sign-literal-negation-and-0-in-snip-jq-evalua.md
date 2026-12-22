@@ -29,7 +29,7 @@ Found by BL-217 (ADR-0149) while measuring the math builtins against the pinned 
 
 - Measured the same on jq-1.8.2 for Windows and Linux: a zero literal negates to an unsigned zero that keeps its digits
   (`-0.00` is `0.00`), a computed zero to `-0`, and `-1e-1000` keeps its sign. `0 * -1` still gives `-0`.
-- BL-395's differential command line gives jq's bytes through `snip json`. A `nan` read from JSON text is still negative: BL-442.
+- BL-395's differential command line gives jq's bytes through `snip json`. A `nan` read from JSON text is still negative: BL-449.
 
 ## Log
 

@@ -1,5 +1,5 @@
 ---
-id: BL-442
+id: BL-449
 title: Read a JSON nan as jq's positive nan in Snip.Jq.Json
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-442 — Read a JSON nan as jq's positive nan in Snip.Jq.Json
+# BL-449 — Read a JSON nan as jq's positive nan in Snip.Jq.Json
 
 ## Goal
 
