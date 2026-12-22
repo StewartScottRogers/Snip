@@ -30,3 +30,4 @@ Follow-up from BL-181, which ported the CSV reader as a hand translation of Go's
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: a2933e41 960668a0.
