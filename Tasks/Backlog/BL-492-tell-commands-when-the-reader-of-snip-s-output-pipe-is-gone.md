@@ -36,3 +36,4 @@ BL-496's lane has this built and measured on a local branch. `snip search` on se
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: f4ed41fc cfbc5e1a bdde1806 12a3fad7.
 - 2026-12-22: Doing -> Blocked. needs RipgrepRun.cs, which BL-486 holds; clears when BL-486 is done, and the same lane then finishes it
+- 2026-12-22: Blocked -> Backlog. Unblocked: BL-486 now Done
