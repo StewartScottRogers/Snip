@@ -24,6 +24,9 @@ internal sealed class ByteSet
     /// <summary>Adds every byte from <paramref name="first"/> to <paramref name="last"/>, both included.</summary>
     public void AddRange(byte first, byte last) => _contains.AsSpan(first, last - first + 1).Fill(true);
 
+    /// <summary>Takes <paramref name="value"/> out of the set.</summary>
+    public void Remove(byte value) => _contains[value] = false;
+
     /// <summary>Adds the other case of every ASCII letter in the set.</summary>
     public void AddOtherAsciiCase()
     {

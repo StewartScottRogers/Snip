@@ -8,7 +8,8 @@ namespace Snip.Globset;
 /// <item><c>?</c> matches one byte of the path's UTF-8 form, and <c>*</c> any number of them.</item>
 /// <item><c>**/</c> at the start, or after a <c>/</c>, matches any number of whole directories, none included.</item>
 /// <item><c>/**</c> at the end matches everything below the directory; <c>**</c> alone matches every path.</item>
-/// <item><c>[ab]</c>, <c>[a-z]</c>, <c>[!a]</c> and <c>[^a]</c> match one byte in, or not in, the class.</item>
+/// <item><c>[ab]</c>, <c>[a-z]</c>, <c>[!a]</c> and <c>[^a]</c> match one byte in, or not in, the class. A range
+/// may be continued, and then ends at its last character: <c>[a-c-z]</c> is <c>[a-z]</c>.</item>
 /// <item><c>{a,b}</c> matches any of its alternates, which are globs and may nest.</item>
 /// <item><c>\</c> makes the next character literal (<see cref="GlobOptions.BackslashEscapes"/>).</item>
 /// </list>

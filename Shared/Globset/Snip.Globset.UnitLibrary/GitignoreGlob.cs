@@ -6,6 +6,7 @@ namespace Snip.Globset;
 /// <item>A trailing <c>/</c> restricts it to directories.</item>
 /// <item>A <c>/</c> anywhere else, a leading one included, anchors it to the ignore file's directory; without one it matches at any depth.</item>
 /// <item><c>*</c> and <c>?</c> never match <c>/</c>.</item>
+/// <item>A <c>[...]</c> class matches <c>/</c> only under <see cref="GlobRules.BeforeRipgrep16"/>.</item>
 /// <item>A <c>[</c> that no <c>]</c> closes matches itself.</item>
 /// </list>
 /// The ignore-file reader removes the line's other syntax first: blank lines (an empty pattern here matches every
@@ -27,6 +28,12 @@ public sealed class GitignoreGlob
     /// <summary>The pattern as it was given to <see cref="Parse"/>.</summary>
     public string Pattern { get; }
 
+    /// <summary>
+    /// Whether the pattern is empty but for a leading slash. ripgrep 16.0.0 adds no rule for such a <c>-g</c> glob, so
+    /// <c>-g /</c> alone lists every file, while 15.1.0 added one for <c>/</c> that matched nothing.
+    /// </summary>
+    public bool IsBlank => Pattern is "" or "/";
+
     /// <summary>Whether the pattern matches only from the ignore file's directory, rather than at any depth.</summary>
     public bool IsAnchored { get; }
 
@@ -36,8 +43,9 @@ public sealed class GitignoreGlob
     /// <summary>Parses <paramref name="pattern"/>.</summary>
     /// <param name="pattern">The pattern, without the line's <c>!</c> or trailing blanks.</param>
     /// <param name="caseInsensitive">Whether ASCII letters match in either case.</param>
+    /// <param name="rules">Which upstream releases' globs to follow.</param>
     /// <exception cref="GlobSyntaxException"><paramref name="pattern"/> is not a valid glob.</exception>
-    public static GitignoreGlob Parse(string pattern, bool caseInsensitive = false)
+    public static GitignoreGlob Parse(string pattern, bool caseInsensitive = false, GlobRules rules = GlobRules.BeforeRipgrep16)
     {
         ArgumentNullException.ThrowIfNull(pattern);
         bool hasLeadingSlash = pattern.StartsWith('/');
@@ -49,7 +57,13 @@ public sealed class GitignoreGlob
         }
 
         bool isAnchored = hasLeadingSlash || glob.Contains('/');
-        GlobOptions options = new() { CaseInsensitive = caseInsensitive, LiteralSeparator = true, UnclosedClassIsLiteral = true };
+        GlobOptions options = new()
+        {
+            CaseInsensitive = caseInsensitive,
+            LiteralSeparator = true,
+            UnclosedClassIsLiteral = true,
+            Rules = rules,
+        };
         try
         {
             return new GitignoreGlob(pattern, Glob.Parse(isAnchored ? glob : "**/" + glob, options), isAnchored, isDirectoryOnly);

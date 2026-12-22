@@ -84,6 +84,24 @@ public sealed class GitignoreGlobTests
         Assert.IsFalse(GitignoreGlob.Parse("foo//").IsMatch("foo", isDirectory: true));
 
     [TestMethod]
+    [DataRow("a[/]b", GlobRules.BeforeRipgrep16, true)]
+    [DataRow("a[/]b", GlobRules.Ripgrep16, false)]
+    [DataRow("**[!x]b", GlobRules.BeforeRipgrep16, true)]
+    [DataRow("**[!x]b", GlobRules.Ripgrep16, false)]
+    [DataRow("a/[!x]", GlobRules.Ripgrep16, true)]
+    public void IsMatch_WithClass_MatchesSlashOnlyBeforeRipgrep16(string pattern, GlobRules rules, bool expected) =>
+        Assert.AreEqual(expected, GitignoreGlob.Parse(pattern, rules: rules).IsMatch("a/b", isDirectory: false));
+
+    [TestMethod]
+    [DataRow("", true)]
+    [DataRow("/", true)]
+    [DataRow("//", false)]
+    [DataRow("\\/", false)]
+    [DataRow("a", false)]
+    public void IsBlank_IsTrueOnlyForNothingButALeadingSlash(string pattern, bool expected) =>
+        Assert.AreEqual(expected, GitignoreGlob.Parse(pattern).IsBlank);
+
+    [TestMethod]
     [DataRow(false, false)]
     [DataRow(true, true)]
     public void IsMatch_WithCaseOption_FollowsIt(bool caseInsensitive, bool expected) =>
