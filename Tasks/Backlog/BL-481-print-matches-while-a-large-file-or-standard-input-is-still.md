@@ -18,13 +18,13 @@ completed:
 
 ## Context
 
-ADR-0175: every file's output is built whole and written when its search ends. rg with one thread writes as it goes, so `tail -f log | rg x` shows matches at once, while snip shows nothing until the input ends. `--line-buffered` is accepted and changes nothing.
+ADR-0176: every file's output is built whole and written when its search ends. rg with one thread writes as it goes, so `tail -f log | rg x` shows matches at once, while snip shows nothing until the input ends. `--line-buffered` is accepted and changes nothing.
 
 ## Acceptance criteria
 
 - [ ] A test whose standard input has given a matching line but has not ended sees that line on standard output.
 - [ ] A walk with one thread, and one file, print the same bytes as before in every existing test.
-- [ ] ADR-0175's consequence and `snip --ai-help` say what now happens, `--line-buffered` included.
+- [ ] ADR-0176's consequence and `snip --ai-help` say what now happens, `--line-buffered` included.
 - [ ] The changed libraries meet the quality gates (Measure-CodeQuality.ps1).
 
 ## Notes

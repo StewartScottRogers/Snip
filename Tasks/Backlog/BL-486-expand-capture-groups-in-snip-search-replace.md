@@ -1,5 +1,5 @@
 ---
-id: BL-478
+id: BL-486
 title: Expand capture groups in snip search --replace
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-478 — Expand capture groups in snip search --replace
+# BL-486 — Expand capture groups in snip search --replace
 
 ## Goal
 

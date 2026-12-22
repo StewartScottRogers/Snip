@@ -1,4 +1,4 @@
-# ADR-0175 — snip search applies ripgrep's file rules itself, prints each file whole, and refuses what is not ported
+# ADR-0176 — snip search applies ripgrep's file rules itself, prints each file whole, and refuses what is not ported
 
 - **Status:** Accepted
 - **Date:** 2026-12-21

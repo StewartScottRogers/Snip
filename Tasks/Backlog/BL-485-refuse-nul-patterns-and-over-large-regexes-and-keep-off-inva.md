@@ -1,5 +1,5 @@
 ---
-id: BL-477
+id: BL-485
 title: Refuse NUL patterns and over-large regexes, and keep . off invalid UTF-8, as rg does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-477 — Refuse NUL patterns and over-large regexes, and keep . off invalid UTF-8, as rg does
+# BL-485 — Refuse NUL patterns and over-large regexes, and keep . off invalid UTF-8, as rg does
 
 ## Goal
 

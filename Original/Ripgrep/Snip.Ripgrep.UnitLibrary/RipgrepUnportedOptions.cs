@@ -2,7 +2,7 @@ using Snip.Ripgrep.Options.Flags;
 
 namespace Snip.Ripgrep;
 
-/// <summary>The rg options that <c>snip search</c> parses but refuses, because the part they need is not ported (ADR-0175).</summary>
+/// <summary>The rg options that <c>snip search</c> parses but refuses, because the part they need is not ported (ADR-0176).</summary>
 internal static class RipgrepUnportedOptions
 {
     private static readonly (Func<RipgrepSettings, bool> IsSet, string Name)[] Always =

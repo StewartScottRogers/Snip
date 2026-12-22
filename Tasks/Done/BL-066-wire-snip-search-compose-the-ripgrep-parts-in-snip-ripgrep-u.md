@@ -36,12 +36,12 @@ ADR-0002, ADR-0005. Exit codes and error texts are in Documentation/Product/Upst
   - `--ignore-file` is `ExplicitIgnoreFiles`, `--no-require-git` is `RequireGitRepository = false`, `--no-ignore-parent` is `UseParentDirectories = false`, `--ignore-file-case-insensitive` is `CaseInsensitive`, `--hidden` is `IncludeHidden`.
   - `-g` globs are not in Snip.Ignore: parse them with `GlobRules.Ripgrep16` too and skip those `GitignoreGlob.IsBlank` names.
 - From BL-036, ignore file errors: `OpenRoot` reports an explicit file's errors for every search root, but rg prints them once, before anything else. A bad line in a file above a search root makes the exit code 2 even when files are listed; one in an explicit file, in the root or below it leaves it 0. rg names the file as walked (`s\.ignore`), and one above the root by its canonical path (`\\?\C:\...` on Windows). `--no-ignore-files` silences explicit files, `--no-ignore-messages` all but those above the root, and `--no-messages` everything.
-- Documentation/Planning/Decisions was added to `touches` for ADR-0175, which records the composition and what is refused.
-- Compared with the pinned rg 16.0.0 on 2026-12-21, stdout, stderr and exit code, sorted lines where rg's order varies: over 330 command lines on fixtures (ignore files, links, encodings, binary and 10 to 50 MB files, standard input) and 20 on this repository. The repository's 20 agree. Every difference left is refused by name, filed as BL-477 to BL-484, one of the class set operations BL-055 left out by design, or rg's own race: with several roots its threads sometimes report the same ignore file above them twice.
+- Documentation/Planning/Decisions was added to `touches` for ADR-0176, which records the composition and what is refused.
+- Compared with the pinned rg 16.0.0 on 2026-12-21, stdout, stderr and exit code, sorted lines where rg's order varies: over 330 command lines on fixtures (ignore files, links, encodings, binary and 10 to 50 MB files, standard input) and 20 on this repository. The repository's 20 agree. Every difference left is refused by name, filed as BL-479 to BL-486, one of the class set operations BL-055 left out by design, or rg's own race: with several roots its threads sometimes report the same ignore file above them twice.
 - For BL-118: `OutputSettings.PrinterFor` is where `Colours` and `Hyperlinks` go. Then remove the four options from `RipgrepUnportedOptions` and from the refused list in `RipgrepAiHelp`.
 - Expect rg to wait for standard input when it inherits an open one: redirect it from nothing when measuring.
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: b69c4394 a5572baa 0c03d742 a1900539.
-- 2026-12-22: Doing -> Done. snip search searches, lists files and types and answers its help as rg 16.0.0 does; 100% line and branch coverage. What is left is BL-477 to BL-484.
+- 2026-12-22: Doing -> Done. snip search searches, lists files and types and answers its help as rg 16.0.0 does; 100% line and branch coverage. What is left is BL-479 to BL-486.
