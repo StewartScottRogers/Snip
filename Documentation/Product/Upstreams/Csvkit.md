@@ -78,7 +78,7 @@ pinned binary to measure. The inventory below is read from the 2.2.0 source tag 
 `csvkit/utilities/*.py`, `csvkit/exceptions.py`, `csvkit/cleanup.py`, `csvkit/grep.py`,
 `csvkit/convert/`, `man/*.1`, `docs/`), and that source, agate 1.14.2 and CPython 3.14's
 `argparse` and `csv` modules are the oracle until a binary is supplied (ADR-0066). csvkit's
-differential tests run against csvkit 2.2.0 in a Linux container (ADR-0189) and end Inconclusive elsewhere.
+differential tests run against csvkit 2.2.0 in a Linux container (ADR-0190) and end Inconclusive elsewhere.
 
 ## Invocation
 
