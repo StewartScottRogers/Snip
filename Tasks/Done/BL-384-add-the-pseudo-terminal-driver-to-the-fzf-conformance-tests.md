@@ -33,7 +33,7 @@ BCL survey: `System.Diagnostics.Process` through the conformance harness's `IPro
 - `IProcessRunner` runs a program to its end with all its input up front, so the driver starts `script` with `Process` itself. `DifferentialOutcome` has no inconclusive state, so `PtyDriver.FindUnavailableReason()` gives the reason for `Assert.Inconclusive`, as `FzfDifferentialTests` does.
 - fzf leaves its last screen on the alternate screen, uncleared, when it exits; `PtyResult.FinalFrame` is that screen, and `PrimaryFrame` is what the user sees afterwards.
 - A child that the program moved to a process group of its own (fzf does this for a preview) is not killed with it.
-- The terminal has a fixed size; the resize step BL-386 needs is BL-438, now one of its dependencies.
+- The terminal has a fixed size; the resize step BL-386 needs is BL-445, now one of its dependencies.
 - Linux tests from Windows: copy the tree into WSL without `bin` and `obj`, install the SDK in a home folder with `dotnet-install.sh`, and with no ICU set `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` and `DOTNET_SYSTEM_GLOBALIZATION_PREDEFINED_CULTURES_ONLY=false`.
 
 ## Log
