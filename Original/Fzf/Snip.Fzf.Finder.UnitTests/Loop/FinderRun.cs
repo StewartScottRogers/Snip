@@ -1,5 +1,6 @@
 using System.Text;
 using Snip.Fzf.Options;
+using Snip.Fzf.Process.Running;
 using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Fzf.Finder.Loop;
@@ -14,7 +15,7 @@ internal sealed class FinderRun
     private readonly MemoryStream output = new();
     private readonly Task<int> running;
 
-    private FinderRun(string[] arguments, ScriptedCandidates candidates, FzfFinderPart[] parts, ObservedTerminal terminal)
+    private FinderRun(string[] arguments, ScriptedCandidates candidates, FzfFinderPart[] parts, ObservedTerminal terminal, IFzfProcessRunner? commands = null)
     {
         Candidates = candidates;
         Terminal = terminal;
@@ -25,6 +26,7 @@ internal sealed class FinderRun
                 ReadEnvironmentVariable = _ => null,
                 IsWindows = false,
                 Parts = parts,
+                ProcessRunner = commands ?? new ScriptedProcessRunner(),
             },
             interrupt.Token);
     }
@@ -49,6 +51,10 @@ internal sealed class FinderRun
     /// <summary>Starts a finder with a part, or on a terminal set up beforehand.</summary>
     public static FinderRun With(FzfFinderPart[] parts, string[] lines, string[] arguments, ObservedTerminal? terminal = null) =>
         new(arguments, new ScriptedCandidates().Send(lines).End(), parts, terminal ?? ScreenOf(40, 10));
+
+    /// <summary>Starts a finder with a part and what runs its commands.</summary>
+    public static FinderRun With(FzfFinderPart[] parts, string[] lines, string[] arguments, IFzfProcessRunner commands) =>
+        new(arguments, new ScriptedCandidates().Send(lines).End(), parts, ScreenOf(40, 10), commands);
 
     /// <summary>Starts a finder with a part on candidates the test goes on to send.</summary>
     public static FinderRun With(FzfFinderPart[] parts, ScriptedCandidates candidates, string[] arguments) => new(arguments, candidates, parts, ScreenOf(40, 10));
