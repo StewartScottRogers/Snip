@@ -29,6 +29,8 @@ ADR-0002, ADR-0005. Exit codes and error texts are in Documentation/Product/Upst
 
 ## Notes
 
+- From BL-041 (measured on ripgrep 16.0.0): `-g '!broken'` also silences the report for a broken link named `broken`. Leave `WalkOptions.ReportIgnoredLinksNotFollowed` off for `snip search`; see ADR-0014.
+
 ## Log
 
 - 2026-12-17: Created.

@@ -32,3 +32,4 @@ BCL survey: `System.Text.Rune`, `System.Globalization.StringInfo`, `FzfDisplayWi
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: af2a5902 1c293723.
