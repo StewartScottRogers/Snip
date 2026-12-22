@@ -28,7 +28,7 @@ BL-111 (ADR-0134) answers every colour option with "not yet ported" (BatSettings
 
 ## Notes
 
-- Decisions and measured coverage: ADR-0190. bat's own syntax test sources: 224 of 252 files match; the rest is BL-516 and the unlicensed syntaxes.
+- Decisions and measured coverage: ADR-0190. bat's own syntax test sources: 224 of 252 files match; the rest is BL-521 and the unlicensed syntaxes.
 - `touches` widened (no other task in Doing named these): the highlighter's first real use showed pattern translations that .NET could not compile or read otherwise (Snip.Bat.Syntax), a missing gutterSettings fallback (Snip.Bat.Themes) and man-page overstriking (Snip.Bat.Paging).
 - Two older expectations changed. StylePrinterTests' "a" with no component and no wrapping now expects "a", not "a\n": the rule BL-111 measured moved there from the hub. OnigurumaPatternTranslatorTests' unclosed "[[x]" now gives "[x", which does not compile, as Oniguruma refuses the pattern.
 - For BL-293 to BL-298: the hub's CLAUDE.md names the file each step of a line lives in.

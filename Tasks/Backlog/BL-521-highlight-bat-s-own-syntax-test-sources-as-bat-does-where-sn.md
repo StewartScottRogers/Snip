@@ -1,5 +1,5 @@
 ---
-id: BL-516
+id: BL-521
 title: Highlight bat's own syntax test sources as bat does where snip view still differs
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-516 — Highlight bat's own syntax test sources as bat does where snip view still differs
+# BL-521 — Highlight bat's own syntax test sources as bat does where snip view still differs
 
 ## Goal
 
