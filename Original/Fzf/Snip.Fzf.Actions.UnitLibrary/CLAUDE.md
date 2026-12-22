@@ -25,7 +25,8 @@ tokenizer (for the clicked word). Never another upstream (ADR-0004).
 - `Keymap/` (BL-369): `FzfDefaultKeymap`, `FzfKeymap`, `FzfKeymapSettings`, `FzfKeyTriggers`,
   `FzfTriggerEvents`, `FzfInternalActionNames`, `FzfActionDispatcher`, `IFzfDispatchState`, `FzfWait`.
 - Action groups: `Movement/` (BL-370), `Editing/` (BL-371), `Selection/` (BL-372), `Transform/` (BL-373),
-  `Commands/` and `Preview/` (BL-374), `Display/`, `Binding/`, `History/` (BL-375), `Mouse/` (BL-376).
+  `Commands/` and `Preview/` (BL-374), `Display/`, `Binding/`, `History/` (BL-375), `Mouse/` (BL-376),
+  `Suspend/` (BL-428).
   `Registry/` and `Keymap/` are the stable base: add to them only as their own task.
 
 ## Adding an action group
