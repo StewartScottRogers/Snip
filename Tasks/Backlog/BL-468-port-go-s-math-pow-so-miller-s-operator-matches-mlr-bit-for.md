@@ -31,7 +31,7 @@ BL-247 covers Go's trigonometric, hyperbolic and cbrt functions but not pow. Go 
 ## Acceptance criteria
 
 - [ ] PowerFunctionsTests pins mlr's measured value for each expression above, and for infinite, NaN, zero and negative operands.
-- [ ] `Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/PowerOperatorDifferentialTests.cs` compares the command lines above with the pinned mlr 6.24.0 and passes, and the BL-459 line is gone from KnownDifferences.txt.
+- [ ] `Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/PowerOperatorDifferentialTests.cs` compares the command lines above with the pinned mlr 6.24.0 and passes, and the BL-468 line is gone from KnownDifferences.txt.
 - [ ] dotnet build is clean and the fast tests are green.
 
 ## Notes

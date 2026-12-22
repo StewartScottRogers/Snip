@@ -23,7 +23,7 @@ Found in BL-177. Measured with mlr 6.24.0: `mlr --icsv --ojsonl cat` on a CSV fi
 ## Acceptance criteria
 
 - [ ] A unit test in Snip.Miller.Formats.UnitTests pins the JSON text of `-0`, `+0`, `-0x0`, `-0b0`, `-0.0` and `+5` as measured above.
-- [ ] `Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/JsonMinusZeroDifferentialTests.cs` compares the command lines above with the pinned mlr 6.24.0 and passes, and the BL-457 line is gone from KnownDifferences.txt.
+- [ ] `Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/JsonMinusZeroDifferentialTests.cs` compares the command lines above with the pinned mlr 6.24.0 and passes, and the BL-466 line is gone from KnownDifferences.txt.
 - [ ] dotnet build is clean and the fast tests are green.
 
 ## Notes

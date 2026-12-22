@@ -23,7 +23,7 @@ Found in BL-177. Measured: `mlr --ijsonl --otsv cat` on `{"a":1,"n":null}` then 
 ## Acceptance criteria
 
 - [ ] A unit test in Snip.Miller.Formats.UnitTests pins both lines for the measured input.
-- [ ] `Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/TsvSchemaChangeDifferentialTests.cs` compares the command lines above with the pinned mlr 6.24.0 and passes, and the BL-458 line is gone from KnownDifferences.txt.
+- [ ] `Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/TsvSchemaChangeDifferentialTests.cs` compares the command lines above with the pinned mlr 6.24.0 and passes, and the BL-467 line is gone from KnownDifferences.txt.
 - [ ] dotnet build is clean and the fast tests are green.
 
 ## Notes

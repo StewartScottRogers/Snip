@@ -23,7 +23,7 @@ Found in BL-177. Measured, the last stderr line of `mlr -n put 'end{print 1 X 2}
 ## Acceptance criteria
 
 - [ ] DslParserTests pins mlr's measured message for a backslash, U+0001, U+001B and U+007F.
-- [ ] `Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/LexerErrorDifferentialTests.cs` compares the command lines above with the pinned mlr 6.24.0 and passes, and the BL-460 line is gone from KnownDifferences.txt.
+- [ ] `Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/LexerErrorDifferentialTests.cs` compares the command lines above with the pinned mlr 6.24.0 and passes, and the BL-469 line is gone from KnownDifferences.txt.
 - [ ] dotnet build is clean and the fast tests are green.
 
 ## Notes
