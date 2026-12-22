@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Fzf/Snip.Fzf.Finder.UnitTests/Execution/FzfReloadsTests.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Execution]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-503 — Fix flaky test Reload_ACommandThatFails_SaysSoUntilTheNextReloadIsAskedFor in Snip.Fzf.Finder.UnitTests
 
@@ -22,13 +22,18 @@ Added by BL-381. In BL-466's gate it failed in two whole fast runs (`dotnet test
 
 ## Acceptance criteria
 
-- [ ] The cause is recorded under Notes, and fixed in the finder if fzf 0.76.0 behaves differently, or in the test if only the test races.
-- [ ] The test passes 50 runs in a row while a whole fast run goes on beside it.
-- [ ] dotnet build is clean and the fast tests are green.
+- [x] The cause is recorded under Notes, and fixed in the finder if fzf 0.76.0 behaves differently, or in the test if only the test races.
+- [x] The test passes 50 runs in a row while a whole fast run goes on beside it.
+- [x] dotnet build is clean and the fast tests are green.
 
 ## Notes
+
+- Cause: only the test raced. `[Command failed: false]` can be drawn before the old items leave the list, and the test pressed ctrl-y as soon as it saw the message, so `reload(list {})` ran on an old item. 42ff89b4 fixed the test, which now waits for the empty list too; BL-466's failures came at about the time that landed.
+- fzf 0.76.0 has the same order (measured on Linux on a pseudo-terminal, 2026-12-22): with 5 items it draws the message in one frame and erases the old items in a later one, in both runs looked at; with 300,000 items the list was cleared first in two of three runs and the message came first in one. So the finder stays as it is. Not measured: pressing a second key between those two frames of fzf.
+- The test passed 50 of 50 runs in a row on 2026-12-22 (04:46 to 05:08) while whole fast runs went on beside it back to back, every one green.
 
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 7b74c025 1e299f05 afa6a2f6.
+- 2026-12-22: Doing -> Done. The test's race was fixed by 42ff89b4; 50 of 50 runs pass beside whole fast runs, and fzf 0.76.0 draws the failure in the same order.
