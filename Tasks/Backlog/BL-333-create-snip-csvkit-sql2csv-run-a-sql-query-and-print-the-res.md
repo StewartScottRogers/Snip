@@ -31,6 +31,8 @@ Source: csvkit 2.2.0 sql2csv.py and cli.py (override_flags, the default encoding
 
 BCL survey: System.IO, System.Text; CSV writing from Snip.Csvkit.Agate; engine from Snip.Csvkit.Sql and Snip.Csvkit.Sqlite.
 
+- From BL-326: connect with `DatabaseConnection.Open(url, engineOptions, clock, new DiskSqliteFileStore())` in Snip.Csvkit.Sqlite (`Connections/README.md`, ADR-0179), with the `--engine-option` pairs as written; then `connection.Session`; then `connection.Close()` in a `finally`, or nothing reaches the file. `Open` throws `PythonException` ready for csvkit's handler (ImportError, ArgumentError, TypeError, OperationalError ...); a bare `SqlException` from `Open` (`file is not a database`) is what SQLAlchemy raises at the first statement, so word it with that statement (BL-456); one from `Close` (`cannot save database ...`) is Snip's own. sql2csv never commits, so do not call `Commit`: `Close` then keeps a CREATE TABLE and not an INSERT, as csvkit does. `--execution-option isolation_level AUTOCOMMIT` waits for BL-491.
+
 ## Log
 
 - 2026-12-18: Created (BL-158).

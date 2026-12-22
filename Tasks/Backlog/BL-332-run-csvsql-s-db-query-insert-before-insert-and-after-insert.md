@@ -32,6 +32,8 @@ Source: csvkit 2.2.0 csvsql.py (_failsafe_main's connection branch, the query fi
 
 BCL survey: System.IO, System.Text; the engine is Snip.Csvkit.Sql through Snip.Csvkit.Sqlite.
 
+- From BL-326: connect with `DatabaseConnection.Open(url, engineOptions, clock, new DiskSqliteFileStore())` in Snip.Csvkit.Sqlite (`Connections/README.md`, ADR-0179), with the `--engine-option` pairs as written; then `connection.Session`; then `connection.Close()` in a `finally`, or nothing reaches the file. `Open` throws `PythonException` ready for csvkit's handler (ImportError, ArgumentError, TypeError, OperationalError ...); a bare `SqlException` from `Open` (`file is not a database`) is what SQLAlchemy raises at the first statement, so word it with that statement (BL-456); one from `Close` (`cannot save database ...`) is Snip's own. Call `Session.Commit()` where csvsql calls `transaction.commit()`: `Close` rolls back the rest. Open it before the CSV files are read, as csvsql.py does.
+
 ## Log
 
 - 2026-12-18: Created (BL-158).
