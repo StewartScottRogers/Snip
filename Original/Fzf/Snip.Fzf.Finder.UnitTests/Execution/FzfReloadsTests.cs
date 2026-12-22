@@ -1,5 +1,6 @@
 using Snip.Fzf.Finder.Loop;
 using Snip.Fzf.Process.Running;
+using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Fzf.Finder.Execution;
 
@@ -72,7 +73,9 @@ public sealed class FzfReloadsTests
         await run.SeesAsync("5/5");
 
         run.Press(Keys.Ctrl('t'));
-        await run.SeesAsync("[Command failed: false]");
+
+        // The message can show before the old items have gone, and the second command would run on one of those.
+        await run.Terminal.SeesAsync(screen => screen.Frame.ToString().Contains("[Command failed: false]") && IsListEmpty(screen.Frame));
         run.Press(Keys.Ctrl('y'));
 
         // Nothing is under the cursor, so the second command never runs.
@@ -162,6 +165,9 @@ public sealed class FzfReloadsTests
         Assert.AreEqual(0, await run.EndsAsync());
         CollectionAssert.AreEqual(new[] { "slow" }, endedBefore.ToArray());
     }
+
+    // The list is every row above the counter and the prompt.
+    private static bool IsListEmpty(ScreenFrame frame) => Enumerable.Range(0, frame.Size.Rows - 2).All(row => string.IsNullOrWhiteSpace(frame.RowText(row)));
 
     private FinderRun Start(string[] arguments) => FinderRun.Executing(["a", "b", "c", "d", "e"], arguments, commands);
 }

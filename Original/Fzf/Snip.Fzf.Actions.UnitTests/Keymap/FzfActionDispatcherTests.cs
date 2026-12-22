@@ -220,7 +220,7 @@ public sealed class FzfActionDispatcherTests
     [TestMethod]
     public async Task LastActionName_NamesTheLastActionThatRanNoCommand()
     {
-        DispatchHarness harness = new("--bind", "ctrl-x:up+execute-silent(1),ctrl-y:put(y),ctrl-z:toggle+accept,ctrl-h:backward-delete-char/eof");
+        DispatchHarness harness = new("--bind", "ctrl-x:up+execute-silent(1),ctrl-y:put(y),ctrl-z:toggle+accept,ctrl-o:backward-delete-char/eof");
         Assert.AreEqual("start", harness.Dispatcher.LastActionName);
 
         await harness.Press("b");
@@ -229,7 +229,7 @@ public sealed class FzfActionDispatcherTests
         Assert.AreEqual("up", harness.Dispatcher.LastActionName);
         await harness.Press("ctrl-y");
         Assert.AreEqual("put", harness.Dispatcher.LastActionName);
-        await harness.Press("ctrl-h");
+        await harness.Press("ctrl-o");
         Assert.AreEqual("backward-delete-char-eof", harness.Dispatcher.LastActionName);
         await harness.Press("ctrl-z");
         Assert.AreEqual("toggle", harness.Dispatcher.LastActionName);

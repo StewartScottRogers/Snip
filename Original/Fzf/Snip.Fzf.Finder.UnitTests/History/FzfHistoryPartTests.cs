@@ -25,8 +25,12 @@ public sealed class FzfHistoryPartTests
         await run.SeesAsync("> two");
         run.Press(Keys.Ctrl('p'));
         await run.SeesAsync("> o e");
+
+        // Both queries match one item, so only the row under the cursor tells whose results are shown.
+        await run.SeesCurrentAsync("one");
         run.Press(Keys.Ctrl('n'), Keys.Ctrl('n'), Keys.Ctrl('n'));
-        await run.SeesAsync("> t ", "1/3");
+        await run.SeesAsync("> t ");
+        await run.SeesCurrentAsync("two");
 
         run.Press(Keys.Enter);
         Assert.AreEqual(0, await run.EndsAsync());
