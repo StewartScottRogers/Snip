@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-369, BL-358, BL-361]
-touches: [Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Commands, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Preview, Original/Fzf/Snip.Fzf.Actions.UnitTests/Commands, Original/Fzf/Snip.Fzf.Actions.UnitTests/Preview]
+touches: [Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Commands, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Preview, Original/Fzf/Snip.Fzf.Actions.UnitTests/Commands, Original/Fzf/Snip.Fzf.Actions.UnitTests/Preview, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Typed/PreviewWindow/FzfPreviewWindowSpec.cs, Original/Fzf/Snip.Fzf.Options.UnitTests/Typed/PreviewWindowTypedTests.cs]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-21
 ---
 # BL-374 — Port fzf's execute, become, reload and preview actions in Snip.Fzf.Actions
 
@@ -22,8 +22,8 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Acceptance criteria
 
-- [ ] Tests in `Snip.Fzf.Actions.UnitTests/Commands` and `/Preview` pin the typed request each action produces (command text after expansion, silent or not, sync or not), preview scroll offsets and toggles from a scripted preview state, and `toggle-preview` with a hidden-by-default preview.
-- [ ] `dotnet build Snip.Fzf.Actions.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Actions.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Actions.UnitLibrary` passes every gate.
+- [x] Tests in `Snip.Fzf.Actions.UnitTests/Commands` and `/Preview` pin the typed request each action produces (command text after expansion, silent or not, sync or not), preview scroll offsets and toggles from a scripted preview state, and `toggle-preview` with a hidden-by-default preview.
+- [x] `dotnet build Snip.Fzf.Actions.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Actions.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Actions.UnitLibrary` passes every gate.
 
 ## Notes
 
@@ -31,7 +31,16 @@ BCL survey: no I/O in this task; child processes only through `IFzfProcessRunner
 
 Also port the two options-table actions the Context does not name (found by BL-375, which left them because these folders own the command requests and the preview state): `execute-multi(CMD)`, fzf's `executeCommand` with every placeholder forced to its `+` form, and `toggle-preview-wrap-word`, which flips word wrapping and sets wrapping to match, while `toggle-preview-wrap` turned off also ends word wrapping (`src/terminal.go`, `actTogglePreviewWrap`).
 
+Done here (2026-12-21):
+
+- `touches` widened by the project's CLAUDE.md and by `FzfPreviewWindowSpec` and its tests: `change-preview-window` needs the layout parser, which was internal, so the record gained `Apply` and `DefaultBorderFrom`. No task in Doing touched them.
+- `execute-multi` and `toggle-preview-wrap-word` are included, measured: with `a 1` and `b 2` marked, `execute-multi(echo {})` got both lines; `toggle-preview-wrap-word` after `toggle-preview-wrap` wraps by word, and once more stops wrapping.
+- `toggle-preview-follow` and `toggle-preview-cycle`, which the Context names, do not exist in fzf 0.76.0 (`unknown action`, exit 2), nor in `FzfBindingChecks`, so neither is registered. `change-preview-window(follow)` and `(cycle)` do those jobs.
+- Standard error, measured: `execute` and `execute-multi` write it to fzf's own, or to the terminal when that is redirected; `execute-silent` and `reload` to the null device; `become` to fzf's own; the preview shows it with standard output. The project's CLAUDE.md has the full table.
+- `FzfPreviewWindow` holds the preview rules, so the finder only lays out, draws and runs commands. It is also the `IFzfMousePreview` that BL-376 asks for; that part is translated from `actMouse` and unit tested, not measured. Kept different: scrolling with `cycle` when every line is a header line makes fzf panic (integer divide by zero); snip stays put.
+
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: e5fb5f14 0f01df1d.
+- 2026-12-21: Doing -> Done. Command and preview actions ported and measured on fzf 0.76.0; fast suite and quality gates pass

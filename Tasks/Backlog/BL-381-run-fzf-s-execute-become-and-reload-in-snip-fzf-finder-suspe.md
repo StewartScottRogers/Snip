@@ -29,6 +29,8 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 BCL survey: `System.Threading.Channels` for the one event queue (key, resize, items arrived, matcher done, timer, preview done), `System.Threading.Tasks`, `TimeProvider` for every timer, `CancellationToken` throughout; the terminal, clock and process runner are injected, so units run with `ScriptedTerminal`, a manual `TimeProvider` and `ScriptedProcessRunner`. Hand-built: the loop and its redraw throttling are fzf's own behaviour.
 
+From BL-374: implement `IFzfCommandRequests`. The Commands and Preview section of the Actions CLAUDE.md has the measured standard streams of each command; `execute` with a redirected standard output or error writes to the terminal, which `FzfOutputMode` cannot say yet.
+
 ## Log
 
 - 2026-12-18: Created.
