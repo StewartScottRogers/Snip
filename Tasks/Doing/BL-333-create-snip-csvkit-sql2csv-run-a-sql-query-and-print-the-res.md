@@ -36,3 +36,4 @@ BCL survey: System.IO, System.Text; CSV writing from Snip.Csvkit.Agate; engine f
 ## Log
 
 - 2026-12-18: Created (BL-158).
+- 2026-12-22: Backlog -> Doing. Criteria at claim: c05c6051 202074b7 ff0a831a f8e0fa2e.
