@@ -7,7 +7,7 @@ namespace Snip.StandardStreams;
 /// The process's standard streams, without .NET's own terminal set-up. Off Windows, <see cref="Console"/> sets the terminal up for
 /// .NET when its reader or a writer is first asked for, or a stream of it is first written to, even when that is a file, and sends
 /// the terminal the terminfo string <c>keypad_xmit</c> (<c>ESC[?1h ESC=</c>). No upstream writes that, and it changes what the cursor
-/// keys send to a shell afterwards. These streams read and write the descriptors themselves (ADR-0183).
+/// keys send to a shell afterwards. These streams read and write the descriptors themselves (ADR-0185).
 /// </summary>
 [ExcludeFromCodeCoverage(Justification = "Only chooses the real standard streams by platform; DescriptorStreamTests cover the stream.")]
 public static class ProcessStandardStreams

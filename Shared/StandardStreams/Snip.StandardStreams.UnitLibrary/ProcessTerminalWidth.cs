@@ -5,7 +5,7 @@ namespace Snip.StandardStreams;
 
 /// <summary>
 /// The width of the terminal standard output writes to. <see cref="Console.WindowWidth"/> tells it too, but off Windows makes
-/// .NET send the terminal <c>ESC[?1h ESC=</c> first (ADR-0183).
+/// .NET send the terminal <c>ESC[?1h ESC=</c> first (ADR-0185).
 /// </summary>
 [ExcludeFromCodeCoverage(Justification = "Asks the real terminal, which the test host does not have.")]
 public static class ProcessTerminalWidth

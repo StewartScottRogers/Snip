@@ -31,7 +31,7 @@ Found by BL-487. `snip find -e json . w` in WSL under `script` starts its output
 BL-492 reports a closed output pipe to commands and changes the same file.
 
 `touches` widened: the descriptor stream moved out of Snip.Fzf.Terminal into the new shared `Snip.StandardStreams` rather than be
-copied (ADR-0183), and `snip list` asked `Console.WindowWidth`, which writes the bytes too. No task in Doing touched those paths.
+copied (ADR-0185), and `snip list` asked `Console.WindowWidth`, which writes the bytes too. No task in Doing touched those paths.
 
 Measured on 2026-12-22 in WSL (Ubuntu, .NET 10.0.12, a portable Release build), each command run as `script -qec '<command>' log`, with
 the log searched for `ESC[?1h` and `ESC=`. Before, all 22 commands wrote `1b 5b 3f 31 68 1b 3d` first; after, none does and the rest of
@@ -54,4 +54,4 @@ Not run: macOS, and a native AOT build for Linux (WSL has no C compiler).
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 3692fa4e 1a87bb9d c2229c39.
-- 2026-12-22: Doing -> Done. no snip command writes ESC[?1h ESC= to the terminal off Windows; the standard streams are the shared Snip.StandardStreams (ADR-0183)
+- 2026-12-22: Doing -> Done. no snip command writes ESC[?1h ESC= to the terminal off Windows; the standard streams are the shared Snip.StandardStreams (ADR-0185)

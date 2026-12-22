@@ -1,4 +1,4 @@
-# ADR-0183 — snip opens its standard streams itself off Windows, in the shared Snip.StandardStreams
+# ADR-0185 — snip opens its standard streams itself off Windows, in the shared Snip.StandardStreams
 
 - **Status:** Accepted
 - **Date:** 2026-12-22

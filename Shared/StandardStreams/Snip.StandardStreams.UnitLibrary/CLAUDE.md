@@ -1,7 +1,7 @@
 # Snip.StandardStreams.UnitLibrary
 
 The process's standard streams for whatever runs in the `snip` process, without the `ESC[?1h ESC=` .NET's `Console` sends to
-the terminal off Windows (ADR-0183). `ProcessStandardStreams` opens them; `DescriptorStream` is the stream, over an
+the terminal off Windows (ADR-0185). `ProcessStandardStreams` opens them; `DescriptorStream` is the stream, over an
 `IStandardDescriptor` that tests fake; `UnixStandardDescriptor` is libc's `read` and `write`.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
