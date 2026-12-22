@@ -23,7 +23,7 @@ tokenizer (for the clicked word). Never another upstream (ADR-0004).
 - `Registry/` (BL-369): `IFzfAction`, `FzfActionResult`, `IFzfActionGroup`, `FzfActionGroupAttribute<TGroup>`,
   `FzfActionRegistry`, `FzfActionContext`.
 - `Keymap/` (BL-369): `FzfDefaultKeymap`, `FzfKeymap`, `FzfKeymapSettings`, `FzfKeyTriggers`,
-  `FzfTriggerEvents`, `FzfInternalActionNames`, `FzfActionDispatcher`, `IFzfDispatchState`.
+  `FzfTriggerEvents`, `FzfInternalActionNames`, `FzfActionDispatcher`, `IFzfDispatchState`, `FzfWait`.
 - Action groups: `Movement/` (BL-370), `Editing/` (BL-371), `Selection/` (BL-372), `Transform/` (BL-373),
   `Commands/` and `Preview/` (BL-374), `Display/`, `Binding/`, `History/` (BL-375), `Mouse/` (BL-376).
   `Registry/` and `Keymap/` are the stable base: add to them only as their own task.
@@ -66,10 +66,16 @@ tokenizer (for the clicked word). Never another upstream (ADR-0004).
 
 ## Actions held back (measured on fzf 0.76.0, 2026-12-21)
 
-- `FzfActionDispatcher` checks both states around every action, so no action checks them itself. The finder must
+- `FzfActionDispatcher` checks these states around every action, so no action checks them itself. The finder must
   implement every member of `IFzfDispatchState`; the defaults hold nothing back.
 - During a tracked reload (`IsTrackBlocked`) only `toggle-track`, `toggle-track-current` and `untrack-current` run;
   `abort` and `cancel` only end the wait, and the rest of their list runs. An `--expect` key still ends the finder.
 - With the input section hidden (`IsInputHidden`) the query is put back after each action, not after the list, and
   `backward-eof` is not raised: `show-input+change-query(x)+hide-input` changes a hidden query.
 - A finished `bg-transform` goes through `DispatchBackgroundResultAsync`, whose actions a tracked reload does not hold back.
+- `wait` is run by the dispatcher and is not in the registry. With a search due it holds back the rest of its list, and of
+  the lists around it; until the search is over other actions, mouse events and `--expect` keys are dropped, and `abort` and
+  `cancel` only end the wait and discard what it held back.
+- For `wait` the finder implements `IsSearchPending`, calls `ReportSearchFinished()` for every final result (and, when that
+  returns true, `DispatchHeldBackActionsAsync`), and does not call `FzfMouseHandler` while
+  `IsWaitingForSearch` (from fzf's source, not measured).

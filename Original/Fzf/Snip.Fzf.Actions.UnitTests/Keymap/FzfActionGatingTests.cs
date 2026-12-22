@@ -184,6 +184,7 @@ public sealed class FzfActionGatingTests
 
         Assert.IsFalse(state.IsTrackBlocked);
         Assert.IsFalse(state.IsInputHidden);
+        Assert.IsFalse(state.IsSearchPending);
         Assert.AreEqual("query", state.Query);
     }
 

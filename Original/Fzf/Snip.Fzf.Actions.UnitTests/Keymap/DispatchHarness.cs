@@ -7,7 +7,8 @@ namespace Snip.Fzf.Actions.Keymap;
 /// A dispatcher over a keymap from fzf options, whose actions only record what they did: <c>execute-silent</c> logs
 /// its argument, <c>put</c> and <c>change-query</c> edit the query, <c>toggle</c> changes the marks,
 /// <c>backward-delete-char/eof</c> asks for <c>backward-eof</c>, <c>trigger</c> triggers keys, <c>accept</c>,
-/// <c>abort</c> and <c>cancel</c> stop the list, and <c>hide-input</c> and <c>show-input</c> hide and show the input section.
+/// <c>abort</c> and <c>cancel</c> stop the list, <c>hide-input</c> and <c>show-input</c> hide and show the input section,
+/// and <c>reload</c> makes a search pending until <see cref="FinishSearch"/>.
 /// </summary>
 internal sealed class DispatchHarness
 {
@@ -29,6 +30,7 @@ internal sealed class DispatchHarness
             Add(registry, name, (_, _) => FzfActionResult.Continue);
         }
 
+        Add(registry, "reload", (_, _) => StartSearch());
         Add(registry, "hide-input", (_, _) => HideInput(true));
         Add(registry, "show-input", (_, _) => HideInput(false));
         Add(registry, "accept", (_, _) => FzfActionResult.Stop);
@@ -61,6 +63,15 @@ internal sealed class DispatchHarness
         token => Dispatcher.RunAsync([new FzfBoundAction(name, argument, argument is null ? FzfActionArgumentForm.None : FzfActionArgumentForm.Delimited)], token),
         CancellationToken.None);
 
+    /// <summary>Puts the final result of the search in place, as the finder does, and runs what <c>wait</c> held back.</summary>
+    public async ValueTask<FzfDispatchOutcome> FinishSearch()
+    {
+        State.IsSearchPending = false;
+        return Dispatcher.ReportSearchFinished()
+            ? await Dispatcher.DispatchHeldBackActionsAsync(CancellationToken.None)
+            : FzfDispatchOutcome.Completed;
+    }
+
     private void Add(FzfActionRegistry registry, string name, Func<FzfActionContext, FzfBoundAction, FzfActionResult> script) =>
         registry.Add(new ScriptedAction(name, (context, action) =>
         {
@@ -77,6 +88,12 @@ internal sealed class DispatchHarness
     private FzfActionResult HideInput(bool isHidden)
     {
         State.IsInputHidden = isHidden;
+        return FzfActionResult.Continue;
+    }
+
+    private FzfActionResult StartSearch()
+    {
+        State.IsSearchPending = true;
         return FzfActionResult.Continue;
     }
 
