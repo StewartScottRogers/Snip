@@ -4,7 +4,7 @@ title: Run the finder when snip fuzzy has no -f: wire Snip.Fzf.Finder into FzfCo
 priority: High
 assignee: Claude
 pipeline: feature
-depends-on: [BL-378, BL-379, BL-380, BL-381, BL-382, BL-353, BL-360, BL-361, BL-377, BL-428, BL-472, BL-475]
+depends-on: [BL-378, BL-379, BL-380, BL-381, BL-382, BL-353, BL-360, BL-361, BL-377, BL-428, BL-472, BL-475, BL-430]
 touches: [Original/Fzf/Snip.Fzf.UnitLibrary/FzfCommand.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfFinderMode.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfTerminalInput.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfHelpText.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfAiHelp.cs, Original/Fzf/Snip.Fzf.UnitLibrary/Snip.Fzf.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.UnitTests/FzfFinderModeTests.cs, Original/Fzf/Snip.Fzf.UnitTests/FzfCommandTests.cs]
 requirement: none
 created: 2026-12-18

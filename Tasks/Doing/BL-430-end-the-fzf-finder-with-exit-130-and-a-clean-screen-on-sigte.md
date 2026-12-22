@@ -28,6 +28,9 @@ fzf's `src/terminal.go` (v0.76.0, MIT) answers an interrupt, SIGTERM and SIGHUP 
 
 ## Notes
 
+Taken before BL-383, which may only put the finder in front of users once a signal leaves the terminal clean.
+
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 3262a84c 86c04b57 05ff8d76.
