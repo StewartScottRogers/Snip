@@ -30,7 +30,7 @@ BL-144 added the input layer (`Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary
 
 - `touches` widened: csvpy's test pinned the old `NotImplementedError`, the licences of libbz2 and liblzma had to be recorded, and Context asks for ADR-0091's bullet. BL-513, in Doing, names the whole `Documentation/Planning/Decisions` folder; only ADR-0091 changes here.
 - Text that is not xz raises `Input format not supported by decoder` as Context says; damaged xz data raises liblzma's own `Corrupt input data` or `Invalid or unsupported options`. The type is `_lzma.LZMAError`, its qualified name in CPython, which csvkit prints as `LZMAError`.
-- Not covered, filed: the Delta and branch filters (BL-516) and a limit for `.gz` (BL-517).
+- Not covered, filed: the Delta and branch filters (BL-526) and a limit for `.gz` (BL-527).
 
 ## Log
 

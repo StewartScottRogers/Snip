@@ -1,5 +1,5 @@
 ---
-id: BL-516
+id: BL-526
 title: Port the xz Delta and branch (BCJ) filters for csvkit's .xz input
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-516 — Port the xz Delta and branch (BCJ) filters for csvkit's .xz input
+# BL-526 — Port the xz Delta and branch (BCJ) filters for csvkit's .xz input
 
 ## Goal
 

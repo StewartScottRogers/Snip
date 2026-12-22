@@ -1,5 +1,5 @@
 ---
-id: BL-517
+id: BL-527
 title: Bound what a .gz file may decompress to in csvkit's input layer
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-517 — Bound what a .gz file may decompress to in csvkit's input layer
+# BL-527 — Bound what a .gz file may decompress to in csvkit's input layer
 
 ## Goal
 
