@@ -87,9 +87,9 @@ public sealed class DatabaseConnectionTests
     }
 
     [TestMethod]
-    public void Close_AfterAQuery_WritesNothingEvenWithAView()
+    public void Close_AfterAQuery_WritesNothingEvenWithATrigger()
     {
-        MemorySqliteFileStore files = StoreWithView();
+        MemorySqliteFileStore files = StoreWithTrigger();
         DatabaseConnection connection = Open("sqlite:///x.db", files);
         Assert.HasCount(1, connection.Session.Execute("SELECT * FROM t").Rows);
 
@@ -99,9 +99,33 @@ public sealed class DatabaseConnectionTests
     }
 
     [TestMethod]
+    public void Close_FileWithAView_SavesOnlyAChangeAndKeepsTheView()
+    {
+        const string view = "CREATE VIEW v AS SELECT  a FROM t -- kept";
+        MemorySqliteFileStore files = new()
+        {
+            Files = { [StoredPath] = new SqliteFileBuilder().Table("t", "CREATE TABLE t(a)", ["old"]).Schema("view", "v", "v", 0L, view).Build() },
+        };
+
+        DatabaseConnection query = Open("sqlite:///x.db", files);
+        Assert.HasCount(1, query.Session.Execute("SELECT * FROM v").Rows);
+        query.Close();
+        Assert.IsEmpty(files.Changes);
+
+        DatabaseConnection change = Open("sqlite:///x.db", files);
+        change.Session.Execute("INSERT INTO t VALUES ('new')");
+        change.Session.Commit();
+        change.Close();
+
+        DatabaseConnection saved = Open("sqlite:///x.db", files);
+        Assert.HasCount(2, saved.Session.Execute("SELECT * FROM v").Rows);
+        Assert.AreEqual(view, saved.Session.Execute("SELECT sql FROM sqlite_schema WHERE type = 'view'").Rows[0][0].Text);
+    }
+
+    [TestMethod]
     public void Close_ChangeThatCannotBeSaved_Throws()
     {
-        MemorySqliteFileStore files = StoreWithView();
+        MemorySqliteFileStore files = StoreWithTrigger();
         byte[] original = files.Files[StoredPath];
         DatabaseConnection connection = Open("sqlite:///x.db", files);
         connection.Session.Execute("DELETE FROM t");
@@ -109,7 +133,7 @@ public sealed class DatabaseConnectionTests
 
         SqlException error = Assert.ThrowsExactly<SqlException>(connection.Close);
 
-        Assert.AreEqual("cannot save database /db/x.db: saving it would lose what Snip cannot write yet: view v", error.Message);
+        Assert.AreEqual("cannot save database /db/x.db: saving it would lose what Snip cannot write yet: trigger r", error.Message);
         Assert.AreSame(original, files.Files[StoredPath]);
         Assert.ThrowsExactly<SqlException>(connection.Close);
     }
@@ -161,7 +185,7 @@ public sealed class DatabaseConnectionTests
     [TestMethod]
     public void Open_FileCannotBeRead_IsSqlalchemysOperationalError()
     {
-        MemorySqliteFileStore files = StoreWithView();
+        MemorySqliteFileStore files = StoreWithTrigger();
         int reads = 0;
         files.Before[nameof(ISqliteFileStore.OpenRead)] = () =>
         {
@@ -230,13 +254,13 @@ public sealed class DatabaseConnectionTests
         Assert.AreEqual(type, error.TypeName);
     }
 
-    private static MemorySqliteFileStore StoreWithView() => new()
+    private static MemorySqliteFileStore StoreWithTrigger() => new()
     {
         Files =
         {
             [StoredPath] = new SqliteFileBuilder()
                 .Table("t", "CREATE TABLE t(a)", ["old"])
-                .Schema("view", "v", "v", 0L, "CREATE VIEW v AS SELECT 1")
+                .Schema("trigger", "r", "t", 0L, "CREATE TRIGGER r AFTER INSERT ON t BEGIN SELECT 1; END")
                 .Build(),
         },
     };
