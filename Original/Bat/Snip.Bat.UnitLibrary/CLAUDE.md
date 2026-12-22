@@ -22,5 +22,7 @@ The first port is bat as it runs with standard output not a terminal, the way sc
 
 - `BatCommand` parses with `BatOptionsParser`, then `BatRun` follows main.rs's order: `--version`, help, `--diagnostic`, `--completion`, the inputs (`BatInput`), the settings (`BatSettings`, app.rs's `config`), the listings, then `BatController` (controller.rs) with `SimpleBatPrinter` or `DecoratedBatPrinter` (printer.rs).
 - Everything outside the process comes through `BatSystem`; unit tests use `BatTestSystem`'s fakes. Only `DiskBatFiles` and `BatSystem.ForThisProcess` touch the disk and environment.
-- A runtime error is a `BatErrorException` (exit 1); a feature not ported yet is a `BatNotYetPortedException` (exit 2). Never print uncoloured output for a colour option.
+- A runtime error is a `BatErrorException` (exit 1); a feature not ported yet is a `BatNotYetPortedException` (exit 2).
+- `BatPrinterFactory` picks the printer. A decorated line goes `LinePreparation` (tabs, `-A`, escapes) → `LineHighlighter` (syntax and theme runs) → `LinePainter` (`StyledLine`, `-H`) → `StylePrinter` (Snip.Bat.Decorations: wrapping, panels, grid). Change the step that owns the behaviour (ADR-0190).
+- `BatSyntaxes` holds the catalogue, its linked form and bat's builtin mapping rules; `BatHelp` and `BatThemeListing` print those options' text, coloured through a `BatController` of their own.
 - `Assets/` holds bat's own help texts and completion scripts as the pinned binary printed them, LF line endings. Measure again before changing one.

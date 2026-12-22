@@ -34,4 +34,24 @@ public sealed class DisplayWidthTests
     {
         Assert.ThrowsExactly<ArgumentNullException>(() => DisplayWidth.Of((string)null!));
     }
+
+    [TestMethod]
+    [DataRow("\u0001", 2)]
+    [DataRow("\r\n", 4)]
+    [DataRow("👨‍👩‍👧", 2)]
+    [DataRow("👍🏽", 2)]
+    [DataRow("❤️", 2)]
+    [DataRow("a️", 1)]
+    [DataRow("e\u0301", 1)]
+    [DataRow("🇫🇷", 2)]
+    public void OfGrapheme_Cluster_CountsColumnsAsBatWraps(string grapheme, int expected)
+    {
+        Assert.AreEqual(expected, DisplayWidth.OfGrapheme(grapheme));
+    }
+
+    [TestMethod]
+    public void OfGrapheme_EmptyText_Throws()
+    {
+        Assert.ThrowsExactly<ArgumentException>(() => DisplayWidth.OfGrapheme(string.Empty));
+    }
 }

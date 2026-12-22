@@ -3,13 +3,14 @@ using Snip.Bat.Options;
 using Snip.Bat.Paging.Content;
 using Snip.Bat.Paging.Ranges;
 using Snip.Bat.Syntax.Selection.Mapping;
+using Snip.Bat.Themes.Engine;
 using Snip.Bat.Themes.Selection;
 
 namespace Snip.Bat;
 
 /// <summary>bat's <c>Config</c> for one run with standard output not a terminal, translated from
 /// <c>App::config</c> and <c>App::style_components</c> (src/bin/bat/app.rs).</summary>
-internal sealed class BatSettings
+internal sealed record BatSettings
 {
     private const int DefaultDiffContext = 2;
     private const StyleComponent DiffComponents = StyleComponent.Changes | StyleComponent.Snip;
@@ -21,11 +22,17 @@ internal sealed class BatSettings
     /// <summary>Gets a value indicating whether colour is on (<c>-f</c> or <c>--color=always</c>).</summary>
     public bool Coloured { get; private init; }
 
+    /// <summary>Gets a value indicating whether colours are 24-bit rather than 8-bit (<c>COLORTERM</c>).</summary>
+    public bool TrueColour { get; private init; }
+
+    /// <summary>Gets a value indicating whether italic text is written as such (<c>--italic-text=always</c>).</summary>
+    public bool ItalicText { get; private init; }
+
     /// <summary>Gets a value indicating whether bat loops its input through undecorated (its SimplePrinter).</summary>
     public bool LoopThrough { get; private init; }
 
     /// <summary>Gets the style components drawn.</summary>
-    public StyleComponent Components { get; private init; }
+    public StyleComponent Components { get; init; }
 
     /// <summary>Gets the width decorations and wrapping are laid out to.</summary>
     public int TerminalWidth { get; private init; }
@@ -40,7 +47,7 @@ internal sealed class BatSettings
     public StripAnsiMode StripAnsi { get; private init; }
 
     /// <summary>Gets the <c>-l</c> value, or <c>show-nonprintable</c> under <c>-A</c>, or <see langword="null"/>.</summary>
-    public string? Language { get; private init; }
+    public string? Language { get; init; }
 
     /// <summary>Gets the <c>--fallback-syntax</c> value, or <see langword="null"/>.</summary>
     public string? FallbackSyntax { get; private init; }
@@ -50,6 +57,9 @@ internal sealed class BatSettings
 
     /// <summary>Gets the lines <c>-r</c> selects; unused under <c>--diff</c>.</summary>
     public LineRanges Ranges { get; private init; } = LineRanges.All;
+
+    /// <summary>Gets the lines <c>-H</c> marks, which shows in colour only.</summary>
+    public HighlightedLineRanges HighlightedLines { get; private init; } = HighlightedLineRanges.None;
 
     /// <summary>Gets the <c>--diff-context</c> value when <c>--diff</c> is on, else <see langword="null"/>.</summary>
     public int? DiffContext { get; private init; }
@@ -64,7 +74,23 @@ internal sealed class BatSettings
     public bool QuietEmpty { get; private init; }
 
     /// <summary>Gets the chosen theme's name.</summary>
-    public string ThemeName { get; private init; } = ThemeSelector.DefaultDarkTheme;
+    public string ThemeName { get; init; } = ThemeSelector.DefaultDarkTheme;
+
+    /// <summary>The settings bat prints its own help with: plain, and in colour always 24-bit.</summary>
+    /// <param name="themeName">The chosen theme's name.</param>
+    /// <param name="coloured">Whether <c>--color=always</c> is given.</param>
+    /// <returns>The settings.</returns>
+    public static BatSettings ForHelp(string themeName, bool coloured) => new()
+    {
+        Coloured = coloured,
+        TrueColour = coloured,
+        TerminalWidth = Decorations.Style.TerminalWidth.WithoutConsole,
+        Wrapping = WrappingMode.Never,
+        Content = new ContentOptions(TabWidth: 0),
+        Language = coloured ? "help" : null,
+        Mapping = SyntaxMapping.FromOptions([], [], [], false),
+        ThemeName = themeName,
+    };
 
     /// <summary>Resolves the settings.</summary>
     /// <param name="options">The parsed options.</param>
@@ -72,7 +98,7 @@ internal sealed class BatSettings
     /// <param name="error">Standard error, for bat's warnings.</param>
     /// <returns>The settings.</returns>
     /// <exception cref="BatErrorException">A <c>--map-syntax</c>, <c>-r</c> or <c>-H</c> value is refused.</exception>
-    /// <exception cref="BatNotYetPortedException">Colour or the pager is asked for.</exception>
+    /// <exception cref="BatNotYetPortedException">The pager is asked for.</exception>
     public static BatSettings Resolve(BatOptions options, BatSystem system, TextWriter error)
     {
         StyleComponent components = ResolveComponents(options, error);
@@ -83,6 +109,9 @@ internal sealed class BatSettings
         string themeName = ThemeSelector.SelectThemeName(ThemeOptions.FromArguments(options.Theme, options.ThemeDark, options.ThemeLight, _ => null), error);
         return new BatSettings
         {
+            Coloured = IsColoured(options),
+            TrueColour = TrueColourDetection.IsTrueColour(system.ReadVariable("COLORTERM")),
+            ItalicText = options.ItalicText == true,
             LoopThrough = LoopsThrough(options),
             Components = components,
             TerminalWidth = givenWidth ?? Decorations.Style.TerminalWidth.WithoutConsole,
@@ -95,32 +124,27 @@ internal sealed class BatSettings
             ThemeName = themeName,
             DiffContext = ResolveDiffContext(options),
             Ranges = options.Diff ? LineRanges.All : ParseRanges(options.LineRanges),
+            HighlightedLines = ParseHighlightedLines(options.HighlightLines),
             SqueezeLimit = options.SqueezeBlank ? options.SqueezeLimit ?? 1 : null,
             NumberNonblank = options.NumberNonblank,
             QuietEmpty = options.QuietEmpty,
-        }.CheckHighlightedLines(options.HighlightLines);
+        };
     }
 
     // bat loops input through unless something asks for decorations or colour, or -n or -b asks for numbers.
     private static bool LoopsThrough(BatOptions options) =>
-        !(options.Color == BatWhen.Always || options.Decorations == BatWhen.Always || options.ForceColorization || options.Number || options.NumberNonblank);
+        !(IsColoured(options) || options.Decorations == BatWhen.Always || options.Number || options.NumberNonblank);
+
+    private static bool IsColoured(BatOptions options) => options.ForceColorization || options.Color == BatWhen.Always;
 
     private static int? ResolveDiffContext(BatOptions options) =>
         options.Diff ? (int)Math.Min(options.DiffContext ?? DefaultDiffContext, int.MaxValue) : null;
 
-    private BatSettings CheckHighlightedLines(IList<string> values)
-    {
-        // Highlighted lines are drawn only in colour, which is not yet ported; bat still refuses a bad value.
-        return HighlightedLineRanges.TryParse([.. values], out _, out string? message) ? this : throw new BatErrorException(message!);
-    }
+    private static HighlightedLineRanges ParseHighlightedLines(IList<string> values) =>
+        HighlightedLineRanges.TryParse([.. values], out HighlightedLineRanges marked, out string? message) ? marked : throw new BatErrorException(message!);
 
     private static void RefuseWhatIsNotPorted(BatOptions options)
     {
-        if (options.ForceColorization || options.Color == BatWhen.Always)
-        {
-            throw new BatNotYetPortedException("colour output (-f, --color=always)");
-        }
-
         if (options.Paging == BatWhen.Always && options.PlainCount < 2)
         {
             throw new BatNotYetPortedException("the pager (--paging=always)");
@@ -164,7 +188,7 @@ internal sealed class BatSettings
     {
         try
         {
-            return SyntaxMapping.FromOptions([.. options.MapSyntax], [.. options.IgnoredSuffixes], BatBuiltinMappings.Common(system.ReadVariable), system.Windows);
+            return SyntaxMapping.FromOptions([.. options.MapSyntax], [.. options.IgnoredSuffixes], BatSyntaxes.BuiltinRules(system.ReadVariable), system.Windows);
         }
         catch (SyntaxSelectionException refused)
         {

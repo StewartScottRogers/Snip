@@ -3,10 +3,6 @@ using Snip.Bat.Decorations.Changes;
 using Snip.Bat.Decorations.Style;
 using Snip.Bat.Paging.Content;
 using Snip.Bat.Paging.Ranges;
-using Snip.Bat.Syntax.Definitions;
-using Snip.Bat.Syntax.Selection.Catalogue;
-using Snip.Bat.Syntax.Selection.Mapping;
-using Snip.Bat.Themes.Selection;
 using Snip.Command.Abstractions;
 
 namespace Snip.Bat;
@@ -18,14 +14,9 @@ namespace Snip.Bat;
 /// <param name="invocation">The standard streams.</param>
 internal sealed class BatController(BatSettings settings, BatSystem system, SnipInvocation invocation)
 {
-    private const string PlainTextSyntax = "Plain Text";
-
-    private static readonly Lazy<SyntaxCatalogue> EmbeddedCatalogue = new(SyntaxCatalogue.LoadEmbedded);
+    private readonly BatPrinterFactory printers = new(settings, system, invocation.Output, invocation.Error);
 
     private bool standardInputRead;
-
-    /// <summary>Gets bat's syntaxes, loaded once per process.</summary>
-    public static SyntaxCatalogue Catalogue => EmbeddedCatalogue.Value;
 
     /// <summary>Prints the inputs.</summary>
     /// <param name="inputs">The inputs, in order.</param>
@@ -61,8 +52,8 @@ internal sealed class BatController(BatSettings settings, BatSystem system, Snip
         ContentType? contentType = ContentInspector.Inspect(bytes);
         IReadOnlyList<byte[]> lines = ContentLines.Split(bytes, contentType);
         IBatPrinter printer = settings.LoopThrough
-            ? CreateSimplePrinter(contentType)
-            : CreateDecoratedPrinter(input, contentType, lines, changes);
+            ? printers.CreateSimple(contentType)
+            : printers.CreateDecorated(input, contentType, lines, changes);
         if (lines.Count > 0 || HasHeader())
         {
             printer.PrintHeader(isFirstInput);
@@ -79,6 +70,11 @@ internal sealed class BatController(BatSettings settings, BatSystem system, Snip
 
     private byte[] Open(BatInput input)
     {
+        if (input.Text is not null)
+        {
+            return Encoding.UTF8.GetBytes(input.Text);
+        }
+
         if (input.FilePath is null)
         {
             string text = standardInputRead ? string.Empty : invocation.Input.ReadToEnd();
@@ -120,55 +116,4 @@ internal sealed class BatController(BatSettings settings, BatSystem system, Snip
         LineRanges.Create(changes.Keys.Select(line => new LineRange(
             LineRangeBound.Absolute((ulong)Math.Max(line - context, 0)),
             LineRangeBound.Absolute((ulong)line + (ulong)context))));
-
-    // Undecorated, bat checks the syntax only when -l (or -A) names one.
-    private SimpleBatPrinter CreateSimplePrinter(ContentType? contentType)
-    {
-        if (settings.Language is not null && Catalogue.FindByToken(settings.Language) is null)
-        {
-            throw new BatErrorException(SyntaxSelectionException.UnknownSyntax(settings.Language).Message);
-        }
-
-        return new SimpleBatPrinter(settings, contentType, invocation.Output);
-    }
-
-    private DecoratedBatPrinter CreateDecoratedPrinter(BatInput input, ContentType? contentType, IReadOnlyList<byte[]> lines, IReadOnlyDictionary<int, LineChange>? changes)
-    {
-        if (!EmbeddedThemes.Contains(settings.ThemeName))
-        {
-            _ = EmbeddedThemes.Resolve(settings.ThemeName, invocation.Error);
-        }
-
-        bool stripAnsi = StripAnsiResolver.Resolve(settings.StripAnsi, settings.Content.ShowNonprintable, IsPlainText(input, contentType, lines));
-        InputDescription description = input.Describe(input.FilePath is null ? null : system.Files.Size(input.FilePath), DecoratedBatPrinter.KindOf(contentType));
-        StylePrinter style = new(DecoratedBatPrinter.StyleSettingsFor(settings), description, LineChangeMarkers.ForColumn(changes), invocation.Output);
-        return new DecoratedBatPrinter(settings, contentType, stripAnsi, style, invocation.Output);
-    }
-
-    // Without colour bat chooses a syntax only for --strip-ansi=auto, and only for content it prints.
-    private bool IsPlainText(BatInput input, ContentType? contentType, IReadOnlyList<byte[]> lines)
-    {
-        bool printsContent = contentType != ContentType.Binary || settings.Content.ShowNonprintable || settings.Content.Binary == BinaryBehavior.AsText;
-        if (!printsContent || settings.StripAnsi != StripAnsiMode.Auto)
-        {
-            return false;
-        }
-
-        SyntaxDefinition? syntax = SelectSyntax(input, lines);
-        return syntax is null || syntax.Name == PlainTextSyntax;
-    }
-
-    private SyntaxDefinition? SelectSyntax(BatInput input, IReadOnlyList<byte[]> lines)
-    {
-        string? path = input.PathForSyntax is string given ? Path.GetFullPath(given, system.CurrentDirectory()) : null;
-        string? firstLine = lines.Count > 0 ? DecoratedBatPrinter.DecodeStrictly(lines[0]) : null;
-        try
-        {
-            return new SyntaxSelector(Catalogue, settings.Mapping).Select(new SyntaxSelectionRequest(settings.Language, settings.FallbackSyntax, path, null, firstLine));
-        }
-        catch (SyntaxSelectionException unknown)
-        {
-            throw new BatErrorException(unknown.Message);
-        }
-    }
 }

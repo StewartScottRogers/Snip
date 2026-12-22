@@ -10,6 +10,9 @@ namespace Snip.Bat.Decorations.Style;
 /// </summary>
 public static class DisplayWidth
 {
+    private const int ControlCharacterWidth = 2;
+    private const char EmojiVariationSelector = '\uFE0F';
+
     private static readonly (int First, int Last)[] WideRanges =
     [
         (0x1100, 0x115F), (0x231A, 0x231B), (0x2329, 0x232A), (0x23E9, 0x23EC), (0x23F0, 0x23F0),
@@ -60,6 +63,29 @@ public static class DisplayWidth
 
         return width;
     }
+
+    /// <summary>
+    /// Returns how many columns one character as a reader sees it (a grapheme cluster) takes in bat 0.27.0's wrapping:
+    /// a control character counts two, the columns a terminal's caret notation (<c>^A</c>) takes; an emoji sequence
+    /// counts two however many characters it joins.
+    /// </summary>
+    /// <param name="grapheme">The grapheme cluster.</param>
+    /// <returns>The width.</returns>
+    public static int OfGrapheme(string grapheme)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(grapheme);
+        if (char.IsControl(grapheme[0]))
+        {
+            return ControlCharacterWidth * grapheme.Length;
+        }
+
+        Rune first = Rune.GetRuneAt(grapheme, 0);
+        return IsWide(first.Value) || IsEmojiPresentation(first, grapheme) ? 2 : Of(grapheme);
+    }
+
+    // A symbol or digit followed by variation selector 16 is drawn as an emoji; a letter is not.
+    private static bool IsEmojiPresentation(Rune first, string grapheme) =>
+        !Rune.IsLetter(first) && grapheme.Contains(EmojiVariationSelector);
 
     private static bool IsWide(int value)
     {

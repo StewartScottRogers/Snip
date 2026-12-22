@@ -11,8 +11,17 @@ internal sealed record BatInput(string? FilePath, string? ProvidedName)
 {
     private const string StandardInputName = "STDIN";
 
+    /// <summary>Gets the content of an input bat makes itself (its help, a theme sample), or <see langword="null"/> for
+    /// a file or standard input.</summary>
+    public string? Text { get; private init; }
+
     /// <summary>Gets the name bat matches syntax mapping rules against: the provided name, else the file's path.</summary>
     public string? PathForSyntax => ProvidedName ?? FilePath;
+
+    /// <summary>An input bat makes itself.</summary>
+    /// <param name="text">Its content.</param>
+    /// <returns>The input.</returns>
+    public static BatInput FromText(string text) => new(null, null) { Text = text };
 
     /// <summary>Lists the inputs as bat's <c>App::inputs</c> does: standard input with no FILE, else each FILE
     /// (<c>-</c> for standard input), the <c>--file-name</c> values given to them in order.</summary>
