@@ -18,23 +18,27 @@ public sealed class IgnoreDirectory
 {
     private readonly IgnoreFileLoader _loader;
     private readonly string _fullPath;
+    private readonly string _walkedPath;
+    private readonly string? _nameMatchedAsEmptyPath;
     private readonly bool _isInRepository;
 
     // One array per kind, highest precedence first, each nearest file first. The last two are the global and explicit files.
     private readonly AppliedIgnoreRules[][] _rulesByKind;
 
-    private IgnoreDirectory(IgnoreFileLoader loader, string fullPath, bool isInRepository, AppliedIgnoreRules[][] rulesByKind, IReadOnlyList<IgnoreFileError> errors)
+    private IgnoreDirectory(IgnoreFileLoader loader, string fullPath, string walkedPath, bool isInRepository, AppliedIgnoreRules[][] rulesByKind, IReadOnlyList<IgnoreFileError> errors)
     {
         _loader = loader;
         _fullPath = fullPath;
+        _walkedPath = walkedPath;
+        _nameMatchedAsEmptyPath = loader.NameMatchedAsEmptyPath(walkedPath);
         _isInRepository = isInRepository;
         _rulesByKind = rulesByKind;
         Errors = errors;
     }
 
     /// <summary>
-    /// The problems found while opening this directory. A search root's include those of the directories above it and of
-    /// the explicit files; a child's are only its own.
+    /// The problems found while opening this directory. A search root's start with those of the explicit files and go
+    /// on with those of the directories above it, from the top; a child's are only its own.
     /// </summary>
     public IReadOnlyList<IgnoreFileError> Errors { get; }
 
@@ -54,18 +58,20 @@ public sealed class IgnoreDirectory
         ArgumentNullException.ThrowIfNull(searchRoot);
         IgnoreFileLoader loader = new(options, fileSystem, workingDirectory);
         List<IgnoreFileError> errors = [];
+        string walkedPath = WalkedPath.From(searchRoot);
+        string prefix = loader.RelativeToWorkingDirectory(walkedPath);
+        AppliedIgnoreRules[] explicitRules = [.. loader.LoadExplicit(errors).Select(rules => new AppliedIgnoreRules(rules, prefix))];
         string fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(workingDirectory, searchRoot)));
 
-        IgnoreDirectory directory = new(loader, "", false, [.. Enumerable.Repeat<AppliedIgnoreRules[]>([], loader.Kinds.Count + 2)], []);
+        IgnoreDirectory directory = new(loader, "", "", false, [.. Enumerable.Repeat<AppliedIgnoreRules[]>([], loader.Kinds.Count + 2)], []);
         foreach (string ancestor in AncestorsFromTheTop(fullPath))
         {
-            directory = directory.Open(ancestor, options.UseParentDirectories, errors);
+            directory = directory.Open(ancestor, "", appliesFiles: options.UseParentDirectories, errors);
         }
 
-        directory = directory.Open(fullPath, readsFiles: true, errors);
-        string prefix = PrefixFromWorkingDirectory(workingDirectory, searchRoot);
+        directory = directory.Open(fullPath, walkedPath, appliesFiles: true, errors);
         directory._rulesByKind[^2] = loader.LoadGlobal() is IgnoreRules global ? [new AppliedIgnoreRules(global, prefix)] : [];
-        directory._rulesByKind[^1] = [.. loader.LoadExplicit(errors).Select(rules => new AppliedIgnoreRules(rules, prefix))];
+        directory._rulesByKind[^1] = explicitRules;
         return directory;
     }
 
@@ -74,7 +80,7 @@ public sealed class IgnoreDirectory
     public IgnoreDirectory OpenChild(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return Open(Path.Join(_fullPath, name), readsFiles: true, []);
+        return Open(Path.Join(_fullPath, name), _walkedPath + name + "/", appliesFiles: true, []);
     }
 
     /// <summary>What the ignore files say about this directory's entry <paramref name="name"/>.</summary>
@@ -87,7 +93,7 @@ public sealed class IgnoreDirectory
         {
             IgnoreMatch match = kind == _rulesByKind.Length - 2 && !GitFilesApply(_isInRepository)
                 ? IgnoreMatch.None
-                : MatchNearest(_rulesByKind[kind], name, isDirectory);
+                : MatchNearest(_rulesByKind[kind], name, isDirectory, kind >= _loader.Kinds.Count && name == _nameMatchedAsEmptyPath);
             if (match != IgnoreMatch.None)
             {
                 return match;
@@ -111,11 +117,11 @@ public sealed class IgnoreDirectory
         _ => !_loader.Options.IncludeHidden && (hasHiddenAttribute || name.StartsWith('.')),
     };
 
-    private static IgnoreMatch MatchNearest(AppliedIgnoreRules[] nearestFirst, string name, bool isDirectory)
+    private static IgnoreMatch MatchNearest(AppliedIgnoreRules[] nearestFirst, string name, bool isDirectory, bool isEmptyPath)
     {
         foreach (AppliedIgnoreRules rules in nearestFirst)
         {
-            IgnoreMatch match = rules.Match(name, isDirectory);
+            IgnoreMatch match = isEmptyPath ? rules.Rules.Match("", isDirectory) : rules.Match(name, isDirectory);
             if (match != IgnoreMatch.None)
             {
                 return match;
@@ -136,19 +142,6 @@ public sealed class IgnoreDirectory
         return ancestors;
     }
 
-    /// <summary>
-    /// What goes before an entry of <paramref name="searchRoot"/> for a pattern anchored to the working directory. Only
-    /// the working directory and a leading <c>./</c> come off: ripgrep matches <c>s/../s/a</c> as it is written.
-    /// </summary>
-    private static string PrefixFromWorkingDirectory(string workingDirectory, string searchRoot)
-    {
-        string root = WithTrailingSlash(searchRoot);
-        string start = Path.IsPathRooted(searchRoot) ? WithTrailingSlash(workingDirectory) : "./";
-        return root.StartsWith(start, StringComparison.Ordinal) ? root[start.Length..] : root.TrimStart('/');
-    }
-
-    private static string WithTrailingSlash(string path) => path.Replace(Path.DirectorySeparatorChar, '/').TrimEnd('/') + "/";
-
     private bool GitFilesApply(bool isInRepository) => isInRepository || !_loader.Options.RequireGitRepository;
 
     /// <summary>Whether a directory's own file of this kind counts.</summary>
@@ -157,25 +150,42 @@ public sealed class IgnoreDirectory
     /// <summary>Whether files of this kind from further up stop at the directory.</summary>
     private bool StopsAt(IgnoreFileKind file, bool isRepository) => file.IsGit && isRepository && _loader.Options.RequireGitRepository;
 
-    private IgnoreDirectory Open(string fullPath, bool readsFiles, List<IgnoreFileError> errors)
+    private IgnoreDirectory Open(string fullPath, string walkedPath, bool appliesFiles, List<IgnoreFileError> errors)
     {
         string name = Path.GetFileName(fullPath);
         bool isRepository = _loader.IsRepository(fullPath);
         bool isInRepository = isRepository || _isInRepository;
-        AppliedIgnoreRules[][] rulesByKind = [.. _rulesByKind.Select(inherited => Inside(name, inherited))];
+        AppliedIgnoreRules[][] rulesByKind =
+        [
+            .. _rulesByKind.SkipLast(2).Select(inherited => Inside(name, inherited)),
+            .. _rulesByKind.TakeLast(2).Select(inherited => InWalkedPath(walkedPath, inherited)),
+        ];
         for (int kind = 0; kind < _loader.Kinds.Count; kind++)
         {
             IgnoreFileKind file = _loader.Kinds[kind];
             AppliedIgnoreRules[] inherited = StopsAt(file, isRepository) ? [] : rulesByKind[kind];
-            rulesByKind[kind] = readsFiles && AppliesIn(file, isInRepository) ? WithOwnFile(file, fullPath, inherited, errors) : inherited;
+
+            // The upstreams also report the bad lines of files whose rules do not apply: git's outside a repository, and
+            // those above the search root without UseParentDirectories.
+            IgnoreRules? own = _loader.LoadDirectoryFile(file, fullPath, errors);
+            rulesByKind[kind] = own is not null && appliesFiles && AppliesIn(file, isInRepository) ? [new AppliedIgnoreRules(own, ""), .. inherited] : inherited;
         }
 
-        return new IgnoreDirectory(_loader, fullPath, isInRepository, rulesByKind, errors);
+        return new IgnoreDirectory(_loader, fullPath, walkedPath, isInRepository, rulesByKind, errors);
     }
 
     private static AppliedIgnoreRules[] Inside(string childName, AppliedIgnoreRules[] rules) =>
         [.. rules.Select(applied => applied.Inside(childName))];
 
-    private AppliedIgnoreRules[] WithOwnFile(IgnoreFileKind kind, string fullPath, AppliedIgnoreRules[] inherited, List<IgnoreFileError> errors) =>
-        _loader.LoadDirectoryFile(kind, fullPath, errors) is IgnoreRules own ? [new AppliedIgnoreRules(own, ""), .. inherited] : inherited;
+    /// <summary>Rules anchored to the working directory. A walk that starts above it can come into it.</summary>
+    private AppliedIgnoreRules[] InWalkedPath(string walkedPath, AppliedIgnoreRules[] rules)
+    {
+        if (rules.Length == 0)
+        {
+            return rules;
+        }
+
+        string prefix = _loader.RelativeToWorkingDirectory(walkedPath);
+        return [.. rules.Select(applied => applied with { Prefix = prefix })];
+    }
 }

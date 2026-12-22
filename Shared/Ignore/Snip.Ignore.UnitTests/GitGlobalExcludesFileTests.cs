@@ -1,8 +1,10 @@
 using System.Text;
 
+using Snip.Globset;
+
 namespace Snip.Ignore;
 
-/// <summary>The expected paths were measured on ripgrep 15.1.0 for Windows, except where a test says otherwise.</summary>
+/// <summary>The expected paths were measured on ripgrep 16.0.0 and fd 10.5.2, on Windows and on Linux, except where a test says otherwise.</summary>
 [TestClass]
 public sealed class GitGlobalExcludesFileTests
 {
@@ -53,7 +55,6 @@ public sealed class GitGlobalExcludesFileTests
 
     [TestMethod]
     [DataRow("[core]\nexcludesFile = ~/A\n", "/h/A", DisplayName = "A tilde is the home directory")]
-    [DataRow("excludesFile = ~A\n", "/hA", DisplayName = "A tilde needs no separator after it")]
     [DataRow("excludesFile = A\n", "/w/A", DisplayName = "A relative path starts at the working directory")]
     [DataRow("excludesFile = $HOME/A\n", "/w/$HOME/A", DisplayName = "A variable is not expanded")]
     [DataRow("excludesFile = %(prefix)/A\n", "/w/%(prefix)/A", DisplayName = "git's prefix is not expanded")]
@@ -118,13 +119,50 @@ public sealed class GitGlobalExcludesFileTests
     }
 
     [TestMethod]
-    public void Locate_WithSeveralTildes_ReplacesEachOne()
+    [DataRow("~", "/w/hh", "/w/hh", DisplayName = "Alone")]
+    [DataRow("~/A", "/w/hh/A", "/w/hh/A", DisplayName = "Before a separator")]
+    [DataRow("~A", "/w/hhA", "/w/~A", DisplayName = "Before a name")]
+    [DataRow("q/~/x~y/A", "/w/q/hh/xhhy/A", "/w/q/~/x~y/A", DisplayName = "Not at the start")]
+    public void Locate_WithTildes_ExpandsThemByTheChosenRules(string value, string fd, string ripgrep)
     {
-        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem().File("/x/git/config", "excludesFile = q/~/x~y/A\n");
+        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem().File("/x/git/config", $"excludesFile = {value}\n");
 
-        string? path = GitGlobalExcludesFile.Locate(files, _work, "hh", _xdg);
+        AssertSamePath(fd, GitGlobalExcludesFile.Locate(files, _work, "hh", _xdg));
+        AssertSamePath(ripgrep, GitGlobalExcludesFile.Locate(files, _work, "hh", _xdg, rules: GlobRules.Ripgrep16));
+    }
 
-        AssertSamePath("/w/q/hh/xhhy/A", path);
+    [TestMethod]
+    public void Locate_WithATildeBeforeTheSystemsSeparator_ExpandsItForRipgrep16()
+    {
+        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem().File("/x/git/config", $"excludesFile = ~{Path.DirectorySeparatorChar}A\n");
+
+        AssertSamePath("/h/A", GitGlobalExcludesFile.Locate(files, _work, _home, _xdg, rules: GlobRules.Ripgrep16));
+    }
+
+    [TestMethod]
+    [DataRow("/global", "/system", "/1", DisplayName = "GIT_CONFIG_GLOBAL comes first")]
+    [DataRow("../global", null, "/1", DisplayName = "A relative one starts at the working directory")]
+    [DataRow("/none", "/system", "/2", DisplayName = "~/.gitconfig is still read when it names no file")]
+    [DataRow("/empty", "/system", "/2", DisplayName = "So it is when its file has no setting")]
+    [DataRow("", "/system", "/2", DisplayName = "An empty one counts as not set")]
+    public void Locate_WithGitConfigGlobal_LooksThereFirst(string gitConfigGlobal, string? gitConfigSystem, string expected)
+    {
+        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem()
+            .File("/global", "excludesFile = /1").File("/empty", "").File("/h/.gitconfig", "excludesFile = /2").File("/system", "excludesFile = /3");
+
+        AssertSamePath(expected, GitGlobalExcludesFile.Locate(files, _work, _home, _xdg, gitConfigGlobal, gitConfigSystem));
+    }
+
+    [TestMethod]
+    [DataRow("/system", "/1", DisplayName = "GIT_CONFIG_SYSTEM")]
+    [DataRow("/none", "/x/git/ignore", DisplayName = "One that names no file hides /etc/gitconfig")]
+    [DataRow("", "/2", DisplayName = "An empty one does not")]
+    [DataRow(null, "/2", DisplayName = "/etc/gitconfig")]
+    public void Locate_WithoutTheSettingElsewhere_LooksInTheSystemConfiguration(string? gitConfigSystem, string expected)
+    {
+        FakeIgnoreFileSystem files = new FakeIgnoreFileSystem().File("/system", "excludesFile = /1").File("/etc/gitconfig", "excludesFile = /2");
+
+        AssertSamePath(expected, GitGlobalExcludesFile.Locate(files, _work, _home, _xdg, gitConfigSystem: gitConfigSystem));
     }
 
     [TestMethod]

@@ -28,11 +28,17 @@ internal static class GitExcludeFile
             return null;
         }
 
-        // ripgrep opens a relative gitdir as it stands, so it is relative to the working directory, not to the .git file.
+        // Both upstreams open a relative gitdir as it stands, so it is relative to the working directory, not to the .git file.
         string gitDirectory = Path.Combine(loader.WorkingDirectory, line[GitDirectoryKey.Length..]);
-        return loader.ReadOrNull(Path.Join(gitDirectory, "commondir")) is byte[] common
-            ? ExcludeIn(Path.Combine(gitDirectory, FirstLine(common)))
-            : null;
+        if (loader.ReadOrNull(Path.Join(gitDirectory, "commondir")) is not { Length: > 0 } common)
+        {
+            return null;
+        }
+
+        // Both upstreams start a relative path at the git directory only when it begins with a dot.
+        string commonDirectory = FirstLine(common);
+        string start = commonDirectory.StartsWith('.') ? gitDirectory : loader.WorkingDirectory;
+        return ExcludeIn(Path.Combine(start, commonDirectory));
     }
 
     private static string ExcludeIn(string gitDirectory) => Path.Join(gitDirectory, "info", "exclude");
