@@ -22,7 +22,6 @@ internal sealed class FzfMousePart : FzfFinderPart
     {
         this.session = session;
         session.Services.Provide<IFzfMouseScreen>(new FzfMouseScreen(session));
-        session.Services.Provide(new FzfSectionClicks());
         handler = new FzfMouseHandler(session.Services, !session.Options.InteractiveSettings.ContainsKey("no-mouse"), session.Request.TimeProvider);
     }
 

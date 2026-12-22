@@ -2,6 +2,7 @@ using Snip.Fzf.Actions.Mouse;
 using Snip.Fzf.Actions.Transform;
 using Snip.Fzf.Filter;
 using Snip.Fzf.Finder.Loop;
+using Snip.Fzf.Finder.Preview;
 using Snip.Fzf.Options;
 
 namespace Snip.Fzf.Finder.Settings;
@@ -71,7 +72,7 @@ internal sealed class FzfRunTimeSettings(FzfFinderSession session) : IFzfSetting
     }
 
     /// <inheritdoc/>
-    public string InfoCommand { get; set; } = OptionOf(session.Options, "info-command");
+    public string InfoCommand { get; set; } = session.Options.InteractiveSettings.GetValueOrDefault("info-command") ?? string.Empty;
 
     /// <inheritdoc/>
     public string Nth
@@ -139,7 +140,11 @@ internal sealed class FzfRunTimeSettings(FzfFinderSession session) : IFzfSetting
     }
 
     /// <inheritdoc/>
-    public string PreviewLabel { get; set; } = OptionOf(session.Options, "preview-label");
+    public string PreviewLabel
+    {
+        get => Preview.Settings.Label;
+        set => Preview.Settings = Preview.Settings with { Label = value };
+    }
 
     private FzfFinderLook Look
     {
@@ -147,7 +152,7 @@ internal sealed class FzfRunTimeSettings(FzfFinderSession session) : IFzfSetting
         set => session.Display.Look = value;
     }
 
-    private static string OptionOf(FzfOptions options, string name) => options.InteractiveSettings.GetValueOrDefault(name) ?? string.Empty;
+    private FzfPreviewPane Preview => session.Services.Get<FzfPreviewPane>();
 
     private static string WithNthOf(FzfOptions options) => options.WithNth?.Expression ?? string.Empty;
 }

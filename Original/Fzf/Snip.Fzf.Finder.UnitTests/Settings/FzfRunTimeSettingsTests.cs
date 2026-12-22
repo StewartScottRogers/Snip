@@ -1,5 +1,7 @@
 using Snip.Fzf.Actions.Transform;
 using Snip.Fzf.Finder.Loop;
+using Snip.Fzf.Finder.Preview;
+using Snip.Fzf.Process.Running;
 using static Snip.Fzf.Finder.Settings.SettingsRun;
 
 namespace Snip.Fzf.Finder.Settings;
@@ -69,6 +71,23 @@ public sealed class FzfRunTimeSettingsTests
         run.Press(Keys.Ctrl('t'));
 
         await run.SeesAsync("─ L ─");
+    }
+
+    [TestMethod]
+    public async Task ChangePreviewLabel_IsDrawnOnThePreviewsBorder()
+    {
+        // Measured on 60 columns.
+        PreviewRun run = new(
+            new ScriptedProcessRunner().Respond(FzfProcessResult.Exited(0, "p\n")),
+            "--preview=echo p",
+            "--preview-label= old ",
+            "--bind=ctrl-t:change-preview-label( new ),ctrl-r:change-preview-label()");
+        await run.SeesAsync("╭─────────── old ────────────╮", "│ p                          │");
+
+        run.Press(Keys.Ctrl('t'));
+        await run.SeesAsync("╭─────────── new ────────────╮", "│ p                          │");
+        run.Press(Keys.Ctrl('r'));
+        await run.SeesAsync("╭────────────────────────────╮", "│ p                          │");
     }
 
     [TestMethod]

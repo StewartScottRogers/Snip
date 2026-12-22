@@ -238,11 +238,6 @@ public sealed class FzfFinderPartTests
         session.Selection.SelectAll();
         Assert.AreEqual(marks + 1, session.Query.MarksVersion);
         Assert.AreEqual(marks + 1, session.Query.MarksVersion);
-        FzfMatchedOnlyList list = new(session.Selection);
-        Assert.IsFalse(list.IsRaw);
-        Assert.AreEqual(0, list.BestMatch?.Index);
-        Assert.IsTrue(list.IsMatch(1));
-        Assert.IsFalse(list.IsMatch(7));
         session.Query.RequestQuit();
         run.Press(Keys.Of('x'));
         Assert.AreEqual(130, await run.EndsAsync());

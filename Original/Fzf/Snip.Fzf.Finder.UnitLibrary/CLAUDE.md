@@ -21,8 +21,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `FzfFinderSession` holds one run's state and provides the services the actions ask for (`Services`).
 - `FzfFinderSession.ProvideCommandServices` gives every part what a command needs, before the parts attach:
   `FzfPlaceholderExpander`, `IFzfPlaceholderState`, `IFzfChildEnvironmentSource` (both read the state when asked),
-  `FzfShell`, `IFzfProcessRunner` and `FzfSectionClicks`. `FzfFinderActivity` keeps the last key and the idle time.
-  The variables come from `Display.Look` and `IFzfSettingsService`, so a command sees what actions changed.
+  `FzfShell`, `IFzfProcessRunner`, `IFzfSettingsService`, `FzfPreviewPane` and `FzfSectionClicks`.
+  `FzfFinderActivity` keeps the last key and the idle time. The variables come from `Display.Look` and `IFzfSettingsService`, so a command sees what actions changed.
 - `FzfFinderRounds` is the body of `Terminal.Loop`: keys, pastes, resizes, timers, jump mode, then `focus`, a new search
   when the round asked for one, and a drawing. `FzfFinderRounds.Results.cs` is `UpdateList` and its events.
 - `FzfTerminalReader` reads the next event only when the last is handled, so a command that borrows the terminal gets
@@ -55,7 +55,7 @@ An action whose service no part provides throws `InvalidOperationException` and 
 ## Preview (`Preview/`, BL-380; measured in WSL on a pseudo-terminal, 2026-12-21)
 
 - `FzfPreviewPart` provides the one `FzfPreviewWindow`, which owns `change-preview`, `change-preview-window` and the scrolling, also
-  as `IFzfPreviewWindowSwitch` and `IFzfMousePreview`. `FzfPreviewPane` draws it; set its `Settings` to change the label.
+  as `IFzfPreviewWindowSwitch` and `IFzfMousePreview`. `FzfPreviewPane` draws it.
 - `FzfPreviewTrigger` runs the command again for another item, other marks or items, or another query when the command reads it.
   It is not run before the first results. A command that reads an item is not run when nothing matches: the preview is empty.
 - One command runs at a time (`FzfPreviewRunner`), and only the last one asked for waits. A cancelled command is killed at once when
@@ -63,6 +63,15 @@ An action whose service no part provides throws `InvalidOperationException` and 
 - Output so far is shown every 100 ms with a spinner, `Loading ..` over the old text after 500 ms without any. Standard error
   is joined to it and the exit code is not shown. `ESC[2J` starts the preview afresh.
 - `StopAsync` kills the command without the 500 ms, waits for it and deletes its files.
+
+## Settings (`Settings/`; measured under tmux, 2026-12-21 and 22)
+
+- `FzfRunTimeSettings` is `IFzfSettingsService`, one per run. It keeps each value where the finder already reads it: the look, the
+  candidates, the search and `FzfPreviewPane.Settings` (the preview label), so a change is drawn and commands see it.
+- `FzfCandidates.Change` builds the items again under another `--header-lines` or `--with-nth`, and `FzfFinderSearch.Nth` searches
+  other fields; call `Search.SearchAgain` after either.
+- `FzfSettingsPart` also provides the display switches, the background transforms and `--info-command`, which replaces the counter
+  through `FzfFinderDisplay.DescribeInfo`. `FzfScreenPart` is `clear-screen`, `bell` and `toggle-zoom`; `FzfMousePart` the mouse.
 
 ## Commands (`Execution/`, BL-381; measured in WSL on a pseudo-terminal, 2026-12-21)
 
@@ -88,8 +97,7 @@ An action whose service no part provides throws `InvalidOperationException` and 
 
 ## Not here yet
 
-- The `--raw` list (BL-382), a query cut at 1,000 runes (BL-413), and
-  the percentage a long search shows.
+- A query cut at 1,000 runes (BL-413) and the percentage a long search shows (BL-463).
 
 ## Tests
 

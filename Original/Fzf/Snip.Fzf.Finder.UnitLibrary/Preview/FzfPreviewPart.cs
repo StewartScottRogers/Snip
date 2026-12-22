@@ -30,7 +30,7 @@ internal sealed class FzfPreviewPart : FzfFinderPart
     public override void Attach(FzfFinderSession session)
     {
         this.session = session;
-        pane = new FzfPreviewPane(session);
+        pane = session.Services.Get<FzfPreviewPane>();
         runner = new FzfPreviewRunner(session, pane);
         trigger = new FzfPreviewTrigger(session);
         FzfPreviewWindowSettings settings = new(
@@ -41,7 +41,6 @@ internal sealed class FzfPreviewPart : FzfFinderPart
         session.Services.Provide(Window);
         session.Services.Provide<IFzfPreviewWindowSwitch>(Window);
         session.Services.Provide<IFzfMousePreview>(Window);
-        session.Services.Provide(pane);
     }
 
     /// <summary>Places the window before <c>start</c> is raised; as in fzf, no command runs until there are results.</summary>

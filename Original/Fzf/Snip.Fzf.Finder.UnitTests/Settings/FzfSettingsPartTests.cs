@@ -1,3 +1,4 @@
+using Snip.Fzf.Finder.Execution;
 using Snip.Fzf.Finder.Loop;
 using Snip.Fzf.Process.Running;
 using static Snip.Fzf.Finder.Settings.SettingsRun;
@@ -71,6 +72,39 @@ public sealed class FzfSettingsPartTests
         Assert.AreEqual("alpha one\n", run.Output);
     }
 
+    [TestMethod]
+    public async Task ExecuteSilent_AfterChangesOfNthWithNthAndThePreviewLabel_SeesThem()
+    {
+        // fzf 0.76.0 gave a command these values under tmux on 2026-12-22; an empty change gives back the options'.
+        ScriptedProcessRunner commands = new ScriptedProcessRunner().Respond(FzfProcessResult.Exited(0)).Respond(FzfProcessResult.Exited(0));
+        FinderRun run = FinderRun.With(
+            [.. Parts(), new FzfExecutionPart()],
+            Lines,
+            [
+                "--nth=1",
+                "--with-nth=1..",
+                "--preview-label= old ",
+                "--bind=ctrl-t:change-nth(2..)+change-with-nth(2)+change-preview-label( new )+execute-silent(show)+change-prompt(1st>)",
+                "--bind=ctrl-r:change-nth()+change-with-nth()+change-preview-label()+execute-silent(show)+change-prompt(2nd>)",
+            ],
+            commands);
+        await run.SeesAsync("4/4");
+
+        run.Press(Keys.Ctrl('t'));
+        await run.SeesAsync("1st>");
+        run.Press(Keys.Ctrl('r'));
+        await run.SeesAsync("2nd>");
+
+        Assert.AreEqual("2..|2| new ", SettingsSeenBy(commands.Requests[0]));
+        Assert.AreEqual("1|1..|", SettingsSeenBy(commands.Requests[1]));
+    }
+
     internal static FinderRun Running(ScriptedProcessRunner commands, params string[] arguments) =>
-        FinderRun.With([new CommandServices(), .. Parts()], Lines, arguments, commands);
+        FinderRun.With(Parts(), Lines, arguments, commands);
+
+    private static string SettingsSeenBy(FzfProcessRequest request)
+    {
+        Dictionary<string, string> variables = new(request.Environment);
+        return string.Join('|', variables["FZF_NTH"], variables["FZF_WITH_NTH"], variables["FZF_PREVIEW_LABEL"]);
+    }
 }

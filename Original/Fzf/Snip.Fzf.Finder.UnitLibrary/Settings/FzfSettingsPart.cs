@@ -22,10 +22,8 @@ internal sealed class FzfSettingsPart : FzfFinderPart
     public override void Attach(FzfFinderSession session)
     {
         this.session = session;
-        FzfRunTimeSettings settings = new(session);
-        session.Services.Provide<IFzfSettingsService>(settings);
         session.Services.Provide<IFzfDisplaySettings>(new FzfDisplaySwitches(session.Display));
-        session.Display.DescribeInfo = new FzfInfoCommand(session, settings).DescribeAsync;
+        session.Display.DescribeInfo = new FzfInfoCommand(session, session.Services.Get<IFzfSettingsService>()).DescribeAsync;
         transforms = new FzfBackgroundTransforms(session.Request.ProcessRunner);
         session.Services.Provide(transforms);
     }

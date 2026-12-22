@@ -8,6 +8,7 @@ using Snip.Fzf.Actions.Selection;
 using Snip.Fzf.Actions.Transform;
 using Snip.Fzf.Filter;
 using Snip.Fzf.Finder.Output;
+using Snip.Fzf.Finder.Preview;
 using Snip.Fzf.Finder.Settings;
 using Snip.Fzf.Options;
 using Snip.Fzf.Options.Typed.Binding;
@@ -204,6 +205,7 @@ internal sealed class FzfFinderSession : IDisposable
         Services.Provide<IFzfChildEnvironmentSource>(new FzfFinderChildEnvironment(this));
         Services.Provide<IFzfSettingsService>(new FzfRunTimeSettings(this));
         Services.Provide(new FzfSectionClicks());
+        Services.Provide(new FzfPreviewPane(this));
     }
 
     private static FzfPlaceholderDelimiter PlaceholderDelimiterOf(FzfFieldDelimiter delimiter)
