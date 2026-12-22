@@ -25,4 +25,17 @@ public sealed class SnipClientTests
         Assert.AreEqual(2, result.ExitCode);
         StringAssert.Contains(result.StandardError, "unknown command 'nope'");
     }
+
+    // The finder would take the calling program's console and run commands there (ADR-0183).
+    [TestMethod]
+    [DataRow("--preview=echo ran")]
+    [DataRow("--bind=start:become(echo ran)")]
+    public async Task RunAsync_FzfsFinder_IsAnsweredAsWithoutATerminal(string option)
+    {
+        SnipResult result = await SnipClients.CreateDefault().RunAsync(["fuzzy", "--select-1", option], "a\n");
+
+        Assert.AreEqual(2, result.ExitCode);
+        Assert.AreEqual(string.Empty, result.StandardOutput);
+        Assert.AreEqual(OperatingSystem.IsWindows() ? "The handle is invalid.\n" : "inappropriate ioctl for device\n", result.StandardError);
+    }
 }

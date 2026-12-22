@@ -18,11 +18,11 @@ public sealed class ControllingTerminalTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    public void Open_ReturnsTheTerminalInRawMode()
+    public void Open_LeavesTheTerminalsModeAlone()
     {
         using ControllingTerminal terminal = OpenTerminal();
 
-        Assert.AreSequenceEqual(["raw"], device.Calls);
+        Assert.IsEmpty(device.Calls);
         Assert.AreEqual(new TerminalSize(80, 24), terminal.Size);
         Assert.AreEqual(TerminalColourDepth.Extended256, terminal.ColourDepth);
     }
@@ -48,13 +48,14 @@ public sealed class ControllingTerminalTests
         Assert.ThrowsExactly<InvalidOperationException>(() => Open(() => throw new InvalidOperationException()));
 
     [TestMethod]
-    public void Open_RawModeRefused_RestoresClosesAndIsUnavailable()
+    public void EnterRawMode_Refused_ThrowsAndDisposeRestoresTheMode()
     {
         device.RawModeRefusal = "refused";
 
-        FzfTerminalOpening opening = Open(() => device);
+        ControllingTerminal terminal = OpenTerminal();
 
-        Assert.AreEqual(new FzfTerminalUnavailable("refused"), opening);
+        Assert.AreEqual("refused", Assert.ThrowsExactly<IOException>(terminal.EnterRawMode).Message);
+        terminal.Dispose();
         Assert.AreSequenceEqual(["raw", "restore", "stop size watch", "stop exit watch", "close"], device.Calls);
     }
 
@@ -72,6 +73,7 @@ public sealed class ControllingTerminalTests
     public void Dispose_Twice_RestoresOnce()
     {
         ControllingTerminal terminal = OpenTerminal();
+        terminal.EnterRawMode();
 
         terminal.Dispose();
         terminal.Dispose();
@@ -83,6 +85,7 @@ public sealed class ControllingTerminalTests
     public void Dispose_AfterTheExitWatchRestored_DoesNotRestoreAgain()
     {
         ControllingTerminal terminal = OpenTerminal();
+        terminal.EnterRawMode();
 
         beforeExit();
         terminal.Dispose();
@@ -117,13 +120,16 @@ public sealed class ControllingTerminalTests
     public void Interrupt_IsIgnoredOnlyWhileRawModeIsLeftForACommand()
     {
         ControllingTerminal terminal = OpenTerminal();
+        bool beforeRaw = ignoresInterrupt();
+        IDisposable rawMode = terminal.EnterRawMode();
         bool whileRaw = ignoresInterrupt();
 
-        terminal.EnterRawMode().Dispose();
+        rawMode.Dispose();
         bool whileSuspended = ignoresInterrupt();
         terminal.Dispose();
         bool afterClosing = ignoresInterrupt();
 
+        Assert.IsFalse(beforeRaw);
         Assert.IsFalse(whileRaw);
         Assert.IsTrue(whileSuspended);
         Assert.IsFalse(afterClosing);

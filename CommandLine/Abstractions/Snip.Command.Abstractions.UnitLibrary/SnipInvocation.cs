@@ -14,4 +14,11 @@ public sealed record SnipInvocation(
     TextReader Input,
     TextWriter Output,
     TextWriter Error,
-    CancellationToken Cancellation);
+    CancellationToken Cancellation)
+{
+    /// <summary>
+    /// Gets a value indicating whether the command may take over the process's controlling terminal and run what its user binds to
+    /// keys there. Only the console host says so (ADR-0183); a command that needs a terminal otherwise ends as if there was none.
+    /// </summary>
+    public bool MayUseTerminal { get; init; }
+}

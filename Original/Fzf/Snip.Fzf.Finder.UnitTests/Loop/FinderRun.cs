@@ -71,7 +71,8 @@ internal sealed class FinderRun
         new(arguments, new ScriptedCandidates().Send(lines).End(), parts, ScreenOf(40, 10), commands);
 
     /// <summary>Starts a finder with a part on candidates the test goes on to send.</summary>
-    public static FinderRun With(FzfFinderPart[] parts, ScriptedCandidates candidates, string[] arguments) => new(arguments, candidates, parts, ScreenOf(40, 10));
+    public static FinderRun With(FzfFinderPart[] parts, ScriptedCandidates candidates, string[] arguments, IFzfProcessRunner? commands = null) =>
+        new(arguments, candidates, parts, ScreenOf(40, 10), commands);
 
     public static ObservedTerminal ScreenOf(int columns, int rows) => new(new TerminalSize(columns, rows));
 

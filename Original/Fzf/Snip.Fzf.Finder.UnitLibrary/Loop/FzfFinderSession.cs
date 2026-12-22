@@ -7,6 +7,7 @@ using Snip.Fzf.Actions.Registry;
 using Snip.Fzf.Actions.Selection;
 using Snip.Fzf.Actions.Transform;
 using Snip.Fzf.Filter;
+using Snip.Fzf.Finder.Execution;
 using Snip.Fzf.Finder.Output;
 using Snip.Fzf.Finder.Preview;
 using Snip.Fzf.Finder.Settings;
@@ -34,7 +35,9 @@ internal sealed class FzfFinderSession : IDisposable
         Request = request;
         Commands = new FzfWaitedProcesses(request.ProcessRunner);
         Activity = new FzfFinderActivity(request.TimeProvider, request.IsWindows);
-        Bindings = FzfBindings.From(Options);
+        FzfStartReload start = FzfStartReload.TakeFrom(FzfBindings.From(Options));
+        Bindings = start.Bindings;
+        StartReload = start.Command;
         FzfQuerySettings querySettings = FzfQuerySettings.From(Options);
         Selection = new FzfSelection(SelectionSettingsOf(Options, querySettings.Delimiter));
         FzfFinderLook look = FzfFinderLook.From(Options, request);
@@ -71,6 +74,9 @@ internal sealed class FzfFinderSession : IDisposable
 
     /// <summary>Gets the typed <c>--bind</c> and <c>--expect</c> values.</summary>
     public FzfBindings Bindings { get; }
+
+    /// <summary>Gets the command <c>start</c> reloads from, which takes the place of the first candidates, or <see langword="null"/>.</summary>
+    public string? StartReload { get; }
 
     /// <summary>Gets the services the actions ask for.</summary>
     public FzfActionContext Services { get; } = new();
@@ -197,10 +203,7 @@ internal sealed class FzfFinderSession : IDisposable
     // What every command an action or the preview runs needs, whichever part runs it.
     private void ProvideCommandServices(FzfFieldDelimiter delimiter)
     {
-        FzfShell shell = FzfShell.Choose(
-            Request.IsWindows ? FzfPlatform.Windows : FzfPlatform.Unix,
-            Request.ReadEnvironmentVariable("SHELL"),
-            Options.InteractiveSettings.GetValueOrDefault("with-shell") ?? string.Empty);
+        FzfShell shell = FzfFinderShell.Choose(Options, Request.IsWindows, Request.ReadEnvironmentVariable);
         FzfPlaceholderSettings placeholders = new(shell, PlaceholderDelimiterOf(delimiter), Options.Ansi, Options.Print0 ? "\0" : "\n");
         Services.Provide<IFzfProcessRunner>(Commands);
         Services.Provide(shell);

@@ -1,8 +1,8 @@
 # Snip.Fzf.Finder.UnitLibrary
 
 fzf's interactive finder: the event loop, the composed screen and how it ends (`Loop/`, `Output/`). Part of the fzf
-port behind `snip fuzzy` (ADR-0161, `Documentation/Product/Upstreams/Fzf.md`, "Interactive finder"). `snip fuzzy`
-does not start it yet; BL-383 wires it in.
+port behind `snip fuzzy` (ADR-0161, `Documentation/Product/Upstreams/Fzf.md`, "Interactive finder").
+`Snip.Fzf.UnitLibrary` starts it (`FzfFinderMode`).
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -47,6 +47,7 @@ Write one `FzfFinderPart` in your own folder and name it in the same file; the l
 - `StopAsync` runs once however the finder ends, a failure included: end your child processes there, not in `EndAsync`,
   which a failure skips.
 - Change how things look by setting `session.Display.Look` to a changed copy: it is laid out and drawn next.
+- `FirstCandidatesAsync` replaces what is read first, before the finder shows; `start:reload` does (`FzfStartReload`).
 - Other candidates are `Candidates.BeginReload`, then `Feed.SwitchTo(source)`; `Search.AwaitResults` makes `wait` wait for them.
 - Run an action list yourself through `Dispatcher`, then `Rounds.Follow` and `Rounds.FinishAsync`.
 
@@ -96,8 +97,6 @@ An action whose service no part provides throws `InvalidOperationException` and 
 - A key redraws the prompt at once and the list when its results come; there is no further delay. While candidates are
   read they are shown after 0, 10, 20 ... 100 ms (`FzfCandidateFeed`), and the first screen waits up to 20 ms
   (100 ms with `--tac`) for them (`FzfFinderDrawer`).
-- `-1 -0 --print-query --expect=ctrl-t -q main` prints `main`, an empty line and the match; `-0` with no match prints the
-  query and key lines and exits 1.
 
 ## Not here yet
 

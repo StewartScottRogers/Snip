@@ -9,8 +9,8 @@ namespace Snip.Fzf.Terminal.Platform;
 public static class FzfTerminalFactory
 {
     /// <summary>
-    /// Opens the controlling terminal, whatever standard input and output are, and puts it in raw mode with input as
-    /// VT sequences. Its mode is restored when the result is disposed, or when the process exits or is ended by a
+    /// Opens the controlling terminal, whatever standard input and output are. Raw mode, with input as VT sequences, starts
+    /// with <see cref="Model.IFzfTerminal.EnterRawMode"/>. The mode is restored when the result is disposed, or when the process exits or is ended by a
     /// signal it can catch.
     /// </summary>
     /// <returns><see cref="FzfTerminalOpened"/>, or <see cref="FzfTerminalUnavailable"/> when there is no terminal to open.</returns>

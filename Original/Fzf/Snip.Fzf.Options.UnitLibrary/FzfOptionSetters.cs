@@ -56,11 +56,7 @@ internal static class FzfOptionSetters
     public static FzfOptions NoHeaderLines(FzfOptions o, bool on) => o with { HeaderLines = 0 };
 
     /// <summary>Sets <c>--scheme</c> and, as fzf does, resets the tiebreak to the scheme's own; a later <c>--tiebreak</c> still wins.</summary>
-    public static FzfOptions Scheme(FzfOptions o, string? v)
-    {
-        FzfScheme scheme = FzfValueChecks.ParseScheme(v!);
-        return o with { Scheme = scheme, Tiebreak = SchemeTiebreak(scheme) };
-    }
+    public static FzfOptions Scheme(FzfOptions o, string? v) => o.WithScheme(FzfValueChecks.ParseScheme(v!)) with { ChoosesRanking = true };
 
     /// <summary>Sets <c>--algo</c>; as in fzf, only the lower-case names <c>v1</c> and <c>v2</c> are accepted.</summary>
     public static FzfOptions Algorithm(FzfOptions o, string? v) => o with
@@ -81,7 +77,7 @@ internal static class FzfOptionSetters
 
     public static FzfOptions Delimiter(FzfOptions o, string? v) => o with { Delimiter = v };
 
-    public static FzfOptions Tiebreak(FzfOptions o, string? v) => o with { Tiebreak = FzfValueChecks.ParseTiebreak(v!) };
+    public static FzfOptions Tiebreak(FzfOptions o, string? v) => o with { Tiebreak = FzfValueChecks.ParseTiebreak(v!), ChoosesRanking = true };
 
     public static FzfOptions SortThreshold(FzfOptions o, string? v) => o with { Sort = true };
 
@@ -125,14 +121,6 @@ internal static class FzfOptionSetters
     {
         InteractiveOccurrences = o.InteractiveOccurrences.SetItem(
             name, o.InteractiveOccurrences.GetValueOrDefault(name, ImmutableList<string?>.Empty).Add(value)),
-    };
-
-    /// <summary>The tiebreak fzf gives each scheme: <c>length</c>, <c>pathname,length</c> for <c>path</c>, and input order for <c>history</c>.</summary>
-    private static IReadOnlyList<FzfTiebreak> SchemeTiebreak(FzfScheme scheme) => scheme switch
-    {
-        FzfScheme.Path => [FzfTiebreak.Pathname, FzfTiebreak.Length],
-        FzfScheme.History => [FzfTiebreak.Index],
-        _ => [FzfTiebreak.Length],
     };
 
     private static FzfOptions WithoutShowRequests(FzfOptions o) =>

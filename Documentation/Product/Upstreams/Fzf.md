@@ -25,7 +25,7 @@ fzf is an interactive full-screen program. Without a terminal it waits for one (
 main < file` with no TTY did not return in 5 seconds), so differential tests and the first port
 cover the headless mode, `-f`/`--filter`, which reads candidates from standard input, prints the
 ranked matches and exits. The interactive finder (layout, borders, preview, bindings, the HTTP
-`--listen` server, shell integration scripts) is planned in "Interactive finder" below, filed as its own tasks when the
+`--listen` server, shell integration scripts) is described in "Interactive finder" below, first planned as its own tasks when the
 headless port is done.
 
 ## Measurements
@@ -132,7 +132,7 @@ From the man page's EXIT STATUS (`fzf --man`), with 0, 1 and 2 measured above:
 fzf also exports `FZF_*` variables (`FZF_QUERY`, `FZF_LINES`, `FZF_PREVIEW_LINES` and others) to
 the child processes it starts; they matter only to the interactive finder.
 
-## Interactive finder (the plan, ADR-0161)
+## Interactive finder (ADR-0161, ADR-0183)
 
 `snip fuzzy` without `-f` is the interactive finder. It is built in seven libraries under
 `Original/Fzf/`, each with a `.UnitTests` twin, planned as BL-394 to BL-393. Every part is tested

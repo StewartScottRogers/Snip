@@ -51,11 +51,24 @@ internal sealed class FzfFinderLoop(FzfFinderSession session)
         }
     }
 
+    private async ValueTask<IFzfCandidateSource> FirstCandidatesAsync(CancellationToken cancellationToken)
+    {
+        foreach (FzfFinderPart part in session.Request.Parts)
+        {
+            if (await part.FirstCandidatesAsync(cancellationToken) is { } candidates)
+            {
+                return candidates;
+            }
+        }
+
+        return session.Request.Candidates;
+    }
+
     private async Task RunUntilEndAsync(FzfFinderStart start, FzfFinderDrawer drawer, CancellationToken cancellationToken)
     {
         try
         {
-            session.Feed.SwitchTo(session.Request.Candidates);
+            session.Feed.SwitchTo(await FirstCandidatesAsync(cancellationToken));
             if (start.IsAtOnce)
             {
                 await start.ShowAsync(cancellationToken);

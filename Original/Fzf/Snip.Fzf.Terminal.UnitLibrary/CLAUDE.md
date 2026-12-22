@@ -95,7 +95,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Platform
 
-- `FzfTerminalFactory.Open` gives `FzfTerminalOpened` (raw mode on; dispose it) or `FzfTerminalUnavailable`
+- `FzfTerminalFactory.Open` gives `FzfTerminalOpened` (mode unchanged until `EnterRawMode`; dispose it) or `FzfTerminalUnavailable`
   (ADR-0169). `ControllingTerminal` holds every rule over an `ITerminalDevice`: Unix over `IStty` and `ITtyStream`,
   Windows over `IWindowsConsole`. Only the OS call sites are excluded from coverage.
 - To run a command on the terminal: end the pending read, dispose the `EnterRawMode` scope, run, enter again.

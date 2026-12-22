@@ -10,6 +10,10 @@
     <ProjectReference Include="..\Snip.Fzf.Algorithm.UnitLibrary\Snip.Fzf.Algorithm.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Fzf.Query.UnitLibrary\Snip.Fzf.Query.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Fzf.Filter.UnitLibrary\Snip.Fzf.Filter.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fzf.Finder.UnitLibrary\Snip.Fzf.Finder.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fzf.Process.UnitLibrary\Snip.Fzf.Process.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fzf.Source.UnitLibrary\Snip.Fzf.Source.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Fzf.Terminal.UnitLibrary\Snip.Fzf.Terminal.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

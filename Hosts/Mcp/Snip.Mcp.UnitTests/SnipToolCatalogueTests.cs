@@ -107,6 +107,19 @@ public sealed class SnipToolCatalogueTests
         Assert.AreEqual(source.Token, received);
     }
 
+    // The finder would let a client run any command (ADR-0183).
+    [TestMethod]
+    [DataRow("--preview=echo ran")]
+    [DataRow("--select-1\",\"--bind=start:reload(echo ran)")]
+    public void CallTool_FzfsFinder_IsAnsweredAsWithoutATerminal(string options)
+    {
+        SnipToolResult? result = new SnipToolCatalogue(CommandCatalogue.All).CallTool(
+            "snip_fuzzy", JsonElement.Parse($$"""{"arguments":["{{options}}"],"standardInput":"a\n"}"""), CancellationToken.None);
+
+        string error = OperatingSystem.IsWindows() ? "The handle is invalid.\n" : "inappropriate ioctl for device\n";
+        Assert.AreEqual(new SnipToolResult(2, string.Empty, error, IsError: false), result);
+    }
+
     [TestMethod]
     public void CallTool_CommandThrowsFormatException_IsNotReportedAsRefusedArguments()
     {

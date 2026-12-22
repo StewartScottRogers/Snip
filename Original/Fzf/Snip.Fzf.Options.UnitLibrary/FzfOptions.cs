@@ -48,6 +48,9 @@ public sealed record FzfOptions
     /// <summary>Whether matches are sorted by score (<c>+s</c>, <c>--no-sort</c> turn it off).</summary>
     public bool Sort { get; init; } = true;
 
+    /// <summary>Whether <c>--scheme</c> or <c>--tiebreak</c> was given; without either, fzf ranks its own list of files by the <c>path</c> scheme.</summary>
+    public bool ChoosesRanking { get; init; }
+
     /// <summary>The sort criteria after the score (<c>--tiebreak</c>).</summary>
     public IReadOnlyList<FzfTiebreak> Tiebreak { get; init; } = [FzfTiebreak.Length];
 
@@ -138,4 +141,18 @@ public sealed record FzfOptions
     /// (<c>FzfTheme</c>, <c>FzfBorderStyles</c>, <c>FzfInfoStyle</c>) fold over this list to rebuild fzf's state.
     /// </summary>
     public ImmutableList<KeyValuePair<string, string?>> InteractiveOrder { get; init; } = ImmutableList<KeyValuePair<string, string?>>.Empty;
+
+    /// <summary>These options under a scoring scheme, with the tiebreak fzf gives it: <c>length</c>, <c>pathname,length</c> for <c>path</c>, and input order for <c>history</c>.</summary>
+    /// <param name="scheme">The scheme.</param>
+    /// <returns>The changed options.</returns>
+    public FzfOptions WithScheme(FzfScheme scheme) => this with
+    {
+        Scheme = scheme,
+        Tiebreak = scheme switch
+        {
+            FzfScheme.Path => [FzfTiebreak.Pathname, FzfTiebreak.Length],
+            FzfScheme.History => [FzfTiebreak.Index],
+            _ => [FzfTiebreak.Length],
+        },
+    };
 }

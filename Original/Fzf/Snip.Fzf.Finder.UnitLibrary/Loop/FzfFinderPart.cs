@@ -17,6 +17,11 @@ internal abstract class FzfFinderPart
     {
     }
 
+    /// <summary>Gives what the finder reads first in place of <see cref="FzfFinderRequest.Candidates"/>, before it shows.</summary>
+    /// <param name="cancellationToken">Cancelled when the finder is interrupted.</param>
+    /// <returns>The candidates, or <see langword="null"/> to leave them.</returns>
+    public virtual ValueTask<IFzfCandidateSource?> FirstCandidatesAsync(CancellationToken cancellationToken) => ValueTask.FromResult<IFzfCandidateSource?>(null);
+
     /// <summary>Called once, when the finder has taken the terminal and knows its size, before <c>start</c> is raised and anything is drawn.</summary>
     public virtual void Show()
     {

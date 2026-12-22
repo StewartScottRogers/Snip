@@ -5,10 +5,9 @@ using Snip.Fzf.Terminal.Model;
 namespace Snip.Fzf.Terminal.Platform;
 
 /// <summary>
-/// The process's controlling terminal. It is in raw mode from opening until it is disposed, except between the
-/// disposal of an <see cref="EnterRawMode"/> scope and the next <see cref="EnterRawMode"/> (while a command runs on
-/// the terminal). Input is read only while <see cref="ReadEventAsync"/> waits, so such a command gets every key typed
-/// to it, provided no read is pending. One read at a time.
+/// The process's controlling terminal. Opening it leaves its mode alone, so that Ctrl-C still ends a process that waits before it
+/// shows anything; it is in raw mode from <see cref="EnterRawMode"/> until the scope or the terminal is disposed. Input is read
+/// only while <see cref="ReadEventAsync"/> waits, so a command run after the scope gets every key typed to it, provided no read is pending. One read at a time.
 /// </summary>
 public sealed class ControllingTerminal : IFzfTerminal, IDisposable
 {
@@ -24,6 +23,7 @@ public sealed class ControllingTerminal : IFzfTerminal, IDisposable
     private readonly IDisposable sizeWatch;
     private readonly IDisposable exitWatch;
     private bool isRaw;
+    private bool wasRaw;
     private volatile bool isClosed;
 
     private ControllingTerminal(
@@ -47,7 +47,7 @@ public sealed class ControllingTerminal : IFzfTerminal, IDisposable
     /// <inheritdoc/>
     public TerminalColourDepth ColourDepth { get; }
 
-    /// <summary>Opens a device and puts it in raw mode.</summary>
+    /// <summary>Opens a device, leaving its mode as it is.</summary>
     /// <param name="openDevice">Opens the platform's terminal; an <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> means there is none.</param>
     /// <param name="watchExit">
     /// Calls its first argument when the process is about to end, and asks its second on an interrupt whether to
@@ -64,16 +64,12 @@ public sealed class ControllingTerminal : IFzfTerminal, IDisposable
         Func<string, string?> readEnvironmentVariable,
         TimeProvider timeProvider)
     {
-        ControllingTerminal? terminal = null;
         try
         {
-            terminal = new ControllingTerminal(openDevice(), watchExit, colourDepth(), readEnvironmentVariable, timeProvider);
-            terminal.SetRawMode();
-            return new FzfTerminalOpened(terminal);
+            return new FzfTerminalOpened(new ControllingTerminal(openDevice(), watchExit, colourDepth(), readEnvironmentVariable, timeProvider));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            terminal?.Dispose();
             return new FzfTerminalUnavailable(exception.Message);
         }
     }
@@ -110,7 +106,7 @@ public sealed class ControllingTerminal : IFzfTerminal, IDisposable
     }
 
     /// <summary>
-    /// Puts the terminal in raw mode if it is not (it is after opening). Disposing the scope restores the mode the
+    /// Puts the terminal in raw mode if it is not. Disposing the scope restores the mode the
     /// terminal had before it was opened, so that a command can run on it; enter raw mode again afterwards.
     /// </summary>
     /// <returns>The raw mode scope.</returns>
@@ -156,6 +152,7 @@ public sealed class ControllingTerminal : IFzfTerminal, IDisposable
             {
                 // Before the call, so that a mode only partly set is restored too.
                 isRaw = true;
+                wasRaw = true;
                 device.EnterRawMode();
             }
         }
@@ -173,12 +170,12 @@ public sealed class ControllingTerminal : IFzfTerminal, IDisposable
         }
     }
 
-    /// <summary>Whether an interrupt is for the command running on the terminal and not for the finder, as fzf decides it.</summary>
+    /// <summary>Whether an interrupt is for the command running on the terminal and not for the finder, as fzf decides it. Before the first raw mode nothing runs on the terminal.</summary>
     private bool LeavesInterruptToCommand()
     {
         lock (modeGate)
         {
-            return !isRaw && !isClosed;
+            return wasRaw && !isRaw && !isClosed;
         }
     }
 

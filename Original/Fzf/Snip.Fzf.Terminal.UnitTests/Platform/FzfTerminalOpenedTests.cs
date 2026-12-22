@@ -14,6 +14,7 @@ public sealed class FzfTerminalOpenedTests
         FzfTerminalOpening opening = ControllingTerminal.Open(
             () => device, (_, _) => new FakeTerminalDevice.Watch(() => { }), () => TerminalColourDepth.Basic16, _ => null, TimeProvider.System);
 
+        ((FzfTerminalOpened)opening).Terminal.EnterRawMode();
         ((FzfTerminalOpened)opening).Dispose();
 
         Assert.Contains("restore", device.Calls);

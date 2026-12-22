@@ -38,6 +38,10 @@ internal sealed class FzfExecutionPart : FzfFinderPart, IFzfCommandRequests
     public void ForgetFailedReload() => session.Candidates.ForgetFailedCommand();
 
     /// <inheritdoc/>
+    public override async ValueTask<IFzfCandidateSource?> FirstCandidatesAsync(CancellationToken cancellationToken) =>
+        session.StartReload is string command ? await reloads.StartFirstAsync(command, cancellationToken) : null;
+
+    /// <inheritdoc/>
     public override ValueTask AfterRoundAsync(CancellationToken cancellationToken) => reloads.StartRequestedAsync(cancellationToken);
 
     /// <inheritdoc/>
