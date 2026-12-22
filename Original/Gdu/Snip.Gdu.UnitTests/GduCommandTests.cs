@@ -107,7 +107,6 @@ public sealed class GduCommandTests
     [TestMethod]
     [DataRow("--write-config")]
     [DataRow("-l", "gdu.log")]
-    [DataRow("--interactive", "t")]
     [DataRow("-D", "gdu.sqlite", "t")]
     [DataRow("-d")]
     [DataRow("--archive-browsing", "t")]
@@ -148,17 +147,6 @@ public sealed class GduCommandTests
 
         Assert.AreEqual(0, exitCode);
         Assert.AreEqual(ListingOfT, output);
-    }
-
-    [TestMethod]
-    public void Run_OutputIsATerminal_RunsTheTerminalUiWhichIsNotYetPorted()
-    {
-        GduTestMachine machine = new() { OutputIsTerminal = true };
-
-        (int exitCode, _, string error) = machine.Run("t");
-
-        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
-        StringAssert.Contains(error, "not yet ported from gdu");
     }
 
     [TestMethod]

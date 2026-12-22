@@ -19,4 +19,14 @@ public sealed class GduUnportedOptionsTests
         Assert.IsFalse(GduUnportedOptions.StopsTheRun(new GduOptions { Summarize = true, Top = 2, Depth = 1 }, windows: false));
         Assert.IsTrue(GduUnportedOptions.StopsTheRun(new GduOptions { OutputFile = "-", Depth = 1 }, windows: true));
     }
+
+    [TestMethod]
+    public void StopsTheTerminalUi_OnlyWithAnOptionOfTheUi_IsTrue()
+    {
+        Assert.IsFalse(GduUnportedOptions.StopsTheTerminalUi(new GduOptions()));
+        Assert.IsTrue(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { Mouse = true }));
+        Assert.IsTrue(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { CollapsePath = true }));
+        Assert.IsTrue(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { ChangeCwd = true }));
+        Assert.IsTrue(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { BrowseParentDirs = true }));
+    }
 }

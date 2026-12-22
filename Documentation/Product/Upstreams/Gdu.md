@@ -25,8 +25,9 @@ options and the config file.
 gdu is an interactive terminal program, but when standard output is not a terminal it runs
 non-interactively by itself (measured: every run below, output to a pipe, printed a listing and
 exited without `-n`). The first port covers that non-interactive mode: the listing, `--summarize`,
-`--top`, `--depth`, the filters and the JSON export and import. The terminal UI (`--interactive`,
-deleting, viewing files, spawning a shell, the mouse), the web UI (`--web`), the database storage
+`--top`, `--depth`, the filters and the JSON export and import. The terminal UI (browsing, sorting,
+columns, ignoring, help, scan progress) followed in ADR-0196; its other keys (deleting, viewing files,
+spawning a shell and more), the mouse, the web UI (`--web`), the database storage
 (`--db`, `--read-from-storage`), archive browsing, `--show-disks` and `--self-update` are later
 work, filed as their own tasks by the wiring task.
 
@@ -112,7 +113,7 @@ flags `-npa`, list flags split on commas):
 | `-X`, `--ignore-from` | path | Patterns to ignore, from a file |
 | `-G`, `--ignore-from-gitignore` | path | `.gitignore`-style patterns, from a file |
 | `-f`, `--input-file` | path | Import analysis from JSON |
-| `--interactive` | | Force the terminal UI (later work) |
+| `--interactive` | | Force the terminal UI |
 | `-l`, `--log-file` | path | Log file (default `/dev/null`) |
 | `--max-age`, `--min-age` | duration | mtime filters (`7d`, `2h30m`, `1y2mo`, `1w`) |
 | `-m`, `--max-cores` | int | Cores to use, at most 32 |

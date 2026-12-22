@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Gdu.Tui.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\TerminalDevices\Snip.TerminalDevices.UnitLibrary\Snip.TerminalDevices.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Gdu.Scanner.UnitLibrary\Snip.Gdu.Scanner.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Gdu.Analysis.UnitLibrary\Snip.Gdu.Analysis.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Gdu.Report.UnitLibrary\Snip.Gdu.Report.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

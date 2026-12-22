@@ -13,6 +13,7 @@ Sandbox/** text eol=lf
 # lists): one order-free entry per line, so a merge or rebase keeps both sides' lines.
 Snip.slnx merge=union
 CommandLine/Composition/Snip.Composition.UnitLibrary/CommandCatalogue.cs merge=union
+Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs merge=union
 Documentation/Planning/Decisions/README.md merge=union
 Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt merge=union
 
