@@ -1,5 +1,5 @@
 ---
-id: BL-451
+id: BL-453
 title: Record the last action run in Snip.Fzf.Actions for {fzf:action} and FZF_ACTION
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-451 — Record the last action run in Snip.Fzf.Actions for {fzf:action} and FZF_ACTION
+# BL-453 — Record the last action run in Snip.Fzf.Actions for {fzf:action} and FZF_ACTION
 
 ## Goal
 
