@@ -1,4 +1,3 @@
-using System.Numerics;
 using Snip.Csvkit.Agate.Csv;
 using Snip.Csvkit.Arguments.Input;
 
@@ -23,8 +22,6 @@ internal sealed class EngineOptions
 
     // The parameters QueuePool has and SingletonThreadPool, the pool of a database in memory, has not.
     private static readonly string[] OfQueuePool = ["max_overflow", "pool_timeout", "pool_use_lifo"];
-
-    private static readonly string[] IsolationLevels = ["READ UNCOMMITTED", "SERIALIZABLE"];
 
     private static readonly string[] SupportedOnlyWhenOff = ["echo", "echo_pool", "hide_parameters", "server_side_cursors"];
 
@@ -77,35 +74,14 @@ internal sealed class EngineOptions
         }
     }
 
-    /// <summary>
-    /// Checks <c>isolation_level</c> (<c>engine/default.py</c> <c>_assert_and_set_isolation_level</c>). READ UNCOMMITTED and
-    /// SERIALIZABLE are alike with one connection.
-    /// </summary>
+    /// <summary>Checks <c>isolation_level</c>, which None leaves alone.</summary>
     /// <exception cref="PythonException"><c>ArgumentError</c>, <c>AttributeError</c> or <c>NotImplementedError</c>.</exception>
     internal void RequireIsolationLevel()
     {
         object? value = values.GetValueOrDefault(IsolationLevel);
-        if (value is null)
+        if (value is not null)
         {
-            return;
-        }
-
-        if (value is not string text)
-        {
-            throw new PythonException("AttributeError", $"'{TypeNameOf(value)}' object has no attribute 'replace'");
-        }
-
-        string level = text.Replace('_', ' ').ToUpperInvariant();
-        if (level == "AUTOCOMMIT")
-        {
-            throw new PythonException("NotImplementedError", "Snip does not support the isolation_level AUTOCOMMIT");
-        }
-
-        if (!IsolationLevels.Contains(level))
-        {
-            throw new PythonException(
-                "ArgumentError",
-                $"Invalid value {PythonStrings.Repr(level)} for isolation_level. Valid isolation levels for 'sqlite' are READ UNCOMMITTED, SERIALIZABLE, AUTOCOMMIT");
+            IsolationLevels.Require(value);
         }
     }
 
@@ -119,13 +95,6 @@ internal sealed class EngineOptions
             }
         }
     }
-
-    private static string TypeNameOf(object value) => value switch
-    {
-        bool => "bool",
-        BigInteger => "int",
-        _ => "float",
-    };
 
     private static bool IsParameter(string name, bool usesQueuePool) =>
         Accepted.Contains(name) || SupportedOnlyWhenOff.Contains(name) || (usesQueuePool && OfQueuePool.Contains(name));

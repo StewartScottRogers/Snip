@@ -4,8 +4,7 @@
 
 ```csharp
 DatabaseConnection connection = DatabaseConnection.Open(url, engineOptions, clock, new DiskSqliteFileStore());
-try { /* connection.Session.Execute(...); connection.Session.Commit(); */ }
-finally { connection.Close(); }
+connection.UseThenClose(() => { /* connection.Execute(sql); connection.Session.Commit(); */ }, standardError);
 ```
 
 `Open` throws `PythonException` with the type and text csvkit prints, or a `SqlException` when the file is no database
@@ -19,6 +18,9 @@ only when its contents changed; it throws `SqlException` when they cannot be sav
 | `SqliteUrl` | the file a sqlite URL names, and its query string |
 | `EngineOptions`, `PythonLiteral` | `--engine-option` pairs, as `parse_list` and `create_engine` take them |
 | `SessionContents` | whether the session differs from what the file holds |
+| `DatabaseErrors` | SQLAlchemy's errors under the full class names csvkit's handler takes |
+| `SqlResultCsv`, `PythonBytes` | a result as `agate.csv.writer` prints it |
+| `IsolationLevels` | the `isolation_level` values, of an engine or an execution option |
 
 - A URL's password goes in no message. Text SQLAlchemy does not take for the password is shown as SQLAlchemy shows it:
   `mysql://bob:secret` has no `@`, so `secret` is a port, and Python's `int` names it in its error.

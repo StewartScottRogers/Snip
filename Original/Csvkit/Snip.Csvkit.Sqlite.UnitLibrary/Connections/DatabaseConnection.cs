@@ -1,5 +1,6 @@
 using Snip.Csvkit.Agate.Csv;
 using Snip.Csvkit.Sql;
+using Snip.Csvkit.Sql.Errors;
 using Snip.Csvkit.Sql.Session;
 using Snip.Csvkit.Sqlite.Writing;
 
@@ -66,6 +67,75 @@ public sealed class DatabaseConnection
     }
 
     /// <summary>
+    /// Checks sql2csv's <c>--execution-option</c> pairs as SQLAlchemy's <c>Connection.execution_options</c> does: only
+    /// <c>isolation_level</c> is looked at (<c>engine/default.py</c> lines 894-930). Every other name is accepted, and none
+    /// changes what a driver statement does on sqlite, <c>no_parameters</c> and <c>stream_results</c> included.
+    /// </summary>
+    /// <param name="executionOptions">The pairs in order, their values as written.</param>
+    /// <exception cref="PythonException">The level is none SQLAlchemy takes or one Snip lacks, or a value is no Python expression.</exception>
+    public static void RequireExecutionOptions(IEnumerable<KeyValuePair<string, string>> executionOptions)
+    {
+        ArgumentNullException.ThrowIfNull(executionOptions);
+        Dictionary<string, object?> values = [];
+        foreach ((string name, string value) in executionOptions)
+        {
+            values[name] = PythonLiteral.Evaluate(value);
+        }
+
+        if (values.TryGetValue("isolation_level", out object? level))
+        {
+            IsolationLevels.Require(level);
+        }
+    }
+
+    /// <summary>Runs one statement, as <c>exec_driver_sql</c>.</summary>
+    /// <param name="sql">The statement; text that holds none does nothing.</param>
+    /// <returns>What it returned.</returns>
+    /// <exception cref="PythonException">SQLite's error, with SQLAlchemy's class and text, which shows the statement.</exception>
+    public SqlResult Execute(string sql)
+    {
+        try
+        {
+            return Session.Execute(sql);
+        }
+        catch (SqlException error)
+        {
+            throw DatabaseErrors.OfStatement(SqlStatementException.FromDriver(error, sql, SqlStatementParameters.None));
+        }
+    }
+
+    /// <summary>
+    /// Uses the connection, then closes it, whether or not the use failed. When both fail, the use's exception is thrown and
+    /// the other is written to standard error first, so that neither is lost.
+    /// </summary>
+    /// <param name="use">What to do with the open connection.</param>
+    /// <param name="standardError">Standard error.</param>
+    /// <exception cref="PythonException">The database cannot be saved: see <see cref="Close"/>.</exception>
+    public void UseThenClose(Action use, TextWriter standardError)
+    {
+        ArgumentNullException.ThrowIfNull(use);
+        ArgumentNullException.ThrowIfNull(standardError);
+        try
+        {
+            use();
+        }
+        catch
+        {
+            CloseAfterFailure(standardError);
+            throw;
+        }
+
+        try
+        {
+            Close();
+        }
+        catch (SqlException error)
+        {
+            throw DatabaseErrors.OfClose(error);
+        }
+    }
+
+    /// <summary>
     /// Rolls back a transaction still open, then saves a database file when, and only when, what is committed differs from
     /// what the file holds. So a query never writes the file, and works on one that <see cref="SqliteDatabaseFile.Save"/>
     /// would refuse. As in Python's <c>sqlite3</c>, a CREATE or DROP made while no transaction is open is committed at once
@@ -89,6 +159,18 @@ public sealed class DatabaseConnection
         {
             file.Save();
             stored = committed;
+        }
+    }
+
+    private void CloseAfterFailure(TextWriter standardError)
+    {
+        try
+        {
+            Close();
+        }
+        catch (SqlException error)
+        {
+            standardError.Write($"{error.PythonClass}: {error.Message}\n");
         }
     }
 

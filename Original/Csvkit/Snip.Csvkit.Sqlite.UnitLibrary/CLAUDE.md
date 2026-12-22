@@ -1,7 +1,7 @@
 # Snip.Csvkit.Sqlite.UnitLibrary
 
 SQLite 3 database files for `snip csv sql2csv --db` and `snip csv csvsql --db` (ADR-0153 decision 2). Part of the csvkit
-port; serves csvkit only (ADR-0004). It opens the database a SQLAlchemy URL names and saves what changed; no tool calls it yet.
+port; serves csvkit only (ADR-0004). It opens the database a SQLAlchemy URL names and saves what changed. sql2csv calls it.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -87,7 +87,7 @@ tell what a save would lose. `ISqliteFileStore` is the file seam, `DiskSqliteFil
 
 ## Connections/ (ADR-0179)
 
-The way in for csvsql and sql2csv: `DatabaseConnection.Open(url, engineOptions, clock, files)`, `Session`, `Close()`. Read
+The way in for csvsql and sql2csv: `DatabaseConnection.Open(...)`, `Execute(sql)`, `UseThenClose(use, standardError)`. Read
 `Connections/README.md` first. Errors are `PythonException` with SQLAlchemy's or csvkit's type and text. A URL's password
 goes in no message. `Close` saves only when `SessionContents` finds the tables, indexes or rows different; anything new that
 the writer takes from a session must be compared there too, or a change to it would be lost.
