@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/Common/CsvkitExceptionHandler.cs, Original/Csvkit/Snip.Csvkit.Arguments.UnitTests/Common/CsvkitExceptionHandlerTests.cs]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-22
 ---
 # BL-259 — Name agate's FieldSizeLimitError in csvkit's exception handler
 
@@ -22,8 +22,8 @@ Found by BL-145 (csvcut). `CsvkitExceptionHandler.QualifiedTypeName` falls back 
 
 ## Acceptance criteria
 
-- [ ] `CsvkitExceptionHandler.FormatReport` names an `AgateFieldSizeLimitException` `FieldSizeLimitError`, and `agate.exceptions.FieldSizeLimitError` with `-v`, pinned by unit tests in `CsvkitExceptionHandlerTests.cs`.
-- [ ] Snip.Csvkit.Arguments.UnitLibrary meets the coverage and complexity gates.
+- [x] `CsvkitExceptionHandler.FormatReport` names an `AgateFieldSizeLimitException` `FieldSizeLimitError`, and `agate.exceptions.FieldSizeLimitError` with `-v`, pinned by unit tests in `CsvkitExceptionHandlerTests.cs`.
+- [x] Snip.Csvkit.Arguments.UnitLibrary meets the coverage and complexity gates.
 
 ## Notes
 
@@ -31,3 +31,4 @@ Found by BL-145 (csvcut). `CsvkitExceptionHandler.QualifiedTypeName` falls back 
 
 - 2026-12-17: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 886970aa a7d6ebd3.
+- 2026-12-22: Doing -> Done. a csvkit tool names a field over -z FieldSizeLimitError, or agate.exceptions.FieldSizeLimitError with -v
