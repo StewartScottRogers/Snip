@@ -1,8 +1,7 @@
 # Snip.Csvkit.Sqlite.UnitLibrary
 
 SQLite 3 database files for `snip csv sql2csv --db` and `snip csv csvsql --db` (ADR-0153 decision 2). Part of the csvkit
-port; serves csvkit only (ADR-0004). Today it reads a file into a `SqlSession` and saves the session back; no tool calls it
-yet. Database URLs (BL-326) get their own folder, `Connections/`.
+port; serves csvkit only (ADR-0004). It opens the database a SQLAlchemy URL names and saves what changed; no tool calls it yet.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -85,3 +84,13 @@ tell what a save would lose. `ISqliteFileStore` is the file seam, `DiskSqliteFil
 - Page 1 has 100 bytes less, so the schema table's root may be an interior page with one child and no keys, as SQLite's is.
 - After a change here, check files against the sqlite3 3.50.4 shell's `PRAGMA integrity_check`: the reader skips index b-trees.
 - Not kept: auto-vacuum (BL-474). Refused: views, triggers, `sqlite_stat` tables (BL-473).
+
+## Connections/ (ADR-0179)
+
+The way in for csvsql and sql2csv: `DatabaseConnection.Open(url, engineOptions, clock, files)`, `Session`, `Close()`. Read
+`Connections/README.md` first. Errors are `PythonException` with SQLAlchemy's or csvkit's type and text. A URL's password
+goes in no message. `Close` saves only when `SessionContents` finds the tables, indexes or rows different; anything new that
+the writer takes from a session must be compared there too, or a change to it would be lost.
+
+Translated from SQLAlchemy 2.1.10 (MIT, "Copyright 2005-2026 SQLAlchemy authors and contributors <see AUTHORS file>."); the
+full notice is in `Connections/README.md`.
