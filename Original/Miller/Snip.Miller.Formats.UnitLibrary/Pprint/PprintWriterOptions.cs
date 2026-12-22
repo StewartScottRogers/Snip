@@ -17,4 +17,7 @@ public sealed record PprintWriterOptions
 
     /// <summary>Gets whether the header lines are left out (<c>--headerless-csv-output</c>).</summary>
     public bool HeaderlessOutput { get; init; }
+
+    /// <summary>Gets whether the border is the box format's: a rule after every row, the top rule even without headers, and each <c>│</c> in a value escaped as <c>\│</c>; it needs <see cref="BarredUnicode"/> too.</summary>
+    internal bool Boxed { get; init; }
 }

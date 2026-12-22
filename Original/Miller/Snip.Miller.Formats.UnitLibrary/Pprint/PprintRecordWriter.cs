@@ -65,7 +65,7 @@ public sealed class PprintRecordWriter : IRecordWriter
             return false;
         }
 
-        Dictionary<string, int> widths = ColumnWidths(this.batch);
+        Dictionary<string, int> widths = this.ColumnWidths();
         HashSet<string> rightHeaders = this.RightAlignedHeaders();
         if (this.border is null)
         {
@@ -80,14 +80,14 @@ public sealed class PprintRecordWriter : IRecordWriter
     }
 
     /// <summary>Measures each column: its widest value, an empty one counting as one column for its <c>-</c>, or its name if wider.</summary>
-    private static Dictionary<string, int> ColumnWidths(List<MillerMap> records)
+    private Dictionary<string, int> ColumnWidths()
     {
         Dictionary<string, int> widths = [];
-        foreach (MillerMap record in records)
+        foreach (MillerMap record in this.batch)
         {
             foreach (KeyValuePair<string, MillerValue> field in record)
             {
-                int width = Math.Max(TerminalWidth.Of(field.Value.OutputText), 1);
+                int width = Math.Max(TerminalWidth.Of(this.CellText(field.Value)), 1);
                 widths[field.Key] = Math.Max(width, widths.GetValueOrDefault(field.Key));
             }
         }
@@ -135,6 +135,9 @@ public sealed class PprintRecordWriter : IRecordWriter
         }
     }
 
+    /// <summary>Gives a value as its cell shows it: in the box format, a bar in it is escaped.</summary>
+    private string CellText(MillerValue value) => this.options.Boxed ? value.OutputText.Replace("│", "\\│", StringComparison.Ordinal) : value.OutputText;
+
     private static string DashIfEmpty(string text) => text.Length == 0 ? "-" : text;
 
     /// <summary>Writes one line of cells parted by the field separator; a left-aligned last cell is not padded.</summary>
@@ -158,25 +161,33 @@ public sealed class PprintRecordWriter : IRecordWriter
 
     private void WriteBarred(TextWriter output, PprintBorder chars, Dictionary<string, int> widths, HashSet<string> rightHeaders)
     {
+        this.WriteBarredHeader(output, chars, this.batch[0].Names, widths, rightHeaders);
         for (int index = 0; index < this.batch.Count; index++)
         {
-            MillerMap record = this.batch[index];
-            if (index == 0 && !this.options.HeaderlessOutput)
+            if (index > 0 && this.options.Boxed)
             {
-                this.WriteBarredHeader(output, chars, record.Names, widths, rightHeaders);
+                this.WriteRule(output, chars, chars.Middle, this.batch[index - 1].Names, widths);
             }
 
-            this.WriteBarredRow(output, chars, record.Select(field => (field.Value.OutputText, widths[field.Key], this.ValueIsRight(field.Value))));
-            if (index == this.batch.Count - 1)
-            {
-                this.WriteRule(output, chars, chars.Bottom, record.Names, widths);
-            }
+            this.WriteBarredRow(output, chars, this.batch[index].Select(field => (this.CellText(field.Value), widths[field.Key], this.ValueIsRight(field.Value))));
         }
+
+        this.WriteRule(output, chars, chars.Bottom, this.batch[^1].Names, widths);
     }
 
+    /// <summary>Writes the top rule, the header row and the rule below it; without headers, only the box format's top rule.</summary>
     private void WriteBarredHeader(TextWriter output, PprintBorder chars, IReadOnlyList<string> names, Dictionary<string, int> widths, HashSet<string> rightHeaders)
     {
-        this.WriteRule(output, chars, chars.Top, names, widths);
+        if (!this.options.HeaderlessOutput || this.options.Boxed)
+        {
+            this.WriteRule(output, chars, chars.Top, names, widths);
+        }
+
+        if (this.options.HeaderlessOutput)
+        {
+            return;
+        }
+
         this.WriteBarredRow(output, chars, names.Select(name => (name, widths[name], this.HeaderIsRight(name, rightHeaders))));
         this.WriteRule(output, chars, chars.Middle, names, widths);
     }
