@@ -38,19 +38,7 @@ public sealed class SqlSession(TimeProvider clock)
     public SqlResult Execute(string sql)
     {
         ArgumentNullException.ThrowIfNull(sql);
-        SqlStatementText text = SqlStatementText.Parse(sql);
-        if (text.Statement is null)
-        {
-            return new SqlResult([], [], 0);
-        }
-
-        SqlBindings.Require(SqlBindings.CountNeeded(sql), 0);
-        if (text.BeginsTransaction)
-        {
-            BeginUnlessInTransaction();
-        }
-
-        return Run(text.Statement);
+        return SqlDeepStack.Run(() => ExecuteOnDeepStack(sql));
     }
 
     /// <summary>Creates a table from a list of columns.</summary>
@@ -62,12 +50,13 @@ public sealed class SqlSession(TimeProvider clock)
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(columns);
         ArgumentOutOfRangeException.ThrowIfZero(columns.Count);
-        Run(new SqlCreateTableStatement(false, false, table, new SqlList<SqlColumnDefinition>(columns), [], null, false, false));
+        SqlDeepStack.Run(() => Run(new SqlCreateTableStatement(false, false, table, new SqlList<SqlColumnDefinition>(columns), [], null, false, false)));
     }
 
     /// <summary>
     /// Inserts rows as <c>executemany</c> runs one INSERT per row: a row that fails leaves the rows before it in the open
-    /// transaction. Each value is stored with its column's affinity, and every constraint is checked.
+    /// transaction. Each value is stored with its column's affinity, and every constraint is checked. The rows are
+    /// read on another thread, while the caller waits.
     /// </summary>
     /// <param name="table">The table's name.</param>
     /// <param name="columns">The columns the values are for, at least one; <c>rowid</c> gives a row's rowid.</param>
@@ -81,18 +70,7 @@ public sealed class SqlSession(TimeProvider clock)
         ArgumentNullException.ThrowIfNull(columns);
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentOutOfRangeException.ThrowIfZero(columns.Count);
-        Catalogue.RequireTable(table);
-        BeginUnlessInTransaction();
-        string[] parameters = [.. Enumerable.Range(1, columns.Count).Select(number => string.Create(CultureInfo.InvariantCulture, $"?{number}"))];
-        SqlInsertStatement insert = InsertOf(table, columns, parameters, orConflict);
-        int written = 0;
-        foreach (IReadOnlyList<SqlValue> row in rows)
-        {
-            SqlBindings.Require(parameters.Length, row.Count);
-            written += NewStatementExecutor(parameters.Zip(row).ToDictionary(pair => pair.First, pair => pair.Second)).Execute(insert);
-        }
-
-        return written;
+        return SqlDeepStack.Run(() => InsertRowsOnDeepStack(table, columns, rows, orConflict));
     }
 
     /// <summary>Commits the open transaction; does nothing when none is open, as <c>connection.commit()</c>.</summary>
@@ -118,6 +96,39 @@ public sealed class SqlSession(TimeProvider clock)
         SqlList<SqlExpression> values = new(parameters.Select(parameter => new SqlParameterExpression(parameter)));
         SqlSelectStatement source = new([], new SqlValuesBody([values]), [], null, null);
         return new SqlInsertStatement([], orConflict, table, null, new SqlList<string>(columns), source, [], []);
+    }
+
+    private SqlResult ExecuteOnDeepStack(string sql)
+    {
+        SqlStatementText text = SqlStatementText.Parse(sql);
+        if (text.Statement is null)
+        {
+            return new SqlResult([], [], 0);
+        }
+
+        SqlBindings.Require(SqlBindings.CountNeeded(sql), 0);
+        if (text.BeginsTransaction)
+        {
+            BeginUnlessInTransaction();
+        }
+
+        return Run(text.Statement);
+    }
+
+    private int InsertRowsOnDeepStack(SqlQualifiedName table, IReadOnlyList<string> columns, IEnumerable<IReadOnlyList<SqlValue>> rows, SqlConflictResolution? orConflict)
+    {
+        Catalogue.RequireTable(table);
+        BeginUnlessInTransaction();
+        string[] parameters = [.. Enumerable.Range(1, columns.Count).Select(number => string.Create(CultureInfo.InvariantCulture, $"?{number}"))];
+        SqlInsertStatement insert = InsertOf(table, columns, parameters, orConflict);
+        int written = 0;
+        foreach (IReadOnlyList<SqlValue> row in rows)
+        {
+            SqlBindings.Require(parameters.Length, row.Count);
+            written += NewStatementExecutor(parameters.Zip(row).ToDictionary(pair => pair.First, pair => pair.Second)).Execute(insert);
+        }
+
+        return written;
     }
 
     private void BeginUnlessInTransaction()

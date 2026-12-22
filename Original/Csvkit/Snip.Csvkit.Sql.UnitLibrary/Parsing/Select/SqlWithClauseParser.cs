@@ -72,6 +72,7 @@ internal static class SqlWithClauseParser
         cursor.ExpectSymbol("(");
         SqlSelectStatement select = expressions.SelectParser.ParseSelect(cursor);
         cursor.ExpectSymbol(")");
+        cursor.Nesting.AddLevelsOf(select);
         return new SqlCommonTableExpression(name, columns, materialization, select);
     }
 

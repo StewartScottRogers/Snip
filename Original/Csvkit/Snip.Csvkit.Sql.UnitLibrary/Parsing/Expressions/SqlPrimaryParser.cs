@@ -95,12 +95,12 @@ internal sealed class SqlPrimaryParser(SqlExpressionParser parser)
         {
             SqlSubqueryExpression subquery = new(parser.SelectParser.ParseSelect(Cursor));
             Cursor.ExpectSymbol(")");
-            return subquery;
+            return parser.Measure(subquery);
         }
 
         SqlList<SqlExpression> values = parser.ParseExpressionList();
         Cursor.ExpectSymbol(")");
-        return values.Count == 1 ? values[0] : new SqlRowValueExpression(values);
+        return values.Count == 1 ? values[0] : parser.Measure(new SqlRowValueExpression(values));
     }
 
     /// <summary>A function call when <c>(</c> follows the name; otherwise a column, <c>table.column</c> or <c>schema.table.column</c>.</summary>

@@ -31,13 +31,17 @@ internal static class SqlTableOrSubqueryParser
         if (SqlPrimaryParser.IsSelectStart(cursor))
         {
             SqlSelectStatement select = expressions.SelectParser.ParseSelect(cursor);
+            cursor.Nesting.IncludeLevelsOf(select);
             cursor.ExpectSymbol(")");
             return new SqlSubquerySource(select, SqlAliasParser.TryParse(cursor));
         }
 
+        cursor.Nesting.Open();
         SqlTableSource inner = SqlFromClauseParser.Parse(expressions);
+        cursor.Nesting.Close();
         cursor.ExpectSymbol(")");
         string? alias = SqlAliasParser.TryParse(cursor);
+        cursor.Nesting.AddLevel();
         return alias is null ? inner : Realias(inner, alias);
     }
 

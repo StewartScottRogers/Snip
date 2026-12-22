@@ -52,7 +52,7 @@ internal sealed class SqlEqualityLevelParser(SqlExpressionParser parser)
         if (token.Kind == SqlTokenKind.Operator && EqualityOperators.TryGetValue(token.Text, out SqlBinaryOperator equality))
         {
             Cursor.Advance();
-            return new SqlBinaryExpression(equality, left, parser.ParseComparison());
+            return parser.Measure(new SqlBinaryExpression(equality, left, parser.ParseComparison()));
         }
 
         return token.Kind == SqlTokenKind.Keyword ? TryParseKeywordOperator(token.Value, left) : null;
@@ -82,13 +82,13 @@ internal sealed class SqlEqualityLevelParser(SqlExpressionParser parser)
         }
 
         SqlBinaryOperator binary = isNot == isDistinct ? SqlBinaryOperator.Is : SqlBinaryOperator.IsNot;
-        return new SqlBinaryExpression(binary, left, parser.ParseComparison());
+        return parser.Measure(new SqlBinaryExpression(binary, left, parser.ParseComparison()));
     }
 
     private SqlExpression TakePostfixNullTest(SqlBinaryOperator binary, SqlExpression left)
     {
         Cursor.Advance();
-        return new SqlBinaryExpression(binary, left, Null);
+        return parser.Measure(new SqlBinaryExpression(binary, left, Null));
     }
 
     /// <summary>After an operand, <c>NOT</c> must be followed by <c>NULL</c>, <c>BETWEEN</c>, <c>IN</c> or a pattern operator.</summary>
@@ -97,7 +97,7 @@ internal sealed class SqlEqualityLevelParser(SqlExpressionParser parser)
         Cursor.Advance();
         if (Cursor.TryTakeKeyword("NULL"))
         {
-            return new SqlBinaryExpression(SqlBinaryOperator.IsNot, left, Null);
+            return parser.Measure(new SqlBinaryExpression(SqlBinaryOperator.IsNot, left, Null));
         }
 
         return TryParseTest(left, isNegated: true) ?? throw Cursor.SyntaxError();
@@ -133,7 +133,7 @@ internal sealed class SqlEqualityLevelParser(SqlExpressionParser parser)
         Cursor.Advance();
         SqlExpression lower = ParseLowerBound();
         Cursor.ExpectKeyword("AND");
-        return new SqlBetweenExpression(left, isNegated, lower, parser.ParseComparison());
+        return parser.Measure(new SqlBetweenExpression(left, isNegated, lower, parser.ParseComparison()));
     }
 
     /// <summary>
@@ -167,6 +167,6 @@ internal sealed class SqlEqualityLevelParser(SqlExpressionParser parser)
         Cursor.Advance();
         SqlExpression right = parser.ParseComparison();
         SqlExpression? escape = Cursor.TryTakeKeyword("ESCAPE") ? parser.ParseComparison() : null;
-        return new SqlPatternExpression(pattern, isNegated, left, right, escape);
+        return parser.Measure(new SqlPatternExpression(pattern, isNegated, left, right, escape));
     }
 }

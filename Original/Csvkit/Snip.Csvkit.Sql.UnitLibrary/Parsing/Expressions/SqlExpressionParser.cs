@@ -91,14 +91,7 @@ public sealed class SqlExpressionParser
     /// <exception cref="SqlException">The text is not one expression: SQLite's error at the first token that does not fit.</exception>
     public static SqlExpression Parse(string sql, ISqlSelectParser selectParser)
     {
-        SqlExpressionParser parser = new(new SqlTokenCursor(sql), selectParser);
-        SqlExpression expression = parser.ParseExpression();
-        if (parser.Cursor.Current.Kind != SqlTokenKind.EndOfInput)
-        {
-            throw parser.Cursor.SyntaxError();
-        }
-
-        return expression;
+        return SqlDeepStack.Run(() => ParseWhole(new SqlExpressionParser(new SqlTokenCursor(sql), selectParser)));
     }
 
     /// <summary>Parses one expression at the cursor and leaves the cursor on the first token that cannot continue it.</summary>
@@ -155,6 +148,10 @@ public sealed class SqlExpressionParser
     /// <exception cref="SqlException">The parenthesized size is malformed: SQLite's syntax error.</exception>
     public string ParseTypeName(IReadOnlySet<string> endingKeywords) => SqlTypeNameParser.Parse(Cursor, endingKeywords);
 
+    /// <summary>Holds a new node to the limits on nesting (<see cref="SqlNestingLimits"/>).</summary>
+    internal TExpression Measure<TExpression>(TExpression expression)
+        where TExpression : SqlExpression => Cursor.Nesting.Measure(expression);
+
     /// <summary>The equality level and above, the operand of a prefix <c>NOT</c> and the bounds of <c>BETWEEN</c>.</summary>
     internal SqlExpression ParseEquality() => equalityLevel.Parse();
 
@@ -174,10 +171,10 @@ public sealed class SqlExpressionParser
     /// <summary>A prefix-level operand followed by any number of postfix <c>COLLATE name</c>.</summary>
     private SqlExpression ParseCollate()
     {
-        SqlExpression expression = ParsePrefix();
+        SqlExpression expression = ParsePrefixOperand();
         while (Cursor.TryTakeKeyword("COLLATE"))
         {
-            expression = new SqlCollateExpression(expression, SqlTypeNameParser.TakeNameOrString(Cursor));
+            expression = Measure(new SqlCollateExpression(expression, SqlTypeNameParser.TakeNameOrString(Cursor)));
         }
 
         return expression;
@@ -193,15 +190,35 @@ public sealed class SqlExpressionParser
         if (token.Kind == SqlTokenKind.Operator && PrefixOperators.TryGetValue(token.Text, out SqlUnaryOperator prefix))
         {
             Cursor.Advance();
-            return new SqlUnaryExpression(prefix, ParsePrefix());
+            return Measure(new SqlUnaryExpression(prefix, ParsePrefixOperand()));
         }
 
         if (Cursor.TryTakeKeyword("NOT"))
         {
-            return new SqlUnaryExpression(SqlUnaryOperator.Not, ParseEquality());
+            return Measure(new SqlUnaryExpression(SqlUnaryOperator.Not, ParseEquality()));
         }
 
         return primary.Parse();
+    }
+
+    private static SqlExpression ParseWhole(SqlExpressionParser parser)
+    {
+        SqlExpression expression = parser.ParseExpression();
+        if (parser.Cursor.Current.Kind != SqlTokenKind.EndOfInput)
+        {
+            throw parser.Cursor.SyntaxError();
+        }
+
+        return expression;
+    }
+
+    // Every way one expression can stand inside another passes here, so this opens the level.
+    private SqlExpression ParsePrefixOperand()
+    {
+        Cursor.Nesting.Open();
+        SqlExpression operand = ParsePrefix();
+        Cursor.Nesting.Close();
+        return operand;
     }
 
     private SqlExpression ParseLeftAssociative(Func<SqlExpression> parseOperand, Dictionary<string, SqlBinaryOperator> operators)
@@ -209,7 +226,7 @@ public sealed class SqlExpressionParser
         SqlExpression left = parseOperand();
         while (TryTakeOperator(operators, out SqlBinaryOperator binary))
         {
-            left = new SqlBinaryExpression(binary, left, parseOperand());
+            left = Measure(new SqlBinaryExpression(binary, left, parseOperand()));
         }
 
         return left;

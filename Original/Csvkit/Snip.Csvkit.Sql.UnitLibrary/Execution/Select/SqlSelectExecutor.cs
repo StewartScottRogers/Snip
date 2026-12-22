@@ -38,7 +38,7 @@ public sealed class SqlSelectExecutor
     /// <param name="select">The statement.</param>
     /// <returns>Its columns and rows.</returns>
     /// <exception cref="SqlException">SQLite would report an error, such as <c>no such table: t</c>.</exception>
-    public SqlSelectResult Execute(SqlSelectStatement select) => Execute(select, null);
+    public SqlSelectResult Execute(SqlSelectStatement select) => SqlDeepStack.Run(() => Execute(select, null));
 
     /// <summary>Runs a SELECT statement as a subquery of the statement whose row is <paramref name="outer"/>.</summary>
     /// <param name="select">The statement.</param>

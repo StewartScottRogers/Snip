@@ -21,7 +21,7 @@ internal static class SqlFunctionCallParser
         if (cursor.TryTakeSymbol("*"))
         {
             cursor.ExpectSymbol(")");
-            return new SqlFunctionCallExpression(name, false, true, [], [], ParseFilter(parser));
+            return parser.Measure(new SqlFunctionCallExpression(name, false, true, [], [], ParseFilter(parser)));
         }
 
         bool isDistinct = cursor.TryTakeKeyword("DISTINCT");
@@ -33,7 +33,7 @@ internal static class SqlFunctionCallParser
         SqlList<SqlExpression> arguments = cursor.IsSymbol(")") ? [] : parser.ParseExpressionList();
         SqlList<SqlOrderingTerm> orderBy = ParseOrderBy(parser);
         cursor.ExpectSymbol(")");
-        return new SqlFunctionCallExpression(name, isDistinct, false, arguments, orderBy, ParseFilter(parser));
+        return parser.Measure(new SqlFunctionCallExpression(name, isDistinct, false, arguments, orderBy, ParseFilter(parser)));
     }
 
     private static SqlList<SqlOrderingTerm> ParseOrderBy(SqlExpressionParser parser)
