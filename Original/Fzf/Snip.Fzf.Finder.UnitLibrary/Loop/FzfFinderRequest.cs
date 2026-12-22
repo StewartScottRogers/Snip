@@ -2,6 +2,7 @@ using Snip.Fzf.Options;
 using Snip.Fzf.Process.Running;
 using Snip.Fzf.Process.Templates;
 using Snip.Fzf.Terminal.Model;
+using Snip.Fzf.Terminal.Platform;
 
 namespace Snip.Fzf.Finder.Loop;
 
@@ -9,11 +10,11 @@ namespace Snip.Fzf.Finder.Loop;
 /// <param name="Options">The parsed options.</param>
 /// <param name="Terminal">The terminal keys are read from and the screen is drawn on.</param>
 /// <param name="Candidates">Where the candidates come from.</param>
-/// <param name="Output">Standard output, which the selection is written to once the terminal is restored.</param>
+/// <param name="Output">Standard output, which the selection is written to once the terminal is restored; open it with <see cref="FzfStandardStreams"/>, not <see cref="Console"/>.</param>
 public sealed record FzfFinderRequest(FzfOptions Options, IFzfTerminal Terminal, IFzfCandidateSource Candidates, Stream Output)
 {
     /// <summary>Gets standard error, which <c>become</c> writes to when its shell cannot be started.</summary>
-    public Stream ErrorOutput { get; init; } = Console.OpenStandardError();
+    public Stream ErrorOutput { get; init; } = FzfStandardStreams.OpenError();
 
     /// <summary>Gets the clock every timer runs on.</summary>
     public TimeProvider TimeProvider { get; init; } = TimeProvider.System;

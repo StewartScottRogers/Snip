@@ -190,3 +190,4 @@ as one line.
 | [0177](ADR-0177-a-command-of-fzf-s-finder-gets-the-terminal-by-name-and-become-runs-it-as-a-child.md) | A command of fzf's finder gets the terminal by name, and become runs it as a child | Accepted | 2026-12-22 |
 | [0178](ADR-0178-csvkit-sql-counts-expression-depth-as-sqlite-and-parses-and-runs-on-a-deep-stack.md) | Snip.Csvkit.Sql counts expression depth as SQLite does, and parses and runs on a deep stack | Accepted | 2026-12-22 |
 | [0179](ADR-0179-csvkit-s-database-connection-saves-a-file-only-when-its-contents-changed.md) | csvkit's database connection saves a file only when its contents changed | Accepted | 2026-12-22 |
+| [0180](ADR-0180-fzf-s-finder-writes-its-standard-streams-without-system-console-off-windows.md) | fzf's finder writes its standard streams without System.Console off Windows | Accepted | 2026-12-22 |
