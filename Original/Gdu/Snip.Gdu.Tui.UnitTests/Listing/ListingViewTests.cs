@@ -24,7 +24,7 @@ public sealed class ListingViewTests
     {
         string export = """[1,2,{"progname":"gdu"},[{"name":"/l"},{"name":"f","asize":300,"dsize":4096},{"name":"g","asize":100,"dsize":8192}]]""";
         SessionDriver driver = new(new GduTuiOptions { ShowApparentSize = true });
-        driver.Session.Finish(new TreeLoadResult(JsonAnalysisReader.Read(export, false).Root, null));
+        driver.Session.List(new TreeLoadResult(JsonAnalysisReader.Read(export, false).Root, null));
 
         string[] rows = driver.Rows();
 
@@ -123,11 +123,17 @@ public sealed class ListingViewTests
         string name = "k" + string.Concat(Enumerable.Repeat("abcdefghij", 15));
         string export = $$"""[1,2,{"progname":"gdu"},[{"name":"/l"},{"name":"{{name}}","asize":200,"dsize":200}]]""";
         SessionDriver driver = new();
-        driver.Session.Finish(new TreeLoadResult(JsonAnalysisReader.Read(export, false).Root, null));
+        driver.Session.List(new TreeLoadResult(JsonAnalysisReader.Read(export, false).Root, null));
 
         string row = driver.Rows(columns, 7)[2];
 
         Assert.AreEqual(columns, row.Length);
         Assert.AreEqual(isMarked, row.EndsWith('…'));
     }
+
+    [TestMethod]
+    public void Draw_TimeFilter_IsNamedInTheFooter() =>
+        Assert.EndsWith(
+            " Sorting by: size desc Filtered by: x",
+            SessionDriver.Showing(new GduTuiOptions { TimeFilterText = " Filtered by: x" }, "/work/t").Rows(120)[^1]);
 }

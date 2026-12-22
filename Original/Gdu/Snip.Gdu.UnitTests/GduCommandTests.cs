@@ -20,6 +20,7 @@ public sealed class GduCommandTests
         Assert.IsTrue(command.IsPorted);
         StringAssert.StartsWith(command.AiHelp, "## snip disk (gdu 6.0.0)");
         StringAssert.Contains(command.AiHelp, "Exit codes:");
+        StringAssert.Contains(command.AiHelp, "Keys not yet ported, which only say so:\n  - `");
     }
 
     [TestMethod]

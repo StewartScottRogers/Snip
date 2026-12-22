@@ -13,7 +13,10 @@ internal sealed class ScreenWriter(ColourDepth depth)
     /// <summary>What gives the terminal back as it was.</summary>
     public const string Leave = "\e[0m\e[?7h\e[?25h\e[2J\e[?1049l\e[23;0;0t";
 
+    private const string HideCursor = "\e[?25l";
+
     private readonly Dictionary<int, int> nearestEntries = [];
+    private string cursor = HideCursor;
     private ScreenBuffer? shown;
 
     // The style the terminal writes in now; null when that is not known.
@@ -37,8 +40,21 @@ internal sealed class ScreenWriter(ColourDepth depth)
             RenderRow(output, previous, next, row);
         }
 
+        RenderCursor(output, next.Cursor);
         shown = next;
         return output.ToString();
+    }
+
+    // Drawing moves the cursor, so one that is shown is put back after any change.
+    private void RenderCursor(StringBuilder output, (int Row, int Column)? position)
+    {
+        string wanted = position is (int row, int column) ? string.Create(CultureInfo.InvariantCulture, $"\e[{row + 1};{column + 1}H\e[?25h") : HideCursor;
+        if (wanted != cursor || (output.Length > 0 && wanted != HideCursor))
+        {
+            output.Append(wanted);
+        }
+
+        cursor = wanted;
     }
 
     private void RenderRow(StringBuilder output, ScreenBuffer previous, ScreenBuffer next, int row)

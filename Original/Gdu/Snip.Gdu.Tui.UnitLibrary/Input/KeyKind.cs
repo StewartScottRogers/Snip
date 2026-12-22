@@ -44,4 +44,28 @@ internal enum KeyKind
 
     /// <summary>Ctrl+C.</summary>
     Interrupt,
+
+    /// <summary>Ctrl+Z.</summary>
+    Suspend,
+
+    /// <summary>Backspace, or Ctrl+H.</summary>
+    Backspace,
+
+    /// <summary>Delete, or Ctrl+D.</summary>
+    Delete,
+
+    /// <summary>Ctrl+A.</summary>
+    LineStart,
+
+    /// <summary>Ctrl+E.</summary>
+    LineEnd,
+
+    /// <summary>Ctrl+K.</summary>
+    DeleteToLineEnd,
+
+    /// <summary>Ctrl+U.</summary>
+    DeleteLine,
+
+    /// <summary>Ctrl+W.</summary>
+    DeleteWordBefore,
 }

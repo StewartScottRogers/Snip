@@ -6,17 +6,31 @@ using Snip.Gdu.Tui.Screen;
 
 namespace Snip.Gdu.Tui.Widgets;
 
-/// <summary>The box that shows how far a scan is. gdu writes hints below the counts, which its box is too low to show.</summary>
+/// <summary>
+/// The box that shows how far a scan is. Esc stops the scan; q, Q and Ctrl+C are not the box's. gdu writes hints below
+/// the counts, which its box is too low to show.
+/// </summary>
 /// <param name="theme">The colours.</param>
 /// <param name="scan">The scan.</param>
 /// <param name="sizeText">How sizes are written.</param>
 /// <param name="elapsed">Tells how long the scan has run.</param>
-internal sealed class ProgressBox(TuiTheme theme, ScanTreeLoad scan, TextListingOptions sizeText, Func<TimeSpan> elapsed) : IPage
+/// <param name="onTab">Called for Tab, gdu's preview.</param>
+internal sealed class ProgressBox(TuiTheme theme, ScanTreeLoad scan, TextListingOptions sizeText, Func<TimeSpan> elapsed, Action onTab) : IPage
 {
     private const int BoxHeight = 8;
 
-    /// <summary>Gets or sets a value indicating whether the scan has been told to stop.</summary>
-    public bool IsStopping { get; set; }
+    /// <summary>Gets a value indicating whether the scan has been told to stop.</summary>
+    public bool IsStopping { get; private set; }
+
+    /// <summary>Tells the scan to stop and keep what it found.</summary>
+    /// <returns>False when it had been told already.</returns>
+    public bool Stop()
+    {
+        bool isFirst = !IsStopping;
+        IsStopping = true;
+        scan.Stop();
+        return isFirst;
+    }
 
     /// <inheritdoc/>
     public void Draw(ScreenBuffer screen)
@@ -33,9 +47,18 @@ internal sealed class ProgressBox(TuiTheme theme, ScanTreeLoad scan, TextListing
     }
 
     /// <inheritdoc/>
-    public void Press(KeyPress key)
+    public bool Press(KeyPress key)
     {
-        // The keys that act during a scan are the session's.
+        if (key.Kind == KeyKind.Escape)
+        {
+            Stop();
+        }
+        else if (key.Kind == KeyKind.Tab)
+        {
+            onTab();
+        }
+
+        return key.Kind != KeyKind.Interrupt && key.Character is not ('q' or 'Q');
     }
 
     private string Title()

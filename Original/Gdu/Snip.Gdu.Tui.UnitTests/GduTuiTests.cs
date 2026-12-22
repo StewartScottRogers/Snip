@@ -17,7 +17,7 @@ public sealed class GduTuiTests
         GduTuiOutcome outcome = NewTui().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), CancellationToken.None);
 
         string written = fake.Device.Written.ToString();
-        Assert.AreEqual("/work/t", outcome.PrintedPath);
+        Assert.AreSequenceEqual(["/work/t"], outcome.PrintedLines);
         Assert.StartsWith(ScreenWriter.Enter, written);
         Assert.Contains("big.bin", written);
         Assert.EndsWith(ScreenWriter.Leave, written);
@@ -51,7 +51,7 @@ public sealed class GduTuiTests
             }
         };
 
-        GduTuiOutcome outcome = NewTui().Scan(scan, CancellationToken.None);
+        GduTuiOutcome outcome = new GduTui(new GduTuiOptions(), fake.Machine with { RunBeside = Task.Run }).Scan(scan, CancellationToken.None);
 
         Assert.IsTrue(outcome.ClearsProgressIndicator);
         Assert.IsNull(outcome.Error);
@@ -65,7 +65,7 @@ public sealed class GduTuiTests
 
         GduTuiOutcome outcome = NewTui().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), CancellationToken.None);
 
-        Assert.AreEqual("/work/t", outcome.PrintedPath);
+        Assert.AreSequenceEqual(["/work/t"], outcome.PrintedLines);
         Assert.IsEmpty(later);
     }
 
@@ -77,7 +77,8 @@ public sealed class GduTuiTests
 
         GduTuiOutcome outcome = NewTui().Browse(new TreeLoadResult(FixtureTree.Scan("/work/t"), null), source.Token);
 
-        Assert.AreEqual(new GduTuiOutcome { ClearsProgressIndicator = true }, outcome);
+        Assert.IsTrue(outcome.ClearsProgressIndicator);
+        Assert.IsEmpty(outcome.PrintedLines);
     }
 
     [TestMethod]

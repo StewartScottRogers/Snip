@@ -19,7 +19,7 @@ internal sealed class ScriptedTerminal : ITerminalDevice
 
     public Exception? OpenFailure { get; set; }
 
-    public TuiMachine Machine => new(() => OpenFailure is null ? this : throw OpenFailure, (_, _) => this, _ => null, IsWindows: true, TimeProvider.System);
+    public TuiMachine Machine => new(() => OpenFailure is null ? this : throw OpenFailure, (_, _) => this, _ => null, IsWindows: true, TimeProvider.System, Task.Run, null!, _ => { });
 
     public void EnterRawMode()
     {

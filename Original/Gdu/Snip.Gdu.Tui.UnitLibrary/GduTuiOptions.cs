@@ -1,4 +1,5 @@
 using Snip.Gdu.Report.Text;
+using Snip.Gdu.Tui.Loading;
 
 namespace Snip.Gdu.Tui;
 
@@ -31,6 +32,48 @@ public sealed record GduTuiOptions
 
     /// <summary>Gets a value indicating whether Ctrl+C quits during a scan, not only stops it (<c>--ctrl-c-quits</c>).</summary>
     public bool InterruptQuits { get; init; }
+
+    /// <summary>Gets a value indicating whether deleting, emptying and moving to the trash are off (<c>--no-delete</c>).</summary>
+    public bool DeletionIsDisabled { get; init; }
+
+    /// <summary>Gets a value indicating whether they are off because of a time filter, which <c>GDU_ALLOW_DELETE_WITH_FILTER=1</c> overrides.</summary>
+    public bool DeletionIsDisabledByTimeFilter { get; init; }
+
+    /// <summary>Gets a value indicating whether items are deleted while the UI goes on (<c>delete-in-background</c> in the config file).</summary>
+    public bool DeletesInBackground { get; init; }
+
+    /// <summary>Gets a value indicating whether the items of a directory are deleted in parallel (<c>delete-in-parallel</c> in the config file).</summary>
+    public bool DeletesInParallel { get; init; }
+
+    /// <summary>Gets the command that moves an item to the trash (<c>--trash-command</c>), empty for the system's own trash.</summary>
+    public string TrashCommand { get; init; } = string.Empty;
+
+    /// <summary>Gets a value indicating whether files cannot be viewed (<c>--no-view-file</c>).</summary>
+    public bool ViewingIsDisabled { get; init; }
+
+    /// <summary>Gets a value indicating whether no shell is started and no item opened (<c>--no-spawn-shell</c>).</summary>
+    public bool LaunchingIsDisabled { get; init; }
+
+    /// <summary>Gets the shell to start (<c>--shell</c>), empty for the environment's.</summary>
+    public string Shell { get; init; } = string.Empty;
+
+    /// <summary>Gets a value indicating whether the process moves to each directory listed (<c>change-cwd</c> in the config file).</summary>
+    public bool ChangesWorkingDirectory { get; init; }
+
+    /// <summary>Gets a value indicating whether the mouse is used (<c>--mouse</c>).</summary>
+    public bool UseMouse { get; init; }
+
+    /// <summary>Gets a value indicating whether a chain of single directories is one row (<c>--collapse-path</c>).</summary>
+    public bool CollapsePaths { get; init; }
+
+    /// <summary>Gets a value indicating whether one can go above the scanned root (<c>browse-parent-dirs</c> in the config file).</summary>
+    public bool BrowsesAboveRoot { get; init; }
+
+    /// <summary>Gets what gdu's footer ends with under a time filter (<c> Filtered by: time=mtime; since=...</c>), otherwise empty.</summary>
+    public string TimeFilterText { get; init; } = string.Empty;
+
+    /// <summary>Gets what makes a new scan of the absolute paths it is given, with the options and filters of the first one.</summary>
+    public Func<IReadOnlyList<string>, ScanTreeLoad> NewScan { get; init; } = _ => throw new InvalidOperationException("No way to scan was given.");
 
     /// <summary>Gets how sizes are written: <c>--si</c> or <c>BLOCK_SIZE</c>.</summary>
     public TextListingOptions SizeText { get; init; } = new();

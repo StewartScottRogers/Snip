@@ -35,14 +35,18 @@ internal sealed class ScrollBox(TuiTheme theme, string title, IReadOnlyList<Styl
     }
 
     /// <inheritdoc/>
-    public void Press(KeyPress key) => offset = MovementKeys.Of(key) switch
+    public bool Press(KeyPress key)
     {
-        Movement.Up => offset - 1,
-        Movement.Down => offset + 1,
-        Movement.PageUp => offset - pageRows,
-        Movement.PageDown => offset + pageRows,
-        Movement.First => 0,
-        Movement.Last => lastOffset,
-        _ => offset,
-    };
+        offset = MovementKeys.Of(key) switch
+        {
+            Movement.Up => offset - 1,
+            Movement.Down => offset + 1,
+            Movement.PageUp => offset - pageRows,
+            Movement.PageDown => offset + pageRows,
+            Movement.First => 0,
+            Movement.Last => lastOffset,
+            _ => offset,
+        };
+        return true;
+    }
 }

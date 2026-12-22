@@ -27,11 +27,30 @@ internal sealed class KeyDecoder
     private static readonly Dictionary<string, KeyKind> NumberedKeys = new(StringComparer.Ordinal)
     {
         ["1"] = KeyKind.Home,
+        ["3"] = KeyKind.Delete,
         ["7"] = KeyKind.Home,
         ["4"] = KeyKind.End,
         ["8"] = KeyKind.End,
         ["5"] = KeyKind.PageUp,
         ["6"] = KeyKind.PageDown,
+    };
+
+    private static readonly Dictionary<byte, KeyKind> ControlKeys = new()
+    {
+        [0x01] = KeyKind.LineStart,
+        [0x02] = KeyKind.PageUp,
+        [0x03] = KeyKind.Interrupt,
+        [0x04] = KeyKind.Delete,
+        [0x05] = KeyKind.LineEnd,
+        [0x06] = KeyKind.PageDown,
+        [0x08] = KeyKind.Backspace,
+        [0x09] = KeyKind.Tab,
+        [0x0B] = KeyKind.DeleteToLineEnd,
+        [0x0D] = KeyKind.Enter,
+        [0x15] = KeyKind.DeleteLine,
+        [0x17] = KeyKind.DeleteWordBefore,
+        [0x1A] = KeyKind.Suspend,
+        [0x7F] = KeyKind.Backspace,
     };
 
     private readonly List<byte> pending = [];
@@ -80,15 +99,7 @@ internal sealed class KeyDecoder
         _ => ReadCharacter(bytes),
     };
 
-    private static KeyPress? Control(byte value) => value switch
-    {
-        0x02 => new KeyPress(KeyKind.PageUp),
-        0x03 => new KeyPress(KeyKind.Interrupt),
-        0x06 => new KeyPress(KeyKind.PageDown),
-        0x09 => new KeyPress(KeyKind.Tab),
-        0x0D => new KeyPress(KeyKind.Enter),
-        _ => null,
-    };
+    private static KeyPress? Control(byte value) => ControlKeys.TryGetValue(value, out KeyKind kind) ? new KeyPress(kind) : null;
 
     private static (int Length, KeyPress? Key) ReadCharacter(ReadOnlySpan<byte> bytes)
     {

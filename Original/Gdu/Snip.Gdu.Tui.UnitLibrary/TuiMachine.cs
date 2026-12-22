@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Snip.Gdu.Tui.Processes;
 using Snip.TerminalDevices;
 
 namespace Snip.Gdu.Tui;
@@ -9,15 +10,28 @@ namespace Snip.Gdu.Tui;
 /// <param name="ReadVariable">Reads an environment variable, null when it is not set.</param>
 /// <param name="IsWindows">Whether the terminal is the Windows console.</param>
 /// <param name="Clock">The clock of scans and messages.</param>
+/// <param name="RunBeside">Starts work on another thread.</param>
+/// <param name="ChildProcesses">Starts other programs.</param>
+/// <param name="ChangeWorkingDirectory">Moves the process to a directory; an <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> says why it cannot.</param>
 public sealed record TuiMachine(
     Func<ITerminalDevice> OpenTerminal,
     Func<Action, Func<bool>, IDisposable> WatchExit,
     Func<string, string?> ReadVariable,
     bool IsWindows,
-    TimeProvider Clock)
+    TimeProvider Clock,
+    Func<Action, Task> RunBeside,
+    IChildProcesses ChildProcesses,
+    Action<string> ChangeWorkingDirectory)
 {
     /// <summary>The machine this process runs on.</summary>
     [ExcludeFromCodeCoverage(Justification = "Only names the operating system's own functions; the tests give fakes.")]
-    public static TuiMachine ForThisMachine() =>
-        new(SystemTerminalDevice.Open, ProcessExitWatch.Start, Environment.GetEnvironmentVariable, OperatingSystem.IsWindows(), TimeProvider.System);
+    public static TuiMachine ForThisMachine() => new(
+        SystemTerminalDevice.Open,
+        ProcessExitWatch.Start,
+        Environment.GetEnvironmentVariable,
+        OperatingSystem.IsWindows(),
+        TimeProvider.System,
+        Task.Run,
+        new SystemChildProcesses(),
+        Directory.SetCurrentDirectory);
 }

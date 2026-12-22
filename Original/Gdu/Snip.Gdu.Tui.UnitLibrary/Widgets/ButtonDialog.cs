@@ -3,7 +3,10 @@ using Snip.Gdu.Tui.Screen;
 
 namespace Snip.Gdu.Tui.Widgets;
 
-/// <summary>A text with buttons in the middle of the screen, as tview's <c>Modal</c>: Tab and the arrows (and h and l) choose, Enter presses, Escape closes.</summary>
+/// <summary>
+/// A text with buttons in the middle of the screen, as tview's <c>Modal</c>: Tab and the arrows (and h and l) choose,
+/// Enter presses, Escape closes. It takes every key.
+/// </summary>
 /// <param name="theme">The colours.</param>
 /// <param name="background">The background inside the border.</param>
 /// <param name="text">The text, its lines separated by line feeds.</param>
@@ -34,7 +37,7 @@ internal sealed class ButtonDialog(TuiTheme theme, TerminalColour background, st
     }
 
     /// <inheritdoc/>
-    public void Press(KeyPress key)
+    public bool Press(KeyPress key)
     {
         switch (key)
         {
@@ -53,6 +56,8 @@ internal sealed class ButtonDialog(TuiTheme theme, TerminalColour background, st
             default:
                 break;
         }
+
+        return true;
     }
 
     private void DrawButtons(ScreenBuffer screen, int row, int column, int width)

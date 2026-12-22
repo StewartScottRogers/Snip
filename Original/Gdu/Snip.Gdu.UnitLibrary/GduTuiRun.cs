@@ -15,7 +15,8 @@ namespace Snip.Gdu;
 /// <param name="environment">The machine.</param>
 /// <param name="invocation">The run's streams.</param>
 /// <param name="options">The parsed options.</param>
-internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invocation, GduOptions options)
+/// <param name="newScan">Makes a scan of the absolute paths it is given, with the run's options and filters.</param>
+internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invocation, GduOptions options, Func<IReadOnlyList<string>, ScanTreeLoad> newScan)
 {
     private const string OpenFailurePrefix = "opening input file: ";
     private const string ReadFailurePrefix = "reading analysis: ";
@@ -24,12 +25,10 @@ internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invoc
     private const string ClearProgressIndicator = "\e]9;4;0;0\e\\";
 
     /// <summary>Scans and lists the roots.</summary>
-    /// <param name="scan">Scans the roots with a filter.</param>
-    /// <param name="filter">Which entries to keep.</param>
     /// <param name="paths">The paths as given.</param>
     /// <param name="roots">The same, absolute.</param>
     /// <returns>gdu's exit code.</returns>
-    public int Scan(Func<IScanFilter, ScanOutcome> scan, IScanFilter filter, IReadOnlyList<string> paths, IReadOnlyList<string> roots)
+    public int Scan(IReadOnlyList<string> paths, IReadOnlyList<string> roots)
     {
         // gdu checks the roots before it takes the terminal.
         if (ScanRoots.Resolve(paths, environment.ScanFiles).Error is string error)
@@ -37,7 +36,7 @@ internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invoc
             return GduExit.Failure(invocation, error);
         }
 
-        return End(NewTui().Scan(new ScanTreeLoad(scan, filter, roots), invocation.Cancellation));
+        return End(NewTui().Scan(newScan(roots), invocation.Cancellation));
     }
 
     /// <summary>Lists an imported export; one that could not be read is an error shown in the UI, one that could not be opened is not.</summary>
@@ -55,13 +54,12 @@ internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invoc
         return End(NewTui().Browse(new TreeLoadResult(imported.Root, shown), invocation.Cancellation));
     }
 
-    // A scanned name may hold any character: a control character is not sent to the terminal (gdu's sanitizePathForDisplay).
-    private static string WithoutControls(string path) => string.Concat(path.Select(character => char.IsControl(character) ? '\uFFFD' : character));
-
-    private GduTui NewTui()
+    /// <summary>What the UI is told of the command line, the environment and the scan.</summary>
+    internal GduTuiOptions TuiOptions()
     {
+        GduTimeFilter timeFilter = GduTimeFilter.Parse(options, environment.Clock.GetUtcNow(), out _)!;
         TextListingOptions sizes = BlockSizeSetting.ApplyFromEnvironment(new TextListingOptions { UseSIPrefix = options.Si }, environment.ReadVariable);
-        GduTuiOptions tuiOptions = new()
+        return new GduTuiOptions
         {
             ShowApparentSize = options.ShowApparentSize,
             ShowRelativeSize = options.ShowRelativeSize,
@@ -72,12 +70,30 @@ internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invoc
             UseUnicodeBars = !options.NoUnicode,
             ConfirmQuit = !options.NoConfirmQuit,
             InterruptQuits = options.CtrlCQuits,
+            DeletionIsDisabled = options.NoDelete,
+            DeletionIsDisabledByTimeFilter = !timeFilter.IsEmpty && environment.ReadVariable("GDU_ALLOW_DELETE_WITH_FILTER") != "1",
+            DeletesInBackground = options.DeleteInBackground,
+            DeletesInParallel = options.DeleteInParallel,
+            TrashCommand = options.TrashCommand,
+            ViewingIsDisabled = options.NoViewFile,
+            LaunchingIsDisabled = options.NoSpawnShell,
+            Shell = options.Shell,
+            ChangesWorkingDirectory = options.ChangeCwd,
+            UseMouse = options.Mouse,
+            CollapsePaths = options.CollapsePath,
+            BrowsesAboveRoot = options.BrowseParentDirs,
+            TimeFilterText = GduTimeFilterText.Format(timeFilter, environment.TimeZone),
+            NewScan = newScan,
             SizeText = sizes,
             DirectorySeparator = environment.ScanFiles.DirectorySeparator,
             TimeZone = environment.TimeZone,
         };
-        return new GduTui(tuiOptions, environment.Terminal);
     }
+
+    // A scanned name may hold any character: a control character is not sent to the terminal (gdu's sanitizePathForDisplay).
+    private static string WithoutControls(string line) => string.Concat(line.Select(character => char.IsControl(character) ? '\uFFFD' : character));
+
+    private GduTui NewTui() => new(TuiOptions(), environment.Terminal);
 
     private int End(GduTuiOutcome outcome)
     {
@@ -91,9 +107,9 @@ internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invoc
             invocation.Error.Write(ClearProgressIndicator);
         }
 
-        if (outcome.PrintedPath is not null)
+        foreach (string line in outcome.PrintedLines)
         {
-            invocation.Output.Write(WithoutControls(outcome.PrintedPath) + "\n");
+            invocation.Output.Write(WithoutControls(line) + "\n");
         }
 
         return GduExit.Success;

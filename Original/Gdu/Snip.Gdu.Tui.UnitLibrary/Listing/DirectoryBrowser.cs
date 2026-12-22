@@ -26,6 +26,12 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     /// <summary>Gets the index of the selected row.</summary>
     public int SelectedRow { get; private set; }
 
+    /// <summary>Gets the selected item, or <see langword="null"/> on the <c>/..</c> row and where there is no row.</summary>
+    public DiskItem? SelectedItem => SelectedRow < rows.Count ? rows[SelectedRow].Item : null;
+
+    /// <summary>Gets the marked items of the listed directory; listing another directory unmarks them.</summary>
+    public HashSet<DiskItem> MarkedItems { get; } = [];
+
     /// <summary>Gets the index of the first row shown.</summary>
     public int FirstVisibleRow { get; private set; }
 
@@ -50,6 +56,23 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     {
         parents.Clear();
         List(root);
+    }
+
+    /// <summary>Lists the listed directory again after its items changed, keeping the selected row's index where there still is one.</summary>
+    public void ListAgain()
+    {
+        Refresh();
+        Select(SelectedRow);
+    }
+
+    /// <summary>Lists a new scan of the listed directory in its place, with the first row selected as gdu does.</summary>
+    /// <param name="rescanned">The new scan, already in the tree where the old one was.</param>
+    public void ReplaceCurrent(DiskItem rescanned)
+    {
+        Current = rescanned;
+        Refresh();
+        FirstVisibleRow = 0;
+        SelectedRow = 0;
     }
 
     /// <summary>Lists the selected directory, or the parent when the <c>/..</c> row is selected; a file stays closed.</summary>
@@ -109,7 +132,7 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     /// <summary>Leaves the selected item out of the totals, or takes it back in, and selects the next row.</summary>
     public void ToggleIgnored()
     {
-        if (SelectedRow >= rows.Count || rows[SelectedRow].Item is null)
+        if (SelectedItem is null)
         {
             return;
         }
@@ -149,11 +172,9 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
 
     private void List(DiskItem item)
     {
-        Current = item;
         ignoredRows.Clear();
-        Refresh();
-        FirstVisibleRow = 0;
-        SelectedRow = 0;
+        MarkedItems.Clear();
+        ReplaceCurrent(item);
     }
 
     private void Select(int row) => SelectedRow = Math.Clamp(row, 0, Math.Max(0, rows.Count - 1));

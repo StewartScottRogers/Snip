@@ -38,20 +38,39 @@ public sealed class ProgressBoxTests
         ProgressBox box = NewBox(scan);
 
         string scanning = Draw(box, 60, 14)[3];
-        box.IsStopping = true;
-        box.Press(new KeyPress(KeyKind.Enter));
+        box.Press(new KeyPress(KeyKind.Escape));
 
         Assert.Contains(" Scanning 1/2... ", scanning);
         Assert.Contains(" Stopping scan... ", Draw(box, 60, 14)[3]);
     }
 
     private static ProgressBox NewBox(ScanTreeLoad scan) =>
-        new(new TuiTheme(useColours: true), scan, new TextListingOptions(), () => TimeSpan.FromSeconds(3.6));
+        new(new TuiTheme(useColours: true), scan, new TextListingOptions(), () => TimeSpan.FromSeconds(3.6), () => { });
 
     private static string[] Draw(ProgressBox box, int columns, int rows)
     {
         ScreenBuffer screen = new(columns, rows);
         box.Draw(screen);
         return SessionDriver.Rows(screen);
+    }
+
+    [TestMethod]
+    [DataRow('q', false)]
+    [DataRow('Q', false)]
+    [DataRow('s', true)]
+    public void Press_LeavesTheQuittingKeysToTheUi(char key, bool isTaken) =>
+        Assert.AreEqual(isTaken, NewBox(FixtureTree.Load("/work/t")).Press(KeyPress.Typed(key)));
+
+    [TestMethod]
+    public void Press_CtrlC_IsLeftToTheUi() =>
+        Assert.IsFalse(NewBox(FixtureTree.Load("/work/t")).Press(new KeyPress(KeyKind.Interrupt)));
+
+    [TestMethod]
+    public void Stop_IsTrueOnlyTheFirstTime()
+    {
+        ProgressBox box = NewBox(FixtureTree.Load("/work/t"));
+
+        Assert.IsTrue(box.Stop());
+        Assert.IsFalse(box.Stop());
     }
 }

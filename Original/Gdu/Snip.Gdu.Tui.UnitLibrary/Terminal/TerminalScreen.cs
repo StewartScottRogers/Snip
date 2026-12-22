@@ -13,14 +13,16 @@ internal sealed class TerminalScreen : IDisposable
 
     private readonly ITerminalDevice device;
     private readonly Func<string, string?> readVariable;
-    private readonly ScreenWriter writer;
-    private readonly KeyDecoder decoder = new();
+    private readonly ColourDepth colours;
     private readonly Lock gate = new();
     private readonly IDisposable sizeWatch;
     private readonly IDisposable exitWatch;
+    private ScreenWriter writer;
+    private KeyDecoder decoder = new();
     private TerminalDeviceSize size;
     private volatile bool sizeMayHaveChanged = true;
-    private bool isOpen = true;
+    private bool isOpen;
+    private volatile bool isLent;
 
     /// <summary>Takes the terminal.</summary>
     /// <param name="device">The open terminal, which this closes when disposed.</param>
@@ -30,13 +32,13 @@ internal sealed class TerminalScreen : IDisposable
     {
         this.device = device;
         readVariable = machine.ReadVariable;
-        writer = new ScreenWriter(TerminalColourDepth.From(machine.IsWindows, machine.ReadVariable));
+        colours = TerminalColourDepth.From(machine.IsWindows, machine.ReadVariable);
+        writer = new ScreenWriter(colours);
         sizeWatch = device.WatchSize(() => sizeMayHaveChanged = true);
-        exitWatch = machine.WatchExit(GiveBack, () => false);
+        exitWatch = machine.WatchExit(GiveBack, () => isLent);
         try
         {
-            device.EnterRawMode();
-            Write(ScreenWriter.Enter);
+            Take();
         }
         catch (IOException)
         {
@@ -82,6 +84,37 @@ internal sealed class TerminalScreen : IDisposable
         return bytes.Length == 0 ? decoder.Expire() : decoder.Decode(bytes);
     }
 
+    /// <summary>
+    /// Gives the terminal back as it was, does something and takes it again; the next frame is drawn whole. Ctrl+C
+    /// meanwhile is for the program that has the terminal, and does not end this process.
+    /// </summary>
+    /// <param name="work">What to do meanwhile.</param>
+    /// <returns>False when the terminal cannot be taken again; it stays given back.</returns>
+    public bool TryGiveBackWhile(Action work)
+    {
+        GiveBack();
+        isLent = true;
+        try
+        {
+            work();
+        }
+        finally
+        {
+            isLent = false;
+        }
+
+        try
+        {
+            Take();
+            return true;
+        }
+        catch (IOException)
+        {
+            GiveBack();
+            return false;
+        }
+    }
+
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -89,6 +122,20 @@ internal sealed class TerminalScreen : IDisposable
         sizeWatch.Dispose();
         exitWatch.Dispose();
         device.Dispose();
+    }
+
+    private void Take()
+    {
+        lock (gate)
+        {
+            isOpen = true;
+            device.EnterRawMode();
+            Write(ScreenWriter.Enter);
+        }
+
+        writer = new ScreenWriter(colours);
+        decoder = new KeyDecoder();
+        sizeMayHaveChanged = true;
     }
 
     private void GiveBack()

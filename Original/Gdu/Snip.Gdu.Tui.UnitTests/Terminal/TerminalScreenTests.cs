@@ -74,4 +74,54 @@ public sealed class TerminalScreenTests
     }
 
     private TerminalScreen Open() => new(fake.Device, fake.Machine);
+
+    [TestMethod]
+    public void TryGiveBackWhile_RestoresTheTerminalThenTakesItAgainAndDrawsItWhole()
+    {
+        using TerminalScreen screen = Open();
+        ScreenBuffer frame = new(2, 1);
+        frame.Put(0, 0, new StyledText().Append("x", default), 2);
+        screen.Show(frame);
+        fake.Device.Calls.Clear();
+        fake.Device.Written.Clear();
+        bool ignoredInterrupt = false;
+
+        bool isTaken = screen.TryGiveBackWhile(() =>
+        {
+            fake.Device.Calls.Add("work");
+            fake.Device.Written.Append("child");
+            ignoredInterrupt = fake.IgnoresInterrupt();
+        });
+        screen.Show(frame);
+
+        Assert.IsTrue(isTaken);
+        Assert.AreSequenceEqual(["restore", "work", "raw"], fake.Device.Calls);
+        Assert.StartsWith(ScreenWriter.Leave + "child" + ScreenWriter.Enter, fake.Device.Written.ToString());
+        Assert.EndsWith("x", fake.Device.Written.ToString());
+        Assert.IsTrue(ignoredInterrupt);
+        Assert.IsFalse(fake.IgnoresInterrupt());
+    }
+
+    [TestMethod]
+    public void TryGiveBackWhile_TheTerminalCannotBeTakenAgain_StaysGivenBack()
+    {
+        using TerminalScreen screen = Open();
+
+        bool isTaken = screen.TryGiveBackWhile(() => fake.Device.RefusesRawMode = true);
+        screen.Show(new ScreenBuffer(2, 1));
+
+        Assert.IsFalse(isTaken);
+        Assert.EndsWith(ScreenWriter.Leave, fake.Device.Written.ToString());
+    }
+
+    [TestMethod]
+    public void TryGiveBackWhile_TheWorkFails_LeavesTheTerminalGivenBack()
+    {
+        using TerminalScreen screen = Open();
+
+        Assert.ThrowsExactly<InvalidOperationException>(() => screen.TryGiveBackWhile(() => throw new InvalidOperationException()));
+
+        Assert.EndsWith(ScreenWriter.Leave, fake.Device.Written.ToString());
+        Assert.IsFalse(fake.IgnoresInterrupt());
+    }
 }
