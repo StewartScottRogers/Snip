@@ -5,11 +5,11 @@ priority: High
 assignee: Claude
 pipeline: feature
 depends-on: [BL-394, BL-351, BL-352, BL-355, BL-356, BL-370, BL-371, BL-372, BL-364, BL-365, BL-367, BL-359]
-touches: [Snip.slnx, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Snip.Fzf.Finder.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Output, Original/Fzf/Snip.Fzf.Finder.UnitTests/Snip.Fzf.Finder.UnitTests.csproj, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop, Original/Fzf/Snip.Fzf.Finder.UnitTests/Output]
+touches: [Snip.slnx, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Snip.Fzf.Finder.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Output, Original/Fzf/Snip.Fzf.Finder.UnitTests/Snip.Fzf.Finder.UnitTests.csproj, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop, Original/Fzf/Snip.Fzf.Finder.UnitTests/Output, Original/Fzf/Snip.Fzf.Query.UnitLibrary, Original/Fzf/Snip.Fzf.Query.UnitTests/FzfQuerySettingsTests.cs, Original/Fzf/Snip.Fzf.Filter.UnitLibrary/FzfFilterSettings.cs, Original/Fzf/Snip.Fzf.Filter.UnitTests/FzfFilterSettingsTests.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfFilterMode.cs, Original/Fzf/Snip.Fzf.UnitTests/FzfFilterModeTests.cs, Original/Fzf/Snip.Fzf.Options.UnitLibrary/Snip.Fzf.Options.UnitLibrary.csproj]
 model: opus
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-21
 ---
 # BL-378 — Add Snip.Fzf.Finder: the event loop, screen composition and exit semantics
 
@@ -23,9 +23,9 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Acceptance criteria
 
-- [ ] Tests in `Snip.Fzf.Finder.UnitTests/Loop` and `/Output` pin, with a scripted terminal: typing a query shows the filtered list; arrows and enter accept the second match with exit 0 and the printed bytes; Esc exits 130 with no output; no match then enter exits 1; `--select-1`, `--exit-0`, `--print-query`, `--expect` and `--print0` outputs; `--query` preset; a resize redraw; input arriving after start updating the list; and the final `ScreenFrame` for one fixed scenario equals the same scenario's frame measured on the pinned fzf through `AnsiScreen` (command and date in a comment).
-- [ ] No test sleeps: a manual `TimeProvider` drives every timer.
-- [ ] `dotnet build Snip.Fzf.Finder.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Finder.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Finder.UnitLibrary` passes every gate.
+- [x] Tests in `Snip.Fzf.Finder.UnitTests/Loop` and `/Output` pin, with a scripted terminal: typing a query shows the filtered list; arrows and enter accept the second match with exit 0 and the printed bytes; Esc exits 130 with no output; no match then enter exits 1; `--select-1`, `--exit-0`, `--print-query`, `--expect` and `--print0` outputs; `--query` preset; a resize redraw; input arriving after start updating the list; and the final `ScreenFrame` for one fixed scenario equals the same scenario's frame measured on the pinned fzf through `AnsiScreen` (command and date in a comment).
+- [x] No test sleeps: a manual `TimeProvider` drives every timer.
+- [x] `dotnet build Snip.Fzf.Finder.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Finder.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Finder.UnitLibrary` passes every gate.
 
 ## Notes
 
@@ -33,7 +33,14 @@ From BL-416: implement every member of `IFzfDispatchState`, `IsTrackBlocked`, `U
 
 BCL survey: `System.Threading.Channels` for the one event queue (key, resize, items arrived, matcher done, timer, preview done), `System.Threading.Tasks`, `TimeProvider` for every timer, `CancellationToken` throughout; the terminal, clock and process runner are injected, so units run with `ScriptedTerminal`, a manual `TimeProvider` and `ScriptedProcessRunner`. Hand-built: the loop and its redraw throttling are fzf's own behaviour.
 
+`touches` widened (no task in Doing changed these files): the finder and the headless filter need the same query and filter settings, so the mapping moved from `FzfFilterMode` to `FzfQuerySettings.From` and `FzfFilterSettings.From`, with its tests; the Query and Options projects let the finder see their field tokenizer and field expressions.
+
+Later groups attach with one `FzfFinderPart` in their own folder; the Finder library's CLAUDE.md says how. `wait` (BL-429) is supported, and the loop itself drops mouse events while it waits, so BL-382 need not.
+
+Follow-ups: BL-453 (pathname tiebreak direction), BL-454 (focus by `--id-nth` after a reload), BL-455 (search progress percentage).
+
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: 8c766968 a8d0cd52 62a432c8.
+- 2026-12-21: Doing -> Done. FzfFinder.RunAsync runs the loop; the measured scenario's frame equals fzf 0.76.0's, 129 finder tests and 28,428 fast tests pass, and every quality gate passes.
