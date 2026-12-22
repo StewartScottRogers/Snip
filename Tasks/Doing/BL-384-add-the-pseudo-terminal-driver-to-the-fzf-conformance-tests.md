@@ -32,3 +32,4 @@ BCL survey: `System.Diagnostics.Process` through the conformance harness's `IPro
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 6cd630d9 500da526.
