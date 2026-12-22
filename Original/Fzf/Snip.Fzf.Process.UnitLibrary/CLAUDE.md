@@ -29,13 +29,17 @@ the revision fzf 0.76.0's `go.mod` pins (MIT, Copyright (c) 2017 Yasuhiro Matsum
   gets `LINES` and `COLUMNS`. `FZF_PORT` and `FZF_SOCK` are never set (no `--listen`, ADR-0161).
 - `FzfInputMode.Terminal` and `FzfOutputMode.InheritOrTerminal` give a child the terminal when the finder's own stream is
   redirected (ADR-0177, `TerminalStreams`). `FzfUnixProgramSearch` says why a program cannot start, in Go's words.
-- `ScriptedProcessRunner` is public so other fzf parts' tests can use it. `SystemProcessRunner` and
-  `TerminalStreams` are the only code excluded from coverage.
+- `SystemProcessRunner` starts an `IStartedChild`: off Windows a request with `NewProcessGroup` gets a `UnixProcessGroupChild`, which
+  leads its own group (libc's `posix_spawnp`, since `System.Diagnostics.Process` cannot make one) and is killed with the whole group,
+  as fzf's `KillCommand` does; any other child is a `ProcessTreeChild`. The group's leader is reaped only once nothing can kill the group
+  any more, so its ID cannot have passed to a process the finder did not start: keep that order.
+- `ScriptedProcessRunner` is public so other fzf parts' tests can use it. `SystemProcessRunner`, the two children and
+  `TerminalStreams` are the only code excluded from coverage; `Snip.Fzf.Process.IntegrationTests` run them on Linux.
 
-## Known differences from fzf (BCL limits)
+## Known differences from fzf
 
-- No process group is created (`Setpgid`, `CREATE_NEW_PROCESS_GROUP`); cancelling kills the child's
-  whole process tree, which ends the same processes fzf's `KillCommand` does.
+- On Windows no process group is created (`CREATE_NEW_PROCESS_GROUP`). There, and off Windows for a command that stays in
+  the finder's group, cancelling kills the child and the descendants found through their parents: one whose parent has exited keeps running.
 - On Windows the child's raw command line starts with the resolved program path, quoted, where Go
   passes the name as given (fzf's `cmd` line has no program name at all). Only a child that reads its
   own raw command line (`%CMDCMDLINE%`) can tell.

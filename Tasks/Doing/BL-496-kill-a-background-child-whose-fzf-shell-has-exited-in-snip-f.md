@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Original/Fzf/Snip.Fzf.Process.UnitLibrary, Original/Fzf/Snip.Fzf.Process.UnitTests]
+touches: [Original/Fzf/Snip.Fzf.Process.UnitLibrary, Original/Fzf/Snip.Fzf.Process.UnitTests, Original/Fzf/Snip.Fzf.Process.IntegrationTests, Snip.slnx]
 requirement: none
 created: 2026-12-22
 completed:
@@ -29,6 +29,15 @@ Measured on the pinned fzf 0.76.0 in WSL on 2026-12-21: with `--preview 'sleep 9
 ## Notes
 
 Found by BL-380. Stop only processes the test itself started, by their IDs.
+
+`touches` widened: the tests start real processes, so they are in the new `Snip.Fzf.Process.IntegrationTests` (and `Snip.slnx`). No task
+in Doing touched those paths. The library's public surface is unchanged. How and why: ADR-0186.
+
+Measured on 2026-12-22 in WSL (Ubuntu, .NET 10.0.12) with a Windows build of the tests: `sh -c 'sleep 985 & echo x; sleep 985'`,
+`sh -c 'sleep 985 & echo x'` (the shell has exited when the run is cancelled) and `sh -c '(sleep 985 & sleep 985 & echo x) & exit 0'`.
+After cancelling, no process carrying the run's own marker variable is left, while a `sleep 985` started separately and one of another run
+through `SystemProcessRunner` keep running. With the old kill in place all three fail and leave their `sleep`s running.
+Not run: macOS. On Windows nothing changed.
 
 ## Log
 
