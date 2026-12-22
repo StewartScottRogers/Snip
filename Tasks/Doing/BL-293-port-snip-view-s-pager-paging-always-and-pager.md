@@ -32,3 +32,4 @@ BL-111 (ADR-0134) answers --paging=always with "not yet ported" (BatSettings.Ref
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 4d651ddf e2545c4f.

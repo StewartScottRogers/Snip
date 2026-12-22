@@ -44,3 +44,4 @@ BL-496's lane has this built and measured on a local branch. `snip search` on se
 - 2026-12-22: Blocked -> Backlog. Unblocked: BL-486 now Done
 - 2026-12-22: Backlog -> Doing. Criteria at claim: f4ed41fc cfbc5e1a bdde1806 12a3fad7.
 - 2026-12-22: Doing -> Backlog. needs BL-515: Shared/StandardStreams drops the broken pipe error on every platform, and a change there is its own task
+- 2026-12-22: Backlog -> Doing. Criteria at claim: f4ed41fc cfbc5e1a bdde1806 12a3fad7.

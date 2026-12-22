@@ -33,3 +33,4 @@ jq is MIT (Documentation/Product/Upstreams/Jq.md): src/execute.c (DESTRUCTURE_AL
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: b49c948d d25d1be4.
