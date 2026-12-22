@@ -16,8 +16,9 @@ public static class DecoratedLineContent
     /// <param name="contentType">The input's content type.</param>
     /// <param name="options">The content options.</param>
     /// <param name="stripAnsi">Whether escape sequences are stripped (<see cref="StripAnsiResolver.Resolve"/>).</param>
+    /// <param name="stripOverstrike">Whether overstriking is removed first, as for the Manpage and Command Help syntaxes.</param>
     /// <returns>The line's text, or <see langword="null"/> when the line is not printed.</returns>
-    public static string? Prepare(ReadOnlySpan<byte> line, int lineNumber, ContentType? contentType, ContentOptions options, bool stripAnsi)
+    public static string? Prepare(ReadOnlySpan<byte> line, int lineNumber, ContentType? contentType, ContentOptions options, bool stripAnsi, bool stripOverstrike)
     {
         ArgumentNullException.ThrowIfNull(options);
         if (options.ShowNonprintable)
@@ -31,6 +32,7 @@ public static class DecoratedLineContent
         }
 
         string decoded = LineDecoder.Decode(contentType, lineNumber, line);
+        decoded = stripOverstrike ? OverstrikeStripper.Strip(decoded) : decoded;
         if (options.Sanitize)
         {
             return ContentSanitizer.Sanitize(decoded);

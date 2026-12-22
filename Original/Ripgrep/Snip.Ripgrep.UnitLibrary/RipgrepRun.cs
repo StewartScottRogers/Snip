@@ -35,7 +35,8 @@ internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invoca
         bool searches = settings.RunMode == RipgrepRunMode.Search;
         IReadOnlyList<string> patterns = searches ? SearchPatterns.Read(settings, input, environment) : [];
         SearchPaths paths = SearchPaths.Read(settings, input, () => environment.InputIsReadable(invocation), environment);
-        OutputSettings output = OutputSettings.From(settings, paths, environment.OutputIsTerminal(invocation));
+        bool toTerminal = environment.OutputIsTerminal(invocation);
+        OutputSettings output = OutputSettings.From(settings, paths, RipgrepPrinterColours.Resolve(settings, environment, toTerminal), toTerminal);
         InputSettings inputs = InputSettings.From(settings, encoding, paths, environment.WorkingDirectory);
         FileTypeMatcher types = FileTypes.Read(settings).Build();
         EntryRules rules = new(new OverrideGlobs(settings.Globs, settings.CaseInsensitiveGlobs, settings.GlobCaseInsensitive, environment.WorkingDirectory), types, settings.Hidden);

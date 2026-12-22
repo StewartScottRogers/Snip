@@ -58,7 +58,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation)
         }
 
         JsonListInput jsonList = new();
-        int? formatFailure = this.CheckFormat(() => MillerRecordReaders.Create(options, jsonList, "(stdin)"));
+        int? formatFailure = this.CheckFormat(() => MillerRecordReaders.Create(options, jsonList, MillerFormatSettings.Columns(options.Reader), "(stdin)"));
         if (formatFailure is int readerExit)
         {
             return readerExit;

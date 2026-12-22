@@ -74,25 +74,6 @@ public sealed partial class BatCommandTests
     }
 
     [TestMethod]
-    [DataRow("-f")]
-    [DataRow("--color=always")]
-    public void Run_ColourOutput_IsNotYetPorted(string option)
-    {
-        BatRunResult result = new BatTestSystem().Run(option, "a.txt");
-
-        Assert.AreEqual(new BatRunResult(2, string.Empty, "snip view: colour output (-f, --color=always) is not yet ported from bat.\n"), result);
-    }
-
-    [TestMethod]
-    public void Run_HelpInColour_IsNotYetPorted()
-    {
-        BatRunResult result = new BatTestSystem().Run("--color=always", "--help");
-
-        Assert.AreEqual(2, result.ExitCode);
-        Assert.AreEqual("snip view: colour output (-f, --color=always) is not yet ported from bat.\n", result.Error);
-    }
-
-    [TestMethod]
     public void Run_PagingAlways_IsNotYetPorted()
     {
         BatRunResult result = new BatTestSystem().Run("--paging=always", "a.txt");

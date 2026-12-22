@@ -1,6 +1,6 @@
 namespace Snip.Fzf;
 
-/// <summary>fzf 0.76.0's <c>--help</c> text, as the pinned release prints it.</summary>
+/// <summary>fzf 0.76.0's <c>--help</c> text as the pinned release prints it, with one line added: snip does not support <c>--listen</c> (ADR-0161).</summary>
 internal static class FzfHelpText
 {
     /// <summary>The help text with LF line endings whatever this file was checked out with, ending in an empty line as fzf's does.</summary>
@@ -206,6 +206,7 @@ internal static class FzfHelpText
                                      (To allow remote process execution, use --listen-unsafe)
             --listen=SOCKET_PATH     Start HTTP server to receive actions via Unix domain socket
                                      (Path should end with .sock)
+                                     (snip supports no form of --listen: it never opens a network port)
 
           DIRECTORY TRAVERSAL        (Only used when $FZF_DEFAULT_COMMAND is not set)
             --walker=OPTS            [file][,dir][,follow][,hidden] (default: file,follow,hidden)

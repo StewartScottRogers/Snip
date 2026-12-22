@@ -5,7 +5,8 @@ namespace Snip.Bat.Syntax.Highlighting;
 /// <summary>
 /// A set of syntax definitions with every context reference resolved, as syntect's linked <c>SyntaxSet</c>: includes, pushes and sets
 /// reach their contexts, within a syntax or across syntaxes by <c>scope:</c> or file name, an <c>embed</c> becomes a push of an escape
-/// context and the embedded syntax, and each context that includes the prototype carries it.
+/// context and the embedded syntax, and each context that includes the prototype carries it. A reference to a syntax the
+/// set does not hold reaches an empty context, so its text goes unmarked: Snip leaves out the syntaxes without a licence.
 /// </summary>
 public sealed class LinkedSyntaxSet
 {
@@ -156,7 +157,7 @@ public sealed class LinkedSyntaxSet
     {
         if (target is null)
         {
-            return null;
+            return new LinkedContext([], [], null);
         }
 
         return subContext is null ? OuterMainOf(target) : ResolveNamed(target, subContext);

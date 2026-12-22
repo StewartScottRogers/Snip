@@ -19,6 +19,12 @@ internal static class BatInformationTexts
     /// <summary>Gets what <c>-h</c> prints.</summary>
     public static string ShortHelp => ReadResource("ShortHelp.txt");
 
+    /// <summary>The Rust sample <c>--list-themes</c> shows in each theme (bat's assets/theme_preview.rs). The Windows
+    /// build embeds it with CRLF line endings.</summary>
+    /// <param name="windows">Whether this is Windows.</param>
+    /// <returns>The sample.</returns>
+    public static string ThemePreview(bool windows) => WithPlatformLineEndings(ReadResource("ThemePreview.txt"), windows);
+
     /// <summary>What <c>--completion</c> prints: the shell's script, then a line feed. The Windows build embeds the
     /// scripts with CRLF line endings, so on Windows each line of the script ends in CRLF.</summary>
     /// <param name="shell">The shell.</param>
@@ -33,8 +39,11 @@ internal static class BatInformationTexts
             BatCompletionShell.PowerShell => "Completion.ps1.txt",
             _ => "Completion.zsh.txt",
         });
-        return (windows ? script.Replace("\n", "\r\n", StringComparison.Ordinal) : script) + "\n";
+        return WithPlatformLineEndings(script, windows) + "\n";
     }
+
+    private static string WithPlatformLineEndings(string text, bool windows) =>
+        windows ? text.Replace("\n", "\r\n", StringComparison.Ordinal) : text;
 
     // A checkout may turn the resources' line endings into CRLF; the texts are LF.
     private static string ReadResource(string name)

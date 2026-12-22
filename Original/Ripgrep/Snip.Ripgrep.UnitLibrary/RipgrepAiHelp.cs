@@ -54,6 +54,13 @@ internal static class RipgrepAiHelp
         - `-o`, `--only-matching`; `--vimgrep`; `--trim`; `-M`, `--max-columns <n>`; `--max-columns-preview`.
         - `-r`, `--replace <text>`: print each match as this text; `$0` is the match, `$1`, `$name` and
           `${name}` a capture group (empty when there is none) and `$$` a dollar sign.
+        - `--color never|auto|always|ansi`: colour the output; `auto` (the default) does on a terminal, unless `NO_COLOR` is
+          set or `TERM` is `dumb`. `-p`, `--pretty`: `--color always --heading --line-number`.
+        - `--colors <type>:<attribute>:<value>`: change one colour; repeatable. The type is `path`, `line`, `column`, `match` or
+          `highlight`, as in `match:fg:green`, `highlight:bg:yellow`, `path:style:bold` and `match:none`.
+        - `--hyperlink-format <format>`: while output is coloured, make each path a terminal hyperlink: `default`, `vscode` or
+          another of rg's aliases, or a URL with `{path}`, `{line}`, `{column}`, `{host}` and `{wslprefix}`. The default is `none`.
+        - `--hostname-bin <command>`: the program whose output fills `{host}`; otherwise the system's hostname does.
         - `-c`, `--count`; `--count-matches`; `--include-zero`; `-l`, `--files-with-matches`; `--files-without-match`.
         - `--files`: list the files that would be searched, and search nothing.
         - `--json`: one JSON message per line. `binary_offset` is always null.
@@ -63,9 +70,8 @@ internal static class RipgrepAiHelp
         - `-h`, `--help`, `-V`, `--version`, `--generate <kind>`: rg's own texts, which name options not ported here.
 
         Not yet ported, refused with exit code 2 and "not yet ported from ripgrep": `-U`/`--multiline`,
-        `--null-data`, `--color always`, `-p`/`--pretty`, `--colors`,
-        `--hyperlink-format`, `--hostname-bin`, `--regex-size-limit`, `--debug` and `--trace`. Output is
-        never coloured. `--dfa-size-limit`, `--mmap` and `--line-buffered` are accepted and change no results.
+        `--null-data`, `--regex-size-limit`, `--debug` and `--trace`.
+        `--dfa-size-limit`, `--mmap` and `--line-buffered` are accepted and change no results.
 
         Exit codes:
         - 0: something matched, and there was no error (with `-q`, whether or not there was one).

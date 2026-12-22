@@ -1,6 +1,8 @@
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Box;
 using Snip.Miller.Formats.Csv;
 using Snip.Miller.Formats.Dkvp;
+using Snip.Miller.Formats.FixedWidth;
 using Snip.Miller.Formats.Json;
 using Snip.Miller.Formats.Markdown;
 using Snip.Miller.Formats.Nidx;
@@ -96,19 +98,24 @@ public sealed class RecordReaderCatalogueTests
     [DataRow("pprint", typeof(PprintRecordReader))]
     [DataRow("markdown", typeof(MarkdownRecordReader))]
     [DataRow("md", typeof(MarkdownRecordReader))]
+    [DataRow("box", typeof(BoxRecordReader))]
     public void Create_PortedName_MakesThatFormatsReader(string formatName, Type readerType) =>
         Assert.IsInstanceOfType(RecordReaderCatalogue.Create(formatName, new InputFormatSettings()), readerType);
 
     [TestMethod]
+    public void Create_PprintWithFixedWidthColumns_MakesTheFixedWidthReader() =>
+        Assert.IsInstanceOfType<FixedWidthRecordReader>(
+            RecordReaderCatalogue.Create("pprint", new InputFormatSettings { FixedWidthColumns = new FixedWidthColumns("left-align") }));
+
+    [TestMethod]
     public void PortedFormatNames_ListsEveryNameWithAReader() =>
         CollectionAssert.AreEquivalent(
-            new[] { "csv", "csvlite", "tsv", "json", "dkvp", "nidx", "xtab", "pprint", "markdown", "md" },
+            new[] { "csv", "csvlite", "tsv", "json", "dkvp", "nidx", "xtab", "pprint", "markdown", "md", "box" },
             RecordReaderCatalogue.PortedFormatNames.ToArray());
 
     [TestMethod]
     [DataRow("dkvpx")]
     [DataRow("yaml")]
-    [DataRow("box")]
     [DataRow("dcf")]
     [DataRow("recutils")]
     [DataRow("gen")]

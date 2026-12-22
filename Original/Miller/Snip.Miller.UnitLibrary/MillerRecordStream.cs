@@ -1,5 +1,6 @@
 using Snip.Miller.Dsl.Evaluator;
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.FixedWidth;
 using Snip.Miller.Formats.Json;
 using Snip.Miller.Options;
 using Snip.Miller.Records;
@@ -22,6 +23,8 @@ namespace Snip.Miller;
 internal sealed class MillerRecordStream(MillerOptions options, IMillerFiles files, TextReader standardInput, MillerOutput output, JsonListInput jsonList)
 {
     private const string StandardInputName = "(stdin)";
+
+    private readonly FixedWidthColumns? columns = MillerFormatSettings.Columns(options.Reader);
 
     private string? readError;
 
@@ -117,7 +120,7 @@ internal sealed class MillerRecordStream(MillerOptions options, IMillerFiles fil
 
     private RecordContext Send(MillerChain chain, RecordContext context, TextReader input)
     {
-        IRecordReader reader = MillerRecordReaders.Create(options, jsonList, context.FileName);
+        IRecordReader reader = MillerRecordReaders.Create(options, jsonList, this.columns, context.FileName);
         using IEnumerator<MillerMap> records = MillerRecordReaders.Read(reader, input, output.Direct, context.FileName).GetEnumerator();
         long batchSize = Math.Max(1, options.Reader.RecordsPerBatch);
         while (this.TryRead(records))

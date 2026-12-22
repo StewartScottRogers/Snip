@@ -3,7 +3,11 @@ namespace Snip.StandardStreams;
 /// <summary>An unbuffered stream over an open standard descriptor, in one direction; disposing it does not close the descriptor.</summary>
 /// <param name="descriptor">The descriptor.</param>
 /// <param name="access">The one direction it is used in: <see cref="FileAccess.Read"/> or <see cref="FileAccess.Write"/>.</param>
-internal sealed class DescriptorStream(IStandardDescriptor descriptor, FileAccess access) : Stream
+/// <param name="reportsGoneReader">
+/// Whether a write throws <see cref="OutputReaderGoneException"/> once the program reading the pipe has gone; otherwise what it
+/// would have read is dropped, as .NET's console streams do.
+/// </param>
+internal sealed class DescriptorStream(IStandardDescriptor descriptor, FileAccess access, bool reportsGoneReader = false) : Stream
 {
     /// <inheritdoc/>
     public override bool CanRead => access == FileAccess.Read;
@@ -50,9 +54,16 @@ internal sealed class DescriptorStream(IStandardDescriptor descriptor, FileAcces
     public override void Write(ReadOnlySpan<byte> buffer)
     {
         ThrowUnless(CanWrite);
-        while (!buffer.IsEmpty)
+        try
         {
-            buffer = buffer[descriptor.Write(buffer)..];
+            while (!buffer.IsEmpty)
+            {
+                buffer = buffer[descriptor.Write(buffer)..];
+            }
+        }
+        catch (OutputReaderGoneException) when (!reportsGoneReader)
+        {
+            // Nobody is left to read the rest.
         }
     }
 

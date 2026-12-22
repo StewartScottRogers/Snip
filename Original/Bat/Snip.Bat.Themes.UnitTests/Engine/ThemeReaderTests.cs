@@ -28,6 +28,20 @@ public sealed class ThemeReaderTests
     }
 
     [TestMethod]
+    [DataRow("<dict/>", "<dict><key>foreground</key><string>#839496</string></dict>", "#839496")]
+    [DataRow("<dict><key>settings</key><dict><key>gutterForeground</key><string>#010203</string></dict></dict>", "<dict><key>foreground</key><string>#839496</string></dict>", "#010203")]
+    [DataRow("<dict/>", "<dict><key>foreground</key><string>grey</string></dict>", null)]
+    [DataRow("<dict/>", "<dict><key>background</key><string>#839496</string></dict>", null)]
+    [DataRow("<dict/>", "<string>#839496</string>", null)]
+    public void Read_GutterSettings_GiveTheGutterForegroundTheGlobalSettingsLack(string global, string gutter, string? expected)
+    {
+        Theme theme = TestThemes.Read(TestThemes.Plist("<key>gutterSettings</key>" + gutter + "<key>settings</key><array>" + global + "</array>"));
+
+        ThemeColour? expectedColour = expected is not null && ThemeColour.TryParse(expected, out ThemeColour colour) ? colour : null;
+        Assert.AreEqual(expectedColour, theme.Settings.Colour("gutterForeground"));
+    }
+
+    [TestMethod]
     public void Read_ItemsSyntectCannotRead_AreSkipped()
     {
         string items = "<string>not a dict</string>"

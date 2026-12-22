@@ -33,13 +33,17 @@ internal static class BatAiHelp
         - `-l`, `--language`, `-m`, `--map-syntax <glob:syntax>`, `--ignored-suffix`,
           `--fallback-syntax`, `--file-name <name>` (the name a header shows, one per file).
         - `-L`, `--list-languages` and `--list-themes`; `--theme`, `--theme-dark`, `--theme-light`.
+        - `-f`, `--force-colorization`, or `--color=always` (colour only, no decorations): syntax highlighting in the
+          theme's colours, 24-bit when `COLORTERM` is `truecolor` or `24bit` and 8-bit otherwise;
+          `--italic-text <always|never>`; `-H`, `--highlight-line <N:M>` marks lines, only in colour.
+          `--help` and `--list-themes` are coloured too under `--color=always`. Text of a syntax Snip does
+          not bundle (such as INI and F#) has the plain text colour.
         - `-V`, `--version`; `-h` and `--help`; `--completion <bash|fish|zsh|ps1>`;
           `--config-file`, `--config-dir`, `--cache-dir` print a path.
         - `-u`, `-P`, `-pp`, `--paging=never|auto` and `--pager` are accepted; nothing is paged when piped.
 
-        Not yet ported (exit 2, "not yet ported from bat"): colour (`-f`, `--color=always`, and so
-        syntax highlighting, `-H` and themes in the output), `--paging=always`, `--diagnostic`,
-        `--acknowledgements`, `--generate-config-file`, decorated `--list-languages` and `snip view cache`.
+        Not yet ported (exit 2, "not yet ported from bat"): `--paging=always`, `--diagnostic`, `--acknowledgements`,
+        `--generate-config-file`, decorated `--list-languages` and `snip view cache`.
 
         Exit codes:
         - 0: every input printed.

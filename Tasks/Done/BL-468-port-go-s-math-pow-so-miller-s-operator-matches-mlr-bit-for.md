@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Arithmetic, Original/Miller/Snip.Miller.Dsl.Functions.UnitTests/Arithmetic, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/PowerOperatorDifferentialTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
+touches: [Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Math/GoLog.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Math/GoTrigonometry/GoExp.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Arithmetic, Original/Miller/Snip.Miller.Dsl.Functions.UnitTests/Arithmetic, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/PowerOperatorDifferentialTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-21
-completed:
+completed: 2026-12-22
 ---
 # BL-468 — Port Go's math.Pow so Miller's ** operator matches mlr bit for bit
 
@@ -30,11 +30,17 @@ BL-247 covers Go's trigonometric, hyperbolic and cbrt functions but not pow. Go 
 
 ## Acceptance criteria
 
-- [ ] PowerFunctionsTests pins mlr's measured value for each expression above, and for infinite, NaN, zero and negative operands.
-- [ ] `Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/PowerOperatorDifferentialTests.cs` compares the command lines above with the pinned mlr 6.24.0 and passes, and the BL-468 line is gone from KnownDifferences.txt.
-- [ ] dotnet build is clean and the fast tests are green.
+- [x] PowerFunctionsTests pins mlr's measured value for each expression above, and for infinite, NaN, zero and negative operands.
+- [x] `Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/PowerOperatorDifferentialTests.cs` compares the command lines above with the pinned mlr 6.24.0 and passes, and the BL-468 line is gone from KnownDifferences.txt.
+- [x] dotnet build is clean and the fast tests are green.
 
 ## Notes
+
+- `GoPower` ports go1.24.0's `src/math/pow.go` (BSD-3-Clause, ADR-0121) over the existing `GoLog` and `GoExp`. No new ADR: it applies ADR-0121's decision to one more function.
+- mlr's assembly log does not normalize a subnormal, so `1e-310**0.3` is 4.1e-93, not the true 1e-93; snip gives the same.
+- `touches` widened by GoLog.cs and GoExp.cs: only their doc comments change, which listed callers and accepted arguments. No task in Doing named them.
+- Measured: 60,000 random pairs (fractional, negative, whole, huge and subnormal operands) print the same through the pinned mlr and snip data.
+- The DSL's skewness still calls `Math.Pow` and differs from mlr: BL-528.
 
 ## Log
 
@@ -42,3 +48,4 @@ BL-247 covers Go's trigonometric, hyperbolic and cbrt functions but not pow. Go 
 - 2026-12-22: Backlog -> Doing. Criteria at claim: f953102d 50ee9339 afa6a2f6.
 - 2026-12-22: Doing -> Backlog. Returned from Doing at shift start: no lane held it and no work for it exists anywhere (no uncommitted work, no parked branch, no lane branch ahead of the shift branch).
 - 2026-12-22: Backlog -> Doing. Claimed for a subagent Criteria at claim: f953102d 50ee9339 afa6a2f6.
+- 2026-12-22: Doing -> Done. Miller's ** and pow give mlr 6.24.0's exact digits through a port of Go's math.Pow

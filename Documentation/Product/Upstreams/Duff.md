@@ -25,7 +25,8 @@ versions that are plainly marked as altered and keep the notice. duff publishes 
 binary (ADR-0015) and this repository builds no C, so there is no pinned binary to measure: the
 inventory below is read from the 0.5.2 source tag (`src/duff.c`, `src/duffutil.c`,
 `src/duffdriver.c`, `man/duff.1`), and that tag's code is the oracle until a binary built from it
-exists (ADR-0032). duff's differential tests end Inconclusive.
+exists (ADR-0032). duff's differential tests run against a 0.5.2 built from the tag in a Linux container
+(ADR-0190) and end Inconclusive elsewhere.
 
 ## Invocation
 

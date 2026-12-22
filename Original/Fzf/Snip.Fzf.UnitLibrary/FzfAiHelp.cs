@@ -1,16 +1,20 @@
 namespace Snip.Fzf;
 
-/// <summary><c>snip fuzzy</c>'s section of <c>snip --ai-help</c>: the options it takes today and its exit codes.</summary>
+/// <summary><c>snip fuzzy</c>'s section of <c>snip --ai-help</c>: its modes, options and exit codes.</summary>
 internal static class FzfAiHelp
 {
     /// <summary>The Markdown section.</summary>
     public const string Text = """
         ## snip fuzzy (fzf 0.76.0)
 
-        Usage: `printf 'a\nb\n' | snip fuzzy -f QUERY [options]` - fzf's own options, output and exit codes.
-        fzf's headless mode runs today: `-f`/`--filter QUERY` reads candidates from standard input,
-        prints the matching lines best first and exits. Without `-f` fzf opens its interactive finder,
-        which snip does not have yet: that reports "not yet ported" and exits 2. Options are read from
+        Usage: `COMMAND | snip fuzzy [options]` or `snip fuzzy [options]` - fzf's own options, output and exit codes.
+        **Scripts and agents: use `-f`/`--filter QUERY`**, e.g. `printf 'a\nb\n' | snip fuzzy -f a`: it reads candidates from
+        standard input, prints the matching lines best first and exits, with no terminal.
+        Without `-f` it is fzf's interactive finder: a person types a query on the terminal and picks; Enter prints the
+        selection, Esc or Ctrl-C aborts. Candidates come from standard input when it is not a terminal, else from the shell
+        command in `FZF_DEFAULT_COMMAND`, else from walking the current directory (`--walker`, `--walker-root`, `--walker-skip`).
+        Without a terminal (the .NET API and the MCP server never have one) it prints fzf's error and exits 2, unless
+        `-1`/`--select-1` or `-0`/`--exit-0` settles the outcome first. Options are read from
         `FZF_DEFAULT_OPTS_FILE` and `FZF_DEFAULT_OPTS` before the command line.
 
         Query syntax (extended search): space-separated terms must all match; `|` between terms means OR;
@@ -18,7 +22,7 @@ internal static class FzfAiHelp
         uppercase letter is case-sensitive.
 
         Options that change the output:
-        - `-f`, `--filter <query>`: filter mode (required for now).
+        - `-f`, `--filter <query>`: filter mode, no terminal needed.
         - `-e`, `--exact`: exact rather than fuzzy terms. `+x`, `--no-extended`: no query syntax.
         - `-i`, `--ignore-case`; `+i`, `--no-ignore-case`; `--smart-case` (default).
         - `--literal`: do not normalize latin letters with accents.
@@ -38,9 +42,12 @@ internal static class FzfAiHelp
         - `--bash`, `--zsh`, `--fish`, `--nushell`: print fzf's key bindings and completion script for that
           shell, byte for byte as fzf 0.76.0 prints it (the script calls `fzf`, not `snip fuzzy`), exit 0.
           They join the last-wins rule of `--version`/`--help`/`--man`, and win over `-f`.
-        Interactive options (`--height`, `--bind`, `--preview` and the rest) are checked and ignored.
+        Interactive options (`--height`, `--layout`, `--bind`, `--preview`, `-m`/`--multi`, `-q`/`--query`, `--history`,
+        `--expect`, `--color` and the rest) work as in fzf; under `-f` they are checked and ignored.
+        Not supported: `--listen` and `--listen-unsafe` exit 2 without `-f`, because snip never opens a network port.
+        Not yet as in fzf: `--tmux`/`--popup` inside tmux or Zellij draw in the current terminal, and a preview shows no images.
 
-        Exit codes: 0 at least one match, 1 no match, 2 an error (the message on stderr, no prefix)
-        or a mode not yet ported.
+        Exit codes: 0 at least one match, 1 no match, 2 an error (the message on stderr, no prefix),
+        130 the finder was aborted; `become` gives its command's exit code.
         """;
 }

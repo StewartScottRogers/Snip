@@ -3,121 +3,108 @@ using System.Text;
 namespace Snip.Bat.Decorations.Style;
 
 /// <summary>
-/// Writes one line's text broken to a width the way bat 0.27.0 wraps: each break writes a line feed and
-/// the continuation panel, and the next piece gets the whole width.
+/// Writes one line's text the way bat 0.27.0 lays it out: each stretch painted on its own, broken to a width by
+/// character or by word with the continuation panel after each break, or left unbroken, and a highlighted line
+/// padded to the width.
 /// </summary>
 /// <param name="output">Where the text goes.</param>
 /// <param name="width">The columns left for text after the line's own panel.</param>
 /// <param name="continuationPanel">What starts each continuation line (blank number column and border).</param>
 internal sealed class LineWrapper(TextWriter output, int width, string continuationPanel)
 {
-    private readonly StringBuilder pending = new();
-    private int pendingWidth;
+    private int column;
+    private int graphemeIndex;
+    private bool skippingWhitespace;
+    private IReadOnlySet<int>? wordBreaks;
 
     /// <summary>
-    /// Writes <paramref name="text"/> breaking at the last character that fits.
+    /// Writes a line unbroken, terminator included. The padding is measured in UTF-8 bytes of text, as bat measures it.
     /// </summary>
-    /// <param name="text">The line without its terminator.</param>
-    public void WriteByCharacter(string text)
+    /// <param name="line">The line.</param>
+    public void WriteUnbroken(StyledLine line)
     {
-        foreach (Rune rune in text.EnumerateRunes())
+        int byteCount = 0;
+        foreach (LineSegment segment in line.Segments)
         {
-            int runeWidth = DisplayWidth.Of(rune);
-            if (pendingWidth + runeWidth > width)
+            if (segment.Paint is null)
             {
-                BreakAfter(pending.ToString());
-                Restart(string.Empty);
-            }
-
-            Append(rune, runeWidth);
-        }
-
-        output.Write(pending.ToString());
-    }
-
-    /// <summary>
-    /// Writes <paramref name="text"/> breaking at the last whitespace that fits: whitespace that overflows
-    /// ends the line and the whitespace after it is dropped; a word that overflows moves to the next line
-    /// whole, and a word longer than a line breaks by character.
-    /// </summary>
-    /// <param name="text">The line without its terminator.</param>
-    public void WriteByWord(string text)
-    {
-        bool droppingWhitespace = false;
-        foreach (Rune rune in text.EnumerateRunes())
-        {
-            bool whitespace = Rune.IsWhiteSpace(rune);
-            if (droppingWhitespace && whitespace)
-            {
+                output.Write(segment.Text);
                 continue;
             }
 
-            droppingWhitespace = false;
-            int runeWidth = DisplayWidth.Of(rune);
-            if (pendingWidth + runeWidth <= width)
+            byteCount += Encoding.UTF8.GetByteCount(segment.Text);
+            string text = segment.Text.TrimEnd('\r', '\n');
+            output.Write(segment.Paint(text));
+            if (text.Length != segment.Text.Length)
             {
-                Append(rune, runeWidth);
-            }
-            else if (whitespace)
-            {
-                BreakAfter(pending.ToString());
-                Restart(string.Empty);
-                droppingWhitespace = true;
-            }
-            else
-            {
-                BreakBeforeLastWord();
-                Append(rune, runeWidth);
+                output.Write(line.PaintPadding?.Invoke(Math.Max(width - byteCount + 1, 0)));
+                output.Write(segment.Text[text.Length..]);
             }
         }
-
-        output.Write(pending.ToString());
     }
 
-    private void BreakBeforeLastWord()
+    /// <summary>
+    /// Writes a line breaking at the last character that fits, and ends it with a line feed.
+    /// </summary>
+    /// <param name="line">The line.</param>
+    public void WriteByCharacter(StyledLine line)
     {
-        string text = pending.ToString();
-        int lastWhitespace = LastWhitespaceIndex(text);
-        if (lastWhitespace < 0)
+        foreach (LineSegment segment in line.Segments)
         {
-            BreakAfter(text);
-            Restart(string.Empty);
+            WriteBroken(segment);
+        }
+
+        output.Write(line.PaintPadding?.Invoke(Math.Max(width - column, 0)));
+        output.Write('\n');
+    }
+
+    /// <summary>
+    /// Writes a line breaking at the last whitespace that fits, and ends it with a line feed: the whitespace at a
+    /// break is dropped, and a word longer than a line breaks by character.
+    /// </summary>
+    /// <param name="line">The line.</param>
+    public void WriteByWord(StyledLine line)
+    {
+        wordBreaks = WordWrapBreaks.Find(line.Segments.Where(segment => segment.Paint is not null).Select(TextOf), width);
+        WriteByCharacter(line);
+    }
+
+    private static string TextOf(LineSegment segment) => segment.Text.TrimEnd('\r', '\n');
+
+    private void WriteBroken(LineSegment segment)
+    {
+        if (segment.Paint is null)
+        {
+            output.Write(segment.Text);
             return;
         }
 
-        BreakAfter(text[..lastWhitespace]);
-        Restart(text[(lastWhitespace + 1)..]);
-    }
-
-    private static int LastWhitespaceIndex(string text)
-    {
-        for (int index = text.Length - 1; index >= 0; index--)
+        StringBuilder piece = new();
+        foreach (string grapheme in WordWrapBreaks.Graphemes(TextOf(segment)))
         {
-            if (char.IsWhiteSpace(text[index]))
+            int graphemeWidth = DisplayWidth.OfGrapheme(grapheme);
+            if (BreaksBefore(graphemeWidth))
             {
-                return index;
+                output.Write(segment.Paint(piece.ToString()));
+                output.Write('\n');
+                output.Write(continuationPanel);
+                piece.Clear();
+                column = 0;
+                skippingWhitespace = wordBreaks is not null;
+            }
+
+            graphemeIndex++;
+            skippingWhitespace = skippingWhitespace && char.IsWhiteSpace(grapheme[0]);
+            if (!skippingWhitespace)
+            {
+                column += graphemeWidth;
+                piece.Append(grapheme);
             }
         }
 
-        return -1;
+        output.Write(segment.Paint(piece.ToString()));
     }
 
-    private void BreakAfter(string text)
-    {
-        output.Write(text);
-        output.Write('\n');
-        output.Write(continuationPanel);
-    }
-
-    private void Restart(string carried)
-    {
-        pending.Clear().Append(carried);
-        pendingWidth = DisplayWidth.Of(carried);
-    }
-
-    private void Append(Rune rune, int runeWidth)
-    {
-        pending.Append(rune.ToString());
-        pendingWidth += runeWidth;
-    }
+    private bool BreaksBefore(int graphemeWidth) =>
+        wordBreaks is null ? column + graphemeWidth > width : wordBreaks.Contains(graphemeIndex);
 }

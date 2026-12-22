@@ -4,7 +4,7 @@ using System.Text;
 namespace Snip.Bat.Decorations.Style;
 
 /// <summary>
-/// Draws bat 0.27.0's decorations around one input, without colour: the header, the numbered and
+/// Draws bat 0.27.0's decorations around one input, in the colours it is given: the header, the numbered and
 /// wrapped lines, the snip line between ranges and the footer. One printer serves one input, as in bat.
 /// </summary>
 public sealed class StylePrinter
@@ -16,6 +16,7 @@ public sealed class StylePrinter
     private readonly StyleSettings settings;
     private readonly InputDescription input;
     private readonly ILineChangeMarkers? changeMarkers;
+    private readonly DecorationColours colours;
     private readonly TextWriter output;
     private readonly bool showsNumbers;
     private readonly bool showsBorder;
@@ -28,14 +29,17 @@ public sealed class StylePrinter
     /// <param name="settings">The style components, width and wrapping.</param>
     /// <param name="input">The input's name, size and content kind.</param>
     /// <param name="changeMarkers">The input's Git change markers, or <see langword="null"/> to leave the <c>changes</c> column out.</param>
+    /// <param name="colours">The decorations' colours.</param>
     /// <param name="output">Where the decorated text goes (standard output).</param>
-    public StylePrinter(StyleSettings settings, InputDescription input, ILineChangeMarkers? changeMarkers, TextWriter output)
+    public StylePrinter(StyleSettings settings, InputDescription input, ILineChangeMarkers? changeMarkers, DecorationColours colours, TextWriter output)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(colours);
         ArgumentNullException.ThrowIfNull(output);
         this.settings = settings;
         this.input = input;
+        this.colours = colours;
         this.output = output;
         bool numbers = Has(StyleComponent.LineNumbers);
         ILineChangeMarkers? markers = Has(StyleComponent.Changes) ? changeMarkers : null;
@@ -85,8 +89,8 @@ public sealed class StylePrinter
     /// are not written unless <c>-A</c> is on.
     /// </summary>
     /// <param name="lineNumber">The number to show, or <see langword="null"/> for a line <c>-b</c> leaves unnumbered.</param>
-    /// <param name="line">The line as read, tabs already expanded, with or without its terminator.</param>
-    public void WriteLine(int? lineNumber, string line)
+    /// <param name="line">The line, tabs already expanded, with or without its terminator.</param>
+    public void WriteLine(int? lineNumber, StyledLine line)
     {
         ArgumentNullException.ThrowIfNull(line);
         if (input.Content == ContentKind.Binary && !settings.ShowNonprintable)
@@ -96,11 +100,11 @@ public sealed class StylePrinter
 
         int textWidth = settings.TerminalWidth;
         List<string> continuation = [];
-        foreach ((string text, string blank) in LineDecorations(lineNumber))
+        foreach ((string text, int width, string blank) in LineDecorations(lineNumber))
         {
             output.Write(text);
             output.Write(' ');
-            textWidth -= DisplayWidth.Of(text) + 1;
+            textWidth -= width + 1;
             continuation.Add(blank);
         }
 
@@ -118,7 +122,7 @@ public sealed class StylePrinter
         const string Title = "8<";
         string left = Repeat("─ ", (settings.TerminalWidth - panelCount - (Title.Length / 2)) / 4);
         string right = Repeat(" ─", (settings.TerminalWidth - panelCount - left.Length - Title.Length) / 2);
-        output.Write(panel + left + Title + right + "\n");
+        output.Write(colours.PaintGutter(panel + left + Title + right) + "\n");
     }
 
     /// <summary>
@@ -142,7 +146,7 @@ public sealed class StylePrinter
 
         if (Has(StyleComponent.HeaderFilesize))
         {
-            WriteHeaderComponent("Size: " + SizeText());
+            WriteHeaderComponent("Size: " + colours.PaintHeaderValue(SizeText()));
         }
 
         if (Has(StyleComponent.Grid))
@@ -188,62 +192,69 @@ public sealed class StylePrinter
             _ => string.Empty,
         };
         string kind = input.Kind is null ? string.Empty : input.Kind + ": ";
-        return kind + input.Title + mark;
+        return kind + colours.PaintHeaderValue(input.Title) + mark;
     }
 
+    // bat breaks the text with its escape sequences in it, so in colour they count towards the width.
     private void WriteHeaderComponent(string text)
     {
+        string border = panelWidth > 0 ? "│ " : string.Empty;
         string indent = new(' ', panelWidth);
-        bool border = Has(StyleComponent.Grid) && panelWidth > 0;
-        indent += border ? "│ " : string.Empty;
-        int width = settings.TerminalWidth - indent.Length;
-        Rune[] runes = [.. text.EnumerateRunes()];
-        int start = 0;
-        do
+        int width = settings.TerminalWidth - panelWidth;
+        if (Has(StyleComponent.Grid))
         {
-            int count = Math.Min(width, runes.Length - start);
-            output.Write(indent + string.Concat(runes.Skip(start).Take(count)) + "\n");
-            start += count;
+            indent += colours.PaintGutter(border);
+            width -= border.Length;
         }
-        while (start < runes.Length);
+
+        foreach (string[] part in WordWrapBreaks.Graphemes(text).Chunk(width))
+        {
+            output.Write(indent + string.Concat(part) + "\n");
+        }
     }
 
-    private IEnumerable<(string Text, string Blank)> LineDecorations(int? lineNumber)
+    private IEnumerable<(string Text, int Width, string Blank)> LineDecorations(int? lineNumber)
     {
         if (showsNumbers)
         {
-            string number = lineNumber?.ToString(CultureInfo.InvariantCulture).PadLeft(LineNumberColumns) ?? new string(' ', LineNumberColumns);
-            yield return (number, new string(' ', number.Length));
+            yield return NumberDecoration(lineNumber);
         }
 
         if (changeMarkers is not null)
         {
-            yield return (changeMarkers.MarkerFor(lineNumber ?? 0), " ");
+            yield return (changeMarkers.MarkerFor(lineNumber ?? 0), 1, " ");
         }
 
         if (showsBorder)
         {
-            yield return ("│", "│");
+            string border = colours.PaintGutter("│");
+            yield return (border, 1, border);
         }
     }
 
-    private void WriteLineText(string line, LineWrapper wrapper)
+    private (string Text, int Width, string Blank) NumberDecoration(int? lineNumber)
+    {
+        string number = lineNumber?.ToString(CultureInfo.InvariantCulture).PadLeft(LineNumberColumns) ?? new string(' ', LineNumberColumns);
+        int blankWidth = number.Length > LineNumberColumns ? LineNumberColumns + 1 : LineNumberColumns;
+        return (colours.PaintGutter(number), number.Length, colours.PaintGutter(new string(' ', blankWidth)));
+    }
+
+    // With no component drawn, an unbroken line keeps its missing line feed.
+    private void WriteLineText(StyledLine line, LineWrapper wrapper)
     {
         switch (settings.Wrapping)
         {
             case WrappingMode.Never:
-                output.Write(line);
-                output.Write(line.EndsWith('\n') ? string.Empty : "\n");
-                return;
+                wrapper.WriteUnbroken(line);
+                output.Write(line.EndsWithLineFeed || settings.Components == StyleComponent.None ? string.Empty : "\n");
+                break;
             case WrappingMode.Word:
-                wrapper.WriteByWord(line.TrimEnd('\r', '\n'));
+                wrapper.WriteByWord(line);
                 break;
             default:
-                wrapper.WriteByCharacter(line.TrimEnd('\r', '\n'));
+                wrapper.WriteByCharacter(line);
                 break;
         }
-
-        output.Write('\n');
     }
 
     private string FakePanel(string text)
@@ -265,10 +276,10 @@ public sealed class StylePrinter
             return;
         }
 
-        output.Write(Repeat(HorizontalLine, panelWidth) + gridCharacter + Repeat(HorizontalLine, settings.TerminalWidth - panelWidth - 1) + "\n");
+        output.Write(colours.PaintGutter(Repeat(HorizontalLine, panelWidth) + gridCharacter + Repeat(HorizontalLine, settings.TerminalWidth - panelWidth - 1)) + "\n");
     }
 
-    private void WriteTerminalLine() => output.Write(Repeat(HorizontalLine, settings.TerminalWidth) + "\n");
+    private void WriteTerminalLine() => output.Write(colours.PaintGutter(Repeat(HorizontalLine, settings.TerminalWidth)) + "\n");
 
     private bool FramesContent() =>
         settings.ShowNonprintable || input.Content is ContentKind.Text or ContentKind.Utf16LittleEndian or ContentKind.Utf16BigEndian;

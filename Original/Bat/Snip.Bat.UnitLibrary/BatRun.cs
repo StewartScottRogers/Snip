@@ -1,6 +1,5 @@
 using Snip.Bat.Options;
 using Snip.Bat.Syntax.Selection.Catalogue;
-using Snip.Bat.Themes.Selection;
 using Snip.Command.Abstractions;
 
 namespace Snip.Bat;
@@ -39,42 +38,42 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
         string? text = options switch
         {
             { Version: true } => BatInformationTexts.Version,
-            { Help: true } => HelpText(options),
+            { Help: true } => null,
             _ => DiagnosticOrCompletion(options),
         };
-        return text is null ? null : Write(text);
+        return text is not null ? Write(text) : options.Help ? PrintHelp(options) : null;
     }
 
     private string? DiagnosticOrCompletion(BatOptions options) => options.Diagnostic
         ? throw new BatNotYetPortedException("--diagnostic")
         : options.Completion is BatCompletionShell shell ? BatInformationTexts.Completion(shell, system.Windows) : null;
 
-    private static string HelpText(BatOptions options) => options.Color == BatWhen.Always
-        ? throw new BatNotYetPortedException("colour output (-f, --color=always)")
-        : options.ShortHelp ? BatInformationTexts.ShortHelp : BatInformationTexts.LongHelp;
+    private int PrintHelp(BatOptions options)
+    {
+        new BatHelp(system, invocation).Print(options);
+        return 0;
+    }
 
     private int RunInputs(BatOptions options)
     {
         IReadOnlyList<BatInput> inputs = BatInput.FromOptions(options);
         BatSettings settings = BatSettings.Resolve(options, system, invocation.Error);
-        string? listing = Listing(options, settings);
-        if (listing is not null)
-        {
-            return Write(listing);
-        }
-
-        return new BatController(settings, system, invocation).Run(inputs) ? 0 : 1;
-    }
-
-    private string? Listing(BatOptions options, BatSettings settings)
-    {
         if (options.ListLanguages)
         {
-            return ListLanguages(settings);
+            return Write(ListLanguages(settings));
         }
 
-        return options.ListThemes ? ListThemes(options, settings) : PathListing(options);
+        if (options.ListThemes)
+        {
+            new BatThemeListing(system, invocation).Print(options, settings);
+            return 0;
+        }
+
+        return PathListing(options) is string path ? Write(path) : PrintInputs(inputs, settings);
     }
+
+    private int PrintInputs(IReadOnlyList<BatInput> inputs, BatSettings settings) =>
+        new BatController(settings, system, invocation).Run(inputs) ? 0 : 1;
 
     // The hidden options that print a path, in the order main.rs tries them, and those not yet ported between them.
     private string? PathListing(BatOptions options) => options.ConfigFile
@@ -90,16 +89,8 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
 
     // Decorated, bat lays the list out as a table to the terminal width; only the piped list is ported.
     private static string ListLanguages(BatSettings settings) => settings.LoopThrough
-        ? LanguageList.Format(BatController.Catalogue, settings.Mapping.Rules)
+        ? LanguageList.Format(BatSyntaxes.Catalogue, settings.Mapping.Rules)
         : throw new BatNotYetPortedException("--list-languages with decorations");
-
-    private string ListThemes(BatOptions options, BatSettings settings)
-    {
-        using StringWriter listing = new();
-        string selected = ThemeSelector.SelectThemeName(ThemeOptions.FromArguments(options.Theme, options.ThemeDark, options.ThemeLight, _ => null), invocation.Error);
-        ThemeListing.Write(listing, EmbeddedThemes.Names, selected, settings.LoopThrough);
-        return listing.ToString();
-    }
 
     private int Write(string text)
     {

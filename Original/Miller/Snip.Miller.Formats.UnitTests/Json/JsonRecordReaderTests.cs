@@ -25,6 +25,19 @@ public sealed class JsonRecordReaderTests
         Assert.AreEqual(0, records[2].Count);
     }
 
+    /// <summary>Measured: <c>mlr --ijson --ojsonl put '$t = typeof($g); $u = typeof($s)'</c> gives <c>null</c> for the null and <c>string</c> for the text.</summary>
+    [TestMethod]
+    public void ReadRecords_NullAndTheStringNull_HaveDifferentKinds()
+    {
+        MillerMap record = Read("{\"g\":null,\"s\":\"null\",\"a\":[null]}")[0];
+
+        Assert.AreSame(MillerValue.Null, record.Get("g"));
+        Assert.AreEqual("null", record.Get("g").TypeName);
+        Assert.AreSame(MillerValue.Null, record.Get("a").ArrayValue[0]);
+        Assert.AreEqual("string", record.Get("s").TypeName);
+        Assert.IsFalse(JsonNull.Is(record.Get("s")));
+    }
+
     [TestMethod]
     [DataRow("{\"a\":1}{\"a\":2}\n[{\"a\":3},{\"a\":4}]", "{\"a\": 1}\n{\"a\": 2}\n{\"a\": 3}\n{\"a\": 4}\n")]
     [DataRow("{\"a\":1}\n{\"b\":\n2}", "{\"a\": 1}\n{\"b\": 2}\n")]

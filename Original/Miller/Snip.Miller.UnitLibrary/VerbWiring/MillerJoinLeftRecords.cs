@@ -32,7 +32,7 @@ internal sealed class MillerJoinLeftRecords(MillerOptions options, IMillerFiles 
 
     private IEnumerable<MillerMap> Read(string fileName, MillerOptions leftOptions)
     {
-        IRecordReader reader = Stop(() => MillerRecordReaders.Create(leftOptions, new JsonListInput(), fileName));
+        IRecordReader reader = Stop(() => MillerRecordReaders.Create(leftOptions, new JsonListInput(), MillerFormatSettings.Columns(leftOptions.Reader), fileName));
         using TextReader input = Stop(() => files.OpenInput(fileName));
         using IEnumerator<MillerMap> records = Stop(() => MillerRecordReaders.Read(reader, input, commentOutput, fileName).GetEnumerator());
         while (Stop(records.MoveNext))

@@ -122,7 +122,7 @@ public sealed class StylePrinterTests
     public void WriteHeader_NarrowTerminal_BreaksHeaderByCharacters(int width, string expected)
     {
         StringWriter output = new();
-        StylePrinter printer = new(Settings(Full, width), File("long.txt", 74, ContentKind.Text), null, output);
+        StylePrinter printer = new(Settings(Full, width), File("long.txt", 74, ContentKind.Text), null, DecorationColours.None, output);
 
         printer.WriteHeader(true);
 
@@ -152,7 +152,7 @@ public sealed class StylePrinterTests
     public void WriteSnip_Panel_DrawsSnipLine(StyleComponent components, int width, string expected)
     {
         StringWriter output = new();
-        StylePrinter printer = new(Settings(components, width), ATxt, null, output);
+        StylePrinter printer = new(Settings(components, width), ATxt, null, DecorationColours.None, output);
 
         printer.WriteSnip();
 
@@ -163,12 +163,12 @@ public sealed class StylePrinterTests
     public void WriteLine_RangesWithSnip_MatchesBat()
     {
         StringWriter output = new();
-        StylePrinter printer = new(Settings(StyleComponent.Grid | StyleComponent.LineNumbers | StyleComponent.Snip, 30), File("s.txt", 9, ContentKind.Text), null, output);
+        StylePrinter printer = new(Settings(StyleComponent.Grid | StyleComponent.LineNumbers | StyleComponent.Snip, 30), File("s.txt", 9, ContentKind.Text), null, DecorationColours.None, output);
 
         printer.WriteHeader(true);
-        printer.WriteLine(1, "a\n");
+        printer.WriteLine(1, StyledLine.Plain("a\n"));
         printer.WriteSnip();
-        printer.WriteLine(5, "b   c\n");
+        printer.WriteLine(5, StyledLine.Plain("b   c\n"));
         printer.WriteFooter();
 
         Assert.AreEqual("─────┬────────────────────────\n   1 │ a\n ... │ ─ ─ ─ ─ ─ 8< ─ ─ ─ ─ ─\n   5 │ b   c\n─────┴────────────────────────\n", output.ToString());
@@ -179,11 +179,11 @@ public sealed class StylePrinterTests
     {
         NonblankLineNumbers numbers = new();
         StringWriter output = new();
-        StylePrinter printer = new(Settings(StyleComponent.LineNumbers, 30), ATxt, null, output);
+        StylePrinter printer = new(Settings(StyleComponent.LineNumbers, 30), ATxt, null, DecorationColours.None, output);
 
         foreach (string line in new[] { "a\n", "\n", "   \n", "b   c\n" })
         {
-            printer.WriteLine(numbers.Next(line), line);
+            printer.WriteLine(numbers.Next(line), StyledLine.Plain(line));
         }
 
         Assert.AreEqual("   1 a\n     \n   2    \n   3 b   c\n", output.ToString());
@@ -253,7 +253,7 @@ public sealed class StylePrinterTests
 
     [TestMethod]
     [DataRow(WrappingMode.Never, "a\r\n", "a\r\n")]
-    [DataRow(WrappingMode.Never, "a", "a\n")]
+    [DataRow(WrappingMode.Never, "a", "a")]
     [DataRow(WrappingMode.Character, "a\r\n", "a\n")]
     public void WriteLine_LineTerminator_MatchesBat(WrappingMode wrapping, string line, string expected)
     {
@@ -266,11 +266,11 @@ public sealed class StylePrinterTests
     public void WriteLine_ChangeMarkers_FillTheChangesColumn()
     {
         StringWriter output = new();
-        StylePrinter printer = new(Settings(Default, 20), ATxt, new PlusOnEvenLines(), output);
+        StylePrinter printer = new(Settings(Default, 20), ATxt, new PlusOnEvenLines(), DecorationColours.None, output);
 
         printer.WriteHeader(true);
-        printer.WriteLine(1, "a\n");
-        printer.WriteLine(2, "abcdefghijklmn\n");
+        printer.WriteLine(1, StyledLine.Plain("a\n"));
+        printer.WriteLine(2, StyledLine.Plain("abcdefghijklmn\n"));
         printer.WriteFooter();
 
         Assert.AreEqual("───────┬────────────\n       │ File: a.txt\n───────┼────────────\n   1   │ a\n   2 + │ abcdefghijk\n       │ lmn\n───────┴────────────\n", output.ToString());
@@ -281,11 +281,128 @@ public sealed class StylePrinterTests
     {
         StyleSettings settings = Settings(Default, 30);
 
-        Assert.ThrowsExactly<ArgumentNullException>(() => new StylePrinter(null!, ATxt, null, TextWriter.Null));
-        Assert.ThrowsExactly<ArgumentNullException>(() => new StylePrinter(settings, null!, null, TextWriter.Null));
-        Assert.ThrowsExactly<ArgumentNullException>(() => new StylePrinter(settings, ATxt, null, null!));
-        Assert.ThrowsExactly<ArgumentNullException>(() => new StylePrinter(settings, ATxt, null, TextWriter.Null).WriteLine(1, null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new StylePrinter(null!, ATxt, null, DecorationColours.None, TextWriter.Null));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new StylePrinter(settings, null!, null, DecorationColours.None, TextWriter.Null));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new StylePrinter(settings, ATxt, null, DecorationColours.None, null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new StylePrinter(settings, ATxt, null, DecorationColours.None, TextWriter.Null).WriteLine(1, null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new StylePrinter(settings, ATxt, null, null!, TextWriter.Null));
     }
+
+    [TestMethod]
+    public void WriteLine_LineOneHundredThousand_ContinuesUnderFiveColumns()
+    {
+        string output = RenderLines(Settings(StyleComponent.LineNumbers, 16), 100000, "abcdefghijklmnopq\n");
+
+        Assert.AreEqual("100000 abcdefghi\n      jklmnopq\n", output);
+    }
+
+    [TestMethod]
+    [DataRow("aaaaaaaa\u0001b\n", "aaaaaaaa\u0001\nb\n")]
+    [DataRow("aaaaaaaa👨‍👩‍👧bc\n", "aaaaaaaa👨‍👩‍👧\nbc\n")]
+    [DataRow("aaaaaaaae\u0301bcd\n", "aaaaaaaae\u0301b\ncd\n")]
+    public void WriteLine_CharactersOfSeveralCodePoints_StayWhole(string line, string expected)
+    {
+        string output = RenderLines(Settings(StyleComponent.None, 10), line);
+
+        Assert.AreEqual(expected, output);
+    }
+
+    [TestMethod]
+    public void WriteHeaderLineSnipAndFooter_InColour_PaintsTheGutterAndTheHeaderValues()
+    {
+        StringWriter output = new();
+        StylePrinter printer = new(Settings(Full, 20), ATxt, null, new DecorationColours("38;5;246", true), output);
+
+        printer.WriteHeader(false);
+        printer.WriteLine(1, StyledLine.Plain("abcdefghijklmno\n"));
+        printer.WriteSnip();
+        printer.WriteFooter();
+
+        const string Border = "\u001b[38;5;246m│\u001b[0m ";
+        const string HeaderIndent = "     \u001b[38;5;246m│ \u001b[0m";
+        Assert.AreEqual(
+            Gutter("─────┬──────────────") + "\n"
+            + HeaderIndent + "File: \u001b[1ma.t\n" + HeaderIndent + "xt\u001b[0m\n" + HeaderIndent + "Size: \u001b[1m4 B\n" + HeaderIndent + "\u001b[0m\n"
+            + Gutter("─────┼──────────────") + "\n"
+            + Gutter("   1") + " " + Border + "abcdefghijklm\n" + Gutter("    ") + " " + Border + "no\n"
+            + Gutter(" ... │ ─ ─ ─ 8< ─ ─") + "\n"
+            + Gutter("─────┴──────────────") + "\n",
+            output.ToString());
+    }
+
+    [TestMethod]
+    public void WriteHeader_GridWithoutAPanelInColour_WritesTheEmptyBordersCodes()
+    {
+        StringWriter output = new();
+        StylePrinter printer = new(Settings(StyleComponent.Grid | StyleComponent.HeaderFilename, 30), ATxt, null, new DecorationColours("38;5;246", true), output);
+
+        printer.WriteHeader(true);
+
+        string rule = Gutter(new string('─', 30)) + "\n";
+        Assert.AreEqual(rule + "\u001b[38;5;246m\u001b[0mFile: \u001b[1ma.txt\u001b[0m\n" + rule, output.ToString());
+    }
+
+    [TestMethod]
+    [DataRow(WrappingMode.Never, "<ab><cd>\n")]
+    [DataRow(WrappingMode.Character, "<ab><cd>\n")]
+    [DataRow(WrappingMode.Word, "<ab><cd>\n")]
+    public void WriteLine_Segments_AreEachPaintedWithoutTheTerminator(WrappingMode wrapping, string expected)
+    {
+        StyledLine line = new([Painted("ab"), Painted("cd\n")], null);
+
+        Assert.AreEqual(expected, RenderStyled(StyleComponent.None, wrapping, 10, line));
+    }
+
+    [TestMethod]
+    [DataRow(WrappingMode.Character, "<aaa ><bb >\n<cc>\n")]
+    [DataRow(WrappingMode.Word, "<aaa ><bb>\n<cc>\n")]
+    public void WriteLine_SegmentsWrapped_BreakOverTheWholeLine(WrappingMode wrapping, string expected)
+    {
+        StyledLine line = new([Painted("aaa "), Painted("bb cc\n")], null);
+
+        Assert.AreEqual(expected, RenderStyled(StyleComponent.None, wrapping, 7, line));
+    }
+
+    [TestMethod]
+    [DataRow(WrappingMode.Never)]
+    [DataRow(WrappingMode.Word)]
+    public void WriteLine_EscapeSequence_IsWrittenAsItIsAndTakesNoColumns(WrappingMode wrapping)
+    {
+        StyledLine line = new([new LineSegment("\u001b[31m", null), Painted("abcd\n")], null);
+
+        Assert.AreEqual("\u001b[31m<abcd>\n", RenderStyled(StyleComponent.None, wrapping, 4, line));
+    }
+
+    [TestMethod]
+    [DataRow(WrappingMode.Never, "ab\n", "<ab>[8]\n")]
+    [DataRow(WrappingMode.Never, "abcdefghijkl\n", "<abcdefghijkl>[0]\n")]
+    [DataRow(WrappingMode.Never, "ab", "<ab>\n")]
+    [DataRow(WrappingMode.Character, "ab\n", "<ab>[8]\n")]
+    [DataRow(WrappingMode.Character, "abcdefghijkl\n", "<abcdefghij>\n<kl>[8]\n")]
+    public void WriteLine_WithPadding_FillsTheWidthAsBat(WrappingMode wrapping, string text, string expected)
+    {
+        StyledLine line = new([Painted(text)], width => $"[{width}]");
+
+        Assert.AreEqual(expected, RenderStyled(StyleComponent.Snip, wrapping, 10, line));
+    }
+
+    [TestMethod]
+    public void EndsWithLineFeed_NoSegments_IsFalse()
+    {
+        Assert.IsFalse(new StyledLine([], null).EndsWithLineFeed);
+    }
+
+    private static string Gutter(string text) => "\u001b[38;5;246m" + text + "\u001b[0m";
+
+    private static LineSegment Painted(string text) => new(text, piece => "<" + piece + ">");
+
+    private static string RenderStyled(StyleComponent components, WrappingMode wrapping, int width, StyledLine line)
+    {
+        StringWriter output = new();
+        new StylePrinter(new StyleSettings(components, width, wrapping, false), ATxt, null, DecorationColours.None, output).WriteLine(1, line);
+        return output.ToString();
+    }
+
 
     private static InputDescription File(string name, long size, ContentKind content) => new("File", name, $"file '{name}'", size, content);
 
@@ -294,11 +411,11 @@ public sealed class StylePrinterTests
     private static string Render(StyleSettings settings, InputDescription input, bool isFirstInput, params string[] lines)
     {
         StringWriter output = new();
-        StylePrinter printer = new(settings, input, null, output);
+        StylePrinter printer = new(settings, input, null, DecorationColours.None, output);
         printer.WriteHeader(isFirstInput);
         for (int index = 0; index < lines.Length; index++)
         {
-            printer.WriteLine(index + 1, lines[index]);
+            printer.WriteLine(index + 1, StyledLine.Plain(lines[index]));
         }
 
         printer.WriteFooter();
@@ -310,10 +427,10 @@ public sealed class StylePrinterTests
     private static string RenderLines(StyleSettings settings, int firstNumber, params string[] lines)
     {
         StringWriter output = new();
-        StylePrinter printer = new(settings, ATxt, null, output);
+        StylePrinter printer = new(settings, ATxt, null, DecorationColours.None, output);
         for (int index = 0; index < lines.Length; index++)
         {
-            printer.WriteLine(firstNumber + index, lines[index]);
+            printer.WriteLine(firstNumber + index, StyledLine.Plain(lines[index]));
         }
 
         return output.ToString();

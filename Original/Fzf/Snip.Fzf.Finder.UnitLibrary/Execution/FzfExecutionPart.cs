@@ -6,7 +6,7 @@ using Snip.Fzf.Finder.Loop;
 
 namespace Snip.Fzf.Finder.Execution;
 
-/// <summary>Runs the commands of <c>execute</c>, <c>execute-silent</c>, <c>become</c>, <c>reload</c> and <c>reload-sync</c>.</summary>
+/// <summary>Runs the commands of <c>execute</c>, <c>execute-silent</c>, <c>become</c>, <c>reload</c> and <c>reload-sync</c>, also as the first candidates when bound to <c>start</c>.</summary>
 internal sealed class FzfExecutionPart : FzfFinderPart, IFzfCommandRequests
 {
     private FzfFinderSession session = null!;
@@ -23,6 +23,10 @@ internal sealed class FzfExecutionPart : FzfFinderPart, IFzfCommandRequests
         become = new FzfBecomeCommand(session, commands);
         reloads = new FzfReloads(session, commands);
         session.Services.Provide<IFzfCommandRequests>(this);
+        if (session.StartCommand is string startCommand)
+        {
+            session.OpenCandidatesAsync = cancellationToken => reloads.OpenStartCommandAsync(startCommand, cancellationToken);
+        }
     }
 
     /// <inheritdoc/>

@@ -19,7 +19,7 @@ Whatever ships code derived from csvkit or agate carries both notices and the MI
 
 ## Oracle
 
-csvkit is a Python package and lanes run no Python (ADR-0015), so no pinned binary exists to measure. Until one is supplied, its behaviour is read from the 2.2.0 tag's source, agate 1.14.2's source and CPython 3.14's `argparse` and `csv` (ADR-0066), and its differential tests end Inconclusive. `snip csv` takes the csvkit tool's name as its first operand: `snip csv csvcut -c 1 data.csv` (ADR-0067).
+csvkit is a Python package and lanes run no Python (ADR-0015), so its behaviour is read from the 2.2.0 tag's source, agate 1.14.2's source and CPython 3.14's `argparse` and `csv` (ADR-0066), and measured in a Linux container by `Sandbox/upstream-containers/Test-CsvkitAndDuff.ps1` (ADR-0190); elsewhere its differential tests end Inconclusive. `snip csv` takes the csvkit tool's name as its first operand: `snip csv csvcut -c 1 data.csv` (ADR-0067).
 
 ## Wiring
 

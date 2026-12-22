@@ -1,6 +1,6 @@
 namespace Snip.Miller.Formats.FormatCatalogue;
 
-/// <summary>A format name mlr 6.24.0 accepts, such as <c>yaml</c> or <c>box</c>, whose reader or writer snip has not ported yet.</summary>
+/// <summary>A format name mlr 6.24.0 accepts, such as <c>yaml</c> or <c>dcf</c>, whose reader or writer snip has not ported yet.</summary>
 public sealed class FormatNotYetPortedException : Exception
 {
     /// <summary>Initializes a new instance of the <see cref="FormatNotYetPortedException"/> class.</summary>

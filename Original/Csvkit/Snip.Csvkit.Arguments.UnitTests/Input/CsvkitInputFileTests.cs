@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using Snip.Csvkit.Agate.Csv;
 using Snip.Csvkit.Arguments.Input;
+using Snip.Csvkit.Arguments.UnitTests.Input.Decompression;
 
 namespace Snip.Csvkit.Arguments.UnitTests.Input;
 
@@ -140,13 +141,41 @@ public sealed class CsvkitInputFileTests
     }
 
     [TestMethod]
-    [DataRow("in.bz2")]
-    [DataRow("in.csv.xz")]
-    public void Lines_Bzip2OrXz_IsNotImplementedYet(string path)
+    public void Lines_Bzip2File_IsDecompressedStreamAfterStream()
     {
-        CsvkitInputFile file = CsvkitInputFile.Open(path, "utf-8", TextReader.Null, Files(path, []));
+        byte[] stream = CompressedFixtures.SmallBzip2;
 
-        Assert.AreEqual("NotImplementedError", Assert.ThrowsExactly<PythonException>(() => file.Lines.ToArray()).TypeName);
+        CollectionAssert.AreEqual(new[] { "a,b\n", "1,2\n" }, ReadLines("in.csv.bz2", stream));
+        CollectionAssert.AreEqual(new[] { "a,b\n", "1,2\n", "a,b\n", "1,2\n" }, ReadLines("in.csv.bz2", [.. stream, .. stream]));
+    }
+
+    [TestMethod]
+    public void Lines_XzFile_IsDecompressedStreamAfterStream()
+    {
+        byte[] stream = CompressedFixtures.SmallXzWithCrc64;
+
+        CollectionAssert.AreEqual(new[] { "a,b\n", "1,2\n" }, ReadLines("in.csv.xz", stream));
+        CollectionAssert.AreEqual(new[] { "a,b\n", "1,2\n", "a,b\n", "1,2\n" }, ReadLines("in.csv.xz", [.. stream, .. stream]));
+    }
+
+    [TestMethod]
+    public void Lines_CorruptBzip2OrXzFile_IsPythonsErrorForTheFormat()
+    {
+        byte[] corruptXz = [.. CompressedFixtures.SmallXzWithCrc64];
+        corruptXz[30] ^= 1;
+
+        PythonErrorAssert.IsInvalidBzip2(() => ReadLines("in.bz2", "a,b\n1,2\n"u8.ToArray()));
+        PythonErrorAssert.IsUnsupportedLzmaFormat(() => ReadLines("in.xz", "a,b\n1,2\n"u8.ToArray()));
+        PythonErrorAssert.IsCorruptLzma(() => ReadLines("in.xz", corruptXz));
+    }
+
+    [TestMethod]
+    public void Lines_TruncatedOrEmptyBzip2OrXzFile_IsEofError()
+    {
+        PythonErrorAssert.IsTruncated(() => ReadLines("in.bz2", CompressedFixtures.SmallBzip2[..^1]));
+        PythonErrorAssert.IsTruncated(() => ReadLines("in.xz", CompressedFixtures.SmallXzWithCrc64[..^1]));
+        PythonErrorAssert.IsTruncated(() => ReadLines("in.bz2", []));
+        PythonErrorAssert.IsTruncated(() => ReadLines("in.xz", []));
     }
 
     [TestMethod]
@@ -184,6 +213,8 @@ public sealed class CsvkitInputFileTests
         CollectionAssert.AreEqual(new[] { "a\n", "\n", "b" }, CsvkitInputFile.SplitAfterNewlines("a\n\nb").ToArray());
         Assert.IsEmpty(CsvkitInputFile.SplitAfterNewlines(string.Empty));
     }
+
+    private static string[] ReadLines(string path, byte[] bytes) => [.. CsvkitInputFile.Open(path, "utf-8", TextReader.Null, Files(path, bytes)).Lines];
 
     private static Stream Unopenable(string path) => throw new FileNotFoundException(path);
 

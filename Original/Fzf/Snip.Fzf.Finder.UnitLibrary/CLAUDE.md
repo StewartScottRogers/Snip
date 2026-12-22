@@ -1,8 +1,8 @@
 # Snip.Fzf.Finder.UnitLibrary
 
 fzf's interactive finder: the event loop, the composed screen and how it ends (`Loop/`, `Output/`). Part of the fzf
-port behind `snip fuzzy` (ADR-0161, `Documentation/Product/Upstreams/Fzf.md`, "Interactive finder"). `snip fuzzy`
-does not start it yet; BL-383 wires it in.
+port behind `snip fuzzy` (ADR-0161, `Documentation/Product/Upstreams/Fzf.md`, "Interactive finder").
+`FzfFinderMode` in `Snip.Fzf.UnitLibrary` runs it.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -52,7 +52,7 @@ Write one `FzfFinderPart` in your own folder and name it in the same file; the l
 
 An action whose service no part provides throws `InvalidOperationException` and ends the finder.
 
-## Preview (`Preview/`, BL-380; measured in WSL on a pseudo-terminal, 2026-12-21)
+## Preview (`Preview/`, BL-380; measured in WSL, 2026-12-21)
 
 - `FzfPreviewPart` provides the one `FzfPreviewWindow`, which owns `change-preview`, `change-preview-window` and the scrolling, also
   as `IFzfPreviewWindowSwitch` and `IFzfMousePreview`. `FzfPreviewPane` draws it.
@@ -73,7 +73,7 @@ An action whose service no part provides throws `InvalidOperationException` and 
 - `FzfSettingsPart` also provides the display switches, the background transforms and `--info-command`, which replaces the counter
   through `FzfFinderDisplay.DescribeInfo`. `FzfScreenPart` is `clear-screen`, `bell` and `toggle-zoom`; `FzfMousePart` the mouse.
 
-## Commands (`Execution/`, BL-381; measured in WSL on a pseudo-terminal, 2026-12-21)
+## Commands (`Execution/`, BL-381; measured in WSL, 2026-12-21)
 
 - `execute` gets the terminal in its own mode and a screen of its own: the main screen, or under `--height` an empty
   alternate screen. The finder then takes both back and draws whole. A shell that cannot start is ignored.
@@ -84,6 +84,7 @@ An action whose service no part provides throws `InvalidOperationException` and 
 - `reload` starts at the end of its round, only the last one asked for, and not when the round ends the finder. The old items stay
   until the first new one. The cursor keeps its position; with `--track --id-nth` it keeps its item. A new reload, `become` and
   the end of the finder kill the running one and wait for it (fzf leaves it running under `become`).
+- `start:reload` (`FzfStartReload`) leaves the bindings and is the first source.
 
 ## Suspend and signals (`Suspend/`, `Signals/`)
 

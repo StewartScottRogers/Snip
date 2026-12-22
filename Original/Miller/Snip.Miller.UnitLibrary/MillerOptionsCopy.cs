@@ -44,6 +44,7 @@ internal static class MillerOptionsCopy
         to.CsvLazyQuotes = from.CsvLazyQuotes;
         to.CsvTrimLeadingSpace = from.CsvTrimLeadingSpace;
         to.BarredPprintInput = from.BarredPprintInput;
+        to.FixedWidthSpec = from.FixedWidthSpec;
         to.CommentHandling = from.CommentHandling;
         to.CommentString = from.CommentString;
     }

@@ -5,12 +5,12 @@ namespace Snip.Miller.Dsl.Functions.StatsFunctions;
 /// <summary>
 /// Orders values as Go's <c>mlrval.LessThan</c> does (<c>pkg/mlrval/mlrval_cmp.go</c>): numbers
 /// (numerically), then booleans (false first), then empty and strings (by UTF-8 bytes), then arrays,
-/// maps, errors and absent, with values of those last four kinds all equal to their own kind.
+/// maps, errors, JSON null and absent, with values of those last five kinds all equal to their own kind.
 /// </summary>
 internal static class MillerCollation
 {
-    // Indexed by MillerValueKind: Absent, Empty, Error, String, Int, Float, Boolean, Map, Array.
-    private static readonly int[] Ranks = [6, 2, 5, 2, 0, 0, 1, 4, 3];
+    // Indexed by MillerValueKind: Absent, Empty, Error, String, Int, Float, Boolean, Map, Array, Null.
+    private static readonly int[] Ranks = [7, 2, 5, 2, 0, 0, 1, 4, 3, 6];
 
     /// <summary>Gets a comparer that orders values as Miller's <c>sort_collection</c> does.</summary>
     public static IComparer<MillerValue> Comparer { get; } = Comparer<MillerValue>.Create(Compare);

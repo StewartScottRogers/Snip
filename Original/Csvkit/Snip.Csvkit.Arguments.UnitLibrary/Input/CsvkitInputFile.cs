@@ -1,13 +1,14 @@
 using System.IO.Compression;
 using System.Text;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Arguments.Input.Decompression;
 
 namespace Snip.Csvkit.Arguments.Input;
 
 /// <summary>
 /// csvkit 2.2.0's <c>self.input_file</c>: <c>_open_input_file</c> and <c>LazyFile</c> (<c>csvkit/cli.py</c>
 /// lines 32-70 and 268-294). Standard input when the path is absent or <c>-</c>; otherwise the file, opened
-/// only when its lines are first read, decompressed by its <c>.gz</c> extension, decoded with <c>-e</c>, read
+/// only when its lines are first read, decompressed by its <c>.gz</c>, <c>.bz2</c> or <c>.xz</c> extension, decoded with <c>-e</c>, read
 /// in universal newlines mode, with every NUL character removed from each line (ADR-0091).
 /// </summary>
 public sealed class CsvkitInputFile
@@ -31,8 +32,9 @@ public sealed class CsvkitInputFile
     /// only at <c>\n</c>, as CPython reads <c>sys.stdin</c> on POSIX; a file's <c>\r\n</c> and <c>\r</c> read as <c>\n</c>.
     /// </summary>
     /// <exception cref="PythonException">The file cannot be opened (<c>FileNotFoundError</c>, <c>PermissionError</c>,
-    /// <c>IsADirectoryError</c>, or <c>OSError</c> itself), is not gzip data (<c>BadGzipFile</c>, <c>zlib.error</c>), has a compression snip does
-    /// not read yet (<c>NotImplementedError</c>), or the encoding is unknown (<c>LookupError</c>).</exception>
+    /// <c>IsADirectoryError</c>, or <c>OSError</c> itself), is not in the format of its extension (<c>gzip.BadGzipFile</c>, <c>zlib.error</c>,
+    /// <c>_lzma.LZMAError</c>, <c>OSError</c>), is a truncated <c>.bz2</c> or <c>.xz</c> file (<c>EOFError</c>) or one that holds more than snip can (<c>MemoryError</c>), uses an
+    /// xz filter snip does not read yet (<c>NotImplementedError</c>), or the encoding is unknown (<c>LookupError</c>).</exception>
     /// <exception cref="DecoderFallbackException">The file is not in the encoding (<c>UnicodeDecodeError</c>).</exception>
     public IEnumerable<string> Lines => ReadWhenEnumerated();
 
@@ -115,7 +117,8 @@ public sealed class CsvkitInputFile
     private static byte[] Decompress(string path, byte[] bytes) => Extension(path) switch
     {
         ".gz" => Gunzip(bytes),
-        ".bz2" or ".xz" => throw new PythonException("NotImplementedError", $"snip csv cannot read {Extension(path)} files yet"),
+        ".bz2" => CompressedFile.DecompressBzip2(bytes),
+        ".xz" => CompressedFile.DecompressXz(bytes),
         _ => bytes,
     };
 

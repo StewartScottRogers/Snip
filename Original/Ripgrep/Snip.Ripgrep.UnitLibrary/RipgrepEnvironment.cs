@@ -17,7 +17,7 @@ namespace Snip.Ripgrep;
 /// <param name="IsRegularFile">Whether a path leads to a regular file.</param>
 /// <param name="Disk">The file system walked.</param>
 /// <param name="IgnoreFiles">Where ignore files and git's configuration are read.</param>
-/// <param name="Programs">Finds the programs of <c>--pre</c> and <c>-z</c>.</param>
+/// <param name="Programs">Finds the programs of <c>--pre</c>, <c>-z</c> and <c>--hostname-bin</c>.</param>
 /// <param name="ProgramStarter">Starts them.</param>
 internal sealed record RipgrepEnvironment(
     string WorkingDirectory,

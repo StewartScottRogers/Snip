@@ -1,5 +1,6 @@
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.Csv;
+using Snip.Miller.Formats.FixedWidth;
 using Snip.Miller.Formats.FormatCatalogue;
 using Snip.Miller.Formats.Json;
 using Snip.Miller.Formats.Tsv;
@@ -14,10 +15,11 @@ internal static class MillerRecordReaders
     /// <summary>Makes the reader for one input.</summary>
     /// <param name="options">The main options.</param>
     /// <param name="jsonList">Where the JSON reader marks a top-level array.</param>
+    /// <param name="columns">The columns of fixed-width PPRINT input, from <see cref="MillerFormatSettings.Columns"/>.</param>
     /// <param name="fileName">The input's name, <c>(stdin)</c> for standard input.</param>
     /// <returns>The reader.</returns>
-    public static IRecordReader Create(MillerOptions options, JsonListInput jsonList, string fileName) =>
-        RecordReaderCatalogue.Create(options.Reader.InputFileFormat, MillerFormatSettings.Input(options, jsonList, fileName));
+    public static IRecordReader Create(MillerOptions options, JsonListInput jsonList, FixedWidthColumns? columns, string fileName) =>
+        RecordReaderCatalogue.Create(options.Reader.InputFileFormat, MillerFormatSettings.Input(options, jsonList, columns, fileName));
 
     /// <summary>Reads an input's records lazily; CSV, CSV-lite and TSV errors name the input.</summary>
     /// <param name="reader">The reader.</param>

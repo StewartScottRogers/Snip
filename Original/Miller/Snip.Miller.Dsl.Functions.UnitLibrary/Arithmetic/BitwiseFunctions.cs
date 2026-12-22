@@ -19,12 +19,12 @@ internal static class BitwiseFunctions
         BinaryDispositionTable table = ArithmeticDispositions.Bitwise;
         registry.Register("&", table.ToFunction(NumericOperands.Ints(new IntOnlyOperation(And))));
         registry.Register("|", table.ToFunction(NumericOperands.Ints(new IntOnlyOperation(Or))));
-        registry.Register("^", table.ToFunction(NumericOperands.Ints(new IntOnlyOperation(ExclusiveOr))));
+        registry.Register("^", ArithmeticDispositions.ExclusiveOr.ToFunction(NumericOperands.Ints(new IntOnlyOperation(ExclusiveOr))));
         registry.Register("<<", table.ToFunction(NumericOperands.Ints(new IntOnlyOperation(ShiftLeft))));
         registry.Register(">>", table.ToFunction(NumericOperands.Ints(new IntOnlyOperation(ShiftRightSigned))));
         registry.Register(">>>", table.ToFunction(NumericOperands.Ints(new IntOnlyOperation(ShiftRightUnsigned))));
-        registry.Register("~", ArithmeticDispositions.UnaryBitwise.ToFunction(new UnaryOperation(Complement)));
-        registry.Register("bitcount", ArithmeticDispositions.UnaryBitwise.ToFunction(new UnaryOperation(CountBits)));
+        registry.Register("~", ArithmeticDispositions.Complement.ToFunction(new UnaryOperation(Complement)));
+        registry.Register("bitcount", ArithmeticDispositions.BitCount.ToFunction(new UnaryOperation(CountBits)));
     }
 
     private static long And(long a, long b) => a & b;

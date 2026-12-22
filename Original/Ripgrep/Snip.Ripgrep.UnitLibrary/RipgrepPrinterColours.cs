@@ -1,3 +1,4 @@
+using System.Net;
 using Snip.Ripgrep.Options.Flags;
 using Snip.Ripgrep.Printer.Colours;
 using Snip.Ripgrep.Printer.Standard;
@@ -37,6 +38,17 @@ public sealed record RipgrepPrinterColours(ColourSpecs? Colours, PrinterHyperlin
             terminal.IsWindows);
         return new RipgrepPrinterColours(colours, hyperlinks);
     }
+
+    /// <summary>Resolves the options for one run on a machine.</summary>
+    /// <param name="settings">The parsed settings.</param>
+    /// <param name="environment">The machine.</param>
+    /// <param name="toTerminal">Whether standard output is a terminal.</param>
+    /// <returns>The options.</returns>
+    internal static RipgrepPrinterColours Resolve(RipgrepSettings settings, RipgrepEnvironment environment, bool toTerminal) => Resolve(
+        settings,
+        new TerminalEnvironment(toTerminal, environment.ReadVariable, environment.IsWindows),
+        new RipgrepHostname(environment.ProgramStarter, environment.Programs, Dns.GetHostName),
+        path => HyperlinkTarget.Resolve(Path.GetFullPath(path, environment.WorkingDirectory), environment.IsWindows));
 
     // The two enums name the same four values: never, auto, always and ansi.
     private static ColourChoice Choice(RipgrepColorChoice choice) => Enum.Parse<ColourChoice>(choice.ToString());

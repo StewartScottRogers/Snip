@@ -8,7 +8,7 @@ namespace Snip.StandardStreams;
 /// at a position of its own, so what the shell's next command writes to the same file would overwrite it.
 /// </summary>
 /// <param name="descriptor">The descriptor.</param>
-[ExcludeFromCodeCoverage(Justification = "Reads and writes the real standard streams; DescriptorStreamTests use a fake.")]
+[ExcludeFromCodeCoverage(Justification = "Reads and writes real descriptors, off Windows only; RealDescriptorTests cover its writes there.")]
 internal sealed class UnixStandardDescriptor(int descriptor) : IStandardDescriptor
 {
     private const int InterruptedSystemCall = 4;
@@ -54,7 +54,7 @@ internal sealed class UnixStandardDescriptor(int descriptor) : IStandardDescript
         int error = Marshal.GetLastPInvokeError();
         if (error == BrokenPipe)
         {
-            return bytes.Length; // Its reader has gone; as .NET's console streams, the rest is dropped.
+            throw new OutputReaderGoneException();
         }
 
         WaitOrThrow(error, WriteReady);

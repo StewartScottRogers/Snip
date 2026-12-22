@@ -83,4 +83,21 @@ public sealed class JsonValueWriterTests
 
         Assert.AreEqual("{\"a\\\"b\\u0001\": \"\\b\\f\\r\\u001f\u007f\u2028x\"}\n", output.ToString());
     }
+
+    /// <summary>Measured: <c>mlr --ijson --ojsonl cat</c>, with and without <c>--jvquoteall</c>; the null is bare and the string <c>null</c> is quoted.</summary>
+    [TestMethod]
+    [DataRow(false, "{\"g\": null, \"s\": \"null\", \"a\": [null, 1]}\n")]
+    [DataRow(true, "{\"g\": \"null\", \"s\": \"null\", \"a\": [\"null\", \"1\"]}\n")]
+    public void WriteRecord_NullAndTheStringNull_QuotesOnlyTheStringUnlessQuotingAll(bool quoteAll, string expected)
+    {
+        MillerMap record = new();
+        record.Put("g", MillerValue.Null);
+        record.Put("s", MillerValue.FromString("null"));
+        record.Put("a", MillerValue.FromArray([MillerValue.Null, MillerValue.FromInt(1)]));
+        using StringWriter output = new();
+
+        new JsonLinesRecordWriter(quoteAll).WriteRecord(record, output);
+
+        Assert.AreEqual(expected, output.ToString());
+    }
 }

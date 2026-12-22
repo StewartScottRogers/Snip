@@ -33,3 +33,9 @@ were built before anything used them together. Behaviour was measured on the pin
   and can exit 0 where rg stops and exits 1.
 - `--json` always gives `binary_offset` as null, and `--stats` counts bytes differently in some files with a NUL byte or
   in UTF-16, until the printer and searcher parts tell more.
+
+## Amendment, 2026-12-22: colour and hyperlinks are ported (BL-118)
+
+`--color=always` and `ansi`, `--pretty`, `--colors`, `--hyperlink-format` and `--hostname-bin` are no longer refused.
+`RipgrepPrinterColours` resolves them once for each run. The binary file message colours and links its path as the printer
+does, and the bytes `--stats` counts as printed leave the escape sequences out.

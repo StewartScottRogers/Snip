@@ -19,7 +19,7 @@ Whatever ships code derived from duff carries this notice (an acknowledgment is 
 
 ## Oracle
 
-duff publishes no release binary (ADR-0015), and no pinned binary exists to measure. Until one is built from tag 0.5.2, its behaviour is read from that tag's source and man page (ADR-0032), and its differential tests end Inconclusive.
+duff publishes no release binary (ADR-0015). Its behaviour is read from tag 0.5.2's source and man page (ADR-0032) and measured against a build of that tag in a Linux container by `Sandbox/upstream-containers/Test-CsvkitAndDuff.ps1` (ADR-0190); elsewhere its differential tests end Inconclusive.
 
 ## What is here
 

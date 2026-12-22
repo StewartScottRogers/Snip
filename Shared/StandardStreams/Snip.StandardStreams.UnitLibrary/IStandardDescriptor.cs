@@ -12,6 +12,7 @@ internal interface IStandardDescriptor
     /// <summary>Writes as many of the bytes as the system takes at once.</summary>
     /// <param name="bytes">The bytes; not empty.</param>
     /// <returns>How many were written, 0 when none could be yet.</returns>
+    /// <exception cref="OutputReaderGoneException">The program reading the pipe has gone.</exception>
     /// <exception cref="IOException">The system refused the write.</exception>
     int Write(ReadOnlySpan<byte> bytes);
 }
