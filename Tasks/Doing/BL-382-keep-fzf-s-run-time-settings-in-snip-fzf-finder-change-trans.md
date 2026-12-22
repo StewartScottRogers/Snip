@@ -48,3 +48,4 @@ What `Settings/` holds: `FzfSettingsPart` (settings, display switches, backgroun
 - 2026-12-18: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: 7a359dcf 62a432c8.
 - 2026-12-22: Doing -> Blocked. Snip.Fzf.Finder.UnitLibrary fails the branch gate at FzfFinderLoop.RunAsync, BL-380's code in a file BL-380 holds; BL-380 clears it. change-preview-label is not drawn until BL-475 joins it to BL-380's preview
+- 2026-12-22: Blocked -> Doing. Criteria at claim: 7a359dcf 62a432c8.
