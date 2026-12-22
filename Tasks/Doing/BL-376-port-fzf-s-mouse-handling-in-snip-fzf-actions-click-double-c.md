@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-369, BL-349, BL-364]
-touches: [Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Mouse, Original/Fzf/Snip.Fzf.Actions.UnitTests/Mouse]
+touches: [Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Mouse, Original/Fzf/Snip.Fzf.Actions.UnitTests/Mouse, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Snip.Fzf.Actions.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Query.UnitLibrary/Snip.Fzf.Query.UnitLibrary.csproj]
 requirement: none
 created: 2026-12-18
 completed:
@@ -28,6 +28,12 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 ## Notes
 
 BCL survey: no I/O in this task; child processes only through `IFzfProcessRunner` (BL-357) and `FzfPlaceholderExpander` (BL-358) where an action runs a command.
+
+`touches` widened (2026-12-21; no task in Doing holds these files): the Actions project file references Snip.Fzf.Render for `FzfScreenLayout`, the Query project file lets Actions use its internal field tokenizer (for `FZF_CLICK_HEADER_NTH`) instead of copying it, and the Actions `CLAUDE.md` describes the mouse part.
+
+Delivered: `FzfMouseHandler` translates the whole of `actMouse`, so also what the Context does not name: dragging the list's scroll bar, the preview's text and scroll bar, and the border between preview and list. For the finder (BL-378, BL-380): provide `IFzfMouseScreen`, `IFzfMousePreview` and `FzfSectionClicks`; pass rows counted from the finder's top; `ExpectedKey` from the handler always means `double-click`; call `ForgetHeader`/`ForgetFooter` when an action changes the header or footer. The wheel over the preview runs `preview-up`/`preview-down`, which BL-374 adds.
+
+Measured on fzf 0.76.0 in WSL, 2026-12-21: about 65 scripts of SGR mouse reports under `script` (10x40) and `tmux` (14x60); see the comment on `MouseHarness`. `FzfMouseEvent` does not say whether a press is a drag, so a press of the button already held counts as one.
 
 ## Log
 
