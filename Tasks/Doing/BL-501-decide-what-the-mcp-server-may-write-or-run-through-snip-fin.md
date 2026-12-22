@@ -35,3 +35,4 @@ If the ADR refuses something in a port, file one task per port or widen `touches
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: f4ccf75c aff6563b 6c776991 6ad09145.
