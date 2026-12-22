@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-338]
-touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Functions/DateTime, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Functions/DateTime]
+touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Functions/DateTime, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Functions/DateTime, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Functions/Numeric/AbsFunctionTests.cs, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-18
 completed:
@@ -29,6 +29,12 @@ Source: sqlite.org lang_datefunc. 'now' reads an injected TimeProvider; localtim
 ## Notes
 
 BCL survey: System.Text, System.Globalization, System.Collections.Generic cover it; no SQL package exists or may be added, so behaviour is hand-built from sqlite.org's documentation. System.DateTime/DateTimeOffset, TimeProvider, TimeZoneInfo, System.Globalization.JulianCalendar is not SQLite's Julian day: compute the Julian day number by the documented formula.
+
+Oracle: the sqlite3 3.50.4 shell (sqlite.org/2025/sqlite-tools-win-x64-3500400.zip) and its documentation, as the sibling groups used; no SQLite source was read. `TZ=EST5EDT` gave the local time rows. ADR-0170 records the decisions.
+
+Touches widened by `AbsFunctionTests.cs` (one row: the library's one uncovered branch, an upper-case exponent in `SqlNumericPrefix`, was there before this task) and the ADR folder; no task in Doing touched either.
+
+Left out, filed: BL-427 (one `now` per statement, `date(*)`) and BL-428 (last digit of a REAL's text).
 
 ## Log
 
