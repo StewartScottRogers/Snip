@@ -19,6 +19,7 @@ public sealed class AbsFunctionTests
     [DataRow("abs", "'0x10'", "real:0.0", DisplayName = "abs: observed, hexadecimal text is not read")]
     [DataRow("abs", "'1.e5'", "real:100000.0", DisplayName = "abs: observed, a point with no fraction before the exponent")]
     [DataRow("abs", "'1e'", "real:1.0", DisplayName = "abs: observed, an exponent with no digits is not read")]
+    [DataRow("abs", "'1E2x'", "real:100.0", DisplayName = "abs: observed, an upper-case exponent")]
     [DataRow("abs", "'.5x'", "real:0.5", DisplayName = "abs: observed, a fraction alone")]
     [DataRow("abs", "'-'", "real:0.0", DisplayName = "abs: observed, a sign alone")]
     [DataRow("abs", "-0.0", "real:0.0", DisplayName = "abs: observed, negative zero")]
