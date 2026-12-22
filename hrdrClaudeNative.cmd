@@ -41,6 +41,12 @@ REM    repository it belongs to. No path in this file is hard-coded.
 REM  * Launched from anywhere else (e.g. Downloads) -> clones a fresh copy into
 REM    %USERPROFILE%\Snip.
 REM
+REM  WHICH FOLDERS CLAUDE MAY USE
+REM  ----------------------------
+REM  The checkout, and every folder beside it named after it plus a dot (for a
+REM  checkout called Snip: Snip.lanes, Snip.logs and so on). They are looked up on
+REM  every launch, so a new one is included the next time Claude is started.
+REM
 REM  REQUIREMENTS ON A BARE MACHINE
 REM  ------------------------------
 REM  * Windows 10 1809+ or Windows 11, and an internet connection. Nothing else has
@@ -489,8 +495,9 @@ REM  inlined so no companion file is needed.
 REM
 REM  wait-output first blocks until the pane's shell prints a prompt (a ">"), so we
 REM  do not fire keystrokes into a shell that has not finished starting.
+call :build_claude_command
 "%HERDR%" pane wait-output "%PANE_ID%" --match ">" --timeout 15000 >nul 2>nul
-"%HERDR%" pane send-text "%PANE_ID%" "claude --model %CLAUDE_MODEL% --dangerously-skip-permissions --verbose"
+"%HERDR%" pane send-text "%PANE_ID%" "!CLAUDE_COMMAND!"
 "%HERDR%" pane send-keys "%PANE_ID%" Enter
 if errorlevel 1 (
     set "ERRMSG=herdr could not launch Claude in the pane."
@@ -528,6 +535,19 @@ echo.
 pause
 endlocal
 exit /b 1
+
+
+REM -----------------------------------------------------------------------------
+REM  :build_claude_command  --  set CLAUDE_COMMAND to the command typed into the pane
+REM -----------------------------------------------------------------------------
+REM  Adds one --add-dir for each folder beside REPO_DIR named "<its name>.<anything>".
+REM  Windows also matches the checkout itself with that pattern, so it is skipped.
+REM  The quotes round each path are written \" because CLAUDE_COMMAND is passed to
+REM  herdr inside quotes; herdr types them as plain quotes.
+:build_claude_command
+set "CLAUDE_COMMAND=claude --model %CLAUDE_MODEL% --dangerously-skip-permissions --verbose"
+for /d %%D in ("%REPO_DIR%.*") do if /I not "%%~fD"=="%REPO_DIR%" set "CLAUDE_COMMAND=!CLAUDE_COMMAND! --add-dir \"%%~fD\""
+goto :eof
 
 
 REM -----------------------------------------------------------------------------
@@ -596,15 +616,17 @@ REM  :find_git  --  set GIT (full path of git.exe), or leave it blank
 REM -----------------------------------------------------------------------------
 REM  Looks on PATH, then where the installer puts git (for everyone, for one user),
 REM  then in our own download's folder. The folder found is put on PATH for Claude
-REM  Code, which is also told where git's bash.exe is.
+REM  Code, which is also told where git's bash.exe is. That folder's variable must not
+REM  be called GIT_DIR: git reads that name as the repository to use, and the pane
+REM  inherits it, so every git command there would fail.
 :find_git
 set "GIT="
 for /f "delims=" %%G in ('where git.exe 2^>nul') do if not defined GIT set "GIT=%%G"
 for %%D in ("%ProgramFiles%\Git" "%LOCALAPPDATA%\Programs\Git" "%GIT_PORTABLE_DIR%") do if not defined GIT if exist "%%~D\cmd\git.exe" set "GIT=%%~D\cmd\git.exe"
 if not defined GIT goto :eof
-for %%G in ("%GIT%") do set "GIT_DIR=%%~dpG"
-where git.exe >nul 2>nul || set "PATH=%PATH%;%GIT_DIR%"
-if not defined CLAUDE_CODE_GIT_BASH_PATH for %%B in ("%GIT_DIR%..\bin\bash.exe") do if exist "%%~fB" set "CLAUDE_CODE_GIT_BASH_PATH=%%~fB"
+for %%G in ("%GIT%") do set "GIT_EXE_FOLDER=%%~dpG"
+where git.exe >nul 2>nul || set "PATH=%PATH%;%GIT_EXE_FOLDER%"
+if not defined CLAUDE_CODE_GIT_BASH_PATH for %%B in ("%GIT_EXE_FOLDER%..\bin\bash.exe") do if exist "%%~fB" set "CLAUDE_CODE_GIT_BASH_PATH=%%~fB"
 goto :eof
 
 
