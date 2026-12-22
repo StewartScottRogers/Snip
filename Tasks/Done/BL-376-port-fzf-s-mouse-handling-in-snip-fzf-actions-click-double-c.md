@@ -8,7 +8,7 @@ depends-on: [BL-369, BL-349, BL-364]
 touches: [Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Mouse, Original/Fzf/Snip.Fzf.Actions.UnitTests/Mouse, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Snip.Fzf.Actions.UnitLibrary.csproj, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Query.UnitLibrary/Snip.Fzf.Query.UnitLibrary.csproj]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-21
 ---
 # BL-376 — Port fzf's mouse handling in Snip.Fzf.Actions: click, double click, wheel and header clicks
 
@@ -22,8 +22,8 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Acceptance criteria
 
-- [ ] Tests in `Snip.Fzf.Actions.UnitTests/Mouse` pin each event over a scripted layout, double click inside and outside the interval, and `--no-mouse` ignoring all.
-- [ ] `dotnet build Snip.Fzf.Actions.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Actions.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Actions.UnitLibrary` passes every gate.
+- [x] Tests in `Snip.Fzf.Actions.UnitTests/Mouse` pin each event over a scripted layout, double click inside and outside the interval, and `--no-mouse` ignoring all.
+- [x] `dotnet build Snip.Fzf.Actions.UnitLibrary -warnaserror` is clean, `dotnet test Snip.Fzf.Actions.UnitTests --filter TestCategory!=Integration` is green, and `Measure-CodeQuality.ps1 -Library Snip.Fzf.Actions.UnitLibrary` passes every gate.
 
 ## Notes
 
@@ -39,3 +39,4 @@ Measured on fzf 0.76.0 in WSL, 2026-12-21: about 65 scripts of SGR mouse reports
 
 - 2026-12-18: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: fb9f5f09 0f01df1d.
+- 2026-12-21: Doing -> Done. Mouse clicks, double clicks, wheel, header and footer clicks, and scroll bar and preview drags behave as fzf 0.76.0's; gates at 100%.
