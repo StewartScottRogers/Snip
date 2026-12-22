@@ -1,5 +1,5 @@
 ---
-id: BL-516
+id: BL-519
 title: Wire Miller's box format and --fixed and --fw into snip data
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-516 — Wire Miller's box format and --fixed and --fw into snip data
+# BL-519 — Wire Miller's box format and --fixed and --fw into snip data
 
 ## Goal
 

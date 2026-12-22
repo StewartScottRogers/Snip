@@ -29,10 +29,10 @@ Left out of BL-185 for size (ADR-0114). Upstream: `pkg/output/record_writer_ppri
 ## Notes
 
 - `touches` widened (no other task in Doing names these files; BL-513 names the Decisions folder, where this task only adds its own ADR): box output is the PPRINT writer with small additions, as upstream has it, rather than a second copy of its batching and widths; `TableRowFormat` tells a fixed-width reader when a block ends; `TableRowSplitter` splits box rows; and ADR-0189 records the decisions.
-- The library reads and writes these formats; `snip data` does not make them until BL-516 wires them in.
+- The library reads and writes these formats; `snip data` does not make them until BL-519 wires them in.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 1ee7abdc 477acac3 960668a0.
-- 2026-12-22: Doing -> Done. Snip.Miller.Formats reads and writes box and reads fixed-width PPRINT as measured mlr 6.24.0 does; BL-516 wires them into snip data
+- 2026-12-22: Doing -> Done. Snip.Miller.Formats reads and writes box and reads fixed-width PPRINT as measured mlr 6.24.0 does; BL-519 wires them into snip data
