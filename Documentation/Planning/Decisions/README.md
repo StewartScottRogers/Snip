@@ -184,3 +184,4 @@ as one line.
 | [0171](ADR-0171-csvkit-sql-s-session-keeps-transactions-and-single-statements-as-cpython-s-sqlite3-does.md) | Snip.Csvkit.Sql's session keeps transactions and single statements as CPython's sqlite3 does | Accepted | 2026-12-21 |
 | [0172](ADR-0172-snip-csvkit-sqlite-reads-a-database-file-whole-or-refuses-it.md) | Snip.Csvkit.Sqlite reads a database file whole or refuses it | Accepted | 2026-12-21 |
 | [0173](ADR-0173-csvkit-sql-s-catalogue-lists-its-objects-as-sqlite-schema-with-no-pages.md) | Snip.Csvkit.Sql's catalogue lists its objects as sqlite_schema does, with no pages | Accepted | 2026-12-21 |
+| [0174](ADR-0174-snip-csvkit-sqlite-saves-a-database-by-replacing-its-file-whole.md) | Snip.Csvkit.Sqlite saves a database by replacing its file whole | Accepted | 2026-12-21 |

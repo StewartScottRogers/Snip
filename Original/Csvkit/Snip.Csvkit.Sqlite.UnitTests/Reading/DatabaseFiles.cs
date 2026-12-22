@@ -35,7 +35,8 @@ internal static class DatabaseFiles
         return patched;
     }
 
-    private static string Show(SqlValue value) => value.StorageClass switch
+    /// <summary>A value as <c>typeof:value</c>.</summary>
+    internal static string Show(SqlValue value) => value.StorageClass switch
     {
         SqlStorageClass.Null => "null",
         SqlStorageClass.Integer => FormattableString.Invariant($"integer:{value.Integer}"),

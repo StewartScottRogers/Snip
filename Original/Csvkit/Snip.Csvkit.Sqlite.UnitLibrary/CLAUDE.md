@@ -1,8 +1,8 @@
 # Snip.Csvkit.Sqlite.UnitLibrary
 
 SQLite 3 database files for `snip csv sql2csv --db` and `snip csv csvsql --db` (ADR-0153 decision 2). Part of the csvkit
-port; serves csvkit only (ADR-0004). Today it reads a file into a `SqlSession`; no tool calls it yet. Writing (BL-325) and
-database URLs (BL-326) get their own folders, `Writing/` and `Connections/`.
+port; serves csvkit only (ADR-0004). Today it reads a file into a `SqlSession` and saves the session back; no tool calls it
+yet. Database URLs (BL-326) get their own folder, `Connections/`.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -28,7 +28,7 @@ transaction open, and `NotLoaded`. Every error is a `SqlException`; a failed rea
 
 - Index b-trees are not read: the session builds an index's keys from its table's rows.
 - `NotLoaded` lists views, triggers and the `sqlite_stat` tables, which a session has no place for. **A writer must not
-  drop them silently**; nor does the session keep `user_version`, `application_id` or auto-vacuum settings.
+  drop them silently**. The session keeps none of the header's settings.
 - Rowids are kept: `InsertRows` is given the first of `rowid`, `oid`, `_rowid_` that is no column's name, listed first so
   that it wins over the NULL an INTEGER PRIMARY KEY column is stored as (2.3).
 - A record shorter than its table takes the missing columns' defaults (2.1); values past the last column are ignored.
@@ -61,4 +61,27 @@ transaction open, and `NotLoaded`. Every error is a `SqlException`; a failed rea
 Stricter than SQLite: a file missing any part of its last page, a cell pointer outside the cell area and rowids out of
 order are malformed here. A whole file is refused for one table the Sql library cannot hold (STRICT, WITHOUT ROWID,
 generated columns, virtual tables) or one row that breaks its table's CHECK, UNIQUE or NOT NULL, which SQLite would read.
-The reader sees only the stream: a hot `-journal` file beside the database (1.1) is for whoever opens the file.
+The reader sees only the stream: a hot `-journal` file beside the database (1.1) is for `SqliteDatabaseFile`, below.
+
+## Writing/ (ADR-0174)
+
+`SqliteDatabaseFile.Open(path, clock, files)` reads a file, or starts an empty database where there is none; `Session` is
+used and committed; `Save()` replaces the file whole. This is the way to a database file: it knows what was read, so it can
+tell what a save would lose. `ISqliteFileStore` is the file seam, `DiskSqliteFileStore` the real disk.
+
+| Type | Does |
+|---|---|
+| `SqliteDatabaseFile` | the order of a save, and every refusal |
+| `SqliteUnfinishedTransaction`, `SqliteFileContents` | a journal or `-wal` file beside the database; whether the file has changed |
+| `SqliteDatabaseWriter` | one b-tree per `SqlCatalogue.MainObjects` entry, then `sqlite_schema` on page 1, then the header |
+| `SqliteFileSettings` | the header fields a rewrite keeps |
+| `SqliteTreeWriter`, `SqlitePageCells`, `SqlitePageWriter` | b-trees from the leaves up (1.6), overflow (1.7), page numbers past the lock-byte page (1.4) |
+| `SqliteRecordEncoder`, `SqliteVarintEncoder` | the record format (2.1) |
+| `SqliteIndexOrder` | index entries in the order of the file's text encoding |
+
+- **The order of a save is what keeps the user's data**: check, create a uniquely named file beside the database, copy its
+  permissions, write, flush to the disk, check again, rename. Only the new file is ever deleted.
+- An index entry is on a leaf or an interior page, never both. A table's interior keys repeat the largest rowid to their left.
+- Page 1 has 100 bytes less, so the schema table's root may be an interior page with one child and no keys, as SQLite's is.
+- After a change here, check files against the sqlite3 3.50.4 shell's `PRAGMA integrity_check`: the reader skips index b-trees.
+- Not kept: auto-vacuum (BL-472). Refused: views, triggers, `sqlite_stat` tables (BL-471).

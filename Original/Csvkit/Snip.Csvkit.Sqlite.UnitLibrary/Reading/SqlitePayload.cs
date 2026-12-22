@@ -20,7 +20,7 @@ internal static class SqlitePayload
             throw SqliteErrors.Malformed();
         }
 
-        int local = LocalLength((int)length, pages.UsableSize);
+        int local = LocalLength((int)length, pages.UsableSize, LargestLocalInTableLeaf(pages.UsableSize));
         bool overflows = local < length;
         int end = offset + local + (overflows ? PageNumberLength : 0);
         if (end > page.Length)
@@ -39,13 +39,16 @@ internal static class SqlitePayload
         return payload;
     }
 
+    /// <summary>The most payload a table leaf page keeps in one cell: 1.6's X, U-35 for a page of U usable bytes.</summary>
+    internal static int LargestLocalInTableLeaf(int usableSize) => usableSize - 35;
+
     /// <summary>
-    /// How much of a payload stays on a table leaf page: with U usable bytes, P payload, X = U-35,
-    /// M = ((U-12)*32/255)-23 and K = M+((P-M)%(U-4)), all of it when P is at most X, else K when K is at most X, else M.
+    /// How much of a payload stays on its b-tree page: with U usable bytes, P payload, X the most a cell of that kind of
+    /// page keeps, M = ((U-12)*32/255)-23 and K = M+((P-M)%(U-4)), all of it when P is at most X, else K when K is at most
+    /// X, else M.
     /// </summary>
-    internal static int LocalLength(int length, int usableSize)
+    internal static int LocalLength(int length, int usableSize, int largestLocal)
     {
-        int largestLocal = usableSize - 35;
         if (length <= largestLocal)
         {
             return length;

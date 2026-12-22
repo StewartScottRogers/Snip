@@ -39,8 +39,21 @@ internal sealed record SqliteDatabaseHeader(int PageSize, int UsableSize, long P
         int pageSize = PageSizeOf(bytes);
         int usableSize = UsableSizeOf(bytes, pageSize);
         long pageCount = PageCountOf(bytes, file.Length / pageSize);
-        return new SqliteDatabaseHeader(pageSize, usableSize, pageCount, TextEncodingOf(bytes));
+        return new SqliteDatabaseHeader(pageSize, usableSize, pageCount, TextEncodingOf(UInt32At(bytes, 56)));
     }
+
+    /// <summary>
+    /// The encoding a header's text encoding number means (1.3.13), throwing on what is not text in it. Zero is what a
+    /// database with no tables yet holds (observed: PRAGMA user_version=5 on a new file).
+    /// </summary>
+    /// <exception cref="SqlException">There is no such encoding.</exception>
+    internal static Encoding TextEncodingOf(uint number) => number switch
+    {
+        0 or 1 => new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
+        2 => new UnicodeEncoding(bigEndian: false, byteOrderMark: false, throwOnInvalidBytes: true),
+        3 => new UnicodeEncoding(bigEndian: true, byteOrderMark: false, throwOnInvalidBytes: true),
+        uint other => throw new SqlException($"unsupported text encoding: {other}"),
+    };
 
     // 1.3.3: a read version past 2 cannot be read. Version 2 is write-ahead logging, whose newest pages may be in a
     // separate -wal file that this reader is not given.
@@ -89,15 +102,6 @@ internal sealed record SqliteDatabaseHeader(int PageSize, int UsableSize, long P
         long needed = isValid ? Math.Max(1, UInt32At(bytes, 28)) : 1;
         return pagesInFile >= needed ? pagesInFile : throw SqliteErrors.Malformed();
     }
-
-    // Zero is what a database with no tables yet holds (observed: PRAGMA user_version=5 on a new file).
-    private static Encoding TextEncodingOf(byte[] bytes) => UInt32At(bytes, 56) switch
-    {
-        0 or 1 => new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
-        2 => new UnicodeEncoding(bigEndian: false, byteOrderMark: false, throwOnInvalidBytes: true),
-        3 => new UnicodeEncoding(bigEndian: true, byteOrderMark: false, throwOnInvalidBytes: true),
-        uint other => throw new SqlException($"unsupported text encoding: {other}"),
-    };
 
     private static uint UInt32At(byte[] bytes, int offset) => BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(offset));
 }

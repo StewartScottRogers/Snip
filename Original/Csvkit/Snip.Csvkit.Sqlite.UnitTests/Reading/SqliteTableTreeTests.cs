@@ -75,7 +75,7 @@ public sealed class SqliteTableTreeTests
     [DataRow(600, 92, DisplayName = "K fills the last overflow page")]
     public void LocalLength_OfA512BytePage_FollowsTheFormulas(int length, int expected)
     {
-        Assert.AreEqual(expected, SqlitePayload.LocalLength(length, PageSize));
+        Assert.AreEqual(expected, SqlitePayload.LocalLength(length, PageSize, SqlitePayload.LargestLocalInTableLeaf(PageSize)));
     }
 
     [TestMethod]
