@@ -1,5 +1,5 @@
 ---
-id: BL-516
+id: BL-520
 title: Add differential cases for csvsql, sql2csv, csvpy and duff's untested options
 priority: Normal
 assignee: Claude
@@ -11,7 +11,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-516 — Add differential cases for csvsql, sql2csv, csvpy and duff's untested options
+# BL-520 — Add differential cases for csvsql, sql2csv, csvpy and duff's untested options
 
 ## Goal
 

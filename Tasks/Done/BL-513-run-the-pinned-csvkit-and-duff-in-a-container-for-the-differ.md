@@ -32,7 +32,7 @@ Neither upstream publishes a binary (ADR-0015), so nothing sets SNIP_UPSTREAM_CS
 
 - 2026-12-22: `touches` widened to the four documents that said these tests always end Inconclusive; no task in Doing names them.
 - 2026-12-22: Measured with `Test-CsvkitAndDuff.ps1`: csvkit 85 passed, duff 30 passed, none failed, skipped or Inconclusive, so there was no case to file. Controls in the same container: with no duff variable all 30 end Inconclusive; with `/bin/true` as duff 27 fail.
-- 2026-12-22: 78 further command lines compared by hand, 6 differed, all already explained: the postgresql and mysql dialects (BL-328), the path in warnings (ADR-0133) and csvstat in a C locale (ADR-0163; the image then moved to en_US.UTF-8). BL-516 turns the untested tools and options into cases.
+- 2026-12-22: 78 further command lines compared by hand, 6 differed, all already explained: the postgresql and mysql dialects (BL-328), the path in warnings (ADR-0133) and csvstat in a C locale (ADR-0163; the image then moved to en_US.UTF-8). BL-520 turns the untested tools and options into cases.
 
 ## Log
 
