@@ -30,3 +30,4 @@ Found by BL-192 (ADR-0107). mlr's GetFormatter does fmt.Printf("mlr: %v\\n", err
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: ddb56767 d50418b6.
