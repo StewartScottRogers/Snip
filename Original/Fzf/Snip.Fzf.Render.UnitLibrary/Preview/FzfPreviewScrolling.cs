@@ -9,10 +9,8 @@ namespace Snip.Fzf.Render.Preview;
 /// <c>followOffset</c>, <c>scrollPreviewTo</c>). An offset counts from zero and never goes above the <c>~N</c> header lines.
 /// </summary>
 /// <param name="spec">The preview window's layout: its scroll offset, header lines, wrapping and <c>cycle</c>.</param>
-/// <param name="settings">The preview's settings.</param>
-/// <param name="width">The columns of the preview's content.</param>
 /// <param name="height">The rows of the preview's content.</param>
-public sealed class FzfPreviewScrolling(FzfPreviewWindowSpec spec, FzfPreviewSettings settings, int width, int height)
+public sealed class FzfPreviewScrolling(FzfPreviewWindowSpec spec, int height)
 {
     private static readonly Regex Dropped = new("[^0-9/+-]", RegexOptions.CultureInvariant);
     private static readonly Regex Component = new("[+-][0-9]+|-?/[1-9][0-9]*", RegexOptions.CultureInvariant);
@@ -50,15 +48,18 @@ public sealed class FzfPreviewScrolling(FzfPreviewWindowSpec spec, FzfPreviewSet
     /// <param name="offset">The offset wanted.</param>
     /// <param name="lineCount">The lines of the output.</param>
     /// <returns>The offset.</returns>
-    public int Constrained(int offset, int lineCount) => Math.Max(Math.Min(offset, lineCount - 1), headerLines);
+    public int Constrained(long offset, int lineCount) => (int)Math.Max(Math.Min(offset, lineCount - 1L), headerLines);
 
     /// <summary><c>followOffset</c>: the offset that shows the output's end, as <c>follow</c> keeps it; wrapped lines count with all their rows.</summary>
     /// <param name="lines">The output's lines.</param>
     /// <param name="offset">The offset now; without wrapping, following never goes back above it.</param>
+    /// <param name="settings">The wrap sign and tab stop the lines are drawn with.</param>
+    /// <param name="width">The columns of the preview's content.</param>
     /// <returns>The offset.</returns>
-    public int Following(IReadOnlyList<string> lines, int offset)
+    public int Following(IReadOnlyList<string> lines, int offset, FzfPreviewSettings settings, int width)
     {
         ArgumentNullException.ThrowIfNull(lines);
+        ArgumentNullException.ThrowIfNull(settings);
         int rows = height - headerLines;
         if (rows <= 0 || lines.Count <= headerLines)
         {
@@ -72,7 +73,7 @@ public sealed class FzfPreviewScrolling(FzfPreviewWindowSpec spec, FzfPreviewSet
 
         for (int index = lines.Count - 1; index >= headerLines; index--)
         {
-            rows -= RowsOf(lines[index]);
+            rows -= RowsOf(lines[index], settings, width);
             if (rows < 0)
             {
                 return Math.Min(lines.Count - 1, index + 1);
@@ -89,9 +90,11 @@ public sealed class FzfPreviewScrolling(FzfPreviewWindowSpec spec, FzfPreviewSet
     /// <param name="offset">The offset wanted; may be past either end.</param>
     /// <param name="lineCount">The lines of the output.</param>
     /// <returns>The offset.</returns>
-    public int ScrolledTo(int offset, int lineCount)
+    public int ScrolledTo(long offset, int lineCount)
     {
-        int range = lineCount - headerLines;
+        long range = (long)lineCount - headerLines;
+
+        // With no line below the header lines fzf 0.76.0 panics here (integer divide by zero, measured); this stays put.
         if (spec.Cycle && range > 0)
         {
             offset = ((offset - headerLines + range) % range) + headerLines;
@@ -104,10 +107,10 @@ public sealed class FzfPreviewScrolling(FzfPreviewWindowSpec spec, FzfPreviewSet
     /// <param name="offset">The offset scrolled to.</param>
     /// <param name="lineCount">The lines of the output.</param>
     /// <returns>True when the last line is in view, wrapping left out of account.</returns>
-    public bool ShowsEnd(int offset, int lineCount) => offset >= lineCount - (height - headerLines);
+    public bool ShowsEnd(int offset, int lineCount) => offset >= lineCount - ((long)height - headerLines);
 
     /// <summary>The <c>~N</c> header lines as a line count.</summary>
-    internal static int HeaderLinesOf(FzfPreviewWindowSpec spec) => (int)Math.Min(spec.HeaderLines, int.MaxValue / 2);
+    internal static int HeaderLinesOf(FzfPreviewWindowSpec spec) => (int)Math.Min(spec.HeaderLines, int.MaxValue);
 
     /// <summary>Go's <c>strconv.Atoi</c>, with zero for a number too large.</summary>
     private static long NumberOrZero(string digits) => long.TryParse(digits, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number) ? number : 0;
@@ -115,7 +118,7 @@ public sealed class FzfPreviewScrolling(FzfPreviewWindowSpec spec, FzfPreviewSet
     private static int RowsFor(int columns, int available) => (columns + available - 1) / available;
 
     /// <summary><c>previewLineHeight</c>: the rows a line takes when wrapped, as fzf estimates them.</summary>
-    private int RowsOf(string line)
+    private int RowsOf(string line, FzfPreviewSettings settings, int width)
     {
         if (width <= 0)
         {
@@ -126,17 +129,17 @@ public sealed class FzfPreviewScrolling(FzfPreviewWindowSpec spec, FzfPreviewSet
         if (spec.WrapWord)
         {
             return FzfPreviewWordWrap.Split(line, width, settings.WrapSignWidth, settings.Tabstop)
-                .Select((part, index) => index == 0 ? RowsFor(WidthOf(part, 0), width) : RowsFor(WidthOf(part, settings.WrapSignWidth), continuationWidth))
+                .Select((part, index) => index == 0 ? RowsFor(WidthOf(part, 0, settings.Tabstop), width) : RowsFor(WidthOf(part, settings.WrapSignWidth, settings.Tabstop), continuationWidth))
                 .Sum(rows => Math.Max(1, rows));
         }
 
-        return 1 + RowsFor(Math.Max(0, WidthOf(line, 0) - width), continuationWidth);
+        return 1 + RowsFor(Math.Max(0, WidthOf(line, 0, settings.Tabstop) - width), continuationWidth);
     }
 
     /// <summary><c>ansiLineWidth</c>: the columns a line takes from <paramref name="column"/> on, without its escape sequences and line feed.</summary>
-    private int WidthOf(string line, int column)
+    private static int WidthOf(string line, int column, int tabstop)
     {
         string text = FzfPreviewEscapes.Strip(line.EndsWith('\n') ? line[..^1] : line);
-        return FzfPreviewTabs.Expand(text, column, settings.Tabstop).EndColumn - column;
+        return FzfPreviewTabs.Expand(text, column, tabstop).EndColumn - column;
     }
 }

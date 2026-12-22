@@ -24,7 +24,7 @@ internal sealed class PreviewPainting
         Settings = FzfPreviewSettings.From(options, _ => null);
         Styles = FzfStyles.From(options, _ => null, TerminalColourDepth.Extended256);
         Frame = new ScreenFrame(screen);
-        Scrolling = new FzfPreviewScrolling(Layout.ActivePreview, Settings, Section.Content.Width, Section.Content.Height);
+        Scrolling = new FzfPreviewScrolling(Layout.ActivePreview, Section.Content.Height);
     }
 
     public ScreenFrame Frame { get; }
@@ -45,7 +45,7 @@ internal sealed class PreviewPainting
     public bool Paint(FzfPreviewView view) => new FzfPreviewPainter(Settings, Styles).Paint(Frame, Section, Layout.ActivePreview, view);
 
     public int OffsetOf(string[] lines) => Layout.ActivePreview.Follow
-        ? Scrolling.Following(lines, 0)
+        ? Scrolling.Following(lines, 0, Settings, Section.Content.Width)
         : Scrolling.Constrained(Scrolling.Initial(expression => expression.Replace("{2}", "'3'", StringComparison.Ordinal)), lines.Length);
 
     /// <summary>The text of the preview's rows, its border included.</summary>

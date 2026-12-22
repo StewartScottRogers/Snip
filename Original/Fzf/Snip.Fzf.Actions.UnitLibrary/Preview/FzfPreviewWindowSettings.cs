@@ -8,7 +8,7 @@ namespace Snip.Fzf.Actions.Preview;
 /// <param name="Command">The <c>--preview</c> command template, empty without one.</param>
 /// <param name="Layout">The preview window's layout, from <see cref="FzfPreviewWindowSpec.From"/>.</param>
 /// <param name="DefaultBorder">The border <c>change-preview-window(default)</c> gives, from <see cref="FzfPreviewWindowSpec.DefaultBorderFrom"/>.</param>
-public sealed record FzfPreviewSettings(string Command, FzfPreviewWindowSpec Layout, FzfBorderStyle DefaultBorder)
+public sealed record FzfPreviewWindowSettings(string Command, FzfPreviewWindowSpec Layout, FzfBorderStyle DefaultBorder)
 {
     /// <summary>
     /// Whether fzf has a previewer (its <c>mayTriggerPreview</c>), which the separator of a <c>next</c> preview depends

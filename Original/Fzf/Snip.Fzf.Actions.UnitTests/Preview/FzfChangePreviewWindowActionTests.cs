@@ -166,6 +166,20 @@ public sealed class FzfChangePreviewWindowActionTests
         Assert.AreEqual(FzfPreviewWindowSpec.Default(FzfBorderStyles.UnixDefault), harness.Preview.ActiveLayout);
     }
 
+    /// <summary>fzf 0.76.0 showed <c>40/100</c>, <c>2000000001/100</c> and <c>2147483648/100</c> for these (<c>seq 100</c>, tmux, 2026-12-21).</summary>
+    [TestMethod]
+    [DataRow("cycle,+2147483640", 39)]
+    [DataRow("~2000000000,+5", 2000000000)]
+    [DataRow("~2147483647,+5", 2147483647)]
+    public async Task ExecuteAsync_ScrollNearTheLargestInt_StartsWhereFzfDoes(string layout, int expected)
+    {
+        PreviewHarness harness = PreviewHarness.Showing(100);
+
+        await harness.RunAsync("change-preview-window(" + layout + ")");
+
+        Assert.AreEqual(expected, harness.Preview.Text.Offset);
+    }
+
     [TestMethod]
     public async Task ExecuteAsync_SeparatorComesOrGoes_LaysOutAgain()
     {

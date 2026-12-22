@@ -26,7 +26,7 @@ internal sealed class PreviewHarness
         FzfOptions options = parsed.Options!;
         FzfKeymap keymap = KeymapFixture.Build(arguments);
         string command = arguments.Where(argument => argument.StartsWith("--preview=", StringComparison.Ordinal)).Select(argument => argument["--preview=".Length..]).LastOrDefault(string.Empty);
-        FzfPreviewSettings settings = new(
+        FzfPreviewWindowSettings settings = new(
             command,
             FzfPreviewWindowSpec.From(options, FzfBorderStyles.UnixDefault),
             FzfPreviewWindowSpec.DefaultBorderFrom(options, FzfBorderStyles.UnixDefault));

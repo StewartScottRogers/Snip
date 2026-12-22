@@ -123,7 +123,7 @@ public sealed class FzfPreviewPainter(FzfPreviewSettings settings, FzfStyles sty
     private void PaintScrollbar(ScreenFrame frame, FzfSection section, FzfPreviewWindowSpec spec, FzfPreviewView view)
     {
         int headerLines = FzfPreviewScrolling.HeaderLinesOf(spec);
-        int rows = section.Content.Height - headerLines;
+        int rows = Math.Max(0, section.Content.Height - headerLines);
         int lines = view.Lines.Count - (HasHeader(headerLines, view, section.Content.Height) ? headerLines : 0);
         (int length, int start) = ScrollbarOf(lines, rows, Math.Min(lines - rows, view.Offset - headerLines));
         int column = section.Window.Left + section.Window.Width - (section.Border.HasRight() ? FzfBorderEdges.SideColumns : 1);
@@ -147,7 +147,7 @@ public sealed class FzfPreviewPainter(FzfPreviewSettings settings, FzfStyles sty
         int width = content.Width - spinner.Length;
         if (width > 0)
         {
-            string position = FormattableString.Invariant($"{view.Offset + 1}/{view.Lines.Count}");
+            string position = FormattableString.Invariant($"{view.Offset + 1L}/{view.Lines.Count}");
             string shown = position[..Math.Min(position.Length, width)];
             PaintAtTopRight(frame, content, shown);
             FrameText.Print(frame, content.Top, content.Left + width - shown.Length, spinner, styles.PreviewSpinner);

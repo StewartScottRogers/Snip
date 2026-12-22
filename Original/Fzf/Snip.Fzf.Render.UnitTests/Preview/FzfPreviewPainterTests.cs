@@ -108,6 +108,7 @@ public sealed class FzfPreviewPainterTests
     [DataRow("+9/2", "six         6/12 ", "seven            ", "eight           │")]
     [DataRow("~2", "plain one   3/12 ", "the quick brown  ", "three           │")]
     [DataRow("~9", "plain one  10/12 ", "the quick brown  ", "three            ")]
+    [DataRow("~2147483647", "pla2147483648/12 ", "the quick brown  ", "three            ")]
     [DataRow("follow", "seven       7/12 ", "eight            ", "nine             ")]
     [DataRow("follow,wrap", "seven       7/12 ", "eight            ", "nine             ")]
     [DataRow("noinfo", "plain one       │", "the quick brown │", "three           │")]

@@ -246,7 +246,7 @@ public sealed class FzfPreviewWindowTests
         FakeCommandFinder finder = new();
         FakePreviewScreen screen = new();
         FzfPlaceholderExpander expander = new(new(FzfShell.Choose(FzfPlatform.Unix, null, string.Empty), FzfPlaceholderDelimiter.Awk, false, "\n"), finder);
-        FzfPreviewSettings settings = new(string.Empty, FzfPreviewWindowSpec.Default(FzfBorderStyle.Rounded), FzfBorderStyle.Rounded);
+        FzfPreviewWindowSettings settings = new(string.Empty, FzfPreviewWindowSpec.Default(FzfBorderStyle.Rounded), FzfBorderStyle.Rounded);
         FzfPreviewWindow preview = new(settings, screen, screen, expander, finder);
 
         Assert.ThrowsExactly<ArgumentNullException>(() => new FzfPreviewWindow(null!, screen, screen, expander, finder));

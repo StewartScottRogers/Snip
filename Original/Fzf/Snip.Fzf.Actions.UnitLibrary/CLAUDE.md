@@ -98,7 +98,8 @@ tokenizer (for the clicked word). Never another upstream (ADR-0004).
 - `become`: exit code is the child's (126 and 127 from the shell); a shell that does not exist gives 127 and
   `fzf (become): exec: "SHELL": executable file not found in $PATH`. The query goes to `--history` first; `{f}` files stay.
 - The finder makes one `FzfPreviewWindow` and provides it as itself, `IFzfPreviewWindowSwitch` and
-  `IFzfMousePreview`. It holds fzf's rules for hiding, forcing, wrapping, thresholds and scrolling, and works out `+SCROLL/DENOM`.
+  `IFzfMousePreview`. It holds fzf's rules for hiding, forcing, wrapping and thresholds; `FzfPreviewScrolling` of
+  Snip.Fzf.Render works out the offsets, `+SCROLL/DENOM` included.
 - fzf 0.76.0 has no `toggle-preview-follow` or `toggle-preview-cycle` (`unknown action`, exit 2).
 - Kept different: scrolling with `cycle` when every line is a `~N` header line makes fzf panic (integer divide by
   zero, exit 2); here the text stays put.

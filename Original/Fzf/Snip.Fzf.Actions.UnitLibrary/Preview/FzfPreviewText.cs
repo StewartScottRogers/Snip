@@ -1,4 +1,4 @@
-using Snip.Fzf.Options.Typed.PreviewWindow;
+using Snip.Fzf.Render.Preview;
 
 namespace Snip.Fzf.Actions.Preview;
 
@@ -29,37 +29,26 @@ public sealed class FzfPreviewText
     public void ResetFollowing(bool follow) => Following = follow ? FzfPreviewFollowing.On : FzfPreviewFollowing.Off;
 
     /// <summary>
-    /// fzf's <c>scrollPreviewTo</c>: moves <see cref="Offset"/> towards <paramref name="target"/>, no higher than the
-    /// header lines and no lower than the last line; with <c>cycle</c>, past one end comes back at the other. Following
-    /// pauses away from the end and resumes at it.
+    /// fzf's <c>scrollPreviewTo</c>: moves <see cref="Offset"/> to where <see cref="FzfPreviewScrolling.ScrolledTo"/> puts
+    /// <paramref name="target"/>. Following pauses away from the end and resumes at it.
     /// </summary>
     /// <param name="target">The offset wanted.</param>
-    /// <param name="layout">The layout in effect.</param>
-    /// <param name="height">The window's text lines.</param>
+    /// <param name="scrolling">Works out the offsets for the layout in effect and the window's height.</param>
     /// <returns>Whether the offset changed.</returns>
-    internal bool ScrollTo(long target, FzfPreviewWindowSpec layout, int height)
+    internal bool ScrollTo(long target, FzfPreviewScrolling scrolling)
     {
         if (!IsScrollable)
         {
             return false;
         }
 
-        int headerLines = (int)Math.Min(layout.HeaderLines, int.MaxValue);
-        int bodyLines = LineCount - headerLines;
-
-        // With no line below the header lines fzf 0.76.0 panics here (integer divide by zero, measured); this stays put.
-        if (layout.Cycle && bodyLines > 0)
-        {
-            target = ((target - headerLines + bodyLines) % bodyLines) + headerLines;
-        }
-
-        int offset = (int)Math.Max(Math.Min(target, LineCount - 1), headerLines);
+        int offset = scrolling.ScrolledTo(target, LineCount);
         if (offset == Offset)
         {
             return false;
         }
 
-        DragTo(offset, offset >= LineCount - (height - headerLines));
+        DragTo(offset, scrolling.ShowsEnd(offset, LineCount));
         return true;
     }
 

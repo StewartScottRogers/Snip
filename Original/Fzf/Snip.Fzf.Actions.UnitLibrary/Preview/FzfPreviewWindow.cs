@@ -3,6 +3,7 @@ using Snip.Fzf.Actions.Selection;
 using Snip.Fzf.Options.Typed.PreviewWindow;
 using Snip.Fzf.Options.Typed.Sizes;
 using Snip.Fzf.Process.Templates;
+using Snip.Fzf.Render.Preview;
 
 namespace Snip.Fzf.Actions.Preview;
 
@@ -14,7 +15,7 @@ namespace Snip.Fzf.Actions.Preview;
 /// </summary>
 public sealed class FzfPreviewWindow : IFzfPreviewWindowSwitch, IFzfMousePreview
 {
-    private readonly FzfPreviewSettings settings;
+    private readonly FzfPreviewWindowSettings settings;
     private readonly IFzfPreviewScreen screen;
     private readonly IFzfPreviewCommands commands;
     private readonly FzfPlaceholderExpander expander;
@@ -30,7 +31,7 @@ public sealed class FzfPreviewWindow : IFzfPreviewWindowSwitch, IFzfMousePreview
     /// <param name="commands">Runs the preview commands.</param>
     /// <param name="expander">Replaces the placeholders of the commands and of the scroll start.</param>
     /// <param name="state">What the placeholders read.</param>
-    public FzfPreviewWindow(FzfPreviewSettings settings, IFzfPreviewScreen screen, IFzfPreviewCommands commands, FzfPlaceholderExpander expander, IFzfPlaceholderState state)
+    public FzfPreviewWindow(FzfPreviewWindowSettings settings, IFzfPreviewScreen screen, IFzfPreviewCommands commands, FzfPlaceholderExpander expander, IFzfPlaceholderState state)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(screen);
@@ -160,7 +161,7 @@ public sealed class FzfPreviewWindow : IFzfPreviewWindowSwitch, IFzfMousePreview
     /// <param name="offset">The line to show first, from 0, which may be out of range.</param>
     public void ScrollTo(long offset)
     {
-        if (Height is int height && Text.ScrollTo(offset, ActiveLayout, height))
+        if (Height is int height && Text.ScrollTo(offset, new FzfPreviewScrolling(ActiveLayout, height)))
         {
             screen.RedrawPreview();
         }
@@ -314,7 +315,13 @@ public sealed class FzfPreviewWindow : IFzfPreviewWindowSwitch, IFzfMousePreview
         }
     }
 
-    private int ScrollStart() => Height is int height ? FzfPreviewScrollStart.Evaluate(active.Spec, height, expander, state) : 0;
+    private int ScrollStart() => Height is int height ? new FzfPreviewScrolling(ActiveLayout, height).Initial(ExpandPlaceholders) : 0;
+
+    private string ExpandPlaceholders(string template)
+    {
+        using FzfExpandedCommand expanded = expander.Expand(template, false, state);
+        return expanded.Command;
+    }
 
     // fzf's resizeWindows for the preview. Forcing shows the layout the threshold chooses even if hidden, and from then
     // on it is no longer hidden.

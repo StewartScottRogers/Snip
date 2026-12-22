@@ -5,7 +5,7 @@ namespace Snip.Fzf.Actions.Preview;
 /// for <c>+40-3/3</c> and line 37 under the header for <c>~3,+{2}+40/2</c>.
 /// </summary>
 [TestClass]
-public sealed class FzfPreviewScrollStartTests
+public sealed class FzfPreviewWindowScrollStartTests
 {
     [TestMethod]
     [DataRow("right", 0)]
