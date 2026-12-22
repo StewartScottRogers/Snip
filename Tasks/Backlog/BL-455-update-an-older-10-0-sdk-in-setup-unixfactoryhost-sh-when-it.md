@@ -1,5 +1,5 @@
 ---
-id: BL-451
+id: BL-455
 title: Update an older 10.0 SDK in Setup-UnixFactoryHost.sh when it does not satisfy global.json
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-451 — Update an older 10.0 SDK in Setup-UnixFactoryHost.sh when it does not satisfy global.json
+# BL-455 — Update an older 10.0 SDK in Setup-UnixFactoryHost.sh when it does not satisfy global.json
 
 ## Goal
 

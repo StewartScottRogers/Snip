@@ -30,7 +30,7 @@ Found by BL-384 and BL-445: a restore with SDK 10.0.401 in WSL fails with NU1903
 
 - `dotnet restore --force` with SDK 10.0.405: no NU1903. `dotnet build -warnaserror`: 0 warnings.
 - No other document states 10.0.401 as current; ADR-0122 records what was measured on 2026-12-17 and stays. `ci.yml` reads `global.json`, so it needs no change.
-- BL-451 filed: `Setup-UnixFactoryHost.sh` accepts any 10.0 SDK, one older than the pin included.
+- BL-455 filed: `Setup-UnixFactoryHost.sh` accepts any 10.0 SDK, one older than the pin included.
 
 ## Log
 
