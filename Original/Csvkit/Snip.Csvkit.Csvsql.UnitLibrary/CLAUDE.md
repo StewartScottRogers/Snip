@@ -1,8 +1,8 @@
 # Snip.Csvkit.Csvsql.UnitLibrary
 
-csvkit 2.2.0's csvsql: its arguments, `main`'s checks and, with no connection (no `--db` and no `--query`),
-one `CREATE TABLE` per input file in `--dialect` (ADR-0153). Part of the csvkit port behind `snip csv`. The
-entry point is `CsvsqlTool.Run(arguments, standardInput, standardOutput, standardError)`, returning the exit code.
+csvkit 2.2.0's csvsql: its arguments and `main`'s checks; with no connection (no `--db` and no `--query`), one `CREATE TABLE`
+per input file in `--dialect`; with one, the tables loaded into a sqlite database and SQL run on it (ADR-0153). Part of the
+csvkit port behind `snip csv`, which reaches it only once BL-335 wires it in. The entry point is `CsvsqlTool.Run(arguments, standardInput, standardOutput, standardError)`, returning the exit code.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -28,12 +28,23 @@ csvkit's own `tests/test_utilities/test_csvsql.py`.
 - `CsvsqlTool`: argparse (exit 2), the BOM, the terminal check, the checks (exit 2), the opens, then either the
   connection runner or the statements. A table with no rows prints nothing (`if table:`). Table names come from
   `Snip.Csvkit.Agatesql`'s `CsvsqlTableNames`, the text from its `AgateSqlCreateStatement`.
-- `IConnectionRunner` and `CsvsqlConnectionRun`: the connection branch's seam. `Execution/` is BL-332's
-  folder; until it lands, `CsvsqlConnectionRunners.Default` is `NotYetPortedConnectionRunner`, which writes
-  `snip csv csvsql: --db, --query and --insert are not yet ported from csvkit.` and exits 2.
+- `IConnectionRunner` and `CsvsqlConnectionRun`: the connection branch's seam. `Execution/` holds it:
+  `DatabaseConnectionRunner` (lines 146-267: connect, load each table between `--before-insert` and `--after-insert`, query,
+  commit) and `CsvsqlQueries` (`--query`: SQL or a file's name, all but the last result dropped). The connection, its errors and
+  the CSV of a result are `Snip.Csvkit.Sqlite`'s `Connections/` (ADR-0179, ADR-0181), shared with sql2csv.
+
+## What a failed run leaves in the database
+
+**There is one commit, after the last query. Never add another.** A failed run undoes every row it inserted, changed or
+deleted. As in csvkit, a CREATE or DROP that ran before the first INSERT was committed by itself (ADR-0171) and stays: the
+first input's table is there, empty, and with `--overwrite` its old rows are gone. `DatabaseConnectionRunnerTests` pins each case.
 
 ## Known gaps
 
+- An error part-way through a query prints none of its rows, and one in a later row of an earlier query is reported (BL-500).
+- A file that is no database is reported as `OperationalError`, not `DatabaseError` (BL-499), with no `[SQL: ...]` line, before
+  any CSV file is read; csvkit finds it at the first statement.
+- A database with a view, trigger or `sqlite_stat` table can be queried but not changed (BL-473).
 - `--dialect` accepts all five of csvkit's choices, but `Snip.Csvkit.Agatesql` registers only `sqlite` (and
   the default) until BL-328 and BL-329 land; another dialect ends in `NoSuchModuleError` (exit 1).
 - csvkit's Windows glob expansion of arguments (`_expand_args`) is BL-224's.

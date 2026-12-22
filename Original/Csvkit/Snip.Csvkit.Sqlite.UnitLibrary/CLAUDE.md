@@ -1,7 +1,7 @@
 # Snip.Csvkit.Sqlite.UnitLibrary
 
 SQLite 3 database files for `snip csv sql2csv --db` and `snip csv csvsql --db` (ADR-0153 decision 2). Part of the csvkit
-port; serves csvkit only (ADR-0004). It opens the database a SQLAlchemy URL names and saves what changed. sql2csv calls it.
+port; serves csvkit only (ADR-0004). It opens the database a SQLAlchemy URL names and saves what changed. sql2csv and csvsql call it.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 

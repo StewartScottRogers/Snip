@@ -11,7 +11,7 @@ namespace Snip.Csvkit.Csvsql;
 /// <param name="LineNumbers">Whether <c>-l</c> asks the CSV writer for line numbers (<c>self.writer_kwargs</c>).</param>
 /// <param name="StandardOutput">Standard output.</param>
 /// <param name="StandardError">Standard error.</param>
-/// <param name="Environment">The tool's surroundings (the file system <c>--query</c> file names and database files are read from).</param>
+/// <param name="Environment">The tool's surroundings (the file system <c>--query</c> file names are read from).</param>
 public sealed record CsvsqlConnectionRun(
     CsvsqlOptions Options,
     IReadOnlyList<CsvsqlInput> Inputs,
