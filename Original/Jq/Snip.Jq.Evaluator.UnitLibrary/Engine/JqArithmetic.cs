@@ -1,3 +1,4 @@
+using System.Text;
 using Snip.Jq.Json.Values;
 
 namespace Snip.Jq.Evaluator.Engine;
@@ -64,10 +65,29 @@ internal static class JqArithmetic
     /// <summary>Takes the remainder of numbers truncated to integers, by the divisor's magnitude.</summary>
     public static JqValue Modulo(JqValue left, JqValue right) => Apply(Remainders, left, right, "divided (remainder)");
 
-    /// <summary>Negates a number.</summary>
+    /// <summary>
+    /// Negates a number. One that still has its literal keeps the literal's digits (<c>-1.10</c>), and a zero literal
+    /// negates to an unsigned zero (<c>-0</c> is <c>0</c>); a computed zero negates to <c>-0</c>.
+    /// </summary>
     public static JqValue Negate(JqValue value) => value is JqNumber number
-        ? new JqNumber(-number.Value)
+        ? NegateNumber(number)
         : throw new JqError($"{JqValueText.Describe(value)} cannot be negated");
+
+    private static JqNumber NegateNumber(JqNumber number)
+    {
+        if (number.Literal is null)
+        {
+            return new JqNumber(-number.Value);
+        }
+
+        string magnitude = number.Literal.TrimStart('-');
+        bool losesSign = number.Literal.StartsWith('-') || IsZeroLiteral(magnitude);
+        JqNumber.TryParseLiteral(Encoding.ASCII.GetBytes(losesSign ? magnitude : "-" + magnitude), out JqNumber? negated);
+        return negated!;
+    }
+
+    // Read from the digits, because a literal such as 1E-1000 is not zero although its double is.
+    private static bool IsZeroLiteral(string magnitude) => magnitude.Split('E')[0].All(character => character is '0' or '.');
 
     private static JqValue Apply(Dictionary<(JqValueKind, JqValueKind), Func<JqValue, JqValue, JqValue>> operations, JqValue left, JqValue right, string verb)
     {

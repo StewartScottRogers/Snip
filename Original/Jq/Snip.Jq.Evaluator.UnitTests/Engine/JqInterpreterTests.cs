@@ -229,4 +229,18 @@ public sealed class JqInterpreterTests
     {
         Assert.AreEqual(expected, JqProgramRunner.Run(program));
     }
+
+    [TestMethod]
+    [DataRow("-1.10", "null", "-1.10")]
+    [DataRow("-100000000000000000001", "null", "-100000000000000000001")]
+    [DataRow("-0, -0.00, -0e5, -(-0)", "null", "0\n0.00\n0E+5\n0")]
+    [DataRow("-1e1000, -1E-7, -1e-1000", "null", "-1E+1000\n-1E-7\n-1E-1000")]
+    [DataRow("-(-1.10)", "null", "1.10")]
+    [DataRow("map(-.)", "[1.0,-1.10,0,-0,-0.00,-1e1000]", "[-1.0,1.10,0,0,0.00,1E+1000]")]
+    [DataRow("(-1.10 | . + 0), [-1.10] == [-1.1]", "null", "-1.1\ntrue")]
+    [DataRow("0 * -1, -(0 * 1), -(1 + 0), (0 * -1 | -.)", "null", "-0\n-0\n-1\n0")]
+    public void NegationKeepsALiteralsDigitsAndGivesALiteralZeroNoSign(string program, string input, string expected)
+    {
+        Assert.AreEqual(expected, JqProgramRunner.Run(program, input));
+    }
 }
