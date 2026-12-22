@@ -35,3 +35,4 @@ BCL survey: System.Text, System.Collections.Generic cover it; no SQL package exi
 ## Log
 
 - 2026-12-18: Created (BL-158).
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 06479760 43bd1ec0 ac92db1b f8e0fa2e.
