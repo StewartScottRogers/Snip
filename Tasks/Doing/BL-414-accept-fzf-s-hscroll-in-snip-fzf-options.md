@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: []
-touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfOptionTable.cs, Original/Fzf/Snip.Fzf.Options.UnitTests]
+touches: [Original/Fzf/Snip.Fzf.Options.UnitLibrary/FzfOptionTable.cs, Original/Fzf/Snip.Fzf.Options.UnitTests/FzfHorizontalScrollTests.cs]
 requirement: none
 created: 2026-12-18
 completed:
@@ -27,6 +27,9 @@ fzf 0.76.0 `src/options.go` has `case "--hscroll": opts.Hscroll = true` beside `
 
 ## Notes
 
+- 2026-12-21: narrowed `touches` from all of Snip.Fzf.Options.UnitTests to the one new test file.
+
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 62b05cfc 004654ed.
