@@ -35,3 +35,4 @@ Found by BL-385: about 1 in 200 runs of `snip fuzzy < file` on a loaded Linux ma
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 8c7ad638 c5c7a1b2 80cb57f3 00061763.
