@@ -40,6 +40,17 @@ public sealed class DescriptorStreamTests
     }
 
     [TestMethod]
+    public void Write_ReaderHasGone_SaysSo()
+    {
+        using DescriptorStream stream = new(new ClosedPipe(), FileAccess.Write);
+        using StreamWriter writer = new(stream) { AutoFlush = true };
+
+        OutputPipeClosedException failure = Assert.ThrowsExactly<OutputPipeClosedException>(() => writer.Write("a"));
+
+        Assert.AreEqual("Broken pipe", failure.Message);
+    }
+
+    [TestMethod]
     public void Read_NothingThereAtFirst_AsksAgain()
     {
         FakeDescriptor descriptor = new(null, null, 2);
@@ -96,6 +107,13 @@ public sealed class DescriptorStreamTests
         {
             Assert.ThrowsExactly<NotSupportedException>(() => stream.Read(new byte[1], 0, 1));
         }
+    }
+
+    private sealed class ClosedPipe : IStandardDescriptor
+    {
+        public int? Read(Span<byte> buffer) => throw new NotSupportedException();
+
+        public int Write(ReadOnlySpan<byte> bytes) => throw new OutputPipeClosedException("Broken pipe");
     }
 
     /// <summary>Takes, or gives, as many bytes at each call as it is told; null says to ask again.</summary>

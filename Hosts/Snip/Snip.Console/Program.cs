@@ -22,7 +22,14 @@ public static class Program
         TextWriter output = Utf8WriterWhenRedirected(System.Console.IsOutputRedirected, ProcessStandardStreams.OpenOutput, System.Console.Out);
         TextWriter error = Utf8WriterWhenRedirected(System.Console.IsErrorRedirected, ProcessStandardStreams.OpenError, System.Console.Error);
         SnipInvocation invocation = new(args, input, output, error, CancellationToken.None);
-        return SnipCli.Run(CommandCatalogue.All, invocation);
+        try
+        {
+            return SnipCli.Run(CommandCatalogue.All, invocation);
+        }
+        catch (Exception failure) when (ClosedOutputPipe.IsCauseOf(failure))
+        {
+            return ClosedOutputPipe.End(args.FirstOrDefault(), OperatingSystem.IsWindows(), error);
+        }
     }
 
     /// <summary>

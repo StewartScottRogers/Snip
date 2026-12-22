@@ -8,8 +8,11 @@ namespace Snip.StandardStreams;
 /// at a position of its own, so what the shell's next command writes to the same file would overwrite it.
 /// </summary>
 /// <param name="descriptor">The descriptor.</param>
+/// <param name="saysReaderHasGone">
+/// Whether writing to a pipe whose reader has gone fails with an <see cref="OutputPipeClosedException"/>; otherwise the bytes are dropped.
+/// </param>
 [ExcludeFromCodeCoverage(Justification = "Reads and writes the real standard streams; DescriptorStreamTests use a fake.")]
-internal sealed class UnixStandardDescriptor(int descriptor) : IStandardDescriptor
+internal sealed class UnixStandardDescriptor(int descriptor, bool saysReaderHasGone) : IStandardDescriptor
 {
     private const int InterruptedSystemCall = 4;
     private const int BrokenPipe = 32;
@@ -18,13 +21,13 @@ internal sealed class UnixStandardDescriptor(int descriptor) : IStandardDescript
     private const int LongestWaitInMilliseconds = 50;
 
     /// <summary>Standard input.</summary>
-    public static readonly UnixStandardDescriptor Input = new(0);
+    public static readonly UnixStandardDescriptor Input = new(0, saysReaderHasGone: false);
 
     /// <summary>Standard output.</summary>
-    public static readonly UnixStandardDescriptor Output = new(1);
+    public static readonly UnixStandardDescriptor Output = new(1, saysReaderHasGone: true);
 
     /// <summary>Standard error.</summary>
-    public static readonly UnixStandardDescriptor Error = new(2);
+    public static readonly UnixStandardDescriptor Error = new(2, saysReaderHasGone: false);
 
     private static int WouldBlock => OperatingSystem.IsLinux() ? 11 : 35;
 
@@ -54,7 +57,7 @@ internal sealed class UnixStandardDescriptor(int descriptor) : IStandardDescript
         int error = Marshal.GetLastPInvokeError();
         if (error == BrokenPipe)
         {
-            return bytes.Length; // Its reader has gone; as .NET's console streams, the rest is dropped.
+            return saysReaderHasGone ? throw new OutputPipeClosedException(Marshal.GetPInvokeErrorMessage(error)) : bytes.Length;
         }
 
         WaitOrThrow(error, WriteReady);

@@ -20,10 +20,20 @@ public static class ProcessStandardStreams
     public static Stream OpenInput() =>
         OperatingSystem.IsWindows() ? Console.OpenStandardInput() : new DescriptorStream(UnixStandardDescriptor.Input, FileAccess.Read);
 
-    /// <summary>Opens standard output.</summary>
+    /// <summary>
+    /// Opens standard output. A write to a pipe whose reader has gone fails with an <see cref="OutputPipeClosedException"/>, which the
+    /// stream of <see cref="Console"/> hides (ADR-0184). Standard error drops what it cannot deliver.
+    /// </summary>
     /// <returns>The stream, unbuffered; disposing it leaves standard output open.</returns>
-    public static Stream OpenOutput() =>
-        OperatingSystem.IsWindows() ? Console.OpenStandardOutput() : new DescriptorStream(UnixStandardDescriptor.Output, FileAccess.Write);
+    public static Stream OpenOutput()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return new DescriptorStream(UnixStandardDescriptor.Output, FileAccess.Write);
+        }
+
+        return WindowsOutputPipe.Find() is WindowsOutputPipe pipe ? new DescriptorStream(pipe, FileAccess.Write) : Console.OpenStandardOutput();
+    }
 
     /// <summary>Opens standard error.</summary>
     /// <returns>The stream, unbuffered; disposing it leaves standard error open.</returns>
