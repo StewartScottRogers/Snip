@@ -1,5 +1,5 @@
 ---
-id: BL-491
+id: BL-494
 title: Commit each statement for isolation_level AUTOCOMMIT in csvkit's database connections
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-491 — Commit each statement for isolation_level AUTOCOMMIT in csvkit's database connections
+# BL-494 — Commit each statement for isolation_level AUTOCOMMIT in csvkit's database connections
 
 ## Goal
 

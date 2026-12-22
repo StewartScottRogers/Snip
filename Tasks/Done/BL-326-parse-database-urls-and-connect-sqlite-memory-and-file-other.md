@@ -37,7 +37,7 @@ BCL survey: System.Text, System.Collections.Generic cover it; no SQL package exi
 - `touches` widened by the project file (a reference to Snip.Csvkit.Arguments, for `PythonException` and `repr`), its CLAUDE.md and ADR-0179; no task in Doing touches them.
 - `DatabaseConnection` is the one public type. A change is found by comparing contents (`SessionContents`), not by watching statements.
 - `--engine-option` takes two words, a name and a value, not `key=value`.
-- Refused for now: AUTOCOMMIT (BL-491), `uri=true` and `connect_args` (BL-492).
+- Refused for now: AUTOCOMMIT (BL-494), `uri=true` and `connect_args` (BL-495).
 
 ## Log
 

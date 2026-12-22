@@ -25,7 +25,7 @@ a query fail. The session does not say whether it changed anything.
   as not installed: csvkit's `ImportError`. The URL's password is in no message; a URL is shown with `***` as SQLAlchemy
   shows it.
 - **What Snip lacks is refused, not ignored**, with `NotImplementedError`: `uri=true`, `detect_types`, AUTOCOMMIT, and engine
-  options that would change output or storage (BL-491, BL-492). Options that only tune SQLAlchemy are accepted.
+  options that would change output or storage (BL-494, BL-495). Options that only tune SQLAlchemy are accepted.
 
 ## Consequences
 

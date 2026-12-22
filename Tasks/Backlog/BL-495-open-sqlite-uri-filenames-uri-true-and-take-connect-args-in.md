@@ -1,5 +1,5 @@
 ---
-id: BL-492
+id: BL-495
 title: Open SQLite URI filenames (uri=true) and take connect_args in csvkit's database connections
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-492 — Open SQLite URI filenames (uri=true) and take connect_args in csvkit's database connections
+# BL-495 — Open SQLite URI filenames (uri=true) and take connect_args in csvkit's database connections
 
 ## Goal
 
