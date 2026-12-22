@@ -40,3 +40,4 @@ Suggested shape, additive so that no command changes before BL-492 uses it:
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Claimed for a subagent Criteria at claim: fef9464f 59215015 0d64fc78 e0fb1658 a79ccc03 c2029fb6.
