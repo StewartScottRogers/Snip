@@ -42,3 +42,4 @@ From BL-381: `FzfFinderChildEnvironment` already reads `Nth`, `WithNth` and `Pre
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 6ef47cf9 eff187fd e7a5abca 62a432c8.
