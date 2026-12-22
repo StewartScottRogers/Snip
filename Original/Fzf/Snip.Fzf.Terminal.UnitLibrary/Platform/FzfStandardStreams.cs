@@ -1,22 +1,18 @@
-using System.Diagnostics.CodeAnalysis;
-using Snip.Fzf.Terminal.Platform.Unix;
+using Snip.StandardStreams;
 
 namespace Snip.Fzf.Terminal.Platform;
 
 /// <summary>
-/// The process's standard output and error for whatever runs beside the finder. Off Windows, the first write to a stream of
-/// <see cref="Console"/>, even an empty one or one to a file, makes .NET set the terminal up for itself and send it the terminfo
-/// string <c>keypad_xmit</c> (<c>ESC[?1h ESC=</c>), which fzf never writes and which changes what the cursor keys send to a shell
-/// afterwards. These streams write to the descriptors themselves.
+/// The process's standard output and error for whatever runs beside the finder: <see cref="ProcessStandardStreams"/>, which off
+/// Windows does not make .NET send the terminal <c>ESC[?1h ESC=</c>, as a stream of <see cref="Console"/> does (ADR-0180).
 /// </summary>
-[ExcludeFromCodeCoverage(Justification = "Only chooses the real standard streams by platform; DescriptorStreamTests cover the stream.")]
 public static class FzfStandardStreams
 {
     /// <summary>Opens standard output.</summary>
     /// <returns>The stream, unbuffered; disposing it leaves standard output open.</returns>
-    public static Stream OpenOutput() => OperatingSystem.IsWindows() ? Console.OpenStandardOutput() : new DescriptorStream(StandardDescriptor.Output);
+    public static Stream OpenOutput() => ProcessStandardStreams.OpenOutput();
 
     /// <summary>Opens standard error.</summary>
     /// <returns>The stream, unbuffered; disposing it leaves standard error open.</returns>
-    public static Stream OpenError() => OperatingSystem.IsWindows() ? Console.OpenStandardError() : new DescriptorStream(StandardDescriptor.Error);
+    public static Stream OpenError() => ProcessStandardStreams.OpenError();
 }

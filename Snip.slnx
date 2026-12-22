@@ -301,6 +301,10 @@
     <Project Path="Shared/RustRegex/Snip.RustRegex.UnitLibrary/Snip.RustRegex.UnitLibrary.csproj" />
     <Project Path="Shared/RustRegex/Snip.RustRegex.UnitTests/Snip.RustRegex.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Shared/StandardStreams/">
+    <Project Path="Shared/StandardStreams/Snip.StandardStreams.UnitLibrary/Snip.StandardStreams.UnitLibrary.csproj" />
+    <Project Path="Shared/StandardStreams/Snip.StandardStreams.UnitTests/Snip.StandardStreams.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Shared/Walk/">
     <Project Path="Shared/Walk/Snip.Walk.IntegrationTests/Snip.Walk.IntegrationTests.csproj" />
     <Project Path="Shared/Walk/Snip.Walk.UnitLibrary/Snip.Walk.UnitLibrary.csproj" />

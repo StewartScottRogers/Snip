@@ -4,4 +4,8 @@
     <InternalsVisibleTo Include="Snip.Fzf.Terminal.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\StandardStreams\Snip.StandardStreams.UnitLibrary\Snip.StandardStreams.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>

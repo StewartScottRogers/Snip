@@ -24,4 +24,4 @@ Escape. `stty`, the signal registrations and opening a `Console` stream do not.
 
 Measured in WSL on a pseudo-terminal: with candidates from a pipe and from a command, standard output the terminal and a
 file, ended by Enter, Escape, and Enter after an `execute`, no `ESC[?1h` or `ESC=` is written and `stty -a` is as before.
-macOS was not run. `Snip.Console` still uses `Console` for every command, so `snip` itself writes the bytes until BL-498.
+macOS was not run. The streams moved to the shared `Snip.StandardStreams`, which every `snip` command uses (ADR-0183).
