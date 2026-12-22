@@ -31,3 +31,4 @@ Found by BL-224, and not caused by it: on Windows `snip csv csvcut q*.csv` with 
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 166b314e 2f18ac72 a7d6ebd3.
