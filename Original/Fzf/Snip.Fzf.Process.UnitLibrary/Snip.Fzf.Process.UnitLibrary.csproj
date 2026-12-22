@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Snip.Fzf.Process.UnitTests" />
+    <InternalsVisibleTo Include="Snip.Fzf.Actions.UnitLibrary" />
   </ItemGroup>
 
 </Project>
