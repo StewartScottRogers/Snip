@@ -34,10 +34,12 @@ internal static class JqAiHelp
         Exit codes:
         - 0: success; with `-e`, the last output was neither `false` nor `null`.
         - 1: with `-e`, the last output was `false` or `null`.
-        - 2: a usage error, or an input file, `-f` file or argument file could not be opened.
+        - 2: a usage error, or an input file, `-f` file or argument file could not be opened;
+          on Windows also when the program reading the output (as `head -1`) went before the end.
         - 3: the program does not compile (`jq: error: ...`, `jq: 1 compile error`).
         - 4: with `-e`, there was no output.
         - 5: a runtime error (`jq: error (at <stdin>:0): ...`), an input parse error, or `halt_error`.
         - n: `halt_error(n)`.
+        - 141: on Linux and macOS, the program reading the output went before the end.
         """;
 }

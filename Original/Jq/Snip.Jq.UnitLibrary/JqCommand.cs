@@ -1,6 +1,7 @@
 using System.Text;
 using Snip.Command.Abstractions;
 using Snip.Jq.Options;
+using Snip.StandardStreams;
 
 namespace Snip.Jq;
 
@@ -11,6 +12,10 @@ namespace Snip.Jq;
 public sealed class JqCommand : ISnipCommand
 {
     private const int UsageError = 2;
+    private const int OutputError = 2;
+
+    /// <summary>What a shell reports for a program that SIGPIPE ended: 128 and the signal's number.</summary>
+    private const int EndedByClosedPipe = 141;
 
     private readonly JqSystem system;
 
@@ -86,6 +91,25 @@ public sealed class JqCommand : ISnipCommand
             return NotYetPorted(streams, "--debug-dump-disasm and --debug-trace");
         }
 
-        return JqDeepStackRunner.Run(() => new JqRun(system, commandLine, input, streams).Run());
+        try
+        {
+            return JqDeepStackRunner.Run(() => new JqRun(system, commandLine, input, streams).Run());
+        }
+        catch (OutputReaderGoneException)
+        {
+            return EndWithoutReader(streams);
+        }
+    }
+
+    /// <summary>Ends as jq does when the program reading its output has gone: an error on Windows, killed by the signal elsewhere.</summary>
+    private int EndWithoutReader(JqStreams streams)
+    {
+        if (!system.Windows)
+        {
+            return EndedByClosedPipe;
+        }
+
+        streams.WriteError("jq: error: writing output failed: Invalid argument\n");
+        return OutputError;
     }
 }
