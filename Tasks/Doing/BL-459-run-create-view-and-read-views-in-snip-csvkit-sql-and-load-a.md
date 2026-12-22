@@ -33,3 +33,4 @@ Views of an untrusted file are SQL text: check it as `SqliteCreateStatement` che
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 11ae7307 b61ced4e f8e0fa2e.
