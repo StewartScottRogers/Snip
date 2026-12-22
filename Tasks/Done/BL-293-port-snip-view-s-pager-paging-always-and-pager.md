@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Bat/Snip.Bat.UnitLibrary, Original/Bat/Snip.Bat.UnitTests, Original/Bat/Snip.Bat.Options.UnitLibrary, Original/Bat/Snip.Bat.Options.UnitTests, Conformance/Bat/Snip.Conformance.Bat.IntegrationTests/BatPagerDifferentialTests.cs, Documentation/Product/Upstreams/Bat.md, Documentation/Planning/Decisions/ADR-0197-snip-view-starts-bat-s-pager-behind-a-seam-and-refuses-the-builtin-one-at-a-terminal.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-22
 ---
 # BL-293 — Port snip view's pager: --paging=always and --pager
 
@@ -22,8 +22,8 @@ BL-111 (ADR-0134) answers --paging=always with "not yet ported" (BatSettings.Ref
 
 ## Acceptance criteria
 
-- [ ] The pager command line snip view builds for --pager, BAT_PAGER, PAGER and the default matches bat 0.27.0's, pinned by unit tests with a fake process seam.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Bat.UnitLibrary passes every gate.
+- [x] The pager command line snip view builds for --pager, BAT_PAGER, PAGER and the default matches bat 0.27.0's, pinned by unit tests with a fake process seam.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Bat.UnitLibrary passes every gate.
 
 ## Notes
 
@@ -35,3 +35,4 @@ BL-111 (ADR-0134) answers --paging=always with "not yet ported" (BatSettings.Ref
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 4d651ddf e2545c4f.
+- 2026-12-22: Doing -> Done. snip view --paging=always and its help start the pager bat 0.27.0 starts, with the same arguments; 62 of 62 bat differential tests match
