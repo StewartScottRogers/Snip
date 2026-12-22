@@ -1,11 +1,13 @@
-namespace Snip.Miller.Dsl.Evaluator.Compilation;
+namespace Snip.Miller.Dsl.Parser;
 
 /// <summary>
 /// The checks mlr 6.24.0 makes on a parsed program before building it (<c>pkg/dsl/cst/validate.go</c>):
 /// where <c>begin</c>, <c>end</c>, <c>func</c>, <c>subr</c>, <c>break</c>, <c>continue</c> and
-/// <c>return</c> may stand, what may be assigned to or unset, and loop variables named twice.
+/// <c>return</c> may stand, what may be assigned to or unset, loop variables named twice, fields inside
+/// <c>begin</c> and <c>end</c>, and <c>filter</c>'s empty program and <c>filter</c> keyword. The first
+/// broken rule in a depth-first walk is the one reported, and a node is checked before its children.
 /// </summary>
-internal static class DslProgramValidator
+public static class DslProgramValidator
 {
     private static readonly HashSet<string> LoopNodeTypes = new(StringComparer.Ordinal)
     {
@@ -42,12 +44,13 @@ internal static class DslProgramValidator
     /// <summary>Checks a parsed program.</summary>
     /// <param name="root">The program's root, a <c>StatementBlock</c>.</param>
     /// <param name="kind">The verb the program belongs to.</param>
-    /// <exception cref="MillerDslException">The program breaks a rule; the message is Miller's.</exception>
+    /// <exception cref="DslValidationException">The program breaks a rule; the message is Miller's.</exception>
     public static void Validate(DslNode root, DslProgramKind kind)
     {
+        ArgumentNullException.ThrowIfNull(root);
         if (root.Children.Count == 0 && kind == DslProgramKind.Filter)
         {
-            throw MillerDslException.ForMessage("filter statement must not be empty");
+            throw new DslValidationException("filter statement must not be empty");
         }
 
         DslValidationScope topLevel = new(kind, AtTopLevel: true, InLoop: false, InBeginOrEnd: false, InFunction: false, InSubroutine: false);
@@ -71,7 +74,7 @@ internal static class DslProgramValidator
     {
         if (error is not null)
         {
-            throw MillerDslException.ForMessage(error);
+            throw new DslValidationException(error);
         }
     }
 

@@ -1,4 +1,4 @@
-namespace Snip.Miller.Dsl.Evaluator.Compilation;
+namespace Snip.Miller.Dsl.Parser;
 
 /// <summary>Where in the program a node stands, as the validator tracks it.</summary>
 /// <param name="Kind">The verb the program belongs to.</param>

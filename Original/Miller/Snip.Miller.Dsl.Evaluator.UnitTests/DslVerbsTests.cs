@@ -122,6 +122,20 @@ public sealed class DslVerbsTests
     }
 
     [TestMethod]
+    [DataRow("x[1:2] = 3", "break", "mlr: at CST BuildAssignableNode: unhandled AST node ArraySliceLoHi\n")]
+    [DataRow("break", "return", "mlr: break statements are only valid within for/do/while loops\n")]
+    [DataRow("break", "1 +", "mlr: break statements are only valid within for/do/while loops\n")]
+    [DataRow("call s(1)", "break", "mlr: break statements are only valid within for/do/while loops\n")]
+    public void EachStringIsCheckedAndCompiledBeforeTheNextIsParsed(string first, string second, string expectedError)
+    {
+        (string output, string error, int exitCode) = DslRun.Run(["put", "-e", first, "-e", second]);
+
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual(expectedError, error);
+        Assert.AreEqual(1, exitCode);
+    }
+
+    [TestMethod]
     public void EchoAndTreeFlagsPrintBeforeTheRecords()
     {
         (string output, _, _) = DslRun.Run(["put", "-E", "-p", "end{print 3}"], input: null);

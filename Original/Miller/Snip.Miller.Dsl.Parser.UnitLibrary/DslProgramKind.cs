@@ -1,7 +1,7 @@
-namespace Snip.Miller.Dsl.Evaluator.Compilation;
+namespace Snip.Miller.Dsl.Parser;
 
 /// <summary>Which verb a DSL program belongs to, which changes what a bare boolean does and what is allowed.</summary>
-internal enum DslProgramKind
+public enum DslProgramKind
 {
     /// <summary><c>put</c>: a bare boolean is evaluated and ignored; the <c>filter</c> keyword decides.</summary>
     Put,

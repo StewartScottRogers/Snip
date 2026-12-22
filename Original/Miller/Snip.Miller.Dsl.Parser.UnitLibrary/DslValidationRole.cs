@@ -1,4 +1,4 @@
-namespace Snip.Miller.Dsl.Evaluator.Compilation;
+namespace Snip.Miller.Dsl.Parser;
 
 /// <summary>What a node is used as, for the validator's check of what may be assigned to or unset.</summary>
 internal enum DslValidationRole

@@ -26,12 +26,14 @@ BCL has no parser generator, and no package may be added.
   `mlr: lexer error: lexer: unrecognized input 'c'` with the character where the failed token
   starts. Error token text is quoted as Go's `%q`.
 - The checks Miller runs after parsing (a `return` outside func or subr, a constant on the left
-  of an assignment, non-final triple-for continuations that are not assignments, and the rest)
-  are not parse errors and stay out of the parser; they are filed as their own task.
+  of an assignment, and the rest of Miller's `validate.go`) are not parse errors and stay out of
+  the parser: `DslProgramValidator`, beside it, makes them (BL-225). Those Miller makes while
+  building the program (non-final triple-for continuations that are not assignments) belong to
+  the evaluator's `DslCompiler`.
 
 ## Consequences
 
 - Tree and error tests compare against fixtures measured from the pinned `mlr`; a grammar
   difference shows up as a printed-tree difference.
 - The parser recognizes programs Miller's semantic checks reject (`return 1` at top level);
-  `snip data` must run those checks before evaluating.
+  the evaluator runs those checks on each DSL string before compiling it.

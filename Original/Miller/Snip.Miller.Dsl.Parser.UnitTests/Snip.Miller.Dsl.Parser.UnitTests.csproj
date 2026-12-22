@@ -11,6 +11,8 @@
   <ItemGroup>
     <EmbeddedResource Include="Fixtures\TreeCases.txt" LogicalName="TreeCases.txt" />
     <EmbeddedResource Include="Fixtures\ErrorCases.txt" LogicalName="ErrorCases.txt" />
+    <EmbeddedResource Include="Fixtures\ValidationErrorCases.txt" LogicalName="ValidationErrorCases.txt" />
+    <EmbeddedResource Include="Fixtures\ValidationPassCases.txt" LogicalName="ValidationPassCases.txt" />
   </ItemGroup>
 
   <ItemGroup>
