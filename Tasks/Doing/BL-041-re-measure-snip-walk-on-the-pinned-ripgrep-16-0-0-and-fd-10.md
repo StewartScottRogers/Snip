@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-039, BL-019]
-touches: [Shared/Walk/Snip.Walk.UnitLibrary/WalkSteps.cs, Shared/Walk/Snip.Walk.UnitLibrary/CLAUDE.md, Shared/Walk/Snip.Walk.UnitTests/DirectoryWalkerTests.cs]
+touches: [Shared/Walk/Snip.Walk.UnitLibrary/WalkSteps.cs, Shared/Walk/Snip.Walk.UnitLibrary/WalkOptions.cs, Shared/Walk/Snip.Walk.UnitLibrary/CLAUDE.md, Shared/Walk/Snip.Walk.UnitTests/DirectoryWalkerTests.cs, Documentation/Planning/Decisions/ADR-0014-walk-trees-in-steps-over-a-seam.md]
 lane: no
 requirement: none
 created: 2026-12-16
@@ -33,6 +33,24 @@ cases to repeat are those of `DirectoryWalkerTests`: build each tree in a tempor
 ## Notes
 
 - Interactive only: the pinned binaries must be installed first. Remove `lane: no` once `Set-DifferentialEnvironment.ps1` reports ripgrep 16.0.0 and fd 10.5.2 as found.
+- `touches` gained `WalkOptions.cs` (the new option below) and ADR-0014 (it stated the 15.1.0 behaviour). No task in Doing touches either.
+- Measured 2026-12-21 on Windows 11: `rg --version` says ripgrep 16.0.0 (rev 669cb4c755), `fd --version` says fd 10.5.2.
+  Each tree was listed with `rg --files`, `rg --files --sort path`, `fd --show-errors` and `fd --show-errors -j1`.
+- Differences from the tests, both fixed in Snip.Walk with unit tests:
+  1. An unlistable directory at the depth limit: the parallel walk reported it (as rg 15.1.0 did). Neither rg 16.0.0 walk
+     reports it, nor does fd. With `--one-file-system` both report it at the limit too, as Snip.Walk already did.
+  2. A link that cannot be followed and is ignored or hidden: the walk always reported it. rg 16.0.0 does not report it,
+     fd 10.5.2 still does. New `WalkOptions.ReportIgnoredLinksNotFollowed`, off by default, chooses. A pattern for
+     directories only (`broken/`) does not match such a link.
+- No difference: links not followed; links followed; a loop, reported even when ignored; a broken link as a root (rg reports
+  it with and without `-L`; fd refuses it as "not a directory" before walking, which is its port's message); two links to each
+  other; an unlistable directory above the limit and as a root; `--max-depth` 0, 1 and 2; fd's `--min-depth` 0, 2 and 3, which
+  does not hide loops or unlistable directories above it (rg has no minimum depth); another file system through a followed link.
+- For the ports: with `-L`, fd prints a link whose target is missing as a result, not an error, even an ignored one, and
+  `--min-depth` hides it; two links to each other are errors. rg's `-g '!broken'` silences the report as an ignore rule does,
+  which matters to BL-066.
+- Measured on Windows only. Snip.Walk was then run on a real tree with the same links and a directory denied to the user, and
+  its paths and problems matched the binaries.
 
 ## Log
 
