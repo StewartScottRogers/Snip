@@ -34,3 +34,4 @@ BCL survey: System.Globalization for invariant text of numbers and ISO dates.
 ## Log
 
 - 2026-12-18: Created (BL-158).
+- 2026-12-21: Backlog -> Doing. Criteria at claim: 4b5ac2f9 4b02e420 becec0e4 f8e0fa2e.
