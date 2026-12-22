@@ -3,7 +3,7 @@
 CPython 3.14.11's `argparse` as csvkit's tools use it: parse a tool's arguments and print its
 usage, help, version and errors byte for byte (`ArgumentParser`, in `Parsing/`); and csvkit 2.2.0's
 `CSVKitUtility` common layer over it (`Common/`, ADR-0083): the common options and `override_flags`,
-the reader and writer arguments, `-K`, `-n`, column identifiers and the exception handler; and the
+the reader and writer arguments, `-K`, `-n`, column identifiers, the exception handler and `_expand_args` (`WindowsArgumentExpansion/`, ADR-0175); and the
 input layer (`Input/`, ADR-0091): the lazily opened input file, Python codecs, `repr` and whitespace
 splitting, and the surroundings a tool runs in (`CsvkitToolEnvironment`). Part of the
 csvkit port behind `snip csv`. `Common/` translates csvkit's `csvkit/cli.py` and `csvkit/exceptions.py`
@@ -14,7 +14,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 ## Licence and attribution
 
 This library translates CPython's `Lib/argparse.py`, `Lib/textwrap.py` and `Lib/_colorize.py`
-at tag v3.14.11 (ADR-0077). CPython is under the **PSF License Version 2**, confirmed on
+(ADR-0077), and from `Lib/ntpath.py`, `Lib/glob.py` and `Lib/fnmatch.py` what `_expand_args` calls
+(ADR-0175), all at tag v3.14.11. CPython is under the **PSF License Version 2**, confirmed on
 2026-12-17 from `LICENSE` at that tag ("PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2"), which
 permits preparing derivative works provided the PSF copyright notice is retained:
 
