@@ -1,5 +1,5 @@
 ---
-id: BL-453
+id: BL-457
 title: Make fzf's pathname tiebreak match backwards in Snip.Fzf.Query settings
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-453 — Make fzf's pathname tiebreak match backwards in Snip.Fzf.Query settings
+# BL-457 — Make fzf's pathname tiebreak match backwards in Snip.Fzf.Query settings
 
 ## Goal
 

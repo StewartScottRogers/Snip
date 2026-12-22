@@ -1,5 +1,5 @@
 ---
-id: BL-454
+id: BL-458
 title: Compare fzf's focus by id-nth across reloads in Snip.Fzf.Finder
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-21
 completed:
 ---
-# BL-454 — Compare fzf's focus by id-nth across reloads in Snip.Fzf.Finder
+# BL-458 — Compare fzf's focus by id-nth across reloads in Snip.Fzf.Finder
 
 ## Goal
 
