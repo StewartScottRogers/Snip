@@ -1,5 +1,5 @@
 ---
-id: BL-491
+id: BL-496
 title: Kill a background child whose fzf shell has exited in Snip.Fzf.Process
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-491 — Kill a background child whose fzf shell has exited in Snip.Fzf.Process
+# BL-496 — Kill a background child whose fzf shell has exited in Snip.Fzf.Process
 
 ## Goal
 

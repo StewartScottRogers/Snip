@@ -1,5 +1,5 @@
 ---
-id: BL-492
+id: BL-497
 title: Lay out fzf's separator for a next preview that only an action shows in Snip.Fzf.Render
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-492 — Lay out fzf's separator for a next preview that only an action shows in Snip.Fzf.Render
+# BL-497 — Lay out fzf's separator for a next preview that only an action shows in Snip.Fzf.Render
 
 ## Goal
 

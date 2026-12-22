@@ -44,4 +44,4 @@ From BL-374: implement `IFzfPreviewScreen` and `IFzfPreviewCommands`, make one `
 
 - 2026-12-18: Created.
 - 2026-12-21: Backlog -> Doing. Criteria at claim: 1487074a 62a432c8.
-- 2026-12-22: Doing -> Done. The finder runs, cancels, scrolls and draws the preview; gates pass; follow-ups BL-491 and BL-492.
+- 2026-12-22: Doing -> Done. The finder runs, cancels, scrolls and draws the preview; gates pass; follow-ups BL-496 and BL-497.
