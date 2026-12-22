@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-324]
-touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary, Original/Csvkit/Snip.Csvkit.Sql.UnitTests, Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary/Reading, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Reading, Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary/Writing, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Writing, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Connections]
+touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary, Original/Csvkit/Snip.Csvkit.Sql.UnitTests, Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary/Reading, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Reading, Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary/Writing, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Writing, Original/Csvkit/Snip.Csvkit.Sqlite.UnitTests/Connections, Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary/Connections/SessionContents.cs, Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary/CLAUDE.md, Original/Csvkit/Snip.Csvkit.Csvsql.UnitLibrary/CLAUDE.md, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-21
 completed: 2026-12-22
@@ -31,7 +31,7 @@ Found by BL-324. `sql2csv --db sqlite:///file.db --query "SELECT * FROM a_view"`
 Views of an untrusted file are SQL text: check it as `SqliteCreateStatement` checks CREATE TABLE before it runs.
 
 - `touches` gained `Writing` and its tests, so that a save writes loaded views back, and the `Connections` tests, whose example of a file that cannot be saved was a view. No task in Doing held them.
-- BL-332 held the Sqlite library's `CLAUDE.md` and the decisions folder, so BL-501 corrects what they say of views. ADR-0182 is this task's.
+- Once BL-332 was done, `touches` also gained the two `CLAUDE.md` files, `SessionContents`' summary and the decisions folder, to correct what they said of views. ADR-0182 is this task's.
 - Oracle: the sqlite3 3.50.4 shell from sqlite.org/2025/sqlite-tools-win-x64-3500400.zip, in a scratch folder. No SQLite source was read. Files saved here with views passed its `PRAGMA integrity_check` with the views' text unchanged, in UTF-8 and UTF-16.
 
 ## Log
