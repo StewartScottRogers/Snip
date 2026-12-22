@@ -1,4 +1,5 @@
 using Snip.Fzf.Options.Typed.Border;
+using Snip.Fzf.Options.Typed.PreviewWindow;
 using Snip.Fzf.Options.Typed.Sizes;
 using Snip.Fzf.Render.Borders;
 
@@ -16,8 +17,14 @@ internal sealed partial class FzfScreenLayoutBuilder
         return new FzfScreenLayout(BorderSection(), new FzfSection(Outer, list!.Value, shapes.List), InputSection(), header, headerLines, footer, preview, activePreview, InputLines())
         {
             HeaderLinesInList = HeaderLinesInList(header, headerLines),
+            HasSeparator = rules.HasSeparator,
+            ScrollbarColumns = NeedsScrollbarColumn() ? 1 : 0,
         };
     }
+
+    /// <summary>fzf's <c>barCol</c> as a condition.</summary>
+    private bool NeedsScrollbarColumn() =>
+        settings.HasScrollbar || shapes.List.HasRight() || shapes.Border.HasRight() || (preview is not null && activePreview.Position == FzfPreviewPosition.Right);
 
     private int InputLines() => settings.Inputless ? 0 : 2 - (rules.NoSeparatorLine ? 1 : 0);
 
