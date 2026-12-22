@@ -1,3 +1,5 @@
+using Snip.Csvkit.Sql.Ast.Expressions;
+
 namespace Snip.Csvkit.Sql.Execution.Statements;
 
 /// <summary>An index as <see cref="SqlCatalogue"/> lists it: made by CREATE INDEX, or by a UNIQUE or PRIMARY KEY constraint.</summary>
@@ -14,6 +16,10 @@ public sealed class SqlSchemaIndex : SqlSchemaObject
 
     /// <inheritdoc/>
     public override string Type => "index";
+
+    /// <summary>What orders the entries, one per value of a key.</summary>
+    public IReadOnlyList<SqlIndexTerm> Terms =>
+        [.. index.Keys.Parts.Select(part => new SqlIndexTerm(part.Collation, part.Direction == SqlSortDirection.Descending))];
 
     /// <summary>
     /// The index's entries, computed from the table's rows, in the order its b-tree holds them (<c>fileformat2.html</c>

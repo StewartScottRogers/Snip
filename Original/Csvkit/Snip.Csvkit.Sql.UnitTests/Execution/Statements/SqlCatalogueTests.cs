@@ -163,6 +163,18 @@ public sealed class SqlCatalogueTests
         Assert.AreEqual(expected, string.Join(' ', index.Entries.Select(entry => Written(entry.RowId, entry.Key))));
     }
 
+    [TestMethod]
+    public void MainObjects_Index_GivesWhatOrdersItsTerms()
+    {
+        SqlSession session = NewSession("CREATE TABLE t(a COLLATE NOCASE, b)", "CREATE INDEX i ON t(a DESC, b, (b||'x') COLLATE RTRIM)");
+
+        SqlSchemaIndex index = (SqlSchemaIndex)session.Catalogue.MainObjects[1];
+
+        CollectionAssert.AreEqual(
+            new SqlIndexTerm[] { new(SqlCollations.NoCase, true), new(SqlCollations.Binary, false), new(SqlCollations.Rtrim, false) },
+            index.Terms.ToArray());
+    }
+
     private static string Listed(IEnumerable<SqlSchemaObject> objects) =>
         string.Join("\n", objects.Select(schemaObject => $"{schemaObject.Type}|{schemaObject.Name}|{schemaObject.TableName}|{schemaObject.Sql ?? "NULL"}"));
 
