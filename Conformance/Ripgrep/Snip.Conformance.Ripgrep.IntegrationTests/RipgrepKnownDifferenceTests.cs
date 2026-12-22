@@ -25,7 +25,6 @@ public sealed class RipgrepKnownDifferenceTests
     [DataRow("BL-485", 2, "a\\x00", "src")]
     [DataRow("BL-485", 2, "\\w{500}{5}", "src")]
     [DataRow("BL-485", 0, "-o", ".", "data/latin1.txt")]
-    [DataRow("BL-486", 0, "-r", "$2 $1", "(\\w+) (\\w+)", "data/a.txt")]
     [DataRow("BL-491", 0, "-o", "", "data/a.txt")]
     public async Task KnownDifference_IsInconclusiveUntilItsTaskIsDone(string task, int exitCode, params string[] arguments)
     {
