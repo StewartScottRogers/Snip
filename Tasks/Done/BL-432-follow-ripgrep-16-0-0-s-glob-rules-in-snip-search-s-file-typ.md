@@ -8,7 +8,7 @@ depends-on: [BL-035]
 touches: [Original/Ripgrep/Snip.Ripgrep.Options.UnitLibrary/FileTypes, Original/Ripgrep/Snip.Ripgrep.Options.UnitTests/FileTypes, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitLibrary/Preprocessing/PreprocessorGlobs.cs, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitTests/Preprocessing]
 requirement: none
 created: 2026-12-21
-completed:
+completed: 2026-12-22
 ---
 # BL-432 — Follow ripgrep 16.0.0's glob rules in snip search's file types and pre-globs
 
@@ -30,12 +30,15 @@ ADR-0009 (amendment), BL-035. `FileTypeTable` and `PreprocessorGlobs` parse with
 
 ## Acceptance criteria
 
-- [ ] `FileTypeTable` and `PreprocessorGlobs` parse with `GlobRules.Ripgrep16`.
-- [ ] A unit test shows a type glob of 101 nested groups gives rg 16.0.0's `alternate groups nested too deeply` text, and one of 100 is accepted.
-- [ ] A unit test shows `PreprocessorGlobs` with only `/`, and with only `!`, selects every file, and with only `//` selects none.
-- [ ] Measure-CodeQuality.ps1 passes for Snip.Ripgrep.Options.UnitLibrary and Snip.Ripgrep.Searcher.UnitLibrary.
+- [x] `FileTypeTable` and `PreprocessorGlobs` parse with `GlobRules.Ripgrep16`.
+- [x] A unit test shows a type glob of 101 nested groups gives rg 16.0.0's `alternate groups nested too deeply` text, and one of 100 is accepted.
+- [x] A unit test shows `PreprocessorGlobs` with only `/`, and with only `!`, selects every file, and with only `//` selects none.
+- [x] Measure-CodeQuality.ps1 passes for Snip.Ripgrep.Options.UnitLibrary and Snip.Ripgrep.Searcher.UnitLibrary.
 
 ## Notes
+
+- Re-measured on the pinned rg 16.0.0 with an echo program as `--pre`: `/`, `!` and `!/` run it on every file, `//` on none; `d[/]m` and `d[!a]m` do not match `d/m`.
+- The other line rules of `--pre-glob` (`#`, trailing spaces, an unclosed `[`) still differ: BL-571.
 
 ## Log
 
@@ -43,3 +46,4 @@ ADR-0009 (amendment), BL-035. `FileTypeTable` and `PreprocessorGlobs` parse with
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 0c0ddb1d 6f4f77ae 58ec47db 721d7ba5.
 - 2026-12-22: Doing -> Backlog. Returned from Doing at shift start: no lane held it and no work for it exists anywhere (no uncommitted work, no parked branch, no lane branch ahead of the shift branch).
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 0c0ddb1d 6f4f77ae 58ec47db 721d7ba5.
+- 2026-12-22: Doing -> Done. snip search's --type-add and --pre-glob globs follow rg 16.0.0
