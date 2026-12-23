@@ -1,5 +1,5 @@
 ---
-id: BL-577
+id: BL-596
 title: Give jq's local time zones their historical abbreviations and POSIX TZ strings on Linux and macOS
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-577 — Give jq's local time zones their historical abbreviations and POSIX TZ strings on Linux and macOS
+# BL-596 — Give jq's local time zones their historical abbreviations and POSIX TZ strings on Linux and macOS
 
 ## Goal
 

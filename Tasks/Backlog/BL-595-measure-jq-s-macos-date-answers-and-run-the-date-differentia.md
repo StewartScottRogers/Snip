@@ -1,5 +1,5 @@
 ---
-id: BL-576
+id: BL-595
 title: Measure jq's macOS date answers and run the date differential tests there
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-576 — Measure jq's macOS date answers and run the date differential tests there
+# BL-595 — Measure jq's macOS date answers and run the date differential tests there
 
 ## Goal
 
