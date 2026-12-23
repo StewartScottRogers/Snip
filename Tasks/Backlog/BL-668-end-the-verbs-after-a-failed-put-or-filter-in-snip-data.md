@@ -1,5 +1,5 @@
 ---
-id: BL-658
+id: BL-668
 title: End the verbs after a failed put or filter in snip data
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-658 — End the verbs after a failed put or filter in snip data
+# BL-668 — End the verbs after a failed put or filter in snip data
 
 ## Goal
 

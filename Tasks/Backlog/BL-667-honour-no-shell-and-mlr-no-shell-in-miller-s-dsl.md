@@ -1,5 +1,5 @@
 ---
-id: BL-657
+id: BL-667
 title: Honour --no-shell and MLR_NO_SHELL in Miller's DSL
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-657 — Honour --no-shell and MLR_NO_SHELL in Miller's DSL
+# BL-667 — Honour --no-shell and MLR_NO_SHELL in Miller's DSL
 
 ## Goal
 

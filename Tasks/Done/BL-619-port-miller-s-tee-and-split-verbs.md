@@ -42,7 +42,7 @@ Measured: a file that cannot be opened gives `mlr: open nodir/x.csv: ...`, exit 
 - From BL-620: `head` can now stop the input early (`IInputLimitingTransformer` in `Snip.Miller.Records`). `tee` or `split` placed before `head` must still get every record, so pin that with a test against mlr.
 - `touches` widened while working; no other task in Doing named these files. `MillerChain`, so that `tee` and `split` before `head`, or before a verb that fails, get every record; `MillerRecordStream` and `MillerStopException`, because mlr ends the verbs after a failed `tee` or `split`; `MillerVerbSeams` and `MillerRun`, to hand over `IMillerFiles`; `AllWithoutSideEffectsTests`, the catalogue's description and the MCP README, for the refusals through the MCP server.
 - What mlr does when a file does not take a record varies from run to run: ADR-0255 records what snip does.
-- Follow-up: BL-657 (the DSL ignores `--no-shell`) and BL-658 (the verbs after a failed `put` do not end).
+- Follow-up: BL-667 (the DSL ignores `--no-shell`) and BL-668 (the verbs after a failed `put` do not end).
 
 ## Log
 
