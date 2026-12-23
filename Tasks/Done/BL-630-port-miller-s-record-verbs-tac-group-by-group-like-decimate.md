@@ -36,11 +36,11 @@ See ADR-0233. Upstream: `pkg/transformers/{tac,group_by,group_like,decimate,gap,
 ## Notes
 
 - `touches` widened to `MillerOutput` and `MillerWriterSink`: the run held all output of 500 input records, so `repeat -f` with a huge count filled memory although the verb streams (ADR-0256). No other task in Doing named them.
-- Left to BL-657, because the verb contract cannot say it: mlr's `skip-trivial-records` also makes the CSV and TSV readers pass over blank lines, and `gap -n 0` exits 2.
+- Left to BL-661, because the verb contract cannot say it: mlr's `skip-trivial-records` also makes the CSV and TSV readers pass over blank lines, and `gap -n 0` exits 2.
 - `decimate -n`, `gap -n` and `repeat -n` without a value panic in mlr, exit 2; the Go trace on standard error cannot match (ADR-0124), so they have no differential case; run by hand, `decimate`, `gap` and `repeat` give the same first line and exit code.
 
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 836e3906 7855e03d ba92e1ec e7ce08de 3a8d0374.
-- 2026-12-23: Doing -> Done. Nine verbs match mlr 6.24.0 in 99 differential cases; the quality gates pass. Two reader and exit code gaps are BL-657.
+- 2026-12-23: Doing -> Done. Nine verbs match mlr 6.24.0 in 99 differential cases; the quality gates pass. Two reader and exit code gaps are BL-661.

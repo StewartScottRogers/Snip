@@ -1,5 +1,5 @@
 ---
-id: BL-657
+id: BL-661
 title: Let skip-trivial-records relax the CSV and TSV readers, and let a Miller verb end a run with a Go panic's exit 2
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-657 — Let skip-trivial-records relax the CSV and TSV readers, and let a Miller verb end a run with a Go panic's exit 2
+# BL-661 — Let skip-trivial-records relax the CSV and TSV readers, and let a Miller verb end a run with a Go panic's exit 2
 
 ## Goal
 
