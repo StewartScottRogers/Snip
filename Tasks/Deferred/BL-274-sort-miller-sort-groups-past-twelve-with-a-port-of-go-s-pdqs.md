@@ -27,6 +27,8 @@ ADR-0124 (BL-169): SortTransformer reproduces Go's insertion sort for twelve or 
 
 ## Notes
 
+- 2026-12-23 (BL-617): the port of Go's sort now is `GoSliceSort` in `Snip.Miller.Records`, which `Snip.Miller.Verbs.Basic` references. Call it; do not port it again as `GoSort.cs`.
+
 ## Log
 
 - 2026-12-18: Created.
