@@ -1,5 +1,5 @@
 ---
-id: BL-565
+id: BL-566
 title: Remove csvpy, csvsort and csvstat's own naming of agate's FieldSizeLimitError
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-565 — Remove csvpy, csvsort and csvstat's own naming of agate's FieldSizeLimitError
+# BL-566 — Remove csvpy, csvsort and csvstat's own naming of agate's FieldSizeLimitError
 
 ## Goal
 

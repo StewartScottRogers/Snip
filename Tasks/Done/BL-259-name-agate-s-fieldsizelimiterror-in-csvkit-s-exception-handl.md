@@ -27,7 +27,7 @@ Found by BL-145 (csvcut). `CsvkitExceptionHandler.QualifiedTypeName` falls back 
 
 ## Notes
 
-- The name is one more arm in `QualifiedTypeName`. csvpy, csvsort and csvstat already renamed the exception themselves; BL-565 removes that.
+- The name is one more arm in `QualifiedTypeName`. csvpy, csvsort and csvstat already renamed the exception themselves; BL-566 removes that.
 - Verify: the solution's fast tests passed except the timed fzf test `Reset_HundredThousandItemsAndAChangedQuery_FinishesWithinFiveSeconds` (7.2 s on the loaded PC); alone it passed in 1 s.
 
 ## Log
