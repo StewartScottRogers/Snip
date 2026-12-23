@@ -32,3 +32,4 @@ eza prints, for `eza -1 un`: `Permission denied: un - code: 13`, an empty line, 
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 37dcd213 8f72c4d2 31b25e62.
