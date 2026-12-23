@@ -27,6 +27,7 @@ public sealed class FzfActionDispatcher
     private bool backwardEofRequested;
     private bool applyingBackgroundResult;
     private bool queryChangedInRound;
+    private bool stoppedInRound;
     private FzfBoundAction? typing;
 
     /// <summary>A dispatcher over <paramref name="keymap"/> and <paramref name="registry"/>.</summary>
@@ -128,12 +129,15 @@ public sealed class FzfActionDispatcher
 
     /// <summary>
     /// Runs <paramref name="actions"/> in order until one returns <see cref="FzfActionResult.Stop"/>, skipping those fzf
-    /// skips while the cursor waits for its tracked item or <c>wait</c> waits for a search. When <c>wait</c> starts
-    /// waiting, in this list or in one an action of it ran, the rest of the list is held back until the search is over.
+    /// skips while the cursor waits for its tracked item or <c>wait</c> waits for a search. Once an action of the round
+    /// has returned <see cref="FzfActionResult.Stop"/>, in this list or another, a list ends after its first action other
+    /// than a <c>wait</c> with nothing to wait for, as fzf checks only after an action whether the finder is ending. When
+    /// <c>wait</c> starts waiting, in this list or in one an action of it ran, the rest of the list is held back until the
+    /// search is over.
     /// </summary>
     /// <param name="actions">The actions.</param>
     /// <param name="cancellationToken">Cancels the running action.</param>
-    /// <returns><see cref="FzfActionResult.Stop"/> when an action stopped the list.</returns>
+    /// <returns><see cref="FzfActionResult.Stop"/> when an action of the round, in this list or another, returned it.</returns>
     /// <exception cref="InvalidOperationException">An action has no handler in the registry, or the context has no <see cref="IFzfDispatchState"/>.</exception>
     public async ValueTask<FzfActionResult> RunAsync(IReadOnlyList<FzfBoundAction> actions, CancellationToken cancellationToken)
     {
@@ -149,28 +153,29 @@ public sealed class FzfActionDispatcher
             }
             else if (await RunUnlessHeldBackAsync(state, actions[index], cancellationToken) == FzfActionResult.Stop)
             {
-                return FzfActionResult.Stop;
+                stoppedInRound = true;
             }
 
-            if (EndsListByWaiting(actions, index, wasWaiting))
+            if (EndsListByWaiting(actions, index, wasWaiting) || (stoppedInRound && actions[index].Name != WaitActionName))
             {
                 break;
             }
         }
 
-        return FzfActionResult.Continue;
+        return ResultOfRound();
     }
 
     /// <summary>
     /// fzf's <c>trigger(KEYS)</c>: runs the actions bound to each trigger in turn, skipping a trigger whose actions
     /// are already running through <c>trigger</c> in this round, so two bindings that trigger each other run once
-    /// each instead of forever. Whether a triggered list stops early does not stop the rest, as in fzf. When
-    /// <c>wait</c> starts waiting in a triggered list, the lists of the triggers after it are held back too.
+    /// each instead of forever. After a triggered list that ends the finder, each later trigger still runs its first
+    /// action, as in fzf, and the list <c>trigger</c> is in ends. When <c>wait</c> starts waiting in a triggered list, the
+    /// lists of the triggers after it are held back too.
     /// </summary>
     /// <param name="triggers">The triggers.</param>
     /// <param name="cancellationToken">Cancels the running action.</param>
-    /// <returns>A task that completes when every triggered list has run.</returns>
-    public async ValueTask TriggerAsync(IEnumerable<FzfBindingTrigger> triggers, CancellationToken cancellationToken)
+    /// <returns><see cref="FzfActionResult.Stop"/> when an action of the round, in a triggered list or before it, returned it.</returns>
+    public async ValueTask<FzfActionResult> TriggerAsync(IEnumerable<FzfBindingTrigger> triggers, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(triggers);
         bool wasWaiting = wait.IsWaiting;
@@ -192,6 +197,8 @@ public sealed class FzfActionDispatcher
 
             triggering.Remove(trigger);
         }
+
+        return ResultOfRound();
     }
 
     /// <summary>
@@ -208,6 +215,7 @@ public sealed class FzfActionDispatcher
         triggering.Clear();
         backwardEofRequested = false;
         queryChangedInRound = false;
+        stoppedInRound = false;
         if (await RunAsync(wait.TakeDueActions(), cancellationToken) == FzfActionResult.Stop || await run(state) == FzfActionResult.Stop)
         {
             return FzfDispatchOutcome.Stopped;
@@ -216,6 +224,8 @@ public sealed class FzfActionDispatcher
         state.TruncateQuery();
         return await RaiseFollowingEventsAsync(state, queryBefore, marksBefore, cancellationToken);
     }
+
+    private FzfActionResult ResultOfRound() => stoppedInRound ? FzfActionResult.Stop : FzfActionResult.Continue;
 
     private async ValueTask<FzfActionResult> ApplyBackgroundResultAsync(IFzfDispatchState state, Func<CancellationToken, ValueTask<FzfActionResult>> apply, CancellationToken cancellationToken)
     {
