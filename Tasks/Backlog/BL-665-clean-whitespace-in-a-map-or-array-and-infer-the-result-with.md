@@ -1,5 +1,5 @@
 ---
-id: BL-657
+id: BL-665
 title: Clean whitespace in a map or array, and infer the result with -O, as mlr's clean_whitespace does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-657 — Clean whitespace in a map or array, and infer the result with -O, as mlr's clean_whitespace does
+# BL-665 — Clean whitespace in a map or array, and infer the result with -O, as mlr's clean_whitespace does
 
 ## Goal
 

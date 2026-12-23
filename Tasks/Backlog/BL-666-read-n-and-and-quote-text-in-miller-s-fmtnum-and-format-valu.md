@@ -1,5 +1,5 @@
 ---
-id: BL-658
+id: BL-666
 title: Read %[n] and %* and quote text in Miller's fmtnum and format-values formats as Go's Sprintf does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-658 — Read %[n] and %* and quote text in Miller's fmtnum and format-values formats as Go's Sprintf does
+# BL-666 — Read %[n] and %* and quote text in Miller's fmtnum and format-values formats as Go's Sprintf does
 
 ## Goal
 

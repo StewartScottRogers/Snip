@@ -36,7 +36,7 @@ See ADR-0233. Upstream: `pkg/transformers/{subs,clean_whitespace,format_values,s
 
 - Widened `touches`; no other task in Doing named these files. The contract lacked three things: a verb that stops with text on standard output too (`VerbStoppedException.StandardOutputText`, for `format-values`), a flag loop whose unknown flag gets only the usage (`VerbFlagLoop`, for `sub` and its kin), and a stop instead of a crash when a DSL function meets a regex that does not parse (`FamilyVerbSurroundings`).
 - Two faults in the built-ins are fixed there rather than filed, because the verbs would otherwise crash or hang on hostile arguments: `fmtnum` overflowed or ran out of memory on a huge width, and `sub` and `gsub` backtracked without bound (ADR-0259).
-- Other faults of the built-ins are BL-657 and BL-658. `clean-whitespace` of a map or array gives `(error)` until BL-657.
+- Other faults of the built-ins are BL-665 and BL-666. `clean-whitespace` of a map or array gives `(error)` until BL-665.
 - `utf8-to-latin1` differs for every character from U+0080 to U+00FF until BL-640: one line in `KnownDifferences.txt`.
 - `sec2gmtdate` with an empty argument is a Go panic, exit 2: snip writes its first line (ADR-0124), so only a unit test covers it.
 
@@ -44,4 +44,4 @@ See ADR-0233. Upstream: `pkg/transformers/{subs,clean_whitespace,format_values,s
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: f5de07cb 3bc7ca8c 72066748 622c468b.
-- 2026-12-23: Doing -> Done. The eight verbs match mlr 6.24.0 in 118 differential cases; every gate passes. Left: utf8-to-latin1's bytes (BL-640), clean-whitespace of maps (BL-657), argument indexes in formats (BL-658).
+- 2026-12-23: Doing -> Done. The eight verbs match mlr 6.24.0 in 118 differential cases; every gate passes. Left: utf8-to-latin1's bytes (BL-640), clean-whitespace of maps (BL-665), argument indexes in formats (BL-666).
