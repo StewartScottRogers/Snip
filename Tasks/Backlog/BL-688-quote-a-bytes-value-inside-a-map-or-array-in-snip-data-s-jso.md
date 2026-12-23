@@ -1,5 +1,5 @@
 ---
-id: BL-668
+id: BL-688
 title: Quote a bytes value inside a map or array in snip data's JSON output
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-668 — Quote a bytes value inside a map or array in snip data's JSON output
+# BL-688 — Quote a bytes value inside a map or array in snip data's JSON output
 
 ## Goal
 

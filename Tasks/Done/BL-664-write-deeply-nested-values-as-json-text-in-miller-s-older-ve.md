@@ -31,8 +31,8 @@ Since BL-658 the JSON reader reads a value of any depth, and untrusted input rea
 - The four writers are now one, `MillerValueString` in `Snip.Miller.Records` (ADR-0265), so `touches` grew to that library, the callers of the four and `MillerRecordStream`, which reports a text too long for .NET. No other task in Doing named these files. The first criterion is met by the one writer's tests, and by a deep value through each of the four libraries.
 - mlr 6.24.0 on nested arrays: `uniq -g a` takes 1.2 s at 400 levels and 22.5 s at 800; at 3,000 `uniq -a`, `uniq -g`, `uniq -x`, `top -g` and `stats1 -a mode` were stopped after 30 s without an answer. So its exit code at 20,000 cannot be observed, except for `top -f`, which exits 0 at 3,000. At 200 levels, exit code, output and the first line of standard error of all 36 command lines tried are the same in snip as in mlr (exit 0 for every verb Context names).
 - snip on 20,000 nested arrays, Debug build: every verb Context names exits 0, in about a second, except the two whose output is the 800 MB text: `stats1 -a mode` 42 s and `nest --ivar` 44 s, at 4.7 GB of memory. On 100,000, `uniq -g` and `join` exit 0; `nest` and `mode` exit 1 with a message, since .NET has no string of 20 billion characters.
-- Also put right, measured: Basic's verbs grouped and ordered collections by compact JSON, and Reshape and Stats wrote `0x1F` in a collection where mlr writes `31`. 34 command lines over small nested values all match mlr now; before, 26 differed (part of them only by BL-668's quoting).
-- Filed: BL-667 (verbs of the newer libraries that overflow) and BL-668 (bytes in JSON output).
+- Also put right, measured: Basic's verbs grouped and ordered collections by compact JSON, and Reshape and Stats wrote `0x1F` in a collection where mlr writes `31`. 34 command lines over small nested values all match mlr now; before, 26 differed (part of them only by BL-688's quoting).
+- Filed: BL-687 (verbs of the newer libraries that overflow) and BL-688 (bytes in JSON output).
 
 ## Log
 

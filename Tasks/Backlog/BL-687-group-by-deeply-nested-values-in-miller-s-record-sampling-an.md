@@ -1,5 +1,5 @@
 ---
-id: BL-667
+id: BL-687
 title: Group by deeply nested values in Miller's record, sampling and describe verbs without a stack overflow
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-667 — Group by deeply nested values in Miller's record, sampling and describe verbs without a stack overflow
+# BL-687 — Group by deeply nested values in Miller's record, sampling and describe verbs without a stack overflow
 
 ## Goal
 
