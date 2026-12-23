@@ -4,7 +4,7 @@ namespace Snip.Miller.Dsl.Functions.ConversionFunctions;
 
 /// <summary>
 /// Miller's <c>bytes</c>, ported from <c>pkg/bifs/types.go</c>: a string or empty becomes its UTF-8
-/// bytes, bytes and absent come back unchanged, and anything else is an error.
+/// bytes, bytes, absent and JSON null come back unchanged, and anything else is an error.
 /// </summary>
 internal static class BytesFunction
 {
@@ -16,7 +16,7 @@ internal static class BytesFunction
     private static MillerValue ToBytes(MillerValue input) => input.Kind switch
     {
         MillerValueKind.String or MillerValueKind.Empty => MillerValue.FromBytes(Encoding.UTF8.GetBytes(input.OutputText)),
-        MillerValueKind.Bytes or MillerValueKind.Absent => input,
+        MillerValueKind.Bytes or MillerValueKind.Absent or MillerValueKind.Null => input,
         _ => MillerValue.Error,
     };
 }

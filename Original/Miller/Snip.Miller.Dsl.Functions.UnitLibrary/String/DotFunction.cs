@@ -2,10 +2,11 @@ namespace Snip.Miller.Dsl.Functions.StringFunctions;
 
 /// <summary>
 /// Miller's <c>.</c> operator, as mlr 6.24.0 answers it: it joins the texts of two scalars. A map on the left gives
-/// absent and an array on the left an error; a map or array on the right gives absent beside absent, empty or an
+/// absent and an array on the left an error; a map or array on the right gives absent beside absent, empty, null or an
 /// error, and an error otherwise. An error or a funct beside a scalar is an error. Bytes join only bytes, keep themselves
 /// beside absent, empty or null, and are an error beside any other scalar. Otherwise absent and empty give way to the
-/// other side.
+/// other side. JSON null gives way too: a value left of null comes back with its type, one right of null as its text, and
+/// null beside null or absent is null.
 /// </summary>
 internal static class DotFunction
 {
@@ -28,7 +29,7 @@ internal static class DotFunction
 
         if (MillerStringText.IsCollection(right))
         {
-            return IsNothing(left) || left.Kind == MillerValueKind.Error ? MillerValue.Absent : MillerValue.Error;
+            return GivesAbsentBesideCollection(left) ? MillerValue.Absent : MillerValue.Error;
         }
 
         return JoinScalars(left, right);
@@ -41,8 +42,23 @@ internal static class DotFunction
             return MillerValue.Error;
         }
 
-        return left.Kind == MillerValueKind.Bytes || right.Kind == MillerValueKind.Bytes ? JoinBytes(left, right) : JoinTexts(left, right);
+        return left.Kind == MillerValueKind.Null || right.Kind == MillerValueKind.Null ? JoinNull(left, right) : JoinPresent(left, right);
     }
+
+    /// <summary>Joins two scalars of which at least one is JSON null and neither is an error or a funct.</summary>
+    private static MillerValue JoinNull(MillerValue left, MillerValue right)
+    {
+        if (right.Kind == MillerValueKind.Null)
+        {
+            return left.Kind == MillerValueKind.Absent ? right : left;
+        }
+
+        return right.Kind == MillerValueKind.Absent ? left : JoinPresent(MillerValue.Absent, right);
+    }
+
+    /// <summary>Joins two scalars of which neither is an error, a funct or JSON null.</summary>
+    private static MillerValue JoinPresent(MillerValue left, MillerValue right) =>
+        left.Kind == MillerValueKind.Bytes || right.Kind == MillerValueKind.Bytes ? JoinBytes(left, right) : JoinTexts(left, right);
 
     private static MillerValue JoinTexts(MillerValue left, MillerValue right)
     {
@@ -57,12 +73,12 @@ internal static class DotFunction
     /// <summary>Joins two scalars of which at least one is bytes.</summary>
     private static MillerValue JoinBytes(MillerValue left, MillerValue right)
     {
-        if (GivesWayToBytes(right))
+        if (IsNothing(right))
         {
             return left;
         }
 
-        if (GivesWayToBytes(left))
+        if (IsNothing(left))
         {
             return right;
         }
@@ -74,9 +90,9 @@ internal static class DotFunction
 
     private static bool IsErrorOrFunct(MillerValue value) => value.Kind is MillerValueKind.Error or MillerValueKind.Function;
 
-    private static bool IsNothing(MillerValue value) => value.Kind is MillerValueKind.Absent or MillerValueKind.Empty;
+    private static bool GivesAbsentBesideCollection(MillerValue left) => IsNothing(left) || left.Kind is MillerValueKind.Error or MillerValueKind.Null;
 
-    private static bool GivesWayToBytes(MillerValue value) => IsNothing(value) || value.Kind == MillerValueKind.Null;
+    private static bool IsNothing(MillerValue value) => value.Kind is MillerValueKind.Absent or MillerValueKind.Empty;
 
     /// <summary>
     /// The value beside absent or empty: a number or boolean becomes its text, a string stays itself, and two

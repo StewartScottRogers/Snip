@@ -5,8 +5,8 @@ namespace Snip.Miller.Dsl.Functions.ConversionFunctions;
 
 /// <summary>
 /// Miller's <c>boolean</c>, <c>float</c>, <c>int</c> (with an optional base), <c>string</c> and
-/// <c>hexfmt</c>, ported from <c>pkg/bifs/types.go</c> and <c>pkg/bifs/strings.go</c>: empty and
-/// absent pass through, a string is read as Go reads it, and a map, an array or an error is an error.
+/// <c>hexfmt</c>, ported from <c>pkg/bifs/types.go</c> and <c>pkg/bifs/strings.go</c>: for the casts, empty,
+/// absent and JSON null pass through, a string is read as Go reads it, and a map, an array or an error is an error.
 /// </summary>
 internal static class TypeCastFunctions
 {
@@ -77,9 +77,9 @@ internal static class TypeCastFunctions
         _ => SameOrError(input, MillerValueKind.Int),
     };
 
-    /// <summary>Miller's <c>_1u___</c>, <c>_void1</c> and <c>_absn1</c>: a value already of the target type, empty and absent come back unchanged.</summary>
+    /// <summary>Miller's <c>_1u___</c>, <c>_void1</c>, <c>_absn1</c> and <c>_null1</c>: a value already of the target type, empty, absent and JSON null come back unchanged.</summary>
     private static MillerValue SameOrError(MillerValue input, MillerValueKind target) =>
-        input.Kind == target || input.Kind == MillerValueKind.Empty || input.Kind == MillerValueKind.Absent ? input : MillerValue.Error;
+        input.Kind == target || input.Kind is MillerValueKind.Empty or MillerValueKind.Absent or MillerValueKind.Null ? input : MillerValue.Error;
 
     private static MillerValue ToHex(MillerValue input) =>
         input.Kind == MillerValueKind.Int
