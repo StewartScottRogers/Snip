@@ -31,3 +31,4 @@ Found in BL-678 by reading the code, not yet reproduced. `MillerProcessEnvironme
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 5804df29 5d1ee431 a5ce72dc.
