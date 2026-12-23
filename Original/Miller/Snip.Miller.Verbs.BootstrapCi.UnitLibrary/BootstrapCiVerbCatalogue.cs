@@ -6,5 +6,6 @@ public static class BootstrapCiVerbCatalogue
     /// <summary>Gets the verbs.</summary>
     public static IReadOnlyList<VerbEntry> Verbs { get; } =
     [
+        BootstrapCiVerb.Entry,
     ];
 }

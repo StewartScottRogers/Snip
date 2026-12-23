@@ -261,3 +261,4 @@ as one line.
 | [0279](ADR-0279-snip-disk-writes-gdus-config-file-and-log-and-says-set-where-gdu-prints-an-address.md) | snip disk writes gdu's config file and log, and says (set) where gdu prints a memory address | Accepted | 2026-12-23 |
 | [0282](ADR-0282-a-snip-data-run-changes-its-own-copy-of-the-environment.md) | A snip data run changes its own copy of the environment | Accepted | 2026-12-23 |
 | [0287](ADR-0287-miller-s-bars-and-histograms-have-a-longest-size-and-take-memory-only-for-their-data.md) | Miller's bars and histograms have a longest size, and take memory only for their data | Accepted | 2026-12-23 |
+| [0288](ADR-0288-bootstrap-ci-sorts-as-go-does-and-stops-at-once-when-its-resamples-cannot-fit-in-memory.md) | bootstrap-ci sorts as Go does, and stops at once when its resamples cannot fit in memory | Accepted | 2026-12-23 |
