@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-232]
-touches: [Shared/GoRegex, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Filters, Original/Gdu/Snip.Gdu.Scanner.UnitTests/Filters, Original/Miller/Snip.Miller.Formats.UnitLibrary/Abstractions, Original/Miller/Snip.Miller.Formats.UnitTests/Abstractions, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Boolean/MillerRegex.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/String/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Basic.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Reshape.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Stats.UnitLibrary/Values/GoRegexErrorText.cs, Snip.slnx]
+touches: [Shared/GoRegex, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Filters, Original/Gdu/Snip.Gdu.Scanner.UnitTests/Filters, Original/Miller/Snip.Miller.Formats.UnitLibrary/Abstractions, Original/Miller/Snip.Miller.Formats.UnitTests/Abstractions, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Boolean/MillerRegex.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/String/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Basic.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Reshape.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Contracts.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Contracts.UnitTests/MillerRegexTests.cs, Original/Miller/Snip.Miller.Verbs.Stats.UnitLibrary/Values/GoRegexErrorText.cs, Snip.slnx]
 requirement: none
 created: 2026-12-22
 completed:
