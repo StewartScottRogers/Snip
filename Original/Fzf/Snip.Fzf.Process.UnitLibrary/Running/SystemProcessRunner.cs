@@ -9,11 +9,13 @@ using ChildProcess = System.Diagnostics.Process;
 namespace Snip.Fzf.Process.Running;
 
 /// <summary>
-/// Runs a child process for real with <see cref="ChildProcess"/>. The process group fzf asks for is
-/// not created (the BCL cannot set one); cancelling kills the child's whole process tree instead,
-/// which ends the same processes fzf's <c>KillCommand</c> ends.
+/// Runs a child process for real. On Linux and macOS a request that asks for a process group of its own gets one, and cancelling
+/// kills that group, as fzf's <c>KillCommand</c> does: also a background process whose shell has exited, and not one that moved to
+/// a group of its own (ADR-0302). Every other child is started with <see cref="ChildProcess"/>, and cancelling kills it and the
+/// descendants found through their parents, so one whose parent has exited goes on running. That is so for every child on Windows, where
+/// fzf sends <c>CTRL_BREAK</c> to the group instead, or kills only the child when that fails.
 /// </summary>
-[ExcludeFromCodeCoverage(Justification = "Starts real child processes, which a unit test cannot; units use ScriptedProcessRunner and the pty differential tests (ADR-0161) run this one.")]
+[ExcludeFromCodeCoverage(Justification = "Starts real child processes, which a unit test cannot; units use ScriptedProcessRunner, and Snip.Fzf.Process.IntegrationTests and the pty differential tests (ADR-0161) run this one.")]
 public sealed class SystemProcessRunner : IFzfProcessRunner
 {
     private const int WindowsFileNotFound = 2;
@@ -29,35 +31,66 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
             return FzfProcessResult.NotStarted(refusal);
         }
 
-        TerminalStreams terminal = TerminalStreams.Of(request);
-        using ChildProcess child = new() { StartInfo = StartInfoFor(request) };
-        if (!OperatingSystem.IsWindows())
+        (FzfStartedChild? started, string? failure) = Start(request);
+        if (started is null)
         {
-            if (FailureOnUnix(child.StartInfo) is string failure)
-            {
-                return FzfProcessResult.NotStarted(failure);
-            }
-
-            terminal.RedirectThroughShell(child.StartInfo);
+            return FzfProcessResult.NotStarted(failure!);
         }
 
-        try
-        {
-            terminal.Start(child);
-        }
-        catch (Win32Exception exception)
-        {
-            return FzfProcessResult.NotStarted(FailureOnStart(request.CommandLine.Program, exception));
-        }
-
-        using CancellationTokenRegistration kill = cancellationToken.Register(() => KillTree(child));
+        using FzfStartedChild child = started;
+        using CancellationTokenRegistration kill = cancellationToken.Register(child.Kill);
         try
         {
             return await CollectAsync(child, request, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (cancellationToken.IsCancellationRequested && exception is OperationCanceledException or IOException)
         {
+            // The cancelled stream can end this before the registered kill has begun, and disposing the registration would then drop it.
+            child.Kill();
             throw new OperationCanceledException(cancellationToken);
+        }
+    }
+
+    private static (FzfStartedChild? Child, string? Failure) Start(FzfProcessRequest request)
+    {
+        TerminalStreams terminal = TerminalStreams.Of(request);
+        ProcessStartInfo startInfo = StartInfoFor(request);
+        if (!OperatingSystem.IsWindows())
+        {
+            if (FailureOnUnix(startInfo) is string failure)
+            {
+                return (null, failure);
+            }
+
+            terminal.RedirectThroughShell(startInfo);
+        }
+
+        try
+        {
+            return (request.CommandLine.NewProcessGroup && !OperatingSystem.IsWindows() ? StartGroup(startInfo) : StartTree(startInfo, terminal), null);
+        }
+        catch (Win32Exception exception)
+        {
+            return (null, FailureOnStart(request.CommandLine.Program, exception));
+        }
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    private static ProcessGroupChild StartGroup(ProcessStartInfo startInfo) =>
+        ProcessGroupChild.Start(FzfUnixProgramSearch.PathOf(startInfo.FileName, SearchPathOf(startInfo), Look) ?? startInfo.FileName, startInfo);
+
+    private static ProcessTreeChild StartTree(ProcessStartInfo startInfo, TerminalStreams terminal)
+    {
+        ChildProcess child = new() { StartInfo = startInfo };
+        try
+        {
+            terminal.Start(child);
+            return new ProcessTreeChild(child);
+        }
+        catch
+        {
+            child.Dispose();
+            throw;
         }
     }
 
@@ -94,7 +127,9 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
 
     [UnsupportedOSPlatform("windows")]
     private static string? FailureOnUnix(ProcessStartInfo startInfo) =>
-        FzfUnixProgramSearch.FailureOf(startInfo.FileName, startInfo.Environment["PATH"] ?? string.Empty, Look);
+        FzfUnixProgramSearch.FailureOf(startInfo.FileName, SearchPathOf(startInfo), Look);
+
+    private static string SearchPathOf(ProcessStartInfo startInfo) => startInfo.Environment.TryGetValue("PATH", out string? path) ? path ?? string.Empty : string.Empty;
 
     [UnsupportedOSPlatform("windows")]
     private static FzfProgramFile Look(string path)
@@ -116,39 +151,37 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
             ? $"exec: \"{program}\": executable file not found in %PATH%"
             : exception.Message;
 
-    private static async Task<FzfProcessResult> CollectAsync(ChildProcess child, FzfProcessRequest request, CancellationToken cancellationToken)
+    private static async Task<FzfProcessResult> CollectAsync(FzfStartedChild child, FzfProcessRequest request, CancellationToken cancellationToken)
     {
         Task feedInput = FeedInputAsync(child, request, cancellationToken);
         using MemoryStream capturedOutput = new();
         using MemoryStream capturedError = new();
         using OutputSink outputSink = OutputSink.For(request, capturedOutput, cancellationToken);
-        Task readOutput = IsPassedOn(request.StandardOutput)
-            ? Task.CompletedTask
-            : outputSink.CopyFromAsync(child.StandardOutput.BaseStream, cancellationToken);
+        Task readOutput = child.StandardOutput is Stream output ? outputSink.CopyFromAsync(output, cancellationToken) : Task.CompletedTask;
         Task readError = request.StandardError switch
         {
             FzfOutputMode.Inherit or FzfOutputMode.InheritOrTerminal => Task.CompletedTask,
-            FzfOutputMode.MergeIntoStandardOutput => outputSink.CopyFromAsync(child.StandardError.BaseStream, cancellationToken),
-            FzfOutputMode.Capture => child.StandardError.BaseStream.CopyToAsync(capturedError, cancellationToken),
-            _ => child.StandardError.BaseStream.CopyToAsync(Stream.Null, cancellationToken),
+            FzfOutputMode.MergeIntoStandardOutput => outputSink.CopyFromAsync(child.StandardError!, cancellationToken),
+            FzfOutputMode.Capture => child.StandardError!.CopyToAsync(capturedError, cancellationToken),
+            _ => child.StandardError!.CopyToAsync(Stream.Null, cancellationToken),
         };
         await Task.WhenAll(feedInput, readOutput, readError).ConfigureAwait(false);
         outputSink.Complete();
         await outputSink.Reading.ConfigureAwait(false);
-        await child.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-        return new FzfProcessResult(child.ExitCode, capturedOutput.ToArray(), capturedError.ToArray());
+        int exitCode = await child.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+        return new FzfProcessResult(exitCode, capturedOutput.ToArray(), capturedError.ToArray());
     }
 
-    private static async Task FeedInputAsync(ChildProcess child, FzfProcessRequest request, CancellationToken cancellationToken)
+    private static async Task FeedInputAsync(FzfStartedChild child, FzfProcessRequest request, CancellationToken cancellationToken)
     {
-        if (IsPassedOn(request.StandardInputMode))
+        if (child.StandardInput is not Stream input)
         {
             return;
         }
 
         try
         {
-            await child.StandardInput.BaseStream.WriteAsync(request.StandardInput, cancellationToken).ConfigureAwait(false);
+            await input.WriteAsync(request.StandardInput, cancellationToken).ConfigureAwait(false);
         }
         catch (IOException)
         {
@@ -156,19 +189,7 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
         }
         finally
         {
-            child.StandardInput.Close();
-        }
-    }
-
-    private static void KillTree(ChildProcess child)
-    {
-        try
-        {
-            child.Kill(entireProcessTree: true);
-        }
-        catch (InvalidOperationException)
-        {
-            // It had already exited.
+            input.Close();
         }
     }
 

@@ -6,6 +6,18 @@ namespace Snip.Fzf.Process.Running;
 /// </summary>
 internal static class FzfUnixProgramSearch
 {
+    /// <summary>Finds the file a program that <see cref="FailureOf"/> has no complaint about is started from.</summary>
+    /// <param name="program">The program: a path when it has a <c>/</c>, else a name to find in the search path.</param>
+    /// <param name="searchPath">The value of <c>PATH</c>.</param>
+    /// <param name="look">Tells what a path is.</param>
+    /// <returns>The path, or <see langword="null"/> when no directory in the search path has the program.</returns>
+    public static string? PathOf(string program, string searchPath, Func<string, FzfProgramFile> look) =>
+        program.Contains('/', StringComparison.Ordinal)
+            ? program
+            : searchPath.Split(':')
+                .Select(directory => $"{(directory.Length == 0 ? "." : directory)}/{program}")
+                .FirstOrDefault(path => look(path) == FzfProgramFile.Executable);
+
     /// <summary>Tells why a program cannot start.</summary>
     /// <param name="program">The program: a path when it has a <c>/</c>, else a name to find in the search path.</param>
     /// <param name="searchPath">The value of <c>PATH</c>.</param>
@@ -15,8 +27,7 @@ internal static class FzfUnixProgramSearch
     {
         if (!program.Contains('/', StringComparison.Ordinal))
         {
-            bool isFound = searchPath.Split(':').Any(directory => look($"{(directory.Length == 0 ? "." : directory)}/{program}") == FzfProgramFile.Executable);
-            return isFound ? null : $"exec: \"{program}\": executable file not found in $PATH";
+            return PathOf(program, searchPath, look) is not null ? null : $"exec: \"{program}\": executable file not found in $PATH";
         }
 
         string? reason = look(program) switch

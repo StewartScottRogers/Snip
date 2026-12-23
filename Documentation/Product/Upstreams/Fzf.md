@@ -253,7 +253,7 @@ The entries for `fuzzy` in `Conformance/Harness/Snip.Conformance.UnitTests/Known
 - `become` is a child of the finder, which keeps its own process ID (ADR-0177).
 - A `reload` command still running is killed before a `become` command starts; fzf leaves it running
   (ADR-0177).
-- No process group is created for a command; cancelling kills its process tree
+- On Windows no process group is created for a command; cancelling kills its process tree, where fzf sends the group `CTRL_BREAK`
   (`Snip.Fzf.Process.UnitLibrary/CLAUDE.md`, which also lists two Windows command-line differences).
 
 - A terminal's bracketed paste mode report that is broken off or never ends is dropped; fzf types it into the
