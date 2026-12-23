@@ -35,7 +35,7 @@ internal readonly record struct ParsedInput(
         return key with { Length = length, Modifiers = key.Modifiers | extraModifiers };
     }
 
-    /// <summary>A mouse or cursor position event.</summary>
+    /// <summary>A mouse, paste or terminal reply event.</summary>
     public static ParsedInput OfEvent(int length, FzfTerminalEvent terminalEvent) =>
         new(ParsedInputKind.Event, length, Event: terminalEvent);
 

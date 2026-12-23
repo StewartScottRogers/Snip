@@ -227,3 +227,4 @@ as one line.
 | [0225](ADR-0225-snip-list-goes-on-past-a-directory-or-entry-it-cannot-read-as-eza-does.md) | snip list goes on past a directory or entry it cannot read, as eza does | Accepted | 2026-12-22 |
 | [0230](ADR-0230-snip-json-reads-tz-on-windows-as-the-universal-c-runtime-does.md) | snip json reads TZ on Windows as the Universal C Runtime does | Accepted | 2026-12-22 |
 | [0233](ADR-0233-miller-s-remaining-verbs-go-into-family-libraries-over-one-contract-and-each-format-registers-itself.md) | Miller's remaining verbs go into family libraries over one contract, and each format registers itself | Accepted | 2026-12-22 |
+| [0231](ADR-0231-snip-fuzzy-restores-bracketed-paste-mode-as-reported-and-never-types-a-broken-report.md) | snip fuzzy leaves bracketed paste mode as the terminal reported it, and never types a broken report into the query | Accepted | 2026-12-22 |
