@@ -30,10 +30,10 @@ Measured in BL-292 (ADR-0190) with -f --style=plain --theme=Dracula, COLORTERM=t
 - Touches widened: SyntaxSelector.cs (a first-line search must survive the new time limit), BundledPatternsTests.cs (new), and the ADR and upstream documents. No task in Doing names them.
 - Measured again before the change: 251 files found, 28 differ, the same files as in BL-292. The causes were in the parser and its loader, not in single syntaxes; ADR-0314 lists them. bat 0.27.0 pins syntect 5.3.0, not 5.2.
 - After: 13 of the 14 listed files print bat's bytes. SLS/test.sls needs Jinja2, which has no licence (KnownDifferences.txt).
-- All patterns of the bundled syntaxes compile in .NET. Characters past U+FFFF in one-character patterns still differ: BL-754.
+- All patterns of the bundled syntaxes compile in .NET. Characters past U+FFFF in one-character patterns still differ: BL-763.
 
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: d8901fbd 4deda7fa.
-- 2026-12-23: Doing -> Done. 13 of the 14 listed files print bat 0.27.0's bytes; SLS/test.sls needs the unlicensed Jinja2 syntax (KnownDifferences.txt). BL-754 holds the follow-up.
+- 2026-12-23: Doing -> Done. 13 of the 14 listed files print bat 0.27.0's bytes; SLS/test.sls needs the unlicensed Jinja2 syntax (KnownDifferences.txt). BL-763 holds the follow-up.

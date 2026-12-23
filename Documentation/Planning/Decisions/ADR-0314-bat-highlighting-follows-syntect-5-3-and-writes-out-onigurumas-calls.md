@@ -47,4 +47,4 @@ syntax with no licence: 14 are in one, and `SLS/test.sls` holds Jinja2 inside YA
 which took more than 200 seconds, takes about one.
 
 .NET matches UTF-16 code units, so `.` or a negated class takes half of a character past U+FFFF: an emoji in a Rust character literal is still coloured
-differently (BL-754).
+differently (BL-763).

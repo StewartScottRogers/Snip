@@ -1,5 +1,5 @@
 ---
-id: BL-754
+id: BL-763
 title: Match a character past U+FFFF as one character in snip view's syntax patterns
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-754 — Match a character past U+FFFF as one character in snip view's syntax patterns
+# BL-763 — Match a character past U+FFFF as one character in snip view's syntax patterns
 
 ## Goal
 
