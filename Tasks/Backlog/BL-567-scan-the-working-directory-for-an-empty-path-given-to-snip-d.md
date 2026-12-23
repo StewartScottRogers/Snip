@@ -1,5 +1,5 @@
 ---
-id: BL-565
+id: BL-567
 title: Scan the working directory for an empty path given to snip disk, as gdu does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-565 — Scan the working directory for an empty path given to snip disk, as gdu does
+# BL-567 — Scan the working directory for an empty path given to snip disk, as gdu does
 
 ## Goal
 

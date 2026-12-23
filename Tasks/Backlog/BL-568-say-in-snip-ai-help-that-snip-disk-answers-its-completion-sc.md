@@ -1,5 +1,5 @@
 ---
-id: BL-566
+id: BL-568
 title: Say in snip --ai-help that snip disk answers its completion scripts
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-566 — Say in snip --ai-help that snip disk answers its completion scripts
+# BL-568 — Say in snip --ai-help that snip disk answers its completion scripts
 
 ## Goal
 

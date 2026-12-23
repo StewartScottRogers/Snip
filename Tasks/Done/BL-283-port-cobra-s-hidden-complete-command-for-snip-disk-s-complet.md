@@ -29,9 +29,9 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md); its Go source at tag v6.0.0
 
 - `touches` widened: cobra completes from the parsed flags, so the two flag parsers had to say which flags were set, and
   the command finder which of the two names was called. No other task in Doing names these files.
-- `GduAiHelp.cs` was not changed, because BL-278 holds it: BL-566 corrects its text. `GduUnportedOptions.cs` never held a
+- `GduAiHelp.cs` was not changed, because BL-278 holds it: BL-568 corrects its text. `GduUnportedOptions.cs` never held a
   line for `__complete`; `GduCommand` answered it.
-- Design: ADR-0202. Found on the way: `snip disk ''` ends with an unhandled exception, before this change too (BL-565).
+- Design: ADR-0202. Found on the way: `snip disk ''` ends with an unhandled exception, before this change too (BL-567).
 
 ## Log
 
