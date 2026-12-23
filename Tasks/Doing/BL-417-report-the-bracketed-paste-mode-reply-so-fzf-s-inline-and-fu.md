@@ -31,3 +31,4 @@ Found in BL-352. fzf's `queryStartup` (`src/tui/light_unix.go`, MIT) reads the D
 ## Log
 
 - 2026-12-18: Created from BL-352.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 15ae72e3 32ae6daa 89af00c1.
