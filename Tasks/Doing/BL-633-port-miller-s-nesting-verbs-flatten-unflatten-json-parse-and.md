@@ -37,3 +37,4 @@ See ADR-0233: this family alone may reference `Snip.Miller.Formats`. `Flatten/Re
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: f6e27c07 b927e961 52c9317b 429622a9 cf825882.
