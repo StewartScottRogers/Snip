@@ -35,3 +35,4 @@ A filter that names only csvkit tests matches none in the duff project; that mus
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: ccd9ff4a d607848a 9d5526e5.
