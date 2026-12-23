@@ -20,6 +20,10 @@ found them and what Stewart chose. It gives no legal opinion on any of them.
 | 4 | The DarkNeon theme, embedded in `snip view`, is CC BY-SA 3.0, a share-alike licence. | Remove the theme. | BL-683 |
 | 5 | Apple's Libc sources were read and the `JqApple*` classes written from their behaviour (ADR-0211). One of their notices, Berkeley's of 1989, asks for an acknowledgement in advertising. | Keep the notice in `THIRD-PARTY-NOTICES.txt` and change nothing. | none |
 
+- **Two more notices of the fifth kind, decided by Stewart on 2026-12-23.** BL-683 found that David Giffin's notice (xlrd, in
+  `snip csv`) and Berkeley's for Apple header files (in the .NET runtime's notices) ask for an acknowledgement in
+  advertising too. The answer is the same: both stay in `THIRD-PARTY-NOTICES.txt`, and nothing else changes.
+
 ## Why
 
 These were the recommended answers, and Stewart took all five.
