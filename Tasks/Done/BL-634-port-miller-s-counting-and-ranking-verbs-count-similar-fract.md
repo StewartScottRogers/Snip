@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-422, BL-629]
-touches: [Original/Miller/Snip.Miller.Verbs.Tallies.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Tallies.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerTalliesVerbsDifferentialTests.cs, Original/Miller/Snip.Miller.Verbs.Contracts.UnitLibrary/VerbStoppedException.cs, Original/Miller/Snip.Miller.Verbs.Contracts.UnitLibrary/CLAUDE.md, Original/Miller/Snip.Miller.Verbs.Contracts.UnitTests/VerbStoppedExceptionTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerStopException.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRecordStream.cs, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring/FamilyVerbAdapter.cs, Original/Miller/Snip.Miller.UnitTests/VerbWiring/FamilyVerbAdapterTests.cs, THIRD-PARTY-NOTICES.txt, Hosts/Snip/Snip.Console.UnitTests/ThirdPartyNoticesTests.cs, Documentation/Product/Upstreams/Miller.md, Documentation/Planning/Decisions/README.md, Documentation/Planning/Decisions/ADR-0262-miller-verbs-sort-through-the-dsls-sort-and-exit-2-where-mlr-panics-on-a-record.md]
+touches: [Original/Miller/Snip.Miller.Verbs.Tallies.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Tallies.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerTalliesVerbsDifferentialTests.cs, THIRD-PARTY-NOTICES.txt, Hosts/Snip/Snip.Console.UnitTests/ThirdPartyNoticesTests.cs, Documentation/Product/Upstreams/Miller.md, Documentation/Planning/Decisions/README.md, Documentation/Planning/Decisions/ADR-0262-miller-verbs-sort-through-the-dsls-sort-and-exit-2-where-mlr-panics-on-a-record.md]
 requirement: none
 created: 2026-12-22
 completed: 2026-12-23
@@ -35,9 +35,7 @@ See ADR-0233. Upstream: `pkg/transformers/{count_similar,fraction,rank,most_freq
 
 ## Notes
 
-- `touches` widened: mlr panics on a record (exit 2) in `fraction` and `rank`, and `VerbStoppedException` could only exit 1, so it and the three
-  files that pass it on got an exit code. `surv` is translated from statmodel (BSD-3-Clause), whose notice Snip must carry. No other task in Doing
-  names these files.
+- `touches` widened: `surv` is translated from statmodel (BSD-3-Clause), whose notice Snip must carry. The verb contract did not change.
 - Go's sort was already ported (ADR-0103); the verbs reach it through the DSL's `sort`, so nothing was ported twice (ADR-0262).
 - A panic's goroutine trace differs on every run, so `-n` with no value and the panics on a record are pinned by unit tests (first line and exit
   code), not by `MillerTalliesVerbsDifferentialTests`.
