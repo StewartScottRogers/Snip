@@ -27,9 +27,10 @@ symbolic links, hidden names and natural-number names.
   extension compares case-insensitively for both `ext` and `Ext`, and ties go to `name` or `Name`.
   `type` puts directories, then files, then links, each by `Name`; pipes, sockets and devices (not measurable
   on Windows) follow in that order.
-- **`inode`** is listed in eza's `--help` but rejected by its parser (`invalid value 'inode'`); the field is
-  kept as lowest inode first for completeness, and rejecting it on the command line belongs to the option
-  parser (BL-091).
+- **`inode`** is listed in eza's `--help` on both platforms, but its Windows build refuses it (`invalid value
+  'inode'`) and leaves it out of the possible values; its Linux build takes it, lowest inode first, hard links to
+  one file in directory order, also with `-r` (BL-301, measured). The option parser is told which build to follow;
+  macOS, for which eza publishes no binary, follows Linux.
 - **Hidden entries:** on Windows eza hides a name starting with `.` or `_` and an entry with the Hidden
   attribute (measured); on Linux and macOS a name starting with `.` (not measurable here; matches eza's
   documentation of dotfiles). `-A` is `-a`.

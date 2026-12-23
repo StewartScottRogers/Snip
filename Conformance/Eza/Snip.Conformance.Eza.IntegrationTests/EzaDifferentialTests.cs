@@ -75,6 +75,19 @@ public sealed class EzaDifferentialTests
     [DataRow("-1", "--group-directories-first", ".")]
     public async Task Sorting_OrdersTheEntries_MatchesEza(params string[] arguments) => await AssertMatchesEzaAsync(arguments);
 
+    // Both programs list one tree: two fresh copies need not get inodes in the same order.
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("-1", "-s", "inode", ".")]
+    [DataRow("-1", "-r", "--sort=inode", ".")]
+    [DataRow("-T", "-a", "-s", "inode", ".")]
+    public async Task SortByInodeOnUnix_OrdersTheEntries_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { SharesOneTree = true }, arguments);
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public async Task SortByInodeOnWindows_IsRefusedWithExitTwo_MatchesEza() => await AssertMatchesEzaAsync("-1", "-s", "inode", ".");
+
     [TestMethod]
     [DataRow("-1D", ".")]
     [DataRow("-1f", ".")]
@@ -178,9 +191,8 @@ public sealed class EzaDifferentialTests
     public async Task ParserError_IsReportedWithExitTwo_MatchesEza(params string[] arguments) =>
         await AssertMatchesEzaAsync(arguments);
 
-    // On Unix eza also lists and accepts inode as a sort field; snip does not yet (KnownDifferences.txt).
+    // On Linux eza lists inode among the fields, on Windows it does not.
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows)]
     public async Task InvalidSortField_ListsTheFieldsWithExitTwo_MatchesEza() => await AssertMatchesEzaAsync("--sort=bogus", ".");
 
     [TestMethod]
@@ -242,8 +254,11 @@ public sealed class EzaDifferentialTests
         try
         {
             DifferentialCase differentialCase = new(["list"], arguments) { StandardInput = run.StandardInput, Environment = environment };
-            DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), eza, SnipExecutablePath)
-                .RunAsync(differentialCase, run.Tree, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
+            string fixtureRootPath = Path.Combine(temporary.FullName, "fixture");
+            DifferentialOutcome outcome = run.SharesOneTree
+                ? await RunBothOnOneTreeAsync(eza, differentialCase, run.Tree, fixtureRootPath)
+                : await new DifferentialHarness(new ChildProcessRunner(), eza, SnipExecutablePath)
+                    .RunAsync(differentialCase, run.Tree, fixtureRootPath, TestContext.CancellationToken);
             string snipError = Encoding.UTF8.GetString(outcome.Snip.StandardError.Span);
             if (!outcome.IsMatch && snipError.Contains("is not yet ported from eza.", StringComparison.Ordinal))
             {
@@ -258,11 +273,31 @@ public sealed class EzaDifferentialTests
         }
     }
 
+    private async Task<DifferentialOutcome> RunBothOnOneTreeAsync(string eza, DifferentialCase differentialCase, FixtureTreeBuilder fixture, string fixtureRootPath)
+    {
+        using FixtureTree tree = fixture.WriteTo(fixtureRootPath);
+        ProcessResult upstream = await RunAsync(eza, differentialCase.Arguments);
+        ProcessResult snip = await RunAsync(SnipExecutablePath, [.. differentialCase.Subcommand, .. differentialCase.Arguments]);
+        return new DifferentialOutcome(upstream, snip, ProcessResultComparer.DescribeDifferences(upstream, snip));
+
+        Task<ProcessResult> RunAsync(string executablePath, IReadOnlyList<string> arguments) =>
+            new ChildProcessRunner().RunAsync(
+                new ProcessCommand(executablePath, arguments, tree.RootPath)
+                {
+                    StandardInput = differentialCase.StandardInput,
+                    Environment = differentialCase.Environment,
+                },
+                TestContext.CancellationToken);
+    }
+
     private sealed class EzaRun
     {
         public byte[] StandardInput { get; init; } = [];
 
         public FixtureTreeBuilder Tree { get; init; } = Fixture;
+
+        // Whether both programs run in the same tree on disk instead of a fresh copy each.
+        public bool SharesOneTree { get; init; }
 
         public Dictionary<string, string?> Environment { get; } = [];
     }

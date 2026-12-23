@@ -42,7 +42,7 @@ public enum SortField
     /// <summary><c>type</c>: directories, then files, then symbolic links, each by <c>Name</c>.</summary>
     Type,
 
-    /// <summary><c>inode</c>: lowest inode number first.</summary>
+    /// <summary><c>inode</c>: lowest inode number first; entries with the same inode keep the order the directory gave. eza takes it on Linux, not on Windows.</summary>
     Inode,
 
     /// <summary><c>none</c>: the order the directory gave.</summary>

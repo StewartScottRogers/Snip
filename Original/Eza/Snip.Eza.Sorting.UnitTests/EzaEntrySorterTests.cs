@@ -103,6 +103,21 @@ public sealed class EzaEntrySorterTests
     }
 
     [TestMethod]
+    [DataRow(false, "low z a high")]
+    [DataRow(true, "high z a low")]
+    public void Sort_ByInode_KeepsHardLinksInDirectoryOrderEvenReversed(bool reverse, string expected)
+    {
+        EzaEntry[] entries = [WithInode("high", 9), WithInode("z", 5), WithInode("a", 5), WithInode("low", 3)];
+
+        IReadOnlyList<EzaEntry> sorted = EzaEntrySorter.Sort(entries, new EzaSortOptions { Field = SortField.Inode, Reverse = reverse });
+
+        Assert.AreEqual(expected, Fixture.Names(sorted));
+
+        static EzaEntry WithInode(string name, ulong inode) =>
+            Fixture.File(name) with { Metadata = new EntryMetadata(EntryKind.File, 1) { Inode = inode } };
+    }
+
+    [TestMethod]
     public void Sort_ByType_PutsOtherKindsAfterLinks()
     {
         EzaEntry[] entries =

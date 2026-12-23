@@ -10,7 +10,7 @@ namespace Snip.Eza;
 /// <param name="TerminalWidth">The terminal's width in columns, or <see langword="null"/> when the output is not a terminal.</param>
 /// <param name="Time">The clock and time zone the date columns are formatted against.</param>
 /// <param name="Metadata">Reads each entry's metadata.</param>
-/// <param name="Windows">Whether eza's Windows rules apply: hidden entries, attributes for permissions, OS error codes.</param>
+/// <param name="Windows">Whether eza's Windows rules apply: hidden entries, attributes for permissions, OS error codes, no <c>--sort=inode</c>.</param>
 internal sealed record EzaHost(
     Func<string, string?> ReadEnvironmentVariable,
     Func<SnipInvocation, bool> InputIsTerminal,

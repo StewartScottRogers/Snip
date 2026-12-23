@@ -65,6 +65,7 @@ help text calls `--version` "Print help"):
 
 The values `--sort` accepts, from its error message: `name, Name, .name, .Name, size, ext, Ext,
 date, age, changed, accessed, created, type, none` (the help text lists a slightly different set).
+On Linux it also accepts `inode`, listed between `created` and `type`.
 `--time` accepts `modified, changed, accessed, created` (and `mod`, `acc`, `ch`, `cr`);
 `--time-style` accepts `default, iso, long-iso, full-iso, relative, +<CUSTOM_FORMAT>`.
 

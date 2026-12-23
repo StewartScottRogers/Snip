@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Snip.Command.Abstractions;
+using Snip.Eza.Metadata.Reading;
 
 namespace Snip.Eza;
 
@@ -93,6 +94,34 @@ public sealed class EzaCommandTests
 
         Assert.AreEqual(2, exitCode);
         StringAssert.Contains(error, "error: invalid value 'bogus' for '--sort <FIELD>'");
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void Run_SortByInodeOnUnix_ListsTheLowestInodeFirst()
+    {
+        using EzaFixture fixture = new();
+        SystemEntryMetadataReader reader = new();
+        string[] names = ["a.txt", "big.bin", "empty", "src"];
+        string expected = string.Concat(names.OrderBy(name => reader.Read(fixture.PathOf(name)).Inode).Select(name => name + "\n"));
+
+        (int exitCode, string output, string error) = fixture.Run("-1", "-s", "inode", fixture.Root);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(expected, output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Run_SortByInodeOnWindows_ExitsTwo()
+    {
+        using EzaFixture fixture = new();
+
+        (int exitCode, _, string error) = fixture.Run("-1", "-s", "inode", fixture.Root);
+
+        Assert.AreEqual(2, exitCode);
+        StringAssert.Contains(error, "error: invalid value 'inode' for '--sort <FIELD>'");
     }
 
     [TestMethod]
