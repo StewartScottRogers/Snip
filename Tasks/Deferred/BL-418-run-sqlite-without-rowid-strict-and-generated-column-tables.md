@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-322]
-touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Execution/Statements]
+touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Execution/Statements, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/README.md, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Session, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Session]
 requirement: none
 created: 2026-12-18
 completed:
@@ -25,13 +25,20 @@ BL-322 built `Execution/Statements` (see `Original/Csvkit/Snip.Csvkit.Sql.UnitLi
 - [ ] Unit tests pin WITHOUT ROWID and STRICT tables' creation errors, storage and constraint messages, observed from the pinned sqlite3 3.50.4 shell.
 - [ ] Unit tests pin generated columns (VIRTUAL and STORED), upsert DO NOTHING and DO UPDATE with `excluded.`, RETURNING and UPDATE FROM.
 - [ ] No statement answers `... is not supported yet` for these clauses.
-- [ ] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
+- [x] The library and its UnitTests twin meet the quality gates: 100% line and branch coverage, complexity at most 10, CRAP at most 30; `dotnet build <project> -warnaserror` is clean.
 
 ## Notes
 
 Filed by BL-322, which refused these clauses to keep its size.
 
+2026-12-22: upsert, RETURNING and UPDATE FROM are done and tested. STRICT, generated columns and WITHOUT ROWID are not: each also changes how `Snip.Csvkit.Sqlite` reads and writes files, so each is a task of its own (see Log). The criteria that name all six stay unticked.
+
+Touches widened: `Execution/README.md` describes the statements, and `Session` returns RETURNING's rows. No other task in Doing named them.
+
+Oracle: the pinned sqlite3 3.50.4 shell; its answers for 309 short scripts were compared with the library's. What still differs is under "Known differences" in `Execution/README.md`. Also fixed, as observed: `WITH ... INSERT OR FAIL` keeps the rows before the failure, and a row IGNORE skips still uses up its AUTOINCREMENT rowid.
+
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: eaed2517 ddc6f7cd e5bf502f f8e0fa2e.
+- 2026-12-23: Doing -> Deferred. Split into BL-644, BL-645, BL-646
