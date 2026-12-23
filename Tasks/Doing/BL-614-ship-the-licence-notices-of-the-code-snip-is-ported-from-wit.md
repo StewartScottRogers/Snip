@@ -1,5 +1,5 @@
 ---
-id: BL-613
+id: BL-614
 title: Ship the licence notices of the code Snip is ported from with its packages and release archives
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-613 — Ship the licence notices of the code Snip is ported from with its packages and release archives
+# BL-614 — Ship the licence notices of the code Snip is ported from with its packages and release archives
 
 ## Goal
 
