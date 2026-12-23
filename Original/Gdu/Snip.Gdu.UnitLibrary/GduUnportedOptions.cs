@@ -19,7 +19,6 @@ internal static class GduUnportedOptions
     [
         (options, _) => ScanDatabase.IsBadger(options.Db),
         (options, _) => options.ShowDisks,
-        (options, _) => options.ArchiveBrowsing,
         (options, _) => options.ShowAnnexedSize,
         (options, windows) => options.ExclusiveSize && !windows,
         (options, _) => options.OutputFile.Length > 0 && ShapesTheExport(options),
@@ -28,6 +27,7 @@ internal static class GduUnportedOptions
     private static readonly Func<GduOptions, bool>[] InTheTerminalUi =
     [
         options => options.Db.Length > 0,
+        options => options.ArchiveBrowsing,
         options => options.Mouse,
         options => options.CollapsePath,
         options => options.ChangeCwd,
@@ -43,17 +43,16 @@ internal static class GduUnportedOptions
 
     /// <summary>
     /// Whether an option gdu acts on once the options are checked is set: a <c>--db</c> naming a
-    /// BadgerDB database, <c>--show-disks</c>, archive browsing,
-    /// <c>--show-annexed-size</c>, <c>--exclusive-size</c> off Windows (where
-    /// gdu ignores it), or an export cut by <c>--summarize</c>, <c>--top</c> or <c>--depth</c>.
+    /// BadgerDB database, <c>--show-disks</c>, <c>--show-annexed-size</c>,
+    /// <c>--exclusive-size</c> off Windows (where gdu ignores it), or an export cut by <c>--summarize</c>, <c>--top</c> or <c>--depth</c>.
     /// </summary>
     /// <param name="options">The parsed options.</param>
     /// <param name="windows">Whether the machine is Windows.</param>
     public static bool StopsTheRun(GduOptions options, bool windows) => BeforeTheScan.Any(isSet => isSet(options, windows));
 
     /// <summary>
-    /// Whether an option the terminal UI does not follow yet is set, in a run that shows it: <c>--db</c>, <c>--mouse</c>,
-    /// <c>--collapse-path</c>, <c>--change-cwd</c> or <c>--browse-parent-dirs</c>.
+    /// Whether an option the terminal UI does not follow yet is set, in a run that shows it: <c>--db</c>,
+    /// <c>--archive-browsing</c>, <c>--mouse</c>, <c>--collapse-path</c>, <c>--change-cwd</c> or <c>--browse-parent-dirs</c>.
     /// </summary>
     /// <param name="options">The parsed options.</param>
     public static bool StopsTheTerminalUi(GduOptions options) => InTheTerminalUi.Any(isSet => isSet(options));

@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-088]
-touches: [Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Archives, Original/Gdu/Snip.Gdu.Scanner.UnitTests/Archives, Original/Gdu/Snip.Gdu.UnitLibrary/GduUnportedOptions.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduAiHelp.cs]
+touches: [Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Archives, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/DirectoryScanner.cs, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/DiskDirectory.cs, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/ScanOptions.cs, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/CLAUDE.md, Original/Gdu/Snip.Gdu.Scanner.UnitTests/Archives, Original/Gdu/Snip.Gdu.Scanner.UnitTests/InMemoryScanFileSystem.cs, Original/Gdu/Snip.Gdu.Analysis.UnitLibrary/DiskItemOrder.cs, Original/Gdu/Snip.Gdu.Analysis.UnitTests/DiskItemOrderTests.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduUnportedOptions.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduAiHelp.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduDiskRun.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduEnvironment.cs, Original/Gdu/Snip.Gdu.UnitLibrary/CLAUDE.md, Original/Gdu/Snip.Gdu.UnitTests, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduArchiveDifferentialTests.cs, Documentation/Product/Upstreams/Gdu.md, Documentation/Planning/Decisions/ADR-0215-snip-disk-browses-archives-with-its-own-zip-and-tar-readers-and-bounds-what-they-read.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-18
 completed:
@@ -26,6 +26,10 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md); its Go source at tag v6.0.0
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for the libraries changed.
 
 ## Notes
+
+- `touches` was widened because browsing happens inside the scan: the scanner puts the archives in its tree, `GduDiskRun` decides when gdu opens them, and `DiskItemOrder` sorts names whose path has a `/` on Windows. No other task in `Doing` names these files; `IScanFileSystem.cs` is BL-344's, so archives are opened through `ScanOptions.OpenArchive` instead.
+- Zip, jar, tar and tar.gz are done (ADR-0215). Tar files compressed with bzip2 or xz answer exit 2 with the file's name, and the terminal UI answers that the option is not yet ported: both are follow-up tasks.
+- `-npa` alone opens no archive, in gdu as in snip; the scans that do (`--sequential`, `--depth`, `--top`, `--db`) are compared too, in `GduArchiveDifferentialTests`.
 
 ## Log
 

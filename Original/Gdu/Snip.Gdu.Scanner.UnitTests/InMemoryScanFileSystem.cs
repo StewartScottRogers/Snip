@@ -8,6 +8,7 @@ internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSy
     private readonly Dictionary<string, ScanEntry> _entries = new(StringComparer.Ordinal) { ["/"] = Directory("/") };
     private readonly Dictionary<string, string> _unreadable = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _links = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, byte[]> _contents = new(StringComparer.Ordinal);
 
     public bool IsWindows { get; } = windows;
 
@@ -51,12 +52,20 @@ internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSy
         return [.. _entries.Values.Where(entry => entry.FullPath.StartsWith(prefix, StringComparison.Ordinal) && entry.FullPath.LastIndexOf('/') == prefix.Length - 1 && entry.FullPath != "/").Reverse()];
     }
 
+    public Stream OpenFile(string fullPath) => new MemoryStream(_contents.GetValueOrDefault(fullPath) ?? throw new FileNotFoundException(fullPath), writable: false);
+
     public IReadOnlyList<string> GetMountPoints() => MountPoints;
 
     public InMemoryScanFileSystem AddDirectory(string fullPath, long ownSize = 0, DateTimeOffset? modified = null)
     {
         _entries[fullPath] = Directory(fullPath) with { ApparentSize = ownSize, DiskUsage = ownSize, ModificationTime = modified ?? Epoch };
         return this;
+    }
+
+    public InMemoryScanFileSystem AddFile(string fullPath, byte[] content)
+    {
+        _contents[fullPath] = content;
+        return AddFile(fullPath, content.Length);
     }
 
     public InMemoryScanFileSystem AddFile(string fullPath, long size, DateTimeOffset? modified = null, ScanEntryKind kind = ScanEntryKind.RegularFile, ulong? inode = null, long links = 1)

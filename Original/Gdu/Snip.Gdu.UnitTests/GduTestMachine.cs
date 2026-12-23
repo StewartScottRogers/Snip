@@ -50,7 +50,10 @@ internal sealed class GduTestMachine
         ReadAnalysisFile,
         new GduOutputFile(Disk.IsWindows),
         name => Variables.GetValueOrDefault(name),
-        Terminal.Machine);
+        Terminal.Machine)
+    {
+        OpenArchive = Disk.OpenFile,
+    };
 
     public (int ExitCode, string Output, string Error) Run(params string[] arguments) => RunWithInput(string.Empty, arguments);
 

@@ -28,7 +28,7 @@ exited without `-n`). The first port covers that non-interactive mode: the listi
 `--top`, `--depth`, the filters and the JSON export and import. The terminal UI (browsing, sorting,
 columns, ignoring, help, scan progress) followed in ADR-0196, and deleting and emptying in ADR-0204; its other keys (viewing files,
 spawning a shell and more), the mouse, the web UI (`--web`), BadgerDB storage (`--db x.badger`), `--db` in the
-terminal UI, archive browsing, `--show-disks` and `--self-update` are later
+terminal UI, archive browsing in the terminal UI and of bzip2 and xz tar files (the rest is ADR-0215), `--show-disks` and `--self-update` are later
 work, filed as their own tasks by the wiring task.
 
 ## Measurements
@@ -113,7 +113,7 @@ flags `-npa`, list flags split on commas):
 
 | Option | Value | Non-interactive effect |
 |---|---|---|
-| `--archive-browsing` | | Browse zip/jar/tar archives (interactive; later work) |
+| `--archive-browsing` | | Zip, jar and tar archives read as directories, by the scans that build a whole tree: with `--depth`, `--top`, `--output-file`, `--db` or `--sequential`. A plain listing shows no contents (ADR-0215). Tar files compressed with bzip2 or xz, and the terminal UI, are later work |
 | `--collapse-path` | | Collapse single-child directory chains (interactive; no change measured) |
 | `--config-file` | path | Config file (default `$HOME/.gdu.yaml`) |
 | `--ctrl-c-quits` | | Interactive only |

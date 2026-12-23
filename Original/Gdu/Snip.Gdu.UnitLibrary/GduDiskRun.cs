@@ -4,6 +4,7 @@ using Snip.Gdu.Options;
 using Snip.Gdu.Report.Json;
 using Snip.Gdu.Report.Text;
 using Snip.Gdu.Scanner;
+using Snip.Gdu.Scanner.Archives;
 using Snip.Gdu.Scanner.Filters;
 using Snip.Gdu.Storage;
 using Snip.Gdu.Tui.Loading;
@@ -163,10 +164,24 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         return PrintAnalysis(options, attributes!, filters, analysis, roots);
     }
 
-    private int PrintAnalysis(GduOptions options, JsonExportAttributes attributes, GduScanFilters filters, Func<ScanOutcome> analysis, List<string> roots) =>
-        options.OutputFile.Length > 0
-            ? Export(options, attributes, analysis, roots[0])
-            : List(options, filters, analysis, roots);
+    private int PrintAnalysis(GduOptions options, JsonExportAttributes attributes, GduScanFilters filters, Func<ScanOutcome> analysis, List<string> roots)
+    {
+        try
+        {
+            return options.OutputFile.Length > 0 ? Export(options, attributes, analysis, roots[0]) : List(options, filters, analysis, roots);
+        }
+        catch (ArchiveNotYetReadableException archive)
+        {
+            return ReportNotYetReadable(archive);
+        }
+    }
+
+    // gdu reads bzip2 and xz archives too: a listing that showed one as a file would be wrong without saying so.
+    private int ReportNotYetReadable(ArchiveNotYetReadableException archive)
+    {
+        invocation.Error.Write($"snip disk: {archive.Message}\n");
+        return SnipExitCodes.UsageError;
+    }
 
     // A run that scans replaces what the database holds.
     private string? PrepareDatabase(GduOptions options, out ScanDatabase? database)
@@ -260,6 +275,10 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     private bool IsFileRootLeftOut(GduScanFilters filters, List<string> roots) =>
         roots.Count == 1 && ScanRoots.FollowedEntry(roots[0], environment.ScanFiles) is { Kind: not ScanEntryKind.Directory } file && !filters.Time.IncludesFile(file);
 
+    // gdu takes a quicker scan, which opens no archive, for a listing of nothing but the root's children or its total.
+    private static bool BrowsesArchives(GduOptions options) =>
+        options.ArchiveBrowsing && (options.OutputFile.Length > 0 || options.Db.Length > 0 || options.Sequential || options.Top != 0 || options.Depth != 0);
+
     private ScanOutcome Scan(GduOptions options, IScanFilter filter, IReadOnlyList<string> paths, CancellationToken cancellationToken)
     {
         ScanOptions scanOptions = new()
@@ -268,6 +287,8 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             MaxCores = (int)Math.Clamp(options.MaxCores, int.MinValue, int.MaxValue),
             NoCross = options.NoCross,
             FollowSymlinks = options.FollowSymlinks,
+            BrowseArchives = BrowsesArchives(options),
+            OpenArchive = environment.OpenArchive,
         };
 
         // ISnipCommand.Run is synchronous; the scan awaits only its own work, so waiting here cannot deadlock.

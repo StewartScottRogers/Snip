@@ -110,7 +110,6 @@ public sealed class GduCommandTests
     [DataRow("-l", "gdu.log")]
     [DataRow("-D", "gdu.badger", "t")]
     [DataRow("-d")]
-    [DataRow("--archive-browsing", "t")]
     [DataRow("-A", "t")]
     [DataRow("--exclusive-size", "t")]
     [DataRow("-o", "-", "-s", "t")]

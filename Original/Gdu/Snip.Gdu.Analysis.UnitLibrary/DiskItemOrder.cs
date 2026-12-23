@@ -38,7 +38,8 @@ public sealed class DiskItemOrder(char separator)
             return VirtualTopName;
         }
 
-        string trimmed = item.FullPath.TrimEnd(separator);
+        // The name, not the path: a file inside a browsed archive has a / before its name on Windows too.
+        string trimmed = item.Name.TrimEnd(separator);
         string name = trimmed[(trimmed.LastIndexOf(separator) + 1)..];
         return name.Length == 0 || name.EndsWith(':') ? separator.ToString() : name;
     }

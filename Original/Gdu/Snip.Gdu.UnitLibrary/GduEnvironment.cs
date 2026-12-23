@@ -29,6 +29,9 @@ internal sealed record GduEnvironment(
     Func<string, string?> ReadVariable,
     TuiMachine Terminal)
 {
+    /// <summary>What opens an archive to browse it, from its absolute path, as a stream that can seek.</summary>
+    public Func<string, Stream> OpenArchive { get; init; } = ScanOptions.OpenOnDisk;
+
     /// <summary>The real machine this process runs on.</summary>
     public static GduEnvironment ForThisMachine()
     {

@@ -1,3 +1,5 @@
+using Snip.Gdu.Scanner.Archives;
+
 namespace Snip.Gdu.Scanner;
 
 /// <summary>Scans one or more roots into a tree of items, as gdu's parallel and sequential analyzers do.</summary>
@@ -39,6 +41,12 @@ public sealed class DirectoryScanner
         DiskItem root = roots.Entries.Count == 1
             ? await scan.ScanRootAsync(roots.Entries[0]).ConfigureAwait(false)
             : await ScanUnderVirtualTopAsync(scan, roots.Entries).ConfigureAwait(false);
+        if (_options.BrowseArchives)
+        {
+            int archivesAtOnce = _options.Sequential ? 1 : _options.EffectiveCores(Environment.ProcessorCount);
+            await new ArchiveBrowser(_fileSystem, _options.OpenArchive, archivesAtOnce, new ArchiveLimits()).BrowseAsync(root, cancellationToken).ConfigureAwait(false);
+        }
+
         DiskUsageTotals.Compute(root, _filter.FiltersFiles);
         return new ScanOutcome(root, null, scan.Warnings);
     }
