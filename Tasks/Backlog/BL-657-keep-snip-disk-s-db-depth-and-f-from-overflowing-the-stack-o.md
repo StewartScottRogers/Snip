@@ -1,5 +1,5 @@
 ---
-id: BL-649
+id: BL-657
 title: Keep snip disk's --db, --depth and -f from overflowing the stack on a very deep tree
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-649 — Keep snip disk's --db, --depth and -f from overflowing the stack on a very deep tree
+# BL-657 — Keep snip disk's --db, --depth and -f from overflowing the stack on a very deep tree
 
 ## Goal
 

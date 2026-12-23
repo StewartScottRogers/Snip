@@ -30,7 +30,7 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md); its Go source at tag v6.0.0
 - `touches` widened on 2026-12-23 (no task in Doing names these files): the cut needs `JsonAnalysisWriter` to ask the shape, the export must use no stack for depth (so the writer and `DiskListingSelector`'s walk for the top files too), and the tests, the measurements and the ADR go with it.
 - Decision: ADR-0249. In gdu `-s` wins over `-t`, which wins over `--depth`, and a cut export never has a directory's own `dsize`.
 - Measured on a real tree of 5,000 levels: `-o -` ended with a stack overflow in the scanner's `DiskUsageTotals`, before the export began, where gdu wrote it. It now adds up without recursion; `touches` widened for that too.
-- Filed BL-649 for the recursion left in `--db`, `--depth` listings and `-f`.
+- Filed BL-657 for the recursion left in `--db`, `--depth` listings and `-f`.
 
 ## Log
 
