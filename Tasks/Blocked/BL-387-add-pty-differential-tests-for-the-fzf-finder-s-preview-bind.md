@@ -28,7 +28,14 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 BCL survey: none beyond the harness's `DifferentialHarness` and `PtyDriver`; all candidates are plain ASCII named after no real file, the terminal is 80x24 unless a case says 40x10.
 
+- `FzfPreviewAndBindingTests` has 24 tests: the preview at `right`, `down`, `up` and `left` following the cursor; a hidden one shown, and shown then hidden, by `toggle-preview`; `preview-down` and `preview-page-down`; `--preview-window=wrap,+3/2,~1`; a coloured preview; a slow preview killed by movement; `select-all`; `change:first`; `start:reload`; `execute` reading an answer from the terminal; `execute-silent`; `become` with exit code 7; `transform-prompt`; `change-prompt`; `unbind` and `rebind`; `--history` over two runs, with the file's bytes; the `FZF_*`, `LINES` and `COLUMNS` variables a preview sees; `--listen` and `--listen-unsafe`.
+- The one difference is `--listen`: snip still exits 2 with ADR-0161's message, as the Context says, and its line in `KnownDifferences.txt` says why. No other case differs, so no task was filed. The preview's variables are compared without `FZF_IDLE_TIME` and `FZF_IDLE_TIME_MS`, which depend on the machine's speed.
+- No case waits a fixed time, and no shared `Interactive` file changed.
+- Measured on Linux in a `mcr.microsoft.com/dotnet/sdk:10.0.405` container (4 processors), fzf 0.76.0 checked against its SHA-256: 40 of 40 runs of the class passed. The preview position check was then simplified to exact cells; after that the class passed once more, and the whole `Interactive` folder (86 tests) twice. With `change:first` taken out, its case fails, as it should. With `SNIP_UPSTREAM_FZF` unset on Windows all 24 end Inconclusive.
+- No CI run has proved these tests yet, so the criterion stays unticked.
+
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 64724b43.
+- 2026-12-22: Doing -> Blocked. waiting for an Integration tests run on work/dark-factory that includes these tests; Claude can clear it
