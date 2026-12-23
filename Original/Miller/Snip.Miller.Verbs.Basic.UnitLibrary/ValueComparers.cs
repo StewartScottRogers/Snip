@@ -6,7 +6,7 @@ namespace Snip.Miller.Verbs.Basic;
 internal static class ValueComparers
 {
     /// <summary>Lexical ascending: compares the values' texts.</summary>
-    public static int LexicalAscending(MillerValue left, MillerValue right) => GoStringOrder.Compare(RecordValues.Text(left), RecordValues.Text(right));
+    public static int LexicalAscending(MillerValue left, MillerValue right) => GoStringOrder.Compare(MillerValueString.KeyOf(left), MillerValueString.KeyOf(right));
 
     /// <summary>Lexical descending.</summary>
     public static int LexicalDescending(MillerValue left, MillerValue right) => LexicalAscending(right, left);
@@ -45,8 +45,8 @@ internal static class ValueComparers
     /// </summary>
     public static int NaturalAscending(MillerValue left, MillerValue right)
     {
-        string leftText = RecordValues.Text(left);
-        string rightText = RecordValues.Text(right);
+        string leftText = MillerValueString.KeyOf(left);
+        string rightText = MillerValueString.KeyOf(right);
         if (leftText == rightText)
         {
             return 0;
@@ -70,7 +70,7 @@ internal static class ValueComparers
 
     private static string Folded(MillerValue value)
     {
-        string text = RecordValues.Text(value);
+        string text = MillerValueString.KeyOf(value);
         return value.Kind is MillerValueKind.String ? text.ToLowerInvariant() : text;
     }
 

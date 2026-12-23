@@ -103,12 +103,13 @@ public sealed class SystemScanFileSystemTests
     }
 
     [TestMethod]
-    public void GetFullPath_RelativeWithDotsAndTrailingSeparator_IsAbsoluteAndClean()
+    public void GetFullPath_RelativeOrEmptyOrWithTrailingSeparator_IsAbsoluteAndClean()
     {
         SystemScanFileSystem disk = new();
         string expected = Path.Join(_directory, "folder");
 
         Assert.AreEqual(expected, disk.GetFullPath(Path.Join(_directory, "folder", "..", "folder") + Path.DirectorySeparatorChar));
+        Assert.AreEqual(Path.TrimEndingDirectorySeparator(Directory.GetCurrentDirectory()), disk.GetFullPath(string.Empty));
         Assert.AreEqual(Path.DirectorySeparatorChar, disk.DirectorySeparator);
     }
 

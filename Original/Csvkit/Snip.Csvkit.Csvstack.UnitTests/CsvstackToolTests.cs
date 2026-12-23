@@ -22,6 +22,8 @@ public sealed class CsvstackToolTests
     [DataRow(new[] { "-H", "a.csv", "b.csv" }, "a,b\na,b\n1,2\nb,c\n3,4\n", DisplayName = "-H: the first file's width gives default headers (lines 89-99)")]
     [DataRow(new[] { "--no-header-row", "-g", "x,y", "a.csv", "b.csv" }, "group,a,b\nx,a,b\nx,1,2\ny,b,c\ny,3,4\n", DisplayName = "--no-header-row with -g puts the group first (line 141)")]
     [DataRow(new[] { "-H", "--filenames", "dir/c.csv" }, "group,a,b\nc.csv,a,b\nc.csv,5,6\n", DisplayName = "-H with --filenames")]
+    [DataRow(new[] { "--filenames", "a\rb.csv", "a\u0001b.csv" }, "group,a,b\n\"a\nb.csv\",1,2\na\u0001b.csv,1,2\n", DisplayName = "--filenames writes a \\r in a name as \\n, quoted, and other control characters as they are")]
+    [DataRow(new[] { "-H", "--filenames", "a\rb.csv" }, "group,a,b\n\"a\nb.csv\",a,b\n\"a\nb.csv\",1,2\n", DisplayName = "-H with --filenames and a \\r in the name")]
     [DataRow(new[] { "-l", "a.csv", "b.csv" }, "line_number,a,b,c\n1,1,2,\n2,,3,4\n", DisplayName = "-l numbers the rows (agate DictWriter)")]
     [DataRow(new[] { "--linenumbers", "-H", "a.csv" }, "line_number,a,b\n1,a,b\n2,1,2\n", DisplayName = "--linenumbers with -H (agate Writer)")]
     [DataRow(new[] { "-K", "1", "skip.csv", "a.csv" }, "x,y,1,2\n7,8,,\n", DisplayName = "-K skips lines in each file, in both passes")]
@@ -41,6 +43,28 @@ public sealed class CsvstackToolTests
 
         Assert.AreEqual(string.Empty, error);
         Assert.AreEqual(expected, output);
+        Assert.AreEqual(0, exitCode);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Run_FilenamesWithWindowsPathsOnWindows_GroupsByNtpathBasename()
+    {
+        (int exitCode, string output, string error) = CsvstackRunner.Run(["--filenames", @"dir\d.csv", "C:e.csv"]);
+
+        Assert.AreEqual(string.Empty, error);
+        Assert.AreEqual("group,a,b\nd.csv,5,6\ne.csv,7,8\n", output);
+        Assert.AreEqual(0, exitCode);
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void Run_FilenamesWithWindowsPathsElsewhere_GroupsByTheWholeName()
+    {
+        (int exitCode, string output, string error) = CsvstackRunner.Run(["--filenames", @"dir\d.csv", "C:e.csv"]);
+
+        Assert.AreEqual(string.Empty, error);
+        Assert.AreEqual("group,a,b\ndir\\d.csv,5,6\nC:e.csv,7,8\n", output);
         Assert.AreEqual(0, exitCode);
     }
 

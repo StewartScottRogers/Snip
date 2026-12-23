@@ -6,18 +6,11 @@ namespace Snip.Gdu;
 public sealed class GduUnportedOptionsTests
 {
     [TestMethod]
-    public void StopsTheStart_Defaults_IsFalse()
+    public void StopsTheRun_Export_IsFalse()
     {
-        Assert.IsFalse(GduUnportedOptions.StopsTheStart(new GduOptions()));
-        Assert.IsTrue(GduUnportedOptions.StopsTheStart(new GduOptions { LogFile = "-" }));
-    }
-
-    [TestMethod]
-    public void StopsTheRun_ExportUncut_IsFalse()
-    {
-        Assert.IsFalse(GduUnportedOptions.StopsTheRun(new GduOptions { OutputFile = "-" }, windows: false));
-        Assert.IsFalse(GduUnportedOptions.StopsTheRun(new GduOptions { Summarize = true, Top = 2, Depth = 1 }, windows: false));
-        Assert.IsTrue(GduUnportedOptions.StopsTheRun(new GduOptions { OutputFile = "-", Depth = 1 }, windows: true));
+        Assert.IsFalse(GduUnportedOptions.StopsTheRun(new GduOptions { OutputFile = "-" }));
+        Assert.IsFalse(GduUnportedOptions.StopsTheRun(new GduOptions { Summarize = true, Top = 2, Depth = 1 }));
+        Assert.IsFalse(GduUnportedOptions.StopsTheRun(new GduOptions { OutputFile = "-", Summarize = true, Top = 2, Depth = 1 }));
     }
 
     [TestMethod]

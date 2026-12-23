@@ -11,7 +11,10 @@ public interface ISqliteFileStore
     /// <returns>The full path.</returns>
     string ResolvePath(string path);
 
-    /// <summary>Opens a file for reading, whoever else has it open.</summary>
+    /// <summary>
+    /// Opens a file for reading, whoever else has it open. Fails at once, and never waits, for a named pipe or a device whose
+    /// contents have no length.
+    /// </summary>
     /// <param name="path">The full path.</param>
     /// <returns>The file, or null when there is none of that name.</returns>
     Stream? OpenRead(string path);

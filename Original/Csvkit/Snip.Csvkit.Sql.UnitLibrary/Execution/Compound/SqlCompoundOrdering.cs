@@ -82,7 +82,7 @@ internal sealed class SqlCompoundOrdering
             return null;
         }
 
-        int found = AliasIndexIn(part.Items, bare) ?? part.Items.ToList().FindIndex(item => IsSameColumn(item, bare));
+        int found = AliasIndexIn(part.Items, bare) ?? part.Items.ToList().FindIndex(item => IsSameColumn(part.Relation, item, bare));
         return found >= 0 ? found : null;
     }
 
@@ -99,13 +99,22 @@ internal sealed class SqlCompoundOrdering
         return index >= 0 ? index : null;
     }
 
-    private static bool IsSameColumn(SqlProjectionItem item, SqlExpression bare) => item.Column is SqlBoundColumn column
-        ? bare is SqlColumnExpression reference && SqlNames.Match(reference.Name, column.Column.Name)
-            && (reference.Table is null || column.Source.AnswersTo(reference.Schema, reference.Table))
-        : IsSameExpression(bare, SqlColumnNames.WithoutCollate(item.Expression!));
+    // Of a * column the name alone counts, or its table's INTEGER PRIMARY KEY by a rowid's name (observed).
+    private static bool IsSameColumn(SqlRelation relation, SqlProjectionItem item, SqlExpression bare) => item.Column is SqlBoundColumn column
+        ? bare is SqlColumnExpression reference && (IsNameOf(reference, column) || relation.FirstSlotOf(reference) == column.Slots[0])
+        : IsSameExpression(relation, bare, SqlColumnNames.WithoutCollate(item.Expression!));
 
-    private static bool IsSameExpression(SqlExpression term, SqlExpression expression) =>
-        term is SqlColumnExpression left && expression is SqlColumnExpression right ? IsSameColumnName(left, right) : term.Equals(expression);
+    private static bool IsNameOf(SqlColumnExpression reference, SqlBoundColumn column) =>
+        SqlNames.Match(reference.Name, column.Column.Name) && (reference.Table is null || column.Source.AnswersTo(reference.Schema, reference.Table));
+
+    private static bool IsSameExpression(SqlRelation relation, SqlExpression term, SqlExpression expression) =>
+        term is SqlColumnExpression left && expression is SqlColumnExpression right ? IsSameColumn(relation, left, right) : term.Equals(expression);
+
+    // Three names mean the rowid, and so may an INTEGER PRIMARY KEY's, so where one is written what the names reach counts.
+    private static bool IsSameColumn(SqlRelation relation, SqlColumnExpression left, SqlColumnExpression right) =>
+        SqlRowIdNames.Has(left.Name) || SqlRowIdNames.Has(right.Name)
+            ? relation.AreSameColumn(left, right) || (left.IsDoubleQuoted && left == right)
+            : IsSameColumnName(left, right);
 
     private static bool IsSameColumnName(SqlColumnExpression left, SqlColumnExpression right) =>
         SqlNames.Match(left.Name, right.Name) && (left.Table is null || right.Table is null || SqlNames.Match(left.Table, right.Table));

@@ -21,7 +21,9 @@ internal sealed class DslKeyedLoop(IReadOnlyList<string> keyNames, string valueN
         foreach ((MillerValue key, MillerValue item) in Entries(value))
         {
             state.Locals.SetAtScope(keyNames[depth], key);
-            DslBlockExit? exit = depth == keyNames.Count - 1 ? this.RunBody(state, item) : this.Run(state, item, depth + 1);
+            DslBlockExit? exit = depth == keyNames.Count - 1
+                ? this.RunBody(state, item)
+                : DslCallStack.Run((Loop: this, State: state, Item: item, Depth: depth + 1), static step => step.Loop.Run(step.State, step.Item, step.Depth));
             if (exit is not null && exit.Kind != DslBlockExitKind.Continue)
             {
                 return exit;

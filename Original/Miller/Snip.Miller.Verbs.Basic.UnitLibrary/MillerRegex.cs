@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Snip.GoRegex;
 
 namespace Snip.Miller.Verbs.Basic;
 
@@ -12,32 +13,15 @@ namespace Snip.Miller.Verbs.Basic;
 /// </summary>
 internal static class MillerRegex
 {
-    private static readonly Regex TemplateName = new(@"\G\$(?:\{(?<braced>[A-Za-z0-9_]+)\}|(?<bare>[A-Za-z0-9_]+))", RegexOptions.CultureInvariant);
+    private static readonly Regex TemplateName = new(@"\G\$(?:\{(?<name>[\p{L}\p{Nd}_]+)\}|(?<name>[\p{L}\p{Nd}_]+))", RegexOptions.CultureInvariant);
 
     private static readonly Regex CaptureReference = new(@"\\[0-9]", RegexOptions.CultureInvariant);
 
     /// <summary>Compiles a Miller regex.</summary>
     /// <param name="text">The regex as given on the command line.</param>
     /// <returns>The compiled regex.</returns>
-    /// <exception cref="ArgumentException">The regex does not compile; the message is Go's <c>regexp</c> error, such as <c>error parsing regexp: missing closing ): `(`</c>.</exception>
-    public static Regex Compile(string text)
-    {
-        string pattern = Unwrap(text);
-        if (pattern.Contains("(?=", StringComparison.Ordinal) || pattern.Contains("(?!", StringComparison.Ordinal))
-        {
-            string syntax = pattern.Contains("(?=", StringComparison.Ordinal) ? "(?=" : "(?!";
-            throw new ArgumentException($"error parsing regexp: invalid or unsupported Perl syntax: `{syntax}`");
-        }
-
-        try
-        {
-            return new Regex(pattern, RegexOptions.CultureInvariant);
-        }
-        catch (RegexParseException exception)
-        {
-            throw new ArgumentException("error parsing regexp: " + GoErrorText(exception, pattern), exception);
-        }
-    }
+    /// <exception cref="GoRegexSyntaxException">The regex does not compile; the message is Go's <c>regexp</c> error, such as <c>error parsing regexp: missing closing ): `(`</c>.</exception>
+    public static CompiledGoRegex Compile(string text) => new(Unwrap(text), GoRegexVersion.Go126);
 
     /// <summary>Replaces the first match, interpolating <c>\0</c> to <c>\9</c> in the replacement (Miller's <c>RegexCompiledSub</c>).</summary>
     public static string ReplaceFirst(string input, Regex regex, string replacement)
@@ -53,7 +37,7 @@ internal static class MillerRegex
     }
 
     /// <summary>Replaces every match as Go's <c>ReplaceAllString</c> does: an empty match where the last match ended is skipped, and <c>$name</c> is expanded.</summary>
-    public static string ReplaceAll(string input, Regex regex, string template)
+    public static string ReplaceAll(string input, CompiledGoRegex regex, string template)
     {
         StringBuilder result = new();
         int copied = 0;
@@ -65,7 +49,7 @@ internal static class MillerRegex
                 continue;
             }
 
-            result.Append(input, copied, match.Index - copied).Append(Expand(template, match));
+            result.Append(input, copied, match.Index - copied).Append(Expand(template, regex, match));
             copied = match.Index + match.Length;
             lastEnd = copied;
         }
@@ -87,25 +71,15 @@ internal static class MillerRegex
         return caseInsensitive ? "(?i)" + text[1..^2] : text;
     }
 
-    private static string GoErrorText(RegexParseException exception, string pattern) => exception.Error switch
-    {
-        RegexParseError.InsufficientClosingParentheses => $"missing closing ): `{pattern}`",
-        RegexParseError.InsufficientOpeningParentheses => $"unexpected ): `{pattern}`",
-        RegexParseError.UnterminatedBracket => $"missing closing ]: `{pattern[pattern.LastIndexOf('[')..]}`",
-        _ => GoOperatorErrorText(exception, pattern),
-    };
-
-    private static string GoOperatorErrorText(RegexParseException exception, string pattern) => exception.Error switch
-    {
-        RegexParseError.NestedQuantifiersNotParenthesized => $"invalid nested repetition operator: `{pattern.Substring(exception.Offset - 2, 2)}`",
-        RegexParseError.QuantifierAfterNothing => $"missing argument to repetition operator: `{pattern[exception.Offset - 1]}`",
-        RegexParseError.UnescapedEndingBackslash => "trailing backslash at end of expression: ``",
-        _ => exception.Message,
-    };
-
     private static string GroupText(Match match, int number) => match.Groups[number].Value;
 
-    private static string Expand(string template, Match match)
+    /// <summary>Gives a template's group as Go's <c>expand</c> does: digits are a number unless they start with a needless zero, and a name is the first group of that name that took part.</summary>
+    private static string GroupText(CompiledGoRegex regex, Match match, string name) =>
+        int.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && (name.Length == 1 || name[0] != '0')
+            ? GroupText(match, number)
+            : regex.NamedGroupValue(match, name);
+
+    private static string Expand(string template, CompiledGoRegex regex, Match match)
     {
         StringBuilder expanded = new();
         int at = 0;
@@ -118,13 +92,13 @@ internal static class MillerRegex
             }
 
             expanded.Append(template, at, dollar - at);
-            at = ExpandOne(template, dollar, match, expanded);
+            at = ExpandOne(template, dollar, name => GroupText(regex, match, name), expanded);
         }
 
         return expanded.Append(template, at, template.Length - at).ToString();
     }
 
-    private static int ExpandOne(string template, int dollar, Match match, StringBuilder expanded)
+    private static int ExpandOne(string template, int dollar, Func<string, string> groupText, StringBuilder expanded)
     {
         if (dollar + 1 < template.Length && template[dollar + 1] == '$')
         {
@@ -139,8 +113,7 @@ internal static class MillerRegex
             return dollar + 1;
         }
 
-        string groupName = name.Groups["braced"].Success ? name.Groups["braced"].Value : name.Groups["bare"].Value;
-        expanded.Append(match.Groups[groupName].Value);
+        expanded.Append(groupText(name.Groups["name"].Value));
         return dollar + name.Length;
     }
 }

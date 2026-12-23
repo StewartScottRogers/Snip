@@ -71,6 +71,15 @@ public sealed class RegexFunctionsTests
     [DataRow("strmatch", "s:abc|s:(", "mlr: error parsing regexp: missing closing ): `(`")]
     [DataRow("regextract", "s:abc|s:[", "mlr: error parsing regexp: missing closing ]: `[`")]
     [DataRow("sub", "s:abc|s:)|s:x", "mlr: error parsing regexp: unexpected ): `)`")]
+    [DataRow("strmatch", "s:ab|s:a(?=b)", "mlr: error parsing regexp: invalid or unsupported Perl syntax: `(?=`")]
+    [DataRow("strmatch", "s:ab|s:(?!a)b", "mlr: error parsing regexp: invalid or unsupported Perl syntax: `(?!`")]
+    [DataRow("strmatch", "s:ab|s:(?>a)", "mlr: error parsing regexp: invalid or unsupported Perl syntax: `(?>`")]
+    [DataRow("strmatch", "s:ab|s:[(?=]\\((?<=a)b", "mlr: error parsing regexp: invalid named capture: `(?<=a)b`")]
+    [DataRow("strmatch", "s:ab|s:/(?<!a)b/i", "mlr: error parsing regexp: invalid named capture: `(?<!a)b`")]
+    [DataRow("sub", "s:aab|s:(a)\\1b|s:x", "mlr: error parsing regexp: invalid escape sequence: `\\1`")]
+    [DataRow("strmatch", "s:abc|s:a{2,1}", "mlr: error parsing regexp: invalid repeat count: `{2,1}`")]
+    [DataRow("strmatch", "s:abc|s:(?<b>x)(?<a-b>y)", "mlr: error parsing regexp: invalid named capture: `(?<a-b>`")]
+    [DataRow("sub", "s:abc|s:a**|s:x", "mlr: error parsing regexp: invalid nested repetition operator: `**`")]
     public void Call_PatternThatDoesNotParse_ThrowsMillersMessage(string name, string input, string expected)
     {
         MillerRegexException exception = Assert.ThrowsExactly<MillerRegexException>(() => StringCalls.Call(name, input));
@@ -79,12 +88,21 @@ public sealed class RegexFunctionsTests
     }
 
     [TestMethod]
-    public void Call_PatternErrorSnipDoesNotMap_ThrowsWithDotNetDescription()
+    [Timeout(60_000, CooperativeCancellation = false)]
+    public void Call_NestedRepetition_DoesNotBacktrack()
     {
-        MillerRegexException exception = Assert.ThrowsExactly<MillerRegexException>(() => StringCalls.Call("strmatch", "s:abc|s:a{2,1}"));
+        string text = new string('a', 5_000) + "!";
 
-        Assert.StartsWith("mlr: error parsing regexp: ", exception.Message);
-        Assert.IsNotNull(exception.InnerException);
+        Assert.AreEqual("string:" + text, StringCalls.CallAndDescribe("sub", $"s:{text}|s:(a+)+$|s:x"));
+    }
+
+    [TestMethod]
+    public void Call_MorePatternsThanAreKept_StillMatches()
+    {
+        for (int number = 0; number < 600; number++)
+        {
+            Assert.AreEqual("string:<x>", StringCalls.CallAndDescribe("sub", $"s:<{number}>|s:{number}|s:x"));
+        }
     }
 
     [TestMethod]

@@ -27,6 +27,30 @@ public sealed class RecordUnflattenerTests
         Assert.AreEqual(expected + "\n", UnflattenToJsonLines(dkvp, ".", TextWriter.Null));
     }
 
+    /// <summary>Measured: <c>mlr --ijsonl --ojsonl unflatten</c> on <c>{"a.b":[{"1":5,"2":{"1":6}},7]}</c>.</summary>
+    [TestMethod]
+    public void Unflatten_NumberedMapInsideAnArray_BecomesAnArray()
+    {
+        using StringReader input = new("""{"a.b":[{"1":5,"2":{"1":6}},7]}""");
+        MillerMap record = new JsonLinesRecordReader(new RecordReaderOptions()).ReadRecords(input, TextWriter.Null).Single();
+        using StringWriter output = new();
+
+        new JsonLinesRecordWriter(quoteAll: false).WriteRecord(new RecordUnflattener(".", TextWriter.Null).Unflatten(record), output);
+
+        Assert.AreEqual("""{"a": {"b": [[5, [6]], 7]}}""" + "\n", output.ToString());
+    }
+
+    /// <summary>Measured at a pseudo-terminal: the warning shows the name as Go quotes it, so its control characters never reach standard error.</summary>
+    [TestMethod]
+    public void Unflatten_NameWithControlCharacters_WarnsWithTheNameQuotedAsGoDoes()
+    {
+        using StringWriter warnings = new();
+
+        UnflattenToJsonLines("a\u001b]0;x\u0007\u009b..b\"=1", ".", warnings);
+
+        Assert.AreEqual(Warning.Replace("{0}", "a\\x1b]0;x\\a\\u009b..b\\\"", StringComparison.Ordinal), warnings.ToString());
+    }
+
     [TestMethod]
     [DataRow("c={},d=[]", """{"c": {}, "d": []}""")]
     [DataRow("x.1=a,y.1.1=[]", """{"x": ["a"], "y": [[[]]]}""")]
@@ -124,6 +148,43 @@ public sealed class RecordUnflattenerTests
         }
 
         writer.EndOfStream(output);
+        return output.ToString();
+    }
+
+    /// <summary>Measured: <c>mlr --ojsonl unflatten -f a</c>. Miller follows an empty key only as a path's last, in a map already there.</summary>
+    [TestMethod]
+    [DataRow("a.1=1,a.2=2,b.x=3,c={}", """{"a": [1, 2], "b.x": 3, "c": {}}""")]
+    [DataRow("a=1,a.b=3", """{"a": {"b": 3}}""")]
+    [DataRow("a.b=1,a.=2", """{"a": {"b": 1, "": 2}}""")]
+    [DataRow("a.b.=5", """{"a": {}}""")]
+    [DataRow("a.b=1,a..c=2", """{"a": {"b": 1}}""")]
+    [DataRow("a=1,a..c=2", """{"a": 1}""")]
+    [DataRow("a={},a.b.c.=2", """{"a": {"b": {}}}""")]
+    [DataRow("a=[],a.1=2", """{"a": []}""")]
+    [DataRow("a..c=2,a.b=1", """{"a": {"b": 1}}""")]
+    public void UnflattenNamed_FirstKeyNamed_NestsAsFarAsMillerIndexes(string dkvp, string expected)
+    {
+        Assert.AreEqual(expected + "\n", UnflattenNamedToJsonLines(dkvp, ".", "a"));
+    }
+
+    /// <summary>Measured: with every field under a name lost, mlr stops with an internal coding error, as it does for an empty name and an empty separator.</summary>
+    [TestMethod]
+    [DataRow("a.=1,b=2", ".", "a", 249)]
+    [DataRow("a..b=1", ".", "a", 249)]
+    [DataRow("=1", "", "", 225)]
+    public void UnflattenNamed_NothingToNest_IsMillersInternalCodingError(string dkvp, string separator, string firstKey, int line)
+    {
+        MillerFormatException exception = Assert.ThrowsExactly<MillerFormatException>(() => UnflattenNamedToJsonLines(dkvp, separator, firstKey));
+
+        Assert.AreEqual($"Internal coding error detected at file mlrmap_flatten_unflatten.go line {line}", exception.Message);
+    }
+
+    private static string UnflattenNamedToJsonLines(string dkvp, string separator, string firstKey)
+    {
+        using StringReader input = new(dkvp + "\n");
+        MillerMap record = new DkvpRecordReader(new RecordReaderOptions()).ReadRecords(input, TextWriter.Null).Single();
+        using StringWriter output = new();
+        new JsonLinesRecordWriter(quoteAll: false).WriteRecord(new RecordUnflattener(separator, TextWriter.Null).UnflattenNamed(record, new HashSet<string> { firstKey }), output);
         return output.ToString();
     }
 }

@@ -18,13 +18,14 @@ public sealed class JsonRecordWriter : IRecordWriter
     /// <summary>Initializes a new instance of the <see cref="JsonRecordWriter"/> class.</summary>
     /// <param name="options">The writer options.</param>
     /// <param name="listInput">Whether the JSON input held a top-level array, as its reader marked it; read at the end of the stream.</param>
-    public JsonRecordWriter(JsonWriterOptions options, JsonListInput listInput)
+    /// <param name="fieldText">What each key and scalar is passed through just before it is written; unchanged when not given.</param>
+    public JsonRecordWriter(JsonWriterOptions options, JsonListInput listInput, FieldTextStyle? fieldText = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(listInput);
         this.options = options;
         this.listInput = listInput;
-        this.values = new JsonValueWriter(options.QuoteAll);
+        this.values = new JsonValueWriter(options.QuoteAll, fieldText ?? FieldTextStyle.Unchanged);
     }
 
     /// <inheritdoc/>

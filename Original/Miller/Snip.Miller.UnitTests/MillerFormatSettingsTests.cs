@@ -1,3 +1,4 @@
+using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.FormatCatalogue;
 using Snip.Miller.Formats.Gen;
 using Snip.Miller.Formats.Json;
@@ -80,5 +81,16 @@ public sealed class MillerFormatSettingsTests
     [DataRow(true)]
     [DataRow(false)]
     public void Output_YamlListWrap_IsTheYarrayOption(bool wrap) =>
-        Assert.AreEqual(wrap, MillerFormatSettings.Output(new MillerWriterOptions { WrapYamlOutputInOuterList = wrap }, new JsonListInput()).YamlListWrap);
+        Assert.AreEqual(wrap, MillerFormatSettings.Output(new MillerWriterOptions { WrapYamlOutputInOuterList = wrap }, new JsonListInput(), FieldTextStyle.Unchanged).YamlListWrap);
+
+    [TestMethod]
+    [DataRow("1", "{\"a\": 1}\n", DisplayName = "full batches")]
+    [DataRow("2", "", DisplayName = "the batch in hand is lost")]
+    public void Input_RecordsPerBatch_ReachesTheYamlReader(string recordsPerBatch, string expected)
+    {
+        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(
+            new FakeMillerSystem(), "a: 1\n---\n3\n", "--iyaml", "--ojsonl", "--records-per-batch", recordsPerBatch, "cat");
+
+        Assert.AreEqual((1, expected, "mlr: valid but unmillerable YAML: expected map (object); got int\n"), (exitCode, output, error));
+    }
 }

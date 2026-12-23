@@ -28,8 +28,6 @@ public sealed class FdDifferentialTests
         .AddFile(".hidden/secret.rs", "secret\n")
         .AddFile("ignored/skip.rs", "skip\n");
 
-    private static readonly Dictionary<string, string?> Environment = new() { ["MSYSTEM"] = null };
-
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
@@ -118,7 +116,27 @@ public sealed class FdDifferentialTests
     [TestMethod]
     public async Task MissingSearchPath_IsAnError_MatchesFd() => await AssertMatchesFdAsync("main", "nosuchdir");
 
-    private async Task AssertMatchesFdAsync(params string[] arguments)
+    [TestMethod]
+    [DataRow("home/.gitconfig", "[core]\n\texcludesFile = ~/excluded\n")]
+    [DataRow("home/.gitconfig", "[include]\n\tpath = excluded\n")]
+    [DataRow("home/.config/git/ignore", "data.json\n")]
+    [DataRow("home/.config/fd/ignore", "data.json\n")]
+    [DataRow("roaming/fd/ignore", "data.json\n")]
+    [DataRow("home/.config/fd/ignore", "a{\ndata.json\n")]
+    [DataRow("roaming/fd/ignore", "a{\ndata.json\n")]
+    [DataRow("roaming/fd/ignore", "a{\n}b\ndata.json\n")]
+    public async Task GlobalIgnoreFile_OfTheUser_MatchesFd(string file, string content)
+    {
+        Dictionary<string, string> userFiles = new() { ["home/excluded"] = "data.json\n", [file] = content };
+
+        await AssertMatchesFdAsync(userFiles, "data");
+        await AssertMatchesFdAsync(userFiles, "-I", "data");
+    }
+
+    private Task AssertMatchesFdAsync(params string[] arguments) => AssertMatchesFdAsync([], arguments);
+
+    /// <summary>Compares one command line, run by a user whose home and configuration directories hold only <paramref name="userFiles"/>.</summary>
+    private async Task AssertMatchesFdAsync(Dictionary<string, string> userFiles, params string[] arguments)
     {
         string? fd = UpstreamEnvironment.Find("fd", System.Environment.GetEnvironmentVariable);
         if (fd is null)
@@ -129,7 +147,14 @@ public sealed class FdDifferentialTests
         DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-fd-");
         try
         {
-            DifferentialCase differentialCase = new(["find"], arguments) { Environment = Environment };
+            foreach ((string path, string content) in userFiles)
+            {
+                FileInfo file = new(Path.Combine(temporary.FullName, path));
+                file.Directory!.Create();
+                await File.WriteAllTextAsync(file.FullName, content, TestContext.CancellationToken);
+            }
+
+            DifferentialCase differentialCase = new(["find"], arguments) { Environment = EnvironmentOfUserIn(temporary.FullName) };
             DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), fd, SnipExecutablePath)
                 .RunAsync(differentialCase, Fixture, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
             Assert.IsTrue(outcome.IsMatch, $"fd {string.Join(' ', arguments)}{System.Environment.NewLine}{outcome.DifferenceReport}");
@@ -139,4 +164,16 @@ public sealed class FdDifferentialTests
             temporary.Delete(recursive: true);
         }
     }
+
+    // Neither program may read the configuration of the user who runs the tests.
+    private static Dictionary<string, string?> EnvironmentOfUserIn(string directory) => new()
+    {
+        ["MSYSTEM"] = null,
+        ["HOME"] = Path.Combine(directory, "home"),
+        ["USERPROFILE"] = Path.Combine(directory, "home"),
+        ["APPDATA"] = Path.Combine(directory, "roaming"),
+        ["XDG_CONFIG_HOME"] = null,
+        ["GIT_CONFIG_GLOBAL"] = null,
+        ["GIT_CONFIG_SYSTEM"] = Path.Combine(directory, "no-system-configuration"),
+    };
 }

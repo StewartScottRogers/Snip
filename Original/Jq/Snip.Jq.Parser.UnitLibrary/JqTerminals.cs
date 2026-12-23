@@ -3,17 +3,15 @@ using Snip.Jq.Lexer;
 namespace Snip.Jq.Parser;
 
 /// <summary>
-/// jq-1.8.2's terminal symbols: the bison symbol number of each lexer token kind, and the name a syntax error shows.
+/// jq-1.8.2's terminal symbols: the number of each lexer token kind, which is its place among the tokens
+/// <c>src/parser.y</c> declares, and the name a syntax error shows.
 /// </summary>
 internal static class JqTerminals
 {
-    /// <summary>The symbol number of <c>end of file</c>.</summary>
-    internal const int EndOfFile = 0;
-
-    /// <summary>The symbol number of bison's <c>error</c> token.</summary>
+    /// <summary>The symbol number of yacc's <c>error</c> token, which stands for what a syntax error replaced.</summary>
     internal const int Error = 1;
 
-    /// <summary>The bison symbol number of each <see cref="JqTokenKind"/>, indexed by the kind.</summary>
+    /// <summary>The symbol number of each <see cref="JqTokenKind"/>, indexed by the kind.</summary>
     private static readonly int[] SymbolOfKind =
     [
         12, 11, 14, 17, 18, 16, 15, 19, 20, 21, 22, 26, 27, 25, 23, 24, 13, 28, 29, 30, 31, 32, 33, 34,
@@ -21,7 +19,7 @@ internal static class JqTerminals
         64, 61, 67, 65, 66, 68, 8, 7, 42, 43, 44, 45, 46, 4, 5, 6, 3, 0,
     ];
 
-    /// <summary>Each terminal's name as bison's yytnamerr writes it in a syntax error, indexed by symbol number.</summary>
+    /// <summary>Each terminal's name as jq writes it in a syntax error, indexed by symbol number.</summary>
     private static readonly string[] Names =
     [
         "end of file", "error", "invalid token", "INVALID_CHARACTER", "IDENT", "FIELD", "BINDING", "LITERAL", "FORMAT", "..",
@@ -37,10 +35,10 @@ internal static class JqTerminals
     internal static int KindCount => SymbolOfKind.Length;
 
     /// <summary>
-    /// Gets the bison symbol number of a token kind.
+    /// Gets the symbol number of a token kind.
     /// </summary>
     /// <param name="kind">The lexer's token kind.</param>
-    /// <returns>The symbol number jq's grammar tables use.</returns>
+    /// <returns>The symbol number the parser's tables use.</returns>
     internal static int SymbolOf(JqTokenKind kind) => SymbolOfKind[(int)kind];
 
     /// <summary>

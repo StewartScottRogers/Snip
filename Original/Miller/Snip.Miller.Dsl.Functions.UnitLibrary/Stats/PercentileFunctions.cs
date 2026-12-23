@@ -57,7 +57,7 @@ internal static class PercentileFunctions
         MillerMap map = new();
         for (int index = 0; index < outputs.Length; index++)
         {
-            map.Put(MillerElementText.Of(percentiles[index]), outputs[index]);
+            map.Put(MillerValueString.Of(percentiles[index]), outputs[index]);
         }
 
         return MillerValue.FromMap(map);

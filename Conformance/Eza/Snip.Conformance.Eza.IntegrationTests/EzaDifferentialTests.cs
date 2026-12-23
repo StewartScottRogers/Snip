@@ -1,11 +1,14 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Snip.Conformance.Eza;
 
 /// <summary>
 /// Runs <c>snip list</c> and the pinned eza 0.23.5 on the same fixture, one test per row of the Measurements and
 /// Exit codes tables in Documentation/Product/Upstreams/Eza.md, and compares exit code, standard output and standard
-/// error byte for byte.
+/// error byte for byte. The texts that are Snip's own (ADR-0275) are left out of the comparison: the help text but for the
+/// options it lists, the first line of the version, the messages for what eza refuses in words of its own and the line
+/// <c>--code</c> prints when it counts nothing.
 /// </summary>
 /// <remarks>
 /// The harness always redirects standard input, and eza then reads file names from it, so every case names its
@@ -160,7 +163,6 @@ public sealed class EzaDifferentialTests
     [DataRow("1", "-lG", "--no-time", "-w", "200", "src")]
     [DataRow("2", "-lG", "--no-time", "-w", "200", "src")]
     [DataRow("9", "-lG", "--no-time", "--mounts", "-w", "200", "src")]
-    [DataRow("x", "-lG", "src")]
     [DataRow("x", "-l", "--no-time", "src")]
     public async Task GridRows_PrintsAShorterGridAsTheTable_MatchesEza(string rows, params string[] arguments) =>
         await AssertMatchesEzaAsync(new EzaRun { Environment = { ["EZA_GRID_ROWS"] = rows } }, arguments);
@@ -202,7 +204,6 @@ public sealed class EzaDifferentialTests
     [DataRow("--code", ".")]
     [DataRow("--code=lines", "--color=always", ".")]
     [DataRow("--code=percent", "src", "nosuch")]
-    [DataRow("--code", "a.txt")]
     [DataRow("-l", "--no-time", "-h", "--loc", ".")]
     [DataRow("-l", "--no-time", "--loc=lines", "--color=always", "src")]
     [DataRow("-l", "--no-time", "--loc=percent", "-T", ".")]
@@ -231,14 +232,32 @@ public sealed class EzaDifferentialTests
 
     [TestMethod]
     [DataRow("--help")]
+    [DataRow("-?")]
+    public async Task Help_ListsTheOptionsEzaLists(string option)
+    {
+        DifferentialOutcome outcome = await RunBothAsync(new EzaRun(), option);
+
+        AssertSameExitCodeAndStandardError(outcome);
+        string[] listedByEza = ListedOptions(outcome.Upstream);
+        Assert.IsNotEmpty(listedByEza);
+        CollectionAssert.AreEquivalent(listedByEza, ListedOptions(outcome.Snip));
+    }
+
+    [TestMethod]
     [DataRow("--version")]
-    public async Task Meta_PrintsHelpOrVersion_MatchesEza(string option) => await AssertMatchesEzaAsync(option);
+    [DataRow("-v")]
+    public async Task Version_PrintsEzasTextAfterTheFirstLine(string option)
+    {
+        DifferentialOutcome outcome = await RunBothAsync(new EzaRun(), option);
+
+        AssertSameExitCodeAndStandardError(outcome);
+        Assert.AreEqual(AfterFirstLine(outcome.Upstream), AfterFirstLine(outcome.Snip));
+    }
 
     [TestMethod]
     [DataRow("--bogus")]
     [DataRow("--color=bogus", ".")]
     [DataRow("--time=bogus", "-l", ".")]
-    [DataRow("--time-style=bogus", "-l", ".")]
     [DataRow("--absolute=bogus", ".")]
     [DataRow("-1F", ".")]
     [DataRow("-L", "x", "-T", ".")]
@@ -255,15 +274,54 @@ public sealed class EzaDifferentialTests
     public async Task MissingFile_IsReportedAndTheRestListedWithExitTwo_MatchesEza() =>
         await AssertMatchesEzaAsync("-1", "nosuch", "a.txt");
 
+    // What eza refuses with a sentence of its own, snip refuses with one of Snip's (ADR-0275).
     [TestMethod]
-    [DataRow("-1", "-l", "a.txt")]
-    [DataRow("-1", "-s", "name", "-s", "size", "a.txt")]
-    [DataRow("-lT", "-aa", ".")]
-    public async Task StrictMode_RejectsUselessOptionsWithExitThree_MatchesEza(params string[] arguments) =>
-        await AssertMatchesEzaAsync(new EzaRun { Environment = { ["EZA_STRICT"] = "1" } }, arguments);
+    [DataRow("EZA_STRICT", "1", "-1", "-l", "a.txt")]
+    [DataRow("EZA_STRICT", "1", "-1", "-s", "name", "-s", "size", "a.txt")]
+    [DataRow("EZA_STRICT", "1", "-l", "-x", "a.txt")]
+    [DataRow("EZA_STRICT", "1", "-l", "-L", "1", "a.txt")]
+    [DataRow("EZA_STRICT", "1", "-lT", "-aa", ".")]
+    [DataRow("EZA_STRICT", null, "-T", "-aa", ".")]
+    [DataRow("EZA_GRID_ROWS", "x", "-lG", "src")]
+    [DataRow("EXA_GRID_ROWS", "", "-lG", "src")]
+    [DataRow("COLUMNS", "abc", "-1", "src")]
+    [DataRow("EZA_ICON_SPACING", "x", "-1", "--icons=always", "src")]
+    [DataRow("EXA_ICON_SPACING", "-1", "-1", "--icons=always", "src")]
+    public async Task RefusalInSnipsOwnWords_HasEzasExitCodeAndStream(string variable, string? value, params string[] arguments)
+    {
+        DifferentialOutcome outcome = await RunBothAsync(new EzaRun { Environment = { [variable] = value } }, arguments);
 
+        Assert.AreEqual(3, outcome.Upstream.ExitCode);
+        Assert.AreEqual(3, outcome.Snip.ExitCode);
+        Assert.IsTrue(outcome.Upstream.StandardOutput.IsEmpty && outcome.Snip.StandardOutput.IsEmpty);
+        Assert.IsFalse(outcome.Upstream.StandardError.IsEmpty || outcome.Snip.StandardError.IsEmpty);
+    }
+
+    // The advice below the possible values is Snip's own (ADR-0275); clap's lines above it are the same.
     [TestMethod]
-    public async Task TreeWithAllTwice_IsRejectedWithExitThree_MatchesEza() => await AssertMatchesEzaAsync("-T", "-aa", ".");
+    [DataRow("--time-style=bogus")]
+    [DataRow("--time-style=+")]
+    public async Task InvalidTimeStyle_HasEzasExitCodeAndClapsLines(string option)
+    {
+        DifferentialOutcome outcome = await RunBothAsync(new EzaRun(), option, "-l", ".");
+
+        Assert.AreEqual(2, outcome.Upstream.ExitCode);
+        Assert.AreEqual(2, outcome.Snip.ExitCode);
+        Assert.IsTrue(outcome.Upstream.StandardOutput.IsEmpty && outcome.Snip.StandardOutput.IsEmpty);
+        CollectionAssert.AreEqual(FirstTwoErrorLines(outcome.Upstream), FirstTwoErrorLines(outcome.Snip));
+    }
+
+    // The one line --code prints when it counts nothing is Snip's own (ADR-0275).
+    [TestMethod]
+    public async Task CodeWithNothingToCount_HasEzasExitCodeAndStream()
+    {
+        DifferentialOutcome outcome = await RunBothAsync(new EzaRun { Tree = SourceTree }, "--code", "a.txt");
+
+        Assert.AreEqual(0, outcome.Upstream.ExitCode);
+        Assert.AreEqual(0, outcome.Snip.ExitCode);
+        Assert.IsTrue(outcome.Upstream.StandardError.IsEmpty && outcome.Snip.StandardError.IsEmpty);
+        Assert.IsFalse(outcome.Upstream.StandardOutput.IsEmpty || outcome.Snip.StandardOutput.IsEmpty);
+    }
 
     [TestMethod]
     public async Task EzaColors_PaintsByGlob_MatchesEza() =>
@@ -294,6 +352,32 @@ public sealed class EzaDifferentialTests
 
     private async Task AssertMatchesEzaAsync(EzaRun run, params string[] arguments)
     {
+        DifferentialOutcome outcome = await RunBothAsync(run, arguments);
+        Assert.IsTrue(outcome.IsMatch, $"eza {string.Join(' ', arguments)}{System.Environment.NewLine}{outcome.DifferenceReport}");
+    }
+
+    private static void AssertSameExitCodeAndStandardError(DifferentialOutcome outcome)
+    {
+        Assert.AreEqual(outcome.Upstream.ExitCode, outcome.Snip.ExitCode);
+        Assert.AreEqual(Encoding.UTF8.GetString(outcome.Upstream.StandardError.Span), Encoding.UTF8.GetString(outcome.Snip.StandardError.Span));
+    }
+
+    // The names alone, short and long, so that no sentence of either help text reaches a failure message.
+    private static string[] ListedOptions(ProcessResult result) =>
+        [.. Regex.Matches(Encoding.UTF8.GetString(result.StandardOutput.Span), "^ +((?:-\\S, )?--[a-z][a-z-]*)", RegexOptions.Multiline)
+            .Select(match => match.Groups[1].Value)];
+
+    private static string[] FirstTwoErrorLines(ProcessResult result) =>
+        [.. Encoding.UTF8.GetString(result.StandardError.Span).Split('\n').Take(2)];
+
+    private static string AfterFirstLine(ProcessResult result)
+    {
+        string text = Encoding.UTF8.GetString(result.StandardOutput.Span);
+        return text[(text.IndexOf('\n', StringComparison.Ordinal) + 1)..];
+    }
+
+    private async Task<DifferentialOutcome> RunBothAsync(EzaRun run, params string[] arguments)
+    {
         string? eza = UpstreamEnvironment.Find("eza", System.Environment.GetEnvironmentVariable);
         if (eza is null)
         {
@@ -311,11 +395,10 @@ public sealed class EzaDifferentialTests
         {
             DifferentialCase differentialCase = new(["list"], arguments) { StandardInput = run.StandardInput, Environment = environment };
             string fixtureRootPath = Path.Combine(temporary.FullName, "fixture");
-            DifferentialOutcome outcome = run.SharesOneTree
+            return run.SharesOneTree
                 ? await RunBothOnOneTreeAsync(eza, differentialCase, run, fixtureRootPath)
                 : await new DifferentialHarness(new ChildProcessRunner(), eza, SnipExecutablePath)
                     .RunAsync(differentialCase, run.Tree, fixtureRootPath, TestContext.CancellationToken);
-            Assert.IsTrue(outcome.IsMatch, $"eza {string.Join(' ', arguments)}{System.Environment.NewLine}{outcome.DifferenceReport}");
         }
         finally
         {

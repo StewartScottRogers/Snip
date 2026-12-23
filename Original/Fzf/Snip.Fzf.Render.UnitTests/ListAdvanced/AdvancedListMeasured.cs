@@ -30,6 +30,13 @@ internal static class AdvancedListMeasured
     /// <summary>Results from texts under an empty query.</summary>
     public static FzfAdvancedListItem[] Unqueried(params string[] texts) => [.. texts.Select(text => new FzfAdvancedListItem(new FzfListItem(text)))];
 
+    /// <summary>Results from texts with colour codes, as <c>--ansi</c> reads them, under an empty query.</summary>
+    public static FzfAdvancedListItem[] Colored(params string[] texts) => [.. texts.Select(text => new FzfAdvancedListItem(FzfListItem.FromAnsi(text)))];
+
+    /// <summary>Results from texts with colour codes, each with the first <c>zebra</c> in it as its match.</summary>
+    public static FzfAdvancedListItem[] ColoredMatched(params string[] texts) =>
+        [.. Colored(texts).Select(result => result with { Item = result.Item with { MatchPositions = PositionsIn(result.Item.Text) } })];
+
     /// <summary>The first <c>zebra</c> of <paramref name="text"/>, in runes.</summary>
     public static int[] PositionsIn(string text)
     {

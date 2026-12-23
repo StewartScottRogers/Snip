@@ -29,6 +29,8 @@ BL-411 made `FzfBorderPainter` draw colour codes and tabs in labels. `FzfBorderL
 
 Filed by BL-411.
 
+BL-433 moved the list's label to `FzfSectionBorderPainter.PaintList`, which sets both; the border label and the tests for both remain.
+
 ## Log
 
 - 2026-12-22: Created.

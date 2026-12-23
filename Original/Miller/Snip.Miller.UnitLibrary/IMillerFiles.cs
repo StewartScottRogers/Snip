@@ -6,7 +6,7 @@ namespace Snip.Miller;
 
 /// <summary>
 /// The files <c>snip data</c> opens: input files, <c>.mlrrc</c>, <c>-s</c> and <c>--files</c> lists, <c>put -f</c>
-/// programs, <c>&gt;</c> and <c>&gt;&gt;</c> redirects and the paths <c>stat</c> reads.
+/// programs, what redirects, <c>tee</c> and <c>split</c> write, and the paths <c>stat</c> reads.
 /// </summary>
 internal interface IMillerFiles : IDslProgramFileReader, IDslOutputFiles, IMillerFileStatusReader
 {
@@ -20,4 +20,9 @@ internal interface IMillerFiles : IDslProgramFileReader, IDslOutputFiles, IMille
     /// <returns>A reader over its text, a byte order mark kept as data.</returns>
     /// <exception cref="IOException">The file cannot be opened; the message is Go's (<c>open x: ...</c>).</exception>
     TextReader OpenInput(string path);
+
+    /// <summary>Makes a folder and the missing folders above it (<c>split --folder</c>). A folder that exists is left as it is.</summary>
+    /// <param name="path">The folder.</param>
+    /// <exception cref="IOException">It cannot be made; the message is Go's (<c>mkdir x: ...</c>), naming the folder that failed.</exception>
+    void CreateDirectory(string path);
 }

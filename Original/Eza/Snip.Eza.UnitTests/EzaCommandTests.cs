@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Snip.Command.Abstractions;
 using Snip.Eza.Metadata.Reading;
+using Snip.Eza.Options;
 
 namespace Snip.Eza;
 
@@ -55,27 +56,31 @@ public sealed class EzaCommandTests
     }
 
     [TestMethod]
-    public void Run_Help_PrintsEzasHelpWithTheProgramName()
+    [DataRow("--help", true)]
+    [DataRow("--help", false)]
+    [DataRow("-?", true)]
+    [DataRow("-?", false)]
+    public void Run_Help_PrintsSnipsOwnTextForThePlatform(string option, bool windows)
     {
-        using EzaFixture fixture = new();
+        using EzaFixture fixture = new() { Windows = windows };
 
-        (int exitCode, string output, string error) = fixture.Run("--help");
+        (int exitCode, string output, string error) = fixture.Run(option);
 
         Assert.AreEqual(0, exitCode);
-        Assert.StartsWith("A modern replacement for ls\n\nUsage: " + EzaCommand.ProgramName + " [OPTIONS] [FILE]...\n", output);
-        Assert.EndsWith("--no-git               suppress Git fields (overrides --git, --git-repos, --git-repos-no-status)\n", output);
+        Assert.StartsWith("snip list - show what directories hold, and facts about each entry\n\nUsage: snip list [OPTIONS] [FILE]...\n", output);
+        Assert.AreEqual(SnipListHelpText.For(windows), output);
         Assert.AreEqual(string.Empty, error);
     }
 
     [TestMethod]
-    public void Run_Version_PrintsEzasVersion()
+    public void Run_Version_PrintsSnipsLineAndEzasVersion()
     {
         using EzaFixture fixture = new();
 
         (int exitCode, string output, _) = fixture.Run("-v");
 
         Assert.AreEqual(0, exitCode);
-        Assert.AreEqual("eza eza - A modern, maintained replacement for ls\nv0.23.5 [+git]\nhttps://github.com/eza-community/eza\n\n", output);
+        Assert.AreEqual("snip list - a reimplementation of eza's command line, at eza's version\nv0.23.5 [+git]\nhttps://github.com/eza-community/eza\n\n", output);
     }
 
     [TestMethod]
@@ -139,7 +144,7 @@ public sealed class EzaCommandTests
 
         Assert.AreEqual(3, exitCode);
         Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual("eza: Option one-line is useless given option long\n", error);
+        Assert.AreEqual("eza: strict mode (EZA_STRICT or EXA_STRICT is set) does not take --oneline (-1) beside --long (-l): remove --oneline, or unset the variable\n", error);
     }
 
     [TestMethod]
@@ -150,7 +155,7 @@ public sealed class EzaCommandTests
         (int exitCode, _, string error) = fixture.Run("-Taa", fixture.Root);
 
         Assert.AreEqual(3, exitCode);
-        Assert.AreEqual("eza: Option --tree is useless given --all --all\n", error);
+        Assert.AreEqual("eza: --tree cannot draw . and .., which --all given twice asks for\n", error);
     }
 
     [TestMethod]
@@ -162,19 +167,21 @@ public sealed class EzaCommandTests
         (int exitCode, _, string error) = fixture.Run("-1", fixture.Root);
 
         Assert.AreEqual(3, exitCode);
-        Assert.AreEqual("eza: Value \"abc\" not valid for environment variable COLUMNS: invalid digit found in string\n", error);
+        Assert.AreEqual("eza: set COLUMNS to the width to list in, a whole number of columns, or unset it; its value \"abc\" was refused: invalid digit found in string\n", error);
     }
 
     [TestMethod]
-    public void Run_InvalidIconSpacingWithIcons_ExitsThree()
+    [DataRow("EZA_ICON_SPACING")]
+    [DataRow("EXA_ICON_SPACING")]
+    public void Run_InvalidIconSpacingWithIcons_ExitsThree(string variable)
     {
         using EzaFixture fixture = new();
-        fixture.Environment["EZA_ICON_SPACING"] = "x";
+        fixture.Environment[variable] = "x";
 
         (int exitCode, _, string error) = fixture.Run("-1", "--icons=always", fixture.Root);
 
         Assert.AreEqual(3, exitCode);
-        Assert.AreEqual("eza: Value \"x\" not valid for environment variable EZA_ICON_SPACING: invalid digit found in string\n", error);
+        Assert.AreEqual($"eza: set {variable} to the number of spaces to print after an icon, or unset it; its value \"x\" was refused: invalid digit found in string\n", error);
     }
 
     [TestMethod]

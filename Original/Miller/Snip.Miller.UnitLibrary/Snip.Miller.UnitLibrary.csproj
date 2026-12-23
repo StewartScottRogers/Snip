@@ -9,6 +9,7 @@
     <ProjectReference Include="..\..\..\Shared\StandardStreams\Snip.StandardStreams.UnitLibrary\Snip.StandardStreams.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Options.UnitLibrary\Snip.Miller.Options.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Formats.UnitLibrary\Snip.Miller.Formats.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Help.UnitLibrary\Snip.Miller.Help.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Basic.UnitLibrary\Snip.Miller.Verbs.Basic.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Stats.UnitLibrary\Snip.Miller.Verbs.Stats.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Join.UnitLibrary\Snip.Miller.Verbs.Join.UnitLibrary.csproj" />
@@ -18,6 +19,7 @@
     <ProjectReference Include="..\Snip.Miller.Verbs.Fields.UnitLibrary\Snip.Miller.Verbs.Fields.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Values.UnitLibrary\Snip.Miller.Verbs.Values.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Nesting.UnitLibrary\Snip.Miller.Verbs.Nesting.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Output.UnitLibrary\Snip.Miller.Verbs.Output.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Tallies.UnitLibrary\Snip.Miller.Verbs.Tallies.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Charts.UnitLibrary\Snip.Miller.Verbs.Charts.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Summaries.UnitLibrary\Snip.Miller.Verbs.Summaries.UnitLibrary.csproj" />

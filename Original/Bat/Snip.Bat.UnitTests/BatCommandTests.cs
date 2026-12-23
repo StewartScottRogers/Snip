@@ -74,15 +74,6 @@ public sealed partial class BatCommandTests
     }
 
     [TestMethod]
-    [DataRow("-L --decorations=always", "--list-languages with decorations")]
-    public void Run_InformationOptionNotYetPorted_ExitsTwo(string arguments, string feature)
-    {
-        BatRunResult result = new BatTestSystem().Run(arguments.Split(' '));
-
-        Assert.AreEqual(new BatRunResult(2, string.Empty, $"snip view: {feature} is not yet ported from bat.\n"), result);
-    }
-
-    [TestMethod]
     public void Run_RealDiskAndEnvironment_PrintsATemporaryFile()
     {
         string directory = Directory.CreateTempSubdirectory("snip-view-").FullName;

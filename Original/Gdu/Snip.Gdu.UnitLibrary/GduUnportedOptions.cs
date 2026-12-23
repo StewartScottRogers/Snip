@@ -9,20 +9,6 @@ namespace Snip.Gdu;
 /// </summary>
 internal static class GduUnportedOptions
 {
-    private static readonly Func<GduOptions, bool>[] AtStart =
-    [
-        options => options.WriteConfig,
-        options => options.LogFile != "/dev/null",
-    ];
-
-    private static readonly Func<GduOptions, bool, bool>[] BeforeTheScan =
-    [
-        (options, _) => ScanDatabase.IsBadger(options.Db),
-        (options, _) => options.ShowAnnexedSize && !options.ShowDisks,
-        (options, windows) => options.ExclusiveSize && !windows && !options.ShowDisks,
-        (options, _) => options.OutputFile.Length > 0 && ShapesTheExport(options),
-    ];
-
     private static readonly Func<GduOptions, bool, bool>[] InTheTerminalUi =
     [
         (options, windows) => options.ShowDisks && !windows,
@@ -35,20 +21,10 @@ internal static class GduUnportedOptions
     ];
 
     /// <summary>
-    /// Whether an option gdu acts on before it reads anything is set:
-    /// <c>--write-config</c>, or a <c>--log-file</c> other than <c>/dev/null</c>.
+    /// Whether an option gdu acts on once the options are checked is set: a <c>--db</c> naming a BadgerDB database.
     /// </summary>
     /// <param name="options">The parsed options.</param>
-    public static bool StopsTheStart(GduOptions options) => AtStart.Any(isSet => isSet(options));
-
-    /// <summary>
-    /// Whether an option gdu acts on once the options are checked is set: a <c>--db</c> naming a
-    /// BadgerDB database, <c>--show-annexed-size</c> or <c>--exclusive-size</c> off Windows (where gdu ignores it)
-    /// unless the run lists disks, which measures no file, or an export cut by <c>--summarize</c>, <c>--top</c> or <c>--depth</c>.
-    /// </summary>
-    /// <param name="options">The parsed options.</param>
-    /// <param name="windows">Whether the machine is Windows.</param>
-    public static bool StopsTheRun(GduOptions options, bool windows) => BeforeTheScan.Any(isSet => isSet(options, windows));
+    public static bool StopsTheRun(GduOptions options) => ScanDatabase.IsBadger(options.Db);
 
     /// <summary>
     /// Whether an option the terminal UI does not follow yet is set, in a run that shows it: <c>--show-disks</c> off
@@ -57,6 +33,4 @@ internal static class GduUnportedOptions
     /// <param name="options">The parsed options.</param>
     /// <param name="windows">Whether the machine is Windows.</param>
     public static bool StopsTheTerminalUi(GduOptions options, bool windows) => InTheTerminalUi.Any(isSet => isSet(options, windows));
-
-    private static bool ShapesTheExport(GduOptions options) => options.Summarize || options.Top > 0 || options.Depth > 0;
 }

@@ -101,16 +101,7 @@ public sealed class MillerMap : IEnumerable<KeyValuePair<string, MillerValue>>
 
     /// <summary>Copies the map, copying every map and array inside it too.</summary>
     /// <returns>A map that shares no map with this one.</returns>
-    public MillerMap Copy()
-    {
-        MillerMap copy = new();
-        foreach (string name in this.names)
-        {
-            copy.Put(name, this.values[name].DeepCopy());
-        }
-
-        return copy;
-    }
+    public MillerMap Copy() => NestedValueCopier.Copy(MillerValue.FromMap(this)).MapValue;
 
     /// <summary>Enumerates the fields in order.</summary>
     /// <returns>The fields as name and value pairs.</returns>

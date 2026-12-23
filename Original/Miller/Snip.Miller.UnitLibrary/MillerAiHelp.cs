@@ -38,18 +38,29 @@ internal static class MillerAiHelp
         - Comments: `--pass-comments`, `--skip-comments`, `--pass-comments-with x`, `--skip-comments-with x`.
         - Other: `-n`, `--from file`, `--mfrom files --`, `--files file`, `-s file`, `--norc`, `--profile name`,
           `--tz`, `--seed`, `-O`, `--no-dedupe-field-names`, `--records-per-batch`.
+        - Time zones: `--tz`, `TZ` and the DSL take IANA names such as `Asia/Tokyo` on Linux and macOS; on Windows only `UTC`
+          is known, as in mlr.exe. A `TZ` that names no zone is an error (exit 1).
         - `.mlrrc`: `MLRRC` (or `$HOME/.mlrrc`, then `./.mlrrc`) is read as mlr reads it; `MLRRC=__none__`
           reads none.
-        - Information: `--version`, `--bare-version`, `-h`/`--help`, `-l` (the verb list), `snip data help`,
-          `snip data help verb <name>...`, `snip data version`, `snip data <verb> --help`.
+        - `--no-shell`, or `MLR_NO_SHELL` set to `1`, `true` or `yes`, starts no program for the whole run: `system` and
+          `exec` give `(error)`, and `| command` and `tee -p` end with exit 1. The DSL cannot undo it.
+        - Information: `--version`, `--bare-version`, `-h`/`--help`, `snip data help`, `snip data version`,
+          `snip data <verb> --help`, `--list-color-names`, `--list-color-codes`. Lists: `-l` (verbs), `-f` (DSL
+          functions), `-k` (DSL keywords). Usages of all: `-L`, `-F`, `-K`, and `-g` (main flags), which stops with
+          exit 2 at the first flag not yet ported.
+        - `snip data help <topic>`: `topics` (Miller's whole list), `verb <name>...`, `function <name>...`,
+          `keyword <name>...`, `flag <name>...` (with its dashes), `list-function-classes`, `list-functions-in-class <class>...`,
+          `usage-functions-by-class`, `basic-examples`, `file-formats` (stops at the first format not yet ported), `mlrrc`, `type-arithmetic-info`,
+          `type-arithmetic-info-extended`, `list-separator-aliases`, `list-separator-regex-aliases`, `flags` (as `-g`) and its
+          sections (`csv/tsv-only-flags`, `separator-flags`, ...; `topics` names them), which stop as `-g` does.
         - Not yet ported (exit 2, "not yet ported from Miller"): `-I`, `--prepipe`, `--prepipex`,
           `--gzin`/`--bz2in`/`--zin`/`--zstdin`, `-S`, `-A`, `--ofmt` (and `MLR_OFMT`), `--load`, `--mload`,
-          `--nr-progress-mod`, `-C`, `--no-auto-unsparsify`, `--errors-json`, `--time`, and the other help
-          flags (`-L`, `-f`, `-F`, `-k`, `-K`, `help <topic>`).
+          `--nr-progress-mod`, `-C`, `--no-auto-unsparsify`, `--errors-json`, `--time`, and the rest of
+          the help: `help <any name>`, `help find`, `--as-json`.
 
         Verbs ported: {string.Join(", ", MillerVerbCatalogue.MillerVerbNames.Intersect(portedVerbNames))}.
         `put` and `filter` run Miller's DSL, with `-f`, `-e`, `-s`, `-q`, `-x`, `-v`, `-S`, `-w`, `-z` and redirects
-        `> >> |` to files and commands. Miller's other verbs answer `snip data: verb <name> is not yet ported from Miller.` (exit 2).
+        `> >> |` to files and commands.
 
         Examples:
         - `snip data --icsv --ojson cat in.csv`
@@ -61,7 +72,7 @@ internal static class MillerAiHelp
         - 1: every error mlr reports, as `mlr: ...` or `mlr <verb>: ...` on standard error: an unknown flag
           or verb, a bad flag value, a DSL parse or runtime error, an input that cannot be opened (the
           operating system's text) or is malformed; on Windows also when the program reading the output
-          (as `head -1`) went before the end.
+          (as `head -1`) of records went before the end; for help that is 0.
         - 2: a part of Miller not yet ported; or where mlr itself panics (`head -n` with no value).
         - 141: on Linux and macOS, the program reading the output went before the end.
         """;

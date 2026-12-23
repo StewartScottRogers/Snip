@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Snip.GoRegex;
 
 namespace Snip.Miller.Verbs.Basic;
 
@@ -24,19 +25,13 @@ public sealed class MillerRegexTests
     [TestMethod]
     [DataRow("(?!a)", "error parsing regexp: invalid or unsupported Perl syntax: `(?!`")]
     [DataRow("(?=a)", "error parsing regexp: invalid or unsupported Perl syntax: `(?=`")]
-    public void Compile_Lookaround_FailsAsGo(string text, string expected)
+    [DataRow("(?i)(", "error parsing regexp: missing closing ): `(?i)(`")]
+    [DataRow("a{2,1}", "error parsing regexp: invalid repeat count: `{2,1}`")]
+    public void Compile_PatternGoRefuses_FailsAsGo(string text, string expected)
     {
-        ArgumentException exception = Assert.ThrowsExactly<ArgumentException>(() => MillerRegex.Compile(text));
+        GoRegexSyntaxException exception = Assert.ThrowsExactly<GoRegexSyntaxException>(() => MillerRegex.Compile(text));
 
         Assert.AreEqual(expected, exception.Message);
-    }
-
-    [TestMethod]
-    public void Compile_OtherError_FailsWithParserMessage()
-    {
-        ArgumentException exception = Assert.ThrowsExactly<ArgumentException>(() => MillerRegex.Compile("a{2,1}"));
-
-        Assert.StartsWith("error parsing regexp: ", exception.Message);
     }
 
     [TestMethod]
@@ -64,5 +59,27 @@ public sealed class MillerRegexTests
         string replaced = MillerRegex.ReplaceAll(input, MillerRegex.Compile(pattern), template);
 
         Assert.AreEqual(expected, replaced);
+    }
+
+    // Each measured with mlr 6.24.0: mlr rename -g "(?P<x>b)(?P<01>c),TEMPLATE".
+    [TestMethod]
+    [DataRow("$1", "ab")]
+    [DataRow("$01", "ac")]
+    [DataRow("$0", "abc")]
+    [DataRow("$00", "a")]
+    [DataRow("$2", "ac")]
+    [DataRow("$3", "a")]
+    [DataRow("${x}", "ab")]
+    [DataRow("$xy", "a")]
+    [DataRow("${1", "a${1")]
+    [DataRow("$$1", "a$1")]
+    [DataRow("$1x", "a")]
+    [DataRow("$x\u00E9", "a")]
+    [DataRow("$\u0663", "a")]
+    [DataRow("$99999999999", "a")]
+    [DataRow("${}", "a${}")]
+    public void ReplaceAll_Template_ExpandsAsGo(string template, string expected)
+    {
+        Assert.AreEqual(expected, MillerRegex.ReplaceAll("abc", MillerRegex.Compile("(?P<x>b)(?P<01>c)"), template));
     }
 }

@@ -3,7 +3,7 @@ using Snip.Jq.Parser.Syntax;
 namespace Snip.Jq.Parser;
 
 /// <summary>
-/// The semantic action of each rule of jq-1.8.2's <c>src/parser.y</c>, indexed by bison's rule number: each builds the
+/// The semantic action of each rule of jq-1.8.2's <c>src/parser.y</c>, indexed by the rule's place in the file: each builds the
 /// rule's syntax node, or reports the error jq's action reports.
 /// </summary>
 internal static class JqGrammarActions
@@ -20,8 +20,6 @@ internal static class JqGrammarActions
 
     private static readonly Func<JqReduction, object?>[] Actions =
     [
-        null!, // 0: bison's reserved rule.
-        null!, // 1: $accept: TopLevel "end of file", which accepts rather than reduces.
         r => new JqProgram(r.Optional<JqNode>(1), r.Value<List<JqImport>>(2), [], r.Node(3)),
         r => new JqProgram(r.Optional<JqNode>(1), r.Value<List<JqImport>>(2), r.Value<List<JqFunctionDefinition>>(3), null),
         r => null,
@@ -191,13 +189,13 @@ internal static class JqGrammarActions
         r => r.Node(1),
     ];
 
-    /// <summary>Gets the number of rules the actions cover, bison's reserved rule 0 included.</summary>
+    /// <summary>Gets the number of rules the actions cover.</summary>
     internal static int RuleCount => Actions.Length;
 
     /// <summary>
     /// Runs the semantic action of a rule.
     /// </summary>
-    /// <param name="rule">bison's rule number.</param>
+    /// <param name="rule">The rule's number: its place in the grammar, from 0.</param>
     /// <param name="reduction">The rule's right-hand side.</param>
     /// <returns>The rule's semantic value.</returns>
     internal static object? Reduce(int rule, JqReduction reduction) => Actions[rule](reduction);

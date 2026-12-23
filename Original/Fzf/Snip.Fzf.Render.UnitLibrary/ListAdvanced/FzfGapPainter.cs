@@ -43,7 +43,7 @@ internal static class FzfGapPainter
         for (int left = width == 0 ? 0 : columns; left > 0; left -= width)
         {
             Rune[] shown = width > left ? FzfRowText.TrimRight(runes, tabstop, left) : runes;
-            FzfColouredTextWriter.Write(writer, new FzfLinePart(new FzfFittedText(shown, offsets, 0), 0), style, tabstop);
+            FzfColouredTextWriter.Write(writer, new FzfFittedText(shown, offsets, 0), style, tabstop);
         }
     }
 }

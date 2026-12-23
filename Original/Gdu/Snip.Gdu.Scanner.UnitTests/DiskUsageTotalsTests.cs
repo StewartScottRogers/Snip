@@ -85,6 +85,27 @@ public sealed class DiskUsageTotalsTests
         Assert.AreEqual(3, a.ItemCount);
     }
 
+    [TestMethod]
+    public void Compute_VeryDeepTree_NeedsNoStackForItsDepth()
+    {
+        const int Levels = 20000;
+        ScanEntry entry = new("d", "/d", ScanEntryKind.Directory, 0, 0, Measured);
+        DiskItem root = new DiskFile("f", entry with { Kind = ScanEntryKind.RegularFile, ApparentSize = 7 });
+        for (int level = 0; level < Levels; level++)
+        {
+            DiskDirectory holder = new("d", entry);
+            holder.Add(root);
+            root = holder;
+        }
+
+        Thread thread = new(() => DiskUsageTotals.Compute(root, filteringFiles: false), 256 * 1024);
+        thread.Start();
+        thread.Join();
+
+        Assert.AreEqual(Levels + 1, root.ItemCount);
+        Assert.AreEqual(7, root.ApparentSize);
+    }
+
     private static readonly DateTimeOffset Measured = new(2026, 12, 17, 12, 30, 12, TimeSpan.Zero);
 
     // Fixture t with Windows's directory entry size of 0, so an emptied directory takes gdu's 512.

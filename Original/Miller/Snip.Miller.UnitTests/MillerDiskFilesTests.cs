@@ -1,3 +1,5 @@
+using Snip.SideEffects;
+
 namespace Snip.Miller;
 
 [TestClass]
@@ -106,6 +108,82 @@ public sealed class MillerDiskFilesTests
         string path = Path.Combine(this.directory, "nodir", "out.txt");
 
         Assert.AreEqual($"open {path}: The system cannot find the path specified.", Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(true).Open(path, append: false)).Message);
+    }
+
+    [TestMethod]
+    public void Open_Directory_ThrowsGosOpenErrorOnEveryPlatform()
+    {
+        foreach (bool windows in new[] { true, false })
+        {
+            Assert.AreEqual($"open {this.directory}: is a directory", Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(windows).Open(this.directory, append: false)).Message);
+        }
+    }
+
+    /// <summary><c>mlr tee in.csv in.csv</c> empties the file and then reads it, so neither opening may lock the other out.</summary>
+    [TestMethod]
+    public void Open_FileAlsoBeingRead_IsShared()
+    {
+        string path = this.Write("both.txt", "old");
+        MillerDiskFiles files = new(true);
+
+        using TextWriter writer = files.Open(path, append: false);
+        using TextReader reader = files.OpenInput(path);
+        using TextWriter second = files.Open(path, append: true);
+
+        Assert.AreEqual(string.Empty, reader.ReadToEnd());
+    }
+
+    [TestMethod]
+    public void CreateDirectory_MissingFolders_AreMadeOneByOneAsThePathIsWritten()
+    {
+        MillerDiskFiles files = new(true);
+
+        files.CreateDirectory(this.directory + "/x//y/../z/");
+        files.CreateDirectory(Path.Combine(this.directory, "x", "z"));
+
+        CollectionAssert.AreEquivalent(
+            new[] { Path.Combine("x", "y"), Path.Combine("x", "z"), "x" },
+            Directory.GetFileSystemEntries(this.directory, "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(this.directory, path)).ToArray());
+    }
+
+    [TestMethod]
+    public void CreateDirectory_FileInTheWay_ThrowsGosMkdirErrorNamingTheFile()
+    {
+        string file = this.Write("f", "x");
+
+        Assert.AreEqual($"mkdir {file}: The system cannot find the path specified.", Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(true).CreateDirectory(Path.Combine(file, "new"))).Message);
+        Assert.AreEqual($"mkdir {file}: not a directory", Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(false).CreateDirectory(file)).Message);
+    }
+
+    [TestMethod]
+    public void CreateDirectory_NameNoFolderCanHave_ThrowsGosMkdirError()
+    {
+        string path = Path.Combine(this.directory, "a\0b");
+
+        StringAssert.StartsWith(Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(true).CreateDirectory(path)).Message, $"mkdir {path}: ");
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Open_NameWindowsForbids_GivesWindowsReasonWithoutTheFullPath()
+    {
+        string path = Path.Combine(this.directory, "a?b");
+
+        Assert.AreEqual($"open {path}: The filename, directory name, or volume label syntax is incorrect.", Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(true).Open(path, append: false)).Message);
+        Assert.AreEqual($"mkdir {path}: The filename, directory name, or volume label syntax is incorrect.", Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(true).CreateDirectory(path)).Message);
+    }
+
+    [TestMethod]
+    public void CreateDirectoryAndOpen_WhileRefusing_LeaveNothingBehind()
+    {
+        MillerDiskFiles files = new(true);
+        using SideEffectRefusalScope refusing = SideEffectGate.StartRefusing();
+
+        Assert.ThrowsExactly<SideEffectRefusedException>(() => files.CreateDirectory(Path.Combine(this.directory, "new", "er")));
+        Assert.ThrowsExactly<SideEffectRefusedException>(() => files.Open(Path.Combine(this.directory, "new.txt"), append: false));
+        files.CreateDirectory(this.directory);
+
+        Assert.IsEmpty(Directory.GetFileSystemEntries(this.directory));
     }
 
     [TestMethod]

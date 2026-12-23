@@ -54,4 +54,34 @@ public sealed class JoinFieldValuesTests
     {
         Assert.AreEqual(-1, JoinFieldValues.CompareLexically([MillerValue.FromString("\uFFFD")], [MillerValue.FromString("\U0001F600")]));
     }
+
+    /// <summary>Measured: <c>join -j a</c> pairs a map with the string of its text.</summary>
+    [TestMethod]
+    public void GroupingKey_Map_IsItsMultiLineText()
+    {
+        MillerMap map = new();
+        map.Put("a", MillerValue.FromInt(1));
+
+        Assert.AreEqual("{\n  \"a\": 1\n}", JoinFieldValues.GroupingKey([MillerValue.FromMap(map)]));
+    }
+
+    [TestMethod]
+    public void GroupingKeyAndOrder_DeepArrays_AreGiven()
+    {
+        MillerValue deep = NestedArrays(100_000);
+
+        Assert.IsTrue(JoinFieldValues.GroupingKey([deep]).EndsWith("\n]", StringComparison.Ordinal));
+        Assert.AreEqual(-1, JoinFieldValues.CompareLexically([deep], [NestedArrays(99_999)]));
+    }
+
+    private static MillerValue NestedArrays(int levels)
+    {
+        MillerValue value = MillerValue.FromArray([]);
+        for (int level = 1; level < levels; level++)
+        {
+            value = MillerValue.FromArray([value]);
+        }
+
+        return value;
+    }
 }

@@ -1,4 +1,5 @@
 using Snip.Gdu.Report.Text;
+using Snip.Gdu.Report.Text.Colour;
 
 namespace Snip.Gdu.Report.Devices;
 
@@ -69,5 +70,26 @@ public sealed class MountedDiskTableFormatterTests
         string table = MountedDiskTableFormatter.Format([new("/dev/a", "/", new DiskCapacity(size, free))], new TextListingOptions());
 
         StringAssert.Contains(table, expected);
+    }
+
+
+    [TestMethod]
+    public void Format_AtATerminal_PaintsSizesAndPercentagesAndPadsTheEscapesToo()
+    {
+        MountedDisk[] disks = [new("/dev/made-up1", "/m/one", new DiskCapacity(10485760, 4485120)), Disks[1]];
+
+        Assert.AreEqual(
+            "       Device      Size      Used      Free Used% Mount point\n"
+            + "/dev/made-up1 \u001b[33;1m10.0\u001b[0;22m MiB \u001b[33;1m5.7\u001b[0;22m MiB \u001b[33;1m4.3\u001b[0;22m MiB \u001b[31;1m57%\u001b[0;22m /m/one\n"
+            + "       /dev/x \u001b[33;1m100.0\u001b[0;22m KiB \u001b[33;1m100.0\u001b[0;22m KiB    \u001b[33;1m0\u001b[0;22m B \u001b[31;1m100%\u001b[0;22m /m/with space\n",
+            MountedDiskTableFormatter.Format(disks, new TextListingOptions(), BoldColourText.Escaped));
+    }
+
+    [TestMethod]
+    public void Format_AtATerminalWithoutEscapes_KeepsTheWideColumns()
+    {
+        Assert.AreEqual(
+            " Device      Size      Used      Free Used% Mount point\n /dev/x            100.0 KiB            100.0 KiB                  0 B             100% /m/with space\n",
+            MountedDiskTableFormatter.Format([Disks[1]], new TextListingOptions(), BoldColourText.Plain));
     }
 }

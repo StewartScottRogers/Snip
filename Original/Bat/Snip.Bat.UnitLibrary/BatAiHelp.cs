@@ -32,7 +32,9 @@ internal static class BatAiHelp
         - `--strip-ansi <never|always|auto>`, `--sanitize <never|always|auto>`: escape sequences in content.
         - `-l`, `--language`, `-m`, `--map-syntax <glob:syntax>`, `--ignored-suffix`,
           `--fallback-syntax`, `--file-name <name>` (the name a header shows, one per file).
-        - `-L`, `--list-languages` and `--list-themes`; `--theme`, `--theme-dark`, `--theme-light`.
+        - `-L`, `--list-languages`: `Name:ext,ext` lines, or once decorations or colour are on (`-n`, `--decorations=always`,
+          `--color=always`) a table wrapped to `--terminal-width`.
+        - `--list-themes`; `--theme`, `--theme-dark`, `--theme-light`.
           `--theme=auto` (the default) asks the terminal whether its background is dark or light when standard output is
           one; `--theme=auto:always` asks even when the output is piped. With no answer within a second it is dark.
         - `-f`, `--force-colorization`, or `--color=always` (colour only, no decorations): syntax highlighting in the
@@ -54,8 +56,7 @@ internal static class BatAiHelp
         - `snip view cache --clear`: delete `themes.bin`, `syntaxes.bin` and `metadata.yaml` from the cache directory (`--target <dir>`
           for another one); `snip view cache` alone, `-h` or `--help` print its help.
 
-        Not yet ported (exit 2, "not yet ported from bat"): `--pager=builtin` at a terminal, decorated `--list-languages` and
-        `snip view cache --build`.
+        Not yet ported (exit 2, "not yet ported from bat"): `--pager=builtin` at a terminal and `snip view cache --build`.
 
         Exit codes:
         - 0: every input printed.

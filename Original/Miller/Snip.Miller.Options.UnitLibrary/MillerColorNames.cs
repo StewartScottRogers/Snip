@@ -3,43 +3,233 @@ using System.Globalization;
 namespace Snip.Miller.Options;
 
 /// <summary>
-/// Which colour arguments Miller 6.24.0 accepts (measured with <c>--key-color</c>): one or
-/// more parts joined by <c>-</c>, each a colour name from <c>mlr --list-color-names</c>,
-/// <c>plain</c>, or a decimal integer that fits 64 bits (an optional <c>+</c>, no spaces).
+/// The colour names Miller 6.24.0 knows (<c>mlr --list-color-names</c>) and the colour arguments it accepts (measured with
+/// <c>--key-color</c>): one or more parts joined by <c>-</c>, each a colour name, <c>plain</c>, <c>bold</c>,
+/// <c>underline</c>, <c>reverse</c>, or a decimal integer that fits 64 bits (an optional <c>+</c>, no spaces).
 /// </summary>
-internal static class MillerColorNames
+public static class MillerColorNames
 {
-    private static readonly HashSet<string> Names = new(
-        ("plain bold underline reverse aqua aquamarine1 aquamarine3 black blue blue1 blue3 blueviolet " +
-        "cadetblue chartreuse1 chartreuse2 chartreuse3 chartreuse4 cornflowerblue cornsilk1 cyan1 cyan2 " +
-        "cyan3 darkblue darkcyan darkgoldenrod darkgreen darkkhaki darkmagenta darkolivegreen1 " +
-        "darkolivegreen2 darkolivegreen3 darkorange darkorange3 darkred darkseagreen darkseagreen1 " +
-        "darkseagreen2 darkseagreen3 darkseagreen4 darkslategray1 darkslategray2 darkslategray3 " +
-        "darkturquoise darkviolet deeppink1 deeppink2 deeppink3 deeppink4 deepskyblue1 deepskyblue2 " +
-        "deepskyblue3 deepskyblue4 dodgerblue1 dodgerblue2 dodgerblue3 fuchsia gold1 gold3 green green1 " +
-        "green3 green4 greenyellow grey grey0 grey100 grey11 grey15 grey19 grey23 grey27 grey3 grey30 " +
-        "grey35 grey37 grey39 grey42 grey46 grey50 grey53 grey54 grey58 grey62 grey63 grey66 grey69 " +
-        "grey7 grey70 grey74 grey78 grey82 grey84 grey85 grey89 grey93 honeydew2 hotpink hotpink2 " +
-        "hotpink3 indianred indianred1 khaki1 khaki3 lightcoral lightcyan1 lightcyan3 lightgoldenrod1 " +
-        "lightgoldenrod2 lightgoldenrod3 lightgreen lightpink1 lightpink3 lightpink4 lightsalmon1 " +
-        "lightsalmon3 lightseagreen lightskyblue1 lightskyblue3 lightslateblue lightslategrey " +
-        "lightsteelblue lightsteelblue1 lightsteelblue3 lightyellow3 lime magenta1 magenta2 magenta3 " +
-        "maroon mediumorchid mediumorchid1 mediumorchid3 mediumpurple mediumpurple1 mediumpurple2 " +
-        "mediumpurple3 mediumpurple4 mediumspringgreen mediumturquoise mediumvioletred mistyrose1 " +
-        "mistyrose3 navajowhite1 navajowhite3 navy navyblue olive orange1 orange3 orange4 orangered1 " +
-        "orchid orchid1 orchid2 palegreen1 palegreen3 paleturquoise1 paleturquoise4 palevioletred1 pink1 " +
-        "pink3 plum1 plum2 plum3 plum4 purple purple3 purple4 red red1 red3 rosybrown royalblue1 salmon1 " +
-        "sandybrown seagreen1 seagreen2 seagreen3 silver skyblue1 skyblue2 skyblue3 slateblue1 " +
-        "slateblue3 springgreen1 springgreen2 springgreen3 springgreen4 steelblue steelblue1 steelblue3 " +
-        "tan teal thistle1 thistle3 turquoise2 turquoise4 violet wheat1 wheat4 white yellow yellow1 " +
-        "yellow2 yellow3 yellow4").Split(' '),
-        StringComparer.Ordinal);
+    /// <summary>Gets the named colours with their codes, in the order <c>mlr --list-color-names</c> lists them.</summary>
+    public static IReadOnlyList<MillerNamedColor> Colors { get; } =
+    [
+        new("aqua", 14),
+        new("aquamarine1", 122),
+        new("aquamarine3", 79),
+        new("black", 0),
+        new("blue", 12),
+        new("blue1", 21),
+        new("blue3", 19),
+        new("blueviolet", 57),
+        new("cadetblue", 72),
+        new("chartreuse1", 118),
+        new("chartreuse2", 112),
+        new("chartreuse3", 70),
+        new("chartreuse4", 64),
+        new("cornflowerblue", 69),
+        new("cornsilk1", 230),
+        new("cyan1", 51),
+        new("cyan2", 50),
+        new("cyan3", 43),
+        new("darkblue", 18),
+        new("darkcyan", 36),
+        new("darkgoldenrod", 136),
+        new("darkgreen", 22),
+        new("darkkhaki", 143),
+        new("darkmagenta", 90),
+        new("darkolivegreen1", 191),
+        new("darkolivegreen2", 155),
+        new("darkolivegreen3", 107),
+        new("darkorange", 208),
+        new("darkorange3", 130),
+        new("darkred", 52),
+        new("darkseagreen", 108),
+        new("darkseagreen1", 158),
+        new("darkseagreen2", 151),
+        new("darkseagreen3", 115),
+        new("darkseagreen4", 65),
+        new("darkslategray1", 123),
+        new("darkslategray2", 87),
+        new("darkslategray3", 116),
+        new("darkturquoise", 44),
+        new("darkviolet", 128),
+        new("deeppink1", 198),
+        new("deeppink2", 197),
+        new("deeppink3", 161),
+        new("deeppink4", 125),
+        new("deepskyblue1", 39),
+        new("deepskyblue2", 38),
+        new("deepskyblue3", 31),
+        new("deepskyblue4", 23),
+        new("dodgerblue1", 33),
+        new("dodgerblue2", 27),
+        new("dodgerblue3", 26),
+        new("fuchsia", 13),
+        new("gold1", 220),
+        new("gold3", 142),
+        new("green", 2),
+        new("green1", 46),
+        new("green3", 34),
+        new("green4", 28),
+        new("greenyellow", 154),
+        new("grey", 8),
+        new("grey0", 16),
+        new("grey100", 231),
+        new("grey11", 234),
+        new("grey15", 235),
+        new("grey19", 236),
+        new("grey23", 237),
+        new("grey27", 238),
+        new("grey3", 232),
+        new("grey30", 239),
+        new("grey35", 240),
+        new("grey37", 59),
+        new("grey39", 241),
+        new("grey42", 242),
+        new("grey46", 243),
+        new("grey50", 244),
+        new("grey53", 102),
+        new("grey54", 245),
+        new("grey58", 246),
+        new("grey62", 247),
+        new("grey63", 139),
+        new("grey66", 248),
+        new("grey69", 145),
+        new("grey7", 233),
+        new("grey70", 249),
+        new("grey74", 250),
+        new("grey78", 251),
+        new("grey82", 252),
+        new("grey84", 188),
+        new("grey85", 253),
+        new("grey89", 254),
+        new("grey93", 255),
+        new("honeydew2", 194),
+        new("hotpink", 205),
+        new("hotpink2", 169),
+        new("hotpink3", 132),
+        new("indianred", 131),
+        new("indianred1", 203),
+        new("khaki1", 228),
+        new("khaki3", 185),
+        new("lightcoral", 210),
+        new("lightcyan1", 195),
+        new("lightcyan3", 152),
+        new("lightgoldenrod1", 227),
+        new("lightgoldenrod2", 186),
+        new("lightgoldenrod3", 179),
+        new("lightgreen", 119),
+        new("lightpink1", 217),
+        new("lightpink3", 174),
+        new("lightpink4", 95),
+        new("lightsalmon1", 216),
+        new("lightsalmon3", 137),
+        new("lightseagreen", 37),
+        new("lightskyblue1", 153),
+        new("lightskyblue3", 109),
+        new("lightslateblue", 105),
+        new("lightslategrey", 103),
+        new("lightsteelblue", 147),
+        new("lightsteelblue1", 189),
+        new("lightsteelblue3", 146),
+        new("lightyellow3", 187),
+        new("lime", 10),
+        new("magenta1", 201),
+        new("magenta2", 165),
+        new("magenta3", 127),
+        new("maroon", 1),
+        new("mediumorchid", 134),
+        new("mediumorchid1", 171),
+        new("mediumorchid3", 133),
+        new("mediumpurple", 104),
+        new("mediumpurple1", 141),
+        new("mediumpurple2", 135),
+        new("mediumpurple3", 97),
+        new("mediumpurple4", 60),
+        new("mediumspringgreen", 49),
+        new("mediumturquoise", 80),
+        new("mediumvioletred", 126),
+        new("mistyrose1", 224),
+        new("mistyrose3", 181),
+        new("navajowhite1", 223),
+        new("navajowhite3", 144),
+        new("navy", 4),
+        new("navyblue", 17),
+        new("olive", 3),
+        new("orange1", 214),
+        new("orange3", 172),
+        new("orange4", 58),
+        new("orangered1", 202),
+        new("orchid", 170),
+        new("orchid1", 213),
+        new("orchid2", 212),
+        new("palegreen1", 121),
+        new("palegreen3", 114),
+        new("paleturquoise1", 159),
+        new("paleturquoise4", 66),
+        new("palevioletred1", 211),
+        new("pink1", 218),
+        new("pink3", 175),
+        new("plum1", 219),
+        new("plum2", 183),
+        new("plum3", 176),
+        new("plum4", 96),
+        new("purple", 129),
+        new("purple3", 56),
+        new("purple4", 54),
+        new("red", 9),
+        new("red1", 196),
+        new("red3", 124),
+        new("rosybrown", 138),
+        new("royalblue1", 63),
+        new("salmon1", 209),
+        new("sandybrown", 215),
+        new("seagreen1", 84),
+        new("seagreen2", 83),
+        new("seagreen3", 78),
+        new("silver", 7),
+        new("skyblue1", 117),
+        new("skyblue2", 111),
+        new("skyblue3", 74),
+        new("slateblue1", 99),
+        new("slateblue3", 61),
+        new("springgreen1", 48),
+        new("springgreen2", 42),
+        new("springgreen3", 35),
+        new("springgreen4", 29),
+        new("steelblue", 67),
+        new("steelblue1", 75),
+        new("steelblue3", 68),
+        new("tan", 180),
+        new("teal", 6),
+        new("thistle1", 225),
+        new("thistle3", 182),
+        new("turquoise2", 45),
+        new("turquoise4", 30),
+        new("violet", 177),
+        new("wheat1", 229),
+        new("wheat4", 101),
+        new("white", 15),
+        new("yellow", 11),
+        new("yellow1", 226),
+        new("yellow2", 190),
+        new("yellow3", 148),
+        new("yellow4", 100),
+    ];
+
+    // Declared after Colors: static initializers run in textual order.
+    private static readonly HashSet<string> AcceptedNames =
+        new(Colors.Select(color => color.Name).Concat(["plain", "bold", "underline", "reverse"]), StringComparer.Ordinal);
 
     /// <summary>Says whether Miller accepts <paramref name="argument"/> as a colour.</summary>
+    /// <param name="argument">The argument of a flag such as <c>--key-color</c>.</param>
+    /// <returns><see langword="true"/> when Miller accepts it.</returns>
     public static bool IsValid(string argument)
-        => argument.Split('-').All(IsValidPart);
+    {
+        ArgumentNullException.ThrowIfNull(argument);
+        return argument.Split('-').All(IsValidPart);
+    }
 
     private static bool IsValidPart(string part)
-        => Names.Contains(part)
+        => AcceptedNames.Contains(part)
             || long.TryParse(part, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _);
 }

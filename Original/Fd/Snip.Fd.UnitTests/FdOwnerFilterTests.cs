@@ -1,5 +1,6 @@
 using Snip.Command.Abstractions;
 using Snip.Fd.Filters;
+using Snip.Ignore;
 using Snip.Walk;
 
 namespace Snip.Fd;
@@ -25,7 +26,8 @@ public sealed class FdOwnerFilterTests
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        int exitCode = new FdCommand().Run(new SnipInvocation([.. arguments, root], TextReader.Null, output, error, CancellationToken.None));
+        FdSearch search = new(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), NoGlobalIgnoreFiles.Create(), FdEntryInspector.ForCurrentPlatform, TimeProvider.System);
+        int exitCode = new FdCommand(search, () => Environment.CurrentDirectory).Run(new SnipInvocation([.. arguments, root], TextReader.Null, output, error, CancellationToken.None));
         return (exitCode, output.ToString(), error.ToString());
     }
 

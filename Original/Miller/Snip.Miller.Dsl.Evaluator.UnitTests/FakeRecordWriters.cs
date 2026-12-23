@@ -27,6 +27,9 @@ internal sealed class FakeRecordWriters(MillerFunctionRegistry functions, Miller
 
     public string MainFormat { get; set; } = "dkvp";
 
+    /// <summary>Gets or sets what <see cref="Create"/> throws, as the host does for a format snip has not ported yet.</summary>
+    public MillerDslException? Refusal { get; set; }
+
     public int ParseWriterFlag(IReadOnlyList<string> arguments, int index)
     {
         string flag = arguments[index];
@@ -47,6 +50,11 @@ internal sealed class FakeRecordWriters(MillerFunctionRegistry functions, Miller
 
     public IDslRecordWriter Create(IReadOnlyList<string> writerFlags)
     {
+        if (this.Refusal is not null)
+        {
+            throw this.Refusal;
+        }
+
         string format = this.MainFormat;
         string? fieldSeparator = null;
         for (int index = 0; index < writerFlags.Count; index++)

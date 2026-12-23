@@ -187,6 +187,21 @@ public sealed class MillerValueTests
     }
 
     [TestMethod]
+    public void DeepCopy_WithConversion_ConvertsEveryScalarAndNothingElse()
+    {
+        MillerMap inner = new();
+        inner.Put("a", MillerValue.FromInt(1));
+        MillerValue original = MillerValue.FromArray([MillerValue.FromMap(inner), MillerValue.FromInt(2)]);
+
+        MillerValue copy = original.DeepCopy(scalar => MillerValue.FromInt(scalar.IntValue * 10));
+
+        Assert.AreEqual(10, copy.ArrayValue[0].MapValue.Get("a").IntValue);
+        Assert.AreEqual(20, copy.ArrayValue[1].IntValue);
+        Assert.AreEqual(1, inner.Get("a").IntValue);
+        Assert.AreSame(MillerValue.True, MillerValue.Empty.DeepCopy(_ => MillerValue.True));
+    }
+
+    [TestMethod]
     public void FromBytes_Abc_TypesAsBytesAndPrintsLowercaseHex()
     {
         // mlr 6.24.0: print typeof(bytes("abc")) gives bytes; print bytes("abc") gives 616263.
@@ -281,5 +296,31 @@ public sealed class MillerValueTests
         InvalidOperationException exception = Assert.ThrowsExactly<InvalidOperationException>(() => MillerValue.FromString("hi").FunctionValue);
 
         Assert.AreEqual("The value is a string, not a funct.", exception.Message);
+    }
+
+    /// <summary>A copy that called itself for each level would end the process in a stack overflow.</summary>
+    [TestMethod]
+    public void DeepCopy_HundredThousandLevels_CopiesEveryLevel()
+    {
+        const int levels = 100_000;
+        MillerValue value = MillerValue.FromInt(7);
+        for (int level = 0; level < levels; level++)
+        {
+            MillerMap map = new();
+            map.Put("b", value);
+            value = MillerValue.FromArray([MillerValue.FromMap(map)]);
+        }
+
+        MillerValue copy = value.DeepCopy();
+
+        for (int level = 0; level < levels; level++)
+        {
+            MillerMap copied = copy.ArrayValue.Single().MapValue;
+            Assert.IsFalse(ReferenceEquals(value.ArrayValue[0].MapValue, copied));
+            value = value.ArrayValue[0].MapValue.Get("b");
+            copy = copied.Get("b");
+        }
+
+        Assert.AreEqual(7, copy.IntValue);
     }
 }

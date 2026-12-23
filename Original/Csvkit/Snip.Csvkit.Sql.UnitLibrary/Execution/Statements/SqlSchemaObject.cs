@@ -28,4 +28,7 @@ public abstract class SqlSchemaObject
     /// constraint (<c>sqlite_autoindex_*</c>, <c>fileformat2.html</c> 2.6.2).
     /// </summary>
     public string? Sql { get; }
+
+    /// <summary>Its rowid in <c>sqlite_schema</c>: one more than the largest there when it was created.</summary>
+    internal long RowId { get; set; }
 }

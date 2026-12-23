@@ -10,7 +10,7 @@ namespace Snip.Miller.Formats.FormatCatalogue;
 /// <summary>Every output option a writer the <see cref="RecordWriterCatalogue"/> makes may take; each writer reads only its own format's options.</summary>
 public sealed record OutputFormatSettings
 {
-    /// <summary>Gets the separators every delimited writer takes.</summary>
+    /// <summary>Gets the separators every delimited writer takes, and the style of names and values, which the JSON writers take too.</summary>
     public RecordWriterOptions Writer { get; init; } = new();
 
     /// <summary>Gets the CSV and CSV-lite writers' options; TSV reads its <see cref="CsvWriterOptions.HeaderlessOutput"/> too.</summary>

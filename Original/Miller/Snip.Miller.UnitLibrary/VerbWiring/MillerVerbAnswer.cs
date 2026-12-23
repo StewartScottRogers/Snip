@@ -14,6 +14,9 @@ namespace Snip.Miller.VerbWiring;
 /// <param name="ExitCode">When the run stops, its exit code.</param>
 internal sealed record MillerVerbAnswer(bool Continues, int End, IRecordTransformer? Transformer, string StandardOutput, string StandardError, int ExitCode)
 {
+    /// <summary>Gets a value indicating whether <c>--no-shell</c> is among the arguments, which keeps the whole run, earlier verbs included, from starting a program.</summary>
+    public bool DisablesCommands { get; init; }
+
     /// <summary>Makes the answer of a verb that took its arguments.</summary>
     /// <param name="end">The index just after its last argument.</param>
     /// <param name="transformer">Its transformer, or <see langword="null"/> while only scanning.</param>

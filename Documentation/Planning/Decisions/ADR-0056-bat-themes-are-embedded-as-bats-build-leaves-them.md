@@ -1,6 +1,6 @@
 # ADR-0056 — bat's themes are embedded as bat's build leaves them, and chosen with no terminal to ask
 
-- **Status:** Accepted
+- **Status:** Accepted; DarkNeon left out since ADR-0271
 - **Date:** 2026-12-17
 - **Decided by:** Claude under Stewart's delegation (BL-110)
 

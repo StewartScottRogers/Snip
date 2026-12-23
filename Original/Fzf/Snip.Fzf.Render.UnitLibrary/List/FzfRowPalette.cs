@@ -10,4 +10,8 @@ namespace Snip.Fzf.Render.List;
 /// <param name="NthOverColours">The attributes laid over a coloured match in an <c>--nth</c> field.</param>
 /// <param name="StylesNth">Whether the <c>--nth</c> fields are styled apart from the rest of the line.</param>
 /// <param name="Colored">Whether <c>--ansi</c> colours are shown, not only their attributes.</param>
-internal sealed record FzfRowPalette(CellStyle Base, CellStyle Match, CellStyle NthBase, FzfTextAttributes NthOverColours, bool StylesNth, bool Colored);
+internal sealed record FzfRowPalette(CellStyle Base, CellStyle Match, CellStyle NthBase, FzfTextAttributes NthOverColours, bool StylesNth, bool Colored)
+{
+    /// <summary>What replaces the <c>--ansi</c> colours where the theme strips them; nothing by default.</summary>
+    public FzfStrippedStyles Stripped { get; init; }
+}

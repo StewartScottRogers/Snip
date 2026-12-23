@@ -32,6 +32,8 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
     private bool isStale;
     private bool isScreenLent;
     private bool hasMouse;
+    private bool wasPasteModeOn;
+    private bool areModesOn;
     private int? topRow;
     private TerminalSize topRowSize;
     private bool isTopRowStale;
@@ -47,9 +49,10 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
 
     private string ModesOn => (hasMouse ? MouseOn : string.Empty) + PasteOn;
 
-    private string ModesOff => (hasMouse ? MouseOff : string.Empty) + PasteOff + ShowCursor;
+    // A shell that runs the finder from its line editor needs paste mode left on.
+    private string ModesOff => (hasMouse ? MouseOff : string.Empty) + (wasPasteModeOn ? PasteOn : PasteOff) + ShowCursor;
 
-    /// <summary>Takes the terminal and clears the finder's lines.</summary>
+    /// <summary>Takes the terminal, asks it what fzf does at startup and clears the finder's lines.</summary>
     /// <param name="lines">How many lines the finder takes; the whole screen when it is full screen.</param>
     /// <param name="cancellationToken">Cancels the wait for the terminal's answers.</param>
     /// <returns>What was typed while waiting for the terminal.</returns>
@@ -61,13 +64,17 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
         {
             hasMouse = settings.HasMouse;
             await terminal.WriteAsync(writer.EnterAlternateScreen(), cancellationToken);
+            FzfStartupAnswers startup = await FzfStartupQuery.AskAsync(terminal, timeProvider, cancellationToken);
+            wasPasteModeOn = startup.WasPasteModeOn;
+            areModesOn = true;
             await WriteAsync(ModesOn, cancellationToken);
-            return [];
+            return startup.OtherEvents;
         }
 
         writer.Invalidate();
         inline = await FzfInlineScope.StartAsync(terminal, new FzfInlineOptions(lines, settings.ClearsOnExit, settings.HasMouse), timeProvider, cancellationToken);
         hasMouse = inline.IsMouseEnabled;
+        wasPasteModeOn = inline.WasPasteModeOn;
         topRow = inline.AreaTopRow;
         topRowSize = terminal.Size;
         isTopRowStale = topRow is null;
@@ -261,7 +268,11 @@ internal sealed class FzfFinderScreen(IFzfTerminal terminal, FzfFinderScreenSett
             await terminal.WriteAsync(writer.LeaveAlternateScreen(), CancellationToken.None);
         }
 
-        await WriteAsync(ModesOff, CancellationToken.None);
+        // Interrupted before the terminal answered, the finder has turned nothing on and does not know what to put back.
+        if (areModesOn)
+        {
+            await WriteAsync(ModesOff, CancellationToken.None);
+        }
     }
 
     // The inline scope clears from a row it is told; a frame drawn with its cursor at the top makes that row certain even

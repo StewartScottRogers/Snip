@@ -32,9 +32,19 @@ internal sealed record FzfRowLook(string Label, FzfRowPalette Palette, CellStyle
 
         FzfColorAttribute nomatch = row.Styles.Nomatch;
         CellStyle text = WithForeground(palette.Base, nomatch);
+        CellStyle nthBase = WithForeground(palette.NthBase, nomatch);
 
         // fzf lays only nomatch's attributes under --ansi colours; their unset foreground shows the line's own.
-        FzfRowPalette unmatched = palette with { Base = palette.Base with { Attributes = text.Attributes }, NthBase = WithForeground(palette.NthBase, nomatch) };
+        FzfRowPalette unmatched = palette with
+        {
+            Base = palette.Base with { Attributes = text.Attributes },
+            NthBase = nthBase,
+            Stripped = palette.Stripped with
+            {
+                Text = FzfStrippedStyles.After(palette.Stripped.Text, nomatch.Attributes, text),
+                Nth = FzfStrippedStyles.After(palette.Stripped.Nth, nomatch.Attributes, nthBase),
+            },
+        };
         return new FzfRowLook(label, unmatched, text, wrapSign, highlight);
     }
 
@@ -50,11 +60,18 @@ internal sealed record FzfRowLook(string Label, FzfRowPalette Palette, CellStyle
         }
 
         CellStyle text = FzfJumpStripe.On(palette.Base, styles);
+        CellStyle match = FzfJumpStripe.On(palette.Match, styles);
+        CellStyle nthBase = palette.NthBase with { Background = text.Background };
+        FzfTextAttributes stripe = styles.AltBackground.Attributes;
         FzfRowPalette striped = palette with
         {
             Base = text,
-            Match = FzfJumpStripe.On(palette.Match, styles),
-            NthBase = palette.NthBase with { Background = text.Background },
+            Match = match,
+            NthBase = nthBase,
+            Stripped = new FzfStrippedStyles(
+                FzfStrippedStyles.After(palette.Stripped.Text, stripe, text),
+                FzfStrippedStyles.After(palette.Stripped.Nth, FzfTextAttributes.None, nthBase),
+                FzfStrippedStyles.After(palette.Stripped.Match, stripe, match)),
         };
         return (striped, settings.List.HighlightLine ? FzfJumpStripe.On(styles.SelectedText, styles) : null);
     }

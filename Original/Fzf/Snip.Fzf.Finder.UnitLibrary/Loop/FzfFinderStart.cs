@@ -56,6 +56,11 @@ internal sealed class FzfFinderStart : IDisposable
         }
 
         session.Display.Fit(session.Request.Terminal.Size);
+        foreach (FzfFinderPart part in session.Request.Parts)
+        {
+            part.BeforeShow();
+        }
+
         IReadOnlyList<FzfTerminalEvent> typed = await session.Screen.StartAsync(session.Display.Size.Rows, cancellationToken);
         foreach (FzfFinderPart part in session.Request.Parts)
         {

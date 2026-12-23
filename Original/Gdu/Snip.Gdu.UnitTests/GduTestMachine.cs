@@ -1,6 +1,7 @@
 using Snip.Command.Abstractions;
 using Snip.Gdu.Report.Devices;
 using Snip.Gdu.Report.Json;
+using Snip.Gdu.Scanner.ExclusiveUsage;
 
 namespace Snip.Gdu;
 
@@ -33,9 +34,14 @@ internal sealed class GduTestMachine
 
     public bool OutputIsTerminal { get; set; }
 
+    /// <summary>How many times the command asked a Windows console to act on escapes.</summary>
+    public int ConsoleEscapesEnabled { get; private set; }
+
     public ScriptedTerminal Terminal { get; } = new();
 
     public IMountedDiskReader MountedDisks { get; init; } = new LinuxMountedDiskReader(_ => string.Empty, _ => default);
+
+    public Func<ISharedUsageMeter?> NewSharedUsageMeter { get; init; } = () => null;
 
     public Dictionary<string, string> Variables { get; } = new(StringComparer.Ordinal);
 
@@ -57,6 +63,8 @@ internal sealed class GduTestMachine
     {
         OpenArchive = Disk.OpenFile,
         MountedDisks = MountedDisks,
+        NewSharedUsageMeter = NewSharedUsageMeter,
+        EnableConsoleEscapes = () => ConsoleEscapesEnabled++,
     };
 
     public (int ExitCode, string Output, string Error) Run(params string[] arguments) => RunWithInput(string.Empty, arguments);

@@ -72,6 +72,47 @@ public sealed class FzfLayoutSettingsTests
     }
 
     [TestMethod]
+    [DataRow("--style=minimal", "")]
+    [DataRow("--style=MINIMAL", "")]
+    [DataRow("--style=default", null)]
+    [DataRow("--style=full", null)]
+    [DataRow("--style=full:line", null)]
+    [DataRow("--separator=ab --style=minimal", "")]
+    [DataRow("--separator=ab --style=default", null)]
+    [DataRow("--no-separator --style=full:double", null)]
+    [DataRow("--style=minimal --separator=ab", "ab")]
+    [DataRow("--style=default --no-separator", "")]
+    [DataRow("--style=full --separator=ab", "ab")]
+    [DataRow("--style=minimal --style=full", null)]
+    [DataRow("--style=full --style=minimal", "")]
+    [DataRow("--style=minimal --info=inline-right", "")]
+    [DataRow("--style=minimal --scrollbar=x", "")]
+    public void From_StyleAndSeparator_AppliesThemInOrder(string options, string? separator)
+    {
+        Assert.AreEqual(separator, SettingsOf(options).Separator);
+    }
+
+    [TestMethod]
+    [DataRow("--style=minimal", "")]
+    [DataRow("--style=default", null)]
+    [DataRow("--style=full", null)]
+    [DataRow("--style=full:line", null)]
+    [DataRow("--scrollbar=xy --style=minimal", "")]
+    [DataRow("--scrollbar=xy --style=default", null)]
+    [DataRow("--no-scrollbar --style=full:double", null)]
+    [DataRow("--style=minimal --scrollbar=xy", "xy")]
+    [DataRow("--style=minimal --scrollbar", null)]
+    [DataRow("--style=default --no-scrollbar", "")]
+    [DataRow("--style=full --scrollbar=xy", "xy")]
+    [DataRow("--style=minimal --style=default", null)]
+    [DataRow("--style=default --style=minimal", "")]
+    [DataRow("--style=minimal --separator=ab", "")]
+    public void From_StyleAndScrollbar_AppliesThemInOrder(string options, string? scrollbar)
+    {
+        Assert.AreEqual(scrollbar, SettingsOf(options).Scrollbar);
+    }
+
+    [TestMethod]
     [DataRow("--preview=cat", true)]
     [DataRow("--preview=cat --no-preview", false)]
     public void From_Preview_SaysWhetherACommandIsGiven(string options, bool hasCommand)

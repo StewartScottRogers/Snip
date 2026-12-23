@@ -8,11 +8,9 @@ internal static class ImportedFiles
     public static DiskFile Decode(Dictionary<string, object?> map, ImportedParent parent, bool windows)
     {
         string name = map.GetValueOrDefault("name") as string ?? throw new GoJsonException("file name is not a string");
-        _ = ImportedNames.IsPathElement(name, windows) ? name : throw new GoJsonException($"{parent.Path}: invalid file name {GoQuotedText.Quote(name)}");
+        _ = ImportedNames.IsPathElement(name, windows) ? name : throw new GoJsonException($"{parent.PathWith(ImportedNames.Separator(windows))}: invalid file name {GoQuotedText.Quote(name)}");
         bool notRegular = map.GetValueOrDefault("notreg") is true;
-        DiskFile file = new(name, EntryOf(map, name, ImportedNames.Join(parent.Path, name, windows), parent.Device, notRegular));
-        file.Flag = FlagOf(map, notRegular);
-        return file;
+        return new DiskFile(name, EntryOf(map, name, parent.Device, notRegular)) { Flag = FlagOf(map, notRegular), ParentPathSeparator = ImportedNames.Separator(windows) };
     }
 
     private static char FlagOf(Dictionary<string, object?> map, bool notRegular)
@@ -25,12 +23,12 @@ internal static class ImportedFiles
         return notRegular ? DiskItemFlag.NotRegular : DiskItemFlag.None;
     }
 
-    private static ScanEntry EntryOf(Dictionary<string, object?> map, string name, string path, ulong device, bool notRegular)
+    private static ScanEntry EntryOf(Dictionary<string, object?> map, string name, ulong device, bool notRegular)
     {
         ulong inode = ImportedNumbers.Unsigned(map, "ino") ?? 0;
         return new ScanEntry(
             name,
-            path,
+            name,
             notRegular ? ScanEntryKind.Other : ScanEntryKind.RegularFile,
             ImportedNumbers.Integer(map, "asize") ?? 0,
             ImportedNumbers.Integer(map, "dsize") ?? 0,

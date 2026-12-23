@@ -448,6 +448,7 @@ public sealed class FdCommandTests
         FdSearch search = new(
             new DiskWalkFileSystem(),
             new DiskIgnoreFileSystem(),
+            NoGlobalIgnoreFiles.Create(),
             FdEntryInspector.ForCurrentPlatform,
             new FixedClock(Now),
             name => variables.GetValueOrDefault(name),
@@ -462,7 +463,7 @@ public sealed class FdCommandTests
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        FdCommand command = new(new FdSearch(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), FdEntryInspector.ForCurrentPlatform, new FixedClock(Now)), () => root);
+        FdCommand command = new(new FdSearch(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), NoGlobalIgnoreFiles.Create(), FdEntryInspector.ForCurrentPlatform, new FixedClock(Now)), () => root);
         int exitCode = command.Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));
         return (exitCode, output.ToString(), error.ToString());
     }
@@ -474,7 +475,7 @@ public sealed class FdCommandTests
     {
         using OutputWithoutReader output = new();
         using StringWriter error = new();
-        FdCommand command = new(new FdSearch(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), FdEntryInspector.ForCurrentPlatform, new FixedClock(Now)), () => root);
+        FdCommand command = new(new FdSearch(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), NoGlobalIgnoreFiles.Create(), FdEntryInspector.ForCurrentPlatform, new FixedClock(Now)), () => root);
 
         int exitCode = command.Run(new SnipInvocation(arguments.Split(' '), TextReader.Null, output, error, CancellationToken.None));
 

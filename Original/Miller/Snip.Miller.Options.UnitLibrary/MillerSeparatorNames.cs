@@ -1,9 +1,10 @@
 namespace Snip.Miller.Options;
 
 /// <summary>Miller's separator names (<c>--ifs semicolon</c>) and separator regex names (<c>--ifs-regex spaces</c>).</summary>
-internal static class MillerSeparatorNames
+public static class MillerSeparatorNames
 {
-    private static readonly Dictionary<string, string> Separators = new(StringComparer.Ordinal)
+    /// <summary>Gets each separator name with its value as Miller writes it, before backslash sequences are read.</summary>
+    public static IReadOnlyDictionary<string, string> SeparatorsByName { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["ascii_esc"] = "\\x1b",
         ["ascii_etx"] = "\\x03",
@@ -35,7 +36,8 @@ internal static class MillerSeparatorNames
         ["usv_rs"] = UsvRs,
     };
 
-    private static readonly Dictionary<string, string> Regexes = new(StringComparer.Ordinal)
+    /// <summary>Gets each separator regex name with its pattern as Miller writes it.</summary>
+    public static IReadOnlyDictionary<string, string> RegexesByName { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["spaces"] = "( )+",
         ["tabs"] = "(\\t)+",
@@ -55,10 +57,14 @@ internal static class MillerSeparatorNames
     public const string UsvRs = "\\xe2\\x90\\x9e";
 
     /// <summary>Resolves a separator name, or gives the argument back unchanged.</summary>
+    /// <param name="argument">The value given to a flag such as <c>--ifs</c>.</param>
+    /// <returns>The separator, its backslash sequences not yet read.</returns>
     public static string Separator(string argument)
-        => Separators.TryGetValue(argument, out string? value) ? value : argument;
+        => SeparatorsByName.TryGetValue(argument, out string? value) ? value : argument;
 
     /// <summary>Resolves a separator regex name, or gives the argument back unchanged.</summary>
+    /// <param name="argument">The value given to <c>--ifs-regex</c> or <c>--ips-regex</c>.</param>
+    /// <returns>The pattern.</returns>
     public static string Regex(string argument)
-        => Regexes.TryGetValue(argument, out string? value) ? value : argument;
+        => RegexesByName.TryGetValue(argument, out string? value) ? value : argument;
 }

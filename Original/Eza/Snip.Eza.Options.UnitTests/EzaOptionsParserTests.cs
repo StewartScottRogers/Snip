@@ -36,7 +36,7 @@ public sealed class EzaOptionsParserTests
             return;
         }
 
-        AssertResult($"eza: {expectedMessage}\n", 3, result);
+        AssertResult($"eza: strict mode (EZA_STRICT or EXA_STRICT is set) {expectedMessage}, or unset the variable\n", 3, result);
     }
 
     private static void AssertResult(string expected, int exitCode, EzaOptionsParseResult result)
@@ -340,15 +340,15 @@ public sealed class EzaOptionsParserTests
     [TestMethod]
     [DataRow("bad")]
     [DataRow("")]
-    public void Parse_InvalidTimeStyle_AsksForAPlusSign(string value) =>
+    public void Parse_InvalidTimeStyle_SaysWhatToGiveInstead(string value) =>
         AssertError(
-            $"error: invalid value '{value}' for '--time-style <STYLE>'\n  [possible values: default, iso, long-iso, full-iso, relative, +<CUSTOM_FORMAT>]\n\nPlease start the format with a plus sign (+) to indicate a custom format.\nFor example: \"+%Y-%m-%d %H:%M:%S\"\n\n{Footer}",
+            $"error: invalid value '{value}' for '--time-style <STYLE>'\n  [possible values: default, iso, long-iso, full-iso, relative, +<CUSTOM_FORMAT>]\n\nUse one of the names above. For a format of your own, put a + before its date codes: --time-style=+%d/%m/%Y\n\n{Footer}",
             $"--time-style={value}");
 
     [TestMethod]
     public void Parse_EmptyCustomTimeStyle_AsksForAFormat() =>
         AssertError(
-            $"error: invalid value '+' for '--time-style <STYLE>'\n  [possible values: default, iso, long-iso, full-iso, relative, +<CUSTOM_FORMAT>]\n\nCustom timestamp format is empty, please supply a chrono format string after the +.\n\n{Footer}",
+            $"error: invalid value '+' for '--time-style <STYLE>'\n  [possible values: default, iso, long-iso, full-iso, relative, +<CUSTOM_FORMAT>]\n\nNothing follows the +. Use one of the names above, or put date codes after the +: --time-style=+%H:%M\n\n{Footer}",
             "--time-style", "+");
 
     [TestMethod]
@@ -379,11 +379,11 @@ public sealed class EzaOptionsParserTests
         AssertError($"error: invalid value 'x' for '--level <DEPTH>': invalid digit found in string\n\n{Footer}", "-R", "-d", "-L", "x");
 
     [TestMethod]
-    [DataRow("Option binary is useless without option long", "a.txt")]
-    [DataRow("Option binary is useless without option long", "--loc", "-1")]
-    [DataRow("Option across is useless given option long", "-l", "-1", "-x", "-L", "1")]
-    [DataRow("Option one-line is useless given option long", "-l", "-L", "1", "-1")]
-    [DataRow("Option level is useless without options recurse or tree", "-l", "-L", "1")]
+    [DataRow("lists only with --long (-l): add it", "a.txt")]
+    [DataRow("lists only with --long (-l): add it", "--loc", "-1")]
+    [DataRow("does not take --across (-x) beside --long (-l): remove --across", "-l", "-1", "-x", "-L", "1")]
+    [DataRow("does not take --oneline (-1) beside --long (-l): remove --oneline", "-l", "-L", "1", "-1")]
+    [DataRow("takes --level (-L) 1 only when the listing goes into directories: add --recurse (-R) or --tree (-T), remove --level", "-l", "-L", "1")]
     [DataRow(null, "-l", "-L", "1", "-R")]
     [DataRow(null, "-l", "-L", "1", "-T")]
     [DataRow(null, "-l", "-G", "-l", "-l")]
@@ -396,7 +396,7 @@ public sealed class EzaOptionsParserTests
     {
         EzaOptionsParseResult result = EzaOptionsParser.Parse(["a.txt"], "eza", name => name == "EXA_STRICT" ? "" : null, windowsRules: false);
 
-        AssertResult("eza: Option binary is useless without option long\n", 3, result);
+        AssertResult("eza: strict mode (EZA_STRICT or EXA_STRICT is set) lists only with --long (-l): add it, or unset the variable\n", 3, result);
     }
 
     [TestMethod]

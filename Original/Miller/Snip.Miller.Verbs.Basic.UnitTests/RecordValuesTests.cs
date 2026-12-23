@@ -6,19 +6,6 @@ namespace Snip.Miller.Verbs.Basic;
 public sealed class RecordValuesTests
 {
     [TestMethod]
-    public void Text_MapAndArray_GiveJson()
-    {
-        MillerMap inner = new();
-        inner.Put("x", MillerValue.FromInt(1));
-
-        string mapText = RecordValues.Text(MillerValue.FromMap(inner));
-        string arrayText = RecordValues.Text(MillerValue.FromArray([MillerValue.True, MillerValue.Null, MillerValue.FromString("s\"\\\u0001")]));
-
-        Assert.AreEqual("{\"x\":1}", mapText);
-        Assert.AreEqual("[true,null,\"s\\\"\\\\\\u0001\"]", arrayText);
-    }
-
-    [TestMethod]
     public void TryJoinSelected_AllPresent_JoinsWithCommas()
     {
         MillerMap record = VerbRun.Read("a=1,b=x,c=2.5\n")[0];
@@ -39,31 +26,60 @@ public sealed class RecordValuesTests
         Assert.IsFalse(found);
     }
 
+    /// <summary>Measured: <c>uniq -g</c> groups an array with the string of its text.</summary>
     [TestMethod]
-    [DataRow(1e21, "1000000000000000000000")]
-    [DataRow(-1e21, "-1000000000000000000000")]
-    [DataRow(1.5e-7, "0.00000015")]
-    [DataRow(12.5, "12.5")]
-    [DataRow(1234567890123456.8, "1234567890123456.8")]
-    [DataRow(double.NaN, "NaN")]
-    [DataRow(double.PositiveInfinity, "+Inf")]
-    [DataRow(double.NegativeInfinity, "-Inf")]
-    public void FormatFloatPlain_Value_FormatsAsGo(double value, string expected)
+    public void TrySelect_ArrayAndTheStringOfItsText_HaveOneKey()
     {
-        string text = RecordValues.FormatFloatPlain(value);
+        MillerMap record = new();
+        record.Put("a", MillerValue.FromArray([MillerValue.FromInt(1), MillerValue.FromInt(2)]));
+        record.Put("s", MillerValue.FromString("[1, 2]"));
 
-        Assert.AreEqual(expected, text);
+        RecordValues.TrySelect(record, ["a"], out string arrayKey, out _);
+        RecordValues.TrySelect(record, ["s"], out string stringKey, out _);
+
+        Assert.AreEqual(stringKey, arrayKey);
+    }
+
+    /// <summary>Measured: <c>uniq -a</c> takes 0x1F and 31, and 1. and 1, for the same value, but not 1.5 and 1.50.</summary>
+    [TestMethod]
+    [DataRow("0x1F", "31", true)]
+    [DataRow("1.", "1", true)]
+    [DataRow("1.5", "1.50", false)]
+    public void RecordKey_Numbers_AreToldApartAsJson(string left, string right, bool same)
+    {
+        string leftKey = RecordValues.RecordKey(VerbRun.Read("a=" + left)[0]);
+        string rightKey = RecordValues.RecordKey(VerbRun.Read("a=" + right)[0]);
+
+        Assert.AreEqual(same, leftKey == rightKey);
     }
 
     [TestMethod]
-    public void Json_ComputedFloats_UseGoFormatting()
+    public void LexicalAscending_DeepArrays_Compare()
+    {
+        int order = ValueComparers.LexicalAscending(NestedArrays(100_000), NestedArrays(99_999));
+
+        Assert.IsLessThan(0, order);
+    }
+
+    [TestMethod]
+    public void RecordKey_DeepArrays_IsGiven()
     {
         MillerMap record = new();
-        record.Put("f", MillerValue.FromFloat(0.5));
-        record.Put("e", MillerValue.Error);
+        record.Put("a", NestedArrays(100_000));
 
-        string json = RecordValues.Json(record);
+        string key = RecordValues.RecordKey(record);
 
-        Assert.AreEqual("{\"f\":0.5,\"e\":(error)}", json);
+        Assert.IsTrue(key.EndsWith("]\n}", StringComparison.Ordinal));
+    }
+
+    private static MillerValue NestedArrays(int levels)
+    {
+        MillerValue value = MillerValue.FromArray([]);
+        for (int level = 1; level < levels; level++)
+        {
+            value = MillerValue.FromArray([value]);
+        }
+
+        return value;
     }
 }

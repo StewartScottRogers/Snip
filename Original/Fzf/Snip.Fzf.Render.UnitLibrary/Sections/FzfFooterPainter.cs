@@ -34,7 +34,7 @@ public sealed class FzfFooterPainter(FzfListSettings listSettings, FzfStyles sty
         for (int index = 0; index < items.Count; index++)
         {
             int line = window.CountsFromTop ? index : items.Count - index - 1;
-            FzfSectionText.WriteLine(window.Clear(line), items[index], indent, maxWidth, styles.Footer, window.Plain, listSettings);
+            FzfSectionText.WriteLine(window, line, items[index], indent, maxWidth, styles.Footer, listSettings);
         }
     }
 }

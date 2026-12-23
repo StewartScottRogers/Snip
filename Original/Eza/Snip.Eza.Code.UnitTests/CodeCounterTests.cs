@@ -100,8 +100,8 @@ public sealed class CodeCounterTests
     {
         using CodeFixture fixture = new CodeFixture().File("n.txt");
 
-        Assert.AreEqual("No recognised source code found.\n", Counter(fixture).Table([fixture.Root], CodeMode.Both));
-        Assert.AreEqual($"{E}[1;90mNo recognised source code found.{E}[0m\n", Counter(fixture, EzaTheme.CreateDefault()).Table([fixture.Root], CodeMode.Lines));
+        Assert.AreEqual("Nothing to count: no file --code could read is in a language it knows. In a directory it skips names that start with . and what git ignores.\n", Counter(fixture).Table([fixture.Root], CodeMode.Both));
+        Assert.AreEqual($"{E}[1;90mNothing to count: no file --code could read is in a language it knows. In a directory it skips names that start with . and what git ignores.{E}[0m\n", Counter(fixture, EzaTheme.CreateDefault()).Table([fixture.Root], CodeMode.Lines));
     }
 
     [TestMethod]

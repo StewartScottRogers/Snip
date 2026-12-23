@@ -3,7 +3,7 @@ namespace Snip.Gdu.Options;
 /// <summary>
 /// gdu's <c>initConfig</c>: reads the system config file (not on Windows), then the user's
 /// (<c>--config-file</c>, else <c>~/.config/gdu/gdu.yaml</c> when it exists, else
-/// <c>~/.gdu.yaml</c>) into the options, and collects the lines gdu prints about them on stderr.
+/// <c>~/.gdu.yaml</c>) into the options, and collects what gdu tells about them on stderr and in its log.
 /// A file that does not parse changes nothing; unknown keys are applied around and warned of.
 /// </summary>
 internal sealed class GduConfigLoader(IGduConfigFileSystem files)
@@ -11,26 +11,25 @@ internal sealed class GduConfigLoader(IGduConfigFileSystem files)
     private readonly List<string> errors = [];
     private readonly List<string> warnings = [];
 
-    /// <summary>
-    /// Loads the config files for the command line <paramref name="arguments"/>; returns the
-    /// options they set and, in <paramref name="messages"/>, the stderr lines gdu prints for them.
-    /// </summary>
-    public GduOptions Load(IReadOnlyList<string> arguments, out IReadOnlyList<string> messages)
+    /// <summary>Loads the config files for the command line <paramref name="arguments"/>.</summary>
+    public GduConfigLoad Load(IReadOnlyList<string> arguments)
     {
-        GduOptions options = new();
+        GduOptions baseline = new();
         if (files.SystemConfigPath is string systemPath)
         {
-            options = LoadFile(systemPath, options, explicitPath: false);
+            baseline = LoadFile(systemPath, baseline, explicitPath: false, out _);
         }
 
-        string? userPath = ExplicitConfigFile(arguments) ?? DefaultConfigFile();
+        GduYamlNode? userFile = null;
+        GduOptions options = baseline;
+        string? explicitPath = ExplicitConfigFile(arguments);
+        string? userPath = explicitPath ?? DefaultConfigFile();
         if (userPath is not null)
         {
-            options = LoadFile(userPath, options with { ConfigFile = userPath }, ExplicitConfigFile(arguments) is not null);
+            options = LoadFile(userPath, options with { ConfigFile = userPath }, explicitPath is not null, out userFile);
         }
 
-        messages = [.. errors.Select(error => $"gdu: ignoring the config file: {error}"), .. warnings.Select(warning => $"gdu: {warning}")];
-        return options;
+        return new GduConfigLoad(options, baseline, userFile, errors, warnings);
     }
 
     /// <summary>gdu's <c>setConfigFilePath</c>: the first <c>--config-file=x</c> or <c>--config-file x</c> anywhere.</summary>
@@ -54,19 +53,19 @@ internal sealed class GduConfigLoader(IGduConfigFileSystem files)
 
     private string? DefaultConfigFile()
     {
-        string? home = files.HomeDirectory(out string? error);
-        if (home is null)
+        string path = GduCommandLine.FindDefaultConfigFile(files, out string? error);
+        if (error is null)
         {
-            errors.Add(error ?? "");
-            return null;
+            return path;
         }
 
-        string configured = Path.Join(home, ".config", "gdu", "gdu.yaml");
-        return files.FileExists(configured) ? configured : Path.Join(home, ".gdu.yaml");
+        errors.Add(error);
+        return null;
     }
 
-    private GduOptions LoadFile(string path, GduOptions options, bool explicitPath)
+    private GduOptions LoadFile(string path, GduOptions options, bool explicitPath, out GduYamlNode? document)
     {
+        document = null;
         GduConfigFileRead read = files.ReadFile(path);
         if (read.Text is null)
         {
@@ -79,7 +78,7 @@ internal sealed class GduConfigLoader(IGduConfigFileSystem files)
         }
 
         GduConfigApplier applier = new(options);
-        string? error = applier.Apply(read.Text);
+        string? error = applier.Apply(read.Text, out GduYamlNode? root);
         if (error is not null)
         {
             errors.Add($"{path}: {error}");
@@ -91,6 +90,7 @@ internal sealed class GduConfigLoader(IGduConfigFileSystem files)
             warnings.Add($"{path}: ignoring unknown settings: {string.Join(", ", applier.UnknownKeys)}");
         }
 
+        document = root;
         return applier.Options;
     }
 }

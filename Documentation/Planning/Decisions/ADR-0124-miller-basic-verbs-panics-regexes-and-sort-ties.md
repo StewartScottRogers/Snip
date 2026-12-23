@@ -1,6 +1,6 @@
 # ADR-0124: Miller's basic verbs answer Go panics with their first line, translate Go regexes to .NET, and sort ties stably past twelve groups
 
-- Status: Accepted
+- Status: Accepted; what it says of .NET's regular expressions is replaced by ADR-0263
 - Date: 2026-12-18
 - Decided by Claude under Stewart's delegation (BL-169)
 

@@ -5,7 +5,7 @@ namespace Snip.Miller.Dsl.Evaluator;
 
 /// <summary>
 /// How redirects use their seams where mlr's answer depends on the host: a command that cannot start, a
-/// file that cannot be closed, and redirects mlr's grammar refuses.
+/// file that cannot be closed, a format the host has not ported, and redirects mlr's grammar refuses.
 /// </summary>
 [TestClass]
 public sealed class DslRedirectSeamTests
@@ -40,6 +40,23 @@ public sealed class DslRedirectSeamTests
         Assert.AreEqual("a=1\n", error);
         Assert.AreEqual(0, exitCode);
         Assert.AreEqual(("cat", "b=2\n"), fakes.Pipes.Closed.Single());
+    }
+
+    [TestMethod]
+    [DataRow("put", "tee > stdout, $*", DisplayName = "tee")]
+    [DataRow("put", "print \"lost\"; emit > \"x.txt\", $*", DisplayName = "emit, after a print")]
+    [DataRow("put", "func f(x) { emit > stdout, {\"a\": x}; return x } $y = f(1)", DisplayName = "emit in a function")]
+    [DataRow("filter", "tee > stdout, $*; true", DisplayName = "filter")]
+    public void Redirect_ToAFormatTheHostHasNotPorted_StopsWithTheHostsTextAndExitCode(string verb, string program)
+    {
+        DslTestEnvironment fakes = new();
+        fakes.RecordWriters.Refusal = new MillerDslException("snip data: the fake format is not yet ported from Miller.\n") { ExitCode = 2 };
+
+        (string output, string error, int exitCode) = DslRun.Run([verb, "-q", program], fakes: fakes);
+
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual("snip data: the fake format is not yet ported from Miller.\n", error);
+        Assert.AreEqual(2, exitCode);
     }
 
     [TestMethod]

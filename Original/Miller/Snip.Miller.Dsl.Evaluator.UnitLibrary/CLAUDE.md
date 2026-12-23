@@ -34,10 +34,15 @@ of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst
 ## Rules
 - Compile to delegates (`DslEvaluable`, `DslExecutable`) through dictionaries keyed by node
   type; keep each method under the complexity gate by adding entries, not branches.
+- No recursion may overflow the stack, which would end the host (ADR-0254): `CompileExpression` and
+  `CompileStatement` compile through `DslCallStack.Run` and make every 16th level of nesting check the
+  stack when it runs; user functions and subroutines check at each call; a walk over a nested value
+  makes its recursive call through it. `DslNestingTooDeepException` stops the build or the run.
 - Two kinds of runtime failure, as in Go: `DslRuntimeException` is a statement's returned `error`
   (assignments refused, non-boolean conditions, type gates); inside a `func` it makes the function
   return error, at top level it stops with `mlr: ` + message. `MillerDslException` is Go's
-  `os.Exit(1)`: it is never caught by a function.
+  `os.Exit(1)`: it is never caught by a function. `IDslRecordWriters.Create` also throws it, with
+  `ExitCode` 2, for a format snip has not ported yet; a `FormatException` there is mlr's own error.
 - Maps change in place; arrays never do: an indexed write returns the new array, which the caller
   stores back. Values bound to locals, fields and out-of-stream variables are deep copies.
 - Built-in functions come from `Snip.Miller.Dsl.Functions`; this library only skips evaluation

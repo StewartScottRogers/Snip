@@ -1,5 +1,6 @@
 using Snip.Command.Abstractions;
 using Snip.Gdu.Report.Json;
+using Snip.Gdu.Scanner.ExclusiveUsage;
 
 namespace Snip.Gdu;
 
@@ -106,14 +107,7 @@ public sealed class GduCommandTests
     }
 
     [TestMethod]
-    [DataRow("--write-config")]
-    [DataRow("-l", "gdu.log")]
     [DataRow("-D", "gdu.badger", "t")]
-    [DataRow("-A", "t")]
-    [DataRow("--exclusive-size", "t")]
-    [DataRow("-o", "-", "-s", "t")]
-    [DataRow("-o", "-", "-t", "1", "t")]
-    [DataRow("-o", "-", "--depth", "1", "t")]
     public void Run_OptionNotYetPorted_ReportsNotYetPorted(params string[] arguments)
     {
         (int exitCode, string output, string error) = new GduTestMachine().Run(arguments);
@@ -152,7 +146,7 @@ public sealed class GduCommandTests
     {
         GduTestMachine machine = new() { OutputIsTerminal = true };
 
-        (int exitCode, string output, _) = machine.Run("-na", "t");
+        (int exitCode, string output, _) = machine.Run("-nac", "t");
 
         Assert.AreEqual(0, exitCode);
         Assert.AreEqual(ListingOfT, output);
@@ -203,6 +197,30 @@ public sealed class GduCommandTests
         Assert.AreEqual(0, exitCode);
         Assert.AreEqual("    100 B rel\n", output);
         Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    public void Run_ShowAnnexedSizeWithFollowSymlinks_CountsTheSizeInTheKeyOfAnAbsentFile()
+    {
+        GduTestMachine machine = new();
+        machine.Disk.AddDirectory("/work/v").AddLink("/work/v/gone", "../.git/annex/objects/E-s967858083--x");
+
+        (int exitCode, string output, string error) = machine.Run("-npaLA", "v");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("@ 923.0 MiB gone\n", output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    public void Run_ExclusiveSize_ListsAndExportsTheBytesEachFileAloneUses()
+    {
+        GduTestMachine machine = new() { NewSharedUsageMeter = () => new HalfSharedMeter() };
+
+        Assert.AreEqual("       6000 /a\n        300 /.h\n          1 /c\n", machine.Run("-np", "--no-prefix", "--exclusive-size", "t").Output);
+        Assert.AreEqual("      12000 /a\n        600 /.h\n          2 /c\n", machine.Run("-np", "--no-prefix", "t").Output);
+        StringAssert.Contains(machine.Run("-np", "-o", "-", "--exclusive-size", "t/c").Output, "{\"name\":\"x.yaml\",\"asize\":1,\"dsize\":1,\"shsize\":1,\"mtime\":");
+        Assert.DoesNotContain("shsize", machine.Run("-np", "-o", "-", "--output-attrs", "dsize", "--exclusive-size", "t/c").Output);
     }
 
     /// <summary>gdu asks the time filter about a file given as the root, never about a link to a directory.</summary>
@@ -264,6 +282,19 @@ public sealed class GduCommandTests
         Assert.AreEqual(0, exitCode);
         StringAssert.StartsWith(output, $"[1,2,{{\"progname\":\"gdu\",\"progver\":\"v6.0.0\",\"timestamp\":{GduTestMachine.Now.ToUnixTimeSeconds()}}},\n[{{\"name\":\"/work/t/c\"");
         StringAssert.Contains(output, "{\"name\":\"x.yaml\",\"asize\":1,\"dsize\":2,");
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    [DataRow("[{\"name\":\"/work/t\",\"gdu_asize\":6301,\"items\":9}\n]]\n", "-s")]
+    [DataRow("[{\"name\":\"/work/t\",\"gdu_asize\":5000,\"items\":4},\n[{\"name\":\"a\",\"gdu_asize\":5000,\"items\":3},\n[{\"name\":\"b\",\"gdu_asize\":5000,\"items\":2},\n{\"name\":\"two.json\",\"asize\":5000}]]]]\n", "-t", "1")]
+    [DataRow("[{\"name\":\"/work/t\",\"gdu_asize\":6301,\"items\":9},\n[{\"name\":\"a\",\"gdu_asize\":6000,\"items\":4}\n],\n[{\"name\":\".h\",\"gdu_asize\":300,\"items\":2}\n],\n[{\"name\":\"c\",\"gdu_asize\":1,\"items\":2}\n]]]\n", "--depth", "1")]
+    public void Run_OutputFileWithAListingCut_ExportsTheSamePartAsGdu(string expected, params string[] cut)
+    {
+        (int exitCode, string output, string error) = new GduTestMachine().Run(["-np", "-o", "-", "--output-attrs", "asize,items", .. cut, "t"]);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(expected, output[(output.IndexOf('\n') + 1)..]);
         Assert.AreEqual(string.Empty, error);
     }
 
@@ -340,5 +371,10 @@ public sealed class GduCommandTests
 
         Assert.AreEqual(0, exitCode);
         StringAssert.StartsWith(output, "# bash completion V2 for gdu");
+    }
+
+    private sealed class HalfSharedMeter : ISharedUsageMeter
+    {
+        public UsageSplit? Measure(string path, long diskUsage) => new(diskUsage / 2, diskUsage / 2);
     }
 }

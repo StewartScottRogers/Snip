@@ -36,7 +36,9 @@ internal static class DslLocalVariableWarnings
         HashSet<string> scope = ScopeOf(node, written);
         for (int position = 0; position < node.Children.Count; position++)
         {
-            ok = Walk(node.Children[position], scope, IsChildWritten(node, position, inAssignment), warnings) && ok;
+            ok = DslCallStack.Run(
+                (Child: node.Children[position], Scope: scope, IsWritten: IsChildWritten(node, position, inAssignment), Warnings: warnings),
+                static step => Walk(step.Child, step.Scope, step.IsWritten, step.Warnings)) && ok;
         }
 
         return ok;

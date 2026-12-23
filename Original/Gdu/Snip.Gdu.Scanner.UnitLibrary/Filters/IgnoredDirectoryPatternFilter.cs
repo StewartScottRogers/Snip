@@ -1,14 +1,13 @@
-using System.Text.RegularExpressions;
-using Snip.Gdu.Scanner.Filters.GoRegex;
+using Snip.GoRegex;
 
 namespace Snip.Gdu.Scanner.Filters;
 
 /// <summary>gdu's <c>--ignore-dirs-pattern</c> (<c>-I</c>), <c>--ignore-from</c> (<c>-X</c>) and <c>--ignore-from-gitignore</c> (<c>-G</c>): leaves out the directories whose whole path one of the patterns matches.</summary>
 public sealed class IgnoredDirectoryPatternFilter : IScanFilter
 {
-    private readonly Regex _pattern;
+    private readonly IReadOnlyList<CompiledGoRegex> _patterns;
 
-    private IgnoredDirectoryPatternFilter(Regex pattern) => _pattern = pattern;
+    private IgnoredDirectoryPatternFilter(IReadOnlyList<CompiledGoRegex> patterns) => _patterns = patterns;
 
     /// <summary>Builds the filter from the three sources combined, as gdu's <c>IgnorePattern</c> does.</summary>
     /// <param name="patterns">Regular expressions (<c>-I</c>), each also matched in its absolute or relative spelling.</param>
@@ -37,17 +36,17 @@ public sealed class IgnoredDirectoryPatternFilter : IScanFilter
         }
 
         List<string> gitignoreFragments = gitignoreFile.Length > 0 ? FromGitignoreFile(gitignoreFile, scanRoots, fileSystem.IsWindows) : [];
-        List<string> anchored = [.. new[] { fragments, gitignoreFragments }
+        List<CompiledGoRegex> anchored = [.. new[] { fragments, gitignoreFragments }
             .Where(group => group.Count > 0)
-            .Select(group => Translate($"^(?:{string.Join('|', group)})$"))];
-        return anchored.Count == 0 ? null : new(new Regex(string.Join('|', anchored), RegexOptions.CultureInvariant));
+            .Select(group => Compile($"^(?:{string.Join('|', group)})$"))];
+        return anchored.Count == 0 ? null : new(anchored);
     }
 
     /// <inheritdoc/>
     public bool IncludesDirectory(ScanEntry directory)
     {
         ArgumentNullException.ThrowIfNull(directory);
-        return !_pattern.IsMatch(directory.FullPath);
+        return !_patterns.Any(pattern => pattern.IsMatch(directory.FullPath));
     }
 
     /// <inheritdoc/>
@@ -58,7 +57,7 @@ public sealed class IgnoredDirectoryPatternFilter : IScanFilter
         List<string> fragments = [];
         foreach (string pattern in patterns)
         {
-            _ = Translate(pattern);
+            _ = Compile(pattern);
             fragments.Add($"({pattern})");
             if (GoPathTwin.Of(pattern, fileSystem) is string twin)
             {
@@ -74,9 +73,13 @@ public sealed class IgnoredDirectoryPatternFilter : IScanFilter
         List<string> patterns = [];
         foreach ((int number, string pattern) in IgnoreFileLines.Read(ignoreFile, windows))
         {
-            if (!TryTranslate(pattern, out _, out string reason))
+            try
             {
-                throw new ScanFilterException($"invalid pattern {GoQuote(pattern)} on line {number} of {ignoreFile}: {reason}");
+                _ = new CompiledGoRegex(pattern, GoRegexVersion.Go127);
+            }
+            catch (GoRegexSyntaxException failure)
+            {
+                throw new ScanFilterException($"invalid pattern {GoQuote(pattern)} on line {number} of {ignoreFile}: {failure.Message}", failure);
             }
 
             patterns.Add(pattern);
@@ -100,7 +103,7 @@ public sealed class IgnoredDirectoryPatternFilter : IScanFilter
             {
                 fragments.Add(GitignorePatternTranslation.Translate(pattern, scanRoots));
             }
-            catch (Exception failure) when (failure is ArgumentException or NotSupportedException)
+            catch (ArgumentException failure)
             {
                 throw new ScanFilterException($"invalid pattern {GoQuote(pattern)} on line {number} of {gitignoreFile}: {failure.Message}", failure);
             }
@@ -109,22 +112,15 @@ public sealed class IgnoredDirectoryPatternFilter : IScanFilter
         return fragments;
     }
 
-    private static string Translate(string pattern) =>
-        TryTranslate(pattern, out string translated, out string reason) ? translated : throw new ScanFilterException(reason);
-
-    private static bool TryTranslate(string pattern, out string translated, out string reason)
+    private static CompiledGoRegex Compile(string pattern)
     {
         try
         {
-            translated = GoRegexTranslation.ToDotNet(pattern);
-            reason = string.Empty;
-            return true;
+            return new(pattern, GoRegexVersion.Go127);
         }
-        catch (Exception failure) when (failure is GoRegexSyntaxException or NotSupportedException)
+        catch (GoRegexSyntaxException failure)
         {
-            translated = string.Empty;
-            reason = failure.Message;
-            return false;
+            throw new ScanFilterException(failure.Message, failure);
         }
     }
 

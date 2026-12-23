@@ -405,6 +405,17 @@ public sealed class CsvsqlToolTests
         Assert.AreEqual((0, "b,c\n2.0,3.0\n", string.Empty), CsvsqlRunner.Run(["--query", "select b, c from dummy", "examples/dummy.csv"]));
     }
 
+    /// <summary>SQLite reads a column named <c>rowid</c> or <c>oid</c> as that column, and the rowid by its other names (observed, sqlite3 3.50.4).</summary>
+    [TestMethod]
+    [DataRow("select rowid, oid, name from rowid order by oid desc", "rowid.csv", "rowid,rowid,name\n20.0,2,b\n10.0,1,a\n")]
+    [DataRow("select rowid, oid, name from oid", "oid.csv", "rowid,oid,name\n1,10.0,a\n2,20.0,b\n")]
+    [DataRow("select * from rowid", "rowid.csv", "rowid,name\n10.0,a\n20.0,b\n")]
+    [DataRow("select rowid, b from dummy", "examples/dummy.csv", "rowid,b\n1,2.0\n")]
+    public void Run_QueryOfRowIds_ReadsTheColumnOfThatNameElseTheRowId(string query, string file, string expected)
+    {
+        Assert.AreEqual((0, expected, string.Empty), CsvsqlRunner.Run(["--query", query, file]));
+    }
+
     [TestMethod]
     public void Run_Db_HandsTheRunToTheConnectionRunner()
     {

@@ -45,7 +45,40 @@ public sealed class FzfHeaderPainterTests
     {
         string[] rows = new SectionPainting(18, 10, "--list-border", "--header=H", "--header-border=inline").PaintRows();
 
-        Assert.AreEqual("    H", rows[6]);
+        Assert.AreEqual("│   H            │", rows[6]);
+    }
+
+    [TestMethod]
+    [DataRow(1, 3)]
+    [DataRow(0, 0)]
+    public void Paint_HeaderLinesStillToCome_AreBlankOnTheHeadersBackgroundOnceTheFirstIsRead(int linesRead, int expectedRows)
+    {
+        // Measured on 2026-12-23 while the input was still being written.
+        ScreenFrame frame = new SectionPainting(18, 12, "--color=header-bg:1", "--list-border", "--header-lines=3", "--header-lines-border=inline")
+        {
+            HeaderLines = [.. Enumerable.Repeat(new FzfListItem("item01"), linesRead)],
+        }.Paint().Frame;
+
+        Assert.AreEqual(expectedRows, Enumerable.Range(0, 12).Count(row => frame[row, 12].Style.Background == TerminalColour.FromAnsi(1) && frame[row, 12].Grapheme == " "));
+    }
+
+    [TestMethod]
+    public void Paint_BillionsOfHeaderLinesStillToCome_BlanksOnlyTheRowsThereAre()
+    {
+        string[] rows = new SectionPainting(18, 6, "--header-lines=2000000000") { HeaderLines = [new FzfListItem("item01")] }.PaintRows();
+
+        Assert.AreEqual("  item01", rows[3]);
+    }
+
+    [TestMethod]
+    [DataRow("--header-border=rounded")]
+    [DataRow("--header-border=inline")]
+    public void Paint_WindowNarrowerThanTheIndent_BlanksTheBorderBesideIt(string border)
+    {
+        // Measured on 2026-12-23 on 4 columns by 14 rows.
+        string[] rows = new SectionPainting(4, 14, "--list-border", "--header=H", border).PaintRows();
+
+        Assert.AreEqual("│", rows[10]);
     }
 
     [TestMethod]

@@ -1,6 +1,6 @@
 # ADR-0154 — gdu's ignore patterns are parsed as Go RE2 and translated to .NET
 
-- **Status:** Accepted
+- **Status:** Accepted; ADR-0263 replaces writing .NET patterns and moves the parser to `Shared/GoRegex`
 - **Date:** 2026-12-18
 - **Decided by:** Claude under Stewart's delegation (BL-130)
 

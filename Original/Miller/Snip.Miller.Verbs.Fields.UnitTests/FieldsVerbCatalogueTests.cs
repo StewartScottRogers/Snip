@@ -1,5 +1,3 @@
-using Snip.Miller.Verbs.Contracts;
-
 namespace Snip.Miller.Verbs.Fields;
 
 [TestClass]

@@ -5,12 +5,17 @@ namespace Snip.Miller;
 /// <summary>
 /// Standard output and standard error as mlr 6.24.0 writes them. Records and the DSL's <c>print</c> text go down one
 /// ordered stream, held as Miller holds a batch of 500 records: written when a batch ends or the stream ends, and lost
-/// when a fatal error stops the run first. Standard error and passed comments are written at once.
+/// when a fatal error stops the run first. A verb such as <c>repeat</c> can make any amount of output from one batch, so
+/// what is held is also written once it reaches <see cref="LargestHeldLength"/>. Standard error and passed comments are
+/// written at once.
 /// </summary>
 /// <param name="output">Standard output.</param>
 /// <param name="error">Standard error.</param>
 internal sealed class MillerOutput(TextWriter output, TextWriter error) : IDslTextOutput
 {
+    /// <summary>How many characters may be held before they are written although the batch goes on.</summary>
+    internal const int LargestHeldLength = 16 * 1024 * 1024;
+
     /// <summary>Gets the text held for standard output: records and print text, in order.</summary>
     public StringWriter Held { get; } = new();
 
@@ -20,6 +25,9 @@ internal sealed class MillerOutput(TextWriter output, TextWriter error) : IDslTe
     /// <summary>Gets standard error.</summary>
     public TextWriter Error => error;
 
+    /// <summary>Gets the field names <c>unflatten</c> has warned about: mlr warns about each once a run, whichever verb or auto-unflatten meets it first.</summary>
+    public ISet<string> WarnedUnflattenNames { get; } = new HashSet<string>(StringComparer.Ordinal);
+
     /// <summary>Writes what is held to standard output.</summary>
     public void WriteHeld()
     {
@@ -27,11 +35,24 @@ internal sealed class MillerOutput(TextWriter output, TextWriter error) : IDslTe
         this.Held.GetStringBuilder().Clear();
     }
 
+    /// <summary>Writes what is held if it has reached <see cref="LargestHeldLength"/>, so that memory stays bounded.</summary>
+    public void WriteHeldWhenLarge()
+    {
+        if (this.Held.GetStringBuilder().Length >= LargestHeldLength)
+        {
+            this.WriteHeld();
+        }
+    }
+
     /// <summary>Drops what is held, as a fatal error loses the batch in flight.</summary>
     public void DropHeld() => this.Held.GetStringBuilder().Clear();
 
     /// <inheritdoc/>
-    public void WriteStandardOutput(string text) => this.Held.Write(text);
+    public void WriteStandardOutput(string text)
+    {
+        this.Held.Write(text);
+        this.WriteHeldWhenLarge();
+    }
 
     /// <inheritdoc/>
     public void WriteStandardOutputAheadOfRecords(string text) => output.Write(text);

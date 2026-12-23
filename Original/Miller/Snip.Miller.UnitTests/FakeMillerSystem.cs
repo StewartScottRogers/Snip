@@ -28,11 +28,17 @@ internal sealed class FakeMillerSystem : IDslEnvironmentVariables, IMillerProces
 
     public List<(string Command, string Input)> Pipes { get; } = [];
 
+    /// <summary>Gets every command and program the run started, in order; <see cref="Pipes"/> has only the ended ones.</summary>
+    public List<string> StartedPrograms { get; } = [];
+
     public string? HostName => "fakehost";
 
     public string OperatingSystemName => "windows";
 
-    public MillerSystem System => new(this, this.Files, this, this, TimeProvider.System, "windows/amd64");
+    /// <summary>Gets or sets a value indicating whether standard output is a terminal.</summary>
+    public bool OutputIsTerminal { get; set; }
+
+    public MillerSystem System => new(this, this.Files, this, this, TimeProvider.System, "windows/amd64", _ => this.OutputIsTerminal);
 
     public static (int ExitCode, string Output, string Error) RunWith(FakeMillerSystem system, string standardInput, params string[] arguments)
     {
@@ -51,11 +57,23 @@ internal sealed class FakeMillerSystem : IDslEnvironmentVariables, IMillerProces
 
     public void Unset(string name) => this.Variables.Remove(name);
 
-    public string? RunShellCommand(string commandLine) => "ran " + commandLine + "\n";
+    public string? RunShellCommand(string commandLine)
+    {
+        this.StartedPrograms.Add(commandLine);
+        return "ran " + commandLine + "\n";
+    }
 
-    public string? RunProgram(MillerProgramRequest request) => null;
+    public string? RunProgram(MillerProgramRequest request)
+    {
+        this.StartedPrograms.Add(request.Program);
+        return null;
+    }
 
-    public TextWriter Start(string command) => new PipeWriter(this, command);
+    public TextWriter Start(string command)
+    {
+        this.StartedPrograms.Add(command);
+        return new PipeWriter(this, command);
+    }
 
     public TimeZoneInfo? FindTimeZone(string name) => name == "UTC" ? TimeZoneInfo.Utc : null;
 

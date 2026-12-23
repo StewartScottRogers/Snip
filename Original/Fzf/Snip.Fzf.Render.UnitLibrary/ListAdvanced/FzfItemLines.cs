@@ -80,11 +80,13 @@ internal static class FzfItemLines
     private static IEnumerable<FzfRuneRange> Wrapped(Rune[] runes, Rune[] shown, FzfRuneRange line, int columns, FzfAdvancedListSettings settings)
     {
         int textEnd = EndsInLineFeed(runes, line) ? line.End - 1 : line.End;
+        string text = string.Concat(shown[line.Start..textEnd]);
+        int position = 0;
         int start = line.Start;
         int width = columns;
         while (true)
         {
-            int overflow = FzfRowText.Measure(shown[start..textEnd], 0, settings.List.Tabstop, width).OverflowIndex;
+            int overflow = FzfRowText.OverflowIndex(text, position, settings.List.Tabstop, width);
             if (overflow < 0)
             {
                 break;
@@ -94,11 +96,23 @@ internal static class FzfItemLines
             int taken = Math.Max(1, overflow);
             taken = settings.WrapAtWords ? WordBreak(runes.AsSpan(start, taken)) : taken;
             yield return new FzfRuneRange(start, start + taken);
+            position += Utf16LengthOf(shown.AsSpan(start, taken));
             start += taken;
             width = columns - settings.WrapSignWidth;
         }
 
         yield return new FzfRuneRange(start, line.End);
+    }
+
+    private static int Utf16LengthOf(ReadOnlySpan<Rune> runes)
+    {
+        int length = 0;
+        foreach (Rune rune in runes)
+        {
+            length += rune.Utf16SequenceLength;
+        }
+
+        return length;
     }
 
     /// <summary>The runes up to and with the last space or tab, or all of them when there is none.</summary>

@@ -25,7 +25,7 @@ public sealed class SqliteTableTreeTests
         SqliteDatabase database = Read(WithRoot(builder, root));
 
         CollectionAssert.AreEqual(new[] { "text:a", "text:b", "text:c", "text:d", "text:e" }, Query(database, "SELECT a FROM t"));
-        CollectionAssert.AreEqual(new[] { "integer:-5", "integer:1", "integer:200", "integer:300", $"integer:{long.MaxValue}" }, RowIds(database, "t", "a"));
+        CollectionAssert.AreEqual(new[] { "integer:-5", "integer:1", "integer:200", "integer:300", $"integer:{long.MaxValue}" }, RowIds(database, "t"));
     }
 
     // The schema table too may have interior pages: its root stays page 1, whose header follows the database header.

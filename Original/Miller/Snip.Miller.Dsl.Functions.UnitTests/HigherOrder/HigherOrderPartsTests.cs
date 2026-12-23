@@ -106,40 +106,5 @@ public sealed class HigherOrderPartsTests
     public void MillerValueText_EscapesControlCharactersInJsonStrings() =>
         Assert.AreEqual(
             "[\"q\\\"b\\\\s\\n\\r\\t\\b\\f\\u0001\", true, (error)]",
-            MillerValueText.Describe(MillerValue.FromArray([MillerValue.FromString("q\"b\\s\n\r\t\b\f\u0001"), MillerValue.True, MillerValue.Error])));
-
-    [TestMethod]
-    public void GoSliceSorter_LimitZero_HeapSorts()
-    {
-        int[] items = [.. Enumerable.Range(0, 40).Select(index => (index * 17) % 40)];
-
-        GoSliceSorter<int>.Sort(items, (left, right) => left < right, 0);
-
-        CollectionAssert.AreEqual(Enumerable.Range(0, 40).ToArray(), items);
-    }
-
-    [TestMethod]
-    public void GoSliceSorter_ShapedInputs_Sort()
-    {
-        foreach (int[] items in ShapedInputs())
-        {
-            int[] expected = [.. items.Order()];
-
-            GoSliceSorter<int>.Sort(items, (left, right) => left < right);
-
-            CollectionAssert.AreEqual(expected, items);
-        }
-    }
-
-    private static IEnumerable<int[]> ShapedInputs()
-    {
-        yield return [.. Enumerable.Range(0, 200).Reverse()];
-        yield return [.. Enumerable.Range(0, 200)];
-        yield return [.. Enumerable.Range(0, 200).Select(index => index == 100 ? -1 : index)];
-        yield return [.. Enumerable.Range(0, 200).Select(index => index == 130 ? -1 : index)];
-        yield return [.. Enumerable.Range(0, 200).Select(index => index % 3)];
-        yield return [.. Enumerable.Range(0, 300).Select(index => (index * 7919) % 101)];
-        yield return [.. Enumerable.Range(0, 300).Select(index => index < 290 ? 0 : 300 - index)];
-        yield return [.. Enumerable.Range(0, 100).Select(index => index % 2 == 0 ? index : 100 - index)];
-    }
+            MillerValueText.Format(MillerValue.FromArray([MillerValue.FromString("q\"b\\s\n\r\t\b\f\u0001"), MillerValue.True, MillerValue.Error])));
 }

@@ -144,6 +144,38 @@ public sealed partial class BatCommandTests
         Assert.AreEqual(new BatRunResult(0, $"{TrueColourText}a{Reset}\n{TrueColourText}b{Reset}\n{TrueColourText}q{Reset}", warning + warning), result);
     }
 
+    // As the pinned bat does for the name nosuch by the same routes: a dark or light theme that is not in use is never looked up.
+    [TestMethod]
+    [DataRow("--theme=DarkNeon", null, null, true)]
+    [DataRow("--theme=dark --theme-dark=DarkNeon", null, null, true)]
+    [DataRow("--theme-dark=DarkNeon", null, null, false)]
+    [DataRow("--theme=light --theme-light=DarkNeon", null, null, true)]
+    [DataRow("--theme-light=DarkNeon", null, null, false)]
+    [DataRow("", "BAT_THEME", null, true)]
+    [DataRow("--theme=dark", "BAT_THEME_DARK", null, true)]
+    [DataRow("--theme=light", "BAT_THEME_LIGHT", null, true)]
+    [DataRow("", null, "--theme=DarkNeon\n", true)]
+    [DataRow("", null, "--theme=dark\n--theme-dark=DarkNeon\n", true)]
+    [DataRow("", null, "--theme=light\n--theme-light=DarkNeon\n", true)]
+    public void Run_DarkNeonInColour_IsAnUnknownTheme(string options, string? variable, string? configFile, bool warns)
+    {
+        BatTestSystem system = Coloured("truecolor");
+        if (variable is not null)
+        {
+            system.Variables[variable] = "DarkNeon";
+        }
+
+        if (configFile is not null)
+        {
+            system.TextFiles[Path.Combine("/config/bat", "config")] = configFile;
+        }
+
+        BatRunResult result = system.Run([.. options.Split(' ', StringSplitOptions.RemoveEmptyEntries), "-f", "--style=plain", "a.txt"]);
+
+        string warning = warns ? BatRunResult.WarningPrefix + "Unknown theme 'DarkNeon', using default.\n" : string.Empty;
+        Assert.AreEqual(new BatRunResult(0, $"{TrueColourText}a{Reset}\n{TrueColourText}b{Reset}\n", warning), result);
+    }
+
     [TestMethod]
     [DataRow("a.fs")]
     [DataRow(".boto")]
@@ -196,6 +228,7 @@ public sealed partial class BatCommandTests
     }
 
     // bat names its own config directory, which the measured hash replaces by DIR; its Windows build's sample ends lines in CRLF.
+    // DarkNeon's name and sample are cut from the measured output (ADR-0271).
     [TestMethod]
     public void Run_ListThemesInColour_ShowsTheSampleInEachTheme()
     {
@@ -205,7 +238,7 @@ public sealed partial class BatCommandTests
         BatRunResult result = system.Run("--color=always", "--list-themes");
 
         Assert.AreEqual(0, result.ExitCode);
-        AssertMeasured(result.Output.Replace(Path.Combine("/config/bat", "themes"), "DIR", StringComparison.Ordinal), 30673, "be19f61f85eaed7ba4474f232e6488db960b6e909bf07d1d3a214afda893d6a5");
+        AssertMeasured(result.Output.Replace(Path.Combine("/config/bat", "themes"), "DIR", StringComparison.Ordinal), 29446, "c74541727a29325cc4a7704747cdc28a16c9c1fa16b8699d1f5cf744c827d16e");
     }
 
     private static BatTestSystem Coloured(string? colorTerm)

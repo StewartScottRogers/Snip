@@ -12,6 +12,7 @@ namespace Snip.Miller.Formats.Xtab;
 public sealed class XtabRecordWriter : IRecordWriter
 {
     private readonly WriterSeparators separators;
+    private readonly FieldTextStyle fieldText;
     private readonly bool padWithPairSeparator;
     private readonly bool rightAlignValues;
     private bool wroteRecord;
@@ -25,6 +26,7 @@ public sealed class XtabRecordWriter : IRecordWriter
         this.separators = WriterSeparators.Resolve(options, XtabFormat.Separators);
         this.padWithPairSeparator = this.separators.Pair.EnumerateRunes().Count() == 1;
         this.rightAlignValues = xtabOptions.RightAlignValues;
+        this.fieldText = options.FieldText;
     }
 
     /// <inheritdoc/>
@@ -59,7 +61,7 @@ public sealed class XtabRecordWriter : IRecordWriter
 
     private void WriteField(string name, string value, int nameWidth, int valueWidth, TextWriter output)
     {
-        output.Write(name);
+        output.Write(this.fieldText.Name(name));
         int pairSeparators = this.padWithPairSeparator ? nameWidth - DisplayWidth.Of(name) + 1 : 1;
         for (int count = 0; count < pairSeparators; count++)
         {
@@ -68,7 +70,7 @@ public sealed class XtabRecordWriter : IRecordWriter
 
         int valuePad = this.rightAlignValues ? valueWidth - DisplayWidth.Of(value) : 0;
         output.Write(new string(' ', valuePad));
-        output.Write(value);
+        output.Write(this.fieldText.Value(value));
         output.Write(this.separators.Field);
     }
 }

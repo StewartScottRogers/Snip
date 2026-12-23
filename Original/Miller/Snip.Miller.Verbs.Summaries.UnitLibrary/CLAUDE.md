@@ -1,6 +1,6 @@
 # Snip.Miller.Verbs.Summaries.UnitLibrary
 
-Verbs that summarise every field of the input. Part of the Miller port behind `snip data`. To port (BL-615): summary, describe.
+Verbs that summarise every field of the input. Part of the Miller port behind `snip data`. Ported: summary, describe.
 
 - References `Snip.Miller.Records` and `Snip.Miller.Verbs.Contracts`, and `Snip.Miller.Verbs.Stats` for the statistics of `stats1` (BL-636) (ADR-0233).
 - Each verb is `<Verb>Verb.cs` (flags, usage, entry) plus its transformer, and one line in `SummariesVerbCatalogue`.

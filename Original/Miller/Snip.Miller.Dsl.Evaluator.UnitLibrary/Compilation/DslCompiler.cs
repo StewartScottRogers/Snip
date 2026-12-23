@@ -10,6 +10,13 @@ namespace Snip.Miller.Dsl.Evaluator.Compilation;
 /// </summary>
 internal sealed partial class DslCompiler
 {
+    /// <summary>
+    /// How many levels of nested statements and expressions run between two checks of the call stack
+    /// (<see cref="DslCallStack"/>). A program nested less deeply runs without any, but for one at each call
+    /// of a function or subroutine; the stack a check leaves free holds this many levels many times over.
+    /// </summary>
+    private const int LevelsPerStackCheck = 16;
+
     private readonly DslVerbEnvironment environment;
     private readonly DslProgramKind kind;
     private readonly Dictionary<string, Func<DslNode, DslEvaluable>> expressionCompilers;
@@ -18,6 +25,9 @@ internal sealed partial class DslCompiler
     private readonly Dictionary<string, Action<DslNode>> topLevelCompilers;
     private readonly List<(string Name, int Arity)> functionCallsites = [];
     private readonly List<(string Name, int Arity)> subroutineCallsites = [];
+
+    /// <summary>How many statements and expressions are being compiled around the current one, itself included.</summary>
+    private int nesting;
 
     /// <summary>Initializes a new instance of the <see cref="DslCompiler"/> class.</summary>
     /// <param name="environment">The seams and the built-in functions.</param>
@@ -100,12 +110,38 @@ internal sealed partial class DslCompiler
     /// <summary>Compiles an expression.</summary>
     /// <param name="node">The expression's node.</param>
     /// <returns>The evaluable.</returns>
-    internal DslEvaluable CompileExpression(DslNode node) => this.expressionCompilers[node.NodeType](node);
+    internal DslEvaluable CompileExpression(DslNode node)
+    {
+        bool checksStack = this.EnterLevel();
+        DslEvaluable evaluable = DslCallStack.Run((Compiler: this, Node: node), static step => step.Compiler.expressionCompilers[step.Node.NodeType](step.Node));
+        this.nesting--;
+        return checksStack ? CheckingStack(evaluable) : evaluable;
+    }
 
     /// <summary>Compiles a statement.</summary>
     /// <param name="node">The statement's node.</param>
     /// <returns>The executable.</returns>
-    internal DslExecutable CompileStatement(DslNode node) => this.statementCompilers[node.NodeType](node);
+    internal DslExecutable CompileStatement(DslNode node)
+    {
+        bool checksStack = this.EnterLevel();
+        DslExecutable executable = DslCallStack.Run((Compiler: this, Node: node), static step => step.Compiler.statementCompilers[step.Node.NodeType](step.Node));
+        this.nesting--;
+        return checksStack ? CheckingStack(executable) : executable;
+    }
+
+    /// <summary>Goes one level deeper into the program's nested statements and expressions.</summary>
+    /// <returns>Whether what this level compiles to checks the call stack before it runs.</returns>
+    private bool EnterLevel()
+    {
+        this.nesting++;
+        return this.nesting % LevelsPerStackCheck == 0;
+    }
+
+    private static DslEvaluable CheckingStack(DslEvaluable evaluable) =>
+        state => DslCallStack.Run((Evaluable: evaluable, State: state), static step => step.Evaluable(step.State));
+
+    private static DslExecutable CheckingStack(DslExecutable executable) =>
+        state => DslCallStack.Run((Executable: executable, State: state), static step => step.Executable(step.State));
 
     /// <summary>Compiles an assignment target or an <c>unset</c> operand.</summary>
     /// <param name="node">The target's node.</param>

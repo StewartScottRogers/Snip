@@ -6,5 +6,8 @@ public static class SamplingVerbCatalogue
     /// <summary>Gets the verbs.</summary>
     public static IReadOnlyList<VerbEntry> Verbs { get; } =
     [
+        BootstrapVerb.Entry,
+        SampleVerb.Entry,
+        ShuffleVerb.Entry,
     ];
 }

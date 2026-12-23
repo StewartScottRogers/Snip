@@ -37,4 +37,7 @@ public sealed record InputFormatSettings
 
     /// <summary>Gets where the JSON reader marks a top-level array; give the writer's <see cref="OutputFormatSettings.JsonList"/> the same instance.</summary>
     public JsonListInput JsonList { get; init; } = new();
+
+    /// <summary>Gets how many records are a batch (<c>--records-per-batch</c>); a YAML reader that meets an error loses the batch in hand.</summary>
+    public long RecordsPerBatch { get; init; } = 500;
 }

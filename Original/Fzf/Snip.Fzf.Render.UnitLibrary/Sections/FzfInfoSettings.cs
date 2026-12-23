@@ -1,5 +1,6 @@
 using Snip.Fzf.Options;
 using Snip.Fzf.Options.Typed.Info;
+using Snip.Fzf.Render.Layout;
 
 namespace Snip.Fzf.Render.Sections;
 
@@ -42,12 +43,11 @@ public sealed record FzfInfoSettings
         ArgumentNullException.ThrowIfNull(options);
         bool unicode = options.InteractiveOrder.LastOrDefault(option => option.Key is "unicode" or "no-unicode").Key != "no-unicode";
         string? spinner = options.InteractiveOrder.Aggregate((string?)null, ApplySpinner);
-        string? separator = options.InteractiveOrder.Aggregate((string?)null, ApplySeparator);
         return new FzfInfoSettings
         {
             Style = FzfInfoStyle.From(options),
             SpinnerFrames = spinner is null ? DefaultSpinner(unicode) : FramesOf(spinner),
-            Separator = separator ?? DefaultSeparator(unicode),
+            Separator = FzfSeparatorAndScrollbar.From(options).Separator ?? DefaultSeparator(unicode),
         };
     }
 
@@ -60,14 +60,6 @@ public sealed record FzfInfoSettings
         "spinner" => option.Value,
         "no-spinner" => string.Empty,
         _ => spinner,
-    };
-
-    private static string? ApplySeparator(string? separator, KeyValuePair<string, string?> option) => option.Key switch
-    {
-        "separator" => option.Value,
-        "no-separator" => string.Empty,
-        "style" => option.Value!.Equals("minimal", StringComparison.OrdinalIgnoreCase) ? string.Empty : null,
-        _ => separator,
     };
 
     /// <summary>fzf's <c>parseSpinner</c>: a frame for each grapheme of the first line, padded with spaces to the widest.</summary>

@@ -3,6 +3,7 @@ using Snip.Gdu.Options;
 using Snip.Gdu.Report.Devices;
 using Snip.Gdu.Report.Json;
 using Snip.Gdu.Scanner;
+using Snip.Gdu.Scanner.ExclusiveUsage;
 using Snip.Gdu.Tui;
 
 namespace Snip.Gdu;
@@ -16,7 +17,7 @@ namespace Snip.Gdu;
 /// <param name="ProcessorCount">The machine's processor count.</param>
 /// <param name="ReadAnalysisFile">Reads a JSON export from a path (<c>-f</c>), given whether the machine is Windows.</param>
 /// <param name="OutputFile">The <c>-o</c> file on disk.</param>
-/// <param name="ReadVariable">Reads an environment variable (<c>BLOCK_SIZE</c>, <c>BLOCKSIZE</c>), null when it is not set.</param>
+/// <param name="ReadVariable">Reads an environment variable (<c>BLOCK_SIZE</c>, <c>BLOCKSIZE</c>, <c>NO_COLOR</c>, <c>TERM</c>), null when it is not set.</param>
 /// <param name="Terminal">What the terminal UI needs of the machine.</param>
 internal sealed record GduEnvironment(
     IGduConfigFileSystem ConfigFiles,
@@ -33,8 +34,14 @@ internal sealed record GduEnvironment(
     /// <summary>What opens an archive to browse it, from its absolute path, as a stream that can seek.</summary>
     public Func<string, Stream> OpenArchive { get; init; } = ScanOptions.OpenOnDisk;
 
+    /// <summary>Makes what measures <c>--exclusive-size</c> for one scan, or gives null on Windows, where gdu ignores the option.</summary>
+    public Func<ISharedUsageMeter?> NewSharedUsageMeter { get; init; } = SystemSharedUsageMeter.ForThisMachine;
+
     /// <summary>The mounted disks <c>--show-disks</c> lists.</summary>
     public IMountedDiskReader MountedDisks { get; init; } = SystemMountedDisks.ForThisMachine();
+
+    /// <summary>Makes a Windows console on standard output act on escape sequences; does nothing elsewhere.</summary>
+    public Action EnableConsoleEscapes { get; init; } = WindowsConsoleEscapes.Enable;
 
     /// <summary>The real machine this process runs on.</summary>
     public static GduEnvironment ForThisMachine()

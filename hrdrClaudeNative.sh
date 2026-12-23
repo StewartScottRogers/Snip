@@ -139,6 +139,15 @@ if ! command -v git >/dev/null 2>&1; then
     pkg_install git git
     command -v git >/dev/null 2>&1 || die "git could not be installed or located. Install git, then retry."
 fi
+# GitHub's gh signs git in to push, and Claude reads test runs with it. Without it Claude still starts.
+if ! command -v gh >/dev/null 2>&1; then
+    echo "      GitHub CLI not found - installing via ${PKG:-a package manager} ..."
+    case "$PKG" in
+        pacman|apk) pkg_install gh github-cli ;;
+        *)          pkg_install gh gh ;;
+    esac
+    command -v gh >/dev/null 2>&1 || echo "      WARNING: GitHub CLI is missing, so Claude cannot push or read test runs. Install it from cli.github.com."
+fi
 
 
 # -----------------------------------------------------------------------------
@@ -308,6 +317,15 @@ fi
 #  integration hook detects and tracks it. Every value reaches node through the
 #  environment, never pasted into the script text, so a path or label with a
 #  quote in it cannot break out.
+# The command typed into the pane: Claude may use every folder beside the checkout named "<its name>.<anything>", as in the .cmd.
+# <its name>.scratch, for Claude's test files, is made here so that it is always one of them.
+claude_command() {
+    mkdir -p "$REPO_DIR.scratch" || echo "WARNING: could not make $REPO_DIR.scratch, so Claude has no folder for test files." >&2
+    printf 'claude --model %q --dangerously-skip-permissions --verbose' "$CLAUDE_MODEL"
+    local folder
+    for folder in "$REPO_DIR".*/; do [ -d "$folder" ] && printf ' --add-dir %q' "${folder%/}"; done
+}
+
 launch_claude_pane() {
     # Incrementing label ("Claude - Snip", "Claude 2 - Snip", ...) from the
     # number of claude agents herdr already tracks. Display-only.
@@ -348,7 +366,7 @@ launch_claude_pane() {
     # Wait for the pane's shell to print a prompt ($, %, # or >) so we do not
     # type into a shell that has not finished starting.
     "$HERDR" pane wait-output "$pane_id" --regex '[$%#>]' --timeout 15000 >/dev/null 2>&1
-    "$HERDR" pane send-text "$pane_id" "claude --model $CLAUDE_MODEL --dangerously-skip-permissions --verbose" \
+    "$HERDR" pane send-text "$pane_id" "$(claude_command)" \
         && "$HERDR" pane send-keys "$pane_id" Enter \
         || { echo "ERROR: herdr could not launch Claude in the pane."; return 1; }
 }

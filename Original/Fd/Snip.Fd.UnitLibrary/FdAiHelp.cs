@@ -10,12 +10,14 @@ internal static class FdAiHelp
         Usage: `snip find [options] [pattern] [path]...` - fd's own options, output and exit codes.
         The pattern is a regular expression matched against each file name, smart case
         (case-insensitive unless it holds an uppercase letter). Hidden entries and entries
-        ignored by `.gitignore`, `.ignore` and `.fdignore` are skipped. Results are printed in
-        ordinal name order, depth first.
+        ignored by `.gitignore`, `.ignore` and `.fdignore` are skipped, and so are those ignored by
+        the user's own files: in a git repository, git's global excludes file (`core.excludesFile`, else
+        `~/.config/git/ignore`), and everywhere `fd/ignore` in `APPDATA` on Windows, or in
+        `XDG_CONFIG_HOME` or `~/.config` elsewhere. Results are printed in ordinal name order, depth first.
 
         Options:
         - `-H`, `--hidden`: include hidden files and directories.
-        - `-I`, `--no-ignore`: do not read `.gitignore`, `.ignore` or `.fdignore`.
+        - `-I`, `--no-ignore`: do not read `.gitignore`, `.ignore`, `.fdignore` or the user's own ignore files.
         - `-g`, `--glob`: the pattern is a glob, not a regular expression.
         - `-e`, `--extension <ext>`: keep only files with this extension; repeatable.
         - `-t`, `--type <filetype>`: keep only `f`ile, `d`irectory, `l`ink, e`x`ecutable, `e`mpty,

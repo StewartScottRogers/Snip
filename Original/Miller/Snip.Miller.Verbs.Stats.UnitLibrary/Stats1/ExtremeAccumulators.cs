@@ -16,7 +16,7 @@ internal sealed class ExtremeAccumulator(bool findMaximum, bool ofLengths) : ISt
     /// <inheritdoc/>
     public void Ingest(MillerValue value)
     {
-        MillerValue candidate = ofLengths ? MillerValue.FromInt(MillerValueText.CodePointLength(MillerValueText.Of(value))) : value;
+        MillerValue candidate = ofLengths ? MillerValue.FromInt(MillerValueString.CodePointLengthOf(value)) : value;
         this.extreme = findMaximum ? MillerArithmetic.Max(this.extreme, candidate) : MillerArithmetic.Min(this.extreme, candidate);
     }
 

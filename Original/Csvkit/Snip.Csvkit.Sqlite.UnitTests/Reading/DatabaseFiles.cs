@@ -18,14 +18,8 @@ internal static class DatabaseFiles
     internal static string[] Query(SqliteDatabase database, string sql) =>
         [.. database.Session.Execute(sql).Rows.Select(row => string.Join('|', row.Select(Show)))];
 
-    /// <summary>A table's rowids, which only UPDATE and DELETE can read (BL-446), found by overwriting a column with them.</summary>
-    internal static string[] RowIds(SqliteDatabase database, string table, string column)
-    {
-        database.Session.Execute($"UPDATE {table} SET {column} = rowid");
-        string[] rowIds = Query(database, $"SELECT {column} FROM {table}");
-        database.Session.Rollback();
-        return rowIds;
-    }
+    /// <summary>A table's rowids.</summary>
+    internal static string[] RowIds(SqliteDatabase database, string table) => Query(database, $"SELECT rowid FROM {table}");
 
     /// <summary>The file with bytes at an offset of a page replaced.</summary>
     internal static byte[] Patch(byte[] file, int offset, params byte[] bytes)

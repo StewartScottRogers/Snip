@@ -9,6 +9,7 @@ public sealed class TsvRecordWriter : IRecordWriter
 {
     private const string FieldSeparator = "\t";
     private readonly string recordSeparator;
+    private readonly FieldTextStyle fieldText;
     private readonly bool headerlessOutput;
     private List<string>? header;
 
@@ -31,6 +32,7 @@ public sealed class TsvRecordWriter : IRecordWriter
         }
 
         this.headerlessOutput = headerlessOutput;
+        this.fieldText = options.FieldText;
     }
 
     /// <inheritdoc/>
@@ -51,7 +53,7 @@ public sealed class TsvRecordWriter : IRecordWriter
                 $"mlr: TSV schema change: first keys \"{string.Join(FieldSeparator, this.header)}\"; current keys \"{string.Join(FieldSeparator, names)}\"\nmlr: exiting due to data error");
         }
 
-        List<string> values = [.. record.Select(field => TsvFieldCodec.Encode(FieldValueText.Of(field.Value)))];
+        List<string> values = [.. record.Select(field => this.fieldText.Value(TsvFieldCodec.Encode(FieldValueText.Of(field.Value))))];
         while (values.Count < this.header.Count)
         {
             values.Add(string.Empty);
@@ -89,7 +91,7 @@ public sealed class TsvRecordWriter : IRecordWriter
     {
         if (!this.headerlessOutput)
         {
-            WriteLine(names.Select(TsvFieldCodec.Encode), output, this.recordSeparator);
+            WriteLine(names.Select(name => this.fieldText.Name(TsvFieldCodec.Encode(name))), output, this.recordSeparator);
         }
     }
 }

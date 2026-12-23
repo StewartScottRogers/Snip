@@ -1,10 +1,12 @@
 using System.Text.RegularExpressions;
+using Snip.GoRegex;
 
 namespace Snip.Miller.Verbs.Contracts;
 
 /// <summary>
 /// Compiles a regex a verb takes on the command line as Go's <c>lib.CompileMillerRegex</c> does: an outer pair of
-/// <c>"</c> or <c>/</c> is dropped, and a trailing <c>i</c> after the closing one ignores case.
+/// <c>"</c> or <c>/</c> is dropped, and a trailing <c>i</c> after the closing one ignores case. Matching takes time in
+/// proportion to the text, as Go's does, whatever the pattern; what that rules out (lookarounds, backreferences), Go refuses too.
 /// </summary>
 public static class MillerRegex
 {
@@ -18,9 +20,9 @@ public static class MillerRegex
         ArgumentNullException.ThrowIfNull(pattern);
         try
         {
-            return new Regex(Unwrap(pattern), RegexOptions.CultureInvariant);
+            return new CompiledGoRegex(Unwrap(pattern), GoRegexVersion.Go126);
         }
-        catch (ArgumentException exception)
+        catch (GoRegexSyntaxException exception)
         {
             throw new VerbStoppedException($"mlr {verb}: cannot compile regex [{pattern}]\n", exception);
         }

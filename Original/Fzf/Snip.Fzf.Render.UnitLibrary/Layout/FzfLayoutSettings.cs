@@ -23,10 +23,6 @@ public sealed record FzfLayoutSettings
             ["header-first"] = (s, _) => s with { HeaderFirst = true },
             ["no-header-first"] = (s, _) => s with { HeaderFirst = false },
             ["no-input"] = (s, _) => s with { Inputless = true },
-            ["separator"] = (s, v) => s with { Separator = v },
-            ["no-separator"] = (s, _) => s with { Separator = string.Empty },
-            ["scrollbar"] = (s, v) => s with { Scrollbar = v },
-            ["no-scrollbar"] = (s, _) => s with { Scrollbar = string.Empty },
             ["preview"] = (s, v) => s with { HasPreviewCommand = v!.Length > 0 },
             ["no-preview"] = (s, _) => s with { HasPreviewCommand = false },
         }.ToFrozenDictionary(StringComparer.Ordinal);
@@ -106,9 +102,10 @@ public sealed record FzfLayoutSettings
 
     /// <summary>
     /// The layout settings of parsed options, as fzf 0.76.0 leaves them: the typed sizes, borders, counter and
-    /// preview window, and the header, footer, separator, scrollbar, preview command and <c>--no-input</c> as the
-    /// last of each option (and its <c>--no-</c> form) sets them. A <c>--header</c> or <c>--footer</c> text counts
-    /// its lines as fzf's <c>strLines</c> splits it: at each line feed, less one at the end.
+    /// preview window; the separator and scrollbar, which <c>--style</c> also sets; and the header, footer, preview
+    /// command and <c>--no-input</c> as the last of each option (and its <c>--no-</c> form) sets them. A
+    /// <c>--header</c> or <c>--footer</c> text counts its lines as fzf's <c>strLines</c> splits it: at each line
+    /// feed, less one at the end.
     /// </summary>
     /// <param name="options">The parsed options.</param>
     /// <param name="platformDefault">The platform's default border style (<see cref="FzfBorderStyles.UnixDefault"/> or <see cref="FzfBorderStyles.WindowsDefault"/>).</param>
@@ -117,6 +114,7 @@ public sealed record FzfLayoutSettings
     {
         ArgumentNullException.ThrowIfNull(options);
         FzfSizes sizes = FzfSizes.From(options);
+        FzfSeparatorAndScrollbar signs = FzfSeparatorAndScrollbar.From(options);
         FzfLayoutSettings start = new()
         {
             Layout = sizes.Layout,
@@ -128,6 +126,8 @@ public sealed record FzfLayoutSettings
             Info = FzfInfoStyle.From(options).Placement,
             Preview = FzfPreviewWindowSpec.From(options, platformDefault),
             HeaderLines = options.HeaderLines,
+            Separator = signs.Separator,
+            Scrollbar = signs.Scrollbar,
         };
         return options.InteractiveOrder.Aggregate(start, (settings, option) =>
             Effects.TryGetValue(option.Key, out Func<FzfLayoutSettings, string?, FzfLayoutSettings>? effect) ? effect(settings, option.Value) : settings);

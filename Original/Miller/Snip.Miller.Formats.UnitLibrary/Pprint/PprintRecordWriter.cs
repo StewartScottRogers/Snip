@@ -9,6 +9,7 @@ namespace Snip.Miller.Formats.Pprint;
 public sealed class PprintRecordWriter : IRecordWriter
 {
     private readonly WriterSeparators separators;
+    private readonly FieldTextStyle fieldText;
     private readonly PprintWriterOptions options;
     private readonly PprintBorder? border;
     private List<MillerMap> batch = [];
@@ -21,6 +22,7 @@ public sealed class PprintRecordWriter : IRecordWriter
     {
         ArgumentNullException.ThrowIfNull(pprintOptions);
         this.separators = WriterSeparators.Resolve(options, PprintFormat.Separators);
+        this.fieldText = options.FieldText;
         this.options = pprintOptions;
         this.border = pprintOptions.Barred || pprintOptions.BarredUnicode ? PprintBorder.Create(this.separators.Field, pprintOptions.BarredUnicode) : null;
     }
@@ -129,30 +131,34 @@ public sealed class PprintRecordWriter : IRecordWriter
             MillerMap record = this.batch[index];
             if (index == 0 && !this.options.HeaderlessOutput)
             {
-                this.WritePlainRow(output, record.Names.Select(name => (name, widths[name], this.HeaderIsRight(name, rightHeaders))));
+                this.WritePlainRow(output, record.Names.Select(name => (name, this.fieldText.Name(name), widths[name], this.HeaderIsRight(name, rightHeaders))));
             }
 
-            this.WritePlainRow(output, record.Select(field => (DashIfEmpty(FieldValueText.Of(field.Value)), widths[field.Key], this.ValueIsRight(field.Value))));
+            this.WritePlainRow(output, record.Select(field => this.ValueCell(DashIfEmpty(FieldValueText.Of(field.Value)), field, widths)));
         }
     }
 
     /// <summary>Gives a value as its cell shows it: in the box format, a bar in it is escaped.</summary>
     private string CellText(MillerValue value) => this.options.Boxed ? FieldValueText.Of(value).Replace("│", "\\│", StringComparison.Ordinal) : FieldValueText.Of(value);
 
+    /// <summary>Gives a value's cell: the text its padding is measured by, the text written, the column's width and its side. mlr measures before control characters become text.</summary>
+    private (string Text, string Written, int Width, bool Right) ValueCell(string text, KeyValuePair<string, MillerValue> field, Dictionary<string, int> widths) =>
+        (text, this.fieldText.Value(text), widths[field.Key], this.ValueIsRight(field.Value));
+
     private static string DashIfEmpty(string text) => text.Length == 0 ? "-" : text;
 
     /// <summary>Writes one line of cells parted by the field separator; a left-aligned last cell is not padded.</summary>
-    private void WritePlainRow(TextWriter output, IEnumerable<(string Text, int Width, bool Right)> cells)
+    private void WritePlainRow(TextWriter output, IEnumerable<(string Text, string Written, int Width, bool Right)> cells)
     {
         string separator = string.Empty;
         string? pendingPadding = null;
-        foreach ((string text, int width, bool right) in cells)
+        foreach ((string text, string written, int width, bool right) in cells)
         {
             output.Write(pendingPadding);
             output.Write(separator);
             string padding = new(' ', Math.Max(width - TerminalWidth.Of(text), 0));
             output.Write(right ? padding : string.Empty);
-            output.Write(text);
+            output.Write(written);
             pendingPadding = right ? string.Empty : padding;
             separator = this.separators.Field;
         }
@@ -170,7 +176,7 @@ public sealed class PprintRecordWriter : IRecordWriter
                 this.WriteRule(output, chars, chars.Middle, this.batch[index - 1].Names, widths);
             }
 
-            this.WriteBarredRow(output, chars, this.batch[index].Select(field => (this.CellText(field.Value), widths[field.Key], this.ValueIsRight(field.Value))));
+            this.WriteBarredRow(output, chars, this.batch[index].Select(field => this.ValueCell(this.CellText(field.Value), field, widths)));
         }
 
         this.WriteRule(output, chars, chars.Bottom, this.batch[^1].Names, widths);
@@ -189,7 +195,7 @@ public sealed class PprintRecordWriter : IRecordWriter
             return;
         }
 
-        this.WriteBarredRow(output, chars, names.Select(name => (name, widths[name], this.HeaderIsRight(name, rightHeaders))));
+        this.WriteBarredRow(output, chars, names.Select(name => (name, this.fieldText.Name(name), widths[name], this.HeaderIsRight(name, rightHeaders))));
         this.WriteRule(output, chars, chars.Middle, names, widths);
     }
 
@@ -209,16 +215,16 @@ public sealed class PprintRecordWriter : IRecordWriter
         output.Write(this.separators.Record);
     }
 
-    private void WriteBarredRow(TextWriter output, PprintBorder chars, IEnumerable<(string Text, int Width, bool Right)> cells)
+    private void WriteBarredRow(TextWriter output, PprintBorder chars, IEnumerable<(string Text, string Written, int Width, bool Right)> cells)
     {
         output.Write(chars.RowStart);
         string joint = string.Empty;
-        foreach ((string text, int width, bool right) in cells)
+        foreach ((string text, string written, int width, bool right) in cells)
         {
             output.Write(joint);
             int padding = width - TerminalWidth.Of(text);
             TerminalWidth.WriteSpaces(output, right ? padding : 0);
-            output.Write(text);
+            output.Write(written);
             TerminalWidth.WriteSpaces(output, right ? 0 : padding);
             joint = chars.RowJoint;
         }

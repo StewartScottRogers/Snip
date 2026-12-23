@@ -4,8 +4,8 @@ using System.Text;
 namespace Snip.Miller.Dsl.Functions.CollectionsFunctions;
 
 /// <summary>
-/// Writes a Miller value as mlr 6.24.0's JSON text: single-line (<c>{"a": 1, "b": [1, 2]}</c>) or multi-line
-/// with two-space indents, where an array of scalars stays on one line.
+/// Writes a Miller value as mlr 6.24.0's JSON text, however deeply it nests: single-line (<c>{"a": 1, "b": [1, 2]}</c>)
+/// or multi-line with two-space indents, where an array of scalars stays on one line.
 /// </summary>
 internal static class MillerJsonEncoder
 {
@@ -17,87 +17,92 @@ internal static class MillerJsonEncoder
     /// <param name="value">The value.</param>
     /// <param name="multiline">Whether to write maps, and arrays holding collections, over several lines.</param>
     /// <returns>The JSON text, or <see langword="null"/> when the value is or holds absent or a funct.</returns>
-    public static string? Encode(MillerValue value, bool multiline) => EncodeValue(value, multiline, 1);
-
-    /// <summary>Encodes a string as Miller does: quoted, with backslash, quote and control characters escaped.</summary>
-    /// <param name="value">The string.</param>
-    /// <returns>The quoted JSON string.</returns>
-    public static string EncodeString(string value)
+    /// <exception cref="MillerTextTooLongException">The multi-line text is longer than a .NET string can be.</exception>
+    public static string? Encode(MillerValue value, bool multiline)
     {
-        StringBuilder text = new("\"");
+        if (HasNoJson(value) || CollectionValues.CollectionsWithin(value).Any(nested => CollectionValues.Children(nested.Collection).Any(HasNoJson)))
+        {
+            return null;
+        }
+
+        return multiline && CollectionValues.IsCollection(value) ? MillerValueString.Of(value) : EncodeOnOneLine(value);
+    }
+
+    private static bool HasNoJson(MillerValue value) => value.Kind is MillerValueKind.Absent or MillerValueKind.Function;
+
+    private static string EncodeOnOneLine(MillerValue value)
+    {
+        StringBuilder text = new();
+        Stack<OpenCollection> open = new();
+        AppendScalarOrStart(text, value, open);
+        while (open.TryPeek(out OpenCollection? innermost))
+        {
+            MillerValue? item = innermost.TakeNext();
+            if (item is null)
+            {
+                text.Append(innermost.IsMap ? '}' : ']');
+                open.Pop();
+                continue;
+            }
+
+            text.Append(innermost.Taken == 1 ? string.Empty : ", ");
+            if (innermost.IsMap)
+            {
+                AppendString(text, innermost.Key);
+                text.Append(": ");
+            }
+
+            AppendScalarOrStart(text, item, open);
+        }
+
+        return text.ToString();
+    }
+
+    private static void AppendScalarOrStart(StringBuilder text, MillerValue value, Stack<OpenCollection> open)
+    {
+        if (!CollectionValues.IsCollection(value))
+        {
+            AppendScalar(text, value);
+            return;
+        }
+
+        OpenCollection collection = new(value);
+        text.Append(collection.IsMap ? '{' : '[');
+        open.Push(collection);
+    }
+
+    private static void AppendScalar(StringBuilder text, MillerValue value)
+    {
+        if (value.Kind is MillerValueKind.Empty or MillerValueKind.String or MillerValueKind.Bytes)
+        {
+            AppendString(text, value.OutputText);
+            return;
+        }
+
+        text.Append(value.IsNumeric ? EncodeNumber(value) : value.OutputText);
+    }
+
+    private static string EncodeNumber(MillerValue value)
+    {
+        if (value.Kind == MillerValueKind.Int)
+        {
+            return MillerNumberFormatter.FormatInt(value.IntValue);
+        }
+
+        return MillerJsonDecoder.IsJsonNumber(value.OutputText) ? value.OutputText : MillerNumberFormatter.FormatFloat(value.FloatValue);
+    }
+
+    /// <summary>Writes a string as Miller does: quoted, with backslash, quote and control characters escaped.</summary>
+    private static void AppendString(StringBuilder text, string value)
+    {
+        text.Append('"');
         foreach (char character in value)
         {
             text.Append(Escape(character));
         }
 
-        return text.Append('"').ToString();
+        text.Append('"');
     }
-
-    private static string? EncodeValue(MillerValue value, bool multiline, int depth) => value.Kind switch
-    {
-        MillerValueKind.Absent or MillerValueKind.Function => null,
-        MillerValueKind.Map => EncodeMap(value.MapValue, multiline, depth),
-        MillerValueKind.Array => EncodeArray(value.ArrayValue, multiline, depth),
-        _ => EncodeScalar(value),
-    };
-
-    private static string? EncodeMap(MillerMap map, bool multiline, int depth)
-    {
-        List<string> parts = [];
-        foreach (KeyValuePair<string, MillerValue> field in map)
-        {
-            string? encoded = EncodeValue(field.Value, multiline, depth + 1);
-            if (encoded is null)
-            {
-                return null;
-            }
-
-            parts.Add(EncodeString(field.Key) + ": " + encoded);
-        }
-
-        return Join('{', '}', parts, multiline && parts.Count > 0, depth);
-    }
-
-    private static string? EncodeArray(IReadOnlyList<MillerValue> elements, bool multiline, int depth)
-    {
-        bool vertical = multiline && elements.Any(CollectionValues.IsCollection);
-        List<string> parts = [];
-        foreach (MillerValue element in elements)
-        {
-            string? encoded = EncodeValue(element, vertical, depth + 1);
-            if (encoded is null)
-            {
-                return null;
-            }
-
-            parts.Add(encoded);
-        }
-
-        return Join('[', ']', parts, vertical, depth);
-    }
-
-    private static string Join(char open, char close, List<string> parts, bool vertical, int depth)
-    {
-        if (!vertical)
-        {
-            return open + string.Join(", ", parts) + close;
-        }
-
-        string indent = new(' ', 2 * depth);
-        return open + "\n" + indent + string.Join(",\n" + indent, parts) + "\n" + new string(' ', 2 * (depth - 1)) + close;
-    }
-
-    private static string EncodeScalar(MillerValue value) => value.Kind switch
-    {
-        MillerValueKind.Empty => "\"\"",
-        MillerValueKind.String or MillerValueKind.Bytes => EncodeString(value.OutputText),
-        MillerValueKind.Int => MillerNumberFormatter.FormatInt(value.IntValue),
-        MillerValueKind.Float => EncodeFloat(value),
-        _ => value.OutputText,
-    };
-
-    private static string EncodeFloat(MillerValue value) =>
-        MillerJsonDecoder.IsJsonNumber(value.OutputText) ? value.OutputText : MillerNumberFormatter.FormatFloat(value.FloatValue);
 
     private static string Escape(char character)
     {

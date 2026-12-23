@@ -7,4 +7,8 @@
     <InternalsVisibleTo Include="Snip.Gdu.Storage.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\GoRegex\Snip.GoRegex.UnitLibrary\Snip.GoRegex.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>

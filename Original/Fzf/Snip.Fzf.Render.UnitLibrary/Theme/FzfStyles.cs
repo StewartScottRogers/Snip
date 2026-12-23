@@ -157,6 +157,9 @@ public sealed record FzfStyles
     /// <summary>The background of every other line (<c>alt-bg</c>), unset unless <c>--color</c> sets it.</summary>
     public required FzfColorAttribute AltBackground { get; init; }
 
+    /// <summary>Which list text drops its own <c>--ansi</c> colours (<c>strip</c>); none unless <c>--color</c> says so.</summary>
+    public FzfColourStripping Stripping { get; init; }
+
     /// <summary>
     /// The styles for the theme the options build (with <c>NO_COLOR</c> from <paramref name="readEnvironmentVariable"/>)
     /// on a terminal of <paramref name="depth"/>, with <c>--bold</c> and <c>--black</c> from the options and no section borders.
@@ -240,6 +243,15 @@ public sealed record FzfStyles
             NthSelected = ToColorAttribute(new ThemeColour(FzfColor.Undefined, t.NthSelectedAttributes)),
             Nomatch = ToColorAttribute(t[E.Nomatch]),
             AltBackground = ToColorAttribute(t[E.AltBg]),
+            Stripping = new FzfColourStripping(
+                Strips(t[E.ListFg]),
+                Strips(t[E.SelectedFg]),
+                Strips(t[E.CurrentFg]),
+                Strips(t[E.Highlight]),
+                Strips(t[E.SelectedHighlight]),
+                Strips(t[E.CurrentHighlight])),
         };
     }
+
+    private static bool Strips(ThemeColour value) => (value.Attributes & (int)FzfTextAttributes.Strip) != 0;
 }

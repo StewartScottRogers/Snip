@@ -121,6 +121,17 @@ public sealed class BatDifferentialTests
     public async Task Colour_MatchesBat(string commandLine) =>
         await AssertMatchesBatAsync(new(["view"], commandLine.Split(' ')));
 
+    // The first four languages: Snip leaves out the fifth, ARM Assembly, for want of a licence (ADR-0044).
+    [TestMethod]
+    [DataRow("-n --terminal-width=80 -r 1:6")]
+    [DataRow("--decorations=always --terminal-width=40 -r 1:19")]
+    [DataRow("--decorations=always --terminal-width=27 --wrap=word -r 1:20")]
+    [DataRow("--decorations=always --terminal-width=1 -r 1:24")]
+    [DataRow("-f --terminal-width=80 -r 1:6")]
+    [DataRow("-f --terminal-width=1 -r 1:24")]
+    public async Task LanguageTable_MatchesBat(string commandLine) =>
+        await AssertMatchesBatAsync(new(["view"], ["--list-languages", .. commandLine.Split(' ')]));
+
     [TestMethod]
     [DataRow("--theme nosuch a.txt")]
     [DataRow("-l nosuchlang a.txt")]

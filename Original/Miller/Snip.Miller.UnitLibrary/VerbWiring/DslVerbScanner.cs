@@ -51,13 +51,15 @@ internal sealed class DslVerbScanner(DslVerb verb, IReadOnlyList<string> argumen
     {
         if (this.haveProgram)
         {
-            return MillerVerbAnswer.Ran(this.index, null);
+            return this.Taken(this.index);
         }
 
         return this.index < arguments.Count
-            ? MillerVerbAnswer.Ran(this.index + 1, null)
+            ? this.Taken(this.index + 1)
             : this.Error("expression or -f/-e is required");
     }
+
+    private MillerVerbAnswer Taken(int end) => MillerVerbAnswer.Ran(end, null) with { DisablesCommands = this.scratch.NoShell };
 
     private MillerVerbAnswer? TakeFlag(string flag)
     {

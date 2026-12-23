@@ -72,6 +72,9 @@ Integration test reaches counts as uncovered. Never change a threshold in
 - **Licences first (ADR-0003).** Before any upstream source is read, its licence is
   confirmed and recorded. eza is EUPL-1.2: `Snip.Eza` is an independent reimplementation
   from eza's documentation and observed behaviour, never a translation of its source.
+- **Ask `SideEffectGate` first (ADR-0213).** Port code that creates, changes or deletes a file, starts a program or
+  opens the terminal asks `SideEffectGate` (`Shared/SideEffects`) just before it does, and has a unit test that a
+  refused call leaves nothing behind. The MCP server only reads, and nothing else checks this.
 - **Nothing is described as working before it does.** A command not yet ported answers
   through `NotYetPorted.Report` (exit 2, a message on stderr).
 - **Vertical slice first (ADR-0005).** `snip find` works end to end through Console, Api
@@ -211,6 +214,7 @@ touches them, and CI fails a branch that changes one. A task that needs one is
 interactive only: give it `lane: no`, say why under Notes, and move it to Backlog.
 
 ## Things never to do
+- Write a path of one computer into a file, or leave a tool, an instruction or a decision outside the repository: Snip is worked on from any clone (ADR-0291).
 - Edit `bin/`, `obj/` or `.vs/`.
 - Add a NuGet package or change a quality threshold (block and ask Stewart instead).
 - Read an upstream's source before its licence is recorded, or read eza's source at all.

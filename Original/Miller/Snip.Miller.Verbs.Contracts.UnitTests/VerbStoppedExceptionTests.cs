@@ -13,5 +13,14 @@ public sealed class VerbStoppedExceptionTests
         VerbStoppedException caused = new("mlr: x\n", cause);
         Assert.AreEqual("mlr: x\n", caused.StandardErrorText);
         Assert.AreSame(cause, caused.InnerException);
+        Assert.AreEqual(string.Empty, caused.StandardOutputText);
+        Assert.AreEqual("mlr: x\n", new VerbStoppedException("mlr: x\n") { StandardOutputText = "mlr: x\n" }.StandardOutputText);
+    }
+
+    [TestMethod]
+    public void ExitCode_NotGiven_IsOne()
+    {
+        Assert.AreEqual(1, new VerbStoppedException("mlr: x\n").ExitCode);
+        Assert.AreEqual(2, new VerbStoppedException("panic: x\n") { ExitCode = 2 }.ExitCode);
     }
 }

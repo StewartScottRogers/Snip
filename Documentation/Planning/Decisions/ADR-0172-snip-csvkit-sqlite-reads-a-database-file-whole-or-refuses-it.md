@@ -25,11 +25,22 @@ whole, so damage it passed over would be lost or written on. The Sql library is 
   triggers and `sqlite_stat` tables hold no rows of their own that a user stored, so they are returned in `NotLoaded` for
   the caller to act on, and the rest is read.
 - **Index b-trees are not read.** Every index can be rebuilt from its table's rows.
+- **Rows are loaded without checking a constraint** (BL-458), as SQLite checks NOT NULL, CHECK, UNIQUE and PRIMARY KEY only
+  on writing: rows that break them are read (observed, 3.50.4 shell). No CHECK is evaluated, so an untrusted one can neither
+  fail nor stall a read. `SqlSession.LoadStoredRows` is the one way past the checks. It is internal and visible to this
+  library alone; every statement of SQL text, and `InsertRows`, still checks. Indexes are made before the rows, as CREATE
+  UNIQUE INDEX refuses rows that repeat a key.
+- **A value a record leaves out is its column's DEFAULT only when that is a constant**, else NULL (observed). ALTER TABLE ADD
+  COLUMN refuses any other DEFAULT, so only a crafted file has one, and it is not evaluated.
 
 ## Consequences
 
 - A database with a STRICT, WITHOUT ROWID, virtual or generated-column table cannot be read until the Sql library runs it
-  (BL-418), and one row that breaks a CHECK keeps its file from being read.
+  (BL-418).
+- Two rows of one unique key are both read, and the key stays taken until both are gone. SQLite trusts a unique index and
+  NOT NULL when it plans a query, so there `WHERE key = 1` finds one of the two rows and `IS NULL` on a NOT NULL column finds
+  none; here every row is tested. An UPDATE here checks every column's constraints, SQLite only those it sets (BL-726).
+- An expression of a UNIQUE index is still evaluated for each row, and one that fails refuses the file (BL-725).
 - The writer (BL-325) must refuse or keep what `NotLoaded` lists.
 - Since BL-459 (ADR-0182) views are loaded too; `NotLoaded` keeps those the session cannot hold, and a query on one fails
   with `no such table`.

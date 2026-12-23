@@ -27,7 +27,7 @@ public sealed class DslParseException : Exception
     internal static DslParseException ForUnexpected(DslToken token)
     {
         return token.Type == DslToken.LexerErrorType
-            ? new DslParseException("mlr: lexer error: lexer: unrecognized input '" + token.Text + "'")
+            ? new DslParseException("mlr: lexer error: lexer: unrecognized input " + GoStringQuoting.QuoteCharacter(token.Text))
             : new DslParseException("mlr: parse error: unexpected " + token.Type + " (" + GoStringQuoting.Quote(token.Text) + ")");
     }
 }

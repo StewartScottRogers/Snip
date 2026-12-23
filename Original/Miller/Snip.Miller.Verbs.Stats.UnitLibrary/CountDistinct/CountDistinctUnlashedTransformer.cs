@@ -56,7 +56,7 @@ internal sealed class CountDistinctUnlashedTransformer(CountDistinctFieldChooser
 
         public void Count(MillerValue value)
         {
-            string text = MillerValueText.Of(value);
+            string text = MillerValueString.KeyOf(value);
             if (this.indexByText.TryGetValue(text, out int index))
             {
                 this.entries[index] = (this.entries[index].Value, this.entries[index].Count + 1);

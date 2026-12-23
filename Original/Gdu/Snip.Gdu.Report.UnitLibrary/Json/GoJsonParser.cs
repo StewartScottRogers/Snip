@@ -5,7 +5,8 @@ namespace Snip.Gdu.Report.Json;
 /// <summary>
 /// Reads one JSON document as gdu 6.0.0's json.Decoder does, with its error messages: an object is a dictionary
 /// (the last of duplicate keys wins), an array a list, a number a <see cref="GoJsonNumber"/>, and a string, true,
-/// false or null itself. A lone surrogate escape reads as U+FFFD.
+/// false or null itself. A lone surrogate escape reads as U+FFFD. Arrays and objects may be open inside each other
+/// up to <see cref="DeepestNesting"/> deep, as gdu allows.
 /// </summary>
 public sealed class GoJsonParser
 {
@@ -15,7 +16,11 @@ public sealed class GoJsonParser
     /// <summary>The message for anything but whitespace after the document's value.</summary>
     public const string UnexpectedData = "unexpected data after top level JSON value";
 
-    private const string BeginningOfValue = "looking for beginning of value";
+    /// <summary>How many arrays and objects may be open inside each other.</summary>
+    public const int DeepestNesting = 10000;
+
+    /// <summary>The message for a document with more arrays and objects open inside each other than <see cref="DeepestNesting"/>.</summary>
+    public const string TooDeep = "exceeded max depth";
 
     private const string SimpleEscapeLetters = "\"\\/bfnrt";
 
@@ -45,7 +50,7 @@ public sealed class GoJsonParser
         ArgumentNullException.ThrowIfNull(text);
         GoJsonParser parser = new(text);
         parser.SkipWhitespace();
-        object? value = parser.ParseValue(BeginningOfValue);
+        object? value = parser.ParseValue();
         parser.SkipWhitespace();
         return parser._position < text.Length ? throw new GoJsonException(UnexpectedData) : value;
     }
@@ -74,80 +79,103 @@ public sealed class GoJsonParser
         }
     }
 
-    private object? ParseValue(string context)
+    // The arrays and objects still open are kept on the heap, so a deep document cannot use up the stack.
+    private object? ParseValue()
     {
-        char first = Peek();
-        return first switch
+        Stack<OpenContainer> open = new();
+        object? value;
+        do
         {
-            '{' => ParseObject(),
-            '[' => ParseArray(),
-            '"' => ParseString(),
-            _ => ParseScalar(first, context),
-        };
+            while (TryOpen(open, out value))
+            {
+            }
+        }
+        while (!AddToHolders(open, ref value));
+
+        return value;
     }
 
-    private object? ParseScalar(char first, string context)
+    // Goes into an array or object and to the start of its first value, or else reads a whole value: a scalar, or an array or object that holds nothing.
+    private bool TryOpen(Stack<OpenContainer> open, out object? value)
     {
+        char first = Peek();
+        if (first is not ('[' or '{'))
+        {
+            value = ParseScalar(first);
+            return false;
+        }
+
+        OpenContainer container = StartContainer(isObject: first == '{', open.Count);
+        value = container.Value;
+        if (NextIs(container.End))
+        {
+            return false;
+        }
+
+        ParseKeyIn(container);
+        open.Push(container);
+        return true;
+    }
+
+    private OpenContainer StartContainer(bool isObject, int openAbove)
+    {
+        _ = openAbove < DeepestNesting ? openAbove : throw new GoJsonException(TooDeep);
+        _position++;
+        SkipWhitespace();
+        return new OpenContainer(isObject);
+    }
+
+    // Puts a value in the array or object that holds it. Each one that ends there is itself a value of its holder; when
+    // none is left open, the value is the whole document.
+    private bool AddToHolders(Stack<OpenContainer> open, ref object? value)
+    {
+        while (open.TryPeek(out OpenContainer? holder))
+        {
+            holder.Add(value);
+            SkipWhitespace();
+            char separator = Next();
+            if (separator != holder.End)
+            {
+                ExpectSeparator(separator, holder.AfterValue);
+                ParseKeyIn(holder);
+                return false;
+            }
+
+            value = open.Pop().Value;
+        }
+
+        return true;
+    }
+
+    private object? ParseScalar(char first)
+    {
+        if (first == '"')
+        {
+            return ParseString();
+        }
+
         if (Literals.TryGetValue(first, out (string Word, object? Value) literal))
         {
             return ParseLiteral(literal.Word, literal.Value);
         }
 
-        return first == '-' || IsDigit(first) ? ParseNumber() : throw InvalidCharacter(first, context);
+        return first == '-' || IsDigit(first) ? ParseNumber() : throw InvalidCharacter(first, "looking for beginning of value");
     }
 
-    private List<object?> ParseArray()
+    // An array's values have no key.
+    private void ParseKeyIn(OpenContainer container)
     {
-        _position++;
-        List<object?> array = [];
+        if (!container.IsObject)
+        {
+            return;
+        }
+
+        char quote = Peek();
+        container.Key = quote == '"' ? ParseString() : throw InvalidCharacter(quote, "looking for beginning of object key string");
         SkipWhitespace();
-        if (NextIs(']'))
-        {
-            return array;
-        }
-
-        while (true)
-        {
-            array.Add(ParseValue(BeginningOfValue));
-            SkipWhitespace();
-            char separator = Next();
-            if (separator == ']')
-            {
-                return array;
-            }
-
-            ExpectSeparator(separator, "after array element");
-        }
-    }
-
-    private Dictionary<string, object?> ParseObject()
-    {
-        _position++;
-        Dictionary<string, object?> members = new(StringComparer.Ordinal);
+        char colon = Next();
+        _ = colon == ':' ? colon : throw InvalidCharacter(colon, "after object key");
         SkipWhitespace();
-        if (NextIs('}'))
-        {
-            return members;
-        }
-
-        while (true)
-        {
-            char quote = Peek();
-            string key = quote == '"' ? ParseString() : throw InvalidCharacter(quote, "looking for beginning of object key string");
-            SkipWhitespace();
-            char colon = Next();
-            _ = colon == ':' ? colon : throw InvalidCharacter(colon, "after object key");
-            SkipWhitespace();
-            members[key] = ParseValue(BeginningOfValue);
-            SkipWhitespace();
-            char separator = Next();
-            if (separator == '}')
-            {
-                return members;
-            }
-
-            ExpectSeparator(separator, "after object key:value pair");
-        }
     }
 
     private void ExpectSeparator(char separator, string context)
@@ -294,4 +322,31 @@ public sealed class GoJsonParser
 
     private GoJsonException InvalidUnicodeEscape(int start) =>
         new($"invalid escape sequence `{_text[start..Math.Min(start + 6, _text.Length)]}` in string");
+
+    /// <summary>An array or object whose end is not read yet.</summary>
+    private sealed class OpenContainer(bool isObject)
+    {
+        public bool IsObject => isObject;
+
+        /// <summary>Gets the dictionary or list read so far.</summary>
+        public object Value { get; } = isObject ? new Dictionary<string, object?>(StringComparer.Ordinal) : new List<object?>();
+
+        public char End => isObject ? '}' : ']';
+
+        public string AfterValue => isObject ? "after object key:value pair" : "after array element";
+
+        /// <summary>Gets or sets the key of the object's next value.</summary>
+        public string Key { get; set; } = string.Empty;
+
+        public void Add(object? value)
+        {
+            if (Value is List<object?> array)
+            {
+                array.Add(value);
+                return;
+            }
+
+            ((Dictionary<string, object?>)Value)[Key] = value;
+        }
+    }
 }

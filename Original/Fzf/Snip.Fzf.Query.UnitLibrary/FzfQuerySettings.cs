@@ -21,7 +21,7 @@ public sealed record FzfQuerySettings
     /// <summary>Gets a value indicating whether Latin letters are folded to their base letters; <see langword="false"/> under <c>--literal</c>.</summary>
     public bool Normalize { get; init; } = true;
 
-    /// <summary>Gets a value indicating whether the algorithms scan forward; <see langword="false"/> under <c>--tac</c> or <c>--tiebreak=end</c>.</summary>
+    /// <summary>Gets a value indicating whether the algorithms scan forward; <see langword="false"/> when <c>end</c> or <c>pathname</c> is the first of the <c>begin</c>, <c>end</c> and <c>pathname</c> tiebreaks.</summary>
     public bool Forward { get; init; } = true;
 
     /// <summary>Gets a value indicating whether a match reports the matched runes' positions.</summary>
@@ -37,7 +37,7 @@ public sealed record FzfQuerySettings
     public FzfFieldDelimiter Delimiter { get; init; } = FzfFieldDelimiter.Awk;
 
     /// <summary>
-    /// The settings fzf's options give. The match direction follows the first <c>begin</c> or <c>end</c> tiebreak, as in
+    /// The settings fzf's options give. The match direction follows the first <c>begin</c>, <c>end</c> or <c>pathname</c> tiebreak, as in
     /// fzf; positions are always computed, since ranking uses the backtraced match start (ADR-0049).
     /// </summary>
     /// <param name="options">The parsed options.</param>
@@ -52,7 +52,7 @@ public sealed record FzfQuerySettings
             Extended = options.Extended,
             CaseMode = options.CaseMode,
             Normalize = !options.Literal,
-            Forward = options.Tiebreak.FirstOrDefault(tiebreak => tiebreak is FzfTiebreak.Begin or FzfTiebreak.End) != FzfTiebreak.End,
+            Forward = options.Tiebreak.FirstOrDefault(tiebreak => tiebreak is FzfTiebreak.Begin or FzfTiebreak.End or FzfTiebreak.Pathname) is not (FzfTiebreak.End or FzfTiebreak.Pathname),
             WithPositions = true,
             Scheme = ScoringScheme.FromName(options.Scheme.ToString().ToLowerInvariant())!,
             Nth = options.Nth,

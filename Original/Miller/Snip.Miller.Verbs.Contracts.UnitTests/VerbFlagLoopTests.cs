@@ -47,6 +47,14 @@ public sealed class VerbFlagLoopTests
         Assert.AreEqual((VerbParseOutcome.Failed, string.Empty, expected, 1), (stop!.Outcome, stop.StandardOutput, stop.StandardError, stop.ExitCode));
     }
 
+    [TestMethod]
+    public void Run_UnknownFlagWithItsOwnText_WritesOnlyThatText()
+    {
+        VerbParseResult? stop = VerbFlagLoop.Run(new("sample", ["sample", "-q"], 0), [], Flags, Usage, notRecognizedText: "own text");
+
+        Assert.AreEqual((VerbParseOutcome.Failed, "own text\n", 1), (stop!.Outcome, stop.StandardError, stop.ExitCode));
+    }
+
     private static VerbParseResult? Add(List<string> settings, string flag)
     {
         settings.Add(flag);

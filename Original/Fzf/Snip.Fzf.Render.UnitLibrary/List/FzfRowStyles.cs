@@ -1,6 +1,7 @@
 using Snip.Fzf.Options.Typed.Theme;
 using Snip.Fzf.Render.Theme;
 using Snip.Fzf.Terminal.Model;
+using static Snip.Fzf.Render.List.FzfStrippedStyles;
 using static Snip.Fzf.Render.List.FzfStyleMerge;
 
 namespace Snip.Fzf.Render.List;
@@ -26,17 +27,23 @@ internal static class FzfRowStyles
     public static FzfRowPalette PaletteOf(FzfListRow row)
     {
         FzfStyles styles = row.Styles;
-        (CellStyle text, CellStyle match, FzfTextAttributes overlay) = row.IsCurrent ? Current(row) : Other(row);
+        (CellStyle text, CellStyle match, FzfTextAttributes overlay, bool stripsText, bool stripsMatch) = row.IsCurrent ? Current(row) : Other(row);
         FzfTextAttributes nth = styles.Nth.Attributes;
         CellAttributes nthAttributes = Merge(Merge(styles.ListText.Attributes, nth), overlay);
+        bool stripsNth = MergeStrip(MergeStrip(styles.Stripping.ListText, nth), overlay);
         if (row.View.NthCoversWholeLine && nth.HasFlag(FzfTextAttributes.Regular))
         {
             text = text with { Attributes = nthAttributes };
+            stripsText = stripsNth;
         }
 
         bool stylesNth = !row.View.NthCoversWholeLine && nth != FzfTextAttributes.None;
         FzfTextAttributes nthOverColours = Merge(nth & ~FzfTextAttributes.Regular, overlay);
-        return new FzfRowPalette(text, match, text with { Attributes = nthAttributes }, nthOverColours, stylesNth, row.Settings.Colored);
+        CellStyle nthBase = text with { Attributes = nthAttributes };
+        return new FzfRowPalette(text, match, nthBase, nthOverColours, stylesNth, row.Settings.Colored)
+        {
+            Stripped = new FzfStrippedStyles(When(stripsText, text), When(stripsNth, nthBase), When(stripsMatch, match)),
+        };
     }
 
     /// <summary>What fills the rest of the line under <c>--highlight-line</c>, or <see langword="null"/> when it is left plain.</summary>
@@ -52,27 +59,43 @@ internal static class FzfRowStyles
         return row.IsCurrent ? styles.CurrentText : alternate ? WithBackground(styles.SelectedText, styles.AltBackground) : styles.SelectedText;
     }
 
-    private static (CellStyle Text, CellStyle Match, FzfTextAttributes Overlay) Current(FzfListRow row)
+    private static LineLook Current(FzfListRow row)
     {
         FzfStyles styles = row.Styles;
+        FzfColourStripping stripping = styles.Stripping;
         if (!row.Item.IsSelected)
         {
-            return (styles.CurrentText, styles.CurrentMatch, styles.NthCurrent.Attributes);
+            return new LineLook(styles.CurrentText, styles.CurrentMatch, styles.NthCurrent.Attributes, stripping.CurrentText, stripping.CurrentMatch);
         }
 
         CellAttributes attributes = Merge(Merge(styles.ListText.Attributes, styles.NthSelected.Attributes), styles.NthCurrent.Attributes);
+        bool stripsText = MergeStrip(MergeStrip(stripping.ListText, styles.NthSelected.Attributes), styles.NthCurrent.Attributes);
         FzfTextAttributes overlay = Merge(styles.NthSelected.Attributes, styles.NthCurrent.Attributes);
-        return (styles.CurrentText with { Attributes = attributes }, styles.CurrentMatch, overlay);
+        return new LineLook(styles.CurrentText with { Attributes = attributes }, styles.CurrentMatch, overlay, stripsText, stripping.CurrentMatch);
     }
 
-    private static (CellStyle Text, CellStyle Match, FzfTextAttributes Overlay) Other(FzfListRow row)
+    private static LineLook Other(FzfListRow row)
     {
         FzfStyles styles = row.Styles;
-        (CellStyle text, CellStyle match, FzfTextAttributes overlay) = row.Item.IsSelected
-            ? (styles.SelectedText, styles.SelectedMatch, styles.NthSelected.Attributes)
-            : (styles.ListText, styles.Match, FzfTextAttributes.None);
-        return IsAlternate(row)
-            ? (WithBackground(text, styles.AltBackground), WithBackground(match, styles.AltBackground), overlay)
-            : (text, match, overlay);
+        FzfColourStripping stripping = styles.Stripping;
+        LineLook look = row.Item.IsSelected
+            ? new LineLook(styles.SelectedText, styles.SelectedMatch, styles.NthSelected.Attributes, stripping.SelectedText, stripping.SelectedMatch)
+            : new LineLook(styles.ListText, styles.Match, FzfTextAttributes.None, stripping.ListText, stripping.Match);
+        if (!IsAlternate(row))
+        {
+            return look;
+        }
+
+        FzfColorAttribute alternate = styles.AltBackground;
+        return look with
+        {
+            Text = WithBackground(look.Text, alternate),
+            Match = WithBackground(look.Match, alternate),
+            StripsText = MergeStrip(look.StripsText, alternate.Attributes),
+            StripsMatch = MergeStrip(look.StripsMatch, alternate.Attributes),
+        };
     }
+
+    /// <summary>The styles <c>printItem</c> passes on for a line, the attributes over its <c>--nth</c> fields, and whether its text and its match strip <c>--ansi</c> colours.</summary>
+    private readonly record struct LineLook(CellStyle Text, CellStyle Match, FzfTextAttributes Overlay, bool StripsText, bool StripsMatch);
 }

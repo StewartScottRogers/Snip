@@ -22,10 +22,10 @@ internal static class ShapeFunctions
         [.. elements.Select(element => element.DeepCopy()).OrderBy(element => element, MillerCollation.Comparer)];
 
     /// <summary>Picks the shortest or longest text length in code points, or empty for no elements.</summary>
-    private static MillerValue Length(IReadOnlyList<MillerValue> elements, Func<IEnumerable<int>, int> pick) =>
+    private static MillerValue Length(IReadOnlyList<MillerValue> elements, Func<IEnumerable<long>, long> pick) =>
         elements.Count == 0
             ? MillerValue.Empty
-            : MillerValue.FromInt(pick(elements.Select(element => MillerElementText.Of(element).EnumerateRunes().Count())));
+            : MillerValue.FromInt(pick(elements.Select(MillerValueString.CodePointLengthOf)));
 
     /// <summary>Go's <c>BIF_sparkline</c>: one of eight block characters per number, scaled from the lowest to the highest.</summary>
     private static MillerValue Sparkline(IReadOnlyList<MillerValue> elements)
@@ -44,9 +44,22 @@ internal static class ShapeFunctions
             return MillerValue.Empty;
         }
 
-        double low = numbers.Min();
-        double high = numbers.Max();
+        (double low, double high) = RangeOf(numbers);
         return MillerValue.FromString(string.Concat(numbers.Select(number => SparklineTicks[TickIndex(number, low, high)])));
+    }
+
+    /// <summary>Gives the lowest and highest number, compared as Go does: a NaN after the first number leaves them alone, where <c>Enumerable.Min</c> would give it.</summary>
+    private static (double Low, double High) RangeOf(double[] numbers)
+    {
+        double low = numbers[0];
+        double high = numbers[0];
+        foreach (double number in numbers)
+        {
+            low = number < low ? number : low;
+            high = number > high ? number : high;
+        }
+
+        return (low, high);
     }
 
     private static int TickIndex(double number, double low, double high)

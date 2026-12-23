@@ -10,7 +10,7 @@ internal static class StatsCalls
         Registry.Resolve(name, arguments.Length).Implementation!(new MillerFunctionCall(name, arguments, MillerFunctionContextTests.CreateContext()));
 
     /// <summary>Calls <paramref name="name"/> and gives the text <c>print</c> writes for its answer.</summary>
-    public static string Print(string name, params MillerValue[] arguments) => MillerElementText.Of(Call(name, arguments));
+    public static string Print(string name, params MillerValue[] arguments) => MillerValueString.Of(Call(name, arguments));
 
     /// <summary>A number literal (or empty for <c>""</c>), keeping its text as the DSL does.</summary>
     public static MillerValue Number(string text) => MillerValue.InferFromText(text);

@@ -60,7 +60,11 @@ internal sealed class DslUserFunction(string name, IReadOnlyList<DslParameter> p
     /// <param name="values">The arguments' values, one per parameter.</param>
     /// <returns>The returned value.</returns>
     /// <exception cref="MillerDslException">A value or the returned value has the wrong type.</exception>
-    public MillerValue CallWithValues(DslState state, IReadOnlyList<MillerValue> values)
+    /// <exception cref="DslNestingTooDeepException">Functions call each other more deeply than snip follows.</exception>
+    public MillerValue CallWithValues(DslState state, IReadOnlyList<MillerValue> values) =>
+        DslCallStack.Run((Function: this, State: state, Values: values), static call => call.Function.CallOnThisStack(call.State, call.Values));
+
+    private MillerValue CallOnThisStack(DslState state, IReadOnlyList<MillerValue> values)
     {
         try
         {

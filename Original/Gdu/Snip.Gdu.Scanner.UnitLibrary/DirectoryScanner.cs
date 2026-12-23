@@ -1,4 +1,5 @@
 using Snip.Gdu.Scanner.Archives;
+using Snip.Gdu.Scanner.ExclusiveUsage;
 
 namespace Snip.Gdu.Scanner;
 
@@ -35,20 +36,30 @@ public sealed class DirectoryScanner
             return new ScanOutcome(null, roots.Error, []);
         }
 
-        HashSet<string> skippedMounts = _options.NoCross ? NestedMountPoints(roots.Entries) : [];
+        HashSet<string> skippedMounts = _options.NoCross ? [.. ScanRoots.MountPointsBelow([.. roots.Entries.Select(root => root.FullPath)], _fileSystem)] : [];
         using SemaphoreSlim gate = new(_options.EffectiveCores(Environment.ProcessorCount));
-        DirectoryScan scan = new(_fileSystem, _filter, _options.Sequential, _options.FollowSymlinks, skippedMounts, gate, cancellationToken);
+        DirectoryScan scan = new(_fileSystem, _filter, _options.Sequential, _options.FollowSymlinks, _options.ShowAnnexedSize, skippedMounts, _options.Log, gate, cancellationToken);
         DiskItem root = roots.Entries.Count == 1
             ? await scan.ScanRootAsync(roots.Entries[0]).ConfigureAwait(false)
             : await ScanUnderVirtualTopAsync(scan, roots.Entries).ConfigureAwait(false);
-        if (_options.BrowseArchives)
-        {
-            int archivesAtOnce = _options.Sequential ? 1 : _options.EffectiveCores(Environment.ProcessorCount);
-            await new ArchiveBrowser(_fileSystem, _options.OpenArchive, archivesAtOnce, new ArchiveLimits()).BrowseAsync(root, cancellationToken).ConfigureAwait(false);
-        }
-
+        await MeasureFilesAsync(root, cancellationToken).ConfigureAwait(false);
         DiskUsageTotals.Compute(root, _filter.FiltersFiles);
         return new ScanOutcome(root, null, scan.Warnings);
+    }
+
+    // What needs the files themselves once they are found: archives first, as one shown by its contents keeps its disk usage.
+    private async Task MeasureFilesAsync(DiskItem root, CancellationToken cancellationToken)
+    {
+        int filesAtOnce = _options.Sequential ? 1 : _options.EffectiveCores(Environment.ProcessorCount);
+        if (_options.BrowseArchives)
+        {
+            await new ArchiveBrowser(_fileSystem, _options.OpenArchive, filesAtOnce, new ArchiveLimits()).BrowseAsync(root, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (_options.SharedUsageMeter is { } meter)
+        {
+            await new TreeUsageSplitting(_fileSystem, meter, filesAtOnce).ApplyAsync(root, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     // gdu scans every root of several as a directory: a file root becomes an unreadable directory of 0 bytes.
@@ -63,7 +74,4 @@ public sealed class DirectoryScanner
 
         return top;
     }
-
-    private HashSet<string> NestedMountPoints(IReadOnlyList<ScanEntry> roots) =>
-        [.. _fileSystem.GetMountPoints().Where(mount => roots.Any(root => ScanRoots.IsNested(mount, root.FullPath, _fileSystem.DirectorySeparator)))];
 }

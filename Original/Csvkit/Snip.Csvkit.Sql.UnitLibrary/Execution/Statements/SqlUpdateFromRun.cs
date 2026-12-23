@@ -34,12 +34,15 @@ internal sealed class SqlUpdateFromRun
         this.table = table;
         this.update = update;
         assignments = SqlRowAssignments.Plan(table, update.Assignments, _ => { });
-        (fromRelation, joins) = new SqlFromCompiler(context.Select, null).Compile(from);
+        (fromRelation, joins) = new SqlFromCompiler(context.Select, null, readsRowIds: true).Compile(from);
         SqlReferenceCheck references = new(context.Select.Environment.Functions);
         CheckJoins(references);
-        SqlSource target = new(update.Alias ?? table.Name, table.Schema, true, table.SelectColumns, fromRelation.Width);
+        SqlSource target = new(update.Alias ?? table.Name, table.Schema, true, table.SelectColumns, fromRelation.Width)
+        {
+            RowIdIndex = table.Key.AliasColumn ?? table.Columns.Count,
+        };
         relation = new SqlRelation([.. fromRelation.Sources, target], [.. fromRelation.Visible, .. target.BoundColumns()]);
-        SqlSelectFrame names = FrameOf(0, null, relation.NullRow(), true);
+        SqlSelectFrame names = FrameOf(relation.NullRow(), true);
         assignments.CheckNames(references, names);
         references.Check(update.Where, names, false);
         RequireTargetNotIn(from);
@@ -56,7 +59,7 @@ internal sealed class SqlUpdateFromRun
         {
             SqlValue[] row = table.FindRow(rowId)!;
             SqlSelectFrame? last = fromRows
-                .Select(fromRow => FrameOf(rowId, row, [.. fromRow, .. row], false))
+                .Select(fromRow => FrameOf([.. fromRow, .. row, SqlValue.FromInteger(rowId)], false))
                 .LastOrDefault(frame => update.Where is null || evaluator.IsTrue(update.Where, frame) == true);
             if (last is not null)
             {
@@ -79,12 +82,8 @@ internal sealed class SqlUpdateFromRun
         }
     }
 
-    // The rowid, which the relation has no column for, resolves in the outer scope.
-    private SqlSelectFrame FrameOf(long rowId, SqlValue[]? row, SqlValue[] joined, bool resolvesOnly)
-    {
-        SqlTableRowScope rowIdScope = new(context, table, update.Alias, rowId, row);
-        return new SqlSelectFrame(new SqlFrameContext(context.Select, relation, rowIdScope) { ResolvesOnly = resolvesOnly }, joined);
-    }
+    private SqlSelectFrame FrameOf(SqlValue[] joined, bool resolvesOnly) =>
+        new(new SqlFrameContext(context.Select, relation, null) { ResolvesOnly = resolvesOnly }, joined);
 
     private void RequireTargetNotIn(SqlTableSource from)
     {

@@ -31,4 +31,38 @@ public sealed class FzfListItemTests
         Assert.IsEmpty(item.NthRanges);
         Assert.IsFalse(item.IsSelected);
     }
+
+    [TestMethod]
+    public void FromAnsi_ErasedLines_FillsAfterEachLineFeedAndAtTheEnd()
+    {
+        FzfListItem item = FzfListItem.FromAnsi("\e[44ma\e[K\nb\e[0m\e[41m日\e[K");
+
+        Assert.AreEqual("a\nb日", item.Text);
+        CollectionAssert.AreEquivalent(
+            new Dictionary<int, TerminalColour> { [2] = TerminalColour.FromAnsi(4), [4] = TerminalColour.FromAnsi(1) },
+            item.LineFills.ToDictionary());
+    }
+
+    [TestMethod]
+    [DataRow("a\e[K\n")]
+    [DataRow("\e[44ma\e[1K\n")]
+    [DataRow("\e[44ma\e[2K\n")]
+    [DataRow("\e[44ma\n")]
+    public void FromAnsi_NothingErasedUnderABackground_FillsNoLine(string text) => Assert.IsEmpty(FzfListItem.FromAnsi(text).LineFills);
+
+    [TestMethod]
+    public void FromAnsi_LineFeedInColouredText_IsNotColoured()
+    {
+        FzfListItem item = FzfListItem.FromAnsi("\e[44mab\ncd");
+
+        CollectionAssert.AreEqual(new[] { new FzfRuneRange(0, 2), new FzfRuneRange(3, 5) }, item.Colours.Select(colour => colour.Range).ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("a\e[31", "a31")]
+    [DataRow("a\e]0;title\ab", "ab")]
+    [DataRow("a\e]8;;x\e\\b\e]8;;\e\\", "ab")]
+    [DataRow("a\e(Bb\ec", "ab")]
+    [DataRow("ab\bc", "ac")]
+    public void FromAnsi_OtherSequences_AreTakenOutAsFzfDoes(string text, string expected) => Assert.AreEqual(expected, FzfListItem.FromAnsi(text).Text);
 }

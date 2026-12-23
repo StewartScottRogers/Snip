@@ -1,5 +1,6 @@
 using Snip.Command.Abstractions;
 using Snip.Miller.VerbWiring;
+using Snip.StandardStreams;
 
 namespace Snip.Miller;
 
@@ -9,12 +10,15 @@ namespace Snip.Miller;
 /// </summary>
 public sealed class MillerCommand : ISnipCommand
 {
-    private readonly MillerSystem system;
+    /// <summary>What a shell reports for a program that SIGPIPE ended: 128 and the signal's number.</summary>
+    private const int EndedByClosedPipe = 141;
+
+    private readonly Func<MillerSystem> systemForOneRun;
     private readonly IReadOnlyDictionary<string, IMillerVerb> portedVerbs;
 
-    /// <summary>Creates the command over the process's environment, the real disk, real processes and the system clock.</summary>
+    /// <summary>Creates the command over the real disk, processes and system clock, and for each run a copy of the process's environment variables (ADR-0282).</summary>
     public MillerCommand()
-        : this(MillerSystem.ForThisProcess())
+        : this(MillerSystem.ForOneRun, MillerVerbCatalogue.Ported)
     {
     }
 
@@ -29,8 +33,13 @@ public sealed class MillerCommand : ISnipCommand
     /// <param name="system">The environment, files, processes, time zones and clock Miller reads.</param>
     /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
     internal MillerCommand(MillerSystem system, IReadOnlyDictionary<string, IMillerVerb> portedVerbs)
+        : this(() => system, portedVerbs)
     {
-        this.system = system;
+    }
+
+    private MillerCommand(Func<MillerSystem> systemForOneRun, IReadOnlyDictionary<string, IMillerVerb> portedVerbs)
+    {
+        this.systemForOneRun = systemForOneRun;
         this.portedVerbs = portedVerbs;
     }
 
@@ -53,6 +62,15 @@ public sealed class MillerCommand : ISnipCommand
     public int Run(SnipInvocation invocation)
     {
         ArgumentNullException.ThrowIfNull(invocation);
-        return new MillerRun(this.system, invocation, this.portedVerbs).Run();
+        MillerSystem system = this.systemForOneRun();
+        try
+        {
+            return new MillerRun(system, invocation, this.portedVerbs).Run();
+        }
+        catch (OutputReaderGoneException)
+        {
+            // MillerRun answers for records; this is for help, whose failed writes mlr ignores on Windows.
+            return system.Platform.StartsWith("windows/", StringComparison.Ordinal) ? SnipExitCodes.Success : EndedByClosedPipe;
+        }
     }
 }

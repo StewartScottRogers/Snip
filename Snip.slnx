@@ -267,6 +267,8 @@
     <Project Path="Original/Miller/Snip.Miller.Dsl.Parser.UnitTests/Snip.Miller.Dsl.Parser.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Formats.UnitLibrary/Snip.Miller.Formats.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Formats.UnitTests/Snip.Miller.Formats.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Help.UnitLibrary/Snip.Miller.Help.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Help.UnitTests/Snip.Miller.Help.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Options.UnitLibrary/Snip.Miller.Options.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Options.UnitTests/Snip.Miller.Options.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Records.UnitLibrary/Snip.Miller.Records.UnitLibrary.csproj" />
@@ -293,6 +295,8 @@
     <Project Path="Original/Miller/Snip.Miller.Verbs.Fields.UnitTests/Snip.Miller.Verbs.Fields.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Nesting.UnitLibrary/Snip.Miller.Verbs.Nesting.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Nesting.UnitTests/Snip.Miller.Verbs.Nesting.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Output.UnitLibrary/Snip.Miller.Verbs.Output.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Output.UnitTests/Snip.Miller.Verbs.Output.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Records.UnitLibrary/Snip.Miller.Verbs.Records.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Records.UnitTests/Snip.Miller.Verbs.Records.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Sampling.UnitLibrary/Snip.Miller.Verbs.Sampling.UnitLibrary.csproj" />
@@ -324,6 +328,10 @@
   <Folder Name="/Shared/Globset/">
     <Project Path="Shared/Globset/Snip.Globset.UnitLibrary/Snip.Globset.UnitLibrary.csproj" />
     <Project Path="Shared/Globset/Snip.Globset.UnitTests/Snip.Globset.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/Shared/GoRegex/">
+    <Project Path="Shared/GoRegex/Snip.GoRegex.UnitLibrary/Snip.GoRegex.UnitLibrary.csproj" />
+    <Project Path="Shared/GoRegex/Snip.GoRegex.UnitTests/Snip.GoRegex.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Shared/Ignore/">
     <Project Path="Shared/Ignore/Snip.Ignore.UnitLibrary/Snip.Ignore.UnitLibrary.csproj" />

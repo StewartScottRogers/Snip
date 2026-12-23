@@ -11,7 +11,7 @@ public sealed class ChartsVerbCatalogueTests
         Assert.HasCount(ChartsVerbCatalogue.Verbs.Count, ChartsVerbCatalogue.Verbs.DistinctBy(entry => entry.Name));
         foreach (VerbEntry entry in ChartsVerbCatalogue.Verbs)
         {
-            StringAssert.StartsWith(entry.Usage, $"Usage: mlr {entry.Name} ");
+            Assert.Contains($"Usage: mlr {entry.Name} [options]\n", entry.Usage);
         }
     }
 }

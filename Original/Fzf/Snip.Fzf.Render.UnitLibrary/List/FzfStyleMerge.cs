@@ -30,6 +30,10 @@ internal static class FzfStyleMerge
     public static CellAttributes Merge(CellAttributes under, FzfTextAttributes over) =>
         over.HasFlag(FzfTextAttributes.Regular) ? CellAttributesOf(over) : under | CellAttributesOf(over);
 
+    /// <summary><c>Attr.Merge</c> of the <c>strip</c> bit alone: whether colours are stripped once <paramref name="over"/> is merged in.</summary>
+    public static bool MergeStrip(bool under, FzfTextAttributes over) =>
+        over.HasFlag(FzfTextAttributes.Strip) || (under && !over.HasFlag(FzfTextAttributes.Regular));
+
     /// <summary>The attributes drawn for fzf's attribute set.</summary>
     public static CellAttributes CellAttributesOf(FzfTextAttributes attributes) => ThemeStyleConversion.ToCellAttributes((int)attributes);
 

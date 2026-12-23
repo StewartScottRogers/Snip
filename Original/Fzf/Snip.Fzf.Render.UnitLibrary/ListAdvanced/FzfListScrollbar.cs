@@ -35,7 +35,7 @@ internal static class FzfListScrollbar
         for (int line = 0; line < area.Rows; line++)
         {
             bool isBar = line >= start && line < start + length;
-            FzfRowWriter writer = new(frame, FzfListPainter.FrameRow(area, layout, line), area.Left + area.Columns - 1, 1);
+            FzfRowWriter writer = new(frame, area.FrameRowOf(line, layout), area.Left + area.Columns - 1, 1);
             writer.Write(isBar ? settings.Scrollbar : " ", isBar ? styles.Scrollbar : FzfRowStyles.Plain(styles));
         }
     }

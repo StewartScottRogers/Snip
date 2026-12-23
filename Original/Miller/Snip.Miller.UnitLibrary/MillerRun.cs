@@ -25,20 +25,49 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
     private readonly MillerOutput output = new(invocation.Output, invocation.Error);
 
+    /// <summary>Whether this run may start no program. One way, as in mlr: nothing sets it back to <see langword="false"/>.</summary>
+    private bool commandsAreDisabled = CommandRefusingProcesses.IsAskedForBy(system.Environment.Get("MLR_NO_SHELL"));
+
     /// <summary>Runs.</summary>
     /// <returns>The exit code.</returns>
     public int Run()
     {
         MillerOptionSeams seams = new(system.Environment.Get, system.Files.ReadText, this.ScanVerb);
         MillerCommandLine commandLine = MillerCommandLineParser.Parse(invocation.Arguments, seams);
-        return commandLine.Outcome switch
+        if (this.commandsAreDisabled || commandLine.Options.NoShell)
         {
-            MillerCommandLineOutcome.Run => this.RunChainWhileOutputIsRead(commandLine.Options, commandLine.Verbs),
-            MillerCommandLineOutcome.Terminal => MillerHelp.Terminal(commandLine.TerminalArguments, portedVerbs, system.Platform, invocation.Output, invocation.Error),
-            MillerCommandLineOutcome.Information => MillerHelp.Information(commandLine.Request, invocation.Output, invocation.Error),
+            // Everything below reaches programs only through these processes, so none can start.
+            system = system with { Processes = new CommandRefusingProcesses(system.Processes) };
+        }
+
+        return this.Answer(commandLine);
+    }
+
+    /// <summary>Does what the command line asks for and gives the exit code.</summary>
+    private int Answer(MillerCommandLine commandLine) =>
+        commandLine.Outcome switch
+        {
+            MillerCommandLineOutcome.Run or MillerCommandLineOutcome.Terminal => this.FailOnUnknownTimeZone(commandLine.Options) ?? this.RunChainOrTerminal(commandLine),
+            MillerCommandLineOutcome.Information => MillerHelp.Information(commandLine.Request, portedVerbs, invocation.Output, invocation.Error),
             MillerCommandLineOutcome.VerbExited => commandLine.ExitCode,
             _ => this.Fail(commandLine.ErrorMessage + "\n", commandLine.ExitCode),
         };
+
+    private int RunChainOrTerminal(MillerCommandLine commandLine) =>
+        commandLine.Outcome == MillerCommandLineOutcome.Run
+            ? this.RunChainWhileOutputIsRead(commandLine.Options, commandLine.Verbs)
+            : MillerHelp.Terminal(commandLine.TerminalArguments, portedVerbs, system.Platform, invocation.Output, invocation.Error);
+
+    /// <summary>Puts <c>--tz</c> in the environment, as mlr does, and gives the exit code when <c>TZ</c> then names no time zone.</summary>
+    private int? FailOnUnknownTimeZone(MillerOptions options)
+    {
+        if (options.TimeZone is not null)
+        {
+            system.Environment.Set("TZ", options.TimeZone);
+        }
+
+        string? error = new MillerTimeZoneVariable(system.Environment, system.TimeZones).Error();
+        return error is null ? null : this.Fail(error, 1);
     }
 
     private MillerVerbScan ScanVerb(string verb, IReadOnlyList<string> arguments, int verbIndex)
@@ -51,6 +80,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         }
 
         MillerVerbAnswer answer = millerVerb.Scan(arguments, verbIndex, system.Files.ReadText);
+        this.commandsAreDisabled |= answer.DisablesCommands;
         return answer.Continues ? MillerVerbScan.Consumed(answer.End, millerVerb.IgnoresInput) : MillerVerbScan.Exited(this.Print(answer));
     }
 
@@ -91,7 +121,11 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             system.Files.ReadText,
             MillerDslSeams.Environment(system, options, functions, context, this.output),
             new MillerJoinLeftRecords(options, system.Files, system.Files.ReadText, invocation.Output),
-            invocation.Error);
+            system.Files,
+            invocation.Error)
+        {
+            WarnedUnflattenNames = this.output.WarnedUnflattenNames,
+        };
         List<IRecordTransformer> transformers = [];
         return this.BuildVerbs(segments, seams, transformers) ?? this.Stream(options, transformers, jsonList, new MillerCollectionText(functions, context));
     }
@@ -117,8 +151,9 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
     private int Stream(MillerOptions options, List<IRecordTransformer> transformers, JsonListInput jsonList, MillerCollectionText collectionText)
     {
+        FieldTextStyle fieldText = MillerFormatSettings.FieldText(options, system.IsTerminal(invocation.Output));
         IRecordWriter? writer = null;
-        int? formatFailure = this.CheckFormat(() => writer = RecordWriterCatalogue.Create(options.Writer.OutputFileFormat, MillerFormatSettings.Output(options.Writer, jsonList)));
+        int? formatFailure = this.CheckFormat(() => writer = RecordWriterCatalogue.Create(options.Writer.OutputFileFormat, MillerFormatSettings.Output(options.Writer, jsonList, fieldText)));
         if (formatFailure is int writerExit)
         {
             return writerExit;

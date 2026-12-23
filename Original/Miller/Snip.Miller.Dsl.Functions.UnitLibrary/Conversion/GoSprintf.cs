@@ -18,11 +18,12 @@ internal static class GoSprintf
     /// <param name="format">A format with exactly one <c>%</c>.</param>
     /// <param name="value">The int.</param>
     /// <param name="grouped">Whether <c>%d</c> groups digits in threes (Miller's <c>%_d</c>).</param>
+    /// <param name="typeName">The Go type an error text names: <c>int64</c>, or <c>int</c> for a float Miller has made an int.</param>
     /// <returns>The text.</returns>
-    public static string FormatInteger(string format, long value, bool grouped) =>
-        Format(format, "int64=" + value.ToString(CultureInfo.InvariantCulture), (verb, directive) => IsOneOf(verb, IntegerVerbs)
+    public static string FormatInteger(string format, long value, bool grouped, string typeName = "int64") =>
+        Format(format, typeName + "=" + value.ToString(CultureInfo.InvariantCulture), (verb, directive) => IsOneOf(verb, IntegerVerbs)
             ? GoNumberDirectives.FormatInteger(value, verb[0], directive, grouped)
-            : Bad(verb, "int64", GoNumberDirectives.FormatInteger(value, 'd', directive, grouped: false)));
+            : Bad(verb, typeName, GoNumberDirectives.FormatInteger(value, 'd', directive, grouped: false)));
 
     /// <summary>Formats a float.</summary>
     /// <param name="format">A format with exactly one <c>%</c>.</param>

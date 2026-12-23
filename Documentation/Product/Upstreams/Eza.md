@@ -19,6 +19,20 @@ The repository root has no `NOTICE` file. GitHub's detection also names EUPL-1.2
 The pinned binary embeds the names of its dependencies, and none is a lines-of-code counter, so `--code` and
 `--loc` are eza's own code and under the same rule: measured, never read (ADR-0201, 2026-12-22).
 
+### The crates behind option suggestions and column widths
+
+These are other projects' crates, not eza's code. The versions are those eza v0.23.5's `Cargo.lock` pins and the pinned `eza.exe` names;
+eza's source was not read. Licences confirmed on 2026-12-23 (BL-643) from the licence file and `Cargo.toml` in each package, whose SHA-256
+equals the lock file's checksum.
+
+| Crate | Version | Licence | Read at | Does Snip hold any of it? |
+| --- | --- | --- | --- | --- |
+| `strsim` | 0.11.1 | MIT, "Copyright (c) 2015 Danny Guo", "2016 Titus Wormer", "2018 Akash Kurdekar" | <https://static.crates.io/crates/strsim/strsim-0.11.1.crate> | Not known. `JaroSimilarity` is a copy of `Snip.Fd.Options`' (BL-091), which follows the crate step for step; see `Fd.md`. |
+| `unicode-width` | 0.1.14 and 0.2.2 | MIT OR Apache-2.0, "Copyright (c) 2015 The Rust Project Developers"; Snip takes MIT | <https://static.crates.io/crates/unicode-width/unicode-width-0.1.14.crate>, <https://static.crates.io/crates/unicode-width/unicode-width-0.2.2.crate> | None found: `NameWidth` is a short list of ranges, the crate a packed lookup table. Where the list came from is not known. |
+
+The notices of both are in `THIRD-PARTY-NOTICES.txt`, with that of the Unicode data `NameWidth`'s ranges follow (`Miller.md`, "Unicode's
+width data").
+
 ## How the port is made
 
 **The port never reads eza's source** (Rust), at any tag, nor exa's. The EUPL-1.2 is a copyleft
@@ -29,14 +43,19 @@ licence cannot carry (ADR-0003). `Snip.Eza` is an independent reimplementation w
 - eza's documentation: `eza --help`, the man pages `man/eza.1.md`, `man/eza_colors.5.md` and
   `man/eza_colors-explanation.5.md`, and `README.md`.
 
-Nothing of eza ships in Snip, so Snip ships no eza attribution beyond naming it as the upstream
+No code of eza's ships in Snip, so Snip ships no eza attribution beyond naming it as the upstream
 whose command line `snip list` follows (`Original/Eza/Snip.Eza.UnitLibrary/CLAUDE.md`).
 
+`snip list --help` is Snip's own text (`SnipListHelpText`), and so are the first line of `--version`, the message for `-T` with
+`-aa` and the heading above the directories that could not be read (ADR-0275). So are the messages for strict mode, for a
+variable that holds no whole number (`COLUMNS`, `EZA_GRID_ROWS`, `EZA_ICON_SPACING`) and for `--code` with nothing to count, and the
+advice below a refused `--time-style`; Rust's reason and clap's lines in them are exact. The help text lists the options eza's lists, by the
+same names.
 ## Measurements
 
 Measured on 2026-12-17 with the pinned eza 0.23.5 release (`eza.exe`, Windows x64 gnu, from the
-cache `Get-UpstreamBinaries.ps1` fills; `eza --version` prints `eza - A modern, maintained
-replacement for ls`, `v0.23.5 [+git]`, the repository URL), output to a pipe, from Git Bash with
+cache `Get-UpstreamBinaries.ps1` fills; `eza --version` prints a line about eza,
+`v0.23.5 [+git]` and the repository URL), output to a pipe, from Git Bash with
 `MSYS_NO_PATHCONV=1`. Fixture: `a.txt` (6 bytes), `big.bin` (2000 bytes), `.hidden`,
 `src/main.rs`, `src/sub/lib.rs` (empty).
 
@@ -51,8 +70,7 @@ paths (`.`) on the command line.
 
 ### Options
 
-`eza --help` lists, grouped as it prints them (`-?`/`--help` and `-v`/`--version` exit 0; the
-help text calls `--version` "Print help"):
+eza's options, grouped here by what they do (`-?`/`--help` and `-v`/`--version` exit 0):
 
 | Group | Options |
 |---|---|
@@ -64,7 +82,7 @@ help text calls `--version` "Print help"):
 | Long view | `-h`/`--header`, `-i`/`--inode`, `--loc[=MODE]`, `-o`/`--octal-permissions`, `-H`/`--links`, `-b`/`--binary`, `-B`/`--bytes`, `--total-size`, `-S`/`--blocksize`, `-g`/`--group`, `--smart-group`, `-n`/`--numeric`, `-t`/`--time FIELD`, `-m`/`--modified`, `-u`/`--accessed`, `--changed`, `-U`/`--created`, `--time-style STYLE`, `-O`/`--flags`, `-Z`/`--context`, `--git`, `--git-repos`, `--git-repos-no-status`, `-M`/`--mounts`, `-@`/`--extended`, `--no-permissions`, `--no-filesize`, `--no-user`, `--no-time`, `--no-git` |
 
 The values `--sort` accepts, from its error message: `name, Name, .name, .Name, size, ext, Ext,
-date, age, changed, accessed, created, type, none` (the help text lists a slightly different set).
+date, age, changed, accessed, created, type, none`.
 On Linux it also accepts `inode`, listed between `created` and `type`.
 `--time` accepts `modified, changed, accessed, created` (and `mod`, `acc`, `ch`, `cr`);
 `--time-style` accepts `default, iso, long-iso, full-iso, relative, +<CUSTOM_FORMAT>`.
@@ -112,12 +130,12 @@ inode. Platform-dependent output is pinned per platform.
 | 0 | Success, including an empty listing. |
 | 2 | A command-line error from the argument parser: an unknown option (`error: unexpected argument '--bogus' found`, a `tip:` naming a similar option, the usage line, `For more information, try '--help'.`), an invalid value (`--sort`, `--color`, `--time`, `--time-style`, `--absolute`, `-F` with a non-WHEN value), a non-number for `-L` or `-w` (`invalid digit found in string`), a missing value (`-L`). |
 | 2 | A FILE that does not exist: `"nosuch": The system cannot find the file specified. (os error 2)` on standard error (the OS's message and error number); the other FILEs are still listed. |
-| 3 | Strict mode (`EZA_STRICT` set) rejecting options that do not combine: `eza: Option one-line is useless given option long`. |
+| 3 | Strict mode (`EZA_STRICT` set) rejecting options that do not combine, such as `-1` with `-l`; `-T` with `-aa`; or a `COLUMNS`, `EZA_GRID_ROWS` or `EZA_ICON_SPACING` it reads that is not a whole number. The messages are Snip's own (ADR-0275). |
 
 The man page lists 0 (success), 1 (an I/O error), 3 (a command-line problem) and 13 (permission
 denied); the binary's answers above (2 for a parser error and for a missing FILE) win (ADR-0002).
-Measured quirk: with `EZA_STRICT=1`, `eza -1 -s name -s size a.txt` exits 3 with `eza: Option
-binary is useless without option long`.
+Measured quirk: with `EZA_STRICT=1`, `eza -1 -s name -s size a.txt` exits 3: strict mode refuses
+every command line without `--long`, but for `--code`.
 
 ### Environment variables
 

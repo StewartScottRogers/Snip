@@ -58,6 +58,32 @@ public sealed partial class ThirdPartyNoticesTests
     }
 
     [TestMethod]
+    public void Notices_MlrsYamlModule_HasItsLicenceItsNoticeAndTheApacheLicence()
+    {
+        string entry = Entry("go.yaml.in/yaml/v3 v3.0.6");
+
+        Assert.Contains("\nCopyright (c) 2006-2011 Kirill Simonov\n", entry, "The MIT part of LICENSE is missing.");
+        Assert.Contains("\nCopyright (c) 2011-2019 Canonical Ltd\n", entry, "The Apache part of LICENSE is missing.");
+        Assert.Contains("\nCopyright 2011-2016 Canonical Ltd.\n", entry, "NOTICE is missing.");
+        Assert.Contains("\n   END OF TERMS AND CONDITIONS\n", entry, "The Apache License 2.0 is missing.");
+    }
+
+    [TestMethod]
+    [DataRow("strsim 0.11.1", "Danny Guo")]
+    [DataRow("shell-words 1.1.1", "Tomasz Miąsko")]
+    [DataRow("unicode-width 0.2.2", "The Rust Project Developers")]
+    [DataRow("etcetera 0.11.0", "Permission is hereby granted, free of charge")]
+    [DataRow("gopkg.in/yaml.v3 v3.0.1", "Kirill Simonov")]
+    [DataRow("pflag v1.0.10", "Alex Ogier")]
+    [DataRow("go-shellquote v0.0.0-20180428030007-95032a82bc51", "Kevin Ballard")]
+    [DataRow("strftime v1.2.1 (github.com/lestrrat-go/strftime)", "2016 lestrrat")]
+    [DataRow("uniseg v0.4.7", "Oliver Kuederle")]
+    [DataRow("statmodel v0.0.0-20210519035403-ee97d3e48df1 (github.com/kshedden/statmodel)", "Kerby Shedden")]
+    [DataRow("Unicode Character Database", "Unicode, Inc.")]
+    public void Notices_LibraryAPortFollows_HasAnEntryWithItsLicence(string title, string licenceText) =>
+        Assert.Contains(licenceText, Entry(title));
+
+    [TestMethod]
     [DataRow("Snip.Console.csproj")]
     [DataRow("Snip.Api.csproj")]
     [DataRow("Snip.Mcp.csproj")]
@@ -66,6 +92,17 @@ public sealed partial class ThirdPartyNoticesTests
         string text = ReadText(TestAssembly, project);
 
         Assert.Contains("""<None Include="..\..\..\THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="/" """, text);
+    }
+
+    /// <summary>Gets the text of the entry titled <paramref name="title"/>, up to the next entry.</summary>
+    private static string Entry(string title)
+    {
+        string heading = $"\n{EntryBorder}\n{title}\n{EntryBorder}\n";
+        int start = Notices.IndexOf(heading, StringComparison.Ordinal);
+        Assert.IsGreaterThanOrEqualTo(0, start, $"{title} has no entry.");
+        int textStart = start + heading.Length;
+        int end = Notices.IndexOf($"\n{EntryBorder}\n", textStart, StringComparison.Ordinal);
+        return Notices[textStart..(end < 0 ? Notices.Length : end)];
     }
 
     private static IEnumerable<(string Name, string Version)> DocumentedUpstreams() =>

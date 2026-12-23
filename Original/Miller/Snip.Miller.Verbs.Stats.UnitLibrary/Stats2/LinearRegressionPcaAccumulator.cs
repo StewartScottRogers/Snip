@@ -62,7 +62,11 @@ internal sealed class LinearRegressionPcaAccumulator(string prefix, bool verbose
         }
     }
 
-    private Eigensystem Eigensystem() => BivariateMath.RealSymmetricEigensystem(BivariateMath.CovarianceMatrix(this.sums.Count, this.sums));
+    private Eigensystem Eigensystem()
+    {
+        double[,] q = BivariateMath.CovarianceMatrix(this.sums.Count, this.sums);
+        return SymmetricMatrixEigensolver.Solve(q[0, 0], q[0, 1], q[1, 1]);
+    }
 
     private (double M, double B, double Quality) Solve(Eigensystem system) =>
         BivariateMath.LinearRegressionPca(system, this.sums.SumX / this.sums.Count, this.sums.SumY / this.sums.Count);

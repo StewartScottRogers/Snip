@@ -53,14 +53,42 @@ internal static class FzfRowText
         return (width, -1);
     }
 
+    /// <summary>
+    /// The runes of <paramref name="text"/> from <paramref name="start"/> on that fit in <paramref name="limit"/> columns, or -1
+    /// when all of them do. It reads no further than that, so cutting a long text piece by piece costs time in line with its length.
+    /// </summary>
+    public static int OverflowIndex(string text, int start, int tabstop, int limit)
+    {
+        int width = 0;
+        int runes = 0;
+        while (start < text.Length)
+        {
+            string grapheme = StringInfo.GetNextTextElement(text, start);
+            width += WidthAt(grapheme, width, tabstop);
+            if (width > limit)
+            {
+                return runes;
+            }
+
+            runes += grapheme.EnumerateRunes().Count();
+            start += grapheme.Length;
+        }
+
+        return -1;
+    }
+
     /// <summary><c>displayWidthWithLimit</c>: the columns <paramref name="runes"/> take, counted until they pass <paramref name="limit"/>.</summary>
     public static int WidthWithLimit(IReadOnlyList<Rune> runes, int tabstop, int limit) => Measure(runes, 0, tabstop, limit).Width;
 
     /// <summary><c>overflow</c>: whether <paramref name="runes"/> take more than <paramref name="limit"/> columns.</summary>
     public static bool Overflows(IReadOnlyList<Rune> runes, int tabstop, int limit) => WidthWithLimit(runes, tabstop, limit) > limit;
 
-    /// <summary><c>trimRight</c>: the runes that fit in <paramref name="width"/> columns from the left, of text wider than that.</summary>
-    public static Rune[] TrimRight(Rune[] runes, int tabstop, int width) => runes[..Measure(runes, 0, tabstop, width).OverflowIndex];
+    /// <summary><c>trimRight</c>: the runes that fit in <paramref name="width"/> columns from the left, all of them when the text is no wider.</summary>
+    public static Rune[] TrimRight(Rune[] runes, int tabstop, int width)
+    {
+        int overflow = Measure(runes, 0, tabstop, width).OverflowIndex;
+        return overflow < 0 ? runes : runes[..overflow];
+    }
 
     /// <summary><c>util.Truncate</c>: the whole graphemes of <paramref name="text"/> that fit in <paramref name="limit"/> columns, and their width.</summary>
     public static (Rune[] Runes, int Width) Truncate(string text, int limit)

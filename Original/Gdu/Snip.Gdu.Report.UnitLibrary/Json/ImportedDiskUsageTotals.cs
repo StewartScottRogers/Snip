@@ -10,45 +10,62 @@ namespace Snip.Gdu.Report.Json;
 /// </summary>
 internal static class ImportedDiskUsageTotals
 {
-    public static void Compute(DiskDirectory root) => Compute(root, []);
-
-    private static void Compute(DiskDirectory directory, HashSet<(ulong? Device, ulong? Inode)> countedLinks)
+    // The directories being added up are kept on the heap, so a deep export cannot use up the stack.
+    public static void Compute(DiskDirectory root)
     {
-        if (directory.KeepsTotals)
+        HashSet<(ulong? Device, ulong? Inode)> countedLinks = [];
+        Stack<(DiskDirectory Directory, int Next)> open = new();
+        Open(open, root);
+        while (open.TryPop(out (DiskDirectory Directory, int Next) current))
         {
-            return;
-        }
+            if (current.Next == current.Directory.Children.Count)
+            {
+                AddToHolder(open, current.Directory);
+                continue;
+            }
 
-        long apparentSize = directory.Children.Count == 0 ? DiskDirectory.EmptyDirectoryApparentSize : 0;
-        long diskUsage = directory.OwnDiskUsage;
-        long itemCount = 1;
-        foreach (DiskItem child in directory.Children)
-        {
-            long share = TotalChild(directory, child, countedLinks) ? 1 : 0;
-            apparentSize += share * child.ApparentSize;
-            diskUsage += share * child.DiskUsage;
-            itemCount += child.ItemCount;
-            directory.ModificationTime = Later(directory.ModificationTime, child.ModificationTime);
-        }
+            open.Push((current.Directory, current.Next + 1));
+            if (current.Directory.Children[current.Next] is DiskDirectory child)
+            {
+                Open(open, child);
+                continue;
+            }
 
-        directory.ApparentSize = apparentSize;
-        directory.DiskUsage = diskUsage;
-        directory.ItemCount = itemCount;
+            AddFile(current.Directory, (DiskFile)current.Directory.Children[current.Next], countedLinks);
+        }
     }
 
-    private static DateTimeOffset Later(DateTimeOffset first, DateTimeOffset second) => second > first ? second : first;
-
-    private static bool TotalChild(DiskDirectory directory, DiskItem child, HashSet<(ulong? Device, ulong? Inode)> countedLinks)
+    // A directory that keeps its totals has no entries, so it is added to its holder as it is.
+    private static void Open(Stack<(DiskDirectory Directory, int Next)> open, DiskDirectory directory)
     {
-        if (child is DiskFile file)
+        if (!directory.KeepsTotals)
         {
-            return file.Inode is null || countedLinks.Add((file.Device, file.Inode));
+            directory.ApparentSize = directory.Children.Count == 0 ? DiskDirectory.EmptyDirectoryApparentSize : 0;
+            directory.DiskUsage = directory.OwnDiskUsage;
+            directory.ItemCount = 1;
         }
 
-        DiskDirectory childDirectory = (DiskDirectory)child;
-        Compute(childDirectory, countedLinks);
-        MarkErrorBelow(directory, childDirectory);
-        return true;
+        open.Push((directory, 0));
+    }
+
+    private static void AddToHolder(Stack<(DiskDirectory Directory, int Next)> open, DiskDirectory directory)
+    {
+        if (open.TryPeek(out (DiskDirectory Directory, int Next) holder))
+        {
+            Add(holder.Directory, directory, countsSize: true);
+            MarkErrorBelow(holder.Directory, directory);
+        }
+    }
+
+    private static void AddFile(DiskDirectory directory, DiskFile file, HashSet<(ulong? Device, ulong? Inode)> countedLinks) =>
+        Add(directory, file, file.Inode is null || countedLinks.Add((file.Device, file.Inode)));
+
+    private static void Add(DiskDirectory directory, DiskItem child, bool countsSize)
+    {
+        directory.ApparentSize += countsSize ? child.ApparentSize : 0;
+        directory.DiskUsage += countsSize ? child.DiskUsage : 0;
+        directory.ItemCount += child.ItemCount;
+        directory.ModificationTime = child.ModificationTime > directory.ModificationTime ? child.ModificationTime : directory.ModificationTime;
     }
 
     private static void MarkErrorBelow(DiskDirectory directory, DiskDirectory child)

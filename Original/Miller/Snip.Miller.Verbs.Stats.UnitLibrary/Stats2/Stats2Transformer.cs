@@ -51,7 +51,7 @@ internal sealed class Stats2Transformer(Stats2Settings settings) : IRecordTransf
     {
         if (!value.IsNumeric)
         {
-            throw new VerbRuntimeException($"mlr: couldn't parse \"{MillerValueText.Of(value)}\" as number.", 1);
+            throw new VerbRuntimeException($"mlr: couldn't parse \"{MillerValueString.Of(value)}\" as number.", 1);
         }
 
         return MillerArithmetic.ToDouble(value);

@@ -14,6 +14,19 @@ The repository root has no `NOTICE` file at that tag. GitHub's detection also na
 Snip takes gdu under the MIT licence, the same licence as Snip's own code. The attribution this
 requires is in `Original/Gdu/Snip.Gdu.UnitLibrary/CLAUDE.md`.
 
+### The modules behind the command line and the config file
+
+Versions from `go.mod` at tag v6.0.0, the same as the pinned `gdu.exe` names. Licences confirmed on 2026-12-23 (BL-643) from the licence
+files in the module files the Go proxy serves. The notices of both are in `THIRD-PARTY-NOTICES.txt`.
+
+| Module | Version | Licence and copyright line | Read at | Does Snip hold any of it? |
+| --- | --- | --- | --- | --- |
+| `github.com/spf13/pflag` | v1.0.10 | BSD-3-Clause, "Copyright (c) 2012 Alex Ogier", "Copyright (c) 2012 The Go Authors" | <https://proxy.golang.org/github.com/spf13/pflag/@v/v1.0.10.zip> | Yes, by comparison: `GduFlagParser` takes the steps of `parseLongArg` and `parseSingleShortArg` and holds pflag's error texts. |
+| `gopkg.in/yaml.v3` | v3.0.1 | MIT for the files from libyaml, "Copyright (c) 2006-2011 Kirill Simonov"; Apache-2.0 for the rest, "Copyright (c) 2011-2019 Canonical Ltd", with a `NOTICE` | <https://proxy.golang.org/gopkg.in/yaml.v3/@v/v3.0.1.zip> | Yes, by comparison: `GduYamlFloat` quotes `resolve.go`'s number pattern, `GduYamlTimestamp` its date layouts, and the errors are its texts. `GduYamlScalarText` applies the quoting rules of `encode.go` and `emitterc.go`. The reader itself is hand-built (ADR-0123). |
+
+`snip disk`'s screen measures characters with `TerminalCellWidth` in `Shared/TerminalDevices`, whose ranges follow Unicode's data:
+`Miller.md`, "Unicode's width data", records its licence.
+
 ## How the port is made
 
 **The port may read gdu's source** (Go) and translate it to C#. ADR-0003 asks for the licence to be
@@ -106,6 +119,23 @@ reads it back and prints the listing as if it were scanned. Measured `-np -o - t
 rest). The attributes are `name,asize,dsize,shsize,items,mtime,notreg,ino,dev`. `-np -f out.json`
 printed `        1 B x.yaml`, exit 0.
 
+`-f` reads at most 10,000 arrays and objects open inside each other, so 9,997 directories inside each other below the top one; the next is an
+error, whatever follows it (measured on 2026-12-23). A total too large for an int64 wraps around without an error.
+
+The options that shorten a listing cut the export (measured on 2026-12-23, `-np -o -`; ADR-0249):
+
+| Command line | What is written |
+|---|---|
+| `-s t` | The root line alone, with the totals of the whole tree: `items` 9 |
+| `-t 2 t` | The two files of the largest apparent size under `t`, `a` and `b`, a directory placed where its first file is; totals count only what is written: `t` has 6000 bytes and `items` 5 |
+| `-t 3` of a directory with no file below it | The root line alone, 512 bytes, `items` 1 |
+| `--depth 1 t` | `t` and its entries, each level largest disk usage first, with the totals of the whole tree; a directory whose entries are cut ends as an empty one does |
+| `-s -t 1 --depth 1 t` | As `-s`; `-t` in turn wins over `--depth` (in a listing `-t` wins over `--depth`, and that over `-s`) |
+| `-t -1 t`, `--depth -1 t` | The whole tree |
+
+`-a` and `--reverse-sort` change none of them. A cut export never has a directory's own `dsize`
+(`export.go`; not measured, as Windows gives a directory none).
+
 ### Options
 
 Every flag in `gdu --help` (cobra/pflag syntax: `--flag value`, `--flag=value`, bundled short
@@ -121,7 +151,7 @@ flags `-npa`, list flags split on commas):
 | `--depth` | int | Listing to that depth (0 ignores it) |
 | `--enable-profiling` | | pprof on localhost:6060 (refused by design, exit 2: snip never touches the network, ADR-0188) |
 | `-E`, `--exclude-type` | list | Exclude files by extension |
-| `--exclusive-size` | | Linux and macOS only |
+| `--exclusive-size` | | Disk usage counts only the bytes shared with no other file, `shsize` in an export the rest: Linux (FIEMAP) and macOS only, ignored on Windows (ADR-0264) |
 | `-L`, `--follow-symlinks` | | Size of the file a symlink points to |
 | `-h`, `--help` | | Help text, exit 0 |
 | `-i`, `--ignore-dirs` | list | Paths to ignore (default `/proc,/dev,/sys,/run`) |
@@ -130,7 +160,7 @@ flags `-npa`, list flags split on commas):
 | `-G`, `--ignore-from-gitignore` | path | `.gitignore`-style patterns, from a file |
 | `-f`, `--input-file` | path | Import analysis from JSON |
 | `--interactive` | | Force the terminal UI |
-| `-l`, `--log-file` | path | Log file (default `/dev/null`) |
+| `-l`, `--log-file` | path | Log file (default `/dev/null`; `-` is standard output), emptied first |
 | `--max-age`, `--min-age` | duration | mtime filters (`7d`, `2h30m`, `1y2mo`, `1w`) |
 | `-m`, `--max-cores` | int | Cores to use, at most 32 |
 | `--min-size` | int | Ignore smaller files and directories without matches |
@@ -150,7 +180,7 @@ flags `-npa`, list flags split on commas):
 | `--self-update` | | Update from GitHub (refused by design, exit 2: snip never touches the network, ADR-0188) |
 | `--sequential` | | Sequential scan |
 | `--shell` | string | Interactive only |
-| `-A`, `--show-annexed-size` | | git-annex apparent size |
+| `-A`, `--show-annexed-size` | | With `-L`, a broken link to a git-annex file counts the size in its key; nothing without `-L` (measured, ADR-0264) |
 | `-a`, `--show-apparent-size` | | Apparent size |
 | `-d`, `--show-disks` | | Mounted disks as a table: Device, Size, Used, Free, Used%, Mount point (ADR-0235); on Windows prints `Error: loading mount points: Only Linux platform is supported for listing devices` |
 | `-k`, `--show-in-kib` | | Sizes in KiB (or kB with `--si`) |
@@ -166,7 +196,7 @@ flags `-npa`, list flags split on commas):
 | `-T`, `--type` | list | Include files by extension |
 | `-v`, `--version` | | Version, exit 0 |
 | `--web`, `--web-listen`, `--web-open` | | Web UI (refused by design, exit 2: snip never touches the network, ADR-0188) |
-| `--write-config` | | Write the configuration to the config file |
+| `--write-config` | | Write the configuration to the config file (the last `--config-file` given, else the default one), then run |
 
 Subcommands: `gdu help` (the help text, exit 0) and `gdu completion bash|zsh|fish|powershell`
 (cobra's completion scripts, exit 0).
@@ -185,6 +215,7 @@ gdu exits 0 on success and 1 on every error, which it prints on stderr as one li
 | `-np --max-age bad t` | `Error: invalid time filter: invalid --max-age value: invalid duration format "bad". Use combinations like 7d, 2h30m, 1y2mo` | 1 |
 | `-np --since bad t` | `Error: invalid time filter: invalid --since value: invalid time value "bad". Use RFC3339 timestamp or YYYY-MM-DD` | 1 |
 | `-np -f nosuch.json` | `Error: opening input file: open nosuch.json: <OS error text>` | 1 |
+| `-np -f deep.json`, with 9,998 directories inside each other below the top one | `Error: reading analysis: exceeded max depth` | 1 |
 | `-np -X nosuch t` | `Error: open nosuch: <OS error text>` | 1 |
 | `-np --interactive t` | `Error: --interactive and --non-interactive cannot be used at once` | 1 |
 | `-np -r t` | `Error: --read-from-storage requires --db` | 1 |
@@ -200,6 +231,10 @@ gdu exits 0 on success and 1 on every error, which it prints on stderr as one li
 | `--db` naming a database with a table `foo` | `Error: refusing to use other.sqlite as the database: it holds the table "foo", which gdu does not create` | 1 |
 | `--db` naming a truncated database | `Error: refusing to use tr.sqlite as the database: database disk image is malformed (11)` | 1 |
 | `-np --db t/c/x.yaml/z.sqlite t` | `Error: creating sqlite analyzer: failed to create parent directory for SQLite database: mkdir t\c\x.yaml: The system cannot find the path specified.` (OS error text) | 1 |
+| `-np -l t t` | `Error: opening log file: open t: is a directory` | 1 |
+| `-np -l no/x t` | `Error: opening log file: open no/x: The system cannot find the path specified.` (OS error text) | 1 |
+| `-np --write-config --config-file t t` | `Error: error writing config file t: open t: is a directory` | 1 |
+| `-np --write-config t` without a home directory | `Error: error writing config file : open : The system cannot find the file specified.` (OS error text) | 1 |
 
 A missing `--config-file` is not an error: gdu prints
 `gdu: ignoring the config file: nosuch.yaml: open nosuch.yaml: <OS error text>` on stderr and
@@ -214,8 +249,17 @@ gdu reads no `GDU_*` variable for its own options. It reads:
   `/etc/gdu.yaml` on Unix. Keys are the long option names (measured: `no-prefix: true` in
   `USERPROFILE\.gdu.yaml` turned on `--no-prefix`; `HOME` on Windows had no effect).
   `configuration.md` lists every key, including the interactive UI's colours and sorting.
-- `NO_COLOR`: no change measured, output to a pipe is never coloured.
+
+  `--write-config` (measured, ADR-0279) saves the settings that differ from the defaults and the system file, and every key
+  the user's file holds; `{}` when there is none. Comments and unknown settings are lost.
+- `NO_COLOR` and `TERM`, for output to a terminal (measured, ADR-0294): `NO_COLOR` set to anything but nothing, or `TERM=dumb`,
+  takes the colours away and keeps the terminal's wide columns; `-c` prints the plain form. Output to a pipe is never coloured.
 - `GDU_TRASH_PATH` is set by gdu for the trash command it runs (interactive only).
+
+`--log-file` holds Go `slog` text lines, `time=2026-12-23T05:00:00.249-07:00 level=INFO msg=...`: `max cores` (with `-m`),
+`runtime flags`, `ignoring mount points` (with `-x`), `settings`, `analyzing` or `reading stored analysis`, then `directory
+ignored`, `file ignored by type`, `file excluded by type filter` and `reading` with an error, as the scan meets them. Config
+file problems come first.
 
 Differential tests must point `--config-file` (or the home variable) at an empty file, so the
 developer's own `.gdu.yaml` does not leak in, and must avoid absolute paths and OS error text, or

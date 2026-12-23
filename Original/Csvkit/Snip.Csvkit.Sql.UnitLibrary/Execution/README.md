@@ -56,6 +56,12 @@ observed.
   each side's own. Comparison is `left = right` with each side's affinity.
 - Qualified names: `x.c` reaches every source named `x` (alias, else table name; ASCII case ignored);
   `schema.x.c` only a table (by alias or name) in that schema. Two matches are `ambiguous column name: x.c` as written.
+- `rowid`, `oid` and `_rowid_` (`SqlRelation.Find`) read a table's or `sqlite_schema`'s rowid only when no source the reference may
+  name has a column so named; two tables' rowids are `ambiguous column name: rowid`. The result column is named by the
+  INTEGER PRIMARY KEY, else `rowid`, however it is written. `*`, USING and NATURAL never see it; a subquery, view or common
+  table expression has none, so there the name goes on to the outer statement. An INTEGER PRIMARY KEY is read in its place;
+  else the scan puts the rowid after the table's last value, only when `SqlRowIdNames.AreWrittenIn` finds one of the names in
+  the core, so any other SELECT carries nothing more.
 - `*` expands with SQLite's qualification check: two sources of one kind sharing a name and a column are
   `ambiguous column name: main.x.b` (`*.x.a` for subqueries); a table and a subquery are of different kinds.
 - Result names: alias; else a bare column's declared name; else the expression as written. Inside a FROM subquery: alias;
@@ -108,7 +114,7 @@ from the pinned shell, tests say so:
   the other has none, the left's when both are numeric, else none).
 - ORDER BY on a compound: ordinal, else the first SELECT from the left with a result column whose alias or expression the
   term is (a column by name; a qualified term only where its table is a source), else `Nth ORDER BY term does not match
-  any column in the result set`. LIMIT and OFFSET apply to the whole.
+  any column in the result set`. A rowid's name matches any name of the same rowid. LIMIT and OFFSET apply to the whole.
 - `SqlCommonTableBinder` serves a WITH clause's tables (`SqlCommonTables`) ahead of the statement's: each runs when first
   read, then is kept; one never read raises nothing; any may read the others; reading itself is `circular reference:
   name`; a column list of another width is `table name has N values for M columns`; names are made unique as a
@@ -185,9 +191,8 @@ the catalogue's and its views (`SqlTablesAndViews`).
 
 - Refused with `... are not supported yet`: WITHOUT ROWID and STRICT tables, generated columns.
 - UPDATE FROM: SQLite leaves open which of several joined rows it takes; where it makes an automatic index the shell takes
-  the last in that index's order, not in scan order. A bare `rowid` is the target's even beside a FROM table (SQLite:
-  `ambiguous column name: rowid`), and a FROM table's rowid is not found (BL-446). An aggregate in SET is `misuse of
-  aggregate function count()`; SQLite groups all the joined rows into one and updates its row.
+  the last in that index's order, not in scan order. An aggregate in SET is `misuse of aggregate
+  function count()`; SQLite groups all the joined rows into one and updates its row.
 - An upsert target or WHERE matches an index's expression however names are cased, quoted or qualified only through operators,
   function arguments, CAST and COLLATE; inside any other node (`IN`, `CASE`, `BETWEEN`) they must be written alike.
 - An INSERT OR FAIL that fails leaves `sqlite_sequence` counting the rows it kept; SQLite writes the count only when a

@@ -12,11 +12,26 @@ internal static class SqliteUnfinishedTransaction
     // Section 3: the journal header's fields, before the padding. journal_mode=PERSIST zeroes them to end a transaction.
     private const int JournalHeaderLength = 28;
 
-    /// <summary>Refuses a database with such a file beside it.</summary>
+    /// <summary>
+    /// Refuses a database with such a file beside it, or beside the symbolic link it was opened through: SQLite on Windows
+    /// names both files after the link, and on Linux and macOS after the file it leads to (ADR-0296).
+    /// </summary>
     /// <param name="files">The file system.</param>
-    /// <param name="path">The database's full path, whether or not it exists.</param>
+    /// <param name="path">The database's path as it was given.</param>
+    /// <param name="resolvedPath">The full path it leads to, whether or not there is a file.</param>
     /// <exception cref="SqlException">There is one.</exception>
-    internal static void RequireNone(ISqliteFileStore files, string path)
+    /// <exception cref="IOException">There is something of that name that cannot be read as a file.</exception>
+    /// <exception cref="UnauthorizedAccessException">There is a file that may not be read, or a folder of that name.</exception>
+    internal static void RequireNone(ISqliteFileStore files, string path, string resolvedPath)
+    {
+        RequireNoneBeside(files, resolvedPath);
+        if (path != resolvedPath)
+        {
+            RequireNoneBeside(files, path);
+        }
+    }
+
+    private static void RequireNoneBeside(ISqliteFileStore files, string path)
     {
         if (HasContent(files, path + "-journal", JournalHeaderLength))
         {

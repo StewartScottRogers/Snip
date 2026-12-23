@@ -10,7 +10,7 @@ BL-200 ports Miller 6.24.0's twelve local-time functions (`sec2localtime`, `nsec
 `sec2localdate`, `nsec2localdate`, `gmt2localtime`, `localtime2gmt`, `localtime2sec`,
 `localtime2nsec`, `strftime_local`, `strfntime_local`, `strptime_local`, `strpntime_local`)
 into `Snip.Miller.Dsl.Functions.UnitLibrary/Time`, translated from Miller's
-`pkg/bifs/datetime.go`, `pkg/lib/time.go` and `pkg/pbnjay-strptime` (BSD-2-Clause). The pinned
+`pkg/bifs/datetime.go` and `pkg/lib/time.go` (BSD-2-Clause) and `pkg/pbnjay-strptime` (MIT, its header). The pinned
 Windows mlr has no zone database, so every answer was measured with the pinned mlr 6.24.0
 Linux release under WSL (local zone America/Phoenix). Go's `time` package and .NET's
 `TimeZoneInfo` differ in three places the functions show.

@@ -250,7 +250,7 @@ public sealed class FdFollowAndShowErrorsTests
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        FdSearch search = new(new PartlyRefusingFileSystem(), new DiskIgnoreFileSystem(), FdEntryInspector.ForCurrentPlatform, new FixedClock(Now));
+        FdSearch search = new(new PartlyRefusingFileSystem(), new DiskIgnoreFileSystem(), NoGlobalIgnoreFiles.Create(), FdEntryInspector.ForCurrentPlatform, new FixedClock(Now));
         int exitCode = new FdCommand(search, () => root).Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));
         return (exitCode, output.ToString(), error.ToString());
     }

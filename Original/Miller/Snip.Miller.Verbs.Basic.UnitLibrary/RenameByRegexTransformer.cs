@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+using Snip.GoRegex;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.Verbs.Basic;
@@ -10,12 +10,12 @@ namespace Snip.Miller.Verbs.Basic;
 /// </summary>
 /// <param name="regexes">The regexes and their replacements, in order.</param>
 /// <param name="global">Whether to replace every match (<c>-g</c>).</param>
-internal sealed class RenameByRegexTransformer(IReadOnlyList<KeyValuePair<Regex, string>> regexes, bool global) : IRecordTransformer
+internal sealed class RenameByRegexTransformer(IReadOnlyList<KeyValuePair<CompiledGoRegex, string>> regexes, bool global) : IRecordTransformer
 {
     /// <inheritdoc/>
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
     {
-        foreach (KeyValuePair<Regex, string> regex in regexes)
+        foreach (KeyValuePair<CompiledGoRegex, string> regex in regexes)
         {
             foreach (string name in record.Names.ToList())
             {

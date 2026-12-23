@@ -59,7 +59,7 @@ public sealed class EzaGridRowsTests
 
         Assert.AreEqual(3, exitCode);
         Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual($"eza: Value {quoted} not valid for environment variable {variable}: {reason}\n", error);
+        Assert.AreEqual($"eza: set {variable} to the fewest lines a grid of -l -G must fill, a whole number, or unset it; its value {quoted} was refused: {reason}\n", error);
     }
 
     [TestMethod]
@@ -72,7 +72,7 @@ public sealed class EzaGridRowsTests
         (int exitCode, _, string error) = fixture.Run("-lG", fixture.Root);
 
         Assert.AreEqual(3, exitCode);
-        Assert.AreEqual("eza: Value \"y\" not valid for environment variable COLUMNS: invalid digit found in string\n", error);
+        Assert.AreEqual("eza: set COLUMNS to the width to list in, a whole number of columns, or unset it; its value \"y\" was refused: invalid digit found in string\n", error);
     }
 
     [TestMethod]

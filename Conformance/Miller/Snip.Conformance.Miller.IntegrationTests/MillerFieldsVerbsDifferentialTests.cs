@@ -1,0 +1,166 @@
+using System.Text;
+
+namespace Snip.Conformance.Miller;
+
+/// <summary>
+/// Compares <c>altkv</c>, <c>case</c>, <c>regularize</c>, <c>remove-empty-columns</c>, <c>sort-within-records</c>,
+/// <c>sparsify</c>, <c>template</c> and <c>unspace</c> with the pinned mlr 6.24.0.
+/// </summary>
+[TestClass]
+[TestCategory("Integration")]
+public sealed class MillerFieldsVerbsDifferentialTests
+{
+    private const string NestedJson =
+        "{\"b\":{\"y\":1,\"x\":{\"q\":[{\"d\":1,\"c\":2}],\"p\":2}},\"a\":\"\",\"c\":true,\"d\":{},\"e\":\"{}\",\"f\":null,\"g\":[]}\n";
+
+    private const string NumberedNames = "1=a,2=,3=c,10=d,01=e,x2=f,x10=g,x02=h\n";
+
+    private const string LettersOfManyKinds =
+        "aB éÀ=straße ΟΔΟΣ don't,ǆ ﬁn=ǆ ﬁn ŉ ᾳ,İI ıi=İI ıi,ΑΣ.Α=ΑΣ..Α 1ST 0XFF,𐐀𐐨=ა Ა 漢a,n=0xff\n";
+
+    public TestContext TestContext { get; set; } = null!;
+
+    [TestMethod]
+    [DataRow("altkv")]
+    [DataRow("case")]
+    [DataRow("regularize")]
+    [DataRow("remove-empty-columns")]
+    [DataRow("sort-within-records")]
+    [DataRow("sparsify")]
+    [DataRow("template")]
+    [DataRow("unspace")]
+    public async Task Run_HelpAndUnknownOption_MatchMlr(string verb)
+    {
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesAsync(TestContext, verb, "--help")).ExitCode);
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesAsync(TestContext, "help", "verb", verb)).ExitCode);
+        Assert.AreEqual(1, (await MillerComparer.AssertMatchesAsync(TestContext, verb, "-q", "in.csv")).ExitCode);
+    }
+
+    [TestMethod]
+    [DataRow("case", "-f")]
+    [DataRow("sort-within-records", "-f")]
+    [DataRow("sparsify", "-s")]
+    [DataRow("sparsify", "-f")]
+    [DataRow("template", "-f")]
+    [DataRow("template", "-t")]
+    [DataRow("template", "--fill-with")]
+    [DataRow("unspace", "-f")]
+    [DataRow("template", "in.csv")]
+    [DataRow("case", "-f", "a", "in.csv")]
+    [DataRow("case", "then", "nosuch", "in.csv")]
+    [DataRow("sort-within-records", "-r", "(", "in.csv")]
+    [DataRow("sort-within-records", "-r", "(?=a)", "in.csv")]
+    [DataRow("sort-within-records", "-f", "a,b", "-r", "then", "cat", "in.csv")]
+    public async Task Run_MissingOrBadValue_MatchesMlr(params string[] arguments) =>
+        Assert.AreEqual(1, (await MillerComparer.AssertMatchesAsync(TestContext, arguments)).ExitCode);
+
+    [TestMethod]
+    [DataRow("altkv")]
+    [DataRow("--ojson", "altkv", "then", "put", "$n=NR")]
+    [DataRow("sort-within-records")]
+    [DataRow("sort-within-records", "-n")]
+    [DataRow("sort-within-records", "-r")]
+    [DataRow("sort-within-records", "-r", "+", "altkv")]
+    [DataRow("sort-within-records", "-r", "^x")]
+    [DataRow("sort-within-records", "-r", "\"^X\"i", "-n")]
+    [DataRow("sort-within-records", "-f", "x2,x10,1")]
+    [DataRow("sort-within-records", "-f", "x2,x10,1", "-n")]
+    [DataRow("sort-within-records", "-r", "-f", "x2")]
+    [DataRow("sort-within-records", "-f", "")]
+    [DataRow("sparsify")]
+    [DataRow("sparsify", "-s", "c")]
+    [DataRow("sparsify", "-f", "1,3")]
+    [DataRow("sparsify", "-f", "")]
+    [DataRow("template", "-f", "x2,z,1")]
+    [DataRow("--ojson", "template", "-f", "x2,z,x2", "--fill-with", "3", "then", "put", "$t=typeof($z)")]
+    [DataRow("--ojson", "template", "-f", "")]
+    [DataRow("template", "-f", "1,2", "--", "then", "cat")]
+    public async Task Run_NumberedNames_MatchesMlr(params string[] arguments) =>
+        await AssertInputMatchesAsync(NumberedNames, arguments);
+
+    [TestMethod]
+    [DataRow("altkv")]
+    [DataRow("remove-empty-columns")]
+    [DataRow("sort-within-records")]
+    [DataRow("sort-within-records", "-r")]
+    [DataRow("sort-within-records", "-r", "-n")]
+    [DataRow("sort-within-records", "-r", "^[a-c]")]
+    [DataRow("sparsify")]
+    [DataRow("sparsify", "-s", "{}")]
+    [DataRow("sparsify", "-s", "[]")]
+    [DataRow("template", "-f", "z,b")]
+    [DataRow("case", "-u")]
+    [DataRow("unspace", "-f", "X")]
+    public async Task Run_NestedJson_MatchesMlr(params string[] arguments)
+    {
+        await AssertInputMatchesAsync(NestedJson, ["--json", .. arguments]);
+        await AssertInputMatchesAsync(NestedJson, ["--ijson", "--ocsv", .. arguments]);
+    }
+
+    [TestMethod]
+    [DataRow("-u")]
+    [DataRow("-l")]
+    [DataRow("-s")]
+    [DataRow("-t")]
+    public async Task Case_NonAsciiLetters_MatchesMlr(string style)
+    {
+        await AssertInputMatchesAsync(LettersOfManyKinds, "case", style);
+        await AssertInputMatchesAsync(LettersOfManyKinds, "case", "-k", style);
+        await AssertInputMatchesAsync(LettersOfManyKinds, "case", "-v", style);
+        await AssertInputMatchesAsync(LettersOfManyKinds, "case", "-f", "aB éÀ,n", style);
+        await AssertInputMatchesAsync(LettersOfManyKinds, "case", "-k", "-f", "ΑΣ.Α", style);
+        await AssertInputMatchesAsync(LettersOfManyKinds, "case", "-v", "-f", "ΑΣ.Α", style);
+    }
+
+    [TestMethod]
+    [DataRow("unspace")]
+    [DataRow("unspace", "-k")]
+    [DataRow("unspace", "-v")]
+    [DataRow("unspace", "-f", ".", "-k", "-v")]
+    [DataRow("--ojson", "unspace", "-f", "", "then", "put", "$t=typeof($ef)")]
+    public async Task Unspace_NamesAndValues_MatchesMlr(params string[] arguments) =>
+        await AssertInputMatchesAsync("a b=c d,e  f=1 2,g h=3,a_b=9\n", arguments);
+
+    [TestMethod]
+    [DataRow("regularize")]
+    [DataRow("remove-empty-columns", "then", "put", "$n=NR")]
+    public async Task Run_SeveralRecords_MatchesMlr(params string[] arguments) =>
+        await AssertInputMatchesAsync("c=1,a=,b=\na=5,d=4\nb=,a=,c=7\nd=7,a=8\n", arguments);
+
+    [TestMethod]
+    [DataRow("--icsv", "--ojson", "template", "-t", "colors.csv", "shapes.csv")]
+    [DataRow("--icsv", "--ocsv", "template", "-t", "colors.csv", "--fill-with", "N/A", "shapes.csv")]
+    [DataRow("--icsv", "--ocsv", "template", "-t", "colors.csv", "-f", "k,color", "shapes.csv")]
+    public async Task Template_File_MatchesMlr(params string[] arguments) =>
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesAsync(TestContext, arguments)).ExitCode);
+
+    [TestMethod]
+    public async Task Template_FileWithBareQuote_MatchesMlr()
+    {
+        ProcessResult mlr = await MillerComparer.AssertMatchesAsync(TestContext, "--icsv", "template", "-t", "sparse.jsonl", "in.csv");
+
+        Assert.AreEqual(1, mlr.ExitCode);
+        Assert.Contains("bare \" in non-quoted-field", Encoding.UTF8.GetString(mlr.StandardError.Span));
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public async Task Template_MissingFile_GivesWindowsErrorText_MatchesMlr() =>
+        await AssertMissingTemplateMatchesAsync("The system cannot find the file specified.");
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public async Task Template_MissingFile_GivesUnixErrorText_MatchesMlr() =>
+        await AssertMissingTemplateMatchesAsync("no such file or directory");
+
+    private async Task AssertMissingTemplateMatchesAsync(string reason)
+    {
+        ProcessResult mlr = await MillerComparer.AssertMatchesAsync(TestContext, "--icsv", "template", "-t", "nosuch.csv", "in.csv");
+
+        Assert.AreEqual(1, mlr.ExitCode);
+        Assert.AreEqual($"mlr template: cannot read template file: open nosuch.csv: {reason}\n", Encoding.UTF8.GetString(mlr.StandardError.Span));
+    }
+
+    private async Task AssertInputMatchesAsync(string input, params string[] arguments) =>
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesWithInputAsync(TestContext, input, arguments)).ExitCode);
+}

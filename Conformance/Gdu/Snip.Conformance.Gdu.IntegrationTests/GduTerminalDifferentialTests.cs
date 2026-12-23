@@ -1,0 +1,81 @@
+namespace Snip.Conformance.Gdu;
+
+/// <summary>
+/// Compares what <c>snip disk</c> and the pinned gdu 6.0.0 write to a pseudo-terminal, byte for byte: the coloured listing and
+/// what turns its colours off (ADR-0294). Every case passes <c>-p</c>, since snip does not show gdu's progress line yet.
+/// </summary>
+[TestClass]
+[TestCategory("Integration")]
+[OSCondition(OperatingSystems.Linux)]
+public sealed class GduTerminalDifferentialTests
+{
+    private const string ScriptPath = "/usr/bin/script";
+
+    private static readonly FixtureTreeBuilder Fixture = new FixtureTreeBuilder()
+        .AddFile("empty.yaml", string.Empty)
+        .AddFile("no-color.yaml", "no-color: true\n")
+        .AddFile("style.yaml", "style:\n  result-row:\n    number-color: \"#00ff00\"\n    directory-color: green\n")
+        .AddFileOfSize("t/a/one.txt", 1000)
+        .AddFileOfSize("t/a/b/two.json", 5000)
+        .AddFileOfSize("t/c/x.yaml", 1)
+        .AddFileOfSize("t/.h/h.txt", 300)
+        .AddFileOfSize("names/esc\u001b[31mred", 4)
+        .AddFileOfSize("names/line\nbreak", 3)
+        .AddFileOfSize("names/bidi\u202Etxt.exe", 2)
+        .AddFileOfSize("names/c1\u009B31m", 1);
+
+    public TestContext TestContext { get; set; } = null!;
+
+    [TestMethod]
+    [DataRow("-npa t")]
+    [DataRow("-npaC t")]
+    [DataRow("-npa --si t")]
+    [DataRow("-npa --no-prefix t")]
+    [DataRow("-spa t")]
+    [DataRow("-pa -t 2 t")]
+    [DataRow("-npa --depth 2 t")]
+    [DataRow("-npa t/a t/c")]
+    [DataRow("-npa t/a/one.txt")]
+    [DataRow("-npac t")]
+    [DataRow("-npa --config-file no-color.yaml t")]
+    [DataRow("-npa --config-file no-color.yaml --no-color=false t")]
+    [DataRow("-npa --config-file style.yaml t")]
+    [DataRow("-npa names")]
+    [DataRow("-npa --depth 1 names")]
+    [DataRow("-np nosuch")]
+    public Task Listing_AtATerminal_MatchesGdu(string commandLine) => AssertMatchesGduAsync(commandLine, "xterm-256color", null);
+
+    [TestMethod]
+    [DataRow("xterm-256color", "1")]
+    [DataRow("xterm-256color", "")]
+    [DataRow("dumb", null)]
+    [DataRow("", null)]
+    [DataRow(null, null)]
+    public Task Listing_ColourVariables_MatchesGdu(string? term, string? noColor) => AssertMatchesGduAsync("-npaC t", term, noColor);
+
+    private async Task AssertMatchesGduAsync(string commandLine, string? term, string? noColor)
+    {
+        string? gdu = UpstreamEnvironment.Find("gdu", Environment.GetEnvironmentVariable);
+        if (gdu is null || !File.Exists(ScriptPath))
+        {
+            Assert.Inconclusive($"Needs {ScriptPath}, and gdu: set {UpstreamEnvironment.VariableName("gdu")} with Set-DifferentialEnvironment.sh.");
+        }
+
+        DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-gdu-terminal-");
+        try
+        {
+            DifferentialCase differentialCase = new(["disk"], ["--config-file", "empty.yaml", .. commandLine.Split(' ')])
+            {
+                Environment = new Dictionary<string, string?> { ["TERM"] = term, ["NO_COLOR"] = noColor, ["BLOCK_SIZE"] = null, ["BLOCKSIZE"] = null },
+            };
+            PseudoTerminalRunner runner = new(new ChildProcessRunner(), ScriptPath);
+            DifferentialOutcome outcome = await new DifferentialHarness(runner, gdu, Path.Combine(AppContext.BaseDirectory, "snip"))
+                .RunAsync(differentialCase, Fixture, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
+            Assert.IsTrue(outcome.IsMatch, $"gdu {commandLine}{Environment.NewLine}{outcome.DifferenceReport}");
+        }
+        finally
+        {
+            temporary.Delete(recursive: true);
+        }
+    }
+}

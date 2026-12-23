@@ -19,6 +19,9 @@ public sealed class VerbSurroundings
     /// <summary>Gets standard error, for a warning after which the run goes on; an error that ends it is a <see cref="VerbStoppedException"/>.</summary>
     public required TextWriter StandardError { get; init; }
 
+    /// <summary>Gets the field names <c>unflatten</c> has warned about. mlr warns about each once a run, so the run shares one set with its auto-unflatten.</summary>
+    public ISet<string> WarnedUnflattenNames { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
     /// <summary>Gets the separator that joins the names of flattened fields (<c>--flatsep</c>).</summary>
     public required string FlattenSeparator { get; init; }
 

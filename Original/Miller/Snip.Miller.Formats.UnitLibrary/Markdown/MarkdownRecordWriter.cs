@@ -12,6 +12,7 @@ public sealed class MarkdownRecordWriter : IRecordWriter
     private const int RightMarkerWidth = 4;
 
     private readonly string recordSeparator;
+    private readonly FieldTextStyle fieldText;
     private readonly MarkdownWriterOptions options;
     private string lastNames = string.Empty;
     private List<MillerMap> batch = [];
@@ -25,6 +26,7 @@ public sealed class MarkdownRecordWriter : IRecordWriter
     {
         ArgumentNullException.ThrowIfNull(markdownOptions);
         this.recordSeparator = WriterSeparators.Resolve(options, MarkdownFormat.Separators).Record;
+        this.fieldText = options.FieldText;
         this.options = markdownOptions;
     }
 
@@ -66,12 +68,12 @@ public sealed class MarkdownRecordWriter : IRecordWriter
 
         if (this.lastNames.Length == 0)
         {
-            this.WriteLine(output, record.Names);
+            this.WriteLine(output, record.Names.Select(this.fieldText.Name));
             this.WriteLine(output, record.Select(field => this.options.RightAlignNumeric && field.Value.IsNumeric ? "---:" : "---"));
             this.lastNames = names;
         }
 
-        this.WriteLine(output, record.Select(field => Escape(field.Value)));
+        this.WriteLine(output, record.Select(field => this.fieldText.Value(Escape(field.Value))));
     }
 
     private void WriteLine(TextWriter output, IEnumerable<string> cells)
@@ -110,11 +112,11 @@ public sealed class MarkdownRecordWriter : IRecordWriter
         MillerMap first = this.batch[0];
         HashSet<string> right = this.RightAlignedColumns(first);
         Dictionary<string, int> widths = this.ColumnWidths(first, right);
-        this.WriteAlignedLine(output, first.Names.Select(name => (name, widths[name], right.Contains(name))));
-        this.WriteAlignedLine(output, first.Names.Select(name => right.Contains(name) ? ("---:", widths[name], true) : ("---", widths[name], false)));
+        this.WriteAlignedLine(output, first.Names.Select(name => (name, this.fieldText.Name(name), widths[name], right.Contains(name))));
+        this.WriteAlignedLine(output, first.Names.Select(name => right.Contains(name) ? ("---:", "---:", widths[name], true) : ("---", "---", widths[name], false)));
         foreach (MillerMap record in this.batch)
         {
-            this.WriteAlignedLine(output, record.Select(field => (Escape(field.Value), widths[field.Key], right.Contains(field.Key))));
+            this.WriteAlignedLine(output, record.Select(field => (Escape(field.Value), this.fieldText.Value(Escape(field.Value)), widths[field.Key], right.Contains(field.Key))));
         }
 
         this.batch = [];
@@ -160,15 +162,16 @@ public sealed class MarkdownRecordWriter : IRecordWriter
         return right;
     }
 
-    private void WriteAlignedLine(TextWriter output, IEnumerable<(string Text, int Width, bool Right)> cells)
+    /// <summary>Writes one row. A cell is padded by the width of its text before control characters become text, as mlr does, not of what is written.</summary>
+    private void WriteAlignedLine(TextWriter output, IEnumerable<(string Text, string Written, int Width, bool Right)> cells)
     {
         output.Write('|');
-        foreach ((string text, int width, bool right) in cells)
+        foreach ((string text, string written, int width, bool right) in cells)
         {
             int padding = width - TerminalWidth.Of(text);
             output.Write(' ');
             TerminalWidth.WriteSpaces(output, right ? padding : 0);
-            output.Write(text);
+            output.Write(written);
             TerminalWidth.WriteSpaces(output, right ? 0 : padding);
             output.Write(" |");
         }

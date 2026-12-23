@@ -55,8 +55,8 @@ internal sealed class FzfFinderComposer(TimeProvider timeProvider)
             FzfBorderPainter.Paint(frame, around.Window, new FzfBorder(around.Border, look.SectionBorders.Unicode, look.Styles.Border, label));
         }
 
-        FzfBorderLabel listLabel = new(look.ListLabel.Text, look.ListLabel.Position, look.Styles.ListLabel, look.List.List.Ellipsis);
-        FzfBorderPainter.Paint(frame, layout.List.Window, new FzfBorder(layout.List.Border, look.SectionBorders.Unicode, look.Styles.ListBorder, listLabel));
-        new FzfSectionBorderPainter(look.SectionBorders, look.List.List, look.Styles).Paint(frame, layout);
+        FzfSectionBorderPainter sections = new(look.SectionBorders, look.List.List, look.Styles);
+        sections.PaintList(frame, layout, look.ListLabel);
+        sections.Paint(frame, layout);
     }
 }

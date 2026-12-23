@@ -68,7 +68,8 @@ internal sealed class SqlCorePlan
     /// <exception cref="SqlException">A table, name, function or collation is unknown, or the core groups and no stage can.</exception>
     internal static SqlCorePlan Make(SqlSelectCore core, SqlSelectStatement statement, SqlSelectExecutor executor, ISqlEvaluationScope? outer)
     {
-        (SqlRelation relation, SqlJoinPlan joins) = new SqlFromCompiler(executor, outer).Compile(core.From);
+        bool readsRowIds = core.From is not null && SqlRowIdNames.AreWrittenIn(core, statement.OrderBy);
+        (SqlRelation relation, SqlJoinPlan joins) = new SqlFromCompiler(executor, outer, readsRowIds).Compile(core.From);
         SqlCorePlan plan = new(core, statement.OrderBy, relation, joins, new SqlFrameContext(executor, relation, outer));
         plan.Check(statement.Limit, statement.Offset);
         return plan;

@@ -40,7 +40,48 @@ Both allow a derived work that keeps their notices, and both are compatible with
 files under MIT and the rest under Apache-2.0, which also asks that a changed file says it was changed, and that the
 text of `NOTICE` goes with the derived work. All of these notices are in
 `Original/Miller/Snip.Miller.Yaml.UnitLibrary/CLAUDE.md`, with which file came from which licence. They
-also belong in the notices of any package that ships `Snippy.Miller`.
+are also in `THIRD-PARTY-NOTICES.txt`, which every package and release archive carries.
+
+### The modules behind -s files, strftime, strptime and column widths
+
+Versions from `go.mod` at tag v6.24.0, the same as the pinned `mlr.exe` names. Licences confirmed on 2026-12-23 (BL-643) from the licence
+files in the module files the Go proxy serves. Each is **MIT**, and its notice is in `THIRD-PARTY-NOTICES.txt`.
+
+| Module | Version | Copyright line | Read at | Does Snip hold any of it? |
+| --- | --- | --- | --- | --- |
+| `github.com/kballard/go-shellquote` | v0.0.0-20180428030007-95032a82bc51 | Copyright (C) 2014 Kevin Ballard | <https://proxy.golang.org/github.com/kballard/go-shellquote/@v/v0.0.0-20180428030007-95032a82bc51.zip> | Its three error texts and its character sets, yes. `MillerShellWords` is built differently; whether the source was read is not known. |
+| `github.com/lestrrat-go/strftime` | v1.2.1 | Copyright (c) 2016 lestrrat | <https://proxy.golang.org/github.com/lestrrat-go/strftime/@v/v1.2.1.zip> | None found: `MillerStrftimeFormatter` has the same letters, measured on mlr (ADR-0095), and its own arithmetic. Whether the source was read is not known. |
+| `github.com/rivo/uniseg` | v0.4.7 | Copyright (c) 2019 Oliver Kuederle | <https://proxy.golang.org/github.com/rivo/uniseg/@v/v0.4.7.zip> | None found: `DisplayWidth` and `TerminalWidth` hold a short list of wide ranges and use .NET's categories and segmentation; ADR-0112 did not port uniseg's tables. Where the list came from is not known. |
+
+`pkg/pbnjay-strptime`, a copy inside Miller's own source, is **MIT**, not Miller's BSD-2-Clause: the header of `strptime.go` at tag v6.24.0
+(<https://raw.githubusercontent.com/johnkerl/miller/v6.24.0/pkg/pbnjay-strptime/strptime.go>) says "Copyright (c) 2013 Jeremy Jay" and
+gives the MIT text. Snip translated its rules (ADR-0110), and its notice is in `THIRD-PARTY-NOTICES.txt`.
+
+### The module behind surv
+
+mlr's `surv` calls `github.com/kshedden/statmodel` v0.0.0-20210519035403-ee97d3e48df1 (the version in `go.mod` at tag v6.24.0) for the
+Kaplan-Meier curve. Its `LICENSE` at that commit, read on 2026-12-23 before its source
+(<https://raw.githubusercontent.com/kshedden/statmodel/ee97d3e48df1/LICENSE>), is the **BSD 3-Clause** text with "Copyright ©2018 Kerby
+Shedden". Snip translated the unweighted part of `duration/survfunc.go` (`SurvivalCurve`, ADR-0262), and the notice is in
+`THIRD-PARTY-NOTICES.txt`.
+
+### The case conversion of the case verb
+
+mlr's `case` verb converts with the `cases` package of the Go module `golang.org/x/text`, v0.44.0 in `go.mod` at tag v6.24.0. Its
+licence was confirmed on 2026-12-23 (BL-631), before its source was read, from
+<https://raw.githubusercontent.com/golang/text/v0.44.0/LICENSE>: **BSD-3-Clause**, "Copyright 2009 The Go Authors." Its notice is in
+`THIRD-PARTY-NOTICES.txt`.
+
+### Unicode's width data
+
+Six classes hold a list of the characters two columns wide: `DisplayWidth` and `TerminalWidth` (Miller), `DisplayWidth` (bat),
+`NameWidth` (eza), `FzfDisplayWidth` (fzf) and `TerminalCellWidth` (`Shared/TerminalDevices`, for fzf and gdu). Compared on 2026-12-23,
+47 of the 62 ranges in `TerminalCellWidth` are exactly the wide and fullwidth runs of Unicode 15.0.0's `EastAsianWidth.txt`
+(<https://www.unicode.org/Public/15.0.0/ucd/EastAsianWidth.txt>), and equally of 15.1.0's and 16.0.0's; the other 15 are simplified blocks. So Snip
+holds data that follows Unicode's. Which version or copy it was made from is **not known**.
+
+The data is under the **Unicode License V3**, "Copyright © 1991-2026 Unicode, Inc.", read on 2026-12-23 at
+<https://www.unicode.org/license.txt>. Its notice is in `THIRD-PARTY-NOTICES.txt`.
 
 ## How the port is made
 
@@ -158,9 +199,11 @@ The first port's part libraries take these:
 | `Snip.Miller.Verbs.Reshape` | reshape, nest, unsparsify, fill-down, fill-empty, sec2gmt |
 | `Snip.Miller.Verbs.Stats` | stats1, stats2, count, count-distinct, merge-fields, top, step |
 | `Snip.Miller.Dsl.*` | put, filter |
-| `Snip.Miller.Verbs.Records` | seqgen |
+| `Snip.Miller.Verbs.Records` | check, decimate, gap, grep, group-by, group-like, repeat, seqgen, skip-trivial-records, tac |
+| `Snip.Miller.Verbs.Fields` | altkv, case, regularize, remove-empty-columns, sort-within-records, sparsify, template, unspace |
+| `Snip.Miller.Verbs.Summaries` | summary, describe |
 
-`nothing` is in `Snip.Miller.UnitLibrary`. The other 46 verbs, and the formats still to port, are planned into libraries in ADR-0233; each planned verb library is
+`nothing` is in `Snip.Miller.UnitLibrary`. The other verbs, and the formats still to port, are planned into libraries in ADR-0233; each planned verb library is
 already wired in, and its catalogue is empty until its port lands.
 
 ### DSL
@@ -182,5 +225,5 @@ ENV, FILENAME, FILENUM, FNR, IFS, IPS, IRS, M_E, M_PI, NF, NR, OFS, OPS, ORS.
 | `NO_COLOR` | Named in `mlr help flags` as turning colour off; `-C` still colours with it set (measured). |
 | `MLR_NO_SHELL` | Same as `--no-shell`. |
 | `MLR_ERRORS_JSON` | Same as `--errors-json`. |
-| `TZ` | The time zone for the DSL's local-time functions, as `--tz`. On Windows the pinned binary has no time-zone database: `TZ=Asia/Tokyo localtime2sec("1970-01-01 09:00:00")` gave `32400` and `strftime_local(0, "%Y-%m-%d %H", "Asia/Tokyo")` gave `(error)`, so time-zone cases are measured on Linux or macOS. |
+| `TZ` | The time zone for the DSL's local-time functions, as `--tz`. A value that names no zone stops the run: `mlr: TZ environment variable appears malformed: "No/Such_Zone"`, exit 1. On Windows the pinned binary has no time-zone database unless `ZONEINFO` or `GOROOT` names one: `strftime_local(0, "%Y-%m-%d %H", "Asia/Tokyo")` gives `(error)` and `--tz Asia/Tokyo` stops the run, so other time-zone cases are measured on Linux (ADR-0267). |
 | `ENV` (DSL) | The DSL's map of the process environment. |

@@ -1,6 +1,6 @@
 # ADR-0138: Miller's stats verbs register by name, stop by exception, use Go's own Exp and Log, and keep four known differences
 
-- Status: Accepted
+- Status: Accepted; what it says of .NET's regular expressions is replaced by ADR-0263
 - Date: 2026-12-18
 - Decided by Claude under Stewart's delegation (BL-171)
 
@@ -56,6 +56,8 @@ decision.
 - Two unreachable branches of Go's code are not kept: top's insertion search never settles on its
   low bound, and linreg-pca's fit never writes an empty value (with one point the eigensolver stops
   mlr first). The reasons are in comments beside the code.
+- `stats2 -a linreg-pca` can differ in last digits, and answers finite data of large variance that mlr refuses
+  (ADR-0276).
 
 ## Consequences
 

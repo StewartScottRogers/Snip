@@ -19,7 +19,7 @@ REM  for the Snip project -- no other files required.
 REM
 REM  It performs these steps, each a no-op if already satisfied:
 REM
-REM      [1/9] Ensure git            (installs if missing)
+REM      [1/9] Ensure git            (installs if missing, and GitHub's gh)
 REM      [2/9] Ensure Node.js / npm  (installs or updates the LTS release)
 REM      [3/9] Ensure Claude Code    (installs/updates via npm)
 REM      [4/9] Ensure ByteRover MCP  (installs/updates brv, registers it with Claude)
@@ -46,6 +46,7 @@ REM  ----------------------------
 REM  The checkout, and every folder beside it named after it plus a dot (for a
 REM  checkout called Snip: Snip.lanes, Snip.logs and so on). They are looked up on
 REM  every launch, so a new one is included the next time Claude is started.
+REM  Snip.scratch, the folder for Claude's test files, is made first if it is missing.
 REM
 REM  REQUIREMENTS ON A BARE MACHINE
 REM  ------------------------------
@@ -134,6 +135,16 @@ if not defined GIT_VERSION (
     goto :die
 )
 echo       %GIT_VERSION%
+
+REM  GitHub's gh signs git in to push, and Claude reads test runs with it. Without it Claude still starts.
+call :find_gh
+if not defined GH if defined WINGET (
+    echo       GitHub CLI not found - installing ...
+    call winget install -e --id GitHub.cli --silent --accept-package-agreements --accept-source-agreements
+    call :find_gh
+)
+if defined GH echo       GitHub CLI: %GH%
+if not defined GH echo       WARNING: GitHub CLI is missing, so Claude cannot push or read test runs. Install it from cli.github.com.
 
 
 REM -----------------------------------------------------------------------------
@@ -544,7 +555,11 @@ REM  Adds one --add-dir for each folder beside REPO_DIR named "<its name>.<anyth
 REM  Windows also matches the checkout itself with that pattern, so it is skipped.
 REM  The quotes round each path are written \" because CLAUDE_COMMAND is passed to
 REM  herdr inside quotes; herdr types them as plain quotes.
+REM  <its name>.scratch, where Claude may make and delete test files without asking, is
+REM  made here so that it is always one of them. Without it Claude still starts.
 :build_claude_command
+if not exist "%REPO_DIR%.scratch\" mkdir "%REPO_DIR%.scratch"
+if not exist "%REPO_DIR%.scratch\" echo WARNING: could not make %REPO_DIR%.scratch, so Claude has no folder for test files.
 set "CLAUDE_COMMAND=claude --model %CLAUDE_MODEL% --dangerously-skip-permissions --verbose"
 for /d %%D in ("%REPO_DIR%.*") do if /I not "%%~fD"=="%REPO_DIR%" set "CLAUDE_COMMAND=!CLAUDE_COMMAND! --add-dir \"%%~fD\""
 goto :eof
@@ -627,6 +642,19 @@ if not defined GIT goto :eof
 for %%G in ("%GIT%") do set "GIT_EXE_FOLDER=%%~dpG"
 where git.exe >nul 2>nul || set "PATH=%PATH%;%GIT_EXE_FOLDER%"
 if not defined CLAUDE_CODE_GIT_BASH_PATH for %%B in ("%GIT_EXE_FOLDER%..\bin\bash.exe") do if exist "%%~fB" set "CLAUDE_CODE_GIT_BASH_PATH=%%~fB"
+goto :eof
+
+
+REM -----------------------------------------------------------------------------
+REM  :find_gh  --  set GH to GitHub's command line, and put it on this session's PATH
+REM -----------------------------------------------------------------------------
+:find_gh
+set "GH="
+for /f "delims=" %%G in ('where gh.exe 2^>nul') do if not defined GH set "GH=%%G"
+if defined GH goto :eof
+for %%D in ("%ProgramFiles%\GitHub CLI" "%LOCALAPPDATA%\Programs\GitHub CLI") do if not defined GH if exist "%%~D\gh.exe" set "GH=%%~D\gh.exe"
+if not defined GH goto :eof
+for %%G in ("%GH%") do set "PATH=%PATH%;%%~dpG"
 goto :eof
 
 

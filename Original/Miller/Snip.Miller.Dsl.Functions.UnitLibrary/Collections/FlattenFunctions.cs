@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Snip.Miller.Dsl.Functions.CollectionsFunctions;
 
 /// <summary>Miller's <c>flatten</c> and <c>unflatten</c>.</summary>
@@ -63,23 +65,40 @@ internal static class FlattenFunctions
     private static bool ArgumentsAreText(MillerValue prefix, MillerValue separator) =>
         separator.Kind == MillerValueKind.String && (prefix.Kind == MillerValueKind.String || prefix.Kind == MillerValueKind.Empty);
 
-    private static void FlattenInto(MillerMap flat, string name, string separator, MillerValue value)
+    /// <summary>Puts a collection's flat fields; the collections part-way through are on the heap, not the call stack, so it may nest to any depth.</summary>
+    private static void FlattenInto(MillerMap flat, string prefix, string separator, MillerValue collection)
+    {
+        StringBuilder name = new(prefix);
+        Stack<OpenCollection> open = new();
+        PutTerminalOrOpen(flat, name, collection, open);
+        while (open.TryPeek(out OpenCollection? innermost))
+        {
+            name.Length = innermost.NameLength;
+            MillerValue? item = innermost.TakeNext();
+            if (item is null)
+            {
+                open.Pop();
+                continue;
+            }
+
+            name.Append(name.Length == 0 ? string.Empty : separator).Append(innermost.Key);
+            PutTerminalOrOpen(flat, name, item, open);
+        }
+    }
+
+    private static void PutTerminalOrOpen(MillerMap flat, StringBuilder name, MillerValue value, Stack<OpenCollection> open)
     {
         if (!CollectionValues.IsCollection(value))
         {
-            flat.Put(name, value.DeepCopy());
-            return;
+            flat.Put(name.ToString(), value);
         }
-
-        if (!CollectionValues.Children(value).Any())
+        else if (CollectionValues.Children(value).Any())
         {
-            flat.Put(name, MillerValue.FromString(value.Kind == MillerValueKind.Map ? "{}" : "[]"));
-            return;
+            open.Push(new OpenCollection(value, name.Length));
         }
-
-        foreach (KeyValuePair<string, MillerValue> entry in CollectionValues.Entries(value))
+        else
         {
-            FlattenInto(flat, name.Length == 0 ? entry.Key : name + separator + entry.Key, separator, entry.Value);
+            flat.Put(name.ToString(), MillerValue.FromString(value.Kind == MillerValueKind.Map ? "{}" : "[]"));
         }
     }
 
@@ -103,7 +122,7 @@ internal static class FlattenFunctions
 
         foreach (string name in nestedNames)
         {
-            nested.Put(name, ArrayFunctions.ArrayifyInPlace(nested.Get(name)));
+            nested.Put(name, MapArrayifier.Arrayify(nested.Get(name)));
         }
 
         return nested;

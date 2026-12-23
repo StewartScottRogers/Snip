@@ -1,4 +1,5 @@
 using Snip.Miller.Dsl.Functions;
+using Snip.Miller.Dsl.Functions.StringFunctions;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.Verbs.Contracts;
@@ -57,6 +58,47 @@ internal sealed class VerbTestRun(VerbEntry entry)
         return output.ToString();
     }
 
+    /// <summary>Reads the flags, constructs the verb and streams records through it that DKVP text cannot hold.</summary>
+    /// <param name="records">The records.</param>
+    /// <param name="flags">The arguments after the verb's name.</param>
+    /// <returns>The emitted records.</returns>
+    public IReadOnlyList<MillerMap> RunOn(IEnumerable<MillerMap> records, params string[] flags)
+    {
+        VerbParseResult parse = this.Parse(flags);
+        Assert.AreEqual(VerbParseOutcome.Parsed, parse.Outcome, parse.StandardError);
+        IRecordTransformer transformer = parse.Construct(this.Surroundings());
+        RecordContext context = new() { RecordNumber = 0, FileRecordNumber = 0, FileName = "(stdin)", FileNumber = 1 };
+        RecordListSink sink = new();
+        foreach (MillerMap record in records)
+        {
+            context = context with { RecordNumber = context.RecordNumber + 1, FileRecordNumber = context.FileRecordNumber + 1 };
+            transformer.TransformRecord(record, context, sink);
+        }
+
+        transformer.EndOfStream(context, sink);
+        return sink.Records;
+    }
+
+    /// <summary>Makes records whose field <c>a</c> holds arrays nested so many levels deep and whose field <c>x</c> counts them from 1.</summary>
+    /// <param name="levels">The levels of each record.</param>
+    /// <returns>The records.</returns>
+    public static IEnumerable<MillerMap> DeepRecords(params int[] levels)
+    {
+        foreach ((int index, int depth) in levels.Index())
+        {
+            MillerValue nested = MillerValue.FromArray([]);
+            for (int level = 1; level < depth; level++)
+            {
+                nested = MillerValue.FromArray([nested]);
+            }
+
+            MillerMap record = new();
+            record.Put("a", nested);
+            record.Put("x", MillerValue.FromInt(index + 1));
+            yield return record;
+        }
+    }
+
     /// <summary>Makes the surroundings the verb is constructed with.</summary>
     /// <returns>The surroundings.</returns>
     public VerbSurroundings Surroundings()
@@ -70,7 +112,7 @@ internal sealed class VerbTestRun(VerbEntry entry)
             {
                 MillerFunctionResolution resolution = functions.Resolve(name, argumentCount);
                 MillerFunction function = resolution.Implementation ?? throw new ArgumentException(resolution.Message, nameof(name));
-                return arguments => function(new MillerFunctionCall(name, arguments, context));
+                return arguments => Call(function, new MillerFunctionCall(name, arguments, context));
             },
             RandomDraws = new SharedDraws(this.RandomSource),
             ReadTextFile = path => this.Files.TryGetValue(path, out string? text)
@@ -80,6 +122,19 @@ internal sealed class VerbTestRun(VerbEntry entry)
             FlattenSeparator = this.FlattenSeparator,
             InferType = this.Infer,
         };
+    }
+
+    /// <summary>Calls the function; a regex that does not parse stops the verb, as it stops mlr.</summary>
+    private static MillerValue Call(MillerFunction function, MillerFunctionCall call)
+    {
+        try
+        {
+            return function(call);
+        }
+        catch (MillerRegexException exception)
+        {
+            throw new VerbStoppedException(exception.Message + "\n", exception);
+        }
     }
 
     private MillerValue Infer(string text) => MillerValue.InferFromText(text, this.LeadingZeroIsOctal);

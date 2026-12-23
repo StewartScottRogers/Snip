@@ -23,49 +23,49 @@ internal sealed class StoredTree(IEnumerable<StoredItem> items, char separator)
         }
 
         // Each directory is listed after the one that holds it, so built in reverse. A loop, as a crafted database can nest any depth.
-        List<(StoredItem Stored, string Name, string Path)> directories = [(root, path, path)];
+        List<StoredItem> directories = [root];
         for (int index = 0; index < directories.Count; index++)
         {
-            (StoredItem holder, _, string holderPath) = directories[index];
-            directories.AddRange(_byParent[holder.Id].Where(child => child.IsDirectory).Select(child => (child, child.Name, PathIn(holderPath, child))));
+            directories.AddRange(_byParent[directories[index].Id].Where(child => child.IsDirectory));
         }
 
         Dictionary<long, DiskDirectory> built = [];
-        foreach ((StoredItem stored, string name, string directoryPath) in Enumerable.Reverse(directories))
+        foreach (StoredItem stored in Enumerable.Reverse(directories))
         {
-            built[stored.Id] = BuildDirectory(stored, name, directoryPath, built);
+            built[stored.Id] = BuildDirectory(stored, path, built);
         }
 
         return built[root.Id];
     }
 
-    private DiskDirectory BuildDirectory(StoredItem stored, string name, string path, Dictionary<long, DiskDirectory> built)
+    private DiskDirectory BuildDirectory(StoredItem stored, string rootPath, Dictionary<long, DiskDirectory> built)
     {
-        List<DiskItem> children = [.. _byParent[stored.Id].Select(child => child.IsDirectory ? built[child.Id] : (DiskItem)BuildFile(child, PathIn(path, child)))];
-        long ownUsage = Math.Max(stored.DiskUsage - children.Sum(child => child.DiskUsage), 0);
-        DiskDirectory directory = new(name, new ScanEntry(name, path, ScanEntryKind.Directory, 0, ownUsage, TimeOf(stored)))
+        bool isRoot = stored.ParentId is null;
+        string name = isRoot ? rootPath : stored.Name;
+        List<DiskItem> children = [.. _byParent[stored.Id].Select(child => child.IsDirectory ? built[child.Id] : (DiskItem)BuildFile(child))];
+        // Wraps around as gdu's int64 does: a database can hold any sizes.
+        long ownUsage = Math.Max(stored.DiskUsage - children.Aggregate(0L, (total, child) => total + child.DiskUsage), 0);
+        DiskDirectory directory = new(name, new ScanEntry(name, name, ScanEntryKind.Directory, 0, ownUsage, TimeOf(stored)))
         {
             ApparentSize = stored.ApparentSize,
             DiskUsage = stored.DiskUsage,
             ItemCount = stored.ItemCount,
             Flag = stored.Flag,
+            ParentPathSeparator = isRoot ? null : separator,
         };
         children.ForEach(directory.Add);
         return directory;
     }
 
-    private string PathIn(string directory, StoredItem child) =>
-        directory.EndsWith(separator) ? directory + child.Name : directory + separator + child.Name;
-
-    private static DiskFile BuildFile(StoredItem stored, string path)
+    private DiskFile BuildFile(StoredItem stored)
     {
         ScanEntryKind kind = stored.Flag == DiskItemFlag.NotRegular ? ScanEntryKind.Other : ScanEntryKind.RegularFile;
-        ScanEntry entry = new(stored.Name, path, kind, stored.ApparentSize, stored.DiskUsage, TimeOf(stored))
+        ScanEntry entry = new(stored.Name, stored.Name, kind, stored.ApparentSize, stored.DiskUsage, TimeOf(stored))
         {
             Inode = stored.Inode == 0 ? null : stored.Inode,
             LinkCount = stored.Inode == 0 ? 1 : 2,
         };
-        return new DiskFile(stored.Name, entry) { ItemCount = stored.ItemCount, Flag = stored.Flag };
+        return new DiskFile(stored.Name, entry) { ItemCount = stored.ItemCount, Flag = stored.Flag, ParentPathSeparator = separator };
     }
 
     private static DateTimeOffset TimeOf(StoredItem stored) =>

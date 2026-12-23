@@ -45,6 +45,17 @@ public sealed class ScanRoots
         return new ScanRoots(entries, null);
     }
 
+    /// <summary>Finds the file systems mounted below roots, which <c>--no-cross</c> leaves out.</summary>
+    /// <param name="fullPaths">The roots' absolute paths.</param>
+    /// <param name="fileSystem">The file system to look in.</param>
+    /// <returns>Each mount point's absolute path.</returns>
+    public static IReadOnlyList<string> MountPointsBelow(IReadOnlyList<string> fullPaths, IScanFileSystem fileSystem)
+    {
+        ArgumentNullException.ThrowIfNull(fullPaths);
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        return [.. fileSystem.GetMountPoints().Where(mount => fullPaths.Any(root => IsNested(mount, root, fileSystem.DirectorySeparator)))];
+    }
+
     /// <summary>Tells whether a path lies strictly inside another.</summary>
     /// <param name="inner">The path that may be inside.</param>
     /// <param name="outer">The path that may hold it.</param>

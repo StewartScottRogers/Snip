@@ -24,7 +24,7 @@ internal sealed class XtabPairSplitter
     /// <param name="pattern">The Go regular expression.</param>
     /// <returns>The splitter.</returns>
     /// <exception cref="MillerFormatException">The pattern does not parse.</exception>
-    public static XtabPairSplitter AtRegex(string pattern) => new(string.Empty, GoRegex.Compile(pattern));
+    public static XtabPairSplitter AtRegex(string pattern) => new(string.Empty, SeparatorRegex.Compile(pattern));
 
     /// <summary>
     /// Splits a line that is not empty. A line that starts with the separator has an empty name and the rest, after
@@ -38,7 +38,7 @@ internal sealed class XtabPairSplitter
     {
         if (this.regex is not null)
         {
-            List<string> pieces = GoRegex.Split(this.regex, line, 2);
+            List<string> pieces = SeparatorRegex.Split(this.regex, line, 2);
             return pieces.Count == 2 ? (pieces[0], pieces[1]) : (pieces[0], string.Empty);
         }
 

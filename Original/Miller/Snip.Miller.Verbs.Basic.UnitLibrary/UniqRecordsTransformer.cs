@@ -12,7 +12,7 @@ internal sealed class UniqRecordsTransformer(UniqSettings settings) : IRecordTra
     /// <inheritdoc/>
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
     {
-        string key = RecordValues.Json(record);
+        string key = RecordValues.RecordKey(record);
         if (this.distinct.TryGetValue(key, out (MillerMap Record, long Count) seen))
         {
             this.distinct[key] = (seen.Record, seen.Count + 1);

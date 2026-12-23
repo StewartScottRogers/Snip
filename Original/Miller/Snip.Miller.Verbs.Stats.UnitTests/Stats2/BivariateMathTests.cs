@@ -4,27 +4,6 @@ namespace Snip.Miller.Verbs.Stats.Stats2;
 public sealed class BivariateMathTests
 {
     [TestMethod]
-    public void RealSymmetricEigensystem_AntisymmetricOffDiagonal_FailsAsMlr()
-    {
-        double[,] matrix = { { 1.0, 1e-3 }, { -1e-3, 1.0 } };
-
-        VerbRuntimeException exception = Assert.ThrowsExactly<VerbRuntimeException>(() => BivariateMath.RealSymmetricEigensystem(matrix));
-
-        Assert.AreEqual("mlr: Jacobi eigensolver: max iterations (20) exceeded.  Non-symmetric input?\n", exception.StandardErrorText);
-        Assert.AreEqual(1, exception.ExitCode);
-    }
-
-    [TestMethod]
-    public void RealSymmetricEigensystem_Diagonal_KeepsTheLargerFirst()
-    {
-        double[,] matrix = { { 1.0, 0.0 }, { 0.0, 3.0 } };
-
-        Eigensystem system = BivariateMath.RealSymmetricEigensystem(matrix);
-
-        Assert.AreEqual(new Eigensystem(3.0, 1.0, 0.0, 1.0, 1.0, 0.0), system);
-    }
-
-    [TestMethod]
     public void LogisticRegression_NoPoints_StopsAtOnceWithNoSlope()
     {
         (double m, double b) = BivariateMath.LogisticRegression([], []);

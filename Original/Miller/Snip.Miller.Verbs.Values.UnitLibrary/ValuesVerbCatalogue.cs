@@ -6,5 +6,13 @@ public static class ValuesVerbCatalogue
     /// <summary>Gets the verbs.</summary>
     public static IReadOnlyList<VerbEntry> Verbs { get; } =
     [
+        SubstitutionVerbs.Sub,
+        SubstitutionVerbs.Gsub,
+        SubstitutionVerbs.Ssub,
+        CleanWhitespaceVerb.Entry,
+        FormatValuesVerb.Entry,
+        Sec2GmtDateVerb.Entry,
+        Latin1Verbs.Latin1ToUtf8,
+        Latin1Verbs.Utf8ToLatin1,
     ];
 }

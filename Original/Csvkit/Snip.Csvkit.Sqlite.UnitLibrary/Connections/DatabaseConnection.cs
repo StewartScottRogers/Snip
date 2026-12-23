@@ -199,7 +199,7 @@ public sealed class DatabaseConnection
         if (existing is null)
         {
             // An old journal would be applied to the new file: refused before there is one.
-            SqliteUnfinishedTransaction.RequireNone(files, fullPath);
+            SqliteUnfinishedTransaction.RequireNone(files, path, fullPath);
             files.CreateNew(fullPath).Dispose();
         }
     }

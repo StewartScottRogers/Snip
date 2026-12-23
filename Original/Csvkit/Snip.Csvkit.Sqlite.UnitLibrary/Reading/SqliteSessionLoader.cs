@@ -1,15 +1,15 @@
 using Snip.Csvkit.Sql;
 using Snip.Csvkit.Sql.Ast;
 using Snip.Csvkit.Sql.Execution.Select;
+using Snip.Csvkit.Sql.Execution.Statements;
 using Snip.Csvkit.Sql.Session;
-using Snip.Csvkit.Sql.Storage;
 
 namespace Snip.Csvkit.Sqlite.Reading;
 
 /// <summary>
-/// Makes the schema's tables, indexes and views in an empty session and fills the tables. No view's SELECT
-/// runs here. Index b-trees are not read: the session
-/// builds an index's keys from its table's rows.
+/// Makes the schema's tables, indexes and views in an empty session and fills the tables. No constraint is checked, as
+/// SQLite checks them only on writing, and no view's SELECT runs here. Index b-trees are not read: the session builds an
+/// index's keys from its table's rows.
 /// </summary>
 internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows rows)
 {
@@ -22,8 +22,6 @@ internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows ro
     private const string SequenceTable = "sqlite_sequence";
     private const string InternalPrefix = "sqlite_";
 
-    private static readonly string[] RowIdNames = ["rowid", "oid", "_rowid_"];
-
     private long missingValues;
 
     /// <summary>Loads the whole schema and commits; returns the entries the session does not hold.</summary>
@@ -32,17 +30,17 @@ internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows ro
     {
         SqliteSchemaEntry[] sequence = [.. schema.Where(entry => entry.Type == "table" && IsNamed(entry, SequenceTable)).Take(1)];
         Array.ForEach(sequence, _ => MakeSequenceTable());
-        foreach (SqliteSchemaEntry table in MadeByUser(schema, "table"))
-        {
-            Run(table);
-            Fill(table);
-        }
+        SqliteSchemaEntry[] tables = [.. MadeByUser(schema, "table")];
+        Array.ForEach(tables, Run);
 
-        // An index made with a UNIQUE or PRIMARY KEY constraint has no text (2.6.2): CREATE TABLE has made it already.
+        // An index made with a UNIQUE or PRIMARY KEY constraint has no text (2.6.2): CREATE TABLE has made it already. The
+        // others come before the rows, because CREATE UNIQUE INDEX over rows that repeat a key is an error.
         foreach (SqliteSchemaEntry index in MadeByUser(schema, "index"))
         {
             Run(index);
         }
+
+        Array.ForEach(tables, Fill);
 
         // By reference: a damaged file may repeat a row, and only the first is loaded.
         HashSet<SqliteSchemaEntry> views = new(ReferenceEqualityComparer.Instance);
@@ -103,21 +101,9 @@ internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows ro
     {
         SqlQualifiedName name = new("main", entry.Name);
         session.Catalogue.TryFindTable(name, out SqlTableContents? table);
-        string[] columns = [.. table!.Columns.Select(column => column.Name)];
         SqliteTableRow[] stored = [.. rows.Read(entry.RootPage)];
-        RequireFewMissing(columns.Length, stored);
-        string rowIdName = Array.Find(RowIdNames, candidate => !columns.Contains(candidate, StringComparer.OrdinalIgnoreCase))
-            ?? throw new SqlException($"cannot load table {entry.Name}: its columns rowid, oid and _rowid_ hide its rowids");
-
-        // 2.1: a record may be short, after ALTER TABLE ADD COLUMN; the columns it lacks take their defaults. SQLite
-        // ignores values past the last column (observed).
-        foreach (IGrouping<int, SqliteTableRow> group in stored.GroupBy(row => Math.Min(row.Values.Length, columns.Length)))
-        {
-            // The rowid comes first, so that it wins over the NULL an INTEGER PRIMARY KEY's own column holds (2.3).
-            string[] given = [rowIdName, .. columns.Take(group.Key)];
-            IEnumerable<SqlValue[]> values = group.Select(row => (SqlValue[])[SqlValue.FromInteger(row.RowId), .. row.Values.Take(group.Key)]);
-            Attempt(entry, () => session.InsertRows(name, given, values));
-        }
+        RequireFewMissing(table!.Columns.Count, stored);
+        Attempt(entry, () => session.LoadStoredRows(name, stored.Select(row => new SqlTableRow(row.RowId, row.Values))));
     }
 
     private void RequireFewMissing(int columnCount, SqliteTableRow[] stored)

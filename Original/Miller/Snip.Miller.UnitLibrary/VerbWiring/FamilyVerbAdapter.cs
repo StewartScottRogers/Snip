@@ -40,7 +40,7 @@ internal sealed class FamilyVerbAdapter(VerbEntry entry) : IMillerVerb
         }
         catch (VerbStoppedException exception)
         {
-            return MillerVerbAnswer.Failed(exception.StandardErrorText);
+            return MillerVerbAnswer.Stopped(exception.StandardOutputText, exception.StandardErrorText, exception.ExitCode);
         }
     }
 
@@ -54,7 +54,7 @@ internal sealed class FamilyVerbAdapter(VerbEntry entry) : IMillerVerb
             }
             catch (VerbStoppedException exception)
             {
-                throw new MillerStopException(exception.StandardErrorText, exception);
+                throw new MillerStopException(exception.StandardErrorText, exception) { ExitCode = exception.ExitCode };
             }
         }
 
@@ -66,7 +66,7 @@ internal sealed class FamilyVerbAdapter(VerbEntry entry) : IMillerVerb
             }
             catch (VerbStoppedException exception)
             {
-                throw new MillerStopException(exception.StandardErrorText, exception);
+                throw new MillerStopException(exception.StandardErrorText, exception) { ExitCode = exception.ExitCode };
             }
         }
     }

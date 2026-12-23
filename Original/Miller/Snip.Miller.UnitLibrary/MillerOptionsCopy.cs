@@ -73,6 +73,7 @@ internal static class MillerOptionsCopy
         to.MarkdownAlignedOutput = from.MarkdownAlignedOutput;
         to.RightAlignNumericOutput = from.RightAlignNumericOutput;
         to.WrapJsonOutputInOuterList = from.WrapJsonOutputInOuterList;
+        to.WrapYamlOutputInOuterList = from.WrapYamlOutputInOuterList;
         to.JsonOutputMultiline = from.JsonOutputMultiline;
         to.JvQuoteAll = from.JvQuoteAll;
         to.CsvQuoteAll = from.CsvQuoteAll;

@@ -29,87 +29,119 @@ public static class FzfBorderPainter
         if (window.Height > 0)
         {
             PaintSides(frame, window, border);
-            if (border.Label is not null)
-            {
-                PaintLabel(frame, window, border.Style, border.Label);
-            }
+        }
+
+        if (border.Label is not null)
+        {
+            PaintLabel(frame, window, border.Style, border.Label);
         }
 
         return border.Style.Inner(window);
     }
 
-    private static void PaintSides(ScreenFrame frame, FzfRectangle window, FzfBorder border)
+    /// <summary>
+    /// fzf's <c>printLabel</c>: a label on the top line of a border, or on the bottom one for <c>bottom</c> borders and bottom
+    /// positions; nothing on a style that carries no label or a window with no rows.
+    /// </summary>
+    internal static void PaintLabel(ScreenFrame frame, FzfRectangle window, FzfBorderStyle style, FzfBorderLabel label)
     {
-        FzfBorderStyle style = border.Style;
-        FzfBorderGlyphs glyphs = FzfBorderGlyphs.For(style, border.Unicode);
-        if (style.HasTop())
+        if (window.Height > 0 && style.CarriesLabel())
         {
-            PaintHorizontalLine(frame, window, 0, glyphs.Top, Caps(style, glyphs.TopLeft, glyphs.TopRight), border.CellStyle);
-        }
-
-        PaintVerticalSides(frame, window, style, glyphs, border.CellStyle);
-        if (style.HasBottom())
-        {
-            PaintHorizontalLine(frame, window, window.Height - 1, glyphs.Bottom, Caps(style, glyphs.BottomLeft, glyphs.BottomRight), border.CellStyle);
-        }
-    }
-
-    /// <summary>The corners a horizontal line ends in: each one only where the style has that side, otherwise none.</summary>
-    private static (string Left, string Right) Caps(FzfBorderStyle style, string left, string right) =>
-        (style.HasLeft() ? left : string.Empty, style.HasRight() ? right : string.Empty);
-
-    /// <summary>fzf's <c>drawHLine</c>: the caps at the window's edges and the line between, spaces filling what a wide line character leaves.</summary>
-    private static void PaintHorizontalLine(ScreenFrame frame, FzfRectangle window, int row, string line, (string Left, string Right) caps, CellStyle style)
-    {
-        int lineWidth = FzfDisplayWidth.Of(line);
-        int width = Math.Max(0, window.Width - FzfDisplayWidth.Of(caps.Left) - FzfDisplayWidth.Of(caps.Right));
-        int repeats = width / lineWidth;
-        StringBuilder text = new(caps.Left);
-        text.Insert(text.Length, line, repeats).Append(' ', width - (repeats * lineWidth)).Append(caps.Right);
-        FrameText.Print(frame, window.Top + row, window.Left, text.ToString(), style);
-    }
-
-    private static void PaintVerticalSides(ScreenFrame frame, FzfRectangle window, FzfBorderStyle style, FzfBorderGlyphs glyphs, CellStyle cellStyle)
-    {
-        int firstRow = style.HasTop() ? 1 : 0;
-        int lastRow = style.HasBottom() ? window.Height - 2 : window.Height - 1;
-        int rightColumn = window.Left + window.Width - FzfDisplayWidth.Of(glyphs.Right) - 1;
-        for (int row = window.Top + firstRow; row <= window.Top + lastRow; row++)
-        {
-            if (style.HasLeft())
-            {
-                FrameText.Print(frame, row, window.Left, glyphs.Left + " ", cellStyle);
-            }
-
-            if (style.HasRight())
-            {
-                FrameText.Print(frame, row, rightColumn, " " + glyphs.Right, cellStyle);
-            }
+            int row = style == FzfBorderStyle.Bottom || label.Position.Bottom ? window.Height - 1 : 0;
+            PaintLabelOnRow(frame, window, window.Top + row, label);
         }
     }
 
     /// <summary>
-    /// fzf's <c>printLabel</c>: on the top line, or the bottom one for <c>bottom</c> borders and bottom positions; centred,
-    /// from a column, or ending at a column from the right; cut to the window's width by
-    /// <see cref="FzfBorderLabelPrinter"/>. A label fzf would start left of the screen goes where fzf's ignored cursor
-    /// movement leaves it, right of the border's last line (ADR-0166).
+    /// fzf's <c>printLabelAt</c>: a label on a row of the frame, across <paramref name="window"/>; centred, from a column, or
+    /// ending at a column from the right; cut to the window's width by <see cref="FzfBorderLabelPrinter"/>. A label fzf would
+    /// start left of the screen goes where <see cref="ColumnReached"/> says.
     /// </summary>
-    private static void PaintLabel(ScreenFrame frame, FzfRectangle window, FzfBorderStyle style, FzfBorderLabel label)
+    internal static void PaintLabelOnRow(ScreenFrame frame, FzfRectangle window, int row, FzfBorderLabel label)
     {
         FzfBorderLabelPrinter printer = new(label);
-        if (printer.Width == 0 || !style.CarriesLabel())
+        if (printer.Width == 0)
         {
             return;
         }
 
-        int row = style == FzfBorderStyle.Bottom || label.Position.Bottom ? window.Height - 1 : 0;
-        int column = window.Left + LabelColumn(window.Width, printer.Width, label.Position.Column);
-        if (column < 0)
+        int column = ColumnReached(window.Left + LabelColumn(window.Width, printer.Width, label.Position.Column), window, frame.Size.Columns);
+        printer.Print(frame, row, column, Math.Max(0, window.Width));
+    }
+
+    /// <summary>
+    /// Where the cursor is after fzf asks the terminal for <paramref name="column"/>, having just drawn a line across the window.
+    /// Terminals read the <c>ESC[0G</c> it writes for column -1 as the first column, and ignore a negative number (ADR-0166).
+    /// </summary>
+    private static int ColumnReached(int column, FzfRectangle window, int screenColumns) => column switch
+    {
+        >= 0 => column,
+        -1 => 0,
+        _ => Math.Min(window.Left + window.Width, screenColumns - 1),
+    };
+
+    /// <summary>The border's top line across <paramref name="window"/>.</summary>
+    internal static void PaintTopLine(ScreenFrame frame, FzfRectangle window, FzfBorder border)
+    {
+        FzfBorderGlyphs glyphs = FzfBorderGlyphs.For(border.Style, border.Unicode);
+        PaintHorizontalLine(frame, window, window.Top, glyphs.Top, (glyphs.TopLeft, glyphs.TopRight), border);
+    }
+
+    /// <summary>The border's bottom line across <paramref name="window"/>.</summary>
+    internal static void PaintBottomLine(ScreenFrame frame, FzfRectangle window, FzfBorder border)
+    {
+        FzfBorderGlyphs glyphs = FzfBorderGlyphs.For(border.Style, border.Unicode);
+        PaintHorizontalLine(frame, window, window.Top + window.Height - 1, glyphs.Bottom, (glyphs.BottomLeft, glyphs.BottomRight), border);
+    }
+
+    /// <summary>
+    /// fzf's <c>drawHLine</c> on a row of the frame: the ends at the window's edges, each only where the border has that side, and
+    /// the line between, spaces filling what a wide line character leaves.
+    /// </summary>
+    internal static void PaintHorizontalLine(ScreenFrame frame, FzfRectangle window, int row, string line, (string Left, string Right) ends, FzfBorder border)
+    {
+        string left = border.Style.HasLeft() ? ends.Left : string.Empty;
+        string right = border.Style.HasRight() ? ends.Right : string.Empty;
+        int lineWidth = FzfDisplayWidth.Of(line);
+        int width = Math.Max(0, window.Width - FzfDisplayWidth.Of(left) - FzfDisplayWidth.Of(right));
+        int repeats = width / lineWidth;
+        StringBuilder text = new(left);
+        text.Insert(text.Length, line, repeats).Append(' ', width - (repeats * lineWidth)).Append(right);
+        FrameText.Print(frame, row, window.Left, text.ToString(), border.CellStyle);
+    }
+
+    /// <summary>The border's left and right sides beside the rows of the frame from <paramref name="firstRow"/> to <paramref name="lastRow"/>, each with the space next to it.</summary>
+    internal static void PaintVerticalSides(ScreenFrame frame, FzfRectangle window, FzfBorder border, int firstRow, int lastRow)
+    {
+        FzfBorderGlyphs glyphs = FzfBorderGlyphs.For(border.Style, border.Unicode);
+        int rightColumn = window.Left + window.Width - FzfDisplayWidth.Of(glyphs.Right) - 1;
+        for (int row = firstRow; row <= lastRow; row++)
         {
-            column = Math.Min(window.Left + window.Width, frame.Size.Columns - 1);
+            if (border.Style.HasLeft())
+            {
+                FrameText.Print(frame, row, window.Left, glyphs.Left + " ", border.CellStyle);
+            }
+
+            if (border.Style.HasRight())
+            {
+                FrameText.Print(frame, row, rightColumn, " " + glyphs.Right, border.CellStyle);
+            }
+        }
+    }
+
+    private static void PaintSides(ScreenFrame frame, FzfRectangle window, FzfBorder border)
+    {
+        int bottom = window.Top + window.Height - 1;
+        if (border.Style.HasTop())
+        {
+            PaintTopLine(frame, window, border);
         }
 
-        printer.Print(frame, window.Top + row, column, Math.Max(0, window.Width));
+        PaintVerticalSides(frame, window, border, window.Top + (border.Style.HasTop() ? 1 : 0), bottom - (border.Style.HasBottom() ? 1 : 0));
+        if (border.Style.HasBottom())
+        {
+            PaintBottomLine(frame, window, border);
+        }
     }
 
     /// <summary>fzf's <c>printLabelAt</c>: the column in the window a label of <paramref name="length"/> columns starts in.</summary>

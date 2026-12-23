@@ -11,7 +11,7 @@ namespace Snip.Fzf.Render.Sections;
 
 /// <summary>
 /// Paints fzf's sections for the section tests, as the finder composes them: fzf's options parsed, the dark 256-colour
-/// theme, the layout computed, then the borders, input, info line, header and footer.
+/// theme, the layout computed, then the list's border, the other borders, input, info line, header and footer.
 /// </summary>
 /// <param name="columns">The screen's columns.</param>
 /// <param name="rows">The screen's rows.</param>
@@ -35,7 +35,11 @@ internal sealed class SectionPainting(int columns, int rows, params string[] arg
     /// <summary>The layout the options give.</summary>
     public FzfScreenLayout Layout => FzfScreenLayout.Compute(new TerminalSize(columns, rows), FzfLayoutSettings.From(options, FzfBorderStyles.UnixDefault));
 
-    /// <summary>Paints every section.</summary>
+    private FzfSectionLabel ListLabel => new(
+        options.InteractiveSettings.GetValueOrDefault("list-label") ?? string.Empty,
+        FzfLabelPosition.Parse(options.InteractiveSettings.GetValueOrDefault("list-label-pos")));
+
+    /// <summary>Paints every section around the list, and the list's border.</summary>
     /// <returns>The frame, and what the input painter gave back.</returns>
     public (ScreenFrame Frame, FzfPaintedInput Input) Paint()
     {
@@ -43,7 +47,9 @@ internal sealed class SectionPainting(int columns, int rows, params string[] arg
         FzfListSettings list = FzfListSettings.From(options, _ => null);
         FzfStyles styles = FzfStyles.Resolve(FzfTheme.From(options, _ => null), TerminalColourDepth.Extended256, StyleSettingsOf(layout));
         ScreenFrame frame = new(new TerminalSize(columns, rows));
-        new FzfSectionBorderPainter(FzfSectionBorderSettings.From(options), list, styles).Paint(frame, layout);
+        FzfSectionBorderPainter borders = new(FzfSectionBorderSettings.From(options), list, styles);
+        borders.PaintList(frame, layout, ListLabel);
+        borders.Paint(frame, layout);
         FzfPaintedInput input = new FzfInputPainter(FzfInputSettings.From(options), list, styles).Paint(frame, layout, Input);
         new FzfInfoPainter(FzfInfoSettings.From(options), list, styles, new FixedTime(Time)).Paint(frame, layout, Info with { InputEndColumn = input.EndColumn });
         FzfHeaderView header = new(FzfSectionLines.Of(options.InteractiveSettings.GetValueOrDefault("header")), HeaderLines);
@@ -64,6 +70,8 @@ internal sealed class SectionPainting(int columns, int rows, params string[] arg
     {
         HasInputWindow = layout.Input is { Border: not FzfBorderStyle.None },
         HasHeaderWindow = layout.Header is { Border: not FzfBorderStyle.None } || layout.HeaderLines is { Border: not FzfBorderStyle.None },
+        HeaderInline = layout.Header is { Border: FzfBorderStyle.Inline } || layout.HeaderLines is { Border: FzfBorderStyle.Inline },
+        FooterInline = layout.Footer is { Border: FzfBorderStyle.Inline },
     };
 
     private sealed class FixedTime(TimeSpan sinceEpoch) : TimeProvider

@@ -14,6 +14,16 @@ The repository root has no `NOTICE` file at that tag. GitHub's detection also na
 Snip takes fzf under the MIT licence, the same licence as Snip's own code. The attribution this
 requires is in `Original/Fzf/Snip.Fzf.UnitLibrary/CLAUDE.md`.
 
+### The module behind column widths
+
+fzf measures columns with `github.com/rivo/uniseg`, which `go.mod` at tag v0.76.0 and the pinned `fzf.exe` give as v0.4.7. Licence
+confirmed on 2026-12-23 (BL-643): **MIT**, "Copyright (c) 2019 Oliver Kuederle", from `LICENSE.txt` in
+<https://proxy.golang.org/github.com/rivo/uniseg/@v/v0.4.7.zip>.
+
+None of its code or tables was found in Snip: `FzfDisplayWidth` splits text with .NET's `StringInfo` and holds a short list of wide
+ranges, where uniseg has its own segmentation and Unicode's whole width table. Where that list came from is **not known**, so uniseg's
+notice is in `THIRD-PARTY-NOTICES.txt`, with that of the Unicode data the ranges follow (`Miller.md`, "Unicode's width data").
+
 ## How the port is made
 
 **The port may read fzf's source** (Go) and translate it to C#. ADR-0003 asks for the licence to be
@@ -219,7 +229,7 @@ The candidates are the five lines of "Measurements" unless stated; rows and colu
 | No controlling terminal (`setsid`) | Exit 2, `inappropriate ioctl for device` |
 
 The tests also compare layout options (borders and labels, margin, padding, info styles, prompt,
-ghost, pointer, marker, header, footer, `--style=full`, colour schemes and `NO_COLOR`, long and wide
+ghost, pointer, marker, header, footer, the `--style` presets, colour schemes and `NO_COLOR`, long and wide
 candidates, gaps, scrollbar, resizing), multi-select, `--tac`, `--no-sort`, `--read0`, `--ansi`, the
 other preview window cases, `toggle-preview` and preview scrolling, the bindings `select-all`,
 `change:first`, `start:reload`, `execute`, `execute-silent`, `transform-prompt`, `change-prompt`,
@@ -247,7 +257,8 @@ The entries for `fuzzy` in `Conformance/Harness/Snip.Conformance.UnitTests/Known
   (`Snip.Fzf.Process.UnitLibrary/CLAUDE.md`, which also lists two Windows command-line differences).
 
 - A terminal's bracketed paste mode report that is broken off or never ends is dropped; fzf types it into the
-  query. On Windows an inline finder leaves the mode on when the terminal reported it on; fzf turns it off (ADR-0231).
+  query. On Windows a finder that ends or runs a command leaves the mode on when the terminal reported it on; fzf turns it off
+  (ADR-0231).
 
 ### Known gaps
 
@@ -258,9 +269,10 @@ Open on the board on 2026-12-22; some were read in fzf's source and not yet meas
 | `--tmux` and `--popup` draw in the current terminal inside tmux or Zellij, where fzf opens a popup | BL-525 |
 | A preview shows no Kitty, Sixel or iTerm2 images | BL-443 |
 | A preview or `--ansi` line draws every underline style plain, and drops underline colours and links | BL-442 |
-| `--ansi` full-line backgrounds and `--color=fg:strip` | BL-440 |
+| `--color=header:strip` and `strip` on the footer, prompt and labels keep the text's own colours | BL-713 |
+| `--ansi` text keeps a link that holds characters outside ASCII when matching and printing | BL-714 |
 | `--ansi` colour left open does not carry to the next line of the list | BL-594 |
-| `--style` presets leave the separator and scrollbar as they are | BL-434 |
+| Without a scrollbar, the space left of the right border keeps the border's colour | BL-699 |
 | Inline header and footer sections have no separator, label or side colours | BL-433 |
 | Tabs and `--no-color` in `--border-label` and `--list-label` | BL-592 |
 | The separator with `--preview-window=next` and a preview only a binding shows | BL-497 |
@@ -268,9 +280,8 @@ Open on the board on 2026-12-22; some were read in fzf's source and not yet meas
 | A long search shows no percentage | BL-463 |
 | `trigger` lists that end the finder, and `bg-transform` output events | BL-431 |
 | `focus` after a reload with `--id-nth` | BL-462 |
-| `--tiebreak=pathname` direction | BL-461 |
+| The order of tied lines under `--tiebreak=begin`, and under `pathname` with characters outside ASCII | BL-733 |
 | A background child of a finished shell survives cancelling | BL-496 |
-| A full-screen finder's exit, and a command run from any finder, turn bracketed paste mode off even when the terminal reported it on | BL-637 |
 | The paste mode query is sent to Apple's Terminal.app too, where fzf leaves it out | BL-638 |
 | `--history` under `-f`, and the order and wording of its errors | BL-471 |
 | `reload` bound to `start` under `-f` | BL-523 |

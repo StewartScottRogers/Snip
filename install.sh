@@ -41,7 +41,13 @@ trap 'rm -rf "$tmp"' EXIT
 base="https://github.com/$repo/releases/download/$version"
 
 echo "Downloading $package ($version)"
-fetch "$base/$package" "$tmp/$package"
+if ! fetch "$base/$package" "$tmp/$package"; then
+  echo "install.sh: could not download $package from $version" >&2
+  if [ "$os" = osx ]; then
+    echo "The latest build sometimes lacks a macOS file; see https://github.com/$repo/releases/tag/$version" >&2
+  fi
+  exit 1
+fi
 fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS"
 
 expected="$(grep " \*\{0,1\}$package\$" "$tmp/SHA256SUMS" | cut -d' ' -f1)"

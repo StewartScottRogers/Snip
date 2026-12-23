@@ -30,4 +30,7 @@ public sealed class DiskFile : DiskItem
 
     /// <summary>Gets the text a symbolic link below a scanned root holds (gdu's <c>GetSymlinkTarget</c>), or empty for anything else.</summary>
     public string SymlinkTarget { get; init; } = string.Empty;
+
+    /// <summary>Gets the disk usage it shares with other files (gdu's <c>shsize</c>), which <see cref="DiskItem.DiskUsage"/> then leaves out; 0 unless measured (<see cref="ScanOptions.SharedUsageMeter"/>).</summary>
+    public long SharedUsage { get; internal set; }
 }

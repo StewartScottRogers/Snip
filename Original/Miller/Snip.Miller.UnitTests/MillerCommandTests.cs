@@ -180,6 +180,23 @@ public sealed class MillerCommandTests
         Assert.AreEqual((expectedExitCode, expectedError), (exitCode, error.ToString()));
     }
 
+    [TestMethod]
+    [DataRow("windows/amd64", 0, "-L")]
+    [DataRow("linux/amd64", 141, "-L")]
+    [DataRow("linux/amd64", 141, "help", "topics")]
+    [DataRow("linux/amd64", 141, "sort", "--help")]
+    public void Run_ReaderOfTheHelpIsGone_EndsAsMillerDoesOnThePlatform(string platform, int expectedExitCode, params string[] arguments)
+    {
+        using StringReader input = new(string.Empty);
+        using OutputWithoutReader output = new();
+        using StringWriter error = new();
+        MillerCommand command = new(new FakeMillerSystem().System with { Platform = platform });
+
+        int exitCode = command.Run(new SnipInvocation(arguments, input, output, error, CancellationToken.None));
+
+        Assert.AreEqual((expectedExitCode, string.Empty), (exitCode, error.ToString()));
+    }
+
     /// <summary>Standard output once the program reading it has gone.</summary>
     private sealed class OutputWithoutReader : StringWriter
     {

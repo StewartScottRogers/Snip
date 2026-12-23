@@ -44,6 +44,24 @@ are in `Original/Bat/Snip.Bat.UnitLibrary/Assets/Crates`, with those of the tabl
 | `sysinfo` | 0.33.1 | MIT | Copyright (c) 2015 Guillaume Gomez |
 | `syntect` (translated under ADR-0062) | 5.3.0 | MIT | Copyright (c) 2017 Tristan Hume, Keith Hall, Google Inc and other contributors |
 
+### Crates behind options, the config file, directories and widths
+
+Licences confirmed on 2026-12-23 (BL-643) from the licence file and `Cargo.toml` in the packages crates.io serves, whose SHA-256 equals
+the checksum in bat 0.27.0's `Cargo.lock`. Snip takes each under the **MIT** licence, and `THIRD-PARTY-NOTICES.txt` holds the notice of each.
+
+| Crate | Version | Licence and copyright line | Read at | Does Snip hold any of it? |
+| --- | --- | --- | --- | --- |
+| `strsim` | 0.11.1 | MIT, "Copyright (c) 2015 Danny Guo", "2016 Titus Wormer", "2018 Akash Kurdekar" | <https://static.crates.io/crates/strsim/strsim-0.11.1.crate> | Not known. `BatSimilarArgument.Jaro` follows its `generic_jaro` step for step; no record says whether the source was read. |
+| `shell-words` | 1.1.1 | MIT/Apache-2.0, "Copyright (c) 2016 Tomasz Miąsko" | <https://static.crates.io/crates/shell-words/shell-words-1.1.1.crate> | Yes, by comparison: `BatShellWords` has the eight states of its `split`, under the same names and with the same transitions. |
+| `unicode-width` | 0.2.2 | MIT OR Apache-2.0, "Copyright (c) 2015 The Rust Project Developers" | <https://static.crates.io/crates/unicode-width/unicode-width-0.2.2.crate> | None found: `DisplayWidth` is a list of ranges and .NET's character categories, the crate a packed lookup table. Where the list came from is not known. |
+| `etcetera` | 0.11.0 | MIT OR Apache-2.0; its MIT text has no copyright line | <https://static.crates.io/crates/etcetera/etcetera-0.11.0.crate> | Not known. `BatDirectories` applies the one rule its `Xdg` strategy does (an absolute path in the variable, else the folder in the home directory), which the XDG specification also states; the code differs. |
+
+`DisplayWidth`'s ranges follow Unicode's data: `Miller.md`, "Unicode's width data", records its licence.
+
+`syntect` **5.2.0** is **MIT** too. ADR-0062 translated the parser from 5.2; bat 0.27.0's `Cargo.lock` pins 5.3.0 (the table above). The
+`LICENSE.txt` of both was read on 2026-12-23 at <https://static.crates.io/crates/syntect/syntect-5.2.0.crate> and
+<https://static.crates.io/crates/syntect/syntect-5.3.0.crate>, and they are the same file.
+
 ### Bundled syntaxes and themes
 
 bat's `assets/syntaxes` and `assets/themes` hold 94 Git submodules at v0.27.0 (`.gitmodules`):
@@ -61,12 +79,12 @@ Zig's from Codeberg). Where a repository has no licence file, its README's licen
 read and is quoted. No syntax or theme content was read.
 
 - **Embed** is `yes` when the licence allows redistribution with attribution (MIT, BSD,
-  Apache-2.0, Unlicense, WTFPL, Sublime HQ's permissive notice, CC BY-SA 3.0); the import task
-  copies the licence text into Snip's acknowledgements. CC BY-SA 3.0 (DarkNeon) also requires the
-  theme itself, changed or not, to stay under CC BY-SA 3.0.
+  Apache-2.0, Unlicense, WTFPL, Sublime HQ's permissive notice); the import task
+  copies the licence text into Snip's acknowledgements.
 - **Embed** is `no` when no licence was found: with no licence, all rights are reserved and
   nothing may be redistributed. ADR-0044: such an asset is left out and listed in
-  `KnownDifferences.txt`.
+  `KnownDifferences.txt`. It is also `no` for DarkNeon, under CC BY-SA 3.0, a share-alike licence:
+  it was embedded until 2026-12-23 and then removed (ADR-0270, ADR-0271).
 - `01_Packages` (sublimehq/Packages) is one submodule holding most of bat's syntaxes. Its
   `LICENSE` covers every file except those with their own licence text or a `-license` file
   beside them; the syntax import task records each such exception it finds as a row of its own.
@@ -82,8 +100,8 @@ read and is quoted. No syntax or theme content was read.
 
 Summary: of 131 syntax rows (80 submodules, 51 files in bat's tree), 117 may be embedded and 14
 may not (10 submodules with no licence and the 4 in-tree conversions of them; the three
-"01_Packages exception" rows BL-136 added are parts of the 01_Packages row and not counted); all 17 theme rows
-(14 submodules, 3 files in bat's tree) may be embedded.
+"01_Packages exception" rows BL-136 added are parts of the 01_Packages row and not counted); of 17 theme rows
+(14 submodules, 3 files in bat's tree), all but DarkNeon are embedded.
 
 #### Syntaxes
 
@@ -231,7 +249,7 @@ may not (10 submodules with no licence and the 4 in-tree conversions of them; th
 | 1337-Scheme | `assets/themes/1337-Scheme` | <https://github.com/MarkMichos/1337-Scheme> | `ca6a329cfda8307449d405b70f8fab34b8fd23b5` | MIT (`LICENSE`) | yes |
 | Catppuccin | `assets/themes/Catppuccin` | <https://github.com/SchweGELBin/catppuccin-bat-sub> | `ccf194fdc9322d3566a7a178817763434c0dd088` | MIT (`LICENSE`) | yes |
 | Coldark | `assets/themes/Coldark` | <https://github.com/ArmandPhilippot/coldark-bat> | `e44750b2a9629dd12d8ed3ad9fd50c77232170b9` | MIT (`LICENSE`) | yes |
-| DarkNeon | `assets/themes/DarkNeon` | <https://github.com/RainyDayMedia/DarkNeon> | `174bd535dafffd68df7a6a8fd21312aff32600a4` | CC BY-SA 3.0 (stated in README.md; no licence file); share-alike applies to the theme | yes |
+| DarkNeon | `assets/themes/DarkNeon` | <https://github.com/RainyDayMedia/DarkNeon> | `174bd535dafffd68df7a6a8fd21312aff32600a4` | CC BY-SA 3.0 (stated in README.md; no licence file), share-alike | no (ADR-0271) |
 | Nord-sublime | `assets/themes/Nord-sublime` | <https://github.com/crabique/Nord-plist> | `bf92a9e4457dc2f97efebc59bbeac95933ec6515` | MIT (`LICENSE`) | yes |
 | Solarized | `assets/themes/Solarized` | <https://github.com/braver/Solarized> | `87e01090cf5fb821a234265b3138426ae84900e7` | MIT (`LICENSE`) | yes |
 | TwoDark | `assets/themes/TwoDark` | <https://github.com/erremauro/TwoDark> | `8e0f6fa5b59d196658a22288f519fd8320de4c87` | MIT (`LICENSE`) | yes |
@@ -263,7 +281,8 @@ rebuilt by hand in `Snip.Bat.Syntax`, and the TextMate theme reader in `Snip.Bat
 Measured on 2026-12-17 with the pinned bat 0.27.0 release (`bat.exe`, Windows x64, from the cache
 `Get-UpstreamBinaries.ps1` fills), output to a file or a pipe, from Git Bash, no config file and no
 `BAT_*` variable set. `bat --version` prints `bat 0.27.0 (a1a7917)`, exit 0. `bat --list-languages`
-prints 188 lines (`Name:ext,ext,...`); `bat --list-themes` prints 27 theme names when piped.
+prints 188 lines (`Name:ext,ext,...`); `bat --list-themes` prints 27 theme names when piped
+(`snip view` 26, without DarkNeon: ADR-0271).
 
 Fixtures: `a.txt` is `a\nb\n`; `s.txt` is `a\n\n\n\nb\tc\n`; `b.bin` is `x\0y`.
 
@@ -378,7 +397,7 @@ accepted and only `--target` counts. ADR-0239 says what `snip view` does for eac
 
 | Case | stderr | Exit |
 |---|---|---|
-| Success, including an unknown `--theme` | none; with colour on, `[bat warning]: Unknown theme 'nosuch', using default.` | 0 |
+| Success, including an unknown `--theme` (ADR-0271 has the other ways to name one) | none; with colour on, `[bat warning]: Unknown theme 'nosuch', using default.` | 0 |
 | Missing file (`missing.txt`, or among other files) | `\e[31m[bat error]\e[0m: 'missing.txt': The system cannot find the file specified. (os error 2)`; the other files are still printed, in order | 1 |
 | A directory (`bat dd`) | `[bat error]: 'dd': Access is denied. (os error 5)` on Windows; the OS text differs on Linux and macOS | 1 |
 | Unknown language (`-l nosuchlang`) | `[bat error]: unknown syntax: 'nosuchlang'` | 1 |

@@ -39,6 +39,7 @@ internal static class MillerFormatSettings
             Gen = new GenReaderOptions { FieldName = reader.GeneratorFieldName, Start = reader.GeneratorStart, Step = reader.GeneratorStep, Stop = reader.GeneratorStop },
             RecutilsArrays = reader.RecutilsArrays,
             JsonList = jsonList,
+            RecordsPerBatch = reader.RecordsPerBatch,
         };
     }
 
@@ -51,10 +52,11 @@ internal static class MillerFormatSettings
     /// <summary>Makes a writer's settings.</summary>
     /// <param name="writer">The output options.</param>
     /// <param name="jsonList">Whether the JSON input held a top-level array, shared with the reader.</param>
+    /// <param name="fieldText">What the writer passes each field name and value through.</param>
     /// <returns>The settings.</returns>
-    public static OutputFormatSettings Output(MillerWriterOptions writer, JsonListInput jsonList) => new()
+    public static OutputFormatSettings Output(MillerWriterOptions writer, JsonListInput jsonList, FieldTextStyle fieldText) => new()
     {
-        Writer = WriterOptions(writer),
+        Writer = WriterOptions(writer) with { FieldText = fieldText },
         Csv = new CsvWriterOptions { HeaderlessOutput = writer.HeaderlessOutput, QuoteAll = writer.CsvQuoteAll },
         Json = new JsonWriterOptions { VerticalStack = writer.JsonOutputMultiline, ListWrap = writer.WrapJsonOutputInOuterList, QuoteAll = writer.JvQuoteAll },
         Pprint = new PprintWriterOptions
@@ -70,6 +72,12 @@ internal static class MillerFormatSettings
         YamlListWrap = writer.WrapYamlOutputInOuterList,
         JsonList = jsonList,
     };
+
+    /// <summary>Gives the style of the names and values in the records that end the chain: at a terminal their control characters are text, unless <c>--pass-terminal-escapes</c> was given.</summary>
+    /// <param name="options">The main options.</param>
+    /// <param name="isTerminal">Whether the records go to a terminal.</param>
+    /// <returns>The style.</returns>
+    public static FieldTextStyle FieldText(MillerOptions options, bool isTerminal) => new() { ControlCharactersAsText = isTerminal && !options.PassTerminalEscapes };
 
     /// <summary>Decodes a separator a flag set, or gives <see langword="null"/> for the format's default.</summary>
     /// <param name="value">The separator as the options hold it.</param>

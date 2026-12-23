@@ -5,4 +5,14 @@ namespace Snip.Csvkit.Sql.Execution.Select;
 /// <summary>A table's columns and its rows, as a FROM clause reads them.</summary>
 /// <param name="Columns">The columns, in declared order.</param>
 /// <param name="Rows">The rows in the order a scan visits them (rowid order), each with one value per column.</param>
-public sealed record SqlTableContents(IReadOnlyList<SqlTableColumn> Columns, IReadOnlyList<IReadOnlyList<SqlValue>> Rows);
+public sealed record SqlTableContents(IReadOnlyList<SqlTableColumn> Columns, IReadOnlyList<IReadOnlyList<SqlValue>> Rows)
+{
+    /// <summary>The position of the INTEGER PRIMARY KEY column, which is the rowid itself, or null when there is none.</summary>
+    internal int? RowIdColumn { get; init; }
+
+    /// <summary>
+    /// The rows' rowids, in the rows' order, read only when a SELECT names them; null for what has none (a subquery, a
+    /// view, a common table expression).
+    /// </summary>
+    internal IEnumerable<long>? RowIds { get; init; }
+}

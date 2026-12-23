@@ -57,13 +57,14 @@ internal sealed class FzfPreviewSgr(FzfPreviewAnsiState start)
     public FzfPreviewAnsiState Apply(string parameters)
     {
         bool hasParameter = false;
-        while (parameters.Length > 0)
+        ReadOnlySpan<char> remaining = parameters;
+        while (remaining.Length > 0)
         {
-            (long number, char separator, parameters) = Next(parameters);
+            long number = Next(ref remaining, out char separator);
             if (number >= 0)
             {
                 hasParameter = true;
-                parameters = Take(number, separator, parameters);
+                Take(number, separator, ref remaining);
             }
         }
 
@@ -80,24 +81,48 @@ internal sealed class FzfPreviewSgr(FzfPreviewAnsiState start)
         return start with { Foreground = colours[ForegroundSlot], Background = colours[BackgroundSlot], Attributes = attributes };
     }
 
-    /// <summary><c>parseAnsiCode</c>: the first parameter (-1 when it is not a number), the separator after it and the rest.</summary>
-    private static (long Number, char Separator, string Remaining) Next(string parameters)
+    /// <summary><c>parseAnsiCode</c>: takes the first parameter (-1 when it is not a number) and the separator after it off <paramref name="parameters"/>.</summary>
+    private static long Next(ref ReadOnlySpan<char> parameters, out char separator)
     {
-        int end = parameters.AsSpan().IndexOfAny(';', ':');
-        string digits = end < 0 ? parameters : parameters[..end];
-        long number = digits.Length == 0 || digits.Contains('?', StringComparison.Ordinal)
-            ? -1
-            : digits.Aggregate(0L, (value, digit) => unchecked((value * 10) + digit - '0'));
-        return end < 0 ? (number, '\0', string.Empty) : (number, parameters[end], parameters[(end + 1)..]);
+        int end = parameters.IndexOfAny(';', ':');
+        if (end < 0)
+        {
+            separator = '\0';
+            long last = NumberOf(parameters);
+            parameters = [];
+            return last;
+        }
+
+        separator = parameters[end];
+        long number = NumberOf(parameters[..end]);
+        parameters = parameters[(end + 1)..];
+        return number;
     }
 
-    /// <summary>Takes one parameter as a code or as part of a colour, and gives the parameters left.</summary>
-    private string Take(long number, char separator, string rest)
+    private static long NumberOf(ReadOnlySpan<char> digits)
+    {
+        if (digits.Length == 0 || digits.Contains('?'))
+        {
+            return -1;
+        }
+
+        long number = 0;
+        foreach (char digit in digits)
+        {
+            number = unchecked((number * 10) + digit - '0');
+        }
+
+        return number;
+    }
+
+    /// <summary>Takes one parameter as a code or as part of a colour.</summary>
+    private void Take(long number, char separator, ref ReadOnlySpan<char> rest)
     {
         switch (expected)
         {
             case ColourPart.None:
-                return TakeCode(number, separator, rest);
+                TakeCode(number, separator, ref rest);
+                break;
             case ColourPart.Kind:
                 expected = number switch { 2 => ColourPart.Red, 5 => ColourPart.Index, _ => ColourPart.None };
                 break;
@@ -118,11 +143,9 @@ internal sealed class FzfPreviewSgr(FzfPreviewAnsiState start)
                 expected = ColourPart.None;
                 break;
         }
-
-        return rest;
     }
 
-    private string TakeCode(long code, char separator, string rest)
+    private void TakeCode(long code, char separator, ref ReadOnlySpan<char> rest)
     {
         if (code == 0)
         {
@@ -130,7 +153,7 @@ internal sealed class FzfPreviewSgr(FzfPreviewAnsiState start)
         }
         else if (code == 4 && separator == ':')
         {
-            (long style, _, rest) = Next(rest);
+            long style = Next(ref rest, out _);
             attributes = style == 0 ? attributes & ~CellAttributes.Underline : attributes | CellAttributes.Underline;
         }
         else if (AttributeCodes.TryGetValue(code, out (CellAttributes Set, CellAttributes Clear) change))
@@ -141,8 +164,6 @@ internal sealed class FzfPreviewSgr(FzfPreviewAnsiState start)
         {
             TakeColourCode(code);
         }
-
-        return rest;
     }
 
     private void TakeColourCode(long code)

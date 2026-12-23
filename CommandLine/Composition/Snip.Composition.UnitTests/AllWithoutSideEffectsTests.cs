@@ -29,6 +29,11 @@ public sealed class AllWithoutSideEffectsTests
     [DataRow("disk", new[] { "-n", "--db", "DIR/new.db", "DIR" }, "writing", DisplayName = "gdu --db a new file")]
     [DataRow("disk", new[] { "-n", "--db", "DIR/sub/new.db", "DIR" }, "writing", DisplayName = "gdu --db in a new directory")]
     [DataRow("disk", new[] { "-n", "-r", "--db", "DIR/empty.db", "DIR" }, "writing", DisplayName = "gdu -r on an empty file")]
+    [DataRow("disk", new[] { "-n", "-l", "DIR/new.txt", "DIR" }, "writing", DisplayName = "gdu -l a new file")]
+    [DataRow("disk", new[] { "-n", "--log-file=DIR/data.csv", "DIR" }, "writing", DisplayName = "gdu -l an existing file")]
+    [DataRow("disk", new[] { "-n", "--config-file", "DIR/log.yaml", "DIR" }, "writing", DisplayName = "gdu with a log file named in the config file")]
+    [DataRow("disk", new[] { "-n", "--write-config", "--config-file", "DIR/new.yaml", "DIR" }, "writing", DisplayName = "gdu --write-config a new file")]
+    [DataRow("disk", new[] { "-n", "--write-config", "--config-file", "DIR/log.yaml", "DIR" }, "writing", DisplayName = "gdu --write-config an existing file")]
     [DataRow("disk", new[] { "--interactive", "DIR" }, "opening the terminal", DisplayName = "gdu --interactive")]
     [DataRow("view", new[] { "--paging=always", "--pager=sort", "DIR/data.csv" }, "running", DisplayName = "bat --pager")]
     [DataRow("view", new[] { "cache", "--clear", "--target", "DIR" }, "writing", DisplayName = "bat cache --clear")]
@@ -37,6 +42,11 @@ public sealed class AllWithoutSideEffectsTests
     [DataRow("data", new[] { "--icsv", "--ojson", "put", "-q", "print > \"DIR/data.csv\", $a", "DIR/data.csv" }, "writing", DisplayName = "mlr put print > its own input")]
     [DataRow("data", new[] { "--icsv", "--ojson", "put", "-q", "emit >> \"DIR/data.csv\", $*", "DIR/data.csv" }, "writing", DisplayName = "mlr put emit >>")]
     [DataRow("data", new[] { "--icsv", "--ojson", "put", "-q", "print | \"" + Touch + "\", $a", "DIR/data.csv" }, "running", DisplayName = "mlr put print |")]
+    [DataRow("data", new[] { "--icsv", "--ojson", "tee", "DIR/new.txt", "DIR/data.csv" }, "writing", DisplayName = "mlr tee")]
+    [DataRow("data", new[] { "--icsv", "--ojson", "tee", "-a", "DIR/data.csv", "DIR/data.csv" }, "writing", DisplayName = "mlr tee -a its own input")]
+    [DataRow("data", new[] { "--icsv", "--ojson", "tee", "-p", Touch, "DIR/data.csv" }, "running", DisplayName = "mlr tee -p")]
+    [DataRow("data", new[] { "--icsv", "--ojson", "split", "-n", "1", "--prefix", "DIR/new", "DIR/data.csv" }, "writing", DisplayName = "mlr split")]
+    [DataRow("data", new[] { "--icsv", "--ojson", "split", "-g", "a", "--folder", "DIR/new", "DIR/data.csv" }, "writing", DisplayName = "mlr split --folder")]
     [DataRow("data", new[] { "--icsv", "--ojson", "put", "$b = system(\"" + Touch + "\")", "DIR/data.csv" }, "running", DisplayName = "mlr system")]
     [DataRow("data", new[] { "--icsv", "--ojson", "put", "$b = exec(\"SHELL\", [\"FLAG\", \"" + Touch + "\"])", "DIR/data.csv" }, "running", DisplayName = "mlr exec")]
     public void Run_CommandLineWithASideEffect_IsRefusedAndNothingIsWrittenOrRun(string name, string[] arguments, string sideEffect)
@@ -66,6 +76,7 @@ public sealed class AllWithoutSideEffectsTests
     [DataRow("search", new[] { "x", "DIR/data.csv" }, 0, DisplayName = "rg")]
     [DataRow("fuzzy", new[] { "-f", "a" }, 0, DisplayName = "fzf -f")]
     [DataRow("disk", new[] { "-n", "-o", "-", "DIR" }, 0, DisplayName = "gdu -o -")]
+    [DataRow("disk", new[] { "-n", "-l", "-", "DIR" }, 0, DisplayName = "gdu -l -")]
     [DataRow("view", new[] { "DIR/data.csv" }, 0, DisplayName = "bat")]
     [DataRow("view", new[] { "--pager=sort", "--help" }, 0, DisplayName = "bat --help, which bat pages")]
     [DataRow("view", new[] { "cache" }, 0, DisplayName = "bat cache")]
@@ -93,6 +104,7 @@ public sealed class AllWithoutSideEffectsTests
     {
         File.WriteAllText(Path.Combine(directory.FullName, "data.csv"), "a\nx\n");
         File.WriteAllText(Path.Combine(directory.FullName, "empty.db"), string.Empty);
+        File.WriteAllText(Path.Combine(directory.FullName, "log.yaml"), $"log-file: '{Path.Combine(directory.FullName, "new.txt")}'\n");
         File.WriteAllText(Path.Combine(directory.FullName, "themes.bin"), "x");
         File.WriteAllBytes(Path.Combine(directory.FullName, "book.xlsx"), XlsxFixture.Book);
     }

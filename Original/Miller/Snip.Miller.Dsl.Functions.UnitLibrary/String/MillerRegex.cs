@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Text;
 using System.Text.RegularExpressions;
+using Snip.GoRegex;
 
 namespace Snip.Miller.Dsl.Functions.StringFunctions;
 
@@ -11,6 +13,10 @@ namespace Snip.Miller.Dsl.Functions.StringFunctions;
 /// </summary>
 internal static class MillerRegex
 {
+    private const int MaximumCompiledPatterns = 256;
+
+    private static readonly ConcurrentDictionary<string, Regex> Compiled = new(StringComparer.Ordinal);
+
     private static readonly Regex CaptureReference = new(@"\\[0-9]", RegexOptions.CultureInvariant);
 
     private static readonly (string Start, string End, string Prefix)[] Delimiters =
@@ -22,19 +28,28 @@ internal static class MillerRegex
     ];
 
     /// <summary>Compiles <paramref name="pattern"/> as Miller's <c>CompileMillerRegex</c> does.</summary>
+    /// <remarks>
+    /// The pattern may come from anyone, so it runs in time linear in the text, as Go's does (ADR-0263).
+    /// Compiled patterns are kept, since a function gives its pattern again for every record.
+    /// </remarks>
     /// <param name="pattern">The pattern, with any delimiters and case-insensitive suffix.</param>
     /// <returns>The regular expression.</returns>
-    /// <exception cref="MillerRegexException">The pattern does not parse; mlr stops with this message.</exception>
+    /// <exception cref="MillerRegexException">The pattern does not parse, or uses syntax Go does not have; mlr stops with this message.</exception>
     public static Regex Compile(string pattern)
     {
-        try
+        if (Compiled.TryGetValue(pattern, out Regex? known))
         {
-            return new Regex(StripDelimiters(pattern).Replace("(?P<", "(?<", StringComparison.Ordinal), RegexOptions.CultureInvariant);
+            return known;
         }
-        catch (RegexParseException exception)
+
+        Regex regex = Parse(pattern);
+        if (Compiled.Count >= MaximumCompiledPatterns)
         {
-            throw new MillerRegexException("mlr: error parsing regexp: " + DescribeError(pattern, exception), exception);
+            Compiled.Clear();
         }
+
+        Compiled[pattern] = regex;
+        return regex;
     }
 
     /// <summary>Gives the matches Go's <c>FindAllStringSubmatchIndex</c> gives.</summary>
@@ -78,17 +93,20 @@ internal static class MillerRegex
         return output.Append(input, end, input.Length - end).ToString();
     }
 
+    private static Regex Parse(string pattern)
+    {
+        try
+        {
+            return new CompiledGoRegex(StripDelimiters(pattern), GoRegexVersion.Go126);
+        }
+        catch (GoRegexSyntaxException exception)
+        {
+            throw new MillerRegexException("mlr: " + exception.Message, exception);
+        }
+    }
+
     private static string CaptureText(Match match, int index) =>
         index < match.Groups.Count ? match.Groups[index].Value : string.Empty;
-
-    /// <summary>Gives Go's description of a pattern error where snip maps it, else .NET's.</summary>
-    private static string DescribeError(string pattern, RegexParseException exception) => exception.Error switch
-    {
-        RegexParseError.InsufficientClosingParentheses => $"missing closing ): `{pattern}`",
-        RegexParseError.InsufficientOpeningParentheses => $"unexpected ): `{pattern}`",
-        RegexParseError.UnterminatedBracket => $"missing closing ]: `{pattern[pattern.LastIndexOf('[')..]}`",
-        _ => exception.Message,
-    };
 
     private static string StripDelimiters(string pattern)
     {

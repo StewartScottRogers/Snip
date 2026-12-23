@@ -23,10 +23,16 @@ internal sealed class JsonValueParser
     private static readonly MillerValue[] LiteralValues = [MillerValue.True, MillerValue.False, JsonNull.Value];
 
     private readonly TextReader input;
+    private readonly Func<string, MillerValue> inferNumber;
 
     /// <summary>Initializes a new instance of the <see cref="JsonValueParser"/> class.</summary>
     /// <param name="input">The text to parse.</param>
-    public JsonValueParser(TextReader input) => this.input = input;
+    /// <param name="inferNumber">How a number's text becomes a value, or <see langword="null"/> for <see cref="MillerValue.InferFromText(string)"/>.</param>
+    public JsonValueParser(TextReader input, Func<string, MillerValue>? inferNumber = null)
+    {
+        this.input = input;
+        this.inferNumber = inferNumber ?? MillerValue.InferFromText;
+    }
 
     /// <summary>Skips spaces, tabs, carriage returns and line feeds.</summary>
     /// <returns>The next character, not consumed, or -1 at the end of the input.</returns>
@@ -41,24 +47,26 @@ internal sealed class JsonValueParser
         return character;
     }
 
-    /// <summary>Parses one value after any whitespace.</summary>
+    /// <summary>Parses one value after any whitespace, however deeply it nests: the collections still open are on the heap, not the call stack.</summary>
     /// <returns>The value: a map, an array, a string, an inferred number, a boolean or <see cref="JsonNull.Value"/>.</returns>
     /// <exception cref="MillerFormatException">The text is not a JSON value.</exception>
     public MillerValue ParseValue()
     {
-        int character = this.SkipWhitespace();
-        if (character == '-' || IsDigit(character))
+        Stack<JsonOpenCollection> open = new();
+        while (true)
         {
-            return this.ParseNumber();
-        }
+            int first = this.SkipWhitespace();
+            MillerValue? value = first is '{' or '[' ? this.Open(open, first == '{') : this.ParseScalar(first);
+            while (value is not null)
+            {
+                if (open.Count == 0)
+                {
+                    return value;
+                }
 
-        return character switch
-        {
-            '{' => this.ParseObject(),
-            '[' => this.ParseArray(),
-            '"' => MillerValue.FromString(this.ParseString()),
-            _ => this.ParseLiteral(character),
-        };
+                value = this.AddToInnermost(open, value);
+            }
+        }
     }
 
     /// <summary>Tells whether text is a number exactly as JSON writes one, such as <c>-1.50e3</c> but not <c>0x1F</c>, <c>.5</c> or <c>+3</c>.</summary>
@@ -107,72 +115,73 @@ internal sealed class JsonValueParser
 
     private static bool IsDigit(int character) => character is >= '0' and <= '9';
 
-    private MillerValue ParseObject()
+    private MillerValue ParseScalar(int first)
     {
-        this.input.Read();
-        MillerMap map = new();
-        int character = this.SkipWhitespace();
-        if (character == '}')
+        if (first == '-' || IsDigit(first))
         {
-            this.input.Read();
-            return MillerValue.FromMap(map);
+            return this.ParseNumber();
         }
 
-        if (character != '"')
-        {
-            throw Unexpected(character, null);
-        }
-
-        while (true)
-        {
-            string name = this.ParseString();
-            this.Expect(':', "after object key");
-            map.Put(name, this.ParseValue());
-            character = this.SkipWhitespace();
-            this.input.Read();
-            if (character == '}')
-            {
-                return MillerValue.FromMap(map);
-            }
-
-            if (character != ',')
-            {
-                throw Unexpected(character, "after object key:value pair");
-            }
-
-            character = this.SkipWhitespace();
-            if (character != '"')
-            {
-                throw Unexpected(character, "looking for beginning of object key string");
-            }
-        }
+        return first == '"' ? MillerValue.FromString(this.ParseString()) : this.ParseLiteral(first);
     }
 
-    private MillerValue ParseArray()
+    /// <summary>Reads the start of an object or an array, up to its first value.</summary>
+    /// <returns>The empty collection when it ends at once; otherwise <see langword="null"/>, with the collection on <paramref name="open"/>.</returns>
+    private MillerValue? Open(Stack<JsonOpenCollection> open, bool isObject)
     {
         this.input.Read();
-        List<MillerValue> elements = [];
-        if (this.SkipWhitespace() == ']')
+        JsonOpenCollection collection = new(isObject);
+        if (this.SkipWhitespace() == collection.Closing)
         {
             this.input.Read();
-            return MillerValue.FromArray(elements);
+            return collection.ToValue();
         }
 
-        while (true)
+        if (isObject)
         {
-            elements.Add(this.ParseValue());
-            int character = this.SkipWhitespace();
-            this.input.Read();
-            if (character == ']')
-            {
-                return MillerValue.FromArray(elements);
-            }
-
-            if (character != ',')
-            {
-                throw Unexpected(character, "after array element");
-            }
+            this.ParseKey(collection, null);
         }
+
+        open.Push(collection);
+        return null;
+    }
+
+    /// <summary>Adds a value to the innermost open collection and reads what follows it: a comma, and a key in an object, or the end.</summary>
+    /// <returns>The collection when it ended, taken off <paramref name="open"/>; otherwise <see langword="null"/>.</returns>
+    private MillerValue? AddToInnermost(Stack<JsonOpenCollection> open, MillerValue value)
+    {
+        JsonOpenCollection collection = open.Peek();
+        collection.Add(value);
+        int character = this.SkipWhitespace();
+        this.input.Read();
+        if (character == collection.Closing)
+        {
+            return open.Pop().ToValue();
+        }
+
+        if (character != ',')
+        {
+            throw Unexpected(character, collection.IsObject ? "after object key:value pair" : "after array element");
+        }
+
+        if (collection.IsObject)
+        {
+            this.ParseKey(collection, "looking for beginning of object key string");
+        }
+
+        return null;
+    }
+
+    private void ParseKey(JsonOpenCollection collection, string? contextWhenNotAString)
+    {
+        int character = this.SkipWhitespace();
+        if (character != '"')
+        {
+            throw Unexpected(character, contextWhenNotAString);
+        }
+
+        collection.Key = this.ParseString();
+        this.Expect(':', "after object key");
     }
 
     private void Expect(char wanted, string context)
@@ -303,7 +312,7 @@ internal sealed class JsonValueParser
 
         this.AppendFraction(text);
         this.AppendExponent(text);
-        return MillerValue.InferFromText(text.ToString());
+        return this.inferNumber(text.ToString());
     }
 
     private void AppendFraction(StringBuilder text)

@@ -6,10 +6,9 @@ namespace Snip.Fzf.Terminal.Inline;
 
 /// <summary>
 /// Starts and ends fzf's non-fullscreen mode (<c>--height</c>) on the primary screen, as fzf 0.76.0's light
-/// renderer does (<c>Init</c> and <c>Close</c> in <c>src/tui/light.go</c>, MIT). Start asks the terminal where the
-/// cursor is (<c>ESC[6n</c>, the paste mode query <c>ESC[?2004$p</c>, <c>ESC[6n</c> again) and waits up to
-/// <see cref="QueryTimeout"/> for the answers; it then makes room for the finder's lines by printing a line feed
-/// for each line after the first, so a terminal with too little room below the cursor scrolls up, erases them, turns
+/// renderer does (<c>Init</c> and <c>Close</c> in <c>src/tui/light.go</c>, MIT). Start asks <see cref="FzfStartupQuery"/>
+/// and waits up to <see cref="QueryTimeout"/> for the answers; it then makes room for the finder's lines by printing a
+/// line feed for each line after the first, so a terminal with too little room below the cursor scrolls up, erases them, turns
 /// on mouse and bracketed paste modes and moves back to the first line, where the frame writer draws. End erases
 /// exactly those lines and leaves the cursor on the first of them (or, with <c>--no-clear</c>, restores the cursor
 /// saved at start and leaves the lines as drawn), and leaves bracketed paste mode on when the terminal said at start that
@@ -20,9 +19,6 @@ public sealed class FzfInlineScope
     /// <summary>How long fzf waits for the terminal to answer its startup queries: 500 milliseconds.</summary>
     public static readonly TimeSpan QueryTimeout = TimeSpan.FromMilliseconds(500);
 
-    private const string BeginUpdate = "\u001b[?2026h\u001b[?7l\u001b[?25l";
-    private const string EndUpdate = "\u001b[?25h\u001b[?7h\u001b[?2026l";
-    private const string StartupQueries = "\u001b[6n\u001b[?2004$p\u001b[6n\u001b[0m";
     private const string CursorPositionRequest = "\u001b[6n";
     private const string MakeSpace = "\n\u001b[G";
     private const string EraseBelow = "\u001b[J";
@@ -74,7 +70,10 @@ public sealed class FzfInlineScope
     /// <summary>Events read while waiting for the answers that were not answers (keys typed meanwhile), in order, for the finder to handle first.</summary>
     public IReadOnlyList<FzfTerminalEvent> PendingEvents { get; private set; } = [];
 
-    /// <summary>Asks for the cursor position, makes room for the finder's lines and leaves the cursor at the first of them.</summary>
+    /// <summary>
+    /// Asks for the cursor position, makes room for the finder's lines and leaves the cursor at the first of them. When that is
+    /// cancelled or fails after the lines were made, they are erased and the modes put back before it throws.
+    /// </summary>
     /// <param name="terminal">The terminal, already in raw mode.</param>
     /// <param name="options">The resolved height, <c>--no-clear</c> and <c>--no-mouse</c>.</param>
     /// <param name="timeProvider">The clock the waits for the terminal's answers run on.</param>
@@ -89,18 +88,13 @@ public sealed class FzfInlineScope
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentOutOfRangeException.ThrowIfLessThan(options.Lines, 1, nameof(options));
 
-        await WriteAsync(terminal, Update(StartupQueries), cancellationToken);
-        List<FzfTerminalEvent> pending = [];
-        TerminalAnswers startup = await CursorReportWait.ReadAnswersAsync(terminal, 2, QueryTimeout, timeProvider, pending, cancellationToken);
-        FzfCursorPositionEvent? before = startup.CursorPositions.ElementAtOrDefault(0);
-        await EraseQueryArtifactAsync(terminal, before, startup.CursorPositions.ElementAtOrDefault(1), cancellationToken);
-
-        FzfInlineScope scope = new(terminal, options, before, startup.PasteMode is { IsOn: true });
-        await WriteAsync(terminal, Update(scope.StartBody()), cancellationToken);
+        FzfStartupAnswers startup = await FzfStartupQuery.AskAsync(terminal, timeProvider, cancellationToken);
+        FzfInlineScope scope = new(terminal, options, startup.CursorPosition, startup.WasPasteModeOn);
+        await SynchronizedUpdate.WriteAsync(terminal, scope.StartBody(), cancellationToken);
+        List<FzfTerminalEvent> pending = [.. startup.OtherEvents];
         if (scope.IsMouseEnabled)
         {
-            TerminalAnswers top = await CursorReportWait.ReadAnswersAsync(terminal, 1, QueryTimeout, timeProvider, pending, cancellationToken);
-            scope.AreaTopRow = top.CursorPositions.ElementAtOrDefault(0)?.Row;
+            await scope.ReadAreaTopRowAsync(timeProvider, pending, cancellationToken);
         }
 
         scope.PendingEvents = pending;
@@ -128,27 +122,23 @@ public sealed class FzfInlineScope
 
         isEnded = true;
         string leave = options.ClearOnExit ? ClearBody(cursorFrameRow) : RestoreCursor;
-        return WriteAsync(terminal, Update(leave + RestoredModes()), cancellationToken);
+        return SynchronizedUpdate.WriteAsync(terminal, leave + RestoredModes(), cancellationToken);
     }
-
-    private static ValueTask EraseQueryArtifactAsync(IFzfTerminal terminal, FzfCursorPositionEvent? before, FzfCursorPositionEvent? after, CancellationToken cancellationToken)
-    {
-        // A terminal that does not know the paste mode query may print its final 'p': fzf rubs it out.
-        if (before is null || after is null || after.Row != before.Row || after.Column <= before.Column)
-        {
-            return ValueTask.CompletedTask;
-        }
-
-        return WriteAsync(terminal, string.Concat(Enumerable.Repeat("\b \b", after.Column - before.Column)), cancellationToken);
-    }
-
-    private static string Update(string body) => BeginUpdate + body + EndUpdate;
-
-    private static ValueTask WriteAsync(IFzfTerminal terminal, string text, CancellationToken cancellationToken) =>
-        terminal.WriteAsync(Encoding.UTF8.GetBytes(text), cancellationToken);
 
     private static string Csi(int count, char final) => "\u001b[" + count.ToString(CultureInfo.InvariantCulture) + final;
 
+    private async ValueTask ReadAreaTopRowAsync(TimeProvider timeProvider, List<FzfTerminalEvent> pending, CancellationToken cancellationToken)
+    {
+        Task<TerminalAnswers> answering = CursorReportWait.ReadAnswersAsync(terminal, 1, QueryTimeout, timeProvider, pending, cancellationToken).AsTask();
+        await ((Task)answering).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        if (!answering.IsCompletedSuccessfully)
+        {
+            // The caller gets no scope to end, and the cursor is on the first line.
+            await EndAsync(0, CancellationToken.None);
+        }
+
+        AreaTopRow = (await answering).CursorPositions.ElementAtOrDefault(0)?.Row;
+    }
     private string StartBody()
     {
         StringBuilder body = new();

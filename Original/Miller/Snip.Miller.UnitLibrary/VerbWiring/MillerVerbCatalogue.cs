@@ -4,6 +4,7 @@ using Snip.Miller.Verbs.BootstrapCi;
 using Snip.Miller.Verbs.Charts;
 using Snip.Miller.Verbs.Fields;
 using Snip.Miller.Verbs.Nesting;
+using Snip.Miller.Verbs.Output;
 using Snip.Miller.Verbs.Records;
 using Snip.Miller.Verbs.Reshape;
 using Snip.Miller.Verbs.Sampling;
@@ -48,6 +49,9 @@ internal static class MillerVerbCatalogue
         BootstrapCiVerbCatalogue.Verbs,
     }.SelectMany(verbs => verbs).Select(entry => new FamilyVerbAdapter(entry));
 
+    /// <summary>Gets the verbs that write files or start a command, <c>tee</c> and <c>split</c>.</summary>
+    private static IEnumerable<IMillerVerb> OutputVerbs => OutputVerbCatalogue.Verbs.Select(entry => new OutputVerbAdapter(entry));
+
     /// <summary>Gets the ported verbs by name.</summary>
     public static IReadOnlyDictionary<string, IMillerVerb> Ported { get; } = BuildPorted();
 
@@ -60,6 +64,7 @@ internal static class MillerVerbCatalogue
             .. StatsVerbCatalogue.Registrations.Select(registration => (IMillerVerb)new StatsVerbAdapter(registration)),
             .. DslVerbs.All.Select(verb => (IMillerVerb)new DslVerbAdapter(verb)),
             .. FamilyVerbs,
+            .. OutputVerbs,
             new JoinVerbAdapter(),
             new NothingVerb(),
         ];

@@ -46,27 +46,30 @@ internal static class SizeFunctions
     {
         MillerValueKind.Absent or MillerValueKind.Error => value,
         MillerValueKind.Bytes or MillerValueKind.Function => MillerValue.Error,
-        MillerValueKind.Map or MillerValueKind.Array => DepthOfChildren(CollectionValues.Children(value)),
+        MillerValueKind.Map or MillerValueKind.Array => DepthOfCollection(value),
         _ => MillerValue.FromInt(0),
     };
 
-    private static MillerValue DepthOfChildren(IEnumerable<MillerValue> children)
+    private static MillerValue DepthOfCollection(MillerValue collection)
     {
-        long deepest = 0;
-        foreach (MillerValue child in children)
+        int deepest = 0;
+        foreach ((MillerValue nested, int level) in CollectionValues.CollectionsWithin(collection))
         {
-            MillerValue childDepth = DepthOf(child);
-            if (childDepth.Kind != MillerValueKind.Int)
+            if (CollectionValues.Children(nested).Any(HasNoDepth))
             {
                 return MillerValue.Error;
             }
 
-            deepest = Math.Max(deepest, childDepth.IntValue);
+            deepest = Math.Max(deepest, level);
         }
 
-        return MillerValue.FromInt(1 + deepest);
+        return MillerValue.FromInt(deepest);
     }
 
-    private static long CountLeaves(MillerValue value) =>
-        CollectionValues.IsCollection(value) ? CollectionValues.Children(value).Sum(CountLeaves) : 1;
+    private static bool HasNoDepth(MillerValue value) =>
+        value.Kind is MillerValueKind.Absent or MillerValueKind.Error or MillerValueKind.Bytes or MillerValueKind.Function;
+
+    private static long CountLeaves(MillerValue value) => CollectionValues.IsCollection(value)
+        ? CollectionValues.CollectionsWithin(value).Sum(nested => CollectionValues.Children(nested.Collection).LongCount(child => !CollectionValues.IsCollection(child)))
+        : 1;
 }

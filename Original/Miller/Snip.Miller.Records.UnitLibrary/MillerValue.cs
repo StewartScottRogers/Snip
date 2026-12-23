@@ -186,12 +186,16 @@ public sealed class MillerValue
 
     /// <summary>Copies the value: a map or an array is copied all the way down, any other value is shared.</summary>
     /// <returns>A value that shares no map with this one.</returns>
-    public MillerValue DeepCopy() => this.Kind switch
+    public MillerValue DeepCopy() => this.Kind is MillerValueKind.Map or MillerValueKind.Array ? NestedValueCopier.Copy(this) : this;
+
+    /// <summary>Copies the value as <see cref="DeepCopy()"/> does, with every value in it that is neither a map nor an array converted.</summary>
+    /// <param name="convertScalar">Gives what stands in the copy for such a value; it is called in no set order.</param>
+    /// <returns>The copy, or the converted value itself when this one is neither a map nor an array.</returns>
+    public MillerValue DeepCopy(Func<MillerValue, MillerValue> convertScalar)
     {
-        MillerValueKind.Map => FromMap(this.MapValue.Copy()),
-        MillerValueKind.Array => FromArray([.. this.ArrayValue.Select(element => element.DeepCopy())]),
-        _ => this,
-    };
+        ArgumentNullException.ThrowIfNull(convertScalar);
+        return NestedValueCopier.Copy(this, convertScalar);
+    }
 
     internal static MillerValue FromInferredInt(string text, long value) => new(MillerValueKind.Int, text, intValue: value);
 

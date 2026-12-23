@@ -13,6 +13,7 @@ public sealed class CsvRecordWriter : IRecordWriter
 {
     private readonly WriterSeparators separators;
     private readonly CsvWriterOptions csvOptions;
+    private readonly FieldTextStyle fieldText;
     private readonly char[] quoteTriggers;
     private List<string>? header;
 
@@ -34,6 +35,7 @@ public sealed class CsvRecordWriter : IRecordWriter
         }
 
         this.csvOptions = csvOptions;
+        this.fieldText = options.FieldText;
         this.quoteTriggers = [fieldSeparator, '"', '\r', '\n'];
     }
 
@@ -48,7 +50,7 @@ public sealed class CsvRecordWriter : IRecordWriter
             this.header = [.. record.Names];
             if (!this.csvOptions.HeaderlessOutput)
             {
-                this.WriteLine(this.header, this.header.Count, output);
+                this.WriteLine(this.header, this.header.Count, this.fieldText.Name, output);
             }
         }
         else
@@ -62,7 +64,7 @@ public sealed class CsvRecordWriter : IRecordWriter
             values.Add(FieldValueText.Of(field.Value));
         }
 
-        this.WriteLine(values, Math.Max(values.Count, this.header.Count), output);
+        this.WriteLine(values, Math.Max(values.Count, this.header.Count), this.fieldText.Value, output);
     }
 
     /// <inheritdoc/>
@@ -84,7 +86,7 @@ public sealed class CsvRecordWriter : IRecordWriter
         }
     }
 
-    private void WriteLine(List<string> cells, int count, TextWriter output)
+    private void WriteLine(List<string> cells, int count, Func<string, string> style, TextWriter output)
     {
         for (int index = 0; index < count; index++)
         {
@@ -93,22 +95,18 @@ public sealed class CsvRecordWriter : IRecordWriter
                 output.Write(this.separators.Field);
             }
 
-            this.WriteCell(index < cells.Count ? cells[index] : string.Empty, output);
+            output.Write(style(this.Quoted(index < cells.Count ? cells[index] : string.Empty)));
         }
 
         output.Write(this.separators.Record);
     }
 
-    private void WriteCell(string cell, TextWriter output)
+    /// <summary>Gives a cell in double quotes when it needs them, which is decided once its control characters are text.</summary>
+    private string Quoted(string cell)
     {
-        if (!this.csvOptions.QuoteAll && cell.IndexOfAny(this.quoteTriggers) < 0)
-        {
-            output.Write(cell);
-            return;
-        }
-
-        output.Write('"');
-        output.Write(cell.Replace("\"", "\"\"", StringComparison.Ordinal));
-        output.Write('"');
+        string text = this.fieldText.WithoutControls(cell);
+        return this.csvOptions.QuoteAll || text.IndexOfAny(this.quoteTriggers) >= 0
+            ? "\"" + text.Replace("\"", "\"\"", StringComparison.Ordinal) + "\""
+            : text;
     }
 }

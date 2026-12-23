@@ -18,30 +18,45 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 
 ## Scope
 
-`snip data` takes `mlr`'s own command line: main flags, then a verb chain joined by `then`, then file names (standard input when there are none). Exit 0 on success and 1 on every error Miller reports, each one `mlr: ...` line on stderr (`Documentation/Product/Upstreams/Miller.md`, Exit codes). A Miller verb, format, main flag or help topic not yet ported answers `snip data: X is not yet ported from Miller.`, exit 2 (ADR-0168). The lists are in `MillerVerbCatalogue`, `MillerUnportedOptions` and `MillerHelp`. Remove an option or topic there when its port lands.
+`snip data` takes `mlr`'s own command line: main flags, then a verb chain joined by `then`, then file names (standard input when there are none). Exit 0 on success and 1 on every error Miller reports, each one `mlr: ...` line on stderr (`Documentation/Product/Upstreams/Miller.md`, Exit codes). Every verb is ported. A format, main flag or help topic not yet ported answers `snip data: X is not yet ported from Miller.`, exit 2 (ADR-0168). The main flags are listed in `MillerUnportedOptions`: remove one there when its port lands. A help topic is not yet ported until `MillerHelpTopics` answers it; the texts come from `Snip.Miller.Help` (ADR-0269).
 
 ## Wiring (BL-176)
 
 - `MillerRun` follows mlr's two passes. Pass one is `MillerCommandLineParser` with the scan closure: each `IMillerVerb.Scan` measures its arguments, and help and flag errors stop the run there. Pass two (`Build`) makes the transformers in chain order, which is when DSL parse errors and `put -v` output appear. Then the reader is checked first and the writer second, as mlr checks them.
-- `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). Such a library lists its verbs in its own catalogue, which `MillerVerbCatalogue` reads: porting one changes nothing here, and `snip --ai-help` lists it by itself.
+- `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, `OutputVerbAdapter` for `tee` and `split`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). Such a library lists its verbs in its own catalogue, which `MillerVerbCatalogue` reads: porting one changes nothing here, and `snip --ai-help` lists it by itself.
 - A test takes a verb out of `FakeMillerSystem.PortedVerbs`, or adds one, rather than name one that is not ported yet.
 - A verb that ignores input (`seqgen`) runs through `BatchedSourceTransformer` when it is first. `MillerChain` gives a record the context its verb emits it with (ADR-0240).
 - `put` and `filter` share one `DslVerbEnvironment` per chain (`MillerDslSeams`), so function literals are numbered across `then`.
 - `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerOutput.Held`.
-  - `--igen` opens no input and ignores `-n`. It stops after a full batch once `head` wants no more; file inputs are read to their end.
+  - `--igen` opens no input and ignores `-n`. It stops after a full batch once `head` wants no more, unless a `tee` or `split` before the `head` still needs the records; file inputs are read to their end.
   - An input that fails to open or read stops only that input. The last such error is printed after the stream ends.
   - A DSL error with `WritesEarlierOutput` ends the writer and keeps the output.
   - Assertions, verb runtime errors and `MillerStopException` (join's left file, a family verb's `VerbStoppedException`) lose the output.
+  - A failure of `tee` or `split` (`MillerStopException.EndsLaterVerbs`) ends the verbs after it and the writer, and keeps the output (ADR-0255).
+  - A failure after a `tee` or `split` is held back by `MillerChain` until their files have the rest of the batch (ADR-0255).
   - A writer error keeps the output.
   - `WriteStandardOutputAheadOfRecords` (redirects to stdout) writes at once.
-- The real seams come from `MillerSystem.ForThisProcess`:
+- The real seams come from `MillerSystem.ForOneRun`:
   - `MillerDiskFiles` gives Go's error texts for each platform.
   - `MillerProcesses` runs commands through mlr's shell: `/bin/sh -c`; on Windows, `sh -c` inside MSYS2, else `%COMSPEC% /c`.
-  - `MillerProcessEnvironment` and `MillerSystemTimeZones` complete the set.
-  - Only the process and environment classes are excluded from coverage. Tests use `FakeMillerSystem`.
-- `--tz` sets `TZ` in the environment, as mlr does.
+  - `MillerRunEnvironment` is the run's own copy of the environment variables: `ENV` and `--tz` change it, child processes get it, and the process's own variables are never changed (ADR-0282). `MillerProgramSearch` finds `exec`'s program in the run's `PATH`.
+  - `MillerSystemTimeZones` completes the set.
+  - Only `MillerProcesses` is excluded from coverage. Tests use `FakeMillerSystem`.
+- `--tz` sets `TZ` in the run's environment, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, at the start and when a program assigns `ENV["TZ"]`. On Windows `MillerSystemTimeZones` finds only `UTC`, as mlr.exe does (ADR-0267).
 
 ## Side effects
 
+`--no-shell`, wherever a main flag is taken (a verb's own flags and `.mlrrc` included), or `MLR_NO_SHELL` as it was at the start,
+makes `MillerRun` put `CommandRefusingProcesses` in place of `MillerSystem.Processes` before any verb is built. So everything that
+starts a program must go through `MillerSystem.Processes`. A verb whose `Scan` takes main flags reports the flag in
+`MillerVerbAnswer.DisablesCommands`.
+
 Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses
-both (ADR-0213).
+both (ADR-0213). `tee` and `split` write only through `MillerVerbOutputs`, over `MillerDiskFiles` and `MillerProcesses`.
+
+## Output to a terminal
+
+`MillerSystem.IsTerminal` says whether a run's standard output is the process's own terminal; never for the .NET API and the MCP
+server. Then the writer at the end of the chain shows control characters in names and values as text (`^[`), unless
+`--pass-terminal-escapes` was given. As in mlr, `print`, `dump`, redirects to stdout and stderr, NIDX, passed comments and
+characters from U+0080 are not changed. A writer of `-I` output must get `FieldTextStyle.Unchanged`: that is a file.

@@ -25,6 +25,8 @@ public sealed class MillerRedirectRecordWritersTests
     [DataRow(new[] { "--icsv", "--ojson", "put", "--ocsv", "-q", "tee > stdout, $*", "in.csv" }, "a,b\n1,2\n3,4\n", DisplayName = "put's own format")]
     [DataRow(new[] { "--icsv", "--ojson", "put", "--ofs", "-q", "tee > stdout, $*", "in.csv" }, BothRecords + BothRecords, DisplayName = "ahead of the held records")]
     [DataRow(new[] { "--icsv", "--opprint", "put", "-q", "emit > stdout, mapsum($*, {\"m\":{\"x\":1}})", "in.csv" }, "a b m.x\n1 2 1\n3 4 1\n", DisplayName = "emit flattens")]
+    [DataRow(new[] { "--icsv", "--oyaml", "put", "-q", "tee > stdout, $*", "in.csv" }, "- a: 1\n  b: 2\n- a: 3\n  b: 4\n[]\n", DisplayName = "YAML list, then the main output's")]
+    [DataRow(new[] { "--icsv", "--oyaml", "--no-yarray", "put", "-q", "tee > stdout, $*", "in.csv" }, "a: 1\nb: 2\n---\na: 3\nb: 4\n", DisplayName = "main YAML without a list")]
     [DataRow(new[] { "--icsv", "--ojson", "put", "-q", "emit > stdout, mapsum($*, {\"m\":{\"x\":1}})", "in.csv" }, "[\n{\n  \"a\": 1,\n  \"b\": 2,\n  \"m\": {\n    \"x\": 1\n  }\n},\n{\n  \"a\": 3,\n  \"b\": 4,\n  \"m\": {\n    \"x\": 1\n  }\n}\n]\n", DisplayName = "JSON nests")]
     [DataRow(new[] { "--icsv", "--ocsv", "put", "-q", "$m={\"x\":1}; tee > stdout, $*", "in.csv" }, "a,b,m\n1,2,\"{\n  \"\"x\"\": 1\n}\"\n3,4,\"{\n  \"\"x\"\": 1\n}\"\n", DisplayName = "tee writes maps as JSON")]
     public void Create_RedirectToStandardOutput_GivesMillersOutput(string[] arguments, string expected)
@@ -62,13 +64,24 @@ public sealed class MillerRedirectRecordWritersTests
     }
 
     [TestMethod]
-    public void Create_UnportedFormat_ThrowsFormatException()
+    [DataRow("put", "tee > stdout, $*", DisplayName = "put, tee")]
+    [DataRow("put", "emit > stderr, $*", DisplayName = "put, emit")]
+    [DataRow("filter", "tee > stdout, $*; true", DisplayName = "filter, tee")]
+    public void Create_RedirectToAnUnportedFormat_AnswersNotYetPortedOnceAndExitsTwo(string verb, string program)
+    {
+        (int exitCode, string output, string error) = FakeMillerSystem.Run("--icsv", "--ojson", verb, "--orecutils", "-q", program, "in.csv");
+
+        Assert.AreEqual((2, string.Empty, "snip data: the recutils format is not yet ported from Miller.\n"), (exitCode, output, error));
+    }
+
+    [TestMethod]
+    public void Create_UnportedFormat_ThrowsNotYetPortedWithExitCodeTwo()
     {
         MillerRedirectRecordWriters writers = NewWriters();
 
-        FormatException exception = Assert.ThrowsExactly<FormatException>(() => writers.Create(["--orecutils"]));
+        MillerDslException exception = Assert.ThrowsExactly<MillerDslException>(() => writers.Create(["--orecutils"]));
 
-        Assert.AreEqual("snip data: the recutils format is not yet ported from Miller.", exception.Message);
+        Assert.AreEqual(("snip data: the recutils format is not yet ported from Miller.\n", 2), (exception.StandardErrorText, exception.ExitCode));
     }
 
     [TestMethod]

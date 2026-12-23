@@ -68,9 +68,9 @@ public sealed class JsonFunctionsTests
     }
 
     [TestMethod]
-    public void JsonParse_NestedPastGosLimit_GivesError()
+    public void JsonParse_HundredThousandBracketsNeverClosed_GivesError()
     {
-        MillerValue result = CollectionsCalls.Call("json_parse", MillerValue.FromString(new string('[', 10001)));
+        MillerValue result = CollectionsCalls.Call("json_parse", MillerValue.FromString(new string('[', 100_000)));
 
         Assert.AreSame(MillerValue.Error, result);
     }

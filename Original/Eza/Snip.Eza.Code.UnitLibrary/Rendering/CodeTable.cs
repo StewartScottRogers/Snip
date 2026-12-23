@@ -17,7 +17,7 @@ namespace Snip.Eza.Code.Rendering;
 /// <param name="numbers">Writes the numbers.</param>
 internal sealed class CodeTable(IReadOnlyList<LanguageTotal> languages, EzaTheme? theme, CodeNumbers numbers)
 {
-    private const string NothingFound = "No recognised source code found.";
+    private const string NothingFound = "Nothing to count: no file --code could read is in a language it knows. In a directory it skips names that start with . and what git ignores.";
     private const string Separator = "  ";
     private static readonly AnsiStyle Bold = new(AnsiAttributes.Bold);
 

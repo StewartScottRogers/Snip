@@ -12,9 +12,9 @@ public static class GduCommandLine
     {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(files);
-        GduOptions configured = new GduConfigLoader(files).Load(arguments, out IReadOnlyList<string> messages);
-        GduOptions? options = GduFlagParser.Parse(arguments, configured, out string? error);
-        return new GduCommandLineResult(options, error, messages);
+        GduConfigLoad config = new GduConfigLoader(files).Load(arguments);
+        GduOptions? options = GduFlagParser.Parse(arguments, config.Options, out string? error);
+        return new GduCommandLineResult(options, error, config);
     }
 
     /// <summary>Parses gdu's command line <paramref name="arguments"/> for the flags it sets, reading no config file.</summary>
@@ -23,5 +23,26 @@ public static class GduCommandLine
     {
         ArgumentNullException.ThrowIfNull(arguments);
         return GduFlagParser.ParseSetFlags(arguments);
+    }
+
+    /// <summary>
+    /// gdu's <c>setDefaultConfigFilePath</c>: <c>~/.config/gdu/gdu.yaml</c> when it exists, else <c>~/.gdu.yaml</c>;
+    /// empty when there is no home directory.
+    /// </summary>
+    /// <param name="files">The file system and home directory.</param>
+    /// <param name="error">Go's error text when there is no home directory, else null.</param>
+    public static string FindDefaultConfigFile(IGduConfigFileSystem files, out string? error)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        string? home = files.HomeDirectory(out error);
+        if (home is null)
+        {
+            error ??= "";
+            return "";
+        }
+
+        error = null;
+        string configured = Path.Join(home, ".config", "gdu", "gdu.yaml");
+        return files.FileExists(configured) ? configured : Path.Join(home, ".gdu.yaml");
     }
 }

@@ -6,5 +6,7 @@ public static class SummariesVerbCatalogue
     /// <summary>Gets the verbs.</summary>
     public static IReadOnlyList<VerbEntry> Verbs { get; } =
     [
+        DescribeVerb.Entry,
+        SummaryVerb.Entry,
     ];
 }

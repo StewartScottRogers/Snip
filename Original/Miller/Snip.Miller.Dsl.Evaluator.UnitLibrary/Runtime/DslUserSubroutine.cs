@@ -22,6 +22,7 @@ internal sealed class DslUserSubroutine(string name, IReadOnlyList<DslParameter>
     /// <param name="arguments">Give the arguments, evaluated in order.</param>
     /// <returns>The <c>return</c> that ended the body, or <see langword="null"/>.</returns>
     /// <exception cref="DslRuntimeException">An argument has the wrong type, or a statement fails.</exception>
+    /// <exception cref="DslNestingTooDeepException">Subroutines call each other more deeply than snip follows.</exception>
     public DslBlockExit? Call(DslState state, IReadOnlyList<DslEvaluable> arguments)
     {
         List<MillerValue> values = [];
@@ -35,7 +36,7 @@ internal sealed class DslUserSubroutine(string name, IReadOnlyList<DslParameter>
         DslUserCallFrame.Enter(state, this.Parameters, values, seesCallerLocals: false);
         try
         {
-            return this.Body.Execute(state);
+            return DslCallStack.Run((this.Body, State: state), static call => call.Body.Execute(call.State));
         }
         finally
         {

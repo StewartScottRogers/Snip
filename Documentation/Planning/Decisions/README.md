@@ -110,7 +110,7 @@ as one line.
 | [0094](ADR-0094-agates-iso-datetime-fallback-ports-isodate-0-7-2.md) | agate's ISO datetime fallback ports isodate 0.7.2 under its BSD-3-Clause licence | Accepted | 2026-12-17 |
 | [0095](ADR-0095-miller-utc-time-functions-use-hand-built-calendar-formatter-and-parser.md) | Miller's UTC time functions use a hand-built calendar, formatter and parser | Accepted | 2026-12-17 |
 | [0096](ADR-0096-agates-strptime-ports-cpythons-strptime-in-the-c-locale-with-a-utc-clock.md) | agate's strptime ports CPython's _strptime in the C locale with a UTC clock | Accepted | 2026-12-17 |
-| [0097](ADR-0097-jq-parser-runs-jqs-own-bison-tables.md) | jq's parser runs jq-1.8.2's own bison tables | Accepted | 2026-12-17 |
+| [0097](ADR-0097-jq-parser-runs-jqs-own-bison-tables.md) | jq's parser runs jq-1.8.2's own bison tables | Superseded by ADR-0272 (parser and tables) | 2026-12-17 |
 | [0098](ADR-0098-miller-system-functions-answer-through-seams-and-give-error-where-go-panics.md) | Miller's system functions answer through seams and give (error) where Go panics | Accepted | 2026-12-17 |
 | [0099](ADR-0099-miller-json-reader-and-writer-follow-measured-mlr.md) | Miller's JSON and JSON Lines readers and writers follow mlr 6.24.0 as measured | Accepted | 2026-12-17 |
 | [0100](ADR-0100-miller-boolean-functions-take-evaluated-operands-and-return-regex-captures.md) | Miller's boolean functions take evaluated operands and return regex captures | Accepted | 2026-12-17 |
@@ -235,3 +235,33 @@ as one line.
 | [0237](ADR-0237-snip-list-shows-link-targets-the-running-user-and-grid-rows-as-measured.md) | snip list shows link targets, the running user's cells and EZA_GRID_ROWS as measured | Accepted | 2026-12-22 |
 | [0239](ADR-0239-snip-view-describes-its-own-program-and-bundled-notices-and-clears-only-bat-s-three-cache-files.md) | snip view's --diagnostic describes Snip, its --acknowledgements list what Snip bundles, and cache --clear deletes only bat's three files | Accepted | 2026-12-22 |
 | [0240](ADR-0240-a-miller-verb-can-emit-a-record-with-a-context-of-its-own.md) | A Miller verb can emit a record with a context of its own | Accepted | 2026-12-22 |
+| [0249](ADR-0249-a-cut-gdu-export-shapes-what-the-writer-asks-for-and-uses-no-stack-for-depth.md) | A cut gdu export shapes what the writer asks for, and uses no stack for depth | Accepted | 2026-12-23 |
+| [0254](ADR-0254-a-miller-dsl-program-goes-on-on-a-fresh-stack-when-the-current-one-is-nearly-full.md) | A Miller DSL program goes on on a fresh stack when the current one is nearly full | Accepted | 2026-12-23 |
+| [0256](ADR-0256-miller-s-record-verbs-check-regexes-as-go-does-and-held-output-is-bounded.md) | Miller's grep checks its regex with the separators' Go syntax reader and never backtracks, and held output is bounded | Accepted | 2026-12-23 |
+| [0259](ADR-0259-miller-string-functions-match-regexes-without-backtracking.md) | Miller's string functions match regexes without backtracking | Accepted | 2026-12-23 |
+| [0253](ADR-0253-miller-yaml-input-decodes-in-two-steps-on-the-heap-with-limits-of-its-own.md) | Miller's YAML input decodes in two steps on the heap, with limits of its own beside mlr's | Accepted | 2026-12-23 |
+| [0261](ADR-0261-snip-disk-walks-a-tree-of-any-depth-without-the-stack-and-joins-an-imported-items-path-when-asked.md) | snip disk walks a tree of any depth without the stack, and joins an imported item's path when asked | Accepted | 2026-12-23 |
+| [0262](ADR-0262-miller-verbs-sort-through-the-dsls-sort-and-exit-2-where-mlr-panics-on-a-record.md) | Miller's counting verbs sort through the DSL's sort, and exit 2 where mlr panics on a record | Accepted | 2026-12-23 |
+| [0258](ADR-0258-miller-s-field-verbs-carry-go-s-case-tables-and-share-reshape-s-sort-sources.md) | Miller's field verbs carry Go's case tables and share reshape's sort sources | Accepted | 2026-12-23 |
+| [0264](ADR-0264-snip-disk-measures-exclusive-size-after-the-walk-and-opens-no-link-pipe-or-device.md) | snip disk measures exclusive size after the walk, and opens no link, pipe or device | Accepted | 2026-12-23 |
+| [0255](ADR-0255-miller-s-tee-and-split-give-their-files-every-record-and-fail-when-a-file-does-not-take-one.md) | Miller's tee and split give their files every record, and fail when a file does not take one | Accepted | 2026-12-23 |
+| [0270](ADR-0270-the-five-licence-questions-are-settled-by-own-code-own-text-and-one-theme-fewer.md) | The five licence questions of BL-614 are answered: three rewrites, one removal, one notice kept | Accepted | 2026-12-23 |
+| [0263](ADR-0263-go-regular-expressions-run-on-a-shared-go-machine-behind-dotnets-regex.md) | Go regular expressions run on a shared Go machine behind .NET's Regex | Accepted | 2026-12-23 |
+| [0266](ADR-0266-snip-disk-reads-its-config-file-without-the-stack-and-to-yaml-v3-s-depth.md) | snip disk reads its config file without the stack, and to yaml.v3's depth | Accepted | 2026-12-23 |
+| [0273](ADR-0273-the-rolling-preview-is-published-without-a-macos-build-that-got-no-runner.md) | The rolling preview is published without a macOS build that got no runner | Accepted | 2026-12-23 |
+| [0265](ADR-0265-miller-verbs-share-one-value-text-and-group-by-a-form-that-stays-in-line-with-the-value.md) | Miller's verbs share one value text, and group by a form of it that stays in line with the value's size | Accepted | 2026-12-23 |
+| [0271](ADR-0271-snip-view-leaves-out-bats-darkneon-theme.md) | snip view leaves out bat's DarkNeon theme | Accepted | 2026-12-23 |
+| [0275](ADR-0275-snip-list-prints-its-own-help-text-version-line-and-two-messages.md) | snip list prints its own help text, version line and two messages | Accepted | 2026-12-23 |
+| [0267](ADR-0267-snip-data-finds-time-zones-by-name-where-mlr-does-and-stops-on-a-tz-that-names-none.md) | snip data finds time zones by name where mlr does, and stops on a TZ that names none | Accepted | 2026-12-23 |
+| [0276](ADR-0276-stats2-finds-eigenvalues-with-snip-s-own-closed-form.md) | stats2's principal components use Snip's own closed-form eigensolver | Accepted | 2026-12-23 |
+| [0277](ADR-0277-a-long-then-chain-in-snip-data-goes-on-on-a-fresh-stack.md) | A long then chain in snip data goes on on a fresh stack | Accepted | 2026-12-23 |
+| [0269](ADR-0269-snip-data-prints-millers-lists-whole-and-stops-its-descriptions-at-the-first-unported-part.md) | snip data prints Miller's lists whole, and stops its descriptions at the first unported part | Accepted | 2026-12-23 |
+| [0268](ADR-0268-miller-dsl-functions-walk-nested-values-on-the-heap-and-share-the-verbs-value-text.md) | Miller's DSL functions walk nested values on the heap and share the verbs' value text | Accepted | 2026-12-23 |
+| [0272](ADR-0272-jq-programs-are-parsed-by-snips-own-loop-over-tables-derived-from-jqs-grammar.md) | jq programs are parsed by Snip's own loop, over tables derived from jq's grammar | Accepted | 2026-12-23 |
+| [0279](ADR-0279-snip-disk-writes-gdus-config-file-and-log-and-says-set-where-gdu-prints-an-address.md) | snip disk writes gdu's config file and log, and says (set) where gdu prints a memory address | Accepted | 2026-12-23 |
+| [0282](ADR-0282-a-snip-data-run-changes-its-own-copy-of-the-environment.md) | A snip data run changes its own copy of the environment | Accepted | 2026-12-23 |
+| [0287](ADR-0287-miller-s-bars-and-histograms-have-a-longest-size-and-take-memory-only-for-their-data.md) | Miller's bars and histograms have a longest size, and take memory only for their data | Accepted | 2026-12-23 |
+| [0288](ADR-0288-bootstrap-ci-sorts-as-go-does-and-stops-at-once-when-its-resamples-cannot-fit-in-memory.md) | bootstrap-ci sorts as Go does, and stops at once when its resamples cannot fit in memory | Accepted | 2026-12-23 |
+| [0291](ADR-0291-snip-is-worked-on-from-any-clone-and-a-computer-can-be-retired.md) | Snip is worked on from any clone, and a computer can be retired | Accepted | 2026-12-23 |
+| [0296](ADR-0296-snip-csvkit-sqlite-looks-for-an-unfinished-transaction-beside-both-names-and-again-after-reading.md) | Snip.Csvkit.Sqlite looks for an unfinished transaction beside both names of a database, and again after reading | Accepted | 2026-12-23 |
+| [0294](ADR-0294-snip-disk-colours-its-listing-at-a-terminal-as-gdu-does-and-writes-names-unchanged.md) | snip disk colours its listing at a terminal as gdu does, and writes names unchanged | Accepted | 2026-12-23 |

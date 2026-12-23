@@ -53,11 +53,27 @@ public sealed class DslParserTests
     }
 
     [TestMethod]
-    public void Parse_UnknownCharacter_ThrowsLexerErrorNamingIt()
+    [DataRow("\0", "\\x00")]
+    [DataRow("\u0001", "\\x01")]
+    [DataRow("\a", "\\a")]
+    [DataRow("\b", "\\b")]
+    [DataRow("\v", "\\v")]
+    [DataRow("\f", "\\f")]
+    [DataRow("\u000e", "\\x0e")]
+    [DataRow("\u001b", "\\x1b")]
+    [DataRow("\u001f", "\\x1f")]
+    [DataRow("\u007f", "\\x7f")]
+    [DataRow("\u0080", "\\u0080")]
+    [DataRow("\u009f", "\\u009f")]
+    [DataRow("\\", "\\\\")]
+    [DataRow("'", "\\'")]
+    [DataRow("\"", "\"")]
+    [DataRow("`", "`")]
+    public void Parse_CharacterNoTokenStartsWith_ThrowsLexerErrorQuotingItAsMlr(string character, string quoted)
     {
-        DslParseException exception = Assert.ThrowsExactly<DslParseException>(() => DslParser.Parse("$x = 1 \u0001"));
+        DslParseException exception = Assert.ThrowsExactly<DslParseException>(() => DslParser.Parse($"end{{print 1 {character} 2}}"));
 
-        Assert.AreEqual("mlr: lexer error: lexer: unrecognized input '\u0001'", exception.ErrorLine);
+        Assert.AreEqual($"mlr: lexer error: lexer: unrecognized input '{quoted}'", exception.ErrorLine);
     }
 
     [TestMethod]

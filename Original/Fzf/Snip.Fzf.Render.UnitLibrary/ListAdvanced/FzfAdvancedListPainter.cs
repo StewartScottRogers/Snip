@@ -5,8 +5,9 @@ using Snip.Fzf.Terminal.Model;
 namespace Snip.Fzf.Render.ListAdvanced;
 
 /// <summary>
-/// Draws fzf 0.76.0's result list with every list option: wrapped and multi-line results, gaps, frozen fields, the scroll
-/// bar, jump labels and raw mode. The rows are drawn through <see cref="FzfListPainter"/>'s <see cref="IFzfListRowPainter"/>.
+/// Draws fzf 0.76.0's result list (<c>printList</c> in <c>src/terminal.go</c>, MIT) with every list option: wrapped and
+/// multi-line results, gaps, frozen fields, the scroll bar, jump labels and raw mode. Each visible result is drawn from the
+/// list's start by <see cref="FzfItemRowPainter"/>, then blank lines to the list's end, then the scroll bar.
 /// </summary>
 /// <param name="settings">The list options.</param>
 /// <param name="styles">The theme's styles.</param>
@@ -26,10 +27,31 @@ public sealed class FzfAdvancedListPainter(FzfAdvancedListSettings settings, Fzf
             NthCoversWholeLine = view.NthCoversWholeLine,
             ScrollbarColumns = hasScrollbar || view.HasRightNeighbour ? 1 : 0,
         };
-        new FzfListPainter(settings.List, styles, [new FzfItemRowPainter(settings, view)]).Paint(frame, area, rows);
+        PaintBlankLines(frame, area, PaintResults(frame, area, rows, new FzfItemRowPainter(settings, view)), area.Columns - rows.ScrollbarColumns);
         if (hasScrollbar && area.Columns > 0)
         {
             FzfListScrollbar.Paint(frame, area, view, settings, styles);
+        }
+    }
+
+    /// <summary>Draws the results there are rows for and gives the list lines they took.</summary>
+    private int PaintResults(ScreenFrame frame, FzfListArea area, FzfListView view, FzfItemRowPainter painter)
+    {
+        int line = 0;
+        for (int index = 0; index < view.Items.Count && line < area.Rows; index++)
+        {
+            line += painter.Paint(frame, new FzfListRow(view.Items[index], index, line, area, view, settings.List, styles));
+        }
+
+        return line;
+    }
+
+    private void PaintBlankLines(ScreenFrame frame, FzfListArea area, int firstLine, int columns)
+    {
+        CellStyle blank = FzfRowStyles.Plain(styles);
+        for (int line = firstLine; line < area.Rows; line++)
+        {
+            new FzfRowWriter(frame, area.FrameRowOf(line, settings.List.Layout), area.Left, columns).Fill(columns, blank);
         }
     }
 }

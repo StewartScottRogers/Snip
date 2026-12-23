@@ -24,4 +24,31 @@ public sealed class MillerUnportedOptionsTests
 
         Assert.AreEqual((2, string.Empty, $"snip data: {flag} is not yet ported from Miller.\n"), (exitCode, output, error));
     }
+
+    [TestMethod]
+    [DataRow("--prepipe-zcat")]
+    [DataRow("--bz2in")]
+    [DataRow("--infer-none")]
+    [DataRow("-S")]
+    [DataRow("--mload")]
+    [DataRow("--nr-progress-mod")]
+    [DataRow("--ofmte")]
+    [DataRow("-C")]
+    [DataRow("--ixtab", DisplayName = "unported input format")]
+    [DataRow("--c2p", DisplayName = "unported output format")]
+    public void IsUnportedFlag_FlagTheRunWouldRefuse_IsTrue(string flag) => Assert.IsTrue(MillerUnportedOptions.IsUnportedFlag(flag, ["xtab"], ["pprint"]));
+
+    [TestMethod]
+    [DataRow("--icsv")]
+    [DataRow("--p2c", DisplayName = "format unported for output only")]
+    [DataRow("--oxtab", DisplayName = "format unported for input only")]
+    [DataRow("--infer-octal")]
+    [DataRow("--files")]
+    [DataRow("--mfrom")]
+    [DataRow("--fixed")]
+    [DataRow("--io")]
+    [DataRow("--list-color-names")]
+    [DataRow("nosuch")]
+    [DataRow("")]
+    public void IsUnportedFlag_FlagTheRunHonoursOrNoFlag_IsFalse(string flag) => Assert.IsFalse(MillerUnportedOptions.IsUnportedFlag(flag, ["xtab"], ["pprint"]));
 }

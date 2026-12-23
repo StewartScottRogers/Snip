@@ -10,16 +10,17 @@ internal sealed partial class FzfScreenLayoutBuilder
 {
     private FzfScreenLayout Sections()
     {
-        Dictionary<FzfInlineRole, FzfSection> inline = PlaceInlineStacks();
-        FzfSection? header = inline.GetValueOrDefault(FzfInlineRole.Header) ?? HeaderSection();
-        FzfSection? headerLines = inline.GetValueOrDefault(FzfInlineRole.HeaderLines) ?? HeaderLinesSection();
-        FzfSection? footer = inline.GetValueOrDefault(FzfInlineRole.Footer) ?? FooterSection();
+        List<FzfInlineSection> inline = PlaceInlineStacks();
+        FzfSection? header = InlineOf(inline, FzfInlineRole.Header) ?? HeaderSection();
+        FzfSection? headerLines = InlineOf(inline, FzfInlineRole.HeaderLines) ?? HeaderLinesSection();
+        FzfSection? footer = InlineOf(inline, FzfInlineRole.Footer) ?? FooterSection();
         return new FzfScreenLayout(BorderSection(), new FzfSection(Outer, list!.Value, shapes.List), InputSection(), header, headerLines, footer, preview, activePreview, InputLines())
         {
             HeaderLinesInList = HeaderLinesInList(header, headerLines),
             Area = Window(top, left, width, height),
             HasSeparator = rules.HasSeparator,
             ScrollbarColumns = NeedsScrollbarColumn() ? 1 : 0,
+            InlineSections = inline,
         };
     }
 

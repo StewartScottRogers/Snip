@@ -1,5 +1,7 @@
 using Snip.Csvkit.Sql;
+using Snip.Csvkit.Sql.Execution.Statements;
 using Snip.Csvkit.Sqlite.Reading;
+using Snip.Csvkit.Sqlite.Writing;
 using static Snip.Csvkit.Sqlite.UnitTests.Reading.DatabaseFiles;
 
 namespace Snip.Csvkit.Sqlite.UnitTests.Reading;
@@ -67,11 +69,14 @@ public sealed class SqliteSessionLoaderTests
     }
 
     [TestMethod]
-    public void Read_ColumnsHidingEveryRowIdName_IsRefused()
+    public void Read_ColumnsHidingEveryRowIdName_KeepsTheRowIds()
     {
-        byte[] file = new SqliteFileBuilder().Table("t", "CREATE TABLE t(rowid, oid, _rowid_)").Build();
+        SqliteFileBuilder builder = new();
+        int leaf = builder.AddLeaf((7, builder.Record("a", "b", "c")));
+        SqliteDatabase database = Read(builder.Schema("table", "t", "t", (long)leaf, "CREATE TABLE t(rowid, oid, _rowid_)").Build());
 
-        Assert.AreEqual("cannot load table t: its columns rowid, oid and _rowid_ hide its rowids", ErrorOf(file));
+        CollectionAssert.AreEqual(new[] { "text:a|text:b|text:c" }, Query(database, "SELECT * FROM t"));
+        Assert.AreEqual(7L, database.Session.Catalogue.MainObjects.OfType<SqlSchemaTable>().Single().Rows.Single().RowId);
     }
 
     // 2.1: records written before ALTER TABLE ADD COLUMN are short; the missing columns take their defaults. Values past
@@ -242,6 +247,7 @@ public sealed class SqliteSessionLoaderTests
     [TestMethod]
     [DataRow("CREATE TABLE t(a) STRICT", "STRICT tables are not supported yet")]
     [DataRow("CREATE TABLE t(a PRIMARY KEY) WITHOUT ROWID", "WITHOUT ROWID tables are not supported yet")]
+    [DataRow("CREATE TABLE t(a, b AS (a + 1))", "generated columns are not supported yet")]
     [DataRow("CREATE VIRTUAL TABLE t USING fts5(a)", "near \"VIRTUAL\": syntax error")]
     [DataRow("CREATE TABLE t(a,,)", "near \",\": syntax error")]
     [DataRow("CREATE TABLE t(a, a)", "duplicate column name: a")]
@@ -271,12 +277,110 @@ public sealed class SqliteSessionLoaderTests
         Assert.AreEqual($"cannot load {type} t: its sqlite_schema row does not hold its CREATE statement", ErrorOf(SchemaOnly(type, sql)));
     }
 
+    // Observed, with the constraints added to the schema's text through PRAGMA writable_schema: SQLite checks them only on
+    // writing. The errors are its own, but for `SET a = 8`: SQLite checks only what an UPDATE sets, so it lets b stay NULL.
     [TestMethod]
-    public void Read_RowBreakingItsTablesConstraint_IsRefused()
+    public void Read_RowsBreakingCheckAndNotNull_AreReadAndLaterStatementsAreChecked()
     {
-        byte[] file = new SqliteFileBuilder().Table("t", "CREATE TABLE t(a CHECK(a > 5))", [1L]).Build();
+        byte[] file = new SqliteFileBuilder().Table("t", "CREATE TABLE t(a CHECK(a>5), b NOT NULL)", [1L, null], [null, 2L], [7L, 3L]).Build();
 
-        Assert.AreEqual("cannot load table t: CHECK constraint failed: a > 5", ErrorOf(file));
+        SqliteDatabase database = Read(file);
+
+        CollectionAssert.AreEqual(new[] { "integer:1|null", "null|integer:2", "integer:7|integer:3" }, Query(database, "SELECT * FROM t"));
+        Assert.AreEqual("CHECK constraint failed: a>5", FailureOf(database, "INSERT INTO t VALUES(1, 1)"));
+        Assert.AreEqual("NOT NULL constraint failed: t.b", FailureOf(database, "INSERT INTO t VALUES(8, NULL)"));
+        Assert.AreEqual("CHECK constraint failed: a>5", FailureOf(database, "UPDATE t SET a = 1 WHERE b = 3"));
+        Assert.AreEqual("NOT NULL constraint failed: t.b", FailureOf(database, "UPDATE t SET b = b WHERE a = 1"));
+        Assert.AreEqual("NOT NULL constraint failed: t.b", FailureOf(database, "UPDATE t SET a = 8 WHERE a = 1"));
+        Assert.AreEqual(1, database.Session.Execute("UPDATE t SET a = 8, b = 9 WHERE a = 1").RowsAffected);
+    }
+
+    // Observed: a SELECT never evaluates the CHECK, an INSERT does. 400 million zeros would take seconds for each row.
+    [TestMethod]
+    [DataRow("abs(-9223372036854775807-1)>0", DisplayName = "Fails")]
+    [DataRow("length(hex(zeroblob(400000000)))>0", DisplayName = "Slow")]
+    public void Read_CheckThatFailsOrIsSlow_IsNotEvaluated(string check)
+    {
+        byte[] file = new SqliteFileBuilder().Table("t", $"CREATE TABLE t(a CHECK({check}))", [1L], [2L]).Build();
+
+        CollectionAssert.AreEqual(new[] { "integer:1", "integer:2" }, Query(Read(file), "SELECT a FROM t"));
+    }
+
+    // Observed for the UNIQUE index: the rows are read and an INSERT of the key is refused. SQLite trusts the index to hold
+    // one row of a key, so its `WHERE a = 1` returns 1 row and its DELETE removes 1; here every row is tested.
+    [TestMethod]
+    [DataRow("CREATE TABLE t(a UNIQUE, b)", null, DisplayName = "UNIQUE")]
+    [DataRow("CREATE TABLE t(a PRIMARY KEY, b)", null, DisplayName = "PRIMARY KEY")]
+    [DataRow("CREATE TABLE t(a, b)", "CREATE UNIQUE INDEX i ON t(a)", DisplayName = "UNIQUE index")]
+    [DataRow("CREATE TABLE t(a, b)", "CREATE UNIQUE INDEX i ON t(abs(a))", DisplayName = "UNIQUE index of an expression")]
+    public void Read_TwoRowsOfOneUniqueKey_AreBothReadAndTheKeyStaysTaken(string table, string? index)
+    {
+        SqliteFileBuilder builder = new();
+        builder.Table("t", table, [1L, "x"], [1L, "y"], [2L, "z"]);
+        if (index is not null)
+        {
+            builder.Schema("index", "i", "t", 90L, index);
+        }
+
+        SqliteDatabase database = Read(builder.Build());
+
+        CollectionAssert.AreEqual(new[] { "text:x", "text:y" }, Query(database, "SELECT b FROM t WHERE a = 1"));
+        StringAssert.StartsWith(FailureOf(database, "INSERT INTO t VALUES(1, 'n')"), "UNIQUE constraint failed: ");
+        Assert.AreEqual(1, database.Session.Execute("DELETE FROM t WHERE b = 'x'").RowsAffected);
+        StringAssert.StartsWith(FailureOf(database, "INSERT INTO t VALUES(1, 'n')"), "UNIQUE constraint failed: ");
+        Assert.AreEqual(1, database.Session.Execute("DELETE FROM t WHERE a = 1").RowsAffected);
+        Assert.AreEqual(1, database.Session.Execute("INSERT INTO t VALUES(1, 'n')").RowsAffected);
+        CollectionAssert.AreEqual(new[] { "integer:2|text:z", "integer:1|text:n" }, Query(database, "SELECT * FROM t"));
+    }
+
+    // Observed: OR REPLACE deletes one of the two rows, so the key is there twice again.
+    [TestMethod]
+    public void Read_TwoRowsOfOneUniqueKey_OrReplaceDeletesOne()
+    {
+        byte[] file = new SqliteFileBuilder().Table("t", "CREATE TABLE t(a UNIQUE, b)", [1L, "x"], [1L, "y"]).Build();
+        SqliteDatabase database = Read(file);
+
+        database.Session.Execute("INSERT OR REPLACE INTO t VALUES(1, 'r')");
+
+        CollectionAssert.AreEqual(new[] { "integer:2" }, Query(database, "SELECT count(*) FROM t WHERE a = 1"));
+        database.Session.Rollback();
+        CollectionAssert.AreEqual(new[] { "text:x", "text:y" }, Query(database, "SELECT b FROM t"));
+    }
+
+    [TestMethod]
+    public void Read_RowsBreakingConstraints_AreReadAgainAfterTheDatabaseIsWritten()
+    {
+        SqliteFileBuilder builder = new();
+        builder.Table("t", "CREATE TABLE t(a UNIQUE CHECK(a>5), b NOT NULL, c)", [1L, null, 1L], [1L, null, 1L])
+            .Schema("index", "i", "t", 90L, "CREATE UNIQUE INDEX i ON t(c)");
+        MemoryStream written = new();
+
+        SqliteDatabaseWriter.Write(Read(builder.Build()).Session.Catalogue, new SqliteFileSettings(), written);
+
+        CollectionAssert.AreEqual(new[] { "integer:1|null|integer:1", "integer:1|null|integer:1" }, Query(Read(written.ToArray()), "SELECT * FROM t"));
+    }
+
+    // Unlike a CHECK, a UNIQUE index's expression is evaluated for each row, for the keys later statements are held to.
+    [TestMethod]
+    public void Read_UniqueIndexExpressionThatFails_IsRefused()
+    {
+        SqliteFileBuilder builder = new();
+        builder.Table("t", "CREATE TABLE t(a)", [long.MinValue]).Schema("index", "i", "t", 90L, "CREATE UNIQUE INDEX i ON t(abs(a))");
+
+        Assert.AreEqual("cannot load table t: integer overflow", ErrorOf(builder.Build()));
+    }
+
+    // Observed: a missing value is NULL when its DEFAULT is anything but a constant, and in a NOT NULL column without one.
+    [TestMethod]
+    [DataRow("z DEFAULT (abs(-9223372036854775807-1))", "null", DisplayName = "Fails")]
+    [DataRow("z DEFAULT (hex(zeroblob(400000000)))", "null", DisplayName = "Slow")]
+    [DataRow("z NOT NULL", "null")]
+    [DataRow("z NOT NULL DEFAULT 3 CHECK(z>5)", "integer:3")]
+    public void Read_RecordWithoutAColumnsValue_TakesAConstantDefaultOrNull(string column, string expected)
+    {
+        byte[] file = new SqliteFileBuilder().Table("t", $"CREATE TABLE t(a, {column})", [1L]).Build();
+
+        CollectionAssert.AreEqual(new[] { $"integer:1|{expected}" }, Query(Read(file), "SELECT * FROM t"));
     }
 
     // Observed, with the same rows written through PRAGMA writable_schema.

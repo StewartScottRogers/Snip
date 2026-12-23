@@ -1,5 +1,6 @@
 using System.Text;
 using Snip.Fzf.Options.Typed.Theme;
+using Snip.Fzf.Render.Borders;
 using Snip.Fzf.Render.List;
 using Snip.Fzf.Terminal.Model;
 
@@ -12,29 +13,33 @@ internal static class FzfSectionText
     public static string Fitting(string text, int tabstop, int width)
     {
         Rune[] runes = [.. text.EnumerateRunes()];
-        int overflow = FzfRowText.Measure(runes, 0, tabstop, width).OverflowIndex;
-        return overflow < 0 ? text : string.Concat(runes[..overflow]);
+        return string.Concat(FzfRowText.TrimRight(runes, tabstop, width));
     }
 
     /// <summary>The coloured stretches of <paramref name="item"/> over <paramref name="style"/>.</summary>
     public static IReadOnlyList<FzfColourOffset> OffsetsOf(FzfListItem item, CellStyle style, bool colored) =>
         FzfRowColours.Of(item, [], [], new FzfRowPalette(style, style, style, FzfTextAttributes.None, false, colored));
 
-    /// <summary>Draws one header or footer line after <paramref name="indent"/> plain columns, cut as a list line is.</summary>
-    /// <param name="writer">The line's writer.</param>
-    /// <param name="item">The line.</param>
+    /// <summary>
+    /// Draws one header or footer line after <paramref name="indent"/> plain columns, cut as a list line is. As fzf prints them,
+    /// the plain columns run past a window narrower than they are, over the border beside it.
+    /// </summary>
+    /// <param name="window">The section's window.</param>
+    /// <param name="line">The window's line to draw on.</param>
+    /// <param name="item">The text.</param>
     /// <param name="indent">The columns left blank before it.</param>
     /// <param name="maxWidth">The columns the text has.</param>
     /// <param name="style">The section's text style.</param>
-    /// <param name="plain">The blank columns' style.</param>
     /// <param name="settings">The list options, whose ellipsis, tab stop and scrolling sections share.</param>
-    public static void WriteLine(FzfRowWriter writer, FzfListItem item, int indent, int maxWidth, CellStyle style, CellStyle plain, FzfListSettings settings)
+    public static void WriteLine(FzfSectionWindow window, int line, FzfListItem item, int indent, int maxWidth, CellStyle style, FzfListSettings settings)
     {
-        writer.Fill(indent, plain);
+        FzfRowWriter writer = window.Clear(line);
+        writer.Fill(indent, window.Plain);
+        FrameText.Print(window.Frame, window.RowOf(line), Math.Min(window.Area.Left, window.Frame.Size.Columns - 1), new string(' ', indent), window.Plain);
         if (maxWidth > 0)
         {
-            FzfFittedText fitted = FzfHorizontalScroll.Fit([.. item.Text.EnumerateRunes()], OffsetsOf(item, style, settings.Colored), false, maxWidth, settings);
-            FzfSingleLineRowPainter.WriteColoured(writer, fitted, style, settings.Tabstop);
+            FzfFittedText fitted = new FzfHorizontalScroll(settings, maxWidth).FitUnmatched(new FzfFittedText([.. item.Text.EnumerateRunes()], OffsetsOf(item, style, settings.Colored), 0));
+            FzfColouredTextWriter.Write(writer, fitted, style, settings.Tabstop);
         }
     }
 }

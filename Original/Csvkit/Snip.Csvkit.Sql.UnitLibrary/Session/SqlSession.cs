@@ -73,6 +73,24 @@ public sealed class SqlSession(TimeProvider clock)
         return SqlDeepStack.Run(() => InsertRowsOnDeepStack(table, columns, rows, orConflict));
     }
 
+    /// <summary>
+    /// Loads rows a database file already holds, as SQLite reads them: no constraint is checked, a row with too few values
+    /// takes constant defaults or NULL, and values past the last column are dropped. For the file reader only: rows from
+    /// anywhere else go through <see cref="InsertRows"/> or <see cref="Execute"/>, which check every constraint. The rows
+    /// are read on another thread, while the caller waits.
+    /// </summary>
+    /// <param name="table">The table's name.</param>
+    /// <param name="rows">The rows with their rowids.</param>
+    /// <returns>How many rows were loaded.</returns>
+    /// <exception cref="SqlException">No table has the name, or a UNIQUE index's expression fails for a row.</exception>
+    internal int LoadStoredRows(SqlQualifiedName table, IEnumerable<SqlTableRow> rows) => SqlDeepStack.Run(() =>
+    {
+        SqlTable target = Catalogue.RequireTable(table);
+        BeginUnlessInTransaction();
+        SqlStatementExecutor executor = NewStatementExecutor(new Dictionary<string, SqlValue>());
+        return new SqlStoredRowLoad(new SqlStatementContext(Catalogue, executor.Select, new SqlStatementOutcome()), target).Load(rows);
+    });
+
     /// <summary>Commits the open transaction; does nothing when none is open, as <c>connection.commit()</c>.</summary>
     public void Commit()
     {

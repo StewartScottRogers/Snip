@@ -7,7 +7,7 @@ namespace Snip.Eza.Listing;
 /// exit code stays 0. Measured on Linux and Windows: a directory the user may not read is reported where its listing would
 /// stand, always with the code 13, and again in a closing block once the directories listed beside it are done: the FILE
 /// arguments together, or the directories below one directory under <c>-R</c>. Any other failure, such as a directory removed
-/// since its parent was read, is one line and joins no block.
+/// since its parent was read, is one line and joins no block. The block's heading is Snip's own (ADR-0275).
 /// </summary>
 /// <param name="error">Standard error.</param>
 /// <param name="windows">Whether the error numbers are Windows' or Unix's.</param>
@@ -46,7 +46,7 @@ internal sealed class EzaReadFailures(TextWriter error, bool windows)
         while (denied.Count > 0 && denied.Peek().Depth > depth)
         {
             List<string> paths = denied.Pop().Paths;
-            error.Write(string.Create(CultureInfo.InvariantCulture, $"\nSkipped {paths.Count} directories due to permission denied: \n"));
+            error.Write(string.Create(CultureInfo.InvariantCulture, $"\nNo permission to list these ({paths.Count}):\n"));
             error.Write(string.Concat(paths.Select(path => $"  {path}\n")));
         }
     }

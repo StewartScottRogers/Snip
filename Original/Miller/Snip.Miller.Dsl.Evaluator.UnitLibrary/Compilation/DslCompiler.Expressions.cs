@@ -206,14 +206,17 @@ internal sealed partial class DslCompiler
 
     private DslEvaluable CompileMapLiteral(DslNode node)
     {
-        (DslEvaluable Key, DslEvaluable Value)[] pairs =
-            [.. node.Children.Select(pair => (this.CompileExpression(pair.Children[0]), this.CompileExpression(pair.Children[1])))];
+        // A map literal inside this one is new and holds copies already: copying it at every level would take time with the square of the depth.
+        (DslEvaluable Key, DslEvaluable Value, bool IsMapLiteral)[] pairs =
+            [.. node.Children.Select(pair => (this.CompileExpression(pair.Children[0]), this.CompileExpression(pair.Children[1]), pair.Children[1].NodeType == "MapLiteral"))];
         return state =>
         {
             MillerMap map = new();
-            foreach ((DslEvaluable key, DslEvaluable value) in pairs)
+            foreach ((DslEvaluable key, DslEvaluable value, bool isMapLiteral) in pairs)
             {
-                PutLiteralEntry(map, key(state), value(state));
+                MillerValue keyValue = key(state);
+                MillerValue entryValue = value(state);
+                PutLiteralEntry(map, keyValue, isMapLiteral ? entryValue : entryValue.DeepCopy());
             }
 
             return MillerValue.FromMap(map);
@@ -224,7 +227,7 @@ internal sealed partial class DslCompiler
     {
         if (value.Kind != MillerValueKind.Absent && key.Kind is MillerValueKind.String or MillerValueKind.Empty or MillerValueKind.Int)
         {
-            map.Put(key.OutputText, value.DeepCopy());
+            map.Put(key.OutputText, value);
         }
     }
 

@@ -83,8 +83,8 @@ public static class RecordWriterCatalogue
 
     private static Dictionary<string, Func<OutputFormatSettings, IRecordWriter>> JsonWriters() => new(StringComparer.Ordinal)
     {
-        ["json"] = s => new JsonRecordWriter(s.Json, s.JsonList),
-        ["jsonl"] = s => new JsonLinesRecordWriter(s.Json.QuoteAll),
+        ["json"] = s => new JsonRecordWriter(s.Json, s.JsonList, s.Writer.FieldText),
+        ["jsonl"] = s => new JsonLinesRecordWriter(s.Json.QuoteAll, s.Writer.FieldText),
     };
 
     private static Dictionary<string, Func<OutputFormatSettings, IRecordWriter>> TableWriters() => new(StringComparer.Ordinal)

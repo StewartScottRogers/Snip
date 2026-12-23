@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace Snip.Gdu.Options;
@@ -5,6 +6,25 @@ namespace Snip.Gdu.Options;
 /// <summary>A single- or double-quoted YAML scalar on one line: where it closes, and its text.</summary>
 internal static class GduYamlQuoted
 {
+    private static readonly Dictionary<char, int> HexDigits = new() { ['x'] = 2, ['u'] = 4, ['U'] = 8 };
+
+    private static readonly Dictionary<char, char> NamedEscapes = new()
+    {
+        ['0'] = '\0',
+        ['a'] = '\a',
+        ['b'] = '\b',
+        ['t'] = '\t',
+        ['n'] = '\n',
+        ['v'] = '\v',
+        ['f'] = '\f',
+        ['r'] = '\r',
+        ['e'] = '\e',
+        ['N'] = '\u0085',
+        ['_'] = '\u00a0',
+        ['L'] = '\u2028',
+        ['P'] = '\u2029',
+    };
+
     /// <summary>Whether <paramref name="character"/> opens a quoted scalar.</summary>
     public static bool IsQuote(char character) => character is '"' or '\'';
 
@@ -52,19 +72,38 @@ internal static class GduYamlQuoted
     private static string Unescape(string body)
     {
         StringBuilder text = new();
-        for (int index = 0; index < body.Length; index++)
+        int index = 0;
+        while (index < body.Length)
         {
-            char character = body[index];
-            text.Append(character == '\\' && index + 1 < body.Length ? Escaped(body[++index]) : character);
+            if (body[index] == '\\' && index + 1 < body.Length)
+            {
+                index += 1 + AppendEscaped(text, body.AsSpan(index + 1));
+            }
+            else
+            {
+                text.Append(body[index++]);
+            }
         }
 
         return text.ToString();
     }
 
-    private static char Escaped(char character) => character switch
+    // Appends what the escape after a backslash stands for, and gives how many characters it takes. One that yaml.v3 does not know is its own character.
+    private static int AppendEscaped(StringBuilder text, ReadOnlySpan<char> escape)
     {
-        'n' => '\n',
-        't' => '\t',
-        _ => character,
-    };
+        if (HexDigits.TryGetValue(escape[0], out int digits) && escape.Length > digits && TryReadRune(escape.Slice(1, digits), out Rune rune))
+        {
+            text.Append(rune.ToString());
+            return digits + 1;
+        }
+
+        text.Append(NamedEscapes.TryGetValue(escape[0], out char named) ? named : escape[0]);
+        return 1;
+    }
+
+    private static bool TryReadRune(ReadOnlySpan<char> digits, out Rune rune)
+    {
+        rune = default;
+        return int.TryParse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int value) && Rune.TryCreate(value, out rune);
+    }
 }

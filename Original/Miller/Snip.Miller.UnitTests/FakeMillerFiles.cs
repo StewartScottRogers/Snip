@@ -11,6 +11,9 @@ internal sealed class FakeMillerFiles : IMillerFiles
 {
     public Dictionary<string, string> Files { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets the folders made, in order.</summary>
+    public List<string> Directories { get; } = [];
+
     public Dictionary<string, IReadOnlyList<string>> Programs { get; } = new(StringComparer.Ordinal);
 
     public MillerFileRead ReadText(string path) =>
@@ -32,6 +35,16 @@ internal sealed class FakeMillerFiles : IMillerFiles
         }
 
         return new FileWriter(this, path, append ? this.Files.GetValueOrDefault(path, string.Empty) : string.Empty);
+    }
+
+    public void CreateDirectory(string path)
+    {
+        if (this.Files.ContainsKey(path))
+        {
+            throw new IOException($"mkdir {path}: The system cannot find the path specified.");
+        }
+
+        this.Directories.Add(path);
     }
 
     public MillerFileStatus? ReadStatus(string path) =>

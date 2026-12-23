@@ -28,19 +28,23 @@ public sealed class MillerRegexTests
     [DataRow("(a", "mlr: error parsing regexp: missing closing ): `(a`")]
     [DataRow("a)", "mlr: error parsing regexp: unexpected ): `a)`")]
     [DataRow("*a", "mlr: error parsing regexp: missing argument to repetition operator: `*`")]
+    [DataRow("a\\", "mlr: error parsing regexp: trailing backslash at end of expression: ``")]
+    [DataRow("(?=a)", "mlr: error parsing regexp: invalid or unsupported Perl syntax: `(?=`")]
     public void Compile_RegexThatDoesNotParse_ThrowsGosMessage(string pattern, string expected)
     {
         MillerRegexParseException exception = Assert.ThrowsExactly<MillerRegexParseException>(() => MillerRegex.Compile(pattern));
 
         Assert.AreEqual(expected, exception.Message);
-        Assert.IsInstanceOfType<System.Text.RegularExpressions.RegexParseException>(exception.InnerException);
+        Assert.IsInstanceOfType<Snip.GoRegex.GoRegexSyntaxException>(exception.InnerException);
     }
 
     [TestMethod]
-    public void Compile_OtherParseError_KeepsTheDotNetMessage()
+    [DataRow("(a*)+", "aa", "aa")]
+    [DataRow(@"(\w+)", "aéb", "a")]
+    [DataRow("([[:alpha:]]+)", "1ab2", "ab")]
+    [DataRow(@"(\p{Greek})", "aα", "α")]
+    public void Compile_PatternDotNetReadsOtherwise_CapturesAsGoDoes(string pattern, string text, string expected)
     {
-        MillerRegexParseException exception = Assert.ThrowsExactly<MillerRegexParseException>(() => MillerRegex.Compile("a\\"));
-
-        Assert.StartsWith("mlr: error parsing regexp: ", exception.Message);
+        Assert.AreEqual(expected, MillerRegex.Compile(pattern).Match(text).Groups[1].Value);
     }
 }

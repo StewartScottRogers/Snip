@@ -44,23 +44,60 @@ public sealed class JsonAnalysisReader
         List<object?> document = data as List<object?> ?? throw new GoJsonException("JSON file does not contain top level array");
         _ = document.Count >= 4 ? document : throw new GoJsonException("top level array must have at least 4 items");
         List<object?> items = document[3] as List<object?> ?? throw new GoJsonException("array of maps not found in the top level array on 4th position");
-        return DecodeDirectory(items, null, WrittenByGdu(document[2]));
+        return DecodeTree(items, WrittenByGdu(document[2]));
     }
 
-    private DiskDirectory DecodeDirectory(List<object?> items, ImportedParent? parent, bool byGdu)
+    // The directories still being read are kept on the heap, so a deep export cannot use up the stack.
+    private DiskDirectory DecodeTree(List<object?> items, bool byGdu)
     {
-        _ = items.Count > 0 ? items : throw new GoJsonException("directory array is empty");
-        if (parent is null)
+        Stack<OpenDirectory> open = new([OpenTop(items, byGdu)]);
+        while (true)
         {
-            (Dictionary<string, object?> top, string topName) = ReadDirectoryEntry(items[0]);
-            ImportedParent root = new(ImportedNames.TopPath(topName, _windows), ImportedNumbers.Unsigned(top, "dev") ?? 0);
-            return DecodeEntries(items, top, root.Path, root, byGdu);
-        }
+            OpenDirectory directory = open.Peek();
+            if (directory.Next < directory.Items.Count)
+            {
+                DecodeNext(open, directory, byGdu);
+                continue;
+            }
 
-        (Dictionary<string, object?> map, string name) = ReadNestedDirectoryEntry(items[0], parent);
-        ImportedParent self = new(ImportedNames.Join(parent.Path, name, _windows), ImportedNumbers.Unsigned(map, "dev") ?? parent.Device);
-        return DecodeEntries(items, map, name, self, byGdu);
+            DiskDirectory built = BuildDirectory(open.Pop(), isTop: open.Count == 0);
+            if (!open.TryPeek(out OpenDirectory? holder))
+            {
+                return built;
+            }
+
+            holder.Children.Add(built);
+        }
     }
+
+    private void DecodeNext(Stack<OpenDirectory> open, OpenDirectory directory, bool byGdu)
+    {
+        switch (directory.Items[directory.Next++])
+        {
+            case Dictionary<string, object?> file:
+                directory.Children.Add(ImportedFiles.Decode(file, directory.Self, _windows));
+                break;
+            case List<object?> child:
+                open.Push(OpenBelow(child, directory.Self, byGdu));
+                break;
+        }
+    }
+
+    private OpenDirectory OpenTop(List<object?> items, bool byGdu)
+    {
+        (Dictionary<string, object?> map, string name) = ReadDirectoryEntry(FirstOf(items));
+        ImportedParent self = new(ImportedNames.TopPath(name, _windows), ImportedNumbers.Unsigned(map, "dev") ?? 0, null);
+        return new OpenDirectory(items, self, ImportedDirectoryStats.Read(map, byGdu));
+    }
+
+    private OpenDirectory OpenBelow(List<object?> items, ImportedParent parent, bool byGdu)
+    {
+        (Dictionary<string, object?> map, string name) = ReadNestedDirectoryEntry(FirstOf(items), parent);
+        ImportedParent self = new(name, ImportedNumbers.Unsigned(map, "dev") ?? parent.Device, parent);
+        return new OpenDirectory(items, self, ImportedDirectoryStats.Read(map, byGdu));
+    }
+
+    private static object? FirstOf(List<object?> items) => items.Count > 0 ? items[0] : throw new GoJsonException("directory array is empty");
 
     private static (Dictionary<string, object?> Map, string Name) ReadDirectoryEntry(object? entry)
     {
@@ -77,29 +114,17 @@ public sealed class JsonAnalysisReader
         }
         catch (GoJsonException failure)
         {
-            throw new GoJsonException($"{parent.Path}: {failure.Message}", failure);
+            throw new GoJsonException($"{parent.PathWith(ImportedNames.Separator(_windows))}: {failure.Message}", failure);
         }
     }
 
-    private DiskDirectory DecodeEntries(List<object?> items, Dictionary<string, object?> map, string name, ImportedParent self, bool byGdu)
+    private DiskDirectory BuildDirectory(OpenDirectory read, bool isTop)
     {
-        ImportedDirectoryStats stats = ImportedDirectoryStats.Read(map, byGdu);
-        List<DiskItem> children = [.. items.Skip(1).Select(item => DecodeEntry(item, self, byGdu)).OfType<DiskItem>()];
-        return BuildDirectory(name, self.Path, stats, children);
-    }
-
-    private DiskItem? DecodeEntry(object? item, ImportedParent parent, bool byGdu) => item switch
-    {
-        Dictionary<string, object?> file => ImportedFiles.Decode(file, parent, _windows),
-        List<object?> directory => DecodeDirectory(directory, parent, byGdu),
-        _ => null,
-    };
-
-    private DiskDirectory BuildDirectory(string name, string path, ImportedDirectoryStats stats, List<DiskItem> children)
-    {
-        long ownUsage = stats.OwnUsageInTotal ? Math.Max((stats.Usage ?? 0) - children.Sum(child => child.DiskUsage), 0) : stats.OwnUsage;
-        DiskDirectory directory = new(name, new ScanEntry(name, path, ScanEntryKind.Directory, 0, ownUsage, stats.ModificationTime))
+        (string name, ImportedDirectoryStats stats, List<DiskItem> children) = (read.Self.Name, read.Stats, read.Children);
+        long ownUsage = stats.OwnUsageInTotal ? Math.Max((stats.Usage ?? 0) - TotalUsage(children), 0) : stats.OwnUsage;
+        DiskDirectory directory = new(name, new ScanEntry(name, name, ScanEntryKind.Directory, 0, ownUsage, stats.ModificationTime))
         {
+            ParentPathSeparator = isTop ? null : ImportedNames.Separator(_windows),
             ApparentSize = stats.Size ?? 0,
             DiskUsage = stats.Usage ?? 0,
             ItemCount = stats.ItemCount ?? 0,
@@ -113,5 +138,22 @@ public sealed class JsonAnalysisReader
         directory.KeepsTotals = stats.KeepsTotals(children.Count, ownUsage);
 
         return directory;
+    }
+
+    // Wraps around as gdu's int64 does: an export can hold any sizes.
+    private static long TotalUsage(List<DiskItem> children) => children.Aggregate(0L, (total, child) => total + child.DiskUsage);
+
+    /// <summary>A directory whose entries are not all read yet; the first of its items is its own entry.</summary>
+    private sealed class OpenDirectory(List<object?> items, ImportedParent self, ImportedDirectoryStats stats)
+    {
+        public List<object?> Items => items;
+
+        public ImportedParent Self => self;
+
+        public ImportedDirectoryStats Stats => stats;
+
+        public List<DiskItem> Children { get; } = [];
+
+        public int Next { get; set; } = 1;
     }
 }

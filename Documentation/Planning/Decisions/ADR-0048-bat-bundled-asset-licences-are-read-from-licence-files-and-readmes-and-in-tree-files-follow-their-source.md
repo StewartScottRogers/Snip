@@ -1,6 +1,6 @@
 # ADR-0048: bat's bundled asset licences are read from licence files and READMEs, and in-tree files follow their source
 
-- Status: Accepted
+- Status: Accepted; point 5 replaced by ADR-0271
 - Date: 2026-12-17
 - Decided by Claude under Stewart's delegation (BL-105)
 

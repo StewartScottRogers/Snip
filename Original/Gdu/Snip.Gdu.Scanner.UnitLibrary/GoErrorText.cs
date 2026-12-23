@@ -10,9 +10,16 @@ public static class GoErrorText
     /// <returns>The text after <c>Error: </c>.</returns>
     public static string MissingRoot(string fullPath, ScanEntry? parent, bool windows)
     {
-        string operation = windows ? "GetFileAttributesEx" : "stat";
-        return $"{operation} {fullPath}: {MissingEntry(parent, windows)}";
+        return StatFailure(fullPath, MissingEntry(parent, windows), windows);
     }
+
+    /// <summary>The text of a failure of Go's <c>os.Stat</c>.</summary>
+    /// <param name="path">The path it was given.</param>
+    /// <param name="reason">The system's reason.</param>
+    /// <param name="windows">Whether to word it as on Windows (measured) or on Linux and macOS.</param>
+    /// <returns>The operation, the path and the reason.</returns>
+    public static string StatFailure(string path, string reason, bool windows) =>
+        $"{(windows ? "GetFileAttributesEx" : "stat")} {path}: {reason}";
 
     /// <summary>The text for a root that is a symbolic link leading nowhere, as Go's <c>os.Stat</c> words it.</summary>
     /// <param name="fullPath">The root's absolute path.</param>
