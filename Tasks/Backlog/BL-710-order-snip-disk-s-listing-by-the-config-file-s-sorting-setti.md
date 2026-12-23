@@ -1,5 +1,5 @@
 ---
-id: BL-700
+id: BL-710
 title: Order snip disk's listing by the config file's sorting: settings
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-700 — Order snip disk's listing by the config file's sorting: settings
+# BL-710 — Order snip disk's listing by the config file's sorting: settings
 
 ## Goal
 

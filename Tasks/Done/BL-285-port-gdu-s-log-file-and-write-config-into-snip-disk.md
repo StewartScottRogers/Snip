@@ -31,7 +31,7 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md); its Go source at tag v6.0.0
 - touches widened: the text gdu writes comes from its options, so it is made and tested in the Options library; the log names what the scan leaves out, so the scanner reports it through IScanLog; the MCP server's refusal is in Composition and ADR-0213. No other task in Doing names these files.
 - The log's runtime lines hold no Go version, processor count or memory, as was expected: only two memory addresses are Go's own, for which snip prints (set) (ADR-0279).
 - Also fixed, found by the comparison: a null in the config file, unchecked cleanup: rules, only the first repeated key reported, escapes in double quotes, --config-file= and an empty path (an empty -i entry or root), which crashed.
-- Follow-ups: BL-699 (the log lines not written), BL-700 (the listing ignores the config file's sorting:).
+- Follow-ups: BL-711 (the log lines not written), BL-710 (the listing ignores the config file's sorting:).
 
 ## Log
 

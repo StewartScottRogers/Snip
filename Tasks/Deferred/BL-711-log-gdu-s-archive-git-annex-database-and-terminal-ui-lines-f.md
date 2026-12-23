@@ -1,5 +1,5 @@
 ---
-id: BL-699
+id: BL-711
 title: Log gdu's archive, git-annex, database and terminal UI lines from snip disk --log-file
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-699 — Log gdu's archive, git-annex, database and terminal UI lines from snip disk --log-file
+# BL-711 — Log gdu's archive, git-annex, database and terminal UI lines from snip disk --log-file
 
 ## Goal
 
