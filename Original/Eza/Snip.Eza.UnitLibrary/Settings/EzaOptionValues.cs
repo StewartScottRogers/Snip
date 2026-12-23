@@ -1,3 +1,4 @@
+using Snip.Eza.Code;
 using Snip.Eza.Metadata;
 using Snip.Eza.Render.Colours.Scale;
 using Snip.Eza.Render.Colours.Theme;
@@ -10,7 +11,8 @@ namespace Snip.Eza.Settings;
 /// Reads the values eza's options were given, which <c>Snip.Eza.Options</c> has already checked, into the part libraries'
 /// types. Measured on eza 0.23.5: <c>newest</c>, <c>new</c> and <c>time</c> sort as <c>date</c> (oldest first) and
 /// <c>oldest</c> and <c>old</c> as <c>age</c>; an optional value left out (<c>--icons</c>, <c>-F</c>, <c>--hyperlink</c>,
-/// <c>--color</c>) means <c>auto</c>, and <c>--absolute</c> alone means <c>on</c>.
+/// <c>--color</c>) means <c>auto</c>, <c>--absolute</c> alone means <c>on</c>, and
+/// <c>--code</c> and <c>--loc</c> alone mean <c>both</c>.
 /// </summary>
 internal static class EzaOptionValues
 {
@@ -66,6 +68,14 @@ internal static class EzaOptionValues
         ["never"] = DisplayWhen.Never,
     };
 
+    private static readonly Dictionary<string, CodeMode> CodeModes = new(StringComparer.Ordinal)
+    {
+        [string.Empty] = CodeMode.Both,
+        ["both"] = CodeMode.Both,
+        ["lines"] = CodeMode.Lines,
+        ["percent"] = CodeMode.Percent,
+    };
+
     private static readonly Dictionary<string, AbsoluteMode> AbsoluteModes = new(StringComparer.Ordinal)
     {
         [string.Empty] = AbsoluteMode.On,
@@ -80,6 +90,11 @@ internal static class EzaOptionValues
         ["age"] = ColourScaleFields.Age,
         ["size"] = ColourScaleFields.Size,
     };
+
+    /// <summary>Reads the MODE of <c>--code</c> or <c>--loc</c>.</summary>
+    /// <param name="value">The value, empty when given without one, or <see langword="null"/> when not given.</param>
+    /// <returns>The mode, or <see langword="null"/> when not given.</returns>
+    public static CodeMode? Code(string? value) => value is null ? null : CodeModes[value];
 
     /// <summary>Reads <c>-s</c>/<c>--sort</c>.</summary>
     /// <param name="value">The value, or <see langword="null"/> when not given.</param>

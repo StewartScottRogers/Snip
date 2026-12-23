@@ -1,3 +1,4 @@
+using Snip.Eza.Code;
 using Snip.Eza.Render;
 using Snip.Eza.Sorting;
 
@@ -9,6 +10,12 @@ namespace Snip.Eza.Settings;
 /// <param name="Sort">The order they are listed in.</param>
 internal sealed record EzaSettings(RenderSettings Render, EzaFilterOptions Filter, EzaSortOptions Sort)
 {
+    /// <summary>Gets what the <c>--code</c> table shows, or <see langword="null"/> to list entries; it wins over every view.</summary>
+    public CodeMode? CodeTable { get; init; }
+
+    /// <summary>Gets what the <c>--loc</c> columns show, or <see langword="null"/> for none; only the long view has them.</summary>
+    public CodeMode? CodeColumns { get; init; }
+
     /// <summary>Gets whether <c>-T</c>/<c>--tree</c> was given; it wins over <c>-R</c>.</summary>
     public bool Tree { get; init; }
 

@@ -32,7 +32,9 @@ public sealed class EzaCommandTests
 
         StringAssert.Contains(help, "## snip list (eza 0.23.5)");
         StringAssert.Contains(help, "`-T`/`--tree`");
-        StringAssert.Contains(help, "Not yet ported (exit 2 with a message): `--code`");
+        StringAssert.Contains(help, "Not yet ported (exit 2 with a message): `--git`");
+        StringAssert.Contains(help, "`--code[=lines|percent|both]` prints a table by language");
+        StringAssert.Contains(help, "`-l --loc[=lines|percent|both]` adds");
         StringAssert.Contains(help, "Exit codes: 0 success");
         StringAssert.Contains(help, "3 strict mode");
     }
@@ -151,8 +153,6 @@ public sealed class EzaCommandTests
     }
 
     [TestMethod]
-    [DataRow("--code", "--code")]
-    [DataRow("--loc", "--loc")]
     [DataRow("--git", "--git")]
     [DataRow("--git-repos", "--git-repos")]
     [DataRow("--git-repos-no-status", "--git-repos-no-status")]

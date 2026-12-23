@@ -27,10 +27,13 @@ internal static class EzaAiHelp
           `--changed`, `-U`, `--time-style default|iso|long-iso|full-iso|relative|+FORMAT`, `-O`/`--flags`, `-Z`/`--context`,
           `--no-permissions`, `--no-filesize`, `--no-user`, `--no-time`, `--no-git`. On Windows the permissions column
           shows file attributes and there is no inode, links, blocks, user or group column.
+        - Lines of code: `--code[=lines|percent|both]` prints a table by language instead of listing, counting each FILE to the
+          bottom but for names starting with `.` and what git ignores; `-l --loc[=lines|percent|both]` adds each file's
+          language, code lines and share of the listing's code. Write the mode with `=`.
         - `-?`/`--help`, `-v`/`--version`.
         Environment: `COLUMNS`, `NO_COLOR`, `LS_COLORS`, `EZA_COLORS`, `EZA_ICONS_AUTO`, `EZA_ICON_SPACING`,
         `EZA_MIN_LUMINANCE`, `EZA_STRICT`, `EZA_STDIN_SEPARATOR` (each `EZA_` variable falls back to `EXA_`).
-        Not yet ported (exit 2 with a message): `--code`, `--loc`, `--git`, `--git-repos`, `--git-repos-no-status`,
+        Not yet ported (exit 2 with a message): `--git`, `--git-repos`, `--git-repos-no-status`,
         `--git-ignore`, `--total-size`, `-M`/`--mounts`, `-@`/`--extended`, `-X`/`--dereference`, `--smart-group`,
         `--short-nix`.
 

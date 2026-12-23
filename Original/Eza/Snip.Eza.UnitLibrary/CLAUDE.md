@@ -29,5 +29,5 @@ The pinned eza 0.23.5 binary (`Get-UpstreamBinaries.ps1`; none is published for 
 - `EzaHost` holds every outside seam (environment, terminal, clock, metadata reader, platform); tests inject their
   own and run over a temporary directory. `EzaConsole` and `EzaLinkResolution` are the only code excluded from
   coverage.
-- Every rule is measured from the pinned binary (BL-097). Plain output matches eza byte for byte; what is still
-  approximate or unported is filed as BL-287 to BL-291.
+- Every rule is measured from the pinned binary (BL-097). Plain output matches eza byte for byte; `--code` and `--loc` count
+  through `Snip.Eza.Code`. What is still approximate or unported is filed as BL-288 to BL-291.

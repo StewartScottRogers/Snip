@@ -1,6 +1,8 @@
 using Snip.Command.Abstractions;
+using Snip.Eza.Code;
 using Snip.Eza.Metadata;
 using Snip.Eza.Render.Names;
+using Snip.Eza.Render.Rendering;
 using Snip.Eza.Settings;
 using Snip.Eza.Sorting;
 using Snip.Eza.Tree;
@@ -14,6 +16,8 @@ namespace Snip.Eza.Listing;
 /// then each directory's contents in command-line order, headed <c>path:</c> when more than one argument was read, a
 /// blank line before each heading that follows output; <c>-R</c> adds a section per directory below it, and <c>-aa</c>
 /// lists <c>.</c> and <c>..</c> first in each. With <c>-T</c>: every argument sorted, each drawn as a tree, all in one listing.
+/// With <c>--code</c> the arguments are counted instead of listed. <c>--loc</c> gives each entry its share of the code of its
+/// own listing: the directory, or the arguments listed together, counted to the bottom whatever is listed.
 /// </summary>
 internal sealed class EzaListingWriter
 {
@@ -30,6 +34,7 @@ internal sealed class EzaListingWriter
     private readonly EzaWalkOptions walkOptions;
     private readonly EzaRowRenderer renderer;
     private readonly EzaListedEntries listedEntries;
+    private readonly CodeCounter code;
 
     /// <summary>Initializes the writer for one run.</summary>
     /// <param name="settings">The run's settings.</param>
@@ -46,6 +51,7 @@ internal sealed class EzaListingWriter
         walkOptions = new EzaWalkOptions(filter, settings.Sort) { Level = settings.Level, FollowSymlinks = settings.FollowSymlinks };
         renderer = new EzaRowRenderer(settings.Render, host.Time);
         listedEntries = new EzaListedEntries(settings.Render.Names, host.Windows);
+        code = new CodeCounter(host.Metadata, host.ReadEnvironmentVariable, settings.Render.Colours?.Theme, host.Windows);
     }
 
     /// <summary>Lists the FILE arguments.</summary>
@@ -62,15 +68,7 @@ internal sealed class EzaListingWriter
             }
         }
 
-        if (settings.Tree)
-        {
-            WriteTrees(arguments);
-        }
-        else
-        {
-            WriteListings(arguments);
-        }
-
+        WriteArguments(arguments);
         return arguments.Count == paths.Count ? SnipExitCodes.Success : MissingFileExitCode;
     }
 
@@ -97,6 +95,31 @@ internal sealed class EzaListingWriter
         return new EzaArgument(path, parent, entry);
     }
 
+    private void WriteArguments(IReadOnlyList<EzaArgument> arguments)
+    {
+        if (settings.CodeTable is CodeMode mode)
+        {
+            WriteCodeTable(arguments, mode);
+        }
+        else if (settings.Tree)
+        {
+            WriteTrees(arguments);
+        }
+        else
+        {
+            WriteListings(arguments);
+        }
+    }
+
+    // Measured: with no FILE that could be read (none named on standard input included) nothing is printed, not even that there is no code.
+    private void WriteCodeTable(IReadOnlyList<EzaArgument> arguments, CodeMode mode)
+    {
+        if (arguments.Count > 0)
+        {
+            output.Write(code.Table([.. arguments.Select(argument => argument.Path)], mode));
+        }
+    }
+
     private void WriteTrees(IReadOnlyList<EzaArgument> arguments)
     {
         EzaTreeWalker walker = new(source, walkOptions);
@@ -108,13 +131,13 @@ internal sealed class EzaListingWriter
                 : new EzaRow(listedEntries.Create(line.Entry, line.Path, line.Entry.Name), line.Branches, BranchKey)));
         }
 
-        output.Write(renderer.Render(rows));
+        output.Write(renderer.Render(WithCode(rows, [.. arguments.Select(argument => argument.Path)])));
     }
 
     private void WriteListings(IReadOnlyList<EzaArgument> arguments)
     {
         IReadOnlyList<EzaArgument> files = Sorted([.. arguments.Where(argument => !filter.ListsContentsOf(argument.Entry) && !IsIgnored(argument.Entry))]);
-        output.Write(renderer.Render([.. files.Select(ArgumentRow)]));
+        output.Write(renderer.Render(WithCode([.. files.Select(ArgumentRow)], [.. files.Select(file => file.Path)])));
         bool wroteOutput = files.Count > 0;
         bool headsArguments = arguments.Count > 1;
         foreach (EzaArgument directory in arguments.Where(argument => filter.ListsContentsOf(argument.Entry)))
@@ -125,7 +148,7 @@ internal sealed class EzaListingWriter
             for (int index = 0; index < sections.Count; index++)
             {
                 WriteHeading(sections[index].DirectoryPath, wroteOutput, index > 0 || headsArguments);
-                output.Write(renderer.Render(SectionRows(sections[index])));
+                output.Write(renderer.Render(WithCode(SectionRows(sections[index]), [sections[index].DirectoryPath])));
                 wroteOutput = true;
             }
         }
@@ -165,6 +188,23 @@ internal sealed class EzaListingWriter
 
         EzaRow[] dots = [DotRow(".", section.DirectoryPath), DotRow("..", Path.Join(section.DirectoryPath, ".."))];
         return settings.Sort.Reverse ? [.. rows, .. dots.Reverse()] : [.. dots, .. rows];
+    }
+
+    private IReadOnlyList<EzaRow> WithCode(IReadOnlyList<EzaRow> rows, IReadOnlyList<string> countedPaths)
+    {
+        if (settings.CodeColumns is null)
+        {
+            return rows;
+        }
+
+        long total = settings.CodeColumns == CodeMode.Lines ? 0 : code.TotalCode(countedPaths);
+        return [.. rows.Select(row => row with { Entry = WithCode(row.Entry, total) })];
+    }
+
+    private ListedEntry WithCode(ListedEntry entry, long total)
+    {
+        CodeCells cells = code.Cells(entry.Name.AbsolutePath, total);
+        return entry with { Language = cells.Language, CodeLines = cells.Lines, CodePercent = cells.Percent };
     }
 
     private EzaRow DotRow(string name, string path) => Row(new EzaEntry(name, host.Metadata.Read(path)), path);

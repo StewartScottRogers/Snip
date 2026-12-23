@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\StandardStreams\Snip.StandardStreams.UnitLibrary\Snip.StandardStreams.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Eza.Code.UnitLibrary\Snip.Eza.Code.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Eza.Options.UnitLibrary\Snip.Eza.Options.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Eza.Metadata.UnitLibrary\Snip.Eza.Metadata.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Eza.Sorting.UnitLibrary\Snip.Eza.Sorting.UnitLibrary.csproj" />
