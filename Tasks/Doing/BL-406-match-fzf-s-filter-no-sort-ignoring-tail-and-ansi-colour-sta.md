@@ -33,3 +33,4 @@ Found by BL-399. fzf is MIT (ADR-0049). Measured on 2026-12-18 with fzf 0.76.0, 
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 12c56fa9 5f98f338 1f5d4fcf.
