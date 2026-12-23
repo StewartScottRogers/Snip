@@ -32,3 +32,4 @@ Miller marks its Jacobi eigensolver "Loosely adapted from Numerical Recipes" (`p
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 2e745287 bbb5bcfd 03608a6f a80d4420.
