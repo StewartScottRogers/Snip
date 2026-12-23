@@ -31,3 +31,4 @@ Split from BL-155 for size: BL-155 ported xlsx (openpyxl 3.1.5) and dbf (dbfread
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 7301ebec c23139bf 5e23bed6.
