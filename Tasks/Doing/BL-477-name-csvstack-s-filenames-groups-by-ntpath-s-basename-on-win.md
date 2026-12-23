@@ -30,3 +30,4 @@ Found by BL-224: on Windows `snip csv` now expands wildcards, whose matches are 
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: a9e42c6d f031e221.
