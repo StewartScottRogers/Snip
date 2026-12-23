@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-232]
-touches: [Shared/GoRegex, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Filters, Original/Gdu/Snip.Gdu.Scanner.UnitTests/Filters, Original/Miller/Snip.Miller.Formats.UnitLibrary/Abstractions, Original/Miller/Snip.Miller.Formats.UnitTests/Abstractions, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Boolean/MillerRegex.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/String/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Basic.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Reshape.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Contracts.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Contracts.UnitTests/MillerRegexTests.cs, Original/Miller/Snip.Miller.Verbs.Stats.UnitLibrary/Values/GoRegexErrorText.cs, Snip.slnx]
+touches: [Shared/GoRegex, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Filters, Original/Gdu/Snip.Gdu.Scanner.UnitTests/Filters, Original/Miller/Snip.Miller.Formats.UnitLibrary/Abstractions, Original/Miller/Snip.Miller.Formats.UnitTests/Abstractions, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Boolean/MillerRegex.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/String/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Basic.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Reshape.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Contracts.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Contracts.UnitTests/MillerRegexTests.cs, Original/Miller/Snip.Miller.Verbs.Stats.UnitLibrary/Values/GoRegexErrorText.cs, Original/Miller/Snip.Miller.Verbs.Records.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Records.UnitTests/GrepVerbTests.cs, Snip.slnx]
 requirement: none
 created: 2026-12-22
 completed:
@@ -21,6 +21,8 @@ Every regular expression `snip data` takes - separators, the DSL's `=~`, `sub`, 
 Found in BL-232. Measured with mlr 6.24.0: `mlr -n put 'end{print sub("abc","(?=a)","x")}'` ends with ``mlr: error parsing regexp: invalid or unsupported Perl syntax: `(?=` ``; snip prints `xabc`. `"abc"=~"(?=a)"` prints `true` in snip, and `sub("abc","a**","x")` prints .NET's message. The other way round, Go accepts `\p{Greek}`, `\Q*\E`, `\x{41}`, `\_` and `(?U)a+` and .NET refuses them.
 
 Gdu already has the whole answer: `Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Filters/GoRegex` parses Go's syntax and writes .NET patterns. ADR-0154 says moving it to `Shared/` is its own task once a third port needs it; ADR-0004 forbids referencing it from Miller. Differences to settle: it turns captures into plain groups, but the DSL needs `\0`..`\9`; it refuses script classes (BL-305); gdu was built with Go 1.27 and mlr with Go 1.26.10, which refuses multi-word scripts (`\p{Old_Italic}`) and newer ones; and it does not mirror `expression nests too deeply` and `expression too large`, which `GoRegexSyntax` in Snip.Miller.Formats does. Split this task if the move and Miller's adoption do not fit one run.
+
+`grep` (BL-630, ADR-0256) already takes its errors from `GoRegexSyntax`, through a reference from `Snip.Miller.Verbs.Records` to Formats that goes away here, and compiles with `RegexOptions.NonBacktracking`, which must stay possible. It still reads `[[:alpha:]]`, `\d`, `\w` and `$` as .NET does.
 
 ## Acceptance criteria
 
