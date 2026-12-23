@@ -1,5 +1,5 @@
 ---
-id: BL-744
+id: BL-751
 title: Report a --write-sheets file in2csv cannot finish writing as Python's OSError
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-744 — Report a --write-sheets file in2csv cannot finish writing as Python's OSError
+# BL-751 — Report a --write-sheets file in2csv cannot finish writing as Python's OSError
 
 ## Goal
 

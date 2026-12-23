@@ -1,5 +1,5 @@
 ---
-id: BL-745
+id: BL-752
 title: Read a csvkit input path holding .. as the system does off Windows
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-745 — Read a csvkit input path holding .. as the system does off Windows
+# BL-752 — Read a csvkit input path holding .. as the system does off Windows
 
 ## Goal
 

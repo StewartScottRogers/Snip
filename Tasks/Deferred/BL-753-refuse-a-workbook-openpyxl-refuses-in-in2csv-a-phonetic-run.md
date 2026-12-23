@@ -1,5 +1,5 @@
 ---
-id: BL-746
+id: BL-753
 title: Refuse a workbook openpyxl refuses in in2csv: a phonetic run without its bounds, styles without fonts
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-746 — Refuse a workbook openpyxl refuses in in2csv: a phonetic run without its bounds, styles without fonts
+# BL-753 — Refuse a workbook openpyxl refuses in in2csv: a phonetic run without its bounds, styles without fonts
 
 ## Goal
 
