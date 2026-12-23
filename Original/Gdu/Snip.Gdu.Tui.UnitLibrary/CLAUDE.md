@@ -15,7 +15,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - All of the UI runs on one thread. Scans and other slow work run beside it through `TuiSession.RunBeside`, which gives the
   result back on the UI's thread.
 - Child processes are started only through `TuiMachine.ChildProcesses` (`Processes/`), and one that needs the terminal
-  only inside `TuiSession.GiveTerminalBackWhile`.
+  only inside `TuiSession.GiveTerminalBackWhile`. `SystemChildProcesses` asks `SideEffectGate` before every start.
+- `WorkingDirectory.MoveTo` is the only way to change the working directory: it takes names that are not UTF-8 (ADR-0297).
 - File names go through `StyledText.Append`, which drops control characters: never write a name to the terminal any
   other way.
 
@@ -26,6 +27,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 | root | `GduTui` (the loop), `TuiSession` (what each key does, the pages, messages, quitting) |
 | `Actions/` | One class per kind of key action, `KeyActionCatalogue`, the help's lines |
 | `Actions/Deletion/` | Deleting and emptying the marked items or the selected one: the question, what is refused, the disk (`IDeletionFiles`, ADR-0204, ADR-0316) |
+| `Actions/Launching/` | The shell, opening an item, and Ctrl+Z (ADR-0312) |
 | `Actions/Marking/` | Marking items (space) and printing their paths after quitting (p) |
 | `Input/` | Bytes to keys (`KeyDecoder`), movement keys |
 | `Listing/` | What is listed (`DirectoryBrowser`) and how it is drawn (`ListingView`, `ListingRowFormatter`) |

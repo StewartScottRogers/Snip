@@ -11,8 +11,12 @@ internal sealed class TerminalScreen : IDisposable
     /// <summary>The longest one read waits, and so how late a finished scan or a resize is noticed.</summary>
     internal static readonly TimeSpan LongestRead = TimeSpan.FromMilliseconds(50);
 
+    /// <summary>How long after a program had the terminal an interrupt is still taken for that program's: it reaches this process beside the program's end, in either order.</summary>
+    internal static readonly TimeSpan LateInterrupt = TimeSpan.FromSeconds(1);
+
     private readonly ITerminalDevice device;
     private readonly Func<string, string?> readVariable;
+    private readonly TimeProvider clock;
     private readonly ColourDepth colours;
     private readonly Lock gate = new();
     private readonly IDisposable sizeWatch;
@@ -23,6 +27,8 @@ internal sealed class TerminalScreen : IDisposable
     private volatile bool sizeMayHaveChanged = true;
     private bool isOpen;
     private volatile bool isLent;
+    private volatile bool wasLent;
+    private long returned;
 
     /// <summary>Takes the terminal.</summary>
     /// <param name="device">The open terminal, which this closes when disposed.</param>
@@ -32,10 +38,11 @@ internal sealed class TerminalScreen : IDisposable
     {
         this.device = device;
         readVariable = machine.ReadVariable;
+        clock = machine.Clock;
         colours = TerminalColourDepth.From(machine.IsWindows, machine.ReadVariable);
         writer = new ScreenWriter(colours);
         sizeWatch = device.WatchSize(() => sizeMayHaveChanged = true);
-        exitWatch = machine.WatchExit(GiveBack, () => isLent);
+        exitWatch = machine.WatchExit(GiveBack, () => isLent || IsJustBack());
         try
         {
             Take();
@@ -86,7 +93,8 @@ internal sealed class TerminalScreen : IDisposable
 
     /// <summary>
     /// Gives the terminal back as it was, does something and takes it again; the next frame is drawn whole. Ctrl+C
-    /// meanwhile is for the program that has the terminal, and does not end this process.
+    /// meanwhile is for the program that has the terminal, and does not end this process, even when it is noticed only
+    /// after the program has ended.
     /// </summary>
     /// <param name="work">What to do meanwhile.</param>
     /// <returns>False when the terminal cannot be taken again; it stays given back.</returns>
@@ -97,6 +105,8 @@ internal sealed class TerminalScreen : IDisposable
         try
         {
             work();
+            Volatile.Write(ref returned, clock.GetTimestamp());
+            wasLent = true;
         }
         finally
         {
@@ -123,6 +133,8 @@ internal sealed class TerminalScreen : IDisposable
         exitWatch.Dispose();
         device.Dispose();
     }
+
+    private bool IsJustBack() => wasLent && clock.GetElapsedTime(Volatile.Read(ref returned)) < LateInterrupt;
 
     private void Take()
     {

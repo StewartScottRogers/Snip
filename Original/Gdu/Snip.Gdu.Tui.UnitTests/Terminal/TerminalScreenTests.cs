@@ -99,6 +99,8 @@ public sealed class TerminalScreenTests
         Assert.StartsWith(ScreenWriter.Leave + "child" + ScreenWriter.Enter, fake.Device.Written.ToString());
         Assert.EndsWith("x", fake.Device.Written.ToString());
         Assert.IsTrue(ignoredInterrupt);
+        Assert.IsTrue(fake.IgnoresInterrupt());
+        fake.Clock.Advance(TerminalScreen.LateInterrupt);
         Assert.IsFalse(fake.IgnoresInterrupt());
     }
 

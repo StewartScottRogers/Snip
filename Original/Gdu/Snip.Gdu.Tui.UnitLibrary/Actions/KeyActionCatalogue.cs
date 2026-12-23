@@ -1,6 +1,7 @@
 using Snip.Gdu.Analysis;
 using Snip.Gdu.Tui.Actions.Deletion;
 using Snip.Gdu.Tui.Actions.Marking;
+using Snip.Gdu.Tui.Actions.Launching;
 
 namespace Snip.Gdu.Tui.Actions;
 
@@ -28,6 +29,9 @@ internal static class KeyActionCatalogue
         ['e'] = new DeletionAction(DeletionMode.Empty, DeletionFiles.ForThisMachine()),
         [' '] = new MarkAction(),
         ['p'] = new PrintMarkedAction(),
+        ['b'] = new SpawnShellAction(),
+        ['o'] = new OpenItemAction(OpenItemAction.OpenerFor(OperatingSystem.IsWindows(), OperatingSystem.IsMacOS())),
+        ['\u001a'] = new SuspendAction(new PosixJobControl()),
     };
 
     /// <summary>The action of a key, or <see langword="null"/>.</summary>

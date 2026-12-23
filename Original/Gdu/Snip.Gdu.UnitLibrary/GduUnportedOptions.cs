@@ -16,7 +16,6 @@ internal static class GduUnportedOptions
         (options, _) => options.ArchiveBrowsing,
         (options, _) => options.Mouse,
         (options, _) => options.CollapsePath,
-        (options, _) => options.ChangeCwd,
         (options, _) => options.BrowseParentDirs,
     ];
 
@@ -28,7 +27,7 @@ internal static class GduUnportedOptions
 
     /// <summary>
     /// Whether an option the terminal UI does not follow yet is set, in a run that shows it: <c>--show-disks</c> off
-    /// Windows (where gdu only prints an error), <c>--db</c>, <c>--archive-browsing</c>, <c>--mouse</c>, <c>--collapse-path</c>, <c>--change-cwd</c> or <c>--browse-parent-dirs</c>.
+    /// Windows (where gdu only prints an error), <c>--db</c>, <c>--archive-browsing</c>, <c>--mouse</c>, <c>--collapse-path</c> or <c>--browse-parent-dirs</c>.
     /// </summary>
     /// <param name="options">The parsed options.</param>
     /// <param name="windows">Whether the machine is Windows.</param>

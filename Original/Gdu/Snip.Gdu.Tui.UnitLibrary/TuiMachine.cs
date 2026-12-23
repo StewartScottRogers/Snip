@@ -33,5 +33,5 @@ public sealed record TuiMachine(
         TimeProvider.System,
         Task.Run,
         new SystemChildProcesses(),
-        Directory.SetCurrentDirectory);
+        WorkingDirectory.MoveTo);
 }

@@ -281,3 +281,4 @@ as one line.
 | [0315](ADR-0315-snip-disk-s-r-key-scans-without-checking-first-and-a-stopped-rescan-replaces-the-listing.md) | snip disk's r key scans without checking first, and a stopped rescan replaces the listing | Accepted | 2026-12-23 |
 | [0316](ADR-0316-snip-disk-deletes-marked-items-one-by-one-in-listed-order-and-stops-at-the-first-that-fails.md) | snip disk deletes marked items one by one in listed order, and stops at the first that fails | Accepted | 2026-12-23 |
 | [0310](ADR-0310-terminal-uis-are-compared-on-windows-in-pseudo-consoles-running-side-by-side.md) | Terminal UIs are compared on Windows in pseudo-consoles running side by side | Accepted | 2026-12-23 |
+| [0312](ADR-0312-snip-disk-starts-a-shell-and-opens-items-as-gdu-does-but-never-by-a-path-that-depends-on-the-listed-directory.md) | snip disk starts a shell and opens items as gdu does, but never by a path that depends on the listed directory | Accepted | 2026-12-23 |

@@ -77,12 +77,16 @@ internal static class GduAiHelp
         {KeyList(GduTuiKeys.Ported)}
         - Keys not yet ported, which only say so:
         {KeyList(GduTuiKeys.NotYetPorted)}
+        - Ctrl+Z suspends it, except on Windows. The shell is `--shell`, else `SHELL` (`COMSPEC` on Windows): a name in
+          `PATH` or an absolute path. On Windows `o` runs a program or script, as opening it in Explorer does.
         - Options: `-a`, `-B`, `-C`, `-M` start with those columns; `-c` no colours; `-u` ASCII bars; `--si`;
-          `--show-symlink-target`; `--no-confirm-quit`; `--ctrl-c-quits`; `-f` browses an export.
+          `--show-symlink-target`; `--no-confirm-quit`; `--ctrl-c-quits`; `--shell <program>`;
+          `--no-spawn-shell` turns `b` and `o` off; `-f` browses an export; the config file's `change-cwd` moves the
+          process to each directory listed.
         - Also not yet ported: the config file's `style:` and `sorting:`.
 
         Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path` and the config
-        file's `change-cwd` and `browse-parent-dirs` in the terminal UI, `--db` there or naming a `.badger`
+        file's `browse-parent-dirs` in the terminal UI, `--db` there or naming a `.badger`
         directory, `--show-disks` there off Windows,
         and `--archive-browsing` in the terminal UI or over a tar file compressed with bzip2 or xz.
 

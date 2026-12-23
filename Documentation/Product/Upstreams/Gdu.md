@@ -39,8 +39,8 @@ gdu is an interactive terminal program, but when standard output is not a termin
 non-interactively by itself (measured: every run below, output to a pipe, printed a listing and
 exited without `-n`). The first port covers that non-interactive mode: the listing, `--summarize`,
 `--top`, `--depth`, the filters and the JSON export and import. The terminal UI (browsing, sorting,
-columns, ignoring, help, scan progress) followed in ADR-0196, deleting and emptying in ADR-0204, scanning again (`r`) in ADR-0315, and marking items to delete them or print their paths in ADR-0316; its other keys (viewing files,
-spawning a shell and more), the mouse, the web UI (`--web`), BadgerDB storage (`--db x.badger`), `--db` in the
+columns, ignoring, help, scan progress) followed in ADR-0196, deleting and emptying in ADR-0204, scanning again (`r`) in ADR-0315, marking items to delete them or print their paths in ADR-0316, and the shell,
+opening an item and Ctrl+Z in ADR-0312; its other keys (viewing files and more), the mouse, the web UI (`--web`), BadgerDB storage (`--db x.badger`), `--db` in the
 terminal UI, archive browsing in the terminal UI and of bzip2 and xz tar files (the rest is ADR-0215), the terminal UI's disk screen (the table is ADR-0235) and `--self-update` are later
 work, filed as their own tasks by the wiring task.
 
