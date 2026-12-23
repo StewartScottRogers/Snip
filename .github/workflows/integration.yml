@@ -13,6 +13,9 @@
 # without them ends Inconclusive. macOS has it from Xcode; on Windows the test puts vswhere's
 # folder on the publish's PATH itself.
 #
+# On Linux it also downloads the pinned fzf, so the fzf differential tests compare against it. No
+# other upstream is installed: their differential tests end Inconclusive here.
+#
 # It is a workflow of its own, not a job in ci.yml, because these tests take far longer than the
 # fast tests: inside CI they would hold every CI run, and the dark factory's merge to master that
 # waits on it. Its result does not count towards the CI workflow, so nothing here can block a merge.
@@ -129,6 +132,29 @@ jobs:
         id: build
         continue-on-error: true
         run: dotnet build -c Release
+
+      # Get-UpstreamBinaries.ps1 trusts an asset's SHA-256 on first use (ADR-0015), and a fresh runner
+      # always is one, so the expected SHA-256 is recorded first and the script throws on any other.
+      # The asset's name comes from UpstreamVersions.json: moving the pin without changing the hash
+      # here fails this step. The hash is the one in fzf's own checksums file for the release. A failure
+      # leaves SNIP_UPSTREAM_FZF unset, so the fzf tests end Inconclusive and the others still run.
+      - name: Install the pinned fzf
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: pwsh
+        env:
+          FZF_LINUX_AMD64_SHA256: 7eb7b8db41cd3d996979cc816e79221613aa841ab895943b4156fca44177d4a5
+        run: |
+          $version = (Get-Content UpstreamVersions.json -Raw | ConvertFrom-Json).upstreams.fzf.version -replace '^v', ''
+          $bin = Join-Path $env:RUNNER_TEMP 'upstream'
+          $hashes = New-Item -ItemType Directory -Force (Join-Path $bin '.hashes')
+          Set-Content -LiteralPath (Join-Path $hashes "fzf-$version-linux_amd64.tar.gz.sha256") -Value $env:FZF_LINUX_AMD64_SHA256 -NoNewline
+          ./Get-UpstreamBinaries.ps1 -Upstream fzf -Destination $bin
+          $fzf = Join-Path $bin 'fzf'
+          & $fzf --version
+          if ($LASTEXITCODE -ne 0) { throw "fzf --version exited $LASTEXITCODE" }
+          "SNIP_UPSTREAM_FZF=$fzf" >> $env:GITHUB_ENV
 
       # With continue-on-error, a failing or timed-out test run leaves the job green; the
       # last step alone decides whether it fails the run.
