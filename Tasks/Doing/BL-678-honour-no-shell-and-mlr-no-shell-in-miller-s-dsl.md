@@ -31,3 +31,4 @@ Found in BL-619. The flag is accepted and nothing in the DSL reads it: `snip dat
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: d337f436 68571e26 d006a1c9.
