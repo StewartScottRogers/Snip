@@ -42,3 +42,4 @@ their tables. Running triggers is not part of this. Oracle: the sqlite3 3.50.4 s
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 854ad30a 5902ca2c f870ced7 48b72923.
