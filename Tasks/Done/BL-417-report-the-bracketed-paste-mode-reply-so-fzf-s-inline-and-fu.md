@@ -31,10 +31,10 @@ Found in BL-352. fzf's `queryStartup` (`src/tui/light_unix.go`, MIT) reads the D
 - `touches` widened (no other task in Doing names these files): `FzfInputDecoder.cs` to bound a report that never ends, the documents that described the old behaviour, and ADR-0231.
 - The first report counts, also a 0 (measured: `;0$y` then `;1$y` ends with `l`), so 0 is an event too.
 - fzf types a broken or endless report into the query (measured); Snip drops it on purpose (ADR-0231).
-- The goal covers `FzfInlineScope` only. The full-screen exit and pausing for a command are in `Snip.Fzf.Finder/Loop`, which BL-413 holds: BL-602. Terminal.app's exception: BL-603.
+- The goal covers `FzfInlineScope` only. The full-screen exit and pausing for a command are in `Snip.Fzf.Finder/Loop`, which BL-413 holds: BL-637. Terminal.app's exception: BL-638.
 
 ## Log
 
 - 2026-12-18: Created from BL-352.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 15ae72e3 32ae6daa 89af00c1.
-- 2026-12-22: Doing -> Done. An inline snip fuzzy leaves bracketed paste mode on when the terminal reported it on, as fzf 0.76.0 does, and a broken or endless report is dropped (ADR-0231); full screen is BL-602
+- 2026-12-22: Doing -> Done. An inline snip fuzzy leaves bracketed paste mode on when the terminal reported it on, as fzf 0.76.0 does, and a broken or endless report is dropped (ADR-0231); full screen is BL-637

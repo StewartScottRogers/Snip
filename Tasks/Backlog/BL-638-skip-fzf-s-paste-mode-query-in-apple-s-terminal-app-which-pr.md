@@ -1,16 +1,16 @@
 ---
-id: BL-603
+id: BL-638
 title: Skip fzf's paste mode query in Apple's Terminal.app, which prints its last letter over the text
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: [BL-602]
+depends-on: [BL-637]
 touches: [Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Inline, Original/Fzf/Snip.Fzf.Terminal.UnitTests/Inline, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-603 — Skip fzf's paste mode query in Apple's Terminal.app, which prints its last letter over the text
+# BL-638 — Skip fzf's paste mode query in Apple's Terminal.app, which prints its last letter over the text
 
 ## Goal
 

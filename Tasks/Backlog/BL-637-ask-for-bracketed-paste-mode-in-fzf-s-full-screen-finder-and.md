@@ -1,5 +1,5 @@
 ---
-id: BL-602
+id: BL-637
 title: Ask for bracketed paste mode in fzf's full-screen finder and restore it on exit and before commands
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-602 — Ask for bracketed paste mode in fzf's full-screen finder and restore it on exit and before commands
+# BL-637 — Ask for bracketed paste mode in fzf's full-screen finder and restore it on exit and before commands
 
 ## Goal
 
