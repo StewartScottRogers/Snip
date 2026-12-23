@@ -4,26 +4,29 @@ using Snip.Ripgrep.Printer.Standard;
 namespace Snip.Ripgrep.Printer.Json;
 
 /// <summary>
-/// Writes ripgrep's <c>--json</c> output: for each file with a matching line a <c>begin</c>
-/// message, one <c>match</c> or <c>context</c> message per line and an <c>end</c> message with
+/// Writes ripgrep's <c>--json</c> output: for each file with a line to print a <c>begin</c>
+/// message, one <c>match</c> or <c>context</c> message per line (or per match that crosses lines) and an <c>end</c> message with
 /// the file's statistics; then, from <see cref="Finish"/>, one <c>summary</c> message.
 /// </summary>
 public sealed class JsonPrinter
 {
     private readonly Stream stream;
     private readonly TimeProvider timeProvider;
+    private readonly byte lineTerminator;
     private readonly long startTimestamp;
     private long bytesPrinted;
 
     /// <summary>Initializes a new instance of the <see cref="JsonPrinter"/> class.</summary>
     /// <param name="stream">The stream the messages are written to.</param>
     /// <param name="timeProvider">The clock the summary's <c>elapsed_total</c> is measured with.</param>
-    public JsonPrinter(Stream stream, TimeProvider timeProvider)
+    /// <param name="lineTerminator">The byte that ends a line: a line feed, or a NUL under <c>--null-data</c>.</param>
+    public JsonPrinter(Stream stream, TimeProvider timeProvider, byte lineTerminator = (byte)'\n')
     {
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(timeProvider);
         this.stream = stream;
         this.timeProvider = timeProvider;
+        this.lineTerminator = lineTerminator;
         startTimestamp = timeProvider.GetTimestamp();
     }
 
@@ -31,7 +34,7 @@ public sealed class JsonPrinter
     public SearchStatistics Statistics { get; } = new();
 
     /// <summary>
-    /// Writes the messages for one searched file; a file without a matching line writes none
+    /// Writes the messages for one searched file; a file without a line to print writes none
     /// but still counts in the summary.
     /// </summary>
     /// <param name="file">The file's search result.</param>
@@ -40,14 +43,14 @@ public sealed class JsonPrinter
         ArgumentNullException.ThrowIfNull(file);
         Statistics.Add(file);
         long matchedLines = file.MatchedLineCount;
-        if (matchedLines == 0)
+        if (file.Lines.Count == 0)
         {
             return;
         }
 
         byte[] path = Encoding.UTF8.GetBytes(file.Path);
         long filePrinted = Write(new JsonMessageBuilder().Raw("{\"type\":\"begin\",\"data\":{\"path\":").Data(path).Raw("}}"));
-        foreach (SearchedLine line in file.Lines)
+        foreach (SearchedLine line in file.Lines.SelectMany(line => line.LineCount > 1 ? MatchedLineGroups.Split(line, lineTerminator) : [line]))
         {
             filePrinted += Write(LineMessage(path, line));
         }
@@ -56,7 +59,7 @@ public sealed class JsonPrinter
         Write(new JsonMessageBuilder()
             .Raw("{\"type\":\"end\",\"data\":{\"path\":").Data(path)
             .Raw(",\"binary_offset\":null,\"stats\":{\"elapsed\":").Duration(file.SearchElapsed, sortedKeys: false)
-            .Raw(",\"searches\":1,\"searches_with_match\":1,\"bytes_searched\":").Number(file.BytesSearched)
+            .Raw(",\"searches\":1,\"searches_with_match\":").Number(matchedLines > 0 ? 1 : 0).Raw(",\"bytes_searched\":").Number(file.BytesSearched)
             .Raw(",\"bytes_printed\":").Number(filePrinted)
             .Raw(",\"matched_lines\":").Number(matchedLines)
             .Raw(",\"matches\":").Number(file.MatchCount)

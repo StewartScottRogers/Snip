@@ -1,7 +1,6 @@
 using Snip.Command.Abstractions;
 using Snip.Fzf.Finder.Loop;
 using Snip.Fzf.Options;
-using Snip.Fzf.Options.Typed.Walker;
 using Snip.Fzf.Process.Running;
 using Snip.Fzf.Source.Commands;
 using Snip.Fzf.Source.Reading;
@@ -41,17 +40,13 @@ internal sealed class FzfFirstCandidates(FzfFinderSystem system, FzfOptions opti
 
     private FzfUpdateCandidates OpenWalker()
     {
-        FzfWalkerSource walker = new(FzfWalkerSettings.From(options), reading, system.ReadWalkerSystem(), system.Clock);
+        FzfWalkerSource walker = system.CreateWalker(options);
         return new FzfUpdateCandidates(walker.Updates, walker.RunAsync);
     }
 
     private async Task<FzfUpdateCandidates> OpenCommandAsync(string command, CancellationToken cancellationToken)
     {
-        FzfShell shell = await FzfShell.Choose(
-            system.IsWindows ? FzfPlatform.Windows : FzfPlatform.Unix,
-            system.ReadVariable("SHELL"),
-            options.InteractiveSettings.GetValueOrDefault("with-shell") ?? string.Empty)
-            .WithWindowsProgramPathAsync(system.ProcessRunner, cancellationToken).ConfigureAwait(false);
+        FzfShell shell = await system.ChooseShellAsync(options, cancellationToken).ConfigureAwait(false);
         FzfCommandSource source = new(system.ProcessRunner, shell, reading, system.Clock);
         source.Start(new FzfSourceCommand(command, []));
         return new FzfUpdateCandidates(source.Updates, stopped => runningCommand = source.RunAsync(stopped));

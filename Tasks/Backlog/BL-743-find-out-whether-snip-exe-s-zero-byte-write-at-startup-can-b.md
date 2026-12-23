@@ -34,6 +34,10 @@ way, and was left alone. In BL-734's first probe run after a build, one `snip` r
 - A text search of `Hosts`, `CommandLine` and `Shared/StandardStreams` found no zero-byte write in the code that runs at startup. It may be one .NET makes
   itself when it opens the console streams: not checked. Widen `touches` if the cause is elsewhere.
 
+- Seen again by BL-523 on Windows: the first two `snip fuzzy -f` runs after a build passed a 30 second limit while a Docker build ran; two full
+  reruns and 40 more runs were clean. Both sightings were the first runs after a build, on a busy computer. So measure that case too: a first
+  start slowed by load or by a virus scan of the new files would explain both, and neither has been checked.
+
 ## Log
 
 - 2026-12-23: Created.

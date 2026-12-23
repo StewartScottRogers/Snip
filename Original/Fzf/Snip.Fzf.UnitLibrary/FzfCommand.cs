@@ -15,6 +15,7 @@ public sealed class FzfCommand : ISnipCommand
 
     private readonly Func<string, string?> readEnvironmentVariable;
     private readonly Func<string, FzfDefaultOptionsFile> readDefaultOptionsFile;
+    private readonly FzfFilterMode filterMode;
     private readonly FzfFinderMode finderMode;
 
     /// <summary>Creates the command over the process's environment, terminal and the real disk.</summary>
@@ -26,11 +27,12 @@ public sealed class FzfCommand : ISnipCommand
     /// <summary>Creates the command over the given environment, default options file reader and machine.</summary>
     /// <param name="readEnvironmentVariable">Reads <c>FZF_DEFAULT_OPTS</c> and <c>FZF_DEFAULT_OPTS_FILE</c>.</param>
     /// <param name="readDefaultOptionsFile">Reads the file <c>FZF_DEFAULT_OPTS_FILE</c> names.</param>
-    /// <param name="finderSystem">What the interactive finder uses of the machine.</param>
+    /// <param name="finderSystem">What the filter and the interactive finder use of the machine.</param>
     internal FzfCommand(Func<string, string?> readEnvironmentVariable, Func<string, FzfDefaultOptionsFile> readDefaultOptionsFile, FzfFinderSystem finderSystem)
     {
         this.readEnvironmentVariable = readEnvironmentVariable;
         this.readDefaultOptionsFile = readDefaultOptionsFile;
+        filterMode = new FzfFilterMode(finderSystem);
         finderMode = new FzfFinderMode(finderSystem);
     }
 
@@ -66,10 +68,9 @@ public sealed class FzfCommand : ISnipCommand
             return SnipExitCodes.Success;
         }
 
-        // ISnipCommand.Run is synchronous; the filter awaits only memory buffers and the finder runs on the thread pool, so waiting cannot deadlock.
-        return FzfFilterMode.Handles(options)
-            ? FzfFilterMode.RunAsync(options, invocation).GetAwaiter().GetResult()
-            : Task.Run(() => finderMode.RunAsync(options, invocation)).GetAwaiter().GetResult();
+        // ISnipCommand.Run is synchronous; both modes run on the thread pool, so waiting cannot deadlock.
+        return Task.Run(() => FzfFilterMode.Handles(options) ? filterMode.RunAsync(options, invocation) : finderMode.RunAsync(options, invocation))
+            .GetAwaiter().GetResult();
     }
 
     /// <summary>

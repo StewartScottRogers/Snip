@@ -1,19 +1,22 @@
 using System.Diagnostics.CodeAnalysis;
 using Snip.Command.Abstractions;
+using Snip.Fzf.Options;
+using Snip.Fzf.Options.Typed.Walker;
 using Snip.Fzf.Process.Running;
+using Snip.Fzf.Source.Reading;
 using Snip.Fzf.Source.Walking;
 using Snip.Fzf.Terminal.Model;
 using Snip.Fzf.Terminal.Platform;
 
 namespace Snip.Fzf;
 
-/// <summary>What the interactive finder uses of the machine, each through a seam tests replace.</summary>
+/// <summary>What <c>snip fuzzy</c> uses of the machine, each through a seam tests replace.</summary>
 /// <param name="OpenTerminal">Opens the terminal of a run, in raw mode.</param>
 /// <param name="ReadColourDepth">Finds how many colours the terminal shows, without opening it.</param>
 /// <param name="InputIsTerminal">Whether a run's standard input is a terminal.</param>
 /// <param name="ReadVariable">Reads an environment variable, null when it is not set.</param>
 /// <param name="IsWindows">Whether Windows' rules and messages apply.</param>
-/// <param name="ProcessRunner">Runs the finder's commands.</param>
+/// <param name="ProcessRunner">Runs the commands of the finder and of <c>-f</c>.</param>
 /// <param name="Clock">Times everything the finder does.</param>
 /// <param name="ReadWalkerSystem">Gives the disk the directory walker lists.</param>
 internal sealed record FzfFinderSystem(
@@ -40,4 +43,21 @@ internal sealed record FzfFinderSystem(
         new SystemProcessRunner(),
         TimeProvider.System,
         () => FzfWalkerSystem.ForThisProcess(Environment.GetEnvironmentVariable));
+
+    /// <summary>Creates the walker that lists the candidates when neither standard input nor a command gives them.</summary>
+    /// <param name="options">The parsed options.</param>
+    /// <returns>The walker, not yet started.</returns>
+    public FzfWalkerSource CreateWalker(FzfOptions options) =>
+        new(FzfWalkerSettings.From(options), FzfReadSettings.FromOptions(options, IsWindows), ReadWalkerSystem(), Clock);
+
+    /// <summary>Chooses the shell that runs the commands giving candidates, by <c>--with-shell</c> and <c>SHELL</c>.</summary>
+    /// <param name="options">The parsed options.</param>
+    /// <param name="cancellationToken">Cancels <c>cygpath</c>, which turns an MSYS shell path into a Windows one.</param>
+    /// <returns>The shell.</returns>
+    public Task<FzfShell> ChooseShellAsync(FzfOptions options, CancellationToken cancellationToken) =>
+        FzfShell.Choose(
+            IsWindows ? FzfPlatform.Windows : FzfPlatform.Unix,
+            ReadVariable("SHELL"),
+            options.InteractiveSettings.GetValueOrDefault("with-shell") ?? string.Empty)
+            .WithWindowsProgramPathAsync(ProcessRunner, cancellationToken);
 }

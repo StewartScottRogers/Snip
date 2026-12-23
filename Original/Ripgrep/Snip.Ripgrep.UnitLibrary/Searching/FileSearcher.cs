@@ -32,12 +32,12 @@ internal sealed class FileSearcher(
         {
             using Stream stream = Open(haystack);
             bool isMapped = inputs.UsesMemoryMap && stream is FileStream file && !inputs.StartsWithByteOrderMark(file);
-            collector.LooksInReportedLines = isMapped && detection != BinaryDetection.None;
+            collector.LooksInReportedLines = (isMapped || matcher.SearchesAcrossLines) && detection != BinaryDetection.None;
             searched = Collect(stream, inputs.Searcher with { BinaryDetection = detection, DetectBinaryInFirstBufferOnly = isMapped }, collector);
             (stream as ChildProcessInput)?.Finish();
             isComplete = true;
         }
-        catch (ChildProcessFailedException failure)
+        catch (Exception failure) when (failure is ChildProcessFailedException or PatternTimeoutException or WholeTextTooLargeException)
         {
             messages.ReportError($"{haystack.Path}: {failure.Message}");
         }

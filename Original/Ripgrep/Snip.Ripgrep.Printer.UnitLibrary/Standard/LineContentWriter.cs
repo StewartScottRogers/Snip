@@ -11,8 +11,6 @@ namespace Snip.Ripgrep.Printer.Standard;
 /// <param name="options">The printer options.</param>
 internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOptions options)
 {
-    private const byte LineTerminator = (byte)'\n';
-
     private bool inColourMatch;
 
     /// <summary>Writes a line without looking at its matches (rg's <c>write_line</c>).</summary>
@@ -27,14 +25,15 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
 
         if (Exceeds(line.Length))
         {
-            WriteExceeded(line, 0, line.Length, printed.RecordedMatches, printed);
+            int index = 0;
+            WriteExceeded(line, 0, line.Length, printed.RecordedMatches, ref index, printed);
             return;
         }
 
         output.Write(line);
-        if (line.IsEmpty || line[^1] != LineTerminator)
+        if (line.IsEmpty || line[^1] != options.LineTerminator)
         {
-            output.Write(LineTerminator);
+            output.Write(options.LineTerminator);
         }
     }
 
@@ -50,20 +49,91 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
             return;
         }
 
+        int index = 0;
         int start = options.Trim ? TrimmedPrefixLength(bytes) : 0;
         if (Exceeds(bytes.Length))
         {
-            WriteExceeded(bytes, start, bytes.Length, matches, printed);
+            WriteExceeded(bytes, start, bytes.Length, matches, ref index, printed);
             return;
         }
 
-        WriteColouredMatches(bytes, start, bytes.Length, matches, printed.IsContext);
-        output.Write(LineTerminator);
+        WriteColouredMatches(bytes, start, bytes.Length, matches, ref index, printed.IsContext);
+        output.Write(options.LineTerminator);
     }
 
-    private void WriteColouredMatches(ReadOnlySpan<byte> bytes, int start, int end, IReadOnlyList<MatchSpan> matches, bool isContext)
+    /// <summary>Writes one of several lines with the parts of the matches in it coloured, and ends it.</summary>
+    /// <param name="bytes">All the lines, which the matches index.</param>
+    /// <param name="line">The line, with its terminator when it has one.</param>
+    /// <param name="matches">The matches in all the lines.</param>
+    /// <param name="index">The first match that may reach into the line; moved on for the next line.</param>
+    /// <param name="printed">What is known of the lines.</param>
+    public void WriteLineOfBlock(ReadOnlySpan<byte> bytes, Range line, IReadOnlyList<MatchSpan> matches, ref int index, PrintedLine printed)
     {
-        if (end > start && bytes[end - 1] == LineTerminator)
+        int start = line.Start.Value;
+        int end = line.End.Value;
+        start += options.Trim ? TrimmedPrefixLength(bytes[start..end]) : 0;
+        if (Exceeds(end - start))
+        {
+            WriteExceeded(bytes, start, end, matches, ref index, printed);
+            return;
+        }
+
+        WriteColouredMatches(bytes, start, end, matches, ref index, printed.IsContext);
+        output.Write(options.LineTerminator);
+    }
+
+    /// <summary>Writes a part of a match that lies within one line as a line of its own.</summary>
+    /// <param name="bytes">All the lines, which the matches index.</param>
+    /// <param name="part">The part.</param>
+    /// <param name="matches">The matches in all the lines.</param>
+    /// <param name="index">The match the part is of.</param>
+    /// <param name="printed">What is known of the lines.</param>
+    public void WritePartOfMatch(ReadOnlySpan<byte> bytes, Range part, IReadOnlyList<MatchSpan> matches, ref int index, PrintedLine printed)
+    {
+        if (Exceeds(part.End.Value - part.Start.Value))
+        {
+            WriteExceeded(bytes, part.Start.Value, part.End.Value, matches, ref index, printed);
+            return;
+        }
+
+        output.WriteColoured(options.SpecsInUse.Match, bytes[part]);
+        output.Write(options.LineTerminator);
+    }
+
+    /// <summary>Writes one of several lines with one match coloured, without the highlight colour, and ends it.</summary>
+    /// <param name="bytes">All the lines, which the match indexes.</param>
+    /// <param name="line">The line, with its terminator when it has one.</param>
+    /// <param name="match">The match, which starts before the line ends.</param>
+    /// <param name="printed">What is known of the lines.</param>
+    /// <returns>Whether the line is short enough for <c>-M</c>, and so was written whole.</returns>
+    public bool WriteLineOfMatch(ReadOnlySpan<byte> bytes, Range line, MatchSpan match, PrintedLine printed)
+    {
+        int end = line.End.Value - (bytes[line.End.Value - 1] == options.LineTerminator ? 1 : 0);
+        int start = line.Start.Value;
+        start += options.Trim ? TrimmedPrefixLength(bytes[start..end]) : 0;
+        if (Exceeds(end - start))
+        {
+            int index = 0;
+            WriteExceeded(bytes, start, end, [match], ref index, printed);
+            return false;
+        }
+
+        int matchStart = Math.Clamp(match.Start, start, end);
+        int matchEnd = Math.Clamp(match.End, matchStart, end);
+        output.Write(bytes[start..matchStart]);
+        if (matchEnd > matchStart)
+        {
+            output.WriteColoured(options.SpecsInUse.Match, bytes[matchStart..matchEnd]);
+        }
+
+        output.Write(bytes[matchEnd..end]);
+        output.Write(options.LineTerminator);
+        return true;
+    }
+
+    private void WriteColouredMatches(ReadOnlySpan<byte> bytes, int start, int end, IReadOnlyList<MatchSpan> matches, ref int index, bool isContext)
+    {
+        if (end > start && bytes[end - 1] == options.LineTerminator)
         {
             end--;
         }
@@ -76,7 +146,6 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
 
         bool highlight = HighlightOn(isContext);
         SetHighlightWhen(highlight);
-        int index = 0;
         while (start < end)
         {
             index = NextMatchEndingAfter(matches, index, start);
@@ -157,18 +226,18 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
         }
     }
 
-    private void WriteExceeded(ReadOnlySpan<byte> bytes, int start, int end, IReadOnlyList<MatchSpan> matches, PrintedLine printed)
+    private void WriteExceeded(ReadOnlySpan<byte> bytes, int start, int end, IReadOnlyList<MatchSpan> matches, ref int index, PrintedLine printed)
     {
         if (options.MaxColumnsPreview)
         {
-            WritePreview(bytes, start, end, matches, printed.IsContext);
+            WritePreview(bytes, start, end, matches, ref index, printed.IsContext);
         }
         else
         {
             output.Write(OmittedText(printed));
         }
 
-        output.Write(LineTerminator);
+        output.Write(options.LineTerminator);
     }
 
     private string OmittedText(PrintedLine printed) =>
@@ -176,10 +245,10 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
             ? $"[Omitted long {(printed.IsContext ? "context" : "matching")} line]"
             : string.Create(CultureInfo.InvariantCulture, $"[Omitted long line with {printed.OriginalMatchCount} matches]");
 
-    private void WritePreview(ReadOnlySpan<byte> bytes, int start, int end, IReadOnlyList<MatchSpan> matches, bool isContext)
+    private void WritePreview(ReadOnlySpan<byte> bytes, int start, int end, IReadOnlyList<MatchSpan> matches, ref int index, bool isContext)
     {
         int previewEnd = start + PreviewLength(bytes[start..end], options.MaxColumns!.Value);
-        WriteColouredMatches(bytes, start, previewEnd, matches, isContext);
+        WriteColouredMatches(bytes, start, previewEnd, matches, ref index, isContext);
         if (matches.Count == 0)
         {
             output.Write(" [... omitted end of long line]");
@@ -192,10 +261,10 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
 
     private bool Exceeds(int length) => length > options.MaxColumns;
 
-    private static int PreviewLength(ReadOnlySpan<byte> content, long characters)
+    private int PreviewLength(ReadOnlySpan<byte> content, long characters)
     {
         int length = 0;
-        for (long taken = 0; taken < characters && length < content.Length && content[length] != LineTerminator; taken++)
+        for (long taken = 0; taken < characters && length < content.Length && content[length] != options.LineTerminator; taken++)
         {
             Rune.DecodeFromUtf8(content[length..], out _, out int consumed);
             length += consumed;
@@ -204,10 +273,10 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
         return length;
     }
 
-    private static int TrimmedPrefixLength(ReadOnlySpan<byte> content)
+    internal int TrimmedPrefixLength(ReadOnlySpan<byte> content)
     {
         int start = 0;
-        while (start < content.Length && IsAsciiSpaceOtherThanTerminator(content[start]))
+        while (start < content.Length && content[start] != options.LineTerminator && IsAsciiSpace(content[start]))
         {
             start++;
         }
@@ -215,5 +284,5 @@ internal sealed class LineContentWriter(PrinterOutput output, StandardPrinterOpt
         return start;
     }
 
-    private static bool IsAsciiSpaceOtherThanTerminator(byte value) => value is (byte)' ' or (byte)'\t' or 0x0B or 0x0C or (byte)'\r';
+    private static bool IsAsciiSpace(byte value) => value is (byte)' ' or >= (byte)'\t' and <= (byte)'\r';
 }

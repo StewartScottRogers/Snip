@@ -8,13 +8,14 @@ namespace Snip.Fzf.Finder.Execution;
 /// </summary>
 /// <param name="Bindings">The bindings without it.</param>
 /// <param name="Command">The command, its placeholders still in it, or <see langword="null"/> when there is none.</param>
-internal sealed record FzfStartReload(FzfBindings Bindings, string? Command)
+public sealed record FzfStartReload(FzfBindings Bindings, string? Command)
 {
     /// <summary>Takes every reload out of what <c>start</c> is bound to; the last one counts.</summary>
     /// <param name="bindings">The bindings.</param>
     /// <returns>The command and the bindings left.</returns>
     public static FzfStartReload TakeFrom(FzfBindings bindings)
     {
+        ArgumentNullException.ThrowIfNull(bindings);
         FzfBinding? start = bindings.Bindings.FirstOrDefault(binding => binding.Trigger == FzfBindingTrigger.Event("start"));
         return start is not null && start.Actions.LastOrDefault(IsReload) is FzfBoundAction reload
             ? new FzfStartReload(WithoutReloads(bindings, start), string.IsNullOrEmpty(reload.Argument) ? null : reload.Argument)

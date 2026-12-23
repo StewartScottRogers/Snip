@@ -104,11 +104,11 @@ internal static class MinMaxFunctions
         private void Fold(ArrayFold fold, MillerValue extremum) =>
             fold.Extremum = table.Apply(fold.Extremum ?? extremum, extremum, compute);
 
-        /// <summary>Miller's <c>bif_min_unary</c> of a value that is not an array; an error or a funct is a type error.</summary>
+        /// <summary>Miller's <c>bif_min_unary</c> of a value that is not an array; an error, a funct or bytes is a type error.</summary>
         private MillerValue OfOne(MillerValue value) => value.Kind switch
         {
             MillerValueKind.Map => this.OfMapValues(value.MapValue),
-            MillerValueKind.Error or MillerValueKind.Function => MillerValue.Error,
+            MillerValueKind.Error or MillerValueKind.Function or MillerValueKind.Bytes => MillerValue.Error,
             _ => value,
         };
 

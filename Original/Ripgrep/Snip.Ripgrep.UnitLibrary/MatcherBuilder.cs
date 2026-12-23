@@ -16,10 +16,11 @@ internal static class MatcherBuilder
     /// <summary>Builds the matcher. Under <c>--engine auto</c>, patterns that the default engine refuses are tried as PCRE2's.</summary>
     /// <param name="settings">The parsed settings.</param>
     /// <param name="patterns">The patterns.</param>
+    /// <param name="backtrackingLimit">The longest one search may take where .NET can only backtrack.</param>
     /// <exception cref="RipgrepStoppedException">ripgrep refuses the patterns, or they use syntax that is not ported.</exception>
-    public static RipgrepMatcher Build(RipgrepSettings settings, IReadOnlyList<string> patterns)
+    public static RipgrepMatcher Build(RipgrepSettings settings, IReadOnlyList<string> patterns, TimeSpan backtrackingLimit)
     {
-        MatcherOptions options = ToOptions(settings, patterns);
+        MatcherOptions options = ToOptions(settings, patterns) with { BacktrackingLimit = backtrackingLimit };
         try
         {
             return settings.Engine == RipgrepEngineChoice.Auto ? BuildWithEither(options) : RipgrepMatcher.Build(options);
@@ -89,7 +90,9 @@ internal static class MatcherBuilder
         },
         InvertMatch = settings.InvertMatch,
         NoUnicode = settings.NoUnicode || settings.NoPcre2Unicode,
-        LineTerminator = settings.Crlf ? LineTerminator.CarriageReturnLineFeed : LineTerminator.LineFeed,
+        Multiline = settings.Multiline,
+        MultilineDotAll = settings.MultilineDotall,
+        LineTerminator = InputSettings.TerminatorOf(settings),
         Pcre2 = settings.Engine == RipgrepEngineChoice.Pcre2,
     };
 

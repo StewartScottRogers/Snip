@@ -190,7 +190,6 @@ public sealed class RipgrepCommandTests : IDisposable
     [DataRow("-g a[b hello", "rg: error parsing glob 'a[b': unclosed character class; missing ']'\n")]
     [DataRow("-E foo x", "rg: error parsing flag -E: grep config error: unknown encoding: foo\n")]
     [DataRow("--encoding foo x", "rg: error parsing flag --encoding: grep config error: unknown encoding: foo\n")]
-    [DataRow("hello src -U", "snip search: --multiline (-U) is not yet ported from ripgrep.\n")]
     [DataRow("--files --debug", "snip search: --debug is not yet ported from ripgrep.\n")]
     public void Run_WrongCommandLine_PrintsWhyAndExits2(string arguments, string error) =>
         Assert.AreEqual(new RunResult(2, string.Empty, error), fixture.Run(arguments));

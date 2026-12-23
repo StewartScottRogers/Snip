@@ -27,6 +27,9 @@ Found in BL-275, which pinned functions given bytes as an argument. A collection
 
 ## Notes
 
+- BL-522 found on 2026-12-23 that the crash in Context is already gone, and that the stats functions matched mlr on the collections it tried,
+  apart from `null_count` (BL-521). Measure first: only the test may be left to write.
+
 ## Log
 
 - 2026-12-22: Created.

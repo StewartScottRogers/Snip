@@ -275,3 +275,4 @@ as one line.
 | [0306](ADR-0306-miller-exp-log-log10-and-erfc-use-the-dsl-librarys-own-ports-of-gos-amd64-exp-and-log.md) | Miller's exp, log, log10 and erfc use the DSL library's own ports of Go's amd64 Exp and Log | Accepted | 2026-12-23 |
 | [0305](ADR-0305-in2csv-creates-a-sheets-file-where-open-does-also-for-a-name-that-leaves-the-folder.md) | in2csv creates a sheet's file where Python's open does, also for a name that leaves the folder | Accepted | 2026-12-23 |
 | [0308](ADR-0308-csvkit-tools-open-an-input-file-with-the-sharing-cpython-s-open-has.md) | csvkit tools open an input file with the sharing CPython's open has | Accepted | 2026-12-23 |
+| [0301](ADR-0301-snip-search-holds-a-file-as-one-text-to-match-across-lines-and-bounds-the-time-a-search-takes.md) | snip search holds a file as one text to match across lines, and bounds the time a search takes | Accepted | 2026-12-23 |

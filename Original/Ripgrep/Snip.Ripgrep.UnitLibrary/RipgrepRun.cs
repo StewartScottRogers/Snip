@@ -1,4 +1,5 @@
 using Snip.Command.Abstractions;
+using Snip.Ripgrep.Matcher;
 using Snip.Ripgrep.Options.FileTypes;
 using Snip.Ripgrep.Options.Flags;
 using Snip.Ripgrep.Searcher.Search;
@@ -73,18 +74,20 @@ internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invoca
 
     private void Search(WalkSettings walk, EntryRules rules, SearchParts parts)
     {
+        RipgrepMatcher matcher = MatcherBuilder.Build(settings, parts.Patterns, environment.BacktrackingLimit);
+        OutputSettings output = parts.Output.For(matcher.SearchesAcrossLines);
         FileSearcher searcher = new(
-            MatcherBuilder.Build(settings, parts.Patterns),
-            parts.Inputs,
-            parts.Output,
+            matcher,
+            parts.Inputs with { Searcher = parts.Inputs.Searcher with { WholeTextLimit = environment.WholeTextLimit } },
+            output,
             MatcherBuilder.BuildOpener(settings, environment),
             input,
             environment,
             messages);
-        ResultWriter writer = new(new BufferedStream(Utf8TextStream.For(invocation.Output)), parts.Output, walk.IsSerial, environment.Clock);
+        ResultWriter writer = new(new BufferedStream(Utf8TextStream.For(invocation.Output)), output, walk.IsSerial, environment.Clock);
         try
         {
-            VisitFiles(walk, rules, haystack => isReaderGone ? haystack.IsExplicit : SearchFile(haystack, searcher, writer, walk.IsSerial, parts.Output.StopsAtFirstFile));
+            VisitFiles(walk, rules, haystack => isReaderGone ? haystack.IsExplicit : SearchFile(haystack, searcher, writer, walk.IsSerial, output.StopsAtFirstFile));
             if (walk.Paths.IsImplicit && foundFiles == 0)
             {
                 messages.ReportError(NothingSearched);

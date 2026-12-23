@@ -35,4 +35,10 @@ public sealed record MatcherOptions
 
     /// <summary><c>-P</c>, <c>--pcre2</c>: patterns are in PCRE2 syntax (ADR-0034).</summary>
     public bool Pcre2 { get; init; }
+
+    /// <summary>The longest one search may take when only .NET's backtracking engine can run the patterns (ADR-0301).</summary>
+    public TimeSpan BacktrackingLimit { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>The longest one search may take with that engine when the one that takes linear time can take over (ADR-0301).</summary>
+    public TimeSpan LinearFallbackLimit { get; init; } = TimeSpan.FromSeconds(5);
 }

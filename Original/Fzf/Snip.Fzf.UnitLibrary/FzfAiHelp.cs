@@ -16,6 +16,8 @@ internal static class FzfAiHelp
         Without a terminal (the .NET API and the MCP server never have one) it prints fzf's error and exits 2, unless
         `-1`/`--select-1` or `-0`/`--exit-0` settles the outcome first. Options are read from
         `FZF_DEFAULT_OPTS_FILE` and `FZF_DEFAULT_OPTS` before the command line.
+        With `-f` candidates come from the same places. `--bind 'start:reload:COMMAND'` reads the output of a shell command in
+        place of all of them; under `-f` placeholders such as `{q}` in it are not replaced.
 
         Query syntax (extended search): space-separated terms must all match; `|` between terms means OR;
         `'term` exact, `^term` prefix, `term$` suffix, `!term` inverse. Smart case: a query with an
@@ -43,7 +45,7 @@ internal static class FzfAiHelp
           shell, byte for byte as fzf 0.76.0 prints it (the script calls `fzf`, not `snip fuzzy`), exit 0.
           They join the last-wins rule of `--version`/`--help`/`--man`, and win over `-f`.
         Interactive options (`--height`, `--layout`, `--bind`, `--preview`, `-m`/`--multi`, `-q`/`--query`, `--history`,
-        `--expect`, `--color` and the rest) work as in fzf; under `-f` they are checked and ignored.
+        `--expect`, `--color` and the rest) work as in fzf; under `-f` they are checked and ignored, except `start:reload`, `--with-shell` and `--walker*`.
         Not supported: `--listen` and `--listen-unsafe` exit 2 without `-f`, because snip never opens a network port.
         Not yet as in fzf: `--tmux`/`--popup` inside tmux or Zellij draw in the current terminal, and a preview shows no images.
 

@@ -1,3 +1,4 @@
+using Snip.Ripgrep.Matcher;
 using Snip.Ripgrep.Options.Flags;
 using Snip.Ripgrep.Printer.Standard;
 
@@ -21,6 +22,13 @@ internal sealed record OutputSettings(
 
     /// <summary>Whether the first file that counts as a match ends the run.</summary>
     public bool StopsAtFirstFile => !HasStatistics && Printer.Mode == OutputMode.Quiet;
+
+    /// <summary>Whether <c>-c</c> counts matches rather than lines, as it does when they may cross lines.</summary>
+    public bool CountsMatches => Printer is { MatchesCrossLines: true, Mode: OutputMode.Count };
+
+    /// <summary>The same output for a search whose matches may cross lines, or not.</summary>
+    /// <param name="matchesCrossLines">Whether they may.</param>
+    public OutputSettings For(bool matchesCrossLines) => this with { Printer = Printer with { MatchesCrossLines = matchesCrossLines } };
 
     /// <summary>Resolves the settings.</summary>
     /// <param name="settings">The parsed settings.</param>
@@ -93,6 +101,7 @@ internal sealed record OutputSettings(
             MaxColumnsPreview = settings.MaxColumnsPreview,
             Null = settings.Null,
             IncludeZero = settings.IncludeZero,
+            LineTerminator = InputSettings.TerminatorOf(settings) == LineTerminator.Nul ? (byte)0 : (byte)'\n',
         };
     }
 

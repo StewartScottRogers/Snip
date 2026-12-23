@@ -39,3 +39,7 @@ were built before anything used them together. Behaviour was measured on the pin
 `--color=always` and `ansi`, `--pretty`, `--colors`, `--hyperlink-format` and `--hostname-bin` are no longer refused.
 `RipgrepPrinterColours` resolves them once for each run. The binary file message colours and links its path as the printer
 does, and the bytes `--stats` counts as printed leave the escape sequences out.
+
+## Amendment, 2026-12-23: -U and --null-data are ported (BL-479)
+
+`-U`, `--multiline-dotall` and `--null-data` are no longer refused (ADR-0301).

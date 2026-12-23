@@ -65,6 +65,12 @@ public sealed record StandardPrinterOptions
     /// <summary>Gets whether the statistics block is printed after the search (<c>--stats</c>).</summary>
     public bool Stats { get; init; }
 
+    /// <summary>Gets the byte that ends a line, printed after each: a line feed, or a NUL under <c>--null-data</c>.</summary>
+    public byte LineTerminator { get; init; } = (byte)'\n';
+
+    /// <summary>Gets whether matches may cross lines (<c>-U</c>): a matching <see cref="SearchedLine"/> may then hold several, and <c>-c</c> counts matches.</summary>
+    public bool MatchesCrossLines { get; init; }
+
     /// <summary>
     /// Gets the colours output is written in (<c>--colors</c> over rg's defaults) when colour is on (<c>--color</c>, resolved by
     /// <see cref="ColourChoiceResolver"/>), or <see langword="null"/> when it is off and no escape sequence is written.

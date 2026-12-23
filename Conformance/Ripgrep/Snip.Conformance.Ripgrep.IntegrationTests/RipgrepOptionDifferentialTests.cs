@@ -65,6 +65,7 @@ public sealed class RipgrepOptionDifferentialTests
     [DataRow("--field-context-separator=@", "-n", "-A1", "alpha", "data")]
     [DataRow("--passthru", "beta", "data")]
     [DataRow("-o", "a\\w+", "data")]
+    [DataRow("-o", "", "data/a.txt")]
     [DataRow("-o", "-b", "alpha", "data")]
     [DataRow("--vimgrep", "-A1", "alpha", "data")]
     [DataRow("-r", "X", "alpha", "data")]
@@ -78,6 +79,35 @@ public sealed class RipgrepOptionDifferentialTests
     [DataRow("--path-separator=@", "alpha", "data")]
     [DataRow("--no-messages", "--color=never", "alpha", "data")]
     public async Task Output_PrintsLines_MatchesRg(params string[] arguments) => await AssertFindsInPathOrderAsync(arguments);
+
+    [TestMethod]
+    [DataRow("one\\nbeta", "data/a.txt")]
+    [DataRow("-n", "\\w+\\n\\w", "data")]
+    [DataRow("-c", "\\w+\\n\\w", "data")]
+    [DataRow("--count-matches", "\\s+", "data")]
+    [DataRow("-o", "-b", "\\w+\\n\\w", "data")]
+    [DataRow("-r", "[$0]", "two\\ng", "data")]
+    [DataRow("--vimgrep", "\\w+\\n\\w", "data")]
+    [DataRow("--json", "\\w+\\n\\w", "data")]
+    [DataRow("--color=always", "\\w\\n\\w", "data")]
+    [DataRow("-C1", "-n", "two\\ng", "data")]
+    [DataRow("-v", "-n", "two\\ng", "data")]
+    [DataRow("-m1", "-A1", "\\w\\n\\w", "data")]
+    [DataRow("--multiline-dotall", "-c", "alpha.*beta", "data")]
+    [DataRow("-P", "-o", "two(?=\\ngamma)", "data")]
+    [DataRow("alpha\\s+\\w", "data/crlf.txt")]
+    [DataRow("\\w\\n", "late.bin")]
+    public async Task Multiline_MatchesAcrossLines_MatchesRg(params string[] arguments) => await AssertFindsInPathOrderAsync(["-U", .. arguments]);
+
+    [TestMethod]
+    [DataRow("alpha", "late.bin")]
+    [DataRow("-c", "alpha", "data")]
+    [DataRow("-n", "-o", "alpha", "data", "late.bin")]
+    [DataRow("--heading", "-n", "-o", "alpha", "data")]
+    [DataRow("--json", "alpha", "data/a.txt")]
+    [DataRow("-l", "alpha", "data")]
+    [DataRow("-U", "alpha\\s+\\w", "data")]
+    public async Task NullData_SearchesRecords_MatchesRg(params string[] arguments) => await AssertFindsInPathOrderAsync(["--null-data", .. arguments]);
 
     [TestMethod]
     [DataRow("-c", "alpha", "data")]
