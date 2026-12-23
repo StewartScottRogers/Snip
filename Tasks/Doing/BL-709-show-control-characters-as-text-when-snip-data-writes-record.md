@@ -47,3 +47,4 @@ Suggested shape: one seam in `Formats/Abstractions` through which every other wr
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 5d3622b8 8f42ef8e 6985c742 45a3a303.
