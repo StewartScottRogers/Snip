@@ -1,5 +1,5 @@
 ---
-id: BL-712
+id: BL-716
 title: Start a program named without a directory only from PATH in every port
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-712 — Start a program named without a directory only from PATH in every port
+# BL-716 — Start a program named without a directory only from PATH in every port
 
 ## Goal
 

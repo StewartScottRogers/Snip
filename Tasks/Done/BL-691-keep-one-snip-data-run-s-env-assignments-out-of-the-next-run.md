@@ -32,8 +32,8 @@ Found in BL-678 by reading the code, not yet reproduced. `MillerProcessEnvironme
 
 - `MillerRun.Run` was already over the complexity gate, at 14, before this task; it is split here without a change in behaviour.
 - Checked with spaced calls before and after: `Snip.Api` and `snip-mcp` leaked before the change and do not after it. `snip-mcp` runs requests at the same time, so concurrent runs are real there.
-- Other process-wide state written in Original, Shared, CommandLine and Hosts: only gdu's terminal UI moves the working directory (BL-713). csvkit registers .NET's code page provider once, which only adds encodings. The console executable replaces its own standard streams, and terminal modes are for the terminal's session. Nothing sets a culture or a console encoding.
-- Reading how .NET finds a program by name gave BL-712 for the other ports.
+- Other process-wide state written in Original, Shared, CommandLine and Hosts: only gdu's terminal UI moves the working directory (BL-717). csvkit registers .NET's code page provider once, which only adds encodings. The console executable replaces its own standard streams, and terminal modes are for the terminal's session. Nothing sets a culture or a console encoding.
+- Reading how .NET finds a program by name gave BL-716 for the other ports.
 
 ## Log
 

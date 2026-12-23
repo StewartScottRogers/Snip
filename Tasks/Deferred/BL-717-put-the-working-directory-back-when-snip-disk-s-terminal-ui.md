@@ -1,5 +1,5 @@
 ---
-id: BL-713
+id: BL-717
 title: Put the working directory back when snip disk's terminal UI ends
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-713 — Put the working directory back when snip disk's terminal UI ends
+# BL-717 — Put the working directory back when snip disk's terminal UI ends
 
 ## Goal
 
