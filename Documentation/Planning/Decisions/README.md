@@ -271,3 +271,4 @@ as one line.
 | [0304](ADR-0304-on-windows-a-csvkit-tool-reports-a-directory-as-the-c-runtime-does.md) | On Windows a csvkit tool reports a directory as the C runtime does | Accepted | 2026-12-23 |
 | [0297](ADR-0297-snip-disk-reads-names-by-their-bytes-on-linux-and-macos.md) | snip disk reads names by their bytes on Linux and macOS | Accepted | 2026-12-23 |
 | [0303](ADR-0303-csvkit-sql-compiles-a-view-by-running-its-select-over-one-row-of-nulls.md) | Snip.Csvkit.Sql compiles a view by running its SELECT over one row of NULLs | Accepted | 2026-12-23 |
+| [0300](ADR-0300-snip-csv-reports-a-file-name-net-refuses-as-python-does-and-never-runs-a-query-files-name-as-sql.md) | snip csv reports a file name .NET refuses as Python does, and never runs a query file's name as SQL | Accepted | 2026-12-23 |

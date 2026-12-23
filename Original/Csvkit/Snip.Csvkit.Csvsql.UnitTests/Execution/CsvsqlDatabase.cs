@@ -33,10 +33,15 @@ internal sealed class CsvsqlDatabase : IDisposable
     /// <summary>Runs csvsql.</summary>
     internal static (int ExitCode, string Output, string Error) Run(params string[] arguments) => Run(new DiskSqliteFileStore(), arguments);
 
-    /// <summary>Runs csvsql with the database files in a store; <c>locked.sql</c> refuses access.</summary>
-    internal static (int ExitCode, string Output, string Error) Run(ISqliteFileStore files, params string[] arguments)
+    /// <summary>Runs csvsql with the database files in a store.</summary>
+    internal static (int ExitCode, string Output, string Error) Run(ISqliteFileStore files, params string[] arguments) => Run(files, File.OpenRead, arguments);
+
+    /// <summary>Runs csvsql with its CSV and query files opened by <paramref name="openFile"/>.</summary>
+    internal static (int ExitCode, string Output, string Error) RunOpening(Func<string, Stream> openFile, params string[] arguments) => Run(new DiskSqliteFileStore(), openFile, arguments);
+
+    private static (int ExitCode, string Output, string Error) Run(ISqliteFileStore files, Func<string, Stream> openFile, string[] arguments)
     {
-        CsvkitToolEnvironment environment = new(_ => null, false, false, 0, OpenFile);
+        CsvkitToolEnvironment environment = new(_ => null, false, false, 0, openFile);
         using StringWriter output = new();
         using StringWriter error = new();
         DatabaseConnectionRunner runner = new(CsvsqlRunner.Clock, files);
@@ -66,8 +71,6 @@ internal sealed class CsvsqlDatabase : IDisposable
         [.. DatabaseConnection.Open(Url, [], TimeProvider.System, new DiskSqliteFileStore()).Session.Catalogue.MainObjects.Select(entry => entry.Sql)];
 
     public void Dispose() => directory.Delete(recursive: true);
-
-    private static Stream OpenFile(string path) => path == "locked.sql" ? throw new UnauthorizedAccessException(path) : File.OpenRead(path);
 
     private static string Show(SqlValue value) => value.StorageClass switch
     {

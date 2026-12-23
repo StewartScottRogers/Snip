@@ -1,3 +1,4 @@
+using Snip.Csvkit.Arguments.Input;
 using Snip.Csvkit.Csvsql.Execution;
 using Snip.Csvkit.Sqlite.UnitTests.Reading;
 using Snip.Csvkit.Sqlite.UnitTests.Writing;
@@ -102,25 +103,87 @@ public sealed class DatabaseConnectionRunnerTests
         StringAssert.StartsWith(CsvsqlDatabase.Run("--query", database.PathOf("missing.sql"), csv).Error, "OperationalError: (sqlite3.OperationalError) ");
     }
 
+    /// <summary>Text no system takes for a path is SQL: a name with characters Windows refuses, or one that is too long.</summary>
     [TestMethod]
-    public void Run_QueryNamesADirectory_IsPythonsError()
+    public void Run_QueryThatIsNoPath_RunsAsSql()
     {
         using CsvsqlDatabase database = new();
-        string directory = Path.GetDirectoryName(database.DatabasePath)!;
+        string csv = database.Write("t.csv", Dummy);
 
-        (int exitCode, _, string error) = CsvsqlDatabase.Run("--query", directory, database.Write("t.csv", Dummy));
+        Assert.AreEqual((0, "s\n<*?>\n", string.Empty), CsvsqlDatabase.Run("--query", "select\t'<*?>'\nas s", csv));
+        Assert.AreEqual((0, "s\n1\n", string.Empty), CsvsqlDatabase.Run("--query", $"select 1 as s -- {new string('a', 40000)}", csv));
+    }
 
-        StringAssert.StartsWith(error, "IsADirectoryError: [Errno 21] Is a directory: '");
-        Assert.AreEqual(1, exitCode);
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Run_QueryNamesADirectoryOnWindows_IsPythonsPermissionError() => AssertQueryDirectoryRaises("PermissionError: [Errno 13] Permission denied");
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void Run_QueryNamesADirectoryOffWindows_IsPythonsIsADirectoryError() => AssertQueryDirectoryRaises("IsADirectoryError: [Errno 21] Is a directory");
+
+    /// <summary>Line 248: <c>os.path.exists</c> finds the file, so <c>open</c>'s error ends the run and its name never runs as SQL.</summary>
+    [TestMethod]
+    [DataRow(unchecked((int)0x80070020), "PermissionError: [Errno 13] Permission denied", DisplayName = "ERROR_SHARING_VIOLATION")]
+    [DataRow(unchecked((int)0x80070004), "OSError: [Errno 24] Too many open files", DisplayName = "ERROR_TOO_MANY_OPEN_FILES")]
+    public void Run_QueryFileTheSystemCannotOpen_IsPythonsError(int hresult, string expected)
+    {
+        using CsvsqlDatabase database = new();
+        string query = database.Write("q.sql", "select 1");
+
+        AssertQueryFileRaises(database, query, new IOException("The system's text", hresult), expected);
     }
 
     [TestMethod]
     public void Run_QueryFileThatMayNotBeRead_IsPythonsPermissionError()
     {
         using CsvsqlDatabase database = new();
+        string query = database.Write("q.sql", "select 1");
 
-        Assert.AreEqual((1, string.Empty, "PermissionError: [Errno 13] Permission denied: 'locked.sql'\n"), CsvsqlDatabase.Run("--query", "locked.sql", database.Write("t.csv", Dummy)));
+        AssertQueryFileRaises(database, query, new UnauthorizedAccessException(), "PermissionError: [Errno 13] Permission denied");
     }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Run_QueryFileLockedOnWindows_IsPythonsPermissionError()
+    {
+        using CsvsqlDatabase database = new();
+        string query = database.Write("q.sql", "select 1");
+        using FileStream locked = new(query, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        Assert.AreEqual((1, string.Empty, $"PermissionError: [Errno 13] Permission denied: {PythonStrings.Repr(query)}\n"), CsvsqlDatabase.Run("--query", query, database.Write("t.csv", Dummy)));
+    }
+
+    /// <summary>A link to a missing file: .NET's <see cref="Path.Exists"/> finds the link, <c>os.path.exists</c> does not.</summary>
+    [TestMethod]
+    public void Run_QueryNameThatExistsButOpensNoFile_RunsAsSql()
+    {
+        using CsvsqlDatabase database = new();
+        string link = database.Write("link.sql", string.Empty);
+
+        (int exitCode, _, string error) = RunRefusing(database, link, new FileNotFoundException());
+
+        StringAssert.StartsWith(error, "OperationalError: (sqlite3.OperationalError) ");
+        Assert.AreEqual(1, exitCode);
+    }
+
+    private static void AssertQueryDirectoryRaises(string expected)
+    {
+        using CsvsqlDatabase database = new();
+        string directory = Path.GetDirectoryName(database.DatabasePath)!;
+
+        string csv = database.Write("t.csv", Dummy);
+
+        Assert.AreEqual((1, string.Empty, $"{expected}: {PythonStrings.Repr(directory)}\n"), CsvsqlDatabase.Run("--query", directory, csv));
+        Assert.AreEqual((1, string.Empty, $"{expected}: {PythonStrings.Repr(directory + "/")}\n"), CsvsqlDatabase.Run("--query", directory + "/", csv));
+    }
+
+    private static void AssertQueryFileRaises(CsvsqlDatabase database, string query, Exception refusal, string expected) =>
+        Assert.AreEqual((1, string.Empty, $"{expected}: {PythonStrings.Repr(query)}\n"), RunRefusing(database, query, refusal));
+
+    /// <summary>Runs <c>--query</c> where opening <paramref name="query"/> throws <paramref name="refusal"/>.</summary>
+    private static (int ExitCode, string Output, string Error) RunRefusing(CsvsqlDatabase database, string query, Exception refusal) =>
+        CsvsqlDatabase.RunOpening(path => path == query ? throw refusal : File.OpenRead(path), "--query", query, database.Write("t.csv", Dummy));
 
     [TestMethod]
     public void Run_InsertThroughTheFileSeam_SavesTheTable()

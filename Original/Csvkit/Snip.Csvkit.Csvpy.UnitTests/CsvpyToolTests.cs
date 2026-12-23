@@ -181,14 +181,65 @@ public sealed class CsvpyToolTests
     }
 
     [TestMethod]
-    public void Run_Directory_RaisesIsADirectoryError()
+    [DataRow("q*.csv", 123, "OSError: [Errno 22] Invalid argument: 'q*.csv'\n", DisplayName = "ERROR_INVALID_NAME, a wildcard that matched nothing")]
+    [DataRow("a\u0001\nb", 123, "OSError: [Errno 22] Invalid argument: 'a\\x01\\nb'\n", DisplayName = "ERROR_INVALID_NAME, control characters")]
+    [DataRow("busy.csv", 32, "PermissionError: [Errno 13] Permission denied: 'busy.csv'\n", DisplayName = "ERROR_SHARING_VIOLATION")]
+    public void Run_FileTheSystemCannotOpen_RaisesPythonsOSError(string name, int windowsError, string expectedError)
+    {
+        (int exitCode, string output, string error) = CsvpyRunner.Run([name], _ => throw new IOException("The system's text", unchecked((int)0x80070000) | windowsError));
+
+        Assert.AreEqual(expectedError, error);
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual(1, exitCode);
+    }
+
+    [TestMethod]
+    public void Run_NameHoldingNul_RaisesValueErrorBeforeTheCodecIsLookedUp()
+    {
+        (int exitCode, _, string error) = CsvpyRunner.Run(["-e", "bogus", "a\0b"], File.OpenRead);
+
+        Assert.AreEqual("ValueError: embedded null character\n", error);
+        Assert.AreEqual(1, exitCode);
+    }
+
+    /// <summary>.NET refuses a blank name on Windows with <see cref="ArgumentException"/>; <c>_wopen</c> gives it errno 2.</summary>
+    [TestMethod]
+    public void Run_BlankName_RaisesFileNotFoundError()
+    {
+        (int exitCode, _, string error) = CsvpyRunner.Run([" "], _ => throw new ArgumentException("The path is empty."));
+
+        Assert.AreEqual("FileNotFoundError: [Errno 2] No such file or directory: ' '\n", error);
+        Assert.AreEqual(1, exitCode);
+    }
+
+    [TestMethod]
+    public void Run_VeryLongName_RaisesThePlatformsError()
+    {
+        string name = new('a', 40000);
+        string reason = OperatingSystem.IsWindows() ? "FileNotFoundError: [Errno 2] No such file or directory" : $"OSError: [Errno {(OperatingSystem.IsMacOS() ? 63 : 36)}] File name too long";
+
+        (int exitCode, _, string error) = CsvpyRunner.Run([name], File.OpenRead);
+
+        Assert.AreEqual($"{reason}: '{name}'\n", error);
+        Assert.AreEqual(1, exitCode);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Run_DirectoryOnWindows_RaisesPermissionError() => AssertDirectoryRaises("PermissionError: [Errno 13] Permission denied");
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void Run_DirectoryOffWindows_RaisesIsADirectoryError() => AssertDirectoryRaises("IsADirectoryError: [Errno 21] Is a directory");
+
+    private static void AssertDirectoryRaises(string expected)
     {
         string directory = Directory.CreateTempSubdirectory("snip-csvpy-").FullName;
         try
         {
-            (int exitCode, _, string error) = CsvpyRunner.Run([directory], _ => throw new UnauthorizedAccessException());
+            (int exitCode, _, string error) = CsvpyRunner.Run([directory], File.OpenRead);
 
-            Assert.AreEqual($"IsADirectoryError: [Errno 21] Is a directory: '{directory.Replace("\\", "\\\\", StringComparison.Ordinal)}'\n", error);
+            Assert.AreEqual($"{expected}: '{directory.Replace("\\", "\\\\", StringComparison.Ordinal)}'\n", error);
             Assert.AreEqual(1, exitCode);
         }
         finally
