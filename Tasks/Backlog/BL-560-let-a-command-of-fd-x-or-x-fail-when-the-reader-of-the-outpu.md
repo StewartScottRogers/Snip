@@ -1,5 +1,5 @@
 ---
-id: BL-553
+id: BL-560
 title: Let a command of fd -x or -X fail when the reader of the output has gone, as fd does with one thread
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-553 — Let a command of fd -x or -X fail when the reader of the output has gone, as fd does with one thread
+# BL-560 — Let a command of fd -x or -X fail when the reader of the output has gone, as fd does with one thread
 
 ## Goal
 

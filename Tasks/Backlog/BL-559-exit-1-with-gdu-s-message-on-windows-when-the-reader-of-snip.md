@@ -1,5 +1,5 @@
 ---
-id: BL-552
+id: BL-559
 title: Exit 1 with gdu's message on Windows when the reader of snip disk -o- has gone
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-552 — Exit 1 with gdu's message on Windows when the reader of snip disk -o- has gone
+# BL-559 — Exit 1 with gdu's message on Windows when the reader of snip disk -o- has gone
 
 ## Goal
 
@@ -18,7 +18,7 @@ On Windows, `snip disk -o- many | head -c 10` prints gdu's error and exits 1, as
 
 ## Context
 
-ADR-0192 holds the measurement: `Error: scanning dir: write /dev/stdout: The pipe has been ended.` and exit 1, where `gdu -n` exits 0 without a word. `GduDiskRun` writes the export; a gone reader throws `OutputReaderGoneException` (ADR-0191), which `Snip.Console` turns into exit 0. See how `JqCommand` does it for `snip json`. Off Windows gdu ends with 141 either way (BL-551).
+ADR-0192 holds the measurement: `Error: scanning dir: write /dev/stdout: The pipe has been ended.` and exit 1, where `gdu -n` exits 0 without a word. `GduDiskRun` writes the export; a gone reader throws `OutputReaderGoneException` (ADR-0191), which `Snip.Console` turns into exit 0. See how `JqCommand` does it for `snip json`. Off Windows gdu ends with 141 either way (BL-558).
 
 ## Acceptance criteria
 

@@ -1,5 +1,5 @@
 ---
-id: BL-551
+id: BL-558
 title: End snip's commands with exit code 141 off Windows when the reader of the output has gone
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-551 — End snip's commands with exit code 141 off Windows when the reader of the output has gone
+# BL-558 — End snip's commands with exit code 141 off Windows when the reader of the output has gone
 
 ## Goal
 

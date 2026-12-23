@@ -40,9 +40,9 @@ ran to its end and exited as if all of it had been read. Measured with the pinne
 ## Consequences
 
 - `snip find -x` with `-j1`, and `-X`, exit 0 where fd gives 1: snip reads the command's output itself, so the command does not
-  see that the reader has gone (BL-553).
+  see that the reader has gone (BL-560).
 - `snip json` stops at the failed write, where jq on Windows runs its program to the end and then reports the failure. Errors
   of later inputs are therefore not printed.
 - mlr words its message on Windows in more than one way, and `--csv` adds a line. `snip data` always gives the one above.
 - `snip disk`, `snip list`, `snip fuzzy`, `snip csv` and `snip duplicates` exit 0 on Linux and macOS where their upstreams give 141, and `snip disk -o-`
-  exits 0 on Windows where gdu gives 1 (BL-551, BL-552).
+  exits 0 on Windows where gdu gives 1 (BL-558, BL-559).
