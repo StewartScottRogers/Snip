@@ -4,8 +4,12 @@ using System.Text;
 namespace Snip.Miller.Yaml.Scanning;
 
 /// <summary>UTF-8 text built up a character at a time.</summary>
-internal sealed class YamlTextBuilder
+/// <param name="longestLength">The most bytes it holds.</param>
+internal sealed class YamlTextBuilder(int longestLength = YamlTextBuilder.LongestString)
 {
+    /// <summary>The most characters a .NET string holds.</summary>
+    private const int LongestString = 0x3FFFFFDF;
+
     private byte[] bytes = [];
 
     /// <summary>Gets the length in bytes.</summary>
@@ -15,11 +19,12 @@ internal sealed class YamlTextBuilder
     public bool StartsWithLineFeed => this.Length > 0 && this.bytes[0] == '\n';
 
     /// <summary>Adds one byte.</summary>
+    /// <exception cref="YamlException">The text is full. The library has no such limit.</exception>
     public void Append(byte value)
     {
         if (this.Length == this.bytes.Length)
         {
-            Array.Resize(ref this.bytes, Math.Max(32, this.Length * 2));
+            this.Grow();
         }
 
         this.bytes[this.Length++] = value;
@@ -46,4 +51,14 @@ internal sealed class YamlTextBuilder
 
     /// <inheritdoc/>
     public override string ToString() => Encoding.UTF8.GetString(this.bytes, 0, this.Length);
+
+    private void Grow()
+    {
+        if (this.Length == longestLength)
+        {
+            throw YamlException.WithoutLine($"the input holds a text of more than {longestLength} bytes, which is too long");
+        }
+
+        Array.Resize(ref this.bytes, (int)Math.Min(Math.Max(32, this.Length * 2L), longestLength));
+    }
 }

@@ -1,4 +1,5 @@
 using System.Text;
+using Snip.Miller.Formats.Abstractions;
 
 namespace Snip.Miller.Formats.Json;
 
@@ -25,6 +26,9 @@ internal sealed class JsonCommentFilter : TextReader
         this.prefix = prefix;
         this.passTo = passTo;
     }
+
+    /// <summary>Gets the most characters a line may hold.</summary>
+    public int LongestText { get; init; } = RecordTextLimit.LongestText;
 
     /// <inheritdoc/>
     public override int Peek() => this.HasCharacter() ? this.line[this.position] : -1;
@@ -61,7 +65,7 @@ internal sealed class JsonCommentFilter : TextReader
         int character;
         while ((character = this.input.Read()) != -1)
         {
-            text.Append((char)character);
+            RecordTextLimit.CheckRoom(text, 1, this.LongestText).Append((char)character);
             if (character == '\n')
             {
                 break;
