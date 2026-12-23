@@ -34,3 +34,4 @@ BL-614 found that `JqLalrDriver` (ADR-0097) is a C# translation of Bison 3.8.2's
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 8645d91a 4aca2edc c3a9ea12 5555b1a1 f3899a96 ab675dc1.
