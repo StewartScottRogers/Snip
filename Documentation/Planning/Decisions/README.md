@@ -244,3 +244,4 @@ as one line.
 | [0258](ADR-0258-miller-s-field-verbs-carry-go-s-case-tables-and-share-reshape-s-sort-sources.md) | Miller's field verbs carry Go's case tables and share reshape's sort sources | Accepted | 2026-12-23 |
 | [0264](ADR-0264-snip-disk-measures-exclusive-size-after-the-walk-and-opens-no-link-pipe-or-device.md) | snip disk measures exclusive size after the walk, and opens no link, pipe or device | Accepted | 2026-12-23 |
 | [0255](ADR-0255-miller-s-tee-and-split-give-their-files-every-record-and-fail-when-a-file-does-not-take-one.md) | Miller's tee and split give their files every record, and fail when a file does not take one | Accepted | 2026-12-23 |
+| [0270](ADR-0270-the-five-licence-questions-are-settled-by-own-code-own-text-and-one-theme-fewer.md) | The five licence questions of BL-614 are answered: three rewrites, one removal, one notice kept | Accepted | 2026-12-23 |

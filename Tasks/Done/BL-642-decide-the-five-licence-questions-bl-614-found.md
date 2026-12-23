@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-23
 ---
 # BL-642 — Decide the five licence questions BL-614 found
 
@@ -22,8 +22,8 @@ BL-614 put every known notice in `THIRD-PARTY-NOTICES.txt` and left five questio
 
 ## Acceptance criteria
 
-- [ ] An ADR records the decision on each of the five numbered points in BL-614's Notes, and why.
-- [ ] Each decision that changes code or data has its own task on the board.
+- [x] An ADR records the decision on each of the five numbered points in BL-614's Notes, and why.
+- [x] Each decision that changes code or data has its own task on the board.
 
 ## Notes
 
@@ -35,9 +35,10 @@ Stewart decided on 2026-12-23, in an interactive session, to take all five of th
 4. The CC BY-SA DarkNeon theme: remove it (BL-683).
 5. The Berkeley notice in Apple's Libc files: keep it in `THIRD-PARTY-NOTICES.txt` and change nothing.
 
-What is left is the ADR.
+ADR-0270 records them.
 
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: e23bcce7 f7472498.
+- 2026-12-23: Doing -> Done. ADR-0270 records Stewart's five licence decisions; BL-680 to BL-683 make the changes
