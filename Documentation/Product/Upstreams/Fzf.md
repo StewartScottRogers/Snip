@@ -270,8 +270,8 @@ Open on the board on 2026-12-22; some were read in fzf's source and not yet meas
 | `focus` after a reload with `--id-nth` | BL-462 |
 | `--tiebreak=pathname` direction | BL-461 |
 | A background child of a finished shell survives cancelling | BL-496 |
-| A full-screen finder's exit, and a command run from any finder, turn bracketed paste mode off even when the terminal reported it on | BL-602 |
-| The paste mode query is sent to Apple's Terminal.app too, where fzf leaves it out | BL-603 |
+| A full-screen finder's exit, and a command run from any finder, turn bracketed paste mode off even when the terminal reported it on | BL-637 |
+| The paste mode query is sent to Apple's Terminal.app too, where fzf leaves it out | BL-638 |
 | `--history` under `-f`, and the order and wording of its errors | BL-471 |
 | `reload` bound to `start` under `-f` | BL-523 |
 | `--no-listen-unsafe` is refused as unknown | BL-524 |
