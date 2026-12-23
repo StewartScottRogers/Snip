@@ -255,3 +255,4 @@ as one line.
 | [0267](ADR-0267-snip-data-finds-time-zones-by-name-where-mlr-does-and-stops-on-a-tz-that-names-none.md) | snip data finds time zones by name where mlr does, and stops on a TZ that names none | Accepted | 2026-12-23 |
 | [0276](ADR-0276-stats2-finds-eigenvalues-with-snip-s-own-closed-form.md) | stats2's principal components use Snip's own closed-form eigensolver | Accepted | 2026-12-23 |
 | [0277](ADR-0277-a-long-then-chain-in-snip-data-goes-on-on-a-fresh-stack.md) | A long then chain in snip data goes on on a fresh stack | Accepted | 2026-12-23 |
+| [0269](ADR-0269-snip-data-prints-millers-lists-whole-and-stops-its-descriptions-at-the-first-unported-part.md) | snip data prints Miller's lists whole, and stops its descriptions at the first unported part | Accepted | 2026-12-23 |

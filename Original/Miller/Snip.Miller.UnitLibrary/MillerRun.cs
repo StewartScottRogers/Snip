@@ -44,7 +44,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         {
             MillerCommandLineOutcome.Run => this.FailOnUnknownTimeZone(commandLine.Options) ?? this.RunChainWhileOutputIsRead(commandLine.Options, commandLine.Verbs),
             MillerCommandLineOutcome.Terminal => this.FailOnUnknownTimeZone(commandLine.Options) ?? MillerHelp.Terminal(commandLine.TerminalArguments, portedVerbs, system.Platform, invocation.Output, invocation.Error),
-            MillerCommandLineOutcome.Information => MillerHelp.Information(commandLine.Request, invocation.Output, invocation.Error),
+            MillerCommandLineOutcome.Information => MillerHelp.Information(commandLine.Request, portedVerbs, invocation.Output, invocation.Error),
             MillerCommandLineOutcome.VerbExited => commandLine.ExitCode,
             _ => this.Fail(commandLine.ErrorMessage + "\n", commandLine.ExitCode),
         };

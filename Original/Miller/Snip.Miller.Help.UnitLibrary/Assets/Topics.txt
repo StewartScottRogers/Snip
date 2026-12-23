@@ -1,0 +1,137 @@
+=== topics
+Type 'mlr help {topic}' for any of the following:
+Essentials:
+  mlr help topics
+  mlr help basic-examples
+  mlr help file-formats
+Flags:
+  mlr help flags
+  mlr help flag
+  mlr help list-separator-aliases
+  mlr help list-separator-regex-aliases
+  mlr help comments-in-data-flags
+  mlr help compressed-data-flags
+  mlr help csv/tsv-only-flags
+  mlr help dkvp-only-flags
+  mlr help file-format-flags
+  mlr help flatten-unflatten-flags
+  mlr help format-conversion-keystroke-saver-flags
+  mlr help json-only-flags
+  mlr help legacy-flags
+  mlr help markdown-only-flags
+  mlr help miscellaneous-flags
+  mlr help output-colorization-flags
+  mlr help pprint-only-flags
+  mlr help profiling-flags
+  mlr help separator-flags
+Verbs:
+  mlr help list-verbs
+  mlr help usage-verbs
+  mlr help verb
+Functions:
+  mlr help list-functions
+  mlr help list-function-classes
+  mlr help list-functions-in-class
+  mlr help usage-functions
+  mlr help usage-functions-by-class
+  mlr help function
+Keywords:
+  mlr help list-keywords
+  mlr help usage-keywords
+  mlr help keyword
+Other:
+  mlr help auxents
+  mlr help terminals
+  mlr help mlrrc
+  mlr help output-colorization
+  mlr help type-arithmetic-info
+  mlr help type-arithmetic-info-extended
+Shorthands:
+  mlr -g = mlr help flags
+  mlr -l = mlr help list-verbs
+  mlr -L = mlr help usage-verbs
+  mlr -f = mlr help list-functions
+  mlr -F = mlr help usage-functions
+  mlr -k = mlr help list-keywords
+  mlr -K = mlr help usage-keywords
+Lastly, 'mlr help ...' will search for your exact text '...' using the sources of
+'mlr help flag', 'mlr help verb', 'mlr help function', and 'mlr help keyword'.
+Use 'mlr help find ...' for approximate (substring) matches, e.g. 'mlr help find map'
+for all things with "map" in their names.
+=== basic-examples
+mlr --icsv --opprint cat example.csv
+mlr --icsv --opprint sort -f shape example.csv
+mlr --icsv --opprint sort -f shape -nr index example.csv
+mlr --icsv --opprint cut -f flag,shape example.csv
+mlr --csv filter '$color == "red"' example.csv
+mlr --icsv --ojson put '$ratio = $quantity / $rate' example.csv
+mlr --icsv --opprint --from example.csv sort -nr index then cut -f shape,quantity
+=== mlrrc
+You can set up personal defaults via a $HOME/.mlrrc and/or ./.mlrrc.
+For example, if you usually process CSV, then you can put "--csv" in your .mlrrc file
+and that will be the default input/output format unless otherwise specified on the command line.
+
+The .mlrrc file format is one "--flag" or "--option value" per line, with the leading "--" optional.
+Hash-style comments and blank lines are ignored.
+
+Sample .mlrrc:
+# Input and output formats are CSV by default (unless otherwise specified
+# on the mlr command line):
+csv
+# These are no-ops for CSV, but when I do use JSON output, I want these
+# pretty-printing options to be used:
+jvstack
+jlistwrap
+
+How to specify location of .mlrrc:
+* If $MLRRC is set:
+  o If its value is "__none__" then no .mlrrc files are processed.
+  o Otherwise, its value (as a filename) is loaded and processed. If there are syntax
+    errors, they abort mlr with a usage message (as if you had mistyped something on the
+    command line). If the file can't be loaded at all, though, it is silently skipped.
+  o Any .mlrrc in your home directory or current directory is ignored whenever $MLRRC is
+    set in the environment.
+* Otherwise:
+  o If $HOME/.mlrrc exists, it's then processed as above.
+  o If ./.mlrrc exists, it's then also processed as above.
+  (I.e. current-directory .mlrrc defaults are stacked over home-directory .mlrrc defaults.)
+* The command-line flag "--norc" can be used to suppress loading the .mlrrc file even when other
+  conditions are met.
+See also:
+https://miller.readthedocs.io/en/latest/customization.html
+=== type-arithmetic-info
+(+)        | 1          2.5        true      (empty)    (absent)   (error)   
+------     + ------     ------     ------     ------     ------     ------    
+1          | 2          3.5        (error)    1          1          (error)   
+2.5        | 3.5        5          (error)    2.5        2.5        (error)   
+true       | (error)    (error)    (error)    (error)    (error)    (error)   
+(empty)    | 1          2.5        (error)    (empty)    (absent)   (error)   
+(absent)   | 1          2.5        (error)    (absent)   (absent)   (error)   
+(error)    | (error)    (error)    (error)    (error)    (error)    (error)   
+=== type-arithmetic-info-extended
+(+)        | 1          2.5        true      (empty)    (absent)   (error)   
+------     + ------     ------     ------     ------     ------     ------    
+1          | 2          3.5        (error)    1          1          (error)   
+2.5        | 3.5        5          (error)    2.5        2.5        (error)   
+true       | (error)    (error)    (error)    (error)    (error)    (error)   
+(empty)    | 1          2.5        (error)    (empty)    (absent)   (error)   
+(absent)   | 1          2.5        (error)    (absent)   (absent)   (error)   
+(error)    | (error)    (error)    (error)    (error)    (error)    (error)   
+
+(&&)       | true       false      3         (empty)    (absent)   (error)   
+------     + ------     ------     ------     ------     ------     ------    
+true       | true       false      (error)    (error)    (absent)   (error)   
+false      | false      false      false      false      false      false     
+3          | (error)    (error)    (error)    (error)    (absent)   (error)   
+(empty)    | true       false      (error)    (error)    (absent)   (error)   
+(absent)   | true       false      (error)    (absent)   (absent)   (error)   
+(error)    | (error)    (error)    (error)    (error)    (error)    (error)   
+
+(||)       | true       false      3         (empty)    (absent)   (error)   
+------     + ------     ------     ------     ------     ------     ------    
+true       | true       true       true       true       true       true      
+false      | true       false      (error)    (error)    (absent)   (error)   
+3          | (error)    (error)    (error)    (error)    (absent)   (error)   
+(empty)    | true       false      (error)    (error)    (absent)   (error)   
+(absent)   | true       false      (error)    (absent)   (absent)   (error)   
+(error)    | (error)    (error)    (error)    (error)    (error)    (error)   

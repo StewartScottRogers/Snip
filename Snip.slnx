@@ -267,6 +267,8 @@
     <Project Path="Original/Miller/Snip.Miller.Dsl.Parser.UnitTests/Snip.Miller.Dsl.Parser.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Formats.UnitLibrary/Snip.Miller.Formats.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Formats.UnitTests/Snip.Miller.Formats.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Help.UnitLibrary/Snip.Miller.Help.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Help.UnitTests/Snip.Miller.Help.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Options.UnitLibrary/Snip.Miller.Options.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Options.UnitTests/Snip.Miller.Options.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Records.UnitLibrary/Snip.Miller.Records.UnitLibrary.csproj" />

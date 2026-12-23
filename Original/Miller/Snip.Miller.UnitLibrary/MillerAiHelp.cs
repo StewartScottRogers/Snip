@@ -44,12 +44,18 @@ internal static class MillerAiHelp
           reads none.
         - `--no-shell`, or `MLR_NO_SHELL` set to `1`, `true` or `yes`, starts no program for the whole run: `system` and
           `exec` give `(error)`, and `| command` and `tee -p` end with exit 1. The DSL cannot undo it.
-        - Information: `--version`, `--bare-version`, `-h`/`--help`, `-l` (the verb list), `snip data help`,
-          `snip data help verb <name>...`, `snip data version`, `snip data <verb> --help`.
+        - Information: `--version`, `--bare-version`, `-h`/`--help`, `snip data help`, `snip data version`,
+          `snip data <verb> --help`, `--list-color-names`, `--list-color-codes`. Lists: `-l` (verbs), `-f` (DSL
+          functions), `-k` (DSL keywords). Usages of all: `-L`, `-F`, `-K`; `-L` stops with exit 2 at the first verb
+          not yet ported.
+        - `snip data help <topic>`: `topics` (Miller's whole list), `verb <name>...`, `function <name>...`,
+          `keyword <name>...`, `list-function-classes`, `list-functions-in-class <class>...`,
+          `usage-functions-by-class`, `basic-examples`, `file-formats` (stops like `-L`), `mlrrc`, `type-arithmetic-info`,
+          `type-arithmetic-info-extended`.
         - Not yet ported (exit 2, "not yet ported from Miller"): `-I`, `--prepipe`, `--prepipex`,
           `--gzin`/`--bz2in`/`--zin`/`--zstdin`, `-S`, `-A`, `--ofmt` (and `MLR_OFMT`), `--load`, `--mload`,
-          `--nr-progress-mod`, `-C`, `--no-auto-unsparsify`, `--errors-json`, `--time`, and the other help
-          flags (`-L`, `-f`, `-F`, `-k`, `-K`, `help <topic>`).
+          `--nr-progress-mod`, `-C`, `--no-auto-unsparsify`, `--errors-json`, `--time`, and the rest of
+          the help: main flags (`-g`, `help flags`, `help flag <name>`), `help <any name>`, `help find`, `--as-json`.
 
         Verbs ported: {string.Join(", ", MillerVerbCatalogue.MillerVerbNames.Intersect(portedVerbNames))}.
         `put` and `filter` run Miller's DSL, with `-f`, `-e`, `-s`, `-q`, `-x`, `-v`, `-S`, `-w`, `-z` and redirects

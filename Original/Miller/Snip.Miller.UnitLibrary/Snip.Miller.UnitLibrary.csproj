@@ -9,6 +9,7 @@
     <ProjectReference Include="..\..\..\Shared\StandardStreams\Snip.StandardStreams.UnitLibrary\Snip.StandardStreams.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Options.UnitLibrary\Snip.Miller.Options.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Formats.UnitLibrary\Snip.Miller.Formats.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Help.UnitLibrary\Snip.Miller.Help.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Basic.UnitLibrary\Snip.Miller.Verbs.Basic.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Stats.UnitLibrary\Snip.Miller.Verbs.Stats.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Join.UnitLibrary\Snip.Miller.Verbs.Join.UnitLibrary.csproj" />
