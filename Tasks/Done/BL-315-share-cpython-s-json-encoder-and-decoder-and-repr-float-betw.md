@@ -29,8 +29,8 @@ Found by BL-286 (ADR-0151), which moved agate's Table into `Snip.Csvkit.Agate`. 
 ## Notes
 
 - `touches` widened to the callers in csvjson and in2csv (`CsvjsonTool.cs`, `Geo`, `Table`, `GeoJson`), csvjson's `CLAUDE.md` and the ADR; no other task in Doing names them.
-- Before merging, the copies were run against each other: 300,000 floats through the three `repr(float)`, and 300,000 generated documents through both `json.loads`, both encoders and the shared ones: 0 differences. csvkit 2.2.0 on CPython 3.14 agreed on 1,017 measured output files but for the install path in a warning and a lone surrogate (BL-589). Decision: ADR-0224.
-- csvstat has a further copy of both: BL-588.
+- Before merging, the copies were run against each other: 300,000 floats through the three `repr(float)`, and 300,000 generated documents through both `json.loads`, both encoders and the shared ones: 0 differences. csvkit 2.2.0 on CPython 3.14 agreed on 1,017 measured output files but for the install path in a warning and a lone surrogate (BL-601). Decision: ADR-0224.
+- csvstat has a further copy of both: BL-600.
 - in2csv's `CLAUDE.md` still says its `Json/` holds `json.loads` and `json.dumps`; BL-304 holds that file.
 
 ## Log

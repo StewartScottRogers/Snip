@@ -1,5 +1,5 @@
 ---
-id: BL-588
+id: BL-600
 title: Write csvstat's --json and repr(float) through Snip.Csvkit.Agate's shared json encoder
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-588 — Write csvstat's --json and repr(float) through Snip.Csvkit.Agate's shared json encoder
+# BL-600 — Write csvstat's --json and repr(float) through Snip.Csvkit.Agate's shared json encoder
 
 ## Goal
 

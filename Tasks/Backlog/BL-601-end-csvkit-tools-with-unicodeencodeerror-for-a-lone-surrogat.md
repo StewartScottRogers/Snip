@@ -1,5 +1,5 @@
 ---
-id: BL-589
+id: BL-601
 title: End csvkit tools with UnicodeEncodeError for a lone surrogate in the output, as Python does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-589 — End csvkit tools with UnicodeEncodeError for a lone surrogate in the output, as Python does
+# BL-601 — End csvkit tools with UnicodeEncodeError for a lone surrogate in the output, as Python does
 
 ## Goal
 
