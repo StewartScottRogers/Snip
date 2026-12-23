@@ -10,9 +10,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 Translated from csvkit 2.2.0's `csvkit/utilities/csvjson.py` and `csvkit/cli.py`, agate 1.14.2's
 `agate/table/from_csv.py`, `agate/table/to_json.py`, `agate/utils.py` and `agate/csv_py3.py` (`Sniffer`),
-and CPython 3.14's `Lib/json/encoder.py`, `Modules/_json.c` (the C scanner), `Lib/_pydecimal.py`
-(`normalize`) and `Objects/floatobject.c`, all MIT or PSF (see `Snip.Csvkit.UnitLibrary/CLAUDE.md`). No
-csvkit binary and no Python run in a lane, so every pinned output is a unit test that cites the source.
+and CPython 3.14's `Lib/_pydecimal.py` (`normalize`) and `Objects/floatobject.c`, all MIT or PSF (see
+`Snip.Csvkit.UnitLibrary/CLAUDE.md`). No csvkit binary and no Python run in a lane, so every pinned output
+is a unit test that cites the source.
 
 ## Parts
 
@@ -23,11 +23,12 @@ csvkit binary and no Python run in a lane, so every pinned output is a unit test
   (`from_csv`, names, inference unless `-I`, casting) and agate's warnings are
   `Snip.Csvkit.Agate.UnitLibrary/Table` (ADR-0151).
 - `Geo/`: `GeoJsonGenerator` (csvjson's GeoJSON, plain and `--stream`) and `GeoJsonBounds` (`--no-bbox`
-  off). `--geometry` values go through `Json/PythonJsonDecoder` (`json.loads`).
-- `Json/`: `json.loads` and `json.dump(ensure_ascii=False, default=default_str_decimal)`, with CPython's
-  exact error texts and positions.
-- `Values/`: the Python semantics the above need: `float()`/`repr(float)`, dict key order, truth values,
-  `==`/`<`/`>` across int, float and str, code points, `str(Decimal.normalize())`.
+  off). `--geometry` values go through agate's `PythonJsonDecoder` (`json.loads`).
+- `Json/`: `CsvkitJsonDefault`, the `default_str_decimal` given to `json.dump`. `json` itself, `PythonDict`,
+  type names and `float()`/`repr(float)` are `Snip.Csvkit.Agate.UnitLibrary/Json` and
+  `Csv/PythonFloat` (ADR-0224).
+- `Values/`: the Python semantics the above need: `float()` of a cell, truth values,
+  `==`/`<`/`>` across int, float and str, `str(Decimal.normalize())`.
 
 ## Kept on purpose
 

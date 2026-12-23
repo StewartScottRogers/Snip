@@ -1,6 +1,6 @@
-using Snip.Csvkit.Csvjson.Values;
+using Snip.Csvkit.Agate.Json;
 
-namespace Snip.Csvkit.Csvjson.UnitTests.Values;
+namespace Snip.Csvkit.Agate.UnitTests.Json;
 
 /// <summary>A Python <c>dict</c>'s key order and key equality.</summary>
 [TestClass]

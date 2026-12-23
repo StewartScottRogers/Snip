@@ -2,21 +2,21 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 using Snip.Csvkit.Agate.Csv;
-using Snip.Csvkit.Agate.Types.Values;
-using Snip.Csvkit.Csvjson.Values;
 
-namespace Snip.Csvkit.Csvjson.Json;
+namespace Snip.Csvkit.Agate.Json;
 
 /// <summary>
-/// CPython 3.14's <c>json.dump(obj, fp, ensure_ascii=False, indent=...)</c> (<c>Lib/json/encoder.py</c>,
-/// <c>_make_iterencode</c>, which <c>dump</c> uses since it is not one-shot): separators <c>", "</c> and
-/// <c>": "</c>, or <c>","</c> and <c>": "</c> with an indent; floats as <c>repr</c> with <c>NaN</c>,
-/// <c>Infinity</c> and <c>-Infinity</c>; strings with only <c>"</c>, <c>\</c> and control characters escaped.
-/// Text is written as it is produced, so what came before a value <c>dump</c> cannot write stays written.
+/// CPython 3.14's <c>json.dump</c> and <c>json.dumps</c> (<c>Lib/json/encoder.py</c>, <c>_make_iterencode</c>): separators
+/// <c>", "</c> and <c>": "</c>, or <c>","</c> and <c>": "</c> with an indent; floats as <c>repr</c> with <c>NaN</c>,
+/// <c>Infinity</c> and <c>-Infinity</c>; strings with <c>"</c>, <c>\</c> and control characters escaped, and with
+/// <c>ensure_ascii</c> everything outside space to tilde. Text is written as it is produced, so what came before a value
+/// <c>dump</c> cannot write stays written.
 /// </summary>
 /// <param name="output">Where the text goes (<c>fp</c>).</param>
 /// <param name="indent">The <c>indent</c>: <see langword="null"/> for none, else the number of spaces (0 or less: newlines only).</param>
-internal sealed class PythonJsonEncoder(TextWriter output, BigInteger? indent)
+/// <param name="ensureAscii">The <c>ensure_ascii</c>: whether characters outside ASCII are written as <c>\uXXXX</c>.</param>
+/// <param name="defaultValue">The <c>default</c>, which turns a value <c>json</c> cannot write into one it can; <see langword="null"/> for none, which refuses it.</param>
+public sealed class PythonJsonEncoder(TextWriter output, BigInteger? indent, bool ensureAscii, Func<object, object?>? defaultValue)
 {
     private static readonly Dictionary<char, string> ShortEscapes = new()
     {
@@ -31,9 +31,20 @@ internal sealed class PythonJsonEncoder(TextWriter output, BigInteger? indent)
 
     private readonly string? indentText = IndentText(indent);
 
+    /// <summary><c>json.dumps(value)</c> with its defaults: no indent, <c>ensure_ascii=True</c> and no <c>default</c>.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The JSON text.</returns>
+    /// <exception cref="PythonException"><c>TypeError: Object of type ... is not JSON serializable</c>.</exception>
+    public static string Dumps(object? value)
+    {
+        using StringWriter text = new();
+        new PythonJsonEncoder(text, indent: null, ensureAscii: true, defaultValue: null).Dump(value);
+        return text.ToString();
+    }
+
     /// <summary>Writes <paramref name="value"/> (<c>_iterencode(o, 0)</c>).</summary>
     /// <param name="value">The value.</param>
-    /// <exception cref="PythonException"><c>TypeError: ... is not JSON serializable</c> for a value <c>default</c> refuses.</exception>
+    /// <exception cref="PythonException"><c>TypeError</c> for a value <c>json</c> cannot write and <c>default</c> refuses.</exception>
     public void Dump(object? value) => Encode(value, 0);
 
     /// <summary><c>' ' * indent</c>, refusing what Python cannot allocate.</summary>
@@ -52,8 +63,8 @@ internal sealed class PythonJsonEncoder(TextWriter output, BigInteger? indent)
         return count > Array.MaxLength ? throw new PythonException("MemoryError", string.Empty) : new string(' ', (int)BigInteger.Max(count, 0));
     }
 
-    /// <summary><c>py_encode_basestring</c>: the string in double quotes, escaping <c>"</c>, <c>\</c> and characters below U+0020.</summary>
-    private static string EncodeString(string text)
+    /// <summary><c>py_encode_basestring</c>, or <c>py_encode_basestring_ascii</c> with <c>ensure_ascii</c>: the string in double quotes, escaped.</summary>
+    private string EncodeString(string text)
     {
         StringBuilder builder = new(text.Length + 2);
         builder.Append('"');
@@ -65,17 +76,16 @@ internal sealed class PythonJsonEncoder(TextWriter output, BigInteger? indent)
         return builder.Append('"').ToString();
     }
 
-    /// <summary>One character as <c>py_encode_basestring</c> writes it: an escape from <c>ESCAPE_DCT</c>, or itself.</summary>
-    private static string EscapeCharacter(char character)
+    /// <summary>One character as an escape from <c>ESCAPE_DCT</c>, as <c>\uXXXX</c>, or as itself.</summary>
+    private string EscapeCharacter(char character)
     {
         if (ShortEscapes.TryGetValue(character, out string? escape))
         {
             return escape;
         }
 
-        return character < ' ' ? string.Create(CultureInfo.InvariantCulture, $"\\u{(int)character:x4}") : character.ToString();
+        return character < ' ' || (ensureAscii && character > '~') ? string.Create(CultureInfo.InvariantCulture, $"\\u{(int)character:x4}") : character.ToString();
     }
-
 
     /// <summary><c>floatstr</c> with <c>allow_nan=True</c>.</summary>
     private static string FloatText(double number) =>
@@ -90,7 +100,7 @@ internal sealed class PythonJsonEncoder(TextWriter output, BigInteger? indent)
     };
 
     /// <summary>The text of a value written in one piece (a string, <c>None</c>, a bool, an int or a float), or <see langword="null"/>.</summary>
-    private static string? ScalarText(object? value) => value switch
+    private string? ScalarText(object? value) => value switch
     {
         string text => EncodeString(text),
         null => "null",
@@ -129,19 +139,10 @@ internal sealed class PythonJsonEncoder(TextWriter output, BigInteger? indent)
         }
     }
 
-    /// <summary>
-    /// csvkit's <c>default_str_decimal</c> (csvkit/cli.py lines 464-469), the <c>default</c> csvjson passes: a date or
-    /// datetime as its <c>isoformat()</c>, a <c>Decimal</c> as its <c>str()</c>, and <c>TypeError</c> for the one
-    /// other value a row can hold, a timedelta. (agate's <c>to_json</c> passes no <c>default</c>, but its values are
-    /// already <c>jsonify</c>-ed, so none reaches here.)
-    /// </summary>
-    private static string Default(object value) => value switch
-    {
-        PythonDate date => date.IsoFormat(),
-        PythonDateTime dateTime => dateTime.IsoFormat(),
-        PythonDecimal number => number.ToString(),
-        _ => throw new PythonException("TypeError", $"{PythonValues.ReprTimeDelta((PythonTimeDelta)value)} is not JSON serializable"),
-    };
+    /// <summary><c>_default(o)</c>: the caller's <c>default</c>, or <c>JSONEncoder.default</c>, which refuses every value.</summary>
+    private object? Default(object value) => defaultValue is null
+        ? throw new PythonException("TypeError", $"Object of type {PythonTypeNames.ClassName(value)} is not JSON serializable")
+        : defaultValue(value);
 
     private (string? NewlineIndent, string Separator) Layout(int level) => indentText is null
         ? (null, ", ")

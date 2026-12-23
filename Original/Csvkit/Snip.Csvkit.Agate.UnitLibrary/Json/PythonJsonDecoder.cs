@@ -2,21 +2,22 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 using Snip.Csvkit.Agate.Csv;
-using Snip.Csvkit.Csvjson.Values;
+using Snip.Csvkit.Agate.Types.Values;
 
-namespace Snip.Csvkit.Csvjson.Json;
+namespace Snip.Csvkit.Agate.Json;
 
 /// <summary>
-/// CPython 3.14's <c>json.loads</c> as csvjson's <c>--geometry</c> calls it (csvjson.py line 241): <c>loads</c> and
-/// <c>JSONDecoder.decode</c> (<c>Lib/json/__init__.py</c>, <c>Lib/json/decoder.py</c>) over the C scanner
+/// CPython 3.14's <c>json.loads</c>, which csvjson's <c>--geometry</c> and in2csv's JSON and GeoJSON input go through:
+/// <c>loads</c> and <c>JSONDecoder.decode</c> (<c>Lib/json/__init__.py</c>, <c>Lib/json/decoder.py</c>) over the C scanner
 /// (<c>Modules/_json.c</c>: <c>scan_once_unicode</c>, <c>scanstring_unicode</c>, <c>_parse_object_unicode</c>,
 /// <c>_parse_array_unicode</c>, <c>_match_number_unicode</c>), with its messages and code point positions.
 /// </summary>
-internal sealed class PythonJsonDecoder
+public sealed class PythonJsonDecoder
 {
-    private const int MaxIntegerDigits = 4300;
+    /// <summary>The nesting past which the scanner raises <c>RecursionError</c>, standing for CPython's stack limit.</summary>
+    public const int MaximumDepth = 1000;
 
-    private const int MaxDepth = 1000;
+    private const int MaximumIntegerDigits = 4300;
 
     private const string HexDigits = "0123456789abcdefABCDEF";
 
@@ -32,44 +33,44 @@ internal sealed class PythonJsonDecoder
         ['t'] = '\t',
     };
 
-    private readonly int[] text;
+    private static readonly (string Word, object? Value)[] Words =
+    [
+        ("null", null), ("true", true), ("false", false),
+        ("NaN", double.NaN), ("Infinity", double.PositiveInfinity), ("-Infinity", double.NegativeInfinity),
+    ];
+
+    private readonly List<int> text;
+    private readonly bool floatsAsDecimals;
     private int depth;
 
-    private PythonJsonDecoder(string document)
+    private PythonJsonDecoder(string document, bool floatsAsDecimals)
     {
-        text = PythonCodePoints.Of(document);
+        text = CodePoints.Of(document);
+        this.floatsAsDecimals = floatsAsDecimals;
     }
 
-    /// <summary><c>json.loads(value)</c>.</summary>
-    /// <param name="value">The cell: a string, or another value <c>loads</c> refuses.</param>
-    /// <returns>The value: <see langword="null"/>, a bool, a <see cref="BigInteger"/>, a double, a string, a list or a <see cref="PythonDict"/>.</returns>
+    /// <summary>
+    /// <c>json.loads(value)</c>: an object is a <see cref="PythonDict"/> with string keys, an array a list of values, a
+    /// string a <see cref="string"/>, an integer a <see cref="BigInteger"/>, a real number a <see cref="double"/> or a
+    /// <see cref="PythonDecimal"/>, <c>NaN</c> and the infinities a <see cref="double"/>.
+    /// </summary>
+    /// <param name="value">The text, or another value, which <c>loads</c> refuses.</param>
+    /// <param name="floatsAsDecimals">Whether real numbers are read as <c>Decimal</c> (<c>parse_float=Decimal</c>, as agate's <c>from_json</c> asks) rather than <c>float</c>.</param>
+    /// <returns>The value.</returns>
     /// <exception cref="PythonException">
     /// <c>json.decoder.JSONDecodeError</c> for text that is not JSON, <c>ValueError</c> for an integer over 4300
-    /// digits, <c>TypeError</c> for a value that is not a string.
+    /// digits, <c>RecursionError</c> for nesting past <see cref="MaximumDepth"/>, <c>TypeError</c> for a value that is
+    /// not a string.
     /// </exception>
-    public static object? Loads(object? value)
+    public static object? Loads(object? value, bool floatsAsDecimals)
     {
         if (value is not string document)
         {
-            throw new PythonException("TypeError", $"the JSON object must be str, bytes or bytearray, not {PythonValues.ClassName(value)}");
+            throw new PythonException("TypeError", $"the JSON object must be str, bytes or bytearray, not {PythonTypeNames.ClassName(value)}");
         }
 
-        if (document.StartsWith('\uFEFF'))
-        {
-            throw Error("Unexpected UTF-8 BOM (decode using utf-8-sig)", [], 0);
-        }
-
-        return new PythonJsonDecoder(document).Decode();
-    }
-
-    private static PythonException Error(string message, int[] text, int position)
-    {
-        int lineNumber = text.Take(position).Count(codePoint => codePoint == '\n') + 1;
-        int lastNewline = Array.LastIndexOf(text, '\n', Math.Max(position - 1, 0), position);
-        string formatted = string.Create(
-            CultureInfo.InvariantCulture,
-            $"{message}: line {lineNumber} column {position - lastNewline} (char {position})");
-        return new PythonException("json.decoder.JSONDecodeError", formatted);
+        PythonJsonDecoder decoder = new(document, floatsAsDecimals);
+        return document.StartsWith('\uFEFF') ? throw decoder.Fail("Unexpected UTF-8 BOM (decode using utf-8-sig)", 0) : decoder.Decode();
     }
 
     private static bool IsWhitespace(int codePoint) => codePoint is ' ' or '\t' or '\n' or '\r';
@@ -92,14 +93,22 @@ internal sealed class PythonJsonDecoder
         }
 
         end = SkipWhitespace(end);
-        return end != text.Length ? throw Fail("Extra data", end) : value;
+        return end != text.Count ? throw Fail("Extra data", end) : value;
     }
 
-    private PythonException Fail(string message, int position) => Error(message, text, position);
+    /// <summary><c>JSONDecodeError(msg, doc, pos)</c>: the message with its line, column and character.</summary>
+    private PythonException Fail(string message, int position)
+    {
+        int lineNumber = text.Take(position).Count(codePoint => codePoint == '\n') + 1;
+        int lastNewline = position == 0 ? -1 : text.LastIndexOf('\n', position - 1);
+        return new PythonException(
+            "json.decoder.JSONDecodeError",
+            string.Create(CultureInfo.InvariantCulture, $"{message}: line {lineNumber} column {position - lastNewline} (char {position})"));
+    }
 
     private int SkipWhitespace(int index)
     {
-        while (index < text.Length && IsWhitespace(text[index]))
+        while (index < text.Count && IsWhitespace(text[index]))
         {
             index++;
         }
@@ -109,7 +118,7 @@ internal sealed class PythonJsonDecoder
 
     private bool Matches(int index, string word)
     {
-        if (index + word.Length > text.Length)
+        if (index + word.Length > text.Count)
         {
             return false;
         }
@@ -128,7 +137,7 @@ internal sealed class PythonJsonDecoder
     /// <summary><c>scan_once_unicode</c>: one value of any kind starting at <paramref name="index"/>.</summary>
     private object? ScanOnce(int index, out int end)
     {
-        if (index >= text.Length)
+        if (index >= text.Count)
         {
             throw new StopIterationException(index);
         }
@@ -142,13 +151,13 @@ internal sealed class PythonJsonDecoder
     }
 
     /// <summary>
-    /// An object or array inside <c>_Py_EnterRecursiveCall</c>: past <see cref="MaxDepth"/> levels CPython raises
+    /// An object or array inside <c>_Py_EnterRecursiveCall</c>: past <see cref="MaximumDepth"/> levels CPython raises
     /// <c>RecursionError</c> rather than run out of stack.
     /// </summary>
     private object ScanContainer(int index, out int end)
     {
         bool isObject = text[index] == '{';
-        if (++depth > MaxDepth)
+        if (++depth > MaximumDepth)
         {
             throw new PythonException(
                 "RecursionError",
@@ -162,12 +171,7 @@ internal sealed class PythonJsonDecoder
 
     private object? ScanWordOrNumber(int index, out int end)
     {
-        (string Word, object? Value)[] words =
-        [
-            ("null", null), ("true", true), ("false", false),
-            ("NaN", double.NaN), ("Infinity", double.PositiveInfinity), ("-Infinity", double.NegativeInfinity),
-        ];
-        foreach ((string word, object? value) in words)
+        foreach ((string word, object? value) in Words)
         {
             if (Matches(index, word))
             {
@@ -183,7 +187,7 @@ internal sealed class PythonJsonDecoder
     private object MatchNumber(int start, out int end)
     {
         int index = At(start, '-') ? start + 1 : start;
-        if (index >= text.Length)
+        if (index >= text.Count)
         {
             throw new StopIterationException(start);
         }
@@ -191,9 +195,12 @@ internal sealed class PythonJsonDecoder
         int afterInteger = ScanIntegerPart(start, index);
         int afterFraction = ScanFraction(afterInteger);
         end = ScanExponent(afterFraction);
-        string number = new([.. text[start..end].Select(codePoint => (char)codePoint)]);
-        return end != afterInteger ? double.Parse(number, NumberStyles.Float, CultureInfo.InvariantCulture) : ParseInteger(number);
+        string number = string.Concat(text.GetRange(start, end - start).Select(CodePoints.ToText));
+        return end != afterInteger ? RealNumber(number) : ParseInteger(number);
     }
+
+    private object RealNumber(string number) =>
+        floatsAsDecimals ? PythonDecimal.Parse(number) : double.Parse(number, NumberStyles.Float, CultureInfo.InvariantCulture);
 
     private int ScanIntegerPart(int start, int index)
     {
@@ -219,12 +226,12 @@ internal sealed class PythonJsonDecoder
         return index;
     }
 
-    private bool IsDigitAt(int index) => index < text.Length && IsDigit(text[index]);
+    private bool IsDigitAt(int index) => index < text.Count && IsDigit(text[index]);
 
     /// <summary>An exponent <c>e</c> or <c>E</c>, its sign and digits, or the same index back when no digit follows.</summary>
     private int ScanExponent(int start)
     {
-        if (start >= text.Length - 1 || !(At(start, 'e') || At(start, 'E')))
+        if (start >= text.Count - 1 || !(At(start, 'e') || At(start, 'E')))
         {
             return start;
         }
@@ -236,18 +243,18 @@ internal sealed class PythonJsonDecoder
 
     /// <summary>Steps over an exponent sign, read only when a character follows it (<c>idx &lt; end_idx</c>).</summary>
     private int ScanExponentSign(int index) =>
-        index < text.Length - 1 && (At(index, '-') || At(index, '+')) ? index + 1 : index;
+        index < text.Count - 1 && (At(index, '-') || At(index, '+')) ? index + 1 : index;
 
-    private bool At(int index, char character) => index < text.Length && text[index] == character;
+    private bool At(int index, char character) => index < text.Count && text[index] == character;
 
     private static BigInteger ParseInteger(string number)
     {
         int digits = number.TrimStart('-').Length;
-        if (digits > MaxIntegerDigits)
+        if (digits > MaximumIntegerDigits)
         {
             throw new PythonException(
                 "ValueError",
-                string.Create(CultureInfo.InvariantCulture, $"Exceeds the limit ({MaxIntegerDigits} digits) for integer string conversion: value has {digits} digits; use sys.set_int_max_str_digits() to increase the limit"));
+                string.Create(CultureInfo.InvariantCulture, $"Exceeds the limit ({MaximumIntegerDigits} digits) for integer string conversion: value has {digits} digits; use sys.set_int_max_str_digits() to increase the limit"));
         }
 
         return BigInteger.Parse(number, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
@@ -261,7 +268,7 @@ internal sealed class PythonJsonDecoder
         int next = ScanPlainCharacters(start, builder);
         while (!At(next, '"'))
         {
-            if (next + 1 >= text.Length)
+            if (next + 1 >= text.Count)
             {
                 throw Fail("Unterminated string starting at", begin);
             }
@@ -279,9 +286,9 @@ internal sealed class PythonJsonDecoder
     /// </summary>
     private int ScanPlainCharacters(int index, StringBuilder builder)
     {
-        while (index < text.Length && !At(index, '"') && !At(index, '\\'))
+        while (index < text.Count && !At(index, '"') && !At(index, '\\'))
         {
-            PythonCodePoints.Append(builder, text[index] > 0x1F ? text[index] : throw Fail("Invalid control character at", index));
+            CodePoints.Append(builder, text[index] > 0x1F ? text[index] : throw Fail("Invalid control character at", index));
             index++;
         }
 
@@ -297,7 +304,7 @@ internal sealed class PythonJsonDecoder
         }
 
         int character = SimpleEscapes.TryGetValue(text[index], out char unescaped) ? unescaped : throw Fail("Invalid \\escape", index - 1);
-        PythonCodePoints.Append(builder, character);
+        CodePoints.Append(builder, character);
         return index + 1;
     }
 
@@ -305,7 +312,7 @@ internal sealed class PythonJsonDecoder
     private int ScanUnicodeEscape(int index, StringBuilder builder)
     {
         int end = index + 5;
-        if (end >= text.Length)
+        if (end >= text.Count)
         {
             throw Fail("Invalid \\uXXXX escape", index);
         }
@@ -317,14 +324,13 @@ internal sealed class PythonJsonDecoder
             end += 6;
         }
 
-        PythonCodePoints.Append(builder, codePoint);
+        CodePoints.Append(builder, codePoint);
         return end;
     }
 
     /// <summary>Whether a high surrogate is followed by a whole second <c>\uXXXX</c> escape, which is then read.</summary>
     private bool StartsSecondEscape(int codePoint, int end) =>
-        char.IsHighSurrogate((char)codePoint) && end + 6 < text.Length && At(end, '\\') && At(end + 1, 'u');
-
+        char.IsHighSurrogate((char)codePoint) && end + 6 < text.Count && At(end, '\\') && At(end + 1, 'u');
 
     private int ReadHex(int start)
     {

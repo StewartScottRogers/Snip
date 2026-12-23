@@ -1,6 +1,6 @@
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Json;
 using Snip.Csvkit.Arguments.Common;
-using Snip.Csvkit.Csvjson.Json;
 using Snip.Csvkit.Csvjson.Values;
 
 namespace Snip.Csvkit.Csvjson.Geo;
@@ -111,7 +111,7 @@ internal sealed class GeoJsonGenerator
     {
         if (geometryColumn is int geometry)
         {
-            return PythonJsonDecoder.Loads(Cell(row, geometry));
+            return PythonJsonDecoder.Loads(Cell(row, geometry), floatsAsDecimals: false);
         }
 
         double lon;

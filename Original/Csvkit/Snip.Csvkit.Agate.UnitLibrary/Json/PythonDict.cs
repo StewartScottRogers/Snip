@@ -1,11 +1,11 @@
-namespace Snip.Csvkit.Csvjson.Values;
+namespace Snip.Csvkit.Agate.Json;
 
 /// <summary>
-/// A Python <c>dict</c> (or <c>OrderedDict</c>) as csvjson builds and <c>json.loads</c> returns them: keys kept in
-/// first-insertion order, and setting a key already present replaces its value in place. Keys are what csvjson
-/// uses: strings, and the floats and <c>None</c> a header row read under <c>--quoting 2</c> can hold.
+/// A Python <c>dict</c> or <c>OrderedDict</c>, as <c>json.loads</c> returns them and csvjson builds them: keys kept in
+/// first-insertion order, and setting a key already present replaces its value in place. A key is a string, or one of
+/// the floats and <c>None</c> a header row read under <c>--quoting 2</c> can hold.
 /// </summary>
-internal sealed class PythonDict
+public sealed class PythonDict
 {
     private static readonly object NoneKey = new();
 

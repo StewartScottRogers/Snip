@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Json;
 using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Agate.Types.Inference;
 using Snip.Csvkit.Agate.Types.Values;
@@ -10,7 +11,6 @@ using Snip.Csvkit.Arguments.Parsing;
 using Snip.Csvkit.Csvjson.Geo;
 using Snip.Csvkit.Csvjson.Json;
 using Snip.Csvkit.Csvjson.Table;
-using Snip.Csvkit.Csvjson.Values;
 
 namespace Snip.Csvkit.Csvjson;
 
@@ -152,7 +152,7 @@ public static class CsvjsonTool
 
         private void Dump(object? data, bool newline)
         {
-            new PythonJsonEncoder(standardOutput, Indent).Dump(data);
+            new PythonJsonEncoder(standardOutput, Indent, ensureAscii: false, CsvkitJsonDefault.StrDecimal).Dump(data);
             if (newline)
             {
                 standardOutput.Write('\n');

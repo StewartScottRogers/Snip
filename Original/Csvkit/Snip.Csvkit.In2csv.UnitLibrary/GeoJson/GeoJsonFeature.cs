@@ -1,4 +1,5 @@
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Json;
 using Snip.Csvkit.Arguments.Input;
 using Snip.Csvkit.In2csv.Json;
 
@@ -11,13 +12,13 @@ namespace Snip.Csvkit.In2csv.GeoJson;
 internal sealed class GeoJsonFeature
 {
     private readonly object? id;
-    private readonly PythonJsonObject properties;
+    private readonly PythonDict properties;
     private readonly string geometry;
     private readonly object? geometryType;
     private readonly object? longitude;
     private readonly object? latitude;
 
-    private GeoJsonFeature(object? id, PythonJsonObject properties, string geometry, object? geometryType, (object? Longitude, object? Latitude) point)
+    private GeoJsonFeature(object? id, PythonDict properties, string geometry, object? geometryType, (object? Longitude, object? Latitude) point)
     {
         this.id = id;
         this.properties = properties;
@@ -33,9 +34,9 @@ internal sealed class GeoJsonFeature
     /// <exception cref="PythonException">The feature is not an object, its properties are not one, or it has no <c>geometry</c>.</exception>
     public static GeoJsonFeature Parse(object? feature, List<string> propertyFields)
     {
-        PythonJsonObject featureObject = feature as PythonJsonObject ?? throw NoAttribute(feature, "get");
-        PythonJsonObject properties = PropertiesOf(featureObject);
-        propertyFields.AddRange(properties.Keys.Where(name => !propertyFields.Contains(name, StringComparer.Ordinal)).ToList());
+        PythonDict featureObject = feature as PythonDict ?? throw NoAttribute(feature, "get");
+        PythonDict properties = PropertiesOf(featureObject);
+        propertyFields.AddRange(properties.Keys.Cast<string>().Where(name => !propertyFields.Contains(name, StringComparer.Ordinal)).ToList());
         object? geometry = featureObject.ContainsKey("geometry")
             ? featureObject.Get("geometry")
             : throw new PythonException("KeyError", PythonStrings.Repr("geometry"));
@@ -44,16 +45,16 @@ internal sealed class GeoJsonFeature
     }
 
     /// <summary>Line 36: <c>feature.get('properties', {})</c>, which must have <c>keys</c>.</summary>
-    private static PythonJsonObject PropertiesOf(PythonJsonObject feature)
+    private static PythonDict PropertiesOf(PythonDict feature)
     {
-        object? properties = feature.ContainsKey("properties") ? feature.Get("properties") : new PythonJsonObject();
-        return properties as PythonJsonObject ?? throw NoAttribute(properties, "keys");
+        object? properties = feature.ContainsKey("properties") ? feature.Get("properties") : new PythonDict();
+        return properties as PythonDict ?? throw NoAttribute(properties, "keys");
     }
 
     /// <summary>Lines 46-49: a <c>Point</c> with <c>coordinates</c> gives its first two, anything else None and None.</summary>
     private static (object? Longitude, object? Latitude) PointOf(object? geometry, object? geometryType) =>
-        geometryType is "Point" && ((PythonJsonObject)geometry!).ContainsKey("coordinates")
-            ? FirstTwo(((PythonJsonObject)geometry).Get("coordinates"))
+        geometryType is "Point" && ((PythonDict)geometry!).ContainsKey("coordinates")
+            ? FirstTwo(((PythonDict)geometry).Get("coordinates"))
             : (null, null);
 
     /// <summary>Lines 64-75: the row, each property's value as it is but an object as JSON.</summary>
@@ -65,7 +66,7 @@ internal sealed class GeoJsonFeature
         foreach (string field in propertyFields)
         {
             object? value = properties.Get(field);
-            row.Add(value is PythonJsonObject ? PythonJsonEncoder.Dumps(value) : Field(value));
+            row.Add(value is PythonDict ? PythonJsonEncoder.Dumps(value) : Field(value));
         }
 
         row.AddRange([geometry, Field(geometryType), Field(longitude), Field(latitude)]);
@@ -83,7 +84,7 @@ internal sealed class GeoJsonFeature
             return null;
         }
 
-        PythonJsonObject geometryObject = geometry as PythonJsonObject ?? throw NoAttribute(geometry, "get");
+        PythonDict geometryObject = geometry as PythonDict ?? throw NoAttribute(geometry, "get");
         return geometryObject.Get("type");
     }
 
@@ -94,7 +95,7 @@ internal sealed class GeoJsonFeature
         {
             List<object?> list => [.. list.Take(2)],
             string text => [.. text.Take(2).Select(character => (object?)character.ToString())],
-            PythonJsonObject => throw new PythonException("KeyError", "slice(0, 2, None)"),
+            PythonDict => throw new PythonException("KeyError", "slice(0, 2, None)"),
             _ => throw new PythonException("TypeError", $"'{PythonValues.TypeName(coordinates)}' object is not subscriptable"),
         };
         return items.Count == 2

@@ -221,3 +221,4 @@ as one line.
 | [0211](ADR-0211-jq-date-builtins-answer-as-each-platform-s-own-jq-build.md) | jq's date builtins answer as each platform's own jq build | Accepted | 2026-12-22 |
 | [0217](ADR-0217-snip-view-asks-the-terminal-for-its-colours-and-does-not-lose-what-is-typed.md) | snip view asks the terminal for its colours as bat does, and does not lose what is typed meanwhile | Accepted | 2026-12-22 |
 | [0214](ADR-0214-snip-disk-follows-a-link-given-as-a-root-and-reports-broken-links-as-gdu-does.md) | snip disk follows a link given as a root, and reports broken links as gdu does | Accepted | 2026-12-22 |
+| [0224](ADR-0224-csvkit-tools-share-one-translation-of-cpython-s-json-and-repr-float-in-snip-csvkit-agate.md) | csvkit tools share one translation of CPython's json and repr(float), in Snip.Csvkit.Agate | Accepted | 2026-12-22 |

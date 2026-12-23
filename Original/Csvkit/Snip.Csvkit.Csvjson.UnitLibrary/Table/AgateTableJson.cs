@@ -1,9 +1,9 @@
 using System.Numerics;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Json;
 using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Agate.Types.Values;
 using Snip.Csvkit.Arguments.Input;
-using Snip.Csvkit.Csvjson.Json;
 using Snip.Csvkit.Csvjson.Values;
 
 namespace Snip.Csvkit.Csvjson.Table;
@@ -32,7 +32,7 @@ internal static class AgateTableJson
             throw new PythonException("ValueError", "newline and indent may not be specified together.");
         }
 
-        PythonJsonEncoder encoder = new(output, indent);
+        PythonJsonEncoder encoder = new(output, indent, ensureAscii: false, defaultValue: null);
         if (key is not null)
         {
             encoder.Dump(Keyed(table, key));

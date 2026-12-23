@@ -4,10 +4,10 @@ using System.Text.RegularExpressions;
 namespace Snip.Csvkit.Agate.Csv;
 
 /// <summary>
-/// CPython's <c>float(str)</c> and <c>repr(float)</c>, which the reader uses for unquoted fields under
-/// <see cref="CsvQuoting.NonNumeric"/> and <see cref="CsvQuoting.Strings"/> and the writer uses to write a float.
+/// CPython 3.14's <c>float(str)</c> and <c>repr(float)</c> (<c>Objects/floatobject.c</c>, <c>Python/pystrtod.c</c>), which
+/// the CSV reader and writer, <c>json</c> and the csvkit tools read and write every float with.
 /// </summary>
-internal static class PythonFloat
+public static class PythonFloat
 {
     private static readonly Regex SpecialValue = new(@"^(?<sign>[+-]?)(?<name>inf|infinity|nan)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
@@ -23,6 +23,7 @@ internal static class PythonFloat
     /// <exception cref="PythonException">The <c>ValueError</c> CPython raises for text that is not a float.</exception>
     public static double Parse(string text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         string trimmed = text.Trim();
         Match special = SpecialValue.Match(trimmed);
         if (special.Success)

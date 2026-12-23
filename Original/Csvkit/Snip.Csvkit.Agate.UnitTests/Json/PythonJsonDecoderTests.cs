@@ -1,8 +1,10 @@
+using System.Globalization;
+using System.Numerics;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Json;
 using Snip.Csvkit.Agate.Types.Values;
-using Snip.Csvkit.Csvjson.Json;
 
-namespace Snip.Csvkit.Csvjson.UnitTests.Json;
+namespace Snip.Csvkit.Agate.UnitTests.Json;
 
 /// <summary>
 /// <c>json.loads</c>, pinned from CPython 3.14's <c>Modules/_json.c</c> (the C scanner <c>loads</c> uses) and
@@ -25,7 +27,7 @@ public sealed class PythonJsonDecoderTests
     [DataRow("\"\ud83d\ude00\"", "\"\ud83d\ude00\"", DisplayName = "A character outside the BMP")]
     public void Loads_Json_ReadsAsCPythonDoes(string json, string expected)
     {
-        object? value = PythonJsonDecoder.Loads(json);
+        object? value = PythonJsonDecoder.Loads(json, floatsAsDecimals: false);
 
         Assert.AreEqual(expected, Encode(value));
     }
@@ -35,7 +37,7 @@ public sealed class PythonJsonDecoderTests
     [DataRow("\"\\ud83d\\u0041\"", "A", DisplayName = "A high surrogate before a non-surrogate escape stays alone")]
     public void Loads_LoneHighSurrogate_KeepsItAsOneUnit(string json, string after)
     {
-        object? value = PythonJsonDecoder.Loads(json);
+        object? value = PythonJsonDecoder.Loads(json, floatsAsDecimals: false);
 
         Assert.AreEqual("\uD83D" + after, value);
     }
@@ -77,9 +79,16 @@ public sealed class PythonJsonDecoderTests
     [DataRow("[1", "Expecting ',' delimiter: line 1 column 3 (char 2)", DisplayName = "An array cut short")]
     [DataRow("[1,]", "Illegal trailing comma before end of array: line 1 column 3 (char 2)", DisplayName = "A trailing comma in an array")]
     [DataRow("\uFEFF[]", "Unexpected UTF-8 BOM (decode using utf-8-sig): line 1 column 1 (char 0)", DisplayName = "A byte-order mark (json/__init__.py lines 334-336)")]
+    [DataRow("[\n1,\n]", "Illegal trailing comma before end of array: line 2 column 2 (char 3)", DisplayName = "Lines and columns count newlines")]
+    [DataRow("[1,", "Expecting value: line 1 column 4 (char 3)", DisplayName = "An array ending after a comma")]
+    [DataRow("\"\U0001F600\u0001\"", "Invalid control character at: line 1 column 3 (char 2)", DisplayName = "A control character after an astral one: positions count code points")]
+    [DataRow("1e-", "Extra data: line 1 column 2 (char 1)", DisplayName = "A minus exponent sign with no digits is left behind")]
+    [DataRow("1ex", "Extra data: line 1 column 2 (char 1)", DisplayName = "An e then a letter is left behind")]
+    [DataRow("\"\\u00\u00E99\"", "Invalid \\uXXXX escape: line 1 column 3 (char 2)", DisplayName = "A non-ASCII hex digit")]
+    [DataRow("\"\\ud83d\\uZZZZ\"", "Invalid \\uXXXX escape: line 1 column 9 (char 8)", DisplayName = "A second half of a surrogate pair with no hex digit")]
     public void Loads_NotJson_RaisesJsonDecodeError(string json, string message)
     {
-        PythonException error = Assert.ThrowsExactly<PythonException>(() => PythonJsonDecoder.Loads(json));
+        PythonException error = Assert.ThrowsExactly<PythonException>(() => PythonJsonDecoder.Loads(json, floatsAsDecimals: false));
 
         Assert.AreEqual("json.decoder.JSONDecodeError", error.TypeName);
         Assert.AreEqual(message, error.Message);
@@ -88,7 +97,7 @@ public sealed class PythonJsonDecoderTests
     [TestMethod]
     public void Loads_IntegerOver4300Digits_RaisesValueError()
     {
-        PythonException error = Assert.ThrowsExactly<PythonException>(() => PythonJsonDecoder.Loads("-" + new string('1', 4301)));
+        PythonException error = Assert.ThrowsExactly<PythonException>(() => PythonJsonDecoder.Loads("-" + new string('1', 4301), floatsAsDecimals: false));
 
         Assert.AreEqual("ValueError", error.TypeName);
         Assert.AreEqual("Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit", error.Message);
@@ -99,9 +108,9 @@ public sealed class PythonJsonDecoderTests
     [DataRow("{\"a\":", "object", DisplayName = "Objects")]
     public void Loads_NestedPastTheLimit_RaisesRecursionError(string opening, string kind)
     {
-        string json = string.Concat(Enumerable.Repeat(opening, 1001));
+        string json = string.Concat(Enumerable.Repeat(opening, PythonJsonDecoder.MaximumDepth + 1));
 
-        PythonException error = Assert.ThrowsExactly<PythonException>(() => PythonJsonDecoder.Loads(json));
+        PythonException error = Assert.ThrowsExactly<PythonException>(() => PythonJsonDecoder.Loads(json, floatsAsDecimals: false));
 
         Assert.AreEqual("RecursionError", error.TypeName);
         Assert.AreEqual($"maximum recursion depth exceeded while decoding a JSON {kind} from a unicode string", error.Message);
@@ -110,9 +119,9 @@ public sealed class PythonJsonDecoderTests
     [TestMethod]
     public void Loads_NestedToTheLimit_Reads()
     {
-        string json = new string('[', 1000) + new string(']', 1000);
+        string json = new string('[', PythonJsonDecoder.MaximumDepth) + new string(']', PythonJsonDecoder.MaximumDepth);
 
-        object? value = PythonJsonDecoder.Loads(json);
+        object? value = PythonJsonDecoder.Loads(json, floatsAsDecimals: false);
 
         Assert.IsInstanceOfType<List<object?>>(value);
     }
@@ -122,7 +131,7 @@ public sealed class PythonJsonDecoderTests
     [DataRow(true, "bool", DisplayName = "A bool")]
     public void Loads_NotAString_RaisesTypeError(object? value, string className)
     {
-        PythonException error = Assert.ThrowsExactly<PythonException>(() => PythonJsonDecoder.Loads(value));
+        PythonException error = Assert.ThrowsExactly<PythonException>(() => PythonJsonDecoder.Loads(value, floatsAsDecimals: false));
 
         Assert.AreEqual("TypeError", error.TypeName);
         Assert.AreEqual($"the JSON object must be str, bytes or bytearray, not {className}", error.Message);
@@ -131,15 +140,60 @@ public sealed class PythonJsonDecoderTests
     [TestMethod]
     public void Loads_Decimal_RaisesTypeErrorNamingDecimal()
     {
-        PythonException error = Assert.ThrowsExactly<PythonException>(() => PythonJsonDecoder.Loads(PythonDecimal.Parse("1")));
+        PythonException error = Assert.ThrowsExactly<PythonException>(() => PythonJsonDecoder.Loads(PythonDecimal.Parse("1"), floatsAsDecimals: false));
 
         Assert.AreEqual("the JSON object must be str, bytes or bytearray, not Decimal", error.Message);
+    }
+
+    [TestMethod]
+    public void Loads_Literals_AreNoneBoolsAndFloats()
+    {
+        List<object?> values = (List<object?>)PythonJsonDecoder.Loads("[null, true, false, NaN, Infinity, -Infinity]", floatsAsDecimals: true)!;
+
+        CollectionAssert.AreEqual(new object?[] { null, true, false, double.NaN, double.PositiveInfinity, double.NegativeInfinity }, values);
+    }
+
+    [TestMethod]
+    [DataRow("1.5e3", "1.5E+3", DisplayName = "A fraction and an exponent")]
+    [DataRow("-0.0", "-0.0", DisplayName = "A negative zero")]
+    [DataRow("1E+2", "1E+2", DisplayName = "An exponent alone makes a real number")]
+    [DataRow("1e-5", "0.00001", DisplayName = "A negative exponent")]
+    public void Loads_RealNumberAsDecimal_KeepsItsDigits(string json, string expected)
+    {
+        object? value = PythonJsonDecoder.Loads(json, floatsAsDecimals: true);
+
+        Assert.AreEqual(expected, Assert.IsInstanceOfType<PythonDecimal>(value).ToString());
+    }
+
+    [TestMethod]
+    [DataRow(true, DisplayName = "parse_float=Decimal")]
+    [DataRow(false, DisplayName = "No parse_float")]
+    public void Loads_Integer_IsAnIntWhateverRealNumbersAre(bool floatsAsDecimals)
+    {
+        Assert.AreEqual(new BigInteger(-12), PythonJsonDecoder.Loads("-12", floatsAsDecimals));
+    }
+
+    [TestMethod]
+    public void Loads_IntegerOf4300Digits_Reads()
+    {
+        string digits = new('9', 4300);
+
+        Assert.AreEqual(BigInteger.Parse(digits, CultureInfo.InvariantCulture), PythonJsonDecoder.Loads(digits, floatsAsDecimals: true));
+    }
+
+    [TestMethod]
+    public void Loads_RepeatedKey_KeepsItsFirstPlaceAndLastValue()
+    {
+        PythonDict value = Assert.IsInstanceOfType<PythonDict>(PythonJsonDecoder.Loads("{ \"a\" : 1 , \"b\":[ ], \"a\": { } }", floatsAsDecimals: true));
+
+        CollectionAssert.AreEqual(new object?[] { "a", "b" }, value.Keys.ToArray());
+        Assert.IsInstanceOfType<PythonDict>(value.Get("a"));
     }
 
     private static string Encode(object? value)
     {
         using StringWriter output = new();
-        new PythonJsonEncoder(output, null).Dump(value);
+        new PythonJsonEncoder(output, indent: null, ensureAscii: false, defaultValue: null).Dump(value);
         return output.ToString();
     }
 }

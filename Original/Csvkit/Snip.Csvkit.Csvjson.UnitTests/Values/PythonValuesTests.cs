@@ -1,29 +1,13 @@
-using System.Numerics;
 using Snip.Csvkit.Agate.Csv;
 using Snip.Csvkit.Agate.Types.Values;
 using Snip.Csvkit.Csvjson.Values;
 
 namespace Snip.Csvkit.Csvjson.UnitTests.Values;
 
-/// <summary>Python's type names, truth values, <c>float()</c> and <c>repr(timedelta)</c>, from CPython 3.14's source.</summary>
+/// <summary>Python's truth values, <c>float()</c> and <c>repr(timedelta)</c>, from CPython 3.14's source.</summary>
 [TestClass]
 public sealed class PythonValuesTests
 {
-    public static IEnumerable<object?[]> TypeNames =>
-    [
-        [null, "NoneType", "NoneType"],
-        [true, "bool", "bool"],
-        [BigInteger.One, "int", "int"],
-        [1.5, "float", "float"],
-        ["x", "str", "str"],
-        [new List<object?>(), "list", "list"],
-        [new PythonDict(), "dict", "dict"],
-        [PythonDecimal.Parse("1"), "decimal.Decimal", "Decimal"],
-        [new PythonDate(new DateOnly(2026, 1, 2)), "datetime.date", "date"],
-        [new PythonDateTime(new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Unspecified), null), "datetime.datetime", "datetime"],
-        [new PythonTimeDelta(0, 5, 0), "datetime.timedelta", "timedelta"],
-    ];
-
     public static IEnumerable<object?[]> Truths =>
     [
         [true, true], [false, false], [0.0, false], [double.NaN, true], ["", false], ["x", true],
@@ -31,14 +15,6 @@ public sealed class PythonValuesTests
         [new PythonTimeDelta(0, 0, 0), false], [new PythonTimeDelta(1, 0, 0), true], [new PythonTimeDelta(0, 1, 0), true], [new PythonTimeDelta(0, 0, 1), true],
         [new PythonDate(new DateOnly(2026, 1, 2)), true],
     ];
-
-    [TestMethod]
-    [DynamicData(nameof(TypeNames))]
-    public void TypeName_Value_IsCPythonsTpNameAndClassName(object? value, string typeName, string className)
-    {
-        Assert.AreEqual(typeName, PythonValues.TypeName(value));
-        Assert.AreEqual(className, PythonValues.ClassName(value));
-    }
 
     [TestMethod]
     [DynamicData(nameof(Truths))]

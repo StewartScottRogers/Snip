@@ -1,5 +1,6 @@
 using System.Numerics;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Json;
 using Snip.Csvkit.Csvjson.Values;
 
 namespace Snip.Csvkit.Csvjson.Geo;
@@ -41,7 +42,7 @@ internal sealed class GeoJsonBounds
         PythonDict dict => dict.ContainsKey(item),
         List<object?> list => list.Any(element => PythonComparison.AreEqual(element, item)),
         string text => text.Contains(item, StringComparison.Ordinal),
-        _ => throw new PythonException("TypeError", $"argument of type '{PythonValues.TypeName(container)}' is not a container or iterable"),
+        _ => throw new PythonException("TypeError", $"argument of type '{PythonTypeNames.TypeName(container)}' is not a container or iterable"),
     };
 
     /// <summary><c>geometry['coordinates']</c> of a geometry that holds it.</summary>
@@ -69,7 +70,7 @@ internal sealed class GeoJsonBounds
             case PythonDict dict:
                 throw DictFailure(dict);
             default:
-                throw new PythonException("TypeError", $"object of type '{PythonValues.TypeName(coordinates)}' has no len()");
+                throw new PythonException("TypeError", $"object of type '{PythonTypeNames.TypeName(coordinates)}' has no len()");
         }
     }
 
