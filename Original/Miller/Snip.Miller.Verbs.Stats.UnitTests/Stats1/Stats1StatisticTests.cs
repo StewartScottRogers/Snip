@@ -71,6 +71,23 @@ public sealed class Stats1StatisticTests
         Assert.AreEqual(expected, actual);
     }
 
+    /// <summary>Each expected text was measured from mlr 6.24.0 with <c>stats1 -a {name} -f x</c>. Past twelve values Go's sort does not keep ties in the order they came.</summary>
+    [TestMethod]
+    [DataRow(13, "1", "1", "1")]
+    [DataRow(50, "1", "1", "1.0")]
+    [DataRow(100, "1.0", "1.0", "2")]
+    [DataRow(120, "1.00", "1", "2")]
+    public void Emit_PercentilesOfTiedValues_PicksTheTextMlrPicks(int count, string expectedLow, string expectedMedian, string expectedHigh)
+    {
+        string[] tied = ["1", "1.0", "1.00", "2"];
+        string[] texts = [.. Enumerable.Range(0, count).Select(index => tied[index % tied.Length])];
+
+        (string Low, string Median, string High) actual =
+            (Compute("p25", false, texts), Compute("median", false, texts), Compute("p75", false, texts));
+
+        Assert.AreEqual((expectedLow, expectedMedian, expectedHigh), actual);
+    }
+
     [TestMethod]
     public void Emit_ThenMoreValues_CoversAllValuesTaken()
     {

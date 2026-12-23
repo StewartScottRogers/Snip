@@ -57,14 +57,14 @@ internal static class SortFunction
     private static MillerValue SortArray(IReadOnlyList<MillerValue> elements, Func<MillerValue, MillerValue, bool> less)
     {
         MillerValue[] sorted = [.. elements.Select(element => element.DeepCopy())];
-        GoSliceSorter<MillerValue>.Sort(sorted, less);
+        GoSliceSort.Sort(sorted, less);
         return MillerValue.FromArray(sorted);
     }
 
     private static MillerValue SortMap(MillerMap map, Func<KeyValuePair<string, MillerValue>, KeyValuePair<string, MillerValue>, bool> less)
     {
         KeyValuePair<string, MillerValue>[] entries = [.. map];
-        GoSliceSorter<KeyValuePair<string, MillerValue>>.Sort(entries, less);
+        GoSliceSort.Sort(entries, less);
         MillerMap sorted = new();
         foreach (KeyValuePair<string, MillerValue> entry in entries)
         {

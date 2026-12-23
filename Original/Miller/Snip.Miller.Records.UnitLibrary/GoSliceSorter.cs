@@ -1,10 +1,10 @@
 using System.Numerics;
 
-namespace Snip.Miller.Dsl.Functions.HigherOrderFunctions;
+namespace Snip.Miller.Records;
 
 /// <summary>
 /// Go's <c>sort.Slice</c> as of Go 1.24 (<c>src/sort/zsortfunc.go</c>, BSD-3-Clause): pattern-defeating
-/// quicksort, which Miller's <c>sort</c> calls. It is not stable, so equal elements end in the order Go
+/// quicksort, which Miller calls to sort arrays, maps and the values of percentiles. It is not stable, so equal elements end in the order Go
 /// leaves them; porting it step for step keeps that order, and the calls to a function literal, Miller's.
 /// </summary>
 /// <typeparam name="T">The element type.</typeparam>

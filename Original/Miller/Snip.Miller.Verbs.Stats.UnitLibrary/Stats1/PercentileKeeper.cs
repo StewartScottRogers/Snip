@@ -5,7 +5,7 @@ namespace Snip.Miller.Verbs.Stats.Stats1;
 
 /// <summary>
 /// Keeps every value of one field (in one group) for percentiles, as mlr 6.24.0's
-/// <c>utils.PercentileKeeper</c>: sorted in Miller's order on demand, read without interpolation
+/// <c>utils.PercentileKeeper</c>: sorted in Miller's order by Go's sort on demand, read without interpolation
 /// (R's type 1) or with <c>-i</c> linearly interpolated (R's type 7).
 /// </summary>
 /// <param name="interpolate">Whether <c>-i</c> was given.</param>
@@ -42,9 +42,7 @@ internal sealed class PercentileKeeper(bool interpolate)
 
         if (!this.sorted)
         {
-            MillerValue[] ordered = [.. this.values.Order(Comparer<MillerValue>.Create(MillerCollation.Compare))];
-            this.values.Clear();
-            this.values.AddRange(ordered);
+            GoSliceSort.Sort(this.values, (left, right) => MillerCollation.Compare(left, right) < 0);
             this.sorted = true;
         }
 
