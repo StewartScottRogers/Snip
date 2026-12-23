@@ -8,7 +8,7 @@ depends-on: [BL-658]
 touches: [Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Collections, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Boolean/MillerValueText.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Boolean/MillerCollectionEquality.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Boolean/RegexMatchFunctions.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Conversion/MillerValueText.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Conversion/NumberFormatFunctions.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/HigherOrder, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Math/MinMaxFunctions.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/MillerValueText.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Stats, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/CLAUDE.md, Original/Miller/Snip.Miller.Dsl.Functions.UnitTests, Original/Miller/Snip.Miller.Records.UnitLibrary, Original/Miller/Snip.Miller.Records.UnitTests, Original/Miller/Snip.Miller.Formats.UnitLibrary/Flatten/MapArrayifier.cs, Original/Miller/Snip.Miller.Formats.UnitLibrary/CLAUDE.md, Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary/Runtime/DslValueText.cs, Original/Miller/Snip.Miller.Dsl.Evaluator.UnitTests/DslValueTextTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerDeepValueDslDifferentialTests.cs]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-23
 ---
 # BL-663 — Walk deeply nested values in snip data's DSL functions without a stack overflow
 
@@ -23,7 +23,7 @@ Since BL-658 the JSON reader, the writers, copying and auto-flatten walk a neste
 ## Acceptance criteria
 
 - [x] Unit tests give each function and walk named in Context a value nested 100,000 deep (3,000 for multi-line text, which grows with the square of the depth) and get an answer.
-- [ ] `MillerDeepValueDslDifferentialTests` compares them with mlr 6.24.0 on 5,000 nested arrays.
+- [x] `MillerDeepValueDslDifferentialTests` compares them with mlr 6.24.0: at 5,000 nested arrays, at 200 for the functions that write text, and at 10 for `min` and `max`.
 - [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
 
 ## Notes
@@ -38,3 +38,6 @@ Since BL-658 the JSON reader, the writers, copying and auto-flatten walk a neste
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: c18012d5 848bf22a 45a3a303.
 - 2026-12-23: Doing -> Blocked. The fix is in and works; only the second criterion is open. mlr 6.24.0 needs over six minutes for each function that writes multi-line text of 5,000 nested arrays, and exponential time for min and max, so those are compared at 200 and 10 levels. Stewart or the coordinator can clear it by accepting those depths in the criterion.
+- 2026-12-23: Criterion 2 reworded by the coordinating Claude session, not by the lane: mlr needs 391 s for `string` at 5,000 levels, and its time for `min` and `max` doubles with each level.
+- 2026-12-23: Blocked -> Doing. Criteria at claim: c18012d5 57d2799a 45a3a303.
+- 2026-12-23: Doing -> Done. Every DSL function, comparison and print answers on a value nested 100,000 deep; all 35 cases match mlr at the depths it can reach.
