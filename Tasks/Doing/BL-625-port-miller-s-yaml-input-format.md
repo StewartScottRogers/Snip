@@ -36,3 +36,4 @@ Security: aliases can make a small file expand without end. mlr stops with `mlr:
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: eee2f3f4 17f16b67 b4a93eba 960668a0.
