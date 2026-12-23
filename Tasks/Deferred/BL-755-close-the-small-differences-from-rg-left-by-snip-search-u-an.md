@@ -36,7 +36,7 @@ BL-483, BL-484 or BL-485. ADR-0301 describes the design. The files: `a.txt` hold
 ## Acceptance criteria
 
 - [ ] Each command line in Context gives rg 16.0.0's bytes and exit code, in unit tests.
-- [ ] The case tagged BL-750 in RipgrepKnownDifferenceTests passes and is moved to RipgrepOptionDifferentialTests, and its line in KnownDifferences.txt is removed.
+- [ ] The case tagged BL-755 in RipgrepKnownDifferenceTests passes and is moved to RipgrepOptionDifferentialTests, and its line in KnownDifferences.txt is removed.
 - [ ] The changed libraries meet the quality gates (Measure-CodeQuality.ps1).
 
 ## Notes

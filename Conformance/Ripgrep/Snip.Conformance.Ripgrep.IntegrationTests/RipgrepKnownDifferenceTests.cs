@@ -23,7 +23,7 @@ public sealed class RipgrepKnownDifferenceTests
     [DataRow("BL-485", 2, "a\\x00", "src")]
     [DataRow("BL-485", 2, "\\w{500}{5}", "src")]
     [DataRow("BL-485", 0, "-o", ".", "data/latin1.txt")]
-    [DataRow("BL-750", 1, "--crlf", "\\s$", "data/crlf.txt")]
+    [DataRow("BL-755", 1, "--crlf", "\\s$", "data/crlf.txt")]
     public async Task KnownDifference_IsInconclusiveUntilItsTaskIsDone(string task, int exitCode, params string[] arguments)
     {
         DifferentialOutcome outcome = await RipgrepComparer.CompareAsync(TestContext, new RipgrepRun(arguments));
