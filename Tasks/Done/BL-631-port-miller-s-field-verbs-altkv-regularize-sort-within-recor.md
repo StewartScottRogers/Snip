@@ -37,7 +37,7 @@ See ADR-0233. Upstream: `pkg/transformers/{altkv,regularize,sort_within_records,
 
 - `touches` widened: `MillerRegex` now matches in linear time (names are untrusted input), the licence of golang.org/x/text is recorded in Miller.md and THIRD-PARTY-NOTICES.txt because `case` follows its `cases` package, and ADR-0258 holds the decisions. No task in Doing named these files.
 - `-n` is facette/natsort, already ported for `reshape`; its sources are compiled into this library from there.
-- Known differences, filed: BL-663 (byte order mark, folder and order of errors of `template -t`), BL-664 (`case -l` past 128 bytes).
+- Known differences, filed: BL-672 (byte order mark, folder and order of errors of `template -t`), BL-673 (`case -l` past 128 bytes).
 - Measured on Windows: MillerFieldsVerbsDifferentialTests 70 passed, 1 skipped (the missing file with the Unix reason, which CI runs on Linux and macOS).
 - Deeply nested JSON overflowed the stack in the JSON reader; BL-658 closed that. `sort-within-records -r` itself walks maps without recursion.
 

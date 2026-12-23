@@ -1,5 +1,5 @@
 ---
-id: BL-664
+id: BL-673
 title: Lower-case text longer than 128 bytes in snip data's case verb as mlr does, in pieces
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-664 — Lower-case text longer than 128 bytes in snip data's case verb as mlr does, in pieces
+# BL-673 — Lower-case text longer than 128 bytes in snip data's case verb as mlr does, in pieces
 
 ## Goal
 
