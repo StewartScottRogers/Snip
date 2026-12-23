@@ -1,5 +1,5 @@
 ---
-id: BL-589
+id: BL-609
 title: Report damaged xls containers and unused records as in2csv does (olefile fallback, table dumps, names, hyperlinks)
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-589 — Report damaged xls containers and unused records as in2csv does (olefile fallback, table dumps, names, hyperlinks)
+# BL-609 — Report damaged xls containers and unused records as in2csv does (olefile fallback, table dumps, names, hyperlinks)
 
 ## Goal
 

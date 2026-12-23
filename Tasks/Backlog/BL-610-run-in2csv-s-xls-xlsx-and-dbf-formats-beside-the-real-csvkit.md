@@ -1,5 +1,5 @@
 ---
-id: BL-590
+id: BL-610
 title: Run in2csv's xls, xlsx and dbf formats beside the real csvkit in In2csvDifferentialTests
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-590 — Run in2csv's xls, xlsx and dbf formats beside the real csvkit in In2csvDifferentialTests
+# BL-610 — Run in2csv's xls, xlsx and dbf formats beside the real csvkit in In2csvDifferentialTests
 
 ## Goal
 

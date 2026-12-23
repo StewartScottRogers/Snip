@@ -1,5 +1,5 @@
 ---
-id: BL-588
+id: BL-608
 title: Read xls files of Excel 2 to 4 (BIFF2 to BIFF4) in in2csv
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-588 — Read xls files of Excel 2 to 4 (BIFF2 to BIFF4) in in2csv
+# BL-608 — Read xls files of Excel 2 to 4 (BIFF2 to BIFF4) in in2csv
 
 ## Goal
 
