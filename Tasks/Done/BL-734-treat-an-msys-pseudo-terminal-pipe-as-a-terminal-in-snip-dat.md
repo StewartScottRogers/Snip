@@ -38,7 +38,7 @@ Measured in mintty with `MSYS=disable_pcon` on `a=x<ESC>]0;owned<BEL>y`: mlr wri
 - Measured in mintty with `MSYS=disable_pcon` on `a=x<ESC>]0;owned<BEL>y`, from mintty's own log: mlr and snip both write `a=x^[]0;owned^Gy` as text, and `"x\u001b]0;owned\u0007y"` with `--ojson`. With `--pass-terminal-escapes`, into `cat` and into a file both write the bytes as they are.
 - Windows holds the question for a pipe's name back while a read waits on the same open pipe (measured), so snip gives up after five seconds and takes it for a pipe. A write waits in the same way, so `Snip.Console` would already wait when it opens its output.
 - The criterion about `KnownDifferences.txt` says BL-725, but no line there named BL-725. The line about this difference named BL-734; that one was removed.
-- The other commands still take such a window for a pipe: BL-738.
+- The other commands still take such a window for a pipe: BL-742.
 - Checks: Test-Affected passed (16 test projects), Measure-CodeQuality found 0 failing members in both libraries, and the Miller differential tests gave 1,553 passed and 2 skipped.
 
 ## Log

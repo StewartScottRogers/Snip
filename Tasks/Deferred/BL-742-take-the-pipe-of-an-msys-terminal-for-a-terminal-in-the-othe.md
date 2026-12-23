@@ -1,5 +1,5 @@
 ---
-id: BL-738
+id: BL-742
 title: Take the pipe of an MSYS terminal for a terminal in the other commands
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-738 — Take the pipe of an MSYS terminal for a terminal in the other commands
+# BL-742 — Take the pipe of an MSYS terminal for a terminal in the other commands
 
 ## Goal
 

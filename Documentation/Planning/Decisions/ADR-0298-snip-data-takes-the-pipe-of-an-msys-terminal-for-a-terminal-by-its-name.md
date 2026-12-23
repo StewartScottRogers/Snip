@@ -29,4 +29,4 @@ mlr 6.24.0 was measured on 28 pipes, each with a name of its own. It takes a pip
 ## Consequences
 
 - In mintty with `MSYS=disable_pcon`, `snip data` and mlr write the same bytes.
-- Only `snip data` asks. The other commands still take such a window for a pipe (BL-738).
+- Only `snip data` asks. The other commands still take such a window for a pipe (BL-742).
