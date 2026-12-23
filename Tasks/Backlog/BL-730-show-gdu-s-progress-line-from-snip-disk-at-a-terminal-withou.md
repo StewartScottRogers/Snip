@@ -1,5 +1,5 @@
 ---
-id: BL-725
+id: BL-730
 title: Show gdu's progress line from snip disk at a terminal without -p
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-725 — Show gdu's progress line from snip disk at a terminal without -p
+# BL-730 — Show gdu's progress line from snip disk at a terminal without -p
 
 ## Goal
 

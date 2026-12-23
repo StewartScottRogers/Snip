@@ -31,7 +31,7 @@ BL-132 (ADR-0148) ported the coloured form into `Snip.Gdu.Report.UnitLibrary/Tex
 - 2026-12-22 (BL-280): `--show-disks -n` at a terminal is coloured too (measured): sizes bold yellow before the unit, the percentage bold red, padded to 20 and 16 characters with the escapes counted, while the heading keeps 9 and 5; `NO_COLOR` keeps the wide columns without escapes and `-c` gives the piped table. `MountedDiskTableFormatter` (`Snip.Gdu.Report/Devices`) prints only the piped form.
 
 - 2026-12-23: `touches` widened to the disk table (its coloured form is this task too), the terminal differential tests and the documents; no other task in Doing touches gdu.
-- 2026-12-23: found and filed: BL-725 (progress line), BL-726 (a name that is not UTF-8 drops its directory), BL-727 (names written raw, as gdu does), BL-728 (Windows console mode for the other commands).
+- 2026-12-23: found and filed: BL-730 (progress line), BL-731 (a name that is not UTF-8 drops its directory), BL-732 (names written raw, as gdu does), BL-728 (Windows console mode for the other commands).
 
 ## Log
 

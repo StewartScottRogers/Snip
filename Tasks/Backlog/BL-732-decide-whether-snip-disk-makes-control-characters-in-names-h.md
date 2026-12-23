@@ -1,5 +1,5 @@
 ---
-id: BL-727
+id: BL-732
 title: Decide whether snip disk makes control characters in names harmless at a terminal
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-727 — Decide whether snip disk makes control characters in names harmless at a terminal
+# BL-732 — Decide whether snip disk makes control characters in names harmless at a terminal
 
 ## Goal
 

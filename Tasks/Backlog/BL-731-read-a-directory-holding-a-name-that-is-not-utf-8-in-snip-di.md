@@ -1,5 +1,5 @@
 ---
-id: BL-726
+id: BL-731
 title: Read a directory holding a name that is not UTF-8 in snip disk instead of dropping the whole directory
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-726 — Read a directory holding a name that is not UTF-8 in snip disk instead of dropping the whole directory
+# BL-731 — Read a directory holding a name that is not UTF-8 in snip disk instead of dropping the whole directory
 
 ## Goal
 

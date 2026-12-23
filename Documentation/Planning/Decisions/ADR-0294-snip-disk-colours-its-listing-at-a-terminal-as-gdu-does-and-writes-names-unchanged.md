@@ -28,9 +28,9 @@ with the escapes counted. Its heading keeps the plain widths, so the columns do 
   `←[33;1m`. gdu turns it on at start and leaves it on; snip does so too, but only when it is about to write escapes.
 - **Names are written unchanged, as gdu does.** A name holding an escape sequence, a line break, a carriage return, a C1
   control or a bidirectional override reaches the terminal raw in every form, `-c` included. So a file's name can recolour the
-  screen, set the window's title or forge a line. ADR-0002 asks for gdu's bytes; whether snip should differ here is BL-727.
+  screen, set the window's title or forge a line. ADR-0002 asks for gdu's bytes; whether snip should differ here is BL-732.
 
 ## Consequences
 
 - `GduTerminalDifferentialTests` compares both programs on a pseudo-terminal, on Linux.
-- Without `-p`, gdu also writes a progress line to the terminal and blanks it before the listing. snip does not yet (BL-725).
+- Without `-p`, gdu also writes a progress line to the terminal and blanks it before the listing. snip does not yet (BL-730).
