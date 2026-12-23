@@ -37,7 +37,8 @@ of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst
 - Two kinds of runtime failure, as in Go: `DslRuntimeException` is a statement's returned `error`
   (assignments refused, non-boolean conditions, type gates); inside a `func` it makes the function
   return error, at top level it stops with `mlr: ` + message. `MillerDslException` is Go's
-  `os.Exit(1)`: it is never caught by a function.
+  `os.Exit(1)`: it is never caught by a function. `IDslRecordWriters.Create` also throws it, with
+  `ExitCode` 2, for a format snip has not ported yet; a `FormatException` there is mlr's own error.
 - Maps change in place; arrays never do: an indexed write returns the new array, which the caller
   stores back. Values bound to locals, fields and out-of-stream variables are deep copies.
 - Built-in functions come from `Snip.Miller.Dsl.Functions`; this library only skips evaluation

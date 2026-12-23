@@ -62,13 +62,24 @@ public sealed class MillerRedirectRecordWritersTests
     }
 
     [TestMethod]
-    public void Create_UnportedFormat_ThrowsFormatException()
+    [DataRow("put", "tee > stdout, $*", DisplayName = "put, tee")]
+    [DataRow("put", "emit > stderr, $*", DisplayName = "put, emit")]
+    [DataRow("filter", "tee > stdout, $*; true", DisplayName = "filter, tee")]
+    public void Create_RedirectToAnUnportedFormat_AnswersNotYetPortedOnceAndExitsTwo(string verb, string program)
+    {
+        (int exitCode, string output, string error) = FakeMillerSystem.Run("--icsv", "--ojson", verb, "--orecutils", "-q", program, "in.csv");
+
+        Assert.AreEqual((2, string.Empty, "snip data: the recutils format is not yet ported from Miller.\n"), (exitCode, output, error));
+    }
+
+    [TestMethod]
+    public void Create_UnportedFormat_ThrowsNotYetPortedWithExitCodeTwo()
     {
         MillerRedirectRecordWriters writers = NewWriters();
 
-        FormatException exception = Assert.ThrowsExactly<FormatException>(() => writers.Create(["--orecutils"]));
+        MillerDslException exception = Assert.ThrowsExactly<MillerDslException>(() => writers.Create(["--orecutils"]));
 
-        Assert.AreEqual("snip data: the recutils format is not yet ported from Miller.", exception.Message);
+        Assert.AreEqual(("snip data: the recutils format is not yet ported from Miller.\n", 2), (exception.StandardErrorText, exception.ExitCode));
     }
 
     [TestMethod]

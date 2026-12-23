@@ -17,5 +17,6 @@ public interface IDslRecordWriters
     /// <param name="writerFlags">The main flags the verb took, each with its values, in order.</param>
     /// <returns>The writer.</returns>
     /// <exception cref="FormatException">The options name a format that cannot be written; the message is mlr's (<c>mlr: output file format "x" not found</c>).</exception>
+    /// <exception cref="MillerDslException">The options name a format snip has not ported yet; its text and exit code reach the user unchanged.</exception>
     IDslRecordWriter Create(IReadOnlyList<string> writerFlags);
 }

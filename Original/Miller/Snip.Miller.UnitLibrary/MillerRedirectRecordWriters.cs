@@ -47,9 +47,15 @@ internal sealed class MillerRedirectRecordWriters(MillerOptions options, Func<st
             bool flattens = AutoFlattenRule.Flattens(writer.OutputFileFormat, autoFlatten: true);
             return new Writer(recordWriter, flattens ? writer.FlattenSeparator : null, flattens ? collectionText : null);
         }
-        catch (Exception exception) when (exception is MillerFormatException or FormatNotYetPortedException)
+        catch (MillerFormatException exception)
         {
-            throw new FormatException(exception is MillerFormatException ? exception.Message : $"snip data: the {exception.Message} format is not yet ported from Miller.", exception);
+            throw new FormatException(exception.Message, exception);
+        }
+        catch (FormatNotYetPortedException exception)
+        {
+            StringWriter answer = new();
+            int exitCode = MillerHelp.NotYetPorted($"the {exception.Message} format", answer);
+            throw new MillerDslException(answer.ToString(), exception) { ExitCode = exitCode };
         }
     }
 

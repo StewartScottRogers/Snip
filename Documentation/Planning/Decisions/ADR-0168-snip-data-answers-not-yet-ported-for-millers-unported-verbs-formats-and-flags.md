@@ -23,7 +23,9 @@ not written. The root CLAUDE.md says nothing is described as working before it d
   Miller's own `verb "x" not found` error, exit 1.
 - **Where it is decided.** An unported verb is answered in pass one (the verb scan), so it comes in
   chain order with Miller's other scan errors. An unported flag is answered before the reader is made;
-  an unported format when the reader or writer is made, reader first as mlr checks.
+  an unported format when the reader or writer is made, reader first as mlr checks. A DSL redirect's
+  own format (`put --orecutils -q 'tee > stdout, $*'`) is answered when its writer is made, at the
+  redirect's first record (BL-421), so batches of output written before then stay written.
 - **The run's error policy matches mlr's (measured).** An input that cannot be opened or read stops
   that input only; the others are read, the stream ends (end blocks, the JSON `]`) and the last such
   error is printed, exit 1. A DSL statement's error keeps the output written so far and ends the

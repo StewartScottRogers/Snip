@@ -3,8 +3,9 @@ namespace Snip.Miller.Dsl.Evaluator;
 /// <summary>
 /// Thrown where mlr 6.24.0 stops a <c>put</c> or <c>filter</c> program: a program that does not
 /// parse or is not allowed (found when the verb is built), or a runtime error such as a type gate
-/// that refuses a value or a failed type assertion. The caller writes <see cref="StandardErrorText"/>
-/// on standard error and exits with status 1.
+/// that refuses a value or a failed type assertion. A host's <see cref="IDslRecordWriters"/> also throws it
+/// for a format snip has not ported yet. The caller writes <see cref="StandardErrorText"/> on standard error
+/// and exits with <see cref="ExitCode"/>.
 /// </summary>
 public sealed class MillerDslException : Exception
 {
@@ -41,8 +42,8 @@ public sealed class MillerDslException : Exception
     /// </summary>
     public bool WritesEarlierOutput { get; init; }
 
-    /// <summary>Gets the exit code mlr 6.24.0 ends with: always 1.</summary>
-    public int ExitCode => 1;
+    /// <summary>Gets the exit code: 1, as mlr 6.24.0 ends, unless snip stops for something it has not ported yet (2, ADR-0168).</summary>
+    public int ExitCode { get; init; } = 1;
 
     /// <summary>Makes the exception for one of Miller's own <c>mlr: </c> lines.</summary>
     /// <param name="message">The text after <c>mlr: </c>, without a newline.</param>
