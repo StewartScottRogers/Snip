@@ -181,6 +181,7 @@ public sealed class FzfActionGatingTests
 
         state.UnblockTrack();
         state.RestoreQuery("other");
+        state.TruncateQuery();
 
         Assert.IsFalse(state.IsTrackBlocked);
         Assert.IsFalse(state.IsInputHidden);

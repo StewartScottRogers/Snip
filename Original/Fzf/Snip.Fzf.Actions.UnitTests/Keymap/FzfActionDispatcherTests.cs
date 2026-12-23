@@ -58,6 +58,24 @@ public sealed class FzfActionDispatcherTests
         Assert.AreEqual("put(x)|execute-silent(changed)|put( )|execute-silent(changed)", harness.LogText);
     }
 
+    // fzf 0.76.0 cuts the query after the round's actions and before it compares it; what change's own actions add stays.
+    [TestMethod]
+    [DataRow("a", "change:execute-silent(changed)", "ab", "put(bc)|execute-silent(changed)")]
+    [DataRow("ab", "change:execute-silent(changed)", "ab", "put(bc)")]
+    [DataRow("abc", "change:execute-silent(changed)", "ab", "put(bc)|execute-silent(changed)")]
+    [DataRow("a", "change:put(!)", "ab!", "put(bc)|put(!)")]
+    public async Task Dispatch_LeavingALongQuery_CutsItBeforeChangeIsRaised(string query, string changeBinding, string expectedQuery, string expectedLog)
+    {
+        DispatchHarness harness = new("--bind", "ctrl-x:put(bc)", "--bind", changeBinding);
+        harness.State.Query = query;
+        harness.State.MostCharacters = 2;
+
+        await harness.Press("ctrl-x");
+
+        Assert.AreEqual(expectedQuery, harness.State.Query);
+        Assert.AreEqual(expectedLog, harness.LogText);
+    }
+
     [TestMethod]
     public async Task Dispatch_OfACharacterBoundToNothing_StillTypesIt()
     {

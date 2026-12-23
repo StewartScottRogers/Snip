@@ -179,6 +179,9 @@ internal sealed partial class FzfFinderRounds(FzfFinderSession session)
             FzfBindingTrigger trigger = FzfKeyTriggers.For(keys.Current, session.Request.IsWindows);
             session.Query.PressedCharacter = CharacterOf(keys.Current);
             result = await session.Dispatcher.RunAsync(ActionsFor(trigger), cancellationToken);
+
+            // fzf cuts the query after every pasted character, which a pasted Backspace shows.
+            session.Query.TruncateQuery();
         }
 
         return result;

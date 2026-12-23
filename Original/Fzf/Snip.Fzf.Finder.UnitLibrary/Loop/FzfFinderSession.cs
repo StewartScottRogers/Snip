@@ -191,7 +191,7 @@ internal sealed class FzfFinderSession : IDisposable
         Services.Provide(look.Movement);
         Services.Provide<IFzfDispatchState>(Query);
         Services.Provide<IFzfQueryService>(Query);
-        Services.Provide<IFzfExitRequests>(Ending);
+        Services.Provide<IFzfExitRequests>(Query);
         Services.Provide<IFzfPrintQueue>(Ending);
         Services.Provide<IFzfListViewport>(Display);
         Services.Provide<IFzfListLayout>(Display);

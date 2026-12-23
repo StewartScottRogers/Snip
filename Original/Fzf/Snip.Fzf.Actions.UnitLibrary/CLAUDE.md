@@ -59,6 +59,7 @@ tokenizer (for the clicked word). Never another upstream (ADR-0004).
   (`ctrl-k:+accept` accepts without moving up). `ctrl-k:` binds the key to nothing.
 - An `--expect` key wins over any binding and default; the dispatcher reports `ExpectedKey` and runs nothing.
 - An unbound or empty-bound character key types itself through `put(<character>)`.
+- After a round's actions, before `change`, the dispatcher calls `IFzfDispatchState.TruncateQuery` (BL-413).
 - `change` runs once per round whose query changed; `start` is raised once by the finder; events queued
   together (`start`, `load`, `result`, `focus`) run as one list, in order.
 - `tab`/`shift-tab` do nothing without `--multi`: the keymap is the same, the action checks. `--no-mouse`

@@ -5,8 +5,8 @@ namespace Snip.Fzf.Actions.Keymap;
 
 /// <summary>
 /// Runs what a key, event or timer is bound to, as one round of fzf 0.76.0's event loop (<c>Loop</c> in
-/// <c>src/terminal.go</c>, MIT): the trigger's actions in order, then <c>change</c> if the query changed,
-/// <c>backward-eof</c> if an action asked for it, and <c>multi</c> if the marks changed. Creating a dispatcher
+/// <c>src/terminal.go</c>, MIT): the trigger's actions in order, then the cut of a query that is too long,
+/// <c>change</c> if the query changed, <c>backward-eof</c> if an action asked for it, and <c>multi</c> if the marks changed. Creating a dispatcher
 /// provides the keymap and the dispatcher itself in the context, so <c>unbind</c>, <c>rebind</c>,
 /// <c>toggle-bind</c> and <c>trigger</c> can reach them. Every action, a triggered one included, passes the two checks of
 /// fzf's <c>doAction</c>: while the cursor waits for its tracked item only the actions that stop tracking run, and while
@@ -213,6 +213,7 @@ public sealed class FzfActionDispatcher
             return FzfDispatchOutcome.Stopped;
         }
 
+        state.TruncateQuery();
         return await RaiseFollowingEventsAsync(state, queryBefore, marksBefore, cancellationToken);
     }
 
