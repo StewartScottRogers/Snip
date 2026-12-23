@@ -167,6 +167,15 @@ public sealed class FzfSingleLineRowPainterTests
     }
 
     [TestMethod]
+    public void Paint_AnsiTextErasedUnderABackground_FillsTheLine()
+    {
+        ScreenFrame frame = ListPainting.PaintOne(FzfListItem.FromAnsi("\e[42mab\e[K"), 6, true, "--ansi", "--highlight-line");
+
+        Assert.AreEqual(Style(Default, Ansi(2)), frame[0, 4].Style);
+        Assert.AreEqual(Style(Default, Ansi(2)), frame[0, 5].Style);
+    }
+
+    [TestMethod]
     public void Paint_PointerAndMarkerFromOptions_TakeTheirWidths()
     {
         FzfListView view = new([new FzfListItem("a") { IsSelected = true }, new FzfListItem("b")], 1);

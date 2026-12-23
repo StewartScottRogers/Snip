@@ -5,8 +5,8 @@ namespace Snip.Fzf.Terminal.Screen;
 
 /// <summary>
 /// Select Graphic Rendition (<c>ESC[...m</c>): applies SGR parameters to a <see cref="CellStyle"/>, and
-/// splits text carrying SGR codes into <see cref="StyledRun"/>s, as fzf's <c>--ansi</c> items and preview
-/// text need. Understood: 0 reset; 1 bold, 2 dim, 3 italic, 4 underline, 5 and 6 blink, 7 reverse,
+/// splits text carrying SGR codes into <see cref="StyledRun"/>s, for the header and footer lines
+/// of fzf's finder. Understood: 0 reset; 1 bold, 2 dim, 3 italic, 4 underline, 5 and 6 blink, 7 reverse,
 /// 9 strikethrough; 22 to 29 their off codes; 30-37, 90-97 and 38;5;n or 38;2;r;g;b foreground, 39 the
 /// default; the 4x and 10x forms for the background. Other codes are ignored; a malformed 38 or 48 ends
 /// the parameters, as xterm does.

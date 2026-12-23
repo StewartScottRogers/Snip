@@ -47,7 +47,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `AnsiSequenceDecoder` joins a character or sequence split across chunks; control strings end at BEL or `ESC \`;
   CAN and SUB abandon a sequence; one longer than `MaximumSequenceLength`, or malformed, is skipped whole.
 - `SgrParser` applies SGR parameters to a `CellStyle` and splits text with SGR codes into `StyledRun`s (what
-  `--ansi` items and preview text need). Unknown codes are ignored; a malformed `38` or `48` ends the parameters, as
+  header and footer lines need; the list and the preview read theirs in `Snip.Fzf.Render`). Unknown codes are ignored; a malformed `38` or `48` ends the parameters, as
   xterm does.
 - A character is as wide as `Snip.TerminalDevices`' `TerminalCellWidth` says.
 

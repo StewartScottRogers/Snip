@@ -11,7 +11,8 @@ internal static class FzfItemStretches
     public static IReadOnlyList<FzfColourOffset> Of(FzfListItem item, Rune[] runes, FzfRowPalette palette)
     {
         IReadOnlyList<FzfRuneRange> nthRanges = palette.StylesNth ? Sorted(item.NthRanges) : [];
-        return FzfRowColours.Of(item, Sorted((item.MatchPositions ?? []).Select(position => GraphemeAt(runes, position))), nthRanges, palette);
+        IEnumerable<int> positions = (item.MatchPositions ?? []).Where(position => position < runes.Length);
+        return FzfRowColours.Of(item, Sorted(positions.Select(position => GraphemeAt(runes, position))), nthRanges, palette);
     }
 
     /// <summary>
@@ -36,27 +37,53 @@ internal static class FzfItemStretches
     /// <returns>The stretches, cut around each dimmed sign.</returns>
     public static IReadOnlyList<FzfColourOffset> WithDimLineBreaks(IReadOnlyList<FzfColourOffset> stretches, Rune[] line, CellStyle baseStyle)
     {
-        for (int index = 0; index < line.Length; index++)
+        int[] breaks = [.. Enumerable.Range(0, line.Length).Where(index => FzfItemLines.IsLineBreak(line[index]))];
+        if (breaks.Length == 0)
         {
-            if (FzfItemLines.IsLineBreak(line[index]))
-            {
-                stretches = WithDimRune(stretches, index, baseStyle);
-            }
+            return stretches;
         }
 
-        return stretches;
+        List<FzfColourOffset> cut = [];
+        int drawn = 0;
+        int next = 0;
+        foreach (FzfColourOffset stretch in stretches)
+        {
+            // Matched characters of one grapheme overlap; the first stretch over a rune draws it.
+            int start = Math.Max(stretch.Start, drawn);
+            next = AddDimmed(cut, breaks, next, new FzfColourOffset(drawn, start, baseStyle, false), false);
+            next = AddDimmed(cut, breaks, next, stretch with { Start = start }, true);
+            drawn = Math.Max(drawn, stretch.End);
+        }
+
+        AddDimmed(cut, breaks, next, new FzfColourOffset(drawn, line.Length, baseStyle, false), false);
+        return cut;
     }
 
-    private static List<FzfColourOffset> WithDimRune(IReadOnlyList<FzfColourOffset> stretches, int index, CellStyle baseStyle)
+    /// <summary>
+    /// Adds the line breaks in <paramref name="stretch"/> dimmed, and with <paramref name="addsText"/> its text around
+    /// them; <paramref name="next"/> is the first break not added yet, and the result the first one after the stretch.
+    /// </summary>
+    private static int AddDimmed(List<FzfColourOffset> cut, int[] breaks, int next, FzfColourOffset stretch, bool addsText)
     {
-        List<FzfColourOffset> before = [.. stretches.Where(stretch => stretch.Start < index).Select(stretch => stretch with { End = Math.Min(stretch.End, index) })];
-        List<FzfColourOffset> after = [.. stretches.Where(stretch => stretch.End > index + 1).Select(stretch => stretch with { Start = Math.Max(stretch.Start, index + 1) })];
-        FzfColourOffset covering = stretches
-            .Where(stretch => stretch.Start <= index && stretch.End > index)
-            .DefaultIfEmpty(new FzfColourOffset(index, index + 1, baseStyle, false))
-            .First();
-        CellStyle dimmed = covering.Style with { Attributes = covering.Style.Attributes | CellAttributes.Dim };
-        return [.. before, new FzfColourOffset(index, index + 1, dimmed, covering.IsMatch), .. after];
+        CellStyle dimmed = stretch.Style with { Attributes = stretch.Style.Attributes | CellAttributes.Dim };
+        int start = stretch.Start;
+        for (; next < breaks.Length && breaks[next] < stretch.End; next++)
+        {
+            AddText(cut, stretch with { Start = start, End = breaks[next] }, addsText);
+            cut.Add(new FzfColourOffset(breaks[next], breaks[next] + 1, dimmed, stretch.IsMatch));
+            start = breaks[next] + 1;
+        }
+
+        AddText(cut, stretch with { Start = start }, addsText);
+        return next;
+    }
+
+    private static void AddText(List<FzfColourOffset> cut, FzfColourOffset text, bool addsText)
+    {
+        if (addsText && text.End > text.Start)
+        {
+            cut.Add(text);
+        }
     }
 
     private static FzfRuneRange GraphemeAt(Rune[] runes, int position) =>

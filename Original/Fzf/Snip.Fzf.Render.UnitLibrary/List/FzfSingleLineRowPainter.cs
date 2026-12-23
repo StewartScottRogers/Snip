@@ -8,7 +8,7 @@ namespace Snip.Fzf.Render.List;
 /// Draws a result on one line, as fzf 0.76.0's <c>printItem</c> and <c>printHighlighted</c> do without <c>--wrap</c>,
 /// <c>--freeze-left</c>/<c>--freeze-right</c> or multi-line items (<c>src/terminal.go</c>, MIT): the pointer or gutter,
 /// the marker or its blank, the text with its match, <c>--nth</c> fields and <c>--ansi</c> colours, cut to fit, and the
-/// rest of the line filled, in the line's colours under <c>--highlight-line</c>.
+/// rest of the line filled, in the line's colours under <c>--highlight-line</c> or in the background of its <c>ESC[K</c>.
 /// </summary>
 internal sealed class FzfSingleLineRowPainter : IFzfListRowPainter
 {
@@ -29,7 +29,7 @@ internal sealed class FzfSingleLineRowPainter : IFzfListRowPainter
             WriteText(writer, row, maxWidth);
         }
 
-        writer.Fill(columns, FzfRowStyles.HighlightOf(row) ?? FzfRowStyles.Plain(row.Styles));
+        writer.Fill(columns, row.Item.FillAt(row.Item.Text.EnumerateRunes().Count()) ?? FzfRowStyles.HighlightOf(row) ?? FzfRowStyles.Plain(row.Styles));
         return 1;
     }
 

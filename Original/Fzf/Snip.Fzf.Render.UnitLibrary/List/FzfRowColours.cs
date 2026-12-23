@@ -99,7 +99,7 @@ internal static class FzfRowColours
     /// </summary>
     private static CellStyle MatchOverColour(Cell cell, CellStyle ansi, CellStyle match, FzfRowPalette palette)
     {
-        CellStyle original = WithColour(ansi, palette.Match, palette);
+        CellStyle original = WithColour(ansi, palette.Match, palette.Stripped.Match, palette);
         if (match.Foreground != TerminalColour.Default || !HasBackground(original))
         {
             return MergeNonDefault(original, match);
@@ -110,20 +110,26 @@ internal static class FzfRowColours
 
     private static CellStyle OtherStyle(Cell cell, FzfRowPalette palette)
     {
-        CellStyle style = cell.IsNth ? palette.NthBase : palette.Base;
-        return cell.Colour is CellStyle ansi ? WithColour(ansi, style, palette) : style;
+        (CellStyle style, CellStyle? stripped) = cell.IsNth ? (palette.NthBase, palette.Stripped.Nth) : (palette.Base, palette.Stripped.Text);
+        return cell.Colour is CellStyle ansi ? WithColour(ansi, style, stripped, palette) : style;
     }
 
     /// <summary>
     /// <c>ansiToColorPair</c>: the colour's foreground and background, the line's own where it sets none, with
     /// <paramref name="under"/>'s attributes added; without colours, only the colour's attributes over <paramref name="under"/>.
+    /// Where the theme strips colours, <paramref name="stripped"/> takes the place of all of it.
     /// </summary>
-    private static CellStyle WithColour(CellStyle ansi, CellStyle under, FzfRowPalette palette)
+    private static CellStyle WithColour(CellStyle ansi, CellStyle under, CellStyle? stripped, FzfRowPalette palette)
     {
         CellAttributes attributes = ansi.Attributes | under.Attributes;
         if (!palette.Colored)
         {
             return under with { Attributes = attributes };
+        }
+
+        if (stripped is CellStyle style)
+        {
+            return style;
         }
 
         return new CellStyle(

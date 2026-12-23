@@ -1,5 +1,5 @@
+using System.Collections.ObjectModel;
 using Snip.Fzf.Terminal.Model;
-using Snip.Fzf.Terminal.Screen;
 
 namespace Snip.Fzf.Render.List;
 
@@ -22,25 +22,27 @@ public sealed record FzfListItem(string Text)
     /// <summary>Whether the result is marked (<c>--multi</c>).</summary>
     public bool IsSelected { get; init; }
 
-    /// <summary>A result from text carrying colour codes, as <c>--ansi</c> shows it: the codes removed and kept as <see cref="Colours"/>.</summary>
-    /// <param name="coloredText">The text with its SGR codes.</param>
-    /// <returns>The item; a stretch in the default style is not a colour.</returns>
+    /// <summary>
+    /// The backgrounds that fill the rest of a line after <c>ESC[K</c> (<c>--ansi</c>), by the rune index after the line's
+    /// last character, its line feed included (fzf's <c>FullBg</c> markers).
+    /// </summary>
+    public IReadOnlyDictionary<int, TerminalColour> LineFills { get; init; } = ReadOnlyDictionary<int, TerminalColour>.Empty;
+
+    /// <summary>
+    /// A result from text carrying colour codes, as <c>--ansi</c> shows it: the escape sequences removed, their colours kept
+    /// as <see cref="Colours"/> and their fills as <see cref="LineFills"/>.
+    /// </summary>
+    /// <param name="coloredText">The text with its escape sequences.</param>
+    /// <returns>The item.</returns>
     public static FzfListItem FromAnsi(string coloredText)
     {
-        IReadOnlyList<StyledRun> runs = SgrParser.Parse(coloredText);
-        List<FzfColourSpan> colours = [];
-        int start = 0;
-        foreach (StyledRun run in runs)
-        {
-            int end = start + run.Text.EnumerateRunes().Count();
-            if (run.Style != CellStyle.Default)
-            {
-                colours.Add(new FzfColourSpan(new FzfRuneRange(start, end), run.Style));
-            }
-
-            start = end;
-        }
-
-        return new FzfListItem(string.Concat(runs.Select(run => run.Text))) { Colours = colours };
+        ArgumentNullException.ThrowIfNull(coloredText);
+        return FzfAnsiTextReader.Read(coloredText);
     }
+
+    /// <summary>What fills the rest of the line ending at <paramref name="lineEnd"/>, or <see langword="null"/> when no <c>ESC[K</c> does.</summary>
+    /// <param name="lineEnd">The rune index after the line's last character.</param>
+    /// <returns>The fill's style.</returns>
+    internal CellStyle? FillAt(int lineEnd) =>
+        LineFills.TryGetValue(lineEnd, out TerminalColour background) ? new CellStyle(TerminalColour.Default, background, CellAttributes.None) : null;
 }

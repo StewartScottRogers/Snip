@@ -49,7 +49,7 @@ internal sealed class FzfItemRowPainter(FzfAdvancedListSettings settings, FzfAdv
             // The line feed of the last line drawn is shown, as fzf does when it cuts a result off there.
             bool endsHere = index < count - 1 && FzfItemLines.EndsInLineFeed(runes, line);
             Rune[] text = runes[line.Start..(endsHere ? line.End - 1 : line.End)];
-            PaintLine(writer, row, look, new FzfItemLine(text, FzfItemStretches.Within(stretches, line), split.Within(line), isContinued));
+            PaintLine(writer, row, look, new FzfItemLine(text, FzfItemStretches.Within(stretches, line), split.Within(line), isContinued, row.Item.FillAt(line.End)));
             isContinued = !endsHere;
         }
 
@@ -68,7 +68,7 @@ internal sealed class FzfItemRowPainter(FzfAdvancedListSettings settings, FzfAdv
             FzfColouredTextWriter.Write(writer, part, look.Text, settings.List.Tabstop);
         }
 
-        writer.Fill(columns, look.Highlight ?? FzfRowStyles.Plain(row.Styles));
+        writer.Fill(columns, line.Fill ?? look.Highlight ?? FzfRowStyles.Plain(row.Styles));
     }
 
     /// <summary>Where a line lies among the result's: lines grow upwards in the default layout, but a result still reads downwards.</summary>

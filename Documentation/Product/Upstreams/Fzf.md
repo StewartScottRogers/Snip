@@ -269,7 +269,8 @@ Open on the board on 2026-12-22; some were read in fzf's source and not yet meas
 | `--tmux` and `--popup` draw in the current terminal inside tmux or Zellij, where fzf opens a popup | BL-525 |
 | A preview shows no Kitty, Sixel or iTerm2 images | BL-443 |
 | A preview or `--ansi` line draws every underline style plain, and drops underline colours and links | BL-442 |
-| `--ansi` full-line backgrounds and `--color=fg:strip` | BL-440 |
+| `--color=header:strip` and `strip` on the footer, prompt and labels keep the text's own colours | BL-695 |
+| `--ansi` text keeps a link that holds characters outside ASCII when matching and printing | BL-696 |
 | `--ansi` colour left open does not carry to the next line of the list | BL-594 |
 | Without a scrollbar, the space left of the right border keeps the border's colour | BL-699 |
 | Inline header and footer sections have no separator, label or side colours | BL-433 |
