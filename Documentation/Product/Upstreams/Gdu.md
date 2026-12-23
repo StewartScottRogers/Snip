@@ -69,6 +69,7 @@ Linux and macOS disk usage counts allocated blocks and differs.
 | `-npM t/c`, `-np --since 2020-01-01 t/c` | `        1 B x.yaml` | 0 |
 | `-npa --collapse-path t`, `-npa --show-symlink-target u` | as without | 0 |
 | `-npa --show-symlink-target v/sub` (Linux; `up` links to `../real.txt`) | `@      11 B up -> ../real.txt`: each listed link's own text, also with `-L`; a root link, `--top` and `--depth` show none; on a terminal the name is bold cyan (ADR-0156) | 0 |
+| `-npa --show-symlink-target w` (Windows; `junc` is a directory junction or mounted volume) | `        0 B junc`: a file of no bytes, never gone through, with or without `-L`; given as the root it is followed (ADR-0219) | 0 |
 | `-np -m 99 t` | as without (`--max-cores` is capped at 32) | 0 |
 
 Units (fixture `u`): binary prefixes by default, one decimal, bytes below 1024:

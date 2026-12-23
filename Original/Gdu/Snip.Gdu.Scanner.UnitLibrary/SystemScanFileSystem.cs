@@ -1,5 +1,6 @@
 using System.Text;
 using Snip.Gdu.Scanner.Unix;
+using Snip.Gdu.Scanner.Windows;
 
 namespace Snip.Gdu.Scanner;
 
@@ -86,7 +87,7 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     {
         try
         {
-            return [.. new DirectoryInfo(fullPath).EnumerateFileSystemInfos("*", ListEverything).Select(ToEntry)];
+            return [.. new DirectoryInfo(fullPath).EnumerateFileSystemInfos("*", ListEverything).Select(ToListedEntry)];
         }
         catch (Exception failure)
         {
@@ -104,6 +105,14 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     /// <returns>The disk usage.</returns>
     public static long DiskUsageOf(long apparentSize, bool windows) =>
         windows ? apparentSize : (apparentSize + UnixBlockSize - 1) / UnixBlockSize * UnixBlockSize;
+
+    // Go lists a junction or mounted volume as neither a directory nor a symbolic link, so gdu counts a file of no bytes and
+    // never goes through it (ADR-0219).
+    private ScanEntry ToListedEntry(FileSystemInfo info)
+    {
+        ScanEntry entry = ToEntry(info);
+        return MountPoints.Includes(info) ? entry with { Kind = ScanEntryKind.RegularFile, ApparentSize = 0, DiskUsage = 0 } : entry;
+    }
 
     private ScanEntry ToEntry(FileSystemInfo info)
     {

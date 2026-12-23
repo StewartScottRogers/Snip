@@ -44,4 +44,4 @@ Measured on 2026-12-18 with the pinned releases, an empty `--config-file`:
 `snip disk -npa --show-symlink-target <dir>` prints gdu's lines on Linux, macOS and Windows for
 symbolic links. On Windows a directory junction is still taken as a symbolic link by the scanner
 (flag `@`, and now a target): that kind difference predates this decision and belongs with the
-scanner's entry kinds in `SystemScanFileSystem`.
+scanner's entry kinds in `SystemScanFileSystem`. ADR-0219 ended it.
