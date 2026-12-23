@@ -116,6 +116,16 @@ public sealed class FzfDifferentialTests
     public async Task DefaultOptsError_NamesTheVariable_MatchesFzf() =>
         await AssertMatchesFzfAsync(new Dictionary<string, string?> { ["FZF_DEFAULT_OPTS"] = "--nope" }, "-f", "rs");
 
+    [TestMethod]
+    [DataRow("--print-query -f rs;x --nope")]
+    [DataRow("--print-query -f a b2>c")]
+    [DataRow("--print-query -f a\n--nope")]
+    [DataRow("--print-query -f a(b")]
+    [DataRow("--print-query -f 'a;b'\"\\t\"")]
+    [DataRow("--print-query -f rs # --nope (\n--tac")]
+    public async Task DefaultOpts_SplitsIntoWords_MatchesFzf(string defaultOptions) =>
+        await AssertMatchesFzfAsync(new Dictionary<string, string?> { ["FZF_DEFAULT_OPTS"] = defaultOptions });
+
     private Task AssertMatchesFzfAsync(params string[] arguments) =>
         AssertMatchesFzfAsync(new Dictionary<string, string?>(), arguments);
 

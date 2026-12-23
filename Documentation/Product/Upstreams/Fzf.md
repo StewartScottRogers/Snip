@@ -122,7 +122,7 @@ From the man page's EXIT STATUS (`fzf --man`), with 0, 1 and 2 measured above:
 
 | Variable | Effect | Measured |
 |---|---|---|
-| `FZF_DEFAULT_OPTS` | Options read before the command line. An error in it is reported with the `$FZF_DEFAULT_OPTS: ` prefix, exit 2. | yes |
+| `FZF_DEFAULT_OPTS` | Options read before the command line. An error in it is reported with the `$FZF_DEFAULT_OPTS: ` prefix, exit 2. Split into words by shell-like rules: an unquoted `;`, `&`, `\|`, `<` or `>` ends the options, `#` before a word starts a comment, an unclosed quote or a bare `(` is an error (ADR-0206). | yes |
 | `FZF_DEFAULT_OPTS_FILE` | A file of default options, read like `FZF_DEFAULT_OPTS`: a file holding `--tac` made `-f rs --no-sort` print `src/sub/lib.rs` before `src/main.rs`. | yes |
 | `FZF_DEFAULT_COMMAND` | The command fzf runs for candidates when standard input is a terminal. | man page |
 | `FZF_API_KEY` | API key the `--listen` server requires. | man page |

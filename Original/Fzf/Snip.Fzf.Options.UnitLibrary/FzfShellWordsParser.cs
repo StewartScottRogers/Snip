@@ -1,11 +1,12 @@
 using System.Text;
 
-namespace Snip.Fzf.Process.Running;
+namespace Snip.Fzf.Options;
 
 /// <summary>
-/// Splits a <c>--with-shell</c> value into words as fzf 0.76.0 does on Unix, translated from
-/// <c>Parser.Parse</c> in junegunn/go-shellwords (MIT, the revision fzf 0.76.0's <c>go.mod</c> pins) with
-/// environment, backtick and comment parsing off, as fzf calls it.
+/// Splits a line into words as fzf 0.76.0 does for <c>FZF_DEFAULT_OPTS</c>, the file
+/// <c>FZF_DEFAULT_OPTS_FILE</c> names and, on Unix, <c>--with-shell</c>. Translated from <c>Parser.Parse</c> in
+/// junegunn/go-shellwords (MIT, the revision fzf 0.76.0's <c>go.mod</c> pins) with environment and backtick
+/// parsing off, as fzf calls it.
 /// </summary>
 /// <remarks>
 /// Whitespace separates words; single quotes keep their text; double quotes keep it but for
@@ -13,6 +14,7 @@ namespace Snip.Fzf.Process.Running;
 /// and <c>\n</c> become a tab and a line feed. An unquoted <c>;</c>, <c>&amp;</c>, <c>|</c>,
 /// <c>&lt;</c> or <c>&gt;</c> ends the parse with the words so far (and drops a word that starts
 /// with a digit before <c>&gt;</c>). An unclosed quote or a <c>(</c> not after <c>$</c> fails.
+/// With comments skipped, an unquoted <c>#</c> that no word text precedes starts a comment up to the next line feed.
 /// </remarks>
 internal sealed class FzfShellWordsParser
 {
@@ -21,12 +23,16 @@ internal sealed class FzfShellWordsParser
 
     private readonly List<string> words = [];
     private readonly StringBuilder word = new();
+    private readonly bool skipsComments;
+    private bool inComment;
     private bool escaped;
     private bool singleQuoted;
     private bool doubleQuoted;
     private bool backQuoted;
     private bool dollarQuoted;
     private WordState state;
+
+    private FzfShellWordsParser(bool skipsComments) => this.skipsComments = skipsComments;
 
     private enum WordState
     {
@@ -46,8 +52,9 @@ internal sealed class FzfShellWordsParser
 
     /// <summary>Splits <paramref name="line"/>, or returns <see langword="null"/> where go-shellwords returns an error.</summary>
     /// <param name="line">The text to split.</param>
+    /// <param name="skipsComments">Whether <c>#</c> starts a comment: fzf's rule for its default options, but not for <c>--with-shell</c>.</param>
     /// <returns>The words, or <see langword="null"/> when the text is not a valid command line.</returns>
-    public static IReadOnlyList<string>? Parse(string line) => new FzfShellWordsParser().Run(line);
+    public static IReadOnlyList<string>? Parse(string line, bool skipsComments) => new FzfShellWordsParser(skipsComments).Run(line);
 
     private static bool IsSpace(char c) => c is ' ' or '\t' or '\r' or '\n';
 
@@ -82,6 +89,12 @@ internal sealed class FzfShellWordsParser
 
     private StepResult Accept(char c)
     {
+        if (inComment)
+        {
+            inComment = c != '\n';
+            return StepResult.Continue;
+        }
+
         if (escaped)
         {
             AppendEscaped(c);
@@ -143,6 +156,12 @@ internal sealed class FzfShellWordsParser
 
     private StepResult AcceptOther(char c)
     {
+        if (StartsComment(c))
+        {
+            inComment = true;
+            return StepResult.Continue;
+        }
+
         StepResult? result = AcceptSpecial(c);
         if (result is not null)
         {
@@ -155,6 +174,9 @@ internal sealed class FzfShellWordsParser
         word.Append(c);
         return StepResult.Continue;
     }
+
+    private bool StartsComment(char c) =>
+        skipsComments && c == '#' && word.Length == 0 && !singleQuoted && !doubleQuoted;
 
     private StepResult? AcceptSpecial(char c) => c switch
     {

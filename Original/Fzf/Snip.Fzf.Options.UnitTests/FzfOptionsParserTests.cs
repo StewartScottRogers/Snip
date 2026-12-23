@@ -350,6 +350,20 @@ public sealed class FzfOptionsParserTests
     }
 
     [TestMethod]
+    public void Parse_DefaultOptionsFile_SkipsTrailingCommentsButKeepsAQuotedHash()
+    {
+        // Measured with fzf 0.76.0 on Windows and Linux: this file makes fzf print the query "a\n#b".
+        Dictionary<string, string> environment = new() { [FzfOptionsParser.DefaultOptionsFileVariable] = "o.txt" };
+        Dictionary<string, FzfDefaultOptionsFile> files = new() { ["o.txt"] = new FzfDefaultOptionsFile("# --nope\n--print-query  # c (\n-f \"a\n#b\"\n", null) };
+
+        FzfOptionsParseResult result = ParseWithEnvironment(environment, files);
+
+        Assert.IsNull(result.ErrorMessage);
+        Assert.IsTrue(result.Options!.PrintQuery);
+        Assert.AreEqual("a\n#b", result.Options.Filter);
+    }
+
+    [TestMethod]
     public void Parse_ErrorInDefaultOptionsFile_IsPrefixedWithItsPath()
     {
         Dictionary<string, string> environment = new() { [FzfOptionsParser.DefaultOptionsFileVariable] = "o.txt", [FzfOptionsParser.DefaultOptionsVariable] = "--nope3" };
