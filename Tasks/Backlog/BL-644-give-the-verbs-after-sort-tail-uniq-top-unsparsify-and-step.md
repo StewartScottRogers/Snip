@@ -1,5 +1,5 @@
 ---
-id: BL-637
+id: BL-644
 title: Give the verbs after sort, tail, uniq, top, unsparsify and step the NR each record was read with
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-637 — Give the verbs after sort, tail, uniq, top, unsparsify and step the NR each record was read with
+# BL-644 — Give the verbs after sort, tail, uniq, top, unsparsify and step the NR each record was read with
 
 ## Goal
 

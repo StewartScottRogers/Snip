@@ -41,7 +41,7 @@ Measured seqgen: `seqgen --stop 2 then put '$y=$i*2' nosuch.csv` never opens the
 
 - `touches` widened, no task in Doing naming them: `IRecordSink.cs`, `RecordListSinkTests.cs` and `MillerChain.cs` because mlr gives a held or generated record its own `NR` and `FILENAME`, which ten ports need (ADR-0240); `MillerAiHelpTests.cs` for the help lists; and the documents that describe the wiring.
 - BL-490 had not landed, so `Snip.Miller.Verbs.Contracts` holds one regex copy; BL-490 now names it.
-- Filed: BL-637 (older verbs hand on the wrong `NR`), BL-638 (stop early after `head`).
+- Filed: BL-644 (older verbs hand on the wrong `NR`), BL-645 (stop early after `head`).
 
 ## Log
 
