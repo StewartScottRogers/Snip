@@ -87,8 +87,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Inline
 
-- `FzfInlineScope` (BL-352) is fzf's `--height` `Init` and `Close`: the startup queries (`ESC[6n ESC[?2004$p ESC[6n`)
-  waited for up to `QueryTimeout` (500 ms) on the injected `TimeProvider`; a line feed per line after the first (the
+- `FzfStartupQuery` sends the startup queries (`ESC[6n ESC[?2004$p ESC[6n`), full screen too, and waits up to
+  `FzfInlineScope.QueryTimeout` (500 ms) on the injected `TimeProvider`.
+- `FzfInlineScope` (BL-352) is fzf's `--height` `Init` and `Close`: the startup queries; a line feed per line after the first (the
   terminal scrolls when there is no room), `ESC[J`, mouse and paste modes on, back up to the first line, and with the
   mouse on one more `ESC[6n` for `AreaTopRow`. `FzfInlineOptions.Lines` is already resolved (`FzfSizes`). No answer
   turns the mouse off; keys read during a wait are `PendingEvents`. `EndAsync(cursorFrameRow)` erases the lines (or

@@ -9,6 +9,7 @@ internal sealed class ObservedTerminal(TerminalSize size) : IFzfTerminal
     private readonly Lock gate = new();
     private readonly List<(Func<AnsiScreen, bool> Shows, TaskCompletionSource Seen)> waiters = [];
     private readonly List<(int Events, TaskCompletionSource Handled)> readWaiters = [];
+    private readonly Queue<FzfTerminalEvent> startupAnswers = [];
     private int readsAsked;
     private AnsiScreen screen = new(size);
 
@@ -17,6 +18,12 @@ internal sealed class ObservedTerminal(TerminalSize size) : IFzfTerminal
     public TerminalSize Size => Script.Size;
 
     public TerminalColourDepth ColourDepth => Script.ColourDepth;
+
+    /// <summary>
+    /// Gets or sets what is read next once a full-screen finder has asked its startup queries: by default the two cursor positions, and
+    /// nothing about paste mode. These reads are not counted by <see cref="WhenReadAsync"/>.
+    /// </summary>
+    public IReadOnlyList<FzfTerminalEvent> FullScreenAnswers { get; set; } = [new FzfCursorPositionEvent(0, 0), new FzfCursorPositionEvent(0, 0)];
 
     /// <summary>Gets or sets what the next read throws in place of an event.</summary>
     public Exception? ReadFailure { get; set; }
@@ -33,6 +40,11 @@ internal sealed class ObservedTerminal(TerminalSize size) : IFzfTerminal
 
         lock (gate)
         {
+            if (startupAnswers.TryDequeue(out FzfTerminalEvent? answer))
+            {
+                return answer;
+            }
+
             // The finder asks for the next event only once it has handled the last.
             readsAsked++;
             readWaiters.Where(waiter => readsAsked > waiter.Events).ToList().ForEach(waiter => waiter.Handled.TrySetResult());
@@ -68,6 +80,11 @@ internal sealed class ObservedTerminal(TerminalSize size) : IFzfTerminal
         lock (gate)
         {
             screen.Write(bytes.Span);
+            if (screen.IsAlternateScreenActive && bytes.Span.IndexOf("\u001b[?2004$p"u8) >= 0)
+            {
+                FullScreenAnswers.ToList().ForEach(startupAnswers.Enqueue);
+            }
+
             foreach ((Func<AnsiScreen, bool> _, TaskCompletionSource seen) in waiters.Where(waiter => waiter.Shows(screen)))
             {
                 seen.TrySetResult();

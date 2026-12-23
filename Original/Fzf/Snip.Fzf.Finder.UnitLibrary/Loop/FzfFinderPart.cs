@@ -17,6 +17,11 @@ internal abstract class FzfFinderPart
     {
     }
 
+    /// <summary>Called once, just before the finder takes the terminal and waits for its answers; never when the finder is not shown.</summary>
+    public virtual void BeforeShow()
+    {
+    }
+
     /// <summary>Called once, when the finder has taken the terminal and knows its size, before <c>start</c> is raised and anything is drawn.</summary>
     public virtual void Show()
     {

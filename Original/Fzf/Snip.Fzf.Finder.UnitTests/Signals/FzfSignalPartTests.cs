@@ -37,6 +37,26 @@ public sealed class FzfSignalPartTests
         Assert.IsFalse(signals.IsWatched);
     }
 
+    // Measured in a container on 2026-12-23: a signal 0.2 s after the start ends fzf with 130 after its half second, all restored.
+    [TestMethod]
+    [DataRow("SIGTERM or SIGHUP")]
+    [DataRow("SIGINT")]
+    public async Task Signal_WhileTheTerminalIsAskedAtStartup_EndsTheFinderWith130AndLeavesTheScreen(string signal)
+    {
+        ObservedTerminal terminal = FinderRun.ScreenOf(40, 10);
+        terminal.FullScreenAnswers = [];
+        FinderRun run = FinderRun.With([new FzfSignalPart(signals)], ["a", "b"], [], terminal);
+        await terminal.SeesAsync(_ => terminal.Script.Writes.Count == 2);
+
+        Raise(signal);
+        await run.Clock.ElapseAsync(TimeSpan.FromMilliseconds(500));
+
+        Assert.AreEqual(130, await run.EndsAsync());
+        string written = string.Concat(terminal.Script.Writes.Select(write => Encoding.UTF8.GetString(write.Bytes)));
+        StringAssert.EndsWith(written, LeaveScreen + ModesOff);
+        Assert.IsFalse(terminal.Script.IsRawMode);
+    }
+
     [TestMethod]
     [DataRow("execute(slow)")]
     [DataRow("execute-silent(slow)")]

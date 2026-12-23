@@ -56,6 +56,9 @@ internal sealed class ScriptedFinderSystem
     private FzfTerminalOpening Open()
     {
         Openings++;
+
+        // The clock never ends the wait for the startup queries' answers, so they are there from the start.
+        Terminal.Enqueue(new FzfCursorPositionEvent(0, 0), new FzfCursorPositionEvent(0, 0));
         return HasTerminal ? new FzfTerminalOpened(Terminal) : new FzfTerminalUnavailable("No terminal.");
     }
 }

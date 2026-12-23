@@ -8,9 +8,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Rules
 
-- Translated from fzf 0.76.0's `src/core.go` and `src/terminal.go` (MIT, ADR-0003); the pinned fzf 0.76.0 decides
+- Translated from fzf 0.76.0's `src/core.go` and `src/terminal.go` (MIT, ADR-0003), which decides
   behaviour (ADR-0002). References only fzf's own parts, never another upstream (ADR-0004).
-- It composes the Terminal, Source, Session, Actions, Process and Render parts and holds no rule one of them could hold.
+- It composes fzf's other parts and holds no rule one of them could hold.
 - `FzfFinder.RunAsync(FzfFinderRequest, CancellationToken)` is the way in. The terminal, candidates, output, clock,
   environment, platform, process runner and search scheduler all come in the request.
 
@@ -25,7 +25,6 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   `FzfFinderActivity` keeps the last key and the idle time. Variables come from `Display.Look` and `IFzfSettingsService`, so a command sees what actions changed.
 - `FzfFinderRounds` is the body of `Terminal.Loop`: keys, pastes, resizes, timers, jump mode, then `focus`, a new search
   when the round asked for one, and a drawing. `FzfFinderRounds.Results.cs` is `UpdateList` and its events.
-- `FzfFinderQuery` cuts the query to 1,000 runes after each round.
 - `FzfTerminalReader` reads the next event only when the last is handled, so a command that borrows the terminal gets
   the keys typed after it. `FzfFinderSession.LendTerminalAsync` lends it and takes it back, whatever happens.
 - `FzfFinderStart` decides when the finder shows itself (`--select-1`, `--exit-0`, `--sync`, `--height=~N`), and
@@ -42,7 +41,7 @@ Write one `FzfFinderPart` in your own folder and name it in the same file:
 ```
 
 - `Attach` provides your services (`session.Services.Provide<T>`, which replaces one already there).
-- `Show` runs once the finder has the terminal and its size, before `start` is raised.
+- `BeforeShow` runs just before the finder takes the terminal, `Show` once it has it, before `start` is raised.
 - `HandleAsync` sees each terminal event first; return true to keep it. `AfterRoundAsync` runs after every round.
 - `Paint` draws over the finished frame, such as the preview in `layout.Preview`. `EndAsync` gets the exit code.
 - `StopAsync` runs once however the finder ends, a failure included: end your child processes there, not in `EndAsync`,
@@ -92,6 +91,9 @@ An action whose service no part provides throws `InvalidOperationException` and 
 - `ctrl-z` off Windows clears, gives the terminal back and stops the process group with `SIGTSTP`; `--height` stays on the main
   screen. `SIGCONT` takes the terminal again, whatever stopped the finder. `IFzfJobControl` is the seam.
 - SIGTERM, SIGHUP and SIGINT end a shown finder with 130 (`IFzfEndSignals`), but not SIGINT while `session.Commands` runs a command.
+  One during the startup wait ends it after that.
+
+`FzfFinderScreen` asks `FzfStartupQuery` at startup. Its end and pauses leave paste mode as the terminal reported it.
 
 ## Measured with fzf 0.76.0 (WSL, `script`, 2026-12-21)
 
@@ -100,8 +102,6 @@ An action whose service no part provides throws `InvalidOperationException` and 
   (100 ms with `--tac`) for them (`FzfFinderDrawer`).
 - `-1 -0 --print-query --expect=ctrl-t -q main` prints `main`, an empty line and the match; `-0` with no match prints the
   query and key lines and exits 1.
-
-Not here yet: the percentage a long search shows (BL-463).
 
 ## Tests
 
