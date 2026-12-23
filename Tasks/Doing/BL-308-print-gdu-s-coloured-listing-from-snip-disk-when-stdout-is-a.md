@@ -33,3 +33,4 @@ BL-132 (ADR-0148) ported the coloured form into `Snip.Gdu.Report.UnitLibrary/Tex
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 3345959c 38fd5020 45a3a303.
