@@ -39,7 +39,7 @@ their tables. Running triggers is not part of this. Oracle: the sqlite3 3.50.4 s
 
 ## Notes
 
-- Filed BL-750: the same silent DROP for a view that was not loaded.
+- Filed BL-759: the same silent DROP for a view that was not loaded.
 - Decision: ADR-0311. The catalogue holds a file's triggers (`SqlTrigger`, `SqlTableOrView.Triggers`) and `SqlTable.RequireNoTrigger` refuses.
 - `touches` widened: `DatabaseConnectionTests` pinned the refusal at the save, and the rest is documents and help that said what
   a trigger keeps from working. No other task in Doing named them.

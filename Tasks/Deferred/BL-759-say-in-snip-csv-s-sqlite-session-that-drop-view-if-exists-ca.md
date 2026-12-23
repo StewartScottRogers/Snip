@@ -1,5 +1,5 @@
 ---
-id: BL-750
+id: BL-759
 title: Say in snip csv's sqlite session that DROP VIEW IF EXISTS cannot drop a view that was not loaded
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-750 — Say in snip csv's sqlite session that DROP VIEW IF EXISTS cannot drop a view that was not loaded
+# BL-759 — Say in snip csv's sqlite session that DROP VIEW IF EXISTS cannot drop a view that was not loaded
 
 ## Goal
 
