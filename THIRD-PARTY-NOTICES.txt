@@ -8588,7 +8588,7 @@ SOFTWARE.
 Themes of bat v0.27.0
 ================================================================================
 
-In Snip: snip view (embedded). DarkNeon stays under CC BY-SA 3.0.
+In Snip: snip view (embedded).
 Text from: Original/Bat/Snip.Bat.Themes.UnitLibrary/Assets/Acknowledgements.txt, which names each theme's repository and commit
 
 Themes embedded in snip view, from bat 0.27.0's assets/themes. Each is under its own licence, reproduced below.
@@ -8671,16 +8671,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-================================================================
-DarkNeon: DarkNeon
-Source: https://github.com/RainyDayMedia/DarkNeon at 174bd535dafffd68df7a6a8fd21312aff32600a4
-
-DarkNeon has no licence file; its README.md states:
-
-Dark Neon Theme is licensed under the Creative Commons Attribution-ShareAlike 3.0 License (http://creativecommons.org/licenses/by-sa/3.0/). You are free to use and share the theme.
-
-The theme is redistributed unchanged under CC BY-SA 3.0.
 
 ================================================================
 Nord-sublime: Nord

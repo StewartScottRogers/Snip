@@ -36,13 +36,13 @@ public sealed class ThemeListingTests
     }
 
     [TestMethod]
-    public void Write_EmbeddedThemesPiped_PrintsBatsList()
+    public void Write_EmbeddedThemesPiped_PrintsBatsListWithoutDarkNeon()
     {
         using StringWriter output = new();
 
         ThemeListing.Write(output, EmbeddedThemes.Names, "Monokai Extended", namesOnly: true);
 
-        Assert.HasCount(27, output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries));
+        Assert.HasCount(26, output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries));
         Assert.StartsWith("1337\nCatppuccin Frappe\n", output.ToString());
     }
 

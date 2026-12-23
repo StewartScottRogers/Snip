@@ -56,7 +56,6 @@ public sealed class BatPagerDifferentialTests
     [DataRow("'git", "a.txt")]
     [DataRow("", "a.txt")]
     [DataRow("less", "a.txt")]
-    [DataRow("git stripspace", "--list-themes")]
     public async Task PagerOption_MatchesBat(string pager, string argument) =>
         await AssertMatchesBatAsync(["--paging=always", "--pager", pager, argument], Environment);
 

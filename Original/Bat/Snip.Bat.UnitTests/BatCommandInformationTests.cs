@@ -82,13 +82,14 @@ public sealed partial class BatCommandTests
         StringAssert.Contains(result.Output, "\nRust:rs,*.foo,*.ron\n");
     }
 
+    // The measured list without its DarkNeon line (ADR-0271).
     [TestMethod]
-    public void Run_ListThemes_PrintsTheThemeNamesAlone()
+    public void Run_ListThemes_PrintsTheThemeNamesAloneWithoutDarkNeon()
     {
         BatRunResult result = new BatTestSystem().Run("--list-themes");
 
         Assert.AreEqual(0, result.ExitCode);
-        AssertMeasured(result.Output, 362, "6e926dea93720ddbc41b9e248685e2886b2dc81864d5f89d5f22f90eb325cc16");
+        AssertMeasured(result.Output, 353, "ed131b1213e59810b1093d6f6c042b9fdc54a87bee6c17d92aab47fdcc9ed81e");
     }
 
     [TestMethod]

@@ -1,3 +1,4 @@
+using System.Reflection;
 using Snip.Bat.Themes.Engine;
 
 namespace Snip.Bat.Themes.Selection;
@@ -7,19 +8,35 @@ public sealed class EmbeddedThemesTests
 {
     private const string Yellow = "\u001b[33m[bat warning]\u001b[0m: ";
 
-    /// <summary>bat 0.27.0's <c>--list-themes</c>, piped (measured 2026-12-17, BL-110).</summary>
-    private static readonly string[] MeasuredNames =
+    /// <summary>bat 0.27.0's <c>--list-themes</c>, piped (measured 2026-12-17, BL-110), without DarkNeon (ADR-0271).</summary>
+    private static readonly string[] MeasuredNamesWithoutDarkNeon =
     [
         "1337", "Catppuccin Frappe", "Catppuccin Latte", "Catppuccin Macchiato", "Catppuccin Mocha", "Coldark-Cold", "Coldark-Dark",
-        "DarkNeon", "Dracula", "GitHub", "Monokai Extended", "Monokai Extended Bright", "Monokai Extended Light", "Monokai Extended Origin",
+        "Dracula", "GitHub", "Monokai Extended", "Monokai Extended Bright", "Monokai Extended Light", "Monokai Extended Origin",
         "Nord", "OneHalfDark", "OneHalfLight", "Solarized (dark)", "Solarized (light)", "Sublime Snazzy", "TwoDark", "ansi", "base16",
         "base16-256", "gruvbox-dark", "gruvbox-light", "zenburn",
     ];
 
     [TestMethod]
-    public void Names_AreBatsListInItsOrder()
+    public void Names_AreBatsListInItsOrderWithoutDarkNeon()
     {
-        CollectionAssert.AreEqual(MeasuredNames, EmbeddedThemes.Names.ToArray());
+        CollectionAssert.AreEqual(MeasuredNamesWithoutDarkNeon, EmbeddedThemes.Names.ToArray());
+    }
+
+    // Fails when a refresh of the assets brings the CC BY-SA 3.0 theme back, under its own file name or another.
+    [TestMethod]
+    public void Resources_NoneIsOrNamesDarkNeon()
+    {
+        Assembly assembly = typeof(EmbeddedThemes).Assembly;
+        foreach (string name in assembly.GetManifestResourceNames())
+        {
+            using StreamReader reader = new(assembly.GetManifestResourceStream(name)!);
+            string text = name + "\n" + reader.ReadToEnd();
+
+            Assert.DoesNotContain("DarkNeon", text, StringComparison.OrdinalIgnoreCase, name);
+            Assert.DoesNotContain("Dark Neon", text, StringComparison.OrdinalIgnoreCase, name);
+            Assert.DoesNotContain("ShareAlike", text, StringComparison.OrdinalIgnoreCase, name);
+        }
     }
 
     [TestMethod]
@@ -71,14 +88,16 @@ public sealed class EmbeddedThemesTests
     }
 
     [TestMethod]
-    public void Resolve_UnknownName_WarnsAndGivesMonokaiExtended()
+    [DataRow("nosuch")]
+    [DataRow("DarkNeon")]
+    public void Resolve_UnknownName_WarnsAndGivesMonokaiExtended(string name)
     {
         using StringWriter error = new();
 
-        Theme theme = EmbeddedThemes.Resolve("nosuch", error);
+        Theme theme = EmbeddedThemes.Resolve(name, error);
 
         Assert.AreEqual("Monokai Extended", theme.Name);
-        Assert.AreEqual(Yellow + "Unknown theme 'nosuch', using default.\n", error.ToString());
+        Assert.AreEqual(Yellow + $"Unknown theme '{name}', using default.\n", error.ToString());
     }
 
     [TestMethod]
@@ -109,7 +128,7 @@ public sealed class EmbeddedThemesTests
 
         string[] sources =
         [
-            "MarkMichos/1337-Scheme", "SchweGELBin/catppuccin-bat-sub", "ArmandPhilippot/coldark-bat", "RainyDayMedia/DarkNeon",
+            "MarkMichos/1337-Scheme", "SchweGELBin/catppuccin-bat-sub", "ArmandPhilippot/coldark-bat",
             "crabique/Nord-plist", "braver/Solarized", "erremauro/TwoDark", "dracula/sublime", "AlexanderEkdahl/github-sublime-theme",
             "subnut/gruvbox-tmTheme", "sonph/onehalf", "jonschlinkert/sublime-monokai-extended", "greggb/sublime-snazzy", "colinta/zenburn",
             "sharkdp/bat",
@@ -118,8 +137,6 @@ public sealed class EmbeddedThemesTests
         {
             Assert.Contains("https://github.com/" + source + " at ", acknowledgements, source);
         }
-
-        Assert.Contains("Creative Commons Attribution-ShareAlike 3.0", acknowledgements);
     }
 
     private sealed class ThemeNameComparer : IEqualityComparer<Theme>
