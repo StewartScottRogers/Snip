@@ -28,6 +28,8 @@ BL-614 found libraries the doc comments name with no record of their licence or 
 
 ## Notes
 
+BL-624 ports mlr's YAML module (go-yaml v3: MIT and Apache-2.0, with a NOTICE file). It had not landed when BL-614 finished: once it has, its licence and NOTICE text need an entry in `THIRD-PARTY-NOTICES.txt`.
+
 ## Log
 
 - 2026-12-22: Created.

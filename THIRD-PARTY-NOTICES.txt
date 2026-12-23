@@ -1184,11 +1184,11 @@ Text from: https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/LICENSE; the
 
 
 ================================================================================
-Go 1.24.0 and 1.27.4 (standard library)
+Go 1.24.0, 1.26.10 and 1.27.4 (standard library)
 ================================================================================
 
-In Snip: snip data (math, sort, fmt, strconv) and snip disk (archive/zip, archive/tar, regexp/syntax, encoding/csv).
-Text from: https://raw.githubusercontent.com/golang/go/go1.24.0/LICENSE, the same file as at go1.27.4, and the headers of src/math at go1.24.0
+In Snip: snip data (math, math/rand with its seed table, sort, fmt, strconv) and snip disk (archive/zip, archive/tar, regexp/syntax, encoding/csv).
+Text from: https://raw.githubusercontent.com/golang/go/go1.24.0/LICENSE, the same file as at go1.26.10 and go1.27.4, and the headers of src/math at go1.24.0
 
 Copyright 2009 The Go Authors.
 
