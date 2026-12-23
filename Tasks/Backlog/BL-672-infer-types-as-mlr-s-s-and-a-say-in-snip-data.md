@@ -4,8 +4,8 @@ title: Infer types as mlr's -S and -A say in snip data
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: []
-touches: [Original/Miller/Snip.Miller.UnitLibrary/MillerUnportedOptions.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRecordReaders.cs, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring/FamilyVerbSurroundings.cs, Original/Miller/Snip.Miller.UnitTests, Original/Miller/Snip.Miller.Records.UnitLibrary/MillerTextInference.cs, Original/Miller/Snip.Miller.Records.UnitLibrary/MillerValue.cs, Original/Miller/Snip.Miller.Records.UnitTests, Original/Miller/Snip.Miller.Formats.UnitLibrary, Original/Miller/Snip.Miller.Formats.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerTypeInferenceDifferentialTests.cs]
+depends-on: [BL-426, BL-700]
+touches: [Original/Miller/Snip.Miller.UnitLibrary/MillerFormatSettings.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerUnportedOptions.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRecordReaders.cs, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring/FamilyVerbSurroundings.cs, Original/Miller/Snip.Miller.UnitTests, Original/Miller/Snip.Miller.Records.UnitLibrary/MillerTextInference.cs, Original/Miller/Snip.Miller.Records.UnitLibrary/MillerValue.cs, Original/Miller/Snip.Miller.Records.UnitTests, Original/Miller/Snip.Miller.Formats.UnitLibrary, Original/Miller/Snip.Miller.Formats.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerTypeInferenceDifferentialTests.cs]
 requirement: none
 created: 2026-12-23
 completed:
@@ -27,6 +27,9 @@ Found in BL-633. `MillerUnportedOptions` answers both flags with "-S and -A is n
 
 ## Notes
 
+- BL-426 planned the other unported main flags and leaves `-S` and `-A` here. `MillerFormatSettings.ReaderOptions` turns the type inference into reader options, so it is in `touches`, as is `MillerAiHelp`, which lists both flags as not ported. BL-700 comes first because both change the format library.
+
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: BL-426 added the dependencies and two files to `touches`.

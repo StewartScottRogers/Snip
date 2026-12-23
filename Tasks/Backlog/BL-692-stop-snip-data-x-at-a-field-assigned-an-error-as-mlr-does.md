@@ -27,6 +27,9 @@ Found in BL-678. snip accepts the main flag `-x` (and `MLR_FAIL_ON_DATA_ERROR`) 
 
 ## Notes
 
+- Measured in BL-426, a second case: `mlr --icsv --ojson -x put '$c=abs("x")' in.csv` prints no records, then `mlr: data error at NR=1 FNR=1 FILENAME=in.csv`, `mlr: field c: abs: unacceptable type string with value "x"`, `mlr: exiting due to data error`, exit 1; `MLR_FAIL_ON_DATA_ERROR=1` without `-x` does the same. snip prints `(error)`, exit 0. Such errors come from the functions in `Snip.Miller.Dsl.Functions.UnitLibrary/Math` too, which `touches` does not name yet.
+
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: BL-426 added a measured case.
