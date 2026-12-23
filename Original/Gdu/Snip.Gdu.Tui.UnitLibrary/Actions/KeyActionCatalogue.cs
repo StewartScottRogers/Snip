@@ -1,8 +1,8 @@
 using Snip.Gdu.Analysis;
 using Snip.Gdu.Tui.Actions.Deletion;
 using Snip.Gdu.Tui.Actions.Filtering;
-using Snip.Gdu.Tui.Actions.Marking;
 using Snip.Gdu.Tui.Actions.Launching;
+using Snip.Gdu.Tui.Actions.Marking;
 using Snip.Gdu.Tui.Listing;
 
 namespace Snip.Gdu.Tui.Actions;
