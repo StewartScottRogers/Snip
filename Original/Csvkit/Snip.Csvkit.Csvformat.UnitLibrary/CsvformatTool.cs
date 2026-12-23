@@ -9,13 +9,11 @@ namespace Snip.Csvkit.Csvformat;
 /// <summary>
 /// csvkit 2.2.0's csvformat (<c>csvkit/utilities/csvformat.py</c>, run through <c>CSVKitUtility.run</c>): reads the
 /// input CSV and writes it again in the output dialect the <c>-D</c>, <c>-T</c>, <c>-A</c>, <c>-Q</c>, <c>-U</c>,
-/// <c>-B</c>, <c>-P</c> and <c>-M</c> options describe.
+/// <c>-B</c>, <c>-P</c> and <c>-M</c> options describe. <c>-U 2</c> reads the
+/// input through an agate table instead (<see cref="CsvformatNonNumericTable"/>).
 /// </summary>
 public static class CsvformatTool
 {
-    /// <summary>The exit status of <c>-U 2</c> until its agate table path is ported (BL-257).</summary>
-    public const int NotYetPortedExitCode = 2;
-
     /// <summary>Runs csvformat in the running process's surroundings.</summary>
     /// <param name="arguments">The arguments after the tool's name.</param>
     /// <param name="standardInput">Standard input.</param>
@@ -76,8 +74,8 @@ public static class CsvformatTool
         AgateCsvWriter writer = new(streams.Output, writerOptions, values.ExtractCsvWriterLineNumbers());
         if (writerOptions.Quoting == CsvQuoting.NonNumeric)
         {
-            streams.Error.Write("csvformat: -U 2 (--out-quoting 2) is not ported to snip yet\n");
-            return NotYetPortedExitCode;
+            CsvformatNonNumericTable.Write(values, readerArguments, inputFile, writer, streams.Error);
+            return 0;
         }
 
         AgateCsvReader reader = readerArguments.CreateReader(values.SkipLines(inputFile.Lines));

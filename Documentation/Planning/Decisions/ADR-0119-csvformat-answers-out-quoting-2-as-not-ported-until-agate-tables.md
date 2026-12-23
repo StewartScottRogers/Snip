@@ -25,3 +25,8 @@ on ten other tasks, and no task ports agate's `Table`.
 
 `snip csv csvformat -U 2` fails clearly instead of writing CPython's reader-path output, which
 would quote numbers read as strings. The other quoting styles (0, 1, 3, 4, 5) work now.
+
+## Outcome
+
+BL-260 (2026-12-22) replaced that answer: `CsvformatNonNumericTable` reads the input through the agate
+table ADR-0151 moved into `Snip.Csvkit.Agate`, and `-U 2` writes what csvkit's source says it writes.

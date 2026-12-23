@@ -153,16 +153,6 @@ public sealed class CsvformatToolTests
     }
 
     [TestMethod]
-    public void OutQuotingTwoAnswersThatItIsNotPortedYet()
-    {
-        (int exitCode, string output, string error) = CsvformatRunner.Run(["-U", "2", "data.csv"]);
-
-        Assert.AreEqual(2, exitCode);
-        Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual("csvformat: -U 2 (--out-quoting 2) is not ported to snip yet\n", error);
-    }
-
-    [TestMethod]
     public void AnOutQuotingOutsideTheChoicesIsAnArgumentError()
     {
         (int exitCode, string output, string error) = CsvformatRunner.Run(["-U", "9"]);

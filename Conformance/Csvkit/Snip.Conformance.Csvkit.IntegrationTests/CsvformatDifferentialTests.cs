@@ -25,6 +25,10 @@ public sealed class CsvformatDifferentialTests
         await Comparer.AssertMatchesAsync(TestContext, "-U", "1", "-Q", "'", "people.csv");
 
     [TestMethod]
+    public async Task OutQuotingTwo_LeavesInferredNumbersUnquoted_MatchesCsvkit() =>
+        await Comparer.AssertMatchesAsync(TestContext, "-U", "2", "people.csv");
+
+    [TestMethod]
     public async Task OutLineTerminator_EndsEachRowWithIt_MatchesCsvkit() =>
         await Comparer.AssertMatchesAsync(TestContext, "-M", ";", "people.csv");
 

@@ -1,5 +1,6 @@
 using System.Numerics;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Types.Values;
 
 namespace Snip.Csvkit.Agate.UnitTests.Csv;
 
@@ -27,6 +28,7 @@ public sealed class PythonTextTests
         Assert.IsTrue(PythonText.IsNumber(true));
         Assert.IsTrue(PythonText.IsNumber(1));
         Assert.IsTrue(PythonText.IsNumber(1.5));
+        Assert.IsTrue(PythonText.IsNumber(PythonDecimal.Parse("1.50")));
         Assert.IsFalse(PythonText.IsNumber("1"));
         Assert.IsFalse(PythonText.IsNumber(null));
     }

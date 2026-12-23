@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Snip.Csvkit.Agate.Types.Values;
 
 namespace Snip.Csvkit.Agate.Csv;
 
@@ -10,6 +11,7 @@ internal static class PythonText
     [
         typeof(bool), typeof(byte), typeof(sbyte), typeof(short), typeof(ushort), typeof(int), typeof(uint),
         typeof(long), typeof(ulong), typeof(float), typeof(double), typeof(decimal), typeof(System.Numerics.BigInteger),
+        typeof(PythonDecimal),
     ];
 
     private static readonly Dictionary<char, string> NamedEscapes = new()
@@ -20,7 +22,7 @@ internal static class PythonText
         ['\r'] = @"\r",
     };
 
-    /// <summary>Gets a value indicating whether <paramref name="value"/> is a Python number (<c>PyNumber_Check</c>): a bool, integer or float.</summary>
+    /// <summary>Gets a value indicating whether <paramref name="value"/> is a Python number (<c>PyNumber_Check</c>): a bool, integer, float or <c>Decimal</c>.</summary>
     /// <param name="value">The field.</param>
     /// <returns>True for a number.</returns>
     public static bool IsNumber(object? value) => value is not null && NumberTypes.Contains(value.GetType());
