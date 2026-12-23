@@ -36,3 +36,4 @@ Measured in mintty with `MSYS=disable_pcon` on `a=x<ESC>]0;owned<BEL>y`: mlr wri
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: fb419388 a2242bb8 807c522e 45a3a303.
