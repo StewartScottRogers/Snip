@@ -61,6 +61,16 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `FzfSectionShapes` resolves borders as `postProcessOptions` and `NewTerminal` do; header lines' `None` stands for
   fzf's phantom border. Every rectangle in the tests was measured on fzf 0.76.0's screen first.
 
+## List
+
+- `List/` (BL-365): `FzfListPainter.Paint` draws an `FzfListView` (the visible `FzfListItem`s, the cursor) into an
+  `FzfListArea`: pointer or gutter, marker, match, `--nth` and `--ansi` styles, tabs, horizontal scroll, blank lines below.
+- `FzfListSettings.From(options, readEnvironmentVariable)` reads the options; `FzfListItem.FromAnsi` parses `--ansi` text.
+- Extension point `IFzfListRowPainter` (`Paints`, `Paint` returning the lines used): the first given painter that takes a
+  row draws it, else the single-line row. The finder draws through `FzfAdvancedListPainter`, whose painter takes every row.
+- Not drawn: `--ansi` full-background fills and `fg:strip` (BL-440). `--bold`'s forced bold is lost where `regular` merges
+  over it.
+
 ## Sections
 
 - `Sections/` (BL-367) draws everything around the list, each painter a small `From(options)` settings record, `FzfListSettings`
