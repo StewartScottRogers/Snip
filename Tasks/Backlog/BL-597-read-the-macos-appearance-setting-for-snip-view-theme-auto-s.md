@@ -1,5 +1,5 @@
 ---
-id: BL-585
+id: BL-597
 title: Read the macOS appearance setting for snip view --theme=auto:system
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-585 — Read the macOS appearance setting for snip view --theme=auto:system
+# BL-597 — Read the macOS appearance setting for snip view --theme=auto:system
 
 ## Goal
 
