@@ -38,7 +38,7 @@ public sealed class MillerFunctionContext(TimeProvider timeProvider, IMillerTime
 
     /// <summary>
     /// Gets or sets the random numbers the <c>urand</c> family draws. It starts as a
-    /// <see cref="MillerRandomSource"/> on an unseeded <see cref="Random"/>, so each run differs, as Miller's
+    /// <see cref="MillerRandomSource"/> with a seed drawn at random, so each run differs, as Miller's
     /// does; the host replaces it for <c>mlr --seed</c>, and tests replace it with a fixed sequence.
     /// </summary>
     public IMillerRandomSource RandomSource
@@ -57,6 +57,6 @@ public sealed class MillerFunctionContext(TimeProvider timeProvider, IMillerTime
         set => this.standardOutput = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    private IMillerRandomSource randomSource = new MillerRandomSource(new Random());
+    private IMillerRandomSource randomSource = new MillerRandomSource(Random.Shared.NextInt64());
     private TextWriter standardOutput = TextWriter.Null;
 }
