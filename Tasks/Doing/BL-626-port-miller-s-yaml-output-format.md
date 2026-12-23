@@ -34,3 +34,4 @@ Measured: records are items of one list, or documents separated by `---` with `-
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 31902334 51c9c43d 70e95bc8 960668a0.
