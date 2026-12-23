@@ -39,6 +39,7 @@ internal static class MillerFormatSettings
             Gen = new GenReaderOptions { FieldName = reader.GeneratorFieldName, Start = reader.GeneratorStart, Step = reader.GeneratorStep, Stop = reader.GeneratorStop },
             RecutilsArrays = reader.RecutilsArrays,
             JsonList = jsonList,
+            RecordsPerBatch = reader.RecordsPerBatch,
         };
     }
 

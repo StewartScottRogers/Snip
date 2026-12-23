@@ -26,7 +26,8 @@ internal static class MillerComparer
         .AddFile("long.csv", "id,key,value\n1,x,3\n1,y,4\n2,x,5\n2,y,6\n")
         .AddFile("packed.csv", "id,v\n1,a;b;c\n2,d\n3,\n")
         .AddFile("times.csv", "t,u\n0,x\n1500000000,-1\n1500000000.123456,\n")
-        .AddFile("sparse.jsonl", "{\"a\":1}\n{\"b\":2,\"c\":{\"d\":3}}\n{\"a\":4,\"c\":5}\n");
+        .AddFile("sparse.jsonl", "{\"a\":1}\n{\"b\":2,\"c\":{\"d\":3}}\n{\"a\":4,\"c\":5}\n")
+        .AddFile("left.yaml", "- a: 1\n  k: {x: 5}\n- a: 3\n  k: ~\n- a: 9\n");
 
     private static readonly Dictionary<string, string?> NeutralEnvironment = new()
     {
