@@ -1,5 +1,5 @@
 ---
-id: BL-738
+id: BL-739
 title: Answer DROP TRIGGER, and refuse writes to a table whose trigger Snip does not run, in snip csv's sqlite session
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-738 — Answer DROP TRIGGER, and refuse writes to a table whose trigger Snip does not run, in snip csv's sqlite session
+# BL-739 — Answer DROP TRIGGER, and refuse writes to a table whose trigger Snip does not run, in snip csv's sqlite session
 
 ## Goal
 

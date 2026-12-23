@@ -33,5 +33,5 @@ database that ANALYZE has run on. The session holds neither and runs no trigger.
 
 - A write that was rolled back also counts, so a save can be refused that need not be. The file is then as it was.
 - A write to a table with a trigger that leaves the same rows, with no other change, saves nothing and reports nothing, as
-  before; and `DROP TRIGGER IF EXISTS` does nothing, as the session knows of no trigger (BL-738).
+  before; and `DROP TRIGGER IF EXISTS` does nothing, as the session knows of no trigger (BL-739).
 - A trigger SQLite would call malformed only for its body is written back as it was, and SQLite still refuses the file.
