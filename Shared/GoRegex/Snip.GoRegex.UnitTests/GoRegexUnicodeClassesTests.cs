@@ -1,4 +1,4 @@
-namespace Snip.Gdu.Scanner.Filters.GoRegex;
+namespace Snip.GoRegex;
 
 [TestClass]
 public sealed class GoRegexUnicodeClassesTests
@@ -20,19 +20,19 @@ public sealed class GoRegexUnicodeClassesTests
     [DataRow("digit", '7', true)]
     [DataRow("ascii", 'z', true)]
     [DataRow("Zs", ' ', true)]
-    public void Lookup_Category_GivesItsCodePoints(string name, char member, bool expected)
+    public void TryFind_Category_GivesItsCodePoints(string name, char member, bool expected)
     {
-        Assert.AreEqual(GoRegexUnicodeClasses.Kind.Category, GoRegexUnicodeClasses.Lookup(name, out GoRegexRuneSet set));
+        Assert.IsTrue(GoRegexUnicodeClasses.TryFind(name, GoRegexVersion.Go127, out GoRegexRuneSet set));
         Assert.AreEqual(expected, set.Contains(member));
     }
 
     [TestMethod]
-    [DataRow("Greek", "Script")]
-    [DataRow("sign-writing", "Script")]
-    [DataRow("Foo", "Unknown")]
-    [DataRow("", "Unknown")]
-    public void Lookup_OtherName_SaysWhatItIs(string name, string expected)
+    [DataRow("Greek", true)]
+    [DataRow("sign-writing", true)]
+    [DataRow("Foo", false)]
+    [DataRow("", false)]
+    public void TryFind_OtherName_KnowsOnlyScripts(string name, bool expected)
     {
-        Assert.AreEqual(expected, GoRegexUnicodeClasses.Lookup(name, out _).ToString());
+        Assert.AreEqual(expected, GoRegexUnicodeClasses.TryFind(name, GoRegexVersion.Go127, out _));
     }
 }

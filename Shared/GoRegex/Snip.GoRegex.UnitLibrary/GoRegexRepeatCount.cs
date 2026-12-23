@@ -1,4 +1,4 @@
-namespace Snip.Gdu.Scanner.Filters.GoRegex;
+namespace Snip.GoRegex;
 
 /// <summary>Go's <c>parseRepeat</c> and <c>parseInt</c>: a <c>{n}</c>, <c>{n,}</c> or <c>{n,m}</c> count.</summary>
 internal static class GoRegexRepeatCount

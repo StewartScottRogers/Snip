@@ -1,4 +1,4 @@
-namespace Snip.Gdu.Scanner.Filters.GoRegex;
+namespace Snip.GoRegex;
 
 /// <summary>Go's ASCII Perl classes (<c>\d</c>, <c>\s</c>, <c>\w</c>) and POSIX classes (<c>[:alpha:]</c>), from <c>regexp/syntax</c>'s <c>perl_groups.go</c>.</summary>
 internal static class GoRegexNamedClasses

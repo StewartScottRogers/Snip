@@ -327,6 +327,10 @@
     <Project Path="Shared/Globset/Snip.Globset.UnitLibrary/Snip.Globset.UnitLibrary.csproj" />
     <Project Path="Shared/Globset/Snip.Globset.UnitTests/Snip.Globset.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Shared/GoRegex/">
+    <Project Path="Shared/GoRegex/Snip.GoRegex.UnitLibrary/Snip.GoRegex.UnitLibrary.csproj" />
+    <Project Path="Shared/GoRegex/Snip.GoRegex.UnitTests/Snip.GoRegex.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Shared/Ignore/">
     <Project Path="Shared/Ignore/Snip.Ignore.UnitLibrary/Snip.Ignore.UnitLibrary.csproj" />
     <Project Path="Shared/Ignore/Snip.Ignore.UnitTests/Snip.Ignore.UnitTests.csproj" />

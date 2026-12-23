@@ -1,7 +1,7 @@
-namespace Snip.Gdu.Scanner.Filters.GoRegex;
+namespace Snip.GoRegex;
 
 /// <summary>A pattern Go's <c>regexp/syntax</c> refuses; the message is Go's <c>Error()</c> text, <c>error parsing regexp: CODE: `EXPR`</c>.</summary>
-internal sealed class GoRegexSyntaxException : ArgumentException
+public sealed class GoRegexSyntaxException : ArgumentException
 {
     /// <summary>The <c>ErrorCode</c> text of a repetition with no operand, as in <c>*a</c>.</summary>
     public const string MissingRepeatArgument = "missing argument to repetition operator";
@@ -35,6 +35,12 @@ internal sealed class GoRegexSyntaxException : ArgumentException
 
     /// <summary>The <c>ErrorCode</c> text of a <c>(?</c> group RE2 does not support, lookaround among them.</summary>
     public const string InvalidPerlOperator = "invalid or unsupported Perl syntax";
+
+    /// <summary>The <c>ErrorCode</c> text of a pattern whose program would be over Go's size limit.</summary>
+    public const string TooLarge = "expression too large";
+
+    /// <summary>The <c>ErrorCode</c> text of a pattern that nests over 1000 deep.</summary>
+    public const string TooDeep = "expression nests too deeply";
 
     /// <summary>Initializes a new instance of the <see cref="GoRegexSyntaxException"/> class.</summary>
     /// <param name="code">Go's <c>ErrorCode</c> text.</param>

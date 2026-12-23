@@ -32,12 +32,14 @@ public sealed class IgnoredDirectoryPatternFilterTests
         Assert.AreEqual(@"error parsing regexp: missing closing ): `^(?:(a\Q)|(?:/work/a\\Q))$`", failure.Message);
     }
 
+    // Measured with gdu 6.0.0: gdu -npa -I \p{Greek} t is accepted.
     [TestMethod]
-    public void Create_UnicodeScriptClass_SaysItIsNotPortedYet()
+    public void IncludesDirectory_UnicodeScriptClass_LeavesOutItsLetters()
     {
-        ScanFilterException failure = Assert.ThrowsExactly<ScanFilterException>(() => IgnoredDirectoryPatternFilter.Create([@"\p{Greek}"], string.Empty, string.Empty, [], new InMemoryScanFileSystem()));
+        IgnoredDirectoryPatternFilter filter = IgnoredDirectoryPatternFilter.Create([@"/r/\p{Greek}"], string.Empty, string.Empty, [], new InMemoryScanFileSystem())!;
 
-        Assert.AreEqual(@"the Unicode script class `\p{Greek}` is not ported yet (BL-305)", failure.Message);
+        Assert.IsFalse(filter.IncludesDirectory(Directory("/r/α")));
+        Assert.IsTrue(filter.IncludesDirectory(Directory("/r/a")));
     }
 
     [TestMethod]
@@ -100,15 +102,16 @@ public sealed class IgnoredDirectoryPatternFilterTests
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
-    public void Create_UnicodeScriptClassInAFile_NamesTheLine(bool gitignore)
+    public void IncludesDirectory_UnicodeScriptClassInAFile_LeavesOutItsLetters(bool gitignore)
     {
         string file = TemporaryFile(@"[\p{Greek}]");
         try
         {
-            ScanFilterException failure = Assert.ThrowsExactly<ScanFilterException>(() => IgnoredDirectoryPatternFilter.Create(
-                [], gitignore ? string.Empty : file, gitignore ? file : string.Empty, [], new InMemoryScanFileSystem()));
+            IgnoredDirectoryPatternFilter filter = IgnoredDirectoryPatternFilter.Create(
+                [], gitignore ? string.Empty : file, gitignore ? file : string.Empty, [], new InMemoryScanFileSystem())!;
 
-            Assert.AreEqual($"invalid pattern \"[\\\\p{{Greek}}]\" on line 1 of {file}: the Unicode script class `\\p{{Greek}}` is not ported yet (BL-305)", failure.Message);
+            Assert.IsFalse(filter.IncludesDirectory(Directory("α")));
+            Assert.IsTrue(filter.IncludesDirectory(Directory("a")));
         }
         finally
         {

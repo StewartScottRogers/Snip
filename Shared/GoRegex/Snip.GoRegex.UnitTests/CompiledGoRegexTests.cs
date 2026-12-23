@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
 
-namespace Snip.Gdu.Scanner.Filters.GoRegex;
+namespace Snip.GoRegex;
 
 [TestClass]
-public sealed class GoRegexTranslationTests
+public sealed class CompiledGoRegexTests
 {
     // Each message measured with gdu 6.0.0 (Go 1.27.4): gdu -npa -I <pattern> t prints "Error: " and this, and exits 1.
     [TestMethod]
@@ -90,9 +90,9 @@ public sealed class GoRegexTranslationTests
     [DataRow(@"\p", @"invalid character class range: `\p`")]
     [DataRow(@"\p{L", @"invalid character class range: `\p{L`")]
     [DataRow("[[:foo:]]", "invalid character class range: `[:foo:]`")]
-    public void ToDotNet_PatternGoRefuses_GivesGosMessage(string pattern, string expected)
+    public void Constructor_PatternGoRefuses_GivesGosMessage(string pattern, string expected)
     {
-        GoRegexSyntaxException failure = Assert.ThrowsExactly<GoRegexSyntaxException>(() => GoRegexTranslation.ToDotNet(pattern));
+        GoRegexSyntaxException failure = Assert.ThrowsExactly<GoRegexSyntaxException>(() => new CompiledGoRegex(pattern, GoRegexVersion.Go127));
 
         Assert.AreEqual("error parsing regexp: " + expected, failure.Message);
     }
@@ -152,11 +152,9 @@ public sealed class GoRegexTranslationTests
     [DataRow(@"\p{LC}")]
     [DataRow(@"\p{Cased_Letter}")]
     [DataRow("[[:x]")]
-    public void ToDotNet_PatternGoAccepts_CompilesInDotNet(string pattern)
+    public void Constructor_PatternGoAccepts_Compiles(string pattern)
     {
-        string translated = GoRegexTranslation.ToDotNet(pattern);
-
-        Assert.IsNotNull(new Regex(translated, RegexOptions.CultureInvariant));
+        Assert.AreEqual(pattern, new CompiledGoRegex(pattern, GoRegexVersion.Go127).ToString());
     }
 
     [TestMethod]
@@ -214,9 +212,23 @@ public sealed class GoRegexTranslationTests
     [DataRow("^a{,3}$", "a{,3}", true)]
     [DataRow("^(?P<x>a)(?<y>b)$", "ab", true)]
     [DataRow(@"^\.$", "x", false)]
-    public void ToDotNet_Pattern_MatchesAsGoDoes(string pattern, string input, bool expected)
+    [DataRow(@"^\p{Greek}$", "\u03B1", true)]
+    [DataRow(@"^\p{Greek}$", "a", false)]
+    [DataRow(@"^\P{Greek}$", "a", true)]
+    [DataRow(@"^\P{Greek}$", "\u03B1", false)]
+    [DataRow(@"^\p{Old_Italic}$", "\U00010300", true)]
+    [DataRow(@"^\p{Old_Italic}$", "a", false)]
+    [DataRow(@"^\p{^Latin}$", "\u03B1", true)]
+    [DataRow(@"^\p{^Latin}$", "a", false)]
+    [DataRow(@"^[\p{Han}a]+$", "\u4E2Da", true)]
+    [DataRow(@"^[\p{Han}a]$", "\u03B1", false)]
+    [DataRow(@"^a\b", "a\U0001F600", true)]
+    [DataRow(@"^a\b", "a_", false)]
+    [DataRow("^a{1}$", "a", true)]
+    [DataRow("^(?:a{0,2}){0,2}$", "aaaa", true)]
+    public void IsMatch_Pattern_MatchesAsGoDoes(string pattern, string input, bool expected)
     {
-        Regex regex = new(GoRegexTranslation.ToDotNet(pattern), RegexOptions.CultureInvariant);
+        CompiledGoRegex regex = new(pattern, GoRegexVersion.Go127);
 
         Assert.AreEqual(expected, regex.IsMatch(input));
     }
@@ -226,20 +238,135 @@ public sealed class GoRegexTranslationTests
     [DataRow("(?U)a+?", "aaa")]
     [DataRow("a+?", "a")]
     [DataRow("a{1,3}?", "a")]
-    public void ToDotNet_Greediness_FollowsUAndQuestionMark(string pattern, string expected)
+    public void Match_Greediness_FollowsUAndQuestionMark(string pattern, string expected)
     {
-        Regex regex = new(GoRegexTranslation.ToDotNet(pattern), RegexOptions.CultureInvariant);
+        CompiledGoRegex regex = new(pattern, GoRegexVersion.Go127);
 
         Assert.AreEqual(expected, regex.Match("aaa").Value);
     }
 
+    // Each measured with mlr 6.24.0 (Go 1.26.10): mlr -n put 'end{print strmatchx(text, pattern)}'. "-" is a group that took no part.
     [TestMethod]
-    [DataRow(@"\p{Greek}")]
-    [DataRow(@"[\p{old_italic}]")]
-    public void ToDotNet_UnicodeScript_IsNotPortedYet(string pattern)
+    [DataRow("(a*)+", "aa", "0+2 0+2")]
+    [DataRow("(a*)+", "b", "0+0 0+0")]
+    [DataRow("(a*)*", "b", "0+0 0+0")]
+    [DataRow("(|a)*", "aa", "0+0 0+0")]
+    [DataRow("(|a)+", "aa", "0+0 0+0")]
+    [DataRow("(a|b*)*", "aab", "0+3 2+1")]
+    [DataRow("(?:(a)|b)*", "abab", "0+4 2+1")]
+    [DataRow("(a)|(b)", "abc", "0+1 0+1 -")]
+    [DataRow(@"\w\b", "aé1", "0+1")]
+    [DataRow(@"(?P<n>x)(?P<n>x)|(\d)", "xx1", "0+2 0+1 1+1 -")]
+    [DataRow("(?U)(a+)(a*)", "aaa", "0+1 0+1 1+0")]
+    [DataRow("(a){2,3}", "aaaa", "0+3 2+1")]
+    [DataRow("(a){2,}?", "aaaa", "0+2 1+1")]
+    [DataRow("(?:a|ab)(c|bcd)", "abcd", "0+4 1+3")]
+    public void Match_Groups_AreGos(string pattern, string text, string expected)
     {
-        NotSupportedException failure = Assert.ThrowsExactly<NotSupportedException>(() => GoRegexTranslation.ToDotNet(pattern));
+        Match match = new CompiledGoRegex(pattern, GoRegexVersion.Go126).Match(text);
 
-        Assert.Contains("BL-305", failure.Message);
+        Assert.AreEqual(expected, string.Join(' ', match.Groups.Values.Select(group => group.Success ? $"{group.Index}+{group.Length}" : "-")));
+    }
+
+    [TestMethod]
+    [DataRow("a*", "baac", "0+0 1+2 3+0 4+0")]
+    [DataRow("", "a\U0001F600b", "0+0 1+0 3+0 4+0")]
+    [DataRow("ab", "xabyabz", "1+2 4+2")]
+    [DataRow("^a", "aaa", "0+1")]
+    [DataRow("(?m)^a", "a\na", "0+1 2+1")]
+    [DataRow("(b)c", "abbc", "2+2")]
+    public void Matches_Text_GivesEachMatchFromLeftToRight(string pattern, string text, string expected)
+    {
+        MatchCollection matches = new CompiledGoRegex(pattern, GoRegexVersion.Go126).Matches(text);
+
+        Assert.AreEqual(expected, string.Join(' ', matches.Select(match => $"{match.Index}+{match.Length}")));
+    }
+
+    [TestMethod]
+    public void Match_LoneSurrogate_ReadsAsTheReplacementCharacter()
+    {
+        Match match = new CompiledGoRegex("\uFFFD", GoRegexVersion.Go126).Match("a\uD800b");
+
+        Assert.AreEqual((1, 1), (match.Index, match.Length));
+    }
+
+    [TestMethod]
+    [DataRow("(?P<n>x)|(?P<n>y)", "y", "n", "y")]
+    [DataRow("(?P<n>x)(?<m>y)?", "x", "m", "")]
+    [DataRow("(x)", "x", "n", "")]
+    public void NamedGroupValue_Name_GivesTheFirstGroupThatTookPart(string pattern, string text, string name, string expected)
+    {
+        CompiledGoRegex regex = new(pattern, GoRegexVersion.Go126);
+
+        Assert.AreEqual(expected, regex.NamedGroupValue(regex.Match(text), name));
+    }
+
+    [TestMethod]
+    [DataRow("(a*)*b")]
+    [DataRow("(?:a|a)*b")]
+    [DataRow("(?:a?){500}a{500}b")]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    public void IsMatch_PatternThatBacktracksForEver_IsAnswered(string pattern)
+    {
+        Assert.IsFalse(new CompiledGoRegex(pattern, GoRegexVersion.Go126).IsMatch(new string('a', 2000)));
+    }
+
+    [TestMethod]
+    [DataRow("(", 999, "a", ")")]
+    [DataRow("(?:", 100_000, "a", ")")]
+    [DataRow("()", 100_000, "a", "")]
+    [DataRow("(?:a|", 900, "b", ")")]
+    [DataRow("(?:a", 500, "a", ")*")]
+    public void IsMatch_DeepPatternOnASmallStack_IsAnswered(string open, int depth, string middle, string close)
+    {
+        string pattern = string.Concat(Enumerable.Repeat(open, depth)) + middle + string.Concat(Enumerable.Repeat(close, depth));
+        bool matched = false;
+        Thread thread = new(() => matched = new CompiledGoRegex(pattern, GoRegexVersion.Go126).IsMatch(new string('a', 1000)), 256 * 1024);
+
+        thread.Start();
+        thread.Join();
+
+        Assert.IsTrue(matched);
+    }
+
+    // Each measured with mlr 6.24.0: mlr --ifs-regex <pattern> cat ends with the message and the whole pattern.
+    [TestMethod]
+    [DataRow("(", 1000, "a", ")", "expression nests too deeply")]
+    [DataRow("(?:a", 501, "a", ")*", "expression nests too deeply")]
+    [DataRow("((a{100}){10}){1000}|", 1, "a", "", "invalid repeat count")]
+    public void Constructor_PatternOverAGoLimit_GivesGosMessage(string open, int depth, string middle, string close, string expected)
+    {
+        string pattern = string.Concat(Enumerable.Repeat(open, depth)) + middle + string.Concat(Enumerable.Repeat(close, depth));
+
+        GoRegexSyntaxException failure = Assert.ThrowsExactly<GoRegexSyntaxException>(() => new CompiledGoRegex(pattern, GoRegexVersion.Go126));
+
+        Assert.StartsWith("error parsing regexp: " + expected, failure.Message);
+    }
+
+    [TestMethod]
+    public void Constructor_ProgramOverGosSizeLimit_GivesGosMessage()
+    {
+        string pattern = $"(?:{new string('x', 4000)}){{1000}}";
+
+        GoRegexSyntaxException failure = Assert.ThrowsExactly<GoRegexSyntaxException>(() => new CompiledGoRegex(pattern, GoRegexVersion.Go126));
+
+        Assert.AreEqual($"error parsing regexp: expression too large: `{pattern}`", failure.Message);
+    }
+
+    [TestMethod]
+    [DataRow(@"^\p{Greek}$", "α", true)]
+    [DataRow(@"^\p{Greek}$", "a", false)]
+    [DataRow(@"^\P{Greek}$", "α", false)]
+    [DataRow(@"^\P{Greek}$", "a", true)]
+    [DataRow(@"^\p{Old_Italic}$", "\U00010300", true)]
+    [DataRow(@"^\p{Old_Italic}$", "a", false)]
+    [DataRow(@"^\p{^Latin}$", "α", true)]
+    [DataRow(@"^\p{^Latin}$", "a", false)]
+    [DataRow(@"^[\p{Han}a]$", "\u4E2D", true)]
+    [DataRow(@"^[\p{Han}a]$", "a", true)]
+    [DataRow(@"^[\p{Han}a]$", "b", false)]
+    public void IsMatch_UnicodeScript_MatchesItsCodePoints(string pattern, string text, bool expected)
+    {
+        Assert.AreEqual(expected, new CompiledGoRegex(pattern, GoRegexVersion.Go127).IsMatch(text));
     }
 }

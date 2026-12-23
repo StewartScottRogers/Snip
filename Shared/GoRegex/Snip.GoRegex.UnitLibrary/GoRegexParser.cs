@@ -1,31 +1,35 @@
-namespace Snip.Gdu.Scanner.Filters.GoRegex;
+namespace Snip.GoRegex;
 
 /// <summary>
-/// Reads a pattern with Go's <c>regexp/syntax</c> parser rules (<c>regexp.Compile</c>'s Perl flags, Go 1.27) and writes a
-/// .NET pattern that matches the same text, so RE2's syntax is accepted and refused as gdu's is, with Go's error texts.
-/// Captures become plain groups, <c>^</c> and <c>$</c> anchor the whole text unless <c>(?m)</c>, <c>\d</c>, <c>\s</c>,
-/// <c>\w</c> and <c>\b</c> are ASCII, and <c>.</c> and every class match one whole code point.
+/// Reads a pattern with Go's <c>regexp/syntax</c> parser rules and <c>regexp.Compile</c>'s flags, left to right, so what is
+/// refused, the message and the part of the pattern it quotes are Go's.
 /// </summary>
-internal sealed class GoRegexTranslation
+internal sealed class GoRegexParser
 {
-    private const string WordClass = "[0-9A-Za-z_]";
-
-    // Go's zero-width escapes; \b and \B use Go's ASCII word characters.
-    private static readonly Dictionary<char, string> Assertions = new()
+    private static readonly Dictionary<char, GoRegexAssertion> Assertions = new()
     {
-        ['A'] = @"\A",
-        ['z'] = @"\z",
-        ['b'] = $"(?:(?<={WordClass})(?!{WordClass})|(?<!{WordClass})(?={WordClass}))",
-        ['B'] = $"(?:(?<={WordClass})(?={WordClass})|(?<!{WordClass})(?!{WordClass}))",
+        ['A'] = GoRegexAssertion.TextStart,
+        ['z'] = GoRegexAssertion.TextEnd,
+        ['b'] = GoRegexAssertion.WordBoundary,
+        ['B'] = GoRegexAssertion.NoWordBoundary,
     };
 
     private readonly string _pattern;
+    private readonly GoRegexVersion _version;
+    private readonly List<string> _groupNames = [string.Empty];
     private readonly Stack<OpenGroup> _groups = new();
     private int _position;
     private Modes _modes;
     private int _lastRepeatStart = -1;
 
-    private GoRegexTranslation(string pattern) => _pattern = pattern;
+    /// <summary>Initializes a new instance of the <see cref="GoRegexParser"/> class.</summary>
+    /// <param name="pattern">The pattern.</param>
+    /// <param name="version">The Go release whose rules apply.</param>
+    public GoRegexParser(string pattern, GoRegexVersion version)
+    {
+        _pattern = pattern;
+        _version = version;
+    }
 
     private enum FlagStep
     {
@@ -44,16 +48,15 @@ internal sealed class GoRegexTranslation
         NonGreedy = 8,
     }
 
-    /// <summary>Translates a Go pattern into .NET.</summary>
-    /// <param name="pattern">The pattern, in Go's syntax.</param>
-    /// <returns>The .NET pattern.</returns>
-    /// <exception cref="GoRegexSyntaxException">Go refuses the pattern; the message is Go's.</exception>
-    /// <exception cref="NotSupportedException">The pattern names a Unicode script class, which Snip cannot match yet.</exception>
-    public static string ToDotNet(string pattern) => new GoRegexTranslation(pattern).Parse().DotNet;
+    /// <summary>Gets each group's name, the whole match first; empty for one without a name.</summary>
+    public IReadOnlyList<string> GroupNames => _groupNames;
 
-    private GoRegexNode Parse()
+    /// <summary>Parses the pattern; call it once.</summary>
+    /// <returns>The parsed pattern.</returns>
+    /// <exception cref="GoRegexSyntaxException">Go refuses the pattern; the message is Go's.</exception>
+    public GoRegexNode Parse()
     {
-        _groups.Push(new OpenGroup(_modes));
+        _groups.Push(new OpenGroup(_modes, null));
         while (_position < _pattern.Length)
         {
             int start = _position;
@@ -66,7 +69,7 @@ internal sealed class GoRegexTranslation
             throw new GoRegexSyntaxException(GoRegexSyntaxException.MissingParenthesis, _pattern);
         }
 
-        return _groups.Pop().Close();
+        return Checked(_groups.Pop().Close());
     }
 
     private bool ParseToken()
@@ -92,7 +95,7 @@ internal sealed class GoRegexTranslation
                 ParseCloseParenthesis();
                 break;
             case '|':
-                _groups.Peek().StartAlternative();
+                _ = Checked(_groups.Peek().StartAlternative());
                 _position++;
                 break;
             default:
@@ -106,13 +109,13 @@ internal sealed class GoRegexTranslation
         switch (character)
         {
             case '[':
-                Push(GoRegexClassParser.ParseBracket(_pattern, ref _position, Has(Modes.FoldCase)));
+                Push(GoRegexClassParser.ParseBracket(_pattern, ref _position, Has(Modes.FoldCase), _version));
                 break;
             case '\\':
                 ParseEscape();
                 break;
             case '^' or '$':
-                PushLeaf(Anchor(character), 1);
+                PushAssertion(Anchor(character), 1);
                 break;
             case '.':
                 _position++;
@@ -124,12 +127,12 @@ internal sealed class GoRegexTranslation
         }
     }
 
-    private string Anchor(char character) => (character, Has(Modes.MultiLine)) switch
+    private GoRegexAssertion Anchor(char character) => (character, Has(Modes.MultiLine)) switch
     {
-        ('^', true) => "(?m:^)",
-        ('^', false) => @"\A",
-        (_, true) => "(?m:$)",
-        _ => @"\z",
+        ('^', true) => GoRegexAssertion.LineStart,
+        ('^', false) => GoRegexAssertion.TextStart,
+        (_, true) => GoRegexAssertion.LineEnd,
+        _ => GoRegexAssertion.TextEnd,
     };
 
     private GoRegexRuneSet AnyCharacter() =>
@@ -140,7 +143,7 @@ internal sealed class GoRegexTranslation
         int before = _position;
         if (operation != '{')
         {
-            ApplyRepeat(before, before + 1, operation == '+' ? 1 : 0, operation == '?' ? 1 : -1, counted: false);
+            ApplyRepeat(before, before + 1, operation == '+' ? 1 : 0, operation == '?' ? 1 : -1);
             return true;
         }
 
@@ -155,22 +158,21 @@ internal sealed class GoRegexTranslation
             throw new GoRegexSyntaxException(GoRegexSyntaxException.InvalidRepeatSize, _pattern[before..after]);
         }
 
-        ApplyRepeat(before, after, least, most, counted: true);
+        ApplyRepeat(before, after, least, most);
         return true;
     }
 
     private static bool IsValidCount(int least, int most) =>
         least is >= 0 and <= 1000 && most <= 1000 && (most < 0 || least <= most);
 
-    private void ApplyRepeat(int before, int after, int minimum, int maximum, bool counted)
+    private void ApplyRepeat(int before, int after, int minimum, int maximum)
     {
         bool questionMark = after < _pattern.Length && _pattern[after] == '?';
         after += questionMark ? 1 : 0;
         List<GoRegexNode> sequence = RepeatableSequence(before, after);
-        string quantifier = Quantifier(minimum, maximum, counted) + (questionMark != Has(Modes.NonGreedy) ? "?" : string.Empty);
-        GoRegexNode repeat = GoRegexNode.Repeat(sequence[^1], quantifier, minimum, maximum, counted);
-        sequence[^1] = repeat;
-        if (!IsWithinNestingLimit(repeat, minimum, maximum, counted))
+        GoRegexNode repeat = GoRegexNode.Repeat(sequence[^1], minimum, maximum, greedy: questionMark == Has(Modes.NonGreedy));
+        sequence[^1] = Checked(repeat);
+        if (!repeat.IsWithinCopyLimit)
         {
             throw new GoRegexSyntaxException(GoRegexSyntaxException.InvalidRepeatSize, _pattern[before..after]);
         }
@@ -191,20 +193,6 @@ internal sealed class GoRegexTranslation
             : throw new GoRegexSyntaxException(GoRegexSyntaxException.MissingRepeatArgument, _pattern[before..after]);
     }
 
-    // Go checks repeatIsValid only for a {n,m} count with n or m at least 2.
-    private static bool IsWithinNestingLimit(GoRegexNode repeat, int minimum, int maximum, bool counted) =>
-        !counted || Math.Max(minimum, maximum) < 2 || repeat.RepeatIsValid(1000);
-
-    private static string Quantifier(int minimum, int maximum, bool counted)
-    {
-        if (!counted)
-        {
-            return minimum == 1 ? "+" : maximum < 0 ? "*" : "?";
-        }
-
-        return maximum < 0 ? $"{{{minimum},}}" : minimum == maximum ? $"{{{minimum}}}" : $"{{{minimum},{maximum}}}";
-    }
-
     private void ParseOpenParenthesis()
     {
         if (_position + 1 < _pattern.Length && _pattern[_position + 1] == '?')
@@ -213,7 +201,7 @@ internal sealed class GoRegexTranslation
             return;
         }
 
-        _groups.Push(new OpenGroup(_modes));
+        OpenCapture(string.Empty);
         _position++;
     }
 
@@ -226,50 +214,50 @@ internal sealed class GoRegexTranslation
 
         OpenGroup closed = _groups.Pop();
         _modes = closed.Modes;
-        _groups.Peek().Sequence.Add(closed.Close());
+        _groups.Peek().Sequence.Add(Checked(closed.Close()));
         _position++;
     }
 
     private void ParseGroupFlags()
     {
-        string rest = _pattern[_position..];
-        if (StartsNamedCapture(rest))
+        if (StartsNamedCapture())
         {
-            ParseNamedCapture(rest);
+            ParseNamedCapture();
             return;
         }
 
         FlagScan scan = new();
-        int index = 2;
+        int index = _position + 2;
         FlagStep step = FlagStep.ReadOn;
         int character = 0;
-        while (step == FlagStep.ReadOn && index < rest.Length)
+        while (step == FlagStep.ReadOn && index < _pattern.Length)
         {
-            (character, int length) = GoRegexEscape.NextRune(rest, index);
+            (character, int length) = GoRegexEscape.NextRune(_pattern, index);
             index += length;
             step = scan.Read(character);
         }
 
         if (step != FlagStep.Finished)
         {
-            throw new GoRegexSyntaxException(GoRegexSyntaxException.InvalidPerlOperator, rest[..index]);
+            throw new GoRegexSyntaxException(GoRegexSyntaxException.InvalidPerlOperator, _pattern[_position..index]);
         }
 
         OpenFlagGroup(character == ':', scan.Apply(_modes), index);
     }
 
-    private static bool StartsNamedCapture(string rest) =>
-        rest.StartsWith("(?P<", StringComparison.Ordinal) ? rest.Length > 4 : rest.StartsWith("(?<", StringComparison.Ordinal) && rest.Length > 3;
+    private bool StartsNamedCapture() => (IsAt("(?P<") && _pattern.Length - _position > 4) || (IsAt("(?<") && _pattern.Length - _position > 3);
 
-    private void OpenFlagGroup(bool opensGroup, Modes modes, int length)
+    private bool IsAt(string text) => string.CompareOrdinal(_pattern, _position, text, 0, text.Length) == 0;
+
+    private void OpenFlagGroup(bool opensGroup, Modes modes, int after)
     {
         if (opensGroup)
         {
-            _groups.Push(new OpenGroup(_modes));
+            _groups.Push(new OpenGroup(_modes, null));
         }
 
         _modes = modes;
-        _position += length;
+        _position = after;
     }
 
     private static Modes FlagOf(int character) => character switch
@@ -281,23 +269,29 @@ internal sealed class GoRegexTranslation
         _ => Modes.None,
     };
 
-    private void ParseNamedCapture(string rest)
+    private void ParseNamedCapture()
     {
-        int end = rest.IndexOf('>', StringComparison.Ordinal);
+        int end = _pattern.IndexOf('>', _position);
         if (end < 0)
         {
-            throw new GoRegexSyntaxException(GoRegexSyntaxException.InvalidNamedCapture, rest);
+            throw new GoRegexSyntaxException(GoRegexSyntaxException.InvalidNamedCapture, _pattern[_position..]);
         }
 
-        int nameStart = rest[2] == 'P' ? 4 : 3;
-        string name = rest[nameStart..end];
+        int nameStart = _position + (_pattern[_position + 2] == 'P' ? 4 : 3);
+        string name = _pattern[nameStart..end];
         if (name.Length == 0 || !name.All(character => character == '_' || char.IsAsciiLetterOrDigit(character)))
         {
-            throw new GoRegexSyntaxException(GoRegexSyntaxException.InvalidNamedCapture, rest[..(end + 1)]);
+            throw new GoRegexSyntaxException(GoRegexSyntaxException.InvalidNamedCapture, _pattern[_position..(end + 1)]);
         }
 
-        _groups.Push(new OpenGroup(_modes));
-        _position += end + 1;
+        OpenCapture(name);
+        _position = end + 1;
+    }
+
+    private void OpenCapture(string name)
+    {
+        _groups.Push(new OpenGroup(_modes, _groupNames.Count));
+        _groupNames.Add(name);
     }
 
     private void ParseEscape()
@@ -308,7 +302,7 @@ internal sealed class GoRegexTranslation
         }
 
         bool fold = Has(Modes.FoldCase);
-        if (GoRegexClassParser.TryUnicodeClass(_pattern, ref _position, fold, out GoRegexRuneSet set)
+        if (GoRegexClassParser.TryUnicodeClass(_pattern, ref _position, fold, _version, out GoRegexRuneSet set)
             || GoRegexClassParser.TryPerlClass(_pattern, ref _position, fold, out set))
         {
             Push(set);
@@ -322,9 +316,9 @@ internal sealed class GoRegexTranslation
     private bool TryParseAssertionEscape()
     {
         char letter = _position + 1 < _pattern.Length ? _pattern[_position + 1] : '\0';
-        if (Assertions.TryGetValue(letter, out string? dotNet))
+        if (Assertions.TryGetValue(letter, out GoRegexAssertion assertion))
         {
-            PushLeaf(dotNet, 2);
+            PushAssertion(assertion, 2);
             return true;
         }
 
@@ -360,39 +354,54 @@ internal sealed class GoRegexTranslation
 
     private void AddLiteral(int rune)
     {
-        GoRegexRuneSet single = GoRegexRuneSet.Single(rune);
-        Push(Has(Modes.FoldCase) ? single.Fold() : single);
+        Push(Has(Modes.FoldCase) ? GoRegexRuneSet.FoldedSingle(rune) : GoRegexRuneSet.Single(rune));
     }
 
-    private void Push(GoRegexRuneSet set) => _groups.Peek().Sequence.Add(GoRegexNode.Leaf(set.ToDotNet()));
+    private void Push(GoRegexRuneSet set) => _groups.Peek().Sequence.Add(GoRegexNode.Class(set));
 
-    private void PushLeaf(string dotNet, int length)
+    private void PushAssertion(GoRegexAssertion assertion, int length)
     {
-        _groups.Peek().Sequence.Add(GoRegexNode.Leaf(dotNet));
+        _groups.Peek().Sequence.Add(GoRegexNode.Assert(assertion));
         _position += length;
+    }
+
+    // Go checks both limits on each piece as it is made, and quotes the whole pattern.
+    private GoRegexNode Checked(GoRegexNode piece)
+    {
+        if (!piece.IsWithinSizeLimit)
+        {
+            throw new GoRegexSyntaxException(GoRegexSyntaxException.TooLarge, _pattern);
+        }
+
+        return piece.IsWithinHeightLimit ? piece : throw new GoRegexSyntaxException(GoRegexSyntaxException.TooDeep, _pattern);
     }
 
     private bool Has(Modes mode) => (_modes & mode) != 0;
 
-    /// <summary>A group still open: the modes in force where it opened, and its alternatives so far.</summary>
-    private sealed class OpenGroup(Modes modes)
+    /// <summary>A group still open: the modes in force where it opened, its number when it captures, and its alternatives so far.</summary>
+    private sealed class OpenGroup(Modes modes, int? number)
     {
-        private readonly List<IReadOnlyList<GoRegexNode>> _alternatives = [];
+        private readonly List<GoRegexNode> _alternatives = [];
 
         public Modes Modes { get; } = modes;
 
         public List<GoRegexNode> Sequence { get; private set; } = [];
 
-        public void StartAlternative()
+        /// <summary>Ends the alternative being read and starts the next.</summary>
+        /// <returns>The one ended.</returns>
+        public GoRegexNode StartAlternative()
         {
-            _alternatives.Add(Sequence);
+            GoRegexNode ended = GoRegexNode.Concatenate(Sequence);
+            _alternatives.Add(ended);
             Sequence = [];
+            return ended;
         }
 
         public GoRegexNode Close()
         {
             StartAlternative();
-            return GoRegexNode.Group(_alternatives);
+            GoRegexNode choice = GoRegexNode.Alternate(_alternatives);
+            return number is int capture ? GoRegexNode.Capture(choice, capture) : choice;
         }
     }
 

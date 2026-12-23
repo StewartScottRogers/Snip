@@ -1,4 +1,4 @@
-namespace Snip.Gdu.Scanner.Filters.GoRegex;
+namespace Snip.GoRegex;
 
 [TestClass]
 public sealed class GoRegexClassParserTests
@@ -8,7 +8,7 @@ public sealed class GoRegexClassParserTests
     {
         int position = 1;
 
-        GoRegexRuneSet set = GoRegexClassParser.ParseBracket("x[^a-c]y", ref position, fold: false);
+        GoRegexRuneSet set = GoRegexClassParser.ParseBracket("x[^a-c]y", ref position, fold: false, GoRegexVersion.Go127);
 
         Assert.AreEqual(7, position);
         Assert.IsFalse(set.Contains('b'));
@@ -20,7 +20,7 @@ public sealed class GoRegexClassParserTests
     {
         int position = 0;
 
-        GoRegexRuneSet set = GoRegexClassParser.ParseBracket("[a-c]", ref position, fold: true);
+        GoRegexRuneSet set = GoRegexClassParser.ParseBracket("[a-c]", ref position, fold: true, GoRegexVersion.Go127);
 
         Assert.IsTrue(set.Contains('B'));
     }
@@ -30,9 +30,9 @@ public sealed class GoRegexClassParserTests
     {
         int position = 0;
 
-        Assert.IsFalse(GoRegexClassParser.TryUnicodeClass(@"\d", ref position, fold: false, out _));
-        Assert.IsFalse(GoRegexClassParser.TryUnicodeClass("p", ref position, fold: false, out _));
-        Assert.IsFalse(GoRegexClassParser.TryUnicodeClass("ab", ref position, fold: false, out _));
+        Assert.IsFalse(GoRegexClassParser.TryUnicodeClass(@"\d", ref position, fold: false, GoRegexVersion.Go127, out _));
+        Assert.IsFalse(GoRegexClassParser.TryUnicodeClass("p", ref position, fold: false, GoRegexVersion.Go127, out _));
+        Assert.IsFalse(GoRegexClassParser.TryUnicodeClass("ab", ref position, fold: false, GoRegexVersion.Go127, out _));
     }
 
     [TestMethod]

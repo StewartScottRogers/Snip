@@ -1,4 +1,4 @@
-namespace Snip.Gdu.Scanner.Filters.GoRegex;
+namespace Snip.GoRegex;
 
 /// <summary>Go's <c>parseClass</c>, <c>parseUnicodeClass</c>, <c>parsePerlClassEscape</c> and <c>parseNamedClass</c>: the classes that match one code point.</summary>
 internal static class GoRegexClassParser
@@ -7,13 +7,13 @@ internal static class GoRegexClassParser
     /// <param name="text">The whole pattern.</param>
     /// <param name="position">The backslash's index; on success, the index after the class.</param>
     /// <param name="fold">Whether <c>(?i)</c> is in effect.</param>
+    /// <param name="version">The Go release, which decides the script names.</param>
     /// <param name="set">The class.</param>
     /// <returns><see langword="true"/> when a <c>\p</c> or <c>\P</c> class starts there.</returns>
     /// <exception cref="GoRegexSyntaxException">The class names nothing Go knows.</exception>
-    /// <exception cref="NotSupportedException">The class names a Unicode script, which Snip cannot match yet.</exception>
-    public static bool TryUnicodeClass(string text, ref int position, bool fold, out GoRegexRuneSet set)
+    public static bool TryUnicodeClass(string text, ref int position, bool fold, GoRegexVersion version, out GoRegexRuneSet set)
     {
-        set = GoRegexRuneSet.Of([]);
+        set = GoRegexRuneSet.Empty;
         if (!StartsUnicodeClass(text, position))
         {
             return false;
@@ -21,7 +21,7 @@ internal static class GoRegexClassParser
 
         (string sequence, string name) = UnicodeClassName(text, position);
         bool caretNegated = name.StartsWith('^');
-        set = Signed(UnicodeTable(sequence, caretNegated ? name[1..] : name), (text[position + 1] == 'P') ^ caretNegated, fold);
+        set = Signed(UnicodeTable(version, sequence, caretNegated ? name[1..] : name), (text[position + 1] == 'P') ^ caretNegated, fold);
         position += sequence.Length;
         return true;
     }
@@ -29,12 +29,8 @@ internal static class GoRegexClassParser
     private static bool StartsUnicodeClass(string text, int position) =>
         text.Length - position >= 2 && text[position] == '\\' && (text[position + 1] == 'p' || text[position + 1] == 'P');
 
-    private static GoRegexRuneSet UnicodeTable(string sequence, string name) => GoRegexUnicodeClasses.Lookup(name, out GoRegexRuneSet table) switch
-    {
-        GoRegexUnicodeClasses.Kind.Category => table,
-        GoRegexUnicodeClasses.Kind.Script => throw new NotSupportedException($"the Unicode script class `{sequence}` is not ported yet (BL-305)"),
-        _ => throw new GoRegexSyntaxException(GoRegexSyntaxException.InvalidCharacterRange, sequence),
-    };
+    private static GoRegexRuneSet UnicodeTable(GoRegexVersion version, string sequence, string name) =>
+        GoRegexUnicodeClasses.TryFind(name, version, out GoRegexRuneSet table) ? table : throw new GoRegexSyntaxException(GoRegexSyntaxException.InvalidCharacterRange, sequence);
 
     /// <summary>Parses a Perl class escape, <c>\d \D \s \S \w \W</c>, if one starts at the position.</summary>
     /// <param name="text">The whole pattern.</param>
@@ -44,7 +40,7 @@ internal static class GoRegexClassParser
     /// <returns><see langword="true"/> when a Perl class escape starts there.</returns>
     public static bool TryPerlClass(string text, ref int position, bool fold, out GoRegexRuneSet set)
     {
-        set = GoRegexRuneSet.Of([]);
+        set = GoRegexRuneSet.Empty;
         if (text.Length - position < 2 || text[position] != '\\' || !GoRegexNamedClasses.TryPerl(text[position + 1], out GoRegexRuneSet table, out bool negated))
         {
             return false;
@@ -59,31 +55,32 @@ internal static class GoRegexClassParser
     /// <param name="text">The whole pattern.</param>
     /// <param name="position">The <c>[</c>'s index; on return, the index after the <c>]</c>.</param>
     /// <param name="fold">Whether <c>(?i)</c> is in effect.</param>
+    /// <param name="version">The Go release, which decides the script names.</param>
     /// <returns>The class.</returns>
     /// <exception cref="GoRegexSyntaxException">The class is not closed or holds something Go refuses.</exception>
-    /// <exception cref="NotSupportedException">The class holds a Unicode script, which Snip cannot match yet.</exception>
-    public static GoRegexRuneSet ParseBracket(string text, ref int position, bool fold)
+    public static GoRegexRuneSet ParseBracket(string text, ref int position, bool fold, GoRegexVersion version)
     {
         int start = position;
         int index = start + 1;
         bool negated = index < text.Length && text[index] == '^';
         index += negated ? 1 : 0;
-        GoRegexRuneSet set = GoRegexRuneSet.Of([]);
+        List<(int Lo, int Hi)> ranges = [];
         bool first = true;
         while (index >= text.Length || text[index] != ']' || first)
         {
             first = false;
-            set = set.Union(ParseItem(text, ref index, start, fold));
+            ranges.AddRange(ParseItem(text, ref index, start, fold, version).Ranges);
         }
 
         position = index + 1;
+        GoRegexRuneSet set = GoRegexRuneSet.Of(ranges);
         return negated ? set.Negate() : set;
     }
 
-    private static GoRegexRuneSet ParseItem(string text, ref int index, int classStart, bool fold)
+    private static GoRegexRuneSet ParseItem(string text, ref int index, int classStart, bool fold, GoRegexVersion version)
     {
         if (TryPosixClass(text, ref index, fold, out GoRegexRuneSet set)
-            || TryUnicodeClass(text, ref index, fold, out set)
+            || TryUnicodeClass(text, ref index, fold, version, out set)
             || TryPerlClass(text, ref index, fold, out set))
         {
             return set;
@@ -94,7 +91,7 @@ internal static class GoRegexClassParser
 
     private static bool TryPosixClass(string text, ref int index, bool fold, out GoRegexRuneSet set)
     {
-        set = GoRegexRuneSet.Of([]);
+        set = GoRegexRuneSet.Empty;
         int end = text.Length - index > 2 && text[index] == '[' && text[index + 1] == ':'
             ? text.IndexOf(":]", index + 2, StringComparison.Ordinal)
             : -1;
@@ -174,5 +171,4 @@ internal static class GoRegexClassParser
         GoRegexRuneSet folded = fold ? table.Fold() : table;
         return negated ? folded.Negate() : folded;
     }
-
 }

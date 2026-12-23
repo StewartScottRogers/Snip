@@ -28,7 +28,7 @@ For example `Original/Fd/Snip.Fd.Filters.UnitLibrary`, `Shared/Walk/Snip.Walk.Un
 
 - **One upstream never references another.** A project in `Original/<Upstream>/` references only
   `Snip.<Upstream>.*` projects and the shared layers (`Snip.Command.Abstractions`, `Snip.Output`,
-  `Snip.Globset`, `Snip.Ignore`, `Snip.Walk`, `Snip.SideEffects`, `Snip.Decompression`). `Directory.Build.props`' `VerifyUpstreamIsolation`
+  `Snip.Globset`, `Snip.Ignore`, `Snip.Walk`, `Snip.GoRegex`, `Snip.SideEffects`, `Snip.Decompression`). `Directory.Build.props`' `VerifyUpstreamIsolation`
   target fails the build otherwise.
 - **Outside `Original/`, only `Snip.Composition` and tests reference a port.** Hosts reach the
   ports through `Snip.Composition`.

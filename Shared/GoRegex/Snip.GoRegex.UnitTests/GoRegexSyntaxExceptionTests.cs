@@ -1,4 +1,4 @@
-namespace Snip.Gdu.Scanner.Filters.GoRegex;
+namespace Snip.GoRegex;
 
 [TestClass]
 public sealed class GoRegexSyntaxExceptionTests

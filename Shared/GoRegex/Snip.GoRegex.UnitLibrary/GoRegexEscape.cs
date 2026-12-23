@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Snip.Gdu.Scanner.Filters.GoRegex;
+namespace Snip.GoRegex;
 
 /// <summary>Go's <c>parseEscape</c>: a backslash escape that stands for one code point, such as <c>\n</c>, <c>\x41</c>, <c>\x{263a}</c>, <c>\012</c> or <c>\.</c>.</summary>
 internal static class GoRegexEscape

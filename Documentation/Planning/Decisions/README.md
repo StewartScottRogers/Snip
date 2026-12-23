@@ -245,3 +245,4 @@ as one line.
 | [0264](ADR-0264-snip-disk-measures-exclusive-size-after-the-walk-and-opens-no-link-pipe-or-device.md) | snip disk measures exclusive size after the walk, and opens no link, pipe or device | Accepted | 2026-12-23 |
 | [0255](ADR-0255-miller-s-tee-and-split-give-their-files-every-record-and-fail-when-a-file-does-not-take-one.md) | Miller's tee and split give their files every record, and fail when a file does not take one | Accepted | 2026-12-23 |
 | [0270](ADR-0270-the-five-licence-questions-are-settled-by-own-code-own-text-and-one-theme-fewer.md) | The five licence questions of BL-614 are answered: three rewrites, one removal, one notice kept | Accepted | 2026-12-23 |
+| [0263](ADR-0263-go-regular-expressions-run-on-a-shared-go-machine-behind-dotnets-regex.md) | Go regular expressions run on a shared Go machine behind .NET's Regex | Accepted | 2026-12-23 |

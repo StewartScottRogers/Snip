@@ -1,14 +1,17 @@
 using System.Text;
 
-namespace Snip.Gdu.Scanner.Filters.GoRegex;
+namespace Snip.GoRegex;
 
 /// <summary>
 /// The code points that fold together under <c>(?i)</c>, as Go's <c>unicode.SimpleFold</c> orbits do: <c>k</c>, <c>K</c> and
 /// the Kelvin sign; <c>s</c>, <c>S</c> and the long s. Built once from .NET's invariant case mappings, leaving out the dotted
-/// and dotless Turkish i, which have no simple fold.
+/// and dotless Turkish i, which have no simple fold, and adding the sharp s, whose capital .NET maps one way only.
 /// </summary>
 internal static class GoRegexCaseOrbits
 {
+    // No letter with a case is above the Supplementary Multilingual Plane.
+    private const int LastCased = 0x1FFFF;
+
     private static readonly Lazy<Dictionary<int, int[]>> Orbits = new(Build);
 
     /// <summary>Gets, for each code point that folds to another, every code point of its orbit.</summary>
@@ -17,7 +20,7 @@ internal static class GoRegexCaseOrbits
     private static Dictionary<int, int[]> Build()
     {
         Dictionary<int, List<int>> byKey = [];
-        for (int code = 0; code <= GoRegexRuneSet.MaxRune; code++)
+        for (int code = 0; code <= LastCased; code++)
         {
             if (Folds(code))
             {
@@ -36,15 +39,15 @@ internal static class GoRegexCaseOrbits
 
     private static void IndexOrbit(Dictionary<int, int[]> byRune, int[] orbit)
     {
-        for (int index = 0; orbit.Length > 1 && index < orbit.Length; index++)
+        foreach (int code in orbit)
         {
-            byRune[orbit[index]] = orbit;
+            byRune[code] = orbit;
         }
     }
 
     private static bool Folds(int code) => Rune.IsValid(code) && code is not (0x130 or 0x131) && HasCase(new Rune(code));
 
-    private static bool HasCase(Rune rune) => Rune.ToUpperInvariant(rune) != rune || Rune.ToLowerInvariant(rune) != rune;
+    private static bool HasCase(Rune rune) => rune.Value == 0xDF || Rune.ToUpperInvariant(rune) != rune || Rune.ToLowerInvariant(rune) != rune;
 
     private static void AddToOrbit(Dictionary<int, List<int>> byKey, Rune rune)
     {
