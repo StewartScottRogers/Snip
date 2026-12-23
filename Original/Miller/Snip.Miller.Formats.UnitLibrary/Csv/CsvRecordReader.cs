@@ -20,9 +20,9 @@ public sealed class CsvRecordReader : IRecordReader
     private readonly CsvRecordBuilder builder;
 
     /// <summary>Initializes a new instance of the <see cref="CsvRecordReader"/> class.</summary>
-    /// <param name="options">The reader options; the field separator must be one character, the record separator a line feed, and the comment prefix one ASCII character.</param>
+    /// <param name="options">The reader options; the field separator must be one byte, the record separator a line feed, and the comment prefix one ASCII character.</param>
     /// <param name="csvOptions">The CSV options.</param>
-    /// <exception cref="MillerFormatException">The field separator is not one character, or the record separator is not a line feed or carriage return and line feed, or the comment prefix is not one byte of UTF-8.</exception>
+    /// <exception cref="MillerFormatException">The field separator is not one byte, or the record separator is not a line feed or carriage return and line feed, or the comment prefix is not one byte of UTF-8.</exception>
     public CsvRecordReader(RecordReaderOptions options, CsvReaderOptions csvOptions)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -55,13 +55,10 @@ public sealed class CsvRecordReader : IRecordReader
     private static char FieldSeparatorOf(RecordReaderOptions options)
     {
         string fieldSeparator = options.FieldSeparator ?? CsvFormat.Separators.FieldSeparator;
-        if (fieldSeparator.Length != 1)
-        {
-            throw new MillerFormatException("mlr: for CSV, IFS can only be a single character");
-        }
-
+        char separator = SeparatorNames.OneByteCharacter(fieldSeparator)
+            ?? throw new MillerFormatException("mlr: for CSV, IFS can only be a single character");
         CheckRecordSeparator(options.RecordSeparator);
-        return fieldSeparator[0];
+        return separator;
     }
 
     private static void CheckRecordSeparator(string? recordSeparator)

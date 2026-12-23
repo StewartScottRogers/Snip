@@ -73,8 +73,25 @@ public sealed class CsvRecordWriterTests
         Assert.AreEqual(expectedOutput, output.ToString());
     }
 
+    /// <summary>Measured with <c>mlr --csv --ifs , --ofs '\xff' cat</c>, which writes the byte as U+00FF and quotes a value holding it.</summary>
+    [TestMethod]
+    public void WriteRecord_SeparatorOneByteAbove7F_WritesThatCodePoint()
+    {
+        CsvRecordWriter writer = new(new RecordWriterOptions { FieldSeparator = SeparatorNames.Resolve(@"\xff") }, new CsvWriterOptions());
+        using StringWriter output = new();
+        using StringReader text = new("{\"a\":\"\u00ff\",\"b\":\"x y\"}");
+
+        writer.WriteRecord(new JsonLinesRecordReader(new RecordReaderOptions()).ReadRecords(text, TextWriter.Null).Single(), output);
+
+        Assert.AreEqual("a\u00ffb\n\"\u00ff\"\u00ffx y\n", output.ToString());
+    }
+
     [TestMethod]
     [DataRow("::", null, "mlr: for CSV, OFS can only be a single character")]
+    [DataRow("", null, "mlr: for CSV, OFS can only be a single character")]
+    [DataRow("\u00e9", null, "mlr: for CSV, OFS can only be a single character")]
+    [DataRow("\u241f", null, "mlr: for CSV, OFS can only be a single character")]
+    [DataRow("\uff0c", null, "mlr: for CSV, OFS can only be a single character")]
     [DataRow(null, ";", "mlr: for CSV, ORS must be newline or carriage-return/newline")]
     public void Constructor_BadSeparator_ThrowsMillersMessage(string? fieldSeparator, string? recordSeparator, string expected)
     {

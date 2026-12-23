@@ -17,17 +17,16 @@ public sealed class CsvRecordWriter : IRecordWriter
     private List<string>? header;
 
     /// <summary>Initializes a new instance of the <see cref="CsvRecordWriter"/> class.</summary>
-    /// <param name="options">The writer options; the field separator must be one character and the record separator a line feed or carriage return and line feed.</param>
+    /// <param name="options">The writer options; the field separator must be one byte and the record separator a line feed or carriage return and line feed.</param>
     /// <param name="csvOptions">The CSV options.</param>
     /// <exception cref="MillerFormatException">A separator breaks CSV's rules.</exception>
     public CsvRecordWriter(RecordWriterOptions options, CsvWriterOptions csvOptions)
     {
         ArgumentNullException.ThrowIfNull(csvOptions);
-        this.separators = WriterSeparators.Resolve(options, CsvFormat.Separators);
-        if (this.separators.Field.Length != 1)
-        {
-            throw new MillerFormatException("mlr: for CSV, OFS can only be a single character");
-        }
+        WriterSeparators resolved = WriterSeparators.Resolve(options, CsvFormat.Separators);
+        char fieldSeparator = SeparatorNames.OneByteCharacter(resolved.Field)
+            ?? throw new MillerFormatException("mlr: for CSV, OFS can only be a single character");
+        this.separators = resolved with { Field = fieldSeparator.ToString() };
 
         if (this.separators.Record is not ("\n" or "\r\n"))
         {
@@ -35,7 +34,7 @@ public sealed class CsvRecordWriter : IRecordWriter
         }
 
         this.csvOptions = csvOptions;
-        this.quoteTriggers = [this.separators.Field[0], '"', '\r', '\n'];
+        this.quoteTriggers = [fieldSeparator, '"', '\r', '\n'];
     }
 
     /// <inheritdoc/>
