@@ -1,3 +1,4 @@
+using System.IO.Enumeration;
 using Snip.Eza.Metadata;
 using Snip.Eza.Sorting;
 
@@ -7,16 +8,20 @@ namespace Snip.Eza.Tree;
 /// Reads directories from the file system for the walks. Entries come in ordinal name order, so a walk's order
 /// never depends on the order the platform enumerates a directory in.
 /// </summary>
-/// <param name="metadataOf">Reads an entry's own metadata (a symbolic link's, not its target's).</param>
-public sealed class FileSystemDirectorySource(Func<FileSystemInfo, EntryMetadata> metadataOf) : IEzaDirectorySource
+/// <param name="metadataOf">
+/// Reads an entry's own metadata (a symbolic link's, not its target's) from its full path; it is also given the kind the
+/// directory itself records, which is all there is to show for an entry that cannot be read.
+/// </param>
+public sealed class FileSystemDirectorySource(Func<string, EntryKind, EntryMetadata> metadataOf) : IEzaDirectorySource
 {
+    private static readonly EnumerationOptions EveryEntry = new() { AttributesToSkip = FileAttributes.None, IgnoreInaccessible = false };
+
     /// <inheritdoc/>
     public IReadOnlyList<EzaEntry> ReadEntries(string directoryPath) =>
     [
-        .. new DirectoryInfo(directoryPath)
-            .EnumerateFileSystemInfos()
-            .OrderBy(info => info.Name, StringComparer.Ordinal)
-            .Select(info => new EzaEntry(info.Name, metadataOf(info)) { LinksToDirectory = LinksToDirectory(info) }),
+        .. new FileSystemEnumerable<(string Name, string Path, EntryKind Kind)>(directoryPath, NameAndKind, EveryEntry)
+            .OrderBy(entry => entry.Name, StringComparer.Ordinal)
+            .Select(entry => new EzaEntry(entry.Name, metadataOf(entry.Path, entry.Kind)) { LinksToDirectory = LinksToDirectory(entry.Path) }),
     ];
 
     /// <inheritdoc/>
@@ -30,5 +35,22 @@ public sealed class FileSystemDirectorySource(Func<FileSystemInfo, EntryMetadata
         return target is null ? path : IdentityOf(Path.GetFullPath(target, Path.GetDirectoryName(path)!));
     }
 
-    private static bool LinksToDirectory(FileSystemInfo info) => info.LinkTarget is not null && Directory.Exists(info.FullName);
+    /// <summary>Returns the kind an entry's attributes tell: a symbolic link, a directory or a file.</summary>
+    /// <param name="attributes">The attributes, as the directory records them.</param>
+    /// <returns>The kind.</returns>
+    internal static EntryKind KindOf(FileAttributes attributes)
+    {
+        if (attributes.HasFlag(FileAttributes.ReparsePoint))
+        {
+            return EntryKind.Symlink;
+        }
+
+        return attributes.HasFlag(FileAttributes.Directory) ? EntryKind.Directory : EntryKind.File;
+    }
+
+    // Not EnumerateFileSystemInfos, which on Linux throws for every entry of a directory that may be read but not searched.
+    private static (string Name, string Path, EntryKind Kind) NameAndKind(ref FileSystemEntry entry) =>
+        (entry.FileName.ToString(), entry.ToFullPath(), KindOf(entry.Attributes));
+
+    private static bool LinksToDirectory(string path) => new FileInfo(path).LinkTarget is not null && Directory.Exists(path);
 }

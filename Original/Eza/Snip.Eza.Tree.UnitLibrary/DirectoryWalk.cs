@@ -12,11 +12,20 @@ namespace Snip.Eza.Tree;
 /// <param name="options">The walk's options.</param>
 internal sealed class DirectoryWalk(IEzaDirectorySource source, EzaWalkOptions options)
 {
-    /// <summary>Returns the entries eza lists in a directory, filtered and sorted.</summary>
+    /// <summary>Reads the entries eza lists in a directory, filtered and sorted.</summary>
     /// <param name="directoryPath">The directory.</param>
-    /// <returns>The listed entries, in order.</returns>
-    public IReadOnlyList<EzaEntry> ListedEntries(string directoryPath) =>
-        EzaEntrySorter.Sort(options.Filter.Apply(source.ReadEntries(directoryPath)), options.Sort);
+    /// <returns>The listed entries, in order, or why the directory could not be read.</returns>
+    public DirectoryListing List(string directoryPath)
+    {
+        try
+        {
+            return new DirectoryListing(EzaEntrySorter.Sort(options.Filter.Apply(source.ReadEntries(directoryPath)), options.Sort), null);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return new DirectoryListing([], exception);
+        }
+    }
 
     /// <summary>Returns whether the walk lists the contents of an entry that is a directory or a link to one.</summary>
     /// <param name="entry">The entry.</param>

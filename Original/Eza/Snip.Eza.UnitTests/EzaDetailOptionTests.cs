@@ -297,7 +297,7 @@ public sealed class EzaDetailOptionTests
         fixture.MountPoints.Add(new MountPoint(RealPath(fixture.PathOf("empty")), "disk", "ext4"));
     }
 
-    private static string RealPath(string path) => new FileSystemDirectorySource(info => new EntryMetadata(EntryKind.File, 0)).IdentityOf(path);
+    private static string RealPath(string path) => new FileSystemDirectorySource((path, _) => new EntryMetadata(EntryKind.File, 0)).IdentityOf(path);
 
     private static void AddAttributes(EzaFixture fixture, params string[] paths)
     {

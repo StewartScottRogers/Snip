@@ -18,10 +18,17 @@ internal static class EzaFileError
     /// <param name="exception">Why it could not be read.</param>
     /// <param name="windows">Whether the error numbers are Windows' (from the exception's HRESULT) or Unix's <c>errno</c>.</param>
     /// <returns>The line.</returns>
-    public static string Line(string path, Exception exception, bool windows)
+    public static string Line(string path, Exception exception, bool windows) =>
+        $"{EzaPathText.Quote(path)}: {Describe(exception, windows)}\n";
+
+    /// <summary>Returns the operating system's message and its error number: <c>Permission denied (os error 13)</c>.</summary>
+    /// <param name="exception">Why a file or directory could not be read.</param>
+    /// <param name="windows">Whether the error numbers are Windows' (from the exception's HRESULT) or Unix's <c>errno</c>.</param>
+    /// <returns>The description.</returns>
+    public static string Describe(Exception exception, bool windows)
     {
         int code = windows ? WindowsCode(exception) : UnixCode(exception);
-        return $"{EzaPathText.Quote(path)}: {Marshal.GetPInvokeErrorMessage(code)} (os error {code})\n";
+        return $"{Marshal.GetPInvokeErrorMessage(code)} (os error {code})";
     }
 
     private static int WindowsCode(Exception exception) =>
@@ -30,6 +37,9 @@ internal static class EzaFileError
     private static int UnixCode(Exception exception) => exception switch
     {
         FileNotFoundException or DirectoryNotFoundException => NoSuchFile,
+
+        // .NET gives EACCES and EPERM one exception, whose cause holds the errno.
+        UnauthorizedAccessException { InnerException: IOException cause } => cause.HResult,
         UnauthorizedAccessException => PermissionDenied,
         _ => exception.HResult,
     };

@@ -1,6 +1,8 @@
 using Snip.Command.Abstractions;
 using Snip.Eza.Metadata;
 using Snip.Eza.Metadata.Reading;
+using Snip.Eza.Sorting;
+using Snip.Eza.Tree;
 
 namespace Snip.Eza;
 
@@ -46,6 +48,9 @@ internal sealed class EzaFixture : IDisposable
 
     /// <summary>Gets the paths whose metadata read fails, and the exception it fails with.</summary>
     public Dictionary<string, Exception> FailingReads { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets the directories, by the path the listing builds, whose entries cannot be read, and the exception it fails with.</summary>
+    public Dictionary<string, Exception> FailingDirectories { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Gets the paths whose metadata reads as a symbolic link.</summary>
     public HashSet<string> Symlinks { get; } = new(StringComparer.Ordinal);
@@ -109,7 +114,16 @@ internal sealed class EzaFixture : IDisposable
         new FakeLinkTargetReader(this),
         new FakeExtendedAttributeReader(this),
         new FakeMountPointReader(this),
+        metadataOf => new FailingDirectorySource(this, EzaHost.Process.Directories(metadataOf)),
         Windows);
+
+    private sealed class FailingDirectorySource(EzaFixture fixture, IEzaDirectorySource disk) : IEzaDirectorySource
+    {
+        public IReadOnlyList<EzaEntry> ReadEntries(string directoryPath) =>
+            fixture.FailingDirectories.TryGetValue(directoryPath, out Exception? exception) ? throw exception : disk.ReadEntries(directoryPath);
+
+        public string IdentityOf(string directoryPath) => disk.IdentityOf(directoryPath);
+    }
 
     private sealed class FakeLinkTargetReader(EzaFixture fixture) : ILinkTargetMetadataReader
     {

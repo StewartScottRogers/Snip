@@ -8,6 +8,7 @@ internal sealed class FakeDirectorySource : IEzaDirectorySource
 {
     private readonly Dictionary<string, EzaEntry[]> directories = [];
     private readonly Dictionary<string, string> links = [];
+    private readonly Dictionary<string, Exception> failures = [];
 
     public static string P(params string[] parts) => Path.Join(parts);
 
@@ -36,13 +37,20 @@ internal sealed class FakeDirectorySource : IEzaDirectorySource
         return this;
     }
 
+    public FakeDirectorySource WithFailure(string path, Exception failure)
+    {
+        failures[path] = failure;
+        return this;
+    }
+
     public FakeDirectorySource WithLink(string path, string target)
     {
         links[path] = target;
         return this;
     }
 
-    public IReadOnlyList<EzaEntry> ReadEntries(string directoryPath) => directories[IdentityOf(directoryPath)];
+    public IReadOnlyList<EzaEntry> ReadEntries(string directoryPath) =>
+        failures.TryGetValue(directoryPath, out Exception? failure) ? throw failure : directories[IdentityOf(directoryPath)];
 
     public string IdentityOf(string directoryPath)
     {

@@ -1,5 +1,7 @@
 using Snip.Command.Abstractions;
+using Snip.Eza.Metadata;
 using Snip.Eza.Metadata.Reading;
+using Snip.Eza.Tree;
 
 namespace Snip.Eza;
 
@@ -13,6 +15,7 @@ namespace Snip.Eza;
 /// <param name="LinkTargets">Reads what a symbolic link leads to, for <c>-X</c>.</param>
 /// <param name="ExtendedAttributes">Reads an entry's extended attributes, for <c>-@</c> and the long view's <c>@</c> mark.</param>
 /// <param name="MountPoints">Reads the file systems mounted, for <c>-M</c> and the colour of a directory mounted on.</param>
+/// <param name="Directories">Opens the reader of directories, given how to read an entry from its full path and the kind its directory records.</param>
 /// <param name="Windows">Whether eza's Windows rules apply: hidden entries, attributes for permissions, OS error codes, no <c>--sort=inode</c>.</param>
 internal sealed record EzaHost(
     Func<string, string?> ReadEnvironmentVariable,
@@ -24,6 +27,7 @@ internal sealed record EzaHost(
     ILinkTargetMetadataReader LinkTargets,
     IExtendedAttributeReader ExtendedAttributes,
     IMountPointReader MountPoints,
+    Func<Func<string, EntryKind, EntryMetadata>, IEzaDirectorySource> Directories,
     bool Windows)
 {
     /// <summary>Gets the host of the running process: its environment, console, clock and file system.</summary>
@@ -37,5 +41,6 @@ internal sealed record EzaHost(
         new SystemLinkTargetMetadataReader(),
         new SystemExtendedAttributeReader(),
         new SystemMountPointReader(),
+        metadataOf => new FileSystemDirectorySource(metadataOf),
         OperatingSystem.IsWindows());
 }

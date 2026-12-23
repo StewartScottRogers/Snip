@@ -221,7 +221,7 @@ public sealed class EzaGitTests
         public GitTree()
         {
             // On macOS the temporary directory is behind a link, below which eza's answers for a link apply.
-            Root = Path.Join(new FileSystemDirectorySource(info => new SystemEntryMetadataReader().Read(info.FullName)).IdentityOf(fixture.Root), "g");
+            Root = Path.Join(new FileSystemDirectorySource((path, _) => new SystemEntryMetadataReader().Read(path)).IdentityOf(fixture.Root), "g");
             Directory.CreateDirectory(PathOf("r", "empty"));
             Directory.CreateDirectory(PathOf("repos", "folder"));
             Write("mm\n", "r", "mod.txt");

@@ -12,7 +12,8 @@ namespace Snip.Eza.Listing;
 /// <c>-M</c>/<c>--mounts</c> prints <c> [SOURCE (TYPE)]</c>, uncoloured, after the name of an entry a file system is mounted on,
 /// and <c>-@</c>/<c>--extended</c> prints each extended attribute on a line of its own below the entry, drawn as a branch of a
 /// tree before the entries below it, the branch painted <c>xx</c> and the attribute <c>xa</c>. A directory mounted on has its
-/// name painted <c>mp</c> in every view.
+/// name painted <c>mp</c> in every view. In a tree a directory that cannot be read has the reason in angle brackets as its only
+/// child, painted <c>or</c>, on Linux and Windows.
 /// </summary>
 /// <param name="settings">The run's settings.</param>
 /// <param name="mounts">Finds the file system mounted on an entry.</param>
@@ -42,14 +43,23 @@ internal sealed class EzaRowDetails(EzaSettings settings, EzaMountPoints mounts)
         };
     }
 
+    /// <summary>Adds the line a tree draws below a directory that could not be read, after its attributes.</summary>
+    /// <param name="row">The directory's row, with its details.</param>
+    /// <param name="branches">The branches drawn before the directory.</param>
+    /// <param name="reason">Why it could not be read, such as <c>Permission denied (os error 13)</c>.</param>
+    /// <returns>The row with the line.</returns>
+    public EzaRow AddReadFailure(EzaRow row, string branches, string reason) =>
+        row with { LinesBelow = [.. row.LinesBelow, LineBelow(IndentBelow(branches) + EzaTreeWalker.LastBranch, $"<{reason}>", "or")] };
+
     private IReadOnlyList<GridCell> AttributeLines(IReadOnlyList<ExtendedAttribute> attributes, string branches, bool hasEntriesBelow)
     {
         string indent = IndentBelow(branches);
         return
         [
-            .. attributes.Select((attribute, index) => AttributeLine(
+            .. attributes.Select((attribute, index) => LineBelow(
                 indent + (index < attributes.Count - 1 || hasEntriesBelow ? EzaTreeWalker.MiddleBranch : EzaTreeWalker.LastBranch),
-                ExtendedAttributeFormatter.Format(attribute))),
+                ExtendedAttributeFormatter.Format(attribute),
+                "xa")),
         ];
     }
 
@@ -64,11 +74,11 @@ internal sealed class EzaRowDetails(EzaSettings settings, EzaMountPoints mounts)
         return branches[..^BranchLength] + (last ? EzaTreeWalker.EmptyIndent : EzaTreeWalker.ContinuingIndent);
     }
 
-    private GridCell AttributeLine(string branch, string attribute)
+    private GridCell LineBelow(string branch, string text, string styleKey)
     {
         AnsiStyle branchStyle = theme?["xx"] ?? AnsiStyle.Plain;
-        AnsiStyle attributeStyle = theme?["xa"] ?? AnsiStyle.Plain;
-        string text = branchStyle.Prefix + branch + AnsiStyle.Infix(branchStyle, attributeStyle) + attribute + AnsiStyle.Infix(attributeStyle, AnsiStyle.Plain);
-        return new GridCell(text, NameWidth.Of(branch + attribute));
+        AnsiStyle textStyle = theme?[styleKey] ?? AnsiStyle.Plain;
+        string painted = branchStyle.Prefix + branch + AnsiStyle.Infix(branchStyle, textStyle) + text + AnsiStyle.Infix(textStyle, AnsiStyle.Plain);
+        return new GridCell(painted, NameWidth.Of(branch + text));
     }
 }

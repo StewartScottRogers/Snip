@@ -11,7 +11,8 @@ namespace Snip.Eza.Listing;
 
 /// <summary>
 /// Lists eza's FILE arguments as eza 0.23.5 does (measured from the pinned binary). A FILE that cannot be read is
-/// reported on standard error and the rest are listed, ending with exit code 2. Without <c>-T</c>: the arguments listed
+/// reported on standard error and the rest are listed, ending with exit code 2; a directory whose contents cannot be read is reported
+/// too (<see cref="EzaReadFailures"/>, or in its tree) and changes no exit code. Without <c>-T</c>: the arguments listed
 /// as themselves (files, and directories under <c>-d</c>; <c>-I</c> leaves some out) come first, sorted, as one listing;
 /// then each directory's contents in command-line order, headed <c>path:</c> when more than one argument was read, a
 /// blank line before each heading that follows output; <c>-R</c> adds a section per directory below it, and <c>-aa</c>
@@ -38,6 +39,7 @@ internal sealed class EzaListingWriter
     private readonly EzaEntryReader entryReader;
     private readonly EzaRowDetails details;
     private readonly CodeCounter code;
+    private readonly EzaReadFailures failures;
 
     /// <summary>Initializes the writer for one run.</summary>
     /// <param name="settings">The run's settings.</param>
@@ -49,8 +51,9 @@ internal sealed class EzaListingWriter
         this.host = host;
         output = invocation.Output;
         error = invocation.Error;
+        failures = new EzaReadFailures(error, host.Windows);
         entryReader = new EzaEntryReader(settings, host);
-        FileSystemDirectorySource disk = new(info => entryReader.Read(info.FullName));
+        IEzaDirectorySource disk = host.Directories(entryReader.ReadListed);
         details = new EzaRowDetails(settings, new EzaMountPoints(host.MountPoints, host.LinkTargets, disk.IdentityOf));
         EzaGitRepositories repositories = new(disk, host.ReadEnvironmentVariable, host.Windows);
         source = new EzaGitIgnoreSource(disk, repositories);
@@ -132,7 +135,7 @@ internal sealed class EzaListingWriter
         foreach (EzaArgument argument in Sorted(arguments))
         {
             IReadOnlyList<TreeLine> lines = walker.Walk(argument.Path, argument.Entry);
-            rows.AddRange(lines.Select((line, index) => TreeRow(argument, line, index + 1 < lines.Count && lines[index + 1].Depth > line.Depth)));
+            rows.AddRange(lines.Select((line, index) => TreeRow(argument, line, line.ReadFailure is not null || (index + 1 < lines.Count && lines[index + 1].Depth > line.Depth))));
         }
 
         WriteTable(rows, [.. arguments.Select(argument => argument.Path)]);
@@ -143,7 +146,10 @@ internal sealed class EzaListingWriter
         EzaRow row = line.Depth == 0
             ? BareArgumentRow(argument)
             : new EzaRow(Listed(line.Entry, line.Path, line.Entry.Name), line.Branches, BranchKey);
-        return details.AddTo(row, line.Path, line.Branches, hasEntriesBelow);
+        EzaRow detailed = details.AddTo(row, line.Path, line.Branches, hasEntriesBelow);
+        return line.ReadFailure is { } failure
+            ? details.AddReadFailure(detailed, line.Branches, EzaFileError.Describe(failure, host.Windows))
+            : detailed;
     }
 
     private void WriteListings(IReadOnlyList<EzaArgument> arguments)
@@ -152,18 +158,31 @@ internal sealed class EzaListingWriter
         WriteTable([.. files.Select(ArgumentRow)], [.. files.Select(file => file.Path)]);
         bool wroteOutput = files.Count > 0;
         bool headsArguments = arguments.Count > 1;
+        EzaRecursionWalker walker = new(source, walkOptions);
         foreach (EzaArgument directory in arguments.Where(argument => filter.ListsContentsOf(argument.Entry)))
         {
-            IReadOnlyList<RecursionSection> sections = settings.Recurse
-                ? new EzaRecursionWalker(source, walkOptions).Walk(directory.Path)
-                : [new RecursionSection(directory.Path, 0, EzaEntrySorter.Sort(filter.Apply(source.ReadEntries(directory.Path)), settings.Sort))];
-            for (int index = 0; index < sections.Count; index++)
+            IReadOnlyList<RecursionSection> sections = settings.Recurse ? walker.Walk(directory.Path) : [walker.ListArgument(directory.Path)];
+            foreach (RecursionSection section in sections)
             {
-                WriteHeading(sections[index].DirectoryPath, wroteOutput, index > 0 || headsArguments);
-                WriteTable(SectionRows(sections[index]), [sections[index].DirectoryPath]);
-                wroteOutput = true;
+                wroteOutput |= WriteSection(section, wroteOutput, section.Depth > 0 || headsArguments);
             }
         }
+
+        failures.LeaveTo(EzaReadFailures.AboveArguments);
+    }
+
+    private bool WriteSection(RecursionSection section, bool afterOutput, bool headed)
+    {
+        failures.LeaveTo(section.Depth);
+        if (section.ReadFailure is { } failure)
+        {
+            failures.Report(section.DirectoryPath, section.Depth, failure);
+            return false;
+        }
+
+        WriteHeading(section.DirectoryPath, afterOutput, headed);
+        WriteTable(SectionRows(section), [section.DirectoryPath]);
+        return true;
     }
 
     private void WriteTable(IReadOnlyList<EzaRow> rows, IReadOnlyList<string> paths) =>
@@ -222,7 +241,7 @@ internal sealed class EzaListingWriter
         return entry with { Language = cells.Language, CodeLines = cells.Lines, CodePercent = cells.Percent };
     }
 
-    private EzaRow DotRow(string name, string path) => Row(new EzaEntry(name, entryReader.Read(path)), path);
+    private EzaRow DotRow(string name, string path) => Row(new EzaEntry(name, entryReader.ReadListed(path, EntryKind.Directory)), path);
 
     private EzaRow Row(EzaEntry entry, string path) =>
         details.AddTo(new EzaRow(Listed(entry, path, entry.Name), string.Empty, BranchKey), path);

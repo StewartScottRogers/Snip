@@ -73,4 +73,18 @@ public sealed class EzaListedEntriesTests
         Assert.AreEqual(path, listed.Name.AbsolutePath);
         Assert.AreEqual(prefix + path, listed.Name.ResolvedPath);
     }
+
+    [TestMethod]
+    [DataRow("empty", true)]
+    [DataRow("src", false)]
+    [DataRow("gone", false)]
+    public void Create_DirectoryWithIcons_IsEmptyOnlyWhenReadAndFoundEmpty(string name, bool empty)
+    {
+        using EzaFixture fixture = new();
+        EzaEntry entry = new(name, new EntryMetadata(EntryKind.Directory, 0));
+
+        ListedEntry listed = new EzaListedEntries(NameSettings.Default with { ShowIcons = true }, windows: false).Create(entry, fixture.PathOf(name), name);
+
+        Assert.AreEqual(empty, listed.Name.IsEmptyDirectory);
+    }
 }

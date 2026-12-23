@@ -37,6 +37,14 @@ public sealed class EzaFileErrorTests
     }
 
     [TestMethod]
+    public void Describe_UnixDenialWithACause_UsesTheCausesErrno()
+    {
+        UnauthorizedAccessException exception = new("denied", new IOException("Operation not permitted", 1));
+
+        Assert.AreEqual($"{Marshal.GetPInvokeErrorMessage(1)} (os error 1)", EzaFileError.Describe(exception, windows: false));
+    }
+
+    [TestMethod]
     public void Line_UnixIOException_UsesTheErrnoItCarries()
     {
         string line = EzaFileError.Line("x", new IOException("loop", 40), windows: false);

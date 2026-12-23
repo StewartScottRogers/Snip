@@ -36,8 +36,23 @@ internal sealed class EzaListedEntries(NameSettings names, bool windows)
     private static bool IsExecutable(EntryMetadata metadata) =>
         metadata.Kind == EntryKind.File && metadata.UnixMode is UnixFileMode mode && mode.HasFlag(UnixFileMode.UserExecute);
 
-    private static bool IsEmptyDirectory(EzaEntry entry, string path) =>
-        entry.IsDirectory && !Directory.EnumerateFileSystemEntries(path).Any();
+    // Measured: a directory that cannot be read has the icon of one that holds something.
+    private static bool IsEmptyDirectory(EzaEntry entry, string path)
+    {
+        if (!entry.IsDirectory)
+        {
+            return false;
+        }
+
+        try
+        {
+            return !Directory.EnumerateFileSystemEntries(path).Any();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
     private string Resolved(string absolute, bool isBrokenLink)
     {

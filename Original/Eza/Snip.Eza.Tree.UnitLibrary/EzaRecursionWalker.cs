@@ -24,9 +24,20 @@ public sealed class EzaRecursionWalker
         return sections;
     }
 
+    /// <summary>Returns the section of one directory argument alone, as eza lists it without <c>--recurse</c>.</summary>
+    /// <param name="argumentPath">The argument as given.</param>
+    /// <returns>The argument's section.</returns>
+    public RecursionSection ListArgument(string argumentPath) => Section(argumentPath, 0);
+
+    private RecursionSection Section(string directoryPath, int depth)
+    {
+        DirectoryListing listing = walk.List(directoryPath);
+        return new RecursionSection(directoryPath, depth, listing.Entries) { ReadFailure = listing.ReadFailure };
+    }
+
     private void AddSection(List<RecursionSection> sections, string directoryPath, int depth, IReadOnlyList<string> chain)
     {
-        RecursionSection section = new(directoryPath, depth, walk.ListedEntries(directoryPath));
+        RecursionSection section = Section(directoryPath, depth);
         sections.Add(section);
         foreach (Sorting.EzaEntry entry in section.Entries)
         {
