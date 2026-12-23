@@ -41,6 +41,10 @@ public sealed class XlsSheetReaderTests
             Formula(9, 0, F64(8), 0x0406)));
 
     [TestMethod]
+    public void Read_AFormulaStringInABiff2Record_IsRead() =>
+        XlsRun.Writes("h\nab\n", OneSheet(Label(0, 0, "h"), Formula(1, 0, Special(0)), Record(0x0007, U16(2), [0], "ab"u8.ToArray())));
+
+    [TestMethod]
     public void Read_ADamagedFormula_RaisesWhatXlrdDoes()
     {
         byte[] text = Record(0x0207, U16(3), [0], "ab"u8.ToArray());
