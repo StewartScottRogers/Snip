@@ -35,3 +35,4 @@ Start at `pkg/analyze/entry.go` and `symlink.go` (MIT, tag v6.0.0), `ScanRoots.c
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: a6931f7f 0db311fe 45a3a303.
