@@ -1,7 +1,7 @@
 ---
 id: BL-617
 title: Port Miller's bootstrap-ci verb
-priority: Low
+priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-422, BL-629, BL-636, BL-423]
@@ -34,3 +34,4 @@ Measured on `x=1` to `x=5`: `--seed 1 bootstrap-ci -f x` gives `x_mean=3,x_mean_
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
+- 2026-12-23: Deferred -> Backlog. BL-425 (Normal) cannot finish mlr -L without it, so it is raised from Low to Normal.

@@ -1,7 +1,7 @@
 ---
 id: BL-635
 title: Port Miller's text chart verbs: bar, histogram and sparkline
-priority: Low
+priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-422, BL-629]
@@ -39,3 +39,4 @@ See ADR-0233. Upstream: `pkg/transformers/{bar,histogram,sparkline}.go`.
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
+- 2026-12-23: Deferred -> Backlog. BL-425 (Normal) cannot finish mlr -L without it, so it is raised from Low to Normal.
