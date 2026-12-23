@@ -1,0 +1,33 @@
+---
+id: BL-664
+title: Measure snip disk --exclusive-size against gdu on shared extents and on macOS
+priority: Normal
+assignee: Claude
+pipeline: port
+depends-on: [BL-282]
+touches: [Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduSharedExtentsDifferentialTests.cs, Documentation/Planning/Decisions/ADR-0264-snip-disk-measures-exclusive-size-after-the-walk-and-opens-no-link-pipe-or-device.md]
+requirement: none
+created: 2026-12-23
+completed:
+---
+# BL-664 — Measure snip disk --exclusive-size against gdu on shared extents and on macOS
+
+## Goal
+
+snip disk --exclusive-size is compared with the pinned gdu on files that share extents on Linux (btrfs or XFS) and on APFS clones on macOS.
+
+## Context
+
+BL-282 ported it (ADR-0264) and compared it with gdu only where no extents are shared: a container needs extra privileges to mount a btrfs or XFS disk, and no Mac was there. The parsing of shared extents and of `getattrlist` answers is unit tested with hand-built buffers. A test can clone with the FICLONE ioctl or `cp --reflink=always`, and on macOS with `clonefile` or `cp -c`, and end Inconclusive where the temporary directory cannot clone; the macOS CI runner is APFS.
+
+## Acceptance criteria
+
+- [ ] A differential test clones a file, changes part of the clone, and compares the listing and the `shsize` of `-o` with the pinned gdu; it ends Inconclusive where the disk cannot clone.
+- [ ] ADR-0264 states what was measured on Linux with shared extents and on macOS, or that it still is not.
+- [ ] dotnet build is clean and the fast tests are green.
+
+## Notes
+
+## Log
+
+- 2026-12-23: Created.
