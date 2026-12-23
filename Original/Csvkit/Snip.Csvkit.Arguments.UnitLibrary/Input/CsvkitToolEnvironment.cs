@@ -28,5 +28,5 @@ public sealed record CsvkitToolEnvironment(
     /// </summary>
     /// <returns>The environment.</returns>
     public static CsvkitToolEnvironment FromProcess() =>
-        new(Environment.GetEnvironmentVariable, !Console.IsInputRedirected, !Console.IsOutputRedirected, 0, File.OpenRead);
+        new(Environment.GetEnvironmentVariable, !Console.IsInputRedirected, !Console.IsOutputRedirected, 0, PythonFileOpening.OpenForReading);
 }

@@ -21,5 +21,5 @@ internal static class CsvkitProcessEnvironment
         ReferenceEquals(invocation.Input, Console.In) && !Console.IsInputRedirected,
         ReferenceEquals(invocation.Output, Console.Out) && !Console.IsOutputRedirected,
         0,
-        File.OpenRead);
+        PythonFileOpening.OpenForReading);
 }
