@@ -37,3 +37,4 @@ See ADR-0233. Upstream: `pkg/transformers/{subs,clean_whitespace,format_values,s
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: f5de07cb 3bc7ca8c 72066748 622c468b.
