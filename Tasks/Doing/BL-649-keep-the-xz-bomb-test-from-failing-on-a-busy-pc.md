@@ -29,3 +29,4 @@ While BL-614 was integrated with other lanes running, the test failed once: 1,02
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 026a5cb2.
