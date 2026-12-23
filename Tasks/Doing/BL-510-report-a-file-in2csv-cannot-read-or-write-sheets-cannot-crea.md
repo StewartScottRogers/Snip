@@ -28,6 +28,8 @@ BL-478 fixed this for text input, in `PythonOpenError.From` (`Snip.Csvkit.Argume
 
 ## Notes
 
+- `PythonOpenError.From` gives a directory on Windows `PermissionError`, or `FileNotFoundError` after a last backslash (BL-508, ADR-0304). The tests here that pin `IsADirectoryError` need an answer for each platform.
+
 ## Log
 
 - 2026-12-22: Created.
