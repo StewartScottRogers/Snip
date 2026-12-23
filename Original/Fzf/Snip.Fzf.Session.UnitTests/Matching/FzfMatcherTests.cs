@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System.Collections;
 using System.Text;
 using Snip.Fzf.Algorithm;
 using Snip.Fzf.Filter;
@@ -395,32 +395,44 @@ public sealed class FzfMatcherTests
         Assert.IsTrue(matcher.Events.Completion.IsCompleted);
     }
 
+    // Counts and processor time, never elapsed time: other programs keeping the processors busy change neither.
+    // It runs alone because the processor time is the whole process's, other tests' included.
     [TestMethod]
-    public async Task Reset_HundredThousandItemsAndAChangedQuery_FinishesWithinFiveSeconds()
+    [DoNotParallelize]
+    public async Task Reset_HundredThousandItemsAndAChangedQuery_ReadsNoItemNeedlesslyWithinFiveSecondsOfProcessorTime()
     {
+        const int ItemCount = 100_000;
         FzfItemStore store = new(new FzfFilterSettings());
-        string[] lines = Generated(100_000);
+        string[] lines = Generated(ItemCount);
         for (int start = 0; start < lines.Length; start += 1000)
         {
             store.AppendChunk(Records(lines[start..(start + 1000)]));
         }
 
-        FzfItemSnapshot snapshot = store.Snapshot();
+        FzfItemSnapshot stored = store.Snapshot();
+        ReadCountingList candidates = new(stored.Candidates);
+        FzfItemSnapshot snapshot = stored with { Candidates = candidates };
         FzfMatcher matcher = new(new FzfQuerySettings());
-        Stopwatch stopwatch = Stopwatch.StartNew();
+        TimeSpan processorTimeBefore = Environment.CpuUsage.TotalTime;
 
         matcher.Reset(new FzfMatchRequest(snapshot, "'delta") { IsFinal = true }, cancelRunning: true);
         FzfMatchResult first = await NextResultAsync(matcher);
+        long firstReads = candidates.ReadCount;
         matcher.Reset(new FzfMatchRequest(snapshot, "eps 9") { IsFinal = true }, cancelRunning: true);
         FzfMatchResult changed = await NextResultAsync(matcher);
-        stopwatch.Stop();
+        long changedReads = candidates.ReadCount - firstReads;
+        TimeSpan processorTime = Environment.CpuUsage.TotalTime - processorTimeBefore;
         await matcher.StopAsync();
 
-        TestContext.WriteLine($"100,000 items, two queries: {stopwatch.ElapsedMilliseconds} ms");
+        TestContext.WriteLine($"100,000 items, two queries: {firstReads} and {changedReads} item reads, {processorTime.TotalMilliseconds:F0} ms of processor time");
         Assert.AreEqual(10_000, first.Count);
         Assert.AreEqual("eps 9", changed.QueryText);
         Assert.IsGreaterThan(0, changed.Count);
-        Assert.IsLessThan(TimeSpan.FromSeconds(5), stopwatch.Elapsed);
+
+        // Each query reads an item at most twice: once to match it and once to count the list's total.
+        Assert.IsLessThanOrEqualTo(2L * ItemCount, firstReads);
+        Assert.IsLessThanOrEqualTo(2L * ItemCount, changedReads);
+        Assert.IsLessThan(TimeSpan.FromSeconds(5), processorTime);
     }
 
     [TestMethod]
@@ -465,4 +477,37 @@ public sealed class FzfMatcherTests
         "--header-lines=1" => (new FzfQuerySettings(), new FzfFilterSettings { HeaderLines = 1 }),
         _ => (new FzfQuerySettings(), new FzfFilterSettings { Tail = 1 }),
     };
+
+    /// <summary>A list that counts every item read from it, by index or by enumeration.</summary>
+    private sealed class ReadCountingList(IReadOnlyList<FzfSessionItem> items) : IReadOnlyList<FzfSessionItem>
+    {
+        /// <summary>Gets how many times an item has been read.</summary>
+        public long ReadCount { get; private set; }
+
+        /// <inheritdoc/>
+        public int Count => items.Count;
+
+        /// <inheritdoc/>
+        public FzfSessionItem this[int index]
+        {
+            get
+            {
+                ReadCount++;
+                return items[index];
+            }
+        }
+
+        /// <inheritdoc/>
+        public IEnumerator<FzfSessionItem> GetEnumerator()
+        {
+            foreach (FzfSessionItem item in items)
+            {
+                ReadCount++;
+                yield return item;
+            }
+        }
+
+        /// <inheritdoc/>
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 }
