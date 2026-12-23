@@ -41,3 +41,4 @@ Measured gen: it opens no input file and reads no standard input (`--igen --gen-
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: c78b6592 430046d4 0330aba0 9143cef8 afa38396.
