@@ -13,6 +13,16 @@
     <ProjectReference Include="..\Snip.Miller.Verbs.Stats.UnitLibrary\Snip.Miller.Verbs.Stats.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Join.UnitLibrary\Snip.Miller.Verbs.Join.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Reshape.UnitLibrary\Snip.Miller.Verbs.Reshape.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Contracts.UnitLibrary\Snip.Miller.Verbs.Contracts.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Records.UnitLibrary\Snip.Miller.Verbs.Records.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Fields.UnitLibrary\Snip.Miller.Verbs.Fields.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Values.UnitLibrary\Snip.Miller.Verbs.Values.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Nesting.UnitLibrary\Snip.Miller.Verbs.Nesting.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Tallies.UnitLibrary\Snip.Miller.Verbs.Tallies.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Charts.UnitLibrary\Snip.Miller.Verbs.Charts.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Summaries.UnitLibrary\Snip.Miller.Verbs.Summaries.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Sampling.UnitLibrary\Snip.Miller.Verbs.Sampling.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.BootstrapCi.UnitLibrary\Snip.Miller.Verbs.BootstrapCi.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Dsl.Parser.UnitLibrary\Snip.Miller.Dsl.Parser.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Dsl.Evaluator.UnitLibrary\Snip.Miller.Dsl.Evaluator.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Dsl.Functions.UnitLibrary\Snip.Miller.Dsl.Functions.UnitLibrary.csproj" />

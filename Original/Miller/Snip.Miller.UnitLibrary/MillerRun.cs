@@ -17,7 +17,8 @@ namespace Snip.Miller;
 /// </summary>
 /// <param name="system">The surroundings.</param>
 /// <param name="invocation">The arguments and the standard streams.</param>
-internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation)
+/// <param name="portedVerbs">The verbs snip has ported, by name; any other of mlr's verbs answers not yet ported, exit 2.</param>
+internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, IReadOnlyDictionary<string, IMillerVerb> portedVerbs)
 {
     /// <summary>What a shell reports for a program that SIGPIPE ended: 128 and the signal's number.</summary>
     private const int EndedByClosedPipe = 141;
@@ -33,7 +34,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation)
         return commandLine.Outcome switch
         {
             MillerCommandLineOutcome.Run => this.RunChainWhileOutputIsRead(commandLine.Options, commandLine.Verbs),
-            MillerCommandLineOutcome.Terminal => MillerHelp.Terminal(commandLine.TerminalArguments, system.Platform, invocation.Output, invocation.Error),
+            MillerCommandLineOutcome.Terminal => MillerHelp.Terminal(commandLine.TerminalArguments, portedVerbs, system.Platform, invocation.Output, invocation.Error),
             MillerCommandLineOutcome.Information => MillerHelp.Information(commandLine.Request, invocation.Output, invocation.Error),
             MillerCommandLineOutcome.VerbExited => commandLine.ExitCode,
             _ => this.Fail(commandLine.ErrorMessage + "\n", commandLine.ExitCode),
@@ -42,7 +43,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation)
 
     private MillerVerbScan ScanVerb(string verb, IReadOnlyList<string> arguments, int verbIndex)
     {
-        if (!MillerVerbCatalogue.Ported.TryGetValue(verb, out IMillerVerb? millerVerb))
+        if (!portedVerbs.TryGetValue(verb, out IMillerVerb? millerVerb))
         {
             return MillerVerbCatalogue.MillerVerbNames.Contains(verb)
                 ? MillerVerbScan.Exited(MillerHelp.NotYetPorted($"verb {verb}", invocation.Error))
@@ -50,7 +51,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation)
         }
 
         MillerVerbAnswer answer = millerVerb.Scan(arguments, verbIndex, system.Files.ReadText);
-        return answer.Continues ? MillerVerbScan.Consumed(answer.End) : MillerVerbScan.Exited(this.Print(answer));
+        return answer.Continues ? MillerVerbScan.Consumed(answer.End, millerVerb.IgnoresInput) : MillerVerbScan.Exited(this.Print(answer));
     }
 
     /// <summary>Runs the chain, ending as mlr does when the program reading its output has gone: an error on Windows, killed by the signal elsewhere.</summary>
@@ -89,21 +90,29 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation)
             options,
             system.Files.ReadText,
             MillerDslSeams.Environment(system, options, functions, context, this.output),
-            new MillerJoinLeftRecords(options, system.Files, system.Files.ReadText, invocation.Output));
+            new MillerJoinLeftRecords(options, system.Files, system.Files.ReadText, invocation.Output),
+            invocation.Error);
         List<IRecordTransformer> transformers = [];
+        return this.BuildVerbs(segments, seams, transformers) ?? this.Stream(options, transformers, jsonList, new MillerCollectionText(functions, context));
+    }
+
+    /// <summary>Builds the verbs in chain order; gives the exit code when one of them ends the run.</summary>
+    private int? BuildVerbs(IReadOnlyList<MillerVerbSegment> segments, MillerVerbSeams seams, List<IRecordTransformer> transformers)
+    {
         foreach (MillerVerbSegment segment in segments)
         {
-            MillerVerbAnswer answer = MillerVerbCatalogue.Ported[segment.Name].Build([segment.Name, .. segment.Arguments], seams);
+            IMillerVerb verb = portedVerbs[segment.Name];
+            MillerVerbAnswer answer = verb.Build([segment.Name, .. segment.Arguments], seams);
             if (!answer.Continues)
             {
                 return this.Print(answer);
             }
 
             this.Print(answer);
-            transformers.Add(answer.Transformer!);
+            transformers.Add(verb.IgnoresInput && transformers.Count == 0 ? new BatchedSourceTransformer(answer.Transformer!, this.output) : answer.Transformer!);
         }
 
-        return this.Stream(options, transformers, jsonList, new MillerCollectionText(functions, context));
+        return null;
     }
 
     private int Stream(MillerOptions options, List<IRecordTransformer> transformers, JsonListInput jsonList, MillerCollectionText collectionText)

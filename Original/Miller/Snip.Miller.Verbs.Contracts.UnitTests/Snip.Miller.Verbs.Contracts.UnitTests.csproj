@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Miller.Dsl.Functions.UnitLibrary\Snip.Miller.Dsl.Functions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Contracts.UnitLibrary\Snip.Miller.Verbs.Contracts.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

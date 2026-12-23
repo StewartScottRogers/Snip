@@ -47,6 +47,20 @@ public sealed class RecordListSinkTests
     }
 
     [TestMethod]
+    public void EmitWithContextAndEndStreamAs_SinkWithoutUseForTheContext_KeepsTheRecordOnly()
+    {
+        RecordListSink records = new();
+        IRecordSink sink = records;
+        MillerMap record = new();
+        RecordContext context = new() { RecordNumber = 1, FileRecordNumber = 1, FileName = "a.csv", FileNumber = 1 };
+
+        sink.Emit(record, context);
+        sink.EndStreamAs(context);
+
+        Assert.AreSame(record, records.Records.Single());
+    }
+
+    [TestMethod]
     public void Emit_Null_Throws()
     {
         RecordListSink sink = new();

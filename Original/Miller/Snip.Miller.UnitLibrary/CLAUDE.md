@@ -18,17 +18,20 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 
 ## Scope
 
-`snip data` takes `mlr`'s own command line: main flags, then a verb chain joined by `then`, then file names (standard input when there are none). Exit 0 on success and 1 on every error Miller reports, each one `mlr: ...` line on stderr (`Documentation/Product/Upstreams/Miller.md`, Exit codes). A Miller verb, format, main flag or help topic not yet ported answers `snip data: X is not yet ported from Miller.`, exit 2 (ADR-0168). The lists are in `MillerVerbCatalogue`, `MillerUnportedOptions` and `MillerHelp`. Remove a name there when its port lands.
+`snip data` takes `mlr`'s own command line: main flags, then a verb chain joined by `then`, then file names (standard input when there are none). Exit 0 on success and 1 on every error Miller reports, each one `mlr: ...` line on stderr (`Documentation/Product/Upstreams/Miller.md`, Exit codes). A Miller verb, format, main flag or help topic not yet ported answers `snip data: X is not yet ported from Miller.`, exit 2 (ADR-0168). The lists are in `MillerVerbCatalogue`, `MillerUnportedOptions` and `MillerHelp`. Remove an option or topic there when its port lands.
 
 ## Wiring (BL-176)
 
 - `MillerRun` follows mlr's two passes. Pass one is `MillerCommandLineParser` with the scan closure: each `IMillerVerb.Scan` measures its arguments, and help and flag errors stop the run there. Pass two (`Build`) makes the transformers in chain order, which is when DSL parse errors and `put -v` output appear. Then the reader is checked first and the writer second, as mlr checks them.
-- `VerbWiring/` holds one adapter per verb family (Basic, Reshape, Stats, Join, DSL) and `nothing`. `put` and `filter` share one `DslVerbEnvironment` per chain (`MillerDslSeams`), so function literals are numbered across `then`.
+- `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). Such a library lists its verbs in its own catalogue, which `MillerVerbCatalogue` reads: porting one changes nothing here, and `snip --ai-help` lists it by itself.
+- A test takes a verb out of `FakeMillerSystem.PortedVerbs`, or adds one, rather than name one that is not ported yet.
+- A verb that ignores input (`seqgen`) runs through `BatchedSourceTransformer` when it is first. `MillerChain` gives a record the context its verb emits it with (ADR-0240).
+- `put` and `filter` share one `DslVerbEnvironment` per chain (`MillerDslSeams`), so function literals are numbered across `then`.
 - `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerOutput.Held`.
   - `--igen` opens no input and ignores `-n`. It stops after a full batch once `head` wants no more; file inputs are read to their end.
   - An input that fails to open or read stops only that input. The last such error is printed after the stream ends.
   - A DSL error with `WritesEarlierOutput` ends the writer and keeps the output.
-  - Assertions, verb runtime errors and `MillerStopException` (join's left file) lose the output.
+  - Assertions, verb runtime errors and `MillerStopException` (join's left file, a family verb's `VerbStoppedException`) lose the output.
   - A writer error keeps the output.
   - `WriteStandardOutputAheadOfRecords` (redirects to stdout) writes at once.
 - The real seams come from `MillerSystem.ForThisProcess`:

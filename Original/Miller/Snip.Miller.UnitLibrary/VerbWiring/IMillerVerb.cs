@@ -15,6 +15,9 @@ internal interface IMillerVerb
     /// <summary>Gets what <c>mlr {verb} --help</c> and <c>mlr help verb {verb}</c> print, final newline included.</summary>
     string Usage { get; }
 
+    /// <summary>Gets a value indicating whether, as the first verb of the chain, this one makes mlr read no input (<c>seqgen</c>).</summary>
+    bool IgnoresInput => false;
+
     /// <summary>Measures the verb's arguments, as Go's parser does with <c>doConstruct</c> false.</summary>
     /// <param name="arguments">The whole command line, bundled short flags split.</param>
     /// <param name="verbIndex">The index of the verb's name.</param>

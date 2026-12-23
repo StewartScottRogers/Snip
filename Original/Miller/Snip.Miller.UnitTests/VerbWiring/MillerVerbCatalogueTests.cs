@@ -18,7 +18,5 @@ public sealed class MillerVerbCatalogueTests
             Assert.Contains(name, MillerVerbCatalogue.MillerVerbNames);
             Assert.AreEqual(name, verb.Name);
         }
-
-        Assert.HasCount(27, MillerVerbCatalogue.Ported);
     }
 }

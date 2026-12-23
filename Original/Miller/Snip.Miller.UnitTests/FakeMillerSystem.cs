@@ -1,6 +1,7 @@
 using Snip.Command.Abstractions;
 using Snip.Miller.Dsl.Evaluator;
 using Snip.Miller.Dsl.Functions;
+using Snip.Miller.VerbWiring;
 
 namespace Snip.Miller;
 
@@ -22,6 +23,9 @@ internal sealed class FakeMillerSystem : IDslEnvironmentVariables, IMillerProces
 
     public Dictionary<string, string> Variables { get; } = new(StringComparer.Ordinal) { ["MLRRC"] = "__none__" };
 
+    /// <summary>Gets the verbs snip has ported, which a test may take one from or add one to.</summary>
+    public Dictionary<string, IMillerVerb> PortedVerbs { get; } = new(MillerVerbCatalogue.Ported, StringComparer.Ordinal);
+
     public List<(string Command, string Input)> Pipes { get; } = [];
 
     public string? HostName => "fakehost";
@@ -35,7 +39,7 @@ internal sealed class FakeMillerSystem : IDslEnvironmentVariables, IMillerProces
         using StringWriter output = new();
         using StringWriter error = new();
         using StringReader input = new(standardInput);
-        int exitCode = new MillerCommand(system.System).Run(new SnipInvocation(arguments, input, output, error, CancellationToken.None));
+        int exitCode = new MillerCommand(system.System, system.PortedVerbs).Run(new SnipInvocation(arguments, input, output, error, CancellationToken.None));
         return (exitCode, output.ToString(), error.ToString());
     }
 
