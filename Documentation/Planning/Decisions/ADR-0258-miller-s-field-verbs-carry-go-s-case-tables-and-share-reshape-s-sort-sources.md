@@ -33,5 +33,5 @@ needed a decision:
 - On 329,019 records of every character below U+20000 in five surroundings and of random text, `case` gives mlr's bytes with each style.
 - When mlr moves to a newer Unicode version, the tables are generated again.
 - x/text works through long text in pieces and forgets, between two, that it is inside a word. Measured:
-  `case -l` on 127 or 128 letters `A` and a `Σ` ends in `σ` in mlr and in `ς` in snip, as shorter and longer text does in both (BL-673).
-- When the template file is wrong and a later part of the command line is too, mlr reports the file and snip the other error (BL-672).
+  `case -l` on 127 or 128 letters `A` and a `Σ` ends in `σ` in mlr and in `ς` in snip, as shorter and longer text does in both (BL-675).
+- When the template file is wrong and a later part of the command line is too, mlr reports the file and snip the other error (BL-674).

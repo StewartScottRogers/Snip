@@ -1,5 +1,5 @@
 ---
-id: BL-672
+id: BL-674
 title: Read template -t's file as mlr does: its byte order mark, a folder, and before the rest of the command line
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-672 — Read template -t's file as mlr does: its byte order mark, a folder, and before the rest of the command line
+# BL-674 — Read template -t's file as mlr does: its byte order mark, a folder, and before the rest of the command line
 
 ## Goal
 
