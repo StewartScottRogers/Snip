@@ -31,7 +31,7 @@ Found in BL-422. ASV already matches mlr. USV does not: `--icsv --ousv cat` writ
 
 - `touches` widened to the CSV reader and writer and their tests, which no task in Doing names: mlr's CSV takes a separator of one byte, so once `\xe2\x90\x9f` is one character CSV has to refuse it by its bytes.
 - A byte that is no part of valid UTF-8 is held as a lone surrogate (ADR-0242). It matches mlr in CSV and still differs elsewhere, because snip's text cannot carry such a byte: BL-640.
-- `snip --ai-help` still calls USV and ASV unported; its file belongs to BL-629, so BL-639 follows it.
+- `snip --ai-help` still calls USV and ASV unported; its file belongs to BL-629, so BL-641 follows it.
 - The Miller differential run has one failure, `--ifs-regex "*"`, which is BL-587.
 
 ## Log

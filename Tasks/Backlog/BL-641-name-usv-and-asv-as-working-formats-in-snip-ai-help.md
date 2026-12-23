@@ -1,5 +1,5 @@
 ---
-id: BL-639
+id: BL-641
 title: Name USV and ASV as working formats in snip --ai-help
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-639 — Name USV and ASV as working formats in snip --ai-help
+# BL-641 — Name USV and ASV as working formats in snip --ai-help
 
 ## Goal
 
