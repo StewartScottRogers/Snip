@@ -1,5 +1,5 @@
 ---
-id: BL-746
+id: BL-758
 title: Expand wildcards in snip data's arguments on Windows as mlr does outside MSYS2
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-746 — Expand wildcards in snip data's arguments on Windows as mlr does outside MSYS2
+# BL-758 — Expand wildcards in snip data's arguments on Windows as mlr does outside MSYS2
 
 ## Goal
 

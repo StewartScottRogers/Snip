@@ -1,5 +1,5 @@
 ---
-id: BL-745
+id: BL-757
 title: Read DSL decimal literals from 2^63 to 2^64-1 as ints as mlr does in snip data
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-745 — Read DSL decimal literals from 2^63 to 2^64-1 as ints as mlr does in snip data
+# BL-757 — Read DSL decimal literals from 2^63 to 2^64-1 as ints as mlr does in snip data
 
 ## Goal
 

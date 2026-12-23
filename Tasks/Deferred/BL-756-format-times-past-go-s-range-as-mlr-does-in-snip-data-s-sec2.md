@@ -1,5 +1,5 @@
 ---
-id: BL-744
+id: BL-756
 title: Format times past Go's range as mlr does in snip data's sec2gmt
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-744 — Format times past Go's range as mlr does in snip data's sec2gmt
+# BL-756 — Format times past Go's range as mlr does in snip data's sec2gmt
 
 ## Goal
 
