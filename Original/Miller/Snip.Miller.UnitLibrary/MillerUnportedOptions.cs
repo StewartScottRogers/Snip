@@ -15,7 +15,6 @@ internal static class MillerUnportedOptions
         options => options.DoInPlace ? "-I" : null,
         options => options.Reader.Prepipe is null ? null : Prepipe(options.Reader),
         options => options.Reader.FileInputEncoding == MillerFileInputEncoding.Default ? null : "--gzin, --bz2in, --zin and --zstdin",
-        options => options.TypeInference is MillerTypeInference.StringOnly or MillerTypeInference.IntAsFloat ? "-S and -A" : null,
         options => options.DslPreloadFileNames.Count > 0 ? "--load and --mload" : null,
         options => options.NrProgressMod > 0 ? "--nr-progress-mod" : null,
         options => options.Colorization == MillerColorization.Always ? "-C" : null,

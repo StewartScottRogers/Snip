@@ -6,7 +6,7 @@ namespace Snip.Miller.Dsl.Functions.CollectionsFunctions;
 /// <summary>
 /// Reads JSON text into a Miller value as mlr 6.24.0's <c>json_parse</c> does (Go's streaming decoder): the
 /// first JSON value is read and anything after it is ignored (<c>"1 2"</c> gives 1, <c>"0x1F"</c> gives 0);
-/// numbers are inferred as Miller infers field text, strings are never inferred, and <c>null</c> is JSON null.
+/// numbers are inferred as Miller infers field text, <c>-S</c>, <c>-A</c> and <c>-O</c> included, strings are never inferred, and <c>null</c> is JSON null.
 /// </summary>
 internal sealed class MillerJsonDecoder
 {
@@ -19,21 +19,27 @@ internal sealed class MillerJsonDecoder
     private static readonly MillerValue[] WordValues = [MillerValue.True, MillerValue.False, MillerValue.Null];
 
     private readonly string text;
+    private readonly Func<string, MillerValue> inferNumber;
     private int position;
 
-    private MillerJsonDecoder(string text) => this.text = text;
+    private MillerJsonDecoder(string text, Func<string, MillerValue> inferNumber)
+    {
+        this.text = text;
+        this.inferNumber = inferNumber;
+    }
 
     /// <summary>Decodes the first JSON value in <paramref name="text"/>.</summary>
     /// <param name="text">The JSON text.</param>
+    /// <param name="inferNumber">How a number's text becomes a value.</param>
     /// <returns>The value, or <see cref="MillerValue.Error"/> when the text does not start with a whole JSON value.</returns>
-    public static MillerValue Decode(string text) => new MillerJsonDecoder(text).ReadValue() ?? MillerValue.Error;
+    public static MillerValue Decode(string text, Func<string, MillerValue> inferNumber) => new MillerJsonDecoder(text, inferNumber).ReadValue() ?? MillerValue.Error;
 
     /// <summary>Tells whether <paramref name="text"/> is exactly one JSON number.</summary>
     /// <param name="text">The text.</param>
     /// <returns><see langword="true"/> when the whole text is a JSON number.</returns>
     public static bool IsJsonNumber(string text)
     {
-        MillerJsonDecoder decoder = new(text);
+        MillerJsonDecoder decoder = new(text, MillerValue.InferFromText);
         return decoder.ReadNumber() is not null && decoder.position == text.Length;
     }
 
@@ -239,7 +245,7 @@ internal sealed class MillerJsonDecoder
             return null;
         }
 
-        return MillerValue.InferFromText(this.text[start..this.position]);
+        return this.inferNumber(this.text[start..this.position]);
     }
 
     private bool ReadIntegerPart() => this.Accept('0') || this.ReadDigits();

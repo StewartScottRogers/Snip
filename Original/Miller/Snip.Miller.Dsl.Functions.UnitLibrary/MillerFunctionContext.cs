@@ -57,6 +57,18 @@ public sealed class MillerFunctionContext(TimeProvider timeProvider, IMillerTime
         set => this.standardOutput = value ?? throw new ArgumentNullException(nameof(value));
     }
 
+    /// <summary>
+    /// Gets or sets how text a function takes apart becomes a typed value, for <c>splita</c>, <c>splitnv</c>,
+    /// <c>splitkv</c>, <c>unformat</c>, <c>clean_whitespace</c>, <c>json_parse</c> and <c>put -s</c>: Miller's own
+    /// inference until the host sets what <c>mlr -S</c>, <c>-A</c> or <c>-O</c> asks for.
+    /// </summary>
+    public Func<string, MillerValue> InferType
+    {
+        get => this.inferType;
+        set => this.inferType = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
     private IMillerRandomSource randomSource = new MillerRandomSource(Random.Shared.NextInt64());
     private TextWriter standardOutput = TextWriter.Null;
+    private Func<string, MillerValue> inferType = MillerValue.InferFromText;
 }

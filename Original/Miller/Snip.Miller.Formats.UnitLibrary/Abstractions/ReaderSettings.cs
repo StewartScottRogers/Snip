@@ -6,7 +6,7 @@ namespace Snip.Miller.Formats.Abstractions;
 /// <summary>A line-oriented reader's options with the format's defaults filled in and its separators compiled.</summary>
 internal sealed class ReaderSettings
 {
-    private readonly bool leadingZeroIsOctal;
+    private readonly Func<string, MillerValue> inferType;
     private readonly bool dedupeFieldNames;
 
     private ReaderSettings(RecordReaderOptions options, FormatSeparatorDefaults defaults)
@@ -18,7 +18,7 @@ internal sealed class ReaderSettings
         this.RecordSeparator = options.RecordSeparator ?? defaults.RecordSeparator;
         this.Comments = options.Comments;
         this.CommentPrefix = options.CommentPrefix;
-        this.leadingZeroIsOctal = options.LeadingZeroIsOctal;
+        this.inferType = options.InferType;
         this.dedupeFieldNames = options.DedupeFieldNames;
     }
 
@@ -54,10 +54,10 @@ internal sealed class ReaderSettings
     /// <returns>The name.</returns>
     public static string PositionalName(int index) => (index + 1).ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>Infers a field's value from its text, as Miller does for data from files.</summary>
+    /// <summary>Infers a field's value from its text, as <see cref="RecordReaderOptions.InferType"/> says.</summary>
     /// <param name="text">The text.</param>
     /// <returns>The value.</returns>
-    public MillerValue InferValue(string text) => MillerValue.InferFromText(text, this.leadingZeroIsOctal);
+    public MillerValue InferValue(string text) => this.inferType(text);
 
     /// <summary>Adds a field to a record; a name already there gets the first free <c>_2</c>, <c>_3</c>... suffix, or is overwritten in place when field names are not deduplicated.</summary>
     /// <param name="record">The record.</param>

@@ -20,13 +20,13 @@ public sealed class ReaderSettingsTests
     }
 
     [TestMethod]
-    public void InferValue_LeadingZeroIsOctal_ReadsOctal()
+    public void InferValue_InferType_DecidesTheValue()
     {
-        ReaderSettings settings = ReaderSettings.Resolve(new RecordReaderOptions { LeadingZeroIsOctal = true }, Defaults);
+        ReaderSettings settings = ReaderSettings.Resolve(new RecordReaderOptions { InferType = MillerValue.FromString }, Defaults);
 
-        MillerValue value = settings.InferValue("011");
+        MillerValue value = settings.InferValue("11");
 
-        Assert.AreEqual(9L, value.IntValue);
+        Assert.AreEqual(MillerValueKind.String, value.Kind);
     }
 
     [TestMethod]

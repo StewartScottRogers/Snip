@@ -136,6 +136,8 @@ public sealed class MillerTextInferenceTests
     [DataRow("+01", 1L)]
     [DataRow("00", 0L)]
     [DataRow("08", 8L)]
+    [DataRow("0777777777777777777777", long.MaxValue)]
+    [DataRow("-01000000000000000000000", long.MinValue)]
     [DataRow("0o17", 15L)]
     [DataRow("1", 1L)]
     public void Infer_LeadingZeroIsOctal_IsOctalOrDecimalInt(string text, long expected)
@@ -145,6 +147,17 @@ public sealed class MillerTextInferenceTests
         Assert.AreEqual(MillerValueKind.Int, value.Kind);
         Assert.AreEqual(expected, value.IntValue);
         Assert.AreEqual(text, value.OutputText);
+    }
+
+    [TestMethod]
+    [DataRow("01000000000000000000000", DisplayName = "one more than the largest int")]
+    [DataRow("-01000000000000000000001", DisplayName = "one less than the smallest int")]
+    [DataRow("0777777777777777777777777777777777", DisplayName = "many digits")]
+    public void Infer_LeadingZeroIsOctalTooBigForAnInt_IsString(string text)
+    {
+        MillerValue value = MillerTextInference.Infer(text, leadingZeroIsOctal: true);
+
+        Assert.AreEqual((MillerValueKind.String, text), (value.Kind, value.OutputText));
     }
 
     [TestMethod]

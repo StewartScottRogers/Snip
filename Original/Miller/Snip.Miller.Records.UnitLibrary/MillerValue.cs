@@ -115,6 +115,15 @@ public sealed class MillerValue
         return MillerTextInference.Infer(text, leadingZeroIsOctal);
     }
 
+    /// <summary>Infers a value from a field's text as mlr 6.24.0 does with <c>-A</c>: what would be an int is the nearest float.</summary>
+    /// <param name="text">The field's text.</param>
+    /// <returns>An empty, float or string value that prints back as <paramref name="text"/>.</returns>
+    public static MillerValue InferFromTextWithIntsAsFloats(string text)
+    {
+        MillerValue value = InferFromText(text);
+        return value.Kind == MillerValueKind.Int ? FromInferredFloat(text, value.intValue) : value;
+    }
+
     /// <summary>Makes a string value without inference; the empty string gives <see cref="Empty"/>.</summary>
     /// <param name="text">The string.</param>
     /// <returns>The string value.</returns>

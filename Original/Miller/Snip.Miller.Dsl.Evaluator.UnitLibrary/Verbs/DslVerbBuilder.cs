@@ -155,7 +155,7 @@ internal sealed class DslVerbBuilder(DslVerbEnvironment environment, string verb
                 return DslVerbParse.Failed(this.output.ToString(), this.warnings.ToString() + $"mlr: missing \"=\" in preset expression \"{preset}\"\n");
             }
 
-            state.Oosvars.Put(preset[..equals], MillerValue.InferFromText(preset[(equals + 1)..]));
+            state.Oosvars.Put(preset[..equals], environment.FunctionContext.InferType(preset[(equals + 1)..]));
         }
 
         DslTransformer transformer = new(program, state, this.Kind, settings.InvertFilter, settings.SuppressRecords);

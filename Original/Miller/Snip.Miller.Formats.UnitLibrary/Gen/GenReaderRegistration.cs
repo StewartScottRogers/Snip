@@ -7,5 +7,5 @@ internal static class GenReaderRegistration
 {
     /// <summary>Gets the registration.</summary>
     public static RecordReaderRegistration Registration { get; } =
-        new(GenRecordReader.FormatName, settings => new GenRecordReader(settings.Gen, settings.Reader.LeadingZeroIsOctal));
+        new(GenRecordReader.FormatName, settings => new GenRecordReader(settings.Gen, settings.Reader.InferType));
 }

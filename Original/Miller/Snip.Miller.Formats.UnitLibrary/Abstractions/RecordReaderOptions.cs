@@ -1,3 +1,5 @@
+using Snip.Miller.Records;
+
 namespace Snip.Miller.Formats.Abstractions;
 
 /// <summary>The main options that shape how a reader splits its input; a <see langword="null"/> separator takes the format's default.</summary>
@@ -30,6 +32,6 @@ public sealed record RecordReaderOptions
     /// <summary>Gets whether a repeated field name gets a <c>_2</c>, <c>_3</c> suffix (Miller's default) rather than overwriting (<c>--no-dedupe-field-names</c>).</summary>
     public bool DedupeFieldNames { get; init; } = true;
 
-    /// <summary>Gets whether a number with a leading zero is octal when inferring types (<c>-O</c>).</summary>
-    public bool LeadingZeroIsOctal { get; init; }
+    /// <summary>Gets how a field's text, or a JSON number's, becomes a typed value: Miller's own inference unless <c>-S</c>, <c>-A</c> or <c>-O</c> changes it. YAML input has types of its own and ignores it, as in mlr.</summary>
+    public Func<string, MillerValue> InferType { get; init; } = MillerValue.InferFromText;
 }

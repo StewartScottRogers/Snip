@@ -59,7 +59,7 @@ internal sealed class DslVerbScanner(DslVerb verb, IReadOnlyList<string> argumen
             : this.Error("expression or -f/-e is required");
     }
 
-    private MillerVerbAnswer Taken(int end) => MillerVerbAnswer.Ran(end, null) with { DisablesCommands = this.scratch.NoShell };
+    private MillerVerbAnswer Taken(int end) => MillerVerbAnswer.Ran(end, null) with { DisablesCommands = this.scratch.NoShell, TypeInference = this.scratch.TypeInference };
 
     private MillerVerbAnswer? TakeFlag(string flag)
     {

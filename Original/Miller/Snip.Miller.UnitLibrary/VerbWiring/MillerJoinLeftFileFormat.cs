@@ -20,6 +20,9 @@ internal sealed class MillerJoinLeftFileFormat(Func<string, MillerFileRead> read
     /// <summary>Gets a value indicating whether <c>--no-shell</c> was among the flags taken.</summary>
     public bool DisablesCommands => this.scratch.NoShell;
 
+    /// <summary>Gets the type inference the last such flag among those taken asks for, or the default when there was none.</summary>
+    public MillerTypeInference TypeInference => this.scratch.TypeInference;
+
     /// <inheritdoc/>
     public JoinLeftFileFlag TakeFlag(IReadOnlyList<string> arguments, int index)
     {

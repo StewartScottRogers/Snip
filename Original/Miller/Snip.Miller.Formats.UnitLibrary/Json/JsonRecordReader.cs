@@ -14,7 +14,7 @@ public sealed class JsonRecordReader : IRecordReader
     private readonly JsonListInput listInput;
 
     /// <summary>Initializes a new instance of the <see cref="JsonRecordReader"/> class.</summary>
-    /// <param name="options">The reader options; only the comment handling and prefix apply to JSON.</param>
+    /// <param name="options">The reader options; only the comment handling and prefix, and how a number becomes a value, apply to JSON.</param>
     /// <param name="listInput">Marked when the input holds a top-level array, for the JSON writer.</param>
     public JsonRecordReader(RecordReaderOptions options, JsonListInput listInput)
     {
@@ -35,7 +35,7 @@ public sealed class JsonRecordReader : IRecordReader
             CommentHandling.Skip => new JsonCommentFilter(input, this.options.CommentPrefix, null),
             _ => new JsonCommentFilter(input, this.options.CommentPrefix, commentOutput),
         };
-        return this.ReadTopLevel(new JsonValueParser(text));
+        return this.ReadTopLevel(new JsonValueParser(text, this.options.InferType));
     }
 
     private static MillerMap RecordOf(MillerValue value) => value.Kind == MillerValueKind.Map
