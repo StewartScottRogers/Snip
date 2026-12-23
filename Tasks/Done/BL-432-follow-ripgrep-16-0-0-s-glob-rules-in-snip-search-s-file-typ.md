@@ -38,7 +38,7 @@ ADR-0009 (amendment), BL-035. `FileTypeTable` and `PreprocessorGlobs` parse with
 ## Notes
 
 - Re-measured on the pinned rg 16.0.0 with an echo program as `--pre`: `/`, `!` and `!/` run it on every file, `//` on none; `d[/]m` and `d[!a]m` do not match `d/m`.
-- The other line rules of `--pre-glob` (`#`, trailing spaces, an unclosed `[`) still differ: BL-571.
+- The other line rules of `--pre-glob` (`#`, trailing spaces, an unclosed `[`) still differ: BL-576.
 
 ## Log
 

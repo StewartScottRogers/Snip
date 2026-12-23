@@ -1,5 +1,5 @@
 ---
-id: BL-571
+id: BL-576
 title: Read --pre-glob values as ripgrep 16.0.0 reads ignore-file lines
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-571 — Read --pre-glob values as ripgrep 16.0.0 reads ignore-file lines
+# BL-576 — Read --pre-glob values as ripgrep 16.0.0 reads ignore-file lines
 
 ## Goal
 
