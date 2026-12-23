@@ -1,5 +1,5 @@
 ---
-id: BL-592
+id: BL-613
 title: Show the kind and permissions of an entry snip list cannot read as eza does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-592 — Show the kind and permissions of an entry snip list cannot read as eza does
+# BL-613 — Show the kind and permissions of an entry snip list cannot read as eza does
 
 ## Goal
 
