@@ -36,6 +36,6 @@ measured on 2026-12-22 on the same repositories with the pinned Windows x64 rele
 
 - `EzaRowRenderer` is made per listing, since the columns can differ between two listings of one run.
 - `EzaGitIgnoreSource` remembers the directory read last, because `EzaEntryFilter` asks about an entry by name only.
-- Statuses that `Snip.Eza.Git` itself computes differently from eza are left to BL-565: an ignored
+- Statuses that `Snip.Eza.Git` itself computes differently from eza are left to BL-571: an ignored
   directory holding a tracked file, `core.ignorecase`, entries inside a nested repository, and a repository whose
   objects are missing.
