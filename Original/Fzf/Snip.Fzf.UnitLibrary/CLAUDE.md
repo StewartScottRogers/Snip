@@ -33,12 +33,20 @@ Besides `Options`, `Query`, `Algorithm` and `Filter`, the finder is seven part l
 
 ## Modes
 
-- `-f`/`--filter` (`FzfFilterMode`): candidates from standard input, ranked matches to standard output, exit 0 (a match), 1 (no match) or 2 (an error).
+- `-f`/`--filter` (`FzfFilterMode`): candidates from `FzfFilterCandidates`, ranked matches to standard output, exit 0 (a match), 1 (no match) or 2 (an error).
 - Without it (`FzfFinderMode`): the interactive finder of `Snip.Fzf.Finder`, exit 0, 1, 2 or 130, or the code of a `become` command.
+
+## Where -f reads its candidates (measured on Linux, 2026-12-23)
+
+- `FzfFilterCandidates`, first that applies: the last `reload` or `reload-sync` bound to `start`, unless its command is empty; standard
+  input when it is not a terminal; `FZF_DEFAULT_COMMAND` when not empty; the walker. Standard input is read only when it is the source.
+- The command goes to the shell as written: no placeholder is replaced, so no query or candidate text can reach the shell, and no
+  `FZF_*` variable is set. Its standard error and exit code are dropped, also when the shell cannot start; what it printed is filtered.
+- A cancelled run kills the command. Ctrl-C or SIGTERM ends `snip` itself and leaves the command running, as fzf does.
 
 ## The finder's wiring
 
-- `FzfFinderSystem` holds every seam of the machine. Tests use `ScriptedFinderSystem`; no test may open a real terminal, so never run `new FzfCommand()` without `-f` in one.
+- `FzfFinderSystem` holds every seam of the machine. `-f` uses its input, environment, processes and walker too. Tests use `ScriptedFinderSystem`; no test may open a real terminal, so never run `new FzfCommand()` without `-f` in one.
 - `FzfFirstCandidates` chooses the source: standard input unless it is a terminal, then `FZF_DEFAULT_COMMAND`, then the walker. `start:reload` wins over all three, inside the finder.
 - `FzfOnDemandTerminal` opens the terminal only when the finder shows itself, so `-1` and `-0` work without one and Ctrl-C ends a run still waiting for candidates.
 - Only the `snip` executable reads this process's own standard input (`FzfTerminalInput.IsOfThisProcess`). The .NET API and the MCP server give a text and never get a terminal.

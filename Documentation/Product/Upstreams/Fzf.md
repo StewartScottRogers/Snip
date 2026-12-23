@@ -31,8 +31,8 @@ confirmed first, and it is, above; the MIT licence allows a derived work that ke
 and permission notice. The fzf 0.76.0 binary, not the source, decides what the correct output and
 exit codes are (ADR-0002).
 
-`snip fuzzy` has fzf's two modes. With `-f`/`--filter` it reads candidates from standard input,
-prints the ranked matches and exits, with no terminal ("Measurements" below). Without `-f` it is the
+`snip fuzzy` has fzf's two modes. With `-f`/`--filter` it reads candidates, from standard input
+unless "Where the candidates come from under `-f`" below says otherwise, prints the ranked matches and exits, with no terminal. Without `-f` it is the
 interactive finder on the controlling terminal ("Interactive finder" and "Interactive measurements"
 below); fzf waits for a terminal there (measured: `fzf -q main < file` with no TTY did not return in
 5 seconds).
@@ -71,6 +71,24 @@ standard input a file of five lines: `src/main.rs`, `src/sub/lib.rs`, `docs/read
 | `-f main --tail=1` | `Main.go` (only the last input line is kept) | 0 |
 | `-f zzz -0`, `-f main -1`, `-f main -m`, `--expect=ctrl-a`, `--ansi`, `--disabled` | as without the option | as without |
 
+### Where the candidates come from under `-f`
+
+Measured on 2026-12-23 with fzf 0.76.0 on Linux, the terminal cases under `script`. The first that applies is read, and the others
+are not touched:
+
+1. The last `reload` or `reload-sync` bound to `start`, unless its command is empty.
+2. Standard input, when it is not a terminal.
+3. `FZF_DEFAULT_COMMAND`, when it is set and not empty.
+4. The directory walker.
+
+A command runs through the shell exactly as written: `{q}`, `{}` and other placeholders are not replaced and no `FZF_*` variable is
+added. Its standard input is empty and its standard error is dropped. What it printed is filtered whatever its exit code, so a command
+that fails, prints nothing or has no shell to run it gives exit 1, with nothing on standard error. `--read0`, `--tac`, `--no-sort`,
+`--header-lines` and `--tail` apply to its output. A SIGINT or SIGTERM sent to fzf leaves the command running.
+
+snip gave the same output, exit codes and standard error in every case compared: 58 on Linux, and 26 on Windows, each of
+those with a `reload` (`cmd`, `powershell` and an MSYS `bash`). It prints once the command has ended; see "Known gaps" for `--no-sort`.
+
 ### Errors
 
 Every error goes to stderr as one line, with no `fzf:` prefix, and exits 2:
@@ -106,9 +124,9 @@ subject to "Known gaps" below.
 | Input section | `--no-input`, `--prompt`, `--info`, `--info-command`, `--spinner`, `--no-spinner`, `--separator`, `--no-separator`, `--ghost`, `--filepath-word`, `--input-border`, `--input-label`, `--input-label-pos` | checked | applied |
 | Preview | `--preview`, `--preview-window`, `--preview-border`, `--preview-label`, `--preview-label-pos`, `--preview-wrap-sign` | checked | applied: the command's output is shown beside the list |
 | Header, footer | `--header`, `--header-first`, `--header-border`, `--header-lines-border`, `--header-label`, `--header-label-pos`, `--footer`, `--footer-border`, `--footer-label`, `--footer-label-pos` | checked | applied |
-| Binding | `--bind` (a malformed binding is an exit-2 error) | checked | the keys and events run their actions |
-| Advanced | `--with-shell`, `--listen`, `--listen-unsafe` | checked | `--with-shell` chooses the shell of every command the finder runs; `--listen` and `--listen-unsafe` are refused with exit 2 |
-| Directory traversal | `--walker`, `--walker-root`, `--walker-skip` | checked | the directory walker lists the candidates when standard input is a terminal and `FZF_DEFAULT_COMMAND` is unset or empty |
+| Binding | `--bind` (a malformed binding is an exit-2 error) | checked; a `reload` bound to `start` gives the candidates | the keys and events run their actions |
+| Advanced | `--with-shell`, `--listen`, `--listen-unsafe` | checked; `--with-shell` chooses the shell of a command that gives the candidates | `--with-shell` chooses the shell of every command the finder runs; `--listen` and `--listen-unsafe` are refused with exit 2 |
+| Directory traversal | `--walker`, `--walker-root`, `--walker-skip` | as without `-f` | the directory walker lists the candidates when standard input is a terminal and `FZF_DEFAULT_COMMAND` is unset or empty |
 | History | `--history`, `--history-size` | accepted; the file is not opened, where fzf opens it (see "Known gaps") | the file is created when missing, its queries can be stepped through, and a shown finder adds its query, unless empty, when it ends |
 | Shell integration | `--bash`, `--zsh`, `--fish`, `--nushell` (print a script and exit 0; the same bytes on Windows and Linux, ADR-0158) | yes | print and exit |
 
@@ -131,7 +149,7 @@ From the man page's EXIT STATUS (`fzf --man`), with 0, 1 and 2 measured above:
 |---|---|---|
 | `FZF_DEFAULT_OPTS` | Options read before the command line. An error in it is reported with the `$FZF_DEFAULT_OPTS: ` prefix, exit 2. Split into words by shell-like rules: an unquoted `;`, `&`, `\|`, `<` or `>` ends the options, `#` before a word starts a comment, an unclosed quote or a bare `(` is an error (ADR-0206). | yes |
 | `FZF_DEFAULT_OPTS_FILE` | A file of default options, read like `FZF_DEFAULT_OPTS`: a file holding `--tac` made `-f rs --no-sort` print `src/sub/lib.rs` before `src/main.rs`. | yes |
-| `FZF_DEFAULT_COMMAND` | The command fzf runs for candidates when standard input is a terminal. | man page |
+| `FZF_DEFAULT_COMMAND` | The command fzf runs for candidates when standard input is a terminal, with and without `-f`. | yes |
 | `FZF_API_KEY` | API key fzf's `--listen` server requires; unused by snip. | man page |
 | `NO_COLOR` | Turns colours off (interactive display). | yes, on a pseudo-terminal |
 | `SHELL` | Shell for `FZF_DEFAULT_COMMAND`, `--preview` and `execute` actions on Linux and macOS. | man page |
@@ -281,10 +299,10 @@ Open on the board on 2026-12-22; some were read in fzf's source and not yet meas
 | `trigger` lists that end the finder, and `bg-transform` output events | BL-431 |
 | `focus` after a reload with `--id-nth` | BL-462 |
 | The order of tied lines under `--tiebreak=begin`, and under `pathname` with characters outside ASCII | BL-733 |
-| A background child of a finished shell survives cancelling | BL-496 |
+| On Windows, a background child of a finished shell survives cancelling | BL-740 |
 | The paste mode query is sent to Apple's Terminal.app too, where fzf leaves it out | BL-638 |
 | `--history` under `-f`, and the order and wording of its errors | BL-471 |
-| `reload` bound to `start` under `-f` | BL-523 |
+| `-f --no-sort` prints matches once the input has ended, where fzf prints each as it is read | BL-749 |
 | `--no-listen-unsafe` is refused as unknown | BL-524 |
 | Some combined option checks | BL-303 |
 

@@ -23,6 +23,8 @@ public sealed class AllWithoutSideEffectsTests
     [DataRow("find", new[] { "data", "DIR", "-X", "SHELL", "FLAG", Touch }, "running", DisplayName = "fd -X")]
     [DataRow("search", new[] { "--pre", "SHELL", "x", "DIR/data.csv" }, "running", DisplayName = "rg --pre")]
     [DataRow("fuzzy", new[] { "-1", "--bind", "start:reload:" + Touch }, "running", DisplayName = "fzf start:reload")]
+    [DataRow("fuzzy", new[] { "-f", "a", "--bind", "start:reload:" + Touch }, "running", DisplayName = "fzf -f start:reload")]
+    [DataRow("fuzzy", new[] { "-f", "a", "--with-shell", "SHELL FLAG", "--bind", "start:reload-sync:" + Touch }, "running", DisplayName = "fzf -f start:reload-sync --with-shell")]
     [DataRow("fuzzy", new[] { "-1", "-q", "a", "--history", "DIR/new.txt" }, "writing", DisplayName = "fzf --history")]
     [DataRow("disk", new[] { "-n", "-o", "DIR/new.txt", "DIR" }, "writing", DisplayName = "gdu -o a new file")]
     [DataRow("disk", new[] { "-n", "-o", "DIR/data.csv", "DIR" }, "writing", DisplayName = "gdu -o an existing file")]

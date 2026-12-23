@@ -126,6 +126,23 @@ public sealed class FzfDifferentialTests
     public async Task DefaultOpts_SplitsIntoWords_MatchesFzf(string defaultOptions) =>
         await AssertMatchesFzfAsync(new Dictionary<string, string?> { ["FZF_DEFAULT_OPTS"] = defaultOptions });
 
+    [TestMethod]
+    [DataRow("start:reload:echo x1")]
+    [DataRow("start:reload-sync:echo x1")]
+    [DataRow("start:reload(echo x1)+down+reload(echo x2)")]
+    [DataRow("start:reload()")]
+    [DataRow("load:reload:echo x1")]
+    [DataRow("start:reload:echo x {q} {} {+}")]
+    [DataRow("start:reload:echo x1&& exit 3")]
+    [DataRow("start:reload:exit 3")]
+    [DataRow("start:reload:no-such-program-here")]
+    [DataRow("start:reload(echo x1&& echo x2)", "--tac")]
+    [DataRow("start:reload(echo x1&& echo x2)", "--read0")]
+    [DataRow("start:reload:echo x1", "--with-shell=no-such-shell -c")]
+    [DataRow("start:reload:echo x1", "--print-query", "--nope")]
+    public async Task StartReload_IsReadInPlaceOfStandardInput_MatchesFzf(string binding, params string[] options) =>
+        await AssertMatchesFzfAsync(new Dictionary<string, string?> { ["SHELL"] = null }, ["-f", "x", "--bind", binding, .. options]);
+
     private Task AssertMatchesFzfAsync(params string[] arguments) =>
         AssertMatchesFzfAsync(new Dictionary<string, string?>(), arguments);
 
