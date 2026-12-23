@@ -151,8 +151,9 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
     private int Stream(MillerOptions options, List<IRecordTransformer> transformers, JsonListInput jsonList, MillerCollectionText collectionText)
     {
+        FieldTextStyle fieldText = MillerFormatSettings.FieldText(options, system.IsTerminal(invocation.Output));
         IRecordWriter? writer = null;
-        int? formatFailure = this.CheckFormat(() => writer = RecordWriterCatalogue.Create(options.Writer.OutputFileFormat, MillerFormatSettings.Output(options.Writer, jsonList)));
+        int? formatFailure = this.CheckFormat(() => writer = RecordWriterCatalogue.Create(options.Writer.OutputFileFormat, MillerFormatSettings.Output(options.Writer, jsonList, fieldText)));
         if (formatFailure is int writerExit)
         {
             return writerExit;

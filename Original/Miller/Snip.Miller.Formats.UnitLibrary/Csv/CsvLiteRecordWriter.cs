@@ -12,6 +12,7 @@ namespace Snip.Miller.Formats.Csv;
 public sealed class CsvLiteRecordWriter : IRecordWriter
 {
     private readonly WriterSeparators separators;
+    private readonly FieldTextStyle fieldText;
     private readonly CsvWriterOptions csvOptions;
     private List<string>? lastNames;
     private bool needHeader = true;
@@ -25,6 +26,7 @@ public sealed class CsvLiteRecordWriter : IRecordWriter
         ArgumentNullException.ThrowIfNull(csvOptions);
         this.separators = WriterSeparators.Resolve(options, CsvFormat.Separators);
         this.csvOptions = csvOptions;
+        this.fieldText = options.FieldText;
     }
 
     /// <inheritdoc/>
@@ -46,7 +48,7 @@ public sealed class CsvLiteRecordWriter : IRecordWriter
         List<string> values = [];
         foreach (KeyValuePair<string, MillerValue> field in record)
         {
-            values.Add(FieldValueText.Of(field.Value));
+            values.Add(this.fieldText.Value(FieldValueText.Of(field.Value)));
         }
 
         this.WriteLine(values, output);
@@ -80,11 +82,11 @@ public sealed class CsvLiteRecordWriter : IRecordWriter
         this.needHeader = false;
         if (!this.csvOptions.HeaderlessOutput)
         {
-            this.WriteLine(this.lastNames, output);
+            this.WriteLine(this.lastNames.Select(this.fieldText.Name), output);
         }
     }
 
-    private void WriteLine(List<string> cells, TextWriter output)
+    private void WriteLine(IEnumerable<string> cells, TextWriter output)
     {
         output.Write(string.Join(this.separators.Field, cells));
         output.Write(this.separators.Record);

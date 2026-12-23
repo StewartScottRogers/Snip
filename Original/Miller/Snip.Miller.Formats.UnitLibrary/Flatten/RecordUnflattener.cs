@@ -1,5 +1,6 @@
 using System.Text;
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.FixedWidth;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Flatten;
@@ -185,7 +186,7 @@ public sealed class RecordUnflattener
         if (this.warnedNames.Add(name))
         {
             this.warnings.Write(
-                $"mlr: field name \"{name}\" contains separator \"{this.separator}\" but cannot be auto-unflattened; treating as a literal string. Use --no-auto-unflatten to suppress this warning.\n");
+                $"mlr: field name {GoQuotedText.Quote(name)} contains separator {GoQuotedText.Quote(this.separator)} but cannot be auto-unflattened; treating as a literal string. Use --no-auto-unflatten to suppress this warning.\n");
         }
     }
 }

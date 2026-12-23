@@ -53,3 +53,10 @@ starts a program must go through `MillerSystem.Processes`. A verb whose `Scan` t
 
 Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses
 both (ADR-0213). `tee` and `split` write only through `MillerVerbOutputs`, over `MillerDiskFiles` and `MillerProcesses`.
+
+## Output to a terminal
+
+`MillerSystem.IsTerminal` says whether a run's standard output is the process's own terminal; never for the .NET API and the MCP
+server. Then the writer at the end of the chain shows control characters in names and values as text (`^[`), unless
+`--pass-terminal-escapes` was given. As in mlr, `print`, `dump`, redirects to stdout and stderr, NIDX, passed comments and
+characters from U+0080 are not changed. A writer of `-I` output must get `FieldTextStyle.Unchanged`: that is a file.

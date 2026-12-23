@@ -36,3 +36,5 @@ list: the messages for strict mode, for a COLUMNS, EZA_GRID_ROWS or EZA_ICON_SPA
 data: bootstrap-ci -n above 2,147,483,591 stops at once with an out of memory message and exit 2 where mlr fills the memory first (ADR-0288)
 data: an error that quotes text shows a character Unicode added after 15.0, such as U+1FAE9, as it is where mlr writes \U0001fae9 (BL-727)
 data: a DSL error shows one U+FFFD for a UTF-8 sequence cut short in a program file, or for half a surrogate pair on a Windows command line, where mlr shows one for each byte (BL-640)
+data: at a terminal, --pass-terminal-escapes given as a verb's own flag (put --pass-terminal-escapes) does not turn the replacement of control characters off, where mlr turns it off for the whole run (BL-726)
+data: in a Git Bash window without ConPTY (MSYS=disable_pcon, or an old Git) snip takes its output for a pipe and writes control characters in the data as they are, where mlr writes them as text (BL-725)

@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Json;
@@ -13,10 +16,16 @@ internal sealed class JsonValueWriter
     private static readonly string[] ShortEscapes = ["\\\"", "\\\\", "\\b", "\\f", "\\n", "\\r", "\\t"];
 
     private readonly bool quoteAll;
+    private readonly FieldTextStyle fieldText;
 
     /// <summary>Initializes a new instance of the <see cref="JsonValueWriter"/> class.</summary>
     /// <param name="quoteAll">Whether every scalar is written as a quoted string (<c>--jvquoteall</c>).</param>
-    public JsonValueWriter(bool quoteAll) => this.quoteAll = quoteAll;
+    /// <param name="fieldText">What each key and scalar, quoted and escaped, is passed through just before it is written.</param>
+    public JsonValueWriter(bool quoteAll, FieldTextStyle fieldText)
+    {
+        this.quoteAll = quoteAll;
+        this.fieldText = fieldText;
+    }
 
     /// <summary>Writes a record as one JSON object, without a line feed after it.</summary>
     /// <param name="record">The record.</param>
@@ -24,26 +33,31 @@ internal sealed class JsonValueWriter
     /// <param name="output">Where the text goes.</param>
     public void WriteRecord(MillerMap record, bool stacked, TextWriter output) => this.WriteValue(MillerValue.FromMap(record), stacked, output);
 
-    /// <summary>Writes a string as a quoted JSON string: <c>"</c> and <c>\</c> escaped, a control character as <c>\b</c>, <c>\f</c>, <c>\n</c>, <c>\r</c>, <c>\t</c> or <c>\u00XX</c>, anything else as it is.</summary>
+    /// <summary>Gives a string as a quoted JSON string: <c>"</c> and <c>\</c> escaped, a control character as <c>\b</c>, <c>\f</c>, <c>\n</c>, <c>\r</c>, <c>\t</c> or <c>\u00XX</c>, anything else as it is.</summary>
     /// <param name="text">The string.</param>
-    /// <param name="output">Where the text goes.</param>
-    internal static void WriteString(string text, TextWriter output)
+    /// <returns>The JSON string.</returns>
+    private static string Quoted(string text)
     {
-        output.Write('"');
+        StringBuilder quoted = new(text.Length + 2);
+        quoted.Append('"');
         foreach (char character in text)
         {
-            output.Write(Escape(character));
+            int shortEscape = ShortEscaped.IndexOf(character);
+            if (shortEscape >= 0)
+            {
+                quoted.Append(ShortEscapes[shortEscape]);
+            }
+            else if (character < ' ')
+            {
+                quoted.Append("\\u").Append(((int)character).ToString("x4", CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                quoted.Append(character);
+            }
         }
 
-        output.Write('"');
-    }
-
-    private static string Escape(char character)
-    {
-        int shortEscape = ShortEscaped.IndexOf(character);
-        return shortEscape >= 0 ? ShortEscapes[shortEscape]
-            : character < ' ' ? $"\\u{(int)character:x4}"
-            : character.ToString();
+        return quoted.Append('"').ToString();
     }
 
     /// <summary>Gets whether a value is a map or an array.</summary>
@@ -65,10 +79,11 @@ internal sealed class JsonValueWriter
     internal void WriteValue(MillerValue value, bool stacked, TextWriter output)
     {
         Stack<JsonCollectionWriting> open = new();
+        Action<string, TextWriter> writeName = this.WriteName;
         this.WriteScalarOrStart(value, stacked, open, output);
         while (open.TryPeek(out JsonCollectionWriting? innermost))
         {
-            MillerValue? item = innermost.NextItem(output);
+            MillerValue? item = innermost.NextItem(writeName, output);
             if (item is null)
             {
                 open.Pop().WriteEnd(output);
@@ -92,15 +107,17 @@ internal sealed class JsonValueWriter
         open.Push(collection);
     }
 
+    private void WriteName(string name, TextWriter output) => output.Write(this.fieldText.Name(Quoted(name)));
+
     private void WriteScalar(MillerValue value, TextWriter output)
     {
         if (this.quoteAll || IsString(value))
         {
-            WriteString(value.OutputText, output);
+            output.Write(this.fieldText.Value(Quoted(value.OutputText)));
             return;
         }
 
-        output.Write(IsNumberNotWrittenAsJson(value) ? FormattedNumber(value) : value.OutputText);
+        output.Write(this.fieldText.Value(IsNumberNotWrittenAsJson(value) ? FormattedNumber(value) : value.OutputText));
     }
 
     private static bool IsString(MillerValue value) => value.Kind is MillerValueKind.String or MillerValueKind.Empty or MillerValueKind.Bytes;

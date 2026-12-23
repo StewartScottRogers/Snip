@@ -40,6 +40,17 @@ public sealed class RecordUnflattenerTests
         Assert.AreEqual("""{"a": {"b": [[5, [6]], 7]}}""" + "\n", output.ToString());
     }
 
+    /// <summary>Measured at a pseudo-terminal: the warning shows the name as Go quotes it, so its control characters never reach standard error.</summary>
+    [TestMethod]
+    public void Unflatten_NameWithControlCharacters_WarnsWithTheNameQuotedAsGoDoes()
+    {
+        using StringWriter warnings = new();
+
+        UnflattenToJsonLines("a\u001b]0;x\u0007\u009b..b\"=1", ".", warnings);
+
+        Assert.AreEqual(Warning.Replace("{0}", "a\\x1b]0;x\\a\\u009b..b\\\"", StringComparison.Ordinal), warnings.ToString());
+    }
+
     [TestMethod]
     [DataRow("c={},d=[]", """{"c": {}, "d": []}""")]
     [DataRow("x.1=a,y.1.1=[]", """{"x": ["a"], "y": [[[]]]}""")]

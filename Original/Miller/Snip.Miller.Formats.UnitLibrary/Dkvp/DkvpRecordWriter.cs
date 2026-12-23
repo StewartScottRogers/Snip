@@ -8,10 +8,15 @@ namespace Snip.Miller.Formats.Dkvp;
 public sealed class DkvpRecordWriter : IRecordWriter
 {
     private readonly WriterSeparators separators;
+    private readonly FieldTextStyle fieldText;
 
     /// <summary>Initializes a new instance of the <see cref="DkvpRecordWriter"/> class.</summary>
     /// <param name="options">The writer options.</param>
-    public DkvpRecordWriter(RecordWriterOptions options) => this.separators = WriterSeparators.Resolve(options, DkvpFormat.Separators);
+    public DkvpRecordWriter(RecordWriterOptions options)
+    {
+        this.separators = WriterSeparators.Resolve(options, DkvpFormat.Separators);
+        this.fieldText = options.FieldText;
+    }
 
     /// <inheritdoc/>
     public void WriteRecord(MillerMap record, TextWriter output)
@@ -22,9 +27,9 @@ public sealed class DkvpRecordWriter : IRecordWriter
         foreach (KeyValuePair<string, MillerValue> field in record)
         {
             output.Write(separator);
-            output.Write(field.Key);
+            output.Write(this.fieldText.Name(field.Key));
             output.Write(this.separators.Pair);
-            output.Write(FieldValueText.Of(field.Value));
+            output.Write(this.fieldText.Value(FieldValueText.Of(field.Value)));
             separator = this.separators.Field;
         }
 

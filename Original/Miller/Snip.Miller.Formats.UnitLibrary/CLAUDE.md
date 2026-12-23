@@ -23,3 +23,10 @@ A format still to port has a folder with a `<Format>ReaderRegistration` and a `<
 - **The text is untrusted.** No recursion: a method that would call itself is an iterator run by `NestedSteps`. `YamlAliasLimit` counts each node before it is decoded. Work and memory grow in line with the text.
 - The reader takes the bytes behind a UTF-8 `StreamReader`, so do not read from the input before handing it over.
 - `YamlScalarResolver`, `YamlIntegerText`, `YamlTimestampText` (from `resolve.go`), `YamlNodeDecoder`, `YamlAliasLimit` and `YamlUnmarshalErrors` (from `decode.go`) are ported from `go.yaml.in/yaml/v3` v3.0.6 under Apache-2.0, and changed. The notices and licence texts are in `Snip.Miller.Yaml.UnitLibrary`, `CLAUDE.md` and `Licences/`; whatever ships this library carries them.
+
+## Names and values at a terminal
+
+Data is hostile: an escape sequence in a field must not reach the terminal. A record writer passes each field name through
+`RecordWriterOptions.FieldText.Name` and each value through `.Value` just before writing it: after the format's own escapes,
+and after measuring its width (mlr pads by the width before the replacement). CSV calls `WithoutControls` before it decides on
+quotes. NIDX and YAML do not, as in mlr. A new writer uses it unless mlr's does not.

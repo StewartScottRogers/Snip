@@ -8,7 +8,7 @@ namespace Snip.Miller;
 /// Everything outside itself that one <c>snip data</c> run reads and writes, as seams: the environment (<c>MLRRC</c>,
 /// <c>HOME</c>, <c>TZ</c>, <c>MLR_*</c> and the DSL's <c>ENV</c>), the files (input files, <c>.mlrrc</c>, <c>-s</c>,
 /// <c>put -f</c>, redirects and <c>stat</c>), the processes (<c>system</c>, <c>exec</c>, <c>| command</c>), the time
-/// zones and the clock.
+/// zones, the clock, and whether standard output is a terminal.
 /// </summary>
 /// <param name="Environment">The run's environment variables.</param>
 /// <param name="Files">The files.</param>
@@ -16,13 +16,15 @@ namespace Snip.Miller;
 /// <param name="TimeZones">The time zones the DSL's local-time functions find by name.</param>
 /// <param name="Clock">The clock.</param>
 /// <param name="Platform">Go's name of the platform, such as <c>windows/amd64</c>, which <c>mlr version</c> prints.</param>
+/// <param name="IsTerminal">Whether a run's standard output is a terminal, which only the process's own can be.</param>
 internal sealed record MillerSystem(
     IDslEnvironmentVariables Environment,
     IMillerFiles Files,
     IMillerProcesses Processes,
     IMillerTimeZoneLookup TimeZones,
     TimeProvider Clock,
-    string Platform)
+    string Platform,
+    Func<TextWriter, bool> IsTerminal)
 {
     /// <summary>The surroundings of one run: its own copy of the process's environment variables, which the programs it starts get, and the real disk, time zones and clock.</summary>
     /// <returns>The system.</returns>
@@ -36,8 +38,17 @@ internal sealed record MillerSystem(
             new MillerProcesses(variables),
             new MillerSystemTimeZones(platform),
             TimeProvider.System,
-            platform);
+            platform,
+            output => IsProcessTerminal(output, Console.Out, Console.IsOutputRedirected));
     }
+
+    /// <summary>Tells whether a run writes to the terminal of this process: its output is the console's own writer, and that is not redirected.</summary>
+    /// <param name="output">The run's standard output.</param>
+    /// <param name="consoleOutput">The console's own writer.</param>
+    /// <param name="consoleIsRedirected">Whether the process's standard output is a file or a pipe.</param>
+    /// <returns><see langword="true"/> at a terminal; never for the .NET API and the MCP server, which give a writer of their own.</returns>
+    internal static bool IsProcessTerminal(TextWriter output, TextWriter consoleOutput, bool consoleIsRedirected) =>
+        ReferenceEquals(output, consoleOutput) && !consoleIsRedirected;
 
     /// <summary>Gives Go's <c>GOOS/GOARCH</c> for a .NET runtime identifier such as <c>win-x64</c>.</summary>
     /// <param name="runtimeIdentifier">The runtime identifier.</param>

@@ -6,7 +6,7 @@ namespace Snip.Miller.Formats.Json;
 /// <summary>One value to and from JSON text, as the verbs <c>json-parse</c> and <c>json-stringify</c> of mlr 6.24.0 do, however deeply it nests.</summary>
 public static class JsonText
 {
-    private static readonly JsonValueWriter Values = new(quoteAll: false);
+    private static readonly JsonValueWriter Values = new(quoteAll: false, FieldTextStyle.Unchanged);
 
     /// <summary>Reads the JSON value a text starts with. What follows it is ignored: <c>1 2</c> gives 1, and <c>0x1F</c> gives 0.</summary>
     /// <param name="text">The text.</param>

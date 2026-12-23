@@ -1,3 +1,4 @@
+using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.FormatCatalogue;
 using Snip.Miller.Formats.Gen;
 using Snip.Miller.Formats.Json;
@@ -80,7 +81,7 @@ public sealed class MillerFormatSettingsTests
     [DataRow(true)]
     [DataRow(false)]
     public void Output_YamlListWrap_IsTheYarrayOption(bool wrap) =>
-        Assert.AreEqual(wrap, MillerFormatSettings.Output(new MillerWriterOptions { WrapYamlOutputInOuterList = wrap }, new JsonListInput()).YamlListWrap);
+        Assert.AreEqual(wrap, MillerFormatSettings.Output(new MillerWriterOptions { WrapYamlOutputInOuterList = wrap }, new JsonListInput(), FieldTextStyle.Unchanged).YamlListWrap);
 
     [TestMethod]
     [DataRow("1", "{\"a\": 1}\n", DisplayName = "full batches")]

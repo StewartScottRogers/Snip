@@ -32,9 +32,10 @@ internal sealed class JsonCollectionWriting
     public void WriteStart(TextWriter output) => output.Write(this.map is null ? '[' : '{');
 
     /// <summary>Writes what comes before the next item: the comma, the line start and, in a map, the key.</summary>
+    /// <param name="writeName">Writes a key as a JSON string.</param>
     /// <param name="output">Where the text goes.</param>
     /// <returns>The item's value, still to be written, or <see langword="null"/> when every item was written.</returns>
-    public MillerValue? NextItem(TextWriter output)
+    public MillerValue? NextItem(Action<string, TextWriter> writeName, TextWriter output)
     {
         if (this.written == this.count)
         {
@@ -50,7 +51,7 @@ internal sealed class JsonCollectionWriting
         }
 
         string name = this.map.Names[index];
-        JsonValueWriter.WriteString(name, output);
+        writeName(name, output);
         output.Write(": ");
         return this.map.Get(name);
     }
