@@ -33,7 +33,7 @@ Filed by BL-367.
 - `touches` widened, no other task in Doing being on fzf: the outermost inline section recolours the list border's own line, so the list's label has to be drawn after it and the finder's composer had to hand the list's border to `FzfSectionBorderPainter.PaintList`; the layout had to say which section is outermost, also when it has no room; `FzfBorderPainter` shares its line, side and label drawing.
 - Compared cell by cell with the pinned fzf on a pseudo-terminal, about 170 command lines: every layout and list border, `--no-unicode`, three sections stacked, wide and over-long labels, 3 to 12 rows, 1 to 10 columns, `toggle-header`, `hide-header`, `change-header`, `change-footer` and the label changes, late header lines, previews, and mouse clicks on headers, footers, items and separators. No mouse code needed a change: the layout already counted the separator rows.
 - Found and fixed on the way: header lines still to come are blank on the header's background once the first is read; a header or footer indent wider than its window blanks the border beside it; a label fzf starts in column -1 lands in the first column (ADR-0166); the columns left of an input without a border are blanked.
-- Differences not about inline sections are BL-694. Snip also accepts `--header-border=inline` with `--header-lines-border=line`, which fzf refuses; the combined option rules already have their own task.
+- Differences not about inline sections are BL-712. Snip also accepts `--header-border=inline` with `--header-lines-border=line`, which fzf refuses; the combined option rules already have their own task.
 ## Log
 
 - 2026-12-21: Created.

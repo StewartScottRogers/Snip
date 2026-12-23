@@ -1,5 +1,5 @@
 ---
-id: BL-694
+id: BL-712
 title: Match fzf's blank cells, header background and one-column separator around the list in Snip.Fzf.Render
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-694 — Match fzf's blank cells, header background and one-column separator around the list in Snip.Fzf.Render
+# BL-712 — Match fzf's blank cells, header background and one-column separator around the list in Snip.Fzf.Render
 
 ## Goal
 
