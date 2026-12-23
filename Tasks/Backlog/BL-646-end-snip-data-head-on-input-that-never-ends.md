@@ -1,5 +1,5 @@
 ---
-id: BL-638
+id: BL-646
 title: End snip data head on input that never ends
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-638 — End snip data head on input that never ends
+# BL-646 — End snip data head on input that never ends
 
 ## Goal
 

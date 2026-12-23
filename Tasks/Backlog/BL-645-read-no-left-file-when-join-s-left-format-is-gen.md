@@ -1,5 +1,5 @@
 ---
-id: BL-637
+id: BL-645
 title: Read no left file when join's left format is gen
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-637 — Read no left file when join's left format is gen
+# BL-645 — Read no left file when join's left format is gen
 
 ## Goal
 

@@ -40,11 +40,11 @@ Measured gen: it opens no input file and reads no standard input (`--igen --gen-
 
 - `touches` widened: `head` must tell the stream it wants no more, or a step of 0 never ends. `IInputLimitingTransformer` (new, in Records) carries that from `HeadTransformer` through `MillerChain`. The two libraries' `CLAUDE.md` say how gen and the registrations work. No task in Doing names any of these files.
 - How mlr stops gen (`pseudo_reader_gen.go`): after each full batch it looks for the signal ungrouped `head` sends on the first record past its count. Any verb after or before `head` passes it on, except `tee`. `NR` in an `end` block after a stopped generator depends on mlr's timing (1,500 or 2,000 measured); Snip stops after the first full batch. For BL-619: `tee` before `head` must not be cut short.
-- Only generated input stops early. mlr read files of up to 5,000 records whole, so files are still read to their end: BL-638.
-- `join` with a gen left side still opens its left file, in `VerbWiring`, which BL-629 holds: BL-637.
+- Only generated input stops early. mlr read files of up to 5,000 records whole, so files are still read to their end: BL-646.
+- `join` with a gen left side still opens its left file, in `VerbWiring`, which BL-629 holds: BL-645.
 
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: c78b6592 430046d4 0330aba0 9143cef8 afa38396.
-- 2026-12-23: Doing -> Done. gen input matches mlr 6.24.0 in 27 differential cases; dcf, dkvpx, recutils and yaml register from their own folders; every quality gate passes. BL-637 and BL-638 hold the follow-ups.
+- 2026-12-23: Doing -> Done. gen input matches mlr 6.24.0 in 27 differential cases; dcf, dkvpx, recutils and yaml register from their own folders; every quality gate passes. BL-645 and BL-646 hold the follow-ups.
