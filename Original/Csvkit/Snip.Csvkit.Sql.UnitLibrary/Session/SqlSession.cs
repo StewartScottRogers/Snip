@@ -98,6 +98,9 @@ public sealed class SqlSession(TimeProvider clock)
         return new SqlInsertStatement([], orConflict, table, null, new SqlList<string>(columns), source, [], []);
     }
 
+    private static SqlResult ResultOf(SqlSelectResult result, int rowsAffected) =>
+        new([.. result.Columns.Select(column => column.Name)], result.Rows, rowsAffected);
+
     private SqlResult ExecuteOnDeepStack(string sql)
     {
         SqlStatementText text = SqlStatementText.Parse(sql);
@@ -125,7 +128,7 @@ public sealed class SqlSession(TimeProvider clock)
         foreach (IReadOnlyList<SqlValue> row in rows)
         {
             SqlBindings.Require(parameters.Length, row.Count);
-            written += NewStatementExecutor(parameters.Zip(row).ToDictionary(pair => pair.First, pair => pair.Second)).Execute(insert);
+            written += NewStatementExecutor(parameters.Zip(row).ToDictionary(pair => pair.First, pair => pair.Second)).Execute(insert).RowsWritten;
         }
 
         return written;
@@ -144,11 +147,11 @@ public sealed class SqlSession(TimeProvider clock)
         SqlStatementExecutor executor = NewStatementExecutor(new Dictionary<string, SqlValue>());
         if (statement is SqlSelectStatement select)
         {
-            SqlSelectResult result = executor.Select.Execute(select);
-            return new SqlResult([.. result.Columns.Select(column => column.Name)], result.Rows, 0);
+            return ResultOf(executor.Select.Execute(select), 0);
         }
 
-        return new SqlResult([], [], executor.Execute(statement));
+        SqlStatementResult result = executor.Execute(statement);
+        return result.Returned is SqlSelectResult returned ? ResultOf(returned, result.RowsWritten) : new SqlResult([], [], result.RowsWritten);
     }
 
     /// <summary>

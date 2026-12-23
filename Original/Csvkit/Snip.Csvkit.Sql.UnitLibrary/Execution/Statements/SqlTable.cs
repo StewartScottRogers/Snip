@@ -51,9 +51,12 @@ internal sealed class SqlTable : SqlTableOrView
     internal IEnumerable<SqlUniqueIndex> UniqueIndexesInCheckOrder =>
         Enumerable.Reverse(UniqueIndexes).OrderBy(index => index.OnConflict == SqlConflictResolution.Replace);
 
+    /// <summary>The columns as a SELECT executor reads them.</summary>
+    internal IReadOnlyList<SqlTableColumn> SelectColumns => [.. Columns.Select(column => new SqlTableColumn(column.Name, column.Affinity, column.Collation))];
+
     /// <summary>The columns and rows as the SELECT executor reads them, made again only after a change.</summary>
     internal SqlTableContents Contents => contents ??= new SqlTableContents(
-        [.. Columns.Select(column => new SqlTableColumn(column.Name, column.Affinity, column.Collation))],
+        SelectColumns,
         [.. rowIds.Select(rowId => (IReadOnlyList<SqlValue>)rowsByRowId[rowId])]);
 
     /// <summary>The position of the column with this name, or -1.</summary>
@@ -69,6 +72,9 @@ internal sealed class SqlTable : SqlTableOrView
 
         return -1;
     }
+
+    /// <summary>Whether a name stands for the rowid: <c>rowid</c>, <c>oid</c> or <c>_rowid_</c>, unless a column takes it.</summary>
+    internal bool IsRowIdName(string name) => SqlTableRowScope.IsRowIdName(name) && FindColumn(name) < 0;
 
     /// <summary>The row with this rowid, or null.</summary>
     internal SqlValue[]? FindRow(long rowId) => rowsByRowId.GetValueOrDefault(rowId);

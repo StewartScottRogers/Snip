@@ -28,8 +28,6 @@ public sealed class SqlInsertRunTests
     [DataRow("INSERT INTO t(rowid, a) VALUES('abc', 'x')", "datatype mismatch")]
     [DataRow("INSERT INTO t(rowid, a) VALUES(x'31', 1)", "datatype mismatch")]
     [DataRow("INSERT INTO t(rowid, a) VALUES(1e30, 1)", "datatype mismatch")]
-    [DataRow("INSERT INTO t VALUES(1, 2, 3) ON CONFLICT DO NOTHING", "upsert (ON CONFLICT DO) is not supported yet")]
-    [DataRow("INSERT INTO t VALUES(1, 2, 3) RETURNING a", "RETURNING is not supported yet")]
     public void Run_BadInsert_IsSqliteError(string sql, string expected)
     {
         string error = ErrorOf(Table + sql);

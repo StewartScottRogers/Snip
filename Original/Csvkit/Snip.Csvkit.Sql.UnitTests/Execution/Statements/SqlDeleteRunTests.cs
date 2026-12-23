@@ -36,7 +36,6 @@ public sealed class SqlDeleteRunTests
     [DataRow("DELETE FROM t WHERE temp.t.a = 1", "no such column: temp.t.a")]
     [DataRow("DELETE FROM nope", "no such table: nope")]
     [DataRow("DELETE FROM t WHERE count(*)", "misuse of aggregate function count()")]
-    [DataRow("DELETE FROM t RETURNING a", "RETURNING is not supported yet")]
     [DataRow("WITH x AS (SELECT 1) DELETE FROM t", "WITH is not supported yet")]
     public void Run_BadDelete_IsSqliteError(string sql, string expected)
     {

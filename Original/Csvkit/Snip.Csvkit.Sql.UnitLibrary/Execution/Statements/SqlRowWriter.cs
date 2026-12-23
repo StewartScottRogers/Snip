@@ -8,33 +8,66 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// rowid, then the UNIQUE constraints and indexes (<c>lang_conflict.html</c>; observed). Each failure is resolved by the
 /// statement's <c>OR</c>, else the constraint's ON CONFLICT, else ABORT: IGNORE skips the row; REPLACE deletes the rows in
 /// the way, gives NOT NULL its DEFAULT, and is ABORT for CHECK; FAIL keeps the statement's earlier changes; ROLLBACK also
-/// undoes the open transaction.
+/// undoes the open transaction. An upsert's clause, where one covers what is not unique, acts instead.
 /// </summary>
-internal sealed class SqlRowWriter(SqlStatementContext context, SqlTable table, SqlConflictResolution? statementConflict)
+/// <param name="context">The statement.</param>
+/// <param name="table">The table written to.</param>
+/// <param name="statementConflict">The statement's <c>OR</c>, or null.</param>
+/// <param name="upserts">An INSERT's ON CONFLICT clauses, or null.</param>
+internal sealed class SqlRowWriter(SqlStatementContext context, SqlTable table, SqlConflictResolution? statementConflict, SqlUpsertPlan? upserts)
 {
-    /// <summary>Checks and writes a row; false when IGNORE skipped it.</summary>
+    private readonly IReadOnlyList<SqlUniqueConstraint> checkOrder = upserts?.CheckOrder ?? SqlUniqueConstraint.InCheckOrder(table);
+
+    /// <summary>Applies the columns' affinities to a changed row, then checks and writes it.</summary>
+    /// <returns>The row as written, or null when IGNORE skipped it.</returns>
+    /// <exception cref="SqlException">A constraint fails, or <c>datatype mismatch</c> for a rowid set to NULL or no integer (observed).</exception>
+    internal SqlTableRow? Write(SqlRowChange change)
+    {
+        long rowId = change.NewRowId is null ? change.RowId : SqlRowIds.FromValue(change.NewRowId);
+        SqlStoredRows.Store(table, rowId, change.Row);
+        return Write(change.RowId, rowId, change.Row);
+    }
+
+    /// <summary>Checks and writes a row.</summary>
     /// <param name="oldRowId">The row's rowid before an UPDATE, or null for an INSERT.</param>
     /// <param name="rowId">The row's rowid.</param>
     /// <param name="row">The row's values, stored with each column's affinity.</param>
-    internal bool Write(long? oldRowId, long rowId, SqlValue[] row)
+    /// <returns>The row as written, or as an upsert updated the one in its way; null when it was skipped.</returns>
+    internal SqlTableRow? Write(long? oldRowId, long rowId, SqlValue[] row)
     {
-        if (!PassesConstraints(oldRowId, rowId, row))
+        if (!PassesNotNull(row) || !PassesChecks(rowId, row))
         {
-            return false;
+            return null;
         }
 
+        foreach (SqlUniqueConstraint constraint in checkOrder)
+        {
+            if (constraint.FindConflict(table, oldRowId, rowId, row) is long conflict && !Clears(constraint, conflict, rowId, row, out SqlTableRow? updated))
+            {
+                return updated;
+            }
+        }
+
+        return Put(oldRowId, rowId, row);
+    }
+
+    // Whether the row can still be written: not when an upsert's clause took the conflict or IGNORE skips the row.
+    private bool Clears(SqlUniqueConstraint constraint, long conflict, long rowId, SqlValue[] row, out SqlTableRow? updated)
+    {
+        SqlUpsertAction? action = upserts?.ActionFor(constraint);
+        updated = action?.Take(conflict, rowId, row);
+        return action is null && ResolveUnique(constraint, conflict);
+    }
+
+    private SqlTableRow Put(long? oldRowId, long rowId, SqlValue[] row)
+    {
         if (oldRowId is long old && old != rowId)
         {
             context.Catalogue.RemoveRow(table, old);
         }
 
         context.Catalogue.PutRow(table, rowId, row);
-        return true;
-    }
-
-    private bool PassesConstraints(long? oldRowId, long rowId, SqlValue[] row)
-    {
-        return PassesNotNull(row) && PassesChecks(rowId, row) && PassesRowId(oldRowId, rowId) && PassesUniqueIndexes(oldRowId, rowId, row);
+        return new SqlTableRow(rowId, row);
     }
 
     private bool PassesNotNull(SqlValue[] row)
@@ -83,40 +116,16 @@ internal sealed class SqlRowWriter(SqlStatementContext context, SqlTable table, 
         return true;
     }
 
-    private bool PassesRowId(long? oldRowId, long rowId)
+    private bool ResolveUnique(SqlUniqueConstraint constraint, long conflictingRowId)
     {
-        if (rowId == oldRowId || table.FindRow(rowId) is null)
-        {
-            return true;
-        }
-
-        string column = table.Key.AliasColumn is int alias ? table.Columns[alias].Name : "rowid";
-        return ResolveUnique(statementConflict ?? table.Key.OnConflict, rowId, $"{table.Name}.{column}");
-    }
-
-    private bool PassesUniqueIndexes(long? oldRowId, long rowId, SqlValue[] row)
-    {
-        foreach (SqlUniqueIndex index in table.UniqueIndexesInCheckOrder.ToArray())
-        {
-            if (index.FindConflict(index.KeyOf(rowId, row), oldRowId) is long conflict
-                && !ResolveUnique(statementConflict ?? index.OnConflict, conflict, index.Label))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private bool ResolveUnique(SqlConflictResolution? resolution, long conflictingRowId, string label)
-    {
+        SqlConflictResolution resolution = statementConflict ?? constraint.OnConflictIn(table) ?? SqlConflictResolution.Abort;
         if (resolution == SqlConflictResolution.Replace)
         {
             context.Catalogue.RemoveRow(table, conflictingRowId);
             return true;
         }
 
-        return Resolve(resolution ?? SqlConflictResolution.Abort, $"UNIQUE constraint failed: {label}");
+        return Resolve(resolution, $"UNIQUE constraint failed: {constraint.LabelIn(table)}");
     }
 
     // IGNORE skips the row; anything else is the constraint's error, after FAIL marks the changes kept or ROLLBACK
@@ -128,7 +137,7 @@ internal sealed class SqlRowWriter(SqlStatementContext context, SqlTable table, 
             return false;
         }
 
-        context.KeepsChangesOnError = resolution == SqlConflictResolution.Fail;
+        context.Outcome.KeepsChangesOnError = resolution == SqlConflictResolution.Fail;
         if (resolution == SqlConflictResolution.Rollback && context.Catalogue.Transaction.IsActive)
         {
             context.Catalogue.Transaction.RollbackOpenTransaction();

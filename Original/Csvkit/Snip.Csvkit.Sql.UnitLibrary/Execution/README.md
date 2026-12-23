@@ -119,11 +119,11 @@ TEXT arm beside a numeric literal no affinity; here a compound column has one af
 does. An aggregate of only outer columns inside a subquery does not make the outer query aggregate. The GROUP BY and
 DISTINCT-argument checks run after FROM and WHERE have read the rows, so a runtime error there comes first.
 
-## Statements (`lang_createtable.html`, `lang_insert.html`, `lang_update.html`, `lang_delete.html`, `lang_conflict.html`, `lang_transaction.html`)
+## Statements (`lang_createtable.html`, `lang_insert.html`, `lang_update.html`, `lang_delete.html`, `lang_conflict.html`, `lang_upsert.html`, `lang_returning.html`, `lang_transaction.html`)
 
 `new SqlStatementExecutor(catalogue, environment).Execute(statement)` runs CREATE TABLE, CREATE INDEX, CREATE VIEW, DROP, INSERT,
-REPLACE, UPDATE, DELETE, BEGIN, COMMIT/END, ROLLBACK [TO], SAVEPOINT and RELEASE over a `SqlCatalogue` and returns the
-rows written (`changes()`), 0 for the rest. SELECT runs through its `Select` executor, whose tables are
+REPLACE, UPDATE, DELETE, BEGIN, COMMIT/END, ROLLBACK [TO], SAVEPOINT and RELEASE over a `SqlCatalogue` and returns a
+`SqlStatementResult`: the rows written (`changes()`), 0 for the rest, and a RETURNING clause's columns and rows. SELECT runs through its `Select` executor, whose tables are
 the catalogue's and its views (`SqlTablesAndViews`).
 
 ### Seams
@@ -155,6 +155,17 @@ the catalogue's and its views (`SqlTablesAndViews`).
   t.b` (or `index 'name'` with an expression), `CHECK constraint failed: <name, else the condition as written>`.
 - INSERT reads its whole source first. UPDATE computes every changed row from the old rows, then writes them in rowid
   order, each checked against the table as it is by then; a row a REPLACE removed is skipped. DELETE finds every row first.
+- Upsert: `SqlUpsertTarget` finds the constraint a target names (terms in any order; no COLLATE matches any collation; a partial
+  index needs its own WHERE; `SqlSameExpression`). `SqlUpsertPlan` checks the constraints that have a clause first, in the
+  clauses' order, then the rest as ever, which a clause without a target acts on. A clause that can never act is not
+  checked past its target. `SqlUpsertAction` updates the row in the way under ABORT; `excluded` has the new row's defaults, affinities and
+  rowid. NOT NULL and CHECK fail before any clause acts. A skipped or updated row still uses up its AUTOINCREMENT rowid.
+- RETURNING (`SqlChangedRows`): each row computed right after it is written, so a subquery sees the rows changed so far. It
+  reads the changed table only, by its own name: no alias, schema, `excluded` or FROM table. No aggregates.
+- UPDATE FROM (`SqlUpdateFromRun`): the table joined to the FROM clause, whose ON conditions and subqueries do not see the table.
+  Each row changes once, from the last joined row WHERE is true for. Naming the target itself in FROM without another
+  alias is `target object/alias may not appear in FROM clause: t`.
+- WITH on a DML statement goes through the common table binder, as SELECT's.
 - CREATE text (`schematab.html`): `CREATE TABLE ` or `CREATE [UNIQUE] INDEX `, then the text from the unqualified name on: a
   table's through its `)` (with table options, up to the token after them), an index's up to the `;` or the end. AS SELECT
   composes its text (`SqlCreateTableText`). UNIQUE and PRIMARY KEY constraints on the same columns and collations share
@@ -172,8 +183,15 @@ the catalogue's and its views (`SqlTablesAndViews`).
 
 ### Known differences from SQLite
 
-- Refused with `... is not supported yet`: WITHOUT ROWID and STRICT tables, generated columns, upsert
-  (`ON CONFLICT DO`), RETURNING, UPDATE FROM; WITH on a DML statement goes through the common table binder, as SELECT's.
+- Refused with `... are not supported yet`: WITHOUT ROWID and STRICT tables, generated columns.
+- UPDATE FROM: SQLite leaves open which of several joined rows it takes; where it makes an automatic index the shell takes
+  the last in that index's order, not in scan order. A bare `rowid` is the target's even beside a FROM table (SQLite:
+  `ambiguous column name: rowid`), and a FROM table's rowid is not found (BL-446). An aggregate in SET is `misuse of
+  aggregate function count()`; SQLite groups all the joined rows into one and updates its row.
+- An upsert target or WHERE matches an index's expression however names are cased, quoted or qualified only through operators,
+  function arguments, CAST and COLLATE; inside any other node (`IN`, `CASE`, `BETWEEN`) they must be written alike.
+- An INSERT OR FAIL that fails leaves `sqlite_sequence` counting the rows it kept; SQLite writes the count only when a
+  statement ends well.
 - `AUTOINCREMENT` inside a table's `PRIMARY KEY (...)` is not kept by the tree, so it neither raises its error nor
   chooses rowids as AUTOINCREMENT.
 - Past the largest rowid without AUTOINCREMENT, SQLite picks an unused rowid at random; here the lowest unused positive.

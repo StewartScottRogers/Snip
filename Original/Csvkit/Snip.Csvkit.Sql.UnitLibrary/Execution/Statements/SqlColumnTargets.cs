@@ -24,6 +24,6 @@ internal static class SqlColumnTargets
             return column;
         }
 
-        return SqlTableRowScope.IsRowIdName(name) ? table.Key.AliasColumn ?? RowId : null;
+        return table.IsRowIdName(name) ? table.Key.AliasColumn ?? RowId : null;
     }
 }

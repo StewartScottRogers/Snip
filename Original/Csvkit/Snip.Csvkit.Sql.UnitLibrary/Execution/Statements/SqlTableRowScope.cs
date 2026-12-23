@@ -22,6 +22,12 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
     /// <summary>Whether the rowid's names resolve; an index's terms may not name it (observed: <c>no such column: rowid</c>).</summary>
     internal bool ReadsRowId { get; init; } = true;
 
+    /// <summary>Whether <c>schema.table.column</c> reaches the row; RETURNING and <c>excluded</c> allow no schema (observed).</summary>
+    internal bool AnswersToSchema { get; init; } = true;
+
+    /// <summary>Where a name this row does not have resolves, such as an upsert's <c>excluded</c> row, or null.</summary>
+    internal ISqlEvaluationScope? Outer { get; init; }
+
     /// <inheritdoc/>
     public DateTimeOffset StatementTime => context.Select.Environment.StatementTime;
 
@@ -33,7 +39,7 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
     {
         ArgumentNullException.ThrowIfNull(column);
         binding = Qualifies(column) ? Bind(column.Name) : null;
-        return binding is not null;
+        return binding is not null || (Outer is not null && Outer.TryResolveColumn(column, out binding));
     }
 
     /// <inheritdoc/>
@@ -80,6 +86,6 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
         new(row is null ? SqlValue.Null : SqlValue.FromInteger(rowId), SqlAffinity.Integer, SqlCollations.Binary);
 
     private bool Qualifies(SqlColumnExpression column) =>
-        (column.Schema is null || SqlNameComparer.Instance.Equals(column.Schema, table.Schema))
+        (column.Schema is null || (AnswersToSchema && SqlNameComparer.Instance.Equals(column.Schema, table.Schema)))
         && (column.Table is null || SqlNameComparer.Instance.Equals(column.Table, alias ?? table.Name));
 }

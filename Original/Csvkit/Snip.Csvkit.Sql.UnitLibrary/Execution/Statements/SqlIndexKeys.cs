@@ -14,11 +14,14 @@ internal sealed class SqlIndexKeys(SqlStatementContext context, SqlTable table, 
     /// <summary>The terms.</summary>
     internal IReadOnlyList<SqlIndexPart> Parts { get; } = parts;
 
+    /// <summary>The partial index's WHERE, or null.</summary>
+    internal SqlExpression? Where { get; } = where;
+
     /// <summary>A row's key, or null when the index leaves the row out.</summary>
     internal SqlValue[]? KeyOf(long rowId, IReadOnlyList<SqlValue> row)
     {
         SqlTableRowScope scope = new(context, table, null, rowId, row);
-        return where is not null && context.Evaluator.IsTrue(where, scope) != true
+        return Where is not null && context.Evaluator.IsTrue(Where, scope) != true
             ? null
             : [.. Parts.Select(part => part.ColumnIndex is int column ? row[column] : context.Evaluator.Evaluate(part.Expression, scope))];
     }

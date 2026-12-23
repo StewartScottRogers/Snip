@@ -9,8 +9,9 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 internal sealed class SqlStatementContext
 {
     /// <summary>Creates the context of a statement over a catalogue.</summary>
-    internal SqlStatementContext(SqlCatalogue catalogue, SqlSelectExecutor select)
+    internal SqlStatementContext(SqlCatalogue catalogue, SqlSelectExecutor select, SqlStatementOutcome outcome)
     {
+        Outcome = outcome;
         Catalogue = catalogue;
         Select = select;
         Evaluator = new SqlExpressionEvaluator(select.Environment.Functions);
@@ -25,11 +26,8 @@ internal sealed class SqlStatementContext
     /// <summary>Evaluates expressions.</summary>
     internal SqlExpressionEvaluator Evaluator { get; }
 
-    /// <summary>
-    /// Set by a conflict whose resolution is FAIL, which keeps the changes the statement made before it
-    /// (<c>lang_conflict.html</c>); any other error undoes them.
-    /// </summary>
-    internal bool KeepsChangesOnError { get; set; }
+    /// <summary>What the statement leaves for the executor.</summary>
+    internal SqlStatementOutcome Outcome { get; }
 
     /// <summary>The table a statement changes.</summary>
     /// <exception cref="SqlException">
@@ -59,6 +57,6 @@ internal sealed class SqlStatementContext
 
         ISqlCommonTableBinder binder = Select.Environment.CommonTables ?? throw new SqlException(SqlSelectExecutor.WithNotSupported);
         ITableSource tables = binder.Bind(with, Select, null);
-        return new SqlStatementContext(Catalogue, new SqlSelectExecutor(Select.Environment with { Tables = tables }));
+        return new SqlStatementContext(Catalogue, new SqlSelectExecutor(Select.Environment with { Tables = tables }), Outcome);
     }
 }

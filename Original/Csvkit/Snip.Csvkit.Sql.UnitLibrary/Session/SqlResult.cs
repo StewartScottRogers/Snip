@@ -10,7 +10,7 @@ public sealed record SqlResult(IReadOnlyList<string> ColumnNames, IReadOnlyList<
 {
     /// <summary>
     /// Whether the statement is one that returns rows, even when it returned none (<c>rows.returns_rows</c>): true for a
-    /// SELECT, which always has a column, and false for every other statement.
+    /// SELECT and for an INSERT, UPDATE or DELETE with RETURNING, which always have a column, and false for every other statement.
     /// </summary>
     public bool ReturnsRows => ColumnNames.Count > 0;
 }
