@@ -31,6 +31,9 @@ way, and was left alone. In BL-734's first probe run after a build, one `snip` r
 
 ## Notes
 
+- A text search of `Hosts`, `CommandLine` and `Shared/StandardStreams` found no zero-byte write in the code that runs at startup. It may be one .NET makes
+  itself when it opens the console streams: not checked. Widen `touches` if the cause is elsewhere.
+
 ## Log
 
 - 2026-12-23: Created.
