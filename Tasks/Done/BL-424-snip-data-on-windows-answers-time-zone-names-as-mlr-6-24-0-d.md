@@ -29,7 +29,7 @@ Measured in BL-176 on Windows: mlr -n put 'end{print strftime_local(0, "%Y-%m-%d
 
 - `touches` widened: the second command line of the Context stops with exit 1 in mlr, and snip did not check `TZ` at all, so the check is in `MillerRun` and `MillerDslSeams`. No task in Doing names those files.
 - snip's console never found `Asia/Tokyo` on Windows, because it runs without ICU; the API in an application with ICU did.
-- BL-668 is about the computer's own zone in YAML and is not settled by this. BL-672 adds `ZONEINFO` and `GOROOT`.
+- BL-668 is about the computer's own zone in YAML and is not settled by this. BL-690 adds `ZONEINFO` and `GOROOT`.
 
 ## Log
 

@@ -1,5 +1,5 @@
 ---
-id: BL-672
+id: BL-690
 title: Read time zones from ZONEINFO and GOROOT in snip data as mlr does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-672 — Read time zones from ZONEINFO and GOROOT in snip data as mlr does
+# BL-690 — Read time zones from ZONEINFO and GOROOT in snip data as mlr does
 
 ## Goal
 

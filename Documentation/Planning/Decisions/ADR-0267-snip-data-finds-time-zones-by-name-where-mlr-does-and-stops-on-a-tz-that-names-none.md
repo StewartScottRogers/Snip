@@ -40,8 +40,8 @@ with nothing to show it. An error is plain, and it is what a script written for 
 ## Consequences
 
 - A person on Windows who needs zone names can give mlr a database through `ZONEINFO`. snip does not read `ZONEINFO` or `GOROOT` yet,
-  on any platform: `TimeZoneInfo` cannot load those files. BL-672 adds that, and with it the way to use `Asia/Tokyo` on Windows.
+  on any platform: `TimeZoneInfo` cannot load those files. BL-690 adds that, and with it the way to use `Asia/Tokyo` on Windows.
 - An environment with `TZ=Asia/Tokyo` set for other programs stops every `snip data` run on Windows, as it stops mlr.exe.
   `--tz UTC` or an unset `TZ` avoids it.
-- Two smaller differences remain, also in BL-672: an empty `TZ` on Windows is the computer's own zone in mlr and UTC in snip; and a bad
+- Two smaller differences remain, also in BL-690: an empty `TZ` on Windows is the computer's own zone in mlr and UTC in snip; and a bad
   assignment to `ENV["TZ"]` inside a DSL function makes that function return an error in mlr, where snip stops.
