@@ -1,5 +1,5 @@
 ---
-id: BL-600
+id: BL-612
 title: Raise no change after a jump event's actions in snip fuzzy, as fzf
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-600 — Raise no change after a jump event's actions in snip fuzzy, as fzf
+# BL-612 — Raise no change after a jump event's actions in snip fuzzy, as fzf
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-599
+id: BL-611
 title: Run the first change, backward-eof and multi action after an action ends fzf's finder
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-599 — Run the first change, backward-eof and multi action after an action ends fzf's finder
+# BL-611 — Run the first change, backward-eof and multi action after an action ends fzf's finder
 
 ## Goal
 
