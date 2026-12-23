@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-384, BL-383, BL-445]
-touches: [Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfLayoutTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
+touches: [Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfLayoutTests.cs, Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfFinderCase.cs, Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfFinderComparer.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-18
 completed:
@@ -30,7 +30,14 @@ BCL survey: none beyond the harness's `DifferentialHarness` and `PtyDriver`; all
 
 - From BL-445: fzf erases a `--height` screen when it exits, so an inline case that accepts or aborts compares blank frames. End its script with the program still open (a short `PtyScript.ExitTimeout`) and test the exit code apart. After `PtyScript.Resize`, wait for text only the new size can show.
 
+- `touches` gained `FzfFinderCase` (an `Environment`, for `NO_COLOR`, and `EndsWhileOpen`) and `FzfFinderComparer` (which honours them): an open `--height` screen can only be compared by killing both finders, and the comparer failed a killed run. No task in Doing names either file.
+- `FzfLayoutTests` has 19 test methods, 61 cases: `--layout` (2); `--height` while open, each checked to ask for the cursor position (5), and its exit by Enter and Esc (2); `--border` in 15 styles with a label; `--margin` and `--padding` (3); `--info` (4); `--prompt`, `--ghost`, `--pointer` (3); `--marker`; `--header`, `--header-lines`, `--header-first` (4); `--footer` (2); `--style=full` (2); `--color` and `--no-color` (5); `NO_COLOR`; a long candidate, `--wrap` included (3); `--gap` (2); the scrollbar (3); wide characters (2); a resize each way (2).
+- No difference from fzf 0.76.0 in any case, so `KnownDifferences.txt` is unchanged and no task was filed.
+- The wide-character cases need candidates that are not ASCII; every other candidate is.
+- Measured in a container as for BL-385 (4 CPUs, the PC shared with nine other agents): 40 of 40 runs of the 61 cases passed after the last change to the test code, then the whole project once (170 passed). On Windows all 61 end Inconclusive.
+
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 93140274.
+- 2026-12-22: Doing -> Blocked. waiting for an Integration tests run on work/dark-factory that includes these tests; Claude can clear it
