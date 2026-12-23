@@ -31,3 +31,4 @@ BL-176 wired snip data over the 27 verbs in Snip.Miller.Verbs.Basic, .Reshape, .
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: b20d48bf 8b09c3a8 22ecb472.
