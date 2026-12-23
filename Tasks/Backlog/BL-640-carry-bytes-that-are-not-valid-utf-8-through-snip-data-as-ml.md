@@ -29,6 +29,8 @@ Found in BL-621. Input is decoded as UTF-8 with U+FFFD for each bad byte (ADR-01
 
 ## Notes
 
+BL-632: the verbs and functions `utf8-to-latin1` and `latin1-to-utf8` need this too. `a=é` through `utf8-to-latin1` writes the byte `E9` in mlr and `C3 A9` in snip, and the byte `E9` through `latin1-to-utf8` gives `é` in mlr. `Utf8ToLatin1` in `EncodingFunctions` (ADR-0115) can then give the lone surrogates of ADR-0242, and the line in `KnownDifferences.txt` goes.
+
 ## Log
 
 - 2026-12-22: Created.

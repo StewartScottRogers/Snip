@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-232]
-touches: [Shared/GoRegex, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Filters, Original/Gdu/Snip.Gdu.Scanner.UnitTests/Filters, Original/Miller/Snip.Miller.Formats.UnitLibrary/Abstractions, Original/Miller/Snip.Miller.Formats.UnitTests/Abstractions, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Boolean/MillerRegex.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/String/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Basic.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Reshape.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Contracts.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Contracts.UnitTests/MillerRegexTests.cs, Original/Miller/Snip.Miller.Verbs.Stats.UnitLibrary/Values/GoRegexErrorText.cs, Original/Miller/Snip.Miller.Verbs.Records.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Records.UnitTests/GrepVerbTests.cs, Snip.slnx]
+touches: [Shared/GoRegex, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Filters, Original/Gdu/Snip.Gdu.Scanner.UnitTests/Filters, Original/Miller/Snip.Miller.Formats.UnitLibrary/Abstractions, Original/Miller/Snip.Miller.Formats.UnitTests/Abstractions, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Boolean/MillerRegex.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/String/MillerRegex.cs, Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/String/GoRefusedRegexSyntax.cs, Original/Miller/Snip.Miller.Verbs.Basic.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Reshape.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Contracts.UnitLibrary/MillerRegex.cs, Original/Miller/Snip.Miller.Verbs.Contracts.UnitTests/MillerRegexTests.cs, Original/Miller/Snip.Miller.Verbs.Stats.UnitLibrary/Values/GoRegexErrorText.cs, Original/Miller/Snip.Miller.Verbs.Records.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Records.UnitTests/GrepVerbTests.cs, Snip.slnx]
 requirement: none
 created: 2026-12-22
 completed:
@@ -32,6 +32,8 @@ Gdu already has the whole answer: `Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Fil
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for every library changed.
 
 ## Notes
+
+BL-632 made the string functions (`String/MillerRegex.cs`) compile with `RegexOptions.NonBacktracking` (ADR-0259), so a hostile pattern cannot take exponential time. The other `MillerRegex` classes still backtrack: keep that option in the shared reader and give it to all of them. `String/GoRefusedRegexSyntax.cs` words lookaround and backreferences as Go does and goes with the error tables.
 
 ## Log
 
