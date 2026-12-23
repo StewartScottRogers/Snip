@@ -25,7 +25,7 @@
 
 ## Decision
 
-- Snip does the same with the keys its decoder knows (BL-766 has the rest: Ctrl+J and characters past U+FFFF), with two exceptions that keep the screen true and the UI alive:
+- Snip does the same with the keys its decoder knows (BL-776 has the rest: Ctrl+J and characters past U+FFFF), with two exceptions that keep the screen true and the UI alive:
   - Opening a filter takes the check marks off the screen at once, because the items are no longer marked.
   - A bar is at most 10,000 blocks. With an ignored row and a filter an item can be many times the whole its bar is a part of, or
     a part of nothing. By its source gdu would then draw a bar without a sensible end; that was read, not measured.

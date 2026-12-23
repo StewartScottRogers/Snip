@@ -1,5 +1,5 @@
 ---
-id: BL-766
+id: BL-776
 title: Take every key gdu takes in snip disk's text field: Ctrl+J on Windows and characters past U+FFFF
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-766 — Take every key gdu takes in snip disk's text field: Ctrl+J on Windows and characters past U+FFFF
+# BL-776 — Take every key gdu takes in snip disk's text field: Ctrl+J on Windows and characters past U+FFFF
 
 ## Goal
 
