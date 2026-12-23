@@ -34,7 +34,7 @@ Sources of the list: `Documentation/Product/Upstreams/*.md` (ADR-0003 records ea
 
 Every text was fetched at the pinned version from the URL its entry names, or copied from the tree. Sources the task did not name and the search found: zsh-users (ripgrep's zsh completion), `pkg/go-csv` and `pkg/pbnjay-strptime` inside Miller, syntect, fastwalk, go-shellwords, cobra, tview, tcell, maruel/natural, facette/natsort, GNU Bison's skeleton, fdlibm, Cephes, Universal Feedparser, and the .NET runtime the native binaries link.
 
-**For Stewart to decide, not decided here (BL-615):**
+**For Stewart to decide, not decided here (BL-642):**
 
 1. GNU Bison's parser skeleton (GPL-3.0-or-later with Bison's special exception) was translated into `Snip.Jq.Parser` (`JqLalrDriver`, ADR-0097). The exception allows a larger work under any terms that is not a parser generator; whether it covers a C# translation is a legal reading. Its notice is in the file.
 2. Miller marks its Jacobi eigensolver "Loosely adapted from Numerical Recipes" (`pkg/lib/mlrmath.go`), and `Snip.Miller.Verbs.Stats` (`BivariateMath`) ports it. Numerical Recipes' code is not under an open licence. Miller ships it under BSD-2-Clause.
@@ -42,14 +42,14 @@ Every text was fetched at the pinned version from the URL its entry names, or co
 4. The DarkNeon theme is CC BY-SA 3.0 (share-alike), recorded as embeddable in `Bat.md`.
 5. Apple's Libc sources were read and `JqApple*` written from their behaviour (ADR-0211). Their notices are in the file, the 1989 Berkeley one included, which asks for an acknowledgement in advertising.
 
-**Licence never recorded, so not in the file (BL-616).** The code says it behaves as these do, and nothing in the repository says whether their source was read: strsim (fd, bat, eza), shell-words, unicode-width and etcetera (bat), go-shellquote, lestrrat-go/strftime and uniseg (Miller; uniseg in fzf too), pflag and yaml.v3 (gdu), and the wide-character ranges in the `DisplayWidth` classes, which follow Unicode's data. clap's and the regex crate's error texts were measured from the binaries.
+**Licence never recorded, so not in the file (BL-643).** The code says it behaves as these do, and nothing in the repository says whether their source was read: strsim (fd, bat, eza), shell-words, unicode-width and etcetera (bat), go-shellquote, lestrrat-go/strftime and uniseg (Miller; uniseg in fzf too), pflag and yaml.v3 (gdu), and the wide-character ranges in the `DisplayWidth` classes, which follow Unicode's data. clap's and the regex crate's error texts were measured from the binaries.
 
 **Smaller findings.** ADR-0110 calls `pkg/pbnjay-strptime` BSD-2-Clause; its header is MIT. syntect's licence is recorded only in ADR-0062. terminal-trx is recorded in `Bat.md` but no code names it, so it has no entry. The .NET entry is for 10.0.16, the runtime SDK 10.0.405 bundles: it needs refreshing when `global.json` moves.
 
-**Checked.** The first criterion is ticked for every source with a recorded origin; BL-616 covers the libraries whose origin is not recorded. `Snippy.Snip`, `Snippy.Snip.Api` and `Snippy.Snip.Mcp`, and the `win-x64` packages of the two tools, were packed locally and each lists the file. `release.yml` was not run: its Package step ran locally for both archive kinds, with Windows' `tar` standing in for 7-Zip, and it failed when the file was missing and when the Windows archive lacked it. Removing gdu's entry, and changing a line of one bat notice, each made one test fail.
+**Checked.** The first criterion is ticked for every source with a recorded origin; BL-643 covers the libraries whose origin is not recorded. `Snippy.Snip`, `Snippy.Snip.Api` and `Snippy.Snip.Mcp`, and the `win-x64` packages of the two tools, were packed locally and each lists the file. `release.yml` was not run: its Package step ran locally for both archive kinds, with Windows' `tar` standing in for 7-Zip, and it failed when the file was missing and when the Windows archive lacked it. Removing gdu's entry, and changing a line of one bat notice, each made one test fail.
 
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: eb824b58 8134b9bd 41bc4706 0f8b52f6 afa6a2f6.
-- 2026-12-22: Doing -> Done. Notices file in all three packages and every release archive, held by tests; follow-ups BL-615 and BL-616
+- 2026-12-22: Doing -> Done. Notices file in all three packages and every release archive, held by tests; follow-ups BL-642 and BL-643

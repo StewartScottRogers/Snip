@@ -1,5 +1,5 @@
 ---
-id: BL-615
+id: BL-642
 title: Decide the five licence questions BL-614 found
 priority: High
 assignee: Stewart
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-615 — Decide the five licence questions BL-614 found
+# BL-642 — Decide the five licence questions BL-614 found
 
 ## Goal
 

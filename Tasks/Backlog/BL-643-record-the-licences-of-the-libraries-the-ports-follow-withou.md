@@ -1,5 +1,5 @@
 ---
-id: BL-616
+id: BL-643
 title: Record the licences of the libraries the ports follow without a record
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-616 — Record the licences of the libraries the ports follow without a record
+# BL-643 — Record the licences of the libraries the ports follow without a record
 
 ## Goal
 
