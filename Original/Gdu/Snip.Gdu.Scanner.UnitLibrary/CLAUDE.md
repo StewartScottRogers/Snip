@@ -18,6 +18,12 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - On Linux and macOS `SystemScanFileSystem()` reads each entry's `lstat` (ADR-0142): `Unix/LibcFileStatusReader` makes the call (Unix only, excluded from coverage), `Unix/StatLayout` decodes each system's `struct stat` and is unit tested with hand-built buffers. `SystemScanFileSystem(bool)` reads through `System.IO` alone (the ADR-0043 approximation).
 - `IgnoredDirectoryPatternFilter` reads `-I`, `-X` and `-G` patterns as Go RE2 (ADR-0154): `Filters/GoRegex/GoRegexTranslation` ports Go's `regexp/syntax` parser, gives Go's error texts (`GoRegexSyntaxException`) and writes an equivalent .NET pattern; classes are code-point range sets (`GoRegexRuneSet`). Unicode scripts (`\p{Greek}`) are BL-305.
 
+## Annexed and exclusive sizes (ADR-0264)
+
+- `Annex/AnnexedFileKey` reads a size from a broken, followed link's text alone (`-A` with `-L`); the target is never opened.
+- `ExclusiveUsage/TreeUsageSplitting` runs after the walk and the archives, and splits each regular file's disk usage through `ISharedUsageMeter`. `SharedUsageMeter` checks by `lstat` that a path is a regular file before anything opens it.
+- `ExtentMapReader` (Linux) and `PrivateSizeReader` (macOS) hold the logic and the kernel's layouts, unit tested with hand-built buffers; `SystemSharedUsageMeter` holds the C library calls (excluded from coverage). macOS and shared extents on a real disk are unmeasured.
+
 ## Archives (ADR-0215)
 
 - `Archives/ArchiveBrowser` runs after the walk when `ScanOptions.BrowseArchives` is set, and puts a `DiskDirectory` in the place of each zip, jar and tar file before the totals are computed. An archive that cannot be read stays a file.

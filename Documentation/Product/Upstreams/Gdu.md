@@ -151,7 +151,7 @@ flags `-npa`, list flags split on commas):
 | `--depth` | int | Listing to that depth (0 ignores it) |
 | `--enable-profiling` | | pprof on localhost:6060 (refused by design, exit 2: snip never touches the network, ADR-0188) |
 | `-E`, `--exclude-type` | list | Exclude files by extension |
-| `--exclusive-size` | | Linux and macOS only |
+| `--exclusive-size` | | Disk usage counts only the bytes shared with no other file, `shsize` in an export the rest: Linux (FIEMAP) and macOS only, ignored on Windows (ADR-0264) |
 | `-L`, `--follow-symlinks` | | Size of the file a symlink points to |
 | `-h`, `--help` | | Help text, exit 0 |
 | `-i`, `--ignore-dirs` | list | Paths to ignore (default `/proc,/dev,/sys,/run`) |
@@ -180,7 +180,7 @@ flags `-npa`, list flags split on commas):
 | `--self-update` | | Update from GitHub (refused by design, exit 2: snip never touches the network, ADR-0188) |
 | `--sequential` | | Sequential scan |
 | `--shell` | string | Interactive only |
-| `-A`, `--show-annexed-size` | | git-annex apparent size |
+| `-A`, `--show-annexed-size` | | With `-L`, a broken link to a git-annex file counts the size in its key; nothing without `-L` (measured, ADR-0264) |
 | `-a`, `--show-apparent-size` | | Apparent size |
 | `-d`, `--show-disks` | | Mounted disks as a table: Device, Size, Used, Free, Used%, Mount point (ADR-0235); on Windows prints `Error: loading mount points: Only Linux platform is supported for listing devices` |
 | `-k`, `--show-in-kib` | | Sizes in KiB (or kB with `--si`) |

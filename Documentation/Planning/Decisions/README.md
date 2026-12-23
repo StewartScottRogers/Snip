@@ -242,3 +242,4 @@ as one line.
 | [0261](ADR-0261-snip-disk-walks-a-tree-of-any-depth-without-the-stack-and-joins-an-imported-items-path-when-asked.md) | snip disk walks a tree of any depth without the stack, and joins an imported item's path when asked | Accepted | 2026-12-23 |
 | [0262](ADR-0262-miller-verbs-sort-through-the-dsls-sort-and-exit-2-where-mlr-panics-on-a-record.md) | Miller's counting verbs sort through the DSL's sort, and exit 2 where mlr panics on a record | Accepted | 2026-12-23 |
 | [0258](ADR-0258-miller-s-field-verbs-carry-go-s-case-tables-and-share-reshape-s-sort-sources.md) | Miller's field verbs carry Go's case tables and share reshape's sort sources | Accepted | 2026-12-23 |
+| [0264](ADR-0264-snip-disk-measures-exclusive-size-after-the-walk-and-opens-no-link-pipe-or-device.md) | snip disk measures exclusive size after the walk, and opens no link, pipe or device | Accepted | 2026-12-23 |

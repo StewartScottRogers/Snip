@@ -101,7 +101,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     }
 
     private bool IsUnported(GduOptions options, bool inTerminalUi) =>
-        GduUnportedOptions.StopsTheRun(options, Windows) || (inTerminalUi && GduUnportedOptions.StopsTheTerminalUi(options, Windows));
+        GduUnportedOptions.StopsTheRun(options) || (inTerminalUi && GduUnportedOptions.StopsTheTerminalUi(options, Windows));
 
     // gdu checks that the database is there after the options that need others, and before how many roots there are.
     private string? ValidationError(GduOptions options, int rootCount) =>
@@ -308,6 +308,8 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             MaxCores = (int)Math.Clamp(options.MaxCores, int.MinValue, int.MaxValue),
             NoCross = options.NoCross,
             FollowSymlinks = options.FollowSymlinks,
+            ShowAnnexedSize = options.ShowAnnexedSize,
+            SharedUsageMeter = options.ExclusiveSize ? environment.NewSharedUsageMeter() : null,
             BrowseArchives = BrowsesArchives(options),
             OpenArchive = environment.OpenArchive,
         };

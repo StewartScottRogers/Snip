@@ -1,6 +1,8 @@
+using Snip.Gdu.Scanner.ExclusiveUsage;
+
 namespace Snip.Gdu.Scanner;
 
-/// <summary>gdu's scan options: <c>--sequential</c>, <c>--max-cores</c>, <c>--no-cross</c>, <c>--follow-symlinks</c> and <c>--archive-browsing</c>.</summary>
+/// <summary>gdu's scan options: <c>--sequential</c>, <c>--max-cores</c>, <c>--no-cross</c>, <c>--follow-symlinks</c>, <c>--show-annexed-size</c>, <c>--exclusive-size</c> and <c>--archive-browsing</c>.</summary>
 public sealed record ScanOptions
 {
     /// <summary>Gets a value indicating whether directories are scanned one at a time (<c>--sequential</c>).</summary>
@@ -14,6 +16,12 @@ public sealed record ScanOptions
 
     /// <summary>Gets a value indicating whether a symbolic link to a file counts that file's size (<c>--follow-symlinks</c>).</summary>
     public bool FollowSymlinks { get; init; }
+
+    /// <summary>Gets a value indicating whether a followed symbolic link to a git-annex file that is not there counts the size in its key (<c>--show-annexed-size</c>); without <see cref="FollowSymlinks"/> it changes nothing, as in gdu.</summary>
+    public bool ShowAnnexedSize { get; init; }
+
+    /// <summary>Gets what tells the bytes a file alone uses from those it shares, so that only the first count as its disk usage (<c>--exclusive-size</c>); <see langword="null"/> to count every allocated byte.</summary>
+    public ISharedUsageMeter? SharedUsageMeter { get; init; }
 
     /// <summary>Gets a value indicating whether zip, jar and tar files are read as directories (<c>--archive-browsing</c>).</summary>
     public bool BrowseArchives { get; init; }

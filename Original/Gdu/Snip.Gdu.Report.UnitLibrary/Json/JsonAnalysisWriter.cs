@@ -8,7 +8,7 @@ namespace Snip.Gdu.Report.Json;
 /// Writes a scanned tree in gdu 6.0.0's JSON export format (<c>-o</c>): the header line with the time of writing,
 /// then the root directory under its full path and every item its shape keeps (<see cref="JsonExportShape"/>) on its own line.
 /// A directory writes its own disk usage as <c>dsize</c>, when above zero, and its totals as <c>gdu_asize</c>, <c>gdu_dsize</c> and
-/// <c>items</c>; a file writes <c>asize</c> and <c>dsize</c> when above zero. Zero modification times are left out.
+/// <c>items</c>; a file writes <c>asize</c>, <c>dsize</c> and <c>shsize</c> when above zero. Zero modification times are left out.
 /// </summary>
 public static class JsonAnalysisWriter
 {
@@ -87,6 +87,7 @@ public static class JsonAnalysisWriter
         GoJsonString.Append(output, file.Name);
         AppendNumberIf(output, attributes.Includes("asize") && file.ApparentSize > 0, "asize", file.ApparentSize);
         AppendNumberIf(output, attributes.Includes("dsize") && file.DiskUsage > 0, "dsize", file.DiskUsage);
+        AppendNumberIf(output, attributes.Includes("shsize") && file.SharedUsage > 0, "shsize", file.SharedUsage);
         AppendModificationTime(output, file, attributes);
         AppendFlags(output, file, attributes);
         output.Append('}');

@@ -36,6 +36,11 @@ internal static class GduAiHelp
         - `-x`, `--no-cross`: stay on one file system. `-L`, `--follow-symlinks`: count a linked file's
           size, and report a broken link on stderr; a link given as the path is always followed.
           `--sequential`, `-m`, `--max-cores <n>`: how the scan runs.
+        - `-A`, `--show-annexed-size`: with `-L`, a broken link to a git-annex file counts the size in its key, its apparent
+          size (its disk usage too on Windows), instead of being reported. Without `-L` it changes nothing, as in gdu.
+        - `--exclusive-size`: disk usage counts only the bytes a file shares with no other (reflinks, APFS clones), which
+          deleting it frees; `-o` adds the shared bytes as `shsize`. A file that cannot be measured keeps its usage. Linux and
+          macOS only: ignored on Windows, as in gdu.
         - `--archive-browsing`: zip, jar, tar, tar.gz and tgz files are read as directories, their entries at their
           uncompressed sizes; an archive that cannot be read stays a file, and each counts as the file it is in the
           totals. As in gdu, a plain listing shows no archive's contents: add `--depth`, `-t`, `-o`, `--db` or
@@ -69,8 +74,8 @@ internal static class GduAiHelp
         Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path` and the config
         file's `change-cwd` and `browse-parent-dirs` in the terminal UI, `--db` there or naming a `.badger`
         directory, `--show-disks` there off Windows,
-        `--archive-browsing` in the terminal UI or over a tar file compressed with bzip2 or xz, `--write-config`,
-        `--log-file`, `--show-annexed-size`, and `--exclusive-size` off Windows.
+        `--archive-browsing` in the terminal UI or over a tar file compressed with bzip2 or xz, `--write-config` and
+        `--log-file`.
 
         Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
         network: `--web`, `--enable-profiling` and `--self-update`.

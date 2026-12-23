@@ -3,6 +3,7 @@ using Snip.Gdu.Options;
 using Snip.Gdu.Report.Devices;
 using Snip.Gdu.Report.Json;
 using Snip.Gdu.Scanner;
+using Snip.Gdu.Scanner.ExclusiveUsage;
 using Snip.Gdu.Tui;
 
 namespace Snip.Gdu;
@@ -32,6 +33,9 @@ internal sealed record GduEnvironment(
 {
     /// <summary>What opens an archive to browse it, from its absolute path, as a stream that can seek.</summary>
     public Func<string, Stream> OpenArchive { get; init; } = ScanOptions.OpenOnDisk;
+
+    /// <summary>Makes what measures <c>--exclusive-size</c> for one scan, or gives null on Windows, where gdu ignores the option.</summary>
+    public Func<ISharedUsageMeter?> NewSharedUsageMeter { get; init; } = SystemSharedUsageMeter.ForThisMachine;
 
     /// <summary>The mounted disks <c>--show-disks</c> lists.</summary>
     public IMountedDiskReader MountedDisks { get; init; } = SystemMountedDisks.ForThisMachine();

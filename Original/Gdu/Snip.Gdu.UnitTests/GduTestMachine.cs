@@ -1,6 +1,7 @@
 using Snip.Command.Abstractions;
 using Snip.Gdu.Report.Devices;
 using Snip.Gdu.Report.Json;
+using Snip.Gdu.Scanner.ExclusiveUsage;
 
 namespace Snip.Gdu;
 
@@ -37,6 +38,8 @@ internal sealed class GduTestMachine
 
     public IMountedDiskReader MountedDisks { get; init; } = new LinuxMountedDiskReader(_ => string.Empty, _ => default);
 
+    public Func<ISharedUsageMeter?> NewSharedUsageMeter { get; init; } = () => null;
+
     public Dictionary<string, string> Variables { get; } = new(StringComparer.Ordinal);
 
     public Func<string, bool, JsonImportOutcome> ReadAnalysisFile { get; set; } = (path, _) => new JsonImportOutcome(null, $"opening input file: open {path}: no such file or directory");
@@ -57,6 +60,7 @@ internal sealed class GduTestMachine
     {
         OpenArchive = Disk.OpenFile,
         MountedDisks = MountedDisks,
+        NewSharedUsageMeter = NewSharedUsageMeter,
     };
 
     public (int ExitCode, string Output, string Error) Run(params string[] arguments) => RunWithInput(string.Empty, arguments);

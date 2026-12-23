@@ -15,6 +15,9 @@ namespace Snip.Gdu.Scanner.Unix;
 /// <param name="LinkCountWidth">How many bytes <c>st_nlink</c> takes (2, 4 or 8).</param>
 /// <param name="SizeOffset">Where the 8-byte <c>st_size</c> starts.</param>
 /// <param name="BlocksOffset">Where the 8-byte <c>st_blocks</c> starts.</param>
+/// <param name="ModeOffset">Where <c>st_mode</c> starts.</param>
+/// <param name="ModeWidth">How many bytes <c>st_mode</c> takes (2 or 4).</param>
+/// <param name="FlagsOffset">Where macOS's 4-byte <c>st_flags</c> starts, or <see langword="null"/> on Linux, which has none.</param>
 /// <param name="Functions">The functions that fill this layout, the first that the C library exports being the one used.</param>
 internal sealed record StatLayout(
     string Name,
@@ -25,6 +28,9 @@ internal sealed record StatLayout(
     int LinkCountWidth,
     int SizeOffset,
     int BlocksOffset,
+    int ModeOffset,
+    int ModeWidth,
+    int? FlagsOffset,
     IReadOnlyList<LStatFunction> Functions)
 {
     /// <summary>A buffer this long holds every layout here (the largest is 144 bytes) with room to spare.</summary>
@@ -34,11 +40,11 @@ internal sealed record StatLayout(
 
     /// <summary>Gets glibc's layout on Linux x86-64 (144 bytes).</summary>
     public static StatLayout LinuxX64 { get; } =
-        new("linux-x64", 0, 8, 8, 16, 8, 48, 64, [LStatFunction.LinuxLStat, LStatFunction.LinuxLegacyLStatVersion1]);
+        new("linux-x64", 0, 8, 8, 16, 8, 48, 64, 24, 4, null, [LStatFunction.LinuxLStat, LStatFunction.LinuxLegacyLStatVersion1]);
 
     /// <summary>Gets the kernel's generic layout on Linux Arm64, RISC-V 64 and LoongArch64 (128 bytes).</summary>
     public static StatLayout LinuxGeneric64 { get; } =
-        new("linux-generic64", 0, 8, 8, 20, 4, 48, 64, [LStatFunction.LinuxLStat, LStatFunction.LinuxLegacyLStatVersion0]);
+        new("linux-generic64", 0, 8, 8, 20, 4, 48, 64, 16, 4, null, [LStatFunction.LinuxLStat, LStatFunction.LinuxLegacyLStatVersion0]);
 
     /// <summary>Gets macOS's 64-bit inode layout on Apple silicon (144 bytes).</summary>
     public static StatLayout MacArm64 { get; } = Mac("osx-arm64", LStatFunction.MacLStat);
@@ -62,7 +68,11 @@ internal sealed record StatLayout(
         BinaryPrimitives.ReadUInt64LittleEndian(buffer[InodeOffset..]),
         (long)ReadUnsigned(buffer, LinkCountOffset, LinkCountWidth),
         BinaryPrimitives.ReadInt64LittleEndian(buffer[SizeOffset..]),
-        BinaryPrimitives.ReadInt64LittleEndian(buffer[BlocksOffset..]));
+        BinaryPrimitives.ReadInt64LittleEndian(buffer[BlocksOffset..]))
+    {
+        Mode = (uint)ReadUnsigned(buffer, ModeOffset, ModeWidth),
+        Flags = FlagsOffset is int offset ? BinaryPrimitives.ReadUInt32LittleEndian(buffer[offset..]) : 0,
+    };
 
     private static StatLayout? ForLinux(Architecture architecture) =>
         architecture == Architecture.X64 ? LinuxX64
@@ -76,7 +86,7 @@ internal sealed record StatLayout(
         _ => null,
     };
 
-    private static StatLayout Mac(string name, LStatFunction function) => new(name, 0, 4, 8, 6, 2, 96, 104, [function]);
+    private static StatLayout Mac(string name, LStatFunction function) => new(name, 0, 4, 8, 6, 2, 96, 104, 4, 2, 116, [function]);
 
     private static ulong ReadUnsigned(ReadOnlySpan<byte> buffer, int offset, int width) => width switch
     {
