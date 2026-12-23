@@ -42,7 +42,7 @@ arguments, the upstream tool's configuration files or the environment say. Refus
 | `snip_disk` | `-o` with a file, `--db` unless `-r` reads from it, and `--interactive` |
 | `snip_view` | `--paging=always`, which runs a pager |
 | `snip_csv` | `in2csv --write-sheets`; csvsql and sql2csv read sqlite database files but never create or change one |
-| `snip_data` | output redirects and pipes, `system` and `exec` |
+| `snip_data` | output redirects and pipes, the `tee` and `split` verbs, `system` and `exec` |
 
 A refused call returns exit code 2 and says what was refused in `standardError` (csvsql and sql2csv return 1 and SQLite's
 message). Run the same command with `snip` at the command line, which allows all of it.

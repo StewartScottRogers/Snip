@@ -293,6 +293,8 @@
     <Project Path="Original/Miller/Snip.Miller.Verbs.Fields.UnitTests/Snip.Miller.Verbs.Fields.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Nesting.UnitLibrary/Snip.Miller.Verbs.Nesting.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Nesting.UnitTests/Snip.Miller.Verbs.Nesting.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Output.UnitLibrary/Snip.Miller.Verbs.Output.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Output.UnitTests/Snip.Miller.Verbs.Output.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Records.UnitLibrary/Snip.Miller.Verbs.Records.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Records.UnitTests/Snip.Miller.Verbs.Records.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Sampling.UnitLibrary/Snip.Miller.Verbs.Sampling.UnitLibrary.csproj" />

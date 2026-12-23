@@ -18,6 +18,7 @@
     <ProjectReference Include="..\Snip.Miller.Verbs.Fields.UnitLibrary\Snip.Miller.Verbs.Fields.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Values.UnitLibrary\Snip.Miller.Verbs.Values.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Nesting.UnitLibrary\Snip.Miller.Verbs.Nesting.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Output.UnitLibrary\Snip.Miller.Verbs.Output.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Tallies.UnitLibrary\Snip.Miller.Verbs.Tallies.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Charts.UnitLibrary\Snip.Miller.Verbs.Charts.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Summaries.UnitLibrary\Snip.Miller.Verbs.Summaries.UnitLibrary.csproj" />

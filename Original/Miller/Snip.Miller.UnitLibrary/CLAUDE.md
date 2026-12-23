@@ -23,15 +23,17 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 ## Wiring (BL-176)
 
 - `MillerRun` follows mlr's two passes. Pass one is `MillerCommandLineParser` with the scan closure: each `IMillerVerb.Scan` measures its arguments, and help and flag errors stop the run there. Pass two (`Build`) makes the transformers in chain order, which is when DSL parse errors and `put -v` output appear. Then the reader is checked first and the writer second, as mlr checks them.
-- `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). Such a library lists its verbs in its own catalogue, which `MillerVerbCatalogue` reads: porting one changes nothing here, and `snip --ai-help` lists it by itself.
+- `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, `OutputVerbAdapter` for `tee` and `split`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). Such a library lists its verbs in its own catalogue, which `MillerVerbCatalogue` reads: porting one changes nothing here, and `snip --ai-help` lists it by itself.
 - A test takes a verb out of `FakeMillerSystem.PortedVerbs`, or adds one, rather than name one that is not ported yet.
 - A verb that ignores input (`seqgen`) runs through `BatchedSourceTransformer` when it is first. `MillerChain` gives a record the context its verb emits it with (ADR-0240).
 - `put` and `filter` share one `DslVerbEnvironment` per chain (`MillerDslSeams`), so function literals are numbered across `then`.
 - `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerOutput.Held`.
-  - `--igen` opens no input and ignores `-n`. It stops after a full batch once `head` wants no more; file inputs are read to their end.
+  - `--igen` opens no input and ignores `-n`. It stops after a full batch once `head` wants no more, unless a `tee` or `split` before the `head` still needs the records; file inputs are read to their end.
   - An input that fails to open or read stops only that input. The last such error is printed after the stream ends.
   - A DSL error with `WritesEarlierOutput` ends the writer and keeps the output.
   - Assertions, verb runtime errors and `MillerStopException` (join's left file, a family verb's `VerbStoppedException`) lose the output.
+  - A failure of `tee` or `split` (`MillerStopException.EndsLaterVerbs`) ends the verbs after it and the writer, and keeps the output (ADR-0255).
+  - A failure after a `tee` or `split` is held back by `MillerChain` until their files have the rest of the batch (ADR-0255).
   - A writer error keeps the output.
   - `WriteStandardOutputAheadOfRecords` (redirects to stdout) writes at once.
 - The real seams come from `MillerSystem.ForThisProcess`:
@@ -44,4 +46,4 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 ## Side effects
 
 Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses
-both (ADR-0213).
+both (ADR-0213). `tee` and `split` write only through `MillerVerbOutputs`, over `MillerDiskFiles` and `MillerProcesses`.

@@ -15,7 +15,8 @@ namespace Snip.Miller;
 /// after a full batch when a verb such as <c>head</c> ignores every further record. An input that cannot be
 /// opened or read stops at its error, the other inputs are still read, the stream ends as usual and the last such
 /// error is reported, exit 1 (measured). A verb or DSL failure stops at once, losing the batch in flight, except a DSL
-/// statement's error, after which the writer still ends its output. A writer failure keeps what was written.
+/// statement's error, after which the writer still ends its output. After <c>tee</c> or <c>split</c> fails, the verbs
+/// after it end first too. When a <c>tee</c> or <c>split</c> comes before the failure, the batch is read to its end first, for its file. A writer failure keeps what was written.
 /// </summary>
 /// <param name="options">The main options.</param>
 /// <param name="files">The files.</param>
@@ -55,6 +56,11 @@ internal sealed class MillerRecordStream(MillerOptions options, IMillerFiles fil
         {
             return this.Stop(exception.StandardErrorText, exception.ExitCode, keepOutput: false);
         }
+        catch (MillerStopException exception) when (exception.EndsLaterVerbs)
+        {
+            this.EndAfterFailedVerb(chain, writer);
+            return this.Stop(exception.StandardErrorText, exception.ExitCode, keepOutput: true);
+        }
         catch (MillerStopException exception)
         {
             return this.Stop(exception.StandardErrorText, exception.ExitCode, keepOutput: false);
@@ -62,6 +68,20 @@ internal sealed class MillerRecordStream(MillerOptions options, IMillerFiles fil
         catch (MillerFormatException exception)
         {
             return this.Stop(exception.Message + "\n", 1, keepOutput: true);
+        }
+    }
+
+    /// <summary>Lets the verbs after the failed one, then the writer, end the stream. The first failure is the one mlr reports, so one here is dropped.</summary>
+    private void EndAfterFailedVerb(MillerChain chain, IRecordWriter writer)
+    {
+        try
+        {
+            chain.EndAfterFailedVerb();
+            writer.EndOfStream(output.Held);
+        }
+        catch (Exception exception) when (MillerChain.EndsTheRun(exception))
+        {
+            // What was written before it is kept.
         }
     }
 
@@ -98,7 +118,7 @@ internal sealed class MillerRecordStream(MillerOptions options, IMillerFiles fil
             return this.Send(chain, context with { FileNumber = 1 }, standardInput);
         }
 
-        foreach (string fileName in options.FileNames)
+        foreach (string fileName in options.FileNames.TakeWhile(_ => !chain.HasFailed))
         {
             context = this.SendFile(chain, context with { FileName = fileName, FileNumber = context.FileNumber + 1, FileRecordNumber = 0 });
         }
@@ -137,7 +157,7 @@ internal sealed class MillerRecordStream(MillerOptions options, IMillerFiles fil
             if (context.RecordNumber % batchSize == 0)
             {
                 output.WriteHeld();
-                if (reader is GenRecordReader && chain.IgnoresFurtherRecords)
+                if (chain.HasFailed || (reader is GenRecordReader && chain.IgnoresFurtherRecords))
                 {
                     break;
                 }

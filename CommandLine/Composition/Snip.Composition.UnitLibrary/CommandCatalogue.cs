@@ -24,7 +24,7 @@ public static class CommandCatalogue
     private static readonly Dictionary<string, string> RefusedOptions = new(StringComparer.Ordinal)
     {
         ["csv"] = ", so in2csv --write-sheets is refused",
-        ["data"] = ", so output redirects and pipes, system and exec are refused",
+        ["data"] = ", so output redirects and pipes, the tee and split verbs, system and exec are refused",
         ["disk"] = ", so -o with a file, --db without -r, and --interactive are refused",
         ["find"] = ", so -x and -X are refused",
         ["fuzzy"] = ", so --history and bindings that run a command are refused",

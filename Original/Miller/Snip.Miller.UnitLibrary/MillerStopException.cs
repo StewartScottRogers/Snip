@@ -1,8 +1,8 @@
 namespace Snip.Miller;
 
 /// <summary>
-/// A failure where mlr 6.24.0 exits at once from inside the record stream, losing the batch of output in flight, such
-/// as <c>join</c>'s left file not opening. The run writes <see cref="StandardErrorText"/> and exits with <see cref="ExitCode"/>.
+/// A failure where mlr 6.24.0 stops from inside the record stream, such as <c>join</c>'s left file not opening. The run
+/// writes <see cref="StandardErrorText"/> and exits with <see cref="ExitCode"/>.
 /// </summary>
 internal sealed class MillerStopException : Exception
 {
@@ -31,6 +31,12 @@ internal sealed class MillerStopException : Exception
 
     /// <summary>Gets the exit code: 1, or 2 where mlr panics.</summary>
     public int ExitCode { get; init; } = 1;
+
+    /// <summary>
+    /// Gets a value indicating whether mlr ends the stream for the verbs after the one that failed, so that what they were
+    /// given is still written: true for <c>tee</c> and <c>split</c>. Otherwise the output in flight is lost.
+    /// </summary>
+    public bool EndsLaterVerbs { get; init; }
 
     /// <summary>Gets what mlr writes on standard error, final newline included.</summary>
     public string StandardErrorText { get; }

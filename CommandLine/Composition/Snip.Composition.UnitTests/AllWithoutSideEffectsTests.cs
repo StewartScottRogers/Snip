@@ -37,6 +37,11 @@ public sealed class AllWithoutSideEffectsTests
     [DataRow("data", new[] { "--icsv", "--ojson", "put", "-q", "print > \"DIR/data.csv\", $a", "DIR/data.csv" }, "writing", DisplayName = "mlr put print > its own input")]
     [DataRow("data", new[] { "--icsv", "--ojson", "put", "-q", "emit >> \"DIR/data.csv\", $*", "DIR/data.csv" }, "writing", DisplayName = "mlr put emit >>")]
     [DataRow("data", new[] { "--icsv", "--ojson", "put", "-q", "print | \"" + Touch + "\", $a", "DIR/data.csv" }, "running", DisplayName = "mlr put print |")]
+    [DataRow("data", new[] { "--icsv", "--ojson", "tee", "DIR/new.txt", "DIR/data.csv" }, "writing", DisplayName = "mlr tee")]
+    [DataRow("data", new[] { "--icsv", "--ojson", "tee", "-a", "DIR/data.csv", "DIR/data.csv" }, "writing", DisplayName = "mlr tee -a its own input")]
+    [DataRow("data", new[] { "--icsv", "--ojson", "tee", "-p", Touch, "DIR/data.csv" }, "running", DisplayName = "mlr tee -p")]
+    [DataRow("data", new[] { "--icsv", "--ojson", "split", "-n", "1", "--prefix", "DIR/new", "DIR/data.csv" }, "writing", DisplayName = "mlr split")]
+    [DataRow("data", new[] { "--icsv", "--ojson", "split", "-g", "a", "--folder", "DIR/new", "DIR/data.csv" }, "writing", DisplayName = "mlr split --folder")]
     [DataRow("data", new[] { "--icsv", "--ojson", "put", "$b = system(\"" + Touch + "\")", "DIR/data.csv" }, "running", DisplayName = "mlr system")]
     [DataRow("data", new[] { "--icsv", "--ojson", "put", "$b = exec(\"SHELL\", [\"FLAG\", \"" + Touch + "\"])", "DIR/data.csv" }, "running", DisplayName = "mlr exec")]
     public void Run_CommandLineWithASideEffect_IsRefusedAndNothingIsWrittenOrRun(string name, string[] arguments, string sideEffect)

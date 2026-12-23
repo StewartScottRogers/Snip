@@ -16,6 +16,14 @@ internal sealed class MillerDiskFiles(bool windows) : IMillerFiles
 {
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
+    /// <summary>Go opens a file so that others may still read, write and delete it: <c>tee</c> may write the file being read.</summary>
+    private const FileShare SharedAsGoShares = FileShare.ReadWrite | FileShare.Delete;
+
+    /// <summary>The <c>HResult</c> of Windows' error 123, a name no file can have (<c>a?b</c>).</summary>
+    private const int InvalidNameResult = unchecked((int)0x8007007B);
+
+    private static readonly char[] Separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
+
     private static readonly Type[] FileFailures = [typeof(IOException), typeof(UnauthorizedAccessException), typeof(ArgumentException)];
 
     /// <inheritdoc/>
@@ -41,7 +49,7 @@ internal sealed class MillerDiskFiles(bool windows) : IMillerFiles
 
         try
         {
-            return new StreamReader(path, Utf8, detectEncodingFromByteOrderMarks: false);
+            return new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, SharedAsGoShares), Utf8, detectEncodingFromByteOrderMarks: false);
         }
         catch (Exception exception) when (IsFileFailure(exception))
         {
@@ -71,13 +79,28 @@ internal sealed class MillerDiskFiles(bool windows) : IMillerFiles
     public TextWriter Open(string path, bool append)
     {
         SideEffectGate.ThrowIfFileWriteRefused(path);
+        if (Directory.Exists(path))
+        {
+            throw new IOException($"open {path}: is a directory");
+        }
+
         try
         {
-            return new StreamWriter(path, append, Utf8);
+            return new StreamWriter(new FileStream(path, append ? FileMode.Append : FileMode.Create, FileAccess.Write, SharedAsGoShares), Utf8);
         }
         catch (Exception exception) when (IsFileFailure(exception))
         {
             throw new IOException($"open {path}: {this.Reason(exception)}", exception);
+        }
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>Folder by folder from the top, as the path is written: Go's <c>MkdirAll</c> makes <c>x/y</c> too for <c>x/y/../z</c>.</remarks>
+    public void CreateDirectory(string path)
+    {
+        for (int end = NextFolderEnd(path, Path.GetPathRoot(path.AsSpan()).Length); end > 0; end = NextFolderEnd(path, end))
+        {
+            this.CreateOneDirectory(path[..end]);
         }
     }
 
@@ -104,12 +127,48 @@ internal sealed class MillerDiskFiles(bool windows) : IMillerFiles
     /// <returns>The reason.</returns>
     internal string Reason(Exception exception) => windows ? WindowsReason(exception) : GoReason(exception);
 
+    /// <summary>Finds where the next folder name of a path ends, or gives -1 when no name is left.</summary>
+    private static int NextFolderEnd(string path, int start)
+    {
+        int nameStart = path.AsSpan(start).IndexOfAnyExcept(Separators);
+        if (nameStart < 0)
+        {
+            return -1;
+        }
+
+        int nameEnd = path.IndexOfAny(Separators, start + nameStart);
+        return nameEnd < 0 ? path.Length : nameEnd;
+    }
+
+    private void CreateOneDirectory(string path)
+    {
+        if (Directory.Exists(path))
+        {
+            return;
+        }
+
+        SideEffectGate.ThrowIfFileWriteRefused(path);
+        if (File.Exists(path))
+        {
+            throw new IOException($"mkdir {path}: {(windows ? "The system cannot find the path specified." : "not a directory")}");
+        }
+
+        try
+        {
+            Directory.CreateDirectory(path);
+        }
+        catch (Exception exception) when (IsFileFailure(exception))
+        {
+            throw new IOException($"mkdir {path}: {this.Reason(exception)}", exception);
+        }
+    }
+
     private static string WindowsReason(Exception exception) => exception switch
     {
         FileNotFoundException or ArgumentException => "The system cannot find the file specified.",
         DirectoryNotFoundException => "The system cannot find the path specified.",
         UnauthorizedAccessException => "Access is denied.",
-        _ => exception.Message,
+        _ => exception.HResult == InvalidNameResult ? "The filename, directory name, or volume label syntax is incorrect." : exception.Message,
     };
 
     private static string GoReason(Exception exception) => exception switch
