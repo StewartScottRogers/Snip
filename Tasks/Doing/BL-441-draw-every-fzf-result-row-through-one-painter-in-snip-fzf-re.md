@@ -31,3 +31,4 @@ BL-366 could not edit `List/`, so `FzfItemRowPainter`, `FzfLineFitter`, `FzfItem
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 161adcca 73ec4259 0b129061.
