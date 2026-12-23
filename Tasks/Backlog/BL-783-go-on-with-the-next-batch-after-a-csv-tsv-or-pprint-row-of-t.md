@@ -1,5 +1,5 @@
 ---
-id: BL-781
+id: BL-783
 title: Go on with the next batch after a CSV, TSV or PPRINT row of the wrong length, as mlr does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-781 — Go on with the next batch after a CSV, TSV or PPRINT row of the wrong length, as mlr does
+# BL-783 — Go on with the next batch after a CSV, TSV or PPRINT row of the wrong length, as mlr does
 
 ## Goal
 
