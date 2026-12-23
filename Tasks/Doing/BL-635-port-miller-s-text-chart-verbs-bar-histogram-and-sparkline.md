@@ -40,3 +40,4 @@ See ADR-0233. Upstream: `pkg/transformers/{bar,histogram,sparkline}.go`.
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-23: Deferred -> Backlog. BL-425 (Normal) cannot finish mlr -L without it, so it is raised from Low to Normal.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 3801ccb5 a3197ed6 b4567d86 c2327240 56e0aff2.
