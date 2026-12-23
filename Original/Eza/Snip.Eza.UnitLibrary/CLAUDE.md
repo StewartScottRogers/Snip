@@ -11,7 +11,7 @@ eza 0.23.5 is under the European Union Public Licence 1.2 (EUPL-1.2), confirmed 
 **The port may not read eza's source** (nor exa's), at any tag, in any Eza library: the EUPL-1.2 is copyleft, and a translation would be a derivative work Snip's MIT licence cannot carry. `Snip.Eza` is an independent reimplementation written only from the pinned eza 0.23.5 binary's observed behaviour and eza's documentation (`eza --help`, `man/eza.1.md`, `man/eza_colors.5.md`, `man/eza_colors-explanation.5.md`, `README.md`). Copy no source, comments or tables of icons or colours out of eza's repository; measure them from the binary instead.
 
 The texts `snip list` prints are Snip's own words too (ADR-0275): never copy a sentence out of eza's help, man pages or messages, and never word one after
-them. clap's and Rust's error messages are not eza's and stay exact. The messages still worded as eza's are BL-684.
+them. clap's and Rust's error messages are not eza's and stay exact. The messages still worded as eza's are BL-689.
 
 Snip ships no eza code, so it ships no eza licence text. The attribution it carries is the upstream's name and link only:
 

@@ -48,7 +48,7 @@ whose command line `snip list` follows (`Original/Eza/Snip.Eza.UnitLibrary/CLAUD
 
 `snip list --help` is Snip's own text (`SnipListHelpText`), and so are the first line of `--version`, the message for `-T` with
 `-aa` and the heading above the directories that could not be read (ADR-0275). The help text lists the options eza's lists, by the
-same names. Some short messages, such as strict mode's, are still worded as eza words them (BL-684).
+same names. Some short messages, such as strict mode's, are still worded as eza words them (BL-689).
 ## Measurements
 
 Measured on 2026-12-17 with the pinned eza 0.23.5 release (`eza.exe`, Windows x64 gnu, from the

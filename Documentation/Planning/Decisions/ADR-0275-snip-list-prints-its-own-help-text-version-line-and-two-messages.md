@@ -21,7 +21,7 @@ block that closes a listing with unreadable directories, and several messages in
 - **The first line of `--version` is Snip's own.** The version and address below it are facts and stay as eza prints them.
 - **The `-T -aa` message and the closing block's heading are reworded.** Exit codes, streams, the paths listed and the
   `Permission denied: PATH - code: 13` lines stay eza's.
-- **clap's and Rust's messages stay**, as they are not eza's. eza's other messages are a task of their own (BL-684).
+- **clap's and Rust's messages stay**, as they are not eza's. eza's other messages are a task of their own (BL-689).
 
 ## Consequences
 

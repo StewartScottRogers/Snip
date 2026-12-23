@@ -30,7 +30,7 @@ completed: 2026-12-23
 ## Notes
 
 - `touches` widened to `Snip.Eza.Options`: the help text is generated from its internal option table, so it stands beside it. Also the ADR, its index and `KnownDifferences.txt`. No task in Doing names them.
-- Also reworded: the first line of `--version`, the `-T -aa` message and the heading above unreadable directories (ADR-0275). The messages in the other Eza libraries are BL-684.
+- Also reworded: the first line of `--version`, the `-T -aa` message and the heading above unreadable directories (ADR-0275). The messages in the other Eza libraries are BL-689.
 - Differential tests on Windows: 97 passed, 12 skipped. Not run on Linux.
 
 ## Log
