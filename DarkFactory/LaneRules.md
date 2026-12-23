@@ -72,6 +72,9 @@ Integration test reaches counts as uncovered. Never change a threshold in
 - **Licences first (ADR-0003).** Before any upstream source is read, its licence is
   confirmed and recorded. eza is EUPL-1.2: `Snip.Eza` is an independent reimplementation
   from eza's documentation and observed behaviour, never a translation of its source.
+- **Ask `SideEffectGate` first (ADR-0213).** Port code that creates, changes or deletes a file, starts a program or
+  opens the terminal asks `SideEffectGate` (`Shared/SideEffects`) just before it does, and has a unit test that a
+  refused call leaves nothing behind. The MCP server only reads, and nothing else checks this.
 - **Nothing is described as working before it does.** A command not yet ported answers
   through `NotYetPorted.Report` (exit 2, a message on stderr).
 - **Vertical slice first (ADR-0005).** `snip find` works end to end through Console, Api
