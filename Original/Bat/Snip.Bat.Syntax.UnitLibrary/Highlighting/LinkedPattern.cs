@@ -26,8 +26,9 @@ internal sealed class LinkedPattern(
     /// <summary>Gets the context whose patterns apply over every context pushed above the match, if any.</summary>
     public LinkedContext? WithPrototype { get; } = withPrototype;
 
-    /// <summary>Gets a value indicating whether the pattern refers back to the captures of the match that pushed its context.</summary>
-    public bool HasBackreferences { get; } = BackreferenceSyntax.IsMatch(regex.Source);
+    /// <summary>Gets a value indicating whether the pattern refers back to the captures of the match that pushed its context. As in
+    /// syntect only a pop does: a back-reference in any other pattern names a group of the pattern itself.</summary>
+    public bool HasBackreferences { get; } = operation.Kind == LinkedOperationKind.Pop && BackreferenceSyntax.IsMatch(regex.Source);
 
     private static Regex BackreferenceSyntax { get; } = new(@"\\\d", RegexOptions.CultureInvariant);
 }

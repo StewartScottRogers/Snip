@@ -38,6 +38,32 @@ public sealed class GduTuiRunTests
     }
 
     [TestMethod]
+    public void Run_RescanInTheUi_ListsWhatIsThereNow()
+    {
+        machine.Terminal.Keys = "r";
+        machine.Terminal.LaterSteps.Enqueue(("zebra", "q"));
+        machine.Terminal.BeforeKeys = () => machine.Disk.AddFile("/work/t/zebra", 900000);
+
+        (int exitCode, _, _) = machine.Run("t");
+
+        Assert.AreEqual(0, exitCode);
+        StringAssert.Contains(machine.Terminal.Written, "zebra");
+    }
+
+    // As gdu does (measured): r reads the disk where the export's root was.
+    [TestMethod]
+    public void Run_RescanInAnImportedExport_ScansTheDirectoryOnTheDisk()
+    {
+        machine.Terminal.Keys = "r";
+        machine.Terminal.LaterSteps.Enqueue(("two.json", "q"));
+
+        (int exitCode, _, _) = machine.RunWithInput(Export.Replace("/tmp/t", "/work/t/a/b", StringComparison.Ordinal), "-f", "-");
+
+        Assert.AreEqual(0, exitCode);
+        StringAssert.Contains(machine.Terminal.Written, "two.json");
+    }
+
+    [TestMethod]
     public void Run_PrintedPathWithAControlCharacter_ReplacesIt()
     {
         machine.Terminal.Keys = "Q";

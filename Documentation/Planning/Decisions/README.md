@@ -277,3 +277,5 @@ as one line.
 | [0308](ADR-0308-csvkit-tools-open-an-input-file-with-the-sharing-cpython-s-open-has.md) | csvkit tools open an input file with the sharing CPython's open has | Accepted | 2026-12-23 |
 | [0301](ADR-0301-snip-search-holds-a-file-as-one-text-to-match-across-lines-and-bounds-the-time-a-search-takes.md) | snip search holds a file as one text to match across lines, and bounds the time a search takes | Accepted | 2026-12-23 |
 | [0311](ADR-0311-snip-csvkit-sql-holds-a-files-triggers-and-refuses-a-write-to-their-table-as-the-statement-runs.md) | Snip.Csvkit.Sql holds a file's triggers, and refuses a write to their table as the statement runs | Accepted | 2026-12-23 |
+| [0314](ADR-0314-bat-highlighting-follows-syntect-5-3-and-writes-out-onigurumas-calls.md) | bat's highlighting follows syntect 5.3.0, and Oniguruma's subexpression calls are written out | Accepted | 2026-12-23 |
+| [0315](ADR-0315-snip-disk-s-r-key-scans-without-checking-first-and-a-stopped-rescan-replaces-the-listing.md) | snip disk's r key scans without checking first, and a stopped rescan replaces the listing | Accepted | 2026-12-23 |

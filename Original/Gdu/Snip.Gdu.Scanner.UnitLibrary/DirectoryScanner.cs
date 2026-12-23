@@ -31,17 +31,40 @@ public sealed class DirectoryScanner
     public async Task<ScanOutcome> ScanAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken)
     {
         ScanRoots roots = ScanRoots.Resolve(paths, _fileSystem);
-        if (roots.Error is not null)
-        {
-            return new ScanOutcome(null, roots.Error, []);
-        }
+        return roots.Error is null
+            ? await ScanEntriesAsync(roots.Entries, cancellationToken).ConfigureAwait(false)
+            : new ScanOutcome(null, roots.Error, []);
+    }
 
-        HashSet<string> skippedMounts = _options.NoCross ? [.. ScanRoots.MountPointsBelow([.. roots.Entries.Select(root => root.FullPath)], _fileSystem)] : [];
+    /// <summary>
+    /// Scans roots that may have changed since they were checked, as gdu does once its terminal UI runs: a root that is gone,
+    /// or is no directory, is a directory that could not be read, and not an error.
+    /// </summary>
+    /// <param name="fullPaths">The roots' absolute paths, none inside another.</param>
+    /// <param name="cancellationToken">Stops the scan.</param>
+    /// <returns>The tree with gdu's warnings, never an error.</returns>
+    public Task<ScanOutcome> ScanAsDirectoriesAsync(IReadOnlyList<string> fullPaths, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(fullPaths);
+        return ScanEntriesAsync([.. fullPaths.Select(DirectoryEntryAt)], cancellationToken);
+    }
+
+    private ScanEntry DirectoryEntryAt(string fullPath)
+    {
+        ScanEntry? entry = ScanRoots.FollowedEntry(fullPath, _fileSystem);
+        return entry is { Kind: ScanEntryKind.Directory }
+            ? entry with { Name = fullPath }
+            : new ScanEntry(fullPath, fullPath, ScanEntryKind.Directory, 0, 0, entry is null ? DateTimeOffset.MinValue : entry.ModificationTime);
+    }
+
+    private async Task<ScanOutcome> ScanEntriesAsync(IReadOnlyList<ScanEntry> roots, CancellationToken cancellationToken)
+    {
+        HashSet<string> skippedMounts = _options.NoCross ? [.. ScanRoots.MountPointsBelow([.. roots.Select(root => root.FullPath)], _fileSystem)] : [];
         using SemaphoreSlim gate = new(_options.EffectiveCores(Environment.ProcessorCount));
         DirectoryScan scan = new(_fileSystem, _filter, _options.Sequential, _options.FollowSymlinks, _options.ShowAnnexedSize, skippedMounts, _options.Log, gate, cancellationToken);
-        DiskItem root = roots.Entries.Count == 1
-            ? await scan.ScanRootAsync(roots.Entries[0]).ConfigureAwait(false)
-            : await ScanUnderVirtualTopAsync(scan, roots.Entries).ConfigureAwait(false);
+        DiskItem root = roots.Count == 1
+            ? await scan.ScanRootAsync(roots[0]).ConfigureAwait(false)
+            : await ScanUnderVirtualTopAsync(scan, roots).ConfigureAwait(false);
         await MeasureFilesAsync(root, cancellationToken).ConfigureAwait(false);
         DiskUsageTotals.Compute(root, _filter.FiltersFiles);
         return new ScanOutcome(root, null, scan.Warnings);

@@ -16,7 +16,6 @@ public sealed class LinkedSyntaxSet
     private readonly List<SyntaxDefinition> syntaxes;
     private readonly Dictionary<SyntaxContext, LinkedContext> linked = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<SyntaxDefinition, HashSet<SyntaxContext>> withoutPrototype = new(ReferenceEqualityComparer.Instance);
-    private readonly Dictionary<SyntaxDefinition, LinkedContext> outerMains = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<SyntaxDefinition, LinkedContext> starts = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>Initializes a new instance of the <see cref="LinkedSyntaxSet"/> class and links <paramref name="definitions"/>.</summary>
@@ -38,31 +37,26 @@ public sealed class LinkedSyntaxSet
 
     /// <summary>Returns the context a parse of <paramref name="syntax"/> starts in.</summary>
     /// <param name="syntax">A syntax in this set.</param>
-    /// <returns>syntect's <c>__start</c>: a context that pushes the syntax's outer main context.</returns>
+    /// <returns>syntect's <c>__start</c>: a context with the syntax's scope, which stays on the stack and pushes the syntax's outer main context.</returns>
     internal LinkedContext StartOf(SyntaxDefinition syntax) => starts[syntax];
 
     private LinkedContext LinkStart(SyntaxDefinition syntax)
     {
-        LinkedContext start = new([], [], null);
-        start.Entries.Add(new LinkedPattern(new SyntaxRegex(string.Empty), [], new Dictionary<int, IReadOnlyList<string>>(), new LinkedOperation(LinkedOperationKind.Push, 0, [OuterMainOf(syntax)]), null));
+        LinkedContext start = new([], [syntax.Scope], null);
+        start.Entries.Add(new LinkedPattern(new SyntaxRegex(string.Empty), [], new Dictionary<int, IReadOnlyList<string>>(), new LinkedOperation(LinkedOperationKind.Push, [LinkOuterMain(syntax)]), null));
         return start;
     }
 
-    private LinkedContext OuterMainOf(SyntaxDefinition syntax)
+    // syntect's __main: main without the syntax's scope, which the start context gives.
+    private LinkedContext LinkOuterMain(SyntaxDefinition syntax)
     {
-        if (outerMains.TryGetValue(syntax, out LinkedContext? existing))
+        if (!syntax.Contexts.TryGetValue(MainName, out SyntaxContext? main))
         {
-            return existing;
+            return new LinkedContext([], [], null);
         }
 
-        LinkedContext outerMain = new([], [syntax.Scope], null);
-        outerMains.Add(syntax, outerMain);
-        if (syntax.Contexts.TryGetValue(MainName, out SyntaxContext? main))
-        {
-            outerMain.Prototype = main.MetaIncludePrototype ? PrototypeOf(syntax) : null;
-            outerMain.Entries.Add(Link(syntax, main, includesPrototype: true));
-        }
-
+        LinkedContext outerMain = new(main.MetaScope, main.MetaContentScope, null) { Prototype = main.MetaIncludePrototype ? PrototypeOf(syntax) : null };
+        outerMain.Entries.Add(Link(syntax, main, includesPrototype: true));
         return outerMain;
     }
 
@@ -76,7 +70,7 @@ public sealed class LinkedSyntaxSet
             return existing;
         }
 
-        LinkedContext result = new(context.MetaScope, context.MetaContentScope, ClearOf(context));
+        LinkedContext result = new(context.MetaScope, MetaContentScopeOf(syntax, context), ClearOf(context));
         linked.Add(context, result);
         if (includesPrototype && context.MetaIncludePrototype && !withoutPrototype[syntax].Contains(context))
         {
@@ -90,6 +84,10 @@ public sealed class LinkedSyntaxSet
 
         return result;
     }
+
+    // A push of main, from its own syntax or another, gives its text the syntax's scope.
+    private static IReadOnlyList<string> MetaContentScopeOf(SyntaxDefinition syntax, SyntaxContext context)
+        => ReferenceEquals(syntax.Contexts.GetValueOrDefault(MainName), context) ? [syntax.Scope, .. context.MetaContentScope] : context.MetaContentScope;
 
     private static ClearScopesOperation? ClearOf(SyntaxContext context)
     {
@@ -124,18 +122,18 @@ public sealed class LinkedSyntaxSet
     private LinkedPattern LinkEmbed(SyntaxDefinition syntax, MatchPattern pattern, EmbedOperation embed, LinkedContext? withPrototype)
     {
         LinkedContext escape = new([], embed.EmbedScope, null);
-        escape.Entries.Add(new LinkedPattern(embed.Escape, [], embed.EscapeCaptures, LinkedOperation.PopOne, null));
+        escape.Entries.Add(new LinkedPattern(embed.Escape, [], embed.EscapeCaptures, LinkedOperation.Pop, null));
         LinkedContext escapeAhead = new([], [], null);
-        escapeAhead.Entries.Add(new LinkedPattern(new SyntaxRegex($"(?={embed.Escape.Source})"), [], new Dictionary<int, IReadOnlyList<string>>(), LinkedOperation.PopOne, null));
-        LinkedOperation push = new(LinkedOperationKind.Push, 0, [escape, Resolve(syntax, embed.Context)]);
+        escapeAhead.Entries.Add(new LinkedPattern(new SyntaxRegex($"(?={embed.Escape.Source})"), [], new Dictionary<int, IReadOnlyList<string>>(), LinkedOperation.Pop, null));
+        LinkedOperation push = new(LinkedOperationKind.Push, [escape, Resolve(syntax, embed.Context)]);
         return new LinkedPattern(pattern.Regex, pattern.Scope, pattern.Captures, push, withPrototype ?? escapeAhead);
     }
 
     private LinkedOperation LinkOperation(SyntaxDefinition syntax, MatchOperation? operation) => operation switch
     {
-        PushOperation push => new LinkedOperation(LinkedOperationKind.Push, 0, [.. push.Contexts.Select(reference => Resolve(syntax, reference))]),
-        SetOperation set => new LinkedOperation(LinkedOperationKind.Set, 0, [.. set.Contexts.Select(reference => Resolve(syntax, reference))]),
-        PopOperation pop => new LinkedOperation(LinkedOperationKind.Pop, pop.Count, []),
+        PushOperation push => new LinkedOperation(LinkedOperationKind.Push, [.. push.Contexts.Select(reference => Resolve(syntax, reference))]),
+        SetOperation set => new LinkedOperation(LinkedOperationKind.Set, [.. set.Contexts.Select(reference => Resolve(syntax, reference))]),
+        PopOperation => LinkedOperation.Pop,
         _ => LinkedOperation.None,
     };
 
@@ -160,6 +158,6 @@ public sealed class LinkedSyntaxSet
             return new LinkedContext([], [], null);
         }
 
-        return subContext is null ? OuterMainOf(target) : ResolveNamed(target, subContext);
+        return ResolveNamed(target, subContext ?? MainName);
     }
 }

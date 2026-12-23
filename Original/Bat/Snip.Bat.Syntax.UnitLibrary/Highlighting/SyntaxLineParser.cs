@@ -9,7 +9,15 @@ namespace Snip.Bat.Syntax.Highlighting;
 /// </summary>
 public sealed class SyntaxLineParser
 {
+    // syntect 5.3 pushes nothing onto a stack this deep.
+    private const int DeepestPush = 100;
+
+    // A definition whose contexts set each other without consuming text would run for ever, as it does in syntect. No
+    // bundled syntax comes near this many such matches in a row, after which the parse goes on past the next character.
+    private const int MostMatchesConsumingNothing = 1000;
+
     private readonly List<ParseLevel> stack = [];
+    private bool isFirstLine = true;
     private readonly List<int> prototypeStarts = [];
 
     /// <summary>Initializes a new instance of the <see cref="SyntaxLineParser"/> class at the start of a text in <paramref name="syntax"/>.</summary>
@@ -29,6 +37,12 @@ public sealed class SyntaxLineParser
     {
         ArgumentNullException.ThrowIfNull(line);
         LineParse parse = new(line);
+        if (isFirstLine)
+        {
+            isFirstLine = false;
+            parse.Changes.Add(new ScopeStackChange(0, new PushScopeOperation(stack[0].Context.MetaContentScope[0])));
+        }
+
         while (ParseNextToken(parse))
         {
         }
@@ -46,11 +60,18 @@ public sealed class SyntaxLineParser
             return false;
         }
 
-        if (best.WouldLoop)
+        parse.MatchesConsumingNothing = best.End > parse.Start ? 0 : parse.MatchesConsumingNothing + 1;
+        if (best.WouldLoop || parse.MatchesConsumingNothing > MostMatchesConsumingNothing)
         {
             return AdvanceOneCharacter(parse);
         }
 
+        ExecuteBest(parse, best);
+        return true;
+    }
+
+    private void ExecuteBest(LineParse parse, PatternMatch best)
+    {
         RecordNonConsumingPush(parse, best);
         parse.Start = best.End;
         if (best.FromWithPrototype)
@@ -59,7 +80,6 @@ public sealed class SyntaxLineParser
         }
 
         ExecutePattern(parse, best, stack[^1].Context);
-        return true;
     }
 
     private void RecordNonConsumingPush(LineParse parse, PatternMatch best)
@@ -81,18 +101,24 @@ public sealed class SyntaxLineParser
         }
 
         parse.Start = next;
+        parse.MatchesConsumingNothing = 0;
         return true;
     }
 
     private PatternMatch? FindBestMatch(LineParse parse, bool checkPopLoop)
     {
         PatternMatch? best = null;
-        foreach ((CandidateContext candidate, LinkedPattern pattern) in CandidateContexts().SelectMany(candidate => candidate.Context.MatchPatterns().Select(pattern => (candidate, pattern))))
+        foreach ((CandidateContext candidate, LinkedPattern pattern) in CandidatePatterns())
         {
             PatternMatch? found = MatchBefore(parse, candidate, pattern, best, checkPopLoop);
             if (found is null)
             {
                 continue;
+            }
+
+            if (IsTooDeep(pattern))
+            {
+                return null;
             }
 
             best = found;
@@ -105,10 +131,16 @@ public sealed class SyntaxLineParser
         return best;
     }
 
-    private static PatternMatch? MatchBefore(LineParse parse, CandidateContext candidate, LinkedPattern pattern, PatternMatch? best, bool checkPopLoop)
+    private IEnumerable<(CandidateContext Candidate, LinkedPattern Pattern)> CandidatePatterns()
+        => CandidateContexts().SelectMany(candidate => candidate.Context.MatchPatterns.Select(pattern => (candidate, pattern)));
+
+    // A push found before the stack grew this deep ends the line where it would be chosen, as in syntect.
+    private bool IsTooDeep(LinkedPattern pattern) => pattern.Operation.Kind == LinkedOperationKind.Push && stack.Count >= DeepestPush;
+
+    private PatternMatch? MatchBefore(LineParse parse, CandidateContext candidate, LinkedPattern pattern, PatternMatch? best, bool checkPopLoop)
     {
         Match? match = Search(parse, pattern, candidate.Captures);
-        if (match is null || match.Index >= (best?.Match.Index ?? int.MaxValue))
+        if (match is null || !IsBetter(match, best))
         {
             return null;
         }
@@ -116,6 +148,10 @@ public sealed class SyntaxLineParser
         bool wouldLoop = checkPopLoop && match.Index + match.Length == parse.Start && pattern.Operation.Kind == LinkedOperationKind.Pop;
         return new PatternMatch(match, pattern, candidate.FromWithPrototype, wouldLoop);
     }
+
+    // The earliest match wins, then the first tried, but a pop that would loop gives way to any other match at its place.
+    private static bool IsBetter(Match match, PatternMatch? best)
+        => best is null || match.Index < best.Match.Index || (best.WouldLoop && match.Index == best.Match.Index);
 
     private IEnumerable<CandidateContext> CandidateContexts()
     {
@@ -127,7 +163,7 @@ public sealed class SyntaxLineParser
         return withPrototypes.Concat(contextPrototype).Append(new CandidateContext(top.Context, false, top.Captures));
     }
 
-    private static Match? Search(LineParse parse, LinkedPattern pattern, Match? captures)
+    private Match? Search(LineParse parse, LinkedPattern pattern, Match? captures)
     {
         if (TryReadCache(parse, pattern, out Match? cached))
         {
@@ -135,7 +171,7 @@ public sealed class SyntaxLineParser
         }
 
         Match? substituteFrom = pattern.HasBackreferences ? captures : null;
-        Match match = RegexFor(pattern, substituteFrom).Match(parse.Line, parse.Start);
+        Match match = RegexFor(pattern, substituteFrom).Search(parse.Line, parse.Start);
         Match? found = DoesSomething(match, pattern) ? match : null;
         if (substituteFrom is null)
         {
@@ -145,8 +181,8 @@ public sealed class SyntaxLineParser
         return found;
     }
 
-    private static Regex RegexFor(LinkedPattern pattern, Match? substituteFrom)
-        => substituteFrom is null ? pattern.Regex.Regex : BackreferenceSubstitution.Substitute(pattern.Regex.Source, substituteFrom).Regex;
+    private static SyntaxRegex RegexFor(LinkedPattern pattern, Match? substituteFrom)
+        => substituteFrom is null ? pattern.Regex : BackreferenceSubstitution.Substitute(pattern.Regex.Source, substituteFrom);
 
     private static void StoreInCache(LineParse parse, LinkedPattern pattern, Match match, Match? found)
     {
@@ -159,8 +195,8 @@ public sealed class SyntaxLineParser
     private static bool TryReadCache(LineParse parse, LinkedPattern pattern, out Match? cached)
         => parse.SearchCache.TryGetValue(pattern, out cached) && (cached is null || cached.Index >= parse.Start);
 
-    private static bool DoesSomething(Match match, LinkedPattern pattern)
-        => match.Success && (match.Length > 0 || pattern.Operation.Kind != LinkedOperationKind.None);
+    private bool DoesSomething(Match match, LinkedPattern pattern)
+        => match.Success && (match.Length > 0 || pattern.Operation.Kind != LinkedOperationKind.None) && !IsTooDeep(pattern);
 
     private void ExecutePattern(LineParse parse, PatternMatch best, LinkedContext current)
     {
@@ -177,7 +213,7 @@ public sealed class SyntaxLineParser
 
         if (pattern.Operation.Kind == LinkedOperationKind.Pop)
         {
-            MetaScopeChanges.AddAfterPop(best.End, [.. PoppedContexts(pattern.Operation.PopCount)], parse.Changes);
+            MetaScopeChanges.AddAfterPop(best.End, current, parse.Changes);
         }
         else
         {
@@ -186,11 +222,6 @@ public sealed class SyntaxLineParser
 
         PerformOperation(best.Match, pattern, targets);
     }
-
-    private int PoppableCount(int count) => Math.Min(count, stack.Count - 1);
-
-    private IEnumerable<LinkedContext> PoppedContexts(int count)
-        => Enumerable.Range(1, PoppableCount(count)).Select(depth => stack[^depth].Context);
 
     private static void AddCaptureChanges(Match match, IReadOnlyDictionary<int, IReadOnlyList<string>> captures, List<ScopeStackChange> changes)
     {
@@ -217,8 +248,7 @@ public sealed class SyntaxLineParser
         switch (pattern.Operation.Kind)
         {
             case LinkedOperationKind.Pop:
-                int popped = PoppableCount(pattern.Operation.PopCount);
-                stack.RemoveRange(stack.Count - popped, popped);
+                stack.RemoveAt(stack.Count - 1);
                 break;
             case LinkedOperationKind.Push:
                 PushLevels(match, pattern, targets, []);

@@ -17,6 +17,12 @@ internal sealed class ScriptedTerminal : ITerminalDevice
 
     public string Keys { get; set; } = "q";
 
+    /// <summary>Gets the texts waited for after that, each with the keys typed once it has been shown.</summary>
+    public Queue<(string WaitsFor, string Keys)> LaterSteps { get; } = [];
+
+    /// <summary>Called before keys are typed.</summary>
+    public Action BeforeKeys { get; set; } = () => { };
+
     public Exception? OpenFailure { get; set; }
 
     // The clock stands still: after a scan of three seconds the UI asks before it quits, so on a busy machine q would never end it.
@@ -32,7 +38,22 @@ internal sealed class ScriptedTerminal : ITerminalDevice
 
     public TerminalDeviceSize? ReadSize() => new(80, 10);
 
-    public byte[] Read(TimeSpan timeout) => Written.Contains(WaitsFor, StringComparison.Ordinal) ? Encoding.UTF8.GetBytes(Keys) : [];
+    public byte[] Read(TimeSpan timeout)
+    {
+        if (!Written.Contains(WaitsFor, StringComparison.Ordinal))
+        {
+            return [];
+        }
+
+        BeforeKeys();
+        byte[] typed = Encoding.UTF8.GetBytes(Keys);
+        if (LaterSteps.TryDequeue(out (string WaitsFor, string Keys) next))
+        {
+            (WaitsFor, Keys) = next;
+        }
+
+        return typed;
+    }
 
     public void Write(ReadOnlySpan<byte> bytes) => written.Append(Encoding.UTF8.GetString(bytes));
 

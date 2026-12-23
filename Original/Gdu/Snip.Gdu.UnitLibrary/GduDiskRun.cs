@@ -191,7 +191,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             environment,
             invocation,
             options,
-            scanned => new ScanTreeLoad(filter => Scan(options, filter, scanned, CancellationToken.None), filters.All, scanned));
+            scanned => new ScanTreeLoad(filter => ScanForTerminalUi(options, filter, scanned), filters.All, scanned));
         if (options.InputFile.Length > 0)
         {
             return Import(options, inTerminalUi ? terminalUi : null);
@@ -333,7 +333,15 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     private static bool BrowsesArchives(GduOptions options) =>
         options.ArchiveBrowsing && (options.OutputFile.Length > 0 || options.Db.Length > 0 || options.Sequential || options.Top != 0 || options.Depth != 0);
 
-    private ScanOutcome Scan(GduOptions options, IScanFilter filter, IReadOnlyList<string> paths, CancellationToken cancellationToken)
+    // ISnipCommand.Run is synchronous; a scan awaits only its own work, so waiting for it here cannot deadlock.
+    private ScanOutcome Scan(GduOptions options, IScanFilter filter, IReadOnlyList<string> paths, CancellationToken cancellationToken) =>
+        NewScanner(options, filter).ScanAsync(paths, cancellationToken).GetAwaiter().GetResult();
+
+    // The UI has checked its roots by then, and what it scans again may be gone.
+    private ScanOutcome ScanForTerminalUi(GduOptions options, IScanFilter filter, IReadOnlyList<string> fullPaths) =>
+        NewScanner(options, filter).ScanAsDirectoriesAsync(fullPaths, CancellationToken.None).GetAwaiter().GetResult();
+
+    private DirectoryScanner NewScanner(GduOptions options, IScanFilter filter)
     {
         ScanOptions scanOptions = new()
         {
@@ -348,8 +356,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             Log = log.IsWritten ? log : null,
         };
 
-        // ISnipCommand.Run is synchronous; the scan awaits only its own work, so waiting here cannot deadlock.
-        return new DirectoryScanner(environment.ScanFiles, filter, scanOptions).ScanAsync(paths, cancellationToken).GetAwaiter().GetResult();
+        return new DirectoryScanner(environment.ScanFiles, filter, scanOptions);
     }
 
     private int PrintListing(DiskItem root, GduOptions options)

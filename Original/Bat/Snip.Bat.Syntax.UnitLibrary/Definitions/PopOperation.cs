@@ -1,5 +1,4 @@
 namespace Snip.Bat.Syntax.Definitions;
 
-/// <summary><c>pop</c>: contexts come off the top of the stack.</summary>
-/// <param name="Count">How many contexts are popped: 1 for <c>pop: true</c>, or the number given.</param>
-public sealed record PopOperation(int Count) : MatchOperation;
+/// <summary><c>pop</c>: one context comes off the top of the stack. syntect 5.3 pops one whatever the value: it does not know Sublime Text 4's counts, and reads <c>pop: false</c> as a pop too.</summary>
+public sealed record PopOperation : MatchOperation;

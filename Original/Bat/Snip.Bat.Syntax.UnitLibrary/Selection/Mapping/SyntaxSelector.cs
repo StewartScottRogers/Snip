@@ -67,7 +67,7 @@ public sealed class SyntaxSelector(SyntaxCatalogue catalogue, SyntaxMapping mapp
         }
 
         string line = firstLine.StartsWith(ByteOrderMark) ? firstLine[1..] : firstLine;
-        return catalogue.Syntaxes.LastOrDefault(syntax => syntax.FirstLineMatch?.Regex.IsMatch(line) == true);
+        return catalogue.Syntaxes.LastOrDefault(syntax => syntax.FirstLineMatch?.Search(line, 0).Success == true);
     }
 
     private SyntaxDefinition? SelectForPathOrResolved(SyntaxSelectionRequest request)

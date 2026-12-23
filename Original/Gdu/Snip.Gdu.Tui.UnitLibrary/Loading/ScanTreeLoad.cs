@@ -25,6 +25,9 @@ public sealed class ScanTreeLoad
     /// <summary>Gets how many roots are scanned.</summary>
     internal int RootCount { get; }
 
+    /// <summary>Gets a value indicating whether the scan leaves out files, which the totals of the tree it goes into have to know.</summary>
+    internal bool FiltersFiles => filter.FiltersFiles;
+
     /// <summary>Gets how far the scan is.</summary>
     internal ScanProgress Progress => filter.Progress;
 

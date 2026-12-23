@@ -27,6 +27,9 @@ internal sealed class FixtureTree : IScanFileSystem
         Add("/work/u/x", ScanEntryKind.RegularFile, 1);
     }
 
+    /// <summary>Called with each directory's path as the scan reads it.</summary>
+    public Action<string> OnReadDirectory { get; set; } = _ => { };
+
     public bool IsWindows => false;
 
     public char DirectorySeparator => '/';
@@ -39,6 +42,14 @@ internal sealed class FixtureTree : IScanFileSystem
     public ScanOutcome ScanWith(IScanFilter filter, params string[] paths) =>
         new DirectoryScanner(this, filter, new ScanOptions { Sequential = true }).ScanAsync(paths, CancellationToken.None).GetAwaiter().GetResult();
 
+    /// <summary>Makes the scans a UI over this disk asks for, as snip disk does.</summary>
+    /// <param name="filter">Which entries they keep.</param>
+    public Func<IReadOnlyList<string>, ScanTreeLoad> NewScans(IScanFilter filter) =>
+        paths => new ScanTreeLoad(counting => ScanAgainWith(counting, paths), filter, paths);
+
+    public ScanOutcome ScanAgainWith(IScanFilter filter, IReadOnlyList<string> paths) =>
+        new DirectoryScanner(this, filter, new ScanOptions { Sequential = true }).ScanAsDirectoriesAsync(paths, CancellationToken.None).GetAwaiter().GetResult();
+
     public string GetFullPath(string path) => path;
 
     public ScanEntry? GetEntry(string fullPath) => entries.GetValueOrDefault(fullPath);
@@ -47,11 +58,35 @@ internal sealed class FixtureTree : IScanFileSystem
 
     public string? ReadLinkText(string fullPath) => fullPath == "/work/t/link" ? "a/one.txt" : null;
 
-    public IReadOnlyList<ScanEntry> ReadDirectory(string fullPath) =>
-        [.. entries.Values.Where(entry => entry.FullPath == $"{fullPath}/{entry.Name}")];
+    public IReadOnlyList<ScanEntry> ReadDirectory(string fullPath)
+    {
+        OnReadDirectory(fullPath);
+        if (GetEntry(fullPath) is not { Kind: ScanEntryKind.Directory })
+        {
+            throw new DirectoryReadException("no such file or directory");
+        }
+
+        return [.. entries.Values.Where(entry => entry.FullPath == $"{fullPath}/{entry.Name}")];
+    }
 
     public IReadOnlyList<string> GetMountPoints() => [];
 
     public void Add(string path, ScanEntryKind kind, long size) =>
         entries[path] = new ScanEntry(path[(path.LastIndexOf('/') + 1)..], path, kind, size, size, Modified);
+
+    /// <summary>Adds a file that is one of two links to the same inode.</summary>
+    public void AddHardLink(string path, long size, ulong inode)
+    {
+        Add(path, ScanEntryKind.RegularFile, size);
+        entries[path] = entries[path] with { Inode = inode, Device = 1, LinkCount = 2 };
+    }
+
+    /// <summary>Takes an entry, and everything below it, off the disk.</summary>
+    public void Remove(string path)
+    {
+        foreach (string gone in entries.Keys.Where(entry => entry == path || entry.StartsWith(path + '/', StringComparison.Ordinal)).ToList())
+        {
+            entries.Remove(gone);
+        }
+    }
 }

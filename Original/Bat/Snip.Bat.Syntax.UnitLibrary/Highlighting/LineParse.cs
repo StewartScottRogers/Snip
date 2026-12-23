@@ -18,6 +18,9 @@ internal sealed class LineParse(string line)
     /// <summary>Gets or sets the stack depth after the last push that consumed nothing.</summary>
     public int NonConsumingPushDepth { get; set; }
 
+    /// <summary>Gets or sets how many matches in a row have consumed nothing.</summary>
+    public int MatchesConsumingNothing { get; set; }
+
     /// <summary>Gets each pattern's last search result on this line: the match, or <see langword="null"/> when it found none.</summary>
     public Dictionary<LinkedPattern, Match?> SearchCache { get; } = new(ReferenceEqualityComparer.Instance);
 

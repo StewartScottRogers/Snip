@@ -123,6 +123,44 @@ public sealed class DirectoryScannerTests
     }
 
     [TestMethod]
+    public async Task ScanAsDirectoriesAsync_DirectoryRoot_GivesTheTreeScanAsyncGives()
+    {
+        InMemoryScanFileSystem disk = WideTree();
+
+        ScanOutcome checkedFirst = await Scanner(disk, new ScanOptions()).ScanAsync(["/r"], CancellationToken.None);
+        ScanOutcome asDirectories = await Scanner(disk, new ScanOptions()).ScanAsDirectoriesAsync(["/r"], CancellationToken.None);
+
+        Assert.AreEqual(ScanTreeText.Describe(checkedFirst.Root!), ScanTreeText.Describe(asDirectories.Root!));
+    }
+
+    // As gdu's UI does when r is pressed in a directory that is gone (measured): nothing is an error.
+    [TestMethod]
+    public async Task ScanAsDirectoriesAsync_RootsThatAreGoneOrAFile_AreUnreadableDirectories()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddFile("/file", 1000, Later).MakeUnreadable("/file", "not a directory").MakeUnreadable("/gone", "no such file or directory");
+
+        ScanOutcome gone = await Scanner(disk, new ScanOptions()).ScanAsDirectoriesAsync(["/gone"], CancellationToken.None);
+        ScanOutcome file = await Scanner(disk, new ScanOptions()).ScanAsDirectoriesAsync(["/file"], CancellationToken.None);
+
+        Assert.IsNull(gone.Error);
+        Assert.AreEqual($"!/gone asize=0 dsize=0 items=1 mtime={DateTimeOffset.MinValue.ToUnixTimeSeconds()}", ScanTreeText.Describe(gone.Root!));
+        Assert.AreEqual($"!/file asize=0 dsize=0 items=1 mtime={Later.ToUnixTimeSeconds()}", ScanTreeText.Describe(file.Root!));
+        Assert.AreEqual("gdu: cannot read directory '/gone': No such file or directory", gone.Warnings.Single());
+    }
+
+    [TestMethod]
+    public async Task ScanAsDirectoriesAsync_RootThatIsALink_ListsItsTargetUnderTheLinksPath()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/other").AddFile("/link/o.txt", 9000).AddLink("/link", "/other");
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsDirectoriesAsync(["/link"], CancellationToken.None);
+
+        DiskDirectory root = (DiskDirectory)outcome.Root!;
+        Assert.AreEqual("/link", root.FullPath);
+        Assert.AreEqual("/link/o.txt", root.Children.Single().FullPath);
+    }
+
+    [TestMethod]
     public async Task ScanAsync_NestedRoots_FailsWithGdusMessage()
     {
         InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/t").AddDirectory("/t/c");
