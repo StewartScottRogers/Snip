@@ -21,10 +21,20 @@ public sealed class LongColumnHeadersTests
     }
 
     [TestMethod]
+    public void Header_CodeColumns_AreAsMeasured()
+    {
+        LongColumn[] columns = [LongColumn.Language, LongColumn.CodeLines, LongColumn.CodePercent];
+
+        CollectionAssert.AreEqual(
+            new[] { "Language", "Code", "Code %" },
+            columns.Select(column => LongColumnHeaders.Header(column, windows: true)).ToArray());
+    }
+
+    [TestMethod]
     public void IsRightAligned_NumbersAndGit_AreRightAligned()
     {
         LongColumn[] right = [.. Enum.GetValues<LongColumn>().Where(LongColumnHeaders.IsRightAligned)];
 
-        CollectionAssert.AreEqual(new[] { LongColumn.Inode, LongColumn.Links, LongColumn.Size, LongColumn.Blocks, LongColumn.Git }, right);
+        CollectionAssert.AreEqual(new[] { LongColumn.Inode, LongColumn.Links, LongColumn.Size, LongColumn.CodeLines, LongColumn.CodePercent, LongColumn.Blocks, LongColumn.Git }, right);
     }
 }

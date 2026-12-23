@@ -23,6 +23,15 @@ public sealed record LongColumnChoice
     /// <summary>The size column; <c>--no-filesize</c> clears it.</summary>
     public bool Size { get; init; } = true;
 
+    /// <summary><c>--loc</c>, in every mode.</summary>
+    public bool Language { get; init; }
+
+    /// <summary><c>--loc=lines</c> or <c>--loc=both</c>.</summary>
+    public bool CodeLines { get; init; }
+
+    /// <summary><c>--loc=percent</c> or <c>--loc=both</c>.</summary>
+    public bool CodePercent { get; init; }
+
     /// <summary><c>-S</c>/<c>--blocksize</c>.</summary>
     public bool Blocks { get; init; }
 

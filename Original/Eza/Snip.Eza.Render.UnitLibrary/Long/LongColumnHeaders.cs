@@ -13,6 +13,9 @@ public static class LongColumnHeaders
         [LongColumn.Permissions] = "Permissions",
         [LongColumn.Links] = "Links",
         [LongColumn.Size] = "Size",
+        [LongColumn.Language] = "Language",
+        [LongColumn.CodeLines] = "Code",
+        [LongColumn.CodePercent] = "Code %",
         [LongColumn.Blocks] = "Blocksize",
         [LongColumn.User] = "User",
         [LongColumn.Group] = "Group",
@@ -26,6 +29,11 @@ public static class LongColumnHeaders
         [LongColumn.GitRepo] = "Git Repo",
     };
 
+    private static readonly HashSet<LongColumn> RightAligned =
+    [
+        LongColumn.Inode, LongColumn.Links, LongColumn.Size, LongColumn.CodeLines, LongColumn.CodePercent, LongColumn.Blocks, LongColumn.Git,
+    ];
+
     /// <summary>The text <c>-h</c>/<c>--header</c> prints above a column.</summary>
     /// <param name="column">The column.</param>
     /// <param name="windows">Whether the listing is of Windows attributes, whose column eza heads <c>Mode</c>.</param>
@@ -35,7 +43,7 @@ public static class LongColumnHeaders
 
     /// <summary>Whether eza right-aligns the column's cells (the numbers and the Git status).</summary>
     /// <param name="column">The column.</param>
-    /// <returns><see langword="true"/> for inode, links, size, blocks and Git; otherwise <see langword="false"/>.</returns>
+    /// <returns><see langword="true"/> for inode, links, size, code lines, code share, blocks and Git; otherwise <see langword="false"/>.</returns>
     public static bool IsRightAligned(LongColumn column) =>
-        column is LongColumn.Inode or LongColumn.Links or LongColumn.Size or LongColumn.Blocks or LongColumn.Git;
+        RightAligned.Contains(column);
 }

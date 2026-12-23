@@ -22,15 +22,18 @@ public sealed class LongCellsTests
         ListedEntry entry = UnixFile() with
         {
             SecurityContext = "ctx",
+            Language = new GridCell("Rust", 4),
+            CodeLines = new GridCell("7", 1),
+            CodePercent = new GridCell("50.0%", 5),
             GitStatus = new GridCell("-M", 2),
             GitRepository = new GridCell("main", 4),
         };
 
         IReadOnlyList<GridCell> row = Cells(Unix(colour: false), entry).Row(entry);
 
-        string[] expected = ["42", "0754", ".rwxr-xr--", "2", "1.0k", "4.1k", "alice", "staff", "-", "ctx", " 1 Dec 09:30", " 2 Dec 09:30", " 3 Dec 09:30", " 4 Dec 09:30", "-M", "main"];
+        string[] expected = ["42", "0754", ".rwxr-xr--", "2", "1.0k", "Rust", "7", "50.0%", "4.1k", "alice", "staff", "-", "ctx", " 1 Dec 09:30", " 2 Dec 09:30", " 3 Dec 09:30", " 4 Dec 09:30", "-M", "main"];
         CollectionAssert.AreEqual(expected, row.Select(cell => cell.Text).ToArray());
-        Assert.AreEqual(12, row[10].DisplayWidth);
+        Assert.AreEqual(12, row[13].DisplayWidth);
     }
 
     [TestMethod]
@@ -44,11 +47,11 @@ public sealed class LongCellsTests
         Assert.AreEqual(Theme["oc"].Paint("0754"), row[1].Text);
         Assert.AreEqual(Theme["lm"].Paint("2"), row[3].Text);
         Assert.AreEqual(Theme["nk"].Paint("1.0k"), row[4].Text);
-        Assert.AreEqual(Theme["nk"].Paint("4.1k"), row[5].Text);
-        Assert.AreEqual(Theme["uu"].Paint("alice"), row[6].Text);
-        Assert.AreEqual(Theme["gu"].Paint("staff"), row[7].Text);
-        Assert.AreEqual("-", row[8].Text);
-        Assert.AreEqual(Theme["da"].Paint(" 1 Dec 09:30"), row[10].Text);
+        Assert.AreEqual(Theme["nk"].Paint("4.1k"), row[8].Text);
+        Assert.AreEqual(Theme["uu"].Paint("alice"), row[9].Text);
+        Assert.AreEqual(Theme["gu"].Paint("staff"), row[10].Text);
+        Assert.AreEqual("-", row[11].Text);
+        Assert.AreEqual(Theme["da"].Paint(" 1 Dec 09:30"), row[13].Text);
     }
 
     [TestMethod]
@@ -61,8 +64,8 @@ public sealed class LongCellsTests
 
         Assert.AreEqual(Theme["oc"].Paint("-"), row[1].Text);
         Assert.AreEqual(Theme["lc"].Paint("1"), row[3].Text);
-        Assert.AreEqual(Theme["uR"].Paint("alice"), row[6].Text);
-        Assert.AreEqual(Theme["gR"].Paint("staff"), row[7].Text);
+        Assert.AreEqual(Theme["uR"].Paint("alice"), row[9].Text);
+        Assert.AreEqual(Theme["gR"].Paint("staff"), row[10].Text);
     }
 
     [TestMethod]

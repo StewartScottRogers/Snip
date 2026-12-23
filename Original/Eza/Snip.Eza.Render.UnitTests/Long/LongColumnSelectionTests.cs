@@ -12,6 +12,9 @@ public sealed class LongColumnSelectionTests
         Inode = true,
         Octal = true,
         Links = true,
+        Language = true,
+        CodeLines = true,
+        CodePercent = true,
         Blocks = true,
         Group = true,
         Flags = true,
@@ -51,7 +54,7 @@ public sealed class LongColumnSelectionTests
         IReadOnlyList<LongColumn> columns = LongColumnSelection.Select(Everything, windows: true);
 
         CollectionAssert.AreEqual(
-            new[] { LongColumn.Permissions, LongColumn.Size, LongColumn.Flags, LongColumn.Modified, LongColumn.Changed, LongColumn.Created, LongColumn.Accessed, LongColumn.Git, LongColumn.GitRepo },
+            new[] { LongColumn.Permissions, LongColumn.Size, LongColumn.Language, LongColumn.CodeLines, LongColumn.CodePercent, LongColumn.Flags, LongColumn.Modified, LongColumn.Changed, LongColumn.Created, LongColumn.Accessed, LongColumn.Git, LongColumn.GitRepo },
             columns.ToArray());
     }
 
