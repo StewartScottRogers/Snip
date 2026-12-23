@@ -30,3 +30,4 @@ Measured on fzf 0.76.0 (Linux, 2026-12-22): `fzf -f x --bind 'start:reload:print
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 80caa3d5 6e1d076c.

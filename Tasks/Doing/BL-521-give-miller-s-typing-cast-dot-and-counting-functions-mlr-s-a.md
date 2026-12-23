@@ -38,3 +38,4 @@ Printing a result after assigning it hides absent, because Miller skips an assig
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 0717c9e0 73618814.

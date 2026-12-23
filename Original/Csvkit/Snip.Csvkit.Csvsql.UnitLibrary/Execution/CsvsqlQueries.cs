@@ -15,7 +15,7 @@ internal static class CsvsqlQueries
     /// <param name="run">What the run reads and writes.</param>
     /// <param name="connection">The connection.</param>
     /// <param name="queries">The <c>--query</c> values, each SQL or a file's name.</param>
-    /// <exception cref="PythonException">A statement's error, or <c>AttributeError</c> when every one is blank (line 261, on None).</exception>
+    /// <exception cref="PythonException">A statement's error, the <c>OSError</c> of a query file that cannot be read, or <c>AttributeError</c> when every one is blank (line 261, on None).</exception>
     internal static void Run(CsvsqlConnectionRun run, DatabaseConnection connection, IReadOnlyList<string> queries)
     {
         string[] statements = [.. queries.SelectMany(query => Split(TextOf(query, run.Environment.OpenFile), run.Options.SqlDelimiter))];
@@ -43,7 +43,8 @@ internal static class CsvsqlQueries
 
     /// <summary>
     /// Lines 248-250: the text of the file the query names, <c>open(query).read()</c>, or the query itself when
-    /// <c>os.path.exists</c> finds none. Read as UTF-8 on every platform, as csvgrep's <c>-f</c> is (ADR-0120).
+    /// <c>os.path.exists</c> finds none. A file that exists but cannot be opened is an error, never SQL (ADR-0300).
+    /// Read as UTF-8 on every platform, as csvgrep's <c>-f</c> is (ADR-0120).
     /// </summary>
     private static string TextOf(string query, Func<string, Stream> openFile)
     {
@@ -55,16 +56,15 @@ internal static class CsvsqlQueries
             file.CopyTo(buffer);
             bytes = buffer.ToArray();
         }
-        catch (Exception error) when (error is IOException or ArgumentException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            // No such file, or text that System.IO takes for no path, as most SQL is on Windows.
-            return query;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            throw Directory.Exists(query)
-                ? new PythonException("IsADirectoryError", $"[Errno 21] Is a directory: {PythonStrings.Repr(query)}")
-                : new PythonException("PermissionError", $"[Errno 13] Permission denied: {PythonStrings.Repr(query)}");
+            // A link to a missing file exists to .NET but not to os.path.exists; opening it finds no file.
+            if (error is FileNotFoundException || !Path.Exists(query))
+            {
+                return query;
+            }
+
+            throw PythonOpenError.From(error, query);
         }
 
         return PythonCodecs.Decode(bytes, "utf-8").Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');

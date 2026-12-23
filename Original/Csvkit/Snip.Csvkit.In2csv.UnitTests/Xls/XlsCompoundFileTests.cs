@@ -50,6 +50,11 @@ public sealed class XlsCompoundFileTests
         "-n");
 
     [TestMethod]
+    [DataRow(-1, DisplayName = "A free sector")]
+    [DataRow(0, DisplayName = "Sector 0")]
+    public void Constructor_NoMasterTableChainMarkedAnotherWay_IsRead(int firstSector) => XlsRun.Writes("Data\nSecond\n", Patch(Book, 68, I32(firstSector)), "-n");
+
+    [TestMethod]
     public void Constructor_AShortStreamContainerSmallerThanItsSize_Warns() =>
         XlsRun.Writes("WARNING *** OLE2 stream 'SSCS': expected size 8192, actual size 1024\nData\nSecond\n", Patch(Book, Directory + 120, I32(8192)), "-n");
 

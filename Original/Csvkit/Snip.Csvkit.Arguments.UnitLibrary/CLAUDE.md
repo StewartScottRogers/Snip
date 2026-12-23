@@ -4,7 +4,7 @@ CPython 3.14.11's `argparse` as csvkit's tools use it: parse a tool's arguments 
 usage, help, version and errors byte for byte (`ArgumentParser`, in `Parsing/`); and csvkit 2.2.0's
 `CSVKitUtility` common layer over it (`Common/`, ADR-0083): the common options and `override_flags`,
 the reader and writer arguments, `-K`, `-n`, column identifiers, the exception handler and `_expand_args` (`WindowsArgumentExpansion/`, ADR-0175); and the
-input layer (`Input/`, ADR-0091): the lazily opened input file, Python codecs, `repr` and whitespace
+input layer (`Input/`, ADR-0091): the lazily opened input file, `PythonFileOpening` (a file opened with the sharing CPython has, ADR-0308), Python codecs, `repr` and whitespace
 splitting, `.bz2` and `.xz` decompression as Python reads such files (`Decompression/`, over the shared `Snip.Decompression`, ADR-0234), and the surroundings a tool runs in (`CsvkitToolEnvironment`). Part of the
 csvkit port behind `snip csv`. `Common/` translates csvkit's `csvkit/cli.py` and `csvkit/exceptions.py`
 (MIT, see `Snip.Csvkit.UnitLibrary/CLAUDE.md`) and uses `Snip.Csvkit.Agate` for the CSV dialect and reader.

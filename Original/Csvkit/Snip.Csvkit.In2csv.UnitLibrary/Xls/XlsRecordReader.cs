@@ -155,9 +155,11 @@ internal sealed class XlsRecordReader
     private static int VersionFrom(int version2, int build, int year) => version2 switch
     {
         0x0600 => 80,
-        0x0500 => year < 1994 || build is 2412 or 3218 or 3321 ? 50 : 70,
+        0x0500 => IsExcelFive(build, year) ? 50 : 70,
         _ => ThirdPartyVersions.GetValueOrDefault(version2),
     };
+
+    private static bool IsExcelFive(int build, int year) => year < 1994 || build is 2412 or 3218 or 3321;
 
     private static PythonException BofError(string message) => XlsErrors.Xlrd("Unsupported format, or corrupt file: " + message);
 }

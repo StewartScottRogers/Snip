@@ -1,5 +1,6 @@
 using Snip.Csvkit.Agate.Csv;
 using Snip.Csvkit.Agate.Table;
+using Snip.Csvkit.Agatesql.Compiling;
 using Snip.Csvkit.Agatesql.Dialects;
 using Snip.Csvkit.Agatesql.Schema;
 using Snip.Csvkit.Agatesql.Tables;
@@ -62,12 +63,12 @@ public static class AgateSqlTableLoader
     /// </summary>
     private static void Create(SqlSession session, SqlDialect dialect, SqlTable table, AgateSqlLoadOptions options)
     {
-        if (options.Overwrite && HasTable(session, table))
+        if (options.Overwrite && HasTable(session, dialect.Preparer, table))
         {
             AgateSqlDriver.Execute(session, "\nDROP TABLE " + dialect.Preparer.FormatTable(table));
         }
 
-        if (!options.CreateIfNotExists || !HasTable(session, table))
+        if (!options.CreateIfNotExists || !HasTable(session, dialect.Preparer, table))
         {
             AgateSqlDriver.Execute(session, dialect.CompileCreateTable(table));
         }
@@ -75,9 +76,24 @@ public static class AgateSqlTableLoader
 
     /// <summary>
     /// Ports <c>SQLiteDialect.has_table</c> (<c>dialects/sqlite/base.py</c> lines 2425-2436, 3131-3156): with no schema,
-    /// a table in <c>main</c> or <c>temp</c>; with one, only a schema <c>get_schema_names</c> lists (lines 2361-2365),
-    /// which leaves out <c>temp</c> and compares case, so only <c>main</c>.
+    /// a table or view in <c>main</c>, then in <c>temp</c>; with one, only a schema <c>get_schema_names</c> lists (lines
+    /// 2361-2365), which leaves out <c>temp</c> and compares case, so only <c>main</c>. A view that does not compile is the
+    /// PRAGMA's error, before anything is dropped or created.
     /// </summary>
-    private static bool HasTable(SqlSession session, SqlTable table) =>
-        table.Schema is null or "main" && session.Catalogue.TryFindTable(new SqlQualifiedName(table.Schema, table.Name), out _);
+    private static bool HasTable(SqlSession session, SqlIdentifierPreparer preparer, SqlTable table) => table.Schema switch
+    {
+        null => HasTableInfo(session, preparer, "main", "main", table.Name) || HasTableInfo(session, preparer, "temp", "temp", table.Name),
+        "main" => HasTableInfo(session, preparer, "main", preparer.QuoteIdentifier("main"), table.Name),
+        _ => false,
+    };
+
+    private static bool HasTableInfo(SqlSession session, SqlIdentifierPreparer preparer, string schema, string schemaInSql, string name)
+    {
+        bool found = false;
+        AgateSqlDriver.Run(
+            $"PRAGMA {schemaInSql}.table_info({preparer.QuoteIdentifier(name)})",
+            () => SqlStatementParameters.None,
+            () => found = session.HasTableOrView(new SqlQualifiedName(schema, name)));
+        return found;
+    }
 }

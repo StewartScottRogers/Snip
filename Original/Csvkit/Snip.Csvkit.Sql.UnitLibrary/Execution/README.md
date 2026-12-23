@@ -184,7 +184,8 @@ the catalogue's and its views (`SqlTablesAndViews`).
   deep, too many references); `SqlTablesAndViews` runs it when first read and keeps its rows until the catalogue changes.
   A view in `main` sees only `main` (`no such table: main.t`) and may name no other schema; one in `temp` sees both. The
   reading statement's WITH tables and rows are not visible in it. Writing to one is `cannot modify v because it is a view`,
-  once its own SELECT is found to run. Its columns are named as a FROM subquery's, but a bare column by its declared name.
+  once its own SELECT is found to compile (`SqlTablesAndViews.RequireCompiles`, ADR-0303: `ChecksNamesOnly` runs it
+  over one row of NULLs). Its columns are named as a FROM subquery's, but a bare column by its declared name.
 - Foreign keys are parsed and not enforced: CPython leaves `PRAGMA foreign_keys` off.
 
 ### Known differences from SQLite
@@ -202,6 +203,8 @@ the catalogue's and its views (`SqlTablesAndViews`).
 - Past the largest rowid without AUTOINCREMENT, SQLite picks an unused rowid at random; here the lowest unused positive.
 - `SET (a) = (SELECT 1, 2)` is `sub-select returns 2 columns - expected 1` (SQLite: `1 columns assigned 2 values`): the
   tree keeps no parentheses around one column.
+- Compiling a view evaluates its expressions over NULLs, so an error a constant raises (`abs(-9223372036854775807-1)`, `LIMIT 'x'`)
+  is reported where SQLite would compile it, and an unknown name in a subquery of an unused CASE branch, or behind HAVING, is not.
 - A view read twice by one statement gives the same rows, even with `random()`. `v(1)` over a view is `no such table: v`
   (SQLite: `'v' is not a function`).
 - `sqlite_schema`'s `rootpage` counts the tables and indexes from 2, as nothing here has pages: SQLite's number until a table outgrows

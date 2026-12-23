@@ -6,8 +6,8 @@ namespace Snip.Csvkit.Csvpy;
 /// <summary>
 /// What csvpy's <c>filename = self.input_file.name</c> (csvpy.py lines 41-42) does to a <c>LazyFile</c>
 /// (<c>csvkit/cli.py</c> lines 49-51 and 66-69): opens the file as <c>open(path, mode='rt', encoding=...)</c>
-/// opens it, without reading a byte. The file is opened first (<c>FileNotFoundError</c>,
-/// <c>IsADirectoryError</c>, <c>PermissionError</c>), then the codec is looked up (<c>LookupError</c>).
+/// opens it, without reading a byte. The file is opened first (an <c>OSError</c>, see <see cref="PythonOpenError"/>, or
+/// <c>ValueError</c> for a name holding a NUL), then the codec is looked up (<c>LookupError</c>).
 /// </summary>
 internal static class CsvpyFileOpening
 {
@@ -18,19 +18,23 @@ internal static class CsvpyFileOpening
     /// <exception cref="PythonException">The file cannot be opened, or the codec is unknown.</exception>
     internal static void Open(string path, string encoding, Func<string, Stream> openFile)
     {
+        if (path.Contains('\0'))
+        {
+            throw new PythonException("ValueError", "embedded null character");
+        }
+
         try
         {
             openFile(path).Dispose();
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            throw new PythonException("FileNotFoundError", $"[Errno 2] No such file or directory: {PythonStrings.Repr(path)}");
+            throw PythonOpenError.From(error, path);
         }
-        catch (UnauthorizedAccessException)
+        catch (ArgumentException)
         {
-            throw Directory.Exists(path)
-                ? new PythonException("IsADirectoryError", $"[Errno 21] Is a directory: {PythonStrings.Repr(path)}")
-                : new PythonException("PermissionError", $"[Errno 13] Permission denied: {PythonStrings.Repr(path)}");
+            // On Windows .NET takes a blank name for no path; the system finds no such file (ADR-0300).
+            throw PythonOpenError.From(new FileNotFoundException(), path);
         }
 
         LookUpCodec(encoding);

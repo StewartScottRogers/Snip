@@ -1,6 +1,6 @@
 # ADR-0117: Miller's cbrt and acosh use ports of Go's math, not the BCL's
 
-- Status: Accepted
+- Status: Accepted; what it says of `log` and `log10` is replaced by ADR-0306
 - Date: 2026-12-17
 - Decided by Claude under Stewart's delegation (BL-252)
 

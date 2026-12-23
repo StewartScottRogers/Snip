@@ -18,8 +18,28 @@ internal static class SqlCoreRun
     {
         SqlCorePlan plan = SqlCorePlan.Make(core, statement, executor, outer);
         SqlLimitClause limit = SqlLimitClause.Evaluate(statement.Limit, statement.Offset, plan.NoSources);
-        List<SqlOutputRow> output = [.. FramesOf(plan, RowsOf(plan, executor.Evaluator)).Select(frame => OutputOf(frame, plan))];
+        List<SqlOutputRow> output = [.. FramesOf(plan, RowsFor(plan, executor)).Select(frame => OutputOf(frame, plan))];
         return new SqlSelectResult(plan.Projection.Columns, [.. limit.Apply(Ordered(plan, output)).Select(row => (IReadOnlyList<SqlValue>)row.Values)]);
+    }
+
+    private static List<SqlSelectFrame> RowsFor(SqlCorePlan plan, SqlSelectExecutor executor) =>
+        executor.Environment.ChecksNamesOnly ? RowOfNulls(plan, executor.Evaluator) : RowsOf(plan, executor.Evaluator);
+
+    // Each condition is evaluated for the names in its subqueries alone.
+    private static List<SqlSelectFrame> RowOfNulls(SqlCorePlan plan, SqlExpressionEvaluator evaluator)
+    {
+        SqlSelectFrame row = new(plan.Filters, plan.Relation.NullRow());
+        foreach (SqlExpression condition in plan.Joins.Conditions())
+        {
+            evaluator.IsTrue(condition, row);
+        }
+
+        if (plan.Core.Where is SqlExpression where)
+        {
+            evaluator.IsTrue(where, row);
+        }
+
+        return [row];
     }
 
     private static List<SqlSelectFrame> RowsOf(SqlCorePlan plan, SqlExpressionEvaluator evaluator)

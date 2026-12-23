@@ -39,4 +39,24 @@ public sealed class CsvkitToolEnvironmentTests
             File.Delete(path);
         }
     }
+
+    [TestMethod]
+    public void FromProcess_FileOpenForWriting_IsRead()
+    {
+        string path = Path.GetTempFileName();
+        try
+        {
+            using FileStream writer = new(path, FileMode.Open, FileAccess.Write, FileShare.Read);
+            writer.Write("a\n1\n"u8);
+            writer.Flush();
+
+            using StreamReader reader = new(CsvkitToolEnvironment.FromProcess().OpenFile(path));
+
+            Assert.AreEqual("a\n1\n", reader.ReadToEnd());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }

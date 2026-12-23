@@ -25,7 +25,8 @@ public sealed class In2csvFilesTests
     }
 
     [TestMethod]
-    public void ReadAllBytes_Directory_RaisesIsADirectoryError()
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void ReadAllBytes_DirectoryOffWindows_RaisesIsADirectoryError()
     {
         string directory = Directory.CreateTempSubdirectory("snip-in2csv-").FullName;
         try
@@ -33,6 +34,23 @@ public sealed class In2csvFilesTests
             PythonException raised = Assert.ThrowsExactly<PythonException>(() => In2csvFiles.ReadAllBytes(directory, _ => throw new UnauthorizedAccessException()));
 
             Assert.AreEqual("IsADirectoryError", raised.TypeName);
+        }
+        finally
+        {
+            Directory.Delete(directory);
+        }
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void ReadAllBytes_DirectoryOnWindows_RaisesPermissionError()
+    {
+        string directory = Directory.CreateTempSubdirectory("snip-in2csv-").FullName;
+        try
+        {
+            PythonException raised = Assert.ThrowsExactly<PythonException>(() => In2csvFiles.ReadAllBytes(directory, File.OpenRead));
+
+            Assert.AreEqual("PermissionError", raised.TypeName);
         }
         finally
         {

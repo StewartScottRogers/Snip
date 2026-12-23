@@ -30,3 +30,4 @@ Measured in BL-292 (ADR-0190) with -f --style=plain --theme=Dracula, COLORTERM=t
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: d8901fbd 4deda7fa.

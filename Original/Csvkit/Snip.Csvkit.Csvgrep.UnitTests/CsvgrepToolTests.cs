@@ -252,15 +252,66 @@ public sealed class CsvgrepToolTests
     }
 
     [TestMethod]
-    public void Run_MatchFileThatIsADirectory_IsAnIsADirectoryError()
+    [DataRow("q*.txt", 123, "[Errno 22] Invalid argument: 'q*.txt'", DisplayName = "ERROR_INVALID_NAME, a wildcard that matched nothing")]
+    [DataRow("a\u0001\tb", 123, "[Errno 22] Invalid argument: 'a\\x01\\tb'", DisplayName = "ERROR_INVALID_NAME, control characters: only the repr escapes them")]
+    [DataRow("locked.txt", 32, "[Errno 13] Permission denied: 'locked.txt'", DisplayName = "ERROR_SHARING_VIOLATION")]
+    public void Run_MatchFileTheSystemCannotOpen_IsAnArgumentError(string name, int windowsError, string expected)
+    {
+        (int exitCode, string output, string error) = CsvgrepRunner.Run(["-c", "1", "-f", name, "people.csv"], openFile: _ => throw new IOException("The system's text", unchecked((int)0x80070000) | windowsError));
+
+        Assert.AreEqual(2, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        Assert.EndsWith($"\ncsvgrep: error: argument -f/--file: can't open '{name}': {expected}\n", error);
+    }
+
+    [TestMethod]
+    public void Run_MatchFileNameHoldingNul_IsAnInvalidValue()
+    {
+        // open raises ValueError, which FileType leaves to argparse's _get_value: "invalid %(type)s value: %(value)r".
+        (int exitCode, _, string error) = CsvgrepRunner.Run(["-c", "1", "-f", "a\0b", "people.csv"], openFile: File.OpenRead);
+
+        Assert.AreEqual(2, exitCode);
+        Assert.EndsWith("\ncsvgrep: error: argument -f/--file: invalid FileType('r') value: 'a\\x00b'\n", error);
+    }
+
+    [TestMethod]
+    public void Run_EmptyMatchFileName_IsAMissingFile()
+    {
+        (int exitCode, _, string error) = CsvgrepRunner.Run(["-c", "1", "-f", string.Empty, "people.csv"], openFile: File.OpenRead);
+
+        Assert.AreEqual(2, exitCode);
+        Assert.EndsWith("argument -f/--file: can't open '': [Errno 2] No such file or directory: ''\n", error);
+    }
+
+    [TestMethod]
+    public void Run_VeryLongMatchFileName_IsThePlatformsError()
+    {
+        string name = new('a', 40000);
+        string reason = OperatingSystem.IsWindows() ? "[Errno 2] No such file or directory" : $"[Errno {(OperatingSystem.IsMacOS() ? 63 : 36)}] File name too long";
+
+        (int exitCode, _, string error) = CsvgrepRunner.Run(["-c", "1", "-f", name, "people.csv"], openFile: File.OpenRead);
+
+        Assert.AreEqual(2, exitCode);
+        Assert.EndsWith($"argument -f/--file: can't open '{name}': {reason}: '{name}'\n", error);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Run_MatchFileThatIsADirectoryOnWindows_IsAPermissionError() => AssertDirectoryIsReportedAs("[Errno 13] Permission denied");
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void Run_MatchFileThatIsADirectoryOffWindows_IsAnIsADirectoryError() => AssertDirectoryIsReportedAs("[Errno 21] Is a directory");
+
+    private static void AssertDirectoryIsReportedAs(string reason)
     {
         string directory = Directory.CreateTempSubdirectory("csvgrep").FullName;
         try
         {
-            (int exitCode, _, string error) = CsvgrepRunner.Run(["-c", "1", "-f", directory, "people.csv"], openFile: _ => throw new UnauthorizedAccessException());
+            (int exitCode, _, string error) = CsvgrepRunner.Run(["-c", "1", "-f", directory, "people.csv"], openFile: File.OpenRead);
 
             Assert.AreEqual(2, exitCode);
-            Assert.EndsWith($"argument -f/--file: can't open '{directory}': [Errno 21] Is a directory: {PythonStrings.Repr(directory)}\n", error);
+            Assert.EndsWith($"argument -f/--file: can't open '{directory}': {reason}: {PythonStrings.Repr(directory)}\n", error);
         }
         finally
         {

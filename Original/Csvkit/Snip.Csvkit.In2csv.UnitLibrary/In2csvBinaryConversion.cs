@@ -176,7 +176,7 @@ internal sealed class In2csvBinaryConversion(CommonArguments values, In2csvStrea
         using StringWriter text = new();
         table.WriteCsv(text, lineNumbers);
         byte[] bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(text.ToString().Replace("\n", Environment.NewLine, StringComparison.Ordinal));
-        using Stream file = streams.CreateFile(fileName);
+        using Stream file = In2csvFiles.CreateSheetFile(fileName, streams.CreateFile);
         file.Write(bytes);
     }
 }

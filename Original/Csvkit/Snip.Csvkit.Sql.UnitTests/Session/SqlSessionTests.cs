@@ -356,6 +356,60 @@ public sealed class SqlSessionTests
         Assert.IsFalse(session.IsInTransaction);
     }
 
+    /// <summary>What an INSERT into a view answers, observed through csvsql's <c>executemany</c> (SQLite 3.46.1) and the sqlite3 3.50.4 shell.</summary>
+    [TestMethod]
+    [DataRow("CREATE VIEW t AS SELECT 1 AS a", "cannot modify t because it is a view")]
+    [DataRow("CREATE TEMP VIEW t AS SELECT a FROM gone", "no such table: gone")]
+    public void InsertRows_View_IsRefusedAndOpensNoTransaction(string createView, string expected)
+    {
+        SqlSession session = NewSession(createView);
+
+        SqlException error = Assert.ThrowsExactly<SqlException>(() => session.InsertRows(T, ["a"], [[SqlValue.Null]]));
+
+        Assert.AreEqual(expected, error.Message);
+        Assert.IsFalse(session.IsInTransaction);
+    }
+
+    /// <summary>Whether <c>PRAGMA schema.table_info(name)</c> returned rows in the sqlite3 3.50.4 shell.</summary>
+    [TestMethod]
+    [DataRow("main", "T", true)]
+    [DataRow("temp", "t", false)]
+    [DataRow("main", "V", true)]
+    [DataRow("main", "a \"q\" [x]", true)]
+    [DataRow("temp", "tv", true)]
+    [DataRow("main", "tv", false)]
+    [DataRow("main", "i", false, DisplayName = "An index is neither")]
+    [DataRow("main", "sqlite_schema", true)]
+    [DataRow("main", "sqlite_temp_master", false)]
+    [DataRow("nope", "t", false)]
+    public void HasTableOrView_Name_IsFoundInItsSchema(string schema, string name, bool expected)
+    {
+        SqlSession session = NewSession(
+            "CREATE TABLE t(a)",
+            "CREATE INDEX i ON t(a)",
+            "CREATE VIEW v AS SELECT a FROM t",
+            "CREATE VIEW \"a \"\"q\"\" [x]\" AS SELECT 1",
+            "CREATE TEMP VIEW tv AS SELECT a FROM t");
+
+        bool found = session.HasTableOrView(new SqlQualifiedName(schema, name));
+
+        Assert.AreEqual(expected, found);
+    }
+
+    /// <summary>The PRAGMA compiles a view's SELECT, whose error it gives (observed, sqlite3 3.50.4).</summary>
+    [TestMethod]
+    [DataRow("CREATE VIEW v AS SELECT a FROM gone", "no such table: main.gone")]
+    [DataRow("CREATE VIEW v AS SELECT a FROM v", "view v is circularly defined")]
+    [DataRow("CREATE VIEW v AS SELECT nope", "no such column: nope")]
+    public void HasTableOrView_ViewThatDoesNotCompile_IsItsError(string createView, string expected)
+    {
+        SqlSession session = NewSession(createView);
+
+        SqlException error = Assert.ThrowsExactly<SqlException>(() => session.HasTableOrView(new SqlQualifiedName("main", "v")));
+
+        Assert.AreEqual(expected, error.Message);
+    }
+
     [TestMethod]
     public void Members_NullOrEmptyArgument_Throw()
     {
@@ -366,6 +420,7 @@ public sealed class SqlSessionTests
         Assert.ThrowsExactly<ArgumentNullException>(() => session.CreateTable(null!, []));
         Assert.ThrowsExactly<ArgumentNullException>(() => session.CreateTable(T, null!));
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => session.CreateTable(T, []));
+        Assert.ThrowsExactly<ArgumentNullException>(() => session.HasTableOrView(null!));
         Assert.ThrowsExactly<ArgumentNullException>(() => session.InsertRows(null!, ["a"], []));
         Assert.ThrowsExactly<ArgumentNullException>(() => session.InsertRows(T, null!, []));
         Assert.ThrowsExactly<ArgumentNullException>(() => session.InsertRows(T, ["a"], null!));

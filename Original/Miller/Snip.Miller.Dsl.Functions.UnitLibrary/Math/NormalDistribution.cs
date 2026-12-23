@@ -1,3 +1,5 @@
+using Snip.Miller.Dsl.Functions.MathFunctions.GoTrigonometry;
+
 namespace Snip.Miller.Dsl.Functions.MathFunctions;
 
 /// <summary>Miller's <c>lib.Qnorm</c> and <c>lib.Invqnorm</c>, ported from v6.24.0's <c>pkg/lib/mlrmath.go</c>.</summary>
@@ -39,7 +41,7 @@ internal static class NormalDistribution
         // At most Miller's 30 steps past the first: TakeWhile stops at convergence without a branch no input reaches.
         foreach (int unused in Enumerable.Range(0, MaximumIterations + 1).TakeWhile(_ => Math.Abs(x - back) >= Tolerance))
         {
-            double slope = SqrtTwoPi * Math.Exp(y * y / 2.0);
+            double slope = SqrtTwoPi * GoExp.Exp(y * y / 2.0);
             y += slope * (x - back);
             back = Qnorm(y);
         }

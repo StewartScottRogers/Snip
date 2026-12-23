@@ -41,6 +41,19 @@ public sealed class SqlSession(TimeProvider clock)
         return SqlDeepStack.Run(() => ExecuteOnDeepStack(sql));
     }
 
+    /// <summary>
+    /// Whether <c>PRAGMA schema.table_info(name)</c> returns a row: a table, a view or a schema table has the name. A view's
+    /// SELECT is compiled for it, and no row is read.
+    /// </summary>
+    /// <param name="table">The name; without a schema, <c>temp</c> is looked in and then <c>main</c>.</param>
+    /// <returns>False when nothing has the name.</returns>
+    /// <exception cref="SqlException">The view does not compile, such as <c>no such table: main.t</c> or <c>view v is circularly defined</c>.</exception>
+    public bool HasTableOrView(SqlQualifiedName table)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        return SqlDeepStack.Run(() => NewStatementContext().HasColumns(table));
+    }
+
     /// <summary>Creates a table from a list of columns.</summary>
     /// <param name="table">The table's name.</param>
     /// <param name="columns">The columns, at least one.</param>
@@ -87,8 +100,7 @@ public sealed class SqlSession(TimeProvider clock)
     {
         SqlTable target = Catalogue.RequireTable(table);
         BeginUnlessInTransaction();
-        SqlStatementExecutor executor = NewStatementExecutor(new Dictionary<string, SqlValue>());
-        return new SqlStoredRowLoad(new SqlStatementContext(Catalogue, executor.Select, new SqlStatementOutcome()), target).Load(rows);
+        return new SqlStoredRowLoad(NewStatementContext(), target).Load(rows);
     });
 
     /// <summary>Commits the open transaction; does nothing when none is open, as <c>connection.commit()</c>.</summary>
@@ -138,7 +150,7 @@ public sealed class SqlSession(TimeProvider clock)
 
     private int InsertRowsOnDeepStack(SqlQualifiedName table, IReadOnlyList<string> columns, IEnumerable<IReadOnlyList<SqlValue>> rows, SqlConflictResolution? orConflict)
     {
-        Catalogue.RequireTable(table);
+        NewStatementContext().RequireTable(table);
         BeginUnlessInTransaction();
         string[] parameters = [.. Enumerable.Range(1, columns.Count).Select(number => string.Create(CultureInfo.InvariantCulture, $"?{number}"))];
         SqlInsertStatement insert = InsertOf(table, columns, parameters, orConflict);
@@ -171,6 +183,9 @@ public sealed class SqlSession(TimeProvider clock)
         SqlStatementResult result = executor.Execute(statement);
         return result.Returned is SqlSelectResult returned ? ResultOf(returned, result.RowsWritten) : new SqlResult([], [], result.RowsWritten);
     }
+
+    private SqlStatementContext NewStatementContext() =>
+        new(Catalogue, NewStatementExecutor(new Dictionary<string, SqlValue>()).Select, new SqlStatementOutcome());
 
     /// <summary>
     /// The executor of one run of one statement: the only place the session reads the clock, so everything that reads

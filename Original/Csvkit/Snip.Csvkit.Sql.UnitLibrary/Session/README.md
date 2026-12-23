@@ -9,6 +9,7 @@ the parser, the executors and the function registry over one in-memory `SqlCatal
 | `Execute(sql)` | runs one statement; returns a `SqlResult` (`ColumnNames`, `Rows`, `ReturnsRows`, `RowsAffected`) |
 | `CreateTable(table, columns)` | CREATE TABLE from a list of `SqlColumnDefinition`; its CREATE text is laid out as AS SELECT's (ADR-0173) |
 | `InsertRows(table, columns, rows, orConflict)` | one INSERT per row, as `executemany`; name `rowid` among the columns to give rowids |
+| `HasTableOrView(table)` | whether `PRAGMA schema.table_info(name)` lists columns; a view that does not compile is its error, and no row is read |
 | `LoadStoredRows(table, rows)` | internal, for `Snip.Csvkit.Sqlite`'s file reader alone: rows a database file holds, with no constraint checked (ADR-0172) |
 | `Commit()`, `Rollback()` | end the open transaction, if any; `IsInTransaction` says whether one is open |
 | `Catalogue` | the database, an `ITableSource`; `MainObjects` lists its tables and indexes with their CREATE text, rows and entries |

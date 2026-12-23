@@ -1,0 +1,42 @@
+# ADR-0308 — csvkit tools open an input file with the sharing CPython's open has
+
+- **Status:** Accepted
+- **Date:** 2026-12-23
+- **Decided by:** Claude under Stewart's delegation (BL-511)
+
+## Context
+
+The csvkit tools opened files with `File.OpenRead`, which refuses a file another process has open for writing on
+Windows, and takes an advisory lock on Linux. CPython's `open` does neither.
+
+Measured on Windows 11 with `_wopen` in `ucrtbase.dll`, which CPython calls, and .NET's `FileStream` for reading:
+
+| The file's holder | `_wopen` | `FileShare.Read` | `FileShare.ReadWrite` | `ReadWrite \| Delete` |
+|---|---|---|---|---|
+| writes, shares reading, with or without writing | opens | error 32 | opens | opens |
+| shares nothing, or only writing | error 32 | error 32 | error 32 | error 32 |
+| deletes the file when it closes it | error 32 | error 32 | error 32 | opens |
+
+While `_wopen` or `FileShare.ReadWrite` has the file open, a writer that shares reading can open it, and the file cannot be
+deleted or renamed. With `ReadWrite | Delete` it can.
+
+Measured on Linux (.NET SDK 10.0.405 container): .NET fails with errno 11 for every `FileShare` value when a .NET
+process holds the file with `FileShare.None`, and while .NET reads a file with any of them, a .NET writer that asks for
+`FileShare.None` is refused. The C library's `open` opens the file, and does not stop the writer. Only the process-wide
+switch `System.IO.DisableFileLocking` turns .NET's lock off.
+
+## Decision
+
+- `PythonFileOpening.OpenForReading`, in `Snip.Csvkit.Arguments`' `Input/`, opens every input file of a real run:
+  `CsvkitToolEnvironment.FromProcess` and `CsvkitProcessEnvironment` both use it.
+- On Windows it shares reading and writing but not deletion.
+- On Linux and macOS it opens through the .NET runtime's own `open` wrapper (ADR-0014), so no lock is taken or looked at.
+  The process-wide switch is not used, because it would change the other commands and a program that uses `Snip.Api`.
+- There it reports a missing file itself: .NET shortens `missing/../in.csv` to `in.csv` and would open it, where Python raises
+  `FileNotFoundError`. Every other failure is left to .NET's own open, whose exception `PythonOpenError` translates.
+- SQLite database files keep their own sharing.
+
+## Consequences
+
+A file still being written is read as far as it goes at that moment. A file that shrinks meanwhile ends early, as in Python, but
+how much is still returned depends on the reader's buffer, which is larger in CPython. macOS was not measured; the unit tests run there in CI.

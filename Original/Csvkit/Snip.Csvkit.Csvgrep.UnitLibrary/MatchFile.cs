@@ -64,6 +64,12 @@ public sealed class MatchFile
 
     private static byte[] ReadBytes(string path, Func<string, Stream> openFile)
     {
+        if (path.Contains('\0'))
+        {
+            // open's ValueError, which FileType does not catch: argparse reports the value itself (Lib/argparse.py, _get_value).
+            throw new MatchFileOpenException($"invalid FileType('r') value: {PythonStrings.Repr(path)}");
+        }
+
         try
         {
             using Stream stream = openFile(path);
@@ -71,18 +77,18 @@ public sealed class MatchFile
             stream.CopyTo(buffer);
             return buffer.ToArray();
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            throw new MatchFileOpenException(CannotOpen(path, $"[Errno 2] No such file or directory: {PythonStrings.Repr(path)}"));
+            throw CannotOpen(path, error);
         }
-        catch (UnauthorizedAccessException)
+        catch (ArgumentException)
         {
-            throw new MatchFileOpenException(CannotOpen(path, Directory.Exists(path)
-                ? $"[Errno 21] Is a directory: {PythonStrings.Repr(path)}"
-                : $"[Errno 13] Permission denied: {PythonStrings.Repr(path)}"));
+            // .NET takes an empty name, and on Windows a blank one, for no path; the system finds no such file (ADR-0300).
+            throw CannotOpen(path, new FileNotFoundException());
         }
     }
 
     /// <summary>CPython 3.14 <c>FileType.__call__</c>'s message: <c>can't open '%(filename)s': %(error)s</c>.</summary>
-    private static string CannotOpen(string path, string error) => $"can't open '{path}': {error}";
+    private static MatchFileOpenException CannotOpen(string path, Exception error) =>
+        new($"can't open '{path}': {PythonOpenError.From(error, path).Message}");
 }
