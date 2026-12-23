@@ -1,5 +1,6 @@
 using Snip.Bat.Decorations.Style;
 using Snip.Bat.Options;
+using Snip.Bat.Themes.Selection;
 
 namespace Snip.Bat;
 
@@ -50,13 +51,14 @@ internal sealed record BatInput(string? FilePath, string? ProvidedName)
         return [.. options.Files.Select((file, index) => new BatInput(file == "-" ? null : file, names.ElementAtOrDefault(index)))];
     }
 
-    /// <summary>What the header and the binary warning say about the input.</summary>
+    /// <summary>What the header and the binary warning say about the input, with the control characters of its name made visible.</summary>
     /// <param name="size">The file's size, or <see langword="null"/>.</param>
     /// <param name="content">What the input holds.</param>
     /// <returns>The description.</returns>
     public InputDescription Describe(long? size, ContentKind content)
     {
-        string? name = ProvidedName ?? FilePath;
+        string? given = ProvidedName ?? FilePath;
+        string? name = given is null ? null : TerminalTextSanitizer.Sanitize(given);
         return name is null
             ? new InputDescription(null, StandardInputName, StandardInputName, size, content)
             : new InputDescription("File", name, $"file '{name}'", size, content);

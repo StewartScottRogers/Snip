@@ -40,6 +40,9 @@ internal sealed class TuiTheme(bool useColours)
     /// <summary>Gets the text of an ignored row.</summary>
     public CellStyle IgnoredRow { get; } = new(Yellow);
 
+    /// <summary>Gets the text of a marked row and all of its background, the same with and without colours.</summary>
+    public CellStyle MarkedRow { get; } = new(White, Blue);
+
     /// <summary>Gets the selected row.</summary>
     public CellStyle SelectedRow { get; } = new(White, Choose(useColours, Green, Grey), IsBold: true);
 

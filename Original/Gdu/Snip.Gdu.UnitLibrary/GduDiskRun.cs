@@ -112,7 +112,16 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     {
         log.OptionsParsed();
         IReadOnlyList<string> paths = options.Paths.Count > 0 ? options.Paths : ["."];
-        List<string> roots = [.. paths.Select(environment.ScanFiles.GetFullPath).Distinct(StringComparer.Ordinal)];
+        List<string> roots;
+        try
+        {
+            roots = [.. paths.Select(environment.ScanFiles.GetFullPath).Distinct(StringComparer.Ordinal)];
+        }
+        catch (AbsolutePathException failure)
+        {
+            return GduExit.Failure(invocation, failure.Message);
+        }
+
         string? error = NestedRootError(roots) ?? ValidationError(options, roots.Count);
         if (error is not null)
         {

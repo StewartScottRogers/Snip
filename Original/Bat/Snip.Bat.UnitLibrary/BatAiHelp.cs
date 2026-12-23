@@ -7,9 +7,11 @@ internal static class BatAiHelp
     public const string Text = """
         ## snip view (bat 0.27.0)
 
-        Usage: `snip view [options] [file]...` - bat's own options, output and exit codes, as bat runs
-        with standard output not a terminal (a pipe or a file). With no file, or `-`, it reads standard
-        input. Undecorated (the default when piped) each file is written as it is, byte for byte.
+        Usage: `snip view [options] [file]...` - bat's own options, output and exit codes. With no file,
+        or `-`, it reads standard input. Piped or redirected, each file is written as it is, byte for byte.
+        At a terminal the default is a pager (`less -R -F -K`), colour (unless `NO_COLOR` is set), a grid with line
+        numbers and a header, and wrapped lines; `-pp` prints plain text with no pager, in colour. Control characters in
+        a file reach the terminal, except with `-A` or `--sanitize=auto`.
         Options also come from the config file (`--config-file` prints its path), `BAT_OPTS` and the
         `BAT_STYLE`, `BAT_TABS`, `BAT_WIDTH` and `BAT_THEME` variables; the command line wins.
 
@@ -21,9 +23,9 @@ internal static class BatAiHelp
         - `--style <components>`: `default`, `full`, `plain`, `auto`, `changes` (Git change markers),
           `header`, `header-filename`, `header-filesize`, `grid`, `rule`, `numbers`, `snip`; a list
           of `+name`/`-name` changes the one before it. `-p`, `--plain` is `--style=plain`.
-        - `--terminal-width <width|+N|-N>`: the width decorations and wrapping use (79 by default
-          when piped); `--wrap <auto|never|character|word>`, `-S`, `--chop-long-lines`.
-        - `--tabs <T>`: tab width once decorations are on (default 4; tabs pass through undecorated).
+        - `--terminal-width <width|+N|-N>`: the width decorations and wrapping use (the terminal's by
+          default; when piped 80, and 79 on Windows); `--wrap <auto|never|character|word>`, `-S`, `--chop-long-lines`.
+        - `--tabs <T>`: tab width once decorations or a pager are on (default 4; tabs pass through otherwise).
         - `-r`, `--line-range <N:M>` (repeatable; `N:`, `:M`, `-N:`, `N:+C`, `N::C` forms):
           print only these lines. `-d`, `--diff` with `--diff-context <N>`: only lines changed
           against the Git index, with N lines around them.
@@ -40,12 +42,13 @@ internal static class BatAiHelp
         - `-f`, `--force-colorization`, or `--color=always` (colour only, no decorations): syntax highlighting in the
           theme's colours, 24-bit when `COLORTERM` is `truecolor` or `24bit` and 8-bit otherwise;
           `--italic-text <always|never>`; `-H`, `--highlight-line <N:M>` marks lines, only in colour.
-          `--help` and `--list-themes` are coloured too under `--color=always`. Text of a syntax Snip does
+          `--help` and `--list-themes` are coloured too at a terminal and under `--color=always`. Text of a syntax Snip does
           not bundle (such as INI and F#) has the plain text colour.
         - `-V`, `--version`; `-h` and `--help`; `--completion <bash|fish|zsh|ps1>`;
           `--config-file`, `--config-dir`, `--cache-dir` print a path.
         - `--paging=always` sends the output through a pager: `--pager <command>`, else `BAT_PAGER`, else `PAGER`, else less.
-          `--paging=never|auto`, `-P` and a later `-pp` page nothing. `--help` and `-h` are paged unless
+          `--paging=auto` (the default) pages at a
+          terminal only; `--paging=never`, `-P` and a later `-pp` page nothing. `--help` and `-h` are paged unless
           `--paging=never` or `-P` is given. A pager that is not found gives a warning and the text is printed unpaged.
         - `--set-terminal-title`: when the output is paged, first set the terminal title to `bat: ` and the input names.
         - `-u` is accepted.

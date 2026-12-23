@@ -1,0 +1,15 @@
+using Snip.Fzf.Terminal.Model;
+
+namespace Snip.Conformance.Gdu;
+
+/// <summary>What <see cref="GduScreens"/> gives the pinned gdu and <c>snip disk</c> alike.</summary>
+/// <param name="Tree">The files; both programs run in its root.</param>
+/// <param name="Arguments">The options and roots, without <c>disk</c>.</param>
+internal sealed record GduScreenCase(FixtureTreeBuilder Tree, params string[] Arguments)
+{
+    /// <summary>Gets the terminal's size; <see cref="GduScreens.StandardSize"/> by default.</summary>
+    public TerminalSize Size { get; init; } = new(Columns: 80, Rows: 24);
+
+    /// <summary>Gets the text of the config file, by default one that disables deleting, viewing and starting programs.</summary>
+    public string Configuration { get; init; } = "no-delete: true\nno-view-file: true\nno-spawn-shell: true\n";
+}

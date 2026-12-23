@@ -1,4 +1,5 @@
 using System.Globalization;
+using Snip.Conformance.PseudoTerminal;
 using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Conformance.Fzf.Interactive;

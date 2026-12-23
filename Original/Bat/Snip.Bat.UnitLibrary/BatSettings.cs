@@ -10,7 +10,7 @@ using Snip.Bat.Themes.Selection;
 
 namespace Snip.Bat;
 
-/// <summary>bat's <c>Config</c> for one run with standard output not a terminal, translated from
+/// <summary>bat's <c>Config</c> for one run, translated from
 /// <c>App::config</c> and <c>App::style_components</c> (src/bin/bat/app.rs).</summary>
 internal sealed record BatSettings
 {
@@ -21,7 +21,7 @@ internal sealed record BatSettings
     {
     }
 
-    /// <summary>Gets a value indicating whether colour is on (<c>-f</c> or <c>--color=always</c>).</summary>
+    /// <summary>Gets a value indicating whether colour is on (<c>-f</c>, <c>--color=always</c>, or a terminal without <c>NO_COLOR</c>).</summary>
     public bool Coloured { get; private init; }
 
     /// <summary>Gets a value indicating whether colours are 24-bit rather than 8-bit (<c>COLORTERM</c>).</summary>
@@ -83,16 +83,16 @@ internal sealed record BatSettings
 
     /// <summary>The settings bat prints its own help with: plain, and in colour always 24-bit.</summary>
     /// <param name="themeName">The chosen theme's name.</param>
-    /// <param name="options">The parsed options; bat reads <c>--color</c> here, not <c>-f</c>.</param>
+    /// <param name="options">The parsed options.</param>
+    /// <param name="coloured">Whether the help is coloured.</param>
     /// <returns>The settings.</returns>
-    public static BatSettings ForHelp(string themeName, BatOptions options) => new()
+    public static BatSettings ForHelp(string themeName, BatOptions options, bool coloured) => new()
     {
-        Coloured = options.Color == BatWhen.Always,
-        TrueColour = options.Color == BatWhen.Always,
-        TerminalWidth = Decorations.Style.TerminalWidth.WithoutConsole,
+        Coloured = coloured,
+        TrueColour = coloured,
         Wrapping = WrappingMode.Never,
         Content = new ContentOptions(TabWidth: 0),
-        Language = options.Color == BatWhen.Always ? "help" : null,
+        Language = coloured ? "help" : null,
         Mapping = SyntaxMapping.FromOptions([], [], [], false),
         ThemeName = themeName,
         Paging = BatPaging.ForHelp(options),
@@ -101,47 +101,58 @@ internal sealed record BatSettings
     /// <summary>Resolves the settings.</summary>
     /// <param name="options">The parsed options.</param>
     /// <param name="system">The environment.</param>
+    /// <param name="terminal">The terminal the run writes to and reads from.</param>
     /// <param name="themes">Chooses the theme.</param>
     /// <param name="error">Standard error, for bat's warnings.</param>
     /// <returns>The settings.</returns>
     /// <exception cref="BatErrorException">A <c>--map-syntax</c>, <c>-r</c> or <c>-H</c> value is refused.</exception>
-    public static BatSettings Resolve(BatOptions options, BatSystem system, BatThemeChoice themes, TextWriter error)
+    public static BatSettings Resolve(BatOptions options, BatSystem system, TerminalState terminal, BatThemeChoice themes, TextWriter error)
     {
-        StyleComponent components = ResolveComponents(options, error);
-        bool plain = components == StyleComponent.None;
+        StyleComponent components = ResolveComponents(options, terminal.IsOutput, error);
         SyntaxMapping mapping = ResolveMapping(options, system);
-        int? givenWidth = GivenTerminalWidth(options.TerminalWidth);
-        string themeName = themes.SelectName(options, isThemeUsed: !LoopsThrough(options));
+        int? givenWidth = GivenTerminalWidth(options.TerminalWidth, terminal.Width);
+        bool loopsThrough = LoopsThrough(options, terminal);
+        BatPaging paging = BatPaging.ForInputs(options, terminal);
+        string themeName = themes.SelectName(options, isThemeUsed: !loopsThrough);
         return new BatSettings
         {
-            Coloured = IsColoured(options),
+            Coloured = IsColoured(options, terminal),
             TrueColour = TrueColourDetection.IsTrueColour(system.ReadVariable("COLORTERM")),
             ItalicText = options.ItalicText == true,
-            LoopThrough = LoopsThrough(options),
+            LoopThrough = loopsThrough,
             Components = components,
-            TerminalWidth = givenWidth ?? Decorations.Style.TerminalWidth.WithoutConsole,
-            Wrapping = ResolveWrapping(options, givenWidth is not null),
-            Content = ResolveContent(options, plain),
+            TerminalWidth = givenWidth ?? terminal.Width,
+            Wrapping = ResolveWrapping(options, components, givenWidth is not null, terminal.IsOutput),
+            Content = ResolveContent(options, components, paging, terminal.IsOutput),
             StripAnsi = ResolveStripAnsi(options.StripAnsi),
-            Language = options.Language ?? (options.ShowAll ? "show-nonprintable" : null),
+            Language = ResolveLanguage(options),
             FallbackSyntax = options.FallbackSyntax,
             Mapping = mapping,
             ThemeName = themeName,
             DiffContext = ResolveDiffContext(options),
             Ranges = options.Diff ? LineRanges.All : ParseRanges(options.LineRanges),
             HighlightedLines = ParseHighlightedLines(options.HighlightLines),
-            SqueezeLimit = options.SqueezeBlank ? options.SqueezeLimit ?? 1 : null,
+            SqueezeLimit = ResolveSqueezeLimit(options),
             NumberNonblank = options.NumberNonblank,
             QuietEmpty = options.QuietEmpty,
-            Paging = BatPaging.ForInputs(options),
+            Paging = paging,
         };
     }
 
-    // bat loops input through unless something asks for decorations or colour, or -n or -b asks for numbers.
-    private static bool LoopsThrough(BatOptions options) =>
-        !(IsColoured(options) || options.Decorations == BatWhen.Always || options.Number || options.NumberNonblank);
+    // bat loops input through unless it writes to a terminal, something asks for decorations or colour, or -n or -b asks for numbers.
+    private static bool LoopsThrough(BatOptions options, TerminalState terminal) =>
+        !(terminal.IsOutput || IsColoured(options, terminal) || options.Decorations == BatWhen.Always || options.Number || options.NumberNonblank);
 
-    private static bool IsColoured(BatOptions options) => options.ForceColorization || options.Color == BatWhen.Always;
+    private static bool IsColoured(BatOptions options, TerminalState terminal) => options.ForceColorization || options.Color switch
+    {
+        BatWhen.Always => true,
+        BatWhen.Never => false,
+        _ => terminal.IsOutput && !terminal.RefusesColour,
+    };
+
+    private static string? ResolveLanguage(BatOptions options) => options.Language ?? (options.ShowAll ? "show-nonprintable" : null);
+
+    private static ulong? ResolveSqueezeLimit(BatOptions options) => options.SqueezeBlank ? options.SqueezeLimit ?? 1 : null;
 
     private static int? ResolveDiffContext(BatOptions options) =>
         options.Diff ? (int)Math.Min(options.DiffContext ?? DefaultDiffContext, int.MaxValue) : null;
@@ -149,31 +160,31 @@ internal sealed record BatSettings
     private static HighlightedLineRanges ParseHighlightedLines(IList<string> values) =>
         HighlightedLineRanges.TryParse([.. values], out HighlightedLineRanges marked, out string? message) ? marked : throw new BatErrorException(message!);
 
-    private static StyleComponent ResolveComponents(BatOptions options, TextWriter error)
+    private static StyleComponent ResolveComponents(BatOptions options, bool isTerminal, TextWriter error)
     {
-        StyleComponent components = ForcedComponents(options) ?? ListedComponents(options, error);
+        StyleComponent components = ForcedComponents(options, isTerminal) ?? ListedComponents(options, isTerminal, error);
         return options.Unbuffered ? components & ~StyleComponent.LineNumbers : components;
     }
 
-    // App::forced_style_components with standard output not a terminal.
-    private static StyleComponent? ForcedComponents(BatOptions options) =>
+    // App::forced_style_components.
+    private static StyleComponent? ForcedComponents(BatOptions options, bool isTerminal) =>
         options.Decorations == BatWhen.Never ? StyleComponent.None
         : options.Number || options.NumberNonblank ? StyleComponent.LineNumbers
-        : UndecoratedComponents(options);
+        : UndecoratedComponents(options, isTerminal);
 
-    // Without --decorations=always or -f, and under -p, bat draws nothing but what --diff keeps.
-    private static StyleComponent? UndecoratedComponents(BatOptions options)
+    // Without a terminal, --decorations=always or -f, and under -p, bat draws nothing but what --diff keeps.
+    private static StyleComponent? UndecoratedComponents(BatOptions options, bool isTerminal)
     {
-        bool decorated = options.Decorations == BatWhen.Always || options.ForceColorization;
+        bool decorated = isTerminal || options.Decorations == BatWhen.Always || options.ForceColorization;
         bool forced = !decorated || options.PlainCount > 0;
         return forced ? DiffOrNothing(options.Diff) : null;
     }
 
     private static StyleComponent DiffOrNothing(bool diff) => diff ? DiffComponents : StyleComponent.None;
 
-    private static StyleComponent ListedComponents(BatOptions options, TextWriter error)
+    private static StyleComponent ListedComponents(BatOptions options, bool isTerminal, TextWriter error)
     {
-        StyleResolution resolution = StyleComponentResolver.Resolve(new StyleRequest([.. options.Styles], false, false, 0));
+        StyleResolution resolution = StyleComponentResolver.Resolve(new StyleRequest([.. options.Styles], false, false, 0, isTerminal));
         if (resolution.RuleHiddenByGrid)
         {
             BatErrorException.WriteWarning(error, StyleComponentResolver.RuleHiddenByGridWarning);
@@ -194,19 +205,22 @@ internal sealed record BatSettings
         }
     }
 
-    // A width, or an offset from the width bat's console library reports without a console.
-    private static int? GivenTerminalWidth(BatTerminalWidth? given)
+    // A width, or an offset from the terminal's. bat takes an offset outside 16 bits for no width at all.
+    private static int? GivenTerminalWidth(BatTerminalWidth? given, int terminalWidth) => given switch
     {
-        if (given is not BatTerminalWidth width)
-        {
-            return null;
-        }
+        null => null,
+        { IsOffset: false } => given.Value.Value,
+        { Value: < short.MinValue or > short.MaxValue } => null,
+        _ => MovedWidth(terminalWidth, given.Value.Value),
+    };
 
-        int moved = Decorations.Style.TerminalWidth.WithoutConsole + width.Value;
-        return !width.IsOffset ? width.Value : moved > 0 ? moved : Decorations.Style.TerminalWidth.WithoutConsole;
+    private static int MovedWidth(int terminalWidth, int offset)
+    {
+        int moved = terminalWidth + offset;
+        return moved > 0 ? moved : terminalWidth;
     }
 
-    private static WrappingMode ResolveWrapping(BatOptions options, bool widthGiven)
+    private static WrappingMode ResolveWrapping(BatOptions options, StyleComponent components, bool widthGiven, bool isTerminal)
     {
         if (options.ChopLongLines)
         {
@@ -218,16 +232,32 @@ internal sealed record BatSettings
             BatWrapMode.Character => WrappingMode.Character,
             BatWrapMode.Word => WrappingMode.Word,
             BatWrapMode.Never => WrappingMode.Never,
-            _ => widthGiven ? WrappingMode.Character : WrappingMode.Never,
+            _ => WrapsByItself(components, widthGiven, isTerminal) ? WrappingMode.Character : WrappingMode.Never,
         };
     }
 
-    private static ContentOptions ResolveContent(BatOptions options, bool plain) => new(
+    private static bool WrapsByItself(StyleComponent components, bool widthGiven, bool isTerminal) =>
+        widthGiven || (isTerminal && components != StyleComponent.None);
+
+    private static ContentOptions ResolveContent(BatOptions options, StyleComponent components, BatPaging paging, bool isTerminal) => new(
         options.ShowAll,
         options.NonprintableNotation == BatNonprintableNotation.Caret ? NonprintableNotation.Caret : NonprintableNotation.Unicode,
-        (int)Math.Min(options.Tabs ?? (plain ? 0UL : 4UL), int.MaxValue),
+        ResolveTabWidth(options, components, paging),
         options.Binary == BatBinaryBehavior.AsText ? BinaryBehavior.AsText : BinaryBehavior.NoPrinting,
-        options.Sanitize == BatWhen.Always);
+        Sanitizes(options.Sanitize, isTerminal));
+
+    private static int ResolveTabWidth(BatOptions options, StyleComponent components, BatPaging paging)
+    {
+        bool keepsTabs = components == StyleComponent.None && paging.Mode == BatPagingMode.Never;
+        return (int)Math.Min(options.Tabs ?? (keepsTabs ? 0UL : 4UL), int.MaxValue);
+    }
+
+    private static bool Sanitizes(BatWhen? sanitize, bool isTerminal) => sanitize switch
+    {
+        BatWhen.Always => true,
+        BatWhen.Auto => isTerminal,
+        _ => false,
+    };
 
     private static StripAnsiMode ResolveStripAnsi(BatWhen? stripAnsi) => stripAnsi switch
     {

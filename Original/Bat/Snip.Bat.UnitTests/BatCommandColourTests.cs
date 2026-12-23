@@ -39,7 +39,7 @@ public sealed partial class BatCommandTests
     {
         BatRunResult result = Coloured(colorTerm).Run("-f", "-H", "1", "a.txt");
 
-        string marked = $"\u001b[{background};{text}ma\u001b[0m\u001b[{background}m{new string(' ', 71)}\u001b[0m";
+        string marked = $"\u001b[{background};{text}ma\u001b[0m\u001b[{background}m{new string(' ', 72)}\u001b[0m";
         Assert.AreEqual(new BatRunResult(0, FullOutput(gutter, marked, text), string.Empty), result);
     }
 
@@ -256,10 +256,10 @@ public sealed partial class BatCommandTests
     private static string FullOutput(string gutter, string firstLine, string text)
     {
         string border = Gutter("│");
-        return Gutter(BatRunResult.GridLine(5, '┬', 79).TrimEnd()) + "\n     " + Gutter("│ ") + "File: \u001b[1ma.txt\u001b[0m\n"
-            + Gutter(BatRunResult.GridLine(5, '┼', 79).TrimEnd()) + "\n"
+        return Gutter(BatRunResult.GridLine(5, '┬', 80).TrimEnd()) + "\n     " + Gutter("│ ") + "File: \u001b[1ma.txt\u001b[0m\n"
+            + Gutter(BatRunResult.GridLine(5, '┼', 80).TrimEnd()) + "\n"
             + $"{Gutter("   1")} {border} {firstLine}\n{Gutter("   2")} {border} \u001b[{text}mb\u001b[0m\n"
-            + Gutter(BatRunResult.GridLine(5, '┴', 79).TrimEnd()) + "\n";
+            + Gutter(BatRunResult.GridLine(5, '┴', 80).TrimEnd()) + "\n";
 
         string Gutter(string piece) => $"\u001b[{gutter}m{piece}\u001b[0m";
     }

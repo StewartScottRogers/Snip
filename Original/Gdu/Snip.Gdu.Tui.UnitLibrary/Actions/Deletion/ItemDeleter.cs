@@ -1,11 +1,13 @@
 using Snip.Gdu.Analysis;
 using Snip.Gdu.Scanner;
+using Snip.SideEffects;
 
 namespace Snip.Gdu.Tui.Actions.Deletion;
 
 /// <summary>
 /// Deletes and empties items on the disk as gdu's <c>remove.Deleter</c> does, and refuses what it refuses. Below a scanned
-/// root it never goes through a link: one that is the item, or lies in it, is deleted itself.
+/// root it never goes through a link: one that is the item, or lies in it, is deleted itself. Every entry is asked
+/// about (<see cref="SideEffectGate"/>) just before it is changed.
 /// </summary>
 /// <param name="files">The disk.</param>
 /// <param name="inParallel">Whether the subdirectories of a deleted directory go at the same time.</param>
@@ -147,7 +149,7 @@ internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel)
     }
 
     private string? DeleteEntry(string path, DiskEntryKind kind) =>
-        kind == DiskEntryKind.Missing ? null : files.DeleteEntry(path, kind == DiskEntryKind.Directory);
+        kind == DiskEntryKind.Missing ? null : SideEffectGate.FindFileWriteRefusal(path) ?? files.DeleteEntry(path, kind == DiskEntryKind.Directory);
 
     private string? Truncate(DeletionTarget target)
     {
@@ -160,7 +162,7 @@ internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel)
         return files.KindOf(path) switch
         {
             DiskEntryKind.Missing => Failure("statat", target.Names, MissingReason(IsParentThere(target))),
-            DiskEntryKind.File => Failure("statat", target.Names, files.LookAt(path)) ?? Failure("openat", target.Names, files.Truncate(path)),
+            DiskEntryKind.File => Failure("statat", target.Names, files.LookAt(path)) ?? Failure("openat", target.Names, SideEffectGate.FindFileWriteRefusal(path) ?? files.Truncate(path)),
             _ => NotRegularRefusal,
         };
     }

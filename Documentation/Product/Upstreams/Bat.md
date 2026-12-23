@@ -270,9 +270,8 @@ may not (10 submodules with no licence and the 4 in-tree conversions of them; th
 ADR-0003 asks for the licence to be confirmed first, and it is, above. The bat 0.27.0 binary, not
 the source, decides what the correct output and exit codes are (ADR-0002).
 
-The first port is bat with standard output not a terminal, the way scripts and the differential
-tests run it (ADR-0044): no pager unless `--paging=always` asks for one, decorations and colour off by
-default. The builtin pager (`--pager=builtin`) at a terminal is later work. The terminal
+`snip view` is bat with standard output not a terminal (ADR-0044) and at a terminal, where bat pages, colours and
+decorates by itself (ADR-0319). The builtin pager (`--pager=builtin`) at a terminal is later work. The terminal
 colour-scheme detection behind `--theme=auto` is ported (ADR-0217). syntect's highlighting engine (bat's dependency, MIT) is
 rebuilt by hand in `Snip.Bat.Syntax`, and the TextMate theme reader in `Snip.Bat.Themes`.
 
@@ -304,7 +303,7 @@ Fixtures: `a.txt` is `a\nb\n`; `s.txt` is `a\n\n\n\nb\tc\n`; `b.bin` is `x\0y`.
 
 The default style draws a grid of `─` with `┬`/`┼`/`┴` at the column, a header
 `     │ File: a.txt`, and numbered lines `   1 │ a`. The rule runs to the terminal width; with no
-terminal it came out 79 columns wide here, so tests pass `--terminal-width`. Tabs expand to 4
+terminal it came out 79 columns wide here (80 on Linux), so tests pass `--terminal-width`. Tabs expand to 4
 columns (`--tabs`) once decorations are on.
 
 | Command line | Output | Exit |
@@ -351,6 +350,30 @@ On Windows a backslash in the command escapes nothing. `-pp` before `--paging=al
 `--help` and `-h` are paged even when piped, unless `--paging=never` or `-P` is given: `less -R -F -K`, with `--no-init`
 added when less is older than 558 (530 off Windows, by bat's source) or its version is unknown. An error there (`--pager bat`) prints nothing, exit 0.
 `--list-themes` and `-L` are paged like a file. With `NO_COLOR` set, `[bat warning]` and `[bat error]` are not coloured.
+
+### At a terminal
+
+Measured on 2026-12-23 with bat 0.27.0 for Linux x64 in a pseudo-terminal of util-linux's `script`, 40 columns wide, with
+stand-in pagers that recorded how they were started. `BatTerminalDifferentialTests` runs many of these cases again. A few were also
+run in a Windows pseudo-console, with no less on the `PATH`.
+
+| Case | What bat chooses |
+|---|---|
+| `a.txt`, `-p a.txt`, `--paging=auto a.txt`, `--list-themes`, `-L`, help | the pager, `less -R -F -K` (and `-S` with `-S` or `--wrap=never`) |
+| `-pp`, `-p -p`, `-P`, `--paging=never`; no file exists; standard input typed at a terminal | no pager |
+| Standard input from a file or pipe | the pager |
+| No `NO_COLOR`, or an empty one; any `TERM`, `dumb` too | colour, 24-bit only with `COLORTERM` `truecolor` or `24bit` |
+| `NO_COLOR=1` | no colour, except for `-f`, `--color=always` and the help |
+| No `--style`, or `auto` | `default`; `+name` and `-name` change that |
+| Long lines | wrapped by character; not cut with `-p`, unless a width is given |
+| Tabs | 4 columns; kept with `-p` when nothing is paged |
+| Terminal width 0 | 80 (79 on Windows) |
+| Terminal narrower than 12 with the default style | the panel is dropped; the header is cut by characters, through its own escape sequences |
+| Escape sequences and control characters in a file | passed through, also with `-pp`; `--sanitize=auto` writes U+FFFD, `-A` draws them |
+| The same in a file's name | `^[`, `^G`, `\u{9b}` in the header and in errors |
+| A binary file | the header with `<BINARY>`, or without a header a warning on standard output; no content |
+| No less, or a pager that is not found | `[bat warning]: Pager 'less' not found, outputting to stdout instead`, exit 0 |
+| A pager that fails or quits early | its exit code is ignored, exit 0 |
 
 ### The terminal's colour scheme (`--theme=auto`)
 

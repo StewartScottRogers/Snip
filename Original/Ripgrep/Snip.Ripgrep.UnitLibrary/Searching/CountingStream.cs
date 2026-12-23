@@ -2,7 +2,8 @@ namespace Snip.Ripgrep.Searching;
 
 /// <summary>Counts the bytes read from the file or stream searched, which the searcher does not tell. It leaves the stream open.</summary>
 /// <param name="inner">The file or stream.</param>
-internal sealed class CountingStream(Stream inner) : Stream
+/// <param name="beforeRead">What to do before each read, which may wait for ever; null for nothing.</param>
+internal sealed class CountingStream(Stream inner, Action? beforeRead = null) : Stream
 {
     /// <summary>How many bytes were read.</summary>
     public long BytesRead { get; private set; }
@@ -35,6 +36,7 @@ internal sealed class CountingStream(Stream inner) : Stream
     /// <inheritdoc/>
     public override int Read(Span<byte> buffer)
     {
+        beforeRead?.Invoke();
         int read = inner.Read(buffer);
         StartsWithUtf8Mark |= BytesRead == 0 && buffer[..read].StartsWith("\uFEFF"u8);
         BytesRead += read;

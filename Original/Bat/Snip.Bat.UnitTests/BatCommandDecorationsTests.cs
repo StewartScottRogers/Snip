@@ -17,11 +17,13 @@ public sealed partial class BatCommandTests
     }
 
     [TestMethod]
-    public void Run_DefaultStyleWithoutAWidth_LaysOutTo79Columns()
+    [DataRow(true, 79)]
+    [DataRow(false, 80)]
+    public void Run_DefaultStyleWithoutAWidth_LaysOutToTheWidthBatHasWithoutAConsole(bool windows, int width)
     {
-        BatRunResult result = new BatTestSystem().Run([.. Decorated, "a.txt"]);
+        BatRunResult result = new BatTestSystem { Windows = windows }.Run([.. Decorated, "a.txt"]);
 
-        StringAssert.StartsWith(result.Output, BatRunResult.GridLine(5, '┬', 79));
+        StringAssert.StartsWith(result.Output, BatRunResult.GridLine(5, '┬', width));
     }
 
     [TestMethod]
@@ -171,7 +173,7 @@ public sealed partial class BatCommandTests
 
     [TestMethod]
     [DataRow("--terminal-width=20")]
-    [DataRow("--terminal-width=-59")]
+    [DataRow("--terminal-width=-60")]
     public void Run_GivenWidthOrOffset_WrapsByCharacter(string width)
     {
         BatRunResult result = new BatTestSystem().Run([.. Decorated, "--style=numbers", width, "long.txt"]);

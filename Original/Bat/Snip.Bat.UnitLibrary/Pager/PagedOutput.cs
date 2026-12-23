@@ -28,7 +28,7 @@ internal sealed class PagedOutput(BatSystem system, SnipInvocation invocation)
         };
     }
 
-    // The help is paged without being asked to, so where no program may run it is printed instead; --paging=always is refused (ADR-0213).
+    // The help, and at a terminal everything else (ADR-0319), is paged without being asked to, so where no program may run it is printed instead; --paging=always is refused (ADR-0213).
     private static bool IsUnpaged(BatPagingMode mode) =>
         mode == BatPagingMode.Never || (mode == BatPagingMode.QuitIfOneScreen && SideEffectGate.IsRefusing);
 

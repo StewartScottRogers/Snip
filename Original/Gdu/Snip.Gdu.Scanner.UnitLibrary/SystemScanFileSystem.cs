@@ -66,8 +66,34 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     public char DirectorySeparator => Path.DirectorySeparatorChar;
 
     /// <inheritdoc/>
-    /// <remarks>The empty path is the current directory, as Go's <c>filepath.Abs</c> has it.</remarks>
-    public string GetFullPath(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path.Length == 0 ? "." : path));
+    /// <remarks>
+    /// The empty path is the current directory, as Go's <c>filepath.Abs</c> has it. Windows refuses a path of only spaces.
+    /// No path holds a NUL; the text for one is Go's for an invalid argument, not compared with gdu, whose command line cannot carry one.
+    /// </remarks>
+    public string GetFullPath(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        string absolute = _unixFiles is null || Path.IsPathRooted(path) ? path : Path.Join(FindUnixWorkingDirectory(), path);
+        return ReasonNoPath(absolute, IsWindows) is string reason
+            ? throw new AbsolutePathException(reason)
+            : Path.TrimEndingDirectorySeparator(Path.GetFullPath(absolute.Length == 0 ? "." : absolute));
+    }
+
+    private static string? ReasonNoPath(string path, bool windows)
+    {
+        const string NulReason = "invalid argument";
+        if (path.Contains('\0', StringComparison.Ordinal))
+        {
+            return windows ? NulReason : GoErrorText.StatFailure(path, NulReason, windows);
+        }
+
+        return windows && IsOnlySpaces(path) ? "The filename, directory name, or volume label syntax is incorrect." : null;
+    }
+
+    private static bool IsOnlySpaces(string path) => path.Length > 0 && path.AsSpan().Trim(' ').IsEmpty;
+
+    private string FindUnixWorkingDirectory() =>
+        UnixWorkingDirectory.Find(this, Environment.GetEnvironmentVariable("PWD"), Directory.GetCurrentDirectory);
 
     /// <inheritdoc/>
     public ScanEntry? GetEntry(string fullPath) => _unixFiles is null ? GetSystemEntry(fullPath) : _unixFiles.GetEntry(fullPath);

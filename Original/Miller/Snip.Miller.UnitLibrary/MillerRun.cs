@@ -2,6 +2,7 @@ using Snip.Command.Abstractions;
 using Snip.Miller.Dsl.Functions;
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.FormatCatalogue;
+using Snip.Miller.Formats.Gen;
 using Snip.Miller.Formats.Json;
 using Snip.Miller.Options;
 using Snip.Miller.Records;
@@ -111,6 +112,12 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             return MillerHelp.NotYetPorted(unported, invocation.Error);
         }
 
+        string? refusal = InputRefusal(options);
+        if (refusal is not null)
+        {
+            return this.Fail(refusal, 2);
+        }
+
         JsonListInput jsonList = new();
         int? formatFailure = this.CheckFormat(() => MillerRecordReaders.Create(options, jsonList, MillerFormatSettings.Columns(options.Reader), "(stdin)"));
         if (formatFailure is int readerExit)
@@ -124,7 +131,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             options,
             system.Files.ReadText,
             MillerDslSeams.Environment(system, options, functions, context, this.output),
-            new MillerJoinLeftRecords(options, system.Files, system.Files.ReadText, invocation.Output),
+            new MillerJoinLeftRecords(options, new MillerInputOpener(system.Files, invocation.Error), system.Files.ReadText, invocation.Output),
             system.Files,
             invocation.Error)
         {
@@ -134,6 +141,12 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         StartTypeInference(options, this.verbTypeInferences);
         return this.BuildVerbs(segments, seams, transformers) ?? this.Stream(options, transformers, jsonList, new MillerCollectionText(functions, context));
     }
+
+    /// <summary>Says why snip does not open one of the input files the run would read, before any of them is read.</summary>
+    private static string? InputRefusal(MillerOptions options) =>
+        options.NoInput || options.Reader.InputFileFormat == GenRecordReader.FormatName
+            ? null
+            : options.FileNames.Select(fileName => MillerInputOpener.Refusal(fileName, options.Reader)).FirstOrDefault(refusal => refusal is not null);
 
     /// <summary>
     /// Sets the type inference the verbs are built with until one names another: mlr reads every flag twice and has one inference for the whole
@@ -189,7 +202,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         MillerChain chain = new(transformers, new MillerWriterSink(writer!, options, this.output, collectionText));
         try
         {
-            return new MillerRecordStream(options, system.Files, invocation.Input, this.output, jsonList).Run(chain, writer!);
+            return new MillerRecordStream(options, new MillerInputOpener(system.Files, invocation.Error), invocation.Input, this.output, jsonList).Run(chain, writer!);
         }
         catch (FormatNotYetPortedException exception)
         {

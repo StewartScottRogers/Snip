@@ -15,6 +15,8 @@ internal sealed class ListingRowFormatter(GduTuiOptions options, TuiTheme theme)
     private const int FlagWidth = 1;
     private const int SizeWidth = 10;
     private const int ItemCountWidth = 6;
+    private const string Mark = "✓ ";
+    private const string NoMark = "  ";
 
     // The lengths of the tags gdu writes: [-::] or [::b], [#rrggbb::b] and [aqua::b].
     private const int PlainTag = 5;
@@ -30,19 +32,32 @@ internal sealed class ListingRowFormatter(GduTuiOptions options, TuiTheme theme)
     {
         if (row.Item is null)
         {
-            return new StyledText().Append(new string(' ', ColumnsWidth(browser.Columns)), default).Tag(PlainTag).Append("/..", theme.Strong);
+            return new StyledText().Append(new string(' ', ColumnsWidth(browser)), default).Tag(PlainTag).Append("/..", theme.Strong);
         }
 
         StyledText text = new();
-        CellStyle plain = row.IsIgnored ? theme.IgnoredRow : default;
+        bool isMarked = browser.MarkedItems.Contains(row.Item);
+        bool isOneColour = row.IsIgnored || isMarked;
+        CellStyle plain = PlainStyle(row.IsIgnored, isMarked);
         CellStyle strong = plain with { IsBold = true };
-        CellStyle number = row.IsIgnored ? strong : theme.RowNumber;
+        CellStyle number = StyleOf(theme.RowNumber, isOneColour, strong);
         text.Append(row.Item.Flag.ToString(), plain);
         AppendSize(text, row, browser, number, strong);
         AppendOptionalColumns(text, row.Item, browser.Columns, number, strong);
-        AppendName(text, row, DiskItemOrder.IsVirtualTop(browser.Current!), strong);
+        text.Append(MarkColumn(isMarked, browser), strong);
+        AppendName(text, row.Item, DiskItemOrder.IsVirtualTop(browser.Current!), isOneColour, strong);
         return text;
     }
+
+    private CellStyle PlainStyle(bool isIgnored, bool isMarked) =>
+        isIgnored ? theme.IgnoredRow : isMarked ? theme.MarkedRow : default;
+
+    // The column is there while anything is marked.
+    private static string MarkColumn(bool isMarked, DirectoryBrowser browser) =>
+        browser.MarkedItems.Count == 0 ? string.Empty : isMarked ? Mark : NoMark;
+
+    // A marked or ignored row is in one colour.
+    private static CellStyle StyleOf(CellStyle own, bool isOneColour, CellStyle strong) => isOneColour ? strong : own;
 
     private static int TagOf(CellStyle style) => style.Foreground.Kind == TerminalColourKind.Rgb ? ColourTag : PlainTag;
 
@@ -54,10 +69,11 @@ internal sealed class ListingRowFormatter(GduTuiOptions options, TuiTheme theme)
         return row.IsIgnored || part <= 0 ? 0 : (int)((double)part / whole * 100.0);
     }
 
-    private int ColumnsWidth(ListingColumns columns) =>
+    private int ColumnsWidth(DirectoryBrowser browser) =>
         FlagWidth + SizeWidth + BarWidth
-        + (columns.ShowItemCount ? ItemCountWidth + 1 : 0)
-        + (columns.ShowModificationTime ? ModificationTimeText(default).Length : 0);
+        + (browser.Columns.ShowItemCount ? ItemCountWidth + 1 : 0)
+        + (browser.Columns.ShowModificationTime ? ModificationTimeText(default).Length : 0)
+        + (browser.MarkedItems.Count > 0 ? NoMark.Length : 0);
 
     private void AppendSize(StyledText text, ListingRow row, DirectoryBrowser browser, CellStyle number, CellStyle strong)
     {
@@ -81,25 +97,23 @@ internal sealed class ListingRowFormatter(GduTuiOptions options, TuiTheme theme)
         }
     }
 
-    private void AppendName(StyledText text, ListingRow row, bool isScannedRoot, CellStyle strong)
+    private void AppendName(StyledText text, DiskItem item, bool isScannedRoot, bool isOneColour, CellStyle strong)
     {
-        if (options.ShowSymlinkTarget && row.Item is DiskFile { SymlinkTarget.Length: > 0 } link)
+        if (options.ShowSymlinkTarget && item is DiskFile { SymlinkTarget.Length: > 0 } link)
         {
-            AppendLinkName(text, link, row.IsIgnored ? strong : theme.LinkName, strong);
+            AppendLinkName(text, link, StyleOf(theme.LinkName, isOneColour, strong), strong);
         }
         else
         {
-            AppendPlainName(text, row, isScannedRoot, strong);
+            AppendPlainName(text, item, isScannedRoot, StyleOf(theme.DirectoryName, isOneColour, strong), strong);
         }
     }
 
     private static void AppendLinkName(StyledText text, DiskFile link, CellStyle nameStyle, CellStyle strong) =>
         text.Tag(nameStyle == strong ? 0 : LinkTag).Append(link.Name, nameStyle).Tag(PlainTag).Append(" -> " + link.SymlinkTarget, strong);
 
-    private void AppendPlainName(StyledText text, ListingRow row, bool isScannedRoot, CellStyle strong)
+    private void AppendPlainName(StyledText text, DiskItem item, bool isScannedRoot, CellStyle directoryStyle, CellStyle strong)
     {
-        DiskItem item = row.Item!;
-        CellStyle directoryStyle = row.IsIgnored ? strong : theme.DirectoryName;
         if (isScannedRoot)
         {
             text.Tag(TagOf(directoryStyle)).Append(item.FullPath, directoryStyle);

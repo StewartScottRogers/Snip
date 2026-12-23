@@ -27,9 +27,9 @@ public sealed class ProgramSearchTests
     [DataRow("D:gone", "D:gone")]
     public void Find_OnWindows_TriesTheUsualExtensions(string program, string? expected)
     {
-        variables["PATH"] = @"bin;C:\Windows\;D:\tools";
+        variables["PATH"] = @"bin;tools\bin;D:rel;\root;C:\Windows\;D:\tools";
 
-        Assert.AreEqual(expected, Search(isWindows: true, @"bin\cmd.exe", @"C:\Windows\cmd.exe", @"D:\tools\run.bat").Find(program));
+        Assert.AreEqual(expected, Search(isWindows: true, @"bin\cmd.exe", @"tools\bin\cmd.exe", @"D:rel\cmd.exe", @"\root\cmd.exe", @"C:\Windows\cmd.exe", @"D:\tools\run.bat").Find(program));
     }
 
     [TestMethod]

@@ -10,27 +10,27 @@ internal sealed class SummaryWriter(PrinterOutput output, StandardPrinterOptions
     private readonly PreludeWriter prelude = new(output, options);
 
     /// <summary>Writes the summary for one file.</summary>
-    /// <param name="file">The file's search result.</param>
-    public void WriteFile(FileSearchResult file)
+    /// <param name="file">The file's totals.</param>
+    public void WriteFile(FileSearchTotals file)
     {
         switch (options.Mode)
         {
             case OutputMode.Count:
-                WriteCount(file, options.MatchesCrossLines ? file.MatchCount : file.MatchedLineCount);
+                WriteCount(file, options.MatchesCrossLines ? file.Matches : file.MatchedLines);
                 break;
             case OutputMode.CountMatches:
-                WriteCount(file, file.MatchCount);
+                WriteCount(file, file.Matches);
                 break;
             case OutputMode.FilesWithMatches:
-                WritePathWhen(file, file.MatchedLineCount > 0);
+                WritePathWhen(file, file.MatchedLines > 0);
                 break;
             case OutputMode.FilesWithoutMatch:
-                WritePathWhen(file, file.MatchedLineCount == 0);
+                WritePathWhen(file, file.MatchedLines == 0);
                 break;
         }
     }
 
-    private void WriteCount(FileSearchResult file, long count)
+    private void WriteCount(FileSearchTotals file, long count)
     {
         if (count == 0 && !options.IncludeZero)
         {
@@ -47,7 +47,7 @@ internal sealed class SummaryWriter(PrinterOutput output, StandardPrinterOptions
         output.Write(options.LineTerminator);
     }
 
-    private void WritePathWhen(FileSearchResult file, bool shown)
+    private void WritePathWhen(FileSearchTotals file, bool shown)
     {
         if (shown)
         {
@@ -56,5 +56,5 @@ internal sealed class SummaryWriter(PrinterOutput output, StandardPrinterOptions
         }
     }
 
-    private PrintedPath Path(FileSearchResult file) => new(file.Path, PrinterPath.Render(file.Path, options));
+    private PrintedPath Path(FileSearchTotals file) => new(file.Path, PrinterPath.Render(file.Path, options));
 }

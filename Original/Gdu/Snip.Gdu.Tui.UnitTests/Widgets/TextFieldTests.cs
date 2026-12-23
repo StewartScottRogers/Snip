@@ -16,6 +16,9 @@ public sealed class TextFieldTests
     [DataRow("abc", "LineStart Right", "a|bc")]
     [DataRow("abc", "LineStart LineEnd", "abc|")]
     [DataRow("abc", "Home End Right", "abc|")]
+    [DataRow("abc", "Up", "|abc")]
+    [DataRow("abc", "Home PageDown PageUp", "|abc")]
+    [DataRow("abc", "Home PageDown", "abc|")]
     [DataRow("e\u0301x", "Left Backspace", "|x")]
     public void Press_EditingKeys_EditAtTheCursor(string text, string keys, string expected) =>
         Assert.AreEqual(expected, After(text, keys));
@@ -51,7 +54,7 @@ public sealed class TextFieldTests
     [DataRow(nameof(KeyKind.Enter))]
     [DataRow(nameof(KeyKind.Escape))]
     [DataRow(nameof(KeyKind.Tab))]
-    [DataRow(nameof(KeyKind.Up))]
+    [DataRow(nameof(KeyKind.Down))]
     public void Press_KeysOfThePage_AreNotTaken(string key)
     {
         TextField field = new("a");
@@ -86,6 +89,30 @@ public sealed class TextFieldTests
 
         Assert.AreEqual(expected, SessionDriver.Rows(screen)[0]);
         Assert.IsNull(screen.Cursor);
+    }
+
+    // As the pinned gdu 6.0.0 drew it in a pseudo-terminal when the second filter's line opened and closed beside the first.
+    [TestMethod]
+    [DataRow(4, 2, "", "al", -1)]
+    [DataRow(4, 2, "Left Left", "al", 1)]
+    [DataRow(2, 4, "", "m", 1)]
+    [DataRow(2, 4, "Right", "alm", 3)]
+    [DataRow(1, 1, "", "m", -1)]
+    public void Draw_AnotherWidth_ScrollsOnlyWithAKey(int first, int second, string keys, string expected, int cursor)
+    {
+        TextField field = new("alm");
+        field.Draw(new ScreenBuffer(10, 1), 0, 0, first, default, hasFocus: false);
+        ScreenBuffer screen = new(10, 1);
+        field.Draw(new ScreenBuffer(10, 1), 0, 0, second, default, hasFocus: false);
+        foreach (string key in keys.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            field.Press(new KeyPress(Enum.Parse<KeyKind>(key)));
+        }
+
+        field.Draw(screen, 0, 0, second, default, hasFocus: true);
+
+        Assert.AreEqual(expected, SessionDriver.Rows(screen)[0]);
+        Assert.AreEqual(cursor < 0 ? null : (0, cursor), screen.Cursor);
     }
 
     // The text with a bar where the cursor is, found by typing one.

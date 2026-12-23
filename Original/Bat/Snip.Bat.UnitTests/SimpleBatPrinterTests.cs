@@ -12,8 +12,9 @@ public sealed class SimpleBatPrinterTests
     {
         using StringWriter output = new();
         BatSystem system = new BatTestSystem().ToSystem();
-        ColourSchemes.BatThemeChoice themes = new(system, new SnipInvocation([], TextReader.Null, TextWriter.Null, TextWriter.Null, CancellationToken.None));
-        BatSettings settings = BatSettings.Resolve(new Options.BatOptions(), system, themes, TextWriter.Null);
+        SnipInvocation invocation = new([], TextReader.Null, TextWriter.Null, TextWriter.Null, CancellationToken.None);
+        TerminalState terminal = TerminalState.Of(system, invocation);
+        BatSettings settings = BatSettings.Resolve(new Options.BatOptions(), system, terminal, new ColourSchemes.BatThemeChoice(system, invocation), TextWriter.Null);
         SimpleBatPrinter printer = new(settings, ContentType.Utf8, output);
 
         printer.PrintHeader(true);

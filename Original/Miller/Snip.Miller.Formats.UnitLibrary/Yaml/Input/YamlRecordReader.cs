@@ -46,6 +46,10 @@ public sealed class YamlRecordReader(long recordsPerBatch) : IRecordReader
         {
             throw new MillerFormatException("mlr: " + exception.Message, exception);
         }
+        catch (IOException exception)
+        {
+            throw new MillerFormatException("mlr: yaml: input error: " + exception.Message, exception);
+        }
     }
 
     private IEnumerable<List<MillerMap>> ReadBatches(TextReader input)

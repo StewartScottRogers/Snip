@@ -9,8 +9,8 @@
                        changes the card links
     ?branch=name       task branch to read (default work/dark-factory); also changes
                        the card links
-    ?refresh=seconds   refresh interval; a value under the minimum (60 s per API call
-                       made per refresh) is clamped up to it
+    ?refresh=seconds   read every source at most this often; a value under a
+                       source's own interval changes nothing
     ?tree=url          fetch this URL instead of the recursive tree call, e.g.
                        ?tree=../fixtures/tree.json against .github/gource/serve.cs
     ?status=url        fetch this URL instead of the board branch's status.json, e.g.
@@ -46,7 +46,8 @@
   line to its ## Log, and writes it back to the audit branch as one commit,
   "chore(audit): <old> -> <new> <AF-id>". A 409 (the file changed since it was read)
   reloads the finding and overwrites nothing. The token lives in this browser's
-  localStorage, goes only into the Authorization header of contents API requests, and
+  localStorage, goes only into the Authorization header of requests to GitHub's API (moves,
+  releases and, for its higher hourly limit, the page's own reads), and
   "Forget token" removes it. Without one the tab is read-only.
 
   Token expiry and renewal: the tab shows "Token expires <date> (in N days)".
@@ -69,10 +70,11 @@
   line naming its task. A 404 means the workflow is not on master yet; a 401 or 403 means
   the token lacks Actions: read and write, and the steps to add it are shown.
 
-  Adding a data source: append one { name, url, fetch, render } object to `sources`
+  Adding a data source: append one { name, seconds, url, fetch, render } object to `sources`
   below. `fetch(source)` returns the parsed data (use fetchJson, which records the
-  rate-limit headers and throws on 403 and 429); `render(data)` draws it. The refresh
-  interval is 60 s times sources.length, so the budget follows the array by itself.
+  rate-limit headers and throws on 403 and 429); `render(data)` draws it. `seconds`
+  is how often it is read without a token: together the sources must stay within GitHub's 60
+  calls an hour. With a token saved on the Audit tab every source is read every 15 s.
 
   Local preview: dotnet run --file .github/gource/serve.cs -- .github/board 8000
   then open http://localhost:8000/site/index.html
@@ -207,9 +209,10 @@ const repo = params.get('repo') || 'StewartScottRogers/Snip';
 const branch = params.get('branch') || 'work/dark-factory';
 const pinnedNow = params.get('now') ? new Date(params.get('now')) : null;
 const states = ['Backlog', 'Doing', 'Blocked', 'Deferred', 'Done'];
-const archiveFolder = /^\d{4}-\d{2}-\d{2}_\d{4}$/;
+const archiveFolder = /^\d{4}-\d{2}-\d{2}(?:_\d{4})?$/;
 const taskFile = /^(BL-\d+)(?:-(.*))?\.md$/;
-const secondsPerCall = 60;
+// GitHub allows 60 API calls an hour without a token and 5,000 with one.
+const tokenSeconds = 15;
 const staleMs = 10 * 60 * 1000;
 const auditBranch = params.get('auditBranch') || 'audit';
 const findingsOverride = params.get('findings') ? new URL(params.get('findings'), location.href).href : null;
@@ -286,6 +289,7 @@ function resolveOverride(name, fallback) {
 const sources = [
   {
     name: 'task tree',
+    seconds: 90,
     url: resolveOverride('tree',
       `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`),
     fetch: source => fetchJson(source.url),
@@ -293,6 +297,7 @@ const sources = [
   },
   {
     name: 'dark factory status',
+    seconds: 240,
     url: resolveOverride('status',
       `https://api.github.com/repos/${repo}/contents/status.json?ref=board`),
     fetch: source => fetchJson(source.url, { Accept: 'application/vnd.github.raw+json' }, [404]),
@@ -302,6 +307,7 @@ const sources = [
     // The audit branch's tree is the one extra API call; finding texts come from
     // raw.githubusercontent.com, which has no API rate limit.
     name: 'audit findings',
+    seconds: 900,
     url: resolveOverride('audit',
       `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(auditBranch)}?recursive=1`),
     fetch: async source => readFindings(await fetchJson(source.url, {}, [404])),
@@ -315,9 +321,15 @@ const sources = [
   },
 ];
 
-const minimumSeconds = secondsPerCall * sources.length;
-const requestedSeconds = parseInt(params.get('refresh'), 10);
-const refreshSeconds = Number.isFinite(requestedSeconds) ? Math.max(minimumSeconds, requestedSeconds) : minimumSeconds;
+const requestedSeconds = parseInt(params.get('refresh'), 10) || 0;
+
+function usesToken() {
+  return savedToken() !== '' && !tokenRefused;
+}
+
+function secondsBetween(source) {
+  return Math.max(usesToken() ? tokenSeconds : source.seconds, requestedSeconds);
+}
 
 // Rate-limit state from the most recent API answer.
 let rateLimit = { remaining: null, resetAt: null, exhausted: false };
@@ -326,7 +338,13 @@ class RateLimitError extends Error {}
 
 // Returns null instead of throwing for a status listed in nullStatuses.
 async function fetchJson(url, headers = {}, nullStatuses = []) {
-  const response = await fetch(url, { cache: 'no-store', headers });
+  // A saved token raises GitHub's hourly limit. It goes to GitHub's API only, never to an override's address.
+  const token = usesToken() && new URL(url).origin === 'https://api.github.com' ? savedToken() : '';
+  const response = await fetch(url, { cache: 'no-store', headers: token ? { ...headers, Authorization: `Bearer ${token}` } : headers });
+  if (token && (response.status === 401 || response.status === 403)) {
+    const answer = await response.clone().json().catch(() => ({}));
+    if (noteTokenAnswer(response, answer.message)) return fetchJson(url, headers, nullStatuses);
+  }
   const remaining = response.headers.get('X-RateLimit-Remaining');
   const reset = response.headers.get('X-RateLimit-Reset');
   if (remaining !== null) rateLimit.remaining = parseInt(remaining, 10);
@@ -416,8 +434,19 @@ function renderBoard(tree) {
   }
 }
 
+// A message stays until the source it is about is read again.
+let messageSource = '';
+
 function showMessage(kind, text) {
-  document.getElementById('messages').append(element('p', kind, text));
+  const message = element('p', kind, text);
+  message.dataset.source = messageSource;
+  document.getElementById('messages').append(message);
+}
+
+function clearMessages(source) {
+  for (const message of [...document.getElementById('messages').children]) {
+    if (message.dataset.source === source) message.remove();
+  }
 }
 
 function utcTime(date) {
@@ -1148,11 +1177,24 @@ function clockTime(date, withSeconds) {
   return withSeconds ? `${time}:${pad(date.getSeconds())}` : time;
 }
 
+function cadenceText() {
+  const each = usesToken()
+    ? `Reads everything every ${secondsBetween(sources[0])} s with the token saved on the Audit tab`
+    : `Reads ${sources.map(source => `the ${source.name} every ${secondsBetween(source)} s`).join(', ')}; ` +
+      `with a token saved on the Audit tab, everything every ${tokenSeconds} s`;
+  return `${each} (set ?refresh= to slow it down).`;
+}
+
 async function refresh() {
-  document.getElementById('messages').replaceChildren();
+  clearMessages('limit');
   rateLimit = { remaining: null, resetAt: null, exhausted: false };
   let allSucceeded = true;
-  for (const source of sources) {
+  // Half a second of slack, so that a source due with this refresh does not wait for the next one.
+  const due = sources.filter(source => !source.readAt || Date.now() - source.readAt >= secondsBetween(source) * 1000 - 500);
+  for (const source of due) {
+    source.readAt = Date.now();
+    messageSource = source.name;
+    clearMessages(source.name);
     try {
       source.render(await source.fetch(source));
       source.rendered = true;
@@ -1164,10 +1206,12 @@ async function refresh() {
       }
     }
   }
-  if (allSucceeded) {
+  messageSource = 'limit';
+  if (allSucceeded && due.length > 0) {
     document.getElementById('refreshed').textContent = `Last refreshed ${clockTime(now(), true)}`;
   }
-  let delayMs = refreshSeconds * 1000;
+  let delayMs = Math.max(1000, Math.min(...sources.map(source => source.readAt + secondsBetween(source) * 1000 - Date.now())));
+  document.getElementById('cadence').textContent = cadenceText();
   const limitReached = rateLimit.exhausted || (rateLimit.remaining !== null && rateLimit.remaining < sources.length);
   if (limitReached) {
     const resetAt = rateLimit.resetAt;
@@ -1175,7 +1219,7 @@ async function refresh() {
       showMessage('error', `GitHub's hourly API limit is used up; next refresh at ${clockTime(resetAt, false)}`);
       delayMs = Math.max(delayMs, resetAt.getTime() - Date.now() + 1000);
     } else {
-      showMessage('error', `GitHub's hourly API limit is used up; next refresh in ${refreshSeconds} s`);
+      showMessage('error', `GitHub's hourly API limit is used up; next refresh in ${Math.ceil(delayMs / 1000)} s`);
     }
   }
   setTimeout(refresh, delayMs);
@@ -1191,9 +1235,6 @@ if (savedToken() && !savedAt()) {
 renderTokenControls();
 checkToken();
 document.getElementById('source').textContent = `${repo} · ${branch}`;
-document.getElementById('cadence').textContent =
-  `Refreshes every ${refreshSeconds} s (minimum ${minimumSeconds} s: ${secondsPerCall} s per API call, ` +
-  `${sources.length} call${sources.length === 1 ? '' : 's'} per refresh; set ?refresh= to slow it down).`;
 refresh();
 </script>
 </body>

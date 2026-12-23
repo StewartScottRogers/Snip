@@ -8,6 +8,8 @@ internal sealed class StandardLineWriter
     private readonly LineContentWriter content;
     private readonly PreludeWriter prelude;
     private readonly LineBlockWriter blocks;
+    private PrintedPath? path;
+    private long? previousLineNumber;
 
     /// <summary>Creates a writer.</summary>
     /// <param name="output">The output written to.</param>
@@ -21,27 +23,44 @@ internal sealed class StandardLineWriter
         blocks = new LineBlockWriter(prelude, content, options);
     }
 
-    /// <summary>Writes one file's lines, with its heading or file separator first.</summary>
-    /// <param name="file">The file's search result.</param>
-    public void WriteFile(FileSearchResult file)
+    /// <summary>Writes a file's next line, with the file's heading or separator before its first one.</summary>
+    /// <param name="filePath">The file's path.</param>
+    /// <param name="line">The line.</param>
+    public void Write(string filePath, SearchedLine line)
     {
-        if (file.Lines.Count == 0)
+        if (path is null)
         {
-            return;
+            path = new PrintedPath(filePath, PrinterPath.Render(filePath, options));
+            WriteFilePrelude(path);
         }
 
-        PrintedPath path = new(file.Path, PrinterPath.Render(file.Path, options));
-        WriteFilePrelude(path);
-        long? previousLineNumber = null;
-        foreach (SearchedLine line in file.Lines)
+        if (previousLineNumber is long previous && line.LineNumber != previous + 1)
         {
-            WriteContextBreak(previousLineNumber, line.LineNumber);
-            WriteLine(path, line);
-            previousLineNumber = line.LineNumber + line.LineCount - 1;
+            WriteContextBreak();
+        }
+
+        WriteLine(path, line);
+        previousLineNumber = line.LineNumber + line.LineCount - 1;
+    }
+
+    /// <summary>Writes the separator between two groups of lines, when context was asked for and it was not turned off.</summary>
+    public void WriteContextBreak()
+    {
+        if (options.ContextRequested && options.ContextSeparator is byte[] separator)
+        {
+            output.Write(separator);
+            output.Write(options.LineTerminator);
         }
     }
 
-    private void WriteFilePrelude(PrintedPath path)
+    /// <summary>Ends the file, so that the next line is the first of another.</summary>
+    public void EndFile()
+    {
+        path = null;
+        previousLineNumber = null;
+    }
+
+    private void WriteFilePrelude(PrintedPath file)
     {
         if (output.BytesWritten > 0)
         {
@@ -50,7 +69,7 @@ internal sealed class StandardLineWriter
 
         if (options.Heading)
         {
-            prelude.WriteLinkedPath(path);
+            prelude.WriteLinkedPath(file);
             output.Write(options.Null ? (byte)0 : options.LineTerminator);
         }
     }
@@ -61,20 +80,9 @@ internal sealed class StandardLineWriter
         {
             output.Write(options.LineTerminator);
         }
-        else if (options.ContextRequested && options.ContextSeparator is byte[] separator)
+        else
         {
-            output.Write(separator);
-            output.Write(options.LineTerminator);
-        }
-    }
-
-    private void WriteContextBreak(long? previousLineNumber, long lineNumber)
-    {
-        if (options.ContextRequested && options.ContextSeparator is byte[] separator
-            && previousLineNumber is long previous && lineNumber != previous + 1)
-        {
-            output.Write(separator);
-            output.Write(options.LineTerminator);
+            WriteContextBreak();
         }
     }
 

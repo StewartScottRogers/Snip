@@ -27,7 +27,7 @@ public sealed class LineSearcher(RipgrepMatcher matcher, SearcherOptions options
 
     private IEnumerable<SearchEvent> SearchWhole(Stream input)
     {
-        using Stream searched = SearchInput.Open(input, options.Encoding, options.MaxBytes);
+        using Stream searched = SearchInput.Open(input, options.Encoding, options.MaxBytes, terminator: null);
         WholeText text = new(WholeText.ReadAll(searched, options.WholeTextLimit, options.BufferCapacity), Terminator);
         foreach (SearchEvent found in new WholeTextSearch(matcher, options, text).Search())
         {
@@ -37,7 +37,7 @@ public sealed class LineSearcher(RipgrepMatcher matcher, SearcherOptions options
 
     private IEnumerable<SearchEvent> SearchLines(Stream input)
     {
-        using Stream searched = SearchInput.Open(input, options.Encoding, options.MaxBytes);
+        using Stream searched = SearchInput.Open(input, options.Encoding, options.MaxBytes, options.DetectBinaryInFirstBufferOnly ? null : Terminator);
         LineReader reader = new(searched, Terminator, options.BinaryDetection, options.DetectBinaryInFirstBufferOnly, options.BufferCapacity);
         LineSelection selection = new(matcher, options, Terminator);
         foreach (ReadLine read in reader.ReadLines())

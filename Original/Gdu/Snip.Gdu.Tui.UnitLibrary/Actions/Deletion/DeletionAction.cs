@@ -1,10 +1,15 @@
+using System.Globalization;
 using Snip.Gdu.Analysis;
 using Snip.Gdu.Scanner;
+using Snip.Gdu.Tui.Actions.Marking;
+using Snip.Gdu.Tui.Input;
+using Snip.Gdu.Tui.Screen;
+using Snip.Gdu.Tui.Widgets;
 
 namespace Snip.Gdu.Tui.Actions.Deletion;
 
-/// <summary>Deletes or empties the selected item, after asking, as gdu's <c>handleDelete</c>.</summary>
-/// <param name="mode">What it does with the item.</param>
+/// <summary>Deletes or empties the marked items, or the selected one when none is marked, after asking, as gdu's <c>handleDelete</c>.</summary>
+/// <param name="mode">What it does with the items.</param>
 /// <param name="files">The disk.</param>
 internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : IKeyAction
 {
@@ -14,8 +19,9 @@ internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : 
     /// <inheritdoc/>
     public void Run(TuiSession session)
     {
-        // The item is settled now: answering yes deletes this one, whatever is selected by then.
-        if (session.Browser.SelectedItem is not DiskItem item)
+        // The items are settled now: answering yes deletes these, whatever is selected or marked by then.
+        IReadOnlyList<DiskItem> items = session.Browser.MarkedOrSelectedItems();
+        if (items.Count == 0)
         {
             return;
         }
@@ -31,31 +37,50 @@ internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : 
         }
         else
         {
-            RunEnabled(session, item);
+            RunEnabled(session, items);
         }
     }
 
-    private void RunEnabled(TuiSession session, DiskItem item)
+    // One item that is refused keeps all of them from being touched.
+    private void RunEnabled(TuiSession session, IReadOnlyList<DiskItem> items)
     {
         ItemDeleter deleter = new(files, session.Options.DeletesInParallel);
-        if (deleter.RefusalOf(item, mode) is string refusal)
+        foreach (DiskItem item in items)
         {
-            ShowFailure(session, item, refusal);
+            if (deleter.RefusalOf(item, mode) is string refusal)
+            {
+                ShowFailure(session, item, refusal);
+                return;
+            }
         }
-        else if (session.StateOf<DeletionState>().AsksFirst)
+
+        if (session.StateOf<DeletionState>().AsksFirst)
         {
-            Ask(session, item, deleter);
+            Ask(session, items, deleter);
         }
         else
         {
-            Start(session, item, deleter);
+            Start(session, items, deleter);
         }
     }
 
-    private void Ask(TuiSession session, DiskItem item, ItemDeleter deleter)
+    private void Ask(TuiSession session, IReadOnlyList<DiskItem> items, ItemDeleter deleter)
     {
-        string question = $"Are you sure you want to {verb} \"{NameOf(session, item)}\"?";
-        session.Ask(question, ["no", "yes", "don't ask me again"], answer =>
+        IReadOnlyList<string> answers = ["no", "yes", "don't ask me again"];
+        string question = $"Are you sure you want to {verb} ";
+        if (session.Browser.MarkedItems.Count == 0)
+        {
+            session.Ask($"{question}\"{NameOf(session, items[0])}\"?", answers, Answer);
+            return;
+        }
+
+        // gdu asks about "1 items" too.
+        CellStyle style = TuiTheme.DialogText(session.Theme.QuestionBackground);
+        StyledText styled = new StyledText().Append(question, style)
+            .Append(items.Count.ToString(CultureInfo.InvariantCulture), style with { IsBold = true }).Append(" items?", style);
+        session.OpenDialog(session.Theme.QuestionBackground, [styled], answers, Answer);
+
+        void Answer(int answer)
         {
             if (answer <= 0)
             {
@@ -63,28 +88,47 @@ internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : 
             }
 
             session.StateOf<DeletionState>().AsksFirst = answer == 1;
-            Start(session, item, deleter);
+            Start(session, items, deleter);
+        }
+    }
+
+    private void Start(TuiSession session, IReadOnlyList<DiskItem> items, ItemDeleter deleter)
+    {
+        DeletionState state = session.StateOf<DeletionState>();
+        DeletionProgress progress = new([.. items.Select(item => NameOf(session, item))]);
+        DeletionProgressPage page = new(session.Theme, acting, progress);
+        IReadOnlyList<Func<DeletionOutcome>> work = [.. items.Select(item => deleter.Prepare(item, mode))];
+        state.Begin(session, progress);
+        session.OpenPage(page);
+        session.RunBeside(() => WorkUntilFailure(work, progress), outcomes =>
+        {
+            session.ClosePage(page);
+            for (int index = 0; index < outcomes.Count; index++)
+            {
+                ChangeTree(items[index], outcomes[index].Changed);
+            }
+
+            ListAfter(session, items, outcomes);
+            state.End();
         });
     }
 
-    private void Start(TuiSession session, DiskItem item, ItemDeleter deleter)
+    // The items after one that fails are left alone, as gdu does.
+    private static List<DeletionOutcome> WorkUntilFailure(IReadOnlyList<Func<DeletionOutcome>> work, DeletionProgress progress)
     {
-        DeletionState state = session.StateOf<DeletionState>();
-        DeletionProgressPage page = new(session.Theme, $"{acting} {NameOf(session, item)}...");
-        state.Begin(session);
-        session.OpenPage(page);
-        session.RunBeside(deleter.Prepare(item, mode), outcome =>
+        List<DeletionOutcome> outcomes = [];
+        foreach (Func<DeletionOutcome> workOnItem in work)
         {
-            session.ClosePage(page);
-            ChangeTree(item, outcome.Changed);
-            session.Browser.ListAgain();
-            if (outcome.Failure is not null)
+            outcomes.Add(workOnItem());
+            if (outcomes[^1].Failure is not null)
             {
-                ShowFailure(session, item, outcome.Failure);
+                break;
             }
 
-            state.End();
-        });
+            progress.FinishItem();
+        }
+
+        return outcomes;
     }
 
     private void ChangeTree(DiskItem item, IReadOnlyList<DiskItem> changed)
@@ -100,6 +144,27 @@ internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : 
                 gone.Parent!.Remove(gone);
             }
         }
+    }
+
+    // After a failure the item that failed and those never reached stay marked.
+    private void ListAfter(TuiSession session, IReadOnlyList<DiskItem> items, List<DeletionOutcome> outcomes)
+    {
+        if (outcomes[^1].Failure is not string failure)
+        {
+            session.Browser.MarkedItems.Clear();
+            session.Browser.ListAgain();
+            return;
+        }
+
+        int failed = outcomes.Count - 1;
+        session.Browser.MarkedItems.ExceptWith(items.Take(failed));
+        session.Browser.ListAgain();
+        if (failed > 0)
+        {
+            session.Browser.Move(Movement.First);
+        }
+
+        ShowFailure(session, items[failed], failure);
     }
 
     private void ShowFailure(TuiSession session, DiskItem item, string reason) =>

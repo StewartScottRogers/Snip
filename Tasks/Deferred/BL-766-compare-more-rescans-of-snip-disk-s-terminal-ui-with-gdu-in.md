@@ -1,0 +1,32 @@
+---
+id: BL-766
+title: Compare more rescans of snip disk's terminal UI with gdu in a pseudo-terminal
+priority: Low
+assignee: Claude
+pipeline: port
+depends-on: []
+touches: [Conformance/Gdu]
+requirement: none
+created: 2026-12-23
+completed:
+---
+# BL-766 — Compare more rescans of snip disk's terminal UI with gdu in a pseudo-terminal
+
+## Goal
+
+`GduScreenDifferentialTests` compares the rescans of `r` that BL-538 compared by hand.
+
+## Context
+
+BL-533 (ADR-0310) compares one: a file added in a directory, and the totals above it. BL-538's notes list the others: the directory deleted; the root deleted; one of several roots changed, at `(multiple)` and inside it; an export opened with `-f`; `r` with a sort order, columns and an ignored row. The test itself changes the temporary tree (`GduScreens.WriteFile`), never a key. Which part a stopped rescan keeps still differs (BL-764): do not compare it. BL-598 may change the footer above an unreadable or deleted directory.
+
+## Acceptance criteria
+
+- [ ] Each of those cases passes against the pinned gdu 6.0.0 on Windows, or names its known difference and task.
+
+## Notes
+
+## Log
+
+- 2026-12-23: Created.
+- 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.

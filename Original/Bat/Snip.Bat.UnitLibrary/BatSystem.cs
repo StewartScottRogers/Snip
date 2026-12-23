@@ -14,7 +14,7 @@ namespace Snip.Bat;
 /// <param name="UserFiles">Reads and changes the config file and the cache directory.</param>
 /// <param name="ReadLineChanges">Reads a file's changes against the Git index, for the <c>changes</c> column and <c>--diff</c>: each changed line's number and change, or <see langword="null"/> outside a repository.</param>
 /// <param name="Pagers">Starts the pager.</param>
-/// <param name="Terminal">The terminal asked for its colour scheme.</param>
+/// <param name="Terminal">The terminal, asked for its width and colour scheme.</param>
 /// <param name="Clock">Times the wait for the terminal's answer.</param>
 /// <param name="ReadPlatform">Reads what <c>--diagnostic</c> says of the machine.</param>
 /// <param name="CurrentDirectory">Reads the working directory relative paths start from.</param>

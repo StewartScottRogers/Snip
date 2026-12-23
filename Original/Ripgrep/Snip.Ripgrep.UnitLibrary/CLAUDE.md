@@ -9,7 +9,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `RipgrepCommand`: parses, answers `--help`, `--version`, `--generate` and `--type-list`, refuses what is not ported
   (`RipgrepUnportedOptions`) and otherwise starts a `RipgrepRun`, which searches or lists files and gives the exit code.
 - `Selecting/`: which files. `HaystackWalk` visits, `EntryRules` decides, `WalkedIgnoreRules` holds the ignore rules.
-- `Searching/`: reading files (`FileSearcher`, `LineCollector`) and printing what was found (`ResultWriter`).
+- `Searching/`: reading files (`FileSearcher`), printing each line as it is found (`MatchReporter`, `FilePrinter`), what comes between and
+  after files (`ResultWriter`), and holding output back as rg does (`HeldOutputStream`, ADR-0317).
 - `Assets/`: rg 16.0.0's own texts, captured from the pinned Windows binary. U+240D stands for a carriage return.
 
 ## Rules (ADR-0176)
@@ -18,6 +19,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - An option whose part is missing is refused by name with exit 2, and `RipgrepAiHelp` says so. Never accept and ignore one.
   When its part lands, remove it from both.
 - With one thread (`-j1`, `--sort`, one file) rg words missing paths differently and separates files differently. Test both.
+- A write to standard output that fails is an `OutputGoneException`, never an `IOException`: lines are printed while the file is read.
 - Read the machine only through `RipgrepEnvironment`; tests replace it (`RipgrepFixture`).
 - Pin an expected text only after running the pinned rg.exe, with standard input redirected from nothing.
 

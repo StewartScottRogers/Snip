@@ -47,3 +47,8 @@ ran to its end and exited as if all of it had been read. Measured with the pinne
 - mlr words its message on Windows in more than one way, and `--csv` adds a line. `snip data` always gives the one above.
 - `snip disk`, `snip list`, `snip fuzzy`, `snip csv` and `snip duplicates` exit 0 on Linux and macOS where their upstreams give 141, and `snip disk -o-`
   exits 0 on Windows where gdu gives 1 (BL-558, BL-559).
+
+## Amendment, 2026-12-23: on one thread the size of the output decides (BL-481)
+
+The 1 measured for rg on one thread holds for output of more than 8 KiB, or with `--line-buffered`. Smaller output is written once, at the
+end, and rg ignores that this fails, so it exits as if all was read. `snip search` now does the same (ADR-0317).

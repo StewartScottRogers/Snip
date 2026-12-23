@@ -47,6 +47,7 @@ internal static class MillerOptionsCopy
         to.FixedWidthSpec = from.FixedWidthSpec;
         to.CommentHandling = from.CommentHandling;
         to.CommentString = from.CommentString;
+        to.FileInputEncoding = from.FileInputEncoding;
     }
 
     private static void CopyOutput(MillerWriterOptions from, MillerWriterOptions to)

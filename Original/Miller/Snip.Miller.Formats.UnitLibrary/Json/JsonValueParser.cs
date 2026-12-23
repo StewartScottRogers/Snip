@@ -34,6 +34,9 @@ internal sealed class JsonValueParser
         this.inferNumber = inferNumber ?? MillerValue.InferFromText;
     }
 
+    /// <summary>Gets the most characters a string or a number may hold.</summary>
+    public int LongestText { get; init; } = RecordTextLimit.LongestText;
+
     /// <summary>Skips spaces, tabs, carriage returns and line feeds.</summary>
     /// <returns>The next character, not consumed, or -1 at the end of the input.</returns>
     public int SkipWhitespace()
@@ -210,7 +213,7 @@ internal sealed class JsonValueParser
         {
             if (character == '\\')
             {
-                text.Append(this.ParseEscape());
+                this.Append(text, this.ParseEscape());
             }
             else if (character < 0x20)
             {
@@ -218,7 +221,7 @@ internal sealed class JsonValueParser
             }
             else
             {
-                text.Append((char)character);
+                this.Append(text, (char)character);
             }
         }
 
@@ -256,19 +259,22 @@ internal sealed class JsonValueParser
 
     private static string ReplaceLoneSurrogates(StringBuilder text)
     {
-        for (int index = 0; index < text.Length; index++)
+        // A builder finds each character by walking its blocks, which takes too long in a long text.
+        char[] characters = new char[text.Length];
+        text.CopyTo(0, characters, text.Length);
+        for (int index = 0; index < characters.Length; index++)
         {
-            if (char.IsHighSurrogate(text[index]) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]))
+            if (char.IsHighSurrogate(characters[index]) && index + 1 < characters.Length && char.IsLowSurrogate(characters[index + 1]))
             {
                 index++;
             }
-            else if (char.IsSurrogate(text[index]))
+            else if (char.IsSurrogate(characters[index]))
             {
-                text[index] = '\uFFFD';
+                characters[index] = '\uFFFD';
             }
         }
 
-        return text.ToString();
+        return new string(characters);
     }
 
     private MillerValue ParseLiteral(int first)
@@ -342,7 +348,7 @@ internal sealed class JsonValueParser
             return false;
         }
 
-        text.Append((char)this.input.Read());
+        this.Append(text, (char)this.input.Read());
         return true;
     }
 
@@ -364,7 +370,9 @@ internal sealed class JsonValueParser
     {
         while (IsDigit(this.input.Peek()))
         {
-            text.Append((char)this.input.Read());
+            this.Append(text, (char)this.input.Read());
         }
     }
+
+    private void Append(StringBuilder text, char character) => RecordTextLimit.CheckRoom(text, 1, this.LongestText).Append(character);
 }

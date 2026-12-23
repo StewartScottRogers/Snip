@@ -8,6 +8,19 @@ internal interface IBatTerminal
     /// <summary>Gets a value indicating whether standard input, output or error is a terminal. With none of them bat does not ask.</summary>
     bool HasStandardStream { get; }
 
+    /// <summary>Gets the width in columns of the terminal standard output writes to, or <see langword="null"/> when it does not tell. Asked only when it is one.</summary>
+    int? OutputWidth { get; }
+
+    /// <summary>Whether a reader is the process's own standard input and that is a terminal.</summary>
+    /// <param name="input">The reader.</param>
+    /// <returns><see langword="true"/> when it is.</returns>
+    bool IsInput(TextReader input);
+
+    /// <summary>Makes the console act on escape sequences where it does not already, for each writer that is the process's own.</summary>
+    /// <param name="output">What the command writes to.</param>
+    /// <param name="error">What the command writes errors to.</param>
+    void EnableEscapes(TextWriter output, TextWriter error);
+
     /// <summary>Opens the terminal.</summary>
     /// <returns>The device.</returns>
     /// <exception cref="IOException">There is no terminal.</exception>

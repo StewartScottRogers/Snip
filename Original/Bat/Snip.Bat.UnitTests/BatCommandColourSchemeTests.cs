@@ -32,11 +32,13 @@ public sealed class BatCommandColourSchemeTests
     [DataRow("--decorations=always --list-themes", true, true)]
     [DataRow("--decorations=always --list-themes", false, false)]
     [DataRow("--theme=auto:always --list-themes", false, false)]
-    [DataRow("--theme=auto:always a.txt", true, false)]
-    [DataRow("--theme=auto:always --help --paging=never", true, false)]
+    [DataRow("--theme=auto:always a.txt", true, true)]
+    [DataRow("--theme=auto:always --help --paging=never", true, true)]
     [DataRow("--theme=auto:always --help --paging=never --color=always", false, true)]
     [DataRow("--theme=light -f a.txt", true, false)]
     [DataRow("-f a.txt", true, true)]
+    [DataRow("a.txt", true, true)]
+    [DataRow("a.txt", false, false)]
     public void Run_AsksOnlyWhenTheThemeShows(string arguments, bool outputIsTerminal, bool asks)
     {
         FakeBatTerminal terminal = new(Light);
@@ -55,7 +57,7 @@ public sealed class BatCommandColourSchemeTests
         BatTestSystem system = System(new FakeBatTerminal(Light), outputIsTerminal: true);
         system.Variables["COLORTERM"] = "truecolor";
 
-        BatRunResult result = system.Run("-f", "--style=plain", option, "a.txt");
+        BatRunResult result = system.Run("-f", "-P", "--style=plain", option, "a.txt");
 
         Assert.AreEqual(new BatRunResult(0, $"\u001b[38;2;{colour}ma\u001b[0m\n\u001b[38;2;{colour}mb\u001b[0m\n", string.Empty), result);
     }

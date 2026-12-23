@@ -1,4 +1,5 @@
 using Snip.Ripgrep.Matcher;
+using Snip.Ripgrep.Printer.Standard;
 using Snip.Ripgrep.Searcher.Preprocessing;
 using Snip.Ripgrep.Searcher.Search;
 using Snip.Ripgrep.Selecting;
@@ -18,23 +19,21 @@ internal sealed class FileSearcher(
 {
     private readonly Lock opening = new();
 
-    /// <summary>Searches a file. When it cannot be read to its end the reason is reported and what was found before is returned.</summary>
+    /// <summary>Searches a file and prints its lines as they are found. When it cannot be read to its end the reason is reported, and what was printed before stays.</summary>
     /// <param name="haystack">The file.</param>
+    /// <param name="file">Prints and counts the file's lines.</param>
     /// <param name="isComplete">Whether it was read as far as the search needed.</param>
-    public SearchedFile Search(Haystack haystack, out bool isComplete)
+    /// <exception cref="OutputGoneException">Standard output cannot be written to.</exception>
+    public SearchedFile Search(Haystack haystack, FilePrinter file, out bool isComplete)
     {
         long started = environment.Clock.GetTimestamp();
         BinaryDetection detection = inputs.DetectionFor(haystack);
-        LineCollector collector = new(matcher, output, inputs.Replacement, inputs.InvertsMatch, detection);
+        MatchReporter reporter = new(matcher, output, file, inputs.Replacement, inputs.InvertsMatch, detection);
         long searched = 0;
         isComplete = false;
         try
         {
-            using Stream stream = Open(haystack);
-            bool isMapped = inputs.UsesMemoryMap && stream is FileStream file && !inputs.StartsWithByteOrderMark(file);
-            collector.LooksInReportedLines = (isMapped || matcher.SearchesAcrossLines) && detection != BinaryDetection.None;
-            searched = Collect(stream, inputs.Searcher with { BinaryDetection = detection, DetectBinaryInFirstBufferOnly = isMapped }, collector);
-            (stream as ChildProcessInput)?.Finish();
+            searched = SearchStream(haystack, file, detection, reporter);
             isComplete = true;
         }
         catch (Exception failure) when (failure is ChildProcessFailedException or PatternTimeoutException or WholeTextTooLargeException)
@@ -46,31 +45,46 @@ internal sealed class FileSearcher(
             messages.ReportError($"{haystack.Path}: {FileSystemErrorText.Describe(failure, environment.IsWindows)}");
         }
 
-        return new SearchedFile(haystack.Path, collector.Lines, collector.UnprintedMatch, collector.Binary, searched, environment.Clock.GetElapsedTime(started));
+        FileSearchTotals totals = new(haystack.Path, file.MatchedLines, file.Matches, searched, environment.Clock.GetElapsedTime(started));
+        return new SearchedFile(totals, reporter.Binary);
     }
 
-    private long Collect(Stream stream, SearcherOptions options, LineCollector collector)
+    private long SearchStream(Haystack haystack, FilePrinter file, BinaryDetection detection, MatchReporter reporter)
     {
-        CountingStream counted = new(stream);
+        using Stream stream = Open(haystack);
+        bool isMapped = IsMappedByRipgrep(stream);
+        reporter.LooksInReportedLines = (isMapped || matcher.SearchesAcrossLines) && detection != BinaryDetection.None;
+        CountingStream counted = new(stream, haystack.IsStandardInput ? file.SendBeforeWaiting : null);
+        long searched = Report(counted, inputs.Searcher with { BinaryDetection = detection, DetectBinaryInFirstBufferOnly = isMapped }, reporter);
+        (stream as ChildProcessInput)?.Finish();
+        return searched;
+    }
+
+    // rg maps a file only when it needs no decoding.
+    private bool IsMappedByRipgrep(Stream stream) =>
+        inputs.UsesMemoryMap && stream is FileStream opened && !inputs.StartsWithByteOrderMark(opened);
+
+    private long Report(CountingStream counted, SearcherOptions options, MatchReporter reporter)
+    {
         foreach (SearchEvent found in new LineSearcher(matcher, options).Search(counted))
         {
-            if (!collector.Accept(found))
+            if (!reporter.Accept(found))
             {
                 break;
             }
         }
 
-        return CountSearched(counted, options, collector);
+        return CountSearched(counted, options, reporter);
     }
 
-    private static long CountSearched(CountingStream counted, SearcherOptions options, LineCollector collector)
+    private static long CountSearched(CountingStream counted, SearcherOptions options, MatchReporter reporter)
     {
         bool readEverything = counted.ReachedEnd || counted.BytesRead >= options.MaxBytes;
-        long reached = readEverything ? counted.BytesRead - MarkLength(counted, options) : collector.LastLineEnd;
+        long reached = readEverything ? counted.BytesRead - MarkLength(counted, options) : reporter.LastLineEnd;
 
         // Reading on past a NUL byte, ripgrep counts all it read unless the file is mapped.
-        bool countsPastBinary = !collector.LooksInReportedLines && options.BinaryDetection == BinaryDetection.Convert;
-        return collector.Binary is BinaryFinding binary && !countsPastBinary ? Math.Min(reached, binary.Offset) : reached;
+        bool countsPastBinary = !reporter.LooksInReportedLines && options.BinaryDetection == BinaryDetection.Convert;
+        return reporter.Binary is BinaryFinding binary && !countsPastBinary ? Math.Min(reached, binary.Offset) : reached;
     }
 
     // The searcher drops a UTF-8 byte-order mark before it counts, unless -E none keeps it.

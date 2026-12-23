@@ -40,14 +40,19 @@ internal sealed class StyledText
         {
             string grapheme = elements.GetTextElement();
             Rune first = grapheme.EnumerateRunes().First();
-            if (TakesColumns(first))
+            int columns = ColumnsOf(first);
+            if (columns > 0)
             {
-                Append(new ScreenCell(grapheme, TerminalCellWidth.Of(first), style));
+                Append(new ScreenCell(grapheme, columns, style));
             }
         }
 
         return this;
     }
+
+    /// <summary>The columns <see cref="Append(string, CellStyle)"/> gives a grapheme: 0 for one it leaves out.</summary>
+    /// <param name="first">The grapheme's first character.</param>
+    public static int ColumnsOf(Rune first) => WithoutColumns.Contains(Rune.GetUnicodeCategory(first)) ? 0 : TerminalCellWidth.Of(first);
 
     /// <summary>Adds one cell.</summary>
     /// <param name="cell">The cell.</param>
@@ -121,7 +126,6 @@ internal sealed class StyledText
         return lines;
     }
 
-    private static bool TakesColumns(Rune first) => !WithoutColumns.Contains(Rune.GetUnicodeCategory(first));
 
     // The breaks of Unicode's line breaking (UAX #14) that a path or a sentence has.
     private bool BreaksAfter(int index) =>

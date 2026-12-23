@@ -1,0 +1,88 @@
+using Snip.Gdu.Analysis;
+using Snip.Gdu.Scanner;
+using Snip.Gdu.Tui.Actions.Marking;
+using Snip.Gdu.Tui.Screen;
+using Snip.Gdu.Tui.Widgets;
+
+namespace Snip.Gdu.Tui.Listing;
+
+/// <summary>The column and the colours of marked rows, as gdu 6.0.0 drew them in a pseudo-terminal.</summary>
+[TestClass]
+public sealed class ListingRowFormatterTests
+{
+    private static readonly CellStyle Marked = new(TerminalColour.Palette(15), TerminalColour.Palette(12));
+
+    private readonly DirectoryBrowser browser = new(new DiskItemOrder('/'), new ListingColumns(false, false, ShowItemCount: true, ShowModificationTime: true));
+
+    [TestMethod]
+    public void Format_SomethingMarked_PutsAColumnBeforeEveryName()
+    {
+        browser.Show(FixtureTree.Scan("/work/t"));
+        string before = TextOf(Format(0));
+
+        browser.ToggleMark(browser.SelectedItem!);
+
+        Assert.AreEqual("   68.4 KiB █████████▏▏     1 2026-05-05 10:20:30 big.bin", before);
+        Assert.AreEqual("   68.4 KiB █████████▏▏     1 2026-05-05 10:20:30 ✓ big.bin", TextOf(Format(0)));
+        Assert.AreEqual("    5.9 KiB ▋         ▏     3 2026-05-05 10:20:30   /a", TextOf(Format(1)));
+    }
+
+    [TestMethod]
+    public void Format_ParentRowWhileSomethingIsMarked_IsAlignedWithTheNames()
+    {
+        browser.Show(FixtureTree.Scan("/work/t"));
+        browser.Move(Input.Movement.Down);
+        browser.OpenSelected();
+        browser.Move(Input.Movement.Down);
+
+        browser.ToggleMark(browser.SelectedItem!);
+
+        Assert.AreEqual(TextOf(Format(1)).IndexOf("/b", StringComparison.Ordinal), TextOf(Format(0)).IndexOf("/..", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Format_MarkedRow_IsWhiteOnBlueAndBoldAfterTheFlag(bool useColours)
+    {
+        browser.Show(FixtureTree.Scan("/work/t"));
+        browser.Move(Input.Movement.Down);
+        browser.ToggleMark(browser.SelectedItem!);
+
+        CellStyle[] styles = [.. Format(1, useColours).Cells.Select(cell => cell.Style)];
+
+        Assert.AreEqual(Marked, styles[0]);
+        Assert.IsTrue(styles[1..].All(style => style == Marked with { IsBold = true }));
+    }
+
+    [TestMethod]
+    public void Format_MarkedLinkWithItsTarget_HasNoColourOfItsOwn()
+    {
+        browser.Show(FixtureTree.Scan("/work/t"));
+        browser.MarkedItems.Add(browser.Rows[2].Item!);
+
+        StyledText row = Format(2, useColours: true, showSymlinkTarget: true);
+
+        Assert.EndsWith("✓ link -> a/one.txt", TextOf(row));
+        Assert.IsTrue(row.Cells.Skip(1).All(cell => cell.Style == Marked with { IsBold = true }));
+    }
+
+    [TestMethod]
+    public void Format_MarkedAndIgnored_IsDrawnAsIgnoredWithTheMark()
+    {
+        browser.Show(FixtureTree.Scan("/work/t"));
+        browser.ToggleIgnored();
+        browser.Move(Input.Movement.First);
+        browser.ToggleMark(browser.SelectedItem!);
+
+        StyledText row = Format(0);
+
+        Assert.EndsWith("✓ big.bin", TextOf(row));
+        Assert.IsTrue(row.Cells.All(cell => cell.Style.Foreground == TerminalColour.Palette(11) && cell.Style.Background == default));
+    }
+
+    private StyledText Format(int row, bool useColours = true, bool showSymlinkTarget = false) =>
+        new ListingRowFormatter(new GduTuiOptions { ShowSymlinkTarget = showSymlinkTarget }, new TuiTheme(useColours)).Format(browser.Rows[row], browser);
+
+    private static string TextOf(StyledText text) => string.Concat(text.Cells.Select(cell => cell.Text));
+}

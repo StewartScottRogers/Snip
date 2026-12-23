@@ -38,7 +38,7 @@ public sealed class MillerDiskFilesTests
     {
         string path = this.Write("in.csv", "\uFEFFa,b\n");
 
-        using TextReader reader = new MillerDiskFiles(true).OpenInput(path);
+        using StreamReader reader = new(new MillerDiskFiles(true).OpenInput(path), new System.Text.UTF8Encoding(false), detectEncodingFromByteOrderMarks: false);
 
         Assert.AreEqual("\uFEFFa,b\n", reader.ReadToEnd());
     }
@@ -127,7 +127,7 @@ public sealed class MillerDiskFilesTests
         MillerDiskFiles files = new(true);
 
         using TextWriter writer = files.Open(path, append: false);
-        using TextReader reader = files.OpenInput(path);
+        using StreamReader reader = new(files.OpenInput(path));
         using TextWriter second = files.Open(path, append: true);
 
         Assert.AreEqual(string.Empty, reader.ReadToEnd());

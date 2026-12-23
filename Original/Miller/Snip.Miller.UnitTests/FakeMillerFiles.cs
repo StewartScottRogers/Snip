@@ -1,3 +1,4 @@
+using System.Text;
 using Snip.Miller.Dsl.Functions;
 using Snip.Miller.Options;
 
@@ -11,6 +12,12 @@ internal sealed class FakeMillerFiles : IMillerFiles
 {
     public Dictionary<string, string> Files { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets inputs that are no text, or that a test watches while they are read.</summary>
+    public Dictionary<string, Stream> InputStreams { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets the paths opened as inputs, in order, found or not.</summary>
+    public List<string> OpenedInputs { get; } = [];
+
     /// <summary>Gets the folders made, in order.</summary>
     public List<string> Directories { get; } = [];
 
@@ -19,8 +26,12 @@ internal sealed class FakeMillerFiles : IMillerFiles
     public MillerFileRead ReadText(string path) =>
         this.Files.TryGetValue(path, out string? text) ? MillerFileRead.Success(text) : MillerFileRead.Failure($"open {path}: The system cannot find the file specified.");
 
-    public TextReader OpenInput(string path) =>
-        this.Files.TryGetValue(path, out string? text) ? new StringReader(text) : throw new IOException($"open {path}: The system cannot find the file specified.");
+    public Stream OpenInput(string path)
+    {
+        this.OpenedInputs.Add(path);
+        return this.InputStreams.GetValueOrDefault(path)
+            ?? (this.Files.TryGetValue(path, out string? text) ? new MemoryStream(Encoding.UTF8.GetBytes(text)) : throw new IOException($"open {path}: The system cannot find the file specified."));
+    }
 
     public IReadOnlyList<string> ReadPrograms(string path) =>
         this.Programs.TryGetValue(path, out IReadOnlyList<string>? programs)

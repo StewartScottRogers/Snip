@@ -18,7 +18,7 @@ internal static class PathText
         // A file without a match prints exactly that in this mode.
         using MemoryStream line = new();
         StandardPrinterOptions pathOnly = printer with { Mode = OutputMode.FilesWithoutMatch };
-        new StandardPrinter(line, pathOnly, TimeProvider.System).Print(new FileSearchResult(path, [], 0, TimeSpan.Zero));
+        new StandardPrinter(line, pathOnly, TimeProvider.System).EndFile(new FileSearchTotals(path, 0, 0, 0, TimeSpan.Zero));
         return line.ToArray();
     }
 }

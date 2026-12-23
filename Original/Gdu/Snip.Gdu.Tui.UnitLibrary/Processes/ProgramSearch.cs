@@ -1,8 +1,8 @@
 namespace Snip.Gdu.Tui.Processes;
 
 /// <summary>
-/// Finds programs as Go's <c>os/exec</c> does: a name in the directories of <c>PATH</c> only, never in the current one,
-/// and on Windows with each extension of <c>PATHEXT</c>.
+/// Finds programs as Go's <c>os/exec</c> does: a name in the absolute directories of <c>PATH</c> only, never in or below the current
+/// one, and on Windows with each extension of <c>PATHEXT</c>.
 /// </summary>
 /// <param name="isWindows">Whether to follow Windows.</param>
 /// <param name="readVariable">Reads an environment variable.</param>
@@ -31,8 +31,7 @@ internal sealed class ProgramSearch(bool isWindows, Func<string, string?> readVa
 
     private bool IsPath(string program) => program.Contains('/') || (isWindows && program.AsSpan().ContainsAny('\\', ':'));
 
-    private bool IsAbsolute(string directory) =>
-        isWindows ? directory.AsSpan().ContainsAny('\\', ':') : directory.StartsWith('/');
+    private bool IsAbsolute(string directory) => AbsolutePath.Is(directory, isWindows);
 
     private string Join(string directory, string name) =>
         directory.TrimEnd('/', isWindows ? '\\' : '/') + (isWindows ? '\\' : '/') + name;

@@ -17,6 +17,7 @@ namespace Snip.Bat;
 internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
 {
     private readonly BatThemeChoice themes = new(system, invocation);
+    private readonly TerminalState terminal = TerminalState.Of(system, invocation);
 
     /// <summary>Runs bat.</summary>
     /// <param name="options">The parsed options.</param>
@@ -34,6 +35,7 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
 
     private int ReportFailure(Func<int> run)
     {
+        system.Terminal.EnableEscapes(invocation.Output, invocation.Error);
         try
         {
             return run();
@@ -69,14 +71,14 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
 
     private int PrintHelp(BatOptions options)
     {
-        new BatHelp(system, invocation, themes).Print(options);
+        new BatHelp(system, invocation, terminal, themes).Print(options);
         return 0;
     }
 
     private int RunInputs(BatOptions options)
     {
         IReadOnlyList<BatInput> inputs = BatInput.FromOptions(options);
-        BatSettings settings = BatSettings.Resolve(options, system, themes, invocation.Error);
+        BatSettings settings = BatSettings.Resolve(options, system, terminal, themes, invocation.Error);
         if (options.ListLanguages)
         {
             return PrintInputs([BatInput.FromText(ListLanguages(settings))], settings with { Components = StyleComponent.None }, options.SetTerminalTitle);

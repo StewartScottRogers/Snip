@@ -27,6 +27,12 @@ internal sealed class FakeDeletionFiles : IDeletionFiles
     /// <summary>Why files cannot be looked at, by path.</summary>
     public Dictionary<string, string> LookFailures { get; } = [];
 
+    /// <summary>Run with the path before each entry is deleted.</summary>
+    public Action<string>? BeforeChange { get; set; }
+
+    /// <summary>Run after each entry is deleted.</summary>
+    public Action? AfterChange { get; set; }
+
     /// <summary>The changes made, in order.</summary>
     public List<string> Changes { get; } = [];
 
@@ -65,8 +71,10 @@ internal sealed class FakeDeletionFiles : IDeletionFiles
                 return "directory not empty";
             }
 
+            BeforeChange?.Invoke(path);
             Entries.Remove(path);
             Changes.Add("delete " + path);
+            AfterChange?.Invoke();
             return null;
         }
     }

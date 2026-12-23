@@ -1,6 +1,6 @@
 namespace Snip.Gdu.Tui.Actions.Deletion;
 
-/// <summary>What a deletion key does with the selected item.</summary>
+/// <summary>What a deletion key does with an item.</summary>
 internal enum DeletionMode
 {
     /// <summary>Deletes it, a directory with everything in it.</summary>

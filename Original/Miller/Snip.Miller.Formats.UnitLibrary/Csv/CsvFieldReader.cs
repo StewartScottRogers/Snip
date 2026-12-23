@@ -41,15 +41,19 @@ internal sealed class CsvFieldReader
         this.trimLeadingSpace = options.TrimLeadingSpace;
     }
 
-    /// <summary>Reads the next line with its line feed, if it has one; a carriage return before the line feed, or at the very end, is dropped, and a byte order mark at the start of the input is removed.</summary>
+    /// <summary>Gets the most characters a line or a field may hold.</summary>
+    public int LongestText { get; init; } = RecordTextLimit.LongestText;
+
+    /// <summary>Reads the next line with its line feed, if it has one; a carriage return before the line feed, or at the very end, is dropped, and a byte order mark at the start of the input is removed. An input that fails as it is read, as damaged compressed data does, ends there.</summary>
     /// <returns>The line, or <see langword="null"/> at the end of the input.</returns>
+    /// <exception cref="MillerFormatException">The line is too long.</exception>
     public string? ReadLine()
     {
         StringBuilder text = this.lineText.Clear();
         int next;
-        while ((next = this.input.Read()) != -1)
+        while ((next = this.ReadCharacter()) != -1)
         {
-            text.Append((char)next);
+            RecordTextLimit.CheckRoom(text, 1, this.LongestText).Append((char)next);
             if (next == '\n')
             {
                 break;
@@ -81,6 +85,19 @@ internal sealed class CsvFieldReader
         this.positionLine = this.lineNumber;
         string? error = this.ParseFields();
         return error is not null && this.fields.Count == 0 ? throw new MillerFormatException("mlr: " + error) : this.fields;
+    }
+
+    /// <summary>Reads a character, or gives -1 at the end. mlr writes records without end after an input that failed; snip ends (KnownDifferences.txt).</summary>
+    private int ReadCharacter()
+    {
+        try
+        {
+            return this.input.Read();
+        }
+        catch (IOException)
+        {
+            return -1;
+        }
     }
 
     private static void DropCarriageReturn(StringBuilder text)
@@ -221,7 +238,7 @@ internal sealed class CsvFieldReader
         error = null;
         if (this.at < this.current.Length)
         {
-            this.value.Append(this.current, this.at, this.current.Length - this.at);
+            RecordTextLimit.CheckRoom(this.value, this.current.Length - this.at, this.LongestText).Append(this.current, this.at, this.current.Length - this.at);
             this.column += this.ByteCount(this.at, this.current.Length);
             this.current = this.ReadLine() ?? string.Empty;
             this.at = 0;

@@ -158,4 +158,50 @@ public sealed class DirectoryBrowserTests
         Assert.IsEmpty(browser.MarkedItems);
         Assert.IsNull(browser.SelectedItem);
     }
+
+    [TestMethod]
+    public void Filter_KeepsBarsPartsOfAllItems_AndIgnoredRowsByIndex()
+    {
+        browser.Show(FixtureTree.Scan("/work/t"));
+        browser.ToggleIgnored();
+
+        browser.Filter(ListingFilterKind.Name, "a");
+
+        Assert.AreEqual("a", browser.Rows.Single().Item!.Name);
+        Assert.IsTrue(browser.Rows[0].IsIgnored);
+        Assert.AreEqual(0, browser.Totals.DiskUsage);
+        Assert.AreEqual((6009L, 6521L), browser.BarMaxima);
+    }
+
+    [TestMethod]
+    public void Filter_ListsFromTheFirstRowOfThoseShown_WithNothingMarked()
+    {
+        browser.Show(FixtureTree.Scan("/work/t"));
+        browser.Move(Movement.Last);
+        browser.MarkedItems.Add(browser.SelectedItem!);
+
+        browser.Filter(ListingFilterKind.Name, "i");
+        string? selected = browser.SelectedItem?.Name;
+        browser.MarkedItems.Add(browser.SelectedItem!);
+        browser.CloseFilter(ListingFilterKind.Name);
+
+        Assert.AreEqual("big.bin", selected);
+        Assert.IsEmpty(browser.MarkedItems);
+        Assert.HasCount(4, browser.Rows);
+    }
+
+    [TestMethod]
+    [DataRow("Name")]
+    [DataRow("Type")]
+    public void OpenFilter_UnmarksButKeepsTheSelectedRow(string kind)
+    {
+        browser.Show(FixtureTree.Scan("/work/t"));
+        browser.Move(Movement.Last);
+        browser.MarkedItems.Add(browser.SelectedItem!);
+
+        browser.OpenFilter(Enum.Parse<ListingFilterKind>(kind));
+
+        Assert.IsEmpty(browser.MarkedItems);
+        Assert.AreEqual(3, browser.SelectedRow);
+    }
 }

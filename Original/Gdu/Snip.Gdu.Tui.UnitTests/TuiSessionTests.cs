@@ -400,6 +400,18 @@ public sealed class TuiSessionTests
     }
 
     [TestMethod]
+    public void ShowError_WhileAnotherIsShown_TakesItsPlace()
+    {
+        SessionDriver driver = SessionDriver.Showing(null, "/work/t");
+        driver.Session.ShowError("It broke");
+
+        driver.Session.ShowError("It broke again");
+
+        Assert.Contains("It broke again", driver.All());
+        Assert.DoesNotContain("It broke", driver.Press(KeyKind.Enter).All());
+    }
+
+    [TestMethod]
     public void ShowError_KeysItHasNoUseFor_ActOnTheListing()
     {
         SessionDriver driver = SessionDriver.Showing(Defaults, "/work/t");

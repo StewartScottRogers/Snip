@@ -11,7 +11,7 @@ internal sealed class StandardInput(TextReader reader)
 
     /// <summary>Opens its bytes.</summary>
     public Stream Open() =>
-        reader is StreamReader { BaseStream: Stream bytes } ? bytes : new MemoryStream(Encoding.UTF8.GetBytes(reader.ReadToEnd()));
+        reader is StreamReader { BaseStream: Stream bytes } ? bytes : new Utf8ReaderStream(reader);
 
     /// <summary>Reads all of it as UTF-8, and marks it as consumed.</summary>
     public string ReadText()

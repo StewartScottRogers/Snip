@@ -27,6 +27,10 @@ Found in BL-536. For `Can't delete big.bin: open C:\Users\Stewart Rogers\...: Th
 
 ## Notes
 
+- BL-533: the path line of the listing wraps this way too. In 80 columns, for a path ending `snip-gdu-screens-otyqezwo.` and three more
+  letters or digits, then `\tree\t`, gdu's line ended after `otyqezwo.` and snip's after `screens-`. `GduScreens` (Conformance/Gdu) passes over this
+  difference by `ColumnsAfterPathCutOff`: remove that and the line in KnownDifferences.txt with this task.
+
 ## Log
 
 - 2026-12-22: Created.

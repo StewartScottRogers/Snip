@@ -114,6 +114,35 @@ public sealed class SystemScanFileSystemTests
     }
 
     [TestMethod]
+    [DataRow(" ")]
+    [DataRow("   ")]
+    public void GetFullPath_OnlySpacesAsOnWindows_IsRefusedInTheSystemsWords(string path)
+    {
+        AbsolutePathException failure = Assert.ThrowsExactly<AbsolutePathException>(() => new SystemScanFileSystem(windows: true).GetFullPath(path));
+
+        Assert.AreEqual("The filename, directory name, or volume label syntax is incorrect.", failure.Message);
+    }
+
+    [TestMethod]
+    [DataRow(true, "invalid argument")]
+    [DataRow(false, "stat a\0b: invalid argument")]
+    public void GetFullPath_NulCharacter_IsRefusedInGosWords(bool windows, string expected)
+    {
+        AbsolutePathException failure = Assert.ThrowsExactly<AbsolutePathException>(() => new SystemScanFileSystem(windows).GetFullPath("a\0b"));
+
+        Assert.AreEqual(expected, failure.Message);
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void GetFullPath_OnlySpacesOffWindows_IsANameInTheWorkingDirectory()
+    {
+        SystemScanFileSystem disk = new();
+
+        Assert.AreEqual(disk.GetFullPath(string.Empty) + "/ ", disk.GetFullPath(" "));
+    }
+
+    [TestMethod]
     public void GetMountPoints_ThisMachine_ListsAtLeastOneAbsolutePath()
     {
         IReadOnlyList<string> mounts = new SystemScanFileSystem().GetMountPoints();

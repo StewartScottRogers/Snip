@@ -84,10 +84,18 @@ internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invoca
             input,
             environment,
             messages);
-        ResultWriter writer = new(new BufferedStream(Utf8TextStream.For(invocation.Output)), output, walk.IsSerial, environment.Clock);
+        ResultWriter writer = new(new HeldOutputStream(Utf8TextStream.For(invocation.Output), BufferMode(walk.IsSerial)), output, walk.IsSerial, environment.Clock);
         try
         {
-            VisitFiles(walk, rules, haystack => isReaderGone ? haystack.IsExplicit : SearchFile(haystack, searcher, writer, walk.IsSerial, output.StopsAtFirstFile));
+            VisitFiles(walk, rules, haystack =>
+            {
+                if (walk.IsSerial)
+                {
+                    return SearchFileAsPrinted(haystack, searcher, writer, output.StopsAtFirstFile);
+                }
+
+                return isReaderGone ? haystack.IsExplicit : SearchFile(haystack, searcher, writer, output.StopsAtFirstFile);
+            });
             if (walk.Paths.IsImplicit && foundFiles == 0)
             {
                 messages.ReportError(NothingSearched);
@@ -95,34 +103,57 @@ internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invoca
 
             writer.Finish();
         }
-        catch (IOException)
+        catch (OutputGoneException)
         {
             // Standard output is a pipe whose reader has seen enough, as head has. ripgrep ends quietly too.
         }
     }
 
-    /// <summary>Searches one file and prints what was found.</summary>
+    /// <summary>When output is written. On several threads each file is written whole, whatever <c>--line-buffered</c> says.</summary>
+    private RipgrepBufferMode BufferMode(bool isSerial)
+    {
+        if (!isSerial)
+        {
+            return RipgrepBufferMode.Block;
+        }
+
+        return settings.BufferMode == RipgrepBufferMode.Auto && environment.OutputIsTerminal(invocation) ? RipgrepBufferMode.Line : settings.BufferMode;
+    }
+
+    /// <summary>Searches one of several files at once, and prints what was found.</summary>
     /// <returns>Whether the walk goes on.</returns>
     /// <remarks>
-    /// When the reader of the output has gone, rg on one thread stops there, without counting the file. On several threads it has
-    /// counted the file by then, and the other paths of the command line are still looked at, so a missing one is reported.
+    /// When the reader of the output has gone, rg has counted the file by then, and the other paths of the command line are still looked at, so a missing one is reported.
     /// </remarks>
-    private bool SearchFile(Haystack haystack, FileSearcher searcher, ResultWriter writer, bool isSerial, bool stopsAtFirstFile)
+    private bool SearchFile(Haystack haystack, FileSearcher searcher, ResultWriter writer, bool stopsAtFirstFile)
     {
-        SearchedFile file = searcher.Search(haystack, out bool isComplete);
+        using FilePrinter printer = writer.Open(haystack.Path);
+        SearchedFile file = searcher.Search(haystack, printer, out bool isComplete);
         bool counts = writer.CountsAsMatch(file, isComplete);
-        CountMatch(counts && !isSerial);
+        CountMatch(counts);
         try
         {
-            writer.Write(file, isComplete);
+            writer.Write(printer, file, isComplete);
         }
-        catch (IOException) when (!isSerial)
+        catch (OutputGoneException)
         {
             isReaderGone = true;
             return haystack.IsExplicit;
         }
 
-        CountMatch(counts && isSerial);
+        return !(counts && stopsAtFirstFile);
+    }
+
+    /// <summary>Searches one file on the only thread, printing what it finds as it goes.</summary>
+    /// <returns>Whether the walk goes on.</returns>
+    /// <exception cref="OutputGoneException">The reader of the output has gone, which on one thread ends the run.</exception>
+    private bool SearchFileAsPrinted(Haystack haystack, FileSearcher searcher, ResultWriter writer, bool stopsAtFirstFile)
+    {
+        using FilePrinter printer = writer.Open(haystack.Path);
+        SearchedFile file = searcher.Search(haystack, printer, out bool isComplete);
+        bool counts = writer.CountsAsMatch(file, isComplete);
+        writer.Write(printer, file, isComplete);
+        CountMatch(counts);
         return !(counts && stopsAtFirstFile);
     }
 

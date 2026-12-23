@@ -5,8 +5,9 @@ using Snip.Gdu.Tui.Screen;
 namespace Snip.Gdu.Tui.Widgets;
 
 /// <summary>
-/// A line of text being typed, as tview's <c>InputField</c>: the arrows, Home, End, Backspace, Delete, and Ctrl+A, E, D,
-/// H, K, U and W edit it. Enter, Escape and Tab are left to the page it is on. Selecting and undoing are not supported.
+/// A line of text being typed, as tview's <c>InputField</c>: the arrows, Home, End, Page Up, Page Down, Backspace, Delete, and
+/// Ctrl+A, E, D, H, K, U and W edit it; the down arrow does nothing.
+/// Enter, Escape and Tab are left to the page it is on. Selecting and undoing are not supported.
 /// </summary>
 /// <param name="text">The text at the start, with the cursor after it.</param>
 internal sealed class TextField(string text)
@@ -15,7 +16,12 @@ internal sealed class TextField(string text)
     private const string JoinsLetters = ".'’‘:·";
     private const string JoinsDigits = ".'’‘,;";
 
+    private static readonly KeyKind[] KeysToStart = [KeyKind.Home, KeyKind.LineStart, KeyKind.Up, KeyKind.PageUp];
+    private static readonly KeyKind[] KeysToEnd = [KeyKind.End, KeyKind.LineEnd, KeyKind.PageDown];
+
     private int cursor = text.Length;
+    private int firstColumn;
+    private int drawnWidth;
 
     /// <summary>Gets the text.</summary>
     public string Text { get; private set; } = text;
@@ -24,6 +30,47 @@ internal sealed class TextField(string text)
     /// <param name="key">The key.</param>
     /// <returns>Whether it is one of the field's keys.</returns>
     public bool Press(KeyPress key)
+    {
+        bool isTaken = Edit(key);
+        if (isTaken && drawnWidth > 0)
+        {
+            ScrollToCursor();
+        }
+
+        return isTaken;
+    }
+
+    /// <summary>Draws the field: as much of the text as fits, with the cursor in it.</summary>
+    /// <param name="screen">The frame.</param>
+    /// <param name="row">Its row.</param>
+    /// <param name="column">Its first column.</param>
+    /// <param name="width">Its width in columns; nothing is drawn in none.</param>
+    /// <param name="style">How it is drawn.</param>
+    /// <param name="hasFocus">Whether keys go to it, which shows the cursor.</param>
+    public void Draw(ScreenBuffer screen, int row, int column, int width, CellStyle style, bool hasFocus)
+    {
+        if (width <= 0)
+        {
+            return;
+        }
+
+        bool isFirst = drawnWidth == 0;
+        drawnWidth = width;
+        if (isFirst)
+        {
+            ScrollToCursor();
+        }
+
+        screen.Fill(new ScreenArea(row, column, 1, width), ScreenCell.Space(style));
+        screen.Put(row, column, From(new StyledText().Append(Text, style), firstColumn), width);
+        int cursorColumn = CursorColumn() - firstColumn;
+        if (hasFocus && cursorColumn >= 0 && cursorColumn < width)
+        {
+            screen.Cursor = (row, column + cursorColumn);
+        }
+    }
+
+    private bool Edit(KeyPress key)
     {
         switch (key.Kind)
         {
@@ -50,29 +97,12 @@ internal sealed class TextField(string text)
         }
     }
 
-    /// <summary>Draws the field: as much of the text as fits, with the cursor in it.</summary>
-    /// <param name="screen">The frame.</param>
-    /// <param name="row">Its row.</param>
-    /// <param name="column">Its first column.</param>
-    /// <param name="width">Its width in columns; nothing is drawn in none.</param>
-    /// <param name="style">How it is drawn.</param>
-    /// <param name="hasFocus">Whether keys go to it, which shows the cursor.</param>
-    public void Draw(ScreenBuffer screen, int row, int column, int width, CellStyle style, bool hasFocus)
-    {
-        if (width <= 0)
-        {
-            return;
-        }
+    private int CursorColumn() => WidthOf(Text[..cursor]);
 
-        int cursorColumn = new StyledText().Append(Text[..cursor], style).Width;
-        int firstColumn = Math.Max(0, cursorColumn - width + 1);
-        screen.Fill(new ScreenArea(row, column, 1, width), ScreenCell.Space(style));
-        screen.Put(row, column, From(new StyledText().Append(Text, style), firstColumn), width);
-        if (hasFocus)
-        {
-            screen.Cursor = (row, column + cursorColumn - firstColumn);
-        }
-    }
+    // As tview does, only a key scrolls, by the width last drawn: a field drawn narrower afterwards can have its cursor
+    // outside, and one drawn wider does not show more to the left. One column wide, it shows the last character, not the cursor.
+    private void ScrollToCursor() =>
+        firstColumn = Math.Clamp(CursorColumn() - drawnWidth + 1, 0, Math.Max(0, WidthOf(Text) - 1));
 
     // The cells from a column on; a wide character cut in half leaves a space.
     private static StyledText From(StyledText whole, int column)
@@ -96,6 +126,8 @@ internal sealed class TextField(string text)
         return rest;
     }
 
+    private static int WidthOf(string part) => new StyledText().Append(part, default).Width;
+
     private static bool IsInWord(char first) => !char.IsWhiteSpace(first) && !char.IsPunctuation(first);
 
     private bool MoveCursor(KeyKind kind)
@@ -109,8 +141,8 @@ internal sealed class TextField(string text)
     {
         KeyKind.Left => Before(cursor),
         KeyKind.Right => After(cursor),
-        KeyKind.Home or KeyKind.LineStart => 0,
-        KeyKind.End or KeyKind.LineEnd => Text.Length,
+        _ when KeysToStart.Contains(kind) => 0,
+        _ when KeysToEnd.Contains(kind) => Text.Length,
         _ => null,
     };
 

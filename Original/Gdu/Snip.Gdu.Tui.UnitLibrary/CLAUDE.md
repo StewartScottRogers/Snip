@@ -7,15 +7,18 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 ## Rules
 
 - The pinned gdu 6.0.0 decides every text, colour and position: measure it in a pseudo-terminal before pinning one.
+- `GduScreenDifferentialTests` (`Conformance/Gdu`) sends the same keys to both UIs on Windows and compares the screens (ADR-0310). A
+  key that only looks gets a case there, and its name in `GduScreens.HarmlessKeys`; one that changes something never does.
 - `GduTui` is the entry: `Scan` and `Browse` run until the user quits and give a `GduTuiOutcome`. What is printed after
   that is `Snip.Gdu`'s (`GduTuiRun`).
 - The machine comes in through `TuiMachine`. Nothing else here touches the terminal, the environment or the clock.
 - All of the UI runs on one thread. Scans and other slow work run beside it through `TuiSession.RunBeside`, which gives the
   result back on the UI's thread.
 - Child processes are started only through `TuiMachine.ChildProcesses` (`Processes/`), and one that needs the terminal
-  only inside `TuiSession.GiveTerminalBackWhile`.
-- File names go through `StyledText.Append`, which drops control characters: never write a name to the terminal any
-  other way.
+  only inside `TuiSession.GiveTerminalBackWhile`. `SystemChildProcesses` asks `SideEffectGate` before every start.
+- `WorkingDirectory.MoveTo` is the only way to change the working directory: it takes names that are not UTF-8 (ADR-0297).
+- File names and what files hold go through `StyledText.Append`, which drops control characters: never write either to the
+  terminal any other way.
 
 ## Folders
 
@@ -23,7 +26,11 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 | --- | --- |
 | root | `GduTui` (the loop), `TuiSession` (what each key does, the pages, messages, quitting) |
 | `Actions/` | One class per kind of key action, `KeyActionCatalogue`, the help's lines |
-| `Actions/Deletion/` | Deleting and emptying: the question, what is refused, the disk (`IDeletionFiles`, ADR-0204) |
+| `Actions/Deletion/` | Deleting and emptying the marked items or the selected one: the question, what is refused, the disk (`IDeletionFiles`, ADR-0204, ADR-0316) |
+| `Actions/Launching/` | The shell, opening an item, and Ctrl+Z (ADR-0312) |
+| `Actions/Marking/` | Marking items (space) and printing their paths after quitting (p) |
+| `Actions/Filtering/` | The input lines of the name and type filters (ADR-0318); which items are left is `Listing/ListingFilters` |
+| `Actions/Viewing/` | The file viewer (ADR-0313): the page, the lines held, the disk (`IViewedFiles`), `Compressed/` and `Wrapping/` |
 | `Input/` | Bytes to keys (`KeyDecoder`), movement keys |
 | `Listing/` | What is listed (`DirectoryBrowser`) and how it is drawn (`ListingView`, `ListingRowFormatter`) |
 | `Loading/` | The scan running beside the UI: its progress, and stopping it |
@@ -64,5 +71,7 @@ What an action does goes through `TuiSession` (ADR-0200):
   `LICENSE.txt`, `Copyright (c) 2018 Oliver Kuederle`.
 - github.com/gdamore/tcell v2.13.10, whose colour matching and colour depth rules are followed: Apache License 2.0,
   confirmed from its `LICENSE`; it has no `NOTICE` file.
+- github.com/rivo/uniseg v0.4.7, whose line breaking rules `Actions/Viewing/Wrapping` follows: MIT, confirmed from its
+  `LICENSE.txt`, `Copyright (c) 2019 Oliver Kuederle`.
 
 Whatever ships this code must carry these notices and licence texts.

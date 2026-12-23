@@ -41,7 +41,7 @@ public sealed class RawInputStreamTests
     {
         using RawInputStream stream = new(new MemoryStream([1, 2, 3, 4, 5]), 4);
         byte[] head = stream.ReadUpTo(3);
-        stream.GiveBack(head.AsSpan(1));
+        stream.GiveBack(head[1..], asOneRead: false);
         byte[] buffer = new byte[8];
 
         int first = stream.Read(buffer, 0, 1);
@@ -50,5 +50,19 @@ public sealed class RawInputStreamTests
 
         Assert.AreEqual((1, 2, 0), (first, second, third));
         CollectionAssert.AreEqual(new byte[] { 2, 3, 4 }, buffer[..3]);
+    }
+
+    [TestMethod]
+    public void Read_GivenBackAsOneRead_ReadsThoseBytesAlone()
+    {
+        using RawInputStream stream = new(new MemoryStream([1, 2, 3, 4, 5]), null);
+        stream.GiveBack(stream.ReadUpTo(3), asOneRead: true);
+        byte[] buffer = new byte[8];
+
+        int first = stream.Read(buffer, 0, 8);
+        int second = stream.Read(buffer, 3, 5);
+
+        Assert.AreEqual((3, 2), (first, second));
+        CollectionAssert.AreEqual(new byte[] { 1, 2, 3, 4, 5 }, buffer[..5]);
     }
 }

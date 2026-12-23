@@ -202,7 +202,8 @@ gives it Linux's text.
 ### Method
 
 `Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive` runs the pinned fzf 0.76.0 and
-`snip fuzzy` in turn on the same candidates and keys (`PtyDriver`), on Linux only:
+`snip fuzzy` in turn on the same candidates and keys (`PtyDriver` in
+`Conformance/Harness/Snip.Conformance.PseudoTerminal.IntegrationTests`), on Linux only:
 
 - Each runs under util-linux's `script` after `stty rows R cols C -onlcr echo`, mostly 80 by 24
   (some cases 40 by 10), with `TERM=xterm-256color`, `SHELL=/bin/sh` and no `FZF_DEFAULT_OPTS`.

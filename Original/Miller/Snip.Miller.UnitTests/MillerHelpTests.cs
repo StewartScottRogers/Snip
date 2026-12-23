@@ -192,7 +192,7 @@ public sealed class MillerHelpTests
         (int exitCode, string output, string error) = FakeMillerSystem.Run(arguments);
 
         Assert.AreEqual(
-            (2, everything[..everything.IndexOf("--bz2in  ", StringComparison.Ordinal)], "snip data: main flag --bz2in is not yet ported from Miller.\n"),
+            (2, everything[..everything.IndexOf("--prepipe {", StringComparison.Ordinal)], "snip data: main flag --prepipe is not yet ported from Miller.\n"),
             (exitCode, output, error));
     }
 

@@ -29,6 +29,9 @@ BL-279 ported the option outside the terminal UI (ADR-0215); GduUnportedOptions.
 
 ## Notes
 
+- BL-541 ported b and o without gdu's archive check: in an archive gdu answers b with the error "Spawning shell is not supported in archives" (read in its handleShell, before the --no-spawn-shell message).
+- 2026-12-23: Once an archive is browsed, `v` on a file in it must answer as gdu does, with the error `Viewing content is not supported in archives` (`ViewFileAction`, ADR-0313).
+
 ## Log
 
 - 2026-12-22: Created.

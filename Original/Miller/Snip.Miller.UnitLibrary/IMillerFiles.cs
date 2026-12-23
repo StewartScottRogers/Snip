@@ -17,9 +17,9 @@ internal interface IMillerFiles : IDslProgramFileReader, IDslOutputFiles, IMille
 
     /// <summary>Opens an input file for its records.</summary>
     /// <param name="path">The file.</param>
-    /// <returns>A reader over its text, a byte order mark kept as data.</returns>
+    /// <returns>Its bytes, which <see cref="MillerInputOpener"/> decompresses and decodes.</returns>
     /// <exception cref="IOException">The file cannot be opened; the message is Go's (<c>open x: ...</c>).</exception>
-    TextReader OpenInput(string path);
+    Stream OpenInput(string path);
 
     /// <summary>Makes a folder and the missing folders above it (<c>split --folder</c>). A folder that exists is left as it is.</summary>
     /// <param name="path">The folder.</param>

@@ -11,8 +11,9 @@ internal static class SearchInput
     /// <param name="input">The file or stream; it is left open.</param>
     /// <param name="encoding">The encoding <c>-E</c> names.</param>
     /// <param name="maxBytes">The most bytes read; null for no limit.</param>
+    /// <param name="terminator">The byte that ends a line, when the first line is to be had before more is read: ripgrep then takes the three bytes it sniffs for a mark as a read of their own if a line ends in them. Null when the read boundaries say nothing.</param>
     /// <returns>The UTF-8 (or raw) bytes to search.</returns>
-    internal static Stream Open(Stream input, SearchEncoding encoding, long? maxBytes)
+    internal static Stream Open(Stream input, SearchEncoding encoding, long? maxBytes, byte? terminator)
     {
         RawInputStream raw = new(input, maxBytes);
         if (!encoding.SniffsByteOrderMark)
@@ -22,8 +23,10 @@ internal static class SearchInput
 
         byte[] head = raw.ReadUpTo(3);
         (int markLength, Encoding? marked) = ByteOrderMark(head);
-        raw.GiveBack(head.AsSpan(markLength));
-        return Transcode(raw, markLength > 0 ? marked : encoding.Encoding);
+        Encoding? from = markLength > 0 ? marked : encoding.Encoding;
+        byte[] text = head[markLength..];
+        raw.GiveBack(text, asOneRead: from is null && terminator is byte end && text.Contains(end));
+        return Transcode(raw, from);
     }
 
     private static (int Length, Encoding? Encoding) ByteOrderMark(byte[] head)

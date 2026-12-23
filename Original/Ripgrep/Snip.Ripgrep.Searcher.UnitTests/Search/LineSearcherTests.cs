@@ -98,6 +98,20 @@ public sealed class LineSearcherTests
     }
 
     [TestMethod]
+    [DataRow("hi\n\0\nhi\n", false, "1:hi|binary@3")]
+    [DataRow("h\nx\0\nhi\n", false, "1:h|binary@3")]
+    [DataRow("hit\n\0\nhi\n", false, "binary@4")]
+    [DataRow("hi\n\0\nhi\n", true, "binary@3")]
+    public void Search_LineEndsInTheThreeBytesSniffedForAMark_IsSearchedBeforeMoreIsRead(string text, bool isMapped, string expected)
+    {
+        SearcherOptions options = new() { BinaryDetection = BinaryDetection.Quit, DetectBinaryInFirstBufferOnly = isMapped };
+
+        string found = Render(Searcher("h", options).Search(new MemoryStream(Encoding.ASCII.GetBytes(text))));
+
+        Assert.AreEqual(expected, found);
+    }
+
+    [TestMethod]
     public void Search_DetectBinaryInFirstBufferOnly_MissesLaterNulAsMemoryMappedRipgrepDoes()
     {
         SearcherOptions options = new() { BinaryDetection = BinaryDetection.Convert, DetectBinaryInFirstBufferOnly = true };

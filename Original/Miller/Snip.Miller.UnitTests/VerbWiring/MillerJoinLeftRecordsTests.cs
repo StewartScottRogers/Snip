@@ -30,7 +30,7 @@ public sealed class MillerJoinLeftRecordsTests
     [TestMethod]
     public void ReadLeftRecords_NullLeftFile_Throws()
     {
-        MillerJoinLeftRecords records = new(new Options.MillerOptions(), new FakeMillerFiles(), new FakeMillerFiles().ReadText, TextWriter.Null);
+        MillerJoinLeftRecords records = new(new Options.MillerOptions(), new MillerInputOpener(new FakeMillerFiles(), TextWriter.Null), new FakeMillerFiles().ReadText, TextWriter.Null);
 
         Assert.ThrowsExactly<ArgumentNullException>(() => records.ReadLeftRecords(null!));
     }

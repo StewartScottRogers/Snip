@@ -8,7 +8,7 @@ namespace Snip.Fzf.Terminal.Screen;
 /// <summary>
 /// A minimal VT emulator: reads the bytes a program wrote to a terminal and keeps the cells the screen
 /// shows, so tests can compare what fzf and <c>snip fuzzy</c> left on screen rather than their raw bytes
-/// (ADR-0161). It interprets what fzf 0.76.0 emits: the alternate screen (<c>ESC[?1049h/l</c>), wrap
+/// (ADR-0161). It interprets what fzf 0.76.0 and the Windows pseudo-console (ADR-0310) emit: the alternate screen (<c>ESC[?1049h/l</c>), wrap
 /// (<c>?7</c>), cursor visibility (<c>?25</c>), synchronized output (<c>?2026</c>), cursor moves, erase,
 /// insert and delete lines, scrolling and scroll regions, saved cursors, SGR (<see cref="SgrParser"/>) and
 /// the C0 controls CR, LF, BS and TAB. Queries such as <c>ESC[6n</c>, mouse and paste modes, and every
