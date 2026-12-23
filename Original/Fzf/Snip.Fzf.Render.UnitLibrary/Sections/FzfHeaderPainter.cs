@@ -54,11 +54,12 @@ public sealed class FzfHeaderPainter(FzfListSettings listSettings, FzfStyles sty
     {
         int indent = FzfSectionIndent.Of(layout, section, listSettings);
         int maxWidth = window.Area.Width - indent - layout.ScrollbarColumns;
-        foreach ((int line, FzfListItem item) in PlacedText(window, firstLine, view.Text).Concat(PlacedLines(firstLine + view.Text.Count, view.Lines)))
+        int height = Math.Min(section is null ? layout.HeaderLinesInList : int.MaxValue, window.Area.Height);
+        foreach ((int line, FzfListItem item) in PlacedText(window, firstLine, view.Text).Concat(PlacedLines(firstLine + view.Text.Count, WithBlanks(view, height))))
         {
             if (window.Holds(line))
             {
-                FzfSectionText.WriteLine(window.Clear(line), item, indent, maxWidth, styles.Header, window.Plain, listSettings);
+                FzfSectionText.WriteLine(window, line, item, indent, maxWidth, styles.Header, listSettings);
             }
         }
     }
@@ -74,6 +75,10 @@ public sealed class FzfHeaderPainter(FzfListSettings listSettings, FzfStyles sty
             .Where(placed => window.Holds(placed.Line))];
         return shown.Select(placed => placed.Line).Zip(FzfAnsiLines.Of(shown.Select(placed => placed.Text)));
     }
+
+    /// <summary>fzf's <c>UpdateHeader</c>: once the first header line is read, those still to come are blank lines up to the <paramref name="height"/> of the header, which is no more than its window's.</summary>
+    private static IReadOnlyList<FzfListItem> WithBlanks(FzfHeaderView view, int height) =>
+        view.Lines.Count == 0 ? [] : [.. view.Lines, .. Enumerable.Repeat(new FzfListItem(string.Empty), Math.Max(0, height - view.Text.Count - view.Lines.Count))];
 
     private static IEnumerable<(int Line, FzfListItem Item)> PlacedLines(int firstLine, IReadOnlyList<FzfListItem> lines) =>
         lines.Select((item, index) => (firstLine + index, item));

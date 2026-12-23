@@ -198,6 +198,17 @@ public sealed class FzfFinderScreenTests
     }
 
     [TestMethod]
+    public async Task RunAsync_InlineHeaderToggled_TakesItsSeparatorAlong()
+    {
+        FinderRun run = FinderRun.Of(Files, "--list-border", "--header=top", "--header-border=inline", "--bind=ctrl-t:toggle-header");
+        await run.SeesAsync("4/4", "├" + new string('─', 38) + "┤");
+
+        run.Press(Keys.Ctrl('t'));
+
+        await run.Terminal.SeesAsync(screen => !screen.Frame.ToString().Contains('├', StringComparison.Ordinal));
+    }
+
+    [TestMethod]
     public async Task RunAsync_ReverseLayout_PutsTheListUnderThePrompt()
     {
         FinderRun run = FinderRun.Of(Files, "--layout=reverse", "--header-lines=1");

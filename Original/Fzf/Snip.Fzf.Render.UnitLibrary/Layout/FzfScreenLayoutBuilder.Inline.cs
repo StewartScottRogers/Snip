@@ -31,10 +31,12 @@ internal sealed partial class FzfScreenLayoutBuilder
         };
     }
 
-    /// <summary>Places the inline sections inside the list's border, by role; none without a list border.</summary>
-    private Dictionary<FzfInlineRole, FzfSection> PlaceInlineStacks()
+    private static FzfSection? InlineOf(List<FzfInlineSection> placed, FzfInlineRole role) => placed.Find(inline => inline.Role == role)?.Section;
+
+    /// <summary>Places the inline sections inside the list's border; none without a list border.</summary>
+    private List<FzfInlineSection> PlaceInlineStacks()
     {
-        Dictionary<FzfInlineRole, FzfSection> placed = [];
+        List<FzfInlineSection> placed = [];
         if (listBorder is not null)
         {
             FzfRectangle window = list!.Value;
@@ -50,12 +52,12 @@ internal sealed partial class FzfScreenLayoutBuilder
     /// list (<paramref name="direction"/> 1 downward from the top, -1 upward from the bottom), with the separator line on
     /// its list side. A section with no room is an empty window that moves nothing.
     /// </summary>
-    private void PlaceInlineStack(Dictionary<FzfInlineRole, FzfSection> placed, List<FzfInlineSlot> slots, int startRow, int direction)
+    private void PlaceInlineStack(List<FzfInlineSection> placed, List<FzfInlineSlot> slots, int startRow, int direction)
     {
         int cursor = startRow;
         foreach (FzfInlineSlot slot in slots)
         {
-            placed[slot.Role] = InlineSection(slot.ContentLines, cursor, direction);
+            placed.Add(new FzfInlineSection(slot.Role, InlineSection(slot.ContentLines, cursor, direction), direction > 0, slot == slots[0]));
             cursor += direction * InlineLines([slot]);
         }
     }

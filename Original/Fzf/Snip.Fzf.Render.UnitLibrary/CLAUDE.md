@@ -75,7 +75,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 - `Sections/` (BL-367) draws everything around the list, each painter a small `From(options)` settings record, `FzfListSettings`
   and `FzfStyles`, painting into the places a `FzfScreenLayout` gives (its own section, or lines inside the list).
-  Order: `FzfSectionBorderPainter` (borders and labels), `FzfInputPainter`, `FzfInfoPainter`, `FzfHeaderPainter`, `FzfFooterPainter`.
+  Order: `FzfSectionBorderPainter` (`PaintList`, then `Paint`), `FzfInputPainter`, `FzfInfoPainter`, `FzfHeaderPainter`, `FzfFooterPainter`.
 - `FzfInputPainter.Paint` returns `FzfPaintedInput`: the cursor, the scroll offset to pass back in the next `FzfInputView`,
   and the end column `FzfInfoView.InputEndColumn` needs for an inline counter.
 - `FzfInfoView.CounterText` is fzf's own info text, also `--info-command`'s `FZF_INFO`; the command's output goes in
@@ -83,4 +83,6 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `FzfScreenLayout.HasSeparator` and `ScrollbarColumns` (`barCol`, also for `FzfListView`) come from the layout.
 - Resolve `FzfStyles` with `HasInputWindow` and `HasHeaderWindow` set from the layout's borders, or `input-bg` and
   `header-bg` do not apply. Header, footer, prompt and label colour codes show without `--ansi`.
-- Not drawn: an `inline` section's separator and label inside the list's border.
+- `Sections/Inline/` (BL-433): `PaintList` draws the list's border, then through `FzfInlineSectionPainter` the separators, labels
+  and side colours of the `inline` sections (`FzfScreenLayout.InlineSections`, outermost first in each stack), then the list's label,
+  which takes the background of the section next to its line.

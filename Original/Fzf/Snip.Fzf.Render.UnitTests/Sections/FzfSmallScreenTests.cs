@@ -15,6 +15,8 @@ public sealed class FzfSmallScreenTests
     [DataRow("--style=full", "--layout=reverse", "--header-first")]
     [DataRow("--info=inline-right", "--border")]
     [DataRow("--info=inline", "--list-border", "--header-border=inline")]
+    [DataRow("--list-border", "--header-border=inline", "--header-lines-border=inline", "--footer-border=inline", "--header-label=HL", "--footer-label=FL", "--list-label=LL")]
+    [DataRow("--layout=reverse-list", "--list-border", "--header-border=inline", "--footer-border=inline", "--preview=x", "--preview-window=down,5")]
     [DataRow("--info=right", "--margin=1", "--padding=1")]
     [DataRow("--style=full", "--preview=x", "--preview-window=up,5")]
     public void Paint_AnySmallScreen_KeepsTheCursorOnIt(params string[] arguments)

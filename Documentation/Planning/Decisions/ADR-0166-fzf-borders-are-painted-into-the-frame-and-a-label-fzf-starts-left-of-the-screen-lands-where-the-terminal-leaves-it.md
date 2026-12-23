@@ -33,6 +33,7 @@ before it (measured with `--border --border-label=ABCDEFGHIJKLMNOPQRSTUVWXYZ --b
 - **A label fzf would start left of the screen starts right of the border's last line**, at the window's
   right edge or the screen's last column, whichever is less: where fzf's ignored cursor movement leaves it.
   Every style that carries a label draws a full-width line last, so this is where fzf's cursor is.
+  Column -1 is the exception (measured 2026-12-23, BL-433): fzf writes `ESC[0G`, which terminals read as the first column.
 - **Labels are drawn without colours or tabs for now.** fzf's ANSI label printer (`--border-label` with
   escape sequences or tabs) needs the ANSI reader of `Snip.Fzf.Filter`; it is its own task.
 - **Display widths come from `Snip.Fzf.Options`'s `FzfDisplayWidth`**, made public for this, so the finder

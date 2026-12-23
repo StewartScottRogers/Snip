@@ -47,6 +47,9 @@ public sealed record FzfScreenLayout(
     /// </summary>
     public int ScrollbarColumns { get; init; }
 
+    /// <summary>The <c>inline</c> sections, those above the list before those below it, each stack from the list's border line toward the list.</summary>
+    internal IReadOnlyList<FzfInlineSection> InlineSections { get; init; } = [];
+
     /// <summary>
     /// Lays out fzf's sections on <paramref name="screen"/>: the terminal, or the rows <see cref="FzfFinderHeight"/>
     /// gives <c>--height</c>.
