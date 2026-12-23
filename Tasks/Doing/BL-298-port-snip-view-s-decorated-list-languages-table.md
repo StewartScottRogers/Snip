@@ -30,3 +30,4 @@ BL-111 prints the piped Name:ext list (LanguageList.Format) and answers the deco
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 238f210b e2545c4f.
