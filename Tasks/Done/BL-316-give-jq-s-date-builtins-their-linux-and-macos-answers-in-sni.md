@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-219]
-touches: [Original/Jq/Snip.Jq.Builtins.Dates.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Dates.UnitTests]
+touches: [Original/Jq/Snip.Jq.Builtins.Dates.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Dates.UnitTests, Original/Jq/Snip.Jq.UnitLibrary/JqRun.cs, Original/Jq/Snip.Jq.UnitTests/JqCommandTests.cs, Conformance/Jq/Snip.Conformance.Jq.IntegrationTests/JqDifferentialTests.cs, Documentation/Planning/Decisions/ADR-0152-jq-date-builtins-answer-as-the-windows-c-runtime-jq-was-measured-on.md, Documentation/Planning/Decisions/ADR-0211-jq-date-builtins-answer-as-each-platform-s-own-jq-build.md]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-22
 ---
 # BL-316 — Give jq's date builtins their Linux and macOS answers in Snip.Jq.Builtins.Dates
 
@@ -22,12 +22,16 @@ Filed by BL-219. ADR-0152 records that Snip.Jq.Builtins.Dates implements the Win
 
 ## Acceptance criteria
 
-- [ ] Each difference ADR-0152 lists has a unit test pinning the measured Linux answer, and one pinning the macOS answer where it differs from Linux.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Jq.Builtins.Dates.UnitLibrary passes every gate.
+- [x] Each difference ADR-0152 lists has a unit test pinning the measured Linux answer, and one pinning the macOS answer where it differs from Linux.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Jq.Builtins.Dates.UnitLibrary passes every gate.
 
 ## Notes
+
+- `touches` widened (no task in Doing named these files): `JqRun.cs` passes the platform the goal asks the host to pass, `JqCommandTests.cs` tests that, `JqDifferentialTests.cs` runs the date cases on Linux, and ADR-0211 records the decision.
+- Linux answers were measured with the pinned jq in a container; macOS answers were not measured (no Mac) and come from jq's and Apple's published source (ADR-0211). BL-576 measures them. BL-577 covers the zones .NET cannot describe.
 
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: f8589996 6d58bb45.
+- 2026-12-22: Doing -> Done. Linux answers measured and pinned; macOS answers from published source, not measured (BL-576). Quality gates and Test-Affected.ps1 pass.

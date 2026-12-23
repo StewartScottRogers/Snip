@@ -1,0 +1,33 @@
+---
+id: BL-577
+title: Give jq's local time zones their historical abbreviations and POSIX TZ strings on Linux and macOS
+priority: Low
+assignee: Claude
+pipeline: port
+depends-on: [BL-316]
+touches: [Original/Jq/Snip.Jq.Builtins.Dates.UnitLibrary, Original/Jq/Snip.Jq.Builtins.Dates.UnitTests]
+requirement: none
+created: 2026-12-22
+completed:
+---
+# BL-577 — Give jq's local time zones their historical abbreviations and POSIX TZ strings on Linux and macOS
+
+## Goal
+
+On Linux and macOS, `snip json`'s local-time builtins use the zone's abbreviation and offset at the instant itself, and read a POSIX `TZ` string, as jq does.
+
+## Context
+
+Filed by BL-316 (ADR-0211, Known differences). Measured on Linux with the pinned jq-1.8.2: `TZ=America/New_York` and `-3000000000 | strflocaltime("%F %T %z %Z")` gives `1874-12-07 13:43:58 -0456 LMT`, snip `13:43:00 -0457 EST`; `TZ=IST-5:30` and `1425599621` give `05:23:41 +0530 IST`, snip UTC; `TZ=Bogus/Zone` gives `+0000 Bogus`, snip `UTC`. `TimeZoneInfo` holds none of this, so it needs the TZif files and the POSIX rule read by hand. BL-251 needs the same abbreviations for Miller and BL-396 a zone built from `TZ` on Windows: check both first, and put a shared reader in `Shared/` if two ports need it.
+
+## Acceptance criteria
+
+- [ ] Unit tests pin the measured Linux answers above, and a zone file's abbreviations before and after a change of its rules.
+- [ ] A zone .NET can already describe answers as before: the date tests of BL-316 are unchanged and green.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
+
+## Notes
+
+## Log
+
+- 2026-12-22: Created.
