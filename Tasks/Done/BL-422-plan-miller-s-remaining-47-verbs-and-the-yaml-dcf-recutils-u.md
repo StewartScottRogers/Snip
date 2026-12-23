@@ -28,7 +28,7 @@ BL-176 wired snip data over the 27 verbs in Snip.Miller.Verbs.Basic, .Reshape, .
 
 ## Notes
 
-- Filed BL-629 to BL-628; ADR-0233 has the table of verbs, formats and libraries. A script compared the `touches` of every pair: the only shared paths are between a task and one it depends on, so no two can run at the same time on the same file.
+- Filed BL-615 to BL-636; ADR-0233 has the table of verbs, formats and libraries. A script compared the `touches` of every pair: the only shared paths are between a task and one it depends on, so no two can run at the same time on the same file.
 - Counted from `mlr -l` (74) less the 27 in the three catalogues, the DSL, join and nothing: 47, and each is in the ADR's table once.
 - Box is ported (BL-519) and ASV matches mlr in the four command lines tried. USV writes and reads wrong bytes, so BL-621 is a fix, not a port.
 - `case` changes letter case and writes no file. Of the 47, only `tee` and `split` write files, and only `tee -p` starts a program.
@@ -39,4 +39,4 @@ BL-176 wired snip data over the 27 verbs in Snip.Miller.Verbs.Basic, .Reshape, .
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: b20d48bf 8b09c3a8 22ecb472.
-- 2026-12-22: Doing -> Done. ADR-0233 places the 47 remaining verbs and the formats left; BL-629 to BL-628 port them.
+- 2026-12-22: Doing -> Done. ADR-0233 places the 47 remaining verbs and the formats left; BL-615 to BL-636 port them.

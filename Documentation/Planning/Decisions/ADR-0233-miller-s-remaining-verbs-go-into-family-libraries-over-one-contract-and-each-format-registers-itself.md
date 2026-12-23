@@ -27,13 +27,13 @@ One library per family, each built by one task. All 47 verbs:
 
 | Library (`Snip.Miller.` ...) | Verbs | Task |
 |---|---|---|
-| `Verbs.Records` | seqgen | BL-607 |
-| `Verbs.Records` | tac, group-by, group-like, decimate, gap, grep, repeat, skip-trivial-records, check | BL-608 |
-| `Verbs.Fields` | altkv, regularize, sort-within-records, template, sparsify, remove-empty-columns, unspace, case | BL-609 |
-| `Verbs.Values` | sub, gsub, ssub, clean-whitespace, format-values, sec2gmtdate, latin1-to-utf8, utf8-to-latin1 | BL-610 |
-| `Verbs.Nesting` | flatten, unflatten, json-parse, json-stringify | BL-611 |
-| `Verbs.Tallies` | count-similar, fraction, rank, most-frequent, least-frequent, surv | BL-612 |
-| `Verbs.Charts` | bar, histogram, sparkline | BL-613 |
+| `Verbs.Records` | seqgen | BL-629 |
+| `Verbs.Records` | tac, group-by, group-like, decimate, gap, grep, repeat, skip-trivial-records, check | BL-630 |
+| `Verbs.Fields` | altkv, regularize, sort-within-records, template, sparsify, remove-empty-columns, unspace, case | BL-631 |
+| `Verbs.Values` | sub, gsub, ssub, clean-whitespace, format-values, sec2gmtdate, latin1-to-utf8, utf8-to-latin1 | BL-632 |
+| `Verbs.Nesting` | flatten, unflatten, json-parse, json-stringify | BL-633 |
+| `Verbs.Tallies` | count-similar, fraction, rank, most-frequent, least-frequent, surv | BL-634 |
+| `Verbs.Charts` | bar, histogram, sparkline | BL-635 |
 | `Verbs.Summaries` | summary, describe | BL-615 |
 | `Verbs.Sampling` | bootstrap, sample, shuffle | BL-616 |
 | `Verbs.BootstrapCi` | bootstrap-ci | BL-617 |
@@ -46,13 +46,13 @@ One library per family, each built by one task. All 47 verbs:
   library does not reference the DSL. The four older verb libraries stay as they are.
 - **References, extending ADR-0075.** A family references `Records` and `Verbs.Contracts`. Two exceptions: `Verbs.Nesting`
   references `Formats` (flattening and JSON), and `Verbs.Summaries` and `Verbs.BootstrapCi` reference `Verbs.Stats` for one
-  public class, `Stats1Statistic` (BL-614).
+  public class, `Stats1Statistic` (BL-636).
 - **Two adapters in `VerbWiring`.** `FamilyVerbAdapter` serves every family but one. `OutputVerbAdapter` serves `tee` and
   `split`, which take main output flags of their own and write files, as `join` has its own adapter for its left file.
 
 ### How lanes avoid the shared files
 
-- **BL-607 goes first and wires every family in while it is still empty.** It makes the projects, references each from
+- **BL-629 goes first and wires every family in while it is still empty.** It makes the projects, references each from
   `Snip.Miller.UnitLibrary`, and lists each family's catalogue once in `MillerVerbCatalogue`. A port then adds a line to the
   catalogue in its own library and edits nothing shared. No file needs `merge=union` for this.
 - The same task takes verb names out of shared tests and makes the lists in `snip --ai-help` from the catalogues.
@@ -81,7 +81,7 @@ referenced back. The YAML parser is the exception: it knows nothing of Miller, s
   ported. The catalogues read them, so a port edits only its folder. It also adds the settings all of them need.
 - **recutils is last on purpose.** The tests of the "not yet ported" answer need a format that is not ported, and the 100%
   coverage gate needs those tests. BL-627 ports the last one and removes the answer. BL-628 does the same for verbs, where
-  BL-607 lets a test leave a verb out instead.
+  BL-629 lets a test leave a verb out instead.
 
 ### Security
 
@@ -94,15 +94,15 @@ referenced back. The YAML parser is the exception: it knows nothing of Miller, s
 
 ## Order
 
-BL-607, BL-614, BL-618, BL-620, BL-621 and BL-624 can start at once. The verb families follow BL-607, the formats BL-620.
+BL-629, BL-636, BL-618, BL-620, BL-621 and BL-624 can start at once. The verb families follow BL-629, the formats BL-620.
 `Verbs.Sampling` and `Verbs.BootstrapCi` also wait for BL-423, which ports Go's random numbers: before it nothing they
 print can match mlr. Where two of these tasks name the same file, one depends on the other. Earlier tasks name some
 of the same files (`MillerRun.cs`: BL-531, BL-551, BL-579; `MillerRecordStream.cs`: BL-517, BL-532; `Formats/Abstractions`:
-BL-490; `MillerHelp.cs`: BL-425; `MillerFormatSettings.cs`: BL-577); the board runs those one at a time.
+BL-490; `Formats/Json`: BL-607; `MillerHelp.cs`: BL-425; `MillerFormatSettings.cs`: BL-577); the board runs those one at a time.
 
 ## Consequences
 
 - Eleven verb libraries and one YAML library, each with its test project, make the solution build longer. One library
   with eleven folders would build faster, but its catalogue and project file would be shared by every lane.
 - A verb that calls a DSL built-in inherits its known differences, and is put right with it.
-- Ten verb ports wait for BL-607, so it is High priority.
+- Ten verb ports wait for BL-629, so it is High priority.
