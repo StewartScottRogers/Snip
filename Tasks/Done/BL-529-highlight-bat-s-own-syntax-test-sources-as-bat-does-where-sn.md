@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Bat/Snip.Bat.Syntax.UnitLibrary/Highlighting, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Definitions, Original/Bat/Snip.Bat.Syntax.UnitTests/Highlighting, Original/Bat/Snip.Bat.Syntax.UnitTests/Definitions, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
+touches: [Original/Bat/Snip.Bat.Syntax.UnitLibrary/Highlighting, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Definitions, Original/Bat/Snip.Bat.Syntax.UnitTests/Highlighting, Original/Bat/Snip.Bat.Syntax.UnitTests/Definitions, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Selection/Mapping/SyntaxSelector.cs, Original/Bat/Snip.Bat.Syntax.UnitTests/Assets/BundledPatternsTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Documentation/Planning/Decisions, Documentation/Product/Upstreams/Bat.md]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-23
 ---
 # BL-529 — Highlight bat's own syntax test sources as bat does where snip view still differs
 
@@ -22,12 +22,18 @@ Measured in BL-292 (ADR-0190) with -f --style=plain --theme=Dracula, COLORTERM=t
 
 ## Acceptance criteria
 
-- [ ] Each listed file whose syntax and embedded syntaxes Snip bundles prints bat 0.27.0's bytes with -f --style=plain --theme=Dracula, or its remaining cause is in KnownDifferences.txt; each cause fixed has a unit test in Snip.Bat.Syntax.UnitTests.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Bat.Syntax.UnitLibrary passes every gate.
+- [x] Each listed file whose syntax and embedded syntaxes Snip bundles prints bat 0.27.0's bytes with -f --style=plain --theme=Dracula, or its remaining cause is in KnownDifferences.txt; each cause fixed has a unit test in Snip.Bat.Syntax.UnitTests.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Bat.Syntax.UnitLibrary passes every gate.
 
 ## Notes
+
+- Touches widened: SyntaxSelector.cs (a first-line search must survive the new time limit), BundledPatternsTests.cs (new), and the ADR and upstream documents. No task in Doing names them.
+- Measured again before the change: 251 files found, 28 differ, the same files as in BL-292. The causes were in the parser and its loader, not in single syntaxes; ADR-0314 lists them. bat 0.27.0 pins syntect 5.3.0, not 5.2.
+- After: 13 of the 14 listed files print bat's bytes. SLS/test.sls needs Jinja2, which has no licence (KnownDifferences.txt).
+- All patterns of the bundled syntaxes compile in .NET. Characters past U+FFFF in one-character patterns still differ: BL-754.
 
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: d8901fbd 4deda7fa.
+- 2026-12-23: Doing -> Done. 13 of the 14 listed files print bat 0.27.0's bytes; SLS/test.sls needs the unlicensed Jinja2 syntax (KnownDifferences.txt). BL-754 holds the follow-up.
