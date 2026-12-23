@@ -16,6 +16,7 @@ internal static class FileTypeGlobErrorText
         GlobSyntaxError.InvalidRange => $"invalid range; '{error.InvalidRange.GetValueOrDefault().Start}' > '{error.InvalidRange.GetValueOrDefault().End}'",
         GlobSyntaxError.UnopenedAlternates => "unopened alternate group; missing '{' (maybe escape '}' with '[}]'?)",
         GlobSyntaxError.UnclosedAlternates => "unclosed alternate group; missing '}' (maybe escape '{' with '[{]'?)",
-        _ => "dangling '\\'",
+        GlobSyntaxError.DanglingEscape => "dangling '\\'",
+        _ => "alternate groups nested too deeply",
     };
 }

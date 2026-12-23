@@ -93,7 +93,12 @@ public sealed class FileTypeTable
     /// <exception cref="FileTypeException">A selected type is not defined, or one of its globs does not parse.</exception>
     public FileTypeMatcher Build()
     {
-        GlobOptions options = new() { LiteralSeparator = true, BackslashEscapes = !OperatingSystem.IsWindows() };
+        GlobOptions options = new()
+        {
+            LiteralSeparator = true,
+            BackslashEscapes = !OperatingSystem.IsWindows(),
+            Rules = GlobRules.Ripgrep16,
+        };
         List<(bool IsSelect, GlobSet Globs)> selections = [];
         foreach ((bool isSelect, string name) in _selections)
         {
