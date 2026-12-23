@@ -31,7 +31,7 @@ internal sealed class MillerWriterSink : IRecordSink
         bool nests = !AutoFlattenRule.Flattens(outputFormat, autoFlatten: true);
         this.flattenSeparator = AutoFlattenRule.Flattens(outputFormat, writerOptions.AutoFlatten) ? writerOptions.FlattenSeparator : null;
         this.unflattener = AutoFlattenRule.Unflattens(options.Reader.InputFileFormat, outputFormat, writerOptions.AutoUnflatten)
-            ? new RecordUnflattener(writerOptions.FlattenSeparator, output.Error)
+            ? new RecordUnflattener(writerOptions.FlattenSeparator, output.Error, output.WarnedUnflattenNames)
             : null;
         this.collectionText = nests ? null : collectionText;
     }

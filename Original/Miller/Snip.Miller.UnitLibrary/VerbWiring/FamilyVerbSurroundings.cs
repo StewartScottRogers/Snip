@@ -24,6 +24,7 @@ internal static class FamilyVerbSurroundings
             RandomDraws = new FunctionRandomDraws(seams.Dsl.FunctionContext),
             ReadTextFile = path => ReadTextFile(seams, path),
             StandardError = seams.StandardError,
+            WarnedUnflattenNames = seams.WarnedUnflattenNames,
             FlattenSeparator = seams.Dsl.Separators.FlattenSeparator,
             InferType = text => MillerValue.InferFromText(text, leadingZeroIsOctal),
         };

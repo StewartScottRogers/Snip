@@ -91,7 +91,10 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             system.Files.ReadText,
             MillerDslSeams.Environment(system, options, functions, context, this.output),
             new MillerJoinLeftRecords(options, system.Files, system.Files.ReadText, invocation.Output),
-            invocation.Error);
+            invocation.Error)
+        {
+            WarnedUnflattenNames = this.output.WarnedUnflattenNames,
+        };
         List<IRecordTransformer> transformers = [];
         return this.BuildVerbs(segments, seams, transformers) ?? this.Stream(options, transformers, jsonList, new MillerCollectionText(functions, context));
     }

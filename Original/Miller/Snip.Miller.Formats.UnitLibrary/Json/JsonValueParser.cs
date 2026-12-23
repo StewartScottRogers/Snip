@@ -23,10 +23,16 @@ internal sealed class JsonValueParser
     private static readonly MillerValue[] LiteralValues = [MillerValue.True, MillerValue.False, JsonNull.Value];
 
     private readonly TextReader input;
+    private readonly Func<string, MillerValue> inferNumber;
 
     /// <summary>Initializes a new instance of the <see cref="JsonValueParser"/> class.</summary>
     /// <param name="input">The text to parse.</param>
-    public JsonValueParser(TextReader input) => this.input = input;
+    /// <param name="inferNumber">How a number's text becomes a value, or <see langword="null"/> for <see cref="MillerValue.InferFromText(string)"/>.</param>
+    public JsonValueParser(TextReader input, Func<string, MillerValue>? inferNumber = null)
+    {
+        this.input = input;
+        this.inferNumber = inferNumber ?? MillerValue.InferFromText;
+    }
 
     /// <summary>Skips spaces, tabs, carriage returns and line feeds.</summary>
     /// <returns>The next character, not consumed, or -1 at the end of the input.</returns>
@@ -306,7 +312,7 @@ internal sealed class JsonValueParser
 
         this.AppendFraction(text);
         this.AppendExponent(text);
-        return MillerValue.InferFromText(text.ToString());
+        return this.inferNumber(text.ToString());
     }
 
     private void AppendFraction(StringBuilder text)

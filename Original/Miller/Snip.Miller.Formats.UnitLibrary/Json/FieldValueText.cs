@@ -10,20 +10,8 @@ namespace Snip.Miller.Formats.Json;
 /// </summary>
 internal static class FieldValueText
 {
-    private static readonly JsonValueWriter Json = new(quoteAll: false);
-
     /// <summary>Gives a field value's text, before any quoting or escaping the format adds.</summary>
     /// <param name="value">The value.</param>
     /// <returns>Multi-line JSON for a map or an array, the value's output text otherwise.</returns>
-    public static string Of(MillerValue value)
-    {
-        if (!JsonValueWriter.IsCollection(value))
-        {
-            return value.OutputText;
-        }
-
-        using StringWriter text = new();
-        Json.WriteValue(value, stacked: true, text);
-        return text.ToString();
-    }
+    public static string Of(MillerValue value) => JsonValueWriter.IsCollection(value) ? JsonText.Write(value, multiLine: true) : value.OutputText;
 }

@@ -25,6 +25,9 @@ internal sealed class MillerOutput(TextWriter output, TextWriter error) : IDslTe
     /// <summary>Gets standard error.</summary>
     public TextWriter Error => error;
 
+    /// <summary>Gets the field names <c>unflatten</c> has warned about: mlr warns about each once a run, whichever verb or auto-unflatten meets it first.</summary>
+    public ISet<string> WarnedUnflattenNames { get; } = new HashSet<string>(StringComparer.Ordinal);
+
     /// <summary>Writes what is held to standard output.</summary>
     public void WriteHeld()
     {

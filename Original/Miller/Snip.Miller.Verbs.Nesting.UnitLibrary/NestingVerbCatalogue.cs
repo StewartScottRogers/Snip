@@ -6,5 +6,9 @@ public static class NestingVerbCatalogue
     /// <summary>Gets the verbs.</summary>
     public static IReadOnlyList<VerbEntry> Verbs { get; } =
     [
+        FlattenVerb.Entry,
+        JsonParseVerb.Entry,
+        JsonStringifyVerb.Entry,
+        UnflattenVerb.Entry,
     ];
 }

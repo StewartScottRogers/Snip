@@ -103,7 +103,7 @@ internal sealed class JsonValueWriter
         output.Write(IsNumberNotWrittenAsJson(value) ? FormattedNumber(value) : value.OutputText);
     }
 
-    private static bool IsString(MillerValue value) => value.Kind is MillerValueKind.String or MillerValueKind.Empty;
+    private static bool IsString(MillerValue value) => value.Kind is MillerValueKind.String or MillerValueKind.Empty or MillerValueKind.Bytes;
 
     // An int written -0 is a JSON number, but Miller writes the int's value; a float written -0 keeps its sign.
     private static bool IsNumberNotWrittenAsJson(MillerValue value) =>

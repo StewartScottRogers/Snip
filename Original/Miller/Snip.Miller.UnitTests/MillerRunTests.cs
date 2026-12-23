@@ -36,6 +36,16 @@ public sealed class MillerRunTests
         }
     }
 
+    /// <summary>Measured: <c>unflatten</c> and the auto-unflatten after it both meet the name, and mlr warns once.</summary>
+    [TestMethod]
+    public void Run_UnflattenBeforeAutoUnflatten_WarnsOnceAboutAName()
+    {
+        (int exitCode, string output, string error) = FakeMillerSystem.Run("--ojson", "seqgen", "--stop", "1", "-f", "g..h", "then", "unflatten");
+
+        Assert.AreEqual((0, "[\n{\n  \"g..h\": 1\n}\n]\n"), (exitCode, output));
+        Assert.AreEqual("mlr: field name \"g..h\" contains separator \".\" but cannot be auto-unflattened; treating as a literal string. Use --no-auto-unflatten to suppress this warning.\n", error);
+    }
+
     [TestMethod]
     public void Run_Reshape_GivesMillersRecords()
     {

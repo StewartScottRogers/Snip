@@ -139,4 +139,41 @@ public sealed class RecordUnflattenerTests
         writer.EndOfStream(output);
         return output.ToString();
     }
+
+    /// <summary>Measured: <c>mlr --ojsonl unflatten -f a</c>. Miller follows an empty key only as a path's last, in a map already there.</summary>
+    [TestMethod]
+    [DataRow("a.1=1,a.2=2,b.x=3,c={}", """{"a": [1, 2], "b.x": 3, "c": {}}""")]
+    [DataRow("a=1,a.b=3", """{"a": {"b": 3}}""")]
+    [DataRow("a.b=1,a.=2", """{"a": {"b": 1, "": 2}}""")]
+    [DataRow("a.b.=5", """{"a": {}}""")]
+    [DataRow("a.b=1,a..c=2", """{"a": {"b": 1}}""")]
+    [DataRow("a=1,a..c=2", """{"a": 1}""")]
+    [DataRow("a={},a.b.c.=2", """{"a": {"b": {}}}""")]
+    [DataRow("a=[],a.1=2", """{"a": []}""")]
+    [DataRow("a..c=2,a.b=1", """{"a": {"b": 1}}""")]
+    public void UnflattenNamed_FirstKeyNamed_NestsAsFarAsMillerIndexes(string dkvp, string expected)
+    {
+        Assert.AreEqual(expected + "\n", UnflattenNamedToJsonLines(dkvp, ".", "a"));
+    }
+
+    /// <summary>Measured: with every field under a name lost, mlr stops with an internal coding error, as it does for an empty name and an empty separator.</summary>
+    [TestMethod]
+    [DataRow("a.=1,b=2", ".", "a", 249)]
+    [DataRow("a..b=1", ".", "a", 249)]
+    [DataRow("=1", "", "", 225)]
+    public void UnflattenNamed_NothingToNest_IsMillersInternalCodingError(string dkvp, string separator, string firstKey, int line)
+    {
+        MillerFormatException exception = Assert.ThrowsExactly<MillerFormatException>(() => UnflattenNamedToJsonLines(dkvp, separator, firstKey));
+
+        Assert.AreEqual($"Internal coding error detected at file mlrmap_flatten_unflatten.go line {line}", exception.Message);
+    }
+
+    private static string UnflattenNamedToJsonLines(string dkvp, string separator, string firstKey)
+    {
+        using StringReader input = new(dkvp + "\n");
+        MillerMap record = new DkvpRecordReader(new RecordReaderOptions()).ReadRecords(input, TextWriter.Null).Single();
+        using StringWriter output = new();
+        new JsonLinesRecordWriter(quoteAll: false).WriteRecord(new RecordUnflattener(separator, TextWriter.Null).UnflattenNamed(record, new HashSet<string> { firstKey }), output);
+        return output.ToString();
+    }
 }
