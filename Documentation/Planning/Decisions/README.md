@@ -235,3 +235,4 @@ as one line.
 | [0237](ADR-0237-snip-list-shows-link-targets-the-running-user-and-grid-rows-as-measured.md) | snip list shows link targets, the running user's cells and EZA_GRID_ROWS as measured | Accepted | 2026-12-22 |
 | [0239](ADR-0239-snip-view-describes-its-own-program-and-bundled-notices-and-clears-only-bat-s-three-cache-files.md) | snip view's --diagnostic describes Snip, its --acknowledgements list what Snip bundles, and cache --clear deletes only bat's three files | Accepted | 2026-12-22 |
 | [0240](ADR-0240-a-miller-verb-can-emit-a-record-with-a-context-of-its-own.md) | A Miller verb can emit a record with a context of its own | Accepted | 2026-12-22 |
+| [0249](ADR-0249-a-cut-gdu-export-shapes-what-the-writer-asks-for-and-uses-no-stack-for-depth.md) | A cut gdu export shapes what the writer asks for, and uses no stack for depth | Accepted | 2026-12-23 |

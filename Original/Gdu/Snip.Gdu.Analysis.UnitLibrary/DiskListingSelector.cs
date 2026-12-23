@@ -45,24 +45,35 @@ public static class DiskListingSelector
     private static DiskListing TopFiles(DiskDirectory directory, ListingOptions options, DiskItemOrder order)
     {
         TopFileList top = new(options.Top, options.SizeSortKey, order);
-        WalkFiles(directory, 0, top, order);
+        WalkFiles(directory, top, order);
         return new(ListingKind.TopFiles, top.Sort(top.Entries, DiskSortOrder.Descending), false);
     }
 
     // gdu walks each directory largest disk usage first whatever the shown size, which decides which of equal files are kept.
-    private static void WalkFiles(DiskDirectory directory, int depth, TopFileList top, DiskItemOrder order)
+    // The directories being walked are kept on the heap, so a deep tree cannot use up the stack.
+    private static void WalkFiles(DiskDirectory directory, TopFileList top, DiskItemOrder order)
     {
-        foreach (DiskItem item in order.Sort(directory.Children, DiskSortKey.Size, DiskSortOrder.Descending))
+        Stack<IEnumerator<DiskItem>> open = new([LargestFirst(directory, order)]);
+        while (open.TryPeek(out IEnumerator<DiskItem>? items))
         {
-            if (item is DiskDirectory child)
+            if (!items.MoveNext())
             {
-                WalkFiles(child, depth + 1, top, order);
+                open.Pop();
                 continue;
             }
 
-            top.Add(new ListingEntry(item, item.FullPath, depth + 1));
+            if (items.Current is DiskDirectory child)
+            {
+                open.Push(LargestFirst(child, order));
+                continue;
+            }
+
+            top.Add(new ListingEntry(items.Current, items.Current.FullPath, open.Count));
         }
     }
+
+    private static IEnumerator<DiskItem> LargestFirst(DiskDirectory directory, DiskItemOrder order) =>
+        order.Sort(directory.Children, DiskSortKey.Size, DiskSortOrder.Descending).GetEnumerator();
 
     private static DiskListing ItemsToDepth(DiskDirectory directory, ListingOptions options, DiskItemOrder order)
     {

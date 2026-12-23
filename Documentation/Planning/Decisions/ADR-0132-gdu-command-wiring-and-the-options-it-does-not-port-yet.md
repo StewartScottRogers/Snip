@@ -1,6 +1,6 @@
 # ADR-0132: snip disk wires gdu's parts in gdu's order; the network and storage options answer not yet ported
 
-- Status: Accepted; its "network options" part is superseded by ADR-0188, and `--show-disks` is ported by ADR-0235
+- Status: Accepted; its "network options" part is superseded by ADR-0188, `--show-disks` is ported by ADR-0235, and the cut export by ADR-0249
 - Date: 2026-12-18
 - Decided by Claude under Stewart's delegation (BL-088)
 

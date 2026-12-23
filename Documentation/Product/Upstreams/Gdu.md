@@ -119,6 +119,20 @@ reads it back and prints the listing as if it were scanned. Measured `-np -o - t
 rest). The attributes are `name,asize,dsize,shsize,items,mtime,notreg,ino,dev`. `-np -f out.json`
 printed `        1 B x.yaml`, exit 0.
 
+The options that shorten a listing cut the export (measured on 2026-12-23, `-np -o -`; ADR-0249):
+
+| Command line | What is written |
+|---|---|
+| `-s t` | The root line alone, with the totals of the whole tree: `items` 9 |
+| `-t 2 t` | The two files of the largest apparent size under `t`, `a` and `b`, a directory placed where its first file is; totals count only what is written: `t` has 6000 bytes and `items` 5 |
+| `-t 3` of a directory with no file below it | The root line alone, 512 bytes, `items` 1 |
+| `--depth 1 t` | `t` and its entries, each level largest disk usage first, with the totals of the whole tree; a directory whose entries are cut ends as an empty one does |
+| `-s -t 1 --depth 1 t` | As `-s`; `-t` in turn wins over `--depth` (in a listing `-t` wins over `--depth`, and that over `-s`) |
+| `-t -1 t`, `--depth -1 t` | The whole tree |
+
+`-a` and `--reverse-sort` change none of them. A cut export never has a directory's own `dsize`
+(`export.go`; not measured, as Windows gives a directory none).
+
 ### Options
 
 Every flag in `gdu --help` (cobra/pflag syntax: `--flag value`, `--flag=value`, bundled short

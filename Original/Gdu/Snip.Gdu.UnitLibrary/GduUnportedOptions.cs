@@ -20,7 +20,6 @@ internal static class GduUnportedOptions
         (options, _) => ScanDatabase.IsBadger(options.Db),
         (options, _) => options.ShowAnnexedSize && !options.ShowDisks,
         (options, windows) => options.ExclusiveSize && !windows && !options.ShowDisks,
-        (options, _) => options.OutputFile.Length > 0 && ShapesTheExport(options),
     ];
 
     private static readonly Func<GduOptions, bool, bool>[] InTheTerminalUi =
@@ -43,8 +42,8 @@ internal static class GduUnportedOptions
 
     /// <summary>
     /// Whether an option gdu acts on once the options are checked is set: a <c>--db</c> naming a
-    /// BadgerDB database, <c>--show-annexed-size</c> or <c>--exclusive-size</c> off Windows (where gdu ignores it)
-    /// unless the run lists disks, which measures no file, or an export cut by <c>--summarize</c>, <c>--top</c> or <c>--depth</c>.
+    /// BadgerDB database, or <c>--show-annexed-size</c> or <c>--exclusive-size</c> off Windows (where gdu ignores it)
+    /// unless the run lists disks, which measures no file.
     /// </summary>
     /// <param name="options">The parsed options.</param>
     /// <param name="windows">Whether the machine is Windows.</param>
@@ -57,6 +56,4 @@ internal static class GduUnportedOptions
     /// <param name="options">The parsed options.</param>
     /// <param name="windows">Whether the machine is Windows.</param>
     public static bool StopsTheTerminalUi(GduOptions options, bool windows) => InTheTerminalUi.Any(isSet => isSet(options, windows));
-
-    private static bool ShapesTheExport(GduOptions options) => options.Summarize || options.Top > 0 || options.Depth > 0;
 }

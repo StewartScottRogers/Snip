@@ -111,9 +111,6 @@ public sealed class GduCommandTests
     [DataRow("-D", "gdu.badger", "t")]
     [DataRow("-A", "t")]
     [DataRow("--exclusive-size", "t")]
-    [DataRow("-o", "-", "-s", "t")]
-    [DataRow("-o", "-", "-t", "1", "t")]
-    [DataRow("-o", "-", "--depth", "1", "t")]
     public void Run_OptionNotYetPorted_ReportsNotYetPorted(params string[] arguments)
     {
         (int exitCode, string output, string error) = new GduTestMachine().Run(arguments);
@@ -264,6 +261,19 @@ public sealed class GduCommandTests
         Assert.AreEqual(0, exitCode);
         StringAssert.StartsWith(output, $"[1,2,{{\"progname\":\"gdu\",\"progver\":\"v6.0.0\",\"timestamp\":{GduTestMachine.Now.ToUnixTimeSeconds()}}},\n[{{\"name\":\"/work/t/c\"");
         StringAssert.Contains(output, "{\"name\":\"x.yaml\",\"asize\":1,\"dsize\":2,");
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    [DataRow("[{\"name\":\"/work/t\",\"gdu_asize\":6301,\"items\":9}\n]]\n", "-s")]
+    [DataRow("[{\"name\":\"/work/t\",\"gdu_asize\":5000,\"items\":4},\n[{\"name\":\"a\",\"gdu_asize\":5000,\"items\":3},\n[{\"name\":\"b\",\"gdu_asize\":5000,\"items\":2},\n{\"name\":\"two.json\",\"asize\":5000}]]]]\n", "-t", "1")]
+    [DataRow("[{\"name\":\"/work/t\",\"gdu_asize\":6301,\"items\":9},\n[{\"name\":\"a\",\"gdu_asize\":6000,\"items\":4}\n],\n[{\"name\":\".h\",\"gdu_asize\":300,\"items\":2}\n],\n[{\"name\":\"c\",\"gdu_asize\":1,\"items\":2}\n]]]\n", "--depth", "1")]
+    public void Run_OutputFileWithAListingCut_ExportsTheSamePartAsGdu(string expected, params string[] cut)
+    {
+        (int exitCode, string output, string error) = new GduTestMachine().Run(["-np", "-o", "-", "--output-attrs", "asize,items", .. cut, "t"]);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(expected, output[(output.IndexOf('\n') + 1)..]);
         Assert.AreEqual(string.Empty, error);
     }
 

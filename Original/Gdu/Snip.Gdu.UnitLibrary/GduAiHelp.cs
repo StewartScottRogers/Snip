@@ -42,6 +42,8 @@ internal static class GduAiHelp
           `--sequential`.
         - `-o`, `--output-file <file|->`: write gdu's JSON export instead of a listing
           (`--output-attrs <list>` picks its attributes); `-f`, `--input-file <file|->`: list an export.
+          `-s` exports the directory alone with its totals, else `-t <n>` the n largest files by apparent size
+          under their directories, which then total only those files, else `--depth <n>` the tree to depth n.
         - `-D`, `--db <file>`: also store the scan in an SQLite database, replacing the one there; a file gdu did not
           make is refused. `-r`, `--read-from-storage`: list the scan of that same directory from `--db` without
           scanning; it works with every listing option and with `-o`. Neither works in the terminal UI: pass `-n`.
@@ -68,7 +70,7 @@ internal static class GduAiHelp
         file's `change-cwd` and `browse-parent-dirs` in the terminal UI, `--db` there or naming a `.badger`
         directory, `--show-disks` there off Windows,
         `--archive-browsing` in the terminal UI or over a tar file compressed with bzip2 or xz, `--write-config`,
-        `--log-file`, `--show-annexed-size`, `--exclusive-size` off Windows, and an export with `-s`, `-t` or `--depth`.
+        `--log-file`, `--show-annexed-size`, and `--exclusive-size` off Windows.
 
         Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
         network: `--web`, `--enable-profiling` and `--self-update`.

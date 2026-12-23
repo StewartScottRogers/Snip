@@ -261,7 +261,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(invocation, $"scanning dir: exporting a file is not supported: {root}");
         }
 
-        string export = JsonAnalysisWriter.Write(directory, attributes, environment.Clock);
+        string export = JsonAnalysisWriter.Write(directory, JsonExportShape.Select(directory, ListingOf(options)), attributes, environment.Clock);
         if (toStandardOutput)
         {
             return Print(export);
@@ -316,9 +316,12 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         return new DirectoryScanner(environment.ScanFiles, filter, scanOptions).ScanAsync(paths, cancellationToken).GetAwaiter().GetResult();
     }
 
-    private int PrintListing(DiskItem root, GduOptions options)
-    {
-        ListingOptions listing = new()
+    private int PrintListing(DiskItem root, GduOptions options) =>
+        Print(TextListingFormatter.Format(DiskListingSelector.Select(root, ListingOf(options)), TextOptions(options)));
+
+    // What a listing or an export shows of the tree.
+    private ListingOptions ListingOf(GduOptions options) =>
+        new()
         {
             ShowApparentSize = options.ShowApparentSize,
             Top = (int)Math.Clamp(options.Top, int.MinValue, int.MaxValue),
@@ -327,8 +330,6 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             ReverseSort = options.ReverseSort,
             DirectorySeparator = environment.ScanFiles.DirectorySeparator,
         };
-        return Print(TextListingFormatter.Format(DiskListingSelector.Select(root, listing), TextOptions(options)));
-    }
 
     private TextListingOptions TextOptions(GduOptions options)
     {

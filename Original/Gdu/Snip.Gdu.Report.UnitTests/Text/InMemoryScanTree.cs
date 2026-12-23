@@ -42,6 +42,14 @@ internal sealed class InMemoryScanTree : IScanFileSystem
         return this;
     }
 
+    /// <summary>Adds one link to a file that has several, named by its inode.</summary>
+    public InMemoryScanTree AddHardLink(string fullPath, long size, ulong inode)
+    {
+        AddFile(fullPath, size);
+        _entries[fullPath] = _entries[fullPath] with { Inode = inode, Device = 1, LinkCount = 2 };
+        return this;
+    }
+
     /// <summary>Adds a symbolic link holding the text given, its apparent size that text's length as on Linux.</summary>
     public InMemoryScanTree AddLink(string fullPath, string text)
     {
