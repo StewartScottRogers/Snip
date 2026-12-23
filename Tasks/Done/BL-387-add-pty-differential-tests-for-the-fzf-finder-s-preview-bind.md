@@ -8,7 +8,7 @@ depends-on: [BL-384, BL-383]
 touches: [Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfPreviewAndBindingTests.cs, Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfScreenWaits.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-22
 ---
 # BL-387 — Add pty differential tests for the fzf finder's preview, bindings, execute and history
 
@@ -22,9 +22,11 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Acceptance criteria
 
-- [ ] `FzfPreviewAndBindingTests` has one test per case above, each green against fzf 0.76.0 on Linux in CI, or its difference recorded in `KnownDifferences.txt` with a reason (the `--listen` case included).
+- [x] `FzfPreviewAndBindingTests` has one test per case above, each green against fzf 0.76.0 on Linux in CI, or its difference recorded in `KnownDifferences.txt` with a reason (the `--listen` case included).
 
 ## Notes
+
+Closed on Integration tests run 51245945509 (Linux, commit 43dfd3e4 of work/dark-factory, run on its own branch feature/merge-candidate-43dfd3e4 so that newer pushes could not cancel it): Snip.Conformance.Fzf.IntegrationTests passed 201 of 201, none skipped.
 
 BCL survey: none beyond the harness's `DifferentialHarness` and `PtyDriver`; all candidates are plain ASCII named after no real file, the terminal is 80x24 unless a case says 40x10.
 
@@ -44,3 +46,5 @@ BCL survey: none beyond the harness's `DifferentialHarness` and `PtyDriver`; all
 - 2026-12-22: Doing -> Blocked. waiting for an Integration tests run on work/dark-factory that includes these tests; Claude can clear it
 - 2026-12-22: Blocked -> Doing. Criteria at claim: 64724b43.
 - 2026-12-22: Doing -> Blocked. waiting for an Integration tests run on work/dark-factory that includes these tests; Claude can clear it
+- 2026-12-22: Blocked -> Doing. Criteria at claim: 64724b43.
+- 2026-12-22: Doing -> Done. fzf's preview and binding differential tests pass on Linux in CI, 201 of 201
