@@ -56,7 +56,7 @@ Memory: decompress as records are read, never a whole file into a `MemoryStream`
   without its line feed, exit 0; XTAB also writes Go's message, exit 0; JSON and YAML report it, exit 1; CSV never ends.
 - "Rubbish after a stream is ignored" holds for zlib. For gzip and bzip2 it is an error to mlr too, which the line formats do not show.
 - An input that does not open leaves `FILENAME`, `NR` and `FILENUM` as they were. `file://` is taken off once, and nothing is decoded.
-- snip and mlr differed where `KnownDifferences.txt` says (five lines), on a directory (BL-760), on bytes that are not UTF-8 (BL-640), and
+- snip and mlr differed where `KnownDifferences.txt` says (five lines), on a directory (BL-771), on bytes that are not UTF-8 (BL-640), and
   on one damaged Markdown file, which mlr also reads past its first bad row when it is not compressed.
 - The differential tests hold DKVP, NIDX, XTAB, JSON and YAML. The other formats were compared by hand with the build before the last changes
   to the length limits.
@@ -67,4 +67,4 @@ Memory: decompress as records are read, never a whole file into a `MemoryStream`
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: ee06ec3f ec113904 42875bf2 9f1f5db2 afd8c3e5 d006a1c9.
-- 2026-12-23: Doing -> Done. Compressed and file:// input match mlr 6.24.0 in 94 differential tests; every quality gate passes for the four libraries changed; follow-ups BL-759 and BL-760.
+- 2026-12-23: Doing -> Done. Compressed and file:// input match mlr 6.24.0 in 94 differential tests; every quality gate passes for the four libraries changed; follow-ups BL-770 and BL-771.

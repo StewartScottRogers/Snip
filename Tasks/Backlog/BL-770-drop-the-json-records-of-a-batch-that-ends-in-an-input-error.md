@@ -1,5 +1,5 @@
 ---
-id: BL-759
+id: BL-770
 title: Drop the JSON records of a batch that ends in an input error, as mlr does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-759 — Drop the JSON records of a batch that ends in an input error, as mlr does
+# BL-770 — Drop the JSON records of a batch that ends in an input error, as mlr does
 
 ## Goal
 

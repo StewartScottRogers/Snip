@@ -1,5 +1,5 @@
 ---
-id: BL-760
+id: BL-771
 title: Read a directory named as snip data's input as mlr does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-760 — Read a directory named as snip data's input as mlr does
+# BL-771 — Read a directory named as snip data's input as mlr does
 
 ## Goal
 
