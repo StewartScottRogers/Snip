@@ -35,7 +35,7 @@ public static class In2csvTool
     /// <param name="standardError">Standard error.</param>
     /// <param name="environment">The tool's surroundings.</param>
     /// <param name="timeProvider">The clock type inference reads for relative dates; the system clock when omitted.</param>
-    /// <param name="createFile">Creates (or truncates) a file <c>--write-sheets</c> writes; <see cref="File.Create(string)"/> when omitted, unless file writes are refused (ADR-0213).</param>
+    /// <param name="createFile">Creates (or truncates) a file <c>--write-sheets</c> writes; on the disk when omitted, unless file writes are refused (ADR-0213).</param>
     /// <returns>The exit code: 0, 1 when an exception ended the run, 2 for an argument error.</returns>
     public static int Run(IReadOnlyList<string> arguments, TextReader standardInput, TextWriter standardOutput, TextWriter standardError, CsvkitToolEnvironment environment, TimeProvider? timeProvider = null, Func<string, Stream>? createFile = null)
     {
@@ -63,10 +63,12 @@ public static class In2csvTool
         }
     }
 
+    /// <summary>Creates a sheet's file as Python does: another process may have it open, unless that one refuses writers (ADR-0305).</summary>
     private static FileStream CreateFile(string path)
     {
         SideEffectGate.ThrowIfFileWriteRefused(path);
-        return File.Create(path);
+        string target = SheetFilePath.OnDisk.WithoutParentReferences(path, Environment.CurrentDirectory, OperatingSystem.IsWindows());
+        return new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
     }
 
     private static int WriteOutcome(ArgumentParseOutcome outcome, TextWriter standardOutput, TextWriter standardError)

@@ -1,16 +1,17 @@
 using Snip.Csvkit.Agate.Csv;
 using Snip.Csvkit.Arguments.Input;
+using Snip.SideEffects;
 
 namespace Snip.Csvkit.In2csv;
 
-/// <summary>Files in2csv opens in binary mode (<c>open(path, 'rb')</c>), with the <c>OSError</c> Python raises for one it cannot open.</summary>
+/// <summary>Files in2csv opens (<c>open(path, 'rb')</c>, and <c>open(path, 'w')</c> for a sheet), with the exception Python raises for one it cannot open.</summary>
 internal static class In2csvFiles
 {
     /// <summary>Reads every byte of the file.</summary>
     /// <param name="path">The file's path.</param>
     /// <param name="openFile">Opens a file for reading.</param>
     /// <returns>The bytes.</returns>
-    /// <exception cref="PythonException"><c>FileNotFoundError</c>, <c>IsADirectoryError</c> or <c>PermissionError</c>.</exception>
+    /// <exception cref="PythonException">What <see cref="PythonOpenError"/> gives for a file that cannot be read.</exception>
     public static byte[] ReadAllBytes(string path, Func<string, Stream> openFile)
     {
         try
@@ -20,17 +21,39 @@ internal static class In2csvFiles
             stream.CopyTo(buffer);
             return buffer.ToArray();
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            throw new PythonException("FileNotFoundError", $"[Errno 2] No such file or directory: {PythonStrings.Repr(path)}");
-        }
-        catch (UnauthorizedAccessException)
-        {
-            throw Directory.Exists(path)
-                ? new PythonException("IsADirectoryError", $"[Errno 21] Is a directory: {PythonStrings.Repr(path)}")
-                : new PythonException("PermissionError", $"[Errno 13] Permission denied: {PythonStrings.Repr(path)}");
+            throw PythonOpenError.From(error, path);
         }
     }
+
+    /// <summary>Creates a sheet's file, or empties the one there. Its name comes from the workbook, so it may hold any character.</summary>
+    /// <param name="path">The file's path.</param>
+    /// <param name="createFile">Creates (or truncates) a file for writing.</param>
+    /// <returns>The file, open for writing.</returns>
+    /// <exception cref="PythonException">What <see cref="PythonOpenError"/> gives for a file that cannot be created, or <c>ValueError</c> for a NUL in its name.</exception>
+    /// <exception cref="SideEffectRefusedException">File writes are refused here (ADR-0213).</exception>
+    public static Stream CreateSheetFile(string path, Func<string, Stream> createFile)
+    {
+        if (path.Contains('\0'))
+        {
+            throw new PythonException("ValueError", EmbeddedNullMessage(OperatingSystem.IsWindows()));
+        }
+
+        try
+        {
+            return createFile(path);
+        }
+        catch (Exception error) when (error is IOException and not SideEffectRefusedException or UnauthorizedAccessException)
+        {
+            throw PythonOpenError.From(error, path);
+        }
+    }
+
+    /// <summary>What CPython says of a path with a NUL: <c>Modules/_io/fileio.c</c> converts it to wide characters on Windows and to bytes elsewhere.</summary>
+    /// <param name="isWindows">Whether the platform is Windows.</param>
+    /// <returns>The message.</returns>
+    internal static string EmbeddedNullMessage(bool isWindows) => isWindows ? "embedded null character" : "embedded null byte";
 
     /// <summary>Reads every byte of the file, or returns <see langword="null"/> when it does not exist (a glob that finds nothing).</summary>
     /// <param name="path">The file's path.</param>

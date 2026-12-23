@@ -273,3 +273,4 @@ as one line.
 | [0303](ADR-0303-csvkit-sql-compiles-a-view-by-running-its-select-over-one-row-of-nulls.md) | Snip.Csvkit.Sql compiles a view by running its SELECT over one row of NULLs | Accepted | 2026-12-23 |
 | [0300](ADR-0300-snip-csv-reports-a-file-name-net-refuses-as-python-does-and-never-runs-a-query-files-name-as-sql.md) | snip csv reports a file name .NET refuses as Python does, and never runs a query file's name as SQL | Accepted | 2026-12-23 |
 | [0306](ADR-0306-miller-exp-log-log10-and-erfc-use-the-dsl-librarys-own-ports-of-gos-amd64-exp-and-log.md) | Miller's exp, log, log10 and erfc use the DSL library's own ports of Go's amd64 Exp and Log | Accepted | 2026-12-23 |
+| [0305](ADR-0305-in2csv-creates-a-sheets-file-where-open-does-also-for-a-name-that-leaves-the-folder.md) | in2csv creates a sheet's file where Python's open does, also for a name that leaves the folder | Accepted | 2026-12-23 |
