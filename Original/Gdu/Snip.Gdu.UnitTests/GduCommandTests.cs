@@ -87,6 +87,18 @@ public sealed class GduCommandTests
     }
 
     [TestMethod]
+    [DataRow("-np")]
+    [DataRow("-np", "")]
+    [DataRow("-np", "t", "")]
+    public void Run_RootThatCannotBeMadeAbsolute_PrintsWhyAndExits1(params string[] arguments)
+    {
+        GduTestMachine machine = new();
+        machine.Disk.AbsolutePathRefusal = "getwd: no such file or directory";
+
+        Assert.AreEqual((1, string.Empty, "Error: getwd: no such file or directory\n"), machine.Run(arguments));
+    }
+
+    [TestMethod]
     [DataRow("unknown flag: --bogus", "--bogus")]
     [DataRow("stat /work/nosuch: no such file or directory", "-np", "nosuch")]
     [DataRow("directory /work/t/c is nested in /work/t, scanning both would count it twice", "-np", "t", "t/c")]

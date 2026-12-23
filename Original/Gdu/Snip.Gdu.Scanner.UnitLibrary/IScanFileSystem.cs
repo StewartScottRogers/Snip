@@ -14,6 +14,7 @@ public interface IScanFileSystem
     /// <summary>Makes a path absolute and clean (no <c>.</c>, <c>..</c> or trailing separator), as Go's <c>filepath.Abs</c> does.</summary>
     /// <param name="path">The path as given on the command line.</param>
     /// <returns>The absolute, clean path.</returns>
+    /// <exception cref="AbsolutePathException">The path cannot be made absolute.</exception>
     string GetFullPath(string path);
 
     /// <summary>Reads one entry without following a symbolic link.</summary>

@@ -18,8 +18,16 @@ internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSy
 
     public List<string> MountPoints { get; } = [];
 
+    /// <summary>Why no path can be made absolute, or null when each can.</summary>
+    public string? AbsolutePathRefusal { get; set; }
+
     public string GetFullPath(string path)
     {
+        if (AbsolutePathRefusal is not null)
+        {
+            throw new AbsolutePathException(AbsolutePathRefusal);
+        }
+
         List<string> names = [];
         foreach (string name in (path.StartsWith('/') ? path : "/work/" + path).Split('/', StringSplitOptions.RemoveEmptyEntries))
         {
