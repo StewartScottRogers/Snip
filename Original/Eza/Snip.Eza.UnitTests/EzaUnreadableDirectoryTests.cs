@@ -5,7 +5,7 @@ namespace Snip.Eza;
 
 /// <summary>
 /// Pins what <c>snip list</c> prints, and on which stream, for directories and entries that cannot be read, to what eza 0.23.5
-/// was measured to print on Linux and on Windows (ADR-0225). The fixture's <see cref="EzaFixture.Windows"/> picks the
+/// was measured to print on Linux and on Windows (ADR-0225), but for the closing block's heading, which is Snip's own (ADR-0275). The fixture's <see cref="EzaFixture.Windows"/> picks the
 /// platform's rules; the operating system's message is the running platform's.
 /// </summary>
 [TestClass]
@@ -26,7 +26,7 @@ public sealed class EzaUnreadableDirectoryTests
 
         Assert.AreEqual(0, exitCode);
         Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual($"Permission denied: {fixture.Root} - code: 13\n\nSkipped 1 directories due to permission denied: \n  {fixture.Root}\n", error);
+        Assert.AreEqual($"Permission denied: {fixture.Root} - code: 13\n\nNo permission to list these (1):\n  {fixture.Root}\n", error);
     }
 
     [TestMethod]
@@ -44,7 +44,7 @@ public sealed class EzaUnreadableDirectoryTests
         Assert.AreEqual($"{fixture.PathOf("src")}:\nmain.rs\nsub\n", output);
         Assert.AreEqual(
             $"Permission denied: {empty} - code: 13\nPermission denied: {sub} - code: 13\n\n"
-            + $"Skipped 2 directories due to permission denied: \n  {empty}\n  {sub}\n",
+            + $"No permission to list these (2):\n  {empty}\n  {sub}\n",
             error);
     }
 
@@ -66,8 +66,8 @@ public sealed class EzaUnreadableDirectoryTests
         Assert.AreEqual($"a.txt\nbig.bin\nempty\nsrc\nzoo\n\n{fixture.PathOf("src")}:\nmain.rs\nsub\n", output);
         Assert.AreEqual(
             $"Permission denied: {empty} - code: 13\nPermission denied: {sub} - code: 13\n\n"
-            + $"Skipped 1 directories due to permission denied: \n  {sub}\nPermission denied: {zoo} - code: 13\n\n"
-            + $"Skipped 2 directories due to permission denied: \n  {empty}\n  {zoo}\n",
+            + $"No permission to list these (1):\n  {sub}\nPermission denied: {zoo} - code: 13\n\n"
+            + $"No permission to list these (2):\n  {empty}\n  {zoo}\n",
             error);
     }
 

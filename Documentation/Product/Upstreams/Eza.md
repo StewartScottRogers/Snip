@@ -43,14 +43,17 @@ licence cannot carry (ADR-0003). `Snip.Eza` is an independent reimplementation w
 - eza's documentation: `eza --help`, the man pages `man/eza.1.md`, `man/eza_colors.5.md` and
   `man/eza_colors-explanation.5.md`, and `README.md`.
 
-Nothing of eza ships in Snip, so Snip ships no eza attribution beyond naming it as the upstream
+No code of eza's ships in Snip, so Snip ships no eza attribution beyond naming it as the upstream
 whose command line `snip list` follows (`Original/Eza/Snip.Eza.UnitLibrary/CLAUDE.md`).
 
+`snip list --help` is Snip's own text (`SnipListHelpText`), and so are the first line of `--version`, the message for `-T` with
+`-aa` and the heading above the directories that could not be read (ADR-0275). The help text lists the options eza's lists, by the
+same names. Some short messages, such as strict mode's, are still worded as eza words them (BL-684).
 ## Measurements
 
 Measured on 2026-12-17 with the pinned eza 0.23.5 release (`eza.exe`, Windows x64 gnu, from the
-cache `Get-UpstreamBinaries.ps1` fills; `eza --version` prints `eza - A modern, maintained
-replacement for ls`, `v0.23.5 [+git]`, the repository URL), output to a pipe, from Git Bash with
+cache `Get-UpstreamBinaries.ps1` fills; `eza --version` prints a line about eza,
+`v0.23.5 [+git]` and the repository URL), output to a pipe, from Git Bash with
 `MSYS_NO_PATHCONV=1`. Fixture: `a.txt` (6 bytes), `big.bin` (2000 bytes), `.hidden`,
 `src/main.rs`, `src/sub/lib.rs` (empty).
 
@@ -65,8 +68,7 @@ paths (`.`) on the command line.
 
 ### Options
 
-`eza --help` lists, grouped as it prints them (`-?`/`--help` and `-v`/`--version` exit 0; the
-help text calls `--version` "Print help"):
+eza's options, grouped here by what they do (`-?`/`--help` and `-v`/`--version` exit 0):
 
 | Group | Options |
 |---|---|
@@ -78,7 +80,7 @@ help text calls `--version` "Print help"):
 | Long view | `-h`/`--header`, `-i`/`--inode`, `--loc[=MODE]`, `-o`/`--octal-permissions`, `-H`/`--links`, `-b`/`--binary`, `-B`/`--bytes`, `--total-size`, `-S`/`--blocksize`, `-g`/`--group`, `--smart-group`, `-n`/`--numeric`, `-t`/`--time FIELD`, `-m`/`--modified`, `-u`/`--accessed`, `--changed`, `-U`/`--created`, `--time-style STYLE`, `-O`/`--flags`, `-Z`/`--context`, `--git`, `--git-repos`, `--git-repos-no-status`, `-M`/`--mounts`, `-@`/`--extended`, `--no-permissions`, `--no-filesize`, `--no-user`, `--no-time`, `--no-git` |
 
 The values `--sort` accepts, from its error message: `name, Name, .name, .Name, size, ext, Ext,
-date, age, changed, accessed, created, type, none` (the help text lists a slightly different set).
+date, age, changed, accessed, created, type, none`.
 On Linux it also accepts `inode`, listed between `created` and `type`.
 `--time` accepts `modified, changed, accessed, created` (and `mod`, `acc`, `ch`, `cr`);
 `--time-style` accepts `default, iso, long-iso, full-iso, relative, +<CUSTOM_FORMAT>`.

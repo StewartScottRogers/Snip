@@ -10,6 +10,9 @@ eza 0.23.5 is under the European Union Public Licence 1.2 (EUPL-1.2), confirmed 
 
 **The port may not read eza's source** (nor exa's), at any tag, in any Eza library: the EUPL-1.2 is copyleft, and a translation would be a derivative work Snip's MIT licence cannot carry. `Snip.Eza` is an independent reimplementation written only from the pinned eza 0.23.5 binary's observed behaviour and eza's documentation (`eza --help`, `man/eza.1.md`, `man/eza_colors.5.md`, `man/eza_colors-explanation.5.md`, `README.md`). Copy no source, comments or tables of icons or colours out of eza's repository; measure them from the binary instead.
 
+The texts `snip list` prints are Snip's own words too (ADR-0275): never copy a sentence out of eza's help, man pages or messages, and never word one after
+them. clap's and Rust's error messages are not eza's and stay exact. The messages still worded as eza's are BL-684.
+
 Snip ships no eza code, so it ships no eza licence text. The attribution it carries is the upstream's name and link only:
 
 > snip list follows the command line of eza (https://github.com/eza-community/eza), an independent reimplementation; eza is licensed under the EUPL-1.2.
@@ -20,7 +23,7 @@ The pinned eza 0.23.5 binary (`Get-UpstreamBinaries.ps1`; none is published for 
 
 ## Layout
 
-- `EzaCommand` parses through `Snip.Eza.Options`, answers `--help`/`--version`, builds `Settings/EzaSettings`
+- `EzaCommand` parses through `Snip.Eza.Options`, answers `--help` (`SnipListHelpText` in `Snip.Eza.Options`) and `--version`, builds `Settings/EzaSettings`
   (`EzaSettingsBuilder`: exit 3 for `-T -aa`, an invalid `COLUMNS` or `EZA_ICON_SPACING`) and lists through `Listing/EzaListingWriter`.
 - `Listing/` resolves the FILE arguments (or the names on standard input), reports a missing one
   (`EzaFileError`, exit 2), lists files then directories, recursions and trees, and prints rows through
@@ -34,6 +37,6 @@ The pinned eza 0.23.5 binary (`Get-UpstreamBinaries.ps1`; none is published for 
   coverage.
 - What stands before a name (a tree's branches, a FILE's parent) and a link's target are part of `EntryName`, so
   `Snip.Eza.Render` paints the whole cell; `Listing/EzaListedEntries` fills in the target and the resolved path (ADR-0237).
-- Every rule is measured from the pinned binary (BL-097). Plain output matches eza byte for byte; `--code` and `--loc` count
+- Every rule is measured from the pinned binary (BL-097). Plain output matches eza byte for byte, but for the texts of ADR-0275; `--code` and `--loc` count
   through `Snip.Eza.Code`. The git columns and `--git-ignore` read only the
   repositories the FILE arguments are in (`Listing/EzaGit*`, ADR-0203). What is still approximate or unported is filed as BL-291, BL-571 and BL-572.

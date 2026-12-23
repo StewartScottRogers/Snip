@@ -27,3 +27,6 @@ data: YAML input nested more than 1,000 levels deep is refused where mlr reads 1
 data: a YAML timestamp whose offset is the computer's own is printed with the offset, +0100 +0100, where mlr names the zone, +0100 CET (ADR-0253, BL-668)
 data: a YAML error that lists repeated keys, or shows a list or map used as a key, is cut off after 16 million characters, and aliases of very long texts stop at 1,073,741,824 characters with mlr's aliasing error (ADR-0253)
 view: --list-themes prints 26 of bat 0.27.0's 27 themes, and DarkNeon, a CC BY-SA 3.0 theme, is answered as an unknown theme: with colour on, bat's warning and its default theme (ADR-0271, BL-683)
+list: --help is Snip's own text, not eza's, and lists the same options (ADR-0275)
+list: the first line of --version is Snip's own; the version and address after it are eza's (ADR-0275)
+list: the message for -T with -aa and the heading above the directories that could not be read are worded otherwise than eza's; exit codes and streams are the same (ADR-0275)

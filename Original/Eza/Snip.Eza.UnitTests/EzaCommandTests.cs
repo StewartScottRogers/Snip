@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Snip.Command.Abstractions;
 using Snip.Eza.Metadata.Reading;
+using Snip.Eza.Options;
 
 namespace Snip.Eza;
 
@@ -55,27 +56,31 @@ public sealed class EzaCommandTests
     }
 
     [TestMethod]
-    public void Run_Help_PrintsEzasHelpWithTheProgramName()
+    [DataRow("--help", true)]
+    [DataRow("--help", false)]
+    [DataRow("-?", true)]
+    [DataRow("-?", false)]
+    public void Run_Help_PrintsSnipsOwnTextForThePlatform(string option, bool windows)
     {
-        using EzaFixture fixture = new();
+        using EzaFixture fixture = new() { Windows = windows };
 
-        (int exitCode, string output, string error) = fixture.Run("--help");
+        (int exitCode, string output, string error) = fixture.Run(option);
 
         Assert.AreEqual(0, exitCode);
-        Assert.StartsWith("A modern replacement for ls\n\nUsage: " + EzaCommand.ProgramName + " [OPTIONS] [FILE]...\n", output);
-        Assert.EndsWith("--no-git               suppress Git fields (overrides --git, --git-repos, --git-repos-no-status)\n", output);
+        Assert.StartsWith("snip list - show what directories hold, and facts about each entry\n\nUsage: snip list [OPTIONS] [FILE]...\n", output);
+        Assert.AreEqual(SnipListHelpText.For(windows), output);
         Assert.AreEqual(string.Empty, error);
     }
 
     [TestMethod]
-    public void Run_Version_PrintsEzasVersion()
+    public void Run_Version_PrintsSnipsLineAndEzasVersion()
     {
         using EzaFixture fixture = new();
 
         (int exitCode, string output, _) = fixture.Run("-v");
 
         Assert.AreEqual(0, exitCode);
-        Assert.AreEqual("eza eza - A modern, maintained replacement for ls\nv0.23.5 [+git]\nhttps://github.com/eza-community/eza\n\n", output);
+        Assert.AreEqual("snip list - a reimplementation of eza's command line, at eza's version\nv0.23.5 [+git]\nhttps://github.com/eza-community/eza\n\n", output);
     }
 
     [TestMethod]
@@ -150,7 +155,7 @@ public sealed class EzaCommandTests
         (int exitCode, _, string error) = fixture.Run("-Taa", fixture.Root);
 
         Assert.AreEqual(3, exitCode);
-        Assert.AreEqual("eza: Option --tree is useless given --all --all\n", error);
+        Assert.AreEqual("eza: --tree cannot draw . and .., which --all given twice asks for\n", error);
     }
 
     [TestMethod]

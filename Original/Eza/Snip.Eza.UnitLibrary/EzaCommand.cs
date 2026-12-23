@@ -12,8 +12,8 @@ namespace Snip.Eza;
 /// </summary>
 public sealed class EzaCommand : ISnipCommand
 {
-    /// <summary>What eza 0.23.5's <c>--version</c> prints, measured from the pinned binary with its output to a pipe.</summary>
-    internal const string VersionText = "eza eza - A modern, maintained replacement for ls\nv0.23.5 [+git]\nhttps://github.com/eza-community/eza\n\n";
+    /// <summary>What <c>--version</c> prints: a first line of Snip's own (ADR-0275), then the version and address eza 0.23.5 prints, measured with its output to a pipe.</summary>
+    internal const string VersionText = "snip list - a reimplementation of eza's command line, at eza's version\nv0.23.5 [+git]\nhttps://github.com/eza-community/eza\n\n";
 
     private readonly EzaHost host;
 
@@ -58,7 +58,7 @@ public sealed class EzaCommand : ISnipCommand
 
         if (options.Help || options.Version)
         {
-            invocation.Output.Write(options.Help ? EzaHelpText.For(ProgramName) : VersionText);
+            invocation.Output.Write(options.Help ? SnipListHelpText.For(host.Windows) : VersionText);
             return SnipExitCodes.Success;
         }
 

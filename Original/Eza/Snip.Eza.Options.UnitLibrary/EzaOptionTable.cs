@@ -1,6 +1,6 @@
 namespace Snip.Eza.Options;
 
-/// <summary>Every option eza 0.23.5 takes on one platform, in the order <c>eza --help</c> lists them, with its hidden aliases and conflicts.</summary>
+/// <summary>Every option eza 0.23.5 takes on one platform, in the order it lists them, with its hidden aliases and conflicts.</summary>
 /// <remarks>Measured: <c>--sort</c> takes <c>inode</c> on Linux and refuses it on Windows. eza publishes no macOS binary, so macOS follows Linux.</remarks>
 internal sealed class EzaOptionTable
 {
@@ -101,7 +101,7 @@ internal sealed class EzaOptionTable
         Flag("no-git", null),
     ];
 
-    /// <summary>Every option, in the order <c>eza --help</c> lists them.</summary>
+    /// <summary>Every option, in the order eza 0.23.5 lists them.</summary>
     public IReadOnlyList<EzaOptionSpec> Options { get; }
 
     /// <summary>Returns the options of eza's Windows build or of its Linux and macOS build.</summary>

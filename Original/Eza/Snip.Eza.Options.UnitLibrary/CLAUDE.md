@@ -7,5 +7,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 - eza is EUPL-1.2: never read eza's or exa's source. Every message and rule here is measured from
   the pinned eza binary; measure before changing one.
-- One option is one entry in `EzaOptionTable`, in `eza --help` order (suggestions depend on it).
+- One option is one entry in `EzaOptionTable`, in eza's order (suggestions depend on it), and one line in `SnipListHelpText`,
+  the text of `snip list --help`. Describe there what `snip list` does, in Snip's own words, never eza's (ADR-0275); change the line
+  when the option's behaviour changes. A unit test compares the text's options with the table's.
 - The environment arrives through the injected lookup only; never read `System.Environment` here.

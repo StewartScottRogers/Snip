@@ -16,7 +16,7 @@ namespace Snip.Eza.Settings;
 
 /// <summary>
 /// Reads eza's parsed options and environment into <see cref="EzaSettings"/>. Measured on eza 0.23.5: <c>-T</c> with
-/// <c>-aa</c> exits 3 (<c>eza: Option --tree is useless given --all --all</c>), as do an invalid <c>COLUMNS</c> and, with
+/// <c>-aa</c> exits 3 (the message is Snip's own, ADR-0275), as do an invalid <c>COLUMNS</c> and, with
 /// icons asked for, an invalid <c>EZA_ICON_SPACING</c>; <c>-b</c> wins over <c>-B</c>.
 /// </summary>
 /// <param name="host">The environment, terminal and platform.</param>
@@ -45,7 +45,7 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
     }
 
     private static string? TreeError(EzaOptions options) =>
-        options.Tree && options.All >= 2 ? "eza: Option --tree is useless given --all --all\n" : null;
+        options.Tree && options.All >= 2 ? "eza: --tree cannot draw . and .., which --all given twice asks for\n" : null;
 
     // Measured: the variable is read for -l -G whatever else is given, but --code wins over it.
     private GridRowsResolution GridRowsFor(EzaOptions options)
