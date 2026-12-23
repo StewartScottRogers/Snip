@@ -44,6 +44,15 @@ marker file. Only `Clear-Scratch.ps1 -Delete` deletes whole folders: those of fi
 a running task or without its marker, and it never follows a link. Without `-Delete` it only shows what it would do. The approval
 covers no other folder.
 
+## Before a reboot
+1. Tell Stewart at once which lanes are still working, and claim, refill and start nothing more. A fault found now becomes a task.
+2. Report each lane that finishes, and at least every half hour in between, with what the reboot still waits for. A background timer
+   wakes the session when nothing finishes.
+3. Once every lane has pushed: push the board, create `stop-lane-status` so the board page says the lanes ended, stop the containers and
+   background commands the session started, and check that no worktree holds uncommitted or unpushed work (`Test-Retirement.ps1`).
+4. Say that it is safe to reboot, and what comes first afterwards. Stewart restarts the computer: never do it for them unasked.
+5. If Stewart cannot wait, commit each lane's unfinished work to its own branch and push that branch, so nothing is lost.
+
 ## Retire a computer
 1. Let the lanes finish, or move their tasks back to `Backlog`, and push.
 2. `Test-Retirement.ps1` lists what exists only there: uncommitted files, unpushed commits, stashes, running tasks, personal settings,
