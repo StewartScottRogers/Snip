@@ -158,7 +158,7 @@
     build against each other's half-finished code. Two rules, checked on each project's own references:
     1. A project in Original/<Upstream>/ references only its own upstream's projects (Snip.<Upstream>.*)
        and the shared layers: Snip.Command.Abstractions, Snip.Output, Snip.Globset, Snip.Ignore, Snip.Walk, Snip.RustRegex,
-       Snip.StandardStreams, Snip.TerminalDevices.
+       Snip.StandardStreams, Snip.TerminalDevices, Snip.SideEffects.
     2. Outside Original/, only Snip.Composition and the tests reference a port; hosts reach the ports through
        Snip.Composition's CommandCatalogue.
   -->
@@ -171,7 +171,7 @@
       <_IsPortConsumer Condition="'$(MSBuildProjectName)' == 'Snip.Composition.UnitLibrary' Or $(MSBuildProjectName.EndsWith('UnitTests')) Or $(MSBuildProjectName.EndsWith('IntegrationTests'))">true</_IsPortConsumer>
     </PropertyGroup>
     <ItemGroup>
-      <_SharedLayerReference Include="@(ProjectReference)" Condition="'%(Filename)' == 'Snip.Command.Abstractions.UnitLibrary' Or '%(Filename)' == 'Snip.Output.UnitLibrary' Or '%(Filename)' == 'Snip.Globset.UnitLibrary' Or '%(Filename)' == 'Snip.Ignore.UnitLibrary' Or '%(Filename)' == 'Snip.Walk.UnitLibrary' Or '%(Filename)' == 'Snip.RustRegex.UnitLibrary' Or '%(Filename)' == 'Snip.StandardStreams.UnitLibrary' Or '%(Filename)' == 'Snip.TerminalDevices.UnitLibrary'" />
+      <_SharedLayerReference Include="@(ProjectReference)" Condition="'%(Filename)' == 'Snip.Command.Abstractions.UnitLibrary' Or '%(Filename)' == 'Snip.Output.UnitLibrary' Or '%(Filename)' == 'Snip.Globset.UnitLibrary' Or '%(Filename)' == 'Snip.Ignore.UnitLibrary' Or '%(Filename)' == 'Snip.Walk.UnitLibrary' Or '%(Filename)' == 'Snip.RustRegex.UnitLibrary' Or '%(Filename)' == 'Snip.StandardStreams.UnitLibrary' Or '%(Filename)' == 'Snip.TerminalDevices.UnitLibrary' Or '%(Filename)' == 'Snip.SideEffects.UnitLibrary'" />
       <_OtherReference Include="@(ProjectReference)" Exclude="@(_SharedLayerReference)" />
       <_CrossUpstreamReference Include="@(_OtherReference)" Condition="'$(_IsOriginalProject)' == 'True' And !$([System.String]::Copy('%(Filename)').StartsWith('Snip.$(_UpstreamFolder).'))" />
       <_PortReference Include="@(ProjectReference)" Condition="$([System.String]::Copy('%(Identity)').Replace('\', '/').Contains('/Original/'))" />
