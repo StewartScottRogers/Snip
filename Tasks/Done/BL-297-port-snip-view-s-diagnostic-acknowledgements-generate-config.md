@@ -29,7 +29,7 @@ BL-111 (ADR-0134) answers each of these with "not yet ported" (BatRun, BatComman
 
 ## Notes
 
-- ADR-0239 records the decisions. `cache --build` (BL-645) and the system-wide config file (BL-644) are tasks of their own.
+- ADR-0239 records the decisions. `cache --build` (BL-648) and the system-wide config file (BL-647) are tasks of their own.
 - `touches` widened: the cache subcommand's own rules (required `--build`, help ending the parse) and usage lines are in Snip.Bat.Options; two `NOTICE` files that bat prints were missing from Snip.Bat.Syntax; the MCP tool's summary names what is refused (CommandCatalogue) and AllWithoutSideEffectsTests checks it. No task in Doing named them.
 - Measured against the pinned bat with its config and cache directories in a temporary directory: the same bytes, exit codes and files for `cache`, `-h`, `--help`, `--clear` and its errors, and for `--generate-config-file`; `--diagnostic` differs only as ADR-0239 decides.
 - `THIRD-PARTY-NOTICES.txt` (BL-614, done meanwhile) gained entries for the two `NOTICE` files, which its test asked for after the rebase, and for the crates translated here: bugreport, shell-escape and sysinfo.
@@ -39,4 +39,4 @@ BL-111 (ADR-0134) answers each of these with "not yet ported" (BatRun, BatComman
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 8edd7077 5775ec2c 3df3b89a e2545c4f.
-- 2026-12-23: Doing -> Done. ported; quality gates pass, 72 of 72 bat differential tests pass; BL-644 and BL-645 filed
+- 2026-12-23: Doing -> Done. ported; quality gates pass, 72 of 72 bat differential tests pass; BL-647 and BL-648 filed

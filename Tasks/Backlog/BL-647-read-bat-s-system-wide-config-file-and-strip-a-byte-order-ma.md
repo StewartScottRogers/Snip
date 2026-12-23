@@ -1,5 +1,5 @@
 ---
-id: BL-644
+id: BL-647
 title: Read bat's system-wide config file and strip a byte order mark in snip view
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-644 — Read bat's system-wide config file and strip a byte order mark in snip view
+# BL-647 — Read bat's system-wide config file and strip a byte order mark in snip view
 
 ## Goal
 

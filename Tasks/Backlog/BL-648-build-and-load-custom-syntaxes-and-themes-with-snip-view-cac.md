@@ -1,5 +1,5 @@
 ---
-id: BL-645
+id: BL-648
 title: Build and load custom syntaxes and themes with snip view cache --build
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-645 — Build and load custom syntaxes and themes with snip view cache --build
+# BL-648 — Build and load custom syntaxes and themes with snip view cache --build
 
 ## Goal
 
