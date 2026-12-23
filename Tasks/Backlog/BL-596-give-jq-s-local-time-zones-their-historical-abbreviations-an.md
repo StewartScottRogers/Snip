@@ -28,6 +28,8 @@ Filed by BL-316 (ADR-0211, Known differences). Measured on Linux with the pinned
 
 ## Notes
 
+- BL-396's `JqWindowsVariableZone` cannot serve this task: it reads `TZ` by the Windows C runtime's rules, which take any three characters as the name and ignore a POSIX rule (ADR-0230).
+
 ## Log
 
 - 2026-12-22: Created.
