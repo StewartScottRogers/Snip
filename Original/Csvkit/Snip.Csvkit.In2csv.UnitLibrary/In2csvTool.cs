@@ -13,8 +13,9 @@ namespace Snip.Csvkit.In2csv;
 /// csvkit 2.2.0's in2csv (<c>csvkit/utilities/in2csv.py</c>, run through <c>CSVKitUtility.run</c>): <c>csv</c>
 /// through agate's <c>Table.from_csv</c>, <c>fixed</c> through <c>fixed2csv</c> and a schema, <c>json</c> and
 /// <c>ndjson</c> through <c>Table.from_json</c>, <c>geojson</c> through <c>geojson2csv</c>, <c>xlsx</c> through
-/// agate-excel's <c>from_xlsx</c> over openpyxl, and <c>dbf</c> through agate-dbf's <c>from_dbf</c> over dbfread.
-/// The <c>xls</c> format ends in <c>NotImplementedError</c> until it is ported (ADR-0127, ADR-0145).
+/// agate-excel's <c>from_xlsx</c> over openpyxl, <c>xls</c> through its <c>from_xls</c> over xlrd, and <c>dbf</c>
+/// through agate-dbf's <c>from_dbf</c> over dbfread. An <c>xls</c> file from before Excel 5.0 ends in
+/// <c>NotImplementedError</c> until its layout is ported (ADR-0223).
 /// </summary>
 public static class In2csvTool
 {
@@ -99,9 +100,9 @@ public static class In2csvTool
         }
 
         ConvertFormat(format, values, readerArguments, lineNumbers, streams, binary);
-        if (format == "xlsx")
+        if (IsExcel(format))
         {
-            binary.WriteSheets(lineNumbers);
+            binary.WriteSheets(format, lineNumbers);
         }
         else
         {
@@ -111,14 +112,20 @@ public static class In2csvTool
         return 0;
     }
 
+    private static bool IsExcel(string format) => format is "xls" or "xlsx";
+
     /// <summary>
     /// Lines 114-175 for one format: the input and schema opened lazily, a fixed-width input refused without a
-    /// schema, the column types, then the conversion; <c>xlsx</c> and <c>dbf</c> go to their readers, and <c>xls</c>
-    /// is not ported yet (ADR-0127).
+    /// schema, the column types, then the conversion; <c>xls</c>, <c>xlsx</c> and <c>dbf</c> go to their readers.
     /// </summary>
     private static void ConvertFormat(string format, CommonArguments values, CsvReaderArguments readerArguments, bool lineNumbers, In2csvStreams streams, In2csvBinaryConversion binary)
     {
-        In2csvBinaryConversion.RefuseXls(format);
+        if (format == "xls")
+        {
+            binary.WriteXls(lineNumbers);
+            return;
+        }
+
         if (format == "xlsx")
         {
             binary.WriteXlsx(lineNumbers);
