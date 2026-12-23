@@ -27,7 +27,7 @@ internal static class GduCommandFinder
         ["help"] = GduCommandKind.Help,
         ["completion"] = GduCommandKind.Completion,
         ["__complete"] = GduCommandKind.DynamicCompletion,
-        ["__completeNoDesc"] = GduCommandKind.DynamicCompletion,
+        ["__completeNoDesc"] = GduCommandKind.DynamicCompletionWithoutDescriptions,
     };
 
     /// <summary>Finds the command <paramref name="arguments"/> run and the arguments left for it.</summary>

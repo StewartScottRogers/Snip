@@ -9,7 +9,7 @@ namespace Snip.Gdu;
 /// </summary>
 internal static class GduSubcommandRun
 {
-    /// <summary>Runs <paramref name="target"/>, which is not <see cref="GduCommandKind.Root"/> or <see cref="GduCommandKind.DynamicCompletion"/>.</summary>
+    /// <summary>Runs <paramref name="target"/>, which is <c>help</c>, <c>completion</c> or a shell's completion command.</summary>
     /// <param name="target">The subcommand and its arguments.</param>
     /// <param name="invocation">The run's streams.</param>
     /// <param name="processorCount">The machine's processor count, which gdu's root help names.</param>

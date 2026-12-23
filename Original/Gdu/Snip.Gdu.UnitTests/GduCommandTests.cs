@@ -116,7 +116,6 @@ public sealed class GduCommandTests
     [DataRow("-o", "-", "-s", "t")]
     [DataRow("-o", "-", "-t", "1", "t")]
     [DataRow("-o", "-", "--depth", "1", "t")]
-    [DataRow("__complete", "")]
     public void Run_OptionNotYetPorted_ReportsNotYetPorted(params string[] arguments)
     {
         (int exitCode, string output, string error) = new GduTestMachine().Run(arguments);

@@ -249,4 +249,22 @@ public sealed class GduCommandLineTests
         Assert.ThrowsExactly<ArgumentNullException>(() => GduCommandLine.Parse(null!, new FakeConfigFileSystem()));
         Assert.ThrowsExactly<ArgumentNullException>(() => GduCommandLine.Parse([], null!));
     }
+
+    [TestMethod]
+    [DataRow("top,type", "a|b", false, null, "a", "-t", "5", "-T=x", "-T", "y", "b")]
+    [DataRow("summarize", "a|--top", true, null, "--summarize=false", "a", "--", "--top")]
+    [DataRow("non-interactive", "", false, "unknown flag: --bogus", "-n", "--bogus", "a")]
+    public void ParseSetFlags_CommandLine_NamesTheFlagsSetAndTheArguments(string setFlags, string arguments, bool endedByTerminator, string? error, params string[] words)
+    {
+        GduParsedFlags flags = GduCommandLine.ParseSetFlags(words);
+
+        Assert.AreEqual(setFlags, string.Join(',', flags.SetFlags.Order(StringComparer.Ordinal)));
+        Assert.AreEqual(arguments, string.Join('|', flags.Arguments));
+        Assert.AreEqual(endedByTerminator, flags.EndedByTerminator);
+        Assert.AreEqual(error, flags.Error);
+    }
+
+    [TestMethod]
+    public void ParseSetFlags_NullArguments_Throws() =>
+        Assert.ThrowsExactly<ArgumentNullException>(() => GduCommandLine.ParseSetFlags(null!));
 }

@@ -141,6 +141,24 @@ public sealed class GduDifferentialTests
     public async Task ConfigFile_Missing_IsIgnoredWithAWarning_MatchesGdu() =>
         await AssertMatchesGduAsync(_ => ["--config-file", "nosuch.yaml", "-npa", "t/c"], withEmptyConfig: false);
 
+    // __complete must be the first word, so no --config-file goes before it: completing reads no config value.
+    [TestMethod]
+    [DataRow("__complete")]
+    [DataRow("__complete", "")]
+    [DataRow("__complete", "--t")]
+    [DataRow("__complete", "-")]
+    [DataRow("__completeNoDesc", "-")]
+    [DataRow("__complete", "-n", "")]
+    [DataRow("__complete", "--top", "")]
+    [DataRow("__complete", "--foo", "")]
+    [DataRow("__complete", "--foo=")]
+    [DataRow("__complete", "completion", "")]
+    [DataRow("__complete", "completion", "bash", "-")]
+    [DataRow("__complete", "help", "completion", "b")]
+    [DataRow("__complete", "--", "c")]
+    public async Task DynamicCompletion_AnswersTheCompletionScripts_MatchesGdu(params string[] arguments) =>
+        await AssertMatchesGduAsync(_ => arguments, withEmptyConfig: false);
+
     private Task AssertMatchesGduAsync(params string[] arguments) => AssertMatchesGduAsync(_ => arguments);
 
     private async Task AssertMatchesGduAsync(Func<string, string[]> argumentsAt, bool withEmptyConfig = true)

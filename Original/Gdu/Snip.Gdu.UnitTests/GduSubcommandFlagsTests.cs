@@ -12,6 +12,8 @@ public sealed class GduSubcommandFlagsTests
         Assert.IsFalse(flags.Help);
         Assert.IsTrue(flags.NoDescriptions);
         CollectionAssert.AreEqual(new[] { "a", "-", "-h" }, flags.Arguments.ToArray());
+        Assert.IsTrue(flags.EndedByTerminator);
+        CollectionAssert.AreEquivalent(new[] { "help", "no-descriptions" }, flags.SetFlags.ToArray());
     }
 
     [TestMethod]

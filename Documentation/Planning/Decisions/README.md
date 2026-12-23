@@ -209,3 +209,4 @@ as one line.
 | [0198](ADR-0198-snip-view-starts-bat-s-pager-behind-a-seam-and-refuses-the-builtin-one-at-a-terminal.md) | snip view starts bat's pager behind a seam, and refuses the builtin one at a terminal | Accepted | 2026-12-22 |
 | [0200](ADR-0200-gdu-s-key-actions-act-through-the-session-s-seams.md) | gdu's key actions act through the session's seams | Accepted | 2026-12-22 |
 | [0201](ADR-0201-snip-list-counts-lines-of-code-by-eza-s-measured-rules-each-build-s-own.md) | snip list counts lines of code by eza's measured rules, each build's own | Accepted | 2026-12-22 |
+| [0202](ADR-0202-snip-disk-completes-from-gdu-s-measured-help-and-by-gdu-s-name.md) | snip disk completes from gdu's measured help, and by gdu's name | Accepted | 2026-12-22 |

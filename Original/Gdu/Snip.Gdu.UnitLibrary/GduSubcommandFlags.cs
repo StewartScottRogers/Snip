@@ -17,6 +17,7 @@ internal sealed class GduSubcommandFlags
 
     private readonly bool _takesNoDescriptions;
     private readonly List<string> _arguments = [];
+    private readonly HashSet<string> _setFlags = new(StringComparer.Ordinal);
 
     private GduSubcommandFlags(bool takesNoDescriptions) => _takesNoDescriptions = takesNoDescriptions;
 
@@ -28,6 +29,12 @@ internal sealed class GduSubcommandFlags
 
     /// <summary>The words that are not flags, in order.</summary>
     public IReadOnlyList<string> Arguments => _arguments;
+
+    /// <summary>The long names of the flags given, whatever their value.</summary>
+    public IReadOnlyCollection<string> SetFlags => _setFlags;
+
+    /// <summary>Whether a <c>--</c> ended the flags.</summary>
+    public bool EndedByTerminator { get; private set; }
 
     /// <summary>pflag's error message for the first bad flag, else null.</summary>
     public string? Error { get; private set; }
@@ -43,6 +50,7 @@ internal sealed class GduSubcommandFlags
             string argument = arguments[index];
             if (argument == "--")
             {
+                flags.EndedByTerminator = true;
                 flags._arguments.AddRange(arguments.Skip(index + 1));
                 break;
             }
@@ -106,7 +114,7 @@ internal sealed class GduSubcommandFlags
                 return SetHelp(shorthands[(index + 2)..]);
             }
 
-            Help = true;
+            SetHelp(null);
         }
 
         return null;
@@ -114,6 +122,7 @@ internal sealed class GduSubcommandFlags
 
     private string? SetHelp(string? value)
     {
+        _setFlags.Add("help");
         string? error = ParseBool(value, HelpFlag, out bool help);
         Help = error is null ? help : Help;
         return error;
@@ -121,6 +130,7 @@ internal sealed class GduSubcommandFlags
 
     private string? SetNoDescriptions(string? value)
     {
+        _setFlags.Add("no-descriptions");
         string? error = ParseBool(value, NoDescriptionsFlag, out bool noDescriptions);
         NoDescriptions = error is null ? noDescriptions : NoDescriptions;
         return error;
