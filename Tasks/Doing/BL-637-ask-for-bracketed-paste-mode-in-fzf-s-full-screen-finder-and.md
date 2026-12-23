@@ -32,3 +32,4 @@ Found in BL-417, which did this for the end of an inline finder: `FzfInlineScope
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: dcb86941 215e97de 66167ec5 fe6feac1.
