@@ -2,7 +2,7 @@
 
 - **Status:** Accepted; carries out ADR-0270's third choice, and amends ADR-0002 for the texts below, ADR-0225 for the heading of its closing block, and ADR-0047 and ADR-0055 for the messages they quote
 - **Date:** 2026-12-23
-- **Decided by:** Stewart for the help text (ADR-0270); the rest by Claude under Stewart's delegation (BL-682, BL-689)
+- **Decided by:** Stewart, for the help text (ADR-0270) and, on 2026-12-23, for eza's other messages; the wording by Claude under Stewart's delegation (BL-682, BL-689)
 
 ## Context
 
