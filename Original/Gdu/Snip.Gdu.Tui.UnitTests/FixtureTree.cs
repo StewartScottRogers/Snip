@@ -52,6 +52,6 @@ internal sealed class FixtureTree : IScanFileSystem
 
     public IReadOnlyList<string> GetMountPoints() => [];
 
-    private void Add(string path, ScanEntryKind kind, long size) =>
+    public void Add(string path, ScanEntryKind kind, long size) =>
         entries[path] = new ScanEntry(path[(path.LastIndexOf('/') + 1)..], path, kind, size, size, Modified);
 }

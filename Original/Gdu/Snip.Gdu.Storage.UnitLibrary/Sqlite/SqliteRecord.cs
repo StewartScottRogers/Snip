@@ -1,5 +1,5 @@
 using System.Buffers.Binary;
-using System.Text;
+using Snip.Gdu.Scanner;
 
 namespace Snip.Gdu.Storage.Sqlite;
 
@@ -65,7 +65,7 @@ internal static class SqliteRecord
 
     private static (long SerialType, byte[] Bytes) EncodeText(string text)
     {
-        byte[] bytes = Encoding.UTF8.GetBytes(text);
+        byte[] bytes = PathBytes.Of(text);
         return (TextSerialType + (2L * bytes.Length), bytes);
     }
 
@@ -101,7 +101,7 @@ internal static class SqliteRecord
         0 or 7 => null,
         <= 6 => IntegerOf(bytes),
         8 or 9 => serialType - 8,
-        _ => serialType % 2 == 1 ? Encoding.UTF8.GetString(bytes) : null,
+        _ => serialType % 2 == 1 ? PathBytes.TextOf(bytes) : null,
     };
 
     private static long IntegerOf(ReadOnlySpan<byte> bytes)

@@ -16,6 +16,9 @@ public sealed class SqliteDatabaseFile
     private readonly ISqliteFileStore files;
     private readonly SqliteDatabase database;
 
+    // What the file, as it was read or last saved, holds that the session does not.
+    private SqliteKeptObjects kept;
+
     // The file as it was read or last saved; null while there is none.
     private SqliteFileContents? stored;
 
@@ -26,10 +29,17 @@ public sealed class SqliteDatabaseFile
         this.files = files;
         this.database = database;
         this.stored = stored;
+        kept = database.Kept;
     }
 
     /// <summary>The session over the file's tables, rows, indexes and views.</summary>
     public SqlSession Session => database.Session;
+
+    /// <summary>
+    /// Whether the session has dropped something whose triggers or statistics the file still holds, so that the file differs
+    /// even where the session's own contents are what they were, as after a DROP TABLE and the same CREATE TABLE again.
+    /// </summary>
+    internal bool HoldsWhatADropRemoves => !kept.RemainingIn(Session.Catalogue).HasAsManyAs(kept);
 
     /// <summary>Reads a database file. A path with no file is an empty database, which <see cref="Save"/> creates.</summary>
     /// <param name="path">The file's path; a symbolic link stands for the file it leads to.</param>
@@ -81,8 +91,8 @@ public sealed class SqliteDatabaseFile
     /// <exception cref="InvalidOperationException">The session has a transaction open; commit it or roll it back first.</exception>
     /// <exception cref="SqlException">
     /// The file cannot be written, has changed since it was read, or has a transaction unfinished in it; or it holds
-    /// something the session does not, which would be lost; or the session holds something no file could. The message says
-    /// which.
+    /// something that would be lost; or the session has written to a table that has a trigger, which it does not run; or the
+    /// session holds something no file could. The message says which.
     /// </exception>
     public void Save()
     {
@@ -93,9 +103,12 @@ public sealed class SqliteDatabaseFile
 
         try
         {
+            SqliteKeptObjects remaining = kept.RemainingIn(Session.Catalogue);
             RequireNothingLost();
+            RequireNoTriggerDue(remaining);
             RequireReplaceable();
-            WriteBesideAndMove();
+            WriteBesideAndMove(remaining);
+            kept = remaining;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or SqlException)
         {
@@ -109,6 +122,14 @@ public sealed class SqliteDatabaseFile
         {
             string lost = string.Join(", ", database.NotLoaded.Select(entry => $"{entry.Type} {entry.Name}"));
             throw new SqlException($"saving it would lose what Snip cannot write yet: {lost}");
+        }
+    }
+
+    private void RequireNoTriggerDue(SqliteKeptObjects remaining)
+    {
+        if (remaining.Triggers.FirstOrDefault(trigger => trigger.MayHaveBeenDue(Session.Catalogue)) is SqliteTrigger due)
+        {
+            throw new SqlException($"table {due.On.Name} was written to, and Snip does not run its trigger {due.Entry.Name}");
         }
     }
 
@@ -130,7 +151,7 @@ public sealed class SqliteDatabaseFile
         _ => false,
     };
 
-    private void WriteBesideAndMove()
+    private void WriteBesideAndMove(SqliteKeptObjects remaining)
     {
         // In the database's own directory, so that the move is a rename on one volume.
         string temporaryPath = $"{path}-snip-{Guid.NewGuid():N}.tmp";
@@ -140,7 +161,7 @@ public sealed class SqliteDatabaseFile
             SqliteFileContents written;
             using (temporaryFile)
             {
-                written = Write(temporaryPath, temporaryFile);
+                written = Write(remaining, temporaryPath, temporaryFile);
             }
 
             // Again, as writing may have taken a while.
@@ -155,7 +176,7 @@ public sealed class SqliteDatabaseFile
         }
     }
 
-    private SqliteFileContents Write(string temporaryPath, Stream temporaryFile)
+    private SqliteFileContents Write(SqliteKeptObjects remaining, string temporaryPath, Stream temporaryFile)
     {
         // Before any content is written, so that nobody can read it here who could not read the database.
         if (stored is not null)
@@ -163,7 +184,7 @@ public sealed class SqliteDatabaseFile
             files.CopyAccess(path, temporaryPath);
         }
 
-        SqliteDatabaseWriter.Write(Session.Catalogue, SqliteFileSettings.KeptFrom(stored?.Header), temporaryFile);
+        SqliteDatabaseWriter.Write(Session.Catalogue, remaining, SqliteFileSettings.KeptFrom(stored?.Header), temporaryFile);
         files.FlushToDisk(temporaryFile);
         return SqliteFileContents.Of(temporaryFile);
     }

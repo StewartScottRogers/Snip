@@ -45,9 +45,14 @@ internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSy
     {
         if (_unreadable.TryGetValue(fullPath, out string? reason))
         {
-            throw new DirectoryReadException(reason);
+            throw new DirectoryReadException(reason) { EntriesRead = EntriesOf(fullPath) };
         }
 
+        return EntriesOf(fullPath);
+    }
+
+    private ScanEntry[] EntriesOf(string fullPath)
+    {
         string prefix = fullPath == "/" ? "/" : fullPath + "/";
         return [.. _entries.Values.Where(entry => entry.FullPath.StartsWith(prefix, StringComparison.Ordinal) && entry.FullPath.LastIndexOf('/') == prefix.Length - 1 && entry.FullPath != "/").Reverse()];
     }
@@ -83,6 +88,12 @@ internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSy
     public InMemoryScanFileSystem MakeUnreadable(string fullPath, string reason)
     {
         _unreadable[fullPath] = reason;
+        return this;
+    }
+
+    public InMemoryScanFileSystem RefuseStatus(string fullPath, string reason)
+    {
+        _entries[fullPath] = _entries[fullPath] with { StatusRefusal = reason };
         return this;
     }
 

@@ -1,9 +1,9 @@
 using System.Globalization;
-using System.Text;
+using Snip.Gdu.Scanner;
 
 namespace Snip.Gdu.Analysis;
 
-/// <summary>Compares names in natural order as gdu does through maruel/natural 1.3.0's <c>Compare</c>: a run of digits in both names compares by its number, everything else byte by byte in UTF-8.</summary>
+/// <summary>Compares names in natural order as gdu does through maruel/natural 1.3.0's <c>Compare</c>: a run of digits in both names compares by its number, everything else byte by byte (<see cref="PathBytes"/>).</summary>
 public static class NaturalOrder
 {
     /// <summary>Compares two names in natural order.</summary>
@@ -14,7 +14,7 @@ public static class NaturalOrder
     {
         ArgumentNullException.ThrowIfNull(first);
         ArgumentNullException.ThrowIfNull(second);
-        return Compare(Encoding.UTF8.GetBytes(first), Encoding.UTF8.GetBytes(second));
+        return Compare(PathBytes.Of(first), PathBytes.Of(second));
     }
 
     private static int Compare(ReadOnlySpan<byte> first, ReadOnlySpan<byte> second)

@@ -265,3 +265,8 @@ as one line.
 | [0291](ADR-0291-snip-is-worked-on-from-any-clone-and-a-computer-can-be-retired.md) | Snip is worked on from any clone, and a computer can be retired | Accepted | 2026-12-23 |
 | [0296](ADR-0296-snip-csvkit-sqlite-looks-for-an-unfinished-transaction-beside-both-names-and-again-after-reading.md) | Snip.Csvkit.Sqlite looks for an unfinished transaction beside both names of a database, and again after reading | Accepted | 2026-12-23 |
 | [0294](ADR-0294-snip-disk-colours-its-listing-at-a-terminal-as-gdu-does-and-writes-names-unchanged.md) | snip disk colours its listing at a terminal as gdu does, and writes names unchanged | Accepted | 2026-12-23 |
+| [0299](ADR-0299-snip-csvkit-sqlite-keeps-triggers-it-did-not-have-to-run-and-statistics-when-it-saves.md) | Snip.Csvkit.Sqlite keeps triggers it did not have to run, and ANALYZE's statistics, when it saves | Accepted | 2026-12-23 |
+| [0302](ADR-0302-snip-fuzzy-starts-a-command-in-its-own-process-group-with-posix-spawn-and-kills-it-only-while-its-shell-is-unreaped.md) | snip fuzzy starts a command in its own process group with posix_spawn, and kills the group only while its shell is unreaped | Accepted | 2026-12-23 |
+| [0298](ADR-0298-snip-data-takes-the-pipe-of-an-msys-terminal-for-a-terminal-by-its-name.md) | snip data takes the pipe of an MSYS terminal for a terminal, by its name | Accepted | 2026-12-23 |
+| [0304](ADR-0304-on-windows-a-csvkit-tool-reports-a-directory-as-the-c-runtime-does.md) | On Windows a csvkit tool reports a directory as the C runtime does | Accepted | 2026-12-23 |
+| [0297](ADR-0297-snip-disk-reads-names-by-their-bytes-on-linux-and-macos.md) | snip disk reads names by their bytes on Linux and macOS | Accepted | 2026-12-23 |

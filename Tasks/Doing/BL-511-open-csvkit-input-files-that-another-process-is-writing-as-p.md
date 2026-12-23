@@ -30,3 +30,4 @@ Found by BL-478. `CsvkitToolEnvironment.FromProcess` and `CsvkitProcessEnvironme
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 8d821094 9f655fc0.

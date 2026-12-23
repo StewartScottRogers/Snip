@@ -23,11 +23,11 @@ public sealed class GoErrorTextTests
         IOException io = new();
         UnauthorizedAccessException denied = new();
 
-        Assert.AreEqual("The system cannot find the path specified.", GoErrorText.DirectoryReadFailure(io, "/p", isFile: true, windows: true));
-        Assert.AreEqual("readdirent /p: not a directory", GoErrorText.DirectoryReadFailure(io, "/p", isFile: true, windows: false));
-        Assert.AreEqual("open /p: Access is denied.", GoErrorText.DirectoryReadFailure(denied, "/p", isFile: false, windows: true));
-        Assert.AreEqual("open /p: permission denied", GoErrorText.DirectoryReadFailure(denied, "/p", isFile: false, windows: false));
-        Assert.AreEqual("open /p: The system cannot find the file specified.", GoErrorText.DirectoryReadFailure(io, "/p", isFile: false, windows: true));
-        Assert.AreEqual("open /p: no such file or directory", GoErrorText.DirectoryReadFailure(io, "/p", isFile: false, windows: false));
+        Assert.AreEqual("The system cannot find the path specified.", GoErrorText.DirectoryReadFailure(io, isFile: true, windows: true));
+        Assert.AreEqual("not a directory", GoErrorText.DirectoryReadFailure(io, isFile: true, windows: false));
+        Assert.AreEqual("Access is denied.", GoErrorText.DirectoryReadFailure(denied, isFile: false, windows: true));
+        Assert.AreEqual("permission denied", GoErrorText.DirectoryReadFailure(denied, isFile: false, windows: false));
+        Assert.AreEqual("The system cannot find the file specified.", GoErrorText.DirectoryReadFailure(io, isFile: false, windows: true));
+        Assert.AreEqual("no such file or directory", GoErrorText.DirectoryReadFailure(io, isFile: false, windows: false));
     }
 }

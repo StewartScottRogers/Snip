@@ -16,6 +16,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - A root link is followed and keeps its own path (`ScanRoots.FollowedEntry`); under `-L` a broken link is left out and reported (`BrokenLink`, ADR-0214). Links are resolved by `FinalLinkTargetPath`, never .NET's `ResolveLinkTarget`.
 - Error texts carry Go's wording (`GoErrorText`); each platform's text has its own test.
 - On Linux and macOS `SystemScanFileSystem()` reads each entry's `lstat` (ADR-0142): `Unix/LibcFileStatusReader` makes the call (Unix only, excluded from coverage), `Unix/StatLayout` decodes each system's `struct stat` and is unit tested with hand-built buffers. `SystemScanFileSystem(bool)` reads through `System.IO` alone (the ADR-0043 approximation).
+- Off Windows a name is bytes (ADR-0297): `PathBytes` holds one that is not UTF-8 as text that gives its bytes back. Never pass a path to a
+  .NET file function there unless `PathBytes.HasByteOutsideUtf8` is false: .NET would reach another file. `Unix/UnixScanFiles` turns what
+  `LibcDirectoryReader` (Unix only, excluded from coverage) reads into entries, and an entry the system will not describe has a `StatusRefusal`.
 - `IgnoredDirectoryPatternFilter` reads `-I`, `-X` and `-G` patterns with the shared `Snip.GoRegex` as gdu's Go 1.27 does (ADR-0154, ADR-0263), with Go's error texts (`GoRegexSyntaxException`).
 
 ## Annexed and exclusive sizes (ADR-0264)

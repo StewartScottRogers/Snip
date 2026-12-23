@@ -13,7 +13,7 @@ the answer is observed from the sqlite3 3.50.4 shell on patched files, and the t
 ## Reading/
 
 `SqliteDatabaseReader.Read(stream, clock)` takes a seekable stream and returns a `SqliteDatabase`: the `Session`, with no
-transaction open, and `NotLoaded`. Every error is a `SqlException`; a failed read returns nothing.
+transaction open, `Kept` and `NotLoaded`. Every error is a `SqlException`; a failed read returns nothing.
 
 | Type | Does |
 |---|---|
@@ -24,11 +24,11 @@ transaction open, and `NotLoaded`. Every error is a `SqlException`; a failed rea
 | `SqliteSchemaEntry` | one `sqlite_schema` row (2.6) |
 | `SqliteCreateStatement`, `SqlNesting` | check a schema row's text before the session runs it |
 | `SqliteSessionLoader` | makes the tables and indexes, fills the tables, makes the views, restores `sqlite_sequence`, commits |
+| `SqliteKeptObjects`, `SqliteTrigger`, `SqliteStatisticsTable` | what a save writes back though no session holds it (ADR-0299) |
 
 - Index b-trees are not read: the session builds an index's keys from its table's rows.
-- `NotLoaded` lists triggers, the `sqlite_stat` tables and each view whose text the session cannot run or could not give
-  back exactly (ADR-0182). No view's SELECT runs on loading. **A writer must not
-  drop them silently**. The session keeps none of the header's settings.
+- `NotLoaded` lists damaged triggers and `sqlite_stat` tables, and each view whose text the session cannot run or give back
+  exactly (ADR-0182). No view's SELECT runs on loading. **A writer must not drop them silently**.
 - Rows go in through `SqlSession.LoadStoredRows`, with their rowids and **no constraint checked**: SQLite checks them only on
   writing, so it reads rows that break NOT NULL, CHECK, UNIQUE or PRIMARY KEY. Later statements check as usual.
 - Two rows of one UNIQUE key are both read, since the table's b-tree is what holds the rows and SQLite's scan returns both.
@@ -92,7 +92,7 @@ tell what a save would lose. `ISqliteFileStore` is the file seam, `DiskSqliteFil
 - An index entry is on a leaf or an interior page, never both. A table's interior keys repeat the largest rowid to their left.
 - Page 1 has 100 bytes less, so the schema table's root may be an interior page with one child and no keys, as SQLite's is.
 - After a change here, check files against the sqlite3 3.50.4 shell's `PRAGMA integrity_check`: the reader skips index b-trees.
-- Not kept: auto-vacuum (BL-474). Refused: triggers, `sqlite_stat` tables (BL-473), views in `NotLoaded`.
+- Not kept: auto-vacuum (BL-474). Refused: anything in `NotLoaded`, and a written-to table with a trigger (ADR-0299).
 
 ## Connections/ (ADR-0179)
 

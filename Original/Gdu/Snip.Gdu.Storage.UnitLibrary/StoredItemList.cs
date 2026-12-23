@@ -1,4 +1,3 @@
-using System.Text;
 using Snip.Gdu.Analysis;
 using Snip.Gdu.Scanner;
 
@@ -61,6 +60,6 @@ internal sealed class StoredItemList
             item.Flag);
     }
 
-    // A half of a surrogate pair, which Windows allows in a name, has no UTF-8 form and is stored as U+FFFD.
-    private static string WellFormed(string name) => Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(name));
+    // A half of a surrogate pair, which Windows allows in a name, has no UTF-8 form and is stored as U+FFFD; the bytes of a name on Linux and macOS are kept.
+    private static string WellFormed(string name) => PathBytes.TextOf(PathBytes.Of(name));
 }

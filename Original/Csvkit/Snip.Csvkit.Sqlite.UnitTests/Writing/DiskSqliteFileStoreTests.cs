@@ -3,6 +3,7 @@ using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Snip.Csvkit.Sqlite.Writing;
+using Snip.SideEffects;
 
 namespace Snip.Csvkit.Sqlite.UnitTests.Writing;
 
@@ -34,6 +35,24 @@ public sealed class DiskSqliteFileStoreTests
         SqliteDatabaseFile read = SqliteDatabaseFile.Open(path, TimeProvider.System, files);
         Assert.AreEqual("é", read.Session.Execute("SELECT a FROM t").Rows[0][0].Text);
         CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(directory));
+    }
+
+    /// <summary>ADR-0213: a refused change leaves the directory as it was.</summary>
+    [TestMethod]
+    public void EveryChange_WhereSideEffectsAreRefused_IsRefusedAndLeavesNothing()
+    {
+        string path = Path.Join(directory, "x.db");
+        string other = Path.Join(directory, "other.db");
+        File.WriteAllText(path, "kept");
+        using SideEffectRefusalScope refusing = SideEffectGate.StartRefusing();
+
+        Assert.ThrowsExactly<SideEffectRefusedException>(() => files.CreateNew(other));
+        Assert.ThrowsExactly<SideEffectRefusedException>(() => files.CopyAccess(path, path));
+        Assert.ThrowsExactly<SideEffectRefusedException>(() => files.Move(path, other, replaceExisting: true));
+        Assert.ThrowsExactly<SideEffectRefusedException>(() => files.Delete(path));
+
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(directory));
+        Assert.AreEqual("kept", File.ReadAllText(path));
     }
 
     [TestMethod]

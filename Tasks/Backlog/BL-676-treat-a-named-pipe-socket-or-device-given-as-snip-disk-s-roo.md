@@ -28,6 +28,9 @@ Measured on Linux (BL-282): `gdu -np t/fifo` prints nothing on stdout, `gdu: can
 
 ## Notes
 
+- 2026-12-23 (BL-731): on Linux and macOS a socket is now `ScanEntryKind.Other` (`UnixFileStatus.KindOf`), so a listed one is flagged `@`, not compared with the pinned gdu; what is left is the root.
+- 2026-12-23 (BL-731), measured on Linux: a regular file given beside another root (`gdu -np p/ok p/closed`) is listed `!   4.0 KiB`, its own disk usage; snip lists `!       0 B`, as gdu does on Windows (`DirectoryScanner.ScanUnderVirtualTopAsync`).
+
 ## Log
 
 - 2026-12-23: Created.

@@ -15,4 +15,8 @@ internal interface IStandardDescriptor
     /// <exception cref="OutputReaderGoneException">The program reading the pipe has gone.</exception>
     /// <exception cref="IOException">The system refused the write.</exception>
     int Write(ReadOnlySpan<byte> bytes);
+
+    /// <summary>Finds the name of the Windows pipe the stream is.</summary>
+    /// <returns>The name, such as <c>\name</c>, or <see langword="null"/> when the stream is no named pipe, or the system does not tell.</returns>
+    string? FindPipeName();
 }

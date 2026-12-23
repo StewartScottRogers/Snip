@@ -46,4 +46,5 @@ test that cites the source line.
 - When `-K` skips lines, the whole file is read and decoded (`CsvkitInputFile`), where Python's
   `readline` decodes only its first 8,192-byte chunk: a decoding error past that chunk is reported
   here and not by csvkit.
-- A directory is `IsADirectoryError` on every platform, as `CsvkitInputFile` reports it.
+- A directory is `IsADirectoryError` on every platform. `CsvkitInputFile` reports Windows' own error there (ADR-0304);
+  BL-509 brings that to csvpy.

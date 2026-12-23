@@ -72,6 +72,26 @@ public sealed class ScanDatabaseTests : IDisposable
     }
 
     [TestMethod]
+    public void StoreScan_NamesThatAreNotUtf8_LoadBackApart()
+    {
+        DiskDirectory tree = new("/r", Entry("/r"));
+        string[] names = ["x\uDC80", "x\uFFFD", "x\uDCFE", "x\uDCFF"];
+        foreach (string name in names)
+        {
+            tree.Add(File("/r/" + name, 1));
+        }
+
+        DiskUsageTotals.Compute(tree, filteringFiles: false);
+        ScanDatabase database = Prepared();
+
+        DiskDirectory stored = (DiskDirectory)database.StoreScan(Entry("/r"), () => Outcome(tree)).Root!;
+        DiskDirectory loaded = (DiskDirectory)database.Load("/r").Root!;
+
+        CollectionAssert.AreEqual(names, stored.Children.Select(child => child.Name).ToArray());
+        CollectionAssert.AreEqual(names, loaded.Children.Select(child => child.Name).ToArray());
+    }
+
+    [TestMethod]
     public void StoreScan_VeryDeepTree_NeedsNoStackForItsDepth()
     {
         const int Levels = 5000;

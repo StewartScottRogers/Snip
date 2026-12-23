@@ -24,9 +24,10 @@ internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows ro
 
     private long missingValues;
 
-    /// <summary>Loads the whole schema and commits; returns the entries the session does not hold.</summary>
+    /// <summary>Loads the whole schema and commits.</summary>
+    /// <returns>The session, and what the file holds that it does not.</returns>
     /// <exception cref="SqlException">Something in the file is malformed, or the session cannot hold it.</exception>
-    internal IReadOnlyList<SqliteSchemaEntry> Load(IReadOnlyList<SqliteSchemaEntry> schema)
+    internal SqliteDatabase Load(IReadOnlyList<SqliteSchemaEntry> schema)
     {
         SqliteSchemaEntry[] sequence = [.. schema.Where(entry => entry.Type == "table" && IsNamed(entry, SequenceTable)).Take(1)];
         Array.ForEach(sequence, _ => MakeSequenceTable());
@@ -47,7 +48,10 @@ internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows ro
         views.UnionWith(schema.Where(entry => entry.Type == "view" && TryRun(entry)));
         Array.ForEach(sequence, RestoreSequences);
         session.Commit();
-        return [.. schema.Where(entry => !views.Contains(entry) && IsNotLoaded(entry))];
+        SqliteSchemaEntry[] notHeld = [.. schema.Where(entry => !views.Contains(entry) && IsNotHeld(entry))];
+        SqliteKeptObjects kept = SqliteKeptObjects.Of(notHeld, session.Catalogue, rows);
+        HashSet<SqliteSchemaEntry> keptEntries = new(kept.Entries, ReferenceEqualityComparer.Instance);
+        return new SqliteDatabase(session, [.. notHeld.Where(entry => !keptEntries.Contains(entry))]) { Kept = kept };
     }
 
     private static IEnumerable<SqliteSchemaEntry> MadeByUser(IReadOnlyList<SqliteSchemaEntry> schema, string type) =>
@@ -58,7 +62,7 @@ internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows ro
     // 2.6.2: only SQLite makes objects whose names begin with sqlite_.
     private static bool IsInternal(SqliteSchemaEntry entry) => entry.Name.StartsWith(InternalPrefix, StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsNotLoaded(SqliteSchemaEntry entry) => entry.Type switch
+    private static bool IsNotHeld(SqliteSchemaEntry entry) => entry.Type switch
     {
         "table" => IsInternal(entry) && !IsNamed(entry, SequenceTable),
         "index" => false,

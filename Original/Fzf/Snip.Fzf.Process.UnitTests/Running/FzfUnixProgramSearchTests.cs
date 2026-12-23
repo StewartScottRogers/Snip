@@ -16,6 +16,15 @@ public sealed class FzfUnixProgramSearchTests
     public void FailureOf_SaysWhyAProgramCannotStart(string program, string? expected) =>
         Assert.AreEqual(expected, FzfUnixProgramSearch.FailureOf(program, "/etc::/bin", Look));
 
+    [TestMethod]
+    [DataRow("bash", "/bin/bash")]
+    [DataRow("local", "./local")]
+    [DataRow("passwd", null)]
+    [DataRow("nosuch", null)]
+    [DataRow("/etc/passwd", "/etc/passwd")]
+    public void PathOf_IsTheFirstExecutableInTheSearchPathOrThePathGiven(string program, string? expected) =>
+        Assert.AreEqual(expected, FzfUnixProgramSearch.PathOf(program, "/etc::/bin", Look));
+
     private static FzfProgramFile Look(string path) => path switch
     {
         "/bin/bash" or "./local" => FzfProgramFile.Executable,

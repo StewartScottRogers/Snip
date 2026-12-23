@@ -15,6 +15,8 @@ internal sealed class DirectoryScan(
     SemaphoreSlim gate,
     CancellationToken cancellationToken)
 {
+    private static readonly Comparer<string> ByBytes = Comparer<string>.Create(PathBytes.Compare);
+
     private readonly ConcurrentBag<(string Path, string Line)> _unread = [];
 
     /// <summary>Gets the lines gdu prints for each directory or entry the scan could not read, in path order.</summary>
@@ -30,12 +32,7 @@ internal sealed class DirectoryScan(
     public async Task<DiskItem> ScanDirectoryAsync(string name, ScanEntry entry)
     {
         DiskDirectory directory = new(name, entry);
-        IReadOnlyList<ScanEntry>? entries = await ReadEntriesAsync(directory).ConfigureAwait(false);
-        if (entries is null)
-        {
-            return directory;
-        }
-
+        IReadOnlyList<ScanEntry> entries = await ReadEntriesAsync(directory).ConfigureAwait(false);
         foreach (DiskItem? child in await ScanChildrenAsync(directory, entries).ConfigureAwait(false))
         {
             AddIfKept(directory, child);
@@ -49,7 +46,7 @@ internal sealed class DirectoryScan(
     private async Task<DiskItem?[]> ScanChildrenAsync(DiskDirectory directory, IReadOnlyList<ScanEntry> entries)
     {
         List<Task<DiskItem?>> children = [];
-        foreach (ScanEntry child in entries.OrderBy(child => child.Kind == ScanEntryKind.Directory).ThenBy(child => child.Name, StringComparer.Ordinal))
+        foreach (ScanEntry child in entries.OrderBy(child => child.Kind == ScanEntryKind.Directory).ThenBy(child => child.Name, ByBytes))
         {
             bool isCalled = sequential && child.Kind != ScanEntryKind.Directory;
             Task<DiskItem?> scanned = isCalled ? ScanChildAsync(directory, child) : Task.Run(() => ScanChildAsync(directory, child), cancellationToken);
@@ -60,9 +57,9 @@ internal sealed class DirectoryScan(
         return await Task.WhenAll(children).ConfigureAwait(false);
     }
 
-    // Reads the directory's entries under the gate, or marks it unreadable and gives null. As gdu 6.0.0 does (measured,
+    // Reads the directory's entries under the gate, or marks it unreadable and gives those read before. As gdu 6.0.0 does (measured,
     // BL-131), a directory read with no entries is flagged empty before any filter, so one a filter empties is not.
-    private async Task<IReadOnlyList<ScanEntry>?> ReadEntriesAsync(DiskDirectory directory)
+    private async Task<IReadOnlyList<ScanEntry>> ReadEntriesAsync(DiskDirectory directory)
     {
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -76,7 +73,7 @@ internal sealed class DirectoryScan(
             directory.MarkUnreadable(failure.Message);
             _unread.Add((directory.FullPath, GoErrorText.CannotReadDirectory(directory.FullPath, failure.Message)));
             log?.ReadFailed(directory.FullPath, $"open {directory.FullPath}: {failure.Message}");
-            return null;
+            return failure.EntriesRead;
         }
         finally
         {
@@ -126,6 +123,12 @@ internal sealed class DirectoryScan(
         if (!filter.MayIncludeByName(child))
         {
             log?.FileIgnoredByName(child.Name);
+            return null;
+        }
+
+        if (child.StatusRefusal is { } refusal)
+        {
+            ReportUnread(directory, child, refusal, $"lstat {child.FullPath}: {refusal}");
             return null;
         }
 
@@ -179,12 +182,17 @@ internal sealed class DirectoryScan(
         return fileSystem.GetFullPath(text.Length > 0 ? text : link.FullPath);
     }
 
-    // An entry that cannot be read makes its directory one read with errors, and is not in the tree.
     private void ReportBrokenLink(DiskDirectory directory, ScanEntry link)
     {
-        directory.Flag = DiskItemFlag.ReadError;
         string reason = BrokenLink.ReasonMissing(TextFromWorkingDirectory(link), fileSystem);
-        _unread.Add((link.FullPath, GoErrorText.CannotAccess(link.FullPath, reason)));
-        log?.ReadFailed(link.FullPath, GoErrorText.StatFailure(LinkTextOf(link), reason, fileSystem.IsWindows));
+        ReportUnread(directory, link, reason, GoErrorText.StatFailure(LinkTextOf(link), reason, fileSystem.IsWindows));
+    }
+
+    // An entry that cannot be read makes its directory one read with errors, and is not in the tree.
+    private void ReportUnread(DiskDirectory directory, ScanEntry entry, string reason, string error)
+    {
+        directory.Flag = DiskItemFlag.ReadError;
+        _unread.Add((entry.FullPath, GoErrorText.CannotAccess(entry.FullPath, reason)));
+        log?.ReadFailed(entry.FullPath, error);
     }
 }

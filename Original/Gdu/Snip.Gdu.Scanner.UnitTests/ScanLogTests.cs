@@ -32,6 +32,8 @@ public sealed class ScanLogTests
             .AddFile("/work/t/a.txt", 1)
             .AddFile("/work/t/b.yaml", 1)
             .AddLink("/work/t/link.txt", "nowhere")
+            .AddFile("/work/t/refused.txt", 1)
+            .RefuseStatus("/work/t/refused.txt", "permission denied")
             .MakeUnreadable("/work/t/denied", "Access is denied.");
         disk.MountPoints.AddRange(["/", "/work/t/mounted"]);
         RecordedLog log = new();
@@ -47,6 +49,7 @@ public sealed class ScanLogTests
                 "file b.yaml",
                 "unread /work/t/denied: open /work/t/denied: Access is denied.",
                 "unread /work/t/link.txt: " + brokenLinkError,
+                "unread /work/t/refused.txt: lstat /work/t/refused.txt: permission denied",
             },
             log.Lines);
     }

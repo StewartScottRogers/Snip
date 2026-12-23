@@ -259,13 +259,13 @@ public sealed class SqliteDatabaseFileTests
         Assert.AreEqual("another program changed the database while it was read", error.Message);
     }
     [TestMethod]
-    public void Save_TriggersStatisticsOrViewsNotLoaded_IsRefused()
+    public void Save_DamagedTriggersStatisticsOrViewsNotLoaded_IsRefused()
     {
         byte[] original = new SqliteFileBuilder()
             .Table("t", "CREATE TABLE t(a)", ["old"])
-            .Table("sqlite_stat1", "CREATE TABLE sqlite_stat1(tbl,idx,stat)")
+            .Schema("table", "sqlite_stat1", "sqlite_stat1", 99L, "CREATE TABLE sqlite_stat1(tbl,idx,stat)")
             .Schema("view", "v", "v", 0L, "CREATE VIEW v AS SELECT row_number() OVER () FROM t")
-            .Schema("trigger", "r", "t", 0L, "CREATE TRIGGER r AFTER INSERT ON t BEGIN SELECT 1; END")
+            .Schema("trigger", "r", "t", 0L, "CREATE TRIGGER r AFTER INSERT ON t BEGIN SELECT 1")
             .Build();
         MemorySqliteFileStore files = new() { Files = { [Path] = original } };
         SqliteDatabaseFile database = Open(files);

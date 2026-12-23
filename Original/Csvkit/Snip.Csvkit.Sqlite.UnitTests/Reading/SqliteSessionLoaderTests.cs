@@ -142,21 +142,6 @@ public sealed class SqliteSessionLoaderTests
         Assert.IsEmpty(Query(Read(file), "SELECT * FROM sqlite_sequence"));
     }
 
-    [TestMethod]
-    public void Read_TriggersAndStatistics_AreListedAsNotLoaded()
-    {
-        SqliteFileBuilder builder = new();
-        builder.Table("t", "CREATE TABLE t(a)", [1L])
-            .Schema("trigger", "g", "t", null, "CREATE TRIGGER g AFTER INSERT ON t BEGIN SELECT 1; END")
-            .Table("sqlite_stat1", "CREATE TABLE sqlite_stat1(tbl,idx,stat)", ["t", null, "1"]);
-
-        SqliteDatabase database = Read(builder.Build());
-
-        CollectionAssert.AreEqual(new[] { "integer:1" }, Query(database, "SELECT a FROM t"));
-        CollectionAssert.AreEqual(new[] { "trigger g on t at 0", "table sqlite_stat1 on sqlite_stat1 at 3" }, database.NotLoaded.Select(entry => $"{entry.Type} {entry.Name} on {entry.TableName} at {entry.RootPage}").ToArray());
-        Assert.AreEqual("CREATE TRIGGER g AFTER INSERT ON t BEGIN SELECT 1; END", database.NotLoaded[0].Sql);
-    }
-
     // The views come before what they read, in an order CREATE VIEW allows.
     [TestMethod]
     public void Read_Views_CanBeQueried()
@@ -355,7 +340,7 @@ public sealed class SqliteSessionLoaderTests
             .Schema("index", "i", "t", 90L, "CREATE UNIQUE INDEX i ON t(c)");
         MemoryStream written = new();
 
-        SqliteDatabaseWriter.Write(Read(builder.Build()).Session.Catalogue, new SqliteFileSettings(), written);
+        SqliteDatabaseWriter.Write(Read(builder.Build()).Session.Catalogue, SqliteKeptObjects.None, new SqliteFileSettings(), written);
 
         CollectionAssert.AreEqual(new[] { "integer:1|null|integer:1", "integer:1|null|integer:1" }, Query(Read(written.ToArray()), "SELECT * FROM t"));
     }

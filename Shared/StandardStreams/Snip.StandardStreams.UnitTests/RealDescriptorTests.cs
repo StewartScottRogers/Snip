@@ -41,6 +41,68 @@ public sealed class RealDescriptorTests
         }
     }
 
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void FindPipeName_NamedPipe_GivesItWhole()
+    {
+        string name = $"msys-{Guid.NewGuid():N}-pty0-to-master";
+        using NamedPipeServerStream server = new(name, PipeDirection.In);
+        using NamedPipeClientStream client = new(".", name, PipeDirection.Out);
+        client.Connect();
+
+        Assert.AreEqual(@"\" + name, OpenDescriptor(client.SafePipeHandle.DangerousGetHandle()).FindPipeName());
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void FindPipeName_FileNamedAsATerminalsPipe_IsNull()
+    {
+        string folder = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            using FileStream file = File.Create(Path.Combine(folder, "msys-1-pty0-to-master"));
+
+            Assert.IsNull(OpenDescriptor(file.SafeFileHandle.DangerousGetHandle()).FindPipeName());
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    // No handle, INVALID_HANDLE_VALUE, and one that was never opened, as a closed one is.
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(-1)]
+    [DataRow(0x7FFFFFF0)]
+    [OSCondition(OperatingSystems.Windows)]
+    public void FindPipeName_HandleThatIsNotOpen_IsNull(int handle)
+    {
+        Assert.IsNull(OpenDescriptor(handle).FindPipeName());
+    }
+
+    // The system then holds the question back until the read ends, which would otherwise be never.
+    [TestMethod]
+    [Timeout(60_000)]
+    [OSCondition(OperatingSystems.Windows)]
+    public void FindPipeName_ReadWaitingOnTheSamePipe_GivesUp()
+    {
+        string name = $"msys-{Guid.NewGuid():N}-pty0-to-master";
+        using NamedPipeServerStream server = new(name, PipeDirection.InOut);
+        using NamedPipeClientStream client = new(".", name, PipeDirection.InOut);
+        client.Connect();
+        server.WaitForConnection();
+        Thread reader = new(() => client.ReadByte()) { IsBackground = true };
+        reader.Start();
+
+        IStandardDescriptor descriptor = OpenDescriptor(client.SafePipeHandle.DangerousGetHandle());
+        bool gaveUp = SpinWait.SpinUntil(() => descriptor.FindPipeName() is null, TimeSpan.FromSeconds(50)); // Named until the read has begun.
+        server.WriteByte(1);
+        reader.Join();
+
+        Assert.IsTrue(gaveUp);
+    }
+
     private static void AssertAGoneReaderIsReported()
     {
         using AnonymousPipeServerStream pipe = new(PipeDirection.Out);

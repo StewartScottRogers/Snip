@@ -205,6 +205,7 @@
     <Project Path="Original/Fzf/Snip.Fzf.Finder.UnitTests/Snip.Fzf.Finder.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Options.UnitLibrary/Snip.Fzf.Options.UnitLibrary.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Options.UnitTests/Snip.Fzf.Options.UnitTests.csproj" />
+    <Project Path="Original/Fzf/Snip.Fzf.Process.IntegrationTests/Snip.Fzf.Process.IntegrationTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Process.UnitLibrary/Snip.Fzf.Process.UnitLibrary.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Process.UnitTests/Snip.Fzf.Process.UnitTests.csproj" />
     <Project Path="Original/Fzf/Snip.Fzf.Query.UnitLibrary/Snip.Fzf.Query.UnitLibrary.csproj" />

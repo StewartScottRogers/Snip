@@ -79,7 +79,7 @@ public sealed class CsvkitInputFileTests
     }
 
     [TestMethod]
-    public void Lines_Directory_IsIsADirectoryError()
+    public void Lines_Directory_IsThePlatformsError()
     {
         string directory = Directory.CreateTempSubdirectory("snip-csvkit-input-").FullName;
         try
@@ -88,8 +88,8 @@ public sealed class CsvkitInputFileTests
 
             PythonException error = Assert.ThrowsExactly<PythonException>(() => file.Lines.ToArray());
 
-            Assert.AreEqual("IsADirectoryError", error.TypeName);
-            StringAssert.StartsWith(error.Message, "[Errno 21] Is a directory: ", StringComparison.Ordinal);
+            Assert.AreEqual(OperatingSystem.IsWindows() ? "PermissionError" : "IsADirectoryError", error.TypeName);
+            StringAssert.StartsWith(error.Message, OperatingSystem.IsWindows() ? "[Errno 13] Permission denied: " : "[Errno 21] Is a directory: ", StringComparison.Ordinal);
         }
         finally
         {

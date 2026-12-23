@@ -41,10 +41,12 @@ public sealed class StatLayoutTests
         BinaryPrimitives.WriteInt64LittleEndian(buffer.AsSpan(48), 5000);
         BinaryPrimitives.WriteInt64LittleEndian(buffer.AsSpan(56), 4096);
         BinaryPrimitives.WriteInt64LittleEndian(buffer.AsSpan(64), 16);
+        BinaryPrimitives.WriteInt64LittleEndian(buffer.AsSpan(88), 1_700_000_000);
+        BinaryPrimitives.WriteInt64LittleEndian(buffer.AsSpan(96), 5);
 
         UnixFileStatus status = StatLayout.LinuxX64.Decode(buffer);
 
-        Assert.AreEqual(new UnixFileStatus(0x0000_0001_0000_0830, 30927, 2, 5000, 16) { Mode = 0x81A4 }, status);
+        Assert.AreEqual(new UnixFileStatus(0x0000_0001_0000_0830, 30927, 2, 5000, 16) { Mode = 0x81A4, ModificationSeconds = 1_700_000_000, ModificationNanoseconds = 5 }, status);
         Assert.IsTrue(status.IsRegularFile);
         Assert.IsFalse(status.IsCompressed);
         Assert.AreEqual(8192, status.DiskUsage);
@@ -62,28 +64,32 @@ public sealed class StatLayoutTests
         BinaryPrimitives.WriteInt64LittleEndian(buffer.AsSpan(48), 12288);
         BinaryPrimitives.WriteInt32LittleEndian(buffer.AsSpan(56), 4096);
         BinaryPrimitives.WriteInt64LittleEndian(buffer.AsSpan(64), 24);
+        BinaryPrimitives.WriteInt64LittleEndian(buffer.AsSpan(88), -1);
+        BinaryPrimitives.WriteInt64LittleEndian(buffer.AsSpan(96), 6);
 
         UnixFileStatus status = StatLayout.LinuxGeneric64.Decode(buffer);
 
-        Assert.AreEqual(new UnixFileStatus(66306, 12, 3, 12288, 24) { Mode = 0x41ED }, status);
+        Assert.AreEqual(new UnixFileStatus(66306, 12, 3, 12288, 24) { Mode = 0x41ED, ModificationSeconds = -1, ModificationNanoseconds = 6 }, status);
         Assert.IsFalse(status.IsRegularFile);
     }
 
     [TestMethod]
     public void Decode_MacStructure_ReadsAFourByteDeviceAndATwoByteLinkCount()
     {
-        // macOS's 64-bit inode struct stat: st_dev@0 (4), st_mode@4 (2), st_nlink@6 (2), st_ino@8 (8), ..., st_size@96, st_blocks@104, st_blksize@112 (4), st_flags@116 (4).
+        // macOS's 64-bit inode struct stat: st_dev@0 (4), st_mode@4 (2), st_nlink@6 (2), st_ino@8 (8), ..., st_mtimespec@48, ..., st_size@96, st_blocks@104, st_blksize@112 (4), st_flags@116 (4).
         byte[] buffer = new byte[144];
         BinaryPrimitives.WriteInt32LittleEndian(buffer.AsSpan(0), unchecked((int)0x9000_0010));
         BinaryPrimitives.WriteUInt16LittleEndian(buffer.AsSpan(4), 0x81A4);
         BinaryPrimitives.WriteUInt16LittleEndian(buffer.AsSpan(6), 2);
         BinaryPrimitives.WriteUInt64LittleEndian(buffer.AsSpan(8), 0x1_0000_0001);
+        BinaryPrimitives.WriteInt64LittleEndian(buffer.AsSpan(48), 1_700_000_001);
+        BinaryPrimitives.WriteInt64LittleEndian(buffer.AsSpan(56), 7);
         BinaryPrimitives.WriteInt64LittleEndian(buffer.AsSpan(96), 1_000_000);
         BinaryPrimitives.WriteInt64LittleEndian(buffer.AsSpan(104), 0);
         BinaryPrimitives.WriteInt32LittleEndian(buffer.AsSpan(112), 4096);
         BinaryPrimitives.WriteUInt32LittleEndian(buffer.AsSpan(116), 0x20);
 
-        UnixFileStatus expected = new(0x9000_0010, 0x1_0000_0001, 2, 1_000_000, 0) { Mode = 0x81A4, Flags = 0x20 };
+        UnixFileStatus expected = new(0x9000_0010, 0x1_0000_0001, 2, 1_000_000, 0) { Mode = 0x81A4, Flags = 0x20, ModificationSeconds = 1_700_000_001, ModificationNanoseconds = 7 };
         Assert.IsTrue(expected.IsCompressed);
         Assert.AreEqual(expected, StatLayout.MacArm64.Decode(buffer));
         Assert.AreEqual(expected, StatLayout.MacX64.Decode(buffer));

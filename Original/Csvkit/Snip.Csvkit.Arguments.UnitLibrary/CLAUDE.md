@@ -16,7 +16,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 This library translates CPython's `Lib/argparse.py`, `Lib/textwrap.py` and `Lib/_colorize.py`
 (ADR-0077), and from `Lib/ntpath.py`, `Lib/glob.py` and `Lib/fnmatch.py` what `_expand_args` calls
 (ADR-0175), and from `Objects/exceptions.c` and `PC/errmap.h` the exception and `errno` of a file that cannot be opened
-(`Input/PythonOpenError`, ADR-0184), all at tag v3.14.11. CPython is under the **PSF License Version 2**, confirmed on
+(`Input/PythonOpenError`, ADR-0184 and ADR-0304), all at tag v3.14.11. CPython is under the **PSF License Version 2**, confirmed on
 2026-12-17 from `LICENSE` at that tag ("PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2"), which
 permits preparing derivative works provided the PSF copyright notice is retained:
 

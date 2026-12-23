@@ -27,13 +27,18 @@ Translated from fzf 0.76.0 (MIT, Copyright (c) 2013-2026 Junegunn Choi): `src/ut
   gets `LINES` and `COLUMNS`. `FZF_PORT` and `FZF_SOCK` are never set (no `--listen`, ADR-0161).
 - `FzfInputMode.Terminal` and `FzfOutputMode.InheritOrTerminal` give a child the terminal when the finder's own stream is
   redirected (ADR-0177, `TerminalStreams`). `FzfUnixProgramSearch` says why a program cannot start, in Go's words.
-- `ScriptedProcessRunner` is public so other fzf parts' tests can use it. `SystemProcessRunner` and
-  `TerminalStreams` are the only code excluded from coverage.
+- On Linux and macOS a request with `NewProcessGroup` is started by `UnixProcessSpawner` (`posix_spawn`) and leads its own group;
+  cancelling kills the group while the child is unreaped, and never after (`UnixProcessGroup`, ADR-0302). A request without it, and
+  every child on Windows, is a `ProcessTreeChild`.
+- `ScriptedProcessRunner` is public so other fzf parts' tests can use it. `SystemProcessRunner`, `TerminalStreams`,
+  `ProcessGroupChild`, `ProcessTreeChild`, `UnixProcessSpawner` and `LibcProcessCalls` are excluded from coverage;
+  `Snip.Fzf.Process.IntegrationTests` runs all but `TerminalStreams` on Linux and macOS.
 
 ## Known differences from fzf (BCL limits)
 
-- No process group is created (`Setpgid`, `CREATE_NEW_PROCESS_GROUP`); cancelling kills the child's
-  whole process tree, which ends the same processes fzf's `KillCommand` does.
+- On Windows no process group is created (`CREATE_NEW_PROCESS_GROUP`): cancelling kills the child and the descendants found through
+  their parents, so one whose parent has exited goes on running. fzf sends the group `CTRL_BREAK`, or kills only the child when
+  that fails.
 - On Windows the child's raw command line starts with the resolved program path, quoted, where Go
   passes the name as given (fzf's `cmd` line has no program name at all). Only a child that reads its
   own raw command line (`%CMDCMDLINE%`) can tell.

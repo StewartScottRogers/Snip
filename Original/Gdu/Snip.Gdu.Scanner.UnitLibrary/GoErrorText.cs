@@ -55,7 +55,7 @@ public static class GoErrorText
     /// <param name="reason">The system's reason, whose first letter gdu makes a capital.</param>
     /// <returns>The whole line, without its line ending.</returns>
     public static string CannotAccess(string fullPath, string reason) =>
-        $"gdu: cannot access '{fullPath}': {char.ToUpperInvariant(reason[0])}{reason[1..]}";
+        $"gdu: cannot access '{fullPath}': {Capitalized(reason)}";
 
     /// <summary>The text for two roots of which one is inside the other.</summary>
     /// <param name="inner">The root inside the other.</param>
@@ -66,25 +66,26 @@ public static class GoErrorText
 
     /// <summary>The stderr line gdu prints when it cannot read a directory, and carries on.</summary>
     /// <param name="fullPath">The directory's absolute path.</param>
-    /// <param name="reason">Go's error text.</param>
+    /// <param name="reason">The system's reason, whose first letter gdu makes a capital.</param>
     /// <returns>The whole line, without its line ending.</returns>
     public static string CannotReadDirectory(string fullPath, string reason) =>
-        $"gdu: cannot read directory '{fullPath}': {reason}";
+        $"gdu: cannot read directory '{fullPath}': {Capitalized(reason)}";
 
-    /// <summary>Go's text for a failure to read a directory.</summary>
+    /// <summary>The system's reason for a failure to read a directory, in Go's words (measured on Windows and Linux).</summary>
     /// <param name="failure">The failure .NET raised.</param>
-    /// <param name="fullPath">The directory's absolute path.</param>
     /// <param name="isFile">Whether a file is at the path, not a directory.</param>
-    /// <param name="windows">Whether to word it as on Windows (measured) or on Linux and macOS.</param>
-    /// <returns>The reason gdu prints after the path.</returns>
-    public static string DirectoryReadFailure(Exception failure, string fullPath, bool isFile, bool windows) =>
+    /// <param name="windows">Whether to word it as on Windows or on Linux and macOS.</param>
+    /// <returns>The reason alone.</returns>
+    public static string DirectoryReadFailure(Exception failure, bool isFile, bool windows) =>
         (failure, isFile, windows) switch
         {
             (_, true, true) => "The system cannot find the path specified.",
-            (_, true, false) => $"readdirent {fullPath}: not a directory",
-            (UnauthorizedAccessException, _, true) => $"open {fullPath}: Access is denied.",
-            (UnauthorizedAccessException, _, false) => $"open {fullPath}: permission denied",
-            (_, _, true) => $"open {fullPath}: The system cannot find the file specified.",
-            _ => $"open {fullPath}: no such file or directory",
+            (_, true, false) => "not a directory",
+            (UnauthorizedAccessException, _, true) => "Access is denied.",
+            (UnauthorizedAccessException, _, false) => "permission denied",
+            (_, _, true) => "The system cannot find the file specified.",
+            _ => "no such file or directory",
         };
+
+    private static string Capitalized(string reason) => char.ToUpperInvariant(reason[0]) + reason[1..];
 }

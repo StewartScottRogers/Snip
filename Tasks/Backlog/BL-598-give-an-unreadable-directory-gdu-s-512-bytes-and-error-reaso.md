@@ -32,6 +32,8 @@ gdu's `errorReason` (`internal/stdout/stdout.go`, MIT, tag v6.0.0) drops the ope
 
 ## Notes
 
+- 2026-12-23 (BL-731): the stderr lines are done, on Linux and Windows as measured (`GoErrorText`); what is left is the 512 bytes.
+
 ## Log
 
 - 2026-12-22: Created.

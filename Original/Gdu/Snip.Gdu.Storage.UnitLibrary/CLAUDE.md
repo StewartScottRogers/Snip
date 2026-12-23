@@ -9,6 +9,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `ScanDatabase` is the way in: `MissingError` and `Prepare` before the scan, then `StoreScan` or `Load`. Its errors are gdu's texts, measured.
 - The database is what gdu's is to a reader, not byte for byte: either program reads what the other wrote. Page numbers, row ids and header counters may differ.
 - What `StoreScan` returns is built from the rows it stored, so a `--db` run shows what `-r` will: children in name order, no link text, whole seconds.
+- A name or path is stored as its bytes, UTF-8 or not, as gdu does (`PathBytes`, ADR-0297), and rows are ordered by them.
 - A database is written beside its path and renamed over it. The scan first saves one marked `unfinished`.
 - `GduSqliteDatabase` knows gdu's two tables. `Sqlite/` is the file format alone, from sqlite.org's `fileformat2.html`; no SQLite source is read. The reader skips index b-trees.
 - The file is untrusted: every page is read at most once and every length is checked before use. `Load_AnyByteChanged_LoadsOrFails` replaces each byte of a small database: keep it green.

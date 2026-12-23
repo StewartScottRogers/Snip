@@ -17,6 +17,7 @@ public sealed class StoredItemOrderTests
             Item(3, 1, "é"),
             Item(5, 1, "\uFF5E"),
             Item(4, 1, "\U0001F600"),
+            Item(10, 1, "\uDCFF"),
             Item(1, 2, "A"),
         ];
 

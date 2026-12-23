@@ -1,4 +1,5 @@
 using Snip.Gdu.Scanner.ExclusiveUsage;
+using Snip.Gdu.Scanner.Unix;
 
 namespace Snip.Gdu.Scanner;
 
@@ -41,6 +42,15 @@ public sealed record ScanOptions
     /// <summary>Opens a file on the disk to read it, following a symbolic link, while others may write or delete it.</summary>
     /// <param name="fullPath">The absolute path of the file.</param>
     /// <returns>The file.</returns>
-    public static Stream OpenOnDisk(string fullPath) =>
-        new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+    public static Stream OpenOnDisk(string fullPath) => OpenOnDisk(fullPath, OperatingSystem.IsWindows(), LibcDirectoryReader.OpenFile);
+
+    /// <summary>Opens a file on the disk to read it, through the C library when its name off Windows is not UTF-8: .NET would open another file.</summary>
+    /// <param name="fullPath">The absolute path of the file.</param>
+    /// <param name="windows">Whether this is Windows, whose names are not bytes.</param>
+    /// <param name="openByBytes">Opens a file by the bytes its path stands for.</param>
+    /// <returns>The file.</returns>
+    internal static Stream OpenOnDisk(string fullPath, bool windows, Func<string, Stream> openByBytes) =>
+        !windows && PathBytes.HasByteOutsideUtf8(fullPath)
+            ? openByBytes(fullPath)
+            : new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 }

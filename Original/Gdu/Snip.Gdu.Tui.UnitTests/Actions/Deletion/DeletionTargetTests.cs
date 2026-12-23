@@ -63,4 +63,41 @@ public sealed class DeletionTargetTests
         Assert.AreEqual("the item name is not a single path element", ownRefusal);
         Assert.AreEqual("the item is outside the scanned roots", refusalBelow);
     }
+
+    // .NET would delete the file named with U+FFFD beside it instead.
+    [TestMethod]
+    [DataRow("78FF", "78", false, true)]
+    [DataRow("78", "7880", false, true)]
+    [DataRow("78EFBFBD", "78", false, false)]
+    [DataRow("78FF", "78", true, false)]
+    public void Of_NameThatIsNotUtf8AtOrAboveTheItem_IsRefusedOffWindows(string bytesAbove, string bytes, bool isWindows, bool isRefused)
+    {
+        string above = "/r/" + PathBytes.TextOf(Convert.FromHexString(bytesAbove));
+        FixtureTree tree = new();
+        tree.Add("/r", ScanEntryKind.Directory, 0);
+        tree.Add(above, ScanEntryKind.Directory, 0);
+        tree.Add(above + "/" + PathBytes.TextOf(Convert.FromHexString(bytes)), ScanEntryKind.RegularFile, 1);
+        DiskDirectory root = (DiskDirectory)tree.ScanWith(IncludeEverythingScanFilter.Instance, "/r").Root!;
+        DiskItem file = ((DiskDirectory)root.Children.Single()).Children.Single();
+
+        DeletionTarget? target = DeletionTarget.Of(file, isWindows, out string? refusal);
+
+        Assert.AreEqual(isRefused, target is null);
+        Assert.AreEqual(isRefused ? "snip cannot yet delete or empty an item whose path is not valid UTF-8" : null, refusal);
+    }
+
+    [TestMethod]
+    public void Of_ItemBelowARootThatIsNotUtf8_IsRefusedOffWindows()
+    {
+        string root = "/" + PathBytes.TextOf([0x72, 0xFF]);
+        FixtureTree tree = new();
+        tree.Add(root, ScanEntryKind.Directory, 0);
+        tree.Add(root + "/x", ScanEntryKind.RegularFile, 1);
+        DiskDirectory scanned = (DiskDirectory)tree.ScanWith(IncludeEverythingScanFilter.Instance, root).Root!;
+
+        DeletionTarget? target = DeletionTarget.Of(scanned.Children.Single(), isWindows: false, out string? refusal);
+
+        Assert.IsNull(target);
+        Assert.AreEqual(DeletionTarget.BytesRefusal, refusal);
+    }
 }
