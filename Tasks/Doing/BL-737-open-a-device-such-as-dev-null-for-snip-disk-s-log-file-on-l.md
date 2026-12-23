@@ -33,3 +33,4 @@ A device has length 0, so cutting only a file that has a length covers both.
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 18bef161 f9d396ca.
