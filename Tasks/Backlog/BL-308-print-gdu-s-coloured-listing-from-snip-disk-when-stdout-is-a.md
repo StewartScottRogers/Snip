@@ -28,6 +28,8 @@ BL-132 (ADR-0148) ported the coloured form into `Snip.Gdu.Report.UnitLibrary/Tex
 
 ## Notes
 
+- 2026-12-22 (BL-280): `--show-disks -n` at a terminal is coloured too (measured): sizes bold yellow before the unit, the percentage bold red, padded to 20 and 16 characters with the escapes counted, while the heading keeps 9 and 5; `NO_COLOR` keeps the wide columns without escapes and `-c` gives the piped table. `MountedDiskTableFormatter` (`Snip.Gdu.Report/Devices`) prints only the piped form.
+
 ## Log
 
 - 2026-12-18: Created.
