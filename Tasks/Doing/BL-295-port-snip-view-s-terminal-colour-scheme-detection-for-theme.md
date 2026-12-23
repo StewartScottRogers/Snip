@@ -30,3 +30,4 @@ ThemeSelector (Snip.Bat.Themes) gives the default dark theme because no colour s
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: f62b6f93 e2545c4f.
