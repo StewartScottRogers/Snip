@@ -131,7 +131,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             options,
             system.Files.ReadText,
             MillerDslSeams.Environment(system, options, functions, context, this.output),
-            new MillerJoinLeftRecords(options, new MillerInputOpener(system.Files, invocation.Error), system.Files.ReadText, invocation.Output),
+            new MillerJoinLeftRecords(options, new MillerInputOpener(system.Files, invocation.Error), system.Files.ReadText),
             system.Files,
             invocation.Error)
         {
@@ -183,7 +183,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             }
 
             this.Print(answer);
-            transformers.Add(verb.IgnoresInput && transformers.Count == 0 ? new BatchedSourceTransformer(answer.Transformer!, this.output) : answer.Transformer!);
+            transformers.Add(verb.IgnoresInput ? new BatchedSourceTransformer(answer.Transformer!, this.output) : answer.Transformer!);
         }
 
         return null;

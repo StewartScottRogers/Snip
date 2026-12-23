@@ -36,7 +36,10 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
     It decompresses as records are read. Damaged data throws an `IOException` with Go's message after the text before it: line formats and
     CSV end there, JSON and YAML report it, and for XTAB the opener writes it to standard error.
   - A DSL error with `WritesEarlierOutput` ends the writer and keeps the output.
-  - Assertions, verb runtime errors and `MillerStopException` (join's left file, a family verb's `VerbStoppedException`) lose the output.
+  - Assertions, verb runtime errors and `MillerStopException` (a family verb's `VerbStoppedException`) lose the output.
+  - A failure of join's left file ends the verbs after it and the writer, and keeps the output, as one of `tee` does.
+  - A passed comment goes to the held output in its place among the records, through `MillerPassedCommentOutput`. For JSON it comes before the
+    records of its batch, so with `--pass-comments` a JSON batch is read whole before it is sent (ADR-0323).
   - A failure of `tee` or `split` (`MillerStopException.EndsLaterVerbs`) ends the verbs after it and the writer, and keeps the output (ADR-0255).
   - A failure after a `tee` or `split` is held back by `MillerChain` until their files have the rest of the batch (ADR-0255).
   - A writer error keeps the output.

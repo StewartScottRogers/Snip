@@ -22,4 +22,10 @@ public sealed class MillerFormatException : Exception
         : base(message, innerException)
     {
     }
+
+    /// <summary>
+    /// Gets a value indicating whether mlr ends its whole program there, by a check of its own code: no other input is read, and output
+    /// not yet written is lost. Otherwise only the input or the writer that failed ends.
+    /// </summary>
+    public bool StopsTheRunAtOnce { get; init; }
 }

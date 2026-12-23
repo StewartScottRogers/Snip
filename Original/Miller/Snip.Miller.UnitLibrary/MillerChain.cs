@@ -28,6 +28,7 @@ internal sealed class MillerChain
     private readonly IReadOnlyList<IRecordTransformer> transformers;
     private readonly List<Link> links = [];
     private readonly int firstOutputVerb;
+    private readonly bool makesItsOwnRecords;
     private RecordContext context = new() { RecordNumber = 0, FileRecordNumber = 0, FileName = "(stdin)", FileNumber = 0 };
     private int running;
     private Failure? failure;
@@ -39,6 +40,7 @@ internal sealed class MillerChain
     {
         this.transformers = transformers;
         this.firstOutputVerb = transformers.TakeWhile(transformer => transformer is not OutputVerbTransformer).Count();
+        this.makesItsOwnRecords = transformers.Any(transformer => transformer is BatchedSourceTransformer);
         for (int index = 0; index < transformers.Count; index++)
         {
             IRecordTransformer transformer = transformers[index];
@@ -56,6 +58,12 @@ internal sealed class MillerChain
     public bool IgnoresFurtherRecords => this.transformers
         .Take(this.firstOutputVerb)
         .Any(transformer => transformer is IInputLimitingTransformer { IgnoresFurtherRecords: true });
+
+    /// <summary>
+    /// Gets a value indicating whether a comment passed now comes out at the end of the chain: not once a verb or the writer has failed,
+    /// and never through a verb that makes the records itself, which takes nothing from the verbs before it.
+    /// </summary>
+    public bool TakesComments => !this.HasFailed && !this.makesItsOwnRecords;
 
     /// <summary>Gets a value indicating whether a failure is held back, so that the input need be read no further than this batch.</summary>
     public bool HasFailed => this.failure is not null;
