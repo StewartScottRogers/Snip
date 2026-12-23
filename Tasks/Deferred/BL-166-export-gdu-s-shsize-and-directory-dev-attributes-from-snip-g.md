@@ -28,6 +28,8 @@ BL-087 ported the export and import (ADR-0072) but left out `shsize` (the scanne
 
 ## Notes
 
+- 2026-12-23 (BL-731), measured on Linux: gdu writes `"dev":0` on an archive read as a directory (`--archive-browsing`) and snip does not. Five rows of `Export_WholeOrCut_MatchesGdu` fail there for that reason alone, before and after BL-731.
+
 ## Log
 
 - 2026-12-17: Created.
