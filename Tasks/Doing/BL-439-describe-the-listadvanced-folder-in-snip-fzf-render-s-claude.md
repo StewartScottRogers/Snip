@@ -29,3 +29,4 @@ BL-366 left the project CLAUDE.md alone because BL-367 was editing the library b
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 005d9623.
