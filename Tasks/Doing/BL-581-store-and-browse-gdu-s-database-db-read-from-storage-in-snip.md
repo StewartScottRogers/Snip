@@ -32,3 +32,4 @@ BL-278 ported both options outside the terminal UI (ADR-0205); in it `GduUnporte
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 6902a9ef a943fe97 48180fcf 72bb0ac9.
