@@ -45,4 +45,4 @@ data: CSV input that is cut short or damaged inside its gzip, zlib or bzip2 data
 data: damaged bzip2 data is reported to JSON, YAML and XTAB input as 'bzip2 data invalid' without the check it failed, which mlr names after a colon, and the randomized blocks of bzip2 before 1.0, which mlr refuses, are read (BL-701)
 data: http:// and https:// input is refused with exit 2, since Snip never touches the network; --zstdin, and a file name ending in .zst, are not yet ported, exit 2 (BL-701, BL-708)
 data: a line, field or string of the input above 1,073,741,791 characters stops the run with an error, exit 1, where mlr has no such limit (BL-701)
-data: JSON input that ends in an error gives the records before it in the same batch of 500 too, where mlr drops them (BL-759)
+data: JSON input that ends in an error gives the records before it in the same batch of 500 too, where mlr drops them (BL-770)

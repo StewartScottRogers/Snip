@@ -190,7 +190,7 @@ public sealed class MillerCompressedInputDifferentialTests
 
     private static void AddHeaders(FixtureTreeBuilder files)
     {
-        // No record comes before the damage: snip would keep it where mlr drops the batch (BL-759).
+        // No record comes before the damage: snip would keep it where mlr drops the batch (BL-770).
         byte[] gzipSpace = Gzip(" \n");
         gzipSpace[^8] ^= 1;
         byte[] zlibSpace = Zlib(" \n");

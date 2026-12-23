@@ -32,7 +32,7 @@ Not measured: whether verbs with `end` blocks see the lost records, `NR` after t
 ## Acceptance criteria
 
 - [ ] `MillerJsonInputErrorDifferentialTests` compares the cases above, for `--ijson` and `--ijsonl`, with the default batch size and with 1, with mlr byte for byte.
-- [ ] The line of `KnownDifferences.txt` that names BL-759 is gone, and `MillerCompressedInputDifferentialTests` compares damaged JSON that has records before the damage.
+- [ ] The line of `KnownDifferences.txt` that names BL-770 is gone, and `MillerCompressedInputDifferentialTests` compares damaged JSON that has records before the damage.
 - [ ] dotnet build is clean, the fast tests are green and `Measure-CodeQuality.ps1 -Library` passes every gate for each library changed.
 
 ## Notes
