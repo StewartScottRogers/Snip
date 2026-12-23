@@ -140,22 +140,29 @@ jobs:
           echo "$answer"
           case "$answer" in snip\ *) ;; *) echo "::error::snip --version answered '$answer'"; exit 1 ;; esac
 
-      # The archive holds the binary, plus LICENSE.txt and README.md when the repository has them.
+      # The archive holds the binary and THIRD-PARTY-NOTICES.txt (the licences of the code Snip is ported
+      # from), without which the job fails, plus LICENSE.txt and README.md when the repository has them.
       - name: Package
         shell: bash
         run: |
           mkdir package
-          extras=""
+          notices=THIRD-PARTY-NOTICES.txt
+          [ -s "$notices" ] || { echo "::error::no $notices to package"; exit 1; }
+          cp "$notices" package/
+          extras=" $notices"
           for f in LICENSE.txt README.md; do
             if [ -f "$f" ]; then cp "$f" package/; extras="$extras $f"; fi
           done
           if [ "${{ runner.os }}" = "Windows" ]; then
             cp publish/snip.exe package/
             (cd package && 7z a "../$PACKAGE" snip.exe $extras)
+            held=$(/c/Windows/System32/tar.exe -tf "$PACKAGE" | tr -d '\r')
           else
             cp publish/snip package/
             tar -czf "$PACKAGE" -C package snip $extras
+            held=$(tar -tzf "$PACKAGE")
           fi
+          grep -qxF "$notices" <<< "$held" || { echo "::error::$PACKAGE holds no $notices"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
