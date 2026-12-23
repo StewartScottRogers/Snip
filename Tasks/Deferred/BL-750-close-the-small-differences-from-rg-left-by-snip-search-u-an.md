@@ -1,0 +1,47 @@
+---
+id: BL-750
+title: Close the small differences from rg left by snip search -U and --null-data
+priority: Low
+assignee: Claude
+pipeline: port
+depends-on: [BL-479]
+touches: [Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.UnitTests, Conformance/Ripgrep/Snip.Conformance.Ripgrep.IntegrationTests, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
+requirement: none
+created: 2026-12-23
+completed:
+---
+# BL-750 — Close the small differences from rg left by snip search -U and --null-data
+
+## Goal
+
+`snip search` gives rg 16.0.0's bytes and exit code on the command lines listed under Context.
+
+## Context
+
+Found in BL-479 by comparing about 5,800 command lines with rg 16.0.0 (Windows); every other difference left there belongs to
+BL-483, BL-484 or BL-485. ADR-0301 describes the design. The files: `a.txt` holds `one`, `beta`, `two one`, `beta x`, `end`.
+
+1. `a|\n` line by line, and `a|\x00` under `--null-data`: rg joins one-character alternatives into a class, which may hold the
+   terminator, and searches. snip refuses the pattern with exit 2 (`NamedTerminator`).
+2. `[^\x00-\x09\x0b-\x{10ffff}]`, a class whose only member is the line feed, written as what it leaves out: rg refuses it, snip searches.
+3. `-U --null-data` with `^` or `$`, as in `-U --null-data -o ^t` on `one\0two\nthree\0`: rg sees the NUL before `two` and does not
+   match there. snip passes each record by itself, so it does.
+4. `-U -o '(?-m)d$' a.txt`: rg finds nothing, because `$` is then only the very end. .NET also matches before a last line feed.
+5. `-U -P '[ab\n]^^'` on a file holding one line feed: PCRE2's `^` does not match after the last line feed, .NET's does.
+6. `-v -m2 -B1 '\S'`, also without `-U`, on two empty lines followed by lines of text: rg prints the third line as context, snip does not
+   (`LineSelection`; rg's `match_by_line_fast_invert`).
+7. `--count-matches 'x*'` on `café`: rg counts 6, because an empty match may lie between the bytes of a character. snip counts 5.
+8. `--crlf '\s$'` on lines that end in CR LF: rg takes the carriage return out of `\s` and finds nothing, snip prints the lines.
+
+## Acceptance criteria
+
+- [ ] Each command line in Context gives rg 16.0.0's bytes and exit code, in unit tests.
+- [ ] The case tagged BL-750 in RipgrepKnownDifferenceTests passes and is moved to RipgrepOptionDifferentialTests, and its line in KnownDifferences.txt is removed.
+- [ ] The changed libraries meet the quality gates (Measure-CodeQuality.ps1).
+
+## Notes
+
+## Log
+
+- 2026-12-23: Created.
+- 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
