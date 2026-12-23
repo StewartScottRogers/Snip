@@ -1,5 +1,5 @@
 ---
-id: BL-702
+id: BL-723
 title: Word an invalid -g glob as fd does in snip find
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-702 — Word an invalid -g glob as fd does in snip find
+# BL-723 — Word an invalid -g glob as fd does in snip find
 
 ## Goal
 

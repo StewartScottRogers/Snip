@@ -1,5 +1,5 @@
 ---
-id: BL-701
+id: BL-722
 title: Take fd's ignore switches in snip find: -u, --no-ignore-vcs, --no-global-ignore-file, --no-require-git and --no-ignore-parent
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-701 — Take fd's ignore switches in snip find: -u, --no-ignore-vcs, --no-global-ignore-file, --no-require-git and --no-ignore-parent
+# BL-722 — Take fd's ignore switches in snip find: -u, --no-ignore-vcs, --no-global-ignore-file, --no-require-git and --no-ignore-parent
 
 ## Goal
 

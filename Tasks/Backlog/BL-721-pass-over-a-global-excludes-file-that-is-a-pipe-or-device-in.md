@@ -1,5 +1,5 @@
 ---
-id: BL-700
+id: BL-721
 title: Pass over a global excludes file that is a pipe or device in snip search and snip list, and find the home folder without HOME
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-700 — Pass over a global excludes file that is a pipe or device in snip search and snip list, and find the home folder without HOME
+# BL-721 — Pass over a global excludes file that is a pipe or device in snip search and snip list, and find the home folder without HOME
 
 ## Goal
 

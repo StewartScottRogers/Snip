@@ -39,11 +39,11 @@ Measure with HOME, USERPROFILE, APPDATA and XDG_CONFIG_HOME of the child process
   measured; the notice of the `etcetera` crate, whose rule for the configuration directory fd uses, now names `snip find`.
 - Measured places of fd's own file: `fd/ignore` in `APPDATA` on Windows (`~/.config` and `XDG_CONFIG_HOME` are not read there); elsewhere in
   `XDG_CONFIG_HOME` when it is a full path, else `~/.config`. An empty or unset `HOME` or `APPDATA` means the account's own folder.
-- 57 cases ran on fd 10.5.2 and `snip find` on Windows, and 70 and 15 more on Linux. All agree but the switches `snip find` does not take yet (BL-701).
+- 57 cases ran on fd 10.5.2 and `snip find` on Windows, and 70 and 15 more on Linux. All agree but the switches `snip find` does not take yet (BL-722).
 - A global file that is a named pipe or a device is never opened: `File.Exists` is true for them, so `RegularFileCheck` asks the system. A pipe
   as git's configuration file, or as a `.gitignore`, makes fd wait, and `snip find` too.
 - `[include]` and `[includeIf]` are not read by fd, nor by `GitGlobalExcludesFile.Locate`.
-- `snip search` and `snip list` differ from rg and eza on pipes, devices and an unset `HOME`: BL-700. `snip disk` has no such file, as gdu.
+- `snip search` and `snip list` differ from rg and eza on pipes, devices and an unset `HOME`: BL-721. `snip disk` has no such file, as gdu.
 
 ## Log
 
