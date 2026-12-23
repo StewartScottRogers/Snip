@@ -30,3 +30,4 @@ Filed by BL-219. ADR-0152 records that Snip.Jq.Builtins.Dates implements the Win
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: f8589996 6d58bb45.
