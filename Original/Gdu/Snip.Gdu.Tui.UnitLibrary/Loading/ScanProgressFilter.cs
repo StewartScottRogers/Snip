@@ -4,7 +4,7 @@ namespace Snip.Gdu.Tui.Loading;
 
 /// <summary>
 /// The scan's filter with two more duties: it counts what is kept, and once stopped it keeps nothing more, so the scan
-/// soon ends. Like gdu, a directory not yet read when a scan is stopped is not in the tree.
+/// soon ends. Unlike gdu, which keeps a directory it had found but not read as an empty one, that directory is not in the tree.
 /// </summary>
 /// <param name="inner">Which entries to keep.</param>
 /// <param name="roots">The absolute paths scanned, in order.</param>

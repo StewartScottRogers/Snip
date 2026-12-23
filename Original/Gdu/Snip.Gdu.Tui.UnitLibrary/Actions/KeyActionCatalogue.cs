@@ -22,6 +22,7 @@ internal static class KeyActionCatalogue
         ['C'] = new SortAction(DiskSortKey.ItemCount),
         ['M'] = new SortAction(DiskSortKey.ModificationTime),
         ['I'] = new IgnoreAction(),
+        ['r'] = new RescanAction(),
         ['d'] = new DeletionAction(DeletionMode.Delete, DeletionFiles.ForThisMachine()),
         ['e'] = new DeletionAction(DeletionMode.Empty, DeletionFiles.ForThisMachine()),
     };

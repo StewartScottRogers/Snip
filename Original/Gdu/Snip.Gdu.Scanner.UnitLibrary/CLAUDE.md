@@ -6,7 +6,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Design (ADR-0043)
 
-- `DirectoryScanner.ScanAsync` checks the roots (`ScanRoots`), walks them (`DirectoryScan`, parallel unless `--sequential`) and adds up the totals afterwards (`DiskUsageTotals`), so both modes give the same tree.
+- `DirectoryScanner.ScanAsync` checks the roots (`ScanRoots`), walks them (`DirectoryScan`, parallel unless `--sequential`) and adds up the totals afterwards (`DiskUsageTotals`), so both modes give the same tree. `ScanAsDirectoriesAsync` checks nothing: a root that is gone is an unreadable directory (the terminal UI, ADR-0315).
 - The tree is `DiskItem`, `DiskFile` and `DiskDirectory`; children are files first, then directories, each in name order, as gdu lists them.
 - A tree changes only through `DiskDirectory.Remove`, `ReplaceWithEmptyFile` and `ReplaceWithNewScan` (ADR-0197): the first two adjust the totals above as gdu does after a delete, the last adds the whole tree up again.
 - No walk over a tree recurses (ADR-0261): .NET ends the process when a stack is full. A tree read from a file sets `ParentPathSeparator`, and `FullPath` is then joined at each call: never ask for it in a loop over every item.
