@@ -30,7 +30,7 @@ call the C runtime's libm, which matched mlr on most measured inputs but differs
 - `MillerFunctionContext.RandomSource` (`IMillerRandomSource`: Go's `Float64`, `Uint32` and `Int63`
   draws) is a settable property that starts as an unseeded `MillerRandomSource`, so other code that
   builds a context is unchanged; the host sets it for `--seed`, and tests set a fixed source. Seeded
-  sequences are .NET's, not Go's: matching Go's generator bit for bit is not attempted.
+  sequences were .NET's, not Go's, until ADR-0243 ported Go's generator.
 - Miller exits with an internal error if `invqnorm`'s Newton iteration passes 30 steps; snip stops
   there with its estimate. No double in (0, 1) was found to reach it.
 
