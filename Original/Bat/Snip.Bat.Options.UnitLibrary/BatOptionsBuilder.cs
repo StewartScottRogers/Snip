@@ -59,7 +59,7 @@ internal static class BatOptionsBuilder
 
     private static readonly Dictionary<string, Action<BatCacheOptions, BatArgumentOccurrence>> CacheSetters = new()
     {
-        ["help"] = (options, _) => options.Help = true,
+        ["help"] = (options, given) => (options.Help, options.ShortHelp) = (true, given.LastGivenShort),
         ["build"] = (options, _) => options.Build = true,
         ["clear"] = (options, _) => options.Clear = true,
         ["source"] = (options, given) => options.Source = Last(given),

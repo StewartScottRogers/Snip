@@ -144,6 +144,7 @@ public sealed class BatOptionsParserTests
     [TestMethod]
     [DataRow(new[] { "--bogus", "a.txt" }, "error: unexpected argument '--bogus' found\n\n  tip: to pass '--bogus' as a value, use '-- --bogus'\n\n" + MainUsage)]
     [DataRow(new[] { "-x" }, "error: unexpected argument '-x' found\n\n  tip: to pass '-x' as a value, use '-- -x'\n\n" + MainUsage)]
+    [DataRow(new[] { "-n", "a.txt", "-x" }, "error: unexpected argument '-x' found\n\n  tip: to pass '-x' as a value, use '-- -x'\n\n" + MainUsage)]
     [DataRow(new[] { "-nx", "a.txt" }, "error: unexpected argument '-x' found\n\n  tip: to pass '-x' as a value, use '-- -x'\n\n" + MainUsage)]
     [DataRow(new[] { "-A=x" }, "error: unexpected argument '-=' found\n\n  tip: to pass '-=' as a value, use '-- -='\n\n" + MainUsage)]
     [DataRow(new[] { "--tabs", "-1", "a.txt" }, "error: unexpected argument '-1' found\n\n  tip: to pass '-1' as a value, use '-- -1'\n\n" + MainUsage)]
@@ -285,12 +286,18 @@ public sealed class BatOptionsParserTests
     [TestMethod]
     [DataRow(new[] { "cache", "--bogus" }, "error: unexpected argument '--bogus' found\n\nUsage: bat.exe cache [OPTIONS]\n" + CacheFooter)]
     [DataRow(new[] { "cache", "a" }, "error: unexpected argument 'a' found\n\nUsage: bat.exe cache [OPTIONS]\n" + CacheFooter)]
-    [DataRow(new[] { "cache", "-b", "--", "a" }, "error: unexpected argument 'a' found\n\nUsage: bat.exe cache --build\n" + CacheFooter)]
+    [DataRow(new[] { "cache", "-c", "--target", "t", "a" }, "error: unexpected argument 'a' found\n\nUsage: bat.exe cache [OPTIONS]\n" + CacheFooter)]
+    [DataRow(new[] { "cache", "-c", "-x" }, "error: unexpected argument '-x' found\n\nUsage: bat.exe cache [OPTIONS]\n" + CacheFooter)]
+    [DataRow(new[] { "cache", "-b", "--", "a" }, "error: unexpected argument 'a' found\n\nUsage: bat.exe cache [OPTIONS]\n" + CacheFooter)]
     [DataRow(new[] { "cache", "-b", "--clear", "--sourc" }, "error: unexpected argument '--sourc' found\n\n  tip: a similar argument exists: '--source'\n\nUsage: bat.exe cache --build --clear --source <dir>\n" + CacheFooter)]
     [DataRow(new[] { "cache", "--build=x" }, "error: unexpected value 'x' for '--build' found; no more were expected\n\nUsage: bat.exe cache --build\n" + CacheFooter)]
     [DataRow(new[] { "cache", "-b", "--source" }, "error: a value is required for '--source <dir>' but none was supplied\n" + CacheFooter)]
     [DataRow(new[] { "cache", "-b", "-b" }, "error: the argument '--build' cannot be used multiple times\n\nUsage: bat.exe cache [OPTIONS]\n" + CacheFooter)]
     [DataRow(new[] { "cache", "-bc" }, "error: the argument '--build' cannot be used with '--clear'\n\nUsage: bat.exe cache --build\n" + CacheFooter)]
+    [DataRow(new[] { "cache", "--blank", "--source", "x" }, "error: the following required arguments were not provided:\n  --build\n\nUsage: bat.exe cache --build --blank --source <dir>\n" + CacheFooter)]
+    [DataRow(new[] { "cache", "--acknowledgements", "--target=y" }, "error: the following required arguments were not provided:\n  --build\n\nUsage: bat.exe cache --build --acknowledgements --target <dir>\n" + CacheFooter)]
+    [DataRow(new[] { "cache", "--blank", "--hel" }, "error: unexpected argument '--hel' found\n\n  tip: a similar argument exists: '--help'\n\nUsage: bat.exe cache --blank --help\n" + CacheFooter)]
+    [DataRow(new[] { "cache", "-b", "--blank", "--help=x" }, "error: unexpected value 'x' for '--help' found; no more were expected\n\nUsage: bat.exe cache --build --blank --help\n" + CacheFooter)]
     public void Parse_CacheCommandLineError_WritesClapsBytesAndExitsTwo(string[] arguments, string expected)
     {
         BatOptionsParseResult result = Parse(arguments);
@@ -315,6 +322,30 @@ public sealed class BatOptionsParserTests
         Assert.AreEqual("s", cache.Source);
         Assert.AreEqual("t", cache.Target);
         Assert.IsTrue(cleared.Clear && cleared.Help);
+    }
+
+    [TestMethod]
+    [DataRow("cache --clear --target t --blank")]
+    [DataRow("cache --target t --blank -c")]
+    public void Parse_CacheClear_TakesTheOptionsOfBuildWithoutIt(string arguments)
+    {
+        BatCacheOptions cache = Parse(arguments.Split(' ')).Cache!;
+
+        Assert.IsTrue(cache.Clear && !cache.Build);
+        Assert.AreEqual("t", cache.Target);
+    }
+
+    [TestMethod]
+    [DataRow("cache -h --bogus", true)]
+    [DataRow("cache -hx", true)]
+    [DataRow("cache -b -c -h", true)]
+    [DataRow("cache --blank --help -h", false)]
+    public void Parse_CacheHelp_WinsOverLaterErrorsAndConflicts(string arguments, bool isShort)
+    {
+        BatCacheOptions cache = Parse(arguments.Split(' ')).Cache!;
+
+        Assert.IsTrue(cache.Help);
+        Assert.AreEqual(isShort, cache.ShortHelp);
     }
 
     [TestMethod]

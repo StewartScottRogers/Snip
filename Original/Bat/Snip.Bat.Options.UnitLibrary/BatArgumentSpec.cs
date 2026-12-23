@@ -21,7 +21,7 @@ internal sealed record BatArgumentSpec(string Long, char? Short, BatArgumentKind
     /// <summary>Gets a value indicating whether the argument may be given more than once.</summary>
     public bool Repeatable { get; init; } = true;
 
-    /// <summary>Gets a value indicating whether the parse ends as soon as the argument is given, so nothing after it is read or checked (clap's version action).</summary>
+    /// <summary>Gets a value indicating whether the parse ends as soon as the argument is given, so nothing after it is read or checked (clap's version and help actions).</summary>
     public bool EndsParse { get; init; }
 
     /// <summary>Gets a value indicating whether the option's value may start with '-'.</summary>
@@ -38,6 +38,9 @@ internal sealed record BatArgumentSpec(string Long, char? Short, BatArgumentKind
 
     /// <summary>Gets the arguments this one cannot be used with.</summary>
     public IReadOnlyList<string> ConflictsWith { get; init; } = [];
+
+    /// <summary>Gets the argument that must be given with this one, unless one that cannot be used with it is given; or null.</summary>
+    public string? Requires { get; init; }
 
     /// <summary>Gets the argument as clap names it in messages: "--name", "--name..." or "--name &lt;VALUE&gt;".</summary>
     public string Display => Kind switch
