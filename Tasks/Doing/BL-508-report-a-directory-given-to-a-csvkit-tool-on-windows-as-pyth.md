@@ -30,3 +30,4 @@ ADR-0091 chose the POSIX answer on every platform. Since ADR-0175 expands wildca
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 2bdf8dcd a7d6ebd3.
