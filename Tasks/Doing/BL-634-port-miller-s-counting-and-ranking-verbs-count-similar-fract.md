@@ -38,3 +38,4 @@ See ADR-0233. Upstream: `pkg/transformers/{count_similar,fraction,rank,most_freq
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 1a9b1d64 43f4045f 96cd21a5 bd2ff432 82b18e8c.
