@@ -31,7 +31,7 @@ Found in BL-201. BL-248 added the bytes value kind and BL-249 the bytes function
 - Fixed: strlen, the digests, substr/substr0/substr1, is_bytes and asserting_bytes, depth, leafcount, json_stringify, and every function and operator that reads a disposition table, which crashed on bytes. The operators share those tables, so they are pinned too (BytesOperandTests).
 - Also fixed: == on two bytes values crashed; comparisons with bytes are pinned in BytesComparisonTests.
 - mlr 6.24.0 never returns from leftpad or rightpad with bytes("") as the padding, so there is no answer to pin; snip gives the input unpadded, and a test says so.
-- Filed BL-565 (collections holding bytes in the stats functions) and BL-566 (function values as operands).
+- Filed BL-569 (collections holding bytes in the stats functions) and BL-570 (function values as operands).
 
 ## Log
 

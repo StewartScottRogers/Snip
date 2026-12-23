@@ -1,5 +1,5 @@
 ---
-id: BL-566
+id: BL-570
 title: Give an error for a function value used as a Miller operand
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-566 — Give an error for a function value used as a Miller operand
+# BL-570 — Give an error for a function value used as a Miller operand
 
 ## Goal
 

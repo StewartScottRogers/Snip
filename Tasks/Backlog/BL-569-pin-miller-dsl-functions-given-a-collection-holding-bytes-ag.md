@@ -1,5 +1,5 @@
 ---
-id: BL-565
+id: BL-569
 title: Pin Miller DSL functions given a collection holding bytes against mlr 6.24.0
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-565 — Pin Miller DSL functions given a collection holding bytes against mlr 6.24.0
+# BL-569 — Pin Miller DSL functions given a collection holding bytes against mlr 6.24.0
 
 ## Goal
 
