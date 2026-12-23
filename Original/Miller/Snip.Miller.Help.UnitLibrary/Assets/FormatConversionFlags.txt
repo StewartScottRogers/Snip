@@ -1,0 +1,234 @@
+=== --c2b
+Use CSV for input, PPRINT with `--barred` for output.
+=== --c2d
+Use CSV for input, DKVP for output.
+=== --c2j
+Use CSV for input, JSON for output.
+=== --c2l
+Use CSV for input, JSON Lines for output.
+=== --c2m
+Use CSV for input, markdown-tabular for output.
+=== --c2n
+Use CSV for input, NIDX for output.
+=== --c2p
+Use CSV for input, PPRINT for output.
+=== --c2t
+Use CSV for input, TSV for output.
+=== --c2u
+Use CSV for input, box-drawing-tabular for output.
+=== --c2x
+Use CSV for input, XTAB for output.
+=== --c2y
+Use CSV for input, YAML for output.
+=== --d2b
+Use DKVP for input, PPRINT with `--barred` for output.
+=== --d2c
+Use DKVP for input, CSV for output.
+=== --d2j
+Use DKVP for input, JSON for output.
+=== --d2l
+Use DKVP for input, JSON Lines for output.
+=== --d2m
+Use DKVP for input, markdown tabular for output.
+=== --d2n
+Use DKVP for input, NIDX for output.
+=== --d2p
+Use DKVP for input, PPRINT for output.
+=== --d2t
+Use DKVP for input, TSV for output.
+=== --d2u
+Use DKVP for input, box-drawing-tabular for output.
+=== --d2x
+Use DKVP for input, XTAB for output.
+=== --d2y
+Use DKVP for input, YAML for output.
+=== --j2b
+Use JSON for input, PPRINT with --barred for output.
+=== --j2c
+Use JSON for input, CSV for output.
+=== --j2d
+Use JSON for input, DKVP for output.
+=== --j2l
+Use JSON for input, JSONL for output.
+=== --j2m
+Use JSON for input, markdown-tabular for output.
+=== --j2n
+Use JSON for input, NIDX for output.
+=== --j2p
+Use JSON for input, PPRINT for output.
+=== --j2t
+Use JSON for input, TSV for output.
+=== --j2u
+Use JSON for input, box-drawing-tabular for output.
+=== --j2x
+Use JSON for input, XTAB for output.
+=== --j2y
+Use JSON for input, YAML for output.
+=== --l2b
+Use JSON Lines for input, PPRINT with --barred for output.
+=== --l2c
+Use JSON Lines for input, CSV for output.
+=== --l2d
+Use JSON Lines for input, DKVP for output.
+=== --l2j
+Use JSONL for input, JSON for output.
+=== --l2m
+Use JSON Lines for input, markdown-tabular for output.
+=== --l2n
+Use JSON Lines for input, NIDX for output.
+=== --l2p
+Use JSON Lines for input, PPRINT for output.
+=== --l2t
+Use JSON Lines for input, TSV for output.
+=== --l2u
+Use JSON Lines for input, box-drawing-tabular for output.
+=== --l2x
+Use JSON Lines for input, XTAB for output.
+=== --l2y
+Use JSON Lines for input, YAML for output.
+=== --m2c
+Use markdown-tabular for input, CSV for output.
+=== --m2d
+Use markdown-tabular for input, DKVP for output.
+=== --m2j
+Use markdown-tabular for input, JSON for output.
+=== --m2l
+Use markdown-tabular for input, JSON Lines for output.
+=== --m2n
+Use markdown-tabular for input, NIDX for output.
+=== --m2p
+Use markdown-tabular for input, PPRINT for output.
+=== --m2t
+Use markdown-tabular for input, TSV for output.
+=== --m2u
+Use markdown-tabular for input, box-drawing-tabular for output.
+=== --m2x
+Use markdown-tabular for input, XTAB for output.
+=== --m2y
+Use markdown-tabular for input, YAML for output.
+=== --n2b
+Use NIDX for input, PPRINT with `--barred` for output.
+=== --n2c
+Use NIDX for input, CSV for output.
+=== --n2d
+Use NIDX for input, DKVP for output.
+=== --n2j
+Use NIDX for input, JSON for output.
+=== --n2l
+Use NIDX for input, JSON Lines for output.
+=== --n2m
+Use NIDX for input, markdown-tabular for output.
+=== --n2p
+Use NIDX for input, PPRINT for output.
+=== --n2t
+Use NIDX for input, TSV for output.
+=== --n2u
+Use NIDX for input, box-drawing-tabular for output.
+=== --n2x
+Use NIDX for input, XTAB for output.
+=== --n2y
+Use NIDX for input, YAML for output.
+=== --p2c
+Use PPRINT for input, CSV for output.
+=== --p2d
+Use PPRINT for input, DKVP for output.
+=== --p2j
+Use PPRINT for input, JSON for output.
+=== --p2l
+Use PPRINT for input, JSON Lines for output.
+=== --p2m
+Use PPRINT for input, markdown-tabular for output.
+=== --p2n
+Use PPRINT for input, NIDX for output.
+=== --p2t
+Use PPRINT for input, TSV for output.
+=== --p2u
+Use PPRINT for input, box-drawing-tabular for output.
+=== --p2x
+Use PPRINT for input, XTAB for output.
+=== --p2y
+Use PPRINT for input, YAML for output.
+=== --t2b
+Use TSV for input, PPRINT with `--barred` for output.
+=== --t2c
+Use TSV for input, CSV for output.
+=== --t2d
+Use TSV for input, DKVP for output.
+=== --t2j
+Use TSV for input, JSON for output.
+=== --t2l
+Use TSV for input, JSON Lines for output.
+=== --t2m
+Use TSV for input, markdown tabular for output.
+=== --t2n
+Use TSV for input, NIDX for output.
+=== --t2p
+Use TSV for input, PPRINT for output.
+=== --t2u
+Use TSV for input, box-drawing-tabular for output.
+=== --t2x
+Use TSV for input, XTAB for output.
+=== --t2y
+Use TSV for input, YAML for output.
+=== --u2c
+Use box-drawing-tabular for input, CSV for output.
+=== --u2d
+Use box-drawing-tabular for input, DKVP for output.
+=== --u2j
+Use box-drawing-tabular for input, JSON for output.
+=== --u2l
+Use box-drawing-tabular for input, JSON Lines for output.
+=== --u2m
+Use box-drawing-tabular for input, markdown-tabular for output.
+=== --u2n
+Use box-drawing-tabular for input, NIDX for output.
+=== --u2p
+Use box-drawing-tabular for input, PPRINT for output.
+=== --u2t
+Use box-drawing-tabular for input, TSV for output.
+=== --u2x
+Use box-drawing-tabular for input, XTAB for output.
+=== --u2y
+Use box-drawing-tabular for input, YAML for output.
+=== --x2b
+Use XTAB for input, PPRINT with `--barred` for output.
+=== --x2c
+Use XTAB for input, CSV for output.
+=== --x2d
+Use XTAB for input, DKVP for output.
+=== --x2j
+Use XTAB for input, JSON for output.
+=== --x2l
+Use XTAB for input, JSON Lines for output.
+=== --x2m
+Use XTAB for input, markdown-tabular for output.
+=== --x2n
+Use XTAB for input, NIDX for output.
+=== --x2p
+Use XTAB for input, PPRINT for output.
+=== --x2t
+Use XTAB for input, TSV for output.
+=== --x2u
+Use XTAB for input, box-drawing-tabular for output.
+=== --x2y
+Use XTAB for input, YAML for output.
+=== --y2c
+Use YAML for input, CSV for output.
+=== --y2d
+Use YAML for input, DKVP for output.
+=== --y2j
+Use YAML for input, JSON for output.
+=== --y2l
+Use YAML for input, JSON Lines for output.
+=== --y2m
+Use YAML for input, markdown-tabular for output.
+=== --y2n
+Use YAML for input, NIDX for output.
+=== --y2p
+Use YAML for input, PPRINT for output.
+=== --y2t
+Use YAML for input, TSV for output.
+=== --y2u
+Use YAML for input, box-drawing-tabular for output.
+=== --y2x
+Use YAML for input, XTAB for output.

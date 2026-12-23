@@ -30,5 +30,20 @@ internal static class MillerUnportedOptions
     /// <returns>The flag, such as <c>-I</c>, or <see langword="null"/> when every flag given is honoured.</returns>
     public static string? Find(MillerOptions options) => Checks.Select(check => check(options)).FirstOrDefault(flag => flag is not null);
 
+    /// <summary>Tells whether <c>snip data</c> answers "not yet ported" when run with a flag: for the flag itself, or for a file format it chooses.</summary>
+    /// <param name="flag">Any name of the flag. A name no main flag has is not unported.</param>
+    /// <param name="unportedInputFormats">The names of the input formats snip has not ported.</param>
+    /// <param name="unportedOutputFormats">The names of the output formats snip has not ported.</param>
+    /// <returns>Whether it is unported.</returns>
+    public static bool IsUnportedFlag(string flag, IReadOnlyCollection<string> unportedInputFormats, IReadOnlyCollection<string> unportedOutputFormats)
+    {
+        // Every flag that takes values takes this one number, and -- ends the lists of --mfrom and --mload.
+        MillerOptions options = new();
+        MillerMainFlags.Parse([flag, "1", "--"], 0, options, _ => MillerFileRead.Success(string.Empty));
+        return Find(options) is not null
+            || unportedInputFormats.Contains(options.Reader.InputFileFormat)
+            || unportedOutputFormats.Contains(options.Writer.OutputFileFormat);
+    }
+
     private static string Prepipe(MillerReaderOptions reader) => reader.PrepipeIsRaw ? "--prepipex" : "--prepipe";
 }

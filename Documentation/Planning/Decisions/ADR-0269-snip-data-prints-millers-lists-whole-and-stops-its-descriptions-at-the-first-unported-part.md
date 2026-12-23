@@ -19,16 +19,23 @@ differ from mlr's bytes once the part is there.
 - **A description stops at the first unported part.** `-L` and `help file-formats` print the entries before it, then answer
   `snip data: verb bar is not yet ported from Miller.` (or `the dkvpx format`), exit 2, as `help verb` does. They ask the verb
   and format catalogues, so each becomes mlr's bytes by itself when the last port lands.
-- **A topic wholly about unported parts stays not yet ported:** `auxents`, `terminals`, `output-colorization` (snip data writes
-  no colour) and everything about main flags, which needs the flags' own help texts (BL-698).
+- **The help about main flags stops the same way (BL-698).** `-g`, `help flags`, a section such as `help csv/tsv-only-flags` and
+  `help flag <name>` print what comes before the first unported flag, then answer
+  `snip data: main flag --bz2in is not yet ported from Miller.`, exit 2. A flag is unported when a run with it answers so:
+  the help parses the flag and asks `MillerUnportedOptions` and the format catalogues, so there is no list to keep.
+- **A topic wholly about unported parts stays not yet ported:** `auxents`, `terminals` and `output-colorization` (snip data writes
+  no colour).
 - **`next` is described.** Its usage says it works in `mlr script` only. Snip has the function and answers for it what mlr's
   `put` answers, so `-F` is complete.
 - **The texts are assets in a library of their own,** `Snip.Miller.Help`: 85 KB of text that changes only with the pinned
-  version. Function names, classes and order come from `MillerFunctionNameTable`, and colour names from `MillerColorNames`, so
-  there is no second list to keep. The keyword list is Miller's help table, which differs from the lexer's keywords.
+  version. Function names, classes and order come from `MillerFunctionNameTable`, colour names from `MillerColorNames`, and flag
+  aliases and separator names from the tables the command line is parsed with, so there is no second list to keep. A flag's
+  description stands beside its name in the asset; a unit test fails when the asset and the parser's table name different flags.
+  The keyword list is Miller's help table, which differs from the lexer's keywords.
 
 ## Consequences
 
 - `snip data -L` ends with exit 2 until bar, bootstrap-ci, histogram and sparkline are ported.
-- Porting a verb or format needs no change to the help.
+- `snip data -g` ends with exit 2 at `--bz2in`, its fifth flag, until that is ported.
+- Porting a verb, format or main flag needs no change to the help.
 - mlr prints `-l`, `-f` and `-k` as a paragraph on a terminal; snip prints one name to a line always (BL-697).

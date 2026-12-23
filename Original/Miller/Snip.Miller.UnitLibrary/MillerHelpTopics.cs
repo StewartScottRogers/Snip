@@ -6,13 +6,19 @@ namespace Snip.Miller;
 /// <summary>
 /// The topics of <c>mlr help</c> in mlr 6.24.0 that snip has ported. A topic that lists what Miller has (<c>topics</c>,
 /// <c>list-verbs</c>) is printed whole; one that describes the parts one by one (<c>usage-verbs</c>, <c>verb</c>,
-/// <c>file-formats</c>) stops at the first part snip has not ported, and answers that it is not yet ported, exit 2 (ADR-0269).
+/// <c>flags</c>, <c>file-formats</c>) stops at the first part snip has not ported, and answers that it is not yet ported, exit 2 (ADR-0269).
 /// </summary>
 /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
 /// <param name="unportedFormats">The names of the file formats snip has not ported.</param>
+/// <param name="isUnportedFlag">Tells whether snip has not ported the main flag of a name.</param>
 /// <param name="output">Standard output.</param>
 /// <param name="error">Standard error.</param>
-internal sealed class MillerHelpTopics(IReadOnlyDictionary<string, IMillerVerb> portedVerbs, IReadOnlyCollection<string> unportedFormats, TextWriter output, TextWriter error)
+internal sealed class MillerHelpTopics(
+    IReadOnlyDictionary<string, IMillerVerb> portedVerbs,
+    IReadOnlyCollection<string> unportedFormats,
+    Func<string, bool> isUnportedFlag,
+    TextWriter output,
+    TextWriter error)
 {
     private const string VerbSeparator = "================================================================\n";
 
@@ -26,6 +32,8 @@ internal sealed class MillerHelpTopics(IReadOnlyDictionary<string, IMillerVerb> 
         ["usage-functions-by-class"] = MillerFunctionHelp.AllUsagesByClass,
         ["list-keywords"] = () => Lines(MillerKeywordHelp.Names),
         ["usage-keywords"] = MillerKeywordHelp.AllUsages,
+        ["list-separator-aliases"] = MillerFlagHelp.SeparatorAliases,
+        ["list-separator-regex-aliases"] = MillerFlagHelp.SeparatorRegexAliases,
     };
 
     /// <summary>Answers <c>mlr help</c> and a topic.</summary>
@@ -41,6 +49,8 @@ internal sealed class MillerHelpTopics(IReadOnlyDictionary<string, IMillerVerb> 
     {
         "usage-verbs" => this.UsageOfEveryVerb,
         "file-formats" => this.FileFormats,
+        "flags" => this.EveryFlagSection,
+        _ when MillerFlagHelp.Sections.FirstOrDefault(section => section.Topic == topic) is MillerFlagHelpSection section => () => this.FlagSection(section, string.Empty),
         _ when ListTexts.TryGetValue(topic, out Func<string>? text) => () => this.Write(text()),
         _ when MillerTopicHelp.Text(topic) is string fixedText => () => this.Write(fixedText),
         _ => null,
@@ -59,7 +69,7 @@ internal sealed class MillerHelpTopics(IReadOnlyDictionary<string, IMillerVerb> 
             return this.Write($"mlr help {topic} takes at least one required argument.\n");
         }
 
-        return AnswerUntilUnported(answer, names);
+        return UntilUnported(answer, names);
     }
 
     private Func<string, int>? TopicAboutOneName(string topic) => topic switch
@@ -67,20 +77,12 @@ internal sealed class MillerHelpTopics(IReadOnlyDictionary<string, IMillerVerb> 
         "verb" => this.Verb,
         "function" => this.Function,
         "keyword" => this.Keyword,
+        "flag" => this.FlagAfterAnEmptyLineButTheFirst(),
         "list-functions-in-class" => this.FunctionsInClass,
         _ => null,
     };
 
-    private static int AnswerUntilUnported(Func<string, int> answer, IReadOnlyList<string> names)
-    {
-        int exitCode = 0;
-        for (int index = 0; index < names.Count && exitCode == 0; index++)
-        {
-            exitCode = answer(names[index]);
-        }
-
-        return exitCode;
-    }
+    private static int UntilUnported<T>(Func<T, int> answer, IEnumerable<T> parts) => parts.Select(answer).FirstOrDefault(exitCode => exitCode != 0);
 
     private int UsageOfEveryVerb()
     {
@@ -113,6 +115,44 @@ internal sealed class MillerHelpTopics(IReadOnlyDictionary<string, IMillerVerb> 
 
         return 0;
     }
+
+    private int EveryFlagSection()
+    {
+        string emptyLineBetween = string.Empty;
+        return UntilUnported(
+            section =>
+            {
+                this.Write(emptyLineBetween);
+                emptyLineBetween = "\n";
+                return this.FlagSection(section, "\n");
+            },
+            MillerFlagHelp.Sections);
+    }
+
+    /// <summary>Prints a section up to its first unported flag. mlr puts an empty line after the heading in <c>help flags</c> only.</summary>
+    private int FlagSection(MillerFlagHelpSection section, string afterHeading)
+    {
+        this.Write($"{section.Heading}\n{afterHeading}{section.Introduction}");
+        return UntilUnported(flag => isUnportedFlag(flag.Key) ? this.UnportedFlag(flag.Key) : this.Write(flag.Value), section.Flags);
+    }
+
+    private Func<string, int> FlagAfterAnEmptyLineButTheFirst()
+    {
+        string emptyLineBetween = string.Empty;
+        return name =>
+        {
+            if (isUnportedFlag(name))
+            {
+                return this.UnportedFlag(name);
+            }
+
+            this.Write(emptyLineBetween + MillerFlagHelp.Usage(name));
+            emptyLineBetween = "\n";
+            return 0;
+        };
+    }
+
+    private int UnportedFlag(string name) => MillerHelp.NotYetPorted($"main flag {name}", error);
 
     private int Verb(string name)
     {

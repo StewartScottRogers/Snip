@@ -46,16 +46,17 @@ internal static class MillerAiHelp
           `exec` give `(error)`, and `| command` and `tee -p` end with exit 1. The DSL cannot undo it.
         - Information: `--version`, `--bare-version`, `-h`/`--help`, `snip data help`, `snip data version`,
           `snip data <verb> --help`, `--list-color-names`, `--list-color-codes`. Lists: `-l` (verbs), `-f` (DSL
-          functions), `-k` (DSL keywords). Usages of all: `-L`, `-F`, `-K`; `-L` stops with exit 2 at the first verb
-          not yet ported.
+          functions), `-k` (DSL keywords). Usages of all: `-L`, `-F`, `-K`, and `-g` (main flags); `-L` and `-g` stop with
+          exit 2 at the first verb or flag not yet ported.
         - `snip data help <topic>`: `topics` (Miller's whole list), `verb <name>...`, `function <name>...`,
-          `keyword <name>...`, `list-function-classes`, `list-functions-in-class <class>...`,
+          `keyword <name>...`, `flag <name>...` (with its dashes), `list-function-classes`, `list-functions-in-class <class>...`,
           `usage-functions-by-class`, `basic-examples`, `file-formats` (stops like `-L`), `mlrrc`, `type-arithmetic-info`,
-          `type-arithmetic-info-extended`.
+          `type-arithmetic-info-extended`, `list-separator-aliases`, `list-separator-regex-aliases`, `flags` (as `-g`) and its
+          sections (`csv/tsv-only-flags`, `separator-flags`, ...; `topics` names them), which stop as `-g` does.
         - Not yet ported (exit 2, "not yet ported from Miller"): `-I`, `--prepipe`, `--prepipex`,
           `--gzin`/`--bz2in`/`--zin`/`--zstdin`, `-S`, `-A`, `--ofmt` (and `MLR_OFMT`), `--load`, `--mload`,
           `--nr-progress-mod`, `-C`, `--no-auto-unsparsify`, `--errors-json`, `--time`, and the rest of
-          the help: main flags (`-g`, `help flags`, `help flag <name>`), `help <any name>`, `help find`, `--as-json`.
+          the help: `help <any name>`, `help find`, `--as-json`.
 
         Verbs ported: {string.Join(", ", MillerVerbCatalogue.MillerVerbNames.Intersect(portedVerbNames))}.
         `put` and `filter` run Miller's DSL, with `-f`, `-e`, `-s`, `-q`, `-x`, `-v`, `-S`, `-w`, `-z` and redirects

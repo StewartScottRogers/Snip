@@ -7,9 +7,8 @@ namespace Snip.Miller;
 
 /// <summary>
 /// What mlr 6.24.0 prints for its information flags (<c>--version</c>, <c>-h</c>, <c>-l</c>, <c>-f</c>,
-/// <c>--list-color-names</c> ...) and its <c>help</c> and <c>version</c> terminals, measured from the pinned binary. The help
-/// about main flags (<c>-g</c>, <c>help flag</c> ...), Miller's search for a name and <c>--as-json</c> answer not yet ported, exit 2
-/// (ADR-0168, ADR-0269).
+/// <c>--list-color-names</c> ...) and its <c>help</c> and <c>version</c> terminals, measured from the pinned binary.
+/// Miller's search for a name and <c>--as-json</c> answer not yet ported, exit 2 (ADR-0168, ADR-0269).
 /// </summary>
 internal static class MillerHelp
 {
@@ -29,9 +28,10 @@ internal static class MillerHelp
         ["--list-color-names"] = MillerColorHelp.ColorNames,
     };
 
-    /// <summary>The help topics a flag stands for, but for <c>-g</c> (<c>flags</c>), which is not yet ported.</summary>
+    /// <summary>The help topics a flag stands for.</summary>
     private static readonly Dictionary<string, string> TopicsByShorthand = new(StringComparer.Ordinal)
     {
+        ["-g"] = "flags",
         ["-l"] = "list-verbs",
         ["-L"] = "usage-verbs",
         ["-f"] = "list-functions",
@@ -53,7 +53,7 @@ internal static class MillerHelp
             return Topics(portedVerbs, output, error).Answer(topic, []);
         }
 
-        return InformationTexts.TryGetValue(request, out Func<string>? text) ? Write(text(), output) : NotYetPorted($"mlr {request}", error);
+        return Write(InformationTexts[request](), output);
     }
 
     /// <summary>Runs a terminal: <c>version</c>, or <c>help</c> with no topic or a ported one.</summary>
@@ -84,7 +84,10 @@ internal static class MillerHelp
     }
 
     private static MillerHelpTopics Topics(IReadOnlyDictionary<string, IMillerVerb> portedVerbs, TextWriter output, TextWriter error) =>
-        new(portedVerbs, RecordReaderCatalogue.NotYetPortedFormatNames, output, error);
+        new(portedVerbs, RecordReaderCatalogue.NotYetPortedFormatNames, IsUnportedFlag, output, error);
+
+    private static bool IsUnportedFlag(string flag) =>
+        MillerUnportedOptions.IsUnportedFlag(flag, RecordReaderCatalogue.NotYetPortedFormatNames, RecordWriterCatalogue.NotYetPortedFormatNames);
 
     private static int Write(string text, TextWriter output)
     {
