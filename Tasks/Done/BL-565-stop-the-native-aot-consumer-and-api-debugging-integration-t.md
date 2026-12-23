@@ -8,7 +8,7 @@ depends-on: []
 touches: [Hosts/Api/Snip.Api.AotConsumer.IntegrationTests, Hosts/Api/Snip.Api.Debugging.IntegrationTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-565 — Stop the Native AOT consumer and API debugging integration tests building into the same obj folder at once
 
@@ -25,9 +25,11 @@ Likely cause, not yet proven: `dotnet test` on the solution runs test projects a
 ## Acceptance criteria
 
 - [x] Running both test projects at the same time on Linux passes with no failed test, and the cause is stated in Notes with its evidence.
-- [ ] A finished Integration tests run on `work/dark-factory` shows `Snip.Api.AotConsumer.IntegrationTests` and `Snip.Api.Debugging.IntegrationTests` with no failure on Linux; its run ID is in Notes.
+- [x] A finished Integration tests run on `work/dark-factory` shows `Snip.Api.AotConsumer.IntegrationTests` and `Snip.Api.Debugging.IntegrationTests` with no failure on Linux; its run ID is in Notes.
 
 ## Notes
+
+Closed on Integration tests run 51245945509 (Linux, commit 43dfd3e4 of work/dark-factory, run on its own branch feature/merge-candidate-43dfd3e4 so that newer pushes could not cancel it): Snip.Api.AotConsumer.IntegrationTests passed 41 of 41 and Snip.Api.Debugging.IntegrationTests 5 of 5; no project in the run failed.
 
 - Found while reading BL-552's CI run; BL-552 did not cause it.
 - **Cause, proven** in a Linux container (`dotnet/sdk:10.0.405`, 4 CPUs, whole solution built `-c Release`). Unfixed, each project alone passes (41 of 41 and 5 of 5); both at once fail the same seven AotConsumer tests as CI, in 2 runs of 2, with CS0006 for missing `obj/Release/net10.0/ref` assemblies and, in the second, MSB3030 for missing `bin/Release` files. Both projects rebuild every library of `Snip.Api` into the checkout, each with its own `-p:Version`, so they overwrite each other's files.
@@ -40,3 +42,5 @@ Likely cause, not yet proven: `dotnet test` on the solution runs test projects a
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: b59fe244 a8b6031f.
 - 2026-12-22: Doing -> Blocked. waiting for an Integration tests run on work/dark-factory that includes the fix; Claude can clear it
+- 2026-12-22: Blocked -> Doing. Criteria at claim: b59fe244 a8b6031f.
+- 2026-12-22: Doing -> Done. the AOT and debugging tests build in their own folders and pass together on Linux in CI
