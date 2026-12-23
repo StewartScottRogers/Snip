@@ -74,7 +74,7 @@ public static class CsvstackTool
             return WriteOutcome(parser.Error(argumentError, environment.ParserConsole), standardOutput, standardError);
         }
 
-        CsvstackStacker stacker = new(values, readerArguments, CsvstackInput.StandardInput(standardInput), environment.OpenFile);
+        CsvstackStacker stacker = new(values, readerArguments, CsvstackInput.StandardInput(standardInput), environment.OpenFile, OperatingSystem.IsWindows());
         stacker.Stack(standardOutput, lineNumbers);
         return 0;
     }

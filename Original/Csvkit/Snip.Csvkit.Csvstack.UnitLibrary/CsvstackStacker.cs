@@ -1,6 +1,7 @@
 using System.Numerics;
 using Snip.Csvkit.Agate.Csv;
 using Snip.Csvkit.Arguments.Common;
+using Snip.Csvkit.Arguments.Common.WindowsArgumentExpansion;
 
 namespace Snip.Csvkit.Csvstack;
 
@@ -14,7 +15,8 @@ namespace Snip.Csvkit.Csvstack;
 /// <param name="readerArguments">The reader's keyword arguments.</param>
 /// <param name="standardInput">Standard input, shared by every open of it.</param>
 /// <param name="openFile">Opens a file for reading.</param>
-internal sealed class CsvstackStacker(CommonArguments values, CsvReaderArguments readerArguments, CsvstackInput standardInput, Func<string, Stream> openFile)
+/// <param name="windowsPaths">Whether <c>--filenames</c> reads paths as <c>ntpath</c> does (CPython on Windows) rather than <c>posixpath</c>.</param>
+internal sealed class CsvstackStacker(CommonArguments values, CsvReaderArguments readerArguments, CsvstackInput standardInput, Func<string, Stream> openFile, bool windowsPaths)
 {
     private readonly IReadOnlyList<string> inputPaths = CsvstackArguments.InputPaths(values);
     private readonly IReadOnlyList<string>? groups = CsvstackArguments.Groups(values);
@@ -52,10 +54,15 @@ internal sealed class CsvstackStacker(CommonArguments values, CsvReaderArguments
         }
     }
 
-    /// <summary>The <c>basename</c> of a path, as POSIX's <c>os.path.basename</c> gives it: what follows the last <c>/</c>.</summary>
+    /// <summary>
+    /// <c>os.path.basename</c> (csvstack.py line 119): what follows the last <c>/</c>; with <c>ntpath</c>, what follows
+    /// the last <c>/</c> or <c>\</c> after a drive or UNC share.
+    /// </summary>
     /// <param name="path">The path.</param>
+    /// <param name="windowsPaths">Whether to split as <c>ntpath</c> does rather than <c>posixpath</c>.</param>
     /// <returns>The file name.</returns>
-    internal static string Basename(string path) => path[(path.LastIndexOf('/') + 1)..];
+    internal static string Basename(string path, bool windowsPaths) =>
+        windowsPaths ? NtPath.Split(path).Tail : path[(path.LastIndexOf('/') + 1)..];
 
     private static bool IsStandardInputPath(string path) => path.Length == 0 || path == "-";
 
@@ -138,7 +145,7 @@ internal sealed class CsvstackStacker(CommonArguments values, CsvReaderArguments
     {
         string path = inputPaths[index];
         CsvstackInput input = OpenSecondPass(path);
-        object? group = hasGroups ? groups?[index] ?? Basename(input.Name) : null;
+        object? group = hasGroups ? groups?[index] ?? Basename(input.Name, windowsPaths) : null;
         if (path != "-")
         {
             input.SkipLines(skipLines);

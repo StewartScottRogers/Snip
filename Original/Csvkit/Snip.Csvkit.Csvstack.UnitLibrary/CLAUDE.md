@@ -30,6 +30,7 @@ runs in a lane, so every pinned output is a unit test that cites the source line
 ## Kept on purpose
 
 - Upstream quirks are kept: with `-H`, standard input's first row is written back without its group.
-- `--filenames` takes the POSIX basename (after the last `/`), as the library's other path handling does.
+- `--filenames` takes `os.path.basename` as the running platform's CPython does: on Windows `ntpath`'s (`NtPath.Split`), so `\` and a
+  drive or UNC share end the directory too; elsewhere what follows the last `/`.
 - With `-H`, `-z 0` keeps CPython's default limit, because `AgateCsvReader` reads 0 as unset (csvkit sets
   the global limit to 0).
