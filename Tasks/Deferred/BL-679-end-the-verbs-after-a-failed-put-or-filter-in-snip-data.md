@@ -30,3 +30,4 @@ Found in BL-619 (ADR-0255). `--icsv --ojson put 'if (NR==2) {int x = "a"}' then 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
