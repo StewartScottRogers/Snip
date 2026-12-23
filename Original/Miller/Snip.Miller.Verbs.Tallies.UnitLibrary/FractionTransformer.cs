@@ -75,7 +75,7 @@ internal sealed class FractionTransformer(
 
         if (!isNewGroup)
         {
-            throw VerbStoppedException.Panic("assignment to entry in nil map");
+            throw GoPanic.NilMap();
         }
 
         group.Totals.Add(fieldName, value);
@@ -115,7 +115,7 @@ internal sealed class FractionTransformer(
 
     /// <summary>Gets a field's sum; a field this verb itself added after the summing (<c>-f x,x_fraction</c>) has none, and mlr panics.</summary>
     private static MillerValue SumOf(Dictionary<string, MillerValue> sums, string fieldName) =>
-        sums.TryGetValue(fieldName, out MillerValue? sum) ? sum : throw VerbStoppedException.NilPointerPanic();
+        sums.TryGetValue(fieldName, out MillerValue? sum) ? sum : throw GoPanic.NilPointer();
 
     private sealed class GroupSums
     {

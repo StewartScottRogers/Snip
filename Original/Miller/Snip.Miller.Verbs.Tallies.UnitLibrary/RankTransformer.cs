@@ -61,7 +61,7 @@ internal sealed class RankTransformer(IReadOnlyList<string> fieldNames, IReadOnl
     {
         foreach (string fieldName in fieldNames.Where(record.Contains))
         {
-            ValueRanks ranks = group.TryGetValue(fieldName, out ValueRanks? found) ? found : throw VerbStoppedException.NilPointerPanic();
+            ValueRanks ranks = group.TryGetValue(fieldName, out ValueRanks? found) ? found : throw GoPanic.NilPointer();
             record.Put(fieldName + "_rank", MillerValue.FromInt(ranks.RankOf(record.Get(fieldName))));
         }
     }
