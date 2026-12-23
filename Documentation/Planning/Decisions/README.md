@@ -209,3 +209,4 @@ as one line.
 | [0199](ADR-0199-a-jq-error-is-offered-to-the-generators-whose-outputs-were-consumed.md) | A jq error is offered to the generators whose outputs were consumed | Accepted | 2026-12-22 |
 | [0198](ADR-0198-snip-view-starts-bat-s-pager-behind-a-seam-and-refuses-the-builtin-one-at-a-terminal.md) | snip view starts bat's pager behind a seam, and refuses the builtin one at a terminal | Accepted | 2026-12-22 |
 | [0200](ADR-0200-gdu-s-key-actions-act-through-the-session-s-seams.md) | gdu's key actions act through the session's seams | Accepted | 2026-12-22 |
+| [0200](ADR-0200-snip-list-counts-lines-of-code-by-eza-s-measured-rules-each-build-s-own.md) | snip list counts lines of code by eza's measured rules, each build's own | Accepted | 2026-12-22 |
