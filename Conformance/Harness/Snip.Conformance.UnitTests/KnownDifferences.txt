@@ -34,5 +34,5 @@ data: stats2 -a linreg-pca can differ from mlr in last digits, as its eigensolve
 data: time zones are not read from the database ZONEINFO or GOROOT names, so on Windows Asia/Tokyo is always (error), or refused as TZ, where mlr.exe finds it with either set; an empty TZ on Windows is UTC where mlr takes the own zone of the computer; and a function that sets ENV["TZ"] to an unknown zone stops the run where mlr has it return (error) (ADR-0267, BL-690)
 list: the messages for strict mode, for a COLUMNS, EZA_GRID_ROWS or EZA_ICON_SPACING that is not a whole number and for --code with nothing to count, and the advice below a refused --time-style, are worded otherwise than eza's; exit codes, streams and the lines clap and Rust word are the same (ADR-0275)
 data: bootstrap-ci -n above 2,147,483,591 stops at once with an out of memory message and exit 2 where mlr fills the memory first (ADR-0288)
-data: an error that quotes text shows a character Unicode added after 15.0, such as U+1FAE9, as it is where mlr writes \U0001fae9 (BL-725)
+data: an error that quotes text shows a character Unicode added after 15.0, such as U+1FAE9, as it is where mlr writes \U0001fae9 (BL-727)
 data: a DSL error shows one U+FFFD for a UTF-8 sequence cut short in a program file, or for half a surrogate pair on a Windows command line, where mlr shows one for each byte (BL-640)
