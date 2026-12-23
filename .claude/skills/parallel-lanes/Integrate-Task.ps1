@@ -33,7 +33,10 @@ while (-not $lock) {
 }
 Remove-Item -LiteralPath $ticket -ErrorAction SilentlyContinue
 try {
-    foreach ($attempt in 1..3) {
+    # Board pushes do not take the lock. When one moves the branch during the tests, the work is rebased onto it and pushed without
+    # testing again, because only files under Tasks/ differ from what was tested. Any other difference is tested again.
+    $tested = $null; $testRuns = 0
+    foreach ($attempt in 1..20) {
         git fetch -q origin
         git rebase -q "origin/$branch"
         if ($LASTEXITCODE -ne 0) {
@@ -47,7 +50,10 @@ try {
 
         $changed = @(git diff --name-only "origin/$branch...HEAD")
         $code = @($changed | Where-Object { $_ -notmatch '^(Tasks|Documentation)/|\.md$' })
-        if ($code.Count) {
+        $same = $tested -and -not @(git diff --name-only $tested HEAD | Where-Object { $_ -notlike 'Tasks/*' }).Count -and $LASTEXITCODE -eq 0
+        if ($code.Count -and -not $same) {
+            if ($testRuns -ge 3) { exit 6 }
+            $testRuns++
             $log = Join-Path ([IO.Path]::GetTempPath()) "integrate-$(Split-Path $Worktree -Leaf).log"
             dotnet build -warnaserror -v q -nologo *> $log
             if ($LASTEXITCODE -ne 0) { 'Build failed:'; Select-String $log -Pattern 'error' | Select-Object -First 15 | ForEach-Object Line; exit 4 }
@@ -65,6 +71,7 @@ try {
             if ($LASTEXITCODE -ne 0) { "Tests failed (full log $log):"; Select-String $log -Pattern '^\s+Failed |Failed!|error' | Select-Object -First 25 | ForEach-Object Line; exit 5 }
             "Passed: $(@(Select-String $log -Pattern 'Passed!').Count) assemblies."
         }
+        $tested = "$(git rev-parse HEAD)"
         git push -q origin "HEAD:$branch"
         if ($LASTEXITCODE -eq 0) { "Pushed $(git rev-parse --short HEAD) to $branch."; exit 0 }
         "Push refused (attempt $attempt); trying again on the newer $branch."

@@ -153,7 +153,7 @@ with its script. `/task-plan` files tasks, `/task-run` works them, and `/task-st
 `/task-archive` keep the board tidy.
 
 Stewart's standing rules for the board:
-- Commit and push every claim, move and new task at once: they follow the work on the board (2026-12-22).
+- Commit and push every claim, move and new task at once, before any other step: they watch the board all the time (2026-12-22, 2026-12-23).
 - A Low task goes to `Deferred`, unless a Normal or High one needs it. Never lower a priority to hide a task (2026-12-23).
 
 ## Decisions

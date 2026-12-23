@@ -42,7 +42,6 @@ try {
     Test-That 'a fresh clone may be retired' ($code -eq 0) $out
     Invoke-Script $clone 'Claim-Lane' @('-Lane', '3', '-Task', 'BL-002')
     Test-That 'a claim creates the lane and its test folder' ($code -eq 0 -and "$(git -C $lane branch --show-current)" -eq 'subagent/BL-002' -and (Test-Path "$clone.scratch/BL-002/.snip-scratch.json")) $out
-    Invoke-Script $clone 'Push-Board'
     Test-That 'the claim is pushed' ($code -eq 0 -and "$(git -C $origin ls-tree -r --name-only work/dark-factory)" -match 'Tasks/Doing/BL-002') $out
     Invoke-Script $lane 'Publish-Lanes' @('-Once')
     $status = "$(git -C $origin show board:status.json)" | ConvertFrom-Json
@@ -53,6 +52,22 @@ try {
     git -C $lane add -A; git -C $lane commit -q -m 'docs: add a note'
     Invoke-Script $lane 'Integrate-Task' @('-Worktree', $lane)
     Test-That 'a lane pushes its work' ($code -eq 0 -and "$(git -C $origin show work/dark-factory:Documentation/note.md)" -eq 'A note.') $out
+
+    # A stand-in dotnet counts the test runs, and during the first one another push moves the branch, as a claim or another lane does.
+    $tools = Join-Path $base 'tools'; New-Item -ItemType Directory $tools | Out-Null; $path = $env:PATH
+    $other = Join-Path $base 'other'; git clone -q -b work/dark-factory $origin $other
+    [IO.File]::WriteAllText("$tools/dotnet.ps1", 'if ($args[0] -ne "test") { exit 0 }; Add-Content "$PSScriptRoot/runs.txt" "run"; if (Test-Path "$PSScriptRoot/move.txt") { $file = [IO.File]::ReadAllText("$PSScriptRoot/move.txt"); Remove-Item "$PSScriptRoot/move.txt"; $repo = Join-Path $PSScriptRoot "../other"; git -C $repo pull -q --rebase; New-Item -ItemType Directory -Force (Split-Path "$repo/$file") | Out-Null; Set-Content "$repo/$file" "moved"; git -C $repo add -A; git -C $repo commit -q -m "test: move the branch"; git -C $repo push -q origin HEAD }; exit 0')
+    if (Test-FactoryOnWindows) { [IO.File]::WriteAllText("$tools/dotnet.cmd", "@$PowerShellExe -NoProfile -ExecutionPolicy Bypass -File ""%~dp0dotnet.ps1"" %*`r`n") }
+    else { [IO.File]::WriteAllText("$tools/dotnet", "#!/bin/sh`nexec pwsh -NoProfile -File ""`$(dirname ""`$0"")/dotnet.ps1"" ""`$@""`n"); & chmod +x "$tools/dotnet" }
+    foreach ($case in @('Tasks/README.md', 1, 'a board push during the tests does not test again'), @('Shared/Other.cs', 2, 'a code push during the tests tests again')) {
+        New-Item -ItemType Directory -Force "$lane/Shared" | Out-Null; [IO.File]::WriteAllText("$lane/Shared/Mine$($case[1]).cs", "// $($case[1])`n"); git -C $lane add -A; git -C $lane commit -q -m 'test: change code'
+        [IO.File]::WriteAllText("$tools/move.txt", $case[0]); [IO.File]::WriteAllText("$tools/runs.txt", '')
+        $env:PATH = "$tools$([IO.Path]::PathSeparator)$path"
+        try { Invoke-Script $lane 'Integrate-Task' @('-Worktree', $lane) } finally { $env:PATH = $path }
+        $runs = @(Get-Content "$tools/runs.txt" | Where-Object { $_ }).Count; $files = "$(git -C $origin ls-tree -r --name-only work/dark-factory)"
+        Test-That $case[2] ($code -eq 0 -and $runs -eq $case[1] -and -not (Test-Path "$tools/move.txt") -and $files -match "Shared/Mine$($case[1])" -and $files -match [regex]::Escape($case[0]) -and "$out" -match 'Push refused') (@("$runs test runs") + $out)
+    }
+    git -C $clone pull -q --rebase
 
     # The test folders: made and cleared from the lane, whose main checkout they belong to.
     $scratch = "$clone.scratch"; $outside = Join-Path $base 'outside'; New-Item -ItemType Directory $outside | Out-Null; [IO.File]::WriteAllText("$outside/keep.txt", 'precious')

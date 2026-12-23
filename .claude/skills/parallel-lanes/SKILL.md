@@ -17,8 +17,9 @@ Everything here works from any clone, in any folder, on Windows, Linux and macOS
 4. Only one computer runs lanes at a time, or two would claim the same tasks. Look at `Tasks/Doing` and the board page first.
 
 ## Run lanes
-1. `Claim-Lane.ps1 -Lane <n> [-Task BL-###]` claims a task, makes the lane when it is missing, and makes the task's test folder.
-   Then `Push-Board.ps1`, at once: Stewart follows the work on the board, so it must show every change. Run one of these at a time.
+1. `Claim-Lane.ps1 -Lane <n> [-Task BL-###]` claims a task, pushes the claim, makes the lane when it is missing, and makes the task's test folder.
+   Stewart watches the board all the time, so it must show every change at once (2026-12-23): commit any other board change by itself
+   and run `Push-Board.ps1` in the same step, before briefing a subagent or anything else. It waits for no lane. Run one of these at a time.
 2. Start one general-purpose subagent for the lane. Name its worktree, branch and task, tell it to read `subagent-brief.md` here in
    full, and add what it cannot know: which running tasks touch nearby files, the security cases to cover, and its ADR number.
    Hand out ADR numbers yourself, so that two lanes never pick the same one.

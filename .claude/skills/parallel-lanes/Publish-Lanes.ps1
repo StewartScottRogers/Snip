@@ -3,9 +3,9 @@
 # RunDarkFactory shift, whose coordinator writes the same file.
 # Everything shown is observed: the task is the one the lane's branch names while the board has it in Doing; the
 # heartbeat is the newest of the lane's running processes, its container and its files.
-# -DryRun prints the JSON and pushes nothing. -Once publishes once. Otherwise it repeats every -Minutes until the file
-# stop-lane-status exists in the lanes folder, then publishes "ended".
-param([switch]$DryRun, [switch]$Once, [int]$Minutes = 3, [string]$Shift = (Get-Date -Format 'yyyyMMdd-HHmmss'))
+# -DryRun prints the JSON and pushes nothing. -Once publishes once. Otherwise it publishes within seconds of a task's move, and
+# every -Minutes, until the file stop-lane-status exists in the lanes folder, then publishes "ended".
+param([switch]$DryRun, [switch]$Once, [int]$Minutes = 1, [string]$Shift = (Get-Date -Format 'yyyyMMdd-HHmmss'))
 $ErrorActionPreference = 'Continue'
 Remove-Item Env:GIT_DIR -ErrorAction SilentlyContinue
 . "$PSScriptRoot/LanePaths.ps1"
@@ -71,11 +71,16 @@ function Publish([string]$State) {
     "$(Get-Date -Format HH:mm) $(if ($LASTEXITCODE) { 'push failed' } else { "published $($commit.Substring(0, 8)) $State" })"
 }
 
+# What a claim, a finish or another push changes. It reads only this computer: the worktrees share the main checkout's remote refs.
+function Get-BoardMark { "$(git -C $root rev-parse "origin/$branch" 2>$null) $((Get-ChildItem "$root/Tasks/Doing/BL-*.md" | ForEach-Object Name) -join ' ')" }
+
+$mark = Get-BoardMark
 Publish 'running'
 if ($DryRun -or $Once) { return }
 while (-not (Test-Path $stopFile)) {
     $next = (Get-Date).AddMinutes($Minutes)
-    while ((Get-Date) -lt $next -and -not (Test-Path $stopFile)) { Start-Sleep -Seconds 5 }
+    while ((Get-Date) -lt $next -and -not (Test-Path $stopFile) -and (Get-BoardMark) -eq $mark) { Start-Sleep -Seconds 5 }
+    $mark = Get-BoardMark
     if (-not (Test-Path $stopFile)) { Publish 'running' }
 }
 Publish 'ended'
