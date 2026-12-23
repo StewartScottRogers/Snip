@@ -44,6 +44,7 @@ public sealed class SqlReferenceCheckTests
     [DataRow("SELECT a FROM t WHERE max(a) > 0", "misuse of aggregate function max()")]
     [DataRow("SELECT a FROM t JOIN u ON count(*)", "misuse of aggregate function count()")]
     [DataRow("SELECT abs(*) FROM t", "wrong number of arguments to function abs()", DisplayName = "A scalar with a star")]
+    [DataRow("SELECT timediff(*) FROM t WHERE 0", "wrong number of arguments to function timediff()", DisplayName = "A date and time function with a star that takes two arguments")]
     [DataRow("SELECT count(a, a) FROM t", "wrong number of arguments to function count()")]
     public void Check_BadCall_IsSqliteError(string sql, string expected)
     {

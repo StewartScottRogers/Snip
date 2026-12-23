@@ -9,7 +9,8 @@ Behaviour the pages leave open was observed from the sqlite3 3.50.4 shell; tests
 `ISqlEvaluationScope` is everything an expression asks of the statement running it, so evaluation does not depend on
 execution: `TryResolveColumn` (value, affinity, collation), `BindParameter` (unbound is NULL), `RunSubquery` and
 `ReadTable` (columns with affinity and collation, then every row), `ResolveAggregate` (an aggregate call's value for the
-group) and `StatementTime` (`CURRENT_*` in UTC). The SELECT executor implements it; tests use a hand-written fake.
+group) and `StatementTime` (`CURRENT_*` in UTC, and every `now` of the date and time functions). The SELECT executor
+implements it; tests use a hand-written fake.
 
 ## Rules worth knowing
 
@@ -32,3 +33,5 @@ group) and `StatementTime` (`CURRENT_*` in UTC). The SELECT executor implements 
   public for like()/glob() files); REGEXP and MATCH call regexp()/match() when registered.
 - The syntax tree keeps no operator spelling, so messages that SQLite words with the operator as written (`GLOB()`,
   `REGEXP`) use upper case.
+- `name(*)` of a scalar function is accepted for the date and time functions only (`IStatementTimeFunction`). Known
+  difference: SQLite takes it for every function that takes no arguments, such as `char(*)` (observed; BL-576).

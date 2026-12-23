@@ -1,10 +1,13 @@
+using Snip.Csvkit.Sql.Functions.DateTime;
 using Snip.Csvkit.Sql.Functions.Registry;
 using Snip.Csvkit.Sql.Storage;
+using Snip.Csvkit.Sql.UnitTests.Storage;
 
 namespace Snip.Csvkit.Sql.UnitTests.Functions.DateTime;
 
 /// <summary>
-/// <c>now</c> (<c>lang_datefunc.html</c> section 2, format 11) on a clock fixed at 2026-12-18 07:09:05.678 UTC. The
+/// <c>now</c> (<c>lang_datefunc.html</c> section 2, format 11) in a statement started, unless a test says otherwise, at
+/// 2026-12-18 07:09:05.678 UTC, the clock's time. The
 /// shell's own clock cannot be fixed, so these answers follow the page; what is said to be observed, the sqlite3 3.50.4
 /// shell showed on its own clock.
 /// </summary>
@@ -29,13 +32,61 @@ public sealed class NowTests
     [DataRow("date('now','start of month','+1 month','-1 day')", "text:2026-12-31", DisplayName = "section 4: the last day of the month")]
     [DataRow("timediff('now','1809-02-12')", "text:+0217-10-06 07:09:05.678", DisplayName = "section 4: Lincoln's age")]
     [DataRow("timediff('now','now')", "text:+0000-00-00 00:00:00.000", DisplayName = "observed: now is one instant")]
-    public void Evaluate_Now_ReadsTheClock(string sql, string expected)
+    [DataRow("date(*)", "text:2026-12-18", DisplayName = "observed: date(*) is date()")]
+    [DataRow("time(*)", "text:07:09:05", DisplayName = "observed: time(*) is time()")]
+    [DataRow("datetime(*)", "text:2026-12-18 07:09:05", DisplayName = "observed: datetime(*) is datetime()")]
+    [DataRow("julianday(*) = julianday()", "integer:1", DisplayName = "observed: julianday(*) is julianday()")]
+    [DataRow("unixepoch(*)", "integer:1797577745", DisplayName = "observed: unixepoch(*) is unixepoch()")]
+    [DataRow("strftime(*)", "null", DisplayName = "observed: strftime(*) is strftime(), NULL")]
+    public void Evaluate_Now_IsTheStatementTime(string sql, string expected)
     {
         string result = DateTimeCalls.Describe(sql);
 
         Assert.AreEqual(expected, result);
     }
 
+
+    /// <summary>Section 2: now "always returns exactly the same value for multiple invocations within the same sqlite3_step() call".</summary>
+    [TestMethod]
+    [DataRow("datetime('now')", "text:2001-02-03 04:05:06")]
+    [DataRow("datetime()", "text:2001-02-03 04:05:06")]
+    [DataRow("CURRENT_TIMESTAMP", "text:2001-02-03 04:05:06")]
+    [DataRow("datetime(*)", "text:2001-02-03 04:05:06")]
+    [DataRow("datetime('subsec')", "text:2001-02-03 04:05:06.789")]
+    [DataRow("strftime('%Y')", "text:2001")]
+    [DataRow("timediff('now','2001-02-03 04:05:06')", "text:+0000-00-00 00:00:00.789")]
+    [DataRow("datetime('now','localtime')", "text:2001-02-02 23:05:06", DisplayName = "The time zone is still the clock's")]
+    public void Evaluate_StatementTimeOtherThanTheClocks_IsNow(string sql, string expected)
+    {
+        DateTimeOffset statementTime = new(2001, 2, 3, 4, 5, 6, 789, TimeSpan.Zero);
+
+        string result = DateTimeCalls.DescribeAt(sql, statementTime);
+
+        Assert.AreEqual(expected, result);
+    }
+
+    [TestMethod]
+    [DataRow("timediff(*)", "wrong number of arguments to function timediff()", DisplayName = "observed: timediff() takes two arguments")]
+    [DataRow("DATE(*) FILTER (WHERE 1)", "FILTER may not be used with non-aggregate DATE()", DisplayName = "observed")]
+    public void Evaluate_BadStarCall_IsSqlitesError(string sql, string expected)
+    {
+        string message = DateTimeCalls.ErrorOf(sql);
+
+        Assert.AreEqual(expected, message);
+    }
+
+    /// <summary>Called outside a statement, every function's now is its own clock's.</summary>
+    [TestMethod]
+    [DataRow("strftime", "%s", "now", "text:1797577745")]
+    [DataRow("timediff", "now", "2026-12-18", "text:+0000-00-00 07:09:05.678")]
+    public void Invoke_NowOutsideAStatement_IsTheClocks(string name, string first, string second, string expected)
+    {
+        IScalarFunction function = name == "strftime" ? new StrftimeFunction(DateTimeCalls.Clock) : new TimediffFunction(DateTimeCalls.Clock);
+
+        SqlValue value = function.Invoke([SqlValue.FromText(first), SqlValue.FromText(second)]);
+
+        Assert.AreEqual(expected, StoredValues.Describe(value));
+    }
     [TestMethod]
     [DataRow("date")]
     [DataRow("time")]

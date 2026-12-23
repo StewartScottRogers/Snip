@@ -32,7 +32,7 @@ internal sealed class SqlReferenceCheck(SqlFunctionRegistry functions)
     internal static bool IsAggregateCall(SqlFunctionCallExpression call, SqlFunctionRegistry functions)
     {
         IAggregateFunction? aggregate = functions.TryFindAggregate(call.Name, call.Arguments.Count, out IAggregateFunction? found) ? found : null;
-        IScalarFunction? scalar = !call.IsStar && functions.TryFindScalar(call.Name, call.Arguments.Count, out IScalarFunction? named) ? named : null;
+        IScalarFunction? scalar = functions.TryFindScalar(call.Name, call.Arguments.Count, call.IsStar, out IScalarFunction? named) ? named : null;
         return aggregate is not null && (scalar is null || PrefersAggregate(scalar, aggregate));
     }
 
@@ -91,7 +91,7 @@ internal sealed class SqlReferenceCheck(SqlFunctionRegistry functions)
 
     private void RequireScalar(SqlFunctionCallExpression call)
     {
-        if (call.IsStar || !functions.TryFindScalar(call.Name, call.Arguments.Count, out _))
+        if (!functions.TryFindScalar(call.Name, call.Arguments.Count, call.IsStar, out _))
         {
             throw new SqlException(functions.HasName(call.Name)
                 ? $"wrong number of arguments to function {call.Name}()"

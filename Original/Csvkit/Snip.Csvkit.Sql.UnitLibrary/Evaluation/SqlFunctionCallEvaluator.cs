@@ -6,10 +6,11 @@ namespace Snip.Csvkit.Sql.Evaluation;
 
 /// <summary>
 /// A function call (sqlite.org <c>lang_expr.html</c> section 15): a scalar function from the registry is called with
-/// its evaluated arguments; an aggregate's value comes from the scope. Messages observed from sqlite3 3.50.4, the name as
-/// written: <c>no such function: name</c>, <c>wrong number of arguments to function name()</c> (also for <c>name(*)</c>
-/// of a scalar function), and <c>FILTER</c> or <c>ORDER BY may not be used with non-aggregate name()</c>; DISTINCT is
-/// allowed on a scalar call.
+/// its evaluated arguments, an <see cref="IStatementTimeFunction"/> also with the statement's time; an aggregate's value
+/// comes from the scope. Messages observed from sqlite3 3.50.4, the name as written: <c>no such function: name</c>,
+/// <c>wrong number of arguments to function name()</c> (also for <c>name(*)</c> of a scalar function, unless it is an
+/// <see cref="IStatementTimeFunction"/> that takes no arguments), and <c>FILTER</c> or
+/// <c>ORDER BY may not be used with non-aggregate name()</c>; DISTINCT is allowed on a scalar call.
 /// </summary>
 internal sealed class SqlFunctionCallEvaluator(SqlExpressionEvaluator evaluator, SqlFunctionRegistry functions)
 {
@@ -22,8 +23,7 @@ internal sealed class SqlFunctionCallEvaluator(SqlExpressionEvaluator evaluator,
         bool isAggregate = functions.TryFindAggregate(call.Name, argumentCount, out IAggregateFunction? aggregate);
         if (scalar is not null && !(isAggregate && PrefersAggregate(scalar, aggregate!)))
         {
-            RejectAggregateClauses(call);
-            return scalar.Invoke([.. call.Arguments.Select(argument => evaluator.Evaluate(argument, scope))]);
+            return InvokeScalar(scalar, call, scope);
         }
 
         if (isAggregate)
@@ -55,13 +55,20 @@ internal sealed class SqlFunctionCallEvaluator(SqlExpressionEvaluator evaluator,
         throw new SqlException(functions.HasName(name) ? $"wrong number of arguments to function {operatorName}()" : unknownMessage);
     }
 
+    private SqlValue InvokeScalar(IScalarFunction scalar, SqlFunctionCallExpression call, ISqlEvaluationScope scope)
+    {
+        RejectAggregateClauses(call);
+        SqlValue[] arguments = [.. call.Arguments.Select(argument => evaluator.Evaluate(argument, scope))];
+        return scalar is IStatementTimeFunction timed ? timed.Invoke(arguments, scope.StatementTime) : scalar.Invoke(arguments);
+    }
+
     // A function taking exactly the call's argument count wins over one taking any count, whichever kind it is:
     // max(x) is the aggregate, max(x, y) the scalar (lang_expr.html section 15).
     private static bool PrefersAggregate(IScalarFunction scalar, IAggregateFunction aggregate) =>
         scalar.ArgumentCount == SqlFunctionRegistry.AnyArgumentCount && aggregate.ArgumentCount != SqlFunctionRegistry.AnyArgumentCount;
 
     private IScalarFunction? FindScalar(SqlFunctionCallExpression call, int argumentCount) =>
-        !call.IsStar && functions.TryFindScalar(call.Name, argumentCount, out IScalarFunction? scalar) ? scalar : null;
+        functions.TryFindScalar(call.Name, argumentCount, call.IsStar, out IScalarFunction? scalar) ? scalar : null;
 
     private static void RejectAggregateClauses(SqlFunctionCallExpression call)
     {

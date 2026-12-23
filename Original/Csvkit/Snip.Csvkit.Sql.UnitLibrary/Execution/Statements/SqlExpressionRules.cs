@@ -49,7 +49,7 @@ internal static class SqlExpressionRules
     {
         foreach (SqlFunctionCallExpression call in Nodes(value).OfType<SqlFunctionCallExpression>())
         {
-            if (call.IsStar || !functions.TryFindScalar(call.Name, call.Arguments.Count, out _))
+            if (!functions.TryFindScalar(call.Name, call.Arguments.Count, call.IsStar, out _))
             {
                 throw new SqlException($"unknown function: {call.Name}()");
             }
