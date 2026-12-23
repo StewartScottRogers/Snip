@@ -46,7 +46,7 @@ public sealed class GduScreenDifferentialTests
     [TestMethod]
     public async Task Listing_OpenDirectoriesAndLeaveThem_LooksAsGdu()
     {
-        await using GduScreens screens = Start("t");
+        await using GduScreens screens = await StartAsync("t");
         await screens.ShowAsync("big.bin");
         await screens.PressAsync("down", GduScreenText.Selects("/a"), "/a selected");
         await screens.PressAsync("enter", "one.txt");
@@ -69,7 +69,7 @@ public sealed class GduScreenDifferentialTests
             tree.AddFileOfSize($"t/file{number:00}", 10_000 + (number * 100));
         }
 
-        await using GduScreens screens = Start(new GduScreenCase(tree, "t"));
+        await using GduScreens screens = await StartAsync(new GduScreenCase(tree, "t"));
         await screens.ShowAsync("file60");
         await screens.PressAsync("page-down", GduScreenText.Lacks("file60"), "a listing without file60");
         await screens.PressAsync("G", GduScreenText.Selects("file01"), "file01 selected");
@@ -86,7 +86,7 @@ public sealed class GduScreenDifferentialTests
     [TestMethod]
     public async Task Listing_EveryToggle_LooksAsGdu()
     {
-        await using GduScreens screens = Start(new GduScreenCase(Tree, "t") { Size = Wide });
+        await using GduScreens screens = await StartAsync(new GduScreenCase(Tree, "t") { Size = Wide });
         await screens.ShowAsync("big.bin");
         await screens.PressAsync("B", "██████████▏big.bin");
         await screens.PressAsync("B", GduScreenText.Lacks("██████████▏big.bin"), "a bar that is not full");
@@ -104,7 +104,7 @@ public sealed class GduScreenDifferentialTests
     public async Task Listing_ApparentSizeToggled_LooksAsGdu()
     {
         // The export's disk usage and apparent size differ, on any file system.
-        await using GduScreens screens = Start("-f", "export.json");
+        await using GduScreens screens = await StartAsync("-f", "export.json");
         await screens.ShowAsync("first.txt");
         await screens.PressAsync("a", "8.8 KiB");
         await screens.PressAsync("a", GduScreenText.Lacks("8.8 KiB"), "disk usage");
@@ -114,7 +114,7 @@ public sealed class GduScreenDifferentialTests
     [TestMethod]
     public async Task Listing_EverySort_LooksAsGdu()
     {
-        await using GduScreens screens = Start(new GduScreenCase(Tree, "t") { Size = Wide });
+        await using GduScreens screens = await StartAsync(new GduScreenCase(Tree, "t") { Size = Wide });
         await screens.ShowAsync("Sorting by: size desc");
         await screens.PressAsync("n", "Sorting by: name asc");
         await screens.PressAsync("n", "Sorting by: name desc");
@@ -134,7 +134,7 @@ public sealed class GduScreenDifferentialTests
     [DataRow("-a", "-B")]
     public async Task Listing_WithOptions_LooksAsGdu(params string[] options)
     {
-        await using GduScreens screens = Start([.. options, "t"]);
+        await using GduScreens screens = await StartAsync([.. options, "t"]);
         await screens.ShowAsync("big.bin");
         await screens.PressAsync("n", GduScreenText.Orders("/a", "big.bin"), "/a above big.bin");
         await screens.PressAsync("enter", "one.txt");
@@ -144,9 +144,22 @@ public sealed class GduScreenDifferentialTests
     }
 
     [TestMethod]
+    public async Task Listing_ScannedAgainAfterAFileWasAdded_CorrectsTheTotalsAboveAsGdu()
+    {
+        await using GduScreens screens = await StartAsync("t");
+        await screens.ShowAsync("big.bin");
+        await screens.PressAsync("down", GduScreenText.Selects("/a"), "/a selected");
+        await screens.PressAsync("enter", "one.txt");
+        screens.WriteFile("t/a/new.bin", 600_000);
+        await screens.PressAsync("r", "new.bin");
+        await screens.PressAsync("left", GduScreenText.Orders("/a", "big.bin"), "/a above big.bin");
+        await screens.QuitAsync("q");
+    }
+
+    [TestMethod]
     public async Task Listing_NarrowTerminal_IsCutOffAsGdu()
     {
-        await using GduScreens screens = Start(new GduScreenCase(Tree, "-C", "-M", "t") { Size = new TerminalSize(Columns: 40, Rows: 10) });
+        await using GduScreens screens = await StartAsync(new GduScreenCase(Tree, "-C", "-M", "t") { Size = new TerminalSize(Columns: 40, Rows: 10) });
         await screens.ShowAsync("293.0 KiB");
         await screens.PressAsync("m", "big.bin");
         await screens.PressAsync("?", "gdu help");
@@ -157,7 +170,7 @@ public sealed class GduScreenDifferentialTests
     [TestMethod]
     public async Task Listing_TerminalResized_IsRedrawnAsGdu()
     {
-        await using GduScreens screens = Start("t");
+        await using GduScreens screens = await StartAsync("t");
         await screens.ShowAsync("big.bin");
         await screens.ResizeAsync(Wide, GduScreenText.Contains("Sorting by: size desc"), "the whole footer");
         await screens.ResizeAsync(new TerminalSize(Columns: 50, Rows: 12), GduScreenText.Lacks("Items:"), "a footer cut off");
@@ -167,7 +180,7 @@ public sealed class GduScreenDifferentialTests
     [TestMethod]
     public async Task Listing_SeveralRoots_LooksAsGdu()
     {
-        await using GduScreens screens = Start("t/a", "t/c");
+        await using GduScreens screens = await StartAsync("t/a", "t/c");
         await screens.ShowAsync("Total disk usage");
         await screens.PressAsync("enter", "one.txt");
         await screens.PressAsync("left", GduScreenText.Lacks("one.txt"), "the roots");
@@ -177,7 +190,7 @@ public sealed class GduScreenDifferentialTests
     [TestMethod]
     public async Task Listing_RootIsAFile_LooksAsGdu()
     {
-        await using GduScreens screens = Start("t/big.bin");
+        await using GduScreens screens = await StartAsync("t/big.bin");
         await screens.ShowAsync("Total disk usage");
         await screens.QuitAsync("q");
     }
@@ -185,7 +198,7 @@ public sealed class GduScreenDifferentialTests
     [TestMethod]
     public async Task Root_ThatDoesNotExist_EndsAsGduWithoutTheUi()
     {
-        await using GduScreens screens = Start("nosuch");
+        await using GduScreens screens = await StartAsync("nosuch");
         ScreenFrame left = await screens.EndWithoutUiAsync(exitCode: 1);
         Assert.Contains("Error", left.ToString());
     }
@@ -193,7 +206,7 @@ public sealed class GduScreenDifferentialTests
     [TestMethod]
     public async Task Export_Imported_LooksAsGdu()
     {
-        await using GduScreens screens = Start("-f", "export.json");
+        await using GduScreens screens = await StartAsync("-f", "export.json");
         await screens.ShowAsync("first.txt");
         await screens.PressAsync("enter", "second.txt");
         await screens.PressAsync("h", "first.txt");
@@ -203,7 +216,7 @@ public sealed class GduScreenDifferentialTests
     [TestMethod]
     public async Task Export_Broken_ShowsGdusError()
     {
-        await using GduScreens screens = Start("-f", "broken.json");
+        await using GduScreens screens = await StartAsync("-f", "broken.json");
         await screens.ShowAsync("Error reading file");
         await screens.PressAsync("enter", GduScreenText.Lacks("Error reading file"), "no error");
         await screens.QuitAsync("q");
@@ -215,7 +228,7 @@ public sealed class GduScreenDifferentialTests
     public async Task Help_TopAndEnd_LooksAsGdu(string configuration)
     {
         // Thirteen rows, so that the end shows no line that the mark of a key not yet ported wraps onto a second row.
-        await using GduScreens screens = Start(new GduScreenCase(Tree, "t") { Size = new TerminalSize(Columns: 80, Rows: 13), Configuration = configuration });
+        await using GduScreens screens = await StartAsync(new GduScreenCase(Tree, "t") { Size = new TerminalSize(Columns: 80, Rows: 13), Configuration = configuration });
         await screens.ShowAsync("big.bin");
         await screens.PressAsync("?", "Move cursor up/down");
         await screens.PressAsync("down", GduScreenText.Lacks("Move cursor up/down"), "the help scrolled");
@@ -229,7 +242,7 @@ public sealed class GduScreenDifferentialTests
     [DataRow("ctrl-c")]
     public async Task Quit_InADirectory_LeavesWhatGduLeaves(string key)
     {
-        await using GduScreens screens = Start("t");
+        await using GduScreens screens = await StartAsync("t");
         await screens.ShowAsync("big.bin");
         await screens.PressAsync("down", GduScreenText.Selects("/a"), "/a selected");
         await screens.PressAsync("enter", "one.txt");
@@ -245,7 +258,7 @@ public sealed class GduScreenDifferentialTests
     [DataRow("BL-544", "i", "Item info")]
     public async Task Key_NotYetPorted_IsInconclusiveUntilItsTaskIsDone(string task, string key, string text)
     {
-        await using GduScreens screens = Start("t");
+        await using GduScreens screens = await StartAsync("t");
         await screens.ShowAsync("big.bin");
         await screens.PressUnlessNotPortedAsync(key, text, task);
         await screens.QuitAsync("ctrl-c");
@@ -253,7 +266,7 @@ public sealed class GduScreenDifferentialTests
 
     private static DateTimeOffset Day(int day) => new(2024, 1, day, 12, 0, 0, TimeSpan.Zero);
 
-    private GduScreens Start(params string[] arguments) => Start(new GduScreenCase(Tree, arguments));
+    private Task<GduScreens> StartAsync(params string[] arguments) => StartAsync(new GduScreenCase(Tree, arguments));
 
-    private GduScreens Start(GduScreenCase screenCase) => GduScreens.Start(screenCase, TestContext.CancellationToken);
+    private Task<GduScreens> StartAsync(GduScreenCase screenCase) => GduScreens.StartAsync(screenCase, TestContext.CancellationToken);
 }

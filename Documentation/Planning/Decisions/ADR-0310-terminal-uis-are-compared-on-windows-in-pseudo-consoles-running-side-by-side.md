@@ -22,9 +22,9 @@ ADR-0196 left `snip disk`'s terminal UI compared with gdu 6.0.0 by hand, on Wind
 - **What is compared.** The character, colours and attributes of every cell; of a blank cell only the background, underline,
   reverse and strikethrough, since ConPTY gives it whatever text colour it wrote last. At the end, the exit code and the screen left behind.
 - **Nothing can be harmed.** gdu's UI deletes files and starts programs. `GduScreens` sends only the keys on a list of those that
-  look; the tree, the config file and the home directory are in a temporary directory; the config file disables deleting,
+  look or scan again; the tree, the config file and the home directory are in a temporary directory; the config file disables deleting,
   viewing and starting programs, but in the one case that compares the help without that. Each program runs in a job
-  object that Windows ends when the session, or the test process, ends.
+  object that Windows ends when the session, or the test process, ends. Every case also checks that the tree is as the test left it.
 - **A scan of three seconds** makes gdu ask before it quits. Every case passes `--no-confirm-quit`, so that question is not compared.
 
 ## Consequences

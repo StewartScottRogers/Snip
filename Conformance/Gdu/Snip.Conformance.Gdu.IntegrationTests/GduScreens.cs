@@ -42,7 +42,7 @@ internal sealed class GduScreens : IAsyncDisposable
     private static readonly FrozenSet<string> HarmlessKeys = new[]
     {
         "up", "down", "left", "right", "home", "end", "page-up", "page-down", "enter", "esc", "ctrl-c",
-        "h", "j", "k", "l", "g", "G", "a", "B", "c", "m", "n", "s", "C", "M", "I", "i", "/", "T", "?", "q", "Q",
+        "h", "j", "k", "l", "g", "G", "a", "B", "c", "m", "n", "s", "C", "M", "I", "i", "r", "/", "T", "?", "q", "Q",
     }.ToFrozenSet(StringComparer.Ordinal);
 
     // Nothing of the developer's reaches either program: no config file, home or colour setting.
@@ -55,13 +55,13 @@ internal sealed class GduScreens : IAsyncDisposable
     private readonly ConPtySession gdu;
     private readonly ConPtySession snip;
     private readonly CancellationToken cancellation;
-    private readonly string[] treeAtStart;
+    private string[] expectedTree;
 
     private GduScreens(DirectoryInfo temporary, string gduPath, GduScreenCase screenCase, CancellationToken cancellation)
     {
         this.temporary = temporary;
         this.cancellation = cancellation;
-        treeAtStart = ListTree();
+        expectedTree = ListTree();
         gdu = ConPtySession.Start(CommandFor(gduPath, [], screenCase.Arguments), screenCase.Size);
         try
         {
@@ -80,7 +80,7 @@ internal sealed class GduScreens : IAsyncDisposable
     /// <param name="screenCase">What both run on.</param>
     /// <param name="cancellation">Ends the waits.</param>
     /// <returns>Both running; disposing this ends them and deletes the tree.</returns>
-    public static GduScreens Start(GduScreenCase screenCase, CancellationToken cancellation)
+    public static async Task<GduScreens> StartAsync(GduScreenCase screenCase, CancellationToken cancellation)
     {
         string? gdu = UpstreamEnvironment.Find("gdu", Environment.GetEnvironmentVariable);
         if (gdu is null)
@@ -91,6 +91,8 @@ internal sealed class GduScreens : IAsyncDisposable
         DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-gdu-screens-");
         try
         {
+            // New files take their folder's compression, and the space a compressed file occupies changes until the disk has written it.
+            await new ChildProcessRunner().RunAsync(new ProcessCommand(Path.Combine(Environment.SystemDirectory, "compact.exe"), ["/u", temporary.FullName], temporary.FullName), cancellation);
             screenCase.Tree.WriteTo(Path.Combine(temporary.FullName, "tree"));
             Directory.CreateDirectory(Path.Combine(temporary.FullName, HomeDirectory));
             File.WriteAllText(Path.Combine(temporary.FullName, ConfigFile), screenCase.Configuration);
@@ -155,6 +157,15 @@ internal sealed class GduScreens : IAsyncDisposable
         await gdu.ResizeAsync(size, cancellation);
         await snip.ResizeAsync(size, cancellation);
         await WaitForSameScreenAsync(condition, $"{expectation} at {size.Columns} by {size.Rows}", KeyTimeout);
+    }
+
+    /// <summary>Writes a file into the tree both programs list, for a key that scans again.</summary>
+    /// <param name="path">The file's path, relative to the root of the tree.</param>
+    /// <param name="size">Its size in bytes.</param>
+    public void WriteFile(string path, int size)
+    {
+        File.WriteAllText(Path.Combine(TreePath, path), new string('x', size));
+        expectedTree = ListTree();
     }
 
     /// <summary>Presses the key that quits, then compares the exit code and the screen left behind, and that the tree is untouched.</summary>
@@ -227,14 +238,15 @@ internal sealed class GduScreens : IAsyncDisposable
         Assert.AreEqual(expectedExitCode, upstream.ExitCode, "gdu's exit code");
         Assert.AreEqual(upstream.ExitCode, actual.ExitCode, "snip's exit code");
         Assert.AreEqual(string.Empty, DescribeDifferences(upstream.PrimaryFrame, actual.PrimaryFrame), "the screens left behind");
-        Assert.AreSequenceEqual(treeAtStart, ListTree(), "the tree");
+        Assert.AreSequenceEqual(expectedTree, ListTree(), "the tree");
         return upstream.PrimaryFrame;
     }
 
+    // Each time is read from the entry itself: NTFS brings the copy a directory listing gives up to date later.
     private string[] ListTree() =>
     [
         .. new DirectoryInfo(TreePath).EnumerateFileSystemInfos("*", SearchOption.AllDirectories)
-            .Select(entry => string.Create(CultureInfo.InvariantCulture, $"{entry.FullName} {(entry as FileInfo)?.Length} {entry.LastWriteTimeUtc:O}"))
+            .Select(entry => string.Create(CultureInfo.InvariantCulture, $"{entry.FullName} {(entry as FileInfo)?.Length} {File.GetLastWriteTimeUtc(entry.FullName):O}"))
             .Order(StringComparer.Ordinal),
     ];
 
