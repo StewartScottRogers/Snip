@@ -32,7 +32,7 @@ Found while doing BL-657 (ADR-0261). A stack overflow cannot be caught, so a cra
 - Measured with the pinned gdu: 10,000 block and 10,000 flow collections are taken, counted apart, and a sequence aligned with its key is not counted.
 - Also fixed: a file cut off inside a flow collection with no line feed at its end (`a: [`) now gives gdu's `line 1`.
 - `snip disk` reads `~/.config/gdu/gdu.yaml` or `~/.gdu.yaml` (and `/etc/gdu.yaml` off Windows) without being asked, through the MCP server and the .NET API too, so this needed no option.
-- Differences from gdu that stay are outside ADR-0123's subset; BL-672 covers them.
+- Differences from gdu that stay are outside ADR-0123's subset; BL-684 covers them.
 
 ## Log
 

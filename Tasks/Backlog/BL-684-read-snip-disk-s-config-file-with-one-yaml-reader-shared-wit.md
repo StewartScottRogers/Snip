@@ -1,5 +1,5 @@
 ---
-id: BL-672
+id: BL-684
 title: Read snip disk's config file with one YAML reader shared with snip data
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-672 — Read snip disk's config file with one YAML reader shared with snip data
+# BL-684 — Read snip disk's config file with one YAML reader shared with snip data
 
 ## Goal
 
