@@ -1,5 +1,5 @@
 ---
-id: BL-695
+id: BL-713
 title: Strip header, footer, prompt and label colours for --color=ELEMENT:strip in snip fuzzy
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-695 — Strip header, footer, prompt and label colours for --color=ELEMENT:strip in snip fuzzy
+# BL-713 — Strip header, footer, prompt and label colours for --color=ELEMENT:strip in snip fuzzy
 
 ## Goal
 

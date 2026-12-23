@@ -1,5 +1,5 @@
 ---
-id: BL-696
+id: BL-714
 title: Take links with characters outside ASCII out of --ansi text in Snip.Fzf.Filter as fzf does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-696 — Take links with characters outside ASCII out of --ansi text in Snip.Fzf.Filter as fzf does
+# BL-714 — Take links with characters outside ASCII out of --ansi text in Snip.Fzf.Filter as fzf does
 
 ## Goal
 

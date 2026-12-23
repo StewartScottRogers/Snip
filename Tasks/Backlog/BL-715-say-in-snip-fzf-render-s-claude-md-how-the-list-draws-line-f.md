@@ -1,5 +1,5 @@
 ---
-id: BL-697
+id: BL-715
 title: Say in Snip.Fzf.Render's CLAUDE.md how the list draws line fills and stripped colours
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-697 — Say in Snip.Fzf.Render's CLAUDE.md how the list draws line fills and stripped colours
+# BL-715 — Say in Snip.Fzf.Render's CLAUDE.md how the list draws line fills and stripped colours
 
 ## Goal
 
