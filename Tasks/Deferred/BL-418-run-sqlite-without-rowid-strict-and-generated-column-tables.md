@@ -41,4 +41,4 @@ Oracle: the pinned sqlite3 3.50.4 shell; its answers for 309 short scripts were 
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: eaed2517 ddc6f7cd e5bf502f f8e0fa2e.
-- 2026-12-23: Doing -> Deferred. Split into BL-644, BL-645, BL-646
+- 2026-12-23: Doing -> Deferred. Split into BL-650, BL-651, BL-652

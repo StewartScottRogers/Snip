@@ -1,5 +1,5 @@
 ---
-id: BL-645
+id: BL-651
 title: Run SQLite generated columns in Snip.Csvkit.Sql
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-645 — Run SQLite generated columns in Snip.Csvkit.Sql
+# BL-651 — Run SQLite generated columns in Snip.Csvkit.Sql
 
 ## Goal
 

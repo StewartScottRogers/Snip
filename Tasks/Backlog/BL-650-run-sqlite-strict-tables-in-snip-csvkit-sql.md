@@ -1,5 +1,5 @@
 ---
-id: BL-644
+id: BL-650
 title: Run SQLite STRICT tables in Snip.Csvkit.Sql
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-644 — Run SQLite STRICT tables in Snip.Csvkit.Sql
+# BL-650 — Run SQLite STRICT tables in Snip.Csvkit.Sql
 
 ## Goal
 

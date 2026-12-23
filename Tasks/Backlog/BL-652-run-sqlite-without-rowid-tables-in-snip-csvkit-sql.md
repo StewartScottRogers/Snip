@@ -1,5 +1,5 @@
 ---
-id: BL-646
+id: BL-652
 title: Run SQLite WITHOUT ROWID tables in Snip.Csvkit.Sql
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-646 — Run SQLite WITHOUT ROWID tables in Snip.Csvkit.Sql
+# BL-652 — Run SQLite WITHOUT ROWID tables in Snip.Csvkit.Sql
 
 ## Goal
 
