@@ -24,7 +24,7 @@ How the original is kept: write the output to a new file in the same folder, clo
 
 Measured with mlr 6.24.0, on copies:
 
-- Each file is a run of its own: `-I --csv put '$c=NR.":".FILENAME.":".FILENUM' x.csv y.csv` starts `NR` and `FILENUM` at 1 in both, `head -n 1` keeps a record of each, `--seed` restarts, and `@` variables start empty. `print` and `emit` text goes into the file; standard output stays empty. `--from` names count as files.
+- Each file is a run of its own: `-I --csv put '$c=NR.":".FILENAME.":".FILENUM' x.csv y.csv` starts `NR` and `FILENUM` at 1 in both, `head -n 1` keeps a record of each, `--seed` restarts, and `@` variables start empty. `print` and `emit` text goes into the file, and so do comments under `--pass-comments`, in their place among the records (measured in BL-517); standard output stays empty. `--from` names count as files.
 - `nothing` leaves an empty file, exit 0.
 - No file, `-n`, or a first verb such as `seqgen`: `mlr: -I option (in-place operation) requires input files.`, exit 1.
 - A file that fails stops the run, exit 1; files before it stay rewritten, later ones are untouched. A missing file on Windows: `mlr: GetFileAttributesEx nosuch.csv: The system cannot find the file specified.`
