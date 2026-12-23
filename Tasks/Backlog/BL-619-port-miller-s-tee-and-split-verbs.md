@@ -39,6 +39,8 @@ Measured: a file that cannot be opened gives `mlr: open nodir/x.csv: ...`, exit 
 
 ## Notes
 
+- From BL-620: `head` can now stop the input early (`IInputLimitingTransformer` in `Snip.Miller.Records`). `tee` or `split` placed before `head` must still get every record, so pin that with a test against mlr.
+
 ## Log
 
 - 2026-12-22: Created.
