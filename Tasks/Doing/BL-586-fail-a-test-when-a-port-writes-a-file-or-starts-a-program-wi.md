@@ -30,3 +30,4 @@ ADR-0213 lets an MCP call only read. Each place that writes or starts something 
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 8acbec4e 4377935c.
