@@ -31,6 +31,8 @@ Measured: a `%rec:` block is a record like any other (`"%rec": "Book"`); `+ y` c
 
 ## Notes
 
+- From BL-421: when the last format lands, `MillerRedirectRecordWriters.Create`'s catch of `FormatNotYetPortedException` goes, and so does what only it uses: `MillerDslException.ExitCode`'s setter, the exception documented on `IDslRecordWriters.Create`, and the not-yet-ported tests in `DslRedirectSeamTests` and `MillerRedirectRecordWritersTests`. Widen `touches` to the evaluator projects for that.
+
 ## Log
 
 - 2026-12-22: Created.
