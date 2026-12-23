@@ -41,7 +41,7 @@ Found by BL-380. Stop only processes the test itself started, by their IDs.
   preview and as `FZF_DEFAULT_COMMAND` is gone after Escape; a child in a group of its own (`set -m`), and one a completed preview
   left with its output closed, go on running.
 - Found and fixed: a cancelled read could end the run before the kill callback had begun, which dropped the kill.
-- Filed: BL-738 (the finder hangs when started with `SIGCHLD` ignored, also without a preview), BL-739 (the same case on Windows).
+- Filed: BL-741 (the finder hangs when started with `SIGCHLD` ignored, also without a preview), BL-740 (the same case on Windows).
 - Not run on macOS here; the Integration tests workflow runs the new tests there.
 
 ## Log

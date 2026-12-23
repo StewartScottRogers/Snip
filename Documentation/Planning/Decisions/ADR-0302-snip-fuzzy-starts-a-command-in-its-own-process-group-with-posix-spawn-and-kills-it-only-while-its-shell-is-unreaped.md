@@ -35,6 +35,6 @@ A group kill by number is dangerous when the number is stale: the system may hav
 - One thread waits for each running shell in a group. A shell that has exited stays a zombie while a background process holds
   its output open.
 - When Snip is started with `SIGCHLD` ignored, .NET or the system may reap the shell. Its group is then not killed. The finder
-  itself does not work in that state yet (BL-738).
+  itself does not work in that state yet (BL-741).
 - On Windows, a background process whose parent has exited still outlives a cancelled command. fzf sends the group
   `CTRL_BREAK` there (read in its source, not measured).

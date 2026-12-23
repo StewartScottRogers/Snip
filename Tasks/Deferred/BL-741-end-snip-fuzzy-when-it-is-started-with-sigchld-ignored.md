@@ -1,5 +1,5 @@
 ---
-id: BL-738
+id: BL-741
 title: End snip fuzzy when it is started with SIGCHLD ignored
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-738 — End snip fuzzy when it is started with SIGCHLD ignored
+# BL-741 — End snip fuzzy when it is started with SIGCHLD ignored
 
 ## Goal
 

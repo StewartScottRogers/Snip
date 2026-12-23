@@ -1,5 +1,5 @@
 ---
-id: BL-739
+id: BL-740
 title: End a background process whose shell has exited when snip fuzzy cancels a command on Windows
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-739 — End a background process whose shell has exited when snip fuzzy cancels a command on Windows
+# BL-740 — End a background process whose shell has exited when snip fuzzy cancels a command on Windows
 
 ## Goal
 
