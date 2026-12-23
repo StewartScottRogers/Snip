@@ -17,9 +17,10 @@ one more record after the bad one `split -n` ended in Go's deadlock panic, exit 
 **`head` after `split -v`.** `head` tells the verbs before it that it wants no more. `tee` keeps that to itself, so its file gets
 every record. `split` passes it on, and the reading stops at some later batch: 2,500 of 20,000 records in one run.
 
-**A record the writer does not take.** `mlr --ijsonl --ocsv tee --ojson x` on records whose keys change: exit 1 with the same output
-and message in 25 of 25 runs, but `x` was complete in 5 and empty in 20. When a verb after `tee` fails instead, `x` was complete in
-25 of 25 runs.
+**A failure further down the chain.** mlr then exits at once, and what its goroutines have not yet written is lost. The exit code
+is 1 each time, but the file varies: with a record the CSV writer does not take, `x` of `tee --ojson x` was complete in 5 of 25 runs
+and empty in 20; with `split -v -n 1 then put` and a failed assertion, `split_2` was complete in 39 of 60 and empty in 21; with
+`tee x then put` and the same assertion, `x` was complete in 59 of 60 and empty in 1.
 
 ## Decision
 
@@ -29,9 +30,8 @@ and message in 25 of 25 runs, but `x` was complete in 5 and empty in 20. When a 
 - **`split` before `head` gets every record too**, as `tee` does. `MillerChain.IgnoresFurtherRecords` does not look past either verb.
 - **When `tee` or `split` fails part way, the verbs after it end as mlr ends them**, so what they hold is written.
 - **When a verb after `tee` or `split`, or the writer, fails, the file still gets the rest of the batch (500 records) and its end**,
-  as mlr's always does when a verb fails, because it runs a batch through one verb before the next, and sometimes does when the
-  writer fails. `MillerChain` holds the failure back until then. Later
-  batches and files are not read: how far mlr reads after a failure varies.
+  which is the most mlr writes and what it does in most runs when a verb fails. `MillerChain` holds the failure back until then.
+  Later batches and files are not read: how far mlr reads after a failure varies.
 - `split -n 0` and `-m 0` print the first line of Go's panic, exit 2, without the goroutine trace (ADR-0124).
 
 ## Consequences

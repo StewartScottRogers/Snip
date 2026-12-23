@@ -10,9 +10,10 @@ namespace Snip.Miller;
 /// stream each verb in turn sees the end and emits what it held, before the next verb sees the end; a verb that made its
 /// own stream may change the context the verbs after it end with.
 /// <para>
-/// mlr 6.24.0 runs a whole batch through one verb before the next verb sees it, so a <c>tee</c> or <c>split</c> has written the
-/// batch when a verb after it, or the writer, fails on one of its records. Here such a failure is held back until the verbs
-/// before it have had the rest of the batch (<see cref="HasFailed"/>) and the end of the stream; then <see cref="End"/> throws it.
+/// mlr 6.24.0 runs a whole batch through one verb before the next verb sees it, so a <c>tee</c> or <c>split</c> has been given the
+/// batch, and has mostly written it, when a verb after it, or the writer, fails on one of its records (ADR-0255). Here such a
+/// failure is held back until the verbs before it have had the rest of the batch (<see cref="HasFailed"/>) and the end of the
+/// stream; then <see cref="End"/> throws it.
 /// </para>
 /// </summary>
 internal sealed class MillerChain

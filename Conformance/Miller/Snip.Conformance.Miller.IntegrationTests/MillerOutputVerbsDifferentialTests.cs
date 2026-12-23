@@ -102,25 +102,17 @@ public sealed class MillerOutputVerbsDifferentialTests
         Assert.AreEqual(1, (await MillerComparer.AssertMatchesWithWrittenFilesAsync(
             TestContext, "--icsv", "--ojson", "put", "$a = NR == 1 ? \"ok\" : \"nodir/x\"", "then", "split", "-v", "-e", "--prefix", "", "-g", "a", "then", "tail", "then", "put", "end{emit {\"n\":NR}}", "in.csv")).ExitCode);
 
-    /// <summary>
-    /// A verb that fails after <c>tee</c> does not cost its file a record of the batch. When the writer fails, mlr varies (ADR-0255).
-    /// </summary>
-    [TestMethod]
-    [DataRow("--icsv", "--ojsonl", "tee", "--ojson", "x", "then", "split", "-n", "1", "--prefix", "nodir/p", "in.csv")]
-    [DataRow("--icsv", "--ojsonl", "tee", "--ojson", "x", "then", "tail", "then", "split", "-n", "1", "--prefix", "nodir/p", "in.csv")]
-    [DataRow("--icsv", "--ojsonl", "split", "-v", "-n", "1", "then", "put", "$c = asserting_string($a)", "in.csv")]
-    [DataRow("--icsv", "--ojsonl", "tee", "x", "then", "put", "if (NR == 1) {int x = \"a\"}", "in.csv")]
-    public async Task Run_FailureAfterTeeOrSplit_MatchesMlr(params string[] arguments) =>
-        Assert.AreEqual(1, (await MillerComparer.AssertMatchesWithWrittenFilesAsync(TestContext, arguments)).ExitCode);
-
     /// <summary><c>-e</c> lets a value name a folder; these stay inside the temporary directory.</summary>
     [TestMethod]
-    [DataRow("new/y z", 0)]
-    [DataRow("new/../y", 0)]
-    [DataRow("nodir/y", 1)]
-    public async Task Run_SplitUnescaped_MatchesMlr(string value, int expectedExitCode) =>
-        Assert.AreEqual(expectedExitCode, (await MillerComparer.AssertMatchesWithWrittenFilesAsync(
+    [DataRow("new/y z")]
+    [DataRow("new/../y")]
+    public async Task Run_SplitUnescaped_MatchesMlr(string value) =>
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesWithWrittenFilesAsync(
             TestContext, "--csv", "split", "-v", "-n", "9", "--folder", "new", "then", "put", $"$a=\"{value}\"", "then", "split", "-e", "--prefix", "", "-g", "a", "in.csv")).ExitCode);
+
+    [TestMethod]
+    public async Task Run_SplitUnescapedIntoAMissingFolder_MatchesMlr() =>
+        Assert.AreEqual(1, (await MillerComparer.AssertMatchesWithWrittenFilesAsync(TestContext, "--csv", "put", "$a=\"nodir/y\"", "then", "split", "-e", "--prefix", "", "-g", "a", "in.csv")).ExitCode);
 
     [TestMethod]
     public async Task Run_SplitOnThreeThousandValues_WritesThreeThousandFilesAsMlr() =>

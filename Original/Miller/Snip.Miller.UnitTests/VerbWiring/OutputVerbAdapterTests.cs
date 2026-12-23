@@ -92,7 +92,7 @@ public sealed class OutputVerbAdapterTests
     }
 
     /// <summary>
-    /// mlr runs the batch through one verb before the next, so a file before the failure is complete: also for the records
+    /// mlr mostly completes a file before the failure, and sometimes loses it (ADR-0255). Here it is always complete: also for the records
     /// after the failing one, whatever fails, and with the brackets of its format.
     /// </summary>
     [TestMethod]
