@@ -7,10 +7,14 @@ public sealed class EzaOptionsParserTests
 {
     private const string Footer = "For more information, try '--help'.\n";
     private const string SortValues = "  [possible values: name, Name, .name, .Name, size, ext, Ext, date, age, changed, accessed, created, type, none]\n";
+    private const string UnixSortValues = "  [possible values: name, Name, .name, .Name, size, ext, Ext, date, age, changed, accessed, created, inode, type, none]\n";
     private const string WhenValues = "  [possible values: always, auto, never]\n";
 
     private static EzaOptionsParseResult Parse(params string[] arguments) =>
-        EzaOptionsParser.Parse(arguments, "eza.exe", _ => null);
+        EzaOptionsParser.Parse(arguments, "eza.exe", _ => null, windowsRules: true);
+
+    private static EzaOptionsParseResult ParseUnix(params string[] arguments) =>
+        EzaOptionsParser.Parse(arguments, "eza", _ => null, windowsRules: false);
 
     private static EzaOptions ParseOptions(params string[] arguments)
     {
@@ -25,7 +29,7 @@ public sealed class EzaOptionsParserTests
 
     private static void AssertStrict(string? expectedMessage, params string[] arguments)
     {
-        EzaOptionsParseResult result = EzaOptionsParser.Parse(arguments, "eza.exe", name => name == "EZA_STRICT" ? "1" : null);
+        EzaOptionsParseResult result = EzaOptionsParser.Parse(arguments, "eza.exe", name => name == "EZA_STRICT" ? "1" : null, windowsRules: true);
         if (expectedMessage is null)
         {
             Assert.IsNull(result.ErrorText);
@@ -275,6 +279,28 @@ public sealed class EzaOptionsParserTests
         AssertError($"error: invalid value 'bad' for '--sort <FIELD>'\n{SortValues}\n{Footer}", "--sort=bad");
 
     [TestMethod]
+    [DataRow("--sort=inode")]
+    [DataRow("-sinode")]
+    [DataRow("-s=inode")]
+    public void Parse_SortByInodeWithUnixRules_IsAccepted(string argument) =>
+        Assert.AreEqual("inode", ParseUnix(argument).Options!.Sort);
+
+    [TestMethod]
+    public void Parse_SortByInodeWithWindowsRules_IsRefusedAndSuggestsNone() =>
+        AssertError($"error: invalid value 'inode' for '--sort <FIELD>'\n{SortValues}\n  tip: a similar value exists: 'none'\n\n{Footer}", "--sort=inode");
+
+    [TestMethod]
+    [DataRow("--sort=bogus", "bogus", "")]
+    [DataRow("--sort=node", "node", "\n  tip: a similar value exists: 'inode'\n")]
+    [DataRow("--sort=INODE", "INODE", "")]
+    public void Parse_InvalidSortWithUnixRules_ListsInodeAmongThePossibleValues(string argument, string value, string tip) =>
+        AssertResult($"error: invalid value '{value}' for '--sort <FIELD>'\n{UnixSortValues}{tip}\n{Footer}", 2, ParseUnix(argument));
+
+    [TestMethod]
+    public void Parse_SortWithoutValueWithUnixRules_ListsInodeAmongThePossibleValues() =>
+        AssertResult($"error: a value is required for '--sort <FIELD>' but none was supplied\n{UnixSortValues}\n{Footer}", 2, ParseUnix("--sort="));
+
+    [TestMethod]
     [DataRow("--sort=nme", "nme", "--sort <FIELD>", SortValues, "name")]
     [DataRow("-sSize", "Size", "--sort <FIELD>", SortValues, "size")]
     [DataRow("-t=modd", "modd", "--time <FIELD>", "  [possible values: modified, changed, accessed, created]\n", "modified")]
@@ -368,7 +394,7 @@ public sealed class EzaOptionsParserTests
     [TestMethod]
     public void Parse_StrictModeFromExaStrictSetEmpty_Refuses()
     {
-        EzaOptionsParseResult result = EzaOptionsParser.Parse(["a.txt"], "eza", name => name == "EXA_STRICT" ? "" : null);
+        EzaOptionsParseResult result = EzaOptionsParser.Parse(["a.txt"], "eza", name => name == "EXA_STRICT" ? "" : null, windowsRules: false);
 
         AssertResult("eza: Option binary is useless without option long\n", 3, result);
     }
@@ -391,7 +417,7 @@ public sealed class EzaOptionsParserTests
             ["EZA_OVERRIDE_GIT"] = "1",
         };
 
-        EzaEnvironment environment = EzaOptionsParser.Parse([], "eza", name => variables.GetValueOrDefault(name)).Options!.Environment;
+        EzaEnvironment environment = EzaOptionsParser.Parse([], "eza", name => variables.GetValueOrDefault(name), windowsRules: false).Options!.Environment;
 
         Assert.AreEqual(
             new EzaEnvironment
@@ -414,8 +440,8 @@ public sealed class EzaOptionsParserTests
     [TestMethod]
     public void Parse_NullArguments_Throws()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => EzaOptionsParser.Parse(null!, "eza", _ => null));
-        Assert.ThrowsExactly<ArgumentNullException>(() => EzaOptionsParser.Parse([], null!, _ => null));
+        Assert.ThrowsExactly<ArgumentNullException>(() => EzaOptionsParser.Parse(null!, "eza", _ => null, windowsRules: false));
+        Assert.ThrowsExactly<ArgumentNullException>(() => EzaOptionsParser.Parse([], null!, _ => null, windowsRules: false));
         Assert.ThrowsExactly<ArgumentNullException>(() => EzaEnvironment.Read(null!));
     }
 }

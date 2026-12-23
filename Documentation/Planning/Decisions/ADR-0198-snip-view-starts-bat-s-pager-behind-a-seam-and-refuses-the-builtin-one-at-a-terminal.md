@@ -31,5 +31,4 @@ ADR-0134 left `--paging=always` out of `snip view`. bat 0.27.0 chooses the pager
 ## Consequences
 
 `snip view --help` starts less where there is one and warns where there is none, as bat does; `--paging=never` or `-P` stops
-both. A program that runs `snip view` through the MCP server can name any program as the pager, as it already can with
-`snip find -x` (ADR-0183). Not measured: Linux and macOS, where the choice follows bat's source and CI's differential tests.
+both. Through the MCP server no pager is started (ADR-0213). Not measured: Linux and macOS, where the choice follows bat's source and CI's differential tests.

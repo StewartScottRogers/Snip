@@ -44,6 +44,7 @@ internal static class EzaOptionValues
         ["acc"] = SortField.Accessed,
         ["created"] = SortField.Created,
         ["cr"] = SortField.Created,
+        ["inode"] = SortField.Inode,
         ["type"] = SortField.Type,
         ["none"] = SortField.None,
     };

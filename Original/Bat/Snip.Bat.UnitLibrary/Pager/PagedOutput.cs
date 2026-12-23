@@ -1,4 +1,5 @@
 using Snip.Command.Abstractions;
+using Snip.SideEffects;
 
 namespace Snip.Bat.Pager;
 
@@ -17,7 +18,7 @@ internal sealed class PagedOutput(BatSystem system, SnipInvocation invocation)
     /// <exception cref="BatNotYetPortedException">The builtin pager is asked for at a terminal.</exception>
     public int Print(BatPaging paging, Func<SnipInvocation, bool, int> print)
     {
-        BatPager? pager = paging.Mode == BatPagingMode.Never ? null : BatPager.Choose(paging.PagerOption, system.ReadVariable, system.Windows);
+        BatPager? pager = IsUnpaged(paging.Mode) ? null : BatPager.Choose(paging.PagerOption, system.ReadVariable, system.Windows);
         return pager?.Kind switch
         {
             null => print(invocation, false),
@@ -26,6 +27,10 @@ internal sealed class PagedOutput(BatSystem system, SnipInvocation invocation)
             _ => PrintToProgram(pager, paging, print),
         };
     }
+
+    // The help is paged without being asked to, so where no program may run it is printed instead; --paging=always is refused (ADR-0213).
+    private static bool IsUnpaged(BatPagingMode mode) =>
+        mode == BatPagingMode.Never || (mode == BatPagingMode.QuitIfOneScreen && SideEffectGate.IsRefusing);
 
     // Without a terminal bat's builtin pager shows nothing and reports nothing (measured); only input errors are seen.
     private int PrintToBuiltinPager(Func<SnipInvocation, bool, int> print) => system.Pagers.IsTerminal(invocation.Output)

@@ -6,6 +6,7 @@ namespace Snip.Ripgrep.Searcher.Preprocessing;
 /// Which files <c>--pre</c> runs on, as ripgrep's <c>--pre-glob</c> override globs decide: with no glob, every file; otherwise
 /// the last glob matching the path decides, a <c>!</c> glob excluding the file and any other including it, and a file no glob
 /// matches is included only when every glob is a <c>!</c> glob. A glob without a <c>/</c> matches the file name at any depth.
+/// A glob that is empty or <c>/</c> once its <c>!</c> is removed is left out, as ripgrep 16.0.0 does.
 /// </summary>
 internal sealed class PreprocessorGlobs
 {
@@ -22,7 +23,11 @@ internal sealed class PreprocessorGlobs
         foreach (string pattern in patterns)
         {
             bool excludes = pattern.StartsWith('!');
-            globs.Add((GitignoreGlob.Parse(excludes ? pattern[1..] : pattern), excludes));
+            GitignoreGlob glob = GitignoreGlob.Parse(excludes ? pattern[1..] : pattern, rules: GlobRules.Ripgrep16);
+            if (!glob.IsBlank)
+            {
+                globs.Add((glob, excludes));
+            }
         }
     }
 

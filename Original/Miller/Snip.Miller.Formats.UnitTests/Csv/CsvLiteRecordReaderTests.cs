@@ -89,6 +89,20 @@ public sealed class CsvLiteRecordReaderTests
         Assert.AreEqual(expectedComments, passed);
     }
 
+    /// <summary>Measured with <c>--pass-comments-with //</c> and <c>--skip-comments-with //</c>: CSV-lite takes the prefix CSV refuses.</summary>
+    [TestMethod]
+    [DataRow(CommentHandling.Pass, "//hello\n")]
+    [DataRow(CommentHandling.Skip, "")]
+    public void ReadRecords_CommentPrefixOfTwoCharacters_IsAccepted(CommentHandling handling, string expectedComments)
+    {
+        CsvLiteRecordReader reader = new(new RecordReaderOptions { Comments = handling, CommentPrefix = "//" }, new CsvReaderOptions());
+
+        (string records, string comments) = RoundTrip.Run(reader, new JsonLinesRecordWriter(false), "//hello\na,b\n1,2\n");
+
+        Assert.AreEqual("{\"a\": 1, \"b\": 2}\n", records);
+        Assert.AreEqual(expectedComments, comments);
+    }
+
     [TestMethod]
     public void NullArguments_Throw()
     {

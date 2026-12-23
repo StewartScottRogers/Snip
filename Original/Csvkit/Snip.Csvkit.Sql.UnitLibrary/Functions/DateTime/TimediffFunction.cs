@@ -14,8 +14,8 @@ namespace Snip.Csvkit.Sql.Functions.DateTime;
 /// parts, so an hour 24 can pass A even at no months, and one month is taken off again:
 /// <c>timediff('2023-02-01 00:10','2023-01-30 24:30')</c> is <c>+-001-11-30 23:40:00.000</c>.
 /// </summary>
-/// <param name="clock">The clock <c>now</c> reads.</param>
-internal sealed class TimediffFunction(TimeProvider clock) : IScalarFunction
+/// <param name="clock">The clock <c>now</c> reads outside a statement.</param>
+internal sealed class TimediffFunction(TimeProvider clock) : IStatementTimeFunction
 {
     private readonly SqlTimeArguments timeArguments = new(clock);
 
@@ -26,8 +26,11 @@ internal sealed class TimediffFunction(TimeProvider clock) : IScalarFunction
     public int ArgumentCount => 2;
 
     /// <inheritdoc/>
-    public SqlValue Invoke(IReadOnlyList<SqlValue> arguments) =>
-        timeArguments.Read([arguments[0]], 0) is { } end && timeArguments.Read([arguments[1]], 0) is { } start
+    public SqlValue Invoke(IReadOnlyList<SqlValue> arguments) => Invoke(arguments, timeArguments.ClockTime);
+
+    /// <inheritdoc/>
+    public SqlValue Invoke(IReadOnlyList<SqlValue> arguments, DateTimeOffset statementTime) =>
+        timeArguments.Read([arguments[0]], 0, statementTime) is { } end && timeArguments.Read([arguments[1]], 0, statementTime) is { } start
             ? SqlValue.FromText(Describe(end, start))
             : SqlValue.Null;
 

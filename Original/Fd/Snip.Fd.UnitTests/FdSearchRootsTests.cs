@@ -47,6 +47,22 @@ public sealed class FdSearchRootsTests
     }
 
     [TestMethod]
+    [DataRow('\\', "./", "C:\\w\\")]
+    [DataRow('\\', ".", "C:\\w")]
+    [DataRow('\\', "s\\", "C:\\w\\s\\")]
+    [DataRow('\\', "C:\\", "C:\\")]
+    public void AbsoluteRoot_OnWindows_KeepsATrailingSeparatorAsFdDoes(char separator, string path, string expected)
+    {
+        Assert.AreEqual(expected, FdSearchRoots.AbsoluteRoot("C:\\w", path, separator));
+    }
+
+    [TestMethod]
+    public void AbsoluteRoot_OnUnix_DropsATrailingSeparator()
+    {
+        Assert.AreEqual("/w/s", FdSearchRoots.AbsoluteRoot("/w", "s/", '/'));
+    }
+
+    [TestMethod]
     public void RustDebugQuoted_CarriageReturnAndLineFeed_AreNamed()
     {
         Assert.AreEqual("\"a\\r\\nb\"", FdSearchRoots.RustDebugQuoted("a\r\nb"));

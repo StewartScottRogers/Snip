@@ -234,6 +234,17 @@ public sealed class SqlSessionTests
         Assert.AreEqual("2026-12-21 00:00:02", second);
     }
 
+
+    /// <summary>lang_datefunc.html section 2: now is the same instant in every row and clause; date(*) and the like are observed.</summary>
+    [TestMethod]
+    public void Execute_NowInEveryRowAndClause_IsTheStatementTime()
+    {
+        SqlSession session = NewSession("CREATE TABLE t(a)", "INSERT INTO t VALUES (1), (2)");
+
+        string rows = RowsOf(session, "SELECT datetime('now'), datetime(*) FROM t WHERE datetime() = CURRENT_TIMESTAMP ORDER BY time(*)");
+
+        Assert.AreEqual("2026-12-21 00:00:03,2026-12-21 00:00:03;2026-12-21 00:00:03,2026-12-21 00:00:03", rows);
+    }
     [TestMethod]
     public void CreateTable_Columns_KeepTypesAndConstraints()
     {

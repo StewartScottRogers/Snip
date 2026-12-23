@@ -18,7 +18,7 @@ public sealed class BatOptionsParserTests
             "--theme", "t", "--theme-light", "l", "--theme-dark", "d", "--list-themes", "--squeeze-blank", "--squeeze-limit", "3",
             "--strip-ansi", "always", "--sanitize", "auto", "--style", "numbers", "--style=+header", "--unbuffered",
             "--completion", "ps1", "--diagnostic", "--quiet-empty", "--acknowledgements", "--set-terminal-title", "--help",
-            "--version", "--config-dir", "--cache-dir", "--generate-config-file", "--no-config", "--no-custom-assets",
+            "--config-dir", "--cache-dir", "--generate-config-file", "--no-config", "--no-custom-assets",
             "--decorations", "never", "--color", "auto", "a.txt", "-", "--", "--bogus");
 
         Assert.IsTrue(options.ShowAll);
@@ -54,7 +54,7 @@ public sealed class BatOptionsParserTests
         Assert.IsTrue(options.Diagnostic && options.QuietEmpty && options.Acknowledgements && options.SetTerminalTitle);
         Assert.IsTrue(options.Help);
         Assert.IsFalse(options.ShortHelp);
-        Assert.IsTrue(options.Version && options.ConfigDir && options.CacheDir && options.GenerateConfigFile);
+        Assert.IsTrue(options.ConfigDir && options.CacheDir && options.GenerateConfigFile);
         Assert.IsTrue(options.NoConfig && options.NoCustomAssets);
         Assert.AreEqual(BatWhen.Never, options.Decorations);
         Assert.AreEqual(BatWhen.Auto, options.Color);
@@ -201,6 +201,85 @@ public sealed class BatOptionsParserTests
         Assert.AreEqual(expected, result.ErrorMessage);
         Assert.AreEqual(2, result.ExitCode);
         Assert.IsNull(result.Options);
+    }
+
+    [TestMethod]
+    [DataRow("--version --bogus")]
+    [DataRow("-V --bogus")]
+    [DataRow("-V -Q")]
+    [DataRow("-VQ")]
+    [DataRow("-nVQ")]
+    [DataRow("-V=x")]
+    [DataRow("--version --tab-width=x")]
+    [DataRow("--version --wrap=x")]
+    [DataRow("--version --style=bogus")]
+    [DataRow("--version --plain=x")]
+    [DataRow("--version --tabs")]
+    [DataRow("--version -r")]
+    [DataRow("--version --version")]
+    [DataRow("--version cache --bogus")]
+    [DataRow("a.txt --version --bogus")]
+    [DataRow("--tabs 2 --version --bogus")]
+    [DataRow("--diff --line-range 1:2 --version")]
+    [DataRow("--list-themes --list-languages --version")]
+    public void Parse_Version_WinsOverLaterErrorsAndConflicts(string arguments)
+    {
+        Assert.IsTrue(ParseOptions(arguments.Split(' ')).Version);
+    }
+
+    [TestMethod]
+    [DataRow("--bogus --version", "error: unexpected argument '--bogus' found\n\n  tip: to pass '--bogus' as a value, use '-- --bogus'\n\n" + MainUsage)]
+    [DataRow("--tabs=x --version", "error: invalid value 'x' for '--tabs <T>': must be a number\n")]
+    [DataRow("--tabs x --version", "error: invalid value 'x' for '--tabs <T>': must be a number\n")]
+    [DataRow("--tabs --version", "error: a value is required for '--tabs <T>' but none was supplied\n")]
+    [DataRow("--version=x --bogus", "error: unexpected value 'x' for '--version' found; no more were expected\n\nUsage: bat.exe --version [FILE]...\n")]
+    [DataRow("-L -L --version", "error: the argument '--list-languages' cannot be used multiple times\n\n" + MainUsage)]
+    [DataRow("--help --bogus", "error: unexpected argument '--bogus' found\n\n  tip: to pass '--bogus' as a value, use '-- --bogus'\n\nUsage: bat.exe --help [FILE]...\n")]
+    [DataRow("cache --version", "error: unexpected argument '--version' found\n\nUsage: bat.exe cache [OPTIONS]\n" + CacheFooter)]
+    public void Parse_ErrorBeforeVersion_IsReported(string arguments, string expected)
+    {
+        BatOptionsParseResult result = Parse(arguments.Split(' '));
+
+        Assert.AreEqual(expected, result.ErrorMessage);
+        Assert.AreEqual(2, result.ExitCode);
+    }
+
+    [TestMethod]
+    [DataRow("BAT_OPTS", "--bogus")]
+    [DataRow("BAT_OPTS", "\"unclosed")]
+    [DataRow("BAT_TABS", "x")]
+    [DataRow("BAT_STYLE", "bogus")]
+    public void Parse_VersionOnTheCommandLine_WinsOverABadVariable(string variable, string value)
+    {
+        BatOptionsParseResult result = Parse(["--version"], new Dictionary<string, string> { [variable] = value }, null);
+
+        Assert.IsNull(result.ErrorMessage);
+        Assert.IsTrue(result.Options!.Version);
+    }
+
+    [TestMethod]
+    [DataRow("--bogus")]
+    [DataRow("--theme=\"abc")]
+    public void Parse_VersionOnTheCommandLine_WinsOverABadConfigFile(string configFile)
+    {
+        BatOptionsParseResult result = Parse(["--version"], [], configFile);
+
+        Assert.IsNull(result.ErrorMessage);
+        Assert.IsTrue(result.Options!.Version);
+    }
+
+    [TestMethod]
+    public void Parse_VersionInBatOptsOrConfigFile_WinsOverLaterErrorsButNotOverTheCommandLinesOwn()
+    {
+        Dictionary<string, string> versionInBatOpts = new() { ["BAT_OPTS"] = "--version --bogus", ["BAT_TABS"] = "x" };
+
+        BatOptionsParseResult fromBatOpts = Parse(["a.txt"], versionInBatOpts, null);
+        BatOptionsParseResult fromConfigFile = Parse(["a.txt"], [], "--version\n--bogus");
+        BatOptionsParseResult badCommandLine = Parse(["--tabs=x"], versionInBatOpts, null);
+
+        Assert.IsTrue(fromBatOpts.Options!.Version);
+        Assert.IsTrue(fromConfigFile.Options!.Version);
+        Assert.AreEqual("error: invalid value 'x' for '--tabs <T>': must be a number\n", badCommandLine.ErrorMessage);
     }
 
     [TestMethod]

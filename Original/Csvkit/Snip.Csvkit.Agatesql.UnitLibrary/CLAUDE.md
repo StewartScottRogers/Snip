@@ -24,7 +24,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   reserved words.** The parts share the registry's namespace `Snip.Csvkit.Agatesql.Dialects`; their helpers
   use the folder's (`Snip.Csvkit.Agatesql.Dialects.Sqlite`). Never list dialects in the registry's own file:
   its first lookup runs every part's initializer. `Default/` is SQLAlchemy's `StrCompileDialect`, used with
-  no `--dialect` and not registered by name; `Sqlite/` is `sqlite`. BL-328 and BL-329 add the others.
+  no `--dialect` and not registered by name; `Sqlite/`, `Postgresql/` and `Mysql/` are the dialects of those names.
+  BL-329 adds the others.
 - `Naming/` - `CsvsqlTableNames`, csvsql's table name per input (`--tables`, `stdin`, the file's stem, with
   `posixpath` or `ntpath` rules).
 - `Loading/` - `AgateSqlTableLoader.Load`, agate-sql's `Table.to_sql` on a `SqlSession` (Snip.Csvkit.Sql), always the
@@ -36,7 +37,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Rules
 
-- Output is pinned from source: no csvkit binary exists (ADR-0066). Each test cites the agate-sql,
+- Output is pinned from source (ADR-0066), and for `postgresql` and `mysql` also measured from the real csvsql in
+  ADR-0195's container, which any later dialect can use too. Each test cites the agate-sql,
   SQLAlchemy or csvkit line it pins. Line numbers refer to agate-sql 0.7.3 `agatesql/table.py`, SQLAlchemy
   2.1.10 (tag `rel_2_1_10`) `lib/sqlalchemy/...` and csvkit 2.2.0.
 - Errors are `PythonException` with SQLAlchemy's or agate-sql's type name and text (`CompileError`,

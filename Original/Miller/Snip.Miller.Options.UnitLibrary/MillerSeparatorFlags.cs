@@ -1,3 +1,4 @@
+using Snip.Miller.Formats.Abstractions;
 using static Snip.Miller.Options.MillerFlagBuilder;
 
 namespace Snip.Miller.Options;
@@ -11,13 +12,9 @@ internal static class MillerSeparatorFlags
     private static IEnumerable<MillerFlag> InputSeparatorFlags =>
     [
         Valued("--ifs", (o, v) => SetIfs(o.Reader, v)),
-        Valued("--ifs-regex", (o, v) => SetIfsRegex(o.Reader, v)),
+        Checked("--ifs-regex", (o, v) => SetIfsRegex(o.Reader, v)),
         Valued("--ips", (o, v) => SetIps(o.Reader, v)),
-        Valued("--ips-regex", (o, v) =>
-        {
-            o.Reader.IpsRegex = MillerSeparatorNames.Regex(v);
-            o.Reader.IpsWasSpecified = true;
-        }),
+        Checked("--ips-regex", (o, v) => SetIpsRegex(o.Reader, v)),
     ];
 
     private static IEnumerable<MillerFlag> RecordAndOutputSeparatorFlags =>
@@ -61,12 +58,38 @@ internal static class MillerSeparatorFlags
         }
     }
 
-    private static void SetIfsRegex(MillerReaderOptions reader, string value)
+    /// <summary>Sets the field separator regex, or gives mlr's message when Go refuses it: Go compiles it here, whatever the input format.</summary>
+    private static string? SetIfsRegex(MillerReaderOptions reader, string value)
     {
-        if (value != "auto")
+        if (value == "auto")
         {
-            reader.IfsRegex = MillerSeparatorNames.Regex(value);
-            reader.IfsWasSpecified = true;
+            return null;
+        }
+
+        reader.IfsRegex = MillerSeparatorNames.Regex(value);
+        reader.IfsWasSpecified = true;
+        return RegexError(reader.IfsRegex);
+    }
+
+    /// <summary>Sets the pair separator regex, or gives mlr's message when Go refuses it.</summary>
+    private static string? SetIpsRegex(MillerReaderOptions reader, string value)
+    {
+        reader.IpsRegex = MillerSeparatorNames.Regex(value);
+        reader.IpsWasSpecified = true;
+        return RegexError(reader.IpsRegex);
+    }
+
+    /// <summary>Gives mlr's message for a pattern Go refuses, else <see langword="null"/>; a pattern only .NET refuses is left to the reader that uses it.</summary>
+    private static string? RegexError(string pattern)
+    {
+        try
+        {
+            GoRegexSyntax.Check(pattern);
+            return null;
+        }
+        catch (MillerFormatException exception)
+        {
+            return exception.Message;
         }
     }
 

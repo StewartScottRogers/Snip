@@ -14,7 +14,7 @@ asynchronous. fd's display of a search root was measured with the pinned fd 10.5
 | Command | fd prints |
 |---|---|
 | `fd one` | `a\one.cs` |
-| `fd one .` and `fd one .\` | `a\one.cs` |
+| `fd one .` and `fd one .\` | `./a\one.cs` (corrected on 2026-12-22, BL-427) |
 | `fd -0 one` | `./a\one.cs` then NUL |
 | `fd one ./a` | `./a\one.cs` |
 | `fd one a/` | `a/one.cs` |
@@ -28,13 +28,17 @@ asynchronous. fd's display of a search root was measured with the pinned fd 10.5
   on every run, which tests and differential comparisons (which sort both outputs) rely on.
 - `Run` waits on the walk with `GetAwaiter().GetResult()`. An ordered walk runs on its own
   thread pool task, so the wait cannot deadlock on a synchronisation context.
-- A search path that names the working directory (`.`, `./`, `.\`) walks as an empty root, so
-  results carry no prefix; with `-0` it walks as `./`, as fd keeps it. Every other path is
-  joined on as given. With `-a` each root is made absolute through `FdAbsolutePath`.
+- The working directory, given as `.`, `./` or `.\` or as the default, walks as `./`, as in fd, whose
+  errors always show it (`./s\locked`). Results lose the `./` only when no search path is given and
+  neither `-0`, `-x` nor `-X` is (corrected on 2026-12-22, BL-427; it used to walk as an empty root).
+  Every other path is joined on as given. With `-a` each root is made absolute through `FdAbsolutePath`.
 - A path that is not a directory is reported with fd's text and left out; with none left the
   command exits 1. An invalid pattern exits 1 with `[fd error]: ` and .NET's message, which
   differs from Rust's regex text (a follow-up task).
-- Walk and ignore-file problems are dropped, as fd drops them without `--show-errors`.
+- Walk problems are dropped unless `--show-errors` is given, and then written as fd words them, in the
+  walk's order. Ignore-file problems are always dropped: fd shows them with no option. With `-L` a link
+  whose target is missing is a result, not a problem, and every other link is judged by its target
+  (BL-427).
 - `.fdignore` is read beside `.gitignore` and `.ignore`; `-I` reads none of them.
 - fd counts no file executable on Windows; elsewhere `-t x` reads the Unix execute bits.
 

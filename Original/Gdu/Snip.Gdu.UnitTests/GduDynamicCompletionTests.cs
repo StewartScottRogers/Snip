@@ -1,3 +1,5 @@
+using Snip.SideEffects;
+
 namespace Snip.Gdu;
 
 /// <summary>Every expected answer was measured from the pinned gdu 6.0.0.</summary>
@@ -131,6 +133,29 @@ public sealed class GduDynamicCompletionTests
             Assert.AreEqual(
                 "[Debug] [Error] Subcommand 'gdu' does not support flag 'foo'\n[Debug] [Error] Subcommand 'gdu' does not support flag 'bar'\n",
                 File.ReadAllText(debugFile));
+        }
+        finally
+        {
+            temporary.Delete(recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public void Run_BadFlagWithADebugFileWhereFileWritesAreRefused_LeavesItAloneAndIsNoRefusal()
+    {
+        DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-gdu-completion-");
+        try
+        {
+            string debugFile = Path.Combine(temporary.FullName, "debug.txt");
+            GduTestMachine machine = new();
+            machine.Variables["BASH_COMP_DEBUG_FILE"] = debugFile;
+            using SideEffectRefusalScope scope = SideEffectGate.StartRefusing();
+
+            int exitCode = machine.Run("__complete", "--foo=").ExitCode;
+
+            Assert.AreEqual(0, exitCode);
+            Assert.IsFalse(File.Exists(debugFile));
+            Assert.IsNull(scope.FirstRefusal);
         }
         finally
         {

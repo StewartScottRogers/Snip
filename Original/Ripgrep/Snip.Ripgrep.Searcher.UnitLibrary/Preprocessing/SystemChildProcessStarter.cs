@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using Snip.SideEffects;
 
 namespace Snip.Ripgrep.Searcher.Preprocessing;
 
@@ -13,6 +14,7 @@ public sealed class SystemChildProcessStarter : IChildProcessStarter
     public IChildProcess Start(ChildProcessCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);
+        SideEffectGate.ThrowIfProgramRefused(command.Program);
         ProcessStartInfo startInfo = new(command.Program, command.Arguments)
         {
             UseShellExecute = false,

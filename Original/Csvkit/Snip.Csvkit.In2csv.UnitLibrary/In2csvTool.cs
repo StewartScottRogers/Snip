@@ -5,6 +5,7 @@ using Snip.Csvkit.Agate.Types.Values;
 using Snip.Csvkit.Arguments.Common;
 using Snip.Csvkit.Arguments.Input;
 using Snip.Csvkit.Arguments.Parsing;
+using Snip.SideEffects;
 
 namespace Snip.Csvkit.In2csv;
 
@@ -33,7 +34,7 @@ public static class In2csvTool
     /// <param name="standardError">Standard error.</param>
     /// <param name="environment">The tool's surroundings.</param>
     /// <param name="timeProvider">The clock type inference reads for relative dates; the system clock when omitted.</param>
-    /// <param name="createFile">Creates (or truncates) a file <c>--write-sheets</c> writes; <see cref="File.Create(string)"/> when omitted.</param>
+    /// <param name="createFile">Creates (or truncates) a file <c>--write-sheets</c> writes; <see cref="File.Create(string)"/> when omitted, unless file writes are refused (ADR-0213).</param>
     /// <returns>The exit code: 0, 1 when an exception ended the run, 2 for an argument error.</returns>
     public static int Run(IReadOnlyList<string> arguments, TextReader standardInput, TextWriter standardOutput, TextWriter standardError, CsvkitToolEnvironment environment, TimeProvider? timeProvider = null, Func<string, Stream>? createFile = null)
     {
@@ -50,7 +51,7 @@ public static class In2csvTool
 
         CommonArguments values = new(outcome.Values);
         string encoding = (string)values.GetAttribute("encoding")!;
-        In2csvStreams streams = new(standardInput, standardOutput, standardError, environment, timeProvider, createFile ?? File.Create);
+        In2csvStreams streams = new(standardInput, standardOutput, standardError, environment, timeProvider, createFile ?? CreateFile);
         try
         {
             return Convert(parser, values, streams);
@@ -59,6 +60,12 @@ public static class In2csvTool
         {
             return CsvkitExceptionHandler.Report(error, CommonArguments.IsTrue(values.GetAttribute("verbose")), encoding, standardError);
         }
+    }
+
+    private static FileStream CreateFile(string path)
+    {
+        SideEffectGate.ThrowIfFileWriteRefused(path);
+        return File.Create(path);
     }
 
     private static int WriteOutcome(ArgumentParseOutcome outcome, TextWriter standardOutput, TextWriter standardError)

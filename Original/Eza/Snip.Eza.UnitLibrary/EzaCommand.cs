@@ -49,7 +49,7 @@ public sealed class EzaCommand : ISnipCommand
     public int Run(SnipInvocation invocation)
     {
         ArgumentNullException.ThrowIfNull(invocation);
-        EzaOptionsParseResult parsed = EzaOptionsParser.Parse(invocation.Arguments, ProgramName, host.ReadEnvironmentVariable);
+        EzaOptionsParseResult parsed = EzaOptionsParser.Parse(invocation.Arguments, ProgramName, host.ReadEnvironmentVariable, host.Windows);
         if (parsed.Options is not { } options)
         {
             invocation.Error.Write(parsed.ErrorText);

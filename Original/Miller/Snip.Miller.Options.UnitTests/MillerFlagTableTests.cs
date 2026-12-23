@@ -36,6 +36,24 @@ public sealed class MillerFlagTableTests
     }
 
     [TestMethod]
+    [DataRow("(", "mlr: error parsing regexp: missing closing ): `(`")]
+    [DataRow("a**", "mlr: error parsing regexp: invalid nested repetition operator: `**`")]
+    public void TryParse_SeparatorRegexGoRefuses_GivesMillersMessage(string pattern, string message)
+    {
+        Assert.AreEqual(message, ErrorOf("--ifs-regex", pattern));
+        Assert.AreEqual(message, ErrorOf("--ips-regex", pattern));
+    }
+
+    [TestMethod]
+    public void TryParse_SeparatorRegexGoAcceptsAndDotNetRefuses_IsTaken()
+    {
+        MillerOptions options = Parse("--ifs-regex", @"\p{Greek}", "--ips-regex", @"\p{Greek}");
+
+        Assert.AreEqual(@"\p{Greek}", options.Reader.IfsRegex);
+        Assert.AreEqual(@"\p{Greek}", options.Reader.IpsRegex);
+    }
+
+    [TestMethod]
     public void TryParse_UnknownFlag_GivesNull()
     {
         MillerFlagResult? result = MillerFlagTable.TryParse(new MillerFlagInput(["--nosuchflag"], 0, new MillerOptions(), new FakeMillerSeams().ReadFile));

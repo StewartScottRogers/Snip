@@ -74,6 +74,20 @@ public sealed class TsvRecordReaderTests
         Assert.AreEqual(string.Empty, comments.ToString());
     }
 
+    /// <summary>Measured with <c>--pass-comments-with //</c> and <c>--skip-comments-with //</c>: TSV takes the prefix CSV refuses.</summary>
+    [TestMethod]
+    [DataRow(CommentHandling.Pass, "//hello\n")]
+    [DataRow(CommentHandling.Skip, "")]
+    public void ReadRecords_CommentPrefixOfTwoCharacters_IsAccepted(CommentHandling handling, string expectedComments)
+    {
+        using StringWriter output = new();
+        using StringWriter comments = new();
+        Read("//hello\na\tb\n1\t2\n", new RecordReaderOptions { Comments = handling, CommentPrefix = "//" }, new TsvInputOptions(), output, "sl.tsv", comments);
+
+        Assert.AreEqual("a=1,b=2\n", output.ToString());
+        Assert.AreEqual(expectedComments, comments.ToString());
+    }
+
     [TestMethod]
     public void ReadRecords_ImplicitHeader_NamesFieldsByPositionAndSkipsEmptyLines()
     {

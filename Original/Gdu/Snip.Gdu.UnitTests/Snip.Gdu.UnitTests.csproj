@@ -9,6 +9,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Snip.Gdu.Scanner.UnitTests\Windows\DirectoryJunction.cs" Link="DirectoryJunction.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Snip.Gdu.UnitLibrary\Snip.Gdu.UnitLibrary.csproj" />
   </ItemGroup>
 

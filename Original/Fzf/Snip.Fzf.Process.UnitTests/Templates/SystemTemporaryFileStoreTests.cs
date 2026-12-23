@@ -1,4 +1,5 @@
 using System.Text;
+using Snip.SideEffects;
 
 namespace Snip.Fzf.Process.Templates;
 
@@ -95,6 +96,24 @@ public sealed class SystemTemporaryFileStoreTests
         new SystemTemporaryFileStore().Delete(path);
 
         Assert.IsFalse(File.Exists(path));
+    }
+
+    [TestMethod]
+    public void Create_WhereFileWritesAreRefused_WritesNothingAndReturnsEmpty()
+    {
+        string directory = NewDirectory();
+        try
+        {
+            using SideEffectRefusalScope scope = SideEffectGate.StartRefusing();
+
+            Assert.AreEqual(string.Empty, new SystemTemporaryFileStore(directory).Create("new"));
+            Assert.IsEmpty(Directory.GetFiles(directory));
+            Assert.IsNotNull(scope.FirstRefusal);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
     }
 
     [TestMethod]

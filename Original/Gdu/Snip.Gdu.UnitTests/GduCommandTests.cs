@@ -108,7 +108,7 @@ public sealed class GduCommandTests
     [TestMethod]
     [DataRow("--write-config")]
     [DataRow("-l", "gdu.log")]
-    [DataRow("-D", "gdu.sqlite", "t")]
+    [DataRow("-D", "gdu.badger", "t")]
     [DataRow("-d")]
     [DataRow("--archive-browsing", "t")]
     [DataRow("-A", "t")]

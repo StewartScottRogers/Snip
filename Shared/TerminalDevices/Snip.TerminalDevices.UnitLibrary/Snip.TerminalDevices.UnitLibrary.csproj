@@ -4,4 +4,8 @@
     <InternalsVisibleTo Include="Snip.TerminalDevices.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\SideEffects\Snip.SideEffects.UnitLibrary\Snip.SideEffects.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>

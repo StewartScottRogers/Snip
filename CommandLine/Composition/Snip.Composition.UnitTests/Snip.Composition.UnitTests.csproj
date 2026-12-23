@@ -12,4 +12,9 @@
     <ProjectReference Include="..\Snip.Composition.UnitLibrary\Snip.Composition.UnitLibrary.csproj" />
   </ItemGroup>
 
+  <!-- A workbook with two sheets, for in2csv to split into files. -->
+  <ItemGroup>
+    <Compile Include="..\..\..\Original\Csvkit\Snip.Csvkit.In2csv.UnitTests\Excel\XlsxFixture.cs" Link="XlsxFixture.cs" />
+  </ItemGroup>
+
 </Project>

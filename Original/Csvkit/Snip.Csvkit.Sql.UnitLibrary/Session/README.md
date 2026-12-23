@@ -19,7 +19,7 @@ the parser, the executors and the function registry over one in-memory `SqlCatal
 - A parameter in `Execute`'s text is `Incorrect number of bindings supplied. ...`, as it has no value.
 - Errors are the `SqlException` the failing stage threw, unchanged.
 - Each run of a statement reads the injected `TimeProvider` once, in `NewStatementExecutor`, into the environment's
-  `StatementTime`. `CURRENT_TIMESTAMP` and its kin show it. The date and time functions read their own clock until BL-435.
+  `StatementTime`. `CURRENT_TIMESTAMP` and its kin show it, and it is every `now` of the date and time functions.
 
 Known differences: SQLite finds unknown names while compiling, before CPython counts the bindings or opens a transaction;
 here those come first, so `SELECT ? FROM missing` reports the binding, and `INSERT INTO missing ...` leaves an empty

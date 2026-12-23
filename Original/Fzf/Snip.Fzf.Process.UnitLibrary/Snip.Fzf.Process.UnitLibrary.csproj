@@ -5,4 +5,9 @@
     <InternalsVisibleTo Include="Snip.Fzf.Actions.UnitLibrary" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Fzf.Options.UnitLibrary\Snip.Fzf.Options.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\SideEffects\Snip.SideEffects.UnitLibrary\Snip.SideEffects.UnitLibrary.csproj" />
+  </ItemGroup>
+
 </Project>

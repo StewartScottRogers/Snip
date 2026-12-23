@@ -1,4 +1,5 @@
 using Snip.Bat.Pager;
+using Snip.SideEffects;
 
 namespace Snip.Bat;
 
@@ -110,6 +111,19 @@ public sealed partial class BatCommandTests
 
         StringAssert.StartsWith(result.Output, "A cat(1) clone with wings.\n");
         Assert.IsEmpty(system.Pagers.Started);
+    }
+
+    [TestMethod]
+    public void Run_HelpWhereProgramsAreRefused_IsPrintedWithoutAPagerAndIsNoRefusal()
+    {
+        BatTestSystem system = new();
+        using SideEffectRefusalScope scope = SideEffectGate.StartRefusing();
+
+        BatRunResult result = system.Run("-h");
+
+        StringAssert.StartsWith(result.Output, "A cat(1) clone with wings.\n");
+        Assert.IsEmpty(system.Pagers.Started);
+        Assert.IsNull(scope.FirstRefusal);
     }
 
     [TestMethod]

@@ -25,12 +25,16 @@ public sealed class CommandCatalogueTests
     }
 
     [TestMethod]
-    public void AllWithReadOnlyDatabaseFiles_IsAllWithAnotherCsvCommand()
+    public void AllWithoutSideEffects_IsEveryCommandSayingItOnlyReads()
     {
-        ISnipCommand[] replaced = [.. CommandCatalogue.AllWithReadOnlyDatabaseFiles.Except(CommandCatalogue.All)];
+        IReadOnlyList<ISnipCommand> limited = CommandCatalogue.AllWithoutSideEffects;
 
-        CollectionAssert.AreEqual(CommandCatalogue.All.Select(command => command.Name).ToArray(), CommandCatalogue.AllWithReadOnlyDatabaseFiles.Select(command => command.Name).ToArray());
-        Assert.AreEqual("csv", replaced.Single().Name);
-        StringAssert.Contains(replaced[0].Summary, "never create or change a database file");
+        CollectionAssert.AreEqual(CommandCatalogue.All.Select(command => command.Name).ToArray(), limited.Select(command => command.Name).ToArray());
+        foreach (ISnipCommand command in limited)
+        {
+            StringAssert.Contains(command.Summary, "This tool only reads: it never writes a file or starts a program", command.Name);
+        }
+
+        StringAssert.Contains(limited.Single(command => command.Name == "csv").Summary, "never create or change a database file");
     }
 }

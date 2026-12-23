@@ -29,8 +29,8 @@ public sealed class FzfPreviewAndBindingTests
     [DataRow("left", 1, 2)]
     public async Task Preview_FollowsTheCurrentLine_MatchesFzf(string position, int previewRow, int previewColumn)
     {
-        PtyScript script = new PtyScript().WaitForCount("5/5").WaitForText(FirstPreview)
-            .Press("up").WaitForText(SecondPreview);
+        PtyScript script = new PtyScript().WaitForCount("5/5").WaitForEndedPreview(FirstPreview)
+            .Press("up").WaitForEndedPreview(SecondPreview);
         script = WaitForCurrentLineBesidePreview(script, "src/sub/lib.rs").Press("esc");
 
         PtyResult fzf = await CompareAsync(new FzfFinderCase(EchoPreview, $"--preview-window={position}"), script);
@@ -42,7 +42,7 @@ public sealed class FzfPreviewAndBindingTests
     public async Task TogglePreview_ShowsAHiddenPreview_MatchesFzf()
     {
         PtyScript script = new PtyScript().WaitForScreen(ShowsCountWithoutPreview, "5/5 and no preview")
-            .Press("ctrl-t").WaitForText(FirstPreview).WaitForCount("5/5").Press("esc");
+            .Press("ctrl-t").WaitForEndedPreview(FirstPreview).WaitForCount("5/5").Press("esc");
 
         PtyResult fzf = await CompareAsync(HiddenPreview(), script);
 
@@ -53,7 +53,7 @@ public sealed class FzfPreviewAndBindingTests
     public async Task TogglePreview_HidesTheShownPreview_MatchesFzf()
     {
         PtyScript script = new PtyScript().WaitForScreen(ShowsCountWithoutPreview, "5/5 and no preview")
-            .Press("ctrl-t").WaitForText(FirstPreview)
+            .Press("ctrl-t").WaitForEndedPreview(FirstPreview)
             .Press("ctrl-t").WaitForScreen(ShowsCountWithoutPreview, "5/5 and no preview").Press("esc");
 
         PtyResult fzf = await CompareAsync(HiddenPreview(), script);
@@ -67,7 +67,7 @@ public sealed class FzfPreviewAndBindingTests
     public async Task PreviewScrollAction_MovesThePreview_MatchesFzf(string key, string firstRow, string offset)
     {
         FzfFinderCase finderCase = new("--preview=seq -f 'row %g ' 100", "--bind=ctrl-n:preview-down,ctrl-f:preview-page-down");
-        PtyScript script = new PtyScript().WaitForCount("5/5").WaitForText("1/100").Press(key).WaitForText(offset).Press("esc");
+        PtyScript script = new PtyScript().WaitForCount("5/5").WaitForEndedPreview("1/100").Press(key).WaitForEndedPreview(offset).Press("esc");
 
         PtyResult fzf = await CompareAsync(finderCase, script);
 
@@ -81,7 +81,7 @@ public sealed class FzfPreviewAndBindingTests
         FzfFinderCase finderCase = new(
             "--preview=seq -f 'row %g of the preview, too long for one line of the window' 60",
             "--preview-window=wrap,+3/2,~1");
-        PtyScript script = new PtyScript().WaitForCount("5/5").WaitForText("/60").Press("esc");
+        PtyScript script = new PtyScript().WaitForCount("5/5").WaitForEndedPreview("/60").Press("esc");
 
         PtyResult fzf = await CompareAsync(finderCase, script);
 
@@ -92,13 +92,28 @@ public sealed class FzfPreviewAndBindingTests
     [TestMethod]
     public async Task Preview_ShowsItsColours_MatchesFzf()
     {
-        const string Coloured = @"--preview=printf '\033[31mred\033[0m \033[1;38;5;45mbold\033[0m \033[4;48;2;16;32;48munder\033[0mline\n\033[7mreverse\033[0m end\n'";
-        PtyScript script = new PtyScript().WaitForCount("5/5").WaitForText("reverse end").Press("esc");
+        // One line: a preview of more shows its position or not depending on how long its command runs (see the next test).
+        const string Coloured = @"--preview=printf '\033[31mred\033[0m \033[1;38;5;45mbold\033[0m \033[4;48;2;16;32;48munder\033[0mline \033[7mreverse\033[0m end\n'";
+        PtyScript script = new PtyScript().WaitForCount("5/5").WaitForEndedPreview("reverse end").Press("esc");
 
         PtyResult fzf = await CompareAsync(new FzfFinderCase(Coloured), script);
 
         (int row, int column) = FindText(fzf.FinalFrame, "bold");
         Assert.AreEqual(TerminalColour.FromAnsi(45), fzf.FinalFrame[row, column].Style.Foreground);
+    }
+
+    [TestMethod]
+    public async Task ShortPreview_ThatOutlivesItsOutput_ShowsItsPosition_MatchesFzf()
+    {
+        // fzf 0.76.0 draws unchanged output again when the command ends and takes only its first line into account, so it
+        // counts the rest as out of view. A command that ends at once shows no position.
+        PtyScript ScriptIn(string folder) => new PtyScript().WaitForCount("5/5").WaitForText("two")
+            .CreateFile(Path.Combine(folder, "may-end")).WaitForEndedPreview("1/2").Press("esc");
+        FzfFinderCase finderCase = new(@"--preview=printf 'one\ntwo\n'; until [ -e may-end ]; do sleep 0.02; done");
+
+        PtyResult fzf = await FzfFinderComparer.AssertMatchesFzfAsync(finderCase, ScriptIn, TestContext.CancellationToken);
+
+        Assert.Contains(" 1/2 │", fzf.FinalFrame.RowText(1));
     }
 
     [TestMethod]
@@ -108,7 +123,7 @@ public sealed class FzfPreviewAndBindingTests
         const string Slow = "--preview=if [ {} = src/main.rs ]; then echo $$ > slow; echo waiting; exec sleep 300; fi; "
             + "while kill -0 \"$(cat slow)\" 2> /dev/null; do sleep 0.02; done; echo killed before {}";
         PtyScript script = new PtyScript().WaitForCount("5/5").WaitForText("waiting")
-            .Press("up").WaitForText("killed before src/sub/lib.rs").WaitForCurrentLine("src/sub/lib.rs").Press("enter");
+            .Press("up").WaitForEndedPreview("killed before src/sub/lib.rs").WaitForCurrentLine("src/sub/lib.rs").Press("enter");
 
         AssertEnded(0, "src/sub/lib.rs\n", await CompareAsync(new FzfFinderCase(Slow), script));
     }
@@ -240,8 +255,8 @@ public sealed class FzfPreviewAndBindingTests
             "-m",
             "--preview=env | grep -E '^(FZF_|LINES=|COLUMNS=)' | grep -v '^FZF_IDLE_TIME' | sort > seen; echo saw {}",
             "--bind=enter:become(cat seen)");
-        PtyScript script = new PtyScript().WaitForCount("5/5 (0)").WaitForText("saw src/main.rs")
-            .Press("btab").WaitForCount("5/5 (1)").WaitForText("saw src/sub/lib.rs").WaitForCurrentLine("src/sub/lib.rs").Press("enter");
+        PtyScript script = new PtyScript().WaitForCount("5/5 (0)").WaitForEndedPreview("saw src/main.rs")
+            .Press("btab").WaitForCount("5/5 (1)").WaitForEndedPreview("saw src/sub/lib.rs").WaitForCurrentLine("src/sub/lib.rs").Press("enter");
 
         PtyResult fzf = await CompareAsync(finderCase, script);
 

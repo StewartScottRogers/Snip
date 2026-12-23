@@ -51,6 +51,22 @@ public sealed class SqlFunctionRegistry
     public bool TryFindScalar(string name, int argumentCount, [NotNullWhen(true)] out IScalarFunction? function) =>
         TryFind(scalars, name, argumentCount, out function);
 
+    /// <summary>
+    /// Finds the scalar function for a call that may be written <c>name(*)</c>: of the scalar functions, only an
+    /// <see cref="IStatementTimeFunction"/> that takes no arguments is found for that.
+    /// </summary>
+    /// <param name="name">The name called, in any ASCII case.</param>
+    /// <param name="argumentCount">The number of arguments in the call, 0 for <c>name(*)</c>.</param>
+    /// <param name="isStar">True for <c>name(*)</c>.</param>
+    /// <param name="function">The function found, or <see langword="null"/>.</param>
+    /// <returns>True when one can be called so.</returns>
+    public bool TryFindScalar(string name, int argumentCount, bool isStar, [NotNullWhen(true)] out IScalarFunction? function)
+    {
+        TryFindScalar(name, argumentCount, out function);
+        function = isStar ? function as IStatementTimeFunction : function;
+        return function is not null;
+    }
+
     /// <summary>Finds the aggregate function for a call.</summary>
     /// <param name="name">The name called, in any ASCII case.</param>
     /// <param name="argumentCount">The number of arguments in the call.</param>

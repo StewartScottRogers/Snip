@@ -21,6 +21,14 @@ internal static class FdAiHelp
         - `-t`, `--type <filetype>`: keep only `f`ile, `d`irectory, `l`ink, e`x`ecutable, `e`mpty,
           `s`ocket, `p`ipe, `b`lock-device or `c`har-device entries; repeatable.
         - `-d`, `--max-depth <depth>`: descend at most this many levels.
+        - `-L`, `--follow` (alias `--dereference`): follow symbolic links: go into linked directories and
+          judge every link by its target, so `-t l` keeps only links whose target is missing. Those are
+          always listed, even when ignored or hidden. `--no-follow` undoes it; the last one given wins.
+        - `--one-file-system` (aliases `--mount`, `--xdev`): do not go into directories on another file
+          system than their search path's; they are still listed.
+        - `--show-errors`: report on standard error each path that could not be read, as
+          `[fd error]: <path>: <reason> (os error <number>)`, and each link that leads back to a directory
+          it is inside of. Without it they are passed over in silence. The exit code is the same either way.
         - `--changed-within <date|dur>` (aliases `--change-newer-than`, `--newer`, `--changed-after`):
           keep only entries modified after this time - a duration back from now (`10h`, `1d`,
           `2weeks`), a date `YYYY-MM-DD` with an optional time `HH:MM[:SS]`, or `@` and Unix seconds.
@@ -41,8 +49,8 @@ internal static class FdAiHelp
         - `-x`, `--exec <cmd> [args]... [;]`: run the command once per result instead of printing it;
           the command ends at `;` or the end of the line. Placeholders: `{}` the path, `{/}` its
           file name, `{//}` its parent, `{.}` the path without extension, `{/.}` the file name
-          without extension; with none, the path is appended. Paths below the working directory
-          start `./`. With more than one thread each command's output is written whole when it ends.
+          without extension; with none, the path is appended. With no search
+          path given, paths start `./`. With more than one thread each command's output is written whole when it ends.
           Repeatable: the commands run in order for each result, stopping at the first that fails.
         - `-X`, `--exec-batch <cmd> [args]... [;]`: run the command once with every result as
           arguments (one placeholder at most, never the program itself, else exit 2); a long list

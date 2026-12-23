@@ -115,7 +115,7 @@ What a user of csvsql and sql2csv must know:
   the DROP and CREATE that run before the first INSERT by themselves (ADR-0171). Rows a failed run inserted are always undone.
 - sql2csv never commits, so its INSERT, UPDATE or DELETE is undone; a CREATE or DROP stays.
 - A database file with a trigger or a `sqlite_stat` table can be queried, not changed (BL-473).
-- **Through the MCP server, csvsql and sql2csv only read database files** (ADR-0183); the console and the .NET API create and change them.
+- **Through the MCP server, csvsql and sql2csv only read database files** (ADR-0183), and `in2csv --write-sheets` is refused (ADR-0213); the console and the .NET API write both.
 
 Every tool parses its arguments with CPython's `argparse` (`prog` is the tool's name, so messages
 read `csvcut: error: ...`): long options may be abbreviated to any unique prefix

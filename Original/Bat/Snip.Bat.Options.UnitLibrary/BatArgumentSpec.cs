@@ -21,6 +21,9 @@ internal sealed record BatArgumentSpec(string Long, char? Short, BatArgumentKind
     /// <summary>Gets a value indicating whether the argument may be given more than once.</summary>
     public bool Repeatable { get; init; } = true;
 
+    /// <summary>Gets a value indicating whether the parse ends as soon as the argument is given, so nothing after it is read or checked (clap's version action).</summary>
+    public bool EndsParse { get; init; }
+
     /// <summary>Gets a value indicating whether the option's value may start with '-'.</summary>
     public bool AllowHyphenValues { get; init; }
 

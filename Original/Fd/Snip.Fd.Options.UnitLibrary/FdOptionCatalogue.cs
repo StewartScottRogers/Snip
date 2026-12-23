@@ -8,6 +8,7 @@ namespace Snip.Fd.Options;
 internal static class FdOptionCatalogue
 {
     private const string TypeUsage = "--type <filetype>";
+    private const string FollowUsage = "--follow";
     private const string DepthUsage = "--max-depth <depth>";
     private const string ChangedWithinUsage = "--changed-within <date|dur>";
     private const string ChangedBeforeUsage = "--changed-before <date|dur>";
@@ -29,8 +30,12 @@ internal static class FdOptionCatalogue
         new("hidden", 'H', FdOptionKind.Flag, "--hidden", (o, _, _) => o with { Hidden = true }),
         new("no-ignore", 'I', FdOptionKind.Flag, "--no-ignore", (o, _, _) => o with { NoIgnore = true }),
         new("glob", 'g', FdOptionKind.Flag, "--glob", (o, _, _) => o with { Glob = true }),
+        new("follow", 'L', FdOptionKind.Flag, FollowUsage, (o, _, _) => o with { Follow = true }),
+        new("no-follow", '\0', FdOptionKind.Flag, "--no-follow", (o, _, _) => o with { Follow = false }) { Undoes = FollowUsage },
         new("absolute-path", 'a', FdOptionKind.Flag, "--absolute-path", (o, _, _) => o with { AbsolutePath = true }),
         new("print0", '0', FdOptionKind.Flag, "--print0", (o, _, _) => o with { NullSeparator = true }),
+        new("show-errors", '\0', FdOptionKind.Flag, "--show-errors", (o, _, _) => o with { ShowErrors = true }),
+        new("one-file-system", '\0', FdOptionKind.Flag, "--one-file-system", (o, _, _) => o with { OneFileSystem = true }),
         new("max-depth", 'd', FdOptionKind.SingleValue, DepthUsage, (o, v, _) => o with { MaxDepth = UnsignedValueParser.Parse(v[0], DepthUsage) }),
         new("type", 't', FdOptionKind.AppendedValue, TypeUsage, (o, v, _) => o with { FileTypes = [.. o.FileTypes, FileTypeValueParser.Parse(v[0])] }),
         new("extension", 'e', FdOptionKind.AppendedValue, "--extension <ext>", (o, v, _) => o with { Extensions = [.. o.Extensions, v[0]] }),
@@ -57,7 +62,7 @@ internal static class FdOptionCatalogue
         new("ignore-case", "--ignore-case"), new("glob", "--glob"), new("regex", "--regex"),
         new("fixed-strings", "--fixed-strings"), new("literal", "--fixed-strings"), new("exact", "--exact"),
         new("and", "--and <pattern>"), new("absolute-path", "--absolute-path"), new("relative-path", null),
-        new("list-details", "--list-details"), new("follow", "--follow"), new("dereference", "--follow"),
+        new("list-details", "--list-details"), new("follow", FollowUsage), new("dereference", FollowUsage),
         new("no-follow", null), new("full-path", "--full-path"), new("print0", "--print0"),
         new("max-depth", DepthUsage), new("maxdepth", DepthUsage), new("min-depth", "--min-depth <depth>"),
         new("mindepth", "--min-depth <depth>"), new("exact-depth", "--exact-depth <depth>"),

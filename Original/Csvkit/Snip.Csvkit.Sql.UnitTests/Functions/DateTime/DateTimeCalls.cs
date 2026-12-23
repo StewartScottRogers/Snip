@@ -19,7 +19,14 @@ internal static class DateTimeCalls
 
     private static readonly SqlFunctionRegistry Functions = OnClock();
 
-    internal static string Describe(string sql) => EvaluatedExpressions.Describe(sql, functions: Functions);
+    /// <summary>The value in a statement that started at the clock's time.</summary>
+    internal static string Describe(string sql) => DescribeAt(sql, Clock.GetUtcNow());
+
+    /// <summary>The value in a statement that started at <paramref name="statementTime"/>, whatever the clock says.</summary>
+    internal static string DescribeAt(string sql, DateTimeOffset statementTime) =>
+        EvaluatedExpressions.Describe(sql, new FakeEvaluationScope { StatementTime = statementTime }, Functions);
+
+    internal static string ErrorOf(string sql) => EvaluatedExpressions.ErrorOf(sql, functions: Functions);
 
     private static SqlFunctionRegistry OnClock()
     {

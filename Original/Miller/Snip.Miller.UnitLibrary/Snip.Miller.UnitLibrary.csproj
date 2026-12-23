@@ -16,6 +16,7 @@
     <ProjectReference Include="..\Snip.Miller.Dsl.Parser.UnitLibrary\Snip.Miller.Dsl.Parser.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Dsl.Evaluator.UnitLibrary\Snip.Miller.Dsl.Evaluator.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Dsl.Functions.UnitLibrary\Snip.Miller.Dsl.Functions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\SideEffects\Snip.SideEffects.UnitLibrary\Snip.SideEffects.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

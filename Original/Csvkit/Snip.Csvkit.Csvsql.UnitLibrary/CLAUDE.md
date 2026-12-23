@@ -44,6 +44,6 @@ first input's table is there, empty, and with `--overwrite` its old rows are gon
 - An error part-way through a query prints none of its rows, and one in a later row of an earlier query is reported (BL-500).
 - The error of a file that is no database has no `[SQL: ...]` line and comes before any CSV file is read (BL-504); csvkit finds it at the first statement.
 - A database with a trigger, a `sqlite_stat` table (BL-473) or a view the Sql library cannot run can be queried but not changed.
-- `--dialect` accepts all five of csvkit's choices, but `Snip.Csvkit.Agatesql` registers only `sqlite` (and
-  the default) until BL-328 and BL-329 land; another dialect ends in `NoSuchModuleError` (exit 1).
+- `--dialect` accepts all five of csvkit's choices, but `Snip.Csvkit.Agatesql` registers only `mysql`,
+  `postgresql` and `sqlite` (and the default) until BL-329 lands; `mssql` and `oracle` end in `NoSuchModuleError` (exit 1).
 - csvkit's Windows glob expansion of arguments (`_expand_args`) is BL-224's.

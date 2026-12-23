@@ -8,10 +8,13 @@ namespace Snip.Csvkit.Sql.Functions.DateTime;
 /// none for <c>now</c>, then modifiers applied left to right. Anything NULL, unreadable or outside -4713-11-24 12:00 to
 /// the end of 9999 makes the result NULL. Text ends at a NUL character (observed, sqlite3 3.50.4).
 /// </summary>
-/// <param name="clock">The clock <c>now</c> reads, and the time zone that is local.</param>
+/// <param name="clock">The clock <see cref="ClockTime"/> reads, and the time zone that is local.</param>
 internal sealed class SqlTimeArguments(TimeProvider clock)
 {
     private const string JulianDay = "julianday";
+
+    /// <summary>The clock's time, <c>now</c> for a call outside a statement.</summary>
+    internal DateTimeOffset ClockTime => clock.GetUtcNow();
 
     /// <summary>
     /// Reads a time value and its modifiers. With no modifiers a day after the 28th, and always the date of a time written
@@ -20,12 +23,13 @@ internal sealed class SqlTimeArguments(TimeProvider clock)
     /// </summary>
     /// <param name="arguments">The function's arguments.</param>
     /// <param name="first">The index of the time value.</param>
+    /// <param name="now">The instant <c>now</c>, a missing time value and <c>subsec</c> first are.</param>
     /// <returns>The time, in the valid range, or null.</returns>
-    internal SqlTimeValue? Read(IReadOnlyList<SqlValue> arguments, int first)
+    internal SqlTimeValue? Read(IReadOnlyList<SqlValue> arguments, int first, DateTimeOffset now)
     {
         if (arguments.Count <= first)
         {
-            return Now();
+            return At(now);
         }
 
         if (SqlScalarArguments.AnyNull(arguments))
@@ -34,7 +38,7 @@ internal sealed class SqlTimeArguments(TimeProvider clock)
         }
 
         string[] modifiers = [.. arguments.Skip(first + 1).Select(argument => SqlAsciiCase.ToLower(TextOf(argument)))];
-        SqlTimeValue? value = ApplyAll(modifiers, arguments[first]);
+        SqlTimeValue? value = ApplyAll(modifiers, arguments[first], now);
         return value is not null && SqlJulianDay.IsInRange(value.Instant) ? WithShownDate(value, modifiers.Length == 0) : null;
     }
 
@@ -47,10 +51,10 @@ internal sealed class SqlTimeArguments(TimeProvider clock)
         return value.IsTimeAlone || (isUnmodified && isPastEveryFebruary) ? value.WithDateOfInstant() : value;
     }
 
-    private SqlTimeValue? ApplyAll(string[] modifiers, SqlValue timeValue)
+    private SqlTimeValue? ApplyAll(string[] modifiers, SqlValue timeValue, DateTimeOffset now)
     {
         bool hasMeaning = modifiers.Length > 0 && SqlTimeNumber.IsMeaning(modifiers[0]);
-        SqlTimeValue? value = ReadTimeValue(timeValue, hasMeaning ? modifiers[0] : null);
+        SqlTimeValue? value = ReadTimeValue(timeValue, hasMeaning ? modifiers[0] : null, now);
         foreach (string modifier in modifiers.Skip(hasMeaning ? 1 : 0))
         {
             value = value is null ? null : SqlTimeModifiers.Apply(value, modifier, clock);
@@ -60,7 +64,7 @@ internal sealed class SqlTimeArguments(TimeProvider clock)
     }
 
     /// <summary>The time value itself; a <paramref name="meaning"/> other than <c>auto</c> takes only a number.</summary>
-    private SqlTimeValue? ReadTimeValue(SqlValue argument, string? meaning)
+    private static SqlTimeValue? ReadTimeValue(SqlValue argument, string? meaning, DateTimeOffset now)
     {
         double? number = ReadNumber(argument);
         if (number.HasValue)
@@ -68,7 +72,7 @@ internal sealed class SqlTimeArguments(TimeProvider clock)
             return SqlTimeNumber.At(number.Value, meaning ?? JulianDay);
         }
 
-        return AcceptsText(meaning) ? ReadText(TextOf(argument)) : null;
+        return AcceptsText(meaning) ? ReadText(TextOf(argument), now) : null;
     }
 
     private static double? ReadNumber(SqlValue argument) =>
@@ -76,17 +80,17 @@ internal sealed class SqlTimeArguments(TimeProvider clock)
 
     private static bool AcceptsText(string? meaning) => meaning is null or "auto";
 
-    private SqlTimeValue? ReadText(string text)
+    private static SqlTimeValue? ReadText(string text, DateTimeOffset now)
     {
         string name = SqlAsciiCase.ToLower(text);
         if (SqlTimeModifiers.IsSubsecond(name))
         {
-            return Now() with { ShowsMilliseconds = true };
+            return At(now) with { ShowsMilliseconds = true };
         }
 
-        return name == "now" ? Now() : SqlTimeText.ReadDate(text) ?? SqlTimeText.ReadTime(text);
+        return name == "now" ? At(now) : SqlTimeText.ReadDate(text) ?? SqlTimeText.ReadTime(text);
     }
 
-    private SqlTimeValue Now() =>
-        new(clock.GetUtcNow().ToUnixTimeMilliseconds() + SqlJulianDay.UnixEpoch) { Zone = SqlTimeZoneKnowledge.Utc };
+    private static SqlTimeValue At(DateTimeOffset time) =>
+        new(time.ToUnixTimeMilliseconds() + SqlJulianDay.UnixEpoch) { Zone = SqlTimeZoneKnowledge.Utc };
 }

@@ -1,17 +1,37 @@
 namespace Snip.Eza.Options;
 
-/// <summary>Every option eza 0.23.5 takes, in the order <c>eza --help</c> lists them, with its hidden aliases and conflicts.</summary>
-internal static class EzaOptionTable
+/// <summary>Every option eza 0.23.5 takes on one platform, in the order <c>eza --help</c> lists them, with its hidden aliases and conflicts.</summary>
+/// <remarks>Measured: <c>--sort</c> takes <c>inode</c> on Linux and refuses it on Windows. eza publishes no macOS binary, so macOS follows Linux.</remarks>
+internal sealed class EzaOptionTable
 {
     private static readonly string[] When = ["always", "auto", "never"];
-    private static readonly string[] SortShown = ["name", "Name", ".name", ".Name", "size", "ext", "Ext", "date", "age", "changed", "accessed", "created", "type", "none"];
+    private static readonly string[] WindowsSortShown = ["name", "Name", ".name", ".Name", "size", "ext", "Ext", "date", "age", "changed", "accessed", "created", "type", "none"];
+    private static readonly string[] UnixSortShown = ["name", "Name", ".name", ".Name", "size", "ext", "Ext", "date", "age", "changed", "accessed", "created", "inode", "type", "none"];
     private static readonly string[] SortHidden = ["modified", "mod", "newest", "new", "oldest", "old", "extension", "Extension", "filename", "Filename", "time", "acc", "cr", "ch"];
     private static readonly string[] TimeShown = ["modified", "changed", "accessed", "created"];
     private static readonly string[] TimeHidden = ["mod", "ch", "acc", "cr"];
     private static readonly string[] CodeModes = ["lines", "percent", "both"];
 
-    /// <summary>Every option, in the order <c>eza --help</c> lists them.</summary>
-    public static IReadOnlyList<EzaOptionSpec> Options { get; } =
+    private static readonly Dictionary<string, string> HiddenAliases = new(StringComparer.Ordinal)
+    {
+        ["colour"] = "color",
+        ["list-dirs"] = "treat-dirs-as-files",
+    };
+
+    private static readonly (string First, string Second)[] Conflicts =
+    [
+        ("treat-dirs-as-files", "recurse"),
+        ("treat-dirs-as-files", "tree"),
+        ("time", "modified"),
+        ("time", "accessed"),
+        ("time", "changed"),
+        ("time", "created"),
+    ];
+
+    private static readonly EzaOptionTable Windows = new(WindowsSortShown);
+    private static readonly EzaOptionTable Unix = new(UnixSortShown);
+
+    private EzaOptionTable(string[] sortShown) => Options =
     [
         Flag("stdin", null),
         new("help", '?', EzaOptionKind.Help, "", EzaValueCheck.Text, [], []),
@@ -47,7 +67,7 @@ internal static class EzaOptionTable
         Flag("git-ignore", null),
         Flag("group-directories-first", null),
         Flag("group-directories-last", null),
-        new("sort", 's', EzaOptionKind.Value, "FIELD", EzaValueCheck.Choice, SortShown, [.. SortShown, .. SortHidden]),
+        new("sort", 's', EzaOptionKind.Value, "FIELD", EzaValueCheck.Choice, sortShown, [.. sortShown, .. SortHidden]),
         Flag("reverse", 'r'),
         Flag("header", 'h'),
         Flag("inode", 'i'),
@@ -81,26 +101,18 @@ internal static class EzaOptionTable
         Flag("no-git", null),
     ];
 
-    private static readonly Dictionary<string, string> HiddenAliases = new(StringComparer.Ordinal)
-    {
-        ["colour"] = "color",
-        ["list-dirs"] = "treat-dirs-as-files",
-    };
+    /// <summary>Every option, in the order <c>eza --help</c> lists them.</summary>
+    public IReadOnlyList<EzaOptionSpec> Options { get; }
 
-    private static readonly (string First, string Second)[] Conflicts =
-    [
-        ("treat-dirs-as-files", "recurse"),
-        ("treat-dirs-as-files", "tree"),
-        ("time", "modified"),
-        ("time", "accessed"),
-        ("time", "changed"),
-        ("time", "created"),
-    ];
+    /// <summary>Returns the options of eza's Windows build or of its Linux and macOS build.</summary>
+    /// <param name="windowsRules">True for the Windows build, false for the Linux and macOS build.</param>
+    /// <returns>The options.</returns>
+    public static EzaOptionTable For(bool windowsRules) => windowsRules ? Windows : Unix;
 
     /// <summary>Finds an option by its long name or hidden alias.</summary>
     /// <param name="name">The long name without its dashes.</param>
     /// <returns>The option, or <see langword="null"/> when eza has none of that name.</returns>
-    public static EzaOptionSpec? FindLong(string name)
+    public EzaOptionSpec? FindLong(string name)
     {
         string canonical = HiddenAliases.GetValueOrDefault(name, name);
         return Options.FirstOrDefault(spec => spec.Long == canonical);
@@ -109,7 +121,7 @@ internal static class EzaOptionTable
     /// <summary>Finds an option by its short name.</summary>
     /// <param name="name">The short name.</param>
     /// <returns>The option, or <see langword="null"/> when eza has none of that name.</returns>
-    public static EzaOptionSpec? FindShort(char name) => Options.FirstOrDefault(spec => spec.Short == name);
+    public EzaOptionSpec? FindShort(char name) => Options.FirstOrDefault(spec => spec.Short == name);
 
     /// <summary>Whether eza refuses the two options together.</summary>
     /// <param name="first">One option.</param>

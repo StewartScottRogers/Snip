@@ -1,3 +1,5 @@
+using Snip.Fzf.Options;
+
 namespace Snip.Fzf.Process.Running;
 
 /// <summary>
@@ -76,7 +78,7 @@ public sealed record FzfShell(FzfPlatform Platform, string Program, IReadOnlyLis
 
     private static FzfShell ChooseOnUnix(string shellVariable, string withShell)
     {
-        IReadOnlyList<string> words = FzfShellWordsParser.Parse(withShell) ?? [];
+        IReadOnlyList<string> words = FzfShellWordsParser.Parse(withShell, skipsComments: false) ?? [];
         if (words.Count > 0)
         {
             return new FzfShell(FzfPlatform.Unix, words[0], [.. words.Skip(1)], UnixKindOf(words[0]));

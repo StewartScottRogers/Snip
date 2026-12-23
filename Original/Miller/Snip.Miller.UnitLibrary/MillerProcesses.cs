@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Snip.Miller.Dsl.Functions;
+using Snip.SideEffects;
 
 namespace Snip.Miller;
 
@@ -31,6 +32,7 @@ internal sealed class MillerProcesses : IMillerProcesses
     public string? RunProgram(MillerProgramRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
+        SideEffectGate.ThrowIfProgramRefused(request.Program);
         ProcessStartInfo start = new(request.Program) { RedirectStandardOutput = true, UseShellExecute = false };
         foreach (string argument in request.Arguments)
         {
@@ -70,6 +72,7 @@ internal sealed class MillerProcesses : IMillerProcesses
 
     private static ProcessStartInfo ShellStart(string commandLine)
     {
+        SideEffectGate.ThrowIfProgramRefused(commandLine);
         (string shell, string flag) = Shell();
         ProcessStartInfo start = new(shell);
         start.ArgumentList.Add(flag);

@@ -50,11 +50,11 @@ public static class FzfOptionsParser
                 prefix = $"${DefaultOptionsFileVariable}: ";
                 string text = ReadFile(path, readDefaultOptionsFile);
                 prefix = $"{path}: ";
-                options = FzfArgumentReader.Apply(options, FzfShellWords.Split(WithoutCommentLines(text)), directoryExists);
+                options = FzfArgumentReader.Apply(options, SplitWords(text), directoryExists);
             }
 
             prefix = $"${DefaultOptionsVariable}: ";
-            options = FzfArgumentReader.Apply(options, FzfShellWords.Split(readEnvironmentVariable(DefaultOptionsVariable) ?? string.Empty), directoryExists);
+            options = FzfArgumentReader.Apply(options, SplitWords(readEnvironmentVariable(DefaultOptionsVariable) ?? string.Empty), directoryExists);
             prefix = string.Empty;
             return new FzfOptionsParseResult(FzfSignChecks.Check(FzfArgumentReader.Apply(options, arguments, directoryExists)), null);
         }
@@ -70,6 +70,6 @@ public static class FzfOptionsParser
         return file.Text ?? throw new FzfOptionsException($"open {path}: {file.Error}");
     }
 
-    private static string WithoutCommentLines(string text) =>
-        string.Join('\n', text.Split('\n').Where(line => !line.TrimStart().StartsWith('#')));
+    private static IReadOnlyList<string> SplitWords(string text) =>
+        FzfShellWordsParser.Parse(text, skipsComments: true) ?? throw new FzfOptionsException("invalid command line string");
 }

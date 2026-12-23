@@ -20,13 +20,11 @@ database can hold data that has no copy. `--overwrite` can lose rows even when t
 - **The refusal is in the file store**, `ReadOnlySqliteFileStore`, not in a check of the arguments: argparse takes shortened
   option names, Windows expands arguments, and SQL can write in many ways, but every write goes through the store.
 - **The tool's description says so**: it is the command's `Summary`, which `tools/list` returns.
-- `CommandCatalogue.AllWithReadOnlyDatabaseFiles` is what the MCP server serves. **The console and the .NET API write**: there
+- `CommandCatalogue.AllWithoutSideEffects` (named `AllWithReadOnlyDatabaseFiles` before ADR-0213) is what the MCP server serves. **The console and the .NET API write**: there
   the user, or the program's author, chose the command.
 
 ## Consequences
 
 - An agent that must load a database runs `snip csv csvsql` in a shell, under that shell's own permissions.
 - `sql2csv` or `csvsql --db` on a file that does not exist is refused, where csvkit creates it.
-- Other commands still write or run programs through the MCP server: `snip find -x`, `snip disk -o`, `snip csv in2csv
-  --write-sheets` and `snip data`'s output redirects and `system`. This decision does not change them; BL-501 asks what they
-  should do.
+- This decision covers database files only. ADR-0213 refuses the other file writes, and programs, through the MCP server.

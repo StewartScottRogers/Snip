@@ -1,3 +1,4 @@
+using System.Text;
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Records;
 
@@ -19,14 +20,15 @@ public sealed class CsvRecordReader : IRecordReader
     private readonly CsvRecordBuilder builder;
 
     /// <summary>Initializes a new instance of the <see cref="CsvRecordReader"/> class.</summary>
-    /// <param name="options">The reader options; the field separator must be one character and the record separator a line feed.</param>
+    /// <param name="options">The reader options; the field separator must be one character, the record separator a line feed, and the comment prefix one ASCII character.</param>
     /// <param name="csvOptions">The CSV options.</param>
-    /// <exception cref="MillerFormatException">The field separator is not one character, or the record separator is not a line feed or carriage return and line feed.</exception>
+    /// <exception cref="MillerFormatException">The field separator is not one character, or the record separator is not a line feed or carriage return and line feed, or the comment prefix is not one byte of UTF-8.</exception>
     public CsvRecordReader(RecordReaderOptions options, CsvReaderOptions csvOptions)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(csvOptions);
         this.separator = FieldSeparatorOf(options);
+        CheckCommentPrefix(options.CommentPrefix);
         this.options = options;
         this.csvOptions = csvOptions;
         ReaderSettings settings = ReaderSettings.Resolve(options with { FieldSeparatorRegex = null, PairSeparatorRegex = null }, CsvFormat.Separators);
@@ -67,6 +69,15 @@ public sealed class CsvRecordReader : IRecordReader
         if (recordSeparator is not (null or "\n" or "\r\n"))
         {
             throw new MillerFormatException("mlr: for CSV, IRS cannot be altered; LF vs CR/LF is autodetected");
+        }
+    }
+
+    /// <summary>Refuses a comment prefix that is not one byte, as Miller counts it: an empty one and a single non-ASCII character fail too.</summary>
+    private static void CheckCommentPrefix(string commentPrefix)
+    {
+        if (Encoding.UTF8.GetByteCount(commentPrefix) != 1)
+        {
+            throw new MillerFormatException("mlr: for CSV, the comment prefix must be a single character");
         }
     }
 

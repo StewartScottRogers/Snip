@@ -12,8 +12,8 @@ namespace Snip.Csvkit.Sql.Functions.DateTime;
 /// seen, the result is NULL", as it is for a <c>%</c> at the end, for no arguments and for a NULL format (observed,
 /// sqlite3 3.50.4).
 /// </summary>
-/// <param name="clock">The clock <c>now</c> reads, and the time zone that is local.</param>
-internal sealed class StrftimeFunction(TimeProvider clock) : IScalarFunction
+/// <param name="clock">The clock <c>now</c> reads outside a statement, and the time zone that is local.</param>
+internal sealed class StrftimeFunction(TimeProvider clock) : IStatementTimeFunction
 {
     private readonly SqlTimeArguments timeArguments = new(clock);
 
@@ -24,14 +24,17 @@ internal sealed class StrftimeFunction(TimeProvider clock) : IScalarFunction
     public int ArgumentCount => SqlFunctionRegistry.AnyArgumentCount;
 
     /// <inheritdoc/>
-    public SqlValue Invoke(IReadOnlyList<SqlValue> arguments)
+    public SqlValue Invoke(IReadOnlyList<SqlValue> arguments) => Invoke(arguments, timeArguments.ClockTime);
+
+    /// <inheritdoc/>
+    public SqlValue Invoke(IReadOnlyList<SqlValue> arguments, DateTimeOffset statementTime)
     {
         if (arguments.Count == 0 || arguments[0].IsNull)
         {
             return SqlValue.Null;
         }
 
-        return timeArguments.Read(arguments, 1) is { } time && Substitute(SqlTimeArguments.TextOf(arguments[0]), time) is { } text
+        return timeArguments.Read(arguments, 1, statementTime) is { } time && Substitute(SqlTimeArguments.TextOf(arguments[0]), time) is { } text
             ? SqlValue.FromText(text)
             : SqlValue.Null;
     }

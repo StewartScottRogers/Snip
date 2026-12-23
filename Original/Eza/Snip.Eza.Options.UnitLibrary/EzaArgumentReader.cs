@@ -2,8 +2,10 @@ namespace Snip.Eza.Options;
 
 /// <summary>Reads eza's command line as its argument parser (clap) does: options, values, FILE arguments, then the conflicts between options.</summary>
 /// <param name="programName">The program name eza's usage lines start with.</param>
-internal sealed class EzaArgumentReader(string programName)
+/// <param name="windowsRules">True to take the options of eza's Windows build, false for its Linux and macOS build.</param>
+internal sealed class EzaArgumentReader(string programName, bool windowsRules)
 {
+    private readonly EzaOptionTable _table = EzaOptionTable.For(windowsRules);
     private readonly EzaParsedArguments _parsed = new();
     private EzaOptionSpec? _pending;
     private bool _filesOnly;
@@ -205,7 +207,7 @@ internal sealed class EzaArgumentReader(string programName)
 
     private EzaOptionSpec FindLong(string name)
     {
-        EzaOptionSpec? spec = EzaOptionTable.FindLong(name);
+        EzaOptionSpec? spec = _table.FindLong(name);
         if (spec is null)
         {
             EzaOptionSpec? suggestion = SimilarOption(name);
@@ -217,12 +219,12 @@ internal sealed class EzaArgumentReader(string programName)
     }
 
     private EzaOptionSpec FindShort(char name) =>
-        EzaOptionTable.FindShort(name) ?? throw EzaUsageErrors.UnknownArgument($"-{name}", null, PlainUsage);
+        _table.FindShort(name) ?? throw EzaUsageErrors.UnknownArgument($"-{name}", null, PlainUsage);
 
-    private static EzaOptionSpec? SimilarOption(string name)
+    private EzaOptionSpec? SimilarOption(string name)
     {
-        string? suggestion = EzaValueChecks.Suggest(name, EzaOptionTable.Options.Select(spec => spec.Long));
-        return suggestion is null ? null : EzaOptionTable.FindLong(suggestion);
+        string? suggestion = EzaValueChecks.Suggest(name, _table.Options.Select(spec => spec.Long));
+        return suggestion is null ? null : _table.FindLong(suggestion);
     }
 
     private void CheckConflicts()

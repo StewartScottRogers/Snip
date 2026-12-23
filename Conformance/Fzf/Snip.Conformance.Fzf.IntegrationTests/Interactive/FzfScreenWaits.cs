@@ -43,6 +43,22 @@ internal static class FzfScreenWaits
         frame => CountMatchedCharacters(frame) == count,
         string.Create(CultureInfo.InvariantCulture, $"{count} matched characters"));
 
+    /// <summary>
+    /// Waits until the preview shows this text and its command has ended. While the command runs, what it has printed is
+    /// always drawn with a spinner beside it, so the text without one is what the finder drew at the command's end.
+    /// </summary>
+    /// <param name="script">The script, which has waited for the end of the input, whose spinner looks the same.</param>
+    /// <param name="text">The text, which the screen does not yet show for another reason.</param>
+    /// <returns>The same script.</returns>
+    public static PtyScript WaitForEndedPreview(this PtyScript script, string text) => script.WaitForScreen(
+        frame =>
+        {
+            string[] rows = [.. Enumerable.Range(0, frame.Size.Rows).Select(frame.RowText)];
+            return rows.Any(row => row.Contains(text, StringComparison.Ordinal))
+                && !rows.Any(row => row.Any(character => character is >= '\u2800' and <= '\u28ff'));
+        },
+        $"'{text}' in a preview whose command has ended");
+
     private static int CountMatchedCharacters(ScreenFrame frame) =>
         (from row in Enumerable.Range(0, frame.Size.Rows)
          from column in Enumerable.Range(CandidateColumn, frame.Size.Columns - CandidateColumn)

@@ -9,16 +9,14 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 ## Licence
 
 Translated from fzf 0.76.0 (MIT, Copyright (c) 2013-2026 Junegunn Choi): `src/util/util_unix.go`,
-`src/util/util_windows.go` and `environImpl` in `src/terminal.go`; and from junegunn/go-shellwords at
-the revision fzf 0.76.0's `go.mod` pins (MIT, Copyright (c) 2017 Yasuhiro Matsumoto) for
-`FzfShellWordsParser`.
+`src/util/util_windows.go` and `environImpl` in `src/terminal.go`.
 
 ## Layout
 
 - `Running/` - the seam and its rules (BL-357). Placeholder expansion goes in `Templates/` (BL-358).
 - `FzfShell.Choose(platform, $SHELL, --with-shell)` picks the shell; the platform is injected, so every
-  platform's rule is tested everywhere. Unix: `--with-shell` split by `FzfShellWordsParser` (stops at an
-  unquoted `;&|<>`, falls back on a parse error), else `$SHELL -c`, else `sh -c`; `fish` and `nu` quote
+  platform's rule is tested everywhere. Unix: `--with-shell` split by Snip.Fzf.Options' `FzfShellWordsParser`,
+  comments off (ADR-0206; stops at an unquoted `;&|<>`, falls back on a parse error), else `$SHELL -c`, else `sh -c`; `fish` and `nu` quote
   their own way. Windows: `--with-shell` split on whitespace only (no quotes), else `$SHELL`, else `cmd`;
   `cmd*` gets `/s/c "command"` as a raw command line, `pwsh*` and `powershell*` get `-NoProfile -Command`
   (case-sensitive prefixes: `PWSH` is unrecognised and gets `-c`), `nu` and `nu.exe` get `-c`.
@@ -41,3 +39,8 @@ the revision fzf 0.76.0's `go.mod` pins (MIT, Copyright (c) 2017 Yasuhiro Matsum
   own raw command line (`%CMDCMDLINE%`) can tell.
 - A Windows shell given as a bare UNC share (`\\server\share`) takes its kind from its last element,
   where Go's `filepath.Base` returns `\`.
+
+## Side effects
+
+Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses
+both (ADR-0213).

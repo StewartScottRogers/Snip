@@ -8,7 +8,7 @@ namespace Snip.Miller.Formats.Abstractions;
 /// Checks a pattern against the syntax of Go's <c>regexp</c> package, reading it left to right as Go's parser does, so
 /// the first error found and the part of the pattern quoted are Go's. It only checks: .NET still compiles the pattern.
 /// </summary>
-internal sealed class GoRegexSyntax
+public sealed class GoRegexSyntax
 {
     private const string InvalidRange = "invalid character class range";
     private const string InvalidCount = "invalid repeat count";

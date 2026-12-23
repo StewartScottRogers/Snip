@@ -91,9 +91,7 @@ internal sealed class FdSearch(
             return TemplateErrorExitCode;
         }
 
-        // fd hands commands each path whole, "./" included, as it prints them with --print0.
-        bool runsCommands = commands.Count > 0;
-        List<string> roots = FdSearchRoots.Resolve(runsCommands ? options with { NullSeparator = true } : options, workingDirectory, invocation.Error);
+        List<string> roots = FdSearchRoots.Resolve(options, workingDirectory, invocation.Error);
         if (roots.Count == 0)
         {
             invocation.Error.Write("[fd error]: No valid search paths given.\n");
@@ -111,28 +109,39 @@ internal sealed class FdSearch(
             return ErrorExitCode;
         }
 
+        // Commands get each path whole, "./" included.
+        bool runsCommands = commands.Count > 0;
         ConcurrentQueue<string> matches = new();
+        FdEntryReads reads = new(options.FileTypes.Count > 0, filter.Times.Count > 0, options.Follow, workingDirectory);
+        WalkOptions walk = FdWalkOptions.From(options);
+        Action<WalkProblem> reportProblem = ChooseProblemReport(options, invocation.Error);
         FdResultVisitor visitor = runsCommands
-            ? new(filter, inspector, options.FileTypes.Count > 0, filter.Times.Count > 0, (entry, _) => matches.Enqueue(entry.Path))
-            : CreatePrintingVisitor(options, filter, invocation.Output);
-        DirectoryWalker walker = new(FdWalkOptions.From(options), walkFileSystem, ignoreFileSystem);
+            ? new(filter, inspector, reads, walk.MinimumDepth, (entry, _) => matches.Enqueue(entry.Path), reportProblem)
+            : CreatePrintingVisitor(options, filter, reads, walk.MinimumDepth, invocation.Output, reportProblem);
+        DirectoryWalker walker = new(walk, walkFileSystem, ignoreFileSystem);
         await walker.WalkAsync(roots, workingDirectory, visitor, invocation.Cancellation).ConfigureAwait(false);
         return runsCommands ? await RunCommandsAsync(options, commands, [.. matches], invocation).ConfigureAwait(false) : 0;
     }
 
+    /// <summary>Writes each problem as fd does when <c>--show-errors</c> is given, and drops it otherwise.</summary>
+    private static Action<WalkProblem> ChooseProblemReport(FdOptions options, TextWriter error) =>
+        options.ShowErrors ? problem => error.Write(FdWalkErrorText.Line(problem, OperatingSystem.IsWindows())) : _ => { };
+
     /// <summary>A visitor that prints each match, coloured when <c>--color</c>, <c>NO_COLOR</c> and the terminal call for it.</summary>
-    private FdResultVisitor CreatePrintingVisitor(FdOptions options, EntryFilter filter, TextWriter output)
+    private FdResultVisitor CreatePrintingVisitor(FdOptions options, EntryFilter filter, FdEntryReads reads, int minimumDepth, TextWriter output, Action<WalkProblem> reportProblem)
     {
         FdColourTable? colours = ChooseColours(options.Color);
-        FdResultFormatter formatter = new(new FdOutputSettings(Path.DirectorySeparatorChar, null, options.NullSeparator, false, null), colours);
+        bool stripsCurrentDirectory = options.SearchPaths.Count == 0 && !options.NullSeparator;
+        FdResultFormatter formatter = new(new FdOutputSettings(Path.DirectorySeparatorChar, null, options.NullSeparator, stripsCurrentDirectory, null), colours);
 
         // A coloured result needs to know whether it is executable (fd's "ex" colour).
         return new(
             filter,
             inspector,
-            options.FileTypes.Count > 0 || colours is not null,
-            filter.Times.Count > 0,
-            (entry, described) => output.Write(formatter.FormatResult(entry.Path, entry.IsDirectory, described.IsExecutable)));
+            reads with { Details = reads.Details || colours is not null },
+            minimumDepth,
+            (entry, described) => output.Write(formatter.FormatResult(entry.Path, entry.IsDirectory, described.IsExecutable)),
+            reportProblem);
     }
 
     /// <summary>

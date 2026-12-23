@@ -6,7 +6,8 @@ namespace Snip.Cli;
 /// Writes <c>snip --ai-help</c>: Markdown help an AI agent can act on. With no category it lists
 /// the categories (one per command, plus <c>exit-codes</c> and <c>output</c>); <c>all</c> prints
 /// every section; a category name prints that one. Each command's own text comes from its
-/// <see cref="ISnipCommand.AiHelp"/>, so a port never edits Snip.Cli.
+/// <see cref="ISnipCommand.AiHelp"/>, so a port never edits Snip.Cli. When that text opens with the
+/// command's own <c>## snip &lt;name&gt;</c> heading, that heading is the section's only one.
 /// </summary>
 public static class AiHelpWriter
 {
@@ -108,7 +109,8 @@ public static class AiHelpWriter
 
     private static void WriteCommand(ISnipCommand command, TextWriter output)
     {
-        output.WriteLine($"## snip {command.Name}");
+        (string heading, string help) = SeparateHeading(command);
+        output.WriteLine(heading);
         output.WriteLine();
         output.WriteLine(command.Summary);
         output.WriteLine();
@@ -119,11 +121,23 @@ public static class AiHelpWriter
             output.WriteLine($"- `snip {command.Name}` exits {SnipExitCodes.UsageError} with a message on standard error until it is ported.");
         }
 
-        if (command.AiHelp.Length > 0)
+        if (help.Length > 0)
         {
             output.WriteLine();
-            output.WriteLine(command.AiHelp.TrimEnd());
+            output.WriteLine(help);
         }
+    }
+
+    // A command's own heading names the upstream version, so it replaces the plain one (ADR-0208).
+    private static (string Heading, string Help) SeparateHeading(ISnipCommand command)
+    {
+        string plainHeading = $"## snip {command.Name}";
+        string help = command.AiHelp.TrimEnd();
+        string firstLine = help.Split('\n', 2)[0];
+        string heading = firstLine.TrimEnd();
+        return $"{heading} ".StartsWith($"{plainHeading} ", StringComparison.Ordinal)
+            ? (heading, help[firstLine.Length..].TrimStart('\r', '\n'))
+            : (plainHeading, help);
     }
 
     private static void WriteExitCodes(TextWriter output)

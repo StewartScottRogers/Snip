@@ -266,6 +266,33 @@ public sealed class CsvRecordReaderTests
         Assert.AreEqual(expected, error.Message);
     }
 
+    /// <summary>Measured with <c>mlr --icsv --pass-comments-with // --ojson cat sl.csv</c> and <c>--skip-comments-with</c>; each exits 1.</summary>
+    [TestMethod]
+    [DataRow(CommentHandling.Pass, "//")]
+    [DataRow(CommentHandling.Skip, "//")]
+    [DataRow(CommentHandling.Pass, "")]
+    [DataRow(CommentHandling.Skip, "\u00e9", DisplayName = "one character of two bytes")]
+    public void Constructor_CommentPrefixNotOneByte_ThrowsMillersMessage(CommentHandling handling, string prefix)
+    {
+        RecordReaderOptions options = new() { Comments = handling, CommentPrefix = prefix };
+
+        MillerFormatException error = Assert.ThrowsExactly<MillerFormatException>(() => new CsvRecordReader(options, new CsvReaderOptions()));
+
+        Assert.AreEqual("mlr: for CSV, the comment prefix must be a single character", error.Message);
+    }
+
+    [TestMethod]
+    [DataRow(";;", null, "mlr: for CSV, IFS can only be a single character")]
+    [DataRow(null, ";", "mlr: for CSV, IRS cannot be altered; LF vs CR/LF is autodetected")]
+    public void Constructor_BadSeparatorAndCommentPrefix_ReportsTheSeparator(string? fieldSeparator, string? recordSeparator, string expected)
+    {
+        RecordReaderOptions options = new() { FieldSeparator = fieldSeparator, RecordSeparator = recordSeparator, Comments = CommentHandling.Pass, CommentPrefix = "//" };
+
+        MillerFormatException error = Assert.ThrowsExactly<MillerFormatException>(() => new CsvRecordReader(options, new CsvReaderOptions()));
+
+        Assert.AreEqual(expected, error.Message);
+    }
+
     [TestMethod]
     public void Constructor_NullArguments_Throw()
     {

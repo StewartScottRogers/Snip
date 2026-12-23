@@ -17,6 +17,7 @@ public interface IScanFileSystem
     /// <summary>Reads one entry without following a symbolic link.</summary>
     /// <param name="fullPath">The entry's absolute path.</param>
     /// <returns>The entry, or <see langword="null"/> when nothing is there.</returns>
+    /// <remarks>A Windows junction is a symbolic link here, so that one given as a root can be followed; <see cref="ReadDirectory"/> lists it as a file.</remarks>
     ScanEntry? GetEntry(string fullPath);
 
     /// <summary>Reads what a symbolic link finally points to.</summary>
@@ -30,7 +31,7 @@ public interface IScanFileSystem
     /// <remarks>The default reads the real disk through <see cref="FileSystemInfo.LinkTarget"/>; an in-memory seam overrides it.</remarks>
     string? ReadLinkText(string fullPath) => new FileInfo(fullPath).LinkTarget;
 
-    /// <summary>Lists a directory's entries, in any order.</summary>
+    /// <summary>Lists a directory's entries, in any order; a Windows junction or mounted volume is a regular file of no bytes, as gdu counts it.</summary>
     /// <param name="fullPath">The directory's absolute path.</param>
     /// <returns>Its entries.</returns>
     /// <exception cref="DirectoryReadException">The directory cannot be read.</exception>

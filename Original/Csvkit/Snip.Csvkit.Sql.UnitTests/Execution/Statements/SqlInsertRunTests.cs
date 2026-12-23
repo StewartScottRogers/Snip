@@ -77,6 +77,7 @@ public sealed class SqlInsertRunTests
     [DataRow("CREATE TABLE w2(id INTEGER, a, PRIMARY KEY(id)); INSERT INTO w2 VALUES('x', 1)", "datatype mismatch")]
     [DataRow("CREATE TABLE w5(\"id\" integer primary key, a); INSERT INTO w5 VALUES('x', 1)", "datatype mismatch")]
     [DataRow("CREATE TABLE t(a DEFAULT (count(*))); INSERT INTO t DEFAULT VALUES", "unknown function: count()", DisplayName = "Observed: raised when the DEFAULT is used")]
+    [DataRow("CREATE TABLE t(a DEFAULT (timediff(*))); INSERT INTO t DEFAULT VALUES", "unknown function: timediff()", DisplayName = "Observed")]
     [DataRow("CREATE TABLE t(a DEFAULT (nofunc(1))); INSERT INTO t DEFAULT VALUES", "unknown function: nofunc()")]
     [DataRow("CREATE TABLE t(a DEFAULT (abs(-9223372036854775808))); INSERT INTO t DEFAULT VALUES", "integer overflow")]
     [DataRow("CREATE TABLE t(a); INSERT INTO t VALUES(nope)", "no such column: nope")]
@@ -92,10 +93,10 @@ public sealed class SqlInsertRunTests
     public void Run_DefaultValues_AreStoredWithAffinity()
     {
         string transcript = Run(
-            "CREATE TABLE t(a TEXT DEFAULT 5, b INTEGER DEFAULT '7', c DEFAULT (1+1), d DEFAULT -3, e DEFAULT CURRENT_DATE, f DEFAULT abc, g DEFAULT TRUE, h DEFAULT x'00', i REAL DEFAULT 2);"
+            "CREATE TABLE t(a TEXT DEFAULT 5, b INTEGER DEFAULT '7', c DEFAULT (1+1), d DEFAULT -3, e DEFAULT CURRENT_DATE, f DEFAULT abc, g DEFAULT TRUE, h DEFAULT x'00', i REAL DEFAULT 2, j DEFAULT (date(*)));"
             + "INSERT INTO t DEFAULT VALUES; SELECT * FROM t");
 
-        Assert.AreEqual("'5',7,2,-3,'2026-12-18','abc',1,X'00',2.0", transcript);
+        Assert.AreEqual("'5',7,2,-3,'2026-12-18','abc',1,X'00',2.0,'2026-12-18'", transcript);
     }
 
     [TestMethod]

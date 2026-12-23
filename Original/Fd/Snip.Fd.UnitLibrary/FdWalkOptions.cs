@@ -12,7 +12,8 @@ internal static class FdWalkOptions
 
     /// <summary>
     /// Builds the walk: hidden entries skipped unless <c>-H</c>, ignore files read unless <c>-I</c>, the search roots
-    /// themselves not shown, <c>-d</c> as the depth limit, and one thread in ordinal name order so the output is
+    /// themselves not shown, <c>-d</c> as the depth limit, links followed with <c>-L</c> (a link to nothing then shows
+    /// even when it is ignored or hidden), other file systems not entered with <c>--one-file-system</c>, and one thread in ordinal name order so the output is
     /// the same on every run (ADR-0024).
     /// </summary>
     /// <param name="options">The parsed command line.</param>
@@ -27,6 +28,9 @@ internal static class FdWalkOptions
             UseParentDirectories = !options.NoIgnore,
             IncludeHidden = options.Hidden,
         },
+        FollowLinks = options.Follow,
+        ReportIgnoredLinksNotFollowed = options.Follow,
+        StayOnFileSystem = options.OneFileSystem,
         MinimumDepth = 1,
         MaximumDepth = options.MaxDepth is ulong depth ? (int)Math.Min(depth, int.MaxValue) : null,
         NameOrder = StringComparer.Ordinal,
