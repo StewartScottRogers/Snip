@@ -1,5 +1,5 @@
 ---
-id: BL-586
+id: BL-590
 title: Paint your own user and groups in snip list -l as eza does on Unix, and a link's kind on Windows
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-586 — Paint your own user and groups in snip list -l as eza does on Unix, and a link's kind on Windows
+# BL-590 — Paint your own user and groups in snip list -l as eza does on Unix, and a link's kind on Windows
 
 ## Goal
 

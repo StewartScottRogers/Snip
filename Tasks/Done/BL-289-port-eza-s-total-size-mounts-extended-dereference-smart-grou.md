@@ -35,7 +35,7 @@ Conformance/Eza was added once BL-301 had landed: the differential tests now cov
 Measured on the pinned eza 0.23.5: Linux x86_64 in a container, and Windows x64. macOS has no eza binary, so it follows Linux.
 
 Checked on 2026-12-22: 100% line and branch coverage and no failing member in the three eza libraries; the differential tests pass
-on Windows (86, 4 for other platforms skipped). On Linux as root 85 pass and 3 older cases fail, on the owner colours alone (BL-586).
+on Windows (86, 4 for other platforms skipped). On Linux as root 85 pass and 3 older cases fail, on the owner colours alone (BL-590).
 
 ## Log
 

@@ -1,5 +1,5 @@
 ---
-id: BL-585
+id: BL-589
 title: Report a directory snip list may not read as eza does instead of ending in an exception
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-585 — Report a directory snip list may not read as eza does instead of ending in an exception
+# BL-589 — Report a directory snip list may not read as eza does instead of ending in an exception
 
 ## Goal
 

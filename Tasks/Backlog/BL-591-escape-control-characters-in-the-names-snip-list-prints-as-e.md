@@ -1,5 +1,5 @@
 ---
-id: BL-587
+id: BL-591
 title: Escape control characters in the names snip list prints as eza does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-587 — Escape control characters in the names snip list prints as eza does
+# BL-591 — Escape control characters in the names snip list prints as eza does
 
 ## Goal
 
