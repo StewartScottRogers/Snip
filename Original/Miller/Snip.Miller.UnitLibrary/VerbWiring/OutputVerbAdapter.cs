@@ -19,9 +19,10 @@ internal sealed class OutputVerbAdapter(OutputVerbEntry entry) : IMillerVerb
     /// <inheritdoc/>
     public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, Func<string, MillerFileRead> readFile)
     {
-        OutputVerbParse parse = entry.Parse(arguments, verbIndex, new MainFlags(readFile));
+        MainFlags mainFlags = new(readFile);
+        OutputVerbParse parse = entry.Parse(arguments, verbIndex, mainFlags);
         return parse.Stop is null
-            ? MillerVerbAnswer.Ran(parse.NextArgumentIndex, null)
+            ? MillerVerbAnswer.Ran(parse.NextArgumentIndex, null) with { DisablesCommands = mainFlags.DisablesCommands }
             : MillerVerbAnswer.Stopped(parse.Stop.StandardOutput, parse.Stop.StandardError, parse.Stop.ExitCode);
     }
 
@@ -44,6 +45,8 @@ internal sealed class OutputVerbAdapter(OutputVerbEntry entry) : IMillerVerb
     private sealed class MainFlags(Func<string, MillerFileRead> readFile) : IVerbMainFlags
     {
         private readonly MillerOptions scratch = new();
+
+        public bool DisablesCommands => this.scratch.NoShell;
 
         public VerbMainFlag Read(IReadOnlyList<string> arguments, int index)
         {

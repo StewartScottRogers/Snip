@@ -27,6 +27,10 @@ internal static class MillerComparer
         .AddFile("packed.csv", "id,v\n1,a;b;c\n2,d\n3,\n")
         .AddFile("times.csv", "t,u\n0,x\n1500000000,-1\n1500000000.123456,\n")
         .AddFile("sparse.jsonl", "{\"a\":1}\n{\"b\":2,\"c\":{\"d\":3}}\n{\"a\":4,\"c\":5}\n")
+        .AddFile("command.mlr", "end{print system(\"echo x>> ../started.txt\")}")
+        .AddFile("noshell.mlrrc", "no-shell\n")
+        .AddFile("prepipe.mlrrc", "prepipe echo x>> ../started.txt\n")
+        .AddFile("noshell.args", "--no-shell -n\n")
         .AddFile("left.yaml", "- a: 1\n  k: {x: 5}\n- a: 3\n  k: ~\n- a: 9\n");
 
     private static readonly Dictionary<string, string?> NeutralEnvironment = new()
@@ -59,6 +63,33 @@ internal static class MillerComparer
     /// <returns>mlr's result, which snip's equals.</returns>
     public static Task<ProcessResult> AssertMatchesWithWrittenFilesAsync(TestContext context, params string[] arguments) =>
         AssertCaseMatchesAsync(context, new DifferentialCase(["data"], arguments) { Environment = NeutralEnvironment, ComparesWrittenFiles = true });
+
+    /// <summary>
+    /// Compares the two programs with environment variables of the case's own, and gives what their commands appended to
+    /// <c>../started.txt</c>, which lies beside the fixture and so outlives it: one line per command that ran.
+    /// </summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="environment">The variables set over the neutral ones.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>mlr's result, which snip's equals, and how many lines the commands of both programs wrote.</returns>
+    public static async Task<(ProcessResult Result, int StartedCommands)> AssertMatchesCountingStartedCommandsAsync(
+        TestContext context, IReadOnlyDictionary<string, string> environment, params string[] arguments)
+    {
+        Dictionary<string, string?> variables = new(NeutralEnvironment);
+        foreach ((string name, string value) in environment)
+        {
+            variables[name] = value;
+        }
+
+        int startedCommands = 0;
+        DifferentialCase differentialCase = new(["data"], arguments) { Environment = variables, ComparesWrittenFiles = true };
+        DifferentialOutcome outcome = await RunCaseAsync(context, differentialCase, folder =>
+        {
+            string path = Path.Combine(folder, "started.txt");
+            startedCommands = File.Exists(path) ? File.ReadAllLines(path).Length : 0;
+        });
+        return (AssertIsMatch(differentialCase, outcome), startedCommands);
+    }
 
     /// <summary>Compares the two programs, each reading the given text from standard input.</summary>
     /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
@@ -96,12 +127,16 @@ internal static class MillerComparer
 
     private static async Task<ProcessResult> AssertCaseMatchesAsync(TestContext context, DifferentialCase differentialCase)
     {
-        DifferentialOutcome outcome = await RunCaseAsync(context, differentialCase);
+        return AssertIsMatch(differentialCase, await RunCaseAsync(context, differentialCase));
+    }
+
+    private static ProcessResult AssertIsMatch(DifferentialCase differentialCase, DifferentialOutcome outcome)
+    {
         Assert.IsTrue(outcome.IsMatch, $"mlr {string.Join(' ', differentialCase.Arguments)}{Environment.NewLine}{outcome.DifferenceReport}");
         return outcome.Upstream;
     }
 
-    private static async Task<DifferentialOutcome> RunCaseAsync(TestContext context, DifferentialCase differentialCase)
+    private static async Task<DifferentialOutcome> RunCaseAsync(TestContext context, DifferentialCase differentialCase, Action<string>? inspectFolder = null)
     {
         string? mlrPath = UpstreamEnvironment.Find("Miller", Environment.GetEnvironmentVariable);
         if (mlrPath is null)
@@ -112,8 +147,10 @@ internal static class MillerComparer
         DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-miller-");
         try
         {
-            return await new DifferentialHarness(new ChildProcessRunner(), mlrPath, SnipExecutablePath)
+            DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), mlrPath, SnipExecutablePath)
                 .RunAsync(differentialCase, Fixture, Path.Combine(temporary.FullName, "fixture"), context.CancellationToken);
+            inspectFolder?.Invoke(temporary.FullName);
+            return outcome;
         }
         finally
         {

@@ -42,6 +42,8 @@ internal static class MillerAiHelp
           is known, as in mlr.exe. A `TZ` that names no zone is an error (exit 1).
         - `.mlrrc`: `MLRRC` (or `$HOME/.mlrrc`, then `./.mlrrc`) is read as mlr reads it; `MLRRC=__none__`
           reads none.
+        - `--no-shell`, or `MLR_NO_SHELL` set to `1`, `true` or `yes`, starts no program for the whole run: `system` and
+          `exec` give `(error)`, and `| command` and `tee -p` end with exit 1. The DSL cannot undo it.
         - Information: `--version`, `--bare-version`, `-h`/`--help`, `-l` (the verb list), `snip data help`,
           `snip data help verb <name>...`, `snip data version`, `snip data <verb> --help`.
         - Not yet ported (exit 2, "not yet ported from Miller"): `-I`, `--prepipe`, `--prepipex`,

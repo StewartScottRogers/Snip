@@ -45,5 +45,10 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 
 ## Side effects
 
+`--no-shell`, wherever a main flag is taken (a verb's own flags and `.mlrrc` included), or `MLR_NO_SHELL` as it was at the start,
+makes `MillerRun` put `CommandRefusingProcesses` in place of `MillerSystem.Processes` before any verb is built. So everything that
+starts a program must go through `MillerSystem.Processes`. A verb whose `Scan` takes main flags reports the flag in
+`MillerVerbAnswer.DisablesCommands`.
+
 Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses
 both (ADR-0213). `tee` and `split` write only through `MillerVerbOutputs`, over `MillerDiskFiles` and `MillerProcesses`.

@@ -17,6 +17,9 @@ internal sealed class MillerJoinLeftFileFormat(Func<string, MillerFileRead> read
 
     private readonly MillerOptions scratch = new();
 
+    /// <summary>Gets a value indicating whether <c>--no-shell</c> was among the flags taken.</summary>
+    public bool DisablesCommands => this.scratch.NoShell;
+
     /// <inheritdoc/>
     public JoinLeftFileFlag TakeFlag(IReadOnlyList<string> arguments, int index)
     {

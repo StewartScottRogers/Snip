@@ -12,11 +12,8 @@ namespace Snip.Miller.VerbWiring;
 /// </summary>
 internal sealed class MillerVerbOutputs : IVerbOutputs
 {
-    private const string NoShellVariable = "MLR_NO_SHELL";
-
     private readonly MillerVerbSeams seams;
     private readonly IReadOnlyList<string> writerFlags;
-    private readonly bool commandsAreDisabled;
 
     /// <summary>Initializes a new instance of the <see cref="MillerVerbOutputs"/> class.</summary>
     /// <param name="seams">The main options and what the verbs read and write.</param>
@@ -32,7 +29,6 @@ internal sealed class MillerVerbOutputs : IVerbOutputs
         }
 
         this.FormatName = options.Writer.OutputFileFormat;
-        this.commandsAreDisabled = options.NoShell || seams.Options.NoShell || !string.IsNullOrEmpty(seams.Dsl.EnvironmentVariables.Get(NoShellVariable));
     }
 
     /// <inheritdoc/>
@@ -46,9 +42,7 @@ internal sealed class MillerVerbOutputs : IVerbOutputs
     {
         try
         {
-            return this.commandsAreDisabled
-                ? throw new IOException("piped redirects are disabled by --no-shell / MLR_NO_SHELL")
-                : this.Records(this.seams.Dsl.Redirects.Pipes.Start(command));
+            return this.Records(this.seams.Dsl.Redirects.Pipes.Start(command));
         }
         catch (IOException exception)
         {

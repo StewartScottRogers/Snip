@@ -13,8 +13,11 @@ internal sealed class JoinVerbAdapter : IMillerVerb
     public string Usage => JoinUsage.Text;
 
     /// <inheritdoc/>
-    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, Func<string, MillerFileRead> readFile) =>
-        Answer(JoinVerb.Parse(arguments, verbIndex, new MillerJoinLeftFileFormat(readFile)), null);
+    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, Func<string, MillerFileRead> readFile)
+    {
+        MillerJoinLeftFileFormat leftFileFormat = new(readFile);
+        return Answer(JoinVerb.Parse(arguments, verbIndex, leftFileFormat), null) with { DisablesCommands = leftFileFormat.DisablesCommands };
+    }
 
     /// <inheritdoc/>
     public MillerVerbAnswer Build(IReadOnlyList<string> arguments, MillerVerbSeams seams) =>

@@ -25,12 +25,21 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
     private readonly MillerOutput output = new(invocation.Output, invocation.Error);
 
+    /// <summary>Whether this run may start no program. One way, as in mlr: nothing sets it back to <see langword="false"/>.</summary>
+    private bool commandsAreDisabled = CommandRefusingProcesses.IsAskedForBy(system.Environment.Get("MLR_NO_SHELL"));
+
     /// <summary>Runs.</summary>
     /// <returns>The exit code.</returns>
     public int Run()
     {
         MillerOptionSeams seams = new(system.Environment.Get, system.Files.ReadText, this.ScanVerb);
         MillerCommandLine commandLine = MillerCommandLineParser.Parse(invocation.Arguments, seams);
+        if (this.commandsAreDisabled || commandLine.Options.NoShell)
+        {
+            // Everything below reaches programs only through these processes, so none can start.
+            system = system with { Processes = new CommandRefusingProcesses(system.Processes) };
+        }
+
         return commandLine.Outcome switch
         {
             MillerCommandLineOutcome.Run => this.FailOnUnknownTimeZone(commandLine.Options) ?? this.RunChainWhileOutputIsRead(commandLine.Options, commandLine.Verbs),
@@ -63,6 +72,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         }
 
         MillerVerbAnswer answer = millerVerb.Scan(arguments, verbIndex, system.Files.ReadText);
+        this.commandsAreDisabled |= answer.DisablesCommands;
         return answer.Continues ? MillerVerbScan.Consumed(answer.End, millerVerb.IgnoresInput) : MillerVerbScan.Exited(this.Print(answer));
     }
 
