@@ -31,5 +31,5 @@ code. Snip bundles 172 of bat's 188 listed syntaxes (ADR-0044), and .NET's regul
 
 Over the 252 files of bat's own `tests/syntax-tests/source` with `-f --style=plain --theme=Dracula`, 224 print bat's
 bytes, and 20,963 of 22,239 lines match. The rest are unlicensed syntaxes and parser or pattern differences
-(BL-529). Escapes in the content are passed through, but the active attributes are not written again (BL-296).
+(BL-529). Escapes in the content are passed through, and the active attributes are written again before each text (BL-296).
 Highlighting loads and links every bundled syntax, which costs a coloured run its start-up time.

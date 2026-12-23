@@ -43,8 +43,8 @@ expected byte was measured with the pinned `bat.exe` (Windows x64) on the fixtur
 
 ## Consequences
 
-Measured differences left for later tasks: decorated output that keeps escape sequences (`--strip-ansi=never`, or
-`auto` on Plain Text) does not yet re-emit the active attributes before each stretch of text as bat's vscreen does;
+Measured differences left for later tasks (BL-296 has since closed the one in decorated output that keeps escape
+sequences, which now writes the active attributes again before each stretch of text as bat's vscreen does):
 `--version` after an unknown argument gives clap's error where bat prints the version; `--list-languages` lists the
 172 syntaxes Snip may embed of bat's 188 (16 have no licence, ADR-0044). Bat.md's `-A s.txt` row shows the tab as
 `├──┤`; the binary prints `├─┤` (a tab after one character, measured again).
