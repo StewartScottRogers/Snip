@@ -1,5 +1,5 @@
 ---
-id: BL-614
+id: BL-644
 title: List equal sizes and -s none in the directory's own order in snip list on Unix, and name EXA_ICON_SPACING in its error
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-614 — List equal sizes and -s none in the directory's own order in snip list on Unix, and name EXA_ICON_SPACING in its error
+# BL-644 — List equal sizes and -s none in the directory's own order in snip list on Unix, and name EXA_ICON_SPACING in its error
 
 ## Goal
 
