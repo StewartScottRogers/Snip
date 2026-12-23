@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Conformance/Gdu, Conformance/Harness, Snip.slnx]
+touches: [Conformance/Gdu, Conformance/Harness, Conformance/Fzf, Snip.slnx, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Screen, Original/Fzf/Snip.Fzf.Terminal.UnitTests/Screen, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/CLAUDE.md, Documentation/Product/Upstreams/Fzf.md, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-22
 completed:
@@ -26,6 +26,11 @@ Follows BL-276 (ADR-0196; Original/Gdu/Snip.Gdu.Tui.UnitLibrary/CLAUDE.md says h
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for the libraries changed.
 
 ## Notes
+
+- Decided in ADR-0310. The fzf tests' pseudo-terminal moved to `Snip.Conformance.PseudoTerminal.IntegrationTests`, where `ConPtySession` is
+  its Windows half; `GduScreens` runs gdu and snip side by side and compares after every key.
+- `touches` widened: the fzf tests name the moved driver, `AnsiScreen` needed `ESC[nX`, which ConPTY writes, and the documents say where it all is.
+- Found: a path too long for the terminal is cut off elsewhere than gdu cuts it, in the listing's path line too (added to BL-574).
 
 ## Log
 

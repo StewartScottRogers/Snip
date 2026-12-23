@@ -280,3 +280,4 @@ as one line.
 | [0314](ADR-0314-bat-highlighting-follows-syntect-5-3-and-writes-out-onigurumas-calls.md) | bat's highlighting follows syntect 5.3.0, and Oniguruma's subexpression calls are written out | Accepted | 2026-12-23 |
 | [0315](ADR-0315-snip-disk-s-r-key-scans-without-checking-first-and-a-stopped-rescan-replaces-the-listing.md) | snip disk's r key scans without checking first, and a stopped rescan replaces the listing | Accepted | 2026-12-23 |
 | [0316](ADR-0316-snip-disk-deletes-marked-items-one-by-one-in-listed-order-and-stops-at-the-first-that-fails.md) | snip disk deletes marked items one by one in listed order, and stops at the first that fails | Accepted | 2026-12-23 |
+| [0310](ADR-0310-terminal-uis-are-compared-on-windows-in-pseudo-consoles-running-side-by-side.md) | Terminal UIs are compared on Windows in pseudo-consoles running side by side | Accepted | 2026-12-23 |

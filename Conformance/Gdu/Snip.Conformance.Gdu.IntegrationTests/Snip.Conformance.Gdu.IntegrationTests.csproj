@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Harness\Snip.Conformance.UnitLibrary\Snip.Conformance.UnitLibrary.csproj" />
+    <!-- ConPtySession, which runs both terminal UIs in a pseudo-terminal. -->
+    <ProjectReference Include="..\..\Harness\Snip.Conformance.PseudoTerminal.IntegrationTests\Snip.Conformance.PseudoTerminal.IntegrationTests.csproj" />
     <!-- Puts the snip executable beside the tests, which run it as a child process. -->
     <ProjectReference Include="..\..\..\Hosts\Snip\Snip.Console\Snip.Console.csproj" />
   </ItemGroup>
