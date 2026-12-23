@@ -31,3 +31,4 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md); its Go source at tag v6.0.0
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 9074e581 45eb4d56 96de3cbe.
