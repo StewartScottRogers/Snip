@@ -38,4 +38,5 @@ Go's RE2; .NET's `Regex` is the only engine the BCL has.
 
 - Where .NET's regex syntax differs from RE2 (`\d` matching non-ASCII digits, `$` before a final
   newline, named groups numbered after unnamed ones), snip follows .NET.
-- `[1, !1] == [1, !1]` stops mlr 6.24.0 with an internal coding error; snip gives false.
+- `[1, !1] == [1, !1]` stops mlr 6.24.0 with an internal coding error; snip gave false until BL-570, and now stops
+  the same way: `MillerArrayComparisonException` carries mlr's line to the evaluator, which exits 1.

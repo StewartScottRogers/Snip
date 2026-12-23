@@ -185,7 +185,11 @@ internal sealed partial class DslCompiler
 
     private DslEvaluable CompileEnvironmentVariable(DslNode node)
     {
-        DslEvaluable name = this.CompileEnvironmentName(node.Children[0]);
+        // mlr reads ENV[HOME] as ENV["HOME"], even where a local or a function is named HOME; an assignment uses the local's value.
+        DslNode child = node.Children[0];
+        DslEvaluable name = child.NodeType == "LocalVariable"
+            ? DslLiterals.Constant(MillerValue.FromString(child.TokenText))
+            : this.CompileEnvironmentName(child);
         return state =>
         {
             MillerValue nameValue = name(state);

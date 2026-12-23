@@ -111,7 +111,31 @@ public sealed class DslFunctionLiteralMeasuredTests
     [DataRow("end { f = func(a) { return a }; y = [f, 1]; m = {\"a\": f}; print typeof(y); print typeof(m[\"a\"]); print joinv(y, \",\") }", "array\nfunct\nfunction-literal-000001,1\n", "", 0)]
     [DataRow("end { f = func(a) { return a }; print exec(f, [\"a\"]); print system(f) }", "(error)\n(error)\n", "", 0)]
     [DataRow("end { n = json_parse(\"null\"); f = func(a) { return a }; print n =~ \"a\"; print \"a\" !=~ n; print f =~ \"fun\"; print n =~ f }", "null\nnull\ntrue\nnull\n", "", 0)]
+    [DataRow("end { f = func(a) { return a }; print typeof([1, f] == [2, f]); print [f] == [1] }", "", "Internal coding error detected at file cmp.go line 252\n", 1)]
+    [DataRow("end { print \"before\"; print [1 + \"abc\"] != [1] }", "", "Internal coding error detected at file cmp.go line 252\n", 1)]
+    [DataRow("end { f = func(a) { return a }; print [1, f] == [2, f]; print {\"a\": f} == {\"a\": f} }", "false\ntrue\n", "", 0)]
+    [DataRow("end { f = func(a) { return a }; @[f] = 1 }", "", "mlr: record/map indices must be string, int, or array thereof; got funct\n", 1)]
+    [DataRow("end { f = func(a) { return a }; unset @[f]; f += 1; print typeof(f) }", "error\n", "", 0)]
     public void PassesAFunctToABuiltinFunction_AsMlrDoes(string program, string expectedOutput, string expectedError, int expectedExitCode) =>
+        this.RunsWithNoRecords_AsMlrDoes(program, expectedOutput, expectedError, expectedExitCode);
+
+    /// <summary><c>ENV[name]</c> reads the variable of that name, whatever a local or a function named so holds; an assignment uses the local's value.</summary>
+    [TestMethod]
+    [DataRow("end { ENV[\"f\"] = \"lit\"; f = func(a) { return a }; print ENV[f]; print typeof(ENV[f . \"\"]) }", "lit\nerror\n", "", 0)]
+    [DataRow("func h(a) { return a } end { ENV[\"h\"] = \"lit\"; print ENV[h]; print typeof(ENV[func(a) { return a }]) }", "lit\nerror\n", "", 0)]
+    [DataRow("end { ENV[\"z\"] = \"lit\"; ENV[\"other\"] = \"val\"; z = \"other\"; print ENV[z]; print ENV[z . \"\"]; print typeof(ENV[nosuch]) }", "lit\nval\nempty\n", "", 0)]
+    [DataRow("end { z = \"other\"; ENV[z] = \"w\"; print ENV[\"z\"] . \"/\" . ENV[\"other\"] }", "/w\n", "", 0)]
+    [DataRow("end { f = func(a) { return a }; ENV[f] = 1 }", "", "mlr: assignments to ENV[...] must have string names; got funct \"function-literal-000001\"\n", 1)]
+    public void ReadsAnEnvironmentVariableByItsBareName_AsMlrDoes(string program, string expectedOutput, string expectedError, int expectedExitCode) =>
+        this.RunsWithNoRecords_AsMlrDoes(program, expectedOutput, expectedError, expectedExitCode);
+
+    /// <summary><c>unset</c> removes the entry named by the text of its index: a map's or an array's JSON, and <c>(absent)</c> for an absent.</summary>
+    [TestMethod]
+    [DataRow("end { @[\"[1, 2]\"] = 5; @x = 1; unset @[[1, 2]]; unset @[{}]; dump }", "{\n  \"x\": 1\n}\n", "", 0)]
+    [DataRow("end { @[\"{\\n  \\\"a\\\": 1\\n}\"] = 5; unset @[{\"a\": 1}]; dump }", "{}\n", "", 0)]
+    [DataRow("end { @[\"(absent)\"] = 1; @[\"\"] = 2; unset @[@nosuch]; dump }", "{\n  \"\": 2\n}\n", "", 0)]
+    [DataRow("end { @x = 1; unset @[[func(a) { return a }]] }", "", "mlr: internal coding error detected\n", 1)]
+    public void UnsetsAnEntryNamedByAValuesText_AsMlrDoes(string program, string expectedOutput, string expectedError, int expectedExitCode) =>
         this.RunsWithNoRecords_AsMlrDoes(program, expectedOutput, expectedError, expectedExitCode);
 
     [TestMethod]

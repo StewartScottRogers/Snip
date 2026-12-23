@@ -179,7 +179,7 @@ internal sealed partial class DslCompiler
         {
             throw new MillerDslException(exception.DescribeFor(callbackName) + "\n", exception);
         }
-        catch (Exception exception) when (exception is MillerRegexParseException or MillerRegexException)
+        catch (Exception exception) when (exception is MillerRegexParseException or MillerRegexException or MillerArrayComparisonException)
         {
             throw new MillerDslException(exception.Message + "\n", exception);
         }
