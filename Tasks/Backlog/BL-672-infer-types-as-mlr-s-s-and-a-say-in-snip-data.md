@@ -1,5 +1,5 @@
 ---
-id: BL-665
+id: BL-672
 title: Infer types as mlr's -S and -A say in snip data
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-665 — Infer types as mlr's -S and -A say in snip data
+# BL-672 — Infer types as mlr's -S and -A say in snip data
 
 ## Goal
 

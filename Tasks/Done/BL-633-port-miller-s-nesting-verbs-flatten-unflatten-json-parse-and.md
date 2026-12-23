@@ -37,7 +37,7 @@ See ADR-0233: this family alone may reference `Snip.Miller.Formats`. `Flatten/Re
 - Touches widened: `flatten -f` and `unflatten -f` needed members of `RecordFlattener` and `RecordUnflattener`, `json-parse` an inference function in `JsonValueParser`, and bytes were written unquoted by `JsonValueWriter`.
 - The verb contract is wider by one optional member, `VerbSurroundings.WarnedUnflattenNames`: mlr warns about a name `unflatten` cannot split once a run, whether a verb or the auto-unflatten meets it, so `MillerRun`, `MillerOutput`, `MillerWriterSink`, `MillerVerbSeams` and `FamilyVerbSurroundings` share one set.
 - Measured: `json-parse` reads the first JSON value and ignores what follows (`0x1F` gives 0); `flatten -s ""` is `--flatsep`; `unflatten -f a` on `a.=1` stops with an internal coding error, exit 1. With 100,000 opening brackets mlr gives `(error)`, exit 0; with 100,000 nested arrays it parses them, and so does snip.
-- `-S` and `-A` are not ported for any verb: BL-665.
+- `-S` and `-A` are not ported for any verb: BL-672.
 
 ## Log
 
