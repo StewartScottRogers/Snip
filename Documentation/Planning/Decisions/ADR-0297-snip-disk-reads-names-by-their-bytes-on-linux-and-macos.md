@@ -31,16 +31,16 @@ source was read). Measured with the pinned Linux build:
 - An entry that cannot be described no longer costs its directory: it is reported as gdu does. Entries read before a directory
   fails are kept.
 - **What .NET opens or deletes by name is never such a name.** The terminal UI refuses to delete or empty an item when any part of its path is such a name (off Windows): .NET
-  would act on the file named with U+FFFD beside it. BL-740 is to do it by bytes. The `--db` database holds the bytes, as gdu's does.
+  would act on the file named with U+FFFD beside it. BL-746 is to do it by bytes. The `--db` database holds the bytes, as gdu's does.
 
 Turning the bytes into U+FFFD and looking a file up some other way was rejected: names would no longer be distinct, and the wrong
 file could be read or deleted.
 
 ## Consequences
 
-- snip writes U+FFFD for each byte that is not UTF-8 in a listing, and on standard error, where gdu writes the byte (BL-738). An export
+- snip writes U+FFFD for each byte that is not UTF-8 in a listing, and on standard error, where gdu writes the byte (BL-744). An export
   is the same as gdu's.
-- A root or a pattern given on the command line with such a byte still reaches snip as U+FFFD, so it is not found (BL-739).
+- A root or a pattern given on the command line with such a byte still reaches snip as U+FFFD, so it is not found (BL-745).
 - Where ADR-0142 finds no `lstat` (musl, a processor it does not know) directories are still read through `System.IO`, with the old fault.
 - A directory deleted while it is being read ends there without an error: the C library's `readdir` hides what gdu's own call reports.
 - macOS's APFS refuses a name that is not UTF-8, so there only a disk of another kind can hold one. macOS was not measured.

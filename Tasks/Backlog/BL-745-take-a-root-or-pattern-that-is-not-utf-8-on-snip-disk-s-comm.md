@@ -1,5 +1,5 @@
 ---
-id: BL-739
+id: BL-745
 title: Take a root or pattern that is not UTF-8 on snip disk's command line
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-739 — Take a root or pattern that is not UTF-8 on snip disk's command line
+# BL-745 — Take a root or pattern that is not UTF-8 on snip disk's command line
 
 ## Goal
 

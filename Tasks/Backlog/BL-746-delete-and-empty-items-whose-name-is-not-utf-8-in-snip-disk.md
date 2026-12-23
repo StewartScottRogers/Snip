@@ -1,5 +1,5 @@
 ---
-id: BL-740
+id: BL-746
 title: Delete and empty items whose name is not UTF-8 in snip disk's terminal UI
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-740 — Delete and empty items whose name is not UTF-8 in snip disk's terminal UI
+# BL-746 — Delete and empty items whose name is not UTF-8 in snip disk's terminal UI
 
 ## Goal
 

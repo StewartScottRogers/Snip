@@ -30,10 +30,10 @@ Found by BL-308, measured on Linux: a directory `z` holding `good` and a file na
 - The cause is as supposed: .NET looks the file up by a name with U+FFFD in it, finds nothing, and the exception drops the directory.
 - `touches` widened: names must stay apart wherever they are ordered, stored or deleted (Analysis, Storage, Tui). No other task in Doing named these files; BL-737 holds only `GduTruncatedFile.cs`.
 - APFS refuses a name that is not UTF-8, so on such a macOS disk the tests that need one end Inconclusive; the others run there.
-- Filed: BL-738 (write the bytes), BL-739 (roots and patterns on the command line), BL-740 (delete by bytes). The stderr part of BL-598 is done here.
+- Filed: BL-744 (write the bytes), BL-745 (roots and patterns on the command line), BL-746 (delete by bytes). The stderr part of BL-598 is done here.
 
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 12ffbdf5 53b4b6fa.
-- 2026-12-23: Doing -> Done. snip disk reads names by their bytes on Linux and macOS (ADR-0297). Checked against the pinned gdu on Linux; macOS is left to CI. Writing the bytes back is BL-738.
+- 2026-12-23: Doing -> Done. snip disk reads names by their bytes on Linux and macOS (ADR-0297). Checked against the pinned gdu on Linux; macOS is left to CI. Writing the bytes back is BL-744.
