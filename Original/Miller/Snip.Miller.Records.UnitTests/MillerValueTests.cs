@@ -282,4 +282,30 @@ public sealed class MillerValueTests
 
         Assert.AreEqual("The value is a string, not a funct.", exception.Message);
     }
+
+    /// <summary>A copy that called itself for each level would end the process in a stack overflow.</summary>
+    [TestMethod]
+    public void DeepCopy_HundredThousandLevels_CopiesEveryLevel()
+    {
+        const int levels = 100_000;
+        MillerValue value = MillerValue.FromInt(7);
+        for (int level = 0; level < levels; level++)
+        {
+            MillerMap map = new();
+            map.Put("b", value);
+            value = MillerValue.FromArray([MillerValue.FromMap(map)]);
+        }
+
+        MillerValue copy = value.DeepCopy();
+
+        for (int level = 0; level < levels; level++)
+        {
+            MillerMap copied = copy.ArrayValue.Single().MapValue;
+            Assert.IsFalse(ReferenceEquals(value.ArrayValue[0].MapValue, copied));
+            value = value.ArrayValue[0].MapValue.Get("b");
+            copy = copied.Get("b");
+        }
+
+        Assert.AreEqual(7, copy.IntValue);
+    }
 }

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using Snip.Miller.Records;
 
@@ -57,7 +56,7 @@ public sealed class RecordUnflattener
 
         foreach (string name in nestedNames)
         {
-            unflattened.Put(name, Arrayify(unflattened.Get(name)));
+            unflattened.Put(name, MapArrayifier.Arrayify(unflattened.Get(name)));
         }
 
         return unflattened;
@@ -99,28 +98,6 @@ public sealed class RecordUnflattener
         }
 
         level.Put(path[^1], value);
-    }
-
-    private static MillerValue Arrayify(MillerValue value) => value.Kind switch
-    {
-        MillerValueKind.Map => ArrayifyMap(value),
-        MillerValueKind.Array => MillerValue.FromArray([.. value.ArrayValue.Select(Arrayify)]),
-        _ => value,
-    };
-
-    private static MillerValue ArrayifyMap(MillerValue value)
-    {
-        MillerMap map = value.MapValue;
-        bool numberedFromOne = map.Count > 0;
-        int position = 0;
-        foreach (string name in map.Names.ToArray())
-        {
-            position++;
-            numberedFromOne &= name == position.ToString(CultureInfo.InvariantCulture);
-            map.Put(name, Arrayify(map.Get(name)));
-        }
-
-        return numberedFromOne ? MillerValue.FromArray([.. map.Select(field => field.Value)]) : value;
     }
 
     private string[]? SplitName(string name)

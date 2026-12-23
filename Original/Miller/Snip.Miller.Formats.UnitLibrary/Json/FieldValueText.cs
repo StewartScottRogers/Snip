@@ -23,7 +23,7 @@ internal static class FieldValueText
         }
 
         using StringWriter text = new();
-        Json.WriteValue(value, stacked: true, 0, text);
+        Json.WriteValue(value, stacked: true, text);
         return text.ToString();
     }
 }

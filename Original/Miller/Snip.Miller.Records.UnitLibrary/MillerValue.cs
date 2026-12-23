@@ -186,12 +186,7 @@ public sealed class MillerValue
 
     /// <summary>Copies the value: a map or an array is copied all the way down, any other value is shared.</summary>
     /// <returns>A value that shares no map with this one.</returns>
-    public MillerValue DeepCopy() => this.Kind switch
-    {
-        MillerValueKind.Map => FromMap(this.MapValue.Copy()),
-        MillerValueKind.Array => FromArray([.. this.ArrayValue.Select(element => element.DeepCopy())]),
-        _ => this,
-    };
+    public MillerValue DeepCopy() => this.Kind is MillerValueKind.Map or MillerValueKind.Array ? NestedValueCopier.Copy(this) : this;
 
     internal static MillerValue FromInferredInt(string text, long value) => new(MillerValueKind.Int, text, intValue: value);
 

@@ -22,7 +22,7 @@ internal sealed class JsonValueWriter
     /// <param name="record">The record.</param>
     /// <param name="stacked">Whether the object spans lines.</param>
     /// <param name="output">Where the text goes.</param>
-    public void WriteRecord(MillerMap record, bool stacked, TextWriter output) => this.WriteMap(record, stacked, 0, output);
+    public void WriteRecord(MillerMap record, bool stacked, TextWriter output) => this.WriteValue(MillerValue.FromMap(record), stacked, output);
 
     /// <summary>Writes a string as a quoted JSON string: <c>"</c> and <c>\</c> escaped, a control character as <c>\b</c>, <c>\f</c>, <c>\n</c>, <c>\r</c>, <c>\t</c> or <c>\u00XX</c>, anything else as it is.</summary>
     /// <param name="text">The string.</param>
@@ -55,50 +55,42 @@ internal sealed class JsonValueWriter
         ? MillerNumberFormatter.FormatInt(value.IntValue)
         : MillerNumberFormatter.FormatFloat(value.FloatValue);
 
-    private static void WriteItems<T>(IEnumerable<T> items, string brackets, bool stacked, int depth, TextWriter output, Action<T> writeItem)
-    {
-        string lineStart = stacked ? "\n" + new string(' ', 2 * (depth + 1)) : string.Empty;
-        output.Write(brackets[0]);
-        string separator = lineStart;
-        foreach (T item in items)
-        {
-            output.Write(separator);
-            writeItem(item);
-            separator = stacked ? "," + lineStart : ", ";
-        }
-
-        output.Write(stacked ? "\n" + new string(' ', 2 * depth) : string.Empty);
-        output.Write(brackets[1]);
-    }
-
-    /// <summary>Writes any value as JSON, without a line feed after it.</summary>
+    /// <summary>
+    /// Writes any value as JSON, without a line feed after it, however deeply it nests: the collections being written
+    /// are on the heap, not the call stack.
+    /// </summary>
     /// <param name="value">The value.</param>
     /// <param name="stacked">Whether a map, or an array that holds a map or an array, spans lines.</param>
-    /// <param name="depth">How many maps and arrays hold the value, which sets the indentation.</param>
     /// <param name="output">Where the text goes.</param>
-    internal void WriteValue(MillerValue value, bool stacked, int depth, TextWriter output)
+    internal void WriteValue(MillerValue value, bool stacked, TextWriter output)
     {
-        switch (value.Kind)
+        Stack<JsonCollectionWriting> open = new();
+        this.WriteScalarOrStart(value, stacked, open, output);
+        while (open.TryPeek(out JsonCollectionWriting? innermost))
         {
-            case MillerValueKind.Map:
-                this.WriteMap(value.MapValue, stacked, depth, output);
-                break;
-            case MillerValueKind.Array:
-                WriteItems(value.ArrayValue, "[]", stacked && value.ArrayValue.Any(IsCollection), depth, output, element => this.WriteValue(element, stacked, depth + 1, output));
-                break;
-            default:
-                this.WriteScalar(value, output);
-                break;
+            MillerValue? item = innermost.NextItem(output);
+            if (item is null)
+            {
+                open.Pop().WriteEnd(output);
+                continue;
+            }
+
+            this.WriteScalarOrStart(item, stacked, open, output);
         }
     }
 
-    private void WriteMap(MillerMap map, bool stacked, int depth, TextWriter output) =>
-        WriteItems(map, "{}", stacked && map.Count > 0, depth, output, field =>
+    private void WriteScalarOrStart(MillerValue value, bool stacked, Stack<JsonCollectionWriting> open, TextWriter output)
+    {
+        if (!IsCollection(value))
         {
-            WriteString(field.Key, output);
-            output.Write(": ");
-            this.WriteValue(field.Value, stacked, depth + 1, output);
-        });
+            this.WriteScalar(value, output);
+            return;
+        }
+
+        JsonCollectionWriting collection = new(value, stacked, open.Count);
+        collection.WriteStart(output);
+        open.Push(collection);
+    }
 
     private void WriteScalar(MillerValue value, TextWriter output)
     {

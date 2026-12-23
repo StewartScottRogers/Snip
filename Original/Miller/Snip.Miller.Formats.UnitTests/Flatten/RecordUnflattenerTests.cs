@@ -27,6 +27,19 @@ public sealed class RecordUnflattenerTests
         Assert.AreEqual(expected + "\n", UnflattenToJsonLines(dkvp, ".", TextWriter.Null));
     }
 
+    /// <summary>Measured: <c>mlr --ijsonl --ojsonl unflatten</c> on <c>{"a.b":[{"1":5,"2":{"1":6}},7]}</c>.</summary>
+    [TestMethod]
+    public void Unflatten_NumberedMapInsideAnArray_BecomesAnArray()
+    {
+        using StringReader input = new("""{"a.b":[{"1":5,"2":{"1":6}},7]}""");
+        MillerMap record = new JsonLinesRecordReader(new RecordReaderOptions()).ReadRecords(input, TextWriter.Null).Single();
+        using StringWriter output = new();
+
+        new JsonLinesRecordWriter(quoteAll: false).WriteRecord(new RecordUnflattener(".", TextWriter.Null).Unflatten(record), output);
+
+        Assert.AreEqual("""{"a": {"b": [[5, [6]], 7]}}""" + "\n", output.ToString());
+    }
+
     [TestMethod]
     [DataRow("c={},d=[]", """{"c": {}, "d": []}""")]
     [DataRow("x.1=a,y.1.1=[]", """{"x": ["a"], "y": [[[]]]}""")]
