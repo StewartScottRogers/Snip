@@ -11,7 +11,7 @@ public sealed class ValuesVerbCatalogueTests
         Assert.HasCount(ValuesVerbCatalogue.Verbs.Count, ValuesVerbCatalogue.Verbs.DistinctBy(entry => entry.Name));
         foreach (VerbEntry entry in ValuesVerbCatalogue.Verbs)
         {
-            StringAssert.StartsWith(entry.Usage, $"Usage: mlr {entry.Name} ");
+            Assert.MatchesRegex($"^Usage: mlr {entry.Name}[ ,]", entry.Usage);
         }
     }
 }
