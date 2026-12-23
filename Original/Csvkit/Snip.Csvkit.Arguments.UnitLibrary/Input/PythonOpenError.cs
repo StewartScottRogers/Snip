@@ -5,7 +5,7 @@ namespace Snip.Csvkit.Arguments.Input;
 
 /// <summary>
 /// The <c>OSError</c> CPython 3.14.11's <c>open(path)</c> raises where .NET throws an exception of its own
-/// (ADR-0184). CPython names the exception by its <c>errno</c> (<c>Objects/exceptions.c</c> lines 4505-4530) and
+/// (ADR-0184, ADR-0304). CPython names the exception by its <c>errno</c> (<c>Objects/exceptions.c</c> lines 4505-4530) and
 /// words it <c>[Errno N] text: 'path'</c>. On Windows <c>Modules/_io/fileio.c</c> opens with the C runtime's
 /// <c>_wopen</c>: its <c>errno</c> was measured for the errors a local file name gives (2, 3, 5, 32, 53, 123, 206
 /// and 267), and is read from <c>PC/errmap.h</c> for the others.
@@ -28,45 +28,57 @@ public static class PythonOpenError
     /// <param name="path">The path as given.</param>
     /// <returns>The exception, its message ending in the path's <c>repr</c>.</returns>
     public static PythonException From(Exception error, string path) =>
-        From(error, path, NameTooLongErrno(OperatingSystem.IsWindows(), OperatingSystem.IsMacOS()));
+        From(error, path, OperatingSystem.IsWindows(), OperatingSystem.IsMacOS());
 
-    /// <summary>As <see cref="From(Exception, string)"/>, on a platform that gives a too long name <paramref name="nameTooLongErrno"/>.</summary>
+    /// <summary>As <see cref="From(Exception, string)"/>, on the platform given.</summary>
     /// <param name="error">The exception .NET threw.</param>
     /// <param name="path">The path as given.</param>
-    /// <param name="nameTooLongErrno">The platform's <c>errno</c> for a name that is too long.</param>
+    /// <param name="isWindows">Whether the platform is Windows.</param>
+    /// <param name="isMacOS">Whether the platform is macOS, which numbers <c>ENAMETOOLONG</c> differently from Linux.</param>
     /// <returns>The exception.</returns>
     /// <remarks>.NET's <see cref="Exception.HResult"/> for an <see cref="IOException"/> is the plain <c>errno</c> off Windows, and wraps the Windows error code in its low 16 bits there.</remarks>
-    internal static PythonException From(Exception error, string path, int nameTooLongErrno)
+    internal static PythonException From(Exception error, string path, bool isWindows, bool isMacOS)
     {
         ArgumentNullException.ThrowIfNull(error);
         ArgumentNullException.ThrowIfNull(path);
-        return error switch
-        {
-            UnauthorizedAccessException => ForDeniedAccess(error, path),
-            PathTooLongException when nameTooLongErrno != NotFound => Create("OSError", nameTooLongErrno, "File name too long", path),
-            _ => ForHResult(error.HResult, path),
-        };
+        return isWindows ? OnWindows(error, path) : OffWindows(error, path, isMacOS);
     }
 
-    /// <summary>The <c>errno</c> of opening a too long name: <c>ENOENT</c> on Windows, <c>ENAMETOOLONG</c> elsewhere, which macOS numbers differently from Linux.</summary>
-    /// <param name="isWindows">Whether the platform is Windows.</param>
-    /// <param name="isMacOS">Whether the platform is macOS.</param>
-    /// <returns>The <c>errno</c>.</returns>
-    internal static int NameTooLongErrno(bool isWindows, bool isMacOS) => (isWindows, isMacOS) switch
+    private static PythonException OnWindows(Exception error, string path) => error is UnauthorizedAccessException or DirectoryNotFoundException
+        ? ForErrno(WindowsErrnoOfDirectoryOrDeniedFile(error, path), path)
+        : ForHResult(error.HResult, path);
+
+    private static PythonException OffWindows(Exception error, string path, bool isMacOS) => error switch
     {
-        (true, _) => NotFound,
-        (_, true) => 63,
-        _ => 36,
+        UnauthorizedAccessException => ForDeniedAccessOffWindows(error, path),
+        PathTooLongException => Create("OSError", isMacOS ? 63 : 36, "File name too long", path),
+        _ => ForHResult(error.HResult, path),
     };
 
-    private static PythonException ForDeniedAccess(Exception error, string path)
+    /// <summary>
+    /// The <c>errno</c> of <c>_wopen</c> where .NET reports denied access or a missing directory (ADR-0304). A directory is
+    /// <c>EACCES</c>, but <c>ENOENT</c> when its name ends in a backslash; .NET calls it missing after either separator.
+    /// .NET also calls the root of a drive that does not exist denied, where <c>_wopen</c> gives <c>ENOENT</c>.
+    /// </summary>
+    private static int WindowsErrnoOfDirectoryOrDeniedFile(Exception error, string path)
+    {
+        if (path.EndsWith('\\'))
+        {
+            return NotFound;
+        }
+
+        bool isDeniedFile = error is UnauthorizedAccessException && !path.EndsWith('/') && !path.EndsWith(':');
+        return isDeniedFile || Directory.Exists(path) ? AccessDenied : NotFound;
+    }
+
+    private static PythonException ForDeniedAccessOffWindows(Exception error, string path)
     {
         if (Directory.Exists(path))
         {
             return Create("IsADirectoryError", 21, "Is a directory", path);
         }
 
-        // Off Windows .NET keeps the errno in the inner exception; EPERM is what macOS gives a protected folder.
+        // .NET keeps the errno in the inner exception; EPERM is what macOS gives a protected folder.
         return error.InnerException?.HResult == 1
             ? Create("PermissionError", 1, "Operation not permitted", path)
             : ForErrno(AccessDenied, path);

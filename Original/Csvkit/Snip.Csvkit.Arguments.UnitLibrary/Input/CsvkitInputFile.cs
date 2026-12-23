@@ -32,7 +32,7 @@ public sealed class CsvkitInputFile
     /// only at <c>\n</c>, as CPython reads <c>sys.stdin</c> on POSIX; a file's <c>\r\n</c> and <c>\r</c> read as <c>\n</c>.
     /// </summary>
     /// <exception cref="PythonException">The file cannot be opened (<c>FileNotFoundError</c>, <c>PermissionError</c>,
-    /// <c>IsADirectoryError</c>, or <c>OSError</c> itself), is not in the format of its extension (<c>gzip.BadGzipFile</c>, <c>zlib.error</c>,
+    /// <c>IsADirectoryError</c> off Windows, or <c>OSError</c> itself), is not in the format of its extension (<c>gzip.BadGzipFile</c>, <c>zlib.error</c>,
     /// <c>_lzma.LZMAError</c>, <c>OSError</c>), is a truncated <c>.bz2</c> or <c>.xz</c> file (<c>EOFError</c>) or one that holds more than snip can (<c>MemoryError</c>), uses an
     /// xz filter snip does not read yet (<c>NotImplementedError</c>), or the encoding is unknown (<c>LookupError</c>).</exception>
     /// <exception cref="DecoderFallbackException">The file is not in the encoding (<c>UnicodeDecodeError</c>).</exception>

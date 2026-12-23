@@ -268,3 +268,4 @@ as one line.
 | [0299](ADR-0299-snip-csvkit-sqlite-keeps-triggers-it-did-not-have-to-run-and-statistics-when-it-saves.md) | Snip.Csvkit.Sqlite keeps triggers it did not have to run, and ANALYZE's statistics, when it saves | Accepted | 2026-12-23 |
 | [0302](ADR-0302-snip-fuzzy-starts-a-command-in-its-own-process-group-with-posix-spawn-and-kills-it-only-while-its-shell-is-unreaped.md) | snip fuzzy starts a command in its own process group with posix_spawn, and kills the group only while its shell is unreaped | Accepted | 2026-12-23 |
 | [0298](ADR-0298-snip-data-takes-the-pipe-of-an-msys-terminal-for-a-terminal-by-its-name.md) | snip data takes the pipe of an MSYS terminal for a terminal, by its name | Accepted | 2026-12-23 |
+| [0304](ADR-0304-on-windows-a-csvkit-tool-reports-a-directory-as-the-c-runtime-does.md) | On Windows a csvkit tool reports a directory as the C runtime does | Accepted | 2026-12-23 |

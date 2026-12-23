@@ -51,7 +51,7 @@ shared layer, and no csvkit installation exists to measure (ADR-0066).
     input or writes output, and a file that decompresses to more than 1,073,741,791 bytes, the most
     characters a .NET string holds, raises `MemoryError`, where Python would read on in pieces.
 - Opening errors carry Python's names and errno text: `FileNotFoundError` (`[Errno 2]`),
-  `PermissionError` (`[Errno 13]`) and `IsADirectoryError` (`[Errno 21]`, POSIX's answer).
+  `PermissionError` (`[Errno 13]`) and `IsADirectoryError` (`[Errno 21]`, POSIX's answer; ADR-0304 replaces it on Windows).
 
 ## Consequences
 
