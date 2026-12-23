@@ -89,7 +89,7 @@ internal static class MatcherBuilder
             _ => CaseMode.Sensitive,
         },
         InvertMatch = settings.InvertMatch,
-        NoUnicode = settings.NoUnicode || settings.NoPcre2Unicode,
+        NoUnicode = settings.NoUnicode,
         Multiline = settings.Multiline,
         MultilineDotAll = settings.MultilineDotall,
         LineTerminator = InputSettings.TerminatorOf(settings),

@@ -22,6 +22,9 @@ public sealed class RipgrepOptionDifferentialTests
     [DataRow("-P", "alpha(?! one)", "data")]
     [DataRow("--engine=auto", "(?=l)last", "data")]
     [DataRow("--no-unicode", "-o", "\\w+", "data")]
+    [DataRow("--no-unicode", "--pcre2-unicode", "-o", "\\w+", "data")]
+    [DataRow("--no-pcre2-unicode", "--unicode", "-P", "-o", "\\w+", "data/b.txt")]
+    [DataRow("--unicode", "--no-pcre2-unicode", "-o", "\\w+", "data")]
     [DataRow("-m1", "alpha", "data")]
     [DataRow("--stop-on-nonmatch", "alpha", "data")]
     [DataRow("--max-bytes", "5", "alpha", "data")]
@@ -46,6 +49,9 @@ public sealed class RipgrepOptionDifferentialTests
     [DataRow("--no-ignore", "hello", ".")]
     [DataRow("--no-ignore-vcs", "hello", ".")]
     [DataRow("--ignore-file", ".gitignore", "hello", ".")]
+    [DataRow("--no-ignore", "--ignore-vcs", "--files")]
+    [DataRow("-u", "--ignore-vcs", "hello", ".")]
+    [DataRow("-uuu", "--no-hidden", "--no-binary", "hel", ".")]
     [DataRow("--files", "-uuu")]
     [DataRow("--files", "-d", "1")]
     [DataRow("--files", "--max-filesize", "10")]
@@ -139,6 +145,7 @@ public sealed class RipgrepOptionDifferentialTests
     [DataRow("complete-zsh")]
     [DataRow("complete-fish")]
     [DataRow("complete-powershell")]
+    [DataRow("complete-nushell")]
     public async Task Generate_PrintsTheText_MatchesRg(string kind) =>
         await RipgrepComparer.AssertMatchesAsync(TestContext, 0, "--generate", kind);
 

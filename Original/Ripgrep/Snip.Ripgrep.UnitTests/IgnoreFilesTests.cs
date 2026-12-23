@@ -16,31 +16,55 @@ public sealed class IgnoreFilesTests : IDisposable
 
     [TestMethod]
     [DataRow("", "")]
-    [DataRow("--no-ignore", "dot|excluded|global|rg")]
-    [DataRow("--no-ignore-dot", "dot|rg")]
+    [DataRow("--no-ignore", "dot|excluded|global|pdot|pvcs|rg|vcs")]
+    [DataRow("--no-ignore-dot", "dot|pdot|rg")]
     [DataRow("--no-ignore-exclude", "excluded")]
-    [DataRow("--no-ignore-global", "global")]
-    [DataRow("--no-ignore-vcs", "excluded|global")]
     [DataRow("--no-ignore-files", "named")]
-    public void Run_IgnoreFiles_EachHasItsOption(string option, string extra)
+    [DataRow("--no-ignore-global", "global")]
+    [DataRow("--no-ignore-parent", "excluded|pdot|pvcs")]
+    [DataRow("--no-ignore-vcs", "excluded|global|pvcs|vcs")]
+    [DataRow("--ignore-vcs --no-ignore", "dot|excluded|global|pdot|pvcs|rg|vcs")]
+    [DataRow("--no-ignore-files --no-ignore --ignore", "named")]
+    [DataRow("--no-ignore --ignore-parent --ignore-vcs --ignore-exclude", "dot|global|pdot|rg")]
+    public void Run_IgnoreFiles_EachHasItsOption(string options, string extra) => AssertLists(options, extra);
+
+    [TestMethod]
+    [DataRow("--ignore", "")]
+    [DataRow("--ignore-dot", "excluded|global|pdot|pvcs|vcs")]
+    [DataRow("--ignore-exclude", "dot|excluded|global|pdot|pvcs|rg|vcs")]
+    [DataRow("--ignore-files", "dot|excluded|global|pdot|pvcs|rg|vcs")]
+    [DataRow("--ignore-global", "dot|excluded|global|pdot|pvcs|rg|vcs")]
+    [DataRow("--ignore-parent", "dot|excluded|global|pdot|pvcs|rg|vcs")]
+    [DataRow("--ignore-vcs", "dot|excluded|global|pdot|pvcs|rg")]
+    public void Run_IgnoreFlagAfterNoIgnore_UndoesItsPartOnly(string option, string extra)
+    {
+        AssertLists("--no-ignore " + option, extra);
+        AssertLists("-u " + option, extra);
+    }
+
+    // The files p... are named in the ignore files of the directory above; the others each in one of their own.
+    private void AssertLists(string options, string extra)
     {
         fixture.Variables[OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME"] = Path.Join(fixture.Root, "home");
         fixture.Variables["GIT_CONFIG_GLOBAL"] = Path.Join(fixture.Root, "home", "config");
         fixture.Write("home/config", "[core]\n\texcludesFile = ~/excludes\n");
         fixture.Write("home/excludes", "global\n");
         fixture.Write(".git/info/exclude", "excluded\n");
+        fixture.Write(".ignore", "pdot\n");
+        fixture.Write(".gitignore", "pvcs\n");
         fixture.Write("tree/.ignore", "dot\n");
         fixture.Write("tree/.rgignore", "rg\n");
+        fixture.Write("tree/.gitignore", "vcs\n");
         fixture.Write("extra", "named\n");
-        foreach (string name in new[] { "dot", "excluded", "global", "kept", "named", "rg" })
+        foreach (string name in new[] { "dot", "excluded", "global", "kept", "named", "pdot", "pvcs", "rg", "vcs" })
         {
             fixture.Write("tree/" + name, "x\n");
         }
 
-        RunResult result = fixture.Run($"--files --ignore-file extra {option} tree --sort path".Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        RunResult result = fixture.Run($"--files --ignore-file extra {options} tree --sort path".Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
         IEnumerable<string> expected = extra.Split('|', StringSplitOptions.RemoveEmptyEntries).Append("kept").Order(StringComparer.Ordinal);
-        Assert.AreEqual(string.Concat(expected.Select(name => RipgrepFixture.Native($"tree/{name}\n"))), result.Output);
+        Assert.AreEqual(string.Concat(expected.Select(name => RipgrepFixture.Native($"tree/{name}\n"))), result.Output, options);
     }
 
     [TestMethod]

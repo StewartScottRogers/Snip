@@ -72,11 +72,8 @@ public sealed record RipgrepSettings
     /// <summary><c>--multiline-dotall</c>.</summary>
     public bool MultilineDotall { get; init; }
 
-    /// <summary><c>--no-unicode</c> (<c>--unicode</c> turns it off).</summary>
+    /// <summary><c>--no-unicode</c> or <c>--no-pcre2-unicode</c>, for either engine (<c>--unicode</c> or <c>--pcre2-unicode</c> turns it off).</summary>
     public bool NoUnicode { get; init; }
-
-    /// <summary><c>--no-pcre2-unicode</c> (<c>--pcre2-unicode</c> turns it off).</summary>
-    public bool NoPcre2Unicode { get; init; }
 
     /// <summary><c>--null-data</c>.</summary>
     public bool NullData { get; init; }
@@ -128,25 +125,22 @@ public sealed record RipgrepSettings
     /// <summary><c>--max-filesize</c> in bytes.</summary>
     public ulong? MaxFilesize { get; init; }
 
-    /// <summary><c>--no-ignore</c>, or a first <c>-u</c> (<c>--ignore</c> turns it off).</summary>
-    public bool NoIgnore { get; init; }
-
-    /// <summary><c>--no-ignore-dot</c> (<c>--ignore-dot</c> turns it off).</summary>
+    /// <summary><c>--no-ignore-dot</c>, <c>--no-ignore</c> or a first <c>-u</c> (<c>--ignore-dot</c> or <c>--ignore</c> turns it off).</summary>
     public bool NoIgnoreDot { get; init; }
 
-    /// <summary><c>--no-ignore-exclude</c> (<c>--ignore-exclude</c> turns it off).</summary>
+    /// <summary><c>--no-ignore-exclude</c>, <c>--no-ignore</c> or a first <c>-u</c> (<c>--ignore-exclude</c> or <c>--ignore</c> turns it off).</summary>
     public bool NoIgnoreExclude { get; init; }
 
     /// <summary><c>--no-ignore-files</c> (<c>--ignore-files</c> turns it off).</summary>
     public bool NoIgnoreFiles { get; init; }
 
-    /// <summary><c>--no-ignore-global</c> (<c>--ignore-global</c> turns it off).</summary>
+    /// <summary><c>--no-ignore-global</c>, <c>--no-ignore</c> or a first <c>-u</c> (<c>--ignore-global</c> or <c>--ignore</c> turns it off).</summary>
     public bool NoIgnoreGlobal { get; init; }
 
-    /// <summary><c>--no-ignore-parent</c> (<c>--ignore-parent</c> turns it off).</summary>
+    /// <summary><c>--no-ignore-parent</c>, <c>--no-ignore</c> or a first <c>-u</c> (<c>--ignore-parent</c> or <c>--ignore</c> turns it off).</summary>
     public bool NoIgnoreParent { get; init; }
 
-    /// <summary><c>--no-ignore-vcs</c> (<c>--ignore-vcs</c> turns it off).</summary>
+    /// <summary><c>--no-ignore-vcs</c>, <c>--no-ignore</c> or a first <c>-u</c> (<c>--ignore-vcs</c> or <c>--ignore</c> turns it off).</summary>
     public bool NoIgnoreVcs { get; init; }
 
     /// <summary><c>--no-require-git</c> (<c>--require-git</c> turns it off).</summary>

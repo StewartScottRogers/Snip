@@ -1,3 +1,4 @@
+using System.Text;
 using Snip.Csvkit.Arguments.Parsing;
 
 namespace Snip.Csvkit.Arguments.Input;
@@ -12,6 +13,21 @@ public static class PythonStrings
     {
         ArgumentNullException.ThrowIfNull(text);
         return PythonText.Repr(text);
+    }
+
+    /// <summary><c>repr(bytes)</c> (CPython 3.14.11 <c>Objects/bytesobject.c</c>, <c>PyBytes_Repr</c>).</summary>
+    /// <param name="bytes">The bytes.</param>
+    internal static string BytesRepr(ReadOnlySpan<byte> bytes)
+    {
+        char quote = bytes.Contains((byte)'\'') && !bytes.Contains((byte)'"') ? '"' : '\'';
+        StringBuilder builder = new();
+        builder.Append('b').Append(quote);
+        foreach (byte value in bytes)
+        {
+            builder.Append(ByteRepr((char)value, quote));
+        }
+
+        return builder.Append(quote).ToString();
     }
 
     /// <summary>
@@ -37,4 +53,17 @@ public static class PythonStrings
     /// <param name="character">The character.</param>
     /// <returns>Whether Python counts it as whitespace.</returns>
     public static bool IsSpace(char character) => character is >= '\u001C' and <= '\u001F' || char.IsWhiteSpace(character);
+
+    private static string ByteRepr(char value, char quote)
+    {
+        int named = "\t\n\r\\".IndexOf(value);
+        if (named >= 0)
+        {
+            return $"\\{"tnr\\"[named]}";
+        }
+
+        return value == quote ? $"\\{value}" : PrintableOrHex(value);
+    }
+
+    private static string PrintableOrHex(char value) => value is < ' ' or >= '\x7F' ? $"\\x{(int)value:x2}" : value.ToString();
 }

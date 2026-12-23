@@ -121,8 +121,8 @@ public sealed class CsvkitInputFileTests
 
     [TestMethod]
     [DataRow(new byte[] { 0x61, 0x62, 0x63 }, "Not a gzipped file (b'ab')")]
-    [DataRow(new byte[] { 0x27 }, "Not a gzipped file (b'\\x27')")]
-    [DataRow(new byte[] { 0x1F, 0x5C }, "Not a gzipped file (b'\\x1f\\x5c')")]
+    [DataRow(new byte[] { 0x27 }, "Not a gzipped file (b\"'\")")]
+    [DataRow(new byte[] { 0x1F, 0x5C }, "Not a gzipped file (b'\\x1f\\\\')")]
     public void Lines_GzipExtensionOnOtherData_IsBadGzipFile(byte[] bytes, string message)
     {
         CsvkitInputFile file = CsvkitInputFile.Open("in.gz", "utf-8", TextReader.Null, Files("in.gz", bytes));
@@ -136,7 +136,7 @@ public sealed class CsvkitInputFileTests
     [TestMethod]
     public void Lines_CorruptGzipBody_IsZlibError()
     {
-        CsvkitInputFile file = CsvkitInputFile.Open("in.gz", "utf-8", TextReader.Null, Files("in.gz", [0x1F, 0x8B, 0x08, 0xFF, 0x00, 0x00]));
+        CsvkitInputFile file = CsvkitInputFile.Open("in.gz", "utf-8", TextReader.Null, Files("in.gz", [0x1F, 0x8B, 0x08, 0, 0, 0, 0, 0, 0, 0, 0xFF]));
 
         Assert.AreEqual("zlib.error", Assert.ThrowsExactly<PythonException>(() => file.Lines.ToArray()).TypeName);
     }

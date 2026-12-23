@@ -32,3 +32,4 @@ ADR-0176: every file's output is built whole and written when its search ends. r
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 77847550 12a159c6 2676c055 db405df1.

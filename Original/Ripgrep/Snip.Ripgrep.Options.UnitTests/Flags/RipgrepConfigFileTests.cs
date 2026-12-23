@@ -49,6 +49,19 @@ public sealed class RipgrepConfigFileTests
     }
 
     [TestMethod]
+    [DataRow("--no-ignore", "--ignore-vcs", "False")]
+    [DataRow("--ignore-vcs", "--no-ignore", "True")]
+    [DataRow("-u", "--ignore", "False")]
+    [DataRow("--ignore\n--no-config", "-u", "True")]
+    [DataRow("--no-ignore", "--no-config", "False")]
+    public void Parse_NoIgnoreInTheConfigFile_IsUndoneByTheCommandLine(string configText, string argument, string noIgnoreVcs)
+    {
+        RipgrepParseResult result = Parse(configText + "\n", argument, "d");
+
+        Assert.AreEqual(noIgnoreVcs, RipgrepSettingDescriber.Describe(result.Settings!, nameof(RipgrepSettings.NoIgnoreVcs)));
+    }
+
+    [TestMethod]
     public void Parse_NoConfig_IgnoresTheFile()
     {
         FakeRipgrepConfigFileReader reader = new(new Dictionary<string, string> { ["rg.conf"] = "--fixed-strings\n" });

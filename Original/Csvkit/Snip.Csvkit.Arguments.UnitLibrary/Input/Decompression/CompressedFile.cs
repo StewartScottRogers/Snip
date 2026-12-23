@@ -6,7 +6,7 @@ namespace Snip.Csvkit.Arguments.Input.Decompression;
 /// <summary>
 /// Decompresses a whole file as CPython 3.14.11's <c>DecompressReader</c> reads one for <c>bz2.open</c> and
 /// <c>lzma.open</c> (<c>Lib/compression/_common/_streams.py</c>): its streams one after another, ignoring data after
-/// the first stream that is not a stream.
+/// the first stream that is not a stream. A <c>.gz</c> file has rules of its own, in <see cref="GzipFileDecoder"/>.
 /// </summary>
 internal static class CompressedFile
 {
@@ -21,6 +21,10 @@ internal static class CompressedFile
 
     /// <summary>The most bytes any format needs to tell that a stream starts: the six of xz.</summary>
     private const int LongestMagic = 6;
+
+    /// <summary>Decompresses a <c>.gz</c> file.</summary>
+    /// <param name="bytes">The file.</param>
+    internal static byte[] DecompressGzip(byte[] bytes) => GzipFileDecoder.Decompress(bytes, MaximumDecompressedLength);
 
     /// <summary>Decompresses a <c>.bz2</c> file.</summary>
     /// <param name="bytes">The file.</param>

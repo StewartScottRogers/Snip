@@ -59,8 +59,12 @@ public sealed class RipgrepFlagParsingTests
     [DataRow("--multiline-dotall --no-multiline-dotall", "MultilineDotall", "False")]
     [DataRow("--no-unicode", "NoUnicode", "True")]
     [DataRow("--no-unicode --unicode", "NoUnicode", "False")]
-    [DataRow("--no-pcre2-unicode", "NoPcre2Unicode", "True")]
-    [DataRow("--no-pcre2-unicode --pcre2-unicode", "NoPcre2Unicode", "False")]
+    [DataRow("--no-pcre2-unicode", "NoUnicode", "True")]
+    [DataRow("--no-pcre2-unicode --pcre2-unicode", "NoUnicode", "False")]
+    [DataRow("--no-unicode --pcre2-unicode", "NoUnicode", "False")]
+    [DataRow("--pcre2-unicode --no-unicode", "NoUnicode", "True")]
+    [DataRow("--no-pcre2-unicode --unicode", "NoUnicode", "False")]
+    [DataRow("--unicode --no-pcre2-unicode", "NoUnicode", "True")]
     [DataRow("--null-data", "NullData", "True")]
     [DataRow("--regex-size-limit 1M", "RegexSizeLimit", "1048576")]
     [DataRow("--stop-on-nonmatch", "StopOnNonmatch", "True")]
@@ -93,8 +97,6 @@ public sealed class RipgrepFlagParsingTests
     [DataRow("--max-depth=0", "MaxDepth", "0")]
     [DataRow("--max-filesize 10", "MaxFilesize", "10")]
     [DataRow("--max-filesize 3G", "MaxFilesize", "3221225472")]
-    [DataRow("--no-ignore", "NoIgnore", "True")]
-    [DataRow("--no-ignore --ignore", "NoIgnore", "False")]
     [DataRow("--no-ignore-dot", "NoIgnoreDot", "True")]
     [DataRow("--no-ignore-dot --ignore-dot", "NoIgnoreDot", "False")]
     [DataRow("--no-ignore-exclude", "NoIgnoreExclude", "True")]
@@ -113,12 +115,15 @@ public sealed class RipgrepFlagParsingTests
     [DataRow("--one-file-system --no-one-file-system", "OneFileSystem", "False")]
     [DataRow("-t rust -T md --type-add foo:*.foo --type-clear foo", "TypeChanges", "[Select:rust,Negate:md,Add:foo:*.foo,Clear:foo]")]
     [DataRow("--type=rust --type-not=md", "TypeChanges", "[Select:rust,Negate:md]")]
-    [DataRow("-u", "NoIgnore", "True")]
     [DataRow("-u", "Hidden", "False")]
     [DataRow("-uu", "Hidden", "True")]
     [DataRow("-uu", "Binary", "False")]
     [DataRow("--unrestricted -uu", "Binary", "True")]
     [DataRow("-uuu", "Unrestricted", "3")]
+    [DataRow("-uu --no-hidden", "Hidden", "False")]
+    [DataRow("-uuu --no-binary", "Binary", "False")]
+    [DataRow("-uuu --no-binary", "Hidden", "True")]
+    [DataRow("-u -u --no-hidden -u", "Hidden", "False")]
     // Output
     [DataRow("-A 1", "AfterContext", "1")]
     [DataRow("--after-context=2", "AfterContext", "2")]
@@ -227,6 +232,7 @@ public sealed class RipgrepFlagParsingTests
     [DataRow("--generate complete-fish", "GenerateKind", "CompleteFish")]
     [DataRow("--generate complete-powershell", "RunMode", "Generate")]
     [DataRow("--generate complete-powershell", "GenerateKind", "CompletePowerShell")]
+    [DataRow("--generate complete-nushell", "GenerateKind", "CompleteNushell")]
     [DataRow("--no-config", "NoConfig", "True")]
     [DataRow("", "SpecialMode", "None")]
     [DataRow("-h", "SpecialMode", "ShortHelp")]
@@ -244,6 +250,28 @@ public sealed class RipgrepFlagParsingTests
         Assert.IsNull(result.Error);
         Assert.IsNull(result.ExitCode);
         Assert.AreEqual(expected, RipgrepSettingDescriber.Describe(result.Settings!, setting));
+    }
+
+    [TestMethod]
+    [DataRow("--no-ignore", "Dot Exclude Global Parent Vcs")]
+    [DataRow("-u", "Dot Exclude Global Parent Vcs")]
+    [DataRow("--no-ignore --ignore", "")]
+    [DataRow("--no-ignore --ignore-dot", "Exclude Global Parent Vcs")]
+    [DataRow("--no-ignore --ignore-exclude", "Dot Global Parent Vcs")]
+    [DataRow("--no-ignore --ignore-files", "Dot Exclude Global Parent Vcs")]
+    [DataRow("--no-ignore --ignore-global", "Dot Exclude Parent Vcs")]
+    [DataRow("--no-ignore --ignore-parent", "Dot Exclude Global Vcs")]
+    [DataRow("--no-ignore --ignore-vcs", "Dot Exclude Global Parent")]
+    [DataRow("--ignore-vcs --no-ignore", "Dot Exclude Global Parent Vcs")]
+    [DataRow("-u --ignore-vcs -u", "Dot Exclude Global Parent")]
+    [DataRow("--no-ignore-files --no-ignore", "Dot Exclude Files Global Parent Vcs")]
+    [DataRow("--no-ignore-files --no-ignore-dot --ignore", "Files")]
+    public void Parse_NoIgnoreFlags_TheLastOneDecidesEachKind(string flags, string turnedOff)
+    {
+        RipgrepSettings settings = RipgrepCommandLineParser.Parse([.. flags.Split(' '), "pattern"], null, FakeRipgrepConfigFileReader.Empty).Settings!;
+
+        string[] kinds = ["Dot", "Exclude", "Files", "Global", "Parent", "Vcs"];
+        Assert.AreEqual(turnedOff, string.Join(' ', kinds.Where(kind => RipgrepSettingDescriber.Describe(settings, "NoIgnore" + kind) == "True")));
     }
 
     [TestMethod]

@@ -8,7 +8,7 @@ internal static class CountingFunctions
     public static void Register(MillerFunctionRegistry registry)
     {
         registry.Register("count", StatsCollection.OverElements((elements, _) => MillerValue.FromInt(elements.Count)));
-        registry.Register("null_count", StatsCollection.OverElements((elements, _) => MillerValue.FromInt(elements.Count(element => element.Kind == MillerValueKind.Empty))));
+        registry.Register("null_count", StatsCollection.OverElements((elements, _) => MillerValue.FromInt(elements.Count(element => element.Kind is MillerValueKind.Empty or MillerValueKind.Null))));
         registry.Register("distinct_count", StatsCollection.OverElements((elements, _) => MillerValue.FromInt(elements.Select(MillerValueString.KeyOf).Distinct(StringComparer.Ordinal).Count())));
         registry.Register("mode", StatsCollection.OverElements((elements, _) => ModeOrAntimode(elements, preferMore: true)));
         registry.Register("antimode", StatsCollection.OverElements((elements, _) => ModeOrAntimode(elements, preferMore: false)));
