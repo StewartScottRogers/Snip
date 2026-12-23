@@ -28,6 +28,10 @@ internal sealed class DescriptorStream(IStandardDescriptor descriptor, FileAcces
         set => throw new NotSupportedException();
     }
 
+    /// <summary>Finds the name of the Windows pipe the stream writes to or reads from.</summary>
+    /// <returns>The name, or <see langword="null"/> when there is none.</returns>
+    public string? FindPipeName() => descriptor.FindPipeName();
+
     /// <inheritdoc/>
     public override int Read(Span<byte> buffer)
     {

@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Snip.Miller.Dsl.Evaluator;
 using Snip.Miller.Dsl.Functions;
+using Snip.StandardStreams;
 
 namespace Snip.Miller;
 
@@ -39,16 +40,20 @@ internal sealed record MillerSystem(
             new MillerSystemTimeZones(platform),
             TimeProvider.System,
             platform,
-            output => IsProcessTerminal(output, Console.Out, Console.IsOutputRedirected));
+            output => IsProcessTerminal(output, Console.Out, Console.IsOutputRedirected, MsysTerminal.IsWrittenToBy(output)));
     }
 
-    /// <summary>Tells whether a run writes to the terminal of this process: its output is the console's own writer, and that is not redirected.</summary>
+    /// <summary>
+    /// Tells whether a run writes to the terminal of this process: its output is the console's own writer, and that is not redirected,
+    /// or it is the pipe of an MSYS terminal (ADR-0298).
+    /// </summary>
     /// <param name="output">The run's standard output.</param>
     /// <param name="consoleOutput">The console's own writer.</param>
     /// <param name="consoleIsRedirected">Whether the process's standard output is a file or a pipe.</param>
+    /// <param name="isMsysTerminal">Whether the output is the process's own and a pipe that MSYS2, Git Bash or Cygwin shows in its terminal.</param>
     /// <returns><see langword="true"/> at a terminal; never for the .NET API and the MCP server, which give a writer of their own.</returns>
-    internal static bool IsProcessTerminal(TextWriter output, TextWriter consoleOutput, bool consoleIsRedirected) =>
-        ReferenceEquals(output, consoleOutput) && !consoleIsRedirected;
+    internal static bool IsProcessTerminal(TextWriter output, TextWriter consoleOutput, bool consoleIsRedirected, bool isMsysTerminal) =>
+        isMsysTerminal || (ReferenceEquals(output, consoleOutput) && !consoleIsRedirected);
 
     /// <summary>Gives Go's <c>GOOS/GOARCH</c> for a .NET runtime identifier such as <c>win-x64</c>.</summary>
     /// <param name="runtimeIdentifier">The runtime identifier.</param>

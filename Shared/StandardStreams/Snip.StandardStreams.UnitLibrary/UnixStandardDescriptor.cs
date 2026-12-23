@@ -61,6 +61,9 @@ internal sealed class UnixStandardDescriptor(int descriptor) : IStandardDescript
         return 0;
     }
 
+    /// <inheritdoc/>
+    public string? FindPipeName() => null;
+
     // Returns when the call that failed is worth trying again.
     private void WaitOrThrow(int error, short readiness)
     {

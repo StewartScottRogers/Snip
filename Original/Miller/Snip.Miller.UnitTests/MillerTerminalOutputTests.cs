@@ -115,15 +115,16 @@ public sealed class MillerTerminalOutputTests
     }
 
     [TestMethod]
-    [DataRow(true, false, true, DisplayName = "the console's writer at a terminal")]
-    [DataRow(true, true, false, DisplayName = "the console's writer to a file or pipe")]
-    [DataRow(false, false, false, DisplayName = "another writer")]
-    public void IsProcessTerminal_OutputAndRedirection_TellsWhetherItIsTheTerminal(bool isConsoleWriter, bool isRedirected, bool expected)
+    [DataRow(true, false, false, true, DisplayName = "the console's writer at a terminal")]
+    [DataRow(true, true, false, false, DisplayName = "the console's writer to a file or pipe")]
+    [DataRow(false, false, false, false, DisplayName = "another writer")]
+    [DataRow(false, true, true, true, DisplayName = "the pipe of an MSYS terminal")]
+    public void IsProcessTerminal_OutputAndRedirection_TellsWhetherItIsTheTerminal(bool isConsoleWriter, bool isRedirected, bool isMsysTerminal, bool expected)
     {
         using StringWriter console = new();
         using StringWriter other = new();
 
-        Assert.AreEqual(expected, MillerSystem.IsProcessTerminal(isConsoleWriter ? console : other, console, isRedirected));
+        Assert.AreEqual(expected, MillerSystem.IsProcessTerminal(isConsoleWriter ? console : other, console, isRedirected, isMsysTerminal));
     }
 
     private static (int ExitCode, string Output, string Error) RunAtTerminal(string standardInput, params string[] arguments) =>

@@ -14,6 +14,9 @@ internal sealed class WindowsStandardDescriptor(nint handle) : IStandardDescript
     private const int StandardOutput = -11;
     private const int BrokenPipe = 109;
     private const int PipeIsBeingClosed = 232;
+    private const int PipeType = 3;
+    private const int FileNameInformation = 2;
+    private static readonly TimeSpan LongestWaitForName = TimeSpan.FromSeconds(5);
 
     /// <summary>Finds the process's standard output.</summary>
     /// <returns>Standard output, or <see langword="null"/> when the process has none that can be written to.</returns>
@@ -47,6 +50,24 @@ internal sealed class WindowsStandardDescriptor(nint handle) : IStandardDescript
         return written;
     }
 
+    /// <inheritdoc/>
+    public string? FindPipeName()
+    {
+        // Only a pipe: a file on a disk can have such a name too.
+        if (GetFileType(handle) != PipeType)
+        {
+            return null;
+        }
+
+        // The system answers only after a read or write already waiting on the same open pipe, in whatever process, which may be never.
+        // Nothing reads from the pipe MSYS gives as a terminal's output, so a pipe that does not answer is not one.
+        byte[] information = new byte[WindowsPipeName.LongestInformation];
+        bool isNamed = false;
+        Thread query = new(() => isNamed = GetFileInformationByHandleEx(handle, FileNameInformation, information, information.Length)) { IsBackground = true };
+        query.Start();
+        return query.Join(LongestWaitForName) && isNamed ? WindowsPipeName.Read(information) : null;
+    }
+
     private static bool IsReaderGone(int error) => error is BrokenPipe or PipeIsBeingClosed;
 
     [DllImport("kernel32.dll")]
@@ -55,4 +76,11 @@ internal sealed class WindowsStandardDescriptor(nint handle) : IStandardDescript
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool WriteFile(nint handle, ref byte bytes, int count, out int written, nint overlapped);
+
+    [DllImport("kernel32.dll")]
+    private static extern int GetFileType(nint handle);
+
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetFileInformationByHandleEx(nint handle, int informationClass, [Out] byte[] information, int size);
 }

@@ -121,34 +121,4 @@ public sealed class DescriptorStreamTests
             Assert.ThrowsExactly<NotSupportedException>(() => stream.Read(new byte[1], 0, 1));
         }
     }
-
-    /// <summary>Takes, or gives, as many bytes at each call as it is told; null says to ask again.</summary>
-    private sealed class FakeDescriptor(params int?[] counts) : IStandardDescriptor
-    {
-        public List<byte> Written { get; } = [];
-
-        public int Calls { get; private set; }
-
-        public bool ReaderGoesAfterCounts { get; init; }
-
-        public int? Read(Span<byte> buffer)
-        {
-            int? count = counts[Calls++];
-            buffer[..(count ?? 0)].Fill((byte)'r');
-            return count;
-        }
-
-        public int Write(ReadOnlySpan<byte> bytes)
-        {
-            if (ReaderGoesAfterCounts && Calls >= counts.Length)
-            {
-                Calls++;
-                throw new OutputReaderGoneException();
-            }
-
-            int count = counts[Calls++] ?? 0;
-            Written.AddRange(bytes[..count]);
-            return count;
-        }
-    }
 }
