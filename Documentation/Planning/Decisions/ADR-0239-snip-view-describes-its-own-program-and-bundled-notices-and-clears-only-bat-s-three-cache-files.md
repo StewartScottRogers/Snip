@@ -20,7 +20,7 @@ print facts about bat's own binary, which would be false of Snip, and two change
     running program. bat's profile, target triple, CPU features and host describe how rustc built `bat.exe`, so they are left out.
   - *Less version* is left out where no program may run (ADR-0213), and the terminal is not asked for its colours there. The call did
     not ask for either, so neither counts as a refusal.
-- The *System Config file* section reports the file bat reads for every user, though Snip does not read its options yet (BL-637).
+- The *System Config file* section reports the file bat reads for every user, though Snip does not read its options yet (BL-644).
 - The report holds the values of 23 environment variables and the text of the config files, as bat's does. `snip --ai-help` says to read it before sharing it.
 - **`--acknowledgements` prints the notices of what Snip holds**, in bat's layout: bat, the crates translated, then every
   notice embedded beside a syntax or theme. bat leaves out licences that ask for no notice; Snip prints every one, so no list has to be judged. `BatAcknowledgements.Text` is public, the one place that
@@ -29,7 +29,7 @@ print facts about bat's own binary, which would be false of Snip, and two change
   as bat does. It is bat's own directory, so it clears a cache bat built. A link of one of those names is deleted, never what it points
   to. A read-only file is deleted on Windows, as bat does it, by clearing the attribute first.
 - **`cache --build` answers not yet ported** (exit 2). bat's cache files are Rust's serialised structures of its own
-  engine; Snip needs a format of its own and must then load it in every run, which is a task of its own (BL-638). Until then
+  engine; Snip needs a format of its own and must then load it in every run, which is a task of its own (BL-645). Until then
   Snip reads no custom syntax or theme, so a cache built by bat changes nothing in `snip view`.
 - **Changes to the disk are in `DiskBatUserFiles` alone**, and each asks `SideEffectGate` just before it is made.
 
