@@ -31,3 +31,4 @@ Found by BL-222's differential tests (`Conformance/Jq/Snip.Conformance.Jq.Integr
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 732fbf90 d18a6f9c f7529e65.
