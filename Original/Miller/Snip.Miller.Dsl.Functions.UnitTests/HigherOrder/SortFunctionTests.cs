@@ -149,6 +149,37 @@ public sealed class SortFunctionTests
             "mlr: sort: comparator function \"function-literal-000001\" returned non-number \"x\".",
             FailureOf(() => PrintWith("sort", Ints(5, 2, 3, 1), _ => S("x"))));
 
+    [TestMethod]
+    [DataRow("", "1|true|\"\"|\"x\"|\"\"|\"61\"|\"6869\"|\"6869\"|[1]|{}")]
+    [DataRow("r", "{}|[1]|\"6869\"|\"6869\"|\"61\"|\"\"|\"x\"|\"\"|true|1")]
+    [DataRow("f", "\"\"|\"\"|1|\"61\"|\"6869\"|\"6869\"|[1]|true|\"x\"|{}")]
+    [DataRow("fr", "{}|\"x\"|true|[1]|\"6869\"|\"6869\"|\"61\"|1|\"\"|\"\"")]
+    [DataRow("c", "\"\"|\"\"|1|\"61\"|\"6869\"|\"6869\"|[1]|true|\"x\"|{}")]
+    [DataRow("cr", "{}|\"x\"|true|[1]|\"6869\"|\"6869\"|\"61\"|1|\"\"|\"\"")]
+    [DataRow("t", "1|\"61\"|\"6869\"|\"x\"|\"\"|true|\"\"|\"6869\"|[1]|{}")]
+    [DataRow("tr", "\"x\"|\"6869\"|\"61\"|1|\"\"|true|\"\"|{}|[1]|\"6869\"")]
+    public void Sort_ArrayHoldingBytes_SortsBytesAfterStringsOrByTheirHexText(string flags, string expected) =>
+        Assert.AreEqual(
+            "[\n  " + expected.Replace("|", ",\n  ", StringComparison.Ordinal) + "\n]",
+            Print("sort", Array(B("hi"), I(1), B("a"), S("x"), B(""), MillerValue.True, MillerValue.Empty, Ints(1), Map(), B("hi")), S(flags)));
+
+    [TestMethod]
+    [DataRow("", "p:6869,q:1,r:61,s:x,t:,u:")]
+    [DataRow("v", "q:1,u:,s:x,t:,r:61,p:6869")]
+    [DataRow("vr", "p:6869,r:61,t:,s:x,u:,q:1")]
+    [DataRow("vf", "t:,u:,q:1,r:61,p:6869,s:x")]
+    [DataRow("vfr", "s:x,p:6869,r:61,q:1,t:,u:")]
+    [DataRow("vc", "t:,u:,q:1,r:61,p:6869,s:x")]
+    [DataRow("vcr", "s:x,p:6869,r:61,q:1,t:,u:")]
+    [DataRow("vt", "q:1,r:61,p:6869,s:x,t:,u:")]
+    [DataRow("vtr", "s:x,p:6869,r:61,q:1,t:,u:")]
+    public void Sort_MapHoldingBytes_SortsByKeyOrValue(string flags, string expected) =>
+        Assert.AreEqual(
+            expected,
+            Entries(Print("sort", Map(("p", B("hi")), ("q", I(1)), ("r", B("a")), ("s", S("x")), ("t", B("")), ("u", MillerValue.Empty)), S(flags))));
+
     private static string Entries(string printedMap) =>
         string.Join(',', printedMap.Split('\n')[1..^1].Select(line => line.Trim().TrimEnd(',').Replace("\"", string.Empty, StringComparison.Ordinal).Replace(": ", ":", StringComparison.Ordinal)));
+
+    private static MillerValue B(string text) => MillerValue.FromBytes(System.Text.Encoding.UTF8.GetBytes(text));
 }
