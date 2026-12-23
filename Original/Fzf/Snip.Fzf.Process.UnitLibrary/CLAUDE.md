@@ -39,3 +39,8 @@ Translated from fzf 0.76.0 (MIT, Copyright (c) 2013-2026 Junegunn Choi): `src/ut
   own raw command line (`%CMDCMDLINE%`) can tell.
 - A Windows shell given as a bare UNC share (`\\server\share`) takes its kind from its last element,
   where Go's `filepath.Base` returns `\`.
+
+## Side effects
+
+Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses
+both (ADR-0213).

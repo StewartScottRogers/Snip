@@ -1,5 +1,6 @@
 using System.Globalization;
 using Snip.Gdu.Scanner.Filters;
+using Snip.SideEffects;
 
 namespace Snip.Gdu;
 
@@ -14,6 +15,7 @@ internal sealed class GduOutputFile(bool windows)
     /// <param name="path">The path as given.</param>
     public string? CheckWritable(string path)
     {
+        SideEffectGate.ThrowIfFileWriteRefused(path);
         string probe = File.Exists(path) ? path : ProbePath(path);
         try
         {
@@ -29,7 +31,11 @@ internal sealed class GduOutputFile(bool windows)
     /// <summary>Writes <paramref name="text"/> as the file's whole content.</summary>
     /// <param name="path">The path as given.</param>
     /// <param name="text">The export.</param>
-    public static void Write(string path, string text) => File.WriteAllText(path, text);
+    public static void Write(string path, string text)
+    {
+        SideEffectGate.ThrowIfFileWriteRefused(path);
+        File.WriteAllText(path, text);
+    }
 
     /// <summary>Whether <paramref name="failure"/> is the file system refusing, which gdu reports, rather than a bug.</summary>
     /// <param name="failure">What was thrown.</param>

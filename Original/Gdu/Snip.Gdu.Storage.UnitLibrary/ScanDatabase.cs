@@ -2,6 +2,7 @@ using Snip.Gdu.Report.Json;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Scanner.Filters;
 using Snip.Gdu.Storage.Sqlite;
+using Snip.SideEffects;
 
 namespace Snip.Gdu.Storage;
 
@@ -104,6 +105,7 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
     internal string? CreateEmpty()
     {
         string parent = ParentOf(path);
+        SideEffectGate.ThrowIfFileWriteRefused(path);
         try
         {
             Directory.CreateDirectory(parent);
@@ -119,6 +121,7 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
     /// <summary>Removes the previous database.</summary>
     internal string? Remove()
     {
+        SideEffectGate.ThrowIfFileWriteRefused(path);
         try
         {
             if (Path.Exists(path))
@@ -231,6 +234,7 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
     // Written beside the database and renamed over it, so a run that is killed leaves the database as it was.
     private bool TrySave(AnalysisRecord? analysis, IReadOnlyList<StoredItem> items)
     {
+        SideEffectGate.ThrowIfFileWriteRefused(path);
         string written = $"{path}.{Guid.NewGuid():N}.tmp";
         try
         {

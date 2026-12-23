@@ -1,5 +1,6 @@
 using Snip.Command.Abstractions;
 using Snip.Gdu.Options;
+using Snip.SideEffects;
 
 namespace Snip.Gdu;
 
@@ -78,11 +79,12 @@ internal sealed class GduDynamicCompletion
     }
 
     // cobra's CompDebug also appends the line to the file the scripts log to; it ignores a file it cannot open.
+    // Where file writes are refused it is left alone too: the file is the environment's, not an option of the call (ADR-0213).
     private static void ReportError(string message, SnipInvocation invocation, GduEnvironment environment)
     {
         string line = $"[Debug] [Error] {message}\n";
         string? debugFile = environment.ReadVariable(DebugFileVariable);
-        if (!string.IsNullOrEmpty(debugFile))
+        if (!string.IsNullOrEmpty(debugFile) && !SideEffectGate.IsRefusing)
         {
             try
             {

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Snip.SideEffects;
 
 namespace Snip.Fzf.Process.Templates;
 
@@ -42,6 +43,11 @@ public sealed class SystemTemporaryFileStore : IFzfTemporaryFileStore
     public string Create(string content)
     {
         ArgumentNullException.ThrowIfNull(content);
+        if (SideEffectGate.FindFileWriteRefusal(Path.Combine(this.directory, "fzf-temp-*")) is not null)
+        {
+            return string.Empty;
+        }
+
         byte[] bytes = Encoding.UTF8.GetBytes(content);
         for (int attempt = 0; attempt < Attempts; attempt++)
         {

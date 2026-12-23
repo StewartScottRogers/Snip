@@ -11,6 +11,7 @@
     <ProjectReference Include="..\Snip.Bat.Themes.UnitLibrary\Snip.Bat.Themes.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Bat.Decorations.UnitLibrary\Snip.Bat.Decorations.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Bat.Paging.UnitLibrary\Snip.Bat.Paging.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\SideEffects\Snip.SideEffects.UnitLibrary\Snip.SideEffects.UnitLibrary.csproj" />
   </ItemGroup>
 
   <!-- bat 0.27.0's own help texts and completion scripts (MIT), as the pinned binary printed them, with LF line

@@ -28,3 +28,8 @@ The first port is bat as it runs with standard output not a terminal, the way sc
 - `BatSyntaxes` holds the catalogue, its linked form and bat's builtin mapping rules; `BatHelp` and `BatThemeListing` print those options' text, coloured through a `BatController` of their own.
 - `Pager/` (ADR-0198): `PagedOutput` sends the inputs, the listings and the help to the pager. `BatPager`, `PagerProgramSearch` and `PagerCommandLine` build the command line without starting anything; only `SystemPagerProcesses` starts a process, and `BatPagerDifferentialTests` runs it.
 - `Assets/` holds bat's own help texts and completion scripts as the pinned binary printed them, LF line endings. Measure again before changing one.
+
+## Side effects
+
+Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses
+both (ADR-0213).

@@ -26,3 +26,8 @@ The first port is gdu's non-interactive mode, which gdu itself uses when standar
 - An option not yet ported is one line in `GduUnportedOptions`, answered with `NotYetPorted.Report` (exit 2). When it is ported, remove its line and list it in `GduAiHelp`.
 - `--web`, `--enable-profiling` and `--self-update` are refused for good through `GduRefusedOptions` (exit 2, ADR-0188, Stewart's decision): do not port them.
 - Measure every text against the pinned gdu before pinning it; `Assets/` holds the measured help and completion texts, read with line feeds whatever the checkout's line endings.
+
+## Side effects
+
+Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses
+both (ADR-0213).

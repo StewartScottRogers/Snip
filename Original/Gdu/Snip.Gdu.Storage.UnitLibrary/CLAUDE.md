@@ -15,3 +15,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - After a change to the writer, check a database of some thousand files with a real SQLite's `PRAGMA integrity_check` and with the pinned gdu: only they read the index.
 
 BadgerDB (`--db x.badger`) and databases in the terminal UI are not ported; `GduUnportedOptions` answers them.
+
+## Side effects
+
+Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses
+both (ADR-0213).

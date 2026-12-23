@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
+using Snip.SideEffects;
 
 namespace Snip.Bat.Pager;
 
@@ -75,6 +76,7 @@ internal sealed class SystemPagerProcesses : IPagerProcesses
 
     private static Process? TryStart(ProcessStartInfo start)
     {
+        SideEffectGate.ThrowIfProgramRefused(start.FileName);
         try
         {
             return Process.Start(start);

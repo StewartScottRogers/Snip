@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
 using System.Runtime.Versioning;
+using Snip.SideEffects;
 using ChildProcess = System.Diagnostics.Process;
 
 namespace Snip.Fzf.Process.Running;
@@ -23,6 +24,11 @@ public sealed class SystemProcessRunner : IFzfProcessRunner
     {
         FzfProcessRequestRules.ThrowIfInvalid(request);
         cancellationToken.ThrowIfCancellationRequested();
+        if (SideEffectGate.FindProgramRefusal(string.Join(' ', [request.CommandLine.Program, .. request.CommandLine.Arguments])) is string refusal)
+        {
+            return FzfProcessResult.NotStarted(refusal);
+        }
+
         TerminalStreams terminal = TerminalStreams.Of(request);
         using ChildProcess child = new() { StartInfo = StartInfoFor(request) };
         if (!OperatingSystem.IsWindows())

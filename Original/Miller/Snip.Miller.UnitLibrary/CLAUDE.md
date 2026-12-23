@@ -36,3 +36,8 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - `MillerProcessEnvironment` and `MillerSystemTimeZones` complete the set.
   - Only the process and environment classes are excluded from coverage. Tests use `FakeMillerSystem`.
 - `--tz` sets `TZ` in the environment, as mlr does.
+
+## Side effects
+
+Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses
+both (ADR-0213).

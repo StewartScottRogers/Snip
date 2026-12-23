@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Snip.SideEffects;
 
 namespace Snip.Fzf.Finder.History;
 
@@ -44,6 +45,7 @@ internal sealed class DiskHistoryFiles : IFzfHistoryFiles
             throw FzfHistoryErrors.ForOpening(path, new FileNotFoundException(), OperatingSystem.IsWindows());
         }
 
+        SideEffectGate.ThrowIfFileWriteRefused(path);
         FileStreamOptions options = new() { Mode = FileMode.Create, Access = FileAccess.Write, Share = FileShare.ReadWrite | FileShare.Delete };
         if (!OperatingSystem.IsWindows())
         {
