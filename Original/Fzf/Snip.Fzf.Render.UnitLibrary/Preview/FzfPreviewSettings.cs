@@ -2,6 +2,7 @@ using System.Globalization;
 using Snip.Fzf.Options;
 using Snip.Fzf.Options.Typed.Theme;
 using Snip.Fzf.Render.Borders;
+using Snip.Fzf.Render.Layout;
 
 namespace Snip.Fzf.Render.Preview;
 
@@ -64,7 +65,7 @@ public sealed record FzfPreviewSettings
             Unicode = signs.Unicode,
             Tabstop = tabstop,
             WrapSign = FzfPreviewTabs.Expand(SettingOr(options, "preview-wrap-sign", SettingOr(options, "wrap-sign", signs.WrapSign)), 0, tabstop).Text,
-            Scrollbar = options.InteractiveOrder.Aggregate(signs.Scrollbar, ApplyScrollbar),
+            Scrollbar = FzfSeparatorAndScrollbar.From(options).Scrollbar is string bars ? string.Concat(bars.EnumerateRunes().Take(2).TakeLast(1)) : signs.Scrollbar,
             Label = SettingOr(options, "preview-label", string.Empty),
             LabelPosition = FzfLabelPosition.Parse(Setting(options, "preview-label-pos")),
             Ellipsis = SettingOr(options, "ellipsis", signs.Ellipsis),
@@ -78,11 +79,4 @@ public sealed record FzfPreviewSettings
     private static string? Setting(FzfOptions options, string name) => options.InteractiveSettings.GetValueOrDefault(name);
 
     private static string SettingOr(FzfOptions options, string name, string defaultValue) => Setting(options, name) ?? defaultValue;
-
-    private static string ApplyScrollbar(string scrollbar, KeyValuePair<string, string?> option) => option.Key switch
-    {
-        "scrollbar" => string.Concat(option.Value!.EnumerateRunes().Take(2).TakeLast(1)),
-        "no-scrollbar" => string.Empty,
-        _ => scrollbar,
-    };
 }

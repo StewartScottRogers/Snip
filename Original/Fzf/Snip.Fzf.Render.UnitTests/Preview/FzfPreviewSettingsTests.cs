@@ -54,8 +54,16 @@ public sealed class FzfPreviewSettingsTests
     [DataRow("--scrollbar=x", "x")]
     [DataRow("--scrollbar=xy", "y")]
     [DataRow("--no-scrollbar", "")]
-    public void From_Scrollbar_TakesThePreviewsCharacter(string argument, string expected) =>
-        Assert.AreEqual(expected, From(argument).Scrollbar);
+    [DataRow("--scrollbar", "│")]
+    [DataRow("--no-scrollbar --scrollbar", "│")]
+    [DataRow("--no-unicode --no-scrollbar --scrollbar", "|")]
+    [DataRow("--style=minimal", "")]
+    [DataRow("--scrollbar=xy --style=minimal", "")]
+    [DataRow("--scrollbar=xy --style=full", "│")]
+    [DataRow("--no-scrollbar --style=default", "│")]
+    [DataRow("--style=minimal --scrollbar=xy", "y")]
+    public void From_Scrollbar_TakesThePreviewsCharacter(string arguments, string expected) =>
+        Assert.AreEqual(expected, From(arguments.Split(' ')).Scrollbar);
 
     [TestMethod]
     public void From_NoColorVariable_TurnsColoursOff() =>
