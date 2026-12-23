@@ -168,6 +168,7 @@ Stewart prefers Claude's own subagents to `RunDarkFactory`'s tabs for parallel w
 Its lanes test only what a change can affect, and check the format of only the changed C# files, before a commit
 (`Test-Affected.ps1`). No other check may be cut. The whole solution's format is checked before each merge to `master`.
 `<checkout>.scratch` is for test files, to use and clear without asking (2026-12-23).
+A finished lane is refilled right away, before any other work, while a task is ready (2026-12-23).
 When Stewart says the computer must reboot, finish the started work and start nothing new: no claim, no refill, no merge candidate. Keep
 saying what the reboot still waits for until everything has stopped, then say that it is safe (2026-12-23).
 

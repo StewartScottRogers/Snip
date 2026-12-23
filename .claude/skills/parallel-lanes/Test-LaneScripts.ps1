@@ -43,6 +43,16 @@ try {
     Invoke-Script $clone 'Claim-Lane' @('-Lane', '3', '-Task', 'BL-002')
     Test-That 'a claim creates the lane and its test folder' ($code -eq 0 -and "$(git -C $lane branch --show-current)" -eq 'subagent/BL-002' -and (Test-Path "$clone.scratch/BL-002/.snip-scratch.json")) $out
     Test-That 'the claim is pushed' ($code -eq 0 -and "$(git -C $origin ls-tree -r --name-only work/dark-factory)" -match 'Tasks/Doing/BL-002') $out
+    Invoke-Script $lane 'Wait-FreeLane' @('-Lanes', '3', '-GraceSeconds', '0', '-PollSeconds', '1', '-TimeoutMinutes', '0')
+    Test-That 'waiting for a free lane can time out' ($code -eq 2) $out
+    $finish = Join-Path $base 'finish'; git clone -q -b work/dark-factory $origin $finish
+    $wait = Start-Job { param($exe, $script) & $exe -NoProfile -ExecutionPolicy Bypass -File $script -Lanes 3 -GraceSeconds 2 -PollSeconds 1 -TimeoutMinutes 2; "exit $LASTEXITCODE" } -ArgumentList $PowerShellExe, "$lane/.claude/skills/parallel-lanes/Wait-FreeLane.ps1"
+    Start-Sleep -Seconds 8
+    Test-That 'a lane at work is not called free' ($wait.State -eq 'Running') (Receive-Job $wait -Keep)
+    git -C $finish mv (git -C $finish ls-files 'Tasks/Doing/BL-002*') Tasks/Done/; git -C $finish commit -q -m 'test: finish'; git -C $finish push -q origin HEAD
+    Wait-Job $wait -Timeout 60 | Out-Null; $out = @(Receive-Job $wait); Remove-Job $wait -Force
+    Test-That 'a finished lane is called free' ("$out" -match 'FREE lane 3: BL-002' -and "$out" -match 'exit 0') $out
+    git -C $finish revert --no-edit HEAD 2>&1 | Out-Null; git -C $finish push -q origin HEAD
     Invoke-Script $lane 'Publish-Lanes' @('-Once')
     $status = "$(git -C $origin show board:status.json)" | ConvertFrom-Json
     Test-That 'the lane status is published' ($status.lanes.Count -eq 1 -and $status.lanes[0].lane -eq 3 -and $status.lanes[0].task -eq 'BL-002' -and $status.lanes[0].title -eq 'A task') $out
