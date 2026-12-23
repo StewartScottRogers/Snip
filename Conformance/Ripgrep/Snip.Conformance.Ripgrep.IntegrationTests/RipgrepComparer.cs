@@ -40,6 +40,8 @@ internal static class RipgrepComparer
         .AddFile("data/latin1.txt", Encoding.Latin1.GetBytes("caf\u00e9 alpha\n"))
         .AddFile("utf16.txt", [0xff, 0xfe, .. Encoding.Unicode.GetBytes("alpha\n")])
         .AddFile("late.bin", "alpha\nx\0y\nalpha again\n")
+        .AddFile("short.bin", "hi\n\0\nhi\n")
+        .AddFile("gap.bin", "delta\n" + string.Concat(Enumerable.Repeat("x\n", 40_000)) + "\0\ndelta\n")
         .AddFile("patterns.txt", "alpha\nbeta\n")
         .AddFile("paths.txt", "data/a.txt\ndata/b.txt\n")
         .AddFile("empty.txt", string.Empty)

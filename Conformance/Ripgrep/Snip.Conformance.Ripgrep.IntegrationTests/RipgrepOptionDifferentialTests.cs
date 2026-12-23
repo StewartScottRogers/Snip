@@ -35,6 +35,11 @@ public sealed class RipgrepOptionDifferentialTests
     [DataRow("alpha$", "data")]
     [DataRow("--in", "paths.txt", "alpha")]
     [DataRow("alpha", "late.bin")]
+    [DataRow("--no-mmap", "hi", "short.bin")]
+    [DataRow("--mmap", "hi", "short.bin")]
+    [DataRow("-g", "short.bin", "hi")]
+    [DataRow("--no-mmap", "-n", "-C1", "delta", "gap.bin", "data")]
+    [DataRow("--no-mmap", "-C1", "--heading", "delta", "gap.bin")]
     public async Task Search_SelectsLines_MatchesRg(params string[] arguments) => await AssertFindsInPathOrderAsync(arguments);
 
     [TestMethod]
