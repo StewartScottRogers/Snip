@@ -32,6 +32,9 @@ public sealed class VerbStoppedException : Exception
     /// <summary>Gets the exit code: 1, or 2 where mlr panics.</summary>
     public int ExitCode { get; init; } = 1;
 
+    /// <summary>Gets what mlr writes to standard output before it stops while it constructs the verb (<c>format-values</c> with a format it cannot use), with its final newline; usually nothing. On a record it is not used.</summary>
+    public string StandardOutputText { get; init; } = string.Empty;
+
     /// <summary>Gets exactly what mlr writes to standard error.</summary>
     public string StandardErrorText { get; }
 }

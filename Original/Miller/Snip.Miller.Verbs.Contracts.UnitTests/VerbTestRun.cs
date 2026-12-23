@@ -1,4 +1,5 @@
 using Snip.Miller.Dsl.Functions;
+using Snip.Miller.Dsl.Functions.StringFunctions;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.Verbs.Contracts;
@@ -70,7 +71,7 @@ internal sealed class VerbTestRun(VerbEntry entry)
             {
                 MillerFunctionResolution resolution = functions.Resolve(name, argumentCount);
                 MillerFunction function = resolution.Implementation ?? throw new ArgumentException(resolution.Message, nameof(name));
-                return arguments => function(new MillerFunctionCall(name, arguments, context));
+                return arguments => Call(function, new MillerFunctionCall(name, arguments, context));
             },
             RandomDraws = new SharedDraws(this.RandomSource),
             ReadTextFile = path => this.Files.TryGetValue(path, out string? text)
@@ -80,6 +81,19 @@ internal sealed class VerbTestRun(VerbEntry entry)
             FlattenSeparator = this.FlattenSeparator,
             InferType = this.Infer,
         };
+    }
+
+    /// <summary>Calls the function; a regex that does not parse stops the verb, as it stops mlr.</summary>
+    private static MillerValue Call(MillerFunction function, MillerFunctionCall call)
+    {
+        try
+        {
+            return function(call);
+        }
+        catch (MillerRegexException exception)
+        {
+            throw new VerbStoppedException(exception.Message + "\n", exception);
+        }
     }
 
     private MillerValue Infer(string text) => MillerValue.InferFromText(text, this.LeadingZeroIsOctal);

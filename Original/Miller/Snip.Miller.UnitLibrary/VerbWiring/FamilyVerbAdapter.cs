@@ -40,7 +40,7 @@ internal sealed class FamilyVerbAdapter(VerbEntry entry) : IMillerVerb
         }
         catch (VerbStoppedException exception)
         {
-            return MillerVerbAnswer.Failed(exception.StandardErrorText, exception.ExitCode);
+            return MillerVerbAnswer.Stopped(exception.StandardOutputText, exception.StandardErrorText, exception.ExitCode);
         }
     }
 

@@ -60,6 +60,24 @@ public sealed class FamilyVerbAdapterTests
     }
 
     [TestMethod]
+    public void Build_VerbStopsWithOutput_WritesItToStandardOutput()
+    {
+        (int exitCode, string output, string error) = Run(_ => throw new VerbStoppedException("mlr: bad\n") { StandardOutputText = "mlr: said\n" }, "-n", "probe");
+
+        Assert.AreEqual((1, "mlr: said\n", "mlr: bad\n"), (exitCode, output, error));
+    }
+
+    [TestMethod]
+    public void TransformRecord_FunctionMeetsARegexThatDoesNotParse_StopsWithMillersMessage()
+    {
+        (int exitCode, string output, string error) = Run(
+            surroundings => new Probe((_, _, _) => surroundings.FindFunction("strmatch", 2)(MillerValue.FromString("a"), MillerValue.FromString("("))),
+            "--icsv", "probe", "in.csv");
+
+        Assert.AreEqual((1, string.Empty, "mlr: error parsing regexp: missing closing ): `(`\n"), (exitCode, output, error));
+    }
+
+    [TestMethod]
     [DataRow("--help", 0, Usage, "")]
     [DataRow("-q", 1, "", "mlr probe: option \"-q\" not recognized\n")]
     public void Scan_HelpOrBadFlag_EndsTheRun(string flag, int expectedExitCode, string expectedOutput, string expectedError)

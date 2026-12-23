@@ -1,4 +1,5 @@
 using Snip.Miller.Dsl.Functions;
+using Snip.Miller.Dsl.Functions.StringFunctions;
 using Snip.Miller.Options;
 using Snip.Miller.Records;
 using Snip.Miller.Verbs.Contracts;
@@ -32,7 +33,20 @@ internal static class FamilyVerbSurroundings
     {
         MillerFunctionResolution resolution = seams.Dsl.Functions.Resolve(name, argumentCount);
         MillerFunction function = resolution.Implementation ?? throw new ArgumentException(resolution.Message, nameof(name));
-        return arguments => function(new MillerFunctionCall(name, arguments, seams.Dsl.FunctionContext));
+        return arguments => Call(function, new MillerFunctionCall(name, arguments, seams.Dsl.FunctionContext));
+    }
+
+    /// <summary>Calls the function; a regex that does not parse stops the verb, as it stops mlr.</summary>
+    private static MillerValue Call(MillerFunction function, MillerFunctionCall call)
+    {
+        try
+        {
+            return function(call);
+        }
+        catch (MillerRegexException exception)
+        {
+            throw new VerbStoppedException(exception.Message + "\n", exception);
+        }
     }
 
     private static VerbTextFile ReadTextFile(MillerVerbSeams seams, string path)
