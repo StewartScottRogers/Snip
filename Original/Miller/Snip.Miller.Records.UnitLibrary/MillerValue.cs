@@ -188,6 +188,15 @@ public sealed class MillerValue
     /// <returns>A value that shares no map with this one.</returns>
     public MillerValue DeepCopy() => this.Kind is MillerValueKind.Map or MillerValueKind.Array ? NestedValueCopier.Copy(this) : this;
 
+    /// <summary>Copies the value as <see cref="DeepCopy()"/> does, with every value in it that is neither a map nor an array converted.</summary>
+    /// <param name="convertScalar">Gives what stands in the copy for such a value; it is called in no set order.</param>
+    /// <returns>The copy, or the converted value itself when this one is neither a map nor an array.</returns>
+    public MillerValue DeepCopy(Func<MillerValue, MillerValue> convertScalar)
+    {
+        ArgumentNullException.ThrowIfNull(convertScalar);
+        return NestedValueCopier.Copy(this, convertScalar);
+    }
+
     internal static MillerValue FromInferredInt(string text, long value) => new(MillerValueKind.Int, text, intValue: value);
 
     internal static MillerValue FromInferredFloat(string text, double value) => new(MillerValueKind.Float, text, floatValue: value);

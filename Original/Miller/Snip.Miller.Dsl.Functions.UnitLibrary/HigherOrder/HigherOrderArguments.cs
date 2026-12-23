@@ -21,7 +21,7 @@ internal static class HigherOrderArguments
     public static bool RequireBoolean(MillerValue returned, string functionName) =>
         returned.Kind == MillerValueKind.Boolean
             ? returned.BooleanValue
-            : throw new HigherOrderFunctionException($"mlr: {functionName}: function returned non-boolean \"{MillerValueText.Describe(returned)}\".");
+            : throw new HigherOrderFunctionException($"mlr: {functionName}: function returned non-boolean \"{MillerValueText.Format(returned)}\".");
 
     /// <summary>
     /// Checks that a function literal over an array returned a value. Miller names <c>apply</c> in the
@@ -60,5 +60,5 @@ internal static class HigherOrderArguments
             : throw Die(functionName, message, value);
 
     private static HigherOrderFunctionException Die(string functionName, string message, MillerValue value) =>
-        new($"mlr: {functionName}: {message}; got \"{MillerValueText.Describe(value)}\".");
+        new($"mlr: {functionName}: {message}; got \"{MillerValueText.Format(value)}\".");
 }

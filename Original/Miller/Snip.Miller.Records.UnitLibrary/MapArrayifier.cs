@@ -1,13 +1,12 @@
 using System.Globalization;
-using Snip.Miller.Records;
 
-namespace Snip.Miller.Formats.Flatten;
+namespace Snip.Miller.Records;
 
 /// <summary>
 /// Turns every map whose keys run 1, 2, 3 ... into an array, inside a value and at its top, however deeply it nests:
 /// the maps and arrays to visit are on the heap, not the call stack.
 /// </summary>
-internal static class MapArrayifier
+public static class MapArrayifier
 {
     /// <summary>Converts a value. Maps inside it that stay maps are changed in place, so the caller must own the value.</summary>
     /// <param name="value">The value.</param>

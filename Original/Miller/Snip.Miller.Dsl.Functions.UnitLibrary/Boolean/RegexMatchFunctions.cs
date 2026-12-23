@@ -32,7 +32,7 @@ public static class RegexMatchFunctions
             return new(unmatched, null);
         }
 
-        Match match = MillerRegex.Compile(regex.OutputText).Match(MillerValueText.Of(input));
+        Match match = MillerRegex.Compile(regex.OutputText).Match(MillerValueString.Of(input));
         return new(MillerValue.FromBoolean(match.Success), CapturesOf(match));
     }
 

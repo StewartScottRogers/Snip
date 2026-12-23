@@ -70,7 +70,7 @@ internal sealed class NestedValueTextWriter(int widestIndentation, int capacity 
             return;
         }
 
-        this.Text.Append(value.IsNumeric ? NumberText(value) : value.OutputText);
+        this.Text.Append(UnquotedText(value));
     }
 
     private MillerValue StartItem(OpenCollection collection)
@@ -141,6 +141,14 @@ internal sealed class NestedValueTextWriter(int widestIndentation, int capacity 
     }
 
     private static bool IsText(MillerValue value) => value.Kind is MillerValueKind.String or MillerValueKind.Empty or MillerValueKind.Bytes;
+
+    // JSON has no text for an absent, and mlr stops at one; snip writes the name mlr prints for it (BL-607).
+    private static string UnquotedText(MillerValue value) => value.Kind switch
+    {
+        MillerValueKind.Int or MillerValueKind.Float => NumberText(value),
+        MillerValueKind.Absent => "(absent)",
+        _ => value.OutputText,
+    };
 
     // A number read as 0x1F, +3, .5 or 1. is written as JSON writes its value; -0 is an int, so it is written 0.
     private static string NumberText(MillerValue value)

@@ -106,7 +106,7 @@ public sealed class HigherOrderPartsTests
     public void MillerValueText_EscapesControlCharactersInJsonStrings() =>
         Assert.AreEqual(
             "[\"q\\\"b\\\\s\\n\\r\\t\\b\\f\\u0001\", true, (error)]",
-            MillerValueText.Describe(MillerValue.FromArray([MillerValue.FromString("q\"b\\s\n\r\t\b\f\u0001"), MillerValue.True, MillerValue.Error])));
+            MillerValueText.Format(MillerValue.FromArray([MillerValue.FromString("q\"b\\s\n\r\t\b\f\u0001"), MillerValue.True, MillerValue.Error])));
 
     [TestMethod]
     public void GoSliceSorter_LimitZero_HeapSorts()

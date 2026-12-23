@@ -18,18 +18,34 @@ internal static class MillerCollectionEquality
     /// <summary>
     /// Two arrays are equal when they have the same length and each pair of elements is <c>==</c>.
     /// Where an element pair gives an error, mlr 6.24.0 stops with an internal coding error; snip
-    /// counts the arrays unequal.
+    /// counts the arrays unequal. The arrays still to compare are on the heap, not the call stack, so they may nest
+    /// to any depth; two maps never compare the maps and arrays inside them.
     /// </summary>
     private static bool ArraysEqual(IReadOnlyList<MillerValue> left, IReadOnlyList<MillerValue> right)
     {
-        if (left.Count != right.Count)
+        Stack<(IReadOnlyList<MillerValue> Left, IReadOnlyList<MillerValue> Right)> pairs = new([(left, right)]);
+        while (pairs.TryPop(out (IReadOnlyList<MillerValue> Left, IReadOnlyList<MillerValue> Right) pair))
         {
-            return false;
+            if (pair.Left.Count != pair.Right.Count || !ElementsMayBeEqual(pair.Left, pair.Right, pairs))
+            {
+                return false;
+            }
         }
 
+        return true;
+    }
+
+    /// <summary>Compares two arrays' elements, but for each pair that is two arrays, which it adds to <paramref name="pairs"/>.</summary>
+    private static bool ElementsMayBeEqual(
+        IReadOnlyList<MillerValue> left, IReadOnlyList<MillerValue> right, Stack<(IReadOnlyList<MillerValue> Left, IReadOnlyList<MillerValue> Right)> pairs)
+    {
         for (int index = 0; index < left.Count; index++)
         {
-            if (ComparisonFunctions.Relate(left[index], right[index], MillerRelation.Equal) != MillerValue.True)
+            if (left[index].Kind == MillerValueKind.Array && right[index].Kind == MillerValueKind.Array)
+            {
+                pairs.Push((left[index].ArrayValue, right[index].ArrayValue));
+            }
+            else if (ComparisonFunctions.Relate(left[index], right[index], MillerRelation.Equal) != MillerValue.True)
             {
                 return false;
             }

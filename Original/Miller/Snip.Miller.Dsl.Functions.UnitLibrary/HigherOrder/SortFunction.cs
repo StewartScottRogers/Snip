@@ -78,7 +78,7 @@ internal static class SortFunction
     {
         MillerValueKind.Int => returned.IntValue,
         MillerValueKind.Float => returned.FloatValue,
-        _ => throw HigherOrderFunctionException.ComparatorReturnedNonNumber(MillerValueText.Describe(returned)),
+        _ => throw HigherOrderFunctionException.ComparatorReturnedNonNumber(MillerValueText.Format(returned)),
     };
 
     private static Func<TItem, TItem, bool> Oriented<TItem>(Func<TItem, TItem, bool> less, bool reverse) =>
@@ -104,12 +104,12 @@ internal static class SortFunction
     private static bool CollatedLess(MillerValue left, MillerValue right) => MillerCollation.Compare(left, right) < 0;
 
     private static bool LexicalLess(MillerValue left, MillerValue right) =>
-        string.CompareOrdinal(MillerValueText.Describe(left), MillerValueText.Describe(right)) < 0;
+        string.CompareOrdinal(MillerValueText.ToSortKey(left), MillerValueText.ToSortKey(right)) < 0;
 
     private static bool CaseFoldLess(MillerValue left, MillerValue right) => string.CompareOrdinal(Folded(left), Folded(right)) < 0;
 
     private static bool NaturalLess(MillerValue left, MillerValue right) =>
-        NaturalStringOrder.Precedes(MillerValueText.Describe(left), MillerValueText.Describe(right));
+        NaturalStringOrder.Precedes(MillerValueText.ToSortKey(left), MillerValueText.ToSortKey(right));
 
     private static bool FoldedNaturalLess(MillerValue left, MillerValue right) => NaturalStringOrder.Precedes(Folded(left), Folded(right));
 
@@ -126,5 +126,5 @@ internal static class SortFunction
             ? leftNumber < rightNumber
             : string.CompareOrdinal(left, right) < 0;
 
-    private static string Folded(MillerValue value) => MillerValueText.Describe(value).ToLowerInvariant();
+    private static string Folded(MillerValue value) => MillerValueText.ToSortKey(value).ToLowerInvariant();
 }

@@ -19,13 +19,29 @@ internal static class CollectionValues
     public static IEnumerable<MillerValue> Children(MillerValue collection) =>
         collection.Kind == MillerValueKind.Map ? collection.MapValue.Select(field => field.Value) : collection.ArrayValue;
 
-    /// <summary>Gets a map's fields, or an array's elements keyed by their 1-up index.</summary>
-    /// <param name="collection">A map or an array.</param>
-    /// <returns>The keyed children, in order.</returns>
-    public static IEnumerable<KeyValuePair<string, MillerValue>> Entries(MillerValue collection) =>
-        collection.Kind == MillerValueKind.Map
-            ? collection.MapValue
-            : collection.ArrayValue.Select((element, index) => KeyValuePair.Create((index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), element));
+    /// <summary>
+    /// Gives a map or an array and every one inside it, each before those it holds, with how deep it lies: 1 for the
+    /// outermost. Those still to give are on the heap, not the call stack, so a value may nest to any depth.
+    /// </summary>
+    /// <param name="value">The value; one that is neither a map nor an array gives nothing.</param>
+    /// <returns>The collections and their levels.</returns>
+    public static IEnumerable<(MillerValue Collection, int Level)> CollectionsWithin(MillerValue value)
+    {
+        Stack<(MillerValue Value, int Level)> pending = new([(value, 1)]);
+        while (pending.TryPop(out (MillerValue Value, int Level) next))
+        {
+            if (!IsCollection(next.Value))
+            {
+                continue;
+            }
+
+            yield return next;
+            foreach (MillerValue child in Children(next.Value).Where(IsCollection))
+            {
+                pending.Push((child, next.Level + 1));
+            }
+        }
+    }
 
     /// <summary>
     /// Tells whether two values are equal as Miller's <c>mlrval.Equals</c> has it: numbers by value (a NaN

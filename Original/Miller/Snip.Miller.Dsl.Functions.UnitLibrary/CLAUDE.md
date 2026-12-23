@@ -13,3 +13,10 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   there. Folder namespaces end in `Functions` (`...Functions.MathFunctions`) so they never hide
   `System`, `Math`, `String` or `Boolean`.
 - Never start a process, read the clock or the disk directly: go through the context's seams.
+
+## Nested values (ADR-0268)
+- Values come from untrusted input and nest to any depth. A method that calls itself once per level ends the process in a
+  stack overflow, which nothing can catch: walk with `CollectionValues.CollectionsWithin` or a stack of `OpenCollection`.
+  `EveryFunction_DeepArgument_Returns` calls every registered function with a deep value.
+- A value's text is `MillerValueText.Format` for output. To group, order or measure values use `MillerValueText.ToSortKey` or
+  `MillerValueString.KeyOf` and `CodePointLengthOf`: the text itself grows with the square of the depth.

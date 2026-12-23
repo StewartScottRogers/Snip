@@ -2,19 +2,21 @@ namespace Snip.Miller.Records;
 
 /// <summary>
 /// Copies a map or an array with every map and array inside it, however deeply they nest: the ones still to be filled
-/// are on the heap, not the call stack. Values that are neither are shared, since they never change.
+/// are on the heap, not the call stack. Values that are neither are shared, since they never change, or converted.
 /// </summary>
-internal sealed class NestedValueCopier
+/// <param name="convertScalar">Gives what stands in the copy for each value that is neither a map nor an array, or <see langword="null"/> for the value itself.</param>
+internal sealed class NestedValueCopier(Func<MillerValue, MillerValue>? convertScalar)
 {
     private readonly Stack<(MillerMap Source, MillerMap Copy)> maps = new();
     private readonly Stack<(IReadOnlyList<MillerValue> Source, MillerValue[] Copy)> arrays = new();
 
     /// <summary>Copies a value.</summary>
     /// <param name="value">The value.</param>
+    /// <param name="convertScalar">What the copy holds for each value that is neither a map nor an array, or <see langword="null"/> for the value itself.</param>
     /// <returns>A value that shares no map and no array with <paramref name="value"/>.</returns>
-    public static MillerValue Copy(MillerValue value)
+    public static MillerValue Copy(MillerValue value, Func<MillerValue, MillerValue>? convertScalar = null)
     {
-        NestedValueCopier copier = new();
+        NestedValueCopier copier = new(convertScalar);
         MillerValue copy = copier.CopyUnfilled(value);
         copier.FillCopies();
         return copy;
@@ -36,7 +38,7 @@ internal sealed class NestedValueCopier
             return MillerValue.FromArray(copy);
         }
 
-        return value;
+        return convertScalar is null ? value : convertScalar(value);
     }
 
     private void FillCopies()

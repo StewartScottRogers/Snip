@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace Snip.Miller.Dsl.Functions.CollectionsFunctions;
@@ -11,7 +10,6 @@ namespace Snip.Miller.Dsl.Functions.CollectionsFunctions;
 /// </summary>
 internal sealed class MillerJsonDecoder
 {
-    private const int MaximumDepth = 10000;
     private const string Whitespace = " \t\n\r";
     private const string WordStarts = "tfn";
     private const string EscapeLetters = "\"\\/bfnrt";
@@ -28,7 +26,7 @@ internal sealed class MillerJsonDecoder
     /// <summary>Decodes the first JSON value in <paramref name="text"/>.</summary>
     /// <param name="text">The JSON text.</param>
     /// <returns>The value, or <see cref="MillerValue.Error"/> when the text does not start with a whole JSON value.</returns>
-    public static MillerValue Decode(string text) => new MillerJsonDecoder(text).ReadValue(0) ?? MillerValue.Error;
+    public static MillerValue Decode(string text) => new MillerJsonDecoder(text).ReadValue() ?? MillerValue.Error;
 
     /// <summary>Tells whether <paramref name="text"/> is exactly one JSON number.</summary>
     /// <param name="text">The text.</param>
@@ -39,30 +37,107 @@ internal sealed class MillerJsonDecoder
         return decoder.ReadNumber() is not null && decoder.position == text.Length;
     }
 
-    private MillerValue? ReadValue(int depth)
+    /// <summary>Reads one value, however deeply it nests: the collections still open are on the heap, not the call stack.</summary>
+    private MillerValue? ReadValue()
+    {
+        Stack<PartlyReadCollection> open = new();
+        while (this.TryReadScalarOrStart(open, out MillerValue? value))
+        {
+            while (value is not null)
+            {
+                if (!open.TryPeek(out PartlyReadCollection? innermost))
+                {
+                    return value;
+                }
+
+                innermost.Add(value);
+                if (!this.TryReadAfterItem(open, out value))
+                {
+                    return null;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Reads a scalar, an empty collection, or the start of a collection up to its first value.</summary>
+    /// <param name="open">The collections still open, which a started one joins.</param>
+    /// <param name="value">The whole value read, or <see langword="null"/> when a collection was started.</param>
+    /// <returns><see langword="false"/> when the text is not JSON.</returns>
+    private bool TryReadScalarOrStart(Stack<PartlyReadCollection> open, out MillerValue? value)
     {
         this.SkipWhitespace();
-        if (!this.CanReadValue(depth))
+        value = null;
+        if (this.position == this.text.Length)
         {
-            return null;
+            return false;
         }
 
         char first = this.text[this.position];
-        if (first == '{')
+        if (first is '{' or '[')
         {
-            return this.ReadObject(depth + 1);
+            return this.TryReadStart(open, new PartlyReadCollection(first == '{'), out value);
         }
 
-        if (first == '[')
-        {
-            return this.ReadArray(depth + 1);
-        }
-
-        return first == '"' ? this.ReadStringValue() : this.ReadWordOrNumber(first);
+        value = first == '"' ? this.ReadStringValue() : this.ReadWordOrNumber(first);
+        return value is not null;
     }
 
-    private bool CanReadValue(int depth) =>
-        this.position < this.text.Length && depth <= MaximumDepth && RuntimeHelpers.TryEnsureSufficientExecutionStack();
+    /// <summary>Reads a collection's opening bracket, and then its end when it is empty, or an object's first key.</summary>
+    private bool TryReadStart(Stack<PartlyReadCollection> open, PartlyReadCollection collection, out MillerValue? empty)
+    {
+        this.position++;
+        empty = this.AcceptAfterWhitespace(collection.Closing) ? collection.ToValue() : null;
+        if (empty is not null)
+        {
+            return true;
+        }
+
+        open.Push(collection);
+        return this.TryReadKey(collection);
+    }
+
+    /// <summary>Reads what follows an item of the innermost collection: a comma, and a key in an object, or the collection's end.</summary>
+    /// <param name="open">The collections still open, which an ended one leaves.</param>
+    /// <param name="ended">The collection that ended, or <see langword="null"/> when another item follows.</param>
+    /// <returns><see langword="false"/> when the text is not JSON.</returns>
+    private bool TryReadAfterItem(Stack<PartlyReadCollection> open, out MillerValue? ended)
+    {
+        ended = null;
+        PartlyReadCollection innermost = open.Peek();
+        if (this.AcceptAfterWhitespace(','))
+        {
+            return this.TryReadKey(innermost);
+        }
+
+        if (!this.Accept(innermost.Closing))
+        {
+            return false;
+        }
+
+        ended = open.Pop().ToValue();
+        return true;
+    }
+
+    /// <summary>Reads an object's next key and the colon after it; an array has none to read.</summary>
+    private bool TryReadKey(PartlyReadCollection collection)
+    {
+        if (!collection.IsObject)
+        {
+            return true;
+        }
+
+        this.SkipWhitespace();
+        string? key = this.Peek('"') ? this.ReadString() : null;
+        if (key is null)
+        {
+            return false;
+        }
+
+        collection.Key = key;
+        return this.AcceptAfterWhitespace(':');
+    }
 
     private MillerValue? ReadStringValue()
     {
@@ -74,70 +149,6 @@ internal sealed class MillerJsonDecoder
     {
         int index = WordStarts.IndexOf(first, StringComparison.Ordinal);
         return index < 0 ? this.ReadNumber() : this.ReadWord(Words[index], WordValues[index]);
-    }
-
-    private MillerValue? ReadObject(int depth)
-    {
-        this.position++;
-        MillerMap map = new();
-        if (this.AcceptAfterWhitespace('}'))
-        {
-            return MillerValue.FromMap(map);
-        }
-
-        do
-        {
-            if (!this.ReadMember(map, depth))
-            {
-                return null;
-            }
-        }
-        while (this.AcceptAfterWhitespace(','));
-
-        return this.AcceptAfterWhitespace('}') ? MillerValue.FromMap(map) : null;
-    }
-
-    private bool ReadMember(MillerMap map, int depth)
-    {
-        this.SkipWhitespace();
-        string? key = this.Peek('"') ? this.ReadString() : null;
-        if (key is null || !this.AcceptAfterWhitespace(':'))
-        {
-            return false;
-        }
-
-        MillerValue? value = this.ReadValue(depth);
-        if (value is null)
-        {
-            return false;
-        }
-
-        map.Put(key, value);
-        return true;
-    }
-
-    private MillerValue? ReadArray(int depth)
-    {
-        this.position++;
-        List<MillerValue> elements = [];
-        if (this.AcceptAfterWhitespace(']'))
-        {
-            return MillerValue.FromArray(elements);
-        }
-
-        do
-        {
-            MillerValue? element = this.ReadValue(depth);
-            if (element is null)
-            {
-                return null;
-            }
-
-            elements.Add(element);
-        }
-        while (this.AcceptAfterWhitespace(','));
-
-        return this.AcceptAfterWhitespace(']') ? MillerValue.FromArray(elements) : null;
     }
 
     private string? ReadString()

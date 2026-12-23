@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace Snip.Miller.Dsl.Functions.CollectionsFunctions;
 
 /// <summary>Miller's <c>append</c>, <c>concat</c>, <c>get_keys</c>, <c>get_values</c> and <c>arrayify</c>.</summary>
@@ -52,33 +50,5 @@ internal static class ArrayFunctions
     /// <summary><c>arrayify</c>: a copy in which every non-empty map keyed "1", "2", ... in order becomes an array, all the way down.</summary>
     /// <param name="call">The call.</param>
     /// <returns>The converted value; a non-collection comes back as is.</returns>
-    public static MillerValue Arrayify(MillerFunctionCall call) => ArrayifyInPlace(call.Arguments[0].DeepCopy());
-
-    /// <summary>Converts maps keyed "1", "2", ... to arrays inside <paramref name="value"/>, which the caller owns.</summary>
-    /// <param name="value">A value no one else holds.</param>
-    /// <returns>The converted value.</returns>
-    public static MillerValue ArrayifyInPlace(MillerValue value)
-    {
-        if (value.Kind == MillerValueKind.Array)
-        {
-            return MillerValue.FromArray([.. value.ArrayValue.Select(ArrayifyInPlace)]);
-        }
-
-        return value.Kind == MillerValueKind.Map && value.MapValue.Count > 0 ? ArrayifyMap(value) : value;
-    }
-
-    private static MillerValue ArrayifyMap(MillerValue value)
-    {
-        MillerMap map = value.MapValue;
-        bool keyedByIndex = true;
-        int index = 0;
-        foreach (string name in map.Names.ToList())
-        {
-            index++;
-            keyedByIndex &= name == index.ToString(CultureInfo.InvariantCulture);
-            map.Put(name, ArrayifyInPlace(map.Get(name)));
-        }
-
-        return keyedByIndex ? MillerValue.FromArray([.. map.Select(field => field.Value)]) : value;
-    }
+    public static MillerValue Arrayify(MillerFunctionCall call) => MapArrayifier.Arrayify(call.Arguments[0].DeepCopy());
 }

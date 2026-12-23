@@ -187,6 +187,21 @@ public sealed class MillerValueTests
     }
 
     [TestMethod]
+    public void DeepCopy_WithConversion_ConvertsEveryScalarAndNothingElse()
+    {
+        MillerMap inner = new();
+        inner.Put("a", MillerValue.FromInt(1));
+        MillerValue original = MillerValue.FromArray([MillerValue.FromMap(inner), MillerValue.FromInt(2)]);
+
+        MillerValue copy = original.DeepCopy(scalar => MillerValue.FromInt(scalar.IntValue * 10));
+
+        Assert.AreEqual(10, copy.ArrayValue[0].MapValue.Get("a").IntValue);
+        Assert.AreEqual(20, copy.ArrayValue[1].IntValue);
+        Assert.AreEqual(1, inner.Get("a").IntValue);
+        Assert.AreSame(MillerValue.True, MillerValue.Empty.DeepCopy(_ => MillerValue.True));
+    }
+
+    [TestMethod]
     public void FromBytes_Abc_TypesAsBytesAndPrintsLowercaseHex()
     {
         // mlr 6.24.0: print typeof(bytes("abc")) gives bytes; print bytes("abc") gives 616263.

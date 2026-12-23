@@ -62,27 +62,51 @@ internal static class MinMaxFunctions
     /// <summary>One of <c>min</c> and <c>max</c>: its table and its compute operation.</summary>
     private sealed class Extremum(BinaryDispositionTable table, BinaryOperation compute)
     {
-        /// <summary>Miller's <c>BIF_min_variadic</c>: empty for no values.</summary>
+        /// <summary>
+        /// Miller's <c>BIF_min_variadic</c>: empty for no values. An array among the values gives its own extremum first;
+        /// the arrays part-way through are on the heap, not the call stack, so they may nest to any depth.
+        /// </summary>
         public MillerValue OfAll(IReadOnlyList<MillerValue> values)
         {
-            if (values.Count == 0)
+            Stack<ArrayFold> open = new([new ArrayFold(values)]);
+            while (true)
             {
-                return MillerValue.Empty;
-            }
+                ArrayFold innermost = open.Peek();
+                if (innermost.Taken < innermost.Values.Count)
+                {
+                    this.FoldNext(innermost, open);
+                    continue;
+                }
 
-            MillerValue result = this.OfOne(values[0]);
-            foreach (MillerValue value in values)
-            {
-                result = table.Apply(this.OfOne(result), this.OfOne(value), compute);
-            }
+                open.Pop();
+                if (open.Count == 0)
+                {
+                    return innermost.Extremum ?? MillerValue.Empty;
+                }
 
-            return result;
+                this.Fold(open.Peek(), innermost.Extremum ?? MillerValue.Empty);
+            }
         }
 
-        /// <summary>Miller's <c>bif_min_unary</c>: recurses into an array or a map; an error or a funct is a type error.</summary>
+        private void FoldNext(ArrayFold fold, Stack<ArrayFold> open)
+        {
+            MillerValue value = fold.Values[fold.Taken++];
+            if (value.Kind == MillerValueKind.Array)
+            {
+                open.Push(new ArrayFold(value.ArrayValue));
+                return;
+            }
+
+            this.Fold(fold, this.OfOne(value));
+        }
+
+        /// <summary>Folds in one value's extremum; the first folds with itself, as Miller's does.</summary>
+        private void Fold(ArrayFold fold, MillerValue extremum) =>
+            fold.Extremum = table.Apply(fold.Extremum ?? extremum, extremum, compute);
+
+        /// <summary>Miller's <c>bif_min_unary</c> of a value that is not an array; an error or a funct is a type error.</summary>
         private MillerValue OfOne(MillerValue value) => value.Kind switch
         {
-            MillerValueKind.Array => this.OfAll(value.ArrayValue),
             MillerValueKind.Map => this.OfMapValues(value.MapValue),
             MillerValueKind.Error or MillerValueKind.Function => MillerValue.Error,
             _ => value,
@@ -104,5 +128,15 @@ internal static class MinMaxFunctions
 
             return result;
         }
+    }
+
+    /// <summary>The values of a call or of an array inside it, and the extremum of those folded so far.</summary>
+    private sealed class ArrayFold(IReadOnlyList<MillerValue> values)
+    {
+        public IReadOnlyList<MillerValue> Values => values;
+
+        public int Taken { get; set; }
+
+        public MillerValue? Extremum { get; set; }
     }
 }

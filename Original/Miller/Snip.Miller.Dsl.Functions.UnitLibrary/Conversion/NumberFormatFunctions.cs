@@ -18,20 +18,14 @@ internal static class NumberFormatFunctions
     }
 
     private static MillerValue FormatNumber(MillerValue input, MillerValue format, TextWriter standardOutput) =>
-        input.Kind is MillerValueKind.Map or MillerValueKind.Array
-            ? Recurse(input, element => FormatNumber(element, format, standardOutput))
-            : FormatScalar(input, format, standardOutput);
+        input.DeepCopy(scalar => FormatScalar(scalar, format, standardOutput));
 
-    private static MillerValue FormatIfNumber(MillerValue input, MillerValue format, TextWriter standardOutput)
-    {
-        if (input.Kind is MillerValueKind.Map or MillerValueKind.Array)
+    private static MillerValue FormatIfNumber(MillerValue input, MillerValue format, TextWriter standardOutput) =>
+        input.DeepCopy(scalar =>
         {
-            return Recurse(input, element => FormatIfNumber(element, format, standardOutput));
-        }
-
-        MillerValue output = FormatScalar(input, format, standardOutput);
-        return output.Kind == MillerValueKind.Error ? input : output;
-    }
+            MillerValue output = FormatScalar(scalar, format, standardOutput);
+            return output.Kind == MillerValueKind.Error ? scalar : output;
+        });
 
     private static MillerValue FormatScalar(MillerValue input, MillerValue format, TextWriter standardOutput)
     {
@@ -64,20 +58,4 @@ internal static class NumberFormatFunctions
         || (input.Kind == MillerValueKind.Absent && format.Kind is MillerValueKind.Int or MillerValueKind.Float or MillerValueKind.Empty or MillerValueKind.String);
 
     private static bool IsErrorOrFunct(MillerValue input) => input.Kind is MillerValueKind.Error or MillerValueKind.Function;
-
-    private static MillerValue Recurse(MillerValue collection, Func<MillerValue, MillerValue> format)
-    {
-        if (collection.Kind == MillerValueKind.Array)
-        {
-            return MillerValue.FromArray([.. collection.ArrayValue.Select(format)]);
-        }
-
-        MillerMap map = new();
-        foreach (KeyValuePair<string, MillerValue> entry in collection.MapValue)
-        {
-            map.Put(entry.Key, format(entry.Value));
-        }
-
-        return MillerValue.FromMap(map);
-    }
 }

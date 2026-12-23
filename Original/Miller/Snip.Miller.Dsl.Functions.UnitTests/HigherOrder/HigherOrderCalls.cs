@@ -32,7 +32,7 @@ internal static class HigherOrderCalls
 
     /// <summary>Prints a value as Miller's <c>print</c> does: absent as an empty line.</summary>
     public static string Show(MillerValue value) =>
-        value.Kind == MillerValueKind.Absent ? string.Empty : MillerValueText.Describe(value);
+        value.Kind == MillerValueKind.Absent ? string.Empty : MillerValueText.Format(value);
 
     public static MillerValue I(long value) => MillerValue.FromInt(value);
 

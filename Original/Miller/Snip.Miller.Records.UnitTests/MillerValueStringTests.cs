@@ -146,6 +146,10 @@ public sealed class MillerValueStringTests
         Assert.AreEqual(20_000_000_000L, MillerValueString.CodePointLengthOf(NestedArrays(Levels)));
     }
 
+    [TestMethod]
+    public void Of_AbsentInArray_IsMillersNameForIt() =>
+        Assert.AreEqual("[1, (absent)]", MillerValueString.Of(MillerValue.FromArray([MillerValue.FromInt(1), MillerValue.Absent])));
+
     private static MillerValue NestedArrays(int levels) => NestedArrays(levels - 1, MillerValue.FromArray([]));
 
     private static MillerValue NestedArrays(int levels, MillerValue innermost)

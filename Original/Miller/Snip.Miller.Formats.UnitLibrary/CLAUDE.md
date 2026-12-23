@@ -6,7 +6,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 Input is untrusted and nests as deeply as mlr reads it (100,000 levels and more). A method that calls itself once per
 level ends the process in a stack overflow, which nothing can catch: keep the open maps and arrays on the heap, as
-`JsonValueParser`, `JsonValueWriter`, `RecordFlattener`, `MapArrayifier` and `YamlEmitter` do.
+`JsonValueParser`, `JsonValueWriter`, `RecordFlattener` and `YamlEmitter` do.
 
 ## Adding a format (ADR-0233)
 
