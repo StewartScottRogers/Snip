@@ -38,3 +38,4 @@ See ADR-0233. Upstream: `pkg/transformers/{altkv,regularize,sort_within_records,
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 392ae9a3 e26391fc 0b80e828 4358eb9b 8d71be34.
