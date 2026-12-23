@@ -30,3 +30,4 @@ fzf's `--ansi` turns `ESC[K` under a background into a zero-length `FullBg` mark
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: f01bb75f 3923e78a.
