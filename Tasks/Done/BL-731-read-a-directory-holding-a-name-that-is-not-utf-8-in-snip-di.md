@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Gdu/Snip.Gdu.Scanner.UnitLibrary, Original/Gdu/Snip.Gdu.Scanner.UnitTests, Original/Gdu/Snip.Gdu.Analysis.UnitLibrary/NaturalOrder.cs, Original/Gdu/Snip.Gdu.Analysis.UnitTests/NaturalOrderTests.cs, Original/Gdu/Snip.Gdu.Storage.UnitLibrary, Original/Gdu/Snip.Gdu.Storage.UnitTests, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Deletion/DeletionTarget.cs, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/Deletion/DeletionTargetTests.cs, Original/Gdu/Snip.Gdu.Tui.UnitTests/FixtureTree.cs, Original/Gdu/Snip.Gdu.UnitTests/GduCommandTests.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduNameDifferentialTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Documentation/Planning/Decisions/ADR-0297-snip-disk-reads-names-by-their-bytes-on-linux-and-macos.md, Documentation/Planning/Decisions/README.md, Documentation/Product/Upstreams/Gdu.md]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-23
 ---
 # BL-731 — Read a directory holding a name that is not UTF-8 in snip disk instead of dropping the whole directory
 
@@ -36,3 +36,4 @@ Found by BL-308, measured on Linux: a directory `z` holding `good` and a file na
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 12ffbdf5 53b4b6fa.
+- 2026-12-23: Doing -> Done. snip disk reads names by their bytes on Linux and macOS (ADR-0297). Checked against the pinned gdu on Linux; macOS is left to CI. Writing the bytes back is BL-738.
