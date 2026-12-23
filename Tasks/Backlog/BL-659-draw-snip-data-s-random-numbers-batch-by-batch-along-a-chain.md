@@ -1,5 +1,5 @@
 ---
-id: BL-657
+id: BL-659
 title: Draw snip data's random numbers batch by batch along a chain, as mlr does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-657 — Draw snip data's random numbers batch by batch along a chain, as mlr does
+# BL-659 — Draw snip data's random numbers batch by batch along a chain, as mlr does
 
 ## Goal
 

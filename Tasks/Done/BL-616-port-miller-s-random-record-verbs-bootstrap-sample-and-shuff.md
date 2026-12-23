@@ -33,7 +33,7 @@ Measured on `x=1` to `x=5` with `--seed 1`: `bootstrap` gives 1,2,2,2,3; `sample
 
 - `touches` widened: mlr panics, exit 2, when `bootstrap -n 2` has no records, `sample -k` is above 2**45, or `sample -k 0` meets a record whose `NR` is 0. `VerbStoppedException` could only exit 1, so it and `MillerStopException` got an `ExitCode` (1 unless set). `MillerComparer.AssertPanicsAlikeAsync` compares such a run without Go's goroutine trace (ADR-0124). No task in Doing named these files.
 - `sample` draws below the record's `NR`, as mlr does, not below its number in its group. Its reservoir grows as records come, where mlr allocates `-k` places at once; so a very large `-k` that mlr has no memory for works in snip.
-- A verb that draws before `sample` in the chain changes which records it keeps, because `MillerChain` alternates the draws. Two `put`s already did so. Filed as BL-657, with a line in `KnownDifferences.txt`.
+- A verb that draws before `sample` in the chain changes which records it keeps, because `MillerChain` alternates the draws. Two `put`s already did so. Filed as BL-659, with a line in `KnownDifferences.txt`.
 
 ## Log
 
