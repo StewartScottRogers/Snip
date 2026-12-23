@@ -1,4 +1,5 @@
 using Snip.Gdu.Analysis;
+using Snip.Gdu.Tui.Actions.Deletion;
 
 namespace Snip.Gdu.Tui.Actions;
 
@@ -21,6 +22,8 @@ internal static class KeyActionCatalogue
         ['C'] = new SortAction(DiskSortKey.ItemCount),
         ['M'] = new SortAction(DiskSortKey.ModificationTime),
         ['I'] = new IgnoreAction(),
+        ['d'] = new DeletionAction(DeletionMode.Delete, DeletionFiles.ForThisMachine()),
+        ['e'] = new DeletionAction(DeletionMode.Empty, DeletionFiles.ForThisMachine()),
     };
 
     /// <summary>The action of a key, or <see langword="null"/>.</summary>

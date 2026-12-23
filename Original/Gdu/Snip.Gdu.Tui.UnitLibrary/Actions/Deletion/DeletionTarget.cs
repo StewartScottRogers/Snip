@@ -1,0 +1,70 @@
+using Snip.Gdu.Analysis;
+using Snip.Gdu.Scanner;
+
+namespace Snip.Gdu.Tui.Actions.Deletion;
+
+/// <summary>
+/// Where an item of the tree is on the disk, read from the tree before the disk is touched: a scanned root and the names
+/// that lead from it to the item. It can only lie inside that root, whatever names an imported report holds.
+/// </summary>
+/// <param name="Root">The scanned root's path.</param>
+/// <param name="Names">The names below it, the item's own last.</param>
+/// <param name="Subdirectories">The names of the item's subdirectories, in the tree's order.</param>
+internal sealed record DeletionTarget(string Root, IReadOnlyList<string> Names, IReadOnlyList<string> Subdirectories)
+{
+    /// <summary>gdu's refusal of a scanned root.</summary>
+    public const string RootRefusal = "a scanned root cannot be removed";
+
+    /// <summary>gdu's refusal of a name that could lead out of its directory.</summary>
+    public const string NameRefusal = "the item name is not a single path element";
+
+    /// <summary>gdu's refusal of an item that such a name above it could take out of the root.</summary>
+    public const string OutsideRefusal = "the item is outside the scanned roots";
+
+    private static readonly string[] NotNames = ["", ".", ".."];
+
+    /// <summary>Tells whether an item is one of the scanned roots.</summary>
+    /// <param name="item">The item.</param>
+    public static bool IsRoot(DiskItem item) => item.Parent is null || DiskItemOrder.IsVirtualTop(item.Parent);
+
+    /// <summary>Finds where an item is.</summary>
+    /// <param name="item">The item.</param>
+    /// <param name="isWindows">Whether names follow Windows.</param>
+    /// <param name="refusal">gdu's reason to leave the item alone, or <see langword="null"/>.</param>
+    /// <returns>The target, or <see langword="null"/> when it is refused.</returns>
+    public static DeletionTarget? Of(DiskItem item, bool isWindows, out string? refusal)
+    {
+        List<string> names = [];
+        DiskItem above = item;
+        while (!IsRoot(above))
+        {
+            names.Insert(0, above.Name);
+            above = above.Parent!;
+        }
+
+        refusal = RefusalOf(names, isWindows);
+        IEnumerable<DiskItem> children = item is DiskDirectory directory ? directory.Children : [];
+        return refusal is null ? new DeletionTarget(above.FullPath, names, [.. children.OfType<DiskDirectory>().Select(child => child.Name)]) : null;
+    }
+
+    /// <summary>Tells whether a name can only be that of an entry of its directory.</summary>
+    /// <param name="name">The name.</param>
+    /// <param name="isWindows">Whether it follows Windows, where a drive or a backslash leads elsewhere too.</param>
+    public static bool IsEntryName(string name, bool isWindows) =>
+        !NotNames.Contains(name) && !name.AsSpan().ContainsAny(isWindows ? "/\0\\" : "/\0") && !(isWindows && name.IndexOf(':') == 1);
+
+    private static string? RefusalOf(List<string> names, bool isWindows)
+    {
+        if (names.Count == 0)
+        {
+            return RootRefusal;
+        }
+
+        if (!IsEntryName(names[^1], isWindows))
+        {
+            return NameRefusal;
+        }
+
+        return names.TrueForAll(name => IsEntryName(name, isWindows)) ? null : OutsideRefusal;
+    }
+}

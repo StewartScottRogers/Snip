@@ -125,7 +125,7 @@ public sealed class TuiSessionTests
         Assert.Contains("═ gdu help ═", help);
         Assert.Contains("     up/down, k/j    Move cursor up/down   ", help);
         Assert.Contains(" a     Toggle between showing disk usage and apparent size  ", help);
-        Assert.Contains(" d     Delete file or directory (not ported)", help);
+        Assert.Contains(" E     Export analysis data to file as JSON (not ported)", help);
     }
 
     [TestMethod]
@@ -150,12 +150,12 @@ public sealed class TuiSessionTests
     [TestMethod]
     public void Press_KeyNotYetPorted_SaysSoForTwoSeconds()
     {
-        SessionDriver driver = SessionDriver.Showing(Defaults, "/work/t").Type("d");
+        SessionDriver driver = SessionDriver.Showing(Defaults, "/work/t").Type("E");
 
         string shown = driver.Rows()[0];
         driver.Clock.Advance(TimeSpan.FromSeconds(2));
 
-        Assert.AreEqual(" Delete file or directory: not yet ported from gdu", shown);
+        Assert.AreEqual(" Export analysis data to file as JSON: not yet ported from gdu", shown);
         Assert.AreEqual(ListingView.HeaderText.TrimEnd(), driver.Rows()[0]);
         Assert.AreEqual(ListingView.HeaderText.TrimEnd(), driver.Type("x").Rows()[0]);
     }
