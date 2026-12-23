@@ -63,6 +63,7 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
         {
             CodeTable = EzaOptionValues.Code(options.Code),
             CodeColumns = options.Long ? EzaOptionValues.Code(options.Loc) : null,
+            GitRepositoryStates = options.GitRepos,
             Tree = options.Tree,
             Recurse = options.Recurse,
             Level = options.Level is ulong level ? (int)Math.Min(level, int.MaxValue) : null,
@@ -126,7 +127,12 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
         Flags = options.Flags,
         SecurityContext = options.Context,
         Times = Times(options),
+        Git = options.Git && ShowsGit(options),
+        GitRepo = (options.GitRepos || options.GitReposNoStatus) && ShowsGit(options),
     });
+
+    // Measured: EZA_OVERRIDE_GIT set to anything, empty included, does what --no-git does; neither stops --git-ignore.
+    private static bool ShowsGit(EzaOptions options) => !options.NoGit && options.Environment.OverrideGit is null;
 
     private static LongColumnChoice WithCode(CodeMode? mode, LongColumnChoice columns) => columns with
     {
@@ -183,6 +189,7 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
         OnlyFiles = options.OnlyFiles,
         ShowSymlinks = options.ShowSymlinks,
         NoSymlinks = options.NoSymlinks,
+        GitIgnore = options.GitIgnore,
         IgnoreGlobs = options.IgnoreGlob is { } globs ? IgnoreGlob.ParseList(globs) : [],
     };
 

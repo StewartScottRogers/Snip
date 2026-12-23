@@ -32,7 +32,10 @@ public sealed class EzaCommandTests
 
         StringAssert.Contains(help, "## snip list (eza 0.23.5)");
         StringAssert.Contains(help, "`-T`/`--tree`");
-        StringAssert.Contains(help, "Not yet ported (exit 2 with a message): `--git`");
+        StringAssert.Contains(help, "Not yet ported (exit 2 with a message): `--total-size`");
+        StringAssert.Contains(help, "Git, with `-l`: `--git` adds");
+        StringAssert.Contains(help, "`--git-ignore` (what git ignores");
+        StringAssert.Contains(help, "`--git-repos-no-status` the branch alone");
         StringAssert.Contains(help, "`--code[=lines|percent|both]` prints a table by language");
         StringAssert.Contains(help, "`-l --loc[=lines|percent|both]` adds");
         StringAssert.Contains(help, "Exit codes: 0 success");
@@ -153,10 +156,6 @@ public sealed class EzaCommandTests
     }
 
     [TestMethod]
-    [DataRow("--git", "--git")]
-    [DataRow("--git-repos", "--git-repos")]
-    [DataRow("--git-repos-no-status", "--git-repos-no-status")]
-    [DataRow("--git-ignore", "--git-ignore")]
     [DataRow("--total-size", "--total-size")]
     [DataRow("-M", "--mounts")]
     [DataRow("-@", "--extended")]

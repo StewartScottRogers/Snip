@@ -16,6 +16,9 @@ internal sealed record EzaSettings(RenderSettings Render, EzaFilterOptions Filte
     /// <summary>Gets what the <c>--loc</c> columns show, or <see langword="null"/> for none; only the long view has them.</summary>
     public CodeMode? CodeColumns { get; init; }
 
+    /// <summary>Gets whether the git repository column shows each repository's state: <see langword="false"/> under <c>--git-repos-no-status</c> alone.</summary>
+    public bool GitRepositoryStates { get; init; }
+
     /// <summary>Gets whether <c>-T</c>/<c>--tree</c> was given; it wins over <c>-R</c>.</summary>
     public bool Tree { get; init; }
 

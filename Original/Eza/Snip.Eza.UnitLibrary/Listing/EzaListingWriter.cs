@@ -17,7 +17,8 @@ namespace Snip.Eza.Listing;
 /// blank line before each heading that follows output; <c>-R</c> adds a section per directory below it, and <c>-aa</c>
 /// lists <c>.</c> and <c>..</c> first in each. With <c>-T</c>: every argument sorted, each drawn as a tree, all in one listing.
 /// With <c>--code</c> the arguments are counted instead of listed. <c>--loc</c> gives each entry its share of the code of its
-/// own listing: the directory, or the arguments listed together, counted to the bottom whatever is listed.
+/// own listing: the directory, or the arguments listed together, counted to the bottom whatever is listed. The git columns come
+/// from <see cref="EzaGitColumns"/>, and <c>--git-ignore</c> leaves out entries of the directories listed, never an argument.
 /// </summary>
 internal sealed class EzaListingWriter
 {
@@ -30,9 +31,9 @@ internal sealed class EzaListingWriter
     private readonly TextWriter output;
     private readonly TextWriter error;
     private readonly EzaEntryFilter filter;
-    private readonly FileSystemDirectorySource source;
+    private readonly EzaGitIgnoreSource source;
     private readonly EzaWalkOptions walkOptions;
-    private readonly EzaRowRenderer renderer;
+    private readonly EzaGitColumns git;
     private readonly EzaListedEntries listedEntries;
     private readonly CodeCounter code;
 
@@ -46,10 +47,12 @@ internal sealed class EzaListingWriter
         this.host = host;
         output = invocation.Output;
         error = invocation.Error;
-        filter = new EzaEntryFilter(settings.Filter, host.Windows, IsGitIgnored);
-        source = new FileSystemDirectorySource(info => host.Metadata.Read(info.FullName));
+        FileSystemDirectorySource disk = new(info => host.Metadata.Read(info.FullName));
+        EzaGitRepositories repositories = new(disk, host.ReadEnvironmentVariable, host.Windows);
+        source = new EzaGitIgnoreSource(disk, repositories);
+        git = new EzaGitColumns(settings, repositories);
+        filter = new EzaEntryFilter(settings.Filter, host.Windows, source.IsGitIgnored);
         walkOptions = new EzaWalkOptions(filter, settings.Sort) { Level = settings.Level, FollowSymlinks = settings.FollowSymlinks };
-        renderer = new EzaRowRenderer(settings.Render, host.Time);
         listedEntries = new EzaListedEntries(settings.Render.Names, host.Windows);
         code = new CodeCounter(host.Metadata, host.ReadEnvironmentVariable, settings.Render.Colours?.Theme, host.Windows);
     }
@@ -71,11 +74,6 @@ internal sealed class EzaListingWriter
         WriteArguments(arguments);
         return arguments.Count == paths.Count ? SnipExitCodes.Success : MissingFileExitCode;
     }
-
-    /// <summary>Answers whether git ignores an entry: never, while <c>--git-ignore</c> is not yet ported (it exits 2 before any listing).</summary>
-    /// <param name="entry">The entry.</param>
-    /// <returns><see langword="false"/>.</returns>
-    internal static bool IsGitIgnored(EzaEntry entry) => false;
 
     private EzaArgument? Read(string path)
     {
@@ -100,8 +98,11 @@ internal sealed class EzaListingWriter
         if (settings.CodeTable is CodeMode mode)
         {
             WriteCodeTable(arguments, mode);
+            return;
         }
-        else if (settings.Tree)
+
+        git.Open([.. arguments.Select(argument => argument.Path)]);
+        if (settings.Tree)
         {
             WriteTrees(arguments);
         }
@@ -128,16 +129,16 @@ internal sealed class EzaListingWriter
         {
             rows.AddRange(walker.Walk(argument.Path, argument.Entry).Select(line => line.Depth == 0
                 ? ArgumentRow(argument)
-                : new EzaRow(listedEntries.Create(line.Entry, line.Path, line.Entry.Name), line.Branches, BranchKey)));
+                : new EzaRow(Listed(line.Entry, line.Path, line.Entry.Name), line.Branches, BranchKey)));
         }
 
-        output.Write(renderer.Render(WithCode(rows, [.. arguments.Select(argument => argument.Path)])));
+        WriteTable(rows, [.. arguments.Select(argument => argument.Path)]);
     }
 
     private void WriteListings(IReadOnlyList<EzaArgument> arguments)
     {
         IReadOnlyList<EzaArgument> files = Sorted([.. arguments.Where(argument => !filter.ListsContentsOf(argument.Entry) && !IsIgnored(argument.Entry))]);
-        output.Write(renderer.Render(WithCode([.. files.Select(ArgumentRow)], [.. files.Select(file => file.Path)])));
+        WriteTable([.. files.Select(ArgumentRow)], [.. files.Select(file => file.Path)]);
         bool wroteOutput = files.Count > 0;
         bool headsArguments = arguments.Count > 1;
         foreach (EzaArgument directory in arguments.Where(argument => filter.ListsContentsOf(argument.Entry)))
@@ -148,11 +149,14 @@ internal sealed class EzaListingWriter
             for (int index = 0; index < sections.Count; index++)
             {
                 WriteHeading(sections[index].DirectoryPath, wroteOutput, index > 0 || headsArguments);
-                output.Write(renderer.Render(WithCode(SectionRows(sections[index]), [sections[index].DirectoryPath])));
+                WriteTable(SectionRows(sections[index]), [sections[index].DirectoryPath]);
                 wroteOutput = true;
             }
         }
     }
+
+    private void WriteTable(IReadOnlyList<EzaRow> rows, IReadOnlyList<string> paths) =>
+        output.Write(new EzaRowRenderer(git.RenderSettingsFor(paths), host.Time).Render(WithCode(rows, paths)));
 
     private void WriteHeading(string directoryPath, bool afterOutput, bool headed)
     {
@@ -209,15 +213,17 @@ internal sealed class EzaListingWriter
 
     private EzaRow DotRow(string name, string path) => Row(new EzaEntry(name, host.Metadata.Read(path)), path);
 
-    private EzaRow Row(EzaEntry entry, string path) => new(listedEntries.Create(entry, path, entry.Name), string.Empty, BranchKey);
+    private EzaRow Row(EzaEntry entry, string path) => new(Listed(entry, path, entry.Name), string.Empty, BranchKey);
+
+    private ListedEntry Listed(EzaEntry entry, string path, string name) => git.WithCells(listedEntries.Create(entry, path, name), entry, path);
 
     private EzaRow ArgumentRow(EzaArgument argument)
     {
         NameSettings names = settings.Render.Names;
         bool splitsParent = names.Absolute == AbsoluteMode.Off && !names.ShowIcons;
         return splitsParent
-            ? new EzaRow(listedEntries.Create(argument.Entry, argument.Path, argument.Entry.Name), QuotedParent(argument.Parent), ParentKey)
-            : new EzaRow(listedEntries.Create(argument.Entry, argument.Path, argument.Parent + argument.Entry.Name), string.Empty, ParentKey);
+            ? new EzaRow(Listed(argument.Entry, argument.Path, argument.Entry.Name), QuotedParent(argument.Parent), ParentKey)
+            : new EzaRow(Listed(argument.Entry, argument.Path, argument.Parent + argument.Entry.Name), string.Empty, ParentKey);
     }
 
     // Measured: the parent is quoted apart from the name ('sp ace'\'y z.txt'), and so is a heading ('sp ace':).

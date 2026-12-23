@@ -30,4 +30,5 @@ The pinned eza 0.23.5 binary (`Get-UpstreamBinaries.ps1`; none is published for 
   own and run over a temporary directory. `EzaConsole` and `EzaLinkResolution` are the only code excluded from
   coverage.
 - Every rule is measured from the pinned binary (BL-097). Plain output matches eza byte for byte; `--code` and `--loc` count
-  through `Snip.Eza.Code`. What is still approximate or unported is filed as BL-288 to BL-291.
+  through `Snip.Eza.Code`. The git columns and `--git-ignore` read only the
+  repositories the FILE arguments are in (`Listing/EzaGit*`, ADR-0203). What is still approximate or unported is filed as BL-289 to BL-291, BL-565 and BL-566.

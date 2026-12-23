@@ -50,7 +50,7 @@ public sealed class EzaDifferentialTests
     private static readonly string[] EzaVariables =
     [
         "COLUMNS", "NO_COLOR", "LS_COLORS", "EZA_COLORS", "EXA_COLORS", "EZA_STRICT", "EXA_STRICT", "EZA_GRID_ROWS",
-        "EXA_GRID_ROWS", "EZA_ICON_SPACING", "EXA_ICON_SPACING", "EZA_OVERRIDE_GIT", "EZA_MIN_LUMINANCE",
+        "EXA_GRID_ROWS", "EZA_ICON_SPACING", "EXA_ICON_SPACING", "EZA_OVERRIDE_GIT", "EXA_OVERRIDE_GIT", "EZA_MIN_LUMINANCE",
         "EZA_ICONS_AUTO", "EZA_STDIN_SEPARATOR", "EZA_CONFIG_DIR",
     ];
 
@@ -141,6 +141,24 @@ public sealed class EzaDifferentialTests
     [DataRow("-l", "--no-time", "--loc", "-S", "src/main.rs", "src/a.py")]
     public async Task Code_CountsLinesByLanguage_MatchesEza(params string[] arguments) =>
         await AssertMatchesEzaAsync(new EzaRun { Tree = SourceTree }, arguments);
+
+    // SourceTree is a repository with no commit, so its files are untracked or ignored.
+    [TestMethod]
+    [DataRow("-1", "--git-ignore", "-a", ".")]
+    [DataRow("-T", "--git-ignore", ".")]
+    [DataRow("-l", "--no-time", "--git", "-h", "-a", ".")]
+    [DataRow("-l", "--no-time", "--git", "--color=always", "-T", ".")]
+    [DataRow("-l", "--no-time", "--git", "-R", "src", "a.txt")]
+    [DataRow("-l", "--no-time", "--git", "--no-git", ".")]
+    [DataRow("-l", "--no-time", "--git-repos", "--color=always", "-d", ".", "src")]
+    [DataRow("-l", "--no-time", "--git-repos", "src")]
+    [DataRow("-l", "--no-time", "--git-repos-no-status", "-T", "-h", ".")]
+    public async Task Git_ShowsStatusAndRepositories_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { Tree = SourceTree }, arguments);
+
+    [TestMethod]
+    public async Task OverrideGit_RemovesTheColumns_MatchesEza() =>
+        await AssertMatchesEzaAsync(new EzaRun { Tree = SourceTree, Environment = { ["EZA_OVERRIDE_GIT"] = "" } }, "-l", "--no-time", "--git", ".");
 
     [TestMethod]
     [DataRow("--help")]
