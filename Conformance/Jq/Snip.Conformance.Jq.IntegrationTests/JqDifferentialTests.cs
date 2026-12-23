@@ -145,11 +145,29 @@ public sealed class JqDifferentialTests
     public async Task ExitStatus_MatchesJq(string input, params string[] arguments) =>
         await AssertMatchesJqAsync(input, arguments);
 
-    // jq exits 3 here and snip 0: JqHalt keeps only the clamped code (BL-345).
     [TestMethod]
-    [Ignore("snip json differs from jq: halt_error with a negative code (BL-345)")]
-    public async Task HaltErrorNegativeCode_ExitsWithTheCode_MatchesJq() =>
-        await AssertMatchesJqAsync("1", "-e", "halt_error(-3)");
+    [DataRow("1", "halt_error(-3)")]
+    [DataRow("1", "halt_error(300)")]
+    [DataRow("1", "-e", "halt_error")]
+    [DataRow("1", "-e", "halt_error(0)")]
+    [DataRow("1", "-e", "halt_error(3)")]
+    [DataRow("1", "-e", "halt_error(-3)")]
+    [DataRow("1", "-e", "halt_error(-1.7)")]
+    [DataRow("1", "-e", "halt_error(-300)")]
+    [DataRow("", "-e", "-n", "null, halt_error(-4)")]
+    [DataRow("1 2 3", "-e", "if . == 2 then halt_error(-4) else . end")]
+    [DataRow("1 2 3", "-e", "if . == 2 then halt_error(-4) else null end")]
+    public async Task HaltErrorCode_MatchesJq(string input, params string[] arguments) =>
+        await AssertMatchesJqAsync(input, arguments);
+
+    // C leaves the conversion of a number no int holds undefined: snip gives x64's answer, and macOS runs on arm64.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
+    [DataRow("halt_error(1e10)")]
+    [DataRow("-e", "halt_error(1e10)")]
+    [DataRow("-e", "halt_error(nan)")]
+    public async Task HaltErrorCodeOutOfRange_MatchesJq(params string[] arguments) =>
+        await AssertMatchesJqAsync("1", arguments);
 
     [TestMethod]
     [DataRow(".+")]
