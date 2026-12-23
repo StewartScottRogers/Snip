@@ -33,3 +33,4 @@ BCL survey: System.Text only. Each dialect is its own file, no edits to shared f
 ## Log
 
 - 2026-12-18: Created (BL-158).
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 311325e4 cb63388a f8e0fa2e.
