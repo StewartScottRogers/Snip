@@ -30,3 +30,4 @@ Measured in BL-176 on Windows: mlr -n put 'end{print strftime_local(0, "%Y-%m-%d
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 875b70e8 35b70c19.
