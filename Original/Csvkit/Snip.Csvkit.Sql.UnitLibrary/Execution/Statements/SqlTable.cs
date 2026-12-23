@@ -57,7 +57,11 @@ internal sealed class SqlTable : SqlTableOrView
     /// <summary>The columns and rows as the SELECT executor reads them, made again only after a change.</summary>
     internal SqlTableContents Contents => contents ??= new SqlTableContents(
         SelectColumns,
-        [.. rowIds.Select(rowId => (IReadOnlyList<SqlValue>)rowsByRowId[rowId])]);
+        [.. rowIds.Select(rowId => (IReadOnlyList<SqlValue>)rowsByRowId[rowId])])
+    {
+        RowIdColumn = Key.AliasColumn,
+        RowIds = rowIds,
+    };
 
     /// <summary>The position of the column with this name, or -1.</summary>
     internal int FindColumn(string name)
@@ -74,7 +78,7 @@ internal sealed class SqlTable : SqlTableOrView
     }
 
     /// <summary>Whether a name stands for the rowid: <c>rowid</c>, <c>oid</c> or <c>_rowid_</c>, unless a column takes it.</summary>
-    internal bool IsRowIdName(string name) => SqlTableRowScope.IsRowIdName(name) && FindColumn(name) < 0;
+    internal bool IsRowIdName(string name) => SqlRowIdNames.Has(name) && FindColumn(name) < 0;
 
     /// <summary>The row with this rowid, or null.</summary>
     internal SqlValue[]? FindRow(long rowId) => rowsByRowId.GetValueOrDefault(rowId);

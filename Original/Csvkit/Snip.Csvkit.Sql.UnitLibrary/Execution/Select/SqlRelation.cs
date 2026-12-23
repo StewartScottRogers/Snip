@@ -22,7 +22,7 @@ internal sealed class SqlRelation(IReadOnlyList<SqlSource> sources, IReadOnlyLis
     internal IReadOnlyList<SqlBoundColumn> Visible { get; } = visible;
 
     /// <summary>How many values a row of the whole FROM clause holds.</summary>
-    internal int Width => Sources.Sum(source => source.Columns.Count);
+    internal int Width => Sources.Sum(source => source.Width);
 
     /// <summary>A row of NULLs.</summary>
     internal SqlValue[] NullRow()
@@ -32,14 +32,14 @@ internal sealed class SqlRelation(IReadOnlyList<SqlSource> sources, IReadOnlyLis
         return row;
     }
 
-    /// <summary>The column a reference names, or null when no source has it.</summary>
+    /// <summary>
+    /// The column a reference names, or null when no source has it. The rowid's names (<see cref="SqlRowIdNames"/>) reach a
+    /// source's rowid only when no source the reference may name has a column so named (observed).
+    /// </summary>
     /// <exception cref="SqlException"><c>ambiguous column name: name</c>, qualified as written, when two columns answer.</exception>
     internal SqlBoundColumn? Find(SqlColumnExpression column)
     {
-        SqlBoundColumn[] matches = column.Table is null
-            ? [.. Visible.Where(candidate => SqlNames.Match(candidate.Column.Name, column.Name))]
-            : [.. Sources.Where(source => source.AnswersTo(column.Schema, column.Table)).SelectMany(source => source.BoundColumns())
-                .Where(bound => SqlNames.Match(bound.Column.Name, column.Name))];
+        SqlBoundColumn[] matches = MatchesOf(column);
         if (matches.Length > 1)
         {
             string qualifiedName = string.Join('.', new[] { column.Schema, column.Table, column.Name }.OfType<string>());
@@ -48,6 +48,13 @@ internal sealed class SqlRelation(IReadOnlyList<SqlSource> sources, IReadOnlyLis
 
         return matches.FirstOrDefault();
     }
+
+    /// <summary>Where in the row the one column a reference names is read first; null when none or several answer.</summary>
+    internal int? FirstSlotOf(SqlColumnExpression column) => MatchesOf(column) is [SqlBoundColumn only] ? only.Slots[0] : null;
+
+    /// <summary>True when each reference names one column and it is the same: <c>oid</c> and an INTEGER PRIMARY KEY's name do.</summary>
+    internal bool AreSameColumn(SqlColumnExpression left, SqlColumnExpression right) =>
+        FirstSlotOf(left) is int slot && FirstSlotOf(right) == slot;
 
     /// <summary>
     /// The relation of a join: both sides' sources, and their visible columns but for the right column of each merged
@@ -59,6 +66,19 @@ internal sealed class SqlRelation(IReadOnlyList<SqlSource> sources, IReadOnlyLis
         IEnumerable<SqlBoundColumn> rightVisible = right.Visible.Where(column => !pairs.Any(pair => pair.Right == column));
         return new SqlRelation([.. left.Sources, .. right.Sources], [.. leftVisible, .. rightVisible]);
     }
+
+    private SqlBoundColumn[] MatchesOf(SqlColumnExpression column)
+    {
+        SqlBoundColumn[] columns = column.Table is null
+            ? [.. Visible.Where(candidate => SqlNames.Match(candidate.Column.Name, column.Name))]
+            : [.. SourcesOf(column).SelectMany(source => source.BoundColumns()).Where(bound => SqlNames.Match(bound.Column.Name, column.Name))];
+        return columns.Length == 0 && SqlRowIdNames.Has(column.Name)
+            ? [.. SourcesOf(column).Select(source => source.BoundRowId()).OfType<SqlBoundColumn>()]
+            : columns;
+    }
+
+    private IEnumerable<SqlSource> SourcesOf(SqlColumnExpression column) =>
+        column.Table is null ? Sources : Sources.Where(source => source.AnswersTo(column.Schema, column.Table));
 
     private static SqlBoundColumn Merge(SqlBoundColumn column, IReadOnlyList<SqlUsingPair> pairs) =>
         column with { Slots = [.. column.Slots, .. pairs.Where(pair => pair.Left == column).SelectMany(pair => pair.Right.Slots)] };

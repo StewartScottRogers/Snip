@@ -8,13 +8,10 @@ namespace Snip.Csvkit.Sql.Execution.Select;
 /// right's value (observed, sqlite3 3.50.4).
 /// </summary>
 /// <param name="Source">The source whose column it is: the left one of a merged column.</param>
-/// <param name="Index">The column's index in the source.</param>
+/// <param name="Column">The column's definition: name, affinity and collation.</param>
 /// <param name="Slots">The places in the row its value is read from, the first that is not NULL winning.</param>
-internal sealed record SqlBoundColumn(SqlSource Source, int Index, IReadOnlyList<int> Slots)
+internal sealed record SqlBoundColumn(SqlSource Source, SqlTableColumn Column, IReadOnlyList<int> Slots)
 {
-    /// <summary>The column's definition: name, affinity and collation.</summary>
-    internal SqlTableColumn Column => Source.Columns[Index];
-
     /// <summary>True for a column a USING or NATURAL join merged.</summary>
     internal bool IsMerged => Slots.Count > 1;
 

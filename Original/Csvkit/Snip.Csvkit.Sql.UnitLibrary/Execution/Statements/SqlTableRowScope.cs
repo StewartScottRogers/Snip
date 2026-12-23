@@ -17,8 +17,6 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable table, string? alias, long rowId, IReadOnlyList<SqlValue>? row)
     : ISqlEvaluationScope
 {
-    private static readonly string[] RowIdNames = ["rowid", "oid", "_rowid_"];
-
     /// <summary>Whether the rowid's names resolve; an index's terms may not name it (observed: <c>no such column: rowid</c>).</summary>
     internal bool ReadsRowId { get; init; } = true;
 
@@ -30,9 +28,6 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
 
     /// <inheritdoc/>
     public DateTimeOffset StatementTime => context.Select.Environment.StatementTime;
-
-    /// <summary>Whether a name is one of the rowid's three.</summary>
-    internal static bool IsRowIdName(string name) => RowIdNames.Contains(name, SqlNameComparer.Instance);
 
     /// <inheritdoc/>
     public bool TryResolveColumn(SqlColumnExpression column, [NotNullWhen(true)] out SqlColumnBinding? binding)
@@ -79,7 +74,7 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
             return new SqlColumnBinding(row is null ? SqlValue.Null : row[index], schema.Affinity, schema.Collation);
         }
 
-        return ReadsRowId && IsRowIdName(name) ? BindRowId() : null;
+        return ReadsRowId && SqlRowIdNames.Has(name) ? BindRowId() : null;
     }
 
     private SqlColumnBinding BindRowId() =>

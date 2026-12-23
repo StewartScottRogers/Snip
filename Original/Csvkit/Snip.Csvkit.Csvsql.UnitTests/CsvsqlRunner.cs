@@ -29,6 +29,8 @@ internal static class CsvsqlRunner
         ["header-only.csv"] = Encoding.UTF8.GetBytes("a,b,c\n"),
         ["skip.csv"] = Encoding.UTF8.GetBytes("# note\nname,n\nx,2\n"),
         ["names.csv"] = Encoding.UTF8.GetBytes("order,Amount\nfirst,1.5\n"),
+        ["rowid.csv"] = Encoding.UTF8.GetBytes("rowid,name\n10,a\n20,b\n"),
+        ["oid.csv"] = Encoding.UTF8.GetBytes("oid,name\n10,a\n20,b\n"),
     };
 
     internal static (int ExitCode, string Output, string Error) Run(string[] arguments, string standardInput = "", bool standardInputIsTerminal = false) =>

@@ -55,7 +55,10 @@ internal static class SqlSchemaTables
     internal static SqlTableContents ContentsOf(IReadOnlyList<SqlSchemaObject> objects)
     {
         int nextRootPage = FirstRootPage;
-        return new SqlTableContents(Columns, [.. objects.Select(schemaObject => RowOf(schemaObject, schemaObject is SqlSchemaView ? 0 : nextRootPage++))]);
+        return new SqlTableContents(Columns, [.. objects.Select(schemaObject => RowOf(schemaObject, schemaObject is SqlSchemaView ? 0 : nextRootPage++))])
+        {
+            RowIds = objects.Select(schemaObject => schemaObject.RowId),
+        };
     }
 
     private static SqlValue[] RowOf(SqlSchemaObject schemaObject, int rootPage) =>

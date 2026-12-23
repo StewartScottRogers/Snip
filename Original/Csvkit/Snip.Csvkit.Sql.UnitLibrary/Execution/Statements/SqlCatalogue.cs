@@ -186,6 +186,7 @@ public sealed class SqlCatalogue : ITableSource
     private void ListLast(string schema, SqlSchemaObject schemaObject)
     {
         List<SqlSchemaObject> objects = objectsBySchema[schema];
+        schemaObject.RowId = objects.Count == 0 ? 1 : objects[^1].RowId + 1;
         objects.Add(schemaObject);
         Journal.Record(() => objects.Remove(schemaObject));
     }
