@@ -1,5 +1,5 @@
 ---
-id: BL-553
+id: BL-563
 title: Print the blank line before a listing whose file arguments -I hides as eza does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-553 — Print the blank line before a listing whose file arguments -I hides as eza does
+# BL-563 — Print the blank line before a listing whose file arguments -I hides as eza does
 
 ## Goal
 

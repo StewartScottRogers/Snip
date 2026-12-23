@@ -1,5 +1,5 @@
 ---
-id: BL-554
+id: BL-564
 title: Drop a gitignore negation that negates nothing in snip list --code as eza does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-554 — Drop a gitignore negation that negates nothing in snip list --code as eza does
+# BL-564 — Drop a gitignore negation that negates nothing in snip list --code as eza does
 
 ## Goal
 

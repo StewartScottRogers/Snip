@@ -1,5 +1,5 @@
 ---
-id: BL-551
+id: BL-561
 title: Print eza's sizes without thousands separators on Unix in snip list
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-551 — Print eza's sizes without thousands separators on Unix in snip list
+# BL-561 — Print eza's sizes without thousands separators on Unix in snip list
 
 ## Goal
 

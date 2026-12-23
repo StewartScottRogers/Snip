@@ -1,5 +1,5 @@
 ---
-id: BL-552
+id: BL-562
 title: Print a directory junction's size and target as eza does in snip list
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-552 — Print a directory junction's size and target as eza does in snip list
+# BL-562 — Print a directory junction's size and target as eza does in snip list
 
 ## Goal
 
