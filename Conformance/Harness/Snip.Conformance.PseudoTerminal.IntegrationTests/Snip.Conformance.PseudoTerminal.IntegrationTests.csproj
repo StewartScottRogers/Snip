@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Conformance.UnitLibrary\Snip.Conformance.UnitLibrary.csproj" />
+    <!-- AnsiScreen, which turns the terminal output a PtySession collects into a screen frame. -->
+    <ProjectReference Include="..\..\..\Original\Fzf\Snip.Fzf.Terminal.UnitLibrary\Snip.Fzf.Terminal.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>
+

@@ -24,3 +24,10 @@ executable in `AppContext.BaseDirectory`:
 - `ChildProcessRunner` is excluded from coverage (ADR-0008): put no logic there that a fast test could reach.
 - The harness reports every difference. It does not read `KnownDifferences.txt` and does not sort output: an
   upstream that prints in parallel needs its own ordering or single-thread option in the case.
+
+## Comparing a terminal UI
+
+`Conformance/Harness/Snip.Conformance.PseudoTerminal.IntegrationTests` runs a program in a pseudo-terminal and keeps its screen as
+cells: `PtyDriver` with a `PtyScript` on Linux (ADR-0161; `FzfFinderComparer` uses it), `ConPtySession` on Windows (ADR-0310;
+`GduScreens` uses it). Wait for a screen, never a fixed time, and compare screens, never raw terminal bytes.
+Its types are public, not `InternalsVisibleTo`: that would clash with the files `Directory.Build.props` links into every test project.

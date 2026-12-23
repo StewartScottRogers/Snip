@@ -1,6 +1,6 @@
 using Snip.Fzf.Terminal.Model;
 
-namespace Snip.Conformance.Fzf.Interactive;
+namespace Snip.Conformance.PseudoTerminal;
 
 /// <summary>What one program run under <see cref="PtyDriver"/> produced.</summary>
 /// <param name="ExitCode">The exit code; 128 plus the signal number when a signal ended the program, so 137 when the driver killed it.</param>
@@ -12,7 +12,7 @@ namespace Snip.Conformance.Fzf.Interactive;
 /// <param name="PrimaryFrame">The primary screen at the end: what the user still sees once the program is gone.</param>
 /// <param name="StandardOutput">The bytes written to standard output, which is a file and not the terminal.</param>
 /// <param name="WasKilled">Whether the program was still running at the script's exit timeout and was killed.</param>
-internal sealed record PtyResult(
+public sealed record PtyResult(
     int ExitCode,
     ReadOnlyMemory<byte> TerminalOutput,
     ScreenFrame FinalFrame,

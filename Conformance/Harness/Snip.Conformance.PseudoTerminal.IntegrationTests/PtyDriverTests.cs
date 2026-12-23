@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text;
 using Snip.Fzf.Terminal.Model;
 
-namespace Snip.Conformance.Fzf.Interactive;
+namespace Snip.Conformance.PseudoTerminal;
 
 /// <summary>
 /// Drives <c>cat</c>, <c>sh</c> and the pinned fzf 0.76.0 under a real pseudo-terminal through <see cref="PtyDriver"/>.

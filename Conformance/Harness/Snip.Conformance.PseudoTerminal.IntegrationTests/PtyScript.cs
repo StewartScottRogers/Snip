@@ -2,14 +2,14 @@ using System.Collections.Frozen;
 using System.Text;
 using Snip.Fzf.Terminal.Model;
 
-namespace Snip.Conformance.Fzf.Interactive;
+namespace Snip.Conformance.PseudoTerminal;
 
 /// <summary>
 /// The steps <see cref="PtyDriver"/> performs in order while a program runs. Each method adds one step and returns
 /// the same script. Prefer <see cref="WaitForText"/> to <see cref="Pause"/>: it ends as soon as the screen is ready
 /// and does not depend on the machine's speed. Wait for the program's first screen before the first key.
 /// </summary>
-internal sealed class PtyScript
+public sealed class PtyScript
 {
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
 
@@ -110,7 +110,7 @@ internal sealed class PtyScript
     /// <returns>This script.</returns>
     public PtyScript Pause(TimeSpan duration) => Add((_, cancellation) => Task.Delay(duration, cancellation));
 
-    private static string BytesOfKey(string keyName) => keyName switch
+    public static string BytesOfKey(string keyName) => keyName switch
     {
         _ when NamedKeys.TryGetValue(keyName, out string? bytes) => bytes,
         ['c', 't', 'r', 'l', '-', >= 'a' and <= 'z' and char letter] => ((char)(letter & 0x1F)).ToString(),

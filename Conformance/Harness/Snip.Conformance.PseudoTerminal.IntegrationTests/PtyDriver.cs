@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Snip.Fzf.Terminal.Model;
 
-namespace Snip.Conformance.Fzf.Interactive;
+namespace Snip.Conformance.PseudoTerminal;
 
 /// <summary>
 /// Runs a program under a pseudo-terminal, performs a <see cref="PtyScript"/> on it and collects what
@@ -15,7 +15,7 @@ namespace Snip.Conformance.Fzf.Interactive;
 /// (<c>-onlcr</c>), as <c>AnsiScreen</c> expects.
 /// </remarks>
 /// <param name="size">The terminal's columns and rows at the start; <see cref="PtyScript.Resize"/> changes them.</param>
-internal sealed class PtyDriver(TerminalSize size)
+public sealed class PtyDriver(TerminalSize size)
 {
     // Set before the command's own variables, so the developer's settings never reach the program; null removes one.
     private static readonly Dictionary<string, string?> NeutralEnvironment = new()
@@ -68,7 +68,7 @@ internal sealed class PtyDriver(TerminalSize size)
             await File.WriteAllBytesAsync(inputPath, command.StandardInput, cancellation);
             string shellCommand = ShellCommandFor(command, StandardInputIsTerminal ? null : inputPath, outputPath);
 
-            await using PtySession session = await PtySession.StartAsync(StartInfoFor(scriptProgram, shellCommand, command), size, cancellation);
+            await using ScriptPtySession session = await ScriptPtySession.StartAsync(StartInfoFor(scriptProgram, shellCommand, command), size, cancellation);
             foreach (Func<PtySession, CancellationToken, Task> step in script.Steps)
             {
                 await step(session, cancellation);
@@ -126,7 +126,7 @@ internal sealed class PtyDriver(TerminalSize size)
         string input = inputPath is null ? string.Empty : $" < {QuoteForShell(inputPath)}";
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"stty rows {size.Rows} cols {size.Columns} -onlcr echo; {PtySession.StartReportCommand}; exec {program}{input} > {QuoteForShell(outputPath)}");
+            $"stty rows {size.Rows} cols {size.Columns} -onlcr echo; {ScriptPtySession.StartReportCommand}; exec {program}{input} > {QuoteForShell(outputPath)}");
     }
 
     private static string QuoteForShell(string word) => $"'{word.Replace("'", @"'\''", StringComparison.Ordinal)}'";

@@ -68,6 +68,7 @@
   </Folder>
   <Folder Name="/Conformance/Harness/">
     <Project Path="Conformance/Harness/Snip.Conformance.IntegrationTests/Snip.Conformance.IntegrationTests.csproj" />
+    <Project Path="Conformance/Harness/Snip.Conformance.PseudoTerminal.IntegrationTests/Snip.Conformance.PseudoTerminal.IntegrationTests.csproj" />
     <Project Path="Conformance/Harness/Snip.Conformance.UnitLibrary/Snip.Conformance.UnitLibrary.csproj" />
     <Project Path="Conformance/Harness/Snip.Conformance.UnitTests/Snip.Conformance.UnitTests.csproj" />
   </Folder>
