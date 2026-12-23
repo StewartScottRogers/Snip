@@ -81,4 +81,10 @@ public sealed class ShapeFunctionsTests
     [TestMethod]
     public void Sparkline_InfiniteRange_GivesLowestTickWhereGoGivesTheSmallestInt() =>
         Assert.AreEqual("\u2581\u2581", Print("sparkline", Array(MillerValue.FromFloat(double.NegativeInfinity), MillerValue.FromFloat(double.PositiveInfinity))));
+
+    [TestMethod]
+    [DataRow(new[] { 1.0, double.NaN, 3.0 }, "\u2581\u2581\u2588", DisplayName = "a NaN after the first number leaves the range alone")]
+    [DataRow(new[] { double.NaN, 2.0, 3.0 }, "\u2581\u2581\u2581", DisplayName = "a NaN that comes first is the range")]
+    public void Sparkline_NaN_IsComparedAsGoDoes(double[] numbers, string expected) =>
+        Assert.AreEqual(expected, Print("sparkline", Array([.. numbers.Select(MillerValue.FromFloat)])));
 }
