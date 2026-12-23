@@ -6,21 +6,25 @@ namespace Snip.Bat.Syntax.Definitions;
 /// <summary>Translates an Oniguruma pattern (Ruby syntax, as syntect compiles it) into a .NET pattern that
 /// matches the same text, rewriting the constructs .NET lacks or reads differently: <c>\h</c> and <c>\H</c>,
 /// <c>\p{...}</c> property names and <c>[:name:]</c> brackets, <c>\x{...}</c>, possessive quantifiers,
+/// subexpression calls such as <c>\g&lt;1&gt;</c>, a quantifier straight after another, <c>^</c>, which Oniguruma never matches at the very end of a text after its last line break,
 /// nested character classes and <c>&amp;&amp;</c> intersections, Ruby's <c>{,n}</c>, <c>{n}+</c> and <c>{n}?</c> intervals, and Ruby's <c>(?m)</c>, which is .NET's <c>(?s)</c>.
 /// Every other construct, <c>\z</c> and <c>\A</c> among them, means the same in both and is copied.</summary>
 public sealed class OnigurumaPatternTranslator
 {
     private const string Quantifiers = "*+?";
 
-    // The one subexpression call the JavaScript syntax makes: a balanced pair of parentheses, which .NET counts instead.
-    private const string RecursiveParentheses = @"(\((?>(?>[^()]+)|\g<-1>)*\))";
-    private const string CountedParentheses = @"(\((?>[^()]+|\((?<depth>)|\)(?<-depth>))*(?(depth)(?!))\))";
+    // Oniguruma reads a backslash before these as the letter alone; .NET refuses it.
+    private const string LettersMeaningThemselves = "_ijlmoqEFIJLQTUV";
+
+    // .NET's ^ also matches after a line break that ends the text; Oniguruma's does not.
+    private const string LineStart = @"(?:^(?<!\n\z))";
 
     private readonly string pattern;
     private readonly StringBuilder output = new();
     private readonly Stack<int> groupStarts = new();
     private int position;
     private int lastAtomStart = -1;
+    private int quantifiedEnd = -1;
     private bool extended;
 
     private OnigurumaPatternTranslator(string pattern) => this.pattern = pattern;
@@ -31,16 +35,10 @@ public sealed class OnigurumaPatternTranslator
     public static string Translate(string pattern)
     {
         ArgumentNullException.ThrowIfNull(pattern);
-        OnigurumaPatternTranslator translator = new(pattern);
-        while (translator.position < pattern.Length)
-        {
-            translator.TranslateNext();
-        }
-
-        return translator.output.ToString().Replace(RecursiveParentheses, CountedParentheses, StringComparison.Ordinal);
+        return new OnigurumaPatternTranslator(OnigurumaSubexpressionCalls.WriteOut(pattern)).TranslateAll();
     }
 
-    private static readonly Regex EscapeSyntax = new(@"\G\\(?:x\{[0-9a-fA-F]{1,6}\}|x[0-9a-fA-F]{0,2}|u[0-9a-fA-F]{4}|0[0-7]{0,2}|[1-9][0-9]*|k<[^>]*>|[pP]\{\^?[^}]*\}|.)?", RegexOptions.Singleline | RegexOptions.CultureInvariant);
+    private static readonly Regex EscapeSyntax = new(@"\G\\(?:x\{[0-9a-fA-F]{1,6}\}|x[0-9a-fA-F]{0,2}|u[0-9a-fA-F]{4}|0[0-7]{0,2}|[1-9][0-9]*|k<[^>]*>|o\{[0-7]+\}|[pP]\{\^?[^}]*\}|.)?", RegexOptions.Singleline | RegexOptions.CultureInvariant);
 
     private static readonly Regex IntervalSyntax = new(@"\G\{(\d*)(,?)(\d*)\}", RegexOptions.CultureInvariant);
 
@@ -51,6 +49,16 @@ public sealed class OnigurumaPatternTranslator
     private static readonly Regex PosixBracketSyntax = new(@"\G\[:(\^?)([A-Za-z]+):\]", RegexOptions.CultureInvariant);
 
     private static readonly Regex PropertySyntax = new(@"^\\([pP])\{(\^?)([^}]*)\}$", RegexOptions.CultureInvariant);
+
+    private string TranslateAll()
+    {
+        while (position < pattern.Length)
+        {
+            TranslateNext();
+        }
+
+        return output.ToString();
+    }
 
     private char Peek() => position < pattern.Length ? pattern[position] : '\0';
 
@@ -101,17 +109,36 @@ public sealed class OnigurumaPatternTranslator
             return;
         }
 
+        if (character == '^')
+        {
+            TranslateLineStart();
+            return;
+        }
+
         CopyLiteral();
+    }
+
+    private void TranslateLineStart()
+    {
+        lastAtomStart = output.Length;
+        output.Append(LineStart);
+        position++;
     }
 
     private void ApplyQuantifier(string quantifier, bool interval, bool exact)
     {
-        output.Append(quantifier);
         if (lastAtomStart < 0)
         {
+            output.Append(quantifier);
             return;
         }
 
+        if (quantifiedEnd == output.Length)
+        {
+            WrapLastAtom("(?:");
+        }
+
+        output.Append(quantifier);
         if (interval && IsRubyIntervalSuffix(exact))
         {
             WrapLastAtom("(?:");
@@ -119,6 +146,7 @@ public sealed class OnigurumaPatternTranslator
         }
 
         ApplyQuantifierSuffix();
+        quantifiedEnd = output.Length;
     }
 
     private bool IsRubyIntervalSuffix(bool exact) => Peek() == '+' || (exact && Peek() == '?');
@@ -188,9 +216,9 @@ public sealed class OnigurumaPatternTranslator
             return TranslateCodePoint(escape);
         }
 
-        if (escape == @"\_")
+        if (escape.Length == 2 && LettersMeaningThemselves.Contains(escape[1], StringComparison.Ordinal))
         {
-            return "_";
+            return escape[1..];
         }
 
         return PropertySyntax.IsMatch(escape) ? TranslateProperty(escape, insideClass) : escape;
@@ -238,10 +266,12 @@ public sealed class OnigurumaPatternTranslator
         }
 
         Match posix = PosixBracketSyntax.Match(pattern, index);
-        return posix.Success
-            ? (TranslateClassName(posix.Groups[2].Value, posix.Groups[1].Length > 0, insideClass: true) ?? posix.Value, posix.Length)
-            : null;
+        return posix.Success ? (TranslateBracket(posix), posix.Length) : null;
     }
+
+    private static string TranslateBracket(Match posix) => posix.Groups[1].Length == 0
+        ? OnigurumaPropertyNames.BracketContent(posix.Groups[2].Value)
+        : OnigurumaPropertyNames.NegatedContent(posix.Groups[2].Value) ?? posix.Value;
 
     private void OpenGroup()
     {

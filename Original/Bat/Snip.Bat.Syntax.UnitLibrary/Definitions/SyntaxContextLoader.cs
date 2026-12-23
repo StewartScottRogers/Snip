@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace Snip.Bat.Syntax.Definitions;
 
 /// <summary>Reads one context of a syntax definition: its meta items, match items and include items, and
@@ -41,10 +39,11 @@ internal sealed class SyntaxContextLoader(SyntaxVariableResolver resolver)
     private MatchPattern LoadMatch(YamlMapping item, YamlNode match)
     {
         YamlNode? withPrototype = item.Find("with_prototype");
+        SyntaxRegex regex = ReadRegex(match, "match");
         return new MatchPattern(
-            ReadRegex(match, "match"),
+            regex,
             YamlValues.ReadScopes(item.Find("scope"), "scope"),
-            YamlValues.ReadCaptures(item.Find("captures"), "captures"),
+            ConsumingCaptureGroups.Keep(YamlValues.ReadCaptures(item.Find("captures"), "captures"), regex.Source),
             ReadOperation(item),
             withPrototype is null ? null : LoadContext(withPrototype),
             item.Line);
@@ -55,9 +54,9 @@ internal sealed class SyntaxContextLoader(SyntaxVariableResolver resolver)
 
     private MatchOperation? ReadOperation(YamlMapping item)
     {
-        if (item.Find("pop") is YamlNode pop && ReadPop(pop) is PopOperation popOperation)
+        if (item.Find("pop") is not null)
         {
-            return popOperation;
+            return new PopOperation();
         }
 
         if (item.Find("push") is YamlNode push)
@@ -73,36 +72,16 @@ internal sealed class SyntaxContextLoader(SyntaxVariableResolver resolver)
         return item.Find("embed") is YamlNode embed ? ReadEmbed(item, embed) : null;
     }
 
-    private static PopOperation? ReadPop(YamlNode node)
-    {
-        string text = YamlValues.RequireScalar(node, "'pop'");
-        if (text == "false")
-        {
-            return null;
-        }
-
-        return new PopOperation(text == "true" ? 1 : ParsePopCount(text, node.Line));
-    }
-
-    private static int ParsePopCount(string text, int line)
-    {
-        if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int count) && count > 0)
-        {
-            return count;
-        }
-
-        throw new SyntaxDefinitionException(line, "'pop' must be true, false or a positive whole number");
-    }
-
     private EmbedOperation ReadEmbed(YamlMapping item, YamlNode embed)
     {
         YamlNode escape = item.Find("escape")
             ?? throw new SyntaxDefinitionException(item.Line, "'embed' needs an 'escape' pattern");
+        SyntaxRegex escapeRegex = ReadRegex(escape, "escape");
         return new EmbedOperation(
             ReadReference(embed),
             YamlValues.ReadScopes(item.Find("embed_scope"), "embed_scope"),
-            ReadRegex(escape, "escape"),
-            YamlValues.ReadCaptures(item.Find("escape_captures"), "escape_captures"));
+            escapeRegex,
+            ConsumingCaptureGroups.Keep(YamlValues.ReadCaptures(item.Find("escape_captures"), "escape_captures"), escapeRegex.Source));
     }
 
     private List<ContextReference> ReadReferences(YamlNode node)

@@ -2,11 +2,17 @@ using Snip.Bat.Syntax.Definitions;
 
 namespace Snip.Bat.Syntax.Highlighting;
 
-// Expected scopes are derived by hand from syntect 5.2's src/parsing/parser.rs (exec_pattern, push_meta_ops, perform_op,
+// Expected scopes are derived by hand from syntect 5.3's src/parsing/parser.rs (exec_pattern, push_meta_ops, perform_op,
 // find_best_match, search) and yaml_load.rs (embed, __start and __main), which bat 0.27.0 uses.
 [TestClass]
 public sealed class SyntaxLineParserTests
 {
+    private static SyntaxLineParser ParserOf(string contexts)
+    {
+        SyntaxDefinition syntax = HighlightingTestSyntax.Load(contexts);
+        return new SyntaxLineParser(new LinkedSyntaxSet([syntax]), syntax);
+    }
+
     [TestMethod]
     public void ParseLine_FirstLine_PushesTheSyntaxScopeAtZeroThenTheMatchScope()
     {
@@ -426,7 +432,7 @@ public sealed class SyntaxLineParserTests
     }
 
     [TestMethod]
-    public void ParseLine_PopOfTwo_RemovesBothContextsAndTheirMetaScopes()
+    public void ParseLine_PopOfTwo_RemovesOneContextAsSyntectDoes()
     {
         string[] runs = HighlightingTestSyntax.Parse("""
               main:
@@ -444,20 +450,191 @@ public sealed class SyntaxLineParserTests
             """, "[x]]y\n");
 
         HighlightingTestSyntax.AssertRuns(
-            new[] { "[=source.t meta.outer meta.inner", "x]]=source.t meta.outer content.outer meta.inner", "y\\n=source.t" },
+            new[] { "[=source.t meta.outer meta.inner", "x]]=source.t meta.outer content.outer meta.inner", "y\\n=source.t meta.outer content.outer" },
             runs);
     }
 
     [TestMethod]
-    public void ParseLine_PopOutOfMain_LeavesTheMatchWithoutTheSyntaxScopeAndStartsMainAgain()
+    public void ParseLine_PopOutOfMain_KeepsTheSyntaxScopeAndStartsMainAgain()
+    {
+        string[] runs = HighlightingTestSyntax.Parse("""
+              main:
+                - meta_scope: meta.main
+                  meta_content_scope: content.main
+                - match: x
+                  pop: true
+            """, "xy\n");
+
+        HighlightingTestSyntax.AssertRuns(new[] { "x=source.t meta.main", "y\\n=source.t meta.main content.main" }, runs);
+    }
+
+    [TestMethod]
+    public void ParseLine_SetOutOfMain_KeepsTheSyntaxScope()
     {
         string[] runs = HighlightingTestSyntax.Parse("""
               main:
                 - match: x
-                  pop: 5
-            """, "x\n");
+                  set: next
+              next:
+                - match: y
+                  scope: why
+            """, "xy\n", "y");
 
-        HighlightingTestSyntax.AssertRuns(new[] { "x=", "\\n=source.t" }, runs);
+        HighlightingTestSyntax.AssertRuns(new[] { "x=source.t", "y=source.t why", "\\n=source.t", "y=source.t why" }, runs);
+    }
+
+    [TestMethod]
+    public void ParseLine_PushOfMain_GivesItsTextTheSyntaxScopeAgain()
+    {
+        string[] runs = HighlightingTestSyntax.Parse("""
+              main:
+                - meta_content_scope: content
+                - match: \(
+                  push: main
+                - match: \)
+                  pop: true
+            """, "(a)b");
+
+        HighlightingTestSyntax.AssertRuns(new[] { "(=source.t content", "a=source.t content source.t content", ")b=source.t content" }, runs);
+    }
+
+    [TestMethod]
+    public void ParseLine_BackreferenceInAPatternThatDoesNotPop_NamesTheGroupOfItsOwnPattern()
+    {
+        string[] runs = HighlightingTestSyntax.Parse("""
+              main:
+                - match: \{(z)
+                  push: inside
+              inside:
+                - include: words
+              words:
+                - match: ([a-z])\1
+                  scope: double
+                - match: \1\}
+                  pop: true
+            """, "{zaaz}aa\n");
+
+        HighlightingTestSyntax.AssertRuns(new[] { "{z=source.t", "aa=source.t double", "z}aa\\n=source.t" }, runs);
+    }
+
+    [TestMethod]
+    public void ParseLine_CaptureInsideALookahead_GivesNoScope()
+    {
+        string[] runs = HighlightingTestSyntax.Parse("""
+              main:
+                - match: (a)(?=(b))
+                  captures:
+                    1: first
+                    2: second
+            """, "ab\n");
+
+        HighlightingTestSyntax.AssertRuns(new[] { "a=source.t first", "b\\n=source.t" }, runs);
+    }
+
+    [TestMethod]
+    public void ParseLine_PopThatWouldLoop_GivesWayToALaterPatternAtTheSamePlace()
+    {
+        string[] runs = HighlightingTestSyntax.Parse("""
+              main:
+                - match: (?=x)
+                  push: look
+              look:
+                - match: (?=x)
+                  pop: true
+                - match: x
+                  scope: ex
+            """, "xy\n");
+
+        HighlightingTestSyntax.AssertRuns(new[] { "x=source.t ex", "y\\n=source.t" }, runs);
+    }
+
+    [TestMethod]
+    public void ParseLine_ContextsThatSetEachOtherWithoutConsuming_GoOnPastTheNextCharacterInsteadOfLooping()
+    {
+        string[] runs = HighlightingTestSyntax.Parse("""
+              main:
+                - match: (?=x)
+                  push: first
+              first:
+                - include: words
+                - match: (?=x)
+                  set: second
+              second:
+                - include: words
+                - match: (?=x)
+                  set: first
+              words:
+                - match: y
+                  scope: why
+            """, "xy\n", "xxy");
+
+        Assert.AreEqual("y=source.t why", runs[1]);
+        Assert.AreEqual("y=source.t why", runs[^1]);
+    }
+
+    [TestMethod]
+    public void ParseLine_UnpairedSurrogatesAndReplacementCharacters_KeepEveryCharacter()
+    {
+        string line = "a\uD83Dx\uDE00\uFFFD\0b\n";
+
+        IReadOnlyList<ScopeStackChange> changes = ParserOf("""
+              main:
+                - match: \w
+                  scope: word
+            """).ParseLine(line);
+
+        Assert.IsTrue(changes.All(change => change.Index >= 0 && change.Index <= line.Length));
+        Assert.AreEqual(line, string.Concat(ScopedTextSplitter.Split(line, changes, new ScopeStack()).Select(run => run.Text)));
+    }
+
+    [TestMethod]
+    public void ParseLine_PushesPastTheDeepestStack_LeaveTheRestOfTheLineUnmarkedAndTheNextLineInTheSameContext()
+    {
+        string[] runs = HighlightingTestSyntax.Parse("""
+              main:
+                - match: \(
+                  scope: open
+                  push: main
+                - match: x
+                  scope: ex
+            """, new string('(', 150) + "\n", "x(\n");
+
+        Assert.AreEqual(98, runs.Count(run => run.EndsWith("open", StringComparison.Ordinal)));
+        Assert.StartsWith(new string('(', 52), runs[98]);
+        Assert.EndsWith("ex", runs[99]);
+        Assert.StartsWith("(\\n=", runs[100]);
+    }
+
+    [TestMethod]
+    public void ParseLine_PushFoundBeforeTheStackGrewTooDeep_EndsTheLineToo()
+    {
+        const string Contexts = """
+              main:
+                - match: \[
+                  push: main
+                - match: \(
+                  push: main
+                - match: x
+                  scope: ex
+            """;
+
+        string[] deep = HighlightingTestSyntax.Parse(Contexts, new string('(', 98) + "x[\n");
+        string[] shallow = HighlightingTestSyntax.Parse(Contexts, new string('(', 97) + "x[\n");
+
+        Assert.IsFalse(deep.Any(run => run.EndsWith(" ex", StringComparison.Ordinal)));
+        Assert.IsTrue(shallow.Any(run => run.EndsWith(" ex", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public void ParseLine_VeryLongLine_IsParsedToItsEnd()
+    {
+        IReadOnlyList<ScopeStackChange> changes = ParserOf("""
+              main:
+                - match: x
+                  scope: ex
+            """).ParseLine(new string('x', 100_000));
+
+        Assert.AreEqual(new ScopeStackChange(100_000, new PopScopesOperation(1)), changes[^1]);
     }
 
     [TestMethod]

@@ -29,18 +29,14 @@ internal static class MetaScopeChanges
         }
     }
 
-    /// <summary>Adds the changes that apply at the end of a match that pops: each popped context's remaining meta scopes go, and its cleared scopes come back.</summary>
+    /// <summary>Adds the changes that apply at the end of a match that pops: the popped context's meta scopes go, and its cleared scopes come back.</summary>
     /// <param name="index">The end of the match.</param>
-    /// <param name="popped">The contexts popped, top first.</param>
+    /// <param name="popped">The context popped.</param>
     /// <param name="changes">The changes to add to.</param>
-    public static void AddAfterPop(int index, IReadOnlyList<LinkedContext> popped, List<ScopeStackChange> changes)
+    public static void AddAfterPop(int index, LinkedContext popped, List<ScopeStackChange> changes)
     {
-        for (int depth = 0; depth < popped.Count; depth++)
-        {
-            LinkedContext context = popped[depth];
-            AddPop(index, context.MetaScope.Count + (depth == 0 ? 0 : context.MetaContentScope.Count), changes);
-            AddRestoreIfCleared(index, context, changes);
-        }
+        AddPop(index, popped.MetaScope.Count, changes);
+        AddRestoreIfCleared(index, popped, changes);
     }
 
     /// <summary>Adds the changes that apply at the end of a match that pushes or sets: meta scopes are pushed again with the meta content scopes after them.</summary>

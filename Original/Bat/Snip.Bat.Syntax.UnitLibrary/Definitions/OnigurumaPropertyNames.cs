@@ -17,8 +17,22 @@ internal static class OnigurumaPropertyNames
         ["cntrl"] = (@"\p{Cc}", @"\P{Cc}"),
         ["xdigit"] = ("0-9a-fA-F", null),
         ["word"] = (@"\w", @"\W"),
+        ["graph"] = (@"\p{L}\p{M}\p{N}\p{P}\p{S}\p{Cf}\p{Co}", @"\p{Z}\p{Cc}\p{Cn}\p{Cs}"),
+        ["print"] = (@"\p{L}\p{M}\p{N}\p{P}\p{S}\p{Zs}\p{Cf}\p{Co}", @"\p{Zl}\p{Zp}\p{Cc}\p{Cn}\p{Cs}"),
         ["ascii"] = (@"\x00-\x7F", null),
     };
+
+    // syntect writes these brackets as general categories before Oniguruma reads them (replace_posix_char_classes).
+    private static readonly Dictionary<string, string> Brackets = new()
+    {
+        ["alpha"] = @"\p{L}",
+        ["alnum"] = @"\p{L}\p{N}",
+    };
+
+    /// <summary>The class content for a POSIX bracket that is not negated.</summary>
+    /// <param name="name">The name between the colons.</param>
+    /// <returns>The content, as it goes inside <c>[...]</c>.</returns>
+    public static string BracketContent(string name) => Brackets.GetValueOrDefault(name) ?? Content(name);
 
     /// <summary>The class content for a property name, as it goes inside <c>[...]</c>.</summary>
     /// <param name="name">The name as written; case, spaces, hyphens and underscores are ignored as Oniguruma ignores them.</param>

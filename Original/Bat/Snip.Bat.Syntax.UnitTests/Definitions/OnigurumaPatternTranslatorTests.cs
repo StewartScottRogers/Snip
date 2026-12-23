@@ -48,7 +48,9 @@ public sealed class OnigurumaPatternTranslatorTests
     [TestMethod]
     public void Translate_PosixBrackets_MatchTheirClasses()
     {
-        Assert.AreEqual(@"[\p{L}\p{M}_]", OnigurumaPatternTranslator.Translate("[[:alpha:]_]"));
+        Assert.AreEqual(@"[\p{L}_]", OnigurumaPatternTranslator.Translate("[[:alpha:]_]"));
+        Assert.AreEqual(@"[\p{L}\p{N}]", OnigurumaPatternTranslator.Translate("[[:alnum:]]"));
+        Assert.AreEqual(@"[\p{Nd}]", OnigurumaPatternTranslator.Translate("[[:digit:]]"));
         Assert.AreEqual("a_b", WholeMatch("[[:alpha:]_]+", "1a_b"));
         Assert.AreEqual("ab", WholeMatch("[[:^digit:]]+", "ab12"));
         Assert.AreEqual(" \t", WholeMatch("[[:blank:]]+", "a \t"));
@@ -99,8 +101,75 @@ public sealed class OnigurumaPatternTranslatorTests
     }
 
     [TestMethod]
-    public void Translate_EscapedUnderscore_IsTheUnderscore()
+    [DataRow(@"u([0-9a-f]){1,2}|v\g<1>+", "xvab", "vab")]
+    [DataRow(@"(?x)(?<two> [a-b] ) (c) \g<-1> \g<two> \k<two>", "accbb", "accbb")]
+    [DataRow(@"\g<+1>-(a|b)\1", "a-bb", "a-bb")]
+    [DataRow(@"(a)\g'1'(b)(?:c)[(](?i)(?#(x)d", "aabc(D", "aabc(D")]
+    [DataRow(@"x(?:\(\g<0>\))?", "x(x(x))", "x(x(x))")]
+    [DataRow(@"(<(?:a|\g<1>)*>)", "<a<a><<>a>>", "<a<a><<>a>>")]
+    [DataRow(@"\\g(a)", @"\ga", @"\ga")]
+    public void Translate_SubexpressionCalls_MatchTheGroupAgain(string pattern, string text, string expected)
     {
+        Assert.AreEqual(expected, WholeMatch(pattern, text));
+    }
+
+    [TestMethod]
+    public void Translate_SubexpressionCall_CapturesIntoTheGroupItCalls()
+    {
+        Match match = Compile(@"(a|b)-\g<1>").Match("a-b");
+
+        Assert.AreEqual("b", match.Groups[1].Value);
+        Assert.HasCount(2, match.Groups);
+    }
+
+    [TestMethod]
+    public void Translate_CallWithAnUnopenedParenthesis_IsRefusedByNet()
+    {
+        Assert.AreEqual("(?<1>a)(?<1>a))", OnigurumaPatternTranslator.Translate(@"(a)\g<1>)"));
+    }
+
+    [TestMethod]
+    public void Translate_RecursiveCall_IsWrittenOutToABoundedDepth()
+    {
+        string pattern = @"(<\g<1>?>)";
+        int depth = OnigurumaSubexpressionCalls.DeepestCall + 1;
+
+        Assert.AreEqual(2 * depth, WholeMatch(pattern, new string('<', depth) + new string('>', depth)).Length);
+        Assert.IsFalse(Compile("^" + pattern + "$").IsMatch(new string('<', depth + 1) + new string('>', depth + 1)));
+    }
+
+    [TestMethod]
+    public void Translate_GroupThatCallsItselfTwice_StopsAtTheLengthLimit()
+    {
+        string translated = OnigurumaPatternTranslator.Translate(@"(<\g<1>?\g<1>?>)");
+
+        Assert.IsLessThan(2 * OnigurumaSubexpressionCalls.LongestPattern, translated.Length);
+        Assert.AreEqual("<<><>>", WholeMatch(@"(<\g<1>?\g<1>?>)", "<<><>>"));
+    }
+
+    [TestMethod]
+    [DataRow("(?:ab)*{2}c", "ababc", "ababc")]
+    [DataRow("a+*b", "aab", "aab")]
+    [DataRow("a+?*b", "aab", "aab")]
+    public void Translate_QuantifierAfterAQuantifier_RepeatsTheQuantifiedPart(string pattern, string text, string expected)
+    {
+        Assert.AreEqual(expected, WholeMatch(pattern, text));
+    }
+
+    [TestMethod]
+    public void Translate_PrintAndGraph_MatchVisibleCharacters()
+    {
+        Assert.AreEqual("a é-1", WholeMatch(@"\p{Print}+", "\ta é-1\n"));
+        Assert.AreEqual("aé-1", WholeMatch(@"\p{Graph}+", " aé-1 "));
+        Assert.AreEqual("\n\t", WholeMatch(@"[\P{Print}]+", "a\n\ta"));
+        Assert.AreEqual(" \n", WholeMatch(@"[\P{Graph}]+", "a \na"));
+    }
+
+    [TestMethod]
+    public void Translate_EscapedLetterWithoutAMeaning_IsTheLetter()
+    {
+        Assert.AreEqual("o{7", WholeMatch(@"\o{[0-7]+", "o{7"));
+        Assert.AreEqual(@"\o{17}", OnigurumaPatternTranslator.Translate(@"\o{17}"));
         Assert.AreEqual("a_", WholeMatch(@"a\_?", "a_"));
     }
 

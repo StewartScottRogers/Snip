@@ -58,7 +58,7 @@ the checksum in bat 0.27.0's `Cargo.lock`. Snip takes each under the **MIT** lic
 
 `DisplayWidth`'s ranges follow Unicode's data: `Miller.md`, "Unicode's width data", records its licence.
 
-`syntect` **5.2.0** is **MIT** too. ADR-0062 translated the parser from 5.2; bat 0.27.0's `Cargo.lock` pins 5.3.0 (the table above). The
+`syntect` **5.2.0** is **MIT** too. ADR-0062 translated the parser from 5.2; ADR-0314 brought it to 5.3.0, which bat 0.27.0's `Cargo.lock` pins (the table above). The
 `LICENSE.txt` of both was read on 2026-12-23 at <https://static.crates.io/crates/syntect/syntect-5.2.0.crate> and
 <https://static.crates.io/crates/syntect/syntect-5.3.0.crate>, and they are the same file.
 

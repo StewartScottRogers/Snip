@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-22
 - **Decided by:** Claude under Stewart's delegation (BL-292)
+- Changed in part by ADR-0314
 
 ## Context
 

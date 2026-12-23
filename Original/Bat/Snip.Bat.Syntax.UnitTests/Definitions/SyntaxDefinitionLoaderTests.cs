@@ -59,7 +59,6 @@ public sealed class SyntaxDefinitionLoaderTests
             - match: d
               set: []
             - match: e
-              pop: false
               push: c
         """;
 
@@ -123,11 +122,11 @@ public sealed class SyntaxDefinitionLoaderTests
 
         SetOperation set = (SetOperation)((MatchPattern)patterns[1]).Operation!;
         CollectionAssert.AreEqual(new ContextReference[] { new NamedContextReference("block"), new NamedContextReference("comments") }, set.Contexts.ToArray());
-        Assert.AreEqual(new PopOperation(1), ((MatchPattern)patterns[2]).Operation);
+        Assert.AreEqual(new PopOperation(), ((MatchPattern)patterns[2]).Operation);
         PushOperation push = (PushOperation)((MatchPattern)patterns[3]).Operation!;
         SyntaxContext inline = ((InlineContextReference)push.Contexts.Single()).Context;
         CollectionAssert.AreEqual(new[] { "string.heredoc.test" }, inline.MetaScope.ToArray());
-        Assert.AreEqual(new PopOperation(2), ((MatchPattern)inline.Patterns[0]).Operation);
+        Assert.AreEqual(new PopOperation(), ((MatchPattern)inline.Patterns[0]).Operation);
     }
 
     [TestMethod]
@@ -240,8 +239,6 @@ public sealed class SyntaxDefinitionLoaderTests
     [DataRow("    - match: a\n      captures:\n        x: b\n", 6, "'captures' has 'x' where a capture group number belongs")]
     [DataRow("    - meta_include_prototype: maybe\n", 4, "'meta_include_prototype' must be true or false")]
     [DataRow("    - clear_scopes: all\n", 4, "'clear_scopes' must be true or a whole number")]
-    [DataRow("    - match: a\n      pop: 0\n", 5, "'pop' must be true, false or a positive whole number")]
-    [DataRow("    - match: a\n      pop: many\n", 5, "'pop' must be true, false or a positive whole number")]
     [DataRow("    - match: a\n      push: {x: y}\n", 5, "a context reference must be a name or a sequence of items")]
     [DataRow("    - match: a\n      push: [[]]\n", 5, "a context item must be a mapping")]
     [DataRow("    - match: a\n      embed: b\n", 4, "'embed' needs an 'escape' pattern")]
@@ -250,6 +247,34 @@ public sealed class SyntaxDefinitionLoaderTests
         SyntaxDefinitionException exception = LoadFails(Minimal(body));
 
         Assert.AreEqual($"line {line}: {problem}", exception.Message);
+    }
+
+    [TestMethod]
+    [DataRow("true")]
+    [DataRow("false")]
+    [DataRow("3")]
+    public void Load_PopWithAnyValue_PopsAndWinsOverPush(string value)
+    {
+        SyntaxDefinition definition = Load(Minimal($"    - match: a\n      pop: {value}\n      push: b\n"));
+
+        Assert.AreEqual(new PopOperation(), ((MatchPattern)definition.Contexts["main"].Patterns[0]).Operation);
+    }
+
+    [TestMethod]
+    [DataRow(@"(?=(a))(b)", "0 2")]
+    [DataRow(@"(?<!(a)(?:(b)))(c)", "0 3")]
+    [DataRow(@"(?!((a))|x)(\()([](])", "0 3 4")]
+    [DataRow(@"(?<name>a)(b)", "0 1")]
+    [DataRow(@")(a)", "0 1")]
+    [DataRow(@"(a)[", "0 1")]
+    public void Load_CapturesInsideALookaround_AreLeftOut(string pattern, string expected)
+    {
+        string captures = "{0: s, 1: s, 2: s, 3: s, 4: s}";
+        SyntaxDefinition definition = Load(Minimal($"    - match: '{pattern}'\n      captures: {captures}\n    - match: x\n      embed: b\n      escape: '{pattern}'\n      escape_captures: {captures}\n"));
+
+        MatchPattern[] patterns = [.. definition.Contexts["main"].Patterns.Cast<MatchPattern>()];
+        Assert.AreEqual(expected, string.Join(' ', patterns[0].Captures.Keys));
+        Assert.AreEqual(expected, string.Join(' ', ((EmbedOperation)patterns[1].Operation!).EscapeCaptures.Keys));
     }
 
     [TestMethod]
