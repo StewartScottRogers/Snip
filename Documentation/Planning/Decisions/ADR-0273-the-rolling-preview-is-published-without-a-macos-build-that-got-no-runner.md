@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-23
-- Decided by Stewart (BL-684); the details by Claude under Stewart's delegation
+- Decided by Stewart (BL-685); the details by Claude under Stewart's delegation
 - Amends: ADR-0122, for the rolling `preview` only
 
 ## Context

@@ -1,5 +1,5 @@
 ---
-id: BL-684
+id: BL-685
 title: Publish the rolling preview when a macOS build is missing
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed: 2026-12-23
 ---
-# BL-684 — Publish the rolling preview when a macOS build is missing
+# BL-685 — Publish the rolling preview when a macOS build is missing
 
 ## Goal
 
