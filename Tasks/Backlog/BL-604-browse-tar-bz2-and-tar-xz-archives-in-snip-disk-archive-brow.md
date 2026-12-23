@@ -1,16 +1,16 @@
 ---
-id: BL-600
+id: BL-604
 title: Browse tar.bz2 and tar.xz archives in snip disk --archive-browsing
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-599]
+depends-on: [BL-603]
 touches: [Original/Gdu/Snip.Gdu.Scanner.UnitLibrary, Original/Gdu/Snip.Gdu.Scanner.UnitTests/Archives, Original/Gdu/Snip.Gdu.UnitLibrary/GduDiskRun.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduAiHelp.cs, Original/Gdu/Snip.Gdu.UnitTests/GduArchiveBrowsingTests.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduArchiveDifferentialTests.cs, Documentation/Product/Upstreams/Gdu.md]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-600 — Browse tar.bz2 and tar.xz archives in snip disk --archive-browsing
+# BL-604 — Browse tar.bz2 and tar.xz archives in snip disk --archive-browsing
 
 ## Goal
 

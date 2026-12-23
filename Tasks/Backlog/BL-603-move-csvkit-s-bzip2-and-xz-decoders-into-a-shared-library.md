@@ -1,5 +1,5 @@
 ---
-id: BL-599
+id: BL-603
 title: Move csvkit's bzip2 and xz decoders into a shared library
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-599 — Move csvkit's bzip2 and xz decoders into a shared library
+# BL-603 — Move csvkit's bzip2 and xz decoders into a shared library
 
 ## Goal
 

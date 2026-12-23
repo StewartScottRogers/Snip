@@ -1,5 +1,5 @@
 ---
-id: BL-602
+id: BL-606
 title: Order more than twelve tied files in snip disk --top as gdu does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-602 — Order more than twelve tied files in snip disk --top as gdu does
+# BL-606 — Order more than twelve tied files in snip disk --top as gdu does
 
 ## Goal
 

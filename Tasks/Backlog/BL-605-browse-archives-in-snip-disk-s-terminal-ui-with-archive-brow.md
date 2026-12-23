@@ -1,5 +1,5 @@
 ---
-id: BL-601
+id: BL-605
 title: Browse archives in snip disk's terminal UI with --archive-browsing
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-601 — Browse archives in snip disk's terminal UI with --archive-browsing
+# BL-605 — Browse archives in snip disk's terminal UI with --archive-browsing
 
 ## Goal
 

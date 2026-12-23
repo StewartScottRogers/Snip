@@ -28,12 +28,12 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md); its Go source at tag v6.0.0
 ## Notes
 
 - `touches` was widened because browsing happens inside the scan: the scanner puts the archives in its tree, `GduDiskRun` decides when gdu opens them, and `DiskItemOrder` sorts names whose path has a `/` on Windows. No other task in `Doing` names these files; `IScanFileSystem.cs` is BL-344's, so archives are opened through `ScanOptions.OpenArchive` instead.
-- Zip, jar, tar and tar.gz are done (ADR-0215). Tar files compressed with bzip2 or xz answer exit 2 with the file's name, and the terminal UI answers that the option is not yet ported: BL-279 filed BL-599 (shared decoders), BL-600 (those tar files) and BL-601 (the terminal UI).
+- Zip, jar, tar and tar.gz are done (ADR-0215). Tar files compressed with bzip2 or xz answer exit 2 with the file's name, and the terminal UI answers that the option is not yet ported: BL-279 filed BL-603 (shared decoders), BL-604 (those tar files) and BL-605 (the terminal UI).
 - `-npa` alone opens no archive, in gdu as in snip; the scans that do (`--sequential`, `--depth`, `--top`, `--db`) are compared too, in `GduArchiveDifferentialTests`.
-- Found and filed as BL-602: `-t` over twelve orders tied files unlike gdu, with or without archives.
+- Found and filed as BL-606: `-t` over twelve orders tied files unlike gdu, with or without archives.
 
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 2b7d2db4 96de3cbe.
-- 2026-12-22: Doing -> Done. snip disk --archive-browsing shows what zip, jar, tar and tar.gz archives hold, as gdu 6.0.0 does; bzip2 and xz tar files and the terminal UI are BL-600 and BL-601.
+- 2026-12-22: Doing -> Done. snip disk --archive-browsing shows what zip, jar, tar and tar.gz archives hold, as gdu 6.0.0 does; bzip2 and xz tar files and the terminal UI are BL-604 and BL-605.
