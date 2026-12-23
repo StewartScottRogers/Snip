@@ -211,4 +211,4 @@ as one line.
 | [0201](ADR-0201-snip-list-counts-lines-of-code-by-eza-s-measured-rules-each-build-s-own.md) | snip list counts lines of code by eza's measured rules, each build's own | Accepted | 2026-12-22 |
 | [0202](ADR-0202-snip-disk-completes-from-gdu-s-measured-help-and-by-gdu-s-name.md) | snip disk completes from gdu's measured help, and by gdu's name | Accepted | 2026-12-22 |
 | [0203](ADR-0203-snip-list-s-git-columns-follow-the-arguments-repositories-as-eza-s-do.md) | snip list's git columns follow the FILE arguments' repositories, as eza's do | Accepted | 2026-12-22 |
-| [0202](ADR-0202-snip-disk-deletes-below-a-scanned-root-and-never-through-a-link.md) | snip disk deletes only below a scanned root, and never through a link | Accepted | 2026-12-22 |
+| [0204](ADR-0204-snip-disk-deletes-below-a-scanned-root-and-never-through-a-link.md) | snip disk deletes only below a scanned root, and never through a link | Accepted | 2026-12-22 |

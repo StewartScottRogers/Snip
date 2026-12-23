@@ -1,4 +1,4 @@
-# ADR-0202 — snip disk deletes only below a scanned root, and never through a link
+# ADR-0204 — snip disk deletes only below a scanned root, and never through a link
 
 - **Status:** Accepted
 - **Date:** 2026-12-22
@@ -35,7 +35,7 @@ The pinned `gdu.exe` was measured on 2026-12-22 in a Windows pseudo-terminal, on
   lists again.
 - After the question about quitting is closed, gdu draws the "Deleting" box with a thin border and lets keys through to
   the listing. Snip keeps both as they were.
-- `delete-in-background: true` deletes as without it, with the box, until its own task (BL-565) is done.
+- `delete-in-background: true` deletes as without it, with the box, until its own task (BL-573) is done.
 - Off Windows, emptying a named pipe waits for a reader; gdu refuses it.
 
 ## Consequences

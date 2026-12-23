@@ -28,7 +28,7 @@ Follows BL-276 (ADR-0196; Original/Gdu/Snip.Gdu.Tui.UnitLibrary/CLAUDE.md says h
 
 ## Notes
 
-- Decisions and known differences: ADR-0202. Widened `touches`: TuiSessionTests used d as its example of a key not ported, and the documents and the ADR describe the new keys. No other task in Doing names them.
+- Decisions and known differences: ADR-0204. Widened `touches`: TuiSessionTests used d as its example of a key not ported, and the documents and the ADR describe the new keys. No other task in Doing names them.
 - gdu 6.0.0 and snip were driven with the same keys in a Windows pseudo-terminal on temporary trees: questions, refusals, errors, totals and what was left on the disk agree. The junction flag differs (BL-344), and so does one line break.
 - Checked: solution build without warnings, format clean, 32,503 fast tests passed; one fzf time-limit test (Reset_HundredThousandItems...) failed under load and passed alone. Snip.Gdu.Tui at 100% line and branch, worst complexity 10.
 - `delete-in-background` with its status line is filed as BL-573, the line break as BL-574; until then it deletes with the box.
