@@ -37,8 +37,13 @@ internal static class GduAiHelp
           size. `--sequential`, `-m`, `--max-cores <n>`: how the scan runs.
         - `-o`, `--output-file <file|->`: write gdu's JSON export instead of a listing
           (`--output-attrs <list>` picks its attributes); `-f`, `--input-file <file|->`: list an export.
+        - `-D`, `--db <file>`: also store the scan in an SQLite database, replacing the one there; a file gdu did not
+          make is refused. `-r`, `--read-from-storage`: list the scan of that same directory from `--db` without
+          scanning; it works with every listing option and with `-o`. Neither works in the terminal UI: pass `-n`.
         - `-h`, `--help`; `-v`, `--version`; `snip disk help [command]`;
           `snip disk completion bash|zsh|fish|powershell [--no-descriptions]`: gdu's completion scripts.
+          They complete the command name `gdu`, and are answered by `snip disk __complete` (`__completeNoDesc`
+          without descriptions).
         - Accepted with no effect on the listing, as in gdu: the terminal UI's options.
 
         Terminal UI (standard output is a terminal and none of `-n`, `-p`, `-s`, `-t`, `-o` or `--no-prefix` is
@@ -52,10 +57,10 @@ internal static class GduAiHelp
         - Also not yet ported: the config file's `style:` and `sorting:`.
 
         Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path` and the config
-        file's `change-cwd` and `browse-parent-dirs` in the terminal UI, `--db`, `--read-from-storage`, `--show-disks`,
+        file's `change-cwd` and `browse-parent-dirs` in the terminal UI, `--db` there or naming a `.badger`
+        directory, `--show-disks`,
         `--archive-browsing`, `--write-config`, `--log-file`, `--show-annexed-size`,
-        `--exclusive-size` off Windows, an export with `-s`, `-t` or `--depth`, and the scripts'
-        hidden `__complete` command.
+        `--exclusive-size` off Windows, and an export with `-s`, `-t` or `--depth`.
 
         Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
         network: `--web`, `--enable-profiling` and `--self-update`.
@@ -65,7 +70,7 @@ internal static class GduAiHelp
           reported on standard error (`gdu: cannot read directory ...`) and skipped.
         - 1: an error, printed as one `Error: ...` line on standard error: an unknown or malformed
           option, a root that does not exist or is nested in another, contradicting options, a bad
-          pattern, time value, export file or JSON input.
+          pattern, time value, export file, JSON input or `--db` database.
         - 2: an option not yet ported, or refused for good.
 
         Example: `snip disk -np .` lists the working directory's entries by size.

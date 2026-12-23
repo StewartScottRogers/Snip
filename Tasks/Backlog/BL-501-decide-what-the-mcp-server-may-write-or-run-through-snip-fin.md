@@ -30,6 +30,7 @@ Found by BL-335. ADR-0183 stops csvsql and sql2csv changing database files throu
 ## Notes
 
 - From BL-383: `snip fuzzy -1 --bind start:reload:CMD` (also `-0`) runs `CMD` through the shell without a terminal, so an MCP call can run any program that way too.
+- From BL-278: `snip disk --db FILE` creates or replaces a gdu SQLite database (`Snip.Gdu.Storage`, `ScanDatabase`; it refuses any other file), so an MCP call can too (ADR-0205).
 If the ADR refuses something in a port, file one task per port or widen `touches`.
 
 - `touches` widened to the shared library that holds the gate and to each port file that starts a program or writes a file. None overlaps a task in Doing; `Snip.Fzf.Process` (BL-496) does, so its own two places are a follow-up task.
