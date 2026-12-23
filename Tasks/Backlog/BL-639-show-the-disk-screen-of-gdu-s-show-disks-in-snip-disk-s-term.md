@@ -1,5 +1,5 @@
 ---
-id: BL-607
+id: BL-639
 title: Show the disk screen of gdu's --show-disks in snip disk's terminal UI
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-607 — Show the disk screen of gdu's --show-disks in snip disk's terminal UI
+# BL-639 — Show the disk screen of gdu's --show-disks in snip disk's terminal UI
 
 ## Goal
 

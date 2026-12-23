@@ -30,10 +30,10 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md); its Go source at tag v6.0.0
 
 - 2026-12-22: `touches` widened to the command's wiring (GduDiskRun, GduEnvironment), its tests and the documents; no other task in Doing names them.
 - gdu 6.0.0 reads `/proc/self/mountinfo`, not `/proc/self/mounts`; ADR-0235 holds what was measured, how a silent mount behaves, and what macOS's unmeasured answer rests on.
-- The disk screen of the terminal UI is BL-607; the table's colours at a terminal are BL-308's.
+- The disk screen of the terminal UI is BL-639; the table's colours at a terminal are BL-308's.
 
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 04eef25b 0562de7b 96de3cbe.
-- 2026-12-22: Doing -> Done. snip disk -d lists the mounted disks as gdu 6.0.0 does on Linux, by gdu's source on macOS (unmeasured), and gives gdu's error on Windows; the terminal UI's disk screen is BL-607.
+- 2026-12-22: Doing -> Done. snip disk -d lists the mounted disks as gdu 6.0.0 does on Linux, by gdu's source on macOS (unmeasured), and gives gdu's error on Windows; the terminal UI's disk screen is BL-639.
