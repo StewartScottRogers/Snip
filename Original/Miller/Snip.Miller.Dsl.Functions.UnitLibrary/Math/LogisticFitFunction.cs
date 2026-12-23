@@ -10,7 +10,7 @@ internal static class LogisticFitFunction
     public static void Register(MillerFunctionRegistry registry) => registry.Register("logifit", LogisticFit);
 
     /// <summary>
-    /// <c>1 / (1 + exp(-m*x - b))</c>: the first absent or error argument is the answer, and any other
+    /// <c>1 / (1 + exp(-m*x - b))</c>: the first absent, error or JSON null argument is the answer, and any other
     /// argument that is not a number is a type error.
     /// </summary>
     private static MillerValue LogisticFit(MillerFunctionCall call)

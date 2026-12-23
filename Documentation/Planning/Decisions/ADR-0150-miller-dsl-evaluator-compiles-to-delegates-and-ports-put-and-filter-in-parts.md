@@ -40,9 +40,10 @@ literals) is more than one task can deliver under the gates.
   positions (BL-313); function literals and funct values (BL-314). All of them are in.
 - **Funct values (BL-314).** A funct is a `MillerValue` of kind `Function` (`typeof` gives `funct`,
   it prints as its name), as Go's `MT_FUNC` is an `Mlrval` type, so it can sit in a local, a field
-  or an out-of-stream variable. A built-in function gets each funct argument as a callback, and in
-  its place the funct itself for the typing class and absent for every other function, as
-  `Snip.Miller.Dsl.Functions` asks. Literals are named `function-literal-000001` and on by one
+  or an out-of-stream variable. A built-in function gets each funct argument itself and also as a
+  callback, and answers a funct as mlr does (BL-412). JSON has no text for a funct or an absent, so
+  printing or dumping a map or an array that holds one stops the program with mlr's internal coding
+  error. Literals are named `function-literal-000001` and on by one
   `DslFunctionLiteralNames`, which a `then` chain shares, as Go counts for the whole process.
 
 ## Consequences
@@ -50,5 +51,5 @@ literals) is more than one task can deliver under the gates.
 - The measured tests (`DslPutMeasuredTests`, `DslEndBlockMeasuredTests`, `DslFilterMeasuredTests`,
   `DslVerbsTests`) run whole programs through the verbs and compare with mlr's answer;
   `DslConditionErrorMeasuredTests` compares the condition errors whole, location suffix included.
-- Built-in functions outside the typing class see a funct as absent, so `strlen(f)` or `f + 1` give
-  what absent gives where mlr gives `(error)`, until BL-412.
+- A built-in function that takes the text of a map or an array holding a funct, such as `string([f])`, does not
+  stop as mlr does, and neither does a JSON record writer given a funct, until BL-593.

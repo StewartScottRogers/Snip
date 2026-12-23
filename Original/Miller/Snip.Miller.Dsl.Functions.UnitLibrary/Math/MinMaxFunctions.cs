@@ -79,12 +79,12 @@ internal static class MinMaxFunctions
             return result;
         }
 
-        /// <summary>Miller's <c>bif_min_unary</c>: recurses into an array or a map; an error is a type error.</summary>
+        /// <summary>Miller's <c>bif_min_unary</c>: recurses into an array or a map; an error or a funct is a type error.</summary>
         private MillerValue OfOne(MillerValue value) => value.Kind switch
         {
             MillerValueKind.Array => this.OfAll(value.ArrayValue),
             MillerValueKind.Map => this.OfMapValues(value.MapValue),
-            MillerValueKind.Error => MillerValue.Error,
+            MillerValueKind.Error or MillerValueKind.Function => MillerValue.Error,
             _ => value,
         };
 

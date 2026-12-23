@@ -19,7 +19,7 @@ public sealed class MillerFunctionCall
     /// <summary>Initializes a new instance of the <see cref="MillerFunctionCall"/> class.</summary>
     /// <param name="name">The function name, as written in the call.</param>
     /// <param name="arguments">
-    /// The argument values, in order; a function-literal argument's place holds <see cref="MillerValue.Absent"/>.
+    /// The argument values, in order; a function argument's place holds its funct value, which the function answers as mlr 6.24.0 does.
     /// </param>
     /// <param name="callbacks">The function-literal arguments, by their index in <paramref name="arguments"/>.</param>
     /// <param name="context">The seams the function may read: time, time zones, the system and the file system.</param>

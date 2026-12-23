@@ -4,8 +4,8 @@ namespace Snip.Miller.Dsl.Functions.BooleanFunctions;
 /// Miller's comparison operators <c>== != &lt; &lt;= &gt; &gt;=</c> and <c>&lt;=&gt;</c>, translated from the
 /// disposition matrices of mlr 6.24.0's <c>pkg/bifs/cmp.go</c>. Numbers compare as numbers; a number
 /// against a string or empty compares as text; booleans compare false before true; an error operand
-/// gives an error and an absent one gives absent; two bytes
-/// values order byte by byte. JSON null is ordered by <see cref="NullComparison"/>.
+/// gives an error and an absent one gives absent, and a funct operand gives an error whatever the other is;
+/// two bytes values order byte by byte. JSON null is ordered by <see cref="NullComparison"/>.
 /// </summary>
 public static class ComparisonFunctions
 {
@@ -27,7 +27,12 @@ public static class ComparisonFunctions
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
-        if (relation is not (MillerRelation.Equal or MillerRelation.NotEqual) && NullComparison.Applies(left, right))
+        if (EitherIsFunct(left, right))
+        {
+            return MillerValue.Error;
+        }
+
+        if (IsOrdering(relation) && NullComparison.Applies(left, right))
         {
             return NullComparison.Order(left, right, relation);
         }
@@ -53,6 +58,11 @@ public static class ComparisonFunctions
     {
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
+        if (EitherIsFunct(left, right))
+        {
+            return MillerValue.Error;
+        }
+
         if (NullComparison.Applies(left, right))
         {
             return NullComparison.Compare(left, right);
@@ -74,6 +84,11 @@ public static class ComparisonFunctions
     /// <returns>Negative, zero or positive.</returns>
     internal static int CompareText(string left, string right) =>
         System.Text.Encoding.UTF8.GetBytes(left).AsSpan().SequenceCompareTo(System.Text.Encoding.UTF8.GetBytes(right));
+
+    private static bool IsOrdering(MillerRelation relation) => relation is not (MillerRelation.Equal or MillerRelation.NotEqual);
+
+    private static bool EitherIsFunct(MillerValue left, MillerValue right) =>
+        left.Kind == MillerValueKind.Function || right.Kind == MillerValueKind.Function;
 
     private static MillerValue? ErrorOrAbsent(MillerValue left, MillerValue right)
     {

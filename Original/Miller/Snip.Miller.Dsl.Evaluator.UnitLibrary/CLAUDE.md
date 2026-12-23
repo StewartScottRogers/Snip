@@ -47,7 +47,7 @@ of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst
   of kind `Function`; a literal's call pushes a frame, not a frame set, so it sees its caller's
   locals. A local read falls back to the named function of that name; `f(...)` tries the named
   function, then a local holding a funct. `DslFunctValueArguments` hands functs to built-ins as
-  callbacks (the funct itself for the typing class, absent for the rest) and checks a higher-order
+  they are and as callbacks, and checks a higher-order
   function's arity first, as Go's `getHOFSpace`.
 - Conditions that are not boolean end with Go's ` at DSL expression line L column C`
   (`DslCompiler.LocationOf`, the condition node's position from the parser).

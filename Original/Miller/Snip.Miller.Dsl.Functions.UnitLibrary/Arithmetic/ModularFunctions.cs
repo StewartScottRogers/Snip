@@ -9,7 +9,7 @@ internal delegate long ModularOperation(long a, long b, long modulus);
 
 /// <summary>
 /// Miller's modular arithmetic on ints, <c>madd</c>, <c>msub</c>, <c>mmul</c> and <c>mexp</c>, ported
-/// from <c>pkg/bifs/arithmetic.go</c>: an error or absent argument is given back, any other non-int is a
+/// from <c>pkg/bifs/arithmetic.go</c>: the first error, absent or JSON null argument is given back, any other non-int is a
 /// type error, as are a zero modulus and a negative <c>mexp</c> exponent.
 /// </summary>
 internal static class ModularFunctions
@@ -31,10 +31,10 @@ internal static class ModularFunctions
 
     private static MillerValue Apply(IReadOnlyList<MillerValue> arguments, ModularOperation operation)
     {
-        MillerValue? errorOrAbsent = FindErrorOrAbsent(arguments);
-        if (errorOrAbsent is not null)
+        MillerValue? notLegit = FindErrorAbsentOrNull(arguments);
+        if (notLegit is not null)
         {
-            return errorOrAbsent;
+            return notLegit;
         }
 
         if (!AreAllInts(arguments) || arguments[2].IntValue == 0)
@@ -45,11 +45,11 @@ internal static class ModularFunctions
         return MillerValue.FromInt(operation(arguments[0].IntValue, arguments[1].IntValue, arguments[2].IntValue));
     }
 
-    private static MillerValue? FindErrorOrAbsent(IReadOnlyList<MillerValue> arguments)
+    private static MillerValue? FindErrorAbsentOrNull(IReadOnlyList<MillerValue> arguments)
     {
         foreach (MillerValue argument in arguments)
         {
-            if (argument.Kind is MillerValueKind.Error or MillerValueKind.Absent)
+            if (argument.Kind is MillerValueKind.Error or MillerValueKind.Absent or MillerValueKind.Null)
             {
                 return argument;
             }

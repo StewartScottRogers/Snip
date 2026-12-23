@@ -17,7 +17,7 @@ internal static class JsonFunctions
         };
     }
 
-    /// <summary><c>json_stringify</c>: the value as JSON text, on one line unless the boolean second argument is true; error for absent or a non-boolean second argument.</summary>
+    /// <summary><c>json_stringify</c>: the value as JSON text, on one line unless the boolean second argument is true; error for a value that is or holds absent or a funct, or for a non-boolean second argument.</summary>
     /// <param name="call">The call.</param>
     /// <returns>The JSON text as a string, or error.</returns>
     public static MillerValue JsonStringify(MillerFunctionCall call)

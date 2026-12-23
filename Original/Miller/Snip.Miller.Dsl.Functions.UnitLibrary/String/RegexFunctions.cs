@@ -55,9 +55,9 @@ internal static class RegexFunctions
         return match.Success ? MillerValue.FromString(match.Value) : otherwise;
     }
 
-    /// <summary>Reads the subject text, any non-collection value but absent and error; <see langword="null"/> when there is none.</summary>
+    /// <summary>Reads the subject text, any non-collection value but absent, error and JSON null; <see langword="null"/> when there is none.</summary>
     private static string? SubjectText(MillerValue input, MillerValue pattern) =>
-        MillerStringText.IsAbsentOrError(input) || MillerStringText.IsCollection(input) || !MillerStringText.IsStringOrEmpty(pattern)
+        MillerStringText.IsAbsentOrError(input) || input.Kind == MillerValueKind.Null || MillerStringText.IsCollection(input) || !MillerStringText.IsStringOrEmpty(pattern)
             ? null
             : input.OutputText;
 

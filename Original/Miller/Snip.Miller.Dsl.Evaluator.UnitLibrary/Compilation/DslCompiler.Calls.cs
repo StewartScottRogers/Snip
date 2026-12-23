@@ -19,10 +19,6 @@ internal sealed partial class DslCompiler
         "=~", "!=~", "sub", "gsub", "regextract", "regextract_or_else",
     };
 
-    /// <summary>The typing class (typeof, is_..., asserting_...), which reads a funct argument's type rather than seeing it as absent.</summary>
-    private static readonly HashSet<string> TypingFunctionNames =
-        [.. MillerFunctionNameTable.All.Where(descriptor => descriptor.Class == MillerFunctionClass.Typing).Select(descriptor => descriptor.Name)];
-
     private static readonly Dictionary<string, Func<DslEvaluable[], DslEvaluable>> ShortCircuitOperators = new(StringComparer.Ordinal)
     {
         ["&&"] = arguments => LogicalShortCircuit(arguments[0], arguments[1], decidingValue: false, LogicalFunctions.And),
@@ -136,17 +132,14 @@ internal sealed partial class DslCompiler
             return result.Value;
         };
 
-    private static DslEvaluable BuiltinCall(string name, MillerFunction implementation, DslEvaluable[] arguments)
-    {
-        bool keepsFunctValues = TypingFunctionNames.Contains(name);
-        return state =>
+    private static DslEvaluable BuiltinCall(string name, MillerFunction implementation, DslEvaluable[] arguments) =>
+        state =>
         {
             MillerValue[] values = [.. arguments.Select(argument => argument(state))];
             DslFunctValueArguments.CheckArity(name, values);
-            MillerFunctionCall call = DslFunctValueArguments.ToCall(name, values, keepsFunctValues, state);
+            MillerFunctionCall call = DslFunctValueArguments.ToCall(name, values, state);
             return StopOnFunctionFailure(state, () => implementation(call), DslFunctValueArguments.FirstFunctName(values));
         };
-    }
 
     // Go's UDFCallsite: a named function first, else a local holding a funct value.
     private DslEvaluable UserFunctionCall(string name, DslEvaluable[] arguments)

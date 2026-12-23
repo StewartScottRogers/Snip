@@ -16,7 +16,7 @@ internal static class MillerJsonEncoder
     /// <summary>Encodes <paramref name="value"/>.</summary>
     /// <param name="value">The value.</param>
     /// <param name="multiline">Whether to write maps, and arrays holding collections, over several lines.</param>
-    /// <returns>The JSON text, or <see langword="null"/> when the value is or holds absent.</returns>
+    /// <returns>The JSON text, or <see langword="null"/> when the value is or holds absent or a funct.</returns>
     public static string? Encode(MillerValue value, bool multiline) => EncodeValue(value, multiline, 1);
 
     /// <summary>Encodes a string as Miller does: quoted, with backslash, quote and control characters escaped.</summary>
@@ -35,7 +35,7 @@ internal static class MillerJsonEncoder
 
     private static string? EncodeValue(MillerValue value, bool multiline, int depth) => value.Kind switch
     {
-        MillerValueKind.Absent => null,
+        MillerValueKind.Absent or MillerValueKind.Function => null,
         MillerValueKind.Map => EncodeMap(value.MapValue, multiline, depth),
         MillerValueKind.Array => EncodeArray(value.ArrayValue, multiline, depth),
         _ => EncodeScalar(value),

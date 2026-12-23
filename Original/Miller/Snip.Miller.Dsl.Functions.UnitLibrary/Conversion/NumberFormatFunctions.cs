@@ -60,8 +60,10 @@ internal static class NumberFormatFunctions
 
     /// <summary>Miller's <c>fmtnum_dispositions</c> cells that hold <c>_absn</c>.</summary>
     private static bool IsAbsentResult(MillerValue input, MillerValue format) =>
-        (format.Kind == MillerValueKind.Absent && input.Kind != MillerValueKind.Error)
+        (format.Kind == MillerValueKind.Absent && !IsErrorOrFunct(input))
         || (input.Kind == MillerValueKind.Absent && format.Kind is MillerValueKind.Int or MillerValueKind.Float or MillerValueKind.Empty or MillerValueKind.String);
+
+    private static bool IsErrorOrFunct(MillerValue input) => input.Kind is MillerValueKind.Error or MillerValueKind.Function;
 
     private static MillerValue Recurse(MillerValue collection, Func<MillerValue, MillerValue> format)
     {
