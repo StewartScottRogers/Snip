@@ -2,7 +2,7 @@ using Snip.Eza.Metadata.Reading;
 
 namespace Snip.Eza.Metadata.UnitTests.Reading;
 
-/// <summary>The system readers behind <c>-X</c>, <c>-@</c> and <c>-M</c>.</summary>
+/// <summary>The system readers behind <c>-X</c>, <c>-@</c>, <c>-M</c>, a link's arrow and the running user's colours.</summary>
 [TestClass]
 public sealed class SystemDetailReaderTests
 {
@@ -12,6 +12,29 @@ public sealed class SystemDetailReaderTests
     {
         Assert.IsEmpty(new SystemExtendedAttributeReader().Read(Path.GetTempPath(), followLink: false));
         Assert.IsEmpty(new SystemMountPointReader().Read());
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Read_RunningUserOnWindows_IsUnknown() => Assert.AreEqual(RunningUser.Unknown, SystemRunningUser.Read());
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void Read_RunningUserOffWindows_OwnsTheFilesItCreates()
+    {
+        string path = Path.Join(Path.GetTempPath(), "snip-eza-user-" + Guid.NewGuid().ToString("N"));
+        File.WriteAllText(path, string.Empty);
+        try
+        {
+            RunningUser user = SystemRunningUser.Read();
+
+            Assert.AreEqual(new SystemEntryMetadataReader().Read(path).UserId, user.UserId);
+            Assert.IsNotEmpty(user.GroupIds);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [TestMethod]
@@ -55,6 +78,9 @@ public sealed class SystemDetailReaderTests
             Assert.AreEqual(5L, target?.Length);
             Assert.IsNotNull(target?.LinkCount);
             Assert.IsNull(reader.Read(Path.Join(directory, "broken")));
+            Assert.AreEqual("target", reader.ReadText(Path.Join(directory, "link")));
+            Assert.AreEqual("missing", reader.ReadText(Path.Join(directory, "broken")));
+            Assert.IsNull(reader.ReadText(Path.Join(directory, "target")));
         }
         finally
         {

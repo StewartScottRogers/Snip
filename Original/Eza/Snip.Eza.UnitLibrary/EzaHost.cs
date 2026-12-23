@@ -12,9 +12,10 @@ namespace Snip.Eza;
 /// <param name="TerminalWidth">The terminal's width in columns, or <see langword="null"/> when the output is not a terminal.</param>
 /// <param name="Time">The clock and time zone the date columns are formatted against.</param>
 /// <param name="Metadata">Reads each entry's metadata.</param>
-/// <param name="LinkTargets">Reads what a symbolic link leads to, for <c>-X</c>.</param>
+/// <param name="LinkTargets">Reads what a symbolic link leads to, for the arrow after its name and for <c>-X</c>.</param>
 /// <param name="ExtendedAttributes">Reads an entry's extended attributes, for <c>-@</c> and the long view's <c>@</c> mark.</param>
 /// <param name="MountPoints">Reads the file systems mounted, for <c>-M</c> and the colour of a directory mounted on.</param>
+/// <param name="ReadRunningUser">Reads the running user and their groups, for the colours of the user and group columns.</param>
 /// <param name="Directories">Opens the reader of directories, given how to read an entry from its full path and the kind its directory records.</param>
 /// <param name="Windows">Whether eza's Windows rules apply: hidden entries, attributes for permissions, OS error codes, no <c>--sort=inode</c>.</param>
 internal sealed record EzaHost(
@@ -27,6 +28,7 @@ internal sealed record EzaHost(
     ILinkTargetMetadataReader LinkTargets,
     IExtendedAttributeReader ExtendedAttributes,
     IMountPointReader MountPoints,
+    Func<RunningUser> ReadRunningUser,
     Func<Func<string, EntryKind, EntryMetadata>, IEzaDirectorySource> Directories,
     bool Windows)
 {
@@ -41,6 +43,7 @@ internal sealed record EzaHost(
         new SystemLinkTargetMetadataReader(),
         new SystemExtendedAttributeReader(),
         new SystemMountPointReader(),
+        SystemRunningUser.Read,
         metadataOf => new FileSystemDirectorySource(metadataOf),
         OperatingSystem.IsWindows());
 }

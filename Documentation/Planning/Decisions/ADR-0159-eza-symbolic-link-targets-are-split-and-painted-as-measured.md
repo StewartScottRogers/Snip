@@ -31,7 +31,7 @@ exactly), with `--color=always` and `EZA_COLORS` overrides to name each key.
 - A broken target (missing, or a loop) prints whole as stored, quoted as one, in `or` overlaid with
   `bO`: `bO`'s attributes added, its colours winning where it has them (`or=1;32:bO=4;35` gives
   `1;4;35`). It gets no `-F` mark; its link gets no hyperlink, and `--absolute=follow` prints the
-  link's name.
+  link's name. (Corrected by ADR-0237: that holds only for a FILE given as a bare name.)
 - `-F` marks the target by its resolved kind after the reset (`ESC[1;34msubESC[0m/`); the link
   itself is never marked when its target is shown.
 - Not measured, and left to the rules above: UNC targets (`\\server\share`, `\\?\UNC\`), and a

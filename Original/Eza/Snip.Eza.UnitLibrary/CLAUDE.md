@@ -29,9 +29,11 @@ The pinned eza 0.23.5 binary (`Get-UpstreamBinaries.ps1`; none is published for 
   `EzaRowDetails` (ADR-0225).
 - `Listing/EzaEntryReader` reads what an entry is sorted and printed by (`-X`, `--total-size`, extended attributes) and
   `Listing/EzaRowDetails` adds what follows its name (`-M`) or stands below it (`-@`): ADR-0216.
-- `EzaHost` holds every outside seam (environment, terminal, clock, metadata, link target, attribute and mount readers, platform); tests inject their
-  own and run over a temporary directory. `EzaConsole` and `EzaLinkResolution` are the only code excluded from
+- `EzaHost` holds every outside seam (environment, terminal, clock, metadata, link target, attribute, mount and running user readers, platform); tests inject their
+  own and run over a temporary directory. `EzaConsole` is the only code excluded from
   coverage.
+- What stands before a name (a tree's branches, a FILE's parent) and a link's target are part of `EntryName`, so
+  `Snip.Eza.Render` paints the whole cell; `Listing/EzaListedEntries` fills in the target and the resolved path (ADR-0237).
 - Every rule is measured from the pinned binary (BL-097). Plain output matches eza byte for byte; `--code` and `--loc` count
   through `Snip.Eza.Code`. The git columns and `--git-ignore` read only the
-  repositories the FILE arguments are in (`Listing/EzaGit*`, ADR-0203). What is still approximate or unported is filed as BL-290, BL-291, BL-571 and BL-572.
+  repositories the FILE arguments are in (`Listing/EzaGit*`, ADR-0203). What is still approximate or unported is filed as BL-291, BL-571 and BL-572.

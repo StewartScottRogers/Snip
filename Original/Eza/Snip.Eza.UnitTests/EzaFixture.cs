@@ -58,6 +58,12 @@ internal sealed class EzaFixture : IDisposable
     /// <summary>Gets what each path in <see cref="Symlinks"/> leads to; a path not here is a broken link.</summary>
     public Dictionary<string, EntryMetadata> LinkTargets { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets the target each symbolic link stores; a link not here cannot be read, and has no arrow after its name.</summary>
+    public Dictionary<string, string> LinkTexts { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets or sets the running user.</summary>
+    public RunningUser RunningUser { get; set; } = RunningUser.Unknown;
+
     /// <summary>Gets the extended attributes of the paths that have some.</summary>
     public Dictionary<string, ExtendedAttribute[]> ExtendedAttributes { get; } = new(StringComparer.Ordinal);
 
@@ -83,6 +89,20 @@ internal sealed class EzaFixture : IDisposable
     /// <param name="parts">The names below the root.</param>
     /// <returns>The path.</returns>
     public string PathOf(params string[] parts) => Path.Join([Root, .. parts]);
+
+    /// <summary>Makes a path of the fixture read as a symbolic link.</summary>
+    /// <param name="path">The path.</param>
+    /// <param name="text">The target the link stores.</param>
+    /// <param name="target">What it leads to, or <see langword="null"/> for a broken link.</param>
+    public void AddLink(string path, string text, EntryMetadata? target)
+    {
+        Metadata[path] = new EntryMetadata(EntryKind.Symlink, text.Length) { UnixMode = (UnixFileMode)511 };
+        LinkTexts[path] = text;
+        if (target is not null)
+        {
+            LinkTargets[path] = target;
+        }
+    }
 
     /// <summary>Runs <c>snip list</c>.</summary>
     /// <param name="arguments">The arguments.</param>
@@ -114,6 +134,7 @@ internal sealed class EzaFixture : IDisposable
         new FakeLinkTargetReader(this),
         new FakeExtendedAttributeReader(this),
         new FakeMountPointReader(this),
+        () => RunningUser,
         metadataOf => new FailingDirectorySource(this, EzaHost.Process.Directories(metadataOf)),
         Windows);
 
@@ -128,6 +149,8 @@ internal sealed class EzaFixture : IDisposable
     private sealed class FakeLinkTargetReader(EzaFixture fixture) : ILinkTargetMetadataReader
     {
         public EntryMetadata? Read(string linkPath) => fixture.LinkTargets.GetValueOrDefault(linkPath);
+
+        public string? ReadText(string linkPath) => fixture.LinkTexts.GetValueOrDefault(linkPath);
     }
 
     private sealed class FakeExtendedAttributeReader(EzaFixture fixture) : IExtendedAttributeReader

@@ -24,8 +24,6 @@ namespace Snip.Eza.Listing;
 internal sealed class EzaListingWriter
 {
     private const int MissingFileExitCode = 2;
-    private const string BranchKey = "xx";
-    private const string ParentKey = "lp";
 
     private readonly EzaSettings settings;
     private readonly EzaHost host;
@@ -60,7 +58,7 @@ internal sealed class EzaListingWriter
         git = new EzaGitColumns(settings, repositories);
         filter = new EzaEntryFilter(settings.Filter, host.Windows, source.IsGitIgnored);
         walkOptions = new EzaWalkOptions(filter, settings.Sort) { Level = settings.Level, FollowSymlinks = settings.FollowSymlinks };
-        listedEntries = new EzaListedEntries(settings.Render.Names, host.Windows);
+        listedEntries = new EzaListedEntries(settings.Render.Names, !settings.Dereference, host.LinkTargets, disk.IdentityOf, host.Windows);
         code = new CodeCounter(host.Metadata, host.ReadEnvironmentVariable, settings.Render.Colours?.Theme, host.Windows);
     }
 
@@ -143,13 +141,17 @@ internal sealed class EzaListingWriter
 
     private EzaRow TreeRow(EzaArgument argument, TreeLine line, bool hasEntriesBelow)
     {
-        EzaRow row = line.Depth == 0
-            ? BareArgumentRow(argument)
-            : new EzaRow(Listed(line.Entry, line.Path, line.Entry.Name), line.Branches, BranchKey);
+        EzaRow row = line.Depth == 0 ? BareArgumentRow(argument) : BranchRow(line);
         EzaRow detailed = details.AddTo(row, line.Path, line.Branches, hasEntriesBelow);
         return line.ReadFailure is { } failure
             ? details.AddReadFailure(detailed, line.Branches, EzaFileError.Describe(failure, host.Windows))
             : detailed;
+    }
+
+    private EzaRow BranchRow(TreeLine line)
+    {
+        ListedEntry listed = Listed(line.Entry, line.Path);
+        return new EzaRow(listed with { Name = listed.Name with { Branches = line.Branches } });
     }
 
     private void WriteListings(IReadOnlyList<EzaArgument> arguments)
@@ -243,20 +245,17 @@ internal sealed class EzaListingWriter
 
     private EzaRow DotRow(string name, string path) => Row(new EzaEntry(name, entryReader.ReadListed(path, EntryKind.Directory)), path);
 
-    private EzaRow Row(EzaEntry entry, string path) =>
-        details.AddTo(new EzaRow(Listed(entry, path, entry.Name), string.Empty, BranchKey), path);
+    private EzaRow Row(EzaEntry entry, string path) => details.AddTo(new EzaRow(Listed(entry, path)), path);
 
-    private ListedEntry Listed(EzaEntry entry, string path, string name) => git.WithCells(listedEntries.Create(entry, path, name), entry, path);
+    private ListedEntry Listed(EzaEntry entry, string path) => git.WithCells(listedEntries.Create(entry, path), entry, path);
 
     private EzaRow ArgumentRow(EzaArgument argument) => details.AddTo(BareArgumentRow(argument), argument.Path);
 
     private EzaRow BareArgumentRow(EzaArgument argument)
     {
-        NameSettings names = settings.Render.Names;
-        bool splitsParent = names.Absolute == AbsoluteMode.Off && !names.ShowIcons;
-        return splitsParent
-            ? new EzaRow(Listed(argument.Entry, argument.Path, argument.Entry.Name), QuotedParent(argument.Parent), ParentKey)
-            : new EzaRow(Listed(argument.Entry, argument.Path, argument.Parent + argument.Entry.Name), string.Empty, ParentKey);
+        ListedEntry listed = Listed(argument.Entry, argument.Path);
+        string parent = settings.Render.Names.Absolute == AbsoluteMode.Off ? QuotedParent(argument.Parent) : string.Empty;
+        return new EzaRow(listed with { Name = listed.Name with { Parent = parent } });
     }
 
     // Measured: the parent is quoted apart from the name ('sp ace'\'y z.txt'), whole even around a Nix store hash, and so is a

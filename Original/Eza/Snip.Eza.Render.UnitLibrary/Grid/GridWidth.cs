@@ -37,8 +37,11 @@ public static class GridWidth
             : new GridWidthResolution(null, $"eza: Value \"{columnsVariable}\" not valid for environment variable COLUMNS: {parseError}\n");
     }
 
-    // Rust's usize parse: an optional '+', then decimal digits only.
-    private static string? ParseUnsigned(string text, out ulong value)
+    /// <summary>Parses text as Rust parses a <c>usize</c>: an optional <c>+</c>, then decimal digits only.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="value">The number, or 0.</param>
+    /// <returns>Rust's reason the text is no number, or <see langword="null"/>.</returns>
+    internal static string? ParseUnsigned(string text, out ulong value)
     {
         value = 0;
         if (text.Length == 0)

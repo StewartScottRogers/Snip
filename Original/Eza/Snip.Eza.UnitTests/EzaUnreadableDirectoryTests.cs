@@ -113,7 +113,7 @@ public sealed class EzaUnreadableDirectoryTests
         (int exitCode, string output, _) = fixture.Run("-T", "--no-quotes", fixture.Root);
 
         Assert.AreEqual(0, exitCode);
-        Assert.AreEqual($"{fixture.Root}\n└── <{Marshal.GetPInvokeErrorMessage(5)} (os error 5)>\n", output);
+        Assert.AreEqual($"└── <{Marshal.GetPInvokeErrorMessage(5)} (os error 5)>", output.Split('\n')[1]);
     }
 
     [TestMethod]

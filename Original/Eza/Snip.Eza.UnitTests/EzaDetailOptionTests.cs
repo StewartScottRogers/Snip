@@ -1,4 +1,5 @@
 using Snip.Eza.Metadata;
+using Snip.Eza.Render.Names;
 using Snip.Eza.Tree;
 
 namespace Snip.Eza;
@@ -101,7 +102,8 @@ public sealed class EzaDetailOptionTests
         (_, string painted, _) = fixture.Run("-1", "-X", "-I", "sub", "--color=always", "--hyperlink=always", fixture.PathOf("src"));
 
         Assert.AreEqual("---- ---------- - - - main.rs\n", output);
-        Assert.AreEqual($"{Escape}[31mmain.rs{Escape}[0m\n", painted);
+        string itself = Path.Join(RealPath(fixture.PathOf("src")), "main.rs");
+        Assert.AreEqual($"{FileHyperlink.Open(itself)}{Escape}[31mmain.rs{Escape}[0m{FileHyperlink.Close}\n", painted);
     }
 
     [TestMethod]
@@ -113,7 +115,7 @@ public sealed class EzaDetailOptionTests
 
         (_, string output, _) = fixture.Run("-1", "-X", "-I", "sub", "--no-quotes", "--absolute=follow", fixture.PathOf("src"));
 
-        Assert.AreEqual($"\\\\?\\{link}\n", output);
+        Assert.AreEqual($"\\\\?\\{Path.Join(RealPath(fixture.PathOf("src")), "main.rs")}\n", output);
     }
 
     [TestMethod]

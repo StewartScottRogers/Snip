@@ -9,10 +9,10 @@ namespace Snip.Eza.Listing;
 
 /// <summary>
 /// Adds what the long and tree views print about an entry besides its row. Measured on eza 0.23.5 (Linux):
-/// <c>-M</c>/<c>--mounts</c> prints <c> [SOURCE (TYPE)]</c>, uncoloured, after the name of an entry a file system is mounted on,
+/// <c>-M</c>/<c>--mounts</c> prints <c> [SOURCE (TYPE)]</c>, uncoloured, after the name (and target) of an entry a file system is mounted on,
 /// and <c>-@</c>/<c>--extended</c> prints each extended attribute on a line of its own below the entry, drawn as a branch of a
 /// tree before the entries below it, the branch painted <c>xx</c> and the attribute <c>xa</c>. A directory mounted on has its
-/// name painted <c>mp</c> in every view. In a tree a directory that cannot be read has the reason in angle brackets as its only
+/// name painted <c>mp</c> in every view, and so does one a link leads to where the link's target is shown. In a tree a directory that cannot be read has the reason in angle brackets as its only
 /// child, painted <c>or</c>, on Linux and Windows.
 /// </summary>
 /// <param name="settings">The run's settings.</param>
@@ -38,7 +38,7 @@ internal sealed class EzaRowDetails(EzaSettings settings, EzaMountPoints mounts)
         MountPoint? mount = settings.ShowsMounts || theme is not null ? mounts.On(kind, path) : null;
         return mount is null ? detailed : detailed with
         {
-            Entry = row.Entry with { Name = row.Entry.Name with { IsMountPoint = kind == EntryKind.Directory } },
+            Entry = row.Entry with { Name = OnMountPoint(row.Entry.Name) },
             Suffix = settings.ShowsMounts ? $" [{mount.Source} ({mount.FileSystemType})]" : string.Empty,
         };
     }
@@ -50,6 +50,13 @@ internal sealed class EzaRowDetails(EzaSettings settings, EzaMountPoints mounts)
     /// <returns>The row with the line.</returns>
     public EzaRow AddReadFailure(EzaRow row, string branches, string reason) =>
         row with { LinesBelow = [.. row.LinesBelow, LineBelow(IndentBelow(branches) + EzaTreeWalker.LastBranch, $"<{reason}>", "or")] };
+
+    // Measured: only a directory is painted as mounted on, and a link's target as the directory it is.
+    private static EntryName OnMountPoint(EntryName name) => name with
+    {
+        IsMountPoint = name.Kind == EntryKind.Directory,
+        LinkTarget = name.LinkTarget is { Kind: EntryKind.Directory } target ? target with { IsMountPoint = true } : name.LinkTarget,
+    };
 
     private IReadOnlyList<GridCell> AttributeLines(IReadOnlyList<ExtendedAttribute> attributes, string branches, bool hasEntriesBelow)
     {

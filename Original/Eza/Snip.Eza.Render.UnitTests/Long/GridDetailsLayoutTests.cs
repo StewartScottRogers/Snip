@@ -18,7 +18,7 @@ public sealed class GridDetailsLayoutTests
     [TestMethod]
     public void Render_WindowsFixtureAtTwoHundred_PutsEveryEntryOnOneLine()
     {
-        string text = GridDetailsLayout.Render(Windows(WindowsRows(), header: false), 200);
+        string? text = GridDetailsLayout.Render(Windows(WindowsRows(), header: false), 200);
 
         Assert.AreEqual(Spaced($"{A}····{Big}····{Ro}····{Sub}\n"), text);
     }
@@ -26,7 +26,7 @@ public sealed class GridDetailsLayoutTests
     [TestMethod]
     public void Render_WindowsFixtureAtSeventy_FillsTwoColumnsFourSpacesApart()
     {
-        string text = GridDetailsLayout.Render(Windows(WindowsRows(), header: false), 70);
+        string? text = GridDetailsLayout.Render(Windows(WindowsRows(), header: false), 70);
 
         Assert.AreEqual(Spaced($"{A}······{Ro}\n{Big}····{Sub}\n"), text);
     }
@@ -34,7 +34,7 @@ public sealed class GridDetailsLayoutTests
     [TestMethod]
     public void Render_WindowsFixtureAtSixty_FallsBackToOneColumn()
     {
-        string text = GridDetailsLayout.Render(Windows(WindowsRows(), header: false), 60);
+        string? text = GridDetailsLayout.Render(Windows(WindowsRows(), header: false), 60);
 
         Assert.AreEqual(Spaced($"{A}\n{Big}\n{Ro}\n{Sub}\n"), text);
     }
@@ -42,7 +42,7 @@ public sealed class GridDetailsLayoutTests
     [TestMethod]
     public void Render_HeaderAtOneHundredFifty_PadsEveryHeaderAndNamesToTheHeader()
     {
-        string text = GridDetailsLayout.Render(Windows(WindowsRows(), header: true), 150);
+        string? text = GridDetailsLayout.Render(Windows(WindowsRows(), header: true), 150);
 
         Assert.AreEqual(
             Spaced(
@@ -54,7 +54,7 @@ public sealed class GridDetailsLayoutTests
     [TestMethod]
     public void Render_HeaderAtSeventyFive_PrintsABareHeaderOverTheEmptyThirdColumn()
     {
-        string text = GridDetailsLayout.Render(Windows(WindowsRows(), header: true), 75);
+        string? text = GridDetailsLayout.Render(Windows(WindowsRows(), header: true), 75);
 
         Assert.AreEqual(
             Spaced(
@@ -70,7 +70,7 @@ public sealed class GridDetailsLayoutTests
     [DataRow(25UL, "·Name········Name·······Name\n·a.txt·······ro.txt\n·big.bin·····sub·\n")]
     public void Render_NamesOnlyWithHeader_MatchesEzaAtEachWidth(ulong width, string expected)
     {
-        string text = GridDetailsLayout.Render(NamesOnly(true, "a.txt", "big.bin", "ro.txt", "sub"), width);
+        string? text = GridDetailsLayout.Render(NamesOnly(true, "a.txt", "big.bin", "ro.txt", "sub"), width);
 
         Assert.AreEqual(Spaced(expected), text);
     }
@@ -78,7 +78,7 @@ public sealed class GridDetailsLayoutTests
     [TestMethod]
     public void Render_NineNamesWithHeaderAtForty_CountsFourColumnsAndPadsShortNames()
     {
-        string text = GridDetailsLayout.Render(NamesOnly(true, NineNames), 40);
+        string? text = GridDetailsLayout.Render(NamesOnly(true, NineNames), 40);
 
         Assert.AreEqual(Spaced("·Name········Name·····Name·······Name\n·a.txt·······d········g···\n·big.bin·····e········ro.txt\n·c···········f········sub·\n"), text);
     }
@@ -86,7 +86,7 @@ public sealed class GridDetailsLayoutTests
     [TestMethod]
     public void Render_NineNamesAtForty_FillsFiveColumns()
     {
-        string text = GridDetailsLayout.Render(NamesOnly(false, NineNames), 40);
+        string? text = GridDetailsLayout.Render(NamesOnly(false, NineNames), 40);
 
         Assert.AreEqual(Spaced("·a.txt·······c·····e·····g··········sub\n·big.bin·····d·····f·····ro.txt\n"), text);
     }
@@ -96,7 +96,7 @@ public sealed class GridDetailsLayoutTests
     {
         LongListing listing = new([], [Row("a.txt"), Row("big.bin"), Row("ro.txt"), new([], new("\u001b[1;34msub\u001b[0m", 3))], Header: true, UnderlineHeader: true, Windows: true);
 
-        string text = GridDetailsLayout.Render(listing, 40);
+        string? text = GridDetailsLayout.Render(listing, 40);
 
         Assert.AreEqual(
             " \u001b[4mName\u001b[0m        \u001b[4mName\u001b[0m       \u001b[4mName\u001b[0m\n a.txt       ro.txt\n big.bin     \u001b[1;34msub\u001b[0m \n",
@@ -109,7 +109,7 @@ public sealed class GridDetailsLayoutTests
         LongColumn[] columns = [LongColumn.Permissions, LongColumn.Size, LongColumn.User, LongColumn.Modified, LongColumn.Git];
         LongRow[] rows = [Row(".rw-r--r--", "2", "stewart_rogers", March2025, "-M", "a.txt"), Row(".rw-r--r--", "1", "stewart_rogers", March2025, "-N", "b.txt")];
 
-        string text = GridDetailsLayout.Render(new LongListing(columns, rows, Header: true, UnderlineHeader: false, Windows: false), 200);
+        string? text = GridDetailsLayout.Render(new LongListing(columns, rows, Header: true, UnderlineHeader: false, Windows: false), 200);
 
         Assert.AreEqual(
             Spaced(

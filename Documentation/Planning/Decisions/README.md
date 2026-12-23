@@ -232,3 +232,4 @@ as one line.
 | [0235](ADR-0235-snip-disk-lists-mounted-disks-as-gdu-does-and-stays-interruptible-while-a-mount-is-silent.md) | snip disk lists mounted disks as gdu does, and stays interruptible while a mount is silent | Accepted | 2026-12-22 |
 | [0242](ADR-0242-a-miller-separator-byte-outside-valid-utf-8-is-held-as-a-lone-surrogate.md) | A Miller separator byte outside valid UTF-8 is held as a lone surrogate | Accepted | 2026-12-22 |
 | [0243](ADR-0243-miller-random-numbers-port-gos-math-rand-generator.md) | Miller's random numbers come from a port of Go's math/rand generator | Accepted | 2026-12-22 |
+| [0237](ADR-0237-snip-list-shows-link-targets-the-running-user-and-grid-rows-as-measured.md) | snip list shows link targets, the running user's cells and EZA_GRID_ROWS as measured | Accepted | 2026-12-22 |

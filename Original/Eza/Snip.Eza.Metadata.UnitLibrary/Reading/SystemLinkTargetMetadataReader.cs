@@ -24,6 +24,19 @@ public sealed class SystemLinkTargetMetadataReader : ILinkTargetMetadataReader
         }
     }
 
+    /// <inheritdoc/>
+    public string? ReadText(string linkPath)
+    {
+        try
+        {
+            return new FileInfo(linkPath).LinkTarget;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     private static EntryMetadata? ReadOnWindows(string linkPath) =>
         new FileInfo(linkPath).ResolveLinkTarget(returnFinalTarget: true) is { } target ? WindowsEntryMetadataReader.Read(target.FullName) : null;
 

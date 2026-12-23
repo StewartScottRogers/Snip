@@ -1,8 +1,10 @@
 using Snip.Eza.Metadata;
+using Snip.Eza.Render.Colours.Environment;
 using Snip.Eza.Render.Colours.Theme;
 using Snip.Eza.Render.Grid;
 using Snip.Eza.Render.Long;
 using Snip.Eza.Render.Names;
+using Snip.Eza.Render.Names.Links;
 using Snip.Eza.Render.Rendering;
 using static Snip.Eza.Render.UnitTests.Rendering.RenderingFixture;
 
@@ -81,26 +83,76 @@ public sealed class DetailRenderingTests
     }
 
     [TestMethod]
-    [DataRow(AbsoluteMode.Follow, AbsoluteMode.Off)]
-    [DataRow(AbsoluteMode.On, AbsoluteMode.On)]
-    public void ForBrokenLink_DropsTheHyperlinkAndTheResolvedPath(AbsoluteMode mode, AbsoluteMode expected)
+    [DataRow(EntryLayout.OneLine, 80UL)]
+    [DataRow(EntryLayout.Grid, null)]
+    public void Render_LinksOneToALine_ShowTheirTargets(EntryLayout layout, ulong? width)
     {
-        NameSettings settings = (NameSettings.Default with { Hyperlink = true, Absolute = mode }).ForBrokenLink();
+        string output = Renderer(new RenderSettings(layout, NameSettings.Default) { Colours = DefaultColours(), Width = width }).Render(Links());
 
-        Assert.IsFalse(settings.Hyperlink);
-        Assert.AreEqual(expected, settings.Absolute);
+        Assert.AreEqual(
+            $"{E}[36mlb{E}[0m {E}[31m->{E}[0m {E}[4;31mnope/gone{E}[0m\n"
+            + $"{E}[36mlproc{E}[0m {E}[1;90m->{E}[0m {E}[36m/{E}[1;4;34mproc{E}[0m\n"
+            + $"{E}[36mlx{E}[0m {E}[1;90m->{E}[0m {E}[1;32mx.sh{E}[0m\n",
+            output);
     }
 
     [TestMethod]
-    [DataRow(false, "36")]
-    [DataRow(true, "")]
-    public void LeadingStyleOf_Name_IsPlainAfterAnIcon(bool icons, string foreground)
+    public void Render_LinksInTheGrid_ShowNoTargetAndPaintABrokenOneAsAnOrphan()
     {
-        RenderSettings settings = new(EntryLayout.OneLine, NameSettings.Default with { ShowIcons = icons }) { Colours = DefaultColours() };
+        RenderSettings settings = new(EntryLayout.Grid, NameSettings.Default with { Classify = true }) { Colours = DefaultColours(), Width = 80 };
 
-        AnsiStyle style = Renderer(settings).LeadingStyleOf(Entry("l", Link));
+        string output = Renderer(settings).Render(Links());
 
-        Assert.AreEqual(foreground.Length == 0 ? AnsiStyle.Plain : Theme["ln"], style);
+        Assert.AreEqual($"{E}[31mlb{E}[0m@  {E}[36mlproc{E}[0m@  {E}[36mlx{E}[0m@\n", output);
+    }
+
+    [TestMethod]
+    [DataRow(0UL, "-  lb    -  lproc    -  lx\n")]
+    [DataRow(2UL, "- lb -> nope/gone\n- lproc -> /proc\n- lx -> x.sh\n")]
+    public void Render_LinksInGridDetails_ShowTheirTargetsOnlyInTheLongTableItFallsBackTo(ulong minimumRows, string expected)
+    {
+        RenderSettings settings = Linux(colour: false, [LongColumn.Size]) with { LongGrid = true, Width = 80, MinimumGridRows = minimumRows };
+
+        string output = Renderer(settings).Render(Links());
+
+        Assert.AreEqual(expected, output);
+    }
+
+    [TestMethod]
+    public void Render_LinkTargetNamedByLsColors_IsPaintedAsAFileOfItsOwnLastName()
+    {
+        ListedEntry[] entries = [WithTarget("lch", new LinkTarget("lf", EntryKind.File, false)), WithTarget("lf", new LinkTarget("sub/a.txt", EntryKind.File, false))];
+        RenderSettings settings = new(EntryLayout.OneLine, NameSettings.Default) { Colours = ColourScheme.Create("*.txt=32", null, null) };
+
+        string output = Renderer(settings).Render(entries);
+
+        Assert.AreEqual(
+            $"{E}[36mlch{E}[0m {E}[1;90m->{E}[0m lf\n{E}[36mlf{E}[0m {E}[1;90m->{E}[0m {E}[36msub/{E}[32ma.txt{E}[0m\n",
+            output);
+    }
+
+    [TestMethod]
+    public void Render_WindowsLinkTarget_FollowsWindowsPathRules()
+    {
+        RenderSettings settings = new(EntryLayout.OneLine, NameSettings.Default) { Colours = DefaultColours(), Windows = true };
+
+        string output = Renderer(settings).Render([WithTarget("lf", new LinkTarget(@"sub\a.txt", EntryKind.File, false))]);
+
+        Assert.AreEqual($"{E}[36mlf{E}[0m {E}[1;90m->{E}[0m {E}[36msub\\{E}[0ma.txt\n", output);
+    }
+
+    // As eza 0.23.5 printed them on Linux.
+    private static ListedEntry[] Links() =>
+    [
+        WithTarget("lb", new LinkTarget("nope/gone", EntryKind.File, true)),
+        WithTarget("lproc", new LinkTarget("/proc", EntryKind.Directory, false) { IsMountPoint = true }),
+        WithTarget("lx", new LinkTarget("x.sh", EntryKind.File, false) { IsExecutable = true }),
+    ];
+
+    private static ListedEntry WithTarget(string name, LinkTarget target)
+    {
+        ListedEntry entry = Entry(name, Link);
+        return entry with { Name = entry.Name with { LinkTarget = target } };
     }
 
     private static ListedEntry Entry(string name, EntryMetadata metadata) => new(new EntryName(name, metadata.Kind, "/t/" + name, "/t/" + name), metadata);

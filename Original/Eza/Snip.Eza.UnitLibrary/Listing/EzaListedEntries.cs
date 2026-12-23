@@ -1,5 +1,7 @@
 using Snip.Eza.Metadata;
+using Snip.Eza.Metadata.Reading;
 using Snip.Eza.Render.Names;
+using Snip.Eza.Render.Names.Links;
 using Snip.Eza.Render.Rendering;
 using Snip.Eza.Sorting;
 
@@ -7,39 +9,60 @@ namespace Snip.Eza.Listing;
 
 /// <summary>
 /// Turns an entry the filters and sorts saw into the <see cref="ListedEntry"/> the renderer prints: its name, its paths
-/// (measured: <c>--absolute=follow</c> prints a Windows path with its <c>\\?\</c> prefix) and what picks its icon and mark.
+/// (measured: <c>--absolute=follow</c> prints a Windows path with its <c>\\?\</c> prefix), what picks its icon and mark, and
+/// what a symbolic link leads to.
 /// </summary>
-/// <param name="names">The name settings, which say whether icons are shown (and so whether an empty directory is looked for).</param>
+/// <param name="names">The name settings, which say whether icons are shown (and so whether an empty directory is looked for) and whether paths are resolved.</param>
+/// <param name="showsLinkTargets">Whether a link's target is read: always but under <c>-X</c>.</param>
+/// <param name="linkTargets">Reads what a link leads to.</param>
+/// <param name="identityOf">Resolves every symbolic link in the path of a file or directory that exists.</param>
 /// <param name="windows">Whether the paths are Windows paths.</param>
-internal sealed class EzaListedEntries(NameSettings names, bool windows)
+internal sealed class EzaListedEntries(NameSettings names, bool showsLinkTargets, ILinkTargetMetadataReader linkTargets, Func<string, string> identityOf, bool windows)
 {
     private const string WindowsExtendedPrefix = @"\\?\";
 
     /// <summary>Builds the entry.</summary>
     /// <param name="entry">The entry.</param>
     /// <param name="path">The entry's path, as the listing reached it.</param>
-    /// <param name="name">The name to print for it.</param>
     /// <returns>The listed entry.</returns>
-    public ListedEntry Create(EzaEntry entry, string path, string name)
+    public ListedEntry Create(EzaEntry entry, string path)
     {
         EntryMetadata metadata = entry.Metadata;
-        string absolute = Path.GetFullPath(path);
-        EntryName entryName = new(name, metadata.Kind, absolute, Resolved(absolute, metadata.IsBrokenLink))
+        LinkTarget? target = showsLinkTargets && entry.IsSymlink ? TargetOf(path) : null;
+        bool isBrokenLink = metadata.IsBrokenLink || target is { IsBroken: true };
+        EntryName entryName = new(entry.Name, metadata.Kind, Path.GetFullPath(path), Resolved(path, isBrokenLink))
         {
-            IconKind = entry.IsSymlink && entry.LinksToDirectory ? EntryKind.Directory : metadata.Kind,
+            LinkTarget = target,
+            IconKind = IconKindOf(entry),
             IsExecutable = IsExecutable(metadata),
-            IsEmptyDirectory = names.ShowIcons && IsEmptyDirectory(entry, path),
+            IsEmptyDirectory = IsShownEmpty(entry, path),
         };
         return new ListedEntry(entryName, metadata);
+    }
+
+    private static EntryKind IconKindOf(EzaEntry entry) =>
+        entry.IsSymlink && entry.LinksToDirectory ? EntryKind.Directory : entry.Metadata.Kind;
+
+    // Measured: a link that cannot itself be read, because its directory may not be searched, is listed without an arrow.
+    private LinkTarget? TargetOf(string path)
+    {
+        if (linkTargets.ReadText(path) is not { } text)
+        {
+            return null;
+        }
+
+        return linkTargets.Read(path) is { } target
+            ? new LinkTarget(text, target.Kind, IsBroken: false) { IsExecutable = IsExecutable(target) }
+            : new LinkTarget(text, EntryKind.File, IsBroken: true);
     }
 
     private static bool IsExecutable(EntryMetadata metadata) =>
         metadata.Kind == EntryKind.File && metadata.UnixMode is UnixFileMode mode && mode.HasFlag(UnixFileMode.UserExecute);
 
     // Measured: a directory that cannot be read has the icon of one that holds something.
-    private static bool IsEmptyDirectory(EzaEntry entry, string path)
+    private bool IsShownEmpty(EzaEntry entry, string path)
     {
-        if (!entry.IsDirectory)
+        if (!names.ShowIcons || !entry.IsDirectory)
         {
             return false;
         }
@@ -54,9 +77,22 @@ internal sealed class EzaListedEntries(NameSettings names, bool windows)
         }
     }
 
-    private string Resolved(string absolute, bool isBrokenLink)
+    // Measured: a broken link resolves to itself in its resolved directory, and a FILE that is a broken link's bare name to nothing.
+    private string? Resolved(string path, bool isBrokenLink)
     {
-        string resolved = isBrokenLink ? absolute : EzaLinkResolution.Resolve(absolute);
-        return windows ? WindowsExtendedPrefix + resolved : resolved;
+        if (!names.Hyperlink && names.Absolute != AbsoluteMode.Follow)
+        {
+            return null;
+        }
+
+        string absolute = Path.GetFullPath(path);
+        if (!isBrokenLink)
+        {
+            return WithPrefix(identityOf(absolute));
+        }
+
+        return Path.GetDirectoryName(path) is { Length: > 0 } ? WithPrefix(Path.Join(identityOf(Path.GetDirectoryName(absolute)!), Path.GetFileName(absolute))) : null;
     }
+
+    private string WithPrefix(string path) => windows ? WindowsExtendedPrefix + path : path;
 }

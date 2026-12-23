@@ -3,9 +3,9 @@ using Snip.Eza.Render.Colours.Theme;
 namespace Snip.Eza.Render.Names.Links;
 
 /// <summary>The styles of the parts of a link's name cell after the link's own name.</summary>
-/// <param name="Arrow">The <c>-&gt;</c> of a link that resolves (<c>xx</c>, <c>1;90</c> by default).</param>
+/// <param name="Arrow">The <c>-&gt;</c> of a link that resolves (<c>xx</c>, <c>1;90</c> by default), also of a tree's branches and an abbreviated hash.</param>
 /// <param name="BrokenArrow">The <c>-&gt;</c> of a broken link (<c>or</c>, <c>31</c> by default).</param>
-/// <param name="TargetDirectory">The directory part of a resolving link's target, separator included (<c>lp</c>, <c>36</c> by default).</param>
+/// <param name="TargetDirectory">The directory part of a resolving link's target, separator included (<c>lp</c>, <c>36</c> by default), also of a FILE's parent.</param>
 /// <param name="BrokenTarget">The whole target of a broken link: <c>or</c> overlaid with <c>bO</c> (<c>4;31</c> by default).</param>
 public sealed record LinkStyles(AnsiStyle Arrow, AnsiStyle BrokenArrow, AnsiStyle TargetDirectory, AnsiStyle BrokenTarget)
 {

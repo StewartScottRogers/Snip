@@ -1,5 +1,6 @@
 using Snip.Eza.Code;
 using Snip.Eza.Metadata;
+using Snip.Eza.Metadata.Reading;
 using Snip.Eza.Options;
 using Snip.Eza.Render;
 using Snip.Eza.Render.Colours.Environment;
@@ -28,22 +29,30 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
     /// <returns>The settings, or eza's error.</returns>
     public EzaSettingsResult Build(EzaOptions options)
     {
-        if (options.Tree && options.All >= 2)
-        {
-            return EzaSettingsResult.Refuse("eza: Option --tree is useless given --all --all\n");
-        }
-
         GridWidthResolution width = GridWidth.Resolve(options.Width, options.Environment.Columns, terminalWidth);
-        if (width.ErrorMessage is not null)
+        GridRowsResolution rows = GridRowsFor(options);
+        string? error = width.ErrorMessage ?? rows.ErrorMessage ?? TreeError(options);
+        if (error is not null)
         {
-            return EzaSettingsResult.Refuse(width.ErrorMessage);
+            return EzaSettingsResult.Refuse(error);
         }
 
         DisplayWhen icons = EzaOptionValues.When(options.Icons, options.Environment.IconsAuto is null ? DisplayWhen.Never : DisplayWhen.Auto);
         IconSpacingResolution spacing = IconSpacingFor(icons, options.Environment.IconSpacing);
         return spacing.Error is not null
             ? EzaSettingsResult.Refuse(spacing.Error + "\n")
-            : new EzaSettingsResult(Settings(options, Names(options, icons, spacing.Spaces), width.Width), null, 0);
+            : new EzaSettingsResult(Settings(options, Names(options, icons, spacing.Spaces), width.Width, rows.Minimum), null, 0);
+    }
+
+    private static string? TreeError(EzaOptions options) =>
+        options.Tree && options.All >= 2 ? "eza: Option --tree is useless given --all --all\n" : null;
+
+    // Measured: the variable is read for -l -G whatever else is given, but --code wins over it.
+    private GridRowsResolution GridRowsFor(EzaOptions options)
+    {
+        string variable = host.ReadEnvironmentVariable("EZA_GRID_ROWS") is null ? "EXA_GRID_ROWS" : "EZA_GRID_ROWS";
+        bool isRead = options.Long && options.Grid && options.Code is null;
+        return GridRows.Resolve(variable, isRead ? options.Environment.GridRows : null);
     }
 
     // Measured: eza reads EZA_ICON_SPACING only when icons are asked for (always or auto).
@@ -61,34 +70,34 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
         ShortNix = options.ShortNix,
     };
 
-    private EzaSettings Settings(EzaOptions options, NameSettings names, ulong? width)
+    private EzaSettings Settings(EzaOptions options, NameSettings names, ulong? width, ulong minimumGridRows)
     {
-        bool showsDetails = ShowsDetails(options, width);
-        return new EzaSettings(Render(options, names, width), Filter(options), Sort(options))
+        // Measured: --mounts and --extended show in the long and tree views, but not in the grid -l -G makes of a known width.
+        bool showsDetails = options.Long || options.Tree;
+        return new EzaSettings(Render(options, names, width) with { MinimumGridRows = minimumGridRows }, Filter(options), Sort(options))
         {
             CodeTable = EzaOptionValues.Code(options.Code),
             CodeColumns = options.Long ? EzaOptionValues.Code(options.Loc) : null,
             GitRepositoryStates = options.GitRepos,
             Tree = options.Tree,
             Recurse = options.Recurse,
-            Level = options.Level is ulong level ? (int)Math.Min(level, int.MaxValue) : null,
+            Level = LevelOf(options),
             FollowSymlinks = options.FollowSymlinks,
             StdinSeparator = options.Environment.StdinSeparator ?? "\n",
             Dereference = options.Dereference,
             TotalSize = options.TotalSize,
             ShowsMounts = options.Mounts && showsDetails,
             ShowsExtendedAttributes = options.Extended && showsDetails,
-            ReadsExtendedAttributes = options.Long || (options.Extended && showsDetails),
+            ReadsExtendedAttributes = options.Long || (options.Extended && options.Tree),
         };
     }
 
-    // Measured: --mounts and --extended show in the long and tree views, but not in the grid -l -G makes of a known width.
-    private static bool ShowsDetails(EzaOptions options, ulong? width) =>
-        options.Long ? !options.Grid || width is null : options.Tree;
+    private static int? LevelOf(EzaOptions options) => options.Level is ulong level ? (int)Math.Min(level, int.MaxValue) : null;
 
     private RenderSettings Render(EzaOptions options, NameSettings names, ulong? width)
     {
         ColourScheme? colours = Colours(options);
+        RunningUser user = options.Long && colours is not null ? host.ReadRunningUser() : RunningUser.Unknown;
         return new RenderSettings(Layout(options), names)
         {
             Direction = options.Across ? GridDirection.Across : GridDirection.Down,
@@ -103,6 +112,8 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
             TimeStyle = TimeStyleOf(options.TimeStyle),
             NumericOwners = options.Numeric,
             SmartGroup = options.SmartGroup,
+            CurrentUserId = user.UserId,
+            CurrentGroupIds = user.GroupIds,
         };
     }
 

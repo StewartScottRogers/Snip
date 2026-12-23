@@ -46,6 +46,10 @@ public sealed class EzaDifferentialTests
         .AddFile("src/skip.c", "x\n")
         .AddFile("src/x.lua", "x\n");
 
+    // Added to the tree as a symbolic link each: to a file in a directory, a directory, nothing, and a loop.
+    private static readonly (string Path, string Target)[] SymbolicLinks =
+        [("links/file", "../src/main.rs"), ("links/directory", "../src/"), ("links/broken", "no/such file"), ("links/loop", "loop")];
+
     private const string NixHash = "3n4gpgvpwz0h7wcj8m2k5s1b9d6f0a4q";
 
     private static readonly FixtureTreeBuilder NixTree = new FixtureTreeBuilder()
@@ -145,8 +149,34 @@ public sealed class EzaDifferentialTests
     [TestMethod]
     [DataRow("-1", "--color=always", "a.txt", "src")]
     [DataRow("-1", "--icons=always", "a.txt")]
+    [DataRow("-T", "--icons=always", "--color=always", "src")]
+    [DataRow("-1", "-d", "--icons=always", "--color=always", "src/main.rs", "src/sub")]
+    [DataRow("-1", "-d", "--icons=always", "--color=always", "--hyperlink=always", "src/sub")]
+    [DataRow("-l", "--no-time", "-g", "--color=always", "src")]
     public async Task ColourAndIcons_PaintTheNames_MatchesEza(params string[] arguments) =>
         await AssertMatchesEzaAsync(arguments);
+
+    [TestMethod]
+    [DataRow("1", "-lG", "--no-time", "-w", "200", "src")]
+    [DataRow("2", "-lG", "--no-time", "-w", "200", "src")]
+    [DataRow("9", "-lG", "--no-time", "--mounts", "-w", "200", "src")]
+    [DataRow("x", "-lG", "src")]
+    [DataRow("x", "-l", "--no-time", "src")]
+    public async Task GridRows_PrintsAShorterGridAsTheTable_MatchesEza(string rows, params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { Environment = { ["EZA_GRID_ROWS"] = rows } }, arguments);
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("-1", "--color=always", "links")]
+    [DataRow("-l", "--no-time", "--color=always", "--classify=always", "links")]
+    [DataRow("-T", "--icons=always", "--color=always", "links")]
+    [DataRow("-w", "80", "--color=always", "--classify=always", "links")]
+    [DataRow("-lG", "-w", "200", "--no-time", "--color=always", "links")]
+    [DataRow("-1", "--color=always", "--hyperlink=always", "links")]
+    [DataRow("-1", "--absolute=follow", "links")]
+    [DataRow("-1", "-X", "--color=always", "links")]
+    public async Task LinksOnUnix_ShowTheirTargets_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { SharesOneTree = true, Links = SymbolicLinks }, arguments);
 
     [TestMethod]
     [DataRow("-l", "--no-time", "--total-size", ".")]
@@ -282,7 +312,7 @@ public sealed class EzaDifferentialTests
             DifferentialCase differentialCase = new(["list"], arguments) { StandardInput = run.StandardInput, Environment = environment };
             string fixtureRootPath = Path.Combine(temporary.FullName, "fixture");
             DifferentialOutcome outcome = run.SharesOneTree
-                ? await RunBothOnOneTreeAsync(eza, differentialCase, run.Tree, fixtureRootPath)
+                ? await RunBothOnOneTreeAsync(eza, differentialCase, run, fixtureRootPath)
                 : await new DifferentialHarness(new ChildProcessRunner(), eza, SnipExecutablePath)
                     .RunAsync(differentialCase, run.Tree, fixtureRootPath, TestContext.CancellationToken);
             Assert.IsTrue(outcome.IsMatch, $"eza {string.Join(' ', arguments)}{System.Environment.NewLine}{outcome.DifferenceReport}");
@@ -293,9 +323,16 @@ public sealed class EzaDifferentialTests
         }
     }
 
-    private async Task<DifferentialOutcome> RunBothOnOneTreeAsync(string eza, DifferentialCase differentialCase, FixtureTreeBuilder fixture, string fixtureRootPath)
+    private async Task<DifferentialOutcome> RunBothOnOneTreeAsync(string eza, DifferentialCase differentialCase, EzaRun run, string fixtureRootPath)
     {
-        using FixtureTree tree = fixture.WriteTo(fixtureRootPath);
+        using FixtureTree tree = run.Tree.WriteTo(fixtureRootPath);
+        foreach ((string path, string target) in run.Links)
+        {
+            string link = Path.Combine(tree.RootPath, path);
+            Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+            File.CreateSymbolicLink(link, target);
+        }
+
         ProcessResult upstream = await RunAsync(eza, differentialCase.Arguments);
         ProcessResult snip = await RunAsync(SnipExecutablePath, [.. differentialCase.Subcommand, .. differentialCase.Arguments]);
         return new DifferentialOutcome(upstream, snip, ProcessResultComparer.DescribeDifferences(upstream, snip));
@@ -318,6 +355,9 @@ public sealed class EzaDifferentialTests
 
         // Whether both programs run in the same tree on disk instead of a fresh copy each.
         public bool SharesOneTree { get; init; }
+
+        // Symbolic links added to that one tree.
+        public IReadOnlyList<(string Path, string Target)> Links { get; init; } = [];
 
         public Dictionary<string, string?> Environment { get; } = [];
     }
