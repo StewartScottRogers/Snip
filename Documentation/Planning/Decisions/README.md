@@ -230,3 +230,4 @@ as one line.
 | [0231](ADR-0231-snip-fuzzy-restores-bracketed-paste-mode-as-reported-and-never-types-a-broken-report.md) | snip fuzzy leaves bracketed paste mode as the terminal reported it, and never types a broken report into the query | Accepted | 2026-12-22 |
 | [0234](ADR-0234-bzip2-and-xz-are-decoded-as-streams-in-the-shared-snip-decompression.md) | bzip2 and xz are decoded as streams in the shared Snip.Decompression | Accepted | 2026-12-22 |
 | [0235](ADR-0235-snip-disk-lists-mounted-disks-as-gdu-does-and-stays-interruptible-while-a-mount-is-silent.md) | snip disk lists mounted disks as gdu does, and stays interruptible while a mount is silent | Accepted | 2026-12-22 |
+| [0242](ADR-0242-a-miller-separator-byte-outside-valid-utf-8-is-held-as-a-lone-surrogate.md) | A Miller separator byte outside valid UTF-8 is held as a lone surrogate | Accepted | 2026-12-22 |
