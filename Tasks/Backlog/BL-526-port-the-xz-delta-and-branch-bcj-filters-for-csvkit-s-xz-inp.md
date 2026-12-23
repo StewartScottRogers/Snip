@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: port
 depends-on: [BL-236]
-touches: [Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/Input/Decompression, Original/Csvkit/Snip.Csvkit.Arguments.UnitTests/Input/Decompression]
+touches: [Shared/Decompression/Snip.Decompression.UnitLibrary, Shared/Decompression/Snip.Decompression.UnitTests, Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/Input/Decompression, Original/Csvkit/Snip.Csvkit.Arguments.UnitTests/Input/Decompression]
 requirement: none
 created: 2026-12-22
 completed:
@@ -18,7 +18,7 @@ A csvkit tool reads a `.xz` file whose blocks use the Delta filter (ID 0x03) or 
 
 ## Context
 
-BL-236 decodes blocks that use LZMA2 alone; `XzBlockHeader.ReadFilters` raises `CompressedDataErrors.UnportedXzFilter` for the others. Port them from liblzma 5.8.4's `src/liblzma/delta/` and `src/liblzma/simple/` (0BSD, recorded in `Documentation/Product/Upstreams/Csvkit.md`). A filter works on the block's decoded bytes, so it can run over `DecompressedOutput` once `Lzma2Decoder` is done, before the integrity check. Python reads these files through `lzma.open`. Few CSV files use them. ADR-0091 names the gap; update it.
+BL-236 decodes blocks that use LZMA2 alone; `XzBlockHeader.ReadFilters` in `Snip.Decompression` (BL-603, ADR-0234) throws `CompressedDataException.UnsupportedFilter` for the others, which csvkit turns into `NotImplementedError`. Port them from liblzma 5.8.4's `src/liblzma/delta/` and `src/liblzma/simple/` (0BSD, recorded in `Documentation/Product/Upstreams/Csvkit.md`). A filter works on the decoded bytes, so it can change each segment `Lzma2Decoder` gives in `XzDecoder.DecodeBlock`, before the integrity check. A segment can be the window that later matches copy from: filter a copy. Python reads these files through `lzma.open`. Few CSV files use them. ADR-0091 names the gap; update it.
 
 ## Acceptance criteria
 
