@@ -23,6 +23,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 | --- | --- |
 | root | `GduTui` (the loop), `TuiSession` (what each key does, the pages, messages, quitting) |
 | `Actions/` | One class per kind of key action, `KeyActionCatalogue`, the help's lines |
+| `Actions/Deletion/` | Deleting and emptying: the question, what is refused, the disk (`IDeletionFiles`, ADR-0202) |
 | `Input/` | Bytes to keys (`KeyDecoder`), movement keys |
 | `Listing/` | What is listed (`DirectoryBrowser`) and how it is drawn (`ListingView`, `ListingRowFormatter`) |
 | `Loading/` | The scan running beside the UI: its progress, and stopping it |

@@ -26,7 +26,7 @@ gdu is an interactive terminal program, but when standard output is not a termin
 non-interactively by itself (measured: every run below, output to a pipe, printed a listing and
 exited without `-n`). The first port covers that non-interactive mode: the listing, `--summarize`,
 `--top`, `--depth`, the filters and the JSON export and import. The terminal UI (browsing, sorting,
-columns, ignoring, help, scan progress) followed in ADR-0196; its other keys (deleting, viewing files,
+columns, ignoring, help, scan progress) followed in ADR-0196, and deleting and emptying in ADR-0202; its other keys (viewing files,
 spawning a shell and more), the mouse, the web UI (`--web`), the database storage
 (`--db`, `--read-from-storage`), archive browsing, `--show-disks` and `--self-update` are later
 work, filed as their own tasks by the wiring task.
