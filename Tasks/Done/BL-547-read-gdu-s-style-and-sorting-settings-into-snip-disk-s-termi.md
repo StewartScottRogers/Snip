@@ -8,7 +8,7 @@ depends-on: [BL-534]
 touches: [Original/Gdu/Snip.Gdu.Options.UnitLibrary, Original/Gdu/Snip.Gdu.Options.UnitTests, Original/Gdu/Snip.Gdu.Tui.UnitLibrary, Original/Gdu/Snip.Gdu.Tui.UnitTests, Original/Gdu/Snip.Gdu.UnitLibrary/GduTuiRun.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduAiHelp.cs, Original/Gdu/Snip.Gdu.UnitTests/GduTuiRunTests.cs, Original/Gdu/Snip.Gdu.Report.UnitLibrary/Text/GoOneDecimalText.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduScreenDifferentialTests.cs, Documentation/Planning/Decisions, Documentation/Product/Upstreams/Gdu.md, Tasks/Backlog/BL-639-show-the-disk-screen-of-gdu-s-show-disks-in-snip-disk-s-term.md]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-23
 ---
 # BL-547 — Read gdu's style and sorting settings into snip disk's terminal UI
 
@@ -42,3 +42,4 @@ Follows BL-276 (ADR-0196; Original/Gdu/Snip.Gdu.Tui.UnitLibrary/CLAUDE.md says h
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 7e2e9e61 96de3cbe.
+- 2026-12-23: Doing -> Done. style: and sorting: change the terminal UI as in gdu 6.0.0 (ADR-0320); compared in pseudo-terminals on Windows, quality gates pass.
