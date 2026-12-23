@@ -36,3 +36,4 @@ See ADR-0233: this family may reference `Snip.Miller.Verbs.Stats` for `Stats1Sta
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: f88df258 fc217bfe 7a9cb466 e29d6bb3.
