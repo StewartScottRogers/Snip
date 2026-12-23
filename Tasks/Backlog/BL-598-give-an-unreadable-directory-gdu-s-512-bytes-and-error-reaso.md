@@ -1,5 +1,5 @@
 ---
-id: BL-585
+id: BL-598
 title: Give an unreadable directory gdu's 512 bytes and error reason in snip disk
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-585 — Give an unreadable directory gdu's 512 bytes and error reason in snip disk
+# BL-598 — Give an unreadable directory gdu's 512 bytes and error reason in snip disk
 
 ## Goal
 
