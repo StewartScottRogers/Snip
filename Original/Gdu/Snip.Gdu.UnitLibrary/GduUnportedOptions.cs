@@ -1,4 +1,5 @@
 using Snip.Gdu.Options;
+using Snip.Gdu.Storage;
 
 namespace Snip.Gdu;
 
@@ -16,7 +17,7 @@ internal static class GduUnportedOptions
 
     private static readonly Func<GduOptions, bool, bool>[] BeforeTheScan =
     [
-        (options, _) => options.Db.Length > 0,
+        (options, _) => ScanDatabase.IsBadger(options.Db),
         (options, _) => options.ShowDisks,
         (options, _) => options.ArchiveBrowsing,
         (options, _) => options.ShowAnnexedSize,
@@ -26,6 +27,7 @@ internal static class GduUnportedOptions
 
     private static readonly Func<GduOptions, bool>[] InTheTerminalUi =
     [
+        options => options.Db.Length > 0,
         options => options.Mouse,
         options => options.CollapsePath,
         options => options.ChangeCwd,
@@ -40,8 +42,8 @@ internal static class GduUnportedOptions
     public static bool StopsTheStart(GduOptions options) => AtStart.Any(isSet => isSet(options));
 
     /// <summary>
-    /// Whether an option gdu acts on once the options are checked is set: the database
-    /// (<c>--db</c>, <c>--read-from-storage</c>), <c>--show-disks</c>, archive browsing,
+    /// Whether an option gdu acts on once the options are checked is set: a <c>--db</c> naming a
+    /// BadgerDB database, <c>--show-disks</c>, archive browsing,
     /// <c>--show-annexed-size</c>, <c>--exclusive-size</c> off Windows (where
     /// gdu ignores it), or an export cut by <c>--summarize</c>, <c>--top</c> or <c>--depth</c>.
     /// </summary>
@@ -50,7 +52,7 @@ internal static class GduUnportedOptions
     public static bool StopsTheRun(GduOptions options, bool windows) => BeforeTheScan.Any(isSet => isSet(options, windows));
 
     /// <summary>
-    /// Whether an option that changes only the terminal UI is set, in a run that shows it: <c>--mouse</c>,
+    /// Whether an option the terminal UI does not follow yet is set, in a run that shows it: <c>--db</c>, <c>--mouse</c>,
     /// <c>--collapse-path</c>, <c>--change-cwd</c> or <c>--browse-parent-dirs</c>.
     /// </summary>
     /// <param name="options">The parsed options.</param>

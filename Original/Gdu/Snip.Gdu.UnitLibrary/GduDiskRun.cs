@@ -5,14 +5,16 @@ using Snip.Gdu.Report.Json;
 using Snip.Gdu.Report.Text;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Scanner.Filters;
+using Snip.Gdu.Storage;
 using Snip.Gdu.Tui.Loading;
 
 namespace Snip.Gdu;
 
 /// <summary>
 /// gdu 6.0.0's root command (<c>runE</c> and <c>App.Run</c>): the config files and the command line, the help
-/// and version, the checks of the roots and options, then the terminal UI (<see cref="GduTuiRun"/>), a listing of a
-/// scan or of an imported JSON export, or a JSON export of a scan.
+/// and version, the checks of the roots and options, then the terminal UI (<see cref="GduTuiRun"/>), or a listing or JSON
+/// export of a scan, which <c>--db</c> stores (<see cref="ScanDatabase"/>) and <c>--read-from-storage</c> loads, or a
+/// listing of an imported JSON export.
 /// </summary>
 /// <param name="command">The command, named by a not-yet-ported answer.</param>
 /// <param name="environment">The machine.</param>
@@ -82,7 +84,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     {
         IReadOnlyList<string> paths = options.Paths.Count > 0 ? options.Paths : ["."];
         List<string> roots = [.. paths.Select(environment.ScanFiles.GetFullPath).Distinct(StringComparer.Ordinal)];
-        string? error = NestedRootError(roots) ?? GduOptionsValidator.Validate(options, roots.Count);
+        string? error = NestedRootError(roots) ?? ValidationError(options, roots.Count);
         if (error is not null)
         {
             return GduExit.Failure(invocation, error);
@@ -98,6 +100,12 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     private bool IsUnported(GduOptions options, bool inTerminalUi) =>
         GduUnportedOptions.StopsTheRun(options, Windows) || (inTerminalUi && GduUnportedOptions.StopsTheTerminalUi(options));
+
+    // gdu checks that the database is there after the options that need others, and before how many roots there are.
+    private string? ValidationError(GduOptions options, int rootCount) =>
+        GduOptionsValidator.Validate(options, 1)
+        ?? (options.ReadFromStorage ? ScanDatabase.MissingError(options.Db, Windows) : null)
+        ?? GduOptionsValidator.Validate(options, rootCount);
 
     // gdu's resolvePaths: a root inside another would be counted twice.
     private string? NestedRootError(List<string> roots)
@@ -131,6 +139,11 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(invocation, failure.Message);
         }
 
+        if (PrepareDatabase(options, out ScanDatabase? database) is string refusal)
+        {
+            return GduExit.Failure(invocation, refusal);
+        }
+
         GduTuiRun terminalUi = new(
             environment,
             invocation,
@@ -146,9 +159,37 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return terminalUi.Scan(paths, roots);
         }
 
-        return options.OutputFile.Length > 0
-            ? Export(options, attributes!, filters, paths, roots[0])
-            : List(options, filters, paths, roots);
+        Func<ScanOutcome> analysis = AnalysisOf(options, database, roots[0], () => Scan(options, filters.All, paths, invocation.Cancellation));
+        return PrintAnalysis(options, attributes!, filters, analysis, roots);
+    }
+
+    private int PrintAnalysis(GduOptions options, JsonExportAttributes attributes, GduScanFilters filters, Func<ScanOutcome> analysis, List<string> roots) =>
+        options.OutputFile.Length > 0
+            ? Export(options, attributes, analysis, roots[0])
+            : List(options, filters, analysis, roots);
+
+    // A run that scans replaces what the database holds.
+    private string? PrepareDatabase(GduOptions options, out ScanDatabase? database)
+    {
+        if (options.Db.Length == 0)
+        {
+            database = null;
+            return null;
+        }
+
+        database = new ScanDatabase(options.Db, Windows, environment.ScanFiles.DirectorySeparator);
+        return database.Prepare(replace: !options.ReadFromStorage && options.InputFile.Length == 0);
+    }
+
+    // Where the tree comes from: a scan, which the database stores when there is one, or the database.
+    private Func<ScanOutcome> AnalysisOf(GduOptions options, ScanDatabase? database, string root, Func<ScanOutcome> scan)
+    {
+        if (database is null)
+        {
+            return scan;
+        }
+
+        return options.ReadFromStorage ? () => database.Load(root) : () => database.StoreScan(environment.ScanFiles.GetEntry(root), scan);
     }
 
     private int Import(GduOptions options, GduTuiRun? terminalUi)
@@ -164,7 +205,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         return imported.Root is null ? GduExit.Failure(invocation, imported.ErrorMessage!) : PrintListing(imported.Root, options);
     }
 
-    private int Export(GduOptions options, JsonExportAttributes attributes, GduScanFilters filters, IReadOnlyList<string> paths, string root)
+    private int Export(GduOptions options, JsonExportAttributes attributes, Func<ScanOutcome> analysis, string root)
     {
         bool toStandardOutput = options.OutputFile == "-";
         string? error = toStandardOutput ? null : environment.OutputFile.CheckWritable(options.OutputFile);
@@ -173,7 +214,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(invocation, error);
         }
 
-        ScanOutcome outcome = Scan(options, filters.All, paths, invocation.Cancellation);
+        ScanOutcome outcome = analysis();
         if (outcome.Error is not null)
         {
             return GduExit.Failure(invocation, outcome.Error);
@@ -194,15 +235,15 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         return GduExit.Success;
     }
 
-    private int List(GduOptions options, GduScanFilters filters, IReadOnlyList<string> paths, List<string> roots)
+    private int List(GduOptions options, GduScanFilters filters, Func<ScanOutcome> analysis, List<string> roots)
     {
         // gdu measures a file given as the only root itself, and prints nothing when the time filter leaves it out.
-        if (IsFileRootLeftOut(filters, roots))
+        if (!options.ReadFromStorage && IsFileRootLeftOut(filters, roots))
         {
             return GduExit.Success;
         }
 
-        ScanOutcome outcome = Scan(options, filters.All, paths, invocation.Cancellation);
+        ScanOutcome outcome = analysis();
         if (outcome.Error is not null)
         {
             return GduExit.Failure(invocation, outcome.Error);

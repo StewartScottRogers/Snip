@@ -229,6 +229,8 @@
     <Project Path="Original/Gdu/Snip.Gdu.Report.UnitTests/Snip.Gdu.Report.UnitTests.csproj" />
     <Project Path="Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Snip.Gdu.Scanner.UnitLibrary.csproj" />
     <Project Path="Original/Gdu/Snip.Gdu.Scanner.UnitTests/Snip.Gdu.Scanner.UnitTests.csproj" />
+    <Project Path="Original/Gdu/Snip.Gdu.Storage.UnitLibrary/Snip.Gdu.Storage.UnitLibrary.csproj" />
+    <Project Path="Original/Gdu/Snip.Gdu.Storage.UnitTests/Snip.Gdu.Storage.UnitTests.csproj" />
     <Project Path="Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Snip.Gdu.Tui.UnitLibrary.csproj" />
     <Project Path="Original/Gdu/Snip.Gdu.Tui.UnitTests/Snip.Gdu.Tui.UnitTests.csproj" />
     <Project Path="Original/Gdu/Snip.Gdu.UnitLibrary/Snip.Gdu.UnitLibrary.csproj" />

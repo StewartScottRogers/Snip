@@ -15,6 +15,7 @@
     <ProjectReference Include="..\Snip.Gdu.Scanner.UnitLibrary\Snip.Gdu.Scanner.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Gdu.Analysis.UnitLibrary\Snip.Gdu.Analysis.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Gdu.Report.UnitLibrary\Snip.Gdu.Report.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Gdu.Storage.UnitLibrary\Snip.Gdu.Storage.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Gdu.Tui.UnitLibrary\Snip.Gdu.Tui.UnitLibrary.csproj" />
   </ItemGroup>
 

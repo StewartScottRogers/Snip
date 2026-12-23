@@ -27,8 +27,8 @@ non-interactively by itself (measured: every run below, output to a pipe, printe
 exited without `-n`). The first port covers that non-interactive mode: the listing, `--summarize`,
 `--top`, `--depth`, the filters and the JSON export and import. The terminal UI (browsing, sorting,
 columns, ignoring, help, scan progress) followed in ADR-0196, and deleting and emptying in ADR-0204; its other keys (viewing files,
-spawning a shell and more), the mouse, the web UI (`--web`), the database storage
-(`--db`, `--read-from-storage`), archive browsing, `--show-disks` and `--self-update` are later
+spawning a shell and more), the mouse, the web UI (`--web`), BadgerDB storage (`--db x.badger`), `--db` in the
+terminal UI, archive browsing, `--show-disks` and `--self-update` are later
 work, filed as their own tasks by the wiring task.
 
 ## Measurements
@@ -75,6 +75,18 @@ Units (fixture `u`): binary prefixes by default, one decimal, bytes below 1024:
 `    1.0 MiB f1048576`, `    1.5 KiB f1536`, `    1.0 KiB f1024`, `     1023 B f1023`.
 With `--si`: `1.0 MB`, `1.5 kB`, `1.0 kB`, `1.0 kB` (1023 bytes is already `1.0 kB`).
 
+### Database storage
+
+Measured on 2026-12-22 (Windows): `-np --db x.sqlite t` prints the listing of `t` and stores it; `-np --db x.sqlite -r t` prints the
+same listing from the database, also with `-s`, `-t`, `--depth`, `-C`, `--reverse-sort` and `-o`, whatever has changed on the disk
+and whether or not `t` still exists. The file and the directories that lead to it are created. A run that scans replaces
+the database; `-f` and `-r` do not. Given a file instead of a directory, gdu lists it and leaves the database empty.
+
+The SQLite file holds `items` (one row per file and directory with its totals, children found through an index on
+`parent_id, name`) and `metadata`: `top_dir_path`, and `analysis`, the JSON
+`{"format":1,"root":"<absolute path>","state":"complete"}`. The state is `unfinished` while the scan runs and `stopped` when
+its user stopped it. The errors are in the table below.
+
 ### JSON export and import
 
 `-o FILE` writes the analysis as JSON (`-o -` to standard output) and prints nothing else; `-f FILE`
@@ -101,7 +113,7 @@ flags `-npa`, list flags split on commas):
 | `--collapse-path` | | Collapse single-child directory chains (interactive; no change measured) |
 | `--config-file` | path | Config file (default `$HOME/.gdu.yaml`) |
 | `--ctrl-c-quits` | | Interactive only |
-| `-D`, `--db` | path | Store analysis in SQLite/BadgerDB (later work) |
+| `-D`, `--db` | path | Also store the scan: a name ending in `.badger` is a BadgerDB directory (later work), any other an SQLite file (ADR-0205) |
 | `--depth` | int | Listing to that depth (0 ignores it) |
 | `--enable-profiling` | | pprof on localhost:6060 (refused by design, exit 2: snip never touches the network, ADR-0188) |
 | `-E`, `--exclude-type` | list | Exclude files by extension |
@@ -129,7 +141,7 @@ flags `-npa`, list flags split on commas):
 | `-n`, `--non-interactive` | | Non-interactive |
 | `--output-attrs` | list | JSON attributes to export |
 | `-o`, `--output-file` | path | Export JSON |
-| `-r`, `--read-from-storage` | | Read `--db` (later work) |
+| `-r`, `--read-from-storage` | | List the scan stored in `--db` instead of scanning |
 | `--reverse-sort` | | Smallest first |
 | `--self-update` | | Update from GitHub (refused by design, exit 2: snip never touches the network, ADR-0188) |
 | `--sequential` | | Sequential scan |
@@ -171,6 +183,19 @@ gdu exits 0 on success and 1 on every error, which it prints on stderr as one li
 | `-np -f nosuch.json` | `Error: opening input file: open nosuch.json: <OS error text>` | 1 |
 | `-np -X nosuch t` | `Error: open nosuch: <OS error text>` | 1 |
 | `-np --interactive t` | `Error: --interactive and --non-interactive cannot be used at once` | 1 |
+| `-np -r t` | `Error: --read-from-storage requires --db` | 1 |
+| `-np --db x.sqlite --sequential t` | `Error: --sequential and --db cannot be used at once` | 1 |
+| `-np --db x.sqlite t/a t/c` | `Error: --db accepts only one directory to scan` | 1 |
+| `-np --db none.sqlite -r t` | `Error: reading the database: GetFileAttributesEx none.sqlite: The system cannot find the file specified.` (OS error text) | 1 |
+| `-np --db x.sqlite -r t/a`, the database holding `t` | `Error: reading stored analysis: the database holds no analysis of <absolute t\a>, it holds the analysis of <absolute t>` | 1 |
+| the same, the database empty | `Error: reading stored analysis: the database holds no analysis of <absolute t\a>` | 1 |
+| `-np --db x.sqlite -r t`, state `unfinished` | `Error: reading stored analysis: <absolute t>: the stored analysis is incomplete, scan again` | 1 |
+| the same, another `format` or state, or no `analysis` record | `Error: reading stored analysis: the database was written by another version of gdu, scan again to replace it` | 1 |
+| `-np --db t/c/x.yaml t` | `Error: refusing to use t/c/x.yaml as the database: it is not an SQLite database` | 1 |
+| `-np --db t t` | `Error: refusing to use t as the database: it is not a regular file` | 1 |
+| `--db` naming a database with a table `foo` | `Error: refusing to use other.sqlite as the database: it holds the table "foo", which gdu does not create` | 1 |
+| `--db` naming a truncated database | `Error: refusing to use tr.sqlite as the database: database disk image is malformed (11)` | 1 |
+| `-np --db t/c/x.yaml/z.sqlite t` | `Error: creating sqlite analyzer: failed to create parent directory for SQLite database: mkdir t\c\x.yaml: The system cannot find the path specified.` (OS error text) | 1 |
 
 A missing `--config-file` is not an error: gdu prints
 `gdu: ignoring the config file: nosuch.yaml: open nosuch.yaml: <OS error text>` on stderr and
