@@ -12,7 +12,7 @@ namespace Snip.Fzf.Render.Sections;
 /// separator inside the list's border is not drawn here.
 /// </summary>
 /// <param name="settings">The labels and the character set.</param>
-/// <param name="listSettings">The list options, whose ellipsis cuts a label too.</param>
+/// <param name="listSettings">The list options, whose ellipsis, tab stop and colour switch labels share.</param>
 /// <param name="styles">The theme's styles.</param>
 public sealed class FzfSectionBorderPainter(FzfSectionBorderSettings settings, FzfListSettings listSettings, FzfStyles styles)
 {
@@ -33,7 +33,7 @@ public sealed class FzfSectionBorderPainter(FzfSectionBorderSettings settings, F
     {
         if (section is not null)
         {
-            FzfBorderLabel borderLabel = new(label.Text, label.Position, labelStyle, listSettings.Ellipsis);
+            FzfBorderLabel borderLabel = new(label.Text, label.Position, labelStyle, listSettings.Ellipsis) { Tabstop = listSettings.Tabstop, Colored = listSettings.Colored };
             FzfBorderPainter.Paint(frame, section.Window, new FzfBorder(section.Border, settings.Unicode, borderStyle, borderLabel));
         }
     }

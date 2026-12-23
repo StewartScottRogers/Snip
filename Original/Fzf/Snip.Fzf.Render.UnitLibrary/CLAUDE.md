@@ -44,7 +44,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   `MinimumHeight`; `BorderRectangle` and `ContentRectangle` place the finder.
 - `FrameText.Print` puts text as fzf's terminal shows it with wrapping off: past a window's edge, overwriting the
   screen's last column. A label fzf starts left of the screen lands right of the border's last line (ADR-0166).
-- Labels are plain text for now: colours and tabs in a label wait on fzf's ANSI label printer.
+- `Labels/FzfBorderLabelPrinter` prints a label with its colour codes over the label style and its tabs expanded, through
+  `Sections/FzfLabelText`; only a label without either ends with the ellipsis when cut. Set `FzfBorderLabel.Tabstop` and
+  `Colored` from the options: they default to 8 and on.
 - Display widths come from `Snip.Fzf.Options.FzfDisplayWidth`; never copy it.
 
 ## Layout

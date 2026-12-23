@@ -37,7 +37,7 @@ public sealed class FzfPreviewPainter(FzfPreviewSettings settings, FzfStyles sty
         ArgumentNullException.ThrowIfNull(spec);
         ArgumentNullException.ThrowIfNull(view);
         Clear(frame, section.Content);
-        FzfBorderLabel label = new(settings.Label, settings.LabelPosition, styles.PreviewLabel, settings.Ellipsis);
+        FzfBorderLabel label = new(settings.Label, settings.LabelPosition, styles.PreviewLabel, settings.Ellipsis) { Tabstop = settings.Tabstop, Colored = settings.Colored };
         FzfBorderPainter.Paint(frame, section.Window, new FzfBorder(section.Border, settings.Unicode, styles.PreviewBorder, label));
         if (section.Content.Height == 0 || section.Content.Width == 0)
         {
