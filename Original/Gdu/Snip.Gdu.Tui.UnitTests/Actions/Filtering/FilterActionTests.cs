@@ -33,8 +33,8 @@ public sealed class FilterActionTests
         Assert.StartsWith("Type: bin ", footer);
         Assert.EndsWith(" Sorting by: size desc Type filter: bin Filtered by: x", footer);
         int text = footer.IndexOf("bin Filtered", StringComparison.Ordinal);
-        Assert.AreEqual(filtered.Session.Theme.FooterNumber, screen[9, text].Style);
-        Assert.AreEqual(filtered.Session.Theme.FooterText, screen[9, text + 4].Style);
+        Assert.AreEqual(filtered.Session.Theme.Footer with { Foreground = TerminalColour.Rgb(0xFFFFFF), IsBold = true }, screen[9, text].Style);
+        Assert.AreEqual(filtered.Session.Theme.Footer, screen[9, text + 4].Style);
         Assert.EndsWith(" Sorting by: size desc Filtered by: x", filtered.Press(KeyKind.Escape).Rows(160)[^1]);
     }
 
@@ -161,8 +161,8 @@ public sealed class FilterActionTests
         CellStyle label = new(TerminalColour.Palette(11), TerminalColour.Palette(0));
         Assert.AreEqual(("N", label), (screen[5, 0].Text, screen[5, 0].Style));
         Assert.AreEqual(("T", label), (screen[5, type].Text, screen[5, type].Style));
-        Assert.AreNotEqual(driver.Session.Theme.Bar.Background, screen[5, totals - 1].Style.Background);
-        Assert.AreEqual(driver.Session.Theme.Bar.Background, screen[5, totals].Style.Background);
+        Assert.AreNotEqual(driver.Session.Theme.Footer.Background, screen[5, totals - 1].Style.Background);
+        Assert.AreEqual(driver.Session.Theme.Footer.Background, screen[5, totals].Style.Background);
         Assert.AreEqual(columns < 40 ? null : (5, type + 9), screen.Cursor);
     }
 

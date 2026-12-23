@@ -29,6 +29,8 @@ BL-280 (ADR-0235) ported the table of the non-interactive mode; `IMountedDiskRea
 
 ## Notes
 
+- gdu's config key `style.progress-modal.show-disk-progress-bar` (on by default) acts when a disk chosen here is scanned; nothing in Snip reads it yet (BL-547, ADR-0320).
+
 ## Log
 
 - 2026-12-22: Created.

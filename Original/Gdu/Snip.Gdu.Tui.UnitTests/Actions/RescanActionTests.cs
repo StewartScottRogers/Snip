@@ -97,7 +97,7 @@ public sealed class RescanActionTests
         Assert.Contains(" Scanning... ", during);
         Assert.AreEqual(76009, usageMeanwhile);
         Assert.HasCount(1, scanned);
-        Assert.AreEqual(DiskSortKey.Size, driver.Session.Browser.SortKey);
+        Assert.AreEqual("size", driver.Session.Browser.SortName);
         Assert.AreEqual(0, driver.Session.Browser.SelectedRow);
         Assert.DoesNotContain(" Scanning... ", driver.All());
     }
@@ -204,7 +204,7 @@ public sealed class RescanActionTests
         driver.Type("r").FinishWork();
 
         Assert.AreSequenceEqual(before, driver.Rows());
-        Assert.AreEqual(DiskSortKey.Name, driver.Session.Browser.SortKey);
+        Assert.AreEqual("name", driver.Session.Browser.SortName);
         Assert.IsTrue(driver.Session.Browser.Rows[0].IsIgnored);
         Assert.AreEqual(0, driver.Session.Browser.SelectedRow);
     }

@@ -43,9 +43,10 @@ internal sealed class TuiSession
         Options = options;
         Machine = machine;
         this.tryGiveTerminalBackWhile = tryGiveTerminalBackWhile;
-        Theme = new TuiTheme(options.UseColours);
+        Theme = new TuiTheme(options.UseColours, options.Colours);
         ListingColumns columns = new(options.ShowApparentSize, options.ShowRelativeSize, options.ShowItemCount, options.ShowModificationTime);
         Browser = new DirectoryBrowser(new DiskItemOrder(options.DirectorySeparator), columns);
+        Browser.StartSortedBy(options.SortBy, options.SortOrder);
         view = new ListingView(options, Theme, Browser);
     }
 

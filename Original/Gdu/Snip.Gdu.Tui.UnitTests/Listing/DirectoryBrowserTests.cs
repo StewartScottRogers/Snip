@@ -1,4 +1,6 @@
 using Snip.Gdu.Analysis;
+using Snip.Gdu.Report.Json;
+using Snip.Gdu.Scanner;
 using Snip.Gdu.Tui.Input;
 
 namespace Snip.Gdu.Tui.Listing;
@@ -83,8 +85,87 @@ public sealed class DirectoryBrowserTests
         browser.ChangeColumns(new ListingColumns(true, true, false, false));
 
         Assert.AreEqual("empty", browser.Rows[2].Item!.Name);
-        Assert.AreEqual((70000L, 70000L), browser.BarMaxima);
-        Assert.AreEqual(DiskSortKey.Size, browser.SortKey);
+        Assert.AreEqual((70000L, 70000L, 3L), browser.BarMaxima);
+        Assert.AreEqual("size", browser.SortName);
+    }
+
+    [TestMethod]
+    [DataRow("", "", "size", new[] { "big.bin", "a", "link", "empty" })]
+    [DataRow("size", "asc", "size", new[] { "empty", "link", "a", "big.bin" })]
+    [DataRow("name", "asc", "name", new[] { "a", "big.bin", "empty", "link" })]
+    [DataRow("name", "desc", "name", new[] { "link", "empty", "big.bin", "a" })]
+    [DataRow("name", "ASC", "name", new[] { "link", "empty", "big.bin", "a" })]
+    [DataRow("nosuch", "asc", "nosuch", new[] { "empty", "link", "a", "big.bin" })]
+    [DataRow("Name", "", "Name", new[] { "big.bin", "a", "link", "empty" })]
+    public void StartSortedBy_NamesAndOrders_AreTakenAsGduTakesThem(string name, string order, string expectedName, string[] expected)
+    {
+        browser.StartSortedBy(name, order);
+
+        browser.Show(FixtureTree.Scan("/work/t"));
+
+        Assert.AreEqual(expectedName, browser.SortName);
+        Assert.AreSequenceEqual(expected, browser.Rows.Select(row => row.Item!.Name));
+    }
+
+    [TestMethod]
+    [DataRow("itemCount", "a")]
+    [DataRow("mtime", "late")]
+    public void StartSortedBy_CountOrTime_ListsTheLargestFirst(string name, string first)
+    {
+        FixtureTree tree = new();
+        tree.Add("/work/t/late", ScanEntryKind.RegularFile, 1);
+        tree.Touch("/work/t/late", FixtureTree.Modified.AddDays(1));
+        browser.StartSortedBy(name, string.Empty);
+
+        browser.Show(tree.ScanWith(IncludeEverythingScanFilter.Instance, "/work/t").Root!);
+
+        Assert.AreEqual(first, browser.Rows[0].Item!.Name);
+    }
+
+    // As gdu does (measured): the same name turns the order round, any other starts ascending.
+    [TestMethod]
+    [DataRow("size", "asc", DiskSortOrder.Descending)]
+    [DataRow("size", "desc", DiskSortOrder.Ascending)]
+    [DataRow("name", "asc", DiskSortOrder.Ascending)]
+    [DataRow("nosuch", "asc", DiskSortOrder.Ascending)]
+    public void SortBy_AfterAnOrderFromTheConfigFile_StartsAscendingUnlessItIsTheSame(string name, string order, DiskSortOrder expected)
+    {
+        browser.StartSortedBy(name, order);
+        browser.Show(FixtureTree.Scan("/work/t"));
+
+        browser.SortBy(DiskSortKey.Size);
+
+        Assert.AreEqual("size", browser.SortName);
+        Assert.AreEqual(expected, browser.SortOrder);
+    }
+
+    // Measured: with -a gdu sorts by apparent size only when the name is size.
+    [TestMethod]
+    [DataRow("size", "minus")]
+    [DataRow("nosuch", "plus")]
+    public void StartSortedBy_WithApparentSizes_OnlySizeFollowsThem(string name, string first)
+    {
+        const string Export = """[1,2,{"progname":"gdu"},[{"name":"/l"},{"name":"plus","asize":1,"dsize":900},{"name":"minus","asize":900,"dsize":1}]]""";
+        browser.ChangeColumns(new ListingColumns(ShowApparentSize: true, false, false, false));
+        browser.StartSortedBy(name, "desc");
+
+        browser.Show(JsonAnalysisReader.Read(Export, false).Root!);
+
+        Assert.AreEqual(first, browser.Rows[0].Item!.Name);
+    }
+
+    [TestMethod]
+    public void BarMaxima_RelativeSizes_AreTheLargestOfEachDirectory()
+    {
+        browser.ChangeColumns(new ListingColumns(false, ShowRelativeSize: true, false, false));
+        browser.Show(FixtureTree.Scan("/work/t"));
+        (long, long, long ItemCount) root = browser.BarMaxima;
+        browser.Move(Movement.Down);
+
+        browser.OpenSelected();
+
+        Assert.AreEqual((70000L, 70000L, 3L), root);
+        Assert.AreEqual((5000L, 5000L, 1L), browser.BarMaxima);
     }
 
     [TestMethod]
@@ -112,7 +193,7 @@ public sealed class DirectoryBrowserTests
 
         Assert.AreEqual("/work/t/big.bin", browser.CurrentPath);
         Assert.IsEmpty(browser.Rows);
-        Assert.AreEqual((0L, 0L), browser.BarMaxima);
+        Assert.AreEqual((0L, 0L, 0L), browser.BarMaxima);
     }
 
     [TestMethod]
@@ -170,7 +251,7 @@ public sealed class DirectoryBrowserTests
         Assert.AreEqual("a", browser.Rows.Single().Item!.Name);
         Assert.IsTrue(browser.Rows[0].IsIgnored);
         Assert.AreEqual(0, browser.Totals.DiskUsage);
-        Assert.AreEqual((6009L, 6521L), browser.BarMaxima);
+        Assert.AreEqual((6009L, 6521L, 4L), browser.BarMaxima);
     }
 
     [TestMethod]

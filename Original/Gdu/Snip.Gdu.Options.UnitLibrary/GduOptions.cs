@@ -213,9 +213,24 @@ public sealed record GduOptions
     /// <summary>Config <c>browse-parent-dirs</c>, which no flag sets.</summary>
     public bool BrowseParentDirs { get; init; }
 
+    /// <summary>Config <c>sorting.by</c>, which no flag sets: what the listing is sorted by, empty when no file says.</summary>
+    public string SortBy => GduFlagsTree.FileOnly(this, "sorting.by").Text;
+
+    /// <summary>Config <c>sorting.order</c>, which no flag sets: any text, empty when no file says.</summary>
+    public string SortOrder => GduFlagsTree.FileOnly(this, "sorting.order").Text;
+
     /// <summary>
-    /// The settings only a config file gives and snip does not act on (<c>style</c>, <c>sorting</c>, <c>cleanup</c>), by dotted key,
-    /// those a file gives: kept for <c>--write-config</c> and the log.
+    /// The settings only a config file gives (<c>style</c>, <c>sorting</c>, <c>cleanup</c>), by dotted key, those a file gives:
+    /// for the terminal UI, <c>--write-config</c> and the log.
     /// </summary>
     internal IReadOnlyDictionary<string, GduSettingValue> FileOnlySettings { get; init; } = ReadOnlyDictionary<string, GduSettingValue>.Empty;
+
+    /// <summary>A colour of the config file's <c>style</c> as written there, or gdu's default when no file gives one.</summary>
+    /// <param name="key">The key beneath <c>style</c>, such as <c>footer.text-color</c>.</param>
+    /// <returns>The colour; empty when gdu has no default in its settings.</returns>
+    public string StyleColour(string key) => GduFlagsTree.Colour(this, "style." + key);
+
+    /// <summary>Whether a switch of the config file's <c>style</c> is on.</summary>
+    /// <param name="key">The key beneath <c>style</c>, such as <c>header.hidden</c>.</param>
+    public bool StyleFlag(string key) => GduFlagsTree.FileOnly(this, "style." + key).Bool;
 }

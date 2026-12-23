@@ -144,6 +144,56 @@ public sealed class GduScreenDifferentialTests
     }
 
     [TestMethod]
+    [DataRow("header: {hidden: false}\n  use-old-size-bar: false")]
+    [DataRow("header: {hidden: true}\n  use-old-size-bar: true")]
+    public async Task Listing_EveryStyleAndSortingKey_LooksAsGdu(string shape)
+    {
+        string configuration = $$"""
+            style:
+              {{shape}}
+              footer: {text-color: white, background-color: "#112233", number-color: yellow}
+              selected-row: {text-color: black, background-color: aqua}
+              marked: {text-color: black, background-color: orange}
+              result-row: {number-color: lime, directory-color: "#ff00ff"}
+              progress-modal: {current-item-path-max-len: 5, show-disk-progress-bar: false}
+              show-bar-percentage: true
+              show-item-count-bar: true
+            sorting: {by: name, order: asc}
+            """;
+        await using GduScreens screens = await StartAsync(new GduScreenCase(Tree, "-C", "-f", "export.json") { Size = Wide, Configuration = configuration });
+        await screens.ShowAsync("Sorting by: name asc");
+        await screens.PressAsync("n", "Sorting by: name desc");
+        await screens.PressAsync("enter", "second.txt");
+        await screens.PressAsync("left", "first.txt");
+        await screens.PressAsync("I", "  0.0%");
+        await screens.PressAsync("s", "Sorting by: size asc");
+        await screens.QuitAsync("q");
+    }
+
+    [TestMethod]
+    [DataRow("style:\n  result-row: {number-color: \"\\e[31mX\", directory-color: \"a b\"}\n")]
+    [DataRow("style:\n  footer: {text-color: \"\\e[31mX\", number-color: nosuch}\n  selected-row: {background-color: \"#12\"}\n")]
+    [DataRow("style:\n  header: {text-color: red, background-color: nosuch}\n  result-row: {number-color: \"red:blue\", directory-color: \"-\"}\n")]
+    [DataRow("sorting: {by: \"no[red]such\", order: up}\n")]
+    public async Task Listing_StyleAndSortingGduDoesNotKnow_LooksAsGdu(string configuration)
+    {
+        await using GduScreens screens = await StartAsync(new GduScreenCase(Tree, "-f", "export.json") { Size = Wide, Configuration = configuration });
+        await screens.ShowAsync("first.txt");
+        await screens.PressAsync("a", "8.8 KiB");
+        await screens.QuitAsync("q");
+    }
+
+    [TestMethod]
+    [DataRow("style: {footer: {background-color: red}, header: {text-color: yellow}, result-row: {number-color: lime}}\n")]
+    public async Task Listing_StyleWithNoColor_LooksAsGdu(string configuration)
+    {
+        await using GduScreens screens = await StartAsync(new GduScreenCase(Tree, "--no-color", "t") { Configuration = configuration });
+        await screens.ShowAsync("big.bin");
+        await screens.PressAsync("n", GduScreenText.Orders("/a", "big.bin"), "/a above big.bin");
+        await screens.QuitAsync("q");
+    }
+
+    [TestMethod]
     public async Task Listing_ScannedAgainAfterAFileWasAdded_CorrectsTheTotalsAboveAsGdu()
     {
         await using GduScreens screens = await StartAsync("t");

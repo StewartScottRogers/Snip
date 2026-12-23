@@ -1,4 +1,5 @@
 using Snip.Gdu.Analysis;
+using Snip.Gdu.Report.Json;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Tui.Actions.Marking;
 using Snip.Gdu.Tui.Screen;
@@ -80,6 +81,99 @@ public sealed class ListingRowFormatterTests
         Assert.EndsWith("✓ big.bin", TextOf(row));
         Assert.IsTrue(row.Cells.All(cell => cell.Style.Foreground == TerminalColour.Palette(11) && cell.Style.Background == default));
     }
+
+    [TestMethod]
+    [DataRow(true, false, "   68.4 KiB  92.1% █████████▏▏     1 big.bin")]
+    [DataRow(false, true, "   68.4 KiB █████████▏▏     1  ██        ▏big.bin")]
+    [DataRow(true, true, "   68.4 KiB  92.1% █████████▏▏     1  ██        ▏big.bin")]
+    public void Format_PercentageAndItemCountBar_AreWhereGduPutsThem(bool showPercentage, bool showCountBar, string expected)
+    {
+        browser.ChangeColumns(new ListingColumns(false, false, ShowItemCount: true, ShowModificationTime: false));
+        browser.Show(FixtureTree.Scan("/work/t"));
+
+        Assert.AreEqual(expected, TextOf(Format(0, new GduTuiOptions { ShowBarPercentage = showPercentage, ShowItemCountBar = showCountBar })));
+    }
+
+    [TestMethod]
+    public void Format_ItemCountBarWithoutTheColumn_IsNotDrawn()
+    {
+        browser.ChangeColumns(new ListingColumns(false, false, false, false));
+        browser.Show(FixtureTree.Scan("/work/t"));
+
+        Assert.AreEqual("   68.4 KiB █████████▏▏big.bin", TextOf(Format(0, new GduTuiOptions { ShowItemCountBar = true })));
+    }
+
+    [TestMethod]
+    public void Format_IgnoredRow_HasNoPercentageNorBars()
+    {
+        browser.ChangeColumns(new ListingColumns(false, false, ShowItemCount: true, ShowModificationTime: false));
+        browser.Show(FixtureTree.Scan("/work/t"));
+        browser.ToggleIgnored();
+
+        StyledText row = Format(0, new GduTuiOptions { ShowBarPercentage = true, ShowItemCountBar = true });
+
+        Assert.AreEqual("   68.4 KiB   0.0%           ▏     1            ▏big.bin", TextOf(row));
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Format_ParentRowWithEveryColumn_IsAlignedWithTheNames(bool useUnicodeBars)
+    {
+        browser.Show(FixtureTree.Scan("/work/t"));
+        browser.Move(Input.Movement.Down);
+        browser.OpenSelected();
+        GduTuiOptions options = new() { UseUnicodeBars = useUnicodeBars, ShowBarPercentage = true, ShowItemCountBar = true };
+
+        Assert.AreEqual(TextOf(Format(1, options)).IndexOf("/b", StringComparison.Ordinal), TextOf(Format(0, options)).IndexOf("/..", StringComparison.Ordinal));
+    }
+
+    // gdu ends on the first with an error of Go's; the second is as measured.
+    [TestMethod]
+    [DataRow(-500, "      500 B  +Inf% ")]
+    [DataRow(-499, "      500 B 50000.0% ")]
+    public void Format_ExportWithNegativeSizes_HasABoundedBar(int size, string start)
+    {
+        string export = $$"""[1,2,{"progname":"gdu"},[{"name":"/l"},{"name":"plus","asize":500,"dsize":500},{"name":"minus","asize":{{size}},"dsize":{{size}}}]]""";
+        browser.Show(JsonAnalysisReader.Read(export, false).Root!);
+
+        StyledText row = Format(0, new GduTuiOptions { ShowBarPercentage = true });
+
+        Assert.StartsWith(start, TextOf(row));
+        Assert.IsLessThan(10_100, row.Width);
+    }
+
+    [TestMethod]
+    public void Format_ColoursOfTheConfigFile_AreTheNumbersAndDirectories()
+    {
+        browser.Show(FixtureTree.Scan("/work/t"));
+
+        StyledText row = Format(1, new GduTuiOptions { Colours = new GduTuiColours { RowNumber = "lime", DirectoryName = "#ff00ff" } });
+
+        CellStyle number = new(TerminalColour.Palette(10), IsBold: true);
+        Assert.AreEqual(default, row.Cells[0].Style);
+        Assert.AreEqual(number, row.Cells[4].Style);
+        Assert.AreEqual(new CellStyle(default, IsBold: true), row.Cells[9].Style);
+        Assert.AreEqual(number, row.Cells[28].Style);
+        Assert.AreEqual(number, row.Cells[30].Style);
+        Assert.AreEqual(new CellStyle(TerminalColour.Rgb(0xFF00FF), IsBold: true), row.Cells[^1].Style);
+    }
+
+    // As gdu drew them (measured): what is no colour is no tag, so it is shown, and nothing is bold.
+    [TestMethod]
+    public void Format_ColourThatIsNoTag_IsShownWithoutItsEscapeSequence()
+    {
+        browser.ChangeColumns(new ListingColumns(false, false, false, false));
+        browser.Show(FixtureTree.Scan("/work/t"));
+
+        StyledText row = Format(1, new GduTuiOptions { Colours = new GduTuiColours { RowNumber = "\e[31mX", DirectoryName = "a b" } });
+
+        Assert.AreEqual(" [[31mX::b]   5.9 KiB ▋         ▏[a b::b]/a", TextOf(row));
+        Assert.IsTrue(row.Cells.All(cell => cell.Style == default));
+    }
+
+    private StyledText Format(int row, GduTuiOptions options) =>
+        new ListingRowFormatter(options, new TuiTheme(useColours: true, options.Colours)).Format(browser.Rows[row], browser);
 
     private StyledText Format(int row, bool useColours = true, bool showSymlinkTarget = false) =>
         new ListingRowFormatter(new GduTuiOptions { ShowSymlinkTarget = showSymlinkTarget }, new TuiTheme(useColours)).Format(browser.Rows[row], browser);

@@ -74,6 +74,9 @@ internal sealed class FixtureTree : IScanFileSystem
     public void Add(string path, ScanEntryKind kind, long size) =>
         entries[path] = new ScanEntry(path[(path.LastIndexOf('/') + 1)..], path, kind, size, size, Modified);
 
+    /// <summary>Gives an entry another modification time.</summary>
+    public void Touch(string path, DateTimeOffset modified) => entries[path] = entries[path] with { ModificationTime = modified };
+
     /// <summary>Adds a file that is one of two links to the same inode.</summary>
     public void AddHardLink(string path, long size, ulong inode)
     {

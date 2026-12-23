@@ -40,8 +40,8 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     /// <summary>Gets what the listing shows.</summary>
     public ListingColumns Columns { get; private set; } = columns;
 
-    /// <summary>Gets what the rows are sorted by: never <see cref="DiskSortKey.ApparentSize"/>, which size means with <see cref="ListingColumns.ShowApparentSize"/>.</summary>
-    public DiskSortKey SortKey { get; private set; } = DiskSortKey.Size;
+    /// <summary>Gets gdu's name of what the rows are sorted by, or what the config file calls it: any name gdu does not know sorts by disk usage.</summary>
+    public string SortName { get; private set; } = NameOf(DiskSortKey.Size);
 
     /// <summary>Gets which way the rows are sorted.</summary>
     public DiskSortOrder SortOrder { get; private set; } = DiskSortOrder.Descending;
@@ -53,7 +53,7 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     public ListingTotals Totals { get; private set; }
 
     /// <summary>Gets what each bar is a part of.</summary>
-    public (long DiskUsage, long ApparentSize) BarMaxima { get; private set; }
+    public (long DiskUsage, long ApparentSize, long ItemCount) BarMaxima { get; private set; }
 
     /// <summary>Lists the top of a tree.</summary>
     /// <param name="root">The tree.</param>
@@ -115,12 +115,21 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
         Select(rows.FindIndex(row => row.Item is not null && order.BaseName(row.Item) == left));
     }
 
+    /// <summary>Sets the order at the start, before there is a tree.</summary>
+    /// <param name="name">The name of what to sort by, empty for size.</param>
+    /// <param name="order"><c>asc</c>; anything else is descending.</param>
+    public void StartSortedBy(string name, string order)
+    {
+        SortName = name.Length == 0 ? SortName : name;
+        SortOrder = order == "asc" ? DiskSortOrder.Ascending : DiskSortOrder.Descending;
+    }
+
     /// <summary>Sorts by a key: ascending at first, and the other way each time the same key is asked for again.</summary>
     /// <param name="key">The key.</param>
     public void SortBy(DiskSortKey key)
     {
-        SortOrder = key == SortKey && SortOrder == DiskSortOrder.Ascending ? DiskSortOrder.Descending : DiskSortOrder.Ascending;
-        SortKey = key;
+        SortOrder = NameOf(key) == SortName && SortOrder == DiskSortOrder.Ascending ? DiskSortOrder.Descending : DiskSortOrder.Ascending;
+        SortName = NameOf(key);
         Refresh();
         Select(0);
     }
@@ -228,10 +237,10 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
 
     // The bars are parts of all items, those the filters leave out too. gdu knows ignored rows by their index alone,
     // so while a filter is in force it can leave other items out here than it shows as ignored.
-    private (long DiskUsage, long ApparentSize) BarMaximaOf(IReadOnlyList<DiskItem> items)
+    private (long DiskUsage, long ApparentSize, long ItemCount) BarMaximaOf(IReadOnlyList<DiskItem> items)
     {
         List<DiskItem> whole = [.. items.Where((_, index) => !ignoredRows.Contains(FirstItemRow + index))];
-        return Columns.ShowRelativeSize ? LargestOf(whole) : (whole.Sum(item => item.DiskUsage), whole.Sum(item => item.ApparentSize));
+        return Columns.ShowRelativeSize ? LargestOf(whole) : (whole.Sum(item => item.DiskUsage), whole.Sum(item => item.ApparentSize), whole.Sum(DiskItemOrder.DisplayedItemCount));
     }
 
     private static ListingTotals TotalsOf(List<DiskItem> items) =>
@@ -246,9 +255,27 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
         }
     }
 
-    private DiskSortKey KeyInColumns() =>
-        SortKey == DiskSortKey.Size && Columns.ShowApparentSize ? DiskSortKey.ApparentSize : SortKey;
+    // The names are gdu's, in the config file and the footer.
+    private static string NameOf(DiskSortKey key) => key switch
+    {
+        DiskSortKey.Name => "name",
+        DiskSortKey.ItemCount => "itemCount",
+        DiskSortKey.ModificationTime => "mtime",
+        _ => "size",
+    };
 
-    private static (long DiskUsage, long ApparentSize) LargestOf(List<DiskItem> items) =>
-        (items.Select(item => item.DiskUsage).DefaultIfEmpty().Max(), items.Select(item => item.ApparentSize).DefaultIfEmpty().Max());
+    // Only size itself follows the sizes shown: a name gdu does not know stays with disk usage.
+    private DiskSortKey KeyInColumns() => SortName switch
+    {
+        "name" => DiskSortKey.Name,
+        "itemCount" => DiskSortKey.ItemCount,
+        "mtime" => DiskSortKey.ModificationTime,
+        "size" when Columns.ShowApparentSize => DiskSortKey.ApparentSize,
+        _ => DiskSortKey.Size,
+    };
+
+    private static (long DiskUsage, long ApparentSize, long ItemCount) LargestOf(List<DiskItem> items) =>
+        (LargestOf(items, item => item.DiskUsage), LargestOf(items, item => item.ApparentSize), LargestOf(items, item => DiskItemOrder.DisplayedItemCount(item)));
+
+    private static long LargestOf(List<DiskItem> items, Func<DiskItem, long> measure) => items.Select(measure).DefaultIfEmpty().Max();
 }

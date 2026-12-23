@@ -83,7 +83,9 @@ internal static class GduAiHelp
           `--show-symlink-target`; `--no-confirm-quit`; `--ctrl-c-quits`; `--shell <program>`;
           `--no-spawn-shell` turns `b` and `o` off; `-f` browses an export; the config file's `change-cwd` moves the
           process to each directory listed.
-        - Also not yet ported: the config file's `style:` and `sorting:`.
+        - The config file's `style:` (colours, `header`'s `hidden`, `use-old-size-bar`, `show-bar-percentage`,
+          `show-item-count-bar`) and `sorting:` (`by`: `size`, `name`, `itemCount`, `mtime`; `order`: `asc`, `desc`)
+          change it. A colour is a W3C name in lower case or `#rrggbb`.
 
         Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path` and the config
         file's `browse-parent-dirs` in the terminal UI, `--db` there or naming a `.badger`

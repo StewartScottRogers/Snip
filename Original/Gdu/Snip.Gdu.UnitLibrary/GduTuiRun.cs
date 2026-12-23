@@ -67,7 +67,13 @@ internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invoc
             ShowModificationTime = options.ShowMTime,
             ShowSymlinkTarget = options.ShowSymlinkTarget,
             UseColours = !options.NoColor,
-            UseUnicodeBars = !options.NoUnicode,
+            UseUnicodeBars = !options.NoUnicode && !options.StyleFlag("use-old-size-bar"),
+            Colours = Colours(),
+            HeaderIsHidden = options.StyleFlag("header.hidden"),
+            ShowBarPercentage = options.StyleFlag("show-bar-percentage"),
+            ShowItemCountBar = options.StyleFlag("show-item-count-bar"),
+            SortBy = options.SortBy,
+            SortOrder = options.SortOrder,
             ConfirmQuit = !options.NoConfirmQuit,
             InterruptQuits = options.CtrlCQuits,
             DeletionIsDisabled = options.NoDelete,
@@ -92,6 +98,21 @@ internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invoc
 
     // A scanned name may hold any character: a control character is not sent to the terminal (gdu's sanitizePathForDisplay).
     private static string WithoutControls(string line) => string.Concat(line.Select(character => char.IsControl(character) ? '\uFFFD' : character));
+
+    private GduTuiColours Colours() => new()
+    {
+        HeaderText = options.StyleColour("header.text-color"),
+        HeaderBackground = options.StyleColour("header.background-color"),
+        FooterText = options.StyleColour("footer.text-color"),
+        FooterBackground = options.StyleColour("footer.background-color"),
+        FooterNumber = options.StyleColour("footer.number-color"),
+        SelectedRowText = options.StyleColour("selected-row.text-color"),
+        SelectedRowBackground = options.StyleColour("selected-row.background-color"),
+        MarkedRowText = options.StyleColour("marked.text-color"),
+        MarkedRowBackground = options.StyleColour("marked.background-color"),
+        RowNumber = options.StyleColour("result-row.number-color"),
+        DirectoryName = options.StyleColour("result-row.directory-color"),
+    };
 
     private GduTui NewTui() => new(TuiOptions(), environment.Terminal);
 
