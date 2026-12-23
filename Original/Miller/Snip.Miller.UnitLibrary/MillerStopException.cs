@@ -2,7 +2,7 @@ namespace Snip.Miller;
 
 /// <summary>
 /// A failure where mlr 6.24.0 exits at once from inside the record stream, losing the batch of output in flight, such
-/// as <c>join</c>'s left file not opening. The run writes <see cref="StandardErrorText"/> and exits 1.
+/// as <c>join</c>'s left file not opening. The run writes <see cref="StandardErrorText"/> and exits with <see cref="ExitCode"/>.
 /// </summary>
 internal sealed class MillerStopException : Exception
 {
@@ -28,6 +28,9 @@ internal sealed class MillerStopException : Exception
     {
         this.StandardErrorText = standardErrorText;
     }
+
+    /// <summary>Gets the exit code: 1, or 2 where mlr panics.</summary>
+    public int ExitCode { get; init; } = 1;
 
     /// <summary>Gets what mlr writes on standard error, final newline included.</summary>
     public string StandardErrorText { get; }

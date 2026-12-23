@@ -57,7 +57,7 @@ internal sealed class MillerRecordStream(MillerOptions options, IMillerFiles fil
         }
         catch (MillerStopException exception)
         {
-            return this.Stop(exception.StandardErrorText, 1, keepOutput: false);
+            return this.Stop(exception.StandardErrorText, exception.ExitCode, keepOutput: false);
         }
         catch (MillerFormatException exception)
         {

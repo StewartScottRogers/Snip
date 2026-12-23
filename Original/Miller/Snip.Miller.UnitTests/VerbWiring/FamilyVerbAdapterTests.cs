@@ -45,6 +45,21 @@ public sealed class FamilyVerbAdapterTests
     }
 
     [TestMethod]
+    [DataRow("build")]
+    [DataRow("record")]
+    [DataRow("end")]
+    public void Run_VerbStopsWithAnExitCode_ExitsWithIt(string where)
+    {
+        VerbStoppedException panic = new("panic: x\n") { ExitCode = 2 };
+
+        (int exitCode, string output, string error) = Run(
+            _ => where == "build" ? throw panic : new Probe((_, _, _) => ThrowWhen(where == "record", panic), (_, _) => ThrowWhen(where == "end", panic)),
+            "--icsv", "--ojson", "probe", "in.csv");
+
+        Assert.AreEqual((2, string.Empty, "panic: x\n"), (exitCode, output, error));
+    }
+
+    [TestMethod]
     [DataRow("--help", 0, Usage, "")]
     [DataRow("-q", 1, "", "mlr probe: option \"-q\" not recognized\n")]
     public void Scan_HelpOrBadFlag_EndsTheRun(string flag, int expectedExitCode, string expectedOutput, string expectedError)
@@ -140,6 +155,14 @@ public sealed class FamilyVerbAdapterTests
             "--icsv", "--ocsv", "probe", "then", "cat", "then", "put", "-q", "print $a.\":\".NR; end{print NR}", "in.csv");
 
         Assert.AreEqual((0, "3:2\n1:1\nend:2\n2\n"), (exitCode, output));
+    }
+
+    private static void ThrowWhen(bool condition, Exception exception)
+    {
+        if (condition)
+        {
+            throw exception;
+        }
     }
 
     private static (int ExitCode, string Output, string Error) Run(Func<VerbSurroundings, IRecordTransformer> construct, params string[] arguments)

@@ -10,8 +10,8 @@ A verb is a `VerbEntry` in its family's catalogue: name, measured `--help` text,
 2. `construct` gets a `VerbSurroundings` and makes the `IRecordTransformer`. What mlr checks only in its second pass goes
    here. `VerbSurroundings` is the only way to a DSL built-in, the random numbers, a file, standard error, `--flatsep`
    and type inference. Do not write a DSL function again in a verb.
-3. A run that mlr stops from inside a verb is a `VerbStoppedException` with mlr's exact standard error text, exit 1. While
-   records flow it loses the output in flight.
+3. A run that mlr stops from inside a verb is a `VerbStoppedException` with mlr's exact standard error text, exit 1
+   (`ExitCode = 2` where mlr panics). While records flow it loses the output in flight.
 
 Records mlr emits with a context other than the current one (`tac`, `group-by`, `shuffle` hand each record on with its own
 `NR` and `FILENAME`) go to `IRecordSink.Emit(record, context)` (ADR-0240).

@@ -71,7 +71,36 @@ internal static class MillerComparer
             Environment = NeutralEnvironment,
         });
 
+    /// <summary>
+    /// Compares the two programs where mlr panics while it reads the given text: exit code 2, standard output and the first
+    /// line of standard error are the same. The goroutine trace after that line differs on every run and snip leaves it out (ADR-0124).
+    /// </summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="standardInput">The text both programs read, as UTF-8.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>A task that ends when the comparison has.</returns>
+    public static async Task AssertPanicsAlikeAsync(TestContext context, string standardInput, params string[] arguments)
+    {
+        DifferentialOutcome outcome = await RunCaseAsync(context, new DifferentialCase(["data"], arguments)
+        {
+            StandardInput = Encoding.UTF8.GetBytes(standardInput),
+            Environment = NeutralEnvironment,
+        });
+        string panic = Encoding.UTF8.GetString(outcome.Upstream.StandardError.Span);
+        Assert.StartsWith("panic: ", panic);
+        Assert.AreEqual((2, 2), (outcome.Upstream.ExitCode, outcome.Snip.ExitCode));
+        Assert.AreEqual(Encoding.UTF8.GetString(outcome.Upstream.StandardOutput.Span), Encoding.UTF8.GetString(outcome.Snip.StandardOutput.Span));
+        Assert.AreEqual(panic[..(panic.IndexOf('\n', StringComparison.Ordinal) + 1)], Encoding.UTF8.GetString(outcome.Snip.StandardError.Span));
+    }
+
     private static async Task<ProcessResult> AssertCaseMatchesAsync(TestContext context, DifferentialCase differentialCase)
+    {
+        DifferentialOutcome outcome = await RunCaseAsync(context, differentialCase);
+        Assert.IsTrue(outcome.IsMatch, $"mlr {string.Join(' ', differentialCase.Arguments)}{Environment.NewLine}{outcome.DifferenceReport}");
+        return outcome.Upstream;
+    }
+
+    private static async Task<DifferentialOutcome> RunCaseAsync(TestContext context, DifferentialCase differentialCase)
     {
         string? mlrPath = UpstreamEnvironment.Find("Miller", Environment.GetEnvironmentVariable);
         if (mlrPath is null)
@@ -82,10 +111,8 @@ internal static class MillerComparer
         DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-miller-");
         try
         {
-            DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), mlrPath, SnipExecutablePath)
+            return await new DifferentialHarness(new ChildProcessRunner(), mlrPath, SnipExecutablePath)
                 .RunAsync(differentialCase, Fixture, Path.Combine(temporary.FullName, "fixture"), context.CancellationToken);
-            Assert.IsTrue(outcome.IsMatch, $"mlr {string.Join(' ', differentialCase.Arguments)}{Environment.NewLine}{outcome.DifferenceReport}");
-            return outcome.Upstream;
         }
         finally
         {

@@ -1,7 +1,7 @@
 namespace Snip.Miller.Verbs.Contracts;
 
 /// <summary>
-/// mlr 6.24.0 stops the run from inside a verb, exit 1: while it constructs the verb (a regex that does not compile,
+/// mlr 6.24.0 stops the run from inside a verb: while it constructs the verb (a regex that does not compile,
 /// a template file that does not open), or on a record, when the output still in flight is lost.
 /// </summary>
 public sealed class VerbStoppedException : Exception
@@ -28,6 +28,9 @@ public sealed class VerbStoppedException : Exception
     {
         this.StandardErrorText = standardErrorText;
     }
+
+    /// <summary>Gets the exit code: 1, or 2 where mlr panics.</summary>
+    public int ExitCode { get; init; } = 1;
 
     /// <summary>Gets exactly what mlr writes to standard error.</summary>
     public string StandardErrorText { get; }
