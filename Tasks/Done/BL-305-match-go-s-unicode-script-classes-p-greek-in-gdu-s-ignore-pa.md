@@ -5,10 +5,10 @@ priority: Low
 assignee: Claude
 pipeline: port
 depends-on: [BL-130]
-touches: [Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Filters/GoRegex, Original/Gdu/Snip.Gdu.Scanner.UnitTests/Filters/GoRegex]
+touches: [Shared/GoRegex, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Filters, Original/Gdu/Snip.Gdu.Scanner.UnitTests/Filters, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Snip.Gdu.Scanner.UnitLibrary.csproj]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-23
 ---
 # BL-305 — Match Go's Unicode script classes (\p{Greek}) in gdu's ignore patterns (Snip.Gdu.Scanner Filters/GoRegex)
 
@@ -22,13 +22,17 @@ BL-130 translates gdu's RE2 ignore patterns into .NET (`Filters/GoRegex`, ADR-01
 
 ## Acceptance criteria
 
-- [ ] A unit test shows `\p{Greek}`, `\P{Greek}`, `\p{Old_Italic}`, `\p{^Latin}` and `[\p{Han}a]` translate to patterns that match a code point of the script and refuse one outside it.
-- [ ] No Go script name (`unicode.Scripts`, Go 1.27.4) raises `NotSupportedException` any more.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Gdu.Scanner.UnitLibrary passes every gate.
+- [x] A unit test shows `\p{Greek}`, `\P{Greek}`, `\p{Old_Italic}`, `\p{^Latin}` and `[\p{Han}a]` translate to patterns that match a code point of the script and refuse one outside it.
+- [x] No Go script name (`unicode.Scripts`, Go 1.27.4) raises `NotSupportedException` any more.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Gdu.Scanner.UnitLibrary passes every gate.
 
 ## Notes
+
+Delivered with BL-490 (ADR-0263): the script tables are in `Shared/GoRegex`, and a pattern now becomes a program for Go's matcher instead of a .NET pattern. `gdu -I` measured with `.*\p{Greek}+`, `.*\p{Old_Italic}`, `.*\p{Garay}` and `.*\p{SignWriting}`: snip prints the same.
 
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: c037edc2 46f71657 b6b5ead5.
+- 2026-12-23: Doing -> Done. Delivered with BL-490: gdu's ignore patterns match every Unicode script class through Shared/GoRegex (ADR-0263).

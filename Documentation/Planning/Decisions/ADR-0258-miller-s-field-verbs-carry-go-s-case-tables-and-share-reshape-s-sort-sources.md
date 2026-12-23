@@ -26,6 +26,7 @@ needed a decision:
   and its tests compile theirs. One source, no reference between verb libraries, no change to a shared layer.
 - **`MillerRegex` in `Snip.Miller.Verbs.Contracts` compiles with `RegexOptions.NonBacktracking`.** Matching time is linear in the
   text, as in Go. It refuses lookarounds and backreferences, which Go refuses too, with the same message.
+  ADR-0263 replaced that engine with a port of Go's, which keeps both.
 - **`template` reads its files when it is constructed.** It reads every `-t` file, even when a later flag replaces the names.
 
 ## Consequences
