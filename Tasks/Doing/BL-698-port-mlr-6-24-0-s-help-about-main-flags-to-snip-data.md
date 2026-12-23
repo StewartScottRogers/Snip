@@ -36,3 +36,4 @@ Take flag names from `MillerFlagTable`, not a second list. ADR-0269 rules what h
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 56131946 e2d3b868 491e00a9 84305944.
