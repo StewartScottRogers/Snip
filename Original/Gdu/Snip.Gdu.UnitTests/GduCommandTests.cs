@@ -109,7 +109,6 @@ public sealed class GduCommandTests
     [DataRow("--write-config")]
     [DataRow("-l", "gdu.log")]
     [DataRow("-D", "gdu.badger", "t")]
-    [DataRow("-d")]
     [DataRow("-A", "t")]
     [DataRow("--exclusive-size", "t")]
     [DataRow("-o", "-", "-s", "t")]

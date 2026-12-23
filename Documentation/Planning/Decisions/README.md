@@ -229,3 +229,4 @@ as one line.
 | [0233](ADR-0233-miller-s-remaining-verbs-go-into-family-libraries-over-one-contract-and-each-format-registers-itself.md) | Miller's remaining verbs go into family libraries over one contract, and each format registers itself | Accepted | 2026-12-22 |
 | [0231](ADR-0231-snip-fuzzy-restores-bracketed-paste-mode-as-reported-and-never-types-a-broken-report.md) | snip fuzzy leaves bracketed paste mode as the terminal reported it, and never types a broken report into the query | Accepted | 2026-12-22 |
 | [0234](ADR-0234-bzip2-and-xz-are-decoded-as-streams-in-the-shared-snip-decompression.md) | bzip2 and xz are decoded as streams in the shared Snip.Decompression | Accepted | 2026-12-22 |
+| [0235](ADR-0235-snip-disk-lists-mounted-disks-as-gdu-does-and-stays-interruptible-while-a-mount-is-silent.md) | snip disk lists mounted disks as gdu does, and stays interruptible while a mount is silent | Accepted | 2026-12-22 |

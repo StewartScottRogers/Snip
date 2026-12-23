@@ -1,5 +1,6 @@
 using Snip.Command.Abstractions;
 using Snip.Gdu.Options;
+using Snip.Gdu.Report.Devices;
 using Snip.Gdu.Report.Json;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Tui;
@@ -31,6 +32,9 @@ internal sealed record GduEnvironment(
 {
     /// <summary>What opens an archive to browse it, from its absolute path, as a stream that can seek.</summary>
     public Func<string, Stream> OpenArchive { get; init; } = ScanOptions.OpenOnDisk;
+
+    /// <summary>The mounted disks <c>--show-disks</c> lists.</summary>
+    public IMountedDiskReader MountedDisks { get; init; } = SystemMountedDisks.ForThisMachine();
 
     /// <summary>The real machine this process runs on.</summary>
     public static GduEnvironment ForThisMachine()

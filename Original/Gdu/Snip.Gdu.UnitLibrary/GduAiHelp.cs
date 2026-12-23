@@ -45,6 +45,9 @@ internal static class GduAiHelp
         - `-D`, `--db <file>`: also store the scan in an SQLite database, replacing the one there; a file gdu did not
           make is refused. `-r`, `--read-from-storage`: list the scan of that same directory from `--db` without
           scanning; it works with every listing option and with `-o`. Neither works in the terminal UI: pass `-n`.
+        - `-d`, `--show-disks`: instead of a listing, the mounted disks of Linux and macOS as a table (Device, Size,
+          Used, Free, Used%, Mount point); directories given are not scanned. On Windows it is gdu's error, exit 1. A
+          network mount that does not answer holds it up, as it does gdu. At a terminal add `-n`.
         - `-h`, `--help`; `-v`, `--version`; `snip disk help [command]`;
           `snip disk completion bash|zsh|fish|powershell [--no-descriptions]`: gdu's completion scripts.
           They complete the command name `gdu`, and are answered by `snip disk __complete` (`__completeNoDesc`
@@ -63,7 +66,7 @@ internal static class GduAiHelp
 
         Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path` and the config
         file's `change-cwd` and `browse-parent-dirs` in the terminal UI, `--db` there or naming a `.badger`
-        directory, `--show-disks`,
+        directory, `--show-disks` there off Windows,
         `--archive-browsing` in the terminal UI or over a tar file compressed with bzip2 or xz, `--write-config`,
         `--log-file`, `--show-annexed-size`, `--exclusive-size` off Windows, and an export with `-s`, `-t` or `--depth`.
 

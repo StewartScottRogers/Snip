@@ -113,6 +113,8 @@ public sealed class GduDifferentialTests
     [DataRow("-np --max-age bad t")]
     [DataRow("-np --since bad t")]
     [DataRow("-np --interactive t")]
+    [DataRow("-d -o - t")]
+    [DataRow("-d -f import.json")]
     [DataRow("-np -I ( t")]
     [DataRow("-np -I a[b t")]
     [DataRow(@"-np -I a\q t")]
@@ -134,6 +136,14 @@ public sealed class GduDifferentialTests
     [DataRow("-np -f nosuch.json")]
     [DataRow("-np -X nosuch t")]
     public async Task Error_WithTheOperatingSystemsText_MatchesGdu(string commandLine) =>
+        await AssertMatchesGduAsync(commandLine.Split(' '));
+
+    // Windows alone: elsewhere the table shows the machine's own disks, whose free space changes between the two runs.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("-d")]
+    [DataRow("--show-disks -n --si t")]
+    public async Task ShowDisks_OnWindows_IsRefused_MatchesGdu(string commandLine) =>
         await AssertMatchesGduAsync(commandLine.Split(' '));
 
     [TestMethod]

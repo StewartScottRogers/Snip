@@ -1,6 +1,7 @@
 using Snip.Command.Abstractions;
 using Snip.Gdu.Analysis;
 using Snip.Gdu.Options;
+using Snip.Gdu.Report.Devices;
 using Snip.Gdu.Report.Json;
 using Snip.Gdu.Report.Text;
 using Snip.Gdu.Scanner;
@@ -14,8 +15,8 @@ namespace Snip.Gdu;
 /// <summary>
 /// gdu 6.0.0's root command (<c>runE</c> and <c>App.Run</c>): the config files and the command line, the help
 /// and version, the checks of the roots and options, then the terminal UI (<see cref="GduTuiRun"/>), or a listing or JSON
-/// export of a scan, which <c>--db</c> stores (<see cref="ScanDatabase"/>) and <c>--read-from-storage</c> loads, or a
-/// listing of an imported JSON export.
+/// export of a scan, which <c>--db</c> stores (<see cref="ScanDatabase"/>) and <c>--read-from-storage</c> loads, a
+/// listing of an imported JSON export, or the mounted disks (<c>--show-disks</c>).
 /// </summary>
 /// <param name="command">The command, named by a not-yet-ported answer.</param>
 /// <param name="environment">The machine.</param>
@@ -100,7 +101,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     }
 
     private bool IsUnported(GduOptions options, bool inTerminalUi) =>
-        GduUnportedOptions.StopsTheRun(options, Windows) || (inTerminalUi && GduUnportedOptions.StopsTheTerminalUi(options));
+        GduUnportedOptions.StopsTheRun(options, Windows) || (inTerminalUi && GduUnportedOptions.StopsTheTerminalUi(options, Windows));
 
     // gdu checks that the database is there after the options that need others, and before how many roots there are.
     private string? ValidationError(GduOptions options, int rootCount) =>
@@ -145,6 +146,18 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(invocation, refusal);
         }
 
+        return options.ShowDisks ? ListDisks(options) : RunAnalysis(options, attributes!, filters, database, paths, roots, inTerminalUi);
+    }
+
+    private int RunAnalysis(
+        GduOptions options,
+        JsonExportAttributes attributes,
+        GduScanFilters filters,
+        ScanDatabase? database,
+        IReadOnlyList<string> paths,
+        List<string> roots,
+        bool inTerminalUi)
+    {
         GduTuiRun terminalUi = new(
             environment,
             invocation,
@@ -161,7 +174,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         }
 
         Func<ScanOutcome> analysis = AnalysisOf(options, database, roots[0], () => Scan(options, filters.All, paths, invocation.Cancellation));
-        return PrintAnalysis(options, attributes!, filters, analysis, roots);
+        return PrintAnalysis(options, attributes, filters, analysis, roots);
     }
 
     private int PrintAnalysis(GduOptions options, JsonExportAttributes attributes, GduScanFilters filters, Func<ScanOutcome> analysis, List<string> roots)
@@ -205,6 +218,14 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         }
 
         return options.ReadFromStorage ? () => database.Load(root) : () => database.StoreScan(ScanRoots.FollowedEntry(root, environment.ScanFiles), scan);
+    }
+
+    private int ListDisks(GduOptions options)
+    {
+        MountedDiskList mounted = environment.MountedDisks.Read(invocation.Cancellation);
+        return mounted.Error is null
+            ? Print(MountedDiskTableFormatter.Format(mounted.Disks, TextOptions(options)))
+            : GduExit.Failure(invocation, "loading mount points: " + mounted.Error);
     }
 
     private int Import(GduOptions options, GduTuiRun? terminalUi)
@@ -306,6 +327,11 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             ReverseSort = options.ReverseSort,
             DirectorySeparator = environment.ScanFiles.DirectorySeparator,
         };
+        return Print(TextListingFormatter.Format(DiskListingSelector.Select(root, listing), TextOptions(options)));
+    }
+
+    private TextListingOptions TextOptions(GduOptions options)
+    {
         TextListingOptions commandLineText = new()
         {
             ShowApparentSize = options.ShowApparentSize,
@@ -315,8 +341,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             UseSIPrefix = options.Si,
             FixedUnit = options.ShowInKib ? FixedSizeUnit.Kilo : FixedSizeUnit.None,
         };
-        TextListingOptions text = BlockSizeSetting.ApplyFromEnvironment(commandLineText, environment.ReadVariable);
-        return Print(TextListingFormatter.Format(DiskListingSelector.Select(root, listing), text));
+        return BlockSizeSetting.ApplyFromEnvironment(commandLineText, environment.ReadVariable);
     }
 
     private int Print(string text)
