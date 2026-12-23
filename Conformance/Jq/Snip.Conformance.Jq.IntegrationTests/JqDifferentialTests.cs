@@ -376,16 +376,22 @@ public sealed class JqDifferentialTests
             "-c",
             "(1425599621, 1436000000 | localtime, strflocaltime(\"%c %z %Z %s\"), strftime(\"%c %z %Z %s\")), ([2015,2,8,2,30,0], [2015,10,1,1,30,0] | strflocaltime(\"%F %T %Z %s\")), (\"2015-03-05 7:05 PM\" | strptime(\"%F %I:%M %p\"))");
 
-    // jq-windows's C runtime reads TZ (EST5EDT gives 18 EST); snip reads the system zone (BL-396).
+    // The C runtime of jq's Windows build reads TZ by rules of its own and refuses no value (ADR-0230).
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
-    [Ignore("snip json differs from jq: TZ is not read on Windows (BL-396)")]
-    public async Task DateBuiltins_InTheZoneTzNames_MatchesJqOnWindows() =>
+    [DataRow("EST5EDT")]
+    [DataRow("IST-5:30")]
+    [DataRow("AAA-3:15:30BBB")]
+    [DataRow("America/New_York")]
+    [DataRow("EST5EDT,M3.2.0,M11.1.0")]
+    [DataRow("XXX100YYY")]
+    [DataRow("")]
+    public async Task DateBuiltins_InTheZoneTzNames_MatchesJqOnWindows(string zone) =>
         await AssertMatchesJqAsync(
-            new JqRun { Environment = { ["TZ"] = "EST5EDT" } },
+            new JqRun { Environment = { ["TZ"] = zone } },
             "-n",
             "-c",
-            "1425599621 | localtime, strflocaltime(\"%H %Z %z\"), (localtime | mktime)");
+            "(1425599621, 1436000000 | localtime, strflocaltime(\"%H %Z %z\"), strftime(\"%Z %z\"), (localtime | mktime)), ([2015,2,8,2,30,0], [2015,10,1,1,30,0], [1960,0,1,0,0,0] | . + [0,0] | strflocaltime(\"%c %Z %z\"))");
 
     [TestMethod]
     public async Task Modules_ImportFromTheLibraryPath_MatchesJq() =>

@@ -649,6 +649,19 @@ public sealed class JqCommandTests
         Assert.AreEqual((0, expected), (exitCode, output));
     }
 
+    [TestMethod]
+    [DataRow(true, "[2015,2,5,18,53,41,4,63]\r\n\"18 EST -0500\"\r\n1425581621\r\n")]
+    [DataRow(false, "[2015,2,5,23,53,41,4,63]\n\"23 UTC +0000\"\n1425599621\n")]
+    public void Run_LocalTimeBuiltins_ReadTheZoneOfTzThemselvesOnlyOnWindows(bool windows, string expected)
+    {
+        (int exitCode, string output, _) = JqRunner.Run(
+            ["-n", "-c", "1425599621 | localtime, strflocaltime(\"%H %Z %z\"), (localtime | mktime)"],
+            windows: windows,
+            environment: new Dictionary<string, string> { ["TZ"] = "EST5EDT" });
+
+        Assert.AreEqual((0, expected), (exitCode, output));
+    }
+
     /// <summary>Standard output once the program reading it has gone.</summary>
     private sealed class OutputWithoutReader : StringWriter
     {

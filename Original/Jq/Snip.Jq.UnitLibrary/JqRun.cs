@@ -232,7 +232,7 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
         JqStringBuiltins.Register(catalogue);
         JqMathBuiltins.Register(catalogue);
         JqPathBuiltins.Register(catalogue);
-        JqDateBuiltins.Register(catalogue, system.Clock, JqDatePlatforms.FromRuntimeIdentifier(system.RuntimeIdentifier));
+        JqDateBuiltins.Register(catalogue, system.Clock, JqDatePlatforms.FromRuntimeIdentifier(system.RuntimeIdentifier), system.ReadVariable("TZ"));
         JqModuleBuiltins.Register(catalogue, modules, host);
         return catalogue;
     }

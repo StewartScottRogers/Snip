@@ -58,7 +58,7 @@ internal static class JqWindowsStrftime
     /// <param name="format">The format.</param>
     /// <param name="zone">The local time zone, which <c>%z</c> and <c>%Z</c> name.</param>
     /// <returns>The text, or <see langword="null"/> where the runtime fails (jq's "unknown system failure").</returns>
-    public static string? Format(JqBrokenDownTime time, string format, TimeZoneInfo zone)
+    public static string? Format(JqBrokenDownTime time, string format, JqWindowsZone zone)
     {
         string? text = Expand(format, time, alternate: false, zone, allowFlags: true);
         if (text is null || (text.Length == 0 && format.Length > 0))
@@ -69,7 +69,7 @@ internal static class JqWindowsStrftime
         return Encoding.UTF8.GetByteCount(text) < Encoding.UTF8.GetByteCount(format) + 100 ? text : null;
     }
 
-    private static string? Expand(string format, JqBrokenDownTime time, bool alternate, TimeZoneInfo zone, bool allowFlags)
+    private static string? Expand(string format, JqBrokenDownTime time, bool alternate, JqWindowsZone zone, bool allowFlags)
     {
         StringBuilder output = new();
         int index = 0;
@@ -172,10 +172,10 @@ internal static class JqWindowsStrftime
 
     private static string UtcOffset(Conversion conversion)
     {
-        TimeSpan offset = conversion.Time.IsDaylightSaving ? conversion.Time.UtcOffset : conversion.Zone.BaseUtcOffset;
+        TimeSpan offset = conversion.Time.IsDaylightSaving ? conversion.Time.UtcOffset : conversion.Zone.StandardOffset;
         int minutes = (int)Math.Abs(offset.TotalMinutes);
         string sign = offset < TimeSpan.Zero ? "-" : "+";
-        return string.Create(CultureInfo.InvariantCulture, $"{sign}{minutes / 60:00}{minutes % 60:00}");
+        return string.Create(CultureInfo.InvariantCulture, $"{sign}{minutes / 60 % 100:00}{minutes % 60:00}");
     }
 
     private static int TwelveHour(int hour) => hour % 12 == 0 ? 12 : hour % 12;
@@ -184,7 +184,7 @@ internal static class JqWindowsStrftime
 
     private static string IsoWeekDay(int weekDay) => weekDay == 0 ? "7" : weekDay.ToString(CultureInfo.InvariantCulture);
 
-    private readonly record struct Conversion(JqBrokenDownTime Time, bool Alternate, TimeZoneInfo Zone)
+    private readonly record struct Conversion(JqBrokenDownTime Time, bool Alternate, JqWindowsZone Zone)
     {
         public bool ValidYear => InRange(Time.Year, -1900, 8099);
 

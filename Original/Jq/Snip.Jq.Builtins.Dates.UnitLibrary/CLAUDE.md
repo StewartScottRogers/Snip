@@ -2,8 +2,8 @@
 
 jq-1.8.2's date builtins: `now`, `mktime`, `gmtime`, `localtime`, `strftime/1`, `strflocaltime/1`,
 `strptime/1`, and builtin.jq's `todate`, `fromdate`, `todateiso8601`, `fromdateiso8601`. Part of the jq
-port behind `snip json`. `JqDateBuiltins.Register(catalogue, timeProvider, platform)` adds them; the host
-passes the clock, its `LocalTimeZone` and the `JqDatePlatform` whose jq build to answer as, the only
+port behind `snip json`. `JqDateBuiltins.Register(catalogue, timeProvider, platform, zoneVariable)` adds them; the host
+passes the clock, its `LocalTimeZone`, the `JqDatePlatform` whose jq build to answer as and `TZ`, the only
 ambient state the builtins read.
 
 - One builtin per file (`Jq<Name>Builtin`). The builtin.jq wrappers take no closure, so they are C#
@@ -12,6 +12,8 @@ ambient state the builtins read.
 - `JqCLibrary` is what one platform's jq gets from its C library; the builtins know no platform.
   - `JqWindowsCLibrary`, `JqWindowsStrftime`, `JqWindowsStrptime`: measured on the Windows binary
     (ADR-0152), never from NetBSD's strptime source.
+  - `JqWindowsZone` is the zone Windows uses: `JqWindowsVariableZone` from `TZ` by the C runtime's own rules (ADR-0230),
+    not POSIX ones, or `JqWindowsSystemZone` when `TZ` is unset. Elsewhere .NET has read `TZ` already.
   - `JqGlibcCLibrary`, `JqGlibcStrftime`, `JqGlibcStrptime`: measured on the Linux binary (ADR-0211),
     never from glibc's source, which is LGPL.
   - `JqAppleCLibrary`, `JqAppleStrftime`, `JqAppleStrptime`: from jq's and Apple's published source,

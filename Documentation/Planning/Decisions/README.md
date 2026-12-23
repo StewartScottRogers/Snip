@@ -225,3 +225,4 @@ as one line.
 | [0215](ADR-0215-snip-disk-browses-archives-with-its-own-zip-and-tar-readers-and-bounds-what-they-read.md) | snip disk browses archives with its own zip and tar readers, and bounds what they read | Accepted | 2026-12-22 |
 | [0223](ADR-0223-in2csv-reads-xls-by-hand-as-xlrd-does-with-bounds-on-damaged-files.md) | in2csv reads xls by hand as xlrd does, with bounds on damaged files | Accepted | 2026-12-22 |
 | [0225](ADR-0225-snip-list-goes-on-past-a-directory-or-entry-it-cannot-read-as-eza-does.md) | snip list goes on past a directory or entry it cannot read, as eza does | Accepted | 2026-12-22 |
+| [0230](ADR-0230-snip-json-reads-tz-on-windows-as-the-universal-c-runtime-does.md) | snip json reads TZ on Windows as the Universal C Runtime does | Accepted | 2026-12-22 |

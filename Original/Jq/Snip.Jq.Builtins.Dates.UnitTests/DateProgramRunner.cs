@@ -15,9 +15,9 @@ internal static class DateProgramRunner
 {
     public static readonly DateTimeOffset MeasuredNow = new(2015, 3, 5, 23, 53, 41, 500, TimeSpan.Zero);
 
-    public static string Run(string program, TimeZoneInfo? zone = null, JqDatePlatform platform = JqDatePlatform.Windows)
+    public static string Run(string program, TimeZoneInfo? zone = null, JqDatePlatform platform = JqDatePlatform.Windows, string? zoneVariable = null)
     {
-        JqCompilation compilation = Compile(program, zone, platform);
+        JqCompilation compilation = Compile(program, zone, platform, zoneVariable);
         Assert.IsTrue(compilation.Succeeded, compilation.RenderErrors("\n"));
         List<string> lines = [];
         try
@@ -43,10 +43,10 @@ internal static class DateProgramRunner
         return reader.Next().Value!;
     }
 
-    private static JqCompilation Compile(string program, TimeZoneInfo? zone, JqDatePlatform platform)
+    private static JqCompilation Compile(string program, TimeZoneInfo? zone, JqDatePlatform platform, string? zoneVariable = null)
     {
         JqBuiltinCatalogue catalogue = new();
-        JqDateBuiltins.Register(catalogue, new FixedClock(MeasuredNow, zone ?? FixedClock.Arizona), platform);
+        JqDateBuiltins.Register(catalogue, new FixedClock(MeasuredNow, zone ?? FixedClock.Arizona), platform, zoneVariable);
         return new JqCompiler(catalogue).Compile(program, []);
     }
 }

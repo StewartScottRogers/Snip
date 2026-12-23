@@ -14,11 +14,12 @@ internal abstract class JqCLibrary(TimeZoneInfo zone)
 
     /// <summary>Gets the C library a platform's jq runs on.</summary>
     /// <param name="platform">The platform.</param>
-    /// <param name="zone">The time zone local time is in.</param>
+    /// <param name="zone">The time zone local time is in, unless <paramref name="zoneVariable"/> gives Windows another.</param>
+    /// <param name="zoneVariable">The value of <c>TZ</c>, which only the Windows library reads itself (ADR-0230), or <see langword="null"/>.</param>
     /// <returns>The library.</returns>
-    public static JqCLibrary For(JqDatePlatform platform, TimeZoneInfo zone) => platform switch
+    public static JqCLibrary For(JqDatePlatform platform, TimeZoneInfo zone, string? zoneVariable = null) => platform switch
     {
-        JqDatePlatform.Windows => new JqWindowsCLibrary(zone),
+        JqDatePlatform.Windows => new JqWindowsCLibrary(zone, zoneVariable),
         JqDatePlatform.MacOS => new JqAppleCLibrary(zone),
         _ => new JqGlibcCLibrary(zone),
     };

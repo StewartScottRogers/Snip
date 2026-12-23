@@ -5,8 +5,9 @@ namespace Snip.Jq.Builtins.Dates;
 /// pinned jq-1.8.2 binary runs on does them (measured, ADR-0152): <c>gmtime</c>, <c>localtime</c>,
 /// <c>_mkgmtime</c> and <c>mktime</c>, each with that runtime's range, and the local ones in an injected time zone.
 /// </summary>
-/// <param name="zone">The time zone local time is in, as the C runtime reads it from the system or <c>TZ</c>.</param>
-internal sealed class JqWindowsCLibrary(TimeZoneInfo zone) : JqCLibrary(zone)
+/// <param name="systemZone">The system's time zone, which local time is in while <c>TZ</c> is unset or empty.</param>
+/// <param name="zoneVariable">The value of <c>TZ</c>, or <see langword="null"/> when it is not set.</param>
+internal sealed class JqWindowsCLibrary(TimeZoneInfo systemZone, string? zoneVariable = null) : JqCLibrary(systemZone)
 {
     /// <summary>The earliest second <c>gmtime</c> and <c>_mkgmtime</c> accept: 1969-12-31T12:00:00Z.</summary>
     public const long EarliestUniversalSecond = -43_200;
@@ -26,6 +27,10 @@ internal sealed class JqWindowsCLibrary(TimeZoneInfo zone) : JqCLibrary(zone)
     private const int EarliestYearField = 69;
 
     private const int LatestYearField = 1102;
+
+    private const long SecondsNearAnEnd = 3 * JqCalendar.SecondsPerDay;
+
+    private readonly JqWindowsZone runtimeZone = JqWindowsZone.For(zoneVariable, systemZone);
 
     /// <summary>
     /// Converts seconds to UTC broken-down time as jq's <c>gmtime</c> does: the number truncated toward zero.
@@ -83,7 +88,7 @@ internal sealed class JqWindowsCLibrary(TimeZoneInfo zone) : JqCLibrary(zone)
         }
 
         time = Local((long)seconds);
-        return true;
+        return time is not null;
     }
 
     /// <summary>
@@ -95,13 +100,13 @@ internal sealed class JqWindowsCLibrary(TimeZoneInfo zone) : JqCLibrary(zone)
     /// <returns>Whether the runtime normalised them.</returns>
     private bool TryNormaliseLocal(JqBrokenDownTime time)
     {
-        long universalSeconds = HasRuntimeYear(time) ? UniversalSecondsOfWallClock(time.ToSeconds()) : -1;
-        if (universalSeconds is < 0 or > LatestLocalSecond)
+        long universalSeconds = HasRuntimeYear(time) ? runtimeZone.UniversalSecondsOfWallClock(time.ToSeconds()) : -1;
+        if (universalSeconds is < 0 or > LatestLocalSecond || Local(universalSeconds) is not { } normalised)
         {
             return false;
         }
 
-        time.CopyFieldsFrom(Local(universalSeconds));
+        time.CopyFieldsFrom(normalised);
         return true;
     }
 
@@ -110,14 +115,20 @@ internal sealed class JqWindowsCLibrary(TimeZoneInfo zone) : JqCLibrary(zone)
 
     /// <inheritdoc/>
     /// <remarks>The fields go to <c>strftime</c> as they are, unnormalised.</remarks>
-    public override string? FormatUniversal(JqBrokenDownTime time, string format) => JqWindowsStrftime.Format(time, format, Zone);
+    public override string? FormatUniversal(JqBrokenDownTime time, string format) => JqWindowsStrftime.Format(time, format, runtimeZone);
 
     /// <inheritdoc/>
+    /// <remarks>Fields <c>mktime</c> refuses keep <c>tm_isdst</c> at -1, which <c>%z</c> and <c>%Z</c> take for daylight saving time.</remarks>
     public override string? FormatLocal(JqBrokenDownTime time, string format)
     {
         ArgumentNullException.ThrowIfNull(time);
-        TryNormaliseLocal(time);
-        return JqWindowsStrftime.Format(time, format, Zone);
+        if (!TryNormaliseLocal(time))
+        {
+            time.IsDaylightSaving = true;
+            time.UtcOffset = runtimeZone.DaylightOffset;
+        }
+
+        return JqWindowsStrftime.Format(time, format, runtimeZone);
     }
 
     /// <inheritdoc/>
@@ -137,23 +148,21 @@ internal sealed class JqWindowsCLibrary(TimeZoneInfo zone) : JqCLibrary(zone)
         return truncated >= earliest && truncated <= latest;
     }
 
-    private long UniversalSecondsOfWallClock(long wallSeconds)
+    /// <summary>
+    /// The runtime's local fields at a second it accepts. More than three days from either end of its range it converts
+    /// the local second as <c>gmtime</c> does, and fails where that fails, which only an offset of days reaches.
+    /// </summary>
+    private JqBrokenDownTime? Local(long universalSeconds)
     {
-        if (wallSeconds is < -JqCalendar.SecondsPerDay or > LatestLocalSecond + JqCalendar.SecondsPerDay)
+        (TimeSpan offset, bool isDaylightSaving) = runtimeZone.At(universalSeconds);
+        long wallSeconds = universalSeconds + (long)offset.TotalSeconds;
+        JqBrokenDownTime? time = JqBrokenDownTime.FromSeconds(wallSeconds);
+        if (universalSeconds is > SecondsNearAnEnd and < LatestLocalSecond - SecondsNearAnEnd && !TryUniversal(wallSeconds, out time))
         {
-            return -1;
+            return null;
         }
 
-        DateTime wallClock = DateTime.SpecifyKind(DateTime.UnixEpoch.AddSeconds(wallSeconds), DateTimeKind.Unspecified);
-        return wallSeconds - (long)Zone.GetUtcOffset(wallClock).TotalSeconds;
-    }
-
-    private JqBrokenDownTime Local(long universalSeconds)
-    {
-        DateTime instant = DateTime.UnixEpoch.AddSeconds(universalSeconds);
-        TimeSpan offset = Zone.GetUtcOffset(instant);
-        JqBrokenDownTime time = JqBrokenDownTime.FromSeconds(universalSeconds + (long)offset.TotalSeconds);
-        time.IsDaylightSaving = Zone.IsDaylightSavingTime(instant);
+        time.IsDaylightSaving = isDaylightSaving;
         time.UtcOffset = offset;
         return time;
     }
