@@ -544,16 +544,25 @@ public sealed class RipgrepRunTests : IDisposable
     }
 
     [TestMethod]
-    [DataRow("hello docs/readme.md", 0, 1, DisplayName = "one file")]
-    [DataRow("--json hello docs/readme.md", 0, 1, DisplayName = "one file, --json")]
-    [DataRow("-j1 hello docs src", 0, 1, DisplayName = "one thread, gone before the first file")]
-    [DataRow("--sort path hello docs src", 0, 1, DisplayName = "--sort, gone before the first file")]
-    [DataRow("-j1 hello docs src", 1, 0, DisplayName = "one thread, gone after the first file")]
+    [DataRow("hello docs/readme.md", 0, 0, DisplayName = "one file, all still held back")]
+    [DataRow("--line-buffered hello docs/readme.md", 0, 1, DisplayName = "one file, --line-buffered")]
+    [DataRow("--json hello docs/readme.md", 0, 0, DisplayName = "one file, --json, all still held back")]
+    [DataRow("hello large.txt", 0, 1, DisplayName = "one large file")]
+    [DataRow("--json hello large.txt", 0, 1, DisplayName = "one large file, --json")]
+    [DataRow("--passthru zzz large.txt", 0, 1, DisplayName = "one large file without a match")]
+    [DataRow("-c hello large.txt", 0, 0, DisplayName = "one large file, -c")]
+    [DataRow("-j1 hello docs src", 0, 0, DisplayName = "one thread, all still held back")]
+    [DataRow("-j1 --line-buffered hello docs src", 0, 1, DisplayName = "one thread, --line-buffered, gone before the first file")]
+    [DataRow("-j1 --line-buffered hello docs src", 1, 0, DisplayName = "one thread, --line-buffered, gone after the first file")]
+    [DataRow("-j1 hello large.txt docs", 0, 1, DisplayName = "one thread, gone during the first file")]
+    [DataRow("-j1 hello docs large.txt", 0, 0, DisplayName = "one thread, gone during the second file")]
+    [DataRow("--sort path hello docs large.txt", 0, 0, DisplayName = "--sort, gone during the second file")]
     [DataRow("hello docs src", 0, 0, DisplayName = "several threads")]
     [DataRow("-c hello docs src", 0, 0, DisplayName = "several threads, -c")]
     [DataRow("-j1 --files docs src", 0, 0, DisplayName = "--files")]
     public void Run_ReaderOfThePipeGoes_ExitsAsRgDoes(string arguments, int writesRead, int expectedExitCode)
     {
+        fixture.Write("large.txt", string.Concat(Enumerable.Repeat("a hello\n", 3_000)));
         using StreamWriter output = new(new PipeReadFor(writesRead));
         using StringWriter error = new();
 
@@ -574,22 +583,5 @@ public sealed class RipgrepRunTests : IDisposable
 
         Assert.AreEqual(2, exitCode);
         Assert.AreEqual($"rg: nofile: {RipgrepFixture.NotFound}\n", error.ToString());
-    }
-
-    /// <summary>A pipe whose reader goes away after a number of writes.</summary>
-    /// <param name="writes">How many writes it still reads.</param>
-    private sealed class PipeReadFor(int writes) : MemoryStream
-    {
-        private int left = writes;
-
-        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
-
-        public override void Write(ReadOnlySpan<byte> buffer)
-        {
-            if (left-- <= 0)
-            {
-                throw new IOException("The pipe is being closed.");
-            }
-        }
     }
 }

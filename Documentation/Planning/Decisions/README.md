@@ -283,3 +283,4 @@ as one line.
 | [0310](ADR-0310-terminal-uis-are-compared-on-windows-in-pseudo-consoles-running-side-by-side.md) | Terminal UIs are compared on Windows in pseudo-consoles running side by side | Accepted | 2026-12-23 |
 | [0312](ADR-0312-snip-disk-starts-a-shell-and-opens-items-as-gdu-does-but-never-by-a-path-that-depends-on-the-listed-directory.md) | snip disk starts a shell and opens items as gdu does, but never by a path that depends on the listed directory | Accepted | 2026-12-23 |
 | [0307](ADR-0307-snip-data-decodes-gzip-and-zlib-input-with-its-own-port-of-gos-inflate.md) | snip data decodes gzip and zlib input with its own port of Go's inflate | Accepted | 2026-12-23 |
+| [0317](ADR-0317-snip-search-prints-each-match-as-it-is-found-on-one-thread-and-holds-output-back-as-ripgrep-does.md) | snip search prints each match as it is found on one thread, and holds output back as ripgrep does | Accepted | 2026-12-23 |

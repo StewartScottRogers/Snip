@@ -73,13 +73,21 @@ internal static class RipgrepAiHelp
         - `--no-messages`, `--no-ignore-messages`: do not print errors about files, or about ignore files.
         - `-h`, `--help`, `-V`, `--version`, `--generate <kind>`: rg's own texts, which name options not ported here.
 
+        When it is printed:
+        - Of one file, of standard input, and with `-j1` or `--sort`, matches are printed while the search goes on, and are not held in
+          memory. With `tail -f log | snip search x`, a match is printed before more input is waited for.
+        - To a pipe or file, matches of a file are written in blocks of 8 KiB. `--line-buffered` writes each line at once, as is done on a
+          terminal; `--block-buffered` always writes blocks, also when standard input is waited for.
+        - On several threads each file is printed whole when its search ends, `--line-buffered` or not. So is a file under `-U` whose
+          matches may cross lines.
+
         Not yet ported, refused with exit code 2 and "not yet ported from ripgrep": `--regex-size-limit`, `--debug` and `--trace`.
-        `--dfa-size-limit`, `--mmap` and `--line-buffered` are accepted and change no results.
+        `--dfa-size-limit` and `--mmap` are accepted and change no results.
 
         Exit codes:
         - 0: something matched, and there was no error (with `-q`, whether or not there was one).
         - 1: nothing matched, or, on one thread, the program reading the output (as `head -1`) went
-          before a matching file was printed whole.
+          before a matching file was printed whole, and the output is longer than 8 KiB or `--line-buffered`.
         - 2: an error: an invalid option or pattern, a path that cannot be read, or, without a path,
           no file left to search.
 

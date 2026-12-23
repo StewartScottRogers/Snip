@@ -17,8 +17,11 @@ internal sealed record OutputSettings(
     /// <summary>Whether matching lines are printed, rather than a count, a path or nothing for each file.</summary>
     public bool PrintsLines => Printer.Mode == OutputMode.Standard;
 
-    /// <summary>Whether a file's first match says all that is asked about it.</summary>
-    public bool StopsAtFirstMatch => !HasStatistics && Printer.Mode is OutputMode.FilesWithMatches or OutputMode.FilesWithoutMatch or OutputMode.Quiet;
+    /// <summary>Whether a file's lines end with a message when it matches and holds a NUL byte.</summary>
+    public bool PrintsBinaryMessage => PrintsLines && !IsJson;
+
+    /// <summary>Whether a file's search ends at its first match. Under <c>--files-without-match</c> rg reads on, so an error later in the file is still reported.</summary>
+    public bool StopsAtFirstMatch => !HasStatistics && !CountsFilesWithoutMatch && Printer.Mode is OutputMode.FilesWithMatches or OutputMode.Quiet;
 
     /// <summary>Whether the first file that counts as a match ends the run.</summary>
     public bool StopsAtFirstFile => !HasStatistics && Printer.Mode == OutputMode.Quiet;

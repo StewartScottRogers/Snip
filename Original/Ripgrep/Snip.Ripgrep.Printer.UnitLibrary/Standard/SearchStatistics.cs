@@ -22,14 +22,13 @@ public sealed class SearchStatistics
     public TimeSpan SearchElapsed { get; private set; }
 
     /// <summary>Adds one searched file's totals.</summary>
-    /// <param name="file">The file's search result.</param>
-    public void Add(FileSearchResult file)
+    /// <param name="file">The file's totals.</param>
+    public void Add(FileSearchTotals file)
     {
         ArgumentNullException.ThrowIfNull(file);
-        long matchedLines = file.MatchedLineCount;
-        Matches += file.MatchCount;
-        MatchedLines += matchedLines;
-        FilesWithMatches += matchedLines > 0 ? 1 : 0;
+        Matches += file.Matches;
+        MatchedLines += file.MatchedLines;
+        FilesWithMatches += file.MatchedLines > 0 ? 1 : 0;
         FilesSearched++;
         BytesSearched += file.BytesSearched;
         SearchElapsed += file.SearchElapsed;

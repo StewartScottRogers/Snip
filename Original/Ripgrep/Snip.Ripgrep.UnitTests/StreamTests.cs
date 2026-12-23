@@ -54,6 +54,33 @@ public sealed class StreamTests
     }
 
     [TestMethod]
+    public void Utf8ReaderStream_OnlyReads()
+    {
+        using Utf8ReaderStream stream = new(new StringReader("ab"));
+
+        Assert.IsTrue(stream.CanRead);
+        Assert.IsFalse(stream.CanWrite);
+        Assert.AreEqual('a', stream.ReadByte());
+        stream.Flush();
+        Assert.AreEqual('b', stream.ReadByte());
+        Assert.AreEqual(-1, stream.ReadByte());
+        Assert.AreEqual(-1, stream.ReadByte());
+        Assert.ThrowsExactly<NotSupportedException>(() => stream.Write([1], 0, 1));
+        AssertCannotSeek(stream);
+    }
+
+    [TestMethod]
+    public void Utf8ReaderStream_HalfACharacterAtTheEnd_IsReplaced()
+    {
+        using Utf8ReaderStream stream = new(new StringReader("a\ud83d"));
+        byte[] buffer = new byte[8];
+
+        int length = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
+
+        CollectionAssert.AreEqual(new byte[] { (byte)'a', 0xEF, 0xBF, 0xBD }, buffer[..length]);
+    }
+
+    [TestMethod]
     public void CountingStream_EmptyRead_IsNotTheEnd()
     {
         using CountingStream stream = new(new MemoryStream("ab"u8.ToArray()));

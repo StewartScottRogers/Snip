@@ -8,6 +8,7 @@ internal sealed class RawInputStream(Stream inner, long? maxBytes) : Stream
     private long remaining = maxBytes ?? long.MaxValue;
     private byte[] givenBack = [];
     private int givenBackOffset;
+    private bool givesBackAlone;
 
     public override bool CanRead => true;
 
@@ -41,9 +42,11 @@ internal sealed class RawInputStream(Stream inner, long? maxBytes) : Stream
 
     /// <summary>Makes <paramref name="bytes"/> the next bytes read.</summary>
     /// <param name="bytes">The bytes to read again.</param>
-    public void GiveBack(ReadOnlySpan<byte> bytes)
+    /// <param name="asOneRead">Whether a read returns them alone, rather than wait for the bytes after them.</param>
+    public void GiveBack(byte[] bytes, bool asOneRead)
     {
-        givenBack = bytes.ToArray();
+        givenBack = bytes;
+        givesBackAlone = asOneRead;
         givenBackOffset = 0;
     }
 
@@ -52,6 +55,11 @@ internal sealed class RawInputStream(Stream inner, long? maxBytes) : Stream
         int copied = Math.Min(buffer.Length, givenBack.Length - givenBackOffset);
         givenBack.AsSpan(givenBackOffset, copied).CopyTo(buffer);
         givenBackOffset += copied;
+        if (copied > 0 && givesBackAlone)
+        {
+            return copied;
+        }
+
         int wanted = (int)Math.Min(buffer.Length - copied, remaining);
         int read = wanted == 0 ? 0 : inner.Read(buffer.Slice(copied, wanted));
         remaining -= read;

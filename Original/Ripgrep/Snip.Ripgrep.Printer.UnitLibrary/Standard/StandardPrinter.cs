@@ -39,20 +39,40 @@ public sealed class StandardPrinter
     /// <summary>Gets the bytes of lines printed so far, as <c>--stats</c> counts them: escape sequences and summary output are left out.</summary>
     public long BytesPrinted => standardOutput.BytesWritten;
 
-    /// <summary>Prints one searched file.</summary>
+    /// <summary>Prints one searched file, all of its lines at once.</summary>
     /// <param name="file">The file's search result.</param>
     public void Print(FileSearchResult file)
     {
         ArgumentNullException.ThrowIfNull(file);
-        Statistics.Add(file);
+        foreach (SearchedLine line in file.Lines)
+        {
+            PrintLine(file.Path, line);
+        }
+
+        EndFile(file.Totals);
+    }
+
+    /// <summary>Prints a file's next line. In a summary mode, which prints no lines, it does nothing.</summary>
+    /// <param name="path">The file's path, before <c>--path-separator</c> is applied.</param>
+    /// <param name="line">The line.</param>
+    public void PrintLine(string path, SearchedLine line)
+    {
         if (options.Mode == OutputMode.Standard)
         {
-            lineWriter.WriteFile(file);
+            lineWriter.Write(path, line);
         }
-        else
-        {
-            summaryWriter.WriteFile(file);
-        }
+    }
+
+    /// <summary>Prints the separator that comes between two groups of lines, for a group whose lines are not printed.</summary>
+    public void PrintContextBreak() => lineWriter.WriteContextBreak();
+
+    /// <summary>Ends a file whose lines, if any, were printed: adds its totals and, in a summary mode, prints its count or path.</summary>
+    /// <param name="file">The file's totals.</param>
+    public void EndFile(FileSearchTotals file)
+    {
+        Statistics.Add(file);
+        lineWriter.EndFile();
+        summaryWriter.WriteFile(file);
     }
 
     /// <summary>Ends the output, printing the <c>--stats</c> block when it was asked for.</summary>

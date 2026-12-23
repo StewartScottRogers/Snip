@@ -120,7 +120,7 @@ public sealed class StandardPrinterBlockTests
 
         Assert.AreEqual("3\n", Print(AcrossLines with { Mode = OutputMode.Count }, file));
         Assert.AreEqual("2\n", Print(new StandardPrinterOptions { Mode = OutputMode.Count }, file));
-        Assert.AreEqual(2L, file.MatchedLineCount);
+        Assert.AreEqual(2L, file.Totals.MatchedLines);
     }
 
     [TestMethod]

@@ -5,23 +5,18 @@ using PrintedMatch = Snip.Ripgrep.Printer.Standard.MatchSpan;
 
 namespace Snip.Ripgrep.Searching;
 
-/// <summary>Takes what the searcher finds in one file, one event at a time, and decides when enough is known.</summary>
+/// <summary>Takes what the searcher finds in one file, one event at a time, has it printed or counted, and decides when enough is known.</summary>
 /// <param name="matcher">Finds the matches in a line.</param>
 /// <param name="output">What is printed.</param>
+/// <param name="file">Prints and counts the lines of the file.</param>
 /// <param name="template">The <c>-r</c> value; null for none.</param>
 /// <param name="invertsMatch">Whether lines that do not match are the ones searched for (<c>-v</c>).</param>
 /// <param name="detection">What a NUL byte does in this file.</param>
-internal sealed class LineCollector(
-    RipgrepMatcher matcher, OutputSettings output, ReplacementTemplate? template, bool invertsMatch, BinaryDetection detection)
+internal sealed class MatchReporter(
+    RipgrepMatcher matcher, OutputSettings output, FilePrinter file, ReplacementTemplate? template, bool invertsMatch, BinaryDetection detection)
 {
     private readonly PrintedMatchFinder finder = new(matcher, template, output.Printer.LineTerminator);
-    private readonly List<SearchedLine> lines = [];
-
-    /// <summary>The lines to print or count.</summary>
-    public IReadOnlyList<SearchedLine> Lines => lines;
-
-    /// <summary>The matching line that a NUL byte before it keeps from being printed; null when there is none.</summary>
-    public SearchedLine? UnprintedMatch { get; private set; }
+    private bool followsContextBreak;
 
     /// <summary>The first NUL byte; null when none was found.</summary>
     public BinaryFinding? Binary { get; private set; }
@@ -42,6 +37,7 @@ internal sealed class LineCollector(
                 Binary = new BinaryFinding(found.ByteOffset, detection == BinaryDetection.Quit);
                 return true;
             case SearchEventKind.ContextBreak:
+                followsContextBreak = true;
                 return true;
             default:
                 return AcceptLine(found);
@@ -57,15 +53,27 @@ internal sealed class LineCollector(
         }
 
         LastLineEnd = found.ByteOffset + found.Line.Length;
-        bool isHidden = Binary is not null && output.PrintsLines && !output.IsJson;
+        bool isHidden = Binary is not null && output.PrintsBinaryMessage;
+        EndContextBreak(isHidden);
         return found.Kind == SearchEventKind.Context ? AcceptContext(found, isHidden) : AcceptMatch(found, isHidden);
+    }
+
+    // The printer separates the lines it prints. A hidden line is replaced by a message, before which rg prints the separator too.
+    private void EndContextBreak(bool isHidden)
+    {
+        if (isHidden && followsContextBreak)
+        {
+            file.PrintContextBreak();
+        }
+
+        followsContextBreak = false;
     }
 
     private bool AcceptContext(SearchEvent found, bool isHidden)
     {
         if (!isHidden && output.PrintsLines)
         {
-            lines.Add(ToLine(found, isContext: true));
+            file.Print(ToLine(found, isContext: true));
         }
 
         return !isHidden;
@@ -76,11 +84,12 @@ internal sealed class LineCollector(
         SearchedLine line = ToLine(found, isContext: false);
         if (isHidden)
         {
-            UnprintedMatch = line;
+            // The binary file message is printed in its place.
+            file.Count(line);
             return false;
         }
 
-        lines.Add(line);
+        file.Print(line);
         return !output.StopsAtFirstMatch;
     }
 
