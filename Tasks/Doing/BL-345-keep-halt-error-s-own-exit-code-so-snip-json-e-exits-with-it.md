@@ -35,3 +35,4 @@ second rule, so `JqRun` cannot apply the first. Measured on the pinned jq-1.8.2 
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 65bc0e08 c851b0cb.
