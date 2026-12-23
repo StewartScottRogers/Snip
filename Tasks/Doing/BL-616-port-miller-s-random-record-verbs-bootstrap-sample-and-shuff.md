@@ -34,3 +34,4 @@ Measured on `x=1` to `x=5` with `--seed 1`: `bootstrap` gives 1,2,2,2,3; `sample
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 39416a3b a60502a8 7a74443b 6af58608.
