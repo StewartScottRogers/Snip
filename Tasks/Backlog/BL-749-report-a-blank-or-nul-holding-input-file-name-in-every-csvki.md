@@ -1,5 +1,5 @@
 ---
-id: BL-744
+id: BL-749
 title: Report a blank or NUL-holding input file name in every csvkit tool as Python does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-744 — Report a blank or NUL-holding input file name in every csvkit tool as Python does
+# BL-749 — Report a blank or NUL-holding input file name in every csvkit tool as Python does
 
 ## Goal
 

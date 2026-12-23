@@ -29,4 +29,4 @@
 ## Consequences
 
 - A query file in a directory that may not be searched is SQL off Windows, as in csvkit: `os.path.exists` is false there.
-- The input file of the other tools still ends `snip` for a name .NET refuses with `ArgumentException` until BL-744.
+- The input file of the other tools still ends `snip` for a name .NET refuses with `ArgumentException` until BL-749.

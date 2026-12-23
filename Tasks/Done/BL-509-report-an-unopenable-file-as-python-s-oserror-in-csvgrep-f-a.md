@@ -32,7 +32,7 @@ BL-478 fixed this for the input file every tool reads, in `PythonOpenError.From`
 - `PythonOpenError.From` gives a directory on Windows `PermissionError`, or `FileNotFoundError` after a last backslash (BL-508, ADR-0304). The tests here that pin `IsADirectoryError` need an answer for each platform.
 - `touches` widened: `CsvsqlDatabase.cs` lets a test choose how a query file fails to open, on a file that really exists (its fake `locked.sql` did not, and is gone); csvpy's `CLAUDE.md` described the old directory answer; ADR-0300 records the decisions. No other task in Doing names them.
 - `--query` asks `Path.Exists`, as csvsql.py line 248 asks `os.path.exists`: a file that exists but cannot be opened is an error, never SQL.
-- A NUL or blank name threw `ArgumentException` here too, and is fixed here. The same crash in the input file every tool reads is BL-744.
+- A NUL or blank name threw `ArgumentException` here too, and is fixed here. The same crash in the input file every tool reads is BL-749.
 
 ## Log
 
