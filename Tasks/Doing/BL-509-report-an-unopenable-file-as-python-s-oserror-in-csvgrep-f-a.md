@@ -32,3 +32,4 @@ BL-478 fixed this for the input file every tool reads, in `PythonOpenError.From`
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 5f006c30 b5eb1d03 9ccae7db 8bc3fef6.
