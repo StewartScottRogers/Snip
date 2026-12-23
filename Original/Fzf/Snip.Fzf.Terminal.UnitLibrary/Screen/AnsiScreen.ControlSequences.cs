@@ -49,6 +49,7 @@ public sealed partial class AnsiScreen
         ['f'] = MoveCursorToPosition,
         ['J'] = sequence => EraseInDisplay(sequence.ParameterOr(0, 0)),
         ['K'] = sequence => EraseInLine(sequence.ParameterOr(0, 0)),
+        ['X'] = sequence => EraseCells(row, column, Math.Min(column + sequence.ParameterOr(0, 1), Size.Columns)),
         ['L'] = sequence => InsertLines(sequence.ParameterOr(0, 1)),
         ['M'] = sequence => DeleteLines(sequence.ParameterOr(0, 1)),
         ['S'] = sequence => ScrollUp(scrollTop, scrollBottom, sequence.ParameterOr(0, 1)),
