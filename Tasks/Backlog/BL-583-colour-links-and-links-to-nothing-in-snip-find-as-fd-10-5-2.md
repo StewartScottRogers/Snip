@@ -1,5 +1,5 @@
 ---
-id: BL-571
+id: BL-583
 title: Colour links and links to nothing in snip find as fd 10.5.2 does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-571 — Colour links and links to nothing in snip find as fd 10.5.2 does
+# BL-583 — Colour links and links to nothing in snip find as fd 10.5.2 does
 
 ## Goal
 

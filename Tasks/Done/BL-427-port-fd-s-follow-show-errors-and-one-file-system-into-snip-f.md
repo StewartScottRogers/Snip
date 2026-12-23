@@ -46,8 +46,8 @@ Snip.Walk already does the walking: set `WalkOptions.FollowLinks`, `StayOnFileSy
   errors 2, 3 and a missing share count as a missing target, 123 and 1921 do not. 15 and 53 are taken from Rust's `NotFound`, not measured.
 - `snip find` has no `--min-depth` yet, so that case is pinned on `FdResultVisitor`. Unix error texts were not measured: they come from the system.
 - Compared with fd on trees of links, loops and a locked directory: 85 of 89 command lines gave the same sorted bytes; the rest are `-X`'s
-  argument order (ADR-0024) and BL-572.
-- Follow-ups: BL-571 (link colours), BL-572 (names that start with a dash, an empty search path).
+  argument order (ADR-0024) and BL-584.
+- Follow-ups: BL-583 (link colours), BL-584 (names that start with a dash, an empty search path).
 
 ## Log
 

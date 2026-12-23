@@ -1,5 +1,5 @@
 ---
-id: BL-572
+id: BL-584
 title: Keep ./ before snip find paths that start with a dash and refuse an empty search path as fd does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-572 — Keep ./ before snip find paths that start with a dash and refuse an empty search path as fd does
+# BL-584 — Keep ./ before snip find paths that start with a dash and refuse an empty search path as fd does
 
 ## Goal
 
