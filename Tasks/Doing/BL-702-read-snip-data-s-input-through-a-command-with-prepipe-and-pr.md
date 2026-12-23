@@ -50,3 +50,4 @@ Quoting for `--prepipex` (`escapeFileNameForPopen`, `pkg/lib/file_readers.go`, B
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 3ac1dba3 01e02952 f28f99d4 8dfd51c1 d006a1c9.
