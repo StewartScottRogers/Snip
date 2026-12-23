@@ -34,3 +34,4 @@ BL-459 took the views out of this task's title, goal and first criterion, as it 
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: d7755ca1 7570a6e4 ff25a1ab f8e0fa2e.
