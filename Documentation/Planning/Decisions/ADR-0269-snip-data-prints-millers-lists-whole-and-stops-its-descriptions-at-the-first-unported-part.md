@@ -20,7 +20,7 @@ differ from mlr's bytes once the part is there.
   `snip data: verb bar is not yet ported from Miller.` (or `the dkvpx format`), exit 2, as `help verb` does. They ask the verb
   and format catalogues, so each becomes mlr's bytes by itself when the last port lands.
 - **A topic wholly about unported parts stays not yet ported:** `auxents`, `terminals`, `output-colorization` (snip data writes
-  no colour) and everything about main flags, which needs the flags' own help texts (BL-684).
+  no colour) and everything about main flags, which needs the flags' own help texts (BL-694).
 - **`next` is described.** Its usage says it works in `mlr script` only. Snip has the function and answers for it what mlr's
   `put` answers, so `-F` is complete.
 - **The texts are assets in a library of their own,** `Snip.Miller.Help`: 85 KB of text that changes only with the pinned
@@ -31,4 +31,4 @@ differ from mlr's bytes once the part is there.
 
 - `snip data -L` ends with exit 2 until bar, bootstrap-ci, histogram and sparkline are ported.
 - Porting a verb or format needs no change to the help.
-- mlr prints `-l`, `-f` and `-k` as a paragraph on a terminal; snip prints one name to a line always (BL-687).
+- mlr prints `-l`, `-f` and `-k` as a paragraph on a terminal; snip prints one name to a line always (BL-697).

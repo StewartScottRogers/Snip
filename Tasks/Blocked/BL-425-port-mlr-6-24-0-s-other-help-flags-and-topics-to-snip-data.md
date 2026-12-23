@@ -26,7 +26,7 @@ BL-176 ported --version, --bare-version, -h/--help, -l, version, help, help verb
 
 ## Notes
 
-- 2026-12-23: Split as the Context allows. `Snip.Miller.Help` holds the texts (ADR-0269). This slice ports -f, -F, -k, -K, both colour lists and the topics `topics`, `basic-examples`, `mlrrc`, `type-arithmetic-info` (and `-extended`), and every verb, function and keyword topic. The rest is BL-684 (main flags), BL-685 (search), BL-686 (JSON) and BL-687 (paragraphs, docgen topics).
+- 2026-12-23: Split as the Context allows. `Snip.Miller.Help` holds the texts (ADR-0269). This slice ports -f, -F, -k, -K, both colour lists and the topics `topics`, `basic-examples`, `mlrrc`, `type-arithmetic-info` (and `-extended`), and every verb, function and keyword topic. The rest is BL-694 (main flags), BL-695 (search), BL-696 (JSON) and BL-697 (paragraphs, docgen topics).
 - `touches` widened: the new library, its wiring in `Snip.Miller.UnitLibrary`, and `MillerColorNames`, which now holds each colour's code so the list is kept once.
 - `-L` and `help file-formats` print mlr's text up to the first unported part, then exit 2, and become complete by themselves. Measured: mlr puts an empty line between two verbs in `-L` but not before its last separator, unlike `help verb`.
 

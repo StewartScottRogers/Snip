@@ -1,5 +1,5 @@
 ---
-id: BL-687
+id: BL-697
 title: Print Miller's name lists as a paragraph on a terminal, and port its docgen help topics
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-687 — Print Miller's name lists as a paragraph on a terminal, and port its docgen help topics
+# BL-697 — Print Miller's name lists as a paragraph on a terminal, and port its docgen help topics
 
 ## Goal
 

@@ -1,16 +1,16 @@
 ---
-id: BL-685
+id: BL-695
 title: Port mlr help's search for a name and help find to snip data
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-684]
+depends-on: [BL-694]
 touches: [Original/Miller/Snip.Miller.Help.UnitLibrary, Original/Miller/Snip.Miller.Help.UnitTests, Original/Miller/Snip.Miller.UnitLibrary/MillerHelpTopics.cs, Original/Miller/Snip.Miller.UnitTests/MillerHelpTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerHelpDifferentialTests.cs]
 requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-685 — Port mlr help's search for a name and help find to snip data
+# BL-695 — Port mlr help's search for a name and help find to snip data
 
 ## Goal
 
@@ -18,7 +18,7 @@ snip data help <any name> and help find <text> search flags, verbs, functions an
 
 ## Context
 
-Both answer not yet ported, exit 2, since BL-425 (ADR-0269). They search the flags too, so BL-684 comes first. Upstream: `helpByExactSearch` and `helpByApproximateSearch` in `pkg/terminals/help/entry.go` at v6.24.0.
+Both answer not yet ported, exit 2, since BL-425 (ADR-0269). They search the flags too, so BL-694 comes first. Upstream: `helpByExactSearch` and `helpByApproximateSearch` in `pkg/terminals/help/entry.go` at v6.24.0.
 
 Measured: `help sec2gmt` prints the verb's usage and then the function's. `help nosuch` prints `No help found for "nosuch". Please try 'mlr help find nosuch' for approximate match.` and `See also 'mlr help topics'.`, exit 0. `help find` alone prints `mlr help find: need one or more things to search for.`, exit 1, on standard output. The search order is flags, verbs, functions, keywords, for each word given.
 

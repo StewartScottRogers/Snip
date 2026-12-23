@@ -1,5 +1,5 @@
 ---
-id: BL-686
+id: BL-696
 title: Port mlr help --as-json and MLR_HELP_JSON to snip data
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-686 — Port mlr help --as-json and MLR_HELP_JSON to snip data
+# BL-696 — Port mlr help --as-json and MLR_HELP_JSON to snip data
 
 ## Goal
 
