@@ -33,3 +33,4 @@ Use `MillerValueString.KeyOf` in `Snip.Miller.Records` instead (ADR-0265): it ne
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: ffe93008 d1e72358 45a3a303.
