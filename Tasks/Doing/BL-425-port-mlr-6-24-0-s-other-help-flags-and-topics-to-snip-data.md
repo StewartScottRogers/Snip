@@ -29,3 +29,4 @@ BL-176 ported --version, --bare-version, -h/--help, -l, version, help, help verb
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 5e73c001.
