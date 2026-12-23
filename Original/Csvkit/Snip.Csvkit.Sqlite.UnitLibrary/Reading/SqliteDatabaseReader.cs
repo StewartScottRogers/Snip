@@ -35,6 +35,6 @@ public static class SqliteDatabaseReader
         SqliteDatabaseHeader header = SqliteDatabaseHeader.Read(file);
         SqliteTableRows rows = new(new SqlitePages(file, header), header.TextEncoding);
         SqliteSchemaEntry[] schema = [.. rows.Read(1).Select(row => SqliteSchemaEntry.FromRecord(row.Values))];
-        return new SqliteDatabase(session, new SqliteSessionLoader(session, rows).Load(schema));
+        return new SqliteSessionLoader(session, rows).Load(schema);
     }
 }

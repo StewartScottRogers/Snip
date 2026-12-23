@@ -1,10 +1,14 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
+using Snip.SideEffects;
 
 namespace Snip.Csvkit.Sqlite.Writing;
 
-/// <summary>Database files on the real disk.</summary>
+/// <summary>
+/// Database files on the real disk. Every change asks <see cref="SideEffectGate"/> first (ADR-0213), behind the
+/// <see cref="ReadOnlySqliteFileStore"/> that the MCP server uses.
+/// </summary>
 public sealed class DiskSqliteFileStore : ISqliteFileStore
 {
     private static readonly Action<string, string> CopyAccessHere = SelectForThisPlatform();
@@ -23,19 +27,35 @@ public sealed class DiskSqliteFileStore : ISqliteFileStore
     public Stream? OpenToReplace(string path) => OpenExisting(path, FileAccess.ReadWrite, FileShare.Read);
 
     /// <inheritdoc/>
-    public Stream CreateNew(string path) => new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1 << 16);
+    public Stream CreateNew(string path)
+    {
+        SideEffectGate.ThrowIfFileWriteRefused(path);
+        return new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1 << 16);
+    }
 
     /// <inheritdoc/>
-    public void CopyAccess(string source, string target) => CopyAccessHere(source, target);
+    public void CopyAccess(string source, string target)
+    {
+        SideEffectGate.ThrowIfFileWriteRefused(target);
+        CopyAccessHere(source, target);
+    }
 
     /// <inheritdoc/>
     public void FlushToDisk(Stream file) => ((FileStream)file).Flush(flushToDisk: true);
 
     /// <inheritdoc/>
-    public void Move(string source, string target, bool replaceExisting) => File.Move(source, target, replaceExisting);
+    public void Move(string source, string target, bool replaceExisting)
+    {
+        SideEffectGate.ThrowIfFileWriteRefused(target);
+        File.Move(source, target, replaceExisting);
+    }
 
     /// <inheritdoc/>
-    public void Delete(string path) => File.Delete(path);
+    public void Delete(string path)
+    {
+        SideEffectGate.ThrowIfFileWriteRefused(path);
+        File.Delete(path);
+    }
 
     private static FileStream? OpenExisting(string path, FileAccess access, FileShare share)
     {

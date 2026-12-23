@@ -133,7 +133,7 @@ public sealed class DatabaseConnectionTests
 
         SqlException error = Assert.ThrowsExactly<SqlException>(connection.Close);
 
-        Assert.AreEqual("cannot save database /db/x.db: saving it would lose what Snip cannot write yet: trigger r", error.Message);
+        Assert.AreEqual("cannot save database /db/x.db: table t was written to, and Snip does not run its trigger r", error.Message);
         Assert.AreSame(original, files.Files[StoredPath]);
         Assert.ThrowsExactly<SqlException>(connection.Close);
     }

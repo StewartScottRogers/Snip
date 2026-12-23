@@ -189,7 +189,7 @@ public sealed class SqliteDatabaseWriterTests
     private static byte[] Written(SqlSession session, SqliteFileSettings? settings = null)
     {
         MemoryStream file = new();
-        SqliteDatabaseWriter.Write(session.Catalogue, settings ?? new SqliteFileSettings(), file);
+        SqliteDatabaseWriter.Write(session.Catalogue, SqliteKeptObjects.None, settings ?? new SqliteFileSettings(), file);
         return file.ToArray();
     }
 

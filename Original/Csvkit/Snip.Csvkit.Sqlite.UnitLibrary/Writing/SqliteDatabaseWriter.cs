@@ -6,18 +6,23 @@ using Snip.Csvkit.Sqlite.Reading;
 
 namespace Snip.Csvkit.Sqlite.Writing;
 
-/// <summary>Writes a catalogue's tables, indexes and views as a whole SQLite 3 database file, as <c>fileformat2.html</c> describes it.</summary>
+/// <summary>
+/// Writes a catalogue's tables, indexes and views, and what is kept of the file they came from, as a whole SQLite 3 database
+/// file, as <c>fileformat2.html</c> describes it.
+/// </summary>
 internal static class SqliteDatabaseWriter
 {
     /// <summary>
     /// Writes the <c>main</c> schema's tables, rows, indexes and views in the order they were made. TEMP objects are never in a
-    /// database file (<c>lang_createtable.html</c> 2).
+    /// database file (<c>lang_createtable.html</c> 2). The kept objects follow, triggers last: SQLite reads a trigger only after
+    /// its table.
     /// </summary>
     /// <param name="catalogue">The database.</param>
+    /// <param name="kept">The triggers and statistics to write beside it.</param>
     /// <param name="settings">The page size, text encoding and other header fields the file is to have.</param>
     /// <param name="file">The empty, seekable file; it is left open.</param>
     /// <exception cref="SqlException">Something in the catalogue could not be read back from a file; the message says what.</exception>
-    internal static void Write(SqlCatalogue catalogue, SqliteFileSettings settings, Stream file)
+    internal static void Write(SqlCatalogue catalogue, SqliteKeptObjects kept, SqliteFileSettings settings, Stream file)
     {
         Encoding textEncoding = settings.TextEncoding;
         SqlitePageWriter pages = new(file, settings.PageSize, settings.PageSize - settings.ReservedBytes);
@@ -27,32 +32,49 @@ internal static class SqliteDatabaseWriter
         List<(long RowId, byte[] Record)> schemaRows = [];
         foreach (SqlSchemaObject schemaObject in catalogue.MainObjects)
         {
-            schemaRows.Add((schemaRows.Count + 1, SchemaRecord(trees, schemaObject, textEncoding)));
+            SqliteSchemaEntry entry = new(schemaObject.Type, schemaObject.Name, schemaObject.TableName, 0, schemaObject.Sql);
+            Add(entry, () =>
+            {
+                RequireReadableText(entry);
+                return WriteTree(trees, schemaObject, textEncoding);
+            });
+        }
+
+        foreach (SqliteStatisticsTable table in kept.Statistics)
+        {
+            Add(table.Entry, () => trees.WriteTable(table.Rows.Select(row => (row.RowId, SqliteRecordEncoder.Encode(row.Values, textEncoding)))));
+        }
+
+        foreach (SqliteTrigger trigger in kept.Triggers)
+        {
+            Add(trigger.Entry, () => 0);
         }
 
         trees.WriteTable(schemaRows, isSchemaTable: true);
         pages.WriteDatabaseHeader(settings.ToNextHeader(pages.PageCount));
+
+        void Add(SqliteSchemaEntry entry, Func<uint> writeTree) =>
+            schemaRows.Add((schemaRows.Count + 1, SchemaRecord(entry, writeTree, textEncoding)));
     }
 
-    private static byte[] SchemaRecord(SqliteTreeWriter trees, SqlSchemaObject schemaObject, Encoding textEncoding)
+    private static byte[] SchemaRecord(SqliteSchemaEntry entry, Func<uint> writeTree, Encoding textEncoding)
     {
         try
         {
-            RequireReadableText(schemaObject);
-            uint rootPage = WriteTree(trees, schemaObject, textEncoding);
+            uint rootPage = writeTree();
             SqlValue[] schemaRow =
             [
-                SqlValue.FromText(schemaObject.Type),
-                SqlValue.FromText(schemaObject.Name),
-                SqlValue.FromText(schemaObject.TableName),
+                SqlValue.FromText(entry.Type),
+                SqlValue.FromText(entry.Name),
+                SqlValue.FromText(entry.TableName),
                 SqlValue.FromInteger(rootPage),
-                schemaObject.Sql is null ? SqlValue.Null : SqlValue.FromText(schemaObject.Sql),
+                entry.Sql is null ? SqlValue.Null : SqlValue.FromText(entry.Sql),
             ];
             return SqliteRecordEncoder.Encode(schemaRow, textEncoding);
         }
         catch (SqlException error)
         {
-            throw new SqlException($"cannot write {schemaObject.Type} {schemaObject.Name}: {error.Message}", error);
+            throw new SqlException($"cannot write {entry.Type} {entry.Name}: {error.Message}", error);
         }
     }
 
@@ -66,11 +88,11 @@ internal static class SqliteDatabaseWriter
 
     // The checks the reader makes of the text: a file it would refuse to open again must not replace one it can. An index
     // that a constraint makes has no text.
-    private static void RequireReadableText(SqlSchemaObject schemaObject)
+    private static void RequireReadableText(SqliteSchemaEntry entry)
     {
-        if (schemaObject.Sql is not null)
+        if (entry.Sql is not null)
         {
-            SqliteCreateStatement.TextOf(new SqliteSchemaEntry(schemaObject.Type, schemaObject.Name, schemaObject.TableName, 0, schemaObject.Sql));
+            SqliteCreateStatement.TextOf(entry);
         }
     }
 
