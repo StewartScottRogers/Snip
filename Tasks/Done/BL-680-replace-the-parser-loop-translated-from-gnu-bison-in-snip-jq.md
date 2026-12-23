@@ -39,3 +39,4 @@ BL-614 found that `JqLalrDriver` (ADR-0097) is a C# translation of Bison 3.8.2's
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 8645d91a 4aca2edc c3a9ea12 5555b1a1 f3899a96 ab675dc1.
 - 2026-12-23: Doing -> Done. snip json parses with Snip's own loop over tables derived from jq's grammar; trees and errors match the old parser on 64,958 programs.
+- 2026-12-23: Correction: the old and new parsers were compared on 80,958 programs, as ADR-0272 lists, not 64,958.
