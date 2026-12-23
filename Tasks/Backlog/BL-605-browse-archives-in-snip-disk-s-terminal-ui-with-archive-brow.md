@@ -29,6 +29,8 @@ BL-279 ported the option outside the terminal UI (ADR-0215); GduUnportedOptions.
 
 ## Notes
 
+- BL-541 ported b and o without gdu's archive check: in an archive gdu answers b with the error "Spawning shell is not supported in archives" (read in its handleShell, before the --no-spawn-shell message).
+
 ## Log
 
 - 2026-12-22: Created.
