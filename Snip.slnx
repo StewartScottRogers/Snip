@@ -281,6 +281,8 @@
     <Project Path="Original/Miller/Snip.Miller.Verbs.Reshape.UnitTests/Snip.Miller.Verbs.Reshape.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Stats.UnitLibrary/Snip.Miller.Verbs.Stats.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Stats.UnitTests/Snip.Miller.Verbs.Stats.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Yaml.UnitLibrary/Snip.Miller.Yaml.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Yaml.UnitTests/Snip.Miller.Yaml.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Original/Ripgrep/">
     <Project Path="Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary/Snip.Ripgrep.Matcher.UnitLibrary.csproj" />
