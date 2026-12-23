@@ -35,7 +35,7 @@ Found by BL-459, which made sessions hold views. `HasTable` (`Loading/AgateSqlTa
   Sql library's session and executors, not `SqlCatalogue.cs`. No task in Doing names those files.
 - Known difference: a view whose SELECT raises an error from constants alone gives that error where SQLite compiles it.
 - 52 command lines run through csvsql 2.2.0 and `snip csv csvsql` on the same files: 48 alike. The rest: that difference, an INSTEAD OF
-  trigger (BL-738) and ATTACH twice (BL-739).
+  trigger (BL-747) and ATTACH twice (BL-748).
 
 ## Log
 

@@ -1,5 +1,5 @@
 ---
-id: BL-738
+id: BL-747
 title: Run SQLite triggers in Snip.Csvkit.Sql
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-738 — Run SQLite triggers in Snip.Csvkit.Sql
+# BL-747 — Run SQLite triggers in Snip.Csvkit.Sql
 
 ## Goal
 

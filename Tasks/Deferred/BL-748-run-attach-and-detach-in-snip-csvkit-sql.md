@@ -1,5 +1,5 @@
 ---
-id: BL-739
+id: BL-748
 title: Run ATTACH and DETACH in Snip.Csvkit.Sql
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-739 — Run ATTACH and DETACH in Snip.Csvkit.Sql
+# BL-748 — Run ATTACH and DETACH in Snip.Csvkit.Sql
 
 ## Goal
 
