@@ -36,3 +36,4 @@ Gdu already has the whole answer: `Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/Fil
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: c5f823c9 d5c5e547 d50951d4 c6f0a6bf.
