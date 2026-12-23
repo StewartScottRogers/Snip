@@ -1,5 +1,5 @@
 ---
-id: BL-659
+id: BL-660
 title: Keep a deeply nested Miller DSL program from overflowing the stack
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-659 — Keep a deeply nested Miller DSL program from overflowing the stack
+# BL-660 — Keep a deeply nested Miller DSL program from overflowing the stack
 
 ## Goal
 
