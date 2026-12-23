@@ -16,8 +16,8 @@ namespace Snip.Eza.Settings;
 
 /// <summary>
 /// Reads eza's parsed options and environment into <see cref="EzaSettings"/>. Measured on eza 0.23.5: <c>-T</c> with
-/// <c>-aa</c> exits 3 (the message is Snip's own, ADR-0275), as do an invalid <c>COLUMNS</c> and, with
-/// icons asked for, an invalid <c>EZA_ICON_SPACING</c>; <c>-b</c> wins over <c>-B</c>.
+/// <c>-aa</c> exits 3, as do an invalid <c>COLUMNS</c>, with <c>-l -G</c> an invalid <c>EZA_GRID_ROWS</c> and with icons asked
+/// for an invalid <c>EZA_ICON_SPACING</c> (the messages are Snip's own, ADR-0275); <c>-b</c> wins over <c>-B</c>.
 /// </summary>
 /// <param name="host">The environment, terminal and platform.</param>
 /// <param name="outputIsTerminal">Whether standard output is a terminal.</param>
@@ -26,7 +26,7 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
 {
     /// <summary>Builds the settings.</summary>
     /// <param name="options">The parsed options.</param>
-    /// <returns>The settings, or eza's error.</returns>
+    /// <returns>The settings, or the error.</returns>
     public EzaSettingsResult Build(EzaOptions options)
     {
         GridWidthResolution width = GridWidth.Resolve(options.Width, options.Environment.Columns, terminalWidth);
@@ -50,14 +50,17 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
     // Measured: the variable is read for -l -G whatever else is given, but --code wins over it.
     private GridRowsResolution GridRowsFor(EzaOptions options)
     {
-        string variable = host.ReadEnvironmentVariable("EZA_GRID_ROWS") is null ? "EXA_GRID_ROWS" : "EZA_GRID_ROWS";
         bool isRead = options.Long && options.Grid && options.Code is null;
-        return GridRows.Resolve(variable, isRead ? options.Environment.GridRows : null);
+        return GridRows.Resolve(VariableName("GRID_ROWS"), isRead ? options.Environment.GridRows : null);
     }
 
     // Measured: eza reads EZA_ICON_SPACING only when icons are asked for (always or auto).
-    private static IconSpacingResolution IconSpacingFor(DisplayWhen icons, string? variable) =>
-        icons == DisplayWhen.Never ? new IconSpacingResolution(1, null) : IconSpacing.Resolve(variable);
+    private IconSpacingResolution IconSpacingFor(DisplayWhen icons, string? value) =>
+        icons == DisplayWhen.Never ? new IconSpacingResolution(1, null) : IconSpacing.Resolve(VariableName("ICON_SPACING"), value);
+
+    // The variable the value came from: the EXA_ one is read when the EZA_ one is unset.
+    private string VariableName(string name) =>
+        host.ReadEnvironmentVariable($"EZA_{name}") is null ? $"EXA_{name}" : $"EZA_{name}";
 
     private NameSettings Names(EzaOptions options, DisplayWhen icons, uint iconSpacing) => new(
         DisplayWhenChoice.IsShown(icons, outputIsTerminal),

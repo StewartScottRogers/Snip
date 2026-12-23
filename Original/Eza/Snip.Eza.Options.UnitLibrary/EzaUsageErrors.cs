@@ -1,6 +1,6 @@
 namespace Snip.Eza.Options;
 
-/// <summary>The command-line errors eza 0.23.5's argument parser writes, measured from the binary; each exits 2.</summary>
+/// <summary>The command-line errors eza 0.23.5's argument parser writes, measured from the binary; each exits 2. The advice for a bad <c>--time-style</c> is Snip's own (ADR-0275).</summary>
 internal static class EzaUsageErrors
 {
     /// <summary>The exit code of an argument parser error.</summary>
@@ -60,8 +60,8 @@ internal static class EzaUsageErrors
     public static EzaCommandLineException InvalidTimeStyle(string value)
     {
         string advice = value == "+"
-            ? "Custom timestamp format is empty, please supply a chrono format string after the +.\n"
-            : "Please start the format with a plus sign (+) to indicate a custom format.\nFor example: \"+%Y-%m-%d %H:%M:%S\"\n";
+            ? "Nothing follows the +. Use one of the names above, or put date codes after the +: --time-style=+%H:%M\n"
+            : "Use one of the names above. For a format of your own, put a + before its date codes: --time-style=+%d/%m/%Y\n";
         return new(
             $"error: invalid value '{value}' for '--time-style <STYLE>'\n  [possible values: default, iso, long-iso, full-iso, relative, +<CUSTOM_FORMAT>]\n\n{advice}\n{Footer}",
             UsageExitCode);

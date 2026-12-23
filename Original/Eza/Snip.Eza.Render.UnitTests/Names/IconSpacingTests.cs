@@ -14,7 +14,7 @@ public sealed class IconSpacingTests
     [DataRow("4294967295", 4294967295u)]
     public void Resolve_ValidValue_ReturnsSpaces(string? value, uint expected)
     {
-        IconSpacingResolution resolution = IconSpacing.Resolve(value);
+        IconSpacingResolution resolution = IconSpacing.Resolve("EZA_ICON_SPACING", value);
 
         Assert.AreEqual(new IconSpacingResolution(expected, null), resolution);
     }
@@ -27,11 +27,11 @@ public sealed class IconSpacingTests
     [DataRow("", "cannot parse integer from empty string")]
     [DataRow("4294967296", "number too large to fit in target type")]
     [DataRow("99999999999", "number too large to fit in target type")]
-    public void Resolve_InvalidValue_ReturnsEzasMessage(string value, string reason)
+    public void Resolve_InvalidValue_ExplainsItInSnipsOwnWords(string value, string reason)
     {
-        IconSpacingResolution resolution = IconSpacing.Resolve(value);
+        IconSpacingResolution resolution = IconSpacing.Resolve("EZA_ICON_SPACING", value);
 
-        Assert.AreEqual($"eza: Value \"{value}\" not valid for environment variable EZA_ICON_SPACING: {reason}", resolution.Error);
+        Assert.AreEqual($"eza: set EZA_ICON_SPACING to the number of spaces to print after an icon, or unset it; its value \"{value}\" was refused: {reason}", resolution.Error);
         Assert.AreEqual(3, IconSpacing.InvalidValueExitCode);
     }
 }

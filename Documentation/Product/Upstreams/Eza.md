@@ -47,8 +47,10 @@ No code of eza's ships in Snip, so Snip ships no eza attribution beyond naming i
 whose command line `snip list` follows (`Original/Eza/Snip.Eza.UnitLibrary/CLAUDE.md`).
 
 `snip list --help` is Snip's own text (`SnipListHelpText`), and so are the first line of `--version`, the message for `-T` with
-`-aa` and the heading above the directories that could not be read (ADR-0275). The help text lists the options eza's lists, by the
-same names. Some short messages, such as strict mode's, are still worded as eza words them (BL-689).
+`-aa` and the heading above the directories that could not be read (ADR-0275). So are the messages for strict mode, for a
+variable that holds no whole number (`COLUMNS`, `EZA_GRID_ROWS`, `EZA_ICON_SPACING`) and for `--code` with nothing to count, and the
+advice below a refused `--time-style`; Rust's reason and clap's lines in them are exact. The help text lists the options eza's lists, by the
+same names.
 ## Measurements
 
 Measured on 2026-12-17 with the pinned eza 0.23.5 release (`eza.exe`, Windows x64 gnu, from the
@@ -128,12 +130,12 @@ inode. Platform-dependent output is pinned per platform.
 | 0 | Success, including an empty listing. |
 | 2 | A command-line error from the argument parser: an unknown option (`error: unexpected argument '--bogus' found`, a `tip:` naming a similar option, the usage line, `For more information, try '--help'.`), an invalid value (`--sort`, `--color`, `--time`, `--time-style`, `--absolute`, `-F` with a non-WHEN value), a non-number for `-L` or `-w` (`invalid digit found in string`), a missing value (`-L`). |
 | 2 | A FILE that does not exist: `"nosuch": The system cannot find the file specified. (os error 2)` on standard error (the OS's message and error number); the other FILEs are still listed. |
-| 3 | Strict mode (`EZA_STRICT` set) rejecting options that do not combine: `eza: Option one-line is useless given option long`. |
+| 3 | Strict mode (`EZA_STRICT` set) rejecting options that do not combine, such as `-1` with `-l`; `-T` with `-aa`; or a `COLUMNS`, `EZA_GRID_ROWS` or `EZA_ICON_SPACING` it reads that is not a whole number. The messages are Snip's own (ADR-0275). |
 
 The man page lists 0 (success), 1 (an I/O error), 3 (a command-line problem) and 13 (permission
 denied); the binary's answers above (2 for a parser error and for a missing FILE) win (ADR-0002).
-Measured quirk: with `EZA_STRICT=1`, `eza -1 -s name -s size a.txt` exits 3 with `eza: Option
-binary is useless without option long`.
+Measured quirk: with `EZA_STRICT=1`, `eza -1 -s name -s size a.txt` exits 3: strict mode refuses
+every command line without `--long`, but for `--code`.
 
 ### Environment variables
 

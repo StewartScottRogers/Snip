@@ -1,4 +1,5 @@
 using System.Globalization;
+using Snip.Eza.Metadata;
 
 namespace Snip.Eza.Render.Grid;
 
@@ -18,7 +19,7 @@ public static class GridWidth
     /// <param name="widthOption">The value of <c>-w</c>/<c>--width</c>, or <see langword="null"/> when it is not given.</param>
     /// <param name="columnsVariable">The value of <c>COLUMNS</c>, or <see langword="null"/> when it is not set.</param>
     /// <param name="terminalWidth">The terminal's width, or <see langword="null"/> when the output is not a terminal.</param>
-    /// <returns>The width, no width, or the error eza prints for an invalid <c>COLUMNS</c>.</returns>
+    /// <returns>The width, no width, or the error for an invalid <c>COLUMNS</c>, in Snip's own words (ADR-0275) but for Rust's reason.</returns>
     public static GridWidthResolution Resolve(ulong? widthOption, string? columnsVariable, ulong? terminalWidth)
     {
         if (widthOption is not null)
@@ -34,7 +35,7 @@ public static class GridWidth
         string? parseError = ParseUnsigned(columnsVariable, out ulong columns);
         return parseError is null
             ? new GridWidthResolution(columns, null)
-            : new GridWidthResolution(null, $"eza: Value \"{columnsVariable}\" not valid for environment variable COLUMNS: {parseError}\n");
+            : new GridWidthResolution(null, $"eza: set COLUMNS to the width to list in, a whole number of columns, or unset it; its value {RustDebugText.Quote(columnsVariable)} was refused: {parseError}\n");
     }
 
     /// <summary>Parses text as Rust parses a <c>usize</c>: an optional <c>+</c>, then decimal digits only.</summary>

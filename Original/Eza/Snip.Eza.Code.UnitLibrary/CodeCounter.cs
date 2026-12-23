@@ -22,7 +22,7 @@ public sealed class CodeCounter(IEntryMetadataReader metadata, Func<string, stri
     /// <summary>Renders the <c>--code</c> table.</summary>
     /// <param name="paths">The files and directories to count; one given twice counts twice.</param>
     /// <param name="mode">The columns to show.</param>
-    /// <returns>The table, or eza's message that there is no source code, each line ending in a line feed.</returns>
+    /// <returns>The table, or a message of Snip's own (ADR-0275) that there is nothing to count, each line ending in a line feed.</returns>
     public string Table(IReadOnlyList<string> paths, CodeMode mode) =>
         new CodeTable(LanguageTotal.Of(Walk(paths)), theme, numbers).Render(mode);
 

@@ -47,9 +47,9 @@ internal static class EzaAiHelp
 
         Example: `snip list -1 --group-directories-first src` prints the directories of `src`, then its files, one per line.
 
-        Exit codes: 0 success (an empty listing too); 2 a command-line error (unknown option, invalid value; eza's
+        Exit codes: 0 success (an empty listing too); 2 a command-line error (unknown option, invalid value; the
         message on stderr), a FILE that does not exist (`"nosuch": <OS message> (os error 2)` on stderr; the other
         FILEs are still listed); 3 strict mode (`EZA_STRICT` set) refusing options that do
-        not combine, `-T` with `-aa`, or an invalid `COLUMNS` or `EZA_ICON_SPACING`.
+        not combine, `-T` with `-aa`, or an invalid `COLUMNS`, `EZA_GRID_ROWS` or `EZA_ICON_SPACING`.
         """;
 }

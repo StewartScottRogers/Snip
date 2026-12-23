@@ -77,7 +77,7 @@ public sealed class EzaCodeTests
         (int onlyMissingExitCode, string onlyMissingOutput, _) = fixture.Run("--code", fixture.PathOf("nosuch"));
 
         Assert.AreEqual(2, exitCode);
-        Assert.AreEqual("No recognised source code found.\n", output);
+        Assert.AreEqual("Nothing to count: no file --code could read is in a language it knows. In a directory it skips names that start with . and what git ignores.\n", output);
         Assert.EndsWith("(os error 2)\n", error);
         Assert.AreEqual(2, onlyMissingExitCode);
         Assert.AreEqual(string.Empty, onlyMissingOutput);

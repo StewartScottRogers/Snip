@@ -62,11 +62,11 @@ public sealed class GridWidthTests
     [DataRow("+", "invalid digit found in string")]
     [DataRow("", "cannot parse integer from empty string")]
     [DataRow("99999999999999999999", "number too large to fit in target type")]
-    public void Resolve_InvalidColumns_ReportsEzasMessage(string columns, string reason)
+    public void Resolve_InvalidColumns_ExplainsItInSnipsOwnWords(string columns, string reason)
     {
         GridWidthResolution resolution = GridWidth.Resolve(null, columns, 120);
 
-        Assert.AreEqual(new GridWidthResolution(null, $"eza: Value \"{columns}\" not valid for environment variable COLUMNS: {reason}\n"), resolution);
+        Assert.AreEqual(new GridWidthResolution(null, $"eza: set COLUMNS to the width to list in, a whole number of columns, or unset it; its value \"{columns}\" was refused: {reason}\n"), resolution);
         Assert.AreEqual(3, GridWidth.InvalidColumnsExitCode);
     }
 }
