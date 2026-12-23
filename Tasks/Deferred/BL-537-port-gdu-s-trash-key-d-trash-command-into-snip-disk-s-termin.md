@@ -1,0 +1,33 @@
+---
+id: BL-537
+title: Port gdu's trash key (D, --trash-command) into snip disk's terminal UI
+priority: Low
+assignee: Claude
+pipeline: port
+depends-on: [BL-536]
+touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/Trash, Original/Gdu/Snip.Gdu.Tui.UnitTests/Actions/Trash, Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Actions/KeyActionCatalogue.cs]
+requirement: none
+created: 2026-12-22
+completed:
+---
+# BL-537 — Port gdu's trash key (D, --trash-command) into snip disk's terminal UI
+
+## Goal
+
+D moves the selected item to the trash as gdu 6.0.0 does, through --trash-command when it is given.
+
+## Context
+
+Follows BL-276 (ADR-0196; Original/Gdu/Snip.Gdu.Tui.UnitLibrary/CLAUDE.md says how to add a key). gdu's internal/tui at v6.0.0 may be read (MIT); the pinned gdu 6.0.0 decides: measure it in a pseudo-terminal before pinning a text. No test may delete, move or run anything outside a temporary folder it made; unit tests use a fake file system. gdu sets GDU_TRASH_PATH for the command it runs. What the base class library cannot do on a platform answers with a message, never a delete.
+
+## Acceptance criteria
+
+- [ ] Tests pin the command line and GDU_TRASH_PATH given to a --trash-command, and the message when moving to the trash fails, with the item still listed.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for the libraries changed.
+
+## Notes
+
+## Log
+
+- 2026-12-22: Created.
+- 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.

@@ -1,0 +1,34 @@
+---
+id: BL-470
+title: Compile Miller's %%%panic%%% token in snip data put instead of crashing
+priority: Low
+assignee: Claude
+pipeline: port
+depends-on: [BL-225]
+touches: [Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary/Compilation/DslCompiler.Expressions.cs, Original/Miller/Snip.Miller.Dsl.Evaluator.UnitTests/DslPutMeasuredTests.cs]
+requirement: none
+created: 2026-12-21
+completed:
+---
+# BL-470 — Compile Miller's %%%panic%%% token in snip data put instead of crashing
+
+## Goal
+
+`snip data -n put '$x = true || %%%panic%%%'` runs as mlr 6.24.0 runs it, instead of ending in an unhandled .NET exception.
+
+## Context
+
+The lexer and parser know Miller's `%%%panic%%%` token (node type `Panic`), but `DslCompiler`'s expression compilers have no entry for it, so any program holding it ends with `KeyNotFoundException: The given key 'Panic' was not present in the dictionary`. Found by BL-225. Measured with mlr 6.24.0: `mlr -n put 'end { print true || %%%panic%%% }'` prints `true`, exit 0; `end { print false || %%%panic%%% }` stops with exit 2 and a Go panic trace beginning `panic: Internal coding error detected at file leaves.go line 740: Panic token was evaluated, not short-circuited.`. The trace's goroutine lines cannot be matched; decide the text as ADR-0098 and ADR-0124 do for Go panics.
+
+## Acceptance criteria
+
+- [ ] A program where `%%%panic%%%` is short-circuited gives mlr's output and exit code, pinned by a unit test in Snip.Miller.Dsl.Evaluator.UnitTests.
+- [ ] A program that evaluates `%%%panic%%%` stops with mlr's exit code and first stderr line, with no unhandled .NET exception, pinned by a unit test.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Dsl.Evaluator.UnitLibrary passes every gate.
+
+## Notes
+
+## Log
+
+- 2026-12-21: Created.
+- 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
