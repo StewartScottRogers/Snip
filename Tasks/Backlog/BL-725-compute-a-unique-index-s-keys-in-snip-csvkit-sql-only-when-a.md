@@ -1,5 +1,5 @@
 ---
-id: BL-710
+id: BL-725
 title: Compute a UNIQUE index's keys in Snip.Csvkit.Sql only when a statement needs them
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-710 — Compute a UNIQUE index's keys in Snip.Csvkit.Sql only when a statement needs them
+# BL-725 — Compute a UNIQUE index's keys in Snip.Csvkit.Sql only when a statement needs them
 
 ## Goal
 

@@ -39,8 +39,8 @@ whole, so damage it passed over would be lost or written on. The Sql library is 
   (BL-418).
 - Two rows of one unique key are both read, and the key stays taken until both are gone. SQLite trusts a unique index and
   NOT NULL when it plans a query, so there `WHERE key = 1` finds one of the two rows and `IS NULL` on a NOT NULL column finds
-  none; here every row is tested. An UPDATE here checks every column's constraints, SQLite only those it sets (BL-711).
-- An expression of a UNIQUE index is still evaluated for each row, and one that fails refuses the file (BL-710).
+  none; here every row is tested. An UPDATE here checks every column's constraints, SQLite only those it sets (BL-726).
+- An expression of a UNIQUE index is still evaluated for each row, and one that fails refuses the file (BL-725).
 - The writer (BL-325) must refuse or keep what `NotLoaded` lists.
 - Since BL-459 (ADR-0182) views are loaded too; `NotLoaded` keeps those the session cannot hold, and a query on one fails
   with `no such table`.

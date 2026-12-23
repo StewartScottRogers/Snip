@@ -1,5 +1,5 @@
 ---
-id: BL-711
+id: BL-726
 title: Check in Snip.Csvkit.Sql's UPDATE only the constraints of the columns it sets
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-711 — Check in Snip.Csvkit.Sql's UPDATE only the constraints of the columns it sets
+# BL-726 — Check in Snip.Csvkit.Sql's UPDATE only the constraints of the columns it sets
 
 ## Goal
 

@@ -34,7 +34,7 @@ Found by BL-324. SQLite checks constraints only on writing. Observed with the 3.
 - Indexes are now made before the tables are filled, because CREATE UNIQUE INDEX refuses rows that repeat a key.
 - A table with columns named rowid, oid and _rowid_ is now read: rowids no longer go through a column's name.
 - WITHOUT ROWID and generated columns are still refused by name (BL-418).
-- Known differences, in ADR-0172: SQLite plans by trusting NOT NULL and unique indexes (`WHERE a=1` finds one of two rows), and its UPDATE checks only what it sets (BL-711). A UNIQUE index's expression is still evaluated for each row (BL-710).
+- Known differences, in ADR-0172: SQLite plans by trusting NOT NULL and unique indexes (`WHERE a=1` finds one of two rows), and its UPDATE checks only what it sets (BL-726). A UNIQUE index's expression is still evaluated for each row (BL-725).
 
 ## Log
 
