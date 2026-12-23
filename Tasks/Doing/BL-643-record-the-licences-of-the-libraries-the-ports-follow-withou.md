@@ -33,3 +33,4 @@ BL-624 ports mlr's YAML module (go-yaml v3: MIT and Apache-2.0, with a NOTICE fi
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: c8a2490b 19c5630f c0b6d13b.
