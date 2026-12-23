@@ -1,5 +1,5 @@
 ---
-id: BL-755
+id: BL-767
 title: Run snip disk's terminal UI comparison with gdu on Linux too
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-755 — Run snip disk's terminal UI comparison with gdu on Linux too
+# BL-767 — Run snip disk's terminal UI comparison with gdu on Linux too
 
 ## Goal
 

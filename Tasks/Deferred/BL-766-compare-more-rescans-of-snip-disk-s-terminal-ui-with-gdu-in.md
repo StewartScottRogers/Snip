@@ -1,5 +1,5 @@
 ---
-id: BL-765
+id: BL-766
 title: Compare more rescans of snip disk's terminal UI with gdu in a pseudo-terminal
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-765 — Compare more rescans of snip disk's terminal UI with gdu in a pseudo-terminal
+# BL-766 — Compare more rescans of snip disk's terminal UI with gdu in a pseudo-terminal
 
 ## Goal
 
