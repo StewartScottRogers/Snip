@@ -260,3 +260,4 @@ as one line.
 | [0272](ADR-0272-jq-programs-are-parsed-by-snips-own-loop-over-tables-derived-from-jqs-grammar.md) | jq programs are parsed by Snip's own loop, over tables derived from jq's grammar | Accepted | 2026-12-23 |
 | [0279](ADR-0279-snip-disk-writes-gdus-config-file-and-log-and-says-set-where-gdu-prints-an-address.md) | snip disk writes gdu's config file and log, and says (set) where gdu prints a memory address | Accepted | 2026-12-23 |
 | [0282](ADR-0282-a-snip-data-run-changes-its-own-copy-of-the-environment.md) | A snip data run changes its own copy of the environment | Accepted | 2026-12-23 |
+| [0287](ADR-0287-miller-s-bars-and-histograms-have-a-longest-size-and-take-memory-only-for-their-data.md) | Miller's bars and histograms have a longest size, and take memory only for their data | Accepted | 2026-12-23 |

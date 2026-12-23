@@ -6,5 +6,8 @@ public static class ChartsVerbCatalogue
     /// <summary>Gets the verbs.</summary>
     public static IReadOnlyList<VerbEntry> Verbs { get; } =
     [
+        BarVerb.Entry,
+        HistogramVerb.Entry,
+        SparklineVerb.Entry,
     ];
 }
