@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Bat/Snip.Bat.UnitLibrary, Original/Bat/Snip.Bat.UnitTests, Original/Bat/Snip.Bat.Options.UnitLibrary, Original/Bat/Snip.Bat.Options.UnitTests, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Assets, Original/Bat/Snip.Bat.Syntax.UnitTests/Assets/Extra, CommandLine/Composition/Snip.Composition.UnitLibrary/CommandCatalogue.cs, CommandLine/Composition/Snip.Composition.UnitTests/AllWithoutSideEffectsTests.cs, Documentation/Product/Upstreams/Bat.md, Documentation/Planning/Decisions]
+touches: [Original/Bat/Snip.Bat.UnitLibrary, Original/Bat/Snip.Bat.UnitTests, Original/Bat/Snip.Bat.Options.UnitLibrary, Original/Bat/Snip.Bat.Options.UnitTests, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Assets, Original/Bat/Snip.Bat.Syntax.UnitTests/Assets/Extra, CommandLine/Composition/Snip.Composition.UnitLibrary/CommandCatalogue.cs, CommandLine/Composition/Snip.Composition.UnitTests/AllWithoutSideEffectsTests.cs, Documentation/Product/Upstreams/Bat.md, Documentation/Planning/Decisions, THIRD-PARTY-NOTICES.txt]
 requirement: none
 created: 2026-12-18
 completed: 2026-12-23
@@ -32,6 +32,7 @@ BL-111 (ADR-0134) answers each of these with "not yet ported" (BatRun, BatComman
 - ADR-0239 records the decisions. `cache --build` (BL-645) and the system-wide config file (BL-644) are tasks of their own.
 - `touches` widened: the cache subcommand's own rules (required `--build`, help ending the parse) and usage lines are in Snip.Bat.Options; two `NOTICE` files that bat prints were missing from Snip.Bat.Syntax; the MCP tool's summary names what is refused (CommandCatalogue) and AllWithoutSideEffectsTests checks it. No task in Doing named them.
 - Measured against the pinned bat with its config and cache directories in a temporary directory: the same bytes, exit codes and files for `cache`, `-h`, `--help`, `--clear` and its errors, and for `--generate-config-file`; `--diagnostic` differs only as ADR-0239 decides.
+- `THIRD-PARTY-NOTICES.txt` (BL-614, done meanwhile) gained entries for the two `NOTICE` files, which its test asked for after the rebase, and for the crates translated here: bugreport, shell-escape and sysinfo.
 - Measuring showed that clap gives the full usage line for an unknown short option or a stray value. The parser gave the arguments so far, and one unit test row (`cache -b -- a`) pinned that; both now follow bat.
 
 ## Log
