@@ -27,6 +27,8 @@ Filed by BL-213 (ADR-0097). `JqGrammarActions.ObjectKey` and `ModuleMetadata` tr
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Jq.Parser.UnitLibrary passes every gate.
 ## Notes
 
+- 2026-12-23 (found by BL-680): jq drops an unused definition before the check, so `module def a: 1; 2; .` reports `Module metadata must be an object` where Snip reports `Module metadata must be constant`.
+
 ## Log
 
 - 2026-12-17: Created.
