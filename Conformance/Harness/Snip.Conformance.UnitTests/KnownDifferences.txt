@@ -30,3 +30,4 @@ view: --list-themes prints 26 of bat 0.27.0's 27 themes, and DarkNeon, a CC BY-S
 list: --help is Snip's own text, not eza's, and lists the same options (ADR-0275)
 list: the first line of --version is Snip's own; the version and address after it are eza's (ADR-0275)
 list: the message for -T with -aa and the heading above the directories that could not be read are worded otherwise than eza's; exit codes and streams are the same (ADR-0275)
+data: time zones are not read from the database ZONEINFO or GOROOT names, so on Windows Asia/Tokyo is always (error), or refused as TZ, where mlr.exe finds it with either set; an empty TZ on Windows is UTC where mlr takes the own zone of the computer; and a function that sets ENV["TZ"] to an unknown zone stops the run where mlr has it return (error) (ADR-0267, BL-672)

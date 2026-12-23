@@ -30,7 +30,7 @@ internal sealed record MillerSystem(
         new MillerProcessEnvironment(),
         new MillerDiskFiles(OperatingSystem.IsWindows()),
         new MillerProcesses(),
-        new MillerSystemTimeZones(),
+        new MillerSystemTimeZones(GoPlatformName(RuntimeInformation.RuntimeIdentifier)),
         TimeProvider.System,
         GoPlatformName(RuntimeInformation.RuntimeIdentifier));
 

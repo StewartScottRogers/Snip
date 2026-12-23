@@ -41,7 +41,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - `MillerProcesses` runs commands through mlr's shell: `/bin/sh -c`; on Windows, `sh -c` inside MSYS2, else `%COMSPEC% /c`.
   - `MillerProcessEnvironment` and `MillerSystemTimeZones` complete the set.
   - Only the process and environment classes are excluded from coverage. Tests use `FakeMillerSystem`.
-- `--tz` sets `TZ` in the environment, as mlr does.
+- `--tz` sets `TZ` in the environment, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, at the start and when a program assigns `ENV["TZ"]`. On Windows `MillerSystemTimeZones` finds only `UTC`, as mlr.exe does (ADR-0267).
 
 ## Side effects
 

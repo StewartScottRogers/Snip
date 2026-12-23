@@ -60,6 +60,16 @@ public sealed class LocalTimestampFunctionsTests
     }
 
     [TestMethod]
+    [DataRow("Local")]
+    [DataRow(":Local")]
+    public void SecondsToLocalTime_TzIsLocal_GivesTheHostsZone(string tz)
+    {
+        string actual = LocalTimeFunctionCalls.InvokeWithTz(tz, "sec2localtime", "i:0");
+
+        Assert.AreEqual("1969-12-31 17:00:00", actual);
+    }
+
+    [TestMethod]
     public void SecondsToLocalTime_TzNamesNoZone_GivesError()
     {
         string actual = LocalTimeFunctionCalls.InvokeWithTz("Bogus/Zone", "sec2localtime", "i:0");

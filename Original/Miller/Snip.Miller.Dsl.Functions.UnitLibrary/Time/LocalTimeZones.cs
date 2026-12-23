@@ -9,14 +9,14 @@ internal static class LocalTimeZones
 {
     /// <summary>
     /// Gives the local zone the formatting functions use (Go's <c>time.Local</c>): the host's own zone
-    /// when <c>TZ</c> is unset, UTC when it is empty, else the zone it names, one leading <c>:</c> dropped.
+    /// when <c>TZ</c> is unset or <c>Local</c>, UTC when it is empty, else the zone it names, one leading <c>:</c> dropped.
     /// </summary>
     /// <param name="context">The function context.</param>
     /// <returns>The zone, or <see langword="null"/> when <c>TZ</c> names no zone.</returns>
     public static MillerTimeZone? ForFormatting(MillerFunctionContext context)
     {
         string? tz = context.TzEnvironmentValue;
-        if (tz is null)
+        if (tz is null or "Local" or ":Local")
         {
             return new MillerTimeZone(context.TimeProvider.LocalTimeZone);
         }

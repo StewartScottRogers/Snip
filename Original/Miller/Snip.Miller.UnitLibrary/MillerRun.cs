@@ -33,12 +33,24 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         MillerCommandLine commandLine = MillerCommandLineParser.Parse(invocation.Arguments, seams);
         return commandLine.Outcome switch
         {
-            MillerCommandLineOutcome.Run => this.RunChainWhileOutputIsRead(commandLine.Options, commandLine.Verbs),
-            MillerCommandLineOutcome.Terminal => MillerHelp.Terminal(commandLine.TerminalArguments, portedVerbs, system.Platform, invocation.Output, invocation.Error),
+            MillerCommandLineOutcome.Run => this.FailOnUnknownTimeZone(commandLine.Options) ?? this.RunChainWhileOutputIsRead(commandLine.Options, commandLine.Verbs),
+            MillerCommandLineOutcome.Terminal => this.FailOnUnknownTimeZone(commandLine.Options) ?? MillerHelp.Terminal(commandLine.TerminalArguments, portedVerbs, system.Platform, invocation.Output, invocation.Error),
             MillerCommandLineOutcome.Information => MillerHelp.Information(commandLine.Request, invocation.Output, invocation.Error),
             MillerCommandLineOutcome.VerbExited => commandLine.ExitCode,
             _ => this.Fail(commandLine.ErrorMessage + "\n", commandLine.ExitCode),
         };
+    }
+
+    /// <summary>Puts <c>--tz</c> in the environment, as mlr does, and gives the exit code when <c>TZ</c> then names no time zone.</summary>
+    private int? FailOnUnknownTimeZone(MillerOptions options)
+    {
+        if (options.TimeZone is not null)
+        {
+            system.Environment.Set("TZ", options.TimeZone);
+        }
+
+        string? error = new MillerTimeZoneVariable(system.Environment, system.TimeZones).Error();
+        return error is null ? null : this.Fail(error, 1);
     }
 
     private MillerVerbScan ScanVerb(string verb, IReadOnlyList<string> arguments, int verbIndex)

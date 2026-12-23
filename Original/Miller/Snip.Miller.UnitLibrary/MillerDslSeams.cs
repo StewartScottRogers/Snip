@@ -8,7 +8,7 @@ namespace Snip.Miller;
 /// <summary>
 /// Makes what <c>put</c> and <c>filter</c> run against, one for the whole chain so function literals are numbered as
 /// mlr numbers them: the built-in functions over the system's clock, time zones, processes and files, <c>TZ</c> from the environment
-/// (<c>--tz</c> sets it there, as mlr does), <c>--seed</c>, the separators the main options give, and the redirect seams.
+/// (where <see cref="MillerRun"/> puts <c>--tz</c>), <c>--seed</c>, the separators the main options give, and the redirect seams.
 /// </summary>
 internal static class MillerDslSeams
 {
@@ -19,11 +19,6 @@ internal static class MillerDslSeams
     /// <returns>The context.</returns>
     public static MillerFunctionContext FunctionContext(MillerSystem system, MillerOptions options, MillerOutput output)
     {
-        if (options.TimeZone is not null)
-        {
-            system.Environment.Set("TZ", options.TimeZone);
-        }
-
         MillerFunctionContext context = new(system.Clock, system.TimeZones, system.Processes, system.Files)
         {
             TzEnvironmentValue = system.Environment.Get("TZ"),
@@ -50,7 +45,7 @@ internal static class MillerDslSeams
         return new DslVerbEnvironment(
             functions,
             context,
-            system.Environment,
+            new MillerTimeZoneVariable(system.Environment, system.TimeZones),
             output,
             system.Files,
             Separators(options),

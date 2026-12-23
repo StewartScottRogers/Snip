@@ -225,5 +225,5 @@ ENV, FILENAME, FILENUM, FNR, IFS, IPS, IRS, M_E, M_PI, NF, NR, OFS, OPS, ORS.
 | `NO_COLOR` | Named in `mlr help flags` as turning colour off; `-C` still colours with it set (measured). |
 | `MLR_NO_SHELL` | Same as `--no-shell`. |
 | `MLR_ERRORS_JSON` | Same as `--errors-json`. |
-| `TZ` | The time zone for the DSL's local-time functions, as `--tz`. On Windows the pinned binary has no time-zone database: `TZ=Asia/Tokyo localtime2sec("1970-01-01 09:00:00")` gave `32400` and `strftime_local(0, "%Y-%m-%d %H", "Asia/Tokyo")` gave `(error)`, so time-zone cases are measured on Linux or macOS. |
+| `TZ` | The time zone for the DSL's local-time functions, as `--tz`. A value that names no zone stops the run: `mlr: TZ environment variable appears malformed: "No/Such_Zone"`, exit 1. On Windows the pinned binary has no time-zone database unless `ZONEINFO` or `GOROOT` names one: `strftime_local(0, "%Y-%m-%d %H", "Asia/Tokyo")` gives `(error)` and `--tz Asia/Tokyo` stops the run, so other time-zone cases are measured on Linux (ADR-0267). |
 | `ENV` (DSL) | The DSL's map of the process environment. |
