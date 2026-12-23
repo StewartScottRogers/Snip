@@ -42,7 +42,7 @@ Found in BL-247. These still call `Math.Exp` and `Math.Log` in Snip.Miller.Dsl.F
   log 16,597 of 100,037 and 0; log10 16,156 of 100,037 and 0; erfc 5,658 of 100,037 and 0; qnorm 3,434 of 100,037 and 0;
   invqnorm 5,457 of 100,037 and 0; logifit 5,017 of 101,331 and 0. The same after counts with .NET's hardware intrinsics off.
 - The words NaN and Inf in a CSV field gave (error) in both tools, so NaN, the infinities and the zeros were also given as DSL
-  expressions (`sqrt(-1)`, `1/0`): 52 of 54 calls agreed. The two that did not are invqnorm of NaN, as before this task: BL-742.
+  expressions (`sqrt(-1)`, `1/0`): 52 of 54 calls agreed. The two that did not are invqnorm of NaN, as before this task: BL-750.
 - mlr's exp has another path for a processor without fused multiply-add. It was read in Go's source, not observed: `GODEBUG=cpu.fma=off`
   changed no result. Linux and macOS were not compared with mlr here; the pinned rows run there in CI.
 

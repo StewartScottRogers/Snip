@@ -1,5 +1,5 @@
 ---
-id: BL-742
+id: BL-750
 title: Stop snip data as mlr does when invqnorm is given NaN
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-742 — Stop snip data as mlr does when invqnorm is given NaN
+# BL-750 — Stop snip data as mlr does when invqnorm is given NaN
 
 ## Goal
 
