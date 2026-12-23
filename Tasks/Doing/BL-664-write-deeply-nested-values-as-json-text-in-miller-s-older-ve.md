@@ -31,3 +31,4 @@ Since BL-658 the JSON reader reads a value of any depth, and untrusted input rea
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 70fef862 7ebea5a0 45a3a303.
