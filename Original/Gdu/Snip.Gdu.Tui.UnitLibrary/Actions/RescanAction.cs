@@ -37,6 +37,8 @@ internal sealed class RescanAction : IKeyAction
         }
 
         listed.Parent?.ReplaceWithNewScan(listed, scanned, scan.FiltersFiles);
+        // A mark is never left on an item of the old listing.
+        session.Browser.MarkedItems.Clear();
         session.Browser.ReplaceCurrent(scanned);
     }
 }

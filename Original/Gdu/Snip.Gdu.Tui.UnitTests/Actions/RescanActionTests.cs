@@ -14,6 +14,16 @@ public sealed class RescanActionTests
     private readonly List<IReadOnlyList<string>> scanned = [];
 
     [TestMethod]
+    public void Run_WithMarkedItems_UnmarksThemSoThatNoMarkIsOnTheOldListing()
+    {
+        SessionDriver driver = Showing("/work/t").Type("  ");
+
+        driver.Type("r").FinishWork();
+
+        Assert.IsEmpty(driver.Session.Browser.MarkedItems);
+    }
+
+    [TestMethod]
     public void Run_ContentOfADirectoryChanged_ListsItAndCorrectsTheTotalsAbove()
     {
         SessionDriver driver = Showing("/work/t").Type("jlj");
