@@ -30,6 +30,7 @@ public sealed class BatDifferentialTests
         .AddFile("s.txt", "a\n\n\n\nb\tc\n")
         .AddFile("b.bin", "x\0y")
         .AddFile("a.rs", "// sum\nfn main() {\n    println!(\"{}\", 1 + 2);\n}\n")
+        .AddFile("escapes.txt", "\u001b[1;31mred\u001b[22m thin\nstill\u001b[0m a \u001b]8;;http://x.y/\u001b\\link over the edge\u001b]8;;\u001b\\ b \u001b(0lqk\u001b(B\n")
         .AddDirectory("dd");
 
     private static readonly Dictionary<string, string?> Environment = new()
@@ -91,6 +92,15 @@ public sealed class BatDifferentialTests
     [DataRow("--style=snip,numbers -r 1 -r 5 s.txt")]
     public async Task Decorations_MatchesBat(string commandLine) =>
         await AssertMatchesBatAsync(new(["view"], ["--decorations=always", "--color=never", "--terminal-width=40", .. commandLine.Split(' ')]));
+
+    [TestMethod]
+    [DataRow("--color=never --style=plain --wrap=never")]
+    [DataRow("--color=never --style=numbers,grid --wrap=character")]
+    [DataRow("--color=always --style=numbers --wrap=word -H 2")]
+    [DataRow("--color=always --style=plain --wrap=never -H 2")]
+    [DataRow("--color=always --style=plain --theme=ansi -H 1:2")]
+    public async Task EscapeSequencesKept_MatchesBat(string options) =>
+        await AssertMatchesBatAsync(new(["view"], ["--decorations=always", "--strip-ansi=never", "--terminal-width=20", .. options.Split(' '), "escapes.txt"]));
 
     [TestMethod]
     public async Task Decorations_StyleFromBatStyle_MatchesBat() =>
