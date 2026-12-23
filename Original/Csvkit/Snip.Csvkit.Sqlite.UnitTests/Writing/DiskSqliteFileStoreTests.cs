@@ -1,3 +1,4 @@
+using System.IO.Pipes;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -61,6 +62,17 @@ public sealed class DiskSqliteFileStoreTests
         Assert.IsNull(files.OpenToReplace(path));
     }
 
+    /// <summary>A pipe and a device have no length to read; the pipe has no writer, and is not waited for.</summary>
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void OpenRead_WindowsNamedPipeOrDevice_Fails()
+    {
+        string name = "snip-sqlite-" + Guid.NewGuid().ToString("N");
+        using NamedPipeServerStream pipe = new(name);
+
+        Assert.EndsWith("is a pipe or a device, not a file", Assert.ThrowsExactly<IOException>(() => files.OpenRead(@"\\.\pipe\" + name)).Message);
+        Assert.ThrowsExactly<IOException>(() => files.OpenRead(@"\\.\NUL"));
+    }
     [TestMethod]
     public void OpenToReplace_ReadOnlyFile_Fails()
     {

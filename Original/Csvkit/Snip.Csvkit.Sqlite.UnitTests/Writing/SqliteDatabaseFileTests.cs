@@ -233,6 +233,31 @@ public sealed class SqliteDatabaseFileTests
         Assert.ThrowsExactly<SqlException>(() => Open(files));
     }
 
+    /// <summary>The files beside it are looked for again once the database is read.</summary>
+    [TestMethod]
+    [DataRow("-journal")]
+    [DataRow("-wal")]
+    public void Open_TransactionBegunWhileItWasRead_IsRefused(string suffix)
+    {
+        MemorySqliteFileStore files = StoreWithTable();
+        AfterTheDatabaseIsOpened(files, () => files.Files[Path + suffix] = [1]);
+
+        SqlException error = Assert.ThrowsExactly<SqlException>(() => Open(files));
+
+        Assert.Contains($"{Path}{suffix}, holds a transaction that is not finished", error.Message);
+    }
+
+    /// <summary>A transaction that began and ended meanwhile leaves no file, only other contents.</summary>
+    [TestMethod]
+    public void Open_ChangedWhileItWasRead_IsRefused()
+    {
+        MemorySqliteFileStore files = StoreWithTable();
+        AfterTheDatabaseIsOpened(files, () => files.Files[Path][^1] ^= 1);
+
+        SqlException error = Assert.ThrowsExactly<SqlException>(() => Open(files));
+
+        Assert.AreEqual("another program changed the database while it was read", error.Message);
+    }
     [TestMethod]
     public void Save_TriggersStatisticsOrViewsNotLoaded_IsRefused()
     {
@@ -331,6 +356,19 @@ public sealed class SqliteDatabaseFileTests
     private static MemorySqliteFileStore StoreWithTable() =>
         new() { Files = { [Path] = new SqliteFileBuilder().Table("t", "CREATE TABLE t(a)", ["old"]).Build() } };
 
+    // The next file opened after the database is the journal, looked for again.
+    private static void AfterTheDatabaseIsOpened(MemorySqliteFileStore files, Action change)
+    {
+        const int filesOpenedUpToTheDatabase = 5;
+        int opened = 0;
+        files.Before[nameof(ISqliteFileStore.OpenRead)] = () =>
+        {
+            if (++opened == filesOpenedUpToTheDatabase + 1)
+            {
+                change();
+            }
+        };
+    }
     private static SqliteDatabaseFile Open(MemorySqliteFileStore files) => SqliteDatabaseFile.Open("x.db", TimeProvider.System, files);
 
     private static void Run(SqliteDatabaseFile database, params string[] statements)

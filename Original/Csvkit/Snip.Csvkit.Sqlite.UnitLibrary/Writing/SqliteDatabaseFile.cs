@@ -11,6 +11,7 @@ namespace Snip.Csvkit.Sqlite.Writing;
 /// </summary>
 public sealed class SqliteDatabaseFile
 {
+    private readonly string givenPath;
     private readonly string path;
     private readonly ISqliteFileStore files;
     private readonly SqliteDatabase database;
@@ -18,8 +19,9 @@ public sealed class SqliteDatabaseFile
     // The file as it was read or last saved; null while there is none.
     private SqliteFileContents? stored;
 
-    private SqliteDatabaseFile(string path, ISqliteFileStore files, SqliteDatabase database, SqliteFileContents? stored)
+    private SqliteDatabaseFile(string givenPath, string path, ISqliteFileStore files, SqliteDatabase database, SqliteFileContents? stored)
     {
+        this.givenPath = givenPath;
         this.path = path;
         this.files = files;
         this.database = database;
@@ -35,8 +37,8 @@ public sealed class SqliteDatabaseFile
     /// <param name="files">The file system.</param>
     /// <returns>The open database. No file is left open.</returns>
     /// <exception cref="SqlException">
-    /// The file cannot be opened (<c>unable to open database file</c>), another program has a transaction unfinished in it,
-    /// or <see cref="SqliteDatabaseReader"/> refuses it.
+    /// The file cannot be opened (<c>unable to open database file</c>), another program has a transaction unfinished in it
+    /// or changed it while it was read, or <see cref="SqliteDatabaseReader"/> refuses it.
     /// </exception>
     public static SqliteDatabaseFile Open(string path, TimeProvider clock, ISqliteFileStore files)
     {
@@ -46,16 +48,25 @@ public sealed class SqliteDatabaseFile
         try
         {
             string fullPath = files.ResolvePath(path);
-            SqliteUnfinishedTransaction.RequireNone(files, fullPath);
+            SqliteUnfinishedTransaction.RequireNone(files, path, fullPath);
             using Stream? file = files.OpenRead(fullPath);
             if (file is null)
             {
-                return new SqliteDatabaseFile(fullPath, files, new SqliteDatabase(new SqlSession(clock), []), null);
+                return new SqliteDatabaseFile(path, fullPath, files, new SqliteDatabase(new SqlSession(clock), []), null);
             }
 
             // Before the reader: a change made while it reads must show as one when the database is saved.
             SqliteFileContents stored = SqliteFileContents.Of(file);
-            return new SqliteDatabaseFile(fullPath, files, SqliteDatabaseReader.Read(file, clock), stored);
+            SqliteDatabase database = SqliteDatabaseReader.Read(file, clock);
+
+            // A transaction that began while the file was read has left its journal, or has ended and changed the file.
+            SqliteUnfinishedTransaction.RequireNone(files, path, fullPath);
+            if (!SqliteFileContents.Of(file).IsSameAs(stored))
+            {
+                throw new SqlException("another program changed the database while it was read");
+            }
+
+            return new SqliteDatabaseFile(path, fullPath, files, database, stored);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -103,7 +114,7 @@ public sealed class SqliteDatabaseFile
 
     private void RequireReplaceable()
     {
-        SqliteUnfinishedTransaction.RequireNone(files, path);
+        SqliteUnfinishedTransaction.RequireNone(files, givenPath, path);
         using Stream? file = files.OpenToReplace(path);
         SqliteFileContents? current = file is null ? null : SqliteFileContents.Of(file);
         if (!IsStored(current))

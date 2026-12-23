@@ -263,3 +263,4 @@ as one line.
 | [0287](ADR-0287-miller-s-bars-and-histograms-have-a-longest-size-and-take-memory-only-for-their-data.md) | Miller's bars and histograms have a longest size, and take memory only for their data | Accepted | 2026-12-23 |
 | [0288](ADR-0288-bootstrap-ci-sorts-as-go-does-and-stops-at-once-when-its-resamples-cannot-fit-in-memory.md) | bootstrap-ci sorts as Go does, and stops at once when its resamples cannot fit in memory | Accepted | 2026-12-23 |
 | [0291](ADR-0291-snip-is-worked-on-from-any-clone-and-a-computer-can-be-retired.md) | Snip is worked on from any clone, and a computer can be retired | Accepted | 2026-12-23 |
+| [0296](ADR-0296-snip-csvkit-sqlite-looks-for-an-unfinished-transaction-beside-both-names-and-again-after-reading.md) | Snip.Csvkit.Sqlite looks for an unfinished transaction beside both names of a database, and again after reading | Accepted | 2026-12-23 |

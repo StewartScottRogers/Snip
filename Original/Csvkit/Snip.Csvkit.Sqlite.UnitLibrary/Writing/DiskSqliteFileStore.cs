@@ -37,17 +37,30 @@ public sealed class DiskSqliteFileStore : ISqliteFileStore
     /// <inheritdoc/>
     public void Delete(string path) => File.Delete(path);
 
-    // Unbuffered, so that reading a part again shows what is in the file by then.
     private static FileStream? OpenExisting(string path, FileAccess access, FileShare share)
     {
+        // Before it is opened, since opening it would wait for a program to write to it.
+        UnixNamedPipe.RequireNone(path);
         try
         {
-            return new FileStream(path, FileMode.Open, access, share, bufferSize: 0);
+            // Unbuffered, so that reading a part again shows what is in the file by then.
+            return RequireSeekable(new FileStream(path, FileMode.Open, access, share, bufferSize: 0));
         }
         catch (FileNotFoundException)
         {
             return null;
         }
+    }
+
+    private static FileStream RequireSeekable(FileStream file)
+    {
+        if (file.CanSeek)
+        {
+            return file;
+        }
+
+        file.Dispose();
+        throw new IOException($"{file.Name} is a pipe or a device, not a file");
     }
 
     // The bytes of the descriptor are set, not its rules, so that inherited entries stay marked as inherited.

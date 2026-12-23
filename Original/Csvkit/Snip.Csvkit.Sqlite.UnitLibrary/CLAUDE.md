@@ -85,6 +85,10 @@ tell what a save would lose. `ISqliteFileStore` is the file seam, `DiskSqliteFil
 
 - **The order of a save is what keeps the user's data**: check, create a uniquely named file beside the database, copy its
   permissions, write, flush to the disk, check again, rename. Only the new file is ever deleted.
+- **Unfinished transactions (ADR-0296)**: opening and saving both ask `SqliteUnfinishedTransaction.RequireNone`, which looks
+  beside the path as given and beside the file a link leads to, since SQLite uses the first on Windows and the second
+  elsewhere. Opening asks again after reading, and compares the contents. No journal or log is ever changed or deleted.
+- `UnixNamedPipe`: opening a pipe would wait for ever, so the disk store refuses one, and anything else it cannot seek in.
 - An index entry is on a leaf or an interior page, never both. A table's interior keys repeat the largest rowid to their left.
 - Page 1 has 100 bytes less, so the schema table's root may be an interior page with one child and no keys, as SQLite's is.
 - After a change here, check files against the sqlite3 3.50.4 shell's `PRAGMA integrity_check`: the reader skips index b-trees.

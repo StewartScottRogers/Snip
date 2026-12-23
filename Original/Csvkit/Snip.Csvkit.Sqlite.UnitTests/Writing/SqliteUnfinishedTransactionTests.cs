@@ -14,7 +14,7 @@ public sealed class SqliteUnfinishedTransactionTests
     {
         MemorySqliteFileStore files = new() { Files = { ["/d-journal"] = [.. JournalMagic, .. new byte[504]] } };
 
-        SqlException error = Assert.ThrowsExactly<SqlException>(() => SqliteUnfinishedTransaction.RequireNone(files, "/d"));
+        SqlException error = Assert.ThrowsExactly<SqlException>(() => SqliteUnfinishedTransaction.RequireNone(files, "/d", "/d"));
 
         Assert.AreEqual("a rollback journal beside it, /d-journal, holds a transaction that is not finished; close the programs using the database, or open it with sqlite3 to recover it", error.Message);
     }
@@ -24,7 +24,7 @@ public sealed class SqliteUnfinishedTransactionTests
     {
         MemorySqliteFileStore files = new() { Files = { ["/d-wal"] = [0] } };
 
-        SqlException error = Assert.ThrowsExactly<SqlException>(() => SqliteUnfinishedTransaction.RequireNone(files, "/d"));
+        SqlException error = Assert.ThrowsExactly<SqlException>(() => SqliteUnfinishedTransaction.RequireNone(files, "/d", "/d"));
 
         Assert.StartsWith("a write-ahead log beside it, /d-wal, holds", error.Message);
     }
@@ -35,8 +35,8 @@ public sealed class SqliteUnfinishedTransactionTests
     {
         byte[] persisted = [.. new byte[28], .. Enumerable.Repeat((byte)7, 600)];
 
-        SqliteUnfinishedTransaction.RequireNone(new MemorySqliteFileStore(), "/d");
-        SqliteUnfinishedTransaction.RequireNone(new MemorySqliteFileStore { Files = { ["/d-journal"] = [], ["/d-wal"] = [] } }, "/d");
-        SqliteUnfinishedTransaction.RequireNone(new MemorySqliteFileStore { Files = { ["/d-journal"] = persisted } }, "/d");
+        SqliteUnfinishedTransaction.RequireNone(new MemorySqliteFileStore(), "/d", "/d");
+        SqliteUnfinishedTransaction.RequireNone(new MemorySqliteFileStore { Files = { ["/d-journal"] = [], ["/d-wal"] = [] } }, "/d", "/d");
+        SqliteUnfinishedTransaction.RequireNone(new MemorySqliteFileStore { Files = { ["/d-journal"] = persisted } }, "/d", "/d");
     }
 }
