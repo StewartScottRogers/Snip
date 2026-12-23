@@ -1,5 +1,5 @@
 ---
-id: BL-694
+id: BL-698
 title: Port mlr 6.24.0's help about main flags to snip data
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-694 — Port mlr 6.24.0's help about main flags to snip data
+# BL-698 — Port mlr 6.24.0's help about main flags to snip data
 
 ## Goal
 
