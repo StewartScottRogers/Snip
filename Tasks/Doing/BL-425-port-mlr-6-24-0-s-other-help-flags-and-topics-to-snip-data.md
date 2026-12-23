@@ -35,3 +35,4 @@ BL-176 ported --version, --bare-version, -h/--help, -l, version, help, help verb
 - 2026-12-18: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 5e73c001.
 - 2026-12-23: Doing -> Blocked. Everything but -L is done: -L prints every verb's usage, so it stops with exit 2 until BL-635 (bar, histogram, sparkline) and BL-617 (bootstrap-ci) land, both in Deferred. Then only check -L against mlr and tick the criterion. Claude can clear it by porting them.
+- 2026-12-23: Blocked -> Doing. Criteria at claim: 5e73c001.
