@@ -27,6 +27,10 @@ internal sealed class MillerChain
         this.sinks.Add(writer);
     }
 
+    /// <summary>Gets a value indicating whether a verb of the chain ignores every further record, so that an input without end may stop.</summary>
+    public bool IgnoresFurtherRecords =>
+        this.transformers.Any(transformer => transformer is IInputLimitingTransformer { IgnoresFurtherRecords: true });
+
     /// <summary>Sends one record from the input down the chain.</summary>
     /// <param name="record">The record.</param>
     /// <param name="recordContext">Where it sits in the input.</param>

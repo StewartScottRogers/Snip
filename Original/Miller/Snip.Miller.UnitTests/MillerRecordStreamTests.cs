@@ -118,4 +118,53 @@ public sealed class MillerRecordStreamTests
 
         Assert.AreEqual((0, "[\n{\n  \"a\": 1,\n  \"b\": 2,\n  \"y\": \"1x\"\n}\n]\n"), (exitCode, output));
     }
+
+    [TestMethod]
+    [DataRow(new[] { "--igen", "--gen-stop", "2", "cat", "missing.csv" }, DisplayName = "a missing file is not opened")]
+    [DataRow(new[] { "-n", "--igen", "--gen-stop", "2", "cat" }, DisplayName = "-n still generates")]
+    public void Run_GenInput_GeneratesWithoutReadingAnyInput(string[] arguments)
+    {
+        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(new FakeMillerSystem(), "i=7\n", arguments);
+
+        Assert.AreEqual((0, "i=1\ni=2\n", string.Empty), (exitCode, output, error));
+    }
+
+    [TestMethod]
+    public void Run_GenInput_GivesTheGeneratorsContext()
+    {
+        (int exitCode, string output, _) = FakeMillerSystem.Run("--gen-stop", "2", "put", "-q", "end{print NR.\":\".FNR.\":\".FILENAME.\":\".FILENUM}");
+
+        Assert.AreEqual((0, "2:2:(gen-pseudo-reader):1\n"), (exitCode, output));
+    }
+
+    [TestMethod]
+    public void Run_GenValueThatIsNoNumber_StillRunsTheEndBlock()
+    {
+        (int exitCode, string output, string error) = FakeMillerSystem.Run("--gen-stop", "x", "put", "-q", "end{print FILENAME.NR.FILENUM}");
+
+        Assert.AreEqual((1, "(gen-pseudo-reader)01\n", "mlr: gen: stop \"x\" is not parseable as number\n"), (exitCode, output, error));
+    }
+
+    [TestMethod]
+    [Timeout(60_000)]
+    [DataRow(new[] { "head", "-n", "2" }, DisplayName = "head alone")]
+    [DataRow(new[] { "cat", "then", "head", "-n", "2", "then", "cat" }, DisplayName = "head within the chain")]
+    [DataRow(new[] { "--records-per-batch", "1", "head", "-n", "2" }, DisplayName = "batches of one")]
+    public void Run_GenStepZeroIntoHead_Ends(string[] rest)
+    {
+        (int exitCode, string output, _) = FakeMillerSystem.Run(["--igen", "--gen-step", "0", "--gen-stop", "3", .. rest]);
+
+        Assert.AreEqual((0, "i=1\ni=1\n"), (exitCode, output));
+    }
+
+    /// <summary>Measured: mlr reads files of up to 5,000 records to their end after <c>head</c> has its records.</summary>
+    [TestMethod]
+    public void Run_FileInputIntoHead_IsReadToItsEnd()
+    {
+        string input = string.Concat(Enumerable.Repeat("x=1\n", 1200));
+
+        (_, string output, _) = FakeMillerSystem.RunWith(new FakeMillerSystem(), input, "head", "-n", "1", "then", "put", "-q", "end{print NR}");
+
+        Assert.AreEqual("1200\n", output);
+    }
 }

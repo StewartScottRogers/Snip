@@ -1,3 +1,5 @@
+using Snip.Miller.Formats.FormatCatalogue;
+
 namespace Snip.Miller;
 
 [TestClass]
@@ -6,14 +8,32 @@ public sealed class MillerRunTests
     private const string BoxTable = "┌───┬───┐\n│ a │ b │\n├───┼───┤\n│ 1 │ 2 │\n├───┼───┤\n│ 3 │ 4 │\n└───┴───┘\n";
 
     [TestMethod]
-    [DataRow(new[] { "--icsv", "--oyaml", "cat", "in.csv" }, DisplayName = "output")]
-    [DataRow(new[] { "--iyaml", "cat", "in.csv" }, DisplayName = "input")]
-    [DataRow(new[] { "--icsv", "--ojson", "join", "-i", "yaml", "-j", "a", "-f", "in.csv", "in.csv" }, DisplayName = "join's left file")]
+    [DataRow(new[] { "--icsv", "--orecutils", "cat", "in.csv" }, DisplayName = "output")]
+    [DataRow(new[] { "--irecutils", "cat", "in.csv" }, DisplayName = "input")]
+    [DataRow(new[] { "--icsv", "--ojson", "join", "-i", "recutils", "-j", "a", "-f", "in.csv", "in.csv" }, DisplayName = "join's left file")]
     public void Run_UnportedFormat_AnswersExitTwo(string[] arguments)
     {
         (int exitCode, string output, string error) = FakeMillerSystem.Run(arguments);
 
-        Assert.AreEqual((2, string.Empty, "snip data: the yaml format is not yet ported from Miller.\n"), (exitCode, output, error));
+        Assert.AreEqual((2, string.Empty, "snip data: the recutils format is not yet ported from Miller.\n"), (exitCode, output, error));
+    }
+
+    [TestMethod]
+    public void Run_EveryUnportedInputFormat_AnswersExitTwo()
+    {
+        foreach (string formatName in RecordReaderCatalogue.NotYetPortedFormatNames)
+        {
+            AssertAnswersNotYetPorted(formatName, "-i", formatName, "cat", "in.csv");
+        }
+    }
+
+    [TestMethod]
+    public void Run_EveryUnportedOutputFormat_AnswersExitTwo()
+    {
+        foreach (string formatName in RecordWriterCatalogue.NotYetPortedFormatNames)
+        {
+            AssertAnswersNotYetPorted(formatName, "--icsv", "-o", formatName, "cat", "in.csv");
+        }
     }
 
     [TestMethod]
@@ -94,5 +114,12 @@ public sealed class MillerRunTests
         (int exitCode, string output, string error) = FakeMillerSystem.Run(format, "--fw", "--barred-input", "--ojsonl", "cat", "in.csv");
 
         Assert.AreEqual((expectedExit, expectedOutput, expectedError), (exitCode, output, error));
+    }
+
+    private static void AssertAnswersNotYetPorted(string formatName, params string[] arguments)
+    {
+        (int exitCode, string output, string error) = FakeMillerSystem.Run(arguments);
+
+        Assert.AreEqual((2, string.Empty, $"snip data: the {formatName} format is not yet ported from Miller.\n"), (exitCode, output, error));
     }
 }

@@ -66,9 +66,9 @@ public sealed class MillerRedirectRecordWritersTests
     {
         MillerRedirectRecordWriters writers = NewWriters();
 
-        FormatException exception = Assert.ThrowsExactly<FormatException>(() => writers.Create(["--oyaml"]));
+        FormatException exception = Assert.ThrowsExactly<FormatException>(() => writers.Create(["--orecutils"]));
 
-        Assert.AreEqual("snip data: the yaml format is not yet ported from Miller.", exception.Message);
+        Assert.AreEqual("snip data: the recutils format is not yet ported from Miller.", exception.Message);
     }
 
     [TestMethod]

@@ -1,6 +1,7 @@
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.Csv;
 using Snip.Miller.Formats.FixedWidth;
+using Snip.Miller.Formats.Gen;
 using Snip.Miller.Formats.Json;
 using Snip.Miller.Formats.Pprint;
 using Snip.Miller.Formats.Tsv;
@@ -27,6 +28,12 @@ public sealed record InputFormatSettings
 
     /// <summary>Gets the columns of fixed-width PPRINT input (<c>--fixed</c>, <c>--fw</c>), or <see langword="null"/> to read plain PPRINT; give the readers of all of a run's inputs the same instance. Other formats ignore it, as mlr does.</summary>
     public FixedWidthColumns? FixedWidthColumns { get; init; }
+
+    /// <summary>Gets the <c>gen</c> pseudo-format's field name and values.</summary>
+    public GenReaderOptions Gen { get; init; } = new();
+
+    /// <summary>Gets a value indicating whether recutils input collects a record's repeated keys into an array (<c>--recutils-arrays</c>).</summary>
+    public bool RecutilsArrays { get; init; }
 
     /// <summary>Gets where the JSON reader marks a top-level array; give the writer's <see cref="OutputFormatSettings.JsonList"/> the same instance.</summary>
     public JsonListInput JsonList { get; init; } = new();

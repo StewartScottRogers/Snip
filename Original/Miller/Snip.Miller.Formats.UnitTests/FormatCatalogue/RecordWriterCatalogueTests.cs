@@ -75,22 +75,20 @@ public sealed class RecordWriterCatalogueTests
         Assert.IsInstanceOfType(RecordWriterCatalogue.Create(formatName, new OutputFormatSettings()), writerType);
 
     [TestMethod]
-    public void PortedFormatNames_ListsEveryNameWithAWriter() =>
+    public void PortedAndNotYetPortedFormatNames_TogetherListEveryNameMillerAccepts() =>
         CollectionAssert.AreEquivalent(
-            new[] { "csv", "csvlite", "tsv", "json", "jsonl", "dkvp", "nidx", "xtab", "pprint", "markdown", "md", "box" },
-            RecordWriterCatalogue.PortedFormatNames.ToArray());
+            new[] { "csv", "csvlite", "tsv", "json", "jsonl", "dkvp", "nidx", "xtab", "pprint", "markdown", "md", "box", "dcf", "dkvpx", "recutils", "yaml" },
+            RecordWriterCatalogue.PortedFormatNames.Concat(RecordWriterCatalogue.NotYetPortedFormatNames).ToArray());
 
     [TestMethod]
-    [DataRow("dkvpx")]
-    [DataRow("yaml")]
-    [DataRow("dcf")]
-    [DataRow("recutils")]
-    public void Create_NameMillerKnowsButSnipHasNotPorted_ThrowsNotYetPorted(string formatName)
+    public void Create_NameMillerKnowsButSnipHasNotPorted_ThrowsNotYetPorted()
     {
-        FormatNotYetPortedException error = Assert.ThrowsExactly<FormatNotYetPortedException>(() => RecordWriterCatalogue.Create(formatName, new OutputFormatSettings()));
+        foreach (string formatName in RecordWriterCatalogue.NotYetPortedFormatNames)
+        {
+            FormatNotYetPortedException error = Assert.ThrowsExactly<FormatNotYetPortedException>(() => RecordWriterCatalogue.Create(formatName, new OutputFormatSettings()));
 
-        Assert.AreEqual(formatName, error.Message);
-        CollectionAssert.Contains(RecordWriterCatalogue.NotYetPortedFormatNames.ToArray(), formatName);
+            Assert.AreEqual(formatName, error.Message);
+        }
     }
 
     /// <summary>Measured: <c>mlr -o usv cat</c> writes <c>mlr: output file format "usv" not found</c> and exits 1; <c>gen</c> is an input name only.</summary>

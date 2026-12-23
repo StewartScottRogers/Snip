@@ -3,6 +3,7 @@ using Snip.Miller.Formats.Box;
 using Snip.Miller.Formats.Csv;
 using Snip.Miller.Formats.Dkvp;
 using Snip.Miller.Formats.FixedWidth;
+using Snip.Miller.Formats.Gen;
 using Snip.Miller.Formats.Json;
 using Snip.Miller.Formats.Markdown;
 using Snip.Miller.Formats.Nidx;
@@ -99,6 +100,7 @@ public sealed class RecordReaderCatalogueTests
     [DataRow("markdown", typeof(MarkdownRecordReader))]
     [DataRow("md", typeof(MarkdownRecordReader))]
     [DataRow("box", typeof(BoxRecordReader))]
+    [DataRow("gen", typeof(GenRecordReader))]
     public void Create_PortedName_MakesThatFormatsReader(string formatName, Type readerType) =>
         Assert.IsInstanceOfType(RecordReaderCatalogue.Create(formatName, new InputFormatSettings()), readerType);
 
@@ -108,23 +110,20 @@ public sealed class RecordReaderCatalogueTests
             RecordReaderCatalogue.Create("pprint", new InputFormatSettings { FixedWidthColumns = new FixedWidthColumns("left-align") }));
 
     [TestMethod]
-    public void PortedFormatNames_ListsEveryNameWithAReader() =>
+    public void PortedAndNotYetPortedFormatNames_TogetherListEveryNameMillerAccepts() =>
         CollectionAssert.AreEquivalent(
-            new[] { "csv", "csvlite", "tsv", "json", "dkvp", "nidx", "xtab", "pprint", "markdown", "md", "box" },
-            RecordReaderCatalogue.PortedFormatNames.ToArray());
+            new[] { "csv", "csvlite", "tsv", "json", "dkvp", "nidx", "xtab", "pprint", "markdown", "md", "box", "dcf", "dkvpx", "gen", "recutils", "yaml" },
+            RecordReaderCatalogue.PortedFormatNames.Concat(RecordReaderCatalogue.NotYetPortedFormatNames).ToArray());
 
     [TestMethod]
-    [DataRow("dkvpx")]
-    [DataRow("yaml")]
-    [DataRow("dcf")]
-    [DataRow("recutils")]
-    [DataRow("gen")]
-    public void Create_NameMillerKnowsButSnipHasNotPorted_ThrowsNotYetPorted(string formatName)
+    public void Create_NameMillerKnowsButSnipHasNotPorted_ThrowsNotYetPorted()
     {
-        FormatNotYetPortedException error = Assert.ThrowsExactly<FormatNotYetPortedException>(() => RecordReaderCatalogue.Create(formatName, new InputFormatSettings()));
+        foreach (string formatName in RecordReaderCatalogue.NotYetPortedFormatNames)
+        {
+            FormatNotYetPortedException error = Assert.ThrowsExactly<FormatNotYetPortedException>(() => RecordReaderCatalogue.Create(formatName, new InputFormatSettings()));
 
-        Assert.AreEqual(formatName, error.Message);
-        CollectionAssert.Contains(RecordReaderCatalogue.NotYetPortedFormatNames.ToArray(), formatName);
+            Assert.AreEqual(formatName, error.Message);
+        }
     }
 
     /// <summary>Measured: <c>mlr -i usv cat</c> writes <c>mlr: unrecognized input format "usv"</c> and exits 1; names are case-sensitive and <c>jsonl</c> is an output name only.</summary>

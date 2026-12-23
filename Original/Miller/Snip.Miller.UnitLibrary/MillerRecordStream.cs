@@ -1,6 +1,7 @@
 using Snip.Miller.Dsl.Evaluator;
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.FixedWidth;
+using Snip.Miller.Formats.Gen;
 using Snip.Miller.Formats.Json;
 using Snip.Miller.Options;
 using Snip.Miller.Records;
@@ -10,7 +11,8 @@ namespace Snip.Miller;
 
 /// <summary>
 /// Runs the record stream as mlr 6.24.0 does: each input in order (standard input when no file is named, none with
-/// <c>-n</c>) through the chain to the writer, output held a batch of records at a time. An input that cannot be
+/// <c>-n</c>, or records generated for <c>--igen</c>) through the chain to the writer, output held a batch of records at a time. Generating stops
+/// after a full batch when a verb such as <c>head</c> ignores every further record. An input that cannot be
 /// opened or read stops at its error, the other inputs are still read, the stream ends as usual and the last such
 /// error is reported, exit 1 (measured). A verb or DSL failure stops at once, losing the batch in flight, except a DSL
 /// statement's error, after which the writer still ends its output. A writer failure keeps what was written.
@@ -81,6 +83,11 @@ internal sealed class MillerRecordStream(MillerOptions options, IMillerFiles fil
     private RecordContext SendInputs(MillerChain chain)
     {
         RecordContext context = new() { RecordNumber = 0, FileRecordNumber = 0, FileName = StandardInputName, FileNumber = 0 };
+        if (options.Reader.InputFileFormat == GenRecordReader.FormatName)
+        {
+            return this.Send(chain, context with { FileName = GenRecordReader.InputName, FileNumber = 1 }, TextReader.Null);
+        }
+
         if (options.NoInput)
         {
             return context;
@@ -130,6 +137,10 @@ internal sealed class MillerRecordStream(MillerOptions options, IMillerFiles fil
             if (context.RecordNumber % batchSize == 0)
             {
                 output.WriteHeld();
+                if (reader is GenRecordReader && chain.IgnoresFurtherRecords)
+                {
+                    break;
+                }
             }
         }
 

@@ -1,3 +1,8 @@
+using Snip.Miller.Formats.FormatCatalogue;
+using Snip.Miller.Formats.Gen;
+using Snip.Miller.Formats.Json;
+using Snip.Miller.Options;
+
 namespace Snip.Miller;
 
 [TestClass]
@@ -54,4 +59,26 @@ public sealed class MillerFormatSettingsTests
 
         Assert.AreEqual((1, string.Empty, "mlr: for CSV, OFS can only be a single character\n"), (exitCode, output, error));
     }
+
+    [TestMethod]
+    public void Input_GeneratorAndRecutilsOptions_ReachTheReaderSettings()
+    {
+        MillerOptions options = new();
+        options.Reader.GeneratorFieldName = "k";
+        options.Reader.GeneratorStart = "2";
+        options.Reader.GeneratorStep = "3";
+        options.Reader.GeneratorStop = "9";
+        options.Reader.RecutilsArrays = true;
+
+        InputFormatSettings settings = MillerFormatSettings.Input(options, new JsonListInput(), null, "(stdin)");
+
+        Assert.AreEqual(new GenReaderOptions { FieldName = "k", Start = "2", Step = "3", Stop = "9" }, settings.Gen);
+        Assert.IsTrue(settings.RecutilsArrays);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Output_YamlListWrap_IsTheYarrayOption(bool wrap) =>
+        Assert.AreEqual(wrap, MillerFormatSettings.Output(new MillerWriterOptions { WrapYamlOutputInOuterList = wrap }, new JsonListInput()).YamlListWrap);
 }

@@ -25,6 +25,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 - `MillerRun` follows mlr's two passes. Pass one is `MillerCommandLineParser` with the scan closure: each `IMillerVerb.Scan` measures its arguments, and help and flag errors stop the run there. Pass two (`Build`) makes the transformers in chain order, which is when DSL parse errors and `put -v` output appear. Then the reader is checked first and the writer second, as mlr checks them.
 - `VerbWiring/` holds one adapter per verb family (Basic, Reshape, Stats, Join, DSL) and `nothing`. `put` and `filter` share one `DslVerbEnvironment` per chain (`MillerDslSeams`), so function literals are numbered across `then`.
 - `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerOutput.Held`.
+  - `--igen` opens no input and ignores `-n`. It stops after a full batch once `head` wants no more; file inputs are read to their end.
   - An input that fails to open or read stops only that input. The last such error is printed after the stream ends.
   - A DSL error with `WritesEarlierOutput` ends the writer and keeps the output.
   - Assertions, verb runtime errors and `MillerStopException` (join's left file) lose the output.
