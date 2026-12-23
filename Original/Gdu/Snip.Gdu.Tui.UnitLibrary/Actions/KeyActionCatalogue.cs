@@ -4,6 +4,7 @@ using Snip.Gdu.Tui.Actions.Filtering;
 using Snip.Gdu.Tui.Actions.Launching;
 using Snip.Gdu.Tui.Actions.Marking;
 using Snip.Gdu.Tui.Listing;
+using Snip.Gdu.Tui.Actions.Viewing;
 
 namespace Snip.Gdu.Tui.Actions;
 
@@ -36,6 +37,7 @@ internal static class KeyActionCatalogue
         ['b'] = new SpawnShellAction(),
         ['o'] = new OpenItemAction(OpenItemAction.OpenerFor(OperatingSystem.IsWindows(), OperatingSystem.IsMacOS())),
         ['\u001a'] = new SuspendAction(new PosixJobControl()),
+        ['v'] = new ViewFileAction(ViewedFiles.ForThisMachine()),
     };
 
     /// <summary>The action of a key, or <see langword="null"/>.</summary>

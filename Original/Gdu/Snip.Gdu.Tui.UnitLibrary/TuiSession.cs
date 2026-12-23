@@ -101,10 +101,11 @@ internal sealed class TuiSession
         OpenPage(dialog);
     }
 
-    /// <summary>Shows an error until it is closed.</summary>
+    /// <summary>Shows an error until it is closed. As in gdu, it takes the place of an error that is still shown.</summary>
     /// <param name="text">The error.</param>
     public void ShowError(string text)
     {
+        pages.RemoveAll(page => page is ErrorDialog);
         ErrorDialog? dialog = null;
         dialog = new ErrorDialog(Theme, text, () => ClosePage(dialog!));
         OpenPage(dialog);
