@@ -23,7 +23,7 @@ the command.
 | `snip find` | runs programs: `-x`, `-X` | refused |
 | `snip search` | runs programs: `--pre`, `--hostname-bin`, and `-z`'s decompressors | refused |
 | `snip fuzzy` | runs programs: bindings such as `start:reload`, `FZF_DEFAULT_COMMAND`; writes `--history` and `{f}` files | refused |
-| `snip disk` | writes `-o FILE` and `--db FILE` (also `-r` on an empty file); deletes files and runs programs from its terminal UI | refused; `-o -` and reading a database with `-r` work |
+| `snip disk` | writes `-o FILE`, `--db FILE` (also `-r` on an empty file), `--log-file FILE` and `--write-config` (ADR-0279); deletes files and runs programs from its terminal UI | refused; `-o -`, `-l -` and reading a database with `-r` work |
 | `snip view` | runs a pager, which `--help` does without being asked; writes its config file; deletes its cache files | `--paging=always` refused; `--help` is printed without a pager. `--generate-config-file` and `cache --clear` refused; `--diagnostic` leaves the pager's version out (ADR-0239) |
 | `snip csv` | writes `in2csv --write-sheets` files; csvsql and sql2csv change database files | refused, the databases by ADR-0183's store |
 | `snip data` | writes and runs through output redirects and pipes, `system` and `exec` | refused |
