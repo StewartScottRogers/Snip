@@ -23,15 +23,18 @@ transaction open, and `NotLoaded`. Every error is a `SqlException`; a failed rea
 | `SqliteRecord`, `SqliteVarint` | the record format (2.1) |
 | `SqliteSchemaEntry` | one `sqlite_schema` row (2.6) |
 | `SqliteCreateStatement`, `SqlNesting` | check a schema row's text before the session runs it |
-| `SqliteSessionLoader` | makes the tables, fills them, makes the indexes, restores `sqlite_sequence`, commits |
+| `SqliteSessionLoader` | makes the tables and indexes, fills the tables, makes the views, restores `sqlite_sequence`, commits |
 
 - Index b-trees are not read: the session builds an index's keys from its table's rows.
 - `NotLoaded` lists triggers, the `sqlite_stat` tables and each view whose text the session cannot run or could not give
   back exactly (ADR-0182). No view's SELECT runs on loading. **A writer must not
   drop them silently**. The session keeps none of the header's settings.
-- Rowids are kept: `InsertRows` is given the first of `rowid`, `oid`, `_rowid_` that is no column's name, listed first so
-  that it wins over the NULL an INTEGER PRIMARY KEY column is stored as (2.3).
-- A record shorter than its table takes the missing columns' defaults (2.1); values past the last column are ignored.
+- Rows go in through `SqlSession.LoadStoredRows`, with their rowids and **no constraint checked**: SQLite checks them only on
+  writing, so it reads rows that break NOT NULL, CHECK, UNIQUE or PRIMARY KEY. Later statements check as usual.
+- Two rows of one UNIQUE key are both read, since the table's b-tree is what holds the rows and SQLite's scan returns both.
+  An INSERT of the key fails until both are gone. SQLite's lookups through the index find only one of them; ours find both.
+- A record shorter than its table takes the missing columns' constant defaults (2.1), or NULL for any other DEFAULT
+  (observed); values past the last column are ignored. A stored value still takes its column's affinity, unlike SQLite.
 
 ## The file is untrusted (ADR-0172)
 
@@ -43,7 +46,7 @@ transaction open, and `NotLoaded`. Every error is a `SqlException`; a failed rea
   overflow ends the process.
 - Columns are at most 2,000 (SQLite's default limit), and values left to defaults at most 50,000,000 in all.
 - `SqliteDatabaseReaderTests` replaces every byte of a small file and cuts it at every length: keep that green.
-- Not bounded: what a CHECK, or an expression of a unique index, costs to evaluate for each row.
+- No CHECK is evaluated on loading. Not bounded: what an expression of a unique index costs to evaluate for each row.
 
 ## Messages
 
@@ -60,7 +63,7 @@ transaction open, and `NotLoaded`. Every error is a `SqlException`; a failed rea
 
 Stricter than SQLite: a file missing any part of its last page, a cell pointer outside the cell area and rowids out of
 order are malformed here. A whole file is refused for one table the Sql library cannot hold (STRICT, WITHOUT ROWID,
-generated columns, virtual tables) or one row that breaks its table's CHECK, UNIQUE or NOT NULL, which SQLite would read.
+generated columns, virtual tables) or one row for which an expression of a UNIQUE index fails, which SQLite would read.
 The reader sees only the stream: a hot `-journal` file beside the database (1.1) is for `SqliteDatabaseFile`, below.
 
 ## Writing/ (ADR-0174)

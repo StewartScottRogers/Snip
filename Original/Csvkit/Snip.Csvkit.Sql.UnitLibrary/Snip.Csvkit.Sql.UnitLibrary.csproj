@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Snip.Csvkit.Sql.UnitTests" />
+    <InternalsVisibleTo Include="Snip.Csvkit.Sqlite.UnitLibrary" />
   </ItemGroup>
 
 </Project>
