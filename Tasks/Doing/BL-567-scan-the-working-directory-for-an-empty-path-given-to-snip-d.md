@@ -31,3 +31,4 @@ Found while delivering BL-283 (which did not cause it). Measured on Windows: `gd
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 39fca432 ed19f420 a7589a1e.
