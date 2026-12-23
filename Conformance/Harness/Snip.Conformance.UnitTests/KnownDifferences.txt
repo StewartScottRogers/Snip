@@ -22,4 +22,4 @@ search: on Windows a walked file named like a device, such as nul, is passed ove
 search: under --no-unicode, \p{...} is searched for where rg refuses it, and -i lets k and s in a class match the Kelvin sign and the long s (BL-505)
 search: -P does not read POSIX classes such as [[:upper:]], refuses \Q...\E and (?P=name), and accepts a group name used twice (ADR-0034, BL-506)
 fuzzy: --listen and --listen-unsafe without -f - fzf opens an HTTP server and shows the finder, snip never opens a network port, so it exits 2 and says so on standard error (ADR-0161)
-data: with --seed, two verbs of one chain that both draw random numbers while records flow, as in put then sample or put then put, alternate their draws record by record where mlr gives the first verb a batch of 500 first (BL-657)
+data: with --seed, two verbs of one chain that both draw random numbers while records flow, as in put then sample or put then put, alternate their draws record by record where mlr gives the first verb a batch of 500 first (BL-659)
