@@ -29,6 +29,22 @@ A call takes two properties, and either may be left out:
 The result is a JSON object with `exitCode`, `standardOutput` and `standardError`. A nonzero exit code is not marked
 as a tool error, because it means what the upstream tool says it means.
 
-The server runs with the rights of the user who starts it and does not confine which files a command can reach.
-One thing is refused: `snip_csv`'s csvsql and sql2csv read sqlite database files but never create or change one. Run
-`snip csv csvsql` at the command line for that.
+## What a call may do
+
+A call only reads. No tool creates, changes or deletes a file, starts a program or opens the terminal, whatever its
+arguments, the upstream tool's configuration files or the environment say. Refused, among others:
+
+| Tool | Refused |
+| --- | --- |
+| `snip_find` | `-x` and `-X` |
+| `snip_search` | `--pre`, `--hostname-bin`, and `-z`, which runs decompressors |
+| `snip_fuzzy` | bindings that run a command, and `--history` |
+| `snip_disk` | `-o` with a file, `--db` unless `-r` reads from it, and `--interactive` |
+| `snip_view` | `--paging=always`, which runs a pager |
+| `snip_csv` | `in2csv --write-sheets`; csvsql and sql2csv read sqlite database files but never create or change one |
+| `snip_data` | output redirects and pipes, `system` and `exec` |
+
+A refused call returns exit code 2 and says what was refused in `standardError` (csvsql and sql2csv return 1 and SQLite's
+message). Run the same command with `snip` at the command line, which allows all of it.
+
+The server reads with the rights of the user who starts it and does not confine which files a command can read.

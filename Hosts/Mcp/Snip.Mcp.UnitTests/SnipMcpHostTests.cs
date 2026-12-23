@@ -46,6 +46,29 @@ public sealed class SnipMcpHostTests
         Assert.IsFalse(File.Exists(path));
     }
 
+    // ADR-0213: no tool writes a file or runs a program, and each says so.
+    [TestMethod]
+    public async Task RunAsync_CallThatRunsAProgram_IsRefusedAndEveryToolSaysItOnlyReads()
+    {
+        using MemoryStream input = new(Encoding.UTF8.GetBytes(
+            """{"jsonrpc":"2.0","id":1,"method":"tools/list"}""" + "\n"
+            + """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"snip_data","arguments":{"arguments":["-n","put","end{print system(\"echo ran\")}"]}}}""" + "\n"));
+        using MemoryStream output = new();
+
+        await SnipMcpHost.RunAsync(input, output, TextWriter.Null, TestContext.CancellationToken);
+
+        string[] answers = Encoding.UTF8.GetString(output.ToArray()).Split('\n');
+        foreach (JsonElement tool in JsonElement.Parse(answers[0]).GetProperty("result").GetProperty("tools").EnumerateArray())
+        {
+            StringAssert.Contains(tool.GetProperty("description").GetString(), "never writes a file or starts a program");
+        }
+
+        JsonElement result = JsonElement.Parse(answers[1]).GetProperty("result").GetProperty("structuredContent");
+        Assert.AreEqual(2, result.GetProperty("exitCode").GetInt32());
+        Assert.AreEqual(string.Empty, result.GetProperty("standardOutput").GetString());
+        StringAssert.Contains(result.GetProperty("standardError").GetString(), "running 'echo ran' is not allowed here");
+    }
+
     [TestMethod]
     public async Task RunAsync_OutputCannotBeWritten_SaysSoAndReturnsStreamFailure()
     {

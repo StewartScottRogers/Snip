@@ -10,7 +10,7 @@ It ships as one native executable per platform, named `snip` (`snip.exe` on Wind
 
 > **Status:** early. Every subcommand runs its port, some with parts still missing; a missing part says so,
 > mostly with `not yet ported` and exit code 2. `snip --ai-help <command>` lists what each one takes. The MCP
-> server `snip-mcp` serves the same subcommands, but its `snip csv` never creates or changes a database file.
+> server `snip-mcp` serves the same subcommands, but only to read: no call writes a file or starts a program.
 
 ## Supported platforms
 

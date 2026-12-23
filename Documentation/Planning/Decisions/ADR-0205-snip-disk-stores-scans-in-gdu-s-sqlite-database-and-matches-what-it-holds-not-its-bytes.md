@@ -36,6 +36,5 @@ upstream never references another (ADR-0004).
 
 ## Consequences
 
-- An MCP call can create or replace a gdu database, as it can write a file with `-o`. ADR-0183 covers csvsql and sql2csv
-  only; BL-501 decides for the other commands and names this one.
+- Through the MCP server a call may read a gdu database but not create or replace one (ADR-0213).
 - A tree is held in memory whole while it is stored or loaded, where gdu reads each directory when it is needed.

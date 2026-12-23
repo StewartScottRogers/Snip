@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\..\Original\Csvkit\Snip.Csvkit.UnitLibrary\Snip.Csvkit.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Original\Jq\Snip.Jq.UnitLibrary\Snip.Jq.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Original\Miller\Snip.Miller.UnitLibrary\Snip.Miller.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\SideEffects\Snip.SideEffects.UnitLibrary\Snip.SideEffects.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>
