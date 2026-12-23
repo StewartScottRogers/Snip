@@ -30,3 +30,4 @@ Found by BL-308, measured on Linux: a directory `z` holding `good` and a file na
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 12ffbdf5 53b4b6fa.
