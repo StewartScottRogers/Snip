@@ -1,5 +1,5 @@
 ---
-id: BL-725
+id: BL-733
 title: Rank fzf's begin tiebreak by the earliest match end and its pathname tiebreak by rune in Snip.Fzf.Filter
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-725 — Rank fzf's begin tiebreak by the earliest match end and its pathname tiebreak by rune in Snip.Fzf.Filter
+# BL-733 — Rank fzf's begin tiebreak by the earliest match end and its pathname tiebreak by rune in Snip.Fzf.Filter
 
 ## Goal
 

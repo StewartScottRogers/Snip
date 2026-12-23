@@ -31,7 +31,7 @@ Found by BL-378.
 
 - `touches` widened to `Fzf.md`, whose known gaps named this task; no other task in Doing names it.
 - `--tac` does not change fzf's direction, so the comment on `FzfQuerySettings.Forward` that said so is corrected.
-- Tied lines still differ under `begin`, and under `pathname` with characters outside ASCII: `FzfRanking`, filed as BL-725.
+- Tied lines still differ under `begin`, and under `pathname` with characters outside ASCII: `FzfRanking`, filed as BL-733.
 - Measured against fzf 0.76.0 on 2026-12-23: with ASCII paths no generated ranking without `begin` differs (3,526 cases on
   Windows, 6,186 on Linux), and 45 finder screens on Linux are the same cell by cell, highlighted characters included.
 
