@@ -35,3 +35,4 @@ Measured on `x=1` to `x=5`: `--seed 1 bootstrap-ci -f x` gives `x_mean=3,x_mean_
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-23: Deferred -> Backlog. BL-425 (Normal) cannot finish mlr -L without it, so it is raised from Low to Normal.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 7509c49e 5514173b 2a97230a.
