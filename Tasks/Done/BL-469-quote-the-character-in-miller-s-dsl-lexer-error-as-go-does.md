@@ -31,7 +31,7 @@ Found in BL-177. Measured, the last stderr line of `mlr -n put 'end{print 1 X 2}
 - `touches` widened: `GoStringQuoting` already quoted the token of a parse error, so the lexer error uses it too instead of a second copy; and a sentence of ADR-0282 was a correction asked for with this task (BL-700 names the ADR folder, but works on another subject).
 - Measured with mlr 6.24.0 on Windows, `end{print 1 X 2}` for X every C0 character, DEL, U+0080 to U+009F and more: `\a`, `\b`, `\v` and `\f` by name, the other C0 characters and DEL as `\x01`, U+0080 to U+009F as `\u0080`, a single quote as `\'` and a backslash as `\\`; a double quote and a backquote stay as they are. Tab, line feed and carriage return are whitespace.
 - Everything from U+00A0 up starts a name, so it reaches the parse error instead, quoted as a string: U+200B, U+FEFF, U+E000 and other characters Go does not print as `\u200b`, beyond the basic plane as `\U000e0001`. snip wrote these raw too; fixed here. An invalid byte is U+FFFD.
-- Left: characters newer than Unicode 15 (BL-725) and the count of U+FFFD for bytes that are not UTF-8 (BL-640), each with a KnownDifferences.txt line.
+- Left: characters newer than Unicode 15 (BL-727) and the count of U+FFFD for bytes that are not UTF-8 (BL-640), each with a KnownDifferences.txt line.
 
 ## Log
 

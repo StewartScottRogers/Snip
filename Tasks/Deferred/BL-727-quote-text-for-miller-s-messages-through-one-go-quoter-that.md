@@ -1,5 +1,5 @@
 ---
-id: BL-725
+id: BL-727
 title: Quote text for Miller's messages through one Go quoter that knows Unicode 15
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-725 — Quote text for Miller's messages through one Go quoter that knows Unicode 15
+# BL-727 — Quote text for Miller's messages through one Go quoter that knows Unicode 15
 
 ## Goal
 
