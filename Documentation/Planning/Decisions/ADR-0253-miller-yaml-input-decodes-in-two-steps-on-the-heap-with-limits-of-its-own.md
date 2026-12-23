@@ -18,7 +18,7 @@ steps recurse. The YAML parser (BL-624) wants bytes, while a Miller reader is gi
 - **mlr's alias limit counts every node before it is decoded**, so nothing is built from an alias past the limit.
 - **Snip adds limits where mlr has none:**
   - 1,000 levels of maps and lists in a record. The parser allows 10,000, but the JSON writer and flattening use the call stack
-    and end the process between 2,000 and 5,000. BL-663 removes the cause and the limit.
+    and end the process between 2,000 and 5,000. BL-667 removes the cause and the limit.
   - 2^30 characters of scalars reached through aliases, in one input. mlr counts nodes, not their length.
   - 2^22 keys put in order beyond the nodes decoded. mlr overflows its stack on a merge that only gives an order and contains itself.
   - 2^24 characters in an error that lists repeated keys or shows a key. A key repeated n times gives n²/2 lines.
@@ -30,5 +30,5 @@ steps recurse. The YAML parser (BL-624) wants bytes, while a Miller reader is gi
 
 - Where mlr picks at random between two keys that print the same (`1` and a merged `"1"`), Snip takes the mapping's own key, and
   otherwise the last. `0.0` and `-0.0` as keys of one mapping stay two fields; mlr keeps the later.
-- An offset that is the computer's own time zone is not named (BL-664).
+- An offset that is the computer's own time zone is not named (BL-668).
 - The code from the YAML library is under Apache-2.0, as in `Snip.Miller.Yaml`, whose `Licences` folder holds the text.

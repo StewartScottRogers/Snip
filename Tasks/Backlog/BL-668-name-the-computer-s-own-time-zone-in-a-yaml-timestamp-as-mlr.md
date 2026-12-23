@@ -1,5 +1,5 @@
 ---
-id: BL-664
+id: BL-668
 title: Name the computer's own time zone in a YAML timestamp as mlr does in snip data
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-664 — Name the computer's own time zone in a YAML timestamp as mlr does in snip data
+# BL-668 — Name the computer's own time zone in a YAML timestamp as mlr does in snip data
 
 ## Goal
 

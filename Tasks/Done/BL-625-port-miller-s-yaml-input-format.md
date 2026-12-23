@@ -35,10 +35,10 @@ Security: aliases can make a small file expand without end. mlr stops with `mlr:
 
 - `touches` widened (no other task in Doing named these): the batch size reaches the reader through `InputFormatSettings` and `MillerFormatSettings`; the errors quote text as Go does, for which `GoQuotedText` escaped too little; `MillerComparer` gets a YAML file for `join`; ADR-0253 and `KnownDifferences.txt` record the limits.
 - Bytes come from the `StreamReader` the reader is given, so `MillerDiskFiles` and `IMillerFiles` did not change.
-- Filed BL-663 (nesting past 1,000 levels; BL-658 has the same fault in JSON) and BL-664 (the name of the computer's own zone in a timestamp).
+- Filed BL-667 (nesting past 1,000 levels; BL-658 has the same fault in JSON) and BL-668 (the name of the computer's own zone in a timestamp).
 
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: eee2f3f4 17f16b67 b4a93eba 960668a0.
-- 2026-12-23: Doing -> Done. YAML input reads as mlr 6.24.0 reads it: 45 differential cases match; quality gates and all fast tests pass. ADR-0253 records Snip's own limits; BL-663 and BL-664 follow.
+- 2026-12-23: Doing -> Done. YAML input reads as mlr 6.24.0 reads it: 45 differential cases match; quality gates and all fast tests pass. ADR-0253 records Snip's own limits; BL-667 and BL-668 follow.

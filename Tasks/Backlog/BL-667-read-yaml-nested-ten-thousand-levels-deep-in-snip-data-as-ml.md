@@ -1,5 +1,5 @@
 ---
-id: BL-663
+id: BL-667
 title: Read YAML nested ten thousand levels deep in snip data as mlr does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-663 — Read YAML nested ten thousand levels deep in snip data as mlr does
+# BL-667 — Read YAML nested ten thousand levels deep in snip data as mlr does
 
 ## Goal
 
