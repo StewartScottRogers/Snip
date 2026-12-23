@@ -226,3 +226,4 @@ as one line.
 | [0223](ADR-0223-in2csv-reads-xls-by-hand-as-xlrd-does-with-bounds-on-damaged-files.md) | in2csv reads xls by hand as xlrd does, with bounds on damaged files | Accepted | 2026-12-22 |
 | [0225](ADR-0225-snip-list-goes-on-past-a-directory-or-entry-it-cannot-read-as-eza-does.md) | snip list goes on past a directory or entry it cannot read, as eza does | Accepted | 2026-12-22 |
 | [0230](ADR-0230-snip-json-reads-tz-on-windows-as-the-universal-c-runtime-does.md) | snip json reads TZ on Windows as the Universal C Runtime does | Accepted | 2026-12-22 |
+| [0233](ADR-0233-miller-s-remaining-verbs-go-into-family-libraries-over-one-contract-and-each-format-registers-itself.md) | Miller's remaining verbs go into family libraries over one contract, and each format registers itself | Accepted | 2026-12-22 |
