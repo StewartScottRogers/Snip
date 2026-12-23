@@ -10,30 +10,23 @@ namespace Snip.Jq.Builtins.Dates;
 /// <c>%Z</c> from the local time zone whatever the fields say, and a failure for an unknown conversion, a field a
 /// conversion reads out of its range, or a result jq's buffer (the format's bytes plus 100) cannot hold.
 /// </summary>
-internal static class JqStrftime
+internal static class JqWindowsStrftime
 {
-    private static readonly string[] DayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-    private static readonly string[] MonthNames =
-    [
-        "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
-    ];
-
     private static readonly Dictionary<char, Func<Conversion, string?>> Conversions = new()
     {
-        ['a'] = conversion => conversion.ValidWeekDay ? DayNames[conversion.Time.WeekDay][..3] : null,
-        ['A'] = conversion => conversion.ValidWeekDay ? DayNames[conversion.Time.WeekDay] : null,
+        ['a'] = conversion => conversion.ValidWeekDay ? JqEnglishNames.Days[conversion.Time.WeekDay][..3] : null,
+        ['A'] = conversion => conversion.ValidWeekDay ? JqEnglishNames.Days[conversion.Time.WeekDay] : null,
         ['b'] = AbbreviatedMonth,
         ['h'] = AbbreviatedMonth,
-        ['B'] = conversion => conversion.ValidMonth ? MonthNames[conversion.Time.Month] : null,
+        ['B'] = conversion => conversion.ValidMonth ? JqEnglishNames.Months[conversion.Time.Month] : null,
         ['c'] = DateAndTime,
         ['C'] = conversion => conversion.ValidYear ? conversion.Number(conversion.Time.FullYear / 100, 2) : null,
         ['d'] = conversion => conversion.ValidDay ? conversion.Number(conversion.Time.Day, 2) : null,
         ['D'] = conversion => conversion.Expand("%m/%d/%y"),
         ['e'] = DaySpacePadded,
         ['F'] = conversion => conversion.Expand("%Y-%m-%d"),
-        ['g'] = conversion => conversion.ValidYear ? conversion.Number(IsoWeek(conversion.Time).Year % 100, 2) : null,
-        ['G'] = conversion => conversion.ValidYear ? conversion.Number(IsoWeek(conversion.Time).Year, 4) : null,
+        ['g'] = conversion => conversion.ValidYear ? conversion.Number(JqWeekNumbers.IsoWeek(conversion.Time).Year % 100, 2) : null,
+        ['G'] = conversion => conversion.ValidYear ? conversion.Number(JqWeekNumbers.IsoWeek(conversion.Time).Year, 4) : null,
         ['H'] = conversion => conversion.ValidHour ? conversion.Number(conversion.Time.Hour, 2) : null,
         ['I'] = conversion => conversion.ValidHour ? conversion.Number(TwelveHour(conversion.Time.Hour), 2) : null,
         ['j'] = conversion => conversion.ValidYearDay ? conversion.Number(conversion.Time.YearDay + 1, 3) : null,
@@ -47,10 +40,10 @@ internal static class JqStrftime
         ['t'] = _ => "\t",
         ['T'] = conversion => conversion.Expand("%H:%M:%S"),
         ['u'] = conversion => conversion.ValidWeekDay ? IsoWeekDay(conversion.Time.WeekDay) : null,
-        ['U'] = conversion => conversion.ValidWeekAndYearDay ? conversion.Number(SundayWeek(conversion.Time), 2) : null,
-        ['V'] = conversion => conversion.Number(IsoWeek(conversion.Time).Week, 2),
+        ['U'] = conversion => conversion.ValidWeekAndYearDay ? conversion.Number(JqWeekNumbers.SundayWeek(conversion.Time), 2) : null,
+        ['V'] = conversion => conversion.Number(JqWeekNumbers.IsoWeek(conversion.Time).Week, 2),
         ['w'] = conversion => conversion.ValidWeekDay ? conversion.Number(conversion.Time.WeekDay, 1) : null,
-        ['W'] = conversion => conversion.ValidWeekAndYearDay ? conversion.Number(MondayWeek(conversion.Time), 2) : null,
+        ['W'] = conversion => conversion.ValidWeekAndYearDay ? conversion.Number(JqWeekNumbers.MondayWeek(conversion.Time), 2) : null,
         ['x'] = Date,
         ['X'] = TimeOfDay,
         ['y'] = conversion => conversion.ValidYear ? conversion.Number(conversion.Time.FullYear % 100, 2) : null,
@@ -108,7 +101,7 @@ internal static class JqStrftime
             conversion = ReadFlags(format, ref index, conversion);
         }
 
-        if (!Conversions.TryGetValue(CharacterAt(format, index), out Func<Conversion, string?>? write))
+        if (!Conversions.TryGetValue(JqFormatText.CharacterAt(format, index), out Func<Conversion, string?>? write))
         {
             return null;
         }
@@ -119,15 +112,13 @@ internal static class JqStrftime
 
     private static Conversion ReadFlags(string format, ref int index, Conversion conversion)
     {
-        bool alternate = CharacterAt(format, index) == '#';
+        bool alternate = JqFormatText.CharacterAt(format, index) == '#';
         index += alternate ? 1 : 0;
-        index += CharacterAt(format, index) is 'E' or 'O' ? 1 : 0;
+        index += JqFormatText.CharacterAt(format, index) is 'E' or 'O' ? 1 : 0;
         return conversion with { Alternate = alternate };
     }
 
-    private static char CharacterAt(string text, int index) => index < text.Length ? text[index] : '\0';
-
-    private static string? AbbreviatedMonth(Conversion conversion) => conversion.ValidMonth ? MonthNames[conversion.Time.Month][..3] : null;
+    private static string? AbbreviatedMonth(Conversion conversion) => conversion.ValidMonth ? JqEnglishNames.Months[conversion.Time.Month][..3] : null;
 
     private static string? DaySpacePadded(Conversion conversion)
     {
@@ -155,7 +146,7 @@ internal static class JqStrftime
         }
 
         return conversion.ValidWeekDay
-            ? string.Create(CultureInfo.InvariantCulture, $"{DayNames[time.WeekDay]}, {MonthNames[time.Month]} {time.Day}, {year}")
+            ? string.Create(CultureInfo.InvariantCulture, $"{JqEnglishNames.Days[time.WeekDay]}, {JqEnglishNames.Months[time.Month]} {time.Day}, {year}")
             : null;
     }
 
@@ -181,7 +172,7 @@ internal static class JqStrftime
 
     private static string UtcOffset(Conversion conversion)
     {
-        TimeSpan offset = conversion.Time.IsDaylightSaving ? conversion.Time.DaylightUtcOffset : conversion.Zone.BaseUtcOffset;
+        TimeSpan offset = conversion.Time.IsDaylightSaving ? conversion.Time.UtcOffset : conversion.Zone.BaseUtcOffset;
         int minutes = (int)Math.Abs(offset.TotalMinutes);
         string sign = offset < TimeSpan.Zero ? "-" : "+";
         return string.Create(CultureInfo.InvariantCulture, $"{sign}{minutes / 60:00}{minutes % 60:00}");
@@ -192,40 +183,6 @@ internal static class JqStrftime
     private static string Meridiem(int hour) => hour < 12 ? "AM" : "PM";
 
     private static string IsoWeekDay(int weekDay) => weekDay == 0 ? "7" : weekDay.ToString(CultureInfo.InvariantCulture);
-
-    private static long SundayWeek(JqBrokenDownTime time) => (time.YearDay + 7 - time.WeekDay) / 7;
-
-    private static long MondayWeek(JqBrokenDownTime time) => (time.YearDay + 7 - ((time.WeekDay + 6) % 7)) / 7;
-
-    private static (long Year, long Week) IsoWeek(JqBrokenDownTime time)
-    {
-        long year = time.FullYear;
-        long days = IsoWeekDays(time.YearDay, time.WeekDay);
-        if (days < 0)
-        {
-            year--;
-            days = IsoWeekDays(time.YearDay + JqCalendar.DaysInYear(year), time.WeekDay);
-        }
-        else
-        {
-            long nextYearDays = IsoWeekDays(time.YearDay - JqCalendar.DaysInYear(year), time.WeekDay);
-            if (nextYearDays >= 0)
-            {
-                year++;
-                days = nextYearDays;
-            }
-        }
-
-        return (year, (days / 7) + 1);
-    }
-
-    private static long IsoWeekDays(long yearDay, int weekDay)
-    {
-        const int Thursday = 4;
-        const int Monday = 1;
-        const int BigEnoughMultipleOfSeven = 378;
-        return yearDay - ((yearDay - weekDay + Thursday + BigEnoughMultipleOfSeven) % 7) + Thursday - Monday;
-    }
 
     private readonly record struct Conversion(JqBrokenDownTime Time, bool Alternate, TimeZoneInfo Zone)
     {
@@ -253,7 +210,7 @@ internal static class JqStrftime
             return Alternate ? digits : digits.PadLeft(width, '0');
         }
 
-        public string? Expand(string pattern) => JqStrftime.Expand(pattern, Time, Alternate, Zone, allowFlags: false);
+        public string? Expand(string pattern) => JqWindowsStrftime.Expand(pattern, Time, Alternate, Zone, allowFlags: false);
 
         private static bool InRange(int value, int lowest, int highest) => (uint)(value - lowest) <= (uint)(highest - lowest);
     }

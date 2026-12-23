@@ -1,6 +1,6 @@
 # ADR-0152: jq's date builtins answer as the Windows C runtime jq was measured on
 
-- Status: Accepted
+- Status: Accepted; on Linux and macOS replaced by ADR-0211
 - Date: 2026-12-18
 - Decided by Claude under Stewart's delegation (BL-219)
 
@@ -45,8 +45,8 @@ on the lane's machine (`Get-UpstreamBinaries.ps1`, Windows 11, zone US Mountain 
 
 ## Consequences
 
-- On Linux and macOS, jq-1.8.2 answers differently, and snip keeps the Windows answer there. Known
-  differences, not measured: the error texts `gmtime() requires numeric inputs` and `localtime()
+- On Linux and macOS, jq-1.8.2 answers differently, and snip gives those answers since ADR-0211 (BL-316). Known
+  differences, not measured when this was decided: the error texts `gmtime() requires numeric inputs` and `localtime()
   requires numeric inputs`; glibc's and Apple's wider time ranges (no -43200 or year-3001 limits,
   negative times for `mktime`); `timegm` normalising the fields before `strftime`, so `%a` follows
   the date rather than the given day of the week; glibc's C-locale `%c` (`Thu Mar  5 23:53:41
@@ -54,7 +54,7 @@ on the lane's machine (`Get-UpstreamBinaries.ps1`, Windows 11, zone US Mountain 
   widths, unknown conversions copied rather than failing, and `%z`/`%Z` of `+0000`/`GMT` for
   `strftime`; glibc's own `strptime` (blanks skipped before numbers, `%D` as `%m/%d/%y`) and jq
   computing the day of the year itself where the library did not; macOS recomputing both days.
-  A follow-up task measures these on the CI runners and adds the per-OS answers.
+  ADR-0211 records what was measured on Linux, and that macOS still is not.
 - Garbage fields beyond what was measured (a day of the year over 365 for `%G`, a day of the week
   outside 0-6 for `%V`) follow glibc's ISO week algorithm, which agrees with the runtime wherever the
   fields are in range.

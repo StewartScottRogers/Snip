@@ -603,6 +603,16 @@ public sealed class JqCommandTests
         Assert.AreEqual((expectedExitCode, expectedError), (exitCode, error.ToString()));
     }
 
+    [TestMethod]
+    [DataRow(true, "\"Thursday, January 1, 1970 12:00:00 AM\"\r\n")]
+    [DataRow(false, "\"Thu Jan  1 00:00:00 1970\"\n")]
+    public void Run_DateBuiltin_AnswersAsThePlatformsJqDoes(bool windows, string expected)
+    {
+        (int exitCode, string output, _) = JqRunner.Run(["-n", "0 | strftime(\"%#c\")"], windows: windows);
+
+        Assert.AreEqual((0, expected), (exitCode, output));
+    }
+
     /// <summary>Standard output once the program reading it has gone.</summary>
     private sealed class OutputWithoutReader : StringWriter
     {

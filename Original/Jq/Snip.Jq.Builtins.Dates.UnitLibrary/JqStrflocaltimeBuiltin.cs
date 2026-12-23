@@ -7,10 +7,10 @@ namespace Snip.Jq.Builtins.Dates;
 /// <summary>
 /// jq's <c>strflocaltime/1</c>: formats broken-down local time, or seconds since the epoch through
 /// <c>localtime</c>. The fields first go through <c>mktime</c>, which normalises them and finds the day of the week,
-/// the day of the year and daylight saving time, or, where the runtime cannot, leaves them as they were.
+/// the day of the year and daylight saving time, or, where the C library cannot, leaves them as they were.
 /// </summary>
-/// <param name="conversions">The local time zone's conversions.</param>
-internal sealed class JqStrflocaltimeBuiltin(JqTimeConversions conversions) : IJqBuiltin
+/// <param name="library">The C library that converts.</param>
+internal sealed class JqStrflocaltimeBuiltin(JqCLibrary library) : IJqBuiltin
 {
     /// <inheritdoc/>
     public string Name => "strflocaltime";
@@ -22,7 +22,7 @@ internal sealed class JqStrflocaltimeBuiltin(JqTimeConversions conversions) : IJ
     public JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments)
     {
         JqValue fields = input is JqNumber number
-            ? JqLocaltimeBuiltin.LocalTime(conversions, number.Value).ToJq(number.Value)
+            ? JqLocaltimeBuiltin.LocalTime(library, number.Value).ToJq(number.Value)
             : input;
         if (fields is not JqArray array)
         {
@@ -39,8 +39,7 @@ internal sealed class JqStrflocaltimeBuiltin(JqTimeConversions conversions) : IJ
             throw new JqError("strflocaltime/1 requires parsed datetime inputs");
         }
 
-        conversions.TryNormaliseLocal(time);
-        string? formatted = JqStrftime.Format(time, format.Value, conversions.Zone);
+        string? formatted = library.FormatLocal(time, format.Value);
         return formatted is null ? throw new JqError("strflocaltime/1: unknown system failure") : new JqString(formatted);
     }
 }

@@ -39,7 +39,7 @@ public sealed class JqGmtimeBuiltinTests
     [DataRow(double.NegativeInfinity)]
     public void Invoke_NaNOrInfinity_RaisesTheConversionError(double seconds)
     {
-        JqError error = Assert.ThrowsExactly<JqError>(() => new JqGmtimeBuiltin().Invoke(new JqNumber(seconds), []));
+        JqError error = Assert.ThrowsExactly<JqError>(() => new JqGmtimeBuiltin(new JqWindowsCLibrary(FixedClock.Arizona)).Invoke(new JqNumber(seconds), []));
         Assert.AreEqual("error converting number of seconds since epoch to datetime", error.Message);
     }
 }

@@ -6,7 +6,7 @@ namespace Snip.Jq.Builtins.Dates;
 /// <c>_mkgmtime</c> and <c>mktime</c>, each with that runtime's range, and the local ones in an injected time zone.
 /// </summary>
 /// <param name="zone">The time zone local time is in, as the C runtime reads it from the system or <c>TZ</c>.</param>
-internal sealed class JqTimeConversions(TimeZoneInfo zone)
+internal sealed class JqWindowsCLibrary(TimeZoneInfo zone) : JqCLibrary(zone)
 {
     /// <summary>The earliest second <c>gmtime</c> and <c>_mkgmtime</c> accept: 1969-12-31T12:00:00Z.</summary>
     public const long EarliestUniversalSecond = -43_200;
@@ -27,16 +27,13 @@ internal sealed class JqTimeConversions(TimeZoneInfo zone)
 
     private const int LatestYearField = 1102;
 
-    /// <summary>Gets the time zone local time is in.</summary>
-    public TimeZoneInfo Zone { get; } = zone ?? throw new ArgumentNullException(nameof(zone));
-
     /// <summary>
     /// Converts seconds to UTC broken-down time as jq's <c>gmtime</c> does: the number truncated toward zero.
     /// </summary>
     /// <param name="seconds">The seconds since the epoch.</param>
     /// <param name="time">The fields, when the runtime accepts the second.</param>
     /// <returns>Whether it does.</returns>
-    public static bool TryUniversal(double seconds, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out JqBrokenDownTime? time)
+    public override bool TryUniversal(double seconds, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out JqBrokenDownTime? time)
     {
         time = null;
         if (!IsWithin(seconds, EarliestUniversalSecond, LatestUniversalSecond))
@@ -59,7 +56,7 @@ internal sealed class JqTimeConversions(TimeZoneInfo zone)
     /// </summary>
     /// <param name="time">The fields.</param>
     /// <returns>The seconds, or -1.</returns>
-    public static long MakeUniversal(JqBrokenDownTime time)
+    public override long MakeUniversal(JqBrokenDownTime time)
     {
         ArgumentNullException.ThrowIfNull(time);
         if (!HasRuntimeYear(time))
@@ -77,7 +74,7 @@ internal sealed class JqTimeConversions(TimeZoneInfo zone)
     /// <param name="seconds">The seconds since the epoch.</param>
     /// <param name="time">The fields, when the runtime accepts the second.</param>
     /// <returns>Whether it does.</returns>
-    public bool TryLocal(double seconds, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out JqBrokenDownTime? time)
+    public override bool TryLocal(double seconds, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out JqBrokenDownTime? time)
     {
         time = null;
         if (!IsWithin(seconds, 0, LatestLocalSecond))
@@ -96,9 +93,8 @@ internal sealed class JqTimeConversions(TimeZoneInfo zone)
     /// </summary>
     /// <param name="time">The fields.</param>
     /// <returns>Whether the runtime normalised them.</returns>
-    public bool TryNormaliseLocal(JqBrokenDownTime time)
+    private bool TryNormaliseLocal(JqBrokenDownTime time)
     {
-        ArgumentNullException.ThrowIfNull(time);
         long universalSeconds = HasRuntimeYear(time) ? UniversalSecondsOfWallClock(time.ToSeconds()) : -1;
         if (universalSeconds is < 0 or > LatestLocalSecond)
         {
@@ -107,6 +103,30 @@ internal sealed class JqTimeConversions(TimeZoneInfo zone)
 
         time.CopyFieldsFrom(Local(universalSeconds));
         return true;
+    }
+
+    /// <inheritdoc/>
+    public override string NumericInputsMessage(string function) => $"{function} requires numeric inputs";
+
+    /// <inheritdoc/>
+    /// <remarks>The fields go to <c>strftime</c> as they are, unnormalised.</remarks>
+    public override string? FormatUniversal(JqBrokenDownTime time, string format) => JqWindowsStrftime.Format(time, format, Zone);
+
+    /// <inheritdoc/>
+    public override string? FormatLocal(JqBrokenDownTime time, string format)
+    {
+        ArgumentNullException.ThrowIfNull(time);
+        TryNormaliseLocal(time);
+        return JqWindowsStrftime.Format(time, format, Zone);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>On Windows jq always recomputes the day of the week and never the day of the year.</remarks>
+    public override (JqBrokenDownTime Time, string Remainder)? Parse(string text, string format)
+    {
+        (JqBrokenDownTime Time, string Remainder)? parsed = JqWindowsStrptime.Parse(text, format, this);
+        parsed?.Time.RecomputeWeekDay();
+        return parsed;
     }
 
     private static bool HasRuntimeYear(JqBrokenDownTime time) => time.Year is >= EarliestYearField and <= LatestYearField;
@@ -134,7 +154,7 @@ internal sealed class JqTimeConversions(TimeZoneInfo zone)
         TimeSpan offset = Zone.GetUtcOffset(instant);
         JqBrokenDownTime time = JqBrokenDownTime.FromSeconds(universalSeconds + (long)offset.TotalSeconds);
         time.IsDaylightSaving = Zone.IsDaylightSavingTime(instant);
-        time.DaylightUtcOffset = offset;
+        time.UtcOffset = offset;
         return time;
     }
 }

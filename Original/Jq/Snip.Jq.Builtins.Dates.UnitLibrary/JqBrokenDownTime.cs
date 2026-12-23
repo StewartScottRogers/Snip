@@ -36,13 +36,25 @@ internal sealed class JqBrokenDownTime
     public bool IsDaylightSaving { get; set; }
 
     /// <summary>
-    /// Gets or sets the offset from UTC a local conversion found, which <c>%z</c> writes while
-    /// <see cref="IsDaylightSaving"/> is set; otherwise <c>%z</c> writes the zone's standard offset.
+    /// Gets or sets the offset from UTC a conversion found, which <c>%z</c> writes; the Windows and macOS
+    /// <c>strftime</c> write it only while <see cref="IsDaylightSaving"/> is set, and otherwise the zone's standard offset.
     /// </summary>
-    public TimeSpan DaylightUtcOffset { get; set; }
+    public TimeSpan UtcOffset { get; set; }
+
+    /// <summary>Gets or sets <c>tm_zone</c>, the zone name <c>%Z</c> writes on Linux and macOS.</summary>
+    public string ZoneName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a conversion found which offset applies. While it did not
+    /// (<c>tm_isdst</c> is -1), <c>%z</c> and <c>%Z</c> write nothing on Linux and macOS.
+    /// </summary>
+    public bool IsZoneKnown { get; set; } = true;
 
     /// <summary>Gets the year as written (2015 for a <see cref="Year"/> of 115).</summary>
     public long FullYear => Year + 1900L;
+
+    /// <summary>Gets <see cref="FullYear"/> as C's <c>tm_year + 1900</c> gives it, wrapping past the last <see cref="int"/>.</summary>
+    public int WrittenYear => unchecked(Year + 1900);
 
     /// <summary>
     /// Gets the broken-down time of a point on the UTC time line: fields in range, with the day of the week and of
@@ -81,7 +93,9 @@ internal sealed class JqBrokenDownTime
         WeekDay = source.WeekDay;
         YearDay = source.YearDay;
         IsDaylightSaving = source.IsDaylightSaving;
-        DaylightUtcOffset = source.DaylightUtcOffset;
+        UtcOffset = source.UtcOffset;
+        ZoneName = source.ZoneName;
+        IsZoneKnown = source.IsZoneKnown;
     }
 
     /// <summary>
@@ -109,8 +123,29 @@ internal sealed class JqBrokenDownTime
         double fraction = fractionalSeconds - Math.Floor(fractionalSeconds);
         return new JqArray(
         [
-            new JqNumber(FullYear), new JqNumber(Month), new JqNumber(Day), new JqNumber(Hour), new JqNumber(Minute),
+            new JqNumber(WrittenYear), new JqNumber(Month), new JqNumber(Day), new JqNumber(Hour), new JqNumber(Minute),
             new JqNumber(Second + fraction), new JqNumber(WeekDay), new JqNumber(YearDay),
         ]);
     }
+
+    /// <summary>
+    /// builtin.c's <c>set_tm_wday</c>: sets the day of the week with Gauss's formula in C's truncating division, which
+    /// is a day out for January and February of a century's first year.
+    /// </summary>
+    public void RecomputeWeekDay()
+    {
+        long century = FullYear / 100;
+        long year = (FullYear % 100) - (Month < 2 ? 1 : 0);
+        int month = Month - 1 < 1 ? Month - 1 + 12 : Month - 1;
+        long sum = Day + (long)Math.Floor((2.6 * month) - 0.2) + year + (long)Math.Floor(year / 4.0)
+            + (long)Math.Floor(century / 4.0) - (2 * century);
+        int weekDay = (int)(sum % 7);
+        WeekDay = weekDay < 0 ? weekDay + 7 : weekDay;
+    }
+
+    /// <summary>
+    /// builtin.c's <c>set_tm_yday</c>, which jq calls on macOS: sets the day of the year from the month and the day of
+    /// the month, -1 for the 0th of January when neither was read.
+    /// </summary>
+    public void RecomputeYearDay() => YearDay = JqCalendar.DayOfYear(FullYear, Month + 1, Day);
 }

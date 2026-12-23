@@ -8,8 +8,8 @@ namespace Snip.Jq.Builtins.Dates;
 /// jq's <c>localtime</c>: seconds since the epoch to jq's broken-down time array in the local time zone, the
 /// fraction of the number added to the seconds.
 /// </summary>
-/// <param name="conversions">The local time zone's conversions.</param>
-internal sealed class JqLocaltimeBuiltin(JqTimeConversions conversions) : IJqBuiltin
+/// <param name="library">The C library that converts.</param>
+internal sealed class JqLocaltimeBuiltin(JqCLibrary library) : IJqBuiltin
 {
     /// <inheritdoc/>
     public string Name => "localtime";
@@ -22,18 +22,18 @@ internal sealed class JqLocaltimeBuiltin(JqTimeConversions conversions) : IJqBui
     {
         if (input is not JqNumber number)
         {
-            throw new JqError("localtime requires numeric inputs");
+            throw new JqError(library.NumericInputsMessage(Name));
         }
 
-        return LocalTime(conversions, number.Value).ToJq(number.Value);
+        return LocalTime(library, number.Value).ToJq(number.Value);
     }
 
     /// <summary>Gets the local broken-down time of seconds, or raises jq's error when the runtime cannot convert them.</summary>
-    /// <param name="conversions">The local time zone's conversions.</param>
+    /// <param name="library">The local time zone's conversions.</param>
     /// <param name="seconds">The seconds since the epoch.</param>
     /// <returns>The fields.</returns>
-    public static JqBrokenDownTime LocalTime(JqTimeConversions conversions, double seconds)
+    public static JqBrokenDownTime LocalTime(JqCLibrary library, double seconds)
     {
-        return conversions.TryLocal(seconds, out JqBrokenDownTime? time) ? time : throw JqDateErrors.CannotConvertSeconds();
+        return library.TryLocal(seconds, out JqBrokenDownTime? time) ? time : throw JqDateErrors.CannotConvertSeconds();
     }
 }

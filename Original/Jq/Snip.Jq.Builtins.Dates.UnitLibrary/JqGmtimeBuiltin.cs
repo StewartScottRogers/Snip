@@ -8,7 +8,8 @@ namespace Snip.Jq.Builtins.Dates;
 /// jq's <c>gmtime</c>: seconds since the epoch to jq's broken-down UTC time array, the fraction of the number added
 /// to the seconds.
 /// </summary>
-internal sealed class JqGmtimeBuiltin : IJqBuiltin
+/// <param name="library">The C library whose <c>gmtime</c> converts.</param>
+internal sealed class JqGmtimeBuiltin(JqCLibrary library) : IJqBuiltin
 {
     /// <inheritdoc/>
     public string Name => "gmtime";
@@ -21,17 +22,18 @@ internal sealed class JqGmtimeBuiltin : IJqBuiltin
     {
         if (input is not JqNumber number)
         {
-            throw new JqError("gmtime requires numeric inputs");
+            throw new JqError(library.NumericInputsMessage(Name));
         }
 
-        return UniversalTime(number.Value).ToJq(number.Value);
+        return UniversalTime(library, number.Value).ToJq(number.Value);
     }
 
     /// <summary>Gets the broken-down UTC time of seconds, or raises jq's error when the runtime cannot convert them.</summary>
+    /// <param name="library">The C library whose <c>gmtime</c> converts.</param>
     /// <param name="seconds">The seconds since the epoch.</param>
     /// <returns>The fields.</returns>
-    public static JqBrokenDownTime UniversalTime(double seconds)
+    public static JqBrokenDownTime UniversalTime(JqCLibrary library, double seconds)
     {
-        return JqTimeConversions.TryUniversal(seconds, out JqBrokenDownTime? time) ? time : throw JqDateErrors.CannotConvertSeconds();
+        return library.TryUniversal(seconds, out JqBrokenDownTime? time) ? time : throw JqDateErrors.CannotConvertSeconds();
     }
 }

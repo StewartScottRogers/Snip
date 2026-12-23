@@ -40,7 +40,7 @@ public sealed class JqLocaltimeBuiltinTests
     [TestMethod]
     public void Invoke_NaN_RaisesTheConversionError()
     {
-        JqLocaltimeBuiltin localtime = new(new JqTimeConversions(FixedClock.Arizona));
+        JqLocaltimeBuiltin localtime = new(new JqWindowsCLibrary(FixedClock.Arizona));
         JqError error = Assert.ThrowsExactly<JqError>(() => localtime.Invoke(new JqNumber(double.NaN), []));
         Assert.AreEqual("error converting number of seconds since epoch to datetime", error.Message);
     }
