@@ -1,5 +1,5 @@
 ---
-id: BL-659
+id: BL-673
 title: Order text by its UTF-8 bytes in Miller's sort function
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-659 — Order text by its UTF-8 bytes in Miller's sort function
+# BL-673 — Order text by its UTF-8 bytes in Miller's sort function
 
 ## Goal
 
