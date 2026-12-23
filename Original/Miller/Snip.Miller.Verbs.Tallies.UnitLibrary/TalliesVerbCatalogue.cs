@@ -6,5 +6,11 @@ public static class TalliesVerbCatalogue
     /// <summary>Gets the verbs.</summary>
     public static IReadOnlyList<VerbEntry> Verbs { get; } =
     [
+        CountSimilarVerb.Entry,
+        FractionVerb.Entry,
+        RankVerb.Entry,
+        FrequencyVerbs.MostFrequent,
+        FrequencyVerbs.LeastFrequent,
+        SurvVerb.Entry,
     ];
 }

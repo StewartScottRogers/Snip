@@ -57,6 +57,14 @@ files in the module files the Go proxy serves. Each is **MIT**, and its notice i
 (<https://raw.githubusercontent.com/johnkerl/miller/v6.24.0/pkg/pbnjay-strptime/strptime.go>) says "Copyright (c) 2013 Jeremy Jay" and
 gives the MIT text. Snip translated its rules (ADR-0110), and its notice is in `THIRD-PARTY-NOTICES.txt`.
 
+### The module behind surv
+
+mlr's `surv` calls `github.com/kshedden/statmodel` v0.0.0-20210519035403-ee97d3e48df1 (the version in `go.mod` at tag v6.24.0) for the
+Kaplan-Meier curve. Its `LICENSE` at that commit, read on 2026-12-23 before its source
+(<https://raw.githubusercontent.com/kshedden/statmodel/ee97d3e48df1/LICENSE>), is the **BSD 3-Clause** text with "Copyright ©2018 Kerby
+Shedden". Snip translated the unweighted part of `duration/survfunc.go` (`SurvivalCurve`, ADR-0262), and the notice is in
+`THIRD-PARTY-NOTICES.txt`.
+
 ### Unicode's width data
 
 Six classes hold a list of the characters two columns wide: `DisplayWidth` and `TerminalWidth` (Miller), `DisplayWidth` (bat),

@@ -240,3 +240,4 @@ as one line.
 | [0259](ADR-0259-miller-string-functions-match-regexes-without-backtracking.md) | Miller's string functions match regexes without backtracking | Accepted | 2026-12-23 |
 | [0253](ADR-0253-miller-yaml-input-decodes-in-two-steps-on-the-heap-with-limits-of-its-own.md) | Miller's YAML input decodes in two steps on the heap, with limits of its own beside mlr's | Accepted | 2026-12-23 |
 | [0261](ADR-0261-snip-disk-walks-a-tree-of-any-depth-without-the-stack-and-joins-an-imported-items-path-when-asked.md) | snip disk walks a tree of any depth without the stack, and joins an imported item's path when asked | Accepted | 2026-12-23 |
+| [0262](ADR-0262-miller-verbs-sort-through-the-dsls-sort-and-exit-2-where-mlr-panics-on-a-record.md) | Miller's counting verbs sort through the DSL's sort, and exit 2 where mlr panics on a record | Accepted | 2026-12-23 |

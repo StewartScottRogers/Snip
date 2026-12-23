@@ -78,6 +78,7 @@ public sealed partial class ThirdPartyNoticesTests
     [DataRow("go-shellquote v0.0.0-20180428030007-95032a82bc51", "Kevin Ballard")]
     [DataRow("strftime v1.2.1 (github.com/lestrrat-go/strftime)", "2016 lestrrat")]
     [DataRow("uniseg v0.4.7", "Oliver Kuederle")]
+    [DataRow("statmodel v0.0.0-20210519035403-ee97d3e48df1 (github.com/kshedden/statmodel)", "Kerby Shedden")]
     [DataRow("Unicode Character Database", "Unicode, Inc.")]
     public void Notices_LibraryAPortFollows_HasAnEntryWithItsLicence(string title, string licenceText) =>
         Assert.Contains(licenceText, Entry(title));
