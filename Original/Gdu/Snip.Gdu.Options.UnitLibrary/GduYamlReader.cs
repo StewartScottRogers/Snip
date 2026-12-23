@@ -1,21 +1,35 @@
+using System.Text;
+
 namespace Snip.Gdu.Options;
 
 /// <summary>
 /// Reads the YAML a gdu config file holds: block mappings and sequences by indentation, plain
 /// scalars folded over deeper lines, one-line flow collections (<see cref="GduYamlFlowReader"/>),
 /// single- and double-quoted scalars and <c>#</c> comments. Syntax errors read as yaml.v3's
-/// <c>yaml: line N: ...</c> (ADR-0123).
+/// <c>yaml: line N: ...</c> (ADR-0123). The open collections are kept in a list, not on the call
+/// stack: a stack overflow cannot be caught, and would end the MCP server (ADR-0266).
 /// </summary>
 internal sealed class GduYamlReader
 {
-    private readonly List<(int Indent, string Text, int Number)> lines;
+    /// <summary>The most collections yaml.v3 takes inside each other, counted for block and for flow collections apart.</summary>
+    public const int MaximumDepth = 10000;
+
+    private readonly List<Line> lines;
+    private readonly Stack<OpenCollection> open = new();
     private int next;
+
+    // The open collections that yaml.v3 counts: all but the sequences aligned with their mapping's keys.
+    private int depth;
 
     // The 1-based line the innermost block mapping being read starts on, or 0 outside one: the
     // context yaml.v3 marks a "did not find expected key" with.
     private int mappingLine;
 
-    private GduYamlReader(List<(int Indent, string Text, int Number)> lines) => this.lines = lines;
+    // The 1-based line of the last key, or of the last value that starts a line or a sequence item:
+    // the context yaml.v3 marks a block collection nested too deep with.
+    private int contentLine;
+
+    private GduYamlReader(List<Line> lines) => this.lines = lines;
 
     /// <summary>
     /// Reads <paramref name="text"/>; returns its root node (null for an empty document), or null
@@ -31,9 +45,19 @@ internal sealed class GduYamlReader
         }
         catch (GduYamlSyntaxException exception)
         {
-            error = exception.Describe(text.Count(character => character == '\n') + 1);
+            error = exception.Describe(LastLine(text, exception.IsScannerError));
             return null;
         }
+    }
+
+    /// <summary>
+    /// The 1-based line yaml.v3 says <paramref name="text"/> ends on. Its parser, unlike its scanner,
+    /// ends a last line that has no line feed (measured: <c>a: [</c> gives <c>line 1</c> either way).
+    /// </summary>
+    private static int LastLine(string text, bool forScanner)
+    {
+        int lines = text.Count(character => character == '\n') + 1;
+        return forScanner || text.EndsWith('\n') ? lines : lines + 1;
     }
 
     /// <summary>
@@ -41,11 +65,15 @@ internal sealed class GduYamlReader
     /// <c>y</c> is <c>x y</c>); lines left after any other root are ignored, as yaml.v3 does after a
     /// flow collection or a mapping indented deeper than they are.
     /// </summary>
-    private GduYamlNode? ReadDocument() => lines.Count == 0 ? null : FoldContinuation(ReadBlock(lines[0].Indent), -1);
+    private GduYamlNode? ReadDocument() => lines.Count == 0 ? null : FoldContinuation(ReadRoot(), -1);
 
-    private static List<(int Indent, string Text, int Number)> SignificantLines(string text)
+    /// <summary>yaml.v3's error for one collection more than <see cref="MaximumDepth"/> inside each other.</summary>
+    public static GduYamlSyntaxException DepthError(int contextLine, int problemLine) =>
+        GduYamlSyntaxException.Scanner("exceeded max depth of 10000", contextLine, problemLine);
+
+    private static List<Line> SignificantLines(string text)
     {
-        List<(int Indent, string Text, int Number)> significant = [];
+        List<Line> significant = [];
         string[] all = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
         for (int index = 0; index < all.Length; index++)
         {
@@ -53,7 +81,7 @@ internal sealed class GduYamlReader
             string trimmed = content.TrimStart(' ');
             if (trimmed.Length > 0 && trimmed != "---")
             {
-                significant.Add((content.Length - trimmed.Length, trimmed, index + 1));
+                significant.Add(new Line(content.Length - trimmed.Length, trimmed, 0, index + 1));
             }
         }
 
@@ -90,118 +118,159 @@ internal sealed class GduYamlReader
         return GduYamlQuoted.IsQuote(character) ? character : '\0';
     }
 
-    private static bool IsSequenceItem(string text) => text == "-" || text.StartsWith("- ", StringComparison.Ordinal);
-
     private bool IsAtIndent(int indent) => next < lines.Count && lines[next].Indent == indent;
 
-    private bool IsSequenceItemAt(int indent) => IsAtIndent(indent) && IsSequenceItem(lines[next].Text);
+    private bool IsSequenceItemAt(int indent) => IsAtIndent(indent) && lines[next].IsSequenceItem;
 
     private bool IsDeeperThan(int indent) => next < lines.Count && lines[next].Indent > indent;
 
-    private GduYamlNode ReadBlock(int indent)
+    /// <summary>
+    /// Reads the root node with every node inside it. Each step reads one more node of the innermost
+    /// open collection: a whole one goes into the collection around it, and a collection that opens
+    /// gives none yet.
+    /// </summary>
+    private GduYamlNode ReadRoot()
     {
-        (int _, string text, int number) = lines[next];
-        if (IsSequenceItem(text))
+        GduYamlNode? whole = ReadBlock(lines[0].Indent);
+        while (whole is null || open.Count > 0)
         {
-            return ReadSequence(indent, false);
+            OpenCollection innermost = open.Peek();
+            if (whole is not null)
+            {
+                innermost.Add(whole);
+            }
+
+            whole = innermost.IsSequence ? ReadSequenceStep(innermost) : ReadMappingStep(innermost);
         }
 
-        if (KeyEnd(text, number) < 0)
+        return whole;
+    }
+
+    /// <summary>Reads the scalar or flow collection on the next line, or opens the block collection there and returns null.</summary>
+    private GduYamlNode? ReadBlock(int indent)
+    {
+        Line line = lines[next];
+        if (line.IsSequenceItem)
+        {
+            return Open(new OpenCollection(true, indent, line.Number, false, mappingLine));
+        }
+
+        contentLine = line.Number;
+        string text = line.Text;
+        if (KeyEnd(text, line.Number) < 0)
         {
             next++;
-            return ReadInline(text, number);
+            return ReadInline(text, line.Number);
         }
 
-        return ReadMapping(indent);
+        Open(new OpenCollection(false, indent, line.Number, false, mappingLine));
+        mappingLine = line.Number;
+        return null;
+    }
+
+    /// <summary>Opens <paramref name="collection"/>; returns null, as it is not whole yet.</summary>
+    private GduYamlNode? Open(OpenCollection collection)
+    {
+        depth += collection.AlignedWithKeys ? 0 : 1;
+        if (depth > MaximumDepth)
+        {
+            throw DepthError(contentLine, collection.Line);
+        }
+
+        open.Push(collection);
+        return null;
+    }
+
+    /// <summary>Closes the innermost collection and returns it, whole.</summary>
+    private GduYamlNode Close()
+    {
+        OpenCollection closed = open.Pop();
+        depth -= closed.AlignedWithKeys ? 0 : 1;
+        mappingLine = closed.OuterMappingLine;
+        return closed.ToNode();
     }
 
     /// <summary>
-    /// Reads the items at <paramref name="indent"/>. A sequence aligned with the keys of the mapping
-    /// it belongs to ends at the next key; any other ends only where its indentation does.
+    /// Reads the next item of <paramref name="sequence"/>, or closes it. A sequence aligned with the
+    /// keys of the mapping it belongs to ends at the next key; any other ends only where its
+    /// indentation does.
     /// </summary>
-    private GduYamlSequence ReadSequence(int indent, bool alignedWithKeys)
+    private GduYamlNode? ReadSequenceStep(OpenCollection sequence)
     {
-        int line = lines[next].Number;
-        List<GduYamlNode> items = [];
-        while (IsSequenceItemAt(indent))
+        if (IsSequenceItemAt(sequence.Indent))
         {
-            items.Add(ReadSequenceItem(indent));
+            return ReadSequenceItem(sequence.Indent);
         }
 
-        if (!alignedWithKeys && IsAtIndent(indent))
+        if (!sequence.AlignedWithKeys && IsAtIndent(sequence.Indent))
         {
-            throw EndOfSequenceError(line, lines[next]);
+            throw EndOfSequenceError(sequence.Line, lines[next]);
         }
 
-        return new GduYamlSequence(items, line);
+        return Close();
     }
 
     /// <summary>yaml.v3's error for a line that is not an item where a sequence's items go on: a key, or text that is not one.</summary>
-    private static GduYamlSyntaxException EndOfSequenceError(int sequenceLine, (int Indent, string Text, int Number) line) =>
+    private static GduYamlSyntaxException EndOfSequenceError(int sequenceLine, Line line) =>
         KeyEnd(line.Text, line.Number) < 0
             ? GduYamlSyntaxException.Scanner("could not find expected ':'", line.Number, line.Number)
             : GduYamlSyntaxException.Parser("did not find expected '-' indicator", sequenceLine, line.Number);
 
-    private GduYamlNode ReadSequenceItem(int indent)
+    private GduYamlNode? ReadSequenceItem(int indent)
     {
-        (int _, string text, int number) = lines[next];
-        if (text == "-")
+        Line line = lines[next];
+        if (line.IsBareDash)
         {
             next++;
-            return ReadNested(indent, number, false);
+            return ReadNested(indent, line.Number, false);
         }
 
-        string content = text[2..].TrimStart(' ');
-        int contentIndent = indent + text.Length - content.Length;
-        lines[next] = (contentIndent, content, number);
-        return ReadBlock(contentIndent);
+        lines[next] = line.AfterDash();
+        return ReadBlock(lines[next].Indent);
     }
 
-    private GduYamlMapping ReadMapping(int indent)
+    /// <summary>Reads the next entry of <paramref name="mapping"/>, or closes it.</summary>
+    private GduYamlNode? ReadMappingStep(OpenCollection mapping)
     {
-        int outerMappingLine = mappingLine;
-        mappingLine = lines[next].Number;
-        List<GduYamlEntry> entries = [];
-        while (IsAtIndent(indent) && !IsSequenceItem(lines[next].Text))
-        {
-            entries.Add(ReadMappingEntry(indent));
-        }
-
-        if (IsSequenceItemAt(indent))
+        if (IsSequenceItemAt(mapping.Indent))
         {
             throw GduYamlSyntaxException.Parser("did not find expected key", mappingLine, lines[next].Number);
         }
 
-        if (IsDeeperThan(indent))
+        if (IsAtIndent(mapping.Indent))
+        {
+            return ReadMappingEntry(mapping);
+        }
+
+        if (IsDeeperThan(mapping.Indent))
         {
             throw GduYamlSyntaxException.Scanner("mapping values are not allowed in this context", 0, lines[next].Number);
         }
 
-        GduYamlMapping mapping = new(entries, mappingLine);
-        mappingLine = outerMappingLine;
-        return mapping;
+        return Close();
     }
 
-    private GduYamlEntry ReadMappingEntry(int indent)
+    private GduYamlNode? ReadMappingEntry(OpenCollection mapping)
     {
-        (int _, string text, int number) = lines[next];
+        int number = lines[next].Number;
+        string text = lines[next].Text;
         int keyEnd = KeyEnd(text, number);
         if (keyEnd < 0)
         {
             throw GduYamlSyntaxException.Scanner("could not find expected ':'", number, number);
         }
 
-        string key = ReadScalar(text[..keyEnd].TrimEnd(), number).Text;
+        contentLine = number;
+        mapping.StartEntry(ReadScalar(text[..keyEnd].TrimEnd(), number).Text, number);
         string value = text[(keyEnd + 1)..].Trim();
         next++;
-        GduYamlNode node = value.Length > 0 ? FoldContinuation(ReadInline(value, number), indent) : ReadNested(indent, number, true);
-        return new GduYamlEntry(key, number, node);
+        return value.Length > 0 ? FoldContinuation(ReadInline(value, number), mapping.Indent) : ReadNested(mapping.Indent, number, true);
     }
 
     /// <summary>
     /// A plain scalar value goes on over deeper lines that hold no key, joined by spaces
     /// (<c>a: 1</c> then <c>  - b</c> is <c>1 - b</c>); a deeper line with a key is left for
-    /// <see cref="ReadMapping"/> to refuse, as is a value that is itself <c>key: value</c>.
+    /// <see cref="ReadMappingStep"/> to refuse, as is a value that is itself <c>key: value</c>.
     /// </summary>
     private GduYamlNode FoldContinuation(GduYamlNode value, int indent)
     {
@@ -215,24 +284,27 @@ internal sealed class GduYamlReader
             throw GduYamlSyntaxException.Scanner("mapping values are not allowed in this context", 0, scalar.Line);
         }
 
-        string text = scalar.Text;
+        StringBuilder text = new(scalar.Text);
         while (IsDeeperThan(indent) && PlainKeyEnd(lines[next].Text) < 0)
         {
-            text += " " + lines[next].Text;
+            text.Append(' ').Append(lines[next].Text);
             next++;
         }
 
-        return scalar with { Text = text };
+        return scalar with { Text = text.ToString() };
     }
 
-    private GduYamlNode ReadNested(int indent, int number, bool sequenceMayAlign)
+    /// <summary>Reads what is under a bare <c>-</c> or <c>key:</c>: a deeper block, a sequence aligned with the keys, or nothing, which is null in YAML.</summary>
+    private GduYamlNode? ReadNested(int indent, int number, bool sequenceMayAlign)
     {
         if (IsDeeperThan(indent))
         {
             return ReadBlock(lines[next].Indent);
         }
 
-        return sequenceMayAlign && IsSequenceItemAt(indent) ? ReadSequence(indent, true) : new GduYamlScalar("", false, number);
+        return sequenceMayAlign && IsSequenceItemAt(indent)
+            ? Open(new OpenCollection(true, indent, lines[next].Number, true, mappingLine))
+            : new GduYamlScalar("", false, number);
     }
 
     /// <summary>Where the <c>:</c> ending a line's key is, or -1 when the line holds no key.</summary>
@@ -298,5 +370,73 @@ internal sealed class GduYamlReader
         }
 
         return new GduYamlScalar(GduYamlQuoted.Unquote(text, 0, close), true, number);
+    }
+
+    /// <summary>One line of the file that holds more than a comment, or what is left of it after the dashes already read.</summary>
+    /// <param name="Indent">The column the text starts in, from 0.</param>
+    /// <param name="Source">The line without its indentation and comment.</param>
+    /// <param name="Start">Where in <paramref name="Source"/> the text starts: moving it on past a dash copies nothing.</param>
+    /// <param name="Number">The 1-based line.</param>
+    private readonly record struct Line(int Indent, string Source, int Start, int Number)
+    {
+        public string Text => Source[Start..];
+
+        public bool IsBareDash => Source.Length == Start + 1 && Source[Start] == '-';
+
+        public bool IsSequenceItem => IsBareDash || Source.AsSpan(Start).StartsWith("- ", StringComparison.Ordinal);
+
+        /// <summary>The line from what follows its dash and spaces; a line never ends in a space, so something does.</summary>
+        public Line AfterDash()
+        {
+            int start = Start + 2;
+            while (Source[start] == ' ')
+            {
+                start++;
+            }
+
+            return this with { Indent = Indent + start - Start, Start = start };
+        }
+    }
+
+    /// <summary>A block sequence or mapping whose end has not been read.</summary>
+    private sealed class OpenCollection(bool isSequence, int indent, int line, bool alignedWithKeys, int outerMappingLine)
+    {
+        private readonly List<GduYamlNode> items = [];
+        private readonly List<GduYamlEntry> entries = [];
+        private string key = "";
+        private int keyLine;
+
+        public bool IsSequence => isSequence;
+
+        public int Indent => indent;
+
+        public int Line => line;
+
+        /// <summary>Whether it is a sequence no deeper than the keys of the mapping it belongs to.</summary>
+        public bool AlignedWithKeys => alignedWithKeys;
+
+        /// <summary>The line of the mapping around it, or 0 for none.</summary>
+        public int OuterMappingLine => outerMappingLine;
+
+        /// <summary>Sets the key that the next node added is the value of.</summary>
+        public void StartEntry(string entryKey, int entryLine)
+        {
+            key = entryKey;
+            keyLine = entryLine;
+        }
+
+        public void Add(GduYamlNode node)
+        {
+            if (isSequence)
+            {
+                items.Add(node);
+            }
+            else
+            {
+                entries.Add(new GduYamlEntry(key, keyLine, node));
+            }
+        }
+
+        public GduYamlNode ToNode() => isSequence ? new GduYamlSequence(items, line) : new GduYamlMapping(entries, line);
     }
 }

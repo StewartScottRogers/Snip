@@ -2,9 +2,9 @@ namespace Snip.Gdu.Options;
 
 /// <summary>
 /// Reads one flow collection on one line of a config file: <c>[a, "b", [c]]</c> or
-/// <c>{a: 1, b}</c>, nested to any depth, with a trailing comma allowed and a <c>key: value</c>
-/// item of a sequence read as a one-entry mapping, as yaml.v3 does. Errors carry yaml.v3's texts
-/// and marks.
+/// <c>{a: 1, b}</c>, nested as deep as yaml.v3 takes, with a trailing comma allowed and a
+/// <c>key: value</c> item of a sequence read as a one-entry mapping, as yaml.v3 does. Errors carry
+/// yaml.v3's texts and marks. The open collections are kept in a list, not on the call stack (ADR-0266).
 /// </summary>
 internal sealed class GduYamlFlowReader
 {
@@ -12,6 +12,7 @@ internal sealed class GduYamlFlowReader
 
     private readonly string text;
     private readonly int number;
+    private readonly Stack<OpenCollection> open = new();
     private int position;
 
     private GduYamlFlowReader(string text, int number, int start)
@@ -35,61 +36,102 @@ internal sealed class GduYamlFlowReader
 
     private bool AtEnd => position >= text.Length;
 
+    /// <summary>
+    /// Reads the collection that opens here with every node inside it. Each step reads one more node
+    /// of the innermost open collection: a whole one goes into the collection around it, and a
+    /// collection that opens gives none yet.
+    /// </summary>
     private GduYamlNode ReadCollection()
     {
-        bool sequence = text[position] == '[';
-        char close = sequence ? ']' : '}';
-        position++;
-        List<GduYamlEntry> entries = [];
-        List<GduYamlNode> items = [];
-        SkipSpaces();
-        while (!TryClose(close))
+        GduYamlNode? whole = Open();
+        while (whole is null || open.Count > 0)
         {
-            ReadMember(sequence, items, entries);
-            SkipSpaces();
-            if (TryClose(close))
-            {
-                break;
-            }
-
-            ReadComma(close);
+            OpenCollection innermost = open.Peek();
+            whole = whole is null ? ReadMemberOrClose(innermost) : Take(innermost, whole);
         }
 
-        return sequence ? new GduYamlSequence(items, number) : new GduYamlMapping(entries, number);
+        return whole;
     }
 
-    private void ReadMember(bool sequence, List<GduYamlNode> items, List<GduYamlEntry> entries)
+    /// <summary>Opens the collection whose bracket is here; returns null, as it is not whole yet.</summary>
+    private GduYamlNode? Open()
     {
+        if (open.Count == GduYamlReader.MaximumDepth)
+        {
+            throw GduYamlReader.DepthError(0, number);
+        }
+
+        open.Push(new OpenCollection(text[position] == '['));
+        position++;
+        SkipSpaces();
+        return null;
+    }
+
+    private GduYamlNode? ReadMemberOrClose(OpenCollection collection)
+    {
+        if (IsAt(collection.Closing))
+        {
+            position++;
+            return open.Pop().ToNode(number);
+        }
+
         if (AtValueEnd())
         {
             int problemLine = AtEnd ? GduYamlSyntaxException.StreamEnd : number;
             throw GduYamlSyntaxException.Parser("did not find expected node content", number, problemLine);
         }
 
-        GduYamlNode node = ReadNode();
-        if (!sequence)
+        return ReadNode();
+    }
+
+    /// <summary>Puts <paramref name="node"/> into <paramref name="collection"/> as an item, a key or a key's value; returns the scalar value after a key, if any.</summary>
+    private GduYamlNode? Take(OpenCollection collection, GduYamlNode node)
+    {
+        if (collection.Key is string key)
         {
-            entries.Add(ReadEntryValue(node));
-            return;
+            collection.AddEntry(key, node, number);
+        }
+        else if (collection.IsSequence && !(node is GduYamlScalar && AtPairColon()))
+        {
+            collection.Items.Add(node);
+        }
+        else
+        {
+            return ReadEntryValue(collection, node is GduYamlScalar scalar ? scalar.Text : "");
         }
 
-        bool pair = node is GduYamlScalar && AtPairColon();
-        items.Add(pair ? new GduYamlMapping([ReadEntryValue(node)], number) : node);
+        EndMember(collection);
+        return null;
     }
 
     /// <summary>Reads the <c>: value</c> after a key, if any; a key with none has a null value.</summary>
-    private GduYamlEntry ReadEntryValue(GduYamlNode key)
+    private GduYamlNode? ReadEntryValue(OpenCollection collection, string key)
     {
-        string keyText = key is GduYamlScalar scalar ? scalar.Text : "";
         SkipSpaces();
-        if (!AtPairColon())
+        if (AtPairColon())
         {
-            return new GduYamlEntry(keyText, number, Null());
+            position++;
+            SkipSpaces();
+            if (!AtValueEnd())
+            {
+                collection.Key = key;
+                return ReadNode();
+            }
         }
 
-        position++;
+        collection.AddEntry(key, new GduYamlScalar("", false, number), number);
+        EndMember(collection);
+        return null;
+    }
+
+    /// <summary>Reads the comma after a member, unless the collection closes there.</summary>
+    private void EndMember(OpenCollection collection)
+    {
         SkipSpaces();
-        return new GduYamlEntry(keyText, number, AtValueEnd() ? Null() : ReadNode());
+        if (!IsAt(collection.Closing))
+        {
+            ReadComma(collection.Closing);
+        }
     }
 
     /// <summary>Whether no node starts here: the line ended, or a comma or closing bracket comes first.</summary>
@@ -107,12 +149,13 @@ internal sealed class GduYamlFlowReader
         SkipSpaces();
     }
 
-    private GduYamlNode ReadNode()
+    /// <summary>Reads the scalar here, or opens the collection here and returns null.</summary>
+    private GduYamlNode? ReadNode()
     {
         char first = text[position];
         if (first is '[' or '{')
         {
-            return ReadCollection();
+            return Open();
         }
 
         return GduYamlQuoted.IsQuote(first) ? ReadQuoted() : ReadPlain();
@@ -153,16 +196,7 @@ internal sealed class GduYamlFlowReader
         return position + 1 >= text.Length || text[position + 1] == ' ' || FlowIndicators.Contains(text[position + 1], StringComparison.Ordinal);
     }
 
-    private bool TryClose(char close)
-    {
-        if (AtEnd || text[position] != close)
-        {
-            return false;
-        }
-
-        position++;
-        return true;
-    }
+    private bool IsAt(char character) => !AtEnd && text[position] == character;
 
     private void SkipSpaces()
     {
@@ -172,5 +206,35 @@ internal sealed class GduYamlFlowReader
         }
     }
 
-    private GduYamlScalar Null() => new("", false, number);
+    /// <summary>A sequence or mapping whose closing bracket has not been read.</summary>
+    private sealed class OpenCollection(bool isSequence)
+    {
+        private readonly List<GduYamlEntry> entries = [];
+
+        public bool IsSequence => isSequence;
+
+        public char Closing => isSequence ? ']' : '}';
+
+        public List<GduYamlNode> Items { get; } = [];
+
+        /// <summary>The key whose value is read next, or null when an item or a key is.</summary>
+        public string? Key { get; set; }
+
+        /// <summary>Adds an entry; in a sequence, as an item that is a one-entry mapping.</summary>
+        public void AddEntry(string key, GduYamlNode value, int number)
+        {
+            Key = null;
+            GduYamlEntry entry = new(key, number, value);
+            if (isSequence)
+            {
+                Items.Add(new GduYamlMapping([entry], number));
+            }
+            else
+            {
+                entries.Add(entry);
+            }
+        }
+
+        public GduYamlNode ToNode(int number) => isSequence ? new GduYamlSequence(Items, number) : new GduYamlMapping(entries, number);
+    }
 }

@@ -15,6 +15,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   yaml.v3's tag resolution and decoding (`GduYamlDecoder`). ADR-0123 records the subset and how
   its syntax errors get yaml.v3's `line N:`. Measure an error text with the pinned gdu
   (`gdu --config-file x.yaml -np dir`) before pinning it.
+- The YAML readers never call themselves: a nested file would overflow the stack, which cannot be
+  caught. Open collections go on a heap stack, at most 10,000 deep as in yaml.v3 (ADR-0266).
 - No `[GeneratedRegex]` here: its generated code counts against the coverage and CRAP gates.
   Scan by hand (`GduRfc3339`, `GduYamlFloat`, `GduYamlTimestamp`).
 - Messages carry no `Error: ` or `gdu: ` prefix the caller adds, except `ConfigMessages`, which are
