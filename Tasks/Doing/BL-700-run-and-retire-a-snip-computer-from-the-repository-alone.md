@@ -38,3 +38,4 @@ Build on `DarkFactory/Platform.ps1`. The repository is public: no computer, acco
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 2342502e 08530463 fe8bd3a0 17e47e1c 0abff65b 7922ef16 5a4bb9ac 89db0fa5.
