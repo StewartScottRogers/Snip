@@ -31,3 +31,4 @@ Found while doing BL-657 (ADR-0261). A stack overflow cannot be caught, so a cra
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 7e5bf491 374fdbf5 11259300.
