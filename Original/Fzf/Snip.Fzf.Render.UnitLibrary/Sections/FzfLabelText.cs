@@ -46,7 +46,7 @@ internal sealed class FzfLabelText(FzfListItem item, FzfListSettings settings)
     private void WriteFitting(FzfRowWriter writer, int limit, CellStyle style)
     {
         FzfFittedText fitted = new(Width > limit ? Fitting(limit) : runes, FzfSectionText.OffsetsOf(item, style, settings.Colored), 0);
-        FzfSingleLineRowPainter.WriteColoured(writer, fitted, style, settings.Tabstop);
+        FzfColouredTextWriter.Write(writer, fitted, style, settings.Tabstop);
     }
 
     private Rune[] Fitting(int limit) => FzfRowText.TrimRight(runes, settings.Tabstop, limit);

@@ -11,13 +11,13 @@ namespace Snip.Fzf.Render.ListAdvanced;
 /// <c>printHighlighted</c> do (<c>src/terminal.go</c>, MIT).
 /// </summary>
 /// <param name="settings">The list options.</param>
-/// <param name="view">What the list shows; its results are the ones the list painter hands over, in the same order.</param>
-internal sealed class FzfItemRowPainter(FzfAdvancedListSettings settings, FzfAdvancedListView view) : IFzfListRowPainter
+/// <param name="view">What the list shows; its results are the ones given to be drawn, in the same order.</param>
+internal sealed class FzfItemRowPainter(FzfAdvancedListSettings settings, FzfAdvancedListView view)
 {
-    /// <inheritdoc/>
-    public bool Paints(FzfListRow row) => true;
-
-    /// <inheritdoc/>
+    /// <summary>Draws <paramref name="row"/> and the gap after it into <paramref name="frame"/>, as far as the list has rows.</summary>
+    /// <param name="frame">The frame.</param>
+    /// <param name="row">The result to draw.</param>
+    /// <returns>The list lines it took, at least 1.</returns>
     public int Paint(ScreenFrame frame, FzfListRow row)
     {
         int textLines = PaintText(frame, row);
@@ -65,7 +65,7 @@ internal sealed class FzfItemRowPainter(FzfAdvancedListSettings settings, FzfAdv
         FzfLineFitter fitter = new(settings, row.Item.MatchPositions is not null);
         foreach (FzfLinePart part in fitter.Fit(FzfItemLines.Shown(line.Text), stretches, line.Split, width))
         {
-            FzfColouredTextWriter.Write(writer, part, look.Text, settings.List.Tabstop);
+            FzfColouredTextWriter.Write(writer, part.Text, look.Text, settings.List.Tabstop, part.TabColumn);
         }
 
         writer.Fill(columns, line.Fill ?? look.Highlight ?? FzfRowStyles.Plain(row.Styles));

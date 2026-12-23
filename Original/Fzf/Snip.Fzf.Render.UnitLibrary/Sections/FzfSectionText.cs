@@ -13,8 +13,7 @@ internal static class FzfSectionText
     public static string Fitting(string text, int tabstop, int width)
     {
         Rune[] runes = [.. text.EnumerateRunes()];
-        int overflow = FzfRowText.Measure(runes, 0, tabstop, width).OverflowIndex;
-        return overflow < 0 ? text : string.Concat(runes[..overflow]);
+        return string.Concat(FzfRowText.TrimRight(runes, tabstop, width));
     }
 
     /// <summary>The coloured stretches of <paramref name="item"/> over <paramref name="style"/>.</summary>
@@ -39,8 +38,8 @@ internal static class FzfSectionText
         FrameText.Print(window.Frame, window.RowOf(line), Math.Min(window.Area.Left, window.Frame.Size.Columns - 1), new string(' ', indent), window.Plain);
         if (maxWidth > 0)
         {
-            FzfFittedText fitted = FzfHorizontalScroll.Fit([.. item.Text.EnumerateRunes()], OffsetsOf(item, style, settings.Colored), false, maxWidth, settings);
-            FzfSingleLineRowPainter.WriteColoured(writer, fitted, style, settings.Tabstop);
+            FzfFittedText fitted = new FzfHorizontalScroll(settings, maxWidth).FitUnmatched(new FzfFittedText([.. item.Text.EnumerateRunes()], OffsetsOf(item, style, settings.Colored), 0));
+            FzfColouredTextWriter.Write(writer, fitted, style, settings.Tabstop);
         }
     }
 }

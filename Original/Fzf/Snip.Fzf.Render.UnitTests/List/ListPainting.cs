@@ -1,4 +1,5 @@
 using Snip.Fzf.Options;
+using Snip.Fzf.Render.ListAdvanced;
 using Snip.Fzf.Render.Theme;
 using Snip.Fzf.Terminal.Model;
 
@@ -26,8 +27,25 @@ internal static class ListPainting
     {
         (FzfListSettings settings, FzfStyles styles) = Of(arguments);
         ScreenFrame frame = new(new TerminalSize(columns, rows));
-        new FzfListPainter(settings, styles).Paint(frame, new FzfListArea(0, 0, rows, columns), view);
+        PaintInto(frame, new FzfListArea(0, 0, rows, columns), view, settings, styles);
         return frame;
+    }
+
+    /// <summary>Paints <paramref name="view"/> into an area of a frame, without a scroll bar.</summary>
+    /// <param name="frame">The frame.</param>
+    /// <param name="area">The list's rectangle.</param>
+    /// <param name="view">What the list shows.</param>
+    /// <param name="settings">The list settings; every option beyond them has its default.</param>
+    /// <param name="styles">The styles.</param>
+    public static void PaintInto(ScreenFrame frame, FzfListArea area, FzfListView view, FzfListSettings settings, FzfStyles styles)
+    {
+        FzfAdvancedListSettings advanced = FzfAdvancedListSettings.Default with { List = settings, Scrollbar = string.Empty };
+        FzfAdvancedListView results = new([.. view.Items.Select(item => new FzfAdvancedListItem(item))], view.CurrentIndex)
+        {
+            NthCoversWholeLine = view.NthCoversWholeLine,
+            HasRightNeighbour = view.ScrollbarColumns > 0,
+        };
+        new FzfAdvancedListPainter(advanced, styles).Paint(frame, area, results);
     }
 
     /// <summary>Paints one line, the current one when <paramref name="current"/> is set, in a frame one row high.</summary>

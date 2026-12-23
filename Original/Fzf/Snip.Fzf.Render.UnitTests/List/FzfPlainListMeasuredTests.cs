@@ -6,11 +6,11 @@ using Snip.Fzf.Terminal.Screen;
 namespace Snip.Fzf.Render.List;
 
 /// <summary>
-/// <see cref="FzfListPainter"/> against the list rows fzf 0.76.0 drew on a pseudo-terminal (<see cref="FzfListCaptures"/>),
+/// A list without wrapping, gaps, frozen fields or a scroll bar against the rows fzf 0.76.0 drew on a pseudo-terminal (<see cref="FzfListCaptures"/>),
 /// replayed through <see cref="AnsiScreen"/> and compared cell by cell: grapheme, width and style.
 /// </summary>
 [TestClass]
-public sealed class FzfListPainterMeasuredTests
+public sealed class FzfPlainListMeasuredTests
 {
     private const int ListRows = FzfListCaptures.Rows - 2;
     private const string LongLine = "a very long line of text that goes on and on and on until zebra appears near the end of it all";
@@ -58,7 +58,7 @@ public sealed class FzfListPainterMeasuredTests
         FzfListSettings settings = FzfListSettings.From(options, _ => null);
         FzfStyles styles = FzfStyles.From(options, _ => null, TerminalColourDepth.Extended256);
         ScreenFrame frame = new(new TerminalSize(FzfListCaptures.Columns, FzfListCaptures.Rows));
-        new FzfListPainter(settings, styles).Paint(frame, new FzfListArea(0, 0, ListRows, FzfListCaptures.Columns), view);
+        ListPainting.PaintInto(frame, new FzfListArea(0, 0, ListRows, FzfListCaptures.Columns), view, settings, styles);
         return frame;
     }
 

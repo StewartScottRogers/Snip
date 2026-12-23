@@ -29,8 +29,8 @@ internal sealed class FzfPromptText(FzfListItem item, int tabstop)
         }
 
         IReadOnlyList<FzfColourOffset> offsets = [.. FzfSectionText.OffsetsOf(item, style, settings.Colored), .. PlainEnd(style)];
-        FzfFittedText fitted = FzfHorizontalScroll.Fit([.. item.Text.EnumerateRunes()], offsets, false, maxWidth, settings);
-        FzfSingleLineRowPainter.WriteColoured(writer, fitted, style, settings.Tabstop);
+        FzfFittedText fitted = new FzfHorizontalScroll(settings, maxWidth).FitUnmatched(new FzfFittedText([.. item.Text.EnumerateRunes()], offsets, 0));
+        FzfColouredTextWriter.Write(writer, fitted, style, settings.Tabstop);
     }
 
     /// <summary>

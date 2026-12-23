@@ -6,7 +6,7 @@ using A = Snip.Fzf.Terminal.Model.CellAttributes;
 namespace Snip.Fzf.Render.List;
 
 [TestClass]
-public sealed class FzfSingleLineRowPainterTests
+public sealed class FzfSingleLineRowTests
 {
     private const string Alphabet = "abcdefghijklmnopqrstuvwxyz";
 
@@ -335,16 +335,6 @@ public sealed class FzfSingleLineRowPainterTests
 
         Assert.AreEqual(new ScreenCell("e\u0301", 1, styles.Match), frame[0, 2]);
         Assert.AreEqual(styles.ListText, frame[0, 3].Style);
-    }
-
-    [TestMethod]
-    public void Paints_AnyRow_IsTrue()
-    {
-        FzfListView view = new([new FzfListItem("a")], 0);
-
-        bool paints = new FzfSingleLineRowPainter().Paints(new FzfListRow(view.Items[0], 0, 0, new FzfListArea(0, 0, 1, 3), view, FzfListSettings.Default, FzfStylesMeasured.Dark256));
-
-        Assert.IsTrue(paints);
     }
 
     [TestMethod]
