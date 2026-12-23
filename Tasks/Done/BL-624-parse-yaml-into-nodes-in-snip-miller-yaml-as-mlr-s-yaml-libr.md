@@ -8,7 +8,7 @@ depends-on: [BL-422]
 touches: [Original/Miller/Snip.Miller.Yaml.UnitLibrary, Original/Miller/Snip.Miller.Yaml.UnitTests, Snip.slnx, Documentation/Product/Upstreams/Miller.md]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-23
 ---
 # BL-624 — Parse YAML into nodes in Snip.Miller.Yaml, as mlr's YAML library does
 
@@ -28,15 +28,25 @@ Security: the text is untrusted. Depth is limited as above, before .NET's stack 
 
 ## Acceptance criteria
 
-- [ ] `Documentation/Product/Upstreams/Miller.md` names the YAML module, its version and its licence, with the evidence, and the project's `CLAUDE.md` carries the notice.
-- [ ] Unit tests cover each construct in Context, with the expected tree checked against `mlr --iyaml --ojson cat` on the same text.
-- [ ] At least ten malformed inputs give the message the pinned mlr prints after `mlr: `.
-- [ ] 20,000 opening brackets give the depth error, and a unit test parses a 5 MB document of one long line and one of many lines without a time limit being needed to stop it.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Yaml.UnitLibrary passes every gate.
+- [x] `Documentation/Product/Upstreams/Miller.md` names the YAML module, its version and its licence, with the evidence, and the project's `CLAUDE.md` carries the notice.
+- [x] Unit tests cover each construct in Context, with the expected tree checked against `mlr --iyaml --ojson cat` on the same text.
+- [x] At least ten malformed inputs give the message the pinned mlr prints after `mlr: `.
+- [x] 20,000 opening brackets give the depth error, and a unit test parses a 5 MB document of one long line and one of many lines without a time limit being needed to stop it.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Yaml.UnitLibrary passes every gate.
 
 ## Notes
+
+- The module is `go.yaml.in/yaml/v3` v3.0.6 (MIT and Apache-2.0). `YamlDocumentReader(Stream)` gives one top node per document.
+  It takes bytes, not text, because the library decodes them itself and reports bytes that are not text.
+- For BL-625: nodes may nest 40,000 levels, so walk them without recursion. The Formats readers get a `TextReader` already decoded
+  as UTF-8, which turns bad bytes into U+FFFD; mlr reports those, and reads UTF-16.
+- Compared with the pinned mlr on 11,500 random texts: one difference, where a text has two mistakes (BL-640). 1,188 of them could not
+  be compared fully, mostly because mlr stopped after parsing, on a repeated key or a record that is not a map.
+- Time and memory doubled with the length for 23 hostile texts of 1.25, 2.5 and 5 MB.
+- The notices file landed from BL-614 without this module: BL-639.
 
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 206e8960 b69bcd61 6a5f92a3 103b156a 01cd9525.
+- 2026-12-23: Doing -> Done. Snip.Miller.Yaml turns YAML into nodes with mlr 6.24.0's messages and limits
