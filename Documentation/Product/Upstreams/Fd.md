@@ -28,6 +28,13 @@ Whether Snip holds its code is **not known**: `JaroSimilarity` in `Snip.Fd.Optio
 same search range, match flags and halved transpositions), and neither BL-006, ADR-0016 nor the commit says whether the source was
 read. Its notice is therefore in `THIRD-PARTY-NOTICES.txt`.
 
+### The crate behind the configuration directory
+
+fd 10.5.2 finds the directory of its global ignore file with the `etcetera` crate, which its `Cargo.lock` pins at 0.11.0. Its licence
+is **MIT OR Apache-2.0**, from `Cargo.toml` and `LICENSE-MIT` in <https://static.crates.io/crates/etcetera/etcetera-0.11.0.crate>, and
+[Bat.md](Bat.md) records it already. Its `base_strategy` source was read on 2026-12-23 (BL-452) and `FdGlobalIgnoreFiles` follows its
+rule, so its notice in `THIRD-PARTY-NOTICES.txt` names `snip find` too.
+
 ## How the port is made
 
 **The port may read fd's source** and translate it to C#. ADR-0003 asks for the licence to be
@@ -66,3 +73,24 @@ Errors common to every option: an unknown option (`--nope`) prints clap's
 exit 2. A search path that is not a directory prints
 `[fd error]: Search path "nosuchdir" is not a directory.` and, when no path is left,
 `[fd error]: No valid search paths given.`: exit 1.
+
+## The user's own ignore files
+
+fd reads two ignore files for the user rather than for a directory. `FdGlobalIgnoreFiles` finds them. Measured on 2026-12-23
+(BL-452) with fd 10.5.2 on Windows and on Linux, each run with a home and configuration directories of its own.
+
+| File | Where fd looks | Applies |
+|---|---|---|
+| git's global excludes file | The first `excludesFile` in the files ADR-0013 lists, else `git/ignore` in `XDG_CONFIG_HOME` or `~/.config`. `[include]`, `[includeIf]` and the repository's own configuration are not read. | Inside a repository |
+| fd's own, `fd/ignore` | Windows: in `APPDATA`. Elsewhere: in `XDG_CONFIG_HOME` when that is a full path, else in `~/.config`. | Everywhere |
+
+- The home directory is `USERPROFILE` on Windows and `HOME` elsewhere; when that is empty or not set, the one the system has for the
+  account.
+- Precedence, highest first: `.fdignore`, `.ignore`, `.gitignore`, `.git/info/exclude`, git's global excludes file, `fd/ignore`.
+- `-I` turns both off. fd's `--no-ignore-vcs` turns off only git's, `--no-global-ignore-file` only `fd/ignore`, `-u` both, and
+  `--no-require-git` applies git's outside a repository too; `snip find` does not take these four yet.
+- A file that is missing, a directory, a named pipe or a device is passed over in silence and never opened.
+- git's file never causes a message. `fd/ignore` causes one when exactly one thing is wrong with it (a bad line, or it cannot be
+  read), with or without `--show-errors`: `[fd error]: Malformed pattern in global ignore file. <path>: line 2: error parsing glob
+  'a{': ...`. With two bad lines fd says nothing. The other lines apply and the exit code stays 0.
+- One of git's configuration files, or a `.gitignore`, that is a named pipe makes fd wait until something writes to it.

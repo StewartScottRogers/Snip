@@ -16,7 +16,7 @@ public sealed class FdCommand : ISnipCommand
 
     /// <summary>Creates the command over the real disk and the process's working directory.</summary>
     public FdCommand()
-        : this(new FdSearch(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), FdEntryInspector.ForCurrentPlatform, TimeProvider.System), () => Environment.CurrentDirectory)
+        : this(new FdSearch(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), FdGlobalIgnoreFiles.ForCurrentUser, FdEntryInspector.ForCurrentPlatform, TimeProvider.System), () => Environment.CurrentDirectory)
     {
     }
 

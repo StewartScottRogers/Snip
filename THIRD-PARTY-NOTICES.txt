@@ -2521,7 +2521,7 @@ DEALINGS IN THE SOFTWARE.
 etcetera 0.11.0
 ================================================================================
 
-In Snip: snip view (its config and cache directories), with none of its code found in Snip. No record says whether its source was read; its notice is here in case it was. MIT chosen from "MIT OR Apache-2.0".
+In Snip: snip view (its config and cache directories), with none of its code found in Snip. No record says whether its source was read; its notice is here in case it was. Also snip find (where fd/ignore is): its source was read and its rule for that directory followed. MIT chosen from "MIT OR Apache-2.0".
 Text from: LICENSE-MIT in https://static.crates.io/crates/etcetera/etcetera-0.11.0.crate
 
 Permission is hereby granted, free of charge, to any

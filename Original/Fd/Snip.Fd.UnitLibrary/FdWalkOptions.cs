@@ -17,7 +17,9 @@ internal static class FdWalkOptions
     /// the same on every run (ADR-0024).
     /// </summary>
     /// <param name="options">The parsed command line.</param>
-    public static WalkOptions From(FdOptions options) => new()
+    /// <param name="globalIgnoreFiles">Finds the user's own ignore files; not asked with <c>-I</c>.</param>
+    /// <param name="workingDirectory">The full path relative paths start from.</param>
+    public static WalkOptions From(FdOptions options, FdGlobalIgnoreFiles globalIgnoreFiles, string workingDirectory) => new()
     {
         Ignore = new IgnoreOptions
         {
@@ -25,6 +27,8 @@ internal static class FdWalkOptions
             UseDotIgnore = !options.NoIgnore,
             UseGitIgnore = !options.NoIgnore,
             UseGitExclude = !options.NoIgnore,
+            GlobalGitIgnoreFile = options.NoIgnore ? null : globalIgnoreFiles.LocateGitExcludes(workingDirectory),
+            ExplicitIgnoreFiles = !options.NoIgnore && globalIgnoreFiles.LocateFdIgnore(workingDirectory) is string fdIgnore ? [fdIgnore] : [],
             UseParentDirectories = !options.NoIgnore,
             IncludeHidden = options.Hidden,
         },

@@ -18,6 +18,7 @@ namespace Snip.Fd;
 /// </summary>
 /// <param name="walkFileSystem">Where to walk.</param>
 /// <param name="ignoreFileSystem">Where to read ignore files.</param>
+/// <param name="globalIgnoreFiles">Finds the user's own ignore files.</param>
 /// <param name="inspector">Reads what the type and time filters need to know about an entry.</param>
 /// <param name="clock">The clock a duration given to <c>--changed-within</c> or <c>--changed-before</c> counts back from.</param>
 /// <param name="readEnvironmentVariable">Reads an environment variable (<c>NO_COLOR</c>, <c>LS_COLORS</c>), or <see langword="null"/> when it is not set.</param>
@@ -29,6 +30,7 @@ namespace Snip.Fd;
 internal sealed class FdSearch(
     IWalkFileSystem walkFileSystem,
     IIgnoreFileSystem ignoreFileSystem,
+    FdGlobalIgnoreFiles globalIgnoreFiles,
     FdEntryInspector inspector,
     TimeProvider clock,
     Func<string, string?> readEnvironmentVariable,
@@ -47,10 +49,11 @@ internal sealed class FdSearch(
     /// <summary>Creates a search whose commands run as real child processes, reading the process's own environment and console.</summary>
     /// <param name="walkFileSystem">Where to walk.</param>
     /// <param name="ignoreFileSystem">Where to read ignore files.</param>
+    /// <param name="globalIgnoreFiles">Finds the user's own ignore files.</param>
     /// <param name="inspector">Reads what the type and time filters need to know about an entry.</param>
     /// <param name="clock">The clock time filters count back from.</param>
-    public FdSearch(IWalkFileSystem walkFileSystem, IIgnoreFileSystem ignoreFileSystem, FdEntryInspector inspector, TimeProvider clock)
-        : this(walkFileSystem, ignoreFileSystem, inspector, clock, Environment.GetEnvironmentVariable, StandardOutputIsTerminal, LaunchProcesses)
+    public FdSearch(IWalkFileSystem walkFileSystem, IIgnoreFileSystem ignoreFileSystem, FdGlobalIgnoreFiles globalIgnoreFiles, FdEntryInspector inspector, TimeProvider clock)
+        : this(walkFileSystem, ignoreFileSystem, globalIgnoreFiles, inspector, clock, Environment.GetEnvironmentVariable, StandardOutputIsTerminal, LaunchProcesses)
     {
     }
 
@@ -113,7 +116,8 @@ internal sealed class FdSearch(
         bool runsCommands = commands.Count > 0;
         ConcurrentQueue<string> matches = new();
         FdEntryReads reads = new(options.FileTypes.Count > 0, filter.Times.Count > 0, options.Follow, workingDirectory);
-        WalkOptions walk = FdWalkOptions.From(options);
+        WalkOptions walk = FdWalkOptions.From(options, globalIgnoreFiles, workingDirectory);
+        ReportGlobalIgnoreFileProblem(walk.Ignore!.ExplicitIgnoreFiles, workingDirectory, invocation.Error);
         Action<WalkProblem> reportProblem = ChooseProblemReport(options, invocation.Error);
         FdResultVisitor visitor = runsCommands
             ? new(filter, inspector, reads, walk.MinimumDepth, (entry, _) => matches.Enqueue(entry.Path), reportProblem)
@@ -121,6 +125,14 @@ internal sealed class FdSearch(
         DirectoryWalker walker = new(walk, walkFileSystem, ignoreFileSystem);
         await walker.WalkAsync(roots, workingDirectory, visitor, invocation.Cancellation).ConfigureAwait(false);
         return runsCommands ? await RunCommandsAsync(options, commands, [.. matches], invocation).ConfigureAwait(false) : 0;
+    }
+
+    /// <summary>Writes what is wrong with fd's own global ignore file once, before the walk, as fd does; the walk's own reports of it are dropped.</summary>
+    private void ReportGlobalIgnoreFileProblem(IReadOnlyList<string> files, string workingDirectory, TextWriter error)
+    {
+        IgnoreOptions onlyThese = new() { UseDotIgnore = false, UseGitIgnore = false, UseGitExclude = false, ExplicitIgnoreFiles = files };
+        IReadOnlyList<IgnoreFileError> problems = IgnoreDirectory.OpenRoot(onlyThese, ignoreFileSystem, workingDirectory, workingDirectory).Errors;
+        error.Write(FdGlobalIgnoreErrorText.Line(problems, OperatingSystem.IsWindows()));
     }
 
     /// <summary>Writes each problem as fd does when <c>--show-errors</c> is given, and drops it otherwise.</summary>

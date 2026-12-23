@@ -34,8 +34,23 @@ internal static class FdWalkErrorText
     {
         string text = problem.Kind == WalkProblemKind.LinkLoop
             ? $"File system loop found: {problem.Path} points to an ancestor {problem.LoopAncestorPath}"
-            : $"{problem.Path}: {SystemText(ErrorCode(problem.Exception!, windows))}";
-        return $"[fd error]: {EscapeInvisible(text)}\n";
+            : $"{problem.Path}: {SystemText(problem.Exception!, windows)}";
+        return ErrorLine(text);
+    }
+
+    /// <summary>Returns fd's line for an error that does not stop the search, with its line feed.</summary>
+    /// <param name="text">What is wrong.</param>
+    /// <returns>The line.</returns>
+    public static string ErrorLine(string text) => $"[fd error]: {EscapeInvisible(text)}\n";
+
+    /// <summary>The system's own words for why a file could not be read, with the error's number, as Rust shows them.</summary>
+    /// <param name="exception">What the read threw.</param>
+    /// <param name="windows">Whether the error numbers are Windows' or Unix's.</param>
+    /// <returns>The text.</returns>
+    public static string SystemText(Exception exception, bool windows)
+    {
+        int code = ErrorCode(exception, windows);
+        return $"{Marshal.GetPInvokeErrorMessage(code)} (os error {code})";
     }
 
     /// <summary>Whether the problem is a link whose target is missing, which fd lists as a result instead of reporting.</summary>
@@ -52,8 +67,6 @@ internal static class FdWalkErrorText
         int code = ErrorCode(problem.Exception!, windows);
         return windows ? WindowsNotFoundCodes.Contains(code) : code == NoSuchFile;
     }
-
-    private static string SystemText(int code) => $"{Marshal.GetPInvokeErrorMessage(code)} (os error {code})";
 
     private static int ErrorCode(Exception exception, bool windows) => windows ? WindowsCode(exception) : UnixCode(exception);
 
