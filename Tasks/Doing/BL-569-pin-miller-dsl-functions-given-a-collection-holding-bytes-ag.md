@@ -33,3 +33,4 @@ Found in BL-275, which pinned functions given bytes as an argument. A collection
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: a60fcb5e 73618814.
