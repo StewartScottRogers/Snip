@@ -1,5 +1,5 @@
 ---
-id: BL-565
+id: BL-573
 title: Delete in the background with gdu's status line (delete-in-background) in snip disk's terminal UI
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-565 — Delete in the background with gdu's status line (delete-in-background) in snip disk's terminal UI
+# BL-573 — Delete in the background with gdu's status line (delete-in-background) in snip disk's terminal UI
 
 ## Goal
 

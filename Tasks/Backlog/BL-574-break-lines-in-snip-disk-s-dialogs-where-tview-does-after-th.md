@@ -1,5 +1,5 @@
 ---
-id: BL-566
+id: BL-574
 title: Break lines in snip disk's dialogs where tview does (after the colon of C: too)
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-566 — Break lines in snip disk's dialogs where tview does (after the colon of C: too)
+# BL-574 — Break lines in snip disk's dialogs where tview does (after the colon of C: too)
 
 ## Goal
 
