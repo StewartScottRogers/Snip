@@ -21,17 +21,25 @@
   A .snupkg is never counted as a .nupkg. Every file above must be non-empty and listed in
   SHA256SUMS with its real SHA-256. Every failure is a line starting FAIL; the exit code is then 1.
 
+  With -AllowMissingMac, for the rolling preview only (ADR-0273), a macOS build job that delivered
+  nothing is a line starting NOTE instead. Each such job uploads its files together, so files of one
+  job that arrive without the others still fail, and so does any missing Windows, Linux or
+  platform-neutral file.
+
 .PARAMETER DistDirectory
   The folder holding every release file.
 
 .PARAMETER Version
   The version stamped into the packages.
 
+.PARAMETER AllowMissingMac
+  Accept a release without the files of one or more macOS build jobs.
+
 .PARAMETER SelfTest
   Builds sample release folders in a temporary folder and checks the verdicts: a complete one, and
   one each of a missing, an extra and a wrong-version .nupkg, a missing and an unexpected .snupkg,
   a missing and an empty symbol asset, an unexpected symbol asset, a file missing from SHA256SUMS
-  and a wrong checksum.
+  and a wrong checksum; and, with and without -AllowMissingMac, missing macOS and Linux builds.
 
 .EXAMPLE
   ./.github/release/Test-ReleaseFiles.ps1 -DistDirectory dist -Version 0.1.0
@@ -40,6 +48,7 @@
 param(
     [string]$DistDirectory,
     [string]$Version,
+    [switch]$AllowMissingMac,
     [switch]$SelfTest
 )
 $ErrorActionPreference = 'Stop'
@@ -64,6 +73,15 @@ function Get-ExpectedFiles([string]$Version) {
     }
     $snupkg = @("Snippy.Snip.Api.$Version.snupkg", "Snippy.Snip.win-x64.$Version.snupkg", "Snippy.Snip.win-arm64.$Version.snupkg")
     return @{ Nupkg = $nupkg; Snupkg = $snupkg; Symbols = $symbols; Archives = $archives }
+}
+
+function Get-MacBuilds([string]$Version) {
+    # The files each macOS build job uploads together: publish, pack-tool and pack-mcp, per RID.
+    foreach ($rid in @($Rids | Where-Object { $_ -like 'osx-*' })) {
+        @{ Name = "snip-$rid"; Files = @("snip-$rid.tar.gz", "snip-$rid-symbols.tar.gz") }
+        @{ Name = "Snippy.Snip.$rid"; Files = @("Snippy.Snip.$rid.$Version.nupkg", "Snippy.Snip.$rid-symbols.tar.gz") }
+        @{ Name = "Snippy.Snip.Mcp.$rid"; Files = @("Snippy.Snip.Mcp.$rid.$Version.nupkg", "Snippy.Snip.Mcp.$rid-symbols.tar.gz") }
+    }
 }
 
 function Get-Sha256([string]$Path) {
@@ -92,8 +110,8 @@ function Read-Checksums([string]$Path) {
     return $map
 }
 
-function Test-ReleaseFolder([string]$Directory, [string]$Version) {
-    # Output lines: FAIL lines, or one ok line.
+function Test-ReleaseFolder([string]$Directory, [string]$Version, [bool]$AllowMissingMac) {
+    # Output lines: FAIL lines, or one ok line; with $AllowMissingMac, a NOTE line per absent macOS build before it.
     if (-not (Test-Path -LiteralPath $Directory -PathType Container)) { return @("FAIL $Directory is not a folder") }
     $expected = Get-ExpectedFiles $Version
     $names = @(Get-ChildItem -LiteralPath $Directory -File | ForEach-Object { $_.Name })
@@ -101,6 +119,16 @@ function Test-ReleaseFolder([string]$Directory, [string]$Version) {
     $snupkg = @($names | Where-Object { $_.EndsWith('.snupkg') })
     $symbols = @($names | Where-Object { $_ -match '-symbols\.(zip|tar\.gz)$' })
     $archives = @($names | Where-Object { $_ -match '^snip-[a-z0-9]+-[a-z0-9]+\.(zip|tar\.gz)$' })
+    $notes = @()
+    if ($AllowMissingMac) {
+        foreach ($build in @(Get-MacBuilds $Version)) {
+            if (@($build.Files | Where-Object { $names -ccontains $_ }).Count -gt 0) { continue }
+            $notes += "NOTE the macOS build $($build.Name) is missing from this preview"
+            foreach ($group in @('Nupkg', 'Symbols', 'Archives')) {
+                $expected[$group] = @($expected[$group] | Where-Object { $build.Files -cnotcontains $_ })
+            }
+        }
+    }
     $lines = @()
     $lines += Test-Group '.nupkg' $expected.Nupkg $nupkg
     $lines += Test-Group '.snupkg' $expected.Snupkg $snupkg
@@ -117,8 +145,8 @@ function Test-ReleaseFolder([string]$Directory, [string]$Version) {
         if (-not $listed.ContainsKey($name)) { $lines += "FAIL $name is not listed in SHA256SUMS"; continue }
         if ($listed[$name] -ne (Get-Sha256 (Join-Path $Directory $name))) { $lines += "FAIL $name`: SHA256SUMS gives the wrong SHA-256" }
     }
-    if ($lines.Count -gt 0) { return $lines }
-    return @("ok   $($expected.Nupkg.Count) .nupkg, $($expected.Snupkg.Count) .snupkg, $($expected.Symbols.Count) native symbol assets and $($expected.Archives.Count) snip archives at $Version, each in SHA256SUMS")
+    if ($lines.Count -gt 0) { return @($notes + $lines) }
+    return @($notes + "ok   $($expected.Nupkg.Count) .nupkg, $($expected.Snupkg.Count) .snupkg, $($expected.Symbols.Count) native symbol assets and $($expected.Archives.Count) snip archives at $Version, each in SHA256SUMS")
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -166,7 +194,18 @@ function Invoke-SelfTest {
                 [System.IO.File]::WriteAllLines($p, [string[]]@([System.IO.File]::ReadAllLines($p) | Where-Object { -not $_.EndsWith(" Snippy.Snip.Api.$v.snupkg") })) } },
         @{ Name = 'wrong checksum'; Fail = @('linux-arm64-symbols.tar.gz: SHA256SUMS gives the wrong SHA-256'); Change = {
                 param($d) [System.IO.File]::WriteAllText((Join-Path $d 'Snippy.Snip.linux-arm64-symbols.tar.gz'), 'changed after the checksums') } },
-        @{ Name = 'no SHA256SUMS'; Fail = @('SHA256SUMS is not in'); Change = { param($d) Remove-Item (Join-Path $d 'SHA256SUMS') } }
+        @{ Name = 'no SHA256SUMS'; Fail = @('SHA256SUMS is not in'); Change = { param($d) Remove-Item (Join-Path $d 'SHA256SUMS') } },
+        @{ Name = 'complete preview'; Mac = $true; Fail = @(); Change = { param($d) } },
+        @{ Name = 'preview without the Intel Mac archive'; Mac = $true; Fail = @(); Note = @('snip-osx-x64 is missing'); Change = {
+                param($d) Remove-Item (Join-Path $d 'snip-osx-x64*'); Write-SampleChecksums $d } },
+        @{ Name = 'preview without any macOS build'; Mac = $true; Fail = @(); Change = { param($d) Remove-Item (Join-Path $d '*osx-*'); Write-SampleChecksums $d }
+            Note = @('snip-osx-x64 is', 'snip-osx-arm64 is', 'Snippy.Snip.osx-x64 is', 'Snippy.Snip.osx-arm64 is', 'Snippy.Snip.Mcp.osx-x64 is', 'Snippy.Snip.Mcp.osx-arm64 is') },
+        @{ Name = 'numbered release without the Intel Mac archive'; Fail = @('expected 16 native symbol assets, found 15', 'snip-osx-x64-symbols.tar.gz is missing', 'expected 6 snip archives, found 5', 'snip-osx-x64.tar.gz is missing'); Change = {
+                param($d) Remove-Item (Join-Path $d 'snip-osx-x64*'); Write-SampleChecksums $d } },
+        @{ Name = 'preview with a macOS archive but not its symbols'; Mac = $true; Fail = @('expected 16 native symbol assets, found 15', 'snip-osx-x64-symbols.tar.gz is missing'); Change = {
+                param($d) Remove-Item (Join-Path $d 'snip-osx-x64-symbols.tar.gz'); Write-SampleChecksums $d } },
+        @{ Name = 'preview without a Linux archive'; Mac = $true; Fail = @('expected 16 native symbol assets, found 15', 'snip-linux-arm64-symbols.tar.gz is missing', 'expected 6 snip archives, found 5', 'snip-linux-arm64.tar.gz is missing'); Change = {
+                param($d) Remove-Item (Join-Path $d 'snip-linux-arm64*'); Write-SampleChecksums $d } }
     )
     $failed = 0
     try {
@@ -174,9 +213,12 @@ function Invoke-SelfTest {
             $dir = Join-Path $root ($case.Name -replace '[^\w]+', '-')
             New-SampleRelease $dir $v
             & $case.Change $dir
-            $lines = @(Test-ReleaseFolder $dir $v)
+            $lines = @(Test-ReleaseFolder $dir $v ([bool]$case.Mac))
+            $notes = @($lines | Where-Object { $_.StartsWith('NOTE') })
+            $wantNotes = @($case.Note | Where-Object { $_ })
             $fails = @($lines | Where-Object { $_.StartsWith('FAIL') })
-            $passed = $fails.Count -eq $case.Fail.Count
+            $passed = $fails.Count -eq $case.Fail.Count -and $notes.Count -eq $wantNotes.Count
+            foreach ($want in $wantNotes) { if (-not ($notes | Where-Object { $_.Contains($want) })) { $passed = $false } }
             foreach ($want in $case.Fail) { if (-not ($fails | Where-Object { $_.Contains($want) })) { $passed = $false } }
             if ($passed) { Write-Host "pass $($case.Name)" }
             else {
@@ -195,7 +237,7 @@ function Invoke-SelfTest {
 if ($SelfTest) { exit (Invoke-SelfTest) }
 
 if (-not $DistDirectory -or -not $Version) { Write-Host 'FAIL give -DistDirectory and -Version (or -SelfTest)'; exit 1 }
-$result = @(Test-ReleaseFolder $DistDirectory $Version)
+$result = @(Test-ReleaseFolder $DistDirectory $Version $AllowMissingMac.IsPresent)
 $result | ForEach-Object { Write-Host $_ }
 if (@($result | Where-Object { $_.StartsWith('FAIL') }).Count -gt 0) { exit 1 }
 exit 0

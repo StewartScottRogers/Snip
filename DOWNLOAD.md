@@ -25,6 +25,10 @@ Current version: **[the latest build](https://github.com/StewartScottRogers/Snip
 | macOS | Apple silicon | [snip-osx-arm64.tar.gz](https://github.com/StewartScottRogers/Snip/releases/download/preview/snip-osx-arm64.tar.gz) |
 | macOS | Intel | [snip-osx-x64.tar.gz](https://github.com/StewartScottRogers/Snip/releases/download/preview/snip-osx-x64.tar.gz) |
 
+A macOS file can be missing from the latest build when GitHub had no Mac to build it on; its link then
+answers "not found", the [release page](https://github.com/StewartScottRogers/Snip/releases/tag/preview) names it, and the
+next merge tries again. A missing `Snippy.Snip` or `Snippy.Snip.Mcp` macOS package affects only Macs.
+
 Checksums: [SHA256SUMS](https://github.com/StewartScottRogers/Snip/releases/download/preview/SHA256SUMS).
 Linux packages are built on Ubuntu 22.04 and need glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and later). Alpine and other musl-based distributions are not supported yet. Windows and macOS versions follow the [.NET 10 supported OS list](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md).
 

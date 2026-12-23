@@ -34,7 +34,11 @@
 #     at the new commit, with the same files and packages stamped 0.1.0-rolling.<run number>.
 #     Moving that one tag is standing-authorized (CLAUDE.md). DOWNLOAD.md, install.sh and install.ps1 use
 #     releases/download/preview/<file>, so they always get the latest build without being
-#     edited. A newer push to master cancels an older one's build. The preview never reaches
+#     edited. A newer push to master cancels an older one's build. The preview is published
+#     without a macOS build whose job delivered nothing (GitHub often has no Mac runner for it),
+#     its notes say which, and the run still shows as failed; every other file is required, and a
+#     numbered release requires them all (ADR-0273). Until that Mac runs again, downloads
+#     of the missing file answer 404. The preview never reaches
 #     nuget.org, and the gate does not run for it: Integration tests (integration.yml) runs the
 #     same tests on every push to master, and the preview is not held back by them.
 #   * Running it by hand (workflow_dispatch) builds the same files and uploads them as
@@ -475,9 +479,14 @@ jobs:
   # the run when resources.json and the files disagree, or ai-help.md is not what that build's
   # `--ai-help all` prints.
   # The format of resources.json is documented in .github/release/New-ResourcesJson.ps1.
+  #
+  # A push to master goes on when a build job failed or never got a runner: the file check then
+  # accepts a missing macOS build and nothing else (ADR-0273). Every other run needs every job.
+  # !cancelled() is false only when the whole run was cancelled, as by a newer push to master.
   describe:
     name: Describe the release files
     needs: [publish, pack-mcp, pack-tool, pack-libraries]
+    if: ${{ !cancelled() && ((github.event_name == 'push' && github.ref == 'refs/heads/master') || (needs.publish.result == 'success' && needs.pack-mcp.result == 'success' && needs.pack-tool.result == 'success' && needs.pack-libraries.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -504,10 +513,13 @@ jobs:
         run: sha256sum snip-* *.nupkg *.snupkg Snippy.*-symbols.* > SHA256SUMS && cat SHA256SUMS
 
       # Exactly the 15 .nupkg (a .snupkg is never counted as one), the 3 .snupkg of the managed
-      # packages, the 16 native symbol assets and the 6 archives, each non-empty and in SHA256SUMS.
+      # packages, the 16 native symbol assets and the 6 archives, each non-empty and in SHA256SUMS;
+      # the rolling preview may lack macOS builds.
       - name: Check the release files
         shell: pwsh
-        run: ./.github/release/Test-ReleaseFiles.ps1 -DistDirectory dist -Version $env:VERSION
+        run: |
+          $preview = $env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -eq 'refs/heads/master'
+          ./.github/release/Test-ReleaseFiles.ps1 -DistDirectory dist -Version $env:VERSION -AllowMissingMac:$preview
 
       # Every managed package has its .snupkg, every assembly's PDB matches it, and Source Link
       # points at this repository's commit on raw.githubusercontent.com (ADR-0122, BL-265).
@@ -667,10 +679,18 @@ jobs:
         run: |
           if [[ "$GITHUB_REF" == refs/heads/master ]]; then
             # The rolling preview: drop the old one and its tag, then make it again here.
+            missing=""
+            for rid in osx-arm64 osx-x64; do
+              for file in "snip-$rid.tar.gz" "Snippy.Snip.$rid.0.1.0-rolling.$GITHUB_RUN_NUMBER.nupkg" "Snippy.Snip.Mcp.$rid.0.1.0-rolling.$GITHUB_RUN_NUMBER.nupkg"; do
+                [ -f "dist/$file" ] || missing="$missing $file"
+              done
+            done
+            note=""
+            [ -z "$missing" ] || note=" **Missing from this build, because its macOS build did not finish:**$missing. The next merge to master tries again."
             gh release delete preview --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
             gh release create preview dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
               --title "Latest build (rolling preview)" \
-              --notes "The latest build of master, ${GITHUB_SHA:0:9}, made $(date -u +%Y-%m-%dT%H:%MZ), version 0.1.0-rolling.${GITHUB_RUN_NUMBER}. It is rebuilt on every merge to master; numbered releases are kept separately. Some snip subcommands are ported and the rest answer 'not yet ported' and exit 2: run 'snip --ai-help', or read ai-help.md in this release, to see which. snip-mcp serves one tool per subcommand, and the same holds for each. $SYMBOL_NOTE"
+              --notes "The latest build of master, ${GITHUB_SHA:0:9}, made $(date -u +%Y-%m-%dT%H:%MZ), version 0.1.0-rolling.${GITHUB_RUN_NUMBER}. It is rebuilt on every merge to master; numbered releases are kept separately. Some snip subcommands are ported and the rest answer 'not yet ported' and exit 2: run 'snip --ai-help', or read ai-help.md in this release, to see which. snip-mcp serves one tool per subcommand, and the same holds for each.$note $SYMBOL_NOTE"
             exit 0
           fi
           # A rerun of a tag's jobs (say, after the nuget.org push failed) finds its release made
