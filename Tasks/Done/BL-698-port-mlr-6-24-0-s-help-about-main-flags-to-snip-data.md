@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Miller/Snip.Miller.Help.UnitLibrary, Original/Miller/Snip.Miller.Help.UnitTests, Original/Miller/Snip.Miller.UnitLibrary/MillerHelpTopics.cs, Original/Miller/Snip.Miller.UnitTests/MillerHelpTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerHelpDifferentialTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerHelp.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerUnportedOptions.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRun.cs, Original/Miller/Snip.Miller.UnitTests/MillerUnportedOptionsTests.cs, Original/Miller/Snip.Miller.Options.UnitLibrary/MillerMainFlagNames.cs, Original/Miller/Snip.Miller.Options.UnitLibrary/MillerSeparatorNames.cs, Documentation/Planning/Decisions/ADR-0269-snip-data-prints-millers-lists-whole-and-stops-its-descriptions-at-the-first-unported-part.md]
+touches: [Original/Miller/Snip.Miller.Help.UnitLibrary, Original/Miller/Snip.Miller.Help.UnitTests, Original/Miller/Snip.Miller.UnitLibrary/MillerHelpTopics.cs, Original/Miller/Snip.Miller.UnitTests/MillerHelpTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerHelpDifferentialTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerHelp.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerUnportedOptions.cs, Original/Miller/Snip.Miller.UnitTests/MillerUnportedOptionsTests.cs, Original/Miller/Snip.Miller.Options.UnitLibrary/MillerMainFlagNames.cs, Original/Miller/Snip.Miller.Options.UnitLibrary/MillerSeparatorNames.cs, Documentation/Planning/Decisions/ADR-0269-snip-data-prints-millers-lists-whole-and-stops-its-descriptions-at-the-first-unported-part.md]
 requirement: none
 created: 2026-12-23
 completed: 2026-12-23
@@ -37,7 +37,7 @@ Take flag names from `MillerFlagTable`, not a second list. ADR-0269 rules what h
 - Measured on Windows and Linux: every byte is the same, and lines end in LF on both. `help flags` puts an empty line after each heading; a section alone does not. Descriptions wrap at 53 columns.
 - `-g` stops at `--bz2in`, `help csv/tsv-only-flags` at `--no-auto-unsparsify`, `help file-format-flags` at `--dcf`, `help miscellaneous-flags` at `--errors-json`, `help output-colorization-flags` at `--always-color` and `help profiling-flags` at `--time`.
 
-- `MillerRun.cs` added to `touches`: `MillerRun.Run` measured complexity 14 (limit 10) before this task, since the time zone and `--no-shell` changes met, so `Snip.Miller.UnitLibrary` failed its gate. The method is split; no other task in Doing names the file.
+- `MillerRun.Run` measured complexity 14 (limit 10) at the start of this task, so `Snip.Miller.UnitLibrary` failed its gate. BL-691 landed the split first, so this task leaves `MillerRun.cs` alone.
 
 ## Log
 
