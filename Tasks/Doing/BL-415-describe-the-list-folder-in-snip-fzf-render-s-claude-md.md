@@ -29,3 +29,4 @@ BL-365 added `List/` (`FzfListPainter`, `FzfListSettings`, `FzfListView`, `FzfLi
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 0e0133d0.
