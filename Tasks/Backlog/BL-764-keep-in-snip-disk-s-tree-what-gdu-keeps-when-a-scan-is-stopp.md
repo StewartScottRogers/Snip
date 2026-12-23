@@ -1,5 +1,5 @@
 ---
-id: BL-756
+id: BL-764
 title: Keep in snip disk's tree what gdu keeps when a scan is stopped
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-756 — Keep in snip disk's tree what gdu keeps when a scan is stopped
+# BL-764 — Keep in snip disk's tree what gdu keeps when a scan is stopped
 
 ## Goal
 
