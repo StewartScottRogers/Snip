@@ -8,7 +8,7 @@ depends-on: [BL-165]
 touches: [Original/Eza/Snip.Eza.Render.UnitLibrary/EntryListRenderer.cs, Original/Eza/Snip.Eza.Render.UnitLibrary/Rendering/ListedEntry.cs, Original/Eza/Snip.Eza.UnitLibrary/Listing/EzaRowRenderer.cs, Original/Eza/Snip.Eza.UnitLibrary/Listing/EzaLinkResolution.cs, Original/Eza/Snip.Eza.UnitLibrary/Listing/EzaListedEntries.cs, Original/Eza/Snip.Eza.Render.UnitTests/EntryListRendererTests.cs, Original/Eza/Snip.Eza.UnitTests/Listing]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-23
 ---
 # BL-347 — Wire LinkNameCell into snip list's one-line and long views (link -> target)
 
@@ -22,13 +22,17 @@ BL-165 (ADR-0159) built `LinkNameCell`, `LinkTarget`, `LinkStyles` and `LinkTarg
 
 ## Acceptance criteria
 
-- [ ] `snip list -1 --color=always` and `snip list -l` on a fixture with a link to a file, to a directory, to a path in a subdirectory and a broken link print what eza 0.23.5 prints, pinned by unit tests in Snip.Eza.UnitTests and Snip.Eza.Render.UnitTests (Linux answers in tests excluded from Windows where symbolic links are needed).
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Eza.Render.UnitLibrary,Snip.Eza.UnitLibrary passes every gate.
+- [x] `snip list -1 --color=always` and `snip list -l` on a fixture with a link to a file, to a directory, to a path in a subdirectory and a broken link print what eza 0.23.5 prints, pinned by unit tests in Snip.Eza.UnitTests and Snip.Eza.Render.UnitTests (Linux answers in tests excluded from Windows where symbolic links are needed).
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Eza.Render.UnitLibrary,Snip.Eza.UnitLibrary passes every gate.
 
 ## Notes
+
+Done together with BL-290, whose link targets needed the same wiring; the rules as measured are in ADR-0237. EzaLinkResolution.cs is gone: EzaListedEntries reads the target and resolves the path.
 
 From BL-289 (measured, eza 0.23.5): under `-X` a link prints no arrow. The mount text of `-M` comes after the target and the `-F` mark (EzaRow.Suffix). `--short-nix` abbreviates hashes in a target that resolves (painted `xx`), not in a broken one. On Windows, `-X` paints a broken link's name `or`; without `-X` it stays `ln`.
 
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 07b8f46d 85499f95.
+- 2026-12-23: Doing -> Done. Delivered with BL-290: snip list -1, -T and -l print link -> target as eza 0.23.5 does.
