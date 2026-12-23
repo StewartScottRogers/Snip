@@ -44,3 +44,4 @@ Measured: a file that cannot be opened gives `mlr: open nodir/x.csv: ...`, exit 
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 1430c826 9c8d779c cbafd8a8 34b53f4c 8097f046 ead9795b.
