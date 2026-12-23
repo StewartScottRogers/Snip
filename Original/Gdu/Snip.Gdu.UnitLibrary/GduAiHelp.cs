@@ -55,6 +55,12 @@ internal static class GduAiHelp
         - `-d`, `--show-disks`: instead of a listing, the mounted disks of Linux and macOS as a table (Device, Size,
           Used, Free, Used%, Mount point); directories given are not scanned. On Windows it is gdu's error, exit 1. A
           network mount that does not answer holds it up, as it does gdu. At a terminal add `-n`.
+        - `--write-config`: first write the options given that differ from the defaults, with the settings the config file
+          already holds, to the last `--config-file`, else the default one, then list as usual. Comments and unknown settings in
+          that file are lost, and `--log-file` is saved too.
+        - `-l`, `--log-file <file|->`: log the options, the resolved settings, the directories scanned and what was ignored
+          or could not be read, replacing the file; `-` is standard output. Not logged, though gdu does: archives read,
+          git-annex keys, the database and the terminal UI's actions.
         - `-h`, `--help`; `-v`, `--version`; `snip disk help [command]`;
           `snip disk completion bash|zsh|fish|powershell [--no-descriptions]`: gdu's completion scripts.
           They complete the command name `gdu`, and are answered by `snip disk __complete` (`__completeNoDesc`
@@ -74,8 +80,7 @@ internal static class GduAiHelp
         Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path` and the config
         file's `change-cwd` and `browse-parent-dirs` in the terminal UI, `--db` there or naming a `.badger`
         directory, `--show-disks` there off Windows,
-        `--archive-browsing` in the terminal UI or over a tar file compressed with bzip2 or xz, `--write-config` and
-        `--log-file`.
+        and `--archive-browsing` in the terminal UI or over a tar file compressed with bzip2 or xz.
 
         Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
         network: `--web`, `--enable-profiling` and `--self-update`.

@@ -41,7 +41,8 @@ public sealed class GduYamlDepthTests
             {
                 try
                 {
-                    options = new GduConfigLoader(files).Load(["--config-file", "c.yaml"], out messages);
+                    GduCommandLineResult result = GduCommandLine.Parse(["--config-file", "c.yaml"], files);
+                    (options, messages) = (result.Options!, result.ConfigMessages);
                 }
                 catch (Exception exception)
                 {

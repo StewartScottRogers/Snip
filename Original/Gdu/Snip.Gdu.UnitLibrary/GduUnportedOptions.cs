@@ -9,12 +9,6 @@ namespace Snip.Gdu;
 /// </summary>
 internal static class GduUnportedOptions
 {
-    private static readonly Func<GduOptions, bool>[] AtStart =
-    [
-        options => options.WriteConfig,
-        options => options.LogFile != "/dev/null",
-    ];
-
     private static readonly Func<GduOptions, bool, bool>[] InTheTerminalUi =
     [
         (options, windows) => options.ShowDisks && !windows,
@@ -25,13 +19,6 @@ internal static class GduUnportedOptions
         (options, _) => options.ChangeCwd,
         (options, _) => options.BrowseParentDirs,
     ];
-
-    /// <summary>
-    /// Whether an option gdu acts on before it reads anything is set:
-    /// <c>--write-config</c>, or a <c>--log-file</c> other than <c>/dev/null</c>.
-    /// </summary>
-    /// <param name="options">The parsed options.</param>
-    public static bool StopsTheStart(GduOptions options) => AtStart.Any(isSet => isSet(options));
 
     /// <summary>
     /// Whether an option gdu acts on once the options are checked is set: a <c>--db</c> naming a BadgerDB database.

@@ -107,8 +107,6 @@ public sealed class GduCommandTests
     }
 
     [TestMethod]
-    [DataRow("--write-config")]
-    [DataRow("-l", "gdu.log")]
     [DataRow("-D", "gdu.badger", "t")]
     public void Run_OptionNotYetPorted_ReportsNotYetPorted(params string[] arguments)
     {

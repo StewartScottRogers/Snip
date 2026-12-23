@@ -14,4 +14,7 @@ internal enum GduSettingKind
 
     /// <summary>A Go <c>[]string</c>: pflag's string slice, read as one CSV record.</summary>
     StringList,
+
+    /// <summary>A Go <c>[]app.CleanupRule</c>: the config file's <c>cleanup.rules</c>, which no flag sets.</summary>
+    CleanupRules,
 }

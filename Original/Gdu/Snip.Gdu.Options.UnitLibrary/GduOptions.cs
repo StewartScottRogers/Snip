@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+
 namespace Snip.Gdu.Options;
 
 /// <summary>
@@ -210,4 +212,10 @@ public sealed record GduOptions
 
     /// <summary>Config <c>browse-parent-dirs</c>, which no flag sets.</summary>
     public bool BrowseParentDirs { get; init; }
+
+    /// <summary>
+    /// The settings only a config file gives and snip does not act on (<c>style</c>, <c>sorting</c>, <c>cleanup</c>), by dotted key,
+    /// those a file gives: kept for <c>--write-config</c> and the log.
+    /// </summary>
+    internal IReadOnlyDictionary<string, GduSettingValue> FileOnlySettings { get; init; } = ReadOnlyDictionary<string, GduSettingValue>.Empty;
 }

@@ -22,7 +22,7 @@ internal static class GduYamlDecoder
     /// </summary>
     public static string? Decode(GduYamlNode node, GduSettingKind kind, string goType, out GduSettingValue value)
     {
-        value = new GduSettingValue(false, 0, "", []);
+        value = GduSettingValue.Zero;
         return node switch
         {
             GduYamlScalar { IsNull: true } => null,
@@ -31,6 +31,9 @@ internal static class GduYamlDecoder
             _ => Mismatch(node, goType),
         };
     }
+
+    /// <summary>Whether <paramref name="text"/> is a bool, in YAML 1.2 or 1.1.</summary>
+    public static bool IsBool(string text) => TrueTexts.Contains(text) || FalseTexts.Contains(text);
 
     /// <summary>yaml.v3's error for a node that cannot go into <paramref name="goType"/>.</summary>
     public static string Mismatch(GduYamlNode node, string goType)
@@ -49,7 +52,7 @@ internal static class GduYamlDecoder
         long number = 0;
         bool decoded = kind switch
         {
-            GduSettingKind.Bool => !scalar.Quoted && (TrueTexts.Contains(scalar.Text) || FalseTexts.Contains(scalar.Text)),
+            GduSettingKind.Bool => !scalar.Quoted && IsBool(scalar.Text),
             GduSettingKind.Int => TryDecodeInt(scalar, out number),
             GduSettingKind.String => true,
             _ => false,
@@ -82,11 +85,12 @@ internal static class GduYamlDecoder
         return true;
     }
 
+    // yaml.v3 leaves a null out of a []string.
     private static string? DecodeList(GduYamlSequence sequence, out GduSettingValue value)
     {
         List<string> items = [];
-        value = new GduSettingValue(false, 0, "", items);
-        foreach (GduYamlNode item in sequence.Items)
+        value = GduSettingValue.Zero with { List = items };
+        foreach (GduYamlNode item in sequence.Items.Where(item => item is not GduYamlScalar { IsNull: true }))
         {
             string? error = Decode(item, GduSettingKind.String, "string", out GduSettingValue text);
             if (error is not null)
@@ -100,6 +104,9 @@ internal static class GduYamlDecoder
         return null;
     }
 
+    /// <summary>Whether yaml.v3 reads <paramref name="text"/>, written plain, as that string and not as null, a bool, a number, a time or a merge key.</summary>
+    public static bool IsStringWhenPlain(string text) => PlainTag(text) == "!!str" && text != "<<" && !new GduYamlScalar(text, false, 0).IsNull;
+
     /// <summary>The tag yaml.v3 resolves a non-null scalar to.</summary>
     private static string Tag(GduYamlScalar scalar) => scalar.Quoted ? "!!str" : PlainTag(scalar.Text);
 
@@ -110,7 +117,13 @@ internal static class GduYamlDecoder
             return "!!bool";
         }
 
-        return GduYamlTimestamp.IsTimestamp(text) ? "!!timestamp" : NumberTag(WithoutUnderscores(text));
+        if (GduYamlTimestamp.IsTimestamp(text))
+        {
+            return "!!timestamp";
+        }
+
+        // An underscore between digits is left out, but a text that starts with one is no number.
+        return NumberTag(text.StartsWith('_') ? text : WithoutUnderscores(text));
     }
 
     private static string NumberTag(string plain)

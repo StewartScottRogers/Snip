@@ -26,6 +26,9 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     /// <summary>gdu's <c>--version</c>, as the pinned release prints it.</summary>
     public const string VersionText = "Version:\t v6.0.0\nBuilt time:\t Mon Dec  7 09:09:20 PM UTC 2026\nBuilt user:\t runner\n";
 
+    // The run's log, once the options that name it are parsed.
+    private GduLogFile log = GduLogFile.NotWritten(new GduOptions(), environment);
+
     private bool Windows => environment.ScanFiles.IsWindows;
 
     /// <summary>Runs gdu's root command over <paramref name="arguments"/>.</summary>
@@ -49,17 +52,16 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduRefusedOptions.Report(refused, invocation);
         }
 
-        if (GduUnportedOptions.StopsTheStart(options))
+        if (options.WriteConfig)
         {
-            return NotYetPorted.Report(command, invocation);
+            options = WithConfigFileNamed(options);
+            if (GduConfigWriter.Write(options.ConfigFile, parsed.FormatConfigFile(options), Windows) is string failure)
+            {
+                return GduExit.Failure(invocation, failure);
+            }
         }
 
-        foreach (string message in parsed.ConfigMessages)
-        {
-            invocation.Error.Write(message + "\n");
-        }
-
-        return RunConfigured(options);
+        return RunLogged(options, parsed);
     }
 
     /// <summary>
@@ -76,14 +78,38 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     private static bool NeedsNoTerminal(GduOptions options) =>
         options.Version || options.OutputFile.Length > 0 || options.NoPrefix || options.NoProgress || options.Summarize || options.Top > 0;
 
+    // gdu falls back to its default file for --config-file= too, and to no name at all without a home directory.
+    private GduOptions WithConfigFileNamed(GduOptions options) =>
+        options.ConfigFile.Length > 0 ? options : options with { ConfigFile = GduCommandLine.FindDefaultConfigFile(environment.ConfigFiles, out _) };
+
+    private int RunLogged(GduOptions options, GduCommandLineResult parsed)
+    {
+        using GduLogFile? opened = GduLogFile.Open(options, environment, invocation, out string? error);
+        if (opened is null)
+        {
+            return GduExit.Failure(invocation, "opening log file: " + error);
+        }
+
+        log = opened;
+        log.ConfigFilesRead(parsed);
+        foreach (string message in parsed.ConfigMessages)
+        {
+            invocation.Error.Write(message + "\n");
+        }
+
+        return RunConfigured(options);
+    }
+
     private int RunConfigured(GduOptions options)
     {
+        log.CoresLimited();
         bool inTerminalUi = !RunsNonInteractively(options, environment.OutputIsTerminal(invocation));
         return options.Version ? Print(VersionText) : RunChecked(options, inTerminalUi);
     }
 
     private int RunChecked(GduOptions options, bool inTerminalUi)
     {
+        log.OptionsParsed();
         IReadOnlyList<string> paths = options.Paths.Count > 0 ? options.Paths : ["."];
         List<string> roots = [.. paths.Select(environment.ScanFiles.GetFullPath).Distinct(StringComparer.Ordinal)];
         string? error = NestedRootError(roots) ?? ValidationError(options, roots.Count);
@@ -131,6 +157,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(invocation, error!);
         }
 
+        IReadOnlyList<string> mountPoints = log.MountPointsIgnored(roots);
         GduScanFilters filters;
         try
         {
@@ -141,6 +168,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(invocation, failure.Message);
         }
 
+        log.SettingsResolved(new GduRunFacts(inTerminalUi, environment.OutputIsTerminal(invocation), filters.IgnoresByPattern, mountPoints));
         if (PrepareDatabase(options, out ScanDatabase? database) is string refusal)
         {
             return GduExit.Failure(invocation, refusal);
@@ -170,6 +198,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
         if (inTerminalUi)
         {
+            log.AnalysisStarts(roots);
             return terminalUi.Scan(paths, roots);
         }
 
@@ -250,6 +279,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(invocation, error);
         }
 
+        log.AnalysisStarts([root]);
         ScanOutcome outcome = analysis();
         if (outcome.Error is not null)
         {
@@ -273,6 +303,8 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     private int List(GduOptions options, GduScanFilters filters, Func<ScanOutcome> analysis, List<string> roots)
     {
+        log.AnalysisStarts(roots);
+
         // gdu measures a file given as the only root itself, and prints nothing when the time filter leaves it out.
         if (!options.ReadFromStorage && IsFileRootLeftOut(filters, roots))
         {
@@ -312,6 +344,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             SharedUsageMeter = options.ExclusiveSize ? environment.NewSharedUsageMeter() : null,
             BrowseArchives = BrowsesArchives(options),
             OpenArchive = environment.OpenArchive,
+            Log = log.IsWritten ? log : null,
         };
 
         // ISnipCommand.Run is synchronous; the scan awaits only its own work, so waiting here cannot deadlock.

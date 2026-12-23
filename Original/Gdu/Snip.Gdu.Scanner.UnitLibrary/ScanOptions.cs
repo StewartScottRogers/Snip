@@ -29,6 +29,9 @@ public sealed record ScanOptions
     /// <summary>Gets what opens an archive, from its absolute path, as a stream that can seek; the default opens it on the disk.</summary>
     public Func<string, Stream> OpenArchive { get; init; } = OpenOnDisk;
 
+    /// <summary>Gets what is told of everything the scan leaves out or cannot read; <see langword="null"/> for nothing.</summary>
+    public IScanLog? Log { get; init; }
+
     /// <summary>Gets how many directories are read at once, as gdu caps <see cref="MaxCores"/>.</summary>
     /// <param name="processorCount">The machine's processor count.</param>
     /// <returns>The degree of parallelism.</returns>

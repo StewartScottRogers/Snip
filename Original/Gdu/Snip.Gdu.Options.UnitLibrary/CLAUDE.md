@@ -17,6 +17,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   (`gdu --config-file x.yaml -np dir`) before pinning it.
 - The YAML readers never call themselves: a nested file would overflow the stack, which cannot be
   caught. Open collections go on a heap stack, at most 10,000 deep as in yaml.v3 (ADR-0266).
+- What gdu writes from the options is here too, as text only: the config file (`GduConfigFileText`,
+  `GduFlagsTree`, `GduYamlScalarText` for yaml.v3's quoting) and the log's lines (`GoLogLine`,
+  `GduLogText`). Whatever `GduYamlScalarText` writes, the reader must read back (ADR-0279).
 - No `[GeneratedRegex]` here: its generated code counts against the coverage and CRAP gates.
   Scan by hand (`GduRfc3339`, `GduYamlFloat`, `GduYamlTimestamp`).
 - Messages carry no `Error: ` or `gdu: ` prefix the caller adds, except `ConfigMessages`, which are

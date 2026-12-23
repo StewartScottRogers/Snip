@@ -36,9 +36,9 @@ public sealed class DirectoryScanner
             return new ScanOutcome(null, roots.Error, []);
         }
 
-        HashSet<string> skippedMounts = _options.NoCross ? NestedMountPoints(roots.Entries) : [];
+        HashSet<string> skippedMounts = _options.NoCross ? [.. ScanRoots.MountPointsBelow([.. roots.Entries.Select(root => root.FullPath)], _fileSystem)] : [];
         using SemaphoreSlim gate = new(_options.EffectiveCores(Environment.ProcessorCount));
-        DirectoryScan scan = new(_fileSystem, _filter, _options.Sequential, _options.FollowSymlinks, _options.ShowAnnexedSize, skippedMounts, gate, cancellationToken);
+        DirectoryScan scan = new(_fileSystem, _filter, _options.Sequential, _options.FollowSymlinks, _options.ShowAnnexedSize, skippedMounts, _options.Log, gate, cancellationToken);
         DiskItem root = roots.Entries.Count == 1
             ? await scan.ScanRootAsync(roots.Entries[0]).ConfigureAwait(false)
             : await ScanUnderVirtualTopAsync(scan, roots.Entries).ConfigureAwait(false);
@@ -74,7 +74,4 @@ public sealed class DirectoryScanner
 
         return top;
     }
-
-    private HashSet<string> NestedMountPoints(IReadOnlyList<ScanEntry> roots) =>
-        [.. _fileSystem.GetMountPoints().Where(mount => roots.Any(root => ScanRoots.IsNested(mount, root.FullPath, _fileSystem.DirectorySeparator)))];
 }

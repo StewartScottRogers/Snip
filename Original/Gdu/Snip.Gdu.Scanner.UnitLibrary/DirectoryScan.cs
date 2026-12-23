@@ -11,6 +11,7 @@ internal sealed class DirectoryScan(
     bool followSymlinks,
     bool showAnnexedSize,
     HashSet<string> skippedMounts,
+    IScanLog? log,
     SemaphoreSlim gate,
     CancellationToken cancellationToken)
 {
@@ -74,6 +75,7 @@ internal sealed class DirectoryScan(
         {
             directory.MarkUnreadable(failure.Message);
             _unread.Add((directory.FullPath, GoErrorText.CannotReadDirectory(directory.FullPath, failure.Message)));
+            log?.ReadFailed(directory.FullPath, $"open {directory.FullPath}: {failure.Message}");
             return null;
         }
         finally
@@ -107,8 +109,13 @@ internal sealed class DirectoryScan(
     {
         if (child.Kind == ScanEntryKind.Directory)
         {
-            bool kept = !skippedMounts.Contains(child.FullPath) && filter.IncludesDirectory(child);
-            return kept ? await ScanDirectoryAsync(child.Name, child).ConfigureAwait(false) : null;
+            if (skippedMounts.Contains(child.FullPath) || !filter.IncludesDirectory(child))
+            {
+                log?.DirectoryIgnored(child.FullPath);
+                return null;
+            }
+
+            return await ScanDirectoryAsync(child.Name, child).ConfigureAwait(false);
         }
 
         return ScanFile(directory, child);
@@ -118,6 +125,7 @@ internal sealed class DirectoryScan(
     {
         if (!filter.MayIncludeByName(child))
         {
+            log?.FileIgnoredByName(child.Name);
             return null;
         }
 
@@ -177,5 +185,6 @@ internal sealed class DirectoryScan(
         directory.Flag = DiskItemFlag.ReadError;
         string reason = BrokenLink.ReasonMissing(TextFromWorkingDirectory(link), fileSystem);
         _unread.Add((link.FullPath, GoErrorText.CannotAccess(link.FullPath, reason)));
+        log?.ReadFailed(link.FullPath, GoErrorText.StatFailure(LinkTextOf(link), reason, fileSystem.IsWindows));
     }
 }

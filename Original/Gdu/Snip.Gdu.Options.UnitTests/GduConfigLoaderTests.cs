@@ -5,8 +5,8 @@ public sealed class GduConfigLoaderTests
 {
     private static (GduOptions Options, IReadOnlyList<string> Messages) Load(FakeConfigFileSystem files, params string[] arguments)
     {
-        GduOptions options = new GduConfigLoader(files).Load(arguments, out IReadOnlyList<string> messages);
-        return (options, messages);
+        GduConfigLoad config = new GduConfigLoader(files).Load(arguments);
+        return (config.Options, new GduCommandLineResult(config.Options, null, config).ConfigMessages);
     }
 
     [TestMethod]
@@ -144,12 +144,12 @@ public sealed class GduConfigLoaderTests
 
         (GduOptions options, IReadOnlyList<string> messages) = Load(files);
 
-        Assert.IsEmpty(messages);
+        CollectionAssert.AreEqual(new[] { $"gdu: {options.ConfigFile}: ignoring unknown settings: name (line 21), size (line 22)" }, messages.ToArray());
         Assert.IsTrue(options.ShowItemCount && options.Si && options.ChangeCwd && options.DeleteInBackground && options.DeleteInParallel && options.BrowseParentDirs);
         Assert.AreEqual(1000L, options.MinSize);
         Assert.AreEqual("it's", options.LogFile);
         Assert.IsEmpty(options.IgnoreDirs);
-        CollectionAssert.AreEqual(new[] { "a\tb", "" }, options.ExcludeType.ToArray());
+        CollectionAssert.AreEqual(new[] { "a\tb" }, options.ExcludeType.ToArray());
         Assert.AreEqual(":8080 ff", options.WebListen + " " + options.WebBrowser);
         Assert.IsFalse(options.WebOpen);
         Assert.AreEqual(Path.Join("h", ".config", "gdu", "gdu.yaml"), options.ConfigFile);
@@ -214,5 +214,57 @@ public sealed class GduConfigLoaderTests
 
         Assert.AreEqual(new GduOptions() with { ConfigFile = "a.yaml" }, Load(files, "--config-file=a.yaml").Options);
         Assert.AreEqual(new GduOptions() with { ConfigFile = "b.yaml" }, Load(files, "--config-file=b.yaml").Options);
+    }
+
+    // Measured: null leaves a bool, a number or a string as it was, empties a list, and is left out of one.
+    [TestMethod]
+    public void Load_NullValues_KeepTheDefaultsAndEmptyTheLists()
+    {
+        FakeConfigFileSystem files = new();
+        files.Files["c.yaml"] = "log-file: ~\ntop:\ntype: [a, ~, b, null, \"\"]\nignore-dirs: ~\nstyle: {header: {text-color: ~}}\ncleanup: {rules: ~, exclude: ~}\n";
+
+        (GduOptions options, IReadOnlyList<string> messages) = Load(files, "--config-file", "c.yaml");
+
+        Assert.IsEmpty(messages);
+        Assert.AreEqual("/dev/null", options.LogFile);
+        CollectionAssert.AreEqual(new[] { "a", "b", "" }, options.Type.ToArray());
+        Assert.IsEmpty(options.IgnoreDirs);
+    }
+
+    [TestMethod]
+    [DataRow("cleanup: 3", "line 1: cannot unmarshal !!int `3` into app.CleanupConfig")]
+    [DataRow("cleanup: {exclude: a}", "line 1: cannot unmarshal !!str `a` into []string")]
+    [DataRow("cleanup: {rules: {a: b}}", "line 1: cannot unmarshal !!map into []app.CleanupRule")]
+    [DataRow("cleanup: {rules: [3]}", "line 1: cannot unmarshal !!int `3` into app.CleanupRule")]
+    [DataRow("cleanup: {rules: [{dir: [a]}, {dirr: x, markers: {a: 1}}]}", "line 1: cannot unmarshal !!seq into string\n  line 1: cannot unmarshal !!map into []string")]
+    [DataRow("cleanup: {rules: [{dir: a, dir: b}]}", "line 1: mapping key \"dir\" already defined at line 1")]
+    [DataRow("cleanup: {rules: [{dir: a, dir: b}], rules: []}", "line 1: mapping key \"rules\" already defined at line 1")]
+    [DataRow("top: x\ntop: 2\ntop: 3", "line 2: mapping key \"top\" already defined at line 1\n  line 3: mapping key \"top\" already defined at line 1\n  line 3: mapping key \"top\" already defined at line 2")]
+    public void Load_BadCleanupOrRepeatedKey_GivesEveryErrorOfYamlV3(string text, string errors)
+    {
+        FakeConfigFileSystem files = new();
+        files.Files["c.yaml"] = text + "\n";
+
+        (_, IReadOnlyList<string> messages) = Load(files, "--config-file", "c.yaml");
+
+        CollectionAssert.AreEqual(new[] { $"gdu: ignoring the config file: c.yaml: yaml: unmarshal errors:\n  {errors}" }, messages.ToArray());
+    }
+
+    [TestMethod]
+    [DataRow(false, "home/.gdu.yaml")]
+    [DataRow(true, "home/.config/gdu/gdu.yaml")]
+    public void FindDefaultConfigFile_Home_IsTheConfigDirectorysFileOnlyWhenItExists(bool exists, string expected)
+    {
+        FakeConfigFileSystem files = new();
+        if (exists)
+        {
+            files.Files[Path.Join("home", ".config", "gdu", "gdu.yaml")] = "";
+        }
+
+        string path = GduCommandLine.FindDefaultConfigFile(files, out string? error);
+
+        Assert.AreEqual(expected, path.Replace('\\', '/'));
+        Assert.IsNull(error);
+        Assert.ThrowsExactly<ArgumentNullException>(() => GduCommandLine.FindDefaultConfigFile(null!, out _));
     }
 }

@@ -44,9 +44,12 @@ internal static class GoQuote
         return quoted.Append('"').ToString();
     }
 
+    /// <summary>Whether Go's <c>strconv.IsPrint</c> holds for <paramref name="rune"/>.</summary>
+    public static bool IsPrintable(Rune rune) => rune.Value == ' ' || !UnprintableCategories.Contains(Rune.GetUnicodeCategory(rune));
+
     private static string EscapeOther(Rune rune)
     {
-        if (rune.Value == ' ' || !UnprintableCategories.Contains(Rune.GetUnicodeCategory(rune)))
+        if (IsPrintable(rune))
         {
             return rune.ToString();
         }

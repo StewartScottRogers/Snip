@@ -56,6 +56,7 @@ public sealed class SystemGduConfigFileSystemTests
             Assert.AreEqual($"read {directory}: Incorrect function.", Create(windows: true).ReadFile(directory).Error);
             Assert.AreEqual($"open {Path.Join(directory, "none.yaml")}: no such file or directory", files.ReadFile(Path.Join(directory, "none.yaml")).Error);
             Assert.IsTrue(files.ReadFile(Path.Join(directory, "none.yaml")).NotFound);
+            Assert.AreEqual("open : no such file or directory", files.ReadFile("").Error);
         }
         finally
         {

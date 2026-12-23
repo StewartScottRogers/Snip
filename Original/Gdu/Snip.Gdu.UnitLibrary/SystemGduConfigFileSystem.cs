@@ -44,10 +44,14 @@ internal sealed class SystemGduConfigFileSystem(bool windows, Func<string, strin
         {
             return GduConfigFileRead.Read(readAllText(path));
         }
-        catch (Exception failure) when (GduOutputFile.IsFileFailure(failure))
+        catch (Exception failure) when (GduOutputFile.IsFileFailure(failure) || failure is ArgumentException)
         {
-            bool notFound = failure is FileNotFoundException or DirectoryNotFoundException;
-            return GduConfigFileRead.Failed(Scanner.Filters.IgnoreFileLines.OpenFailure(path, failure, windows), notFound);
+            // .NET refuses an empty path before it looks for the file.
+            return OpenFailure(path, failure is ArgumentException ? new FileNotFoundException() : failure);
         }
     }
+
+    private GduConfigFileRead OpenFailure(string path, Exception failure) => GduConfigFileRead.Failed(
+        Scanner.Filters.IgnoreFileLines.OpenFailure(path, failure, windows),
+        failure is FileNotFoundException or DirectoryNotFoundException);
 }

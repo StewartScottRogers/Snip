@@ -61,7 +61,8 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     public char DirectorySeparator => Path.DirectorySeparatorChar;
 
     /// <inheritdoc/>
-    public string GetFullPath(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+    /// <remarks>The empty path is the current directory, as Go's <c>filepath.Abs</c> has it.</remarks>
+    public string GetFullPath(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path.Length == 0 ? "." : path));
 
     /// <inheritdoc/>
     public ScanEntry? GetEntry(string fullPath)
