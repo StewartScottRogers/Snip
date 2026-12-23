@@ -27,7 +27,7 @@ public static class DslSyntaxTreePrinter
             .Append(node.NodeType).Append("]\n");
         foreach (DslNode child in node.Children)
         {
-            AppendNode(text, child, depth + 1);
+            DslCallStack.Run((Text: text, Child: child, Depth: depth + 1), static step => AppendNode(step.Text, step.Child, step.Depth));
         }
     }
 }

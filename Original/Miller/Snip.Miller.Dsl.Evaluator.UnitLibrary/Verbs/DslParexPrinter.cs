@@ -23,24 +23,45 @@ internal static class DslParexPrinter
     /// <summary>Prints the tree on one line, ending in a newline.</summary>
     /// <param name="root">The tree.</param>
     /// <returns>The text.</returns>
-    public static string OneLine(DslNode root) => OneLineOf(root) + "\n";
+    public static string OneLine(DslNode root)
+    {
+        StringBuilder text = new();
+        AppendOneLine(text, root);
+        return text.Append('\n').ToString();
+    }
 
-    private static string OneLineOf(DslNode node) =>
-        node.Children.Count == 0 ? node.TokenText : "(" + node.TokenText + " " + string.Join(' ', node.Children.Select(OneLineOf)) + ")";
+    private static void AppendOneLine(StringBuilder text, DslNode node)
+    {
+        if (node.Children.Count == 0)
+        {
+            text.Append(node.TokenText);
+            return;
+        }
+
+        text.Append('(').Append(node.TokenText);
+        foreach (DslNode child in node.Children)
+        {
+            text.Append(' ');
+            DslCallStack.Run((Text: text, Child: child), static step => AppendOneLine(step.Text, step.Child));
+        }
+
+        text.Append(')');
+    }
 
     private static void AppendMultiLine(StringBuilder text, DslNode node, int depth)
     {
         text.Append(' ', depth * 4);
         if (node.Children.All(child => child.Children.Count == 0))
         {
-            text.Append(OneLineOf(node)).Append('\n');
+            AppendOneLine(text, node);
+            text.Append('\n');
             return;
         }
 
         text.Append('(').Append(node.TokenText).Append('\n');
         foreach (DslNode child in node.Children)
         {
-            AppendMultiLine(text, child, depth + 1);
+            DslCallStack.Run((Text: text, Child: child, Depth: depth + 1), static step => AppendMultiLine(step.Text, step.Child, step.Depth));
         }
 
         text.Append(' ', depth * 4).Append(")\n");

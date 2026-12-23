@@ -22,3 +22,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   from 1 at `\n`, columns from 1 in UTF-8 bytes; `DslSourcePosition`). A node whose token Miller
   makes up (`block`, `[]`, `{}`, `$[]`, `params`) sits at line 1 column 1, as mlr reports it; one
   that takes another node's token (`Parenthesized`, `CondBlock`) takes its position too.
+- A walk that recurses once a level (of the program, the tree or a value) makes that call through
+  `DslCallStack.Run`, with a static lambda, or a deep program ends the host's process (ADR-0254).
+  `DeeplyNestedProgramTests` runs 5,000 levels of each construct on a 256 KB stack: a new
+  construct that nests gets a row there and in the evaluator's test of the same name.

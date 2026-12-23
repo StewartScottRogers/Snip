@@ -78,7 +78,7 @@ public sealed partial class DslParser
     private DslNode ParseStatementBlockInBraces()
     {
         tokens.Expect("lbrace");
-        DslNode block = ParseStatementBlock("rbrace");
+        DslNode block = DslCallStack.Run(this, static parser => parser.ParseStatementBlock("rbrace"));
         tokens.Expect("rbrace");
         return NodeTokenOf("StatementBlockInBraces", block, block);
     }

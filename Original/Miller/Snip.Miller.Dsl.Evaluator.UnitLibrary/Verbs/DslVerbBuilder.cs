@@ -57,6 +57,10 @@ internal sealed class DslVerbBuilder(DslVerbEnvironment environment, string verb
         {
             failure = new DslBuildFailure(exception.StandardErrorText, string.Empty);
         }
+        catch (DslNestingTooDeepException exception)
+        {
+            failure = new DslBuildFailure(exception.Message, exception.Message);
+        }
         catch (DslInternalCodingErrorException exception)
         {
             return DslVerbParse.Failed(this.output.ToString(), this.warnings.ToString() + exception.StandardErrorText);

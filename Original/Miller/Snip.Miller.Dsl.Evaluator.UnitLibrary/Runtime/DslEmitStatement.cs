@@ -101,7 +101,9 @@ internal sealed class DslEmitStatement
             }
             else if (IsNested(value.MapValue))
             {
-                EmitNonIndexed([.. value.MapValue.Names], [.. value.MapValue.Select(entry => entry.Value)], state);
+                DslCallStack.Run(
+                    (Map: value.MapValue, State: state),
+                    static step => EmitNonIndexed([.. step.Map.Names], [.. step.Map.Select(entry => entry.Value)], step.State));
             }
             else
             {
@@ -235,7 +237,9 @@ internal sealed class DslEmitStatement
                 }
                 else
                 {
-                    EmitPIndexed(record, [emittableNames[position]], [entry.Value.MapValue], [.. indexNames.Skip(1)], state);
+                    DslCallStack.Run(
+                        (Record: record, Name: emittableNames[position], Map: entry.Value.MapValue, IndexNames: indexNames, State: state),
+                        static step => EmitPIndexed(step.Record, [step.Name], [step.Map], [.. step.IndexNames.Skip(1)], step.State));
                 }
             }
         }
@@ -251,7 +255,7 @@ internal sealed class DslEmitStatement
             MillerMap?[] nextMaps = [.. nextValues.Select(value => value.Kind == MillerValueKind.Map ? value.MapValue : null)];
             if (indexNames.Count > 1 && nextMaps[0] is not null)
             {
-                EmitIndexedLashed(record, emittableNames, nextMaps, [.. indexNames.Skip(1)], state, isEmitP);
+                EmitIndexedLashedOneLevelDown(record, emittableNames, nextMaps, indexNames, state, isEmitP);
                 continue;
             }
 
@@ -263,6 +267,11 @@ internal sealed class DslEmitStatement
             state.EmitRecord(record);
         }
     }
+
+    private static void EmitIndexedLashedOneLevelDown(MillerMap record, IReadOnlyList<string> emittableNames, IReadOnlyList<MillerMap?> maps, IReadOnlyList<string> indexNames, DslState state, bool isEmitP) =>
+        DslCallStack.Run(
+            (Record: record, Names: emittableNames, Maps: maps, IndexNames: indexNames, State: state, IsEmitP: isEmitP),
+            static step => EmitIndexedLashed(step.Record, step.Names, step.Maps, [.. step.IndexNames.Skip(1)], step.State, step.IsEmitP));
 
     private static void PutLashedValue(MillerMap record, string name, MillerValue value, bool isEmitP)
     {

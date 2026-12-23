@@ -10,6 +10,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Snip.Miller.Dsl.Parser.UnitTests\SmallStackThread.cs" Link="SmallStackThread.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Snip.Miller.Dsl.Evaluator.UnitLibrary\Snip.Miller.Dsl.Evaluator.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Formats.UnitLibrary\Snip.Miller.Formats.UnitLibrary.csproj" />
   </ItemGroup>

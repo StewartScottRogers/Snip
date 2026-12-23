@@ -19,6 +19,11 @@ public sealed partial class DslParser
         ["op_dot"],
     ];
 
+    /// <summary>The index in <see cref="BinaryLevels"/> of each operator's level.</summary>
+    private static readonly Dictionary<string, int> LevelOfBinaryOperator = BinaryLevels
+        .SelectMany((operators, level) => operators.Select(type => (Type: type, Level: level)))
+        .ToDictionary(entry => entry.Type, entry => entry.Level, StringComparer.Ordinal);
+
     private static readonly HashSet<string> PrefixOperators =
         ["op_plus", "op_minus", "op_dot_plus", "op_dot_minus", "op_bang", "op_tilde"];
 
@@ -29,6 +34,11 @@ public sealed partial class DslParser
 
     /// <summary>Parses an Rvalue whose first operand, <paramref name="seed"/>, is already parsed (when not null).</summary>
     private DslNode ParseTernary(DslNode? seed)
+    {
+        return DslCallStack.Run((Parser: this, Seed: seed), static step => step.Parser.ParseTernaryOnThisStack(step.Seed));
+    }
+
+    private DslNode ParseTernaryOnThisStack(DslNode? seed)
     {
         DslNode condition = ParseBinary(0, seed);
         if (!tokens.At("op_ternary"))
@@ -43,15 +53,14 @@ public sealed partial class DslParser
         return NodeOf("Operator", question, condition, whenTrue, whenFalse);
     }
 
-    private DslNode ParseBinary(int level, DslNode? seed)
+    /// <summary>
+    /// Parses the left-associative operators from <paramref name="loosestLevel"/> of <see cref="BinaryLevels"/> up, by
+    /// precedence climbing: a nested expression takes one frame of the call stack here, not one for each level.
+    /// </summary>
+    private DslNode ParseBinary(int loosestLevel, DslNode? seed)
     {
-        if (level == BinaryLevels.Length)
-        {
-            return ParseUnary(seed);
-        }
-
-        DslNode left = ParseBinary(level + 1, seed);
-        while (BinaryLevels[level].Contains(tokens.Current.Type))
+        DslNode left = ParseUnary(seed);
+        while (LevelOfBinaryOperator.TryGetValue(tokens.Current.Type, out int level) && level >= loosestLevel)
         {
             DslToken op = tokens.Advance();
             DslNode right = ParseBinary(level + 1, null);
@@ -66,7 +75,7 @@ public sealed partial class DslParser
         if (seed is null && PrefixOperators.Contains(tokens.Current.Type))
         {
             DslToken op = tokens.Advance();
-            return NodeOf("Operator", op, ParseUnary(null));
+            return NodeOf("Operator", op, DslCallStack.Run(this, static parser => parser.ParseUnary(null)));
         }
 
         return ParseCoalesce("op_absent_coalesce", seed);
@@ -95,9 +104,14 @@ public sealed partial class DslParser
 
         DslToken op = tokens.Advance();
         DslNode exponent = tokens.At("op_minus")
-            ? NodeOf("Operator", tokens.Advance(), ParsePower(null))
-            : ParsePower(null);
+            ? NodeOf("Operator", tokens.Advance(), ParseNextPower())
+            : ParseNextPower();
         return NodeOf("Operator", op, bottom, exponent);
+    }
+
+    private DslNode ParseNextPower()
+    {
+        return DslCallStack.Run(this, static parser => parser.ParsePower(null));
     }
 
     private DslNode ParsePrecedenceChainEnd()

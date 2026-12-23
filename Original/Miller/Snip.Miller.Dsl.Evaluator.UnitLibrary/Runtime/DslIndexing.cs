@@ -56,7 +56,7 @@ internal static class DslIndexing
         string key = baseIndex.OutputText;
         MillerValue existing = map.Get(key);
         MillerValue next = existing.Kind == MillerValueKind.Absent ? NewValueForAutoDeepen(indices[1]) : existing;
-        map.Put(key, PutIndexed(next, Rest(indices), rvalue));
+        map.Put(key, PutIndexedOneLevelDown(next, indices, rvalue));
     }
 
     /// <summary>Writes a copy of <paramref name="value"/> under <paramref name="key"/>, as Go's <c>PutCopyWithMlrvalIndex</c>.</summary>
@@ -109,7 +109,7 @@ internal static class DslIndexing
         MillerValue existing = map.Get(key);
         if (existing.Kind != MillerValueKind.Absent)
         {
-            map.Put(key, RemoveIndexed(existing, Rest(indices)));
+            map.Put(key, RemoveIndexedOneLevelDown(existing, indices));
         }
     }
 
@@ -145,6 +145,12 @@ internal static class DslIndexing
     private static bool IsStringOrInt(MillerValue value) => value.Kind is MillerValueKind.String or MillerValueKind.Int;
 
     private static IReadOnlyList<MillerValue> Rest(IReadOnlyList<MillerValue> indices) => [.. indices.Skip(1)];
+
+    private static MillerValue PutIndexedOneLevelDown(MillerValue inner, IReadOnlyList<MillerValue> indices, MillerValue rvalue) =>
+        DslCallStack.Run((Inner: inner, Indices: Rest(indices), Rvalue: rvalue), static step => PutIndexed(step.Inner, step.Indices, step.Rvalue));
+
+    private static MillerValue RemoveIndexedOneLevelDown(MillerValue inner, IReadOnlyList<MillerValue> indices) =>
+        DslCallStack.Run((Inner: inner, Indices: Rest(indices)), static step => RemoveIndexed(step.Inner, step.Indices));
 
     private static void ReplaceMap(MillerMap map, MillerValue rvalue)
     {
@@ -216,7 +222,7 @@ internal static class DslIndexing
             MillerValueKind.Int => element.Kind == MillerValueKind.Array ? element : MillerValue.FromArray([]),
             _ => throw new DslRuntimeException("indices must be string, int, or array thereof; got " + nextIndex.TypeName),
         };
-        return PutIndexed(container, Rest(indices), rvalue);
+        return PutIndexedOneLevelDown(container, indices, rvalue);
     }
 
     private static int PositionForWrite(List<MillerValue> elements, long index)
@@ -262,7 +268,7 @@ internal static class DslIndexing
         }
         else
         {
-            elements[position.Value] = RemoveIndexed(elements[position.Value], Rest(indices));
+            elements[position.Value] = RemoveIndexedOneLevelDown(elements[position.Value], indices);
         }
 
         return MillerValue.FromArray(elements);

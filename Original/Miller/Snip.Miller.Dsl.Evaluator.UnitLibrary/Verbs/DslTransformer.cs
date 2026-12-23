@@ -25,6 +25,7 @@ internal sealed class DslTransformer(DslProgram program, DslState state, DslProg
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(sink);
         state.RecordSink = sink;
+        bool passesOn = false;
         Run(() =>
         {
             if (!this.executedBeginBlocks)
@@ -36,8 +37,9 @@ internal sealed class DslTransformer(DslProgram program, DslState state, DslProg
 
             state.Update(record, context);
             program.ExecuteMainBlock(state);
+            passesOn = !suppressRecords && this.Passes();
         });
-        if (!suppressRecords && this.Passes())
+        if (passesOn)
         {
             sink.Emit(record);
         }
@@ -73,6 +75,10 @@ internal sealed class DslTransformer(DslProgram program, DslState state, DslProg
         {
             throw exception.ToStop();
         }
+        catch (DslNestingTooDeepException exception)
+        {
+            throw new MillerDslException(exception.Message, exception);
+        }
     }
 
     private bool Passes()
@@ -91,6 +97,6 @@ internal sealed class DslTransformer(DslProgram program, DslState state, DslProg
 
         return condition.Kind == MillerValueKind.Absent
             ? false
-            : throw new DslRuntimeException($"filter expression did not evaluate to boolean: got {state.Text.Of(condition)} value {condition.TypeName}").ToStop();
+            : throw new DslRuntimeException($"filter expression did not evaluate to boolean: got {state.Text.Of(condition)} value {condition.TypeName}");
     }
 }

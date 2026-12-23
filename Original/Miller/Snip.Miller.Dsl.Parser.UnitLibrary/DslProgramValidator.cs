@@ -66,7 +66,9 @@ public static class DslProgramValidator
         DslValidationScope inner = Enter(node, scope);
         for (int position = 0; position < node.Children.Count; position++)
         {
-            Visit(node.Children[position], inner, RoleOfChild(node, position));
+            DslCallStack.Run(
+                (Child: node.Children[position], Scope: inner, Role: RoleOfChild(node, position)),
+                static step => Visit(step.Child, step.Scope, step.Role));
         }
     }
 

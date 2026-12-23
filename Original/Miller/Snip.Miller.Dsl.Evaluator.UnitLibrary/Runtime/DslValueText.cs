@@ -49,7 +49,7 @@ internal sealed class DslValueText(MillerFunctionRegistry functions, MillerFunct
     {
         foreach (MillerValue value in values)
         {
-            StopAtValueWithoutJson(value);
+            DslCallStack.Run(value, StopAtValueWithoutJson);
         }
     }
 
