@@ -39,3 +39,4 @@ Security: the text is untrusted. Depth is limited as above, before .NET's stack 
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 206e8960 b69bcd61 6a5f92a3 103b156a 01cd9525.
