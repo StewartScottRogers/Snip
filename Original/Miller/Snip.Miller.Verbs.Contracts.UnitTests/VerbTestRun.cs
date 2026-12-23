@@ -17,7 +17,7 @@ internal sealed class VerbTestRun(VerbEntry entry)
     public StringWriter StandardError { get; } = new();
 
     /// <summary>Gets the source of random numbers, which the DSL functions share.</summary>
-    public IMillerRandomSource RandomSource { get; init; } = new MillerRandomSource(new Random(1));
+    public IMillerRandomSource RandomSource { get; init; } = new MillerRandomSource(1);
 
     /// <summary>Gets a value indicating whether text is inferred as with <c>-O</c>.</summary>
     public bool LeadingZeroIsOctal { get; init; }
