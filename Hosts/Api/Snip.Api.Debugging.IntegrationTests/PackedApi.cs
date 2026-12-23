@@ -5,7 +5,8 @@ namespace Snip.Api.Debugging;
 
 /// <summary>
 /// What the tests share: Snippy.Snip.Api packed twice from this checkout, so each test reads the same packages and
-/// no two packs ever run at once in the repository's obj folders. The packs happen once, on first use.
+/// the two packs never run at once. Their bin and obj are in the temporary work folder, never the checkout's, which other
+/// test projects build and read at the same time (BL-565). The packs happen once, on first use.
 /// </summary>
 internal sealed record PackedApi(string RepositoryRoot, string Commit, string Version, string FeedA, string FeedB)
 {
@@ -85,15 +86,18 @@ internal sealed record PackedApi(string RepositoryRoot, string Commit, string Ve
         string feedA = NewWorkFolder("feed-a");
         string feedB = NewWorkFolder("feed-b");
 
+        // Both packs build into one folder: a PDB names its generated sources by path, so two would differ.
+        string artifacts = NewWorkFolder("artifacts");
+
         // Two packs of one commit, each after a full rebuild (dotnet pack has no --no-incremental), one after the other.
         // release.yml's own pack command line (after that rebuild, so it compiles nothing more), plus
         // ContinuousIntegrationBuild=true so the PDBs carry the /_/ source root Source Link maps (a local build keeps
         // the machine's own paths, which no URL can map) and -p:Version so the package name is known.
-        string[] properties = [$"-p:Version={version}", "-p:BundledProjectReferencesPrivateAssets=all", "-p:ContinuousIntegrationBuild=true"];
+        string[] shared = [$"-p:Version={version}", "-p:BundledProjectReferencesPrivateAssets=all", "-p:ContinuousIntegrationBuild=true", "--artifacts-path", artifacts];
         foreach (string feed in new[] { feedA, feedB })
         {
-            string[] build = ["build", "Hosts/Api/Snip.Api", "-c", "Release", "--no-incremental", "-nodeReuse:false", .. properties];
-            string[] pack = ["pack", "Hosts/Api/Snip.Api", "-c", "Release", "-nodeReuse:false", .. properties, "-o", feed];
+            string[] build = ["build", "Hosts/Api/Snip.Api", "-c", "Release", "--no-incremental", "-nodeReuse:false", .. shared];
+            string[] pack = ["pack", "Hosts/Api/Snip.Api", "-c", "Release", "-nodeReuse:false", .. shared, "-o", feed];
             foreach (string[] command in new[] { build, pack })
             {
                 (int exit, string output, string error) = await RunAsync("dotnet", command, root);

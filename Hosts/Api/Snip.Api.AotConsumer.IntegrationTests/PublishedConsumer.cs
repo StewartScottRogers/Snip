@@ -80,9 +80,13 @@ internal sealed class PublishedConsumer
             // A version no earlier run can have left in the global packages folder.
             string version = "0.0.0-aot." + Guid.NewGuid().ToString("N")[..10];
             string feed = Path.Combine(work, "feed");
+
+            // --artifacts-path keeps this pack's bin and obj out of the checkout, where other test projects build
+            // and read the same bin/Release and obj/Release at the same time (BL-565).
+            string artifacts = Path.Combine(work, "artifacts");
             ProcessOutcome pack = ProcessRunner.Run(
                 "dotnet",
-                ["pack", Path.Combine("Hosts", "Api", "Snip.Api"), "-c", "Release", "-p:Version=" + version, "-p:BundledProjectReferencesPrivateAssets=all", "-o", feed],
+                ["pack", Path.Combine("Hosts", "Api", "Snip.Api"), "-c", "Release", "-p:Version=" + version, "-p:BundledProjectReferencesPrivateAssets=all", "--artifacts-path", artifacts, "-o", feed],
                 root,
                 PackTimeout);
             Assert.AreEqual(0, pack.ExitCode, "dotnet pack of Snippy.Snip.Api failed:" + Environment.NewLine + pack.Output);

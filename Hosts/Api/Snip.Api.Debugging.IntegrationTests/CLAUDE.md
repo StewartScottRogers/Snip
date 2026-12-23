@@ -8,6 +8,7 @@ consumer (BL-267) is a separate project and this one never stands in for it.
   run; `PackageReaders` reads the packages with `System.Reflection.Metadata` (BCL only).
 - `Consumer/*.txt` is the consumer app, copied to a temp folder by the test and built against a feed-only
   `NuGet.config`. They are `.txt` so nothing in the solution builds them or holds them to a production gate.
-- Every test is `[TestCategory("Integration")]`. Packing rebuilds the Release outputs of the pack graph in
-  this checkout with the CI path map on; a later local `-c Release` build recompiles them as needed.
+- Every test is `[TestCategory("Integration")]`. Packing builds with
+  `--artifacts-path` in the temp work folder, so it never rewrites the checkout's `bin/Release` and `obj/Release`,
+  which other test projects build and read at the same time (BL-565).
 - Live debugger breakpoints and stepping are BL-271 (manual), not tested here.
