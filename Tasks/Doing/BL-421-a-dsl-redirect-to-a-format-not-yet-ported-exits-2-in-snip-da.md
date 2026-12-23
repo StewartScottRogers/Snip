@@ -29,3 +29,4 @@ Found in BL-176: IDslRecordWriters.Create throws FormatException, and the evalua
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: c9b8e946.
