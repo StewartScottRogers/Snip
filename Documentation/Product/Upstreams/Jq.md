@@ -101,6 +101,7 @@ ones `$ARGS.positional`: `--args '$ARGS' a b` prints `{"positional":["a","b"],"n
 | `'error("x")'` (`1`) | stderr `jq: error (at <stdin>:0): x` | 5 |
 | `halt_error` (`1`) / (`"bye\n"`) | stderr `1` LF / `bye` LF (a string is written raw) | 5 |
 | `'"x"\|halt_error(7)'` | stderr `x` | 7 |
+| `halt_error(-3)` / `-e 'halt_error(-3)'` (`1`) | stderr `1` | 0 / 3 |
 | `halt` | nothing | 0 |
 | `. missing.json` | stderr `jq: error: Could not open file missing.json: No such file or directory` | 2 |
 | `--bogus .`, `-z .` | stderr `jq: Unknown option --bogus` (or `-z`), `Use jq --help for help with command-line options,`, `or see the jq manpage, or online docs at https://jqlang.org` | 2 |
@@ -128,7 +129,7 @@ ones `$ARGS.positional`: `--args '$ARGS' a b` prints `{"positional":["a","b"],"n
 | 3 | compile error in the program |
 | 4 | with `-e`, no output was produced |
 | 5 | a runtime error, an input parse error, or `halt_error` with no code |
-| *n* | `halt_error(n)` |
+| *n* | `halt_error(n)`, n truncated to an integer; for a negative n, 0 without `-e` and its absolute value with it |
 
 ### Environment and files
 

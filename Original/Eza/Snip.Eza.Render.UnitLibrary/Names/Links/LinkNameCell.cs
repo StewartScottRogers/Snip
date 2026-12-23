@@ -1,18 +1,18 @@
-using System.Text;
 using Snip.Eza.Render.Colours.Theme;
 using Snip.Eza.Render.Grid;
+using Snip.Eza.Render.Rendering;
 
 namespace Snip.Eza.Render.Names.Links;
 
-/// <summary>Renders a symbolic link's name cell with its target, as eza's one-line and long views print it: <c>link -&gt; target</c>.</summary>
+/// <summary>Renders a symbolic link's name cell with its target, as eza's one-line, tree and long views print it: <c>link -&gt; target</c>.</summary>
 /// <remarks>
-/// Measured on eza 0.23.5 (Linux x86_64 and Windows x64). The link's own name is the <see cref="NameCell"/> (icon, quoting,
-/// <c>--absolute</c>, hyperlink) without a <c>-F</c> mark, then a space, the arrow and a space, each part reset on its own:
+/// Measured on eza 0.23.5 (Linux x86_64 and Windows x64). The link's own name is the <see cref="NameCell"/> (branches, icon,
+/// parent, quoting, <c>--absolute</c>, hyperlink) without a <c>-F</c> mark, then a space, the arrow and a space, each part reset on its own:
 /// <c>ESC[36mlinkESC[0m ESC[1;90m-&gt;ESC[0m ESC[36msub/ESC[0min.txt</c>. A resolving target's directory is painted in the
 /// <c>lp</c> style, separator included, and its name follows by the shortest switch to the target's own style
 /// (<c>ESC[36m/dev/ESC[1;33mnull</c>); <c>-F</c> marks the target by its resolved kind, after the reset (<c>ESC[1;34msubESC[0m/</c>).
-/// A broken target is printed whole as stored, quoted as one name, with no mark; its link gets no hyperlink, and
-/// <c>--absolute=follow</c> prints the link's name instead of a path that does not resolve.
+/// <c>--short-nix</c> abbreviates the hashes of a resolving target, those in its name painted <c>xx</c> and those in its
+/// directory <c>lp</c>. A broken target is printed whole as stored, quoted as one name, with no mark and no hash abbreviated.
 /// </remarks>
 public static class LinkNameCell
 {
@@ -34,42 +34,27 @@ public static class LinkNameCell
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(targetStyle);
         ArgumentNullException.ThrowIfNull(styles);
-        GridCell name = NameCell.Render(link, LinkNameSettings(settings, target.IsBroken), linkStyle);
+        GridCell name = NameCell.Render(link, settings with { Classify = false }, linkStyle, styles.Arrow, styles.TargetDirectory);
         AnsiStyle arrowStyle = target.IsBroken ? styles.BrokenArrow : styles.Arrow;
         string targetPath = LinkTargetPath.WithoutVerbatimPrefix(target.Path, flavour);
-        (string text, int width) = target.IsBroken
-            ? BrokenTarget(targetPath, settings.Quote, styles.BrokenTarget)
-            : ResolvingTarget(LinkTargetPath.Split(targetPath, flavour), settings.Quote, styles.TargetDirectory, targetStyle);
+        GridCell shown = target.IsBroken
+            ? PaintedSpans.Paint(NameQuoting.Apply(targetPath, settings.Quote), styles.BrokenTarget)
+            : ResolvingTarget(LinkTargetPath.Split(targetPath, flavour), settings, targetStyle, styles);
         string mark = settings.Classify && !target.IsBroken ? ClassifyMark.For(target.Kind, target.IsExecutable) : string.Empty;
-        StringBuilder cell = new StringBuilder(name.Text).Append(' ').Append(arrowStyle.Paint(Arrow)).Append(' ').Append(text).Append(mark);
-        return new GridCell(cell.ToString(), name.DisplayWidth + 2 + Arrow.Length + width + mark.Length);
+        return new GridCell(
+            $"{name.Text} {arrowStyle.Paint(Arrow)} {shown.Text}{mark}",
+            name.DisplayWidth + 2 + Arrow.Length + shown.DisplayWidth + mark.Length);
     }
 
-    private static NameSettings LinkNameSettings(NameSettings settings, bool isBroken)
+    private static GridCell ResolvingTarget(LinkTargetParts parts, NameSettings settings, AnsiStyle nameStyle, LinkStyles styles)
     {
-        NameSettings withoutMark = settings with { Classify = false };
-        return isBroken
-            ? withoutMark with { Hyperlink = false, Absolute = settings.Absolute == AbsoluteMode.Follow ? AbsoluteMode.Off : settings.Absolute }
-            : withoutMark;
-    }
-
-    private static (string Text, int Width) BrokenTarget(string path, bool quote, AnsiStyle style)
-    {
-        string quoted = NameQuoting.Apply(path, quote);
-        return (style.Paint(quoted), NameWidth.Of(quoted));
-    }
-
-    private static (string Text, int Width) ResolvingTarget(LinkTargetParts parts, bool quote, AnsiStyle directoryStyle, AnsiStyle nameStyle)
-    {
-        string name = NameQuoting.Apply(parts.Name, quote);
-        if (parts.Directory is null)
+        (string Text, AnsiStyle Style)[] name = NameCell.Spans(parts.Name, settings, nameStyle, styles.Arrow);
+        if (parts.Directory is not { } directory)
         {
-            return (nameStyle.Paint(name), NameWidth.Of(name));
+            return PaintedSpans.Join(name);
         }
 
-        string directory = NameQuoting.Apply(parts.Directory, quote) + parts.Separator;
-        string nameEnd = nameStyle.IsPlain ? string.Empty : AnsiStyle.Reset;
-        string text = directoryStyle.Prefix + directory + AnsiStyle.Infix(directoryStyle, nameStyle) + name + nameEnd;
-        return (text, NameWidth.Of(directory) + NameWidth.Of(name));
+        string shown = settings.ShortNix ? NixStoreName.Shorten(directory) : directory;
+        return PaintedSpans.Join([(NameQuoting.Apply(shown, settings.Quote) + parts.Separator, styles.TargetDirectory), .. name]);
     }
 }

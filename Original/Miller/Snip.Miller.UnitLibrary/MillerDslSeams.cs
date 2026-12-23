@@ -31,7 +31,7 @@ internal static class MillerDslSeams
         };
         if (options.RandomSeed is long seed)
         {
-            context.RandomSource = new MillerRandomSource(new Random(unchecked((int)seed ^ (int)(seed >> 32))));
+            context.RandomSource = new MillerRandomSource(seed);
         }
 
         return context;

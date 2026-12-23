@@ -37,7 +37,7 @@ internal static class SplitFunctions
 
     private static MillerValue SplitToArray(MillerValue input, MillerValue separator, Func<string, MillerValue> makeValue)
     {
-        if (input.Kind is MillerValueKind.Absent or MillerValueKind.Error)
+        if (input.Kind is MillerValueKind.Absent or MillerValueKind.Error or MillerValueKind.Null)
         {
             return input;
         }

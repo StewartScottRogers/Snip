@@ -16,7 +16,8 @@ internal static class FrameText
     /// <param name="column">The column the first grapheme starts in, from zero; may be negative.</param>
     /// <param name="text">The text; graphemes that take no columns are skipped.</param>
     /// <param name="style">The style of every cell drawn.</param>
-    public static void Print(ScreenFrame frame, int row, int column, string text, CellStyle style)
+    /// <returns>The column text printed next starts in.</returns>
+    public static int Print(ScreenFrame frame, int row, int column, string text, CellStyle style)
     {
         if (row >= 0 && row < frame.Size.Rows)
         {
@@ -25,6 +26,8 @@ internal static class FrameText
                 column = PrintGrapheme(frame, row, column, grapheme, style);
             }
         }
+
+        return column;
     }
 
     /// <summary>Prints one grapheme and gives the column the next one starts in.</summary>

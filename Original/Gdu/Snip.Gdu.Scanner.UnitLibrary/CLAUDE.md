@@ -12,6 +12,14 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - Seams: `IScanFileSystem` (`SystemScanFileSystem` is the real disk; tests use an in-memory fake) and `IScanFilter` (BL-084's filters go in `Filters/`, one file each).
 - A listed symbolic link keeps its own text in `DiskFile.SymlinkTarget` (ADR-0156), read through `IScanFileSystem.ReadLinkText`, a default member over `FileSystemInfo.LinkTarget` that fakes override; a root keeps none.
 - On Windows `ReadDirectory` lists a junction or mounted volume as a regular file of no bytes, told by its reparse tag (`Windows/MountPoints`, ADR-0219), so the scan never goes through one; `GetEntry` calls a junction a symbolic link, for roots.
+- A root link is followed and keeps its own path (`ScanRoots.FollowedEntry`); under `-L` a broken link is left out and reported (`BrokenLink`, ADR-0214). Links are resolved by `FinalLinkTargetPath`, never .NET's `ResolveLinkTarget`.
 - Error texts carry Go's wording (`GoErrorText`); each platform's text has its own test.
 - On Linux and macOS `SystemScanFileSystem()` reads each entry's `lstat` (ADR-0142): `Unix/LibcFileStatusReader` makes the call (Unix only, excluded from coverage), `Unix/StatLayout` decodes each system's `struct stat` and is unit tested with hand-built buffers. `SystemScanFileSystem(bool)` reads through `System.IO` alone (the ADR-0043 approximation).
 - `IgnoredDirectoryPatternFilter` reads `-I`, `-X` and `-G` patterns as Go RE2 (ADR-0154): `Filters/GoRegex/GoRegexTranslation` ports Go's `regexp/syntax` parser, gives Go's error texts (`GoRegexSyntaxException`) and writes an equivalent .NET pattern; classes are code-point range sets (`GoRegexRuneSet`). Unicode scripts (`\p{Greek}`) are BL-305.
+
+## Archives (ADR-0215)
+
+- `Archives/ArchiveBrowser` runs after the walk when `ScanOptions.BrowseArchives` is set, and puts a `DiskDirectory` in the place of each zip, jar and tar file before the totals are computed. An archive that cannot be read stays a file.
+- Archives are untrusted: only `ArchiveTree` makes items, within `ArchiveLimits`, and nothing is extracted. A reader refuses with `UnreadableArchiveException`. Keep `TryBrowse_AnyByteChangedOrCutOff_BrowsesOrIsNull` green.
+- `ZipCentralDirectory`, `ZipDirectoryEnd`, `ZipExtraFields`, `TarReader`, `TarHeader`, `TarNumber` and `PaxRecords` are translated from Go 1.27.4's `archive/zip` and `archive/tar`, under the BSD 3-Clause licence, confirmed from Go's `LICENSE` at tag go1.27.4: `Copyright 2009 The Go Authors.` Whatever ships this library carries that notice, the three conditions and the disclaimer.
+- bzip2 and xz tar files raise `ArchiveNotYetReadableException`, which `snip disk` answers with exit 2.

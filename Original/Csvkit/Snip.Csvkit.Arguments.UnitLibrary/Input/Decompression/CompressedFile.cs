@@ -1,4 +1,5 @@
 using Snip.Csvkit.Agate.Csv;
+using Snip.Decompression;
 
 namespace Snip.Csvkit.Arguments.Input.Decompression;
 
@@ -18,6 +19,9 @@ internal static class CompressedFile
     /// <summary>How much decompressed data a <c>TextIOWrapper</c> asks for at a time (<c>Modules/_io/textio.c</c> line 1281).</summary>
     internal const int PythonChunkSize = 8192;
 
+    /// <summary>The most bytes any format needs to tell that a stream starts: the six of xz.</summary>
+    private const int LongestMagic = 6;
+
     /// <summary>Decompresses a <c>.bz2</c> file.</summary>
     /// <param name="bytes">The file.</param>
     internal static byte[] DecompressBzip2(byte[] bytes) => Decompress(bytes, new Bzip2StreamDecoder(), MaximumDecompressedLength);
@@ -33,7 +37,7 @@ internal static class CompressedFile
     /// <exception cref="PythonException">The data is bad, truncated or too long.</exception>
     internal static byte[] Decompress(byte[] bytes, ICompressedStreamDecoder decoder, int maximumLength)
     {
-        CompressedInput input = new(bytes);
+        CompressedInput input = new(new MemoryStream(bytes));
         DecompressedOutput output = new(maximumLength);
         decoder.DecodeStream(input, output);
         bool isStream = true;
@@ -48,8 +52,8 @@ internal static class CompressedFile
     private static bool DecodeStreamUnlessTrailingData(CompressedInput input, ICompressedStreamDecoder decoder, DecompressedOutput output)
     {
         int outputStart = output.Length;
-        bool startsWithMagic = decoder.StartsWithMagic(input.Unread);
-        long firstReadEnd = ((input.Position / PythonReadSize) + 1L) * PythonReadSize;
+        bool startsWithMagic = decoder.StartsWithMagic(input.Peek(LongestMagic));
+        long firstReadEnd = ((input.Position / PythonReadSize) + 1) * PythonReadSize;
         try
         {
             decoder.DecodeStream(input, output);
@@ -64,5 +68,5 @@ internal static class CompressedFile
     }
 
     /// <summary>Python ignores only an error its first <c>decompress</c> call of a stream raises: one met in the block already read, before a chunk of output is full.</summary>
-    private static bool IsInFirstDecompressCall(int position, long firstReadEnd, int produced) => position <= firstReadEnd && produced < PythonChunkSize;
+    private static bool IsInFirstDecompressCall(long position, long firstReadEnd, int produced) => position <= firstReadEnd && produced < PythonChunkSize;
 }

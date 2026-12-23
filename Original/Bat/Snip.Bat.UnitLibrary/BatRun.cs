@@ -1,7 +1,11 @@
+using Snip.Bat.Cache;
+using Snip.Bat.ColourSchemes;
 using Snip.Bat.Decorations.Style;
+using Snip.Bat.Diagnostics;
 using Snip.Bat.Options;
 using Snip.Bat.Pager;
 using Snip.Bat.Syntax.Selection.Catalogue;
+using Snip.Bat.UserFiles;
 using Snip.Command.Abstractions;
 
 namespace Snip.Bat;
@@ -12,14 +16,27 @@ namespace Snip.Bat;
 /// <param name="invocation">The standard streams.</param>
 internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
 {
+    private readonly BatThemeChoice themes = new(system, invocation);
+
     /// <summary>Runs bat.</summary>
     /// <param name="options">The parsed options.</param>
     /// <returns>bat's exit code: 0, 1 when an input failed or a runtime error stopped the run, 2 for what is not yet ported.</returns>
-    public int Run(BatOptions options)
+    public int Run(BatOptions options) => ReportFailure(() => RunInformationOption(options) ?? RunInputs(options));
+
+    /// <summary>Runs the cache subcommand.</summary>
+    /// <param name="options">Its parsed options.</param>
+    /// <returns>0, or 2 for what is not yet ported.</returns>
+    public int Run(BatCacheOptions options) => ReportFailure(() =>
+    {
+        new BatCacheRun(system, invocation.Output).Run(options);
+        return 0;
+    });
+
+    private int ReportFailure(Func<int> run)
     {
         try
         {
-            return RunInformationOption(options) ?? RunInputs(options);
+            return run();
         }
         catch (BatErrorException error)
         {
@@ -47,19 +64,19 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
     }
 
     private string? DiagnosticOrCompletion(BatOptions options) => options.Diagnostic
-        ? throw new BatNotYetPortedException("--diagnostic")
+        ? new BatDiagnosticReport(system, invocation, themes).Write(options)
         : options.Completion is BatCompletionShell shell ? BatInformationTexts.Completion(shell, system.Windows) : null;
 
     private int PrintHelp(BatOptions options)
     {
-        new BatHelp(system, invocation).Print(options);
+        new BatHelp(system, invocation, themes).Print(options);
         return 0;
     }
 
     private int RunInputs(BatOptions options)
     {
         IReadOnlyList<BatInput> inputs = BatInput.FromOptions(options);
-        BatSettings settings = BatSettings.Resolve(options, system, invocation.Error);
+        BatSettings settings = BatSettings.Resolve(options, system, themes, invocation.Error);
         if (options.ListLanguages)
         {
             return PrintInputs([BatInput.FromText(ListLanguages(settings))], settings with { Components = StyleComponent.None }, options.SetTerminalTitle);
@@ -67,10 +84,10 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
 
         if (options.ListThemes)
         {
-            return new BatThemeListing(system, invocation).Print(options, settings);
+            return new BatThemeListing(system, invocation, themes).Print(options, settings);
         }
 
-        return PathListing(options) is string path ? Write(path) : PrintInputs(inputs, settings, options.SetTerminalTitle);
+        return RunListing(options) ?? PrintInputs(inputs, settings, options.SetTerminalTitle);
     }
 
     // main.rs's run_controller: the title goes to standard output itself, before any pager starts and even when no file
@@ -90,17 +107,27 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
             (target, stopsAtFirstError) => new BatController(settings, system, target, stopsAtFirstError).Run(inputs) ? 0 : 1);
     }
 
-    // The hidden options that print a path, in the order main.rs tries them, and those not yet ported between them.
-    private string? PathListing(BatOptions options) => options.ConfigFile
-        ? system.ConfigFile + "\n"
-        : options.GenerateConfigFile ? throw new BatNotYetPortedException("--generate-config-file") : DirectoryListing(options);
+    // The options that print a path, a text or write the config file, in the order main.rs tries them.
+    private int? RunListing(BatOptions options) => RunConfigFileOption(options) ?? options switch
+    {
+        { ConfigDir: true } => Write(system.ConfigDirectory + "\n"),
+        { CacheDir: true } => Write(system.CacheDirectory + "\n"),
+        { Acknowledgements: true } => Write(BatAcknowledgements.Text),
+        _ => null,
+    };
 
-    private string? DirectoryListing(BatOptions options) => options.ConfigDir
-        ? system.ConfigDirectory + "\n"
-        : options.CacheDir ? system.CacheDirectory + "\n" : AcknowledgementsListing(options);
+    private int? RunConfigFileOption(BatOptions options) => options switch
+    {
+        { ConfigFile: true } => Write(system.ConfigFile + "\n"),
+        { GenerateConfigFile: true } => GenerateConfigFile(),
+        _ => null,
+    };
 
-    private static string? AcknowledgementsListing(BatOptions options) =>
-        options.Acknowledgements ? throw new BatNotYetPortedException("--acknowledgements") : null;
+    private int GenerateConfigFile()
+    {
+        new ConfigFileGenerator(system, invocation).Generate();
+        return 0;
+    }
 
     // Decorated, bat lays the list out as a table to the terminal width; only the piped list is ported.
     private static string ListLanguages(BatSettings settings) => settings.LoopThrough

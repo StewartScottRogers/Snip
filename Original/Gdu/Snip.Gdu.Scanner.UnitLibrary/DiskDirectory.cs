@@ -33,7 +33,7 @@ public sealed class DiskDirectory : DiskItem
     /// <summary>Gets its own entry's disk usage, before its children are added.</summary>
     public long OwnDiskUsage { get; }
 
-    /// <summary>Gets a value indicating whether its totals came with an export that left out its entries, so they are never added up again (gdu's <c>statsFromJSON</c>).</summary>
+    /// <summary>Gets a value indicating whether its totals are fixed and never added up again: they came with an export that left out its entries (gdu's <c>statsFromJSON</c>), or it stands for a browsed archive.</summary>
     internal bool KeepsTotals { get; set; }
 
     /// <summary>Gets the top of the tree it is in.</summary>
@@ -104,6 +104,14 @@ public sealed class DiskDirectory : DiskItem
     {
         _children.Add(child);
         child.Parent = this;
+    }
+
+    /// <summary>Puts an item in the place of a child before the totals are computed, so it changes none; calls for different places may run at once.</summary>
+    internal void PutInPlace(int index, DiskItem item)
+    {
+        _children[index].Parent = null;
+        _children[index] = item;
+        item.Parent = this;
     }
 
     internal void MarkUnreadable(string reason)

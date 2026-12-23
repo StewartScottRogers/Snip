@@ -3,7 +3,7 @@ namespace Snip.Miller.Dsl.Functions.StringFunctions;
 /// <summary>
 /// Miller's <c>.</c> operator, as mlr 6.24.0 answers it: it joins the texts of two scalars. A map on the left gives
 /// absent and an array on the left an error; a map or array on the right gives absent beside absent, empty or an
-/// error, and an error otherwise. An error beside a scalar is an error. Bytes join only bytes, keep themselves
+/// error, and an error otherwise. An error or a funct beside a scalar is an error. Bytes join only bytes, keep themselves
 /// beside absent or empty, and are an error beside any other scalar. Otherwise absent and empty give way to the
 /// other side.
 /// </summary>
@@ -36,7 +36,7 @@ internal static class DotFunction
 
     private static MillerValue JoinScalars(MillerValue left, MillerValue right)
     {
-        if (left.Kind == MillerValueKind.Error || right.Kind == MillerValueKind.Error)
+        if (IsErrorOrFunct(left) || IsErrorOrFunct(right))
         {
             return MillerValue.Error;
         }
@@ -71,6 +71,8 @@ internal static class DotFunction
             ? MillerValue.FromBytes([.. left.BytesValue.Span, .. right.BytesValue.Span])
             : MillerValue.Error;
     }
+
+    private static bool IsErrorOrFunct(MillerValue value) => value.Kind is MillerValueKind.Error or MillerValueKind.Function;
 
     private static bool IsNothing(MillerValue value) => value.Kind is MillerValueKind.Absent or MillerValueKind.Empty;
 

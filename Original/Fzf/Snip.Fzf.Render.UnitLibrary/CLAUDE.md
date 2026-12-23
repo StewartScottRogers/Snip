@@ -44,7 +44,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   `MinimumHeight`; `BorderRectangle` and `ContentRectangle` place the finder.
 - `FrameText.Print` puts text as fzf's terminal shows it with wrapping off: past a window's edge, overwriting the
   screen's last column. A label fzf starts left of the screen lands right of the border's last line (ADR-0166).
-- Labels are plain text for now: colours and tabs in a label wait on fzf's ANSI label printer.
+- `Labels/FzfBorderLabelPrinter` prints a label with its colour codes over the label style and its tabs expanded, through
+  `Sections/FzfLabelText`; only a label without either ends with the ellipsis when cut. Set `FzfBorderLabel.Tabstop` and
+  `Colored` from the options: they default to 8 and on.
 - Display widths come from `Snip.Fzf.Options.FzfDisplayWidth`; never copy it.
 
 ## Layout
@@ -58,6 +60,16 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   `~` height gives its most (shrinking to the items is the session's).
 - `FzfSectionShapes` resolves borders as `postProcessOptions` and `NewTerminal` do; header lines' `None` stands for
   fzf's phantom border. Every rectangle in the tests was measured on fzf 0.76.0's screen first.
+
+## List
+
+- `List/` (BL-365): `FzfListPainter.Paint` draws an `FzfListView` (the visible `FzfListItem`s, the cursor) into an
+  `FzfListArea`: pointer or gutter, marker, match, `--nth` and `--ansi` styles, tabs, horizontal scroll, blank lines below.
+- `FzfListSettings.From(options, readEnvironmentVariable)` reads the options; `FzfListItem.FromAnsi` parses `--ansi` text.
+- Extension point `IFzfListRowPainter` (`Paints`, `Paint` returning the lines used): the first given painter that takes a
+  row draws it, else the single-line row. The finder draws through `FzfAdvancedListPainter`, whose painter takes every row.
+- Not drawn: `--ansi` full-background fills and `fg:strip` (BL-440). `--bold`'s forced bold is lost where `regular` merges
+  over it.
 
 ## Sections
 

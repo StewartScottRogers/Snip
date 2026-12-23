@@ -28,7 +28,7 @@ exited without `-n`). The first port covers that non-interactive mode: the listi
 `--top`, `--depth`, the filters and the JSON export and import. The terminal UI (browsing, sorting,
 columns, ignoring, help, scan progress) followed in ADR-0196, and deleting and emptying in ADR-0204; its other keys (viewing files,
 spawning a shell and more), the mouse, the web UI (`--web`), BadgerDB storage (`--db x.badger`), `--db` in the
-terminal UI, archive browsing, `--show-disks` and `--self-update` are later
+terminal UI, archive browsing in the terminal UI and of bzip2 and xz tar files (the rest is ADR-0215), the terminal UI's disk screen (the table is ADR-0235) and `--self-update` are later
 work, filed as their own tasks by the wiring task.
 
 ## Measurements
@@ -70,6 +70,9 @@ Linux and macOS disk usage counts allocated blocks and differs.
 | `-npa --collapse-path t`, `-npa --show-symlink-target u` | as without | 0 |
 | `-npa --show-symlink-target v/sub` (Linux; `up` links to `../real.txt`) | `@      11 B up -> ../real.txt`: each listed link's own text, also with `-L`; a root link, `--top` and `--depth` show none; on a terminal the name is bold cyan (ADR-0156) | 0 |
 | `-npa --show-symlink-target w` (Windows; `junc` is a directory junction or mounted volume) | `        0 B junc`: a file of no bytes, never gone through, with or without `-L`; given as the root it is followed (ADR-0219) | 0 |
+| `-npa v/rel`, `-npa dl` (`rel` links to a file of 100 bytes, `dl` to a directory) | `    100 B rel`; the directory's entries: a root link is followed (ADR-0214) | 0 |
+| `-npa broken` | Linux: `Error: stat <absolute>/broken: no such file or directory`; Windows: `Error: CreateFile <absolute>\broken: The system cannot find the file specified.` | 1 |
+| `-npaL v` (`broken` links to nothing) | `broken` is left out; stderr `gdu: cannot access '<absolute>/v/broken': No such file or directory` (Windows: `The system cannot find the file specified.`), and the directory's flag is `!` | 0 |
 | `-np -m 99 t` | as without (`--max-cores` is capped at 32) | 0 |
 
 Units (fixture `u`): binary prefixes by default, one decimal, bytes below 1024:
@@ -110,7 +113,7 @@ flags `-npa`, list flags split on commas):
 
 | Option | Value | Non-interactive effect |
 |---|---|---|
-| `--archive-browsing` | | Browse zip/jar/tar archives (interactive; later work) |
+| `--archive-browsing` | | Zip, jar and tar archives read as directories, by the scans that build a whole tree: with `--depth`, `--top`, `--output-file`, `--db` or `--sequential`. A plain listing shows no contents (ADR-0215). Tar files compressed with bzip2 or xz, and the terminal UI, are later work |
 | `--collapse-path` | | Collapse single-child directory chains (interactive; no change measured) |
 | `--config-file` | path | Config file (default `$HOME/.gdu.yaml`) |
 | `--ctrl-c-quits` | | Interactive only |
@@ -149,7 +152,7 @@ flags `-npa`, list flags split on commas):
 | `--shell` | string | Interactive only |
 | `-A`, `--show-annexed-size` | | git-annex apparent size |
 | `-a`, `--show-apparent-size` | | Apparent size |
-| `-d`, `--show-disks` | | Mounted disks; on Windows prints `Error: loading mount points: Only Linux platform is supported for listing devices` |
+| `-d`, `--show-disks` | | Mounted disks as a table: Device, Size, Used, Free, Used%, Mount point (ADR-0235); on Windows prints `Error: loading mount points: Only Linux platform is supported for listing devices` |
 | `-k`, `--show-in-kib` | | Sizes in KiB (or kB with `--si`) |
 | `-C`, `--show-item-count` | | Item count column |
 | `-M`, `--show-mtime` | | Latest mtime (no change measured in the listing) |

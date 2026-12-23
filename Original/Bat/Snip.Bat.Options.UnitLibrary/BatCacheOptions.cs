@@ -21,6 +21,9 @@ public sealed class BatCacheOptions
     /// <summary>Gets a value indicating whether --acknowledgements was given: build acknowledgements.bin.</summary>
     public bool Acknowledgements { get; internal set; }
 
-    /// <summary>Gets a value indicating whether -h/--help was given.</summary>
+    /// <summary>Gets a value indicating whether -h/--help was given; nothing after it was read.</summary>
     public bool Help { get; internal set; }
+
+    /// <summary>Gets a value indicating whether the help was asked for as -h, which prints its short form.</summary>
+    public bool ShortHelp { get; internal set; }
 }

@@ -99,7 +99,7 @@ public sealed class FzfInputDecoder
         List<FzfTerminalEvent> events = [];
         waitLimit = null;
         TimeSpan quiet = timeProvider.GetElapsedTime(lastArrival);
-        while (buffer.Count > 0 && NextInput(CollectionsMarshal.AsSpan(buffer), quiet) is ParsedInput input)
+        while (buffer.Count > 0 && NextInputOfBuffer(quiet) is ParsedInput input)
         {
             FzfTerminalEvent? terminalEvent = input.ToEvent(CollectionsMarshal.AsSpan(buffer)[..input.Length]);
             if (terminalEvent is not null)
@@ -111,6 +111,14 @@ public sealed class FzfInputDecoder
         }
 
         return events;
+    }
+
+    /// <summary>The input at the front of the buffer, once a terminal's reply that never ends has been kept from filling it.</summary>
+    private ParsedInput? NextInputOfBuffer(TimeSpan quiet)
+    {
+        int excess = TerminalReplyParser.EndlessReportExcess(CollectionsMarshal.AsSpan(buffer));
+        buffer.RemoveRange(buffer.Count - excess, excess);
+        return NextInput(CollectionsMarshal.AsSpan(buffer), quiet);
     }
 
     /// <summary>The input at the front of the buffer, or null when it must wait (and <see cref="waitLimit"/> says for how long).</summary>

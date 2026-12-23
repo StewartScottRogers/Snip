@@ -254,8 +254,23 @@ public sealed class CsvRecordReaderTests
         Assert.AreEqual(expected, error.Message);
     }
 
+    /// <summary>Measured with <c>mlr --icsv --ojson --ifs '\xe9' cat</c>, which splits at U+00E9: the byte's value is the character's code point.</summary>
+    [TestMethod]
+    public void ReadRecords_SeparatorOneByteAbove7F_SplitsAtThatCodePoint()
+    {
+        CsvRecordReader reader = new(new RecordReaderOptions { FieldSeparator = SeparatorNames.Resolve(@"\xe9") }, new CsvReaderOptions());
+
+        (string records, _) = RoundTrip.Run(reader, new JsonLinesRecordWriter(false), "a\u00e9b\n1\u00e92\n");
+
+        Assert.AreEqual("{\"a\": 1, \"b\": 2}\n", records);
+    }
+
     [TestMethod]
     [DataRow("::", null, "mlr: for CSV, IFS can only be a single character")]
+    [DataRow("", null, "mlr: for CSV, IFS can only be a single character")]
+    [DataRow("\u00e9", null, "mlr: for CSV, IFS can only be a single character")]
+    [DataRow("\u241f", null, "mlr: for CSV, IFS can only be a single character")]
+    [DataRow("\uff0c", null, "mlr: for CSV, IFS can only be a single character")]
     [DataRow(null, ";", "mlr: for CSV, IRS cannot be altered; LF vs CR/LF is autodetected")]
     public void Constructor_BadSeparator_ThrowsMillersMessage(string? fieldSeparator, string? recordSeparator, string expected)
     {

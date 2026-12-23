@@ -39,8 +39,7 @@ internal sealed class DispatchHarness
         registry.Add(new ScriptedAction("trigger", async (context, action) =>
         {
             Log.Add($"trigger({action.Argument})");
-            await context.Get<FzfActionDispatcher>().TriggerAsync(action.Argument!.Split(',').Select(FzfBindingTrigger.Key), CancellationToken.None);
-            return FzfActionResult.Continue;
+            return await context.Get<FzfActionDispatcher>().TriggerAsync(action.Argument!.Split(',').Select(FzfBindingTrigger.Key), CancellationToken.None);
         }));
         Context.Provide<IFzfDispatchState>(State);
         Dispatcher = new FzfActionDispatcher(KeymapFixture.Build(arguments), registry, Context);

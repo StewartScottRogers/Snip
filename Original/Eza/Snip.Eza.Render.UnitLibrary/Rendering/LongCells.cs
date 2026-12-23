@@ -14,10 +14,13 @@ namespace Snip.Eza.Render.Rendering;
 /// cell of <c>-</c> is <c>xx</c>; a device size is <c>df</c> major, <c>xx</c> comma, <c>ds</c> minor; a date is <c>da</c>;
 /// the inode is <c>in</c> (from eza_colors(5); not measured), the octal permissions <c>oc</c>, the links <c>lc</c> (<c>lm</c> for a file with several);
 /// the user <c>uu</c> when it is the running user, <c>uR</c> for root and <c>un</c> otherwise, the group <c>gu</c>,
-/// <c>gR</c> or <c>gn</c> alike; the flags and security context are uncoloured.
+/// <c>gR</c> or <c>gn</c> alike, and either <c>xx</c> when it is unknown; an <c>@</c> after the permissions of an entry with
+/// extended attributes is <c>xa</c>, and a broken link's permissions under <c>-X</c> are all <c>xx</c>; the flags and security context are uncoloured.
 /// </remarks>
 internal sealed class LongCells
 {
+    private const string NoPermissions = "----------";
+
     private readonly RenderSettings settings;
     private readonly TimestampFormatter timestamps;
     private readonly ColourScale? scale;
@@ -37,7 +40,7 @@ internal sealed class LongCells
         this.entries = entries;
         theme = settings.Colours?.Theme;
         scale = ScaleFor(settings);
-        long[] sizes = [.. entries.Where(entry => entry.Metadata.Kind == EntryKind.File).Select(entry => entry.Metadata.Length)];
+        long[] sizes = [.. entries.Select(entry => entry.Metadata.ShownBytes).OfType<long>()];
         smallestSize = sizes.DefaultIfEmpty().Min();
         largestSize = sizes.DefaultIfEmpty().Max();
     }
@@ -48,11 +51,11 @@ internal sealed class LongCells
         [LongColumn.Octal] = (cells, entry) => cells.Paint(Octal(entry.Metadata), "oc"),
         [LongColumn.Permissions] = (cells, entry) => cells.Permissions(entry.Metadata),
         [LongColumn.Links] = (cells, entry) => cells.Links(entry.Metadata),
-        [LongColumn.Size] = (cells, entry) => cells.Size(entry.Metadata, EntrySizeFormatter.FormatSize(entry.Metadata, cells.settings.SizeFormat), entry.Metadata.Length),
+        [LongColumn.Size] = (cells, entry) => cells.Size(entry.Metadata, EntrySizeFormatter.FormatSize(entry.Metadata, cells.settings.SizeFormat), entry.Metadata.ShownBytes ?? 0),
         [LongColumn.Language] = (cells, entry) => entry.Language,
         [LongColumn.CodeLines] = (cells, entry) => entry.CodeLines,
         [LongColumn.CodePercent] = (cells, entry) => entry.CodePercent,
-        [LongColumn.Blocks] = (cells, entry) => cells.Size(entry.Metadata, EntrySizeFormatter.FormatBlocks(entry.Metadata, cells.settings.SizeFormat), entry.Metadata.AllocatedBytes ?? 0),
+        [LongColumn.Blocks] = (cells, entry) => cells.Size(entry.Metadata, EntrySizeFormatter.FormatBlocks(entry.Metadata, cells.settings.SizeFormat), entry.Metadata.ShownBlocks ?? 0),
         [LongColumn.User] = (cells, entry) => cells.User(entry.Metadata),
         [LongColumn.Group] = (cells, entry) => cells.Group(entry.Metadata),
         [LongColumn.Flags] = (cells, entry) => Paint(Flags(entry.Metadata), AnsiStyle.Plain),
@@ -74,7 +77,7 @@ internal sealed class LongCells
         settings.Colours is null ? null : settings.Scale ?? new ColourScale(ColourScaleFields.None, ColourScaleMode.Fixed, MinimumLuminance.Default, settings.Colours);
 
     private static string Octal(EntryMetadata metadata) =>
-        metadata.UnixMode is UnixFileMode mode ? PermissionsFormatter.FormatOctal(mode) : "-";
+        metadata.UnixMode is UnixFileMode mode ? PermissionsFormatter.FormatOctal(mode) : metadata.IsBrokenLink ? "----" : "-";
 
     private static string Flags(EntryMetadata metadata) =>
         metadata.WindowsAttributes is FileAttributes attributes ? PermissionsFormatter.FormatWindowsFlags(attributes) : "-";
@@ -83,26 +86,34 @@ internal sealed class LongCells
         Paint(OwnershipFormatter.FormatLinks(metadata), theme?.LinkCountStyle(metadata.Kind, metadata.LinkCount ?? 0));
 
     private GridCell User(EntryMetadata metadata) =>
-        Paint(OwnershipFormatter.FormatUser(metadata, settings.NumericOwners), theme?.UserStyle(metadata.UserId == settings.CurrentUserId, metadata.UserId == 0));
+        Paint(OwnershipFormatter.FormatUser(metadata, settings.NumericOwners), metadata.UserId is long user ? theme?.UserStyle(user == settings.CurrentUserId, user == 0) : theme?["xx"]);
 
     private GridCell Group(EntryMetadata metadata) =>
         Paint(
-            OwnershipFormatter.FormatGroup(metadata, settings.NumericOwners),
-            theme?.GroupStyle(metadata.GroupId is long group && settings.CurrentGroupIds.Contains(group), metadata.GroupId == 0));
+            OwnershipFormatter.FormatGroup(metadata, settings.NumericOwners, settings.SmartGroup),
+            metadata.GroupId is long group ? theme?.GroupStyle(settings.CurrentGroupIds.Contains(group), group == 0) : theme?["xx"]);
 
-    private GridCell Permissions(EntryMetadata metadata)
+    private GridCell Permissions(EntryMetadata metadata) =>
+        settings.Windows ? WindowsPermissions(metadata) : UnixPermissions(metadata);
+
+    private GridCell WindowsPermissions(EntryMetadata metadata)
     {
-        string text = settings.Windows
-            ? PermissionsFormatter.FormatAttributes(metadata.Kind, metadata.WindowsAttributes ?? FileAttributes.None)
-            : PermissionsFormatter.FormatUnix(metadata.Kind, metadata.UnixMode ?? UnixFileMode.None);
-        if (theme is null)
+        string text = PermissionsFormatter.FormatAttributes(metadata.Kind, metadata.WindowsAttributes ?? FileAttributes.None);
+        return theme is null ? PaintedSpans.Paint(text, AnsiStyle.Plain) : PaintedSpans.Join(PermissionsCell.WindowsSpans(metadata.Kind, text, theme));
+    }
+
+    private GridCell UnixPermissions(EntryMetadata metadata)
+    {
+        if (metadata.IsBrokenLink)
         {
-            return PaintedSpans.Paint(text, AnsiStyle.Plain);
+            return Paint(NoPermissions, "xx");
         }
 
-        return PaintedSpans.Join(settings.Windows
-            ? PermissionsCell.WindowsSpans(metadata.Kind, text, theme)
-            : PermissionsCell.UnixSpans(metadata.Kind, text, theme));
+        string text = PermissionsFormatter.FormatUnix(metadata.Kind, metadata.UnixMode ?? UnixFileMode.None);
+        string mark = metadata.ExtendedAttributes.Count > 0 ? "@" : string.Empty;
+        return theme is null
+            ? PaintedSpans.Paint(text + mark, AnsiStyle.Plain)
+            : PaintedSpans.Join([.. PermissionsCell.UnixSpans(metadata.Kind, text, theme), .. mark.Select(character => (character.ToString(), theme["xa"]))]);
     }
 
     private GridCell Size(EntryMetadata metadata, string text, long bytes)
@@ -112,15 +123,18 @@ internal sealed class LongCells
             return PaintedSpans.Paint(text, AnsiStyle.Plain);
         }
 
-        if (metadata.Kind is EntryKind.CharacterDevice or EntryKind.BlockDevice)
+        if (text == "-")
+        {
+            return PaintedSpans.Paint(text, theme["xx"]);
+        }
+
+        if (metadata.SizedKind is EntryKind.CharacterDevice or EntryKind.BlockDevice)
         {
             int comma = text.IndexOf(',', StringComparison.Ordinal);
             return PaintedSpans.Join([(text[..comma], theme["df"]), (",", theme["xx"]), (text[(comma + 1)..], theme["ds"])]);
         }
 
-        return text == "-"
-            ? PaintedSpans.Paint(text, theme["xx"])
-            : PaintedSpans.Paint(text, scale.SizeStyles(Magnitude(bytes), bytes, smallestSize, largestSize).Number);
+        return PaintedSpans.Paint(text, scale.SizeStyles(Magnitude(bytes), bytes, smallestSize, largestSize).Number);
     }
 
     private GridCell Date(EntryMetadata metadata, TimeField field)

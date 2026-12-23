@@ -16,7 +16,7 @@ namespace Snip.Jq;
 /// </param>
 /// <param name="RuntimeIdentifier">The .NET runtime identifier, which picks the release binary's <c>--build-configuration</c>.</param>
 /// <param name="JqOrigin">The directory of the running application: <c>$ORIGIN</c> and <c>get_jq_origin</c>.</param>
-/// <param name="Clock">The clock <c>now</c> reads and the local time zone the date builtins use.</param>
+/// <param name="Clock">The clock <c>now</c> reads and the local time zone the date builtins use, unless <c>TZ</c> names another on Windows.</param>
 internal sealed record JqSystem(
     Func<string, string?> ReadVariable,
     Func<IEnumerable<KeyValuePair<string, string>>> ReadEnvironment,

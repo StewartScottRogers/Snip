@@ -374,6 +374,16 @@ public sealed class StylePrinterTests
     }
 
     [TestMethod]
+    [DataRow(WrappingMode.Never, "<abcdef>;\n")]
+    [DataRow(WrappingMode.Character, "<abcd>;\n<ef>\n")]
+    public void WriteLine_HyperlinkEnd_FollowsUnbrokenTextAndPrecedesEachBreak(WrappingMode wrapping, string expected)
+    {
+        StyledLine line = new([Painted("abcdef\n") with { HyperlinkEnd = ";" }], null);
+
+        Assert.AreEqual(expected, RenderStyled(StyleComponent.None, wrapping, 4, line));
+    }
+
+    [TestMethod]
     [DataRow(WrappingMode.Never, "ab\n", "<ab>[8]\n")]
     [DataRow(WrappingMode.Never, "abcdefghijkl\n", "<abcdefghijkl>[0]\n")]
     [DataRow(WrappingMode.Never, "ab", "<ab>\n")]

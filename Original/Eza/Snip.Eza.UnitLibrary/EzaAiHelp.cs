@@ -17,7 +17,8 @@ internal static class EzaAiHelp
           `-x`/`--across`, `-w`/`--width COLS`, `-R`/`--recurse`, `-T`/`--tree`, `-L`/`--level DEPTH`, `--follow-symlinks`.
         - Display: `-F`/`--classify [WHEN]`, `--absolute [on|off|follow]`, `--color [WHEN]`,
           `--color-scale [all|age|size]`, `--color-scale-mode fixed|gradient`, `--icons [WHEN]`, `--hyperlink [WHEN]`,
-          `--no-quotes`. WHEN is `always`, `auto` or `never`; an optional value takes the next argument, so write `--icons=always`.
+          `--no-quotes`, `--short-nix` (a Nix store hash as its first eight characters and `…`), `-X`/`--dereference` (a link
+          shown by its target's times and, off Windows, its permissions, owner and size; a broken link by dashes). WHEN is `always`, `auto` or `never`; an optional value takes the next argument, so write `--icons=always`.
         - Filtering: `-a`/`--all` (twice adds `.` and `..`), `-A`/`--almost-all`, `-d`/`--treat-dirs-as-files`,
           `-D`/`--only-dirs`, `-f`/`--only-files`, `--show-symlinks`, `--no-symlinks`, `-I`/`--ignore-glob 'GLOB|GLOB'`,
           `--git-ignore` (what git ignores in the repository of a FILE; a tracked file stays unless its directory is ignored).
@@ -27,8 +28,12 @@ internal static class EzaAiHelp
         - Long view: `-h`/`--header`, `-i`/`--inode`, `-o`/`--octal-permissions`, `-H`/`--links`, `-b`/`--binary`,
           `-B`/`--bytes`, `-S`/`--blocksize`, `-g`/`--group`, `-n`/`--numeric`, `-t`/`--time FIELD`, `-m`, `-u`,
           `--changed`, `-U`, `--time-style default|iso|long-iso|full-iso|relative|+FORMAT`, `-O`/`--flags`, `-Z`/`--context`,
+          `--total-size` (a directory's size is everything in it; no effect on Windows), `--smart-group` (with `-g`, `:` for a
+          group named as the user), `-M`/`--mounts` (`[SOURCE (TYPE)]` after what a file system is mounted on; with `-T` too),
+          `-@`/`--extended` (each extended attribute below its entry; with `-T` too),
           `--no-permissions`, `--no-filesize`, `--no-user`, `--no-time`, `--no-git`. On Windows the permissions column
-          shows file attributes and there is no inode, links, blocks, user or group column.
+          shows file attributes and there is no inode, links, blocks, user or group column, no mount and no extended attribute.
+          Elsewhere an `@` after the permissions marks an entry with extended attributes.
         - Git, with `-l`: `--git` adds each entry's status in the repository of a FILE, staged then unstaged (`-` none, `N` new, `M`
           modified, `D` deleted, `T` type changed, `U` conflicted, `I` ignored; a directory sums up its files); `--git-repos` adds each
           repository's state (`|` clean, `+` changed) and branch, and `--git-repos-no-status` the branch alone. A column with
@@ -39,14 +44,12 @@ internal static class EzaAiHelp
         - `-?`/`--help`, `-v`/`--version`.
         Environment: `COLUMNS`, `NO_COLOR`, `LS_COLORS`, `EZA_COLORS`, `EZA_ICONS_AUTO`, `EZA_ICON_SPACING`,
         `EZA_MIN_LUMINANCE`, `EZA_OVERRIDE_GIT` (set: as `--no-git`), `EZA_STRICT`, `EZA_STDIN_SEPARATOR` (each `EZA_` variable falls back to `EXA_`).
-        Not yet ported (exit 2 with a message): `--total-size`, `-M`/`--mounts`, `-@`/`--extended`, `-X`/`--dereference`, `--smart-group`,
-        `--short-nix`.
 
         Example: `snip list -1 --group-directories-first src` prints the directories of `src`, then its files, one per line.
 
         Exit codes: 0 success (an empty listing too); 2 a command-line error (unknown option, invalid value; eza's
         message on stderr), a FILE that does not exist (`"nosuch": <OS message> (os error 2)` on stderr; the other
-        FILEs are still listed) or an option not yet ported; 3 strict mode (`EZA_STRICT` set) refusing options that do
+        FILEs are still listed); 3 strict mode (`EZA_STRICT` set) refusing options that do
         not combine, `-T` with `-aa`, or an invalid `COLUMNS` or `EZA_ICON_SPACING`.
         """;
 }

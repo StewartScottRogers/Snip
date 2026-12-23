@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <!-- Runs one verb over records with the real DSL functions; Snip.Miller.Verbs.Contracts.UnitTests holds it for every family. -->
+  <ItemGroup>
+    <Compile Include="..\Snip.Miller.Verbs.Contracts.UnitTests\VerbTestRun.cs" Link="VerbTestRun.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Miller.Dsl.Functions.UnitLibrary\Snip.Miller.Dsl.Functions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Records.UnitLibrary\Snip.Miller.Verbs.Records.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

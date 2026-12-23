@@ -56,6 +56,18 @@ public sealed class DiskItemOrderTests
     }
 
     [TestMethod]
+    public void Sort_FileInAnArchiveOnWindows_IsNamedByWhatFollowsTheSlash()
+    {
+        DiskFile inArchive = new("z", new ScanEntry("z", "C:\\a.zip/z", ScanEntryKind.RegularFile, 1, 1, DateTimeOffset.UnixEpoch));
+        DiskFile other = new("b", new ScanEntry("b", "C:\\a.zip\\b", ScanEntryKind.RegularFile, 1, 1, DateTimeOffset.UnixEpoch));
+        DiskItemOrder order = new('\\');
+
+        IReadOnlyList<DiskItem> sorted = order.Sort([inArchive, other], DiskSortKey.Name, DiskSortOrder.Ascending);
+
+        Assert.AreEqual("b z", string.Join(' ', sorted.Select(order.BaseName)));
+    }
+
+    [TestMethod]
     public void Compare_KeyOutsideTheEnum_ComparesByNameOnly()
     {
         DiskFile large = File("/r/a", 9, DateTimeOffset.UnixEpoch);

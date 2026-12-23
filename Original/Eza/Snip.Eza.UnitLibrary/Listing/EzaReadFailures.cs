@@ -1,0 +1,53 @@
+using System.Globalization;
+
+namespace Snip.Eza.Listing;
+
+/// <summary>
+/// Reports on standard error the directories a listing or recursion cannot read, as eza 0.23.5 does without <c>-T</c>; the
+/// exit code stays 0. Measured on Linux and Windows: a directory the user may not read is reported where its listing would
+/// stand, always with the code 13, and again in a closing block once the directories listed beside it are done: the FILE
+/// arguments together, or the directories below one directory under <c>-R</c>. Any other failure, such as a directory removed
+/// since its parent was read, is one line and joins no block.
+/// </summary>
+/// <param name="error">Standard error.</param>
+/// <param name="windows">Whether the error numbers are Windows' or Unix's.</param>
+internal sealed class EzaReadFailures(TextWriter error, bool windows)
+{
+    /// <summary>The depth to leave to when the listing ends: above the arguments, whose depth is 0.</summary>
+    public const int AboveArguments = -1;
+
+    private readonly Stack<(int Depth, List<string> Paths)> denied = new();
+
+    /// <summary>Reports a directory that could not be read.</summary>
+    /// <param name="path">The directory's path, as the listing reached it; it is not quoted.</param>
+    /// <param name="depth">Its depth: 0 for a FILE argument.</param>
+    /// <param name="failure">Why it could not be read.</param>
+    public void Report(string path, int depth, Exception failure)
+    {
+        if (failure is not UnauthorizedAccessException)
+        {
+            error.Write($"{path}: {EzaFileError.Describe(failure, windows)}\n");
+            return;
+        }
+
+        error.Write($"Permission denied: {path} - code: 13\n");
+        if (denied.Count == 0 || denied.Peek().Depth != depth)
+        {
+            denied.Push((depth, []));
+        }
+
+        denied.Peek().Paths.Add(path);
+    }
+
+    /// <summary>Writes the closing blocks of the directories below a depth, the deepest first.</summary>
+    /// <param name="depth">The depth the listing goes on at, or <see cref="AboveArguments"/> at its end.</param>
+    public void LeaveTo(int depth)
+    {
+        while (denied.Count > 0 && denied.Peek().Depth > depth)
+        {
+            List<string> paths = denied.Pop().Paths;
+            error.Write(string.Create(CultureInfo.InvariantCulture, $"\nSkipped {paths.Count} directories due to permission denied: \n"));
+            error.Write(string.Concat(paths.Select(path => $"  {path}\n")));
+        }
+    }
+}

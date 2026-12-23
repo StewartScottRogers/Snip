@@ -22,8 +22,12 @@ public static class GridDetailsLayout
     /// <summary>Renders the listing as a grid of long-view entries that fits the width.</summary>
     /// <param name="listing">The columns, entries and header settings.</param>
     /// <param name="width">The terminal width the grid must fit.</param>
-    /// <returns>The grid's text, each line ended by a line feed; empty when there are no entries.</returns>
-    public static string Render(LongListing listing, ulong width)
+    /// <param name="minimumRows">The fewest lines of entries, the header apart, the grid is used for (<c>EZA_GRID_ROWS</c>).</param>
+    /// <returns>
+    /// The grid's text, each line ended by a line feed; empty when there are no entries, and <see langword="null"/> when it
+    /// would have fewer lines than <paramref name="minimumRows"/>.
+    /// </returns>
+    public static string? Render(LongListing listing, ulong width, ulong minimumRows = 0)
     {
         ArgumentNullException.ThrowIfNull(listing);
         if (listing.Rows.Count == 0)
@@ -36,6 +40,11 @@ public static class GridDetailsLayout
         GridCell[] cells = [.. listing.Rows.Select(row => EntryCell(table, row, namePadding))];
         int columnCount = ChooseColumnCount(cells, width);
         int lineCount = DivideRoundingUp(cells.Length, columnCount);
+        if ((ulong)lineCount < minimumRows)
+        {
+            return null;
+        }
+
         int[] columnWidths = MeasureColumnWidths(cells, columnCount, lineCount);
         StringBuilder text = new();
         if (table.HeaderRow is LongRow header)

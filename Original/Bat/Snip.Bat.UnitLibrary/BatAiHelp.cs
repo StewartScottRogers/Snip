@@ -33,6 +33,8 @@ internal static class BatAiHelp
         - `-l`, `--language`, `-m`, `--map-syntax <glob:syntax>`, `--ignored-suffix`,
           `--fallback-syntax`, `--file-name <name>` (the name a header shows, one per file).
         - `-L`, `--list-languages` and `--list-themes`; `--theme`, `--theme-dark`, `--theme-light`.
+          `--theme=auto` (the default) asks the terminal whether its background is dark or light when standard output is
+          one; `--theme=auto:always` asks even when the output is piped. With no answer within a second it is dark.
         - `-f`, `--force-colorization`, or `--color=always` (colour only, no decorations): syntax highlighting in the
           theme's colours, 24-bit when `COLORTERM` is `truecolor` or `24bit` and 8-bit otherwise;
           `--italic-text <always|never>`; `-H`, `--highlight-line <N:M>` marks lines, only in colour.
@@ -45,15 +47,21 @@ internal static class BatAiHelp
           `--paging=never` or `-P` is given. A pager that is not found gives a warning and the text is printed unpaged.
         - `--set-terminal-title`: when the output is paged, first set the terminal title to `bat: ` and the input names.
         - `-u` is accepted.
+        - `--diagnostic`: a Markdown report of the system, the environment variables bat reads (with their values), the config
+          file and the pager, for a bug report; read it before you share it.
+        - `--acknowledgements`: the licence notices of bat and of the syntaxes and themes Snip bundles.
+        - `--generate-config-file`: write a config file of commented examples; asks on standard input before it replaces one.
+        - `snip view cache --clear`: delete `themes.bin`, `syntaxes.bin` and `metadata.yaml` from the cache directory (`--target <dir>`
+          for another one); `snip view cache` alone, `-h` or `--help` print its help.
 
-        Not yet ported (exit 2, "not yet ported from bat"): `--pager=builtin` at a terminal, `--diagnostic`, `--acknowledgements`,
-        `--generate-config-file`, decorated `--list-languages` and `snip view cache`.
+        Not yet ported (exit 2, "not yet ported from bat"): `--pager=builtin` at a terminal, decorated `--list-languages` and
+        `snip view cache --build`.
 
         Exit codes:
         - 0: every input printed.
         - 1: an input could not be read (`[bat error]: 'x': ...` on stderr; the other inputs still
           print), an unknown `-l` language, a bad `-r`, `-H` or `--map-syntax` value,
-          or a pager that is refused (`bat`, `snip`) or cannot be parsed.
+          a pager that is refused (`bat`, `snip`) or cannot be parsed, or a config file that cannot be written.
         - 2: the command line is not valid (clap's error and usage), or asks for what is not yet ported.
         """;
 }

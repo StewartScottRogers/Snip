@@ -27,16 +27,34 @@ internal sealed class SqlAssignmentPlan
     internal SqlExpression Value { get; }
 
     /// <summary>Plans a SET; a column the table has not is <c>no such column: name</c>.</summary>
-    internal static SqlAssignmentPlan Of(SqlTable table, SqlAssignment assignment)
+    internal static SqlAssignmentPlan Of(SqlTable table, SqlAssignment assignment) =>
+        new(SqlColumnTargets.Of(table, assignment.Columns, name => $"no such column: {name}"), assignment.Value);
+
+    /// <summary>
+    /// Checks that each row value has as many values as its SET has columns, which SQLite does before it looks up any table
+    /// (observed); a subquery is checked when it runs.
+    /// </summary>
+    internal static void RequireMatchingCounts(IEnumerable<SqlAssignment> assignments)
     {
-        int[] targets = SqlColumnTargets.Of(table, assignment.Columns, name => $"no such column: {name}");
-        int supplied = targets.Length == 1 ? 1 : assignment.Value switch
+        foreach (SqlAssignment assignment in assignments)
+        {
+            RequireMatchingCount(assignment);
+        }
+    }
+
+    private static void RequireMatchingCount(SqlAssignment assignment)
+    {
+        int columns = assignment.Columns.Count;
+        int supplied = columns == 1 ? 1 : assignment.Value switch
         {
             SqlRowValueExpression row => row.Values.Count,
-            SqlSubqueryExpression => targets.Length,
+            SqlSubqueryExpression => columns,
             _ => 1,
         };
-        return supplied == targets.Length ? new SqlAssignmentPlan(targets, assignment.Value) : throw Mismatch(targets.Length, supplied);
+        if (supplied != columns)
+        {
+            throw Mismatch(columns, supplied);
+        }
     }
 
     /// <summary>The values assigned, one per target, in the row the scope reads.</summary>

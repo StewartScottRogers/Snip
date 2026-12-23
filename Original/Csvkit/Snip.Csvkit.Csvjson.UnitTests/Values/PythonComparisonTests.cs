@@ -1,5 +1,6 @@
 using System.Numerics;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Json;
 using Snip.Csvkit.Csvjson.Values;
 
 namespace Snip.Csvkit.Csvjson.UnitTests.Values;

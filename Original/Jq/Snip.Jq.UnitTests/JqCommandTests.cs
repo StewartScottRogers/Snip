@@ -418,6 +418,42 @@ public sealed class JqCommandTests
         Assert.AreEqual(expectedError, error);
     }
 
+    /// <summary>jq-1.8.2's exit codes (measured on Windows), without and then with <c>-e</c>.</summary>
+    [TestMethod]
+    [DataRow("halt_error", 5, 5)]
+    [DataRow("halt_error(0)", 0, 0)]
+    [DataRow("halt_error(3)", 3, 3)]
+    [DataRow("halt_error(-3)", 0, 3)]
+    [DataRow("halt_error(-1)", 0, 1)]
+    [DataRow("halt_error(-4)", 0, 4)]
+    [DataRow("halt_error(1.7)", 1, 1)]
+    [DataRow("halt_error(-0.9)", 0, 0)]
+    [DataRow("halt_error(-1.7)", 0, 1)]
+    [DataRow("halt_error(256)", 256, 256)]
+    [DataRow("halt_error(-300)", 0, 300)]
+    [DataRow("halt_error(1e10)", 0, int.MinValue)]
+    [DataRow("halt_error(nan)", 0, int.MinValue)]
+    public void Run_HaltErrorCode_ExitsWithItOrZero_AndWithItsAbsoluteValueUnderExitStatus(string program, int expected, int expectedWithExitStatus)
+    {
+        (int exitCode, _, string error) = JqRunner.Run([program], "1");
+        (int exitCodeWithExitStatus, _, string errorWithExitStatus) = JqRunner.Run(["-e", program], "1");
+
+        Assert.AreEqual((expected, "1\n"), (exitCode, error));
+        Assert.AreEqual((expectedWithExitStatus, "1\n"), (exitCodeWithExitStatus, errorWithExitStatus));
+    }
+
+    /// <summary>-4 is jq's own "no output" code, so <c>-e</c> then looks at what the earlier inputs gave (measured).</summary>
+    [TestMethod]
+    [DataRow("if . == 2 then halt_error(-4) else . end", 0)]
+    [DataRow("if . == 2 then halt_error(-4) else null end", 1)]
+    [DataRow("if . == 2 then halt_error(-3) else null end", 3)]
+    public void Run_HaltErrorAfterAnEarlierOutput_MinusFourExitsByThatOutput(string program, int expected)
+    {
+        (int exitCode, _, string error) = JqRunner.Run(["-e", program], "1 2 3");
+
+        Assert.AreEqual((expected, "2\n"), (exitCode, error));
+    }
+
     [TestMethod]
     public void Run_Halt_ReadsNoFurtherInput()
     {
@@ -601,6 +637,29 @@ public sealed class JqCommandTests
         int exitCode = command.Run(new SnipInvocation(["."], input, output, error, CancellationToken.None));
 
         Assert.AreEqual((expectedExitCode, expectedError), (exitCode, error.ToString()));
+    }
+
+    [TestMethod]
+    [DataRow(true, "\"Thursday, January 1, 1970 12:00:00 AM\"\r\n")]
+    [DataRow(false, "\"Thu Jan  1 00:00:00 1970\"\n")]
+    public void Run_DateBuiltin_AnswersAsThePlatformsJqDoes(bool windows, string expected)
+    {
+        (int exitCode, string output, _) = JqRunner.Run(["-n", "0 | strftime(\"%#c\")"], windows: windows);
+
+        Assert.AreEqual((0, expected), (exitCode, output));
+    }
+
+    [TestMethod]
+    [DataRow(true, "[2015,2,5,18,53,41,4,63]\r\n\"18 EST -0500\"\r\n1425581621\r\n")]
+    [DataRow(false, "[2015,2,5,23,53,41,4,63]\n\"23 UTC +0000\"\n1425599621\n")]
+    public void Run_LocalTimeBuiltins_ReadTheZoneOfTzThemselvesOnlyOnWindows(bool windows, string expected)
+    {
+        (int exitCode, string output, _) = JqRunner.Run(
+            ["-n", "-c", "1425599621 | localtime, strflocaltime(\"%H %Z %z\"), (localtime | mktime)"],
+            windows: windows,
+            environment: new Dictionary<string, string> { ["TZ"] = "EST5EDT" });
+
+        Assert.AreEqual((0, expected), (exitCode, output));
     }
 
     /// <summary>Standard output once the program reading it has gone.</summary>

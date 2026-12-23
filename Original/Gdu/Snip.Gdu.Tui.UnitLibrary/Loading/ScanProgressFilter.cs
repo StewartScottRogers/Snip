@@ -33,6 +33,9 @@ internal sealed class ScanProgressFilter(IScanFilter inner, IReadOnlyList<string
     /// <inheritdoc/>
     public bool IncludesFile(ScanEntry file) => Count(file, !isStopped && inner.IncludesFile(file));
 
+    /// <inheritdoc/>
+    public bool MayIncludeByName(ScanEntry file) => !isStopped && inner.MayIncludeByName(file);
+
     private bool Count(ScanEntry entry, bool isKept)
     {
         if (isKept)

@@ -8,28 +8,30 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// <summary>
 /// <c>INSERT [OR conflict]</c> and <c>REPLACE</c> (<c>lang_insert.html</c>): every row of VALUES or SELECT, read whole
 /// before the first is written, or one row of DEFAULT VALUES. A column the list leaves out takes its DEFAULT; a row
-/// without a rowid takes the next one. Messages are observed.
+/// without a rowid takes the next one. ON CONFLICT clauses act on rows that are not unique (<c>lang_upsert.html</c>). Messages are observed.
 /// </summary>
 internal static class SqlInsertRun
 {
     /// <summary>Inserts the rows; returns how many were written.</summary>
     internal static int Run(SqlStatementContext context, SqlInsertStatement insert)
     {
+        SqlAssignmentPlan.RequireMatchingCounts(insert.Upserts.SelectMany(upsert => upsert.Updates ?? []));
         SqlTable table = context.RequireTable(insert.Table);
-        SqlStatementRefusals.Refuse(insert.Upserts.Count > 0, "upsert (ON CONFLICT DO) is not supported yet");
-        SqlStatementRefusals.Refuse(insert.Returning.Count > 0, "RETURNING is not supported yet");
         int[] targets = insert.Columns.Count > 0
             ? SqlColumnTargets.Of(table, insert.Columns, name => $"table {table.Name} has no column named {name}")
             : [.. Enumerable.Range(0, table.Columns.Count)];
         IReadOnlyList<IReadOnlyList<SqlValue>> rows = ReadSource(context, insert, table, ref targets);
-        SqlRowWriter writer = new(context, table, insert.OrConflict);
-        int written = 0;
+        context = context.With(insert.With);
+        bool givesRowId = targets.Contains(table.Key.AliasColumn ?? SqlColumnTargets.RowId);
+        SqlUpsertPlan? upserts = insert.Upserts.Count > 0 ? new SqlUpsertPlan(context, table, insert, givesRowId) : null;
+        SqlChangedRows changed = SqlChangedRows.Plan(context, table, insert.Returning);
+        SqlRowWriter writer = new(context, table, insert.OrConflict, upserts);
         foreach (IReadOnlyList<SqlValue> source in rows)
         {
-            written += InsertRow(context, table, writer, targets, source) ? 1 : 0;
+            changed.Add(InsertRow(context, table, writer, targets, source));
         }
 
-        return written;
+        return changed.Finish();
     }
 
     private static IReadOnlyList<IReadOnlyList<SqlValue>> ReadSource(SqlStatementContext context, SqlInsertStatement insert, SqlTable table, ref int[] targets)
@@ -52,18 +54,16 @@ internal static class SqlInsertRun
         return result.Rows;
     }
 
-    private static bool InsertRow(SqlStatementContext context, SqlTable table, SqlRowWriter writer, int[] targets, IReadOnlyList<SqlValue> source)
+    private static SqlTableRow? InsertRow(SqlStatementContext context, SqlTable table, SqlRowWriter writer, int[] targets, IReadOnlyList<SqlValue> source)
     {
         SqlValue[] row = [.. Enumerable.Range(0, table.Columns.Count).Select(column => ValueAt(source, Array.IndexOf(targets, column)) ?? SqlDefaultValues.Of(context, table, column))];
         long rowId = RowIdOf(context, table, row, ValueAt(source, Array.IndexOf(targets, SqlColumnTargets.RowId)));
         SqlStoredRows.Store(table, rowId, row);
-        if (!writer.Write(null, rowId, row))
-        {
-            return false;
-        }
+        SqlTableRow? written = writer.Write(null, rowId, row);
 
+        // Observed: a row that is skipped or turned into an update uses up its rowid all the same.
         SqlSequence.Note(context.Catalogue, table, rowId);
-        return true;
+        return written;
     }
 
     // The INTEGER PRIMARY KEY's value, else the rowid named in the column list; NULL or none takes the next rowid.

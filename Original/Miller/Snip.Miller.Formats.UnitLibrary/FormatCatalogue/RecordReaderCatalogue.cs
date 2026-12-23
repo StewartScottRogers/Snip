@@ -1,14 +1,19 @@
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.Box;
 using Snip.Miller.Formats.Csv;
+using Snip.Miller.Formats.Dcf;
 using Snip.Miller.Formats.Dkvp;
+using Snip.Miller.Formats.Dkvpx;
 using Snip.Miller.Formats.FixedWidth;
+using Snip.Miller.Formats.Gen;
 using Snip.Miller.Formats.Json;
 using Snip.Miller.Formats.Markdown;
 using Snip.Miller.Formats.Nidx;
 using Snip.Miller.Formats.Pprint;
+using Snip.Miller.Formats.Recutils;
 using Snip.Miller.Formats.Tsv;
 using Snip.Miller.Formats.Xtab;
+using Snip.Miller.Formats.Yaml;
 
 namespace Snip.Miller.Formats.FormatCatalogue;
 
@@ -20,10 +25,21 @@ namespace Snip.Miller.Formats.FormatCatalogue;
 /// <remarks>Each table holds at most four lambdas: every non-capturing lambda adds a cached-delegate branch to the method that makes it.</remarks>
 public static class RecordReaderCatalogue
 {
-    private static readonly HashSet<string> UnportedNames = new(StringComparer.Ordinal) { "dkvpx", "yaml", "dcf", "recutils", "gen" };
+    /// <summary>The formats whose own folder says how to make the reader, or that it is not ported.</summary>
+    private static readonly RecordReaderRegistration[] Registrations =
+    [
+        DcfReaderRegistration.Registration,
+        DkvpxReaderRegistration.Registration,
+        GenReaderRegistration.Registration,
+        RecutilsReaderRegistration.Registration,
+        YamlReaderRegistration.Registration,
+    ];
+
+    private static readonly HashSet<string> UnportedNames =
+        Registrations.Where(format => format.MakeReader is null).Select(format => format.FormatName).ToHashSet(StringComparer.Ordinal);
 
     private static readonly Dictionary<string, Func<InputFormatSettings, IRecordReader>> Readers =
-        new[] { DelimitedReaders(), KeyedReaders(), TableReaders() }.SelectMany(table => table).ToDictionary(StringComparer.Ordinal);
+        new[] { DelimitedReaders(), KeyedReaders(), TableReaders(), RegisteredReaders() }.SelectMany(table => table).ToDictionary(StringComparer.Ordinal);
 
     /// <summary>Gets the input format names that have a reader.</summary>
     public static IReadOnlyCollection<string> PortedFormatNames => Readers.Keys;
@@ -50,6 +66,9 @@ public static class RecordReaderCatalogue
             ? new FormatNotYetPortedException(formatName)
             : new MillerFormatException($"mlr: unrecognized input format \"{formatName}\"");
     }
+
+    private static Dictionary<string, Func<InputFormatSettings, IRecordReader>> RegisteredReaders() =>
+        Registrations.Select(format => KeyValuePair.Create(format.FormatName, format.MakeReader)).Where(pair => pair.Value is not null).ToDictionary(StringComparer.Ordinal)!;
 
     private static Dictionary<string, Func<InputFormatSettings, IRecordReader>> DelimitedReaders() => new(StringComparer.Ordinal)
     {

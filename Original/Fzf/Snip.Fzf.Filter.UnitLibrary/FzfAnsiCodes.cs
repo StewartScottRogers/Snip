@@ -21,11 +21,12 @@ public static class FzfAnsiCodes
     /// white space a background colour covers, as fzf's <c>transformItem</c> does for the <c>--with-nth</c> fields.
     /// </summary>
     /// <param name="text">The joined <c>--with-nth</c> fields, colour codes included.</param>
+    /// <param name="backgroundAtStart">Whether a background colour is set where the text begins.</param>
     /// <returns>The text fzf matches.</returns>
-    public static string StripAndTrimEnd(string text)
+    public static string StripAndTrimEnd(string text, bool backgroundAtStart)
     {
         string visible = Strip(text);
-        return visible[..Math.Max(visible.TrimEnd().Length, BackgroundScan(text, backgroundAtStart: false).ColouredEnd)];
+        return visible[..Math.Max(visible.TrimEnd().Length, BackgroundScan(text, backgroundAtStart).ColouredEnd)];
     }
 
     /// <summary>Returns whether a background colour is set at the end of <paramref name="text"/>.</summary>

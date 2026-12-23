@@ -9,6 +9,7 @@ public sealed class DifferentialHarness(IProcessRunner runner, string upstreamEx
     /// <summary>
     /// Writes the fixture, runs the upstream in its root and deletes it; then does the same for Snip at the
     /// same path. Each program starts from an identical tree, whatever the other changed in its own.
+    /// When the case asks for it, the tree each program leaves is read before it is deleted, and compared too.
     /// </summary>
     /// <param name="differentialCase">The command line to compare.</param>
     /// <param name="fixture">The tree both programs run in.</param>
@@ -20,11 +21,14 @@ public sealed class DifferentialHarness(IProcessRunner runner, string upstreamEx
     {
         ArgumentNullException.ThrowIfNull(differentialCase);
         ArgumentNullException.ThrowIfNull(fixture);
-        ProcessResult upstream = await RunOnFreshFixtureAsync(upstreamExecutablePath, differentialCase.Arguments).ConfigureAwait(false);
-        ProcessResult snip = await RunOnFreshFixtureAsync(snipExecutablePath, [.. differentialCase.Subcommand, .. differentialCase.Arguments]).ConfigureAwait(false);
-        return new DifferentialOutcome(upstream, snip, ProcessResultComparer.DescribeDifferences(upstream, snip));
+        (ProcessResult upstream, WrittenFiles upstreamFiles) = await RunOnFreshFixtureAsync(upstreamExecutablePath, differentialCase.Arguments).ConfigureAwait(false);
+        (ProcessResult snip, WrittenFiles snipFiles) = await RunOnFreshFixtureAsync(snipExecutablePath, [.. differentialCase.Subcommand, .. differentialCase.Arguments]).ConfigureAwait(false);
+        return new DifferentialOutcome(
+            upstream,
+            snip,
+            ProcessResultComparer.DescribeDifferences(upstream, snip) + WrittenFiles.DescribeDifferences(upstreamFiles, snipFiles));
 
-        async Task<ProcessResult> RunOnFreshFixtureAsync(string executablePath, IReadOnlyList<string> arguments)
+        async Task<(ProcessResult Result, WrittenFiles Files)> RunOnFreshFixtureAsync(string executablePath, IReadOnlyList<string> arguments)
         {
             using FixtureTree tree = fixture.WriteTo(fixtureRootPath);
             ProcessCommand command = new(executablePath, arguments, tree.RootPath)
@@ -32,7 +36,8 @@ public sealed class DifferentialHarness(IProcessRunner runner, string upstreamEx
                 StandardInput = differentialCase.StandardInput,
                 Environment = differentialCase.Environment,
             };
-            return await runner.RunAsync(command, cancellation).ConfigureAwait(false);
+            ProcessResult result = await runner.RunAsync(command, cancellation).ConfigureAwait(false);
+            return (result, differentialCase.ComparesWrittenFiles ? WrittenFiles.ReadFrom(tree.RootPath) : WrittenFiles.None);
         }
     }
 }

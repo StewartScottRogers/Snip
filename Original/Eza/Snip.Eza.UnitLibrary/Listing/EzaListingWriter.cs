@@ -11,7 +11,8 @@ namespace Snip.Eza.Listing;
 
 /// <summary>
 /// Lists eza's FILE arguments as eza 0.23.5 does (measured from the pinned binary). A FILE that cannot be read is
-/// reported on standard error and the rest are listed, ending with exit code 2. Without <c>-T</c>: the arguments listed
+/// reported on standard error and the rest are listed, ending with exit code 2; a directory whose contents cannot be read is reported
+/// too (<see cref="EzaReadFailures"/>, or in its tree) and changes no exit code. Without <c>-T</c>: the arguments listed
 /// as themselves (files, and directories under <c>-d</c>; <c>-I</c> leaves some out) come first, sorted, as one listing;
 /// then each directory's contents in command-line order, headed <c>path:</c> when more than one argument was read, a
 /// blank line before each heading that follows output; <c>-R</c> adds a section per directory below it, and <c>-aa</c>
@@ -23,8 +24,6 @@ namespace Snip.Eza.Listing;
 internal sealed class EzaListingWriter
 {
     private const int MissingFileExitCode = 2;
-    private const string BranchKey = "xx";
-    private const string ParentKey = "lp";
 
     private readonly EzaSettings settings;
     private readonly EzaHost host;
@@ -35,7 +34,10 @@ internal sealed class EzaListingWriter
     private readonly EzaWalkOptions walkOptions;
     private readonly EzaGitColumns git;
     private readonly EzaListedEntries listedEntries;
+    private readonly EzaEntryReader entryReader;
+    private readonly EzaRowDetails details;
     private readonly CodeCounter code;
+    private readonly EzaReadFailures failures;
 
     /// <summary>Initializes the writer for one run.</summary>
     /// <param name="settings">The run's settings.</param>
@@ -47,13 +49,16 @@ internal sealed class EzaListingWriter
         this.host = host;
         output = invocation.Output;
         error = invocation.Error;
-        FileSystemDirectorySource disk = new(info => host.Metadata.Read(info.FullName));
+        failures = new EzaReadFailures(error, host.Windows);
+        entryReader = new EzaEntryReader(settings, host);
+        IEzaDirectorySource disk = host.Directories(entryReader.ReadListed);
+        details = new EzaRowDetails(settings, new EzaMountPoints(host.MountPoints, host.LinkTargets, disk.IdentityOf));
         EzaGitRepositories repositories = new(disk, host.ReadEnvironmentVariable, host.Windows);
         source = new EzaGitIgnoreSource(disk, repositories);
         git = new EzaGitColumns(settings, repositories);
         filter = new EzaEntryFilter(settings.Filter, host.Windows, source.IsGitIgnored);
         walkOptions = new EzaWalkOptions(filter, settings.Sort) { Level = settings.Level, FollowSymlinks = settings.FollowSymlinks };
-        listedEntries = new EzaListedEntries(settings.Render.Names, host.Windows);
+        listedEntries = new EzaListedEntries(settings.Render.Names, !settings.Dereference, host.LinkTargets, disk.IdentityOf, host.Windows);
         code = new CodeCounter(host.Metadata, host.ReadEnvironmentVariable, settings.Render.Colours?.Theme, host.Windows);
     }
 
@@ -80,7 +85,7 @@ internal sealed class EzaListingWriter
         EntryMetadata metadata;
         try
         {
-            metadata = host.Metadata.Read(path);
+            metadata = entryReader.Read(path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -127,12 +132,26 @@ internal sealed class EzaListingWriter
         List<EzaRow> rows = [];
         foreach (EzaArgument argument in Sorted(arguments))
         {
-            rows.AddRange(walker.Walk(argument.Path, argument.Entry).Select(line => line.Depth == 0
-                ? ArgumentRow(argument)
-                : new EzaRow(Listed(line.Entry, line.Path, line.Entry.Name), line.Branches, BranchKey)));
+            IReadOnlyList<TreeLine> lines = walker.Walk(argument.Path, argument.Entry);
+            rows.AddRange(lines.Select((line, index) => TreeRow(argument, line, line.ReadFailure is not null || (index + 1 < lines.Count && lines[index + 1].Depth > line.Depth))));
         }
 
         WriteTable(rows, [.. arguments.Select(argument => argument.Path)]);
+    }
+
+    private EzaRow TreeRow(EzaArgument argument, TreeLine line, bool hasEntriesBelow)
+    {
+        EzaRow row = line.Depth == 0 ? BareArgumentRow(argument) : BranchRow(line);
+        EzaRow detailed = details.AddTo(row, line.Path, line.Branches, hasEntriesBelow);
+        return line.ReadFailure is { } failure
+            ? details.AddReadFailure(detailed, line.Branches, EzaFileError.Describe(failure, host.Windows))
+            : detailed;
+    }
+
+    private EzaRow BranchRow(TreeLine line)
+    {
+        ListedEntry listed = Listed(line.Entry, line.Path);
+        return new EzaRow(listed with { Name = listed.Name with { Branches = line.Branches } });
     }
 
     private void WriteListings(IReadOnlyList<EzaArgument> arguments)
@@ -141,18 +160,31 @@ internal sealed class EzaListingWriter
         WriteTable([.. files.Select(ArgumentRow)], [.. files.Select(file => file.Path)]);
         bool wroteOutput = files.Count > 0;
         bool headsArguments = arguments.Count > 1;
+        EzaRecursionWalker walker = new(source, walkOptions);
         foreach (EzaArgument directory in arguments.Where(argument => filter.ListsContentsOf(argument.Entry)))
         {
-            IReadOnlyList<RecursionSection> sections = settings.Recurse
-                ? new EzaRecursionWalker(source, walkOptions).Walk(directory.Path)
-                : [new RecursionSection(directory.Path, 0, EzaEntrySorter.Sort(filter.Apply(source.ReadEntries(directory.Path)), settings.Sort))];
-            for (int index = 0; index < sections.Count; index++)
+            IReadOnlyList<RecursionSection> sections = settings.Recurse ? walker.Walk(directory.Path) : [walker.ListArgument(directory.Path)];
+            foreach (RecursionSection section in sections)
             {
-                WriteHeading(sections[index].DirectoryPath, wroteOutput, index > 0 || headsArguments);
-                WriteTable(SectionRows(sections[index]), [sections[index].DirectoryPath]);
-                wroteOutput = true;
+                wroteOutput |= WriteSection(section, wroteOutput, section.Depth > 0 || headsArguments);
             }
         }
+
+        failures.LeaveTo(EzaReadFailures.AboveArguments);
+    }
+
+    private bool WriteSection(RecursionSection section, bool afterOutput, bool headed)
+    {
+        failures.LeaveTo(section.Depth);
+        if (section.ReadFailure is { } failure)
+        {
+            failures.Report(section.DirectoryPath, section.Depth, failure);
+            return false;
+        }
+
+        WriteHeading(section.DirectoryPath, afterOutput, headed);
+        WriteTable(SectionRows(section), [section.DirectoryPath]);
+        return true;
     }
 
     private void WriteTable(IReadOnlyList<EzaRow> rows, IReadOnlyList<string> paths) =>
@@ -211,22 +243,31 @@ internal sealed class EzaListingWriter
         return entry with { Language = cells.Language, CodeLines = cells.Lines, CodePercent = cells.Percent };
     }
 
-    private EzaRow DotRow(string name, string path) => Row(new EzaEntry(name, host.Metadata.Read(path)), path);
+    private EzaRow DotRow(string name, string path) => Row(new EzaEntry(name, entryReader.ReadListed(path, EntryKind.Directory)), path);
 
-    private EzaRow Row(EzaEntry entry, string path) => new(Listed(entry, path, entry.Name), string.Empty, BranchKey);
+    private EzaRow Row(EzaEntry entry, string path) => details.AddTo(new EzaRow(Listed(entry, path)), path);
 
-    private ListedEntry Listed(EzaEntry entry, string path, string name) => git.WithCells(listedEntries.Create(entry, path, name), entry, path);
+    private ListedEntry Listed(EzaEntry entry, string path) => git.WithCells(listedEntries.Create(entry, path), entry, path);
 
-    private EzaRow ArgumentRow(EzaArgument argument)
+    private EzaRow ArgumentRow(EzaArgument argument) => details.AddTo(BareArgumentRow(argument), argument.Path);
+
+    private EzaRow BareArgumentRow(EzaArgument argument)
     {
-        NameSettings names = settings.Render.Names;
-        bool splitsParent = names.Absolute == AbsoluteMode.Off && !names.ShowIcons;
-        return splitsParent
-            ? new EzaRow(Listed(argument.Entry, argument.Path, argument.Entry.Name), QuotedParent(argument.Parent), ParentKey)
-            : new EzaRow(Listed(argument.Entry, argument.Path, argument.Parent + argument.Entry.Name), string.Empty, ParentKey);
+        ListedEntry listed = Listed(argument.Entry, argument.Path);
+        string parent = settings.Render.Names.Absolute == AbsoluteMode.Off ? QuotedParent(argument.Parent) : string.Empty;
+        return new EzaRow(listed with { Name = listed.Name with { Parent = parent } });
     }
 
-    // Measured: the parent is quoted apart from the name ('sp ace'\'y z.txt'), and so is a heading ('sp ace':).
-    private string QuotedParent(string parent) =>
-        parent.Length == 0 ? parent : NameQuoting.Apply(parent[..^1], settings.Render.Names.Quote) + parent[^1];
+    // Measured: the parent is quoted apart from the name ('sp ace'\'y z.txt'), whole even around a Nix store hash, and so is a
+    // heading ('sp ace':), whose hashes --short-nix leaves alone.
+    private string QuotedParent(string parent)
+    {
+        if (parent.Length == 0)
+        {
+            return parent;
+        }
+
+        NameSettings names = settings.Render.Names;
+        return NameQuoting.Apply(names.ShortNix ? NixStoreName.Shorten(parent[..^1]) : parent[..^1], names.Quote) + parent[^1];
+    }
 }

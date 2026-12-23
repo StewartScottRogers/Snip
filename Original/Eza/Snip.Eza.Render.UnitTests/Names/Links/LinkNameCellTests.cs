@@ -22,7 +22,7 @@ public sealed class LinkNameCellTests
     private static readonly LinkStyles Styles = LinkStyles.FromTheme(Theme);
     private static readonly AnsiStyle LinkStyle = Theme["ln"];
 
-    private static EntryName Link(string name, string resolved, EntryKind iconKind = EntryKind.File) =>
+    private static EntryName Link(string name, string? resolved, EntryKind iconKind = EntryKind.File) =>
         new(name, EntryKind.Symlink, Fixture + "/" + name, resolved) { IconKind = iconKind };
 
     private static NameSettings Settings(bool icons = false, bool classify = false, bool quote = true, bool hyperlink = false, AbsoluteMode absolute = AbsoluteMode.Off) =>
@@ -257,18 +257,47 @@ public sealed class LinkNameCellTests
     }
 
     [TestMethod]
-    public void Render_HyperlinkBroken_PrintsNoHyperlink()
+    public void Render_HyperlinkBroken_LinksTheLinkItselfUnlessItsPathDoesNotResolve()
     {
-        GridCell cell = Coloured(Link("broken", Fixture + "/nothing"), Broken("nothing"), AnsiStyle.Plain, Settings(hyperlink: true));
+        GridCell resolved = Coloured(Link("broken", Fixture + "/broken"), Broken("nothing"), AnsiStyle.Plain, Settings(hyperlink: true));
+        GridCell unresolved = Coloured(Link("broken", null), Broken("nothing"), AnsiStyle.Plain, Settings(hyperlink: true));
 
-        Assert.AreEqual(Ln + "broken" + Reset + BrokenArrow + Esc + "[4;31mnothing" + Reset, cell.Text);
+        string target = BrokenArrow + Esc + "[4;31mnothing" + Reset;
+        Assert.AreEqual(Esc + "]8;;file://" + Fixture + "/broken" + Esc + "\\" + Ln + "broken" + Reset + Esc + "]8;;" + Esc + "\\" + target, resolved.Text);
+        Assert.AreEqual(Ln + "broken" + Reset + target, unresolved.Text);
     }
 
     [TestMethod]
-    public void Render_AbsoluteFollow_PrintsTheResolvedPathUnlessBroken()
+    public void Render_ShortNix_AbbreviatesAResolvingTargetsHashesOnly()
+    {
+        const string Hash = "3n4gpgvpwz0h7wcj8m2k5s1b9d6f0a4q";
+        NameSettings settings = NameSettings.Default with { ShortNix = true };
+
+        GridCell resolving = Coloured(Link("nix", null), File($"st/{Hash}-e/{Hash}-z"), AnsiStyle.Plain, settings);
+        GridCell directory = Coloured(Link("nixd", null), Directory($"/h/a/st/{Hash}-e"), DirectoryStyle, settings);
+        GridCell broken = Coloured(Link("nixb", null), Broken($"st/{Hash}-gone"), AnsiStyle.Plain, settings);
+
+        Assert.AreEqual(Ln + "nix" + Reset + Arrow + Lp + "st/3n4gpgvp…-e/" + Esc + "[1;90m3n4gpgvp…" + Reset + "-z", resolving.Text);
+        Assert.AreEqual(Ln + "nixd" + Reset + Arrow + Lp + "/h/a/st/" + Esc + "[1;90m3n4gpgvp…" + Esc + "[34m-e" + Reset, directory.Text);
+        Assert.AreEqual(Ln + "nixb" + Reset + BrokenArrow + Esc + $"[4;31mst/{Hash}-gone" + Reset, broken.Text);
+    }
+
+    [TestMethod]
+    public void Render_ParentAndIcon_StandBeforeTheLinksName()
+    {
+        EntryName link = Link("lb", null) with { Parent = "t/" };
+
+        GridCell cell = Coloured(link, Broken("nope/gone"), AnsiStyle.Plain, Settings(icons: true));
+
+        Assert.AreEqual(Ln + "\U000F086F t/lb" + Reset + BrokenArrow + Esc + "[4;31mnope/gone" + Reset, cell.Text);
+        Assert.AreEqual(19, cell.DisplayWidth);
+    }
+
+    [TestMethod]
+    public void Render_AbsoluteFollow_PrintsTheResolvedPathUnlessThereIsNone()
     {
         GridCell resolving = Plain(Link("deep", Fixture + "/sub/in.txt"), File("sub/in.txt"), Settings(absolute: AbsoluteMode.Follow));
-        GridCell broken = Plain(Link("broken", Fixture + "/nothing"), Broken("nothing"), Settings(absolute: AbsoluteMode.Follow));
+        GridCell broken = Plain(Link("broken", null), Broken("nothing"), Settings(absolute: AbsoluteMode.Follow));
 
         Assert.AreEqual(Fixture + "/sub/in.txt -> sub/in.txt", resolving.Text);
         Assert.AreEqual("broken -> nothing", broken.Text);

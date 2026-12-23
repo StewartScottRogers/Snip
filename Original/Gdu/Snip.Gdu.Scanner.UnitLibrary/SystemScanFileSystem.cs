@@ -78,8 +78,8 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     /// <inheritdoc/>
     public ScanEntry? GetLinkTarget(string fullPath)
     {
-        FileSystemInfo? target = new FileInfo(fullPath).ResolveLinkTarget(returnFinalTarget: true);
-        return target is { Exists: true } ? ToEntry(target) : null;
+        string? target = FinalLinkTargetPath.Resolve(fullPath, path => MountPoints.LinkTextOf(new FileInfo(path)));
+        return target is null ? null : GetEntry(target);
     }
 
     /// <inheritdoc/>

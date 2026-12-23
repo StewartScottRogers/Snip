@@ -20,6 +20,28 @@ The attribution this requires is in `Original/Miller/Snip.Miller.UnitLibrary/CLA
 licence's second condition covers binary forms, the notice also goes in the documentation of any
 package that ships `Snippy.Miller`.
 
+### The YAML module mlr reads and writes YAML with
+
+mlr's YAML comes from the Go module `go.yaml.in/yaml/v3`, not from Miller's own source.
+`go.mod` at tag v6.24.0 requires `go.yaml.in/yaml/v3 v3.0.6`, and the pinned `mlr.exe` carries the same
+module path and version in its build information. Its licence was confirmed on 2026-12-22, before its source was
+read, from the module file the Go proxy serves for v3.0.6
+(<https://proxy.golang.org/go.yaml.in/yaml/v3/@v/v3.0.6.zip>). `LICENSE` there names two licences:
+
+- **MIT** for the files ported from the C library libyaml: `apic.go`, `emitterc.go`, `parserc.go`,
+  `readerc.go`, `scannerc.go`, `writerc.go`, `yamlh.go`, `yamlprivateh.go`. "Copyright (c) 2006-2010 Kirill Simonov",
+  "Copyright (c) 2006-2011 Kirill Simonov".
+- **Apache-2.0** for "all the remaining project files" (`decode.go`, `resolve.go`, `yaml.go` and the rest).
+  "Copyright (c) 2011-2019 Canonical Ltd".
+
+`NOTICE` holds "Copyright 2011-2016 Canonical Ltd." and the Apache-2.0 notice.
+
+Both allow a derived work that keeps their notices, and both are compatible with Snip's MIT licence. Snip takes the MIT
+files under MIT and the rest under Apache-2.0, which also asks that a changed file says it was changed, and that the
+text of `NOTICE` goes with the derived work. All of these notices are in
+`Original/Miller/Snip.Miller.Yaml.UnitLibrary/CLAUDE.md`, with which file came from which licence. They
+also belong in the notices of any package that ships `Snippy.Miller`.
+
 ## How the port is made
 
 **The port may read Miller's source** (Go) and translate it to C#. ADR-0003 asks for the licence to
@@ -136,8 +158,10 @@ The first port's part libraries take these:
 | `Snip.Miller.Verbs.Reshape` | reshape, nest, unsparsify, fill-down, fill-empty, sec2gmt |
 | `Snip.Miller.Verbs.Stats` | stats1, stats2, count, count-distinct, merge-fields, top, step |
 | `Snip.Miller.Dsl.*` | put, filter |
+| `Snip.Miller.Verbs.Records` | seqgen |
 
-The other 48 verbs are planned into part libraries by their own task.
+`nothing` is in `Snip.Miller.UnitLibrary`. The other 46 verbs, and the formats still to port, are planned into libraries in ADR-0233; each planned verb library is
+already wired in, and its catalogue is empty until its port lands.
 
 ### DSL
 

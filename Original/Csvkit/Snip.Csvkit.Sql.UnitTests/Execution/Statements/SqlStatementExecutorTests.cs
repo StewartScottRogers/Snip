@@ -102,7 +102,7 @@ public sealed class SqlStatementExecutorTests
     {
         SqlStatementExecutor database = NewDatabase();
         Run(database, "CREATE TABLE t(a)");
-        SqlTableRowScope scope = new(new SqlStatementContext(database.Catalogue, database.Select), database.Catalogue.FindTable(new Sql.Ast.SqlQualifiedName(null, "t"))!, null, 1, null);
+        SqlTableRowScope scope = new(new SqlStatementContext(database.Catalogue, database.Select, new SqlStatementOutcome()), database.Catalogue.FindTable(new Sql.Ast.SqlQualifiedName(null, "t"))!, null, 1, null);
 
         SqlException error = Assert.ThrowsExactly<SqlException>(() => scope.ResolveAggregate(new Sql.Ast.Expressions.SqlFunctionCallExpression("max", false, false, [], [], null)));
 
@@ -136,5 +136,18 @@ public sealed class SqlStatementExecutorTests
         bool equal = SqlNameComparer.Instance.Equals(left, right);
 
         Assert.AreEqual(expected, equal);
+    }
+
+    /// <summary>lang_conflict: FAIL keeps the rows written before it, in a statement with a WITH clause too (observed).</summary>
+    [TestMethod]
+    [DataRow("WITH q AS (SELECT 1) INSERT OR FAIL INTO t VALUES(7,1),(1,2)", "1,1\n7,1")]
+    [DataRow("WITH q AS (SELECT 1) UPDATE OR FAIL t SET b=9, a=CASE a WHEN 1 THEN 5 ELSE 5 END", "5,9\n2,2")]
+    public void Execute_WithAndFail_KeepsEarlierRows(string sql, string expected)
+    {
+        string setup = "CREATE TABLE t(a UNIQUE, b); INSERT INTO t VALUES(1,1);" + (sql.Contains("UPDATE", StringComparison.Ordinal) ? "INSERT INTO t VALUES(2,2);" : string.Empty);
+
+        string transcript = Run(NewDatabaseWithEveryStage(), setup + sql + "; SELECT * FROM t");
+
+        Assert.AreEqual("error: UNIQUE constraint failed: t.a\n" + expected, transcript);
     }
 }

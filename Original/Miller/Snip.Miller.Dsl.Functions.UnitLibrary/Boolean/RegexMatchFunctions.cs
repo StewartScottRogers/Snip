@@ -18,7 +18,7 @@ public static class RegexMatchFunctions
     /// (<c>"a.*b"</c> or <c>"a.*b"i</c>); a computed one may use Miller's quotes and slashes too (<see cref="MillerRegex"/>).
     /// </param>
     /// <returns>
-    /// True or false with the captures; an absent or error operand passed through (input first); an
+    /// True or false with the captures; an absent, error or JSON null operand passed through (input first); an
     /// error when the regex is not a string.
     /// </returns>
     /// <exception cref="MillerRegexParseException">The regex does not parse.</exception>
@@ -39,7 +39,7 @@ public static class RegexMatchFunctions
     /// <summary>Gives <c>s !=~ r</c>: the negation of <see cref="Match"/>, with the same captures.</summary>
     /// <param name="input">The value to match.</param>
     /// <param name="regex">The regex, a string.</param>
-    /// <returns>True or false with the captures; an absent or error operand passed through; an error when the regex is not a string.</returns>
+    /// <returns>True or false with the captures; an absent, error or JSON null operand passed through; an error when the regex is not a string.</returns>
     /// <exception cref="MillerRegexParseException">The regex does not parse.</exception>
     public static MillerRegexMatchResult DoesNotMatch(MillerValue input, MillerValue regex)
     {
@@ -49,15 +49,15 @@ public static class RegexMatchFunctions
             : result;
     }
 
-    /// <summary>Gives the value when no match is tried: an absent or error operand, input first, or an error for a regex that is not a string.</summary>
+    /// <summary>Gives the value when no match is tried: an absent, error or JSON null operand, input first, or an error for a regex that is not a string.</summary>
     private static MillerValue? UnmatchedValue(MillerValue input, MillerValue regex)
     {
-        if (IsAbsentOrError(input))
+        if (IsNotLegit(input))
         {
             return input;
         }
 
-        if (IsAbsentOrError(regex))
+        if (IsNotLegit(regex))
         {
             return regex;
         }
@@ -65,7 +65,7 @@ public static class RegexMatchFunctions
         return regex.Kind is MillerValueKind.String or MillerValueKind.Empty ? null : MillerValue.Error;
     }
 
-    private static bool IsAbsentOrError(MillerValue value) => value.Kind is MillerValueKind.Absent or MillerValueKind.Error;
+    private static bool IsNotLegit(MillerValue value) => value.Kind is MillerValueKind.Absent or MillerValueKind.Error or MillerValueKind.Null;
 
     private static string[] CapturesOf(Match match)
     {

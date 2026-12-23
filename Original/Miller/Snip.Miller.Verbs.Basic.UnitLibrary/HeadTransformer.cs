@@ -3,10 +3,11 @@ using Snip.Miller.Records;
 namespace Snip.Miller.Verbs.Basic;
 
 /// <summary><c>head</c>'s record transformer: a negative count passes all but the last records of each group.</summary>
-internal sealed class HeadTransformer : IRecordTransformer
+internal sealed class HeadTransformer : IInputLimitingTransformer
 {
     private readonly long count;
     private readonly bool allButLast;
+    private readonly bool ungrouped;
     private readonly IReadOnlyList<string> groupBy;
     private readonly Dictionary<string, long> countsByGroup = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Queue<MillerMap>> windowsByGroup = new(StringComparer.Ordinal);
@@ -16,8 +17,13 @@ internal sealed class HeadTransformer : IRecordTransformer
     {
         this.allButLast = count < 0;
         this.count = this.allButLast ? Math.Max(unchecked(-count), 0) : count;
+        this.ungrouped = groupBy is null;
         this.groupBy = groupBy ?? [];
     }
+
+    /// <inheritdoc/>
+    /// <remarks>As Miller's, true once a record beyond the count has come, and never for a grouped or a negative count.</remarks>
+    public bool IgnoresFurtherRecords { get; private set; }
 
     /// <inheritdoc/>
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
@@ -38,6 +44,10 @@ internal sealed class HeadTransformer : IRecordTransformer
         if (seen <= this.count)
         {
             sink.Emit(record);
+        }
+        else
+        {
+            this.IgnoresFurtherRecords = this.ungrouped;
         }
     }
 

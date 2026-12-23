@@ -1,0 +1,34 @@
+---
+id: BL-644
+title: List equal sizes and -s none in the directory's own order in snip list on Unix, and name EXA_ICON_SPACING in its error
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: []
+touches: [Original/Eza/Snip.Eza.Tree.UnitLibrary, Original/Eza/Snip.Eza.Tree.UnitTests, Original/Eza/Snip.Eza.UnitLibrary/Settings, Original/Eza/Snip.Eza.Render.UnitLibrary/Names, Original/Eza/Snip.Eza.Render.UnitTests/Names, Original/Eza/Snip.Eza.UnitTests]
+requirement: none
+created: 2026-12-22
+completed:
+---
+# BL-644 — List equal sizes and -s none in the directory's own order in snip list on Unix, and name EXA_ICON_SPACING in its error
+
+## Goal
+
+On Linux and macOS `snip list` prints entries that sort alike in the order the directory holds them, as eza does, and an invalid `EXA_ICON_SPACING` is named in the error.
+
+## Context
+
+eza is EUPL-1.2: never read its source; measure the pinned eza 0.23.5 binary. Found while measuring BL-290 on Linux. `eza -1 -s none .` prints the order of `ls -U`, and `-s size` keeps that order for entries of one size; snip prints both by name, because `Snip.Eza.Tree`'s `FileSystemDirectorySource.ReadEntries` sorts every listing by name before the sorts see it. ADR-0057 has the measured sort rules (equal entries keep the directory's order).
+With `EZA_ICON_SPACING` unset and `EXA_ICON_SPACING=y`, `eza -1 --icons=always .` ends with exit code 3 and names `EXA_ICON_SPACING`; snip names `EZA_ICON_SPACING`. `Snip.Eza.Render.Grid.GridRows` shows how the same rule is done for `EXA_GRID_ROWS`.
+
+## Acceptance criteria
+
+- [ ] A test off Windows shows `-s none` and `-s size` over entries of one size print the order the directory gives them, and Windows output is unchanged.
+- [ ] A unit test pins the message for an invalid `EXA_ICON_SPACING`.
+- [ ] dotnet build is clean, the fast tests are green, and Measure-CodeQuality.ps1 on every changed library passes every gate.
+
+## Notes
+
+## Log
+
+- 2026-12-22: Created.

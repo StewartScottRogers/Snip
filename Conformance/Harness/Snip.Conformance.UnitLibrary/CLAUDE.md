@@ -1,6 +1,6 @@
 # Snip.Conformance.UnitLibrary
 
-The differential harness: runs a Snip command and the pinned upstream binary (UpstreamVersions.json) on the same fixture and compares exit code, standard output and standard error byte for byte.
+The differential harness: runs a Snip command and the pinned upstream binary (UpstreamVersions.json) on the same fixture and compares exit code, standard output and standard error byte for byte, and on request the files each program leaves.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
@@ -15,6 +15,7 @@ executable in `AppContext.BaseDirectory`:
    fixed timestamp unless given one.
 3. `new DifferentialHarness(new ChildProcessRunner(), upstream, snip).RunAsync(...)` with a `DifferentialCase`,
    such as `new(["find"], ["-e", "json"])`, and a path that does not exist yet.
+   Set `ComparesWrittenFiles` on the case when the programs write files: it also compares the tree each leaves.
 4. Assert `outcome.IsMatch` with `outcome.DifferenceReport` as the message.
 
 ## Rules

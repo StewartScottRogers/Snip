@@ -10,11 +10,11 @@ public sealed class JqHaltErrorDefaultBuiltinTests
     [TestMethod]
     [DataRow("\"bye\\n\"", "bye\n")]
     [DataRow("{\"a\":1}", "{\"a\":1}\n")]
-    public void Invoke_Input_StopsWithExitCodeFive(string input, string expected)
+    public void Invoke_Input_StopsWithCodeFive(string input, string expected)
     {
-        (_, int exitCode, string stderr) = HaltRunner.Run("halt_error", input);
+        (_, int code, string stderr) = HaltRunner.Run("halt_error", input);
 
-        Assert.AreEqual(5, exitCode);
+        Assert.AreEqual(5, code);
         Assert.AreEqual(expected, stderr);
     }
 }

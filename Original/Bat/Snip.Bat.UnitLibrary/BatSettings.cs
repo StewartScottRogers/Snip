@@ -1,3 +1,4 @@
+using Snip.Bat.ColourSchemes;
 using Snip.Bat.Decorations.Style;
 using Snip.Bat.Options;
 using Snip.Bat.Pager;
@@ -100,16 +101,17 @@ internal sealed record BatSettings
     /// <summary>Resolves the settings.</summary>
     /// <param name="options">The parsed options.</param>
     /// <param name="system">The environment.</param>
+    /// <param name="themes">Chooses the theme.</param>
     /// <param name="error">Standard error, for bat's warnings.</param>
     /// <returns>The settings.</returns>
     /// <exception cref="BatErrorException">A <c>--map-syntax</c>, <c>-r</c> or <c>-H</c> value is refused.</exception>
-    public static BatSettings Resolve(BatOptions options, BatSystem system, TextWriter error)
+    public static BatSettings Resolve(BatOptions options, BatSystem system, BatThemeChoice themes, TextWriter error)
     {
         StyleComponent components = ResolveComponents(options, error);
         bool plain = components == StyleComponent.None;
         SyntaxMapping mapping = ResolveMapping(options, system);
         int? givenWidth = GivenTerminalWidth(options.TerminalWidth);
-        string themeName = ThemeSelector.SelectThemeName(ThemeOptions.FromArguments(options.Theme, options.ThemeDark, options.ThemeLight, _ => null), error);
+        string themeName = themes.SelectName(options, isThemeUsed: !LoopsThrough(options));
         return new BatSettings
         {
             Coloured = IsColoured(options),

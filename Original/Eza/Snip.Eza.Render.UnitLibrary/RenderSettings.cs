@@ -22,6 +22,9 @@ public sealed record RenderSettings(EntryLayout Layout, NameSettings Names)
     /// <summary>Gets the width from <see cref="GridWidth.Resolve"/>, or <see langword="null"/> when none is known.</summary>
     public ulong? Width { get; init; }
 
+    /// <summary>Gets the fewest lines the grid-details view is used for, from <see cref="GridRows.Resolve"/>; a shorter grid is printed as the long table.</summary>
+    public ulong MinimumGridRows { get; init; }
+
     /// <summary>Gets the colours when colouring is on (<see cref="Colours.Theme.ColourChoice.ShouldColour"/>), or <see langword="null"/> when it is off.</summary>
     public ColourScheme? Colours { get; init; }
 
@@ -45,6 +48,9 @@ public sealed record RenderSettings(EntryLayout Layout, NameSettings Names)
 
     /// <summary>Gets whether <c>-n</c>/<c>--numeric</c> was given.</summary>
     public bool NumericOwners { get; init; }
+
+    /// <summary>Gets whether <c>--smart-group</c> was given, so a group named as its user is printed <c>:</c>.</summary>
+    public bool SmartGroup { get; init; }
 
     /// <summary>Gets the running user's ID, whose entries' user cell is painted <c>uu</c>; <see langword="null"/> when unknown.</summary>
     public long? CurrentUserId { get; init; }

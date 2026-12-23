@@ -19,6 +19,6 @@ public sealed class ScanOutcome
     /// <summary>Gets gdu's error text (after <c>Error: </c>; gdu exits 1), or <see langword="null"/>.</summary>
     public string? Error { get; }
 
-    /// <summary>Gets the lines gdu prints on stderr while it carries on (each unreadable directory), in tree order.</summary>
+    /// <summary>Gets the lines gdu prints on stderr while it carries on (each unreadable directory, and under <c>--follow-symlinks</c> each broken link), in path order.</summary>
     public IReadOnlyList<string> Warnings { get; }
 }

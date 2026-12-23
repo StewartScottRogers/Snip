@@ -1,54 +1,28 @@
-using System.Numerics;
+using Snip.Decompression;
 
 namespace Snip.Csvkit.Arguments.Input.Decompression;
 
-/// <summary>Decodes bzip2 streams: a header with the block size, blocks, and a CRC over the blocks' CRCs.</summary>
+/// <summary>Decodes bzip2 streams with the shared <see cref="Bzip2Decoder"/>, raising Python's errors.</summary>
 internal sealed class Bzip2StreamDecoder : ICompressedStreamDecoder
 {
-    private readonly Bzip2BlockDecoder blocks = new();
+    private readonly Bzip2Decoder decoder = new();
 
     /// <inheritdoc/>
     public string DataErrorTypeName => CompressedDataErrors.Bzip2TypeName;
 
     /// <inheritdoc/>
-    public bool StartsWithMagic(ReadOnlySpan<byte> bytes) => bytes.StartsWith("BZh"u8) && bytes.Length > 3 && IsBlockSizeDigit(bytes[3]);
+    public bool StartsWithMagic(ReadOnlySpan<byte> bytes) => Bzip2Decoder.StartsWithMagic(bytes);
 
     /// <inheritdoc/>
     public void DecodeStream(CompressedInput input, DecompressedOutput output)
     {
-        Bzip2BitReader bits = new(input);
-        int blockSize = ReadHeader(bits);
-        uint combinedCrc = 0;
-        while (ReadIsBlock(bits))
+        try
         {
-            combinedCrc = BitOperations.RotateLeft(combinedCrc, 1) ^ blocks.DecodeBlock(bits, blockSize, output);
+            output.Write(decoder.DecodeStream(input));
         }
-
-        if (bits.ReadUInt32() != combinedCrc)
+        catch (CompressedDataException error)
         {
-            throw CompressedDataErrors.InvalidBzip2Data();
+            throw CompressedDataErrors.FromBzip2(error);
         }
     }
-
-    private static int ReadHeader(Bzip2BitReader bits)
-    {
-        bits.Expect("BZh"u8);
-        int digit = bits.ReadBits(8);
-        return IsBlockSizeDigit(digit) ? (digit - '0') * 100_000 : throw CompressedDataErrors.InvalidBzip2Data();
-    }
-
-    /// <summary>Reads the magic number of a block (the digits of pi) or of the stream's end (those of its square root).</summary>
-    private static bool ReadIsBlock(Bzip2BitReader bits)
-    {
-        bool isEnd = bits.ReadBits(8) switch
-        {
-            0x31 => false,
-            0x17 => true,
-            _ => throw CompressedDataErrors.InvalidBzip2Data(),
-        };
-        bits.Expect(isEnd ? [0x72, 0x45, 0x38, 0x50, 0x90] : [0x41, 0x59, 0x26, 0x53, 0x59]);
-        return !isEnd;
-    }
-
-    private static bool IsBlockSizeDigit(int value) => value is >= '1' and <= '9';
 }

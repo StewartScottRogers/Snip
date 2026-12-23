@@ -33,9 +33,9 @@ public sealed class SqlStatementExecutor
 
     /// <summary>Runs one statement other than SELECT.</summary>
     /// <param name="statement">The statement.</param>
-    /// <returns>The rows it inserted, updated or deleted (<c>changes()</c>); 0 for any other statement.</returns>
+    /// <returns>How many rows it wrote, and its RETURNING clause's rows.</returns>
     /// <exception cref="SqlException">SQLite's error, after the statement's changes are undone (kept under FAIL).</exception>
-    public int Execute(SqlStatement statement)
+    public SqlStatementResult Execute(SqlStatement statement)
     {
         ArgumentNullException.ThrowIfNull(statement);
         if (!RunnersByType.TryGetValue(statement.GetType(), out Func<SqlStatementContext, SqlStatement, int>? run))
@@ -43,13 +43,14 @@ public sealed class SqlStatementExecutor
             throw new ArgumentException($"{statement.GetType().Name} is not a statement this executor runs; run a SELECT through Select.", nameof(statement));
         }
 
-        SqlStatementContext context = new(Catalogue, Select);
+        SqlStatementOutcome outcome = new();
         int mark = Catalogue.Journal.Mark;
         try
         {
-            return run(context, statement);
+            int rowsWritten = run(new SqlStatementContext(Catalogue, Select, outcome), statement);
+            return new SqlStatementResult(rowsWritten, outcome.Returned);
         }
-        catch (SqlException) when (!context.KeepsChangesOnError)
+        catch (SqlException) when (!outcome.KeepsChangesOnError)
         {
             Catalogue.Journal.UndoTo(mark);
             throw;
@@ -62,6 +63,7 @@ public sealed class SqlStatementExecutor
             }
         }
     }
+
     private static KeyValuePair<Type, Func<SqlStatementContext, SqlStatement, int>>[] SchemaRunners() =>
     [
         new(typeof(SqlCreateTableStatement), (context, statement) => SqlCreateTableRun.Run(context, (SqlCreateTableStatement)statement)),

@@ -1,3 +1,5 @@
+using Snip.Decompression;
+
 namespace Snip.Csvkit.Arguments.Input.Decompression;
 
 /// <summary>Decodes one stream of a compression format whose files may hold several, one after another.</summary>

@@ -13,6 +13,11 @@ public interface IScanFilter
     /// <returns><see langword="true"/> to count it.</returns>
     bool IncludesFile(ScanEntry file);
 
+    /// <summary>Decides from its name alone whether a file may be counted: gdu asks this before it follows a symbolic link, so a broken link left out by its name is not reported.</summary>
+    /// <param name="file">The file, not followed.</param>
+    /// <returns><see langword="false"/> when the name alone leaves it out.</returns>
+    bool MayIncludeByName(ScanEntry file) => true;
+
     /// <summary>Gets a value indicating whether files are filtered (gdu's <c>FilteringFiles</c>: a type, time or minimum size filter), which turns on gdu's rule that a directory holding only empty directories counts as empty.</summary>
     bool FiltersFiles => false;
 

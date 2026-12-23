@@ -23,7 +23,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `IFzfTerminal`: `Size`, `ColourDepth` (`None` means no colour), `ReadEventAsync` (cancellable),
   `WriteAsync` (bytes as they are), `EnterRawMode` (a disposable scope that restores the mode).
 - `FzfTerminalEvent` cases: `FzfKeyEvent` (key, `FzfKeyModifiers`, the `Rune` of a character key, the
-  original bytes), `FzfMouseEvent`, `FzfResizeEvent`, `FzfCursorPositionEvent`, `FzfPasteEvent`. All
+  original bytes), `FzfMouseEvent`, `FzfResizeEvent`, `FzfCursorPositionEvent`,
+  `FzfPasteModeReportEvent`, `FzfPasteEvent`. All
   compare by value; `FzfKeyEvent` compares its bytes one by one.
 - `FzfKey` with modifiers names every fzf key: `ctrl-a` is `Character` `a` with `Ctrl`, `btab` and
   `shift-tab` are `Tab` with `Shift`. Rows and columns in events count from zero.
@@ -77,7 +78,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   own bytes are dropped, never the new ones. An unknown sequence is dropped whole so the next key survives.
 - A bracketed paste (`ESC[200~` to `ESC[201~`) arrives as one `FzfPasteEvent`, only once the end has come.
 - Replies to fzf's startup queries become events: `ESC[row;colR` is `FzfCursorPositionEvent`; the paste-mode report
-  `ESC[?2004;Ps$y` is dropped. SGR mouse reports become `FzfMouseEvent`; double clicks are the keymap's, which holds
+  `ESC[?2004;Ps$y` is `FzfPasteModeReportEvent`. A malformed, broken off or endless one is dropped, never typed into the
+  query, which differs from fzf on purpose (ADR-0231). SGR mouse reports become `FzfMouseEvent`; double clicks are the keymap's, which holds
   the clock.
 - Spellings measured on fzf 0.76.0: byte 8 is `ctrl-backspace` (fzf's ctrl-h), 127 is `backspace`, `ESC` 8 is
   `ctrl-alt-backspace`, and `ESC` CR is `ctrl-alt-m`, which is how fzf names alt-enter (there is no alt-enter key).
@@ -90,7 +92,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   terminal scrolls when there is no room), `ESC[J`, mouse and paste modes on, back up to the first line, and with the
   mouse on one more `ESC[6n` for `AreaTopRow`. `FzfInlineOptions.Lines` is already resolved (`FzfSizes`). No answer
   turns the mouse off; keys read during a wait are `PendingEvents`. `EndAsync(cursorFrameRow)` erases the lines (or
-  `ESC8` with `--no-clear`) and turns the modes off; paste mode always ends off, as the decoder drops DECRPM.
+  `ESC8` with `--no-clear`) and turns the mouse off; paste mode ends on when the first paste mode report
+  before the second cursor report said it was on (`WasPasteModeOn`), else off.
 
 ## Platform
 

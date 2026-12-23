@@ -36,11 +36,12 @@ internal static class MillerHelp
 
     /// <summary>Runs a terminal: <c>version</c>, or <c>help</c> with no topic or <c>help verb</c>.</summary>
     /// <param name="arguments">The terminal's name and its arguments.</param>
+    /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
     /// <param name="platform">Go's name of the platform, such as <c>windows/amd64</c>.</param>
     /// <param name="output">Standard output.</param>
     /// <param name="error">Standard error.</param>
     /// <returns>The exit code.</returns>
-    public static int Terminal(IReadOnlyList<string> arguments, string platform, TextWriter output, TextWriter error)
+    public static int Terminal(IReadOnlyList<string> arguments, IReadOnlyDictionary<string, IMillerVerb> portedVerbs, string platform, TextWriter output, TextWriter error)
     {
         if (arguments[0] == "version")
         {
@@ -53,7 +54,7 @@ internal static class MillerHelp
         }
 
         return arguments[0] == "help" && arguments[1] == "verb"
-            ? HelpVerbs(arguments, output, error)
+            ? HelpVerbs(arguments, portedVerbs, output, error)
             : NotYetPorted("mlr " + string.Join(' ', arguments), error);
     }
 
@@ -67,7 +68,7 @@ internal static class MillerHelp
         return 2;
     }
 
-    private static int HelpVerbs(IReadOnlyList<string> arguments, TextWriter output, TextWriter error)
+    private static int HelpVerbs(IReadOnlyList<string> arguments, IReadOnlyDictionary<string, IMillerVerb> portedVerbs, TextWriter output, TextWriter error)
     {
         if (arguments.Count == 2)
         {
@@ -77,7 +78,7 @@ internal static class MillerHelp
         StringBuilder text = new();
         foreach (string name in arguments.Skip(2))
         {
-            if (MillerVerbCatalogue.Ported.TryGetValue(name, out IMillerVerb? verb))
+            if (portedVerbs.TryGetValue(name, out IMillerVerb? verb))
             {
                 text.Append(name).Append('\n').Append(verb.Usage);
             }

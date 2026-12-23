@@ -26,7 +26,7 @@ public sealed class JqDateBuiltinsTests
     {
         JqBuiltinCatalogue catalogue = new();
 
-        JqDateBuiltins.Register(catalogue, TimeProvider.System);
+        JqDateBuiltins.Register(catalogue, TimeProvider.System, JqDatePlatform.Linux);
 
         Assert.IsTrue(catalogue.TryFind(name, arity, out IJqBuiltin? builtin));
         Assert.AreEqual(name, builtin.Name);
@@ -48,15 +48,15 @@ public sealed class JqDateBuiltinsTests
     [TestMethod]
     public void Register_NullArguments_Throw()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => JqDateBuiltins.Register(null!, TimeProvider.System));
-        Assert.ThrowsExactly<ArgumentNullException>(() => JqDateBuiltins.Register(new JqBuiltinCatalogue(), null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => JqDateBuiltins.Register(null!, TimeProvider.System, JqDatePlatform.Linux));
+        Assert.ThrowsExactly<ArgumentNullException>(() => JqDateBuiltins.Register(new JqBuiltinCatalogue(), null!, JqDatePlatform.Linux));
     }
 
     [TestMethod]
     public void Register_NowAndLocalTime_ReadTheInjectedClockAndZone()
     {
         JqBuiltinCatalogue catalogue = new();
-        JqDateBuiltins.Register(catalogue, new FixedClock(DateProgramRunner.MeasuredNow, FixedClock.Arizona));
+        JqDateBuiltins.Register(catalogue, new FixedClock(DateProgramRunner.MeasuredNow, FixedClock.Arizona), JqDatePlatform.Windows);
         catalogue.TryFind("now", 0, out IJqBuiltin? now);
 
         JqValue seconds = now!.Invoke(JqValue.Null, []);

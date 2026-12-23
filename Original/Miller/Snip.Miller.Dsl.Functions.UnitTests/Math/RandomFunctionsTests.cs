@@ -74,6 +74,29 @@ public sealed class RandomFunctionsTests
     }
 
     [TestMethod]
+    [DataRow("urand", "", "float 0.6046602879796196", "float 0.9405090880450124")]
+    [DataRow("urand32", "", "int 2596996162", "int 4039455774")]
+    [DataRow("urandint", "1 1000", "int 605", "int 941")]
+    [DataRow("urandrange", "-2 5.5", "float 2.5349521598471467", "float 5.053818160337594")]
+    public void Call_SeedOne_GivesMlrsNumbers(string name, string arguments, string first, string second)
+    {
+        MillerRandomSource source = new(1);
+
+        Assert.AreEqual(first, MathCalls.Evaluate(name, arguments, source));
+        Assert.AreEqual(second, MathCalls.Evaluate(name, arguments, source));
+    }
+
+    [TestMethod]
+    public void Urandelement_SeedOne_PicksMlrsElements()
+    {
+        MillerRandomSource source = new(1);
+        MillerValue array = MillerValue.FromArray([.. "abcde".Select(letter => MillerValue.FromString(letter.ToString()))]);
+
+        Assert.AreEqual("a", MathCalls.Call("urandelement", [array], source).OutputText);
+        Assert.AreEqual("b", MathCalls.Call("urandelement", [array], source).OutputText);
+    }
+
+    [TestMethod]
     public void Urand_ContextsOwnSource_DrawsOnTheUnitInterval()
     {
         for (int draw = 0; draw < 100; draw++)

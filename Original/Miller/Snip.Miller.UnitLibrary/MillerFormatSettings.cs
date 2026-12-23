@@ -2,6 +2,7 @@ using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.Csv;
 using Snip.Miller.Formats.FixedWidth;
 using Snip.Miller.Formats.FormatCatalogue;
+using Snip.Miller.Formats.Gen;
 using Snip.Miller.Formats.Json;
 using Snip.Miller.Formats.Markdown;
 using Snip.Miller.Formats.Pprint;
@@ -35,6 +36,8 @@ internal static class MillerFormatSettings
             Table = new TableReaderOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput, FileName = fileName },
             BarredPprintInput = reader.BarredPprintInput,
             FixedWidthColumns = columns,
+            Gen = new GenReaderOptions { FieldName = reader.GeneratorFieldName, Start = reader.GeneratorStart, Step = reader.GeneratorStep, Stop = reader.GeneratorStop },
+            RecutilsArrays = reader.RecutilsArrays,
             JsonList = jsonList,
         };
     }
@@ -64,6 +67,7 @@ internal static class MillerFormatSettings
         },
         Markdown = new MarkdownWriterOptions { Aligned = writer.MarkdownAlignedOutput, RightAlignNumeric = writer.RightAlignNumericOutput },
         Xtab = new XtabWriterOptions { RightAlignValues = writer.RightAlignedXtabOutput },
+        YamlListWrap = writer.WrapYamlOutputInOuterList,
         JsonList = jsonList,
     };
 

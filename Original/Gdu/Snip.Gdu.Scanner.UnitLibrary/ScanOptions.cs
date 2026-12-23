@@ -1,6 +1,6 @@
 namespace Snip.Gdu.Scanner;
 
-/// <summary>gdu's scan options: <c>--sequential</c>, <c>--max-cores</c>, <c>--no-cross</c> and <c>--follow-symlinks</c>.</summary>
+/// <summary>gdu's scan options: <c>--sequential</c>, <c>--max-cores</c>, <c>--no-cross</c>, <c>--follow-symlinks</c> and <c>--archive-browsing</c>.</summary>
 public sealed record ScanOptions
 {
     /// <summary>Gets a value indicating whether directories are scanned one at a time (<c>--sequential</c>).</summary>
@@ -15,9 +15,21 @@ public sealed record ScanOptions
     /// <summary>Gets a value indicating whether a symbolic link to a file counts that file's size (<c>--follow-symlinks</c>).</summary>
     public bool FollowSymlinks { get; init; }
 
+    /// <summary>Gets a value indicating whether zip, jar and tar files are read as directories (<c>--archive-browsing</c>).</summary>
+    public bool BrowseArchives { get; init; }
+
+    /// <summary>Gets what opens an archive, from its absolute path, as a stream that can seek; the default opens it on the disk.</summary>
+    public Func<string, Stream> OpenArchive { get; init; } = OpenOnDisk;
+
     /// <summary>Gets how many directories are read at once, as gdu caps <see cref="MaxCores"/>.</summary>
     /// <param name="processorCount">The machine's processor count.</param>
     /// <returns>The degree of parallelism.</returns>
     public int EffectiveCores(int processorCount) =>
         MaxCores >= 1 && MaxCores <= processorCount ? MaxCores : processorCount;
+
+    /// <summary>Opens a file on the disk to read it, following a symbolic link, while others may write or delete it.</summary>
+    /// <param name="fullPath">The absolute path of the file.</param>
+    /// <returns>The file.</returns>
+    public static Stream OpenOnDisk(string fullPath) =>
+        new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 }

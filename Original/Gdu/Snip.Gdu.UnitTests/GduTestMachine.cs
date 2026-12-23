@@ -1,4 +1,5 @@
 using Snip.Command.Abstractions;
+using Snip.Gdu.Report.Devices;
 using Snip.Gdu.Report.Json;
 
 namespace Snip.Gdu;
@@ -34,6 +35,8 @@ internal sealed class GduTestMachine
 
     public ScriptedTerminal Terminal { get; } = new();
 
+    public IMountedDiskReader MountedDisks { get; init; } = new LinuxMountedDiskReader(_ => string.Empty, _ => default);
+
     public Dictionary<string, string> Variables { get; } = new(StringComparer.Ordinal);
 
     public Func<string, bool, JsonImportOutcome> ReadAnalysisFile { get; set; } = (path, _) => new JsonImportOutcome(null, $"opening input file: open {path}: no such file or directory");
@@ -50,7 +53,11 @@ internal sealed class GduTestMachine
         ReadAnalysisFile,
         new GduOutputFile(Disk.IsWindows),
         name => Variables.GetValueOrDefault(name),
-        Terminal.Machine);
+        Terminal.Machine)
+    {
+        OpenArchive = Disk.OpenFile,
+        MountedDisks = MountedDisks,
+    };
 
     public (int ExitCode, string Output, string Error) Run(params string[] arguments) => RunWithInput(string.Empty, arguments);
 

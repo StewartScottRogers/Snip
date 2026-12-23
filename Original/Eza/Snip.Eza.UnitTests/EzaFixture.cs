@@ -1,6 +1,8 @@
 using Snip.Command.Abstractions;
 using Snip.Eza.Metadata;
 using Snip.Eza.Metadata.Reading;
+using Snip.Eza.Sorting;
+using Snip.Eza.Tree;
 
 namespace Snip.Eza;
 
@@ -47,8 +49,32 @@ internal sealed class EzaFixture : IDisposable
     /// <summary>Gets the paths whose metadata read fails, and the exception it fails with.</summary>
     public Dictionary<string, Exception> FailingReads { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets the directories, by the path the listing builds, whose entries cannot be read, and the exception it fails with.</summary>
+    public Dictionary<string, Exception> FailingDirectories { get; } = new(StringComparer.Ordinal);
+
     /// <summary>Gets the paths whose metadata reads as a symbolic link.</summary>
     public HashSet<string> Symlinks { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets what each path in <see cref="Symlinks"/> leads to; a path not here is a broken link.</summary>
+    public Dictionary<string, EntryMetadata> LinkTargets { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets the target each symbolic link stores; a link not here cannot be read, and has no arrow after its name.</summary>
+    public Dictionary<string, string> LinkTexts { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets or sets the running user.</summary>
+    public RunningUser RunningUser { get; set; } = RunningUser.Unknown;
+
+    /// <summary>Gets the extended attributes of the paths that have some.</summary>
+    public Dictionary<string, ExtendedAttribute[]> ExtendedAttributes { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets the file systems mounted.</summary>
+    public List<MountPoint> MountPoints { get; } = [];
+
+    /// <summary>Gets the metadata each path reads as, in place of the disk's.</summary>
+    public Dictionary<string, EntryMetadata> Metadata { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets or sets whether eza's Windows rules apply; the running platform's by default.</summary>
+    public bool Windows { get; set; } = OperatingSystem.IsWindows();
 
     /// <summary>Gets or sets whether standard input is a terminal.</summary>
     public bool InputIsTerminal { get; set; }
@@ -63,6 +89,20 @@ internal sealed class EzaFixture : IDisposable
     /// <param name="parts">The names below the root.</param>
     /// <returns>The path.</returns>
     public string PathOf(params string[] parts) => Path.Join([Root, .. parts]);
+
+    /// <summary>Makes a path of the fixture read as a symbolic link.</summary>
+    /// <param name="path">The path.</param>
+    /// <param name="text">The target the link stores.</param>
+    /// <param name="target">What it leads to, or <see langword="null"/> for a broken link.</param>
+    public void AddLink(string path, string text, EntryMetadata? target)
+    {
+        Metadata[path] = new EntryMetadata(EntryKind.Symlink, text.Length) { UnixMode = (UnixFileMode)511 };
+        LinkTexts[path] = text;
+        if (target is not null)
+        {
+            LinkTargets[path] = target;
+        }
+    }
 
     /// <summary>Runs <c>snip list</c>.</summary>
     /// <param name="arguments">The arguments.</param>
@@ -91,7 +131,37 @@ internal sealed class EzaFixture : IDisposable
         _ => TerminalWidth,
         new FixedTimeProvider(FileTime.AddDays(30)),
         new FakeMetadataReader(this),
-        OperatingSystem.IsWindows());
+        new FakeLinkTargetReader(this),
+        new FakeExtendedAttributeReader(this),
+        new FakeMountPointReader(this),
+        () => RunningUser,
+        metadataOf => new FailingDirectorySource(this, EzaHost.Process.Directories(metadataOf)),
+        Windows);
+
+    private sealed class FailingDirectorySource(EzaFixture fixture, IEzaDirectorySource disk) : IEzaDirectorySource
+    {
+        public IReadOnlyList<EzaEntry> ReadEntries(string directoryPath) =>
+            fixture.FailingDirectories.TryGetValue(directoryPath, out Exception? exception) ? throw exception : disk.ReadEntries(directoryPath);
+
+        public string IdentityOf(string directoryPath) => disk.IdentityOf(directoryPath);
+    }
+
+    private sealed class FakeLinkTargetReader(EzaFixture fixture) : ILinkTargetMetadataReader
+    {
+        public EntryMetadata? Read(string linkPath) => fixture.LinkTargets.GetValueOrDefault(linkPath);
+
+        public string? ReadText(string linkPath) => fixture.LinkTexts.GetValueOrDefault(linkPath);
+    }
+
+    private sealed class FakeExtendedAttributeReader(EzaFixture fixture) : IExtendedAttributeReader
+    {
+        public IReadOnlyList<ExtendedAttribute> Read(string path, bool followLink) => fixture.ExtendedAttributes.GetValueOrDefault(path, []);
+    }
+
+    private sealed class FakeMountPointReader(EzaFixture fixture) : IMountPointReader
+    {
+        public IReadOnlyList<MountPoint> Read() => fixture.MountPoints;
+    }
 
     private sealed class FakeMetadataReader(EzaFixture fixture) : IEntryMetadataReader
     {
@@ -104,7 +174,7 @@ internal sealed class EzaFixture : IDisposable
                 throw exception;
             }
 
-            EntryMetadata metadata = system.Read(path);
+            EntryMetadata metadata = fixture.Metadata.GetValueOrDefault(path) ?? system.Read(path);
             return fixture.Symlinks.Contains(path) ? metadata with { Kind = EntryKind.Symlink } : metadata;
         }
     }

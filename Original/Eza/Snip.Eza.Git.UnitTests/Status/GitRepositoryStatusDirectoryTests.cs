@@ -7,6 +7,16 @@ namespace Snip.Eza.Git.UnitTests.Status;
 public sealed class GitRepositoryStatusDirectoryTests
 {
     [TestMethod]
+    public void StatusOf_DirectoryThatCannotBeRead_HoldsNothingUntracked()
+    {
+        using StatusRepository repository = new();
+        repository.Tracked("p/f");
+        GitRepositoryStatus status = repository.Open();
+
+        Assert.AreEqual("--", repository.Text(status, "gone", isDirectory: true));
+    }
+
+    [TestMethod]
     public void StatusOf_DirectoriesOfUnstagedChanges_TakeTheHighestRank()
     {
         using StatusRepository repository = new();

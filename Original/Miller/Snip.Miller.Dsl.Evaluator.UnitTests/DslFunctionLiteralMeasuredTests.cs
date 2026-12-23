@@ -88,6 +88,32 @@ public sealed class DslFunctionLiteralMeasuredTests
         Assert.AreEqual(expectedExitCode, exitCode, program);
     }
 
+    /// <summary>A funct passed to a built-in function outside the higher-order and typing classes, and a map or an array that holds one.</summary>
+    [TestMethod]
+    [DataRow("end { f = func(a) { return a }; print strlen(f); print f + 1; print f . \"x\"; print f == f; print f < 1; print -f; print !f; print f .+ 1 }", "(error)\n(error)\n(error)\n(error)\n(error)\n(error)\n(error)\n(error)\n", "", 0)]
+    [DataRow("end { f = func(a) { return a }; print min(f, 1); print max(f, 1); print abs(f); print int(f); print boolean(f); print depth(f); print fmtnum(f, \"%d\") }", "(error)\n(error)\n(error)\n(error)\n(error)\n(error)\n(error)\n", "", 0)]
+    [DataRow("end { f = func(a) { return a }; print string(f); print hexfmt(f); print toupper(f); print sec2gmt(f); print length(f) }", "function-literal-000001\nfunction-literal-000001\nfunction-literal-000001\nfunction-literal-000001\n1\n", "", 0)]
+    [DataRow("end { f = func(a) { return a }; print typeof(string(f)); print typeof(hexfmt(f)); print typeof(toupper(f)); print typeof(sec2gmt(f)) }", "string\nfunct\nfunct\nfunct\n", "", 0)]
+    [DataRow("func h(a) { return a } end { print strlen(h); print toupper(h); print h . 1 }", "(error)\nh\n(error)\n", "", 0)]
+    [DataRow("end { f = func(a) { return a }; print fmtifnum(f, \"%d\"); print index(f, \"literal\"); print substr1(f, 1, 8); print json_stringify(f); print leafcount(f) }", "function-literal-000001\n10\nfunction\n(error)\n(error)\n", "", 0)]
+    [DataRow("end { f = func(a) { return a }; print json_encode(f) }", "", "mlr: function name not found: json_encode\n", 1)]
+    [DataRow("end { f = func(a) { return a }; print format_values(f) }", "", "mlr: function name not found: format_values\n", 1)]
+    [DataRow("end { f = func(a) { return a }; print {\"a\": f} }", "", "mlr: internal coding error detected\n", 1)]
+    [DataRow("end { f = func(a) { return a }; print [f] }", "", "mlr: internal coding error detected\n", 1)]
+    [DataRow("end { f = func(a) { return a }; print concat(f, 1) }", "", "mlr: internal coding error detected\n", 1)]
+    [DataRow("end { f = func(a) { return a }; print append([1], f) }", "", "mlr: internal coding error detected\n", 1)]
+    [DataRow("end { f = func(a) { return a }; print {\"a\": 1, \"b\": {\"c\": [1, f]}} }", "", "mlr: internal coding error detected\n", 1)]
+    [DataRow("end { f = func(a) { return a }; dump {\"a\": f} }", "", "mlr: internal coding error detected\n", 1)]
+    [DataRow("end { f = func(a) { return a }; print \"before\"; print [f] }", "", "mlr: internal coding error detected\n", 1)]
+    [DataRow("end { print [1, @none] }", "", "mlr: internal coding error: absent-values should not have been assigned\n", 1)]
+    [DataRow("end { f = func(a) { return a }; print concat(@none, f) }", "", "mlr: internal coding error: absent-values should not have been assigned\n", 1)]
+    [DataRow("end { f = func(a) { return a }; print concat(f, @none) }", "", "mlr: internal coding error detected\n", 1)]
+    [DataRow("end { f = func(a) { return a }; y = [f, 1]; m = {\"a\": f}; print typeof(y); print typeof(m[\"a\"]); print joinv(y, \",\") }", "array\nfunct\nfunction-literal-000001,1\n", "", 0)]
+    [DataRow("end { f = func(a) { return a }; print exec(f, [\"a\"]); print system(f) }", "(error)\n(error)\n", "", 0)]
+    [DataRow("end { n = json_parse(\"null\"); f = func(a) { return a }; print n =~ \"a\"; print \"a\" !=~ n; print f =~ \"fun\"; print n =~ f }", "null\nnull\ntrue\nnull\n", "", 0)]
+    public void PassesAFunctToABuiltinFunction_AsMlrDoes(string program, string expectedOutput, string expectedError, int expectedExitCode) =>
+        this.RunsWithNoRecords_AsMlrDoes(program, expectedOutput, expectedError, expectedExitCode);
+
     [TestMethod]
     [DataRow(new[] { "put", "-z", "func f(a) { return a } $d = typeof(f)" }, "a=1,b=2,c=hello,d=funct\na=3,b=,c=world,d=funct\na=5,b=x7,c=abc,d=funct\n")]
     [DataRow(new[] { "put", "f = func(a) { return a . \"!\" }; $y = f; $z = typeof($y); $w = f($c)" }, "a=1,b=2,c=hello,y=function-literal-000001,z=funct,w=hello!\na=3,b=,c=world,y=function-literal-000001,z=funct,w=world!\na=5,b=x7,c=abc,y=function-literal-000001,z=funct,w=abc!\n")]

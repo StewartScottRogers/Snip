@@ -13,16 +13,18 @@ internal static class SqlDeleteRun
     internal static int Run(SqlStatementContext context, SqlDeleteStatement delete)
     {
         SqlTable table = context.RequireTable(delete.Table);
-        SqlStatementRefusals.Refuse(delete.Returning.Count > 0, "RETURNING is not supported yet");
         context = context.With(delete.With);
         new SqlReferenceCheck(context.Select.Environment.Functions).Check(delete.Where, new SqlTableRowScope(context, table, delete.Alias, 0, null), false);
+        SqlChangedRows changed = SqlChangedRows.Plan(context, table, delete.Returning);
         long[] doomed = [.. table.RowIds.Where(rowId => delete.Where is null
             || context.Evaluator.IsTrue(delete.Where, new SqlTableRowScope(context, table, delete.Alias, rowId, table.FindRow(rowId))) == true)];
         foreach (long rowId in doomed)
         {
+            SqlTableRow removed = new(rowId, table.FindRow(rowId)!);
             context.Catalogue.RemoveRow(table, rowId);
+            changed.Add(removed);
         }
 
-        return doomed.Length;
+        return changed.Finish();
     }
 }

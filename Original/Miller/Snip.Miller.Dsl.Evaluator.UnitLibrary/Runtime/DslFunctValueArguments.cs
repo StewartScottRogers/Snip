@@ -62,29 +62,25 @@ internal static class DslFunctValueArguments
     }
 
     /// <summary>
-    /// Makes the call of a built-in function: each funct argument is also a callback, and its place in the
-    /// arguments holds the funct itself for the typing functions (which read its type) and absent for every
-    /// other function, as the built-in library's contract asks.
+    /// Makes the call of a built-in function: each funct argument stays in its place and is also a callback,
+    /// which a higher-order function calls.
     /// </summary>
     /// <param name="name">The built-in function's name.</param>
     /// <param name="values">The arguments' values.</param>
-    /// <param name="keepsFunctValues">Whether the function is one of the typing class.</param>
     /// <param name="state">The program's state, which the callbacks run in.</param>
     /// <returns>The call.</returns>
-    public static MillerFunctionCall ToCall(string name, MillerValue[] values, bool keepsFunctValues, DslState state)
+    public static MillerFunctionCall ToCall(string name, IReadOnlyList<MillerValue> values, DslState state)
     {
         Dictionary<int, MillerFunctionCallback> callbacks = [];
-        MillerValue[] arguments = [.. values];
-        for (int position = 0; position < values.Length; position++)
+        for (int position = 0; position < values.Count; position++)
         {
             if (values[position].Kind == MillerValueKind.Function)
             {
                 DslUserFunction function = (DslUserFunction)values[position].FunctionValue;
                 callbacks[position] = callbackArguments => function.CallWithValues(state, callbackArguments);
-                arguments[position] = keepsFunctValues ? values[position] : MillerValue.Absent;
             }
         }
 
-        return new MillerFunctionCall(name, arguments, callbacks, state.Environment.FunctionContext);
+        return new MillerFunctionCall(name, values, callbacks, state.Environment.FunctionContext);
     }
 }

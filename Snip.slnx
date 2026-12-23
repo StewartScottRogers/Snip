@@ -281,6 +281,28 @@
     <Project Path="Original/Miller/Snip.Miller.Verbs.Reshape.UnitTests/Snip.Miller.Verbs.Reshape.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Stats.UnitLibrary/Snip.Miller.Verbs.Stats.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Verbs.Stats.UnitTests/Snip.Miller.Verbs.Stats.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Yaml.UnitLibrary/Snip.Miller.Yaml.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Yaml.UnitTests/Snip.Miller.Yaml.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.BootstrapCi.UnitLibrary/Snip.Miller.Verbs.BootstrapCi.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.BootstrapCi.UnitTests/Snip.Miller.Verbs.BootstrapCi.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Charts.UnitLibrary/Snip.Miller.Verbs.Charts.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Charts.UnitTests/Snip.Miller.Verbs.Charts.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Contracts.UnitLibrary/Snip.Miller.Verbs.Contracts.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Contracts.UnitTests/Snip.Miller.Verbs.Contracts.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Fields.UnitLibrary/Snip.Miller.Verbs.Fields.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Fields.UnitTests/Snip.Miller.Verbs.Fields.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Nesting.UnitLibrary/Snip.Miller.Verbs.Nesting.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Nesting.UnitTests/Snip.Miller.Verbs.Nesting.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Records.UnitLibrary/Snip.Miller.Verbs.Records.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Records.UnitTests/Snip.Miller.Verbs.Records.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Sampling.UnitLibrary/Snip.Miller.Verbs.Sampling.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Sampling.UnitTests/Snip.Miller.Verbs.Sampling.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Summaries.UnitLibrary/Snip.Miller.Verbs.Summaries.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Summaries.UnitTests/Snip.Miller.Verbs.Summaries.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Tallies.UnitLibrary/Snip.Miller.Verbs.Tallies.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Tallies.UnitTests/Snip.Miller.Verbs.Tallies.UnitTests.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Values.UnitLibrary/Snip.Miller.Verbs.Values.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Verbs.Values.UnitTests/Snip.Miller.Verbs.Values.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Original/Ripgrep/">
     <Project Path="Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary/Snip.Ripgrep.Matcher.UnitLibrary.csproj" />
@@ -294,6 +316,10 @@
     <Project Path="Original/Ripgrep/Snip.Ripgrep.Searcher.UnitTests/Snip.Ripgrep.Searcher.UnitTests.csproj" />
     <Project Path="Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Snip.Ripgrep.UnitLibrary.csproj" />
     <Project Path="Original/Ripgrep/Snip.Ripgrep.UnitTests/Snip.Ripgrep.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/Shared/Decompression/">
+    <Project Path="Shared/Decompression/Snip.Decompression.UnitLibrary/Snip.Decompression.UnitLibrary.csproj" />
+    <Project Path="Shared/Decompression/Snip.Decompression.UnitTests/Snip.Decompression.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Shared/Globset/">
     <Project Path="Shared/Globset/Snip.Globset.UnitLibrary/Snip.Globset.UnitLibrary.csproj" />

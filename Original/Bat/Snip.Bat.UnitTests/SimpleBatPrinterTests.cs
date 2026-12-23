@@ -1,5 +1,6 @@
 using Snip.Bat.Paging.Content;
 using Snip.Bat.Paging.Ranges;
+using Snip.Command.Abstractions;
 
 namespace Snip.Bat;
 
@@ -10,7 +11,9 @@ public sealed class SimpleBatPrinterTests
     public void HeaderSnipAndFooter_WriteNothing_AsBatsSimplePrinter()
     {
         using StringWriter output = new();
-        BatSettings settings = BatSettings.Resolve(new Options.BatOptions(), new BatTestSystem().ToSystem(), TextWriter.Null);
+        BatSystem system = new BatTestSystem().ToSystem();
+        ColourSchemes.BatThemeChoice themes = new(system, new SnipInvocation([], TextReader.Null, TextWriter.Null, TextWriter.Null, CancellationToken.None));
+        BatSettings settings = BatSettings.Resolve(new Options.BatOptions(), system, themes, TextWriter.Null);
         SimpleBatPrinter printer = new(settings, ContentType.Utf8, output);
 
         printer.PrintHeader(true);

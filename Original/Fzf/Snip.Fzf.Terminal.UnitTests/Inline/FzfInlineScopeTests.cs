@@ -26,6 +26,8 @@ public sealed partial class FzfInlineScopeTests
     private const string PasteOff = "\u001b[?2004l";
     private static readonly TerminalSize TenByForty = new(40, 10);
 
+    public TestContext TestContext { get; set; } = null!;
+
     [TestMethod]
     public async Task StartAsync_TerminalAnswers_AsksMakesRoomAndAsksForTheAreaTop()
     {

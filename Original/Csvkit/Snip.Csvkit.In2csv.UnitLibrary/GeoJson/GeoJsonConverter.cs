@@ -1,4 +1,5 @@
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Json;
 using Snip.Csvkit.Arguments.Input;
 using Snip.Csvkit.In2csv.Json;
 
@@ -17,7 +18,7 @@ internal static class GeoJsonConverter
     /// <exception cref="PythonException">The document is not JSON, or not a <c>FeatureCollection</c> csvkit reads.</exception>
     public static string Convert(string document)
     {
-        PythonJsonObject root = CheckFeatureCollection(PythonJsonDecoder.Loads(document, floatsAsDecimals: false));
+        PythonDict root = CheckFeatureCollection(PythonJsonDecoder.Loads(document, floatsAsDecimals: false));
         List<string> propertyFields = [];
         List<GeoJsonFeature> features = [];
         foreach (object? feature in IterateFeatures(root.Get("features")))
@@ -37,9 +38,9 @@ internal static class GeoJsonConverter
     }
 
     /// <summary>Lines 16-28: the root must be an object whose <c>type</c> is <c>FeatureCollection</c> and which has <c>features</c>.</summary>
-    private static PythonJsonObject CheckFeatureCollection(object? document)
+    private static PythonDict CheckFeatureCollection(object? document)
     {
-        if (document is not PythonJsonObject root)
+        if (document is not PythonDict root)
         {
             throw new PythonException("TypeError", "JSON document is not valid GeoJSON: Root element is not an object.");
         }
@@ -64,7 +65,7 @@ internal static class GeoJsonConverter
     private static IEnumerable<object?> IterateFeatures(object? features) => features switch
     {
         List<object?> items => items,
-        PythonJsonObject dictionary => dictionary.Keys,
+        PythonDict dictionary => dictionary.Keys,
         string text => text.Select(character => (object?)character.ToString()),
         _ => throw new PythonException("TypeError", $"'{PythonValues.TypeName(features)}' object is not iterable"),
     };

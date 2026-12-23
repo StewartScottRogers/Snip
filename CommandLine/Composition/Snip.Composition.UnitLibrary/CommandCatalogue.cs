@@ -29,7 +29,7 @@ public static class CommandCatalogue
         ["find"] = ", so -x and -X are refused",
         ["fuzzy"] = ", so --history and bindings that run a command are refused",
         ["search"] = ", so --pre, -z and --hostname-bin are refused",
-        ["view"] = ", so --paging=always is refused",
+        ["view"] = ", so --paging=always, --generate-config-file and cache --clear are refused",
     };
 
     /// <summary>Gets every command, in the order <c>snip --help</c> lists them.</summary>

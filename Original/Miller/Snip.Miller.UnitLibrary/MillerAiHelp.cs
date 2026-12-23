@@ -1,10 +1,15 @@
+using Snip.Miller.Formats.FormatCatalogue;
+using Snip.Miller.VerbWiring;
+
 namespace Snip.Miller;
 
-/// <summary><c>snip data</c>'s section of <c>snip --ai-help</c>: what it runs, its main flags, verbs and exit codes.</summary>
+/// <summary><c>snip data</c>'s section of <c>snip --ai-help</c>: what it runs, its main flags, verbs and exit codes. The lists of verbs and formats come from their catalogues.</summary>
 internal static class MillerAiHelp
 {
-    /// <summary>The Markdown section.</summary>
-    public const string Text = """
+    /// <summary>Writes the Markdown section.</summary>
+    /// <param name="portedVerbNames">The verbs snip has ported.</param>
+    /// <returns>The section.</returns>
+    public static string Text(IEnumerable<string> portedVerbNames) => $"""
         ## snip data (Miller 6.24.0)
 
         Usage: `snip data [main flags] verb [verb flags] [then verb [verb flags] ...] [file]...` - mlr's own
@@ -17,8 +22,9 @@ internal static class MillerAiHelp
         - Formats: `--icsv --itsv --ijson --ijsonl --idkvp --inidx --ixtab --ipprint --imd --ibox` (input),
           `--ocsv --otsv --ojson --ojsonl --odkvp --onidx --oxtab --opprint --omd --obox` (output), `--csv`,
           `--tsv`, `--json`, `--box`, `-i fmt`, `-o fmt`, `--io fmt`, and the `--X2Y` savers (`--c2j`, `--c2p`,
-          `--t2j`, `--j2c`, ...; `u` is box: `--c2u`, `--u2j`). Default DKVP in and out. YAML, DCF, recutils,
-          USV/ASV and gen are not yet ported (exit 2).
+          `--t2j`, `--j2c`, ...; `u` is box: `--c2u`, `--u2j`). Default DKVP in and out.
+        - Format names for `-i`: {Names(RecordReaderCatalogue.PortedFormatNames)}; for `-o`: {Names(RecordWriterCatalogue.PortedFormatNames)}.
+          Not yet ported (exit 2): `-i` {Names(RecordReaderCatalogue.NotYetPortedFormatNames)}; `-o` {Names(RecordWriterCatalogue.NotYetPortedFormatNames)}.
         - Separators: `--fs --ifs --ofs --ps --ips --ops --rs --irs --ors` (names such as `comma`,
           `semicolon`, `tab`, `space`), `--ifs-regex`, `--ips-regex`, `--repifs`.
         - CSV/TSV: `--implicit-csv-header`/`--hi`, `--headerless-csv-output`/`--ho`, `-N`,
@@ -41,11 +47,9 @@ internal static class MillerAiHelp
           `--nr-progress-mod`, `-C`, `--no-auto-unsparsify`, `--errors-json`, `--time`, and the other help
           flags (`-L`, `-f`, `-F`, `-k`, `-K`, `help <topic>`).
 
-        Verbs ported: cat, head, tail, cut, having-fields, label, rename, reorder, sort, uniq, nothing,
-        join, reshape, nest, unsparsify, fill-down, fill-empty, sec2gmt, stats1, stats2, count,
-        count-distinct, merge-fields, top, step, put, filter (Miller's DSL, with `-f`, `-e`, `-s`, `-q`,
-        `-x`, `-v`, `-S`, `-w`, `-z` and redirects `> >> |` to files and commands). Miller's other verbs
-        answer `snip data: verb <name> is not yet ported from Miller.` (exit 2).
+        Verbs ported: {string.Join(", ", MillerVerbCatalogue.MillerVerbNames.Intersect(portedVerbNames))}.
+        `put` and `filter` run Miller's DSL, with `-f`, `-e`, `-s`, `-q`, `-x`, `-v`, `-S`, `-w`, `-z` and redirects
+        `> >> |` to files and commands. Miller's other verbs answer `snip data: verb <name> is not yet ported from Miller.` (exit 2).
 
         Examples:
         - `snip data --icsv --ojson cat in.csv`
@@ -61,4 +65,7 @@ internal static class MillerAiHelp
         - 2: a part of Miller not yet ported; or where mlr itself panics (`head -n` with no value).
         - 141: on Linux and macOS, the program reading the output went before the end.
         """;
+
+    private static string Names(IEnumerable<string> formatNames) =>
+        string.Join(", ", formatNames.Order(StringComparer.Ordinal).Select(name => $"`{name}`"));
 }

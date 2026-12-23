@@ -18,6 +18,32 @@ GitHub's detection names only Apache-2.0 (it reads one licence file). Snip takes
 MIT licence, the same licence as Snip's own code. The attribution this requires is in
 `Original/Bat/Snip.Bat.UnitLibrary/CLAUDE.md`.
 
+### Crates behind terminal colour-scheme detection
+
+bat 0.27.0's `Cargo.lock` pins the crates `src/theme.rs` asks the terminal through. Their licences were
+confirmed on 2026-12-22 (BL-295), before their source was read, from `Cargo.toml` (`license = "MIT OR
+Apache-2.0"` in each), `license-mit.txt` and `license-apache.txt` in the packages crates.io serves, whose SHA-256
+equals `Cargo.lock`'s checksum. Snip takes each under the **MIT** licence.
+
+| Crate | Version | Copyright line in `license-mit.txt` |
+| --- | --- | --- |
+| `terminal-colorsaurus` | 1.0.3 | Copyright (c) 2024 Tau Gärtli |
+| `xterm-color` | 1.0.2 | Copyright (c) 2024 Tau Gärtli |
+| `terminal-trx` | 0.2.6 | Copyright (c) 2024 Tau |
+
+### Crates behind --diagnostic and highlighting
+
+Licences confirmed on 2026-12-22 (BL-297) from `Cargo.toml` and the licence file in the packages crates.io serves, whose SHA-256 equals
+the checksum in bat 0.27.0's `Cargo.lock`; for the first three before their source was read. Snip takes each under the **MIT** licence. The texts
+are in `Original/Bat/Snip.Bat.UnitLibrary/Assets/Crates`, with those of the table above.
+
+| Crate | Version | `license` in `Cargo.toml` | Copyright line in its MIT licence |
+| --- | --- | --- | --- |
+| `bugreport` | 0.6.0 | MIT/Apache-2.0 | none; `Cargo.toml` names David Peter as author |
+| `shell-escape` | 0.1.5 | MIT/Apache-2.0 | Copyright (c) 2014 The Rust Project Developers |
+| `sysinfo` | 0.33.1 | MIT | Copyright (c) 2015 Guillaume Gomez |
+| `syntect` (translated under ADR-0062) | 5.3.0 | MIT | Copyright (c) 2017 Tristan Hume, Keith Hall, Google Inc and other contributors |
+
 ### Bundled syntaxes and themes
 
 bat's `assets/syntaxes` and `assets/themes` hold 94 Git submodules at v0.27.0 (`.gitmodules`):
@@ -96,7 +122,7 @@ may not (10 submodules with no licence and the 4 in-tree conversions of them; th
 | Groff | `assets/syntaxes/02_Extra/Groff` | <https://github.com/carsonoid/sublime_man_page_support> | `651091c7e266e05c0a529b137b6efd43d717894c` | MIT (`LICENSE`) | yes |
 | HTML_(Twig) | `assets/syntaxes/02_Extra/HTML_(Twig)` | <https://github.com/Anomareh/PHP-Twig.tmbundle> | `aedf955eba9753554815b2cbef5e072415e42068` | BSD-3-Clause (`LICENSE`) | yes |
 | INI | `assets/syntaxes/02_Extra/INI` | <https://github.com/clintberry/sublime-text-2-ini> | `8dd3e316ada5cc8bffd3982bc2a9384345729f34` | None found (no licence file, no licence statement in a README) | no: no licence file, so all rights reserved |
-| Idris2 | `assets/syntaxes/02_Extra/Idris2` | <https://github.com/buzden/sublime-syntax-idris2> | `4d8eb35a38254d422030e77b4933530008dd3c6e` | Apache-2.0 (`LICENSE`) | yes |
+| Idris2 | `assets/syntaxes/02_Extra/Idris2` | <https://github.com/buzden/sublime-syntax-idris2> | `4d8eb35a38254d422030e77b4933530008dd3c6e` | Apache-2.0 (`LICENSE`, `NOTICE`) | yes |
 | JavaScript_(Babel) | `assets/syntaxes/02_Extra/JavaScript_(Babel)` | <https://github.com/babel/babel-sublime> | `f4579f9107996c16208466248a85dc2296083a5f` | MIT (`LICENSE`) | yes |
 | Jinja2 | `assets/syntaxes/02_Extra/Jinja2` | <https://github.com/ltrzesniewski/sublime-jinja2> | `e572427f6ac5f71fa2b9cf93e976a99bff4a3e94` | None found (no licence file, no licence statement in a README) | no: no licence file, so all rights reserved |
 | Jsonnet | `assets/syntaxes/02_Extra/Jsonnet` | <https://github.com/gburiola/sublime-jsonnet-syntax> | `56ac0e6854ad75b26961bee82896af7a61c6a40e` | Apache-2.0 (`LICENSE`) | yes |
@@ -114,7 +140,7 @@ may not (10 submodules with no licence and the 4 in-tree conversions of them; th
 | PowerShell | `assets/syntaxes/02_Extra/PowerShell` | <https://github.com/PowerShell/EditorSyntax> | `a08b55bf1146c210f58e844be53c2aa78fd5e610` | MIT (`LICENSE`) | yes |
 | Protobuf | `assets/syntaxes/02_Extra/Protobuf` | <https://github.com/VcamX/protobuf-syntax-highlighting> | `1365331580b0e4bb86f74d0c599dccc87e7bdacb` | MIT (`LICENSE`) | yes |
 | Puppet | `assets/syntaxes/02_Extra/Puppet` | <https://github.com/russCloak/SublimePuppet> | `2a224343d2151b2896b6d9c48343919c06d1e695` | MIT (`LICENSE`) | yes |
-| PureScript | `assets/syntaxes/02_Extra/PureScript` | <https://github.com/tellnobody1/sublime-purescript-syntax> | `1773f4fddb08560d6bcb354901088e61e9ea0908` | MIT (`LICENSE`) | yes |
+| PureScript | `assets/syntaxes/02_Extra/PureScript` | <https://github.com/tellnobody1/sublime-purescript-syntax> | `1773f4fddb08560d6bcb354901088e61e9ea0908` | MIT (`LICENSE`, `NOTICE`) | yes |
 | QML | `assets/syntaxes/02_Extra/QML` | <https://github.com/skozlovf/Sublime-QML> | `e3e058a21f3c44d64ef5eda93925ee84169b62ec` | MIT (`LICENSE`) | yes |
 | Racket | `assets/syntaxes/02_Extra/Racket` | <https://github.com/follesoe/sublime-racket> | `7df4479c079768edd994b20052761152e277af21` | None found (no licence file, no licence statement in a README) | no: no licence file, so all rights reserved |
 | Robot | `assets/syntaxes/02_Extra/Robot` | <https://github.com/andriyko/sublime-robot-framework-assistant> | `fcd3323b5631d4abe61e8e8c728d0f4329640a64` | MIT (`LICENSE`) | yes |
@@ -228,8 +254,8 @@ the source, decides what the correct output and exit codes are (ADR-0002).
 
 The first port is bat with standard output not a terminal, the way scripts and the differential
 tests run it (ADR-0044): no pager unless `--paging=always` asks for one, decorations and colour off by
-default. The builtin pager (`--pager=builtin`) at a terminal and the terminal
-colour-scheme detection behind `--theme=auto` are later work. syntect's highlighting engine (bat's dependency, MIT) is
+default. The builtin pager (`--pager=builtin`) at a terminal is later work. The terminal
+colour-scheme detection behind `--theme=auto` is ported (ADR-0217). syntect's highlighting engine (bat's dependency, MIT) is
 rebuilt by hand in `Snip.Bat.Syntax`, and the TextMate theme reader in `Snip.Bat.Themes`.
 
 ## Measurements
@@ -307,6 +333,25 @@ On Windows a backslash in the command escapes nothing. `-pp` before `--paging=al
 added when less is older than 558 (530 off Windows, by bat's source) or its version is unknown. An error there (`--pager bat`) prints nothing, exit 0.
 `--list-themes` and `-L` are paged like a file. With `NO_COLOR` set, `[bat warning]` and `[bat error]` are not coloured.
 
+### The terminal's colour scheme (`--theme=auto`)
+
+Measured on 2026-12-22 on Windows 11 in a pseudoconsole that passes the question on, played by a program that answered it
+with a light or a dark background, answered only the device attributes, or stayed silent. bat writes
+`\e]10;?\a\e]11;?\a\e[c`. `--list-themes` below also had `--decorations=always`.
+
+| Case | Asked | Result |
+|---|---|---|
+| `--theme=auto:always --list-themes`, light answer, output to the terminal or a file | twice | `Monokai Extended (default dark)`, `Monokai Extended Light (default)` |
+| The same with a dark answer, or only the device attributes | twice | `Monokai Extended (default)`, `Monokai Extended Light (default light)` |
+| The same with no answer | twice | as dark, after 2 seconds |
+| The same without `--decorations=always`, output to a file | twice | the names alone |
+| `--theme=auto`, output to a file | no | as dark |
+| `--theme=auto:always`, all three standard streams redirected; `TERM=dumb`; `TERM=screen.x` | no | as dark |
+| `-f --style=plain a.rs` at a light terminal | once | Monokai Extended Light; with `--theme-light=GitHub`, GitHub |
+| `abc` typed before bat starts | | gone afterwards |
+
+`snip view` gives the same results, asks once and keeps typed input (ADR-0217).
+
 ### Options
 
 From `bat --help` (263 lines). Short forms in brackets.
@@ -324,8 +369,10 @@ From `bat --help` (263 lines). Short forms in brackets.
 
 `bat cache` is a subcommand (`-b`/`--build`, `-c`/`--clear`, `--source <dir>`, `--target <dir>`, `--blank`, `--acknowledgements`): it builds
 or clears custom assets in the cache directory. `--lessopen` and `--no-lessopen` are not in this
-build (exit 2, unexpected argument). Running `--generate-config-file` or `cache --build` writes
-into the user profile; the measurements above removed what they wrote.
+build (exit 2, unexpected argument). Running `--generate-config-file`, `cache --build` or `cache --clear` changes
+the user profile, and any run builds a cache when the config directory holds custom syntaxes or themes: point `BAT_CONFIG_DIR` and `BAT_CACHE_PATH` at a temporary
+directory before measuring. Without `--build` or `--clear` the other options are refused (exit 2); with `--clear` they are
+accepted and only `--target` counts. ADR-0239 says what `snip view` does for each.
 
 ### Errors and exit codes
 

@@ -56,6 +56,17 @@ public sealed class SqlSequenceTests
         Assert.AreEqual("1\n2\n'u',1", transcript);
     }
 
+    /// <summary>Observed: a row that IGNORE skips, or that an upsert turns into an update, uses up its rowid all the same.</summary>
+    [TestMethod]
+    [DataRow("INSERT OR IGNORE INTO t(b) VALUES(1),(2),(1),(3)", "1,1\n3,2\n5,3\n't',5")]
+    [DataRow("INSERT INTO t(b) VALUES(1) ON CONFLICT(b) DO UPDATE SET id=90", "90,1\n't',2")]
+    public void Note_RowNotInserted_UsesUpItsRowid(string sql, string expected)
+    {
+        string transcript = Run($"CREATE TABLE t(id INTEGER PRIMARY KEY AUTOINCREMENT, b UNIQUE); INSERT INTO t VALUES(1, 1); {sql}; SELECT * FROM t; SELECT * FROM sqlite_sequence");
+
+        Assert.AreEqual(expected, transcript);
+    }
+
     [TestMethod]
     [DataRow("CREATE TABLE s(id INTEGER PRIMARY KEY AUTOINCREMENT); INSERT INTO sqlite_sequence VALUES(NULL, 5); INSERT INTO s DEFAULT VALUES; SELECT * FROM sqlite_sequence", "NULL,5\n's',1", DisplayName = "A row of another name is not the table's")]
     [DataRow("CREATE TABLE s2(id INTEGER PRIMARY KEY AUTOINCREMENT); DROP TABLE s2; SELECT 'dropped'", "'dropped'", DisplayName = "A table that never had a row has none to forget")]

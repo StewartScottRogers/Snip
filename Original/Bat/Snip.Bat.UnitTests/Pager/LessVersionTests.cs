@@ -12,7 +12,7 @@ public sealed class LessVersionTests
     [DataRow("less 5", null)]
     public void Read_ProgramSucceeded_ReadsTheNumberFromItsOutput(string output, int? expected)
     {
-        Assert.AreEqual(new LessVersion(expected, false), LessVersion.Read(new PagerVersionAnswer(true, output, "BusyBox v1")));
+        Assert.AreEqual(new LessVersion(expected, false), LessVersion.Read(new PagerVersionAnswer(0, output, "BusyBox v1")));
     }
 
     [TestMethod]
@@ -20,7 +20,7 @@ public sealed class LessVersionTests
     [DataRow("no such option\n", false)]
     public void Read_ProgramFailed_LooksForBusyBoxInItsErrors(string error, bool expected)
     {
-        Assert.AreEqual(new LessVersion(null, expected), LessVersion.Read(new PagerVersionAnswer(false, "less 487 (", error)));
+        Assert.AreEqual(new LessVersion(null, expected), LessVersion.Read(new PagerVersionAnswer(1, "less 487 (", error)));
     }
 
     [TestMethod]

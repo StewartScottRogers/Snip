@@ -1,3 +1,4 @@
+using Snip.Bat.ColourSchemes;
 using Snip.Bat.Decorations.Style;
 using Snip.Bat.Options;
 using Snip.Bat.Pager;
@@ -10,7 +11,8 @@ namespace Snip.Bat;
 /// Rust sample highlighted in each theme below its name.</summary>
 /// <param name="system">The environment.</param>
 /// <param name="invocation">The standard streams.</param>
-internal sealed class BatThemeListing(BatSystem system, SnipInvocation invocation)
+/// <param name="themes">Chooses the theme marked as the default.</param>
+internal sealed class BatThemeListing(BatSystem system, SnipInvocation invocation, BatThemeChoice themes)
 {
     /// <summary>Prints the list.</summary>
     /// <param name="options">The parsed options.</param>
@@ -18,7 +20,7 @@ internal sealed class BatThemeListing(BatSystem system, SnipInvocation invocatio
     /// <returns>The exit code.</returns>
     public int Print(BatOptions options, BatSettings settings)
     {
-        string selected = ThemeSelector.SelectThemeName(ThemeOptions.FromArguments(options.Theme, options.ThemeDark, options.ThemeLight, _ => null), invocation.Error);
+        string selected = themes.SelectName(options, isThemeUsed: !settings.LoopThrough);
         return new PagedOutput(system, invocation).Print(settings.Paging, (target, _) => Print(settings, selected, target));
     }
 

@@ -85,6 +85,29 @@ public sealed class SeparatorNamesTests
         Assert.AreEqual(expected, separator);
     }
 
+    /// <summary>Measured with <c>mlr --icsv --odkvp --ofs ARGUMENT cat</c>, which writes the escapes' bytes as they are; a lone surrogate stands for a byte that is no part of valid UTF-8.</summary>
+    [TestMethod]
+    [DataRow(@"\x1f", 0x1F)]
+    [DataRow(@"\xe2\x90\x9f", 0x241F)]
+    [DataRow(@"\342\220\237", 0x241F)]
+    [DataRow(@"\XE2\X90\X9E", 0x241E)]
+    [DataRow(@"\303\xa9", 0xE9)]
+    [DataRow(@"\xf0\x9f\x98\x80", 0xD83D, 0xDE00)]
+    [DataRow("\U0001F600", 0xD83D, 0xDE00)]
+    [DataRow(@"\xff", 0xDCFF)]
+    [DataRow(@"\377", 0xDCFF)]
+    [DataRow(@"\xe2\x90", 0xDCE2, 0xDC90)]
+    [DataRow(@"\xe2\u0041", 0xDCE2, 0x41)]
+    [DataRow(@"\x80\xe2\x90\x9f", 0xDC80, 0x241F)]
+    [DataRow(@"\xed\xa0\x80", 0xDCED, 0xDCA0, 0xDC80)]
+    [DataRow("\u00e9\\xff", 0xE9, 0xDCFF)]
+    public void Resolve_ByteEscapes_ReadsTheBytesTogetherAsUtf8(string argument, params int[] expected)
+    {
+        string separator = SeparatorNames.Resolve(argument);
+
+        CollectionAssert.AreEqual(expected, separator.Select(character => (int)character).ToArray());
+    }
+
     [TestMethod]
     [DataRow("spaces", "( )+")]
     [DataRow("tabs", "(\t)+")]

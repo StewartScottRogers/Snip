@@ -8,6 +8,7 @@ internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSy
     private readonly Dictionary<string, ScanEntry> _entries = new(StringComparer.Ordinal) { ["/"] = Directory("/") };
     private readonly Dictionary<string, string> _unreadable = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _links = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, byte[]> _contents = new(StringComparer.Ordinal);
 
     public bool IsWindows { get; } = windows;
 
@@ -36,7 +37,7 @@ internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSy
     public ScanEntry? GetEntry(string fullPath) => _entries.GetValueOrDefault(fullPath);
 
     public ScanEntry? GetLinkTarget(string fullPath) =>
-        _links.TryGetValue(fullPath, out string? target) ? GetEntry(target) : null;
+        _links.ContainsKey(fullPath) && FinalTargetOf(fullPath, 0) is { } target ? GetEntry(target) : null;
 
     public string? ReadLinkText(string fullPath) => _links.GetValueOrDefault(fullPath);
 
@@ -51,12 +52,20 @@ internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSy
         return [.. _entries.Values.Where(entry => entry.FullPath.StartsWith(prefix, StringComparison.Ordinal) && entry.FullPath.LastIndexOf('/') == prefix.Length - 1 && entry.FullPath != "/").Reverse()];
     }
 
+    public Stream OpenFile(string fullPath) => new MemoryStream(_contents.GetValueOrDefault(fullPath) ?? throw new FileNotFoundException(fullPath), writable: false);
+
     public IReadOnlyList<string> GetMountPoints() => MountPoints;
 
     public InMemoryScanFileSystem AddDirectory(string fullPath, long ownSize = 0, DateTimeOffset? modified = null)
     {
         _entries[fullPath] = Directory(fullPath) with { ApparentSize = ownSize, DiskUsage = ownSize, ModificationTime = modified ?? Epoch };
         return this;
+    }
+
+    public InMemoryScanFileSystem AddFile(string fullPath, byte[] content)
+    {
+        _contents[fullPath] = content;
+        return AddFile(fullPath, content.Length);
     }
 
     public InMemoryScanFileSystem AddFile(string fullPath, long size, DateTimeOffset? modified = null, ScanEntryKind kind = ScanEntryKind.RegularFile, ulong? inode = null, long links = 1)
@@ -76,6 +85,11 @@ internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSy
         _unreadable[fullPath] = reason;
         return this;
     }
+
+    private string? FinalTargetOf(string fullPath, int links) =>
+        links > 255 ? null
+        : _links.TryGetValue(fullPath, out string? text) ? FinalTargetOf(GetFullPath(text.StartsWith('/') ? text : fullPath + "/../" + text), links + 1)
+        : fullPath;
 
     private static string NameOf(string fullPath) => fullPath[(fullPath.LastIndexOf('/') + 1)..];
 

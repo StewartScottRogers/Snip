@@ -1,17 +1,20 @@
-using System.Text;
+using System.Globalization;
 using Snip.Eza.Render.Colours.Theme;
 using Snip.Eza.Render.Grid;
 using Snip.Eza.Render.Names.Icons;
+using Snip.Eza.Render.Rendering;
 
 namespace Snip.Eza.Render.Names;
 
-/// <summary>Renders one entry's name cell: icon, name or absolute path, quoting, hyperlink, colour and <c>-F</c> mark.</summary>
+/// <summary>Renders one entry's name cell: tree branches, icon, a FILE's parent, name or absolute path, quoting, hyperlink, colour and <c>-F</c> mark.</summary>
 /// <remarks>
-/// Measured on eza 0.23.5. The icon and its spacing are painted in the icon style: the name style's background turned into a
-/// foreground when it has one (<c>di=1;34;41</c> paints the icon <c>31</c>), else its foreground, with no attribute. Without a
-/// hyperlink the name follows with the shortest switch from the icon style to the name style
-/// (<c>ESC[33m ICON ESC[1;4mCargo.toml ESC[0m</c>); with one, the icon style is reset first and the painted name sits inside
-/// the link. The <c>-F</c> mark comes last, uncoloured.
+/// Measured on eza 0.23.5. The parts come in that order, each in its own style, with the shortest switch between two of them:
+/// <c>ESC[1;90m└── ESC[0mESC[34mICON ESC[1mdeepESC[0m</c> in a tree and <c>ESC[34mICON ESC[36mt/ESC[1;34msubESC[0m</c> for the
+/// FILE <c>t/sub</c>. The icon and its spacing are painted in the icon style: the name style's background turned into a
+/// foreground when it has one (<c>di=1;34;41</c> paints the icon <c>31</c>), else its foreground, with no attribute. A
+/// hyperlink holds the name alone: the style before it is reset first and the painted name sits inside
+/// the link. The <c>-F</c> mark comes last, uncoloured. Under <c>--short-nix</c> an abbreviated hash is painted in the hash
+/// style, and each part between hashes is quoted by itself (<c>3n4gpgvp…'-sp ace'</c>).
 /// </remarks>
 public static class NameCell
 {
@@ -19,48 +22,56 @@ public static class NameCell
     /// <param name="entry">The entry.</param>
     /// <param name="settings">The name options.</param>
     /// <param name="nameStyle">The name's colour (<see cref="EzaTheme.FileNameStyle"/>), or <see cref="AnsiStyle.Plain"/> when colours are off.</param>
+    /// <param name="punctuationStyle">The style of a tree's branches and of a hash <c>--short-nix</c> abbreviates (<c>xx</c>), or <see langword="null"/> when colours are off.</param>
+    /// <param name="parentStyle">The style of a FILE's parent (<c>lp</c>), or <see langword="null"/> when colours are off.</param>
     /// <returns>The cell's text and display width.</returns>
-    public static GridCell Render(EntryName entry, NameSettings settings, AnsiStyle nameStyle)
+    public static GridCell Render(EntryName entry, NameSettings settings, AnsiStyle nameStyle, AnsiStyle? punctuationStyle = null, AnsiStyle? parentStyle = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(nameStyle);
-        string name = NameQuoting.Apply(DisplayedPath(entry, settings.Absolute), settings.Quote);
-        string mark = settings.Classify ? ClassifyMark.For(entry.ClassifyKind, entry.IsExecutable) : string.Empty;
-        StringBuilder text = new();
-        int width = NameWidth.Of(name) + mark.Length;
-        AnsiStyle iconStyle = IconStyle(nameStyle);
-        if (settings.ShowIcons)
-        {
-            string iconAndSpacing = FileIcon.For(entry.IconKind, entry.FileName, entry.IsEmptyDirectory) + new string(' ', checked((int)settings.IconSpacing));
-            text.Append(iconStyle.Prefix).Append(iconAndSpacing);
-            width += 1 + (int)settings.IconSpacing;
-        }
-        else
-        {
-            iconStyle = AnsiStyle.Plain;
-        }
-
-        if (settings.Hyperlink)
-        {
-            text.Append(AnsiStyle.Infix(iconStyle, AnsiStyle.Plain))
-                .Append(FileHyperlink.Open(entry.ResolvedPath))
-                .Append(nameStyle.Paint(name))
-                .Append(FileHyperlink.Close);
-        }
-        else
-        {
-            text.Append(AnsiStyle.Infix(iconStyle, nameStyle)).Append(name).Append(nameStyle.IsPlain ? string.Empty : AnsiStyle.Reset);
-        }
-
-        text.Append(mark);
-        return new GridCell(text.ToString(), width);
+        AnsiStyle punctuation = punctuationStyle ?? AnsiStyle.Plain;
+        (string Text, AnsiStyle Style)[] before =
+        [
+            .. Span(entry.Branches, punctuation),
+            .. Span(IconAndSpacing(entry, settings), IconStyle(nameStyle)),
+            .. Span(entry.Parent, parentStyle ?? AnsiStyle.Plain),
+        ];
+        (string Text, AnsiStyle Style)[] name = Spans(DisplayedPath(entry, settings.Absolute), settings, nameStyle, punctuation);
+        GridCell cell = settings.Hyperlink && entry.ResolvedPath is { } linked
+            ? Linked(PaintedSpans.Join(before), PaintedSpans.Join(name), linked)
+            : PaintedSpans.Join([.. before, .. name]);
+        string mark = Mark(entry, settings);
+        return new GridCell(cell.Text + mark, cell.DisplayWidth + mark.Length);
     }
+
+    /// <summary>Quotes a name and splits it into the parts painted in their own styles.</summary>
+    /// <param name="name">The name or path.</param>
+    /// <param name="settings">The name options.</param>
+    /// <param name="nameStyle">The name's colour.</param>
+    /// <param name="hashStyle">The style of a hash <c>--short-nix</c> abbreviates.</param>
+    /// <returns>Each part's text and style, in order; one part without a hash.</returns>
+    internal static (string Text, AnsiStyle Style)[] Spans(string name, NameSettings settings, AnsiStyle nameStyle, AnsiStyle hashStyle) =>
+        settings.ShortNix
+            ? [.. NixStoreName.Split(name).Select(part => part.IsHash ? (part.Text, hashStyle) : (NameQuoting.Apply(part.Text, settings.Quote), nameStyle))]
+            : [(NameQuoting.Apply(name, settings.Quote), nameStyle)];
+
+    private static string Mark(EntryName entry, NameSettings settings) =>
+        settings.Classify ? ClassifyMark.For(entry.ClassifyKind, entry.IsExecutable) : string.Empty;
+
+    private static (string Text, AnsiStyle Style)[] Span(string text, AnsiStyle style) => text.Length == 0 ? [] : [(text, style)];
+
+    private static GridCell Linked(GridCell before, GridCell name, string path) =>
+        new(before.Text + FileHyperlink.Open(path) + name.Text + FileHyperlink.Close, before.DisplayWidth + name.DisplayWidth);
+
+    private static string IconAndSpacing(EntryName entry, NameSettings settings) => settings.ShowIcons
+        ? FileIcon.For(entry.IconKind, entry.FileName, entry.IsEmptyDirectory) + new string(' ', checked((int)settings.IconSpacing))
+        : string.Empty;
 
     private static string DisplayedPath(EntryName entry, AbsoluteMode absolute) => absolute switch
     {
         AbsoluteMode.On => entry.AbsolutePath,
-        AbsoluteMode.Follow => entry.ResolvedPath,
+        AbsoluteMode.Follow => entry.ResolvedPath ?? entry.Name,
         _ => entry.Name,
     };
 
@@ -74,5 +85,5 @@ public static class NameCell
     private static string ForegroundOf(string background) =>
         background.StartsWith("48;", StringComparison.Ordinal)
             ? "38" + background[2..]
-            : (int.Parse(background, System.Globalization.CultureInfo.InvariantCulture) - 10).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            : (int.Parse(background, CultureInfo.InvariantCulture) - 10).ToString(CultureInfo.InvariantCulture);
 }

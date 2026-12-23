@@ -8,6 +8,15 @@
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 
+  <!-- What ThirdPartyNoticesTests compares, embedded so that the tests read no file. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\THIRD-PARTY-NOTICES.txt" LogicalName="THIRD-PARTY-NOTICES.txt" Visible="false" />
+    <EmbeddedResource Include="..\..\..\Documentation\Product\Upstreams\*.md" LogicalName="Upstreams/%(Filename)" Visible="false" />
+    <EmbeddedResource Include="..\Snip.Console\Snip.Console.csproj" LogicalName="Snip.Console.csproj" Visible="false" />
+    <EmbeddedResource Include="..\..\Api\Snip.Api\Snip.Api.csproj" LogicalName="Snip.Api.csproj" Visible="false" />
+    <EmbeddedResource Include="..\..\Mcp\Snip.Mcp\Snip.Mcp.csproj" LogicalName="Snip.Mcp.csproj" Visible="false" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Snip.Console\Snip.Console.csproj" />
   </ItemGroup>

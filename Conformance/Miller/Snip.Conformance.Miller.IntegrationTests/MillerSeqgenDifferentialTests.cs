@@ -1,0 +1,52 @@
+namespace Snip.Conformance.Miller;
+
+/// <summary>Compares <c>seqgen</c> with the pinned mlr 6.24.0.</summary>
+[TestClass]
+[TestCategory("Integration")]
+public sealed class MillerSeqgenDifferentialTests
+{
+    public TestContext TestContext { get; set; } = null!;
+
+    [TestMethod]
+    [DataRow("seqgen", "--help")]
+    [DataRow("help", "verb", "seqgen")]
+    [DataRow("seqgen")]
+    [DataRow("seqgen", "--stop", "5")]
+    [DataRow("seqgen", "-f", "n", "--start", "1", "--stop", "10", "--step", "3")]
+    [DataRow("seqgen", "-f", "a,b", "--stop", "2", "then", "put", "$c=1")]
+    [DataRow("seqgen", "--start", "5", "--stop", "-5", "--step", "-2")]
+    [DataRow("seqgen", "--start", "0.1", "--stop", "0.5", "--step", "0.1")]
+    [DataRow("seqgen", "--start", "5", "--stop", "1.5", "--step", "-0.75")]
+    [DataRow("seqgen", "--start", "0x10", "--stop", "0x12")]
+    [DataRow("-O", "seqgen", "--start", "010", "--stop", "012")]
+    [DataRow("seqgen", "--start", "9223372036854775806", "--stop", "9223372036854775808", "--step", "3000")]
+    [DataRow("seqgen", "--stop", "0")]
+    [DataRow("seqgen", "--start", "1", "--stop", "1", "--step", "0")]
+    [DataRow("--ojson", "seqgen", "--stop", "1200", "then", "tail", "-n", "2")]
+    [DataRow("--ocsv", "seqgen", "--stop", "1200")]
+    [DataRow("seqgen", "--stop", "2", "--", "nosuch.csv")]
+    public async Task Run_Counters_MatchMlr(params string[] arguments) =>
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesAsync(TestContext, arguments)).ExitCode);
+
+    [TestMethod]
+    [DataRow("seqgen", "--stop", "2", "then", "put", "$y=$i*2", "nosuch.csv")]
+    [DataRow("--icsv", "--ojson", "cat", "then", "seqgen", "--stop", "2", "in.csv")]
+    [DataRow("seqgen", "--stop", "3", "then", "put", "$n=NR.\":\".FNR.\":\".FILENAME.\":\".FILENUM; end{print NR.FILENAME.FILENUM.FNR}")]
+    [DataRow("seqgen", "--stop", "0", "then", "put", "end{print NR.FILENAME.FILENUM.FNR}")]
+    [DataRow("--icsv", "--ojson", "cat", "then", "seqgen", "--stop", "2", "then", "put", "$n=NR.FILENAME; end{print NR.FILENAME}", "in.csv")]
+    public async Task Run_InAChain_MatchesMlr(params string[] arguments) =>
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesAsync(TestContext, arguments)).ExitCode);
+
+    [TestMethod]
+    [DataRow("seqgen", "--step", "0", "--stop", "5")]
+    [DataRow("seqgen", "--start", "x")]
+    [DataRow("seqgen", "--start", "010")]
+    [DataRow("seqgen", "--stop", "")]
+    [DataRow("seqgen", "--step", "NaN")]
+    [DataRow("seqgen", "--start")]
+    [DataRow("seqgen", "-f")]
+    [DataRow("seqgen", "-q")]
+    [DataRow("--icsv", "cat", "then", "seqgen", "--start", "x", "in.csv")]
+    public async Task Run_BadFlag_MatchesMlr(params string[] arguments) =>
+        Assert.AreEqual(1, (await MillerComparer.AssertMatchesAsync(TestContext, arguments)).ExitCode);
+}

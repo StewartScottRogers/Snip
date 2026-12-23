@@ -49,7 +49,10 @@ public sealed class EzaTreeWalker
             return;
         }
 
-        IReadOnlyList<EzaEntry> entries = walk.ListedEntries(directoryPath);
+        DirectoryListing listing = walk.List(directoryPath);
+        IReadOnlyList<EzaEntry> entries = listing.Entries;
+        // The line added last is the directory's own.
+        lines[^1] = lines[^1] with { ReadFailure = listing.ReadFailure };
         for (int index = 0; index < entries.Count; index++)
         {
             bool last = index == entries.Count - 1;

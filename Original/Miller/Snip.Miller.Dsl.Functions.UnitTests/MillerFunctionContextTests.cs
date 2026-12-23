@@ -41,7 +41,7 @@ public sealed class MillerFunctionContextTests
     public void RandomSource_Set_ReadsBack()
     {
         MillerFunctionContext context = CreateContext();
-        MillerRandomSource source = new(new Random(1));
+        MillerRandomSource source = new(1);
 
         context.RandomSource = source;
 

@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <Compile Include="..\..\..\Shared\Decompression\Snip.Decompression.UnitTests\CompressedFixtures.cs" Link="Input\Decompression\CompressedFixtures.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="MSTest" />
   </ItemGroup>
 

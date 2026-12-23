@@ -92,6 +92,35 @@ public sealed class NullOperandTests
     public void Call_NullAlone_GivesMillersAnswer(string name, string expected) =>
         Assert.AreEqual(expected, Evaluate(name, MillerValue.Null));
 
+    /// <summary>
+    /// Measured: the modular, <c>logifit</c>, <c>urandint</c>, <c>urandrange</c>, <c>splita</c>, <c>splitax</c>, <c>=~</c> and
+    /// <c>!=~</c> functions give back the first null, absent or error argument, and <c>strmatch</c> gives an error for null.
+    /// </summary>
+    [TestMethod]
+    public void Call_FirstNullAbsentOrErrorArgument_IsTheAnswer()
+    {
+        MillerValue one = MillerValue.FromInt(1);
+        MillerValue text = MillerValue.FromString("a");
+
+        Assert.AreEqual("null:null", Evaluate("madd", text, one, MillerValue.Null));
+        Assert.AreEqual("null:null", Evaluate("mmul", MillerValue.Null, MillerValue.Absent, one));
+        Assert.AreEqual("absent:", Evaluate("mmul", MillerValue.Absent, MillerValue.Null, one));
+        Assert.AreEqual("error:(error)", Evaluate("mmul", MillerValue.Error, MillerValue.Null, one));
+        Assert.AreEqual("null:null", Evaluate("logifit", text, one, MillerValue.Null));
+        Assert.AreEqual("null:null", Evaluate("logifit", MillerValue.Null, MillerValue.Error, one));
+        Assert.AreEqual("null:null", Evaluate("urandint", text, MillerValue.Null));
+        Assert.AreEqual("null:null", Evaluate("urandrange", MillerValue.Null, one));
+        Assert.AreEqual("null:null", Evaluate("splita", MillerValue.Null, MillerValue.FromString(",")));
+        Assert.AreEqual("null:null", Evaluate("splitax", MillerValue.Null, MillerValue.Error));
+        Assert.AreEqual("error:(error)", Evaluate("splita", text, MillerValue.Null));
+        Assert.AreEqual("null:null", Evaluate("=~", MillerValue.Null, text));
+        Assert.AreEqual("null:null", Evaluate("=~", one, MillerValue.Null));
+        Assert.AreEqual("null:null", Evaluate("!=~", MillerValue.Null, MillerValue.Absent));
+        Assert.AreEqual("absent:", Evaluate("!=~", MillerValue.Absent, MillerValue.Null));
+        Assert.AreEqual("error:(error)", Evaluate("strmatch", MillerValue.Null, text));
+        Assert.AreEqual("error:(error)", Evaluate("strmatchx", MillerValue.Null, text));
+    }
+
     /// <summary>Measured: <c>min({"p":null,"q":[1]})</c> and its kin, whose values fold without looking inside a collection.</summary>
     [TestMethod]
     public void MinAndMax_MapHoldingNullAndAnArray_GiveMillersAnswers()

@@ -33,6 +33,7 @@ internal sealed class BatCommandLineParser
         {
             parser.ResolvePending();
             parser.CheckConflicts();
+            parser.CheckRequired();
         }
 
         return parser.matches;
@@ -71,13 +72,14 @@ internal sealed class BatCommandLineParser
         }
     }
 
+    // clap shows the arguments given on the usage line of an unknown long option only.
     private void AddFiles(IEnumerable<string> files)
     {
         foreach (string file in files)
         {
             if (!definition.TakesFiles)
             {
-                throw errors.UnknownArgument(file, null, VisibleUsed(), false);
+                throw errors.UnknownArgument(file, null, [], false);
             }
 
             matches.Files.Add(file);
@@ -110,11 +112,10 @@ internal sealed class BatCommandLineParser
 
     private void ParseShortBundle(string token)
     {
-        List<BatArgumentSpec> usedBefore = VisibleUsed();
         for (int position = 1; position < token.Length && !matches.ParseEnded; position++)
         {
             BatArgumentSpec spec = definition.FindShort(token[position])
-                ?? throw errors.UnknownArgument("-" + token[position], null, usedBefore, matches.Files.Count > 0);
+                ?? throw errors.UnknownArgument("-" + token[position], null, [], false);
             ResolvePending();
             BatArgumentOccurrence occurrence = Start(spec, true);
             if (spec.TakesValue)
@@ -223,6 +224,17 @@ internal sealed class BatCommandLineParser
             {
                 throw errors.Conflict(spec, conflicts, VisibleUsed(), matches.Files.Count > 0);
             }
+        }
+    }
+
+    private void CheckRequired()
+    {
+        List<BatArgumentSpec> given = [.. matches.Arguments.Select(occurrence => occurrence.Spec)];
+        List<BatArgumentSpec> missing = [.. definition.Arguments.Where(required =>
+            given.Exists(spec => spec.Requires == required.Long) && !given.Contains(required) && !given.Exists(required.ConflictsWithArgument))];
+        if (missing.Count > 0)
+        {
+            throw errors.MissingRequired(missing, VisibleUsed());
         }
     }
 }

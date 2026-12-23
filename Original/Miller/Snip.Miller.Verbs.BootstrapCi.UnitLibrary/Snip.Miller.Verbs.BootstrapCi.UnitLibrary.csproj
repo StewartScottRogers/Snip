@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Miller.Verbs.BootstrapCi.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Snip.Miller.Records.UnitLibrary\Snip.Miller.Records.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Contracts.UnitLibrary\Snip.Miller.Verbs.Contracts.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Miller.Verbs.Stats.UnitLibrary\Snip.Miller.Verbs.Stats.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

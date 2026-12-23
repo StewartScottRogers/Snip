@@ -208,19 +208,97 @@ public sealed class DirectoryScannerTests
     }
 
     [TestMethod]
-    public async Task ScanAsync_FollowSymlinks_CountsALinkedFilesSizeButNotADirectoryOrBrokenLink()
+    public async Task ScanAsync_FollowSymlinks_CountsALinkedFilesSizeButNotADirectorys()
     {
         InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/d").AddFile("/f", 7000)
-            .AddLink("/r/tofile", "/f").AddLink("/r/todir", "/d").AddLink("/r/broken", "/nothing");
+            .AddLink("/r/tofile", "/f").AddLink("/r/todir", "/d");
 
         ScanOutcome plain = await Scanner(disk, new ScanOptions()).ScanAsync(["/r"], CancellationToken.None);
         ScanOutcome followed = await Scanner(disk, new ScanOptions { FollowSymlinks = true }).ScanAsync(["/r"], CancellationToken.None);
 
-        Assert.AreEqual(2 + 2 + 8, plain.Root!.ApparentSize);
-        Assert.AreEqual(7000 + 2 + 8, followed.Root!.ApparentSize);
+        Assert.AreEqual(2 + 2, plain.Root!.ApparentSize);
+        Assert.AreEqual(7000 + 2, followed.Root!.ApparentSize);
         DiskItem tofile = ((DiskDirectory)followed.Root).Children.Single(child => child.Name == "tofile");
         Assert.AreEqual(DiskItemFlag.None, tofile.Flag);
         Assert.AreEqual(DiskItemFlag.NotRegular, ((DiskDirectory)plain.Root).Children[0].Flag);
+    }
+
+    /// <summary>Laid out as gdu 6.0.0 was measured on Linux: the lines are in path order, and each directory is one read with errors.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task ScanAsync_FollowSymlinks_LeavesABrokenLinkOutAndReportsIt(bool sequential)
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/w").AddDirectory("/w/d").AddFile("/w/d/f", 300).AddLink("/w/d/bad", "nope")
+            .AddDirectory("/w/d/sub").AddLink("/w/d/sub/lost", "gone").AddLink("/w/d/nd", "/w/d/f/x");
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions { FollowSymlinks = true, Sequential = sequential }).ScanAsync(["/w"], CancellationToken.None);
+
+        DiskDirectory root = (DiskDirectory)outcome.Root!;
+        DiskDirectory directory = (DiskDirectory)root.Children[0];
+        Assert.AreEqual("f sub", string.Join(' ', directory.Children.Select(child => child.Name)));
+        Assert.AreEqual(DiskItemFlag.ErrorBelow, root.Flag);
+        Assert.AreEqual(DiskItemFlag.ReadError, directory.Flag);
+        Assert.AreEqual(DiskItemFlag.ReadError, directory.Children[1].Flag);
+        Assert.AreEqual(512, directory.Children[1].ApparentSize);
+        Assert.AreEqual(
+            "gdu: cannot access '/w/d/bad': No such file or directory|gdu: cannot access '/w/d/nd': Not a directory|gdu: cannot access '/w/d/sub/lost': No such file or directory",
+            string.Join('|', outcome.Warnings));
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_FollowSymlinksOnWindows_WordsABrokenLinkAsWindowsDoes()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem(windows: true).AddDirectory("/work").AddDirectory("/r").AddLink("/r/broken", "nothere.txt").AddLink("/r/deep", "no/deeper");
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions { FollowSymlinks = true }).ScanAsync(["/r"], CancellationToken.None);
+
+        Assert.AreEqual(
+            "gdu: cannot access '/r/broken': The system cannot find the file specified.|gdu: cannot access '/r/deep': The system cannot find the path specified.",
+            string.Join('|', outcome.Warnings));
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_FollowSymlinksBrokenLinkWhoseTextIsInTheWorkingDirectory_CountsWhatIsThere()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/work").AddFile("/work/nothere.txt", 77).AddDirectory("/work/folder")
+            .AddDirectory("/r").AddLink("/r/broken", "nothere.txt").AddLink("/r/todir", "folder");
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions { FollowSymlinks = true }).ScanAsync(["/r"], CancellationToken.None);
+
+        Assert.AreEqual("broken:77 todir:6", string.Join(' ', ((DiskDirectory)outcome.Root!).Children.Select(child => $"{child.Name}:{child.ApparentSize}")));
+        Assert.IsEmpty(outcome.Warnings);
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_FollowSymlinksLinkWhoseTextIsGone_LooksAtItsOwnPath()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddFile("/r/l", 4, kind: ScanEntryKind.SymbolicLink);
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions { FollowSymlinks = true }).ScanAsync(["/r"], CancellationToken.None);
+
+        Assert.AreEqual(4, outcome.Root!.ApparentSize);
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_FollowSymlinksBrokenLinkLeftOutByItsName_IsNotReported()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddLink("/r/a.log", "gone.log").AddLink("/r/b.txt", "gone.txt");
+        Filters.AllOfScanFilter filter = new([new Filters.FileTypeFilter(["txt"], []), new Filters.MinimumSizeFilter(500)]);
+
+        ScanOutcome outcome = await new DirectoryScanner(disk, filter, new ScanOptions { FollowSymlinks = true }).ScanAsync(["/r"], CancellationToken.None);
+
+        Assert.AreEqual("gdu: cannot access '/r/b.txt': No such file or directory", outcome.Warnings.Single());
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_MinimumSizeWithABrokenLinkBelow_KeepsItsDirectory()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/r/z").AddLink("/r/z/deep", "x/y");
+
+        ScanOutcome outcome = await new DirectoryScanner(disk, new Filters.MinimumSizeFilter(10), new ScanOptions { FollowSymlinks = true }).ScanAsync(["/r"], CancellationToken.None);
+
+        Assert.AreEqual("z", ((DiskDirectory)outcome.Root!).Children.Single().Name);
     }
 
     [TestMethod]

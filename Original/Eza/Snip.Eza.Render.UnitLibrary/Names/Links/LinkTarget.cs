@@ -10,4 +10,7 @@ public sealed record LinkTarget(string Path, EntryKind Kind, bool IsBroken)
 {
     /// <summary>Gets a value indicating whether the resolved target is an executable regular file.</summary>
     public bool IsExecutable { get; init; }
+
+    /// <summary>Gets a value indicating whether the resolved target is a directory with a file system mounted on it, which paints its name <c>mp</c>.</summary>
+    public bool IsMountPoint { get; init; }
 }

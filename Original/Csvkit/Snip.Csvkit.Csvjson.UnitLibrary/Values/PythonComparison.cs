@@ -1,5 +1,6 @@
 using System.Numerics;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Json;
 
 namespace Snip.Csvkit.Csvjson.Values;
 
@@ -51,7 +52,7 @@ internal static class PythonComparison
             (List<object?> a, List<object?> b) => CompareLists(a, b, operation),
             _ => throw new PythonException(
                 "TypeError",
-                $"'{operation}' not supported between instances of '{PythonValues.TypeName(left)}' and '{PythonValues.TypeName(right)}'"),
+                $"'{operation}' not supported between instances of '{PythonTypeNames.TypeName(left)}' and '{PythonTypeNames.TypeName(right)}'"),
         };
     }
 
@@ -104,15 +105,15 @@ internal static class PythonComparison
 
     private static int CompareCodePoints(string left, string right)
     {
-        int[] a = PythonCodePoints.Of(left);
-        int[] b = PythonCodePoints.Of(right);
-        int shorter = Math.Min(a.Length, b.Length);
+        List<int> a = CodePoints.Of(left);
+        List<int> b = CodePoints.Of(right);
+        int shorter = Math.Min(a.Count, b.Count);
         int index = 0;
         while (index < shorter && a[index] == b[index])
         {
             index++;
         }
 
-        return index < shorter ? a[index].CompareTo(b[index]) : a.Length.CompareTo(b.Length);
+        return index < shorter ? a[index].CompareTo(b[index]) : a.Count.CompareTo(b.Count);
     }
 }

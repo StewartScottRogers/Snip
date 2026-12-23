@@ -33,7 +33,7 @@ internal static class FzfAiHelp
           (default: AWK-style whitespace). `--with-nth` and `--accept-nth` also take a template such as
           `{n}: {1} - {3..}`: `{1}` is a field without its delimiter, `{n}` the line's position from 0.
         - `+s`, `--no-sort`: keep input order. `--tiebreak <length|chunk|pathname|begin|end|index,...>`.
-        - `--tac`: reverse input order. `--tail <n>`: keep only the last n input lines.
+        - `--tac`: reverse input order. `--tail <n>`: keep only the last n input lines (ignored by `-f --no-sort` without `--tac` or `--sync`).
         - `--header-lines <n>`: the first n lines are a header, not candidates.
         - `--read0` / `--print0`: NUL-separated input / output. `--print-query`: print the query first.
         - `--ansi`: strip ANSI colour codes before matching.

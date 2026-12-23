@@ -31,6 +31,7 @@ public sealed class AllWithoutSideEffectsTests
     [DataRow("disk", new[] { "-n", "-r", "--db", "DIR/empty.db", "DIR" }, "writing", DisplayName = "gdu -r on an empty file")]
     [DataRow("disk", new[] { "--interactive", "DIR" }, "opening the terminal", DisplayName = "gdu --interactive")]
     [DataRow("view", new[] { "--paging=always", "--pager=sort", "DIR/data.csv" }, "running", DisplayName = "bat --pager")]
+    [DataRow("view", new[] { "cache", "--clear", "--target", "DIR" }, "writing", DisplayName = "bat cache --clear")]
     [DataRow("csv", new[] { "in2csv", "--write-sheets", "-", "DIR/book.xlsx" }, "writing", DisplayName = "in2csv --write-sheets")]
     [DataRow("data", new[] { "--icsv", "--ojson", "put", "-q", "tee > \"DIR/new.txt\", $*", "DIR/data.csv" }, "writing", DisplayName = "mlr put tee >")]
     [DataRow("data", new[] { "--icsv", "--ojson", "put", "-q", "print > \"DIR/data.csv\", $a", "DIR/data.csv" }, "writing", DisplayName = "mlr put print > its own input")]
@@ -67,6 +68,7 @@ public sealed class AllWithoutSideEffectsTests
     [DataRow("disk", new[] { "-n", "-o", "-", "DIR" }, 0, DisplayName = "gdu -o -")]
     [DataRow("view", new[] { "DIR/data.csv" }, 0, DisplayName = "bat")]
     [DataRow("view", new[] { "--pager=sort", "--help" }, 0, DisplayName = "bat --help, which bat pages")]
+    [DataRow("view", new[] { "cache" }, 0, DisplayName = "bat cache")]
     [DataRow("csv", new[] { "in2csv", "DIR/book.xlsx" }, 0, DisplayName = "in2csv")]
     [DataRow("data", new[] { "--icsv", "--ojson", "cat", "DIR/data.csv" }, 0, DisplayName = "mlr cat")]
     public void Run_CommandLineThatOnlyReads_Works(string name, string[] arguments, int expected)
@@ -91,6 +93,7 @@ public sealed class AllWithoutSideEffectsTests
     {
         File.WriteAllText(Path.Combine(directory.FullName, "data.csv"), "a\nx\n");
         File.WriteAllText(Path.Combine(directory.FullName, "empty.db"), string.Empty);
+        File.WriteAllText(Path.Combine(directory.FullName, "themes.bin"), "x");
         File.WriteAllBytes(Path.Combine(directory.FullName, "book.xlsx"), XlsxFixture.Book);
     }
 

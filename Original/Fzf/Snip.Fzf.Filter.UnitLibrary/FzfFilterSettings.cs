@@ -18,6 +18,9 @@ public sealed record FzfFilterSettings
     /// <summary>Gets a value indicating whether the input order is reversed (<c>--tac</c>).</summary>
     public bool Tac { get; init; }
 
+    /// <summary>Gets a value indicating whether the whole input is read before it is filtered (<c>--sync</c>). It changes the output only without <see cref="Sort"/> and <see cref="Tac"/>, where fzf otherwise ignores <see cref="Tail"/>.</summary>
+    public bool Sync { get; init; }
+
     /// <summary>Gets a value indicating whether candidates end with NUL rather than a newline (<c>--read0</c>).</summary>
     public bool Read0 { get; init; }
 
@@ -30,7 +33,7 @@ public sealed record FzfFilterSettings
     /// <summary>Gets the number of leading input lines that are a header, not candidates (<c>--header-lines</c>).</summary>
     public int HeaderLines { get; init; }
 
-    /// <summary>Gets the number of last candidates kept (<c>--tail</c>), or <see langword="null"/> to keep every one.</summary>
+    /// <summary>Gets the number of last candidates kept (<c>--tail</c>), or <see langword="null"/> to keep every one. The filter ignores it without <see cref="Sort"/>, <see cref="Tac"/> and <see cref="Sync"/>, as fzf does.</summary>
     public int? Tail { get; init; }
 
     /// <summary>Gets the fields each candidate is matched on (<c>--with-nth</c>); empty to match the whole line, or when <see cref="WithNthTemplate"/> is given.</summary>
@@ -62,6 +65,7 @@ public sealed record FzfFilterSettings
             Sort = options.Sort,
             Tiebreak = options.Tiebreak,
             Tac = options.Tac,
+            Sync = options.Sync,
             Read0 = options.Read0,
             Print0 = options.Print0,
             PrintQuery = options.PrintQuery,

@@ -35,6 +35,7 @@ internal sealed class LineWrapper(TextWriter output, int width, string continuat
             byteCount += Encoding.UTF8.GetByteCount(segment.Text);
             string text = segment.Text.TrimEnd('\r', '\n');
             output.Write(segment.Paint(text));
+            output.Write(segment.HyperlinkEnd);
             if (text.Length != segment.Text.Length)
             {
                 output.Write(line.PaintPadding?.Invoke(Math.Max(width - byteCount + 1, 0)));
@@ -86,6 +87,7 @@ internal sealed class LineWrapper(TextWriter output, int width, string continuat
             if (BreaksBefore(graphemeWidth))
             {
                 output.Write(segment.Paint(piece.ToString()));
+                output.Write(segment.HyperlinkEnd);
                 output.Write('\n');
                 output.Write(continuationPanel);
                 piece.Clear();

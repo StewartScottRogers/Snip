@@ -1,6 +1,6 @@
+using Snip.Bat.ColourSchemes;
 using Snip.Bat.Options;
 using Snip.Bat.Pager;
-using Snip.Bat.Themes.Selection;
 using Snip.Command.Abstractions;
 
 namespace Snip.Bat;
@@ -9,14 +9,15 @@ namespace Snip.Bat;
 /// input of its own, in the Command Help syntax and 24-bit colour with <c>--color=always</c>, and paged even when piped.</summary>
 /// <param name="system">The environment.</param>
 /// <param name="invocation">The standard streams.</param>
-internal sealed class BatHelp(BatSystem system, SnipInvocation invocation)
+/// <param name="themes">Chooses the theme.</param>
+internal sealed class BatHelp(BatSystem system, SnipInvocation invocation, BatThemeChoice themes)
 {
     /// <summary>Prints the help.</summary>
     /// <param name="options">The parsed options; bat reads <c>--color</c> here, not <c>-f</c>.</param>
     public void Print(BatOptions options)
     {
         string text = options.ShortHelp ? BatInformationTexts.ShortHelp : BatInformationTexts.LongHelp;
-        string themeName = ThemeSelector.SelectThemeName(ThemeOptions.FromArguments(options.Theme, options.ThemeDark, options.ThemeLight, _ => null), invocation.Error);
+        string themeName = themes.SelectName(options, isThemeUsed: options.Color == BatWhen.Always);
         BatSettings settings = BatSettings.ForHelp(themeName, options);
 
         try

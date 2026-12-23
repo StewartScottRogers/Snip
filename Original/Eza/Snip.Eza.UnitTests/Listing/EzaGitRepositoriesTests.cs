@@ -7,7 +7,7 @@ namespace Snip.Eza.Listing;
 [TestClass]
 public sealed class EzaGitRepositoriesTests
 {
-    private static readonly FileSystemDirectorySource Disk = new(info => new SystemEntryMetadataReader().Read(info.FullName));
+    private static readonly FileSystemDirectorySource Disk = new((path, _) => new SystemEntryMetadataReader().Read(path));
 
     [TestMethod]
     [DataRow(true)]

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Json;
 using Snip.Csvkit.Agate.Table;
 using Snip.Csvkit.Agate.Types.Inference;
 using Snip.Csvkit.Agate.Types.Values;
@@ -36,7 +37,7 @@ internal static class JsonTableReader
         object? document = newline
             ? lines.Select(line => PythonJsonDecoder.Loads(line, floatsAsDecimals: true)).ToList()
             : PythonJsonDecoder.Loads(string.Concat(lines), floatsAsDecimals: true);
-        if (document is PythonJsonObject dictionary)
+        if (document is PythonDict dictionary)
         {
             document = ValueOfKey(dictionary, key);
         }
@@ -45,7 +46,7 @@ internal static class JsonTableReader
     }
 
     /// <summary>from_json.py lines 65-71: <c>js[key]</c>, after refusing a missing or empty key.</summary>
-    private static object? ValueOfKey(PythonJsonObject dictionary, string? key)
+    private static object? ValueOfKey(PythonDict dictionary, string? key)
     {
         if (string.IsNullOrEmpty(key))
         {
@@ -62,11 +63,11 @@ internal static class JsonTableReader
     private static AgateTable FromObject(object? document, IReadOnlyList<AgateDataType> possibleTypes, AgateWarnings warnings)
     {
         List<string> columnNames = [];
-        List<PythonJsonObject> rowObjects = [];
+        List<PythonDict> rowObjects = [];
         foreach (object? item in Iterate(document))
         {
-            PythonJsonObject parsed = ParseObject(item, string.Empty);
-            columnNames.AddRange(parsed.Keys.Where(name => !columnNames.Contains(name, StringComparer.Ordinal)).ToList());
+            PythonDict parsed = ParseObject(item, string.Empty);
+            columnNames.AddRange(parsed.Keys.Cast<string>().Where(name => !columnNames.Contains(name, StringComparer.Ordinal)).ToList());
             rowObjects.Add(parsed);
         }
 
@@ -78,7 +79,7 @@ internal static class JsonTableReader
     private static IEnumerable<object?> Iterate(object? value) => value switch
     {
         List<object?> items => items,
-        PythonJsonObject dictionary => dictionary.Keys,
+        PythonDict dictionary => dictionary.Keys,
         string text => TextElements(text),
         _ => throw new PythonException("TypeError", $"'{PythonValues.TypeName(value)}' object is not iterable"),
     };
@@ -98,12 +99,12 @@ internal static class JsonTableReader
     /// <c>parse_object(obj, path)</c>: a dict's items and a list's items (keyed by index) flattened under
     /// <c>path + key + '/'</c>; any other value keyed by its path stripped of <c>/</c>.
     /// </summary>
-    private static PythonJsonObject ParseObject(object? value, string path)
+    private static PythonDict ParseObject(object? value, string path)
     {
-        PythonJsonObject flattened = new();
+        PythonDict flattened = new();
         IEnumerable<(string Key, object? Value)>? members = value switch
         {
-            PythonJsonObject dictionary => dictionary.Keys.Select(key => (key, dictionary.Get(key))),
+            PythonDict dictionary => dictionary.Keys.Cast<string>().Select(key => (key, dictionary.Get(key))),
             List<object?> items => items.Select((item, index) => (index.ToString(CultureInfo.InvariantCulture), item)),
             _ => null,
         };
@@ -115,8 +116,8 @@ internal static class JsonTableReader
 
         foreach ((string key, object? member) in members)
         {
-            PythonJsonObject nested = ParseObject(member, path + key + "/");
-            foreach (string name in nested.Keys)
+            PythonDict nested = ParseObject(member, path + key + "/");
+            foreach (string name in nested.Keys.Cast<string>())
             {
                 flattened.Set(name, nested.Get(name));
             }

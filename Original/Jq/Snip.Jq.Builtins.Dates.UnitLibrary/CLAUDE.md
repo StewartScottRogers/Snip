@@ -2,18 +2,28 @@
 
 jq-1.8.2's date builtins: `now`, `mktime`, `gmtime`, `localtime`, `strftime/1`, `strflocaltime/1`,
 `strptime/1`, and builtin.jq's `todate`, `fromdate`, `todateiso8601`, `fromdateiso8601`. Part of the jq
-port behind `snip json`. `JqDateBuiltins.Register(catalogue, timeProvider)` adds them; the host passes
-the clock and its `LocalTimeZone`, the only ambient state the builtins read.
+port behind `snip json`. `JqDateBuiltins.Register(catalogue, timeProvider, platform, zoneVariable)` adds them; the host
+passes the clock, its `LocalTimeZone`, the `JqDatePlatform` whose jq build to answer as and `TZ`, the only
+ambient state the builtins read.
 
 - One builtin per file (`Jq<Name>Builtin`). The builtin.jq wrappers take no closure, so they are C#
   builtins calling the same code, and the Evaluator's prelude holds no date line. jq-1.8.2 removed
   `date`, `dateadd` and `datesub`: never register them.
-- The C library is reimplemented from measurement of the pinned Windows binary (ADR-0152), never
-  from NetBSD's strptime source: `JqTimeConversions` (gmtime, localtime, `_mkgmtime`, `mktime`, with
-  that runtime's ranges), `JqStrftime` (UCRT conversions, field checks, en-US forms, jq's buffer),
-  `JqStrptime` (NetBSD-derived behaviour), `JqTimeArray` (jv2tm), `JqBrokenDownTime` (struct tm,
-  tm2jv), `JqCalendar` (proleptic Gregorian day arithmetic).
-- Linux and macOS answers differ and are not yet implemented (ADR-0152, BL-316). Pin every answer
-  from a measurement; tests run one zone through `FixedClock` (Arizona as measured, or `TZ=EST5EDT`).
+- `JqCLibrary` is what one platform's jq gets from its C library; the builtins know no platform.
+  - `JqWindowsCLibrary`, `JqWindowsStrftime`, `JqWindowsStrptime`: measured on the Windows binary
+    (ADR-0152), never from NetBSD's strptime source.
+  - `JqWindowsZone` is the zone Windows uses: `JqWindowsVariableZone` from `TZ` by the C runtime's own rules (ADR-0230),
+    not POSIX ones, or `JqWindowsSystemZone` when `TZ` is unset. Elsewhere .NET has read `TZ` already.
+  - `JqGlibcCLibrary`, `JqGlibcStrftime`, `JqGlibcStrptime`: measured on the Linux binary (ADR-0211),
+    never from glibc's source, which is LGPL.
+  - `JqAppleCLibrary`, `JqAppleStrftime`, `JqAppleStrptime`: from jq's and Apple's published source,
+    **not measured** (ADR-0211). Never call a macOS answer measured until a Mac gave it.
+  - `JqUnixCLibrary` holds what glibc and Apple share, `JqStrptimeReader` what every strptime does.
+- `JqTimeArray` is jv2tm, `JqBrokenDownTime` struct tm and tm2jv with jq's `set_tm_wday` and
+  `set_tm_yday`, `JqCalendar` proleptic Gregorian day arithmetic.
+- Pin every Windows and Linux answer from a measurement. Tests pass the platform and the zone to
+  `DateProgramRunner.Run`, so every platform's answers are tested on every OS.
+- `glibc` keeps the last offset `mktime` found (`lastOffset`), so an hour clocks repeat depends on the
+  call before it, as in jq: one `JqCLibrary` serves one run.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

@@ -20,14 +20,14 @@ internal static class SizeFunctions
 
     /// <summary>
     /// <c>depth</c>: 0 for a scalar, one more than the deepest child for a collection, absent for absent and
-    /// error for error or bytes. mlr 6.24.0 stops with an internal coding error on a collection holding an error,
-    /// an absent or bytes; snip gives error there (ADR-0102).
+    /// error for error, bytes or a funct. mlr 6.24.0 stops with an internal coding error on a collection holding an
+    /// error, an absent, bytes or a funct; snip gives error there (ADR-0102).
     /// </summary>
     /// <param name="call">The call.</param>
     /// <returns>The depth.</returns>
     public static MillerValue Depth(MillerFunctionCall call) => DepthOf(call.Arguments[0]);
 
-    /// <summary><c>leafcount</c>: the number of non-collection values inside, 1 for a scalar, absent for absent and error for error or bytes.</summary>
+    /// <summary><c>leafcount</c>: the number of non-collection values inside, 1 for a scalar, absent for absent and error for error, bytes or a funct.</summary>
     /// <param name="call">The call.</param>
     /// <returns>The leaf count.</returns>
     public static MillerValue Leafcount(MillerFunctionCall call)
@@ -36,7 +36,7 @@ internal static class SizeFunctions
         return value.Kind switch
         {
             MillerValueKind.Absent or MillerValueKind.Error => value,
-            MillerValueKind.Bytes => MillerValue.Error,
+            MillerValueKind.Bytes or MillerValueKind.Function => MillerValue.Error,
             MillerValueKind.Null => MillerValue.FromInt(0),
             _ => MillerValue.FromInt(CountLeaves(value)),
         };
@@ -45,7 +45,7 @@ internal static class SizeFunctions
     private static MillerValue DepthOf(MillerValue value) => value.Kind switch
     {
         MillerValueKind.Absent or MillerValueKind.Error => value,
-        MillerValueKind.Bytes => MillerValue.Error,
+        MillerValueKind.Bytes or MillerValueKind.Function => MillerValue.Error,
         MillerValueKind.Map or MillerValueKind.Array => DepthOfChildren(CollectionValues.Children(value)),
         _ => MillerValue.FromInt(0),
     };

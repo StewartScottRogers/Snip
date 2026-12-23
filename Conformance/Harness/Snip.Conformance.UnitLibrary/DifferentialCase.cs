@@ -10,4 +10,10 @@ public sealed record DifferentialCase(IReadOnlyList<string> Subcommand, IReadOnl
 
     /// <summary>Gets the environment variables to set for both programs, or to remove where the value is null.</summary>
     public IReadOnlyDictionary<string, string?> Environment { get; init; } = new Dictionary<string, string?>();
+
+    /// <summary>
+    /// Gets a value indicating whether the tree each program leaves is compared too: relative paths, file contents
+    /// and link targets, but not times. False unless set.
+    /// </summary>
+    public bool ComparesWrittenFiles { get; init; }
 }

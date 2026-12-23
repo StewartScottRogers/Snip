@@ -1,5 +1,4 @@
-using System.Globalization;
-using System.Text;
+using Snip.Eza.Metadata;
 
 namespace Snip.Eza.Listing;
 
@@ -34,16 +33,7 @@ internal static class EzaPathText
     /// <summary>Quotes a path as Rust's <c>Debug</c> does in eza's error messages: <c>"nosuch"</c>, <c>"a.txt\r"</c>.</summary>
     /// <param name="path">The path.</param>
     /// <returns>The quoted path.</returns>
-    public static string Quote(string path)
-    {
-        StringBuilder text = new("\"");
-        foreach (char character in path)
-        {
-            text.Append(Escape(character));
-        }
-
-        return text.Append('"').ToString();
-    }
+    public static string Quote(string path) => RustDebugText.Quote(path);
 
     private static string TrimEnd(string path, char[] separators)
     {
@@ -58,24 +48,4 @@ internal static class EzaPathText
 
     private static bool EndsWithCurrentDirectory(string path, char[] separators) =>
         path[^1] == '.' && separators.Contains(path[^2]);
-
-    private static readonly Dictionary<char, string> Escapes = new()
-    {
-        ['\\'] = "\\\\",
-        ['"'] = "\\\"",
-        ['\n'] = "\\n",
-        ['\r'] = "\\r",
-        ['\t'] = "\\t",
-        ['\0'] = "\\0",
-    };
-
-    private static string Escape(char character)
-    {
-        if (Escapes.TryGetValue(character, out string? escape))
-        {
-            return escape;
-        }
-
-        return char.IsControl(character) ? "\\u{" + ((int)character).ToString("x", CultureInfo.InvariantCulture) + "}" : character.ToString();
-    }
 }

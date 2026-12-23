@@ -14,6 +14,23 @@ Whatever ships code derived from fzf must carry this notice, followed by the ful
 >
 > Copyright (c) 2013-2026 Junegunn Choi
 
+## Scope
+
+Both of fzf's modes run: the headless filter and the interactive finder. What the finder was measured
+to match, and where it differs, is in `Documentation/Product/Upstreams/Fzf.md`. This project chooses
+the mode, gives the finder its seams and prints what it wrote; behaviour belongs in the parts.
+
+Besides `Options`, `Query`, `Algorithm` and `Filter`, the finder is seven part libraries
+(`Snip.Fzf.<Part>.UnitLibrary`, ADR-0161):
+
+- `Terminal`: the `IFzfTerminal` seam, screen frames, input decoder, `AnsiScreen` and frame writer.
+- `Session`: items, query editor, live matcher, cursor and marks.
+- `Process`: child processes, shell choice and quoting, `FZF_*` variables, placeholders.
+- `Source`: candidates from standard input, the directory walker, `FZF_DEFAULT_COMMAND` and `reload`.
+- `Render`: theme, borders, layout and each section, painted from state into a frame.
+- `Actions`: keymap, events, mouse and the actions `--bind` names.
+- `Finder`: the event loop, preview, history, `execute`, `become` and how a run ends.
+
 ## Modes
 
 - `-f`/`--filter` (`FzfFilterMode`): candidates from standard input, ranked matches to standard output, exit 0 (a match), 1 (no match) or 2 (an error).
@@ -27,3 +44,5 @@ Whatever ships code derived from fzf must carry this notice, followed by the ful
 - Only the `snip` executable reads this process's own standard input (`FzfTerminalInput.IsOfThisProcess`). The .NET API and the MCP server give a text and never get a terminal.
 - No terminal: exit 2 and `inappropriate ioctl for device`, on Windows `The handle is invalid.` (measured, 2026-12-22). `--listen` and `--listen-unsafe`: exit 2 and `FzfFinderMode.ListenRefusal` (ADR-0161).
 - The finder writes to memory and the run's own writers print it, so every host and a Windows console's encoding work as for `-f`.
+- Through the MCP server no call writes a file, starts a program or opens a terminal (ADR-0213); the
+  `Process`, `Finder` and `Shared/TerminalDevices` code asks `SideEffectGate`, not this project.

@@ -2,19 +2,23 @@ namespace Snip.Miller.Dsl.Functions.HigherOrderFunctions;
 
 /// <summary>
 /// Miller's ordering across types (<c>mlrval.Cmp</c>, <c>pkg/mlrval/mlrval_cmp.go</c>): numbers, then
-/// booleans, then empty and strings, then arrays, maps, errors and absent. Numbers compare by value,
-/// booleans false before true, strings by their bytes; two arrays, two maps or two errors are equal.
+/// booleans, then empty and strings, then bytes, arrays, maps, functs, errors, JSON null and absent. Numbers compare by value,
+/// booleans false before true, strings and bytes by their bytes; two arrays, two maps,
+/// two functs or two errors are equal.
 /// </summary>
 internal static class MillerCollation
 {
+    // Indexed by MillerValueKind: Absent, Empty, Error, String, Int, Float, Boolean, Map, Array, Null, Bytes, Function.
+    private static readonly int[] Ranks = [9, 2, 7, 2, 0, 0, 1, 5, 4, 8, 3, 6];
+
     /// <summary>Compares two values as Miller's <c>Cmp</c> does.</summary>
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns>Negative, zero or positive as <paramref name="left"/> sorts before, with or after <paramref name="right"/>.</returns>
     public static int Compare(MillerValue left, MillerValue right)
     {
-        int leftRank = Rank(left.Kind);
-        int rightRank = Rank(right.Kind);
+        int leftRank = Ranks[(int)left.Kind];
+        int rightRank = Ranks[(int)right.Kind];
         if (leftRank != rightRank)
         {
             return leftRank < rightRank ? -1 : 1;
@@ -25,20 +29,10 @@ internal static class MillerCollation
             0 => CompareNumbers(left, right),
             1 => left.BooleanValue.CompareTo(right.BooleanValue),
             2 => Math.Sign(string.CompareOrdinal(left.OutputText, right.OutputText)),
+            3 => left.BytesValue.Span.SequenceCompareTo(right.BytesValue.Span),
             _ => 0,
         };
     }
-
-    private static int Rank(MillerValueKind kind) => kind switch
-    {
-        MillerValueKind.Int or MillerValueKind.Float => 0,
-        MillerValueKind.Boolean => 1,
-        MillerValueKind.Empty or MillerValueKind.String => 2,
-        MillerValueKind.Array => 3,
-        MillerValueKind.Map => 4,
-        MillerValueKind.Error => 5,
-        _ => 6,
-    };
 
     private static int CompareNumbers(MillerValue left, MillerValue right)
     {

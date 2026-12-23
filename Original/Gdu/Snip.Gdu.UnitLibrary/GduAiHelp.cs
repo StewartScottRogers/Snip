@@ -34,12 +34,20 @@ internal static class GduAiHelp
           `-T`, `--type <exts>`; `-E`, `--exclude-type <exts>`; `--min-size <bytes>`;
           `--since`/`--until <RFC3339|YYYY-MM-DD>`; `--max-age`/`--min-age <duration>` (`7d`, `2h30m`).
         - `-x`, `--no-cross`: stay on one file system. `-L`, `--follow-symlinks`: count a linked file's
-          size. `--sequential`, `-m`, `--max-cores <n>`: how the scan runs.
+          size, and report a broken link on stderr; a link given as the path is always followed.
+          `--sequential`, `-m`, `--max-cores <n>`: how the scan runs.
+        - `--archive-browsing`: zip, jar, tar, tar.gz and tgz files are read as directories, their entries at their
+          uncompressed sizes; an archive that cannot be read stays a file, and each counts as the file it is in the
+          totals. As in gdu, a plain listing shows no archive's contents: add `--depth`, `-t`, `-o`, `--db` or
+          `--sequential`.
         - `-o`, `--output-file <file|->`: write gdu's JSON export instead of a listing
           (`--output-attrs <list>` picks its attributes); `-f`, `--input-file <file|->`: list an export.
         - `-D`, `--db <file>`: also store the scan in an SQLite database, replacing the one there; a file gdu did not
           make is refused. `-r`, `--read-from-storage`: list the scan of that same directory from `--db` without
           scanning; it works with every listing option and with `-o`. Neither works in the terminal UI: pass `-n`.
+        - `-d`, `--show-disks`: instead of a listing, the mounted disks of Linux and macOS as a table (Device, Size,
+          Used, Free, Used%, Mount point); directories given are not scanned. On Windows it is gdu's error, exit 1. A
+          network mount that does not answer holds it up, as it does gdu. At a terminal add `-n`.
         - `-h`, `--help`; `-v`, `--version`; `snip disk help [command]`;
           `snip disk completion bash|zsh|fish|powershell [--no-descriptions]`: gdu's completion scripts.
           They complete the command name `gdu`, and are answered by `snip disk __complete` (`__completeNoDesc`
@@ -58,9 +66,9 @@ internal static class GduAiHelp
 
         Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path` and the config
         file's `change-cwd` and `browse-parent-dirs` in the terminal UI, `--db` there or naming a `.badger`
-        directory, `--show-disks`,
-        `--archive-browsing`, `--write-config`, `--log-file`, `--show-annexed-size`,
-        `--exclusive-size` off Windows, and an export with `-s`, `-t` or `--depth`.
+        directory, `--show-disks` there off Windows,
+        `--archive-browsing` in the terminal UI or over a tar file compressed with bzip2 or xz, `--write-config`,
+        `--log-file`, `--show-annexed-size`, `--exclusive-size` off Windows, and an export with `-s`, `-t` or `--depth`.
 
         Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
         network: `--web`, `--enable-profiling` and `--self-update`.

@@ -1,0 +1,32 @@
+---
+id: BL-601
+title: End csvkit tools with UnicodeEncodeError for a lone surrogate in the output, as Python does
+priority: Low
+assignee: Claude
+pipeline: port
+depends-on: []
+touches: [Original/Csvkit/Snip.Csvkit.UnitLibrary, Original/Csvkit/Snip.Csvkit.UnitTests]
+requirement: none
+created: 2026-12-22
+completed:
+---
+# BL-601 — End csvkit tools with UnicodeEncodeError for a lone surrogate in the output, as Python does
+
+## Goal
+
+A csvkit tool that writes a lone surrogate ends as csvkit 2.2.0 does: what came before it stays written, `UnicodeEncodeError` goes to standard error, and the exit code is 1.
+
+## Context
+
+Found by BL-315, measured against csvkit 2.2.0 on CPython 3.14.11 in the ADR-0195 container. For the JSON `[{"a":"\ud83d\u0041"}]`, `in2csv -f json -I` exits 1 with `UnicodeEncodeError: 'utf-8' codec can't encode character '\ud83d' in position 0: surrogates not allowed`; snip writes U+FFFD in its place and exits 0. `csvjson --geometry` does the same. The error belongs to the output stream, not to `json`, so every tool that can hold a decoded JSON escape has it; the position counts from the start of the text of the failing `write`.
+
+## Acceptance criteria
+
+- [ ] `in2csv -f json`, `in2csv -f geojson` and `csvjson --geometry` give csvkit's output, standard error and exit code for a lone surrogate, measured in the container and pinned by tests.
+- [ ] Every changed library is at 100% line and branch coverage, complexity at most 10, CRAP at most 30.
+
+## Notes
+
+## Log
+
+- 2026-12-22: Created.

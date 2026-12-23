@@ -12,7 +12,8 @@ namespace Snip.Fzf.Terminal.Inline;
 /// for each line after the first, so a terminal with too little room below the cursor scrolls up, erases them, turns
 /// on mouse and bracketed paste modes and moves back to the first line, where the frame writer draws. End erases
 /// exactly those lines and leaves the cursor on the first of them (or, with <c>--no-clear</c>, restores the cursor
-/// saved at start and leaves the lines as drawn). Every write is one synchronized update, as fzf's <c>flush</c> is.
+/// saved at start and leaves the lines as drawn), and leaves bracketed paste mode on when the terminal said at start that
+/// it was, as a shell that runs fzf from its line editor needs. Every write is one synchronized update, as fzf's <c>flush</c> is.
 /// </summary>
 public sealed class FzfInlineScope
 {
@@ -36,11 +37,12 @@ public sealed class FzfInlineScope
     private readonly FzfInlineOptions options;
     private bool isEnded;
 
-    private FzfInlineScope(IFzfTerminal terminal, FzfInlineOptions options, FzfCursorPositionEvent? startPosition)
+    private FzfInlineScope(IFzfTerminal terminal, FzfInlineOptions options, FzfCursorPositionEvent? startPosition, bool wasPasteModeOn)
     {
         this.terminal = terminal;
         this.options = options;
         StartPosition = startPosition;
+        WasPasteModeOn = wasPasteModeOn;
         IsMouseEnabled = options.Mouse && startPosition is not null;
         StartsOnNewLine = options.ClearOnExit && startPosition is { Column: > 0 };
     }
@@ -53,6 +55,9 @@ public sealed class FzfInlineScope
 
     /// <summary>Whether mouse reporting is on: wanted, and the terminal answered the cursor position request.</summary>
     public bool IsMouseEnabled { get; }
+
+    /// <summary>Whether the terminal said that bracketed paste mode was on at start, so that it stays on at the end; false when it did not answer.</summary>
+    public bool WasPasteModeOn { get; }
 
     /// <summary>
     /// Whether the cursor was not at the start of its line, so the finder starts on the next line and the cursor
@@ -86,16 +91,16 @@ public sealed class FzfInlineScope
 
         await WriteAsync(terminal, Update(StartupQueries), cancellationToken);
         List<FzfTerminalEvent> pending = [];
-        List<FzfCursorPositionEvent> replies = await CursorReportWait.ReadReportsAsync(terminal, 2, QueryTimeout, timeProvider, pending, cancellationToken);
-        FzfCursorPositionEvent? before = replies.Count > 0 ? replies[0] : null;
-        await EraseQueryArtifactAsync(terminal, before, replies.Count > 1 ? replies[1] : null, cancellationToken);
+        TerminalAnswers startup = await CursorReportWait.ReadAnswersAsync(terminal, 2, QueryTimeout, timeProvider, pending, cancellationToken);
+        FzfCursorPositionEvent? before = startup.CursorPositions.ElementAtOrDefault(0);
+        await EraseQueryArtifactAsync(terminal, before, startup.CursorPositions.ElementAtOrDefault(1), cancellationToken);
 
-        FzfInlineScope scope = new(terminal, options, before);
+        FzfInlineScope scope = new(terminal, options, before, startup.PasteMode is { IsOn: true });
         await WriteAsync(terminal, Update(scope.StartBody()), cancellationToken);
         if (scope.IsMouseEnabled)
         {
-            List<FzfCursorPositionEvent> top = await CursorReportWait.ReadReportsAsync(terminal, 1, QueryTimeout, timeProvider, pending, cancellationToken);
-            scope.AreaTopRow = top.Count > 0 ? top[0].Row : null;
+            TerminalAnswers top = await CursorReportWait.ReadAnswersAsync(terminal, 1, QueryTimeout, timeProvider, pending, cancellationToken);
+            scope.AreaTopRow = top.CursorPositions.ElementAtOrDefault(0)?.Row;
         }
 
         scope.PendingEvents = pending;
@@ -105,7 +110,7 @@ public sealed class FzfInlineScope
     /// <summary>
     /// Erases the finder's lines and leaves the cursor on the first of them (back at the end of the prompt when
     /// <see cref="StartsOnNewLine"/>), or with <c>--no-clear</c> restores the cursor saved at start; then turns the
-    /// mouse and bracketed paste modes off.
+    /// mouse off, and bracketed paste mode off unless <see cref="WasPasteModeOn"/>.
     /// </summary>
     /// <param name="cursorFrameRow">The frame row the cursor is on now, where the frame writer last left it.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
@@ -123,7 +128,7 @@ public sealed class FzfInlineScope
 
         isEnded = true;
         string leave = options.ClearOnExit ? ClearBody(cursorFrameRow) : RestoreCursor;
-        return WriteAsync(terminal, Update(leave + ModesOff()), cancellationToken);
+        return WriteAsync(terminal, Update(leave + RestoredModes()), cancellationToken);
     }
 
     private static ValueTask EraseQueryArtifactAsync(IFzfTerminal terminal, FzfCursorPositionEvent? before, FzfCursorPositionEvent? after, CancellationToken cancellationToken)
@@ -190,5 +195,5 @@ public sealed class FzfInlineScope
         return body.ToString();
     }
 
-    private string ModesOff() => (IsMouseEnabled ? MouseOff : string.Empty) + PasteOff;
+    private string RestoredModes() => (IsMouseEnabled ? MouseOff : string.Empty) + (WasPasteModeOn ? PasteOn : PasteOff);
 }

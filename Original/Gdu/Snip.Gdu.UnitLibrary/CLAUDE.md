@@ -16,13 +16,13 @@ The help and completion texts under `Assets/` are gdu 6.0.0's output, measured f
 
 ## Scope
 
-The first port is gdu's non-interactive mode, which gdu itself uses when standard output is not a terminal: the listing, `--summarize`, `--top`, `--depth`, the scan filters and the JSON export and import. gdu exits 0 on success and 1 on every error (one stderr line starting `Error: `). The terminal UI is `Snip.Gdu.Tui` (ADR-0196), run by `GduTuiRun`; `--db` and `--read-from-storage` are `Snip.Gdu.Storage` (ADR-0205), outside the terminal UI and for SQLite only; archive browsing is later work.
+The first port is gdu's non-interactive mode, which gdu itself uses when standard output is not a terminal: the listing, `--summarize`, `--top`, `--depth`, the scan filters and the JSON export and import. gdu exits 0 on success and 1 on every error (one stderr line starting `Error: `). The terminal UI is `Snip.Gdu.Tui` (ADR-0196), run by `GduTuiRun`; `--db` and `--read-from-storage` are `Snip.Gdu.Storage` (ADR-0205), outside the terminal UI and for SQLite only. `--archive-browsing` is the scanner's (ADR-0215), outside the terminal UI and for zip, jar, tar and tar.gz; a bzip2 or xz tar file met then answers exit 2 with its name. `--show-disks` is `Snip.Gdu.Report`'s `Devices` (ADR-0235), outside the terminal UI.
 
 ## Wiring (ADR-0132)
 
 - `GduCommand` finds the cobra command (`GduCommandFinder`): `help` and `completion` run in `GduSubcommandRun`, `__complete` in `GduDynamicCompletion`, the root in `GduDiskRun`, which follows gdu's `runE` and `App.Run` order so the first problem decides the error.
 - `GduDynamicCompletion` answers the completion scripts' hidden `__complete` and `__completeNoDesc`; `GduCobraCommand` reads each command's flags and subcommands from its help asset (ADR-0202).
-- The machine comes in through `GduEnvironment` (config files, scanned disk, clock, time zone, terminal test, processor count, `-f` reader, `-o` file, environment variables such as `BLOCK_SIZE`, the terminal); `ForThisMachine` is the only place the real one is built. Tests use `GduTestMachine` (fixture t in memory, `ScriptedTerminal` for the UI).
+- The machine comes in through `GduEnvironment` (config files, scanned disk, mounted disks, clock, time zone, terminal test, processor count, `-f` reader, `-o` file, environment variables such as `BLOCK_SIZE`, the terminal); `ForThisMachine` is the only place the real one is built. Tests use `GduTestMachine` (fixture t in memory, `ScriptedTerminal` for the UI).
 - An option not yet ported is one line in `GduUnportedOptions`, answered with `NotYetPorted.Report` (exit 2). When it is ported, remove its line and list it in `GduAiHelp`.
 - `--web`, `--enable-profiling` and `--self-update` are refused for good through `GduRefusedOptions` (exit 2, ADR-0188, Stewart's decision): do not port them.
 - Measure every text against the pinned gdu before pinning it; `Assets/` holds the measured help and completion texts, read with line feeds whatever the checkout's line endings.

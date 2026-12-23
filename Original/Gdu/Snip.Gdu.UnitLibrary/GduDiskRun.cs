@@ -1,9 +1,11 @@
 using Snip.Command.Abstractions;
 using Snip.Gdu.Analysis;
 using Snip.Gdu.Options;
+using Snip.Gdu.Report.Devices;
 using Snip.Gdu.Report.Json;
 using Snip.Gdu.Report.Text;
 using Snip.Gdu.Scanner;
+using Snip.Gdu.Scanner.Archives;
 using Snip.Gdu.Scanner.Filters;
 using Snip.Gdu.Storage;
 using Snip.Gdu.Tui.Loading;
@@ -13,8 +15,8 @@ namespace Snip.Gdu;
 /// <summary>
 /// gdu 6.0.0's root command (<c>runE</c> and <c>App.Run</c>): the config files and the command line, the help
 /// and version, the checks of the roots and options, then the terminal UI (<see cref="GduTuiRun"/>), or a listing or JSON
-/// export of a scan, which <c>--db</c> stores (<see cref="ScanDatabase"/>) and <c>--read-from-storage</c> loads, or a
-/// listing of an imported JSON export.
+/// export of a scan, which <c>--db</c> stores (<see cref="ScanDatabase"/>) and <c>--read-from-storage</c> loads, a
+/// listing of an imported JSON export, or the mounted disks (<c>--show-disks</c>).
 /// </summary>
 /// <param name="command">The command, named by a not-yet-ported answer.</param>
 /// <param name="environment">The machine.</param>
@@ -99,7 +101,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     }
 
     private bool IsUnported(GduOptions options, bool inTerminalUi) =>
-        GduUnportedOptions.StopsTheRun(options, Windows) || (inTerminalUi && GduUnportedOptions.StopsTheTerminalUi(options));
+        GduUnportedOptions.StopsTheRun(options, Windows) || (inTerminalUi && GduUnportedOptions.StopsTheTerminalUi(options, Windows));
 
     // gdu checks that the database is there after the options that need others, and before how many roots there are.
     private string? ValidationError(GduOptions options, int rootCount) =>
@@ -144,6 +146,18 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(invocation, refusal);
         }
 
+        return options.ShowDisks ? ListDisks(options) : RunAnalysis(options, attributes!, filters, database, paths, roots, inTerminalUi);
+    }
+
+    private int RunAnalysis(
+        GduOptions options,
+        JsonExportAttributes attributes,
+        GduScanFilters filters,
+        ScanDatabase? database,
+        IReadOnlyList<string> paths,
+        List<string> roots,
+        bool inTerminalUi)
+    {
         GduTuiRun terminalUi = new(
             environment,
             invocation,
@@ -160,13 +174,27 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         }
 
         Func<ScanOutcome> analysis = AnalysisOf(options, database, roots[0], () => Scan(options, filters.All, paths, invocation.Cancellation));
-        return PrintAnalysis(options, attributes!, filters, analysis, roots);
+        return PrintAnalysis(options, attributes, filters, analysis, roots);
     }
 
-    private int PrintAnalysis(GduOptions options, JsonExportAttributes attributes, GduScanFilters filters, Func<ScanOutcome> analysis, List<string> roots) =>
-        options.OutputFile.Length > 0
-            ? Export(options, attributes, analysis, roots[0])
-            : List(options, filters, analysis, roots);
+    private int PrintAnalysis(GduOptions options, JsonExportAttributes attributes, GduScanFilters filters, Func<ScanOutcome> analysis, List<string> roots)
+    {
+        try
+        {
+            return options.OutputFile.Length > 0 ? Export(options, attributes, analysis, roots[0]) : List(options, filters, analysis, roots);
+        }
+        catch (ArchiveNotYetReadableException archive)
+        {
+            return ReportNotYetReadable(archive);
+        }
+    }
+
+    // gdu reads bzip2 and xz archives too: a listing that showed one as a file would be wrong without saying so.
+    private int ReportNotYetReadable(ArchiveNotYetReadableException archive)
+    {
+        invocation.Error.Write($"snip disk: {archive.Message}\n");
+        return SnipExitCodes.UsageError;
+    }
 
     // A run that scans replaces what the database holds.
     private string? PrepareDatabase(GduOptions options, out ScanDatabase? database)
@@ -189,7 +217,15 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return scan;
         }
 
-        return options.ReadFromStorage ? () => database.Load(root) : () => database.StoreScan(environment.ScanFiles.GetEntry(root), scan);
+        return options.ReadFromStorage ? () => database.Load(root) : () => database.StoreScan(ScanRoots.FollowedEntry(root, environment.ScanFiles), scan);
+    }
+
+    private int ListDisks(GduOptions options)
+    {
+        MountedDiskList mounted = environment.MountedDisks.Read(invocation.Cancellation);
+        return mounted.Error is null
+            ? Print(MountedDiskTableFormatter.Format(mounted.Disks, TextOptions(options)))
+            : GduExit.Failure(invocation, "loading mount points: " + mounted.Error);
     }
 
     private int Import(GduOptions options, GduTuiRun? terminalUi)
@@ -258,7 +294,11 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     }
 
     private bool IsFileRootLeftOut(GduScanFilters filters, List<string> roots) =>
-        roots.Count == 1 && environment.ScanFiles.GetEntry(roots[0]) is { Kind: not ScanEntryKind.Directory } file && !filters.Time.IncludesFile(file);
+        roots.Count == 1 && ScanRoots.FollowedEntry(roots[0], environment.ScanFiles) is { Kind: not ScanEntryKind.Directory } file && !filters.Time.IncludesFile(file);
+
+    // gdu takes a quicker scan, which opens no archive, for a listing of nothing but the root's children or its total.
+    private static bool BrowsesArchives(GduOptions options) =>
+        options.ArchiveBrowsing && (options.OutputFile.Length > 0 || options.Db.Length > 0 || options.Sequential || options.Top != 0 || options.Depth != 0);
 
     private ScanOutcome Scan(GduOptions options, IScanFilter filter, IReadOnlyList<string> paths, CancellationToken cancellationToken)
     {
@@ -268,6 +308,8 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             MaxCores = (int)Math.Clamp(options.MaxCores, int.MinValue, int.MaxValue),
             NoCross = options.NoCross,
             FollowSymlinks = options.FollowSymlinks,
+            BrowseArchives = BrowsesArchives(options),
+            OpenArchive = environment.OpenArchive,
         };
 
         // ISnipCommand.Run is synchronous; the scan awaits only its own work, so waiting here cannot deadlock.
@@ -285,6 +327,11 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             ReverseSort = options.ReverseSort,
             DirectorySeparator = environment.ScanFiles.DirectorySeparator,
         };
+        return Print(TextListingFormatter.Format(DiskListingSelector.Select(root, listing), TextOptions(options)));
+    }
+
+    private TextListingOptions TextOptions(GduOptions options)
+    {
         TextListingOptions commandLineText = new()
         {
             ShowApparentSize = options.ShowApparentSize,
@@ -294,8 +341,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             UseSIPrefix = options.Si,
             FixedUnit = options.ShowInKib ? FixedSizeUnit.Kilo : FixedSizeUnit.None,
         };
-        TextListingOptions text = BlockSizeSetting.ApplyFromEnvironment(commandLineText, environment.ReadVariable);
-        return Print(TextListingFormatter.Format(DiskListingSelector.Select(root, listing), text));
+        return BlockSizeSetting.ApplyFromEnvironment(commandLineText, environment.ReadVariable);
     }
 
     private int Print(string text)

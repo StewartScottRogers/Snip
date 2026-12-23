@@ -47,6 +47,8 @@ public sealed class SqlSessionTests
     [DataRow("INSERT INTO t VALUES (3)", false, 1)]
     [DataRow("UPDATE t SET a = 9", false, 2)]
     [DataRow("DELETE FROM t", false, 2)]
+    [DataRow("INSERT INTO t VALUES (3) RETURNING a", true, 1, DisplayName = "lang_returning")]
+    [DataRow("DELETE FROM t WHERE 0 RETURNING a", true, 0, DisplayName = "RETURNING with no rows still returns rows")]
     [DataRow("COMMIT", false, 0)]
     public void Execute_Statement_SaysWhetherItReturnsRows(string sql, bool returnsRows, int rowsAffected)
     {
@@ -56,6 +58,19 @@ public sealed class SqlSessionTests
 
         Assert.AreEqual(returnsRows, result.ReturnsRows);
         Assert.AreEqual(rowsAffected, result.RowsAffected);
+    }
+
+    [TestMethod]
+    public void Execute_Returning_GivesColumnNamesAndRows()
+    {
+        SqlSession session = NewSession("CREATE TABLE t(a, b)", "INSERT INTO t VALUES (1, 2), (3, 4)");
+
+        SqlResult result = session.Execute("UPDATE t SET b = b + 1 RETURNING a, b AS n");
+
+        CollectionAssert.AreEqual(new[] { "a", "n" }, result.ColumnNames.ToArray());
+        Assert.HasCount(2, result.Rows);
+        Assert.AreEqual(5L, result.Rows[1][1].Integer);
+        Assert.IsTrue(session.IsInTransaction);
     }
 
     [TestMethod]

@@ -6,13 +6,14 @@ namespace Snip.Csvkit.Agate.Csv;
 /// Reads and writes text as Unicode code points, the unit CPython's <c>str</c> counts in: a surrogate
 /// pair is one code point and a lone surrogate is kept as its own value.
 /// </summary>
-internal static class CodePoints
+public static class CodePoints
 {
     /// <summary>Splits <paramref name="text"/> into its code points.</summary>
     /// <param name="text">The text to split.</param>
     /// <returns>The code points, in order.</returns>
     public static List<int> Of(string text)
     {
+        ArgumentNullException.ThrowIfNull(text);
         List<int> codePoints = new(text.Length);
         for (int index = 0; index < text.Length; index++)
         {
@@ -36,6 +37,7 @@ internal static class CodePoints
     /// <param name="codePoint">The code point; a lone surrogate is appended as itself.</param>
     public static void Append(StringBuilder builder, int codePoint)
     {
+        ArgumentNullException.ThrowIfNull(builder);
         if (codePoint > char.MaxValue)
         {
             builder.Append(char.ConvertFromUtf32(codePoint));

@@ -4,8 +4,8 @@ using Snip.Jq.Json.Values;
 namespace Snip.Jq.Builtins.Dates;
 
 /// <summary>builtin.jq's <c>def todate: todateiso8601;</c>.</summary>
-/// <param name="conversions">The local time zone <c>strftime</c> takes.</param>
-internal sealed class JqTodateBuiltin(JqTimeConversions conversions) : IJqBuiltin
+/// <param name="library">The C library whose <c>strftime</c> answers.</param>
+internal sealed class JqTodateBuiltin(JqCLibrary library) : IJqBuiltin
 {
     /// <inheritdoc/>
     public string Name => "todate";
@@ -16,6 +16,6 @@ internal sealed class JqTodateBuiltin(JqTimeConversions conversions) : IJqBuilti
     /// <inheritdoc/>
     public JqValue Invoke(JqValue input, IReadOnlyList<JqValue> arguments)
     {
-        return JqStrftimeBuiltin.Format(conversions, input, new JqString(JqTodateIso8601Builtin.Iso8601Format));
+        return JqStrftimeBuiltin.Format(library, input, new JqString(JqTodateIso8601Builtin.Iso8601Format));
     }
 }

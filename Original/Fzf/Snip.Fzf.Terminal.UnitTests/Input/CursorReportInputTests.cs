@@ -3,7 +3,7 @@ using static Snip.Fzf.Terminal.UnitTests.Input.InputDecoding;
 
 namespace Snip.Fzf.Terminal.UnitTests.Input;
 
-/// <summary>Cursor position reports, <c>ESC[row;colR</c>, with rows and columns from zero, and fzf's other startup reply.</summary>
+/// <summary>Cursor position reports, <c>ESC[row;colR</c>, with rows and columns from zero.</summary>
 [TestClass]
 public sealed class CursorReportInputTests
 {
@@ -42,24 +42,6 @@ public sealed class CursorReportInputTests
     [DataRow("\e[12;5Sa")]
     [DataRow("\e[12:5Ra")]
     public void Decode_AlmostACursorReport_IsDroppedAsAnUnknownSequence(string input)
-    {
-        AssertDecodes(input, Character("a", 'a'));
-    }
-
-    [TestMethod]
-    [DataRow("\e[?2004;0$ya")]
-    [DataRow("\e[?2004;1$ya")]
-    [DataRow("\e[?2004;4$ya")]
-    public void Decode_BracketedPasteModeReport_IsDropped(string input)
-    {
-        AssertDecodes(input, Character("a", 'a'));
-    }
-
-    [TestMethod]
-    [DataRow("\e[?2004;5$ya")]
-    [DataRow("\e[?2004;1$xa")]
-    [DataRow("\e[?2004;1#ya")]
-    public void Decode_AlmostAPasteModeReport_IsDroppedAsAnUnknownSequence(string input)
     {
         AssertDecodes(input, Character("a", 'a'));
     }

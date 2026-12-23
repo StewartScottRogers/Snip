@@ -16,7 +16,7 @@ from the assets folder. This script does the same for one submodule:
    --unidiff-zero accepts the hunks bat wrote with no context lines, which `patch` applies
    at an offset (Rust.sublime-syntax.patch's first hunk names line 139 for line 138).
 4. Copies the patched files to -Destination, keeping their paths below -SourcePath, and
-   every licence file of the submodule (a file named LICENSE with any extension, as bat's
+   every licence file of the submodule (a file named LICENSE or NOTICE with any extension, as bat's
    acknowledgements builder finds them, or a "-license" file, as sublimehq/Packages' LICENSE
    names its exceptions) to -AcknowledgementsDestination.
 
@@ -114,7 +114,7 @@ function Save-Bytes([string] $Path, [byte[]] $Bytes) {
 
 function Test-LicenceFile([string] $Name) {
     $stem = [IO.Path]::GetFileNameWithoutExtension($Name)
-    return ($stem -imatch '^licen[cs]e(-[a-z0-9]+)?$') -or ($stem -imatch '-license$')
+    return ($stem -imatch '^licen[cs]e(-[a-z0-9]+)?$') -or ($stem -ceq 'NOTICE') -or ($stem -imatch '-license$')
 }
 
 $prefix = if ($SourcePath) { $SourcePath.TrimEnd('/') + '/' } else { '' }

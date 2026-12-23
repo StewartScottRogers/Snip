@@ -9,13 +9,14 @@ using Snip.Csvkit.Arguments.Common;
 using Snip.Csvkit.In2csv.Dbf;
 using Snip.Csvkit.In2csv.Excel;
 using Snip.Csvkit.In2csv.Table;
+using Snip.Csvkit.In2csv.Xls;
 
 namespace Snip.Csvkit.In2csv;
 
 /// <summary>
 /// in2csv's binary formats (<c>csvkit/utilities/in2csv.py</c>): <c>-n</c> and <c>xlsx</c> through agate-excel's
-/// <c>from_xlsx</c> (lines 104-108, 163-166, 177-205), and <c>dbf</c> through agate-dbf's <c>from_dbf</c>
-/// (lines 167-170). Standard input is read once and kept (<c>functools.lru_cache</c> on <c>stdin</c>).
+/// <c>from_xlsx</c> (lines 104-108, 163-166, 177-205), <c>xls</c> through its <c>from_xls</c> (lines 159-162), and <c>dbf</c>
+/// through agate-dbf's <c>from_dbf</c> (lines 167-170). Standard input is read once and kept (<c>functools.lru_cache</c> on <c>stdin</c>).
 /// </summary>
 /// <param name="values">The parsed values.</param>
 /// <param name="streams">The run's streams.</param>
@@ -32,11 +33,14 @@ internal sealed class In2csvBinaryConversion(CommonArguments values, In2csvStrea
 
     /// <summary>Lines 104-108: each sheet's name on its own line.</summary>
     /// <param name="format"><c>xls</c> or <c>xlsx</c>.</param>
-    /// <exception cref="PythonException">What openpyxl raises, or <c>NotImplementedError</c> for <c>xls</c>, not ported yet.</exception>
+    /// <exception cref="PythonException">What openpyxl or xlrd raises.</exception>
     public void WriteSheetNames(string format)
     {
-        RefuseXls(format);
-        foreach (string name in XlsxWorkbook.Load(ReadExcelInput(), warnings).SheetNames)
+        byte[] bytes = ReadExcelInput();
+        IReadOnlyList<string> names = format == "xls"
+            ? XlsWorkbook.ReadSheetNames(bytes, streams.Output, XlsLimits.Default)
+            : XlsxWorkbook.Load(bytes, warnings).SheetNames;
+        foreach (string name in names)
         {
             streams.Output.Write(name + "\n");
         }
@@ -50,6 +54,16 @@ internal sealed class In2csvBinaryConversion(CommonArguments values, In2csvStrea
         byte[] bytes = ReadExcelInput();
         XlsxReadOptions options = Options();
         XlsxTableReader.Read(XlsxWorkbook.Load(bytes, warnings), values.GetAttribute("sheet") as string, options).WriteCsv(streams.Output, lineNumbers);
+    }
+
+    /// <summary>Lines 159-162 and 171: the <c>--sheet</c> sheet (or the first) as CSV, after what xlrd prints.</summary>
+    /// <param name="lineNumbers">Whether <c>-l</c> asks for a line number column.</param>
+    /// <exception cref="PythonException">What xlrd or agate raises.</exception>
+    public void WriteXls(bool lineNumbers)
+    {
+        byte[] bytes = ReadExcelInput();
+        XlsReadOptions options = XlsOptions();
+        XlsTableReader.Read(OpenXls(bytes), values.GetAttribute("sheet") as string, options).WriteCsv(streams.Output, lineNumbers);
     }
 
     /// <summary>
@@ -70,13 +84,14 @@ internal sealed class In2csvBinaryConversion(CommonArguments values, In2csvStrea
     }
 
     /// <summary>
-    /// Lines 177-205 for <c>xlsx</c>: the file read again, every sheet (<c>-</c>) or the listed names and indexes,
+    /// Lines 177-205 for <c>xls</c> and <c>xlsx</c>: the file read again, every sheet (<c>-</c>) or the listed names and indexes,
     /// each written to <c>&lt;base&gt;_&lt;index or name&gt;.csv</c> beside the input (<c>stdin_…</c> for standard input)
     /// in Python's text mode, its newlines the platform's.
     /// </summary>
+    /// <param name="format"><c>xls</c> or <c>xlsx</c>.</param>
     /// <param name="lineNumbers">Whether <c>-l</c> asks for a line number column.</param>
-    /// <exception cref="PythonException">What openpyxl or agate raises.</exception>
-    public void WriteSheets(bool lineNumbers)
+    /// <exception cref="PythonException">What openpyxl, xlrd or agate raises.</exception>
+    public void WriteSheets(string format, bool lineNumbers)
     {
         string writeSheets = values.GetAttribute("write_sheets") as string ?? string.Empty;
         if (writeSheets.Length == 0)
@@ -84,8 +99,7 @@ internal sealed class In2csvBinaryConversion(CommonArguments values, In2csvStrea
             return;
         }
 
-        XlsxWorkbook book = XlsxWorkbook.Load(ReadExcelInput(), warnings);
-        List<(string Title, AgateTable Table)> tables = XlsxTableReader.ReadMany(book, SelectSheets(book, writeSheets), Options());
+        List<(string Title, AgateTable Table)> tables = ReadSheets(format, writeSheets);
         string fileBase = IsStandardInput ? "stdin" : In2csvFiles.WithoutExtension(InputPath!);
         bool useSheetNames = CommonArguments.IsTrue(values.GetAttribute("use_sheet_names"));
         for (int index = 0; index < tables.Count; index++)
@@ -94,39 +108,46 @@ internal sealed class In2csvBinaryConversion(CommonArguments values, In2csvStrea
         }
     }
 
+    private List<(string Title, AgateTable Table)> ReadSheets(string format, string writeSheets) =>
+        format == "xls" ? ReadXlsSheets(writeSheets) : ReadXlsxSheets(writeSheets);
+
+    private List<(string Title, AgateTable Table)> ReadXlsxSheets(string writeSheets)
+    {
+        XlsxWorkbook book = XlsxWorkbook.Load(ReadExcelInput(), warnings);
+        return XlsxTableReader.ReadMany(book, SelectSheets(writeSheets, () => book.SheetNames), Options());
+    }
+
+    /// <summary>For <c>-</c>, line 189 opens the workbook once more for the names, without <c>--encoding-xls</c>, and so reads every sheet.</summary>
+    private List<(string Title, AgateTable Table)> ReadXlsSheets(string writeSheets)
+    {
+        byte[] bytes = ReadExcelInput();
+        IEnumerable<object> sheets = SelectSheets(writeSheets, () => XlsWorkbook.ReadSheetNames(bytes, streams.Output, XlsLimits.Default));
+        return XlsTableReader.ReadMany(OpenXls(bytes), sheets, XlsOptions());
+    }
+
+    private XlsWorkbook OpenXls(byte[] bytes) =>
+        XlsWorkbook.Open(bytes, values.GetAttribute("encoding_xls") as string, streams.Output, XlsLimits.Default);
+
     /// <summary>Lines 188-191: <c>-</c> is every sheet's name; otherwise the comma-separated names and indexes.</summary>
-    private static IEnumerable<object> SelectSheets(XlsxWorkbook book, string writeSheets) =>
-        writeSheets == "-" ? book.SheetNames : writeSheets.Split(',').Select(SheetSelector);
+    private static IEnumerable<object> SelectSheets(string writeSheets, Func<IReadOnlyList<string>> readSheetNames) =>
+        writeSheets == "-" ? readSheetNames() : writeSheets.Split(',').Select(SheetSelector);
 
     /// <summary>Lines 199-202: <c>'%s_%s.csv' % (base, name or index)</c>.</summary>
     private static string FileName(string fileBase, object suffix) => string.Create(CultureInfo.InvariantCulture, $"{fileBase}_{suffix}.csv");
-
-    /// <summary>The <c>NotImplementedError</c> the <c>xls</c> format ends in until its reader is ported (ADR-0127).</summary>
-    /// <param name="format">The format.</param>
-    /// <exception cref="PythonException"><c>NotImplementedError</c> for <c>xls</c>.</exception>
-    public static void RefuseXls(string format)
-    {
-        if (format == "xls")
-        {
-            throw new PythonException("NotImplementedError", "snip csv cannot read xls files yet");
-        }
-    }
 
     /// <summary>Line 191: an all-digit name is an index.</summary>
     private static object SheetSelector(string sheet) =>
         sheet.Length > 0 && sheet.All(char.IsAsciiDigit) ? (int)BigInteger.Clamp(BigInteger.Parse(sheet, CultureInfo.InvariantCulture), 0, int.MaxValue) : sheet;
 
-    private XlsxReadOptions Options()
-    {
-        int skipLines = (int)BigInteger.Clamp((BigInteger)values.GetAttribute("skip_lines")!, int.MinValue / 2, int.MaxValue / 2);
-        IReadOnlyList<AgateDataType> types = CsvkitColumnTypes.Get(In2csvTool.TypeArguments(values), streams.TimeProvider).PossibleTypes;
-        return new XlsxReadOptions(
-            skipLines,
-            !CommonArguments.IsTrue(values.GetAttribute("no_header_row")),
-            CommonArguments.IsTrue(values.GetAttribute("reset_dimensions")),
-            types,
-            warnings);
-    }
+    private XlsxReadOptions Options() => new(SkipLines(), HasHeader(), CommonArguments.IsTrue(values.GetAttribute("reset_dimensions")), ColumnTypes(), warnings);
+
+    private XlsReadOptions XlsOptions() => new(SkipLines(), HasHeader(), ColumnTypes(), warnings, XlsLimits.Default);
+
+    private int SkipLines() => (int)BigInteger.Clamp((BigInteger)values.GetAttribute("skip_lines")!, int.MinValue / 2, int.MaxValue / 2);
+
+    private bool HasHeader() => !CommonArguments.IsTrue(values.GetAttribute("no_header_row"));
+
+    private IReadOnlyList<AgateDataType> ColumnTypes() => CsvkitColumnTypes.Get(In2csvTool.TypeArguments(values), streams.TimeProvider).PossibleTypes;
 
     /// <summary>
     /// <c>open_excel_input_file</c>: the file's bytes, or standard input's, read once. Standard input given as a

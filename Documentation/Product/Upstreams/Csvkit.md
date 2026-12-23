@@ -30,8 +30,9 @@ before any of their source was read, at the latest release on PyPI that day:
 
 All allow reading and translating their source with their notices kept. BL-155 translated agate-excel's
 `from_xlsx`, agate-dbf, openpyxl and dbfread (ADR-0145); their notices are carried in
-`Original/Csvkit/Snip.Csvkit.In2csv.UnitLibrary/CLAUDE.md`. xlrd's source is not read yet: the xls
-reader is BL-304, which carries xlrd's notices and acknowledgment there when it translates it.
+`Original/Csvkit/Snip.Csvkit.In2csv.UnitLibrary/CLAUDE.md`. BL-304 translated
+xlrd and agate-excel's `from_xls` (ADR-0223): xlrd's notices and acknowledgment are carried there too, with its
+full licence text in `Xls/xlrd-LICENSE.txt` beside the code.
 
 The decoders behind CPython's `bz2` and `lzma` modules, which open `.bz2` and `.xz` input, were
 confirmed by BL-236 on 2026-12-22, before their source was read:
@@ -41,7 +42,7 @@ confirmed by BL-236 on 2026-12-22, before their source was read:
 | bzip2 (libbz2) | 1.0.8 | bzip2-1.0.6 (BSD-style) | `LICENSE` at tag bzip2-1.0.8: "copyright (C) 1996-2019 Julian R Seward. All rights reserved.", and four conditions: keep the notice, do not misrepresent the origin, mark altered versions, do not use the author's name to endorse. |
 | XZ Utils (liblzma) | 5.8.4 | 0BSD | `COPYING` at tag v5.8.4: "liblzma is under the BSD Zero Clause License (0BSD)". |
 
-Their notices are carried in `Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/CLAUDE.md`.
+Their notices are carried in `Shared/Decompression/Snip.Decompression.UnitLibrary/CLAUDE.md`, with the decoders (ADR-0234).
 
 The attribution Snip ships is in `Original/Csvkit/Snip.Csvkit.UnitLibrary/CLAUDE.md`.
 

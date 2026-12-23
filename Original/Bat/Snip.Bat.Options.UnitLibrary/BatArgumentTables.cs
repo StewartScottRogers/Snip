@@ -64,13 +64,13 @@ internal static class BatArgumentTables
     /// <summary>Gets the cache subcommand.</summary>
     public static BatCommandDefinition Cache { get; } = new("cache ", false,
     [
-        Single("help", 'h'),
+        Single("help", 'h') with { EndsParse = true },
         Single("build", 'b') with { ConflictsWith = ["clear"] },
         Single("clear", 'c'),
-        Value("source", "dir") with { Repeatable = false },
-        Value("target", "dir") with { Repeatable = false },
-        Single("blank"),
-        Single("acknowledgements"),
+        Value("source", "dir") with { Repeatable = false, Requires = "build" },
+        Value("target", "dir") with { Repeatable = false, Requires = "build" },
+        Single("blank") with { Requires = "build" },
+        Single("acknowledgements") with { Requires = "build" },
     ]);
 
     private static BatArgumentSpec Flag(string name, char? shortName = null) => new(name, shortName, BatArgumentKind.Flag);

@@ -3,6 +3,7 @@ using System.Text;
 using Snip.Csvkit.Arguments.Input;
 using Snip.Csvkit.In2csv.UnitTests.Dbf;
 using Snip.Csvkit.In2csv.UnitTests.Excel;
+using Snip.Csvkit.In2csv.UnitTests.Xls;
 
 namespace Snip.Csvkit.In2csv.UnitTests;
 
@@ -32,6 +33,7 @@ internal static class In2csvRunner
     internal static readonly Dictionary<string, byte[]> BinaryFiles = new(StringComparer.Ordinal)
     {
         ["book.xlsx"] = XlsxFixture.Book,
+        ["book.xls"] = XlsFixture.Book,
         ["people.dbf"] = DbfFixture.People,
     };
 

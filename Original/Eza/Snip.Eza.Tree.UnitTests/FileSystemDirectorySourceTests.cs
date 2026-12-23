@@ -35,9 +35,7 @@ public sealed class FileSystemDirectorySourceTests
         System.IO.Directory.Delete(root, recursive: true);
     }
 
-    private static EntryMetadata KindOnly(FileSystemInfo info) => new(
-        info.LinkTarget is not null ? EntryKind.Symlink : info is DirectoryInfo ? EntryKind.Directory : EntryKind.File,
-        0);
+    private static EntryMetadata KindOnly(string path, EntryKind recordedKind) => new(recordedKind, 0);
 
     private static FileSystemDirectorySource Source() => new(KindOnly);
 
@@ -50,6 +48,40 @@ public sealed class FileSystemDirectorySourceTests
 
         Assert.AreEqual("a.txt:File b:Directory f:Directory z.txt:File", string.Join(" ", entries.Select(entry => $"{entry.Name}:{entry.Metadata.Kind}")));
         Assert.IsFalse(entries.Any(entry => entry.LinksToDirectory));
+    }
+
+    [TestMethod]
+    [DataRow(FileAttributes.Normal, EntryKind.File)]
+    [DataRow(FileAttributes.Directory, EntryKind.Directory)]
+    [DataRow(FileAttributes.ReparsePoint, EntryKind.Symlink)]
+    [DataRow(FileAttributes.ReparsePoint | FileAttributes.Directory, EntryKind.Symlink)]
+    public void KindOf_Attributes_TellLinksDirectoriesAndFiles(FileAttributes attributes, EntryKind kind)
+    {
+        Assert.AreEqual(kind, FileSystemDirectorySource.KindOf(attributes));
+    }
+
+    [TestMethod]
+    public void ReadEntries_GivesTheMetadataReaderEachFullPath()
+    {
+        List<string> paths = [];
+
+        _ = new FileSystemDirectorySource((path, kind) =>
+        {
+            paths.Add(path);
+            return new EntryMetadata(kind, 0);
+        }).ReadEntries(R("b"));
+
+        CollectionAssert.AreEqual(new[] { R("b", "c.txt"), R("b", "d") }, paths);
+    }
+
+    [TestMethod]
+    public void Walks_OverADirectoryThatIsGone_HoldTheFailure()
+    {
+        RecursionSection section = new EzaRecursionWalker(Source(), Walks.Options()).Walk(R("gone")).Single();
+        TreeLine line = new EzaTreeWalker(Source(), Walks.Options()).Walk(R("gone"), FakeDirectorySource.Directory("gone")).Single();
+
+        Assert.IsInstanceOfType<DirectoryNotFoundException>(section.ReadFailure);
+        Assert.IsInstanceOfType<DirectoryNotFoundException>(line.ReadFailure);
     }
 
     [TestMethod]

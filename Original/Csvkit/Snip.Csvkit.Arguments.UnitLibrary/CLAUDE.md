@@ -5,7 +5,7 @@ usage, help, version and errors byte for byte (`ArgumentParser`, in `Parsing/`);
 `CSVKitUtility` common layer over it (`Common/`, ADR-0083): the common options and `override_flags`,
 the reader and writer arguments, `-K`, `-n`, column identifiers, the exception handler and `_expand_args` (`WindowsArgumentExpansion/`, ADR-0175); and the
 input layer (`Input/`, ADR-0091): the lazily opened input file, Python codecs, `repr` and whitespace
-splitting, `.bz2` and `.xz` decompression (`Decompression/`), and the surroundings a tool runs in (`CsvkitToolEnvironment`). Part of the
+splitting, `.bz2` and `.xz` decompression as Python reads such files (`Decompression/`, over the shared `Snip.Decompression`, ADR-0234), and the surroundings a tool runs in (`CsvkitToolEnvironment`). Part of the
 csvkit port behind `snip csv`. `Common/` translates csvkit's `csvkit/cli.py` and `csvkit/exceptions.py`
 (MIT, see `Snip.Csvkit.UnitLibrary/CLAUDE.md`) and uses `Snip.Csvkit.Agate` for the CSV dialect and reader.
 
@@ -25,38 +25,13 @@ permits preparing derivative works provided the PSF copyright notice is retained
 Whatever ships this library carries that notice and a brief summary of the changes (a C#
 translation of the parts csvkit uses).
 
-`Input/Decompression/` follows libbz2 1.0.8's `decompress.c`, `bzlib.c` and `randtable.c` and liblzma 5.8.4's
-decoders, rewritten in C#: an altered version, not the original software. liblzma is under 0BSD: "This software
-includes code from XZ Utils <https://tukaani.org/xz/>." bzip2's licence asks that this notice is kept:
-
-> This program, "bzip2", the associated library "libbzip2", and all documentation, are copyright (C)
-> 1996-2019 Julian R Seward. All rights reserved.
->
-> Redistribution and use in source and binary forms, with or without modification, are permitted provided
-> that the following conditions are met:
->
-> 1. Redistributions of source code must retain the above copyright notice, this list of conditions and the
->    following disclaimer.
-> 2. The origin of this software must not be misrepresented; you must not claim that you wrote the original
->    software. If you use this software in a product, an acknowledgment in the product documentation would be
->    appreciated but is not required.
-> 3. Altered source versions must be plainly marked as such, and must not be misrepresented as being the
->    original software.
-> 4. The name of the author may not be used to endorse or promote products derived from this software without
->    specific prior written permission.
->
-> THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-> LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN
-> NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-> DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-> PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
-> LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
-> IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+The decoders behind `Input/Decompression/` are in `Shared/Decompression`, whose `Snip.Decompression.UnitLibrary/CLAUDE.md`
+carries the notices of bzip2 and XZ Utils.
 
 ## Rules
 
-- `Input/Decompression/` reads untrusted files: never allocate by a size a file declares, and make every loop
-  read input or write output, so `DecompressedOutput`'s maximum bounds the work.
+- `Input/Decompression/` reads untrusted files: the shared decoders bound their own memory, and
+  `DecompressedOutput`'s maximum bounds the text kept and so the work.
 - The oracle is the v3.14.11 source (no Python runs in a lane, ADR-0015); every pinned text
   is a unit test that cites the source lines it was read from.
 - Port only what a csvkit tool's parser uses (ADR-0077); add the rest of argparse when a tool

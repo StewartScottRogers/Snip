@@ -146,7 +146,7 @@ public sealed class GitRepositoryStatus
 
     private bool HoldsUntrackedFile(string relativeDirectory)
     {
-        foreach (FileSystemInfo entry in new DirectoryInfo(Path.Join(_workTreeDirectory, relativeDirectory)).EnumerateFileSystemInfos())
+        foreach (FileSystemInfo entry in ReadableEntries(Path.Join(_workTreeDirectory, relativeDirectory)))
         {
             string relativePath = JoinRelative(relativeDirectory, entry.Name);
             bool isDirectory = entry is DirectoryInfo && entry.LinkTarget is null;
@@ -157,6 +157,19 @@ public sealed class GitRepositoryStatus
         }
 
         return false;
+    }
+
+    // Measured on eza 0.23.5: a directory that cannot be read holds nothing untracked, and so does one deleted since it was listed.
+    private static FileSystemInfo[] ReadableEntries(string directory)
+    {
+        try
+        {
+            return new DirectoryInfo(directory).GetFileSystemInfos();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
     }
 
     private bool IsUntrackedAndKept(string relativePath, bool isDirectory)

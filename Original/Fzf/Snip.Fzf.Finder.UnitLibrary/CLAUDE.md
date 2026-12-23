@@ -22,9 +22,10 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `FzfFinderSession.ProvideCommandServices` gives every part what a command needs, before the parts attach:
   `FzfPlaceholderExpander`, `IFzfPlaceholderState`, `IFzfChildEnvironmentSource` (both read the state when asked),
   `FzfShell`, `IFzfProcessRunner`, `IFzfSettingsService`, `FzfPreviewPane` and `FzfSectionClicks`.
-  `FzfFinderActivity` keeps the last key and the idle time. The variables come from `Display.Look` and `IFzfSettingsService`, so a command sees what actions changed.
+  `FzfFinderActivity` keeps the last key and the idle time. Variables come from `Display.Look` and `IFzfSettingsService`, so a command sees what actions changed.
 - `FzfFinderRounds` is the body of `Terminal.Loop`: keys, pastes, resizes, timers, jump mode, then `focus`, a new search
   when the round asked for one, and a drawing. `FzfFinderRounds.Results.cs` is `UpdateList` and its events.
+- `FzfFinderQuery` cuts the query to 1,000 runes after each round.
 - `FzfTerminalReader` reads the next event only when the last is handled, so a command that borrows the terminal gets
   the keys typed after it. `FzfFinderSession.LendTerminalAsync` lends it and takes it back, whatever happens.
 - `FzfFinderStart` decides when the finder shows itself (`--select-1`, `--exit-0`, `--sync`, `--height=~N`), and
@@ -34,7 +35,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Adding a group of services
 
-Write one `FzfFinderPart` in your own folder and name it in the same file; the loop needs no change:
+Write one `FzfFinderPart` in your own folder and name it in the same file:
 
 ```csharp
 [assembly: FzfFinderPart<FzfHistoryPart>]
@@ -100,9 +101,7 @@ An action whose service no part provides throws `InvalidOperationException` and 
 - `-1 -0 --print-query --expect=ctrl-t -q main` prints `main`, an empty line and the match; `-0` with no match prints the
   query and key lines and exits 1.
 
-## Not here yet
-
-- A query cut at 1,000 runes (BL-413) and the percentage a long search shows (BL-463).
+Not here yet: the percentage a long search shows (BL-463).
 
 ## Tests
 

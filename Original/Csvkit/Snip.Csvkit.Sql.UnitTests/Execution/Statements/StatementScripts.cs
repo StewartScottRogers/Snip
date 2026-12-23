@@ -13,7 +13,7 @@ namespace Snip.Csvkit.Sql.UnitTests.Execution.Statements;
 
 /// <summary>
 /// Runs a script of statements as the sqlite3 3.50.4 shell runs one statement per line in <c>.mode quote</c>, so the
-/// transcript reads as the shell's: each SELECT's rows (values joined by commas, no header), and for a failing statement
+/// transcript reads as the shell's: each SELECT's and RETURNING clause's rows (values joined by commas, no header), and for a failing statement
 /// <c>error: message</c> before the script goes on. The expected transcripts were observed from that shell.
 /// </summary>
 internal static class StatementScripts
@@ -58,7 +58,7 @@ internal static class StatementScripts
     internal static string Changes(string sql)
     {
         SqlStatementExecutor database = NewDatabase();
-        return string.Join(' ', Parse(sql).Select(statement => database.Execute(statement)));
+        return string.Join(' ', Parse(sql).Select(statement => database.Execute(statement).RowsWritten));
     }
 
     /// <summary>The error the script raises: its last statement, after the others ran, or the parser.</summary>
@@ -98,12 +98,13 @@ internal static class StatementScripts
     {
         if (statement is SqlSelectStatement select)
         {
-            return database.Select.Execute(select).Rows.Select(row => string.Join(',', row.Select(Quoted)));
+            return Lines(database.Select.Execute(select));
         }
 
-        database.Execute(statement);
-        return [];
+        return database.Execute(statement).Returned is SqlSelectResult returned ? Lines(returned) : [];
     }
+
+    private static IEnumerable<string> Lines(SqlSelectResult result) => result.Rows.Select(row => string.Join(',', row.Select(Quoted)));
 
     private static string Quoted(SqlValue value) => value.StorageClass switch
     {

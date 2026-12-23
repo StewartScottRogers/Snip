@@ -1,12 +1,13 @@
 using System.Globalization;
 using System.Numerics;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Json;
 using Snip.Csvkit.Agate.Types.Values;
 
 namespace Snip.Csvkit.Csvjson.Values;
 
 /// <summary>
-/// The Python behaviour csvjson's values depend on: their type names, truth value and <c>float()</c>. A value is
+/// The Python behaviour csvjson's values depend on: their truth value and <c>float()</c>. A value is
 /// <see langword="null"/> (<c>None</c>), a <see cref="bool"/>, a <see cref="BigInteger"/> (<c>int</c>), a
 /// <see cref="double"/> (<c>float</c>), a <see cref="string"/>, a <see cref="List{T}"/> of values (<c>list</c>), a
 /// <see cref="PythonDict"/>, or one of agate's <see cref="PythonDecimal"/>, <see cref="PythonDate"/>,
@@ -14,34 +15,6 @@ namespace Snip.Csvkit.Csvjson.Values;
 /// </summary>
 internal static class PythonValues
 {
-    private static readonly Dictionary<Type, string> TypeNames = new()
-    {
-        [typeof(bool)] = "bool",
-        [typeof(BigInteger)] = "int",
-        [typeof(double)] = "float",
-        [typeof(string)] = "str",
-        [typeof(List<object?>)] = "list",
-        [typeof(PythonDict)] = "dict",
-        [typeof(PythonDecimal)] = "decimal.Decimal",
-        [typeof(PythonDate)] = "datetime.date",
-        [typeof(PythonDateTime)] = "datetime.datetime",
-        [typeof(PythonTimeDelta)] = "datetime.timedelta",
-    };
-
-    /// <summary>The type's <c>tp_name</c>, as CPython's C messages print it (<c>decimal.Decimal</c>, <c>datetime.date</c>).</summary>
-    /// <param name="value">The value.</param>
-    /// <returns>The name.</returns>
-    public static string TypeName(object? value) => value is null ? "NoneType" : TypeNames[value.GetType()];
-
-    /// <summary>The type's <c>__name__</c>, as <c>value.__class__.__name__</c> gives it (<c>Decimal</c>, <c>date</c>).</summary>
-    /// <param name="value">The value.</param>
-    /// <returns>The name.</returns>
-    public static string ClassName(object? value)
-    {
-        string typeName = TypeName(value);
-        return typeName[(typeName.LastIndexOf('.') + 1)..];
-    }
-
     /// <summary>
     /// Python's truth value of a CSV cell (<c>elif c:</c> and <c>if lon and lat</c> in csvjson.py lines 229 and
     /// 251): an empty string, zero, a zero <c>Decimal</c> and a zero <c>timedelta</c> are false; NaN, dates and
@@ -80,7 +53,7 @@ internal static class PythonValues
         double number => number,
         bool flag => flag ? 1 : 0,
         PythonDecimal number => DecimalToFloat(number),
-        _ => throw new PythonException("TypeError", $"float() argument must be a string or a real number, not '{TypeName(value)}'"),
+        _ => throw new PythonException("TypeError", $"float() argument must be a string or a real number, not '{PythonTypeNames.TypeName(value)}'"),
     };
 
     /// <summary><c>float(Decimal)</c> (<c>Decimal.__float__</c>): NaN for a quiet NaN, the infinities, else the correctly rounded value.</summary>

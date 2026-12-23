@@ -10,16 +10,45 @@ public static class GoErrorText
     /// <returns>The text after <c>Error: </c>.</returns>
     public static string MissingRoot(string fullPath, ScanEntry? parent, bool windows)
     {
+        string operation = windows ? "GetFileAttributesEx" : "stat";
+        return $"{operation} {fullPath}: {MissingEntry(parent, windows)}";
+    }
+
+    /// <summary>The text for a root that is a symbolic link leading nowhere, as Go's <c>os.Stat</c> words it.</summary>
+    /// <param name="fullPath">The root's absolute path.</param>
+    /// <param name="reason">Why the link cannot be followed.</param>
+    /// <param name="windows">Whether to word it as on Windows or on Linux and macOS (both measured).</param>
+    /// <returns>The text after <c>Error: </c>.</returns>
+    public static string BrokenLinkRoot(string fullPath, string reason, bool windows) =>
+        $"{(windows ? "CreateFile" : "stat")} {fullPath}: {reason}";
+
+    /// <summary>The system's reason when nothing is at a path.</summary>
+    /// <param name="parent">What is at its parent path, any link followed, or <see langword="null"/> when nothing is.</param>
+    /// <param name="windows">Whether to word it as on Windows or on Linux and macOS (both measured).</param>
+    /// <returns>The reason alone.</returns>
+    public static string MissingEntry(ScanEntry? parent, bool windows)
+    {
         bool parentIsDirectory = parent?.Kind == ScanEntryKind.Directory;
         if (windows)
         {
-            string what = parentIsDirectory ? "file" : "path";
-            return $"GetFileAttributesEx {fullPath}: The system cannot find the {what} specified.";
+            return $"The system cannot find the {(parentIsDirectory ? "file" : "path")} specified.";
         }
 
-        string reason = parent is null || parentIsDirectory ? "no such file or directory" : "not a directory";
-        return $"stat {fullPath}: {reason}";
+        return parent is null || parentIsDirectory ? "no such file or directory" : "not a directory";
     }
+
+    /// <summary>The system's reason when a symbolic link leads back to itself.</summary>
+    /// <param name="windows">Whether to word it as on Windows or on Linux and macOS (both measured).</param>
+    /// <returns>The reason alone.</returns>
+    public static string LinkLoop(bool windows) =>
+        windows ? "The name of the file cannot be resolved by the system." : "too many levels of symbolic links";
+
+    /// <summary>The stderr line gdu prints when it cannot read an entry of a directory, and carries on.</summary>
+    /// <param name="fullPath">The entry's absolute path.</param>
+    /// <param name="reason">The system's reason, whose first letter gdu makes a capital.</param>
+    /// <returns>The whole line, without its line ending.</returns>
+    public static string CannotAccess(string fullPath, string reason) =>
+        $"gdu: cannot access '{fullPath}': {char.ToUpperInvariant(reason[0])}{reason[1..]}";
 
     /// <summary>The text for two roots of which one is inside the other.</summary>
     /// <param name="inner">The root inside the other.</param>

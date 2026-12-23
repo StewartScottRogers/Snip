@@ -8,23 +8,22 @@ public static class EntrySizeFormatter
     private static readonly string[] DecimalPrefixes = ["k", "M", "G", "T", "P", "E"];
     private static readonly string[] BinaryPrefixes = ["Ki", "Mi", "Gi", "Ti", "Pi", "Ei"];
 
-    /// <summary>Writes the size column: a file's length, a device's <c>major,minor</c>, and <c>-</c> for anything else.</summary>
+    /// <summary>Writes the size column: a device's <c>major,minor</c>, else <see cref="EntryMetadata.ShownBytes"/>, or <c>-</c> for none.</summary>
     /// <param name="entry">The entry.</param>
     /// <param name="format">Decimal, binary or bytes.</param>
     /// <returns>The column text, unpadded.</returns>
-    public static string FormatSize(EntryMetadata entry, SizeFormat format) => (entry ?? throw new ArgumentNullException(nameof(entry))).Kind switch
+    public static string FormatSize(EntryMetadata entry, SizeFormat format) => (entry ?? throw new ArgumentNullException(nameof(entry))).SizedKind switch
     {
-        EntryKind.File => FormatBytes(entry.Length, format),
         EntryKind.CharacterDevice or EntryKind.BlockDevice => string.Create(CultureInfo.InvariantCulture, $"{entry.DeviceMajor},{entry.DeviceMinor}"),
-        _ => "-",
+        _ => FormatShown(entry.ShownBytes, format),
     };
 
-    /// <summary>Writes the blocksize column (<c>-S</c>): a file's allocated bytes as a size, and <c>-</c> for anything else.</summary>
+    /// <summary>Writes the blocksize column (<c>-S</c>): <see cref="EntryMetadata.ShownBlocks"/> as a size, or <c>-</c> for none.</summary>
     /// <param name="entry">The entry.</param>
     /// <param name="format">Decimal, binary or bytes.</param>
     /// <returns>The column text, unpadded.</returns>
     public static string FormatBlocks(EntryMetadata entry, SizeFormat format) =>
-        (entry ?? throw new ArgumentNullException(nameof(entry))).Kind == EntryKind.File && entry.AllocatedBytes is long allocated ? FormatBytes(allocated, format) : "-";
+        FormatShown((entry ?? throw new ArgumentNullException(nameof(entry))).ShownBlocks, format);
 
     /// <summary>
     /// Writes a byte count: below the base as whole bytes, else divided down to a prefix, with one decimal
@@ -52,6 +51,8 @@ public static class EntrySizeFormatter
 
         return FormatScaled(value) + prefixes[prefix];
     }
+
+    private static string FormatShown(long? bytes, SizeFormat format) => bytes is long shown ? FormatBytes(shown, format) : "-";
 
     private static string FormatScaled(double value)
     {

@@ -25,8 +25,13 @@ public static class OwnershipFormatter
     /// <summary>Writes the owning group: its name, or its ID when numeric or nameless; <c>-</c> when the platform gives none.</summary>
     /// <param name="entry">The entry.</param>
     /// <param name="numeric">Whether <c>-n</c> asks for the ID.</param>
-    /// <returns>Such as <c>staff</c> or <c>1000</c>.</returns>
-    public static string FormatGroup(EntryMetadata entry, bool numeric) => Owner(entry.GroupId, entry.GroupName, numeric);
+    /// <param name="smart">
+    /// Whether <c>--smart-group</c> asks for <c>:</c> in place of a group named as the user is. Measured on eza 0.23.5: names are
+    /// compared even under <c>-n</c>, and equal IDs without names stay as they are.
+    /// </param>
+    /// <returns>Such as <c>staff</c>, <c>1000</c> or <c>:</c>.</returns>
+    public static string FormatGroup(EntryMetadata entry, bool numeric, bool smart = false) =>
+        smart && entry.GroupName is not null && entry.GroupName == entry.UserName ? ":" : Owner(entry.GroupId, entry.GroupName, numeric);
 
     private static string Owner(long? id, string? name, bool numeric) =>
         numeric || name is null ? Number(id) : name;

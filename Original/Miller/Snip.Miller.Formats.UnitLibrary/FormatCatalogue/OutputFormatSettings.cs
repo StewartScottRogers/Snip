@@ -28,6 +28,9 @@ public sealed record OutputFormatSettings
     /// <summary>Gets the XTAB writer's options.</summary>
     public XtabWriterOptions Xtab { get; init; } = new();
 
+    /// <summary>Gets a value indicating whether YAML output is one list of records (<c>--yarray</c>, the default) rather than one document each.</summary>
+    public bool YamlListWrap { get; init; } = true;
+
     /// <summary>Gets whether the JSON input held a top-level array, as the reader's <see cref="InputFormatSettings.JsonList"/> marks it; give both the same instance.</summary>
     public JsonListInput JsonList { get; init; } = new();
 }

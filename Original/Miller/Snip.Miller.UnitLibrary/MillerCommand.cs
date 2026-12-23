@@ -1,4 +1,5 @@
 using Snip.Command.Abstractions;
+using Snip.Miller.VerbWiring;
 
 namespace Snip.Miller;
 
@@ -9,6 +10,7 @@ namespace Snip.Miller;
 public sealed class MillerCommand : ISnipCommand
 {
     private readonly MillerSystem system;
+    private readonly IReadOnlyDictionary<string, IMillerVerb> portedVerbs;
 
     /// <summary>Creates the command over the process's environment, the real disk, real processes and the system clock.</summary>
     public MillerCommand()
@@ -19,8 +21,17 @@ public sealed class MillerCommand : ISnipCommand
     /// <summary>Creates the command over the given surroundings.</summary>
     /// <param name="system">The environment, files, processes, time zones and clock Miller reads.</param>
     internal MillerCommand(MillerSystem system)
+        : this(system, MillerVerbCatalogue.Ported)
+    {
+    }
+
+    /// <summary>Creates the command over the given surroundings and verbs, so that a test can leave a verb out or add one.</summary>
+    /// <param name="system">The environment, files, processes, time zones and clock Miller reads.</param>
+    /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
+    internal MillerCommand(MillerSystem system, IReadOnlyDictionary<string, IMillerVerb> portedVerbs)
     {
         this.system = system;
+        this.portedVerbs = portedVerbs;
     }
 
     /// <inheritdoc/>
@@ -36,12 +47,12 @@ public sealed class MillerCommand : ISnipCommand
     public bool IsPorted => true;
 
     /// <inheritdoc/>
-    public string AiHelp => MillerAiHelp.Text;
+    public string AiHelp => MillerAiHelp.Text(this.portedVerbs.Keys);
 
     /// <inheritdoc/>
     public int Run(SnipInvocation invocation)
     {
         ArgumentNullException.ThrowIfNull(invocation);
-        return new MillerRun(this.system, invocation).Run();
+        return new MillerRun(this.system, invocation, this.portedVerbs).Run();
     }
 }

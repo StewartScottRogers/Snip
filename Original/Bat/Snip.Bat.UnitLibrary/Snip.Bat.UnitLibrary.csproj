@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\TerminalDevices\Snip.TerminalDevices.UnitLibrary\Snip.TerminalDevices.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Bat.Options.UnitLibrary\Snip.Bat.Options.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Bat.Syntax.UnitLibrary\Snip.Bat.Syntax.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Bat.Themes.UnitLibrary\Snip.Bat.Themes.UnitLibrary.csproj" />
@@ -14,10 +15,12 @@
     <ProjectReference Include="..\..\..\Shared\SideEffects\Snip.SideEffects.UnitLibrary\Snip.SideEffects.UnitLibrary.csproj" />
   </ItemGroup>
 
-  <!-- bat 0.27.0's own help texts and completion scripts (MIT), as the pinned binary printed them, with LF line
-       endings; read through BatInformationTexts only. -->
+  <!-- bat 0.27.0's own help texts, completion scripts and config file (MIT), as the pinned binary printed them, with LF line
+       endings; read through BatInformationTexts only. Crates holds the licences of the crates the port is translated from,
+       read through BatAcknowledgements only. -->
   <ItemGroup>
     <EmbeddedResource Include="Assets\*.txt" LogicalName="Snip.Bat.Assets.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\Crates\*.txt" LogicalName="Snip.Bat.Assets.Crates.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

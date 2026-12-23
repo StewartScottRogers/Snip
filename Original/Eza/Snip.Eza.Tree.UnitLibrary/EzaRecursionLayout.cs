@@ -5,7 +5,8 @@ namespace Snip.Eza.Tree;
 /// <summary>
 /// Lays out <c>--recurse</c> sections one name per line (<c>-1</c>) as eza 0.23.5 does: each directory after the
 /// argument gets a <c>path:</c> heading with a blank line before it; the argument's own heading is shown only when
-/// eza lists more than one argument, and its blank line only when output came before it.
+/// eza lists more than one argument, and its blank line only when output came before it. A directory that could not be read has
+/// no lines: eza reports it on standard error.
 /// </summary>
 public static class EzaRecursionLayout
 {
@@ -26,6 +27,11 @@ public static class EzaRecursionLayout
         for (int index = 0; index < sections.Count; index++)
         {
             RecursionSection section = sections[index];
+            if (section.ReadFailure is not null)
+            {
+                continue;
+            }
+
             if (index > 0 || headsArgument)
             {
                 AddHeading(lines, section.DirectoryPath, wroteOutput);

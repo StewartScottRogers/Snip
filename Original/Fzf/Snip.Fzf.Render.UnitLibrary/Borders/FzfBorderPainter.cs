@@ -1,6 +1,7 @@
 using System.Text;
 using Snip.Fzf.Options;
 using Snip.Fzf.Options.Typed.Border;
+using Snip.Fzf.Render.Borders.Labels;
 using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Fzf.Render.Borders;
@@ -88,28 +89,27 @@ public static class FzfBorderPainter
     }
 
     /// <summary>
-    /// fzf's <c>printLabel</c> for a label without colours: on the top line, or the bottom one for <c>bottom</c> borders
-    /// and bottom positions; centred, from a column, or ending at a column from the right; cut to the window's width
-    /// with the ellipsis. A label fzf would start left of the screen goes where fzf's ignored cursor movement leaves
-    /// it, right of the border's last line (ADR-0166).
+    /// fzf's <c>printLabel</c>: on the top line, or the bottom one for <c>bottom</c> borders and bottom positions; centred,
+    /// from a column, or ending at a column from the right; cut to the window's width by
+    /// <see cref="FzfBorderLabelPrinter"/>. A label fzf would start left of the screen goes where fzf's ignored cursor
+    /// movement leaves it, right of the border's last line (ADR-0166).
     /// </summary>
     private static void PaintLabel(ScreenFrame frame, FzfRectangle window, FzfBorderStyle style, FzfBorderLabel label)
     {
-        string text = FirstLine(label.Text);
-        int length = FzfDisplayWidth.Of(text);
-        if (length == 0 || !style.CarriesLabel())
+        FzfBorderLabelPrinter printer = new(label);
+        if (printer.Width == 0 || !style.CarriesLabel())
         {
             return;
         }
 
         int row = style == FzfBorderStyle.Bottom || label.Position.Bottom ? window.Height - 1 : 0;
-        int column = window.Left + LabelColumn(window.Width, length, label.Position.Column);
+        int column = window.Left + LabelColumn(window.Width, printer.Width, label.Position.Column);
         if (column < 0)
         {
             column = Math.Min(window.Left + window.Width, frame.Size.Columns - 1);
         }
 
-        FrameText.Print(frame, window.Top + row, column, Fitted(text, length, window.Width, label.Ellipsis), label.Style);
+        printer.Print(frame, window.Top + row, column, Math.Max(0, window.Width));
     }
 
     /// <summary>fzf's <c>printLabelAt</c>: the column in the window a label of <paramref name="length"/> columns starts in.</summary>
@@ -121,42 +121,5 @@ public static class FzfBorderPainter
         }
 
         return position < 0 ? Math.Max(0, width + position + 1 - length) : Math.Min(position - 1, width - length);
-    }
-
-    /// <summary>The label as it fits <paramref name="limit"/> columns: whole, or cut and ended with the ellipsis (itself cut to the limit).</summary>
-    private static string Fitted(string text, int length, int limit, string ellipsis)
-    {
-        if (length <= limit)
-        {
-            return text;
-        }
-
-        string fittedEllipsis = Truncated(ellipsis, limit);
-        return Truncated(text, limit - FzfDisplayWidth.Of(fittedEllipsis)) + fittedEllipsis;
-    }
-
-    /// <summary>fzf's <c>util.Truncate</c> and <c>trimRight</c>: the graphemes from the start while they fit <paramref name="limit"/> columns.</summary>
-    private static string Truncated(string text, int limit)
-    {
-        StringBuilder kept = new();
-        int width = 0;
-        foreach (string grapheme in FzfDisplayWidth.Graphemes(text))
-        {
-            width += FzfDisplayWidth.OfGrapheme(grapheme);
-            if (width > limit)
-            {
-                break;
-            }
-
-            kept.Append(grapheme);
-        }
-
-        return kept.ToString();
-    }
-
-    private static string FirstLine(string text)
-    {
-        int lineFeed = text.IndexOf('\n', StringComparison.Ordinal);
-        return lineFeed < 0 ? text : text[..lineFeed];
     }
 }

@@ -69,6 +69,10 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
         return RunProgramFile(commandLine.Program);
     }
 
+    /// <summary>
+    /// The end of <c>main</c>: without <c>-e</c> a negative result exits 0; with it the result's absolute value, or what
+    /// <paramref name="lastResult"/> says when there was no output (a <c>halt_error(-4)</c> counts as none, as in jq).
+    /// </summary>
     private static int ExitCode(bool exitStatus, int result, int lastResult)
     {
         if (!exitStatus)
@@ -76,9 +80,12 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
             return Math.Max(result, 0);
         }
 
-        return result != OkNoOutput ? Math.Abs(result)
+        return result != OkNoOutput ? AbsoluteValue(result)
             : lastResult switch { -1 => -OkNoOutput, 0 => -OkNullKind, _ => 0 };
     }
+
+    /// <summary>C's <c>abs</c>, which leaves the least integer as it is where <see cref="Math.Abs(int)"/> throws.</summary>
+    private static int AbsoluteValue(int value) => value < 0 ? unchecked(-value) : value;
 
     private int RunProgramFile(string path)
     {
@@ -191,7 +198,7 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
         {
             halted = true;
             streams.WriteError(JqMessageText.HaltMessage(halt, "\n"));
-            return halt.ExitCode;
+            return halt.Code;
         }
         catch (JqError error)
         {
@@ -225,7 +232,7 @@ internal sealed class JqRun(JqSystem system, JqCommandLine commandLine, TextRead
         JqStringBuiltins.Register(catalogue);
         JqMathBuiltins.Register(catalogue);
         JqPathBuiltins.Register(catalogue);
-        JqDateBuiltins.Register(catalogue, system.Clock);
+        JqDateBuiltins.Register(catalogue, system.Clock, JqDatePlatforms.FromRuntimeIdentifier(system.RuntimeIdentifier), system.ReadVariable("TZ"));
         JqModuleBuiltins.Register(catalogue, modules, host);
         return catalogue;
     }

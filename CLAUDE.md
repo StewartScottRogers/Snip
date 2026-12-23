@@ -79,7 +79,7 @@ Hosts/Snip/        Snip.Console (+ .UnitTests)
 Hosts/Api/         Snip.Api, Snip.Api.UnitLibrary (+ Snip.Api.UnitTests)
 Hosts/Mcp/         Snip.Mcp, Snip.Mcp.UnitLibrary, Snip.Mcp.Protocol.UnitLibrary (+ tests)
 CommandLine/       Abstractions, Cli, Output, Composition
-Shared/            Globset, Ignore, Walk - used by several ports
+Shared/            Decompression, Globset, Ignore, Walk - used by several ports
 Original/<Upstream>/  Snip.<Upstream>.UnitLibrary (the command) + Snip.<Upstream>.<Part>.UnitLibrary
 Conformance/Harness   the differential harness
 ```

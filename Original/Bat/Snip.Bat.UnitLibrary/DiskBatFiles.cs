@@ -44,20 +44,5 @@ internal sealed class DiskBatFiles(bool windows, Func<string, byte[]> readAllByt
     /// <summary>Rust's <c>io::Error</c> text for an error, as bat prints it on this platform.</summary>
     /// <param name="error">The error.</param>
     /// <returns>The text.</returns>
-    internal string OperatingSystemText(Exception error) => windows ? WindowsText(error) : UnixText(error);
-
-    private static string WindowsText(Exception error) => error switch
-    {
-        FileNotFoundException => "The system cannot find the file specified. (os error 2)",
-        DirectoryNotFoundException => "The system cannot find the path specified. (os error 3)",
-        UnauthorizedAccessException => "Access is denied. (os error 5)",
-        _ => error.Message,
-    };
-
-    private static string UnixText(Exception error) => error switch
-    {
-        FileNotFoundException or DirectoryNotFoundException => "No such file or directory (os error 2)",
-        UnauthorizedAccessException => "Permission denied (os error 13)",
-        _ => error.Message,
-    };
+    internal string OperatingSystemText(Exception error) => SystemErrorText.Of(error, windows);
 }

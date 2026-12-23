@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Globalization;
 using System.Text;
 
@@ -6,6 +7,9 @@ namespace Snip.Miller.Formats.Abstractions;
 /// <summary>Turns a separator flag's argument into the separator text, as Miller does: a name such as <c>comma</c> or <c>tab</c>, else the argument with backslash escapes such as <c>\t</c> decoded.</summary>
 public static class SeparatorNames
 {
+    // A byte that is no part of a valid UTF-8 character is held as the lone surrogate this far above it (U+DC80 to U+DCFF).
+    private const int LoneByteOffset = 0xDC00;
+
     private static readonly Dictionary<string, string> Names = new(StringComparer.Ordinal)
     {
         ["ascii_esc"] = "\u001b",
@@ -63,7 +67,7 @@ public static class SeparatorNames
 
     /// <summary>Resolves the argument of <c>--ifs</c>, <c>--ips</c>, <c>--irs</c>, <c>--ofs</c>, <c>--ops</c>, <c>--ors</c> and their <c>--fs</c>, <c>--ps</c>, <c>--rs</c> forms.</summary>
     /// <param name="argument">The flag's argument.</param>
-    /// <returns>The separator text: the named separator, else the argument with each escape decoded (<c>\t</c>, <c>\n</c>, <c>\xHH</c>, <c>\uHHHH</c>, octal <c>\ooo</c> and the rest); a backslash that starts no escape stays as it is.</returns>
+    /// <returns>The separator text: the named separator, else the argument with each escape decoded (<c>\t</c>, <c>\n</c>, <c>\xHH</c>, <c>\uHHHH</c>, octal <c>\ooo</c> and the rest); a backslash that starts no escape stays as it is. <c>\xHH</c> and <c>\ooo</c> give bytes, so <c>\xe2\x90\x9f</c> is U+241F; a byte that is no part of valid UTF-8 is held as a lone surrogate, U+DC80 for 0x80 to U+DCFF for 0xFF.</returns>
     public static string Resolve(string argument)
     {
         ArgumentNullException.ThrowIfNull(argument);
@@ -79,9 +83,29 @@ public static class SeparatorNames
         return RegexNames.TryGetValue(argument, out string? named) ? named : argument;
     }
 
-    /// <summary>Decodes each backslash escape Miller knows; a backslash that starts no escape it knows stays as it is.</summary>
-    private static string DecodeEscapes(string text)
+    /// <summary>Gets the character CSV uses for a separator of exactly one byte, as Miller counts it: the byte's value is the character's code point, so <c>\xe9</c> gives U+00E9, while U+00E9 itself is two bytes and gives none.</summary>
+    /// <param name="separator">The separator, as <see cref="Resolve"/> gives it.</param>
+    /// <returns>The character, or <see langword="null"/> when the separator is not one byte.</returns>
+    internal static char? OneByteCharacter(string separator)
     {
+        if (separator.Length != 1)
+        {
+            return null;
+        }
+
+        char character = separator[0];
+        return character switch
+        {
+            <= '\u007f' => character,
+            >= '\udc80' and <= '\udcff' => (char)(character - LoneByteOffset),
+            _ => null,
+        };
+    }
+
+    /// <summary>Decodes each backslash escape Miller knows; a backslash that starts no escape it knows stays as it is. It works on UTF-8 bytes, one character each, because <c>\xHH</c> and <c>\ooo</c> give bytes that only together may name a character.</summary>
+    private static string DecodeEscapes(string argument)
+    {
+        string text = ToByteText(argument);
         StringBuilder decoded = new(text.Length);
         int index = 0;
         while (index < text.Length)
@@ -97,7 +121,33 @@ public static class SeparatorNames
             index += consumed + 1;
         }
 
-        return decoded.ToString();
+        return FromByteText(decoded.ToString());
+    }
+
+    /// <summary>Gives the text's UTF-8 bytes as one character each.</summary>
+    private static string ToByteText(string text) => Encoding.Latin1.GetString(Encoding.UTF8.GetBytes(text));
+
+    /// <summary>Reads bytes held as one character each as UTF-8; a byte that is no part of a valid character becomes the lone surrogate <see cref="LoneByteOffset"/> above it.</summary>
+    private static string FromByteText(string byteText)
+    {
+        ReadOnlySpan<byte> bytes = Encoding.Latin1.GetBytes(byteText);
+        StringBuilder text = new(bytes.Length);
+        while (!bytes.IsEmpty)
+        {
+            if (Rune.DecodeFromUtf8(bytes, out Rune character, out int length) == OperationStatus.Done)
+            {
+                text.Append(character.ToString());
+            }
+            else
+            {
+                length = 1;
+                text.Append((char)(bytes[0] + LoneByteOffset));
+            }
+
+            bytes = bytes[length..];
+        }
+
+        return text.ToString();
     }
 
     /// <summary>Decodes the escape whose letter is at <paramref name="start"/>, returning how many characters it used after the backslash, or 0 when it is not one Miller knows.</summary>
@@ -117,24 +167,37 @@ public static class SeparatorNames
 
         return letter switch
         {
-            'x' => CountLetter(DecodeNumber(text, start + 1, 2, 16, decoded)),
-            'u' => CountLetter(DecodeNumber(text, start + 1, 4, 16, decoded)),
-            'U' => CountLetter(DecodeNumber(text, start + 1, 8, 16, decoded)),
-            >= '0' and <= '7' => DecodeNumber(text, start, 3, 8, decoded),
+            'x' or 'X' => CountLetter(DecodeByte(text, start + 1, 2, 16, decoded)),
+            'u' => CountLetter(DecodeCodePoint(text, start + 1, 4, decoded)),
+            'U' => CountLetter(DecodeCodePoint(text, start + 1, 8, decoded)),
+            >= '0' and <= '7' => DecodeByte(text, start, 3, 8, decoded),
             _ => 0,
         };
     }
 
-    /// <summary>Decodes exactly <paramref name="digits"/> digits in <paramref name="radix"/> at <paramref name="start"/>, returning how many digits it used, or 0 when they are not all there or name no character.</summary>
-    private static int DecodeNumber(string text, int start, int digits, int radix, StringBuilder decoded)
+    /// <summary>Decodes exactly <paramref name="digits"/> digits in <paramref name="radix"/> at <paramref name="start"/> as one byte, returning how many digits it used, or 0 when they are not all there.</summary>
+    private static int DecodeByte(string text, int start, int digits, int radix, StringBuilder decoded)
     {
         int value = ParseDigits(text, start, digits, radix);
+        if (value < 0)
+        {
+            return 0;
+        }
+
+        decoded.Append((char)value);
+        return digits;
+    }
+
+    /// <summary>Decodes exactly <paramref name="digits"/> hexadecimal digits at <paramref name="start"/> as a code point, returning how many digits it used, or 0 when they are not all there or name no character.</summary>
+    private static int DecodeCodePoint(string text, int start, int digits, StringBuilder decoded)
+    {
+        int value = ParseDigits(text, start, digits, 16);
         if (!Rune.IsValid(value))
         {
             return 0;
         }
 
-        decoded.Append(char.ConvertFromUtf32(value));
+        decoded.Append(ToByteText(char.ConvertFromUtf32(value)));
         return digits;
     }
 

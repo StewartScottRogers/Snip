@@ -78,6 +78,15 @@ internal sealed class BatCommandLineErrors(string programName, BatCommandDefinit
         return Error(message.Append(Usage([.. used.Except(conflicts)], filesGiven)));
     }
 
+    /// <summary>Arguments that others given need, not given themselves.</summary>
+    /// <param name="missing">The arguments not given.</param>
+    /// <param name="used">Every visible argument given.</param>
+    /// <returns>The error.</returns>
+    public BatCommandLineException MissingRequired(IReadOnlyList<BatArgumentSpec> missing, IReadOnlyList<BatArgumentSpec> used) =>
+        Error(new StringBuilder("error: the following required arguments were not provided:\n")
+            .Append(string.Concat(missing.Select(spec => $"  {spec.Display}\n")) + "\n")
+            .Append(Usage([.. missing, .. used], false)));
+
     private static void AddIfAbsent(List<BatArgumentSpec> shown, BatArgumentSpec spec)
     {
         if (!shown.Contains(spec))

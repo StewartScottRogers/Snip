@@ -8,6 +8,8 @@ public interface IEzaDirectorySource
     /// <summary>Returns the entries of a directory, without <c>.</c> and <c>..</c>, in a fixed order.</summary>
     /// <param name="directoryPath">The directory's path, as the walk built it.</param>
     /// <returns>The directory's entries.</returns>
+    /// <exception cref="IOException">The directory cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">The user may not read the directory.</exception>
     IReadOnlyList<EzaEntry> ReadEntries(string directoryPath);
 
     /// <summary>

@@ -1,8 +1,7 @@
 using System.Numerics;
 using Snip.Csvkit.Agate.Csv;
+using Snip.Csvkit.Agate.Json;
 using Snip.Csvkit.Csvjson.Geo;
-using Snip.Csvkit.Csvjson.Json;
-using Snip.Csvkit.Csvjson.Values;
 
 namespace Snip.Csvkit.Csvjson.UnitTests.Geo;
 
@@ -69,14 +68,14 @@ public sealed class GeoJsonBoundsTests
     private static PythonDict Feature(string geometry)
     {
         PythonDict feature = new();
-        feature.Set("geometry", PythonJsonDecoder.Loads(geometry));
+        feature.Set("geometry", PythonJsonDecoder.Loads(geometry, floatsAsDecimals: false));
         return feature;
     }
 
     private static string Encode(object? value)
     {
         using StringWriter output = new();
-        new PythonJsonEncoder(output, null).Dump(value);
+        new PythonJsonEncoder(output, indent: null, ensureAscii: false, defaultValue: null).Dump(value);
         return output.ToString();
     }
 }

@@ -35,8 +35,8 @@ internal static class CsvkitAiHelp
           `-c`/`--columns`, one of `--type`, `--nulls`, `--non-nulls`, `--unique`, `--min`, `--max`, `--sum`,
           `--mean`, `--median`, `--stdev`, `--len`, `--max-precision`, `--freq`, `--count`; `--freq-count`,
           `--decimal-format` (default `%.3f`), `-G`/`--no-grouping-separator`.
-        - `in2csv`: convert to CSV. `-f`/`--format` (`csv`, `dbf`, `fixed`, `geojson`, `json`, `ndjson`, `xlsx`;
-          `xls` is not yet ported and ends in exit 1), `-s`/`--schema`, `-k`/`--key`, `-n`/`--names`,
+        - `in2csv`: convert to CSV. `-f`/`--format` (`csv`, `dbf`, `fixed`, `geojson`, `json`, `ndjson`, `xls` of
+          Excel 5.0 and later, `xlsx`), `-s`/`--schema`, `-k`/`--key`, `-n`/`--names`,
           `--sheet`, `--write-sheets`, `--use-sheet-names`, `--reset-dimensions`, `--encoding-xls`.
         - `csvsql`: print `CREATE TABLE` for `FILE ...`, load them into a database, or query them with SQL.
           `-i`/`--dialect`, `--db URL`, `--query` (SQL or a file of it; repeatable, the last result is printed;

@@ -31,6 +31,21 @@ internal sealed record EzaSettings(RenderSettings Render, EzaFilterOptions Filte
     /// <summary>Gets whether <c>--follow-symlinks</c> was given.</summary>
     public bool FollowSymlinks { get; init; }
 
+    /// <summary>Gets whether a symbolic link is shown by its target (<c>-X</c>/<c>--dereference</c>).</summary>
+    public bool Dereference { get; init; }
+
+    /// <summary>Gets whether a directory's size is the total of everything in it (<c>--total-size</c>).</summary>
+    public bool TotalSize { get; init; }
+
+    /// <summary>Gets whether the file system mounted on an entry is printed after its name (<c>-M</c>/<c>--mounts</c>, in a view that has it).</summary>
+    public bool ShowsMounts { get; init; }
+
+    /// <summary>Gets whether extended attributes are listed below their entry (<c>-@</c>/<c>--extended</c>, in a view that has them).</summary>
+    public bool ShowsExtendedAttributes { get; init; }
+
+    /// <summary>Gets whether extended attributes are read: to be listed, or for the <c>@</c> the long view's permissions end in.</summary>
+    public bool ReadsExtendedAttributes { get; init; }
+
     /// <summary>Gets the separator of file names read from standard input (<c>EZA_STDIN_SEPARATOR</c>, a line feed by default).</summary>
     public string StdinSeparator { get; init; } = "\n";
 }

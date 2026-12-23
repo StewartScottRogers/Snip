@@ -1,3 +1,5 @@
+using Snip.Miller.Records;
+
 namespace Snip.Miller.Verbs.Basic;
 
 [TestClass]
@@ -84,5 +86,24 @@ public sealed class HeadVerbTests
     public void Usage_IsMillersHelpText()
     {
         Assert.AreEqual(MeasuredHelp.Head, HeadVerb.Usage);
+    }
+
+    [TestMethod]
+    [DataRow(new[] { "-n", "2" }, true)]
+    [DataRow(new[] { "-n", "3" }, false, DisplayName = "no record past the count yet")]
+    [DataRow(new[] { "-n", "1", "-g", "i" }, false, DisplayName = "grouped")]
+    [DataRow(new[] { "-n", "-1" }, false, DisplayName = "all but the last")]
+    public void Transform_ThreeRecords_IgnoresFurtherRecordsOnlyPastAnUngroupedCount(string[] flags, bool expected)
+    {
+        IInputLimitingTransformer head = (IInputLimitingTransformer)HeadVerb.Parse(["head", .. flags], 0).Transformer!;
+        RecordContext context = new() { RecordNumber = 1, FileRecordNumber = 1, FileName = "x", FileNumber = 1 };
+        for (int count = 0; count < 3; count++)
+        {
+            MillerMap record = new();
+            record.Put("i", MillerValue.FromInt(1));
+            head.TransformRecord(record, context, new RecordListSink());
+        }
+
+        Assert.AreEqual(expected, head.IgnoresFurtherRecords);
     }
 }

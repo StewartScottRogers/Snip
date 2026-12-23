@@ -58,6 +58,24 @@ public sealed class FzfActionDispatcherTests
         Assert.AreEqual("put(x)|execute-silent(changed)|put( )|execute-silent(changed)", harness.LogText);
     }
 
+    // fzf 0.76.0 cuts the query after the round's actions and before it compares it; what change's own actions add stays.
+    [TestMethod]
+    [DataRow("a", "change:execute-silent(changed)", "ab", "put(bc)|execute-silent(changed)")]
+    [DataRow("ab", "change:execute-silent(changed)", "ab", "put(bc)")]
+    [DataRow("abc", "change:execute-silent(changed)", "ab", "put(bc)|execute-silent(changed)")]
+    [DataRow("a", "change:put(!)", "ab!", "put(bc)|put(!)")]
+    public async Task Dispatch_LeavingALongQuery_CutsItBeforeChangeIsRaised(string query, string changeBinding, string expectedQuery, string expectedLog)
+    {
+        DispatchHarness harness = new("--bind", "ctrl-x:put(bc)", "--bind", changeBinding);
+        harness.State.Query = query;
+        harness.State.MostCharacters = 2;
+
+        await harness.Press("ctrl-x");
+
+        Assert.AreEqual(expectedQuery, harness.State.Query);
+        Assert.AreEqual(expectedLog, harness.LogText);
+    }
+
     [TestMethod]
     public async Task Dispatch_OfACharacterBoundToNothing_StillTypesIt()
     {
@@ -149,13 +167,41 @@ public sealed class FzfActionDispatcherTests
     }
 
     [TestMethod]
-    public async Task Trigger_OfAnUnboundKey_RunsNothing_AndAStopDoesNotEndTheRest()
+    public async Task Trigger_OfAnUnboundKey_RunsNothing_AndAfterAStopTheNextKeyRuns()
     {
         DispatchHarness harness = new("--bind", "ctrl-y:abort");
 
-        await harness.Dispatcher.TriggerAsync([FzfBindingTrigger.Key("ctrl-o"), FzfBindingTrigger.Key("ctrl-y"), FzfBindingTrigger.Key("ctrl-k")], CancellationToken.None);
+        FzfActionResult result = await harness.Dispatcher.TriggerAsync(
+            [FzfBindingTrigger.Key("ctrl-o"), FzfBindingTrigger.Key("ctrl-y"), FzfBindingTrigger.Key("ctrl-k")], CancellationToken.None);
 
         Assert.AreEqual("abort|up", harness.LogText);
+        Assert.AreEqual(FzfActionResult.Stop, result);
+    }
+
+    // Measured on fzf 0.76.0 (Linux, under script, --print-query, 2026-12-22): the query printed, then "a x".
+    [TestMethod]
+    [DataRow("ctrl-x:trigger(f2)+put(n),f2:accept", "")]
+    [DataRow("ctrl-x:trigger(f2,f3)+put(n),f2:accept,f3:put(zz)+put(yy)", "zz")]
+    [DataRow("ctrl-x:trigger(f2,f3)+put(n),f2:accept,f3:trigger(f4,f5)+put(n),f4:put(a)+put(b),f5:put(c)+put(d)", "ac")]
+    [DataRow("ctrl-x:trigger(f2,f3),f2:accept,f3:wait+put(zz)+put(yy)", "zz")]
+    public async Task Trigger_OfAListThatEndsTheFinder_LeavesOnlyTheFirstActionOfEachLaterTrigger(string bindings, string expectedQuery)
+    {
+        DispatchHarness harness = new("--bind", bindings);
+
+        Assert.AreEqual(FzfDispatchOutcome.Stopped, await harness.Press("ctrl-x"));
+        Assert.AreEqual(expectedQuery, harness.State.Query);
+    }
+
+    // Off Windows ctrl-z stops the list without ending the finder, so the dispatcher goes on to other rounds.
+    [TestMethod]
+    public async Task Dispatch_AfterARoundThatStopped_RunsTheWholeListAgain()
+    {
+        DispatchHarness harness = new("--bind", "ctrl-x:accept,ctrl-y:put(a)+put(b)");
+
+        await harness.Press("ctrl-x");
+
+        Assert.AreEqual(FzfDispatchOutcome.Completed, await harness.Press("ctrl-y"));
+        Assert.AreEqual("ab", harness.State.Query);
     }
 
     [TestMethod]

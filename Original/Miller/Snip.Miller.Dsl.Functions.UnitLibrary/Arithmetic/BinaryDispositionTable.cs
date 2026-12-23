@@ -7,7 +7,7 @@ namespace Snip.Miller.Dsl.Functions.ArithmeticFunctions;
 /// </summary>
 internal sealed class BinaryDispositionTable
 {
-    /// <summary>The value kinds in the order Miller's matrices list them (funct is left out).</summary>
+    /// <summary>The value kinds in the order Miller's matrices list them.</summary>
     internal static readonly MillerValueKind[] MillerOrder =
     [
         MillerValueKind.Int,
@@ -21,6 +21,7 @@ internal sealed class BinaryDispositionTable
         MillerValueKind.Absent,
         MillerValueKind.Null,
         MillerValueKind.Bytes,
+        MillerValueKind.Function,
     ];
 
     /// <summary>The disposition codes; a code's index is its outcome's index in <see cref="Outcomes"/>, and 0 is compute.</summary>

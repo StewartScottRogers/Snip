@@ -3,8 +3,8 @@ using Snip.Bat.Options;
 
 namespace Snip.Bat;
 
-/// <summary>The texts bat 0.27.0 prints for <c>--version</c>, <c>--help</c>, <c>-h</c> and <c>--completion</c>, as the
-/// pinned binary printed them with standard output not a terminal. The help and the completion scripts are bat's own
+/// <summary>The texts bat 0.27.0 prints for <c>--version</c>, <c>--help</c>, <c>-h</c>, <c>--completion</c> and <c>cache --help</c>, and the config file it generates, as the
+/// pinned binary printed them with standard output not a terminal. They are bat's own
 /// (MIT), embedded from <c>Assets/</c> with LF line endings.</summary>
 internal static class BatInformationTexts
 {
@@ -18,6 +18,16 @@ internal static class BatInformationTexts
 
     /// <summary>Gets what <c>-h</c> prints.</summary>
     public static string ShortHelp => ReadResource("ShortHelp.txt");
+
+    /// <summary>Gets the config file <c>--generate-config-file</c> writes.</summary>
+    public static string DefaultConfig => ReadResource("DefaultConfig.txt");
+
+    /// <summary>The help of the <c>cache</c> subcommand.</summary>
+    /// <param name="shortHelp">Whether to give the short form.</param>
+    /// <param name="command">The command as the usage line names it.</param>
+    /// <returns>The text.</returns>
+    public static string CacheHelp(bool shortHelp, string command) =>
+        ReadResource(shortHelp ? "CacheShortHelp.txt" : "CacheLongHelp.txt").Replace("Usage: cache ", $"Usage: {command} ", StringComparison.Ordinal);
 
     /// <summary>The Rust sample <c>--list-themes</c> shows in each theme (bat's assets/theme_preview.rs). The Windows
     /// build embeds it with CRLF line endings.</summary>
