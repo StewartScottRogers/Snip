@@ -101,7 +101,7 @@ internal sealed class Stats1Transformer(Stats1Settings settings) : IRecordTransf
                 this.groupByFieldNamesForOutput.Add(field.Key);
             }
 
-            key.Append(groupByValues.Count > 0 ? "," : string.Empty).Append(MillerValueText.Of(field.Value));
+            key.Append(groupByValues.Count > 0 ? "," : string.Empty).Append(MillerValueString.KeyOf(field.Value));
             groupByValues.Put(field.Key, field.Value);
         }
 

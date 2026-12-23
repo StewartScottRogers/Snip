@@ -13,7 +13,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   carrying mlr's exact stderr and exit code (ADR-0138).
 - Arithmetic goes through `MillerArithmetic` (Go's disposition tables, int overflow to float),
   ordering through `MillerCollation` (`mlrval.Cmp`), text of maps and arrays through
-  `MillerValueText`. Use `GoMath.Exp`, `GoMath.Log` and `GoMath.PowThreeHalves`, never `Math.Exp`,
+  `MillerValueString` (in `Snip.Miller.Records`). Use `GoMath.Exp`, `GoMath.Log` and `GoMath.PowThreeHalves`, never `Math.Exp`,
   `Math.Log` or `Math.Pow`: they differ from Go in the last digit.
 - Field-name regexes compile with `CompiledGoRegex`, which gives Go's error texts (ADR-0263).
 - Keep methods at cyclomatic complexity 10 as coverlet counts it (every `&&`, `||`, `?:`, `??`,

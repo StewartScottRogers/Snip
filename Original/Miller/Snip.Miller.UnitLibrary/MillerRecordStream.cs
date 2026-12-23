@@ -65,6 +65,10 @@ internal sealed class MillerRecordStream(MillerOptions options, IMillerFiles fil
         {
             return this.Stop(exception.StandardErrorText, exception.ExitCode, keepOutput: false);
         }
+        catch (MillerTextTooLongException exception)
+        {
+            return this.Stop(exception.Message + "\n", 1, keepOutput: false);
+        }
         catch (MillerFormatException exception)
         {
             return this.Stop(exception.Message + "\n", 1, keepOutput: true);

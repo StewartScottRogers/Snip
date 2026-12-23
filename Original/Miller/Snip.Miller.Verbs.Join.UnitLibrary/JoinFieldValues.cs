@@ -36,7 +36,7 @@ internal static class JoinFieldValues
     /// <summary>Gives the key the unsorted join groups by: the values' texts joined by commas, as mlr 6.24.0 does (so <c>x=1,2;y=3</c> meets <c>x=1;y=2,3</c>).</summary>
     /// <param name="values">The join-field values.</param>
     /// <returns>The grouping key.</returns>
-    internal static string GroupingKey(IReadOnlyList<MillerValue> values) => string.Join(",", values.Select(JoinValueText.Of));
+    internal static string GroupingKey(IReadOnlyList<MillerValue> values) => string.Join(",", values.Select(MillerValueString.KeyOf));
 
     /// <summary>Compares two lists of join-field values by their texts' UTF-8 bytes, field by field, as the sorted join (<c>-s</c>) does.</summary>
     /// <param name="left">The left values.</param>
@@ -46,7 +46,7 @@ internal static class JoinFieldValues
     {
         for (int i = 0; i < left.Count; i++)
         {
-            int comparison = Encoding.UTF8.GetBytes(JoinValueText.Of(left[i])).AsSpan().SequenceCompareTo(Encoding.UTF8.GetBytes(JoinValueText.Of(right[i])));
+            int comparison = Encoding.UTF8.GetBytes(MillerValueString.KeyOf(left[i])).AsSpan().SequenceCompareTo(Encoding.UTF8.GetBytes(MillerValueString.KeyOf(right[i])));
             if (comparison != 0)
             {
                 return Math.Sign(comparison);

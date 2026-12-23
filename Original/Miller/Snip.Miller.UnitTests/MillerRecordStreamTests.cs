@@ -30,6 +30,18 @@ public sealed class MillerRecordStreamTests
         Assert.AreEqual((1, string.Empty, expectedError), (exitCode, output, error));
     }
 
+    /// <summary>mlr 6.24.0 does not finish this text in any useful time; .NET has no string so long (ADR-0265).</summary>
+    [TestMethod]
+    public void Run_NestedValueWhoseTextIsTooLong_StopsWithAMessage()
+    {
+        FakeMillerSystem system = new();
+        system.Files.Files["deep.json"] = "{\"a\": " + new string('[', 100_000) + new string(']', 100_000) + "}\n";
+
+        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, "--ijson", "--ojsonl", "nest", "--ivar", ";", "-f", "a", "deep.json");
+
+        Assert.AreEqual((1, string.Empty, "mlr: a deeply nested value's JSON text would be 20000000000 characters, which is too long.\n"), (exitCode, output, error));
+    }
+
     [TestMethod]
     public void Run_FatalErrorAfterMoreOutputThanMayBeHeld_KeepsWhatWasWritten()
     {

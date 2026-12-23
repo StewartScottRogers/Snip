@@ -61,4 +61,34 @@ public sealed class RecordTextTests
 
         Assert.AreEqual("1,,3", joined);
     }
+
+    [TestMethod]
+    public void Of_ArraysNested3000Deep_GivesEveryLevel()
+    {
+        string text = RecordText.Of(NestedArrays(3_000));
+
+        Assert.AreEqual(2 * 3_000 * 3_000, text.Length);
+    }
+
+    [TestMethod]
+    public void ValuesJoined_DeepArrays_AreInLineWithTheirSize()
+    {
+        MillerMap record = new();
+        record.Put("a", NestedArrays(100_000));
+
+        string joined = RecordText.ValuesJoined(record, null);
+
+        Assert.IsLessThan(30_000_000, joined.Length);
+    }
+
+    private static MillerValue NestedArrays(int levels)
+    {
+        MillerValue value = MillerValue.FromArray([]);
+        for (int level = 1; level < levels; level++)
+        {
+            value = MillerValue.FromArray([value]);
+        }
+
+        return value;
+    }
 }

@@ -28,7 +28,7 @@ internal static class RecordSelection
             }
 
             values[index] = record.Get(fieldNames[index]);
-            key.Append(index > 0 ? "," : string.Empty).Append(MillerValueText.Of(values[index]));
+            key.Append(index > 0 ? "," : string.Empty).Append(MillerValueString.KeyOf(values[index]));
         }
 
         groupingKey = key.ToString();

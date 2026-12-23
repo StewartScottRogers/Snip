@@ -45,7 +45,7 @@ internal sealed class DistinctCountAccumulator : IStats1Accumulator
     private readonly HashSet<string> distinct = new(StringComparer.Ordinal);
 
     /// <inheritdoc/>
-    public void Ingest(MillerValue value) => this.distinct.Add(MillerValueText.Of(value));
+    public void Ingest(MillerValue value) => this.distinct.Add(MillerValueString.KeyOf(value));
 
     /// <inheritdoc/>
     public MillerValue Emit() => MillerValue.FromInt(this.distinct.Count);
@@ -61,44 +61,46 @@ internal sealed class DistinctCountAccumulator : IStats1Accumulator
 /// <param name="findLeastFrequent">Whether this is <c>antimode</c>.</param>
 internal sealed class ModeAccumulator(bool findLeastFrequent) : IStats1Accumulator
 {
-    private readonly Dictionary<string, int> indexByText = new(StringComparer.Ordinal);
-    private readonly List<(string Text, long Count)> counts = [];
+    private readonly Dictionary<string, int> indexByKey = new(StringComparer.Ordinal);
+    private readonly List<(string Key, MillerValue Value, long Count)> counts = [];
 
     /// <inheritdoc/>
     public void Ingest(MillerValue value)
     {
-        string text = MillerValueText.Of(value);
-        if (this.indexByText.TryGetValue(text, out int index))
+        string key = MillerValueString.KeyOf(value);
+        if (this.indexByKey.TryGetValue(key, out int index))
         {
-            this.counts[index] = (text, this.counts[index].Count + 1);
+            this.counts[index] = (key, this.counts[index].Value, this.counts[index].Count + 1);
             return;
         }
 
-        this.indexByText.Add(text, this.counts.Count);
-        this.counts.Add((text, 1));
+        this.indexByKey.Add(key, this.counts.Count);
+        this.counts.Add((key, value, 1));
     }
 
     /// <inheritdoc/>
     public MillerValue Emit()
     {
-        string best = string.Empty;
+        string bestKey = string.Empty;
+        MillerValue best = MillerValue.Empty;
         long bestCount = 0;
-        foreach ((string text, long count) in this.counts)
+        foreach ((string key, MillerValue value, long count) in this.counts)
         {
-            if (best.Length == 0 || this.Beats(count, bestCount))
+            if (bestKey.Length == 0 || this.Beats(count, bestCount))
             {
-                best = text;
+                bestKey = key;
+                best = value;
                 bestCount = count;
             }
         }
 
-        return MillerValue.FromString(best);
+        return MillerValue.FromString(MillerValueString.Of(best));
     }
 
     /// <inheritdoc/>
     public void Reset()
     {
-        this.indexByText.Clear();
+        this.indexByKey.Clear();
         this.counts.Clear();
     }
 

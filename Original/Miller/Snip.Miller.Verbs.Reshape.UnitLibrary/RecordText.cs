@@ -13,9 +13,7 @@ internal static class RecordText
     /// <summary>Gives a value's text.</summary>
     /// <param name="value">The value.</param>
     /// <returns>Its output text, or Miller's JSON for a map or an array.</returns>
-    public static string Of(MillerValue value) => value.Kind is MillerValueKind.Map or MillerValueKind.Array
-        ? MillerJsonText.Encode(value)
-        : value.OutputText;
+    public static string Of(MillerValue value) => MillerValueString.Of(value);
 
     /// <summary>Joins the record's field names with commas, leaving one field out.</summary>
     /// <param name="record">The record.</param>
@@ -24,7 +22,7 @@ internal static class RecordText
     public static string NamesJoined(MillerMap record, string? except) =>
         string.Join(',', record.Names.Where(name => name != except));
 
-    /// <summary>Joins the record's values' text with commas, leaving one field out.</summary>
+    /// <summary>Joins the texts to group the record's values by with commas, leaving one field out.</summary>
     /// <param name="record">The record.</param>
     /// <param name="except">The field to leave out, or <see langword="null"/>.</param>
     /// <returns>The joined values.</returns>
@@ -33,7 +31,7 @@ internal static class RecordText
         StringBuilder joined = new();
         foreach (KeyValuePair<string, MillerValue> field in record.Where(field => field.Key != except))
         {
-            joined.Append(joined.Length == 0 ? string.Empty : ",").Append(Of(field.Value));
+            joined.Append(joined.Length == 0 ? string.Empty : ",").Append(MillerValueString.KeyOf(field.Value));
         }
 
         return joined.ToString();

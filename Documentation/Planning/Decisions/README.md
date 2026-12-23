@@ -249,3 +249,4 @@ as one line.
 | [0263](ADR-0263-go-regular-expressions-run-on-a-shared-go-machine-behind-dotnets-regex.md) | Go regular expressions run on a shared Go machine behind .NET's Regex | Accepted | 2026-12-23 |
 | [0266](ADR-0266-snip-disk-reads-its-config-file-without-the-stack-and-to-yaml-v3-s-depth.md) | snip disk reads its config file without the stack, and to yaml.v3's depth | Accepted | 2026-12-23 |
 | [0273](ADR-0273-the-rolling-preview-is-published-without-a-macos-build-that-got-no-runner.md) | The rolling preview is published without a macOS build that got no runner | Accepted | 2026-12-23 |
+| [0265](ADR-0265-miller-verbs-share-one-value-text-and-group-by-a-form-that-stays-in-line-with-the-value.md) | Miller's verbs share one value text, and group by a form of it that stays in line with the value's size | Accepted | 2026-12-23 |
