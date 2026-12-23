@@ -34,7 +34,7 @@ The real in2csv 2.2.0 now runs in the container of ADR-0195, so output is measur
 
 ## Differences that remain
 
-BL-588 takes the first; BL-589 the next three.
+BL-608 takes the first; BL-609 the next three.
 
 - BIFF2 to BIFF4 end in `NotImplementedError: snip csv cannot read xls files from before Excel 5.0 yet`.
 - After a `CompDocError`, agate-excel tries again with the olefile library, which can read some files xlrd refuses.
