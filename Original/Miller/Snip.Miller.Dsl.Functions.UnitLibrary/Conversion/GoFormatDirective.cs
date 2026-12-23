@@ -8,6 +8,7 @@ namespace Snip.Miller.Dsl.Functions.ConversionFunctions;
 internal sealed class GoFormatDirective
 {
     private const string FlagCharacters = "#0+- ";
+    private const int LargestNumberReadOn = 1_000_000;
 
     private string flags = string.Empty;
 
@@ -67,15 +68,24 @@ internal sealed class GoFormatDirective
     /// <returns>The padded text.</returns>
     public string PadWithSpaces(string text) => this.Pad(text, ' ');
 
+    /// <summary>Reads a width or a precision as Go's <c>parsenum</c> does: one that passes a million with digits still to come swallows the rest of the format, so the directive has no verb.</summary>
     private static int? ReadNumber(string format, ref int index)
     {
         int start = index;
+        int number = 0;
         while (index < format.Length && char.IsAsciiDigit(format[index]))
         {
+            if (number > LargestNumberReadOn)
+            {
+                index = format.Length;
+                return null;
+            }
+
+            number = (number * 10) + (format[index] - '0');
             index++;
         }
 
-        return index == start ? null : int.Parse(format.AsSpan(start, index - start), System.Globalization.CultureInfo.InvariantCulture);
+        return index == start ? null : number;
     }
 
     private string Pad(string text, char padding)

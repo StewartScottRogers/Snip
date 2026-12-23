@@ -75,7 +75,7 @@ internal sealed class MillerNumberFormat
     /// <returns>The formatted value.</returns>
     public MillerValue Format(MillerValue number) => this.kind switch
     {
-        MillerNumberFormatKind.Int or MillerNumberFormatKind.GroupedInt => IntegerResult(GoSprintf.FormatInteger(this.goFormat, AsInteger(number), this.kind == MillerNumberFormatKind.GroupedInt)),
+        MillerNumberFormatKind.Int or MillerNumberFormatKind.GroupedInt => IntegerResult(GoSprintf.FormatInteger(this.goFormat, AsInteger(number), this.kind == MillerNumberFormatKind.GroupedInt, number.Kind == MillerValueKind.Int ? "int64" : "int")),
         MillerNumberFormatKind.Float or MillerNumberFormatKind.GroupedFloat => FloatResult(GoSprintf.FormatFloat(this.goFormat, AsFloat(number), this.kind == MillerNumberFormatKind.GroupedFloat)),
         _ => MillerValue.FromString(GoSprintf.FormatString(this.goFormat, MillerValueText.Format(number))),
     };

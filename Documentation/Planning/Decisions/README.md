@@ -237,3 +237,4 @@ as one line.
 | [0240](ADR-0240-a-miller-verb-can-emit-a-record-with-a-context-of-its-own.md) | A Miller verb can emit a record with a context of its own | Accepted | 2026-12-22 |
 | [0249](ADR-0249-a-cut-gdu-export-shapes-what-the-writer-asks-for-and-uses-no-stack-for-depth.md) | A cut gdu export shapes what the writer asks for, and uses no stack for depth | Accepted | 2026-12-23 |
 | [0256](ADR-0256-miller-s-record-verbs-check-regexes-as-go-does-and-held-output-is-bounded.md) | Miller's grep checks its regex with the separators' Go syntax reader and never backtracks, and held output is bounded | Accepted | 2026-12-23 |
+| [0259](ADR-0259-miller-string-functions-match-regexes-without-backtracking.md) | Miller's string functions match regexes without backtracking | Accepted | 2026-12-23 |
