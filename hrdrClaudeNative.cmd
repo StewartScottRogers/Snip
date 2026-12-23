@@ -46,6 +46,7 @@ REM  ----------------------------
 REM  The checkout, and every folder beside it named after it plus a dot (for a
 REM  checkout called Snip: Snip.lanes, Snip.logs and so on). They are looked up on
 REM  every launch, so a new one is included the next time Claude is started.
+REM  Snip.scratch, the folder for Claude's test files, is made first if it is missing.
 REM
 REM  REQUIREMENTS ON A BARE MACHINE
 REM  ------------------------------
@@ -544,7 +545,11 @@ REM  Adds one --add-dir for each folder beside REPO_DIR named "<its name>.<anyth
 REM  Windows also matches the checkout itself with that pattern, so it is skipped.
 REM  The quotes round each path are written \" because CLAUDE_COMMAND is passed to
 REM  herdr inside quotes; herdr types them as plain quotes.
+REM  <its name>.scratch, where Claude may make and delete test files without asking, is
+REM  made here so that it is always one of them. Without it Claude still starts.
 :build_claude_command
+if not exist "%REPO_DIR%.scratch\" mkdir "%REPO_DIR%.scratch"
+if not exist "%REPO_DIR%.scratch\" echo WARNING: could not make %REPO_DIR%.scratch, so Claude has no folder for test files.
 set "CLAUDE_COMMAND=claude --model %CLAUDE_MODEL% --dangerously-skip-permissions --verbose"
 for /d %%D in ("%REPO_DIR%.*") do if /I not "%%~fD"=="%REPO_DIR%" set "CLAUDE_COMMAND=!CLAUDE_COMMAND! --add-dir \"%%~fD\""
 goto :eof
