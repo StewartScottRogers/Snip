@@ -26,7 +26,7 @@ They ask .NET's categories, which are newer than Go's Unicode 15. Measured with 
 
 - [ ] One quoter in `Snip.Miller.Records.UnitLibrary` serves the four callers, and the four copies are gone.
 - [ ] Unit tests pin the five measured characters above, and `LexerErrorDifferentialTests` compares them with the pinned mlr 6.24.0.
-- [ ] The BL-725 line is gone from KnownDifferences.txt.
+- [ ] The BL-727 line is gone from KnownDifferences.txt.
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
 
 ## Notes
