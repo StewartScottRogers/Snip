@@ -15,5 +15,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   template, for both. `{n}` is the item's index, which
   counts every record read, header lines and those `--tail` drops included.
 - `--with-nth` match text drops the white space the joined fields end with, except what a background colour covers
-  under `--ansi` (`FzfAnsiCodes.StripAndTrimEnd`, `FzfSgrBackground`). An empty query with `--tail` skips the header
+  under `--ansi` (`FzfAnsiCodes.StripAndTrimEnd`, `FzfSgrBackground`). A background colour left open at the end of one line
+  runs on into the next (`FzfCarriedBackground`), so the filter builds every item in input order (`FzfFilterItem.CreateAll`). An empty query with `--tail` skips the header
   count from the first record kept (`FzfCandidateReader.SelectCandidates`).
+- `--no-sort` without `--tac` or `--sync` ignores `--tail`: fzf streams there (`FzfFilter.AppliedTail`).

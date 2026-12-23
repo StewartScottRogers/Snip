@@ -13,6 +13,7 @@ public sealed class FzfFilterSettingsTests
             Sort = false,
             Tiebreak = [FzfTiebreak.Begin],
             Tac = true,
+            Sync = true,
             Read0 = true,
             Print0 = true,
             PrintQuery = true,
@@ -28,7 +29,7 @@ public sealed class FzfFilterSettingsTests
 
         Assert.IsFalse(settings.Sort);
         CollectionAssert.AreEqual(new[] { FzfTiebreak.Begin }, settings.Tiebreak.ToArray());
-        Assert.IsTrue(settings is { Tac: true, Read0: true, Print0: true, PrintQuery: true, HeaderLines: 2, Tail: 9, Ansi: true });
+        Assert.IsTrue(settings is { Tac: true, Sync: true, Read0: true, Print0: true, PrintQuery: true, HeaderLines: 2, Tail: 9, Ansi: true });
         Assert.AreEqual(new FzfFieldRange(1, 1), settings.WithNth.Single());
         Assert.AreEqual(new FzfFieldRange(2, 2), settings.AcceptNth.Single());
         Assert.AreEqual(":", settings.Delimiter.Literal);

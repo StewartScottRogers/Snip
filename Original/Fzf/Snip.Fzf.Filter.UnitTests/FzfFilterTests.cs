@@ -399,4 +399,78 @@ public sealed class FzfFilterTests
 
         Assert.AreEqual("b\n", output);
     }
+
+    [TestMethod]
+    [DataRow("", 0, 1, false, false, "h1\na b\nc d\ne f\n")]
+    [DataRow("", 0, 1, true, false, "e f\n")]
+    [DataRow("", 0, 1, false, true, "e f\n")]
+    [DataRow("", 0, 2, true, false, "e f\nc d\n")]
+    [DataRow("", 1, 2, false, false, "a b\nc d\ne f\n")]
+    [DataRow("", 1, 2, true, false, "e f\n")]
+    [DataRow("", 1, 2, false, true, "e f\n")]
+    [DataRow("a", 0, 1, false, false, "a b\n")]
+    [DataRow("a", 0, 1, true, false, "")]
+    [DataRow("a", 0, 1, false, true, "")]
+    public async Task RunAsync_NoSortAndTail_AppliesTheTailOnlyWithTacOrSync(string query, int headerLines, int tail, bool tac, bool sync, string expected)
+    {
+        // fzf -f <query> --no-sort --header-lines=<n> --tail=<n> [--tac] [--sync], measured on 2026-12-22.
+        FzfFilterSettings settings = new() { Sort = false, HeaderLines = headerLines, Tail = tail, Tac = tac, Sync = sync };
+
+        (int exitCode, string output) = await FzfFilterRun.RunAsync("h1\na b\nc d\ne f\n", query, settings);
+
+        Assert.AreEqual(expected, output);
+        Assert.AreEqual(expected.Length > 0 ? 0 : 1, exitCode);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_SortedWithSync_StillAppliesTheTail()
+    {
+        // fzf -f a --tail=1 --sync prints nothing, exit 1.
+        (int exitCode, string output) = await FzfFilterRun.RunAsync("h1\na b\nc d\ne f\n", "a", new FzfFilterSettings { Tail = 1, Sync = true });
+
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual(1, exitCode);
+    }
+
+    [TestMethod]
+    [DataRow("\u001b[41mx\n1a \n2a\u001b[m \n3a \n", "1a \n")]
+    [DataRow("x\u001b[41m\n1a \n", "1a \n")]
+    [DataRow("\u001b[41mx\n1a b\n2a b\n3a b\n4a b\n5a b\n", "2a b\n4a b\n")]
+    [DataRow("\u001b[41mx y\n1a b\n2a b\n3a b\n4a b\n5a b\n", "2a b\n4a b\n")]
+    public async Task RunAsync_AnsiWithNthAndABackgroundColourLeftOpen_KeepsTheTrailingBlanksOfLaterLines(string input, string expected)
+    {
+        // fzf -f "'a\ " --ansi --with-nth=1, measured on 2026-12-22: a line of one field goes on from the line before; the
+        // first field of a longer line goes on from the line before that one, so the colour comes back on every other line.
+        FzfFilterSettings settings = new() { Ansi = true, WithNth = [new FzfFieldRange(1, 1)] };
+
+        (int exitCode, string output) = await FzfFilterRun.RunAsync(input, "'a\\ ", settings);
+
+        Assert.AreEqual(expected, output);
+        Assert.AreEqual(0, exitCode);
+    }
+
+    [TestMethod]
+    [DataRow(1, null, "2a b\n4a b\n")]
+    [DataRow(0, 3, "4a b\n")]
+    public async Task RunAsync_AnsiWithNthAndABackgroundColourLeftOpenOnALineNotListed_StillCarriesIt(int headerLines, int? tail, string expected)
+    {
+        // The same with --header-lines=1 or --tail=3: header lines and the lines --tail drops carry their colour on too.
+        FzfFilterSettings settings = new() { Ansi = true, WithNth = [new FzfFieldRange(1, 1)], HeaderLines = headerLines, Tail = tail };
+
+        (int exitCode, string output) = await FzfFilterRun.RunAsync("\u001b[41mx y\n1a b\n2a b\n3a b\n4a b\n5a b\n", "'a\\ ", settings);
+
+        Assert.AreEqual(expected, output);
+        Assert.AreEqual(0, exitCode);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_AnsiWithNthTemplateAndABackgroundColourLeftOpen_CarriesItIntoTheTemplatesOwnText()
+    {
+        // fzf -f "'a\ " --ansi --with-nth='{1} ' prints only 1a: the open background covers the blank the template itself ends with.
+        FzfFilterSettings settings = new() { Ansi = true, WithNthTemplate = FzfFieldTemplate.Parse("{1} ") };
+
+        (int _, string output) = await FzfFilterRun.RunAsync("\u001b[41mx\n1a\n2a\u001b[m\n3a\n", "'a\\ ", settings);
+
+        Assert.AreEqual("1a\n", output);
+    }
 }

@@ -33,12 +33,9 @@ public static class FzfFilter
         using MemoryStream buffer = new();
         await input.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<byte[]> records = FzfCandidateReader.Split(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), settings.Read0);
-        IReadOnlyList<byte[]> candidates = FzfCandidateReader.SelectCandidates(records, settings.HeaderLines, settings.Tail, query.IsEmpty);
-
-        // The candidates are the last records read, so the count skipped before them gives each its position among all records.
-        int skipped = records.Count - candidates.Count;
-        List<FzfFilterItem> items = [.. candidates.Select((record, offset) => FzfFilterItem.Create(skipped + offset, record, settings))];
-        IReadOnlyList<FzfFilterItem> matches = FzfMatchOrder.Select(items, query, settings);
+        IReadOnlyList<FzfFilterItem> items = FzfFilterItem.CreateAll(records, settings);
+        IReadOnlyList<FzfFilterItem> candidates = FzfCandidateReader.SelectCandidates(items, settings.HeaderLines, AppliedTail(settings), query.IsEmpty);
+        IReadOnlyList<FzfFilterItem> matches = FzfMatchOrder.Select(candidates, query, settings);
         byte terminator = settings.Print0 ? (byte)0 : (byte)'\n';
         using MemoryStream printed = new();
         if (settings.PrintQuery)
@@ -55,6 +52,9 @@ public static class FzfFilter
         await output.FlushAsync(cancellationToken).ConfigureAwait(false);
         return matches.Count > 0 ? MatchedExitCode : NoMatchExitCode;
     }
+
+    // Without --sort, --tac or --sync fzf matches each line as it is read (its streaming filter), which never applies --tail.
+    private static int? AppliedTail(FzfFilterSettings settings) => settings is { Sort: false, Tac: false, Sync: false } ? null : settings.Tail;
 
     private static void WriteRecord(MemoryStream printed, byte[] record, byte terminator)
     {
