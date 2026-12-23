@@ -32,3 +32,4 @@ Found in BL-422. ASV already matches mlr. USV does not: `--icsv --ousv cat` writ
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: be3cfb2c 88166508 105951b5 960668a0.
