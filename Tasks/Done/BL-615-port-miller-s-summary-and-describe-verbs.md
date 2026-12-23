@@ -37,7 +37,7 @@ See ADR-0233: this family may reference `Snip.Miller.Verbs.Stats` for `Stats1Sta
 - `describe -n` without a value makes mlr panic, exit 2. The test compares the exit code and the panic's first line; the goroutine trace, whose addresses differ on every run, is left out as ADR-0124 decided.
 - `summary` keeps a field's values once, and only when a quartile is asked for; each quartile's own list lives only while it is read.
 - `touches` widened by `Documentation/Product/Upstreams/Miller.md`, whose table of ported verbs named neither verb; no task in Doing names it.
-- mlr's main flags `-S`, `-A` and `--ofmt` are not ported (BL-426), so `summary` is not compared under them. Equal values written differently can give another quartile text past twelve values: BL-657.
+- mlr's main flags `-S`, `-A` and `--ofmt` are not ported (BL-426), so `summary` is not compared under them. Equal values written differently can give another quartile text past twelve values: BL-662.
 
 ## Log
 

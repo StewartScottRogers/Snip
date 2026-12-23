@@ -1,5 +1,5 @@
 ---
-id: BL-657
+id: BL-662
 title: Order tied values past twelve as Miller's percentiles do
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-657 — Order tied values past twelve as Miller's percentiles do
+# BL-662 — Order tied values past twelve as Miller's percentiles do
 
 ## Goal
 
