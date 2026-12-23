@@ -21,12 +21,11 @@ confirmed first, and it is, above; the MIT licence allows a derived work that ke
 and permission notice. The fzf 0.76.0 binary, not the source, decides what the correct output and
 exit codes are (ADR-0002).
 
-fzf is an interactive full-screen program. Without a terminal it waits for one (measured: `fzf -q
-main < file` with no TTY did not return in 5 seconds), so differential tests and the first port
-cover the headless mode, `-f`/`--filter`, which reads candidates from standard input, prints the
-ranked matches and exits. The interactive finder (layout, borders, preview, bindings, the HTTP
-`--listen` server, shell integration scripts) is planned in "Interactive finder" below, filed as its own tasks when the
-headless port is done.
+`snip fuzzy` has fzf's two modes. With `-f`/`--filter` it reads candidates from standard input,
+prints the ranked matches and exits, with no terminal ("Measurements" below). Without `-f` it is the
+interactive finder on the controlling terminal ("Interactive finder" and "Interactive measurements"
+below); fzf waits for a terminal there (measured: `fzf -q main < file` with no TTY did not return in
+5 seconds).
 
 ## Measurements
 
@@ -78,32 +77,30 @@ Every error goes to stderr as one line, with no `fzf:` prefix, and exits 2:
 
 ## Options
 
-`fzf --help` at 0.76.0 lists these groups. **Headless** marks the options that change what
-`--filter` prints or its exit code, the first port's scope; the rest drive the interactive finder.
+`fzf --help` at 0.76.0 lists these groups. **Under `-f`** says whether a group changes what
+`--filter` prints or its exit code; **Without `-f`** says what the interactive finder does with it.
+"Checked" means a bad value is an exit-2 error and a good one changes nothing. "Applied" is
+subject to "Known gaps" below.
 
-| Group | Options | Headless |
-|---|---|---|
-| Search | `-e/--exact`, `+x/--no-extended`, `-i/--ignore-case`, `+i/--no-ignore-case`, `--smart-case`, `--scheme=default\|path\|history`, `-n/--nth`, `--with-nth`, `--accept-nth`, `-d/--delimiter`, `+s/--no-sort`, `--literal`, `--tail`, `--disabled`, `--tiebreak=length\|chunk\|pathname\|begin\|end\|index` | yes |
-| Input/output | `--read0`, `--print0`, `--ansi`, `--sync` | yes |
-| Scripting | `-q/--query`, `-1/--select-1`, `-0/--exit-0`, `-f/--filter`, `--print-query`, `--expect` | yes |
-| List | `--tac`, `-m/--multi` | yes |
-| Header | `--header-lines` | yes |
-| Help | `--version`, `--help`, `--man` | yes |
-| Global style | `--style`, `--color`, `--no-color`, `--no-bold` | parsed, no effect |
-| Display, layout | `--height`, `--min-height`, `--popup`/`--tmux`, `--layout`, `--margin`, `--padding`, `--border`, `--border-label`, `--border-label-pos` | parsed, no effect |
-| List section | `--highlight-line`, `--cycle`, `--wrap`, `--wrap-sign`, `--no-multi-line`, `--raw`, `--track`, `--id-nth`, `--gap`, `--gap-line`, `--freeze-left`, `--freeze-right`, `--keep-right`, `--scroll-off`, `--no-hscroll`, `--hscroll-off`, `--jump-labels`, `--gutter`, `--gutter-raw`, `--pointer`, `--marker`, `--marker-multi-line`, `--ellipsis`, `--tabstop`, `--scrollbar`, `--no-scrollbar`, `--list-border`, `--list-label`, `--list-label-pos` | parsed, no effect |
-| Input section | `--no-input`, `--prompt`, `--info`, `--info-command`, `--spinner`, `--no-spinner`, `--separator`, `--no-separator`, `--ghost`, `--filepath-word`, `--input-border`, `--input-label`, `--input-label-pos` | parsed, no effect |
-| Preview | `--preview`, `--preview-window`, `--preview-border`, `--preview-label`, `--preview-label-pos`, `--preview-wrap-sign` | parsed, no effect |
-| Header, footer | `--header`, `--header-first`, `--header-border`, `--header-lines-border`, `--header-label`, `--header-label-pos`, `--footer`, `--footer-border`, `--footer-label`, `--footer-label-pos` | parsed, no effect |
-| Binding | `--bind` (a malformed binding is still an exit-2 error) | parsed, validated |
-| Advanced | `--with-shell`, `--listen`, `--listen-unsafe` | interactive only |
-| Directory traversal | `--walker`, `--walker-root`, `--walker-skip` (used when standard input is a terminal and `FZF_DEFAULT_COMMAND` is unset) | interactive only |
-| History | `--history`, `--history-size` | interactive only |
-| Shell integration | `--bash`, `--zsh`, `--fish`, `--nushell` (print a script and exit 0; the same bytes on Windows and Linux, ADR-0158) | yes |
-
-"Parsed, no effect" is the expectation for these under `--filter`, measured so far only for
-`--height` (accepted and checked: `--height=abc` is an exit-2 error) and `--bind`; the options task
-measures each against the pinned binary before pinning it.
+| Group | Options | Under `-f` | Without `-f` |
+|---|---|---|---|
+| Search | `-e/--exact`, `+x/--no-extended`, `-i/--ignore-case`, `+i/--no-ignore-case`, `--smart-case`, `--scheme=default\|path\|history`, `-n/--nth`, `--with-nth`, `--accept-nth`, `-d/--delimiter`, `+s/--no-sort`, `--literal`, `--tail`, `--disabled`, `--tiebreak=length\|chunk\|pathname\|begin\|end\|index` | yes | applied |
+| Input/output | `--read0`, `--print0`, `--ansi`, `--sync` | yes | applied |
+| Scripting | `-q/--query`, `-1/--select-1`, `-0/--exit-0`, `-f/--filter`, `--print-query`, `--expect` | yes | applied |
+| List | `--tac`, `-m/--multi` | yes | applied |
+| Header | `--header-lines` | yes | applied |
+| Help | `--version`, `--help`, `--man` | yes | print and exit |
+| Global style | `--style`, `--color`, `--no-color`, `--no-bold` | checked | applied |
+| Display, layout | `--height`, `--min-height`, `--popup`/`--tmux`, `--layout`, `--margin`, `--padding`, `--border`, `--border-label`, `--border-label-pos` | checked | applied, except `--popup`/`--tmux`: the finder draws in the current terminal |
+| List section | `--highlight-line`, `--cycle`, `--wrap`, `--wrap-sign`, `--no-multi-line`, `--raw`, `--track`, `--id-nth`, `--gap`, `--gap-line`, `--freeze-left`, `--freeze-right`, `--keep-right`, `--scroll-off`, `--no-hscroll`, `--hscroll-off`, `--jump-labels`, `--gutter`, `--gutter-raw`, `--pointer`, `--marker`, `--marker-multi-line`, `--ellipsis`, `--tabstop`, `--scrollbar`, `--no-scrollbar`, `--list-border`, `--list-label`, `--list-label-pos` | checked | applied |
+| Input section | `--no-input`, `--prompt`, `--info`, `--info-command`, `--spinner`, `--no-spinner`, `--separator`, `--no-separator`, `--ghost`, `--filepath-word`, `--input-border`, `--input-label`, `--input-label-pos` | checked | applied |
+| Preview | `--preview`, `--preview-window`, `--preview-border`, `--preview-label`, `--preview-label-pos`, `--preview-wrap-sign` | checked | applied: the command's output is shown beside the list |
+| Header, footer | `--header`, `--header-first`, `--header-border`, `--header-lines-border`, `--header-label`, `--header-label-pos`, `--footer`, `--footer-border`, `--footer-label`, `--footer-label-pos` | checked | applied |
+| Binding | `--bind` (a malformed binding is an exit-2 error) | checked | the keys and events run their actions |
+| Advanced | `--with-shell`, `--listen`, `--listen-unsafe` | checked | `--with-shell` chooses the shell of every command the finder runs; `--listen` and `--listen-unsafe` are refused with exit 2 |
+| Directory traversal | `--walker`, `--walker-root`, `--walker-skip` | checked | the directory walker lists the candidates when standard input is a terminal and `FZF_DEFAULT_COMMAND` is unset or empty |
+| History | `--history`, `--history-size` | accepted; the file is not opened, where fzf opens it (see "Known gaps") | the file is created when missing, its queries can be stepped through, and a shown finder adds its query, unless empty, when it ends |
+| Shell integration | `--bash`, `--zsh`, `--fish`, `--nushell` (print a script and exit 0; the same bytes on Windows and Linux, ADR-0158) | yes | print and exit |
 
 ## Exit codes
 
@@ -125,54 +122,156 @@ From the man page's EXIT STATUS (`fzf --man`), with 0, 1 and 2 measured above:
 | `FZF_DEFAULT_OPTS` | Options read before the command line. An error in it is reported with the `$FZF_DEFAULT_OPTS: ` prefix, exit 2. Split into words by shell-like rules: an unquoted `;`, `&`, `\|`, `<` or `>` ends the options, `#` before a word starts a comment, an unclosed quote or a bare `(` is an error (ADR-0206). | yes |
 | `FZF_DEFAULT_OPTS_FILE` | A file of default options, read like `FZF_DEFAULT_OPTS`: a file holding `--tac` made `-f rs --no-sort` print `src/sub/lib.rs` before `src/main.rs`. | yes |
 | `FZF_DEFAULT_COMMAND` | The command fzf runs for candidates when standard input is a terminal. | man page |
-| `FZF_API_KEY` | API key the `--listen` server requires. | man page |
-| `NO_COLOR` | Turns colours off (interactive display). | man page |
+| `FZF_API_KEY` | API key fzf's `--listen` server requires; unused by snip. | man page |
+| `NO_COLOR` | Turns colours off (interactive display). | yes, on a pseudo-terminal |
 | `SHELL` | Shell for `FZF_DEFAULT_COMMAND`, `--preview` and `execute` actions on Linux and macOS. | man page |
 
-fzf also exports `FZF_*` variables (`FZF_QUERY`, `FZF_LINES`, `FZF_PREVIEW_LINES` and others) to
-the child processes it starts; they matter only to the interactive finder.
+The finder, as fzf, exports `FZF_*` variables (`FZF_QUERY`, `FZF_LINES`, `FZF_PREVIEW_LINES` and others) to
+the commands it runs. snip never sets `FZF_PORT` or `FZF_SOCK`.
 
-## Interactive finder (the plan, ADR-0161)
+## Interactive finder (ADR-0161)
 
-`snip fuzzy` without `-f` is the interactive finder. It is built in seven libraries under
-`Original/Fzf/`, each with a `.UnitTests` twin, planned as BL-394 to BL-393. Every part is tested
-without a terminal; the real terminal is the one thin, excluded piece.
+Without `-f`, `snip fuzzy` draws the finder on the controlling terminal (`/dev/tty`, on Windows the
+console), reads keys and the mouse from it, and prints the selection to standard output when it ends.
+Candidates come from standard input when that is not a terminal, else from `FZF_DEFAULT_COMMAND`,
+else from the directory walker; a `reload` bound to `start` replaces all three. It is built in these
+libraries under `Original/Fzf/`, each with a `.UnitTests` twin and tested without a real terminal.
 
-| Library | Does | Tested by | Tasks |
-|---|---|---|---|
-| `Snip.Fzf.Options` (existing) | Typed interactive values: repeated options, colours, borders, info, walker, preview window, sizes, bindings | unit tests on option strings | BL-389 to BL-392 |
-| `Snip.Fzf.Filter` (existing) | Ranking made public for the live matcher | existing tests | BL-393 |
-| `Snip.Fzf.Terminal` | `IFzfTerminal` seam, `ScreenFrame` model, input decoder (keys, mouse, paste, cursor report), `AnsiScreen` emulator, frame writer, inline mode, the real Unix and Windows terminals | `ScriptedTerminal`; `AnsiScreen` replays bytes into cells | BL-394 to BL-353 |
-| `Snip.Fzf.Session` | Items, query editor, live matcher, cursor, marks, `--track` | plain objects, manual clock | BL-354 to BL-356 |
-| `Snip.Fzf.Process` | `IFzfProcessRunner`, shell and quoting, `FZF_*` variables, placeholders | `ScriptedProcessRunner` | BL-357, BL-358 |
-| `Snip.Fzf.Source` | Standard input reader, directory walker, `FZF_DEFAULT_COMMAND` and `reload` | scripted streams, tree, runner | BL-359 to BL-361 |
-| `Snip.Fzf.Render` | Theme, borders, layout, list, input, info, header, footer, preview painters: state to `ScreenFrame` | frames compared cell by cell | BL-362 to BL-368 |
-| `Snip.Fzf.Actions` | Keymap, events, about 150 actions (one file each, found by reflection), mouse, a check that every action has a handler | unit tests per group | BL-369 to BL-377 |
-| `Snip.Fzf.Finder` | Event loop, exit semantics, history, preview runner, execute and become, run-time settings | scripted terminal, manual clock, scripted runner | BL-378 to BL-382 |
-| `Snip.Fzf.UnitLibrary` | Runs the finder when `-f` is absent; refuses `--listen` | injected seams | BL-383 |
-| Conformance | `PtyDriver` and three differential test classes | pinned fzf on a pseudo-terminal (Linux) | BL-384 to BL-387 |
-| Documentation | This file's measurements and scope | review | BL-388 |
+| Library | Does |
+|---|---|
+| `Snip.Fzf.Options` | Typed option values, those of the finder included: colours, borders, info, walker, preview window, sizes, bindings |
+| `Snip.Fzf.Filter` | The ranking, shared by `-f` and the finder |
+| `Snip.Fzf.Terminal` | The `IFzfTerminal` seam, screen frames, the input decoder, the `AnsiScreen` emulator, the frame writer, inline mode; connects the real terminals of `Shared/TerminalDevices` (ADR-0196) |
+| `Snip.Fzf.Session` | Items, query editor, live matcher, cursor and marks |
+| `Snip.Fzf.Process` | `IFzfProcessRunner`, shell choice and quoting, `FZF_*` variables, placeholders |
+| `Snip.Fzf.Source` | Candidates from standard input, the directory walker, `FZF_DEFAULT_COMMAND` and `reload` |
+| `Snip.Fzf.Render` | Theme, borders, layout, list, input, info, header, footer and preview painters: state to frame |
+| `Snip.Fzf.Actions` | Keymap, events, mouse and the actions, one file each, their groups named by assembly attributes (ADR-0165) |
+| `Snip.Fzf.Finder` | Event loop, exit codes, history, preview, `execute`, `become`, `reload`, run-time settings, suspend and signals |
+| `Snip.Fzf.UnitLibrary` | Runs the finder when `-f` is absent; refuses `--listen` |
 
-### How the finder is measured and compared
+### What runs commands and writes files
 
-The terminal is measured by running the pinned Linux fzf under `script` in WSL or on Linux:
-`script -q -e -c "stty rows R cols C -onlcr; TERM=xterm-256color <fzf ...>" /dev/null`, keys fed to
-`script`'s standard input after fixed waits. Measured on 2026-12-18 with fzf 0.76.0, a three-line
-input at 40 by 10: fzf enters the alternate screen (`ESC[?1049h`), turns on synchronized output
+- `--preview`, `execute`, `execute-silent`, `become`, `reload`, the `transform` actions and
+  `FZF_DEFAULT_COMMAND` run through `IFzfProcessRunner`. `become` runs its command as a child and the
+  finder exits with its code, where fzf on Linux and macOS replaces its own process (ADR-0177).
+- `--history` writes its file, and a `{f}` placeholder writes a temporary file.
+- The console and the .NET API allow these. Through the MCP server none is allowed (ADR-0213): no
+  call writes a file, starts a program or opens a terminal. The tool's description says that
+  `--history` and bindings that run a command are refused. A run that reaches a command, or has to
+  write a history file, exits 2 and says so on standard error.
+
+### Without a terminal
+
+A run with no terminal exits 2 with `inappropriate ioctl for device` on standard error, on Windows
+`The handle is invalid.` (ADR-0161), unless `-1` or `-0` settles the outcome first. The .NET API and
+the MCP server give the run a text as standard input, so a finder that has to show itself always gets
+this answer there. macOS was not measured; snip
+gives it Linux's text.
+
+## Interactive measurements
+
+### Method
+
+`Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive` runs the pinned fzf 0.76.0 and
+`snip fuzzy` in turn on the same candidates and keys (`PtyDriver`), on Linux only:
+
+- Each runs under util-linux's `script` after `stty rows R cols C -onlcr echo`, mostly 80 by 24
+  (some cases 40 by 10), with `TERM=xterm-256color`, `SHELL=/bin/sh` and no `FZF_DEFAULT_OPTS`.
+  Candidates come from a file on standard input and standard output goes to a file, so the terminal
+  carries only the screen and standard error.
+- The harness answers the cursor position request (`ESC[6n`) and sends each key once the screen
+  shows what the key before it leads to, not after a fixed wait.
+- It compares the exit code, the bytes of standard output and the screens (the last one and the one
+  left behind), cell by cell with colours and attributes. Raw terminal bytes are never compared: they
+  depend on timing.
+- Elsewhere than on Linux, or with `SNIP_UPSTREAM_FZF` unset, the tests end Inconclusive.
+
+All 201 tests of the project, the `-f` differential tests included, passed on Linux in CI on
+2026-12-22 (run 51245945509, commit 43dfd3e4). `--listen` is the one case there that expects a
+difference.
+
+By hand, fzf was measured with fixed waits under `script` in WSL. On 2026-12-18, a three-line input
+at 40 by 10: fzf enters the alternate screen (`ESC[?1049h`), turns on synchronized output
 (`ESC[?2026h`) and sends `ESC[6n` before it draws, redraws as cell diffs, and on Enter leaves the
-alternate screen and writes the selection to standard output (`src/main.rs`, exit 0). With no
-controlling terminal it wrote `inappropriate ioctl for device` to standard error. Raw bytes depend
-on timing, so the differential tests compare the final screen cells from `AnsiScreen`, standard
-output and the exit code, on Linux only (other systems end Inconclusive).
+alternate screen and writes the selection to standard output (exit 0).
 
-### Decisions the plan records
+### Measured frames and outcomes
 
-- `--listen` and `--listen-unsafe` are validated but an interactive run refuses them with exit 2:
-  Snip never touches the network. `FZF_API_KEY` and `FZF_PORT` are unused.
-- `--preview`, `execute`, `become`, `reload`, `transform` and `FZF_DEFAULT_COMMAND` run through
-  `IFzfProcessRunner`; `become` exits with the child's code.
-- `--tmux` and `--popup` are parsed; the finder runs in the current terminal.
-- Raw mode is `stty` on `/dev/tty` on Unix and `SetConsoleMode` on `CONIN$` on Windows, both
-  delivering VT sequences to one decoder.
-- `--man` (BL-159) and the shell integration scripts (BL-160) are separate tasks and do not wait
-  for the finder.
+The candidates are the five lines of "Measurements" unless stated; rows and columns count from 0.
+
+| Case | fzf 0.76.0, and compared with snip |
+|---|---|
+| First screen, `R` rows | Prompt `>` on the last row, the count `5/5` on the row above, the list upwards: `▌ src/main.rs` on row `R-3`, `▌ Main.go` on row `R-7` |
+| Colours, 256-colour default | Current line on ANSI background 236; matched characters ANSI 108, on the current line 151 |
+| Input not yet ended | A braille spinner in the first column of the info line |
+| Enter; Enter with no match | Prints the current line, exit 0; prints nothing, exit 1 |
+| Esc or Ctrl-C | Prints nothing, exit 130 |
+| `-1` or `-0` settled by `-q` | No screen is drawn; exit 0 with the line, or exit 1 |
+| `--print-query`, `--expect=ctrl-a` | The query, or the key (an empty line for Enter), comes before the selection |
+| `--layout=reverse`, `reverse-list` | Prompt on row 0; or the list from row 0 with the prompt on the last row |
+| `--height=...` | Draws below the cursor without the alternate screen; on exit the finder is erased |
+| `--preview 'echo preview of {}'`, 80 by 24 | The text starts at row 1, column 42 (`right`); row 13, column 2 (`down`); row 1, column 2 (`up` and `left`) |
+| Preview position counter | A command that ends soon after its output shows none. One that outlives its output long enough for it to be drawn (from about 200 ms) leaves `1/N`: fzf draws the unchanged output again and counts all but its first line as out of view. snip does the same |
+| Slow preview, cursor moved | The first command is killed and the next line's preview shown |
+| `--bind=enter:become(echo became {}; exit 7)` | Prints `became src/main.rs`, exit 7 |
+| `--history`, two runs that each enter `main` | The file holds `main` twice; `ctrl-p` in the second run brings the query back |
+| No controlling terminal (`setsid`) | Exit 2, `inappropriate ioctl for device` |
+
+The tests also compare layout options (borders and labels, margin, padding, info styles, prompt,
+ghost, pointer, marker, header, footer, `--style=full`, colour schemes and `NO_COLOR`, long and wide
+candidates, gaps, scrollbar, resizing), multi-select, `--tac`, `--no-sort`, `--read0`, `--ansi`, the
+other preview window cases, `toggle-preview` and preview scrolling, the bindings `select-all`,
+`change:first`, `start:reload`, `execute`, `execute-silent`, `transform-prompt`, `change-prompt`,
+`unbind` and `rebind`, and the `FZF_*`, `LINES` and `COLUMNS` variables a preview sees (without
+`FZF_IDLE_TIME`, which depends on the machine's speed). What these cases run matched; an option or
+action they do not run has not been compared on a pseudo-terminal by them.
+
+## Differences from fzf
+
+### Recorded in `KnownDifferences.txt`
+
+The entries for `fuzzy` in `Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt`:
+
+| Difference | Reason |
+|---|---|
+| `--listen` and `--listen-unsafe` without `-f`: fzf opens an HTTP server and shows the finder; snip exits 2 and writes `snip fuzzy does not support --listen or --listen-unsafe: snip never opens a network port` to standard error. A later `--no-listen` takes the option back. `--help` is fzf's text with one line added that says so. | Snip never opens a network port; a script that waits on the port would hang if the option were ignored (ADR-0161) |
+| On Linux and macOS, piped to a program that stops reading (`\| head -1`), snip exits 0 where SIGPIPE ends fzf, which a shell reports as 141. | ADR-0192; BL-558 is to close it |
+
+### Kept by decision, outside that file
+
+- `become` is a child of the finder, which keeps its own process ID (ADR-0177).
+- A `reload` command still running is killed before a `become` command starts; fzf leaves it running
+  (ADR-0177).
+- No process group is created for a command; cancelling kills its process tree
+  (`Snip.Fzf.Process.UnitLibrary/CLAUDE.md`, which also lists two Windows command-line differences).
+
+### Known gaps
+
+Open on the board on 2026-12-22; some were read in fzf's source and not yet measured.
+
+| Gap | Task |
+|---|---|
+| `--tmux` and `--popup` draw in the current terminal inside tmux or Zellij, where fzf opens a popup | BL-525 |
+| A preview shows no Kitty, Sixel or iTerm2 images | BL-443 |
+| A preview or `--ansi` line draws every underline style plain, and drops underline colours and links | BL-442 |
+| `--ansi` full-line backgrounds and `--color=fg:strip` | BL-440 |
+| `--ansi` colour left open does not carry to the next line of the list | BL-594 |
+| `--style` presets leave the separator and scrollbar as they are | BL-434 |
+| Inline header and footer sections have no separator, label or side colours | BL-433 |
+| Tabs and `--no-color` in `--border-label` and `--list-label` | BL-592 |
+| The separator with `--preview-window=next` and a preview only a binding shows | BL-497 |
+| The query is not cut at 1,000 runes | BL-413 |
+| A long search shows no percentage | BL-463 |
+| `trigger` lists that end the finder, and `bg-transform` output events | BL-431 |
+| `focus` after a reload with `--id-nth` | BL-462 |
+| `--tiebreak=pathname` direction | BL-461 |
+| A background child of a finished shell survives cancelling | BL-496 |
+| Inline and full-screen exit when the terminal reports paste mode already on | BL-417 |
+| `--history` under `-f`, and the order and wording of its errors | BL-471 |
+| `reload` bound to `start` under `-f` | BL-523 |
+| `--no-listen-unsafe` is refused as unknown | BL-524 |
+| Some combined option checks | BL-303 |
+
+`--man` and the shell integration scripts print fzf's texts (ADR-0155, ADR-0158); the scripts call
+`fzf`, not `snip fuzzy`.
