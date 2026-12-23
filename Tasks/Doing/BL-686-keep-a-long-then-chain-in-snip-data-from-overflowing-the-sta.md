@@ -32,3 +32,4 @@ Found by BL-660 on 2026-12-23. `MillerChain` hands each record to the next verb 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 2d809755 000958e9 f185f9bc 45a3a303.
