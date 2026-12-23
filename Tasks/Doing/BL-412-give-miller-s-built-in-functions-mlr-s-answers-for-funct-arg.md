@@ -30,3 +30,4 @@ BL-314 made funct values (ADR-0150): DslFunctValueArguments hands a funct to a b
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 4de8f5bd 785613d6.

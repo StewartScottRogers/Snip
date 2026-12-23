@@ -29,6 +29,8 @@ On Windows eza paints the `l` of a symbolic link or junction in the mode column 
 
 ## Notes
 
+Overlap: BL-290 also covers the running user's cells. Whichever runs first does them, and the other drops that part.
+
 ## Log
 
 - 2026-12-22: Created.
