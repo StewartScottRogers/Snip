@@ -1,5 +1,5 @@
 ---
-id: BL-764
+id: BL-769
 title: Share one posix_spawn wrapper between snip fuzzy and snip disk
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-764 — Share one posix_spawn wrapper between snip fuzzy and snip disk
+# BL-769 — Share one posix_spawn wrapper between snip fuzzy and snip disk
 
 ## Goal
 

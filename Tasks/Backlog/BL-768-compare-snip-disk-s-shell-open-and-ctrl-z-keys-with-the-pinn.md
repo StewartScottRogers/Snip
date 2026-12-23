@@ -1,5 +1,5 @@
 ---
-id: BL-763
+id: BL-768
 title: Compare snip disk's shell, open and Ctrl+Z keys with the pinned gdu by an automated pseudo-terminal test
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-763 — Compare snip disk's shell, open and Ctrl+Z keys with the pinned gdu by an automated pseudo-terminal test
+# BL-768 — Compare snip disk's shell, open and Ctrl+Z keys with the pinned gdu by an automated pseudo-terminal test
 
 ## Goal
 
