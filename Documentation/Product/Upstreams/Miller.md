@@ -185,6 +185,7 @@ The first port's part libraries take these:
 | `Snip.Miller.Verbs.Stats` | stats1, stats2, count, count-distinct, merge-fields, top, step |
 | `Snip.Miller.Dsl.*` | put, filter |
 | `Snip.Miller.Verbs.Records` | check, decimate, gap, grep, group-by, group-like, repeat, seqgen, skip-trivial-records, tac |
+| `Snip.Miller.Verbs.Summaries` | summary, describe |
 
 `nothing` is in `Snip.Miller.UnitLibrary`. The other verbs, and the formats still to port, are planned into libraries in ADR-0233; each planned verb library is
 already wired in, and its catalogue is empty until its port lands.
