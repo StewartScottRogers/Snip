@@ -45,7 +45,7 @@ Measured: records are items of one list, or documents separated by `---` with `-
 - **For BL-625:** `YamlImplicitTypes` and `YamlTimestampText` hold the library's rules for which plain texts are numbers, words or timestamps. They answer yes or no, and count YAML 1.1's `yes`, `on` and base 60, which the reader takes as text.
 - `snip --ai-help` still calls YAML unported: `MillerAiHelp.cs` is BL-629's, which makes the format list from the catalogues.
 - An error in a redirect's writer ends snip with exit 1; mlr prints the first line, ends the redirect and exits 0 (or deadlocks). CSV and TSV schema errors take the same path in snip.
-- Deeply nested JSON input overflows the stack in the JSON reader before it gets here: BL-647.
+- Deeply nested JSON input overflows the stack in the JSON reader before it gets here: BL-658.
 
 ## Log
 

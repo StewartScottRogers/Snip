@@ -1,5 +1,5 @@
 ---
-id: BL-647
+id: BL-658
 title: Read and write deeply nested JSON in snip data without a stack overflow
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-647 — Read and write deeply nested JSON in snip data without a stack overflow
+# BL-658 — Read and write deeply nested JSON in snip data without a stack overflow
 
 ## Goal
 
