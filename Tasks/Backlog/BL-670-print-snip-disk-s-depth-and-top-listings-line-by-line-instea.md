@@ -1,5 +1,5 @@
 ---
-id: BL-659
+id: BL-670
 title: Print snip disk's --depth and --top listings line by line instead of building them in memory
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-659 — Print snip disk's --depth and --top listings line by line instead of building them in memory
+# BL-670 — Print snip disk's --depth and --top listings line by line instead of building them in memory
 
 ## Goal
 

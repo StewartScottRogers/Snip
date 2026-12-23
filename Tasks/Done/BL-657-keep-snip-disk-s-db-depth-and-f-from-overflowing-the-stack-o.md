@@ -34,7 +34,7 @@ The pinned gdu reads 10,000 arrays and objects open inside each other, so 9,997 
 
 `touches` widened: the scan's own recursion, one path kept per imported or stored item (memory in the square of the file's size), and a checked sum that ended an import of huge sizes with an exception. No other task in Doing named these files.
 
-Walks looked at and found without recursion: `DiskUsageTotals`, `ItemRemovalTotals`, `ArchiveBrowser`, `ArchiveTree`, `JsonAnalysisWriter`, `JsonExportTopFiles`, `StoredTree`, `SqliteDatabaseReader`, `SqliteTreeWriter` (one frame per b-tree level) and `ItemDeleter`. Filed: BL-658 (config file YAML, overflows), BL-659 (memory of a `--depth` listing), BL-660 (two unhandled exceptions).
+Walks looked at and found without recursion: `DiskUsageTotals`, `ItemRemovalTotals`, `ArchiveBrowser`, `ArchiveTree`, `JsonAnalysisWriter`, `JsonExportTopFiles`, `StoredTree`, `SqliteDatabaseReader`, `SqliteTreeWriter` (one frame per b-tree level) and `ItemDeleter`. Filed: BL-669 (config file YAML, overflows), BL-670 (memory of a `--depth` listing), BL-671 (two unhandled exceptions).
 
 ## Log
 

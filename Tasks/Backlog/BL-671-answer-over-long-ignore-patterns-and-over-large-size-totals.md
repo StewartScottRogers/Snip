@@ -1,5 +1,5 @@
 ---
-id: BL-660
+id: BL-671
 title: Answer over-long ignore patterns and over-large size totals in snip disk as gdu does instead of an unhandled exception
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-660 — Answer over-long ignore patterns and over-large size totals in snip disk as gdu does instead of an unhandled exception
+# BL-671 — Answer over-long ignore patterns and over-large size totals in snip disk as gdu does instead of an unhandled exception
 
 ## Goal
 

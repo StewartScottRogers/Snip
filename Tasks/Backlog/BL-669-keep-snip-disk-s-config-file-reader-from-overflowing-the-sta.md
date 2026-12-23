@@ -1,5 +1,5 @@
 ---
-id: BL-658
+id: BL-669
 title: Keep snip disk's config file reader from overflowing the stack on deeply nested YAML
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-658 — Keep snip disk's config file reader from overflowing the stack on deeply nested YAML
+# BL-669 — Keep snip disk's config file reader from overflowing the stack on deeply nested YAML
 
 ## Goal
 
