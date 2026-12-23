@@ -29,3 +29,4 @@ The script stages the worktree in a private index with `git add -A 2>$null` and 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 5f9261d8.
