@@ -66,10 +66,10 @@ internal static class GduTruncatedFile
         }
     }
 
-    // A device such as nul or /dev/stderr has no length to cut.
+    // A device has no length to cut: nul cannot seek, and /dev/null says it can, at length 0, but refuses to be cut.
     private static void Empty(FileStream file)
     {
-        if (file.CanSeek)
+        if (file.CanSeek && file.Length > 0)
         {
             file.SetLength(0);
         }
