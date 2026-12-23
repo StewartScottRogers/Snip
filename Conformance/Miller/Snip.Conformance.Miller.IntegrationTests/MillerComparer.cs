@@ -52,12 +52,26 @@ internal static class MillerComparer
     public static Task<ProcessResult> AssertMatchesAsync(TestContext context, params string[] arguments) =>
         AssertMatchesWithInputAsync(context, string.Empty, arguments);
 
+    /// <summary>Compares the two programs, each with empty standard input, and also the files each leaves in the fixture.</summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>mlr's result, which snip's equals.</returns>
+    public static Task<ProcessResult> AssertMatchesWithWrittenFilesAsync(TestContext context, params string[] arguments) =>
+        AssertCaseMatchesAsync(context, new DifferentialCase(["data"], arguments) { Environment = NeutralEnvironment, ComparesWrittenFiles = true });
+
     /// <summary>Compares the two programs, each reading the given text from standard input.</summary>
     /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
     /// <param name="standardInput">The text both programs read, as UTF-8.</param>
     /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
     /// <returns>mlr's result, which snip's equals.</returns>
-    public static async Task<ProcessResult> AssertMatchesWithInputAsync(TestContext context, string standardInput, params string[] arguments)
+    public static Task<ProcessResult> AssertMatchesWithInputAsync(TestContext context, string standardInput, params string[] arguments) =>
+        AssertCaseMatchesAsync(context, new DifferentialCase(["data"], arguments)
+        {
+            StandardInput = Encoding.UTF8.GetBytes(standardInput),
+            Environment = NeutralEnvironment,
+        });
+
+    private static async Task<ProcessResult> AssertCaseMatchesAsync(TestContext context, DifferentialCase differentialCase)
     {
         string? mlrPath = UpstreamEnvironment.Find("Miller", Environment.GetEnvironmentVariable);
         if (mlrPath is null)
@@ -68,14 +82,9 @@ internal static class MillerComparer
         DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-miller-");
         try
         {
-            DifferentialCase differentialCase = new(["data"], arguments)
-            {
-                StandardInput = Encoding.UTF8.GetBytes(standardInput),
-                Environment = NeutralEnvironment,
-            };
             DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), mlrPath, SnipExecutablePath)
                 .RunAsync(differentialCase, Fixture, Path.Combine(temporary.FullName, "fixture"), context.CancellationToken);
-            Assert.IsTrue(outcome.IsMatch, $"mlr {string.Join(' ', arguments)}{Environment.NewLine}{outcome.DifferenceReport}");
+            Assert.IsTrue(outcome.IsMatch, $"mlr {string.Join(' ', differentialCase.Arguments)}{Environment.NewLine}{outcome.DifferenceReport}");
             return outcome.Upstream;
         }
         finally

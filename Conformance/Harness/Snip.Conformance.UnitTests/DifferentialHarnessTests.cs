@@ -66,6 +66,56 @@ public sealed class DifferentialHarnessTests
         Assert.AreEqual(0, outcome.Upstream.ExitCode);
     }
 
+    [TestMethod]
+    public async Task RunAsync_ProgramsWriteDifferentFilesAndTheOptionIsOff_Matches()
+    {
+        using TemporaryDirectory temporary = new();
+
+        DifferentialOutcome outcome = await new DifferentialHarness(new FakeProcessRunner(WriteFileNamedAfterTheProgram), "fd", "snip")
+            .RunAsync(new DifferentialCase(["find"], []), Fixture, temporary.FixturePath, CancellationToken.None);
+
+        Assert.IsTrue(outcome.IsMatch, outcome.DifferenceReport);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_ProgramsWriteDifferentFilesAndTheOptionIsOn_ReportsThem()
+    {
+        using TemporaryDirectory temporary = new();
+        DifferentialCase differentialCase = new(["find"], []) { ComparesWrittenFiles = true };
+
+        DifferentialOutcome outcome = await new DifferentialHarness(new FakeProcessRunner(WriteFileNamedAfterTheProgram), "fd", "snip")
+            .RunAsync(differentialCase, Fixture, temporary.FixturePath, CancellationToken.None);
+
+        Assert.IsFalse(outcome.IsMatch);
+        Assert.AreEqual(
+            "file fd.txt: missing from snip's tree\nfile snip.txt: only in snip's tree\n",
+            outcome.DifferenceReport);
+        Assert.IsFalse(Path.Exists(temporary.FixturePath));
+    }
+
+    [TestMethod]
+    public async Task RunAsync_ProgramsWriteTheSameFilesAndTheOptionIsOn_Matches()
+    {
+        using TemporaryDirectory temporary = new();
+        FakeProcessRunner runner = new(command =>
+        {
+            File.WriteAllText(Path.Combine(command.WorkingDirectory, "out.txt"), "same");
+            return new ProcessResult(0, default, default);
+        });
+        DifferentialCase differentialCase = new(["find"], []) { ComparesWrittenFiles = true };
+
+        DifferentialOutcome outcome = await new DifferentialHarness(runner, "fd", "snip")
+            .RunAsync(differentialCase, Fixture, temporary.FixturePath, CancellationToken.None);
+
+        Assert.IsTrue(outcome.IsMatch, outcome.DifferenceReport);
+    }
+
+    private static ProcessResult WriteFileNamedAfterTheProgram(ProcessCommand command)
+    {
+        File.WriteAllText(Path.Combine(command.WorkingDirectory, command.ExecutablePath + ".txt"), "x");
+        return new ProcessResult(0, default, default);
+    }
+
     private sealed class FakeProcessRunner(Func<ProcessCommand, ProcessResult> run) : IProcessRunner
     {
         public List<ProcessCommand> Commands { get; } = [];

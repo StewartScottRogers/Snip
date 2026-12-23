@@ -27,12 +27,19 @@ public static class ProcessResultComparer
             AppendLine(report, $"exit code: upstream {upstream.ExitCode}, snip {snip.ExitCode}");
         }
 
-        AppendStreamDifference(report, "stdout", upstream.StandardOutput.Span, snip.StandardOutput.Span);
-        AppendStreamDifference(report, "stderr", upstream.StandardError.Span, snip.StandardError.Span);
+        AppendByteDifference(report, "stdout", upstream.StandardOutput.Span, snip.StandardOutput.Span, int.MaxValue);
+        AppendByteDifference(report, "stderr", upstream.StandardError.Span, snip.StandardError.Span, int.MaxValue);
         return report.ToString();
     }
 
-    private static void AppendStreamDifference(StringBuilder report, string stream, ReadOnlySpan<byte> upstream, ReadOnlySpan<byte> snip)
+    /// <summary>Appends how two byte sequences differ, or nothing when they are the same.</summary>
+    /// <param name="report">The report to append to.</param>
+    /// <param name="name">What the bytes are, such as <c>stdout</c>.</param>
+    /// <param name="upstream">The expected bytes.</param>
+    /// <param name="snip">The actual bytes.</param>
+    /// <param name="shownLineLength">The most characters shown of one differing line.</param>
+    internal static void AppendByteDifference(
+        StringBuilder report, string name, ReadOnlySpan<byte> upstream, ReadOnlySpan<byte> snip, int shownLineLength)
     {
         if (upstream.SequenceEqual(snip))
         {
@@ -45,9 +52,9 @@ public static class ProcessResultComparer
         int sameAtStart = CountWhile(shorter, index => upstreamLines[index] == snipLines[index]);
         int sameAtEnd = CountWhile(shorter - sameAtStart, index => upstreamLines[^(index + 1)] == snipLines[^(index + 1)]);
 
-        AppendLine(report, $"{stream}: upstream {upstream.Length} bytes, snip {snip.Length} bytes, first difference at byte {upstream.CommonPrefixLength(snip)}, line {sameAtStart + 1}");
-        AppendChangedLines(report, '-', upstreamLines[sameAtStart..^sameAtEnd]);
-        AppendChangedLines(report, '+', snipLines[sameAtStart..^sameAtEnd]);
+        AppendLine(report, $"{name}: upstream {upstream.Length} bytes, snip {snip.Length} bytes, first difference at byte {upstream.CommonPrefixLength(snip)}, line {sameAtStart + 1}");
+        AppendChangedLines(report, '-', upstreamLines[sameAtStart..^sameAtEnd], shownLineLength);
+        AppendChangedLines(report, '+', snipLines[sameAtStart..^sameAtEnd], shownLineLength);
     }
 
     private static int CountWhile(int limit, Func<int, bool> isSame)
@@ -61,11 +68,11 @@ public static class ProcessResultComparer
         return count;
     }
 
-    private static void AppendChangedLines(StringBuilder report, char marker, List<string> lines)
+    private static void AppendChangedLines(StringBuilder report, char marker, List<string> lines, int shownLineLength)
     {
         foreach (string line in lines.Take(ShownLineLimit))
         {
-            AppendLine(report, $"  {marker} {line}");
+            AppendLine(report, $"  {marker} {CutTo(line, shownLineLength)}");
         }
 
         if (lines.Count > ShownLineLimit)
@@ -73,6 +80,9 @@ public static class ProcessResultComparer
             AppendLine(report, $"  {marker} ... {lines.Count - ShownLineLimit} more lines");
         }
     }
+
+    private static string CutTo(string line, int length) =>
+        line.Length <= length ? line : string.Create(CultureInfo.InvariantCulture, $"{line[..length]} ... {line.Length - length} more characters");
 
     // Each line keeps its line feed, so a missing final one shows as a difference.
     private static List<string> SplitIntoEscapedLines(ReadOnlySpan<byte> bytes)
@@ -89,7 +99,10 @@ public static class ProcessResultComparer
         return lines;
     }
 
-    private static string Escape(ReadOnlySpan<byte> bytes)
+    /// <summary>Writes bytes as printable ASCII, every other byte escaped.</summary>
+    /// <param name="bytes">The bytes to write.</param>
+    /// <returns>The escaped text.</returns>
+    internal static string Escape(ReadOnlySpan<byte> bytes)
     {
         StringBuilder text = new(bytes.Length);
         foreach (byte value in bytes)

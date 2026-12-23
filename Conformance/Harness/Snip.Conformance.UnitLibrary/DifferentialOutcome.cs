@@ -6,6 +6,6 @@ namespace Snip.Conformance;
 /// <param name="DifferenceReport">The readable differences, empty when there are none.</param>
 public sealed record DifferentialOutcome(ProcessResult Upstream, ProcessResult Snip, string DifferenceReport)
 {
-    /// <summary>Gets a value indicating whether exit code, standard output and standard error are all identical.</summary>
+    /// <summary>Gets a value indicating whether everything the case compares is identical.</summary>
     public bool IsMatch => DifferenceReport.Length == 0;
 }
