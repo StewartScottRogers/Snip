@@ -32,3 +32,4 @@ Found in BL-256. With `a,b\n1,2\n#x\n3,4\n`, `mlr --icsv --ojsonl --pass-comment
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: e37f9d59 aab8abb7 92ea5760 c280d600.
