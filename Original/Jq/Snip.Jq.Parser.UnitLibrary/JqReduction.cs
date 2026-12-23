@@ -4,11 +4,11 @@ namespace Snip.Jq.Parser;
 
 /// <summary>
 /// One reduction's view of the parser stack: the semantic values and spans of the rule's right-hand side
-/// (bison's <c>$n</c> and <c>@n</c>) and of the whole rule (<c>@$</c>).
+/// (yacc's <c>$n</c> and <c>@n</c>) and of the whole rule (<c>@$</c>).
 /// </summary>
 internal sealed class JqReduction
 {
-    private readonly JqLalrDriver driver;
+    private readonly JqProgramParse parse;
     private readonly List<object?> values;
     private readonly List<(int Start, int End)> spans;
     private readonly int first;
@@ -16,14 +16,14 @@ internal sealed class JqReduction
     /// <summary>
     /// Initializes a new instance of the <see cref="JqReduction"/> class.
     /// </summary>
-    /// <param name="driver">The parser, which records errors.</param>
+    /// <param name="parse">The parse, which records errors.</param>
     /// <param name="values">The semantic value stack.</param>
     /// <param name="spans">The location stack.</param>
     /// <param name="first">The stack index of the rule's first right-hand symbol.</param>
     /// <param name="span">The rule's span.</param>
-    internal JqReduction(JqLalrDriver driver, List<object?> values, List<(int Start, int End)> spans, int first, (int Start, int End) span)
+    internal JqReduction(JqProgramParse parse, List<object?> values, List<(int Start, int End)> spans, int first, (int Start, int End) span)
     {
-        this.driver = driver;
+        this.parse = parse;
         this.values = values;
         this.spans = spans;
         this.first = first;
@@ -86,7 +86,7 @@ internal sealed class JqReduction
     /// Reports an error over the rule's span (<c>FAIL(@$, message)</c>).
     /// </summary>
     /// <param name="message">The message.</param>
-    internal void Fail(string message) => driver.Fail(Start, End, message);
+    internal void Fail(string message) => parse.Fail(Start, End, message);
 
     /// <summary>
     /// Reports an error over a right-hand symbol's span (<c>FAIL(@n, message)</c>).
@@ -96,12 +96,12 @@ internal sealed class JqReduction
     internal void Fail(int position, string message)
     {
         (int start, int end) = SpanOf(position);
-        driver.Fail(start, end, message);
+        parse.Fail(start, end, message);
     }
 
     /// <summary>
     /// Gets the 1-based line the rule starts on.
     /// </summary>
     /// <returns>The line number.</returns>
-    internal int Line() => driver.LineOf(Start);
+    internal int Line() => parse.LineOf(Start);
 }

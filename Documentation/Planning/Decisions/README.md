@@ -110,7 +110,7 @@ as one line.
 | [0094](ADR-0094-agates-iso-datetime-fallback-ports-isodate-0-7-2.md) | agate's ISO datetime fallback ports isodate 0.7.2 under its BSD-3-Clause licence | Accepted | 2026-12-17 |
 | [0095](ADR-0095-miller-utc-time-functions-use-hand-built-calendar-formatter-and-parser.md) | Miller's UTC time functions use a hand-built calendar, formatter and parser | Accepted | 2026-12-17 |
 | [0096](ADR-0096-agates-strptime-ports-cpythons-strptime-in-the-c-locale-with-a-utc-clock.md) | agate's strptime ports CPython's _strptime in the C locale with a UTC clock | Accepted | 2026-12-17 |
-| [0097](ADR-0097-jq-parser-runs-jqs-own-bison-tables.md) | jq's parser runs jq-1.8.2's own bison tables | Accepted | 2026-12-17 |
+| [0097](ADR-0097-jq-parser-runs-jqs-own-bison-tables.md) | jq's parser runs jq-1.8.2's own bison tables | Superseded by ADR-0272 (parser and tables) | 2026-12-17 |
 | [0098](ADR-0098-miller-system-functions-answer-through-seams-and-give-error-where-go-panics.md) | Miller's system functions answer through seams and give (error) where Go panics | Accepted | 2026-12-17 |
 | [0099](ADR-0099-miller-json-reader-and-writer-follow-measured-mlr.md) | Miller's JSON and JSON Lines readers and writers follow mlr 6.24.0 as measured | Accepted | 2026-12-17 |
 | [0100](ADR-0100-miller-boolean-functions-take-evaluated-operands-and-return-regex-captures.md) | Miller's boolean functions take evaluated operands and return regex captures | Accepted | 2026-12-17 |
@@ -257,3 +257,4 @@ as one line.
 | [0277](ADR-0277-a-long-then-chain-in-snip-data-goes-on-on-a-fresh-stack.md) | A long then chain in snip data goes on on a fresh stack | Accepted | 2026-12-23 |
 | [0269](ADR-0269-snip-data-prints-millers-lists-whole-and-stops-its-descriptions-at-the-first-unported-part.md) | snip data prints Miller's lists whole, and stops its descriptions at the first unported part | Accepted | 2026-12-23 |
 | [0268](ADR-0268-miller-dsl-functions-walk-nested-values-on-the-heap-and-share-the-verbs-value-text.md) | Miller's DSL functions walk nested values on the heap and share the verbs' value text | Accepted | 2026-12-23 |
+| [0272](ADR-0272-jq-programs-are-parsed-by-snips-own-loop-over-tables-derived-from-jqs-grammar.md) | jq programs are parsed by Snip's own loop, over tables derived from jq's grammar | Accepted | 2026-12-23 |

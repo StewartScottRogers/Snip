@@ -4,7 +4,7 @@ using Snip.Jq.Lexer;
 namespace Snip.Jq.Parser;
 
 /// <summary>
-/// Parses jq programs as jq-1.8.2's bison parser does: the same grammar tables, error messages and error recovery.
+/// Parses jq programs as jq-1.8.2 does: the same grammar, trees, error messages and error recovery.
 /// </summary>
 public static class JqParser
 {
@@ -18,7 +18,6 @@ public static class JqParser
         ArgumentNullException.ThrowIfNull(program);
         byte[] source = Encoding.UTF8.GetBytes(program);
         JqLexResult tokens = JqLexer.Tokenize(program);
-        JqLalrDriver driver = new(tokens.Tokens, source);
-        return driver.Run();
+        return new JqProgramParse(tokens.Tokens, source).Run();
     }
 }

@@ -1,6 +1,6 @@
 # ADR-0097: jq's parser runs jq-1.8.2's own bison tables
 
-- Status: Accepted
+- Status: Superseded by ADR-0272 in its parser and tables; the actions, tree, rendering and constant checks stand
 - Date: 2026-12-17
 - Decided by Claude under Stewart's delegation (BL-213)
 
