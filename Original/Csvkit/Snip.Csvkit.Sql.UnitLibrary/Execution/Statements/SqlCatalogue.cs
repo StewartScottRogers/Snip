@@ -6,7 +6,7 @@ using Snip.Csvkit.Sql.Storage;
 namespace Snip.Csvkit.Sql.Execution.Statements;
 
 /// <summary>
-/// An in-memory database: the tables and indexes of the schemas <c>main</c> and <c>temp</c>, and the open transaction.
+/// An in-memory database: the tables, indexes, views and triggers of the schemas <c>main</c> and <c>temp</c>, and the open transaction.
 /// Every change goes through it, so it can be undone (<c>lang_transaction.html</c>). As an <see cref="ITableSource"/> it
 /// gives the SELECT executor each table's rows in rowid order; an unqualified name finds a <c>temp</c> table before a
 /// <c>main</c> one (<c>lang_naming.html</c>).
@@ -31,7 +31,15 @@ public sealed class SqlCatalogue : ITableSource
         [TempSchema] = new(SqlNameComparer.Instance),
     };
 
-    // Each schema's sqlite_schema: its tables, indexes and views in creation order, which is that table's rowid order.
+    private readonly Dictionary<string, Dictionary<string, SqlTrigger>> triggersBySchema = new(SqlNameComparer.Instance)
+    {
+        [MainSchema] = new(SqlNameComparer.Instance),
+        [TempSchema] = new(SqlNameComparer.Instance),
+    };
+
+    private readonly HashSet<string> unloadedTriggers = new(SqlNameComparer.Instance);
+
+    // Each schema's sqlite_schema: its tables, indexes, views and triggers in creation order, which is that table's rowid order.
     private readonly Dictionary<string, List<SqlSchemaObject>> objectsBySchema = new(SqlNameComparer.Instance)
     {
         [MainSchema] = [],
@@ -47,7 +55,7 @@ public sealed class SqlCatalogue : ITableSource
     /// <summary>Whether a transaction is open (BEGIN, or a SAVEPOINT outside one, not yet committed or rolled back).</summary>
     public bool IsInTransaction => Transaction.IsActive;
 
-    /// <summary>The tables, indexes and views a database file holds, in creation order, as <c>sqlite_schema</c> lists them.</summary>
+    /// <summary>The tables, indexes, views and triggers a database file holds, in creation order, as <c>sqlite_schema</c> lists them.</summary>
     public IReadOnlyList<SqlSchemaObject> MainObjects => [.. objectsBySchema[MainSchema]];
 
     /// <summary>The <c>CREATE TEMP</c> tables and their indexes, and <c>CREATE TEMP</c> views, in creation order, as <c>sqlite_temp_schema</c> lists them.</summary>
@@ -98,6 +106,13 @@ public sealed class SqlCatalogue : ITableSource
     /// <summary>The index of this name, or null; <paramref name="schema"/> is the one it is in.</summary>
     internal SqlIndex? FindIndex(SqlQualifiedName name, out string schema) => Find(indexesBySchema, name, out schema);
 
+    /// <summary>The trigger of this name, or null. Triggers have names of their own: a table, view or index may share one (observed).</summary>
+    internal SqlTrigger? FindTrigger(SqlQualifiedName name) => Find(triggersBySchema, name, out _);
+
+    /// <summary>Whether the database file has a trigger of this name in <c>main</c> that could not be loaded.</summary>
+    internal bool IsUnloadedTrigger(SqlQualifiedName name) =>
+        unloadedTriggers.Contains(name.Name) && SqlNameComparer.Instance.Equals(name.Schema ?? MainSchema, MainSchema);
+
     /// <summary>Whether a table or view of this name is in the schema.</summary>
     internal bool HasTableOrView(string schema, string name) => tablesBySchema[schema].ContainsKey(name);
 
@@ -114,13 +129,50 @@ public sealed class SqlCatalogue : ITableSource
     /// <summary>Adds a view to its schema.</summary>
     internal void AddView(SqlView view) => Add(view, new SqlSchemaView(view));
 
-    /// <summary>Removes a table or view from its schema.</summary>
+    /// <summary>Adds a trigger to its schema, and to the table or view it is on.</summary>
+    internal void AddTrigger(SqlTrigger trigger)
+    {
+        Dictionary<string, SqlTrigger> triggers = triggersBySchema[trigger.Schema];
+        triggers.Add(trigger.Name, trigger);
+        trigger.On.Triggers.Add(trigger);
+        Journal.Record(() =>
+        {
+            triggers.Remove(trigger.Name);
+            trigger.On.Triggers.Remove(trigger);
+        });
+        ListLast(trigger.Schema, new SqlSchemaTrigger(trigger));
+    }
+
+    /// <summary>Removes a trigger from its schema, and from the table or view it is on.</summary>
+    internal void RemoveTrigger(SqlTrigger trigger)
+    {
+        Dictionary<string, SqlTrigger> triggers = triggersBySchema[trigger.Schema];
+        int position = trigger.On.Triggers.IndexOf(trigger);
+        triggers.Remove(trigger.Name);
+        trigger.On.Triggers.RemoveAt(position);
+        Journal.Record(() =>
+        {
+            triggers.Add(trigger.Name, trigger);
+            trigger.On.Triggers.Insert(position, trigger);
+        });
+        Unlist(trigger.Schema, trigger.Name, isTrigger: true);
+    }
+
+    /// <summary>Notes a trigger of the database file that could not be loaded, so that a DROP of it does not seem to work.</summary>
+    internal void NoteUnloadedTrigger(string name) => unloadedTriggers.Add(name);
+
+    /// <summary>Removes a table or view from its schema, and its triggers with it.</summary>
     internal void RemoveTableOrView(SqlTableOrView table)
     {
+        foreach (SqlTrigger trigger in table.Triggers.ToArray())
+        {
+            RemoveTrigger(trigger);
+        }
+
         Dictionary<string, SqlTableOrView> tables = tablesBySchema[table.Schema];
         tables.Remove(table.Name);
         Journal.Record(() => tables.Add(table.Name, table));
-        Unlist(table.Schema, table.Name);
+        Unlist(table.Schema, table.Name, isTrigger: false);
     }
 
     /// <summary>Adds an index to a schema, and its keys to its table when it is UNIQUE.</summary>
@@ -142,7 +194,7 @@ public sealed class SqlCatalogue : ITableSource
         Dictionary<string, SqlIndex> indexes = indexesBySchema[schema];
         indexes.Remove(index.Name);
         Journal.Record(() => indexes.Add(index.Name, index));
-        Unlist(schema, index.Name);
+        Unlist(schema, index.Name, isTrigger: false);
         if (index.Unique is SqlUniqueIndex unique)
         {
             int position = index.Table.UniqueIndexes.IndexOf(unique);
@@ -191,10 +243,10 @@ public sealed class SqlCatalogue : ITableSource
         Journal.Record(() => objects.Remove(schemaObject));
     }
 
-    private void Unlist(string schema, string name)
+    private void Unlist(string schema, string name, bool isTrigger)
     {
         List<SqlSchemaObject> objects = objectsBySchema[schema];
-        int position = objects.FindIndex(schemaObject => schemaObject.Name == name);
+        int position = objects.FindIndex(schemaObject => schemaObject is SqlSchemaTrigger == isTrigger && schemaObject.Name == name);
         SqlSchemaObject removed = objects[position];
         objects.RemoveAt(position);
         Journal.Record(() => objects.Insert(position, removed));

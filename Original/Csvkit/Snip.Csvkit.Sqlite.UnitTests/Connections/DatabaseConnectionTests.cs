@@ -125,7 +125,16 @@ public sealed class DatabaseConnectionTests
     [TestMethod]
     public void Close_ChangeThatCannotBeSaved_Throws()
     {
-        MemorySqliteFileStore files = StoreWithTrigger();
+        MemorySqliteFileStore files = new()
+        {
+            Files =
+            {
+                [StoredPath] = new SqliteFileBuilder()
+                    .Table("t", "CREATE TABLE t(a)", ["old"])
+                    .Schema("trigger", "r\u001b", "t", 0L, "CREATE TRIGGER r AFTER INSERT ON t BEGIN SELECT 1; END")
+                    .Build(),
+            },
+        };
         byte[] original = files.Files[StoredPath];
         DatabaseConnection connection = Open("sqlite:///x.db", files);
         connection.Session.Execute("DELETE FROM t");
@@ -133,7 +142,7 @@ public sealed class DatabaseConnectionTests
 
         SqlException error = Assert.ThrowsExactly<SqlException>(connection.Close);
 
-        Assert.AreEqual("cannot save database /db/x.db: table t was written to, and Snip does not run its trigger r", error.Message);
+        Assert.AreEqual("cannot save database /db/x.db: saving it would lose what Snip cannot write yet: trigger r\\u001B", error.Message);
         Assert.AreSame(original, files.Files[StoredPath]);
         Assert.ThrowsExactly<SqlException>(connection.Close);
     }

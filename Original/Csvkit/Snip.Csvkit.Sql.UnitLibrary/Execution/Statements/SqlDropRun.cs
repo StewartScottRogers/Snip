@@ -5,8 +5,8 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 
 /// <summary>
 /// <c>DROP TABLE</c>, <c>DROP INDEX</c>, <c>DROP VIEW</c> and <c>DROP TRIGGER</c> (<c>lang_droptable.html</c>,
-/// <c>lang_dropindex.html</c>, <c>lang_dropview.html</c>). There are no triggers, so DROP TRIGGER only answers as SQLite does
-/// when none of the name exists. Messages are observed.
+/// <c>lang_dropindex.html</c>, <c>lang_dropview.html</c>, <c>lang_droptrigger.html</c>). A table or view takes its triggers
+/// along. Messages are observed, but for a trigger that could not be loaded.
 /// </summary>
 internal static class SqlDropRun
 {
@@ -25,7 +25,7 @@ internal static class SqlDropRun
                 DropView(context.Catalogue, drop);
                 break;
             default:
-                Missing(drop, "trigger");
+                DropTrigger(context.Catalogue, drop);
                 break;
         }
 
@@ -87,6 +87,24 @@ internal static class SqlDropRun
                 Missing(drop, "view");
                 break;
         }
+    }
+
+    // SQLite reads nothing from a file with a damaged trigger, so what to say of one is Snip's own. Even with IF EXISTS the
+    // file has the trigger, and a save could not leave it out.
+    private static void DropTrigger(SqlCatalogue catalogue, SqlDropStatement drop)
+    {
+        if (catalogue.FindTrigger(drop.Name) is SqlTrigger trigger)
+        {
+            catalogue.RemoveTrigger(trigger);
+            return;
+        }
+
+        if (catalogue.IsUnloadedTrigger(drop.Name))
+        {
+            throw new SqlException($"cannot drop trigger {SqlPrintableName.Of(drop.Name.Name)}, which Snip could not load from the database file");
+        }
+
+        Missing(drop, "trigger");
     }
 
     private static void RequireNoSchemaTable(SqlQualifiedName name)

@@ -63,16 +63,16 @@ public sealed class GenRecordReaderTests
     }
 
     [TestMethod]
-    public void ReadRecords_LeadingZeroIsOctal_ReadsIt()
+    public void ReadRecords_OctalInference_ReadsALeadingZero()
     {
         GenReaderOptions options = new() { Start = "010", Stop = "9" };
 
-        IEnumerable<string> values = new GenRecordReader(options, leadingZeroIsOctal: true)
+        IEnumerable<string> values = new GenRecordReader(options, text => MillerValue.InferFromText(text, leadingZeroIsOctal: true))
             .ReadRecords(TextReader.Null, TextWriter.Null).Select(record => record.Get("i").OutputText);
 
         Assert.AreEqual("010 9", string.Join(' ', values));
     }
 
     private static IEnumerable<MillerMap> Read(GenReaderOptions options) =>
-        new GenRecordReader(options, leadingZeroIsOctal: false).ReadRecords(TextReader.Null, TextWriter.Null);
+        new GenRecordReader(options, MillerValue.InferFromText).ReadRecords(TextReader.Null, TextWriter.Null);
 }

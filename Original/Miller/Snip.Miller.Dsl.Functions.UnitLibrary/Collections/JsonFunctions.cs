@@ -12,7 +12,7 @@ internal static class JsonFunctions
         return input.Kind switch
         {
             MillerValueKind.Empty => input,
-            MillerValueKind.String => MillerJsonDecoder.Decode(input.OutputText),
+            MillerValueKind.String => MillerJsonDecoder.Decode(input.OutputText, call.Context.InferType),
             _ => MillerValue.Error,
         };
     }

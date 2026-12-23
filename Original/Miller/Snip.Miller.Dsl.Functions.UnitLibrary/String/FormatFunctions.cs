@@ -19,8 +19,8 @@ internal static class FormatFunctions
     public static void Register(MillerFunctionRegistry registry)
     {
         registry.Register("format", call => Format(call.Arguments));
-        registry.Register("unformat", call => Unformat(call.Arguments[0], call.Arguments[1], inferTypes: true));
-        registry.Register("unformatx", call => Unformat(call.Arguments[0], call.Arguments[1], inferTypes: false));
+        registry.Register("unformat", call => Unformat(call.Arguments[0], call.Arguments[1], call.Context.InferType));
+        registry.Register("unformatx", call => Unformat(call.Arguments[0], call.Arguments[1], MillerValue.FromString));
     }
 
     private static MillerValue Format(IReadOnlyList<MillerValue> arguments)
@@ -74,7 +74,7 @@ internal static class FormatFunctions
     private static int ParsePosition(string placeholder) =>
         int.TryParse(placeholder.AsSpan(1, placeholder.Length - 2), NumberStyles.None, CultureInfo.InvariantCulture, out int position) ? position : 0;
 
-    private static MillerValue Unformat(MillerValue templateValue, MillerValue inputValue, bool inferTypes)
+    private static MillerValue Unformat(MillerValue templateValue, MillerValue inputValue, Func<string, MillerValue> makeValue)
     {
         if (!MillerStringText.IsStringOrEmpty(templateValue) || !MillerStringText.IsStringOrEmpty(inputValue))
         {
@@ -84,12 +84,12 @@ internal static class FormatFunctions
         string[] pieces = templateValue.OutputText.Split("{}");
         string input = inputValue.OutputText;
         return input.StartsWith(pieces[0], StringComparison.Ordinal)
-            ? ReadPieces(pieces, input[pieces[0].Length..], inferTypes)
+            ? ReadPieces(pieces, input[pieces[0].Length..], makeValue)
             : MillerValue.Error;
     }
 
     /// <summary>Reads the text before each template piece after the first, or gives error when a piece is missing.</summary>
-    private static MillerValue ReadPieces(string[] pieces, string remaining, bool inferTypes)
+    private static MillerValue ReadPieces(string[] pieces, string remaining, Func<string, MillerValue> makeValue)
     {
         List<MillerValue> output = [];
         for (int i = 1; i < pieces.Length; i++)
@@ -102,7 +102,7 @@ internal static class FormatFunctions
             }
 
             string found = remaining[..index];
-            output.Add(inferTypes ? MillerValue.InferFromText(found) : MillerValue.FromString(found));
+            output.Add(makeValue(found));
             remaining = remaining[(index + piece.Length)..];
         }
 

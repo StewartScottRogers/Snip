@@ -17,7 +17,6 @@ internal static class FamilyVerbSurroundings
     /// <returns>The surroundings.</returns>
     public static VerbSurroundings Of(MillerVerbSeams seams)
     {
-        bool leadingZeroIsOctal = seams.Options.TypeInference == MillerTypeInference.OctalAsInt;
         return new VerbSurroundings
         {
             FindFunction = (name, argumentCount) => FindFunction(seams, name, argumentCount),
@@ -26,7 +25,7 @@ internal static class FamilyVerbSurroundings
             StandardError = seams.StandardError,
             WarnedUnflattenNames = seams.WarnedUnflattenNames,
             FlattenSeparator = seams.Dsl.Separators.FlattenSeparator,
-            InferType = text => MillerValue.InferFromText(text, leadingZeroIsOctal),
+            InferType = MillerTypeInferrer.For(seams.Options),
         };
     }
 

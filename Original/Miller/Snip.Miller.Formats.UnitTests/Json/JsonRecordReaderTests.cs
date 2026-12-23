@@ -167,6 +167,19 @@ public sealed class JsonRecordReaderTests
     }
 
     [TestMethod]
+    public void ReadRecords_InferType_DecidesNumbersAtEveryDepthAndNothingElse()
+    {
+        JsonRecordReader reader = new(new RecordReaderOptions { InferType = MillerValue.FromString }, new JsonListInput());
+        using StringReader input = new("{\"a\":1.50,\"b\":[2,{\"c\":-3}],\"d\":true,\"e\":null}");
+
+        MillerMap record = reader.ReadRecords(input, TextWriter.Null).Single();
+
+        IReadOnlyList<MillerValue> nested = record.Get("b").ArrayValue;
+        MillerValue[] values = [record.Get("a"), nested[0], nested[1].MapValue.Get("c"), record.Get("d"), record.Get("e")];
+        Assert.AreEqual("string 1.50,string 2,string -3,bool true,null null", string.Join(',', values.Select(value => $"{value.TypeName} {value.OutputText}")));
+    }
+
+    [TestMethod]
     public void ReadRecords_CommentPrefixInsideALine_IsData()
     {
         RecordReaderOptions options = new() { Comments = CommentHandling.Skip };

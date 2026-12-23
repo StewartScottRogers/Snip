@@ -37,7 +37,7 @@ internal static class MillerAiHelp
         - Flatten: `--flatsep`, `--no-auto-flatten`, `--no-auto-unflatten`.
         - Comments: `--pass-comments`, `--skip-comments`, `--pass-comments-with x`, `--skip-comments-with x`.
         - Other: `-n`, `--from file`, `--mfrom files --`, `--files file`, `-s file`, `--norc`, `--profile name`,
-          `--tz`, `--seed`, `-O`, `--no-dedupe-field-names`, `--records-per-batch`.
+          `--tz`, `--seed`, `-S`, `-A`, `-O`, `--no-dedupe-field-names`, `--records-per-batch`.
         - Time zones: `--tz`, `TZ` and the DSL take IANA names such as `Asia/Tokyo` on Linux and macOS; on Windows only `UTC`
           is known, as in mlr.exe. A `TZ` that names no zone is an error (exit 1).
         - `.mlrrc`: `MLRRC` (or `$HOME/.mlrrc`, then `./.mlrrc`) is read as mlr reads it; `MLRRC=__none__`
@@ -54,7 +54,7 @@ internal static class MillerAiHelp
           `type-arithmetic-info-extended`, `list-separator-aliases`, `list-separator-regex-aliases`, `flags` (as `-g`) and its
           sections (`csv/tsv-only-flags`, `separator-flags`, ...; `topics` names them), which stop as `-g` does.
         - Not yet ported (exit 2, "not yet ported from Miller"): `-I`, `--prepipe`, `--prepipex`,
-          `--gzin`/`--bz2in`/`--zin`/`--zstdin`, `-S`, `-A`, `--ofmt` (and `MLR_OFMT`), `--load`, `--mload`,
+          `--gzin`/`--bz2in`/`--zin`/`--zstdin`, `--ofmt` (and `MLR_OFMT`), `--load`, `--mload`,
           `--nr-progress-mod`, `-C`, `--no-auto-unsparsify`, `--errors-json`, `--time`, and the rest of
           the help: `help <any name>`, `help find`, `--as-json`.
 

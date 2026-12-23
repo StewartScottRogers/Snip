@@ -1,3 +1,4 @@
+using Snip.Miller.Options;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.VerbWiring;
@@ -16,6 +17,12 @@ internal sealed record MillerVerbAnswer(bool Continues, int End, IRecordTransfor
 {
     /// <summary>Gets a value indicating whether <c>--no-shell</c> is among the arguments, which keeps the whole run, earlier verbs included, from starting a program.</summary>
     public bool DisablesCommands { get; init; }
+
+    /// <summary>
+    /// Gets the type inference that the last of <c>-S</c>, <c>-A</c> and <c>-O</c> among the arguments asks for, which the whole run then has, earlier
+    /// verbs included; the default when there is none. <c>put -S</c> and <c>filter -S</c> are flags of their own that change nothing.
+    /// </summary>
+    public MillerTypeInference TypeInference { get; init; }
 
     /// <summary>Makes the answer of a verb that took its arguments.</summary>
     /// <param name="end">The index just after its last argument.</param>

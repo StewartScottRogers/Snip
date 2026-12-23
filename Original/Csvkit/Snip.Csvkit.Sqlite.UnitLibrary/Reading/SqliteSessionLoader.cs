@@ -7,7 +7,7 @@ using Snip.Csvkit.Sql.Session;
 namespace Snip.Csvkit.Sqlite.Reading;
 
 /// <summary>
-/// Makes the schema's tables, indexes and views in an empty session and fills the tables. No constraint is checked, as
+/// Makes the schema's tables, indexes, views and triggers in an empty session and fills the tables. No constraint is checked, as
 /// SQLite checks them only on writing, and no view's SELECT runs here. Index b-trees are not read: the session builds an
 /// index's keys from its table's rows.
 /// </summary>
@@ -49,9 +49,16 @@ internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows ro
         Array.ForEach(sequence, RestoreSequences);
         session.Commit();
         SqliteSchemaEntry[] notHeld = [.. schema.Where(entry => !views.Contains(entry) && IsNotHeld(entry))];
+        IReadOnlyList<SqliteSchemaEntry> triggers = LoadTriggers(notHeld);
         SqliteKeptObjects kept = SqliteKeptObjects.Of(notHeld, session.Catalogue, rows);
-        HashSet<SqliteSchemaEntry> keptEntries = new(kept.Entries, ReferenceEqualityComparer.Instance);
-        return new SqliteDatabase(session, [.. notHeld.Where(entry => !keptEntries.Contains(entry))]) { Kept = kept };
+        HashSet<SqliteSchemaEntry> loaded = new(kept.Entries.Concat(triggers), ReferenceEqualityComparer.Instance);
+        SqliteSchemaEntry[] notLoaded = [.. notHeld.Where(entry => !loaded.Contains(entry))];
+        foreach (SqliteSchemaEntry trigger in notLoaded.Where(entry => entry.Type == "trigger"))
+        {
+            session.Catalogue.NoteUnloadedTrigger(trigger.Name);
+        }
+
+        return new SqliteDatabase(session, notLoaded) { Kept = kept };
     }
 
     private static IEnumerable<SqliteSchemaEntry> MadeByUser(IReadOnlyList<SqliteSchemaEntry> schema, string type) =>
@@ -82,6 +89,27 @@ internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows ro
     {
         session.Execute($"DELETE FROM {SequenceTable}");
         Fill(sequence);
+    }
+
+    // After the rows, which are the file's and not written by a statement. In a transaction of its own, so that no later
+    // rollback takes them away.
+    private List<SqliteSchemaEntry> LoadTriggers(IReadOnlyList<SqliteSchemaEntry> notHeld)
+    {
+        SqlCatalogue catalogue = session.Catalogue;
+        List<SqliteSchemaEntry> loaded = [];
+        catalogue.Transaction.Begin();
+        foreach (SqliteSchemaEntry entry in notHeld)
+        {
+            // A damaged file may repeat a name, and only the first is loaded.
+            if (SqliteTrigger.Find(entry, catalogue) is SqlTrigger trigger && catalogue.FindTrigger(new SqlQualifiedName(null, trigger.Name)) is null)
+            {
+                catalogue.AddTrigger(trigger);
+                loaded.Add(entry);
+            }
+        }
+
+        session.Commit();
+        return loaded;
     }
 
     private void Run(SqliteSchemaEntry entry) => Attempt(entry, () => session.Execute(SqliteCreateStatement.TextOf(entry)));

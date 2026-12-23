@@ -27,6 +27,26 @@ public sealed class MillerValueTests
     }
 
     [TestMethod]
+    [DataRow("0x1F", MillerValueKind.Float, DisplayName = "hex int")]
+    [DataRow("-0", MillerValueKind.Float, DisplayName = "minus zero")]
+    [DataRow("1.50", MillerValueKind.Float, DisplayName = "float")]
+    [DataRow("017", MillerValueKind.String, DisplayName = "leading zero")]
+    [DataRow("abc", MillerValueKind.String, DisplayName = "text")]
+    [DataRow("", MillerValueKind.Empty, DisplayName = "empty")]
+    public void InferFromTextWithIntsAsFloats_Text_PrintsBackAsRead(string text, MillerValueKind expected)
+    {
+        MillerValue value = MillerValue.InferFromTextWithIntsAsFloats(text);
+
+        Assert.AreEqual((expected, text), (value.Kind, value.OutputText));
+    }
+
+    [TestMethod]
+    [DataRow("0xffffffffffffffff", -1.0, DisplayName = "64 bits of hex")]
+    [DataRow("9007199254740993", 9007199254740992.0, DisplayName = "more digits than a float holds")]
+    public void InferFromTextWithIntsAsFloats_Int_IsTheNearestFloat(string text, double expected) =>
+        Assert.AreEqual(expected, MillerValue.InferFromTextWithIntsAsFloats(text).FloatValue);
+
+    [TestMethod]
     public void FromInt_Computed_PrintsInDecimal()
     {
         MillerValue value = MillerValue.FromInt(-16);

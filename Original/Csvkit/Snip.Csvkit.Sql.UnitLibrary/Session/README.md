@@ -12,7 +12,7 @@ the parser, the executors and the function registry over one in-memory `SqlCatal
 | `HasTableOrView(table)` | whether `PRAGMA schema.table_info(name)` lists columns; a view that does not compile is its error, and no row is read |
 | `LoadStoredRows(table, rows)` | internal, for `Snip.Csvkit.Sqlite`'s file reader alone: rows a database file holds, with no constraint checked (ADR-0172) |
 | `Commit()`, `Rollback()` | end the open transaction, if any; `IsInTransaction` says whether one is open |
-| `Catalogue` | the database, an `ITableSource`; `MainObjects` lists its tables and indexes with their CREATE text, rows and entries |
+| `Catalogue` | the database, an `ITableSource`; `MainObjects` lists its tables, indexes, views and triggers with their CREATE text, rows and entries |
 
 - One `Execute` is one statement: text after its `;` other than white space and comments is `You can only execute one
   statement at a time.`, and nothing runs. Blank text, comments and lone semicolons do nothing and return no rows.

@@ -27,6 +27,8 @@ internal sealed class MillerJoinLeftRecords(MillerOptions options, IMillerFiles 
             index = MillerMainFlags.Parse(leftFile.FormatFlags, index, leftOptions, readFile).End;
         }
 
+        // The run has one type inference, which the last verb to name one decides (MillerRun), not this join.
+        leftOptions.TypeInference = options.TypeInference;
         return this.Read(leftFile.FileName, leftOptions);
     }
 

@@ -5,7 +5,7 @@ namespace Snip.Miller.Records;
 /// <summary>
 /// Infers a Miller value's type from text as mlr 6.24.0 does for field values: ints in decimal,
 /// <c>0x</c> hex, <c>0b</c> binary and <c>0o</c> octal with an optional sign; decimal ints with a
-/// leading zero as strings (as octal or decimal with <c>-O</c>); floats in decimal and exponent
+/// leading zero as strings (with <c>-O</c> as octal, or decimal when they have an 8 or 9); floats in decimal and exponent
 /// forms; a decimal int too big for 64 bits as a float; everything else as a string.
 /// </summary>
 internal static class MillerTextInference
@@ -89,7 +89,24 @@ internal static class MillerTextInference
             return MillerValue.FromString(text);
         }
 
-        return TryParseMagnitude(body, 8, out long octal) ? MillerValue.FromInferredInt(text, Signed(text, octal)) : InferDecimal(text);
+        return body.ContainsAnyInRange('8', '9') ? InferDecimal(text) : InferOctal(text, body);
+    }
+
+    /// <summary>Reads digits from 0 to 7 as octal; a number that does not fit 64 bits with its sign is a string, not a float as a decimal one is.</summary>
+    private static MillerValue InferOctal(string text, ReadOnlySpan<char> digits)
+    {
+        Int128 magnitude = 0;
+        foreach (char digit in digits)
+        {
+            magnitude = (magnitude * 8) + (digit - '0');
+            if (magnitude > (Int128)long.MaxValue + 1)
+            {
+                return MillerValue.FromString(text);
+            }
+        }
+
+        Int128 value = text[0] == '-' ? -magnitude : magnitude;
+        return value <= long.MaxValue ? MillerValue.FromInferredInt(text, (long)value) : MillerValue.FromString(text);
     }
 
     private static MillerValue InferDecimal(string text) =>

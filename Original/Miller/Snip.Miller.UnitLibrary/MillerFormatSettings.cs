@@ -30,7 +30,7 @@ internal static class MillerFormatSettings
         MillerReaderOptions reader = options.Reader;
         return new()
         {
-            Reader = ReaderOptions(reader, options.TypeInference),
+            Reader = ReaderOptions(options),
             Csv = new CsvReaderOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput, LazyQuotes = reader.CsvLazyQuotes, TrimLeadingSpace = reader.CsvTrimLeadingSpace },
             Tsv = new TsvInputOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput },
             Table = new TableReaderOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput, FileName = fileName },
@@ -85,19 +85,23 @@ internal static class MillerFormatSettings
     /// <returns>The separator, or <see langword="null"/>.</returns>
     public static string? Separator(string value, bool specified) => specified ? SeparatorNames.Resolve(value) : null;
 
-    private static RecordReaderOptions ReaderOptions(MillerReaderOptions reader, MillerTypeInference typeInference) => new()
+    private static RecordReaderOptions ReaderOptions(MillerOptions options)
     {
-        FieldSeparator = reader.IfsRegex is null ? Separator(reader.Ifs, reader.IfsWasSpecified) : null,
-        PairSeparator = reader.IpsRegex is null ? Separator(reader.Ips, reader.IpsWasSpecified) : null,
-        RecordSeparator = Separator(reader.Irs, reader.IrsWasSpecified),
-        AllowRepeatFieldSeparator = reader.AllowRepeatIfsWasSpecified ? reader.AllowRepeatIfs : null,
-        FieldSeparatorRegex = reader.IfsRegex,
-        PairSeparatorRegex = reader.IpsRegex,
-        Comments = Comments(reader.CommentHandling),
-        CommentPrefix = reader.CommentString.Length == 0 ? "#" : reader.CommentString,
-        DedupeFieldNames = reader.DedupeFieldNames,
-        LeadingZeroIsOctal = typeInference == MillerTypeInference.OctalAsInt,
-    };
+        MillerReaderOptions reader = options.Reader;
+        return new()
+        {
+            FieldSeparator = reader.IfsRegex is null ? Separator(reader.Ifs, reader.IfsWasSpecified) : null,
+            PairSeparator = reader.IpsRegex is null ? Separator(reader.Ips, reader.IpsWasSpecified) : null,
+            RecordSeparator = Separator(reader.Irs, reader.IrsWasSpecified),
+            AllowRepeatFieldSeparator = reader.AllowRepeatIfsWasSpecified ? reader.AllowRepeatIfs : null,
+            FieldSeparatorRegex = reader.IfsRegex,
+            PairSeparatorRegex = reader.IpsRegex,
+            Comments = Comments(reader.CommentHandling),
+            CommentPrefix = reader.CommentString.Length == 0 ? "#" : reader.CommentString,
+            DedupeFieldNames = reader.DedupeFieldNames,
+            InferType = MillerTypeInferrer.For(options),
+        };
+    }
 
     private static RecordWriterOptions WriterOptions(MillerWriterOptions writer) => new()
     {

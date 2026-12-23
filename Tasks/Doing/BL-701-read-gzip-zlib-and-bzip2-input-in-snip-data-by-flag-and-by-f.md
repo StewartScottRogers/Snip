@@ -51,3 +51,4 @@ Memory: decompress as records are read, never a whole file into a `MemoryStream`
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: ee06ec3f ec113904 42875bf2 9f1f5db2 afd8c3e5 d006a1c9.

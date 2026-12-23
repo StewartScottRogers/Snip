@@ -5,12 +5,10 @@ namespace Snip.Miller.Dsl.Functions.ConversionFunctions;
 /// <summary>
 /// Miller's <c>splita</c>, <c>splitax</c>, <c>splitnv</c>, <c>splitnvx</c>, <c>splitkv</c> and
 /// <c>splitkvx</c>, ported from <c>pkg/bifs/collections.go</c>. The empty string splits to nothing;
-/// the plain forms infer each piece's type as from data, the <c>x</c> forms keep strings.
+/// the plain forms infer each piece's type as from data (<see cref="MillerFunctionContext.InferType"/>), the <c>x</c> forms keep strings.
 /// </summary>
 internal static class SplitFunctions
 {
-    private static readonly Func<string, MillerValue> Inferred = MillerValue.InferFromText;
-
     private static readonly Func<string, MillerValue> Kept = MillerValue.FromString;
 
     /// <summary>Adds the six split functions to <paramref name="registry"/>.</summary>
@@ -23,15 +21,15 @@ internal static class SplitFunctions
 
     private static void RegisterArraySplits(MillerFunctionRegistry registry)
     {
-        registry.Register("splita", call => SplitToArray(call.Arguments[0], call.Arguments[1], Inferred));
+        registry.Register("splita", call => SplitToArray(call.Arguments[0], call.Arguments[1], call.Context.InferType));
         registry.Register("splitax", call => SplitToArray(call.Arguments[0], call.Arguments[1], Kept));
     }
 
     private static void RegisterMapSplits(MillerFunctionRegistry registry)
     {
-        registry.Register("splitnv", call => SplitToNumberedMap(call.Arguments[0], call.Arguments[1], Inferred));
+        registry.Register("splitnv", call => SplitToNumberedMap(call.Arguments[0], call.Arguments[1], call.Context.InferType));
         registry.Register("splitnvx", call => SplitToNumberedMap(call.Arguments[0], call.Arguments[1], Kept));
-        registry.Register("splitkv", call => SplitToPairs(call.Arguments[0], call.Arguments[1], call.Arguments[2], Inferred));
+        registry.Register("splitkv", call => SplitToPairs(call.Arguments[0], call.Arguments[1], call.Arguments[2], call.Context.InferType));
         registry.Register("splitkvx", call => SplitToPairs(call.Arguments[0], call.Arguments[1], call.Arguments[2], Kept));
     }
 

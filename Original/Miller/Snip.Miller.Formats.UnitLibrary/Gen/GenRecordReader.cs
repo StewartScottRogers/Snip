@@ -9,8 +9,8 @@ namespace Snip.Miller.Formats.Gen;
 /// without end, so the caller must stop asking.
 /// </summary>
 /// <param name="options">The field name and the three values.</param>
-/// <param name="leadingZeroIsOctal">Whether a value with a leading zero is a number (<c>-O</c>).</param>
-public sealed class GenRecordReader(GenReaderOptions options, bool leadingZeroIsOctal) : IRecordReader
+/// <param name="inferType">How the text of each of the three becomes a value, which mlr's <c>-S</c>, <c>-A</c> and <c>-O</c> decide.</param>
+public sealed class GenRecordReader(GenReaderOptions options, Func<string, MillerValue> inferType) : IRecordReader
 {
     /// <summary>The input format name that chooses this reader.</summary>
     public const string FormatName = "gen";
@@ -57,7 +57,7 @@ public sealed class GenRecordReader(GenReaderOptions options, bool leadingZeroIs
 
     private MillerValue ParseNumber(string name, string text)
     {
-        MillerValue value = MillerValue.InferFromText(text, leadingZeroIsOctal);
+        MillerValue value = inferType(text);
         return value.IsNumeric ? value : throw new MillerFormatException($"mlr: gen: {name} \"{text}\" is not parseable as number");
     }
 }

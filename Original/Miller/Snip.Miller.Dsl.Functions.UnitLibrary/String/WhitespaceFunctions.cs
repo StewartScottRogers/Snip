@@ -23,7 +23,7 @@ internal static class WhitespaceFunctions
         registry.Register("rstrip", call => MapString(call.Arguments[0], text => text.TrimEnd(SpaceAndTab)));
         registry.Register("strip", call => MapString(call.Arguments[0], Strip));
         registry.Register("collapse_whitespace", call => MapString(call.Arguments[0], Collapse));
-        registry.Register("clean_whitespace", call => CleanWhitespace(call.Arguments[0]));
+        registry.Register("clean_whitespace", call => CleanWhitespace(call.Arguments[0], call.Context.InferType));
     }
 
     private static MillerValue MapString(MillerValue input, Func<string, string> change) =>
@@ -33,9 +33,9 @@ internal static class WhitespaceFunctions
 
     private static string Collapse(string text) => GoWhitespaceRun.Replace(text, " ");
 
-    private static MillerValue CleanWhitespace(MillerValue input)
+    private static MillerValue CleanWhitespace(MillerValue input, Func<string, MillerValue> inferType)
     {
         string? text = MillerStringText.ToText(MapString(input, text => Strip(Collapse(text))));
-        return text is null ? MillerValue.Error : MillerValue.InferFromText(text);
+        return text is null ? MillerValue.Error : inferType(text);
     }
 }

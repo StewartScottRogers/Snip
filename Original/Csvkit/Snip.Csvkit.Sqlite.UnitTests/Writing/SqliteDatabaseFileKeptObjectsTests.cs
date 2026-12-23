@@ -1,4 +1,6 @@
 using Snip.Csvkit.Sql;
+using Snip.Csvkit.Sql.Ast;
+using Snip.Csvkit.Sql.Storage;
 using Snip.Csvkit.Sqlite.Connections;
 using Snip.Csvkit.Sqlite.Reading;
 using Snip.Csvkit.Sqlite.UnitTests.Reading;
@@ -6,13 +8,18 @@ using Snip.Csvkit.Sqlite.Writing;
 
 namespace Snip.Csvkit.Sqlite.UnitTests.Writing;
 
-/// <summary>What a save does with the triggers and <c>sqlite_stat</c> tables of the file it replaces (ADR-0299).</summary>
+/// <summary>What a save does with the triggers and <c>sqlite_stat</c> tables of the file it replaces (ADR-0299, ADR-0311).</summary>
 [TestClass]
 public sealed class SqliteDatabaseFileKeptObjectsTests
 {
     private const string Path = "/db/x.db";
     private const string OnT = "CREATE TRIGGER  r after insert on t -- why\nbegin insert into u values('é'); end";
     private const string OnV = "CREATE TRIGGER s INSTEAD OF INSERT ON v BEGIN SELECT 1; END";
+
+    private const string OnC = "CREATE TRIGGER uo AFTER UPDATE OF b ON c BEGIN SELECT 1; END";
+    private const string OnW = "CREATE TRIGGER wd AFTER DELETE ON w WHEN 0 BEGIN SELECT 1; END";
+
+    private static readonly string[] AllTriggers = [$"text:r t 0 {OnT}", $"text:s v 0 {OnV}", $"text:uo c 0 {OnC}", $"text:wd w 0 {OnW}"];
 
     private static readonly string[] AllRows =
     [
@@ -36,7 +43,7 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
         SqliteDatabase saved = DatabaseFiles.Read(files.Files[Path]);
         Assert.IsEmpty(saved.NotLoaded);
         CollectionAssert.AreEqual(AllRows, RowsOf(saved));
-        CollectionAssert.AreEqual(new[] { $"r t 0 {OnT}", $"s v 0 {OnV}" }, TriggersOf(saved));
+        CollectionAssert.AreEqual(AllTriggers, TriggersOf(saved));
         CollectionAssert.AreEqual(new[] { "integer:1", "integer:5" }, DatabaseFiles.Query(saved, "SELECT * FROM u"));
     }
 
@@ -56,26 +63,108 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
         CollectionAssert.AreEqual(before, RowsOf(DatabaseFiles.Read(files.Files[Path])));
     }
 
-    /// <summary>SQLite would have run the trigger, so what it does would be missing from the file.</summary>
+    /// <summary>
+    /// SQLite would have run the trigger, or here it might have, so what it does would be missing from the file. r is AFTER
+    /// INSERT, uo AFTER UPDATE OF b, and wd has a WHEN clause: none of that is looked at.
+    /// </summary>
     [TestMethod]
-    [DataRow("INSERT INTO t VALUES (9)")]
-    [DataRow("UPDATE t SET a = 1")]
-    [DataRow("DELETE FROM t")]
-    [DataRow("REPLACE INTO t VALUES (1)")]
-    [DataRow("INSERT INTO t VALUES (9); DELETE FROM t WHERE a = 9")]
-    [DataRow("INSERT INTO t VALUES (9); DROP INDEX i")]
-    public void Save_TableWithATriggerWasWrittenTo_IsRefusedAndTheFileUntouched(string statements)
+    [DataRow("INSERT INTO t VALUES (9)", "t", "r")]
+    [DataRow("UPDATE t SET a = 1", "t", "r")]
+    [DataRow("UPDATE t SET a = a", "t", "r")]
+    [DataRow("DELETE FROM t", "t", "r")]
+    [DataRow("REPLACE INTO t VALUES (1)", "t", "r")]
+    [DataRow("INSERT INTO t VALUES (1) ON CONFLICT (a) DO UPDATE SET a = 5", "t", "r")]
+    [DataRow("BEGIN; INSERT INTO u VALUES (5); SAVEPOINT p; INSERT INTO t VALUES (9)", "t", "r")]
+    [DataRow("UPDATE c SET a = 5", "c", "uo")]
+    [DataRow("DELETE FROM w", "w", "wd")]
+    public void Execute_WriteToATableWithATrigger_IsRefusedAndTheFileUntouched(string statements, string table, string trigger)
     {
         MemorySqliteFileStore files = StoreWithEverything();
         byte[] original = files.Files[Path];
         byte[] copy = [.. original];
 
-        SqlException error = Assert.ThrowsExactly<SqlException>(() => SaveAfter(files, statements.Split(';')));
+        DatabaseConnection connection = DatabaseConnection.Open("sqlite:///x.db", [], TimeProvider.System, files);
 
-        Assert.AreEqual("cannot save database /db/x.db: table t was written to, and Snip does not run its trigger r", error.Message);
+        SqlException error = Assert.ThrowsExactly<SqlException>(() => Array.ForEach(statements.Split(';'), statement => connection.Session.Execute(statement)));
+        connection.Close();
+
+        Assert.AreEqual($"cannot write to table {table}: Snip does not run its trigger {trigger}", error.Message);
         Assert.AreSame(original, files.Files[Path]);
         CollectionAssert.AreEqual(copy, original);
         Assert.IsEmpty(files.Changes);
+    }
+
+    /// <summary>csvsql --insert goes this way.</summary>
+    [TestMethod]
+    public void InsertRows_IntoATableWithATrigger_IsRefusedUnlessThereIsNoRow()
+    {
+        MemorySqliteFileStore files = StoreWithEverything();
+        DatabaseConnection connection = DatabaseConnection.Open("sqlite:///x.db", [], TimeProvider.System, files);
+        SqlQualifiedName table = new(null, "t");
+
+        Assert.AreEqual(0, connection.Session.InsertRows(table, ["a"], []));
+        SqlException error = Assert.ThrowsExactly<SqlException>(() => connection.Session.InsertRows(table, ["a"], [[SqlValue.FromInteger(9)]]));
+        connection.Close();
+
+        Assert.AreEqual("cannot write to table t: Snip does not run its trigger r", error.Message);
+        Assert.IsEmpty(files.Changes);
+    }
+
+    /// <summary>Neither a refused write nor one undone keeps a later change to another table from being saved.</summary>
+    [TestMethod]
+    [DataRow("BEGIN; DROP TRIGGER r; INSERT INTO t VALUES (9); ROLLBACK")]
+    [DataRow("SAVEPOINT p; DROP TRIGGER r; DELETE FROM t; ROLLBACK TO p; RELEASE p")]
+    [DataRow("BEGIN; !INSERT INTO t VALUES (9); ROLLBACK")]
+    [DataRow("SAVEPOINT p; !DELETE FROM t; ROLLBACK TO p; RELEASE p")]
+    [DataRow("!UPDATE t SET a = 9")]
+    public void Save_WriteToTheTriggersTableUndone_SavesALaterChangeToAnotherTable(string statements)
+    {
+        MemorySqliteFileStore files = StoreWithEverything();
+        SqliteDatabaseFile database = Open(files);
+        foreach (string statement in statements.Split("; "))
+        {
+            if (statement[0] == '!')
+            {
+                Assert.ThrowsExactly<SqlException>(() => database.Session.Execute(statement[1..]));
+                continue;
+            }
+
+            database.Session.Execute(statement);
+        }
+
+        database.Session.Execute("INSERT INTO u VALUES (5)");
+        database.Session.Commit();
+        database.Save();
+
+        SqliteDatabase saved = DatabaseFiles.Read(files.Files[Path]);
+        CollectionAssert.AreEqual(AllTriggers, TriggersOf(saved));
+        CollectionAssert.AreEqual(new[] { "integer:1" }, DatabaseFiles.Query(saved, "SELECT * FROM t"));
+        CollectionAssert.AreEqual(new[] { "integer:1", "integer:5" }, DatabaseFiles.Query(saved, "SELECT * FROM u"));
+    }
+
+    [TestMethod]
+    [DataRow("DROP TRIGGER r", "s uo wd")]
+    [DataRow("DROP TRIGGER IF EXISTS main.R", "s uo wd")]
+    [DataRow("DROP TRIGGER r; INSERT INTO t VALUES (9)", "s uo wd")]
+    [DataRow("DROP TRIGGER \"s\"", "r uo wd")]
+    [DataRow("BEGIN; DROP TRIGGER r; ROLLBACK", null)]
+    [DataRow("BEGIN; DROP TRIGGER r", null, DisplayName = "Never committed")]
+    [DataRow("SAVEPOINT p; DROP TRIGGER r; ROLLBACK TO p; RELEASE p", null)]
+    [DataRow("DROP TRIGGER IF EXISTS nope", null)]
+    public void Close_AfterDropTrigger_SavesTheFileWithoutIt(string statements, string? triggers)
+    {
+        MemorySqliteFileStore files = StoreWithEverything();
+        DatabaseConnection connection = DatabaseConnection.Open("sqlite:///x.db", [], TimeProvider.System, files);
+        Array.ForEach(statements.Split(';'), statement => connection.Session.Execute(statement));
+        if (!statements.StartsWith("BEGIN", StringComparison.Ordinal))
+        {
+            connection.Session.Commit();
+        }
+
+        connection.Close();
+
+        Assert.AreEqual(triggers is null, files.Changes.Count == 0);
+        Assert.AreEqual(triggers ?? "r s uo wd", NamesOfTriggers(DatabaseFiles.Read(files.Files[Path])));
     }
 
     [TestMethod]
@@ -90,7 +179,7 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
 
         SaveAfter(files, statements.Split(';'));
 
-        CollectionAssert.AreEqual(new[] { $"r t 0 {OnT}", $"s v 0 {OnV}" }, TriggersOf(DatabaseFiles.Read(files.Files[Path])));
+        CollectionAssert.AreEqual(AllTriggers, TriggersOf(DatabaseFiles.Read(files.Files[Path])));
     }
 
     /// <summary>
@@ -98,11 +187,11 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
     /// INDEX those of its own. An object made again under the name gets none of them back.
     /// </summary>
     [TestMethod]
-    [DataRow("DROP TABLE t", "s", "5 6 7 9")]
-    [DataRow("DROP TABLE t; CREATE TABLE t(a UNIQUE); CREATE INDEX i ON t(a); INSERT INTO t VALUES (1)", "s", "5 6 7 9")]
-    [DataRow("DROP VIEW v; CREATE VIEW v AS SELECT a FROM t", "r", "1 2 5 6 7 9")]
-    [DataRow("DROP INDEX i", "r s", "2 5 6 7 9")]
-    [DataRow("DROP TABLE u; DROP TABLE t; DROP VIEW v", "", "6 7")]
+    [DataRow("DROP TABLE t", "s uo wd", "5 6 7 9")]
+    [DataRow("DROP TABLE t; CREATE TABLE t(a UNIQUE); CREATE INDEX i ON t(a); INSERT INTO t VALUES (1)", "s uo wd", "5 6 7 9")]
+    [DataRow("DROP VIEW v; CREATE VIEW v AS SELECT a FROM t", "r uo wd", "1 2 5 6 7 9")]
+    [DataRow("DROP INDEX i", "r s uo wd", "2 5 6 7 9")]
+    [DataRow("DROP TABLE u; DROP TABLE t; DROP VIEW v", "uo wd", "6 7")]
     public void Save_AfterADrop_LeavesOutItsTriggersAndStatistics(string statements, string triggers, string rowIds)
     {
         MemorySqliteFileStore files = StoreWithEverything();
@@ -111,7 +200,7 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
 
         SqliteDatabase saved = DatabaseFiles.Read(files.Files[Path]);
         Assert.IsEmpty(saved.NotLoaded);
-        Assert.AreEqual(triggers, string.Join(' ', saved.Kept.Triggers.Select(trigger => trigger.Entry.Name)));
+        Assert.AreEqual(triggers, NamesOfTriggers(saved));
         Assert.AreEqual(rowIds, string.Join(' ', saved.Kept.Statistics.Single().Rows.Select(row => row.RowId)));
     }
 
@@ -125,7 +214,7 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
         database.Save();
 
         SqliteDatabase saved = DatabaseFiles.Read(files.Files[Path]);
-        Assert.HasCount(2, saved.Kept.Triggers);
+        CollectionAssert.AreEqual(AllTriggers, TriggersOf(saved));
         CollectionAssert.AreEqual(AllRows, RowsOf(saved));
     }
 
@@ -150,7 +239,7 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
         database.Save();
 
         Assert.IsFalse(database.HoldsWhatADropRemoves);
-        Assert.AreEqual("s", DatabaseFiles.Read(files.Files[Path]).Kept.Triggers.Single().Entry.Name);
+        Assert.AreEqual("s uo wd", NamesOfTriggers(DatabaseFiles.Read(files.Files[Path])));
     }
 
     /// <summary>A view that could not be loaded is not in the session, so its name was free there; SQLite would have said that it exists.</summary>
@@ -173,18 +262,21 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
         Assert.IsEmpty(files.Changes);
     }
 
-    /// <summary>csvsql --overwrite drops a table and makes it again. With the same rows only the trigger tells the file apart.</summary>
+    /// <summary>csvsql --overwrite drops a table and makes it again. With the same rows only the trigger or the statistics tell the file apart.</summary>
     [TestMethod]
-    public void Close_TableDroppedAndMadeAgainTheSame_SavesWithoutItsTrigger()
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Close_TableDroppedAndMadeAgainTheSame_SavesWithoutItsTriggerAndStatistics(bool hasTrigger)
     {
+        SqliteFileBuilder builder = new SqliteFileBuilder().Table("t", "CREATE TABLE t(a)");
+        _ = hasTrigger
+            ? builder.Schema("trigger", "r", "t", 0L, OnT)
+            : builder.Table("sqlite_stat1", "CREATE TABLE sqlite_stat1(tbl,idx,stat)", ["t", null, "3"]);
         MemorySqliteFileStore files = new()
         {
             Files =
             {
-                [Path] = new SqliteFileBuilder()
-                    .Table("t", "CREATE TABLE t(a)")
-                    .Schema("trigger", "r", "t", 0L, OnT)
-                    .Build(),
+                [Path] = builder.Build(),
             },
         };
         DatabaseConnection connection = DatabaseConnection.Open("sqlite:///x.db", [], TimeProvider.System, files);
@@ -193,7 +285,9 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
 
         connection.Close();
 
-        Assert.IsEmpty(DatabaseFiles.Read(files.Files[Path]).Kept.Triggers);
+        SqliteDatabase saved = DatabaseFiles.Read(files.Files[Path]);
+        Assert.IsEmpty(DatabaseFiles.Triggers(saved));
+        Assert.IsEmpty(saved.Kept.Statistics.SelectMany(table => table.Rows));
         files.Changes.Clear();
         connection.Close();
         Assert.IsEmpty(files.Changes);
@@ -215,12 +309,18 @@ public sealed class SqliteDatabaseFileKeptObjectsTests
             .Schema("index", "i", "t", 0L, "CREATE INDEX i ON t(a)")
             .Table("u", "CREATE TABLE u(a)", [1L])
             .Schema("trigger", "s", "v", 0L, OnV)
-            .Schema("view", "v", "v", 0L, "CREATE VIEW v AS SELECT a FROM t");
+            .Schema("view", "v", "v", 0L, "CREATE VIEW v AS SELECT a FROM t")
+            .Table("c", "CREATE TABLE c(a, b)", [1L, 1L])
+            .Table("w", "CREATE TABLE w(a)", [1L])
+            .Schema("trigger", "uo", "c", 0L, OnC)
+            .Schema("trigger", "wd", "w", 0L, OnW);
         return new MemorySqliteFileStore { Files = { [Path] = builder.Build() } };
     }
 
     private static string[] TriggersOf(SqliteDatabase database) =>
-        [.. database.Kept.Triggers.Select(trigger => trigger.Entry).Select(entry => $"{entry.Name} {entry.TableName} {entry.RootPage} {entry.Sql}")];
+        DatabaseFiles.Query(database, "SELECT name || ' ' || tbl_name || ' ' || rootpage || ' ' || sql FROM sqlite_schema WHERE type = 'trigger'");
+
+    private static string NamesOfTriggers(SqliteDatabase database) => string.Join(' ', DatabaseFiles.Triggers(database).Select(trigger => trigger.Name));
 
     private static string[] RowsOf(SqliteDatabase database) =>
         [.. database.Kept.Statistics.Single().Rows.Select(row => FormattableString.Invariant($"{row.RowId}: {string.Join('|', row.Values.Select(DatabaseFiles.Show))}"))];

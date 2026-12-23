@@ -28,6 +28,9 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
     /// <summary>Whether this run may start no program. One way, as in mlr: nothing sets it back to <see langword="false"/>.</summary>
     private bool commandsAreDisabled = CommandRefusingProcesses.IsAskedForBy(system.Environment.Get("MLR_NO_SHELL"));
 
+    /// <summary>What each verb of the chain says of type inference (<see cref="MillerVerbAnswer.TypeInference"/>), in chain order.</summary>
+    private readonly List<MillerTypeInference> verbTypeInferences = [];
+
     /// <summary>Runs.</summary>
     /// <returns>The exit code.</returns>
     public int Run()
@@ -81,6 +84,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
         MillerVerbAnswer answer = millerVerb.Scan(arguments, verbIndex, system.Files.ReadText);
         this.commandsAreDisabled |= answer.DisablesCommands;
+        this.verbTypeInferences.Add(answer.TypeInference);
         return answer.Continues ? MillerVerbScan.Consumed(answer.End, millerVerb.IgnoresInput) : MillerVerbScan.Exited(this.Print(answer));
     }
 
@@ -127,14 +131,37 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             WarnedUnflattenNames = this.output.WarnedUnflattenNames,
         };
         List<IRecordTransformer> transformers = [];
+        StartTypeInference(options, this.verbTypeInferences);
         return this.BuildVerbs(segments, seams, transformers) ?? this.Stream(options, transformers, jsonList, new MillerCollectionText(functions, context));
+    }
+
+    /// <summary>
+    /// Sets the type inference the verbs are built with until one names another: mlr reads every flag twice and has one inference for the whole
+    /// program, so without a main flag the first verb already sees what the last verb asked for on the first reading (measured).
+    /// </summary>
+    private static void StartTypeInference(MillerOptions options, IEnumerable<MillerTypeInference> verbTypeInferences)
+    {
+        if (options.TypeInference == MillerTypeInference.Default)
+        {
+            options.TypeInference = verbTypeInferences.LastOrDefault(typeInference => typeInference != MillerTypeInference.Default);
+        }
+    }
+
+    /// <summary>Changes the run's type inference to the one a verb's flags ask for, if they do, as mlr does just before it builds the verb.</summary>
+    private static void ApplyTypeInference(MillerOptions options, MillerTypeInference typeInference)
+    {
+        if (typeInference != MillerTypeInference.Default)
+        {
+            options.TypeInference = typeInference;
+        }
     }
 
     /// <summary>Builds the verbs in chain order; gives the exit code when one of them ends the run.</summary>
     private int? BuildVerbs(IReadOnlyList<MillerVerbSegment> segments, MillerVerbSeams seams, List<IRecordTransformer> transformers)
     {
-        foreach (MillerVerbSegment segment in segments)
+        foreach ((MillerVerbSegment segment, MillerTypeInference typeInference) in segments.Zip(this.verbTypeInferences))
         {
+            ApplyTypeInference(seams.Options, typeInference);
             IMillerVerb verb = portedVerbs[segment.Name];
             MillerVerbAnswer answer = verb.Build([segment.Name, .. segment.Arguments], seams);
             if (!answer.Continues)

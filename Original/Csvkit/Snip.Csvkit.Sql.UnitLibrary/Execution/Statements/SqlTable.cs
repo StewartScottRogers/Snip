@@ -63,6 +63,20 @@ internal sealed class SqlTable : SqlTableOrView
         RowIds = rowIds,
     };
 
+    /// <summary>
+    /// Holds a statement to writing no row while the table has a trigger, whatever its event, columns or WHEN clause: nothing
+    /// runs it, so what it does would be missing. Observed: a BEFORE trigger runs even for a row that OR IGNORE or ON CONFLICT
+    /// then skips, and none runs for a statement with no row. So this is called with at least one row to write, before the first.
+    /// </summary>
+    /// <exception cref="SqlException">The table has a trigger; the message, which is Snip's own, names both.</exception>
+    internal void RequireNoTrigger()
+    {
+        if (Triggers.Count > 0)
+        {
+            throw new SqlException($"cannot write to table {SqlPrintableName.Of(Name)}: Snip does not run its trigger {SqlPrintableName.Of(Triggers[0].Name)}");
+        }
+    }
+
     /// <summary>The position of the column with this name, or -1.</summary>
     internal int FindColumn(string name)
     {

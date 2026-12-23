@@ -1,6 +1,6 @@
 # ADR-0299 — Snip.Csvkit.Sqlite keeps triggers it did not have to run, and ANALYZE's statistics, when it saves
 
-- **Status:** Accepted
+- **Status:** Accepted; ADR-0311 moves the triggers into the session and their check from the save to the statement
 - **Date:** 2026-12-23
 - **Decided by:** Claude under Stewart's delegation (BL-473)
 

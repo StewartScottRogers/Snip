@@ -22,7 +22,13 @@ internal static class SqlUpdateRun
             : PlanOfTableAlone(context, table, update);
         SqlChangedRows changed = SqlChangedRows.Plan(context, table, update.Returning);
         SqlRowWriter writer = new(context, table, update.OrConflict, null);
-        foreach (SqlRowChange change in changes())
+        IReadOnlyList<SqlRowChange> toWrite = changes();
+        if (toWrite.Count > 0)
+        {
+            table.RequireNoTrigger();
+        }
+
+        foreach (SqlRowChange change in toWrite)
         {
             // A row a REPLACE already deleted is not written.
             if (table.FindRow(change.RowId) is not null)

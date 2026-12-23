@@ -31,6 +31,12 @@ BL-502 measured csvsql 2.2.0: `--insert --create-if-not-exists` into a view with
 
 Filed by BL-502. BL-739 comes first: it answers DROP TRIGGER and refuses a write whose trigger would fire. This task replaces that refusal with running the trigger.
 
+BL-739 (ADR-0311) already loads a file's triggers into the session, so that follow-up in Snip.Csvkit.Sqlite is not needed:
+`SqlCatalogue.AddTrigger` and `RemoveTrigger` undo with the journal, `SqlTableOrView.Triggers` lists those of a table or view, and `SqlTrigger.Sql` is
+the text to parse. `SqlTable.RequireNoTrigger` is the refusal to replace, called by the INSERT, UPDATE and DELETE runs. The loader checks a
+trigger's name and table only, so its body may not parse. Observed: a BEFORE INSERT trigger runs even for a row OR IGNORE or
+ON CONFLICT then skips; a DO UPDATE runs BEFORE INSERT, BEFORE UPDATE and AFTER UPDATE; REPLACE runs no DELETE trigger.
+
 ## Log
 
 - 2026-12-23: Created.

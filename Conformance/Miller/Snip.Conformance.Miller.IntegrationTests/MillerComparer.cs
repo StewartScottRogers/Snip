@@ -30,6 +30,7 @@ internal static class MillerComparer
         .AddFile("command.mlr", "end{print system(\"echo x>> ../started.txt\")}")
         .AddFile("noshell.mlrrc", "no-shell\n")
         .AddFile("prepipe.mlrrc", "prepipe echo x>> ../started.txt\n")
+        .AddFile("strings.mlrrc", "infer-none\n")
         .AddFile("noshell.args", "--no-shell -n\n")
         .AddFile("left.yaml", "- a: 1\n  k: {x: 5}\n- a: 3\n  k: ~\n- a: 9\n");
 

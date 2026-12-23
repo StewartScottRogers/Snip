@@ -23,6 +23,7 @@ internal static class MillerDslSeams
         {
             TzEnvironmentValue = system.Environment.Get("TZ"),
             StandardOutput = output.Direct,
+            InferType = MillerTypeInferrer.For(options),
         };
         if (options.RandomSeed is long seed)
         {

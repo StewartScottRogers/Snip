@@ -1,5 +1,4 @@
 using Snip.Miller.Options;
-using Snip.Miller.Records;
 using Snip.Miller.Verbs.Reshape;
 using ReshapeOutcome = Snip.Miller.Verbs.Reshape.VerbParseOutcome;
 
@@ -12,8 +11,6 @@ namespace Snip.Miller.VerbWiring;
 /// <param name="entry">The verb's catalogue entry.</param>
 internal sealed class ReshapeVerbAdapter(ReshapeVerbEntry entry) : IMillerVerb
 {
-    private static readonly VerbConstructionOptions OctalInference = new() { InferType = text => MillerValue.InferFromText(text, leadingZeroIsOctal: true) };
-
     /// <inheritdoc/>
     public string Name => entry.Name;
 
@@ -28,7 +25,7 @@ internal sealed class ReshapeVerbAdapter(ReshapeVerbEntry entry) : IMillerVerb
     public MillerVerbAnswer Build(IReadOnlyList<string> arguments, MillerVerbSeams seams)
     {
         VerbParseResult parse = entry.Parse(arguments, 0);
-        VerbConstructionOptions options = seams.Options.TypeInference == MillerTypeInference.OctalAsInt ? OctalInference : VerbConstructionOptions.Default;
+        VerbConstructionOptions options = new() { InferType = MillerTypeInferrer.For(seams.Options) };
         try
         {
             return MillerVerbAnswer.Ran(parse.NextArgumentIndex, parse.Construct(options));
