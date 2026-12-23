@@ -33,3 +33,4 @@ Found by BL-324. `fileformat2.html` 1.1: a hot rollback journal must be rolled b
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 308fdc86 8e01f7fd f8e0fa2e.
