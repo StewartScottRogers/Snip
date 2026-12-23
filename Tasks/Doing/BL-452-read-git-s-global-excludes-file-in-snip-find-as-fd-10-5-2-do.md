@@ -38,3 +38,4 @@ Measure with HOME, USERPROFILE, APPDATA and XDG_CONFIG_HOME of the child process
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: ad2dc4de ce6ce942 1c0a22a8 245868ff.
