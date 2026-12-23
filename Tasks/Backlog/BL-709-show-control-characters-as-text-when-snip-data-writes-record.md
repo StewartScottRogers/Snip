@@ -1,5 +1,5 @@
 ---
-id: BL-700
+id: BL-709
 title: Show control characters as text when snip data writes records to a terminal
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-700 — Show control characters as text when snip data writes records to a terminal
+# BL-709 — Show control characters as text when snip data writes records to a terminal
 
 ## Goal
 

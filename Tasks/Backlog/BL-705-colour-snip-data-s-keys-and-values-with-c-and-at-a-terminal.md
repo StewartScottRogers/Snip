@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Planned in BL-426. Today `-C` answers not yet ported; `MLR_ALWAYS_COLOR`, `MLR_KEY_COLOR` and `MLR_VALUE_COLOR` are not read, and output to a terminal is plain. Colours go through the key and value seam BL-700 puts in the writers, so no writer changes here.
+Planned in BL-426. Today `-C` answers not yet ported; `MLR_ALWAYS_COLOR`, `MLR_KEY_COLOR` and `MLR_VALUE_COLOR` are not read, and output to a terminal is plain. Colours go through the key and value seam BL-709 puts in the writers, so no writer changes here.
 
 Measured with mlr 6.24.0 (ESC written `^[`):
 
