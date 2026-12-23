@@ -39,3 +39,4 @@ clap's messages (unexpected argument, invalid value, possible values) and Rust's
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 17b1e6b0 a91f5b92 16d6e039 45a3a303.
