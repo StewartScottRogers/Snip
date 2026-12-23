@@ -13,6 +13,13 @@
     <Compile Include="..\Snip.Miller.Verbs.Contracts.UnitTests\VerbTestRun.cs" Link="VerbTestRun.cs" />
   </ItemGroup>
 
+  <!-- The tests of the sources the library links from Snip.Miller.Verbs.Reshape. -->
+  <ItemGroup>
+    <Compile Include="..\Snip.Miller.Verbs.Reshape.UnitTests\GoStableSortTests.cs" Link="GoStableSortTests.cs" />
+    <Compile Include="..\Snip.Miller.Verbs.Reshape.UnitTests\NaturalOrderTests.cs" Link="NaturalOrderTests.cs" />
+    <Compile Include="..\Snip.Miller.Verbs.Reshape.UnitTests\Utf8OrdinalTests.cs" Link="Utf8OrdinalTests.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Snip.Miller.Dsl.Functions.UnitLibrary\Snip.Miller.Dsl.Functions.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Fields.UnitLibrary\Snip.Miller.Verbs.Fields.UnitLibrary.csproj" />

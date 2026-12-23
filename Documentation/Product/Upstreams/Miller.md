@@ -65,6 +65,13 @@ Kaplan-Meier curve. Its `LICENSE` at that commit, read on 2026-12-23 before its 
 Shedden". Snip translated the unweighted part of `duration/survfunc.go` (`SurvivalCurve`, ADR-0262), and the notice is in
 `THIRD-PARTY-NOTICES.txt`.
 
+### The case conversion of the case verb
+
+mlr's `case` verb converts with the `cases` package of the Go module `golang.org/x/text`, v0.44.0 in `go.mod` at tag v6.24.0. Its
+licence was confirmed on 2026-12-23 (BL-631), before its source was read, from
+<https://raw.githubusercontent.com/golang/text/v0.44.0/LICENSE>: **BSD-3-Clause**, "Copyright 2009 The Go Authors." Its notice is in
+`THIRD-PARTY-NOTICES.txt`.
+
 ### Unicode's width data
 
 Six classes hold a list of the characters two columns wide: `DisplayWidth` and `TerminalWidth` (Miller), `DisplayWidth` (bat),
@@ -193,6 +200,7 @@ The first port's part libraries take these:
 | `Snip.Miller.Verbs.Stats` | stats1, stats2, count, count-distinct, merge-fields, top, step |
 | `Snip.Miller.Dsl.*` | put, filter |
 | `Snip.Miller.Verbs.Records` | check, decimate, gap, grep, group-by, group-like, repeat, seqgen, skip-trivial-records, tac |
+| `Snip.Miller.Verbs.Fields` | altkv, case, regularize, remove-empty-columns, sort-within-records, sparsify, template, unspace |
 | `Snip.Miller.Verbs.Summaries` | summary, describe |
 
 `nothing` is in `Snip.Miller.UnitLibrary`. The other verbs, and the formats still to port, are planned into libraries in ADR-0233; each planned verb library is

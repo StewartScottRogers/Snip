@@ -4,6 +4,13 @@
     <InternalsVisibleTo Include="Snip.Miller.Verbs.Fields.UnitTests" />
   </ItemGroup>
 
+  <!-- facette/natsort's order, Go's sort.SliceStable and Go's string order: one source for the two verb libraries that sort names (ADR-0258). -->
+  <ItemGroup>
+    <Compile Include="..\Snip.Miller.Verbs.Reshape.UnitLibrary\GoStableSort.cs" Link="GoStableSort.cs" />
+    <Compile Include="..\Snip.Miller.Verbs.Reshape.UnitLibrary\NaturalOrder.cs" Link="NaturalOrder.cs" />
+    <Compile Include="..\Snip.Miller.Verbs.Reshape.UnitLibrary\Utf8Ordinal.cs" Link="Utf8Ordinal.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Snip.Miller.Records.UnitLibrary\Snip.Miller.Records.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Contracts.UnitLibrary\Snip.Miller.Verbs.Contracts.UnitLibrary.csproj" />

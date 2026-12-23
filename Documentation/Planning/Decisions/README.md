@@ -241,3 +241,4 @@ as one line.
 | [0253](ADR-0253-miller-yaml-input-decodes-in-two-steps-on-the-heap-with-limits-of-its-own.md) | Miller's YAML input decodes in two steps on the heap, with limits of its own beside mlr's | Accepted | 2026-12-23 |
 | [0261](ADR-0261-snip-disk-walks-a-tree-of-any-depth-without-the-stack-and-joins-an-imported-items-path-when-asked.md) | snip disk walks a tree of any depth without the stack, and joins an imported item's path when asked | Accepted | 2026-12-23 |
 | [0262](ADR-0262-miller-verbs-sort-through-the-dsls-sort-and-exit-2-where-mlr-panics-on-a-record.md) | Miller's counting verbs sort through the DSL's sort, and exit 2 where mlr panics on a record | Accepted | 2026-12-23 |
+| [0258](ADR-0258-miller-s-field-verbs-carry-go-s-case-tables-and-share-reshape-s-sort-sources.md) | Miller's field verbs carry Go's case tables and share reshape's sort sources | Accepted | 2026-12-23 |
