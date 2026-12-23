@@ -40,10 +40,10 @@ Security: the text is untrusted. Depth is limited as above, before .NET's stack 
   It takes bytes, not text, because the library decodes them itself and reports bytes that are not text.
 - For BL-625: nodes may nest 40,000 levels, so walk them without recursion. The Formats readers get a `TextReader` already decoded
   as UTF-8, which turns bad bytes into U+FFFD; mlr reports those, and reads UTF-16.
-- Compared with the pinned mlr on 11,500 random texts: one difference, where a text has two mistakes (BL-640). 1,188 of them could not
+- Compared with the pinned mlr on 11,500 random texts: one difference, where a text has two mistakes (BL-654). 1,188 of them could not
   be compared fully, mostly because mlr stopped after parsing, on a repeated key or a record that is not a map.
 - Time and memory doubled with the length for 23 hostile texts of 1.25, 2.5 and 5 MB.
-- The notices file landed from BL-614 without this module: BL-639.
+- The notices file landed from BL-614 without this module: BL-653.
 
 ## Log
 

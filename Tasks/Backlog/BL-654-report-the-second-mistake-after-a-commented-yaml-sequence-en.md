@@ -1,5 +1,5 @@
 ---
-id: BL-640
+id: BL-654
 title: Report the second mistake after a commented YAML sequence entry, as mlr does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-640 — Report the second mistake after a commented YAML sequence entry, as mlr does
+# BL-654 — Report the second mistake after a commented YAML sequence entry, as mlr does
 
 ## Goal
 

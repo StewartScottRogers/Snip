@@ -1,5 +1,5 @@
 ---
-id: BL-639
+id: BL-653
 title: Add the YAML library's licence notices to THIRD-PARTY-NOTICES.txt
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-639 — Add the YAML library's licence notices to THIRD-PARTY-NOTICES.txt
+# BL-653 — Add the YAML library's licence notices to THIRD-PARTY-NOTICES.txt
 
 ## Goal
 
