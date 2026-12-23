@@ -4,15 +4,17 @@ namespace Snip.Fzf.Filter;
 internal static class FzfCandidateReader
 {
     /// <summary>
-    /// Splits the input at each newline (or NUL with <paramref name="readZero"/>). A carriage return before a newline is
-    /// dropped; an empty piece after the last delimiter is not a candidate.
+    /// Splits the input at each newline (or NUL with <paramref name="readZero"/>). On Windows a carriage return before a
+    /// newline is dropped, as fzf does only there; an empty piece after the last delimiter is not a candidate.
     /// </summary>
     /// <param name="input">The whole input.</param>
     /// <param name="readZero">Whether NUL, not newline, ends a candidate.</param>
+    /// <param name="onWindows">Whether fzf runs on Windows, where a carriage return before a newline is dropped.</param>
     /// <returns>Each candidate's bytes, in input order.</returns>
-    public static IReadOnlyList<byte[]> Split(ReadOnlySpan<byte> input, bool readZero)
+    public static IReadOnlyList<byte[]> Split(ReadOnlySpan<byte> input, bool readZero, bool onWindows)
     {
         byte delimiter = readZero ? (byte)0 : (byte)'\n';
+        bool trimsCarriageReturn = onWindows && !readZero;
         List<byte[]> records = [];
         ReadOnlySpan<byte> rest = input;
         while (!rest.IsEmpty)
@@ -24,16 +26,16 @@ internal static class FzfCandidateReader
                 break;
             }
 
-            records.Add(TrimCarriageReturn(rest[..end], readZero).ToArray());
+            records.Add((trimsCarriageReturn ? TrimCarriageReturn(rest[..end]) : rest[..end]).ToArray());
             rest = rest[(end + 1)..];
         }
 
         return records;
     }
 
-    // A carriage return before a newline belongs to the line ending, not the candidate.
-    private static ReadOnlySpan<byte> TrimCarriageReturn(ReadOnlySpan<byte> record, bool readZero) =>
-        !readZero && record.EndsWith("\r"u8) ? record[..^1] : record;
+    // On Windows a carriage return before a newline belongs to the line ending, not the candidate.
+    private static ReadOnlySpan<byte> TrimCarriageReturn(ReadOnlySpan<byte> record) =>
+        record.EndsWith("\r"u8) ? record[..^1] : record;
 
     /// <summary>
     /// Keeps the last <paramref name="tail"/> records when given, header lines included, as fzf's

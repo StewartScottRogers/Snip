@@ -32,7 +32,7 @@ public static class FzfFilter
         ArgumentNullException.ThrowIfNull(settings);
         using MemoryStream buffer = new();
         await input.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<byte[]> records = FzfCandidateReader.Split(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), settings.Read0);
+        IReadOnlyList<byte[]> records = FzfCandidateReader.Split(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), settings.Read0, OperatingSystem.IsWindows());
         IReadOnlyList<FzfFilterItem> items = FzfFilterItem.CreateAll(records, settings);
         IReadOnlyList<FzfFilterItem> candidates = FzfCandidateReader.SelectCandidates(items, settings.HeaderLines, AppliedTail(settings), query.IsEmpty);
         IReadOnlyList<FzfFilterItem> matches = FzfMatchOrder.Select(candidates, query, settings);

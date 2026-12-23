@@ -383,11 +383,21 @@ public sealed class FzfFilterTests
     }
 
     [TestMethod]
-    public async Task RunAsync_EmptyLineAndCarriageReturns_AreCandidatesAsFzfReadsThem()
+    [OSCondition(OperatingSystems.Windows)]
+    public async Task RunAsync_EmptyLineAndCarriageReturnsOnWindows_DropsOnlyTheCarriageReturnBeforeANewline()
     {
         (int _, string output) = await FzfFilterRun.RunAsync("a\n\nx\r\na\rb\r", string.Empty);
 
         Assert.AreEqual("a\n\nx\na\rb\r\n", output);
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public async Task RunAsync_EmptyLineAndCarriageReturnsOffWindows_KeepsEveryCarriageReturn()
+    {
+        (int _, string output) = await FzfFilterRun.RunAsync("a\n\nx\r\na\rb\r", string.Empty);
+
+        Assert.AreEqual("a\n\nx\r\na\rb\r\n", output);
     }
 
     [TestMethod]
