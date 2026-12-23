@@ -30,3 +30,4 @@ BL-111 wires bat with standard output not a terminal, where paging is never and 
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: a6a468eb e2545c4f.

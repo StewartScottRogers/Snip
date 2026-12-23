@@ -30,3 +30,4 @@ The Integration tests workflow runs the fzf differential tests against the pinne
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 787279e1 3df3f2d2.

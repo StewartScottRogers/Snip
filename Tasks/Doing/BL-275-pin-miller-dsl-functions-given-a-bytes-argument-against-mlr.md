@@ -30,3 +30,4 @@ Found in BL-201. BL-248 added the bytes value kind and BL-249 the bytes function
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: d9698b34 73618814.

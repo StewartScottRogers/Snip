@@ -32,3 +32,4 @@ Found by BL-145 (csvcut). `CsvkitExceptionHandler.QualifiedTypeName` falls back 
 - 2026-12-17: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 886970aa a7d6ebd3.
 - 2026-12-22: Doing -> Backlog. Returned from Doing at shift start: no lane held it and no work for it exists anywhere (no uncommitted work, no parked branch, no lane branch ahead of the shift branch).
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 886970aa a7d6ebd3.

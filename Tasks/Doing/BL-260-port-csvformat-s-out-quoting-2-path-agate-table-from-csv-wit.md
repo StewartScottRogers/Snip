@@ -31,3 +31,4 @@ csvkit 2.2.0 csvkit/utilities/csvformat.py main(): when out_quoting == 2 it buil
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 150c441a fb83de48 79134767.
