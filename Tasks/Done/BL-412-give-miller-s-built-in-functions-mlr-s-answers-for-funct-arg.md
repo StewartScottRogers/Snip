@@ -31,10 +31,10 @@ BL-314 made funct values (ADR-0150): DslFunctValueArguments hands a funct to a b
 - Measured in one batch: every built-in but the system and clock ones, each argument position a funct, beside each of 12 kinds of value: 3809 calls. snip differed on 1521 before and on none after.
 - `json_encode` and `format_values` are not mlr 6.24.0 functions; snip already gave mlr's `function name not found`.
 - The same measurement showed three neighbouring faults, fixed here: a first JSON null argument is given back by `madd`, `msub`, `mmul`, `mexp`, `logifit`, `urandint`, `urandrange`, `splita`, `splitax`, `=~` and `!=~`; `median`, `percentile` and `sort_collection` crashed on an array holding bytes or a funct; and printing a map or an array that holds an absent stops as mlr does.
-- `depth([f])` gives `(error)` where mlr stops, as ADR-0102 decided for other such values. BL-593 holds what is left: text of a collection holding a funct in string functions, and JSON record output.
+- `depth([f])` gives `(error)` where mlr stops, as ADR-0102 decided for other such values. BL-607 holds what is left: text of a collection holding a funct in string functions, and JSON record output.
 
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 4de8f5bd 785613d6.
-- 2026-12-22: Doing -> Done. Built-in functions give mlr 6.24.0 answers for funct arguments; nested functs in string functions and JSON record output are BL-593
+- 2026-12-22: Doing -> Done. Built-in functions give mlr 6.24.0 answers for funct arguments; nested functs in string functions and JSON record output are BL-607

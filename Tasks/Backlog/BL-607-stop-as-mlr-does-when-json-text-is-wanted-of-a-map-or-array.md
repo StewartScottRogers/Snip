@@ -1,5 +1,5 @@
 ---
-id: BL-593
+id: BL-607
 title: Stop as mlr does when JSON text is wanted of a map or array that holds a funct
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-593 — Stop as mlr does when JSON text is wanted of a map or array that holds a funct
+# BL-607 — Stop as mlr does when JSON text is wanted of a map or array that holds a funct
 
 ## Goal
 
