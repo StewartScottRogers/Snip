@@ -1,7 +1,9 @@
 using System.Text;
 using Snip.Bat.ColourSchemes;
 using Snip.Bat.Decorations.Changes;
+using Snip.Bat.Diagnostics;
 using Snip.Bat.Pager;
+using Snip.Bat.UserFiles;
 using Snip.Command.Abstractions;
 
 namespace Snip.Bat;
@@ -27,6 +29,15 @@ internal sealed class BatTestSystem
 
     public Dictionary<string, IReadOnlyDictionary<int, LineChange>> Changes { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The config file and the cache directory, for what reads or changes them other than the options.</summary>
+    public FakeBatUserFiles UserFiles { get; } = new();
+
+    /// <summary>Used in place of <see cref="UserFiles"/> when set, by a test with a temporary directory.</summary>
+    public IBatUserFiles? UserFilesOnDisk { get; init; }
+
+    /// <summary>A made-up machine.</summary>
+    public BatPlatform Platform { get; init; } = new("Example OS 1", "1.2.3", ["Runtime: Example 10", "Endian: little"]);
+
     /// <summary>The pagers: less, more and other, which start no process.</summary>
     public FakePagerProcesses Pagers { get; init; } = new();
 
@@ -43,10 +54,12 @@ internal sealed class BatTestSystem
         name => Variables.GetValueOrDefault(name),
         path => TextFiles.GetValueOrDefault(path),
         new FakeBatFiles(Files),
+        UserFilesOnDisk ?? UserFiles,
         path => Changes.GetValueOrDefault(Path.GetFileName(path)),
         Pagers,
         Terminal,
         Terminal.Clock,
+        () => Platform,
         () => CurrentDirectory,
         Windows,
         "/config/bat",

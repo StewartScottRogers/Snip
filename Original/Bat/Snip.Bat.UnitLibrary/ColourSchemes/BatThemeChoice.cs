@@ -1,6 +1,7 @@
 using Snip.Bat.Options;
 using Snip.Bat.Themes.Selection;
 using Snip.Command.Abstractions;
+using Snip.SideEffects;
 
 namespace Snip.Bat.ColourSchemes;
 
@@ -19,4 +20,8 @@ internal sealed class BatThemeChoice(BatSystem system, SnipInvocation invocation
         ThemeOptions.FromArguments(options.Theme, options.ThemeDark, options.ThemeLight, _ => null),
         isThemeUsed ? detector : null,
         invocation.Error);
+
+    /// <summary>Asks the terminal for its colour scheme whatever the options say, as <c>--diagnostic</c> does.</summary>
+    /// <returns>The colour scheme, or <see langword="null"/> when the terminal does not tell or may not be opened (ADR-0213).</returns>
+    public ColourScheme? DetectColourScheme() => SideEffectGate.IsRefusing ? null : detector.Detect();
 }

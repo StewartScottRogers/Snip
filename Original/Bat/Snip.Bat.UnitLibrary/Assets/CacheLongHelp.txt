@@ -1,0 +1,26 @@
+Modify the syntax-definition and theme cache
+
+Usage: cache [OPTIONS]
+
+Options:
+  -h, --help
+          Print help
+
+  -b, --build
+          Initialize (or update) the syntax/theme cache by loading from the source directory
+          (default: the configuration directory).
+
+  -c, --clear
+          Remove the cached syntax definitions and themes.
+
+      --source <dir>
+          Use a different directory to load syntaxes and themes from.
+
+      --target <dir>
+          Use a different directory to store the cached syntax and theme set.
+
+      --blank
+          Create completely new syntax and theme sets (instead of appending to the default sets).
+
+      --acknowledgements
+          Build acknowledgements.bin.

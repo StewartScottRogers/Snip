@@ -16,6 +16,9 @@ Terminal colour-scheme detection (`ColourSchemes/`, and `TerminalColour` and `Te
 
 > Copyright (c) 2024 Tau Gärtli
 
+`Diagnostics/` is translated from the bugreport 0.6.0, shell-escape 0.1.5 and sysinfo 0.33.1 crates (MIT). Each crate's licence is a file in `Assets/Crates`, which
+`BatAcknowledgements` prints: add one with every crate translated.
+
 bat's bundled syntax definitions and themes (`assets/syntaxes`, `assets/themes`, 94 Git submodules at v0.27.0) are **not** bat's code: each is a third-party work under its own licence. A syntax definition or theme may be read or bundled only after its own licence is recorded, one row each in `Documentation/Product/Upstreams/Bat.md`, and each one Snip ships adds its notice to Snip's acknowledgements, as `bat --acknowledgements` does (ADR-0044).
 
 ## Scope
@@ -34,7 +37,10 @@ The first port is bat as it runs with standard output not a terminal, the way sc
 - `ColourSchemes/` (ADR-0217): `BatThemeChoice` chooses the run's theme; under `--theme=auto`
   `TerminalColourSchemeDetector` asks the terminal, at most once and only when the theme shows. It must never lose what the
   user types: read input only where it can be put back, or once the terminal answers.
-- `Assets/` holds bat's own help texts and completion scripts as the pinned binary printed them, LF line endings. Measure again before changing one.
+- `UserFiles/`, `Cache/` and `Diagnostics/` (ADR-0239): `ConfigFileGenerator`, `BatCacheRun` and `BatDiagnosticReport` go through the `IBatUserFiles` seam;
+  only `DiskBatUserFiles` changes the disk. Never run `--generate-config-file` or `cache --clear`, of snip or bat, against the real profile: tests use a fake or a temporary directory.
+- `BatAcknowledgements.Text` builds the licence notices from the texts embedded beside the assets.
+- `Assets/` holds bat's own help texts, completion scripts and default config file as the pinned binary printed them, LF line endings. Measure again before changing one.
 
 ## Side effects
 

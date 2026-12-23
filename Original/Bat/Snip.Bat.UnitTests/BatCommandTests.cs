@@ -66,17 +66,14 @@ public sealed partial class BatCommandTests
     }
 
     [TestMethod]
-    public void Run_CacheSubcommand_IsNotYetPorted()
+    public void Run_CacheBuild_IsNotYetPorted()
     {
-        BatRunResult result = new BatTestSystem().Run("cache", "--clear");
+        BatRunResult result = new BatTestSystem().Run("cache", "--build", "--source", "s");
 
-        Assert.AreEqual(new BatRunResult(2, string.Empty, "snip view: the cache subcommand is not yet ported from bat.\n"), result);
+        Assert.AreEqual(new BatRunResult(2, string.Empty, "snip view: cache --build is not yet ported from bat.\n"), result);
     }
 
     [TestMethod]
-    [DataRow("--diagnostic", "--diagnostic")]
-    [DataRow("--acknowledgements", "--acknowledgements")]
-    [DataRow("--generate-config-file", "--generate-config-file")]
     [DataRow("-L --decorations=always", "--list-languages with decorations")]
     public void Run_InformationOptionNotYetPorted_ExitsTwo(string arguments, string feature)
     {

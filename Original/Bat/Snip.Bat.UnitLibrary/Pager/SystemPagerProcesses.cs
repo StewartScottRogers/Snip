@@ -49,7 +49,7 @@ internal sealed class SystemPagerProcesses : IPagerProcesses
         string output = process.StandardOutput.ReadToEnd();
         errorReader.Join();
         process.WaitForExit();
-        return new PagerVersionAnswer(process.ExitCode == 0, output, error.ToString());
+        return new PagerVersionAnswer(process.ExitCode, output, error.ToString());
     }
 
     /// <inheritdoc/>

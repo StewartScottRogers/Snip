@@ -12,7 +12,7 @@ internal sealed class FakePagerProcesses : IPagerProcesses
     /// <summary>The programs asked for their version.</summary>
     public List<string> AskedForVersion { get; } = [];
 
-    public PagerVersionAnswer? Version { get; set; } = new(true, "less 710 (PCRE2 regular expressions)\n", string.Empty);
+    public PagerVersionAnswer? Version { get; set; } = new(0, "less 710 (PCRE2 regular expressions)\n", string.Empty);
 
     /// <summary>Whether starting a program fails.</summary>
     public bool FailsToStart { get; init; }

@@ -36,7 +36,7 @@ expected byte was measured with the pinned `bat.exe` (Windows x64) on the fixtur
   embedded from `Snip.Bat.UnitLibrary/Assets` as LF text. The Windows build embeds the scripts with CRLF lines and
   `--completion` adds a line feed, so on Windows each script line ends in CRLF (measured: the bytes' SHA-256 match);
   elsewhere the scripts are written with LF, as bat built from the repository's LF files writes them.
-- **Not yet ported answers exit 2** with `snip view: <feature> is not yet ported from bat.`: colour (`-f`,
+- **Not yet ported answers exit 2** (ADR-0239 has since ported `--diagnostic`, `--acknowledgements`, `--generate-config-file` and `cache` but for `--build`) with `snip view: <feature> is not yet ported from bat.`: colour (`-f`,
   `--color=always`, and so highlighting, `-H` and coloured help), `--paging=always` (unless a later `-pp`),
   `--diagnostic`, `--acknowledgements`, `--generate-config-file`, decorated `--list-languages` and the `cache`
   subcommand. Each is a task.

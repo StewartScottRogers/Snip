@@ -80,7 +80,7 @@ public sealed partial class BatCommandTests
     public void Run_Help_IsPagedWithTheArgumentsItsLessNeeds(bool windows, string version, string expected)
     {
         BatTestSystem system = new() { Windows = windows };
-        system.Pagers.Version = new PagerVersionAnswer(true, version, string.Empty);
+        system.Pagers.Version = new PagerVersionAnswer(0, version, string.Empty);
 
         BatRunResult result = system.Run("-h", windows ? @"--pager=C:\less.exe" : "--pager=less");
 
@@ -93,7 +93,7 @@ public sealed partial class BatCommandTests
     public void Run_HelpWithBusyBoxLess_LeavesOutWhatItDoesNotKnow()
     {
         BatTestSystem system = new();
-        system.Pagers.Version = new PagerVersionAnswer(false, string.Empty, "BusyBox v1.35.0 multi-call binary.\n");
+        system.Pagers.Version = new PagerVersionAnswer(1, string.Empty, "BusyBox v1.35.0 multi-call binary.\n");
 
         _ = system.Run("-h");
 

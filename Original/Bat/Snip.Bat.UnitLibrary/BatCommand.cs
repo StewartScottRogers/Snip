@@ -55,12 +55,7 @@ public sealed class BatCommand : ISnipCommand
             return parsed.ExitCode;
         }
 
-        if (parsed.Options is null)
-        {
-            invocation.Error.Write(new BatNotYetPortedException("the cache subcommand").Message);
-            return BatNotYetPortedException.ExitCode;
-        }
-
-        return new BatRun(system, invocation).Run(parsed.Options);
+        BatRun run = new(system, invocation);
+        return parsed.Cache is not null ? run.Run(parsed.Cache) : run.Run(parsed.Options!);
     }
 }
