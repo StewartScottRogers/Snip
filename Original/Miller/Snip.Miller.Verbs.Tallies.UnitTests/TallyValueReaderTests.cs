@@ -7,8 +7,6 @@ namespace Snip.Miller.Verbs.Tallies;
 [TestClass]
 public sealed class TallyValueReaderTests
 {
-    private static readonly TallyValueReader Reader = new(new VerbTestRun(RankVerb.Entry).Surroundings());
-
     [TestMethod]
     public void NumberOf_Map_StopsWithItsJsonOverSeveralLines()
     {
@@ -18,7 +16,7 @@ public sealed class TallyValueReaderTests
         map.Put("a", MillerValue.FromInt(1));
         map.Put("b", MillerValue.FromArray([MillerValue.FromInt(1), MillerValue.FromMap(inner)]));
 
-        VerbStoppedException exception = Assert.ThrowsExactly<VerbStoppedException>(() => Reader.NumberOf(MillerValue.FromMap(map)));
+        VerbStoppedException exception = Assert.ThrowsExactly<VerbStoppedException>(() => TallyValueReader.NumberOf(MillerValue.FromMap(map)));
 
         Assert.AreEqual("mlr: couldn't parse \"{\n  \"a\": 1,\n  \"b\": [\n    1,\n    {\n      \"c\": 2\n    }\n  ]\n}\" as number.", exception.StandardErrorText);
     }
@@ -30,8 +28,8 @@ public sealed class TallyValueReaderTests
         record.Put("a", MillerValue.FromString("1,2"));
         record.Put("b", MillerValue.FromInt(3));
 
-        Assert.AreEqual("1,2,3", Reader.GroupingKeyOf(record, ["a", "b"]));
-        Assert.AreEqual(string.Empty, Reader.GroupingKeyOf(record, []));
-        Assert.IsNull(Reader.GroupingKeyOf(record, ["a", "c"]));
+        Assert.AreEqual("1,2,3", TallyValueReader.GroupingKeyOf(record, ["a", "b"]));
+        Assert.AreEqual(string.Empty, TallyValueReader.GroupingKeyOf(record, []));
+        Assert.IsNull(TallyValueReader.GroupingKeyOf(record, ["a", "c"]));
     }
 }

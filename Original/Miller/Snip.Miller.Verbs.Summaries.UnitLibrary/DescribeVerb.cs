@@ -47,13 +47,7 @@ internal static class DescribeVerb
         VerbArgumentCursor cursor = new(Name, arguments, verbIndex);
         Settings settings = new();
         return VerbFlagLoop.Run(cursor, settings, Flags, Usage)
-            ?? VerbParseResult.Parsed(cursor.Index, surroundings => Construct(settings, surroundings));
-    }
-
-    private static DescribeTransformer Construct(Settings settings, VerbSurroundings surroundings)
-    {
-        VerbBuiltInFunction toJson = surroundings.FindFunction("json_stringify", 2);
-        return new DescribeTransformer(settings.MaximumValues, collection => toJson(collection, MillerValue.True).OutputText);
+            ?? VerbParseResult.Parsed(cursor.Index, _ => new DescribeTransformer(settings.MaximumValues));
     }
 
     private static VerbParseResult? TakeMaximumValues(Settings settings, string flag, VerbArgumentCursor cursor) =>

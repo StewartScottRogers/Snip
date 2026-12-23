@@ -59,8 +59,7 @@ internal static class FractionVerb
         settings.GroupByFieldNames,
         (settings.IsCumulative ? "_cumulative" : string.Empty) + (settings.GivesPercents ? "_percent" : "_fraction"),
         settings.IsCumulative,
-        new FractionArithmetic(surroundings, settings.GivesPercents ? 100 : 1),
-        new TallyValueReader(surroundings));
+        new FractionArithmetic(surroundings, settings.GivesPercents ? 100 : 1));
 
     private sealed class Settings
     {

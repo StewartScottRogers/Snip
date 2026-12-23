@@ -8,20 +8,18 @@ namespace Snip.Miller.Verbs.Tallies;
 /// <param name="maximumGroups">The most groups to emit; a negative number gives none.</param>
 /// <param name="countFieldName">The field that takes the count, or <see langword="null"/> to leave the counts out.</param>
 /// <param name="sortByCount">Sorts a map from grouping keys to counts, first group first.</param>
-/// <param name="reader">Reads the grouping keys.</param>
 internal sealed class FrequencyTransformer(
     IReadOnlyList<string> fieldNames,
     long maximumGroups,
     string? countFieldName,
-    Func<MillerMap, MillerMap> sortByCount,
-    TallyValueReader reader) : IRecordTransformer
+    Func<MillerMap, MillerMap> sortByCount) : IRecordTransformer
 {
     private readonly OrderedDictionary<string, (long Count, MillerMap Fields)> groups = new(StringComparer.Ordinal);
 
     /// <inheritdoc/>
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
     {
-        string? key = reader.GroupingKeyOf(record, fieldNames);
+        string? key = TallyValueReader.GroupingKeyOf(record, fieldNames);
         if (key is not null)
         {
             this.groups[key] = this.groups.TryGetValue(key, out (long Count, MillerMap Fields) group)

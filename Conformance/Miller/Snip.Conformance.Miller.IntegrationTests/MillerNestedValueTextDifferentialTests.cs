@@ -26,6 +26,19 @@ public sealed class MillerNestedValueTextDifferentialTests
     [DataRow("stats1", "-a", "mode,antimode,distinct_count,minlen,maxlen", "-f", "a")]
     [DataRow("nest", "--ivar", ";", "-f", "a")]
     [DataRow("nest", "--explode", "--values", "--across-records", "-f", "a", "--nested-fs", ",")]
+    [DataRow("group-by", "a")]
+    [DataRow("decimate", "-n", "2", "-g", "a")]
+    [DataRow("gap", "-g", "a")]
+    [DataRow("grep", "31")]
+    [DataRow("grep", "-a", "^\\[1, 2\\]$")]
+    [DataRow("describe")]
+    [DataRow("count-similar", "-g", "a")]
+    [DataRow("rank", "-f", "a")]
+    [DataRow("rank", "--sorted", "-f", "a", "-g", "a")]
+    [DataRow("most-frequent", "-f", "a")]
+    [DataRow("least-frequent", "-f", "a")]
+    [DataRow("sparsify", "-s", "{}")]
+    [DataRow("sparsify", "-s", "[1, 2]")]
     public async Task Run_NestedValues_MatchMlr(params string[] verb)
     {
         string[] arguments = ["--icsv", "--ojsonl", "put", "-q", Expression, "then", .. verb];
@@ -40,11 +53,36 @@ public sealed class MillerNestedValueTextDifferentialTests
     [DataRow("stats1", "-a", "mode,maxlen", "-f", "a")]
     [DataRow("nest", "--ivar", ";", "-f", "a")]
     [DataRow("join", "--np", "--ul", "-j", "a", "-f", "sparse.jsonl")]
+    [DataRow("group-by", "a")]
+    [DataRow("decimate", "-n", "2", "-g", "a")]
+    [DataRow("gap", "-g", "a")]
+    [DataRow("grep", "a=")]
+    [DataRow("grep", "-v", "-a", " {400}")]
+    [DataRow("--seed", "1", "sample", "-k", "1", "-g", "a")]
+    [DataRow("describe")]
+    [DataRow("count-similar", "-g", "a")]
+    [DataRow("fraction", "-f", "x", "-g", "a")]
+    [DataRow("rank", "--sorted", "-f", "a")]
+    [DataRow("rank", "-f", "a", "-g", "a")]
+    [DataRow("most-frequent", "-f", "a")]
+    [DataRow("least-frequent", "-f", "a")]
+    [DataRow("sparsify")]
+    [DataRow("put", "$b=1", "then", "altkv")]
     public async Task Run_ArraysNested200Deep_MatchMlr(params string[] verb)
     {
         string deep = "{\"a\":" + new string('[', 200) + new string(']', 200) + "}\n";
         string deeper = "{\"a\":" + new string('[', 201) + new string(']', 201) + "}\n";
 
         Assert.AreEqual(0, (await MillerComparer.AssertMatchesWithInputAsync(TestContext, deep + deeper + deep, ["--ijson", "--ojsonl", .. verb])).ExitCode);
+    }
+
+    [TestMethod]
+    [DataRow("fraction", "-f", "a")]
+    [DataRow("surv", "-d", "a", "-s", "a")]
+    public async Task Run_ArraysNested200DeepAsNumbers_StopAsMlrDoes(params string[] verb)
+    {
+        string deep = "{\"a\":" + new string('[', 200) + new string(']', 200) + "}\n";
+
+        Assert.AreEqual(1, (await MillerComparer.AssertMatchesWithInputAsync(TestContext, deep, ["--ijson", "--ojsonl", .. verb])).ExitCode);
     }
 }

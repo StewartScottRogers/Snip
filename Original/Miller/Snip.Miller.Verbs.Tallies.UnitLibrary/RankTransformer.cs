@@ -7,8 +7,7 @@ namespace Snip.Miller.Verbs.Tallies;
 /// <param name="fieldNames">The fields to rank.</param>
 /// <param name="groupByFieldNames">The group-by field names.</param>
 /// <param name="order">The order of the values.</param>
-/// <param name="reader">Reads the grouping keys.</param>
-internal sealed class RankTransformer(IReadOnlyList<string> fieldNames, IReadOnlyList<string> groupByFieldNames, CollatingOrder order, TallyValueReader reader) : IRecordTransformer
+internal sealed class RankTransformer(IReadOnlyList<string> fieldNames, IReadOnlyList<string> groupByFieldNames, CollatingOrder order) : IRecordTransformer
 {
     private readonly List<(MillerMap Record, Dictionary<string, ValueRanks>? Group)> held = [];
     private readonly Dictionary<string, Dictionary<string, ValueRanks>> groups = new(StringComparer.Ordinal);
@@ -16,7 +15,7 @@ internal sealed class RankTransformer(IReadOnlyList<string> fieldNames, IReadOnl
     /// <inheritdoc/>
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
     {
-        string? key = reader.GroupingKeyOf(record, groupByFieldNames);
+        string? key = TallyValueReader.GroupingKeyOf(record, groupByFieldNames);
         if (key is null)
         {
             this.held.Add((record, null));

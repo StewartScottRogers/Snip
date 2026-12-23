@@ -31,11 +31,8 @@ internal static class DecimateVerb
         VerbArgumentCursor cursor = new(Name, arguments, verbIndex);
         Settings settings = new();
         return VerbFlagLoop.Run(cursor, settings, Flags, Usage)
-            ?? VerbParseResult.Parsed(cursor.Index, surroundings =>
-            {
-                RecordTexts texts = new(surroundings);
-                return new DecimateTransformer(settings.Factor, settings.KeptRemainder, record => texts.JoinSelected(record, settings.GroupByFieldNames));
-            });
+            ?? VerbParseResult.Parsed(cursor.Index, _ =>
+                new DecimateTransformer(settings.Factor, settings.KeptRemainder, record => RecordTexts.GroupingKeyOf(record, settings.GroupByFieldNames)));
     }
 
     private static VerbParseResult? Set(Action set)

@@ -50,8 +50,7 @@ public sealed class SampleVerbTests
         MillerValue map = MillerValue.FromMap(OneField("a", MillerValue.FromInt(1)));
         MillerValue sameMap = MillerValue.FromMap(OneField("a", MillerValue.FromInt(1)));
         MillerValue array = MillerValue.FromArray([MillerValue.FromInt(1)]);
-        VerbTestRun run = new(SampleVerb.Entry);
-        GroupingKey key = new(["m"], run.Surroundings().FindFunction("json_stringify", 2));
+        GroupingKey key = new(["m"]);
 
         Assert.AreEqual("{\n  \"a\": 1\n}", key.Of(OneField("m", map)));
         Assert.AreEqual(key.Of(OneField("m", map)), key.Of(OneField("m", sameMap)));

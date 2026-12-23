@@ -29,10 +29,6 @@ internal static class GroupByVerb
 
         IReadOnlyList<string> fieldNames = VerbArgumentCursor.SplitNames(cursor.Current);
         cursor.Advance();
-        return VerbParseResult.Parsed(cursor.Index, surroundings =>
-        {
-            RecordTexts texts = new(surroundings);
-            return new GroupingTransformer(record => texts.JoinSelected(record, fieldNames));
-        });
+        return VerbParseResult.Parsed(cursor.Index, _ => new GroupingTransformer(record => RecordTexts.GroupingKeyOf(record, fieldNames)));
     }
 }

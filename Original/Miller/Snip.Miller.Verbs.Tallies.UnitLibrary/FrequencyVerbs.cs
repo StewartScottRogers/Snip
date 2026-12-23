@@ -69,8 +69,7 @@ internal static class FrequencyVerbs
             fieldNames,
             settings.MaximumGroups,
             settings.ShowsCounts ? settings.CountFieldName : null,
-            counts => sort(MillerValue.FromMap(counts), flags).MapValue,
-            new TallyValueReader(surroundings));
+            counts => sort(MillerValue.FromMap(counts), flags).MapValue);
     }
 
     private sealed class Settings

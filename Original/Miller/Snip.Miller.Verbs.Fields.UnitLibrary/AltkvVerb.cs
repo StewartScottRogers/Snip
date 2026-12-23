@@ -11,5 +11,5 @@ internal static class AltkvVerb
 
     /// <summary>Gets the verb's catalogue entry.</summary>
     public static VerbEntry Entry { get; } =
-        FlaglessVerb.Entry("altkv", Usage, surroundings => new AltkvTransformer(new ValueText(surroundings)), writesUsageBeforeNotRecognized: true);
+        FlaglessVerb.Entry("altkv", Usage, _ => new AltkvTransformer(), writesUsageBeforeNotRecognized: true);
 }

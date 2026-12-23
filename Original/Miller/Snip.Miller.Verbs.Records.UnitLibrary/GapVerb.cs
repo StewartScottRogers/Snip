@@ -37,7 +37,7 @@ internal static class GapVerb
     {
         if (settings.GroupByFieldNames is IReadOnlyList<string> fieldNames)
         {
-            return VerbParseResult.Parsed(cursor.Index, surroundings => new GapTransformer(ChangeOf(fieldNames, new RecordTexts(surroundings))));
+            return VerbParseResult.Parsed(cursor.Index, _ => new GapTransformer(ChangeOf(fieldNames)));
         }
 
         return settings.Count == NoCount
@@ -46,12 +46,12 @@ internal static class GapVerb
     }
 
     /// <summary>Tells whether the fields' values differ from the record before; a record that lacks one counts as having the empty value.</summary>
-    private static Func<MillerMap, long, bool> ChangeOf(IReadOnlyList<string> fieldNames, RecordTexts texts)
+    private static Func<MillerMap, long, bool> ChangeOf(IReadOnlyList<string> fieldNames)
     {
         string previous = string.Empty;
         return (record, _) =>
         {
-            string current = texts.JoinSelected(record, fieldNames) ?? string.Empty;
+            string current = RecordTexts.GroupingKeyOf(record, fieldNames) ?? string.Empty;
             bool changed = current != previous;
             previous = current;
             return changed;

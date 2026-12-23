@@ -23,7 +23,7 @@ internal static class SurvVerb
         Dictionary<string, string> fieldNames = new(StringComparer.Ordinal) { ["-d"] = string.Empty, ["-s"] = string.Empty };
         return ReadFlags(cursor, fieldNames) ?? VerbParseResult.Parsed(
             cursor.Index,
-            surroundings => new SurvTransformer(Required("-d", fieldNames), Required("-s", fieldNames), new TallyValueReader(surroundings)));
+            _ => new SurvTransformer(Required("-d", fieldNames), Required("-s", fieldNames)));
     }
 
     /// <summary>Reads the flags. Unlike other verbs, this one leaves a flag it does not know to mlr's main flags, and notices a missing flag only when it is constructed.</summary>

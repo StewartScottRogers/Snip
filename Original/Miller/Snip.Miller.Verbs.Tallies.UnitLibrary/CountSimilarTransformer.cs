@@ -6,15 +6,14 @@ namespace Snip.Miller.Verbs.Tallies;
 /// </summary>
 /// <param name="groupByFieldNames">The group-by field names.</param>
 /// <param name="countFieldName">The field that takes the group's size.</param>
-/// <param name="reader">Reads the grouping keys.</param>
-internal sealed class CountSimilarTransformer(IReadOnlyList<string> groupByFieldNames, string countFieldName, TallyValueReader reader) : IRecordTransformer
+internal sealed class CountSimilarTransformer(IReadOnlyList<string> groupByFieldNames, string countFieldName) : IRecordTransformer
 {
     private readonly OrderedDictionary<string, List<(MillerMap Record, RecordContext Context)>> groups = new(StringComparer.Ordinal);
 
     /// <inheritdoc/>
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
     {
-        string? key = reader.GroupingKeyOf(record, groupByFieldNames);
+        string? key = TallyValueReader.GroupingKeyOf(record, groupByFieldNames);
         if (key is null)
         {
             return;

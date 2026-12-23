@@ -58,6 +58,47 @@ internal sealed class VerbTestRun(VerbEntry entry)
         return output.ToString();
     }
 
+    /// <summary>Reads the flags, constructs the verb and streams records through it that DKVP text cannot hold.</summary>
+    /// <param name="records">The records.</param>
+    /// <param name="flags">The arguments after the verb's name.</param>
+    /// <returns>The emitted records.</returns>
+    public IReadOnlyList<MillerMap> RunOn(IEnumerable<MillerMap> records, params string[] flags)
+    {
+        VerbParseResult parse = this.Parse(flags);
+        Assert.AreEqual(VerbParseOutcome.Parsed, parse.Outcome, parse.StandardError);
+        IRecordTransformer transformer = parse.Construct(this.Surroundings());
+        RecordContext context = new() { RecordNumber = 0, FileRecordNumber = 0, FileName = "(stdin)", FileNumber = 1 };
+        RecordListSink sink = new();
+        foreach (MillerMap record in records)
+        {
+            context = context with { RecordNumber = context.RecordNumber + 1, FileRecordNumber = context.FileRecordNumber + 1 };
+            transformer.TransformRecord(record, context, sink);
+        }
+
+        transformer.EndOfStream(context, sink);
+        return sink.Records;
+    }
+
+    /// <summary>Makes records whose field <c>a</c> holds arrays nested so many levels deep and whose field <c>x</c> counts them from 1.</summary>
+    /// <param name="levels">The levels of each record.</param>
+    /// <returns>The records.</returns>
+    public static IEnumerable<MillerMap> DeepRecords(params int[] levels)
+    {
+        foreach ((int index, int depth) in levels.Index())
+        {
+            MillerValue nested = MillerValue.FromArray([]);
+            for (int level = 1; level < depth; level++)
+            {
+                nested = MillerValue.FromArray([nested]);
+            }
+
+            MillerMap record = new();
+            record.Put("a", nested);
+            record.Put("x", MillerValue.FromInt(index + 1));
+            yield return record;
+        }
+    }
+
     /// <summary>Makes the surroundings the verb is constructed with.</summary>
     /// <returns>The surroundings.</returns>
     public VerbSurroundings Surroundings()

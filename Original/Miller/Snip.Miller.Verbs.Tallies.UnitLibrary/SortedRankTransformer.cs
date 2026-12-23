@@ -6,20 +6,19 @@ namespace Snip.Miller.Verbs.Tallies;
 /// </summary>
 /// <param name="fieldNames">The fields to rank.</param>
 /// <param name="groupByFieldNames">The group-by field names.</param>
-/// <param name="reader">Reads grouping keys and values' texts.</param>
-internal sealed class SortedRankTransformer(IReadOnlyList<string> fieldNames, IReadOnlyList<string> groupByFieldNames, TallyValueReader reader) : IRecordTransformer
+internal sealed class SortedRankTransformer(IReadOnlyList<string> fieldNames, IReadOnlyList<string> groupByFieldNames) : IRecordTransformer
 {
     private readonly Dictionary<(string GroupingKey, string FieldName), RunningRank> ranks = [];
 
     /// <inheritdoc/>
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
     {
-        string? key = reader.GroupingKeyOf(record, groupByFieldNames);
+        string? key = TallyValueReader.GroupingKeyOf(record, groupByFieldNames);
         if (key is not null)
         {
             foreach (string fieldName in fieldNames.Where(record.Contains))
             {
-                RunningRank rank = this.ranks.GetValueOrDefault((key, fieldName)).After(reader.TextOf(record.Get(fieldName)));
+                RunningRank rank = this.ranks.GetValueOrDefault((key, fieldName)).After(MillerValueString.KeyOf(record.Get(fieldName)));
                 this.ranks[(key, fieldName)] = rank;
                 record.Put(fieldName + "_rank", MillerValue.FromInt(rank.Rank));
             }

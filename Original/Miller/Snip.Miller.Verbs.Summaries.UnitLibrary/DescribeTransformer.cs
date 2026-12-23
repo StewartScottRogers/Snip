@@ -2,8 +2,7 @@ namespace Snip.Miller.Verbs.Summaries;
 
 /// <summary>Drops every record of the input and, at its end, emits a record that describes each of its fields.</summary>
 /// <param name="maximumValues">How many distinct values a field may have for them to be listed; 0 lists none.</param>
-/// <param name="collectionText">Gives a map's or array's text, by which its distinct values are told apart.</param>
-internal sealed class DescribeTransformer(long maximumValues, Func<MillerValue, string> collectionText) : IRecordTransformer
+internal sealed class DescribeTransformer(long maximumValues) : IRecordTransformer
 {
     private readonly OrderedDictionary<string, FieldDescription> fields = new(StringComparer.Ordinal);
 
@@ -15,7 +14,7 @@ internal sealed class DescribeTransformer(long maximumValues, Func<MillerValue, 
         {
             if (!this.fields.TryGetValue(name, out FieldDescription? field))
             {
-                field = new FieldDescription(collectionText);
+                field = new FieldDescription();
                 this.fields.Add(name, field);
             }
 

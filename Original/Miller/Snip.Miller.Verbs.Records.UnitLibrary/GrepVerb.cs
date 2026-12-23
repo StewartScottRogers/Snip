@@ -54,13 +54,13 @@ internal static class GrepVerb
         string pattern = settings.IgnoresCase ? "(?i)" + cursor.Current : cursor.Current;
         cursor.Advance();
         return GrepRegex.TryCompile(pattern, out Regex? regex, out string error)
-            ? VerbParseResult.Parsed(cursor.Index, surroundings => new FilteringTransformer(TestOf(settings, regex, new RecordTexts(surroundings))))
+            ? VerbParseResult.Parsed(cursor.Index, _ => new FilteringTransformer(TestOf(settings, regex)))
             : cursor.Error($"invalid regex \"{pattern}\": {error}");
     }
 
-    private static Func<MillerMap, bool> TestOf(Settings settings, Regex regex, RecordTexts texts)
+    private static Func<MillerMap, bool> TestOf(Settings settings, Regex regex)
     {
-        Func<MillerMap, string> textOf = settings.ValuesOnly ? texts.Values : texts.NamesAndValues;
+        Func<MillerMap, string> textOf = settings.ValuesOnly ? RecordTexts.Values : RecordTexts.NamesAndValues;
         return record => regex.IsMatch(textOf(record)) != settings.Inverts;
     }
 

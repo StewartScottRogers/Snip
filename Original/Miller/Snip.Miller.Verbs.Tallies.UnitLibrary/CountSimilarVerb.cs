@@ -34,7 +34,7 @@ internal static class CountSimilarVerb
         }
 
         return settings.GroupByFieldNames is { } groupByFieldNames
-            ? VerbParseResult.Parsed(cursor.Index, surroundings => new CountSimilarTransformer(groupByFieldNames, settings.CountFieldName, new TallyValueReader(surroundings)))
+            ? VerbParseResult.Parsed(cursor.Index, _ => new CountSimilarTransformer(groupByFieldNames, settings.CountFieldName))
             : cursor.Error("-g field names required");
     }
 

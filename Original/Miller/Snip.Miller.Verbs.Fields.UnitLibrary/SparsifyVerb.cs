@@ -30,7 +30,7 @@ internal static class SparsifyVerb
         VerbArgumentCursor cursor = new(Name, arguments, verbIndex);
         Settings settings = new();
         return VerbFlagLoop.Run(cursor, settings, Flags, Usage)
-            ?? VerbParseResult.Parsed(cursor.Index, surroundings => new SparsifyTransformer(settings.Filler, settings.Names, new ValueText(surroundings)));
+            ?? VerbParseResult.Parsed(cursor.Index, _ => new SparsifyTransformer(settings.Filler, settings.Names));
     }
 
     private sealed class Settings

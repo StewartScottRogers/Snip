@@ -40,7 +40,7 @@ internal static class SampleVerb
     }
 
     private static SampleTransformer Construct(Settings settings, VerbSurroundings surroundings) =>
-        new(settings.SampleCount, new GroupingKey(settings.GroupByFieldNames, surroundings.FindFunction("json_stringify", 2)), surroundings.RandomDraws);
+        new(settings.SampleCount, new GroupingKey(settings.GroupByFieldNames), surroundings.RandomDraws);
 
     private sealed class Settings
     {

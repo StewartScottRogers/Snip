@@ -10,14 +10,12 @@ namespace Snip.Miller.Verbs.Tallies;
 /// <param name="outputSuffix">What an output field's name adds to its input field's, such as <c>_fraction</c>.</param>
 /// <param name="isCumulative">Whether each share includes the values before it in its group.</param>
 /// <param name="arithmetic">The operators.</param>
-/// <param name="reader">Reads grouping keys and refuses values that are not numbers.</param>
 internal sealed class FractionTransformer(
     IReadOnlyList<string> fieldNames,
     IReadOnlyList<string> groupByFieldNames,
     string outputSuffix,
     bool isCumulative,
-    FractionArithmetic arithmetic,
-    TallyValueReader reader) : IRecordTransformer
+    FractionArithmetic arithmetic) : IRecordTransformer
 {
     private readonly List<(MillerMap Record, GroupSums? Group)> held = [];
     private readonly Dictionary<string, GroupSums> groups = new(StringComparer.Ordinal);
@@ -25,7 +23,7 @@ internal sealed class FractionTransformer(
     /// <inheritdoc/>
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
     {
-        string? key = reader.GroupingKeyOf(record, groupByFieldNames);
+        string? key = TallyValueReader.GroupingKeyOf(record, groupByFieldNames);
         if (key is null)
         {
             this.held.Add((record, null));
@@ -66,7 +64,7 @@ internal sealed class FractionTransformer(
     /// </summary>
     private void AddToSum(GroupSums group, bool isNewGroup, string fieldName, MillerValue value)
     {
-        _ = reader.NumberOf(value);
+        _ = TallyValueReader.NumberOf(value);
         if (group.Totals.TryGetValue(fieldName, out MillerValue? sum))
         {
             group.Totals[fieldName] = arithmetic.Add(sum, value);
@@ -96,7 +94,7 @@ internal sealed class FractionTransformer(
 
     private MillerValue ShareOf(GroupSums group, string fieldName, MillerValue value)
     {
-        _ = reader.NumberOf(value);
+        _ = TallyValueReader.NumberOf(value);
         MillerValue numerator = value;
         if (isCumulative)
         {

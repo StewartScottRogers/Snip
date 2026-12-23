@@ -58,13 +58,10 @@ internal static class RankVerb
             : cursor.Error("-f field names required");
     }
 
-    private static IRecordTransformer Construct(IReadOnlyList<string> fieldNames, Settings settings, VerbSurroundings surroundings)
-    {
-        TallyValueReader reader = new(surroundings);
-        return settings.InputIsSorted
-            ? new SortedRankTransformer(fieldNames, settings.GroupByFieldNames, reader)
-            : new RankTransformer(fieldNames, settings.GroupByFieldNames, new CollatingOrder(surroundings), reader);
-    }
+    private static IRecordTransformer Construct(IReadOnlyList<string> fieldNames, Settings settings, VerbSurroundings surroundings) =>
+        settings.InputIsSorted
+            ? new SortedRankTransformer(fieldNames, settings.GroupByFieldNames)
+            : new RankTransformer(fieldNames, settings.GroupByFieldNames, new CollatingOrder(surroundings));
 
     private sealed class Settings
     {
