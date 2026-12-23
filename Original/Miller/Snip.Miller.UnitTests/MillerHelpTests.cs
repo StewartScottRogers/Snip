@@ -66,6 +66,7 @@ public sealed class MillerHelpTests
 
     [TestMethod]
     [DataRow("-l", "list-verbs", "4a563662b2174a7ac1630d19e3d3e065575d20bccec72d934093e6d5d246e8e1")]
+    [DataRow("-L", "usage-verbs", "b40061457d4db98cc2e3f34e6e2a1bc1c5a85b51a41f60bf80973d072a99a20e")]
     [DataRow("-f", "list-functions", "76934bb7159032599110cbb3b60ddfefd6bfdae381842a4eb245e866dd9fc0d6")]
     [DataRow("-F", "usage-functions", "6bcf3583cd063f4c9c649f40100bc770a719abd3e15f2542883ff5b027ed1aa1")]
     [DataRow("-k", "list-keywords", "8cc946e7427ddd4b1cda9317aaad328c5f9ad099e8176ce9539f35fdfe7d9d51")]
@@ -110,25 +111,21 @@ public sealed class MillerHelpTests
         Assert.AreEqual((0, expectedOutput, expectedError), FakeMillerSystem.Run(arguments));
 
     [TestMethod]
-    public void Information_UsageOfEveryVerb_WritesEachAfterASeparatorAndOneAtTheEnd()
+    public void Information_UsageOfEveryVerb_HoldsTheUsageOfEachRegisteredVerb()
     {
-        FakeMillerSystem system = new();
-        foreach (string name in MillerVerbCatalogue.MillerVerbNames)
+        string output = FakeMillerSystem.Run("-L").Output;
+
+        foreach ((string name, IMillerVerb verb) in MillerVerbCatalogue.Ported)
         {
-            system.PortedVerbs.TryAdd(name, new NothingVerb());
+            Assert.IsFalse(string.IsNullOrWhiteSpace(verb.Usage), $"{name} has no usage.");
+            StringAssert.Contains(output, $"{VerbSeparator}{name}\n{verb.Usage}", $"{name} is registered, but its usage is not in -L.");
         }
-
-        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, "-L");
-
-        string expected = string.Join('\n', MillerVerbCatalogue.MillerVerbNames.Select(name => $"{VerbSeparator}{name}\n{system.PortedVerbs[name].Usage}")) + VerbSeparator;
-        Assert.AreEqual((0, expected, string.Empty), (exitCode, output, error));
     }
 
     [TestMethod]
     public void Information_UsageOfEveryVerbWithOneUnported_WritesTheEarlierUsagesThenAnswersExitTwo()
     {
         FakeMillerSystem system = new();
-        system.PortedVerbs.TryAdd("bar", new NothingVerb());
         system.PortedVerbs.Remove("bootstrap");
 
         (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, "-L");

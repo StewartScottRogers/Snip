@@ -33,6 +33,7 @@ ran to its end and exited as if all of it had been read. Measured with the pinne
   everywhere, and for gdu `-n`, eza and fzf `-f` on Windows.
 - **A command whose upstream ends otherwise catches the exception itself**, because only the port knows its upstream. `snip find`
   exits 1, but goes on running the commands of `-x` and `-X`, dropping their output, as fd does. `snip json` and `snip data` write their upstream's message and exit 2 and 1 on Windows, and exit 141 elsewhere.
+  The help of `snip data` exits 0 without a message on Windows, as mlr's does, and 141 elsewhere (BL-425).
 - **`snip search` counts a file as a match before it prints it on several threads, and after it on one**, as rg does. That is why
   `x dir` exits 0 and `-j1 x dir` exits 1. On several threads it still looks at the other paths of the command line, so a missing
   one is reported and gives exit 2, as in rg.

@@ -16,9 +16,9 @@ differ from mlr's bytes once the part is there.
 
 - **A list of names is printed whole.** `help topics`, `-l`, `-f`, `-k` and the colour lists say what Miller has, as `-l`
   already did. Asking about a name on them that snip lacks answers "not yet ported", exit 2.
-- **A description stops at the first unported part.** `-L` and `help file-formats` print the entries before it, then answer
-  `snip data: verb bar is not yet ported from Miller.` (or `the dkvpx format`), exit 2, as `help verb` does. They ask the verb
-  and format catalogues, so each becomes mlr's bytes by itself when the last port lands.
+- **A description stops at the first unported part.** `help file-formats` prints the entries before it, then answers
+  `snip data: the dkvpx format is not yet ported from Miller.`, exit 2. `-L` and `help verb` do the same for a verb, but every
+  verb is ported. They ask the verb and format catalogues, so each becomes mlr's bytes by itself when the last port lands.
 - **The help about main flags stops the same way (BL-698).** `-g`, `help flags`, a section such as `help csv/tsv-only-flags` and
   `help flag <name>` print what comes before the first unported flag, then answer
   `snip data: main flag --bz2in is not yet ported from Miller.`, exit 2. A flag is unported when a run with it answers so:
@@ -35,7 +35,7 @@ differ from mlr's bytes once the part is there.
 
 ## Consequences
 
-- `snip data -L` ends with exit 2 until bar, bootstrap-ci, histogram and sparkline are ported.
+- `snip data -L` gives mlr's bytes since bar, bootstrap-ci, histogram and sparkline were ported.
 - `snip data -g` ends with exit 2 at `--bz2in`, its fifth flag, until that is ported.
 - Porting a verb, format or main flag needs no change to the help.
 - mlr prints `-l`, `-f` and `-k` as a paragraph on a terminal; snip prints one name to a line always (BL-697).

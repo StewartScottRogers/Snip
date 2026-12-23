@@ -5,8 +5,9 @@ namespace Snip.Miller;
 
 /// <summary>
 /// The topics of <c>mlr help</c> in mlr 6.24.0 that snip has ported. A topic that lists what Miller has (<c>topics</c>,
-/// <c>list-verbs</c>) is printed whole; one that describes the parts one by one (<c>usage-verbs</c>, <c>verb</c>,
-/// <c>flags</c>, <c>file-formats</c>) stops at the first part snip has not ported, and answers that it is not yet ported, exit 2 (ADR-0269).
+/// <c>list-verbs</c>) is printed whole; one that describes the parts one by one (<c>flags</c>, <c>file-formats</c>) stops at the
+/// first part snip has not ported, and answers that it is not yet ported, exit 2 (ADR-0269). <c>usage-verbs</c> and <c>verb</c>
+/// would do the same, but every verb is ported.
 /// </summary>
 /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
 /// <param name="unportedFormats">The names of the file formats snip has not ported.</param>

@@ -1,8 +1,8 @@
 namespace Snip.Conformance.Miller;
 
 /// <summary>
-/// Compares Miller's help flags and <c>help</c> topics with the pinned mlr 6.24.0. <c>-L</c>, <c>-g</c>,
-/// <c>help file-formats</c> and the flag sections left out here are compared by unit tests only, until every verb, format and
+/// Compares Miller's help flags and <c>help</c> topics with the pinned mlr 6.24.0. <c>-g</c>,
+/// <c>help file-formats</c> and the flag sections left out here are compared by unit tests only, until every format and
 /// flag they describe is ported (ADR-0269).
 /// </summary>
 [TestClass]
@@ -13,12 +13,21 @@ public sealed class MillerHelpDifferentialTests
 
     [TestMethod]
     [DataRow("-l")]
+    [DataRow("-L")]
     [DataRow("-f")]
     [DataRow("-F")]
     [DataRow("-k")]
     [DataRow("-K")]
-    [DataRow("-f", "extra")]
-    [DataRow("--icsv", "-k")]
+    public async Task Run_ShorthandWhereverItStands_MatchesMlr(string flag)
+    {
+        string[][] commandLines = [[flag], [flag, flag], [flag, "extra"], [flag, "--nosuch"], ["-n", flag], ["--icsv", "--ojson", flag]];
+        foreach (string[] arguments in commandLines)
+        {
+            Assert.AreEqual(0, (await MillerComparer.AssertMatchesAsync(TestContext, arguments)).ExitCode);
+        }
+    }
+
+    [TestMethod]
     [DataRow("--list-color-codes")]
     [DataRow("--list-color-names")]
     [DataRow("--list-color-names", "extra")]
@@ -35,6 +44,8 @@ public sealed class MillerHelpDifferentialTests
     [DataRow("type-arithmetic-info-extended")]
     [DataRow("list-verbs")]
     [DataRow("list-verbs", "x")]
+    [DataRow("usage-verbs")]
+    [DataRow("usage-verbs", "x")]
     [DataRow("verb")]
     [DataRow("verb", "nosuch", "cat")]
     [DataRow("list-functions")]

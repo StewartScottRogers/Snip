@@ -46,11 +46,11 @@ internal static class MillerAiHelp
           `exec` give `(error)`, and `| command` and `tee -p` end with exit 1. The DSL cannot undo it.
         - Information: `--version`, `--bare-version`, `-h`/`--help`, `snip data help`, `snip data version`,
           `snip data <verb> --help`, `--list-color-names`, `--list-color-codes`. Lists: `-l` (verbs), `-f` (DSL
-          functions), `-k` (DSL keywords). Usages of all: `-L`, `-F`, `-K`, and `-g` (main flags); `-L` and `-g` stop with
-          exit 2 at the first verb or flag not yet ported.
+          functions), `-k` (DSL keywords). Usages of all: `-L`, `-F`, `-K`, and `-g` (main flags), which stops with
+          exit 2 at the first flag not yet ported.
         - `snip data help <topic>`: `topics` (Miller's whole list), `verb <name>...`, `function <name>...`,
           `keyword <name>...`, `flag <name>...` (with its dashes), `list-function-classes`, `list-functions-in-class <class>...`,
-          `usage-functions-by-class`, `basic-examples`, `file-formats` (stops like `-L`), `mlrrc`, `type-arithmetic-info`,
+          `usage-functions-by-class`, `basic-examples`, `file-formats` (stops at the first format not yet ported), `mlrrc`, `type-arithmetic-info`,
           `type-arithmetic-info-extended`, `list-separator-aliases`, `list-separator-regex-aliases`, `flags` (as `-g`) and its
           sections (`csv/tsv-only-flags`, `separator-flags`, ...; `topics` names them), which stop as `-g` does.
         - Not yet ported (exit 2, "not yet ported from Miller"): `-I`, `--prepipe`, `--prepipex`,
@@ -60,7 +60,7 @@ internal static class MillerAiHelp
 
         Verbs ported: {string.Join(", ", MillerVerbCatalogue.MillerVerbNames.Intersect(portedVerbNames))}.
         `put` and `filter` run Miller's DSL, with `-f`, `-e`, `-s`, `-q`, `-x`, `-v`, `-S`, `-w`, `-z` and redirects
-        `> >> |` to files and commands. Miller's other verbs answer `snip data: verb <name> is not yet ported from Miller.` (exit 2).
+        `> >> |` to files and commands.
 
         Examples:
         - `snip data --icsv --ojson cat in.csv`
@@ -72,7 +72,7 @@ internal static class MillerAiHelp
         - 1: every error mlr reports, as `mlr: ...` or `mlr <verb>: ...` on standard error: an unknown flag
           or verb, a bad flag value, a DSL parse or runtime error, an input that cannot be opened (the
           operating system's text) or is malformed; on Windows also when the program reading the output
-          (as `head -1`) went before the end.
+          (as `head -1`) of records went before the end; for help that is 0.
         - 2: a part of Miller not yet ported; or where mlr itself panics (`head -n` with no value).
         - 141: on Linux and macOS, the program reading the output went before the end.
         """;
