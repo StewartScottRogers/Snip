@@ -4,7 +4,6 @@ view: --list-languages prints 172 of bat 0.27.0's 188 lines - the 16 syntaxes wi
 view: -f and --color=always print the text of a syntax with no licence, embedded ones too, in the plain text colour, and some lines of 14 of bat's own syntax test sources (among them Makefile, Markdown and Bash) are cut or coloured differently (ADR-0190, BL-529)
 view: a Devanagari conjunct such as KA VIRAMA SSA wraps between its two letters where bat keeps it whole - .NET's text elements do not join it (ADR-0190, BL-292)
 json: lgamma on Windows - jq-windows-amd64 takes lgamma from mingw-w64's own library, snip from the Universal C Runtime; 262 of 600 random arguments differ in the last digits. On Linux every libm builtin gives the running glibc's bits, which differ in the last digit from jq-linux-amd64's older static glibc for asinh, acosh, atanh, erf, erfc, lgamma and tgamma on glibc 2.41 or later (ADR-0149, BL-217)
-data: a DSL lexer error shows a backslash or control character raw where mlr escapes it, as \\ or \x01 - the token text is not quoted as Go quotes it (BL-469)
 search: -U (--multiline) and --null-data are not yet ported - snip exits 2 and says so (ADR-0176, BL-479)
 search: --no-ignore followed by a flag such as --ignore-vcs still ignores nothing, and --generate complete-nushell is refused as unknown (BL-480)
 search: --debug and --trace are not yet ported - snip exits 2 and says so (ADR-0176, BL-482)
@@ -35,3 +34,5 @@ data: stats2 -a linreg-pca can differ from mlr in last digits, as its eigensolve
 data: time zones are not read from the database ZONEINFO or GOROOT names, so on Windows Asia/Tokyo is always (error), or refused as TZ, where mlr.exe finds it with either set; an empty TZ on Windows is UTC where mlr takes the own zone of the computer; and a function that sets ENV["TZ"] to an unknown zone stops the run where mlr has it return (error) (ADR-0267, BL-690)
 list: the messages for strict mode, for a COLUMNS, EZA_GRID_ROWS or EZA_ICON_SPACING that is not a whole number and for --code with nothing to count, and the advice below a refused --time-style, are worded otherwise than eza's; exit codes, streams and the lines clap and Rust word are the same (ADR-0275)
 data: bootstrap-ci -n above 2,147,483,591 stops at once with an out of memory message and exit 2 where mlr fills the memory first (ADR-0288)
+data: an error that quotes text shows a character Unicode added after 15.0, such as U+1FAE9, as it is where mlr writes \U0001fae9 (BL-725)
+data: a DSL error shows one U+FFFD for a UTF-8 sequence cut short in a program file, or for half a surrogate pair on a Windows command line, where mlr shows one for each byte (BL-640)
