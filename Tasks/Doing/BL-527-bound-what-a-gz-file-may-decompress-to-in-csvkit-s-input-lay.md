@@ -31,3 +31,4 @@ A small `.gz` file that decompresses to gigabytes ends in `MemoryError` instead 
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: e899af2b 3fa12354 a7d6ebd3.
