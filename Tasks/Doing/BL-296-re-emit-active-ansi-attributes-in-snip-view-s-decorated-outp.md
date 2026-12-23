@@ -32,3 +32,4 @@ Measured in BL-111: printf '\e[31mred\e[0m\n' | bat --decorations=always --color
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: aa54bfb8 e2545c4f.
