@@ -28,6 +28,8 @@ mlr prints `list-verbs`, `list-functions` and `list-keywords` one name to a line
 
 ## Notes
 
+- 2026-12-23 (BL-698): mlr also has the hidden topics `list-flag-sections`, `print-info-for-section`, `show-help-for-section`, `show-help-for-section-via-downdash`, `show-headline-for-flag` and `show-help-for-flag`, which answer not yet ported. `MillerFlagHelp` holds their texts, but for the section names in mixed case (`Comments-in-data flags`).
+
 ## Log
 
 - 2026-12-23: Created.
