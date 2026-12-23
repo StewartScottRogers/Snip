@@ -30,3 +30,4 @@ Measured in BL-176: mlr --icsv --ifs-regex '(' cat in.csv exits 1 with 'mlr: err
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 2265be83 12945fd4.

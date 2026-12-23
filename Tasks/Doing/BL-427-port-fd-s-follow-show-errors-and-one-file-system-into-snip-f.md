@@ -42,3 +42,4 @@ Snip.Walk already does the walking: set `WalkOptions.FollowLinks`, `StayOnFileSy
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 3b50af1b 1167486a e54defef cd4e4609.

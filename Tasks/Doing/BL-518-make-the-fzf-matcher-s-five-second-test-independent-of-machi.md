@@ -30,3 +30,4 @@ The test asserts under 5 seconds of wall time for two queries over 100,000 items
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: bebb92bd 4d3ec998 96a02545 afa6a2f6.

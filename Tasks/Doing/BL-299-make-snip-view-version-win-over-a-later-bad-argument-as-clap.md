@@ -30,3 +30,4 @@ Measured in BL-111 with the pinned bat.exe: --version --bogus prints bat 0.27.0 
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: ce9957a0 cc71697e.
