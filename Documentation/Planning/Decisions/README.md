@@ -223,3 +223,4 @@ as one line.
 | [0214](ADR-0214-snip-disk-follows-a-link-given-as-a-root-and-reports-broken-links-as-gdu-does.md) | snip disk follows a link given as a root, and reports broken links as gdu does | Accepted | 2026-12-22 |
 | [0224](ADR-0224-csvkit-tools-share-one-translation-of-cpython-s-json-and-repr-float-in-snip-csvkit-agate.md) | csvkit tools share one translation of CPython's json and repr(float), in Snip.Csvkit.Agate | Accepted | 2026-12-22 |
 | [0215](ADR-0215-snip-disk-browses-archives-with-its-own-zip-and-tar-readers-and-bounds-what-they-read.md) | snip disk browses archives with its own zip and tar readers, and bounds what they read | Accepted | 2026-12-22 |
+| [0223](ADR-0223-in2csv-reads-xls-by-hand-as-xlrd-does-with-bounds-on-damaged-files.md) | in2csv reads xls by hand as xlrd does, with bounds on damaged files | Accepted | 2026-12-22 |

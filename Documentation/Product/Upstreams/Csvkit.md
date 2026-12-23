@@ -30,8 +30,9 @@ before any of their source was read, at the latest release on PyPI that day:
 
 All allow reading and translating their source with their notices kept. BL-155 translated agate-excel's
 `from_xlsx`, agate-dbf, openpyxl and dbfread (ADR-0145); their notices are carried in
-`Original/Csvkit/Snip.Csvkit.In2csv.UnitLibrary/CLAUDE.md`. xlrd's source is not read yet: the xls
-reader is BL-304, which carries xlrd's notices and acknowledgment there when it translates it.
+`Original/Csvkit/Snip.Csvkit.In2csv.UnitLibrary/CLAUDE.md`. BL-304 translated
+xlrd and agate-excel's `from_xls` (ADR-0223): xlrd's notices and acknowledgment are carried there too, with its
+full licence text in `Xls/xlrd-LICENSE.txt` beside the code.
 
 The decoders behind CPython's `bz2` and `lzma` modules, which open `.bz2` and `.xz` input, were
 confirmed by BL-236 on 2026-12-22, before their source was read:
