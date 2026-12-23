@@ -4,7 +4,7 @@ title: Run SQLite triggers in Snip.Csvkit.Sql
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: []
+depends-on: [BL-739]
 touches: [Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Ast/Statements, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Parsing/Statements, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/Statements, Original/Csvkit/Snip.Csvkit.Sql.UnitLibrary/Execution/README.md, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Parsing/Statements, Original/Csvkit/Snip.Csvkit.Sql.UnitTests/Execution/Statements]
 requirement: none
 created: 2026-12-23
@@ -29,7 +29,7 @@ BL-502 measured csvsql 2.2.0: `--insert --create-if-not-exists` into a view with
 
 ## Notes
 
-Filed by BL-502.
+Filed by BL-502. BL-739 comes first: it answers DROP TRIGGER and refuses a write whose trigger would fire. This task replaces that refusal with running the trigger.
 
 ## Log
 
