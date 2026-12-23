@@ -1,5 +1,5 @@
 ---
-id: BL-565
+id: BL-571
 title: Match eza's git status for ignored directories holding tracked files, core.ignorecase, nested and broken repositories
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-565 — Match eza's git status for ignored directories holding tracked files, core.ignorecase, nested and broken repositories
+# BL-571 — Match eza's git status for ignored directories holding tracked files, core.ignorecase, nested and broken repositories
 
 ## Goal
 

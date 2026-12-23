@@ -30,10 +30,10 @@ eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md): never read eza's or ex
 
 - Touches widened: the AI help the criteria name is in EzaAiHelp.cs, and the differential cases, Eza.md, the project notes and ADR-0203 record what was measured. No task in Doing names them.
 - Delivered in Listing/EzaGit*: which repositories answer (EzaGitRepositories, EzaGitRepositoryDiscovery), the columns per listing (EzaGitColumns), their colours (EzaGitCells) and the --git-ignore filter (EzaGitIgnoreSource). Measured on the Windows and Linux builds; the rules are in ADR-0203.
-- Filed: BL-565 (states where Snip.Eza.Git computes another status than eza) and BL-566 (-R -L under a longer path).
+- Filed: BL-571 (states where Snip.Eza.Git computes another status than eza) and BL-572 (-R -L under a longer path).
 
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: fda1529a f7ed290f ade92053.
-- 2026-12-22: Doing -> Done. snip list --git, --git-repos, --git-repos-no-status and --git-ignore work by eza 0.23.5's measured rules; remaining status differences are BL-565 and BL-566
+- 2026-12-22: Doing -> Done. snip list --git, --git-repos, --git-repos-no-status and --git-ignore work by eza 0.23.5's measured rules; remaining status differences are BL-571 and BL-572

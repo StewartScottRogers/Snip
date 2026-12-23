@@ -1,5 +1,5 @@
 ---
-id: BL-566
+id: BL-572
 title: Count snip list -R's -L levels from the argument's own path components as eza does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-566 — Count snip list -R's -L levels from the argument's own path components as eza does
+# BL-572 — Count snip list -R's -L levels from the argument's own path components as eza does
 
 ## Goal
 
