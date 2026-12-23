@@ -1,3 +1,4 @@
+using System.Text;
 using Snip.Csvkit.Arguments.Input;
 
 namespace Snip.Csvkit.Arguments.UnitTests.Input;
@@ -13,6 +14,19 @@ public sealed class PythonStringsTests
     public void Repr_Text_QuotesAsPython(string text, string expected)
     {
         Assert.AreEqual(expected, PythonStrings.Repr(text));
+    }
+
+    [TestMethod]
+    [DataRow("ab", "b'ab'")]
+    [DataRow("", "b''")]
+    [DataRow("'", "b\"'\"")]
+    [DataRow("\"", "b'\"'")]
+    [DataRow("'\"", "b'\\'\"'")]
+    [DataRow("\t\n\r\\", @"b'\t\n\r\\'")]
+    [DataRow("\0\u001F ~\u007F\u00FF", @"b'\x00\x1f ~\x7f\xff'")]
+    public void BytesRepr_Bytes_QuotesAndEscapesAsPython(string latin1, string expected)
+    {
+        Assert.AreEqual(expected, PythonStrings.BytesRepr(Encoding.Latin1.GetBytes(latin1)));
     }
 
     [TestMethod]

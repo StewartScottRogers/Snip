@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using Snip.Csvkit.Agate.Csv;
 using Snip.Csvkit.Arguments.Input.Decompression;
@@ -33,7 +32,7 @@ public sealed class CsvkitInputFile
     /// </summary>
     /// <exception cref="PythonException">The file cannot be opened (<c>FileNotFoundError</c>, <c>PermissionError</c>,
     /// <c>IsADirectoryError</c> off Windows, or <c>OSError</c> itself), is not in the format of its extension (<c>gzip.BadGzipFile</c>, <c>zlib.error</c>,
-    /// <c>_lzma.LZMAError</c>, <c>OSError</c>), is a truncated <c>.bz2</c> or <c>.xz</c> file (<c>EOFError</c>) or one that holds more than snip can (<c>MemoryError</c>), uses an
+    /// <c>_lzma.LZMAError</c>, <c>OSError</c>), is a truncated <c>.gz</c>, <c>.bz2</c> or <c>.xz</c> file (<c>EOFError</c>) or one that holds more than snip can (<c>MemoryError</c>), uses an
     /// xz filter snip does not read yet (<c>NotImplementedError</c>), or the encoding is unknown (<c>LookupError</c>).</exception>
     /// <exception cref="DecoderFallbackException">The file is not in the encoding (<c>UnicodeDecodeError</c>).</exception>
     public IEnumerable<string> Lines => ReadWhenEnumerated();
@@ -116,40 +115,9 @@ public sealed class CsvkitInputFile
 
     private static byte[] Decompress(string path, byte[] bytes) => Extension(path) switch
     {
-        ".gz" => Gunzip(bytes),
+        ".gz" => CompressedFile.DecompressGzip(bytes),
         ".bz2" => CompressedFile.DecompressBzip2(bytes),
         ".xz" => CompressedFile.DecompressXz(bytes),
         _ => bytes,
     };
-
-    private static byte[] Gunzip(byte[] bytes)
-    {
-        if (bytes.Length > 0 && !bytes.AsSpan().StartsWith((byte[])[0x1F, 0x8B]))
-        {
-            throw new PythonException("gzip.BadGzipFile", $"Not a gzipped file ({BytesRepr(bytes.AsSpan(0, Math.Min(2, bytes.Length)))})");
-        }
-
-        try
-        {
-            using GZipStream gzip = new(new MemoryStream(bytes), CompressionMode.Decompress);
-            using MemoryStream buffer = new();
-            gzip.CopyTo(buffer);
-            return buffer.ToArray();
-        }
-        catch (InvalidDataException)
-        {
-            throw new PythonException("zlib.error", "Error -3 while decompressing data: invalid data");
-        }
-    }
-
-    private static string BytesRepr(ReadOnlySpan<byte> bytes)
-    {
-        StringBuilder builder = new("b'");
-        foreach (byte value in bytes)
-        {
-            builder.Append(value is >= 0x20 and < 0x7F and not (byte)'\'' and not (byte)'\\' ? ((char)value).ToString() : $"\\x{value:x2}");
-        }
-
-        return builder.Append('\'').ToString();
-    }
 }

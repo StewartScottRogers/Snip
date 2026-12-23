@@ -6,7 +6,7 @@ namespace Snip.Csvkit.Arguments.Input.Decompression;
 /// <summary>
 /// The exceptions CPython 3.14.11's <c>bz2</c> and <c>lzma</c> modules raise while reading a file
 /// (<c>catch_bz2_error</c> in <c>Modules/_bz2module.c</c>, <c>catch_lzma_error</c> in <c>Modules/_lzmamodule.c</c> and
-/// <c>DecompressReader.read</c> in <c>Lib/compression/_common/_streams.py</c>), and snip's own two limits.
+/// <c>DecompressReader.read</c> in <c>Lib/compression/_common/_streams.py</c>), of which <c>gzip</c> shares the one for a truncated file, and snip's own two limits.
 /// </summary>
 internal static class CompressedDataErrors
 {
@@ -41,5 +41,5 @@ internal static class CompressedDataErrors
     internal static PythonException TooLong(int maximumLength) => new("MemoryError", $"the decompressed file is longer than {maximumLength} bytes");
 
     /// <summary>The file ends inside a stream.</summary>
-    private static PythonException Truncated() => new("EOFError", "Compressed file ended before the end-of-stream marker was reached");
+    internal static PythonException Truncated() => new("EOFError", "Compressed file ended before the end-of-stream marker was reached");
 }
