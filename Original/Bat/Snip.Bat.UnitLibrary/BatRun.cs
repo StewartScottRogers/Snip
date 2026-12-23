@@ -1,3 +1,4 @@
+using Snip.Bat.ColourSchemes;
 using Snip.Bat.Decorations.Style;
 using Snip.Bat.Options;
 using Snip.Bat.Pager;
@@ -12,6 +13,8 @@ namespace Snip.Bat;
 /// <param name="invocation">The standard streams.</param>
 internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
 {
+    private readonly BatThemeChoice themes = new(system, invocation);
+
     /// <summary>Runs bat.</summary>
     /// <param name="options">The parsed options.</param>
     /// <returns>bat's exit code: 0, 1 when an input failed or a runtime error stopped the run, 2 for what is not yet ported.</returns>
@@ -52,14 +55,14 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
 
     private int PrintHelp(BatOptions options)
     {
-        new BatHelp(system, invocation).Print(options);
+        new BatHelp(system, invocation, themes).Print(options);
         return 0;
     }
 
     private int RunInputs(BatOptions options)
     {
         IReadOnlyList<BatInput> inputs = BatInput.FromOptions(options);
-        BatSettings settings = BatSettings.Resolve(options, system, invocation.Error);
+        BatSettings settings = BatSettings.Resolve(options, system, themes, invocation.Error);
         if (options.ListLanguages)
         {
             return PrintInputs([BatInput.FromText(ListLanguages(settings))], settings with { Components = StyleComponent.None }, options.SetTerminalTitle);
@@ -67,7 +70,7 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
 
         if (options.ListThemes)
         {
-            return new BatThemeListing(system, invocation).Print(options, settings);
+            return new BatThemeListing(system, invocation, themes).Print(options, settings);
         }
 
         return PathListing(options) is string path ? Write(path) : PrintInputs(inputs, settings, options.SetTerminalTitle);

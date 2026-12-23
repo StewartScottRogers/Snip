@@ -1,4 +1,5 @@
 using System.Text;
+using Snip.Bat.ColourSchemes;
 using Snip.Bat.Decorations.Changes;
 using Snip.Bat.Pager;
 using Snip.Command.Abstractions;
@@ -29,6 +30,9 @@ internal sealed class BatTestSystem
     /// <summary>The pagers: less, more and other, which start no process.</summary>
     public FakePagerProcesses Pagers { get; init; } = new();
 
+    /// <summary>The terminal, which answers nothing by default.</summary>
+    public FakeBatTerminal Terminal { get; init; } = new();
+
     public bool Windows { get; init; }
 
     public string StandardInput { get; init; } = string.Empty;
@@ -41,6 +45,8 @@ internal sealed class BatTestSystem
         new FakeBatFiles(Files),
         path => Changes.GetValueOrDefault(Path.GetFileName(path)),
         Pagers,
+        Terminal,
+        Terminal.Clock,
         () => CurrentDirectory,
         Windows,
         "/config/bat",

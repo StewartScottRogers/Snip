@@ -18,6 +18,19 @@ GitHub's detection names only Apache-2.0 (it reads one licence file). Snip takes
 MIT licence, the same licence as Snip's own code. The attribution this requires is in
 `Original/Bat/Snip.Bat.UnitLibrary/CLAUDE.md`.
 
+### Crates behind terminal colour-scheme detection
+
+bat 0.27.0's `Cargo.lock` pins the crates `src/theme.rs` asks the terminal through. Their licences were
+confirmed on 2026-12-22 (BL-295), before their source was read, from `Cargo.toml` (`license = "MIT OR
+Apache-2.0"` in each), `license-mit.txt` and `license-apache.txt` in the packages crates.io serves, whose SHA-256
+equals `Cargo.lock`'s checksum. Snip takes each under the **MIT** licence.
+
+| Crate | Version | Copyright line in `license-mit.txt` |
+| --- | --- | --- |
+| `terminal-colorsaurus` | 1.0.3 | Copyright (c) 2024 Tau Gärtli |
+| `xterm-color` | 1.0.2 | Copyright (c) 2024 Tau Gärtli |
+| `terminal-trx` | 0.2.6 | Copyright (c) 2024 Tau |
+
 ### Bundled syntaxes and themes
 
 bat's `assets/syntaxes` and `assets/themes` hold 94 Git submodules at v0.27.0 (`.gitmodules`):
@@ -228,8 +241,8 @@ the source, decides what the correct output and exit codes are (ADR-0002).
 
 The first port is bat with standard output not a terminal, the way scripts and the differential
 tests run it (ADR-0044): no pager unless `--paging=always` asks for one, decorations and colour off by
-default. The builtin pager (`--pager=builtin`) at a terminal and the terminal
-colour-scheme detection behind `--theme=auto` are later work. syntect's highlighting engine (bat's dependency, MIT) is
+default. The builtin pager (`--pager=builtin`) at a terminal is later work. The terminal
+colour-scheme detection behind `--theme=auto` is ported (ADR-0217). syntect's highlighting engine (bat's dependency, MIT) is
 rebuilt by hand in `Snip.Bat.Syntax`, and the TextMate theme reader in `Snip.Bat.Themes`.
 
 ## Measurements
@@ -306,6 +319,25 @@ On Windows a backslash in the command escapes nothing. `-pp` before `--paging=al
 `--help` and `-h` are paged even when piped, unless `--paging=never` or `-P` is given: `less -R -F -K`, with `--no-init`
 added when less is older than 558 (530 off Windows, by bat's source) or its version is unknown. An error there (`--pager bat`) prints nothing, exit 0.
 `--list-themes` and `-L` are paged like a file. With `NO_COLOR` set, `[bat warning]` and `[bat error]` are not coloured.
+
+### The terminal's colour scheme (`--theme=auto`)
+
+Measured on 2026-12-22 on Windows 11 in a pseudoconsole that passes the question on, played by a program that answered it
+with a light or a dark background, answered only the device attributes, or stayed silent. bat writes
+`\e]10;?\a\e]11;?\a\e[c`. `--list-themes` below also had `--decorations=always`.
+
+| Case | Asked | Result |
+|---|---|---|
+| `--theme=auto:always --list-themes`, light answer, output to the terminal or a file | twice | `Monokai Extended (default dark)`, `Monokai Extended Light (default)` |
+| The same with a dark answer, or only the device attributes | twice | `Monokai Extended (default)`, `Monokai Extended Light (default light)` |
+| The same with no answer | twice | as dark, after 2 seconds |
+| The same without `--decorations=always`, output to a file | twice | the names alone |
+| `--theme=auto`, output to a file | no | as dark |
+| `--theme=auto:always`, all three standard streams redirected; `TERM=dumb`; `TERM=screen.x` | no | as dark |
+| `-f --style=plain a.rs` at a light terminal | once | Monokai Extended Light; with `--theme-light=GitHub`, GitHub |
+| `abc` typed before bat starts | | gone afterwards |
+
+`snip view` gives the same results, asks once and keeps typed input (ADR-0217).
 
 ### Options
 

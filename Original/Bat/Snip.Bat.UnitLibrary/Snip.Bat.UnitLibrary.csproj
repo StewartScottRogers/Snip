@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\CommandLine\Abstractions\Snip.Command.Abstractions.UnitLibrary\Snip.Command.Abstractions.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\TerminalDevices\Snip.TerminalDevices.UnitLibrary\Snip.TerminalDevices.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Bat.Options.UnitLibrary\Snip.Bat.Options.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Bat.Syntax.UnitLibrary\Snip.Bat.Syntax.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Bat.Themes.UnitLibrary\Snip.Bat.Themes.UnitLibrary.csproj" />

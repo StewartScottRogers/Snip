@@ -12,21 +12,28 @@ Whatever ships code derived from bat must carry this notice, followed by the ful
 
 > Copyright (c) 2018-2023 bat-developers (https://github.com/sharkdp/bat).
 
+Terminal colour-scheme detection (`ColourSchemes/`, and `TerminalColour` and `TerminalColourAnswers` in `Snip.Bat.Themes`) is translated from the terminal-colorsaurus 1.0.3 and xterm-color 1.0.2 crates, both MIT, and carries their notice:
+
+> Copyright (c) 2024 Tau Gärtli
+
 bat's bundled syntax definitions and themes (`assets/syntaxes`, `assets/themes`, 94 Git submodules at v0.27.0) are **not** bat's code: each is a third-party work under its own licence. A syntax definition or theme may be read or bundled only after its own licence is recorded, one row each in `Documentation/Product/Upstreams/Bat.md`, and each one Snip ships adds its notice to Snip's acknowledgements, as `bat --acknowledgements` does (ADR-0044).
 
 ## Scope
 
-The first port is bat as it runs with standard output not a terminal, the way scripts and differential tests run it: no pager unless `--paging=always` asks for one, and decorations and colour off unless `--decorations=always`, `--color=always` or `-f` turn them on. bat exits 0 on success, 1 on a runtime error (`[bat error]: ...` on stderr, the files before it still printed) and 2 on a command-line error (clap's message and usage). The builtin pager at a terminal and terminal colour-scheme detection are later work (ADR-0044).
+The first port is bat as it runs with standard output not a terminal, the way scripts and differential tests run it: no pager unless `--paging=always` asks for one, and decorations and colour off unless `--decorations=always`, `--color=always` or `-f` turn them on. bat exits 0 on success, 1 on a runtime error (`[bat error]: ...` on stderr, the files before it still printed) and 2 on a command-line error (clap's message and usage). The builtin pager at a terminal is later work (ADR-0044).
 
 ## Wiring (ADR-0134)
 
 - `BatCommand` parses with `BatOptionsParser`, then `BatRun` follows main.rs's order: `--version`, help, `--diagnostic`, `--completion`, the inputs (`BatInput`), the settings (`BatSettings`, app.rs's `config`), the listings, then `BatController` (controller.rs) with `SimpleBatPrinter` or `DecoratedBatPrinter` (printer.rs).
-- Everything outside the process comes through `BatSystem`; unit tests use `BatTestSystem`'s fakes. Only `DiskBatFiles`, `BatSystem.ForThisProcess` and `SystemPagerProcesses` touch the disk, environment and child processes.
+- Everything outside the process comes through `BatSystem`; unit tests use `BatTestSystem`'s fakes. Only `DiskBatFiles`, `BatSystem.ForThisProcess`, `SystemPagerProcesses` and `SystemBatTerminal` touch the disk, environment, child processes and terminal.
 - A runtime error is a `BatErrorException` (exit 1); a feature not ported yet is a `BatNotYetPortedException` (exit 2).
 - `BatPrinterFactory` picks the printer. A decorated line goes `LinePreparation` (tabs, `-A`, escapes) → `LineHighlighter` (syntax and theme runs) → `LinePainter` (`StyledLine`, `-H`) → `StylePrinter` (Snip.Bat.Decorations: wrapping, panels, grid). Change the step that owns the behaviour (ADR-0190).
 - `BatRun.PrintInputs` is main.rs's `run_controller`: it writes the `TerminalTitle` (`--set-terminal-title`) to standard output, not to the pager, whenever paging is not never.
 - `BatSyntaxes` holds the catalogue, its linked form and bat's builtin mapping rules; `BatHelp` and `BatThemeListing` print those options' text, coloured through a `BatController` of their own.
 - `Pager/` (ADR-0198): `PagedOutput` sends the inputs, the listings and the help to the pager. `BatPager`, `PagerProgramSearch` and `PagerCommandLine` build the command line without starting anything; only `SystemPagerProcesses` starts a process, and `BatPagerDifferentialTests` runs it.
+- `ColourSchemes/` (ADR-0217): `BatThemeChoice` chooses the run's theme; under `--theme=auto`
+  `TerminalColourSchemeDetector` asks the terminal, at most once and only when the theme shows. It must never lose what the
+  user types: read input only where it can be put back, or once the terminal answers.
 - `Assets/` holds bat's own help texts and completion scripts as the pinned binary printed them, LF line endings. Measure again before changing one.
 
 ## Side effects

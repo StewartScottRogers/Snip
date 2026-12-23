@@ -33,6 +33,8 @@ internal static class BatAiHelp
         - `-l`, `--language`, `-m`, `--map-syntax <glob:syntax>`, `--ignored-suffix`,
           `--fallback-syntax`, `--file-name <name>` (the name a header shows, one per file).
         - `-L`, `--list-languages` and `--list-themes`; `--theme`, `--theme-dark`, `--theme-light`.
+          `--theme=auto` (the default) asks the terminal whether its background is dark or light when standard output is
+          one; `--theme=auto:always` asks even when the output is piped. With no answer within a second it is dark.
         - `-f`, `--force-colorization`, or `--color=always` (colour only, no decorations): syntax highlighting in the
           theme's colours, 24-bit when `COLORTERM` is `truecolor` or `24bit` and 8-bit otherwise;
           `--italic-text <always|never>`; `-H`, `--highlight-line <N:M>` marks lines, only in colour.

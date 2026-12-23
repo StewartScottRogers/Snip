@@ -1,15 +1,18 @@
+using Snip.Bat.ColourSchemes;
 using Snip.Bat.Decorations.Changes;
 using Snip.Bat.Pager;
 
 namespace Snip.Bat;
 
 /// <summary>Everything outside the process that <c>snip view</c> reads or starts, as seams: the environment, the config file,
-/// the input files, Git repositories, the pager, the working directory and bat's default directories.</summary>
+/// the input files, Git repositories, the pager, the terminal, the clock, the working directory and bat's default directories.</summary>
 /// <param name="ReadVariable">Reads an environment variable, or <see langword="null"/> when it is not set.</param>
 /// <param name="ReadTextFile">Reads a text file (bat's config file), or <see langword="null"/> when it does not exist.</param>
 /// <param name="Files">Reads the FILE arguments.</param>
 /// <param name="ReadLineChanges">Reads a file's changes against the Git index, for the <c>changes</c> column and <c>--diff</c>: each changed line's number and change, or <see langword="null"/> outside a repository.</param>
 /// <param name="Pagers">Starts the pager.</param>
+/// <param name="Terminal">The terminal asked for its colour scheme.</param>
+/// <param name="Clock">Times the wait for the terminal's answer.</param>
 /// <param name="CurrentDirectory">Reads the working directory relative paths start from.</param>
 /// <param name="Windows">Whether this is Windows: backslashes separate folders and completion scripts end lines in CRLF.</param>
 /// <param name="DefaultConfigDirectory">bat's config directory when <c>BAT_CONFIG_DIR</c> is not set.</param>
@@ -20,6 +23,8 @@ internal sealed record BatSystem(
     IBatFiles Files,
     Func<string, IReadOnlyDictionary<int, LineChange>?> ReadLineChanges,
     IPagerProcesses Pagers,
+    IBatTerminal Terminal,
+    TimeProvider Clock,
     Func<string> CurrentDirectory,
     bool Windows,
     string DefaultConfigDirectory,
@@ -51,6 +56,8 @@ internal sealed record BatSystem(
             new DiskBatFiles(windows),
             path => GitLineChanges.Read(path, new DiskGitRepositoryFiles()),
             new SystemPagerProcesses(),
+            new SystemBatTerminal(),
+            TimeProvider.System,
             () => Environment.CurrentDirectory,
             windows,
             BatDirectories.DefaultConfigDirectory(windows, readVariable, Environment.GetFolderPath),
