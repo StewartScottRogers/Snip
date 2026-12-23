@@ -41,3 +41,4 @@ If the ADR refuses something in a port, file one task per port or widen `touches
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: f4ccf75c aff6563b 6c776991 6ad09145.
 - 2026-12-22: Doing -> Backlog. Returned from Doing at shift start: no lane held it and no work for it exists anywhere (no uncommitted work, no parked branch, no lane branch ahead of the shift branch).
+- 2026-12-22: Backlog -> Doing. Criteria at claim: f4ccf75c aff6563b 6c776991 6ad09145.
