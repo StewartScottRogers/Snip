@@ -66,22 +66,21 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## List
 
-- `List/` (BL-365): `FzfListPainter.Paint` draws an `FzfListView` (the visible `FzfListItem`s, the cursor) into an
-  `FzfListArea`: pointer or gutter, marker, match, `--nth` and `--ansi` styles, tabs, horizontal scroll, blank lines below.
+- `List/` (BL-365) holds what a drawn row is made of: items, styles, colours, cuts and the row writer. `ListAdvanced/` draws the rows.
+- `FzfHorizontalScroll` cuts text to its columns and `FzfColouredTextWriter` writes it with its styles and tabs, for the list and for
+  the prompt, labels, header and footer in `Sections/`.
 - `FzfListSettings.From(options, readEnvironmentVariable)` reads the options.
 - `FzfListItem.FromAnsi` reads `--ansi` text through `FzfAnsiTextReader`, as fzf's `extractColor` does. `FzfListItem.LineFills`
   holds the backgrounds `ESC[K` fills the rest of a line with, by the rune index after the line's end; a fill wins over
   `--highlight-line`.
 - `strip` (`--color=fg:strip`): `FzfStyles.Stripping` says which list text drops its own `--ansi` colours, and
   `FzfRowPalette.Stripped` holds the styles that replace them.
-- Extension point `IFzfListRowPainter` (`Paints`, `Paint` returning the lines used): the first given painter that takes a
-  row draws it, else the single-line row. The finder draws through `FzfAdvancedListPainter`, whose painter takes every row.
 - `--bold`'s forced bold is lost where `regular` merges over it.
 
 ## ListAdvanced
 
 - `ListAdvanced/` (BL-366): `FzfAdvancedListPainter.Paint` draws the finder's list: wrapped and multi-line results, gaps,
-  frozen fields, the scroll bar, jump labels and raw mode.
+  frozen fields, the scroll bar, jump labels and raw mode. `FzfItemRowPainter` is the one painter of a result.
 - `FzfAdvancedListSettings.From(options, readEnvironmentVariable)` reads the options, the plain list's in `List`. Results span
   lines at their line feeds only with `--read0`.
 - `FzfAdvancedListView` is what shows: the `FzfAdvancedListItem`s from the scroll offset on, the cursor, and the totals that
