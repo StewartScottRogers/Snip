@@ -1,5 +1,5 @@
 ---
-id: BL-573
+id: BL-575
 title: Make -Filter work in Test-CsvkitAndDuff.ps1
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-573 — Make -Filter work in Test-CsvkitAndDuff.ps1
+# BL-575 — Make -Filter work in Test-CsvkitAndDuff.ps1
 
 ## Goal
 
