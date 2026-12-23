@@ -32,7 +32,7 @@ Use `MillerValueString.KeyOf` in `Snip.Miller.Records` instead (ADR-0265): it ne
 
 - `touches` widened to `Verbs.Tallies`, `altkv` and `sparsify` of `Verbs.Fields`, which took a value's text the same way, the verb files of `Verbs.Records` that construct `RecordTexts`, the shared `VerbTestRun` and the differential tests. No task in Doing named them.
 - Grouping and comparing use `MillerValueString.KeyOf`; `grep`, `altkv`'s names and the message for a value that is no number use `Of`. `sparsify` makes a collection's text only when it is as long as the filler.
-- Every ported verb of mlr's `help list-verbs`, with each option that groups, compares or prints a value, ran as a child process (Debug build, Windows, 1.5 GB of heap, 90 s) on 20,000 nested arrays and on 20,000 nested maps. Only `split -g` still ends in a stack overflow: it takes its text from the DSL's `string`, so it waits for BL-663. The verbs that write the full text ran out of the heap given and were run again on 6,000 levels, where all answered. `bar`, `histogram`, `sparkline` and `bootstrap-ci` are not ported (BL-635, BL-617). Texts that are too long only together are BL-689.
+- Every ported verb of mlr's `help list-verbs`, with each option that groups, compares or prints a value, ran as a child process (Debug build, Windows, 1.5 GB of heap, 90 s) on 20,000 nested arrays and on 20,000 nested maps. Only `split -g` still ends in a stack overflow: it takes its text from the DSL's `string`, so it waits for BL-663. The verbs that write the full text ran out of the heap given and were run again on 6,000 levels, where all answered. `bar`, `histogram`, `sparkline` and `bootstrap-ci` are not ported (BL-635, BL-617). Texts that are too long only together are BL-694.
 
 ## Log
 

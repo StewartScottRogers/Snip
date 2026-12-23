@@ -1,5 +1,5 @@
 ---
-id: BL-689
+id: BL-694
 title: Stop snip data with a message when several deep values' texts together pass a .NET string's length
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-689 — Stop snip data with a message when several deep values' texts together pass a .NET string's length
+# BL-694 — Stop snip data with a message when several deep values' texts together pass a .NET string's length
 
 ## Goal
 
