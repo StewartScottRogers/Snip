@@ -1,5 +1,5 @@
 ---
-id: BL-727
+id: BL-735
 title: Decide which escape sequences mlr lets through snip data should stop at a terminal
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-727 — Decide which escape sequences mlr lets through snip data should stop at a terminal
+# BL-735 — Decide which escape sequences mlr lets through snip data should stop at a terminal
 
 ## Goal
 

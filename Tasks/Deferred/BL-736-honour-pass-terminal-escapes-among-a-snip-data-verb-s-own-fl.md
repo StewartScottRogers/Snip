@@ -1,5 +1,5 @@
 ---
-id: BL-726
+id: BL-736
 title: Honour --pass-terminal-escapes among a snip data verb's own flags
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-726 — Honour --pass-terminal-escapes among a snip data verb's own flags
+# BL-736 — Honour --pass-terminal-escapes among a snip data verb's own flags
 
 ## Goal
 

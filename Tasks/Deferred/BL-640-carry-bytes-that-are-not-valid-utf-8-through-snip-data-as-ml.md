@@ -33,7 +33,7 @@ BL-632: the verbs and functions `utf8-to-latin1` and `latin1-to-utf8` need this 
 
 BL-469: a DSL error shows the token text, so mlr shows one U+FFFD for each bad byte: a program file with `E2 82` cut short gives two and `F0 9F 98` gives three, where snip's decoder gives one. Half a surrogate pair on a Windows command line gives three in mlr and one in snip, because .NET replaces it before `Main` runs. A line in `KnownDifferences.txt` names this task.
 
-BL-709: once a raw byte is carried, a raw C1 control (`9B`, CSI) in a file reaches the terminal, as in mlr; today U+FFFD stops it. See BL-727 first.
+BL-709: once a raw byte is carried, a raw C1 control (`9B`, CSI) in a file reaches the terminal, as in mlr; today U+FFFD stops it. See BL-735 first.
 
 ## Log
 

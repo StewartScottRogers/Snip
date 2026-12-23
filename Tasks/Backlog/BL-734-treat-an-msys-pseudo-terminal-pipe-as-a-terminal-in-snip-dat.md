@@ -1,5 +1,5 @@
 ---
-id: BL-725
+id: BL-734
 title: Treat an MSYS pseudo-terminal pipe as a terminal in snip data
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-725 — Treat an MSYS pseudo-terminal pipe as a terminal in snip data
+# BL-734 — Treat an MSYS pseudo-terminal pipe as a terminal in snip data
 
 ## Goal
 
