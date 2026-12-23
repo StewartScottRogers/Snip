@@ -33,6 +33,10 @@ Found by BL-413. fzf is MIT (ADR-0003). In its `Loop` (`src/terminal.go`, v0.76.
 
 ## Notes
 
+- 2026-12-22 (BL-431): `FzfActionDispatcher` now ends every list of a stopped round after its first action (`stoppedInRound`), so this task only has to let `RunRoundAsync` and `RaiseFollowingEventsAsync` go on after a stop. The same early return follows the actions `wait` held back: by fzf's source the key that raised the round then still runs its first action (not measured).
+- The suspend action (`ctrl-z` off Windows) also returns `Stop` without ending the finder, and there fzf's `doAction` returns false and the round raises nothing: keep it apart from the actions that end the finder.
+- Also pin the query printed for `ctrl-x:trigger(f2,f3),f2:accept,f3:put(zz)+put(yy)` with `--print-query`: fzf prints `zz` (measured 2026-12-22). The dispatcher runs `put(zz)`, but `FzfExitRequest` still holds the query of the moment `accept` ran, so by its code `snip fuzzy` prints an empty query (not run).
+
 ## Log
 
 - 2026-12-22: Created.
