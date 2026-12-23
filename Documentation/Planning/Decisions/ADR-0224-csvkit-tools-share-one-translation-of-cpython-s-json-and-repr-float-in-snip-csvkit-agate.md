@@ -17,7 +17,7 @@ ADR-0195):
 - On 54 fixture documents and nine whole-file cases given to in2csv (`-f json`, `-f geojson`) and csvjson (`--geometry`, `-k`), snip
   differed from csvkit only in the install path before `agate/` in a warning, which is known, and in a lone
   surrogate, which Python refuses to write as UTF-8 (`UnicodeEncodeError`). That is the output stream's work,
-  not `json`'s, and both tools had it: BL-589.
+  not `json`'s, and both tools had it: BL-601.
 
 So no copy was wrong where another was right. They differed only in what they were asked for: in2csv reads
 real numbers as `Decimal` for `from_json` and calls `json.dumps` with `ensure_ascii`; csvjson gives `json.loads`
@@ -39,4 +39,4 @@ values that are not strings, and `json.dump` an indent, `ensure_ascii=False` and
 ## Consequences
 
 - A fix to `json` or `repr(float)` reaches both tools at once. No output byte or exit code changed.
-- csvstat still writes `--json` and `repr(float)` with its own code: BL-588.
+- csvstat still writes `--json` and `repr(float)` with its own code: BL-600.
