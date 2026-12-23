@@ -8,7 +8,7 @@ depends-on: []
 touches: [.github/workflows/integration.yml]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-552 — Give the Integration tests workflow the pinned fzf on Linux so its differential tests run in CI
 
@@ -22,12 +22,17 @@ The Integration tests workflow runs the fzf differential tests against the pinne
 
 ## Acceptance criteria
 
-- [ ] The Linux job of `.github/workflows/integration.yml` downloads fzf at the release in `UpstreamVersions.json`, checks its SHA-256 and sets `SNIP_UPSTREAM_FZF`; a failed download leaves the other Integration tests running.
-- [ ] A finished Integration tests run on `work/dark-factory` shows `FzfDefaultScreenTests` and `PtyDriverTests` passed on Linux, with none Inconclusive; its run ID is in Notes.
+- [x] The Linux job of `.github/workflows/integration.yml` downloads fzf at the release in `UpstreamVersions.json`, checks its SHA-256 and sets `SNIP_UPSTREAM_FZF`; a failed download leaves the other Integration tests running.
+- [x] A finished Integration tests run on `work/dark-factory` shows `FzfDefaultScreenTests` and `PtyDriverTests` passed on Linux, with none Inconclusive; its run ID is in Notes.
 
 ## Notes
+
+- Run 51208386096 (commit 4b91242c): the Linux job installed fzf 0.76.0 and all 109 tests of `Snip.Conformance.Fzf.IntegrationTests`, which holds `FzfDefaultScreenTests` and `PtyDriverTests`, passed with none Inconclusive.
+- The step records the expected SHA-256 where `Get-UpstreamBinaries.ps1` looks for a first-use hash, so the script refuses any other download. The asset name follows `UpstreamVersions.json`: a new pin needs a new hash here.
+- A failed download was not provoked in CI: `continue-on-error` on the step is what keeps the other tests running, and `SNIP_UPSTREAM_FZF` is set only as its last line.
 
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 787279e1 3df3f2d2.
+- 2026-12-22: Doing -> Done. The Linux Integration tests job runs the fzf differential tests against the pinned fzf 0.76.0: 109 passed, none Inconclusive.
