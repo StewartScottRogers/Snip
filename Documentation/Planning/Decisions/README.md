@@ -214,3 +214,4 @@ as one line.
 | [0204](ADR-0204-snip-disk-deletes-below-a-scanned-root-and-never-through-a-link.md) | snip disk deletes only below a scanned root, and never through a link | Accepted | 2026-12-22 |
 | [0205](ADR-0205-snip-disk-stores-scans-in-gdu-s-sqlite-database-and-matches-what-it-holds-not-its-bytes.md) | snip disk stores scans in gdu's SQLite database, and matches what it holds, not its bytes | Accepted | 2026-12-22 |
 | [0206](ADR-0206-fzf-text-is-split-into-words-by-one-parser-in-snip-fzf-options.md) | fzf text is split into words by one parser, in Snip.Fzf.Options | Accepted | 2026-12-22 |
+| [0208](ADR-0208-a-command-s-ai-help-may-open-with-its-own-heading-which-replaces-snip-s.md) | A command's AI help may open with its own heading, which replaces snip's | Accepted | 2026-12-22 |

@@ -109,6 +109,43 @@ public sealed class AiHelpWriterTests
             output);
     }
 
+    private sealed class CommandWithHelp(string aiHelp) : ISnipCommand
+    {
+        public string Name => "csv";
+
+        public string Summary => "Work with CSV";
+
+        public UpstreamReference Upstream { get; } = new("csvkit", new Uri("https://github.com/wireservice/csvkit"));
+
+        public bool IsPorted => true;
+
+        public string AiHelp => aiHelp;
+
+        public int Run(SnipInvocation invocation) => SnipExitCodes.Success;
+    }
+
+    [TestMethod]
+    [DataRow("## snip csv (csvkit 2.2.0)\n\nUsage: x\n", "## snip csv (csvkit 2.2.0)", "Usage: x")]
+    [DataRow("## snip csv (csvkit 2.2.0)\r\n\r\nUsage: x\r\n", "## snip csv (csvkit 2.2.0)", "Usage: x")]
+    [DataRow("## snip csv\nUsage: x", "## snip csv", "Usage: x")]
+    [DataRow("## snip csv (csvkit 2.2.0)", "## snip csv (csvkit 2.2.0)", "")]
+    [DataRow("## snip csvs", "## snip csv", "## snip csvs")]
+    public void Write_HelpWithItsOwnHeading_PrintsThatHeadingOnceAboveTheStatus(string aiHelp, string heading, string rest)
+    {
+        using StringWriter output = new();
+
+        int exitCode = AiHelpWriter.Write([new CommandWithHelp(aiHelp)], ["csv"], output, TextWriter.Null);
+
+        Assert.AreEqual(SnipExitCodes.Success, exitCode);
+        Assert.AreEqual(
+            heading + NewLine + NewLine
+            + "Work with CSV" + NewLine + NewLine
+            + "- Upstream: csvkit (https://github.com/wireservice/csvkit)" + NewLine
+            + "- Status: ported" + NewLine
+            + (rest.Length > 0 ? NewLine + rest + NewLine : string.Empty),
+            output.ToString());
+    }
+
     [TestMethod]
     public void Write_ExitCodes_PrintsSnipsOwnExitCodes()
     {
