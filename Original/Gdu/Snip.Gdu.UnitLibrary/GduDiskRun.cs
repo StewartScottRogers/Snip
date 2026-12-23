@@ -4,6 +4,7 @@ using Snip.Gdu.Options;
 using Snip.Gdu.Report.Devices;
 using Snip.Gdu.Report.Json;
 using Snip.Gdu.Report.Text;
+using Snip.Gdu.Report.Text.Colour;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Scanner.Archives;
 using Snip.Gdu.Scanner.Filters;
@@ -253,7 +254,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     {
         MountedDiskList mounted = environment.MountedDisks.Read(invocation.Cancellation);
         return mounted.Error is null
-            ? Print(MountedDiskTableFormatter.Format(mounted.Disks, TextOptions(options)))
+            ? Print(MountedDiskTableFormatter.Format(mounted.Disks, TextOptions(options), GduTerminalColours.Choose(options, environment, invocation)))
             : GduExit.Failure(invocation, "loading mount points: " + mounted.Error);
     }
 
@@ -351,8 +352,14 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         return new DirectoryScanner(environment.ScanFiles, filter, scanOptions).ScanAsync(paths, cancellationToken).GetAwaiter().GetResult();
     }
 
-    private int PrintListing(DiskItem root, GduOptions options) =>
-        Print(TextListingFormatter.Format(DiskListingSelector.Select(root, ListingOf(options)), TextOptions(options)));
+    private int PrintListing(DiskItem root, GduOptions options)
+    {
+        DiskListing listing = DiskListingSelector.Select(root, ListingOf(options));
+        TextListingOptions text = TextOptions(options);
+        return Print(GduTerminalColours.Choose(options, environment, invocation) is BoldColourText colours
+            ? ColouredTextListingFormatter.Format(listing, text, colours)
+            : TextListingFormatter.Format(listing, text));
+    }
 
     // What a listing or an export shows of the tree.
     private ListingOptions ListingOf(GduOptions options) =>

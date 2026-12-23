@@ -34,6 +34,9 @@ internal sealed class GduTestMachine
 
     public bool OutputIsTerminal { get; set; }
 
+    /// <summary>How many times the command asked a Windows console to act on escapes.</summary>
+    public int ConsoleEscapesEnabled { get; private set; }
+
     public ScriptedTerminal Terminal { get; } = new();
 
     public IMountedDiskReader MountedDisks { get; init; } = new LinuxMountedDiskReader(_ => string.Empty, _ => default);
@@ -61,6 +64,7 @@ internal sealed class GduTestMachine
         OpenArchive = Disk.OpenFile,
         MountedDisks = MountedDisks,
         NewSharedUsageMeter = NewSharedUsageMeter,
+        EnableConsoleEscapes = () => ConsoleEscapesEnabled++,
     };
 
     public (int ExitCode, string Output, string Error) Run(params string[] arguments) => RunWithInput(string.Empty, arguments);

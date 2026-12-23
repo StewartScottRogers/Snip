@@ -252,7 +252,8 @@ gdu reads no `GDU_*` variable for its own options. It reads:
 
   `--write-config` (measured, ADR-0279) saves the settings that differ from the defaults and the system file, and every key
   the user's file holds; `{}` when there is none. Comments and unknown settings are lost.
-- `NO_COLOR`: no change measured, output to a pipe is never coloured.
+- `NO_COLOR` and `TERM`, for output to a terminal (measured, ADR-0294): `NO_COLOR` set to anything but nothing, or `TERM=dumb`,
+  takes the colours away and keeps the terminal's wide columns; `-c` prints the plain form. Output to a pipe is never coloured.
 - `GDU_TRASH_PATH` is set by gdu for the trash command it runs (interactive only).
 
 `--log-file` holds Go `slog` text lines, `time=2026-12-23T05:00:00.249-07:00 level=INFO msg=...`: `max cores` (with `-m`),

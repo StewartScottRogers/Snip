@@ -146,7 +146,7 @@ public sealed class GduCommandTests
     {
         GduTestMachine machine = new() { OutputIsTerminal = true };
 
-        (int exitCode, string output, _) = machine.Run("-na", "t");
+        (int exitCode, string output, _) = machine.Run("-nac", "t");
 
         Assert.AreEqual(0, exitCode);
         Assert.AreEqual(ListingOfT, output);
