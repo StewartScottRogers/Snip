@@ -40,7 +40,7 @@ second rule, so `JqRun` cannot apply the first. Measured on the pinned jq-1.8.2 
   (0, or 1 for `null`), while `halt_error(-3)` there exits 3. Snip follows this.
 - `JqHalt.ExitCode` became `JqHalt.Code` (truncated, sign kept); `JqRun.ExitCode` applies the rule. No new ADR: it is jq's own.
 - `touches` widened to the ai-help, the jq command's CLAUDE.md, the differential test that was ignored for this task and
-  `Upstreams/Jq.md`, all of which described the old behaviour; no other task in Doing named them. ADR-0131 is BL-586,
+  `Upstreams/Jq.md`, all of which described the old behaviour; no other task in Doing named them. ADR-0131 is BL-599,
   because BL-501 holds the decisions folder.
 - Fast tests: the 10 affected test projects passed (Test-Affected.ps1), as Stewart decided for commits. A whole-solution run
   hung in Snip.Gdu.UnitTests, a known test bug BL-343 fixes, and was stopped; it is not counted as a pass.

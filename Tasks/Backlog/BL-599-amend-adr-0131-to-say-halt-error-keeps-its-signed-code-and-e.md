@@ -1,5 +1,5 @@
 ---
-id: BL-586
+id: BL-599
 title: Amend ADR-0131 to say halt_error keeps its signed code and -e exits with its absolute value
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-586 — Amend ADR-0131 to say halt_error keeps its signed code and -e exits with its absolute value
+# BL-599 — Amend ADR-0131 to say halt_error keeps its signed code and -e exits with its absolute value
 
 ## Goal
 
