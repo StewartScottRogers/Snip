@@ -1,4 +1,5 @@
 using Snip.Csvkit.Agate.Csv;
+using Snip.Decompression;
 
 namespace Snip.Csvkit.Arguments.Input.Decompression;
 
@@ -15,26 +16,30 @@ internal static class CompressedDataErrors
     /// <summary>The type of every error liblzma reports, as <c>Modules/_lzmamodule.c</c> qualifies it.</summary>
     internal const string LzmaTypeName = "_lzma.LZMAError";
 
-    /// <summary>The file ends inside a stream.</summary>
-    internal static PythonException Truncated() => new("EOFError", "Compressed file ended before the end-of-stream marker was reached");
+    /// <summary>What <c>bz2</c> raises for bad bzip2 data.</summary>
+    /// <param name="error">What the shared decoder found.</param>
+    internal static PythonException FromBzip2(CompressedDataException error) =>
+        error.Error == CompressedDataError.Truncated ? Truncated() : new(Bzip2TypeName, "Invalid data stream");
 
-    /// <summary>libbz2's <c>BZ_DATA_ERROR</c> and <c>BZ_DATA_ERROR_MAGIC</c>.</summary>
-    internal static PythonException InvalidBzip2Data() => new(Bzip2TypeName, "Invalid data stream");
+    /// <summary>What <c>lzma</c> raises for bad xz or LZMA data.</summary>
+    /// <param name="error">What the shared decoder found. Never <see cref="CompressedDataError.WindowTooLarge"/>: snip csv sets
+    /// no maximum, and a file's text ends at <see cref="CompressedFile.MaximumDecompressedLength"/> before a window is full.</param>
+    internal static PythonException FromLzma(CompressedDataException error) => error.Error switch
+    {
+        CompressedDataError.Truncated => Truncated(),
+        CompressedDataError.UnsupportedFormat => new(LzmaTypeName, "Input format not supported by decoder"),
+        CompressedDataError.UnsupportedOptions => new(LzmaTypeName, "Invalid or unsupported options"),
+        CompressedDataError.UnsupportedFilter => new("NotImplementedError", $"snip csv cannot read .xz files that use filter 0x{error.FilterId:X2} yet"),
+        _ => CorruptLzmaData(),
+    };
 
     /// <summary>liblzma's <c>LZMA_DATA_ERROR</c>.</summary>
     internal static PythonException CorruptLzmaData() => new(LzmaTypeName, "Corrupt input data");
 
-    /// <summary>liblzma's <c>LZMA_FORMAT_ERROR</c>.</summary>
-    internal static PythonException UnsupportedLzmaFormat() => new(LzmaTypeName, "Input format not supported by decoder");
-
-    /// <summary>liblzma's <c>LZMA_OPTIONS_ERROR</c>.</summary>
-    internal static PythonException UnsupportedLzmaOptions() => new(LzmaTypeName, "Invalid or unsupported options");
-
-    /// <summary>An xz filter liblzma decodes and snip does not yet: Delta or a branch converter.</summary>
-    /// <param name="filterId">The filter's ID.</param>
-    internal static PythonException UnportedXzFilter(long filterId) => new("NotImplementedError", $"snip csv cannot read .xz files that use filter 0x{filterId:X2} yet");
-
     /// <summary>The decompressed data is longer than snip holds in memory.</summary>
     /// <param name="maximumLength">The most bytes it may have.</param>
     internal static PythonException TooLong(int maximumLength) => new("MemoryError", $"the decompressed file is longer than {maximumLength} bytes");
+
+    /// <summary>The file ends inside a stream.</summary>
+    private static PythonException Truncated() => new("EOFError", "Compressed file ended before the end-of-stream marker was reached");
 }

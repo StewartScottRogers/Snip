@@ -3,6 +3,7 @@ using System.Text;
 using Snip.Csvkit.Agate.Csv;
 using Snip.Csvkit.Arguments.Input;
 using Snip.Csvkit.Arguments.UnitTests.Input.Decompression;
+using Snip.Decompression.UnitTests;
 
 namespace Snip.Csvkit.Arguments.UnitTests.Input;
 

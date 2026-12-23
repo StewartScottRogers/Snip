@@ -12,7 +12,7 @@ Hosts/Snip/        Snip.Console (+ .UnitTests)
 Hosts/Api/         Snip.Api, Snip.Api.UnitLibrary (+ Snip.Api.UnitTests)
 Hosts/Mcp/         Snip.Mcp, Snip.Mcp.UnitLibrary, Snip.Mcp.Protocol.UnitLibrary (+ tests)
 CommandLine/       Abstractions, Cli, Output, Composition
-Shared/            Globset, Ignore, Walk - used by several ports
+Shared/            Decompression, Globset, Ignore, Walk - used by several ports
 Original/<Upstream>/  Snip.<Upstream>.UnitLibrary (the command) + Snip.<Upstream>.<Part>.UnitLibrary
 Conformance/Harness   the differential harness
 ```
@@ -28,7 +28,7 @@ For example `Original/Fd/Snip.Fd.Filters.UnitLibrary`, `Shared/Walk/Snip.Walk.Un
 
 - **One upstream never references another.** A project in `Original/<Upstream>/` references only
   `Snip.<Upstream>.*` projects and the shared layers (`Snip.Command.Abstractions`, `Snip.Output`,
-  `Snip.Globset`, `Snip.Ignore`, `Snip.Walk`, `Snip.SideEffects`). `Directory.Build.props`' `VerifyUpstreamIsolation`
+  `Snip.Globset`, `Snip.Ignore`, `Snip.Walk`, `Snip.SideEffects`, `Snip.Decompression`). `Directory.Build.props`' `VerifyUpstreamIsolation`
   target fails the build otherwise.
 - **Outside `Original/`, only `Snip.Composition` and tests reference a port.** Hosts reach the
   ports through `Snip.Composition`.

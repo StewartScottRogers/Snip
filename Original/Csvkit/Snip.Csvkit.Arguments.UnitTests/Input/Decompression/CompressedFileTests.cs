@@ -1,5 +1,7 @@
 using System.Text;
 using Snip.Csvkit.Arguments.Input.Decompression;
+using Snip.Decompression;
+using Snip.Decompression.UnitTests;
 
 namespace Snip.Csvkit.Arguments.UnitTests.Input.Decompression;
 
