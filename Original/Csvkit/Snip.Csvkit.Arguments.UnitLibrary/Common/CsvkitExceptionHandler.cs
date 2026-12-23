@@ -54,6 +54,7 @@ public static class CsvkitExceptionHandler
     {
         PythonException python => python.TypeName,
         DecoderFallbackException => "UnicodeDecodeError",
+        AgateFieldSizeLimitException => "agate.exceptions.FieldSizeLimitError",
         _ => error.GetType().Name,
     };
 }
