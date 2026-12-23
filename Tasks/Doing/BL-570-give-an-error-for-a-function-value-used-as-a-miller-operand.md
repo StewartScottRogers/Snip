@@ -30,3 +30,4 @@ Found in BL-275. With `f=func(a){return a}`, mlr 6.24.0 gives `(error)` for `f+1
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 6aaecee6 45a3a303.
