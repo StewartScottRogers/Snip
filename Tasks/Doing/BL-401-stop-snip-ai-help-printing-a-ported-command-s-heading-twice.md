@@ -30,3 +30,4 @@ BL-156 saw `## snip csv` twice in `snip --ai-help`, and the same happens for jq 
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: a39bbc0c 0fa8d8a8.

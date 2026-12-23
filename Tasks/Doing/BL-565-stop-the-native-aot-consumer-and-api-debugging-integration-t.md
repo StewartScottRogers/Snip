@@ -34,3 +34,4 @@ Likely cause, not yet proven: `dotnet test` on the solution runs test projects a
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: b59fe244 a8b6031f.
