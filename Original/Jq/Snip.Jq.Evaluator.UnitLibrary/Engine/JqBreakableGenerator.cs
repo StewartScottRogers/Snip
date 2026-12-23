@@ -4,7 +4,7 @@ namespace Snip.Jq.Evaluator.Engine;
 
 /// <summary>
 /// jq's <c>label $name | body</c>: the body's outputs until it raises the label's own break error, which ends this
-/// generator; any other error goes on down.
+/// generator; any other error, and any error raised by whatever consumes the outputs, goes on down.
 /// </summary>
 /// <typeparam name="T">The kind of output.</typeparam>
 /// <param name="body">The body.</param>
@@ -26,5 +26,5 @@ internal sealed class JqBreakableGenerator<T>(JqGenerator<T> body, JqValue token
     }
 
     /// <inheritdoc/>
-    public override JqStep<T>? Recover(JqError error) => JqValueOrder.AreEqual(error.Value, token) ? JqStep<T>.Done : null;
+    public override bool Recover(JqError error, bool isDownstream) => !isDownstream && JqValueOrder.AreEqual(error.Value, token);
 }

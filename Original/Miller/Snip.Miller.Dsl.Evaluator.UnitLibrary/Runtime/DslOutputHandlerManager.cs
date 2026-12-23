@@ -1,3 +1,5 @@
+using Snip.StandardStreams;
+
 namespace Snip.Miller.Dsl.Evaluator.Runtime;
 
 /// <summary>
@@ -38,6 +40,7 @@ internal sealed class DslOutputHandlerManager
 
     /// <summary>Closes every handler, in the order they opened.</summary>
     /// <exception cref="DslRuntimeException">A handler cannot be closed.</exception>
+    /// <exception cref="OutputReaderGoneException">The program reading standard output has gone, which ends the whole run.</exception>
     public void Close()
     {
         try
@@ -47,7 +50,7 @@ internal sealed class DslOutputHandlerManager
                 handler.Close();
             }
         }
-        catch (IOException exception)
+        catch (IOException exception) when (exception is not OutputReaderGoneException)
         {
             throw new DslRuntimeException(exception.Message);
         }

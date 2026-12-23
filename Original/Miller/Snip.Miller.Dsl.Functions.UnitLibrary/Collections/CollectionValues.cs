@@ -29,7 +29,7 @@ internal static class CollectionValues
 
     /// <summary>
     /// Tells whether two values are equal as Miller's <c>mlrval.Equals</c> has it: numbers by value (a NaN
-    /// equals any number), strings and empties by text, booleans by value, and any two arrays, any two
+    /// equals any number), strings and empties by text, booleans and bytes by value, and any two arrays, any two
     /// maps, two errors, two nulls or two absents equal; values of other kinds never.
     /// </summary>
     /// <param name="left">One value.</param>
@@ -50,8 +50,12 @@ internal static class CollectionValues
         return SameKindAndEqual(left, right);
     }
 
-    private static bool SameKindAndEqual(MillerValue left, MillerValue right) =>
-        left.Kind == right.Kind && (left.Kind != MillerValueKind.Boolean || left.BooleanValue == right.BooleanValue);
+    private static bool SameKindAndEqual(MillerValue left, MillerValue right) => left.Kind == right.Kind && left.Kind switch
+    {
+        MillerValueKind.Boolean => left.BooleanValue == right.BooleanValue,
+        MillerValueKind.Bytes => left.BytesValue.Span.SequenceEqual(right.BytesValue.Span),
+        _ => true,
+    };
 
     private static bool IsText(MillerValue value) => value.Kind == MillerValueKind.String || value.Kind == MillerValueKind.Empty;
 

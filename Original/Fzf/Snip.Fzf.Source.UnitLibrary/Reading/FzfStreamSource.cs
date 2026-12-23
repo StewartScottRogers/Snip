@@ -132,7 +132,12 @@ public sealed class FzfStreamSource(Stream input, FzfReadSettings settings, Time
         return await reading.ConfigureAwait(false);
     }
 
-    private TimeSpan TimeLeft() => settings.PublishInterval - timeProvider.GetElapsedTime(pendingSince);
+    // Never negative: the clock moves on between two calls, and Task.Delay refuses a negative wait.
+    private TimeSpan TimeLeft()
+    {
+        TimeSpan left = settings.PublishInterval - timeProvider.GetElapsedTime(pendingSince);
+        return left > TimeSpan.Zero ? left : TimeSpan.Zero;
+    }
 
     private void AddRecords(List<byte[]> records)
     {
@@ -153,7 +158,7 @@ public sealed class FzfStreamSource(Stream input, FzfReadSettings settings, Time
 
     private void PublishWhenDue()
     {
-        if (pending.Count > 0 && TimeLeft() <= TimeSpan.Zero)
+        if (pending.Count > 0 && TimeLeft() == TimeSpan.Zero)
         {
             FinishPendingChunk();
         }

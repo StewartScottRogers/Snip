@@ -4,7 +4,7 @@ namespace Snip.Gdu;
 
 /// <summary>
 /// <c>snip disk</c>: analyse disk usage by directory. Ported from gdu (https://github.com/dundee/gdu):
-/// gdu 6.0.0's non-interactive mode, its help, version and completion scripts.
+/// gdu 6.0.0's non-interactive mode, its help, version, completion scripts and the completions those scripts ask for.
 /// </summary>
 public sealed class GduCommand : ISnipCommand
 {
@@ -43,7 +43,8 @@ public sealed class GduCommand : ISnipCommand
         return target.Kind switch
         {
             GduCommandKind.Root => new GduDiskRun(this, environment, invocation).Run(target.Arguments),
-            GduCommandKind.DynamicCompletion => NotYetPorted.Report(this, invocation),
+            GduCommandKind.DynamicCompletion or GduCommandKind.DynamicCompletionWithoutDescriptions =>
+                GduDynamicCompletion.Run(target, invocation, environment),
             _ => GduSubcommandRun.Run(target, invocation, environment.ProcessorCount),
         };
     }

@@ -53,20 +53,24 @@ internal sealed partial class JqInterpreter
             : throw new JqError($"{name} is not a valid format"),
     };
 
-    private IEnumerable<JqValue> EvaluateString(JqStringNode node, JqValue input, JqScope scope)
+    private JqMappedOutputs<JqValue[], JqValue> EvaluateString(JqStringNode node, JqValue input, JqScope scope)
     {
-        JqNode[] interpolated = [.. node.Parts.Where(part => part is not JqStringText)];
-        foreach (JqValue[] values in JqDriver<JqValue[]>.Outputs(new JqCombinationOutputs([.. interpolated.Select(part => Generator(part, input, scope))])))
-        {
-            StringBuilder text = new();
-            int next = 0;
-            foreach (JqNode part in node.Parts)
-            {
-                text.Append(part is JqStringText literal ? literal.Value : ((JqStringValue)Format(node.Format, values[next++])).Value);
-            }
+        IEnumerable<JqNode> interpolated = node.Parts.Where(part => part is not JqStringText);
+        return new JqMappedOutputs<JqValue[], JqValue>(
+            new JqCombinationOutputs([.. interpolated.Select(part => Generator(part, input, scope))]),
+            values => Interpolate(node, values));
+    }
 
-            yield return new JqStringValue(text.ToString());
+    private JqStringValue Interpolate(JqStringNode node, JqValue[] values)
+    {
+        StringBuilder text = new();
+        int next = 0;
+        foreach (JqNode part in node.Parts)
+        {
+            text.Append(part is JqStringText literal ? literal.Value : ((JqStringValue)Format(node.Format, values[next++])).Value);
         }
+
+        return new JqStringValue(text.ToString());
     }
 
     private JqArrayValue EvaluateArray(JqArrayNode node, JqValue input, JqScope scope)
@@ -75,9 +79,9 @@ internal sealed partial class JqInterpreter
         return new JqArrayValue(elements);
     }
 
-    private IEnumerable<JqValue> EvaluateObject(JqObjectNode node, JqValue input, JqScope scope)
+    private JqGenerator<JqValue> EvaluateObject(JqObjectNode node, JqValue input, JqScope scope)
     {
-        return ObjectMembers(node.Entries, 0, input, scope).Select(members => new JqObjectValue(members));
+        return CompleteObject(node.Entries, 0, new KeyValuePair<string, JqValue>[node.Entries.Count], input, scope);
     }
 
     private static string ObjectKey(JqValue key)
@@ -85,30 +89,28 @@ internal sealed partial class JqInterpreter
         return key is JqStringValue text ? text.Value : throw new JqError($"Cannot use {JqValueText.Describe(key)} as object key");
     }
 
-    private IEnumerable<JqValue> EntryValues(JqObjectEntry entry, JqValue key, JqValue input, JqScope scope)
+    private JqGenerator<JqValue> EntryValues(JqObjectEntry entry, JqValue key, JqValue input, JqScope scope)
     {
-        return entry.Value is JqNode value ? Evaluate(value, input, scope) : [JqIndexing.Index(input, key)];
+        return entry.Value is JqNode value ? Generate(value, input, scope) : new JqSingleOutput<JqValue>(JqIndexing.Index(input, key));
     }
 
-    private IEnumerable<List<KeyValuePair<string, JqValue>>> ObjectMembers(IReadOnlyList<JqObjectEntry> entries, int index, JqValue input, JqScope scope)
+    // Gives an object for every combination of the entries from an index on, the first varying slowest; the members
+    // before the index hold their current values, and each entry's outputs overwrite its own member.
+    private JqGenerator<JqValue> CompleteObject(IReadOnlyList<JqObjectEntry> entries, int index, KeyValuePair<string, JqValue>[] members, JqValue input, JqScope scope)
     {
         if (index == entries.Count)
         {
-            yield return [];
-            yield break;
+            return new JqSingleOutput<JqValue>(new JqObjectValue([.. members]));
         }
 
-        foreach (JqValue key in Evaluate(entries[index].Key, input, scope))
+        return new JqFlatMap<JqValue, JqValue>(Generate(entries[index].Key, input, scope), key =>
         {
             string name = ObjectKey(key);
-            foreach (JqValue member in EntryValues(entries[index], key, input, scope))
+            return new JqFlatMap<JqValue, JqValue>(EntryValues(entries[index], key, input, scope), member =>
             {
-                foreach (List<KeyValuePair<string, JqValue>> rest in ObjectMembers(entries, index + 1, input, scope))
-                {
-                    rest.Insert(0, new(name, member));
-                    yield return rest;
-                }
-            }
-        }
+                members[index] = new(name, member);
+                return CompleteObject(entries, index + 1, members, input, scope);
+            });
+        });
     }
 }

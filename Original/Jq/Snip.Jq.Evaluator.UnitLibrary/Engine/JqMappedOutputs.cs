@@ -17,4 +17,7 @@ internal sealed class JqMappedOutputs<TSource, T>(JqGenerator<TSource> source, F
     {
         return sources.TryNext(out TSource? value, out bool isLast) ? JqStep<T>.Yield(convert(value), isLast) : JqStep<T>.Done;
     }
+
+    /// <inheritdoc/>
+    public override bool Recover(JqError error, bool isDownstream) => sources.RecoverDownstream(error);
 }

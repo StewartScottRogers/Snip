@@ -12,6 +12,7 @@ internal sealed class GduFlagParser
     private readonly List<string> paths = [];
     private readonly HashSet<GduSetting> changed = [];
     private GduOptions options;
+    private bool endedByTerminator;
 
     private GduFlagParser(IReadOnlyList<string> arguments, GduOptions options)
     {
@@ -28,6 +29,14 @@ internal sealed class GduFlagParser
         GduFlagParser parser = new(arguments, initial);
         error = parser.ParseAll();
         return error is null ? parser.options with { Paths = parser.paths } : null;
+    }
+
+    /// <summary>Parses <paramref name="arguments"/> over gdu's defaults for the flags they set, not their values.</summary>
+    public static GduParsedFlags ParseSetFlags(IReadOnlyList<string> arguments)
+    {
+        GduFlagParser parser = new(arguments, new GduOptions());
+        string? error = parser.ParseAll();
+        return new GduParsedFlags([.. parser.changed.Select(setting => setting.FlagName!)], parser.paths, parser.endedByTerminator, error);
     }
 
     private string? ParseAll()
@@ -54,6 +63,7 @@ internal sealed class GduFlagParser
 
         if (argument == "--")
         {
+            endedByTerminator = true;
             paths.AddRange(remaining);
             remaining.Clear();
             return null;

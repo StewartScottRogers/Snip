@@ -5,7 +5,8 @@ namespace Snip.Miller.Dsl.Functions.StringFunctions;
 /// <summary>
 /// Miller's <c>substr</c> (an alias of <c>substr0</c>), <c>substr0</c>, <c>substr1</c>, <c>contains</c> and
 /// <c>index</c>, ported from <c>pkg/bifs/strings.go</c> and <c>MillerSliceAccess</c> in
-/// <c>pkg/bifs/collections.go</c>. Positions count code points; a number is sliced by its text.
+/// <c>pkg/bifs/collections.go</c>. Positions count code points; a number is sliced by its text,
+/// and the <c>substr</c> functions slice a bytes value by its bytes.
 /// </summary>
 internal static class SubstringFunctions
 {
@@ -28,6 +29,11 @@ internal static class SubstringFunctions
             return input;
         }
 
+        if (input.Kind == MillerValueKind.Bytes)
+        {
+            return SliceOfBytes(input.BytesValue, arguments, zeroUp);
+        }
+
         string? text = MillerStringText.ToText(input);
         if (text is null)
         {
@@ -42,6 +48,14 @@ internal static class SubstringFunctions
             _ => MillerValue.Empty,
         };
     }
+
+    private static MillerValue SliceOfBytes(ReadOnlyMemory<byte> bytes, IReadOnlyList<MillerValue> arguments, bool zeroUp) =>
+        Slice(arguments[1], arguments[2], bytes.Length, zeroUp) switch
+        {
+            MillerValue outcome => outcome,
+            ValueTuple<int, int> range => MillerValue.FromBytes(bytes.Slice(range.Item1, range.Item2 - range.Item1 + 1).ToArray()),
+            _ => MillerValue.FromBytes([]),
+        };
 
     /// <summary>
     /// Miller's <c>MillerSliceAccess</c>: the zero-based inclusive range, a value to return instead (absent

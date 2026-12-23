@@ -114,4 +114,48 @@ public sealed class DirectoryBrowserTests
         Assert.IsEmpty(browser.Rows);
         Assert.AreEqual((0L, 0L), browser.BarMaxima);
     }
+
+    [TestMethod]
+    public void ListAgain_AfterItemsWentAway_KeepsTheRowOrTheLastOne()
+    {
+        browser.Show(FixtureTree.Scan("/work/t"));
+        browser.Move(Movement.Last);
+
+        browser.ListAgain();
+        int kept = browser.SelectedRow;
+        browser.ReplaceCurrent(FixtureTree.Scan("/work/u"));
+        browser.ListAgain();
+
+        Assert.AreEqual(3, kept);
+        Assert.AreEqual(0, browser.SelectedRow);
+        Assert.AreEqual("x", browser.SelectedItem?.Name);
+    }
+
+    [TestMethod]
+    public void ReplaceCurrent_ListsTheNewItemFromItsFirstRow()
+    {
+        browser.Show(FixtureTree.Scan("/work/t"));
+        browser.Move(Movement.Last);
+
+        browser.ReplaceCurrent(FixtureTree.Scan("/work/t"));
+
+        Assert.AreEqual(0, browser.SelectedRow);
+        Assert.HasCount(4, browser.Rows);
+    }
+
+    [TestMethod]
+    public void MarkedItems_AreUnmarkedInAnotherDirectory()
+    {
+        browser.Show(FixtureTree.Scan("/work/t"));
+        browser.Move(Movement.Down);
+        browser.MarkedItems.Add(browser.SelectedItem!);
+        browser.SortBy(DiskSortKey.Name);
+        int sorted = browser.MarkedItems.Count;
+
+        browser.OpenSelected();
+
+        Assert.AreEqual(1, sorted);
+        Assert.IsEmpty(browser.MarkedItems);
+        Assert.IsNull(browser.SelectedItem);
+    }
 }

@@ -4,7 +4,8 @@ namespace Snip.Miller.Dsl.Functions.StringFunctions;
 
 /// <summary>
 /// Miller's <c>strlen</c>, <c>truncate</c>, <c>leftpad</c> and <c>rightpad</c>, ported from
-/// <c>pkg/bifs/strings.go</c>. Lengths count code points, not bytes.
+/// <c>pkg/bifs/strings.go</c>. Lengths count code points, except
+/// that <c>strlen</c> of a bytes value counts its bytes.
 /// </summary>
 internal static class LengthFunctions
 {
@@ -18,10 +19,12 @@ internal static class LengthFunctions
         registry.Register("rightpad", call => Pad(call.Arguments, padLeft: false));
     }
 
-    private static MillerValue StringLength(MillerValue input) =>
-        MillerStringText.IsStringOrEmpty(input)
-            ? MillerValue.FromInt(MillerStringText.CountRunes(input.OutputText))
-            : MillerValue.Error;
+    private static MillerValue StringLength(MillerValue input) => input.Kind switch
+    {
+        MillerValueKind.String or MillerValueKind.Empty => MillerValue.FromInt(MillerStringText.CountRunes(input.OutputText)),
+        MillerValueKind.Bytes => MillerValue.FromInt(input.BytesValue.Length),
+        _ => MillerValue.Error,
+    };
 
     private static MillerValue Truncate(MillerValue input, MillerValue length)
     {

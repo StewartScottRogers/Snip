@@ -1,3 +1,4 @@
+using Snip.Eza.Code;
 using Snip.Eza.Metadata;
 using Snip.Eza.Options;
 using Snip.Eza.Render;
@@ -60,6 +61,9 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
     private EzaSettings Settings(EzaOptions options, NameSettings names, ulong? width) =>
         new(Render(options, names, width), Filter(options), Sort(options))
         {
+            CodeTable = EzaOptionValues.Code(options.Code),
+            CodeColumns = options.Long ? EzaOptionValues.Code(options.Loc) : null,
+            GitRepositoryStates = options.GitRepos,
             Tree = options.Tree,
             Recurse = options.Recurse,
             Level = options.Level is ulong level ? (int)Math.Min(level, int.MaxValue) : null,
@@ -110,7 +114,7 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
                 colours)
             : null;
 
-    private static LongColumnChoice Columns(EzaOptions options) => new()
+    private static LongColumnChoice Columns(EzaOptions options) => WithCode(EzaOptionValues.Code(options.Loc), new LongColumnChoice
     {
         Inode = options.Inode,
         Octal = options.OctalPermissions,
@@ -123,6 +127,18 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
         Flags = options.Flags,
         SecurityContext = options.Context,
         Times = Times(options),
+        Git = options.Git && ShowsGit(options),
+        GitRepo = (options.GitRepos || options.GitReposNoStatus) && ShowsGit(options),
+    });
+
+    // Measured: EZA_OVERRIDE_GIT set to anything, empty included, does what --no-git does; neither stops --git-ignore.
+    private static bool ShowsGit(EzaOptions options) => !options.NoGit && options.Environment.OverrideGit is null;
+
+    private static LongColumnChoice WithCode(CodeMode? mode, LongColumnChoice columns) => columns with
+    {
+        Language = mode is not null,
+        CodeLines = mode is CodeMode.Lines or CodeMode.Both,
+        CodePercent = mode is CodeMode.Percent or CodeMode.Both,
     };
 
     private static IReadOnlyCollection<TimeField> Times(EzaOptions options)
@@ -173,6 +189,7 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
         OnlyFiles = options.OnlyFiles,
         ShowSymlinks = options.ShowSymlinks,
         NoSymlinks = options.NoSymlinks,
+        GitIgnore = options.GitIgnore,
         IgnoreGlobs = options.IgnoreGlob is { } globs ? IgnoreGlob.ParseList(globs) : [],
     };
 

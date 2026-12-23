@@ -19,10 +19,10 @@ internal sealed partial class JqInterpreter
         [typeof(JqIdentity)] = (_, _, input, _) => new JqSingleOutput<JqValue>(input),
         [typeof(JqRecurseAll)] = (_, _, input, _) => new JqEnumeratedOutputs<JqValue>(() => JqIndexing.RecurseAll(input)),
         [typeof(JqConstant)] = (_, node, _, _) => new JqSingleOutput<JqValue>(ConstantValue((JqConstant)node)),
-        [typeof(Parser.Syntax.JqString)] = (interpreter, node, input, scope) => new JqEnumeratedOutputs<JqValue>(() => interpreter.EvaluateString((Parser.Syntax.JqString)node, input, scope)),
+        [typeof(Parser.Syntax.JqString)] = (interpreter, node, input, scope) => interpreter.EvaluateString((Parser.Syntax.JqString)node, input, scope),
         [typeof(JqFormat)] = (interpreter, node, input, _) => new JqComputedOutput<JqValue>(() => interpreter.Format(((JqFormat)node).Name, input)),
         [typeof(Parser.Syntax.JqArray)] = (interpreter, node, input, scope) => new JqComputedOutput<JqValue>(() => interpreter.EvaluateArray((Parser.Syntax.JqArray)node, input, scope)),
-        [typeof(Parser.Syntax.JqObject)] = (interpreter, node, input, scope) => new JqEnumeratedOutputs<JqValue>(() => interpreter.EvaluateObject((Parser.Syntax.JqObject)node, input, scope)),
+        [typeof(Parser.Syntax.JqObject)] = (interpreter, node, input, scope) => interpreter.EvaluateObject((Parser.Syntax.JqObject)node, input, scope),
         [typeof(JqLocation)] = (_, node, _, _) => new JqSingleOutput<JqValue>(LocationValue((JqLocation)node)),
         [typeof(JqVariable)] = (interpreter, node, _, scope) => new JqSingleOutput<JqValue>(interpreter.VariableValue((JqVariable)node, scope)),
         [typeof(JqIndex)] = (interpreter, node, input, scope) => interpreter.EvaluateIndex((JqIndex)node, input, scope),
@@ -37,11 +37,11 @@ internal sealed partial class JqInterpreter
         [typeof(JqLabel)] = (interpreter, node, input, scope) => new JqDeferredGenerator<JqValue>(() => interpreter.EvaluateLabel((JqLabel)node, input, scope)),
         [typeof(JqBreak)] = (_, node, _, scope) => new JqComputedOutput<JqValue>(() => throw new JqError(scope.FindLabel(((JqBreak)node).Label))),
         [typeof(JqBind)] = (interpreter, node, input, scope) => interpreter.EvaluateBind((JqBind)node, input, scope),
-        [typeof(JqReduce)] = (interpreter, node, input, scope) => new JqEnumeratedOutputs<JqValue>(() => interpreter.EvaluateReduce((JqReduce)node, input, scope)),
-        [typeof(JqForeach)] = (interpreter, node, input, scope) => new JqEnumeratedOutputs<JqValue>(() => interpreter.EvaluateForeach((JqForeach)node, input, scope)),
+        [typeof(JqReduce)] = (interpreter, node, input, scope) => interpreter.EvaluateReduce((JqReduce)node, input, scope),
+        [typeof(JqForeach)] = (interpreter, node, input, scope) => interpreter.EvaluateForeach((JqForeach)node, input, scope),
         [typeof(JqFunctionScope)] = (interpreter, node, input, scope) => interpreter.EvaluateFunctionScope((JqFunctionScope)node, input, scope),
         [typeof(JqCall)] = (interpreter, node, input, scope) => new JqDeferredGenerator<JqValue>(() => interpreter.EvaluateCall((JqCall)node, input, scope)),
-        [typeof(JqAssignment)] = (interpreter, node, input, scope) => new JqEnumeratedOutputs<JqValue>(() => interpreter.paths.EvaluateAssignment((JqAssignment)node, input, scope)),
+        [typeof(JqAssignment)] = (interpreter, node, input, scope) => interpreter.paths.EvaluateAssignment((JqAssignment)node, input, scope),
     };
 
     private readonly JqBuiltinCatalogue catalogue;

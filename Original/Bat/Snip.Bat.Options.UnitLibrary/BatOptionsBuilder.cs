@@ -79,6 +79,7 @@ internal static class BatOptionsBuilder
             MainSetters[occurrence.Spec.Long](options, occurrence);
         }
 
+        options.PlainGivenAfterPaging = LastPosition(matches, "plain") > LastPosition(matches, "paging");
         AddAll(options.Files, matches.Files);
         return options;
     }
@@ -96,6 +97,9 @@ internal static class BatOptionsBuilder
 
         return options;
     }
+
+    private static int LastPosition(BatArgumentMatches matches, string name) =>
+        matches.Arguments.Find(occurrence => occurrence.Spec.Long == name)?.LastPosition ?? 0;
 
     private static string Last(BatArgumentOccurrence given) => given.Values[^1];
 

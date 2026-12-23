@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Eza.Code.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Ignore\Snip.Ignore.UnitLibrary\Snip.Ignore.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Eza.Git.UnitLibrary\Snip.Eza.Git.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Eza.Metadata.UnitLibrary\Snip.Eza.Metadata.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Eza.Render.UnitLibrary\Snip.Eza.Render.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

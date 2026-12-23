@@ -74,22 +74,6 @@ public sealed partial class BatCommandTests
     }
 
     [TestMethod]
-    public void Run_PagingAlways_IsNotYetPorted()
-    {
-        BatRunResult result = new BatTestSystem().Run("--paging=always", "a.txt");
-
-        Assert.AreEqual(new BatRunResult(2, string.Empty, "snip view: the pager (--paging=always) is not yet ported from bat.\n"), result);
-    }
-
-    [TestMethod]
-    public void Run_PagingAlwaysThenPlainTwice_PagesNothing()
-    {
-        BatRunResult result = new BatTestSystem().Run("--paging=always", "-pp", "a.txt");
-
-        Assert.AreEqual(new BatRunResult(0, "a\nb\n", string.Empty), result);
-    }
-
-    [TestMethod]
     [DataRow("--diagnostic", "--diagnostic")]
     [DataRow("--acknowledgements", "--acknowledgements")]
     [DataRow("--generate-config-file", "--generate-config-file")]

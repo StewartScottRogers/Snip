@@ -100,4 +100,16 @@ public sealed class XtabRecordWriterTests
 
     private static string WriteAsXtab(RecordWriterOptions options, XtabWriterOptions xtabOptions, string dkvp) =>
         RoundTrip.Run(new DkvpRecordReader(new RecordReaderOptions()), new XtabRecordWriter(options, xtabOptions), dkvp).Records;
+
+    [TestMethod]
+    public void WriteRecord_MapAndArrayFields_WritesMultiLineJson() =>
+        Assert.AreEqual(
+            "a 1\nm {\n  \"p|q\": \"│\",\n  \"y\": [\n    1,\n    {\n      \"z\": 31\n    }\n  ]\n}\nr [1, \"b,c\"]\ne {}\nf []\n",
+            CollectionFields.Write(new XtabRecordWriter(new RecordWriterOptions(), new XtabWriterOptions())));
+
+    [TestMethod]
+    public void WriteRecord_MapAndArrayFieldsRightAligned_PadsByTheWholeJsonsWidth() =>
+        Assert.AreEqual(
+            "a                                                       1\nm {\n  \"p|q\": \"│\",\n  \"y\": [\n    1,\n    {\n      \"z\": 31\n    }\n  ]\n}\nr                                              [1, \"b,c\"]\ne                                                      {}\nf                                                      []\n",
+            CollectionFields.Write(new XtabRecordWriter(new RecordWriterOptions(), new XtabWriterOptions { RightAlignValues = true })));
 }

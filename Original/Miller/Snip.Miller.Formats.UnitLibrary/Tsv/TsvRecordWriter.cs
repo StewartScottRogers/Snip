@@ -1,4 +1,5 @@
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Json;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Tsv;
@@ -50,7 +51,7 @@ public sealed class TsvRecordWriter : IRecordWriter
                 $"mlr: TSV schema change: first keys \"{string.Join(FieldSeparator, this.header)}\"; current keys \"{string.Join(FieldSeparator, names)}\"\nmlr: exiting due to data error");
         }
 
-        List<string> values = [.. record.Select(field => TsvFieldCodec.Encode(field.Value.OutputText))];
+        List<string> values = [.. record.Select(field => TsvFieldCodec.Encode(FieldValueText.Of(field.Value)))];
         while (values.Count < this.header.Count)
         {
             values.Add(string.Empty);

@@ -1,4 +1,5 @@
 using System.Text;
+using Snip.StandardStreams;
 
 namespace Snip.Fd;
 
@@ -34,6 +35,18 @@ public sealed class TextWriterByteStreamTests
     }
 
     [TestMethod]
+    public void Write_OnceTheReaderHasGone_DropsTheText()
+    {
+        using WriterWithoutReader writer = new();
+        using TextWriterByteStream stream = new(writer);
+
+        stream.Write("a"u8);
+        stream.Write("b"u8);
+
+        Assert.AreEqual(2, writer.Attempts);
+    }
+
+    [TestMethod]
     public void Capabilities_AreWriteOnly()
     {
         using TextWriterByteStream stream = new(TextWriter.Null);
@@ -54,5 +67,17 @@ public sealed class TextWriterByteStreamTests
         _ = Assert.ThrowsExactly<NotSupportedException>(() => stream.Read(new byte[1], 0, 1));
         _ = Assert.ThrowsExactly<NotSupportedException>(() => stream.Seek(0, SeekOrigin.Begin));
         _ = Assert.ThrowsExactly<NotSupportedException>(() => stream.SetLength(0));
+    }
+
+    /// <summary>A writer whose reader has gone.</summary>
+    private sealed class WriterWithoutReader : StringWriter
+    {
+        public int Attempts { get; private set; }
+
+        public override void Write(char[]? buffer)
+        {
+            Attempts++;
+            throw new OutputReaderGoneException();
+        }
     }
 }

@@ -1,6 +1,7 @@
 using Snip.Command.Abstractions;
 using Snip.Fd.Options;
 using Snip.Ignore;
+using Snip.StandardStreams;
 using Snip.Walk;
 
 namespace Snip.Fd;
@@ -60,7 +61,14 @@ public sealed class FdCommand : ISnipCommand
             return parsed.ExitCode;
         }
 
-        // ISnipCommand.Run is synchronous; the walk runs on its own thread (ADR-0024), so waiting here cannot deadlock.
-        return search.RunAsync(parsed.Options, currentDirectory(), invocation).GetAwaiter().GetResult();
+        try
+        {
+            // ISnipCommand.Run is synchronous; the walk runs on its own thread (ADR-0024), so waiting here cannot deadlock.
+            return search.RunAsync(parsed.Options, currentDirectory(), invocation).GetAwaiter().GetResult();
+        }
+        catch (OutputReaderGoneException)
+        {
+            return FdSearch.ErrorExitCode; // fd says nothing, on every platform (measured).
+        }
     }
 }

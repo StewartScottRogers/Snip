@@ -20,8 +20,8 @@ internal sealed partial class JqInterpreter
         [("input", 0)] = (interpreter, _, _, _) => new JqSingleOutput<JqValue>(interpreter.ReadInput()),
         [("inputs", 0)] = (interpreter, _, _, _) => new JqEnumeratedOutputs<JqValue>(interpreter.ReadInputs),
         [("path", 1)] = (interpreter, call, input, scope) => interpreter.paths.EvaluatePath(call.Arguments[0], input, scope),
-        [("getpath", 1)] = (interpreter, call, input, scope) => new JqEnumeratedOutputs<JqValue>(() => interpreter.paths.EvaluateGetPath(call.Arguments[0], input, scope)),
-        [("range", 2)] = (interpreter, call, input, scope) => new JqEnumeratedOutputs<JqValue>(() => interpreter.EvaluateRange(call, input, scope)),
+        [("getpath", 1)] = (interpreter, call, input, scope) => interpreter.paths.EvaluateGetPath(call.Arguments[0], input, scope),
+        [("range", 2)] = (interpreter, call, input, scope) => interpreter.EvaluateRange(call, input, scope),
         [("debug", 1)] = (interpreter, call, input, scope) => new JqEnumeratedOutputs<JqValue>(() => interpreter.DebugEach(call.Arguments[0], input, scope)),
         [("last", 1)] = (interpreter, call, input, scope) => new JqEnumeratedOutputs<JqValue>(() => LastOf(interpreter.Evaluate(call.Arguments[0], input, scope))),
     };
@@ -101,10 +101,13 @@ internal sealed partial class JqInterpreter
     }
 
     // builtin.c's bytecoded range/2: for each start (outer), each end, then start, start + 1, ... while below end.
-    private IEnumerable<JqValue> EvaluateRange(JqCall call, JqValue input, JqScope scope)
+    private JqFlatMap<JqValue, JqValue> EvaluateRange(JqCall call, JqValue input, JqScope scope)
     {
-        return Evaluate(call.Arguments[0], input, scope)
-            .SelectMany(start => Evaluate(call.Arguments[1], input, scope).SelectMany(end => JqRange.Count(start, end)));
+        return new JqFlatMap<JqValue, JqValue>(
+            Generate(call.Arguments[0], input, scope),
+            start => new JqFlatMap<JqValue, JqValue>(
+                Generate(call.Arguments[1], input, scope),
+                end => new JqEnumeratedOutputs<JqValue>(() => JqRange.Count(start, end))));
     }
 
     // builtin.jq's `def debug(msgs): (msgs | debug | empty), .;`: every message to debug/0 first, then the input once.

@@ -10,11 +10,11 @@ namespace Snip.Gdu.Report.Json;
 /// </summary>
 internal static class ImportedDiskUsageTotals
 {
-    public static void Compute(DiskDirectory root, IReadOnlySet<DiskDirectory> keptWhole) => Compute(root, keptWhole, []);
+    public static void Compute(DiskDirectory root) => Compute(root, []);
 
-    private static void Compute(DiskDirectory directory, IReadOnlySet<DiskDirectory> keptWhole, HashSet<(ulong? Device, ulong? Inode)> countedLinks)
+    private static void Compute(DiskDirectory directory, HashSet<(ulong? Device, ulong? Inode)> countedLinks)
     {
-        if (keptWhole.Contains(directory))
+        if (directory.KeepsTotals)
         {
             return;
         }
@@ -24,7 +24,7 @@ internal static class ImportedDiskUsageTotals
         long itemCount = 1;
         foreach (DiskItem child in directory.Children)
         {
-            long share = TotalChild(directory, child, keptWhole, countedLinks) ? 1 : 0;
+            long share = TotalChild(directory, child, countedLinks) ? 1 : 0;
             apparentSize += share * child.ApparentSize;
             diskUsage += share * child.DiskUsage;
             itemCount += child.ItemCount;
@@ -38,7 +38,7 @@ internal static class ImportedDiskUsageTotals
 
     private static DateTimeOffset Later(DateTimeOffset first, DateTimeOffset second) => second > first ? second : first;
 
-    private static bool TotalChild(DiskDirectory directory, DiskItem child, IReadOnlySet<DiskDirectory> keptWhole, HashSet<(ulong? Device, ulong? Inode)> countedLinks)
+    private static bool TotalChild(DiskDirectory directory, DiskItem child, HashSet<(ulong? Device, ulong? Inode)> countedLinks)
     {
         if (child is DiskFile file)
         {
@@ -46,7 +46,7 @@ internal static class ImportedDiskUsageTotals
         }
 
         DiskDirectory childDirectory = (DiskDirectory)child;
-        Compute(childDirectory, keptWhole, countedLinks);
+        Compute(childDirectory, countedLinks);
         MarkErrorBelow(directory, childDirectory);
         return true;
     }

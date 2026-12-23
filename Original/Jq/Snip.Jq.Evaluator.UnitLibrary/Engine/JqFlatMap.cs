@@ -18,4 +18,7 @@ internal sealed class JqFlatMap<TSource, T>(JqGenerator<TSource> source, Func<TS
     {
         return sources.TryNext(out TSource? value, out bool isLast) ? JqStep<T>.Run(body(value), isLast) : JqStep<T>.Done;
     }
+
+    /// <inheritdoc/>
+    public override bool Recover(JqError error, bool isDownstream) => sources.RecoverDownstream(error);
 }

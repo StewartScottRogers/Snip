@@ -42,11 +42,20 @@ internal sealed class ResultWriter
         jsonPrinter = new JsonPrinter(stream, clock);
     }
 
-    /// <summary>Prints one file, and tells whether it counts as a match.</summary>
+    /// <summary>Whether a file counts as a match. One whose search did not finish does not.</summary>
+    /// <param name="file">What its search found.</param>
+    /// <param name="isComplete">Whether the search finished.</param>
+    public bool CountsAsMatch(SearchedFile file, bool isComplete)
+    {
+        bool hasMatch = file.HasMatchingLine && (output.PrintsLines || !file.IsSummarySuppressed);
+        return isComplete && hasMatch != output.CountsFilesWithoutMatch;
+    }
+
+    /// <summary>Prints one file.</summary>
     /// <param name="file">What its search found.</param>
     /// <param name="isComplete">Whether the search finished. Of one that did not, only the lines found are printed.</param>
     /// <exception cref="IOException">Standard output cannot be written to, such as a pipe whose reader is gone.</exception>
-    public bool Write(SearchedFile file, bool isComplete)
+    public void Write(SearchedFile file, bool isComplete)
     {
         if (output.IsJson)
         {
@@ -61,8 +70,6 @@ internal sealed class ResultWriter
         {
             stream.Flush();
         }
-
-        return isComplete && CountsAsMatch(file);
     }
 
     /// <summary>Prints the totals, when they were asked for.</summary>
@@ -84,12 +91,6 @@ internal sealed class ResultWriter
         }
 
         stream.Flush();
-    }
-
-    private bool CountsAsMatch(SearchedFile file)
-    {
-        bool hasMatch = file.HasMatchingLine && (output.PrintsLines || !file.IsSummarySuppressed);
-        return hasMatch != output.CountsFilesWithoutMatch;
     }
 
     private void WriteJson(SearchedFile file, bool isComplete)

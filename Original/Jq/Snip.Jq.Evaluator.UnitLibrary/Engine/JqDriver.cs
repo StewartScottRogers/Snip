@@ -4,8 +4,8 @@ namespace Snip.Jq.Evaluator.Engine;
 
 /// <summary>
 /// Runs a <see cref="JqGenerator{T}"/> on a stack kept on the heap, as jq's bytecode interpreter keeps its fork stack:
-/// a pushed generator runs on top until it is done, a tail replaces the generator on top, and a jq error drops
-/// generators from the top until one recovers it. Each output costs one call per generator on top, however deep
+/// a pushed generator runs on top until it is done, a tail replaces the generator on top, and a jq error, raised here or
+/// by whatever consumes the outputs, drops generators from the top until one recovers it. Each output costs one call per generator on top, however deep
 /// the jq recursion behind it.
 /// </summary>
 /// <typeparam name="T">The kind of output.</typeparam>
@@ -34,7 +34,7 @@ internal sealed class JqDriver<T>(JqGenerator<T> root)
     {
         while (top is not null)
         {
-            JqStep<T> step = Step(top);
+            JqStep<T> step = Step();
             switch (step.Kind)
             {
                 case JqStepKind.Yield:
@@ -64,40 +64,51 @@ internal sealed class JqDriver<T>(JqGenerator<T> root)
         return false;
     }
 
+    /// <summary>
+    /// Offers the generators still running a jq error raised by whatever consumed the last output, from the top down;
+    /// those that do not recover it are dropped.
+    /// </summary>
+    /// <returns>Whether one recovered it, so that <see cref="TryNext"/> goes on from there.</returns>
+    public bool RecoverDownstream(JqError error) => Unwind(error, isDownstream: true);
+
     private void Pop()
     {
         top = beneath is { Count: > 0 } ? beneath.Pop() : null;
     }
 
-    private JqStep<T> Step(JqGenerator<T> generator)
+    private JqStep<T> Step()
     {
-        JqError raised;
-        try
+        while (true)
         {
-            return generator.Next();
-        }
-        catch (JqError error)
-        {
-            raised = error;
-        }
+            JqError raised;
+            try
+            {
+                return top!.Next();
+            }
+            catch (JqError error)
+            {
+                raised = error;
+            }
 
-        return Recover(raised);
+            if (!Unwind(raised, isDownstream: false))
+            {
+                throw raised;
+            }
+        }
     }
 
-    // Drops the generator that raised the error, then each beneath it that does not recover it.
-    private JqStep<T> Recover(JqError error)
+    private bool Unwind(JqError error, bool isDownstream)
     {
-        Pop();
         while (top is not null)
         {
-            if (top.Recover(error) is JqStep<T> recovered)
+            if (top.Recover(error, isDownstream))
             {
-                return recovered;
+                return true;
             }
 
             Pop();
         }
 
-        throw error;
+        return false;
     }
 }

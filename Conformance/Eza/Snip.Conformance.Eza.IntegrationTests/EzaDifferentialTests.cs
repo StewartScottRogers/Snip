@@ -30,11 +30,27 @@ public sealed class EzaDifferentialTests
         .AddFile("src/main.rs", string.Empty)
         .AddFile("src/sub/lib.rs", string.Empty);
 
+    // Lines of code in several languages, in a repository whose ignore files eza's two builds read differently.
+    private static readonly FixtureTreeBuilder SourceTree = new FixtureTreeBuilder()
+        .AddFile(".git/HEAD", "ref: refs/heads/main\n")
+        .AddDirectory(".git/objects")
+        .AddDirectory(".git/refs")
+        .AddFile(".gitignore", "*.lua\n/build\nsrc/gen.go\n")
+        .AddFile("a.txt", "hello\n")
+        .AddFile("build/out.js", "x\n/*\n\n*/ y\n")
+        .AddFile("src/.gitignore", "skip.c\n")
+        .AddFile("src/a.py", "# c\nimport os\n\"\"\"\ndoc\n\"\"\"\n\nx=1\n")
+        .AddFile("src/gen.go", string.Concat(Enumerable.Repeat("x\n", 1234)))
+        .AddFile("src/latin1.c", [0x61, 0x0A, 0xE9, 0x0A])
+        .AddFile("src/main.rs", "// c\nfn main() {\n\n  let a = \"//x\"; // t\n  /* b\n\n  */\n}\n")
+        .AddFile("src/skip.c", "x\n")
+        .AddFile("src/x.lua", "x\n");
+
     // Every variable Eza.md lists, and its EXA_ fallback, removed.
     private static readonly string[] EzaVariables =
     [
         "COLUMNS", "NO_COLOR", "LS_COLORS", "EZA_COLORS", "EXA_COLORS", "EZA_STRICT", "EXA_STRICT", "EZA_GRID_ROWS",
-        "EXA_GRID_ROWS", "EZA_ICON_SPACING", "EXA_ICON_SPACING", "EZA_OVERRIDE_GIT", "EZA_MIN_LUMINANCE",
+        "EXA_GRID_ROWS", "EZA_ICON_SPACING", "EXA_ICON_SPACING", "EZA_OVERRIDE_GIT", "EXA_OVERRIDE_GIT", "EZA_MIN_LUMINANCE",
         "EZA_ICONS_AUTO", "EZA_STDIN_SEPARATOR", "EZA_CONFIG_DIR",
     ];
 
@@ -113,9 +129,36 @@ public sealed class EzaDifferentialTests
     public async Task ColourAndIcons_PaintTheNames_MatchesEza(params string[] arguments) =>
         await AssertMatchesEzaAsync(arguments);
 
-    // --code is not yet ported (BL-287): the case ends Inconclusive while snip says so, and compares once it is.
     [TestMethod]
-    public async Task Code_PrintsTheLinesOfCodeTable_MatchesEza() => await AssertMatchesEzaAsync("--code", ".");
+    [DataRow("--code", ".")]
+    [DataRow("--code=lines", "--color=always", ".")]
+    [DataRow("--code=percent", "src", "nosuch")]
+    [DataRow("--code", "a.txt")]
+    [DataRow("-l", "--no-time", "-h", "--loc", ".")]
+    [DataRow("-l", "--no-time", "--loc=lines", "--color=always", "src")]
+    [DataRow("-l", "--no-time", "--loc=percent", "-T", ".")]
+    [DataRow("-l", "--no-time", "--loc", "-R", ".")]
+    [DataRow("-l", "--no-time", "--loc", "-S", "src/main.rs", "src/a.py")]
+    public async Task Code_CountsLinesByLanguage_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { Tree = SourceTree }, arguments);
+
+    // SourceTree is a repository with no commit, so its files are untracked or ignored.
+    [TestMethod]
+    [DataRow("-1", "--git-ignore", "-a", ".")]
+    [DataRow("-T", "--git-ignore", ".")]
+    [DataRow("-l", "--no-time", "--git", "-h", "-a", ".")]
+    [DataRow("-l", "--no-time", "--git", "--color=always", "-T", ".")]
+    [DataRow("-l", "--no-time", "--git", "-R", "src", "a.txt")]
+    [DataRow("-l", "--no-time", "--git", "--no-git", ".")]
+    [DataRow("-l", "--no-time", "--git-repos", "--color=always", "-d", ".", "src")]
+    [DataRow("-l", "--no-time", "--git-repos", "src")]
+    [DataRow("-l", "--no-time", "--git-repos-no-status", "-T", "-h", ".")]
+    public async Task Git_ShowsStatusAndRepositories_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { Tree = SourceTree }, arguments);
+
+    [TestMethod]
+    public async Task OverrideGit_RemovesTheColumns_MatchesEza() =>
+        await AssertMatchesEzaAsync(new EzaRun { Tree = SourceTree, Environment = { ["EZA_OVERRIDE_GIT"] = "" } }, "-l", "--no-time", "--git", ".");
 
     [TestMethod]
     [DataRow("--help")]
@@ -200,7 +243,7 @@ public sealed class EzaDifferentialTests
         {
             DifferentialCase differentialCase = new(["list"], arguments) { StandardInput = run.StandardInput, Environment = environment };
             DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), eza, SnipExecutablePath)
-                .RunAsync(differentialCase, Fixture, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
+                .RunAsync(differentialCase, run.Tree, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
             string snipError = Encoding.UTF8.GetString(outcome.Snip.StandardError.Span);
             if (!outcome.IsMatch && snipError.Contains("is not yet ported from eza.", StringComparison.Ordinal))
             {
@@ -218,6 +261,8 @@ public sealed class EzaDifferentialTests
     private sealed class EzaRun
     {
         public byte[] StandardInput { get; init; } = [];
+
+        public FixtureTreeBuilder Tree { get; init; } = Fixture;
 
         public Dictionary<string, string?> Environment { get; } = [];
     }

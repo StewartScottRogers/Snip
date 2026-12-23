@@ -16,4 +16,12 @@ public static class GduCommandLine
         GduOptions? options = GduFlagParser.Parse(arguments, configured, out string? error);
         return new GduCommandLineResult(options, error, messages);
     }
+
+    /// <summary>Parses gdu's command line <paramref name="arguments"/> for the flags it sets, reading no config file.</summary>
+    /// <param name="arguments">The arguments after the program name.</param>
+    public static GduParsedFlags ParseSetFlags(IReadOnlyList<string> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        return GduFlagParser.ParseSetFlags(arguments);
+    }
 }

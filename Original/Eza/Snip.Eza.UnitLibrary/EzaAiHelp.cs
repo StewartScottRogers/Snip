@@ -19,7 +19,8 @@ internal static class EzaAiHelp
           `--color-scale [all|age|size]`, `--color-scale-mode fixed|gradient`, `--icons [WHEN]`, `--hyperlink [WHEN]`,
           `--no-quotes`. WHEN is `always`, `auto` or `never`; an optional value takes the next argument, so write `--icons=always`.
         - Filtering: `-a`/`--all` (twice adds `.` and `..`), `-A`/`--almost-all`, `-d`/`--treat-dirs-as-files`,
-          `-D`/`--only-dirs`, `-f`/`--only-files`, `--show-symlinks`, `--no-symlinks`, `-I`/`--ignore-glob 'GLOB|GLOB'`.
+          `-D`/`--only-dirs`, `-f`/`--only-files`, `--show-symlinks`, `--no-symlinks`, `-I`/`--ignore-glob 'GLOB|GLOB'`,
+          `--git-ignore` (what git ignores in the repository of a FILE; a tracked file stays unless its directory is ignored).
         - Sorting: `-s`/`--sort name|Name|.name|.Name|size|ext|Ext|date|age|changed|accessed|created|type|none`,
           `-r`/`--reverse`, `--group-directories-first`, `--group-directories-last`.
         - Long view: `-h`/`--header`, `-i`/`--inode`, `-o`/`--octal-permissions`, `-H`/`--links`, `-b`/`--binary`,
@@ -27,11 +28,17 @@ internal static class EzaAiHelp
           `--changed`, `-U`, `--time-style default|iso|long-iso|full-iso|relative|+FORMAT`, `-O`/`--flags`, `-Z`/`--context`,
           `--no-permissions`, `--no-filesize`, `--no-user`, `--no-time`, `--no-git`. On Windows the permissions column
           shows file attributes and there is no inode, links, blocks, user or group column.
+        - Git, with `-l`: `--git` adds each entry's status in the repository of a FILE, staged then unstaged (`-` none, `N` new, `M`
+          modified, `D` deleted, `T` type changed, `U` conflicted, `I` ignored; a directory sums up its files); `--git-repos` adds each
+          repository's state (`|` clean, `+` changed) and branch, and `--git-repos-no-status` the branch alone. A column with
+          nothing to show is left out.
+        - Lines of code: `--code[=lines|percent|both]` prints a table by language instead of listing, counting each FILE to the
+          bottom but for names starting with `.` and what git ignores; `-l --loc[=lines|percent|both]` adds each file's
+          language, code lines and share of the listing's code. Write the mode with `=`.
         - `-?`/`--help`, `-v`/`--version`.
         Environment: `COLUMNS`, `NO_COLOR`, `LS_COLORS`, `EZA_COLORS`, `EZA_ICONS_AUTO`, `EZA_ICON_SPACING`,
-        `EZA_MIN_LUMINANCE`, `EZA_STRICT`, `EZA_STDIN_SEPARATOR` (each `EZA_` variable falls back to `EXA_`).
-        Not yet ported (exit 2 with a message): `--code`, `--loc`, `--git`, `--git-repos`, `--git-repos-no-status`,
-        `--git-ignore`, `--total-size`, `-M`/`--mounts`, `-@`/`--extended`, `-X`/`--dereference`, `--smart-group`,
+        `EZA_MIN_LUMINANCE`, `EZA_OVERRIDE_GIT` (set: as `--no-git`), `EZA_STRICT`, `EZA_STDIN_SEPARATOR` (each `EZA_` variable falls back to `EXA_`).
+        Not yet ported (exit 2 with a message): `--total-size`, `-M`/`--mounts`, `-@`/`--extended`, `-X`/`--dereference`, `--smart-group`,
         `--short-nix`.
 
         Example: `snip list -1 --group-directories-first src` prints the directories of `src`, then its files, one per line.

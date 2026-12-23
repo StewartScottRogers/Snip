@@ -122,6 +122,17 @@ public sealed class BatOptionsParserTests
     }
 
     [TestMethod]
+    [DataRow("--paging=always -pp", true)]
+    [DataRow("-p --paging=always -p", true)]
+    [DataRow("-p", true)]
+    [DataRow("-pp --paging=always", false)]
+    [DataRow("--paging=always", false)]
+    public void Parse_PlainAndPaging_TellsWhetherPlainWasLastGivenAfterPaging(string arguments, bool expected)
+    {
+        Assert.AreEqual(expected, ParseOptions(arguments.Split(' ')).PlainGivenAfterPaging);
+    }
+
+    [TestMethod]
     public void Parse_NoPagingAfterPaging_RemovesPaging()
     {
         BatOptions options = ParseOptions("--paging", "always", "-P");

@@ -13,7 +13,7 @@ stream drops that error, and off Windows Snip's own stream did the same on purpo
 
 - **A second way to open standard output, not a change to the first.** `ProcessStandardStreams.OpenOutputReportingGoneReader`
   gives a stream whose every write throws once the reader of the pipe has gone. `OpenOutput` and `OpenError` go on dropping what
-  is written then. No command uses the new stream yet: BL-492 opens it in `Snip.Console`.
+  is written then. `Snip.Console` opens the new stream for every command (ADR-0192).
 - **`OutputReaderGoneException`, an `IOException`.** The host can tell a gone reader from a full disk, while a command that
   catches `IOException`, as `snip search` does, needs no reference to this library.
 - **The descriptor always reports; `DescriptorStream` drops or passes on.** Tests cover both with a fake descriptor.

@@ -22,7 +22,7 @@ public sealed class GduCommandFinderTests
     [DataRow("CompletionShell", "bash", "", "completion", "bash")]
     [DataRow("CompletionShell", "zsh", "--no-descriptions=1|x", "completion", "zsh", "--no-descriptions=1", "x")]
     [DataRow("DynamicCompletion", null, "a", "__complete", "a")]
-    [DataRow("DynamicCompletion", null, "", "__completeNoDesc")]
+    [DataRow("DynamicCompletionWithoutDescriptions", null, "", "__completeNoDesc")]
     public void Find_CommandLine_FindsTheCommandAsCobraDoes(string kind, string? shell, string rest, params string[] arguments)
     {
         GduCommandTarget target = GduCommandFinder.Find(arguments);

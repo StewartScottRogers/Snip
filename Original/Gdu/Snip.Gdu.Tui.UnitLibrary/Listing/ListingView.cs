@@ -80,7 +80,7 @@ internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, Directo
         AppendSize(text, browser.Totals.ApparentSize);
         text.Append(" Items: ", theme.FooterText);
         text.Append(browser.Totals.ItemCount.ToString(CultureInfo.InvariantCulture), theme.FooterNumber);
-        return text.Append($" Sorting by: {SortKeyName(browser.SortKey)} {(browser.SortOrder == DiskSortOrder.Ascending ? "asc" : "desc")}", theme.FooterText);
+        return text.Append($" Sorting by: {SortKeyName(browser.SortKey)} {(browser.SortOrder == DiskSortOrder.Ascending ? "asc" : "desc")}{options.TimeFilterText}", theme.FooterText);
     }
 
     private static string SortKeyName(DiskSortKey key) => key switch

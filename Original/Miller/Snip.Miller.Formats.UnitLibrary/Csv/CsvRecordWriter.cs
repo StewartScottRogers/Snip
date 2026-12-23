@@ -1,4 +1,5 @@
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Json;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Csv;
@@ -59,7 +60,7 @@ public sealed class CsvRecordWriter : IRecordWriter
         List<string> values = [];
         foreach (KeyValuePair<string, MillerValue> field in record)
         {
-            values.Add(field.Value.OutputText);
+            values.Add(FieldValueText.Of(field.Value));
         }
 
         this.WriteLine(values, Math.Max(values.Count, this.header.Count), output);

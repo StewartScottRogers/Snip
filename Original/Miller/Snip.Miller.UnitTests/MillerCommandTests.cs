@@ -1,4 +1,5 @@
 using Snip.Command.Abstractions;
+using Snip.StandardStreams;
 
 namespace Snip.Miller;
 
@@ -160,5 +161,28 @@ public sealed class MillerCommandTests
 
         Assert.AreEqual((2, string.Empty), (exitCode, output));
         StringAssert.StartsWith(error, "panic: runtime error: index out of range");
+    }
+
+    [TestMethod]
+    [DataRow("windows/amd64", 1, "mlr: write /dev/stdout: The pipe is being closed.\n")]
+    [DataRow("linux/amd64", 141, "")]
+    public void Run_ReaderOfTheOutputIsGone_EndsAsMillerDoesOnThePlatform(string platform, int expectedExitCode, string expectedError)
+    {
+        using StringReader input = new(string.Empty);
+        using OutputWithoutReader output = new();
+        using StringWriter error = new();
+        MillerCommand command = new(new FakeMillerSystem().System with { Platform = platform });
+
+        int exitCode = command.Run(new SnipInvocation(["--icsv", "--ojson", "cat", "in.csv"], input, output, error, CancellationToken.None));
+
+        Assert.AreEqual((expectedExitCode, expectedError), (exitCode, error.ToString()));
+    }
+
+    /// <summary>Standard output once the program reading it has gone.</summary>
+    private sealed class OutputWithoutReader : StringWriter
+    {
+        public override void Write(char value) => throw new OutputReaderGoneException();
+
+        public override void Write(string? value) => throw new OutputReaderGoneException();
     }
 }

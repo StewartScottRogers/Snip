@@ -1,5 +1,6 @@
 using System.Text;
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Json;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Pprint;
@@ -131,12 +132,12 @@ public sealed class PprintRecordWriter : IRecordWriter
                 this.WritePlainRow(output, record.Names.Select(name => (name, widths[name], this.HeaderIsRight(name, rightHeaders))));
             }
 
-            this.WritePlainRow(output, record.Select(field => (DashIfEmpty(field.Value.OutputText), widths[field.Key], this.ValueIsRight(field.Value))));
+            this.WritePlainRow(output, record.Select(field => (DashIfEmpty(FieldValueText.Of(field.Value)), widths[field.Key], this.ValueIsRight(field.Value))));
         }
     }
 
     /// <summary>Gives a value as its cell shows it: in the box format, a bar in it is escaped.</summary>
-    private string CellText(MillerValue value) => this.options.Boxed ? value.OutputText.Replace("│", "\\│", StringComparison.Ordinal) : value.OutputText;
+    private string CellText(MillerValue value) => this.options.Boxed ? FieldValueText.Of(value).Replace("│", "\\│", StringComparison.Ordinal) : FieldValueText.Of(value);
 
     private static string DashIfEmpty(string text) => text.Length == 0 ? "-" : text;
 

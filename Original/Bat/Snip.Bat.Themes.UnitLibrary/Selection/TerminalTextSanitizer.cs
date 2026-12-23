@@ -4,7 +4,7 @@ using System.Text;
 namespace Snip.Bat.Themes.Selection;
 
 /// <summary>Makes text safe to print to a terminal, bat 0.27.0's <c>sanitize_for_terminal</c>: a C0 control but tab becomes caret notation, DEL <c>^?</c> and a C1 control <c>\u{hex}</c>.</summary>
-internal static class TerminalTextSanitizer
+public static class TerminalTextSanitizer
 {
     /// <summary>Sanitizes text.</summary>
     /// <param name="text">The text.</param>

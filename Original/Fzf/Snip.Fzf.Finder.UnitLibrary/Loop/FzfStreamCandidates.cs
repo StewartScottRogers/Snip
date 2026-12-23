@@ -4,7 +4,10 @@ using Snip.Fzf.Source.Reading;
 
 namespace Snip.Fzf.Finder.Loop;
 
-/// <summary>Candidates read from a stream, such as standard input. A read that fails ends the input, as in fzf.</summary>
+/// <summary>
+/// Candidates read from a stream, such as standard input. A read that fails with an <see cref="IOException"/> ends the
+/// input, as in fzf; any other failure, or cancellation, completes <see cref="Updates"/> with it.
+/// </summary>
 /// <param name="source">The stream's reader, not yet started.</param>
 public sealed class FzfStreamCandidates(FzfStreamSource source) : IFzfCandidateSource
 {
@@ -28,6 +31,11 @@ public sealed class FzfStreamCandidates(FzfStreamSource source) : IFzfCandidateS
         catch (IOException)
         {
             // What was read before the failure stays listed, and the input counts as ended.
+        }
+        catch (Exception failure)
+        {
+            updates.Writer.TryComplete(failure);
+            throw;
         }
 
         await reading.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);

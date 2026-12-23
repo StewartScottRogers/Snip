@@ -1,4 +1,5 @@
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.Json;
 using Snip.Miller.Records;
 
 namespace Snip.Miller.Formats.Nidx;
@@ -21,7 +22,7 @@ public sealed class NidxRecordWriter : IRecordWriter
         foreach (KeyValuePair<string, MillerValue> field in record)
         {
             output.Write(separator);
-            output.Write(field.Value.OutputText);
+            output.Write(FieldValueText.Of(field.Value));
             separator = this.separators.Field;
         }
 

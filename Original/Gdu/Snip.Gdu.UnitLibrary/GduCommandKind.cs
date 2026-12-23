@@ -15,6 +15,9 @@ internal enum GduCommandKind
     /// <summary><c>gdu completion &lt;shell&gt;</c>, which prints the shell's completion script.</summary>
     CompletionShell,
 
-    /// <summary>The hidden <c>gdu __complete</c> and <c>__completeNoDesc</c> the scripts call.</summary>
+    /// <summary>The hidden <c>gdu __complete</c> the completion scripts call.</summary>
     DynamicCompletion,
+
+    /// <summary>The hidden <c>gdu __completeNoDesc</c>, which leaves the descriptions out.</summary>
+    DynamicCompletionWithoutDescriptions,
 }

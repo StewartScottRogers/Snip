@@ -19,10 +19,28 @@ public static class Program
     {
         ProcessStandardStreams.ReplaceConsoleOffWindows();
         TextReader input = Utf8ReaderWhenRedirected(System.Console.IsInputRedirected, ProcessStandardStreams.OpenInput, System.Console.In);
-        TextWriter output = Utf8WriterWhenRedirected(System.Console.IsOutputRedirected, ProcessStandardStreams.OpenOutput, System.Console.Out);
+        TextWriter output = Utf8WriterWhenRedirected(System.Console.IsOutputRedirected, ProcessStandardStreams.OpenOutputReportingGoneReader, System.Console.Out);
         TextWriter error = Utf8WriterWhenRedirected(System.Console.IsErrorRedirected, ProcessStandardStreams.OpenError, System.Console.Error);
         SnipInvocation invocation = new(args, input, output, error, CancellationToken.None);
-        return SnipCli.Run(CommandCatalogue.All, invocation);
+        return RunWhileOutputIsRead(() => SnipCli.Run(CommandCatalogue.All, invocation));
+    }
+
+    /// <summary>
+    /// Runs a command, ending it quietly with exit code 0 when a write finds that the program reading standard output has gone.
+    /// A command whose upstream ends otherwise catches the exception itself (ADR-0192).
+    /// </summary>
+    /// <param name="run">Runs the command and returns its exit code.</param>
+    /// <returns>The command's exit code, or 0 when it was ended.</returns>
+    internal static int RunWhileOutputIsRead(Func<int> run)
+    {
+        try
+        {
+            return run();
+        }
+        catch (OutputReaderGoneException)
+        {
+            return SnipExitCodes.Success;
+        }
     }
 
     /// <summary>

@@ -14,9 +14,14 @@ internal abstract class JqGenerator<T>
     public abstract JqStep<T> Next();
 
     /// <summary>
-    /// Offers this generator a jq error raised by a generator it pushed (<c>try</c>, <c>label</c>), which the driver
-    /// has dropped.
+    /// Offers this generator a jq error, as jq unwinds its fork stack through it. A generator that runs sources on
+    /// drivers of their own offers them the error, since what it raised or pushed consumed their outputs.
     /// </summary>
-    /// <returns>The step to take in this generator's place, or null to let the error go on down.</returns>
-    public virtual JqStep<T>? Recover(JqError error) => null;
+    /// <param name="error">The error.</param>
+    /// <param name="isDownstream">
+    /// Whether whatever consumed one of this generator's outputs raised the error, rather than this generator itself
+    /// or one it pushed.
+    /// </param>
+    /// <returns>Whether this generator recovered, so that <see cref="Next"/> goes on from there; if not, it is dropped.</returns>
+    public virtual bool Recover(JqError error, bool isDownstream) => false;
 }

@@ -43,6 +43,17 @@ public sealed class CsvkitExceptionHandlerTests
     }
 
     [TestMethod]
+    [DataRow(false, "FieldSizeLimitError: ")]
+    [DataRow(true, "agate.exceptions.FieldSizeLimitError: ")]
+    public void FormatReport_FieldSizeLimitError_UsesAgatesNameUnqualifiedUnlessVerbose(bool verbose, string expectedPrefix)
+    {
+        string report = CsvkitExceptionHandler.FormatReport(new AgateFieldSizeLimitException(10, 2), verbose, "utf-8-sig");
+
+        string expectedMessage = "CSV contains a field longer than the maximum length of 10 characters on line 2. Try raising the maximum with the field_size_limit parameter, or try setting quoting=csv.QUOTE_NONE.\n";
+        Assert.AreEqual(expectedPrefix + expectedMessage, report);
+    }
+
+    [TestMethod]
     [DataRow(false, "StopIteration: \n")]
     [DataRow(true, "StopIteration\n")]
     public void FormatReport_EmptyMessage_KeepsTheColonOnlyWithoutVerbose(bool verbose, string expected)

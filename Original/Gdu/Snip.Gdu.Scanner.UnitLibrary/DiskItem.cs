@@ -18,7 +18,10 @@ public abstract class DiskItem
     }
 
     /// <summary>Gets its name: the absolute path for a root, the entry name below one (gdu's <c>name</c>).</summary>
-    public string Name { get; }
+    public string Name { get; internal set; }
+
+    /// <summary>Gets the directory that holds it, or <see langword="null"/> at the top of its tree.</summary>
+    public DiskDirectory? Parent { get; internal set; }
 
     /// <summary>Gets its absolute path (empty for the virtual top level over several roots).</summary>
     public string FullPath { get; }

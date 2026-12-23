@@ -33,11 +33,11 @@ internal sealed partial class JqPathEvaluator(JqInterpreter interpreter)
         [typeof(JqTry)] = (paths, node, input, scope) => paths.EvaluateTry((JqTry)node, input, scope),
         [typeof(JqLabel)] = (paths, node, input, scope) => new JqDeferredGenerator<JqTrackedValue>(() => paths.EvaluateLabel((JqLabel)node, input, scope)),
         [typeof(JqBind)] = (paths, node, input, scope) => paths.EvaluateBind((JqBind)node, input, scope),
-        [typeof(JqReduce)] = (paths, node, input, scope) => new JqEnumeratedOutputs<JqTrackedValue>(() => paths.EvaluateReduce((JqReduce)node, input, scope)),
-        [typeof(JqForeach)] = (paths, node, input, scope) => new JqEnumeratedOutputs<JqTrackedValue>(() => paths.EvaluateForeach((JqForeach)node, input, scope)),
+        [typeof(JqReduce)] = (paths, node, input, scope) => paths.EvaluateReduce((JqReduce)node, input, scope),
+        [typeof(JqForeach)] = (paths, node, input, scope) => paths.EvaluateForeach((JqForeach)node, input, scope),
         [typeof(JqFunctionScope)] = (paths, node, input, scope) => paths.Generate(((JqFunctionScope)node).Body, input, JqInterpreter.Define(((JqFunctionScope)node).Definition, scope)),
         [typeof(JqCall)] = (paths, node, input, scope) => new JqDeferredGenerator<JqTrackedValue>(() => paths.EvaluateCall((JqCall)node, input, scope)),
-        [typeof(JqAssignment)] = (paths, node, input, scope) => new JqEnumeratedOutputs<JqTrackedValue>(() => paths.EvaluateTrackedAssignment((JqAssignment)node, input, scope)),
+        [typeof(JqAssignment)] = (paths, node, input, scope) => paths.EvaluateTrackedAssignment((JqAssignment)node, input, scope),
     };
 
     /// <summary>
@@ -52,9 +52,9 @@ internal sealed partial class JqPathEvaluator(JqInterpreter interpreter)
     }
 
     /// <summary>Runs <c>getpath(p)</c> outside path mode: the value at each path p gives.</summary>
-    public IEnumerable<JqValue> EvaluateGetPath(JqNode path, JqValue input, JqScope scope)
+    public JqMappedOutputs<JqValue, JqValue> EvaluateGetPath(JqNode path, JqValue input, JqScope scope)
     {
-        return interpreter.Evaluate(path, input, scope).Select(keys => JqPathEditing.GetPath(input, keys));
+        return new JqMappedOutputs<JqValue, JqValue>(interpreter.Generate(path, input, scope), keys => JqPathEditing.GetPath(input, keys));
     }
 
     /// <summary>Runs a node in path mode on a tracked input.</summary>
@@ -91,13 +91,13 @@ internal sealed partial class JqPathEvaluator(JqInterpreter interpreter)
         }
 
         return call is { Name: "getpath", Arguments.Count: 1 }
-            ? new JqEnumeratedOutputs<JqTrackedValue>(() => TrackGetPath(call.Arguments[0], input, scope))
+            ? TrackGetPath(call.Arguments[0], input, scope)
             : Untracked(call, input, scope);
     }
 
-    private IEnumerable<JqTrackedValue> TrackGetPath(JqNode path, JqTrackedValue input, JqScope scope)
+    private JqMappedOutputs<JqValue, JqTrackedValue> TrackGetPath(JqNode path, JqTrackedValue input, JqScope scope)
     {
-        return interpreter.Evaluate(path, input.Value, scope).Select(keys =>
+        return new JqMappedOutputs<JqValue, JqTrackedValue>(interpreter.Generate(path, input.Value, scope), keys =>
         {
             JqValue found = JqPathEditing.GetPath(input.Value, keys);
             return input.IsIntact ? input.StepAll(((Json.Values.JqArray)keys).Elements, found) : input.WithValue(found);

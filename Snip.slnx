@@ -164,6 +164,8 @@
     <Project Path="Original/Duff/Snip.Duff.Verification.UnitTests/Snip.Duff.Verification.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Original/Eza/">
+    <Project Path="Original/Eza/Snip.Eza.Code.UnitLibrary/Snip.Eza.Code.UnitLibrary.csproj" />
+    <Project Path="Original/Eza/Snip.Eza.Code.UnitTests/Snip.Eza.Code.UnitTests.csproj" />
     <Project Path="Original/Eza/Snip.Eza.Git.UnitLibrary/Snip.Eza.Git.UnitLibrary.csproj" />
     <Project Path="Original/Eza/Snip.Eza.Git.UnitTests/Snip.Eza.Git.UnitTests.csproj" />
     <Project Path="Original/Eza/Snip.Eza.Metadata.UnitLibrary/Snip.Eza.Metadata.UnitLibrary.csproj" />

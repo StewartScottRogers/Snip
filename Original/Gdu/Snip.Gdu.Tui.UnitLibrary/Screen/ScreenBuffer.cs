@@ -22,6 +22,9 @@ internal sealed class ScreenBuffer
     /// <summary>Gets the height in rows.</summary>
     public int Rows { get; }
 
+    /// <summary>Gets or sets where the terminal's cursor is shown, or <see langword="null"/> to hide it.</summary>
+    public (int Row, int Column)? Cursor { get; set; }
+
     /// <summary>Gets a cell of the grid.</summary>
     /// <param name="row">Its row, from 0.</param>
     /// <param name="column">Its column, from 0.</param>

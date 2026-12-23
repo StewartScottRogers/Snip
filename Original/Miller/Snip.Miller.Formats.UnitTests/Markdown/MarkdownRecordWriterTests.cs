@@ -89,4 +89,16 @@ public sealed class MarkdownRecordWriterTests
 
     private static string Run(string input, MarkdownWriterOptions options) =>
         RoundTrip.Run(new DkvpRecordReader(new RecordReaderOptions()), new MarkdownRecordWriter(new RecordWriterOptions(), options), input).Records;
+
+    [TestMethod]
+    public void WriteRecord_MapAndArrayFields_EscapesBarsInTheJson() =>
+        Assert.AreEqual(
+            "| a | m | r | e | f |\n| --- | --- | --- | --- | --- |\n| 1 | {\n  \"p\\|q\": \"│\",\n  \"y\": [\n    1,\n    {\n      \"z\": 31\n    }\n  ]\n} | [1, \"b,c\"] | {} | [] |\n",
+            CollectionFields.Write(new MarkdownRecordWriter(new RecordWriterOptions(), new MarkdownWriterOptions())));
+
+    [TestMethod]
+    public void WriteRecord_MapAndArrayFieldsAligned_PadsByTheWholeJsonsWidth() =>
+        Assert.AreEqual(
+            "| a   | m                                                        | r          | e   | f   |\n| --- | ---                                                      | ---        | --- | --- |\n| 1   | {\n  \"p\\|q\": \"│\",\n  \"y\": [\n    1,\n    {\n      \"z\": 31\n    }\n  ]\n} | [1, \"b,c\"] | {}  | []  |\n",
+            CollectionFields.Write(new MarkdownRecordWriter(new RecordWriterOptions(), new MarkdownWriterOptions { Aligned = true })));
 }

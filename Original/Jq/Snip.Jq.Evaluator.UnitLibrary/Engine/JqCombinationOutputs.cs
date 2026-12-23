@@ -10,9 +10,11 @@ namespace Snip.Jq.Evaluator.Engine;
 /// <param name="generators">Makes each generator, once per run.</param>
 internal sealed class JqCombinationOutputs(IReadOnlyList<Func<JqGenerator<JqValue>>> generators) : JqGenerator<JqValue[]>
 {
-    private readonly JqDriver<JqValue>[] drivers = new JqDriver<JqValue>[generators.Count];
+    // A driver is null until its generator first runs.
+    private readonly JqDriver<JqValue>?[] drivers = new JqDriver<JqValue>?[generators.Count];
     private readonly JqValue[] current = new JqValue[generators.Count];
     private readonly bool[] lasts = new bool[generators.Count];
+    private int resumeAt;
     private bool started;
 
     /// <inheritdoc/>
@@ -20,11 +22,21 @@ internal sealed class JqCombinationOutputs(IReadOnlyList<Func<JqGenerator<JqValu
     {
         if (started)
         {
-            return Advance(0);
+            int position = resumeAt;
+            resumeAt = 0;
+            return Advance(position);
         }
 
         started = true;
         return generators.Count == 0 ? JqStep<JqValue[]>.YieldLast([]) : Advance(Open(generators.Count - 1));
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>The fastest generator, the last to run, is offered the error first, and outputs go on from the one that recovers.</remarks>
+    public override bool Recover(JqError error, bool isDownstream)
+    {
+        resumeAt = Array.FindIndex(drivers, driver => driver is not null && driver.RecoverDownstream(error));
+        return resumeAt >= 0;
     }
 
     private int Open(int position)
@@ -39,7 +51,7 @@ internal sealed class JqCombinationOutputs(IReadOnlyList<Func<JqGenerator<JqValu
     {
         while (position < generators.Count)
         {
-            if (!drivers[position].TryNext(out JqValue? value, out lasts[position]))
+            if (!drivers[position]!.TryNext(out JqValue? value, out lasts[position]))
             {
                 position++;
                 continue;

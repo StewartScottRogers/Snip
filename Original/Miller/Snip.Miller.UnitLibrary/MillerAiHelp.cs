@@ -56,7 +56,9 @@ internal static class MillerAiHelp
         - 0: success (also no records out, help and version).
         - 1: every error mlr reports, as `mlr: ...` or `mlr <verb>: ...` on standard error: an unknown flag
           or verb, a bad flag value, a DSL parse or runtime error, an input that cannot be opened (the
-          operating system's text) or is malformed.
+          operating system's text) or is malformed; on Windows also when the program reading the output
+          (as `head -1`) went before the end.
         - 2: a part of Miller not yet ported; or where mlr itself panics (`head -n` with no value).
+        - 141: on Linux and macOS, the program reading the output went before the end.
         """;
 }

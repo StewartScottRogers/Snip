@@ -1,4 +1,5 @@
 using System.Text;
+using Snip.StandardStreams;
 
 namespace Snip.Fd;
 
@@ -6,6 +7,7 @@ namespace Snip.Fd;
 /// A write-only stream that decodes the bytes written to it as UTF-8 and writes the text to a
 /// <see cref="TextWriter"/>, so a child process's output reaches every host's writer (ADR-0025).
 /// A sequence split across two writes is decoded whole once its last byte arrives.
+/// Once the program reading the writer has gone the text is dropped, so that the commands still to come run, as fd runs them.
 /// </summary>
 /// <param name="writer">Where the decoded text goes.</param>
 internal sealed class TextWriterByteStream(TextWriter writer) : Stream
@@ -51,6 +53,13 @@ internal sealed class TextWriterByteStream(TextWriter writer) : Stream
     {
         char[] text = new char[decoder.GetCharCount(buffer, false)];
         _ = decoder.GetChars(buffer, text, false);
-        writer.Write(text);
+        try
+        {
+            writer.Write(text);
+        }
+        catch (OutputReaderGoneException)
+        {
+            // Nobody is left to read it.
+        }
     }
 }

@@ -98,4 +98,10 @@ public sealed class BoxRecordWriterTests
 
     private static string Run(string input, PprintWriterOptions options) =>
         RoundTrip.Run(new DkvpRecordReader(new RecordReaderOptions()), new BoxRecordWriter(new RecordWriterOptions(), options), input).Records;
+
+    [TestMethod]
+    public void WriteRecord_MapAndArrayFields_EscapesBoxBarsInTheJson() =>
+        Assert.AreEqual(
+            "┌───┬──────────────────────────────────────────────────────────┬────────────┬────┬────┐\n│ a │ m                                                        │ r          │ e  │ f  │\n├───┼──────────────────────────────────────────────────────────┼────────────┼────┼────┤\n│ 1 │ {\n  \"p|q\": \"\\│\",\n  \"y\": [\n    1,\n    {\n      \"z\": 31\n    }\n  ]\n} │ [1, \"b,c\"] │ {} │ [] │\n└───┴──────────────────────────────────────────────────────────┴────────────┴────┴────┘\n",
+            CollectionFields.Write(new BoxRecordWriter(new RecordWriterOptions(), new PprintWriterOptions())));
 }

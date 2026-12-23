@@ -1,3 +1,6 @@
+using Snip.Miller.Dsl.Evaluator.Runtime;
+using Snip.StandardStreams;
+
 namespace Snip.Miller.Dsl.Evaluator;
 
 /// <summary>
@@ -49,5 +52,25 @@ public sealed class DslRedirectSeamTests
         Assert.AreEqual(string.Empty, output);
         Assert.AreEqual("mlr: cannot parse DSL expression.\nmlr: parse error: unexpected op_gt (\">\")\n", error);
         Assert.AreEqual(1, exitCode);
+    }
+
+    [TestMethod]
+    public void Close_ReaderOfStandardOutputHasGone_IsLeftToTheHost()
+    {
+        DslVerbEnvironment environment = new DslTestEnvironment().Environment with { TextOutput = new OutputWithoutReader() };
+        DslOutputHandlerManager manager = new(DslRedirectKind.StandardOutput, environment, []);
+        manager.WriteText("a\n", "stdout");
+
+        Assert.ThrowsExactly<OutputReaderGoneException>(manager.Close);
+    }
+
+    /// <summary>A host whose standard output nobody reads any more.</summary>
+    private sealed class OutputWithoutReader : IDslTextOutput
+    {
+        public void WriteStandardOutput(string text) => throw new OutputReaderGoneException();
+
+        public void WriteStandardOutputAheadOfRecords(string text) => throw new OutputReaderGoneException();
+
+        public void WriteStandardError(string text) => throw new OutputReaderGoneException();
     }
 }

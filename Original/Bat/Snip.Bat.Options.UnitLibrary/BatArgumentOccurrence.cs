@@ -13,6 +13,9 @@ internal sealed class BatArgumentOccurrence(BatArgumentSpec spec)
     /// <summary>Gets or sets how many times the argument was given.</summary>
     public int Count { get; set; }
 
+    /// <summary>Gets or sets where the argument was last given, counted over every argument given.</summary>
+    public int LastPosition { get; set; }
+
     /// <summary>Gets or sets a value indicating whether the argument was last given by its short name.</summary>
     public bool LastGivenShort { get; set; }
 }

@@ -40,15 +40,20 @@ internal static class BatAiHelp
           not bundle (such as INI and F#) has the plain text colour.
         - `-V`, `--version`; `-h` and `--help`; `--completion <bash|fish|zsh|ps1>`;
           `--config-file`, `--config-dir`, `--cache-dir` print a path.
-        - `-u`, `-P`, `-pp`, `--paging=never|auto` and `--pager` are accepted; nothing is paged when piped.
+        - `--paging=always` sends the output through a pager: `--pager <command>`, else `BAT_PAGER`, else `PAGER`, else less.
+          `--paging=never|auto`, `-P` and a later `-pp` page nothing. `--help` and `-h` are paged unless
+          `--paging=never` or `-P` is given. A pager that is not found gives a warning and the text is printed unpaged.
+        - `--set-terminal-title`: when the output is paged, first set the terminal title to `bat: ` and the input names.
+        - `-u` is accepted.
 
-        Not yet ported (exit 2, "not yet ported from bat"): `--paging=always`, `--diagnostic`, `--acknowledgements`,
+        Not yet ported (exit 2, "not yet ported from bat"): `--pager=builtin` at a terminal, `--diagnostic`, `--acknowledgements`,
         `--generate-config-file`, decorated `--list-languages` and `snip view cache`.
 
         Exit codes:
         - 0: every input printed.
         - 1: an input could not be read (`[bat error]: 'x': ...` on stderr; the other inputs still
-          print), an unknown `-l` language, or a bad `-r`, `-H` or `--map-syntax` value.
+          print), an unknown `-l` language, a bad `-r`, `-H` or `--map-syntax` value,
+          or a pager that is refused (`bat`, `snip`) or cannot be parsed.
         - 2: the command line is not valid (clap's error and usage), or asks for what is not yet ported.
         """;
 }

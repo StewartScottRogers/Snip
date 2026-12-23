@@ -17,14 +17,7 @@ public sealed class GduTui(GduTuiOptions options, TuiMachine machine)
     public GduTuiOutcome Scan(ScanTreeLoad scan, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scan);
-        return Run(
-            session =>
-            {
-                session.StartScan(scan);
-                return Task.Run(scan.Run, CancellationToken.None);
-            },
-            scan.Stop,
-            cancellationToken);
+        return Run(session => session.Scan(scan, session.List), cancellationToken);
     }
 
     /// <summary>Lists a tree, or shows why there is none, until the user quits.</summary>
@@ -34,10 +27,10 @@ public sealed class GduTui(GduTuiOptions options, TuiMachine machine)
     public GduTuiOutcome Browse(TreeLoadResult loaded, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(loaded);
-        return Run(_ => Task.FromResult(loaded), () => { }, cancellationToken);
+        return Run(session => session.List(loaded), cancellationToken);
     }
 
-    private GduTuiOutcome Run(Func<TuiSession, Task<TreeLoadResult>> startLoading, Action stopLoading, CancellationToken cancellationToken)
+    private GduTuiOutcome Run(Action<TuiSession> start, CancellationToken cancellationToken)
     {
         TerminalScreen screen;
         try
@@ -51,30 +44,24 @@ public sealed class GduTui(GduTuiOptions options, TuiMachine machine)
 
         using (screen)
         {
-            TuiSession session = new(options, machine.Clock);
-            Task<TreeLoadResult> loading = startLoading(session);
+            TuiSession session = new(options, machine, screen.TryGiveBackWhile);
+            start(session);
             try
             {
-                return Loop(screen, session, loading, cancellationToken);
+                return Loop(screen, session, cancellationToken);
             }
             finally
             {
-                stopLoading();
+                session.StopScan();
             }
         }
     }
 
-    private static GduTuiOutcome Loop(TerminalScreen screen, TuiSession session, Task<TreeLoadResult> loading, CancellationToken cancellationToken)
+    private static GduTuiOutcome Loop(TerminalScreen screen, TuiSession session, CancellationToken cancellationToken)
     {
-        bool isLoaded = false;
         while (session.Outcome is null)
         {
-            if (!isLoaded && loading.IsCompleted)
-            {
-                session.Finish(loading.GetAwaiter().GetResult());
-                isLoaded = true;
-            }
-
+            session.FinishWork();
             DrawAndPress(screen, session);
             if (cancellationToken.IsCancellationRequested)
             {

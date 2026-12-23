@@ -74,4 +74,16 @@ public sealed class MembershipFunctionsTests
 
         Assert.AreSame(MillerValue.True, result);
     }
+
+    [TestMethod]
+    [DataRow("hi", "true")]
+    [DataRow("hello", "false")]
+    public void HasValue_BytesAmongBytes_ComparesTheBytes(string sought, string expected)
+    {
+        MillerValue collection = MillerValue.FromArray([MillerValue.FromBytes("hi"u8.ToArray())]);
+
+        MillerValue result = CollectionsCalls.Call("hasvalue", collection, CollectionsCalls.Call("bytes", MillerValue.FromString(sought)));
+
+        Assert.AreEqual(expected, result.OutputText);
+    }
 }

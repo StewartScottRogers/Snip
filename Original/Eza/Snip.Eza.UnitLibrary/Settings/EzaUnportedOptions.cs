@@ -11,12 +11,6 @@ internal static class EzaUnportedOptions
 {
     private static readonly (Func<EzaOptions, bool> Given, string Name)[] Options =
     [
-        (options => options.Code is not null, "--code"),
-        (options => options.Loc is not null, "--loc"),
-        (options => options.Git, "--git"),
-        (options => options.GitRepos, "--git-repos"),
-        (options => options.GitReposNoStatus, "--git-repos-no-status"),
-        (options => options.GitIgnore, "--git-ignore"),
         (options => options.TotalSize, "--total-size"),
         (options => options.Mounts, "--mounts"),
         (options => options.Extended, "--extended"),

@@ -70,6 +70,7 @@ internal static class MillerCollectionEquality
     {
         MillerValueKind.String or MillerValueKind.Empty => left.OutputText == right.OutputText,
         MillerValueKind.Boolean => left.BooleanValue == right.BooleanValue,
+        MillerValueKind.Bytes => left.BytesValue.Span.SequenceEqual(right.BytesValue.Span),
         _ => true,
     };
 

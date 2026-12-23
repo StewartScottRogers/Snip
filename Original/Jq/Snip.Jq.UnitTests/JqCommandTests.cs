@@ -1,5 +1,6 @@
 using Snip.Command.Abstractions;
 using Snip.Jq.Options;
+using Snip.StandardStreams;
 
 namespace Snip.Jq;
 
@@ -585,5 +586,28 @@ public sealed class JqCommandTests
 
         Assert.AreEqual(0, exitCode);
         Assert.AreEqual("10000\n", output);
+    }
+
+    [TestMethod]
+    [DataRow(true, 2, "jq: error: writing output failed: Invalid argument\r\n")]
+    [DataRow(false, 141, "")]
+    public void Run_ReaderOfTheOutputIsGone_EndsAsJqDoesOnThePlatform(bool windows, int expectedExitCode, string expectedError)
+    {
+        JqCommand command = new(JqRunner.System(new FakeJqFiles(), windows, []));
+        using StringReader input = new("1 2");
+        using OutputWithoutReader output = new();
+        using StringWriter error = new();
+
+        int exitCode = command.Run(new SnipInvocation(["."], input, output, error, CancellationToken.None));
+
+        Assert.AreEqual((expectedExitCode, expectedError), (exitCode, error.ToString()));
+    }
+
+    /// <summary>Standard output once the program reading it has gone.</summary>
+    private sealed class OutputWithoutReader : StringWriter
+    {
+        public override void Write(char value) => throw new OutputReaderGoneException();
+
+        public override void Write(string? value) => throw new OutputReaderGoneException();
     }
 }

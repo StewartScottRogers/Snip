@@ -1,10 +1,12 @@
 using Snip.Gdu.Analysis;
+using Snip.Gdu.Tui.Actions.Deletion;
 
 namespace Snip.Gdu.Tui.Actions;
 
 /// <summary>
 /// The keys with an action of their own. A key the help names (<see cref="HelpLines"/>) that is not here answers that
-/// it is not yet ported, so porting one is a class beside this and one line below.
+/// it is not yet ported, so porting one is a class beside this and one line below. Two entries are not characters typed:
+/// <c>'\t'</c> runs for Tab during a scan, and <c>'\u001a'</c> for Ctrl+Z whatever is shown.
 /// </summary>
 internal static class KeyActionCatalogue
 {
@@ -20,6 +22,8 @@ internal static class KeyActionCatalogue
         ['C'] = new SortAction(DiskSortKey.ItemCount),
         ['M'] = new SortAction(DiskSortKey.ModificationTime),
         ['I'] = new IgnoreAction(),
+        ['d'] = new DeletionAction(DeletionMode.Delete, DeletionFiles.ForThisMachine()),
+        ['e'] = new DeletionAction(DeletionMode.Empty, DeletionFiles.ForThisMachine()),
     };
 
     /// <summary>The action of a key, or <see langword="null"/>.</summary>

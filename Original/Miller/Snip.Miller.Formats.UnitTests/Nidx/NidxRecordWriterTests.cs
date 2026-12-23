@@ -57,4 +57,10 @@ public sealed class NidxRecordWriterTests
 
         Assert.ThrowsExactly<ArgumentNullException>(() => writer.WriteRecord(new MillerMap(), null!));
     }
+
+    [TestMethod]
+    public void WriteRecord_MapAndArrayFields_WritesMultiLineJson() =>
+        Assert.AreEqual(
+            "1 {\n  \"p|q\": \"│\",\n  \"y\": [\n    1,\n    {\n      \"z\": 31\n    }\n  ]\n} [1, \"b,c\"] {} []\n",
+            CollectionFields.Write(new NidxRecordWriter(new RecordWriterOptions())));
 }

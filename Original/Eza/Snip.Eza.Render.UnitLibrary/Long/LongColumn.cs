@@ -2,7 +2,7 @@ namespace Snip.Eza.Render.Long;
 
 /// <summary>
 /// One column of eza's long view, in the order eza 0.23.5 prints them (measured): inode, octal,
-/// permissions, links, size, blocks, user, group, flags, security context, the four dates, Git
+/// permissions, links, size, language, code lines, code share, blocks, user, group, flags, security context, the four dates, Git
 /// and Git repository. The file name always follows the last column.
 /// </summary>
 public enum LongColumn
@@ -21,6 +21,15 @@ public enum LongColumn
 
     /// <summary>The file size, right-aligned under <c>Size</c>.</summary>
     Size,
+
+    /// <summary><c>--loc</c>: the language the file's name gives it, under <c>Language</c>.</summary>
+    Language,
+
+    /// <summary><c>--loc=lines</c> or <c>both</c>: the lines of code, right-aligned under <c>Code</c>.</summary>
+    CodeLines,
+
+    /// <summary><c>--loc=percent</c> or <c>both</c>: the share of the listing's code, right-aligned under <c>Code %</c>.</summary>
+    CodePercent,
 
     /// <summary><c>-S</c>/<c>--blocksize</c>: the allocated size, right-aligned under <c>Blocksize</c>.</summary>
     Blocks,

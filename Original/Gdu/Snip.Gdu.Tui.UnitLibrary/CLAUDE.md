@@ -10,7 +10,10 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `GduTui` is the entry: `Scan` and `Browse` run until the user quits and give a `GduTuiOutcome`. What is printed after
   that is `Snip.Gdu`'s (`GduTuiRun`).
 - The machine comes in through `TuiMachine`. Nothing else here touches the terminal, the environment or the clock.
-- All of the UI runs on one thread; only the scan runs beside it, and is asked for its progress and result.
+- All of the UI runs on one thread. Scans and other slow work run beside it through `TuiSession.RunBeside`, which gives the
+  result back on the UI's thread.
+- Child processes are started only through `TuiMachine.ChildProcesses` (`Processes/`), and one that needs the terminal
+  only inside `TuiSession.GiveTerminalBackWhile`.
 - File names go through `StyledText.Append`, which drops control characters: never write a name to the terminal any
   other way.
 
@@ -20,18 +23,39 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 | --- | --- |
 | root | `GduTui` (the loop), `TuiSession` (what each key does, the pages, messages, quitting) |
 | `Actions/` | One class per kind of key action, `KeyActionCatalogue`, the help's lines |
+| `Actions/Deletion/` | Deleting and emptying: the question, what is refused, the disk (`IDeletionFiles`, ADR-0204) |
 | `Input/` | Bytes to keys (`KeyDecoder`), movement keys |
 | `Listing/` | What is listed (`DirectoryBrowser`) and how it is drawn (`ListingView`, `ListingRowFormatter`) |
 | `Loading/` | The scan running beside the UI: its progress, and stopping it |
+| `Processes/` | Child processes (`IChildProcesses`) and finding a program as Go does |
 | `Screen/` | Cells, frames, colours and the escape sequences that draw them |
 | `Terminal/` | The terminal taken and given back (`TerminalScreen`) |
-| `Widgets/` | Boxes, dialogs and the theme |
+| `Widgets/` | Boxes, dialogs, the text field and the theme |
 
 ## Adding a key
 
 1. Measure what gdu does.
 2. Write an `IKeyAction` in `Actions/` and add its line to `KeyActionCatalogue` (`merge=union`: one order-free line per key).
-3. The help's ` (not ported)` mark goes by itself. Update `GduAiHelp` in `Snip.Gdu`.
+3. The help's ` (not ported)` mark, its ` (disabled)` marks and the keys in `snip --ai-help` go by themselves (`HelpLines`).
+
+What an action does goes through `TuiSession` (ADR-0200):
+
+| To | Use |
+| --- | --- |
+| Show something over the listing | `OpenPage` with an `IPage`, `ClosePage` when it is done |
+| Ask, tell, complain | `Ask`, `ShowMessage` (2 seconds in the header), `ShowError` |
+| Read a line of text | A page that holds a `TextField` |
+| Run a program | `Machine.ChildProcesses`: `RunOnTerminal` inside `GiveTerminalBackWhile`, or `Run`, `Start` |
+| Scan again | `Scan(Options.NewScan(paths), onFinished)`; then `List` a whole tree or `Browser.ReplaceCurrent` |
+| Print after quitting | `PrintAfterQuitting` |
+| Hold up q and Q | `GuardQuitting` |
+| Remember something | `StateOf<T>()`: an action object is shared by every run, so it holds no state itself |
+| Reach files | A constructor argument of the action, so that a test gives a fake |
+
+- Pages get the keys from the top down until one takes the key, then the listing does. A page that takes Ctrl+C makes it end
+  the UI at once. Ctrl+Z never goes to a page.
+- Tab during a scan is the catalogue's `'\t'`, and Ctrl+Z its `'\u001a'`.
+- A page such as the name filter, which stays open while the listing has the keys, returns false for the keys it leaves.
 
 ## Licences (ADR-0003)
 

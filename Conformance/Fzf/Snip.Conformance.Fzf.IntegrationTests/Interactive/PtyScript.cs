@@ -53,7 +53,26 @@ internal sealed class PtyScript
     /// <param name="timeout">How long to wait; 10 seconds when null.</param>
     /// <returns>This script.</returns>
     public PtyScript WaitForText(string text, TimeSpan? timeout = null) =>
-        Add((session, cancellation) => session.WaitForTextAsync(text, timeout ?? DefaultTimeout, cancellation));
+        WaitForScreen(
+            frame => Enumerable.Range(0, frame.Size.Rows).Any(row => frame.RowText(row).Contains(text, StringComparison.Ordinal)),
+            $"'{text}'",
+            timeout);
+
+    /// <summary>
+    /// Waits until the whole screen meets a condition, for a state no single text shows, such as which line is
+    /// current. The run fails as for <see cref="WaitForText"/>.
+    /// </summary>
+    /// <param name="condition">What the screen must show; it only reads the frame it is given.</param>
+    /// <param name="expectation">What the condition asks for, to finish "The screen did not show" in a failure message.</param>
+    /// <param name="timeout">How long to wait; 10 seconds when null.</param>
+    /// <returns>This script.</returns>
+    public PtyScript WaitForScreen(Func<ScreenFrame, bool> condition, string expectation, TimeSpan? timeout = null) =>
+        Add((session, cancellation) => session.WaitForScreenAsync(condition, expectation, timeout ?? DefaultTimeout, cancellation));
+
+    /// <summary>Creates an empty file, the sign to go on for a command that waits until the file exists.</summary>
+    /// <param name="path">The file's absolute path.</param>
+    /// <returns>This script.</returns>
+    public PtyScript CreateFile(string path) => Add((_, cancellation) => File.WriteAllBytesAsync(path, [], cancellation));
 
     /// <summary>Sends bytes to the terminal as if typed.</summary>
     /// <param name="bytes">The bytes.</param>

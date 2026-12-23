@@ -1,5 +1,6 @@
 using System.Text;
 using Snip.Command.Abstractions;
+using Snip.StandardStreams;
 
 namespace Snip.Console;
 
@@ -93,4 +94,16 @@ public sealed class ProgramTests
         Assert.AreEqual(1L, standardOutput.Length);
         Assert.AreEqual(Encoding.UTF8.CodePage, writer.Encoding.CodePage);
     }
+
+    [TestMethod]
+    public void RunWhileOutputIsRead_ReaderStays_GivesTheCommandsExitCode() =>
+        Assert.AreEqual(7, Program.RunWhileOutputIsRead(() => 7));
+
+    [TestMethod]
+    public void RunWhileOutputIsRead_ReaderGoes_EndsWithSuccess() =>
+        Assert.AreEqual(SnipExitCodes.Success, Program.RunWhileOutputIsRead(() => throw new OutputReaderGoneException()));
+
+    [TestMethod]
+    public void RunWhileOutputIsRead_AnotherWriteFailure_IsNotHidden() =>
+        Assert.ThrowsExactly<IOException>(() => Program.RunWhileOutputIsRead(() => throw new IOException("The disk is full.")));
 }

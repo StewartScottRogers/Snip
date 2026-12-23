@@ -1,10 +1,12 @@
+using Snip.Gdu.Tui;
+
 namespace Snip.Gdu;
 
 /// <summary><c>snip disk</c>'s section of <c>snip --ai-help</c>: the options it takes today and its exit codes.</summary>
 internal static class GduAiHelp
 {
-    /// <summary>The Markdown section.</summary>
-    public const string Text = """
+    /// <summary>Gets the Markdown section. The terminal UI's keys come from its own help, so porting one changes the section.</summary>
+    public static string Text { get; } = $"""
         ## snip disk (gdu 6.0.0)
 
         Usage: `snip disk [options] [directory]...` - gdu's own options, output and exit codes. When
@@ -41,18 +43,16 @@ internal static class GduAiHelp
 
         Terminal UI (standard output is a terminal and none of `-n`, `-p`, `-s`, `-t`, `-o` or `--no-prefix` is
         given, or `--interactive`):
-        - Keys: arrows or `hjkl`, `g`/`G` and page up/down move, enter opens; `n`, `s`, `C`, `M` sort by name,
-          size, item count, mtime (again turns the order around); `a`, `B`, `c`, `m` toggle apparent size,
-          bars relative to the largest, item count, mtime; `I` ignores an item; `?` lists every key; `q`
-          quits, `Q` quits and prints the current directory. During a scan esc stops it and lists what was found.
+        - Keys, as its `?` help lists them:
+        {KeyList(GduTuiKeys.Ported)}
+        - Keys not yet ported, which only say so:
+        {KeyList(GduTuiKeys.NotYetPorted)}
         - Options: `-a`, `-B`, `-C`, `-M` start with those columns; `-c` no colours; `-u` ASCII bars; `--si`;
           `--show-symlink-target`; `--no-confirm-quit`; `--ctrl-c-quits`; `-f` browses an export.
-        - Not yet ported: rescanning, marking, deleting, trash, viewing and opening files, shell, clipboard,
-          item info, name and type filters, export and preview during a scan (the key says so), and the config
-          file's `style:` and `sorting:`.
+        - Also not yet ported: the config file's `style:` and `sorting:`.
 
-        Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path`, `--change-cwd` and
-        `--browse-parent-dirs` in the terminal UI, `--db`, `--read-from-storage`, `--show-disks`,
+        Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path` and the config
+        file's `change-cwd` and `browse-parent-dirs` in the terminal UI, `--db`, `--read-from-storage`, `--show-disks`,
         `--archive-browsing`, `--write-config`, `--log-file`, `--show-annexed-size`,
         `--exclusive-size` off Windows, an export with `-s`, `-t` or `--depth`, and the scripts'
         hidden `__complete` command.
@@ -70,5 +70,8 @@ internal static class GduAiHelp
 
         Example: `snip disk -np .` lists the working directory's entries by size.
 
-        """;
+        """.ReplaceLineEndings("\n");
+
+    private static string KeyList(IReadOnlyList<(string Keys, string Description)> keys) =>
+        string.Join('\n', keys.Select(key => $"  - `{key.Keys}`: {key.Description}"));
 }

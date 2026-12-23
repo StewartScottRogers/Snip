@@ -199,7 +199,16 @@ as one line.
 | [0188](ADR-0188-snip-disk-keeps-gdu-s-web-ui-profiling-and-self-update-refused.md) | snip disk keeps gdu's web UI, profiling and self-update refused | Accepted | 2026-12-22 |
 | [0189](ADR-0189-miller-box-and-fixed-width-input-reuse-the-pprint-table-code.md) | Miller's box format and fixed-width PPRINT input reuse the PPRINT table code, and columns are shared between inputs | Accepted | 2026-12-22 |
 | [0189](ADR-0189-the-csvkit-and-duff-differential-tests-run-in-a-linux-container.md) | The csvkit and duff differential tests run in a Linux container | Accepted | 2026-12-22 |
+| [0192](ADR-0192-snip-ends-a-command-when-the-reader-of-its-output-has-gone.md) | snip ends a command when the reader of its output has gone | Accepted | 2026-12-22 |
 | [0191](ADR-0191-snip-standardstreams-has-a-standard-output-stream-that-reports-a-gone-reader.md) | Snip.StandardStreams has a standard output stream that reports a gone reader | Accepted | 2026-12-22 |
 | [0190](ADR-0190-snip-view-colours-through-a-line-of-segments-and-leaves-unlicensed-syntaxes-plain.md) | snip view colours through a line of segments and leaves unlicensed syntaxes plain | Accepted | 2026-12-22 |
 | [0195](ADR-0195-the-csvkit-and-duff-differential-tests-run-in-a-linux-container.md) | The csvkit and duff differential tests run in a Linux container | Accepted | 2026-12-22 |
 | [0196](ADR-0196-gdu-s-terminal-ui-is-drawn-by-hand-over-a-shared-terminal-device.md) | gdu's terminal UI is drawn by hand over a shared terminal device | Accepted | 2026-12-22 |
+| [0197](ADR-0197-gdu-s-tree-changes-in-place-and-finds-hard-links-by-walking-it.md) | gdu's tree changes in place and finds hard links by walking it | Accepted | 2026-12-22 |
+| [0199](ADR-0199-a-jq-error-is-offered-to-the-generators-whose-outputs-were-consumed.md) | A jq error is offered to the generators whose outputs were consumed | Accepted | 2026-12-22 |
+| [0198](ADR-0198-snip-view-starts-bat-s-pager-behind-a-seam-and-refuses-the-builtin-one-at-a-terminal.md) | snip view starts bat's pager behind a seam, and refuses the builtin one at a terminal | Accepted | 2026-12-22 |
+| [0200](ADR-0200-gdu-s-key-actions-act-through-the-session-s-seams.md) | gdu's key actions act through the session's seams | Accepted | 2026-12-22 |
+| [0201](ADR-0201-snip-list-counts-lines-of-code-by-eza-s-measured-rules-each-build-s-own.md) | snip list counts lines of code by eza's measured rules, each build's own | Accepted | 2026-12-22 |
+| [0202](ADR-0202-snip-disk-completes-from-gdu-s-measured-help-and-by-gdu-s-name.md) | snip disk completes from gdu's measured help, and by gdu's name | Accepted | 2026-12-22 |
+| [0203](ADR-0203-snip-list-s-git-columns-follow-the-arguments-repositories-as-eza-s-do.md) | snip list's git columns follow the FILE arguments' repositories, as eza's do | Accepted | 2026-12-22 |
+| [0204](ADR-0204-snip-disk-deletes-below-a-scanned-root-and-never-through-a-link.md) | snip disk deletes only below a scanned root, and never through a link | Accepted | 2026-12-22 |

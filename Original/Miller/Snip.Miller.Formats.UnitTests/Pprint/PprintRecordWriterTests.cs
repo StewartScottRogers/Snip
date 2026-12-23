@@ -104,4 +104,16 @@ public sealed class PprintRecordWriterTests
 
     private static string Run(string input, PprintWriterOptions options) =>
         RoundTrip.Run(new DkvpRecordReader(new RecordReaderOptions()), new PprintRecordWriter(new RecordWriterOptions(), options), input).Records;
+
+    [TestMethod]
+    public void WriteRecord_MapAndArrayFields_WritesMultiLineJson() =>
+        Assert.AreEqual(
+            "a m                                                       r          e  f\n1 {\n  \"p|q\": \"│\",\n  \"y\": [\n    1,\n    {\n      \"z\": 31\n    }\n  ]\n} [1, \"b,c\"] {} []\n",
+            CollectionFields.Write(new PprintRecordWriter(new RecordWriterOptions(), new PprintWriterOptions())));
+
+    [TestMethod]
+    public void WriteRecord_MapAndArrayFieldsBarred_WritesMultiLineJsonBetweenBars() =>
+        Assert.AreEqual(
+            "+---+---------------------------------------------------------+------------+----+----+\n| a | m                                                       | r          | e  | f  |\n+---+---------------------------------------------------------+------------+----+----+\n| 1 | {\n  \"p|q\": \"│\",\n  \"y\": [\n    1,\n    {\n      \"z\": 31\n    }\n  ]\n} | [1, \"b,c\"] | {} | [] |\n+---+---------------------------------------------------------+------------+----+----+\n",
+            CollectionFields.Write(new PprintRecordWriter(new RecordWriterOptions(), new PprintWriterOptions { Barred = true })));
 }

@@ -26,15 +26,23 @@ public sealed class KeyDecoderTests
     [DataRow("\t", nameof(KeyKind.Tab))]
     [DataRow("\e[Z", nameof(KeyKind.BackTab))]
     [DataRow("\r", nameof(KeyKind.Enter))]
+    [DataRow("\u001a", nameof(KeyKind.Suspend))]
+    [DataRow("\u007f", nameof(KeyKind.Backspace))]
+    [DataRow("\b", nameof(KeyKind.Backspace))]
+    [DataRow("\e[3~", nameof(KeyKind.Delete))]
+    [DataRow("\u0004", nameof(KeyKind.Delete))]
+    [DataRow("\u0001", nameof(KeyKind.LineStart))]
+    [DataRow("\u0005", nameof(KeyKind.LineEnd))]
+    [DataRow("\v", nameof(KeyKind.DeleteToLineEnd))]
+    [DataRow("\u0015", nameof(KeyKind.DeleteLine))]
+    [DataRow("\u0017", nameof(KeyKind.DeleteWordBefore))]
     public void Decode_AKey_IsItsKind(string sent, string expected) =>
         Assert.AreSequenceEqual([new KeyPress(Enum.Parse<KeyKind>(expected))], Decode(sent));
 
     [TestMethod]
-    [DataRow("\e[3~")]
     [DataRow("\e[I")]
     [DataRow("\ed")]
-    [DataRow("\u0004")]
-    [DataRow("\u007f")]
+    [DataRow("\u0010")]
     [DataRow("😀")]
     public void Decode_AKeyTheUiDoesNotKnow_IsDroppedWhole(string sent) =>
         Assert.AreSequenceEqual([KeyPress.Typed('q')], Decode(sent + "q"));

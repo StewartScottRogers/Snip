@@ -105,4 +105,10 @@ public sealed class CsvRecordWriterTests
 
         Assert.AreEqual(string.Empty, output.ToString());
     }
+
+    [TestMethod]
+    public void WriteRecord_MapAndArrayFields_WritesQuotedMultiLineJson() =>
+        Assert.AreEqual(
+            "a,m,r,e,f\n1,\"{\n  \"\"p|q\"\": \"\"│\"\",\n  \"\"y\"\": [\n    1,\n    {\n      \"\"z\"\": 31\n    }\n  ]\n}\",\"[1, \"\"b,c\"\"]\",{},[]\n",
+            CollectionFields.Write(new CsvRecordWriter(new RecordWriterOptions(), new CsvWriterOptions())));
 }

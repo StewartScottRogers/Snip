@@ -1,4 +1,6 @@
 using Snip.Command.Abstractions;
+using Snip.Gdu.Options;
+using Snip.Gdu.Tui;
 
 namespace Snip.Gdu;
 
@@ -95,5 +97,50 @@ public sealed class GduTuiRunTests
 
         Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
         StringAssert.Contains(error, "not yet ported from gdu");
+    }
+
+    [TestMethod]
+    public void TuiOptions_NoFlags_LeaveTheKeysOn()
+    {
+        GduTuiOptions options = OptionsFor();
+
+        Assert.IsFalse(options.DeletionIsDisabled || options.DeletionIsDisabledByTimeFilter || options.ViewingIsDisabled || options.LaunchingIsDisabled);
+        Assert.AreEqual(string.Empty, options.TrashCommand + options.Shell + options.TimeFilterText);
+    }
+
+    [TestMethod]
+    public void TuiOptions_FlagsOfTheKeys_ReachTheUi()
+    {
+        machine.ConfigFiles.Files["/c.yaml"] = "delete-in-background: true\ndelete-in-parallel: true\n";
+
+        GduTuiOptions options = OptionsFor("--config-file=/c.yaml", "--no-delete", "--no-view-file", "--no-spawn-shell", "--shell=zsh", "--trash-command=gio trash");
+
+        Assert.IsTrue(options.DeletionIsDisabled);
+        Assert.IsTrue(options.ViewingIsDisabled);
+        Assert.IsTrue(options.LaunchingIsDisabled);
+        Assert.IsTrue(options.DeletesInBackground);
+        Assert.IsTrue(options.DeletesInParallel);
+        Assert.AreEqual("zsh", options.Shell);
+        Assert.AreEqual("gio trash", options.TrashCommand);
+    }
+
+    [TestMethod]
+    [DataRow("", true)]
+    [DataRow("1", false)]
+    public void TuiOptions_TimeFilter_DisablesDeletingUnlessTheEnvironmentAllowsIt(string allowed, bool isDisabled)
+    {
+        machine.Variables["GDU_ALLOW_DELETE_WITH_FILTER"] = allowed;
+
+        GduTuiOptions options = OptionsFor("--since=2026-01-01");
+
+        Assert.AreEqual(isDisabled, options.DeletionIsDisabledByTimeFilter);
+        Assert.AreEqual(" Filtered by: time=mtime; since=2026-01-01 (date-only)", options.TimeFilterText);
+    }
+
+    private GduTuiOptions OptionsFor(params string[] arguments)
+    {
+        GduOptions parsed = GduCommandLine.Parse(arguments, machine.ConfigFiles).Options!;
+        SnipInvocation invocation = new(arguments, TextReader.Null, TextWriter.Null, TextWriter.Null, CancellationToken.None);
+        return new GduTuiRun(machine.Environment(), invocation, parsed, _ => throw new InvalidOperationException()).TuiOptions();
     }
 }

@@ -90,7 +90,7 @@ internal static class MillerJsonEncoder
     private static string EncodeScalar(MillerValue value) => value.Kind switch
     {
         MillerValueKind.Empty => "\"\"",
-        MillerValueKind.String => EncodeString(value.OutputText),
+        MillerValueKind.String or MillerValueKind.Bytes => EncodeString(value.OutputText),
         MillerValueKind.Int => MillerNumberFormatter.FormatInt(value.IntValue),
         MillerValueKind.Float => EncodeFloat(value),
         _ => value.OutputText,

@@ -20,7 +20,8 @@ The first port is gdu's non-interactive mode, which gdu itself uses when standar
 
 ## Wiring (ADR-0132)
 
-- `GduCommand` finds the cobra command (`GduCommandFinder`): `help` and `completion` run in `GduSubcommandRun`, the root in `GduDiskRun`, which follows gdu's `runE` and `App.Run` order so the first problem decides the error.
+- `GduCommand` finds the cobra command (`GduCommandFinder`): `help` and `completion` run in `GduSubcommandRun`, `__complete` in `GduDynamicCompletion`, the root in `GduDiskRun`, which follows gdu's `runE` and `App.Run` order so the first problem decides the error.
+- `GduDynamicCompletion` answers the completion scripts' hidden `__complete` and `__completeNoDesc`; `GduCobraCommand` reads each command's flags and subcommands from its help asset (ADR-0202).
 - The machine comes in through `GduEnvironment` (config files, scanned disk, clock, time zone, terminal test, processor count, `-f` reader, `-o` file, environment variables such as `BLOCK_SIZE`, the terminal); `ForThisMachine` is the only place the real one is built. Tests use `GduTestMachine` (fixture t in memory, `ScriptedTerminal` for the UI).
 - An option not yet ported is one line in `GduUnportedOptions`, answered with `NotYetPorted.Report` (exit 2). When it is ported, remove its line and list it in `GduAiHelp`.
 - `--web`, `--enable-profiling` and `--self-update` are refused for good through `GduRefusedOptions` (exit 2, ADR-0188, Stewart's decision): do not port them.

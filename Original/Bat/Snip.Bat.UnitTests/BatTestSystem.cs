@@ -1,5 +1,6 @@
 using System.Text;
 using Snip.Bat.Decorations.Changes;
+using Snip.Bat.Pager;
 using Snip.Command.Abstractions;
 
 namespace Snip.Bat;
@@ -25,6 +26,9 @@ internal sealed class BatTestSystem
 
     public Dictionary<string, IReadOnlyDictionary<int, LineChange>> Changes { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The pagers: less, more and other, which start no process.</summary>
+    public FakePagerProcesses Pagers { get; init; } = new();
+
     public bool Windows { get; init; }
 
     public string StandardInput { get; init; } = string.Empty;
@@ -36,6 +40,7 @@ internal sealed class BatTestSystem
         path => TextFiles.GetValueOrDefault(path),
         new FakeBatFiles(Files),
         path => Changes.GetValueOrDefault(Path.GetFileName(path)),
+        Pagers,
         () => CurrentDirectory,
         Windows,
         "/config/bat",
@@ -57,6 +62,8 @@ internal sealed class BatTestSystem
             : new BatFileContents(null, $"'{path}': No such file or directory (os error 2)");
 
         public long? Size(string path) => files.TryGetValue(path, out byte[]? bytes) ? bytes.Length : null;
+
+        public bool Exists(string path) => files.ContainsKey(path);
     }
 }
 

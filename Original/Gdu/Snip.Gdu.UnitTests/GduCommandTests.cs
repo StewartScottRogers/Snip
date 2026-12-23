@@ -20,6 +20,7 @@ public sealed class GduCommandTests
         Assert.IsTrue(command.IsPorted);
         StringAssert.StartsWith(command.AiHelp, "## snip disk (gdu 6.0.0)");
         StringAssert.Contains(command.AiHelp, "Exit codes:");
+        StringAssert.Contains(command.AiHelp, "Keys not yet ported, which only say so:\n  - `");
     }
 
     [TestMethod]
@@ -115,7 +116,6 @@ public sealed class GduCommandTests
     [DataRow("-o", "-", "-s", "t")]
     [DataRow("-o", "-", "-t", "1", "t")]
     [DataRow("-o", "-", "--depth", "1", "t")]
-    [DataRow("__complete", "")]
     public void Run_OptionNotYetPorted_ReportsNotYetPorted(params string[] arguments)
     {
         (int exitCode, string output, string error) = new GduTestMachine().Run(arguments);

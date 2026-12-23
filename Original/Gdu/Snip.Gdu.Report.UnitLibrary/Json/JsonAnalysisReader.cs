@@ -11,8 +11,6 @@ public sealed class JsonAnalysisReader
 {
     private readonly bool _windows;
 
-    private readonly HashSet<DiskDirectory> _keptWhole = [];
-
     private JsonAnalysisReader(bool windows) => _windows = windows;
 
     /// <summary>Reads an export.</summary>
@@ -26,7 +24,7 @@ public sealed class JsonAnalysisReader
         try
         {
             DiskDirectory root = reader.DecodeDocument(GoJsonParser.Parse(json));
-            ImportedDiskUsageTotals.Compute(root, reader._keptWhole);
+            ImportedDiskUsageTotals.Compute(root);
             return new JsonImportOutcome(root, null);
         }
         catch (GoJsonException failure)
@@ -112,10 +110,7 @@ public sealed class JsonAnalysisReader
             directory.MarkUnreadable("the export marks this directory as not read in full");
         }
 
-        if (stats.KeepsTotals(children.Count, ownUsage))
-        {
-            _keptWhole.Add(directory);
-        }
+        directory.KeepsTotals = stats.KeepsTotals(children.Count, ownUsage);
 
         return directory;
     }

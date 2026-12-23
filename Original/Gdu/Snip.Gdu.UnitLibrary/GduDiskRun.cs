@@ -5,6 +5,7 @@ using Snip.Gdu.Report.Json;
 using Snip.Gdu.Report.Text;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Scanner.Filters;
+using Snip.Gdu.Tui.Loading;
 
 namespace Snip.Gdu;
 
@@ -130,14 +131,19 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return GduExit.Failure(invocation, failure.Message);
         }
 
+        GduTuiRun terminalUi = new(
+            environment,
+            invocation,
+            options,
+            scanned => new ScanTreeLoad(filter => Scan(options, filter, scanned, CancellationToken.None), filters.All, scanned));
         if (options.InputFile.Length > 0)
         {
-            return Import(options, inTerminalUi);
+            return Import(options, inTerminalUi ? terminalUi : null);
         }
 
         if (inTerminalUi)
         {
-            return new GduTuiRun(environment, invocation, options).Scan(filter => Scan(options, filter, paths, CancellationToken.None), filters.All, paths, roots);
+            return terminalUi.Scan(paths, roots);
         }
 
         return options.OutputFile.Length > 0
@@ -145,14 +151,14 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             : List(options, filters, paths, roots);
     }
 
-    private int Import(GduOptions options, bool inTerminalUi)
+    private int Import(GduOptions options, GduTuiRun? terminalUi)
     {
         JsonImportOutcome imported = options.InputFile == "-"
             ? JsonAnalysisReader.Read(invocation.Input.ReadToEnd(), Windows)
             : environment.ReadAnalysisFile(options.InputFile, Windows);
-        if (inTerminalUi)
+        if (terminalUi is not null)
         {
-            return new GduTuiRun(environment, invocation, options).Browse(imported);
+            return terminalUi.Browse(imported);
         }
 
         return imported.Root is null ? GduExit.Failure(invocation, imported.ErrorMessage!) : PrintListing(imported.Root, options);

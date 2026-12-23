@@ -227,9 +227,9 @@ ADR-0003 asks for the licence to be confirmed first, and it is, above. The bat 0
 the source, decides what the correct output and exit codes are (ADR-0002).
 
 The first port is bat with standard output not a terminal, the way scripts and the differential
-tests run it (ADR-0044): no pager, decorations and colour off by default. The interactive pager
-(`--paging=always`, `--pager`), `--set-terminal-title` and the terminal colour-scheme detection
-behind `--theme=auto` are later work. syntect's highlighting engine (bat's dependency, MIT) is
+tests run it (ADR-0044): no pager unless `--paging=always` asks for one, decorations and colour off by
+default. The builtin pager (`--pager=builtin`) at a terminal and the terminal
+colour-scheme detection behind `--theme=auto` are later work. syntect's highlighting engine (bat's dependency, MIT) is
 rebuilt by hand in `Snip.Bat.Syntax`, and the TextMate theme reader in `Snip.Bat.Themes`.
 
 ## Measurements
@@ -283,6 +283,30 @@ columns (`--tabs`) once decorations are on.
 it; the `ansi` theme underlines instead. `--color=always` turns no decoration on, and `-f --help` is not coloured
 where `--color=always --help` is, always in 24-bit colour. `snip view` prints these bytes (ADR-0190, BL-292).
 
+### The pager
+
+Measured on 2026-12-22 on Windows with stand-in programs on the `PATH` that recorded how they were started. less gets
+`LESSCHARSET=UTF-8` in its environment. The pager's own exit code is ignored.
+
+| Case (with `--paging=always`) | Started |
+|---|---|
+| No pager named, `--pager less`, `PAGER="less -F"`, `PAGER="more -x"`, `PAGER=most`, `PAGER=bat` | `less --version`, then `less -R -K` |
+| The same with `-S` or `--wrap=never` | `less -R -S -K` |
+| The same when less is BusyBox's | `less -R` |
+| `--pager "less -F"`, `BAT_PAGER="less -F"` | `less -F` |
+| `PAGER="foo -q 'x y'"` | `foo -q "x y"` |
+| `--pager more` with `BAT_PAGER=foo`; `BAT_PAGER=foo` with `PAGER=less` | `more`; `foo` |
+| `--pager ""`, `BAT_PAGER=`, `PAGER=`; no FILE exists; `-pp` or `-P` after `--paging=always` | nothing, the text goes to standard output |
+| `--pager bat` | nothing; `[bat error]: Use of bat as a pager is disallowed in order to avoid infinite recursion problems`, exit 1 |
+| `--pager "'foo"` (an open quote) | nothing; `[bat error]: Could not parse pager command.`, exit 1 |
+| `--pager nosuch`, or a relative path not on the `PATH` | nothing; `[bat warning]: Pager 'nosuch' not found, outputting to stdout instead`, exit 0 |
+| `--pager builtin`, output not a terminal | nothing, and nothing is printed; an input that fails ends the run, exit 1 |
+
+On Windows a backslash in the command escapes nothing. `-pp` before `--paging=always` does not stop the pager.
+`--help` and `-h` are paged even when piped, unless `--paging=never` or `-P` is given: `less -R -F -K`, with `--no-init`
+added when less is older than 558 (530 off Windows, by bat's source) or its version is unknown. An error there (`--pager bat`) prints nothing, exit 0.
+`--list-themes` and `-L` are paged like a file. With `NO_COLOR` set, `[bat warning]` and `[bat error]` are not coloured.
+
 ### Options
 
 From `bat --help` (263 lines). Short forms in brackets.
@@ -294,7 +318,7 @@ From `bat --help` (263 lines). Short forms in brackets.
 | Syntax | `--language <language>` (`-l`), `--fallback-syntax <syntax>`, `--map-syntax <glob:syntax>` (`-m`), `--ignored-suffix <suffix>`, `--list-languages` (`-L`), `--file-name <name>` | Syntax |
 | Style | `--style <components>` (default, auto, full, plain, changes, header, header-filename, header-filesize, grid, rule, numbers, snip), `--number` (`-n`), `--number-nonblank` (`-b`), `--decorations <auto\|never\|always>`, `--wrap <auto\|never\|character\|word>`, `--chop-long-lines` (`-S`), `--terminal-width <width>`, `--plain` (`-p`, repeatable: `-pp` also disables paging) | Decorations |
 | Colour | `--color <auto\|never\|always>`, `--force-colorization` (`-f`), `--italic-text <always\|never>`, `--theme <theme>`, `--theme-light`, `--theme-dark`, `--list-themes` | Themes |
-| Paging | `--paging <auto\|never\|always>`, `-P` (`--paging=never`), `--pager <command>`, `--unbuffered` (`-u`, ignored), `--quiet-empty` (`-E`), `--set-terminal-title` | Paging (pager later) |
+| Paging | `--paging <auto\|never\|always>`, `-P` (`--paging=never`), `--pager <command>`, `--unbuffered` (`-u`, ignored), `--quiet-empty` (`-E`), `--set-terminal-title` | Paging; the pager in the hub (ADR-0198) |
 | Info | `--completion <bash\|fish\|zsh\|ps1>`, `--diagnostic`, `--acknowledgements`, `--help` (`-h` short help), `--version` (`-V`) | hub |
 | Config (hidden from `--help`) | `--config-file`, `--config-dir`, `--cache-dir` (print a path, exit 0), `--generate-config-file`, `--no-config`, `--no-custom-assets` | Options, hub |
 

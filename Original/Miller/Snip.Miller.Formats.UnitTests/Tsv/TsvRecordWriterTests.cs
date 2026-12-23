@@ -129,4 +129,10 @@ public sealed class TsvRecordWriterTests
         writer.EndOfStream(output);
         return output.ToString();
     }
+
+    [TestMethod]
+    public void WriteRecord_MapAndArrayFields_WritesJsonWithEscapedLineFeeds() =>
+        Assert.AreEqual(
+            "a\tm\tr\te\tf\n1\t{\\n  \"p|q\": \"│\",\\n  \"y\": [\\n    1,\\n    {\\n      \"z\": 31\\n    }\\n  ]\\n}\t[1, \"b,c\"]\t{}\t[]\n",
+            CollectionFields.Write(new TsvRecordWriter(new RecordWriterOptions(), headerlessOutput: false)));
 }

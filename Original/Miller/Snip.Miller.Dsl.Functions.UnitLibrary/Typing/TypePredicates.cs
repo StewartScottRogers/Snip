@@ -14,7 +14,7 @@ internal static class TypePredicates
         new("is_array", (type, _) => type == "array"),
         new("is_bool", (type, _) => type == "bool"),
         new("is_boolean", (type, _) => type == "bool"),
-        new("is_bytes", (_, _) => false),
+        new("is_bytes", (type, _) => type == "bytes"),
         new("is_empty", (type, _) => type == "empty"),
         new("is_empty_map", (type, value) => type == "map" && value.MapValue.Count == 0),
         new("is_error", (type, _) => type == "error"),

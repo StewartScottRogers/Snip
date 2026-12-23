@@ -10,38 +10,53 @@ namespace Snip.Gdu.Tui;
 
 /// <summary>
 /// The UI without its terminal: what the keys do and what each frame shows, as gdu's <c>keyPressed</c> and its pages.
-/// It belongs to one thread; a scan running beside it is seen only through <see cref="ScanTreeLoad"/>.
+/// Its public members are what an <see cref="IKeyAction"/> has to work with. It belongs to one thread; work beside it
+/// (<see cref="RunBeside"/>) comes back to that thread to finish.
 /// </summary>
 internal sealed class TuiSession
 {
+    private const char SuspendKey = '\u001a';
+
     private static readonly TimeSpan LongScan = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan MessageTime = TimeSpan.FromSeconds(2);
 
-    private readonly GduTuiOptions options;
-    private readonly TimeProvider clock;
-    private readonly TuiTheme theme;
+    private readonly Func<Action, bool> tryGiveTerminalBackWhile;
     private readonly ListingView view;
-    private ScanTreeLoad? scan;
+    private readonly List<IPage> pages = [];
+    private readonly List<(Task Work, Action Finish)> workBeside = [];
+    private readonly List<string> printedLines = [];
+    private readonly List<Func<Action, bool>> quitGuards = [];
+    private readonly Dictionary<Type, object> states = [];
     private ProgressBox? progress;
-    private ScrollBox? help;
-    private ButtonDialog? dialog;
     private long scanStarted;
-    private TimeSpan scanTime;
+    private TimeSpan longestScan;
     private string? message;
     private long messageShown;
+    private string followedDirectory = string.Empty;
 
     /// <summary>Initializes a new instance of the <see cref="TuiSession"/> class, with nothing to list yet.</summary>
     /// <param name="options">The UI's options.</param>
-    /// <param name="clock">The clock of scans and messages.</param>
-    public TuiSession(GduTuiOptions options, TimeProvider clock)
+    /// <param name="machine">The machine.</param>
+    /// <param name="tryGiveTerminalBackWhile">Runs its argument while the terminal is given back; false when the terminal is gone afterwards.</param>
+    public TuiSession(GduTuiOptions options, TuiMachine machine, Func<Action, bool> tryGiveTerminalBackWhile)
     {
-        this.options = options;
-        this.clock = clock;
-        theme = new TuiTheme(options.UseColours);
+        Options = options;
+        Machine = machine;
+        this.tryGiveTerminalBackWhile = tryGiveTerminalBackWhile;
+        Theme = new TuiTheme(options.UseColours);
         ListingColumns columns = new(options.ShowApparentSize, options.ShowRelativeSize, options.ShowItemCount, options.ShowModificationTime);
         Browser = new DirectoryBrowser(new DiskItemOrder(options.DirectorySeparator), columns);
-        view = new ListingView(options, theme, Browser);
+        view = new ListingView(options, Theme, Browser);
     }
+
+    /// <summary>Gets the UI's options.</summary>
+    public GduTuiOptions Options { get; }
+
+    /// <summary>Gets the machine: the clock, the environment, other programs.</summary>
+    public TuiMachine Machine { get; }
+
+    /// <summary>Gets the colours.</summary>
+    public TuiTheme Theme { get; }
 
     /// <summary>Gets what is listed.</summary>
     public DirectoryBrowser Browser { get; }
@@ -49,34 +64,50 @@ internal sealed class TuiSession
     /// <summary>Gets how the UI ended, or <see langword="null"/> while it runs.</summary>
     public GduTuiOutcome? Outcome { get; private set; }
 
-    /// <summary>Shows the progress of a scan until <see cref="Finish"/>.</summary>
-    /// <param name="started">The scan, just started.</param>
-    public void StartScan(ScanTreeLoad started)
+    /// <summary>The state of one kind an action keeps for this run of the UI, new when first asked for. The actions themselves are shared by every run.</summary>
+    /// <typeparam name="T">The state.</typeparam>
+    public T StateOf<T>()
+        where T : class, new()
     {
-        scan = started;
-        scanStarted = clock.GetTimestamp();
-        progress = new ProgressBox(theme, started, options.SizeText, () => clock.GetElapsedTime(scanStarted));
+        if (!states.TryGetValue(typeof(T), out object? state))
+        {
+            state = new T();
+            states.Add(typeof(T), state);
+        }
+
+        return (T)state;
     }
 
-    /// <summary>Lists what a scan or an import gave, or shows its error.</summary>
-    /// <param name="result">The result.</param>
-    public void Finish(TreeLoadResult result)
-    {
-        if (scan is not null)
-        {
-            scanTime = clock.GetElapsedTime(scanStarted);
-            scan = null;
-            progress = null;
-        }
+    /// <summary>Shows a page over everything else. It gets the keys first until <see cref="ClosePage"/>.</summary>
+    /// <param name="page">The page.</param>
+    public void OpenPage(IPage page) => pages.Add(page);
 
-        if (result.Root is not null)
+    /// <summary>Takes a page away; does nothing when it is not shown.</summary>
+    /// <param name="page">The page.</param>
+    public void ClosePage(IPage page) => pages.Remove(page);
+
+    /// <summary>Asks a question with buttons, the first one chosen. It has the keys to itself until it is answered.</summary>
+    /// <param name="question">The question.</param>
+    /// <param name="answers">The buttons.</param>
+    /// <param name="onAnswered">Given the index of the button pressed, or -1 for Escape, once the question is gone.</param>
+    public void Ask(string question, IReadOnlyList<string> answers, Action<int> onAnswered)
+    {
+        ButtonDialog? dialog = null;
+        dialog = new ButtonDialog(Theme, Theme.QuestionBackground, question, answers, answer =>
         {
-            Browser.Show(result.Root);
-        }
-        else
-        {
-            dialog = new ButtonDialog(theme, theme.ErrorBackground, result.ErrorText!, ["ok"], _ => dialog = null);
-        }
+            ClosePage(dialog!);
+            onAnswered(answer);
+        });
+        OpenPage(dialog);
+    }
+
+    /// <summary>Shows an error until it is closed.</summary>
+    /// <param name="text">The error.</param>
+    public void ShowError(string text)
+    {
+        ErrorDialog? dialog = null;
+        dialog = new ErrorDialog(Theme, text, () => ClosePage(dialog!));
+        OpenPage(dialog);
     }
 
     /// <summary>Shows a message in the header for two seconds.</summary>
@@ -84,32 +115,120 @@ internal sealed class TuiSession
     public void ShowMessage(string text)
     {
         message = text;
-        messageShown = clock.GetTimestamp();
+        messageShown = Machine.Clock.GetTimestamp();
     }
 
-    /// <summary>Quits without asking, as Ctrl+C and the signals do.</summary>
-    public void QuitNow() => Outcome = new GduTuiOutcome { ClearsProgressIndicator = true };
+    /// <summary>Runs work on another thread while the UI goes on.</summary>
+    /// <typeparam name="T">What it gives.</typeparam>
+    /// <param name="work">The work, which touches nothing of the UI.</param>
+    /// <param name="onFinished">Given its result, on the UI's thread.</param>
+    public void RunBeside<T>(Func<T> work, Action<T> onFinished)
+    {
+        T result = default!;
+        Task task = Machine.RunBeside(() => result = work());
+        workBeside.Add((task, Finish));
+
+        void Finish()
+        {
+            task.GetAwaiter().GetResult();
+            onFinished(result);
+        }
+    }
+
+    /// <summary>Scans beside the UI, which shows the progress; the keys can stop the scan.</summary>
+    /// <param name="scan">The scan (<see cref="GduTuiOptions.NewScan"/> makes one).</param>
+    /// <param name="onFinished">Given its result once the progress is gone: <see cref="List"/>, or what puts it into the tree.</param>
+    public void Scan(ScanTreeLoad scan, Action<TreeLoadResult> onFinished)
+    {
+        scanStarted = Machine.Clock.GetTimestamp();
+        ProgressBox box = new(Theme, scan, Options.SizeText, ScanTime, () => RunAction('\t'));
+        progress = box;
+        OpenPage(box);
+        RunBeside(scan.Run, result =>
+        {
+            TimeSpan taken = ScanTime();
+            longestScan = taken > longestScan ? taken : longestScan;
+            progress = null;
+            ClosePage(box);
+            onFinished(result);
+        });
+    }
+
+    /// <summary>Lists a whole new tree, or shows why there is none.</summary>
+    /// <param name="result">What a scan or an import gave.</param>
+    public void List(TreeLoadResult result)
+    {
+        if (result.Root is null)
+        {
+            ShowError(result.ErrorText!);
+        }
+        else
+        {
+            Browser.Show(result.Root);
+        }
+    }
+
+    /// <summary>
+    /// Gives the terminal back as it was, does something - run a child process on it - and takes it again. The UI
+    /// ends when the terminal is gone by then.
+    /// </summary>
+    /// <param name="work">What to do meanwhile.</param>
+    public void GiveTerminalBackWhile(Action work)
+    {
+        if (!tryGiveTerminalBackWhile(work))
+        {
+            QuitNow();
+        }
+    }
+
+    /// <summary>Adds a line printed on standard output once the UI has ended, unless Ctrl+C ends it.</summary>
+    /// <param name="line">The line; its control characters are replaced.</param>
+    public void PrintAfterQuitting(string line) => printedLines.Add(line);
+
+    /// <summary>Lets something hold up quitting with q or Q: work that would be lost.</summary>
+    /// <param name="guard">Given what quits; returns true when it sees to quitting itself, now or later, and false to let it go on.</param>
+    public void GuardQuitting(Func<Action, bool> guard) => quitGuards.Add(guard);
+
+    /// <summary>Quits without asking, as the signals do.</summary>
+    public void QuitNow() => End([]);
+
+    /// <summary>Tells a running scan to stop and keep what it found, as gdu's <c>cancelScan</c>.</summary>
+    /// <returns>False when there is none, or it is stopping already.</returns>
+    public bool StopScan() => progress is not null && progress.Stop();
+
+    /// <summary>Finishes the work beside the UI that is done (<see cref="RunBeside"/>).</summary>
+    public void FinishWork()
+    {
+        foreach ((Task Work, Action Finish) done in workBeside.FindAll(work => work.Work.IsCompleted))
+        {
+            workBeside.Remove(done);
+            done.Finish();
+        }
+
+        FollowListedDirectory();
+    }
 
     /// <summary>Acts on a key.</summary>
     /// <param name="key">The key.</param>
     public void Press(KeyPress key)
     {
-        if (help is not null && ClosesHelp(key))
+        if (key.Kind == KeyKind.Suspend)
         {
-            help = null;
+            RunAction(SuspendKey);
+            return;
         }
-        else if (key.Kind == KeyKind.Interrupt)
+
+        bool isOfAPage = pages.ToArray().Reverse().Any(page => page.Press(key));
+        if (key.Kind == KeyKind.Interrupt)
         {
-            Interrupt();
+            Interrupt(isOfAPage);
         }
-        else if (dialog is not null)
+        else if (!isOfAPage)
         {
-            PressInDialog(key);
+            PressInListing(key);
         }
-        else
-        {
-            PressOutsideDialog(key);
-        }
+
+        FollowListedDirectory();
     }
 
     /// <summary>Draws a frame.</summary>
@@ -117,95 +236,44 @@ internal sealed class TuiSession
     /// <param name="rows">The terminal's height.</param>
     public ScreenBuffer Draw(int columns, int rows)
     {
-        if (message is not null && clock.GetElapsedTime(messageShown) >= MessageTime)
+        if (message is not null && Machine.Clock.GetElapsedTime(messageShown) >= MessageTime)
         {
             message = null;
         }
 
         ScreenBuffer screen = new(columns, rows);
         view.Draw(screen, message ?? ListingView.HeaderText);
-        foreach (IPage? page in (IPage?[])[progress, help, dialog])
-        {
-            page?.Draw(screen);
-        }
-
+        pages.ForEach(page => page.Draw(screen));
         return screen;
     }
 
-    private static bool ClosesHelp(KeyPress key) => key.Kind == KeyKind.Escape || key.Character is 'q' or '?';
+    private TimeSpan ScanTime() => Machine.Clock.GetElapsedTime(scanStarted);
 
-    private void PressOutsideDialog(KeyPress key)
+    // gdu's handleCtrlC. Where nothing handles it, tview ends the UI, and gdu then prints nothing.
+    private void Interrupt(bool isOfAPage)
     {
-        if (key.Character is 'q' or 'Q')
+        bool isStopping = progress is not null && progress.IsStopping;
+        if (isOfAPage)
         {
-            Quit(printsPath: key.Character == 'Q');
+            Outcome = new GduTuiOutcome();
         }
-        else if (progress is not null)
-        {
-            PressDuringScan(key);
-        }
-        else
-        {
-            PressInListing(key);
-        }
-    }
-
-    private void Interrupt()
-    {
-        if (options.InterruptQuits || dialog is not null || !StopScan())
+        else if (Options.InterruptQuits || isStopping)
         {
             QuitNow();
         }
-    }
-
-    // gdu's cancelScan: false when there is nothing to stop, or it is already stopping.
-    private bool StopScan()
-    {
-        if (progress is null || progress.IsStopping)
+        else if (!StopScan())
         {
-            return false;
-        }
-
-        progress.IsStopping = true;
-        scan!.Stop();
-        return true;
-    }
-
-    // An error's dialog lets q quit; a question's has the keys to itself.
-    private void PressInDialog(KeyPress key)
-    {
-        if (Browser.Current is null && scan is null && key.Character is 'q' or 'Q')
-        {
-            Quit(printsPath: key.Character == 'Q');
-        }
-        else
-        {
-            dialog!.Press(key);
-        }
-    }
-
-    private void PressDuringScan(KeyPress key)
-    {
-        if (key.Kind == KeyKind.Escape)
-        {
-            StopScan();
-        }
-        else if (key.Kind == KeyKind.Tab)
-        {
-            RunAction('\t');
+            Outcome = new GduTuiOutcome();
         }
     }
 
     private void PressInListing(KeyPress key)
     {
-        if (help is not null)
-        {
-            help.Press(key);
-            return;
-        }
-
         switch (key)
         {
+            case { Character: 'q' or 'Q' }:
+                Quit(printsPath: key.Character == 'Q');
+                break;
             case { Character: '?' }:
                 ShowHelp();
                 break;
@@ -228,7 +296,7 @@ internal sealed class TuiSession
     // Unlike Enter, the right arrow does not go up from the /.. row.
     private void OpenSelectedDirectory()
     {
-        if (Browser.SelectedRow < Browser.Rows.Count && Browser.Rows[Browser.SelectedRow].Item is not null)
+        if (Browser.SelectedItem is not null)
         {
             Browser.OpenSelected();
         }
@@ -246,45 +314,76 @@ internal sealed class TuiSession
         }
     }
 
-    private void ShowHelp() => help = new ScrollBox(theme, " gdu help ", [.. HelpLines.All.Select(line => new StyledText()
-        .Append(line.Keys, theme.HelpKey)
-        .Append(line.Description + (line.IsNotYetPorted ? " (not ported)" : string.Empty), theme.BoxText))]);
+    private void ShowHelp()
+    {
+        HelpBox? help = null;
+        help = new HelpBox(Theme, Options, () => ClosePage(help!));
+        OpenPage(help);
+    }
 
     private void Quit(bool printsPath)
     {
-        string? question = QuitQuestion();
-        if (question is null)
+        void EndNow() => End(printsPath ? [Browser.CurrentPath] : []);
+        if (quitGuards.Exists(guard => guard(EndNow)))
         {
-            End(printsPath);
             return;
         }
 
-        dialog = new ButtonDialog(theme, theme.QuestionBackground, question, ["no", "yes", "don't ask me again"], button =>
+        string? question = QuitQuestion();
+        if (question is null)
         {
-            dialog = null;
-            if (button > 0)
+            EndNow();
+            return;
+        }
+
+        Ask(question, ["no", "yes", "don't ask me again"], answer =>
+        {
+            if (answer > 0)
             {
-                End(printsPath);
+                EndNow();
             }
         });
     }
 
     private string? QuitQuestion()
     {
-        TimeSpan time = scan is null ? scanTime : clock.GetElapsedTime(scanStarted);
-        if (!AsksBeforeQuitting(time))
+        if (!Options.ConfirmQuit)
         {
             return null;
         }
 
-        return scan is null
-            ? $"Do you really want to quit gdu?\n\nThis scan took {ElapsedTimeText.Format(time)} and the results are not saved."
-            : $"A scan has been running for {ElapsedTimeText.Format(time)}.\n\nDo you really want to quit gdu and abandon it?";
+        return progress is null ? QuestionAfterScan() : QuestionDuringScan();
     }
 
-    private bool AsksBeforeQuitting(TimeSpan scanning) =>
-        options.ConfirmQuit && scanning >= LongScan && (scan is not null || Browser.Current is not null);
+    private string? QuestionDuringScan()
+    {
+        TimeSpan scanning = ScanTime();
+        return scanning < LongScan ? null : QuitQuestionText.DuringScan(scanning);
+    }
 
-    private void End(bool printsPath) =>
-        Outcome = new GduTuiOutcome { ClearsProgressIndicator = true, PrintedPath = printsPath ? Browser.CurrentPath : null };
+    private string? QuestionAfterScan() => longestScan < LongScan || Browser.Current is null
+        ? null
+        : QuitQuestionText.AfterScan(longestScan, canExport: KeyActionCatalogue.Find('E') is not null);
+
+    private void End(IReadOnlyList<string> lastLines) =>
+        Outcome = new GduTuiOutcome { ClearsProgressIndicator = true, PrintedLines = [.. printedLines, .. lastLines] };
+
+    // gdu's followCurrentDirWithCwd: a directory it cannot move to is only noted in its log.
+    private void FollowListedDirectory()
+    {
+        if (!Options.ChangesWorkingDirectory || Browser.CurrentPath == followedDirectory || DiskItemOrder.IsVirtualTop(Browser.Current!))
+        {
+            return;
+        }
+
+        followedDirectory = Browser.CurrentPath;
+        try
+        {
+            Machine.ChangeWorkingDirectory(followedDirectory);
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            // The listing does not depend on it.
+        }
+    }
 }
