@@ -1,5 +1,5 @@
 ---
-id: BL-663
+id: BL-676
 title: Treat a named pipe, socket or device given as snip disk's root as gdu does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-663 — Treat a named pipe, socket or device given as snip disk's root as gdu does
+# BL-676 — Treat a named pipe, socket or device given as snip disk's root as gdu does
 
 ## Goal
 

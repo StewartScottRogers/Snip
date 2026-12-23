@@ -1,5 +1,5 @@
 ---
-id: BL-664
+id: BL-677
 title: Measure snip disk --exclusive-size against gdu on shared extents and on macOS
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-664 — Measure snip disk --exclusive-size against gdu on shared extents and on macOS
+# BL-677 — Measure snip disk --exclusive-size against gdu on shared extents and on macOS
 
 ## Goal
 

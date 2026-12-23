@@ -36,4 +36,4 @@ gdu is MIT (Documentation/Product/Upstreams/Gdu.md); its Go source at tag v6.0.0
 
 - 2026-12-18: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 77a3ffa6 dec3facc 96de3cbe.
-- 2026-12-23: Doing -> Done. snip disk -A and --exclusive-size answer as gdu 6.0.0 does on Windows and Linux; shared extents and macOS are unmeasured (BL-664)
+- 2026-12-23: Doing -> Done. snip disk -A and --exclusive-size answer as gdu 6.0.0 does on Windows and Linux; shared extents and macOS are unmeasured (BL-677)
