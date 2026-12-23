@@ -8,7 +8,7 @@ depends-on: []
 touches: [.claude/skills/parallel-lanes/Test-Affected.ps1]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-23
 ---
 # BL-782 — Fail Test-Affected.ps1 when it cannot snapshot the worktree
 
@@ -22,11 +22,15 @@ The script stages the worktree in a private index with `git add -A 2>$null` and 
 
 ## Acceptance criteria
 
-- [ ] With a changed C# file and a second new file held open without sharing, `Test-Affected.ps1 -Worktree <worktree> -ListOnly` exits 3 and prints git's error; with the file released it lists the affected test projects and exits 0.
+- [x] With a changed C# file and a second new file held open without sharing, `Test-Affected.ps1 -Worktree <worktree> -ListOnly` exits 3 and prints git's error; with the file released it lists the affected test projects and exits 0.
 
 ## Notes
+
+- Checked on Windows PowerShell 5.1 with a changed file of Snip.Fd.Output: with the second file locked, the old script selected no project and exited 0,
+  the new one exits 3 with git's error; with it released, both list the same 6 test projects and exit 0. It tries three times, two seconds apart.
 
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 5f9261d8.
+- 2026-12-23: Doing -> Done. Test-Affected.ps1 exits 3 with git's error when a file cannot be staged, instead of passing with no test run.
