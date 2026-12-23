@@ -31,3 +31,4 @@ Since BL-658 the JSON reader, the writers, copying and auto-flatten walk a neste
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: c18012d5 848bf22a 45a3a303.
