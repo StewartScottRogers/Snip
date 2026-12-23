@@ -1,5 +1,5 @@
 ---
-id: BL-586
+id: BL-593
 title: Match fzf's --with-nth trimming where --ansi codes repeat a state or erase to the line end
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-586 — Match fzf's --with-nth trimming where --ansi codes repeat a state or erase to the line end
+# BL-593 — Match fzf's --with-nth trimming where --ansi codes repeat a state or erase to the line end
 
 ## Goal
 

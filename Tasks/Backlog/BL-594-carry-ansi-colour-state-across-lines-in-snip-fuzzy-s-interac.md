@@ -1,5 +1,5 @@
 ---
-id: BL-587
+id: BL-594
 title: Carry --ansi colour state across lines in snip fuzzy's interactive list, as fzf does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-587 — Carry --ansi colour state across lines in snip fuzzy's interactive list, as fzf does
+# BL-594 — Carry --ansi colour state across lines in snip fuzzy's interactive list, as fzf does
 
 ## Goal
 

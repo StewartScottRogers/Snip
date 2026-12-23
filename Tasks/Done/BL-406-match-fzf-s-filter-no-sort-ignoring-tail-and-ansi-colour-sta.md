@@ -33,7 +33,7 @@ Found by BL-399. fzf is MIT (ADR-0049). Measured on 2026-12-18 with fzf 0.76.0, 
 - 2026-12-22: `touches` widened to `FzfAnsiCodes.cs`, the new `FzfCarriedBackground.cs`, the library's `CLAUDE.md`, `FzfFilterSettingsTests.cs` (the new `Sync` setting) and `FzfAiHelp.cs` (the `--tail` line); no task in Doing named them. `FzfFilterMode.cs` left out: `FzfFilterSettings.From` does the mapping.
 - Measured with fzf 0.76.0: a line of one field starts from the colour the line before left open, but the first field of a line of two or more starts from what the line before *that* left open (`prevLineAnsiState` is set after the split), so the colour comes back on every other line. Header lines and lines `--tail` drops carry their colour on too.
 - 150 command lines (`--no-sort`, `--sort`, `--tac`, `--sync`, `--tail`, `--header-lines`; `--ansi` with five `--with-nth` values) gave the same output and exit code from `fzf` and `snip fuzzy`.
-- Filed BL-586 (codes that repeat a state, `ESC [ K`) and BL-587 (the interactive list).
+- Filed BL-593 (codes that repeat a state, `ESC [ K`) and BL-594 (the interactive list).
 
 ## Log
 
