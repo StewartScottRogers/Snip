@@ -25,7 +25,7 @@ Measured, the runtime refuses nothing:
 - `mktime` reads a local time as standard time and takes off an hour when that instant is in daylight saving time: 02:30
   in the skipped hour is 01:30, and 01:30 in the repeated hour is the second one.
 - Fields `mktime` refuses are written with the daylight name and offset, even in a zone that has neither (`IST-5:30`
-  gives an empty `%Z` and `+0630`). With `TZ` unset, Arizona gives its daylight name and `-0700`.
+  gives an empty `%Z` and `+0630`). With `TZ` unset, a zone without daylight saving (US Mountain Standard Time) gives its daylight name and `-0700`.
 
 ## Decision
 
@@ -43,5 +43,5 @@ Measured, the runtime refuses nothing:
 - **Offsets of twelve days or more**, within three days of either end of the runtime's range (1970 or 3001): the runtime
   leaves days such as 42 January, snip gives the true date.
 - **System zones with daylight saving time**, `TZ` unset: the offset written for fields `mktime` refuses follows the
-  zone's current rule, and the skipped hour is `TimeZoneInfo`'s answer (ADR-0152). Neither was measured, since the PC
-  is in Arizona.
+  zone's current rule, and the skipped hour is `TimeZoneInfo`'s answer (ADR-0152). Neither was measured: the zone
+  measured in has no daylight saving time.
