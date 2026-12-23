@@ -32,3 +32,4 @@ BL-066 refuses both options with exit 2, because the matcher, searcher and print
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 0593edd5 6ec477ee 4e5f45a5 db405df1.
