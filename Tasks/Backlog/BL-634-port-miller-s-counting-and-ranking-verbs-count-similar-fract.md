@@ -1,16 +1,16 @@
 ---
-id: BL-612
+id: BL-634
 title: Port Miller's counting and ranking verbs: count-similar, fraction, rank, most-frequent, least-frequent and surv
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-422, BL-607]
+depends-on: [BL-422, BL-629]
 touches: [Original/Miller/Snip.Miller.Verbs.Tallies.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Tallies.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerTalliesVerbsDifferentialTests.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-612 — Port Miller's counting and ranking verbs: count-similar, fraction, rank, most-frequent, least-frequent and surv
+# BL-634 — Port Miller's counting and ranking verbs: count-similar, fraction, rank, most-frequent, least-frequent and surv
 
 ## Goal
 

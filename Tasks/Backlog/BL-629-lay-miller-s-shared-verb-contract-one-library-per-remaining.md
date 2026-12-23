@@ -1,5 +1,5 @@
 ---
-id: BL-607
+id: BL-629
 title: Lay Miller's shared verb contract, one library per remaining verb family, and port seqgen
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-607 — Lay Miller's shared verb contract, one library per remaining verb family, and port seqgen
+# BL-629 — Lay Miller's shared verb contract, one library per remaining verb family, and port seqgen
 
 ## Goal
 

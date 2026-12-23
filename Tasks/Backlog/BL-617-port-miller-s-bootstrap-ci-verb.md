@@ -4,7 +4,7 @@ title: Port Miller's bootstrap-ci verb
 priority: Low
 assignee: Claude
 pipeline: port
-depends-on: [BL-422, BL-607, BL-614, BL-423]
+depends-on: [BL-422, BL-629, BL-636, BL-423]
 touches: [Original/Miller/Snip.Miller.Verbs.BootstrapCi.UnitLibrary, Original/Miller/Snip.Miller.Verbs.BootstrapCi.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerBootstrapCiDifferentialTests.cs]
 requirement: none
 created: 2026-12-22

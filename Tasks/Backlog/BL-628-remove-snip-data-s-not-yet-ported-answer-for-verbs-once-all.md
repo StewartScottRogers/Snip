@@ -4,7 +4,7 @@ title: Remove snip data's not-yet-ported answer for verbs once all 74 are ported
 priority: Low
 assignee: Claude
 pipeline: port
-depends-on: [BL-422, BL-607, BL-608, BL-609, BL-610, BL-611, BL-612, BL-613, BL-615, BL-616, BL-617, BL-619, BL-627, BL-624]
+depends-on: [BL-422, BL-629, BL-630, BL-631, BL-632, BL-633, BL-634, BL-635, BL-615, BL-616, BL-617, BL-619, BL-627, BL-624]
 touches: [Original/Miller/Snip.Miller.UnitLibrary/MillerRun.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerCommand.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerHelp.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring/MillerVerbCatalogue.cs, Original/Miller/Snip.Miller.UnitLibrary/CLAUDE.md, Original/Miller/Snip.Miller.UnitTests/FakeMillerSystem.cs, Original/Miller/Snip.Miller.UnitTests/MillerHelpTests.cs, Original/Miller/Snip.Miller.UnitTests/VerbWiring/MillerVerbCatalogueTests.cs, Documentation/Product/Upstreams/Miller.md]
 requirement: none
 created: 2026-12-22
@@ -18,7 +18,7 @@ All 74 verbs of mlr 6.24.0 run in `snip data`, and the code that said otherwise 
 
 ## Context
 
-See ADR-0233. After the family ports, `MillerVerbCatalogue.MillerVerbNames` and the ported verbs are the same 74 names, so the unported branch in `MillerRun.ScanVerb` and `MillerHelp.HelpVerbs`, and the test seam BL-607 added for it, can go. Main flags and help topics not yet ported are BL-425 and BL-426: leave theirs.
+See ADR-0233. After the family ports, `MillerVerbCatalogue.MillerVerbNames` and the ported verbs are the same 74 names, so the unported branch in `MillerRun.ScanVerb` and `MillerHelp.HelpVerbs`, and the test seam BL-629 added for it, can go. Main flags and help topics not yet ported are BL-425 and BL-426: leave theirs.
 
 ## Acceptance criteria
 

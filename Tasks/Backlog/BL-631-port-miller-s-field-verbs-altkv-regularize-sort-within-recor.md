@@ -1,16 +1,16 @@
 ---
-id: BL-609
+id: BL-631
 title: Port Miller's field verbs: altkv, regularize, sort-within-records, template, sparsify, remove-empty-columns, unspace and case
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-422, BL-607]
+depends-on: [BL-422, BL-629]
 touches: [Original/Miller/Snip.Miller.Verbs.Fields.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Fields.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerFieldsVerbsDifferentialTests.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-609 — Port Miller's field verbs: altkv, regularize, sort-within-records, template, sparsify, remove-empty-columns, unspace and case
+# BL-631 — Port Miller's field verbs: altkv, regularize, sort-within-records, template, sparsify, remove-empty-columns, unspace and case
 
 ## Goal
 

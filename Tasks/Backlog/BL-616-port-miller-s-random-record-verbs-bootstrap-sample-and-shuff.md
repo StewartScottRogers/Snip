@@ -4,7 +4,7 @@ title: Port Miller's random record verbs: bootstrap, sample and shuffle
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-422, BL-607, BL-423]
+depends-on: [BL-422, BL-629, BL-423]
 touches: [Original/Miller/Snip.Miller.Verbs.Sampling.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Sampling.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerSamplingVerbsDifferentialTests.cs]
 requirement: none
 created: 2026-12-22

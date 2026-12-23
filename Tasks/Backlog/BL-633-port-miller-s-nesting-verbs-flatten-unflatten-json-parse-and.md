@@ -1,16 +1,16 @@
 ---
-id: BL-611
+id: BL-633
 title: Port Miller's nesting verbs: flatten, unflatten, json-parse and json-stringify
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-422, BL-607]
+depends-on: [BL-422, BL-629]
 touches: [Original/Miller/Snip.Miller.Verbs.Nesting.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Nesting.UnitTests, Original/Miller/Snip.Miller.Formats.UnitLibrary/Json/JsonText.cs, Original/Miller/Snip.Miller.Formats.UnitTests/Json/JsonTextTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerNestingVerbsDifferentialTests.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-611 — Port Miller's nesting verbs: flatten, unflatten, json-parse and json-stringify
+# BL-633 — Port Miller's nesting verbs: flatten, unflatten, json-parse and json-stringify
 
 ## Goal
 

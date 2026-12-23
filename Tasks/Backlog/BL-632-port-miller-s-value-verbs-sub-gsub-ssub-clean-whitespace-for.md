@@ -1,16 +1,16 @@
 ---
-id: BL-610
+id: BL-632
 title: Port Miller's value verbs: sub, gsub, ssub, clean-whitespace, format-values, sec2gmtdate, latin1-to-utf8 and utf8-to-latin1
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-422, BL-607]
+depends-on: [BL-422, BL-629]
 touches: [Original/Miller/Snip.Miller.Verbs.Values.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Values.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerValuesVerbsDifferentialTests.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-610 — Port Miller's value verbs: sub, gsub, ssub, clean-whitespace, format-values, sec2gmtdate, latin1-to-utf8 and utf8-to-latin1
+# BL-632 — Port Miller's value verbs: sub, gsub, ssub, clean-whitespace, format-values, sec2gmtdate, latin1-to-utf8 and utf8-to-latin1
 
 ## Goal
 

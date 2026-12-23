@@ -1,5 +1,5 @@
 ---
-id: BL-614
+id: BL-636
 title: Open Miller's stats1 accumulators to other verb libraries
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-614 — Open Miller's stats1 accumulators to other verb libraries
+# BL-636 — Open Miller's stats1 accumulators to other verb libraries
 
 ## Goal
 

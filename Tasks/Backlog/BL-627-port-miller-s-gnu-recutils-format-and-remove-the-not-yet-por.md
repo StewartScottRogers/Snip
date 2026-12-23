@@ -4,7 +4,7 @@ title: Port Miller's GNU recutils format and remove the not-yet-ported answer fo
 priority: Low
 assignee: Claude
 pipeline: port
-depends-on: [BL-422, BL-607, BL-620, BL-622, BL-623, BL-625, BL-626]
+depends-on: [BL-422, BL-629, BL-620, BL-622, BL-623, BL-625, BL-626]
 touches: [Original/Miller/Snip.Miller.Formats.UnitLibrary/Recutils, Original/Miller/Snip.Miller.Formats.UnitTests/Recutils, Original/Miller/Snip.Miller.Formats.UnitLibrary/FormatCatalogue, Original/Miller/Snip.Miller.Formats.UnitTests/FormatCatalogue, Original/Miller/Snip.Miller.UnitLibrary/MillerRun.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRedirectRecordWriters.cs, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring/MillerJoinLeftFileFormat.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Original/Miller/Snip.Miller.UnitTests/MillerRunTests.cs, Original/Miller/Snip.Miller.UnitTests/MillerRedirectRecordWritersTests.cs, Original/Miller/Snip.Miller.UnitTests/VerbWiring/MillerJoinLeftFileFormatTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerRecutilsDifferentialTests.cs]
 requirement: none
 created: 2026-12-22

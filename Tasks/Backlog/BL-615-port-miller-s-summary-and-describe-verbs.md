@@ -4,7 +4,7 @@ title: Port Miller's summary and describe verbs
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-422, BL-607, BL-614]
+depends-on: [BL-422, BL-629, BL-636]
 touches: [Original/Miller/Snip.Miller.Verbs.Summaries.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Summaries.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerSummariesVerbsDifferentialTests.cs]
 requirement: none
 created: 2026-12-22

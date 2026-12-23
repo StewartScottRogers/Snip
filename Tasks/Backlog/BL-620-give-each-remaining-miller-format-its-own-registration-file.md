@@ -22,7 +22,7 @@ See ADR-0233, "Formats". `RecordReaderCatalogue` and `RecordWriterCatalogue` nam
 
 Add the options the ports will need to `InputFormatSettings` and `OutputFormatSettings`, and fill them in `MillerFormatSettings`: gen's four values, `--recutils-arrays` and `--yarray` (`MillerReaderOptions` and `MillerWriterOptions` already hold them).
 
-`MillerAiHelp` still lists gen as unported until BL-607 makes its lists from the catalogues; leave that file to it.
+`MillerAiHelp` still lists gen as unported until BL-629 makes its lists from the catalogues; leave that file to it.
 
 The tests that use `yaml` as the unported example (`MillerRunTests`, `MillerRedirectRecordWritersTests`, both catalogue tests) move to `recutils`, which BL-627 ports last.
 

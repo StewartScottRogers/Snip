@@ -4,7 +4,7 @@ title: Port Miller's tee and split verbs
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-422, BL-607, BL-618]
+depends-on: [BL-422, BL-629, BL-618]
 touches: [Original/Miller/Snip.Miller.Verbs.Output.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Output.UnitTests, Snip.slnx, Original/Miller/Snip.Miller.UnitLibrary/Snip.Miller.UnitLibrary.csproj, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring/OutputVerbAdapter.cs, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring/MillerVerbOutputs.cs, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring/MillerVerbCatalogue.cs, Original/Miller/Snip.Miller.UnitLibrary/IMillerFiles.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerDiskFiles.cs, Original/Miller/Snip.Miller.UnitTests/VerbWiring/OutputVerbAdapterTests.cs, Original/Miller/Snip.Miller.UnitTests/VerbWiring/MillerVerbOutputsTests.cs, Original/Miller/Snip.Miller.UnitTests/MillerDiskFilesTests.cs, Original/Miller/Snip.Miller.UnitTests/FakeMillerFiles.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerOutputVerbsDifferentialTests.cs]
 requirement: none
 created: 2026-12-22

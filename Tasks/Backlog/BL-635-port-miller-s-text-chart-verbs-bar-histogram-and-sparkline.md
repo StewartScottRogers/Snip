@@ -1,16 +1,16 @@
 ---
-id: BL-613
+id: BL-635
 title: Port Miller's text chart verbs: bar, histogram and sparkline
 priority: Low
 assignee: Claude
 pipeline: port
-depends-on: [BL-422, BL-607]
+depends-on: [BL-422, BL-629]
 touches: [Original/Miller/Snip.Miller.Verbs.Charts.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Charts.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerChartsVerbsDifferentialTests.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-613 — Port Miller's text chart verbs: bar, histogram and sparkline
+# BL-635 — Port Miller's text chart verbs: bar, histogram and sparkline
 
 ## Goal
 

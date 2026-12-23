@@ -1,16 +1,16 @@
 ---
-id: BL-608
+id: BL-630
 title: Port Miller's record verbs: tac, group-by, group-like, decimate, gap, grep, repeat, skip-trivial-records and check
 priority: Normal
 assignee: Claude
 pipeline: port
-depends-on: [BL-422, BL-607]
+depends-on: [BL-422, BL-629]
 touches: [Original/Miller/Snip.Miller.Verbs.Records.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Records.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerRecordsVerbsDifferentialTests.cs]
 requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-608 — Port Miller's record verbs: tac, group-by, group-like, decimate, gap, grep, repeat, skip-trivial-records and check
+# BL-630 — Port Miller's record verbs: tac, group-by, group-like, decimate, gap, grep, repeat, skip-trivial-records and check
 
 ## Goal
 
