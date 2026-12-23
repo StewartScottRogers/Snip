@@ -41,7 +41,7 @@ internal static class FzfFinderComparer
         return fzf!;
     }
 
-    /// <summary>Fails the test when fzf and <c>snip fuzzy</c> differ, or when either is still running after the script.</summary>
+    /// <summary>Fails the test when fzf and <c>snip fuzzy</c> differ, or when either has not ended as <see cref="FzfFinderCase.EndsWhileOpen"/> says.</summary>
     /// <param name="finderCase">What both run on.</param>
     /// <param name="script">The keys, each after a wait for the screen the keys before it lead to.</param>
     /// <param name="cancellation">Ends the runs.</param>
@@ -83,9 +83,13 @@ internal static class FzfFinderComparer
                 commandLine = ["/bin/sh", "-c", FeedLateCandidates, "sh", LateCandidatesSignal, LateCandidatesFile, .. commandLine];
             }
 
-            ProcessCommand command = new(commandLine[0], commandLine[1..], folder.FullName) { StandardInput = finderCase.Candidates };
+            ProcessCommand command = new(commandLine[0], commandLine[1..], folder.FullName)
+            {
+                StandardInput = finderCase.Candidates,
+                Environment = finderCase.Environment,
+            };
             PtyResult result = await new PtyDriver(finderCase.Size).RunAsync(command, scriptInFolder(folder.FullName), cancellation);
-            Assert.IsFalse(result.WasKilled, $"{name} did not exit. The screen was:\n{result.FinalFrame}");
+            Assert.AreEqual(finderCase.EndsWhileOpen, result.WasKilled, $"{name} {(result.WasKilled ? "did not exit" : "exited")}. The screen was:\n{result.FinalFrame}");
             return result;
         }
         catch (Exception failure) when (failure is TimeoutException or InvalidOperationException)

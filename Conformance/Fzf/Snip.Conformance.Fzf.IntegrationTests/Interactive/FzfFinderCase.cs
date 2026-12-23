@@ -31,4 +31,13 @@ internal sealed class FzfFinderCase(params string[] arguments)
     /// <see cref="FzfFinderComparer.LateCandidatesSignal"/>; null, the default, when the input ends with them.
     /// </summary>
     public ReadOnlyMemory<byte>? LateCandidates { get; init; }
+
+    /// <summary>Gets the environment variables both get beside those <see cref="PtyDriver"/> sets; none by default.</summary>
+    public IReadOnlyDictionary<string, string?> Environment { get; init; } = new Dictionary<string, string?>();
+
+    /// <summary>
+    /// Gets a value indicating whether the script ends with the finder still open, and it is then killed: the way to
+    /// compare a <c>--height</c> screen, which the finder erases when it exits. False by default.
+    /// </summary>
+    public bool EndsWhileOpen { get; init; }
 }
