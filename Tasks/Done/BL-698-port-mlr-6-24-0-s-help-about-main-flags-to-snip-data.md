@@ -43,4 +43,4 @@ Take flag names from `MillerFlagTable`, not a second list. ADR-0269 rules what h
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 56131946 e2d3b868 491e00a9 84305944.
-- 2026-12-23: Doing -> Done. The help about main flags matches mlr 6.24.0 up to the first unported flag; follow-up BL-699.
+- 2026-12-23: Doing -> Done. The help about main flags matches mlr 6.24.0 up to the first unported flag; follow-up BL-718.

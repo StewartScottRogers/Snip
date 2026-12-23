@@ -1,5 +1,5 @@
 ---
-id: BL-699
+id: BL-718
 title: Answer that --cpuprofile and --traceprofile are not yet ported instead of ignoring them
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-699 — Answer that --cpuprofile and --traceprofile are not yet ported instead of ignoring them
+# BL-718 — Answer that --cpuprofile and --traceprofile are not yet ported instead of ignoring them
 
 ## Goal
 
