@@ -52,6 +52,21 @@ public sealed class RipgrepRunTests : IDisposable
     }
 
     [TestMethod]
+    [DataRow("--no-unicode", "caf\n")]
+    [DataRow("--no-pcre2-unicode", "caf\n")]
+    [DataRow("--no-unicode --pcre2-unicode", "caf\u00e9\n")]
+    [DataRow("--no-pcre2-unicode --unicode", "caf\u00e9\n")]
+    [DataRow("--pcre2-unicode --no-unicode", "caf\n")]
+    [DataRow("--unicode --no-pcre2-unicode", "caf\n")]
+    public void Run_UnicodeFlags_TheLastOneDecidesForEitherEngine(string flags, string expected)
+    {
+        fixture.Write("cafe.txt", Encoding.UTF8.GetBytes("caf\u00e9\n"));
+
+        Assert.AreEqual(expected, fixture.Run(flags + " -o \\w+ cafe.txt").Output);
+        Assert.AreEqual(expected, fixture.Run(flags + " -P -o \\w+ cafe.txt").Output);
+    }
+
+    [TestMethod]
     [DataRow("${1}x|$1x|${}|${a b}|$9|$$1|${ 1}|$-", "(\\w+) (\\w+)", "", "onex||${}|${a b}||$1|${ 1}|$-\n")]
     [DataRow("$2 $1", "(\\w+) (\\w+)", "", "two one\n")]
     [DataRow("$2-$w-$1", "(\\w+) (?P<w>\\w+)", "", "two-two-one\n")]

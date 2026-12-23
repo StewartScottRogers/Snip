@@ -17,4 +17,7 @@ public enum RipgrepGenerateKind
 
     /// <summary><c>complete-powershell</c>.</summary>
     CompletePowerShell,
+
+    /// <summary><c>complete-nushell</c>.</summary>
+    CompleteNushell,
 }

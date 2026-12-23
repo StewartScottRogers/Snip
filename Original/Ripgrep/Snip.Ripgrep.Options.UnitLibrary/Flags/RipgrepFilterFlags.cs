@@ -24,8 +24,8 @@ internal static class RipgrepFilterFlags
         Switch("no-ignore-file-case-insensitive", null, s => s with { IgnoreFileCaseInsensitive = false }),
         Valued("max-depth", 'd', (s, v) => s with { MaxDepth = RipgrepValueParsers.Number(v) }),
         Valued("max-filesize", null, (s, v) => s with { MaxFilesize = RipgrepValueParsers.Size(v) }),
-        Switch("no-ignore", null, s => s with { NoIgnore = true }),
-        Switch("ignore", null, s => s with { NoIgnore = false }),
+        Switch("no-ignore", null, s => SetNoIgnore(s, true)),
+        Switch("ignore", null, s => SetNoIgnore(s, false)),
         Switch("no-ignore-dot", null, s => s with { NoIgnoreDot = true }),
         Switch("ignore-dot", null, s => s with { NoIgnoreDot = false }),
         Switch("no-ignore-exclude", null, s => s with { NoIgnoreExclude = true }),
@@ -52,9 +52,19 @@ internal static class RipgrepFilterFlags
     /// <summary>One more <c>-u</c>: the first is <c>--no-ignore</c>, the second <c>--hidden</c>, the third <c>--binary</c>.</summary>
     private static RipgrepSettings Unrestrict(RipgrepSettings settings) => settings.Unrestricted switch
     {
-        0 => settings with { Unrestricted = 1, NoIgnore = true },
+        0 => SetNoIgnore(settings, true) with { Unrestricted = 1 },
         1 => settings with { Unrestricted = 2, Hidden = true },
         2 => settings with { Unrestricted = 3, Binary = true },
         _ => throw new RipgrepCommandLineException("error parsing flag -u: flag can only be repeated up to 3 times"),
+    };
+
+    // --no-ignore is short for these five, so a later --ignore-vcs, say, undoes only its own; --no-ignore-files stands apart.
+    private static RipgrepSettings SetNoIgnore(RipgrepSettings settings, bool value) => settings with
+    {
+        NoIgnoreDot = value,
+        NoIgnoreExclude = value,
+        NoIgnoreGlobal = value,
+        NoIgnoreParent = value,
+        NoIgnoreVcs = value,
     };
 }

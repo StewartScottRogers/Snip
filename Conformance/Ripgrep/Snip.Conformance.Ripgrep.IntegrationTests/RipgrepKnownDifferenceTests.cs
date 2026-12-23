@@ -12,8 +12,6 @@ public sealed class RipgrepKnownDifferenceTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    [DataRow("BL-480", 0, "--files", "--no-ignore", "--ignore-vcs", "--sort", "path")]
-    [DataRow("BL-480", 0, "--generate", "complete-nushell")]
     [DataRow("BL-482", 0, "--debug", "hello", "src")]
     [DataRow("BL-483", 0, "--json", "hel", "bin.dat")]
     [DataRow("BL-483", 0, "--crlf", "-o", "alpha", "data/crlf.txt")]

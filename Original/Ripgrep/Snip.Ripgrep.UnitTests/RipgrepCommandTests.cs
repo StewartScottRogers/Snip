@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Snip.Command.Abstractions;
 
 namespace Snip.Ripgrep;
@@ -114,6 +116,8 @@ public sealed class RipgrepCommandTests : IDisposable
     [TestMethod]
     [DataRow("-u hello --sort path", "docs/readme.md:hello again hello|ignored/skip.rs:hello skip|src/main.rs:    println!(\"hello\");|src/sub/deep.txt:hello")]
     [DataRow("-uu hello --sort path", ".hid.rs:hello rs|.hidden/s.rs:secret hello|docs/readme.md:hello again hello|ignored/skip.rs:hello skip|src/main.rs:    println!(\"hello\");|src/sub/deep.txt:hello")]
+    [DataRow("-uuu --no-hidden --no-binary hel --sort path", "docs/readme.md:hello again hello|ignored/skip.rs:hello skip|src/main.rs:    println!(\"hello\");|src/sub/deep.txt:hello")]
+    [DataRow("-uuu --no-hidden hel --sort path", "bin.dat: binary file matches (found \"\\0\" byte around offset 3)|docs/readme.md:hello again hello|ignored/skip.rs:hello skip|src/main.rs:    println!(\"hello\");|src/sub/deep.txt:hello")]
     [DataRow("-g *.rs hello --sort path", ".hid.rs:hello rs|src/main.rs:    println!(\"hello\");")]
     [DataRow("hello .hidden", ".hidden/s.rs:secret hello")]
     [DataRow("-c hello docs", "docs/readme.md:1")]
@@ -233,6 +237,7 @@ public sealed class RipgrepCommandTests : IDisposable
     [DataRow("--generate complete-zsh", "#compdef rg")]
     [DataRow("--generate complete-fish", "# Usage")]
     [DataRow("--generate complete-powershell", "using namespace")]
+    [DataRow("--generate complete-nushell", "def \"nu-complete rg color\"")]
     public void Run_TextOfRgsOwn_IsPrinted(string arguments, string expected)
     {
         RunResult result = fixture.Run(arguments);
@@ -240,6 +245,18 @@ public sealed class RipgrepCommandTests : IDisposable
         Assert.AreEqual(0, result.ExitCode);
         StringAssert.Contains(result.Output[..Math.Min(400, result.Output.Length)], expected);
         Assert.IsFalse(result.Output.Contains('\u240D', StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Run_GenerateNushell_PrintsTheBinarysTextWithLineFeedsOnly(bool isWindows)
+    {
+        fixture.Environment = fixture.Environment with { IsWindows = isWindows };
+
+        string script = fixture.Run("--generate complete-nushell").Output;
+
+        Assert.AreEqual("419DCEF98FB14E735D23400DAFE4445F12E600A1004FBA72A8F2368EC3AAADA5", Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(script))));
     }
 
     [TestMethod]

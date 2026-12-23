@@ -23,7 +23,7 @@ internal static class RipgrepAiHelp
         - `-w`, `--word-regexp`; `-x`, `--line-regexp`: match whole words, or whole lines.
         - `-v`, `--invert-match`: search for lines that do not match.
         - `-P`, `--pcre2`; `--engine default|pcre2|auto`: PCRE2 syntax (look-around, backreferences), run by .NET's regular expressions.
-        - `--no-unicode`, `--crlf`: ASCII-only classes; `\r\n` ends a line.
+        - `--no-unicode`, `--crlf`: ASCII-only classes, also with `-P`, until a later `--unicode`; `\r\n` ends a line.
         - `-U`, `--multiline`: a match may cross lines; `.` matches a line feed only with `--multiline-dotall` or `(?s)`. The file is
           read into memory whole, and one of more than 1,073,741,791 bytes is refused. `-c` then counts matches, not lines.
         - `--null-data`: a NUL byte ends a line, for input and output; no file counts as binary.
@@ -38,6 +38,7 @@ internal static class RipgrepAiHelp
         - `--no-ignore`: ignore no files listed in ignore files; also `--no-ignore-dot`, `-exclude`, `-files`,
           `-global`, `-parent` and `-vcs`, and `--no-require-git`.
         - `-u`, `-uu`, `-uuu`: `--no-ignore`, then also `--hidden`, then also `--binary`.
+          The last flag wins, so a later `--ignore-vcs`, `--no-hidden` or `--no-binary`, say, undoes that part.
         - `--ignore-file <file>`, `--ignore-file-case-insensitive`: one more ignore file; ignore case in ignore files.
         - `-d`, `--max-depth <n>`; `--max-filesize <size>`; `-L`, `--follow`; `--one-file-system`.
         - `-a`, `--text`; `--binary`: search binary files as text, or as rg searches one that is named.

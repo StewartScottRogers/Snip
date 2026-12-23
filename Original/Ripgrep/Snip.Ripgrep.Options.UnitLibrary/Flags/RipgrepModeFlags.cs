@@ -12,6 +12,7 @@ internal static class RipgrepModeFlags
         ["complete-zsh"] = RipgrepGenerateKind.CompleteZsh,
         ["complete-fish"] = RipgrepGenerateKind.CompleteFish,
         ["complete-powershell"] = RipgrepGenerateKind.CompletePowerShell,
+        ["complete-nushell"] = RipgrepGenerateKind.CompleteNushell,
     };
 
     /// <summary>The flags.</summary>

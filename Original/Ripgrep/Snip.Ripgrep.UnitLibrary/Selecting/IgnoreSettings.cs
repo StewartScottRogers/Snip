@@ -12,30 +12,19 @@ internal static class IgnoreSettings
     /// <param name="environment">The machine.</param>
     public static IgnoreOptions From(RipgrepSettings settings, RipgrepEnvironment environment)
     {
-        IgnoreOptions options = new()
+        bool usesGit = !settings.NoIgnoreVcs;
+        return new()
         {
             Rules = GlobRules.Ripgrep16,
-            UseDotIgnore = false,
-            UseGitIgnore = false,
-            UseGitExclude = false,
-            ExplicitIgnoreFiles = settings.NoIgnoreFiles ? [] : settings.IgnoreFiles,
-            RequireGitRepository = !settings.NoRequireGit,
-            CaseInsensitive = settings.IgnoreFileCaseInsensitive,
-        };
-        return settings.NoIgnore ? options : WithWalkedFiles(options, settings, environment);
-    }
-
-    private static IgnoreOptions WithWalkedFiles(IgnoreOptions options, RipgrepSettings settings, RipgrepEnvironment environment)
-    {
-        bool usesGit = !settings.NoIgnoreVcs;
-        return options with
-        {
             CustomFileNames = settings.NoIgnoreDot ? [] : [".rgignore"],
             UseDotIgnore = !settings.NoIgnoreDot,
             UseGitIgnore = usesGit,
             UseGitExclude = usesGit && !settings.NoIgnoreExclude,
             GlobalGitIgnoreFile = usesGit && !settings.NoIgnoreGlobal ? LocateGlobalExcludes(environment) : null,
             UseParentDirectories = !settings.NoIgnoreParent,
+            ExplicitIgnoreFiles = settings.NoIgnoreFiles ? [] : settings.IgnoreFiles,
+            RequireGitRepository = !settings.NoRequireGit,
+            CaseInsensitive = settings.IgnoreFileCaseInsensitive,
         };
     }
 

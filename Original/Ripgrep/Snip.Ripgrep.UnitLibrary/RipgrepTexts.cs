@@ -30,7 +30,8 @@ internal static class RipgrepTexts
         RipgrepGenerateKind.CompleteBash => "bash",
         RipgrepGenerateKind.CompleteZsh => "zsh",
         RipgrepGenerateKind.CompleteFish => "fish",
-        _ => "powershell",
+        RipgrepGenerateKind.CompletePowerShell => "powershell",
+        _ => "nushell",
     });
 
     // A checkout may turn the assets' line feeds into CRLF, so only the marks tell where rg has one.
