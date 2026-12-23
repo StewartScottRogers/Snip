@@ -8,7 +8,7 @@ depends-on: [BL-422, BL-629, BL-423]
 touches: [Original/Miller/Snip.Miller.Verbs.Sampling.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Sampling.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerSamplingVerbsDifferentialTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerComparer.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Original/Miller/Snip.Miller.Verbs.Contracts.UnitLibrary/VerbStoppedException.cs, Original/Miller/Snip.Miller.Verbs.Contracts.UnitLibrary/CLAUDE.md, Original/Miller/Snip.Miller.Verbs.Contracts.UnitTests/VerbStoppedExceptionTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerStopException.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRecordStream.cs, Original/Miller/Snip.Miller.UnitLibrary/VerbWiring/FamilyVerbAdapter.cs, Original/Miller/Snip.Miller.UnitTests/VerbWiring/FamilyVerbAdapterTests.cs]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-23
 ---
 # BL-616 — Port Miller's random record verbs: bootstrap, sample and shuffle
 
@@ -24,10 +24,10 @@ Measured on `x=1` to `x=5` with `--seed 1`: `bootstrap` gives 1,2,2,2,3; `sample
 
 ## Acceptance criteria
 
-- [ ] For each of the three verbs, `--help`, each option, an unknown option and a missing value match mlr 6.24.0 in `MillerSamplingVerbsDifferentialTests`.
-- [ ] The measured outputs in Context match, and so do `--seed 1` runs over 1,000 records and `sample -g`.
-- [ ] Without `--seed`, a unit test shows `shuffle` emits each input record once and `sample -k` at most k per group.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Verbs.Sampling.UnitLibrary passes every gate.
+- [x] For each of the three verbs, `--help`, each option, an unknown option and a missing value match mlr 6.24.0 in `MillerSamplingVerbsDifferentialTests`.
+- [x] The measured outputs in Context match, and so do `--seed 1` runs over 1,000 records and `sample -g`.
+- [x] Without `--seed`, a unit test shows `shuffle` emits each input record once and `sample -k` at most k per group.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Verbs.Sampling.UnitLibrary passes every gate.
 
 ## Notes
 
@@ -39,3 +39,4 @@ Measured on `x=1` to `x=5` with `--seed 1`: `bootstrap` gives 1,2,2,2,3; `sample
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 39416a3b a60502a8 7a74443b 6af58608.
+- 2026-12-23: Doing -> Done. bootstrap, sample and shuffle choose mlr 6.24.0's records with --seed; 61 differential cases match.
