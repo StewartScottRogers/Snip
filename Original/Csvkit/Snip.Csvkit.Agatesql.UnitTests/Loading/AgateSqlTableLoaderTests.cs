@@ -159,6 +159,67 @@ public sealed class AgateSqlTableLoaderTests
         Assert.Contains("already exists", error.Message);
     }
 
+    /// <summary>
+    /// <c>has_table</c> reads <c>PRAGMA table_info</c>, which lists a view's columns too (SQLAlchemy 2.1.10
+    /// <c>dialects/sqlite/base.py</c> lines 2425-2436 and 3131-3156). So <c>checkfirst</c> (<c>sql/ddl.py</c> lines 1407-1418
+    /// and 1651-1662) skips CREATE TABLE and SQLite refuses the INSERT, or runs DROP TABLE and SQLite refuses that; with a
+    /// schema <c>get_schema_names</c> does not list, neither sees the view. Each error was measured from csvsql 2.2.0.
+    /// </summary>
+    [TestMethod]
+    [DataRow("v", null, false, "cannot modify v because it is a view\n[SQL: INSERT INTO v (a) VALUES (?)]\n[parameters: ('x',)]")]
+    [DataRow("V", null, false, "cannot modify v because it is a view\n[SQL: INSERT INTO \"V\" (a) VALUES (?)]\n[parameters: ('x',)]")]
+    [DataRow("v", "main", false, "cannot modify v because it is a view\n[SQL: INSERT INTO main.v (a) VALUES (?)]\n[parameters: ('x',)]")]
+    [DataRow("v", "MAIN", false, "view v already exists\n[SQL: \nCREATE TABLE \"MAIN\".v (\n\ta VARCHAR NOT NULL\n)\n\n]")]
+    [DataRow("tv", null, false, "cannot modify tv because it is a view\n[SQL: INSERT INTO tv (a) VALUES (?)]\n[parameters: ('x',)]")]
+    [DataRow("tv", "temp", false, "view tv already exists\n[SQL: \nCREATE TABLE \"temp\".tv (\n\ta VARCHAR NOT NULL\n)\n\n]")]
+    [DataRow("a \"q\" [x] 'y'", null, false, "cannot modify a \"q\" [x] 'y' because it is a view\n[SQL: INSERT INTO \"a \"\"q\"\" [x] 'y'\" (a) VALUES (?)]\n[parameters: ('x',)]")]
+    [DataRow("v", null, true, "use DROP VIEW to delete view v\n[SQL: \nDROP TABLE v]")]
+    [DataRow("V", null, true, "use DROP VIEW to delete view v\n[SQL: \nDROP TABLE \"V\"]")]
+    [DataRow("v", "main", true, "use DROP VIEW to delete view v\n[SQL: \nDROP TABLE main.v]")]
+    [DataRow("v", "MAIN", true, "view v already exists\n[SQL: \nCREATE TABLE \"MAIN\".v (\n\ta VARCHAR NOT NULL\n)\n\n]")]
+    [DataRow("tv", null, true, "use DROP VIEW to delete view tv\n[SQL: \nDROP TABLE tv]")]
+    [DataRow("a \"q\" [x] 'y'", null, true, "use DROP VIEW to delete view a \"q\" [x] 'y'\n[SQL: \nDROP TABLE \"a \"\"q\"\" [x] 'y'\"]")]
+    public void Load_NameOfAView_IsRefusedAndLeavesTheView(string name, string? schema, bool overwrite, string expected)
+    {
+        SqlSession session = SessionWith(
+            "CREATE TABLE b(a)",
+            "CREATE VIEW v AS SELECT a FROM b",
+            "CREATE VIEW \"a \"\"q\"\" [x] 'y'\" AS SELECT a FROM b",
+            "CREATE TEMP VIEW tv AS SELECT a FROM b");
+
+        AssertRefused(session, name, schema, overwrite, expected);
+    }
+
+    /// <summary>
+    /// The PRAGMA compiles a view's SELECT, so a broken one is the PRAGMA's error, in <c>main</c> before <c>temp</c>, and
+    /// nothing is dropped or created. Measured from csvsql 2.2.0.
+    /// </summary>
+    [TestMethod]
+    [DataRow("CREATE VIEW v AS SELECT a FROM gone", null, "no such table: main.gone\n[SQL: PRAGMA main.table_info(\"v\")]")]
+    [DataRow("CREATE VIEW v AS SELECT a FROM gone", "main", "no such table: main.gone\n[SQL: PRAGMA \"main\".table_info(\"v\")]")]
+    [DataRow("CREATE VIEW v AS SELECT a FROM v", null, "view v is circularly defined\n[SQL: PRAGMA main.table_info(\"v\")]")]
+    [DataRow("CREATE TEMP VIEW v AS SELECT a FROM gone", null, "no such table: gone\n[SQL: PRAGMA temp.table_info(\"v\")]")]
+    [DataRow("CREATE VIEW v AS SELECT a FROM gone;CREATE TEMP TABLE v(a)", null, "no such table: main.gone\n[SQL: PRAGMA main.table_info(\"v\")]")]
+    public void Load_NameOfABrokenView_IsThePragmasError(string setup, string? schema, string expected)
+    {
+        AssertRefused(SessionWith(setup.Split(';')), "v", schema, overwrite: false, expected);
+        AssertRefused(SessionWith(setup.Split(';')), "v", schema, overwrite: true, expected);
+    }
+
+    /// <summary>
+    /// A table in <c>main</c> is found before the TEMP view that hides it, which then takes the INSERT or the DROP. Measured
+    /// from csvsql 2.2.0.
+    /// </summary>
+    [TestMethod]
+    [DataRow("SELECT a FROM gone", false, "no such table: gone\n[SQL: INSERT INTO v (a) VALUES (?)]\n[parameters: ('x',)]")]
+    [DataRow("SELECT 1 AS a", true, "use DROP VIEW to delete view v\n[SQL: \nDROP TABLE v]")]
+    public void Load_TempViewOverATable_TakesTheStatement(string select, bool overwrite, string expected)
+    {
+        SqlSession session = SessionWith("CREATE TABLE v(a)", "CREATE TEMP VIEW v AS " + select);
+
+        AssertRefused(session, "v", null, overwrite, expected);
+    }
+
     /// <summary><c>--prefix 'OR IGNORE'</c> (lines 292-293) skips the row the UNIQUE constraint refuses; without it the load fails.</summary>
     [TestMethod]
     public void Load_PrefixOrIgnore_SkipsARefusedRow()
@@ -284,6 +345,32 @@ public sealed class AgateSqlTableLoaderTests
     }
 
     private static SqlSession NewSession() => new(TimeProvider.System);
+
+    private static SqlSession SessionWith(params string[] statements)
+    {
+        SqlSession session = NewSession();
+        foreach (string statement in statements)
+        {
+            session.Execute(statement);
+        }
+
+        return session;
+    }
+
+    /// <summary>Loads with <c>--overwrite</c>, or else <c>--create-if-not-exists</c>; checks the error and that the schema is as it was.</summary>
+    private static void AssertRefused(SqlSession session, string name, string? schema, bool overwrite, string expected)
+    {
+        string[] before = SchemaOf(session);
+        AgateSqlLoadOptions options = Defaults with { CreateIfNotExists = !overwrite, Overwrite = overwrite };
+
+        SqlStatementException error = Assert.ThrowsExactly<SqlStatementException>(() => AgateSqlTableLoader.Load(Texts("x"), session, new AgateSqlTableOptions(name) { DbSchema = schema }, options));
+
+        Assert.AreEqual($"(sqlite3.OperationalError) {expected}\n(Background on this error at: https://sqlalche.me/e/21/e3q8)", error.Message);
+        CollectionAssert.AreEqual(before, SchemaOf(session));
+    }
+
+    private static string[] SchemaOf(SqlSession session) =>
+        [.. Query(session, "SELECT sql FROM sqlite_schema"), .. Query(session, "SELECT sql FROM sqlite_temp_schema")];
 
     private static SqlSession Loaded(params string[] values)
     {

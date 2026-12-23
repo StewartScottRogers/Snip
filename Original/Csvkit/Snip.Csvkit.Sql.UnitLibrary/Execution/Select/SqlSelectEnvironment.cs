@@ -29,4 +29,10 @@ public sealed record SqlSelectEnvironment(ITableSource Tables, SqlFunctionRegist
 
     /// <summary>Binds a WITH clause's common table expressions, or null when none is plugged in.</summary>
     public ISqlCommonTableBinder? CommonTables { get; init; }
+
+    /// <summary>
+    /// Whether a SELECT is run only to find the errors SQLite raises as it compiles one: every core then has one row of NULLs in
+    /// place of its tables' rows, which no condition leaves out, so that the names in its subqueries are looked up too.
+    /// </summary>
+    internal bool ChecksNamesOnly { get; init; }
 }

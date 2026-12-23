@@ -270,3 +270,4 @@ as one line.
 | [0298](ADR-0298-snip-data-takes-the-pipe-of-an-msys-terminal-for-a-terminal-by-its-name.md) | snip data takes the pipe of an MSYS terminal for a terminal, by its name | Accepted | 2026-12-23 |
 | [0304](ADR-0304-on-windows-a-csvkit-tool-reports-a-directory-as-the-c-runtime-does.md) | On Windows a csvkit tool reports a directory as the C runtime does | Accepted | 2026-12-23 |
 | [0297](ADR-0297-snip-disk-reads-names-by-their-bytes-on-linux-and-macos.md) | snip disk reads names by their bytes on Linux and macOS | Accepted | 2026-12-23 |
+| [0303](ADR-0303-csvkit-sql-compiles-a-view-by-running-its-select-over-one-row-of-nulls.md) | Snip.Csvkit.Sql compiles a view by running its SELECT over one row of NULLs | Accepted | 2026-12-23 |

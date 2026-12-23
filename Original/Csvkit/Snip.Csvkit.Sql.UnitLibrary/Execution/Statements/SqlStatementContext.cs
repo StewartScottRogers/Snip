@@ -31,17 +31,21 @@ internal sealed class SqlStatementContext
 
     /// <summary>The table a statement changes.</summary>
     /// <exception cref="SqlException">
-    /// <c>cannot modify v because it is a view</c>, once the view's SELECT has been found to run (observed); or no table has
+    /// <c>cannot modify v because it is a view</c>, once the view's SELECT has been found to compile (observed); or no table has
     /// the name.
     /// </exception>
     internal SqlTable RequireTable(SqlQualifiedName name)
     {
-        if (Catalogue.FindTableOrView(name) is SqlView view)
-        {
-            new SqlTablesAndViews(Catalogue, Select.Environment).Run(view);
-        }
-
+        RequireViewCompiles(name);
         return Catalogue.RequireTable(name);
+    }
+
+    /// <summary>Whether <c>PRAGMA table_info</c> lists columns for a name: a table's, a view's or a schema table's.</summary>
+    /// <exception cref="SqlException">The name is a view's whose SELECT does not compile (observed).</exception>
+    internal bool HasColumns(SqlQualifiedName name)
+    {
+        RequireViewCompiles(name);
+        return Catalogue.FindTableOrView(name) is not null || Catalogue.TryFindTable(name, out _);
     }
 
     /// <summary>
@@ -58,5 +62,13 @@ internal sealed class SqlStatementContext
         ISqlCommonTableBinder binder = Select.Environment.CommonTables ?? throw new SqlException(SqlSelectExecutor.WithNotSupported);
         ITableSource tables = binder.Bind(with, Select, null);
         return new SqlStatementContext(Catalogue, new SqlSelectExecutor(Select.Environment with { Tables = tables }), Outcome);
+    }
+
+    private void RequireViewCompiles(SqlQualifiedName name)
+    {
+        if (Catalogue.FindTableOrView(name) is SqlView view)
+        {
+            SqlTablesAndViews.RequireCompiles(Catalogue, Select.Environment, view);
+        }
     }
 }

@@ -332,6 +332,30 @@ public sealed class DatabaseConnectionRunnerTests
         CollectionAssert.AreEqual(original, database.Bytes);
     }
 
+    /// <summary>Measured from csvsql 2.2.0: whichever statement a view of the table's name stops, the file keeps its bytes.</summary>
+    [TestMethod]
+    [DataRow("--create-if-not-exists", "t", "cannot modify v because it is a view\n[SQL: INSERT INTO v (a, b) VALUES (?, ?)]")]
+    [DataRow("--overwrite", "t", "use DROP VIEW to delete view v\n[SQL: \nDROP TABLE v]")]
+    [DataRow("--create-if-not-exists", "gone", "no such table: main.gone\n[SQL: PRAGMA main.table_info(\"v\")]")]
+    [DataRow("--overwrite", "gone", "no such table: main.gone\n[SQL: PRAGMA main.table_info(\"v\")]")]
+    [DataRow("--overwrite", "v", "view v is circularly defined\n[SQL: PRAGMA main.table_info(\"v\")]")]
+    public void Run_TableNameOfAView_FailsAndLeavesTheFile(string option, string readByTheView, string expected)
+    {
+        using CsvsqlDatabase database = new();
+        byte[] original = new SqliteFileBuilder()
+            .Table("t", "CREATE TABLE t(a INTEGER)", [4L])
+            .Schema("view", "v", "v", 0L, $"CREATE VIEW v AS SELECT a FROM {readByTheView}")
+            .Build();
+        File.WriteAllBytes(database.DatabasePath, original);
+
+        (int exitCode, string output, string error) = database.RunOnFile("--insert", option, database.Write("v.csv", "a,b\n1,2\n"));
+
+        StringAssert.StartsWith(error, "OperationalError: (sqlite3.OperationalError) " + expected);
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual(1, exitCode);
+        CollectionAssert.AreEqual(original, database.Bytes);
+    }
+
     /// <summary>Lines 115-117 and 146-159: SQLite's file is made before any CSV file is opened.</summary>
     [TestMethod]
     public void Run_MissingCsvFile_HasCreatedTheDatabaseAlready()

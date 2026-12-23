@@ -30,10 +30,11 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   `posixpath` or `ntpath` rules).
 - `Loading/` - `AgateSqlTableLoader.Load`, agate-sql's `Table.to_sql` on a `SqlSession` (Snip.Csvkit.Sql), always the
   `sqlite` dialect: drop, create and insert as `AgateSqlLoadOptions` says. `AgateSqlValueBinder` holds SQLAlchemy's bind
-  processors, `AgateSqlRowBatches` the `--chunk-size` slices, `AgateSqlInsert` the INSERT with its `--prefix` texts. The
-  caller commits, and turns `Insert` off for a table with no rows, as csvsql does. An error of SQLite's or of
-  a value's conversion leaves as `SqlStatementException` (`AgateSqlDriver`), SQLAlchemy's class name and text with the
-  statement and its parameters, whose `repr()`s `AgateSqlValueRepr` writes; `CompileError` and `ZeroDivisionError` stay bare.
+  processors, `AgateSqlRowBatches` the `--chunk-size` slices, `AgateSqlInsert` the INSERT with its `--prefix` texts. A view
+  counts as a table for `checkfirst`, as `has_table` reads `PRAGMA table_info`. The caller commits,
+  and turns `Insert` off for a table with no rows, as csvsql does. An error of SQLite's or of a value's conversion
+  leaves as `SqlStatementException` (`AgateSqlDriver`), SQLAlchemy's class name and text with the statement and
+  its parameters, whose `repr()`s `AgateSqlValueRepr` writes; `CompileError` and `ZeroDivisionError` stay bare.
 
 ## Rules
 

@@ -31,12 +31,20 @@ internal sealed class SqlTablesAndViews(SqlCatalogue catalogue, SqlSelectEnviron
         return true;
     }
 
+    /// <summary>
+    /// Finds the error SQLite raises as it compiles a view's SELECT, without reading a row. Neither the names CREATE VIEW gave
+    /// the view's columns nor those of a view it reads need be as many as the columns selected (observed).
+    /// </summary>
+    /// <exception cref="SqlException">The view reads itself, cannot be expanded or names something that does not exist.</exception>
+    internal static void RequireCompiles(SqlCatalogue catalogue, SqlSelectEnvironment environment, SqlView view) =>
+        new SqlTablesAndViews(catalogue, environment with { ChecksNamesOnly = true }).Run(view);
+
     /// <summary>Runs a view's SELECT.</summary>
     /// <exception cref="SqlException">
     /// The view reads itself or cannot be expanded (<see cref="SqlViewExpansion"/>), or its SELECT fails:
     /// <c>no such table: main.t</c>, for a name it does not qualify.
     /// </exception>
-    internal SqlSelectResult Run(SqlView view)
+    private SqlSelectResult Run(SqlView view)
     {
         if (isRunningView)
         {
@@ -66,7 +74,9 @@ internal sealed class SqlTablesAndViews(SqlCatalogue catalogue, SqlSelectEnviron
         if (!kept.TryGetValue(view, out SqlTableContents? contents))
         {
             SqlSelectResult result = Run(view);
-            contents = new SqlTableContents(ColumnsOf(view, result.Columns), result.Rows);
+            contents = environment.ChecksNamesOnly
+                ? new SqlTableContents(ColumnsToCheck(view, result.Columns), [])
+                : new SqlTableContents(ColumnsOf(view, result.Columns), result.Rows);
             kept.Add(view, contents);
         }
 
@@ -83,6 +93,11 @@ internal sealed class SqlTablesAndViews(SqlCatalogue catalogue, SqlSelectEnviron
             Parameters = new Dictionary<string, SqlValue>(),
         });
     }
+
+    private static SqlTableColumn[] ColumnsToCheck(SqlView view, IReadOnlyList<SqlSelectedColumn> selected) =>
+        view.Columns.Count == 0 || view.Columns.Count == selected.Count
+            ? ColumnsOf(view, selected)
+            : [.. SqlColumnNames.MakeUnique(view.Columns).Select(name => new SqlTableColumn(name, SqlAffinity.None, SqlCollations.Binary))];
 
     private static SqlTableColumn[] ColumnsOf(SqlView view, IReadOnlyList<SqlSelectedColumn> selected)
     {

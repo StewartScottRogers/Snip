@@ -91,6 +91,14 @@ public sealed class SqlTablesAndViewsTests
     [DataRow("CREATE TEMP VIEW v AS SELECT 1 a; CREATE TABLE v(a); DELETE FROM v", "cannot modify v because it is a view")]
     [DataRow("CREATE VIEW v AS SELECT * FROM nope; DELETE FROM v", "no such table: main.nope")]
     [DataRow("CREATE VIEW v AS SELECT * FROM v; INSERT INTO v VALUES(1)", "view v is circularly defined")]
+    [DataRow("CREATE TABLE t(a); INSERT INTO t VALUES(-9223372036854775807-1); CREATE VIEW v AS SELECT abs(a) FROM t; DELETE FROM v", "cannot modify v because it is a view", DisplayName = "No row is read")]
+    [DataRow("CREATE TABLE t(a); CREATE VIEW v AS SELECT (SELECT nope FROM t) FROM t WHERE 0; DELETE FROM v", "no such column: nope", DisplayName = "A subquery no row would run is compiled")]
+    [DataRow("CREATE TABLE t(a); CREATE VIEW v AS SELECT x.a FROM t x JOIN t y ON x.a = y.a WHERE y.a > 1; DELETE FROM v", "cannot modify v because it is a view")]
+    [DataRow("CREATE TABLE t(a); CREATE VIEW v AS SELECT x.a FROM t x JOIN t y ON x.a IN (SELECT nope FROM t); DELETE FROM v", "no such column: nope")]
+    [DataRow("CREATE TABLE t(a); CREATE VIEW v AS SELECT a FROM t WHERE a IN (SELECT z FROM nope); DELETE FROM v", "no such table: main.nope")]
+    [DataRow("CREATE VIEW w(x, y) AS SELECT 1; CREATE VIEW v AS SELECT x, y FROM w; DELETE FROM v", "cannot modify v because it is a view", DisplayName = "PRAGMA table_info lists such a view's columns too")]
+    [DataRow("CREATE VIEW w(x) AS SELECT 1; CREATE VIEW v AS SELECT y FROM w; DELETE FROM v", "no such column: y")]
+    [DataRow("CREATE VIEW w AS SELECT 1 a; CREATE VIEW v AS SELECT nope FROM w; DELETE FROM v", "no such column: nope")]
     public void Write_View_IsRefused(string sql, string expected)
     {
         string error = ErrorOf(NewDatabaseWithEveryStage(), sql);
