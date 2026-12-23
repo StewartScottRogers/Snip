@@ -1,7 +1,9 @@
 namespace Snip.Decompression.UnitTests;
 
 /// <summary>Small files that decompress to far more: the decoders hold a bounded part of the text however long it is, and decode no more than is read.</summary>
+// Not beside other tests: each garbage collection they cause adds about 6 KB to a thread's count of allocated bytes.
 [TestClass]
+[DoNotParallelize]
 public sealed class DecompressionBombTests
 {
     private const int BombChunks = 64;
