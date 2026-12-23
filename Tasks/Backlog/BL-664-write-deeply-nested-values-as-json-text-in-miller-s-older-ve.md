@@ -1,5 +1,5 @@
 ---
-id: BL-660
+id: BL-664
 title: Write deeply nested values as JSON text in Miller's older verbs without a stack overflow
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-660 — Write deeply nested values as JSON text in Miller's older verbs without a stack overflow
+# BL-664 — Write deeply nested values as JSON text in Miller's older verbs without a stack overflow
 
 ## Goal
 

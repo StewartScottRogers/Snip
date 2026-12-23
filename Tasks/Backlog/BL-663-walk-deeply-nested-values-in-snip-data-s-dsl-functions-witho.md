@@ -1,5 +1,5 @@
 ---
-id: BL-659
+id: BL-663
 title: Walk deeply nested values in snip data's DSL functions without a stack overflow
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-659 — Walk deeply nested values in snip data's DSL functions without a stack overflow
+# BL-663 — Walk deeply nested values in snip data's DSL functions without a stack overflow
 
 ## Goal
 
