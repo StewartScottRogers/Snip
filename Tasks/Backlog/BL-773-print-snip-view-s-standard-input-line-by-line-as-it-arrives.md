@@ -1,5 +1,5 @@
 ---
-id: BL-766
+id: BL-773
 title: Print snip view's standard input line by line as it arrives
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-766 — Print snip view's standard input line by line as it arrives
+# BL-773 — Print snip view's standard input line by line as it arrives
 
 ## Goal
 

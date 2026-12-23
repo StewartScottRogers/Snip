@@ -35,6 +35,6 @@ These differ from bat at a terminal:
 
 - `--pager=builtin` (also from `BAT_PAGER`) is not ported, so it now ends with exit 2 without `--paging=always` too (BL-554).
 - The help and `cache` help are not laid out again for a terminal narrower than 100 columns, and an error in the command line is
-  not coloured (BL-768).
-- On Windows, characters outside the console's code page show as `?` (ADR-0141, BL-767). Paged and redirected output is not affected.
+  not coloured (BL-775).
+- On Windows, characters outside the console's code page show as `?` (ADR-0141, BL-774). Paged and redirected output is not affected.
 - A terminal that tells its columns but 0 rows counts as 80 columns in bat; `snip view` uses the columns.

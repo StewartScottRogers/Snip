@@ -1,5 +1,5 @@
 ---
-id: BL-768
+id: BL-775
 title: Colour snip view's command line errors and lay out its help to the terminal's width
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-768 — Colour snip view's command line errors and lay out its help to the terminal's width
+# BL-775 — Colour snip view's command line errors and lay out its help to the terminal's width
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-765
+id: BL-772
 title: Number no lines in piped snip view when only the config file asks for -n or -b
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-765 — Number no lines in piped snip view when only the config file asks for -n or -b
+# BL-772 — Number no lines in piped snip view when only the config file asks for -n or -b
 
 ## Goal
 

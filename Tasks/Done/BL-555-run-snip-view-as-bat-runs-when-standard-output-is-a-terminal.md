@@ -32,11 +32,11 @@ snip view behaves as bat with standard output not a terminal wherever it writes 
 - ADR-0319 holds the decisions and what still differs from bat at a terminal.
 - A name with control characters was printed as it was in the header and in errors, piped too. bat makes them visible; so does snip view now.
 - Compared with bat 0.27.0: 56 cases in BatTerminalDifferentialTests, all the same, on Linux only. Another 144 were compared by hand in a Linux
-  pseudo-terminal: 133 the same, the others in the help and error texts (BL-768), the config file (BL-765), and the theme and syntaxes Snip leaves out.
-  About ten were looked at in a Windows pseudo-console, without less and once with it: same text and colours but for BL-767. macOS was not tried.
+  pseudo-terminal: 133 the same, the others in the help and error texts (BL-775), the config file (BL-772), and the theme and syntaxes Snip leaves out.
+  About ten were looked at in a Windows pseudo-console, without less and once with it: same text and colours but for BL-774. macOS was not tried.
 - On Windows one first run of a just built snip gave nothing for 40 seconds on a busy computer and was ended; 28 more runs were normal.
-- Follow-ups: BL-765 (`-n` from the config file, piped), BL-766 (standard input line by line), BL-767 (`?` on a Windows console),
-  BL-768 (coloured command line errors, help at the terminal's width). BL-554 (builtin pager) shows more now: `BAT_PAGER=builtin` ends with exit 2.
+- Follow-ups: BL-772 (`-n` from the config file, piped), BL-773 (standard input line by line), BL-774 (`?` on a Windows console),
+  BL-775 (coloured command line errors, help at the terminal's width). BL-554 (builtin pager) shows more now: `BAT_PAGER=builtin` ends with exit 2.
 
 ## Log
 

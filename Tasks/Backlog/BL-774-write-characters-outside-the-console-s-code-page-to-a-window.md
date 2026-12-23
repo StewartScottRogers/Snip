@@ -1,5 +1,5 @@
 ---
-id: BL-767
+id: BL-774
 title: Write characters outside the console's code page to a Windows console as they are
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-767 — Write characters outside the console's code page to a Windows console as they are
+# BL-774 — Write characters outside the console's code page to a Windows console as they are
 
 ## Goal
 
