@@ -27,6 +27,18 @@ public sealed record FdOptions
     /// <summary><c>-d</c>/<c>--max-depth</c>: the deepest level to descend; the last value given wins.</summary>
     public ulong? MaxDepth { get; init; }
 
+    /// <summary>
+    /// <c>-L</c>/<c>--follow</c> and its alias <c>--dereference</c>: links are followed; <c>--no-follow</c> undoes it,
+    /// and the last of them given wins.
+    /// </summary>
+    public bool Follow { get; init; }
+
+    /// <summary><c>--show-errors</c>: paths the search could not read are reported.</summary>
+    public bool ShowErrors { get; init; }
+
+    /// <summary><c>--one-file-system</c> and its aliases <c>--mount</c> and <c>--xdev</c>: directories on another file system than their search path's are not entered.</summary>
+    public bool OneFileSystem { get; init; }
+
     /// <summary><c>-a</c>/<c>--absolute-path</c>: results are printed as absolute paths.</summary>
     public bool AbsolutePath { get; init; }
 

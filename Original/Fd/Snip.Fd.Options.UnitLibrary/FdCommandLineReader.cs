@@ -134,7 +134,14 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
             _ => [TakeValue(spec)],
         };
         _options = spec.Apply(_options, values, accounts);
-        _used.Use(spec.UsageToken, spec.MovesOnRepeat);
+        if (spec.Undoes is string undone)
+        {
+            _used.Remove(undone);
+        }
+        else
+        {
+            _used.Use(spec.UsageToken, spec.MovesOnRepeat);
+        }
     }
 
     private string TakeValue(FdOptionSpec spec) =>

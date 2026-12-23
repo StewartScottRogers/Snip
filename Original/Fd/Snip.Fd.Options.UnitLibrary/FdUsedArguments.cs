@@ -27,6 +27,10 @@ internal sealed class FdUsedArguments
         }
     }
 
+    /// <summary>Forgets every use of an option, because a later one undid it.</summary>
+    /// <param name="usageToken">The option's usage token.</param>
+    public void Remove(string usageToken) => _ = _optionTokens.Remove(usageToken);
+
     /// <summary>Where an option stands among the used options.</summary>
     /// <param name="usageToken">The option's usage token.</param>
     /// <returns>Its position, or -1 when it was not used.</returns>

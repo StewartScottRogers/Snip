@@ -99,6 +99,20 @@ public sealed class FdDifferentialTests
         await AssertMatchesFdAsync("-e", "json", "-x", "git", gitCommand);
 
     [TestMethod]
+    [DataRow("-L", "--show-errors", "--one-file-system", "main")]
+    [DataRow("--follow", "--no-follow", "main")]
+    [DataRow("--follow=x")]
+    [DataRow("--no-follow=x")]
+    public async Task FollowAndShowErrorsAndOneFileSystem_OnATreeWithoutLinks_MatchFd(params string[] arguments) =>
+        await AssertMatchesFdAsync(arguments);
+
+    [TestMethod]
+    [DataRow(".")]
+    [DataRow("./")]
+    public async Task CurrentDirectoryAsTheSearchPath_KeepsTheDotPrefix_MatchesFd(string path) =>
+        await AssertMatchesFdAsync("main", path);
+
+    [TestMethod]
     public async Task UnknownOption_IsAUsageError_MatchesFd() => await AssertMatchesFdAsync("--nope");
 
     [TestMethod]

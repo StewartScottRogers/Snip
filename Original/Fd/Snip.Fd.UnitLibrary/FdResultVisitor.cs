@@ -4,13 +4,15 @@ using Snip.Walk;
 
 namespace Snip.Fd;
 
-/// <summary>Hands each walked entry that passes fd's filters to <paramref name="reportMatch"/>.</summary>
+/// <summary>Hands each walked entry that passes fd's filters to <paramref name="reportMatch"/>, and each walk error to <paramref name="reportProblem"/>.</summary>
 /// <param name="filter">The filters an entry must pass.</param>
 /// <param name="inspector">Describes an entry to the filters.</param>
-/// <param name="readsDetails">Whether the filters or the result colours need to know whether an entry is executable or empty.</param>
-/// <param name="readsLastWriteTime">Whether the filters need to know when an entry was last modified.</param>
+/// <param name="reads">What the filters or the result colours need read about an entry.</param>
+/// <param name="minimumDepth">The walk's minimum depth: a link to nothing nearer its search root is not a result.</param>
 /// <param name="reportMatch">Takes each match and what was read of it: prints it, or keeps it for <c>--exec</c>.</param>
-internal sealed class FdResultVisitor(EntryFilter filter, FdEntryInspector inspector, bool readsDetails, bool readsLastWriteTime, Action<WalkEntry, FilterEntry> reportMatch)
+/// <param name="reportProblem">Takes each path the walk could not use, but for a link to nothing, which is an entry.</param>
+internal sealed class FdResultVisitor(
+    EntryFilter filter, FdEntryInspector inspector, FdEntryReads reads, int minimumDepth, Action<WalkEntry, FilterEntry> reportMatch, Action<WalkProblem> reportProblem)
     : IWalkVisitor
 {
     private readonly bool readsOwner = filter.Owner is not null;
@@ -18,24 +20,64 @@ internal sealed class FdResultVisitor(EntryFilter filter, FdEntryInspector inspe
     /// <inheritdoc/>
     public WalkAction VisitEntry(WalkEntry entry)
     {
-        FilterEntry described = inspector.Describe(entry, readsDetails, readsLastWriteTime, readsOwner);
+        WalkEntry read = reads.LinkTargets && entry.IsLink
+            ? entry with { IsLink = false, FullPath = FinalTarget(entry.FullPath) }
+            : entry;
+        ReportIfMatch(entry, read);
+        return WalkAction.Continue;
+    }
+
+    /// <summary>
+    /// Takes a link whose target is missing as an entry, a link, as fd does with <c>-L</c>, the only time the
+    /// walk follows links below a search root; any other problem goes to <c>reportProblem</c>.
+    /// </summary>
+    /// <param name="problem">The problem.</param>
+    public void VisitProblem(WalkProblem problem)
+    {
+        if (!FdWalkErrorText.IsLinkToNothing(problem, OperatingSystem.IsWindows()))
+        {
+            reportProblem(problem);
+        }
+        else if (problem.Depth >= minimumDepth)
+        {
+            VisitLinkToNothing(problem);
+        }
+    }
+
+    private void VisitLinkToNothing(WalkProblem problem)
+    {
+        string fullPath = Path.GetFullPath(problem.Path, reads.WorkingDirectory);
+        WalkEntry link = new(problem.Path, fullPath, Path.GetFileName(problem.Path), problem.Depth, FileAttributes.ReparsePoint, IsDirectory: false, IsLink: true);
+        ReportIfMatch(link, link);
+    }
+
+    /// <summary>Drops the problem: fd shows no ignore file errors, not even with <c>--show-errors</c> (measured).</summary>
+    /// <param name="error">The problem.</param>
+    public void VisitIgnoreFileError(IgnoreFileError error)
+    {
+    }
+
+    /// <summary>What a link leads to once every link is followed, or the path itself when it is no link or cannot be followed.</summary>
+    /// <param name="path">The link's full path.</param>
+    /// <returns>A full path.</returns>
+    internal static string FinalTarget(string path)
+    {
+        try
+        {
+            return File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return path;
+        }
+    }
+
+    private void ReportIfMatch(WalkEntry entry, WalkEntry read)
+    {
+        FilterEntry described = inspector.Describe(read, reads.Details, reads.LastWriteTime, readsOwner);
         if (filter.IsMatch(described))
         {
             reportMatch(entry, described);
         }
-
-        return WalkAction.Continue;
-    }
-
-    /// <summary>Drops the problem: fd shows walk errors only with <c>--show-errors</c>, which Snip has not ported.</summary>
-    /// <param name="problem">The problem.</param>
-    public void VisitProblem(WalkProblem problem)
-    {
-    }
-
-    /// <summary>Drops the problem: fd shows ignore file errors only with <c>--show-errors</c>.</summary>
-    /// <param name="error">The problem.</param>
-    public void VisitIgnoreFileError(IgnoreFileError error)
-    {
     }
 }

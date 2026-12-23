@@ -248,15 +248,19 @@ public sealed class FdCommandTests
     }
 
     [TestMethod]
-    public void Visitor_DropsWalkAndIgnoreFileProblems()
+    public void Visitor_ReportsAWalkProblemAndDropsAnIgnoreFileProblem()
     {
         List<WalkEntry> reported = [];
-        FdResultVisitor visitor = new(new EntryFilter(), FdEntryInspector.ForCurrentPlatform, false, false, (entry, _) => reported.Add(entry));
+        List<WalkProblem> problems = [];
+        FdResultVisitor visitor = new(
+            new EntryFilter(), FdEntryInspector.ForCurrentPlatform, new(false, false, false, root), 1, (entry, _) => reported.Add(entry), problems.Add);
+        WalkProblem problem = new("p", 1, WalkProblemKind.Unreadable, new IOException(), null);
 
-        visitor.VisitProblem(new WalkProblem("p", 1, default, null, null));
+        visitor.VisitProblem(problem);
         visitor.VisitIgnoreFileError(new IgnoreFileError("p", null, null, new IOException()));
 
         Assert.IsEmpty(reported);
+        CollectionAssert.AreEqual(new[] { problem }, problems);
     }
 
     [TestMethod]

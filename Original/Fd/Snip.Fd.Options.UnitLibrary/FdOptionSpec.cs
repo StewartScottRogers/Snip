@@ -15,6 +15,12 @@ internal sealed record FdOptionSpec(
     string UsageToken,
     Func<FdOptions, IReadOnlyList<string>, IAccountLookup, FdOptions> Apply)
 {
+    /// <summary>
+    /// The usage token of the option this one undoes, or <see langword="null"/>. fd hides an option that undoes
+    /// another, so clap's usage line lists neither.
+    /// </summary>
+    public string? Undoes { get; init; }
+
     /// <summary>Whether a repeat moves the option to the end of the used options, as clap's overriding actions do.</summary>
     public bool MovesOnRepeat => Kind is FdOptionKind.Flag or FdOptionKind.SingleValue;
 }
