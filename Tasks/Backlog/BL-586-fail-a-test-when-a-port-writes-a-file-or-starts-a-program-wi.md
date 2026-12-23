@@ -1,5 +1,5 @@
 ---
-id: BL-583
+id: BL-586
 title: Fail a test when a port writes a file or starts a program without asking SideEffectGate
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-583 — Fail a test when a port writes a file or starts a program without asking SideEffectGate
+# BL-586 — Fail a test when a port writes a file or starts a program without asking SideEffectGate
 
 ## Goal
 

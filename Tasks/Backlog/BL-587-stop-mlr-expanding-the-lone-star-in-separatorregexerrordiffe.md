@@ -1,5 +1,5 @@
 ---
-id: BL-584
+id: BL-587
 title: Stop mlr expanding the lone star in SeparatorRegexErrorDifferentialTests on Windows
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-584 — Stop mlr expanding the lone star in SeparatorRegexErrorDifferentialTests on Windows
+# BL-587 — Stop mlr expanding the lone star in SeparatorRegexErrorDifferentialTests on Windows
 
 ## Goal
 

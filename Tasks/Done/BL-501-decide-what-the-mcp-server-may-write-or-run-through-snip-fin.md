@@ -36,7 +36,7 @@ If the ADR refuses something in a port, file one task per port or widen `touches
 - `touches` widened to the shared gate and to each port file that starts a program or writes a file. BL-496 is no longer in Doing, so `Snip.Fzf.Process` is covered here too.
 - ADR-0213: an MCP call only reads. `SideEffectGate` (`Shared/SideEffects`) refuses below argument parsing; `SideEffectRefusingCommand` reports it with exit 2.
 - Found on the way and covered: `snip view --paging=always --pager=X`, `snip search --pre`, `-z` and `--hostname-bin`, and `--interactive` in `snip disk`.
-- Miller has no `tee` or `split` verb yet. BL-583 adds a check that new code asks the gate.
+- Miller has no `tee` or `split` verb yet. BL-586 adds a check that new code asks the gate.
 
 
 ## Log
