@@ -39,3 +39,4 @@ BCL survey: none beyond the harness's `DifferentialHarness` and `PtyDriver`; all
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 64724b43.
 - 2026-12-22: Doing -> Blocked. waiting for an Integration tests run on work/dark-factory that includes these tests; Claude can clear it
+- 2026-12-22: Blocked -> Doing. Criteria at claim: 64724b43.

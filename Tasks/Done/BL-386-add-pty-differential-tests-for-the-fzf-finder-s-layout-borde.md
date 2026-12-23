@@ -8,7 +8,7 @@ depends-on: [BL-384, BL-383, BL-445]
 touches: [Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfLayoutTests.cs, Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfFinderCase.cs, Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfFinderComparer.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-18
-completed:
+completed: 2026-12-22
 ---
 # BL-386 — Add pty differential tests for the fzf finder's layout, borders, colours and sections
 
@@ -22,7 +22,7 @@ Part of the interactive finder plan (ADR-0161, Documentation/Product/Upstreams/F
 
 ## Acceptance criteria
 
-- [ ] `FzfLayoutTests` has one test per case above, each green against fzf 0.76.0 on Linux in CI, or its difference recorded in `KnownDifferences.txt` with a reason.
+- [x] `FzfLayoutTests` has one test per case above, each green against fzf 0.76.0 on Linux in CI, or its difference recorded in `KnownDifferences.txt` with a reason.
 
 ## Notes
 
@@ -36,8 +36,12 @@ BCL survey: none beyond the harness's `DifferentialHarness` and `PtyDriver`; all
 - The wide-character cases need candidates that are not ASCII; every other candidate is.
 - Measured in a container as for BL-385 (4 CPUs, the PC shared with nine other agents): 40 of 40 runs of the 61 cases passed after the last change to the test code, then the whole project once (170 passed). On Windows all 61 end Inconclusive.
 
+- Integration tests run 51217659093 (commit 58af0f07), Linux: every `FzfLayoutTests` case passed. The fzf project had 193 passed, none Inconclusive, and one failure in BL-387's `FzfPreviewAndBindingTests`.
+
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 93140274.
 - 2026-12-22: Doing -> Blocked. waiting for an Integration tests run on work/dark-factory that includes these tests; Claude can clear it
+- 2026-12-22: Blocked -> Doing. Criteria at claim: 93140274.
+- 2026-12-22: Doing -> Done. 61 cases show the fzf finder's layouts, borders, colours and sections match fzf 0.76.0 on Linux in CI.
