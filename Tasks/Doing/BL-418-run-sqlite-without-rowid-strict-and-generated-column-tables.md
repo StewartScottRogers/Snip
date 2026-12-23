@@ -34,3 +34,4 @@ Filed by BL-322, which refused these clauses to keep its size.
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: eaed2517 ddc6f7cd e5bf502f f8e0fa2e.
