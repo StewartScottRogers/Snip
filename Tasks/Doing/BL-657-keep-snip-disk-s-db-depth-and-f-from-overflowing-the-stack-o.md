@@ -31,3 +31,4 @@ BL-281 (ADR-0249) made the scan's totals and the JSON export work without recurs
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: c87474d8 183c654b 96de3cbe.
