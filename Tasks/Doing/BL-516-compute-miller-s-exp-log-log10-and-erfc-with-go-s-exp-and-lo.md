@@ -38,3 +38,4 @@ Found in BL-247. These still call `Math.Exp` and `Math.Log` in Snip.Miller.Dsl.F
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: abb9abeb 6ae6d50e 73618814.
