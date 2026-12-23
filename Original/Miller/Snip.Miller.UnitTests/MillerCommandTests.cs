@@ -116,6 +116,8 @@ public sealed class MillerCommandTests
     [DataRow(new[] { "--c2p", "in.csv" }, "mlr: verb \"in.csv\" not found. Please use \"mlr -l\" for a list.\n", DisplayName = "file without verb")]
     [DataRow(new[] { "--icsv", "head", "-n", "1", "then" }, "mlr: 'then' must have a verb after it.\n", DisplayName = "then at the end")]
     [DataRow(new[] { "--nosuchflag", "cat", "in.csv" }, "mlr: option \"--nosuchflag\" not recognized. Please run \"mlr --help\" for usage information.\n", DisplayName = "unknown main flag")]
+    [DataRow(new[] { "--icsv", "--ifs-regex", "(", "cat", "in.csv" }, "mlr: error parsing regexp: missing closing ): `(`\n", DisplayName = "bad field separator regex the CSV reader does not use")]
+    [DataRow(new[] { "--icsv", "--ips-regex", "(", "cat", "in.csv" }, "mlr: error parsing regexp: missing closing ): `(`\n", DisplayName = "bad pair separator regex the CSV reader does not use")]
     [DataRow(new[] { "--icsv", "sort", "-q", "a", "in.csv" }, "mlr sort: option \"-q\" not recognized\n", DisplayName = "unknown verb flag")]
     [DataRow(new[] { "--icsv", "head", "-n", "in.csv" }, "mlr head: could not scan flag \"in.csv\" argument \"in.csv\" as int\n", DisplayName = "bad flag value")]
     [DataRow(new[] { "--icsv", "cat", "missing.csv" }, "mlr: open missing.csv: The system cannot find the file specified.\n", DisplayName = "missing file")]
