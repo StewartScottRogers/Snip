@@ -39,3 +39,4 @@ yaml.v3 limits how far aliases expand; measure gdu's answer for aliases of alias
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
