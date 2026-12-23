@@ -1,5 +1,5 @@
 ---
-id: BL-750
+id: BL-755
 title: Close the small differences from rg left by snip search -U and --null-data
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-750 — Close the small differences from rg left by snip search -U and --null-data
+# BL-755 — Close the small differences from rg left by snip search -U and --null-data
 
 ## Goal
 

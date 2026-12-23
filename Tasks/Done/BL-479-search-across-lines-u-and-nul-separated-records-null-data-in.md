@@ -31,7 +31,7 @@ BL-066 refuses both options with exit 2, because the matcher, searcher and print
 
 - `touches` was widened, with no other task in Doing naming these files: `--crlf` and `--null-data`, and `-U` and `--stop-on-nonmatch`,
   each undo the other in rg, which the flag table decides; the differential cases, KnownDifferences.txt and ADR-0301 go with the port.
-- About 5,800 command lines were compared with rg 16.0.0. What still differs is listed in BL-750, or belongs to BL-483, BL-484 or BL-485.
+- About 5,800 command lines were compared with rg 16.0.0. What still differs is listed in BL-755, or belongs to BL-483, BL-484 or BL-485.
 - .NET's engine that does not backtrack passes over some matches, so it only tells whether a line matches (ADR-0301).
 - The empty match at the end of an unterminated last line (BL-491) went with the shared match finder, and that task is closed with this one.
 
@@ -39,4 +39,4 @@ BL-066 refuses both options with exit 2, because the matcher, searcher and print
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 0593edd5 6ec477ee 4e5f45a5 db405df1.
-- 2026-12-23: Doing -> Done. Both options match rg 16.0.0 in unit and differential tests; five libraries at 100% coverage with no failing member. Small residuals are BL-750.
+- 2026-12-23: Doing -> Done. Both options match rg 16.0.0 in unit and differential tests; five libraries at 100% coverage with no failing member. Small residuals are BL-755.

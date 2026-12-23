@@ -38,4 +38,4 @@ the two never disagreed on whether anything matches.
 - After those 5 seconds a pattern can meet .NET's defect and miss a match. It needs a pattern that both backtracks without end
   and is one of the few affected.
 - `-U` needs three to four times a file's size in memory, where rg maps the file.
-- A few small differences from rg remain, in `KnownDifferences.txt` under BL-750.
+- A few small differences from rg remain, in `KnownDifferences.txt` under BL-755.
