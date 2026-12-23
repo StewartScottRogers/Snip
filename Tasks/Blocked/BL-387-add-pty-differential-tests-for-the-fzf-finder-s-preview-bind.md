@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-384, BL-383]
-touches: [Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfPreviewAndBindingTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
+touches: [Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfPreviewAndBindingTests.cs, Conformance/Fzf/Snip.Conformance.Fzf.IntegrationTests/Interactive/FzfScreenWaits.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-18
 completed:
@@ -30,8 +30,11 @@ BCL survey: none beyond the harness's `DifferentialHarness` and `PtyDriver`; all
 
 - `FzfPreviewAndBindingTests` has 24 tests: the preview at `right`, `down`, `up` and `left` following the cursor; a hidden one shown, and shown then hidden, by `toggle-preview`; `preview-down` and `preview-page-down`; `--preview-window=wrap,+3/2,~1`; a coloured preview; a slow preview killed by movement; `select-all`; `change:first`; `start:reload`; `execute` reading an answer from the terminal; `execute-silent`; `become` with exit code 7; `transform-prompt`; `change-prompt`; `unbind` and `rebind`; `--history` over two runs, with the file's bytes; the `FZF_*`, `LINES` and `COLUMNS` variables a preview sees; `--listen` and `--listen-unsafe`.
 - The one difference is `--listen`: snip still exits 2 with ADR-0161's message, as the Context says, and its line in `KnownDifferences.txt` says why. No other case differs, so no task was filed. The preview's variables are compared without `FZF_IDLE_TIME` and `FZF_IDLE_TIME_MS`, which depend on the machine's speed.
-- No case waits a fixed time, and no shared `Interactive` file changed.
+- No case waits a fixed time.
 - Measured on Linux in a `mcr.microsoft.com/dotnet/sdk:10.0.405` container (4 processors), fzf 0.76.0 checked against its SHA-256: 40 of 40 runs of the class passed. The preview position check was then simplified to exact cells; after that the class passed once more, and the whole `Interactive` folder (86 tests) twice. With `change:first` taken out, its case fails, as it should. With `SNIP_UPSTREAM_FZF` unset on Windows all 24 end Inconclusive.
+- CI run 51217659093 (Linux, 58af0f07) failed `Preview_ShowsItsColours_MatchesFzf`: snip showed `1/2` in the preview's corner and fzf did not. It is no snip defect. Measured on both: when a preview command outlives its output long enough for that to be drawn (from about 200 ms), fzf 0.76.0 draws the unchanged output again, counts all but its first line as out of view, and leaves `1/2` there for good; when the command ends sooner, it shows no position. snip does the same, so on a busy machine the two could end differently, and no wait could settle it.
+- The fix: the coloured preview is one line, whose last screen does not depend on that time, and a 25th test, `ShortPreview_ThatOutlivesItsOutput_ShowsItsPosition_MatchesFzf`, pins the behaviour with a command that ends on a signal. The other preview tests could go on while the spinner was still drawn; they now use `WaitForEndedPreview`, added to `FzfScreenWaits` (in `touches` for that; no task in Doing names it).
+- Shown in the same container with a `/bin/sh` that ends preview commands 0 to 0.4 s late: the old tests passed 0 of 5 runs, with CI's three cells among the differences, and the new ones 30 of 30. On one processor without it the new ones passed 10 of 10, and the whole `Interactive` folder 3 of 3; the old ones had passed 12 of 12 there, so a slow processor alone did not show the failure.
 - No CI run has proved these tests yet, so the criterion stays unticked.
 
 ## Log
@@ -40,3 +43,4 @@ BCL survey: none beyond the harness's `DifferentialHarness` and `PtyDriver`; all
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 64724b43.
 - 2026-12-22: Doing -> Blocked. waiting for an Integration tests run on work/dark-factory that includes these tests; Claude can clear it
 - 2026-12-22: Blocked -> Doing. Criteria at claim: 64724b43.
+- 2026-12-22: Doing -> Blocked. waiting for an Integration tests run on work/dark-factory that includes these tests; Claude can clear it
