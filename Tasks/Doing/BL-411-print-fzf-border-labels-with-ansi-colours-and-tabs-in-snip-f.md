@@ -32,3 +32,4 @@ Filed by BL-363, which left colours and tabs in labels out of its scope.
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: d2778429 4e089a13.
