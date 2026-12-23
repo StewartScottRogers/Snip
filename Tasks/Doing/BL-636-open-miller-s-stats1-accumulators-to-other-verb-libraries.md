@@ -32,3 +32,4 @@ See ADR-0233. `summary` and `bootstrap-ci` compute the statistics `stats1 -a` na
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: f764bf4e 37980230 a731b21c c59d82ef.
