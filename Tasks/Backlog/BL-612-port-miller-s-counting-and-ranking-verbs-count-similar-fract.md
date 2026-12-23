@@ -1,0 +1,40 @@
+---
+id: BL-612
+title: Port Miller's counting and ranking verbs: count-similar, fraction, rank, most-frequent, least-frequent and surv
+priority: Normal
+assignee: Claude
+pipeline: port
+depends-on: [BL-422, BL-607]
+touches: [Original/Miller/Snip.Miller.Verbs.Tallies.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Tallies.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerTalliesVerbsDifferentialTests.cs]
+requirement: none
+created: 2026-12-22
+completed:
+---
+# BL-612 — Port Miller's counting and ranking verbs: count-similar, fraction, rank, most-frequent, least-frequent and surv
+
+## Goal
+
+The six verbs that count, rank or total records by group answer as mlr 6.24.0 does.
+
+## Context
+
+See ADR-0233. Upstream: `pkg/transformers/{count_similar,fraction,rank,most_frequent,surv}.go`. Take arithmetic and comparison from the DSL built-ins (`+`, `*`, `/`, `<`) through `VerbSurroundings`, so integers stay integers as in mlr.
+
+- `fraction -f b` leaves an empty value's fraction empty; `-p` and `-c` change the output name (`_percent`, `_cumulative_fraction`).
+- `rank` is 1,2,2,4; `--sorted` streams and compares neighbours only.
+- `surv` with a value that is not a number writes `mlr: couldn't parse "" as number.` with no newline at the end, exit 1.
+- `most-frequent` and `least-frequent` sort with Go's sort: measure the order of equal counts beyond twelve groups (BL-274 is about the same sort in `sort`).
+
+## Acceptance criteria
+
+- [ ] For each of the six verbs, `--help`, each option, an unknown option and a missing value match mlr 6.24.0 in `MillerTalliesVerbsDifferentialTests`.
+- [ ] `most-frequent` and `least-frequent` match mlr on 30 distinct values with equal counts.
+- [ ] `rank` matches mlr with ties, groups, text values and `--sorted`.
+- [ ] `surv` matches mlr on a table with censored rows and on the bad value in Context.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Verbs.Tallies.UnitLibrary passes every gate.
+
+## Notes
+
+## Log
+
+- 2026-12-22: Created.

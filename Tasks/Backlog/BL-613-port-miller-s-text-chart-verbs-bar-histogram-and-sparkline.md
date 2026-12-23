@@ -1,0 +1,40 @@
+---
+id: BL-613
+title: Port Miller's text chart verbs: bar, histogram and sparkline
+priority: Low
+assignee: Claude
+pipeline: port
+depends-on: [BL-422, BL-607]
+touches: [Original/Miller/Snip.Miller.Verbs.Charts.UnitLibrary, Original/Miller/Snip.Miller.Verbs.Charts.UnitTests, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerChartsVerbsDifferentialTests.cs]
+requirement: none
+created: 2026-12-22
+completed:
+---
+# BL-613 — Port Miller's text chart verbs: bar, histogram and sparkline
+
+## Goal
+
+`bar`, `histogram` and `sparkline` draw what mlr 6.24.0 draws.
+
+## Context
+
+See ADR-0233. Upstream: `pkg/transformers/{bar,histogram,sparkline}.go`.
+
+- `bar --lo 0 --hi 4 -f a` turns `1` into ten `*` and thirty `.`; a value below `--lo` starts with `#`. `--auto` holds every record.
+- `histogram --lo 0 --hi 4 --nbins 2 -f a` emits `bin_lo=0,bin_hi=2,a_count=1` per bin; `-s` emits one sparkline record per field; `-o` prefixes the names.
+- `sparkline -f a` emits `field=a,n=2,lo=1,hi=3,sparkline=...`; on a column with an empty value the sparkline is `(error)`.
+- Security: `--nbins` and `-w` size memory. Measure mlr with `--nbins 0`, a negative number and 2000000000, and never let Snip end in an unhandled exception.
+
+## Acceptance criteria
+
+- [ ] For each of the three verbs, `--help`, each option, an unknown option and a missing value match mlr 6.24.0 in `MillerChartsVerbsDifferentialTests`.
+- [ ] `histogram` matches mlr for `--auto`, `-s`, `-o`, two fields and a value equal to `--hi`.
+- [ ] `bar` matches mlr for `--auto` and for values below, at and above the limits.
+- [ ] A unit test pins what a zero, a negative and a very large `--nbins` and `-w` give, with no unhandled exception.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.Verbs.Charts.UnitLibrary passes every gate.
+
+## Notes
+
+## Log
+
+- 2026-12-22: Created.
