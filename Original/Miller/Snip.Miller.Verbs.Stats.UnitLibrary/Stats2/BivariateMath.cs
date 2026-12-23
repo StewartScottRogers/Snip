@@ -5,15 +5,12 @@ namespace Snip.Miller.Verbs.Stats.Stats2;
 
 /// <summary>
 /// The bivariate formulas of mlr 6.24.0's <c>lib/stats.go</c> and <c>lib/mlrmath.go</c>: least
-/// squares, covariance, the 2x2 covariance matrix, its eigensystem by Jacobi rotation, regression by
-/// principal components, and logistic regression by Newton-Raphson. Each keeps Go's order of
+/// squares, covariance, the 2x2 covariance matrix, regression by principal components from its
+/// eigensystem, and logistic regression by Newton-Raphson. Each keeps Go's order of
 /// floating-point operations so the digits match.
 /// </summary>
 internal static class BivariateMath
 {
-    private const double JacobiTolerance = 1e-12;
-    private const int JacobiMaximumIterations = 20;
-
     /// <summary>Fits <c>y = m x + b</c> by ordinary least squares.</summary>
     /// <param name="count">The count of points.</param>
     /// <param name="sumX">The sum of x.</param>
@@ -59,28 +56,6 @@ internal static class BivariateMath
         q[1, 0] = q[0, 1];
         q[1, 1] = (sums.SumY2 - (sums.SumY * sums.SumY / n)) / denominator;
         return q;
-    }
-
-    /// <summary>Finds a real symmetric 2x2 matrix's eigenvalues and eigenvectors by Jacobi rotation, the dominant first.</summary>
-    /// <param name="matrix">The matrix.</param>
-    /// <returns>The eigensystem.</returns>
-    /// <exception cref="VerbRuntimeException">Jacobi iteration did not converge, as mlr reports it.</exception>
-    public static Eigensystem RealSymmetricEigensystem(double[,] matrix)
-    {
-        double[,] l = (double[,])matrix.Clone();
-        double[,] v = { { 1.0, 0.0 }, { 0.0, 1.0 } };
-        for (int iteration = 0; iteration < JacobiMaximumIterations; iteration++)
-        {
-            double sum = Math.Abs(l[1, 0]);
-            if (Math.Abs(sum * sum) < JacobiTolerance)
-            {
-                return Order(l, v);
-            }
-
-            Rotate(l, v);
-        }
-
-        throw new VerbRuntimeException($"mlr: Jacobi eigensolver: max iterations ({JacobiMaximumIterations}) exceeded.  Non-symmetric input?\n", 1);
     }
 
     /// <summary>Fits a line through the means along the dominant eigenvector.</summary>
@@ -189,55 +164,4 @@ internal static class BivariateMath
     private static double P(double x, double m, double b) => 1.0 / (1.0 + GoMath.Exp((-m * x) - b));
 
     private static double Q(double x, double m, double b) => 1.0 / (1.0 + GoMath.Exp((m * x) + b));
-
-    private static void Rotate(double[,] l, double[,] v)
-    {
-        double numerator = l[0, 0] - l[1, 1];
-        double denominator = l[0, 1] + l[1, 0];
-        if (Math.Abs(denominator) < JacobiTolerance)
-        {
-            return;
-        }
-
-        double theta = numerator / denominator;
-        double signTheta = theta < 0 ? -1.0 : 1.0;
-        double t = signTheta / (Math.Abs(theta) + Math.Sqrt((theta * theta) + 1));
-        double c = 1.0 / Math.Sqrt((t * t) + 1);
-        double s = t * c;
-        double[,] p = { { c, -s }, { s, c } };
-        double[,] transposeTimesL = Multiply(p, l, transposeLeft: true);
-        Copy(Multiply(transposeTimesL, p, transposeLeft: false), l);
-        Copy(Multiply(v, p, transposeLeft: false), v);
-    }
-
-    private static double[,] Multiply(double[,] a, double[,] b, bool transposeLeft)
-    {
-        double[,] product = new double[2, 2];
-        for (int i = 0; i < 2; i++)
-        {
-            for (int j = 0; j < 2; j++)
-            {
-                double sum = 0.0;
-                for (int k = 0; k < 2; k++)
-                {
-                    sum += (transposeLeft ? a[k, i] : a[i, k]) * b[k, j];
-                }
-
-                product[i, j] = sum;
-            }
-        }
-
-        return product;
-    }
-
-    private static void Copy(double[,] source, double[,] destination) => Array.Copy(source, destination, source.Length);
-
-    private static Eigensystem Order(double[,] l, double[,] v)
-    {
-        double value1 = l[0, 0];
-        double value2 = l[1, 1];
-        return Math.Abs(value1) > Math.Abs(value2)
-            ? new Eigensystem(value1, value2, v[0, 0], v[1, 0], v[0, 1], v[1, 1])
-            : new Eigensystem(value2, value1, v[0, 1], v[1, 1], v[0, 0], v[1, 0]);
-    }
 }

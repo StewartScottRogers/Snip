@@ -56,6 +56,8 @@ decision.
 - Two unreachable branches of Go's code are not kept: top's insertion search never settles on its
   low bound, and linreg-pca's fit never writes an empty value (with one point the eigensolver stops
   mlr first). The reasons are in comments beside the code.
+- `stats2 -a linreg-pca` can differ in last digits, and answers finite data of large variance that mlr refuses
+  (ADR-0276).
 
 ## Consequences
 

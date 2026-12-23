@@ -253,3 +253,4 @@ as one line.
 | [0271](ADR-0271-snip-view-leaves-out-bats-darkneon-theme.md) | snip view leaves out bat's DarkNeon theme | Accepted | 2026-12-23 |
 | [0275](ADR-0275-snip-list-prints-its-own-help-text-version-line-and-two-messages.md) | snip list prints its own help text, version line and two messages | Accepted | 2026-12-23 |
 | [0267](ADR-0267-snip-data-finds-time-zones-by-name-where-mlr-does-and-stops-on-a-tz-that-names-none.md) | snip data finds time zones by name where mlr does, and stops on a TZ that names none | Accepted | 2026-12-23 |
+| [0276](ADR-0276-stats2-finds-eigenvalues-with-snip-s-own-closed-form.md) | stats2's principal components use Snip's own closed-form eigensolver | Accepted | 2026-12-23 |
