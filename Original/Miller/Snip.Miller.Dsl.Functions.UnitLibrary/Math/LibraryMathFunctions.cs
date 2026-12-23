@@ -25,10 +25,10 @@ internal static class LibraryMathFunctions
         ("cosh", GoHyperbolic.Cosh),
         ("erf", GoErrorFunctions.Erf),
         ("erfc", GoErrorFunctions.Erfc),
-        ("exp", Math.Exp),
+        ("exp", GoExp.Exp),
         ("expm1", GoExpm1.Expm1),
         ("invqnorm", NormalDistribution.Invqnorm),
-        ("log", Math.Log),
+        ("log", GoLog.Log),
         ("log10", Log10),
         ("log1p", GoLog1p.Log1p),
         ("qnorm", NormalDistribution.Qnorm),
@@ -49,5 +49,5 @@ internal static class LibraryMathFunctions
         }
     }
 
-    private static double Log10(double x) => Math.Log(x) * InverseLn10;
+    private static double Log10(double x) => GoLog.Log(x) * InverseLn10;
 }

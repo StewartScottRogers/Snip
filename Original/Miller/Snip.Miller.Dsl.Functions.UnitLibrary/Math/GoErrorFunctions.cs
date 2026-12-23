@@ -1,10 +1,13 @@
+using Snip.Miller.Dsl.Functions.MathFunctions.GoTrigonometry;
+
 namespace Snip.Miller.Dsl.Functions.MathFunctions;
 
 /// <summary>
 /// Go's <c>math.Erf</c> and <c>math.Erfc</c>, ported from go1.24.0's <c>src/math/erf.go</c> (BSD-3-Clause,
 /// from FreeBSD's <c>s_erf.c</c>, Copyright (C) 1993 by Sun Microsystems, Inc.; permission to use, copy,
 /// modify and distribute this software is freely granted, provided that this notice is preserved), so
-/// Miller's <c>erf</c>, <c>erfc</c>, <c>qnorm</c> and <c>invqnorm</c> give its exact bits. The BCL has no erf.
+/// Miller's <c>erf</c>, <c>erfc</c>, <c>qnorm</c> and <c>invqnorm</c> give its exact bits.
+/// The tails call <see cref="GoExp"/>, the Exp of mlr's amd64 build. The BCL has no erf.
 /// </summary>
 internal static class GoErrorFunctions
 {
@@ -176,7 +179,7 @@ internal static class GoErrorFunctions
         double s = 1 / (x * x);
         double ratio = x < 1 / 0.35 ? TailRatioBelowOneOverPoint35(s) : TailRatioAboveOneOverPoint35(s);
         double z = BitConverter.UInt64BitsToDouble(BitConverter.DoubleToUInt64Bits(x) & 0xffffffff00000000);
-        return Math.Exp((-z * z) - 0.5625) * Math.Exp(((z - x) * (z + x)) + ratio);
+        return GoExp.Exp((-z * z) - 0.5625) * GoExp.Exp(((z - x) * (z + x)) + ratio);
     }
 
     private static double TailRatioBelowOneOverPoint35(double s)

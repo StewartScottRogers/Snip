@@ -1,4 +1,5 @@
 using Snip.Miller.Dsl.Functions.ArithmeticFunctions;
+using Snip.Miller.Dsl.Functions.MathFunctions.GoTrigonometry;
 
 namespace Snip.Miller.Dsl.Functions.MathFunctions;
 
@@ -30,6 +31,6 @@ internal static class LogisticFitFunction
         double x = NumericOperands.ToDouble(arguments[0]);
         double m = NumericOperands.ToDouble(arguments[1]);
         double b = NumericOperands.ToDouble(arguments[2]);
-        return MillerValue.FromFloat(1.0 / (1.0 + Math.Exp((-m * x) - b)));
+        return MillerValue.FromFloat(1.0 / (1.0 + GoExp.Exp((-m * x) - b)));
     }
 }

@@ -1,11 +1,11 @@
 namespace Snip.Miller.Dsl.Functions.MathFunctions;
 
 /// <summary>
-/// Go's <c>math.Log</c> for a positive finite x, ported from go1.24.0's <c>src/math/log.go</c> (BSD-3-Clause,
+/// Go's <c>math.Log</c>, ported from go1.24.0's <c>src/math/log.go</c> (BSD-3-Clause,
 /// from FreeBSD's <c>e_log.c</c>, Copyright (C) 1993 by Sun Microsystems, Inc.; permission to use, copy,
-/// modify and distribute this software is freely granted, provided that this notice is preserved). Only
-/// <see cref="GoAcosh"/> and <see cref="GoTrigonometry.GoAsinh"/>, always with x &gt; 2, and <see cref="ArithmeticFunctions.GoPower"/> call it; Go's special cases are not ported.
-/// A subnormal x is not normalized first, as <c>log.go</c> would: mlr's amd64 build uses assembly that does not either. The BCL's
+/// modify and distribute this software is freely granted, provided that this notice is preserved).
+/// A subnormal x is not normalized first, as <c>log.go</c> would: mlr's amd64 build uses the assembly
+/// <c>log_amd64.s</c>, which does the same steps but does not normalize either (ADR-0306). The BCL's
 /// <c>Math.Log</c> calls the platform's C library, whose last digit can differ from Go's (it gives
 /// 1.762747174039086 where Go's acosh(3) gives 1.7627471740390859).
 /// </summary>
@@ -22,9 +22,20 @@ internal static class GoLog
     private const double L7 = 1.479819860511658591e-01;
     private const double HalfSqrt2 = 0.70710678118654752440084436210484903928483593768847;
 
+    /// <summary>Go's <c>math.Log</c>: the natural logarithm of x.</summary>
+    /// <param name="x">The argument.</param>
+    /// <returns>log(x); -inf for either zero, NaN for a negative x, and x itself for +inf and NaN.</returns>
+    public static double Log(double x) => x switch
+    {
+        0 => double.NegativeInfinity,
+        < 0 => double.NaN,
+        double.PositiveInfinity or double.NaN => x,
+        _ => LogOfPositiveNormal(x),
+    };
+
     /// <summary>
-    /// Go's <c>math.Log</c> of a positive normal x: x reduced to f1 * 2**k with Sqrt(2)/2 &lt;= f1 &lt; Sqrt(2),
-    /// then Go's series for log(f1).
+    /// Go's <c>math.Log</c> of a positive normal x, for callers that never pass a special case:
+    /// x reduced to f1 * 2**k with Sqrt(2)/2 &lt;= f1 &lt; Sqrt(2), then Go's series for log(f1).
     /// </summary>
     /// <param name="x">A positive, finite argument.</param>
     /// <returns>The natural log of x; for a subnormal x, the inexact answer mlr's amd64 build gives.</returns>

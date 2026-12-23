@@ -1,6 +1,6 @@
 # ADR-0121: Miller's asin, acos, atan, atan2 and atanh use ports of Go's math, not the BCL's
 
-- Status: Accepted
+- Status: Accepted; what it says of `exp`, `log` and `log10` is replaced by ADR-0306
 - Date: 2026-12-17
 - Decided by Claude under Stewart's delegation (BL-263)
 
