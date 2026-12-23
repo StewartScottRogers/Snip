@@ -52,4 +52,4 @@ literals) is more than one task can deliver under the gates.
   `DslVerbsTests`) run whole programs through the verbs and compare with mlr's answer;
   `DslConditionErrorMeasuredTests` compares the condition errors whole, location suffix included.
 - A built-in function that takes the text of a map or an array holding a funct, such as `string([f])`, does not
-  stop as mlr does, and neither does a JSON record writer given a funct, until BL-593.
+  stop as mlr does, and neither does a JSON record writer given a funct, until BL-607.
