@@ -8,8 +8,8 @@ internal static class RipgrepAiHelp
         ## snip search (ripgrep 16.0.0)
 
         Usage: `snip search [options] <pattern> [path]...` - rg's own options, output and exit codes.
-        The pattern is a regular expression in the Rust regex crate's syntax, matched line by line,
-        case-sensitive. Without a path it searches standard input when that is a file or pipe that is
+        The pattern is a regular expression in the Rust regex crate's syntax, matched line by line
+        unless `-U` is given, case-sensitive. Without a path it searches standard input when that is a file or pipe that is
         not empty, otherwise the working directory. Hidden files, binary files and files ignored by
         `.gitignore`, `.ignore` or `.rgignore` are skipped; a file named on the command line never is.
         Files are searched on several threads, so their order varies unless `--sort` is given.
@@ -24,6 +24,9 @@ internal static class RipgrepAiHelp
         - `-v`, `--invert-match`: search for lines that do not match.
         - `-P`, `--pcre2`; `--engine default|pcre2|auto`: PCRE2 syntax (look-around, backreferences), run by .NET's regular expressions.
         - `--no-unicode`, `--crlf`: ASCII-only classes; `\r\n` ends a line.
+        - `-U`, `--multiline`: a match may cross lines; `.` matches a line feed only with `--multiline-dotall` or `(?s)`. The file is
+          read into memory whole, and one of more than 1,073,741,791 bytes is refused. `-c` then counts matches, not lines.
+        - `--null-data`: a NUL byte ends a line, for input and output; no file counts as binary.
 
         Which files:
         - `-g`, `--glob <glob>`: search only files matching the glob, or with a leading `!` skip them; it
@@ -69,8 +72,7 @@ internal static class RipgrepAiHelp
         - `--no-messages`, `--no-ignore-messages`: do not print errors about files, or about ignore files.
         - `-h`, `--help`, `-V`, `--version`, `--generate <kind>`: rg's own texts, which name options not ported here.
 
-        Not yet ported, refused with exit code 2 and "not yet ported from ripgrep": `-U`/`--multiline`,
-        `--null-data`, `--regex-size-limit`, `--debug` and `--trace`.
+        Not yet ported, refused with exit code 2 and "not yet ported from ripgrep": `--regex-size-limit`, `--debug` and `--trace`.
         `--dfa-size-limit`, `--mmap` and `--line-buffered` are accepted and change no results.
 
         Exit codes:

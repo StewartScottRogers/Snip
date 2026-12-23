@@ -1,4 +1,3 @@
-using System.Text;
 using Snip.Ripgrep.Matcher;
 using Snip.Ripgrep.Printer.Standard;
 using Snip.Ripgrep.Searcher.Search;
@@ -15,6 +14,7 @@ namespace Snip.Ripgrep.Searching;
 internal sealed class LineCollector(
     RipgrepMatcher matcher, OutputSettings output, ReplacementTemplate? template, bool invertsMatch, BinaryDetection detection)
 {
+    private readonly PrintedMatchFinder finder = new(matcher, template, output.Printer.LineTerminator);
     private readonly List<SearchedLine> lines = [];
 
     /// <summary>The lines to print or count.</summary>
@@ -26,7 +26,7 @@ internal sealed class LineCollector(
     /// <summary>The first NUL byte; null when none was found.</summary>
     public BinaryFinding? Binary { get; private set; }
 
-    /// <summary>Whether each reported line is looked through for a NUL byte, as ripgrep does with a memory map.</summary>
+    /// <summary>Whether each reported line is looked through for a NUL byte, as ripgrep does with a memory map and with a file searched as one text.</summary>
     public bool LooksInReportedLines { get; set; }
 
     /// <summary>Where the last line reported ends.</summary>
@@ -98,31 +98,39 @@ internal sealed class LineCollector(
         byte[] bytes = found.Line.ToArray();
 
         // Under -v it is the context lines that match.
-        bool findsMatches = output.NeedsMatches && isContext == invertsMatch;
-        IReadOnlyList<PrintedMatch> matches = findsMatches ? FindMatches(bytes) : [];
+        bool findsMatches = (output.NeedsMatches || output.CountsMatches) && isContext == invertsMatch;
+        IReadOnlyList<PrintedMatch> matches = findsMatches ? FindMatches(found, bytes) : [];
         if (matches.Count == 0 && !output.PrintsLines)
         {
             // A counted line counts as one match at least.
             matches = [default];
         }
 
-        return new SearchedLine(found.LineNumber, found.ByteOffset, bytes, matches, isContext);
+        return new SearchedLine(found.LineNumber, found.ByteOffset, bytes, matches, isContext) { LineCount = CountLines(bytes) };
     }
 
-    private List<PrintedMatch> FindMatches(byte[] line)
+    private IReadOnlyList<PrintedMatch> FindMatches(SearchEvent found, byte[] bytes)
     {
-        // Only the last line of a file can lack its line feed.
-        int length = line.AsSpan().TrimEnd((byte)'\n').Length;
-        string text = Encoding.UTF8.GetString(line, 0, length);
-        int[] offsets = ByteOffsets.Map(line.AsSpan(0, length), text.Length);
-        return template is null
-            ? [.. matcher.FindMatches(text).Select(match => ToPrinted(match, null))]
-            : [.. matcher.FindCaptures(text).Select(match => ToPrinted(match.Span, template.Expand(name => ReadGroup(match, name))))];
+        if (!matcher.SearchesAcrossLines)
+        {
+            return finder.FindInLine(bytes);
+        }
 
-        PrintedMatch ToPrinted(Matcher.MatchSpan match, byte[]? replacement) =>
-            new(offsets[match.Index], offsets[match.Index + match.Length], replacement);
+        // ripgrep looks at a context line by itself, but with its terminator.
+        int start = (int)found.ByteOffset;
+        return found.Kind == SearchEventKind.Context
+            ? finder.FindInText(bytes, ..bytes.Length)
+            : finder.FindInText(found.WholeText, start..(start + bytes.Length));
+    }
 
-        byte[] ReadGroup(CapturedMatch match, string name) =>
-            match.FindGroup(name) is Matcher.MatchSpan group ? line[offsets[group.Index]..offsets[group.Index + group.Length]] : [];
+    private int CountLines(byte[] bytes)
+    {
+        if (!matcher.SearchesAcrossLines)
+        {
+            return 1;
+        }
+
+        byte terminator = output.Printer.LineTerminator;
+        return bytes.AsSpan().Count(terminator) + (bytes[^1] == terminator ? 0 : 1);
     }
 }

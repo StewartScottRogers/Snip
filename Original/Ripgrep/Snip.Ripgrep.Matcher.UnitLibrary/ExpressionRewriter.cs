@@ -6,7 +6,7 @@ namespace Snip.Ripgrep.Matcher;
 
 /// <summary>
 /// Rewrites a .NET expression so its anchors, <c>.</c> and Perl classes behave as ripgrep's do:
-/// <c>^</c> and <c>$</c> at a <c>--crlf</c> or <c>--null-data</c> line terminator, <c>.</c> short of a
+/// <c>^</c> and <c>$</c> at a <c>--crlf</c> line terminator, or under <c>--null-data</c> at the ends of the record, <c>.</c> short of a
 /// carriage return under <c>--crlf</c>, and <c>\w</c>, <c>\d</c>, <c>\s</c> and <c>\b</c> ASCII only
 /// under <c>--no-unicode</c>, inside a character class (<c>[\W]</c>) too; under <c>--no-unicode</c> a non-ASCII
 /// character outside a class is matched with its case kept, since ripgrep then folds case for ASCII letters only.
@@ -71,7 +71,7 @@ internal sealed class ExpressionRewriter
         (lineStart, lineEnd) = terminator switch
         {
             LineTerminator.CarriageReturnLineFeed => ("(?<=\\A|[\\r\\n])(?!(?<=\\r)\\n)", "(?=\\z|[\\r\\n])(?!(?<=\\r)\\n)"),
-            LineTerminator.Nul => ("(?<=\\A|\\x00)", "(?=\\z|\\x00)"),
+            LineTerminator.Nul => ("\\A", "\\z"),
             _ => ("^", "$"),
         };
         dot = terminator == LineTerminator.CarriageReturnLineFeed && !dotAll ? "[^\\r\\n]" : ".";

@@ -38,17 +38,27 @@ internal sealed record InputSettings(
             StopOnNonmatch = settings.StopOnNonmatch,
             Encoding = encoding,
             MaxBytes = ClampLong(settings.MaxBytes),
-            LineTerminator = settings.Crlf ? LineTerminator.CarriageReturnLineFeed : LineTerminator.LineFeed,
+            LineTerminator = TerminatorOf(settings),
         };
+        bool isText = settings.Text || settings.NullData;
         BinaryDetection walked = settings.Binary ? BinaryDetection.Convert : BinaryDetection.Quit;
         return new InputSettings(
             searcher,
-            settings.Text ? BinaryDetection.None : BinaryDetection.Convert,
-            settings.Text ? BinaryDetection.None : walked,
+            isText ? BinaryDetection.None : BinaryDetection.Convert,
+            isText ? BinaryDetection.None : walked,
             MapsFiles(settings.Mmap, encoding, paths, workingDirectory),
             settings.InvertMatch,
             settings.Replace is string template ? new ReplacementTemplate(template) : null);
     }
+
+    /// <summary>What ends a line.</summary>
+    /// <param name="settings">The parsed settings.</param>
+    public static LineTerminator TerminatorOf(RipgrepSettings settings) => settings switch
+    {
+        { Crlf: true } => LineTerminator.CarriageReturnLineFeed,
+        { NullData: true } => LineTerminator.Nul,
+        _ => LineTerminator.LineFeed,
+    };
 
     /// <summary>
     /// Whether the file starts with a byte-order mark that decides its encoding. ripgrep then decodes it, and does not

@@ -1,6 +1,7 @@
 using Snip.Command.Abstractions;
 using Snip.Ignore;
 using Snip.Ripgrep.Searcher.Preprocessing;
+using Snip.Ripgrep.Searcher.Search;
 using Snip.Walk;
 
 namespace Snip.Ripgrep;
@@ -34,6 +35,12 @@ internal sealed record RipgrepEnvironment(
     ExecutableResolver Programs,
     IChildProcessStarter ProgramStarter)
 {
+    /// <summary>The longest one search of a text may take where .NET can only backtrack (ADR-0301).</summary>
+    public TimeSpan BacktrackingLimit { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>The most bytes of a file that are searched as one text under <c>-U</c> (ADR-0301).</summary>
+    public int WholeTextLimit { get; init; } = SearcherOptions.LongestText;
+
     /// <summary>The real machine this process runs on.</summary>
     public static RipgrepEnvironment ForThisMachine() => new(
         Environment.CurrentDirectory,

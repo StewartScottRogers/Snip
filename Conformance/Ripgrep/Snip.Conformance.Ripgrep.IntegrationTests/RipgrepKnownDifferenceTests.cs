@@ -12,8 +12,6 @@ public sealed class RipgrepKnownDifferenceTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    [DataRow("BL-479", 0, "-U", "one\\nbeta", "data/a.txt")]
-    [DataRow("BL-479", 0, "--null-data", "alpha", "late.bin")]
     [DataRow("BL-480", 0, "--files", "--no-ignore", "--ignore-vcs", "--sort", "path")]
     [DataRow("BL-480", 0, "--generate", "complete-nushell")]
     [DataRow("BL-482", 0, "--debug", "hello", "src")]
@@ -25,7 +23,7 @@ public sealed class RipgrepKnownDifferenceTests
     [DataRow("BL-485", 2, "a\\x00", "src")]
     [DataRow("BL-485", 2, "\\w{500}{5}", "src")]
     [DataRow("BL-485", 0, "-o", ".", "data/latin1.txt")]
-    [DataRow("BL-491", 0, "-o", "", "data/a.txt")]
+    [DataRow("BL-750", 1, "--crlf", "\\s$", "data/crlf.txt")]
     public async Task KnownDifference_IsInconclusiveUntilItsTaskIsDone(string task, int exitCode, params string[] arguments)
     {
         DifferentialOutcome outcome = await RipgrepComparer.CompareAsync(TestContext, new RipgrepRun(arguments));

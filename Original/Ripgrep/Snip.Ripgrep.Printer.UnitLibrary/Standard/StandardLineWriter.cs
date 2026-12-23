@@ -1,13 +1,25 @@
 namespace Snip.Ripgrep.Printer.Standard;
 
 /// <summary>Writes one file's lines as ripgrep's standard printer does: the heading, the prelude fields, <c>-o</c>, <c>--vimgrep</c>, <c>-r</c> and the context separators.</summary>
-/// <param name="output">The output written to.</param>
-/// <param name="options">The printer options.</param>
-internal sealed class StandardLineWriter(PrinterOutput output, StandardPrinterOptions options)
+internal sealed class StandardLineWriter
 {
-    private readonly LineContentWriter content = new(output, options);
+    private readonly PrinterOutput output;
+    private readonly StandardPrinterOptions options;
+    private readonly LineContentWriter content;
+    private readonly PreludeWriter prelude;
+    private readonly LineBlockWriter blocks;
 
-    private readonly PreludeWriter prelude = new(output, options);
+    /// <summary>Creates a writer.</summary>
+    /// <param name="output">The output written to.</param>
+    /// <param name="options">The printer options.</param>
+    public StandardLineWriter(PrinterOutput output, StandardPrinterOptions options)
+    {
+        this.output = output;
+        this.options = options;
+        content = new LineContentWriter(output, options);
+        prelude = new PreludeWriter(output, options);
+        blocks = new LineBlockWriter(prelude, content, options);
+    }
 
     /// <summary>Writes one file's lines, with its heading or file separator first.</summary>
     /// <param name="file">The file's search result.</param>
@@ -25,7 +37,7 @@ internal sealed class StandardLineWriter(PrinterOutput output, StandardPrinterOp
         {
             WriteContextBreak(previousLineNumber, line.LineNumber);
             WriteLine(path, line);
-            previousLineNumber = line.LineNumber;
+            previousLineNumber = line.LineNumber + line.LineCount - 1;
         }
     }
 
@@ -39,7 +51,7 @@ internal sealed class StandardLineWriter(PrinterOutput output, StandardPrinterOp
         if (options.Heading)
         {
             prelude.WriteLinkedPath(path);
-            output.Write(options.Null ? (byte)0 : (byte)'\n');
+            output.Write(options.Null ? (byte)0 : options.LineTerminator);
         }
     }
 
@@ -47,12 +59,12 @@ internal sealed class StandardLineWriter(PrinterOutput output, StandardPrinterOp
     {
         if (options.Heading)
         {
-            output.Write((byte)'\n');
+            output.Write(options.LineTerminator);
         }
         else if (options.ContextRequested && options.ContextSeparator is byte[] separator)
         {
             output.Write(separator);
-            output.Write((byte)'\n');
+            output.Write(options.LineTerminator);
         }
     }
 
@@ -62,7 +74,7 @@ internal sealed class StandardLineWriter(PrinterOutput output, StandardPrinterOp
             && previousLineNumber is long previous && lineNumber != previous + 1)
         {
             output.Write(separator);
-            output.Write((byte)'\n');
+            output.Write(options.LineTerminator);
         }
     }
 
@@ -71,6 +83,18 @@ internal sealed class StandardLineWriter(PrinterOutput output, StandardPrinterOp
         (byte[] bytes, IReadOnlyList<MatchSpan> matches) = LineReplacer.Apply(line.Bytes, line.Matches);
         bool recordsMatches = NeedsEachMatch(line.Matches);
         PrintedLine printed = new(line.IsContext, recordsMatches ? matches : [], recordsMatches ? line.Matches.Count : 0);
+        if (options.MatchesCrossLines && !line.IsContext)
+        {
+            blocks.Write(path, line, bytes, printed);
+        }
+        else
+        {
+            WriteSingleLine(path, line, bytes, printed);
+        }
+    }
+
+    private void WriteSingleLine(PrintedPath path, SearchedLine line, byte[] bytes, PrintedLine printed)
+    {
         if (printed.RecordedMatches.Count == 0)
         {
             prelude.Write(path, line, null, line.AbsoluteOffset);
@@ -82,8 +106,8 @@ internal sealed class StandardLineWriter(PrinterOutput output, StandardPrinterOp
         }
         else
         {
-            prelude.Write(path, line, matches[0].Start + 1, line.AbsoluteOffset);
-            content.WriteColouredLine(bytes, matches, printed);
+            prelude.Write(path, line, printed.RecordedMatches[0].Start + 1, line.AbsoluteOffset);
+            content.WriteColouredLine(bytes, printed.RecordedMatches, printed);
         }
     }
 

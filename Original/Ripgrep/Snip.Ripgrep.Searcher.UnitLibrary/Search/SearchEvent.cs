@@ -2,11 +2,17 @@ namespace Snip.Ripgrep.Searcher.Search;
 
 /// <summary>One thing the searcher found, in the order ripgrep's searcher reports it to its printer.</summary>
 /// <param name="Kind">What the event reports.</param>
-/// <param name="LineNumber">The line's 1-based number; 0 for a context break or binary data.</param>
+/// <param name="LineNumber">The 1-based number of the line, or of the first of several; 0 for a context break or binary data.</param>
 /// <param name="ByteOffset">The offset of the line's first byte, or of the NUL byte for binary data, in the bytes searched (after a BOM is stripped and the text transcoded to UTF-8).</param>
-/// <param name="Line">The line's UTF-8 bytes with its terminator, if it had one; empty for a context break or binary data.</param>
+/// <param name="Line">The line's UTF-8 bytes with its terminator, if it had one; all the lines of matches that cross or share lines under <c>-U</c>; empty for a context break or binary data.</param>
 public sealed record SearchEvent(SearchEventKind Kind, long LineNumber, long ByteOffset, ReadOnlyMemory<byte> Line)
 {
+    /// <summary>
+    /// Everything searched, when the file is searched as one text (<c>-U</c>); empty line by line. The matches in <see cref="Line"/>, which
+    /// may then hold several lines, can depend on what is around it.
+    /// </summary>
+    public ReadOnlyMemory<byte> WholeText { get; init; }
+
     /// <summary>The event for a gap between two runs of printed lines.</summary>
     public static SearchEvent ContextBreak { get; } = new(SearchEventKind.ContextBreak, 0, 0, ReadOnlyMemory<byte>.Empty);
 

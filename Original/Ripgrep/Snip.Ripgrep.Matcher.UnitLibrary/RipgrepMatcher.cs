@@ -14,14 +14,23 @@ public sealed class RipgrepMatcher
 {
     private const string RustMetaCharacters = "\\.+*?()|[]{}^$#&-~";
 
-    private readonly Regex? regex;
-    private readonly bool invertMatch;
+    private readonly CompiledPattern? pattern;
 
-    private RipgrepMatcher(Regex? regex, bool invertMatch)
+    private RipgrepMatcher(CompiledPattern? pattern, bool invertsMatch, bool searchesAcrossLines)
     {
-        this.regex = regex;
-        this.invertMatch = invertMatch;
+        this.pattern = pattern;
+        InvertsMatch = invertsMatch;
+        SearchesAcrossLines = searchesAcrossLines;
     }
+
+    /// <summary>Whether the lines searched for are those without a match (<c>-v</c>).</summary>
+    public bool InvertsMatch { get; }
+
+    /// <summary>
+    /// Whether a match may cross lines, so that a file is searched as one text: under <c>-U</c>, unless no part of the patterns can
+    /// match what ends a line. With <c>-P</c> ripgrep cannot tell, and always does.
+    /// </summary>
+    public bool SearchesAcrossLines { get; }
 
     /// <summary>Builds the matcher for <paramref name="options"/>.</summary>
     /// <exception cref="RipgrepPatternException">ripgrep refuses the patterns; its error text is on the exception.</exception>
@@ -31,16 +40,19 @@ public sealed class RipgrepMatcher
         ArgumentNullException.ThrowIfNull(options);
         if (options.Patterns.Count == 0)
         {
-            return new RipgrepMatcher(null, options.InvertMatch);
+            return new RipgrepMatcher(null, options.InvertMatch, searchesAcrossLines: false);
         }
 
         string joined = Join(options);
-        RefuseLiteralNewline(joined, options);
         string expression = options.Pcre2 ? CheckPcre2(joined) : TranslateRust(joined);
         bool dotAll = options.Multiline && options.MultilineDotAll;
         string numbered = CaptureGroups.NumberInOpeningOrder(expression);
-        string rewritten = new ExpressionRewriter(options.LineTerminator, dotAll, options.NoUnicode).Rewrite(Wrap(numbered, options));
-        return new RipgrepMatcher(new Regex(rewritten, RegexOptionsFor(options, dotAll)), options.InvertMatch);
+        string wrapped = Wrap(numbered, options);
+        bool searchesAcrossLines = options.Pcre2 ? options.Multiline : MayCrossLines(wrapped, options, dotAll);
+        LineTerminator anchored = AnchoredTerminator(options);
+        string rewritten = new ExpressionRewriter(anchored, dotAll, options.NoUnicode).Rewrite(wrapped);
+        CompiledPattern compiled = new(rewritten, RegexOptionsFor(options, anchored, dotAll), options);
+        return new RipgrepMatcher(compiled, options.InvertMatch, searchesAcrossLines);
     }
 
     /// <summary>Every match in <paramref name="text"/>, leftmost first; none when there are no patterns.</summary>
@@ -48,7 +60,7 @@ public sealed class RipgrepMatcher
     public IReadOnlyList<MatchSpan> FindMatches(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        return regex is null ? [] : regex.Matches(text).Select(match => new MatchSpan(match.Index, match.Length)).ToList();
+        return [.. FindCapturesFrom(text, 0).Select(match => match.Span)];
     }
 
     /// <summary>Every match in <paramref name="text"/> with its capture groups, leftmost first; none when there are no patterns.</summary>
@@ -56,7 +68,30 @@ public sealed class RipgrepMatcher
     public IReadOnlyList<CapturedMatch> FindCaptures(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        return regex is null ? [] : regex.Matches(text).Select(match => new CapturedMatch(match)).ToList();
+        return [.. FindCapturesFrom(text, 0)];
+    }
+
+    /// <summary>
+    /// Every match that starts at or after <paramref name="start"/>, leftmost first, found as it is asked for. An empty match straight
+    /// after another match is left out, as ripgrep does.
+    /// </summary>
+    /// <param name="text">The text; the patterns see what is before <paramref name="start"/>.</param>
+    /// <param name="start">Where the search starts.</param>
+    /// <exception cref="PatternTimeoutException">A search took too long.</exception>
+    public IEnumerable<CapturedMatch> FindCapturesFrom(string text, int start)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return pattern is null ? [] : FindEach(pattern, text, start);
+    }
+
+    /// <summary>The leftmost match at or after <paramref name="start"/>, found as if the text began there; null when there is none.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="start">Where the search starts.</param>
+    /// <exception cref="PatternTimeoutException">The search took too long.</exception>
+    public MatchSpan? FindFirstInRest(string text, int start)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return pattern?.FindInRest(text, start) is { Success: true } match ? new MatchSpan(match.Index, match.Length) : null;
     }
 
     /// <summary>Whether ripgrep prints <paramref name="line"/>: it matches, or under <c>-v</c> it does not.</summary>
@@ -64,17 +99,49 @@ public sealed class RipgrepMatcher
     public bool SelectsLine(string line)
     {
         ArgumentNullException.ThrowIfNull(line);
-        return (regex?.IsMatch(line) ?? false) != invertMatch;
+        return (pattern?.IsMatch(line) ?? false) != InvertsMatch;
     }
 
-    /// <summary>Line by line, a line feed cannot match: ripgrep refuses a pattern that names one, unless <c>--null-data</c> makes NUL the terminator.</summary>
-    private static void RefuseLiteralNewline(string joined, MatcherOptions options)
+    private static IEnumerable<CapturedMatch> FindEach(CompiledPattern pattern, string text, int start)
     {
-        if (!options.Multiline && options.LineTerminator != LineTerminator.Nul && LiteralNewline.Appears(joined))
+        Match match = pattern.FindInContext(text, start);
+        while (match.Success)
         {
-            throw new RipgrepPatternException(LiteralNewline.ErrorText);
+            yield return new CapturedMatch(match);
+            match = FindAfter(pattern, text, match.Index + match.Length);
         }
     }
+
+    /// <summary>The next match after one that ended at <paramref name="end"/>, which is never an empty one there, so that every search moves on.</summary>
+    private static Match FindAfter(CompiledPattern pattern, string text, int end)
+    {
+        Match match = pattern.FindInContext(text, end);
+        if (!match.Success || match.Index + match.Length > end)
+        {
+            return match;
+        }
+
+        return end < text.Length ? pattern.FindInContext(text, end + 1) : Match.Empty;
+    }
+
+    /// <summary>Whether a match may hold a line terminator. Searching line by line none may, and a pattern that names one is refused.</summary>
+    private static bool MayCrossLines(string expression, MatcherOptions options, bool dotAll)
+    {
+        IReadOnlyCollection<PatternAtom> atoms = PatternAtomReader.Read(expression, dotAll);
+        if (options.Multiline)
+        {
+            return NamedTerminator.MayMatch(atoms, options.LineTerminator);
+        }
+
+        return NamedTerminator.Refusal(atoms, options.LineTerminator) is string refusal ? throw new RipgrepPatternException(refusal) : false;
+    }
+
+    /// <summary>
+    /// What <c>^</c> and <c>$</c> take for the end of a line. ripgrep tells only its default engine, and only line by line, that a
+    /// NUL ends one.
+    /// </summary>
+    private static LineTerminator AnchoredTerminator(MatcherOptions options) =>
+        options.LineTerminator == LineTerminator.Nul && (options.Multiline || options.Pcre2) ? LineTerminator.LineFeed : options.LineTerminator;
 
     private static string Join(MatcherOptions options) =>
         string.Join('|', options.Patterns.Select(pattern => "(?:" + (options.FixedStrings ? EscapeRust(pattern) : pattern) + ")"));
@@ -140,7 +207,7 @@ public sealed class RipgrepMatcher
         _ => expression,
     };
 
-    private static RegexOptions RegexOptionsFor(MatcherOptions options, bool dotAll)
+    private static RegexOptions RegexOptionsFor(MatcherOptions options, LineTerminator anchored, bool dotAll)
     {
         bool ignoreCase = options.Case switch
         {
@@ -150,7 +217,7 @@ public sealed class RipgrepMatcher
         };
         return RegexOptions.CultureInvariant
             | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None)
-            | (options.LineTerminator == LineTerminator.LineFeed ? RegexOptions.Multiline : RegexOptions.None)
+            | (anchored == LineTerminator.LineFeed ? RegexOptions.Multiline : RegexOptions.None)
             | (dotAll ? RegexOptions.Singleline : RegexOptions.None);
     }
 }

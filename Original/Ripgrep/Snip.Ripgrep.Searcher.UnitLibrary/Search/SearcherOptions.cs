@@ -5,6 +5,9 @@ namespace Snip.Ripgrep.Searcher.Search;
 /// <summary>How <see cref="LineSearcher"/> reads and reports one file or stream: ripgrep's search options.</summary>
 public sealed record SearcherOptions
 {
+    /// <summary>The most characters that fit in one .NET string, and so the most bytes that are sure to when they are decoded.</summary>
+    public const int LongestText = 0x3FFFFFDF;
+
     /// <summary>The 64 KiB ripgrep reads at a time; binary detection sees one read at a time.</summary>
     public const int DefaultBufferCapacity = 64 * 1024;
 
@@ -40,4 +43,7 @@ public sealed record SearcherOptions
 
     /// <summary>How many bytes one read asks for.</summary>
     public int BufferCapacity { get; init; } = DefaultBufferCapacity;
+
+    /// <summary>The most bytes searched as one text, where a match may cross lines.</summary>
+    public int WholeTextLimit { get; init; } = LongestText;
 }

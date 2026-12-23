@@ -16,7 +16,7 @@ internal sealed class SummaryWriter(PrinterOutput output, StandardPrinterOptions
         switch (options.Mode)
         {
             case OutputMode.Count:
-                WriteCount(file, file.MatchedLineCount);
+                WriteCount(file, options.MatchesCrossLines ? file.MatchCount : file.MatchedLineCount);
                 break;
             case OutputMode.CountMatches:
                 WriteCount(file, file.MatchCount);
@@ -43,7 +43,8 @@ internal sealed class SummaryWriter(PrinterOutput output, StandardPrinterOptions
             output.Write(options.Null ? (byte)0 : (byte)':');
         }
 
-        output.Write(count.ToString(CultureInfo.InvariantCulture) + "\n");
+        output.Write(count.ToString(CultureInfo.InvariantCulture));
+        output.Write(options.LineTerminator);
     }
 
     private void WritePathWhen(FileSearchResult file, bool shown)
@@ -51,7 +52,7 @@ internal sealed class SummaryWriter(PrinterOutput output, StandardPrinterOptions
         if (shown)
         {
             prelude.WriteLinkedPath(Path(file));
-            output.Write(options.Null ? (byte)0 : (byte)'\n');
+            output.Write(options.Null ? (byte)0 : options.LineTerminator);
         }
     }
 

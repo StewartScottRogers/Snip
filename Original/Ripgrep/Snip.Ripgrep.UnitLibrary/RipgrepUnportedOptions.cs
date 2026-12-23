@@ -13,8 +13,6 @@ internal static class RipgrepUnportedOptions
 
     private static readonly (Func<RipgrepSettings, bool> IsSet, string Name)[] WhenSearching =
     [
-        (settings => settings.Multiline, "--multiline (-U)"),
-        (settings => settings.NullData, "--null-data"),
         (settings => settings.RegexSizeLimit is not null, "--regex-size-limit"),
     ];
 

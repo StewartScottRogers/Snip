@@ -8,7 +8,7 @@ namespace Snip.Ripgrep.Printer.Standard;
 public sealed record FileSearchResult(string Path, IReadOnlyList<SearchedLine> Lines, long BytesSearched, TimeSpan SearchElapsed)
 {
     /// <summary>Gets the number of matching (not context) lines.</summary>
-    public long MatchedLineCount => Lines.Count(line => !line.IsContext);
+    public long MatchedLineCount => Lines.Where(line => !line.IsContext).Sum(line => (long)line.LineCount);
 
     /// <summary>Gets the number of matches across the matching lines.</summary>
     public long MatchCount => Lines.Where(line => !line.IsContext).Sum(line => (long)line.Matches.Count);

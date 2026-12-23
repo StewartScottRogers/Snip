@@ -39,7 +39,7 @@ internal sealed class ResultWriter
         this.isSerial = isSerial;
         this.clock = clock;
         started = clock.GetTimestamp();
-        jsonPrinter = new JsonPrinter(stream, clock);
+        jsonPrinter = new JsonPrinter(stream, clock, output.Printer.LineTerminator);
     }
 
     /// <summary>Whether a file counts as a match. One whose search did not finish does not.</summary>
@@ -157,7 +157,8 @@ internal sealed class ResultWriter
     {
         if (hasWritten && output.FileSeparator is byte[] separator)
         {
-            stream.Write([.. separator, (byte)'\n']);
+            // ripgrep's threads end it with a line feed even under --null-data.
+            stream.Write([.. separator, isSerial ? output.Printer.LineTerminator : (byte)'\n']);
             bytesPrinted += isSerial ? separator.Length + 1 : 0;
         }
     }
