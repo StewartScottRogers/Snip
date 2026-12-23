@@ -36,12 +36,13 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - A failure after a `tee` or `split` is held back by `MillerChain` until their files have the rest of the batch (ADR-0255).
   - A writer error keeps the output.
   - `WriteStandardOutputAheadOfRecords` (redirects to stdout) writes at once.
-- The real seams come from `MillerSystem.ForThisProcess`:
+- The real seams come from `MillerSystem.ForOneRun`:
   - `MillerDiskFiles` gives Go's error texts for each platform.
   - `MillerProcesses` runs commands through mlr's shell: `/bin/sh -c`; on Windows, `sh -c` inside MSYS2, else `%COMSPEC% /c`.
-  - `MillerProcessEnvironment` and `MillerSystemTimeZones` complete the set.
-  - Only the process and environment classes are excluded from coverage. Tests use `FakeMillerSystem`.
-- `--tz` sets `TZ` in the environment, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, at the start and when a program assigns `ENV["TZ"]`. On Windows `MillerSystemTimeZones` finds only `UTC`, as mlr.exe does (ADR-0267).
+  - `MillerRunEnvironment` is the run's own copy of the environment variables: `ENV` and `--tz` change it, child processes get it, and the process's own variables are never changed (ADR-0282). `MillerProgramSearch` finds `exec`'s program in the run's `PATH`.
+  - `MillerSystemTimeZones` completes the set.
+  - Only `MillerProcesses` is excluded from coverage. Tests use `FakeMillerSystem`.
+- `--tz` sets `TZ` in the run's environment, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, at the start and when a program assigns `ENV["TZ"]`. On Windows `MillerSystemTimeZones` finds only `UTC`, as mlr.exe does (ADR-0267).
 
 ## Side effects
 

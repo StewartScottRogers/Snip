@@ -40,15 +40,23 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             system = system with { Processes = new CommandRefusingProcesses(system.Processes) };
         }
 
-        return commandLine.Outcome switch
+        return this.Answer(commandLine);
+    }
+
+    /// <summary>Does what the command line asks for and gives the exit code.</summary>
+    private int Answer(MillerCommandLine commandLine) =>
+        commandLine.Outcome switch
         {
-            MillerCommandLineOutcome.Run => this.FailOnUnknownTimeZone(commandLine.Options) ?? this.RunChainWhileOutputIsRead(commandLine.Options, commandLine.Verbs),
-            MillerCommandLineOutcome.Terminal => this.FailOnUnknownTimeZone(commandLine.Options) ?? MillerHelp.Terminal(commandLine.TerminalArguments, portedVerbs, system.Platform, invocation.Output, invocation.Error),
+            MillerCommandLineOutcome.Run or MillerCommandLineOutcome.Terminal => this.FailOnUnknownTimeZone(commandLine.Options) ?? this.RunChainOrTerminal(commandLine),
             MillerCommandLineOutcome.Information => MillerHelp.Information(commandLine.Request, portedVerbs, invocation.Output, invocation.Error),
             MillerCommandLineOutcome.VerbExited => commandLine.ExitCode,
             _ => this.Fail(commandLine.ErrorMessage + "\n", commandLine.ExitCode),
         };
-    }
+
+    private int RunChainOrTerminal(MillerCommandLine commandLine) =>
+        commandLine.Outcome == MillerCommandLineOutcome.Run
+            ? this.RunChainWhileOutputIsRead(commandLine.Options, commandLine.Verbs)
+            : MillerHelp.Terminal(commandLine.TerminalArguments, portedVerbs, system.Platform, invocation.Output, invocation.Error);
 
     /// <summary>Puts <c>--tz</c> in the environment, as mlr does, and gives the exit code when <c>TZ</c> then names no time zone.</summary>
     private int? FailOnUnknownTimeZone(MillerOptions options)

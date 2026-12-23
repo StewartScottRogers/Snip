@@ -199,7 +199,7 @@ public sealed class OutputVerbAdapterTests
     private static (int ExitCode, string Error) RunOnTheRealDisk(string[] arguments)
     {
         FakeMillerSystem fake = new();
-        MillerSystem system = fake.System with { Files = new MillerDiskFiles(OperatingSystem.IsWindows()), Processes = new MillerProcesses() };
+        MillerSystem system = fake.System with { Files = new MillerDiskFiles(OperatingSystem.IsWindows()), Processes = new MillerProcesses(MillerRunEnvironment.CopyOfThisProcess()) };
         using StringReader input = new(FakeMillerSystem.InCsv);
         using StringWriter output = new();
         using StringWriter error = new();

@@ -5,12 +5,12 @@ using Snip.Miller.Dsl.Functions;
 namespace Snip.Miller;
 
 /// <summary>
-/// Everything outside the process that <c>snip data</c> reads and writes, as seams: the environment (<c>MLRRC</c>,
+/// Everything outside itself that one <c>snip data</c> run reads and writes, as seams: the environment (<c>MLRRC</c>,
 /// <c>HOME</c>, <c>TZ</c>, <c>MLR_*</c> and the DSL's <c>ENV</c>), the files (input files, <c>.mlrrc</c>, <c>-s</c>,
 /// <c>put -f</c>, redirects and <c>stat</c>), the processes (<c>system</c>, <c>exec</c>, <c>| command</c>), the time
 /// zones and the clock.
 /// </summary>
-/// <param name="Environment">The environment variables.</param>
+/// <param name="Environment">The run's environment variables.</param>
 /// <param name="Files">The files.</param>
 /// <param name="Processes">The commands the DSL runs.</param>
 /// <param name="TimeZones">The time zones the DSL's local-time functions find by name.</param>
@@ -24,15 +24,20 @@ internal sealed record MillerSystem(
     TimeProvider Clock,
     string Platform)
 {
-    /// <summary>The process's own environment, disk, processes, time zones and clock.</summary>
+    /// <summary>The surroundings of one run: its own copy of the process's environment variables, which the programs it starts get, and the real disk, time zones and clock.</summary>
     /// <returns>The system.</returns>
-    public static MillerSystem ForThisProcess() => new(
-        new MillerProcessEnvironment(),
-        new MillerDiskFiles(OperatingSystem.IsWindows()),
-        new MillerProcesses(),
-        new MillerSystemTimeZones(GoPlatformName(RuntimeInformation.RuntimeIdentifier)),
-        TimeProvider.System,
-        GoPlatformName(RuntimeInformation.RuntimeIdentifier));
+    public static MillerSystem ForOneRun()
+    {
+        MillerRunEnvironment variables = MillerRunEnvironment.CopyOfThisProcess();
+        string platform = GoPlatformName(RuntimeInformation.RuntimeIdentifier);
+        return new MillerSystem(
+            variables,
+            new MillerDiskFiles(OperatingSystem.IsWindows()),
+            new MillerProcesses(variables),
+            new MillerSystemTimeZones(platform),
+            TimeProvider.System,
+            platform);
+    }
 
     /// <summary>Gives Go's <c>GOOS/GOARCH</c> for a .NET runtime identifier such as <c>win-x64</c>.</summary>
     /// <param name="runtimeIdentifier">The runtime identifier.</param>

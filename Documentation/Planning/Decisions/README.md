@@ -259,3 +259,4 @@ as one line.
 | [0268](ADR-0268-miller-dsl-functions-walk-nested-values-on-the-heap-and-share-the-verbs-value-text.md) | Miller's DSL functions walk nested values on the heap and share the verbs' value text | Accepted | 2026-12-23 |
 | [0272](ADR-0272-jq-programs-are-parsed-by-snips-own-loop-over-tables-derived-from-jqs-grammar.md) | jq programs are parsed by Snip's own loop, over tables derived from jq's grammar | Accepted | 2026-12-23 |
 | [0279](ADR-0279-snip-disk-writes-gdus-config-file-and-log-and-says-set-where-gdu-prints-an-address.md) | snip disk writes gdu's config file and log, and says (set) where gdu prints a memory address | Accepted | 2026-12-23 |
+| [0282](ADR-0282-a-snip-data-run-changes-its-own-copy-of-the-environment.md) | A snip data run changes its own copy of the environment | Accepted | 2026-12-23 |

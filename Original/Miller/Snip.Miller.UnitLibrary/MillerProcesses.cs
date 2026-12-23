@@ -9,11 +9,14 @@ namespace Snip.Miller;
 /// <summary>
 /// Real child processes, as mlr 6.24.0 starts them: <c>system</c> and <c>| command</c> through the shell
 /// (<c>cmd /c</c> on Windows, <c>/bin/sh -c</c> elsewhere), <c>exec</c> directly. A piped command's standard output
-/// and standard error are snip's own.
+/// and standard error are snip's own. Each program gets the run's variables, and is found with them.
 /// </summary>
+/// <param name="variables">The run's environment variables.</param>
 [ExcludeFromCodeCoverage(Justification = "Starts real child processes, which a unit test cannot; the command's tests inject a fake.")]
-internal sealed class MillerProcesses : IMillerProcesses
+internal sealed class MillerProcesses(MillerRunEnvironment variables) : IMillerProcesses
 {
+    private readonly MillerProgramSearch search = new(OperatingSystem.IsWindows(), variables.Get, () => Environment.CurrentDirectory, IsProgram);
+
     /// <inheritdoc/>
     public string? HostName => Environment.MachineName;
 
@@ -23,7 +26,7 @@ internal sealed class MillerProcesses : IMillerProcesses
     /// <inheritdoc/>
     public string? RunShellCommand(string commandLine)
     {
-        ProcessStartInfo start = ShellStart(commandLine);
+        ProcessStartInfo start = this.ShellStart(commandLine);
         start.RedirectStandardOutput = true;
         return Run(start, null, combineOutput: false);
     }
@@ -33,13 +36,22 @@ internal sealed class MillerProcesses : IMillerProcesses
     {
         ArgumentNullException.ThrowIfNull(request);
         SideEffectGate.ThrowIfProgramRefused(request.Program);
-        ProcessStartInfo start = new(request.Program) { RedirectStandardOutput = true, UseShellExecute = false };
+        if (this.search.FindStartName(request.Program, Environment.GetEnvironmentVariable("PATH"), DirectoriesBeforePath()) is not string program)
+        {
+            return null;
+        }
+
+        ProcessStartInfo start = new(program) { RedirectStandardOutput = true, UseShellExecute = false };
         foreach (string argument in request.Arguments)
         {
             start.ArgumentList.Add(argument);
         }
 
-        if (request.Environment is not null)
+        if (request.Environment is null)
+        {
+            variables.CopyTo(start.Environment);
+        }
+        else
         {
             start.Environment.Clear();
             foreach (string pair in request.Environment)
@@ -57,7 +69,7 @@ internal sealed class MillerProcesses : IMillerProcesses
     /// <inheritdoc/>
     public TextWriter Start(string command)
     {
-        ProcessStartInfo start = ShellStart(command);
+        ProcessStartInfo start = this.ShellStart(command);
         start.RedirectStandardInput = true;
         try
         {
@@ -70,14 +82,29 @@ internal sealed class MillerProcesses : IMillerProcesses
         }
     }
 
-    private static ProcessStartInfo ShellStart(string commandLine)
+    /// <summary>The directories where a name is looked for before <c>PATH</c>: by <c>CreateProcess</c> on Windows, by .NET elsewhere.</summary>
+    private static IEnumerable<string?> DirectoriesBeforePath()
+    {
+        yield return Path.GetDirectoryName(Environment.ProcessPath);
+        yield return Environment.CurrentDirectory;
+        if (OperatingSystem.IsWindows())
+        {
+            string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            yield return Environment.SystemDirectory;
+            yield return Path.Join(windows, "System");
+            yield return windows;
+        }
+    }
+
+    private ProcessStartInfo ShellStart(string commandLine)
     {
         SideEffectGate.ThrowIfProgramRefused(commandLine);
-        (string shell, string flag) = Shell();
+        (string shell, string flag) = this.Shell();
         ProcessStartInfo start = new(shell);
         start.ArgumentList.Add(flag);
         start.ArgumentList.Add(commandLine);
         start.UseShellExecute = false;
+        variables.CopyTo(start.Environment);
         return start;
     }
 
@@ -86,28 +113,27 @@ internal sealed class MillerProcesses : IMillerProcesses
     /// outside Windows; on Windows <c>sh -c</c> from the PATH inside MSYS2 (<c>MSYSTEM</c> set), else
     /// <c>%COMSPEC% /c</c>, falling back to <c>C:\Windows\System32\cmd.exe</c>.
     /// </summary>
-    private static (string Shell, string Flag) Shell()
+    private (string Shell, string Flag) Shell()
     {
         if (!OperatingSystem.IsWindows())
         {
             return ("/bin/sh", "-c");
         }
 
-        string? msysShell = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("MSYSTEM")) ? null : FindOnPath("sh.exe");
+        string? msysShell = string.IsNullOrEmpty(variables.Get("MSYSTEM")) ? null : this.search.Find("sh");
         if (msysShell is not null)
         {
             return (msysShell, "-c");
         }
 
-        string? comspec = Environment.GetEnvironmentVariable("COMSPEC");
+        string? comspec = variables.Get("COMSPEC");
         return (string.IsNullOrEmpty(comspec) ? @"C:\Windows\System32\cmd.exe" : comspec, "/c");
     }
 
-    private static string? FindOnPath(string program) =>
-        (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
-            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Select(directory => Path.Combine(directory, program))
-            .FirstOrDefault(File.Exists);
+    private static bool IsProgram(string path) =>
+        File.Exists(path)
+        && (OperatingSystem.IsWindows()
+            || (File.GetUnixFileMode(path) & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0);
 
     private static string? Run(ProcessStartInfo start, string? standardInput, bool combineOutput)
     {

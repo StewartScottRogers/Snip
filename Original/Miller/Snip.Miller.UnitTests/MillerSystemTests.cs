@@ -14,9 +14,9 @@ public sealed class MillerSystemTests
     }
 
     [TestMethod]
-    public void ForThisProcess_UsesTheRealSurroundings()
+    public void ForOneRun_UsesTheRealSurroundings()
     {
-        MillerSystem system = MillerSystem.ForThisProcess();
+        MillerSystem system = MillerSystem.ForOneRun();
 
         Assert.IsInstanceOfType<MillerDiskFiles>(system.Files);
         Assert.AreSame(TimeProvider.System, system.Clock);
