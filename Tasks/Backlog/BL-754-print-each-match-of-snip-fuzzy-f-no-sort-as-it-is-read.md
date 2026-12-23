@@ -1,5 +1,5 @@
 ---
-id: BL-749
+id: BL-754
 title: Print each match of snip fuzzy -f --no-sort as it is read
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-749 — Print each match of snip fuzzy -f --no-sort as it is read
+# BL-754 — Print each match of snip fuzzy -f --no-sort as it is read
 
 ## Goal
 

@@ -302,7 +302,7 @@ Open on the board on 2026-12-22; some were read in fzf's source and not yet meas
 | On Windows, a background child of a finished shell survives cancelling | BL-740 |
 | The paste mode query is sent to Apple's Terminal.app too, where fzf leaves it out | BL-638 |
 | `--history` under `-f`, and the order and wording of its errors | BL-471 |
-| `-f --no-sort` prints matches once the input has ended, where fzf prints each as it is read | BL-749 |
+| `-f --no-sort` prints matches once the input has ended, where fzf prints each as it is read | BL-754 |
 | `--no-listen-unsafe` is refused as unknown | BL-524 |
 | Some combined option checks | BL-303 |
 

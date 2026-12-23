@@ -36,7 +36,7 @@ Measured on fzf 0.76.0 (Linux, 2026-12-22): `fzf -f x --bind 'start:reload:print
 - Measured on 2026-12-23, fzf 0.76.0 and `snip fuzzy` giving the same output, exit code and standard error: 58 cases on Linux (11 with a
   terminal as standard input), 26 on Windows (`cmd`, `powershell`, an MSYS `bash`). On Linux SIGINT and SIGTERM leave the command running
   under both (exit 130 and 143). Not compared: macOS, a terminal as standard input on Windows, and Ctrl-C on Windows.
-- Difference left: under `--no-sort` fzf prints each match as it is read, snip at the end of the input (BL-749).
+- Difference left: under `--no-sort` fzf prints each match as it is read, snip at the end of the input (BL-754).
 - No ADR: every behaviour is fzf's own.
 
 ## Log
