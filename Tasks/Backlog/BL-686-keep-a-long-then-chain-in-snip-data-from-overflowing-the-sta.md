@@ -1,5 +1,5 @@
 ---
-id: BL-667
+id: BL-686
 title: Keep a long then chain in snip data from overflowing the stack
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-667 — Keep a long then chain in snip data from overflowing the stack
+# BL-686 — Keep a long then chain in snip data from overflowing the stack
 
 ## Goal
 

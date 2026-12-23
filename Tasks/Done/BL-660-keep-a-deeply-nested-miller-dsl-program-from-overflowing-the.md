@@ -35,7 +35,7 @@ Measured on 2026-12-23 at 6b1c0fdc: `snip data --icsv --ojson put -f deep.mlr in
 - Speed, native build, 300,000 records, processor time, best of five, before and after: expressions and `if` 1.44 s and 1.39 s; nested function calls 2.25 s and 2.28 s; indexed out-of-stream variables 0.95 s and 0.92 s.
 - A map literal directly inside a map literal is no longer copied at each level: 5,000 levels took time with the square of the depth.
 - Values nested deeply (20,000 maps read from JSON) pass through assignment, `emit`, `emitp`, lashed emits, `unset`, the `for` loops and `filter`; text of one (`str s = $a`, `print`) still overflows in `MillerJsonEncoder`, which is BL-663's.
-- Filed: BL-667, a `then` chain of 30,000 verbs overflows in `MillerChain`.
+- Filed: BL-686, a `then` chain of 30,000 verbs overflows in `MillerChain`.
 - `touches` gained the ADR and its index row, which criterion 3 asks for. No task in Doing names them.
 - Checked: the 115 affected test projects and the format pass; both libraries have 100% line and branch coverage, worst CRAP 10. Miller differential tests: 700 passed, 1 skipped, 1 failed (`--ifs-regex "*"`, BL-587).
 - Only run on Windows here; the check asks for the stack that is left, so a 512 KB macOS thread is covered by the tests' 256 KB one, and CI runs them on Linux and macOS.
