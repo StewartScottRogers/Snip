@@ -8,7 +8,7 @@ depends-on: [BL-236]
 touches: [Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/Input/CsvkitInputFile.cs, Original/Csvkit/Snip.Csvkit.Arguments.UnitTests/Input/CsvkitInputFileTests.cs, Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/Input/Decompression, Original/Csvkit/Snip.Csvkit.Arguments.UnitTests/Input/Decompression, Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/Input/PythonStrings.cs, Original/Csvkit/Snip.Csvkit.Arguments.UnitTests/Input/PythonStringsTests.cs, Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/CLAUDE.md, Documentation/Planning/Decisions/ADR-0091-csvkit-tools-open-their-input-in-snip-csvkit-arguments-input.md]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-23
 ---
 # BL-527 — Bound what a .gz file may decompress to in csvkit's input layer
 
@@ -22,9 +22,9 @@ A small `.gz` file that decompresses to gigabytes ends in `MemoryError` instead 
 
 ## Acceptance criteria
 
-- [ ] A unit test with a small limit shows that a `.gz` file longer than it raises `MemoryError` before the rest is decompressed.
-- [ ] ADR-0091's bullet on `.gz` states the limit.
-- [ ] Snip.Csvkit.Arguments.UnitLibrary meets the coverage and complexity gates.
+- [x] A unit test with a small limit shows that a `.gz` file longer than it raises `MemoryError` before the rest is decompressed.
+- [x] ADR-0091's bullet on `.gz` states the limit.
+- [x] Snip.Csvkit.Arguments.UnitLibrary meets the coverage and complexity gates.
 
 ## Notes
 
@@ -42,3 +42,4 @@ A small `.gz` file that decompresses to gigabytes ends in `MemoryError` instead 
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: e899af2b 3fa12354 a7d6ebd3.
+- 2026-12-23: Doing -> Done. A .gz file that decompresses past the limit raises MemoryError, and its members, padding and damage are read as Lib/gzip.py reads them.
