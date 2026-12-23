@@ -35,3 +35,4 @@ Sources of the list: `Documentation/Product/Upstreams/*.md` (ADR-0003 records ea
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: eb824b58 8134b9bd 41bc4706 0f8b52f6 afa6a2f6.
