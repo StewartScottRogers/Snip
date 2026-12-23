@@ -38,3 +38,4 @@ Also --git-repos-no-status computes the state it does not show; with a broken in
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: fd6174fd ce78c0e3 96d7f967.
