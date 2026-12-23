@@ -1,5 +1,5 @@
 ---
-id: BL-700
+id: BL-720
 title: Write an absent field as mlr does in snip data's output
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-700 — Write an absent field as mlr does in snip data's output
+# BL-720 — Write an absent field as mlr does in snip data's output
 
 ## Goal
 

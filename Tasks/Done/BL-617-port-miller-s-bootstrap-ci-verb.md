@@ -32,7 +32,7 @@ Measured on `x=1` to `x=5`: `--seed 1 bootstrap-ci -f x` gives `x_mean=3,x_mean_
 
 - `touches` widened: a resample of equal values has a NaN skewness, which ends where Go's `sort.Slice` puts it, so the sort moved to `Snip.Miller.Records` and `PercentileKeeper` uses it. That also does BL-662. No other task in Doing named those files.
 - BL-659 does not affect this verb: it draws only at the end of the stream.
-- Not matched: an interpolated percentile between maps or arrays (BL-700). A run that is cancelled goes on, as with every Miller verb (BL-699).
+- Not matched: an interpolated percentile between maps or arrays (BL-720). A run that is cancelled goes on, as with every Miller verb (BL-719).
 
 ## Log
 

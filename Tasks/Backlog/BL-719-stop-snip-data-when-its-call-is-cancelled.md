@@ -1,5 +1,5 @@
 ---
-id: BL-699
+id: BL-719
 title: Stop snip data when its call is cancelled
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-699 — Stop snip data when its call is cancelled
+# BL-719 — Stop snip data when its call is cancelled
 
 ## Goal
 
