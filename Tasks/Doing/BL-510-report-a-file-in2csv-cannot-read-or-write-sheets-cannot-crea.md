@@ -31,3 +31,4 @@ BL-478 fixed this for text input, in `PythonOpenError.From` (`Snip.Csvkit.Argume
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: e5e5c256 58160459 5e23bed6.
