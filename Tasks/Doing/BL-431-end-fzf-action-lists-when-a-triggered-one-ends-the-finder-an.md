@@ -38,3 +38,4 @@ Separately, `FzfBackgroundTransforms.ApplyAsync` runs a finished transform's out
 ## Log
 
 - 2026-12-21: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 5d933e62 84a3d67f 0f01df1d.
