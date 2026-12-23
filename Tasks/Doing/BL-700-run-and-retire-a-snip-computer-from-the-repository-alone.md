@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: direct
 depends-on: []
-touches: [.claude/skills/parallel-lanes, .claude/Claude.projitems, .claude/settings.json, .claude/commands/task-run.md, CLAUDE.md, DarkFactory/LaneRules.md, hrdrClaudeNative.cmd, hrdrClaudeNative.sh, Documentation/Planning/Decisions]
+touches: [.claude/skills/parallel-lanes, .claude/Claude.projitems, .claude/commands/task-run.md, CLAUDE.md, DarkFactory/LaneRules.md, hrdrClaudeNative.cmd, hrdrClaudeNative.sh, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-23
 completed:
@@ -34,6 +34,8 @@ Build on `DarkFactory/Platform.ps1`. The repository is public: no computer, acco
 - [ ] Both `hrdrClaudeNative` launchers make sure GitHub's `gh` is installed, and make the test folder.
 
 ## Notes
+
+- `.claude/settings.json` is left as it is and is out of `touches`: it is a guard file, and CI fails a working branch that changes it. The launchers give the permission.
 
 ## Log
 

@@ -93,6 +93,12 @@ Conformance/Harness   the differential harness
 - Add projects with `.claude/skills/new-project/SKILL.md`.
 - Each project has its own `CLAUDE.md` (at most 8,192 characters). Read it before changing that project.
 
+## Any computer (ADR-0291)
+This repository is cloned and worked on from any computer, and a computer may be retired for good. Everything that manages Snip
+is in the repository and finds its folders from the checkout: never write a path of one computer into a file, and never leave a
+tool, an instruction or a decision only in a folder beside the checkout or in Claude's memory. When Stewart decides something that
+lasts, record it here or in an ADR. `.claude/skills/parallel-lanes/SKILL.md` covers starting on a computer and retiring one.
+
 ## Parallelism
 Work runs as parallel as it can, as in Curl. The layout exists for that:
 1. **One upstream never references another (ADR-0004).** `Directory.Build.props` fails the build if a
@@ -131,6 +137,9 @@ Standing exceptions, carried over from Curl when this repository was set up (Ste
   through a pull request, only when CI passed on Windows, Linux and macOS for that exact commit.
 - An interactive session merges the audit and gap offices' pull requests into `master` under the
   same CI condition, and reports it afterwards.
+- While subagent lanes run, an interactive session merges `work/dark-factory` into `master` when every Windows and Linux job of
+  the CI and Integration tests runs passed for that exact commit and the merge's tree is the tested one. It does not wait for
+  macOS, but a macOS job that failed is looked into first (Stewart, 2026-12-22). `parallel-lanes` lists the checks.
 
 Ask first for: a force push or any rewrite of already-pushed history, any other merge to `master`,
 a numbered tag or release, a push to nuget.org, creating a repository or changing its visibility,
@@ -143,12 +152,22 @@ a task sits in is its status: `Backlog`, `Doing`, `Blocked`, `Deferred`, `Done`.
 with its script. `/task-plan` files tasks, `/task-run` works them, and `/task-status` and
 `/task-archive` keep the board tidy.
 
+Stewart's standing rules for the board:
+- Commit and push every claim, move and new task at once: they follow the work on the board (2026-12-22).
+- A Low task goes to `Deferred`, unless a Normal or High one needs it. Never lower a priority to hide a task (2026-12-23).
+
 ## Decisions
 Design and behaviour decisions are delegated to Claude: decide, never block on one. Match the
 pinned upstream, measure it before pinning output, base class library only, simplest thing that
 behaves like the upstream. Record the decision and why in an ADR under
 `Documentation/Planning/Decisions/`, marked "Decided by Claude under Stewart's delegation". Only a
 new package or a threshold change needs Stewart.
+
+## Parallel lanes
+Stewart prefers Claude's own subagents to `RunDarkFactory`'s tabs for parallel work (2026-12-22): use the `parallel-lanes` skill.
+Its lanes test only what a change can affect, and check the format of only the changed C# files, before a commit
+(`Test-Affected.ps1`). No other check may be cut. The whole solution's format is checked before each merge to `master`.
+`<checkout>.scratch` is for test files, to use and clear without asking (2026-12-23).
 
 ## Dark factory
 `RunDarkFactory.cmd -Lanes Auto -Continuous` runs a shift: each lane works one task in its own git

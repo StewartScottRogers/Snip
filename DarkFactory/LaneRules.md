@@ -214,6 +214,7 @@ touches them, and CI fails a branch that changes one. A task that needs one is
 interactive only: give it `lane: no`, say why under Notes, and move it to Backlog.
 
 ## Things never to do
+- Write a path of one computer into a file, or leave a tool, an instruction or a decision outside the repository: Snip is worked on from any clone (ADR-0291).
 - Edit `bin/`, `obj/` or `.vs/`.
 - Add a NuGet package or change a quality threshold (block and ask Stewart instead).
 - Read an upstream's source before its licence is recorded, or read eza's source at all.

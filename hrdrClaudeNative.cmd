@@ -19,7 +19,7 @@ REM  for the Snip project -- no other files required.
 REM
 REM  It performs these steps, each a no-op if already satisfied:
 REM
-REM      [1/9] Ensure git            (installs if missing)
+REM      [1/9] Ensure git            (installs if missing, and GitHub's gh)
 REM      [2/9] Ensure Node.js / npm  (installs or updates the LTS release)
 REM      [3/9] Ensure Claude Code    (installs/updates via npm)
 REM      [4/9] Ensure ByteRover MCP  (installs/updates brv, registers it with Claude)
@@ -135,6 +135,16 @@ if not defined GIT_VERSION (
     goto :die
 )
 echo       %GIT_VERSION%
+
+REM  GitHub's gh signs git in to push, and Claude reads test runs with it. Without it Claude still starts.
+call :find_gh
+if not defined GH if defined WINGET (
+    echo       GitHub CLI not found - installing ...
+    call winget install -e --id GitHub.cli --silent --accept-package-agreements --accept-source-agreements
+    call :find_gh
+)
+if defined GH echo       GitHub CLI: %GH%
+if not defined GH echo       WARNING: GitHub CLI is missing, so Claude cannot push or read test runs. Install it from cli.github.com.
 
 
 REM -----------------------------------------------------------------------------
@@ -632,6 +642,19 @@ if not defined GIT goto :eof
 for %%G in ("%GIT%") do set "GIT_EXE_FOLDER=%%~dpG"
 where git.exe >nul 2>nul || set "PATH=%PATH%;%GIT_EXE_FOLDER%"
 if not defined CLAUDE_CODE_GIT_BASH_PATH for %%B in ("%GIT_EXE_FOLDER%..\bin\bash.exe") do if exist "%%~fB" set "CLAUDE_CODE_GIT_BASH_PATH=%%~fB"
+goto :eof
+
+
+REM -----------------------------------------------------------------------------
+REM  :find_gh  --  set GH to GitHub's command line, and put it on this session's PATH
+REM -----------------------------------------------------------------------------
+:find_gh
+set "GH="
+for /f "delims=" %%G in ('where gh.exe 2^>nul') do if not defined GH set "GH=%%G"
+if defined GH goto :eof
+for %%D in ("%ProgramFiles%\GitHub CLI" "%LOCALAPPDATA%\Programs\GitHub CLI") do if not defined GH if exist "%%~D\gh.exe" set "GH=%%~D\gh.exe"
+if not defined GH goto :eof
+for %%G in ("%GH%") do set "PATH=%PATH%;%%~dpG"
 goto :eof
 
 

@@ -80,7 +80,7 @@ Up to nine lanes run on this machine at once, each in its own worktree:
   never one library at a time: Snip.Console, Snip.Command.Abstractions.UnitLibrary,
   Snip.Walk.UnitLibrary and Snip.Composition.UnitLibrary each reach many test projects, so
   separate runs can cost a task its whole time limit.
-  Quote any path you pass (`-ResultsDirectory "C:\Users\Stewart Rogers\..."`): an
+  Quote any path you pass (`-ResultsDirectory "C:\Users\First Last\..."`): an
   unquoted space split one run's path and left coverage files in the worktree.
 - To resume a task from its stash, apply only the stash's changes, never whole files:
   `git diff <sha>^1 <sha> -- <files> | git apply --3way` for tracked files, and
