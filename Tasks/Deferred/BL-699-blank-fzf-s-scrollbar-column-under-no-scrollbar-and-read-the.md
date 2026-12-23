@@ -1,5 +1,5 @@
 ---
-id: BL-694
+id: BL-699
 title: Blank fzf's scrollbar column under --no-scrollbar and read the list's bar with FzfSeparatorAndScrollbar
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-694 — Blank fzf's scrollbar column under --no-scrollbar and read the list's bar with FzfSeparatorAndScrollbar
+# BL-699 — Blank fzf's scrollbar column under --no-scrollbar and read the list's bar with FzfSeparatorAndScrollbar
 
 ## Goal
 

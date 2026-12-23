@@ -271,7 +271,7 @@ Open on the board on 2026-12-22; some were read in fzf's source and not yet meas
 | A preview or `--ansi` line draws every underline style plain, and drops underline colours and links | BL-442 |
 | `--ansi` full-line backgrounds and `--color=fg:strip` | BL-440 |
 | `--ansi` colour left open does not carry to the next line of the list | BL-594 |
-| Without a scrollbar, the space left of the right border keeps the border's colour | BL-694 |
+| Without a scrollbar, the space left of the right border keeps the border's colour | BL-699 |
 | Inline header and footer sections have no separator, label or side colours | BL-433 |
 | Tabs and `--no-color` in `--border-label` and `--list-label` | BL-592 |
 | The separator with `--preview-window=next` and a preview only a binding shows | BL-497 |
