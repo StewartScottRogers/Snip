@@ -14,6 +14,7 @@ public sealed class LengthFunctionsTests
     [DataRow("strlen", "true", "error")]
     [DataRow("strlen", "map", "error")]
     [DataRow("strlen", "error", "error")]
+    [DataRow("strlen", "b:héllo", "int:6")]
     [DataRow("truncate", "s:héllo|i:2", "string:hé")]
     [DataRow("truncate", "s:ab|i:5", "string:ab")]
     [DataRow("truncate", "s:ab|i:-1", "error")]

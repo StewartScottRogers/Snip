@@ -69,4 +69,14 @@ public sealed class SizeFunctionsTests
 
         Assert.AreEqual(1L, result.IntValue);
     }
+
+    /// <summary>mlr 6.24.0 stops with an internal coding error on this depth, as it does for an error inside; snip gives error (ADR-0102).</summary>
+    [TestMethod]
+    public void DepthAndLeafcount_CollectionHoldingBytes_GiveErrorAndCountIt()
+    {
+        MillerValue collection = MillerValue.FromArray([MillerValue.FromInt(1), MillerValue.FromBytes("hi"u8.ToArray())]);
+
+        Assert.AreSame(MillerValue.Error, CollectionsCalls.Call("depth", collection));
+        Assert.AreEqual(2L, CollectionsCalls.Call("leafcount", collection).IntValue);
+    }
 }

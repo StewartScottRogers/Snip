@@ -40,4 +40,16 @@ public sealed class MillerCollectionEqualityTests
     {
         Assert.IsFalse(MillerCollectionEquality.AreEqual(Array(MillerValue.Error), Array(MillerValue.Error)));
     }
+
+    [TestMethod]
+    public void AreEqual_ArraysAndMapsHoldingBytes_ComparesTheBytes()
+    {
+        MillerValue hi = MillerValue.FromBytes("hi"u8.ToArray());
+
+        Assert.IsTrue(MillerCollectionEquality.AreEqual(Array(hi), Array(MillerValue.FromBytes("hi"u8.ToArray()))));
+        Assert.IsFalse(MillerCollectionEquality.AreEqual(Array(hi), Array(MillerValue.FromBytes("ho"u8.ToArray()))));
+        Assert.IsFalse(MillerCollectionEquality.AreEqual(Array(hi), Array(MillerValue.FromString("6869"))));
+        Assert.IsTrue(MillerCollectionEquality.AreEqual(Map(("a", hi)), Map(("a", MillerValue.FromBytes("hi"u8.ToArray())))));
+        Assert.IsFalse(MillerCollectionEquality.AreEqual(Map(("a", hi)), Map(("a", MillerValue.FromBytes("ho"u8.ToArray())))));
+    }
 }

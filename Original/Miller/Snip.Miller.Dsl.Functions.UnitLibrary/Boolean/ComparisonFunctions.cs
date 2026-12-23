@@ -4,15 +4,16 @@ namespace Snip.Miller.Dsl.Functions.BooleanFunctions;
 /// Miller's comparison operators <c>== != &lt; &lt;= &gt; &gt;=</c> and <c>&lt;=&gt;</c>, translated from the
 /// disposition matrices of mlr 6.24.0's <c>pkg/bifs/cmp.go</c>. Numbers compare as numbers; a number
 /// against a string or empty compares as text; booleans compare false before true; an error operand
-/// gives an error and an absent one gives absent. JSON null is ordered by <see cref="NullComparison"/>.
+/// gives an error and an absent one gives absent; two bytes
+/// values order byte by byte. JSON null is ordered by <see cref="NullComparison"/>.
 /// </summary>
 public static class ComparisonFunctions
 {
     /// <summary>
     /// Where each kind falls when values of different kinds are ordered, by <see cref="MillerValueKind"/>:
-    /// numbers, then booleans, strings and empty, arrays, maps. Absent, error and null never get here.
+    /// numbers, then booleans, strings and empty, bytes, arrays, maps. Absent, error and null never get here.
     /// </summary>
-    private static readonly int[] CollatingRanks = [0, 2, 0, 2, 0, 0, 1, 4, 3];
+    private static readonly int[] CollatingRanks = [0, 2, 0, 2, 0, 0, 1, 5, 4, 0, 3];
 
     /// <summary>Gives <c>a == b</c>, <c>a != b</c>, <c>a &lt; b</c>, <c>a &lt;= b</c>, <c>a &gt; b</c> or <c>a &gt;= b</c>.</summary>
     /// <param name="left">The left operand.</param>
@@ -45,7 +46,7 @@ public static class ComparisonFunctions
     /// <param name="left">The left operand.</param>
     /// <param name="right">The right operand.</param>
     /// <returns>
-    /// An int; values of different kinds order numbers, booleans, strings, arrays, maps. Absent when an
+    /// An int; values of different kinds order numbers, booleans, strings, bytes, arrays, maps. Absent when an
     /// operand is absent; an error when one is an error, or for two maps or two arrays.
     /// </returns>
     public static MillerValue Compare(MillerValue left, MillerValue right)
@@ -87,7 +88,7 @@ public static class ComparisonFunctions
     /// <summary>
     /// Puts two scalars Miller orders against each other on a number line: two numbers as themselves
     /// (two ints by their exact order), a number or text against text by Go's string order, two
-    /// booleans false before true.
+    /// booleans false before true, two bytes values byte by byte.
     /// </summary>
     private static (double X, double Y)? OrderScalars(MillerValue left, MillerValue right)
     {
@@ -98,11 +99,16 @@ public static class ComparisonFunctions
 
         return IsTextual(left) && IsTextual(right)
             ? (Math.Sign(CompareText(left.OutputText, right.OutputText)), 0)
-            : OrderBooleans(left, right);
+            : OrderBooleansOrBytes(left, right);
     }
 
-    private static (double X, double Y)? OrderBooleans(MillerValue left, MillerValue right)
+    private static (double X, double Y)? OrderBooleansOrBytes(MillerValue left, MillerValue right)
     {
+        if (left.Kind == MillerValueKind.Bytes && right.Kind == MillerValueKind.Bytes)
+        {
+            return (left.BytesValue.Span.SequenceCompareTo(right.BytesValue.Span), 0);
+        }
+
         return left.Kind == MillerValueKind.Boolean && right.Kind == MillerValueKind.Boolean
             ? (left.BooleanValue.CompareTo(right.BooleanValue), 0)
             : null;
