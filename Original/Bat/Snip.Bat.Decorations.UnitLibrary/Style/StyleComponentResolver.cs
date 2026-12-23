@@ -2,19 +2,19 @@ namespace Snip.Bat.Decorations.Style;
 
 /// <summary>
 /// Turns bat's <c>--style</c> lists, <c>-n</c>, <c>-b</c>, <c>-p</c> and <c>--decorations=never</c> into the
-/// components bat 0.27.0 draws when standard output is not a terminal.
+/// components bat 0.27.0 draws.
 /// </summary>
 /// <remarks>
 /// A list that names a component without a sign replaces what earlier lists chose; <c>+name</c> adds and
-/// <c>-name</c> removes. With no list at all bat draws <c>default</c>; <c>auto</c> is <c>plain</c> when
-/// standard output is not a terminal.
+/// <c>-name</c> removes, starting from <c>auto</c>. With no list at all bat draws <c>default</c>; <c>auto</c> is
+/// <c>default</c> when standard output is a terminal and <c>plain</c> when it is not.
 /// </remarks>
 public static class StyleComponentResolver
 {
     /// <summary>bat's warning when <c>rule</c> is removed because <c>grid</c> is also on.</summary>
     public const string RuleHiddenByGridWarning = "Style 'rule' is a subset of style 'grid', 'rule' will not be visible.";
 
-    /// <summary>The components of <c>default</c> when standard output is not a terminal.</summary>
+    /// <summary>The components of <c>default</c>.</summary>
     public const StyleComponent DefaultComponents =
         StyleComponent.Changes | StyleComponent.Grid | StyleComponent.HeaderFilename | StyleComponent.LineNumbers | StyleComponent.Snip;
 
@@ -41,15 +41,15 @@ public static class StyleComponentResolver
 
         return request.StyleLists.Count == 0
             ? new StyleResolution(DefaultComponents, false, null)
-            : ResolveLists(request.StyleLists);
+            : ResolveLists(request.StyleLists, request.OutputIsTerminal ? DefaultComponents : StyleComponent.None);
     }
 
-    private static StyleResolution ResolveLists(IReadOnlyList<string> lists)
+    private static StyleResolution ResolveLists(IReadOnlyList<string> lists, StyleComponent automatic)
     {
-        StyleComponent components = StyleComponent.None;
+        StyleComponent components = automatic;
         foreach (string list in lists)
         {
-            string? unknown = ApplyList(list, ref components);
+            string? unknown = ApplyList(list, automatic, ref components);
             if (unknown is not null)
             {
                 return new StyleResolution(StyleComponent.None, false, $"Unknown style '{unknown}'");
@@ -60,7 +60,7 @@ public static class StyleComponentResolver
         return new StyleResolution(components & ~(ruleHidden ? StyleComponent.Rule : StyleComponent.None), ruleHidden, null);
     }
 
-    private static string? ApplyList(string list, ref StyleComponent components)
+    private static string? ApplyList(string list, StyleComponent automatic, ref StyleComponent components)
     {
         string[] names = list.Split(',');
         if (!names.All(IsModifier))
@@ -76,6 +76,7 @@ public static class StyleComponentResolver
                 return bare;
             }
 
+            named = bare == "auto" ? automatic : named;
             components = name.StartsWith('-') ? components & ~named : components | named;
         }
 

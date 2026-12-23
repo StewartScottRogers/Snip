@@ -8,8 +8,10 @@ namespace Snip.Bat.Decorations.Style;
 /// </summary>
 public static class TerminalWidth
 {
-    /// <summary>The width bat's console library reports when standard output has no console.</summary>
-    public const int WithoutConsole = 79;
+    /// <summary>The width bat's console library reports when standard output has no console, or one that does not tell its width.</summary>
+    /// <param name="windows">Whether this is Windows.</param>
+    /// <returns>79 on Windows and 80 elsewhere.</returns>
+    public static int WithoutConsole(bool windows) => windows ? 79 : 80;
 
     /// <summary>
     /// Checks a <c>--terminal-width</c> value as bat's command line does.
@@ -31,14 +33,13 @@ public static class TerminalWidth
     /// Resolves the width bat uses from an accepted <c>--terminal-width</c> value and the console width.
     /// </summary>
     /// <param name="value">The option's value, already accepted by <see cref="Validate"/>, or <see langword="null"/> when the option is absent.</param>
-    /// <param name="consoleWidth">The console's width in columns, or <see langword="null"/> when standard output has no console.</param>
+    /// <param name="consoleWidth">The width in columns of the console, or <see cref="WithoutConsole"/> when standard output has none.</param>
     /// <returns>The number itself; the console width moved by the offset, or the console width when the offset leaves nothing or does not fit 16 bits; the console width without the option.</returns>
-    public static int Resolve(string? value, int? consoleWidth)
+    public static int Resolve(string? value, int consoleWidth)
     {
-        int console = consoleWidth ?? WithoutConsole;
         if (value is null)
         {
-            return console;
+            return consoleWidth;
         }
 
         if (!IsOffset(value))
@@ -47,8 +48,8 @@ public static class TerminalWidth
         }
 
         bool fits = short.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out short delta);
-        int moved = console + delta;
-        return fits && moved > 0 ? moved : console;
+        int moved = consoleWidth + delta;
+        return fits && moved > 0 ? moved : consoleWidth;
     }
 
     private static bool IsOffset(string value) => value.StartsWith('+') || value.StartsWith('-');

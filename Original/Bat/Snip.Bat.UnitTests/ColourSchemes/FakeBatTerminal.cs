@@ -16,6 +16,12 @@ internal sealed class FakeBatTerminal(params string[] sentBack) : IBatTerminal, 
 
     public bool HasStandardStream { get; init; } = true;
 
+    /// <summary>The width the terminal tells, or none.</summary>
+    public int? OutputWidth { get; init; } = 40;
+
+    /// <summary>Whether standard input is a terminal.</summary>
+    public bool InputIsTerminal { get; init; }
+
     /// <summary>How long each piece takes to come.</summary>
     public TimeSpan Delay { get; init; } = TimeSpan.FromMilliseconds(10);
 
@@ -28,8 +34,15 @@ internal sealed class FakeBatTerminal(params string[] sentBack) : IBatTerminal, 
     /// <summary>What opening the terminal throws.</summary>
     public Exception? OpenFailure { get; init; }
 
+    /// <summary>Whether the console was made to act on escape sequences.</summary>
+    public bool EscapesEnabled { get; private set; }
+
     /// <summary>What reading throws once nothing more is sent back.</summary>
     public Exception? ReadFailure { get; init; }
+
+    public bool IsInput(TextReader input) => InputIsTerminal;
+
+    public void EnableEscapes(TextWriter output, TextWriter error) => EscapesEnabled = true;
 
     public ITerminalDevice Open() => OpenFailure is null ? this : throw OpenFailure;
 

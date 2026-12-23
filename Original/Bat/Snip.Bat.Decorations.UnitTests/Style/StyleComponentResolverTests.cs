@@ -29,7 +29,22 @@ public sealed class StyleComponentResolverTests
     [DataRow(new[] { "grid,+numbers" }, Numbers | Grid)]
     public void Resolve_StyleLists_MatchBat(string[] lists, StyleComponent expected)
     {
-        StyleResolution resolution = StyleComponentResolver.Resolve(new StyleRequest(lists, false, false, 0));
+        StyleResolution resolution = StyleComponentResolver.Resolve(new StyleRequest(lists, false, false, 0, false));
+
+        Assert.AreEqual(new StyleResolution(expected, false, null), resolution);
+    }
+
+    [TestMethod]
+    [DataRow(new string[0], StyleComponentResolver.DefaultComponents)]
+    [DataRow(new[] { "auto" }, StyleComponentResolver.DefaultComponents)]
+    [DataRow(new[] { "full,-auto" }, StyleComponent.HeaderFilesize)]
+    [DataRow(new[] { "-grid" }, StyleComponent.Changes | StyleComponent.HeaderFilename | Numbers | StyleComponent.Snip)]
+    [DataRow(new[] { "+header-filesize" }, StyleComponentResolver.FullComponents)]
+    [DataRow(new[] { "numbers", "+grid" }, Numbers | Grid)]
+    [DataRow(new[] { "plain" }, StyleComponent.None)]
+    public void Resolve_StyleListsAtATerminal_StartFromTheDefault(string[] lists, StyleComponent expected)
+    {
+        StyleResolution resolution = StyleComponentResolver.Resolve(new StyleRequest(lists, false, false, 0, true));
 
         Assert.AreEqual(new StyleResolution(expected, false, null), resolution);
     }
@@ -37,7 +52,7 @@ public sealed class StyleComponentResolverTests
     [TestMethod]
     public void Resolve_GridWithRule_RemovesRuleAndSaysSo()
     {
-        StyleResolution resolution = StyleComponentResolver.Resolve(new StyleRequest(["grid,rule"], false, false, 0));
+        StyleResolution resolution = StyleComponentResolver.Resolve(new StyleRequest(["grid,rule"], false, false, 0, false));
 
         Assert.AreEqual(new StyleResolution(Grid, true, null), resolution);
         Assert.AreEqual("Style 'rule' is a subset of style 'grid', 'rule' will not be visible.", StyleComponentResolver.RuleHiddenByGridWarning);
@@ -49,7 +64,7 @@ public sealed class StyleComponentResolverTests
     [DataRow("grid,+nosuch", "Unknown style 'nosuch'")]
     public void Resolve_UnknownStyle_ReportsBatsMessage(string list, string expected)
     {
-        StyleResolution resolution = StyleComponentResolver.Resolve(new StyleRequest([list], false, false, 0));
+        StyleResolution resolution = StyleComponentResolver.Resolve(new StyleRequest([list], false, false, 0, false));
 
         Assert.AreEqual(new StyleResolution(StyleComponent.None, false, expected), resolution);
     }
@@ -61,7 +76,7 @@ public sealed class StyleComponentResolverTests
     [DataRow(false, true, 2, StyleComponent.None)]
     public void Resolve_FlagsOverrideStyle_MatchBat(bool decorationsNever, bool numberOnly, int plainCount, StyleComponent expected)
     {
-        StyleResolution resolution = StyleComponentResolver.Resolve(new StyleRequest(["full"], decorationsNever, numberOnly, plainCount));
+        StyleResolution resolution = StyleComponentResolver.Resolve(new StyleRequest(["full"], decorationsNever, numberOnly, plainCount, false));
 
         Assert.AreEqual(expected, resolution.Components);
     }

@@ -7,4 +7,5 @@ namespace Snip.Bat.Decorations.Style;
 /// <param name="DecorationsNever">Whether <c>--decorations=never</c> was given.</param>
 /// <param name="NumberOnly">Whether <c>-n</c> (<c>--number</c>) or <c>-b</c> (<c>--number-nonblank</c>) was given.</param>
 /// <param name="PlainCount">How many times <c>-p</c> (<c>--plain</c>) was given.</param>
-public sealed record StyleRequest(IReadOnlyList<string> StyleLists, bool DecorationsNever, bool NumberOnly, int PlainCount);
+/// <param name="OutputIsTerminal">Whether standard output is a terminal, which <c>auto</c> and a first list of only <c>+name</c> and <c>-name</c> depend on.</param>
+public sealed record StyleRequest(IReadOnlyList<string> StyleLists, bool DecorationsNever, bool NumberOnly, int PlainCount, bool OutputIsTerminal);

@@ -46,6 +46,14 @@ public sealed class DiskBatFilesTests
     }
 
     [TestMethod]
+    public void Read_NameWithControlCharacters_ReportsItWithThemVisible()
+    {
+        DiskBatFiles files = new(false, _ => throw new FileNotFoundException());
+
+        Assert.AreEqual(new BatFileContents(null, "'n^[[31mx^G': No such file or directory (os error 2)"), files.Read("n\u001b[31mx\u0007"));
+    }
+
+    [TestMethod]
     public void ReadAndSize_File_GiveItsBytesAndLength()
     {
         string directory = Directory.CreateTempSubdirectory("snip-view-").FullName;

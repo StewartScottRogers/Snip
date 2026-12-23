@@ -24,7 +24,6 @@ public sealed class TerminalWidthTests
 
     [TestMethod]
     [DataRow(null, 80, 80)]
-    [DataRow(null, null, 79)]
     [DataRow("007", 80, 7)]
     [DataRow("+2", 80, 82)]
     [DataRow("-2", 80, 78)]
@@ -32,10 +31,17 @@ public sealed class TerminalWidthTests
     [DataRow("-80", 79, 79)]
     [DataRow("-81", 79, 79)]
     [DataRow("+40000", 79, 79)]
-    [DataRow("-2", null, 77)]
-    public void Resolve_ValueAndConsole_MatchesBat(string? value, int? consoleWidth, int expected)
+    public void Resolve_ValueAndConsole_MatchesBat(string? value, int consoleWidth, int expected)
     {
         Assert.AreEqual(expected, TerminalWidth.Resolve(value, consoleWidth));
+    }
+
+    [TestMethod]
+    [DataRow(true, 79)]
+    [DataRow(false, 80)]
+    public void WithoutConsole_Platform_IsWhatBatsConsoleLibraryReports(bool windows, int expected)
+    {
+        Assert.AreEqual(expected, TerminalWidth.WithoutConsole(windows));
     }
 
     [TestMethod]
