@@ -4,7 +4,7 @@ using Snip.Gdu.Scanner.Windows;
 
 namespace Snip.Gdu.Scanner;
 
-/// <summary>The scan's file-system seam on the real disk, through <c>System.IO</c> and, on Linux and macOS, <c>lstat</c>.</summary>
+/// <summary>The scan's file-system seam on the real disk, through <c>System.IO</c> on Windows and the C library on Linux and macOS.</summary>
 /// <remarks>
 /// On Linux and macOS this machine's scan reads each entry's <c>lstat</c> (ADR-0142), as gdu does: disk usage is the
 /// allocated blocks times 512, and the device, inode and link count let a file with several hard links count once.
@@ -13,10 +13,13 @@ namespace Snip.Gdu.Scanner;
 /// disk usage is taken as 4096 bytes, and no hard link is detected. On Windows gdu itself reports disk usage equal to
 /// the apparent size and a directory's own disk usage as 0 bytes, which this matches. A directory's own apparent size is
 /// 0 everywhere: gdu 6.0.0 adds up only its children's apparent sizes (measured on Windows and Linux).
+/// Where <c>lstat</c> is known, directories and links are read there by their bytes too (ADR-0297): .NET turns a name that is not
+/// UTF-8 into one that is not there, and then the whole directory was lost.
 /// </remarks>
 public sealed class SystemScanFileSystem : IScanFileSystem
 {
     private readonly IUnixFileStatusReader? _statusReader;
+    private readonly UnixScanFiles? _unixFiles;
 
     /// <summary>The block size disk usage is rounded up to on Linux and macOS.</summary>
     public const long UnixBlockSize = 4096;
@@ -31,10 +34,10 @@ public sealed class SystemScanFileSystem : IScanFileSystem
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SystemScanFileSystem"/> class for this machine's platform, reading
-    /// <c>lstat</c> on Linux and macOS.
+    /// directories, links and <c>lstat</c> by their bytes on Linux and macOS.
     /// </summary>
     public SystemScanFileSystem()
-        : this(OperatingSystem.IsWindows(), LibcFileStatusReader.ForThisMachine())
+        : this(OperatingSystem.IsWindows(), LibcFileStatusReader.ForThisMachine(), LibcDirectoryReader.ForThisMachine())
     {
     }
 
@@ -48,10 +51,12 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     /// <summary>Initializes a new instance of the <see cref="SystemScanFileSystem"/> class.</summary>
     /// <param name="windows">Whether sizes and errors follow gdu on Windows or on Linux and macOS.</param>
     /// <param name="statusReader">Reads each entry's <c>lstat</c>, or <see langword="null"/> to approximate without it.</param>
-    internal SystemScanFileSystem(bool windows, IUnixFileStatusReader? statusReader)
+    /// <param name="directoryReader">Reads directories and links by their bytes, or <see langword="null"/> to read them through <c>System.IO</c>.</param>
+    internal SystemScanFileSystem(bool windows, IUnixFileStatusReader? statusReader, IUnixDirectoryReader? directoryReader = null)
     {
         IsWindows = windows;
         _statusReader = statusReader;
+        _unixFiles = statusReader is not null && directoryReader is not null ? new UnixScanFiles(directoryReader, statusReader) : null;
     }
 
     /// <inheritdoc/>
@@ -65,7 +70,9 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     public string GetFullPath(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path.Length == 0 ? "." : path));
 
     /// <inheritdoc/>
-    public ScanEntry? GetEntry(string fullPath)
+    public ScanEntry? GetEntry(string fullPath) => _unixFiles is null ? GetSystemEntry(fullPath) : _unixFiles.GetEntry(fullPath);
+
+    private ScanEntry? GetSystemEntry(string fullPath)
     {
         FileSystemInfo info = new FileInfo(fullPath);
         if (!info.Exists && info.LinkTarget is null)
@@ -79,12 +86,19 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     /// <inheritdoc/>
     public ScanEntry? GetLinkTarget(string fullPath)
     {
-        string? target = FinalLinkTargetPath.Resolve(fullPath, path => MountPoints.LinkTextOf(new FileInfo(path)));
+        string? target = FinalLinkTargetPath.Resolve(fullPath, ReadLinkText);
         return target is null ? null : GetEntry(target);
     }
 
     /// <inheritdoc/>
-    public IReadOnlyList<ScanEntry> ReadDirectory(string fullPath)
+    public string? ReadLinkText(string fullPath) =>
+        _unixFiles is null ? MountPoints.LinkTextOf(new FileInfo(fullPath)) : _unixFiles.ReadLinkText(fullPath);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<ScanEntry> ReadDirectory(string fullPath) =>
+        _unixFiles is null ? ReadSystemDirectory(fullPath) : _unixFiles.ReadDirectory(fullPath);
+
+    private IReadOnlyList<ScanEntry> ReadSystemDirectory(string fullPath)
     {
         try
         {
@@ -92,7 +106,7 @@ public sealed class SystemScanFileSystem : IScanFileSystem
         }
         catch (Exception failure)
         {
-            throw new DirectoryReadException(GoErrorText.DirectoryReadFailure(failure, fullPath, File.Exists(fullPath), IsWindows), failure);
+            throw new DirectoryReadException(GoErrorText.DirectoryReadFailure(failure, File.Exists(fullPath), IsWindows), failure);
         }
     }
 

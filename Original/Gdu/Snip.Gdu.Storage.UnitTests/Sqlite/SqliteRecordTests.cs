@@ -31,6 +31,16 @@ public sealed class SqliteRecordTests
         CollectionAssert.AreEqual(new object?[] { null, "é", "" }, SqliteRecord.Decode(record));
     }
 
+    // gdu 6.0.0 stores the bytes of a name on Linux as they are.
+    [TestMethod]
+    public void Encode_NameThatIsNotUtf8_KeepsItsBytes()
+    {
+        byte[] record = SqliteRecord.Encode("x\uDCFF");
+
+        Assert.AreEqual("021178FF", Convert.ToHexString(record));
+        Assert.AreEqual("x\uDCFF", SqliteRecord.Decode(record)[0]);
+    }
+
     [TestMethod]
     [DataRow("02073FF0000000000000", DisplayName = "a real number")]
     [DataRow("020EAA", DisplayName = "a blob")]

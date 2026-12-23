@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
-using System.Text;
 
 namespace Snip.Gdu.Scanner.Unix;
 
@@ -16,6 +15,12 @@ internal sealed class LibcFileStatusReader : IUnixFileStatusReader
 {
     private const string LinuxLibrary = "libc.so.6";
     private const string MacLibrary = "/usr/lib/libSystem.B.dylib";
+
+    private const int Interrupted = 4;
+
+    // AT_SYMLINK_NOFOLLOW of each system.
+    private const int LinuxNoFollow = 0x100;
+    private const int MacNoFollow = 0x20;
 
     private readonly StatLayout _layout;
     private readonly LStatFunction _function;
@@ -42,7 +47,7 @@ internal sealed class LibcFileStatusReader : IUnixFileStatusReader
         byte[] buffer = new byte[StatLayout.BufferLength];
         try
         {
-            return Call(NullTerminatedUtf8(path), buffer) == 0 ? _layout.Decode(buffer) : null;
+            return Call(PathBytes.NullTerminated(path), buffer) == 0 ? _layout.Decode(buffer) : null;
         }
         catch (Exception failure) when (failure is DllNotFoundException or EntryPointNotFoundException)
         {
@@ -50,12 +55,36 @@ internal sealed class LibcFileStatusReader : IUnixFileStatusReader
         }
     }
 
-    private static byte[] NullTerminatedUtf8(string path)
+    /// <summary>Gives the descriptor an open directory stream reads through; the stream owns it.</summary>
+    /// <param name="directoryStream">What <c>opendir</c> gave.</param>
+    /// <returns>The descriptor.</returns>
+    public static int DescriptorOf(nint directoryStream) =>
+        OperatingSystem.IsMacOS() ? MacDescriptorOf(directoryStream) : LinuxDescriptorOf(directoryStream);
+
+    /// <summary>Reads the status of an entry of an open directory without following a symbolic link (<c>fstatat</c>).</summary>
+    /// <param name="directory">The directory's descriptor.</param>
+    /// <param name="name">The entry's name, with a NUL at the end.</param>
+    /// <param name="error">The system's error number when it refuses, or 0.</param>
+    /// <returns>Its status, or <see langword="null"/> when the system refuses.</returns>
+    public UnixFileStatus? ReadBelow(int directory, byte[] name, out int error)
     {
-        byte[] bytes = new byte[Encoding.UTF8.GetByteCount(path) + 1];
-        Encoding.UTF8.GetBytes(path, bytes);
-        return bytes;
+        byte[] buffer = new byte[StatLayout.BufferLength];
+        do
+        {
+            error = CallBelow(directory, name, buffer) == 0 ? 0 : Marshal.GetLastPInvokeError();
+        }
+        while (error == Interrupted);
+        return error == 0 ? _layout.Decode(buffer) : null;
     }
+
+    private int CallBelow(int directory, byte[] name, byte[] buffer) => _function switch
+    {
+        LStatFunction.LinuxLStat => LinuxFStatAt(directory, name, buffer, LinuxNoFollow),
+        LStatFunction.LinuxLegacyLStatVersion1 => LinuxLegacyFStatAt(1, directory, name, buffer, LinuxNoFollow),
+        LStatFunction.LinuxLegacyLStatVersion0 => LinuxLegacyFStatAt(0, directory, name, buffer, LinuxNoFollow),
+        LStatFunction.MacLStat => MacFStatAt(directory, name, buffer, MacNoFollow),
+        _ => MacFStatAtInode64(directory, name, buffer, MacNoFollow),
+    };
 
     private int Call(byte[] path, byte[] buffer) => _function switch
     {
@@ -65,6 +94,24 @@ internal sealed class LibcFileStatusReader : IUnixFileStatusReader
         LStatFunction.MacLStat => MacLStat(path, buffer),
         _ => MacLStatInode64(path, buffer),
     };
+
+    [DllImport(LinuxLibrary, EntryPoint = "dirfd")]
+    private static extern int LinuxDescriptorOf(nint directoryStream);
+
+    [DllImport(MacLibrary, EntryPoint = "dirfd")]
+    private static extern int MacDescriptorOf(nint directoryStream);
+
+    [DllImport(LinuxLibrary, EntryPoint = "fstatat", SetLastError = true)]
+    private static extern int LinuxFStatAt(int directory, byte[] name, [Out] byte[] buffer, int flags);
+
+    [DllImport(LinuxLibrary, EntryPoint = "__fxstatat", SetLastError = true)]
+    private static extern int LinuxLegacyFStatAt(int version, int directory, byte[] name, [Out] byte[] buffer, int flags);
+
+    [DllImport(MacLibrary, EntryPoint = "fstatat", SetLastError = true)]
+    private static extern int MacFStatAt(int directory, byte[] name, [Out] byte[] buffer, int flags);
+
+    [DllImport(MacLibrary, EntryPoint = "fstatat$INODE64", SetLastError = true)]
+    private static extern int MacFStatAtInode64(int directory, byte[] name, [Out] byte[] buffer, int flags);
 
     [DllImport(LinuxLibrary, EntryPoint = "lstat")]
     private static extern int LinuxLStat(byte[] path, [Out] byte[] buffer);

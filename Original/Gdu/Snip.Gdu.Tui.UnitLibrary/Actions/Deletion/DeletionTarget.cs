@@ -21,6 +21,9 @@ internal sealed record DeletionTarget(string Root, IReadOnlyList<string> Names, 
     /// <summary>gdu's refusal of an item that such a name above it could take out of the root.</summary>
     public const string OutsideRefusal = "the item is outside the scanned roots";
 
+    /// <summary>Snip's refusal of a name or a name above it that .NET would take for another file's (ADR-0297).</summary>
+    public const string BytesRefusal = "snip cannot yet delete or empty an item whose path is not valid UTF-8";
+
     private static readonly string[] NotNames = ["", ".", ".."];
 
     /// <summary>Tells whether an item is one of the scanned roots.</summary>
@@ -30,7 +33,7 @@ internal sealed record DeletionTarget(string Root, IReadOnlyList<string> Names, 
     /// <summary>Finds where an item is.</summary>
     /// <param name="item">The item.</param>
     /// <param name="isWindows">Whether names follow Windows.</param>
-    /// <param name="refusal">gdu's reason to leave the item alone, or <see langword="null"/>.</param>
+    /// <param name="refusal">The reason to leave the item alone, or <see langword="null"/>.</param>
     /// <returns>The target, or <see langword="null"/> when it is refused.</returns>
     public static DeletionTarget? Of(DiskItem item, bool isWindows, out string? refusal)
     {
@@ -42,7 +45,7 @@ internal sealed record DeletionTarget(string Root, IReadOnlyList<string> Names, 
             above = above.Parent!;
         }
 
-        refusal = RefusalOf(names, isWindows);
+        refusal = RefusalOf(names, isWindows) ?? BytesRefusalOf([above.FullPath, .. names], isWindows);
         IEnumerable<DiskItem> children = item is DiskDirectory directory ? directory.Children : [];
         return refusal is null ? new DeletionTarget(above.FullPath, names, [.. children.OfType<DiskDirectory>().Select(child => child.Name)]) : null;
     }
@@ -67,4 +70,7 @@ internal sealed record DeletionTarget(string Root, IReadOnlyList<string> Names, 
 
         return names.TrueForAll(name => IsEntryName(name, isWindows)) ? null : OutsideRefusal;
     }
+
+    private static string? BytesRefusalOf(List<string> parts, bool isWindows) =>
+        !isWindows && parts.Exists(PathBytes.HasByteOutsideUtf8) ? BytesRefusal : null;
 }

@@ -137,7 +137,7 @@ public sealed class DirectoryScannerTests
     public async Task ScanAsync_UnreadableDirectoryBelow_WarnsAndFlagsItsAncestors()
     {
         InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/r/a").AddDirectory("/r/a/locked").AddDirectory("/r/b")
-            .MakeUnreadable("/r/a/locked", "open /r/a/locked: permission denied");
+            .MakeUnreadable("/r/a/locked", "permission denied");
 
         ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/r"], CancellationToken.None);
 
@@ -145,7 +145,50 @@ public sealed class DirectoryScannerTests
         Assert.AreEqual(DiskItemFlag.ErrorBelow, root.Flag);
         Assert.AreEqual(DiskItemFlag.ErrorBelow, root.Children[0].Flag);
         Assert.AreEqual(DiskItemFlag.Empty, root.Children[1].Flag);
-        Assert.AreEqual("gdu: cannot read directory '/r/a/locked': open /r/a/locked: permission denied", outcome.Warnings.Single());
+        Assert.AreEqual("gdu: cannot read directory '/r/a/locked': Permission denied", outcome.Warnings.Single());
+    }
+
+    // Measured with gdu 6.0.0 on a Linux directory that may be listed but not searched.
+    [TestMethod]
+    public async Task ScanAsync_FileTheSystemWillNotDescribe_WarnsAndFlagsItsDirectoryButKeepsTheRest()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddFile("/r/ok", 5).AddFile("/r/file", 7)
+            .RefuseStatus("/r/file", "permission denied");
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/r"], CancellationToken.None);
+
+        DiskDirectory root = (DiskDirectory)outcome.Root!;
+        Assert.AreEqual("ok", root.Children.Single().Name);
+        Assert.AreEqual((DiskItemFlag.ReadError, 5L), (root.Flag, root.ApparentSize));
+        Assert.AreEqual("gdu: cannot access '/r/file': Permission denied", outcome.Warnings.Single());
+    }
+
+    // As gdu's source has it: what was read before the failure counts.
+    [TestMethod]
+    public async Task ScanAsync_DirectoryThatFailsOnTheWay_KeepsWhatWasRead()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/r/half").AddFile("/r/half/read", 5)
+            .MakeUnreadable("/r/half", "input/output error");
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/r"], CancellationToken.None);
+
+        DiskDirectory half = (DiskDirectory)((DiskDirectory)outcome.Root!).Children.Single();
+        Assert.AreEqual((DiskItemFlag.ReadError, "read", 5L), (half.Flag, half.Children.Single().Name, outcome.Root!.ApparentSize));
+        Assert.AreEqual("gdu: cannot read directory '/r/half': Input/output error", outcome.Warnings.Single());
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_NamesOutsideUtf8_AreKeptInTheOrderOfTheirBytes()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r");
+        foreach (string name in new[] { "x\uDCFF", "x\uFFFD", "x\u00E9", "x\uDC80" })
+        {
+            disk.AddFile("/r/" + name, 1);
+        }
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/r"], CancellationToken.None);
+
+        CollectionAssert.AreEqual(new[] { "x\uDC80", "x\u00E9", "x\uFFFD", "x\uDCFF" }, ((DiskDirectory)outcome.Root!).Children.Select(child => child.Name).ToArray());
     }
 
     [TestMethod]
@@ -191,7 +234,7 @@ public sealed class DirectoryScannerTests
     public async Task ScanAsync_UnreadableDirectory_FlagsItUnreadableNotEmpty()
     {
         InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/r/locked")
-            .MakeUnreadable("/r/locked", "open /r/locked: permission denied");
+            .MakeUnreadable("/r/locked", "permission denied");
 
         ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/r"], CancellationToken.None);
 
@@ -352,7 +395,7 @@ public sealed class DirectoryScannerTests
         InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/r/small").AddDirectory("/r/small/deeper")
             .AddDirectory("/r/locked").AddDirectory("/r/big").AddDirectory("/r/big/inner")
             .AddFile("/r/small/deeper/tiny", 1).AddFile("/r/big/inner/large", 900)
-            .MakeUnreadable("/r/locked", "open /r/locked: permission denied");
+            .MakeUnreadable("/r/locked", "permission denied");
 
         ScanOutcome outcome = await new DirectoryScanner(disk, new Filters.MinimumSizeFilter(100), new ScanOptions { Sequential = true }).ScanAsync(["/r"], CancellationToken.None);
 

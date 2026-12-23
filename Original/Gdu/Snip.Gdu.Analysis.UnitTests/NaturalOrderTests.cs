@@ -46,6 +46,14 @@ public sealed class NaturalOrderTests
     }
 
     [TestMethod]
+    public void Compare_NamesThatAreNotUtf8_ComparesTheirBytes()
+    {
+        Assert.AreEqual(-1, Math.Sign(NaturalOrder.Compare("x\uDCFE", "x\uDCFF")));
+        Assert.AreEqual(-1, Math.Sign(NaturalOrder.Compare("x\uFFFD", "x\uDCFE")));
+        Assert.AreEqual(-1, Math.Sign(NaturalOrder.Compare("x\uDC80", "x\u00E9")));
+    }
+
+    [TestMethod]
     public void Compare_NullName_Throws()
     {
         Assert.ThrowsExactly<ArgumentNullException>(() => NaturalOrder.Compare(null!, "a"));

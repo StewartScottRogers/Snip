@@ -37,3 +37,5 @@ data: bootstrap-ci -n above 2,147,483,591 stops at once with an out of memory me
 data: an error that quotes text shows a character Unicode added after 15.0, such as U+1FAE9, as it is where mlr writes \U0001fae9 (BL-727)
 data: a DSL error shows one U+FFFD for a UTF-8 sequence cut short in a program file, or for half a surrogate pair on a Windows command line, where mlr shows one for each byte (BL-640)
 data: at a terminal, --pass-terminal-escapes given as a verb's own flag (put --pass-terminal-escapes) does not turn the replacement of control characters off, where mlr turns it off for the whole run (BL-736)
+data: in a Git Bash window without ConPTY (MSYS=disable_pcon, or an old Git) snip takes its output for a pipe and writes control characters in the data as they are, where mlr writes them as text (BL-734)
+disk: on Linux and macOS a listing, and standard error, show U+FFFD for each byte of a name that is not UTF-8 where gdu writes the byte (ADR-0297, BL-738), and such a byte in a root or pattern on the command line is read as U+FFFD, so the root is not found (BL-739)

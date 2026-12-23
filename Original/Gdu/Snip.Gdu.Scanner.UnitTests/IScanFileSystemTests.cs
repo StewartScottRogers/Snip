@@ -12,7 +12,7 @@ public sealed class IScanFileSystemTests
         {
             string file = Path.Combine(directory, "real.txt");
             File.WriteAllText(file, "x");
-            IScanFileSystem disk = new SystemScanFileSystem(windows: false);
+            IScanFileSystem disk = new NestedDirectories(1);
 
             string? text = disk.ReadLinkText(file);
 
@@ -33,7 +33,7 @@ public sealed class IScanFileSystemTests
         {
             string link = Path.Combine(directory, "up");
             File.CreateSymbolicLink(link, "../real.txt");
-            IScanFileSystem disk = new SystemScanFileSystem(windows: false);
+            IScanFileSystem disk = new NestedDirectories(1);
 
             string? text = disk.ReadLinkText(link);
 

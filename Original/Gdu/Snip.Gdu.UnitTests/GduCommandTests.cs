@@ -265,13 +265,13 @@ public sealed class GduCommandTests
     public void Run_UnreadableDirectory_ReportsItOnStandardErrorAndListsTheRest()
     {
         GduTestMachine machine = new();
-        machine.Disk.MakeUnreadable("/work/t/c", "open /work/t/c: permission denied");
+        machine.Disk.MakeUnreadable("/work/t/c", "permission denied");
 
         (int exitCode, string output, string error) = machine.Run("-npa", "t");
 
         Assert.AreEqual(0, exitCode);
         Assert.AreEqual("    5.9 KiB /a\n      300 B /.h\n!       0 B /c\n", output);
-        Assert.AreEqual("gdu: cannot read directory '/work/t/c': open /work/t/c: permission denied\n", error);
+        Assert.AreEqual("gdu: cannot read directory '/work/t/c': Permission denied\n", error);
     }
 
     [TestMethod]

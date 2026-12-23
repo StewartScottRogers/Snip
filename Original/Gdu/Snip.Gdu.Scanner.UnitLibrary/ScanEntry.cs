@@ -23,4 +23,7 @@ public sealed record ScanEntry(
 
     /// <summary>Gets how many hard links the entry has (1 where the file system does not say).</summary>
     public long LinkCount { get; init; } = 1;
+
+    /// <summary>Gets why the system would not describe the entry, in Go's words, or <see langword="null"/>; its sizes and time are then not known.</summary>
+    public string? StatusRefusal { get; init; }
 }

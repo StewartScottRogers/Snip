@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
-using System.Text;
 using Snip.Gdu.Scanner.Unix;
 
 namespace Snip.Gdu.Scanner.ExclusiveUsage;
@@ -27,18 +26,11 @@ public static class SystemSharedUsageMeter
         return new SharedUsageMeter(statuses, OperatingSystem.IsMacOS() ? new PrivateSizeReader(MacReadAttributes) : new ExtentMapReader(new LinuxCalls()));
     }
 
-    private static byte[] NullTerminatedUtf8(string path)
-    {
-        byte[] bytes = new byte[Encoding.UTF8.GetByteCount(path) + 1];
-        Encoding.UTF8.GetBytes(path, bytes);
-        return bytes;
-    }
-
     private static int MacReadAttributes(string path, byte[] request, byte[] answer)
     {
         // FSOPT_NOFOLLOW, and FSOPT_ATTR_CMN_EXTENDED for the bit set the private size is in.
         const uint Options = 0x01 | 0x20;
-        return GetAttrList(NullTerminatedUtf8(path), request, answer, (nuint)answer.Length, Options) == 0 ? 0 : Marshal.GetLastPInvokeError();
+        return GetAttrList(PathBytes.NullTerminated(path), request, answer, (nuint)answer.Length, Options) == 0 ? 0 : Marshal.GetLastPInvokeError();
     }
 
     private sealed class LinuxCalls : IExtentMapCalls
@@ -52,7 +44,7 @@ public static class SystemSharedUsageMeter
         // O_NOFOLLOW is one of the flags 64-bit Arm numbers its own way.
         private static readonly int NoFollow = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? 0x8000 : 0x2_0000;
 
-        public int Open(string path) => LinuxOpen(NullTerminatedUtf8(path), NonBlocking | CloseOnExec | NoFollow);
+        public int Open(string path) => LinuxOpen(PathBytes.NullTerminated(path), NonBlocking | CloseOnExec | NoFollow);
 
         public int ReadExtents(int descriptor, byte[] request) =>
             LinuxIoctl(descriptor, ReadExtentMap, request) == 0 ? 0 : Marshal.GetLastPInvokeError();
