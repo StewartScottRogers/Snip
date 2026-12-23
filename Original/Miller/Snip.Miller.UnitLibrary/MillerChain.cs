@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
+using Snip.Miller.Dsl.Parser;
 using Snip.Miller.Records;
 using Snip.Miller.VerbWiring;
 
@@ -14,6 +16,11 @@ namespace Snip.Miller;
 /// batch, and has mostly written it, when a verb after it, or the writer, fails on one of its records (ADR-0255). Here such a
 /// failure is held back until the verbs before it have had the rest of the batch (<see cref="HasFailed"/>) and the end of the
 /// stream; then <see cref="End"/> throws it.
+/// </para>
+/// <para>
+/// A verb hands a record on from inside its own call, so the call stack grows with the chain. .NET cannot catch a stack overflow, so
+/// a record goes on on a fresh stack when the current one is nearly full, and past the last of those the run stops with an
+/// error (ADR-0277).
 /// </para>
 /// </summary>
 internal sealed class MillerChain
@@ -135,7 +142,14 @@ internal sealed class MillerChain
             chain.running = index;
             try
             {
-                take(record, context);
+                if (RuntimeHelpers.TryEnsureSufficientExecutionStack())
+                {
+                    take(record, context);
+                }
+                else
+                {
+                    this.TakeOnFreshStack(record, context);
+                }
             }
             catch (Exception exception) when (chain.firstOutputVerb < index && EndsTheRun(exception))
             {
@@ -148,5 +162,18 @@ internal sealed class MillerChain
         }
 
         public void EndStreamAs(RecordContext context) => chain.context = context;
+
+        /// <summary>A verb after this one turns its own <see cref="DslNestingTooDeepException"/> into the end of the run, so one that arrives here is the chain's.</summary>
+        private void TakeOnFreshStack(MillerMap record, RecordContext context)
+        {
+            try
+            {
+                DslCallStack.Run((Take: take, Record: record, Context: context), static step => step.Take(step.Record, step.Context));
+            }
+            catch (DslNestingTooDeepException exception)
+            {
+                throw new MillerStopException("mlr: the then chain is too long.\n", exception);
+            }
+        }
     }
 }
