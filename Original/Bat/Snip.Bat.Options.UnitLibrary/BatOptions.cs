@@ -138,7 +138,7 @@ public sealed class BatOptions
     /// <summary>Gets a value indicating whether the help asked for was -h (the short help) rather than --help.</summary>
     public bool ShortHelp { get; internal set; }
 
-    /// <summary>Gets a value indicating whether -V/--version was given.</summary>
+    /// <summary>Gets a value indicating whether -V/--version was given; nothing after it was read or checked, as in bat.</summary>
     public bool Version { get; internal set; }
 
     /// <summary>Gets a value indicating whether the hidden --config-file was given.</summary>

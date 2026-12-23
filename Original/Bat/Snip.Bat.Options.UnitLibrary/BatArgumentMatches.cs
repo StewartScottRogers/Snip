@@ -9,6 +9,9 @@ internal sealed class BatArgumentMatches
     /// <summary>Gets the FILE arguments, in order.</summary>
     public List<string> Files { get; } = [];
 
+    /// <summary>Gets or sets a value indicating whether an argument with <see cref="BatArgumentSpec.EndsParse"/> ended the parse.</summary>
+    public bool ParseEnded { get; set; }
+
     /// <summary>Finds the occurrence of an argument, or null.</summary>
     /// <param name="spec">The argument.</param>
     /// <returns>The occurrence, or null.</returns>

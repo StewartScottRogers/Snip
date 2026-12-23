@@ -29,14 +29,18 @@ internal sealed class BatCommandLineParser
     {
         BatCommandLineParser parser = new(definition, tokens, programName);
         parser.ParseTokens();
-        parser.ResolvePending();
-        parser.CheckConflicts();
+        if (!parser.matches.ParseEnded)
+        {
+            parser.ResolvePending();
+            parser.CheckConflicts();
+        }
+
         return parser.matches;
     }
 
     private void ParseTokens()
     {
-        for (index = 0; index < tokens.Count; index++)
+        for (index = 0; index < tokens.Count && !matches.ParseEnded; index++)
         {
             string token = tokens[index];
             if (token == "--")
@@ -107,7 +111,7 @@ internal sealed class BatCommandLineParser
     private void ParseShortBundle(string token)
     {
         List<BatArgumentSpec> usedBefore = VisibleUsed();
-        for (int position = 1; position < token.Length; position++)
+        for (int position = 1; position < token.Length && !matches.ParseEnded; position++)
         {
             BatArgumentSpec spec = definition.FindShort(token[position])
                 ?? throw errors.UnknownArgument("-" + token[position], null, usedBefore, matches.Files.Count > 0);
@@ -203,6 +207,7 @@ internal sealed class BatCommandLineParser
         occurrence.Count++;
         occurrence.LastPosition = ++argumentsGiven;
         occurrence.LastGivenShort = givenShort;
+        matches.ParseEnded = spec.EndsParse;
         return occurrence;
     }
 

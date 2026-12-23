@@ -52,7 +52,7 @@ internal static class BatArgumentTables
         Single("acknowledgements"),
         Flag("set-terminal-title"),
         Single("help", 'h'),
-        Single("version", 'V'),
+        Single("version", 'V') with { EndsParse = true },
         Single("config-file") with { Hidden = true },
         Single("config-dir") with { Hidden = true },
         Single("cache-dir") with { Hidden = true },
