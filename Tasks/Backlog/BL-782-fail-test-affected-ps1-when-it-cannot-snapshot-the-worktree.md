@@ -1,5 +1,5 @@
 ---
-id: BL-781
+id: BL-782
 title: Fail Test-Affected.ps1 when it cannot snapshot the worktree
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-781 — Fail Test-Affected.ps1 when it cannot snapshot the worktree
+# BL-782 — Fail Test-Affected.ps1 when it cannot snapshot the worktree
 
 ## Goal
 
