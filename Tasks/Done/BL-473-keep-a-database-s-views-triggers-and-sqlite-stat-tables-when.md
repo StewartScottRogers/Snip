@@ -38,8 +38,8 @@ BL-459 took the views out of this task's title, goal and first criterion, as it 
 - Observed: a trigger's name clashes with no table, view or index. The clash that can happen is with a view the session could not
   load, and that is what the third criterion's test pins.
 - Checked against the sqlite3 3.50.4 shell: 72 runs of `snip csv csvsql --db --query` and the shell on copies of one database (three
-  encodings, page sizes 512, 4096 and 65536, eight statements). In the 54 that saved, the schema, statistics, rows and `integrity_check`
-  were the same. 9 broke a UNIQUE constraint in both, and 9 wrote to a table with a trigger and were refused, the file unchanged.
+  encodings, page sizes 512, 4096 and 65536, eight statements). In the 54 that saved, the schema, `sqlite_stat1`, the rows of table `u` (no other table's) and `integrity_check`
+  were the same. 9 broke a UNIQUE constraint in the shell (Snip's own error for them was not checked), and 9 wrote to a table with a trigger and were refused, the file unchanged.
 - Filed BL-739: DROP TRIGGER, and refusing at the statement.
 
 ## Log
