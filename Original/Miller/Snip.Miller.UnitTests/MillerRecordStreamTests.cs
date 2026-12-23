@@ -31,6 +31,18 @@ public sealed class MillerRecordStreamTests
     }
 
     [TestMethod]
+    public void Run_FatalErrorAfterMoreOutputThanMayBeHeld_KeepsWhatWasWritten()
+    {
+        FakeMillerSystem system = new();
+        system.Files.Files["long.csv"] = "a\n" + new string('x', 1024 * 1024) + "\n2\n";
+
+        (int exitCode, string output, _) = FakeMillerSystem.RunWith(system, string.Empty, "--icsv", "--ojson", "repeat", "-n", "20", "then", "put", "if (NR==2) {$c = asserting_int(\"q\")}", "long.csv");
+
+        Assert.AreEqual(1, exitCode);
+        Assert.IsGreaterThanOrEqualTo(MillerOutput.LargestHeldLength, output.Length);
+    }
+
+    [TestMethod]
     public void Run_CsvSchemaChange_KeepsTheEarlierOutput()
     {
         FakeMillerSystem system = new();

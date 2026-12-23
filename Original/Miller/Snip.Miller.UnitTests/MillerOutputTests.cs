@@ -25,4 +25,20 @@ public sealed class MillerOutputTests
         Assert.AreSame(output, millerOutput.Direct);
         Assert.AreSame(error, millerOutput.Error);
     }
+
+    [TestMethod]
+    public void WriteStandardOutput_HeldTextReachesTheLimit_IsWrittenBeforeTheBatchEnds()
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+        MillerOutput millerOutput = new(output, error);
+
+        millerOutput.WriteStandardOutput(new string('x', MillerOutput.LargestHeldLength - 1));
+        int lengthBelowTheLimit = output.GetStringBuilder().Length;
+        millerOutput.WriteStandardOutput("y");
+
+        Assert.AreEqual(0, lengthBelowTheLimit);
+        Assert.AreEqual(MillerOutput.LargestHeldLength, output.GetStringBuilder().Length);
+        Assert.AreEqual(0, millerOutput.Held.GetStringBuilder().Length);
+    }
 }

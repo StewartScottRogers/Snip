@@ -6,6 +6,15 @@ public static class RecordsVerbCatalogue
     /// <summary>Gets the verbs.</summary>
     public static IReadOnlyList<VerbEntry> Verbs { get; } =
     [
+        CheckVerb.Entry,
+        DecimateVerb.Entry,
+        GapVerb.Entry,
+        GrepVerb.Entry,
+        GroupByVerb.Entry,
+        GroupLikeVerb.Entry,
+        RepeatVerb.Entry,
         SeqgenVerb.Entry,
+        SkipTrivialRecordsVerb.Entry,
+        TacVerb.Entry,
     ];
 }

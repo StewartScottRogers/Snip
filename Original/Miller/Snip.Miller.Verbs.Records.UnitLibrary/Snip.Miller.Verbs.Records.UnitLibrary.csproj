@@ -5,6 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Snip.Miller.Formats.UnitLibrary\Snip.Miller.Formats.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Records.UnitLibrary\Snip.Miller.Records.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Miller.Verbs.Contracts.UnitLibrary\Snip.Miller.Verbs.Contracts.UnitLibrary.csproj" />
   </ItemGroup>

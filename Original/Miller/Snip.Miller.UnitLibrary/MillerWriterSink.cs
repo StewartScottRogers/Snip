@@ -43,5 +43,6 @@ internal sealed class MillerWriterSink : IRecordSink
         written = this.unflattener?.Unflatten(written) ?? written;
         written = this.collectionText?.Render(written) ?? written;
         this.writer.WriteRecord(written, this.output.Held);
+        this.output.WriteHeldWhenLarge();
     }
 }
