@@ -14,6 +14,19 @@ The repository root has no `NOTICE` file at that tag. GitHub's detection also na
 Snip takes gdu under the MIT licence, the same licence as Snip's own code. The attribution this
 requires is in `Original/Gdu/Snip.Gdu.UnitLibrary/CLAUDE.md`.
 
+### The modules behind the command line and the config file
+
+Versions from `go.mod` at tag v6.0.0, the same as the pinned `gdu.exe` names. Licences confirmed on 2026-12-23 (BL-643) from the licence
+files in the module files the Go proxy serves. The notices of both are in `THIRD-PARTY-NOTICES.txt`.
+
+| Module | Version | Licence and copyright line | Read at | Does Snip hold any of it? |
+| --- | --- | --- | --- | --- |
+| `github.com/spf13/pflag` | v1.0.10 | BSD-3-Clause, "Copyright (c) 2012 Alex Ogier", "Copyright (c) 2012 The Go Authors" | <https://proxy.golang.org/github.com/spf13/pflag/@v/v1.0.10.zip> | Yes, by comparison: `GduFlagParser` takes the steps of `parseLongArg` and `parseSingleShortArg` and holds pflag's error texts. |
+| `gopkg.in/yaml.v3` | v3.0.1 | MIT for the files from libyaml, "Copyright (c) 2006-2011 Kirill Simonov"; Apache-2.0 for the rest, "Copyright (c) 2011-2019 Canonical Ltd", with a `NOTICE` | <https://proxy.golang.org/gopkg.in/yaml.v3/@v/v3.0.1.zip> | Yes, by comparison: `GduYamlFloat` quotes `resolve.go`'s number pattern, `GduYamlTimestamp` its date layouts, and the errors are its texts. The reader itself is hand-built (ADR-0123). |
+
+`snip disk`'s screen measures characters with `TerminalCellWidth` in `Shared/TerminalDevices`, whose ranges follow Unicode's data:
+`Miller.md`, "Unicode's width data", records its licence.
+
 ## How the port is made
 
 **The port may read gdu's source** (Go) and translate it to C#. ADR-0003 asks for the licence to be

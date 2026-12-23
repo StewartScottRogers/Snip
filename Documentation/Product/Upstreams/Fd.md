@@ -17,6 +17,17 @@ The repository root has no `NOTICE` file at that tag. GitHub's detection names o
 Snip takes fd under the MIT licence, the same licence as Snip's own code. The attribution this
 requires is in `Original/Fd/Snip.Fd.UnitLibrary/CLAUDE.md`.
 
+### The crate behind option suggestions
+
+clap 4.6.7 picks the "similar argument" it suggests with the `strsim` crate. fd 10.5.2's `Cargo.lock` pins it at 0.11.1, the version
+the pinned `fd.exe` names. Licence confirmed on 2026-12-23 (BL-643): **MIT**, "Copyright (c) 2015 Danny Guo", "Copyright (c) 2016 Titus
+Wormer", "Copyright (c) 2018 Akash Kurdekar", from `LICENSE` and `Cargo.toml` in
+<https://static.crates.io/crates/strsim/strsim-0.11.1.crate>, whose SHA-256 equals the lock file's checksum.
+
+Whether Snip holds its code is **not known**: `JaroSimilarity` in `Snip.Fd.Options` follows the crate's `generic_jaro` step for step (the
+same search range, match flags and halved transpositions), and neither BL-006, ADR-0016 nor the commit says whether the source was
+read. Its notice is therefore in `THIRD-PARTY-NOTICES.txt`.
+
 ## How the port is made
 
 **The port may read fd's source** and translate it to C#. ADR-0003 asks for the licence to be

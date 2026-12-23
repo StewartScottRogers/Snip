@@ -19,6 +19,20 @@ The repository root has no `NOTICE` file. GitHub's detection also names EUPL-1.2
 The pinned binary embeds the names of its dependencies, and none is a lines-of-code counter, so `--code` and
 `--loc` are eza's own code and under the same rule: measured, never read (ADR-0201, 2026-12-22).
 
+### The crates behind option suggestions and column widths
+
+These are other projects' crates, not eza's code. The versions are those eza v0.23.5's `Cargo.lock` pins and the pinned `eza.exe` names;
+eza's source was not read. Licences confirmed on 2026-12-23 (BL-643) from the licence file and `Cargo.toml` in each package, whose SHA-256
+equals the lock file's checksum.
+
+| Crate | Version | Licence | Read at | Does Snip hold any of it? |
+| --- | --- | --- | --- | --- |
+| `strsim` | 0.11.1 | MIT, "Copyright (c) 2015 Danny Guo", "2016 Titus Wormer", "2018 Akash Kurdekar" | <https://static.crates.io/crates/strsim/strsim-0.11.1.crate> | Not known. `JaroSimilarity` is a copy of `Snip.Fd.Options`' (BL-091), which follows the crate step for step; see `Fd.md`. |
+| `unicode-width` | 0.1.14 and 0.2.2 | MIT OR Apache-2.0, "Copyright (c) 2015 The Rust Project Developers"; Snip takes MIT | <https://static.crates.io/crates/unicode-width/unicode-width-0.1.14.crate>, <https://static.crates.io/crates/unicode-width/unicode-width-0.2.2.crate> | None found: `NameWidth` is a short list of ranges, the crate a packed lookup table. Where the list came from is not known. |
+
+The notices of both are in `THIRD-PARTY-NOTICES.txt`, with that of the Unicode data `NameWidth`'s ranges follow (`Miller.md`, "Unicode's
+width data").
+
 ## How the port is made
 
 **The port never reads eza's source** (Rust), at any tag, nor exa's. The EUPL-1.2 is a copyleft

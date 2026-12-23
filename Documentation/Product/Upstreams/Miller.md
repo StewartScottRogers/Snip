@@ -40,7 +40,33 @@ Both allow a derived work that keeps their notices, and both are compatible with
 files under MIT and the rest under Apache-2.0, which also asks that a changed file says it was changed, and that the
 text of `NOTICE` goes with the derived work. All of these notices are in
 `Original/Miller/Snip.Miller.Yaml.UnitLibrary/CLAUDE.md`, with which file came from which licence. They
-also belong in the notices of any package that ships `Snippy.Miller`.
+are also in `THIRD-PARTY-NOTICES.txt`, which every package and release archive carries.
+
+### The modules behind -s files, strftime, strptime and column widths
+
+Versions from `go.mod` at tag v6.24.0, the same as the pinned `mlr.exe` names. Licences confirmed on 2026-12-23 (BL-643) from the licence
+files in the module files the Go proxy serves. Each is **MIT**, and its notice is in `THIRD-PARTY-NOTICES.txt`.
+
+| Module | Version | Copyright line | Read at | Does Snip hold any of it? |
+| --- | --- | --- | --- | --- |
+| `github.com/kballard/go-shellquote` | v0.0.0-20180428030007-95032a82bc51 | Copyright (C) 2014 Kevin Ballard | <https://proxy.golang.org/github.com/kballard/go-shellquote/@v/v0.0.0-20180428030007-95032a82bc51.zip> | Its three error texts and its character sets, yes. `MillerShellWords` is built differently; whether the source was read is not known. |
+| `github.com/lestrrat-go/strftime` | v1.2.1 | Copyright (c) 2016 lestrrat | <https://proxy.golang.org/github.com/lestrrat-go/strftime/@v/v1.2.1.zip> | None found: `MillerStrftimeFormatter` has the same letters, measured on mlr (ADR-0095), and its own arithmetic. Whether the source was read is not known. |
+| `github.com/rivo/uniseg` | v0.4.7 | Copyright (c) 2019 Oliver Kuederle | <https://proxy.golang.org/github.com/rivo/uniseg/@v/v0.4.7.zip> | None found: `DisplayWidth` and `TerminalWidth` hold a short list of wide ranges and use .NET's categories and segmentation; ADR-0112 did not port uniseg's tables. Where the list came from is not known. |
+
+`pkg/pbnjay-strptime`, a copy inside Miller's own source, is **MIT**, not Miller's BSD-2-Clause: the header of `strptime.go` at tag v6.24.0
+(<https://raw.githubusercontent.com/johnkerl/miller/v6.24.0/pkg/pbnjay-strptime/strptime.go>) says "Copyright (c) 2013 Jeremy Jay" and
+gives the MIT text. Snip translated its rules (ADR-0110), and its notice is in `THIRD-PARTY-NOTICES.txt`.
+
+### Unicode's width data
+
+Six classes hold a list of the characters two columns wide: `DisplayWidth` and `TerminalWidth` (Miller), `DisplayWidth` (bat),
+`NameWidth` (eza), `FzfDisplayWidth` (fzf) and `TerminalCellWidth` (`Shared/TerminalDevices`, for fzf and gdu). Compared on 2026-12-23,
+47 of the 62 ranges in `TerminalCellWidth` are exactly the wide and fullwidth runs of Unicode 15.0.0's `EastAsianWidth.txt`
+(<https://www.unicode.org/Public/15.0.0/ucd/EastAsianWidth.txt>), and equally of 15.1.0's and 16.0.0's; the other 15 are simplified blocks. So Snip
+holds data that follows Unicode's. Which version or copy it was made from is **not known**.
+
+The data is under the **Unicode License V3**, "Copyright © 1991-2026 Unicode, Inc.", read on 2026-12-23 at
+<https://www.unicode.org/license.txt>. Its notice is in `THIRD-PARTY-NOTICES.txt`.
 
 ## How the port is made
 

@@ -44,6 +44,24 @@ are in `Original/Bat/Snip.Bat.UnitLibrary/Assets/Crates`, with those of the tabl
 | `sysinfo` | 0.33.1 | MIT | Copyright (c) 2015 Guillaume Gomez |
 | `syntect` (translated under ADR-0062) | 5.3.0 | MIT | Copyright (c) 2017 Tristan Hume, Keith Hall, Google Inc and other contributors |
 
+### Crates behind options, the config file, directories and widths
+
+Licences confirmed on 2026-12-23 (BL-643) from the licence file and `Cargo.toml` in the packages crates.io serves, whose SHA-256 equals
+the checksum in bat 0.27.0's `Cargo.lock`. Snip takes each under the **MIT** licence, and `THIRD-PARTY-NOTICES.txt` holds the notice of each.
+
+| Crate | Version | Licence and copyright line | Read at | Does Snip hold any of it? |
+| --- | --- | --- | --- | --- |
+| `strsim` | 0.11.1 | MIT, "Copyright (c) 2015 Danny Guo", "2016 Titus Wormer", "2018 Akash Kurdekar" | <https://static.crates.io/crates/strsim/strsim-0.11.1.crate> | Not known. `BatSimilarArgument.Jaro` follows its `generic_jaro` step for step; no record says whether the source was read. |
+| `shell-words` | 1.1.1 | MIT/Apache-2.0, "Copyright (c) 2016 Tomasz Miąsko" | <https://static.crates.io/crates/shell-words/shell-words-1.1.1.crate> | Yes, by comparison: `BatShellWords` has the eight states of its `split`, under the same names and with the same transitions. |
+| `unicode-width` | 0.2.2 | MIT OR Apache-2.0, "Copyright (c) 2015 The Rust Project Developers" | <https://static.crates.io/crates/unicode-width/unicode-width-0.2.2.crate> | None found: `DisplayWidth` is a list of ranges and .NET's character categories, the crate a packed lookup table. Where the list came from is not known. |
+| `etcetera` | 0.11.0 | MIT OR Apache-2.0; its MIT text has no copyright line | <https://static.crates.io/crates/etcetera/etcetera-0.11.0.crate> | Not known. `BatDirectories` applies the one rule its `Xdg` strategy does (an absolute path in the variable, else the folder in the home directory), which the XDG specification also states; the code differs. |
+
+`DisplayWidth`'s ranges follow Unicode's data: `Miller.md`, "Unicode's width data", records its licence.
+
+`syntect` **5.2.0** is **MIT** too. ADR-0062 translated the parser from 5.2; bat 0.27.0's `Cargo.lock` pins 5.3.0 (the table above). The
+`LICENSE.txt` of both was read on 2026-12-23 at <https://static.crates.io/crates/syntect/syntect-5.2.0.crate> and
+<https://static.crates.io/crates/syntect/syntect-5.3.0.crate>, and they are the same file.
+
 ### Bundled syntaxes and themes
 
 bat's `assets/syntaxes` and `assets/themes` hold 94 Git submodules at v0.27.0 (`.gitmodules`):

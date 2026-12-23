@@ -14,6 +14,16 @@ The repository root has no `NOTICE` file at that tag. GitHub's detection also na
 Snip takes fzf under the MIT licence, the same licence as Snip's own code. The attribution this
 requires is in `Original/Fzf/Snip.Fzf.UnitLibrary/CLAUDE.md`.
 
+### The module behind column widths
+
+fzf measures columns with `github.com/rivo/uniseg`, which `go.mod` at tag v0.76.0 and the pinned `fzf.exe` give as v0.4.7. Licence
+confirmed on 2026-12-23 (BL-643): **MIT**, "Copyright (c) 2019 Oliver Kuederle", from `LICENSE.txt` in
+<https://proxy.golang.org/github.com/rivo/uniseg/@v/v0.4.7.zip>.
+
+None of its code or tables was found in Snip: `FzfDisplayWidth` splits text with .NET's `StringInfo` and holds a short list of wide
+ranges, where uniseg has its own segmentation and Unicode's whole width table. Where that list came from is **not known**, so uniseg's
+notice is in `THIRD-PARTY-NOTICES.txt`, with that of the Unicode data the ranges follow (`Miller.md`, "Unicode's width data").
+
 ## How the port is made
 
 **The port may read fzf's source** (Go) and translate it to C#. ADR-0003 asks for the licence to be
