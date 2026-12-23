@@ -31,3 +31,4 @@ BL-066 refuses both with exit 2, although rg's own "No files were searched" mess
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 970e3a89 4e5f45a5 db405df1.
