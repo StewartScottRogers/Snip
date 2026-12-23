@@ -30,3 +30,4 @@ Measured by BL-134 (2026-12-18, pinned gdu.exe, empty `--config-file`): a juncti
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 15767242 45a3a303.
