@@ -34,4 +34,4 @@ implements it; tests use a hand-written fake.
 - The syntax tree keeps no operator spelling, so messages that SQLite words with the operator as written (`GLOB()`,
   `REGEXP`) use upper case.
 - `name(*)` of a scalar function is accepted for the date and time functions only (`IStatementTimeFunction`). Known
-  difference: SQLite takes it for every function that takes no arguments, such as `char(*)` (observed; BL-576).
+  difference: SQLite takes it for every function that takes no arguments, such as `char(*)` (observed; BL-585).
