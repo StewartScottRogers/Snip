@@ -36,7 +36,7 @@ A small `.gz` file that decompresses to gigabytes ends in `MemoryError` instead 
 - Two older tests pinned what Python does not do and were corrected from that source: `repr` of `'` and of a backslash in the `BadGzipFile` text, and a six-byte
   file expected to be `zlib.error`, which is `EOFError` in Python; the test now uses a corrupt body after a whole header.
 - Memory: the buffer doubles only up to the limit. A file within the limit is then copied once into the array that is decoded, as for `.bz2` and `.xz`.
-- The text of `zlib.error` is still fixed, not zlib's own: BL-754.
+- The text of `zlib.error` is still fixed, not zlib's own: BL-760.
 
 ## Log
 

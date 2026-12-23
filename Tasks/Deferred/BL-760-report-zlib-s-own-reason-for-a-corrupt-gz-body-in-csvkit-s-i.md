@@ -1,5 +1,5 @@
 ---
-id: BL-754
+id: BL-760
 title: Report zlib's own reason for a corrupt .gz body in csvkit's input layer
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-754 — Report zlib's own reason for a corrupt .gz body in csvkit's input layer
+# BL-760 — Report zlib's own reason for a corrupt .gz body in csvkit's input layer
 
 ## Goal
 
