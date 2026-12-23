@@ -32,3 +32,4 @@ BL-111 (ADR-0134) answers each of these with "not yet ported" (BatRun, BatComman
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 8edd7077 5775ec2c 3df3b89a e2545c4f.
