@@ -29,6 +29,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 | `Actions/Deletion/` | Deleting and emptying the marked items or the selected one: the question, what is refused, the disk (`IDeletionFiles`, ADR-0204, ADR-0316) |
 | `Actions/Launching/` | The shell, opening an item, and Ctrl+Z (ADR-0312) |
 | `Actions/Marking/` | Marking items (space) and printing their paths after quitting (p) |
+| `Actions/Filtering/` | The input lines of the name and type filters (ADR-0318); which items are left is `Listing/ListingFilters` |
 | `Input/` | Bytes to keys (`KeyDecoder`), movement keys |
 | `Listing/` | What is listed (`DirectoryBrowser`) and how it is drawn (`ListingView`, `ListingRowFormatter`) |
 | `Loading/` | The scan running beside the UI: its progress, and stopping it |

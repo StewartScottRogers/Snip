@@ -14,6 +14,8 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     private List<ListingRow> rows = [];
     private int visibleRows;
 
+    private int FirstItemRow => parents.Count > 0 ? 1 : 0;
+
     /// <summary>Gets what is listed: a directory, or a file scanned as the only root, which lists nothing; null before there is a tree.</summary>
     public DiskItem? Current { get; private set; }
 
@@ -43,6 +45,9 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
 
     /// <summary>Gets which way the rows are sorted.</summary>
     public DiskSortOrder SortOrder { get; private set; } = DiskSortOrder.Descending;
+
+    /// <summary>Gets the filters in force; listing another directory closes them.</summary>
+    public ListingFilters Filters { get; } = new(order);
 
     /// <summary>Gets the sums the footer shows.</summary>
     public ListingTotals Totals { get; private set; }
@@ -147,6 +152,31 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
         Select(SelectedRow + 1);
     }
 
+    /// <summary>Opens a filter that leaves every item so far, and unmarks the marked items, as gdu does.</summary>
+    /// <param name="kind">Which filter.</param>
+    public void OpenFilter(ListingFilterKind kind)
+    {
+        Filters[kind] = string.Empty;
+        MarkedItems.Clear();
+    }
+
+    /// <summary>Changes a filter's text and lists what the filters leave from its first row, with nothing marked.</summary>
+    /// <param name="kind">Which filter.</param>
+    /// <param name="text">The text.</param>
+    public void Filter(ListingFilterKind kind, string text)
+    {
+        Filters[kind] = text;
+        ListFiltered();
+    }
+
+    /// <summary>Closes a filter and lists what is left without it from its first row, with nothing marked.</summary>
+    /// <param name="kind">Which filter.</param>
+    public void CloseFilter(ListingFilterKind kind)
+    {
+        Filters.Close(kind);
+        ListFiltered();
+    }
+
     /// <summary>Moves the selection.</summary>
     /// <param name="movement">Where to.</param>
     public void Move(Movement movement) => Select(movement switch
@@ -173,29 +203,47 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     private void List(DiskItem item)
     {
         ignoredRows.Clear();
+        Filters.CloseAll();
         MarkedItems.Clear();
         ReplaceCurrent(item);
+    }
+
+    private void ListFiltered()
+    {
+        MarkedItems.Clear();
+        Refresh();
+        FirstVisibleRow = 0;
+        SelectedRow = 0;
     }
 
     private void Select(int row) => SelectedRow = Math.Clamp(row, 0, Math.Max(0, rows.Count - 1));
 
     private void Refresh()
     {
-        ListRows();
-        List<DiskItem> counted = [.. rows.Where(row => row.Item is not null && !row.IsIgnored).Select(row => row.Item!)];
-        Totals = TotalsOf(counted);
-        BarMaxima = Columns.ShowRelativeSize ? LargestOf(counted) : (Totals.DiskUsage, Totals.ApparentSize);
+        IReadOnlyList<DiskItem> items = order.Sort(Current is DiskDirectory directory ? directory.Children : [], KeyInColumns(), SortOrder);
+        ListRows(items);
+        Totals = TotalsOf([.. rows.Where(row => row.Item is not null && !row.IsIgnored).Select(row => row.Item!)]);
+        BarMaxima = BarMaximaOf(items);
+    }
+
+    // The bars are parts of all items, those the filters leave out too. gdu knows ignored rows by their index alone,
+    // so while a filter is in force it can leave other items out here than it shows as ignored.
+    private (long DiskUsage, long ApparentSize) BarMaximaOf(IReadOnlyList<DiskItem> items)
+    {
+        List<DiskItem> whole = [.. items.Where((_, index) => !ignoredRows.Contains(FirstItemRow + index))];
+        return Columns.ShowRelativeSize ? LargestOf(whole) : (whole.Sum(item => item.DiskUsage), whole.Sum(item => item.ApparentSize));
     }
 
     private static ListingTotals TotalsOf(List<DiskItem> items) =>
         new(items.Sum(item => item.DiskUsage), items.Sum(item => item.ApparentSize), items.Sum(item => item.ItemCount));
 
-    private void ListRows()
+    private void ListRows(IReadOnlyList<DiskItem> items)
     {
-        IReadOnlyList<DiskItem> children = Current is DiskDirectory directory ? directory.Children : [];
         rows = parents.Count > 0 ? [new ListingRow(null, IsIgnored: false)] : [];
-        int firstItemRow = rows.Count;
-        rows.AddRange(order.Sort(children, KeyInColumns(), SortOrder).Select((item, index) => new ListingRow(item, ignoredRows.Contains(firstItemRow + index))));
+        if (Current is not null)
+        {
+            rows.AddRange(items.Where(Filters.LeftIn(Current)).Select((item, index) => new ListingRow(item, ignoredRows.Contains(FirstItemRow + index))));
+        }
     }
 
     private DiskSortKey KeyInColumns() =>
