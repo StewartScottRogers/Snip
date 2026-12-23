@@ -9,13 +9,13 @@ namespace Snip.Miller.VerbWiring;
 
 /// <summary>
 /// Reads <c>join</c>'s left file with the main input options and join's own left-file flags on top, as mlr 6.24.0
-/// does. A file that cannot be opened or read stops the run at once (<c>mlr: open x: ...</c>), its output lost.
+/// does, and decompressed as they say or as its name does. A file that cannot be opened or read stops the run at once (<c>mlr: open x: ...</c>), its output lost.
 /// </summary>
 /// <param name="options">The main options.</param>
-/// <param name="files">The files.</param>
+/// <param name="opener">Opens the left file.</param>
 /// <param name="readFile">Reads a file a main flag names.</param>
 /// <param name="commentOutput">Where passed comments go.</param>
-internal sealed class MillerJoinLeftRecords(MillerOptions options, IMillerFiles files, Func<string, MillerFileRead> readFile, TextWriter commentOutput) : IJoinLeftRecordSource
+internal sealed class MillerJoinLeftRecords(MillerOptions options, MillerInputOpener opener, Func<string, MillerFileRead> readFile, TextWriter commentOutput) : IJoinLeftRecordSource
 {
     /// <inheritdoc/>
     public IEnumerable<MillerMap> ReadLeftRecords(JoinLeftFile leftFile)
@@ -35,7 +35,7 @@ internal sealed class MillerJoinLeftRecords(MillerOptions options, IMillerFiles 
     private IEnumerable<MillerMap> Read(string fileName, MillerOptions leftOptions)
     {
         IRecordReader reader = Stop(() => MillerRecordReaders.Create(leftOptions, new JsonListInput(), MillerFormatSettings.Columns(leftOptions.Reader), fileName));
-        using TextReader input = Stop(() => files.OpenInput(fileName));
+        using TextReader input = Stop(() => opener.Open(fileName, leftOptions.Reader));
         using IEnumerator<MillerMap> records = Stop(() => MillerRecordReaders.Read(reader, input, commentOutput, fileName).GetEnumerator());
         while (Stop(records.MoveNext))
         {

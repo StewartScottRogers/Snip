@@ -31,6 +31,10 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 - `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerOutput.Held`.
   - `--igen` opens no input and ignores `-n`. It stops after a full batch once `head` wants no more, unless a `tee` or `split` before the `head` still needs the records; file inputs are read to their end.
   - An input that fails to open or read stops only that input. The last such error is printed after the stream ends.
+  - `MillerInputOpener` opens every input, the main ones and join's left file: `file://` names, decompression by flag or by the end of the
+    name (`MillerInputDecompression`), and what snip refuses (network and zstd input). A new way to read an input goes there, not in a reader.
+    It decompresses as records are read. Damaged data throws an `IOException` with Go's message after the text before it: line formats and
+    CSV end there, JSON and YAML report it, and for XTAB the opener writes it to standard error.
   - A DSL error with `WritesEarlierOutput` ends the writer and keeps the output.
   - Assertions, verb runtime errors and `MillerStopException` (join's left file, a family verb's `VerbStoppedException`) lose the output.
   - A failure of `tee` or `split` (`MillerStopException.EndsLaterVerbs`) ends the verbs after it and the writer, and keeps the output (ADR-0255).

@@ -6,6 +6,7 @@ using Snip.Miller.Formats.Json;
 using Snip.Miller.Options;
 using Snip.Miller.Records;
 using Snip.Miller.Verbs.Stats;
+using Snip.StandardStreams;
 
 namespace Snip.Miller;
 
@@ -19,11 +20,11 @@ namespace Snip.Miller;
 /// after it end first too. When a <c>tee</c> or <c>split</c> comes before the failure, the batch is read to its end first, for its file. A writer failure keeps what was written.
 /// </summary>
 /// <param name="options">The main options.</param>
-/// <param name="files">The files.</param>
+/// <param name="opener">Opens the inputs.</param>
 /// <param name="standardInput">Standard input.</param>
 /// <param name="output">Standard output and standard error.</param>
 /// <param name="jsonList">Where the JSON reader marks a top-level array, shared with the writer.</param>
-internal sealed class MillerRecordStream(MillerOptions options, IMillerFiles files, TextReader standardInput, MillerOutput output, JsonListInput jsonList)
+internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpener opener, TextReader standardInput, MillerOutput output, JsonListInput jsonList)
 {
     private const string StandardInputName = "(stdin)";
 
@@ -119,31 +120,34 @@ internal sealed class MillerRecordStream(MillerOptions options, IMillerFiles fil
 
         if (options.FileNames.Count == 0)
         {
-            return this.Send(chain, context with { FileNumber = 1 }, standardInput);
+            return this.SendOpened(chain, context, context with { FileNumber = 1 }, () => opener.OpenStandardInput(standardInput, options.Reader));
         }
 
         foreach (string fileName in options.FileNames.TakeWhile(_ => !chain.HasFailed))
         {
-            context = this.SendFile(chain, context with { FileName = fileName, FileNumber = context.FileNumber + 1, FileRecordNumber = 0 });
+            RecordContext next = context with { FileName = fileName, FileNumber = context.FileNumber + 1, FileRecordNumber = 0 };
+            context = this.SendOpened(chain, context, next, () => opener.Open(fileName, options.Reader));
         }
 
         return context;
     }
 
-    private RecordContext SendFile(MillerChain chain, RecordContext context)
+    /// <summary>Opens an input and sends its records. One that does not open leaves the context as it was, as in mlr (measured).</summary>
+    private RecordContext SendOpened(MillerChain chain, RecordContext before, RecordContext context, Func<TextReader> open)
     {
         TextReader input;
         try
         {
-            input = files.OpenInput(context.FileName);
+            input = open();
         }
         catch (IOException exception)
         {
             this.readError = "mlr: " + exception.Message;
-            return context;
+            return before;
         }
 
-        using (input)
+        // Standard input is the caller's to close.
+        using (ReferenceEquals(input, standardInput) ? null : input)
         {
             return this.Send(chain, context, input);
         }
@@ -180,6 +184,12 @@ internal sealed class MillerRecordStream(MillerOptions options, IMillerFiles fil
         catch (MillerFormatException exception)
         {
             this.readError = exception.Message;
+            return false;
+        }
+        catch (IOException exception) when (exception is not OutputReaderGoneException)
+        {
+            // JSON alone: the other readers take an input that fails as it is read for one that has ended, as mlr's do, or word the failure themselves.
+            this.readError = "mlr: " + exception.Message;
             return false;
         }
     }

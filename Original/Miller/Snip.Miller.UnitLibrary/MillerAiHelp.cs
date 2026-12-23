@@ -35,6 +35,9 @@ internal static class MillerAiHelp
         - Fixed-width PPRINT input, whose names and values may hold spaces: `--fw`, or `--fixed spec` (`widths:4,5`,
           `left-align`, `left-align-multi-word` (what `--fw` means), `right-align`, `right-align-multi-word`).
         - Flatten: `--flatsep`, `--no-auto-flatten`, `--no-auto-unflatten`.
+        - Compressed input: `--gzin`, `--zin` and `--bz2in`, for every file, standard input and `join`'s left file; without a flag a
+          file whose name ends in `.gz`, `.z` or `.bz2` is decompressed. Not yet ported (exit 2): `--zstdin` and `.zst`.
+          `file://path` reads `path`; `http://` and `https://` are refused, exit 2, since Snip never touches the network.
         - Comments: `--pass-comments`, `--skip-comments`, `--pass-comments-with x`, `--skip-comments-with x`.
         - Other: `-n`, `--from file`, `--mfrom files --`, `--files file`, `-s file`, `--norc`, `--profile name`,
           `--tz`, `--seed`, `-S`, `-A`, `-O`, `--no-dedupe-field-names`, `--records-per-batch`.
@@ -54,7 +57,7 @@ internal static class MillerAiHelp
           `type-arithmetic-info-extended`, `list-separator-aliases`, `list-separator-regex-aliases`, `flags` (as `-g`) and its
           sections (`csv/tsv-only-flags`, `separator-flags`, ...; `topics` names them), which stop as `-g` does.
         - Not yet ported (exit 2, "not yet ported from Miller"): `-I`, `--prepipe`, `--prepipex`,
-          `--gzin`/`--bz2in`/`--zin`/`--zstdin`, `--ofmt` (and `MLR_OFMT`), `--load`, `--mload`,
+          `--zstdin`, `--ofmt` (and `MLR_OFMT`), `--load`, `--mload`,
           `--nr-progress-mod`, `-C`, `--no-auto-unsparsify`, `--errors-json`, `--time`, and the rest of
           the help: `help <any name>`, `help find`, `--as-json`.
 

@@ -40,7 +40,7 @@ internal sealed class MillerDiskFiles(bool windows) : IMillerFiles
     }
 
     /// <inheritdoc/>
-    public TextReader OpenInput(string path)
+    public Stream OpenInput(string path)
     {
         if (Directory.Exists(path))
         {
@@ -49,7 +49,7 @@ internal sealed class MillerDiskFiles(bool windows) : IMillerFiles
 
         try
         {
-            return new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, SharedAsGoShares), Utf8, detectEncodingFromByteOrderMarks: false);
+            return new FileStream(path, FileMode.Open, FileAccess.Read, SharedAsGoShares);
         }
         catch (Exception exception) when (IsFileFailure(exception))
         {
