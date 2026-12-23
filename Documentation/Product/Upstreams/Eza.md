@@ -131,7 +131,7 @@ From the man page, checked against the binary where noted. Each `EZA_` variable 
 | `EZA_ICON_SPACING` | Spaces between an icon and its name. |
 | `NO_COLOR` | Turns colours off whatever its value; `--color` wins. |
 | `LS_COLORS`, `EZA_COLORS` | Colour scheme (format in `eza_colors(5)`); measured: `EZA_COLORS='*.txt=31'` prints `ESC[31ma.txt`. |
-| `EZA_OVERRIDE_GIT` | Overrides `--git` and `--git-repos`. |
+| `EZA_OVERRIDE_GIT` | Set to anything, empty included, removes the `--git` and `--git-repos` columns, as `--no-git` does; `--git-ignore` still works. |
 | `EZA_MIN_LUMINANCE` | Minimum luminance (-100 to 100) for `--color-scale`. |
 | `EZA_ICONS_AUTO` | As `--icons=auto` unless `--icons` is given. |
 | `EZA_STDIN_SEPARATOR` | Separator for file names read from standard input (measured above). |

@@ -210,3 +210,4 @@ as one line.
 | [0200](ADR-0200-gdu-s-key-actions-act-through-the-session-s-seams.md) | gdu's key actions act through the session's seams | Accepted | 2026-12-22 |
 | [0201](ADR-0201-snip-list-counts-lines-of-code-by-eza-s-measured-rules-each-build-s-own.md) | snip list counts lines of code by eza's measured rules, each build's own | Accepted | 2026-12-22 |
 | [0202](ADR-0202-snip-disk-completes-from-gdu-s-measured-help-and-by-gdu-s-name.md) | snip disk completes from gdu's measured help, and by gdu's name | Accepted | 2026-12-22 |
+| [0203](ADR-0203-snip-list-s-git-columns-follow-the-arguments-repositories-as-eza-s-do.md) | snip list's git columns follow the FILE arguments' repositories, as eza's do | Accepted | 2026-12-22 |
