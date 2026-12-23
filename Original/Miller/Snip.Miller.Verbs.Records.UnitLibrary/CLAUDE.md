@@ -2,9 +2,8 @@
 
 Verbs that make, pass, drop, repeat or reorder whole records. Part of the Miller port behind `snip data`. Ported: check, decimate, gap, grep, group-by, group-like, repeat, seqgen, skip-trivial-records, tac.
 
-- References `Snip.Miller.Records` and `Snip.Miller.Verbs.Contracts` (ADR-0233), and `Snip.Miller.Formats` for `GoRegexSyntax`
-  alone, which `grep` checks its regex with (ADR-0256).
-- The data is untrusted: `grep` must not backtrack, and `repeat` makes each copy only when the one before it has gone on.
+- References `Snip.Miller.Records` and `Snip.Miller.Verbs.Contracts` (ADR-0233), and `Shared/GoRegex` for `grep` (ADR-0263).
+- The data is untrusted: `grep` compiles with `CompiledGoRegex`, which never backtracks, and `repeat` makes each copy only when the one before it has gone on.
 - Each verb is `<Verb>Verb.cs` (flags, usage, entry) plus its transformer, which verbs may share, and one line in `RecordsVerbCatalogue`.
   Nothing outside this library and its tests changes for a new verb, but its own differential test class in `Conformance/Miller`.
 - `Snip.Miller.Verbs.Contracts.UnitLibrary/CLAUDE.md` says what a verb is written against.

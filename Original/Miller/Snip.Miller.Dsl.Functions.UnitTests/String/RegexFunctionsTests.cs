@@ -77,28 +77,14 @@ public sealed class RegexFunctionsTests
     [DataRow("strmatch", "s:ab|s:[(?=]\\((?<=a)b", "mlr: error parsing regexp: invalid named capture: `(?<=a)b`")]
     [DataRow("strmatch", "s:ab|s:/(?<!a)b/i", "mlr: error parsing regexp: invalid named capture: `(?<!a)b`")]
     [DataRow("sub", "s:aab|s:(a)\\1b|s:x", "mlr: error parsing regexp: invalid escape sequence: `\\1`")]
+    [DataRow("strmatch", "s:abc|s:a{2,1}", "mlr: error parsing regexp: invalid repeat count: `{2,1}`")]
+    [DataRow("strmatch", "s:abc|s:(?<b>x)(?<a-b>y)", "mlr: error parsing regexp: invalid named capture: `(?<a-b>`")]
+    [DataRow("sub", "s:abc|s:a**|s:x", "mlr: error parsing regexp: invalid nested repetition operator: `**`")]
     public void Call_PatternThatDoesNotParse_ThrowsMillersMessage(string name, string input, string expected)
     {
         MillerRegexException exception = Assert.ThrowsExactly<MillerRegexException>(() => StringCalls.Call(name, input));
 
         Assert.AreEqual(expected, exception.Message);
-    }
-
-    [TestMethod]
-    public void Call_PatternErrorSnipDoesNotMap_ThrowsWithDotNetDescription()
-    {
-        MillerRegexException exception = Assert.ThrowsExactly<MillerRegexException>(() => StringCalls.Call("strmatch", "s:abc|s:a{2,1}"));
-
-        Assert.StartsWith("mlr: error parsing regexp: ", exception.Message);
-        Assert.IsNotNull(exception.InnerException);
-    }
-
-    [TestMethod]
-    public void Call_BalancingGroup_ThrowsWithDotNetDescription()
-    {
-        MillerRegexException exception = Assert.ThrowsExactly<MillerRegexException>(() => StringCalls.Call("strmatch", "s:abc|s:(?<b>x)(?<a-b>y)"));
-
-        Assert.StartsWith("mlr: error parsing regexp: ", exception.Message);
     }
 
     [TestMethod]

@@ -1,6 +1,6 @@
 # ADR-0126: Miller's reshape verbs parse in two steps and keep one field per name
 
-- Status: Accepted
+- Status: Accepted; what it says of .NET's regular expressions is replaced by ADR-0263
 - Date: 2026-12-18
 - Decided by Claude under Stewart's delegation (BL-170)
 

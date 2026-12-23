@@ -27,7 +27,7 @@ internal sealed class SeparatorSplitter
     /// <param name="pattern">The pattern.</param>
     /// <returns>The splitter.</returns>
     /// <exception cref="MillerFormatException">The pattern does not parse.</exception>
-    public static SeparatorSplitter AtRegex(string pattern) => new(string.Empty, GoRegex.Compile(pattern), allowRepeat: false);
+    public static SeparatorSplitter AtRegex(string pattern) => new(string.Empty, SeparatorRegex.Compile(pattern), allowRepeat: false);
 
     /// <summary>Splits text into all its pieces.</summary>
     /// <param name="text">The text.</param>
@@ -36,7 +36,7 @@ internal sealed class SeparatorSplitter
     {
         if (this.regex is not null)
         {
-            return GoRegex.Split(this.regex, text, -1);
+            return SeparatorRegex.Split(this.regex, text, -1);
         }
 
         List<string> pieces = this.separator.Length == 0 ? SplitCharacters(text) : [.. text.Split(this.separator)];
@@ -55,7 +55,7 @@ internal sealed class SeparatorSplitter
     /// <returns><see langword="false"/> when the field holds no separator.</returns>
     public bool TrySplitPair(string field, out string name, out string value)
     {
-        List<string> pieces = this.regex is not null ? GoRegex.Split(this.regex, field, 2) : SplitPairAtText(field, this.separator);
+        List<string> pieces = this.regex is not null ? SeparatorRegex.Split(this.regex, field, 2) : SplitPairAtText(field, this.separator);
         bool split = pieces.Count == 2;
         name = split ? pieces[0] : string.Empty;
         value = split ? pieces[1] : string.Empty;

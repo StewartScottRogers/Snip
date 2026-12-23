@@ -31,17 +31,16 @@ public sealed class GrepVerbTests
         Assert.AreEqual((1, expected), (result.ExitCode, result.StandardError));
     }
 
-    /// <summary>mlr takes both: a script class, and an octal escape that .NET reads as a reference to the tenth group.</summary>
+    /// <summary>.NET refuses the first two, reads the last as a reference to the tenth group, and matches otherwise with the rest.</summary>
     [TestMethod]
-    [DataRow(@"\p{Greek}")]
-    [DataRow(@"(?<a>)(?<b>)(?<c>)(?<d>)(?<e>)(?<f>)(?<g>)(?<h>)(?<i>)(?<j>)\10")]
-    public void Parse_RegexOnlyGoTakes_IsRefusedAndNotACrash(string pattern)
-    {
-        VerbParseResult result = new VerbTestRun(GrepVerb.Entry).Parse(pattern);
-
-        Assert.AreEqual(1, result.ExitCode);
-        StringAssert.StartsWith(result.StandardError, $"mlr grep: invalid regex \"{pattern}\": error parsing regexp: ");
-    }
+    [DataRow(@"\p{Greek}", "x=α\nx=a\n", "x=α\n")]
+    [DataRow(@"\Q=*\E", "x=*\nx=a\n", "x=*\n")]
+    [DataRow("=[[:alpha:]]", "x=1\nx=a\nx=:\n", "x=a\n")]
+    [DataRow(@"=\d", "x=\u0663\nx=3\n", "x=3\n")]
+    [DataRow(@"=\w", "x=é\nx=e\n", "x=e\n")]
+    [DataRow(@"(?<a>)(?<b>)(?<c>)(?<d>)(?<e>)(?<f>)(?<g>)(?<h>)(?<i>)(?<j>)\10", "x=1\n", "")]
+    public void Run_RegexDotNetReadsOtherwise_PassesAsGoReadsIt(string pattern, string input, string expected) =>
+        Assert.AreEqual(expected, new VerbTestRun(GrepVerb.Entry).Run(input, pattern));
 
     /// <summary>With backtracking this takes longer than the test run ever could: 2 to the 5000th steps.</summary>
     [TestMethod]

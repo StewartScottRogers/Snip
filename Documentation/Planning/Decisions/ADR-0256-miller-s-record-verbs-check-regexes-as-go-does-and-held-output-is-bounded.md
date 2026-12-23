@@ -1,6 +1,6 @@
 # ADR-0256: Miller's grep checks its regex with the separators' Go syntax reader and never backtracks, and held output is bounded
 
-- Status: Accepted
+- Status: Accepted; its regex engine and error texts replaced by ADR-0263
 - Date: 2026-12-23
 - Decided by Claude under Stewart's delegation (BL-630)
 

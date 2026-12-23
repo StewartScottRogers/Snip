@@ -45,7 +45,7 @@ public sealed class MillerFlagTableTests
     }
 
     [TestMethod]
-    public void TryParse_SeparatorRegexGoAcceptsAndDotNetRefuses_IsTaken()
+    public void TryParse_SeparatorRegexOnlyGoAccepts_IsTaken()
     {
         MillerOptions options = Parse("--ifs-regex", @"\p{Greek}", "--ips-regex", @"\p{Greek}");
 

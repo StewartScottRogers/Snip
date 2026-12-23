@@ -1,6 +1,6 @@
 # ADR-0100 — Miller's boolean functions take evaluated operands and return regex captures
 
-- **Status:** Accepted
+- **Status:** Accepted; what it says of .NET's regular expressions is replaced by ADR-0263
 - **Date:** 2026-12-17
 - **Decided by:** Claude under Stewart's delegation (BL-190)
 

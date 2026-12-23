@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+using Snip.GoRegex;
 
 namespace Snip.Miller.Verbs.Basic;
 
@@ -92,11 +92,11 @@ public static class RenameVerb
         return pairs;
     }
 
-    private static List<KeyValuePair<Regex, string>> CompileAll(List<KeyValuePair<string, string>> pairs)
+    private static List<KeyValuePair<CompiledGoRegex, string>> CompileAll(List<KeyValuePair<string, string>> pairs)
     {
         try
         {
-            return [.. pairs.Select(pair => new KeyValuePair<Regex, string>(MillerRegex.Compile(pair.Key), pair.Value))];
+            return [.. pairs.Select(pair => new KeyValuePair<CompiledGoRegex, string>(MillerRegex.Compile(pair.Key), pair.Value))];
         }
         catch (ArgumentException exception)
         {

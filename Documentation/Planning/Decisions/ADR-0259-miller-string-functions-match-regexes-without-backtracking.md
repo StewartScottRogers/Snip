@@ -1,6 +1,6 @@
 # ADR-0259: Miller's string functions match regexes without backtracking
 
-- Status: Accepted
+- Status: Accepted; its regex engine and error texts replaced by ADR-0263
 - Date: 2026-12-23
 - Decided by Claude under Stewart's delegation (BL-632)
 

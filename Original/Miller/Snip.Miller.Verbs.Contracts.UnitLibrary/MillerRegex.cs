@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Snip.GoRegex;
 
 namespace Snip.Miller.Verbs.Contracts;
 
@@ -19,9 +20,9 @@ public static class MillerRegex
         ArgumentNullException.ThrowIfNull(pattern);
         try
         {
-            return new Regex(Unwrap(pattern), RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+            return new CompiledGoRegex(Unwrap(pattern), GoRegexVersion.Go126);
         }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
+        catch (GoRegexSyntaxException exception)
         {
             throw new VerbStoppedException($"mlr {verb}: cannot compile regex [{pattern}]\n", exception);
         }

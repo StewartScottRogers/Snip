@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
+using Snip.GoRegex;
 
 namespace Snip.Miller.Dsl.Functions.BooleanFunctions;
 
@@ -11,14 +12,13 @@ namespace Snip.Miller.Dsl.Functions.BooleanFunctions;
 internal static class MillerRegex
 {
     private const int CacheLimit = 1000;
-    private const string ErrorPrefix = "mlr: error parsing regexp: ";
 
     private static readonly ConcurrentDictionary<string, Regex> Cache = new(StringComparer.Ordinal);
 
     /// <summary>Compiles <paramref name="millerRegex"/>.</summary>
     /// <param name="millerRegex">The regex as the program gives it, with any Miller quotes or slashes.</param>
     /// <returns>The compiled regex.</returns>
-    /// <exception cref="MillerRegexParseException">The regex does not parse; the message is Miller's where snip maps the error.</exception>
+    /// <exception cref="MillerRegexParseException">The regex does not parse; the message is Miller's.</exception>
     public static Regex Compile(string millerRegex)
     {
         string pattern = ToPattern(millerRegex);
@@ -68,20 +68,11 @@ internal static class MillerRegex
     {
         try
         {
-            return new Regex(pattern, RegexOptions.CultureInvariant);
+            return new CompiledGoRegex(pattern, GoRegexVersion.Go126);
         }
-        catch (RegexParseException exception)
+        catch (GoRegexSyntaxException exception)
         {
-            throw new MillerRegexParseException(ErrorPrefix + DescribeError(pattern, exception), exception);
+            throw new MillerRegexParseException("mlr: " + exception.Message, exception);
         }
     }
-
-    private static string DescribeError(string pattern, RegexParseException exception) => exception.Error switch
-    {
-        RegexParseError.UnterminatedBracket => $"missing closing ]: `{pattern[pattern.LastIndexOf('[')..]}`",
-        RegexParseError.InsufficientClosingParentheses => $"missing closing ): `{pattern}`",
-        RegexParseError.InsufficientOpeningParentheses => $"unexpected ): `{pattern}`",
-        RegexParseError.QuantifierAfterNothing => $"missing argument to repetition operator: `{pattern[exception.Offset - 1]}`",
-        _ => exception.Message,
-    };
 }

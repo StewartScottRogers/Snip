@@ -1,6 +1,6 @@
 # ADR-0138: Miller's stats verbs register by name, stop by exception, use Go's own Exp and Log, and keep four known differences
 
-- Status: Accepted
+- Status: Accepted; what it says of .NET's regular expressions is replaced by ADR-0263
 - Date: 2026-12-18
 - Decided by Claude under Stewart's delegation (BL-171)
 

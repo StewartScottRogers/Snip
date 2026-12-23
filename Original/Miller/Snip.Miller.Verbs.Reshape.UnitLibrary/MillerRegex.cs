@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Snip.GoRegex;
 
 namespace Snip.Miller.Verbs.Reshape;
 
@@ -18,9 +19,9 @@ internal static class MillerRegex
     {
         try
         {
-            return new Regex(Unwrap(pattern), RegexOptions.CultureInvariant);
+            return new CompiledGoRegex(Unwrap(pattern), GoRegexVersion.Go126);
         }
-        catch (ArgumentException exception)
+        catch (GoRegexSyntaxException exception)
         {
             throw new VerbConstructionException($"mlr {verb}: cannot compile regex [{pattern}]", exception);
         }

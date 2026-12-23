@@ -79,12 +79,12 @@ internal static class MillerSeparatorFlags
         return RegexError(reader.IpsRegex);
     }
 
-    /// <summary>Gives mlr's message for a pattern Go refuses, else <see langword="null"/>; a pattern only .NET refuses is left to the reader that uses it.</summary>
+    /// <summary>Gives mlr's message for a pattern Go refuses, else <see langword="null"/>.</summary>
     private static string? RegexError(string pattern)
     {
         try
         {
-            GoRegexSyntax.Check(pattern);
+            SeparatorRegex.Compile(pattern);
             return null;
         }
         catch (MillerFormatException exception)

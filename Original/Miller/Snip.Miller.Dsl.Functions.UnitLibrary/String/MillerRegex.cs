@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 using System.Text.RegularExpressions;
+using Snip.GoRegex;
 
 namespace Snip.Miller.Dsl.Functions.StringFunctions;
 
@@ -28,8 +29,8 @@ internal static class MillerRegex
 
     /// <summary>Compiles <paramref name="pattern"/> as Miller's <c>CompileMillerRegex</c> does.</summary>
     /// <remarks>
-    /// The pattern may come from anyone, so it runs without backtracking, in time linear in the text as Go's does
-    /// (ADR-0259). Compiled patterns are kept, since a function gives its pattern again for every record.
+    /// The pattern may come from anyone, so it runs in time linear in the text, as Go's does (ADR-0263).
+    /// Compiled patterns are kept, since a function gives its pattern again for every record.
     /// </remarks>
     /// <param name="pattern">The pattern, with any delimiters and case-insensitive suffix.</param>
     /// <returns>The regular expression.</returns>
@@ -94,32 +95,18 @@ internal static class MillerRegex
 
     private static Regex Parse(string pattern)
     {
-        string body = StripDelimiters(pattern);
         try
         {
-            return new Regex(body.Replace("(?P<", "(?<", StringComparison.Ordinal), RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+            return new CompiledGoRegex(StripDelimiters(pattern), GoRegexVersion.Go126);
         }
-        catch (RegexParseException exception)
+        catch (GoRegexSyntaxException exception)
         {
-            throw new MillerRegexException("mlr: error parsing regexp: " + DescribeError(pattern, exception), exception);
-        }
-        catch (NotSupportedException exception)
-        {
-            throw new MillerRegexException("mlr: error parsing regexp: " + (GoRefusedRegexSyntax.Describe(body) ?? exception.Message), exception);
+            throw new MillerRegexException("mlr: " + exception.Message, exception);
         }
     }
 
     private static string CaptureText(Match match, int index) =>
         index < match.Groups.Count ? match.Groups[index].Value : string.Empty;
-
-    /// <summary>Gives Go's description of a pattern error where snip maps it, else .NET's.</summary>
-    private static string DescribeError(string pattern, RegexParseException exception) => exception.Error switch
-    {
-        RegexParseError.InsufficientClosingParentheses => $"missing closing ): `{pattern}`",
-        RegexParseError.InsufficientOpeningParentheses => $"unexpected ): `{pattern}`",
-        RegexParseError.UnterminatedBracket => $"missing closing ]: `{pattern[pattern.LastIndexOf('[')..]}`",
-        _ => exception.Message,
-    };
 
     private static string StripDelimiters(string pattern)
     {

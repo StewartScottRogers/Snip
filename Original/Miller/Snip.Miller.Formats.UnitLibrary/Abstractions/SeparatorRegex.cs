@@ -1,26 +1,24 @@
 using System.Text.RegularExpressions;
+using Snip.GoRegex;
 
 namespace Snip.Miller.Formats.Abstractions;
 
 /// <summary>Compiles and splits with a regular expression the way Miller's Go <c>regexp</c> package does.</summary>
-internal static class GoRegex
+public static class SeparatorRegex
 {
-    private const string ErrorPrefix = "mlr: error parsing regexp: ";
-
     /// <summary>Compiles a separator regular expression.</summary>
     /// <param name="pattern">The pattern.</param>
-    /// <returns>The regular expression; its groups capture nothing, so a split never returns them.</returns>
-    /// <exception cref="MillerFormatException">Go refuses the pattern, and the message is mlr's; or Go accepts it and .NET does not (<c>\p{Greek}</c>, <c>\Q</c>), and the message is .NET's after mlr's prefix.</exception>
+    /// <returns>The regular expression.</returns>
+    /// <exception cref="MillerFormatException">Go refuses the pattern; the message is mlr's.</exception>
     public static Regex Compile(string pattern)
     {
-        GoRegexSyntax.Check(pattern);
         try
         {
-            return new Regex(pattern, RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant);
+            return new CompiledGoRegex(pattern, GoRegexVersion.Go126);
         }
-        catch (RegexParseException exception)
+        catch (GoRegexSyntaxException exception)
         {
-            throw new MillerFormatException(ErrorPrefix + exception.Message, exception);
+            throw new MillerFormatException("mlr: " + exception.Message, exception);
         }
     }
 
@@ -29,7 +27,7 @@ internal static class GoRegex
     /// <param name="text">The text.</param>
     /// <param name="limit">The most pieces to return, or -1 for all of them.</param>
     /// <returns>The pieces.</returns>
-    public static List<string> Split(Regex regex, string text, int limit)
+    internal static List<string> Split(Regex regex, string text, int limit)
     {
         List<string> pieces = [];
         int start = 0;

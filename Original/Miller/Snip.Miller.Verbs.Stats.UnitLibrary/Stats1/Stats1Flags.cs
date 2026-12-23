@@ -69,7 +69,7 @@ internal sealed class Stats1Flags : IVerbFlags
         {
             if (!MillerRegex.TryCompile(regexText, out Regex regex, out string errorText))
             {
-                throw new VerbFlagException($"mlr: error parsing regexp: {errorText}");
+                throw new VerbFlagException($"mlr: {errorText}");
             }
 
             regexes.Add(regex);
