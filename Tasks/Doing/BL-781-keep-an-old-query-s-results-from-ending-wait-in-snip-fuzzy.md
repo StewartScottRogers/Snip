@@ -33,3 +33,4 @@ A paused search, a cached result, `reload`, `change-nth` and `toggle-sort` also 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: ce1a9b45 025e812d f44ee569.
