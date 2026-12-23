@@ -20,7 +20,7 @@ internal static class MathDispositions
     public static BinaryDispositionTable Min { get; } = new(
         "cc111aat11tt", "cc111aat11tt", "22c11aat11tt", "222vvaat11tt", "222vcaat11tt", "aaaaaaaaaatt", "aaaaaaaaaatt", "tttttaattttt", "22222aata2tt", "22222aat11tt", "tttttttttttt", "tttttttttttt");
 
-    /// <summary>Gets the table of <c>max</c>: numbers &lt; booleans &lt; strings, empty wins over numbers, null over all but absent, which it gives.</summary>
+    /// <summary>Gets the table of <c>max</c>: numbers &lt; booleans &lt; strings, empty wins over numbers, null over all but absent, which it gives, and bytes, a type error.</summary>
     public static BinaryDispositionTable Max { get; } = new(
-        "cc222aat12tt", "cc222aat12tt", "11c22aat12tt", "111v2aat12tt", "1111caat12tt", "aaaaaaaaaatt", "aaaaaaaaaatt", "tttttaatt2tt", "22222aataatt", "11111aa1a11t", "ttttttttt2tt", "ttttttttt2tt");
+        "cc222aat12tt", "cc222aat12tt", "11c22aat12tt", "111v2aat12tt", "1111caat12tt", "aaaaaaaaaatt", "aaaaaaaaaatt", "tttttaatt2tt", "22222aataatt", "11111aa1a1tt", "ttttttttt2tt", "ttttttttt2tt");
 }
