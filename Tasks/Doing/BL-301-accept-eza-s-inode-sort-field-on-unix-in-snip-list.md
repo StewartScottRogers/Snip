@@ -31,3 +31,4 @@ eza is EUPL-1.2: never read its source; work from the pinned binary's behaviour 
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 82fb8237 5351b083 96de3cbe.
