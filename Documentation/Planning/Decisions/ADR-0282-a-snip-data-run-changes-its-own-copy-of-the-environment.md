@@ -31,8 +31,8 @@ What mlr 6.24.0 does within a run, measured on Windows the same day:
 - **`exec` finds its program in the copy's `PATH`** (`MillerProgramSearch`, after Go's `exec.LookPath`), because the operating
   system and .NET search the process's, and other directories, the current one included, before it. When they would find the same
   file by its name, the program is started by its name, so it sees the name as `$0`, as with mlr.
-- **A variable the operating system would refuse stops the run with mlr's message**, since no system call refuses it now. Go's text for
-  `=` in a name outside Windows is read from its source, not measured.
+- **A variable the operating system would refuse stops the run with mlr's message**, since no system call refuses it now. For `=` in a name
+  outside Windows that is `mlr: setenv: invalid argument`, exit 1, measured with mlr 6.24.0 on Linux.
 
 Rejected: putting the variables back after each run. Runs at the same time would still see each other's values, and so would
 the host application.
