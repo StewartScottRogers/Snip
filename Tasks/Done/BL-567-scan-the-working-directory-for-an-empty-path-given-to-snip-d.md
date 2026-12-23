@@ -34,8 +34,8 @@ Found while delivering BL-283 (which did not cause it). Measured on Windows: `gd
   - A NUL in a root, which only the .NET API and the MCP server can pass, gives `invalid argument`. The text is what Go is expected to say and was not compared: no command line can carry a NUL to gdu.
 - `touches` widened: a path that cannot be made absolute needs an exception from the scanner and `GduDiskRun` to print it. No other task in Doing named those files.
 - Compared, exit code and both streams byte for byte, on Windows and on Linux in a container (the unreadable directories as an unprivileged user): `''` alone, twice, and beside `t`, `.`, `./` and `../u`; spaces; a drive's root and a junction (Windows); `/`, linked, deleted and unreadable working directories (Linux). Windows with a symbolic link as working directory was not run (it needs administrator rights), nor was macOS.
-- Console, .NET API and MCP server gave the same answer for ten root and `-i` cases in one working directory on Linux, and for nine of them on Windows; the tenth, `-i ' '`, is BL-776.
-- Filed: BL-776 (the same fault in options), BL-777 (error texts for names Windows refuses).
+- Console, .NET API and MCP server gave the same answer for ten root and `-i` cases in one working directory on Linux, and for nine of them on Windows; the tenth, `-i ' '`, is BL-778.
+- Filed: BL-778 (the same fault in options), BL-777 (error texts for names Windows refuses).
 
 ## Log
 

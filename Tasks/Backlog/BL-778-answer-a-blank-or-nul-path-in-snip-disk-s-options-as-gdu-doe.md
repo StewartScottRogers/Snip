@@ -1,5 +1,5 @@
 ---
-id: BL-776
+id: BL-778
 title: Answer a blank or NUL path in snip disk's options as gdu does, without a crash
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-776 — Answer a blank or NUL path in snip disk's options as gdu does, without a crash
+# BL-778 — Answer a blank or NUL path in snip disk's options as gdu does, without a crash
 
 ## Goal
 
