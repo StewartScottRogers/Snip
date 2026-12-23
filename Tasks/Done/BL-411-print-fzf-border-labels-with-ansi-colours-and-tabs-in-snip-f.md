@@ -32,7 +32,7 @@ Filed by BL-363, which left colours and tabs in labels out of its scope.
 - `touches` widened (no task in Doing named these files): the label carries its tab stop and colour switch (`FzfBorderLabel`), the section and preview painters set them, `FrameText.Print` returns the next column, and `CLAUDE.md` no longer says labels are plain.
 - `Borders/Labels/FzfBorderLabelPrinter` prints through `Sections/FzfLabelText`, which already translates `ansiLabelPrinter`, so `Snip.Fzf.Filter` is not referenced.
 - Six frames were measured on fzf 0.76.0 (linux_amd64) in a Linux container: colour and tab, coloured and too wide, the same from column 5, `--tabstop=4`, `--no-color`, and a label holding only a reset (fzf cuts that one with the ellipsis, as plain text).
-- BL-586 is left: `FzfFinderComposer` does not yet pass `--tabstop` and `--no-color` to `--border-label` and `--list-label`, because BL-501, in Doing, holds the Finder `Loop` folder. Until then those two labels use tab stop 8 and show their colours.
+- BL-592 is left: `FzfFinderComposer` does not yet pass `--tabstop` and `--no-color` to `--border-label` and `--list-label`, because BL-501, in Doing, holds the Finder `Loop` folder. Until then those two labels use tab stop 8 and show their colours.
 
 ## Log
 

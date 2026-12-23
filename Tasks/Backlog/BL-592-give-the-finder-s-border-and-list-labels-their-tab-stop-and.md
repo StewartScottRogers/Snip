@@ -1,5 +1,5 @@
 ---
-id: BL-586
+id: BL-592
 title: Give the finder's border and list labels their tab stop and colour switch
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-586 — Give the finder's border and list labels their tab stop and colour switch
+# BL-592 — Give the finder's border and list labels their tab stop and colour switch
 
 ## Goal
 
