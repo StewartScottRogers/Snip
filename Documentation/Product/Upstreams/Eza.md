@@ -17,7 +17,7 @@ eza is under the European Union Public Licence 1.2 (EUPL-1.2), confirmed at tag 
 The repository root has no `NOTICE` file. GitHub's detection also names EUPL-1.2.
 
 The pinned binary embeds the names of its dependencies, and none is a lines-of-code counter, so `--code` and
-`--loc` are eza's own code and under the same rule: measured, never read (ADR-0200, 2026-12-22).
+`--loc` are eza's own code and under the same rule: measured, never read (ADR-0201, 2026-12-22).
 
 ## How the port is made
 
@@ -151,4 +151,4 @@ The part libraries already in `Original/Eza/`, plus an options library, one task
 | `Snip.Eza.Git` | The `--git` and `--git-repos` columns, read by hand from `.git` (no library). |
 
 `Snip.Eza.UnitLibrary` wires them and answers eza's exit codes. `Snip.Eza.Code`, added after them, counts
-lines of code for `--code` and `--loc` (ADR-0200).
+lines of code for `--code` and `--loc` (ADR-0201).

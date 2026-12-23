@@ -18,7 +18,7 @@ snip list --code, started inside an ignored directory, ignores a `!name` line th
 
 ## Context
 
-Found in BL-287 (ADR-0200, known limits). With `sub` then `!deep` in the top `.gitignore`, `eza --code sub` counts nothing on Windows; snip counts `sub/deep`. Measured there: a negation without a wildcard has no effect unless an earlier pattern matches its name (`deep`, `de*`, `d?ep`, `deep/`, `/deep`, `sub/deep` and `**/deep` do; `sub`, `zz*` and `xd*` do not; a later `deep` does not help), while `!*.go`, `!s*` and `!**/d.go` always apply. It shows only when the walk starts below an ignored directory. The Linux build was not measured for this. eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md): never read its source.
+Found in BL-287 (ADR-0201, known limits). With `sub` then `!deep` in the top `.gitignore`, `eza --code sub` counts nothing on Windows; snip counts `sub/deep`. Measured there: a negation without a wildcard has no effect unless an earlier pattern matches its name (`deep`, `de*`, `d?ep`, `deep/`, `/deep`, `sub/deep` and `**/deep` do; `sub`, `zz*` and `xd*` do not; a later `deep` does not help), while `!*.go`, `!s*` and `!**/d.go` always apply. It shows only when the walk starts below an ignored directory. The Linux build was not measured for this. eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md): never read its source.
 
 ## Acceptance criteria
 

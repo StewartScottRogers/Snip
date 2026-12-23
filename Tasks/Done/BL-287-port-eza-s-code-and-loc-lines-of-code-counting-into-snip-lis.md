@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-097]
-touches: [Original/Eza/Snip.Eza.Code.UnitLibrary, Original/Eza/Snip.Eza.Code.UnitTests, Original/Eza/Snip.Eza.UnitLibrary, Original/Eza/Snip.Eza.UnitTests, Original/Eza/Snip.Eza.Render.UnitLibrary/Long, Original/Eza/Snip.Eza.Render.UnitLibrary/Rendering, Original/Eza/Snip.Eza.Render.UnitTests/Long, Original/Eza/Snip.Eza.Render.UnitTests/Rendering, Conformance/Eza/Snip.Conformance.Eza.IntegrationTests/EzaDifferentialTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Documentation/Product/Upstreams/Eza.md, Documentation/Planning/Decisions/ADR-0200-snip-list-counts-lines-of-code-by-eza-s-measured-rules-each-build-s-own.md, Documentation/Planning/Decisions/README.md, Snip.slnx]
+touches: [Original/Eza/Snip.Eza.Code.UnitLibrary, Original/Eza/Snip.Eza.Code.UnitTests, Original/Eza/Snip.Eza.UnitLibrary, Original/Eza/Snip.Eza.UnitTests, Original/Eza/Snip.Eza.Render.UnitLibrary/Long, Original/Eza/Snip.Eza.Render.UnitLibrary/Rendering, Original/Eza/Snip.Eza.Render.UnitTests/Long, Original/Eza/Snip.Eza.Render.UnitTests/Rendering, Conformance/Eza/Snip.Conformance.Eza.IntegrationTests/EzaDifferentialTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Documentation/Product/Upstreams/Eza.md, Documentation/Planning/Decisions/ADR-0201-snip-list-counts-lines-of-code-by-eza-s-measured-rules-each-build-s-own.md, Documentation/Planning/Decisions/README.md, Snip.slnx]
 requirement: none
 created: 2026-12-18
 completed: 2026-12-22
@@ -28,9 +28,9 @@ eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md): never read eza's or ex
 
 ## Notes
 
-- eza 0.23.5's binary names no counting library among its embedded dependencies, so there was no library source to read and no licence to record. Everything is measured; the rules and known limits are in ADR-0200.
+- eza 0.23.5's binary names no counting library among its embedded dependencies, so there was no library source to read and no licence to record. Everything is measured; the rules and known limits are in ADR-0201.
 - `touches` was widened (no other task in Doing named these files): Snip.Eza.Render holds the long view's columns, which --loc adds to; EzaDifferentialTests.cs and KnownDifferences.txt named --code as not ported; Eza.md, the ADR and its index record the decision.
-- Compared with the pinned Windows eza over 663 command lines and ignore patterns: 12 differed. Four causes: a junction's size and target, the blank line when -I hides every file argument, a `!name` pattern that negates nothing (each filed as a task), and a Windows file name ending in a dot (ADR-0200).
+- Compared with the pinned Windows eza over 663 command lines and ignore patterns: 12 differed. Four causes: a junction's size and target, the blank line when -I hides every file argument, a `!name` pattern that negates nothing (each filed as a task), and a Windows file name ending in a dot (ADR-0201).
 - eza's Linux build was measured in a container before the port was written. The port was not run beside it: Docker Desktop had been stopped by then.
 - Sizes under -B are grouped on Windows only; EntrySizeFormatter always groups (filed as a task).
 

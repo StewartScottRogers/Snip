@@ -1,4 +1,4 @@
-# ADR-0200: snip list counts lines of code by eza's measured rules, each build's own
+# ADR-0201: snip list counts lines of code by eza's measured rules, each build's own
 
 - Status: Accepted
 - Date: 2026-12-22

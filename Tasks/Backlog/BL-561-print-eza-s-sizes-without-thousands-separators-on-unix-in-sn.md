@@ -18,7 +18,7 @@ snip list prints a size of 1,000 bytes or more under -B (and any other grouped s
 
 ## Context
 
-Measured in BL-287 with the pinned eza 0.23.5 Linux x86_64 musl release in a container: `eza -lB` on a 5063-byte file prints `5063`, with LC_ALL C, en_US.UTF-8 and de_DE.UTF-8 alike, where the Windows build prints `5,063`. EntrySizeFormatter.FormatBytes always writes commas (ADR-0045 records them "as measured", on Windows). Snip.Eza.Code already chooses by EzaHost.Windows (CodeNumbers, ADR-0200); RenderSettings.Windows carries the same answer to LongCells. eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md): never read its source.
+Measured in BL-287 with the pinned eza 0.23.5 Linux x86_64 musl release in a container: `eza -lB` on a 5063-byte file prints `5063`, with LC_ALL C, en_US.UTF-8 and de_DE.UTF-8 alike, where the Windows build prints `5,063`. EntrySizeFormatter.FormatBytes always writes commas (ADR-0045 records them "as measured", on Windows). Snip.Eza.Code already chooses by EzaHost.Windows (CodeNumbers, ADR-0201); RenderSettings.Windows carries the same answer to LongCells. eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md): never read its source.
 
 ## Acceptance criteria
 

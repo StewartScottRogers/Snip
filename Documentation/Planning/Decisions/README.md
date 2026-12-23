@@ -205,8 +205,7 @@ as one line.
 | [0195](ADR-0195-the-csvkit-and-duff-differential-tests-run-in-a-linux-container.md) | The csvkit and duff differential tests run in a Linux container | Accepted | 2026-12-22 |
 | [0196](ADR-0196-gdu-s-terminal-ui-is-drawn-by-hand-over-a-shared-terminal-device.md) | gdu's terminal UI is drawn by hand over a shared terminal device | Accepted | 2026-12-22 |
 | [0197](ADR-0197-gdu-s-tree-changes-in-place-and-finds-hard-links-by-walking-it.md) | gdu's tree changes in place and finds hard links by walking it | Accepted | 2026-12-22 |
-| [0197](ADR-0197-snip-view-starts-bat-s-pager-behind-a-seam-and-refuses-the-builtin-one-at-a-terminal.md) | snip view starts bat's pager behind a seam, and refuses the builtin one at a terminal | Accepted | 2026-12-22 |
 | [0199](ADR-0199-a-jq-error-is-offered-to-the-generators-whose-outputs-were-consumed.md) | A jq error is offered to the generators whose outputs were consumed | Accepted | 2026-12-22 |
 | [0198](ADR-0198-snip-view-starts-bat-s-pager-behind-a-seam-and-refuses-the-builtin-one-at-a-terminal.md) | snip view starts bat's pager behind a seam, and refuses the builtin one at a terminal | Accepted | 2026-12-22 |
 | [0200](ADR-0200-gdu-s-key-actions-act-through-the-session-s-seams.md) | gdu's key actions act through the session's seams | Accepted | 2026-12-22 |
-| [0200](ADR-0200-snip-list-counts-lines-of-code-by-eza-s-measured-rules-each-build-s-own.md) | snip list counts lines of code by eza's measured rules, each build's own | Accepted | 2026-12-22 |
+| [0201](ADR-0201-snip-list-counts-lines-of-code-by-eza-s-measured-rules-each-build-s-own.md) | snip list counts lines of code by eza's measured rules, each build's own | Accepted | 2026-12-22 |
