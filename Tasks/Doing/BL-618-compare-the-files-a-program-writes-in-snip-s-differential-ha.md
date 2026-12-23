@@ -32,3 +32,4 @@ See ADR-0233. `DifferentialHarness` runs both programs in fresh copies of one fi
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: c1addb39 964f989a 758fca91 cca54565.
