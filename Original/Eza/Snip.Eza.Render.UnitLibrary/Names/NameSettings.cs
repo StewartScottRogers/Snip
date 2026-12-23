@@ -9,6 +9,20 @@ namespace Snip.Eza.Render.Names;
 /// <param name="Absolute">Which path replaces the name (<c>--absolute</c>).</param>
 public sealed record NameSettings(bool ShowIcons, uint IconSpacing, bool Classify, bool Quote, bool Hyperlink, AbsoluteMode Absolute)
 {
+    /// <summary>Gets whether <c>--short-nix</c> abbreviates Nix store hashes (<see cref="NixStoreName"/>).</summary>
+    public bool ShortNix { get; init; }
+
     /// <summary>Gets eza's settings with no name option given: no icon, one space of icon spacing, no mark, quoting on, no hyperlink, no absolute path.</summary>
     public static NameSettings Default { get; } = new(false, 1, false, true, false, AbsoluteMode.Off);
+
+    /// <summary>
+    /// Returns the settings a broken link's name is drawn with. Measured on eza 0.23.5: it has no hyperlink, and
+    /// <c>--absolute=follow</c> prints its name instead of a path that does not resolve.
+    /// </summary>
+    /// <returns>The settings.</returns>
+    public NameSettings ForBrokenLink() => this with
+    {
+        Hyperlink = false,
+        Absolute = Absolute == AbsoluteMode.Follow ? AbsoluteMode.Off : Absolute,
+    };
 }

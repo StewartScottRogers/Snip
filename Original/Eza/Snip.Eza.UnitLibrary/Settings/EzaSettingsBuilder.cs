@@ -56,10 +56,15 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
         DisplayWhenChoice.IsShown(EzaOptionValues.When(options.Classify, DisplayWhen.Never), outputIsTerminal),
         !options.NoQuotes,
         DisplayWhenChoice.IsShown(EzaOptionValues.When(options.Hyperlink, DisplayWhen.Never), outputIsTerminal),
-        EzaOptionValues.Absolute(options.Absolute));
+        EzaOptionValues.Absolute(options.Absolute))
+    {
+        ShortNix = options.ShortNix,
+    };
 
-    private EzaSettings Settings(EzaOptions options, NameSettings names, ulong? width) =>
-        new(Render(options, names, width), Filter(options), Sort(options))
+    private EzaSettings Settings(EzaOptions options, NameSettings names, ulong? width)
+    {
+        bool showsDetails = ShowsDetails(options, width);
+        return new EzaSettings(Render(options, names, width), Filter(options), Sort(options))
         {
             CodeTable = EzaOptionValues.Code(options.Code),
             CodeColumns = options.Long ? EzaOptionValues.Code(options.Loc) : null,
@@ -69,7 +74,17 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
             Level = options.Level is ulong level ? (int)Math.Min(level, int.MaxValue) : null,
             FollowSymlinks = options.FollowSymlinks,
             StdinSeparator = options.Environment.StdinSeparator ?? "\n",
+            Dereference = options.Dereference,
+            TotalSize = options.TotalSize,
+            ShowsMounts = options.Mounts && showsDetails,
+            ShowsExtendedAttributes = options.Extended && showsDetails,
+            ReadsExtendedAttributes = options.Long || (options.Extended && showsDetails),
         };
+    }
+
+    // Measured: --mounts and --extended show in the long and tree views, but not in the grid -l -G makes of a known width.
+    private static bool ShowsDetails(EzaOptions options, ulong? width) =>
+        options.Long ? !options.Grid || width is null : options.Tree;
 
     private RenderSettings Render(EzaOptions options, NameSettings names, ulong? width)
     {
@@ -87,6 +102,7 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
             SizeFormat = SizeFormatOf(options),
             TimeStyle = TimeStyleOf(options.TimeStyle),
             NumericOwners = options.Numeric,
+            SmartGroup = options.SmartGroup,
         };
     }
 

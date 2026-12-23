@@ -33,7 +33,12 @@ public sealed class EzaCommandTests
 
         StringAssert.Contains(help, "## snip list (eza 0.23.5)");
         StringAssert.Contains(help, "`-T`/`--tree`");
-        StringAssert.Contains(help, "Not yet ported (exit 2 with a message): `--total-size`");
+        foreach (string option in new[] { "`--total-size`", "`-M`/`--mounts`", "`-@`/`--extended`", "`-X`/`--dereference`", "`--smart-group`", "`--short-nix`" })
+        {
+            StringAssert.Contains(help, option);
+        }
+
+        Assert.IsFalse(help.Contains("Not yet ported", StringComparison.OrdinalIgnoreCase));
         StringAssert.Contains(help, "Git, with `-l`: `--git` adds");
         StringAssert.Contains(help, "`--git-ignore` (what git ignores");
         StringAssert.Contains(help, "`--git-repos-no-status` the branch alone");
@@ -182,24 +187,6 @@ public sealed class EzaCommandTests
         (int exitCode, _, _) = fixture.Run("-1", fixture.Root);
 
         Assert.AreEqual(3, exitCode);
-    }
-
-    [TestMethod]
-    [DataRow("--total-size", "--total-size")]
-    [DataRow("-M", "--mounts")]
-    [DataRow("-@", "--extended")]
-    [DataRow("-X", "--dereference")]
-    [DataRow("--smart-group", "--smart-group")]
-    [DataRow("--short-nix", "--short-nix")]
-    public void Run_OptionNotYetPorted_ExitsTwoSayingSo(string option, string name)
-    {
-        using EzaFixture fixture = new();
-
-        (int exitCode, string output, string error) = fixture.Run(option, fixture.Root);
-
-        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
-        Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual($"snip list: {name} is not yet ported from eza.\n", error);
     }
 
     [TestMethod]

@@ -4,8 +4,8 @@ using System.Runtime.InteropServices;
 namespace Snip.Eza.Metadata.Reading;
 
 /// <summary>
-/// Reads <c>lstat</c> on Linux and macOS. Mode, owners, size, times, inode and device come from the .NET runtime's own
-/// shim, <c>SystemNative_LStat</c>, whose <c>FileStatus</c> layout is the same everywhere (ADR-0014). The shim keeps no
+/// Reads <c>lstat</c>, or <c>stat</c> for a link's target, on Linux and macOS. Mode, owners, size, times, inode and device
+/// come from the .NET runtime's own shims, <c>SystemNative_LStat</c> and <c>SystemNative_Stat</c>, whose <c>FileStatus</c> layout is the same everywhere (ADR-0014). The shim keeps no
 /// link count or block count, so those come from the C library's own <c>lstat</c>, whose <c>struct stat</c> layout is
 /// known here for Linux on x64 and Arm64 and for macOS; elsewhere they stay null (ADR-0064).
 /// </summary>
@@ -18,16 +18,23 @@ internal static class UnixFileStatus
 
     /// <summary>Reads <paramref name="path"/> without following a final link.</summary>
     /// <exception cref="IOException">The system refuses; <see cref="Exception.HResult"/> holds its <c>errno</c>.</exception>
-    public static UnixRawStatus Read(string path)
+    public static UnixRawStatus Read(string path) => Read(path, followLink: false);
+
+    /// <summary>Reads what <paramref name="path"/> finally leads to, through any links.</summary>
+    /// <exception cref="IOException">The system refuses; <see cref="Exception.HResult"/> holds its <c>errno</c>.</exception>
+    public static UnixRawStatus ReadTarget(string path) => Read(path, followLink: true);
+
+    private static UnixRawStatus Read(string path, bool followLink)
     {
-        if (ShimLStat(path, out FileStatus status) != 0)
+        int result = followLink ? ShimStat(path, out FileStatus status) : ShimLStat(path, out status);
+        if (result != 0)
         {
             // Read first: looking up the message replaces the saved error.
             int error = Marshal.GetLastPInvokeError();
             throw new IOException($"{Marshal.GetPInvokeErrorMessage(error)} : '{path}'", error);
         }
 
-        (long? links, long? blocks) = ReadLinksAndBlocks(path);
+        (long? links, long? blocks) = ReadLinksAndBlocks(path, followLink);
         return new UnixRawStatus(status.Mode, status.UserId, status.GroupId, status.Size, status.Inode, status.DeviceNumber)
         {
             Modified = Time(status.ModifiedSeconds, status.ModifiedNanoseconds),
@@ -42,22 +49,34 @@ internal static class UnixFileStatus
     private static DateTimeOffset Time(long seconds, long nanoseconds) =>
         DateTimeOffset.FromUnixTimeSeconds(seconds).AddTicks(nanoseconds / 100);
 
-    private static (long? Links, long? Blocks) ReadLinksAndBlocks(string path)
+    private static (long? Links, long? Blocks) ReadLinksAndBlocks(string path, bool followLink)
     {
         byte[] stat = new byte[StatBufferLength];
         if (OperatingSystem.IsMacOS())
         {
-            int result = RuntimeInformation.ProcessArchitecture == Architecture.X64 ? MacX64LStat(path, stat) : LibcLStat(path, stat);
-            return result == 0 ? (BitConverter.ToUInt16(stat, 6), BitConverter.ToInt64(stat, 104)) : (null, null);
+            return CLibraryStatus(path, stat, followLink) == 0 ? (BitConverter.ToUInt16(stat, 6), BitConverter.ToInt64(stat, 104)) : (null, null);
         }
 
         return RuntimeInformation.ProcessArchitecture switch
         {
-            Architecture.X64 when LibcLStat(path, stat) == 0 => ((long)BitConverter.ToUInt64(stat, 16), BitConverter.ToInt64(stat, 64)),
-            Architecture.Arm64 when LibcLStat(path, stat) == 0 => (BitConverter.ToUInt32(stat, 20), BitConverter.ToInt64(stat, 64)),
+            Architecture.X64 when CLibraryStatus(path, stat, followLink) == 0 => ((long)BitConverter.ToUInt64(stat, 16), BitConverter.ToInt64(stat, 64)),
+            Architecture.Arm64 when CLibraryStatus(path, stat, followLink) == 0 => (BitConverter.ToUInt32(stat, 20), BitConverter.ToInt64(stat, 64)),
             _ => (null, null),
         };
     }
+
+    private static int CLibraryStatus(string path, byte[] stat, bool followLink)
+    {
+        if (OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.X64)
+        {
+            return followLink ? MacX64Stat(path, stat) : MacX64LStat(path, stat);
+        }
+
+        return followLink ? LibcStat(path, stat) : LibcLStat(path, stat);
+    }
+
+    [DllImport("libSystem.Native", EntryPoint = "SystemNative_Stat", SetLastError = true)]
+    private static extern int ShimStat([MarshalAs(UnmanagedType.LPUTF8Str)] string path, out FileStatus status);
 
     [DllImport("libSystem.Native", EntryPoint = "SystemNative_LStat", SetLastError = true)]
     private static extern int ShimLStat([MarshalAs(UnmanagedType.LPUTF8Str)] string path, out FileStatus status);
@@ -67,6 +86,12 @@ internal static class UnixFileStatus
 
     [DllImport("libc", EntryPoint = "lstat$INODE64")]
     private static extern int MacX64LStat([MarshalAs(UnmanagedType.LPUTF8Str)] string path, [Out] byte[] stat);
+
+    [DllImport("libc", EntryPoint = "stat")]
+    private static extern int LibcStat([MarshalAs(UnmanagedType.LPUTF8Str)] string path, [Out] byte[] stat);
+
+    [DllImport("libc", EntryPoint = "stat$INODE64")]
+    private static extern int MacX64Stat([MarshalAs(UnmanagedType.LPUTF8Str)] string path, [Out] byte[] stat);
 
     /// <summary>The runtime's <c>FileStatus</c>, with room to spare after it.</summary>
     [StructLayout(LayoutKind.Explicit, Size = 256)]

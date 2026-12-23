@@ -21,6 +21,9 @@ public sealed record EntryName(string Name, EntryKind Kind, string AbsolutePath,
     /// <summary>Gets a value indicating whether a directory has no entries.</summary>
     public bool IsEmptyDirectory { get; init; }
 
+    /// <summary>Gets a value indicating whether a directory has a file system mounted on it, which paints its name <c>mp</c>.</summary>
+    public bool IsMountPoint { get; init; }
+
     /// <summary>Gets the name without its directory, which picks the icon: the text after the last separator of <see cref="Name"/>.</summary>
     public string FileName => Path.GetFileName(Name.TrimEnd('/', Path.DirectorySeparatorChar)) is { Length: > 0 } fileName ? fileName : Name;
 }

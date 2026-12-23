@@ -48,9 +48,7 @@ public static class LinkNameCell
     private static NameSettings LinkNameSettings(NameSettings settings, bool isBroken)
     {
         NameSettings withoutMark = settings with { Classify = false };
-        return isBroken
-            ? withoutMark with { Hyperlink = false, Absolute = settings.Absolute == AbsoluteMode.Follow ? AbsoluteMode.Off : settings.Absolute }
-            : withoutMark;
+        return isBroken ? withoutMark.ForBrokenLink() : withoutMark;
     }
 
     private static (string Text, int Width) BrokenTarget(string path, bool quote, AnsiStyle style)

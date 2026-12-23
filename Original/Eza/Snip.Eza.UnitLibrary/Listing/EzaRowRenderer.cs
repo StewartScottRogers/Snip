@@ -7,9 +7,10 @@ using Snip.Eza.Render.Rendering;
 namespace Snip.Eza.Listing;
 
 /// <summary>
-/// Prints rows through <see cref="EntryListRenderer"/>, adding each row's prefix before its name cell. Measured on eza
-/// 0.23.5: a tree's branches are painted <c>xx</c> and a FILE's parent <c>lp</c>, and the name follows with the shortest
-/// switch from that style to the name's (<c>ESC[1;90m├── ESC[33mmain.rs ESC[0m</c>, <c>ESC[1;90m└── ESC[0mtool.exe</c>).
+/// Prints rows through <see cref="EntryListRenderer"/>, adding each row's prefix before its name cell, its suffix after it
+/// and its lines below it. Measured on eza 0.23.5: a tree's branches are painted <c>xx</c> and a FILE's parent <c>lp</c>, and
+/// the name follows with the shortest switch from that style to the name's
+/// (<c>ESC[1;90m├── ESC[33mmain.rs ESC[0m</c>, <c>ESC[1;90m└── ESC[0mtool.exe</c>).
 /// </summary>
 /// <param name="settings">The render settings.</param>
 /// <param name="time">The clock the date columns are formatted against.</param>
@@ -22,48 +23,35 @@ internal sealed class EzaRowRenderer(RenderSettings settings, TimeProvider time)
     /// <returns>The listing's text, each line ending in a line feed; empty for no rows.</returns>
     public string Render(IReadOnlyList<EzaRow> rows)
     {
-        NamePair[] names = [.. rows.Select(NameCells)];
-        return settings.Layout == EntryLayout.Long
-            ? RenderLong(rows, names)
-            : GridOutput.Render([.. names.Select(name => name.Shown)], settings.Layout == EntryLayout.OneLine, settings.Direction, settings.Width);
-    }
-
-    private string RenderLong(IReadOnlyList<EzaRow> rows, NamePair[] names)
-    {
-        string text = renderer.Render([.. rows.Select(row => row.Entry)]);
-        return settings.LongGrid || names.All(name => name.Plain == name.Shown) ? text : WithPrefixes(text, names);
-    }
-
-    // The long view ends each row with the name cell, so the prefixed cell replaces it at the end of its line.
-    private string WithPrefixes(string text, NamePair[] names)
-    {
-        string[] lines = text.Split('\n');
-        int first = settings.Header ? 1 : 0;
-        for (int index = 0; index < names.Length; index++)
+        if (settings.Layout == EntryLayout.Long)
         {
-            string line = lines[first + index];
-            lines[first + index] = line[..^names[index].Plain.Text.Length] + names[index].Shown.Text;
+            return renderer.RenderLong([.. rows.Select(row => InGridDetails ? PlainEntry(row) : DetailedEntry(row))]);
         }
 
-        return string.Join('\n', lines);
+        GridCell[] cells = [.. rows.SelectMany(row => row.LinesBelow.Prepend(NameOf(row)))];
+        return GridOutput.Render(cells, settings.Layout == EntryLayout.OneLine, settings.Direction, settings.Width);
     }
 
-    private NamePair NameCells(EzaRow row)
+    // Measured: the grid-details view prints neither mounts nor attributes; without a known width -l -G is a long table.
+    private bool InGridDetails => settings.LongGrid && settings.Width is not null;
+
+    private LongEntry PlainEntry(EzaRow row) => new(row.Entry, renderer.NameOf(row.Entry));
+
+    private LongEntry DetailedEntry(EzaRow row) => new(row.Entry, NameOf(row)) { LinesBelow = row.LinesBelow };
+
+    private GridCell NameOf(EzaRow row)
     {
-        EntryName name = row.Entry.Name;
-        AnsiStyle style = settings.Colours?.FileNameStyle(name.Kind, name.IsExecutable, name.FileName) ?? AnsiStyle.Plain;
-        GridCell cell = NameCell.Render(name, settings.Names, style);
-        return new NamePair(cell, row.Prefix.Length == 0 ? cell : Prefixed(row, cell, style));
+        GridCell cell = renderer.NameOf(row.Entry);
+        GridCell prefixed = row.Prefix.Length == 0 ? cell : Prefixed(row, cell);
+        return new GridCell(prefixed.Text + row.Suffix, prefixed.DisplayWidth + NameWidth.Of(row.Suffix));
     }
 
-    private GridCell Prefixed(EzaRow row, GridCell cell, AnsiStyle nameStyle)
+    private GridCell Prefixed(EzaRow row, GridCell cell)
     {
         AnsiStyle prefixStyle = row.PrefixStyle(settings.Colours?.Theme);
-        AnsiStyle firstStyle = settings.Names.ShowIcons || settings.Names.Hyperlink ? AnsiStyle.Plain : nameStyle;
+        AnsiStyle firstStyle = renderer.LeadingStyleOf(row.Entry);
         string text = AnsiStyle.Infix(AnsiStyle.Plain, prefixStyle) + row.Prefix + AnsiStyle.Infix(prefixStyle, firstStyle)
             + cell.Text[AnsiStyle.Infix(AnsiStyle.Plain, firstStyle).Length..];
         return new GridCell(text, cell.DisplayWidth + NameWidth.Of(row.Prefix));
     }
-
-    private readonly record struct NamePair(GridCell Plain, GridCell Shown);
 }

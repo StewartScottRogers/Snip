@@ -20,15 +20,16 @@ The pinned eza 0.23.5 binary (`Get-UpstreamBinaries.ps1`; none is published for 
 
 ## Layout
 
-- `EzaCommand` parses through `Snip.Eza.Options`, answers `--help`/`--version`, refuses an option not yet ported
-  (`Settings/EzaUnportedOptions`, exit 2), builds `Settings/EzaSettings` (`EzaSettingsBuilder`: exit 3 for `-T -aa`,
-  an invalid `COLUMNS` or `EZA_ICON_SPACING`) and lists through `Listing/EzaListingWriter`.
+- `EzaCommand` parses through `Snip.Eza.Options`, answers `--help`/`--version`, builds `Settings/EzaSettings`
+  (`EzaSettingsBuilder`: exit 3 for `-T -aa`, an invalid `COLUMNS` or `EZA_ICON_SPACING`) and lists through `Listing/EzaListingWriter`.
 - `Listing/` resolves the FILE arguments (or the names on standard input), reports a missing one
   (`EzaFileError`, exit 2), lists files then directories, recursions and trees, and prints rows through
   `EzaRowRenderer`, which adds a tree's branches (`xx`) or a FILE's parent (`lp`) before each name cell.
-- `EzaHost` holds every outside seam (environment, terminal, clock, metadata reader, platform); tests inject their
+- `Listing/EzaEntryReader` reads what an entry is sorted and printed by (`-X`, `--total-size`, extended attributes) and
+  `Listing/EzaRowDetails` adds what follows its name (`-M`) or stands below it (`-@`): ADR-0216.
+- `EzaHost` holds every outside seam (environment, terminal, clock, metadata, link target, attribute and mount readers, platform); tests inject their
   own and run over a temporary directory. `EzaConsole` and `EzaLinkResolution` are the only code excluded from
   coverage.
 - Every rule is measured from the pinned binary (BL-097). Plain output matches eza byte for byte; `--code` and `--loc` count
   through `Snip.Eza.Code`. The git columns and `--git-ignore` read only the
-  repositories the FILE arguments are in (`Listing/EzaGit*`, ADR-0203). What is still approximate or unported is filed as BL-289 to BL-291, BL-571 and BL-572.
+  repositories the FILE arguments are in (`Listing/EzaGit*`, ADR-0203). What is still approximate or unported is filed as BL-290, BL-291, BL-571 and BL-572.

@@ -46,6 +46,12 @@ public sealed class EzaDifferentialTests
         .AddFile("src/skip.c", "x\n")
         .AddFile("src/x.lua", "x\n");
 
+    private const string NixHash = "3n4gpgvpwz0h7wcj8m2k5s1b9d6f0a4q";
+
+    private static readonly FixtureTreeBuilder NixTree = new FixtureTreeBuilder()
+        .AddFile($"store/{NixHash}-hello world/bin/{NixHash}-hello", string.Empty)
+        .AddFile($"store/{NixHash}.drv", string.Empty);
+
     // Every variable Eza.md lists, and its EXA_ fallback, removed.
     private static readonly string[] EzaVariables =
     [
@@ -141,6 +147,26 @@ public sealed class EzaDifferentialTests
     [DataRow("-1", "--icons=always", "a.txt")]
     public async Task ColourAndIcons_PaintTheNames_MatchesEza(params string[] arguments) =>
         await AssertMatchesEzaAsync(arguments);
+
+    [TestMethod]
+    [DataRow("-l", "--no-time", "--total-size", ".")]
+    [DataRow("-l", "--no-time", "--total-size", "-T", "src")]
+    [DataRow("-1", "--total-size", "--sort=size", "-a", ".")]
+    [DataRow("-l", "--no-time", "--mounts", ".")]
+    [DataRow("-T", "--mounts", "--extended", ".")]
+    [DataRow("-l", "--no-time", "--extended", ".")]
+    [DataRow("-l", "--no-time", "--dereference", ".")]
+    [DataRow("-l", "-g", "--no-time", "--smart-group", ".")]
+    public async Task DetailOptions_ShowWhatEachAdds_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(arguments);
+
+    [TestMethod]
+    [DataRow("-1", "--short-nix", "store")]
+    [DataRow("-T", "--short-nix", "--color=always", "store")]
+    [DataRow("-1", "--short-nix", "--color=always", $"store/{NixHash}-hello world/bin/{NixHash}-hello")]
+    [DataRow("-1", "-R", "--short-nix", "store")]
+    public async Task ShortNix_AbbreviatesStoreHashes_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { Tree = NixTree }, arguments);
 
     [TestMethod]
     [DataRow("--code", ".")]
@@ -259,12 +285,6 @@ public sealed class EzaDifferentialTests
                 ? await RunBothOnOneTreeAsync(eza, differentialCase, run.Tree, fixtureRootPath)
                 : await new DifferentialHarness(new ChildProcessRunner(), eza, SnipExecutablePath)
                     .RunAsync(differentialCase, run.Tree, fixtureRootPath, TestContext.CancellationToken);
-            string snipError = Encoding.UTF8.GetString(outcome.Snip.StandardError.Span);
-            if (!outcome.IsMatch && snipError.Contains("is not yet ported from eza.", StringComparison.Ordinal))
-            {
-                Assert.Inconclusive($"eza {string.Join(' ', arguments)}: {snipError.TrimEnd()}");
-            }
-
             Assert.IsTrue(outcome.IsMatch, $"eza {string.Join(' ', arguments)}{System.Environment.NewLine}{outcome.DifferenceReport}");
         }
         finally

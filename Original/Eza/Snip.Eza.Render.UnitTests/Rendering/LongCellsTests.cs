@@ -76,7 +76,7 @@ public sealed class LongCellsTests
 
         IReadOnlyList<GridCell> row = Cells(settings, entry).Row(entry);
 
-        Assert.AreEqual(Theme["gn"].Paint("-"), row[0].Text);
+        Assert.AreEqual(Theme["xx"].Paint("-"), row[0].Text);
         Assert.AreEqual(Theme["xx"].Paint("-"), row[1].Text);
         Assert.AreEqual(Theme["da"].Paint("-"), row[2].Text);
         Assert.AreEqual(Theme["lc"].Paint("-"), row[3].Text);

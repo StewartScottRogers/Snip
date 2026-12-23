@@ -24,7 +24,7 @@ internal sealed class EzaListedEntries(NameSettings names, bool windows)
     {
         EntryMetadata metadata = entry.Metadata;
         string absolute = Path.GetFullPath(path);
-        EntryName entryName = new(name, metadata.Kind, absolute, Resolved(absolute))
+        EntryName entryName = new(name, metadata.Kind, absolute, Resolved(absolute, metadata.IsBrokenLink))
         {
             IconKind = entry.IsSymlink && entry.LinksToDirectory ? EntryKind.Directory : metadata.Kind,
             IsExecutable = IsExecutable(metadata),
@@ -39,9 +39,9 @@ internal sealed class EzaListedEntries(NameSettings names, bool windows)
     private static bool IsEmptyDirectory(EzaEntry entry, string path) =>
         entry.IsDirectory && !Directory.EnumerateFileSystemEntries(path).Any();
 
-    private string Resolved(string absolute)
+    private string Resolved(string absolute, bool isBrokenLink)
     {
-        string resolved = EzaLinkResolution.Resolve(absolute);
+        string resolved = isBrokenLink ? absolute : EzaLinkResolution.Resolve(absolute);
         return windows ? WindowsExtendedPrefix + resolved : resolved;
     }
 }

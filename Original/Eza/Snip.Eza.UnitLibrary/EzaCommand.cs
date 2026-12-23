@@ -62,9 +62,7 @@ public sealed class EzaCommand : ISnipCommand
             return SnipExitCodes.Success;
         }
 
-        return EzaUnportedOptions.FirstGiven(options) is { } unported
-            ? EzaUnportedOptions.Report(unported, invocation.Error)
-            : List(options, invocation);
+        return List(options, invocation);
     }
 
     private int List(EzaOptions options, SnipInvocation invocation)

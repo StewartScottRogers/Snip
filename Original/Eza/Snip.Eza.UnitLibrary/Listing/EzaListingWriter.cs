@@ -35,6 +35,8 @@ internal sealed class EzaListingWriter
     private readonly EzaWalkOptions walkOptions;
     private readonly EzaGitColumns git;
     private readonly EzaListedEntries listedEntries;
+    private readonly EzaEntryReader entryReader;
+    private readonly EzaRowDetails details;
     private readonly CodeCounter code;
 
     /// <summary>Initializes the writer for one run.</summary>
@@ -47,7 +49,9 @@ internal sealed class EzaListingWriter
         this.host = host;
         output = invocation.Output;
         error = invocation.Error;
-        FileSystemDirectorySource disk = new(info => host.Metadata.Read(info.FullName));
+        entryReader = new EzaEntryReader(settings, host);
+        FileSystemDirectorySource disk = new(info => entryReader.Read(info.FullName));
+        details = new EzaRowDetails(settings, new EzaMountPoints(host.MountPoints, host.LinkTargets, disk.IdentityOf));
         EzaGitRepositories repositories = new(disk, host.ReadEnvironmentVariable, host.Windows);
         source = new EzaGitIgnoreSource(disk, repositories);
         git = new EzaGitColumns(settings, repositories);
@@ -80,7 +84,7 @@ internal sealed class EzaListingWriter
         EntryMetadata metadata;
         try
         {
-            metadata = host.Metadata.Read(path);
+            metadata = entryReader.Read(path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -127,12 +131,19 @@ internal sealed class EzaListingWriter
         List<EzaRow> rows = [];
         foreach (EzaArgument argument in Sorted(arguments))
         {
-            rows.AddRange(walker.Walk(argument.Path, argument.Entry).Select(line => line.Depth == 0
-                ? ArgumentRow(argument)
-                : new EzaRow(Listed(line.Entry, line.Path, line.Entry.Name), line.Branches, BranchKey)));
+            IReadOnlyList<TreeLine> lines = walker.Walk(argument.Path, argument.Entry);
+            rows.AddRange(lines.Select((line, index) => TreeRow(argument, line, index + 1 < lines.Count && lines[index + 1].Depth > line.Depth)));
         }
 
         WriteTable(rows, [.. arguments.Select(argument => argument.Path)]);
+    }
+
+    private EzaRow TreeRow(EzaArgument argument, TreeLine line, bool hasEntriesBelow)
+    {
+        EzaRow row = line.Depth == 0
+            ? BareArgumentRow(argument)
+            : new EzaRow(Listed(line.Entry, line.Path, line.Entry.Name), line.Branches, BranchKey);
+        return details.AddTo(row, line.Path, line.Branches, hasEntriesBelow);
     }
 
     private void WriteListings(IReadOnlyList<EzaArgument> arguments)
@@ -211,13 +222,16 @@ internal sealed class EzaListingWriter
         return entry with { Language = cells.Language, CodeLines = cells.Lines, CodePercent = cells.Percent };
     }
 
-    private EzaRow DotRow(string name, string path) => Row(new EzaEntry(name, host.Metadata.Read(path)), path);
+    private EzaRow DotRow(string name, string path) => Row(new EzaEntry(name, entryReader.Read(path)), path);
 
-    private EzaRow Row(EzaEntry entry, string path) => new(Listed(entry, path, entry.Name), string.Empty, BranchKey);
+    private EzaRow Row(EzaEntry entry, string path) =>
+        details.AddTo(new EzaRow(Listed(entry, path, entry.Name), string.Empty, BranchKey), path);
 
     private ListedEntry Listed(EzaEntry entry, string path, string name) => git.WithCells(listedEntries.Create(entry, path, name), entry, path);
 
-    private EzaRow ArgumentRow(EzaArgument argument)
+    private EzaRow ArgumentRow(EzaArgument argument) => details.AddTo(BareArgumentRow(argument), argument.Path);
+
+    private EzaRow BareArgumentRow(EzaArgument argument)
     {
         NameSettings names = settings.Render.Names;
         bool splitsParent = names.Absolute == AbsoluteMode.Off && !names.ShowIcons;
@@ -226,7 +240,16 @@ internal sealed class EzaListingWriter
             : new EzaRow(Listed(argument.Entry, argument.Path, argument.Parent + argument.Entry.Name), string.Empty, ParentKey);
     }
 
-    // Measured: the parent is quoted apart from the name ('sp ace'\'y z.txt'), and so is a heading ('sp ace':).
-    private string QuotedParent(string parent) =>
-        parent.Length == 0 ? parent : NameQuoting.Apply(parent[..^1], settings.Render.Names.Quote) + parent[^1];
+    // Measured: the parent is quoted apart from the name ('sp ace'\'y z.txt'), whole even around a Nix store hash, and so is a
+    // heading ('sp ace':), whose hashes --short-nix leaves alone.
+    private string QuotedParent(string parent)
+    {
+        if (parent.Length == 0)
+        {
+            return parent;
+        }
+
+        NameSettings names = settings.Render.Names;
+        return NameQuoting.Apply(names.ShortNix ? NixStoreName.Shorten(parent[..^1]) : parent[..^1], names.Quote) + parent[^1];
+    }
 }

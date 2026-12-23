@@ -50,6 +50,21 @@ internal sealed class EzaFixture : IDisposable
     /// <summary>Gets the paths whose metadata reads as a symbolic link.</summary>
     public HashSet<string> Symlinks { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets what each path in <see cref="Symlinks"/> leads to; a path not here is a broken link.</summary>
+    public Dictionary<string, EntryMetadata> LinkTargets { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets the extended attributes of the paths that have some.</summary>
+    public Dictionary<string, ExtendedAttribute[]> ExtendedAttributes { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets the file systems mounted.</summary>
+    public List<MountPoint> MountPoints { get; } = [];
+
+    /// <summary>Gets the metadata each path reads as, in place of the disk's.</summary>
+    public Dictionary<string, EntryMetadata> Metadata { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets or sets whether eza's Windows rules apply; the running platform's by default.</summary>
+    public bool Windows { get; set; } = OperatingSystem.IsWindows();
+
     /// <summary>Gets or sets whether standard input is a terminal.</summary>
     public bool InputIsTerminal { get; set; }
 
@@ -91,7 +106,25 @@ internal sealed class EzaFixture : IDisposable
         _ => TerminalWidth,
         new FixedTimeProvider(FileTime.AddDays(30)),
         new FakeMetadataReader(this),
-        OperatingSystem.IsWindows());
+        new FakeLinkTargetReader(this),
+        new FakeExtendedAttributeReader(this),
+        new FakeMountPointReader(this),
+        Windows);
+
+    private sealed class FakeLinkTargetReader(EzaFixture fixture) : ILinkTargetMetadataReader
+    {
+        public EntryMetadata? Read(string linkPath) => fixture.LinkTargets.GetValueOrDefault(linkPath);
+    }
+
+    private sealed class FakeExtendedAttributeReader(EzaFixture fixture) : IExtendedAttributeReader
+    {
+        public IReadOnlyList<ExtendedAttribute> Read(string path, bool followLink) => fixture.ExtendedAttributes.GetValueOrDefault(path, []);
+    }
+
+    private sealed class FakeMountPointReader(EzaFixture fixture) : IMountPointReader
+    {
+        public IReadOnlyList<MountPoint> Read() => fixture.MountPoints;
+    }
 
     private sealed class FakeMetadataReader(EzaFixture fixture) : IEntryMetadataReader
     {
@@ -104,7 +137,7 @@ internal sealed class EzaFixture : IDisposable
                 throw exception;
             }
 
-            EntryMetadata metadata = system.Read(path);
+            EntryMetadata metadata = fixture.Metadata.GetValueOrDefault(path) ?? system.Read(path);
             return fixture.Symlinks.Contains(path) ? metadata with { Kind = EntryKind.Symlink } : metadata;
         }
     }

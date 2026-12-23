@@ -217,3 +217,4 @@ as one line.
 | [0208](ADR-0208-a-command-s-ai-help-may-open-with-its-own-heading-which-replaces-snip-s.md) | A command's AI help may open with its own heading, which replaces snip's | Accepted | 2026-12-22 |
 | [0219](ADR-0219-snip-disk-lists-a-windows-junction-as-a-file-of-no-bytes-told-by-its-reparse-tag.md) | snip disk lists a Windows junction as a file of no bytes, told by its reparse tag | Accepted | 2026-12-22 |
 | [0213](ADR-0213-the-mcp-server-only-reads-no-call-writes-a-file-or-starts-a-program.md) | The MCP server only reads: no call writes a file or starts a program | Accepted | 2026-12-22 |
+| [0216](ADR-0216-snip-list-reads-link-targets-attributes-and-mounts-through-their-own-seams.md) | snip list reads link targets, extended attributes and mounts through their own seams | Accepted | 2026-12-22 |

@@ -14,12 +14,13 @@ internal static class PaintedSpans
 {
     /// <summary>Joins the spans into one cell.</summary>
     /// <param name="spans">Each span's text and style, in order.</param>
+    /// <param name="from">The style in force before the first span; plain when left out.</param>
     /// <returns>The painted text and its display width.</returns>
-    internal static GridCell Join(IEnumerable<(string Text, AnsiStyle Style)> spans)
+    internal static GridCell Join(IEnumerable<(string Text, AnsiStyle Style)> spans, AnsiStyle? from = null)
     {
         StringBuilder text = new();
         StringBuilder plain = new();
-        AnsiStyle previous = AnsiStyle.Plain;
+        AnsiStyle previous = from ?? AnsiStyle.Plain;
         foreach ((string span, AnsiStyle style) in spans)
         {
             text.Append(AnsiStyle.Infix(previous, style)).Append(span);
