@@ -1,9 +1,10 @@
+using Snip.Csvkit.Sql;
 using Snip.Csvkit.Sqlite.Reading;
 using static Snip.Csvkit.Sqlite.UnitTests.Reading.DatabaseFiles;
 
 namespace Snip.Csvkit.Sqlite.UnitTests.Reading;
 
-/// <summary>Which triggers and <c>sqlite_stat</c> tables of a file can be written back, and which are listed as not loaded (ADR-0299).</summary>
+/// <summary>Which triggers of a file the session holds and which <c>sqlite_stat</c> tables are kept beside it, and which are listed as not loaded (ADR-0299, ADR-0311).</summary>
 [TestClass]
 public sealed class SqliteKeptObjectsTests
 {
@@ -23,7 +24,8 @@ public sealed class SqliteKeptObjectsTests
         SqliteDatabase database = Read(builder.Build());
 
         Assert.IsEmpty(database.NotLoaded);
-        CollectionAssert.AreEqual(new[] { "sqlite_stat1", "sqlite_stat4", "g" }, database.Kept.Entries.Select(entry => entry.Name).ToArray());
+        CollectionAssert.AreEqual(new[] { "sqlite_stat1", "sqlite_stat4" }, database.Kept.Entries.Select(entry => entry.Name).ToArray());
+        Assert.AreEqual("g", Triggers(database).Single().Name);
         CollectionAssert.AreEqual(new[] { "1: text:t|null|text:1", "2: text:t|integer:2" }, RowsOf(database.Kept.Statistics[0]));
         CollectionAssert.AreEqual(new[] { "1: text:t|text:i|text:1|text:0|text:0|blob:0201" }, RowsOf(database.Kept.Statistics[1]));
         CollectionAssert.AreEqual(new[] { "integer:1" }, Query(database, "SELECT a FROM t"));
@@ -41,7 +43,7 @@ public sealed class SqliteKeptObjectsTests
         SqliteDatabase database = Read(WithTrigger("r", table, 0L, sql));
 
         Assert.IsEmpty(database.NotLoaded);
-        Assert.AreEqual(sql, database.Kept.Triggers.Single().Entry.Sql);
+        Assert.AreEqual(("r", table, sql), (Triggers(database).Single().Name, Triggers(database).Single().TableName, Triggers(database).Single().Sql));
     }
 
     /// <summary>
@@ -72,8 +74,10 @@ public sealed class SqliteKeptObjectsTests
         SqliteDatabase database = Read(WithTrigger("r", table, rootPage, sql));
 
         Assert.AreEqual(sql, database.NotLoaded.Single().Sql);
-        Assert.IsEmpty(database.Kept.Entries);
+        Assert.IsEmpty(Triggers(database));
         CollectionAssert.AreEqual(new[] { "integer:1" }, Query(database, "SELECT a FROM t"));
+        SqlException error = Assert.ThrowsExactly<SqlException>(() => database.Session.Execute("DROP TRIGGER IF EXISTS r"));
+        Assert.AreEqual("cannot drop trigger r, which Snip could not load from the database file", error.Message);
     }
 
     /// <summary>A long text is read token by token, with no recursion.</summary>
@@ -83,7 +87,7 @@ public sealed class SqliteKeptObjectsTests
         string deep = new('(', 50_000);
         string sql = $"CREATE TRIGGER r AFTER INSERT ON t BEGIN SELECT {deep}1{deep.Replace('(', ')')}; END";
 
-        Assert.HasCount(1, Read(WithTrigger("r", "t", 0L, sql)).Kept.Triggers);
+        Assert.HasCount(1, Triggers(Read(WithTrigger("r", "t", 0L, sql))));
     }
 
     [TestMethod]
@@ -98,7 +102,8 @@ public sealed class SqliteKeptObjectsTests
 
         SqliteDatabase database = Read(builder.Build());
 
-        CollectionAssert.AreEqual(new[] { "sqlite_stat1", "r" }, database.Kept.Entries.Select(entry => entry.Name).ToArray());
+        CollectionAssert.AreEqual(new[] { "sqlite_stat1" }, database.Kept.Entries.Select(entry => entry.Name).ToArray());
+        Assert.AreEqual("r", Triggers(database).Single().Name);
         CollectionAssert.AreEqual(new[] { "R", "sqlite_stat1" }, database.NotLoaded.Select(entry => entry.Name).ToArray());
     }
 
@@ -148,6 +153,24 @@ public sealed class SqliteKeptObjectsTests
 
         Assert.AreEqual("sqlite_stat1", database.NotLoaded.Single().Name);
         CollectionAssert.AreEqual(new[] { "integer:1" }, Query(database, "SELECT a FROM t"));
+    }
+
+    /// <summary>With no table there is no row, and so no transaction the rows are loaded in.</summary>
+    [TestMethod]
+    [DataRow("BEGIN; ROLLBACK")]
+    [DataRow("BEGIN; DROP TRIGGER r; ROLLBACK")]
+    [DataRow("SAVEPOINT a; DROP VIEW v; ROLLBACK TO a; RELEASE a")]
+    public void Read_ThenARollback_LeavesTheTriggerLoaded(string statements)
+    {
+        SqliteDatabase database = Read(new SqliteFileBuilder()
+            .Schema("view", "v", "v", 0L, "CREATE VIEW v AS SELECT 1")
+            .Schema("trigger", "r", "v", 0L, "CREATE TRIGGER r INSTEAD OF INSERT ON v BEGIN SELECT 1; END")
+            .Build());
+        Assert.IsFalse(database.Session.IsInTransaction);
+
+        Array.ForEach(statements.Split(';'), statement => database.Session.Execute(statement));
+
+        Assert.AreEqual("r", Triggers(database).Single().Name);
     }
 
     private static string[] RowsOf(SqliteStatisticsTable table) =>

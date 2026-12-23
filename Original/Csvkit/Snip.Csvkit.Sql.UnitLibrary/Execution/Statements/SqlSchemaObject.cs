@@ -1,12 +1,12 @@
 namespace Snip.Csvkit.Sql.Execution.Statements;
 
 /// <summary>
-/// One row of a schema's <c>sqlite_schema</c> table (<c>schematab.html</c>): a table or an index of the database. What it
+/// One row of a schema's <c>sqlite_schema</c> table (<c>schematab.html</c>): a table, index, view or trigger of the database. What it
 /// lists is read when asked for, so it shows the database as it is then.
 /// </summary>
 public abstract class SqlSchemaObject
 {
-    /// <summary>Only the two kinds here derive from it.</summary>
+    /// <summary>Only the kinds here derive from it.</summary>
     private protected SqlSchemaObject(string name, string tableName, string? sql)
     {
         Name = name;
@@ -14,13 +14,13 @@ public abstract class SqlSchemaObject
         Sql = sql;
     }
 
-    /// <summary>The <c>type</c> column: <c>table</c> or <c>index</c>.</summary>
+    /// <summary>The <c>type</c> column: <c>table</c>, <c>index</c>, <c>view</c> or <c>trigger</c>.</summary>
     public abstract string Type { get; }
 
     /// <summary>The <c>name</c> column: the object's name as created.</summary>
     public string Name { get; }
 
-    /// <summary>The <c>tbl_name</c> column: the table's own name, or the name of the table an index is on.</summary>
+    /// <summary>The <c>tbl_name</c> column: the table's own name, or the name of the table an index or trigger is on.</summary>
     public string TableName { get; }
 
     /// <summary>

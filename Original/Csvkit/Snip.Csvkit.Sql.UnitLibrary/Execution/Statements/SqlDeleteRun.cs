@@ -18,6 +18,11 @@ internal static class SqlDeleteRun
         SqlChangedRows changed = SqlChangedRows.Plan(context, table, delete.Returning);
         long[] doomed = [.. table.RowIds.Where(rowId => delete.Where is null
             || context.Evaluator.IsTrue(delete.Where, new SqlTableRowScope(context, table, delete.Alias, rowId, table.FindRow(rowId))) == true)];
+        if (doomed.Length > 0)
+        {
+            table.RequireNoTrigger();
+        }
+
         foreach (long rowId in doomed)
         {
             SqlTableRow removed = new(rowId, table.FindRow(rowId)!);

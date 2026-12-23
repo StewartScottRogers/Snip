@@ -1,4 +1,5 @@
 using Snip.Csvkit.Sql;
+using Snip.Csvkit.Sql.Execution.Statements;
 using Snip.Csvkit.Sql.Session;
 using Snip.Csvkit.Sqlite.Reading;
 
@@ -32,11 +33,11 @@ public sealed class SqliteDatabaseFile
         kept = database.Kept;
     }
 
-    /// <summary>The session over the file's tables, rows, indexes and views.</summary>
+    /// <summary>The session over the file's tables, rows, indexes, views and triggers.</summary>
     public SqlSession Session => database.Session;
 
     /// <summary>
-    /// Whether the session has dropped something whose triggers or statistics the file still holds, so that the file differs
+    /// Whether the session has dropped something whose statistics the file still holds, so that the file differs
     /// even where the session's own contents are what they were, as after a DROP TABLE and the same CREATE TABLE again.
     /// </summary>
     internal bool HoldsWhatADropRemoves => !kept.RemainingIn(Session.Catalogue).HasAsManyAs(kept);
@@ -91,8 +92,7 @@ public sealed class SqliteDatabaseFile
     /// <exception cref="InvalidOperationException">The session has a transaction open; commit it or roll it back first.</exception>
     /// <exception cref="SqlException">
     /// The file cannot be written, has changed since it was read, or has a transaction unfinished in it; or it holds
-    /// something that would be lost; or the session has written to a table that has a trigger, which it does not run; or the
-    /// session holds something no file could. The message says which.
+    /// something that would be lost; or the session holds something no file could. The message says which.
     /// </exception>
     public void Save()
     {
@@ -105,7 +105,6 @@ public sealed class SqliteDatabaseFile
         {
             SqliteKeptObjects remaining = kept.RemainingIn(Session.Catalogue);
             RequireNothingLost();
-            RequireNoTriggerDue(remaining);
             RequireReplaceable();
             WriteBesideAndMove(remaining);
             kept = remaining;
@@ -120,16 +119,8 @@ public sealed class SqliteDatabaseFile
     {
         if (database.NotLoaded.Count > 0)
         {
-            string lost = string.Join(", ", database.NotLoaded.Select(entry => $"{entry.Type} {entry.Name}"));
+            string lost = string.Join(", ", database.NotLoaded.Select(entry => $"{entry.Type} {SqlPrintableName.Of(entry.Name)}"));
             throw new SqlException($"saving it would lose what Snip cannot write yet: {lost}");
-        }
-    }
-
-    private void RequireNoTriggerDue(SqliteKeptObjects remaining)
-    {
-        if (remaining.Triggers.FirstOrDefault(trigger => trigger.MayHaveBeenDue(Session.Catalogue)) is SqliteTrigger due)
-        {
-            throw new SqlException($"table {due.On.Name} was written to, and Snip does not run its trigger {due.Entry.Name}");
         }
     }
 

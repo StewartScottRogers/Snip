@@ -276,3 +276,4 @@ as one line.
 | [0305](ADR-0305-in2csv-creates-a-sheets-file-where-open-does-also-for-a-name-that-leaves-the-folder.md) | in2csv creates a sheet's file where Python's open does, also for a name that leaves the folder | Accepted | 2026-12-23 |
 | [0308](ADR-0308-csvkit-tools-open-an-input-file-with-the-sharing-cpython-s-open-has.md) | csvkit tools open an input file with the sharing CPython's open has | Accepted | 2026-12-23 |
 | [0301](ADR-0301-snip-search-holds-a-file-as-one-text-to-match-across-lines-and-bounds-the-time-a-search-takes.md) | snip search holds a file as one text to match across lines, and bounds the time a search takes | Accepted | 2026-12-23 |
+| [0311](ADR-0311-snip-csvkit-sql-holds-a-files-triggers-and-refuses-a-write-to-their-table-as-the-statement-runs.md) | Snip.Csvkit.Sql holds a file's triggers, and refuses a write to their table as the statement runs | Accepted | 2026-12-23 |

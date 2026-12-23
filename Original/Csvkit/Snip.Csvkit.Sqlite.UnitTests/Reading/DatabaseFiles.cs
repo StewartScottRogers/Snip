@@ -1,4 +1,5 @@
 using Snip.Csvkit.Sql;
+using Snip.Csvkit.Sql.Execution.Statements;
 using Snip.Csvkit.Sql.Session;
 using Snip.Csvkit.Sql.Storage;
 using Snip.Csvkit.Sqlite.Reading;
@@ -20,6 +21,9 @@ internal static class DatabaseFiles
 
     /// <summary>A table's rowids.</summary>
     internal static string[] RowIds(SqliteDatabase database, string table) => Query(database, $"SELECT rowid FROM {table}");
+
+    /// <summary>The triggers the session holds.</summary>
+    internal static SqlSchemaTrigger[] Triggers(SqliteDatabase database) => [.. database.Session.Catalogue.MainObjects.OfType<SqlSchemaTrigger>()];
 
     /// <summary>The file with bytes at an offset of a page replaced.</summary>
     internal static byte[] Patch(byte[] file, int offset, params byte[] bytes)

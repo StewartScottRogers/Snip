@@ -23,8 +23,9 @@ transaction open, `Kept` and `NotLoaded`. Every error is a `SqlException`; a fai
 | `SqliteRecord`, `SqliteVarint` | the record format (2.1) |
 | `SqliteSchemaEntry` | one `sqlite_schema` row (2.6) |
 | `SqliteCreateStatement`, `SqlNesting` | check a schema row's text before the session runs it |
-| `SqliteSessionLoader` | makes the tables and indexes, fills the tables, makes the views, restores `sqlite_sequence`, commits |
-| `SqliteKeptObjects`, `SqliteTrigger`, `SqliteStatisticsTable` | what a save writes back though no session holds it (ADR-0299) |
+| `SqliteSessionLoader` | makes tables and indexes, fills them, makes views, restores `sqlite_sequence`, adds triggers |
+| `SqliteTrigger` | a trigger's row, for the session to hold and refuse writes by (ADR-0311) |
+| `SqliteKeptObjects`, `SqliteStatisticsTable` | statistics a save writes back beside the session (ADR-0299) |
 
 - Index b-trees are not read: the session builds an index's keys from its table's rows.
 - `NotLoaded` lists damaged triggers and `sqlite_stat` tables, and each view whose text the session cannot run or give back
@@ -92,7 +93,7 @@ tell what a save would lose. `ISqliteFileStore` is the file seam, `DiskSqliteFil
 - An index entry is on a leaf or an interior page, never both. A table's interior keys repeat the largest rowid to their left.
 - Page 1 has 100 bytes less, so the schema table's root may be an interior page with one child and no keys, as SQLite's is.
 - After a change here, check files against the sqlite3 3.50.4 shell's `PRAGMA integrity_check`: the reader skips index b-trees.
-- Not kept: auto-vacuum (BL-474). Refused: anything in `NotLoaded`, and a written-to table with a trigger (ADR-0299).
+- Not kept: auto-vacuum (BL-474). Refused: anything in `NotLoaded`.
 
 ## Connections/ (ADR-0179)
 

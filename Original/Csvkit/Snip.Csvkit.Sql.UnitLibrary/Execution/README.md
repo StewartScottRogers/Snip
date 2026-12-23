@@ -144,7 +144,7 @@ the catalogue's and its views (`SqlTablesAndViews`).
   through the SELECT executor with the row as outer row. With no row, names resolve to NULL, so `SqlReferenceCheck`
   checks them before any row is read.
 
-- `SqlCatalogue.MainObjects` and `TempObjects` list a schema's tables, indexes and views in creation order (ADR-0173): `Type`,
+- `SqlCatalogue.MainObjects` and `TempObjects` list a schema's tables, indexes, views and triggers in creation order (ADR-0173): `Type`,
   `Name`, `TableName` and `Sql` as `sqlite_schema` shows them; a `SqlSchemaTable` also its columns, INTEGER PRIMARY KEY
   position and rows by rowid, a `SqlSchemaIndex` its entries in b-tree order and each term's collation and direction. `sqlite_schema`, `sqlite_master` and their
   `temp` twins read the same list (`SqlSchemaTables`).
@@ -186,6 +186,9 @@ the catalogue's and its views (`SqlTablesAndViews`).
   reading statement's WITH tables and rows are not visible in it. Writing to one is `cannot modify v because it is a view`,
   once its own SELECT is found to compile (`SqlTablesAndViews.RequireCompiles`, ADR-0303: `ChecksNamesOnly` runs it
   over one row of NULLs). Its columns are named as a FROM subquery's, but a bare column by its declared name.
+- Triggers (ADR-0311) come only from a database file and are never run: a statement with a row to write to a table that has one
+  fails before the first (`SqlTable.RequireNoTrigger`), whatever the trigger's event, columns or WHEN clause. DROP TRIGGER, and a DROP of the
+  table or view, remove it. Its name may be a table's, view's or index's too. CREATE TRIGGER is a syntax error here.
 - Foreign keys are parsed and not enforced: CPython leaves `PRAGMA foreign_keys` off.
 
 ### Known differences from SQLite

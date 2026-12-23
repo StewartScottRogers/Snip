@@ -6,7 +6,7 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 
 /// <summary>
 /// The schema tables <c>sqlite_schema</c> and <c>sqlite_temp_schema</c>, and their older names <c>sqlite_master</c> and
-/// <c>sqlite_temp_master</c> (<c>schematab.html</c>): read-only tables that list a schema's tables and indexes.
+/// <c>sqlite_temp_master</c> (<c>schematab.html</c>): read-only tables that list a schema's tables, indexes, views and triggers.
 /// </summary>
 internal static class SqlSchemaTables
 {
@@ -55,7 +55,7 @@ internal static class SqlSchemaTables
     internal static SqlTableContents ContentsOf(IReadOnlyList<SqlSchemaObject> objects)
     {
         int nextRootPage = FirstRootPage;
-        return new SqlTableContents(Columns, [.. objects.Select(schemaObject => RowOf(schemaObject, schemaObject is SqlSchemaView ? 0 : nextRootPage++))])
+        return new SqlTableContents(Columns, [.. objects.Select(schemaObject => RowOf(schemaObject, schemaObject is SqlSchemaView or SqlSchemaTrigger ? 0 : nextRootPage++))])
         {
             RowIds = objects.Select(schemaObject => schemaObject.RowId),
         };

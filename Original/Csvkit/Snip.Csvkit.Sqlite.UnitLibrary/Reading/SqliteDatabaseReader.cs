@@ -12,7 +12,7 @@ public static class SqliteDatabaseReader
     /// <summary>Reads the whole database. An empty file is an empty database, as it is to SQLite.</summary>
     /// <param name="file">The file, which must be seekable; it is left open.</param>
     /// <param name="clock">The new session's clock.</param>
-    /// <returns>The session holding the tables, rows, indexes and views, and the schema objects it does not hold.</returns>
+    /// <returns>The session holding the tables, rows, indexes, views and triggers, and the schema objects it does not hold.</returns>
     /// <exception cref="SqlException">
     /// The file is not a database, is malformed or cut short, is in write-ahead-log mode, or holds a table or index the
     /// session cannot; the message says which.

@@ -15,6 +15,9 @@ internal abstract class SqlTableOrView(string schema, string name, string sql)
     /// <summary>Its CREATE text as <c>sqlite_schema</c> keeps it (<c>schematab.html</c>).</summary>
     internal string Sql { get; } = sql;
 
+    /// <summary>The triggers on it, in the order they were made. <see cref="SqlCatalogue"/> adds and removes them.</summary>
+    internal List<SqlTrigger> Triggers { get; } = [];
+
     /// <summary><c>table</c> or <c>view</c>, as SQLite's messages say it.</summary>
     internal abstract string Kind { get; }
 }

@@ -26,6 +26,11 @@ internal static class SqlInsertRun
         SqlUpsertPlan? upserts = insert.Upserts.Count > 0 ? new SqlUpsertPlan(context, table, insert, givesRowId) : null;
         SqlChangedRows changed = SqlChangedRows.Plan(context, table, insert.Returning);
         SqlRowWriter writer = new(context, table, insert.OrConflict, upserts);
+        if (rows.Count > 0)
+        {
+            table.RequireNoTrigger();
+        }
+
         foreach (IReadOnlyList<SqlValue> source in rows)
         {
             changed.Add(InsertRow(context, table, writer, targets, source));

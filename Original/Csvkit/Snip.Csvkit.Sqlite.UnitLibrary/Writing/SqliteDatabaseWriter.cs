@@ -7,18 +7,17 @@ using Snip.Csvkit.Sqlite.Reading;
 namespace Snip.Csvkit.Sqlite.Writing;
 
 /// <summary>
-/// Writes a catalogue's tables, indexes and views, and what is kept of the file they came from, as a whole SQLite 3 database
+/// Writes a catalogue's tables, indexes, views and triggers, and what is kept of the file they came from, as a whole SQLite 3 database
 /// file, as <c>fileformat2.html</c> describes it.
 /// </summary>
 internal static class SqliteDatabaseWriter
 {
     /// <summary>
-    /// Writes the <c>main</c> schema's tables, rows, indexes and views in the order they were made. TEMP objects are never in a
-    /// database file (<c>lang_createtable.html</c> 2). The kept objects follow, triggers last: SQLite reads a trigger only after
-    /// its table.
+    /// Writes the <c>main</c> schema's tables, rows, indexes, views and triggers in the order they were made. TEMP objects are never in a
+    /// database file (<c>lang_createtable.html</c> 2). The kept objects follow.
     /// </summary>
     /// <param name="catalogue">The database.</param>
-    /// <param name="kept">The triggers and statistics to write beside it.</param>
+    /// <param name="kept">The statistics to write beside it.</param>
     /// <param name="settings">The page size, text encoding and other header fields the file is to have.</param>
     /// <param name="file">The empty, seekable file; it is left open.</param>
     /// <exception cref="SqlException">Something in the catalogue could not be read back from a file; the message says what.</exception>
@@ -35,7 +34,7 @@ internal static class SqliteDatabaseWriter
             SqliteSchemaEntry entry = new(schemaObject.Type, schemaObject.Name, schemaObject.TableName, 0, schemaObject.Sql);
             Add(entry, () =>
             {
-                RequireReadableText(entry);
+                RequireReadableText(schemaObject, entry);
                 return WriteTree(trees, schemaObject, textEncoding);
             });
         }
@@ -43,11 +42,6 @@ internal static class SqliteDatabaseWriter
         foreach (SqliteStatisticsTable table in kept.Statistics)
         {
             Add(table.Entry, () => trees.WriteTable(table.Rows.Select(row => (row.RowId, SqliteRecordEncoder.Encode(row.Values, textEncoding)))));
-        }
-
-        foreach (SqliteTrigger trigger in kept.Triggers)
-        {
-            Add(trigger.Entry, () => 0);
         }
 
         trees.WriteTable(schemaRows, isSchemaTable: true);
@@ -78,7 +72,7 @@ internal static class SqliteDatabaseWriter
         }
     }
 
-    // 2.6: a view has no b-tree, and its root page is 0.
+    // 2.6: a view or trigger has no b-tree, and its root page is 0.
     private static uint WriteTree(SqliteTreeWriter trees, SqlSchemaObject schemaObject, Encoding textEncoding) => schemaObject switch
     {
         SqlSchemaTable table => trees.WriteTable(table.Rows.Select(row => (row.RowId, SqliteRecordEncoder.Encode(StoredValues(table, row), textEncoding)))),
@@ -87,10 +81,10 @@ internal static class SqliteDatabaseWriter
     };
 
     // The checks the reader makes of the text: a file it would refuse to open again must not replace one it can. An index
-    // that a constraint makes has no text.
-    private static void RequireReadableText(SqliteSchemaEntry entry)
+    // that a constraint makes has no text, and a trigger's is the one the reader took it from.
+    private static void RequireReadableText(SqlSchemaObject schemaObject, SqliteSchemaEntry entry)
     {
-        if (entry.Sql is not null)
+        if (entry.Sql is not null && schemaObject is not SqlSchemaTrigger)
         {
             SqliteCreateStatement.TextOf(entry);
         }
