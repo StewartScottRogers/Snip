@@ -42,3 +42,4 @@ Measured seqgen: `seqgen --stop 2 then put '$y=$i*2' nosuch.csv` never opens the
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: b006b0d7 d98ba9f0 72cf0761 2bb14f4f 867994be.
