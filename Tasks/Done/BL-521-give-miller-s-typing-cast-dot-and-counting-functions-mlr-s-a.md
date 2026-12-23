@@ -41,7 +41,7 @@ Printing a result after assigning it hides absent, because Miller skips an assig
 - `.` keeps the type of a value left of null (`1 . $g` is the int 1) but gives the text of one right of it (`$g . 1` is the string 1). `int($g, base)` is null only when the base is an int.
 - No ADR: every answer is mlr's own.
 - BL-522 landed first and changed DotFunction.cs so that bytes keep themselves beside null; the null rules here come before the bytes rules and give the same answers, so its GivesWayToBytes went.
-- Found and filed, not null cases: BL-756 (`strmatch` and `strmatchx` on a map or an array) and BL-757 (a collection holding an absent element).
+- Found and filed, not null cases: BL-761 (`strmatch` and `strmatchx` on a map or an array) and BL-762 (a collection holding an absent element).
 
 ## Log
 

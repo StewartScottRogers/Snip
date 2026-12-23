@@ -1,5 +1,5 @@
 ---
-id: BL-757
+id: BL-762
 title: Give Miller's casts, distinct_count and mode mlr's answers for an absent array element
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-757 — Give Miller's casts, distinct_count and mode mlr's answers for an absent array element
+# BL-762 — Give Miller's casts, distinct_count and mode mlr's answers for an absent array element
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-756
+id: BL-761
 title: Match a map's or array's JSON text in Miller's strmatch and strmatchx
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-756 — Match a map's or array's JSON text in Miller's strmatch and strmatchx
+# BL-761 — Match a map's or array's JSON text in Miller's strmatch and strmatchx
 
 ## Goal
 
