@@ -27,6 +27,8 @@ Found in BL-287. With the pinned Windows eza 0.23.5, `eza -l --no-time` on a dir
 
 ## Notes
 
+From BL-289: snip list now prints `0` for the size of a Windows symbolic link or junction, as eza 0.23.5 does. The target is still BL-347's and this task's.
+
 ## Log
 
 - 2026-12-22: Created.

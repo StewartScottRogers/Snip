@@ -27,6 +27,8 @@ BL-165 (ADR-0159) built `LinkNameCell`, `LinkTarget`, `LinkStyles` and `LinkTarg
 
 ## Notes
 
+From BL-289 (measured, eza 0.23.5): under `-X` a link prints no arrow. The mount text of `-M` comes after the target and the `-F` mark (EzaRow.Suffix). `--short-nix` abbreviates hashes in a target that resolves (painted `xx`), not in a broken one. On Windows, `-X` paints a broken link's name `or`; without `-X` it stays `ln`.
+
 ## Log
 
 - 2026-12-18: Created.
