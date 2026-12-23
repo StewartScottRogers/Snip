@@ -43,7 +43,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   down, the border's sides added to the margin, both shrunk in proportion below `MinimumWidth` and
   `MinimumHeight`; `BorderRectangle` and `ContentRectangle` place the finder.
 - `FrameText.Print` puts text as fzf's terminal shows it with wrapping off: past a window's edge, overwriting the
-  screen's last column. A label fzf starts left of the screen lands right of the border's last line (ADR-0166).
+  screen's last column. A label fzf starts in column -1 lands in the first column, one further left just past the
+  line it is on (ADR-0166).
 - `Labels/FzfBorderLabelPrinter` prints a label with its colour codes over the label style and its tabs expanded, through
   `Sections/FzfLabelText`; only a label without either ends with the ellipsis when cut. Set `FzfBorderLabel.Tabstop` and
   `Colored` from the options: they default to 8 and on.
@@ -60,27 +61,45 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   `~` height gives its most (shrinking to the items is the session's).
 - `FzfSectionShapes` resolves borders as `postProcessOptions` and `NewTerminal` do; header lines' `None` stands for
   fzf's phantom border. Every rectangle in the tests was measured on fzf 0.76.0's screen first.
+- `FzfSeparatorAndScrollbar` (BL-434) folds `--separator`, `--scrollbar` and `--style` for the layout, info line and
+  preview; `FzfAdvancedListSettings` folds the list's scroll bar itself, by the same rules.
 
 ## List
 
 - `List/` (BL-365): `FzfListPainter.Paint` draws an `FzfListView` (the visible `FzfListItem`s, the cursor) into an
   `FzfListArea`: pointer or gutter, marker, match, `--nth` and `--ansi` styles, tabs, horizontal scroll, blank lines below.
-- `FzfListSettings.From(options, readEnvironmentVariable)` reads the options; `FzfListItem.FromAnsi` parses `--ansi` text.
+- `FzfListSettings.From(options, readEnvironmentVariable)` reads the options.
+- `FzfListItem.FromAnsi` reads `--ansi` text through `FzfAnsiTextReader`, as fzf's `extractColor` does. `FzfListItem.LineFills`
+  holds the backgrounds `ESC[K` fills the rest of a line with, by the rune index after the line's end; a fill wins over
+  `--highlight-line`.
+- `strip` (`--color=fg:strip`): `FzfStyles.Stripping` says which list text drops its own `--ansi` colours, and
+  `FzfRowPalette.Stripped` holds the styles that replace them.
 - Extension point `IFzfListRowPainter` (`Paints`, `Paint` returning the lines used): the first given painter that takes a
   row draws it, else the single-line row. The finder draws through `FzfAdvancedListPainter`, whose painter takes every row.
-- Not drawn: `--ansi` full-background fills and `fg:strip` (BL-440). `--bold`'s forced bold is lost where `regular` merges
-  over it.
+- `--bold`'s forced bold is lost where `regular` merges over it.
+
+## ListAdvanced
+
+- `ListAdvanced/` (BL-366): `FzfAdvancedListPainter.Paint` draws the finder's list: wrapped and multi-line results, gaps,
+  frozen fields, the scroll bar, jump labels and raw mode.
+- `FzfAdvancedListSettings.From(options, readEnvironmentVariable)` reads the options, the plain list's in `List`. Results span
+  lines at their line feeds only with `--read0`.
+- `FzfAdvancedListView` is what shows: the `FzfAdvancedListItem`s from the scroll offset on, the cursor, and the totals that
+  size the scroll bar. Give an item its `Fields` when fields are frozen, and `IsMatched = false` for a raw-mode line that
+  does not match.
+- `FzfItemLineCounter` counts the lines results take (`Of`, `Average`, `WrapColumns`), for scrolling and the scroll bar.
 
 ## Sections
 
-- `Sections/` (BL-367) draws everything around the list, each painter a small `From(options)` settings record, `FzfListSettings`
-  and `FzfStyles`, painting into the places a `FzfScreenLayout` gives (its own section, or lines inside the list).
+- `Sections/` (BL-367) draws everything around the list. Each painter takes `FzfListSettings` and `FzfStyles`, all but the header's
+  and footer's a `From(options)` settings record too, and paints where the `FzfScreenLayout` says (its own section, or
+  lines inside the list).
   Order: `FzfSectionBorderPainter` (`PaintList`, then `Paint`), `FzfInputPainter`, `FzfInfoPainter`, `FzfHeaderPainter`, `FzfFooterPainter`.
 - `FzfInputPainter.Paint` returns `FzfPaintedInput`: the cursor, the scroll offset to pass back in the next `FzfInputView`,
   and the end column `FzfInfoView.InputEndColumn` needs for an inline counter.
 - `FzfInfoView.CounterText` is fzf's own info text, also `--info-command`'s `FZF_INFO`; the command's output goes in
   `CommandOutput`. Redraw every `FzfInfoPainter.SpinnerInterval` while reading.
-- `FzfScreenLayout.HasSeparator` and `ScrollbarColumns` (`barCol`, also for `FzfListView`) come from the layout.
+- `FzfScreenLayout.HasSeparator` and `ScrollbarColumns` (`barCol`) come from the layout.
 - Resolve `FzfStyles` with `HasInputWindow` and `HasHeaderWindow` set from the layout's borders, or `input-bg` and
   `header-bg` do not apply. Header, footer, prompt and label colour codes show without `--ansi`.
 - `Sections/Inline/` (BL-433): `PaintList` draws the list's border, then through `FzfInlineSectionPainter` the separators, labels

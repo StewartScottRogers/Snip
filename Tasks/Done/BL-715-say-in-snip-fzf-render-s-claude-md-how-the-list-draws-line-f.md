@@ -8,7 +8,7 @@ depends-on: [BL-433, BL-440]
 touches: [Original/Fzf/Snip.Fzf.Render.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-23
 ---
 # BL-715 — Say in Snip.Fzf.Render's CLAUDE.md how the list draws line fills and stripped colours
 
@@ -22,11 +22,15 @@ The file says "Not drawn: `--ansi` full-background fills and `fg:strip` (BL-440)
 
 ## Acceptance criteria
 
-- [ ] `Original/Fzf/Snip.Fzf.Render.UnitLibrary/CLAUDE.md` no longer says fills and `fg:strip` are not drawn, and names the four types above.
-- [ ] The file is at most 8,192 characters.
+- [x] `Original/Fzf/Snip.Fzf.Render.UnitLibrary/CLAUDE.md` no longer says fills and `fg:strip` are not drawn, and names the four types above.
+- [x] The file is at most 8,192 characters.
 
 ## Notes
+
+- Delivered with BL-439, which changes the same file.
 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 8c597541 14ed40aa.
+- 2026-12-23: Doing -> Done. Snip.Fzf.Render's CLAUDE.md says how the list draws line fills and stripped colours.
