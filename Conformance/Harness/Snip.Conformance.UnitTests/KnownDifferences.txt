@@ -24,6 +24,6 @@ search: -P does not read POSIX classes such as [[:upper:]], refuses \Q...\E and 
 fuzzy: --listen and --listen-unsafe without -f - fzf opens an HTTP server and shows the finder, snip never opens a network port, so it exits 2 and says so on standard error (ADR-0161)
 data: with --seed, two verbs of one chain that both draw random numbers while records flow, as in put then sample or put then put, alternate their draws record by record where mlr gives the first verb a batch of 500 first (BL-659)
 data: utf8-to-latin1 writes a character from U+0080 to U+00FF as UTF-8 where mlr writes its one Latin-1 byte, and latin1-to-utf8 reads a byte that is not UTF-8 as U+FFFD (ADR-0115, BL-640)
-data: YAML input nested more than 1,000 levels deep is refused where mlr reads 10,000, because later steps would overflow the call stack (ADR-0253, BL-663)
-data: a YAML timestamp whose offset is the computer's own is printed with the offset, +0100 +0100, where mlr names the zone, +0100 CET (ADR-0253, BL-664)
+data: YAML input nested more than 1,000 levels deep is refused where mlr reads 10,000, because later steps would overflow the call stack (ADR-0253, BL-667)
+data: a YAML timestamp whose offset is the computer's own is printed with the offset, +0100 +0100, where mlr names the zone, +0100 CET (ADR-0253, BL-668)
 data: a YAML error that lists repeated keys, or shows a list or map used as a key, is cut off after 16 million characters, and aliases of very long texts stop at 1,073,741,824 characters with mlr's aliasing error (ADR-0253)
