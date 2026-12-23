@@ -1,5 +1,5 @@
 ---
-id: BL-695
+id: BL-724
 title: Resolve ORDER BY, LIMIT and OFFSET names in Snip.Csvkit.Sql's subqueries and compounds as SQLite does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-695 — Resolve ORDER BY, LIMIT and OFFSET names in Snip.Csvkit.Sql's subqueries and compounds as SQLite does
+# BL-724 — Resolve ORDER BY, LIMIT and OFFSET names in Snip.Csvkit.Sql's subqueries and compounds as SQLite does
 
 ## Goal
 

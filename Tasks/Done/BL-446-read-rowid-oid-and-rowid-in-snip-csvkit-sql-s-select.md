@@ -31,7 +31,7 @@ Found by BL-323: `CREATE TABLE t(a); SELECT rowid, a FROM t` is `no such column:
 - `touches` widened (no task in Doing touches csvkit): UPDATE FROM and a compound's ORDER BY read names through the same relation, and README named both as gaps; `sqlite_schema` has rowids too; Snip.Csvkit.Sqlite.UnitTests read rowids through an UPDATE for want of this; csvsql has the end to end tests.
 - Design: `SqlRelation.Find` tries columns, then the rowid. An INTEGER PRIMARY KEY is read in its place; else the scan puts the rowid after the table's last value, only for a core that writes one of the three names (`SqlRowIdNames`).
 - Measured against the build before, over 200,000 rows in memory: `SELECT *`, a WHERE, a GROUP BY and an ORDER BY allocate the same to 0.01 MiB; correlated subqueries and `IN table` at most 0.4% more; times are within the noise of a loaded PC.
-- About 250 queries were compared with the pinned shell. Differences left are BL-695 (names in ORDER BY, LIMIT and OFFSET) and ones README already lists (an aggregate of outer columns, the names of a parenthesized join on the right).
+- About 250 queries were compared with the pinned shell. Differences left are BL-724 (names in ORDER BY, LIMIT and OFFSET) and ones README already lists (an aggregate of outer columns, the names of a parenthesized join on the right).
 
 ## Log
 
