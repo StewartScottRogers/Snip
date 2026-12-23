@@ -33,7 +33,7 @@ Found in BL-619. The flag is accepted and nothing in the DSL reads it: `snip dat
 - Measured with mlr 6.24.0: only `1`, `true`, `True`, `TRUE`, `yes`, `Yes` and `YES` count in `MLR_NO_SHELL`; `0`, `no`, `on`, `tRUE` and empty do not. snip had refused `tee -p` for any value that was not empty. The variable is read once, before the program, so assigning or unsetting `ENV["MLR_NO_SHELL"]` changes nothing.
 - The flag stands as a main flag, after `--` behind the chain, in `.mlrrc` (a profile's section only with that profile, none with `--norc`), in a `-s` file, and among the flags of `put`, `filter`, `tee`, `split` and `join`. As another flag's value it is only text.
 - Starts no program, with or without the flag: `split`, `join --prepipe` (mlr ignores it) and `hostname()`. Not ported, so exit 2 and no program: `--prepipe`, `--prepipex`, `--prepipe-*`, `--gzin` and its kin, and `regtest`. With the flag mlr ends `--prepipe` and `regtest` with exit 1 and a message of its own; the port of `--prepipe` (BL-426 plans it) must start its command through `MillerSystem.Processes`. `.mlrrc` may not name a prepipe.
-- Follow-ups: BL-684 (`ENV` outlives a run in the .NET API and MCP hosts), BL-685 (`-x`), BL-686 (closed pipe message).
+- Follow-ups: BL-691 (`ENV` outlives a run in the .NET API and MCP hosts), BL-692 (`-x`), BL-693 (closed pipe message).
 
 ## Log
 

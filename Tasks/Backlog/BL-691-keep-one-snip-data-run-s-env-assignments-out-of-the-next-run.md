@@ -1,5 +1,5 @@
 ---
-id: BL-684
+id: BL-691
 title: Keep one snip data run's ENV assignments out of the next run in the same process
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-684 — Keep one snip data run's ENV assignments out of the next run in the same process
+# BL-691 — Keep one snip data run's ENV assignments out of the next run in the same process
 
 ## Goal
 

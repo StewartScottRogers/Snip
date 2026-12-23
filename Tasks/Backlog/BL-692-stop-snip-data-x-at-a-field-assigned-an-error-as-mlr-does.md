@@ -1,5 +1,5 @@
 ---
-id: BL-685
+id: BL-692
 title: Stop snip data -x at a field assigned an error, as mlr does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-685 — Stop snip data -x at a field assigned an error, as mlr does
+# BL-692 — Stop snip data -x at a field assigned an error, as mlr does
 
 ## Goal
 

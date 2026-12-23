@@ -1,5 +1,5 @@
 ---
-id: BL-686
+id: BL-693
 title: Name the pipe when a command stops reading snip data's records, as mlr does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-686 — Name the pipe when a command stops reading snip data's records, as mlr does
+# BL-693 — Name the pipe when a command stops reading snip data's records, as mlr does
 
 ## Goal
 
