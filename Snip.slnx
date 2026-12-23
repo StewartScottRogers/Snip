@@ -261,6 +261,8 @@
     <Project Path="Original/Jq/Snip.Jq.UnitTests/Snip.Jq.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Original/Miller/">
+    <Project Path="Original/Miller/Snip.Miller.Decompression.UnitLibrary/Snip.Miller.Decompression.UnitLibrary.csproj" />
+    <Project Path="Original/Miller/Snip.Miller.Decompression.UnitTests/Snip.Miller.Decompression.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Dsl.Evaluator.UnitLibrary/Snip.Miller.Dsl.Evaluator.UnitLibrary.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Dsl.Evaluator.UnitTests/Snip.Miller.Dsl.Evaluator.UnitTests.csproj" />
     <Project Path="Original/Miller/Snip.Miller.Dsl.Functions.UnitLibrary/Snip.Miller.Dsl.Functions.UnitLibrary.csproj" />

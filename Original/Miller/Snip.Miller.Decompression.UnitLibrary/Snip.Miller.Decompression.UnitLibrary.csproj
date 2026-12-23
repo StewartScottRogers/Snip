@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Snip.Miller.Decompression.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Decompression\Snip.Decompression.UnitLibrary\Snip.Decompression.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>
