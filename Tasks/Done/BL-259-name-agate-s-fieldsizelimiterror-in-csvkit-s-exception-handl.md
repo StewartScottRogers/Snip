@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Csvkit/Snip.Csvkit.Arguments.UnitLibrary/Common/CsvkitExceptionHandler.cs, Original/Csvkit/Snip.Csvkit.Arguments.UnitTests/Common/CsvkitExceptionHandlerTests.cs]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-22
 ---
 # BL-259 — Name agate's FieldSizeLimitError in csvkit's exception handler
 
@@ -22,10 +22,13 @@ Found by BL-145 (csvcut). `CsvkitExceptionHandler.QualifiedTypeName` falls back 
 
 ## Acceptance criteria
 
-- [ ] `CsvkitExceptionHandler.FormatReport` names an `AgateFieldSizeLimitException` `FieldSizeLimitError`, and `agate.exceptions.FieldSizeLimitError` with `-v`, pinned by unit tests in `CsvkitExceptionHandlerTests.cs`.
-- [ ] Snip.Csvkit.Arguments.UnitLibrary meets the coverage and complexity gates.
+- [x] `CsvkitExceptionHandler.FormatReport` names an `AgateFieldSizeLimitException` `FieldSizeLimitError`, and `agate.exceptions.FieldSizeLimitError` with `-v`, pinned by unit tests in `CsvkitExceptionHandlerTests.cs`.
+- [x] Snip.Csvkit.Arguments.UnitLibrary meets the coverage and complexity gates.
 
 ## Notes
+
+- The name is one more arm in `QualifiedTypeName`. csvpy, csvsort and csvstat already renamed the exception themselves; BL-565 removes that.
+- Verify: the solution's fast tests passed except the timed fzf test `Reset_HundredThousandItemsAndAChangedQuery_FinishesWithinFiveSeconds` (7.2 s on the loaded PC); alone it passed in 1 s.
 
 ## Log
 
@@ -33,3 +36,4 @@ Found by BL-145 (csvcut). `CsvkitExceptionHandler.QualifiedTypeName` falls back 
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 886970aa a7d6ebd3.
 - 2026-12-22: Doing -> Backlog. Returned from Doing at shift start: no lane held it and no work for it exists anywhere (no uncommitted work, no parked branch, no lane branch ahead of the shift branch).
 - 2026-12-22: Backlog -> Doing. Criteria at claim: 886970aa a7d6ebd3.
+- 2026-12-22: Doing -> Done. Every csvkit tool now names a field over -z as FieldSizeLimitError, agate.exceptions.FieldSizeLimitError with -v.
