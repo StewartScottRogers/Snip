@@ -220,3 +220,4 @@ as one line.
 | [0216](ADR-0216-snip-list-reads-link-targets-attributes-and-mounts-through-their-own-seams.md) | snip list reads link targets, extended attributes and mounts through their own seams | Accepted | 2026-12-22 |
 | [0211](ADR-0211-jq-date-builtins-answer-as-each-platform-s-own-jq-build.md) | jq's date builtins answer as each platform's own jq build | Accepted | 2026-12-22 |
 | [0217](ADR-0217-snip-view-asks-the-terminal-for-its-colours-and-does-not-lose-what-is-typed.md) | snip view asks the terminal for its colours as bat does, and does not lose what is typed meanwhile | Accepted | 2026-12-22 |
+| [0214](ADR-0214-snip-disk-follows-a-link-given-as-a-root-and-reports-broken-links-as-gdu-does.md) | snip disk follows a link given as a root, and reports broken links as gdu does | Accepted | 2026-12-22 |

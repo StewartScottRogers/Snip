@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace Snip.Gdu.Scanner;
 
 /// <summary>One scan's walk: reads each directory through the seam, in parallel unless sequential, keeping files first, then directories, each in name order, as gdu lists them.</summary>
@@ -10,6 +12,11 @@ internal sealed class DirectoryScan(
     SemaphoreSlim gate,
     CancellationToken cancellationToken)
 {
+    private readonly ConcurrentBag<(string Path, string Line)> _unread = [];
+
+    /// <summary>Gets the lines gdu prints for each directory or entry the scan could not read, in path order.</summary>
+    public IReadOnlyList<string> Warnings => [.. _unread.OrderBy(unread => unread.Path, StringComparer.Ordinal).Select(unread => unread.Line)];
+
     /// <summary>Scans the only root: a file root is the tree; a directory root is walked.</summary>
     public async Task<DiskItem> ScanRootAsync(ScanEntry root) =>
         root.Kind == ScanEntryKind.Directory
@@ -26,7 +33,7 @@ internal sealed class DirectoryScan(
             return directory;
         }
 
-        foreach (DiskItem? child in await ScanChildrenAsync(entries).ConfigureAwait(false))
+        foreach (DiskItem? child in await ScanChildrenAsync(directory, entries).ConfigureAwait(false))
         {
             AddIfKept(directory, child);
         }
@@ -35,12 +42,12 @@ internal sealed class DirectoryScan(
     }
 
     // Scans the entries files first, then directories, each in name order: one at a time when sequential, else all at once.
-    private async Task<DiskItem?[]> ScanChildrenAsync(IReadOnlyList<ScanEntry> entries)
+    private async Task<DiskItem?[]> ScanChildrenAsync(DiskDirectory directory, IReadOnlyList<ScanEntry> entries)
     {
         List<Task<DiskItem?>> children = [];
         foreach (ScanEntry child in entries.OrderBy(child => child.Kind == ScanEntryKind.Directory).ThenBy(child => child.Name, StringComparer.Ordinal))
         {
-            Task<DiskItem?> scanned = sequential ? ScanChildAsync(child) : Task.Run(() => ScanChildAsync(child), cancellationToken);
+            Task<DiskItem?> scanned = sequential ? ScanChildAsync(directory, child) : Task.Run(() => ScanChildAsync(directory, child), cancellationToken);
             children.Add(scanned);
             await WaitWhenSequentialAsync(scanned).ConfigureAwait(false);
         }
@@ -62,6 +69,7 @@ internal sealed class DirectoryScan(
         catch (DirectoryReadException failure)
         {
             directory.MarkUnreadable(failure.Message);
+            _unread.Add((directory.FullPath, GoErrorText.CannotReadDirectory(directory.FullPath, failure.Message)));
             return null;
         }
         finally
@@ -86,12 +94,12 @@ internal sealed class DirectoryScan(
         }
     }
 
-    // gdu's --min-size hides a directory with no kept file at any depth, unless it could not be read;
+    // gdu's --min-size hides a directory with no kept file at any depth, unless it, or an entry in it, could not be read;
     // directories are added after their own children, so one holding nothing kept has no children.
     private bool IsHiddenForHoldingNoFile(DiskItem child) =>
-        child is DiskDirectory { Children.Count: 0, ReadError: null } && filter.HidesDirectoriesWithoutFiles;
+        child is DiskDirectory { Children.Count: 0, Flag: not DiskItemFlag.ReadError } && filter.HidesDirectoriesWithoutFiles;
 
-    private async Task<DiskItem?> ScanChildAsync(ScanEntry child)
+    private async Task<DiskItem?> ScanChildAsync(DiskDirectory directory, ScanEntry child)
     {
         if (child.Kind == ScanEntryKind.Directory)
         {
@@ -99,7 +107,23 @@ internal sealed class DirectoryScan(
             return kept ? await ScanDirectoryAsync(child.Name, child).ConfigureAwait(false) : null;
         }
 
-        ScanEntry file = Follow(child);
+        return ScanFile(directory, child);
+    }
+
+    private DiskFile? ScanFile(DiskDirectory directory, ScanEntry child)
+    {
+        if (!filter.MayIncludeByName(child))
+        {
+            return null;
+        }
+
+        ScanEntry? file = Follow(child);
+        if (file is null)
+        {
+            ReportBrokenLink(directory, child);
+            return null;
+        }
+
         return filter.IncludesFile(file) ? new DiskFile(child.Name, file) { SymlinkTarget = LinkTextOf(child) } : null;
     }
 
@@ -107,14 +131,34 @@ internal sealed class DirectoryScan(
     private string LinkTextOf(ScanEntry child) =>
         child.Kind == ScanEntryKind.SymbolicLink ? fileSystem.ReadLinkText(child.FullPath) ?? string.Empty : string.Empty;
 
-    private ScanEntry Follow(ScanEntry child)
+    private ScanEntry? Follow(ScanEntry child) =>
+        followSymlinks && child.Kind == ScanEntryKind.SymbolicLink ? FollowLink(child) : child;
+
+    // As gdu's followSymlink: a link to a directory stays the link it is, and nothing (null) means the link is broken.
+    private ScanEntry? FollowLink(ScanEntry link)
     {
-        if (!followSymlinks || child.Kind != ScanEntryKind.SymbolicLink)
+        ScanEntry? target = fileSystem.GetLinkTarget(link.FullPath) ?? fileSystem.GetEntry(TextFromWorkingDirectory(link));
+        if (target is null)
         {
-            return child;
+            return null;
         }
 
-        ScanEntry? target = fileSystem.GetLinkTarget(child.FullPath);
-        return target is null || target.Kind == ScanEntryKind.Directory ? child : target with { Name = child.Name, FullPath = child.FullPath };
+        return target.Kind == ScanEntryKind.Directory ? link : target with { Name = link.Name, FullPath = link.FullPath };
+    }
+
+    // gdu looks for a broken link's text from the working directory, not from the link's own, and counts what it finds (measured).
+    // A link gone since its directory was read has no text left: its own path is then what is missing.
+    private string TextFromWorkingDirectory(ScanEntry link)
+    {
+        string text = LinkTextOf(link);
+        return fileSystem.GetFullPath(text.Length > 0 ? text : link.FullPath);
+    }
+
+    // An entry that cannot be read makes its directory one read with errors, and is not in the tree.
+    private void ReportBrokenLink(DiskDirectory directory, ScanEntry link)
+    {
+        directory.Flag = DiskItemFlag.ReadError;
+        string reason = BrokenLink.ReasonMissing(TextFromWorkingDirectory(link), fileSystem);
+        _unread.Add((link.FullPath, GoErrorText.CannotAccess(link.FullPath, reason)));
     }
 }

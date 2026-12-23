@@ -189,7 +189,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             return scan;
         }
 
-        return options.ReadFromStorage ? () => database.Load(root) : () => database.StoreScan(environment.ScanFiles.GetEntry(root), scan);
+        return options.ReadFromStorage ? () => database.Load(root) : () => database.StoreScan(ScanRoots.FollowedEntry(root, environment.ScanFiles), scan);
     }
 
     private int Import(GduOptions options, GduTuiRun? terminalUi)
@@ -258,7 +258,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     }
 
     private bool IsFileRootLeftOut(GduScanFilters filters, List<string> roots) =>
-        roots.Count == 1 && environment.ScanFiles.GetEntry(roots[0]) is { Kind: not ScanEntryKind.Directory } file && !filters.Time.IncludesFile(file);
+        roots.Count == 1 && ScanRoots.FollowedEntry(roots[0], environment.ScanFiles) is { Kind: not ScanEntryKind.Directory } file && !filters.Time.IncludesFile(file);
 
     private ScanOutcome Scan(GduOptions options, IScanFilter filter, IReadOnlyList<string> paths, CancellationToken cancellationToken)
     {

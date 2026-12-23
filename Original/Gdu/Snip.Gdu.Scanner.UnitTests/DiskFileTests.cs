@@ -39,7 +39,7 @@ public sealed class DiskFileTests
     [TestMethod]
     public async Task SymlinkTarget_LinkScannedAsARoot_IsEmpty()
     {
-        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddLink("/r/up", "../real.txt");
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddFile("/real.txt", 9).AddLink("/r/up", "../real.txt");
 
         DiskItem root = (await ScanAsync(disk, followSymlinks: false, "/r/up")).Root!;
 

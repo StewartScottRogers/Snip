@@ -20,6 +20,15 @@ internal static class MountPoints
     public static bool Includes(FileSystemInfo info) =>
         info.Attributes.HasFlag(FileAttributes.Directory | FileAttributes.ReparsePoint) && HasMountPointTagHere(info.FullName);
 
+    /// <summary>The text a link or mount point holds. .NET leaves the <c>\\?\</c> out of a mounted volume's, without which it leads nowhere.</summary>
+    /// <param name="info">The entry.</param>
+    /// <returns>The text, or <see langword="null"/> when the entry is neither.</returns>
+    public static string? LinkTextOf(FileSystemInfo info)
+    {
+        string? text = info.LinkTarget;
+        return text is not null && text.StartsWith("Volume{", StringComparison.Ordinal) && Includes(info) ? @"\\?\" + text : text;
+    }
+
     /// <summary>Tells whether the entry at a path has the mount point tag, on Windows.</summary>
     /// <param name="fullPath">The entry's absolute path.</param>
     /// <returns><see langword="false"/> also when nothing is there.</returns>

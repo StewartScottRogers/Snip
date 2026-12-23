@@ -70,6 +70,9 @@ Linux and macOS disk usage counts allocated blocks and differs.
 | `-npa --collapse-path t`, `-npa --show-symlink-target u` | as without | 0 |
 | `-npa --show-symlink-target v/sub` (Linux; `up` links to `../real.txt`) | `@      11 B up -> ../real.txt`: each listed link's own text, also with `-L`; a root link, `--top` and `--depth` show none; on a terminal the name is bold cyan (ADR-0156) | 0 |
 | `-npa --show-symlink-target w` (Windows; `junc` is a directory junction or mounted volume) | `        0 B junc`: a file of no bytes, never gone through, with or without `-L`; given as the root it is followed (ADR-0219) | 0 |
+| `-npa v/rel`, `-npa dl` (`rel` links to a file of 100 bytes, `dl` to a directory) | `    100 B rel`; the directory's entries: a root link is followed (ADR-0214) | 0 |
+| `-npa broken` | Linux: `Error: stat <absolute>/broken: no such file or directory`; Windows: `Error: CreateFile <absolute>\broken: The system cannot find the file specified.` | 1 |
+| `-npaL v` (`broken` links to nothing) | `broken` is left out; stderr `gdu: cannot access '<absolute>/v/broken': No such file or directory` (Windows: `The system cannot find the file specified.`), and the directory's flag is `!` | 0 |
 | `-np -m 99 t` | as without (`--max-cores` is capped at 32) | 0 |
 
 Units (fixture `u`): binary prefixes by default, one decimal, bytes below 1024:

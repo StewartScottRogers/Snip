@@ -11,6 +11,9 @@ public sealed class AllOfScanFilter(IReadOnlyList<IScanFilter> filters) : IScanF
     public bool IncludesFile(ScanEntry file) => filters.All(filter => filter.IncludesFile(file));
 
     /// <inheritdoc/>
+    public bool MayIncludeByName(ScanEntry file) => filters.All(filter => filter.MayIncludeByName(file));
+
+    /// <inheritdoc/>
     public bool FiltersFiles => filters.Any(filter => filter.FiltersFiles);
 
     /// <inheritdoc/>

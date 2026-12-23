@@ -76,6 +76,53 @@ public sealed class ScanRootsTests
         Assert.AreEqual(@"C:\", disk.LastLookedUp);
     }
 
+    [TestMethod]
+    public void Resolve_LinkRoot_GivesItsTargetUnderTheLinksPath()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/work").AddFile("/work/real.txt", 100).AddDirectory("/work/d")
+            .AddLink("/work/rel", "real.txt").AddLink("/work/chain", "rel").AddLink("/work/dl", "d");
+
+        ScanRoots roots = ScanRoots.Resolve(["rel", "chain", "dl"], disk);
+
+        Assert.IsNull(roots.Error);
+        Assert.AreEqual(
+            "/work/rel:/work/rel:RegularFile:100 /work/chain:/work/chain:RegularFile:100 /work/dl:/work/dl:Directory:0",
+            string.Join(' ', roots.Entries.Select(entry => $"{entry.Name}:{entry.FullPath}:{entry.Kind}:{entry.ApparentSize}")));
+    }
+
+    /// <summary>Each as gdu 6.0.0 words it on Linux and Windows.</summary>
+    [TestMethod]
+    [DataRow("nowhere", "stat /work/l: no such file or directory", "CreateFile /work/l: The system cannot find the file specified.")]
+    [DataRow("no/deeper", "stat /work/l: no such file or directory", "CreateFile /work/l: The system cannot find the path specified.")]
+    [DataRow("real.txt/x", "stat /work/l: not a directory", "CreateFile /work/l: The system cannot find the path specified.")]
+    [DataRow("/work/broken", "stat /work/l: no such file or directory", "CreateFile /work/l: The system cannot find the path specified.")]
+    [DataRow("l", "stat /work/l: too many levels of symbolic links", "CreateFile /work/l: The name of the file cannot be resolved by the system.")]
+    public void Resolve_BrokenLinkRoot_GivesGosStatText(string text, string expected, string expectedOnWindows)
+    {
+        foreach (bool windows in new[] { false, true })
+        {
+            InMemoryScanFileSystem disk = new InMemoryScanFileSystem(windows).AddDirectory("/work").AddFile("/work/real.txt", 100)
+                .AddLink("/work/broken", "no/deeper").AddLink("/work/l", text);
+
+            Assert.AreEqual(windows ? expectedOnWindows : expected, ScanRoots.Resolve(["l"], disk).Error);
+        }
+    }
+
+    [TestMethod]
+    public void Resolve_MissingRootBelowALink_LooksAtWhatTheLinkLeadsTo()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/work").AddFile("/work/real.txt", 100).AddDirectory("/work/d")
+            .AddLink("/work/rel", "real.txt").AddLink("/work/dl", "d").AddLink("/work/broken", "nowhere");
+
+        Assert.AreEqual("stat /work/dl/x: no such file or directory", ScanRoots.Resolve(["dl/x"], disk).Error);
+        Assert.AreEqual("stat /work/rel/x: not a directory", ScanRoots.Resolve(["rel/x"], disk).Error);
+        Assert.AreEqual("stat /work/broken/x: no such file or directory", ScanRoots.Resolve(["broken/x"], disk).Error);
+    }
+
+    [TestMethod]
+    public void FollowedEntry_NoFileSystem_Throws() =>
+        Assert.ThrowsExactly<ArgumentNullException>(() => ScanRoots.FollowedEntry("/", null!));
+
     private sealed class DriveDisk : IScanFileSystem
     {
         public string LastLookedUp { get; private set; } = "";

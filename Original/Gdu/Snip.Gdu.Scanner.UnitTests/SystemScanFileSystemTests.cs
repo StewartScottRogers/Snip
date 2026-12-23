@@ -74,6 +74,35 @@ public sealed class SystemScanFileSystemTests
     }
 
     [TestMethod]
+    public void GetLinkTarget_LinkToADirectoryAndToItself_GivesTheDirectoryAndNothing()
+    {
+        File.CreateSymbolicLink(Path.Join(_directory, "loop"), "loop");
+        Directory.CreateSymbolicLink(Path.Join(_directory, "tofolder"), "folder");
+        SystemScanFileSystem disk = new();
+
+        Assert.AreEqual(ScanEntryKind.Directory, disk.GetLinkTarget(Path.Join(_directory, "tofolder"))!.Kind);
+        Assert.IsNull(disk.GetLinkTarget(Path.Join(_directory, "loop")));
+    }
+
+    [TestMethod]
+    public void ReadDirectory_ThroughALink_ListsWhatItLeadsToUnderTheLinksPath()
+    {
+        string link = Path.Join(_directory, "tofolder");
+        Directory.CreateSymbolicLink(link, "folder");
+        File.WriteAllText(Path.Join(_directory, "folder", "inner"), "x");
+
+        Assert.AreEqual(Path.Join(link, "inner"), new SystemScanFileSystem().ReadDirectory(link).Single().FullPath);
+    }
+
+    [TestMethod]
+    public void ReadLinkText_RelativeLinkNamedLikeAVolume_IsItsOwnText()
+    {
+        File.CreateSymbolicLink(Path.Join(_directory, "odd"), "Volume{x}");
+
+        Assert.AreEqual("Volume{x}", ((IScanFileSystem)new SystemScanFileSystem()).ReadLinkText(Path.Join(_directory, "odd")));
+    }
+
+    [TestMethod]
     public void GetFullPath_RelativeWithDotsAndTrailingSeparator_IsAbsoluteAndClean()
     {
         SystemScanFileSystem disk = new();

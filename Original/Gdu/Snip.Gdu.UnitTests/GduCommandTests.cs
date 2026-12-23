@@ -195,6 +195,45 @@ public sealed class GduCommandTests
     }
 
     [TestMethod]
+    public void Run_LinkToAFileAsTheRoot_ListsTheFilesSizeUnderTheLinksName()
+    {
+        GduTestMachine machine = new();
+        machine.Disk.AddDirectory("/work/v").AddFile("/work/v/real.txt", 100).AddLink("/work/v/rel", "/work/v/real.txt");
+
+        (int exitCode, string output, string error) = machine.Run("-npa", "v/rel");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("    100 B rel\n", output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    /// <summary>gdu asks the time filter about a file given as the root, never about a link to a directory.</summary>
+    [TestMethod]
+    public void Run_LinkToADirectoryAsTheRootWithATimeFilter_StillListsIt()
+    {
+        GduTestMachine machine = new();
+        machine.Disk.AddLink("/work/tl", "/work/t");
+
+        (int exitCode, string output, _) = machine.Run("-npas", "--since", "2021-01-01", "tl");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("    512 B tl\n", output);
+    }
+
+    [TestMethod]
+    public void Run_FollowSymlinksWithABrokenLink_ReportsItOnStandardErrorAndLeavesItOut()
+    {
+        GduTestMachine machine = new();
+        machine.Disk.AddDirectory("/work/v").AddFile("/work/v/real.txt", 100).AddLink("/work/v/broken", "nothere.txt");
+
+        (int exitCode, string output, string error) = machine.Run("-npaL", "v");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual("      100 B real.txt\n", output);
+        Assert.AreEqual("gdu: cannot access '/work/v/broken': No such file or directory\n", error);
+    }
+
+    [TestMethod]
     public void Run_ConfigFileSetsAnOption_ListsWithIt()
     {
         GduTestMachine machine = new();

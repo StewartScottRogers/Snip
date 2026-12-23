@@ -40,7 +40,7 @@ public sealed class DirectoryScanner
             ? await scan.ScanRootAsync(roots.Entries[0]).ConfigureAwait(false)
             : await ScanUnderVirtualTopAsync(scan, roots.Entries).ConfigureAwait(false);
         DiskUsageTotals.Compute(root, _filter.FiltersFiles);
-        return new ScanOutcome(root, null, CollectWarnings(root));
+        return new ScanOutcome(root, null, scan.Warnings);
     }
 
     // gdu scans every root of several as a directory: a file root becomes an unreadable directory of 0 bytes.
@@ -58,31 +58,4 @@ public sealed class DirectoryScanner
 
     private HashSet<string> NestedMountPoints(IReadOnlyList<ScanEntry> roots) =>
         [.. _fileSystem.GetMountPoints().Where(mount => roots.Any(root => ScanRoots.IsNested(mount, root.FullPath, _fileSystem.DirectorySeparator)))];
-
-    private static List<string> CollectWarnings(DiskItem root)
-    {
-        List<string> warnings = [];
-        Stack<DiskItem> pending = new([root]);
-        while (pending.TryPop(out DiskItem? item))
-        {
-            if (item is DiskDirectory directory)
-            {
-                AddWarning(warnings, directory);
-                foreach (DiskItem child in directory.Children.Reverse())
-                {
-                    pending.Push(child);
-                }
-            }
-        }
-
-        return warnings;
-    }
-
-    private static void AddWarning(List<string> warnings, DiskDirectory directory)
-    {
-        if (directory.ReadError is not null)
-        {
-            warnings.Add(GoErrorText.CannotReadDirectory(directory.FullPath, directory.ReadError));
-        }
-    }
 }

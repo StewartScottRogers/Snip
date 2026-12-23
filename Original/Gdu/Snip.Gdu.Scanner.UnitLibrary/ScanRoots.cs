@@ -15,7 +15,7 @@ public sealed class ScanRoots
     /// <summary>Gets gdu's error text (after <c>Error: </c>) when the roots cannot be scanned, or <see langword="null"/>.</summary>
     public string? Error { get; }
 
-    /// <summary>Makes each path absolute, drops repeats, and refuses a root nested in another or one that does not exist.</summary>
+    /// <summary>Makes each path absolute, drops repeats, follows a symbolic link, and refuses a root nested in another or one that does not exist.</summary>
     /// <param name="paths">The paths as given on the command line.</param>
     /// <param name="fileSystem">The file system to look in.</param>
     /// <returns>The roots, or the error that stops the scan.</returns>
@@ -33,11 +33,10 @@ public sealed class ScanRoots
         List<ScanEntry> entries = [];
         foreach (string fullPath in fullPaths)
         {
-            ScanEntry? entry = fileSystem.GetEntry(fullPath);
+            ScanEntry? entry = FollowedEntry(fullPath, fileSystem);
             if (entry is null)
             {
-                ScanEntry? parent = fileSystem.GetEntry(ParentOf(fullPath, fileSystem.DirectorySeparator));
-                return new ScanRoots([], GoErrorText.MissingRoot(fullPath, parent, fileSystem.IsWindows));
+                return new ScanRoots([], ReasonNotThere(fullPath, fileSystem));
             }
 
             entries.Add(entry with { Name = fullPath });
@@ -59,6 +58,24 @@ public sealed class ScanRoots
         return inner.Length > prefix.Length && inner.StartsWith(prefix, StringComparison.Ordinal);
     }
 
+    /// <summary>Reads what is at a path, through a symbolic link, as gdu looks at a root (Go's <c>os.Stat</c>).</summary>
+    /// <param name="fullPath">The absolute path.</param>
+    /// <param name="fileSystem">The file system to look in.</param>
+    /// <returns>The entry, a link's target under the link's own path, or <see langword="null"/> when nothing is there or the link is broken.</returns>
+    public static ScanEntry? FollowedEntry(string fullPath, IScanFileSystem fileSystem)
+    {
+        ArgumentNullException.ThrowIfNull(fileSystem);
+        ScanEntry? entry = fileSystem.GetEntry(fullPath);
+        return entry is { Kind: ScanEntryKind.SymbolicLink }
+            ? fileSystem.GetLinkTarget(fullPath) is { } target ? target with { Name = entry.Name, FullPath = entry.FullPath } : null
+            : entry;
+    }
+
+    private static string ReasonNotThere(string fullPath, IScanFileSystem fileSystem) =>
+        fileSystem.GetEntry(fullPath) is null
+            ? GoErrorText.MissingRoot(fullPath, FollowedEntry(ParentOf(fullPath, fileSystem.DirectorySeparator), fileSystem), fileSystem.IsWindows)
+            : GoErrorText.BrokenLinkRoot(fullPath, BrokenLink.ReasonNotFollowed(fullPath, fileSystem), fileSystem.IsWindows);
+
     private static string? FindNested(string[] fullPaths, char separator)
     {
         foreach (string outer in fullPaths)
@@ -73,7 +90,11 @@ public sealed class ScanRoots
         return null;
     }
 
-    private static string ParentOf(string fullPath, char separator)
+    /// <summary>The path of the directory that holds a path; a root's name keeps its separator.</summary>
+    /// <param name="fullPath">The absolute path.</param>
+    /// <param name="separator">The separator between names.</param>
+    /// <returns>The directory's path.</returns>
+    internal static string ParentOf(string fullPath, char separator)
     {
         int last = fullPath.LastIndexOf(separator);
         string parent = fullPath[..last];

@@ -47,6 +47,20 @@ public sealed class JunctionScanTests
         Assert.AreEqual(ScanEntryKind.SymbolicLink, new SystemScanFileSystem().GetEntry(PathOf("scanned", "junction"))!.Kind);
 
     [TestMethod]
+    [DataRow("junction")]
+    [DataRow("volume")]
+    public async Task ScanAsync_JunctionAsTheRoot_ListsWhatItLeadsTo(string name)
+    {
+        DirectoryScanner scanner = new(new SystemScanFileSystem(), IncludeEverythingScanFilter.Instance, new ScanOptions());
+
+        ScanOutcome outcome = await scanner.ScanAsync([PathOf("scanned", name)], CancellationToken.None);
+
+        DiskDirectory root = Assert.IsInstanceOfType<DiskDirectory>(outcome.Root);
+        Assert.AreEqual(PathOf("scanned", name), root.Name);
+        Assert.AreEqual("file:7", string.Join(' ', root.Children.Select(child => $"{child.Name}:{child.ApparentSize}")));
+    }
+
+    [TestMethod]
     [DataRow(true)]
     [DataRow(false)]
     public async Task ScanAsync_DirectoryWithJunctions_NeverGoesThroughOne(bool followSymlinks)

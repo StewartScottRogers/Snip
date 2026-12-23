@@ -34,7 +34,8 @@ internal static class GduAiHelp
           `-T`, `--type <exts>`; `-E`, `--exclude-type <exts>`; `--min-size <bytes>`;
           `--since`/`--until <RFC3339|YYYY-MM-DD>`; `--max-age`/`--min-age <duration>` (`7d`, `2h30m`).
         - `-x`, `--no-cross`: stay on one file system. `-L`, `--follow-symlinks`: count a linked file's
-          size. `--sequential`, `-m`, `--max-cores <n>`: how the scan runs.
+          size, and report a broken link on stderr; a link given as the path is always followed.
+          `--sequential`, `-m`, `--max-cores <n>`: how the scan runs.
         - `-o`, `--output-file <file|->`: write gdu's JSON export instead of a listing
           (`--output-attrs <list>` picks its attributes); `-f`, `--input-file <file|->`: list an export.
         - `-D`, `--db <file>`: also store the scan in an SQLite database, replacing the one there; a file gdu did not
