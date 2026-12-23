@@ -62,7 +62,7 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
         BatSettings settings = BatSettings.Resolve(options, system, invocation.Error);
         if (options.ListLanguages)
         {
-            return PrintInputs([BatInput.FromText(ListLanguages(settings))], settings with { Components = StyleComponent.None });
+            return PrintInputs([BatInput.FromText(ListLanguages(settings))], settings with { Components = StyleComponent.None }, options.SetTerminalTitle);
         }
 
         if (options.ListThemes)
@@ -70,12 +70,19 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
             return new BatThemeListing(system, invocation).Print(options, settings);
         }
 
-        return PathListing(options) is string path ? Write(path) : PrintInputs(inputs, settings);
+        return PathListing(options) is string path ? Write(path) : PrintInputs(inputs, settings, options.SetTerminalTitle);
     }
 
-    // No pager is started when none of the files exists.
-    private int PrintInputs(IReadOnlyList<BatInput> inputs, BatSettings settings)
+    // main.rs's run_controller: the title goes to standard output itself, before any pager starts and even when no file
+    // exists. No pager is started when none of the files exists.
+    private int PrintInputs(IReadOnlyList<BatInput> inputs, BatSettings settings, bool setsTerminalTitle)
     {
+        if (setsTerminalTitle && settings.Paging.Mode != BatPagingMode.Never)
+        {
+            invocation.Output.Write(TerminalTitle.EscapeSequence(inputs));
+            invocation.Output.Flush();
+        }
+
         bool anyExists = inputs.Any(input => input.FilePath is null || system.Files.Exists(input.FilePath));
         BatPaging paging = anyExists ? settings.Paging : settings.Paging with { Mode = BatPagingMode.Never };
         return new PagedOutput(system, invocation).Print(

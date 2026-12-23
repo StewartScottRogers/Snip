@@ -43,6 +43,7 @@ internal static class BatAiHelp
         - `--paging=always` sends the output through a pager: `--pager <command>`, else `BAT_PAGER`, else `PAGER`, else less.
           `--paging=never|auto`, `-P` and a later `-pp` page nothing. `--help` and `-h` are paged unless
           `--paging=never` or `-P` is given. A pager that is not found gives a warning and the text is printed unpaged.
+        - `--set-terminal-title`: when the output is paged, first set the terminal title to `bat: ` and the input names.
         - `-u` is accepted.
 
         Not yet ported (exit 2, "not yet ported from bat"): `--pager=builtin` at a terminal, `--diagnostic`, `--acknowledgements`,

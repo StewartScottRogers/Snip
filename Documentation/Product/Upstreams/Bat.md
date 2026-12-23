@@ -228,7 +228,7 @@ the source, decides what the correct output and exit codes are (ADR-0002).
 
 The first port is bat with standard output not a terminal, the way scripts and the differential
 tests run it (ADR-0044): no pager unless `--paging=always` asks for one, decorations and colour off by
-default. The builtin pager (`--pager=builtin`) at a terminal, `--set-terminal-title` and the terminal
+default. The builtin pager (`--pager=builtin`) at a terminal and the terminal
 colour-scheme detection behind `--theme=auto` are later work. syntect's highlighting engine (bat's dependency, MIT) is
 rebuilt by hand in `Snip.Bat.Syntax`, and the TextMate theme reader in `Snip.Bat.Themes`.
 

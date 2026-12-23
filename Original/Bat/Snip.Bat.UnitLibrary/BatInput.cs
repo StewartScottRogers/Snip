@@ -11,9 +11,15 @@ internal sealed record BatInput(string? FilePath, string? ProvidedName)
 {
     private const string StandardInputName = "STDIN";
 
+    private const string MadeInputName = "READER";
+
     /// <summary>Gets the content of an input bat makes itself (its help, a theme sample), or <see langword="null"/> for
     /// a file or standard input.</summary>
     public string? Text { get; private init; }
+
+    /// <summary>Gets what the terminal title calls the input: the provided name, else the file's path, <c>STDIN</c>, or
+    /// <c>READER</c> for an input bat makes itself.</summary>
+    public string Title => ProvidedName ?? FilePath ?? (Text is null ? StandardInputName : MadeInputName);
 
     /// <summary>Gets the name bat matches syntax mapping rules against: the provided name, else the file's path.</summary>
     public string? PathForSyntax => ProvidedName ?? FilePath;

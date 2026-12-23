@@ -76,6 +76,15 @@ public sealed class BatPagerDifferentialTests
     public async Task DefaultPagerAndHelp_MatchesBat(string commandLine) =>
         await AssertMatchesBatAsync(commandLine.Split(' '), Environment);
 
+    [TestMethod]
+    [DataRow("--paging=always --set-terminal-title a.txt u.txt")]
+    [DataRow("--paging=always --set-terminal-title missing.txt")]
+    [DataRow("--paging=always --set-terminal-title --list-languages -r 1:1")]
+    [DataRow("--paging=always --set-terminal-title -pp a.txt")]
+    [DataRow("--set-terminal-title a.txt")]
+    public async Task SetTerminalTitle_MatchesBat(string commandLine) =>
+        await AssertMatchesBatAsync(["--pager=git stripspace", .. commandLine.Split(' ')], Environment);
+
     private async Task AssertMatchesBatAsync(IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string?> environment)
     {
         string? bat = UpstreamEnvironment.Find("bat", System.Environment.GetEnvironmentVariable);
