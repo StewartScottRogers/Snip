@@ -1,5 +1,5 @@
 ---
-id: BL-576
+id: BL-585
 title: Accept a star call of every Snip.Csvkit.Sql scalar function that takes no arguments
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-576 — Accept a star call of every Snip.Csvkit.Sql scalar function that takes no arguments
+# BL-585 — Accept a star call of every Snip.Csvkit.Sql scalar function that takes no arguments
 
 ## Goal
 

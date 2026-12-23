@@ -32,7 +32,7 @@ The time zone stays the TimeProvider's `LocalTimeZone`.
 
 - `touches` widened (no task in Doing names these files): `SqlReferenceCheck` and `SqlExpressionRules` also refused `(*)`, so `SELECT date(*)` and `DEFAULT (date(*))` would still have failed; two READMEs described the old clock; and the tests of each.
 - Design: `IStatementTimeFunction`, an optional interface as `ICollatingAggregateFunction` is, gives a function the statement's time and lets it be called as `name(*)`. `SqlFunctionRegistry.TryFindScalar(name, count, isStar, ...)` is the one place that decides on a star.
-- Context is wrong about `char(*)`: the sqlite3 3.50.4 shell (sqlite.org/2025/sqlite-tools-win-x64-3500400.zip, `--version` checked, 2026-12-22) answers it as `char()`, empty text, not an error. The criterion is met as written, by the existing row in `CharFunctionTests`, because this task leaves `char(*)` as it was; BL-576 corrects it and every other function that takes no arguments.
+- Context is wrong about `char(*)`: the sqlite3 3.50.4 shell (sqlite.org/2025/sqlite-tools-win-x64-3500400.zip, `--version` checked, 2026-12-22) answers it as `char()`, empty text, not an error. The criterion is met as written, by the existing row in `CharFunctionTests`, because this task leaves `char(*)` as it was; BL-585 corrects it and every other function that takes no arguments.
 
 ## Log
 
