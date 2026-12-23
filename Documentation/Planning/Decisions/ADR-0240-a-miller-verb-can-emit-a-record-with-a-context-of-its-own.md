@@ -32,6 +32,6 @@ Ten verb ports are about to be written against the sink, several of them of the 
 ## Consequences
 
 - A family's port writes `sink.Emit(record, context)` where mlr keeps the record's context, and changes nothing shared.
-- The older verbs that hold records still give the verb after them the wrong `NR`: BL-644.
+- The older verbs that hold records still give the verb after them the wrong `NR`: BL-649.
 - `seqgen --stop 1000000000 then head -n 2` counts to the end in snip, where mlr stops early: nothing tells a verb that
-  the ones after it want no more. The output is the same: BL-645.
+  the ones after it want no more. The output is the same: BL-650.

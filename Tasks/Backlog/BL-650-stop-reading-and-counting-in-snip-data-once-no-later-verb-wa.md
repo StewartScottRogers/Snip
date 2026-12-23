@@ -1,5 +1,5 @@
 ---
-id: BL-645
+id: BL-650
 title: Stop reading and counting in snip data once no later verb wants another record, as mlr does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-645 — Stop reading and counting in snip data once no later verb wants another record, as mlr does
+# BL-650 — Stop reading and counting in snip data once no later verb wants another record, as mlr does
 
 ## Goal
 
