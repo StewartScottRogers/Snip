@@ -31,3 +31,4 @@ Found by BL-286 (ADR-0151), which moved agate's Table into `Snip.Csvkit.Agate`. 
 ## Log
 
 - 2026-12-18: Created.
+- 2026-12-22: Backlog -> Doing. Criteria at claim: 44f006c1 a8838833 b942a34e.
