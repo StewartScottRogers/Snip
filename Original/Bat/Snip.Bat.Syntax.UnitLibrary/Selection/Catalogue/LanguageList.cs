@@ -16,22 +16,33 @@ public static class LanguageList
     /// <returns>The lines, each ending in <c>\n</c>.</returns>
     public static string Format(SyntaxCatalogue catalogue, IReadOnlyList<SyntaxMappingRule> rules)
     {
-        ArgumentNullException.ThrowIfNull(catalogue);
-        ArgumentNullException.ThrowIfNull(rules);
         StringBuilder list = new();
-        IEnumerable<SyntaxDefinition> listed = catalogue.Syntaxes
-            .Where(syntax => !syntax.Hidden && syntax.FileExtensions.Count > 0)
-            .OrderBy(syntax => syntax.Name.ToUpperInvariant(), StringComparer.Ordinal);
-        foreach (SyntaxDefinition syntax in listed)
+        foreach (ListedLanguage language in FindLanguages(catalogue, rules))
         {
-            IEnumerable<string> extensions = syntax.FileExtensions
-                .Where(extension => SelectsItself(extension, syntax.Name, catalogue, rules))
-                .Concat(rules.Where(rule => rule.Kind == SyntaxMappingTargetKind.MapTo && rule.SyntaxName == syntax.Name).Select(rule => rule.Glob));
-            list.Append(syntax.Name).Append(':').AppendJoin(',', extensions).Append('\n');
+            list.Append(language.Name).Append(':').AppendJoin(',', language.FilePatterns).Append('\n');
         }
 
         return list.ToString();
     }
+
+    /// <summary>Finds the languages listed, in the order they are listed.</summary>
+    /// <param name="catalogue">The syntaxes, in bat's syntax set order.</param>
+    /// <param name="rules">The syntax mapping rules, in bat's order.</param>
+    /// <returns>The languages.</returns>
+    public static IReadOnlyList<ListedLanguage> FindLanguages(SyntaxCatalogue catalogue, IReadOnlyList<SyntaxMappingRule> rules)
+    {
+        ArgumentNullException.ThrowIfNull(catalogue);
+        ArgumentNullException.ThrowIfNull(rules);
+        return [.. catalogue.Syntaxes
+            .Where(syntax => !syntax.Hidden && syntax.FileExtensions.Count > 0)
+            .OrderBy(syntax => syntax.Name.ToUpperInvariant(), StringComparer.Ordinal)
+            .Select(syntax => new ListedLanguage(syntax.Name, FindFilePatterns(syntax, catalogue, rules)))];
+    }
+
+    private static IReadOnlyList<string> FindFilePatterns(SyntaxDefinition syntax, SyntaxCatalogue catalogue, IReadOnlyList<SyntaxMappingRule> rules) =>
+        [.. syntax.FileExtensions
+            .Where(extension => SelectsItself(extension, syntax.Name, catalogue, rules))
+            .Concat(rules.Where(rule => rule.Kind == SyntaxMappingTargetKind.MapTo && rule.SyntaxName == syntax.Name).Select(rule => rule.Glob))];
 
     private static bool SelectsItself(string extension, string name, SyntaxCatalogue catalogue, IReadOnlyList<SyntaxMappingRule> rules)
         => extension.StartsWith('.') || HasExtension(extension) || SelectNameForTestFile(extension, catalogue, rules) == name;

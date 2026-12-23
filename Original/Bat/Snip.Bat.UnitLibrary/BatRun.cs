@@ -129,10 +129,9 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
         return 0;
     }
 
-    // Decorated, bat lays the list out as a table to the terminal width; only the piped list is ported.
     private static string ListLanguages(BatSettings settings) => settings.LoopThrough
         ? LanguageList.Format(BatSyntaxes.Catalogue, settings.Mapping.Rules)
-        : throw new BatNotYetPortedException("--list-languages with decorations");
+        : BatLanguageTable.Format(LanguageList.FindLanguages(BatSyntaxes.Catalogue, settings.Mapping.Rules), settings.TerminalWidth, settings.Coloured);
 
     private int Write(string text)
     {
