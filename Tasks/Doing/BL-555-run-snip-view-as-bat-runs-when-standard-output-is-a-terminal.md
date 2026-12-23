@@ -30,3 +30,4 @@ snip view behaves as bat with standard output not a terminal wherever it writes 
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 35abcab8 e2545c4f.
