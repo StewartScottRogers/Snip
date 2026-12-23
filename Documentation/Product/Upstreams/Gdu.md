@@ -119,6 +119,9 @@ reads it back and prints the listing as if it were scanned. Measured `-np -o - t
 rest). The attributes are `name,asize,dsize,shsize,items,mtime,notreg,ino,dev`. `-np -f out.json`
 printed `        1 B x.yaml`, exit 0.
 
+`-f` reads at most 10,000 arrays and objects open inside each other, so 9,997 directories inside each other below the top one; the next is an
+error, whatever follows it (measured on 2026-12-23). A total too large for an int64 wraps around without an error.
+
 The options that shorten a listing cut the export (measured on 2026-12-23, `-np -o -`; ADR-0249):
 
 | Command line | What is written |
@@ -212,6 +215,7 @@ gdu exits 0 on success and 1 on every error, which it prints on stderr as one li
 | `-np --max-age bad t` | `Error: invalid time filter: invalid --max-age value: invalid duration format "bad". Use combinations like 7d, 2h30m, 1y2mo` | 1 |
 | `-np --since bad t` | `Error: invalid time filter: invalid --since value: invalid time value "bad". Use RFC3339 timestamp or YYYY-MM-DD` | 1 |
 | `-np -f nosuch.json` | `Error: opening input file: open nosuch.json: <OS error text>` | 1 |
+| `-np -f deep.json`, with 9,998 directories inside each other below the top one | `Error: reading analysis: exceeded max depth` | 1 |
 | `-np -X nosuch t` | `Error: open nosuch: <OS error text>` | 1 |
 | `-np --interactive t` | `Error: --interactive and --non-interactive cannot be used at once` | 1 |
 | `-np -r t` | `Error: --read-from-storage requires --db` | 1 |

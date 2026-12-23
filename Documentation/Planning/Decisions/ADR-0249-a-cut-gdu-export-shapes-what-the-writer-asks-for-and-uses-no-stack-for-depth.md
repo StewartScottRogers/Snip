@@ -22,6 +22,6 @@ thread's stack is full, and the export of the whole tree recursed once a level t
 ## Consequences
 
 - `snip disk -o` costs no stack for depth: `DiskUsageTotals`, which totals the scan before it, now keeps its directories on the
-  heap too (snip ended with a stack overflow at 5,000 levels, where gdu wrote the export). Storing a scan with `--db`, a listing
-  with `--depth` and reading an export with `-f` still recurse.
+  heap too (snip ended with a stack overflow at 5,000 levels, where gdu wrote the export). ADR-0261 did the same for `--db`,
+  `--depth`, `-f` and `--sequential`.
 - The export is still built whole in memory before it is written, as before.

@@ -42,12 +42,14 @@ internal sealed class DirectoryScan(
     }
 
     // Scans the entries files first, then directories, each in name order: one at a time when sequential, else all at once.
+    // A directory is scanned as a task of its own even when sequential: called from here, a deep tree would use up the stack.
     private async Task<DiskItem?[]> ScanChildrenAsync(DiskDirectory directory, IReadOnlyList<ScanEntry> entries)
     {
         List<Task<DiskItem?>> children = [];
         foreach (ScanEntry child in entries.OrderBy(child => child.Kind == ScanEntryKind.Directory).ThenBy(child => child.Name, StringComparer.Ordinal))
         {
-            Task<DiskItem?> scanned = sequential ? ScanChildAsync(directory, child) : Task.Run(() => ScanChildAsync(directory, child), cancellationToken);
+            bool isCalled = sequential && child.Kind != ScanEntryKind.Directory;
+            Task<DiskItem?> scanned = isCalled ? ScanChildAsync(directory, child) : Task.Run(() => ScanChildAsync(directory, child), cancellationToken);
             children.Add(scanned);
             await WaitWhenSequentialAsync(scanned).ConfigureAwait(false);
         }

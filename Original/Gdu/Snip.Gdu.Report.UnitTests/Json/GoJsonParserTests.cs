@@ -42,6 +42,41 @@ public sealed class GoJsonParserTests
         Assert.AreEqual(message, failure.Message);
     }
 
+    // Measured on gdu 6.0.0: 10000 open arrays or objects are read, and the 10001st is refused before anything after it is.
+    [TestMethod]
+    [DataRow("[", 10000, "", "unexpected end of JSON input")]
+    [DataRow("[", 10000, "[]", "exceeded max depth")]
+    [DataRow("[", 20000, "x", "exceeded max depth")]
+    [DataRow("{\"a\":", 10000, "", "unexpected end of JSON input")]
+    [DataRow("{\"a\":", 10001, "", "exceeded max depth")]
+    [DataRow("[x", 20000, "", "invalid character 'x' looking for beginning of value")]
+    public void Parse_NestedToTheLimitOrDeeper_GivesGosMessage(string opening, int count, string after, string message)
+    {
+        string json = string.Concat(Enumerable.Repeat(opening, count)) + after;
+
+        GoJsonException failure = Assert.ThrowsExactly<GoJsonException>(() => GoJsonParser.Parse(json));
+
+        Assert.AreEqual(message, failure.Message);
+    }
+
+    [TestMethod]
+    public void Parse_NestedToTheLimit_ReadsEveryLevelOnASmallStack()
+    {
+        string json = new string('[', GoJsonParser.DeepestNesting) + new string(']', GoJsonParser.DeepestNesting);
+        object? value = null;
+
+        SmallStack.Run(() => value = GoJsonParser.Parse(json));
+
+        int levels = 1;
+        while (value is List<object?> { Count: 1 } array)
+        {
+            levels++;
+            value = array[0];
+        }
+
+        Assert.AreEqual(GoJsonParser.DeepestNesting, levels);
+    }
+
     [TestMethod]
     public void Parse_Document_ReadsEveryKindOfValue()
     {

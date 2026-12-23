@@ -46,11 +46,12 @@ public static class DiskListingSelector
     {
         TopFileList top = new(options.Top, options.SizeSortKey, order);
         WalkFiles(directory, top, order);
-        return new(ListingKind.TopFiles, top.Sort(top.Entries, DiskSortOrder.Descending), false);
+        return new(ListingKind.TopFiles, [.. top.Sort(top.Entries, DiskSortOrder.Descending).Select(file => file with { DisplayPath = file.Item.FullPath })], false);
     }
 
     // gdu walks each directory largest disk usage first whatever the shown size, which decides which of equal files are kept.
-    // The directories being walked are kept on the heap, so a deep tree cannot use up the stack.
+    // The directories being walked are kept on the heap, so a deep tree cannot use up the stack. An imported file's path is
+    // joined from every name above it, so only the files kept in the end get theirs.
     private static void WalkFiles(DiskDirectory directory, TopFileList top, DiskItemOrder order)
     {
         Stack<IEnumerator<DiskItem>> open = new([LargestFirst(directory, order)]);
@@ -68,7 +69,7 @@ public static class DiskListingSelector
                 continue;
             }
 
-            top.Add(new ListingEntry(items.Current, items.Current.FullPath, open.Count));
+            top.Add(new ListingEntry(items.Current, items.Current.Name, open.Count));
         }
     }
 
@@ -77,22 +78,21 @@ public static class DiskListingSelector
 
     private static DiskListing ItemsToDepth(DiskDirectory directory, ListingOptions options, DiskItemOrder order)
     {
+        // The items still to list are kept on the heap, so a deep tree cannot use up the stack.
         List<ListingEntry> entries = [];
-        AddToDepth(directory, 0, options, order, entries);
+        Stack<(DiskItem Item, int Depth)> pending = new([(directory, 0)]);
+        while (pending.TryPop(out (DiskItem Item, int Depth) next))
+        {
+            entries.Add(new ListingEntry(next.Item, DiskItemOrder.IsVirtualTop(next.Item) ? DiskItemOrder.VirtualTopName : next.Item.FullPath, next.Depth));
+            if (next.Depth < options.Depth && next.Item is DiskDirectory listed)
+            {
+                foreach (DiskItem child in order.Sort(listed.Children, options.ListingSortKey, options.ListingSortOrder).Reverse())
+                {
+                    pending.Push((child, next.Depth + 1));
+                }
+            }
+        }
+
         return new(ListingKind.ItemsToDepth, entries, false);
-    }
-
-    private static void AddToDepth(DiskItem item, int depth, ListingOptions options, DiskItemOrder order, List<ListingEntry> entries)
-    {
-        entries.Add(new ListingEntry(item, DiskItemOrder.IsVirtualTop(item) ? DiskItemOrder.VirtualTopName : item.FullPath, depth));
-        if (depth >= options.Depth || item is not DiskDirectory directory)
-        {
-            return;
-        }
-
-        foreach (DiskItem child in order.Sort(directory.Children, options.ListingSortKey, options.ListingSortOrder))
-        {
-            AddToDepth(child, depth + 1, options, order, entries);
-        }
     }
 }

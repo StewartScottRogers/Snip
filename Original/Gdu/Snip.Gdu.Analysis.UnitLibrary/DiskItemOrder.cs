@@ -15,7 +15,7 @@ public sealed class DiskItemOrder(char separator)
     public static bool IsVirtualTop(DiskItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return item is DiskDirectory && item.FullPath.Length == 0;
+        return item is DiskDirectory { Parent: null, FullPath.Length: 0 };
     }
 
     /// <summary>Gives the item count gdu shows and sorts by: the items below a directory, 1 for a file (gdu's <c>DisplayedItemCount</c>).</summary>

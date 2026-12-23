@@ -20,19 +20,24 @@ internal sealed class StoredItemList
     public static IReadOnlyList<StoredItem> Of(DiskDirectory root, char separator)
     {
         StoredItemList list = new();
-        list.Add(root, null, new DiskItemOrder(separator).BaseName(root));
+        list.AddTree(root, new DiskItemOrder(separator).BaseName(root));
         return list._items;
     }
 
-    private void Add(DiskItem item, long? parentId, string name)
+    // The items still to add are kept on the heap, so a deep tree cannot use up the stack.
+    private void AddTree(DiskDirectory root, string rootName)
     {
-        StoredItem stored = RowOf(item, parentId, name);
-        _items.Add(stored);
-        if (item is DiskDirectory directory)
+        Stack<(DiskItem Item, long? ParentId, string Name)> pending = new([(root, null, rootName)]);
+        while (pending.TryPop(out (DiskItem Item, long? ParentId, string Name) next))
         {
-            foreach (DiskItem child in directory.Children)
+            StoredItem stored = RowOf(next.Item, next.ParentId, next.Name);
+            _items.Add(stored);
+            if (next.Item is DiskDirectory directory)
             {
-                Add(child, stored.Id, child.Name);
+                foreach (DiskItem child in directory.Children.Reverse())
+                {
+                    pending.Push((child, stored.Id, child.Name));
+                }
             }
         }
     }

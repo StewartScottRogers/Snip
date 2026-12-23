@@ -6,8 +6,8 @@ namespace Snip.Conformance.Gdu;
 
 /// <summary>
 /// Runs <c>snip disk -o -</c> and the pinned gdu 6.0.0 over the same tree, whole and cut by <c>--summarize</c>,
-/// <c>--top</c> and <c>--depth</c>, and compares exit code, standard output and standard error, the time of writing in
-/// the export's header aside.
+/// <c>--top</c> and <c>--depth</c>, and over crafted exports given to <c>-f</c>, and compares exit code, standard output and
+/// standard error, the time of writing in the export's header aside.
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
@@ -69,6 +69,29 @@ public sealed partial class GduExportDifferentialTests
         using FixtureTree fixture = WriteFixture();
         await RunAsync(fixture, gdu, ["-np", "--db", "gdu.sqlite", "t"]);
         string[] arguments = ["-np", "--db", "gdu.sqlite", "-r", "-o", "-", .. commandLine.Split(' ')];
+
+        Assert.AreEqual(await RunAsync(fixture, gdu, arguments), await RunAsync(fixture, SnipExecutablePath, arguments));
+    }
+
+    // One directory inside another: gdu reads at most 9997 below the top one.
+    [TestMethod]
+    [DataRow(5000, "{\"name\":\"d\"}", "")]
+    [DataRow(5000, "{\"name\":\"d\"}", "-t 1")]
+    [DataRow(5000, "{\"name\":\"d\"}", "--depth 3")]
+    [DataRow(5000, "{\"name\":\"..\"}", "")]
+    [DataRow(9997, "{\"name\":\"d\",\"read_error\":true}", "")]
+    [DataRow(9998, "{\"name\":\"d\"}", "")]
+    [DataRow(20000, "{\"name\":\"d\"}", "")]
+    [DataRow(1, "{\"name\":\"d\",\"asize\":1,\"dsize\":1},{\"name\":\"a\",\"dsize\":9e18},{\"name\":\"b\",\"dsize\":9e18}", "")]
+    public async Task Import_CraftedExport_MatchesGdu(int levels, string deepest, string options)
+    {
+        string gdu = GduOrInconclusive();
+        string export = "[1,2,{\"progname\":\"gdu\"},[{\"name\":\"/r\"}" + string.Concat(Enumerable.Repeat(",[{\"name\":\"d\"}", levels - 1)) + ",[" + deepest + new string(']', levels + 2);
+        using FixtureTree fixture = new FixtureTreeBuilder()
+            .AddFile("empty.yaml", string.Empty)
+            .AddFile("deep.json", export)
+            .WriteTo(Path.Combine(Path.GetTempPath(), $"snip-conformance-gdu-import-{Guid.NewGuid():N}"));
+        string[] arguments = ["-np", "-f", "deep.json", .. options.Split(' ', StringSplitOptions.RemoveEmptyEntries)];
 
         Assert.AreEqual(await RunAsync(fixture, gdu, arguments), await RunAsync(fixture, SnipExecutablePath, arguments));
     }

@@ -72,6 +72,43 @@ public sealed class ScanDatabaseTests : IDisposable
     }
 
     [TestMethod]
+    public void StoreScan_VeryDeepTree_NeedsNoStackForItsDepth()
+    {
+        const int Levels = 5000;
+        DiskItem tree = File("/f", 7);
+        for (int level = 0; level < Levels; level++)
+        {
+            DiskDirectory holder = new("d", Entry("/d"));
+            holder.Add(tree);
+            tree = holder;
+        }
+
+        DiskUsageTotals.Compute(tree, filteringFiles: false);
+        ScanDatabase database = Prepared();
+        ScanOutcome? stored = null;
+        ScanOutcome? loaded = null;
+        Thread thread = new(
+            () =>
+            {
+                stored = database.StoreScan(Entry("/d"), () => Outcome((DiskDirectory)tree));
+                loaded = database.Load("/d");
+            },
+            256 * 1024);
+
+        thread.Start();
+        thread.Join();
+
+        DiskItem deepest = loaded!.Root!;
+        while (deepest is DiskDirectory directory)
+        {
+            deepest = directory.Children[0];
+        }
+
+        Assert.AreEqual((Levels + 1L, Levels + 1L, 7L), (stored!.Root!.ItemCount, loaded.Root!.ItemCount, loaded.Root.ApparentSize));
+        Assert.AreEqual(string.Concat(Enumerable.Repeat("/d", Levels)) + "/f", deepest.FullPath);
+    }
+
+    [TestMethod]
     public void StoreScan_FileSystemRoot_KeepsChildPathsClean()
     {
         DiskDirectory tree = new("/", Entry("/"));

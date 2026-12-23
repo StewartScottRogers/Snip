@@ -239,3 +239,4 @@ as one line.
 | [0256](ADR-0256-miller-s-record-verbs-check-regexes-as-go-does-and-held-output-is-bounded.md) | Miller's grep checks its regex with the separators' Go syntax reader and never backtracks, and held output is bounded | Accepted | 2026-12-23 |
 | [0259](ADR-0259-miller-string-functions-match-regexes-without-backtracking.md) | Miller's string functions match regexes without backtracking | Accepted | 2026-12-23 |
 | [0253](ADR-0253-miller-yaml-input-decodes-in-two-steps-on-the-heap-with-limits-of-its-own.md) | Miller's YAML input decodes in two steps on the heap, with limits of its own beside mlr's | Accepted | 2026-12-23 |
+| [0261](ADR-0261-snip-disk-walks-a-tree-of-any-depth-without-the-stack-and-joins-an-imported-items-path-when-asked.md) | snip disk walks a tree of any depth without the stack, and joins an imported item's path when asked | Accepted | 2026-12-23 |

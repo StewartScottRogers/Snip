@@ -5,6 +5,23 @@ public sealed class DirectoryScannerTests
 {
     private static readonly DateTimeOffset Later = InMemoryScanFileSystem.Epoch.AddDays(1);
 
+    // snip disk --sequential ended with a stack overflow on 5,000 real directories inside each other, which gdu 6.0.0 lists.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ScanAsync_VeryDeepTree_NeedsNoStackForItsDepth(bool sequential)
+    {
+        const int Levels = 20000;
+        ScanOutcome? outcome = null;
+        DirectoryScanner scanner = new(new NestedDirectories(Levels), IncludeEverythingScanFilter.Instance, new ScanOptions { Sequential = sequential });
+        Thread thread = new(() => outcome = scanner.ScanAsync(["/d"], CancellationToken.None).GetAwaiter().GetResult(), 256 * 1024);
+
+        thread.Start();
+        thread.Join();
+
+        Assert.AreEqual(Levels, outcome!.Root!.ItemCount);
+    }
+
     [TestMethod]
     public async Task ScanAsync_FixtureTOnDiskAsGduOnWindows_GivesGduMeasuredSizesItemsAndTimes()
     {

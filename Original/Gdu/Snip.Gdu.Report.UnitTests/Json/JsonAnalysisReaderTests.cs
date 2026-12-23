@@ -169,8 +169,79 @@ public sealed class JsonAnalysisReaderTests
         Assert.AreEqual("a\\b", root.Children[0].Name);
     }
 
+    // Measured on gdu 6.0.0: 9997 directories below the top one are the most its limit of 10000 open arrays and objects leaves room for.
+    [TestMethod]
+    [DataRow(5000)]
+    [DataRow(9997)]
+    public void Read_VeryDeepExport_NeedsNoStackForItsDepth(int levels)
+    {
+        string json = DeepDocument(levels, "{\"name\":\"d\",\"asize\":7,\"read_error\":true}");
+        JsonImportOutcome? outcome = null;
+
+        SmallStack.Run(() => outcome = JsonAnalysisReader.Read(json, windows: false));
+
+        DiskDirectory root = outcome!.Root!;
+        DiskDirectory deepest = root;
+        while (deepest.Children.Count > 0)
+        {
+            deepest = (DiskDirectory)deepest.Children[0];
+        }
+
+        Assert.AreEqual((levels + 1L, 512L, DiskItemFlag.ErrorBelow), (root.ItemCount, root.ApparentSize, root.Flag));
+        Assert.AreEqual("/r" + string.Concat(Enumerable.Repeat("/d", levels)), deepest.FullPath);
+    }
+
+    [TestMethod]
+    public void Read_ExportDeeperThanGduReads_GivesGdusMessage()
+    {
+        JsonImportOutcome? outcome = null;
+
+        SmallStack.Run(() => outcome = JsonAnalysisReader.Read(DeepDocument(9998, "{\"name\":\"d\"}"), windows: false));
+
+        Assert.AreEqual(("reading analysis: exceeded max depth", null), (outcome!.ErrorMessage, outcome.Root));
+    }
+
+    [TestMethod]
+    public void Read_InvalidNameVeryDeep_NamesThePathToIt()
+    {
+        JsonImportOutcome? outcome = null;
+
+        SmallStack.Run(() => outcome = JsonAnalysisReader.Read(DeepDocument(5000, "{\"name\":\"..\"}"), windows: false));
+
+        Assert.AreEqual("reading analysis: /r" + string.Concat(Enumerable.Repeat("/d", 4999)) + ": invalid directory name \"..\"", outcome!.ErrorMessage);
+    }
+
+    // One path kept for each file would be 40 GB here.
+    [TestMethod]
+    public void Read_ManyFilesBelowALongPath_KeepsNoPathForEach()
+    {
+        const int Files = 20000;
+        string name = new('n', 1_000_000);
+        string json = JsonFixtures.Document($"[{{\"name\":\"{name}\"}}{string.Concat(Enumerable.Repeat(",{\"name\":\"f\"}", Files))}]");
+        long before = GC.GetAllocatedBytesForCurrentThread();
+
+        DiskDirectory root = JsonFixtures.Import(json);
+
+        Assert.IsLessThan(100_000_000L, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.HasCount(Files, root.Children);
+        Assert.AreEqual(name + "/f", root.Children[^1].FullPath);
+    }
+
+    // Measured on gdu 6.0.0, whose int64 total wraps around: it lists both files at 7.8 EiB and exits with 0.
+    [TestMethod]
+    public void Read_SizesLargerThanATotalHolds_WrapAround()
+    {
+        DiskDirectory root = JsonFixtures.Import(JsonFixtures.Document("[{\"name\":\"/r\",\"asize\":1,\"dsize\":1},{\"name\":\"a\",\"dsize\":9e18},{\"name\":\"b\",\"dsize\":9e18}]"));
+
+        Assert.AreEqual("9000000000000000000,9000000000000000000", string.Join(',', root.Children.Select(child => child.DiskUsage)));
+    }
+
     [TestMethod]
     public void Read_Null_Throws() => Assert.ThrowsExactly<ArgumentNullException>(() => JsonAnalysisReader.Read(null!, windows: false));
+
+    // One directory inside another below /r, the deepest with an entry line of its own.
+    private static string DeepDocument(int levels, string deepest) =>
+        JsonFixtures.Document("[{\"name\":\"/r\"}" + string.Concat(Enumerable.Repeat(",[{\"name\":\"d\"}", levels - 1)) + ",[" + deepest + new string(']', levels + 1));
 
     private static string Describe(DiskItem item) =>
         $"{item.Name}|{item.ApparentSize}|{item.DiskUsage}|{item.ItemCount}|{item.ModificationTime.ToUnixTimeSeconds()}|{item.Flag}" +

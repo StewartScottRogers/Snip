@@ -3,6 +3,7 @@ namespace Snip.Gdu.Scanner;
 /// <summary>One item of a scanned tree, a file or a directory, with the totals gdu reports for it.</summary>
 public abstract class DiskItem
 {
+    private readonly string _entryPath;
     /// <summary>Initializes a new instance of the <see cref="DiskItem"/> class from its entry's own figures.</summary>
     /// <param name="name">Its name: the absolute path for a root, the entry name below one.</param>
     /// <param name="entry">The entry it was scanned from.</param>
@@ -10,7 +11,7 @@ public abstract class DiskItem
     {
         ArgumentNullException.ThrowIfNull(entry);
         Name = name;
-        FullPath = entry.FullPath;
+        _entryPath = entry.FullPath;
         ApparentSize = entry.ApparentSize;
         DiskUsage = entry.DiskUsage;
         ModificationTime = entry.ModificationTime;
@@ -24,7 +25,14 @@ public abstract class DiskItem
     public DiskDirectory? Parent { get; internal set; }
 
     /// <summary>Gets its absolute path (empty for the virtual top level over several roots).</summary>
-    public string FullPath { get; }
+    public string FullPath => ParentPathSeparator is char separator ? PathBelowParents(separator) : _entryPath;
+
+    /// <summary>
+    /// Gets the separator that joins the path of <see cref="Parent"/> and its name into its path each time that is asked for, or
+    /// <see langword="null"/> when its path is its entry's. A tree read from a file joins them: one path kept for each item
+    /// of a deep tree would need memory in the square of the file's size.
+    /// </summary>
+    internal char? ParentPathSeparator { get; init; }
 
     /// <summary>Gets its apparent size in bytes, a directory's including everything counted below it (gdu's <c>asize</c>).</summary>
     public long ApparentSize { get; internal set; }
@@ -40,4 +48,17 @@ public abstract class DiskItem
 
     /// <summary>Gets its flag, one of <see cref="DiskItemFlag"/>.</summary>
     public char Flag { get; internal set; } = DiskItemFlag.None;
+
+    private string PathBelowParents(char separator)
+    {
+        Stack<string> names = new();
+        DiskItem top = this;
+        while (top is { ParentPathSeparator: not null, Parent: DiskDirectory parent })
+        {
+            names.Push(top.Name);
+            top = parent;
+        }
+
+        return TreePath.Join(top._entryPath, names, separator);
+    }
 }
