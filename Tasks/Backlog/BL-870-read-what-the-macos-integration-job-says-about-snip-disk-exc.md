@@ -28,6 +28,7 @@ BL-677 wrote `GduSharedExtentsDifferentialTests`; its row `temporary` of `Exclus
 ## Notes
 
 - 2026-12-24: a macOS job has run it: Integration run 51571478506 at 73a6a00a, job 159391009594. The Gdu project had 0 failed, 1 passed and 316 skipped of 317. The log names the rows `xfs` and `btrfs` of `ExclusiveSize_SharedExtents_IsWhatTheFileSystemSays` as skipped and does not name `temporary`, so the one that passed should be that row. The log does not name passed tests: confirm it by counting the skipped names.
+- 2026-12-24: confirmed. The log of run 51605342217 (job 159531579717) names `ExclusiveSize_SharedExtents_IsWhatTheFileSystemSays ("temporary")` as passed, and ADR-0264 says so. What is left is the remark in `PrivateSizeReader`.
 
 ## Log
 

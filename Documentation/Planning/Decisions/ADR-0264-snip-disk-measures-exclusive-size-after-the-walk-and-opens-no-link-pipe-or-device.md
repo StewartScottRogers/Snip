@@ -37,6 +37,6 @@ keeps the link's own disk usage, Windows takes the size for that too.
   btrfs, compressed ones, which count uncompressed. gdu's terminal UI has no column for the shared bytes.
 - The file systems differ, and both programs follow them: once a part of a clone is changed, the original owns its old part on XFS, while
   btrfs still counts the whole extent as shared.
-- **macOS is not compared with gdu yet.** The macOS job of the Integration tests workflow downloads the pinned gdu from BL-869 on, and
-  the tests then compare both on APFS clones; no run of it has been read (BL-869). What `snip disk` alone answered there is BL-870's.
+- **macOS agrees with gdu.** Integration run 51605342217 at c11390b7 (macOS arm64) compared `snip disk` with the pinned gdu 6.0.0 on
+  APFS clones: `ExclusiveSize_SharedExtents_MatchesGdu` and `ExclusiveSize_SharedExtents_IsWhatTheFileSystemSays` passed (BL-869).
 - A C library other than glibc, or a processor whose `struct stat` Snip does not know, leaves every file's usage as it is.
