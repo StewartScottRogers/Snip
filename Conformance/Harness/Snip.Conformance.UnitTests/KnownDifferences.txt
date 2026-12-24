@@ -49,4 +49,4 @@ data: JSON input that ends in an error gives the records before it in the same b
 data: comments that --pass-comments finds in join's left file are dropped with join -s and with an XTAB left file too, where mlr crashes on them (ADR-0323)
 data: with --pass-comments, head on an input of more than one batch passes every comment of the input, where mlr stops reading at a batch that differs from run to run (ADR-0323)
 data: an error that ends mlr at once, such as a failed assertion or a passed CSV comment of more than one field, loses the batch it is in, while mlr also loses output of earlier batches that waits in its buffer of 4,096 bytes (BL-517)
-data: after a CSV, CSV-lite, TSV or PPRINT row of the wrong length the rest of that input is not read, where mlr goes on with the next batch of 500 lines (BL-781)
+data: after a CSV, CSV-lite, TSV or PPRINT row of the wrong length the rest of that input is not read, where mlr goes on with the next batch of 500 lines (BL-783)
