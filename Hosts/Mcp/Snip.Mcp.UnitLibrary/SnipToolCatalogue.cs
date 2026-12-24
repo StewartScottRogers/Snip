@@ -1,13 +1,35 @@
+using System.Globalization;
 using System.Text.Json;
 using Snip.Command.Abstractions;
 
 namespace Snip.Mcp;
 
 /// <summary>Offers each Snip command as one MCP tool named <c>snip_&lt;command&gt;</c>.</summary>
-/// <param name="commands">The commands to offer.</param>
-public sealed class SnipToolCatalogue(IReadOnlyList<ISnipCommand> commands)
+public sealed class SnipToolCatalogue
 {
+    /// <summary>The most UTF-16 characters one call returns, standard output and standard error together (ADR-0348).</summary>
+    public const int MaximumOutputLength = 500_000;
+
     private const string ToolNamePrefix = "snip_";
+
+    private readonly IReadOnlyList<ISnipCommand> commands;
+    private readonly int maximumOutputLength;
+
+    /// <summary>Creates a catalogue whose calls return at most <see cref="MaximumOutputLength"/> characters.</summary>
+    /// <param name="commands">The commands to offer.</param>
+    public SnipToolCatalogue(IReadOnlyList<ISnipCommand> commands)
+        : this(commands, MaximumOutputLength)
+    {
+    }
+
+    /// <summary>Creates a catalogue with its own limit on what a call returns.</summary>
+    /// <param name="commands">The commands to offer.</param>
+    /// <param name="maximumOutputLength">The most characters one call returns, standard output and standard error together.</param>
+    internal SnipToolCatalogue(IReadOnlyList<ISnipCommand> commands, int maximumOutputLength)
+    {
+        this.commands = commands;
+        this.maximumOutputLength = maximumOutputLength;
+    }
 
     /// <summary>
     /// Describes every command's tool, in the commands' order, without running any command. The
@@ -24,8 +46,8 @@ public sealed class SnipToolCatalogue(IReadOnlyList<ISnipCommand> commands)
     /// </param>
     /// <param name="cancellationToken">Cancels a long-running command.</param>
     /// <returns>
-    /// The exit code and both output streams; a usage error when the arguments do not follow the tool's
-    /// input schema; or <see langword="null"/> when no tool has that name.
+    /// The exit code and both output streams; an error when the arguments do not follow the tool's input schema, or
+    /// when the command was stopped because it wrote more than a call returns; or <see langword="null"/> when no tool has that name.
     /// </returns>
     public SnipToolResult? CallTool(string toolName, JsonElement arguments, CancellationToken cancellationToken)
     {
@@ -61,12 +83,29 @@ public sealed class SnipToolCatalogue(IReadOnlyList<ISnipCommand> commands)
         return new SnipTool(ToolName(command), $"{command.Summary}. {status}", SnipToolArguments.InputSchema);
     }
 
-    private static SnipToolResult RunCommand(ISnipCommand command, SnipToolArguments arguments, CancellationToken cancellationToken)
+    private SnipToolResult RunCommand(ISnipCommand command, SnipToolArguments arguments, CancellationToken cancellationToken)
     {
+        using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        OutputLimit limit = new(maximumOutputLength, stop);
         using StringReader input = new(arguments.StandardInput);
-        using StringWriter output = new();
-        using StringWriter error = new();
-        int exitCode = command.Run(new SnipInvocation(arguments.CommandLine, input, output, error, cancellationToken));
-        return new SnipToolResult(exitCode, output.ToString(), error.ToString(), IsError: false);
+        using LimitedStringWriter output = new(limit);
+        using LimitedStringWriter error = new(limit);
+        int exitCode = SnipExitCodes.UsageError;
+        try
+        {
+            exitCode = command.Run(new SnipInvocation(arguments.CommandLine, input, output, error, stop.Token));
+        }
+        catch (Exception) when (limit.IsPassed)
+        {
+            // The limit ended the run; it is reported below, as it is when the command swallowed the exception.
+        }
+
+        return limit.IsPassed
+            ? new SnipToolResult(SnipExitCodes.UsageError, string.Empty, OutputTooLongMessage(command), IsError: true)
+            : new SnipToolResult(exitCode, output.ToString(), error.ToString(), IsError: false);
     }
+
+    private string OutputTooLongMessage(ISnipCommand command) => string.Create(
+        CultureInfo.InvariantCulture,
+        $"{ToolName(command)}: stopped, because the command wrote more than {maximumOutputLength:N0} characters to standard output and standard error together, the most one call returns. None of its output is returned. Ask for less, such as fewer files, a narrower pattern, fewer fields or a maximum number of results, or run snip at the command line.");
 }

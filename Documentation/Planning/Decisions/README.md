@@ -307,3 +307,4 @@ as one line.
 | [0344](ADR-0344-snip-list-keeps-the-directorys-own-order-off-windows-for-entries-that-sort-alike.md) | snip list keeps the directory's own order off Windows for entries that sort alike | Accepted | 2026-12-23 |
 | [0347](ADR-0347-publish-integration-results-from-a-job-that-runs-no-downloaded-program.md) | Publish the Integration results from a job that runs no downloaded program | Accepted | 2026-12-23 |
 | [0340](ADR-0340-snip-search-follows-ripgrep-s-buffer-and-position-to-count-the-bytes-searched.md) | snip search follows ripgrep's buffer and position to count the bytes searched | Accepted | 2026-12-23 |
+| [0348](ADR-0348-an-mcp-tool-call-returns-at-most-500-000-characters-and-16-run-at-once.md) | An MCP tool call returns at most 500,000 characters, and 16 run at once | Accepted | 2026-12-23 |

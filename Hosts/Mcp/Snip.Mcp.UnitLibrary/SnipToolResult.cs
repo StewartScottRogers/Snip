@@ -10,8 +10,8 @@ namespace Snip.Mcp;
 /// <param name="StandardOutput">Everything the command wrote to standard output.</param>
 /// <param name="StandardError">Everything the command wrote to standard error.</param>
 /// <param name="IsError">
-/// <see langword="true"/> when the tool's arguments were refused, so the command never ran. A command
-/// that ran is never an error here, whatever its exit code.
+/// <see langword="true"/> when the tool's arguments were refused, so the command never ran, or when the command was stopped
+/// because it wrote more than one call returns. A command that ran to its end is never an error here, whatever its exit code.
 /// </param>
 public sealed record SnipToolResult(int ExitCode, string StandardOutput, string StandardError, bool IsError)
 {

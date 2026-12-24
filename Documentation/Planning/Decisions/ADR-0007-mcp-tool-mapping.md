@@ -1,6 +1,6 @@
 # ADR-0007 — How a Snip command becomes an MCP tool
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-0348 (a call stopped because it wrote too much is an MCP error)
 - **Date:** 2026-12-16
 - **Decided by:** Claude under Stewart's delegation
 

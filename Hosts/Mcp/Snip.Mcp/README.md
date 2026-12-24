@@ -29,6 +29,10 @@ A call takes two properties, and either may be left out:
 The result is a JSON object with `exitCode`, `standardOutput` and `standardError`. A nonzero exit code is not marked
 as a tool error, because it means what the upstream tool says it means.
 
+One call returns at most 500,000 characters, standard output and standard error together. A command that writes more is
+stopped, and the call returns a tool error that says so, with none of the output: ask for less, or run `snip` at the
+command line. At most 16 calls are in progress at once; one more is refused with a tool error, to be called again later.
+
 ## What a call may do
 
 A call only reads. No tool creates, changes or deletes a file, starts a program or opens the terminal, whatever its

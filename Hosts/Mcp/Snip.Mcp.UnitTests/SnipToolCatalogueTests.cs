@@ -92,19 +92,21 @@ public sealed class SnipToolCatalogueTests
     }
 
     [TestMethod]
-    public void CallTool_CancellationToken_ReachesTheCommand()
+    public void CallTool_CallCancelled_CancelsTheCommand()
     {
         using CancellationTokenSource source = new();
-        CancellationToken received = default;
+        List<bool> cancelled = [];
         FakeCommand command = new((_, invocation) =>
         {
-            received = invocation.Cancellation;
+            cancelled.Add(invocation.Cancellation.IsCancellationRequested);
+            source.Cancel();
+            cancelled.Add(invocation.Cancellation.IsCancellationRequested);
             return 0;
         });
 
         new SnipToolCatalogue([command]).CallTool("snip_sample", default, source.Token);
 
-        Assert.AreEqual(source.Token, received);
+        Assert.AreSequenceEqual([false, true], cancelled);
     }
 
     [TestMethod]
