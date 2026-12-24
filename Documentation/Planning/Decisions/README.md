@@ -290,3 +290,4 @@ as one line.
 | [0320](ADR-0320-snip-disk-puts-the-config-file-s-colours-into-tags-as-gdu-does-and-draws-what-is-no-tag-as-text.md) | snip disk puts the config file's colours into tags as gdu does, and draws what is no tag as text | Accepted | 2026-12-23 |
 | [0323](ADR-0323-snip-data-passes-comments-down-the-record-stream.md) | snip data passes comments down the record stream, and drops those of join's left file | Accepted | 2026-12-23 |
 | [0322](ADR-0322-snip-search-debug-and-trace-print-ripgreps-messages-but-those-about-its-own-engine.md) | snip search --debug and --trace print ripgrep's messages, but those about its own engine | Accepted | 2026-12-23 |
+| [0324](ADR-0324-snip-find-colours-links-modes-and-special-files-as-the-lscolors-crate-does.md) | snip find colours links, modes and special files as the lscolors crate does | Accepted | 2026-12-23 |

@@ -1,6 +1,6 @@
 namespace Snip.Fd.Output;
 
-/// <summary>Pins how fd 10.5.2 rendered LS_COLORS styles, measured on 2026-12-16.</summary>
+/// <summary>Pins how fd 10.5.2 rendered LS_COLORS styles, measured on 2026-12-16 and 2026-12-23.</summary>
 [TestClass]
 public sealed class FdColourStyleTests
 {
@@ -17,7 +17,17 @@ public sealed class FdColourStyleTests
     [DataRow("5;7", "5;7")]
     [DataRow("31;39;32", "32")]
     [DataRow("41;49;42", "42")]
-    [DataRow("1;31;0;4", "4")]
+    [DataRow("1;31;0;4", "4;31")]
+    [DataRow("31;0", "31")]
+    [DataRow("1;38;5", "1")]
+    [DataRow("1;48;2;1;2", "1")]
+    [DataRow("38;7;1;31", "")]
+    [DataRow("+31", "31")]
+    [DataRow("001;0031", "1;31")]
+    [DataRow("4;24;58;5;3;35", "35")]
+    [DataRow("58;2;1;2;3;1", "1")]
+    [DataRow("1;2;22;3;23;5;25;7;27;8;28;9;29;34", "34")]
+    [DataRow("21;26;50;255;1", "1")]
     public void Parse_MeasuredStyle_RendersFdParameters(string codes, string expected)
     {
         Assert.AreEqual(expected, FdColourStyle.Parse(codes));
@@ -29,13 +39,27 @@ public sealed class FdColourStyleTests
     [DataRow("31;zz")]
     [DataRow("0;\n38;5;185")]
     [DataRow("38;5;300")]
+    [DataRow("00")]
+    [DataRow("++1")]
+    [DataRow("+")]
+    [DataRow("-1")]
+    [DataRow(" 31")]
+    [DataRow("31;")]
+    [DataRow("\u001b[31m")]
+    public void Parse_NoOrInvalidStyle_ReturnsNull(string codes)
+    {
+        Assert.IsNull(FdColourStyle.Parse(codes));
+    }
+
+    [TestMethod]
     [DataRow("38;5")]
     [DataRow("38")]
     [DataRow("48;7;1")]
     [DataRow("31;39")]
-    public void Parse_PlainOrInvalidStyle_ReturnsNull(string codes)
+    [DataRow("0;0")]
+    public void Parse_StyleThatSetsNothing_IsEmpty(string codes)
     {
-        Assert.IsNull(FdColourStyle.Parse(codes));
+        Assert.AreEqual(string.Empty, FdColourStyle.Parse(codes));
     }
 
     [TestMethod]
