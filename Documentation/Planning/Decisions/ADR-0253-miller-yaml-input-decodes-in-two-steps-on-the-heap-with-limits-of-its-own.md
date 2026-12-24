@@ -16,9 +16,11 @@ steps recurse. The YAML parser (BL-624) wants bytes, while a Miller reader is gi
 - **Both steps are ported as they are** (`YamlNodeDecoder`, then `YamlRecordValueBuilder` with `YamlFieldOrder`), so the odd cases match.
 - **`NestedSteps` runs them with their open calls on the heap.** The code reads like the recursion it replaces.
 - **mlr's alias limit counts every node before it is decoded**, so nothing is built from an alias past the limit.
+- **Snip has no limit of its own on depth, since BL-667.** A record nests as deeply as the parser reads, 10,000 levels of one style, as in
+  mlr, and aliases can make it deeper. Snip first stopped at 1,000 levels, because flattening and the JSON writer used the call stack for
+  each level. Every verb, writer and DSL function now keeps its open values on the heap, or goes on on a fresh stack (ADR-0254) and then
+  stops with an error. Their tests hold values of 10,000 to 100,000 levels, those of YAML input and of the DSL functions on a 256 KB stack.
 - **Snip adds limits where mlr has none:**
-  - 1,000 levels of maps and lists in a record. The parser allows 10,000, but the JSON writer and flattening use the call stack
-    and end the process between 2,000 and 5,000. BL-667 removes the cause and the limit.
   - 2^30 characters of scalars reached through aliases, in one input. mlr counts nodes, not their length.
   - 2^22 keys put in order beyond the nodes decoded. mlr overflows its stack on a merge that only gives an order and contains itself.
   - 2^24 characters in an error that lists repeated keys or shows a key. A key repeated n times gives n²/2 lines.

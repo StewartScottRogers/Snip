@@ -12,17 +12,13 @@ namespace Snip.Miller.Formats.Yaml.Input;
 /// <param name="limit">The limit on aliases.</param>
 internal sealed class YamlRecordValueBuilder(YamlAliasLimit limit)
 {
-    /// <summary>How many maps and lists may hold one another: Snip's own limit, because the verbs and writers after the reader use the call stack for each level.</summary>
-    internal const int MaximumDepth = 1000;
-
-    private int depth;
     private MillerValue built = MillerValue.Null;
 
     /// <summary>Makes a document's value.</summary>
     /// <param name="value">The decoded value.</param>
     /// <param name="node">The node it was decoded from.</param>
     /// <returns>Miller's value.</returns>
-    /// <exception cref="YamlException">The value is nested too deeply, or merges too many keys.</exception>
+    /// <exception cref="YamlException">The value merges too many keys.</exception>
     public MillerValue Build(YamlValue value, YamlNode node)
     {
         NestedSteps.Run(this.Step(value, node));
@@ -38,12 +34,6 @@ internal sealed class YamlRecordValueBuilder(YamlAliasLimit limit)
             return null;
         }
 
-        if (this.depth == MaximumDepth)
-        {
-            throw new YamlException($"yaml: snip data reads at most {MaximumDepth} levels of maps and lists");
-        }
-
-        this.depth++;
         YamlNode? target = node is YamlAliasNode alias ? alias.Target : node;
         return value is YamlMapValue map
             ? this.BuildMap(map, target as YamlMappingNode)
@@ -68,7 +58,6 @@ internal sealed class YamlRecordValueBuilder(YamlAliasLimit limit)
             fields.Put(name, this.built);
         }
 
-        this.depth--;
         this.built = MillerValue.FromMap(fields);
     }
 
@@ -89,7 +78,6 @@ internal sealed class YamlRecordValueBuilder(YamlAliasLimit limit)
             elements[index] = this.built;
         }
 
-        this.depth--;
         this.built = MillerValue.FromArray(elements);
     }
 }

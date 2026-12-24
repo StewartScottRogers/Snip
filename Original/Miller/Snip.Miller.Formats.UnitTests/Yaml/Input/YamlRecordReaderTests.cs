@@ -131,23 +131,12 @@ public sealed class YamlRecordReaderTests
         Assert.IsLessThan(500_000_000, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
-    /// <summary>The next three have no time limit: work that grew faster than the text would take minutes, and recursion would end the process.</summary>
+    /// <summary>The next two have no time limit: work that grew faster than the text would take minutes, and recursion would end the process.</summary>
     [TestMethod]
     [DataRow("? ", "[", "]", "\n: 1", "invalid map key: []interface {}{[]interface {}{")]
-    [DataRow("a: ", "[", "]", "", "snip data reads at most 1000 levels of maps and lists")]
-    [DataRow("a: ", "{k: ", "}", "", "snip data reads at most 1000 levels of maps and lists")]
     [DataRow("a: ", "{<<: ", "}", "", "map merge requires map or sequence of maps as the value")]
     public void ReadRecords_NestedAsDeeplyAsTheParserAllows_DoesNotUseTheCallStack(string start, string open, string close, string end, string message) =>
         Assert.StartsWith("mlr: yaml: " + message, Read(start + Repeat(open, 9_990) + "1" + Repeat(close, 9_990) + end));
-
-    [TestMethod]
-    public void ReadRecords_ThousandLevels_GivesTheRecord()
-    {
-        string lists = Repeat("[", 999) + Repeat("]", 999);
-
-        Assert.AreEqual($"{{\"a\": {lists}}}\n", Read("a: " + lists));
-        Assert.AreEqual("mlr: yaml: snip data reads at most 1000 levels of maps and lists", Read($"a: [{lists}]"), "Snip's own limit");
-    }
 
     [TestMethod]
     public void ReadRecords_KeyRepeatedVeryOften_LimitsTheReport()
