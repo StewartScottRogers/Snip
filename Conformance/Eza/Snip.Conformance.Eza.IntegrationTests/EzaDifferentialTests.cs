@@ -402,6 +402,73 @@ public sealed class EzaDifferentialTests
         await AssertMatchesEzaAsync(new EzaRun { StandardInput = Encoding.UTF8.GetBytes(names) }, arguments);
 
     [TestMethod]
+    [DataRow("a.txt\0src/main.rs\0")]
+    [DataRow("\0\n")]
+    [DataRow("a.txt\nno\0such\nsrc\0/sub\nsrc\n")]
+    public async Task StandardInputWithNul_IsReportedAndTheRestListed_MatchesEza(string names)
+    {
+        foreach (string[] arguments in new string[][] { ["-1"], ["-1", "--stdin"], ["-l"], ["-R"], ["-T"], ["-l", "--git"], ["-l", "-@"], ["-l", "--total-size"], ["-a"], ["-d"] })
+        {
+            await AssertMatchesEzaAsync(new EzaRun { StandardInput = Encoding.UTF8.GetBytes(names) }, arguments);
+        }
+    }
+
+    // The CR stays in the name: on Windows no file has it, and on Linux the message shows it.
+    [TestMethod]
+    [DataRow("a.txt\r\nbig.bin\r\n", "-1")]
+    [DataRow("a.txt\r\nbig.bin\r\n", "-1", "--stdin")]
+    [DataRow("src\r\na.txt\n", "-l")]
+    [DataRow("\r\n", "-1")]
+    public async Task StandardInputWithCrLf_KeepsTheCrInTheName_MatchesEza(string names, params string[] arguments) =>
+        await AssertMatchesEzaAsync(new EzaRun { StandardInput = Encoding.UTF8.GetBytes(names) }, arguments);
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow(" ")]
+    [DataRow("   ")]
+    [DataRow(":")]
+    [DataRow("*?<>|")]
+    [DataRow("a\"b")]
+    [DataRow("nosuch/")]
+    [DataRow("a.txt/")]
+    [DataRow("nul")]
+    [DataRow("CON")]
+    [DataRow("src ")]
+    [DataRow("src..")]
+    [DataRow("...")]
+    [DataRow(@"\\?\")]
+    [DataRow(@"\\.\")]
+    [DataRow(@"\\.\nul")]
+    [DataRow(@"\\")]
+    public async Task NameThatCannotBeRead_IsReported_MatchesEza(string name)
+    {
+        foreach (string[] options in new string[][] { ["-1"], ["-l"], ["-R"], ["-T"], ["-d"], ["-l", "--git"] })
+        {
+            await AssertMatchesEzaAsync([.. options, name, "a.txt"]);
+        }
+    }
+
+    // Only on Windows: the pinned Linux eza is built with musl, whose text for "name too long" is not the system's own.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow(300)]
+    [DataRow(33000)]
+    public async Task LongName_IsReported_MatchesEza(int length) =>
+        await AssertMatchesEzaAsync(new EzaRun { StandardInput = Encoding.UTF8.GetBytes(new string('x', length) + "\na.txt\n") }, "-1");
+
+    // eza crashes on such input, with an exit code of its platform; Snip says what is wrong (ADR-0388).
+    [TestMethod]
+    public async Task StandardInputThatIsNotUtf8_ListsNothingAsEzaDoes()
+    {
+        DifferentialOutcome outcome = await RunBothAsync(new EzaRun { StandardInput = [.. "a.txt\n"u8, 0xFF, 0x0A] }, "-1");
+
+        Assert.AreEqual(0, outcome.Upstream.StandardOutput.Length);
+        Assert.AreNotEqual(0, outcome.Upstream.ExitCode);
+        Assert.AreEqual(0, outcome.Snip.StandardOutput.Length);
+        Assert.AreEqual(2, outcome.Snip.ExitCode);
+    }
+
+    [TestMethod]
     public async Task StdinSeparator_SplitsTheNamesOnIt_MatchesEza() =>
         await AssertMatchesEzaAsync(
             new EzaRun { StandardInput = Encoding.UTF8.GetBytes("a.txt;big.bin"), Environment = { ["EZA_STDIN_SEPARATOR"] = ";" } },

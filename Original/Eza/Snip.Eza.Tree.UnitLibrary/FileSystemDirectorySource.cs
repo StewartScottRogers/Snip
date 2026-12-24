@@ -17,12 +17,16 @@ public sealed class FileSystemDirectorySource(Func<string, EntryKind, EntryMetad
     // As many as Linux follows in one path.
     private const int MaximumLinkCount = 40;
 
+    private const string NetworkPrefix = @"\\";
+    private const string ExtendedPrefix = @"\\?\";
+    private const string ExtendedNetworkPrefix = @"\\?\UNC\";
+
     private static readonly EnumerationOptions EveryEntry = new() { AttributesToSkip = FileAttributes.None, IgnoreInaccessible = false };
 
     /// <inheritdoc/>
     public IReadOnlyList<EzaEntry> ReadEntries(string directoryPath) =>
     [
-        .. InListingOrder(new FileSystemEnumerable<(string Name, string Path, EntryKind Kind)>(directoryPath, NameAndKind, EveryEntry), OperatingSystem.IsWindows())
+        .. InListingOrder(new FileSystemEnumerable<(string Name, string Path, EntryKind Kind)>(EnumeratedPath(directoryPath, OperatingSystem.IsWindows()), NameAndKind, EveryEntry), OperatingSystem.IsWindows())
             .Select(entry => new EzaEntry(entry.Name, metadataOf(entry.Path, entry.Kind)) { LinksToDirectory = LinksToDirectory(entry.Path) }),
     ];
 
@@ -31,6 +35,25 @@ public sealed class FileSystemDirectorySource(Func<string, EntryKind, EntryMetad
     {
         int linkCount = 0;
         return IdentityOf(directoryPath, ref linkCount);
+    }
+
+    /// <summary>
+    /// Returns the path to read a directory's entries from. Windows drops spaces and dots at the end of a path but not before a
+    /// separator, and eza 0.23.5 asks for the entries below the path as typed (measured): <c>src </c> is the directory <c>src</c> for its
+    /// facts, and its entries are those of a directory really named <c>src </c>, most often none. .NET would give those of <c>src</c>.
+    /// </summary>
+    /// <param name="directoryPath">The directory's path, as typed or as the walk reached it.</param>
+    /// <param name="windows">Whether the path is a Windows path.</param>
+    /// <returns>The path as given, or the full path with its spaces and dots kept.</returns>
+    internal static string EnumeratedPath(string directoryPath, bool windows)
+    {
+        if (!windows || directoryPath[^1] is not (' ' or '.'))
+        {
+            return directoryPath;
+        }
+
+        string searched = Path.GetDirectoryName(Path.GetFullPath(Path.Join(directoryPath, "x")))!;
+        return searched == Path.GetFullPath(directoryPath) ? directoryPath : WithExtendedPrefix(searched);
     }
 
     /// <summary>
@@ -55,6 +78,9 @@ public sealed class FileSystemDirectorySource(Func<string, EntryKind, EntryMetad
 
         return attributes.HasFlag(FileAttributes.Directory) ? EntryKind.Directory : EntryKind.File;
     }
+
+    private static string WithExtendedPrefix(string fullPath) =>
+        fullPath.StartsWith(NetworkPrefix, StringComparison.Ordinal) ? ExtendedNetworkPrefix + fullPath[NetworkPrefix.Length..] : ExtendedPrefix + fullPath;
 
     // Not EnumerateFileSystemInfos, which on Linux throws for every entry of a directory that may be read but not searched.
     private static (string Name, string Path, EntryKind Kind) NameAndKind(ref FileSystemEntry entry) =>

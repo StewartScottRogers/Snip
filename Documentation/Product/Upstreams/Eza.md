@@ -68,6 +68,9 @@ prints `a.txt`. `--stdin` does the same; `EZA_STDIN_SEPARATOR=';'` splits on `;`
 newline. Differential cases, whose standard input is always redirected, therefore name their
 paths (`.`) on the command line.
 
+A name keeps a CR before the newline. A name that holds NUL is reported without an error number and the others are listed, exit 2.
+Input that is not UTF-8 crashes eza; `snip list` lists nothing and ends with exit code 2 (ADR-0388).
+
 ### Options
 
 eza's options, grouped here by what they do (`-?`/`--help` and `-v`/`--version` exit 0):

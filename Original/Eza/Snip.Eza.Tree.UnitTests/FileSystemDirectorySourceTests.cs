@@ -51,6 +51,32 @@ public sealed class FileSystemDirectorySourceTests
     }
 
     [TestMethod]
+    [DataRow("a dir ")]
+    [DataRow("a dir..")]
+    [DataRow("a dir/.")]
+    [DataRow("a dir.")]
+    public void EnumeratedPath_OffWindows_IsThePathAsGiven(string path) =>
+        Assert.AreEqual(path, FileSystemDirectorySource.EnumeratedPath(path, windows: false));
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow(@"C:\d", @"C:\d")]
+    [DataRow(@"C:\d.", @"C:\d.")]
+    [DataRow(@"C:\d\.", @"C:\d\.")]
+    [DataRow("C:/.", "C:/.")]
+    [DataRow(@"C:\d ", @"\\?\C:\d ")]
+    [DataRow(@"C:\d..", @"\\?\C:\d..")]
+    [DataRow(@"C:\d \.", @"\\?\C:\d ")]
+    [DataRow(@"\\host\share\d ", @"\\?\UNC\host\share\d ")]
+    public void EnumeratedPath_OnWindows_KeepsTheSpacesAndDotsWindowsWouldDrop(string path, string expected) =>
+        Assert.AreEqual(expected, FileSystemDirectorySource.EnumeratedPath(path, windows: true));
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void ReadEntries_NameWithASpaceAfterItOnWindows_IsNotTheDirectoryWithoutIt() =>
+        Assert.ThrowsExactly<DirectoryNotFoundException>(() => Source().ReadEntries(R("b") + " "));
+
+    [TestMethod]
     [DataRow(false, "b B _ a")]
     [DataRow(true, "B _ a b")]
     public void InListingOrder_KeepsTheDirectorysOrderOffWindowsAndSortsByNameOnIt(bool windows, string expected)

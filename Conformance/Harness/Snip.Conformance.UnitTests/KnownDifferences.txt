@@ -59,3 +59,4 @@ data: --ofmt and MLR_OFMT refuse a format, width or precision of more than 1,100
 disk: an ignore pattern in an -X or -G file that is not UTF-8 is accepted where gdu refuses it (ADR-0365, BL-854), and a class in a -G pattern can match a path separator where gdu's cannot (BL-855)
 data: template -t refuses a header name with a byte that is not UTF-8, where mlr keeps the byte (ADR-0368, BL-640)
 disk: -o on a full disk keeps an existing file no other can be made beside, which gdu empties, and leaves alone a pipe or directory another program puts at the path during the write (ADR-0366, BL-880)
+list: standard input that is not valid UTF-8 ends with a message and exit code 2, where eza crashes; neither lists anything (ADR-0388)

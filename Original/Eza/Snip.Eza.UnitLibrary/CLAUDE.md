@@ -25,7 +25,7 @@ The pinned eza 0.23.5 binary (`Get-UpstreamBinaries.ps1`; none is published for 
 
 - `EzaCommand` parses through `Snip.Eza.Options`, answers `--help` (`SnipListHelpText` in `Snip.Eza.Options`) and `--version`, builds `Settings/EzaSettings`
   (`EzaSettingsBuilder`: exit 3 for `-T -aa`, an invalid `COLUMNS` or `EZA_ICON_SPACING`) and lists through `Listing/EzaListingWriter`.
-- `Listing/` resolves the FILE arguments (or the names on standard input), reports a missing one
+- `Listing/` resolves the FILE arguments (or the names on standard input), reports one that cannot be read
   (`EzaFileError`, exit 2), lists files then directories, recursions and trees, and prints rows through
   `EzaRowRenderer`, which adds a tree's branches (`xx`) or a FILE's parent (`lp`) before each name cell.
 - `Listing/EzaReadFailures` writes what eza writes for a directory that cannot be read; a tree draws the reason through

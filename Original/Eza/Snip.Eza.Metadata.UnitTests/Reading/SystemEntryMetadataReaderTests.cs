@@ -99,6 +99,70 @@ public sealed class SystemEntryMetadataReaderTests
     }
 
     [TestMethod]
+    [DataRow("a\0b")]
+    [DataRow("\0")]
+    [DataRow("missing\0")]
+    public void Read_PathWithNul_SaysWhatEzaSaysAndReadsNothing(string name)
+    {
+        WriteFile("a", "x");
+        string path = Path.Combine(directory, name);
+
+        NulInPathException exception = Assert.ThrowsExactly<NulInPathException>(() => new SystemEntryMetadataReader().Read(path));
+
+        Assert.AreEqual(new NulInPathException(OperatingSystem.IsWindows()).Message, exception.Message);
+    }
+
+    [TestMethod]
+    [DataRow(true, "strings passed to WinAPI cannot contain NULs")]
+    [DataRow(false, "file name contained an unexpected NUL byte")]
+    public void NulInPathException_Message_IsThatOfEzasBuild(bool windows, string message) =>
+        Assert.AreEqual(message, new NulInPathException(windows).Message);
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("", 3)]
+    [DataRow(" ", 123)]
+    [DataRow("   ", 123)]
+    [DataRow("*", 123)]
+    [DataRow("a\"b", 123)]
+    [DataRow("nul", 1)]
+    [DataRow("snip-no-such-file", 2)]
+    [DataRow("snip-no-such-directory/x", 3)]
+    public void Read_NameWindowsCannotRead_HoldsTheErrorNumberMeasuredFromEza(string path, int error)
+    {
+        IOException exception = Assert.ThrowsExactly<IOException>(() => new SystemEntryMetadataReader().Read(path));
+
+        Assert.AreEqual(error, exception.HResult);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Read_MissingEntryOfALongPath_KeepsTheErrorNumberOfDotNet()
+    {
+        string path = Path.Combine(directory, new string('x', 200), new string('y', 200));
+
+        IOException exception = Assert.Throws<IOException>(() => new SystemEntryMetadataReader().Read(path));
+
+        Assert.AreEqual(unchecked((int)0x80070003), exception.HResult);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Read_FileWithASeparatorAfterItsName_IsNotADirectory()
+    {
+        string path = WriteFile("a.txt", "x");
+
+        IOException exception = Assert.ThrowsExactly<IOException>(() => new SystemEntryMetadataReader().Read(path + "/"));
+
+        Assert.AreEqual(267, exception.HResult);
+        Assert.AreEqual(EntryKind.Directory, new SystemEntryMetadataReader().Read(directory + "/").Kind);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void ErrorOf_PathThatCanBeRead_IsTheNumberGiven() => Assert.AreEqual(77, WindowsPathRefusal.ErrorOf(directory, 77));
+
+    [TestMethod]
     [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
     [UnsupportedOSPlatform("windows")]
     public void Read_FileOnUnix_FillsModeLinksInodeOwnersAndLeavesAttributesNull()
