@@ -1,5 +1,5 @@
 ---
-id: BL-868
+id: BL-870
 title: Read what the macOS Integration job says about snip disk --exclusive-size
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-868 — Read what the macOS Integration job says about snip disk --exclusive-size
+# BL-870 — Read what the macOS Integration job says about snip disk --exclusive-size
 
 ## Goal
 
