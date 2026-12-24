@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Found in BL-510 when the real in2csv was given the unit tests' `XlsxFixture` workbook. Its shared string with `<rPh>` that has no `sb` and `eb` ends in `TypeError: expected <class 'int'>`. With that taken out, its styles, a `cellStyleXfs` and `cellStyles` but no `fonts`, end in `IndexError: list index out of range`. snip converts both. The fixture must become a workbook openpyxl reads.
+Found in BL-510 when the real in2csv was given the unit tests' `XlsxFixture` workbook. Its shared string with `<rPh>` that has no `sb` and `eb` ends in `TypeError: expected <class 'int'>`. With that taken out, its styles, a `cellStyleXfs` and `cellStyles` but no `fonts`, end in `IndexError: list index out of range`. snip converts both. BL-610 made the fixture a workbook openpyxl reads, and found that an empty `<fill/>` ends in `TypeError: expected <class 'openpyxl.styles.fills.Fill'>`. `KnownDifferences.txt` lists all three: take its line out here.
 
 ## Acceptance criteria
 
