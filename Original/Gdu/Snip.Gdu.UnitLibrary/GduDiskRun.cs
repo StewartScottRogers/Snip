@@ -412,6 +412,8 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             Depth = (int)Math.Clamp(options.Depth, int.MinValue, int.MaxValue),
             Summarize = options.Summarize,
             ReverseSort = options.ReverseSort,
+            SortBy = options.SortBy,
+            SortOrder = options.SortOrder,
             DirectorySeparator = environment.ScanFiles.DirectorySeparator,
         };
 

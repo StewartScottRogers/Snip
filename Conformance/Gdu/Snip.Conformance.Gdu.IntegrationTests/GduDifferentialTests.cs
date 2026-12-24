@@ -6,7 +6,7 @@ namespace Snip.Conformance.Gdu;
 /// for byte.
 /// </summary>
 /// <remarks>
-/// Both programs are given <c>--config-file empty.yaml</c>, so the developer's own <c>.gdu.yaml</c> does not leak in.
+/// Both programs are given <c>--config-file empty.yaml</c>, or another file of the fixture, so the developer's own <c>.gdu.yaml</c> does not leak in.
 /// Output goes to a pipe, so gdu runs non-interactively. Off Windows disk usage counts the blocks the file system
 /// allocated (snip reads them with lstat on Linux and macOS, ADR-0142). Absolute paths match because the harness runs
 /// both programs at the same path.
@@ -16,6 +16,7 @@ namespace Snip.Conformance.Gdu;
 public sealed class GduDifferentialTests
 {
     private const string EmptyConfigFile = "empty.yaml";
+    private const string SortingConfigFile = "sorting.yaml";
 
     private static readonly string SnipExecutablePath =
         Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "snip.exe" : "snip");
@@ -145,6 +146,22 @@ public sealed class GduDifferentialTests
     public async Task ConfigFile_Missing_IsIgnoredWithAWarning_MatchesGdu() =>
         await AssertMatchesGduAsync(_ => ["--config-file", "nosuch.yaml", "-npa", "t/c"], withEmptyConfig: false);
 
+    [TestMethod]
+    [DataRow("sorting: {by: size, order: asc}", "-np s")]
+    [DataRow("sorting: {by: name}", "-np s")]
+    [DataRow("sorting: {by: name, order: asc}", "-np --reverse-sort s")]
+    [DataRow("sorting: {by: name, order: asc}", "-np --depth 2 s")]
+    [DataRow("sorting: {by: name, order: asc}", "-np --top 3 s")]
+    [DataRow("sorting: {by: name, order: up}", "-np s")]
+    [DataRow("sorting: {by: mtime}", "-np s")]
+    [DataRow("sorting: {by: mtime, order: asc}", "-npa s")]
+    [DataRow("sorting: {by: itemCount}", "-npC s")]
+    [DataRow("sorting: {by: itemCount, order: asc}", "-np s")]
+    [DataRow("sorting: {by: nosuch, order: asc}", "-np s")]
+    [DataRow("reverse-sort: true\nsorting: {by: name}", "-np --reverse-sort=false s")]
+    public async Task ConfigFile_Sorting_OrdersTheListing_MatchesGdu(string configuration, string commandLine) =>
+        await AssertMatchesGduAsync(_ => ["--config-file", SortingConfigFile, .. commandLine.Split(' ')], withEmptyConfig: false, SortedFixture(configuration));
+
     // __complete must be the first word, so no --config-file goes before it: completing reads no config value.
     [TestMethod]
     [DataRow("__complete")]
@@ -163,6 +180,17 @@ public sealed class GduDifferentialTests
     public async Task DynamicCompletion_AnswersTheCompletionScripts_MatchesGdu(params string[] arguments) =>
         await AssertMatchesGduAsync(_ => arguments, withEmptyConfig: false);
 
+    // s, whose order differs under every key and whose f2 and f10 tie on all but the name, beside a config file that sorts it.
+    private static FixtureTreeBuilder SortedFixture(string configuration) => new FixtureTreeBuilder()
+        .AddFile(SortingConfigFile, configuration)
+        .AddFileOfSize("s/f2", 500, FixtureTreeBuilder.DefaultTimestamp.AddDays(2))
+        .AddFileOfSize("s/f10", 500, FixtureTreeBuilder.DefaultTimestamp.AddDays(2))
+        .AddFileOfSize("s/mid", 3000, FixtureTreeBuilder.DefaultTimestamp.AddDays(1))
+        .AddFileOfSize("s/tiny", 1, FixtureTreeBuilder.DefaultTimestamp.AddDays(4))
+        .AddDirectory("s/many", FixtureTreeBuilder.DefaultTimestamp.AddDays(3))
+        .AddFileOfSize("s/many/m1", 10)
+        .AddFileOfSize("s/many/m2", 10);
+
     // macOS names its temporary directory through a link, /var or /tmp, while a program that asks where it runs is told
     // /private/var or /private/tmp: an absolute path to ignore must be the latter to match anything.
     private static string ResolveMacOSTemporaryDirectory(string path) =>
@@ -170,7 +198,7 @@ public sealed class GduDifferentialTests
 
     private Task AssertMatchesGduAsync(params string[] arguments) => AssertMatchesGduAsync(_ => arguments);
 
-    private async Task AssertMatchesGduAsync(Func<string, string[]> argumentsAt, bool withEmptyConfig = true)
+    private async Task AssertMatchesGduAsync(Func<string, string[]> argumentsAt, bool withEmptyConfig = true, FixtureTreeBuilder? fixture = null)
     {
         string? gdu = UpstreamEnvironment.Find("gdu", Environment.GetEnvironmentVariable);
         if (gdu is null)
@@ -185,7 +213,7 @@ public sealed class GduDifferentialTests
             string[] arguments = argumentsAt(fixtureRoot);
             DifferentialCase differentialCase = new(["disk"], withEmptyConfig ? ["--config-file", EmptyConfigFile, .. arguments] : arguments);
             DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), gdu, SnipExecutablePath)
-                .RunAsync(differentialCase, Fixture, fixtureRoot, TestContext.CancellationToken);
+                .RunAsync(differentialCase, fixture ?? Fixture, fixtureRoot, TestContext.CancellationToken);
             Assert.IsTrue(outcome.IsMatch, $"gdu {string.Join(' ', differentialCase.Arguments)}{Environment.NewLine}{outcome.DifferenceReport}");
         }
         finally

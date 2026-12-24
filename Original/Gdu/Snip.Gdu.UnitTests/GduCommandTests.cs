@@ -8,6 +8,8 @@ namespace Snip.Gdu;
 public sealed class GduCommandTests
 {
     private const string ListingOfT = "    5.9 KiB /a\n      300 B /.h\n        1 B /c\n";
+    private const string LargestFirst = "mid f10 f2 /many tiny";
+    private const string SmallestFirst = "tiny /many f2 f10 mid";
 
     [TestMethod]
     public void Command_NamesItsSubcommandUpstreamAndHelp()
@@ -274,6 +276,53 @@ public sealed class GduCommandTests
     }
 
     [TestMethod]
+    [DataRow("", LargestFirst)]
+    [DataRow("sorting: {by: size}", LargestFirst)]
+    [DataRow("sorting: {by: size, order: asc}", SmallestFirst)]
+    [DataRow("sorting: {by: size, order: desc}", LargestFirst)]
+    [DataRow("sorting: {order: asc}", SmallestFirst)]
+    [DataRow("sorting: {order: desc}", LargestFirst)]
+    [DataRow("sorting: {by: name}", "tiny mid /many f10 f2")]
+    [DataRow("sorting: {by: name, order: asc}", "f2 f10 /many mid tiny")]
+    [DataRow("sorting: {by: name, order: desc}", "tiny mid /many f10 f2")]
+    [DataRow("sorting: {by: name, order: ASC}", "tiny mid /many f10 f2")]
+    [DataRow("sorting: {by: name, order: up}", "tiny mid /many f10 f2")]
+    [DataRow("sorting: {by: mtime}", "tiny /many f10 f2 mid")]
+    [DataRow("sorting: {by: mtime, order: asc}", "mid f2 f10 /many tiny")]
+    [DataRow("sorting: {by: mtime, order: desc}", "tiny /many f10 f2 mid")]
+    [DataRow("sorting: {by: itemCount}", "/many tiny mid f10 f2")]
+    [DataRow("sorting: {by: itemCount, order: asc}", "f2 f10 mid tiny /many")]
+    [DataRow("sorting: {by: itemCount, order: desc}", "/many tiny mid f10 f2")]
+    [DataRow("sorting: {by: nosuch}", LargestFirst)]
+    [DataRow("sorting: {by: nosuch, order: asc}", SmallestFirst)]
+    [DataRow("sorting: {by: nosuch, order: desc}", LargestFirst)]
+    [DataRow("sorting: {by: Name}", LargestFirst)]
+    public void Run_SortingInTheConfigFile_OrdersTheListingWhichReverseSortTurnsRound(string configuration, string expected)
+    {
+        Assert.AreEqual(expected, NamesListed(configuration, "-np", "s"));
+        Assert.AreEqual(string.Join(' ', expected.Split(' ').Reverse()), NamesListed(configuration, "-np", "--reverse-sort", "s"));
+    }
+
+    [TestMethod]
+    [DataRow("/work/s /work/s/f2 /work/s/f10 /work/s/many /work/s/many/m1 /work/s/many/m2 /work/s/mid /work/s/tiny", "--depth", "2")]
+    [DataRow("/work/s/mid /work/s/f10 /work/s/f2", "--top", "3")]
+    [DataRow("/work/s/mid /work/s/f10 /work/s/f2", "--top", "3", "--reverse-sort")]
+    [DataRow("s", "--summarize")]
+    public void Run_SortingInTheConfigFile_OrdersEachLevelOfDepthButNotTheTopFiles(string expected, params string[] arguments)
+    {
+        Assert.AreEqual(expected, NamesListed("sorting: {by: name, order: asc}", ["-np", .. arguments, "s"]));
+    }
+
+    [TestMethod]
+    public void Run_ReverseSortInTheConfigFile_TurnsItsSortingRoundUnlessTheOptionSaysNo()
+    {
+        const string Configuration = "reverse-sort: true\nsorting: {by: name, order: asc}\n";
+
+        Assert.AreEqual("tiny mid /many f10 f2", NamesListed(Configuration, "-np", "s"));
+        Assert.AreEqual("f2 f10 /many mid tiny", NamesListed(Configuration, "-np", "--reverse-sort=false", "s"));
+    }
+
+    [TestMethod]
     public void Run_UnreadableDirectory_ReportsItOnStandardErrorAndListsTheRest()
     {
         GduTestMachine machine = new();
@@ -388,5 +437,27 @@ public sealed class GduCommandTests
     private sealed class HalfSharedMeter : ISharedUsageMeter
     {
         public UsageSplit? Measure(string path, long diskUsage) => new(diskUsage / 2, diskUsage / 2);
+    }
+
+    // The names snip disk lists, in order, of a directory whose order differs under every key, with files that tie on all but the name.
+    private static string NamesListed(string configuration, params string[] arguments)
+    {
+        GduTestMachine machine = new();
+        machine.ConfigFiles.Files["/c.yaml"] = configuration;
+        machine.Disk
+            .AddDirectory("/work/s")
+            .AddFile("/work/s/f2", 500, InMemoryScanFileSystem.Epoch.AddDays(2))
+            .AddFile("/work/s/f10", 500, InMemoryScanFileSystem.Epoch.AddDays(2))
+            .AddFile("/work/s/mid", 3000, InMemoryScanFileSystem.Epoch.AddDays(1))
+            .AddFile("/work/s/tiny", 1, InMemoryScanFileSystem.Epoch.AddDays(4))
+            .AddDirectory("/work/s/many", modified: InMemoryScanFileSystem.Epoch.AddDays(3))
+            .AddFile("/work/s/many/m1", 10)
+            .AddFile("/work/s/many/m2", 10);
+
+        (int exitCode, string output, string error) = machine.Run(["--config-file", "/c.yaml", .. arguments]);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual(string.Empty, error);
+        return string.Join(' ', output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line[(line.LastIndexOf(' ') + 1)..]));
     }
 }

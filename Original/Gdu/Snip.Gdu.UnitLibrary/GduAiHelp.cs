@@ -21,7 +21,9 @@ internal static class GduAiHelp
         - `-n`, `--non-interactive`; `-p`, `--no-progress`: run without the terminal UI.
         - `-a`, `--show-apparent-size`: apparent sizes instead of disk usage.
         - `-s`, `--summarize`: only the total. `-t`, `--top <n>`: the n largest files, by absolute path.
-        - `--depth <n>`: every item to depth n, by absolute path. `--reverse-sort`: smallest first.
+        - `--depth <n>`: every item to depth n, by absolute path. `--reverse-sort`: the order turned round, so smallest first by default.
+        - The config file's `sorting:` orders a listing and each level of `--depth`, not `--top`: `by` is `size`, `name`, `itemCount`
+          or `mtime` (anything else is `size`), and `order` is `asc`, or descending for anything else.
         - `-C`, `--show-item-count`: an item count column. `--si`: decimal prefixes (kB);
           `--no-prefix`: raw byte counts; `-k`, `--show-in-kib`: every size in KiB (kB with `--si`).
           `--show-symlink-target`: a listed symbolic link as `name -> target`.

@@ -72,6 +72,7 @@ Linux and macOS disk usage counts allocated blocks and differs.
 | `-npa --si t` | `     6.0 kB /a`, `      300 B /.h`, `        1 B /c` | 0 |
 | `-npak t` | `    5.9 KiB /a`, `    0.3 KiB /.h`, `    0.0 KiB /c` | 0 |
 | `-npa --reverse-sort t` | smallest first: `/c`, `/.h`, `/a` | 0 |
+| `-np t` with `sorting: {by: name}` in the config file (also `size`, `mtime`, `itemCount`) | that order, descending unless `order: asc`; a tie by name in the same direction. Another `by` is `size`, another `order` descending, both read in exact letter case. `--reverse-sort` turns it round; `--depth` sorts each level by it, `--top` ignores it | 0 |
 | `-npa --depth 2 t` | every item to depth 2 with absolute paths, a directory before its children, each level largest first, the root first (`  6.2 KiB <absolute>\t`) | 0 |
 | `-npa -T json t` | `    4.9 KiB /a`, `      512 B /c`, `      512 B /.h` (only `.json` files counted; directories without a match keep a 512 B entry size) | 0 |
 | `-npa -E txt t` | `    4.9 KiB /a`, `      512 B /.h`, `        1 B /c` | 0 |
@@ -200,7 +201,7 @@ flags `-npa`, list flags split on commas):
 | `--output-attrs` | list | JSON attributes to export |
 | `-o`, `--output-file` | path | Export JSON |
 | `-r`, `--read-from-storage` | | List the scan stored in `--db` instead of scanning |
-| `--reverse-sort` | | Smallest first |
+| `--reverse-sort` | | Turn the order round: smallest first, unless the config file sorts otherwise |
 | `--self-update` | | Update from GitHub (refused by design, exit 2: snip never touches the network, ADR-0188) |
 | `--sequential` | | Sequential scan |
 | `--shell` | string | Interactive only |
@@ -274,7 +275,7 @@ gdu reads no `GDU_*` variable for its own options. It reads:
   `os.UserHomeDir`: `USERPROFILE` on Windows, measured; `HOME` elsewhere), and the system file
   `/etc/gdu.yaml` on Unix. Keys are the long option names (measured: `no-prefix: true` in
   `USERPROFILE\.gdu.yaml` turned on `--no-prefix`; `HOME` on Windows had no effect).
-  `configuration.md` lists every key, including the interactive UI's colours and sorting.
+  `configuration.md` lists every key, including the interactive UI's colours, and the sorting of the UI and the listing.
 
   `--write-config` (measured, ADR-0279) saves the settings that differ from the defaults and the system file, and every key
   the user's file holds; `{}` when there is none. Comments and unknown settings are lost.
