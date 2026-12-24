@@ -99,7 +99,7 @@ public sealed class FileTypeTable
             BackslashEscapes = !OperatingSystem.IsWindows(),
             Rules = GlobRules.Ripgrep16,
         };
-        List<(bool IsSelect, GlobSet Globs)> selections = [];
+        List<FileTypeSelection> selections = [];
         foreach ((bool isSelect, string name) in _selections)
         {
             if (!_definitions.TryGetValue(name, out List<string>? globs))
@@ -107,7 +107,7 @@ public sealed class FileTypeTable
                 throw new FileTypeException(FileTypeException.UnrecognizedFileTypeMessage(name));
             }
 
-            selections.Add((isSelect, new GlobSet(globs.Select(glob => Compile(glob, options)).ToArray())));
+            selections.Add(new FileTypeSelection(isSelect, new FileTypeDefinition(name, [.. globs]), new GlobSet(globs.Select(glob => Compile(glob, options)).ToArray())));
         }
 
         return new FileTypeMatcher(selections);

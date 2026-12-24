@@ -23,7 +23,7 @@ internal static class RipgrepInputAndSearchFlags
         Switch("crlf", null, s => s with { Crlf = true, NullData = false }),
         Switch("no-crlf", null, s => s with { Crlf = false }),
         Valued("dfa-size-limit", null, (s, v) => s with { DfaSizeLimit = RipgrepValueParsers.Size(v) }),
-        Valued("encoding", 'E', (s, v) => s with { Encoding = v }),
+        Valued("encoding", 'E', (s, v) => s with { Encoding = RipgrepValueParsers.Encoding(v) }),
         Switch("no-encoding", null, s => s with { Encoding = null }),
         Valued("engine", null, (s, v) => s with { Engine = RipgrepValueParsers.Engine(v) }),
         Switch("pcre2", 'P', s => s with { Engine = RipgrepEngineChoice.Pcre2 }),

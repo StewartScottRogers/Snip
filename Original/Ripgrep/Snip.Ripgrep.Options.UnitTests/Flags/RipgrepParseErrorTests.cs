@@ -63,6 +63,7 @@ public sealed class RipgrepParseErrorTests
     [DataRow("x --path-separator ab", "rg: error parsing flag --path-separator: A path separator must be exactly one byte, but the given separator is 2 bytes: ab\nIn some shells on Windows '/' is automatically expanded. Use '//' instead.")]
     [DataRow("x --colors bad", "rg: error parsing flag --colors: invalid color spec format: 'bad'. Valid format is '(path|line|column|match|highlight):(fg|bg|style):(value)'.")]
     [DataRow("x --colors match:fg:nope", "rg: error parsing flag --colors: unrecognized color name 'nope'. Choose from: black, blue, green, red, cyan, magenta, yellow, white")]
+    [DataRow("x -E bad --nosuch", "rg: error parsing flag -E: grep config error: unknown encoding: bad")]
     [DataRow("x --colors bad --nosuch", "rg: error parsing flag --colors: invalid color spec format: 'bad'. Valid format is '(path|line|column|match|highlight):(fg|bg|style):(value)'.")]
     [DataRow("x --nosuch --colors bad", "rg: unrecognized flag --nosuch")]
     [DataRow("x --hyperlink-format nope", "rg: error parsing flag --hyperlink-format: invalid hyperlink format: at least a {path} variable is required in a hyperlink format, or otherwise use a valid alias: default, none, cursor, file, grep+, kitty, macvim, textmate, vscode, vscode-insiders, vscodium, zed")]

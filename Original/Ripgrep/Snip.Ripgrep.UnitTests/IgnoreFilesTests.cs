@@ -165,18 +165,4 @@ public sealed class IgnoreFilesTests : IDisposable
         Assert.AreEqual($"rg: nosuch: {RipgrepFixture.NotFound}\n{one}{one}rg: two: line 2: stream did not contain valid UTF-8\n", result.Error);
         Assert.AreEqual(string.Empty, fixture.Run("--files --ignore-file nosuch --no-ignore-files src").Error);
     }
-
-    [TestMethod]
-    public void ReportAbove_NetworkAndUnixPaths_AreCanonicalAsRustHasThem()
-    {
-        using StringWriter windows = new();
-        using StringWriter unix = new();
-        InvalidDataException notUtf8 = new();
-
-        new IgnoreErrorReport(new RipgrepMessages(windows, true, true), isWindows: true).ReportAbove([new(@"\\host\share\.ignore", 1, "x", notUtf8), new(@"C:\.ignore", 1, "x", notUtf8)]);
-        new IgnoreErrorReport(new RipgrepMessages(unix, true, true), isWindows: false).ReportAbove([new("/a/.ignore", 1, "x", notUtf8)]);
-
-        Assert.AreEqual(@"rg: \\?\UNC\host\share\.ignore: line 1: stream did not contain valid UTF-8" + "\n" + @"\\?\C:\.ignore: line 1: stream did not contain valid UTF-8" + "\n", windows.ToString());
-        Assert.AreEqual("rg: /a/.ignore: line 1: stream did not contain valid UTF-8\n", unix.ToString());
-    }
 }

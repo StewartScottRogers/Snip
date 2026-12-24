@@ -46,6 +46,33 @@ public sealed class SnipMcpHostTests
         Assert.IsFalse(File.Exists(path));
     }
 
+    // BL-482: --debug tells an agent the same as it tells at a terminal.
+    [TestMethod]
+    public async Task RunAsync_SearchWithDebug_AnswersWithTheCommandsStandardError()
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("snip-mcp-");
+        try
+        {
+            await File.WriteAllTextAsync(Path.Join(directory.FullName, ".hidden"), "hello\n", TestContext.CancellationToken);
+            string[] arguments = ["--debug", "-j1", "hello", directory.FullName];
+            using StringWriter expected = new();
+            CommandCatalogue.All.Single(command => command.Name == "search").Run(new SnipInvocation(arguments, TextReader.Null, TextWriter.Null, expected, TestContext.CancellationToken));
+            using MemoryStream input = new(Encoding.UTF8.GetBytes(
+                """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"snip_search","arguments":{"arguments":ARGUMENTS}}}""".Replace("ARGUMENTS", JsonSerializer.Serialize(arguments), StringComparison.Ordinal) + "\n"));
+            using MemoryStream output = new();
+
+            await SnipMcpHost.RunAsync(input, output, TextWriter.Null, TestContext.CancellationToken);
+
+            string? answered = JsonElement.Parse(output.ToArray()).GetProperty("result").GetProperty("structuredContent").GetProperty("standardError").GetString();
+            StringAssert.Contains(answered, "Ignore(IgnoreMatch(Hidden))\n");
+            Assert.AreEqual(expected.ToString(), answered);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     // ADR-0213: no tool writes a file or runs a program, and each says so.
     [TestMethod]
     public async Task RunAsync_CallThatRunsAProgram_IsRefusedAndEveryToolSaysItOnlyReads()

@@ -45,14 +45,29 @@ internal sealed class OverrideGlobs
             return OverrideVerdict.NoOpinion;
         }
 
-        string relative = Relative(Normalized(path));
-        int last = globs.FindLastIndex(entry => entry.Glob.IsMatch(relative, isDirectory));
+        int last = FindLastMatch(path, isDirectory);
         if (last >= 0)
         {
             return globs[last].Rejects ? OverrideVerdict.Rejected : OverrideVerdict.Selected;
         }
 
         return selectsAny && !isDirectory ? OverrideVerdict.Rejected : OverrideVerdict.NoOpinion;
+    }
+
+    /// <summary>The glob that makes <see cref="Judge"/> answer as it does, for <c>--debug</c>; null when it has no opinion.</summary>
+    /// <param name="path">The path, as the walk gives it.</param>
+    /// <param name="isDirectory">Whether it is a directory.</param>
+    public EntryDecision? Explain(string path, bool isDirectory)
+    {
+        OverrideVerdict verdict = Judge(path, isDirectory);
+        if (verdict == OverrideVerdict.NoOpinion)
+        {
+            return null;
+        }
+
+        int last = FindLastMatch(path, isDirectory);
+        string rule = last >= 0 ? MatchText.ForOverride(globs[last].Glob, globs[last].Rejects) : MatchText.NoOverride;
+        return new EntryDecision(verdict == OverrideVerdict.Rejected, rule);
     }
 
     private void Add(string value, bool caseInsensitive)
@@ -70,6 +85,12 @@ internal sealed class OverrideGlobs
             globs.Add((glob, rejects));
             selectsAny |= !rejects;
         }
+    }
+
+    private int FindLastMatch(string path, bool isDirectory)
+    {
+        string relative = Relative(Normalized(path));
+        return globs.FindLastIndex(entry => entry.Glob.IsMatch(relative, isDirectory));
     }
 
     private static GitignoreGlob Parse(string pattern, string shown, bool caseInsensitive)

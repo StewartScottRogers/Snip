@@ -53,6 +53,19 @@ public sealed class HyperlinkFormat
         return [.. url];
     }
 
+    /// <summary>The format as rg shows it: literal text as it is, and each variable by its name in braces.</summary>
+    /// <returns>For example <c>file://{path}</c>.</returns>
+    public override string ToString() => string.Concat(parts.Select(part => part.Variable is { } variable ? NameOf(variable) : part.Text));
+
+    private static string NameOf(HyperlinkVariable variable) => variable switch
+    {
+        HyperlinkVariable.Path => "{path}",
+        HyperlinkVariable.Line => "{line}",
+        HyperlinkVariable.Column => "{column}",
+        HyperlinkVariable.Host => "{host}",
+        _ => "{wslprefix}",
+    };
+
     private static byte[] Value(HyperlinkVariable variable, HyperlinkValues values) => variable switch
     {
         HyperlinkVariable.Path => values.EncodedPath,

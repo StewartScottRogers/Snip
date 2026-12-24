@@ -246,11 +246,8 @@ public sealed record RipgrepSettings
     /// <summary><c>-c</c>, <c>--count-matches</c>, <c>-l</c>, <c>--files-without-match</c>, <c>--json</c>: the last one wins.</summary>
     public RipgrepSearchMode SearchMode { get; init; } = RipgrepSearchMode.Standard;
 
-    /// <summary><c>--debug</c>.</summary>
-    public bool Debug { get; init; }
-
-    /// <summary><c>--trace</c>.</summary>
-    public bool Trace { get; init; }
+    /// <summary><c>--debug</c>, <c>--trace</c>: the last one wins.</summary>
+    public RipgrepLogLevel LogLevel { get; init; }
 
     /// <summary><c>--no-ignore-messages</c> (<c>--ignore-messages</c> turns it off).</summary>
     public bool NoIgnoreMessages { get; init; }

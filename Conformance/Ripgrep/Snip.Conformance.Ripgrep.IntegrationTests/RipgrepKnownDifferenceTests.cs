@@ -12,7 +12,6 @@ public sealed class RipgrepKnownDifferenceTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    [DataRow("BL-482", 0, "--debug", "hello", "src")]
     [DataRow("BL-483", 0, "--json", "hel", "bin.dat")]
     [DataRow("BL-483", 0, "--crlf", "-o", "alpha", "data/crlf.txt")]
     [DataRow("BL-483", 0, "--crlf", "--color=always", "alpha", "data/a.txt")]

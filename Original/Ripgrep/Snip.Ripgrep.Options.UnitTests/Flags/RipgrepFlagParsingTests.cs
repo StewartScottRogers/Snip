@@ -214,8 +214,11 @@ public sealed class RipgrepFlagParsingTests
     [DataRow("--json --no-json", "SearchMode", "Standard")]
     [DataRow("-c --no-json", "SearchMode", "Count")]
     // Logging
-    [DataRow("--debug", "Debug", "True")]
-    [DataRow("--trace", "Trace", "True")]
+    [DataRow("", "LogLevel", "None")]
+    [DataRow("--debug", "LogLevel", "Debug")]
+    [DataRow("--trace", "LogLevel", "Trace")]
+    [DataRow("--debug --trace", "LogLevel", "Trace")]
+    [DataRow("--trace --debug --debug", "LogLevel", "Debug")]
     [DataRow("--no-ignore-messages", "NoIgnoreMessages", "True")]
     [DataRow("--no-ignore-messages --ignore-messages", "NoIgnoreMessages", "False")]
     [DataRow("--no-messages", "NoMessages", "True")]

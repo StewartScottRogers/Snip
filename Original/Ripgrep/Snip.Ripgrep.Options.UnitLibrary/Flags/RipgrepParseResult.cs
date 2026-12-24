@@ -8,4 +8,13 @@ public sealed record RipgrepParseResult(RipgrepSettings? Settings, IReadOnlyList
 {
     /// <summary>2 when the parse failed, as ripgrep exits; <see langword="null"/> when it succeeded.</summary>
     public int? ExitCode => Error is null ? null : 2;
+
+    /// <summary>What became of the config file; <see langword="null"/> when the command line itself is wrong or asks only for the help or the version.</summary>
+    public RipgrepConfigStage? Config { get; init; }
+
+    /// <summary>
+    /// The settings that lack only a pattern when that is the error; otherwise <see langword="null"/>. ripgrep finds
+    /// this error later than the others, after its first log message about the search.
+    /// </summary>
+    public RipgrepSettings? SettingsWithoutPattern { get; init; }
 }
