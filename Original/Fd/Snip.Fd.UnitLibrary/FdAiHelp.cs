@@ -81,7 +81,7 @@ internal static class FdAiHelp
         `--fixed-strings`, `--exact`, `--and`, `-l`, `--list-details`, `-p`, `--full-path`, `--min-depth`, `--exact-depth`, `-E`,
         `--exclude`, `--prune`, `-S`, `--size`, `--format`, `--ignore-file`, `--hyperlink`, `--ignore-contain`, `--max-results`, `-1`,
         `-q`, `--quiet`, `-C`, `--base-directory`, `--path-separator`, `--search-path`, `--strip-cwd-prefix`.
-        So are `--relative-path`, `--max-buffer-time` and `--gen-completions`, which fd accepts but leaves out of its help.
+        Not yet ported either, and not in fd's help: `--relative-path`, `--max-buffer-time` and `--gen-completions`.
 
         Exit codes:
         - 0: the search ran, whether or not anything matched.

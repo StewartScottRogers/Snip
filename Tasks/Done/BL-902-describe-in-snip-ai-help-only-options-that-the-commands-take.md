@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: direct
 depends-on: []
-touches: [CommandLine/Cli/Snip.Cli.UnitLibrary, CommandLine/Cli/Snip.Cli.UnitTests, CommandLine/Output/Snip.Output.UnitLibrary, CommandLine/Output/Snip.Output.UnitTests, Hosts/Snip/Snip.Console.UnitTests/AiHelpPromises, Original/Bat/Snip.Bat.UnitLibrary/BatAiHelp.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfAiHelp.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduAiHelp.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Original/Ripgrep/Snip.Ripgrep.UnitLibrary/RipgrepAiHelp.cs, Documentation/Product/Technical-Requirements.md, Documentation/Wiki/Debugging-and-Native-AOT.md, Documentation/Planning/Decisions/ADR-0021-snip-output-shared-writers-colour-and-path-display.md, Documentation/Planning/Decisions/ADR-0023-snip-ai-help-categories-from-each-command.md, Documentation/Planning/Decisions/README.md, DOWNLOAD.md, llms.txt]
+touches: [Original/Fd/Snip.Fd.UnitLibrary/FdAiHelp.cs, CommandLine/Cli/Snip.Cli.UnitLibrary, CommandLine/Cli/Snip.Cli.UnitTests, CommandLine/Output/Snip.Output.UnitLibrary, CommandLine/Output/Snip.Output.UnitTests, Hosts/Snip/Snip.Console.UnitTests/AiHelpPromises, Original/Bat/Snip.Bat.UnitLibrary/BatAiHelp.cs, Original/Fzf/Snip.Fzf.UnitLibrary/FzfAiHelp.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduAiHelp.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Original/Ripgrep/Snip.Ripgrep.UnitLibrary/RipgrepAiHelp.cs, Documentation/Product/Technical-Requirements.md, Documentation/Wiki/Debugging-and-Native-AOT.md, Documentation/Planning/Decisions/ADR-0021-snip-output-shared-writers-colour-and-path-display.md, Documentation/Planning/Decisions/ADR-0023-snip-ai-help-categories-from-each-command.md, Documentation/Planning/Decisions/README.md, DOWNLOAD.md, llms.txt]
 requirement: none
 created: 2026-12-24
 completed: 2026-12-24
@@ -37,6 +37,7 @@ Decided by Claude under Stewart's delegation: the help changes, not the commands
 - Wrong in the texts and mended: `snip view` `-name`, `-N:` and `--terminal-width +N`; `snip search` `-exclude`, `-files` and the like, which are
   endings and not options; `snip fuzzy` `--walker*` and `--tiebreak index,...`; `snip data` `--X2Y`; `snip disk` `--mouse` and
   `--collapse-path`, said to be refused, which only the terminal UI does. Nothing wrong was found in a file another task holds.
+- After the rebase over BL-722, which no longer holds it, one sentence of the `snip find` text took the form for what is refused.
 - Only their own tests used `OutputFormat`, `OutputFormatOption` and `JsonLineWriter`: removed. Miller's types of a like name are its own.
 - Proved by breaking two texts, not committed: `--total-sizes` in `snip list` and `snip disk --output json` in `output` each failed it.
 
