@@ -31,3 +31,4 @@ Found while comparing BL-285 with the pinned gdu. snip reads `sorting: by:` and 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 0addee22 08e6760e 96de3cbe.
