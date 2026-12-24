@@ -81,6 +81,14 @@ internal sealed class FakeMillerFiles : IMillerFiles
         this.Directories.Add(path);
     }
 
+    public void ThrowIfNotFound(string path)
+    {
+        if (!this.Files.ContainsKey(path))
+        {
+            throw new IOException($"GetFileAttributesEx {path}: The system cannot find the file specified.");
+        }
+    }
+
     public IMillerReplacementFile CreateReplacement(string path)
     {
         this.OpenReplacements.Add(path);

@@ -174,6 +174,32 @@ public sealed class MillerInPlaceRunTests
         Assert.IsEmpty(system.Files.OpenReplacements);
     }
 
+    /// <summary>mlr looks whether the file is there before it looks at its name. The files before it are rewritten, those after it are not.</summary>
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("http://127.0.0.1/snip-nosuch.csv")]
+    [DataRow("https://snip-nosuch.csv")]
+    [DataRow("file://snip-nosuch.csv")]
+    public void Run_MissingFileNamedLikeAUrlOutsideWindows_IsMissing(string name) =>
+        this.AssertStopsAt(name, $"stat {name}: no such file or directory");
+
+    /// <summary>On Windows no file can have such a name, which is not the same as a missing file.</summary>
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("http://127.0.0.1/snip-nosuch.csv")]
+    [DataRow("https://snip-nosuch.csv")]
+    [DataRow("file://snip-nosuch.csv")]
+    public void Run_NameLikeAUrlOnWindows_IsRefusedAsAUrl(string name) =>
+        this.AssertStopsAt(name, "http://, https://, and file:// URLs are not updateable in place");
+
+    [TestMethod]
+    public void Run_FileNamedLikeAUrlThatIsNotFound_GivesThatMessageAndNotTheUrlOne()
+    {
+        (int, string, string) result = FakeMillerSystem.Run("-I", "--csv", "nothing", "file://x.csv");
+
+        Assert.AreEqual((1, string.Empty, "mlr: GetFileAttributesEx file://x.csv: The system cannot find the file specified.\n"), result);
+    }
+
     [TestMethod]
     [DataRow(new byte[] { (byte)'a', 10, 0xE9, 10 }, DisplayName = "in the text")]
     [DataRow(new byte[] { (byte)'a', 10, 0xE9 }, DisplayName = "at the end")]
@@ -327,13 +353,29 @@ public sealed class MillerInPlaceRunTests
         this.AssertOnlyFiles(x);
     }
 
+    /// <summary>Runs on the real disk in this platform's own words, with a file before and one after the name.</summary>
+    private void AssertStopsAt(string name, string message)
+    {
+        string x = this.Write("x.csv", "a\n1\n");
+        string y = this.Write("y.csv", "a\n1\n");
+        MillerDiskFiles files = new(OperatingSystem.IsWindows());
+
+        (int, string, string) result = RunOn(files, new FakeMillerSystem(), "-I", "--csv", "put", "$a = 2", x, name, y);
+
+        Assert.AreEqual((1, string.Empty, $"mlr: {message}\n"), result);
+        Assert.AreEqual(("a\n2\n", "a\n1\n"), (File.ReadAllText(x), File.ReadAllText(y)));
+        this.AssertOnlyFiles(x, y);
+    }
+
     private (int ExitCode, string Output, string Error) Run(params string[] arguments) => this.RunIn(new FakeMillerSystem(), arguments);
 
-    private (int ExitCode, string Output, string Error) RunIn(FakeMillerSystem system, params string[] arguments)
+    private (int ExitCode, string Output, string Error) RunIn(FakeMillerSystem system, params string[] arguments) => RunOn(new MillerDiskFiles(true), system, arguments);
+
+    private static (int ExitCode, string Output, string Error) RunOn(MillerDiskFiles files, FakeMillerSystem system, params string[] arguments)
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        MillerCommand command = new(system.System with { Files = new MillerDiskFiles(true) }, system.PortedVerbs);
+        MillerCommand command = new(system.System with { Files = files }, system.PortedVerbs);
         int exitCode = command.Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));
         return (exitCode, output.ToString(), error.ToString());
     }

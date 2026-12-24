@@ -184,6 +184,17 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     }
 
     /// <inheritdoc/>
+    /// <remarks>Outside Windows, Go does not count a path that goes through a file (<c>ENOTDIR</c>) as one that does not exist.</remarks>
+    public void ThrowIfNotFound(string path)
+    {
+        Exception? failure = FailureToFind(path);
+        if (this.IsNotExist(path, failure))
+        {
+            throw new IOException($"{(windows ? "GetFileAttributesEx" : "stat")} {path}: {this.Reason(failure)}", failure);
+        }
+    }
+
+    /// <inheritdoc/>
     /// <remarks>
     /// The new file is in the original's folder, so that moving it replaces the original in one step. It is made as a new file that only the
     /// user may read, whatever has its name being left alone, and gets the original's permissions when it is complete.
@@ -351,20 +362,27 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     /// <summary>Throws as Go's <c>os.Stat</c> words it. Of a file that is there but tells nothing, such as a device, opening it says what is wrong.</summary>
     private void ThrowIfMissing(string path)
     {
+        this.ThrowIfNotFound(path);
+        if (FailureToFind(path) is Exception failure && (!windows || failure.HResult == InvalidNameResult))
+        {
+            throw new IOException($"{(windows ? "CreateFile" : "stat")} {path}: {this.ReasonFor(path, failure)}", failure);
+        }
+    }
+
+    /// <summary>Tells what Go's <c>os.IsNotExist</c> tells of a failure to find a path.</summary>
+    private bool IsNotExist(string path, [NotNullWhen(true)] Exception? failure) =>
+        failure is FileNotFoundException or DirectoryNotFoundException && (windows || !GoesThroughAFile(path));
+
+    private static Exception? FailureToFind(string path)
+    {
         try
         {
             _ = File.GetAttributes(path);
-        }
-        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
-        {
-            throw new IOException($"{(windows ? "GetFileAttributesEx" : "stat")} {path}: {this.ReasonFor(path, exception)}", exception);
+            return null;
         }
         catch (Exception exception) when (IsFileFailure(exception))
         {
-            if (!windows || exception.HResult == InvalidNameResult)
-            {
-                throw new IOException($"{(windows ? "CreateFile" : "stat")} {path}: {this.Reason(exception)}", exception);
-            }
+            return exception;
         }
     }
 

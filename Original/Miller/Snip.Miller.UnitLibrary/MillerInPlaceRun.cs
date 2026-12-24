@@ -34,6 +34,8 @@ internal sealed class MillerInPlaceRun(IMillerFiles files, MillerReaderOptions r
         {
             if (UrlSchemes.Any(scheme => fileName.StartsWith(scheme, StringComparison.Ordinal)))
             {
+                // As mlr: a file that is not there is that first, whatever its name looks like. Windows cannot tell, as no file can have such a name.
+                files.ThrowIfNotFound(fileName);
                 throw new IOException("http://, https://, and file:// URLs are not updateable in place");
             }
 

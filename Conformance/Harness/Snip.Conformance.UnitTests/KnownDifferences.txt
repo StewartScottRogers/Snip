@@ -182,3 +182,4 @@ disk: --log-file lacks gdu's lines for reading a zip, tar or git-annex file, the
 list: -R -L takes \\?\UNC\server\share with nothing after it for two components, where eza counts one (BL-572)
 list: -R -L takes \\.\UNC\server\share\ for two components, where eza counts four (BL-572)
 view: cache --build words the reason a custom .sublime-syntax is not valid YAML in Snip's own words, after bat's file name and with bat's exit code 1 (ADR-0355, BL-912)
+data: on Linux and macOS, -I names a link that leads nowhere with 'open', or with the URL message when its name looks like a URL, where mlr says 'stat x: no such file or directory' (BL-811)

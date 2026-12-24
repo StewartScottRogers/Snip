@@ -543,6 +543,40 @@ public sealed class MillerDiskFilesTests
     }
 
     [TestMethod]
+    public void ThrowIfNotFound_MissingFile_ThrowsGosStatError()
+    {
+        string missing = Path.Combine(this.directory, "nosuch.csv");
+
+        Assert.AreEqual($"GetFileAttributesEx {missing}: The system cannot find the file specified.", NotFoundError(true, missing));
+        Assert.AreEqual($"stat {missing}: no such file or directory", NotFoundError(false, missing));
+    }
+
+    /// <summary>Go's <c>os.IsNotExist</c> is false for <c>ENOTDIR</c>, and true for the error Windows gives.</summary>
+    [TestMethod]
+    public void ThrowIfNotFound_PathThroughAFile_ThrowsOnWindowsOnly()
+    {
+        string path = Path.Combine(this.Write("in.csv", "old"), "x.csv");
+
+        new MillerDiskFiles(false).ThrowIfNotFound(path);
+
+        Assert.AreEqual($"GetFileAttributesEx {path}: The system cannot find the path specified.", NotFoundError(true, path));
+        Assert.AreEqual($"stat {path}: not a directory", ReplacementError(false, path));
+    }
+
+    [TestMethod]
+    public void ThrowIfNotFound_FileOrFolder_ThrowsNothing()
+    {
+        MillerDiskFiles files = new(OperatingSystem.IsWindows());
+
+        files.ThrowIfNotFound(this.Write("in.csv", "old"));
+        files.ThrowIfNotFound(this.directory);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void ThrowIfNotFound_NameWindowsForbids_ThrowsNothing() => new MillerDiskFiles(true).ThrowIfNotFound("file://x.csv");
+
+    [TestMethod]
     public void CreateReplacement_WhileRefusing_MakesNoFile()
     {
         string path = this.Write("in.csv", "old");
@@ -626,6 +660,9 @@ public sealed class MillerDiskFilesTests
         Assert.AreEqual("open : The system cannot find the file specified.", windows.ReadText(string.Empty).ErrorText);
         Assert.AreEqual("open : The system cannot find the file specified.", Assert.ThrowsExactly<IOException>(() => windows.OpenInput(string.Empty)).Message);
     }
+
+    private static string NotFoundError(bool windows, string path) =>
+        Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(windows).ThrowIfNotFound(path)).Message;
 
     private static string ReplacementError(bool windows, string path) =>
         Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(windows).CreateReplacement(path)).Message;
