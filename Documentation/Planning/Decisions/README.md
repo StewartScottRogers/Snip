@@ -292,3 +292,4 @@ as one line.
 | [0322](ADR-0322-snip-search-debug-and-trace-print-ripgreps-messages-but-those-about-its-own-engine.md) | snip search --debug and --trace print ripgrep's messages, but those about its own engine | Accepted | 2026-12-23 |
 | [0324](ADR-0324-snip-find-colours-links-modes-and-special-files-as-the-lscolors-crate-does.md) | snip find colours links, modes and special files as the lscolors crate does | Accepted | 2026-12-23 |
 | [0321](ADR-0321-snip-data-gives-a-prepipe-command-the-file-itself-and-stops-what-outlives-its-reading.md) | snip data gives a prepipe command the file itself, and stops what outlives its reading | Accepted | 2026-12-23 |
+| [0327](ADR-0327-a-test-follows-the-compiled-ports-to-find-a-side-effect-that-does-not-ask-the-gate.md) | A test follows the compiled ports to find a side effect that does not ask the gate | Accepted | 2026-12-23 |
