@@ -41,3 +41,4 @@ With both corrected in a trial build, 5,952 generated cases (every list of up to
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 4f346337 35a16236 55d1e1a8.
