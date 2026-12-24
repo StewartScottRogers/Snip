@@ -326,6 +326,10 @@
     <Project Path="Original/Ripgrep/Snip.Ripgrep.UnitLibrary/Snip.Ripgrep.UnitLibrary.csproj" />
     <Project Path="Original/Ripgrep/Snip.Ripgrep.UnitTests/Snip.Ripgrep.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Shared/Cancellation/">
+    <Project Path="Shared/Cancellation/Snip.Cancellation.UnitLibrary/Snip.Cancellation.UnitLibrary.csproj" />
+    <Project Path="Shared/Cancellation/Snip.Cancellation.UnitTests/Snip.Cancellation.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Shared/Decompression/">
     <Project Path="Shared/Decompression/Snip.Decompression.UnitLibrary/Snip.Decompression.UnitLibrary.csproj" />
     <Project Path="Shared/Decompression/Snip.Decompression.UnitTests/Snip.Decompression.UnitTests.csproj" />
