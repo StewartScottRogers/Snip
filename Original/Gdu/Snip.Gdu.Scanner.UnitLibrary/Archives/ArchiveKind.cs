@@ -15,6 +15,9 @@ internal enum ArchiveKind
     /// <summary>A tar file compressed with gzip.</summary>
     GzipTar,
 
-    /// <summary>A tar file compressed with bzip2 or xz, which <c>snip disk</c> cannot read yet.</summary>
-    NotYetReadableTar,
+    /// <summary>A tar file compressed with bzip2.</summary>
+    Bzip2Tar,
+
+    /// <summary>A tar file compressed with xz.</summary>
+    XzTar,
 }

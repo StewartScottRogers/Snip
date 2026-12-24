@@ -111,18 +111,22 @@ internal sealed class JsonValueWriter
 
     private void WriteScalar(MillerValue value, TextWriter output)
     {
+        string text = value.OutputText;
         if (this.quoteAll || IsString(value))
         {
-            output.Write(this.fieldText.Value(Quoted(value.OutputText)));
-            return;
+            text = Quoted(text);
+        }
+        else if (IsNumberNotWrittenAsJson(value, text))
+        {
+            text = FormattedNumber(value);
         }
 
-        output.Write(this.fieldText.Value(IsNumberNotWrittenAsJson(value) ? FormattedNumber(value) : value.OutputText));
+        output.Write(this.fieldText.Value(text));
     }
 
     private static bool IsString(MillerValue value) => value.Kind is MillerValueKind.String or MillerValueKind.Empty or MillerValueKind.Bytes;
 
     // An int written -0 is a JSON number, but Miller writes the int's value; a float written -0 keeps its sign.
-    private static bool IsNumberNotWrittenAsJson(MillerValue value) =>
-        value.IsNumeric && (!JsonValueParser.IsNumber(value.OutputText) || (value.Kind == MillerValueKind.Int && value.OutputText == "-0"));
+    private static bool IsNumberNotWrittenAsJson(MillerValue value, string text) =>
+        value.IsNumeric && (!JsonValueParser.IsNumber(text) || (value.Kind == MillerValueKind.Int && text == "-0"));
 }

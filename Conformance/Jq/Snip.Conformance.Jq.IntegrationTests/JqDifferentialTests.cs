@@ -13,7 +13,7 @@ namespace Snip.Conformance.Jq;
 /// the developer's own colours and <c>~/.jq</c> do not leak in. Where jq's answer comes from the platform's C library
 /// and Snip's is pinned to another, the case runs only where the two agree: the math functions whose last digit differs
 /// between jq-linux-amd64's static glibc and a newer running glibc run on Windows only (ADR-0149), and the date
-/// builtins' macOS answers were not measured (ADR-0211), so they run on Windows and Linux only, one local-time case
+/// builtins run everywhere with <c>LC_ALL=C</c>, the only locale whose names snip writes (ADR-0211), one local-time case
 /// with <c>TZ</c> unset so both programs read the runner's own zone. A case where snip is known to differ is kept with
 /// <c>[Ignore]</c> naming the task that fixes it.
 /// </remarks>
@@ -339,9 +339,7 @@ public sealed class JqDifferentialTests
     public async Task MathBuiltins_GlibcVersionDependent_MatchesJqOnWindows(string program) =>
         await AssertMatchesJqAsync(string.Empty, "-n", "-c", program);
 
-    // ADR-0211: snip's macOS answers come from Apple's published source and wait for a Mac to compare them on.
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
     [DataRow("1425599621 | todate, gmtime, (gmtime | mktime), (gmtime | todate), todateiso8601")]
     [DataRow("\"2015-03-05T23:51:47Z\" | fromdate, fromdateiso8601, strptime(\"%Y-%m-%dT%H:%M:%SZ\"), (strptime(\"%Y-%m-%dT%H:%M:%SZ\") | mktime)")]
     [DataRow("1425599621 | strftime(\"%Y-%m-%d %H:%M:%S %a %b %j %u %w %y %e %p %%\"), strftime(\"%A, %B %d, %Y\"), strftime(\"%c|%x|%X|%r|%D|%T|%R\")")]
@@ -352,26 +350,25 @@ public sealed class JqDifferentialTests
     [DataRow("1425599621 | try strftime(\"%k\") catch ., (try (\"a\" | gmtime) catch .), (try ([] | mktime) catch .), (try (1 | strftime(1)) catch .)")]
     [DataRow("now | type, (now > 1700000000)")]
     public async Task DateBuiltins_InUniversalTime_MatchesJq(string program) =>
-        await AssertMatchesJqAsync(string.Empty, "-n", "-c", program);
+        await AssertMatchesJqAsync(new JqRun { Environment = { ["LC_ALL"] = "C" } }, "-n", "-c", program);
 
     // The machine's own zone, as both programs read it with TZ unset: the case compares whatever zone the runner has.
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
     public async Task DateBuiltins_InTheLocalZone_MatchesJq() =>
         await AssertMatchesJqAsync(
-            new JqRun { Environment = { ["TZ"] = null } },
+            new JqRun { Environment = { ["TZ"] = null, ["LC_ALL"] = "C" } },
             "-n",
             "-c",
             "1425599621, 1436000000 | localtime, strflocaltime(\"%H %Z %z\"), (localtime | mktime), (gmtime | strftime(\"%z %Z\")), (localtime | todate)");
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Linux)]
+    [OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
     [DataRow("America/New_York")]
     [DataRow("Asia/Kolkata")]
     [DataRow("UTC")]
-    public async Task DateBuiltins_InTheZoneTzNames_MatchesJqOnLinux(string zone) =>
+    public async Task DateBuiltins_InTheZoneTzNames_MatchesJqOnLinuxAndMacOS(string zone) =>
         await AssertMatchesJqAsync(
-            new JqRun { Environment = { ["TZ"] = zone } },
+            new JqRun { Environment = { ["TZ"] = zone, ["LC_ALL"] = "C" } },
             "-n",
             "-c",
             "(1425599621, 1436000000 | localtime, strflocaltime(\"%c %z %Z %s\"), strftime(\"%c %z %Z %s\")), ([2015,2,8,2,30,0], [2015,10,1,1,30,0] | strflocaltime(\"%F %T %Z %s\")), (\"2015-03-05 7:05 PM\" | strptime(\"%F %I:%M %p\"))");

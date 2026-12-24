@@ -52,6 +52,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - `MillerSystemTimeZones` completes the set.
   - `StartReading` starts a prepipe command: with the file itself as standard input, through `WindowsCommandStart` or `UnixCommandStart`.
   - Only these, `MillerProcesses` and `StartedCommandOutput` are excluded from coverage. Tests use `FakeMillerSystem`.
+- `MillerRun` sets the command's `MillerFloatOutputFormat` (`--ofmt`) before it builds a verb (ADR-0341).
 - `--tz` sets `TZ` in the run's environment, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, at the start and when a program assigns `ENV["TZ"]`. On Windows `MillerSystemTimeZones` finds only `UTC`, as mlr.exe does (ADR-0267).
 
 ## Side effects

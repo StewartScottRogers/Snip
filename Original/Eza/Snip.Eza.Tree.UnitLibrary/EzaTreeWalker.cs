@@ -50,7 +50,7 @@ public sealed class EzaTreeWalker
         }
 
         DirectoryListing listing = walk.List(directoryPath);
-        IReadOnlyList<EzaEntry> entries = listing.Entries;
+        IReadOnlyList<EzaEntry> entries = walk.InWalkOrder(listing.Entries);
         // The line added last is the directory's own.
         lines[^1] = lines[^1] with { ReadFailure = listing.ReadFailure };
         for (int index = 0; index < entries.Count; index++)

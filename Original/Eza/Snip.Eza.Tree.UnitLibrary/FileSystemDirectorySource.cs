@@ -5,8 +5,8 @@ using Snip.Eza.Sorting;
 namespace Snip.Eza.Tree;
 
 /// <summary>
-/// Reads directories from the file system for the walks. Entries come in ordinal name order, so a walk's order
-/// never depends on the order the platform enumerates a directory in.
+/// Reads directories from the file system for the walks. Entries come in the order <see cref="InListingOrder"/> gives, which is the
+/// order entries that sort alike are listed in.
 /// </summary>
 /// <param name="metadataOf">
 /// Reads an entry's own metadata (a symbolic link's, not its target's) from its full path; it is also given the kind the
@@ -22,8 +22,7 @@ public sealed class FileSystemDirectorySource(Func<string, EntryKind, EntryMetad
     /// <inheritdoc/>
     public IReadOnlyList<EzaEntry> ReadEntries(string directoryPath) =>
     [
-        .. new FileSystemEnumerable<(string Name, string Path, EntryKind Kind)>(directoryPath, NameAndKind, EveryEntry)
-            .OrderBy(entry => entry.Name, StringComparer.Ordinal)
+        .. InListingOrder(new FileSystemEnumerable<(string Name, string Path, EntryKind Kind)>(directoryPath, NameAndKind, EveryEntry), OperatingSystem.IsWindows())
             .Select(entry => new EzaEntry(entry.Name, metadataOf(entry.Path, entry.Kind)) { LinksToDirectory = LinksToDirectory(entry.Path) }),
     ];
 
@@ -33,6 +32,16 @@ public sealed class FileSystemDirectorySource(Func<string, EntryKind, EntryMetad
         int linkCount = 0;
         return IdentityOf(directoryPath, ref linkCount);
     }
+
+    /// <summary>
+    /// Returns a directory's entries in the order the sorts are given them: off Windows the order the directory itself gives, as
+    /// eza 0.23.5 does (measured, ADR-0344), and on Windows ordinal name order.
+    /// </summary>
+    /// <param name="entries">The entries, in the order the directory gives them.</param>
+    /// <param name="windows">Whether the directory is read on Windows.</param>
+    /// <returns>The entries in order.</returns>
+    internal static IEnumerable<(string Name, string Path, EntryKind Kind)> InListingOrder(IEnumerable<(string Name, string Path, EntryKind Kind)> entries, bool windows) =>
+        windows ? entries.OrderBy(entry => entry.Name, StringComparer.Ordinal) : entries;
 
     /// <summary>Returns the kind an entry's attributes tell: a symbolic link, a directory or a file.</summary>
     /// <param name="attributes">The attributes, as the directory records them.</param>

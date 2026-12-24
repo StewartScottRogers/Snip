@@ -1,3 +1,5 @@
+using Snip.Decompression;
+
 namespace Snip.Gdu.Scanner.Archives;
 
 /// <summary>
@@ -13,7 +15,6 @@ internal sealed class ArchiveBrowser(IScanFileSystem fileSystem, Func<string, St
     /// <summary>Browses every archive below a directory. The tree's totals are to be computed afterwards.</summary>
     /// <param name="root">The scanned tree's root; a file given as the root is never browsed, as in gdu.</param>
     /// <param name="cancellationToken">Stops the browsing.</param>
-    /// <exception cref="ArchiveNotYetReadableException">The tree holds an archive gdu reads and this cannot yet.</exception>
     public async Task BrowseAsync(DiskItem root, CancellationToken cancellationToken)
     {
         List<(DiskDirectory Parent, int Index, DiskFile File, ArchiveKind Kind)> archives = FindArchives(root);
@@ -76,11 +77,6 @@ internal sealed class ArchiveBrowser(IScanFileSystem fileSystem, Func<string, St
         {
             DiskItem child = directory.Children[index];
             ArchiveKind kind = KindOf(child);
-            if (kind == ArchiveKind.NotYetReadableTar)
-            {
-                throw new ArchiveNotYetReadableException(child.FullPath);
-            }
-
             if (kind != ArchiveKind.None)
             {
                 archives.Add((directory, index, (DiskFile)child, kind));
@@ -104,7 +100,7 @@ internal sealed class ArchiveBrowser(IScanFileSystem fileSystem, Func<string, St
                 AddTarEntries(tree, stream, cancellationToken);
                 break;
             default:
-                using (GzipTarStream decompressed = new(stream))
+                using (Stream decompressed = Decompress(stream, kind))
                 {
                     AddTarEntries(tree, decompressed, cancellationToken);
                 }
@@ -112,6 +108,13 @@ internal sealed class ArchiveBrowser(IScanFileSystem fileSystem, Func<string, St
                 break;
         }
     }
+
+    private static Stream Decompress(Stream file, ArchiveKind kind) => kind switch
+    {
+        ArchiveKind.GzipTar => new GzipTarStream(file),
+        ArchiveKind.Bzip2Tar => new DecompressedStream(CompressedStreams.DecodeBzip2(file)),
+        _ => new DecompressedStream(CompressedStreams.DecodeXz(file)),
+    };
 
     private void AddZipEntries(ArchiveTree tree, Stream stream, CancellationToken cancellationToken)
     {

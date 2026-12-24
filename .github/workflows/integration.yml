@@ -13,8 +13,9 @@
 # without them ends Inconclusive. macOS has it from Xcode; on Windows the test puts vswhere's
 # folder on the publish's PATH itself.
 #
-# On Linux it also downloads the pinned fzf, so the fzf differential tests compare against it. No
-# other upstream is installed: their differential tests end Inconclusive here.
+# On Linux it also downloads the pinned fd, ripgrep, fzf, gdu, eza, bat, jq and Miller, so their
+# differential tests compare Snip with them. duff and csvkit publish no binary, and on Windows and
+# macOS no upstream is installed: those differential tests end Inconclusive.
 #
 # It is a workflow of its own, not a job in ci.yml, because these tests take far longer than the
 # fast tests: inside CI they would hold every CI run, and the dark factory's merge to master that
@@ -33,10 +34,10 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Write, for the results published to the gource branch on a push to work/dark-factory; no
-# other step pushes anything.
+# The jobs that run the tests run downloaded programs, so they can only read. Only the publish-*
+# jobs, which run none, can write: they commit the results to the gource branch (ADR-0347).
 permissions:
-  contents: write
+  contents: read
 
 env:
   # The owner's switch. 'false': a failing Integration test is listed in the job
@@ -101,21 +102,25 @@ jobs:
           [ "$tested" = true ] || echo "Neither the head commit nor a parent with tree $tree has such an Integration tests push run; running every job."
           echo "tested=$tested" >> "$GITHUB_OUTPUT"
 
-  integration:
-    name: Integration tests (${{ matrix.os }})
+  # One job per platform, not a matrix: a job that needs a matrix waits for all of it, and each
+  # platform publishes as soon as it is done. The Linux and macOS jobs below reuse these parts.
+  integration-windows:
+    name: Integration tests (windows-latest)
     needs: tested-tree
     # Not on the shift-end merge's pull request (head factory/merge-<stamp>): its head commit's
     # push run on work/dark-factory has run these tests and master's push run runs them on the
     # merge commit. Nor when tested-tree found the tree already tested.
-    if: ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' && !startsWith(github.head_ref, 'factory/merge-') }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    if: &test-condition ${{ !cancelled() && needs.tested-tree.outputs.tested != 'true' && !startsWith(github.head_ref, 'factory/merge-') }}
+    runs-on: windows-latest
     timeout-minutes: 270
-    steps:
+    permissions: &test-permissions
+      contents: read
+    steps: &test-steps
+      # No later step needs the token checkout would leave in .git/config, and the tests run
+      # downloaded programs.
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -133,28 +138,54 @@ jobs:
         continue-on-error: true
         run: dotnet build -c Release
 
-      # Get-UpstreamBinaries.ps1 trusts an asset's SHA-256 on first use (ADR-0015), and a fresh runner
-      # always is one, so the expected SHA-256 is recorded first and the script throws on any other.
-      # The asset's name comes from UpstreamVersions.json: moving the pin without changing the hash
-      # here fails this step. The hash is the one in fzf's own checksums file for the release. A failure
-      # leaves SNIP_UPSTREAM_FZF unset, so the fzf tests end Inconclusive and the others still run.
-      - name: Install the pinned fzf
+      # Downloads the pinned release of the eight upstreams that publish a Linux binary, so their
+      # differential tests compare Snip with them. Get-UpstreamBinaries.ps1 trusts an asset's SHA-256
+      # on first use (ADR-0015), and a fresh runner always is one, so each asset's expected SHA-256 is
+      # recorded first and the script throws on any other. A moved pin whose hash is not changed here
+      # fails too: the new asset's name has no line below, which leaves a second recorded hash.
+      #
+      # Each hash is the SHA-256 GitHub's release API gives for the asset. ripgrep, fzf, gdu, jq and
+      # Miller also publish a checksums file with the release, and eza lists its checksums in the
+      # release notes; theirs are the same. fd and bat publish none, so theirs rest on GitHub alone.
+      #
+      # Each tool has its own folder, process and time limit, so one that cannot be fetched leaves only
+      # its own SNIP_UPSTREAM_* variable unset (its tests end Inconclusive). No downloaded program runs
+      # before its hash has matched, and a copy of a tool the runner came with is never used. This step
+      # and the test steps are given no token, and the checkout above leaves none in .git/config.
+      - name: Install the pinned upstreams
         if: runner.os == 'Linux'
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 15
         shell: pwsh
-        env:
-          FZF_LINUX_AMD64_SHA256: 7eb7b8db41cd3d996979cc816e79221613aa841ab895943b4156fca44177d4a5
         run: |
-          $version = (Get-Content UpstreamVersions.json -Raw | ConvertFrom-Json).upstreams.fzf.version -replace '^v', ''
-          $bin = Join-Path $env:RUNNER_TEMP 'upstream'
-          $hashes = New-Item -ItemType Directory -Force (Join-Path $bin '.hashes')
-          Set-Content -LiteralPath (Join-Path $hashes "fzf-$version-linux_amd64.tar.gz.sha256") -Value $env:FZF_LINUX_AMD64_SHA256 -NoNewline
-          ./Get-UpstreamBinaries.ps1 -Upstream fzf -Destination $bin
-          $fzf = Join-Path $bin 'fzf'
-          & $fzf --version
-          if ($LASTEXITCODE -ne 0) { throw "fzf --version exited $LASTEXITCODE" }
-          "SNIP_UPSTREAM_FZF=$fzf" >> $env:GITHUB_ENV
+          $sums = [ordered]@{
+            fd      = '7e2d07fa2b8807642aaec67b7e2972a9fbe4db26fcb340a7372392db42b26694  fd-v10.5.2-x86_64-unknown-linux-musl.tar.gz'
+            ripgrep = '54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0  ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz'
+            fzf     = '7eb7b8db41cd3d996979cc816e79221613aa841ab895943b4156fca44177d4a5  fzf-0.76.0-linux_amd64.tar.gz'
+            gdu     = 'a65ac69f50eba435e3a095e1e83a6749e1c90674773c471887050bee9ea21e66  gdu_linux_amd64.tgz'
+            eza     = 'e06eebab74b73d6b7d51a796a353824b001bea82df077706382e100815d28904  eza_x86_64-unknown-linux-musl.tar.gz'
+            bat     = '350b244087c555d316f82c3c2ee45e3273b4dac2530890be892452eb8aa3d22c  bat-v0.27.0-x86_64-unknown-linux-musl.tar.gz'
+            jq      = 'b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f  jq-linux-amd64'
+            Miller  = '2077af0043ad9e65e9037a86d137779c6b48ee4e199810c7d58ddcf2068cb0d9  miller-6.24.0-linux-amd64.tar.gz'
+          }
+          $root = Join-Path $env:RUNNER_TEMP 'upstream'
+          $bin = (New-Item -ItemType Directory -Force (Join-Path $root 'bin')).FullName
+          foreach ($tool in $sums.Keys) {
+            $hash, $asset = $sums[$tool] -split '  '
+            $folder = Join-Path $root "download/$tool"
+            $hashes = New-Item -ItemType Directory -Force (Join-Path $folder '.hashes')
+            Set-Content -LiteralPath (Join-Path $hashes "$asset.sha256") -Value $hash -NoNewline
+            timeout 90 pwsh -NoProfile -File ./Get-UpstreamBinaries.ps1 -Upstream $tool -Destination $folder
+            $exit = $LASTEXITCODE
+            if ($exit -ne 0) { "::warning::$tool was not downloaded (exit $exit), so its differential tests end Inconclusive."; continue }
+            if (@(Get-ChildItem -LiteralPath $hashes).Count -ne 1) { "::warning::$tool's asset is not $asset, so its hash was not checked and its differential tests end Inconclusive."; continue }
+            Get-ChildItem -LiteralPath $folder -File | Move-Item -Destination $bin
+          }
+          # Checks each program's version. It also searches PATH, hence the test for our own folder.
+          . ./Set-DifferentialEnvironment.ps1 -UpstreamDirectory $bin
+          $set = @(Get-ChildItem env:SNIP_UPSTREAM_* | Where-Object { $_.Value.StartsWith("$bin/") })
+          $set | ForEach-Object { "$($_.Name)=$($_.Value)" } | Tee-Object -FilePath $env:GITHUB_ENV -Append
+          if ($set.Count -ne $sums.Count) { throw "only $($set.Count) of $($sums.Count) upstreams are at their pinned version" }
 
       # With continue-on-error, a failing or timed-out test run leaves the job green; the
       # last step alone decides whether it fails the run.
@@ -181,12 +212,86 @@ jobs:
         shell: pwsh
         run: ./.github/integration/Write-IntegrationTestSummary.ps1 -ResultsDirectory "${{ runner.temp }}/integration-results" -Platform '${{ runner.os }}' -JsonPath "${{ runner.temp }}/integration.json"
 
+      # For this platform's publish job, which treats it as untrusted.
+      - name: Hand the results to the publishing job
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-result-${{ runner.os }}
+          path: ${{ runner.temp }}/integration.json
+          overwrite: true
+          retention-days: 5
+
+      - name: Fail the run when Integration failures are switched on
+        if: ${{ !cancelled() && env.INTEGRATION_FAILURES_FAIL_THE_RUN == 'true' && (steps.integration.outcome != 'success' || steps.longrunning.outcome != 'success') }}
+        run: exit 1
+
+  integration-linux:
+    name: Integration tests (ubuntu-latest)
+    needs: tested-tree
+    if: *test-condition
+    runs-on: ubuntu-latest
+    timeout-minutes: 270
+    permissions: *test-permissions
+    steps: *test-steps
+
+  integration-macos:
+    name: Integration tests (macos-latest)
+    needs: tested-tree
+    if: *test-condition
+    runs-on: macos-latest
+    timeout-minutes: 270
+    permissions: *test-permissions
+    steps: *test-steps
+
+  # Publishes one platform's results on a fresh machine that runs only this repository's own
+  # scripts, from the pushed commit. The artifact comes from a machine that ran downloaded
+  # programs, so it is untrusted: it is never unpacked to disk, and only a new file made from its
+  # checked values is published. No step uses an output or a cache of the test job. A publishing
+  # failure only leaves the badge stale, so it never fails the job.
+  publish-windows:
+    name: Publish results (Windows)
+    needs: integration-windows
+    if: &publish-condition ${{ !cancelled() && !contains(needs.*.result, 'skipped') && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: &publish-permissions
+      contents: write
+      actions: read
+    env:
+      PLATFORM: Windows
+    steps: &publish-steps
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/integration
+
+      # The newest artifact of the name, since a rerun can add one. Reads at most 1 MiB.
+      - name: Download the test job's artifact
+        id: download
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=integration-result-$PLATFORM" --jq '.artifacts | max_by(.id) | .id // empty')
+          [[ "$id" =~ ^[0-9]+$ ]] || { echo "::warning::the $PLATFORM test job left no results; nothing is published."; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" | head -c 1048576 > "$RUNNER_TEMP/artifact.zip"
+
+      - name: Check the results
+        id: check
+        if: ${{ steps.download.outcome == 'success' }}
+        continue-on-error: true
+        shell: pwsh
+        run: ./.github/integration/ConvertFrom-UntrustedIntegrationResult.ps1 -ArtifactZip "$env:RUNNER_TEMP/artifact.zip" -Platform $env:PLATFORM -JsonPath "$env:RUNNER_TEMP/published.json"
+
       # Each platform commits its own <platform>.json onto the gource branch without force and
       # redraws the badge from all three, as gource.yml's coverage job does with coverage/;
-      # gource.yml's render job carries integration/ into its force-pushed commit. A
-      # publishing failure only leaves the badge stale, so it never fails the job.
+      # gource.yml's render job carries integration/ into its force-pushed commit.
       - name: Publish results to the gource branch
-        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
+        if: ${{ steps.check.outcome == 'success' }}
         continue-on-error: true
         shell: pwsh
         env:
@@ -195,7 +300,7 @@ jobs:
           $url = "https://x-access-token:$env:GITHUB_TOKEN@github.com/$env:GITHUB_REPOSITORY.git"
           git ls-remote --exit-code --heads $url gource *> $null
           if ($LASTEXITCODE -eq 2) { Write-Host '::notice::no gource branch yet (gource.yml makes it on its first render); results not published.'; exit 0 }
-          $platform = '${{ runner.os }}'.ToLowerInvariant()
+          $platform = $env:PLATFORM.ToLowerInvariant()
           foreach ($try in 1..5) {
             $dir = Join-Path $env:RUNNER_TEMP "site-$try"
             # Sparse and blob-less: the branch also holds hundreds of MB of video this step never needs.
@@ -204,7 +309,7 @@ jobs:
             git -C $dir sparse-checkout set integration
             $target = Join-Path $dir 'integration'
             New-Item -ItemType Directory -Force $target | Out-Null
-            Copy-Item (Join-Path $env:RUNNER_TEMP 'integration.json') (Join-Path $target "$platform.json")
+            Copy-Item (Join-Path $env:RUNNER_TEMP 'published.json') (Join-Path $target "$platform.json")
             ./.github/integration/Write-IntegrationTestBadge.ps1 -Directory $target
             git -C $dir config user.name 'github-actions[bot]'
             git -C $dir config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -216,6 +321,24 @@ jobs:
           }
           throw 'push to gource kept being refused'
 
-      - name: Fail the run when Integration failures are switched on
-        if: ${{ !cancelled() && env.INTEGRATION_FAILURES_FAIL_THE_RUN == 'true' && (steps.integration.outcome != 'success' || steps.longrunning.outcome != 'success') }}
-        run: exit 1
+  publish-linux:
+    name: Publish results (Linux)
+    needs: integration-linux
+    if: *publish-condition
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: *publish-permissions
+    env:
+      PLATFORM: Linux
+    steps: *publish-steps
+
+  publish-macos:
+    name: Publish results (macOS)
+    needs: integration-macos
+    if: *publish-condition
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: *publish-permissions
+    env:
+      PLATFORM: macOS
+    steps: *publish-steps

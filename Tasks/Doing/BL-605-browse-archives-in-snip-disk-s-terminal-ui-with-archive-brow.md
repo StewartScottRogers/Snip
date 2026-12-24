@@ -35,3 +35,4 @@ BL-279 ported the option outside the terminal UI (ADR-0215); GduUnportedOptions.
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: cbf829a2 696015c6 e4542525 96de3cbe.

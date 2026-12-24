@@ -10,10 +10,10 @@ internal static class ArchiveName
         (".tar", ArchiveKind.Tar),
         (".tar.gz", ArchiveKind.GzipTar),
         (".tgz", ArchiveKind.GzipTar),
-        (".tar.bz2", ArchiveKind.NotYetReadableTar),
-        (".tbz2", ArchiveKind.NotYetReadableTar),
-        (".tar.xz", ArchiveKind.NotYetReadableTar),
-        (".txz", ArchiveKind.NotYetReadableTar),
+        (".tar.bz2", ArchiveKind.Bzip2Tar),
+        (".tbz2", ArchiveKind.Bzip2Tar),
+        (".tar.xz", ArchiveKind.XzTar),
+        (".txz", ArchiveKind.XzTar),
     ];
 
     /// <summary>Gets the kind of archive a file name stands for.</summary>

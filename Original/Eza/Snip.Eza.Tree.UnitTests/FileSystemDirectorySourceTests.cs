@@ -42,12 +42,52 @@ public sealed class FileSystemDirectorySourceTests
     private string R(params string[] parts) => Path.Join([root, "r", .. parts]);
 
     [TestMethod]
-    public void ReadEntries_GivesEntriesInOrdinalNameOrderWithTheirKinds()
+    public void ReadEntries_GivesEveryEntryWithItsKind()
     {
         IReadOnlyList<EzaEntry> entries = Source().ReadEntries(R());
 
-        Assert.AreEqual("a.txt:File b:Directory f:Directory z.txt:File", string.Join(" ", entries.Select(entry => $"{entry.Name}:{entry.Metadata.Kind}")));
+        Assert.AreEqual("a.txt:File b:Directory f:Directory z.txt:File", string.Join(" ", entries.OrderBy(entry => entry.Name, StringComparer.Ordinal).Select(entry => $"{entry.Name}:{entry.Metadata.Kind}")));
         Assert.IsFalse(entries.Any(entry => entry.LinksToDirectory));
+    }
+
+    [TestMethod]
+    [DataRow(false, "b B _ a")]
+    [DataRow(true, "B _ a b")]
+    public void InListingOrder_KeepsTheDirectorysOrderOffWindowsAndSortsByNameOnIt(bool windows, string expected)
+    {
+        (string Name, string Path, EntryKind Kind)[] entries = [.. "b B _ a".Split(' ').Select(name => (name, name, EntryKind.File))];
+
+        Assert.AreEqual(expected, string.Join(' ', FileSystemDirectorySource.InListingOrder(entries, windows).Select(entry => entry.Name)));
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void ReadEntries_OffWindows_KeepsTheDirectorysOrder()
+    {
+        string[] order = CreateFilesOfOneSize();
+
+        CollectionAssert.AreEqual(order, Source().ReadEntries(R("f")).Select(entry => entry.Name).ToArray());
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void ReadEntries_OnWindows_SortsByName()
+    {
+        string[] order = CreateFilesOfOneSize();
+        Array.Sort(order, StringComparer.Ordinal);
+
+        CollectionAssert.AreEqual(order, Source().ReadEntries(R("f")).Select(entry => entry.Name).ToArray());
+    }
+
+    // Returns the names in the order the directory gives them. There are enough that no file system is likely to give them by name.
+    private string[] CreateFilesOfOneSize()
+    {
+        foreach (int number in Enumerable.Range(0, 40))
+        {
+            System.IO.File.WriteAllText(R("f", $"n{number * 7 % 40}"), "x");
+        }
+
+        return [.. System.IO.Directory.GetFiles(R("f")).Select(path => Path.GetFileName(path))];
     }
 
     [TestMethod]
@@ -71,7 +111,7 @@ public sealed class FileSystemDirectorySourceTests
             return new EntryMetadata(kind, 0);
         }).ReadEntries(R("b"));
 
-        CollectionAssert.AreEqual(new[] { R("b", "c.txt"), R("b", "d") }, paths);
+        CollectionAssert.AreEquivalent(new[] { R("b", "c.txt"), R("b", "d") }, paths);
     }
 
     [TestMethod]

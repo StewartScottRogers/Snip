@@ -34,4 +34,12 @@ public sealed class IconSpacingTests
         Assert.AreEqual($"eza: set EZA_ICON_SPACING to the number of spaces to print after an icon, or unset it; its value \"{value}\" was refused: {reason}", resolution.Error);
         Assert.AreEqual(3, IconSpacing.InvalidValueExitCode);
     }
+
+    [TestMethod]
+    public void Resolve_InvalidValueOfTheExaVariable_NamesThatVariable()
+    {
+        IconSpacingResolution resolution = IconSpacing.Resolve("EXA_ICON_SPACING", "y");
+
+        Assert.AreEqual("eza: set EXA_ICON_SPACING to the number of spaces to print after an icon, or unset it; its value \"y\" was refused: invalid digit found in string", resolution.Error);
+    }
 }

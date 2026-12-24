@@ -14,6 +14,7 @@ internal static class XlsxFixture
     /// <summary>A stylesheet whose styles 1, 2 and 3 are a date, a custom date and time, and a time; 4 is a duration.</summary>
     internal const string Styles =
         "<styleSheet xmlns=\"" + MainNamespace + "\"><numFmts count=\"1\"><numFmt numFmtId=\"164\" formatCode=\"yyyy-mm-dd hh:mm\"/></numFmts>"
+        + "<fonts count=\"1\"><font/></fonts><fills count=\"1\"><fill><patternFill patternType=\"none\"/></fill></fills><borders count=\"1\"><border/></borders>"
         + "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\"/></cellStyleXfs>"
         + "<cellXfs count=\"5\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/><xf numFmtId=\"164\"/><xf numFmtId=\"21\"/><xf numFmtId=\"46\"/></cellXfs>"
         + "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>";
@@ -69,7 +70,7 @@ internal static class XlsxFixture
                 + $"<Override PartName=\"/xl/sharedStrings.xml\" ContentType=\"{SharedStringsContentType}\"/></Types>",
             ["xl/sharedStrings.xml"] = "<sst xmlns=\"" + MainNamespace + "\">"
                 + "<si><t>name</t></si><si><t>amount</t></si><si><t>born</t></si><si><t>stamp</t></si><si><t>at</t></si><si><t>ok</t></si>"
-                + "<si><t>Alice</t></si><si><r><t>Bo</t></r><r><t>b</t></r><rPh><t>x</t></rPh></si></sst>",
+                + "<si><t>Alice</t></si><si><r><t>Bo</t></r><r><t>b</t></r><rPh sb=\"0\" eb=\"1\"><t>x</t></rPh></si></sst>",
             ["xl/workbook.xml"] = "<workbook xmlns=\"" + MainNamespace + "\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
                 + workbookHead + "<sheets>" + sheetElements + "</sheets></workbook>",
             ["xl/_rels/workbook.xml.rels"] = "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"

@@ -27,6 +27,12 @@ internal sealed class DirectoryWalk(IEzaDirectorySource source, EzaWalkOptions o
         }
     }
 
+    /// <summary>Returns a directory's listed entries in the order a tree draws them and a recursion walks into them.</summary>
+    /// <param name="listed">The entries, in the order <see cref="List"/> gives them.</param>
+    /// <returns>The entries: those that sort alike reversed when <c>-r</c> reverses them (<see cref="EzaWalkOptions.ReversesTies"/>).</returns>
+    public IReadOnlyList<EzaEntry> InWalkOrder(IReadOnlyList<EzaEntry> listed) =>
+        options.ReversesTies && options.Sort.Reverse ? EzaEntrySorter.Sort(listed.Reverse(), options.Sort) : listed;
+
     /// <summary>Returns whether the walk lists the contents of an entry that is a directory or a link to one.</summary>
     /// <param name="entry">The entry.</param>
     /// <returns>True for a directory, or a link to one with <c>--follow-symlinks</c>.</returns>

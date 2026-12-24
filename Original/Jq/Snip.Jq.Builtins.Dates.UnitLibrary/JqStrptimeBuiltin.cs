@@ -32,10 +32,12 @@ internal sealed class JqStrptimeBuiltin(JqCLibrary library) : IJqBuiltin
             throw new JqError("strptime/1 requires string inputs and arguments");
         }
 
-        (JqBrokenDownTime Time, string Remainder)? parsed = library.Parse(text.Value, pattern.Value);
+        string date = JqFormatText.UpToNul(text.Value);
+        string dateFormat = JqFormatText.UpToNul(pattern.Value);
+        (JqBrokenDownTime Time, string Remainder)? parsed = library.Parse(date, dateFormat);
         if (parsed is not { } result)
         {
-            throw new JqError($"date \"{text.Value}\" does not match format \"{pattern.Value}\"");
+            throw new JqError($"date \"{date}\" does not match format \"{dateFormat}\"");
         }
 
         JqArray fields = result.Time.ToJq(0);

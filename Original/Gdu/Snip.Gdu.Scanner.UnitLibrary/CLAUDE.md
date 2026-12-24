@@ -29,9 +29,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `ExclusiveUsage/TreeUsageSplitting` runs after the walk and the archives, and splits each regular file's disk usage through `ISharedUsageMeter`. `SharedUsageMeter` checks by `lstat` that a path is a regular file before anything opens it.
 - `ExtentMapReader` (Linux) and `PrivateSizeReader` (macOS) hold the logic and the kernel's layouts, unit tested with hand-built buffers; `SystemSharedUsageMeter` holds the C library calls (excluded from coverage). macOS and shared extents on a real disk are unmeasured.
 
-## Archives (ADR-0215)
+## Archives (ADR-0215, ADR-0343)
 
 - `Archives/ArchiveBrowser` runs after the walk when `ScanOptions.BrowseArchives` is set, and puts a `DiskDirectory` in the place of each zip, jar and tar file before the totals are computed. An archive that cannot be read stays a file.
 - Archives are untrusted: only `ArchiveTree` makes items, within `ArchiveLimits`, and nothing is extracted. A reader refuses with `UnreadableArchiveException`. Keep `TryBrowse_AnyByteChangedOrCutOff_BrowsesOrIsNull` green.
 - `ZipCentralDirectory`, `ZipDirectoryEnd`, `ZipExtraFields`, `TarReader`, `TarHeader`, `TarNumber` and `PaxRecords` are translated from Go 1.27.4's `archive/zip` and `archive/tar`, under the BSD 3-Clause licence, confirmed from Go's `LICENSE` at tag go1.27.4: `Copyright 2009 The Go Authors.` Whatever ships this library carries that notice, the three conditions and the disclaimer.
-- bzip2 and xz tar files raise `ArchiveNotYetReadableException`, which `snip disk` answers with exit 2.
+- `CompressedStreams` decompresses bzip2 and xz tar files with the shared `Snip.Decompression` (ADR-0343). An xz file goes through `XzDictionaryCheck` first: gdu's check of its structure, and no dictionary over 64 MiB. `Snip.Gdu.Tui`'s file viewer uses both.

@@ -42,7 +42,7 @@ internal sealed class JqStrftimeBuiltin(JqCLibrary library) : IJqBuiltin
             throw new JqError("strftime/1 requires parsed datetime inputs");
         }
 
-        string? formatted = library.FormatUniversal(time, text.Value);
+        string? formatted = library.FormatUniversal(time, JqFormatText.UpToNul(text.Value));
         return formatted is null ? throw new JqError("strftime/1: unknown system failure") : new JqString(formatted);
     }
 }

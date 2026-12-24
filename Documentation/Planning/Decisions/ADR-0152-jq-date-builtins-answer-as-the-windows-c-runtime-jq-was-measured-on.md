@@ -54,7 +54,7 @@ on the lane's machine (`Get-UpstreamBinaries.ps1`, Windows 11, zone US Mountain 
   widths, unknown conversions copied rather than failing, and `%z`/`%Z` of `+0000`/`GMT` for
   `strftime`; glibc's own `strptime` (blanks skipped before numbers, `%D` as `%m/%d/%y`) and jq
   computing the day of the year itself where the library did not; macOS recomputing both days.
-  ADR-0211 records what was measured on Linux, and that macOS still is not.
+  ADR-0211 records what was measured on Linux and macOS.
 - Garbage fields beyond what was measured (a day of the year over 365 for `%G`, a day of the week
   outside 0-6 for `%V`) follow glibc's ISO week algorithm, which agrees with the runtime wherever the
   fields are in range.

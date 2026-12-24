@@ -83,4 +83,10 @@ public sealed record FdOptions
 
     /// <summary><c>-c</c>/<c>--color</c>: when to colour the results; the last value given wins. <see cref="ColorChoice.Auto"/>, fd's default, when not given.</summary>
     public ColorChoice Color { get; init; } = ColorChoice.Auto;
+
+    /// <summary>
+    /// <c>-h</c>, <c>--help</c>, <c>-V</c>/<c>--version</c>: what to print instead of searching. fd reads nothing after the
+    /// first of them. <see langword="null"/> when none was given.
+    /// </summary>
+    public FdInformation? Information { get; init; }
 }

@@ -121,4 +121,19 @@ public sealed class EzaTreeWalkerTests
 
         Assert.AreEqual("lb c.txt d e.txt up a.txt b f lb lf z.txt", string.Join(" ", lines.Select(line => line.Entry.Name)));
     }
+
+    [TestMethod]
+    [DataRow(false, false, "b a d c")]
+    [DataRow(false, true, "b a d c")]
+    [DataRow(true, false, "b a d c")]
+    [DataRow(true, true, "c d a b")]
+    public void Walk_EntriesThatSortAlike_AreReversedOnlyWhenBothOptionsAskForIt(bool reverse, bool reversesTies, string expected)
+    {
+        FakeDirectorySource source = new FakeDirectorySource().WithDirectory("r", [.. "b a d c".Split(' ').Select(FakeDirectorySource.File)]);
+        EzaWalkOptions options = Walks.Options() with { Sort = new EzaSortOptions { Field = SortField.None, Reverse = reverse }, ReversesTies = reversesTies };
+
+        IReadOnlyList<TreeLine> lines = new EzaTreeWalker(source, options).Walk("r", FakeDirectorySource.Directory("r"));
+
+        Assert.AreEqual(expected, string.Join(' ', lines.Skip(1).Select(line => line.Entry.Name)));
+    }
 }

@@ -1,4 +1,5 @@
 using Snip.Command.Abstractions;
+using Snip.Miller.Records;
 using Snip.Miller.VerbWiring;
 using Snip.StandardStreams;
 
@@ -63,9 +64,10 @@ public sealed class MillerCommand : ISnipCommand
     {
         ArgumentNullException.ThrowIfNull(invocation);
         MillerSystem system = this.systemForOneRun();
+        using MillerFloatOutputFormat floatFormat = MillerFloatOutputFormat.StartRun();
         try
         {
-            return new MillerRun(system, invocation, this.portedVerbs).Run();
+            return new MillerRun(system, invocation, this.portedVerbs, floatFormat).Run();
         }
         catch (OutputReaderGoneException)
         {

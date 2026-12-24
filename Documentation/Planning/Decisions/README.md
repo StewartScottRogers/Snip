@@ -222,7 +222,7 @@ as one line.
 | [0217](ADR-0217-snip-view-asks-the-terminal-for-its-colours-and-does-not-lose-what-is-typed.md) | snip view asks the terminal for its colours as bat does, and does not lose what is typed meanwhile | Accepted | 2026-12-22 |
 | [0214](ADR-0214-snip-disk-follows-a-link-given-as-a-root-and-reports-broken-links-as-gdu-does.md) | snip disk follows a link given as a root, and reports broken links as gdu does | Accepted | 2026-12-22 |
 | [0224](ADR-0224-csvkit-tools-share-one-translation-of-cpython-s-json-and-repr-float-in-snip-csvkit-agate.md) | csvkit tools share one translation of CPython's json and repr(float), in Snip.Csvkit.Agate | Accepted | 2026-12-22 |
-| [0215](ADR-0215-snip-disk-browses-archives-with-its-own-zip-and-tar-readers-and-bounds-what-they-read.md) | snip disk browses archives with its own zip and tar readers, and bounds what they read | Accepted | 2026-12-22 |
+| [0215](ADR-0215-snip-disk-browses-archives-with-its-own-zip-and-tar-readers-and-bounds-what-they-read.md) | snip disk browses archives with its own zip and tar readers, and bounds what they read | Superseded by ADR-0343 (bzip2 and xz) | 2026-12-22 |
 | [0223](ADR-0223-in2csv-reads-xls-by-hand-as-xlrd-does-with-bounds-on-damaged-files.md) | in2csv reads xls by hand as xlrd does, with bounds on damaged files | Accepted | 2026-12-22 |
 | [0225](ADR-0225-snip-list-goes-on-past-a-directory-or-entry-it-cannot-read-as-eza-does.md) | snip list goes on past a directory or entry it cannot read, as eza does | Accepted | 2026-12-22 |
 | [0230](ADR-0230-snip-json-reads-tz-on-windows-as-the-universal-c-runtime-does.md) | snip json reads TZ on Windows as the Universal C Runtime does | Accepted | 2026-12-22 |
@@ -301,3 +301,8 @@ as one line.
 | [0329](ADR-0329-snip-data-i-replaces-a-file-only-with-the-complete-output-of-a-run-that-succeeded.md) | snip data -I replaces a file only with the complete output of a run that succeeded | Accepted | 2026-12-23 |
 | [0332](ADR-0332-snip-list-lets-l-g-win-over-t-and-prints-drives-and-asked-for-grids-as-eza-does.md) | snip list lets -l -G win over -T, and prints drives and asked-for grids as eza does | Accepted | 2026-12-23 |
 | [0336](ADR-0336-snip-fuzzy-carries-ansi-colour-between-lines-as-parsed-state-read-by-one-parser.md) | snip fuzzy carries --ansi colour between lines as parsed state, read by one parser | Accepted | 2026-12-23 |
+| [0338](ADR-0338-snip-find-lays-out-fds-help-as-clap-does-and-prints-fds-version.md) | snip find lays out fd's help as clap does, and prints fd's version | Accepted | 2026-12-23 |
+| [0343](ADR-0343-snip-disk-browses-bzip2-and-xz-tar-files-after-gdus-check-of-an-xz-files-dictionaries.md) | snip disk browses bzip2 and xz tar files, after gdu's check of an xz file's dictionaries | Accepted | 2026-12-23 |
+| [0341](ADR-0341-a-float-format-belongs-to-its-snip-data-run-and-has-a-longest-size.md) | A float format belongs to its snip data run, and has a longest size | Accepted | 2026-12-23 |
+| [0344](ADR-0344-snip-list-keeps-the-directorys-own-order-off-windows-for-entries-that-sort-alike.md) | snip list keeps the directory's own order off Windows for entries that sort alike | Accepted | 2026-12-23 |
+| [0347](ADR-0347-publish-integration-results-from-a-job-that-runs-no-downloaded-program.md) | Publish the Integration results from a job that runs no downloaded program | Accepted | 2026-12-23 |

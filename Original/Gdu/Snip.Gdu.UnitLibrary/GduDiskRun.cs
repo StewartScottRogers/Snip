@@ -209,7 +209,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         }
 
         Func<ScanOutcome> analysis = AnalysisOf(options, database, roots[0], () => Scan(options, filters.All, paths, invocation.Cancellation));
-        return PrintAnalysis(options, attributes, filters, analysis, roots);
+        return options.OutputFile.Length > 0 ? Export(options, attributes, analysis, roots[0]) : List(options, filters, analysis, roots);
     }
 
     // The scans of the terminal UI. A database holds one root (gdu's checkMultiPathSupport), and so does an export.
@@ -218,25 +218,6 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         filters.All,
         scanned,
         database is null ? null : (scan, isStopped) => database.StoreScan(scanned[0], scan, isStopped));
-
-    private int PrintAnalysis(GduOptions options, JsonExportAttributes attributes, GduScanFilters filters, Func<ScanOutcome> analysis, List<string> roots)
-    {
-        try
-        {
-            return options.OutputFile.Length > 0 ? Export(options, attributes, analysis, roots[0]) : List(options, filters, analysis, roots);
-        }
-        catch (ArchiveNotYetReadableException archive)
-        {
-            return ReportNotYetReadable(archive);
-        }
-    }
-
-    // gdu reads bzip2 and xz archives too: a listing that showed one as a file would be wrong without saying so.
-    private int ReportNotYetReadable(ArchiveNotYetReadableException archive)
-    {
-        invocation.Error.Write($"snip disk: {archive.Message}\n");
-        return SnipExitCodes.UsageError;
-    }
 
     // A run that scans replaces what the database holds.
     private string? PrepareDatabase(GduOptions options, out ScanDatabase? database)

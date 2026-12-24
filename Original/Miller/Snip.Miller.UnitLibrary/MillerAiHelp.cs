@@ -49,6 +49,9 @@ internal static class MillerAiHelp
           is known, as in mlr.exe. A `TZ` that names no zone is an error (exit 1).
         - `.mlrrc`: `MLRRC` (or `$HOME/.mlrrc`, then `./.mlrrc`) is read as mlr reads it; `MLRRC=__none__`
           reads none.
+        - `--ofmt fmt` (`--ofmte n`, `--ofmtf n`, `--ofmtg n` for `%.ne`, `%.nf`, `%.ng`), or `MLR_OFMT` without it, formats every float, those
+          read unchanged from the input too, wherever it becomes text: `--ofmt %.3f`. Ints and strings stay. In JSON a float whose text
+          would not be a number is written unformatted, and so is every float in YAML. The format, a width and a precision are at most 1100.
         - `--no-shell`, or `MLR_NO_SHELL` set to `1`, `true` or `yes`, starts no program for the whole run: `system` and
           `exec` give `(error)`, and `| command`, `tee -p` and `--prepipe` end with exit 1. The DSL cannot undo it.
         - Information: `--version`, `--bare-version`, `-h`/`--help`, `snip data help`, `snip data version`,
@@ -64,7 +67,7 @@ internal static class MillerAiHelp
           comments included; standard output gets only `put -v` trees and what `tee`, `emit` or `fmtnum` sends there. A run that fails keeps its
           file as it was and stops, exit 1; files before it stay rewritten. `.gz` and `.z` files are compressed again. Refused: no file, `-n`, `--prepipe`,
           `.bz2`, `.zst`, `file://`, folders, input that is not UTF-8, and a verb that writes the file itself. A link is replaced by a file.
-        - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `--ofmt` (and `MLR_OFMT`), `--load`, `--mload`,
+        - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `--load`, `--mload`,
           `--nr-progress-mod`, `-C`, `--no-auto-unsparsify`, `--errors-json`, `--time`, and the rest of
           the help: `help <any name>`, `help find`, `--as-json`.
 

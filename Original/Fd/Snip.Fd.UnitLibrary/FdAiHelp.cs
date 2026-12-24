@@ -62,8 +62,19 @@ internal static class FdAiHelp
           arguments (one placeholder at most, never the program itself, else exit 2); a long list
           is split to keep within the platform's command-line limit. Refused beside `-x` (exit 2).
         - `--batch-size <size>`: the most results per `-X` run; 0 (the default) for no limit.
+        - `-h`: print fd's summary of its options; `--help`: print fd's full help; `-V`, `--version`: print
+          `fd 10.5.2`. Exit code 0, and nothing is searched or run. The first of them on the command line
+          wins and nothing after it is read; an invalid option before it is an error (exit 2). The help wraps
+          at the terminal's width, else at `COLUMNS`, and never wider than 98 columns. It is fd's own text, so it
+          also describes the options below.
 
-        Every other fd option is rejected with exit code 2 and "not yet ported from fd".
+        Not yet ported, though fd's help describes them - each is refused with exit code 2 and "not yet ported from
+        fd", even when help is asked for after it: `--no-ignore-vcs`, `--no-require-git`, `--no-ignore-parent`, `-u`, `--unrestricted`,
+        `-s`, `--case-sensitive`, `-i`, `--ignore-case`, `--regex`, `-F`, `--fixed-strings`, `--exact`, `--and`,
+        `-l`, `--list-details`, `-p`, `--full-path`, `--min-depth`, `--exact-depth`, `-E`, `--exclude`, `--prune`,
+        `-S`, `--size`, `--format`, `--ignore-file`, `--hyperlink`, `--ignore-contain`, `--max-results`, `-1`,
+        `-q`, `--quiet`, `-C`, `--base-directory`, `--path-separator`, `--search-path`, `--strip-cwd-prefix`.
+        So are the options fd accepts but leaves out of its help, except `--no-follow`.
 
         Exit codes:
         - 0: the search ran, whether or not anything matched.

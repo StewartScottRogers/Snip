@@ -1,6 +1,7 @@
 using Snip.Command.Abstractions;
 using Snip.Miller.Dsl.Evaluator;
 using Snip.Miller.Dsl.Functions;
+using Snip.Miller.Dsl.Functions.ConversionFunctions;
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.FormatCatalogue;
 using Snip.Miller.Formats.Gen;
@@ -20,8 +21,9 @@ namespace Snip.Miller;
 /// <param name="system">The surroundings.</param>
 /// <param name="invocation">The arguments and the standard streams.</param>
 /// <param name="portedVerbs">The verbs snip has ported, by name; any other of mlr's verbs answers not yet ported, exit 2.</param>
+/// <param name="floatFormat">How the command writes floats. As in mlr, a format stays for the later files of <c>-I</c> until one of their runs sets another.</param>
 /// <param name="rewritten">The one file of <c>-I</c> this run rewrites, or <see langword="null"/> for the run of the whole command line.</param>
-internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, IReadOnlyDictionary<string, IMillerVerb> portedVerbs, MillerRewrittenFile? rewritten = null)
+internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, IReadOnlyDictionary<string, IMillerVerb> portedVerbs, MillerFloatOutputFormat floatFormat, MillerRewrittenFile? rewritten = null)
 {
     /// <summary>What a shell reports for a program that SIGPIPE ended: 128 and the signal's number.</summary>
     private const int EndedByClosedPipe = 141;
@@ -56,7 +58,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
     private int Answer(MillerCommandLine commandLine) =>
         commandLine.Outcome switch
         {
-            MillerCommandLineOutcome.Run or MillerCommandLineOutcome.Terminal => this.FailOnUnknownTimeZone(commandLine.Options) ?? this.RunChainOrTerminal(commandLine),
+            MillerCommandLineOutcome.Run or MillerCommandLineOutcome.Terminal => this.FailOnUnknownTimeZone(commandLine.Options) ?? this.FailOnUnusableFloatFormat(commandLine.Options.Writer.FloatOutputFormat) ?? this.RunChainOrTerminal(commandLine),
             MillerCommandLineOutcome.Information => MillerHelp.Information(commandLine.Request, portedVerbs, invocation.Output, invocation.Error),
             MillerCommandLineOutcome.VerbExited => commandLine.ExitCode,
             _ => this.Fail(commandLine.ErrorMessage + "\n", commandLine.ExitCode),
@@ -77,6 +79,25 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
         string? error = new MillerTimeZoneVariable(system.Environment, system.TimeZones).Error();
         return error is null ? null : this.Fail(error, 1);
+    }
+
+    /// <summary>Puts <c>--ofmt</c> or <c>MLR_OFMT</c> in force, as mlr does before it builds a verb, and gives the exit code when it cannot be used.</summary>
+    private int? FailOnUnusableFloatFormat(string userFormat)
+    {
+        if (userFormat.Length == 0)
+        {
+            return null;
+        }
+
+        floatFormat.FormatFloat = MillerFloatOutputFormatter.TryCreate(userFormat, out string? error);
+        if (error is null)
+        {
+            return null;
+        }
+
+        // mlr writes this line twice: where it finds the fault, and as the error that ends the run.
+        invocation.Output.Write(error + "\n");
+        return this.Fail(error + "\n", 1);
     }
 
     private MillerVerbScan ScanVerb(string verb, IReadOnlyList<string> arguments, int verbIndex)
@@ -170,7 +191,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
     /// <summary>Rewrites the files of <c>-I</c>, each in a run of its own from the command line on, as mlr does.</summary>
     private int RewriteFiles(MillerOptions options) =>
-        new MillerInPlaceRun(system.Files, options.Reader, invocation.Error, file => new MillerRun(system, invocation, portedVerbs, file)).Run(options.FileNames);
+        new MillerInPlaceRun(system.Files, options.Reader, invocation.Error, file => new MillerRun(system, invocation, portedVerbs, floatFormat, file)).Run(options.FileNames);
 
     /// <summary>Says why snip does not open one of the input files the run would read, before any of them is read.</summary>
     private static string? InputRefusal(MillerOptions options) =>

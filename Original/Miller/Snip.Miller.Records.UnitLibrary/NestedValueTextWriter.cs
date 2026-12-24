@@ -155,7 +155,8 @@ internal sealed class NestedValueTextWriter(int widestIndentation, int capacity 
     {
         if (value.Kind == MillerValueKind.Float)
         {
-            return JsonNumber.IsMatch(value.OutputText) ? value.OutputText : MillerNumberFormatter.FormatFloat(value.FloatValue);
+            string text = value.OutputText;
+            return JsonNumber.IsMatch(text) ? text : MillerNumberFormatter.FormatFloat(value.FloatValue);
         }
 
         return JsonNumber.IsMatch(value.OutputText) && value.OutputText != "-0" ? value.OutputText : MillerNumberFormatter.FormatInt(value.IntValue);

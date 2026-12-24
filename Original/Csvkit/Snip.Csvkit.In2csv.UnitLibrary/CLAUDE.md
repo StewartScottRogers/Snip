@@ -14,7 +14,7 @@ Translated from csvkit 2.2.0's `csvkit/utilities/in2csv.py`, `csvkit/convert/__i
 `str` and `repr` of the values, all MIT or PSF (its `json` is in `Snip.Csvkit.Agate`, ADR-0224; see
 `Snip.Csvkit.UnitLibrary/CLAUDE.md` and `Snip.Csvkit.Agate.UnitLibrary/CLAUDE.md`). Outputs are
 pinned in unit tests that cite the source line; those of `Xls/` were measured from the real in2csv in the
-container of ADR-0195.
+container of ADR-0195. `In2csvDifferentialTests` runs xls, xlsx and dbf files beside it there.
 
 `Excel/` translates agate-excel 0.4.3's `table_xlsx.py` and openpyxl 3.1.5's read-only loader; `Dbf/`
 translates agate-dbf 0.2.4's `table.py` and dbfread 2.0.7 (ADR-0145). All are MIT; whatever ships this

@@ -70,6 +70,24 @@ internal sealed class MillerNumberFormat
         return $"mlr: unhandled format string \"{userFormat}\": {reason}";
     }
 
+    /// <summary>
+    /// Gets the longest that this format can make a number on its own account: the length of the format, or a width or precision in it.
+    /// Zero for a format that is not a number's, of which <see cref="FormatFloat"/> takes nothing.
+    /// </summary>
+    public int LongestPart
+    {
+        get
+        {
+            if (this.kind == MillerNumberFormatKind.Text)
+            {
+                return 0;
+            }
+
+            GoFormatDirective directive = GoFormatDirective.Parse(this.goFormat, this.goFormat.IndexOf('%', StringComparison.Ordinal) + 1, out _);
+            return Math.Max(this.goFormat.Length, Math.Max(directive.Width.GetValueOrDefault(), directive.Precision.GetValueOrDefault()));
+        }
+    }
+
     /// <summary>Formats an int or a float; the result is typed as Miller infers it from the formatted text.</summary>
     /// <param name="number">An int or a float.</param>
     /// <returns>The formatted value.</returns>
@@ -78,6 +96,19 @@ internal sealed class MillerNumberFormat
         MillerNumberFormatKind.Int or MillerNumberFormatKind.GroupedInt => IntegerResult(GoSprintf.FormatInteger(this.goFormat, AsInteger(number), this.kind == MillerNumberFormatKind.GroupedInt, number.Kind == MillerValueKind.Int ? "int64" : "int")),
         MillerNumberFormatKind.Float or MillerNumberFormatKind.GroupedFloat => FloatResult(GoSprintf.FormatFloat(this.goFormat, AsFloat(number), this.kind == MillerNumberFormatKind.GroupedFloat)),
         _ => MillerValue.FromString(GoSprintf.FormatString(this.goFormat, MillerValueText.Format(number))),
+    };
+
+    /// <summary>
+    /// Formats a float as <c>--ofmt</c> does: as <see cref="Format"/> does, but a format that is not a number's gives only the float's
+    /// shortest digits, with an exponent for a large or small one (Go's <c>strconv.FormatFloat(f, 'g', -1, 64)</c>).
+    /// </summary>
+    /// <param name="number">The float.</param>
+    /// <returns>The text.</returns>
+    public string FormatFloat(double number) => this.kind switch
+    {
+        MillerNumberFormatKind.Int or MillerNumberFormatKind.GroupedInt => GoSprintf.FormatInteger(this.goFormat, TypeCastFunctions.TruncateToInt(number), this.kind == MillerNumberFormatKind.GroupedInt, "int"),
+        MillerNumberFormatKind.Float or MillerNumberFormatKind.GroupedFloat => GoSprintf.FormatFloat(this.goFormat, number, this.kind == MillerNumberFormatKind.GroupedFloat),
+        _ => GoNumberDirectives.FormatFloat(number, 'g', new GoFormatDirective(), grouped: false),
     };
 
     private static int SpecifierLength(string rest)

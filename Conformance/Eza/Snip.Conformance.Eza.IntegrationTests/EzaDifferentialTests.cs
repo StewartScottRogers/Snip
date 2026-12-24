@@ -59,6 +59,13 @@ public sealed class EzaDifferentialTests
         .AddFile($"store/{NixHash}-hello world/bin/{NixHash}-hello", string.Empty)
         .AddFile($"store/{NixHash}.drv", string.Empty);
 
+    // Entries of a few sizes and one time, made in an order that is not their names', and an empty directory.
+    private static readonly FixtureTreeBuilder TiedTree = Enumerable.Range(0, 60).Select(number => number * 7 % 60).Aggregate(
+        new FixtureTreeBuilder().AddDirectory("empty"),
+        (tree, number) => tree
+            .AddFile($"{(number % 9 == 0 ? "." : "N")}{number}", new string('x', number % 3))
+            .AddFile($"d{number % 6}/f{number}", "x"));
+
     // Every variable Eza.md lists, and its EXA_ fallback, removed.
     private static readonly string[] EzaVariables =
     [
@@ -96,6 +103,29 @@ public sealed class EzaDifferentialTests
     [DataRow("-T", "-a", "-s", "inode", ".")]
     public async Task SortByInodeOnUnix_OrdersTheEntries_MatchesEza(params string[] arguments) =>
         await AssertMatchesEzaAsync(new EzaRun { SharesOneTree = true }, arguments);
+
+    // Both programs list one tree: the order is the directory's own, and two fresh copies need not have the same.
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("-1", ".")]
+    [DataRow("-1", "-r", ".")]
+    [DataRow("-1", "--group-directories-first", ".")]
+    [DataRow("-1", "--group-directories-last", ".")]
+    [DataRow("-1", "-a", ".")]
+    [DataRow("-T", ".")]
+    [DataRow("-T", "-a", "-r", ".")]
+    [DataRow("-1", "-R", ".")]
+    [DataRow("-1", "-R", "-r", "--group-directories-first", ".")]
+    [DataRow("-l", ".")]
+    [DataRow("-l", "-T", "-a", ".")]
+    [DataRow("-1", "empty")]
+    public async Task EntriesThatSortAlikeOnUnix_KeepTheDirectorysOrder_MatchesEza(params string[] arguments)
+    {
+        foreach (string field in new[] { "none", "size", "date", "age" })
+        {
+            await AssertMatchesEzaAsync(new EzaRun { Tree = TiedTree, SharesOneTree = true, Links = [("Zlink", "d1"), ("Alink", "N1")] }, ["-s", field, .. arguments]);
+        }
+    }
 
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]

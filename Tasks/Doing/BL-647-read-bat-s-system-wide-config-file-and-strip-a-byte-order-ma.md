@@ -32,3 +32,4 @@ Found by BL-297. bat reads `C:\ProgramData\bat\config` on Windows and `/etc/bat/
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: bf85ff6d a2c7e9ae ee503573 8374a2f7.
