@@ -25,4 +25,10 @@ internal interface IMillerFiles : IDslProgramFileReader, IDslOutputFiles, IMille
     /// <param name="path">The folder.</param>
     /// <exception cref="IOException">It cannot be made; the message is Go's (<c>mkdir x: ...</c>), naming the folder that failed.</exception>
     void CreateDirectory(string path);
+
+    /// <summary>Makes a new, empty file beside a file, to replace it (<c>-I</c>). The original is only read, and from here on may not be opened for writing.</summary>
+    /// <param name="path">The original.</param>
+    /// <returns>The replacement, which its caller disposes.</returns>
+    /// <exception cref="IOException">The original is missing, a folder, a device or not readable, or no file can be made beside it; the message is Go's.</exception>
+    IMillerReplacementFile CreateReplacement(string path);
 }

@@ -49,3 +49,7 @@ data: comments that --pass-comments finds in join's left file are dropped with j
 data: with --pass-comments, head on an input of more than one batch passes every comment of the input, where mlr stops reading at a batch that differs from run to run (ADR-0323)
 data: an error that ends mlr at once, such as a failed assertion or a passed CSV comment of more than one field, loses the batch it is in, while mlr also loses output of earlier batches that waits in its buffer of 4,096 bytes (BL-517)
 data: after a CSV, CSV-lite, TSV or PPRINT row of the wrong length the rest of that input is not read, where mlr goes on with the next batch of 500 lines (BL-783)
+data: -I deletes its temporary file when a run fails, where mlr on Windows leaves its mlr-in-place-<number> file behind (ADR-0329)
+data: -I compresses .gz and .z files again on every platform, where mlr on Windows fails with a rename error, and refuses .zst files like .bz2, where mlr writes plain text under that name (ADR-0329)
+data: -I refuses a folder, where mlr does not end, a pipe or device, and a file that tee, split or a redirect of the same run writes, which mlr empties (ADR-0329)
+data: -I refuses input that is not UTF-8, join's left file included, and keeps the file, where mlr keeps the bytes (ADR-0329, BL-640)

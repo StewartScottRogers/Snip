@@ -145,6 +145,18 @@ internal static class MillerComparer
         return AssertIsMatch(differentialCase, await RunCaseAsync(context, differentialCase, fixture: files));
     }
 
+    /// <summary>Compares the two programs beside files of the case's own, and also the files each leaves, with a runner that may prepare and tidy each run.</summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="files">The files both programs run beside, instead of the usual ones.</param>
+    /// <param name="runner">Runs both programs.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>mlr's result, which snip's equals.</returns>
+    public static async Task<ProcessResult> AssertMatchesWithWrittenFilesAsync(TestContext context, FixtureTreeBuilder files, IProcessRunner runner, params string[] arguments)
+    {
+        DifferentialCase differentialCase = new(["data"], arguments) { Environment = NeutralEnvironment, ComparesWrittenFiles = true };
+        return AssertIsMatch(differentialCase, await RunCaseAsync(context, differentialCase, fixture: files, runner: runner));
+    }
+
     /// <summary>
     /// Compares the two programs where mlr panics while it reads the given text: exit code 2, standard output and the first
     /// line of standard error are the same. The goroutine trace after that line differs on every run and snip leaves it out (ADR-0124).
@@ -195,7 +207,7 @@ internal static class MillerComparer
         return outcome.Upstream;
     }
 
-    private static async Task<DifferentialOutcome> RunCaseAsync(TestContext context, DifferentialCase differentialCase, Action<string>? inspectFolder = null, FixtureTreeBuilder? fixture = null)
+    private static async Task<DifferentialOutcome> RunCaseAsync(TestContext context, DifferentialCase differentialCase, Action<string>? inspectFolder = null, FixtureTreeBuilder? fixture = null, IProcessRunner? runner = null)
     {
         string? mlrPath = UpstreamEnvironment.Find("Miller", Environment.GetEnvironmentVariable);
         if (mlrPath is null)
@@ -206,7 +218,7 @@ internal static class MillerComparer
         DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-miller-");
         try
         {
-            DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), mlrPath, SnipExecutablePath)
+            DifferentialOutcome outcome = await new DifferentialHarness(runner ?? new ChildProcessRunner(), mlrPath, SnipExecutablePath)
                 .RunAsync(differentialCase, fixture ?? Fixture, Path.Combine(temporary.FullName, "fixture"), context.CancellationToken);
             inspectFolder?.Invoke(temporary.FullName);
             return outcome;

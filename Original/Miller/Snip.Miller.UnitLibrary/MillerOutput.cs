@@ -11,12 +11,13 @@ namespace Snip.Miller;
 /// </summary>
 /// <param name="output">Standard output.</param>
 /// <param name="error">Standard error.</param>
-internal sealed class MillerOutput(TextWriter output, TextWriter error) : IDslTextOutput
+/// <param name="recordOutput">Where the ordered stream goes instead of standard output: with <c>-I</c>, the file's new content.</param>
+internal sealed class MillerOutput(TextWriter output, TextWriter error, TextWriter? recordOutput = null) : IDslTextOutput
 {
     /// <summary>How many characters may be held before they are written although the batch goes on.</summary>
     internal const int LargestHeldLength = 16 * 1024 * 1024;
 
-    /// <summary>Gets the text held for standard output: records, print text and passed comments, in order.</summary>
+    /// <summary>Gets the text held for standard output, or for the file <c>-I</c> rewrites: records, print text and passed comments, in order.</summary>
     public StringWriter Held { get; } = new();
 
     /// <summary>Gets standard output itself, for what Miller writes at once (<c>put -v</c>, <c>fmtnum</c>'s complaint about a format).</summary>
@@ -28,10 +29,10 @@ internal sealed class MillerOutput(TextWriter output, TextWriter error) : IDslTe
     /// <summary>Gets the field names <c>unflatten</c> has warned about: mlr warns about each once a run, whichever verb or auto-unflatten meets it first.</summary>
     public ISet<string> WarnedUnflattenNames { get; } = new HashSet<string>(StringComparer.Ordinal);
 
-    /// <summary>Writes what is held to standard output.</summary>
+    /// <summary>Writes what is held to standard output, or to the file <c>-I</c> rewrites.</summary>
     public void WriteHeld()
     {
-        output.Write(this.Held.ToString());
+        (recordOutput ?? output).Write(this.Held.ToString());
         this.Held.GetStringBuilder().Clear();
     }
 

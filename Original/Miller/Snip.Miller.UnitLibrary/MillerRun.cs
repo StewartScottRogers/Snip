@@ -1,4 +1,5 @@
 using Snip.Command.Abstractions;
+using Snip.Miller.Dsl.Evaluator;
 using Snip.Miller.Dsl.Functions;
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.FormatCatalogue;
@@ -19,18 +20,22 @@ namespace Snip.Miller;
 /// <param name="system">The surroundings.</param>
 /// <param name="invocation">The arguments and the standard streams.</param>
 /// <param name="portedVerbs">The verbs snip has ported, by name; any other of mlr's verbs answers not yet ported, exit 2.</param>
-internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, IReadOnlyDictionary<string, IMillerVerb> portedVerbs)
+/// <param name="rewritten">The one file of <c>-I</c> this run rewrites, or <see langword="null"/> for the run of the whole command line.</param>
+internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, IReadOnlyDictionary<string, IMillerVerb> portedVerbs, MillerRewrittenFile? rewritten = null)
 {
     /// <summary>What a shell reports for a program that SIGPIPE ended: 128 and the signal's number.</summary>
     private const int EndedByClosedPipe = 141;
 
-    private readonly MillerOutput output = new(invocation.Output, invocation.Error);
+    private readonly MillerOutput output = new(invocation.Output, invocation.Error, rewritten?.Output);
 
     /// <summary>Whether this run may start no program. One way, as in mlr: nothing sets it back to <see langword="false"/>.</summary>
     private bool commandsAreDisabled = CommandRefusingProcesses.IsAskedForBy(system.Environment.Get("MLR_NO_SHELL"));
 
     /// <summary>What each verb of the chain says of type inference (<see cref="MillerVerbAnswer.TypeInference"/>), in chain order.</summary>
     private readonly List<MillerTypeInference> verbTypeInferences = [];
+
+    /// <summary>Gets a value indicating whether the record stream ran and succeeded: false also when a run ends well without it, as for <c>put -X</c>.</summary>
+    public bool HasStreamedEverything { get; private set; }
 
     /// <summary>Runs.</summary>
     /// <returns>The exit code.</returns>
@@ -106,18 +111,17 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
     private int RunChain(MillerOptions options, IReadOnlyList<MillerVerbSegment> segments)
     {
-        string? unported = MillerUnportedOptions.Find(options);
-        if (unported is not null)
+        if (rewritten is not null)
         {
-            return MillerHelp.NotYetPorted(unported, invocation.Error);
+            options.FileNames.Clear();
+            options.FileNames.Add(rewritten.Name);
         }
 
-        string? refusal = InputRefusal(options);
-        if (refusal is not null)
-        {
-            return this.Fail(refusal, 2);
-        }
+        return this.Refuse(options) ?? this.BuildAndStream(options, segments);
+    }
 
+    private int BuildAndStream(MillerOptions options, IReadOnlyList<MillerVerbSegment> segments)
+    {
         using MillerPrepipe prepipe = new(system.Processes, invocation.Input);
         JsonListInput jsonList = new();
         int? formatFailure = this.CheckFormat(() => MillerRecordReaders.Create(options, jsonList, MillerFormatSettings.Columns(options.Reader), "(stdin)"));
@@ -128,24 +132,49 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
         MillerFunctionRegistry functions = MillerFunctionRegistrars.CreateRegistry();
         MillerFunctionContext context = MillerDslSeams.FunctionContext(system, options, this.output);
-        MillerVerbSeams seams = new(
-            options,
-            system.Files.ReadText,
-            MillerDslSeams.Environment(system, options, functions, context, this.output),
-            new MillerJoinLeftRecords(options, new MillerInputOpener(system.Files, invocation.Error, prepipe), system.Files.ReadText),
-            system.Files,
-            invocation.Error)
+        MillerVerbSeams seams = this.VerbSeams(options, MillerDslSeams.Environment(system, options, functions, context, this.output), prepipe);
+        List<IRecordTransformer> transformers = [];
+        StartTypeInference(options, this.verbTypeInferences);
+        if (this.BuildVerbs(segments, seams, transformers) is int verbExit)
+        {
+            return verbExit;
+        }
+
+        return this.OnlyChecks(options)
+            ? this.RewriteFiles(options)
+            : this.Stream(options, transformers, jsonList, prepipe, new MillerCollectionText(functions, context));
+    }
+
+    /// <summary>Tells whether this run builds the verbs only to check them, before each file of <c>-I</c> gets a run of its own.</summary>
+    private bool OnlyChecks(MillerOptions options) => options.DoInPlace && rewritten is null;
+
+    private MillerVerbSeams VerbSeams(MillerOptions options, DslVerbEnvironment dsl, MillerPrepipe prepipe)
+    {
+        MillerInputOpener leftOpener = new(system.Files, invocation.Error, prepipe) { StopsAtLostInput = rewritten is not null };
+        return new(options, system.Files.ReadText, dsl, new MillerJoinLeftRecords(options, leftOpener, system.Files.ReadText), system.Files, invocation.Error)
         {
             WarnedUnflattenNames = this.output.WarnedUnflattenNames,
         };
-        List<IRecordTransformer> transformers = [];
-        StartTypeInference(options, this.verbTypeInferences);
-        return this.BuildVerbs(segments, seams, transformers) ?? this.Stream(options, transformers, jsonList, prepipe, new MillerCollectionText(functions, context));
     }
+
+    /// <summary>Says that a flag is not yet ported or that an input is not opened, and gives the exit code; <see langword="null"/> when neither is so.</summary>
+    private int? Refuse(MillerOptions options)
+    {
+        if (MillerUnportedOptions.Find(options) is string unported)
+        {
+            return MillerHelp.NotYetPorted(unported, invocation.Error);
+        }
+
+        return InputRefusal(options) is string refusal ? this.Fail(refusal, 2) : null;
+    }
+
+    /// <summary>Rewrites the files of <c>-I</c>, each in a run of its own from the command line on, as mlr does.</summary>
+    private int RewriteFiles(MillerOptions options) =>
+        new MillerInPlaceRun(system.Files, options.Reader, invocation.Error, file => new MillerRun(system, invocation, portedVerbs, file)).Run(options.FileNames);
 
     /// <summary>Says why snip does not open one of the input files the run would read, before any of them is read.</summary>
     private static string? InputRefusal(MillerOptions options) =>
-        options.NoInput || options.Reader.InputFileFormat == GenRecordReader.FormatName
+        options.DoInPlace || options.NoInput || options.Reader.InputFileFormat == GenRecordReader.FormatName
             ? null
             : options.FileNames.Select(fileName => MillerInputOpener.Refusal(fileName, options.Reader)).FirstOrDefault(refusal => refusal is not null);
 
@@ -170,13 +199,22 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         }
     }
 
-    /// <summary>Builds the verbs in chain order; gives the exit code when one of them ends the run.</summary>
+    /// <summary>
+    /// Builds the verbs in chain order; gives the exit code when one of them ends the run. mlr builds them once before the first file of
+    /// <c>-I</c> too, so <c>put -v</c> prints its tree once more than there are files (measured). That
+    /// run (<see cref="OnlyChecks"/>) leaves out <c>tee</c> and <c>split</c>, which open what they write as they are built and would never close it.
+    /// </summary>
     private int? BuildVerbs(IReadOnlyList<MillerVerbSegment> segments, MillerVerbSeams seams, List<IRecordTransformer> transformers)
     {
         foreach ((MillerVerbSegment segment, MillerTypeInference typeInference) in segments.Zip(this.verbTypeInferences))
         {
             ApplyTypeInference(seams.Options, typeInference);
             IMillerVerb verb = portedVerbs[segment.Name];
+            if (this.OnlyChecks(seams.Options) && verb is OutputVerbAdapter)
+            {
+                continue;
+            }
+
             MillerVerbAnswer answer = verb.Build([segment.Name, .. segment.Arguments], seams);
             if (!answer.Continues)
             {
@@ -192,7 +230,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
     private int Stream(MillerOptions options, List<IRecordTransformer> transformers, JsonListInput jsonList, MillerPrepipe prepipe, MillerCollectionText collectionText)
     {
-        FieldTextStyle fieldText = MillerFormatSettings.FieldText(options, system.IsTerminal(invocation.Output));
+        FieldTextStyle fieldText = MillerFormatSettings.FieldText(options, rewritten is null && system.IsTerminal(invocation.Output));
         IRecordWriter? writer = null;
         int? formatFailure = this.CheckFormat(() => writer = RecordWriterCatalogue.Create(options.Writer.OutputFileFormat, MillerFormatSettings.Output(options.Writer, jsonList, fieldText)));
         if (formatFailure is int writerExit)
@@ -201,10 +239,12 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         }
 
         MillerChain chain = new(transformers, new MillerWriterSink(writer!, options, this.output, collectionText));
-        MillerInputOpener opener = new(system.Files, invocation.Error, prepipe) { IgnoresFurtherRecords = () => chain.IgnoresFurtherRecords };
+        MillerInputOpener opener = new(system.Files, invocation.Error, prepipe) { IgnoresFurtherRecords = () => chain.IgnoresFurtherRecords, StopsAtLostInput = rewritten is not null };
         try
         {
-            return new MillerRecordStream(options, opener, invocation.Input, this.output, jsonList).Run(chain, writer!);
+            int exitCode = new MillerRecordStream(options, opener, invocation.Input, this.output, jsonList).Run(chain, writer!);
+            this.HasStreamedEverything = exitCode == 0;
+            return exitCode;
         }
         catch (FormatNotYetPortedException exception)
         {

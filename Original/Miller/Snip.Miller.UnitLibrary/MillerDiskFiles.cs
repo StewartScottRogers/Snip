@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Security.Cryptography;
 using System.Text;
 using Snip.Miller.Dsl.Functions;
 using Snip.Miller.Options;
@@ -12,8 +13,19 @@ namespace Snip.Miller;
 /// specified.</c>, elsewhere <c>no such file or directory</c>).
 /// </summary>
 /// <param name="windows">Whether this is Windows, which picks the wording of the reasons.</param>
-internal sealed class MillerDiskFiles(bool windows) : IMillerFiles
+/// <param name="nextNumber">Gives the numbers in the names of new temporary files; random ones without it.</param>
+internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null) : IMillerFiles
 {
+    /// <summary>How many names are tried for a temporary file.</summary>
+    private const int LargestNameCount = 1000;
+
+    private readonly Func<int> nextNumber = nextNumber ?? (() => RandomNumberGenerator.GetInt32(int.MaxValue));
+
+    private readonly StringComparison pathComparison = windows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+    /// <summary>The full path of the file <c>-I</c> is rewriting, or of the last one it rewrote.</summary>
+    private string? rewrittenPath;
+
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
     /// <summary>Go opens a file so that others may still read, write and delete it: <c>tee</c> may write the file being read.</summary>
@@ -40,7 +52,9 @@ internal sealed class MillerDiskFiles(bool windows) : IMillerFiles
     }
 
     /// <inheritdoc/>
-    public Stream OpenInput(string path)
+    public Stream OpenInput(string path) => this.OpenExisting(path);
+
+    private FileStream OpenExisting(string path)
     {
         if (Directory.Exists(path))
         {
@@ -84,6 +98,11 @@ internal sealed class MillerDiskFiles(bool windows) : IMillerFiles
             throw new IOException($"open {path}: is a directory");
         }
 
+        if (this.rewrittenPath is not null && this.rewrittenPath.Equals(Path.GetFullPath(path), this.pathComparison))
+        {
+            throw new IOException($"open {path}: -I is rewriting this file");
+        }
+
         try
         {
             return new StreamWriter(new FileStream(path, append ? FileMode.Append : FileMode.Create, FileAccess.Write, SharedAsGoShares), Utf8);
@@ -101,6 +120,39 @@ internal sealed class MillerDiskFiles(bool windows) : IMillerFiles
         for (int end = NextFolderEnd(path, Path.GetPathRoot(path.AsSpan()).Length); end > 0; end = NextFolderEnd(path, end))
         {
             this.CreateOneDirectory(path[..end]);
+        }
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The new file is in the original's folder, so that moving it replaces the original in one step. It is made as a new file that only the
+    /// user may read, whatever has its name being left alone, and gets the original's permissions when it is complete.
+    /// </remarks>
+    public IMillerReplacementFile CreateReplacement(string path)
+    {
+        this.ThrowIfMissing(path);
+        using FileStream original = this.OpenExisting(path);
+        if (!original.CanSeek)
+        {
+            throw new IOException($"{path} is a pipe or a device, and is not updateable in place");
+        }
+
+        SideEffectGate.ThrowIfFileWriteRefused(path);
+        this.rewrittenPath = Path.GetFullPath(path);
+        for (int left = LargestNameCount; ; left--)
+        {
+            string temporaryPath = TemporaryPath(path, this.nextNumber());
+            try
+            {
+                return new MillerDiskReplacementFile(temporaryPath, path, new FileStream(temporaryPath, NewFileForTheUserAlone()), PermissionsOf(original), this.Reason);
+            }
+            catch (Exception exception) when (IsFileFailure(exception))
+            {
+                if (left == 1 || !IsTaken(temporaryPath))
+                {
+                    throw new IOException($"open {temporaryPath}: {this.Reason(exception)}", exception);
+                }
+            }
         }
     }
 
@@ -178,7 +230,61 @@ internal sealed class MillerDiskFiles(bool windows) : IMillerFiles
         _ => exception.Message,
     };
 
-    private static bool IsFileFailure(Exception exception) => FileFailures.Any(type => type.IsInstanceOfType(exception));
+    /// <summary>Tells whether an exception is one a file operation throws when it fails.</summary>
+    /// <param name="exception">What was thrown.</param>
+    /// <returns>Whether it is.</returns>
+    internal static bool IsFileFailure(Exception exception) => FileFailures.Any(type => type.IsInstanceOfType(exception));
+
+    /// <summary>Names a temporary file in the folder of the file it replaces, as mlr writes such a name.</summary>
+    /// <param name="path">The file to replace.</param>
+    /// <param name="number">The number in the name.</param>
+    /// <returns>The path, which starts with <c>.</c> when the file's names no folder.</returns>
+    internal static string TemporaryPath(string path, int number)
+    {
+        string? folder = Path.GetDirectoryName(path);
+        return Path.Combine(string.IsNullOrEmpty(folder) ? "." : folder, $"mlr-in-place-{number}");
+    }
+
+    /// <summary>Tells whether anything has a name: a file, a folder, or a link, also one that leads nowhere.</summary>
+    private static bool IsTaken(string path) => new FileInfo(path).Attributes != (FileAttributes)(-1);
+
+    /// <summary>Throws as Go's <c>os.Stat</c> words it. Of a file that is there but tells nothing, such as a device, opening it says what is wrong.</summary>
+    private void ThrowIfMissing(string path)
+    {
+        try
+        {
+            _ = File.GetAttributes(path);
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            throw new IOException($"{(windows ? "GetFileAttributesEx" : "stat")} {path}: {this.Reason(exception)}", exception);
+        }
+        catch (Exception exception) when (IsFileFailure(exception))
+        {
+            if (exception.HResult == InvalidNameResult)
+            {
+                throw new IOException($"CreateFile {path}: {this.Reason(exception)}", exception);
+            }
+        }
+    }
+
+    [ExcludeFromCodeCoverage(Justification = "One arm per platform; coverage is measured on Windows only.")]
+    private static FileStreamOptions NewFileForTheUserAlone()
+    {
+        // CreateNew never opens what exists and never follows a link.
+        FileStreamOptions options = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.Read, BufferSize = 0 };
+        if (!OperatingSystem.IsWindows())
+        {
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        }
+
+        return options;
+    }
+
+    /// <summary>Gives the permissions of an open file, so a link's target's and never the link's own.</summary>
+    [ExcludeFromCodeCoverage(Justification = "One arm per platform; coverage is measured on Windows only.")]
+    private static UnixFileMode PermissionsOf(FileStream file) =>
+        OperatingSystem.IsWindows() ? UnixFileMode.None : File.GetUnixFileMode(file.SafeFileHandle);
 
     [ExcludeFromCodeCoverage(Justification = "One arm per platform; coverage is measured on Windows only.")]
     private static int UnixMode(string path, int windowsMode) =>

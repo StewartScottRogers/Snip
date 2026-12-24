@@ -33,6 +33,12 @@ internal sealed class MillerInputOpener(IMillerFiles files, TextWriter standardE
     /// <summary>Gets what tells whether the verbs ignore every further record, so that a command that writes for ever may be stopped.</summary>
     public Func<bool> IgnoresFurtherRecords { get; init; } = () => false;
 
+    /// <summary>
+    /// Gets a value indicating whether input that holds bytes that are not UTF-8, or that fails as it is read, stops the run: the file is to
+    /// be replaced, so nothing in it may be lost (<see cref="MillerLosslessInput"/>). A command's output is not checked, since <c>-I</c> refuses <c>--prepipe</c>.
+    /// </summary>
+    public bool StopsAtLostInput { get; init; }
+
     /// <summary>Says why snip does not open an input that mlr would: it is on the network, or zstd data. A command reads any.</summary>
     /// <param name="fileName">The input's name on the command line.</param>
     /// <param name="reader">The options it is read with.</param>
@@ -74,7 +80,7 @@ internal sealed class MillerInputOpener(IMillerFiles files, TextWriter standardE
         Stream file = files.OpenInput(fileName.StartsWith(FileScheme, StringComparison.Ordinal) ? fileName[FileScheme.Length..] : fileName);
         try
         {
-            return this.Text(file, EncodingOf(fileName, reader), reader, file);
+            return this.Text(file, EncodingOf(fileName, reader), reader, file, fileName);
         }
         catch (IOException)
         {
@@ -97,10 +103,14 @@ internal sealed class MillerInputOpener(IMillerFiles files, TextWriter standardE
 
         return reader.FileInputEncoding == MillerFileInputEncoding.Default
             ? standardInput
-            : this.Text(BytesOf(standardInput), reader.FileInputEncoding, reader, null);
+            : this.Text(BytesOf(standardInput), reader.FileInputEncoding, reader, null, "(stdin)");
     }
 
-    private static MillerFileInputEncoding EncodingOf(string fileName, MillerReaderOptions reader) =>
+    /// <summary>Tells how an input is compressed: as a flag says, or else as its name does.</summary>
+    /// <param name="fileName">The input's name.</param>
+    /// <param name="reader">The options it is read with.</param>
+    /// <returns>The compression; the default is none.</returns>
+    internal static MillerFileInputEncoding EncodingOf(string fileName, MillerReaderOptions reader) =>
         reader.FileInputEncoding == MillerFileInputEncoding.Default
             ? EncodingsBySuffix.FirstOrDefault(known => fileName.EndsWith(known.Suffix, StringComparison.Ordinal)).Encoding
             : reader.FileInputEncoding;
@@ -115,8 +125,16 @@ internal sealed class MillerInputOpener(IMillerFiles files, TextWriter standardE
     private PrepipeText StartPrepipe(string fileName, MillerReaderOptions reader) =>
         new(prepipe.Start(fileName, reader), reader.RecordsPerBatch, this.IgnoresFurtherRecords);
 
-    private StreamReader Text(Stream input, MillerFileInputEncoding encoding, MillerReaderOptions reader, Stream? closedWithIt)
+    private StreamReader Text(Stream input, MillerFileInputEncoding encoding, MillerReaderOptions reader, Stream? closedWithIt, string fileName)
     {
+        if (this.StopsAtLostInput)
+        {
+            IEnumerable<ReadOnlyMemory<byte>> read = encoding == MillerFileInputEncoding.Default
+                ? MillerLosslessInput.SegmentsOf(input)
+                : MillerInputDecompression.Decompress(new CompressedInput(input), encoding);
+            return new DecompressedText(closedWithIt, new DecompressedStream(MillerLosslessInput.Check(read, fileName)));
+        }
+
         if (encoding == MillerFileInputEncoding.Default)
         {
             return new StreamReader(input, Utf8, detectEncodingFromByteOrderMarks: false);
@@ -154,7 +172,7 @@ internal sealed class MillerInputOpener(IMillerFiles files, TextWriter standardE
         }
     }
 
-    /// <summary>Decompressed text that closes the compressed data with it, also when none of it was read.</summary>
+    /// <summary>Decompressed or checked text that closes the file with it, also when none of it was read.</summary>
     private sealed class DecompressedText(Stream? compressed, DecompressedStream decompressed)
         : StreamReader(decompressed, Utf8, detectEncodingFromByteOrderMarks: false, ReaderBufferSize)
     {

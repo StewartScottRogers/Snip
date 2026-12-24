@@ -5,7 +5,6 @@ namespace Snip.Miller;
 public sealed class MillerUnportedOptionsTests
 {
     [TestMethod]
-    [DataRow(new[] { "-I", "cat", "in.csv" }, "-I")]
     [DataRow(new[] { "--zstdin", "cat" }, "--zstdin")]
     [DataRow(new[] { "--load", "x.mlr", "cat" }, "--load and --mload")]
     [DataRow(new[] { "--nr-progress-mod", "10", "cat" }, "--nr-progress-mod")]
@@ -35,6 +34,7 @@ public sealed class MillerUnportedOptionsTests
     [DataRow("--icsv")]
     [DataRow("--p2c", DisplayName = "format unported for output only")]
     [DataRow("--oxtab", DisplayName = "format unported for input only")]
+    [DataRow("-I")]
     [DataRow("--gzin")]
     [DataRow("--zin")]
     [DataRow("--bz2in")]

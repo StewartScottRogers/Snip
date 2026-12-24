@@ -1,3 +1,6 @@
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using Snip.SideEffects;
 
 namespace Snip.Miller;
@@ -187,6 +190,228 @@ public sealed class MillerDiskFilesTests
     }
 
     [TestMethod]
+    public void CreateReplacement_Replaced_TakesTheOriginalsPlace()
+    {
+        string path = this.Write("in.csv", "old");
+
+        using (IMillerReplacementFile replacement = new MillerDiskFiles(true).CreateReplacement(path))
+        {
+            replacement.Content.Write("new"u8);
+            Assert.AreEqual("old", File.ReadAllText(path));
+            replacement.ReplaceOriginal();
+        }
+
+        Assert.AreEqual("new", File.ReadAllText(path));
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(this.directory));
+    }
+
+    [TestMethod]
+    public void CreateReplacement_DisposedUnused_LeavesOnlyTheOriginal()
+    {
+        string path = this.Write("in.csv", "old");
+
+        using (IMillerReplacementFile replacement = new MillerDiskFiles(true).CreateReplacement(path))
+        {
+            replacement.Content.Write("half"u8);
+        }
+
+        Assert.AreEqual("old", File.ReadAllText(path));
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(this.directory));
+    }
+
+    [TestMethod]
+    public void CreateReplacement_NamesAlreadyTaken_LeavesWhatHasThemAlone()
+    {
+        string path = this.Write("in.csv", "old");
+        string file = this.Write("mlr-in-place-1", "someone's file");
+        string folder = Directory.CreateDirectory(Path.Combine(this.directory, "mlr-in-place-2")).FullName;
+        int number = 0;
+
+        using (IMillerReplacementFile replacement = new MillerDiskFiles(true, () => ++number).CreateReplacement(path))
+        {
+            replacement.Content.Write("new"u8);
+            Assert.IsTrue(File.Exists(Path.Combine(this.directory, "mlr-in-place-3")));
+        }
+
+        Assert.AreEqual("someone's file", File.ReadAllText(file));
+        CollectionAssert.AreEquivalent(new[] { path, file, folder }, Directory.GetFileSystemEntries(this.directory));
+    }
+
+    [TestMethod]
+    public void CreateReplacement_EveryNameTaken_ThrowsAndLeavesThatFileAlone()
+    {
+        string path = this.Write("in.csv", "old");
+        string taken = this.Write("mlr-in-place-7", "someone's file");
+
+        IOException exception = Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(true, () => 7).CreateReplacement(path));
+
+        StringAssert.StartsWith(exception.Message, $"open {taken}: ");
+        Assert.AreEqual("someone's file", File.ReadAllText(taken));
+    }
+
+    /// <summary>Links need a privilege on Windows, so what a link of the temporary name leads to is pinned elsewhere only.</summary>
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void CreateReplacement_LinksOfThatName_AreNotFollowed()
+    {
+        string path = this.Write("in.csv", "old");
+        string target = this.Write("target", "someone's file");
+        string missing = Path.Combine(this.directory, "missing");
+        File.CreateSymbolicLink(Path.Combine(this.directory, "mlr-in-place-1"), target);
+        File.CreateSymbolicLink(Path.Combine(this.directory, "mlr-in-place-2"), missing);
+        int number = 0;
+
+        using (IMillerReplacementFile replacement = new MillerDiskFiles(false, () => ++number).CreateReplacement(path))
+        {
+            replacement.Content.Write("new"u8);
+        }
+
+        Assert.AreEqual("someone's file", File.ReadAllText(target));
+        Assert.IsFalse(File.Exists(missing));
+        Assert.HasCount(4, Directory.GetFileSystemEntries(this.directory));
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [UnsupportedOSPlatform("windows")]
+    [DataRow(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.OtherWrite)]
+    [DataRow(UnixFileMode.UserRead, DisplayName = "read-only")]
+    public void CreateReplacement_OffWindows_KeepsTheOriginalsMode(UnixFileMode mode)
+    {
+        string path = this.Write("in.csv", "old");
+        File.SetUnixFileMode(path, mode);
+
+        using (IMillerReplacementFile replacement = new MillerDiskFiles(false, () => 1).CreateReplacement(path))
+        {
+            Assert.AreEqual(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(Path.Combine(this.directory, "mlr-in-place-1")));
+            replacement.Content.Write("new"u8);
+            replacement.ReplaceOriginal();
+        }
+
+        Assert.AreEqual("new", File.ReadAllText(path));
+        Assert.AreEqual(mode, File.GetUnixFileMode(path));
+    }
+
+    /// <summary>As mlr does: the link becomes a file, and what it led to is not changed.</summary>
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [UnsupportedOSPlatform("windows")]
+    public void CreateReplacement_OriginalIsALink_ReplacesTheLinkWithTheTargetsMode()
+    {
+        string target = this.Write("target.csv", "old");
+        const UnixFileMode Mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead;
+        File.SetUnixFileMode(target, Mode);
+        string link = Path.Combine(this.directory, "link.csv");
+        File.CreateSymbolicLink(link, target);
+
+        using (IMillerReplacementFile replacement = new MillerDiskFiles(false).CreateReplacement(link))
+        {
+            replacement.Content.Write("new"u8);
+            replacement.ReplaceOriginal();
+        }
+
+        Assert.AreEqual(("old", "new"), (File.ReadAllText(target), File.ReadAllText(link)));
+        Assert.IsNull(new FileInfo(link).LinkTarget);
+        Assert.AreEqual(Mode, File.GetUnixFileMode(link));
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void ReplaceOriginal_ReadOnlyFileOnWindows_ThrowsGosRenameErrorAndKeepsIt()
+    {
+        string path = this.Write("in.csv", "old");
+        File.SetAttributes(path, FileAttributes.ReadOnly);
+        IMillerReplacementFile replacement = new MillerDiskFiles(true, () => 1).CreateReplacement(path);
+        replacement.Content.Write("new"u8);
+
+        string message = Assert.ThrowsExactly<IOException>(replacement.ReplaceOriginal).Message;
+        replacement.Dispose();
+        File.SetAttributes(path, FileAttributes.Normal);
+
+        Assert.AreEqual($"rename {Path.Combine(this.directory, "mlr-in-place-1")} {path}: Access is denied.", message);
+        Assert.AreEqual("old", File.ReadAllText(path));
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(this.directory));
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void Dispose_ReplacementAnotherProgramHolds_SaysThatItStays()
+    {
+        string path = this.Write("in.csv", "old");
+        string temporary = Path.Combine(this.directory, "mlr-in-place-1");
+        IMillerReplacementFile replacement = new MillerDiskFiles(true, () => 1).CreateReplacement(path);
+
+        using (new FileStream(temporary, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        {
+            StringAssert.StartsWith(Assert.ThrowsExactly<IOException>(replacement.Dispose).Message, $"remove {temporary}: ");
+        }
+
+        Assert.AreEqual("old", File.ReadAllText(path));
+    }
+
+    /// <summary>Another name would not help then, so only one is tried.</summary>
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [SupportedOSPlatform("windows")]
+    public void CreateReplacement_FolderThatTakesNoFiles_ThrowsGosOpenErrorAtOnce()
+    {
+        string path = this.Write("in.csv", "old");
+        DirectoryInfo folder = new(this.directory);
+        FileSystemAccessRule noFiles = new(WindowsIdentity.GetCurrent().User!, FileSystemRights.CreateFiles, AccessControlType.Deny);
+        DirectorySecurity security = folder.GetAccessControl();
+        security.AddAccessRule(noFiles);
+        folder.SetAccessControl(security);
+        int number = 0;
+
+        string message = Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(true, () => ++number).CreateReplacement(path)).Message;
+        security.RemoveAccessRule(noFiles);
+        folder.SetAccessControl(security);
+
+        Assert.AreEqual(($"open {Path.Combine(this.directory, "mlr-in-place-1")}: Access is denied.", 1), (message, number));
+        Assert.AreEqual("old", File.ReadAllText(path));
+    }
+
+    [TestMethod]
+    public void TemporaryPath_WithOrWithoutAFolder_IsInTheFilesOwn()
+    {
+        Assert.AreEqual(Path.Combine(".", "mlr-in-place-5"), MillerDiskFiles.TemporaryPath("x.csv", 5));
+        Assert.AreEqual(Path.Combine("sub", "mlr-in-place-5"), MillerDiskFiles.TemporaryPath("sub/x.csv", 5));
+    }
+
+    [TestMethod]
+    public void CreateReplacement_MissingFileOrFolder_ThrowsGosStatOrReadError()
+    {
+        string missing = Path.Combine(this.directory, "nosuch.csv");
+
+        Assert.AreEqual($"GetFileAttributesEx {missing}: The system cannot find the file specified.", ReplacementError(true, missing));
+        Assert.AreEqual($"stat {missing}: no such file or directory", ReplacementError(false, missing));
+        Assert.AreEqual($"read {this.directory}: Incorrect function.", ReplacementError(true, this.directory));
+        Assert.IsEmpty(Directory.GetFileSystemEntries(this.directory));
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void CreateReplacement_DeviceOrNameWindowsForbids_IsRefused()
+    {
+        string forbidden = Path.Combine(this.directory, "a?b");
+
+        Assert.AreEqual("NUL is a pipe or a device, and is not updateable in place", ReplacementError(true, "NUL"));
+        Assert.AreEqual($"CreateFile {forbidden}: The filename, directory name, or volume label syntax is incorrect.", ReplacementError(true, forbidden));
+    }
+
+    [TestMethod]
+    public void CreateReplacement_WhileRefusing_MakesNoFile()
+    {
+        string path = this.Write("in.csv", "old");
+        using SideEffectRefusalScope refusing = SideEffectGate.StartRefusing();
+
+        Assert.ThrowsExactly<SideEffectRefusedException>(() => new MillerDiskFiles(true).CreateReplacement(path));
+
+        Assert.AreEqual("old", File.ReadAllText(path));
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(this.directory));
+    }
+
+    [TestMethod]
     public void ReadStatus_FileDirectoryOrMissing_GivesItsStatus()
     {
         string path = this.Write("s.txt", "12345");
@@ -235,6 +460,9 @@ public sealed class MillerDiskFilesTests
         Assert.AreEqual("open : The system cannot find the file specified.", windows.ReadText(string.Empty).ErrorText);
         Assert.AreEqual("open : The system cannot find the file specified.", Assert.ThrowsExactly<IOException>(() => windows.OpenInput(string.Empty)).Message);
     }
+
+    private static string ReplacementError(bool windows, string path) =>
+        Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(windows).CreateReplacement(path)).Message;
 
     private string Write(string name, string text)
     {

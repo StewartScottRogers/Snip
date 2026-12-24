@@ -298,3 +298,4 @@ as one line.
 | [0328](ADR-0328-snip-disk-keeps-its-database-in-step-with-the-terminal-ui-and-deletes-only-what-is-still-as-stored.md) | snip disk keeps its database in step with the terminal UI, and deletes only what is still as stored | Accepted | 2026-12-23 |
 | [0333](ADR-0333-snip-list-paints-a-windows-links-kind-as-a-pipe-and-the-archive-letter-as-a-file.md) | snip list paints a Windows link's kind as a pipe and the archive letter as a file | Accepted | 2026-12-23 |
 | [0334](ADR-0334-snip-list-escapes-the-control-characters-of-a-name-that-eza-escapes-and-no-others.md) | snip list escapes the control characters of a name that eza escapes, and no others | Accepted | 2026-12-23 |
+| [0329](ADR-0329-snip-data-i-replaces-a-file-only-with-the-complete-output-of-a-run-that-succeeded.md) | snip data -I replaces a file only with the complete output of a run that succeeded | Accepted | 2026-12-23 |
