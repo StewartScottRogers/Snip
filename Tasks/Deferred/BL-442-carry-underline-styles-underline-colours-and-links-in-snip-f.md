@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: [BL-368]
-touches: [Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Model, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Output, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Screen, Original/Fzf/Snip.Fzf.Terminal.UnitTests, Original/Fzf/Snip.Fzf.Render.UnitLibrary/Preview, Original/Fzf/Snip.Fzf.Render.UnitTests/Preview]
+touches: [Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Ansi, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Model, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Output, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Screen, Original/Fzf/Snip.Fzf.Terminal.UnitTests, Original/Fzf/Snip.Fzf.Render.UnitLibrary/Preview, Original/Fzf/Snip.Fzf.Render.UnitTests/Preview]
 requirement: none
 created: 2026-12-21
 completed:
@@ -18,7 +18,7 @@ A preview's (and `--ansi` line's) double, curly, dotted and dashed underlines, u
 
 ## Context
 
-Found in BL-368. `CellStyle` holds one underline attribute and no underline colour or link, so `Snip.Fzf.Render/Preview/FzfPreviewSgr.cs` draws every style as a plain underline and reads past `58;...` and `ESC]8;...`. fzf (MIT, ADR-0003) keeps them in `ansiState` (`src/ansi.go`) and writes them in `attrCodes`, `ulColorCode` and `LinkBegin` (`src/tui/light.go`). `SgrParser`, which `AnsiScreen` replays frames with, also misreads them: `58;5;3` becomes blinking and italic, and `4:2` is ignored, so measured frames holding them cannot be compared yet.
+Found in BL-368. `CellStyle` holds one underline attribute and no underline colour or link, so `Snip.Fzf.Terminal/Ansi/FzfAnsiSgr.cs` draws every style as a plain underline and reads past `58;...` and `ESC]8;...`. fzf (MIT, ADR-0003) keeps them in `ansiState` (`src/ansi.go`) and writes them in `attrCodes`, `ulColorCode` and `LinkBegin` (`src/tui/light.go`). `SgrParser`, which `AnsiScreen` replays frames with, also misreads them: `58;5;3` becomes blinking and italic, and `4:2` is ignored, so measured frames holding them cannot be compared yet.
 
 ## Acceptance criteria
 
@@ -27,6 +27,8 @@ Found in BL-368. `CellStyle` holds one underline attribute and no underline colo
 - [ ] `Measure-CodeQuality.ps1 -Library Snip.Fzf.Terminal.UnitLibrary,Snip.Fzf.Render.UnitLibrary` passes every gate.
 
 ## Notes
+
+Since BL-594 a line of `snip fuzzy --ansi` begins in what the lines before left open (`FzfAnsiState.AfterLine`, ADR-0336); links and underline colours and styles must be carried the same way.
 
 fzf passes a link's parameters and address on only when they hold no control character (`hasControlChar`).
 
