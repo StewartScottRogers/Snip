@@ -32,3 +32,4 @@ Noticed by Snippy: `snip find --sise 1k x .` suggests `--size`, as fd does, but 
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 28beb271 2e74e2e0 5f014965 8374a2f7.
