@@ -29,20 +29,24 @@
 #     release gate, below) passed on Windows, Linux and macOS for this same run. A tag with a
 #     hyphen (v0.1.0-preview.1) makes a pre-release. Numbered tags and releases need the
 #     owner's say-so (CLAUDE.md), so this workflow never creates a numbered tag itself.
-#   * Every push to master (each shift-end merge, audit or gap merge) rebuilds the rolling
+#   * A push to master (each shift-end merge, audit or gap merge) rebuilds the rolling
 #     pre-release `preview`: the old `preview` release and its tag are deleted and made again
 #     at the new commit, with the same files and packages stamped 0.1.0-rolling.<run number>.
 #     Moving that one tag is standing-authorized (CLAUDE.md). DOWNLOAD.md, install.sh and install.ps1 use
 #     releases/download/preview/<file>, so they always get the latest build without being
-#     edited. A newer push to master cancels an older one's build. The preview is published
+#     edited. A build that has started always finishes: a newer push to master waits for it, and
+#     of several waiting pushes only the newest is built. The release job moves `preview` only to
+#     the commit it is at or a newer one, and fails when it cannot tell
+#     (.github/release/Test-PreviewMovesForward.ps1, ADR-0362). The preview is published
 #     without a macOS build whose job delivered nothing (GitHub often has no Mac runner for it),
 #     its notes say which, and the run still shows as failed; every other file is required, and a
 #     numbered release requires them all (ADR-0273). Until that Mac runs again, downloads
 #     of the missing file answer 404. The preview never reaches
 #     nuget.org, and the gate does not run for it: Integration tests (integration.yml) runs the
 #     same tests on every push to master, and the preview is not held back by them.
-#   * Running it by hand (workflow_dispatch) builds the same files and uploads them as
-#     workflow artifacts only - a dry run that publishes nothing - and runs the gate too, so a
+#   * Running it by hand on a branch, master included (workflow_dispatch), builds the same files
+#     and uploads them as workflow artifacts only - a dry run that publishes nothing, and that
+#     never holds up or replaces a push's build of the preview - and runs the gate too, so a
 #     release can be rehearsed before its tag is pushed. A pull request that touches this
 #     file, a host project or the shared build settings gets the same dry run without the gate
 #     (integration.yml runs those tests on every pull request).
@@ -71,10 +75,15 @@ on:
 permissions:
   contents: read
 
-# A newer push to master replaces the rolling build in progress; a tag's build always finishes.
+# One build per branch or tag at a time, and one that has started always finishes: cancelling
+# master's for each newer push kept `preview` from ever being remade while merges came faster than
+# macOS runners (ADR-0362). GitHub keeps one run waiting per group and cancels it when a newer one
+# arrives, although cancel-in-progress is false, so the newest push is the one built next. GitHub
+# does not promise the order, so the release job checks it. A run by hand on master has a group of
+# its own, or it would replace the push that waits.
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref == 'refs/heads/master' }}
+  group: release-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && '-by-hand' || '' }}
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -482,7 +491,7 @@ jobs:
   #
   # A push to master goes on when a build job failed or never got a runner: the file check then
   # accepts a missing macOS build and nothing else (ADR-0273). Every other run needs every job.
-  # !cancelled() is false only when the whole run was cancelled, as by a newer push to master.
+  # !cancelled() is false only when the whole run was cancelled, as by a person.
   describe:
     name: Describe the release files
     needs: [publish, pack-mcp, pack-tool, pack-libraries]
@@ -658,19 +667,37 @@ jobs:
 
   # On a tag this waits for the gate as well as describe; master's preview waits only for
   # describe (the gate is skipped there and never holds it back). !cancelled() is what lets the
-  # preview run with the gate skipped; on a tag the gate's result must still be success.
+  # preview run with the gate skipped; on a tag the gate's result must still be success. Only a
+  # push remakes the preview: a run by hand on master is a dry run.
   release:
     name: Create the GitHub release
     needs: [describe, gate]
-    if: ${{ !cancelled() && needs.describe.result == 'success' && (github.ref == 'refs/heads/master' || (startsWith(github.ref, 'refs/tags/v') && needs.gate.result == 'success')) }}
+    if: ${{ !cancelled() && needs.describe.result == 'success' && ((github.event_name == 'push' && github.ref == 'refs/heads/master') || (startsWith(github.ref, 'refs/tags/v') && needs.gate.result == 'success')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      # The preview's check needs every commit but only its own script's files, and no token.
+      - name: Get the history for the preview's check
+        if: github.ref == 'refs/heads/master'
+        uses: actions/checkout@v4
+        with:
+          path: source
+          fetch-depth: 0
+          sparse-checkout: .github/release
+          persist-credentials: false
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+
+      # Last before the release, and it asks GitHub where the tag is now. A run started again for
+      # an old commit fails here and leaves the preview as it is.
+      - name: Check that the preview does not move back
+        if: github.ref == 'refs/heads/master'
+        shell: pwsh
+        run: ./source/.github/release/Test-PreviewMovesForward.ps1 -Repository source -Commit $env:GITHUB_SHA
 
       - name: Release
         env:
@@ -690,7 +717,7 @@ jobs:
             gh release delete preview --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
             gh release create preview dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
               --title "Latest build (rolling preview)" \
-              --notes "The latest build of master, ${GITHUB_SHA:0:9}, made $(date -u +%Y-%m-%dT%H:%MZ), version 0.1.0-rolling.${GITHUB_RUN_NUMBER}. It is rebuilt on every merge to master; numbered releases are kept separately. Some snip subcommands are ported and the rest answer 'not yet ported' and exit 2: run 'snip --ai-help', or read ai-help.md in this release, to see which. snip-mcp serves one tool per subcommand, and the same holds for each.$note $SYMBOL_NOTE"
+              --notes "The latest build of master, ${GITHUB_SHA:0:9}, made $(date -u +%Y-%m-%dT%H:%MZ), version 0.1.0-rolling.${GITHUB_RUN_NUMBER}. It follows master; numbered releases are kept separately. Some snip subcommands are ported and the rest answer 'not yet ported' and exit 2: run 'snip --ai-help', or read ai-help.md in this release, to see which. snip-mcp serves one tool per subcommand, and the same holds for each.$note $SYMBOL_NOTE"
             exit 0
           fi
           # A rerun of a tag's jobs (say, after the nuget.org push failed) finds its release made
