@@ -247,20 +247,35 @@ public sealed class MillerPrepipeDifferentialTests
 
     /// <summary>
     /// Commands that write for ever, that never read a large input, or that fill standard error: snip ends, and nothing it started is left.
-    /// mlr leaves some of these running, so only snip is run. The time counts from the command's own start: the first time Windows loads snip's
-    /// libraries after a build, that alone can take most of a minute.
+    /// mlr leaves some of these running, so only snip is run. The first time Windows loads snip's libraries after a build, that alone can take over
+    /// a minute, so a run that is not judged loads them first, and the time counts from the command's own start.
+    /// The commands make few writes, and no loop runs the file's name as a program: on a busy computer cmd.exe alone took a minute for 3,000 lines,
+    /// each a write of its own (BL-913).
     /// </summary>
     [TestMethod]
     [DataRow("--prepipe", "for /L %i in (0,0,1) do @echo a=1", "while :; do echo a=1; done", DisplayName = "writes for ever")]
-    [DataRow("--prepipex", "for /L %i in (0,0,1) do @echo a=1 &", "while :; do echo a=1; done; :", DisplayName = "writes for ever, name on the command line")]
-    [DataRow("--prepipe", "(for /L %i in (1,1,600) do @echo a=1) & ping -n 60 127.0.0.1 >nul", "i=0; while [ $i -lt 600 ]; do echo a=1; i=$((i+1)); done; sleep 60; :", DisplayName = "goes on without writing")]
-    [DataRow("--prepipe", "(for /L %i in (1,1,3000) do @echo a long line on standard error 1>&2) & echo a=1", "i=0; while [ $i -lt 9000 ]; do echo a long line on standard error >&2; i=$((i+1)); done; echo a=1", DisplayName = "fills standard error")]
+    [DataRow("--prepipex", "(for /L %i in (0,0,1) do @echo a=1) & rem", "while :; do echo a=1; done; :", DisplayName = "writes for ever, name on the command line")]
+    [DataRow("--prepipe", "(for /L %i in (1,1,20) do @echo a=1) & ping -n 60 127.0.0.1 >nul", "i=0; while [ $i -lt 20 ]; do echo a=1; i=$((i+1)); done; sleep 60; :", DisplayName = "goes on without writing")]
+    [DataRow("--prepipe", "type messages 1>&2 & echo a=1", "cat messages >&2; echo a=1", DisplayName = "fills standard error")]
     [DataRow("--prepipe", "echo a=1", "echo a=1", DisplayName = "never reads its input")]
     public async Task Run_CommandThatDoesNotEndByItself_IsStopped(string flag, string windowsCommand, string unixCommand)
     {
         await RunSnipInFolderAsync(async (folder, start) =>
         {
             await File.WriteAllTextAsync(Path.Combine(folder, "large"), string.Concat(Enumerable.Repeat("b=2\n", 500_000)), this.TestContext.CancellationToken);
+            string messages = string.Concat(Enumerable.Repeat("a long line on standard error\n", 10_000));
+            await File.WriteAllTextAsync(Path.Combine(folder, "messages"), messages, this.TestContext.CancellationToken);
+
+            try
+            {
+                await this.RunSnipAsync(start, ["--prepipe", "echo a=1", "head", "-n", "1", "p"]);
+            }
+            catch (OperationCanceledException) when (!this.TestContext.CancellationToken.IsCancellationRequested)
+            {
+                // The libraries loaded so far load quickly in the run below, which has the same limit and is judged.
+            }
+
+            start.ArgumentList.Clear();
 
             // The record reads no input and writes nothing to the command's output or standard error.
             string started = Path.Combine(folder, "started.txt");
@@ -268,7 +283,7 @@ public sealed class MillerPrepipeDifferentialTests
             (int ExitCode, string Output, string Error, DateTime Ended) run;
             try
             {
-                run = await this.RunSnipAsync(start, [flag, command, "head", "-n", "1", "large"]);
+                run = await this.RunSnipAsync(start, ["--records-per-batch", "10", flag, command, "head", "-n", "1", "large"]);
             }
             catch (OperationCanceledException) when (!this.TestContext.CancellationToken.IsCancellationRequested)
             {
@@ -280,6 +295,7 @@ public sealed class MillerPrepipeDifferentialTests
 
             // A program left running would hold standard error open, and RunSnipAsync reads it to its end.
             Assert.AreEqual((0, "a=1\n"), (run.ExitCode, run.Output.TrimEnd() + "\n"));
+            Assert.IsTrue(!command.Contains("messages", StringComparison.Ordinal) || run.Error.ReplaceLineEndings("\n").Contains(messages, StringComparison.Ordinal), "The command did not fill standard error.");
             Assert.IsTrue(File.Exists(started), "snip ended, but the command never recorded its start.");
             Assert.IsLessThan(TimeSpan.FromSeconds(45), run.Ended - File.GetLastWriteTimeUtc(started), "From the command's start to the end of snip and of everything it started.");
         });
