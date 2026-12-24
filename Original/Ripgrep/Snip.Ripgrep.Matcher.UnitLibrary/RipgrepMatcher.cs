@@ -95,16 +95,16 @@ public sealed class RipgrepMatcher
     /// </summary>
     /// <param name="text">The text; the patterns see what is before <paramref name="start"/>.</param>
     /// <param name="start">Where the search starts.</param>
-    /// <exception cref="PatternTimeoutException">A search took too long.</exception>
+    /// <exception cref="PatternSearchException">A search took too long, or .NET failed.</exception>
     public IEnumerable<CapturedMatch> FindCapturesFrom(SearchedText text, int start) =>
         patternFor?.Invoke(text) is CompiledPattern used ? FindEach(used, text.Characters, start) : [];
 
     /// <summary>The leftmost match at or after <paramref name="start"/>, found as if the text began there; null when there is none.</summary>
     /// <param name="text">The text.</param>
     /// <param name="start">Where the search starts.</param>
-    /// <exception cref="PatternTimeoutException">The search took too long.</exception>
+    /// <exception cref="PatternSearchException">The search took too long, or .NET failed.</exception>
     public MatchSpan? FindFirstInRest(SearchedText text, int start) =>
-        patternFor?.Invoke(text).FindInRest(text.Characters, start) is { Success: true } match ? new MatchSpan(match.Index, match.Length) : null;
+        patternFor?.Invoke(text).FindInRest(text.Characters, start)?.Span;
 
     /// <summary>Whether ripgrep prints <paramref name="line"/>: it matches, or under <c>-v</c> it does not.</summary>
     /// <param name="line">A line without its terminator.</param>
@@ -115,11 +115,9 @@ public sealed class RipgrepMatcher
 
     private static IEnumerable<CapturedMatch> FindEach(CompiledPattern pattern, string text, int start)
     {
-        Match match = pattern.FindInContext(text, start);
-        while (match.Success)
+        for (CapturedMatch? match = pattern.FindInContext(text, start); match is not null; match = FindAfter(pattern, text, match.Span))
         {
-            yield return new CapturedMatch(match, pattern.GroupNumbers);
-            match = FindAfter(pattern, text, match);
+            yield return match;
         }
     }
 
@@ -127,19 +125,19 @@ public sealed class RipgrepMatcher
     /// The next match, which is never an empty one where <paramref name="previous"/> ended, so that every search moves on. After an empty match
     /// ripgrep searches from the next character on, which <c>\G</c> shows.
     /// </summary>
-    private static Match FindAfter(CompiledPattern pattern, string text, Match previous)
+    private static CapturedMatch? FindAfter(CompiledPattern pattern, string text, MatchSpan previous)
     {
         int end = previous.Index + previous.Length;
         if (previous.Length > 0)
         {
-            Match match = pattern.FindInContext(text, end);
-            if (!match.Success || match.Index + match.Length > end)
+            CapturedMatch? match = pattern.FindInContext(text, end);
+            if (match is null || match.Span.Index + match.Span.Length > end)
             {
                 return match;
             }
         }
 
-        return end < text.Length ? pattern.FindInContext(text, end + LengthOfCharacter(text, end)) : Match.Empty;
+        return end < text.Length ? pattern.FindInContext(text, end + LengthOfCharacter(text, end)) : null;
     }
 
     private static int LengthOfCharacter(string text, int index) => char.IsSurrogatePair(text, index) ? 2 : 1;

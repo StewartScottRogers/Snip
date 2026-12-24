@@ -185,6 +185,7 @@ public sealed class RipgrepMatcherTests
     [DataRow(LineTerminator.LineFeed, false, "b$", "9:b")]
     [DataRow(LineTerminator.CarriageReturnLineFeed, false, "b$", "1:b,9:b")]
     [DataRow(LineTerminator.CarriageReturnLineFeed, false, "^c", "4:c")]
+    [DataRow(LineTerminator.CarriageReturnLineFeed, false, "^?b", "1:b,9:b")]
     [DataRow(LineTerminator.CarriageReturnLineFeed, false, "b.", "")]
     [DataRow(LineTerminator.LineFeed, false, "b.", "1:b\r")]
     [DataRow(LineTerminator.CarriageReturnLineFeed, true, "b.", "1:b\r,9:b\n")]

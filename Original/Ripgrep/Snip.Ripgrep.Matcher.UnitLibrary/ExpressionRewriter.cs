@@ -70,7 +70,8 @@ internal sealed class ExpressionRewriter
     {
         (lineStart, lineEnd) = terminator switch
         {
-            LineTerminator.CarriageReturnLineFeed => ("(?<=\\A|[\\r\\n])(?!(?<=\\r)\\n)", "(?=\\z|[\\r\\n])(?!(?<=\\r)\\n)"),
+            // In a group, since a repetition may follow.
+            LineTerminator.CarriageReturnLineFeed => ("(?:(?<=\\A|[\\r\\n])(?!(?<=\\r)\\n))", "(?:(?=\\z|[\\r\\n])(?!(?<=\\r)\\n))"),
             LineTerminator.Nul => ("\\A", "\\z"),
             _ => ("^", "$"),
         };

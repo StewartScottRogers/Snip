@@ -20,5 +20,9 @@ expression, and before .NET compiles anything: a pattern can be hostile, so keep
 Every text to match is a `SearchedText`. Bytes that are not UTF-8 are U+FFFF in it, and no pattern of characters matches them: for such
 text `InvalidTextRewriter` makes a second expression. The number of characters is what .NET's own decoding gives, on which byte offsets depend.
 
-`CompiledPattern` chooses between .NET's two regex engines and bounds the time (ADR-0301). Never take the position of a match from
+`Simulation/` finds the matches of a default-engine expression that repeats what can match no text, such as `(?:a|)+`, which .NET matches
+otherwise than rg or fails on (ADR-0385). It reads the expression .NET would compile, through `PatternAtomReader`, so a new construct
+in the expressions must be read there too.
+
+`CompiledPattern` chooses between .NET's two regex engines and the simulation, and bounds the time (ADR-0301). Never take the position of a match from
 `RegexOptions.NonBacktracking` alone: it passes over some. `NamedTerminator` also decides when `-U` searches a file as one text.

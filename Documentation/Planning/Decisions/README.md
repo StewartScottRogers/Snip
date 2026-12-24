@@ -328,3 +328,4 @@ as one line.
 | [0374](ADR-0374-snip-data-x-stops-at-the-writer-and-an-error-carries-its-reason-only-then.md) | snip data -x stops at the writer, and an error carries its reason only then | Accepted | 2026-12-24 |
 | [0382](ADR-0382-snip-duplicates-drops-one-cr-before-lf-from-names-on-windows.md) | snip duplicates drops one CR before LF from the names on standard input on Windows | Accepted | 2026-12-24 |
 | [0383](ADR-0383-an-ignore-file-that-was-found-is-read-only-when-it-is-a-regular-file.md) | An ignore file that was found is read only when it is a regular file | Accepted | 2026-12-24 |
+| [0385](ADR-0385-snip-search-simulates-a-pattern-that-repeats-what-can-match-no-text.md) | snip search simulates a pattern that repeats what can match no text | Accepted | 2026-12-24 |

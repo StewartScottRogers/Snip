@@ -40,7 +40,7 @@ internal sealed class FileSearcher(
             searched = SearchStream(haystack, file, detection, reporter);
             isComplete = true;
         }
-        catch (Exception failure) when (failure is ChildProcessFailedException or PatternTimeoutException or WholeTextTooLargeException)
+        catch (Exception failure) when (failure is ChildProcessFailedException or PatternSearchException or WholeTextTooLargeException)
         {
             messages.ReportError($"{haystack.Path}: {failure.Message}");
         }

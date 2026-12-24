@@ -51,7 +51,7 @@ The time limit of ADR-0301 holds for these expressions, and prints PCRE2's own `
 - Also refused, because .NET matches these otherwise or fails with an exception: a look-behind of several lengths when it holds an atomic part, a
   condition, `\R` or a backreference of several lengths, or needs more than 100 alternatives; a look-behind of several lengths that looks at the text after it, as
   `(?<=a?$)b` does, because rg takes the place it stands at for the end of the text, and so matches `b` in `ab`; a lazy repetition
-  of what can match no text, such as `(?:a?)+?b` (BL-898); and more than 3,000 classes such as `\w` in one pattern.
+  of what can match no text, such as `(?:a?)+?b`; and more than 3,000 classes such as `\w` in one pattern.
 - With `--no-unicode` PCRE2 matches bytes and snip characters (BL-901): `.` and `\W` match `é` once where rg matches each of its two bytes. A
   byte past 7F in the pattern as a number, in a class or repeated is refused.
 - PCRE2's limits are worked out, not measured, so close to the greatest compiled size rg can decide otherwise, and rg refuses more than about
