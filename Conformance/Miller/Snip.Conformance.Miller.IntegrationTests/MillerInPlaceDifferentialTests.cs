@@ -73,6 +73,7 @@ public sealed partial class MillerInPlaceDifferentialTests
     [DataRow("--csv", "put", "$c=", "x.csv")]
     [DataRow("--csv", "tee", "nodir/out.csv", "x.csv")]
     [DataRow("--csv", "join", "-j", "a", "-f", "nosuch.csv", "x.csv")]
+    [DataRow("--csv", "-x", "put", "$b=9;$a==7{$c=abs(\"x\")}", "x.csv", "y.csv")]
     public async Task Run_InPlaceThatFails_MatchesMlr(params string[] arguments) => await this.AssertMatchesAsync(1, arguments);
 
     [TestMethod]

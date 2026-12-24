@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Snip.Ripgrep.Matcher.Pcre2;
 using Snip.RustRegex;
 using Snip.RustRegex.Structure;
 
@@ -8,7 +9,7 @@ namespace Snip.Ripgrep.Matcher;
 /// <summary>
 /// ripgrep's matcher, built from its patterns and search options: each pattern wrapped as <c>(?:...)</c>
 /// and joined with <c>|</c>, read in the regex crate's syntax through <see cref="RustRegexTranslator"/>
-/// (or as PCRE2 syntax under <c>-P</c>, ADR-0034), then compiled as one .NET regular expression.
+/// (or in PCRE2's under <c>-P</c>, through <see cref="Pcre2Pattern"/>), then compiled as one .NET regular expression.
 /// Line by line, the caller passes each line without its terminator; under <c>-U</c> it passes the whole text.
 /// </summary>
 public sealed class RipgrepMatcher
@@ -18,15 +19,12 @@ public sealed class RipgrepMatcher
     /// <summary>A flag group that turns Unicode off, after which a pattern matches bytes.</summary>
     private static readonly Regex ByteFlag = new(@"\(\?[a-zA-Z]*-[a-zA-Z]*u", RegexOptions.CultureInvariant);
 
-    private readonly CompiledPattern? pattern;
+    // Null when there are no patterns.
+    private readonly Func<SearchedText, CompiledPattern>? patternFor;
 
-    // For text with bytes that are not UTF-8, which few files hold.
-    private readonly Lazy<CompiledPattern?> patternForInvalid;
-
-    private RipgrepMatcher(CompiledPattern? pattern, Func<CompiledPattern?> compileForInvalid, bool invertsMatch, bool searchesAcrossLines, bool testsLinesOneByOne)
+    private RipgrepMatcher(Func<SearchedText, CompiledPattern>? patternFor, bool invertsMatch, bool searchesAcrossLines, bool testsLinesOneByOne)
     {
-        this.pattern = pattern;
-        patternForInvalid = new Lazy<CompiledPattern?>(compileForInvalid);
+        this.patternFor = patternFor;
         InvertsMatch = invertsMatch;
         SearchesAcrossLines = searchesAcrossLines;
         TestsLinesOneByOne = testsLinesOneByOne;
@@ -55,27 +53,32 @@ public sealed class RipgrepMatcher
         ArgumentNullException.ThrowIfNull(options);
         if (options.Patterns.Count == 0)
         {
-            return new RipgrepMatcher(null, () => null, options.InvertMatch, searchesAcrossLines: false, testsLinesOneByOne: false);
+            return new RipgrepMatcher(null, options.InvertMatch, searchesAcrossLines: false, testsLinesOneByOne: false);
         }
 
         string joined = Join(options);
-        string expression = options.Pcre2 ? CheckPcre2(joined) : TranslateRust(joined, options);
+        if (options.Pcre2)
+        {
+            // ripgrep does not look into these patterns, and so cannot tell whether a match may cross lines.
+            return new RipgrepMatcher(new Pcre2Expressions(joined, options).For, options.InvertMatch, options.Multiline, testsLinesOneByOne: true);
+        }
+
         bool dotAll = options.Multiline && options.MultilineDotAll;
-        string numbered = CaptureGroups.NumberInOpeningOrder(expression);
-        string wrapped = Wrap(numbered, options);
-        // Null with -P, whose patterns ripgrep does not look into.
-        IReadOnlyCollection<PatternAtom>? atoms = options.Pcre2 ? null : PatternAtomReader.Read(wrapped, dotAll);
-        bool searchesAcrossLines = MayCrossLines(atoms, options);
+        string wrapped = Wrap(CaptureGroups.NumberInOpeningOrder(TranslateRust(joined, options)), options);
+        IReadOnlyCollection<PatternAtom> atoms = PatternAtomReader.Read(wrapped, dotAll);
         LineTerminator anchored = AnchoredTerminator(options);
         string rewritten = new ExpressionRewriter(anchored, dotAll, options.NoUnicode).Rewrite(wrapped);
         RegexOptions regexOptions = RegexOptionsFor(options, anchored, dotAll);
         CompiledPattern compiled = new(rewritten, regexOptions, options);
+
+        // For text with bytes that are not UTF-8, which few files hold.
+        Lazy<CompiledPattern> compiledForInvalid = new(() =>
+            MatchesBytes(options) ? compiled : new CompiledPattern(InvalidTextRewriter.Rewrite(rewritten, dotAll), regexOptions, options));
         return new RipgrepMatcher(
-            compiled,
-            () => MatchesBytes(options) ? compiled : new CompiledPattern(InvalidTextRewriter.Rewrite(rewritten, dotAll, options.Pcre2), regexOptions, options),
+            text => text.HasInvalidBytes ? compiledForInvalid.Value : compiled,
             options.InvertMatch,
-            searchesAcrossLines,
-            TestsOneByOne(atoms));
+            options.Multiline && NamedTerminator.MayMatch(atoms, options.LineTerminator),
+            atoms.Any(atom => atom.IsWholeTextAnchor));
     }
 
     /// <summary>Every match in <paramref name="text"/>, leftmost first; none when there are no patterns.</summary>
@@ -94,58 +97,58 @@ public sealed class RipgrepMatcher
     /// <param name="start">Where the search starts.</param>
     /// <exception cref="PatternTimeoutException">A search took too long.</exception>
     public IEnumerable<CapturedMatch> FindCapturesFrom(SearchedText text, int start) =>
-        PatternFor(text) is CompiledPattern used ? FindEach(used, text.Characters, start) : [];
+        patternFor?.Invoke(text) is CompiledPattern used ? FindEach(used, text.Characters, start) : [];
 
     /// <summary>The leftmost match at or after <paramref name="start"/>, found as if the text began there; null when there is none.</summary>
     /// <param name="text">The text.</param>
     /// <param name="start">Where the search starts.</param>
     /// <exception cref="PatternTimeoutException">The search took too long.</exception>
     public MatchSpan? FindFirstInRest(SearchedText text, int start) =>
-        PatternFor(text)?.FindInRest(text.Characters, start) is { Success: true } match ? new MatchSpan(match.Index, match.Length) : null;
+        patternFor?.Invoke(text).FindInRest(text.Characters, start) is { Success: true } match ? new MatchSpan(match.Index, match.Length) : null;
 
     /// <summary>Whether ripgrep prints <paramref name="line"/>: it matches, or under <c>-v</c> it does not.</summary>
     /// <param name="line">A line without its terminator.</param>
-    public bool SelectsLine(SearchedText line) => (PatternFor(line)?.IsMatch(line.Characters) ?? false) != InvertsMatch;
-
-    private CompiledPattern? PatternFor(SearchedText text) => text.HasInvalidBytes ? patternForInvalid.Value : pattern;
+    public bool SelectsLine(SearchedText line) => (patternFor?.Invoke(line).IsMatch(line.Characters) ?? false) != InvertsMatch;
 
     private static bool MatchesBytes(MatcherOptions options) =>
-        options.NoUnicode || (options is { Pcre2: false, FixedStrings: false } && options.Patterns.Any(ByteFlag.IsMatch));
+        options.NoUnicode || (!options.FixedStrings && options.Patterns.Any(ByteFlag.IsMatch));
 
     private static IEnumerable<CapturedMatch> FindEach(CompiledPattern pattern, string text, int start)
     {
         Match match = pattern.FindInContext(text, start);
         while (match.Success)
         {
-            yield return new CapturedMatch(match);
-            match = FindAfter(pattern, text, match.Index + match.Length);
+            yield return new CapturedMatch(match, pattern.GroupNumbers);
+            match = FindAfter(pattern, text, match);
         }
     }
-
-    /// <summary>The next match after one that ended at <paramref name="end"/>, which is never an empty one there, so that every search moves on.</summary>
-    private static Match FindAfter(CompiledPattern pattern, string text, int end)
-    {
-        Match match = pattern.FindInContext(text, end);
-        if (!match.Success || match.Index + match.Length > end)
-        {
-            return match;
-        }
-
-        return end < text.Length ? pattern.FindInContext(text, end + 1) : Match.Empty;
-    }
-
-    private static bool TestsOneByOne(IReadOnlyCollection<PatternAtom>? atoms) => atoms is null || atoms.Any(atom => atom.IsWholeTextAnchor);
-
-    /// <summary>Whether a match may hold a line terminator. Searching line by line none may.</summary>
-    private static bool MayCrossLines(IReadOnlyCollection<PatternAtom>? atoms, MatcherOptions options) =>
-        options.Multiline && (atoms is null || NamedTerminator.MayMatch(atoms, options.LineTerminator));
 
     /// <summary>
-    /// What <c>^</c> and <c>$</c> take for the end of a line. ripgrep tells only its default engine, and only line by line, that a
-    /// NUL ends one.
+    /// The next match, which is never an empty one where <paramref name="previous"/> ended, so that every search moves on. After an empty match
+    /// ripgrep searches from the next character on, which <c>\G</c> shows.
+    /// </summary>
+    private static Match FindAfter(CompiledPattern pattern, string text, Match previous)
+    {
+        int end = previous.Index + previous.Length;
+        if (previous.Length > 0)
+        {
+            Match match = pattern.FindInContext(text, end);
+            if (!match.Success || match.Index + match.Length > end)
+            {
+                return match;
+            }
+        }
+
+        return end < text.Length ? pattern.FindInContext(text, end + LengthOfCharacter(text, end)) : Match.Empty;
+    }
+
+    private static int LengthOfCharacter(string text, int index) => char.IsSurrogatePair(text, index) ? 2 : 1;
+
+    /// <summary>
+    /// What <c>^</c> and <c>$</c> take for the end of a line. ripgrep tells its engine only line by line that a NUL ends one.
     /// </summary>
     private static LineTerminator AnchoredTerminator(MatcherOptions options) =>
-        options.LineTerminator == LineTerminator.Nul && (options.Multiline || options.Pcre2) ? LineTerminator.LineFeed : options.LineTerminator;
+        options.LineTerminator == LineTerminator.Nul && options.Multiline ? LineTerminator.LineFeed : options.LineTerminator;
 
     private static string Join(MatcherOptions options) =>
         string.Join('|', options.Patterns.Select(pattern => "(?:" + (options.FixedStrings ? EscapeRust(pattern) : pattern) + ")"));
@@ -160,21 +163,6 @@ public sealed class RipgrepMatcher
         }
 
         return escaped.ToString();
-    }
-
-    private static string CheckPcre2(string joined)
-    {
-        string translated = CaptureGroups.TranslatePythonNames(joined);
-        try
-        {
-            _ = new Regex(translated);
-        }
-        catch (RegexParseException exception)
-        {
-            throw new RipgrepPatternException(Pcre2ErrorText.Describe(joined, exception));
-        }
-
-        return translated;
     }
 
     private static string TranslateRust(string joined, MatcherOptions options)

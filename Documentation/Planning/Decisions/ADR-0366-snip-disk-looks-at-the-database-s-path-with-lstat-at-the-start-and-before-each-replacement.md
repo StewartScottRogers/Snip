@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-24
-- **Decided by:** Claude under Stewart's delegation (BL-861)
+- **Decided by:** Claude under Stewart's delegation (BL-861; the `-o` export, BL-880)
 
 ## Context
 
@@ -36,3 +36,24 @@ scan and at its end. So whatever another program put at the path during a scan, 
 
 - A database another gdu or snip wrote at the path during the scan is replaced by the one that ends last, as before.
 - Through the MCP server nothing is written (ADR-0213); the gate is asked before the database is removed or written.
+
+## The export of `-o` (BL-880)
+
+`-o FILE` had the same fault: a disk that filled up during the write lost the export that was there. The same two classes now serve both:
+`ReplacementFile` is the new file beside the path with the look just before the renaming, and `RegularFileCheck` tells what is no regular file.
+
+- **As gdu** (measured on Linux and Windows): links are followed and the file they lead to is replaced; a link that leads nowhere is replaced
+  itself; a pipe, a socket and a device are written to, and not opened before there is an export; a directory is refused only then; the new
+  file gets the old one's read, write and execute permissions and nothing else of it (no owner, time, extended attribute or second hard link), and one that replaces
+  nothing is its owner's alone (0600). An interrupted run leaves the old file, and the temporary one beside it.
+- **The temporary file is only ever created.** A name that is taken, also by a link, is left alone and another number tried, as Go does.
+- **When no file can be made beside the target** (a closed directory, a name with no room for more) gdu empties it and writes in place, so a full
+  disk loses it. Snip writes in place too, as the output must not differ, but first what needs more room, behind what the file holds. When that
+  fails it is cut off again, and the file is as it was. Only a run killed within that write, or a disk that fails, can still damage it.
+- **The content is flushed to the disk before the renaming**, so an error the system reports late does not cost the old file. gdu does not.
+- **What another program puts at the path during the write stays** when it is no regular file: `writing output file: rename ...: it is not a regular file`,
+  exit 1. gdu replaces it.
+- **The database stays open during the export**, as in gdu: on Windows `--db x -o x` then fails with `Access is denied.` and keeps the database.
+- **`/dev/stdout` is known by its link in `/proc/N/fd`**, as neither .NET nor the link's text says that anything is there.
+- **Left:** under a limit on file sizes (`ulimit -f`) Linux ends .NET's process, for any snip command, where gdu prints `file too large`. The old
+  file stays unless it was being written in place. On Windows, `-o C:` and `-o ::` word their error otherwise than gdu.

@@ -54,6 +54,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             system = system with { Processes = new CommandRefusingProcesses(system.Processes) };
         }
 
+        settings.ErrorReasons.AreKept = commandLine.Options.Writer.FailOnDataError;
         this.verbColours.ForEach(colours => colours.ApplyTo(commandLine.Options));
         settings.RunColours.Colours = settings.OutputColours.OfText(commandLine.Options, isTerminal: false);
         return this.Answer(commandLine);

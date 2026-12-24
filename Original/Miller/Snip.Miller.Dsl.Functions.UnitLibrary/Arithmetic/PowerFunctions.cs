@@ -11,7 +11,7 @@ internal static class PowerFunctions
     /// <param name="registry">The registry to add to.</param>
     public static void Register(MillerFunctionRegistry registry)
     {
-        MillerFunction power = ArithmeticDispositions.Power.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(RaiseInts), new FloatOperation(GoPower.Pow)));
+        MillerFunction power = ArithmeticDispositions.Power.ToFunction("**", NumericOperands.IntsOrFloats(new IntOperation(RaiseInts), new FloatOperation(GoPower.Pow)));
         registry.Register("**", power);
         registry.Register("pow", power);
     }

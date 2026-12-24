@@ -21,12 +21,17 @@ internal sealed class CompiledPattern
     /// <param name="expression">The .NET expression.</param>
     /// <param name="options">Its options.</param>
     /// <param name="settings">Whether it was written for <c>-P</c>, whose captures and limits are a backtracking engine's, and the time limits.</param>
-    public CompiledPattern(string expression, RegexOptions options, MatcherOptions settings)
+    /// <param name="groupNumbers">The numbers of the named groups, when the expression does not name them itself.</param>
+    public CompiledPattern(string expression, RegexOptions options, MatcherOptions settings, IReadOnlyDictionary<string, int>? groupNumbers = null)
     {
+        GroupNumbers = groupNumbers;
         isPcre2 = settings.Pcre2;
         linear = isPcre2 ? null : CompileLinear(expression, options);
         backtracking = new Regex(expression, options, linear is null ? settings.BacktrackingLimit : settings.LinearFallbackLimit);
     }
+
+    /// <summary>The numbers of the named groups; null when the expression names them itself.</summary>
+    public IReadOnlyDictionary<string, int>? GroupNumbers { get; }
 
     /// <summary>Whether anything in <paramref name="text"/> matches.</summary>
     /// <param name="text">The text.</param>

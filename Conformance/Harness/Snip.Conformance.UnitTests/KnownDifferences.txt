@@ -15,7 +15,7 @@ json: on Windows, piped to a program that stops reading, stops at once where jq 
 data: on Windows, piped to a program that stops reading, --csv output and redirected tee, emit and print word the message on standard error otherwise than mlr; the exit code is mlr's 1 (ADR-0192)
 search: on Windows a walked file named like a device, such as nul, is passed over without the error and exit 2 rg gives (BL-493)
 search: under --no-unicode, \p{...} is searched for where rg refuses it, and -i lets k and s in a class match the Kelvin sign and the long s (BL-505)
-search: -P does not read POSIX classes such as [[:upper:]], refuses \Q...\E and (?P=name), and accepts a group name used twice (ADR-0034, BL-506)
+search: -P refuses, saying that snip search does not support it, what .NET cannot match as PCRE2 does: \K, \X, \C, recursion, control verbs, script runs, (?[...]), the options J, a and r, scripts such as \p{Greek}, some look-behinds of several lengths, such as (?<=a?\b), and lazy repetitions that can match no text; with --no-unicode it matches characters where rg matches bytes (ADR-0034)
 fuzzy: --listen and --listen-unsafe without -f - fzf opens an HTTP server and shows the finder, snip never opens a network port, so it exits 2 and says so on standard error (ADR-0161)
 data: with --seed, two verbs of one chain that both draw random numbers while records flow, as in put then sample or put then put, alternate their draws record by record where mlr gives the first verb a batch of 500 first (BL-659)
 data: utf8-to-latin1 writes a character from U+0080 to U+00FF as UTF-8 where mlr writes its one Latin-1 byte, and latin1-to-utf8 reads a byte that is not UTF-8 as U+FFFD (ADR-0115, BL-640)
@@ -58,3 +58,4 @@ csv: in2csv converts a workbook that openpyxl refuses for a part snip does not r
 data: --ofmt and MLR_OFMT refuse a format, width or precision of more than 1,100, with which mlr makes up to 10 MB of each float (ADR-0341)
 disk: an ignore pattern in an -X or -G file that is not UTF-8 is accepted where gdu refuses it (ADR-0365, BL-854), and a class in a -G pattern can match a path separator where gdu's cannot (BL-855)
 data: template -t refuses a header name with a byte that is not UTF-8, where mlr keeps the byte (ADR-0368, BL-640)
+disk: -o on a full disk keeps an existing file no other can be made beside, which gdu empties, and leaves alone a pipe or directory another program puts at the path during the write (ADR-0366, BL-880)

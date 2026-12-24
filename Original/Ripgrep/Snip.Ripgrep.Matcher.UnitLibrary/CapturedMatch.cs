@@ -7,8 +7,9 @@ namespace Snip.Ripgrep.Matcher;
 public sealed class CapturedMatch
 {
     private readonly Match match;
+    private readonly IReadOnlyDictionary<string, int>? groupNumbers;
 
-    internal CapturedMatch(Match match) => this.match = match;
+    internal CapturedMatch(Match match, IReadOnlyDictionary<string, int>? groupNumbers) => (this.match, this.groupNumbers) = (match, groupNumbers);
 
     /// <summary>Where the whole match lies.</summary>
     public MatchSpan Span => new(match.Index, match.Length);
@@ -17,7 +18,8 @@ public sealed class CapturedMatch
     /// <param name="name">The group's name, or its number, counted in the order the groups open; 0 is the whole match.</param>
     public MatchSpan? FindGroup(string name)
     {
-        Group group = int.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? match.Groups[number] : match.Groups[name];
+        bool isNumbered = int.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out int number) || (groupNumbers?.TryGetValue(name, out number) ?? false);
+        Group group = isNumbered ? match.Groups[number] : match.Groups[name];
         return group.Success ? new MatchSpan(group.Index, group.Length) : null;
     }
 }

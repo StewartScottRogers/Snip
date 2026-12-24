@@ -289,16 +289,6 @@ public sealed class RipgrepMatcherTests
         Assert.AreEqual(expected, exception.ErrorText);
     }
 
-    [TestMethod]
-    public void Build_PatternPcre2RefusesForAnUnmappedReason_ThrowsDotNetsReasonInRipgrepsForm()
-    {
-        MatcherOptions options = Patterns("a{2,1}") with { Pcre2 = true };
-
-        RipgrepPatternException exception = Assert.ThrowsExactly<RipgrepPatternException>(() => RipgrepMatcher.Build(options));
-
-        StringAssert.StartsWith(exception.ErrorText, "rg: PCRE2: error compiling pattern at offset ");
-    }
-
     // Measured with rg -r, as the text each group is replaced by.
     [TestMethod]
     [DataRow("(\\w)(?P<w>\\w+) (?P<v>\\w+)", false, "one two", "o|ne|two|ne|two|")]

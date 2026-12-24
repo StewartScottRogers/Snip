@@ -18,4 +18,9 @@ public sealed class SearchedTextTests
 
     [TestMethod]
     public void FromString_Null_Throws() => Assert.ThrowsExactly<ArgumentNullException>(() => SearchedText.FromString(null!));
+
+    [TestMethod]
+    [DataRow("ab\u00E9\uFFFF", false)]
+    [DataRow("a\uD83D\uDE00", true)]
+    public void HasSupplementary_Text_TellsOfCharactersPastFfff(string text, bool expected) => Assert.AreEqual(expected, SearchedText.FromString(text).HasSupplementary);
 }

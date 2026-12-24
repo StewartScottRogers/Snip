@@ -9,8 +9,8 @@ internal static class BinaryMathFunctions
     /// <param name="registry">The registry to add to.</param>
     public static void Register(MillerFunctionRegistry registry)
     {
-        registry.Register("atan2", MathDispositions.Atan2.ToFunction(Atan2));
-        registry.Register("roundm", ArithmeticDispositions.Power.ToFunction(RoundToMultiple));
+        registry.Register("atan2", MathDispositions.Atan2.ToFunction("atan2", Atan2));
+        registry.Register("roundm", ArithmeticDispositions.Power.ToFunction("roundm", RoundToMultiple));
     }
 
     private static MillerValue Atan2(MillerValue y, MillerValue x) =>

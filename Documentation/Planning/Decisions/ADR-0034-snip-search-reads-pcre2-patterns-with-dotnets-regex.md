@@ -1,40 +1,59 @@
 # ADR-0034 — snip search reads -P (PCRE2) patterns with .NET's regular expressions
 
 - **Status:** Accepted
-- **Date:** 2026-12-17
-- **Decided by:** Claude under Stewart's delegation (BL-060)
+- **Date:** 2026-12-17, rewritten 2026-12-24 (BL-506)
+- **Decided by:** Claude under Stewart's delegation (BL-060, BL-486, BL-506)
 
 ## Context
 
-ripgrep 16.0.0's `-P`, `--pcre2` reads patterns in PCRE2's syntax: look-around, backreferences and the
+ripgrep 16.0.0's `-P`, `--pcre2` reads patterns in the syntax of PCRE2 10.45: look-around, backreferences and the
 rest of Perl's regular expressions that the default regex crate refuses. Snip is base class library only
-(no package), so it has no PCRE2. .NET's `System.Text.RegularExpressions` is a backtracking Perl-style
-engine whose syntax PCRE2 mostly shares: `(?<=...)`, `(?!...)`, `\1`, `(?<name>...)`, atomic groups
-and Unicode properties read the same in both. Measured with the pinned rg
-16.0.0: `-P '(?<=f)oo'` finds `oo` in `foo`; `-P 'b(?!ar)'` finds the `b` of `baz` and not of `bar`.
+(no package), so it has no PCRE2. .NET's `System.Text.RegularExpressions` is a backtracking engine that has most of
+PCRE2's constructs, and spells many of them the same.
+
+Until BL-506 a pattern went to .NET nearly as it was typed. That is not safe. .NET reads some PCRE2 patterns as something else
+without an error: `[[:upper:]]` as a class of the characters `[:uper` with a `]` after it, `[a-z-[b]]` as a class subtraction,
+`\w` as a class with other characters in it, `$` and `^` at other places. The user then gets a wrong answer that looks right.
 
 ## Decision
 
-`RipgrepMatcher` (`Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary`) passes `-P` patterns to .NET's
-regular expressions as they are, without the regex crate translator (ADR-0031): each pattern wrapped as
-`(?:...)` and joined with `|`, as ripgrep joins them, then wrapped for `-w` or `-x` and rewritten for
-`--crlf`, `--null-data` and `--no-unicode` like the default engine's patterns.
+`Snip.Ripgrep.Matcher.Pcre2` reads the whole pattern with a parser of its own, written from PCRE2's documentation and from what rg
+16.0.0 was measured to do (PCRE2's source was not read). The pattern is the one ripgrep gives PCRE2: each `-e` in `(?:...)`, joined
+with `|`, and wrapped for `-w` or `-x`.
 
-A pattern .NET refuses raises ripgrep's text, `rg: PCRE2: error compiling pattern at offset N: reason`.
-`Pcre2ErrorText` maps the .NET error kinds measured against rg 16.0.0 to PCRE2's reason and offset:
-a missing `)` and an unclosed `[` (offset at the joined pattern's end), an unmatched `)`, a quantifier
-after nothing or after another quantifier, and a reversed class range (offset one before .NET's). Any
-other kind keeps .NET's message and offset.
+1. `Pcre2PatternReader` and the readers it uses make a tree of `Pcre2Node`. They refuse what PCRE2 refuses, with its text and its
+   offset, which counts bytes of UTF-8 in the joined pattern.
+2. `Pcre2Checks` makes the checks PCRE2 makes once a pattern is read, in PCRE2's order: the lengths of look-behinds, missing groups,
+   the branches of conditions, and the compiled size.
+3. `Pcre2ExpressionWriter` writes the tree as a new .NET expression. **Nothing is copied from the pattern**, so nothing in it can come
+   to mean something else. Classes are written as the characters measured to be in them; case is written into the classes, because
+   .NET's own folding differs; and a look-behind that depends on the direction of matching is written as a look-ahead some
+   characters back, because .NET matches look-behinds from their end. A counted loop whose part can match no text is written as
+   copies, because .NET leaves a loop after an empty turn: `(?:|a|aab){0,2}b` would match `aab` in `aabb`, where PCRE2 matches it all. After an atomic part in a loop stands something always true, because .NET makes one run of `(?>a+){2}`.
+4. A pattern has up to four expressions, each compiled when a text first needs it: for text with characters past U+FFFF, which
+   are two characters in .NET, and for text with bytes that are not UTF-8 (ADR-0352).
 
-Capture groups are the exception (BL-486): `(?P<name>` is written as `(?<name>`, the spelling .NET knows, and when a
-pattern names a group its unnamed groups get explicit numbers, because .NET would number them before the named ones.
-`$1` under `-r` and `\1` in the pattern then mean the group they mean in PCRE2. Error offsets are mapped back.
+**What .NET cannot match as PCRE2 does is refused, never approximated**, in the form of ripgrep's own error:
+`rg: PCRE2: error compiling pattern at offset N: snip search does not support ...`, with exit code 2.
+
+snip is built with `InvariantGlobalization`, in which .NET leaves out pairs of letters such as `s` and `ſ`, so a check of classes or case
+has to run the built `snip`: unit tests run without that setting. The pairs left out are in `Pcre2Characters.AddedForms`.
+
+The time limit of ADR-0301 holds for these expressions, and prints PCRE2's own `match limit exceeded`.
 
 ## Consequences
 
-- `-P` searches match as ripgrep's do wherever PCRE2 and .NET share a construct.
-- PCRE2-only syntax .NET lacks (`\K`, `(*VERB)` control verbs, `(?|...)` branch reset, `\Q...\E`,
-  recursion `(?R)`, callouts) is refused with .NET's reason where rg would accept it, and .NET-only
-  syntax (`(?<a-b>...)` balancing groups, class subtraction) is accepted where rg would refuse it. A
-  `-P` pattern refused for an unmapped reason shows .NET's message, not PCRE2's. Each is a gap a later
-  task closes when a differential case meets it.
+- A `-P` search matches what rg's matches, or says that it cannot. Compared with rg 16.0.0 on random patterns and texts, and for every
+  class on every code point; what is left differs for the reasons below.
+- Refused where rg searches (BL-897 for `\K` and scripts, BL-900 for the rest): `\K`, `\X`, `\C`; recursion and calls of a group, `(?R)`, `(?1)`, `(?&name)`; `(*ACCEPT)`,
+  `(*COMMIT)`, `(*PRUNE)`, `(*SKIP)` and `(*THEN)`; script runs; non-atomic look-around; `(?[...])`; conditions on a version, on
+  recursion or with a callout; the options `J`, `a` and `r`; scripts and other properties than general categories, such as `\p{Greek}`.
+- Also refused, because .NET matches these otherwise or fails with an exception: a look-behind of several lengths when it holds an atomic part, a
+  condition, `\R` or a backreference of several lengths, or needs more than 100 alternatives; a look-behind of several lengths that looks at the text after it, as
+  `(?<=a?$)b` does, because rg takes the place it stands at for the end of the text, and so matches `b` in `ab`; a lazy repetition
+  of what can match no text, such as `(?:a?)+?b` (BL-898); and more than 3,000 classes such as `\w` in one pattern.
+- With `--no-unicode` PCRE2 matches bytes and snip characters (BL-901): `.` and `\W` match `é` once where rg matches each of its two bytes. A
+  byte past 7F in the pattern as a number, in a class or repeated is refused.
+- PCRE2's limits are worked out, not measured, so close to the greatest compiled size rg can decide otherwise, and rg refuses more than about
+  a thousand look-behinds of several lengths as too complicated, which snip searches for.
+- How rg prints and counts matches it finds again in its buffer is another matter, the same for both engines (BL-755).

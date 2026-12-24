@@ -6,7 +6,7 @@ Follow the root CLAUDE.md. At most 8,192 characters.
 
 ## Licence and attribution
 
-Miller is under the BSD 2-Clause licence (SPDX `BSD-2-Clause`), confirmed from `LICENSE.txt` at tag v6.24.0 (ADR-0003); the repository has no `LICENSE` or `NOTICE` file at that tag. Miller's source may therefore be read and translated; evidence in `Documentation/Product/Upstreams/Miller.md`.
+Miller is under the BSD 2-Clause licence (SPDX `BSD-2-Clause`), confirmed from `LICENSE.txt` at tag v6.24.0 (ADR-0003); the repository has no `LICENSE` or `NOTICE` file at that tag. Its source may be read and translated; see `Documentation/Product/Upstreams/Miller.md`.
 
 Whatever ships code derived from Miller, source or binary, must carry this notice, followed by the licence's two conditions and its disclaimer as `LICENSE.txt` words them:
 
@@ -22,9 +22,9 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 
 ## Wiring (BL-176)
 
-- `MillerRun` follows mlr's two passes. Pass one is `MillerCommandLineParser` with the scan closure: each `IMillerVerb.Scan` measures its arguments, and help and flag errors stop the run there. Pass two (`Build`) makes the transformers in chain order, which is when DSL parse errors and `put -v` output appear. Then the reader is checked first and the writer second, as mlr checks them.
+- `MillerRun` follows mlr's two passes. Pass one is `MillerCommandLineParser` with the scan closure: each `IMillerVerb.Scan` measures its arguments, and help and flag errors stop the run there. Pass two (`Build`) makes the transformers in chain order, which is when DSL parse errors and `put -v` output appear. Then the reader is checked, then the writer.
 - `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, `OutputVerbAdapter` for `tee` and `split`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). Such a library lists its verbs in its own catalogue, which `MillerVerbCatalogue` reads: porting one changes nothing here.
-- A test takes a verb out of `FakeMillerSystem.PortedVerbs`, or adds one, rather than name one that is not ported yet.
+- A test takes a verb out of `FakeMillerSystem.PortedVerbs`, or adds one.
 - A verb that ignores input (`seqgen`) runs through `BatchedSourceTransformer` when it is first. `MillerChain` gives a record the context its verb emits it with (ADR-0240).
 - `skip-trivial-records` sets `Reader.SkipTrivialRecords` as it is built. `join` copies the value then.
 - `put` and `filter` share one `DslVerbEnvironment` per chain (`MillerDslSeams`), so function literals are numbered across `then`.
@@ -45,7 +45,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
     records of its batch, so with `--pass-comments` a JSON batch is read whole before it is sent (ADR-0323).
   - A failure of `tee` or `split` (`MillerStopException.EndsLaterVerbs`) ends the verbs after it and the writer, and keeps the output (ADR-0255).
   - A failure after a `tee` or `split` is held back by `MillerChain` until their files have the rest of the batch (ADR-0255).
-  - A writer error keeps the output.
+  - A writer error keeps the output. So does the data error of `-x` (`MillerDataErrorCheck`, ADR-0374), held back to the end of the batch.
   - `WriteStandardOutputAheadOfRecords` (redirects to stdout) writes at once.
 - The real seams come from `MillerSystem.ForOneRun`:
   - `MillerDiskFiles` gives Go's error texts for each platform.

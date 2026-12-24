@@ -10,7 +10,7 @@ namespace Snip.Conformance.Fzf;
 /// <remarks>
 /// Every case runs filter mode (<c>-f</c>), or fails before reading input: without <c>-f</c> fzf waits for a
 /// terminal and never exits. Both programs get <c>FZF_DEFAULT_OPTS</c> and <c>FZF_DEFAULT_OPTS_FILE</c> set empty,
-/// so the developer's own settings never reach either. The input is five plain ASCII lines that name no real file,
+/// so the developer's own settings never reach either. The input is lines given here that name no real file,
 /// so no case depends on the platform.
 /// </remarks>
 [TestClass]
@@ -26,6 +26,14 @@ public sealed class FzfDifferentialTests
 
     // Lines whose --with-nth fields end in blanks, the last line's under a background colour.
     private static readonly byte[] BlankEndedCandidates = Encoding.ASCII.GetBytes("a b\nab\na \u001b[41m \u001b[0m\n");
+
+    // Lines whose escape sequences --ansi takes out in part: links and titles with characters outside ASCII or a control
+    // character, cut off or without an end, and sequences that hold or erase a character past U+FFFF.
+    private static readonly byte[] EscapedCandidates = Encoding.UTF8.GetBytes(string.Join('\n',
+        "\u001b]8;;é\u0007foo\u001b]8;;\u0007bar", "b\u001b]8;;http://x/日😀\u001b\\foo\u001b]8;;\u001b\\", "\u001b]0;é\u0007foo b", "b\u001b]8;;x\u0001y\u0007foo",
+        "b\u001b]0;\u0001y\u0007foo", "b\u001b]0;\u0007foo", "foo b\u001b]8;;\u001b", "b\u001b]8;;é foo", "b\u001b]é\u0007foo", "b\u001b]", "b\u001b]8", "foo b\u001b",
+        "b\u001b\\5mfoo", "b😀\bfoo\u001b😀d", "e\u0301\bfoo\b\bb", "\u001b[1;31mfoo\u001b[1 q b", "\u001b[>4mfoo\u001b[1", "\u000efoo\u000f b\u001b(B", "\u009b31mfoo b", "b\0\u001b]8;;é\0\u0007foo",
+        string.Empty));
 
     // fzf reads candidates from standard input, so the tree it runs in stays empty.
     private static readonly FixtureTreeBuilder EmptyFixture = new();
@@ -111,6 +119,23 @@ public sealed class FzfDifferentialTests
     [DataRow("'a\\ \\ ", "--with-nth=1..", "--ansi")]
     public async Task WithNth_MatchesTheFieldsWithoutTheirTrailingWhiteSpace_MatchesFzf(string query, params string[] options) =>
         await AssertMatchesFzfAsync(BlankEndedCandidates, new Dictionary<string, string?>(), ["-f", query, .. options]);
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("", "--print0")]
+    [DataRow("", "--read0", "--print0")]
+    [DataRow("", "--tac", "--no-sort")]
+    [DataRow("", "--with-nth=2..")]
+    [DataRow("", "--accept-nth={1}|{2}")]
+    [DataRow("fb")]
+    [DataRow("'foo")]
+    [DataRow("^foo")]
+    [DataRow("foo$")]
+    [DataRow("8;;")]
+    [DataRow("^foo", "--nth=1")]
+    [DataRow("^foo", "--with-nth=1")]
+    public async Task Ansi_TakesOutTheEscapesOfEachLine_MatchesFzf(string query, params string[] options) =>
+        await AssertMatchesFzfAsync(EscapedCandidates, new Dictionary<string, string?>(), ["-f", query, "--ansi", .. options]);
 
     [TestMethod]
     public async Task DefaultOptsError_NamesTheVariable_MatchesFzf() =>

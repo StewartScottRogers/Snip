@@ -13,14 +13,7 @@ internal static class MathArguments
     /// <returns><see langword="true"/> when every argument is a number.</returns>
     public static bool AllNumeric(IReadOnlyList<MillerValue> arguments) => arguments.All(IsNumeric);
 
-    /// <summary>Tells whether every argument is an int.</summary>
-    /// <param name="arguments">The arguments.</param>
-    /// <returns><see langword="true"/> when every argument is an int.</returns>
-    public static bool AllInts(IReadOnlyList<MillerValue> arguments) => arguments.All(IsInt);
-
     private static bool IsNotLegit(MillerValue argument) => argument.Kind is MillerValueKind.Absent or MillerValueKind.Error or MillerValueKind.Null;
 
     private static bool IsNumeric(MillerValue argument) => argument.IsNumeric;
-
-    private static bool IsInt(MillerValue argument) => argument.Kind == MillerValueKind.Int;
 }

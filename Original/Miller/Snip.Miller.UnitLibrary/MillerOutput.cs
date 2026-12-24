@@ -17,6 +17,8 @@ internal sealed class MillerOutput(TextWriter output, TextWriter error, TextWrit
     /// <summary>How many characters may be held before they are written although the batch goes on.</summary>
     internal const int LargestHeldLength = 16 * 1024 * 1024;
 
+    private bool heldHasEnded;
+
     /// <summary>Gets the text held for standard output, or for the file <c>-I</c> rewrites: records, print text and passed comments, in order.</summary>
     public StringWriter Held { get; } = new();
 
@@ -28,6 +30,9 @@ internal sealed class MillerOutput(TextWriter output, TextWriter error, TextWrit
 
     /// <summary>Gets the field names <c>unflatten</c> has warned about: mlr warns about each once a run, whichever verb or auto-unflatten meets it first.</summary>
     public ISet<string> WarnedUnflattenNames { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>Ends the ordered stream: what is held stays, and <c>print</c> text that comes later is dropped, as mlr's writer takes nothing after a data error.</summary>
+    public void EndHeld() => this.heldHasEnded = true;
 
     /// <summary>Writes what is held to standard output, or to the file <c>-I</c> rewrites.</summary>
     public void WriteHeld()
@@ -51,6 +56,11 @@ internal sealed class MillerOutput(TextWriter output, TextWriter error, TextWrit
     /// <inheritdoc/>
     public void WriteStandardOutput(string text)
     {
+        if (this.heldHasEnded)
+        {
+            return;
+        }
+
         this.Held.Write(text);
         this.WriteHeldWhenLarge();
     }

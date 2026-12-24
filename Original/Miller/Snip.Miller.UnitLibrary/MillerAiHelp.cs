@@ -61,6 +61,8 @@ internal static class MillerAiHelp
           names and codes joined by `-`: `red`, `bold-170`, `plain`. NIDX and YAML are never coloured. For output another program reads, leave `-C` out.
         - `--no-shell`, or `MLR_NO_SHELL` set to `1`, `true` or `yes`, starts no program for the whole run: `system` and
           `exec` give `(error)`, and `| command`, `tee -p` and `--prepipe` end with exit 1. The DSL cannot undo it.
+        - `-x`, or `MLR_FAIL_ON_DATA_ERROR` set, before the verb: ends with exit 1 at the first record with a field that holds an error, instead of
+          writing `(error)`, and names its place and field, and for most functions the reason. Not for `tee`, `split` and redirects.
         - Information: `--version`, `--bare-version`, `-h`/`--help`, `snip data help`, `snip data version`,
           `snip data <verb> --help`, `--list-color-names`, `--list-color-codes`. Lists: `-l` (verbs), `-f` (DSL
           functions), `-k` (DSL keywords). Usages of all: `-L`, `-F`, `-K`, and `-g` (main flags), which stops with

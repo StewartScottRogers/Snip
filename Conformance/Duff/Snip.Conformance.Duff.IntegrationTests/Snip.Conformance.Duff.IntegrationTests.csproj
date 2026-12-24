@@ -14,4 +14,9 @@
     <ProjectReference Include="..\..\..\Hosts\Snip\Snip.Console\Snip.Console.csproj" />
   </ItemGroup>
 
+  <!-- Windows PowerShell runs on Windows only, and Test-CsvkitAndDuff.ps1 fails when a test is skipped. -->
+  <ItemGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <Compile Remove="WindowsPowerShellNamesTests.cs" />
+  </ItemGroup>
+
 </Project>

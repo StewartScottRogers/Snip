@@ -29,6 +29,10 @@ internal static class MountPoints
         return text is not null && text.StartsWith("Volume{", StringComparison.Ordinal) && Includes(info) ? @"\\?\" + text : text;
     }
 
+    /// <summary>Tells whether a mount point is at a path; off Windows none is.</summary>
+    /// <param name="path">The path, absolute or from the working directory.</param>
+    public static bool HasMountPointTagAt(string path) => HasMountPointTagHere(Path.GetFullPath(path));
+
     /// <summary>Tells whether the entry at a path has the mount point tag, on Windows.</summary>
     /// <param name="fullPath">The entry's absolute path.</param>
     /// <returns><see langword="false"/> also when nothing is there.</returns>

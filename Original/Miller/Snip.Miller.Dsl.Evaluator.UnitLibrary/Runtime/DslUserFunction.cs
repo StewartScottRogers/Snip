@@ -113,6 +113,6 @@ internal sealed class DslUserFunction(string name, IReadOnlyList<DslParameter> p
             throw new MillerDslException(gateFailure.Message, exception);
         }
 
-        return MillerValue.Error;
+        return MillerError.Because(exception.Message);
     }
 }

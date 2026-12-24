@@ -12,15 +12,15 @@ internal static class AdditiveFunctions
     {
         FloatOperation add = new(Add);
         FloatOperation subtract = new(Subtract);
-        registry.Register("+", SignOrBinary(new UnaryOperation(NumericOperands.Identity), ArithmeticDispositions.Plus.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(AddInts), add))));
-        registry.Register("-", SignOrBinary(new UnaryOperation(NumericOperands.Negate), ArithmeticDispositions.Minus.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(SubtractInts), subtract))));
-        registry.Register(".+", ArithmeticDispositions.Plus.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(AddIntsWrapping), add)));
-        registry.Register(".-", ArithmeticDispositions.DotMinus.ToFunction(NumericOperands.IntsOrFloats(new IntOperation(SubtractIntsWrapping), subtract)));
+        registry.Register("+", SignOrBinary("+", new UnaryOperation(NumericOperands.Identity), ArithmeticDispositions.Plus.ToFunction("+", NumericOperands.IntsOrFloats(new IntOperation(AddInts), add))));
+        registry.Register("-", SignOrBinary("-", new UnaryOperation(NumericOperands.Negate), ArithmeticDispositions.Minus.ToFunction("-", NumericOperands.IntsOrFloats(new IntOperation(SubtractInts), subtract))));
+        registry.Register(".+", ArithmeticDispositions.Plus.ToFunction(".+", NumericOperands.IntsOrFloats(new IntOperation(AddIntsWrapping), add)));
+        registry.Register(".-", ArithmeticDispositions.DotMinus.ToFunction(".-", NumericOperands.IntsOrFloats(new IntOperation(SubtractIntsWrapping), subtract)));
     }
 
-    private static MillerFunction SignOrBinary(UnaryOperation sign, MillerFunction binary)
+    private static MillerFunction SignOrBinary(string name, UnaryOperation sign, MillerFunction binary)
     {
-        MillerFunction unary = ArithmeticDispositions.UnarySign.ToFunction(sign);
+        MillerFunction unary = ArithmeticDispositions.UnarySign.ToFunction(name, sign);
         return call => call.Arguments.Count == 1 ? unary(call) : binary(call);
     }
 

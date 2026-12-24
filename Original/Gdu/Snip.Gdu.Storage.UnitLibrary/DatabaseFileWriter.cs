@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Scanner.Filters;
 using Snip.SideEffects;
@@ -67,57 +66,25 @@ internal sealed class DatabaseFileWriter(string path, bool windows, IScanFileSys
     private string? WriteBesideAndMove(AnalysisRecord? analysis, IReadOnlyList<StoredItem> items)
     {
         SideEffectGate.ThrowIfFileWriteRefused(path);
-        string written = $"{FullPath}.{Guid.NewGuid():N}.tmp";
-        string? failure = WriteAndMove(written, analysis, items);
-        if (failure is not null)
-        {
-            RemoveIfPossible(written);
-        }
-
-        return failure;
-    }
-
-    private string? WriteAndMove(string written, AnalysisRecord? analysis, IReadOnlyList<StoredItem> items)
-    {
         try
         {
-            using (FileStream file = new(written, FileMode.CreateNew, FileAccess.Write))
+            using ReplacementFile written = ReplacementFile.Create($"{FullPath}.{Guid.NewGuid():N}.tmp", isForOwnerAlone: false);
+
+            // A database only its owner may read stays so.
+            written.CopyPermissionsFrom(FullPath);
+            GduSqliteDatabase.Write(written.Content, analysis, items);
+            written.FinishContent();
+            string? refusal = written.MoveOver(FullPath, files, Check.FindRefusalOf);
+            if (refusal is null)
             {
-                CopyPermissions(FullPath, written);
-                GduSqliteDatabase.Write(file, analysis, items);
+                RememberFile();
             }
 
-            return MoveOverDatabase(written);
+            return refusal;
         }
         catch (Exception failure) when (ScanDatabase.IsFileFailure(failure))
         {
             return IgnoreFileLines.OpenFailure(path, failure, windows);
-        }
-    }
-
-    // Keep the look and the renaming next to each other: what is put at the path between them is lost.
-    private string? MoveOverDatabase(string written)
-    {
-        bool isReplacing = Check.GetEntry() is not null;
-        if (Check.FindRefusal() is string refusal)
-        {
-            return refusal;
-        }
-
-        File.Move(written, FullPath, overwrite: isReplacing);
-        RememberFile();
-        return null;
-    }
-
-    private static void RemoveIfPossible(string written)
-    {
-        try
-        {
-            File.Delete(written);
-        }
-        catch (Exception failure) when (ScanDatabase.IsFileFailure(failure))
-        {
-            // Its directory is gone or closed: the write has failed already, for the same reason.
         }
     }
 
@@ -150,14 +117,4 @@ internal sealed class DatabaseFileWriter(string path, bool windows, IScanFileSys
     // What is at the path itself: a link is not followed.
     private (long Length, DateTimeOffset Modified)? LookAtFile() =>
         Check.GetEntry() is { } entry ? (entry.ApparentSize, entry.ModificationTime) : null;
-
-    // A database only its owner may read stays so.
-    [ExcludeFromCodeCoverage(Justification = "Windows has no such permissions, so no one system runs both ways.")]
-    private static void CopyPermissions(string source, string target)
-    {
-        if (!OperatingSystem.IsWindows() && File.Exists(source))
-        {
-            File.SetUnixFileMode(target, File.GetUnixFileMode(source));
-        }
-    }
 }

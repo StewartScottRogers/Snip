@@ -9,6 +9,8 @@ internal sealed class ScriptedSystemRunner : IMillerSystemRunner
 
     public string? Output { get; set; }
 
+    public bool CommandsAreDisabled { get; set; }
+
     public string? LastCommandLine { get; private set; }
 
     public MillerProgramRequest? LastRequest { get; private set; }

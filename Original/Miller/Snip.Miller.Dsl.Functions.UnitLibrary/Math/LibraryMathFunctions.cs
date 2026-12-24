@@ -45,9 +45,12 @@ internal static class LibraryMathFunctions
     {
         foreach ((string name, Func<double, double> function) in Functions)
         {
-            registry.Register(name, MathDispositions.Unary.ToFunction(number => MillerValue.FromFloat(function(NumericOperands.ToDouble(number)))));
+            registry.Register(name, MathDispositions.Unary.ToFunction(NameInReason(name), number => MillerValue.FromFloat(function(NumericOperands.ToDouble(number)))));
         }
     }
+
+    /// <summary>The function as mlr 6.24.0 names it in the reason of a type error: <c>cbrt</c> is called <c>atan</c>.</summary>
+    private static string NameInReason(string name) => name == "cbrt" ? "atan" : name;
 
     private static double Log10(double x) => GoLog.Log(x) * InverseLn10;
 }

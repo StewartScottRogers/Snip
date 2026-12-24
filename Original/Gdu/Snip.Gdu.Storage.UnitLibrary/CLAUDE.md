@@ -13,6 +13,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - A database is written beside its path and renamed over it. The scan first saves one marked `unfinished`.
 - `DatabasePathCheck` tells what is at the path, by `lstat`, and whether it may be replaced. Ask it just before anything is replaced, not only at the
   start, and never open the path to find out what it is (ADR-0366).
+- `ReplacementFile` (the new file, the last look and the renaming) and `RegularFileCheck` are shared with `-o`'s `GduOutputFile`.
 - `GduSqliteDatabase` knows gdu's two tables. `Sqlite/` is the file format alone, from sqlite.org's `fileformat2.html`; no SQLite source is read. The reader skips index b-trees.
 - The file is untrusted: every page is read at most once and every length is checked before use. `Load_AnyByteChanged_LoadsOrFails` replaces each byte of a small database: keep it green.
 - After a change to the writer, check a database of some thousand files with a real SQLite's `PRAGMA integrity_check` and with the pinned gdu: only they read the index.

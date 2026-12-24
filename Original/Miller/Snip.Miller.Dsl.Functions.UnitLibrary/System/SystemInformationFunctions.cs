@@ -17,12 +17,12 @@ internal static class SystemInformationFunctions
         registry.Register("hostname", HostName);
         registry.Register("os", call => MillerValue.FromString(call.Context.SystemRunner.OperatingSystemName));
         registry.Register("version", _ => MillerValue.FromString(MillerVersion));
-        registry.Register("next", _ => MillerValue.Error);
+        registry.Register("next", _ => MillerError.Because("next() is only available in mlr script mode"));
     }
 
     private static MillerValue HostName(MillerFunctionCall call)
     {
         string? hostName = call.Context.SystemRunner.HostName;
-        return hostName is null ? MillerValue.Error : MillerValue.FromString(hostName);
+        return hostName is null ? MillerError.Because("could not retrieve system hostname") : MillerValue.FromString(hostName);
     }
 }

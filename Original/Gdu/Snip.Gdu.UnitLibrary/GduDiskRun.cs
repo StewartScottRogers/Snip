@@ -226,7 +226,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         }
 
         Func<ScanOutcome> analysis = AnalysisOf(options, database, roots[0], () => Scan(options, filters.All, paths, invocation.Cancellation));
-        return options.OutputFile.Length > 0 ? Export(options, attributes, analysis, roots[0]) : List(options, filters, analysis, roots);
+        return options.OutputFile.Length > 0 ? Export(options, attributes, analysis, roots[0], database) : List(options, filters, analysis, roots);
     }
 
     // The scans of the terminal UI. A database holds one root (gdu's checkMultiPathSupport), and so does an export.
@@ -296,14 +296,21 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         return imported.Root is null ? GduExit.Failure(invocation, imported.ErrorMessage!) : PrintListing(imported.Root, options);
     }
 
-    private int Export(GduOptions options, JsonExportAttributes attributes, Func<ScanOutcome> analysis, string root)
+    private int Export(GduOptions options, JsonExportAttributes attributes, Func<ScanOutcome> analysis, string root, ScanDatabase? database)
     {
-        string? error = options.OutputFile == StandardOutputName ? null : environment.OutputFile.CheckWritable(options.OutputFile);
-        if (error is not null)
+        if (options.OutputFile == StandardOutputName)
         {
-            return GduExit.Failure(invocation, error);
+            return ExportThrough(Print, options, attributes, analysis, root);
         }
 
+        GduOutputFile file = environment.NewOutputFile(options.OutputFile);
+        return file.CheckWritable() is string error
+            ? GduExit.Failure(invocation, error)
+            : ExportThrough(export => WriteExport(file, export, options, database), options, attributes, analysis, root);
+    }
+
+    private int ExportThrough(Func<string, int> write, GduOptions options, JsonExportAttributes attributes, Func<ScanOutcome> analysis, string root)
+    {
         log.AnalysisStarts([root]);
         string fileRefusal = $"scanning dir: exporting a file is not supported: {root}";
         if (ScansPipeSocketOrDevice(options, root))
@@ -312,33 +319,21 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         }
 
         ScanOutcome outcome = analysis();
-        if (outcome.Error is not null)
-        {
-            return GduExit.Failure(invocation, outcome.Error);
-        }
-
-        if (outcome.Root is not DiskDirectory directory)
-        {
-            return GduExit.Failure(invocation, fileRefusal);
-        }
-
-        string export = JsonAnalysisWriter.Write(directory, JsonExportShape.Select(directory, ListingOf(options)), attributes, environment.Clock);
-        return WriteExport(options.OutputFile, export);
+        return outcome.Root is DiskDirectory directory
+            ? write(JsonAnalysisWriter.Write(directory, JsonExportShape.Select(directory, ListingOf(options)), attributes, environment.Clock))
+            : GduExit.Failure(invocation, outcome.Error ?? fileRefusal);
     }
 
     // A scan takes it for a directory that cannot be read, and such a directory is exported.
     private bool ScansPipeSocketOrDevice(GduOptions options, string root) =>
         !options.ReadFromStorage && ScanRoots.FollowedEntry(root, environment.ScanFiles) is { IsPipeSocketOrDevice: true };
 
-    private int WriteExport(string path, string export)
+    private int WriteExport(GduOutputFile file, string export, GduOptions options, ScanDatabase? database)
     {
-        if (path == StandardOutputName)
-        {
-            return Print(export);
-        }
-
-        GduOutputFile.Write(path, export);
-        return GduExit.Success;
+        using IDisposable? heldDatabase = database?.HoldOpen();
+        return file.Write(export) is string error
+            ? GduExit.Failure(invocation, (options.ReadFromStorage ? "reading stored analysis: " : "scanning dir: ") + error)
+            : GduExit.Success;
     }
 
     private int List(GduOptions options, GduScanFilters filters, Func<ScanOutcome> analysis, List<string> roots)

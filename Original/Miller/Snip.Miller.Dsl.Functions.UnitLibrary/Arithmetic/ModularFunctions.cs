@@ -18,18 +18,20 @@ internal static class ModularFunctions
     /// <param name="registry">The registry to add to.</param>
     public static void Register(MillerFunctionRegistry registry)
     {
-        registry.Register("madd", ToFunction(new ModularOperation(AddModulo)));
-        registry.Register("msub", ToFunction(new ModularOperation(SubtractModulo)));
-        registry.Register("mmul", ToFunction(new ModularOperation(MultiplyModulo)));
-        MillerFunction raise = ToFunction(new ModularOperation(RaiseModulo));
-        registry.Register("mexp", call => IsNegativeInt(call.Arguments[1]) ? MillerValue.Error : raise(call));
+        registry.Register("madd", ToFunction("madd", new ModularOperation(AddModulo)));
+        registry.Register("msub", ToFunction("msub", new ModularOperation(SubtractModulo)));
+        registry.Register("mmul", ToFunction("mmul", new ModularOperation(MultiplyModulo)));
+        MillerFunction raise = ToFunction("mexp", new ModularOperation(RaiseModulo));
+        registry.Register("mexp", call => IsNegativeInt(call.Arguments[1])
+            ? MillerError.Because($"mexp: negative exponent disallowed; got {call.Arguments[1].IntValue}")
+            : raise(call));
     }
 
-    private static MillerFunction ToFunction(ModularOperation operation) => call => Apply(call.Arguments, operation);
+    private static MillerFunction ToFunction(string name, ModularOperation operation) => call => Apply(name, call.Arguments, operation);
 
     private static bool IsNegativeInt(MillerValue value) => value.Kind == MillerValueKind.Int && value.IntValue < 0;
 
-    private static MillerValue Apply(IReadOnlyList<MillerValue> arguments, ModularOperation operation)
+    private static MillerValue Apply(string name, IReadOnlyList<MillerValue> arguments, ModularOperation operation)
     {
         MillerValue? notLegit = FindErrorAbsentOrNull(arguments);
         if (notLegit is not null)
@@ -37,9 +39,14 @@ internal static class ModularFunctions
             return notLegit;
         }
 
-        if (!AreAllInts(arguments) || arguments[2].IntValue == 0)
+        if (!AreAllInts(arguments))
         {
-            return MillerValue.Error;
+            return MillerError.UnacceptableTypes(name, arguments[0], arguments[1], arguments[2]);
+        }
+
+        if (arguments[2].IntValue == 0)
+        {
+            return MillerError.Because($"{name}: zero modulus");
         }
 
         return MillerValue.FromInt(operation(arguments[0].IntValue, arguments[1].IntValue, arguments[2].IntValue));

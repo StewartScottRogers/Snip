@@ -160,7 +160,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
         {
             _used.Remove(undone);
         }
-        else
+        else if (!spec.LeftOutOfUsage)
         {
             _used.Use(spec.UsageToken, spec.MovesOnRepeat);
         }
@@ -191,12 +191,28 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
         }
 
         KeyValuePair<string, string?>? suggestion = SimilarOptionFinder.Find(name, unix);
-        if (suggestion?.Value is string token)
+        if (suggestion is { } similar)
         {
-            _used.Use(token, movesOnRepeat: false);
+            CountAsGiven(similar);
         }
 
         return FdUsageErrors.UnknownArgument("--" + name, suggestion?.Key, _used.UsageLine(programName));
+    }
+
+    /// <summary>
+    /// Counts the option clap suggests as given, as its usage line does: the line lists it, or, when it undoes another, leaves
+    /// that one out.
+    /// </summary>
+    private void CountAsGiven(KeyValuePair<string, string?> suggestion)
+    {
+        if (suggestion.Value is string token)
+        {
+            _used.Use(token, movesOnRepeat: false);
+        }
+        else if (FdOptionCatalogue.FindLong(suggestion.Key, unix)?.Undoes is string undone)
+        {
+            _used.Remove(undone);
+        }
     }
 
     private FdCommandLineException UnknownShort(char name) =>

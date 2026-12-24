@@ -139,6 +139,19 @@ public sealed class FzfFinderChildStateTests
     }
 
     [TestMethod]
+    public async Task Expander_UnderAnsi_LeavesOutALinkWithACharacterOutsideAscii()
+    {
+        RecordingPart part = new();
+        FinderRun run = FinderRun.With([part], ["b\u001b]8;;é\u0007c"], ["--ansi"]);
+        await run.SeesAsync("1/1");
+        FzfFinderSession session = part.Session;
+
+        using FzfExpandedCommand command = session.Services.Get<FzfPlaceholderExpander>().Expand("{}", false, session.Services.Get<IFzfPlaceholderState>());
+
+        Assert.AreEqual("'bc'", command.Command);
+    }
+
+    [TestMethod]
     [DataRow("a,b", "\n")]
     [DataRow("a,b", "\0")]
     public async Task Expander_WritesTheItemsOfAFileWithThePrintSeparator(string records, string separator)

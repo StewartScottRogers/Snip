@@ -24,12 +24,12 @@ internal static class DotFunction
 
         if (left.Kind == MillerValueKind.Array)
         {
-            return MillerValue.Error;
+            return MillerError.UnacceptableTypes(".", left, right);
         }
 
         if (MillerStringText.IsCollection(right))
         {
-            return GivesAbsentBesideCollection(left) ? MillerValue.Absent : MillerValue.Error;
+            return GivesAbsentBesideCollection(left) ? MillerValue.Absent : MillerError.UnacceptableTypes(".", left, right);
         }
 
         return JoinScalars(left, right);
@@ -39,7 +39,7 @@ internal static class DotFunction
     {
         if (IsErrorOrFunct(left) || IsErrorOrFunct(right))
         {
-            return MillerValue.Error;
+            return MillerError.UnacceptableTypes(".", left, right);
         }
 
         return left.Kind == MillerValueKind.Null || right.Kind == MillerValueKind.Null ? JoinNull(left, right) : JoinPresent(left, right);
@@ -85,7 +85,7 @@ internal static class DotFunction
 
         return left.Kind == MillerValueKind.Bytes && right.Kind == MillerValueKind.Bytes
             ? MillerValue.FromBytes([.. left.BytesValue.Span, .. right.BytesValue.Span])
-            : MillerValue.Error;
+            : MillerError.UnacceptableTypes(".", left, right);
     }
 
     private static bool IsErrorOrFunct(MillerValue value) => value.Kind is MillerValueKind.Error or MillerValueKind.Function;

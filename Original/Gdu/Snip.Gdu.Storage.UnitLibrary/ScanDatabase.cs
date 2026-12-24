@@ -51,7 +51,7 @@ public sealed class ScanDatabase(string path, bool windows, char separator, ISca
     internal static string? MissingError(string path, bool windows, IScanFileSystem disk)
     {
         string fullPath = Path.GetFullPath(path);
-        if (DatabasePathCheck.IsNulDevice(path, disk.IsWindows) || ScanRoots.EntryThroughLink(fullPath, disk) is not null)
+        if (RegularFileCheck.IsNulDevice(path, disk.IsWindows) || ScanRoots.EntryThroughLink(fullPath, disk) is not null)
         {
             return null;
         }
@@ -75,6 +75,23 @@ public sealed class ScanDatabase(string path, bool windows, char separator, ISca
         }
 
         return (replace ? Remove() : null) ?? (_writer.Check.GetEntry() is { ApparentSize: > 0 } ? null : CreateEmpty());
+    }
+
+    /// <summary>
+    /// Keeps the database's file open, as gdu does for a whole run. Windows then lets nothing be renamed over it, so an export to the
+    /// same path fails there and the database stays.
+    /// </summary>
+    /// <returns>What closes it, or <see langword="null"/> when it cannot be opened.</returns>
+    public IDisposable? HoldOpen()
+    {
+        try
+        {
+            return new FileStream(Path.GetFullPath(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        }
+        catch (Exception failure) when (IsFileFailure(failure))
+        {
+            return null;
+        }
     }
 
     /// <summary>

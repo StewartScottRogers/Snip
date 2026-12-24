@@ -111,6 +111,23 @@ public sealed class DuffDifferentialTests
         await AssertMatchesDuffAsync("same.txt\ncopy.txt\nother.txt\n", []);
 
     [TestMethod]
+    [DataRow("same.txt\0x\ncopy.txt\0\n")]
+    [DataRow("\0same.txt\ncopy.txt\n")]
+    [DataRow("same.txt\0copy.txt\0")]
+    [DataRow("no-such-file\0same.txt\n")]
+    public async Task NoOperand_ANameThatHoldsNul_EndsThere_MatchesDuff(string names) =>
+        await AssertMatchesDuffAsync(names, []);
+
+    // Windows is left out on purpose: there snip drops the CR (ADR-0382), and duff has no Windows build.
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("same.txt\r\ncopy.txt\r\n")]
+    [DataRow("\r\nsame.txt\ncopy.txt\r")]
+    [DataRow("\uFEFFsame.txt\ncopy.txt\n")]
+    public async Task NoOperand_CarriageReturnsAndAByteOrderMark_StayInTheName_MatchesDuff(string names) =>
+        await AssertMatchesDuffAsync(names, []);
+
+    [TestMethod]
     public async Task Help_PrintsUsage_MatchesDuff() => await AssertMatchesDuffAsync("-h");
 
     [TestMethod]

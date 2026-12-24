@@ -12,6 +12,9 @@ public interface IMillerSystemRunner
     /// <summary>Gets the operating system name <c>os()</c> gives, as Go names it (<c>windows</c>, <c>linux</c>, <c>darwin</c>).</summary>
     string OperatingSystemName { get; }
 
+    /// <summary>Gets a value indicating whether <c>--no-shell</c> or <c>MLR_NO_SHELL</c> disabled commands, so that none is asked for and the error says so.</summary>
+    bool CommandsAreDisabled => false;
+
     /// <summary>Runs <paramref name="commandLine"/> through the system shell, as <c>system</c> does.</summary>
     /// <param name="commandLine">The command line.</param>
     /// <returns>The command's standard output, or <see langword="null"/> when it could not run or failed.</returns>

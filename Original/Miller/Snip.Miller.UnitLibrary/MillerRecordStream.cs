@@ -62,6 +62,10 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
             this.EndAfterFailedVerb(chain, writer);
             return this.Stop(exception.StandardErrorText, exception.ExitCode, keepOutput: true);
         }
+        catch (MillerStopException exception) when (exception.IsDataError)
+        {
+            return this.Stop(exception.StandardErrorText, exception.ExitCode, keepOutput: true);
+        }
         catch (MillerStopException exception)
         {
             return this.Stop(exception.StandardErrorText, exception.ExitCode, keepOutput: false);
@@ -165,6 +169,7 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
             chain.Send(records.Current, context);
             if (context.RecordNumber % batchSize == 0)
             {
+                chain.ThrowDataError();
                 output.WriteHeld();
                 earlyStop.NoteDoneVerbs(context.RecordNumber);
                 if (IsReadNoFurther(reader, chain))

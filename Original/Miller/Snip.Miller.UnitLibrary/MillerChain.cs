@@ -15,7 +15,7 @@ namespace Snip.Miller;
 /// mlr 6.24.0 runs a whole batch through one verb before the next verb sees it, so a <c>tee</c> or <c>split</c> has been given the
 /// batch, and has mostly written it, when a verb after it, or the writer, fails on one of its records (ADR-0255). Here such a
 /// failure is held back until the verbs before it have had the rest of the batch (<see cref="HasFailed"/>) and the end of the
-/// stream; then <see cref="End"/> throws it.
+/// stream; then <see cref="End"/> throws it. The data error of <c>-x</c> is held back until the end of the batch in every chain (ADR-0374).
 /// </para>
 /// <para>
 /// A verb hands a record on from inside its own call, so the call stack grows with the chain. .NET cannot catch a stack overflow, so
@@ -48,7 +48,7 @@ internal sealed class MillerChain
             this.links.Add(new Link(this, index, (record, recordContext) => transformer.TransformRecord(record, recordContext, this.links[next])));
         }
 
-        this.links.Add(new Link(this, transformers.Count, (record, _) => writer.Emit(record)));
+        this.links.Add(new Link(this, transformers.Count, (record, recordContext) => writer.Emit(record, recordContext)));
     }
 
     /// <summary>
@@ -70,6 +70,18 @@ internal sealed class MillerChain
 
     /// <summary>Gets a value indicating whether a failure is held back, so that the input need be read no further than this batch.</summary>
     public bool HasFailed => this.failure is not null;
+
+    /// <summary>
+    /// Throws the data error of <c>-x</c>, if there is one, at the end of a batch that is not the last: mlr ends then, and the verbs do not see
+    /// the end of the stream. After a <c>tee</c> or <c>split</c> it stays held back, for their files.
+    /// </summary>
+    public void ThrowDataError()
+    {
+        if (this.firstOutputVerb == this.transformers.Count)
+        {
+            this.failure?.RestoreTo(this).Throw();
+        }
+    }
 
     /// <summary>Tells whether an exception is one a verb or the writer ends the run with, rather than a defect or a closed standard output.</summary>
     /// <param name="exception">The exception.</param>
@@ -162,7 +174,7 @@ internal sealed class MillerChain
                     this.TakeOnFreshStack(record, context);
                 }
             }
-            catch (Exception exception) when (chain.firstOutputVerb < index && EndsTheRun(exception))
+            catch (Exception exception) when (this.HoldsBack(exception))
             {
                 this.IsClosed = true;
                 chain.failure ??= new Failure(ExceptionDispatchInfo.Capture(exception), index, context);
@@ -175,6 +187,10 @@ internal sealed class MillerChain
         public void EndStreamAs(RecordContext context) => chain.context = context;
 
         /// <summary>A verb after this one turns its own <see cref="DslNestingTooDeepException"/> into the end of the run, so one that arrives here is the chain's.</summary>
+        /// <summary>Tells whether a failure waits for the rest of the batch: any after a <c>tee</c> or <c>split</c>, and the data error of <c>-x</c>.</summary>
+        private bool HoldsBack(Exception exception) =>
+            EndsTheRun(exception) && (chain.firstOutputVerb < index || exception is MillerStopException { IsDataError: true });
+
         private void TakeOnFreshStack(MillerMap record, RecordContext context)
         {
             try

@@ -148,4 +148,49 @@ public sealed class DuffCommandTests
             Directory.Delete(directory, recursive: true);
         }
     }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void NamesThatEndInCrLf_OnWindows_AreFound()
+    {
+        FakeDuffFileSystem fileSystem = new FakeDuffFileSystem().AddFile("a b", "x").AddFile("c", "x");
+
+        DuffRun run = DuffRun.Of(fileSystem, "\uFEFFa b\r\nc\r\n\r\n", "-f", "%n");
+
+        Assert.AreEqual(new DuffRun(0, "2\na b\nc\n", string.Empty), run);
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void NamesThatEndInCrLf_OffWindows_KeepTheirCarriageReturn()
+    {
+        FakeDuffFileSystem fileSystem = new FakeDuffFileSystem().AddFile("a\r", "x").AddFile("c", "x").AddFile("d\r", "x");
+
+        DuffRun run = DuffRun.Of(fileSystem, "a\r\nc\r\nd\r\n", "-f", "%n");
+
+        Assert.AreEqual(new DuffRun(0, "2\na\r\nd\r\n", "duff: c\r: No such file or directory\n"), run);
+    }
+
+    [TestMethod]
+    public void NamesThatHoldNul_EndThere_OnStandardInputAndAsArguments()
+    {
+        FakeDuffFileSystem fileSystem = new FakeDuffFileSystem().AddFile("a", "x").AddFile("b", "x");
+        DuffRun cluster = new(0, "2\na\nb\n", string.Empty);
+
+        Assert.AreEqual(cluster, DuffRun.Of(fileSystem, "a\0zzz\n\0c\nb\0\n", "-f", "%n"));
+        Assert.AreEqual(cluster, DuffRun.Of(fileSystem, string.Empty, "-f", "%n\0%i", "a\0zzz", "\0c", "b\0"));
+        Assert.AreEqual(new DuffRun(0, string.Empty, string.Empty), DuffRun.Of(fileSystem, "a\0b\0", "-f", "%n"));
+        Assert.AreEqual(new DuffRun(0, string.Empty, "duff: gone: No such file or directory\n"), DuffRun.Of(fileSystem, "gone\0a\n"));
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void ANameWindowsCannotHold_IsReportedAsGivenWithTheReasonOnce()
+    {
+        string reason = new System.ComponentModel.Win32Exception(123).Message;
+
+        DuffRun run = DuffRun.Of(new DuffCommand(), "no|such\r\r\n");
+
+        Assert.AreEqual(new DuffRun(0, string.Empty, $"duff: no|such\r: {reason}\n"), run);
+    }
 }

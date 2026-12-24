@@ -57,8 +57,7 @@ internal sealed class PatternAtomReader
         }
         else if (token.Groups["close"].Success)
         {
-            // With -P, a parenthesis in a comment may close nothing.
-            flags = outer.TryPop(out Flags before) ? before : flags;
+            flags = outer.Pop();
         }
 
         return token.Groups["anchor"].Success || IsMatched(token) ? ToAtom(token) : null;

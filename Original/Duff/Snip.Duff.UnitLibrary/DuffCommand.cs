@@ -57,7 +57,8 @@ public sealed class DuffCommand : ISnipCommand
     {
         ArgumentNullException.ThrowIfNull(invocation);
         DuffOptions options = new();
-        int? exitCode = new DuffOptionParser(invocation.Output, invocation.Error).Parse(invocation.Arguments, options);
+        // A C program sees each argument up to its first NUL.
+        int? exitCode = new DuffOptionParser(invocation.Output, invocation.Error).Parse([.. invocation.Arguments.Select(DuffNameInput.EndAtNul)], options);
         if (exitCode is not null)
         {
             return exitCode.Value;
@@ -80,7 +81,7 @@ public sealed class DuffCommand : ISnipCommand
     {
         IEnumerable<string> paths = options.Operands.Count > 0
             ? options.Operands
-            : DuffPathCollector.ReadPaths(invocation.Input, options.Terminator);
+            : new DuffNameInput(fileSystem, OperatingSystem.IsWindows()).ReadNames(invocation.Input, options.Terminator);
         IReadOnlyList<DuffFileEntry> entries = new DuffPathCollector(options, fileSystem, invocation.Error).Collect(paths);
 
         string header = options.HeaderFormat!;

@@ -133,7 +133,7 @@ internal sealed partial class DslCompiler
         (string open, string close) = byValue ? ("$[[[", "]]]") : ("$[[", "]]");
         if (position.Kind != MillerValueKind.Int)
         {
-            return position.Kind == MillerValueKind.Absent ? state.AbsentRead(open + "(absent)" + close) : MillerValue.Error;
+            return position.Kind == MillerValueKind.Absent ? state.AbsentRead(open + "(absent)" + close) : DslCollectionAccess.NotAnIntPosition(position);
         }
 
         // mlr 6.24.0 panics here when there is no record (in a subroutine an end block calls); snip gives absent.
@@ -197,7 +197,7 @@ internal sealed partial class DslCompiler
             {
                 MillerValueKind.Absent => state.AbsentRead("ENV[(absent)]"),
                 MillerValueKind.String => MillerValue.FromString(state.Environment.EnvironmentVariables.Get(nameValue.OutputText) ?? string.Empty),
-                _ => MillerValue.Error,
+                _ => MillerError.UnacceptableTypes("ENV[]", nameValue),
             };
         };
     }
@@ -259,6 +259,6 @@ internal sealed partial class DslCompiler
         MillerValueKind.Absent => MillerValue.Absent,
         MillerValueKind.String => substring([value, lower, upper]),
         MillerValueKind.Array => DslCollectionAccess.SliceArray(value.ArrayValue, lower, upper),
-        _ => MillerValue.Error,
+        _ => MillerError.Because($"cannot slice base value {value} with non-array type {value.TypeName}"),
     };
 }

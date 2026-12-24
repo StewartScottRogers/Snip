@@ -26,7 +26,7 @@ BL-483, BL-484 or BL-485. ADR-0301 describes the design. The files: `a.txt` hold
 3. `-U --null-data` with `^` or `$`, as in `-U --null-data -o ^t` on `one\0two\nthree\0`: rg sees the NUL before `two` and does not
    match there. snip passes each record by itself, so it does.
 4. `-U -o '(?-m)d$' a.txt`: rg finds nothing, because `$` is then only the very end. .NET also matches before a last line feed.
-5. `-U -P '[ab\n]^^'` on a file holding one line feed: PCRE2's `^` does not match after the last line feed, .NET's does.
+5. Closed by BL-506.
 6. `-v -m2 -B1 '\S'`, also without `-U`, on two empty lines followed by lines of text: rg prints the third line as context, snip does not
    (`LineSelection`; rg's `match_by_line_fast_invert`).
 7. `--count-matches 'x*'` on `café`: rg counts 6, because an empty match may lie between the bytes of a character. snip counts 5.

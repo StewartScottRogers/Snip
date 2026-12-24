@@ -127,6 +127,22 @@ reads it back and prints the listing as if it were scanned. Measured `-np -o - t
 rest). The attributes are `name,asize,dsize,shsize,items,mtime,notreg,ino,dev`. `-np -f out.json`
 printed `        1 B x.yaml`, exit 0.
 
+What is at `-o`'s path decides how it is written (measured on Linux and Windows on 2026-12-24; ADR-0366). `N` is a random number, and a failure
+once there is an export is printed twice, the second time without `Error: scanning dir: ` (with `-r`, `Error: reading stored analysis: `):
+
+| At the path | gdu 6.0.0 | Exit |
+| --- | --- | --- |
+| nothing, or a link that leads nowhere | a new file, mode 0600 | 0 |
+| a file, or a link to one | a new file with its permissions in its place; other hard links keep the old one | 0 |
+| a file no other can be made beside | emptied and written in place | 0 |
+| a pipe, a device (`/dev/stdout`, `NUL`, `CON`) | written to | 0 |
+| a socket | `opening output file: open sock: no such device or address`, twice | 1 |
+| a directory | `opening output file: open d: is a directory`, twice | 1 |
+| a file that is read-only, or on Windows held open without sharing | `Error: opening output file: open x.json: permission denied`, before the scan | 1 |
+| nothing, in a directory that is missing | `Error: opening output file: open no/.x.json.N.tmp: no such file or directory`, before the scan | 1 |
+| a file, and the disk is full | `write ./.x.json.N.tmp: no space left on device`, twice; the file stays, unless it was written in place | 1 |
+| a file that may not be replaced (another user's in a sticky directory, or on Windows held open) | `Error: scanning dir: writing output file: rename ./.x.json.N.tmp x.json: operation not permitted`, once | 1 |
+
 `-f` reads at most 10,000 arrays and objects open inside each other, so 9,997 directories inside each other below the top one; the next is an
 error, whatever follows it (measured on 2026-12-23). A total too large for an int64 wraps around without an error.
 

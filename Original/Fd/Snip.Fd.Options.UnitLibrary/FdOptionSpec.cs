@@ -21,6 +21,9 @@ internal sealed record FdOptionSpec(
     /// </summary>
     public string? Undoes { get; init; }
 
+    /// <summary>Whether clap's usage line leaves the option out though it undoes nothing: fd hides it from its help too.</summary>
+    public bool LeftOutOfUsage { get; init; }
+
     /// <summary>Whether a repeat moves the option to the end of the used options, as clap's overriding actions do.</summary>
     public bool MovesOnRepeat => Kind is FdOptionKind.Flag or FdOptionKind.SingleValue;
 }

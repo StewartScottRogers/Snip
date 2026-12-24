@@ -11,7 +11,8 @@ internal static class DuffAiHelp
         `snip duplicates -h`, `snip duplicates -v` - duff's own options, output and exit codes.
         Reports clusters of files with identical contents: a header line, then each file name.
         With no file operand, file names are read from stdin, one per line (null-terminated with
-        `-0`). Options may be bundled (`-rz`) and take their argument attached or as the next word.
+        `-0`). On Windows a line may end in CR LF. Options may be bundled (`-rz`) and take their
+        argument attached or as the next word.
 
         Options:
         - `-0`: read and write file names terminated by a null character.

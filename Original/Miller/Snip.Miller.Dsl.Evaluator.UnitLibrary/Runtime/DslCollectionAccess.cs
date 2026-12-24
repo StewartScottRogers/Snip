@@ -23,9 +23,9 @@ internal static class DslCollectionAccess
         {
             return GetWithIndex(map, index);
         }
-        catch (DslRuntimeException)
+        catch (DslRuntimeException exception)
         {
-            return MillerValue.Error;
+            return MillerError.Because(exception.Message);
         }
     }
 
@@ -33,9 +33,9 @@ internal static class DslCollectionAccess
     {
         MillerValueKind.Array => DslIndexing.ArrayGet(baseValue.ArrayValue, index),
         MillerValueKind.Map => MapGet(baseValue.MapValue, index),
-        MillerValueKind.String or MillerValueKind.Empty => IndexString(baseValue.OutputText, index),
+        MillerValueKind.String or MillerValueKind.Empty => IndexString(baseValue, index),
         MillerValueKind.Absent => MillerValue.Absent,
-        _ => MillerValue.Error,
+        _ => MillerError.Because($"cannot index base value {baseValue} of type {baseValue.TypeName}, which is not array, map, or string"),
     };
 
     /// <summary>Gives the name (key, or 1-up index for an array) at a position, as <c>x[[n]]</c> does.</summary>
@@ -76,6 +76,11 @@ internal static class DslCollectionAccess
     public static string? NameAt(MillerMap map, long position) =>
         DslIndexing.UnaliasIndex(map.Count, position) is int zeroUp ? map.Names[zeroUp] : null;
 
+    /// <summary>Gives the error of a positional name or value whose position is not an int; mlr words <c>$[[[...]]]</c> and <c>x[[...]]</c> alike.</summary>
+    /// <param name="position">The position.</param>
+    /// <returns>The error.</returns>
+    public static MillerValue NotAnIntPosition(MillerValue position) => MillerError.NeededType("$[[...]]", position, "int");
+
     /// <summary>Evaluates the array slice <c>base[lo:hi]</c>, 1-up and inclusive, as Go's <c>MillerSliceAccess</c>.</summary>
     /// <param name="array">The array's elements.</param>
     /// <param name="lower">The lower index, or empty for 1.</param>
@@ -88,9 +93,14 @@ internal static class DslCollectionAccess
             return MillerValue.Absent;
         }
 
-        long? lowerIndex = SliceBound(lower, 1);
-        long? upperIndex = SliceBound(upper, array.Count);
-        return lowerIndex is null || upperIndex is null ? MillerValue.Error : Slice(array, lowerIndex.Value, upperIndex.Value);
+        if (SliceBound(lower, 1) is not long lowerIndex)
+        {
+            return MillerError.NeededType("array/map/slice lower index", lower, "int or empty");
+        }
+
+        return SliceBound(upper, array.Count) is long upperIndex
+            ? Slice(array, lowerIndex, upperIndex)
+            : MillerError.NeededType("array/map/slice upper index", upper, "int or empty");
     }
 
     private static MillerValue Slice(IReadOnlyList<MillerValue> array, long lowerIndex, long upperIndex)
@@ -159,7 +169,7 @@ internal static class DslCollectionAccess
     {
         if (position.Kind != MillerValueKind.Int)
         {
-            return MillerValue.Error;
+            return NotAnIntPosition(position);
         }
 
         if (baseValue.Kind is not (MillerValueKind.Array or MillerValueKind.Map))
@@ -170,15 +180,19 @@ internal static class DslCollectionAccess
         return byValue ? PositionalValue(baseValue, position.IntValue) : PositionalName(baseValue, position.IntValue);
     }
 
-    private static MillerValue IndexString(string text, MillerValue index)
+    private static MillerValue IndexString(MillerValue value, MillerValue index)
     {
         if (index.Kind != MillerValueKind.Int)
         {
-            return MillerValue.Error;
+            return MillerError.Because($"unacceptable non-int index value {index} of type {index.TypeName} on base value {value}");
         }
 
-        int? position = DslIndexing.UnaliasIndex(text.EnumerateRunes().Count(), index.IntValue);
-        return position is null ? MillerValue.Error : MillerValue.FromString(RuneAt(text, position.Value));
+        string text = value.OutputText;
+        int length = text.EnumerateRunes().Count();
+        int? position = DslIndexing.UnaliasIndex(length, index.IntValue);
+        return position is null
+            ? MillerError.Because($"cannot index base string {value} of length {length} with out-of-bounds index {index.IntValue}")
+            : MillerValue.FromString(RuneAt(text, position.Value));
     }
 
     private static string RuneAt(string text, int position) => text.EnumerateRunes().ElementAt(position).ToString();

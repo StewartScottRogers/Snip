@@ -20,14 +20,7 @@ public sealed class InvalidTextRewriterTests
     [DataRow("a\\B", false, "a(?:(?<!\\uFFFF)\\B(?!\\uFFFF))")]
     [DataRow("a\\b", false, "a\\b")]
     public void Rewrite_Expression_LeavesOutWhatStandsForInvalidBytes(string expression, bool isDotAll, string expected) =>
-        Assert.AreEqual(expected, InvalidTextRewriter.Rewrite(expression, isDotAll, isPcre2: false));
-
-    [TestMethod]
-    [DataRow("a\\B", "a\\B")]
-    [DataRow("(?!\\w)", "(?!\\w)")]
-    [DataRow("a.(?# :)) )", "a[^\\n\\uFFFF](?# :)) )")]
-    public void Rewrite_Pcre2_LeavesBoundariesAlone(string expression, string expected) =>
-        Assert.AreEqual(expected, InvalidTextRewriter.Rewrite(expression, isDotAll: false, isPcre2: true));
+        Assert.AreEqual(expected, InvalidTextRewriter.Rewrite(expression, isDotAll));
 
     [TestMethod]
     [DataRow(".", "0,1,2,4,5")]
