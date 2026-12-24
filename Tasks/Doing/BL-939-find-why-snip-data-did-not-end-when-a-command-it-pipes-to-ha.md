@@ -40,3 +40,4 @@ Whether snip hangs for good or was only very slow is not known. BL-872 is about 
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 3c914319 f4123085 a2e42711 45a3a303.
