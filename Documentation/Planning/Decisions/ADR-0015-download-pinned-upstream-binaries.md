@@ -25,6 +25,21 @@ Not downloaded: duff (no release, only a source tag), csvkit (a Python package i
 lanes run no Python) and eza on macOS (no binary published). Their differential tests end
 Inconclusive until a separate decision supplies them.
 
+## Which upstreams are compared where
+
+Lanes and interactive sessions compare on their own computer with the cache above. On GitHub,
+`.github/workflows/integration.yml` is the only workflow that installs an upstream (Stewart approved the
+longer runs on 2026-12-23, BL-804):
+
+| Job | Compared with the pinned release | Inconclusive |
+|---|---|---|
+| Linux | fd, ripgrep, fzf, gdu, eza, bat, jq, Miller | duff, csvkit |
+| Windows, macOS | none | all ten |
+
+A fresh runner would trust every asset on first use, so the workflow records each asset's expected
+SHA-256 before it runs `Get-UpstreamBinaries.ps1`, and says there where each hash came from. Moving a pin
+means changing that tool's line too; until then its tests end Inconclusive there, as they do when its
+download fails, and the other tools are still compared.
 ## Consequences
 
 Good: any lane, on Windows, Linux or macOS, can measure eight of the ten upstreams with one command,
