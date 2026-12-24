@@ -34,3 +34,4 @@ From BL-289: snip list now prints `0` for the size of a Windows symbolic link or
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-24: Deferred -> Backlog. Snippy met it while writing recipes for the book, so it matters more than was thought
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 69e07fe1 ef28702d.
