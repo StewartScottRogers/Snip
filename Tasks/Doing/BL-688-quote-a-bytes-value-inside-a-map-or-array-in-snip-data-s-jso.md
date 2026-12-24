@@ -31,3 +31,4 @@ Measured by BL-664: `mlr -n --ojsonl put 'end{emit1 {"a":{"x":[bytes("xy")]}}}'`
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: a469a730 0cfe8ad2 45a3a303.
