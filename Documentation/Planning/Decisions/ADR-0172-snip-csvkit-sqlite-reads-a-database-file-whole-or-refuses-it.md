@@ -40,7 +40,8 @@ whole, so damage it passed over would be lost or written on. The Sql library is 
   order is checked (ADR-0364).
 - Two rows of one unique key are both read, and the key stays taken until both are gone. SQLite trusts a unique index and
   NOT NULL when it plans a query, so there `WHERE key = 1` finds one of the two rows and `IS NULL` on a NOT NULL column finds
-  none; here every row is tested. An UPDATE here checks every column's constraints, SQLite only those it sets (BL-726).
+  none; here every row is tested. `OR REPLACE` deletes and an upsert updates only the one with the larger rowid (observed for two
+  rows; concluded for more, and for the later row of a WITHOUT ROWID table) (BL-726). An UPDATE here checks every column's constraints, SQLite only those it sets.
 - No expression of an index is evaluated on reading (BL-725). The first statement that compares a key of a UNIQUE index
   computes every row's; a SELECT, a DELETE and an INSERT of a NULL key compare none. While an expression fails for a stored
   row, its key is not known, as index b-trees are not read, so a statement that compares keys fails with that error, `OR

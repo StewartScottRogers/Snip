@@ -380,6 +380,21 @@ public sealed class SqliteDatabaseFileTests
             Listed(Open(files).Session));
     }
 
+    [TestMethod]
+    public void Save_AfterOneOfTwoRowsOfAKeyIsReplaced_KeepsTheOther()
+    {
+        MemorySqliteFileStore files = new()
+        {
+            Files = { [Path] = new SqliteFileBuilder().Table("t", "CREATE TABLE t(a UNIQUE, b)", [1L, "x"], [1L, "y"], [2L, "z"]).Build() },
+        };
+        SqliteDatabaseFile database = Open(files);
+        Run(database, "INSERT OR REPLACE INTO t VALUES(1, 'r')");
+
+        database.Save();
+
+        StringAssert.EndsWith(Listed(Open(files).Session)[0], "\n1: integer:1|text:x\n3: integer:2|text:z\n4: integer:1|text:r");
+    }
+
     private static MemorySqliteFileStore StoreWithTable() =>
         new() { Files = { [Path] = new SqliteFileBuilder().Table("t", "CREATE TABLE t(a)", ["old"]).Build() } };
 

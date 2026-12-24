@@ -316,18 +316,51 @@ public sealed class SqliteSessionLoaderTests
         CollectionAssert.AreEqual(new[] { "integer:2|text:z", "integer:1|text:n" }, Query(database, "SELECT * FROM t"));
     }
 
-    // Observed: OR REPLACE deletes one of the two rows, so the key is there twice again.
+    // Observed for two rows: OR REPLACE deletes only the one with the larger rowid, so the key is there twice again, and an
+    // upsert's DO UPDATE acts on that one. Concluded from that, not measured: of three rows it is still one, the largest, and
+    // UPDATE OR REPLACE picks as INSERT does. A row put in is the largest from then on.
     [TestMethod]
-    public void Read_TwoRowsOfOneUniqueKey_OrReplaceDeletesOne()
+    [DataRow("1,2", "INSERT OR REPLACE INTO t VALUES(1, 'r')", "1:r1,3:r")]
+    [DataRow("1,2", "INSERT INTO t VALUES(1, 'r') ON CONFLICT(a) DO UPDATE SET a = 7, b = b || '+' || excluded.b", "1:r1,2:r2+r")]
+    [DataRow("1,2", "INSERT INTO t VALUES(1, 'r') ON CONFLICT(a) DO UPDATE SET a = 7 WHERE b = 'r1'", "1:r1,2:r2")]
+    [DataRow("1,2,3", "INSERT OR REPLACE INTO t VALUES(1, 'r')", "1:r1,2:r2,4:r")]
+    [DataRow("1,2,3", "INSERT INTO t VALUES(1, 'r') ON CONFLICT DO UPDATE SET a = 7, b = 'u'", "1:r1,2:r2,3:u")]
+    [DataRow("1,2", "INSERT OR REPLACE INTO t VALUES(1, 'r'), (1, 's')", "1:r1,4:s")]
+    [DataRow("-9,-2", "INSERT OR REPLACE INTO t VALUES(1, 'r')", "-9:r-9,-1:r")]
+    [DataRow("-9,4", "INSERT INTO t VALUES(1, 'r') ON CONFLICT(a) DO UPDATE SET a = 7, b = 'u'", "-9:r-9,4:u")]
+    [DataRow("1,2", "INSERT OR REPLACE INTO t(rowid, a, b) VALUES(2, 1, 'r')", "2:r", DisplayName = "The rowid's row goes first, then the largest left")]
+    [DataRow("1,2,3", "UPDATE OR REPLACE t SET a = 1 WHERE rowid = 3", "1:r1,3:r3")]
+    [DataRow("1,2,3", "UPDATE OR REPLACE t SET a = 1 WHERE rowid = 1", "1:r1,2:r2")]
+    public void Read_RowsOfOneUniqueKey_TheOneWithTheLargestRowIdIsReplacedOrUpdated(string rowIds, string sql, string expected)
     {
-        byte[] file = new SqliteFileBuilder().Table("t", "CREATE TABLE t(a UNIQUE, b)", [1L, "x"], [1L, "y"]).Build();
-        SqliteDatabase database = Read(file);
+        SqliteFileBuilder builder = new();
+        (long, byte[])[] rows = [.. rowIds.Split(',').Select(rowId => (long.Parse(rowId, System.Globalization.CultureInfo.InvariantCulture), builder.Record(1L, "r" + rowId)))];
+        SqliteDatabase database = Read(builder.Schema("table", "t", "t", (long)builder.AddLeaf(rows), "CREATE TABLE t(a UNIQUE, b)").Build());
+        string before = string.Join(',', Query(database, NamedRows));
 
-        database.Session.Execute("INSERT OR REPLACE INTO t VALUES(1, 'r')");
+        database.Session.Execute(sql);
 
-        CollectionAssert.AreEqual(new[] { "integer:2" }, Query(database, "SELECT count(*) FROM t WHERE a = 1"));
+        Assert.AreEqual("text:" + expected.Replace(",", ",text:", StringComparison.Ordinal), string.Join(',', Query(database, NamedRows)));
         database.Session.Rollback();
-        CollectionAssert.AreEqual(new[] { "text:x", "text:y" }, Query(database, "SELECT b FROM t"));
+        Assert.AreEqual(before, string.Join(',', Query(database, NamedRows)));
+        Assert.AreEqual("UNIQUE constraint failed: t.a", FailureOf(database, "INSERT INTO t VALUES(1, 'n')"));
+    }
+
+    // Each constraint finds its own row, the latest made first (observed for rows that break none; concluded for these). A row
+    // that is gone by then is in nobody's way.
+    [TestMethod]
+    [DataRow("1,4 1,5 2,3 3,3", "1:r1,3:r3,5:r")]
+    [DataRow("1,4 2,3 1,3", "2:r2,4:r", DisplayName = "One row is the largest of both, so the other index's next one goes too")]
+    public void Read_RowsOfTwoUniqueKeys_OrReplaceDeletesOneForEachIndex(string keys, string expected)
+    {
+        object?[][] rows = [.. keys.Split(' ').Select((key, index) => new object?[] { (long)(key[0] - '0'), (long)(key[2] - '0'), $"r{index + 1}" })];
+        SqliteFileBuilder builder = new();
+        builder.Table("t", "CREATE TABLE t(a UNIQUE, c, b)", rows).Schema("index", "i", "t", 90L, "CREATE UNIQUE INDEX i ON t(c)");
+        SqliteDatabase database = Read(builder.Build());
+
+        database.Session.Execute("INSERT OR REPLACE INTO t VALUES(1, 3, 'r')");
+
+        Assert.AreEqual("text:" + expected.Replace(",", ",text:", StringComparison.Ordinal), string.Join(',', Query(database, NamedRows)));
     }
 
     [TestMethod]
@@ -409,6 +442,8 @@ public sealed class SqliteSessionLoaderTests
         Assert.AreEqual("database disk image is malformed", ErrorOf(new SqliteFileBuilder().Schema("table", 1L, "t", 0L, null).Build()));
         Assert.AreEqual("database disk image is malformed", ErrorOf(builder.SchemaRecord(builder.Record("table", "t", "t", 2L)).Build()));
     }
+
+    private const string NamedRows = "SELECT rowid || ':' || b FROM t";
 
     private static byte[] SchemaOnly(string type, string? sql)
     {

@@ -38,18 +38,21 @@ public sealed class SqlUniqueIndexTests
     }
 
     [TestMethod]
-    public void FindConflict_RowsOfOneKey_IsTheSmallestOtherRowId()
+    public void FindConflict_RowsOfOneKey_IsTheLargestOtherRowId()
     {
         SqlUniqueIndex index = NewIndex();
-        index.Add(9, Row(5));
+        index.Add(-3, Row(5));
         index.Add(4, Row(5));
+        index.Add(-9, Row(5));
 
         Assert.AreEqual(4, index.FindConflict(Row(5), null));
-        Assert.AreEqual(9, index.FindConflict(Row(5), 4));
+        Assert.AreEqual(-3, index.FindConflict(Row(5), 4));
         index.Remove(4);
-        Assert.IsNull(index.FindConflict(Row(5), 9));
-        Assert.AreEqual(9, index.FindConflict(Row(5), null));
-        index.Remove(9);
+        Assert.AreEqual(-3, index.FindConflict(Row(5), null));
+        Assert.AreEqual(-9, index.FindConflict(Row(5), -3));
+        index.Remove(-3);
+        Assert.IsNull(index.FindConflict(Row(5), -9));
+        index.Remove(-9);
         Assert.IsNull(index.FindConflict(Row(5), null));
     }
 

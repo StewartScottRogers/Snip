@@ -50,6 +50,25 @@ public sealed class SqliteWithoutRowIdTests
     }
 
     /// <summary>
+    /// Such a table has no rowids. Of two rows with one key of another UNIQUE constraint, the later in the table's order is taken:
+    /// concluded from tables with rowids, not measured.
+    /// </summary>
+    [TestMethod]
+    [DataRow("INSERT OR REPLACE INTO t VALUES(5, 1)", "integer:2|integer:1", "integer:5|integer:1")]
+    [DataRow("INSERT INTO t VALUES(5, 1) ON CONFLICT(u) DO UPDATE SET u = 7", "integer:2|integer:1", "integer:9|integer:7")]
+    public void Save_AfterOneOfTwoRowsOfAKeyIsTaken_KeepsTheOther(string sql, params string[] expected)
+    {
+        MemorySqliteFileStore files = FilesWith(new SqliteFileBuilder().WithoutRowId("t", "CREATE TABLE t(k PRIMARY KEY, u UNIQUE) WITHOUT ROWID", [2L, 1L], [9L, 1L]));
+        SqliteDatabaseFile database = Open(files);
+        database.Session.Execute(sql);
+        database.Session.Commit();
+
+        database.Save();
+
+        CollectionAssert.AreEqual(expected, Query(Read(files.Files[Path]), "SELECT * FROM t"));
+    }
+
+    /// <summary>
     /// 2.5.1: an entry ends with what its terms leave out of the key. Observed: a DESC term of the key is backwards there in an
     /// index CREATE INDEX made, and forwards in a constraint's.
     /// </summary>
