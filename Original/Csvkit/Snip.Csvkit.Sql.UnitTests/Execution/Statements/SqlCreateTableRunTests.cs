@@ -50,7 +50,6 @@ public sealed class SqlCreateTableRunTests
 
     [TestMethod]
     [DataRow("CREATE TABLE t(a) WITHOUT ROWID", "WITHOUT ROWID tables are not supported yet")]
-    [DataRow("CREATE TABLE t(a INT) STRICT", "STRICT tables are not supported yet")]
     [DataRow("CREATE TABLE t(a AS (1))", "generated columns are not supported yet")]
     public void Run_OutsideTheSubset_SaysSo(string sql, string expected)
     {

@@ -8,15 +8,38 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// rowid, then the UNIQUE constraints and indexes (<c>lang_conflict.html</c>; observed). Each failure is resolved by the
 /// statement's <c>OR</c>, else the constraint's ON CONFLICT, else ABORT: IGNORE skips the row; REPLACE deletes the rows in
 /// the way, gives NOT NULL its DEFAULT, and is ABORT for CHECK; FAIL keeps the statement's earlier changes; ROLLBACK also
-/// undoes the open transaction. An upsert's clause, where one covers what is not unique, acts instead.
+/// undoes the open transaction. An upsert's clause, where one covers what is not unique, acts instead. A value of another
+/// type than its STRICT column's is an error under every one of them, which undoes the statement (ADR-0351).
 /// </summary>
-/// <param name="context">The statement.</param>
-/// <param name="table">The table written to.</param>
-/// <param name="statementConflict">The statement's <c>OR</c>, or null.</param>
-/// <param name="upserts">An INSERT's ON CONFLICT clauses, or null.</param>
-internal sealed class SqlRowWriter(SqlStatementContext context, SqlTable table, SqlConflictResolution? statementConflict, SqlUpsertPlan? upserts)
+internal sealed class SqlRowWriter
 {
-    private readonly IReadOnlyList<SqlUniqueConstraint> checkOrder = upserts?.CheckOrder ?? SqlUniqueConstraint.InCheckOrder(table);
+    private readonly SqlStatementContext context;
+    private readonly SqlTable table;
+    private readonly SqlConflictResolution? statementConflict;
+    private readonly SqlUpsertPlan? upserts;
+
+    // Observed: a STRICT table's types are checked just before its first CHECK, else before the first UNIQUE index, so a
+    // rowid that is taken and is checked first is reported, or resolved, before them.
+    private readonly bool checksTypesFirst;
+    private readonly SqlUniqueConstraint[] uniqueBeforeTypes;
+    private readonly SqlUniqueConstraint[] uniqueAfterTypes;
+
+    /// <summary>Plans the order in which each row is checked.</summary>
+    /// <param name="context">The statement.</param>
+    /// <param name="table">The table written to.</param>
+    /// <param name="statementConflict">The statement's <c>OR</c>, or null.</param>
+    /// <param name="upserts">An INSERT's ON CONFLICT clauses, or null.</param>
+    internal SqlRowWriter(SqlStatementContext context, SqlTable table, SqlConflictResolution? statementConflict, SqlUpsertPlan? upserts)
+    {
+        this.context = context;
+        this.table = table;
+        this.statementConflict = statementConflict;
+        this.upserts = upserts;
+        checksTypesFirst = table.Checks.Count > 0;
+        IReadOnlyList<SqlUniqueConstraint> checkOrder = upserts?.CheckOrder ?? SqlUniqueConstraint.InCheckOrder(table);
+        uniqueBeforeTypes = [.. checkOrder.TakeWhile(constraint => !checksTypesFirst && constraint == SqlUniqueConstraint.RowId)];
+        uniqueAfterTypes = [.. checkOrder.Skip(uniqueBeforeTypes.Length)];
+    }
 
     /// <summary>Applies the columns' affinities to a changed row, then checks and writes it.</summary>
     /// <returns>The row as written, or null when IGNORE skipped it.</returns>
@@ -35,20 +58,37 @@ internal sealed class SqlRowWriter(SqlStatementContext context, SqlTable table, 
     /// <returns>The row as written, or as an upsert updated the one in its way; null when it was skipped.</returns>
     internal SqlTableRow? Write(long? oldRowId, long rowId, SqlValue[] row)
     {
-        if (!PassesNotNull(row) || !PassesChecks(rowId, row))
+        if (!PassesNotNull(row) || !PassesTypesAndChecks(rowId, row))
         {
             return null;
         }
 
-        foreach (SqlUniqueConstraint constraint in checkOrder)
+        if (!IsUnique(uniqueBeforeTypes, oldRowId, rowId, row, out SqlTableRow? updated))
         {
-            if (constraint.FindConflict(table, oldRowId, rowId, row) is long conflict && !Clears(constraint, conflict, rowId, row, out SqlTableRow? updated))
+            return updated;
+        }
+
+        if (!checksTypesFirst)
+        {
+            SqlStrictType.RequireStorable(table, row);
+        }
+
+        return IsUnique(uniqueAfterTypes, oldRowId, rowId, row, out updated) ? Put(oldRowId, rowId, row) : updated;
+    }
+
+    // Whether nothing in the way of the row is left; if not, the row an upsert updated instead, or null.
+    private bool IsUnique(SqlUniqueConstraint[] constraints, long? oldRowId, long rowId, SqlValue[] row, out SqlTableRow? updated)
+    {
+        foreach (SqlUniqueConstraint constraint in constraints)
+        {
+            if (constraint.FindConflict(table, oldRowId, rowId, row) is long conflict && !Clears(constraint, conflict, rowId, row, out updated))
             {
-                return updated;
+                return false;
             }
         }
 
-        return Put(oldRowId, rowId, row);
+        updated = null;
+        return true;
     }
 
     // Whether the row can still be written: not when an upsert's clause took the conflict or IGNORE skips the row.
@@ -101,8 +141,13 @@ internal sealed class SqlRowWriter(SqlStatementContext context, SqlTable table, 
         return Resolve(resolution, $"NOT NULL constraint failed: {table.Name}.{column.Name}");
     }
 
-    private bool PassesChecks(long rowId, SqlValue[] row)
+    private bool PassesTypesAndChecks(long rowId, SqlValue[] row)
     {
+        if (checksTypesFirst)
+        {
+            SqlStrictType.RequireStorable(table, row);
+        }
+
         SqlTableRowScope scope = new(context, table, null, rowId, row);
         foreach (SqlCheckRule check in table.Checks)
         {

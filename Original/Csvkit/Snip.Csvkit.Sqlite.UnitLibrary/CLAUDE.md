@@ -36,6 +36,7 @@ transaction open, `Kept` and `NotLoaded`. Every error is a `SqlException`; a fai
   An INSERT of the key fails until both are gone. SQLite's lookups through the index find only one of them; ours find both.
 - A record shorter than its table takes the missing columns' constant defaults (2.1), or NULL for any other DEFAULT
   (observed); values past the last column are ignored. A stored value still takes its column's affinity, unlike SQLite.
+- A STRICT table's values must have their columns' types as stored: `non-INT value in t.a` (ADR-0351).
 
 ## The file is untrusted (ADR-0172)
 
@@ -46,7 +47,7 @@ transaction open, `Kept` and `NotLoaded`. Every error is a `SqlException`; a fai
   `SqlNesting` refuses very deep expressions first: the Sql library's parser recurses with no limit, and a stack
   overflow ends the process.
 - Columns are at most 2,000 (SQLite's default limit), and values left to defaults at most 50,000,000 in all.
-- `SqliteDatabaseReaderTests` replaces every byte of a small file and cuts it at every length: keep that green.
+- `SqliteDatabaseReaderTests` changes every byte of a small file and cuts it at every length.
 - No CHECK is evaluated on loading. Not bounded: what an expression of a unique index costs to evaluate for each row.
 
 ## Messages
@@ -63,7 +64,7 @@ transaction open, `Kept` and `NotLoaded`. Every error is a `SqlException`; a fai
 | `cannot load table t: <reason>` | the session cannot hold the table, index or a row: the Sql library's reason |
 
 Stricter than SQLite: a file missing any part of its last page, a cell pointer outside the cell area and rowids out of
-order are malformed here. A whole file is refused for one table the Sql library cannot hold (STRICT, WITHOUT ROWID,
+order are malformed here. A whole file is refused for one table the Sql library cannot hold (WITHOUT ROWID,
 generated columns, virtual tables) or one row for which an expression of a UNIQUE index fails, which SQLite would read.
 The reader sees only the stream: a hot `-journal` file beside the database (1.1) is for `SqliteDatabaseFile`, below.
 

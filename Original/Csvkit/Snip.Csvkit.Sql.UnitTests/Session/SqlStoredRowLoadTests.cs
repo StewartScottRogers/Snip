@@ -122,6 +122,22 @@ public sealed class SqlStoredRowLoadTests
         Assert.AreEqual("0", RowsOf(session, "SELECT count(*) FROM t"));
     }
 
+    /// <summary>
+    /// A STRICT table's rows are held to its types as the file has them, before any affinity: <c>'5'</c> in an INT column is
+    /// no 5. The message is that of <c>PRAGMA integrity_check</c> (observed), and the row is not stored.
+    /// </summary>
+    [TestMethod]
+    public void LoadStoredRows_StrictTablesValueOfAnotherType_IsRefused()
+    {
+        SqlSession session = NewSession("CREATE TABLE t(a INT, r REAL, f ANY) STRICT");
+
+        session.LoadStoredRows(T, [Row(1, Int(5), Int(5), SqlValue.FromText("5"))]);
+        SqlException error = Assert.ThrowsExactly<SqlException>(() => session.LoadStoredRows(T, [Row(2, SqlValue.FromText("5"))]));
+
+        Assert.AreEqual("non-INT value in t.a", error.Message);
+        Assert.AreEqual("integer,5,real,5.0,text,5", RowsOf(session, "SELECT typeof(a), a, typeof(r), r, typeof(f), f FROM t"));
+    }
+
     [TestMethod]
     public void LoadStoredRows_MissingTable_OpensNoTransaction()
     {

@@ -125,7 +125,7 @@ TEXT arm beside a numeric literal no affinity; here a compound column has one af
 does. An aggregate of only outer columns inside a subquery does not make the outer query aggregate. The GROUP BY and
 DISTINCT-argument checks run after FROM and WHERE have read the rows, so a runtime error there comes first.
 
-## Statements (`lang_createtable.html`, `lang_insert.html`, `lang_update.html`, `lang_delete.html`, `lang_conflict.html`, `lang_upsert.html`, `lang_returning.html`, `lang_transaction.html`)
+## Statements (`lang_createtable.html`, `lang_insert.html`, `lang_update.html`, `lang_delete.html`, `lang_conflict.html`, `lang_upsert.html`, `lang_returning.html`, `lang_transaction.html`, `stricttables.html`)
 
 `new SqlStatementExecutor(catalogue, environment).Execute(statement)` runs CREATE TABLE, CREATE INDEX, CREATE VIEW, DROP, INSERT,
 REPLACE, UPDATE, DELETE, BEGIN, COMMIT/END, ROLLBACK [TO], SAVEPOINT and RELEASE over a `SqlCatalogue` and returns a
@@ -159,6 +159,11 @@ the catalogue's and its views (`SqlTablesAndViews`).
   its DEFAULT (else ABORT), is ABORT for CHECK, and deletes the rows in the way. Unique keys are hashed so a conflict is
   found without a scan; NULL never conflicts. Messages: `NOT NULL constraint failed: t.c`, `UNIQUE constraint failed: t.a,
   t.b` (or `index 'name'` with an expression), `CHECK constraint failed: <name, else the condition as written>`.
+- STRICT tables (ADR-0351): `SqlStrictType` is the six datatypes; a column of another is `missing datatype for t.a` or `unknown
+  datatype for t.a: "VARCHAR"`, found after the UNIQUE and PRIMARY KEY columns are looked up and before the CHECKs. The PRIMARY
+  KEY's columns are NOT NULL, but a NULL INTEGER PRIMARY KEY takes the next rowid. An ANY column converts nothing. Affinity is applied,
+  then `cannot store TEXT value in INT column t.a`: after NOT NULL and before the first CHECK, or without a CHECK after the rowid
+  and before the first UNIQUE index. So `ON CONFLICT(id) DO NOTHING` can skip a row of the wrong type. Every OR is ABORT for it.
 - INSERT reads its whole source first. UPDATE computes every changed row from the old rows, then writes them in rowid
   order, each checked against the table as it is by then; a row a REPLACE removed is skipped. DELETE finds every row first.
 - Upsert: `SqlUpsertTarget` finds the constraint a target names (terms in any order; no COLLATE matches any collation; a partial
@@ -193,7 +198,13 @@ the catalogue's and its views (`SqlTablesAndViews`).
 
 ### Known differences from SQLite
 
-- Refused with `... are not supported yet`: WITHOUT ROWID and STRICT tables, generated columns.
+- Refused with `... are not supported yet`: WITHOUT ROWID tables, generated columns.
+- In an open transaction the shell keeps the rows written before a STRICT table's type error when nothing else in the statement
+  could abort it (OR FAIL, IGNORE or ROLLBACK, or a table with no constraint). Here the statement is always undone (ADR-0351).
+- An UPDATE checks a STRICT table's types before the rowid when the table has any CHECK, SQLite when one reads a column that is set.
+- In a DO UPDATE for a rowid that is taken, SQLite's `excluded` has the values before their affinity unless the table has a CHECK
+  (`typeof(excluded.v)` is `text` for `'5'` in an INT column); here affinity is always applied.
+- A string as a PRIMARY KEY or UNIQUE column (`PRIMARY KEY('a')`) is refused; SQLite takes it as the name.
 - UPDATE FROM: SQLite leaves open which of several joined rows it takes; where it makes an automatic index the shell takes
   the last in that index's order, not in scan order. An aggregate in SET is `misuse of aggregate
   function count()`; SQLite groups all the joined rows into one and updates its row.

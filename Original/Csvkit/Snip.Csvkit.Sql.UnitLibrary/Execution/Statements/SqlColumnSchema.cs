@@ -19,4 +19,8 @@ internal sealed record SqlColumnSchema(
     SqlCollation Collation,
     SqlExpression? Default,
     bool IsNotNull,
-    SqlConflictResolution? NotNullConflict);
+    SqlConflictResolution? NotNullConflict)
+{
+    /// <summary>The datatype a STRICT table holds the column's values to, or null in an ordinary table.</summary>
+    internal SqlStrictType? StrictType { get; init; }
+}

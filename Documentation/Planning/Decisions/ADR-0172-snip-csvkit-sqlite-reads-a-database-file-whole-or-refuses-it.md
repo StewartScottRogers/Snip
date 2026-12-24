@@ -35,8 +35,8 @@ whole, so damage it passed over would be lost or written on. The Sql library is 
 
 ## Consequences
 
-- A database with a STRICT, WITHOUT ROWID, virtual or generated-column table cannot be read until the Sql library runs it
-  (BL-418).
+- A database with a WITHOUT ROWID, virtual or generated-column table cannot be read until the Sql library runs it (BL-652,
+  BL-651). One with a STRICT table is read since BL-650, and its rows' types are checked (ADR-0351).
 - Two rows of one unique key are both read, and the key stays taken until both are gone. SQLite trusts a unique index and
   NOT NULL when it plans a query, so there `WHERE key = 1` finds one of the two rows and `IS NULL` on a NOT NULL column finds
   none; here every row is tested. An UPDATE here checks every column's constraints, SQLite only those it sets (BL-726).
