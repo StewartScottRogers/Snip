@@ -15,7 +15,9 @@ jq-1.8.2's math builtins (BL-217, ADR-0149). Part of the jq port behind `snip js
 - `Functions/`: one file per builtin, each naming its jq name and its C function.
 - `Libm/`: the C functions. Transcendental ones call the platform C library jq links (`CMathLibrary`:
   `WindowsCMath` ucrtbase.dll, `LinuxCMath` libm.so.6, `MacOSCMath` libSystem) or `System.Math`, which calls the
-  same library; never port a libm algorithm for them, since jq's bits are that library's. Exact ones are managed
+  same library. Do not port another libm algorithm for them unless it is measured to give jq's bits on every argument tried:
+  jq's bits are its own library's. The Bessel functions on x86-64 Linux are such ports (`FdlibmBessel`, `FdlibmBesselAnyOrder`,
+  ADR-0407), since a glibc compiled for x86-64-v3 gives other digits; `cbrt` has none. Exact ones are managed
   (`CFloatingPoint`, `FdlibmRemainder`, `CIntegerArguments` with x86-64's double-to-integer conversion in
   `CIntegerConversion`).
 - Tests pin measured jq-1.8.2 answers. A row whose answer comes from the host's C library (`System.Math`'s

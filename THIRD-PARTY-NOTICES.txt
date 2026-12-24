@@ -2140,6 +2140,23 @@ is preserved.
 
 
 ================================================================================
+fdlibm e_j0.c, e_j1.c and e_jn.c (FreeBSD msun)
+================================================================================
+
+In Snip: snip json (j0, j1, jn, y0, y1 and yn on 64-bit x86 Linux).
+Text from: https://raw.githubusercontent.com/freebsd/freebsd-src/release/14.0.0/lib/msun/src/, the header of
+e_j0.c, e_j1.c and e_jn.c, the same in all three
+
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunSoft, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+====================================================
+
+
+================================================================================
 Apple Libc-1752.120.2 (stdtime/FreeBSD)
 ================================================================================
 
