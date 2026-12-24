@@ -41,3 +41,4 @@ A separate job avoids that: `integration` gets `contents: read` and uploads its 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: ed7d59da 65cdd340 9c34f648.
 - 2026-12-23: Doing -> Blocked. waiting for the first Integration run after commit 'ci(integration): publish the results from a job that runs no downloaded program' to publish its Linux result. An interactive session clears it: in that run 'Publish results (Linux)' has a green 'Publish results to the gource branch' step while 'Integration tests (macos-latest)' is queued or running, and integration/linux.json on the gource branch names that run in runUrl and its commit. The jobs stay green when a publishing step fails, so read the steps, not the job.
+- 2026-12-24: Blocked -> Doing. Every publish job has been skipped since it was added: its condition is wrong Criteria at claim: ed7d59da 65cdd340 9c34f648.
