@@ -14,3 +14,9 @@ does, and `LineSelection` moves the position in ripgrep's order: change neither 
 
 Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses
 both (ADR-0213).
+
+## Starting programs
+
+`ExecutableResolver` finds a program in `PATH` on Windows, and `RipgrepProcessStart` makes the start of it on every system (ADR-0398).
+Never give `Process.Start` a bare name or a batch file's arguments in any other way: a file in the searched folder, or a part of its
+name, could then run.

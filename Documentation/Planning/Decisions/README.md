@@ -335,3 +335,4 @@ as one line.
 | [0389](ADR-0389-snip-disk-keeps-an-8-3-short-name-in-a-path-on-windows-as-gdu-does.md) | snip disk keeps an 8.3 short name in a path on Windows, as gdu does | Accepted | 2026-12-24 |
 | [0388](ADR-0388-snip-list-reports-a-name-no-file-can-have-and-refuses-names-that-are-not-utf-8.md) | snip list reports a name no file can have as eza does, and refuses names that are not UTF-8 | Accepted | 2026-12-24 |
 | [0395](ADR-0395-a-difference-becomes-a-task-only-when-it-matters-to-somebody-who-uses-snip.md) | A difference becomes a task only when it matters to somebody who uses Snip | Accepted | 2026-12-24 |
+| [0398](ADR-0398-snip-search-starts-its-programs-as-rg-does-and-gives-cmd-exe-nothing-to-run-in-a-file-name.md) | snip search starts its programs as rg does, and gives cmd.exe nothing to run in a file name | Accepted | 2026-12-24 |

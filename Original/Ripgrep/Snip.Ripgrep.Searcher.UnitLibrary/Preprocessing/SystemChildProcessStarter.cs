@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using Snip.ProgramStart;
 using Snip.SideEffects;
 
 namespace Snip.Ripgrep.Searcher.Preprocessing;
@@ -15,13 +16,11 @@ public sealed class SystemChildProcessStarter : IChildProcessStarter
     {
         ArgumentNullException.ThrowIfNull(command);
         SideEffectGate.ThrowIfProgramRefused(command.Program);
-        ProcessStartInfo startInfo = new(command.Program, command.Arguments)
-        {
-            UseShellExecute = false,
-            RedirectStandardInput = command.StandardInputPath is not null,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
+        ProcessStartInfo startInfo = RipgrepProcessStart.For(command, ProgramFileSystem.OfThisProcess);
+        startInfo.UseShellExecute = false;
+        startInfo.RedirectStandardInput = command.StandardInputPath is not null;
+        startInfo.RedirectStandardOutput = true;
+        startInfo.RedirectStandardError = true;
         Process process = new() { StartInfo = startInfo };
         try
         {
@@ -30,7 +29,7 @@ public sealed class SystemChildProcessStarter : IChildProcessStarter
         catch (Win32Exception exception)
         {
             process.Dispose();
-            throw new ChildProcessStartException($"{new Win32Exception(exception.NativeErrorCode).Message} (os error {exception.NativeErrorCode})");
+            throw RipgrepProcessStart.SystemError(exception.NativeErrorCode);
         }
 
         return new SystemChildProcess(process, command.StandardInputPath);

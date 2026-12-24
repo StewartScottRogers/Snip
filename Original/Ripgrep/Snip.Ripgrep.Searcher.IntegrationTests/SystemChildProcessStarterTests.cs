@@ -17,6 +17,9 @@ public sealed class SystemChildProcessStarterTests
 
     private const int GitUnknownOptionExitCode = 129;
 
+    // Found first, as every caller does: on Windows the starter itself searches no PATH.
+    private static readonly string Git = ExecutableResolver.ForCurrentProcess().Resolve("git").Program!;
+
     private string temporaryDirectory = null!;
 
     [TestInitialize]
@@ -36,7 +39,7 @@ public sealed class SystemChildProcessStarterTests
     {
         SystemChildProcessStarter starter = new();
 
-        using IChildProcess process = starter.Start(new ChildProcessCommand("git", ["--version"], null));
+        using IChildProcess process = starter.Start(new ChildProcessCommand(Git, ["--version"], null));
         string output = ReadAllText(process.StandardOutput);
         int exitCode = process.CloseOutputAndWaitForExit();
 
@@ -52,7 +55,7 @@ public sealed class SystemChildProcessStarterTests
         File.WriteAllBytes(inputPath, "hello"u8.ToArray());
         SystemChildProcessStarter starter = new();
 
-        using IChildProcess process = starter.Start(new ChildProcessCommand("git", ["hash-object", "--stdin"], inputPath));
+        using IChildProcess process = starter.Start(new ChildProcessCommand(Git, ["hash-object", "--stdin"], inputPath));
         string output = ReadAllText(process.StandardOutput);
         int exitCode = process.CloseOutputAndWaitForExit();
 
@@ -65,7 +68,7 @@ public sealed class SystemChildProcessStarterTests
     {
         SystemChildProcessStarter starter = new();
 
-        using IChildProcess process = starter.Start(new ChildProcessCommand("git", ["--no-such-option"], null));
+        using IChildProcess process = starter.Start(new ChildProcessCommand(Git, ["--no-such-option"], null));
         string output = ReadAllText(process.StandardOutput);
         int exitCode = process.CloseOutputAndWaitForExit();
         string error = Encoding.UTF8.GetString(process.ReadStandardError());
