@@ -75,9 +75,13 @@ internal sealed class FdResultVisitor(
     private void ReportIfMatch(WalkEntry entry, WalkEntry read)
     {
         FilterEntry described = inspector.Describe(read, reads.Details, reads.LastWriteTime, readsOwner);
-        if (filter.IsMatch(described))
+        if (filter.MatchesNameTypeAndOwner(described) && filter.MatchesSizeAndTime(WithLengthIfNeeded(described, read)))
         {
             reportMatch(entry, read);
         }
     }
+
+    // Reading a length costs a look at the disk, so only an entry that passed the filters before it has one read, as in fd.
+    private FilterEntry WithLengthIfNeeded(FilterEntry described, WalkEntry read) =>
+        filter.Sizes.Count == 0 ? described : described with { Length = read.IsDirectory ? null : FdFileLength.Read(read.FullPath) };
 }

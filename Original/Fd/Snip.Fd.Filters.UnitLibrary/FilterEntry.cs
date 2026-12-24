@@ -6,14 +6,14 @@ namespace Snip.Fd.Filters;
 /// </summary>
 /// <param name="Name">The entry's file name, the last component of its path.</param>
 /// <param name="Kind">What kind of entry it is.</param>
-/// <param name="Length">Its length in bytes; read only for <see cref="EntryKind.File"/>.</param>
+/// <param name="Length">The length in bytes of a regular file, or of an entry that leads to one; null for anything else, or when it was not read.</param>
 /// <param name="LastWriteTime">When it was last modified.</param>
 /// <param name="IsExecutable">Whether the platform counts it executable (fd's <c>-t x</c>).</param>
 /// <param name="IsEmpty">Whether it is an empty file or a directory with no entries (fd's <c>-t e</c>).</param>
 public sealed record FilterEntry(
     string Name,
     EntryKind Kind,
-    long Length,
+    long? Length,
     DateTimeOffset LastWriteTime,
     bool IsExecutable,
     bool IsEmpty)

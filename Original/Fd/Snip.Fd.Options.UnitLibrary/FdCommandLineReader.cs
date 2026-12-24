@@ -13,6 +13,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
 
     private readonly FdUsedArguments _used = new();
     private FdOptions _options = new();
+    private (FdOptionSpec Spec, IReadOnlyList<string> Values)? _uncheckedValue;
     private int _index;
     private bool _positionalOnly;
     private bool _emptyPathGiven;
@@ -31,7 +32,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
             }
         }
 
-        RefuseEmptyPath();
+        CheckWhatStandsBefore();
         ValidateExecOptions();
         return _options;
     }
@@ -89,6 +90,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
 
     private void AddPositional(string argument)
     {
+        ApplyUncheckedValue();
         if (_options.Pattern is null)
         {
             _options = _options with { Pattern = argument };
@@ -111,6 +113,25 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
         {
             throw FdUsageErrors.Plain("a value is required for '[path]...' but none was supplied");
         }
+    }
+
+    /// <summary>
+    /// Applies the value that was given to an option as an argument of its own. clap checks it only when it reaches a pattern, a
+    /// path, the next option it knows or the end, so an unknown option after a value that is not valid is what it reports.
+    /// </summary>
+    private void ApplyUncheckedValue()
+    {
+        if (_uncheckedValue is var (spec, values))
+        {
+            _uncheckedValue = null;
+            _options = spec.Apply(_options, values, accounts);
+        }
+    }
+
+    private void CheckWhatStandsBefore()
+    {
+        ApplyUncheckedValue();
+        RefuseEmptyPath();
     }
 
     private void ReadLong(string body)
@@ -147,15 +168,18 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
 
     private void ReadValues(FdOptionSpec spec, string? attached)
     {
-        RefuseEmptyPath();
-        IReadOnlyList<string> values = spec.Kind switch
+        CheckWhatStandsBefore();
+        _uncheckedValue = (spec, attached is null ? TakeValues(spec) : [attached]);
+        if (spec.Kind == FdOptionKind.Flag || attached is not null)
         {
-            FdOptionKind.Flag => [],
-            _ when attached is not null => [attached],
-            FdOptionKind.Command => TakeCommand(spec),
-            _ => [TakeValue(spec)],
-        };
-        _options = spec.Apply(_options, values, accounts);
+            ApplyUncheckedValue();
+        }
+
+        CountAsUsed(spec);
+    }
+
+    private void CountAsUsed(FdOptionSpec spec)
+    {
         if (spec.Undoes is string undone)
         {
             _used.Remove(undone);
@@ -166,8 +190,15 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
         }
     }
 
+    private IReadOnlyList<string> TakeValues(FdOptionSpec spec) => spec.Kind switch
+    {
+        FdOptionKind.Flag => [],
+        FdOptionKind.Command => TakeCommand(spec),
+        _ => [TakeValue(spec)],
+    };
+
     private string TakeValue(FdOptionSpec spec) =>
-        _index < arguments.Count && !LooksLikeOption(arguments[_index])
+        _index < arguments.Count && (spec.TakesValueStartingWithDash || !LooksLikeOption(arguments[_index]))
             ? arguments[_index++]
             : throw FdUsageErrors.ValueRequired(spec);
 
@@ -187,6 +218,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
     {
         if (FdOptionCatalogue.LongNamesFor(unix).Any(pair => pair.Key == name))
         {
+            CheckWhatStandsBefore();
             return FdUsageErrors.NotYetPorted("--" + name);
         }
 
@@ -215,8 +247,14 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
         }
     }
 
-    private FdCommandLineException UnknownShort(char name) =>
-        FdOptionCatalogue.IsUpstreamShort(name, unix)
-            ? FdUsageErrors.NotYetPorted("-" + name)
-            : FdUsageErrors.UnknownArgument("-" + name, null, FdUsedArguments.DefaultUsageLine(programName));
+    private FdCommandLineException UnknownShort(char name)
+    {
+        if (!FdOptionCatalogue.IsUpstreamShort(name, unix))
+        {
+            return FdUsageErrors.UnknownArgument("-" + name, null, FdUsedArguments.DefaultUsageLine(programName));
+        }
+
+        CheckWhatStandsBefore();
+        return FdUsageErrors.NotYetPorted("-" + name);
+    }
 }

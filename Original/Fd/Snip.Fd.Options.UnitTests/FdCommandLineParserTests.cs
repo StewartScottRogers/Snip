@@ -253,7 +253,7 @@ public sealed class FdCommandLineParserTests
     }
 
     [TestMethod]
-    [DataRow("--size", new[] { "--size", "+1k" })]
+    [DataRow("--format", new[] { "--format", "{}" })]
     [DataRow("--quiet", new[] { "--quiet" })]
     [DataRow("-q", new[] { "-Hq" })]
     public void Parse_UnportedFdOption_ReportsNotYetPorted(string shown, string[] arguments)

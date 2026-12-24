@@ -3,7 +3,7 @@ using Snip.Fd.Options;
 
 namespace Snip.Fd;
 
-/// <summary>Builds the entry filter fd's pattern, <c>-e</c>, <c>-t</c>, <c>-o</c>, <c>--changed-within</c> and <c>--changed-before</c> options ask for.</summary>
+/// <summary>Builds the entry filter fd's pattern, <c>-e</c>, <c>-t</c>, <c>-o</c>, <c>-S</c>, <c>--changed-within</c> and <c>--changed-before</c> options ask for.</summary>
 internal static class FdFilterBuilder
 {
     /// <summary>Builds the filter, reading the time options before the pattern, as fd does.</summary>
@@ -20,6 +20,7 @@ internal static class FdFilterBuilder
         Extensions = options.Extensions.Count == 0 ? null : new ExtensionFilter(options.Extensions),
         Types = options.FileTypes.Count == 0 ? null : new TypeFilter(ToEntryTypes(options.FileTypes)),
         Owner = options.Owner,
+        Sizes = options.Sizes,
     };
 
     /// <summary>Combines <c>-t</c> values; each <see cref="FdFileType"/> has the <see cref="EntryTypes"/> flag of the same name.</summary>

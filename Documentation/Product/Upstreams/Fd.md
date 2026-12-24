@@ -141,3 +141,26 @@ Measured on 2026-12-24 (BL-722) with fd 10.5.2 on Windows and on Linux.
 - clap counts the option it suggests as given. After `-I --nope`, for which it suggests `--ignore`, the usage line no longer shows
   `--no-ignore`.
 - Long names cannot be shortened: `--unres` is an unknown argument.
+
+## Size
+
+`-S`, `--size <size>` keeps the files whose length meets the constraint. Measured on 2026-12-24 (BL-903) with fd 10.5.2 on Windows
+and on Linux as an ordinary user, not on macOS.
+
+- **Value:** an optional `+` (at least) or `-` (at most), else exactly; a whole number, leading zeros allowed; and a unit, which is
+  required, in either case: `b`; `k`, `m`, `g`, `t` in powers of 1000; `ki`, `mi`, `gi`, `ti` in powers of 1024. All but `b` may end in
+  another `b` (`KB`, `kib`).
+- Anything else, and a number or a product past 64 bits, is refused: `error: invalid value '1' for '--size <size>': '1' is not a valid
+  size constraint. See 'fd --help'.`, exit 2.
+- The next argument is always the value, even `-1k`, `-H`, `--` or `--help`. `-S-1k`, `-S -1k`, `-S=-1k`, `--size=-1k`, `--size -1k` and
+  `-HS-1k` are the same.
+- Given several times, every constraint must hold, and so must every other filter given; `-x` and `-X` get only what passed them all.
+- The length counts, not the disk space: a sparse or compressed file has its full length.
+- Directories, pipes, sockets, devices, links to any of them or to nothing, and entries that cannot be read are never kept, not even by
+  `-S +0b`, and cause no message.
+- A link to a file is judged by its own length: 0 on Windows, elsewhere that of the path it holds. With `-L` it has its target's.
+- On Windows a name that ends in a dot or a space is a file to `-S` only if the name without them is one too; the length is its own.
+
+fd checks a value given as an argument of its own only when it reaches a pattern, a path, the next option it knows or the end. An
+unknown option right after it is therefore reported first: `-S 1x --nope` names `--nope`, but `-S1x --nope` names `1x`. This holds for
+every option that takes a value.

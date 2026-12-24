@@ -41,6 +41,11 @@ internal static class FdAiHelp
         - `--show-errors`: report on standard error each path that could not be read, as
           `[fd error]: <path>: <reason> (os error <number>)`, and each link that leads back to a directory
           it is inside of. Without it they are passed over in silence. The exit code is the same either way.
+        - `-S`, `--size <size>`: keep only files of this size - `+` (at least), `-` (at most) or neither (exactly), a whole
+          number and a unit, in either case: `b`; `k`, `m`, `g`, `t` (powers of 1000); `ki`, `mi`, `gi`, `ti` (powers of 1024).
+          The unit is required: `+10k`, `-1mi`, `0b`. Repeatable, and an entry must meet every one: `-S +1k -S -1m`. The size is the
+          file's length, not the disk space it takes. Directories, pipes, sockets and devices are never kept. A link to a file is
+          judged by its own length (0 on Windows, else that of the path it holds), and with `-L` by its target's.
         - `--changed-within <date|dur>` (aliases `--change-newer-than`, `--newer`, `--changed-after`):
           keep only entries modified after this time - a duration back from now (`10h`, `1d`,
           `2weeks`), a date `YYYY-MM-DD` with an optional time `HH:MM[:SS]`, or `@` and Unix seconds.
@@ -79,7 +84,7 @@ internal static class FdAiHelp
         Not yet ported, though fd's help describes them - each is refused with exit code 2 and "not yet ported from
         fd", even when help is asked for after it: `-s`, `--case-sensitive`, `-i`, `--ignore-case`, `--regex`, `-F`,
         `--fixed-strings`, `--exact`, `--and`, `-l`, `--list-details`, `-p`, `--full-path`, `--min-depth`, `--exact-depth`, `-E`,
-        `--exclude`, `--prune`, `-S`, `--size`, `--format`, `--ignore-file`, `--hyperlink`, `--ignore-contain`, `--max-results`, `-1`,
+        `--exclude`, `--prune`, `--format`, `--ignore-file`, `--hyperlink`, `--ignore-contain`, `--max-results`, `-1`,
         `-q`, `--quiet`, `-C`, `--base-directory`, `--path-separator`, `--search-path`, `--strip-cwd-prefix`.
         Not yet ported either, and not in fd's help: `--relative-path`, `--max-buffer-time` and `--gen-completions`.
 

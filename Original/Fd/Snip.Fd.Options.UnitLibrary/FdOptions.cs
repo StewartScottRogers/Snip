@@ -96,6 +96,9 @@ public sealed record FdOptions
     /// </summary>
     public ulong? Threads { get; init; }
 
+    /// <summary><c>-S</c>/<c>--size</c>: every size constraint, in the order given; an entry must meet them all.</summary>
+    public IReadOnlyList<SizeConstraint> Sizes { get; init; } = [];
+
     /// <summary>
     /// <c>--changed-within</c> values and its aliases' (<c>--change-newer-than</c>, <c>--newer</c>,
     /// <c>--changed-after</c>), every occurrence in the order given; fd uses the last.
