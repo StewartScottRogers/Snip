@@ -1,6 +1,6 @@
 # ADR-0239 — snip view's --diagnostic describes Snip, its --acknowledgements list what Snip bundles, and cache --clear deletes only bat's three files
 
-- **Status:** Accepted
+- **Status:** Accepted; what `cache --build` and `cache --clear` do is replaced by [ADR-0355](ADR-0355-snip-view-keeps-custom-syntaxes-and-themes-in-one-checked-file-of-its-own.md)
 - **Date:** 2026-12-22
 - **Decided by:** Claude under Stewart's delegation (BL-297)
 
