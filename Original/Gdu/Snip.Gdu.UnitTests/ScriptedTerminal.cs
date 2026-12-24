@@ -5,10 +5,14 @@ using Snip.TerminalDevices;
 namespace Snip.Gdu;
 
 /// <summary>
-/// An 80 by 10 terminal that records what is written, and types its keys once the text they wait for has been shown.
+/// An 80 by 10 terminal that records what is written, and types its keys once the text they wait for has been shown. A step that names
+/// the row it is for fails the test at once when another one is selected.
 /// </summary>
 internal sealed class ScriptedTerminal : ITerminalDevice
 {
+    // What stands before a row's name.
+    private const char UsageBarEnd = '▏';
+
     private readonly StringBuilder written = new();
 
     public string Written => written.ToString();
@@ -17,8 +21,11 @@ internal sealed class ScriptedTerminal : ITerminalDevice
 
     public string Keys { get; set; } = "q";
 
-    /// <summary>Gets the texts waited for after that, each with the keys typed once it has been shown.</summary>
-    public Queue<(string WaitsFor, string Keys)> LaterSteps { get; } = [];
+    /// <summary>What the name in the selected row has to be when <see cref="Keys"/> are typed; null for any row.</summary>
+    public string? OnRow { get; set; }
+
+    /// <summary>Gets the steps after that.</summary>
+    public Queue<ScriptedStep> LaterSteps { get; } = [];
 
     /// <summary>Called before keys are typed.</summary>
     public Action BeforeKeys { get; set; } = () => { };
@@ -26,7 +33,10 @@ internal sealed class ScriptedTerminal : ITerminalDevice
     public Exception? OpenFailure { get; set; }
 
     // The clock stands still: after a scan of three seconds the UI asks before it quits, so on a busy machine q would never end it.
-    public TuiMachine Machine => new(() => OpenFailure is null ? this : throw OpenFailure, (_, _) => this, _ => null, IsWindows: true, new FixedTimeProvider(DateTimeOffset.UnixEpoch), Task.Run, null!, _ => { });
+    public TuiMachine Machine => new(() => OpenFailure is null ? this : throw OpenFailure, (_, _) => this, _ => null, IsWindows: true, new FixedTimeProvider(DateTimeOffset.UnixEpoch), RunBeside, null!, _ => { });
+
+    // On a thread of its own: the UI's loop never rests here, and side by side such tests leave the thread pool none for the work they wait for.
+    private static Task RunBeside(Action work) => Task.Factory.StartNew(work, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
     public void EnterRawMode()
     {
@@ -45,11 +55,22 @@ internal sealed class ScriptedTerminal : ITerminalDevice
             return [];
         }
 
+        if (OnRow is not null)
+        {
+            string selected = ShownScreen.SelectedRow(Written);
+            Assert.AreEqual(OnRow, selected[(selected.LastIndexOf(UsageBarEnd) + 1)..], $"The keys are for the row {OnRow}, and this one is selected: {selected}");
+        }
+
         BeforeKeys();
         byte[] typed = Encoding.UTF8.GetBytes(Keys);
-        if (LaterSteps.TryDequeue(out (string WaitsFor, string Keys) next))
+        if (LaterSteps.TryDequeue(out ScriptedStep? next))
         {
-            (WaitsFor, Keys) = next;
+            (WaitsFor, Keys, OnRow) = next;
+        }
+        else if (OnRow is not null)
+        {
+            // Typed again, they would be for whatever row is selected by then.
+            (Keys, OnRow) = (string.Empty, null);
         }
 
         return typed;

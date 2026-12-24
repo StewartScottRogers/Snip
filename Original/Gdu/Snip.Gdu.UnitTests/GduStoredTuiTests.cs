@@ -6,12 +6,19 @@ using Snip.SideEffects;
 namespace Snip.Gdu;
 
 /// <summary>
-/// <c>snip disk --db</c> and <c>--read-from-storage</c> in the terminal UI on real files: <c>root/a/one</c> (3000 bytes), <c>root/big</c>
-/// (9000), <c>root/c</c> (10) and, beside the root, <c>out/one</c>, which nothing may ever touch.
+/// <c>snip disk --db</c> and <c>--read-from-storage</c> in the terminal UI on real files: <c>root/a/one</c> (100,000 bytes), <c>root/big</c>
+/// (300,000), <c>root/c</c> (10) and, beside the root, <c>out/one</c>, which nothing may ever touch.
 /// </summary>
+/// <remarks>
+/// The rows are big, /a, c on every file system: the sizes differ by more than a block of 64 KiB, so it does not matter whether a
+/// directory takes blocks of its own. Keys that act on a row are typed only while the row they are for is selected.
+/// </remarks>
 [TestClass]
 public sealed class GduStoredTuiTests : IDisposable
 {
+    private const int OneSize = 100_000;
+    private const int BigSize = 300_000;
+
     private static readonly DateTime Written = new(2024, 5, 6, 7, 8, 9, DateTimeKind.Utc);
 
     private readonly TemporaryDirectory _directory = new();
@@ -19,10 +26,10 @@ public sealed class GduStoredTuiTests : IDisposable
 
     public GduStoredTuiTests()
     {
-        Write("root/a/one", 3000);
-        Write("root/big", 9000);
+        Write("root/a/one", OneSize);
+        Write("root/big", BigSize);
         Write("root/c", 10);
-        Write("out/one", 3000);
+        Write("out/one", OneSize);
     }
 
     private string DatabasePath => PathOf("x.sqlite");
@@ -41,18 +48,45 @@ public sealed class GduStoredTuiTests : IDisposable
         Assert.DoesNotContain("new", stored);
     }
 
+    /// <summary>APFS gives a directory no blocks, ext4 one.</summary>
+    [TestMethod]
+    [DataRow(4096, 0)]
+    [DataRow(4096, 4096)]
+    [DataRow(65536, 0)]
+    [DataRow(65536, 65536)]
+    public void Run_DiskWithOtherBlocks_ListsTheRowsInTheOrderTheKeysAreFor(int blockSize, int directoryUsage)
+    {
+        _machine.Terminal.Keys = "j";
+        _machine.Terminal.OnRow = "big";
+        _machine.Terminal.LaterSteps.Enqueue(new("Sorting", "j", "/a"));
+        _machine.Terminal.LaterSteps.Enqueue(new("Sorting", "q", "c"));
+
+        Assert.AreEqual(0, RunOn(new BlockCountingDisk(blockSize, directoryUsage), PathOf("root")).ExitCode);
+    }
+
+    [TestMethod]
+    public void Run_KeysForARowThatIsNotSelected_FailsAtOnceNamingBothRows()
+    {
+        _machine.Terminal.OnRow = "c";
+
+        AssertFailedException failure = Assert.ThrowsExactly<AssertFailedException>(() => RunOn(new BlockCountingDisk(4096, 0), PathOf("root")));
+
+        Assert.Contains("The keys are for the row c, and this one is selected: ", failure.Message);
+        Assert.Contains("big", failure.Message);
+    }
+
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
     public void Run_ItemDeletedInTheUi_IsGoneFromTheNextListingWithItsSizeTakenOff(bool isRead)
     {
         Store();
-        Assert.AreEqual((12010L, "a big c"), Stored());
+        Assert.AreEqual((OneSize + BigSize + 10L, "a big c"), Stored());
 
         Delete("big", isRead);
 
         Assert.IsFalse(Path.Exists(PathOf("root/big")));
-        Assert.AreEqual((3010L, "a c"), Stored());
+        Assert.AreEqual((OneSize + 10L, "a c"), Stored());
         Assert.DoesNotContain("big", Show("--db", DatabasePath, "-r", PathOf("root")));
     }
 
@@ -181,29 +215,34 @@ public sealed class GduStoredTuiTests : IDisposable
     private void Delete(string name, bool isRead)
     {
         _machine = new GduTestMachine { OutputIsTerminal = true };
-        _machine.Terminal.Keys = KeysTo(name) + "dl\rq\r";
+        ActOn(name, "dl\rq\r");
         string[] options = isRead ? ["-r"] : [];
         Assert.AreEqual(0, Run(["--db", DatabasePath, .. options, PathOf("root")]).ExitCode);
     }
 
     // Tries to delete from the stored listing: an error is shown, and neither the files nor the database change.
-    private void AssertRefusedUntouched(string name, Action? beforeKeys = null) => AssertRefusedUntouched(KeysTo(name) + "dl\r", isBelow: false, beforeKeys);
+    private void AssertRefusedUntouched(string name, Action? beforeKeys = null) => AssertRefusedUntouched(() =>
+    {
+        ActOn(name, "dl\r");
+        _machine.Terminal.BeforeKeys = beforeKeys ?? (() => { });
+    });
 
-    private void AssertHostileRefused(string keys, bool isBelow) => AssertRefusedUntouched(keys, isBelow, beforeKeys: null);
+    private void AssertHostileRefused(string keys, bool isBelow) => AssertRefusedUntouched(() =>
+    {
+        _machine.Terminal.Keys = isBelow ? "l" : keys;
+        if (isBelow)
+        {
+            _machine.Terminal.LaterSteps.Enqueue(new("/..", "j" + keys));
+        }
+    });
 
-    private void AssertRefusedUntouched(string keys, bool isBelow, Action? beforeKeys)
+    private void AssertRefusedUntouched(Action script)
     {
         byte[] before = File.ReadAllBytes(DatabasePath);
         string files = FilesLeft();
         _machine = new GduTestMachine { OutputIsTerminal = true };
-        _machine.Terminal.Keys = isBelow ? "l" : keys;
-        _machine.Terminal.BeforeKeys = beforeKeys ?? (() => { });
-        if (isBelow)
-        {
-            _machine.Terminal.LaterSteps.Enqueue(("/..", "j" + keys));
-        }
-
-        _machine.Terminal.LaterSteps.Enqueue(("Can't", "\rq"));
+        script();
+        _machine.Terminal.LaterSteps.Enqueue(new("Can't", "\rq"));
 
         Assert.AreEqual(0, Run("--db", DatabasePath, "-r", PathOf("root")).ExitCode);
 
@@ -215,11 +254,15 @@ public sealed class GduStoredTuiTests : IDisposable
     private void AssertUntouched(byte[] database)
     {
         Assert.AreSequenceEqual(database, File.ReadAllBytes(DatabasePath));
-        Assert.AreEqual(3000, new FileInfo(PathOf("out/one")).Length);
+        Assert.AreEqual(OneSize, new FileInfo(PathOf("out/one")).Length);
     }
 
-    // The rows are big, a, c.
-    private static string KeysTo(string name) => name == "a" ? "j" : string.Empty;
+    // The rows are big, /a, c.
+    private void ActOn(string name, string keys)
+    {
+        _machine.Terminal.Keys = name == "a" ? "j" : string.Empty;
+        _machine.Terminal.LaterSteps.Enqueue(new("Sorting", keys, name == "a" ? "/a" : name));
+    }
 
     private (long Size, string Names) Stored()
     {
@@ -234,12 +277,14 @@ public sealed class GduStoredTuiTests : IDisposable
         return _machine.Terminal.Written;
     }
 
-    private (int ExitCode, string Output, string Error) Run(params string[] arguments)
+    private (int ExitCode, string Output, string Error) Run(params string[] arguments) => RunOn(new SystemScanFileSystem(), arguments);
+
+    private (int ExitCode, string Output, string Error) RunOn(IScanFileSystem disk, params string[] arguments)
     {
         using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(30));
         using StringWriter output = new();
         using StringWriter error = new();
-        GduCommand command = new(_machine.Environment() with { ScanFiles = new SystemScanFileSystem() });
+        GduCommand command = new(_machine.Environment() with { ScanFiles = disk });
         int exitCode = command.Run(new SnipInvocation(arguments, TextReader.Null, output, error, deadline.Token));
         return (exitCode, output.ToString(), error.ToString());
     }
@@ -278,6 +323,6 @@ public sealed class GduStoredTuiTests : IDisposable
 
         public IReadOnlyList<string> GetMountPoints() => [];
 
-        private static ScanEntry Entry(string itemName, ScanEntryKind kind) => new(itemName, itemName, kind, 3000, 3000, Written);
+        private static ScanEntry Entry(string itemName, ScanEntryKind kind) => new(itemName, itemName, kind, OneSize, OneSize, Written);
     }
 }

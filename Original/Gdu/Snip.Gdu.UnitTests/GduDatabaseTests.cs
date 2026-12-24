@@ -97,8 +97,8 @@ public sealed class GduDatabaseTests : IDisposable
         _machine.OutputIsTerminal = true;
         _machine.Terminal.WaitsFor = "Scanning";
         _machine.Terminal.Keys = "\u0003";
-        _machine.Terminal.LaterSteps.Enqueue(("topp", string.Empty));
-        _machine.Terminal.LaterSteps.Enqueue(("Sorting", "q"));
+        _machine.Terminal.LaterSteps.Enqueue(new("topp", string.Empty));
+        _machine.Terminal.LaterSteps.Enqueue(new("Sorting", "q"));
         using ManualResetEventSlim isStopping = new();
         int steps = 0;
         _machine.Terminal.BeforeKeys = () =>

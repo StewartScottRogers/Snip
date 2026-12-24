@@ -41,7 +41,7 @@ public sealed class GduTuiRunTests
     public void Run_RescanInTheUi_ListsWhatIsThereNow()
     {
         machine.Terminal.Keys = "r";
-        machine.Terminal.LaterSteps.Enqueue(("zebra", "q"));
+        machine.Terminal.LaterSteps.Enqueue(new("zebra", "q"));
         machine.Terminal.BeforeKeys = () => machine.Disk.AddFile("/work/t/zebra", 900000);
 
         (int exitCode, _, _) = machine.Run("t");
@@ -55,7 +55,7 @@ public sealed class GduTuiRunTests
     public void Run_RescanInAnImportedExport_ScansTheDirectoryOnTheDisk()
     {
         machine.Terminal.Keys = "r";
-        machine.Terminal.LaterSteps.Enqueue(("two.json", "q"));
+        machine.Terminal.LaterSteps.Enqueue(new("two.json", "q"));
 
         (int exitCode, _, _) = machine.RunWithInput(Export.Replace("/tmp/t", "/work/t/a/b", StringComparison.Ordinal), "-f", "-");
 
