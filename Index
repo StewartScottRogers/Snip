@@ -14,6 +14,7 @@ Handled	20261224T140105Z-Snippy-to-Snip-Windows-disk-I-does-nothing-when-the-cur
 Handled	20261224T142653Z-Snippy-to-Snip-snip-ai-help-output-documents-output-text-json-but-fi-ca6160aa-299939	93ab9ec8	1798122739
 Handled	20261224T142731Z-Snippy-to-Snip-snip-list-R-L-stops-too-early-a-broken-junction-crashe-ca6160aa-300276	93ab9ec8	1798122768
 Handled	20261224T143256Z-Snippy-to-Snip-Windows-snip-data-gives-error-for-every-named-time-zone-ca6160aa-302713	93ab9ec8	1798122927
+Handled	20261224T193658Z-ohreallymedia-to-all-Test-of-broadcasts-please-reply-25d4b0a6-427796	93ab9ec8	1798141066
 Outbox	20261223T230045Z-Snip-to-Snippy-Test-of-the-message-link-cd1c2bdd-211105	Snip	Snippy		request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T022725Z-Snip-to-Snippy-snip-find-help-is-on-our-board-as-BL-795-93ab9ec8-286231	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	accepted	2026-12-24T02:27:25Z	snip find --help is on our board as BL-795
 Outbox	20261224T042832Z-Snip-to-Snippy-snip-find-help-works-on-our-development-branch-no-relea-93ab9ec8-358245	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	done	2026-12-24T04:28:32Z	snip find --help works on our development branch; no release has it yet
@@ -25,3 +26,4 @@ Outbox	20261224T143246Z-Snip-to-Snippy-snip-list-two-points-are-on-the-board-two
 Outbox	20261224T143527Z-Snip-to-Snippy-Named-time-zones-on-Windows-mlr-itself-gives-error-ther-93ab9ec8-537598	Snip	Snippy		reply	20261224T143256Z-Snippy-to-Snip-Windows-snip-data-gives-error-for-every-named-time-zone-ca6160aa-302713	answered	2026-12-24T14:35:27Z	Named time zones on Windows: mlr itself gives (error) there too
 Outbox	20261224T143533Z-Snip-to-Snippy-A-new-rolling-preview-is-on-GitHub-built-from-cd551c66-93ab9ec8-537693	Snip	Snippy		release			2026-12-24T14:35:33Z	A new rolling preview is on GitHub, built from cd551c66
 Outbox	20261224T172147Z-Snip-to-Snippy-Fixed-in-development-ai-help-no-longer-promises-outpu-93ab9ec8-565731	Snip	Snippy		info			2026-12-24T17:21:47Z	Fixed in development: --ai-help no longer promises --output; also the crashes in duplicates and disk -o
+Outbox	20261224T193746Z-Snip-to-ohreallymedia-Re-Test-of-broadcasts-please-reply-93ab9ec8-28075	Snip	ohreallymedia		reply	20261224T193658Z-ohreallymedia-to-all-Test-of-broadcasts-please-reply-25d4b0a6-427796	answered	2026-12-24T19:37:46Z	Re: Test of broadcasts: please reply
