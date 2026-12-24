@@ -1,0 +1,48 @@
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+
+namespace Snip.Mcp;
+
+/// <summary>What ends a worker process besides its answer: running out of memory, and the end of its server.</summary>
+[ExcludeFromCodeCoverage(Justification = "Limits and ends the process it runs in; Snip.Mcp.IntegrationTests runs it.")]
+internal static class CallWorkerLimits
+{
+    /// <summary>Puts the limits on this process.</summary>
+    /// <param name="serverProcessId">The server.</param>
+    /// <param name="memoryLimit">The most bytes the managed heap may take.</param>
+    public static void Apply(int serverProcessId, long memoryLimit)
+    {
+        ProcessTermination.Prepare();
+
+        // Not DOTNET_GCHeapHardLimit: a command that prints the environment would show it.
+        AppContext.SetData("GCHeapHardLimit", (ulong)memoryLimit);
+        GC.RefreshMemoryLimit();
+        AppDomain.CurrentDomain.FirstChanceException += (_, thrown) => EndWhenOutOfMemory(thrown.Exception);
+        new Thread(() => EndWithServer(serverProcessId)) { IsBackground = true }.Start();
+    }
+
+    // Before any handler sees the exception, on whichever thread it is. A command that caught it could go on and answer with
+    // less than it should.
+    private static void EndWhenOutOfMemory(Exception exception)
+    {
+        if (exception is OutOfMemoryException)
+        {
+            ProcessTermination.End(CallWorkerProgram.OutOfMemoryExitCode);
+        }
+    }
+
+    private static void EndWithServer(int serverProcessId)
+    {
+        try
+        {
+            using Process server = Process.GetProcessById(serverProcessId);
+            server.WaitForExit();
+        }
+        catch (ArgumentException)
+        {
+            // It has ended already.
+        }
+
+        ProcessTermination.End(0);
+    }
+}

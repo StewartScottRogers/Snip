@@ -1,0 +1,83 @@
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+
+namespace Snip.Mcp;
+
+/// <summary>
+/// This same program, started once more for one tool call. It is the only program the server starts, and nothing a client sends
+/// is on its command line (ADR-0213, ADR-0353).
+/// </summary>
+[ExcludeFromCodeCoverage(Justification = "Starts a real process; Snip.Mcp.IntegrationTests runs it.")]
+internal sealed class CallWorkerProcess : ICallWorker
+{
+    /// <summary>The argument that makes this program a worker.</summary>
+    internal const string WorkerArgument = "answer-one-tool-call";
+
+    private readonly Process _process;
+
+    private CallWorkerProcess(Process process)
+    {
+        _process = process;
+
+        // A runtime that dies writes why, at length. Nobody reads it, but a full pipe would keep the process alive. On a thread
+        // of its own, because the read blocks on Windows.
+        new Thread(DiscardErrorOutput) { IsBackground = true }.Start();
+    }
+
+    /// <inheritdoc/>
+    public Stream Input => _process.StandardInput.BaseStream;
+
+    /// <inheritdoc/>
+    public Stream Output => _process.StandardOutput.BaseStream;
+
+    /// <inheritdoc/>
+    public bool HasEnded => _process.HasExited;
+
+    /// <summary>Starts a worker, which waits for its call.</summary>
+    /// <returns>The worker.</returns>
+    /// <exception cref="System.ComponentModel.Win32Exception">The operating system refused.</exception>
+    public static ICallWorker Start()
+    {
+        string program = Environment.ProcessPath!;
+
+        // Built to run on an installed runtime and started as "dotnet Snip.Mcp.dll", the process is dotnet's.
+        bool isRunByDotnet = Path.GetFileNameWithoutExtension(program).Equals("dotnet", StringComparison.OrdinalIgnoreCase);
+        ProcessStartInfo start = new(program, isRunByDotnet ? [Environment.GetCommandLineArgs()[0], WorkerArgument] : [WorkerArgument])
+        {
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true,
+        };
+        return new CallWorkerProcess(Process.Start(start)!);
+    }
+
+    /// <inheritdoc/>
+    public int WaitForExit()
+    {
+        _process.WaitForExit();
+        return _process.ExitCode;
+    }
+
+    /// <inheritdoc/>
+    public void End()
+    {
+        _process.Kill();
+        _process.WaitForExit();
+    }
+
+    /// <inheritdoc/>
+    public void Dispose() => _process.Dispose();
+
+    private void DiscardErrorOutput()
+    {
+        try
+        {
+            _process.StandardError.BaseStream.CopyTo(Stream.Null);
+        }
+        catch (Exception exception) when (exception is IOException or ObjectDisposedException or InvalidOperationException)
+        {
+            // The call is over and the process disposed.
+        }
+    }
+}

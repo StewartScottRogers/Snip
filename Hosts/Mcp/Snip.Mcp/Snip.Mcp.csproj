@@ -4,6 +4,9 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>Snip.Mcp</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- With background collections, a worker whose heap limit is set after its start locked up at that limit in most runs on Linux (ADR-0353). -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
 
   <!-- Packed as an MCP server the way Curl.Mcp is: a .NET tool package of PackageType McpServer that `dnx Snippy.Snip.Mcp` runs. -->

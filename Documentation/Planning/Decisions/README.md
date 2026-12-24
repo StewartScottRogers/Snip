@@ -321,3 +321,4 @@ as one line.
 | [0363](ADR-0363-snip-disk-writes-a-listing-while-it-makes-it-16-thousand-characters-at-a-time.md) | snip disk writes a listing while it makes it, 16 thousand characters at a time | Accepted | 2026-12-24 |
 | [0365](ADR-0365-snip-disk-reads-ignore-files-and-extreme-sizes-as-go-does-on-x64.md) | snip disk reads ignore files and extreme sizes as Go does on x64 | Accepted | 2026-12-24 |
 | [0364](ADR-0364-a-without-rowid-table-s-rows-are-numbered-in-memory-and-known-by-their-key-in-the-file.md) | A WITHOUT ROWID table's rows are numbered in memory and known by their key in the file | Accepted | 2026-12-24 |
+| [0353](ADR-0353-each-mcp-tool-call-runs-in-a-process-of-its-own-with-a-memory-limit.md) | Each MCP tool call runs in a process of its own, with a memory limit | Accepted | 2026-12-24 |

@@ -3,6 +3,9 @@ namespace Snip.Mcp.Protocol;
 /// <summary>A Model Context Protocol server that offers tools to one client over a pair of streams.</summary>
 public sealed class McpServer
 {
+    /// <summary>The most tool calls in progress at once; one more is refused with a tool error (ADR-0348).</summary>
+    public const int MaximumCallsInProgress = 16;
+
     private readonly McpServerInfo _serverInfo;
 
     private readonly IReadOnlyList<IMcpTool> _tools;
