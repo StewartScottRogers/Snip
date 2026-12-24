@@ -38,24 +38,29 @@ Read each task file, not only its title. A task that fails the rule is not delet
 | | Backlog, Normal | Backlog, Low | Deferred, High | Deferred, Normal | Deferred, Low | All |
 |---|---|---|---|---|---|---|
 | Before | 94 | 1 | 1 | 13 | 198 | 307 |
-| Closed, a line in the list | 18 | 0 | 0 | 0 | 130 | 148 |
+| Closed, a line in the list | 18 | 0 | 0 | 0 | 124 | 142 |
 | Closed, no line needed | 0 | 0 | 0 | 0 | 6 | 6 |
 | Closed, the work was already done | 0 | 0 | 1 | 13 | 1 | 15 |
 | Merged into another | 6 | 0 | 0 | 0 | 11 | 17 |
-| Kept | 70 | 1 | 0 | 0 | 50 | 121 |
-| After, by state | 70 | 0 | 0 | 0 | 51 | 121 |
+| Kept | 70 | 1 | 0 | 0 | 56 | 127 |
+| After, by state | 79 | 0 | 0 | 0 | 48 | 127 |
 
-- BL-251 is Low and was in Backlog only because BL-690 needed it, so it went to Deferred. No priority was changed.
-- The list grew by 123 lines. 17 closed tasks had a line already, and some tasks of one cause share a line.
+- BL-937 was filed beside these (see BL-791 below), so 128 are open, with 80 in Backlog.
+- BL-251 is Low and was in Backlog only because BL-690 needed it, so it went to Deferred.
+- Nine Low tasks meet the rule and were raised to Normal and put in Backlog, each with the reason in its Notes: BL-302, BL-640, BL-665, BL-720, BL-726, BL-741, BL-752, BL-755 and BL-927. No priority was lowered.
+- The list grew by 121 lines, two of them from BL-572. 16 closed tasks had a line already, and some tasks of one cause share a line.
 - Closed without a line: BL-551, BL-566, BL-582 and BL-829 are clean-ups with the same output, BL-806 is about memory that is bounded, and BL-034 is about our board script, whose cause is gone. The 15 already done were split into, or doubled by, tasks that are all in Done.
 - Merged: BL-735, BL-797 and BL-895 into BL-732; BL-788 into BL-744; BL-926 into BL-745; BL-770 into BL-783; BL-917 into BL-916; BL-874 into BL-872; BL-850 into BL-694; BL-628 into BL-627; BL-769 into BL-920; BL-346, BL-437, BL-444, BL-507, BL-530 and BL-599 into BL-870. The tasks they went into hold their measurements and criteria.
 - BL-711 was narrowed to directories on another device under `snip disk -x`; its missing log lines are in the list.
 
 **How the rule was read.** Kept, beside security, lost data, a crash, a hang and a wrong result in ordinary use: an option, key or format that the upstream documents and people use, when snip lacks it, because that is the port itself and not a difference found beside it; and work on our own tools and tests that protects a result. Closed: the words, order or colour of an error, the order of things that compare as equal, last digits, damaged or absurd input, rare combinations of options, and refusals with a message of what hardly anybody asks for.
 
-**Board check** on 2026-12-24, before the second reader: two findings, neither from this task: more than one task in `Doing`, because parallel lanes run, and the IDs BL-834 to BL-840, which no task has.
-
-The second reader has not looked yet: criterion 3 is open, and so is criterion 4 until the board is final.
+**Second reader**, 2026-12-24: checked all 186 closed tasks from their text before the sorting. 174 agreed, 6 were reopened and 6 lines were corrected.
+- Reopened, in doubt or because the reason did not hold: BL-665, BL-720, BL-726, BL-752, BL-755 and BL-927. Their files were restored as they were, then raised as above. BL-726 was narrowed to which of two rows is replaced; its other half is a line in the list.
+- Lines corrected: BL-609, BL-611, BL-759, BL-791, BL-802 and BL-901.
+- `includeIf`, part of BL-791, had never been measured. It gives a wrong git status in ordinary use, and so does a plain `include`, so BL-937 was filed for both.
+- BL-870 also took the outdated comments that BL-488, BL-551, BL-566 and BL-611 leave.
+- The line about the terminal UI of `snip disk` no longer says that `style:` and `sorting:` are not read: BL-547 did that.
 
 ## Log
 

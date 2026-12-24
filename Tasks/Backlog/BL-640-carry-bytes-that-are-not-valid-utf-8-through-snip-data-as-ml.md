@@ -1,7 +1,7 @@
 ---
 id: BL-640
 title: Carry bytes that are not valid UTF-8 through snip data as mlr does
-priority: Low
+priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-621]
@@ -35,7 +35,10 @@ BL-469: a DSL error shows the token text, so mlr shows one U+FFFD for each bad b
 
 BL-709: once a raw byte is carried, a raw C1 control (`9B`, CSI) in a file reaches the terminal, as in mlr; today U+FFFD stops it. See BL-735 first.
 
+- 2026-12-24 (BL-928): Raised from Low to Normal, because it meets the rule of ADR-0395: it damages text that is not UTF-8.
+
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
+- 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).

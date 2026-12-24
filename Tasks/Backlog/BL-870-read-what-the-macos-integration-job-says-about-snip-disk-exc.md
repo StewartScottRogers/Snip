@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: docs
 depends-on: [BL-677]
-touches: [Documentation/Planning/Decisions/ADR-0264-snip-disk-measures-exclusive-size-after-the-walk-and-opens-no-link-pipe-or-device.md, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduSharedExtentsDifferentialTests.cs, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/ExclusiveUsage/PrivateSizeReader.cs, Documentation/Planning/Decisions, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Model/FzfMouseButton.cs, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Model/FzfMouseEvent.cs, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Keymap/FzfInternalActionNames.cs, Original/Fzf/Snip.Fzf.Render.UnitLibrary/CLAUDE.md]
+touches: [Documentation/Planning/Decisions/ADR-0264-snip-disk-measures-exclusive-size-after-the-walk-and-opens-no-link-pipe-or-device.md, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduSharedExtentsDifferentialTests.cs, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/ExclusiveUsage/PrivateSizeReader.cs, Documentation/Planning/Decisions, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Model/FzfMouseButton.cs, Original/Fzf/Snip.Fzf.Terminal.UnitLibrary/Model/FzfMouseEvent.cs, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Keymap/FzfInternalActionNames.cs, Original/Fzf/Snip.Fzf.Render.UnitLibrary/CLAUDE.md, Original/Csvkit/Snip.Csvkit.Sqlite.UnitLibrary/Reading/SqlNesting.cs, Original/Miller/Snip.Miller.Dsl.Evaluator.UnitTests/FakeRecordWriters.cs, Original/Csvkit/Snip.Csvkit.Csvpy.UnitLibrary/CsvpyTool.cs, Original/Csvkit/Snip.Csvkit.Csvsort.UnitLibrary/CsvsortTool.cs, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Registry/FzfActionResult.cs]
 requirement: none
 created: 2026-12-24
 completed:
@@ -14,13 +14,13 @@ completed:
 
 ## Goal
 
-Seven places in ADRs, project documents and doc comments say what the code does now.
+Eleven places in ADRs, project documents and doc comments say what the code does now.
 
 ## Context
 
 BL-677 wrote `GduSharedExtentsDifferentialTests`; its row `temporary` of `ExclusiveSize_SharedExtents_IsWhatTheFileSystemSays` runs on macOS without gdu and checks `snip disk` against what APFS should answer: a whole clone shares everything, a file alone or whose original is deleted owns everything. When it was finished, macOS runners were so short that no job had run it. The run can be green with failed tests, so read the job's log: `gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<id>/logs`. A passed test is not named there, a skipped or failed one is. The comparison with gdu itself needs BL-869.
 
-BL-346, BL-437, BL-444, BL-507, BL-530 and BL-599 were each one small correction of a document or comment, and were merged into this task on 2026-12-24 (BL-928). Their files are in `Done` and hold the details. No behaviour changes. What is left:
+BL-346, BL-437, BL-444, BL-507, BL-530 and BL-599 were each one small correction of a document or comment, and were merged into this task on 2026-12-24 (BL-928). Their files are in `Done` and hold the details. No behaviour changes. BL-488, BL-551, BL-566 and BL-611 were closed that day without being built, and each left a comment that is out of date. What is left:
 - `PrivateSizeReader` (Snip.Gdu.Scanner) says that no Mac has run it: this task's own remainder, see Notes.
 - The index of the ADRs has a row for an ADR-0044 about gdu's listing whose file was never committed (BL-346).
 - `FzfMouseButton.Middle`, `FzfMouseEvent.IsDoubleClick` and `FzfInternalActionNames.Click` describe mouse handling that differs from fzf's and from the code (BL-437).
@@ -28,6 +28,10 @@ BL-346, BL-437, BL-444, BL-507, BL-530 and BL-599 were each one small correction
 - ADR-0176 lists `-r` with a group other than `$0` among the options `snip search` refuses (BL-507).
 - ADR-0189 says that `snip data` does not reach the box format and fixed-width input (BL-530).
 - ADR-0131 says that `JqHalt` carries the exit code, and gives the rule without `-e` alone (BL-599).
+- The summary of `SqlNesting` (Snip.Csvkit.Sqlite) says that the Sql library has no limit of its own; it limits nesting itself since ADR-0178 (BL-488).
+- The comment above `JsonText` in the test fake `FakeRecordWriters` says that Snip.Miller.Formats leaves a map or array in a non-JSON format to the host; its writers do it since BL-397 (BL-551).
+- The summaries of `AsPythonException` in `CsvpyTool` and `CsvsortTool` say that the handler would otherwise print the .NET name; it names the exception as Python does since BL-259 (BL-566).
+- `FzfActionResult.Stop` says that fzf skips the `change`, `backward-eof` and `multi` events of the round; fzf runs the first action of each after an action that ends the finder (BL-611).
 
 ## Acceptance criteria
 
@@ -38,6 +42,7 @@ BL-346, BL-437, BL-444, BL-507, BL-530 and BL-599 were each one small correction
 - [ ] The refused options ADR-0176 lists are those in `RipgrepUnportedOptions`.
 - [ ] ADR-0189 says that `snip data` reaches the readers and writers through the format catalogues (BL-519), and that `join`'s left file takes the main fixed-width flags as well as its own.
 - [ ] ADR-0131 has a dated amendment that names `JqHalt.Code` and gives the exit code rule with and without `-e`.
+- [ ] The comments named above from BL-488, BL-551, BL-566 and BL-611 say what the code, or fzf 0.76.0, does, with only comment lines changed.
 - [ ] `dotnet build` is clean.
 
 ## Notes

@@ -1,7 +1,7 @@
 ---
 id: BL-302
 title: Run jq's non-tail recursion on the heap stack, as jq-1.8.2 recurses a million levels
-priority: Low
+priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-300]
@@ -28,7 +28,10 @@ BL-300 (ADR-0143) moved jq's generators onto a heap-stack driver (`JqDriver<T>`)
 
 ## Notes
 
+- 2026-12-24 (BL-928): Raised from Low to Normal, because it meets the rule of ADR-0395: the stack overflow ends the process, a crash.
+
 ## Log
 
 - 2026-12-18: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
+- 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).

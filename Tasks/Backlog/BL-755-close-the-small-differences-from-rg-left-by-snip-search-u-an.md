@@ -1,14 +1,14 @@
 ---
 id: BL-755
 title: Close the small differences from rg left by snip search -U and --null-data
-priority: Low
+priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-479]
 touches: [Original/Ripgrep/Snip.Ripgrep.Matcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Matcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitLibrary, Original/Ripgrep/Snip.Ripgrep.Searcher.UnitTests, Original/Ripgrep/Snip.Ripgrep.UnitTests, Conformance/Ripgrep/Snip.Conformance.Ripgrep.IntegrationTests, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-23
-completed: 2026-12-24
+completed:
 ---
 # BL-755 — Close the small differences from rg left by snip search -U and --null-data
 
@@ -52,22 +52,16 @@ Found in BL-485:
 
 ## Acceptance criteria
 
-- [x] The difference is a line in `KnownDifferences.txt`, as ADR-0395 asks in place of a task.
+- [ ] Each command line in Context gives rg 16.0.0's bytes and exit code, in unit tests.
+- [ ] The case tagged BL-755 in RipgrepKnownDifferenceTests passes and is moved to RipgrepOptionDifferentialTests, and its line in KnownDifferences.txt is removed.
+- [ ] The changed libraries meet the quality gates (Measure-CodeQuality.ps1).
 
 ## Notes
 
-Closed by BL-928 without building it, by the rule of ADR-0395: only rare combinations of options and patterns show it. The difference in the Goal and Context is still there.
-
-The criteria before that, none of them ticked:
-
-- Each command line in Context gives rg 16.0.0's bytes and exit code, in unit tests.
-- The case tagged BL-755 in RipgrepKnownDifferenceTests passes and is moved to RipgrepOptionDifferentialTests, and its line in KnownDifferences.txt is removed.
-- The changed libraries meet the quality gates (Measure-CodeQuality.ps1).
+- 2026-12-24 (BL-928): Raised from Low to Normal, because it meets the rule of ADR-0395: `--crlf '\s$'`, the usual search for blanks at the end of a line in a Windows file, prints every line, where rg prints only those with blanks (item 8). Do that one first.
 
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
-- 2026-12-24: Deferred -> Backlog. Sorted by the rule of ADR-0395 (BL-928).
-- 2026-12-24: Backlog -> Doing. Criteria at claim: e17bd6dc.
-- 2026-12-24: Doing -> Done. Not built: noted in KnownDifferences.txt by the rule of ADR-0395 (BL-928): only rare combinations of options and patterns show it.
+- 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).

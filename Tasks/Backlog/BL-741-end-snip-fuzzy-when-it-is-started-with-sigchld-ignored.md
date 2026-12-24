@@ -1,7 +1,7 @@
 ---
 id: BL-741
 title: End snip fuzzy when it is started with SIGCHLD ignored
-priority: Low
+priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
@@ -27,7 +27,10 @@ Measured on Linux on 2026-12-23 (BL-496): after `trap "" CHLD`, `seq 3 | snip fu
 
 ## Notes
 
+- 2026-12-24 (BL-928): Raised from Low to Normal, because it meets the rule of ADR-0395: it is a hang.
+
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
+- 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).

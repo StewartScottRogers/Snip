@@ -30,7 +30,7 @@ eza is EUPL-1.2: never read its source; measure the pinned binary. ADR-0326 has 
 
 ## Notes
 
-Closed by BL-928 without building it, by the rule of ADR-0395: only damaged or hand-made repositories show it. The difference in the Goal and Context is still there.
+Closed by BL-928 without building it, by the rule of ADR-0395: only damaged or hand-made repositories show it. The difference in the Goal and Context is still there. `includeIf`, an ordinary setting, was measured and went to BL-937.
 
 The criteria before that, none of them ticked:
 

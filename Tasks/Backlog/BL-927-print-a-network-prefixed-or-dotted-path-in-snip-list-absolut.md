@@ -1,14 +1,14 @@
 ---
 id: BL-927
 title: Print a network, prefixed or dotted path in snip list --absolute as eza does
-priority: Low
+priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
 touches: [Original/Eza/Snip.Eza.UnitLibrary/Listing/EzaListedEntries.cs, Original/Eza/Snip.Eza.UnitTests/Listing/EzaListedEntriesTests.cs]
 requirement: none
 created: 2026-12-24
-completed: 2026-12-24
+completed:
 ---
 # BL-927 — Print a network, prefixed or dotted path in snip list --absolute as eza does
 
@@ -26,21 +26,15 @@ Measured with eza 0.23.5 in BL-887 (never read its source, ADR-0003). `EzaListed
 
 ## Acceptance criteria
 
-- [x] The difference is a line in `KnownDifferences.txt`, as ADR-0395 asks in place of a task.
+- [ ] Differential tests on Windows compare each path above under `--absolute` and `--absolute=follow` byte for byte.
+- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for the changed libraries.
 
 ## Notes
 
-Closed by BL-928 without building it, by the rule of ADR-0395: only rare forms of path show it. The difference in the Goal and Context is still there.
-
-The criteria before that, none of them ticked:
-
-- Differential tests on Windows compare each path above under `--absolute` and `--absolute=follow` byte for byte.
-- dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for the changed libraries.
+- 2026-12-24 (BL-928): Raised from Low to Normal, because it meets the rule of ADR-0395: under `--absolute=follow` a network share, which is ordinary on Windows, comes out as a path Windows cannot open, without a message. BL-802, now closed, also measured a share under `-d`: for `\\server\share` eza prints `\\server\share\`, and `\\?\UNC\server\share` with `--absolute=follow`.
 
 ## Log
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
-- 2026-12-24: Deferred -> Backlog. Sorted by the rule of ADR-0395 (BL-928).
-- 2026-12-24: Backlog -> Doing. Criteria at claim: e17bd6dc.
-- 2026-12-24: Doing -> Done. Not built: noted in KnownDifferences.txt by the rule of ADR-0395 (BL-928): only rare forms of path show it.
+- 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).
