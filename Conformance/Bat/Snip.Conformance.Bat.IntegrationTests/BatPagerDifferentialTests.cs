@@ -27,7 +27,8 @@ public sealed class BatPagerDifferentialTests
     private static readonly Dictionary<string, string?> Environment = new()
     {
         ["BAT_CONFIG_PATH"] = EmptyConfigFile,
-        ["BAT_CONFIG_DIR"] = null,
+        ["BAT_CONFIG_DIR"] = "no-config",
+        ["BAT_CACHE_PATH"] = "no-cache",
         ["BAT_OPTS"] = null,
         ["BAT_PAGER"] = null,
         ["BAT_PAGING"] = null,

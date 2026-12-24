@@ -126,10 +126,12 @@ public sealed class BatTerminalDifferentialTests
     {
         Dictionary<string, string?> environment = new[]
         {
-            "BAT_CONFIG_DIR", "BAT_OPTS", "BAT_PAGING", "BAT_STYLE", "BAT_TABS", "BAT_THEME_DARK", "BAT_THEME_LIGHT", "BAT_WIDTH",
+            "BAT_OPTS", "BAT_PAGING", "BAT_STYLE", "BAT_TABS", "BAT_THEME_DARK", "BAT_THEME_LIGHT", "BAT_WIDTH",
             "COLORTERM", "NO_COLOR", "PAGER",
         }.ToDictionary(name => name, _ => (string?)null);
         environment["BAT_CONFIG_PATH"] = "empty.conf";
+        environment["BAT_CONFIG_DIR"] = "no-config"; // Not the developer's own syntaxes, themes and cache.
+        environment["BAT_CACHE_PATH"] = "no-cache";
         environment["BAT_PAGER"] = "cat -E";
         environment["BAT_THEME"] = "Monokai Extended";
         environment["TERM"] = "xterm-256color";
