@@ -37,3 +37,4 @@ Start at `FdOptionCatalogue.cs` in Snip.Fd.Options, which lists `help` and `vers
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: b4f1c1e9 a1f776c3 079d823e 8b9977a0.
