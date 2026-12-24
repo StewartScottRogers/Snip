@@ -111,7 +111,7 @@ public sealed class SymlinkTargetTextTests
     {
         ScanOutcome outcome = await new DirectoryScanner(tree, IncludeEverythingScanFilter.Instance, new ScanOptions { Sequential = true }).ScanAsync(["v/sub"], CancellationToken.None);
         DiskListing listing = DiskListingSelector.Select(outcome.Root!, Apparent with { DirectorySeparator = '/' });
-        return ColouredTextListingFormatter.Format(listing, textOptions, BoldColourText.Escaped);
+        return string.Concat(ColouredTextListingFormatter.FormatLines(listing, textOptions, BoldColourText.Escaped));
     }
 
     private static DiskFile Link(string name, string target) =>

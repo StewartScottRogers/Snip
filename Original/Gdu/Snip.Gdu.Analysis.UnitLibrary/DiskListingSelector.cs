@@ -8,7 +8,7 @@ public static class DiskListingSelector
     /// <summary>Selects the listing for a scanned tree: a file root is always its total; otherwise <c>--top</c> wins over <c>--depth</c>, which wins over <c>--summarize</c>.</summary>
     /// <param name="root">The scanned tree's root, with its totals computed.</param>
     /// <param name="options">The options that choose and order the report.</param>
-    /// <returns>The listing, in gdu's order.</returns>
+    /// <returns>The listing, in gdu's order, which reads the tree as its entries are asked for.</returns>
     public static DiskListing Select(DiskItem root, ListingOptions options)
     {
         ArgumentNullException.ThrowIfNull(root);
@@ -26,7 +26,7 @@ public static class DiskListingSelector
 
         if (options.Depth > 0)
         {
-            return ItemsToDepth(directory, options, order);
+            return new(ListingKind.ItemsToDepth, ItemsToDepth(directory, options, order), false);
         }
 
         return options.Summarize ? Total(root, order) : Children(directory, options, order);
@@ -39,14 +39,14 @@ public static class DiskListingSelector
     {
         bool underVirtualTop = DiskItemOrder.IsVirtualTop(directory);
         IReadOnlyList<DiskItem> children = order.Sort(directory.Children, options.ListingSortKey, options.ListingSortOrder);
-        return new(ListingKind.DirectoryChildren, [.. children.Select(child => new ListingEntry(child, underVirtualTop ? child.FullPath : child.Name, 1))], underVirtualTop);
+        return new(ListingKind.DirectoryChildren, children.Select(child => new ListingEntry(child, underVirtualTop ? child.FullPath : child.Name, 1)), underVirtualTop);
     }
 
     private static DiskListing TopFiles(DiskDirectory directory, ListingOptions options, DiskItemOrder order)
     {
         TopFileList top = new(options.Top, options.SizeSortKey, order);
         WalkFiles(directory, top, order);
-        return new(ListingKind.TopFiles, [.. top.Sort(top.Entries, DiskSortOrder.Descending).Select(file => file with { DisplayPath = file.Item.FullPath })], false);
+        return new(ListingKind.TopFiles, top.Sort(top.Entries, DiskSortOrder.Descending).Select(file => file with { DisplayPath = file.Item.FullPath }), false);
     }
 
     // gdu walks each directory largest disk usage first whatever the shown size, which decides which of equal files are kept.
@@ -76,14 +76,13 @@ public static class DiskListingSelector
     private static IEnumerator<DiskItem> LargestFirst(DiskDirectory directory, DiskItemOrder order) =>
         order.Sort(directory.Children, DiskSortKey.Size, DiskSortOrder.Descending).GetEnumerator();
 
-    private static DiskListing ItemsToDepth(DiskDirectory directory, ListingOptions options, DiskItemOrder order)
+    private static IEnumerable<ListingEntry> ItemsToDepth(DiskDirectory directory, ListingOptions options, DiskItemOrder order)
     {
-        // The items still to list are kept on the heap, so a deep tree cannot use up the stack.
-        List<ListingEntry> entries = [];
+        // The items still to list are kept on the heap, so a deep tree cannot use up the stack. No path is kept once its line is made.
         Stack<(DiskItem Item, int Depth)> pending = new([(directory, 0)]);
         while (pending.TryPop(out (DiskItem Item, int Depth) next))
         {
-            entries.Add(new ListingEntry(next.Item, DiskItemOrder.IsVirtualTop(next.Item) ? DiskItemOrder.VirtualTopName : next.Item.FullPath, next.Depth));
+            yield return new ListingEntry(next.Item, DiskItemOrder.IsVirtualTop(next.Item) ? DiskItemOrder.VirtualTopName : next.Item.FullPath, next.Depth);
             if (next.Depth < options.Depth && next.Item is DiskDirectory listed)
             {
                 foreach (DiskItem child in order.Sort(listed.Children, options.ListingSortKey, options.ListingSortOrder).Reverse())
@@ -92,7 +91,5 @@ public static class DiskListingSelector
                 }
             }
         }
-
-        return new(ListingKind.ItemsToDepth, entries, false);
     }
 }

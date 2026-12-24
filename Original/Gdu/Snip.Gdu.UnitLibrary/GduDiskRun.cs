@@ -1,3 +1,4 @@
+using System.Text;
 using Snip.Command.Abstractions;
 using Snip.Gdu.Analysis;
 using Snip.Gdu.Options;
@@ -26,6 +27,9 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 {
     /// <summary>gdu's <c>--version</c>, as the pinned release prints it.</summary>
     public const string VersionText = "Version:\t v6.0.0\nBuilt time:\t Mon Dec  7 09:09:20 PM UTC 2026\nBuilt user:\t runner\n";
+
+    // How many characters of a listing are held before they are written, always up to the end of a line.
+    private const int LengthWrittenAtOnce = 16 * 1024;
 
     // The run's log, once the options that name it are parsed.
     private GduLogFile log = GduLogFile.NotWritten(new GduOptions(), environment);
@@ -382,9 +386,9 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     {
         DiskListing listing = DiskListingSelector.Select(root, ListingOf(options));
         TextListingOptions text = TextOptions(options);
-        return Print(GduTerminalColours.Choose(options, environment, invocation) is BoldColourText colours
-            ? ColouredTextListingFormatter.Format(listing, text, colours)
-            : TextListingFormatter.Format(listing, text));
+        return PrintLines(GduTerminalColours.Choose(options, environment, invocation) is BoldColourText colours
+            ? ColouredTextListingFormatter.FormatLines(listing, text, colours)
+            : TextListingFormatter.FormatLines(listing, text));
     }
 
     // What a listing or an export shows of the tree.
@@ -411,6 +415,24 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             FixedUnit = options.ShowInKib ? FixedSizeUnit.Kilo : FixedSizeUnit.None,
         };
         return BlockSizeSetting.ApplyFromEnvironment(commandLineText, environment.ReadVariable);
+    }
+
+    // Lines go out as they are made, some at a time: a listing can be far larger than its tree, and a write for each would be slow (ADR-0363).
+    private int PrintLines(IEnumerable<string> lines)
+    {
+        StringBuilder held = new();
+        foreach (string line in lines)
+        {
+            invocation.Cancellation.ThrowIfCancellationRequested();
+            held.Append(line);
+            if (held.Length >= LengthWrittenAtOnce)
+            {
+                invocation.Output.Write(held.ToString());
+                held.Clear();
+            }
+        }
+
+        return Print(held.ToString());
     }
 
     private int Print(string text)

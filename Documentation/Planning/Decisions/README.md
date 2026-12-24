@@ -318,3 +318,4 @@ as one line.
 | [0357](ADR-0357-a-virtual-generated-column-is-computed-when-read-and-a-stored-one-is-read-as-the-file-has-it.md) | A VIRTUAL generated column is computed when read, and a STORED one is read as the file has it | Accepted | 2026-12-24 |
 | [0362](ADR-0362-a-preview-build-that-has-started-finishes-and-the-preview-never-moves-back.md) | A preview build that has started finishes, and the preview never moves back | Accepted | 2026-12-24 |
 | [0359](ADR-0359-snip-data-keeps-the-pipe-of-a-command-open-until-a-write-waits.md) | snip data keeps the pipe of a command open until a write waits | Accepted | 2026-12-24 |
+| [0363](ADR-0363-snip-disk-writes-a-listing-while-it-makes-it-16-thousand-characters-at-a-time.md) | snip disk writes a listing while it makes it, 16 thousand characters at a time | Accepted | 2026-12-24 |

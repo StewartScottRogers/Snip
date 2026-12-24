@@ -32,7 +32,7 @@ internal sealed class InMemoryScanTree : IScanFileSystem
     {
         ScanOutcome outcome = await new DirectoryScanner(tree, filter, new ScanOptions { Sequential = true }).ScanAsync(paths, CancellationToken.None);
         DiskListing listing = DiskListingSelector.Select(outcome.Root!, listingOptions with { DirectorySeparator = '/' });
-        return TextListingFormatter.Format(listing, textOptions);
+        return string.Concat(TextListingFormatter.FormatLines(listing, textOptions));
     }
 
     public InMemoryScanTree AddFile(string fullPath, long size)

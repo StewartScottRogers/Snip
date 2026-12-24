@@ -217,21 +217,21 @@ public sealed class ColouredTextListingFormatterTests
     }
 
     [TestMethod]
-    public void Format_NullListing_Throws()
+    public void FormatLines_NullListing_Throws()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => ColouredTextListingFormatter.Format(null!, new TextListingOptions(), BoldColourText.Escaped));
+        Assert.ThrowsExactly<ArgumentNullException>(() => ColouredTextListingFormatter.FormatLines(null!, new TextListingOptions(), BoldColourText.Escaped));
     }
 
     [TestMethod]
-    public void Format_NullOptions_Throws()
+    public void FormatLines_NullOptions_Throws()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => ColouredTextListingFormatter.Format(EmptyTotal(), null!, BoldColourText.Escaped));
+        Assert.ThrowsExactly<ArgumentNullException>(() => ColouredTextListingFormatter.FormatLines(EmptyTotal(), null!, BoldColourText.Escaped));
     }
 
     [TestMethod]
-    public void Format_NullColours_Throws()
+    public void FormatLines_NullColours_Throws()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => ColouredTextListingFormatter.Format(EmptyTotal(), new TextListingOptions(), null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => ColouredTextListingFormatter.FormatLines(EmptyTotal(), new TextListingOptions(), null!));
     }
 
     private static DiskListing EmptyTotal() => new(ListingKind.Total, [], false);
@@ -240,6 +240,6 @@ public sealed class ColouredTextListingFormatterTests
     {
         ScanOutcome outcome = await new DirectoryScanner(tree, IncludeEverythingScanFilter.Instance, new ScanOptions { Sequential = true }).ScanAsync(paths, CancellationToken.None);
         DiskListing listing = DiskListingSelector.Select(outcome.Root!, listingOptions with { DirectorySeparator = '/' });
-        return ColouredTextListingFormatter.Format(listing, textOptions, colours);
+        return string.Concat(ColouredTextListingFormatter.FormatLines(listing, textOptions, colours));
     }
 }
