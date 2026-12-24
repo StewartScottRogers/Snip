@@ -19,7 +19,7 @@ internal sealed class Stats2Transformer(Stats2Settings settings) : IRecordTransf
     /// <inheritdoc/>
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
     {
-        this.Ingest(record);
+        this.Ingest(record, context);
         if (settings.Iterative)
         {
             sink.Emit(record);
@@ -63,7 +63,7 @@ internal sealed class Stats2Transformer(Stats2Settings settings) : IRecordTransf
         return record.Contains(fieldName) && value.Kind != MillerValueKind.Empty;
     }
 
-    private void Ingest(MillerMap record)
+    private void Ingest(MillerMap record, RecordContext context)
     {
         if (!RecordSelection.TrySelect(record, settings.GroupByFieldNames, out string groupingKey, out MillerValue[] groupByValues))
         {
@@ -80,7 +80,7 @@ internal sealed class Stats2Transformer(Stats2Settings settings) : IRecordTransf
         group.GroupByValues = groupByValues;
         if (settings.HoldAndFit)
         {
-            group.HeldRecords.Add(record);
+            group.HeldRecords.Add((record, context));
         }
 
         for (int index = 0; index + 1 < settings.ValueFieldNames.Count; index += 2)
@@ -127,7 +127,7 @@ internal sealed class Stats2Transformer(Stats2Settings settings) : IRecordTransf
 
     private void Fit(Stats2Group group, IRecordSink sink)
     {
-        foreach (MillerMap record in group.HeldRecords)
+        foreach ((MillerMap record, RecordContext ownContext) in group.HeldRecords)
         {
             foreach ((string xName, string yName, List<IStats2Accumulator> accumulators) in group.Pairs())
             {
@@ -139,7 +139,7 @@ internal sealed class Stats2Transformer(Stats2Settings settings) : IRecordTransf
                 }
             }
 
-            sink.Emit(record);
+            sink.Emit(record, ownContext);
         }
 
         group.HeldRecords.Clear();

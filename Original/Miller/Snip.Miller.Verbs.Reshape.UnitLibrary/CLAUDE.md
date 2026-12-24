@@ -11,5 +11,6 @@ Reshaping verbs: reshape, nest, unsparsify, fill-down, fill-empty, sec2gmt. Part
   measured on the pinned mlr 6.24.0; `Fixtures.cs` holds the inputs.
 - Text a verb makes is a string value, never inferred (Go's `mlrval.FromString`).
 - Known differences (one field per name, Go's panics, extreme times) are listed in ADR-0126.
+- A verb that holds a record emits it with the context it was read with (ADR-0240).
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

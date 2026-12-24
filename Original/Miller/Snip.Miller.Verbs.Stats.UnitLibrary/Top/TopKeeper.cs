@@ -11,7 +11,7 @@ namespace Snip.Miller.Verbs.Stats.Top;
 internal sealed class TopKeeper
 {
     private readonly MillerValue[] values;
-    private readonly MillerMap?[] records;
+    private readonly TopRecord?[] records;
     private readonly bool keepLargest;
 
     /// <summary>Initializes a new instance of the <see cref="TopKeeper"/> class.</summary>
@@ -20,7 +20,7 @@ internal sealed class TopKeeper
     public TopKeeper(int capacity, bool keepLargest)
     {
         this.values = new MillerValue[capacity];
-        this.records = new MillerMap?[capacity];
+        this.records = new TopRecord?[capacity];
         this.keepLargest = keepLargest;
     }
 
@@ -35,12 +35,12 @@ internal sealed class TopKeeper
     /// <summary>Gets the kept record at a rank, from 0.</summary>
     /// <param name="rank">The rank.</param>
     /// <returns>The record, or <see langword="null"/> when records are not kept.</returns>
-    public MillerMap? RecordAt(int rank) => this.records[rank];
+    public TopRecord? RecordAt(int rank) => this.records[rank];
 
     /// <summary>Offers a value, and its record when whole records are kept.</summary>
     /// <param name="value">The value.</param>
     /// <param name="record">A copy of the record, or <see langword="null"/>.</param>
-    public void Add(MillerValue value, MillerMap? record)
+    public void Add(MillerValue value, TopRecord? record)
     {
         int destination = this.FindInsertionIndex(value);
         int capacity = this.values.Length;

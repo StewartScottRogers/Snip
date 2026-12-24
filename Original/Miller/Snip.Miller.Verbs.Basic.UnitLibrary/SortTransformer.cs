@@ -16,7 +16,7 @@ internal sealed class SortTransformer(IReadOnlyList<string> fieldNames, IReadOnl
 
     private readonly List<SortGroup> groups = [];
     private readonly Dictionary<string, SortGroup> groupsByKey = new(StringComparer.Ordinal);
-    private readonly List<MillerMap> spill = [];
+    private readonly List<HeldRecord> spill = [];
 
     /// <inheritdoc/>
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
@@ -33,7 +33,7 @@ internal sealed class SortTransformer(IReadOnlyList<string> fieldNames, IReadOnl
 
         if (!RecordValues.TrySelect(record, fieldNames, out string key, out List<MillerValue> values))
         {
-            this.spill.Add(record);
+            this.spill.Add(new HeldRecord(record, context));
             return;
         }
 
@@ -44,16 +44,16 @@ internal sealed class SortTransformer(IReadOnlyList<string> fieldNames, IReadOnl
             this.groups.Add(group);
         }
 
-        group.Records.Add(record);
+        group.Records.Add(new HeldRecord(record, context));
     }
 
     /// <inheritdoc/>
     public void EndOfStream(RecordContext context, IRecordSink sink)
     {
         IEnumerable<SortGroup> sorted = this.groups.Count <= InsertionSortLimit ? this.InsertionSorted() : this.groups.Order(Comparer<SortGroup>.Create(this.Compare));
-        foreach (MillerMap record in sorted.SelectMany(group => group.Records).Concat(this.spill))
+        foreach (HeldRecord held in sorted.SelectMany(group => group.Records).Concat(this.spill))
         {
-            sink.Emit(record);
+            sink.Emit(held.Record, held.Context);
         }
     }
 
@@ -90,6 +90,7 @@ internal sealed class SortTransformer(IReadOnlyList<string> fieldNames, IReadOnl
     /// <param name="Values">The sort-field values.</param>
     private sealed record SortGroup(List<MillerValue> Values)
     {
-        public List<MillerMap> Records { get; } = [];
+        // Often the sort-field values are all different, and a list otherwise starts with room for four records.
+        public List<HeldRecord> Records { get; } = new(1);
     }
 }

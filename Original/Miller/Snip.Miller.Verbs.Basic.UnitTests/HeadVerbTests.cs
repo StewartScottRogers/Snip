@@ -106,4 +106,16 @@ public sealed class HeadVerbTests
 
         Assert.AreEqual(expected, head.IgnoresFurtherRecords);
     }
+
+    // Measured: mlr 6.24.0 with then put -q 'print NR'.
+    [TestMethod]
+    [DataRow(new[] { "-n", "-2" }, "1,2,3")]
+    [DataRow(new[] { "-n", "-1", "-g", "k" }, "1,2")]
+    [DataRow(new[] { "-n", "2" }, "1,2")]
+    public void Parse_GivesTheNextVerbEachRecordsOwnContext(string[] flags, string expected)
+    {
+        string numbers = VerbRun.RecordNumbers(HeadVerb.Verb, Fixtures.Numbered, flags);
+
+        Assert.AreEqual(expected, numbers);
+    }
 }

@@ -29,4 +29,24 @@ internal static class JoinRun
         transformer.EndOfStream(new RecordContext { RecordNumber = recordNumber, FileRecordNumber = 0, FileName = "(stdin)", FileNumber = rightFiles.Length }, sink);
         return [.. sink.Records.Select(Dkvp.Show)];
     }
+
+    /// <summary>Parses <c>join</c> and its flags, which must parse, and runs one right file, <c>right.dkvp</c>, through it.</summary>
+    /// <param name="joinFlags">The flags after <c>join</c>.</param>
+    /// <param name="left">The left file's DKVP lines.</param>
+    /// <param name="right">The right file's DKVP lines.</param>
+    /// <returns>The context of each output record.</returns>
+    internal static string[] Contexts(string[] joinFlags, string[] left, string[] right)
+    {
+        JoinParse parse = JoinVerb.Parse(["join", .. joinFlags], 0, new FakeLeftFileFormat());
+        IRecordTransformer transformer = JoinVerb.CreateTransformer(parse.Options!, new FakeLeftRecordSource(left));
+        ContextSink sink = new();
+        for (int line = 0; line < right.Length; line++)
+        {
+            sink.Current = new() { RecordNumber = line + 1, FileRecordNumber = line + 1, FileName = "right.dkvp", FileNumber = 1 };
+            transformer.TransformRecord(Dkvp.Parse(right[line]), sink.Current, sink);
+        }
+
+        transformer.EndOfStream(sink.Current, sink);
+        return [.. sink.Contexts];
+    }
 }

@@ -16,7 +16,7 @@ internal sealed class UnsortedJoinTransformer(JoinOptions options, IJoinLeftReco
     private readonly JoinRecordShaper shaper = new(options);
     private readonly Dictionary<string, JoinBucket> bucketsByKey = new(StringComparer.Ordinal);
     private readonly List<JoinBucket> bucketsInOrder = [];
-    private readonly List<MillerMap> leftUnpairables = [];
+    private readonly List<LeftRecord> leftUnpairables = [];
     private bool ingested;
 
     /// <inheritdoc/>
@@ -33,9 +33,9 @@ internal sealed class UnsortedJoinTransformer(JoinOptions options, IJoinLeftReco
         bucket.WasPaired = true;
         if (options.EmitPairables)
         {
-            foreach (MillerMap left in bucket.Records)
+            foreach (LeftRecord left in bucket.Records)
             {
-                sink.Emit(this.shaper.Pair(left, record, context));
+                sink.Emit(this.shaper.Pair(left.Record, record, context));
             }
         }
     }
@@ -49,10 +49,10 @@ internal sealed class UnsortedJoinTransformer(JoinOptions options, IJoinLeftReco
             return;
         }
 
-        IEnumerable<MillerMap> unpaired = this.bucketsInOrder.Where(bucket => !bucket.WasPaired).SelectMany(bucket => bucket.Records);
-        foreach (MillerMap left in unpaired.Concat(this.leftUnpairables))
+        IEnumerable<LeftRecord> unpaired = this.bucketsInOrder.Where(bucket => !bucket.WasPaired).SelectMany(bucket => bucket.Records);
+        foreach (LeftRecord left in unpaired.Concat(this.leftUnpairables))
         {
-            sink.Emit(this.shaper.LeftUnpaired(left));
+            sink.Emit(this.shaper.LeftUnpaired(left.Record), left.ContextIn(options.LeftFileName));
         }
     }
 
@@ -72,15 +72,17 @@ internal sealed class UnsortedJoinTransformer(JoinOptions options, IJoinLeftReco
         }
 
         this.ingested = true;
+        long number = 0;
         foreach (MillerMap read in leftRecordSource.ReadLeftRecords(new JoinLeftFile(options.LeftFileName, options.LeftFileFormatFlags)))
         {
-            this.AddToBucket(this.shaper.KeepLeftFields(read));
+            number++;
+            this.AddToBucket(new LeftRecord(this.shaper.KeepLeftFields(read), number));
         }
     }
 
-    private void AddToBucket(MillerMap left)
+    private void AddToBucket(LeftRecord left)
     {
-        if (!JoinFieldValues.TryReadPairable(left, options.LeftJoinFieldNames, options.IgnoreEmptyJoinFields, out IReadOnlyList<MillerValue> values))
+        if (!JoinFieldValues.TryReadPairable(left.Record, options.LeftJoinFieldNames, options.IgnoreEmptyJoinFields, out IReadOnlyList<MillerValue> values))
         {
             this.leftUnpairables.Add(left);
             return;

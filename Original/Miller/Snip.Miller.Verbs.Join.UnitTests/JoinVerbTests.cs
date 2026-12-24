@@ -136,4 +136,19 @@ public sealed class JoinVerbTests
         Assert.AreEqual("left.csv", source.Requests[0].FileName);
         CollectionAssert.AreEqual(new[] { "-i", "csv" }, source.Requests[0].FormatFlags.ToArray());
     }
+
+    // Measured: mlr 6.24.0 with then put -q 'print NR.":".FNR.":".FILENAME.":".FILENUM'.
+    [TestMethod]
+    public void Run_PairedAndBothUnpaired_GivesUnpairedLeftRecordsTheirPlaceInTheLeftFile()
+    {
+        string[] contexts = JoinRun.Contexts(["--ul", "--ur", "-j", "id", "-f", "left.dkvp"], Left, Right);
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "1:1:right.dkvp:1", "1:1:right.dkvp:1", "2:2:right.dkvp:1", "3:3:right.dkvp:1", "4:4:right.dkvp:1", "5:5:right.dkvp:1",
+                "5:5:right.dkvp:1", "1:1:left.dkvp:2", "6:6:left.dkvp:2", "3:3:left.dkvp:2",
+            },
+            contexts);
+    }
 }
