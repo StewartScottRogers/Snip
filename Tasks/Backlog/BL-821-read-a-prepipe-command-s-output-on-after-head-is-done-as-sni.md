@@ -1,5 +1,5 @@
 ---
-id: BL-817
+id: BL-821
 title: Read a prepipe command's output on after head is done as snip data reads a file
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-817 — Read a prepipe command's output on after head is done as snip data reads a file
+# BL-821 — Read a prepipe command's output on after head is done as snip data reads a file
 
 ## Goal
 
