@@ -62,7 +62,7 @@ public sealed class ProcessCommandLauncherTests
             [FdCommandTemplate.ForEachResult([MissingProgram])], ["./a"], 1, TestContext.CancellationToken);
 
         Assert.AreEqual(FdExecRunner.FailureExitCode, exitCode);
-        Assert.AreEqual($"[fd error]: Command not found: \"{MissingProgram}\"" + Environment.NewLine, errors.ToString());
+        Assert.AreEqual($"[fd error]: Command not found: \"{MissingProgram}\"\n", errors.ToString());
     }
 
     [TestMethod]

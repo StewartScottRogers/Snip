@@ -98,7 +98,7 @@ public sealed class FdExecWiringTests
         (int exitCode, _, string error) = Run(launcher, "-e", "cs", "-x", "nosuchprog");
 
         Assert.AreEqual(1, exitCode);
-        string line = "[fd error]: Command not found: \"nosuchprog\"" + Environment.NewLine;
+        string line = "[fd error]: Command not found: \"nosuchprog\"\n";
         Assert.AreEqual(line + line, error);
     }
 

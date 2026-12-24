@@ -41,7 +41,7 @@ public sealed class FdExecRunnerTests
         int exitCode = await runner.RunForEachResultAsync([Command("nosuchprog")], ["./a"], 1, TestContext.CancellationToken);
 
         Assert.AreEqual(FdExecRunner.FailureExitCode, exitCode);
-        Assert.AreEqual("[fd error]: Command not found: \"nosuchprog\"" + Environment.NewLine, errors.ToString());
+        Assert.AreEqual("[fd error]: Command not found: \"nosuchprog\"\n", errors.ToString());
     }
 
     [TestMethod]
@@ -54,7 +54,7 @@ public sealed class FdExecRunnerTests
         int exitCode = await runner.RunBatchesAsync([Batch("prog")], ["./a"], 0, TestContext.CancellationToken);
 
         Assert.AreEqual(FdExecRunner.FailureExitCode, exitCode);
-        Assert.AreEqual("[fd error]: Problem while executing command: bad image" + Environment.NewLine, errors.ToString());
+        Assert.AreEqual("[fd error]: Problem while executing command: bad image\n", errors.ToString());
     }
 
     [TestMethod]
