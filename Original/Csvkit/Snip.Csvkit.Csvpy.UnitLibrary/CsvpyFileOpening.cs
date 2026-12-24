@@ -18,23 +18,13 @@ internal static class CsvpyFileOpening
     /// <exception cref="PythonException">The file cannot be opened, or the codec is unknown.</exception>
     internal static void Open(string path, string encoding, Func<string, Stream> openFile)
     {
-        if (path.Contains('\0'))
-        {
-            throw new PythonException("ValueError", "embedded null character");
-        }
-
         try
         {
             openFile(path).Dispose();
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (PythonOpenError.Translates(error))
         {
             throw PythonOpenError.From(error, path);
-        }
-        catch (ArgumentException)
-        {
-            // On Windows .NET takes a blank name for no path; the system finds no such file (ADR-0300).
-            throw PythonOpenError.From(new FileNotFoundException(), path);
         }
 
         LookUpCodec(encoding);

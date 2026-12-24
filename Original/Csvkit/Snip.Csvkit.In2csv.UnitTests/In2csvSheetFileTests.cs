@@ -94,17 +94,9 @@ public sealed class In2csvSheetFileTests
             return new MemoryStream();
         });
 
-        Assert.AreEqual($"ValueError: {In2csvFiles.EmbeddedNullMessage(OperatingSystem.IsWindows())}\n", error);
+        Assert.AreEqual(OperatingSystem.IsWindows() ? "ValueError: embedded null character\n" : "ValueError: embedded null byte\n", error);
         Assert.IsEmpty(asked);
         Assert.AreEqual(1, exitCode);
-    }
-
-    [TestMethod]
-    [DataRow(true, "embedded null character")]
-    [DataRow(false, "embedded null byte")]
-    public void EmbeddedNullMessage_Platform_IsCPythons(bool isWindows, string expected)
-    {
-        Assert.AreEqual(expected, In2csvFiles.EmbeddedNullMessage(isWindows));
     }
 
     [TestMethod]

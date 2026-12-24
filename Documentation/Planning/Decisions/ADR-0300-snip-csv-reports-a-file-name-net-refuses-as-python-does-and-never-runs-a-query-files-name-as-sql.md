@@ -12,7 +12,8 @@
 
 1. .NET throws `ArgumentException`, which is no file error, for an empty name, a name holding NUL and, on Windows, a
    blank name. Measured on Windows 11, `_wopen` in `ucrtbase.dll` gives errno 2 for an empty and a blank name. CPython
-   never passes on a NUL: `open` raises `ValueError: embedded null character`.
+   never passes on a NUL: `open` raises `ValueError: embedded null character` on Windows and `embedded null byte`
+   elsewhere (ADR-0305, measured on Linux; this record first gave the Windows text for every platform).
 2. `csvsql.py` line 248 decides with `os.path.exists(query)` whether a `--query` is a file; the exception .NET throws
    does not say that. Measured, an existing directory with a last slash gives the same `DirectoryNotFoundException`
    as the SQL `select 1/2`.
@@ -20,7 +21,7 @@
 ## Decision
 
 - An empty or blank name is `FileNotFoundError: [Errno 2] No such file or directory`.
-- A name holding NUL is `ValueError: embedded null character` in csvpy. In `csvgrep -f` argparse catches that error, so
+- A name holding NUL is that `ValueError` for every tool's input file. In `csvgrep -f` argparse catches that error, so
   the message is `argument -f/--file: invalid FileType('r') value: 'a\x00b'`, with exit code 2.
 - When a `--query` cannot be opened, `Path.Exists` decides: a name that exists is Python's error, one that does not is
   SQL. `FileNotFoundException` always means SQL, because `Path.Exists` finds a link to a missing file and
@@ -29,4 +30,5 @@
 ## Consequences
 
 - A query file in a directory that may not be searched is SQL off Windows, as in csvkit: `os.path.exists` is false there.
-- The input file of the other tools still ends `snip` for a name .NET refuses with `ArgumentException` until BL-749.
+- `PythonOpenError.From` makes both translations, so every tool's input file has them (BL-749), in2csv's schema and binary
+  formats included. With csvkit itself only the NUL text off Windows was measured, for a file in2csv writes.

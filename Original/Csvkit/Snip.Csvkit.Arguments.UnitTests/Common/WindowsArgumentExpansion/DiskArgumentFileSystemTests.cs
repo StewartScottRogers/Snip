@@ -28,6 +28,7 @@ public sealed class DiskArgumentFileSystemTests
             Assert.IsEmpty(fileSystem.ListNames(file));
             Assert.IsEmpty(fileSystem.ListNames(missing));
             Assert.IsEmpty(fileSystem.ListNames("a\0b"));
+            Assert.IsEmpty(fileSystem.ListNames(" "));
         }
         finally
         {

@@ -9,6 +9,7 @@ public sealed class In2csvFilesTests
     [TestMethod]
     [DataRow("FileNotFound", "FileNotFoundError: [Errno 2] No such file or directory: 'a.dbf'")]
     [DataRow("DirectoryNotFound", "FileNotFoundError: [Errno 2] No such file or directory: 'a.dbf'")]
+    [DataRow("Argument", "FileNotFoundError: [Errno 2] No such file or directory: 'a.dbf'")]
     [DataRow("Unauthorized", "PermissionError: [Errno 13] Permission denied: 'a.dbf'")]
     public void ReadAllBytes_OpenFails_RaisesPythonsError(string failure, string expected)
     {
@@ -16,6 +17,7 @@ public sealed class In2csvFilesTests
         {
             "FileNotFound" => new FileNotFoundException(),
             "DirectoryNotFound" => new DirectoryNotFoundException(),
+            "Argument" => new ArgumentException("The path is empty."),
             _ => new UnauthorizedAccessException(),
         };
 

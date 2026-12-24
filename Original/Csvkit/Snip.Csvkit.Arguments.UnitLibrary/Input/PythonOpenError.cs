@@ -5,7 +5,7 @@ namespace Snip.Csvkit.Arguments.Input;
 
 /// <summary>
 /// The <c>OSError</c> CPython 3.14.11's <c>open(path)</c> raises where .NET throws an exception of its own
-/// (ADR-0184, ADR-0304). CPython names the exception by its <c>errno</c> (<c>Objects/exceptions.c</c> lines 4505-4530) and
+/// (ADR-0184, ADR-0304), or its <c>ValueError</c> for a path holding NUL (ADR-0300). CPython names the exception by its <c>errno</c> (<c>Objects/exceptions.c</c> lines 4505-4530) and
 /// words it <c>[Errno N] text: 'path'</c>. On Windows <c>Modules/_io/fileio.c</c> opens with the C runtime's
 /// <c>_wopen</c>: its <c>errno</c> was measured for the errors a local file name gives (2, 3, 5, 32, 53, 123, 206
 /// and 267), and is read from <c>PC/errmap.h</c> for the others.
@@ -24,11 +24,26 @@ public static class PythonOpenError
     private static readonly int[] AccessDeniedWindowsErrors = [16, .. Enumerable.Range(19, 18), 65, 82, 83, 108, 132, 158, 167];
 
     /// <summary>Returns the exception Python raises for a file .NET could not open for reading.</summary>
-    /// <param name="error">The <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> .NET threw.</param>
+    /// <param name="error">The <see cref="IOException"/>, <see cref="UnauthorizedAccessException"/> or <see cref="ArgumentException"/> .NET threw.</param>
     /// <param name="path">The path as given.</param>
-    /// <returns>The exception, its message ending in the path's <c>repr</c>.</returns>
+    /// <returns>The exception, its message ending in the path's <c>repr</c> unless the path holds NUL.</returns>
     public static PythonException From(Exception error, string path) =>
         From(error, path, OperatingSystem.IsWindows(), OperatingSystem.IsMacOS());
+
+    /// <summary>Whether .NET throws <paramref name="error"/> for a file that cannot be opened or read, so that <see cref="From(Exception, string)"/> translates it.</summary>
+    /// <param name="error">The exception .NET threw.</param>
+    /// <returns>Whether it is one of those exceptions.</returns>
+    public static bool Translates(Exception error) => error is IOException or UnauthorizedAccessException or ArgumentException;
+
+    /// <summary>Returns the <c>ValueError</c> CPython raises for a path holding NUL, before it asks the system.</summary>
+    /// <returns>The exception.</returns>
+    public static PythonException ForEmbeddedNull() => ForEmbeddedNull(OperatingSystem.IsWindows());
+
+    /// <summary>As <see cref="ForEmbeddedNull()"/>, on the platform given: <c>Modules/_io/fileio.c</c> converts the path to wide characters on Windows and to bytes elsewhere.</summary>
+    /// <param name="isWindows">Whether the platform is Windows.</param>
+    /// <returns>The exception.</returns>
+    internal static PythonException ForEmbeddedNull(bool isWindows) =>
+        new("ValueError", isWindows ? "embedded null character" : "embedded null byte");
 
     /// <summary>As <see cref="From(Exception, string)"/>, on the platform given.</summary>
     /// <param name="error">The exception .NET threw.</param>
@@ -41,8 +56,17 @@ public static class PythonOpenError
     {
         ArgumentNullException.ThrowIfNull(error);
         ArgumentNullException.ThrowIfNull(path);
+        if (error is ArgumentException)
+        {
+            return ForRefusedName(path, isWindows);
+        }
+
         return isWindows ? OnWindows(error, path) : OffWindows(error, path, isMacOS);
     }
+
+    /// <summary>The error for a name .NET refuses unopened: one holding NUL, an empty one and, on Windows, a blank one, for which the system finds no file (ADR-0300).</summary>
+    private static PythonException ForRefusedName(string path, bool isWindows) =>
+        path.Contains('\0') ? ForEmbeddedNull(isWindows) : ForErrno(NotFound, path);
 
     private static PythonException OnWindows(Exception error, string path) => error is UnauthorizedAccessException or DirectoryNotFoundException
         ? ForErrno(WindowsErrnoOfDirectoryOrDeniedFile(error, path), path)

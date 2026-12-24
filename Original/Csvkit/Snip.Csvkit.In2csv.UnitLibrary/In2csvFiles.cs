@@ -21,7 +21,7 @@ internal static class In2csvFiles
             stream.CopyTo(buffer);
             return buffer.ToArray();
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (PythonOpenError.Translates(error))
         {
             throw PythonOpenError.From(error, path);
         }
@@ -37,7 +37,7 @@ internal static class In2csvFiles
     {
         if (path.Contains('\0'))
         {
-            throw new PythonException("ValueError", EmbeddedNullMessage(OperatingSystem.IsWindows()));
+            throw PythonOpenError.ForEmbeddedNull();
         }
 
         try
@@ -49,11 +49,6 @@ internal static class In2csvFiles
             throw PythonOpenError.From(error, path);
         }
     }
-
-    /// <summary>What CPython says of a path with a NUL: <c>Modules/_io/fileio.c</c> converts it to wide characters on Windows and to bytes elsewhere.</summary>
-    /// <param name="isWindows">Whether the platform is Windows.</param>
-    /// <returns>The message.</returns>
-    internal static string EmbeddedNullMessage(bool isWindows) => isWindows ? "embedded null character" : "embedded null byte";
 
     /// <summary>Reads every byte of the file, or returns <see langword="null"/> when it does not exist (a glob that finds nothing).</summary>
     /// <param name="path">The file's path.</param>

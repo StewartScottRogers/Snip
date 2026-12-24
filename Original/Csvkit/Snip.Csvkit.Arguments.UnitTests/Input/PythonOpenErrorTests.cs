@@ -59,6 +59,29 @@ public sealed class PythonOpenErrorTests
     }
 
     [TestMethod]
+    public void Translates_Exception_IsWhetherNetThrowsItForAFile()
+    {
+        Assert.IsTrue(PythonOpenError.Translates(new FileNotFoundException()));
+        Assert.IsTrue(PythonOpenError.Translates(new UnauthorizedAccessException()));
+        Assert.IsTrue(PythonOpenError.Translates(new ArgumentException("The path is empty.")));
+        Assert.IsFalse(PythonOpenError.Translates(new InvalidOperationException()));
+    }
+
+    [TestMethod]
+    [DataRow("", true, "FileNotFoundError", "[Errno 2] No such file or directory: ''")]
+    [DataRow(" ", true, "FileNotFoundError", "[Errno 2] No such file or directory: ' '")]
+    [DataRow("a\0b", true, "ValueError", "embedded null character")]
+    [DataRow("", false, "FileNotFoundError", "[Errno 2] No such file or directory: ''")]
+    [DataRow("a\0b", false, "ValueError", "embedded null byte")]
+    public void From_NameNetRefuses_IsCPythonsError(string path, bool isWindows, string typeName, string message)
+    {
+        PythonException error = PythonOpenError.From(new ArgumentException("The path is empty."), path, isWindows, isMacOS: false);
+
+        Assert.AreEqual(typeName, error.TypeName);
+        Assert.AreEqual(message, error.Message);
+    }
+
+    [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
     public void From_WildcardNameOpenedOnWindows_IsInvalidArgument()
     {
