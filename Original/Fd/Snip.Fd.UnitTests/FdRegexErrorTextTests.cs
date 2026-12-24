@@ -7,6 +7,18 @@ namespace Snip.Fd;
 [TestClass]
 public sealed class FdRegexErrorTextTests
 {
+    [TestMethod]
+    public void Describe_PatternWithLineFeeds_NumbersItsLinesAsFdDoes()
+    {
+        string rule = new('~', 79);
+        RegexSyntaxException refusal = new("unopened group", [2..3]);
+
+        Assert.AreEqual(
+            $"[fd error]: regex parse error:\n{rule}\n1: a\n2: )\n   ^\n{rule}\nerror: unopened group\n\n{FdRegexErrorText.Note}\n",
+            FdRegexErrorText.Describe("a\n)", refusal));
+        Assert.AreEqual(FdRegexErrorText.Describe("a\n)", refusal), FdRegexErrorText.Describe("a\n)", RegexParseError.InsufficientOpeningParentheses, 3));
+    }
+
     // Each caret line and reason was measured with the pinned fd 10.5.2 on Windows.
     [TestMethod]
     [DataRow("(", "^", "unclosed group")]
