@@ -50,6 +50,8 @@ glibc is LGPL, so its source is neither read nor translated here.
 On x86-64 Linux the six Bessel functions give jq's bits with either build: no difference on the 40,000 arguments above, nor on 10,770
 more at every threshold, from 5e-324 to 1.8e308, with orders -3 to 150.
 
-The row `[1, 2, 3] | map(cbrt), ...` of `JqDifferentialTests` still fails on a machine with the `amd64v3` libc6, now for the last digit
-of `3 | cbrt` alone (jq 1.4422495703074083, snip 1.4422495703074085). It is kept as it is, because the difference is real. A second row
-compares the Bessel functions by themselves, and passed on GitHub's runner (run 51664188566: AMD EPYC 9V74, libc6 2.43-2ubuntu2.8 `amd64v3`).
+On a machine with the `amd64v3` libc6 the last digit of `3 | cbrt` still differs (jq 1.4422495703074083, snip 1.4422495703074085). So
+`JqDifferentialTests` compares `cbrt` with jq only on Windows, as it does `erf` and `tgamma` (decided by Stewart, 2026-12-24). A wrong `cbrt`
+on Linux or macOS would therefore not show in that test. `KnownDifferences.txt` keeps the difference.
+
+A row for all systems compares the Bessel functions by themselves, and passed on GitHub's runner (run 51664188566: AMD EPYC 9V74, libc6 2.43-2ubuntu2.8 `amd64v3`).
