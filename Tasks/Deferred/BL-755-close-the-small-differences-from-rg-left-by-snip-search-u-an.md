@@ -33,6 +33,17 @@ BL-483, BL-484 or BL-485. ADR-0301 describes the design. The files: `a.txt` hold
 7. `--count-matches 'x*'` on `café`: rg counts 6, because an empty match may lie between the bytes of a character. snip counts 5.
 8. `--crlf '\s$'` on lines that end in CR LF: rg takes the carriage return out of `\s` and finds nothing, snip prints the lines.
 
+Found in BL-484, on a file of lines `hello N` and `line N filler`:
+
+9. `-v --stop-on-nonmatch hello`: rg passes over the first matching line after the lines it reports, and stops only at a later one
+   (`match_by_line_fast_invert`). It prints other lines and, also with `-m1`, counts other bytes searched.
+10. `--json '\Ahello'` and `(?-m)^hello`: rg prints the lines but, past the first of a buffer, no submatches, and `--stats` counts fewer
+   matches, because it looks for them in the whole buffer.
+11. `-U -v -m2 'hello \d+\n' --stats`: rg counts the matches in the lines it still prints after the limit (`--json` lists them); snip counts none.
+12. `-z` (`--pre` starts its program the same way, not measured) on a file with a NUL byte past the first reads, or with `-v -m1`: rg reads the program's output 32 KiB at a
+   time, but the pipe that .NET's `Process` makes gives 4 or 8 KiB, so snip finds the NUL byte later, prints more lines and counts other bytes
+   (ADR-0340). It needs a pipe of our own making, in `SystemChildProcessStarter`.
+
 ## Acceptance criteria
 
 - [ ] Each command line in Context gives rg 16.0.0's bytes and exit code, in unit tests.
