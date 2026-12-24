@@ -49,3 +49,4 @@ export begins (read from the code, not measured).
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: a795c1e1 afe3af2f 96375dc5 bb0baceb.
