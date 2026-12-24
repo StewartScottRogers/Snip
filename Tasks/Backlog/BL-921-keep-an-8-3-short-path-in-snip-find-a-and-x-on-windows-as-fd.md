@@ -26,7 +26,7 @@ Measured for BL-888. The working directory is `SHORT\REPOFO~1\INNERF~1`, whose l
 | `-a -x cmd /c echo` | the short path | the long path |
 | in `SHORT`: `-a keep REPOFO~1` | `SHORT\REPOFO~1\inner folder\keep long.txt` | `LONG\REPOFO~1\inner folder\keep long.txt` |
 
-A short name in the search path itself is kept already. The working directory comes from `Environment.CurrentDirectory` in `FdCommand`. .NET gives the long name in `Path.GetFullPath`, `Environment.CurrentDirectory` and `FullName`; `GetFullPathNameW` keeps the short one (ADR-0389, `Snip.Gdu.Scanner`'s `Windows/WindowsFullPath`). Ports never reference each other: the first of BL-910 to BL-925 to need that call moves it to `Shared/`, as a task of its own if other lanes are in the way.
+A short name in the search path itself is kept already. The working directory comes from `Environment.CurrentDirectory` in `FdCommand`. .NET gives the long name in `Path.GetFullPath`, `Environment.CurrentDirectory` and `FullName`; `GetFullPathNameW` keeps the short one (ADR-0389, `Snip.Gdu.Scanner`'s `Windows/WindowsFullPath`). Ports never reference each other: the first of BL-921 to BL-925 to need that call moves it to `Shared/`, as a task of its own if other lanes are in the way.
 `-p`, `--hyperlink`, `--base-directory` and `--search-path` were not ported then: fd shows and matches the short path with each.
 
 ## Acceptance criteria
