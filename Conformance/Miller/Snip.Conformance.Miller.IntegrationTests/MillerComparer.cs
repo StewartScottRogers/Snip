@@ -65,6 +65,15 @@ internal static class MillerComparer
     public static Task<ProcessResult> AssertMatchesWithWrittenFilesAsync(TestContext context, params string[] arguments) =>
         AssertCaseMatchesAsync(context, new DifferentialCase(["data"], arguments) { Environment = NeutralEnvironment, ComparesWrittenFiles = true });
 
+    /// <summary>Compares the two programs, each with empty standard input and with environment variables of the case's own.</summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="environment">The variables set over the neutral ones, or removed where the value is null.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>mlr's result, which snip's equals.</returns>
+    public static Task<ProcessResult> AssertMatchesInEnvironmentAsync(
+        TestContext context, IReadOnlyDictionary<string, string?> environment, params string[] arguments) =>
+        AssertCaseMatchesAsync(context, new DifferentialCase(["data"], arguments) { Environment = NeutralEnvironmentWith(environment) });
+
     /// <summary>
     /// Compares the two programs with environment variables of the case's own, and gives what their commands appended to
     /// <c>../started.txt</c>, which lies beside the fixture and so outlives it: one line per command that ran.
@@ -101,17 +110,11 @@ internal static class MillerComparer
     public static async Task<(ProcessResult Result, int StartedCommands)> AssertMatchesOnFilesCountingStartedCommandsAsync(
         TestContext context, FixtureTreeBuilder files, IReadOnlyDictionary<string, string?> environment, string standardInput, params string[] arguments)
     {
-        Dictionary<string, string?> variables = new(NeutralEnvironment);
-        foreach ((string name, string? value) in environment)
-        {
-            variables[name] = value;
-        }
-
         int startedCommands = 0;
         DifferentialCase differentialCase = new(["data"], arguments)
         {
             StandardInput = Encoding.UTF8.GetBytes(standardInput),
-            Environment = variables,
+            Environment = NeutralEnvironmentWith(environment),
             ComparesWrittenFiles = true,
         };
         DifferentialOutcome outcome = await RunCaseAsync(context, differentialCase, folder => startedCommands = CountStartedCommands(folder), files);
@@ -162,6 +165,17 @@ internal static class MillerComparer
         Assert.AreEqual((2, 2), (outcome.Upstream.ExitCode, outcome.Snip.ExitCode));
         Assert.AreEqual(Encoding.UTF8.GetString(outcome.Upstream.StandardOutput.Span), Encoding.UTF8.GetString(outcome.Snip.StandardOutput.Span));
         Assert.AreEqual(panic[..(panic.IndexOf('\n', StringComparison.Ordinal) + 1)], Encoding.UTF8.GetString(outcome.Snip.StandardError.Span));
+    }
+
+    private static Dictionary<string, string?> NeutralEnvironmentWith(IReadOnlyDictionary<string, string?> environment)
+    {
+        Dictionary<string, string?> variables = new(NeutralEnvironment);
+        foreach ((string name, string? value) in environment)
+        {
+            variables[name] = value;
+        }
+
+        return variables;
     }
 
     private static int CountStartedCommands(string folder)
