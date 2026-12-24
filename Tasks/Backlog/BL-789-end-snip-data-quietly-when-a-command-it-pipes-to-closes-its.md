@@ -30,6 +30,8 @@ Same cause family: .NET leaves `SIGPIPE` ignored in the programs it starts, so `
 
 ## Notes
 
+- From BL-704, on Linux x64: `seqgen --start 1 --stop 100000 then put -q 'print | "head -n 1", $i'` prints `1` in both; mlr then ends with exit 1 and `mlr: write |1: broken pipe`, snip with exit 134 and the stack trace. With `print | "true", 1` for 100,000 records mlr itself hung for minutes: do not compare that one. `MillerEnvironmentDifferentialTests.Run_ProgramAssignsAVariable_ItsCommandsSeeItAsMlrs` can fail on Linux for this cause (a race).
+
 ## Log
 
 - 2026-12-23: Created.
