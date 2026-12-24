@@ -1,5 +1,5 @@
 ---
-id: BL-908
+id: BL-917
 title: List a folder whose name ends in a space on Windows as eza does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-908 — List a folder whose name ends in a space on Windows as eza does
+# BL-917 — List a folder whose name ends in a space on Windows as eza does
 
 ## Goal
 

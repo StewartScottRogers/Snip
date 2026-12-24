@@ -1,5 +1,5 @@
 ---
-id: BL-906
+id: BL-915
 title: Read each file by its exact name in snip find on Windows as fd does
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-906 — Read each file by its exact name in snip find on Windows as fd does
+# BL-915 — Read each file by its exact name in snip find on Windows as fd does
 
 ## Goal
 
@@ -27,7 +27,7 @@ Measured in BL-904 with the pinned fd on Windows. The fixture has, made by `\\?\
 | `"" e␠` | `e␠\two` | `e␠\one` |
 | `-L .` | lists `e␠\two` | lists `e␠\one` |
 
-High, because these filters choose files to delete: `snip find -t e` names `a.`, which is not empty. fd takes size and time from the directory listing; `FdEntryInspector` opens the name, and `DiskWalkFileSystem.List` opens `e` for `e␠`, because .NET drops the dots and spaces that Win32 drops. fd itself reads `d` for a folder named `d.`; match that. `WindowsExactPath` in `Snip.Duff` (ADR-0382) shows how to open an exact name. BL-907 needs the same change in `Snip.Walk`.
+High, because these filters choose files to delete: `snip find -t e` names `a.`, which is not empty. fd takes size and time from the directory listing; `FdEntryInspector` opens the name, and `DiskWalkFileSystem.List` opens `e` for `e␠`, because .NET drops the dots and spaces that Win32 drops. fd itself reads `d` for a folder named `d.`; match that. `WindowsExactPath` in `Snip.Duff` (ADR-0382) shows how to open an exact name. BL-916 needs the same change in `Snip.Walk`.
 
 Also measured: `-a "" e␠` printed `…\t\e\one` in fd and `…\t\e␠\one` in `snip find`.
 

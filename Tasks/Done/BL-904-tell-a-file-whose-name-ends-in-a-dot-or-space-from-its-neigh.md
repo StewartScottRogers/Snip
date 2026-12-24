@@ -35,7 +35,7 @@ Measured in BL-886: a folder holds `a` and `a.` (made with a `\\?\` path, as WSL
 - 2026-12-24: a name that no file has, such as `a.csv.`, is now reported as not there instead of read as `a.csv`: a list that still names a file that is gone would otherwise report `a.csv` as its own copy.
 - 2026-12-24: found and fixed on the way: `a` and its stream `a:s` counted as copies unread when their sizes agreed; `C:/` was walked as the drive's current directory, and `-r C:` opened `C:/name` for `C:name`.
 - 2026-12-24: not measured: folders with case-sensitive names (needs administrator rights). An 8.3 short name reads its own file, and `-p` drops it beside the long name.
-- 2026-12-24: the other commands compared with their pinned upstreams: BL-906 (find), BL-907 (search), BL-908 (list), BL-909 (disk). `snip view` opens the same files as bat.
+- 2026-12-24: the other commands compared with their pinned upstreams: BL-915 (find), BL-916 (search), BL-917 (list), BL-918 (disk). `snip view` opens the same files as bat.
 
 ## Log
 

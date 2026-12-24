@@ -1,5 +1,5 @@
 ---
-id: BL-907
+id: BL-916
 title: Search a folder whose name ends in a space on Windows as rg does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-907 — Search a folder whose name ends in a space on Windows as rg does
+# BL-916 — Search a folder whose name ends in a space on Windows as rg does
 
 ## Goal
 
@@ -27,7 +27,7 @@ Measured in BL-904 with the pinned rg on Windows. The fixture has, made by `\\?\
 | `--files e␠` | `e␠\two` | `e␠\one` |
 | `--files --max-filesize 1 .` | `a`, `b␠`, `d\one`, `d.\one`, `e\one` | `a`, `a.`, `d\one`, `d.\one`, `e\one`, `e␠\one` |
 
-Reading a file named on the command line is the same in both: `a.` reads `a`, and a folder `d.` reads `d`. Match that too. The walk asks `DiskWalkFileSystem.List` for `e␠` and .NET opens `e`; BL-906 needs the same change in `Snip.Walk`, so do that one first.
+Reading a file named on the command line is the same in both: `a.` reads `a`, and a folder `d.` reads `d`. Match that too. The walk asks `DiskWalkFileSystem.List` for `e␠` and .NET opens `e`; BL-915 needs the same change in `Snip.Walk`, so do that one first.
 
 ## Acceptance criteria
 

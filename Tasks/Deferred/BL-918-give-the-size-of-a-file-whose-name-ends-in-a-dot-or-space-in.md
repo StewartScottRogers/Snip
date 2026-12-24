@@ -1,5 +1,5 @@
 ---
-id: BL-909
+id: BL-918
 title: Give the size of a file whose name ends in a dot or space in snip disk on Windows as gdu does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-909 — Give the size of a file whose name ends in a dot or space in snip disk on Windows as gdu does
+# BL-918 — Give the size of a file whose name ends in a dot or space in snip disk on Windows as gdu does
 
 ## Goal
 
