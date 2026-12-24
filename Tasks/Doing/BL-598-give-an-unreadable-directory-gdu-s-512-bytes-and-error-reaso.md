@@ -37,3 +37,4 @@ gdu's `errorReason` (`internal/stdout/stdout.go`, MIT, tag v6.0.0) drops the ope
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 16ae2d73 f46c85d1 45a3a303.
