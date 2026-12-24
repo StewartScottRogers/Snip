@@ -1,4 +1,5 @@
 using Snip.Gdu.Report.Text;
+using Snip.Gdu.Tui.Devices;
 using Snip.Gdu.Tui.Loading;
 
 namespace Snip.Gdu.Tui;
@@ -92,6 +93,9 @@ public sealed record GduTuiOptions
 
     /// <summary>Gets what makes a new scan of the absolute paths it is given, with the options and filters of the first one.</summary>
     public Func<IReadOnlyList<string>, ScanTreeLoad> NewScan { get; init; } = _ => throw new InvalidOperationException("No way to scan was given.");
+
+    /// <summary>Gets where the disk screen gets its disks and their scans (<c>--show-disks</c>), or <see langword="null"/> when there is no such screen.</summary>
+    public TuiDisks? Disks { get; init; }
 
     /// <summary>Gets the database that keeps the scans (<c>--db</c>), or <see langword="null"/>.</summary>
     public TuiDatabase? Database { get; init; }

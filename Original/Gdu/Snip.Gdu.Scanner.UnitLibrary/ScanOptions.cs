@@ -15,6 +15,9 @@ public sealed record ScanOptions
     /// <summary>Gets a value indicating whether file systems mounted below a root are left out (<c>--no-cross</c>).</summary>
     public bool NoCross { get; init; }
 
+    /// <summary>Gets the absolute paths of directories left out besides those of <see cref="NoCross"/>: what is mounted below a disk chosen from <c>--show-disks</c>.</summary>
+    public IReadOnlyList<string> LeftOutMountPoints { get; init; } = [];
+
     /// <summary>Gets a value indicating whether a symbolic link to a file counts that file's size (<c>--follow-symlinks</c>).</summary>
     public bool FollowSymlinks { get; init; }
 

@@ -20,7 +20,7 @@ internal sealed class RescanAction : IKeyAction
 
         // A database holds the scan of a whole root, so it cannot take that of a part (gdu's Session.Rescan).
         DiskItem listed = session.Options.Database is null ? current : session.Browser.Top!;
-        ScanTreeLoad scan = session.Options.NewScan(PathsOf(listed, session.Options.DirectorySeparator));
+        ScanTreeLoad scan = session.NewScan(PathsOf(listed, session.Options.DirectorySeparator));
         session.Scan(scan, result => PutInPlace(session, listed, scan, result));
     }
 

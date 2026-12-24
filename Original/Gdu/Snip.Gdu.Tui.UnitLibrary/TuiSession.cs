@@ -1,5 +1,6 @@
 using Snip.Gdu.Analysis;
 using Snip.Gdu.Tui.Actions;
+using Snip.Gdu.Tui.Devices;
 using Snip.Gdu.Tui.Input;
 using Snip.Gdu.Tui.Listing;
 using Snip.Gdu.Tui.Loading;
@@ -29,6 +30,7 @@ internal sealed class TuiSession
     private readonly List<Action> workAtTheEnd = [];
     private readonly Dictionary<Type, object> states = [];
     private ProgressBox? progress;
+    private DiskScanProgress? diskProgress;
     private long scanStarted;
     private TimeSpan longestScan;
     private string? message;
@@ -48,7 +50,9 @@ internal sealed class TuiSession
         ListingColumns columns = new(options.ShowApparentSize, options.ShowRelativeSize, options.ShowItemCount, options.ShowModificationTime);
         Browser = new DirectoryBrowser(new DiskItemOrder(options.DirectorySeparator), columns);
         Browser.StartSortedBy(options.SortBy, options.SortOrder);
-        view = new ListingView(options, Theme, Browser);
+        NewScan = options.NewScan;
+        Disks = options.Disks is null ? null : new DiskScreen(this, options.Disks);
+        view = new ListingView(options, Theme, Browser, Disks);
     }
 
     /// <summary>Gets the UI's options.</summary>
@@ -62,6 +66,12 @@ internal sealed class TuiSession
 
     /// <summary>Gets what is listed.</summary>
     public DirectoryBrowser Browser { get; }
+
+    /// <summary>Gets the disk screen of <c>--show-disks</c>, or <see langword="null"/>.</summary>
+    public DiskScreen? Disks { get; }
+
+    /// <summary>Gets or sets what makes a new scan of the absolute paths it is given: that of the options, or that of the disk chosen last.</summary>
+    public Func<IReadOnlyList<string>, ScanTreeLoad> NewScan { get; set; }
 
     /// <summary>Gets or sets a value indicating whether what is listed was scanned by an earlier run and may no longer be what is on the disk.</summary>
     public bool ListsEarlierRun { get; set; }
@@ -142,19 +152,23 @@ internal sealed class TuiSession
     }
 
     /// <summary>Scans beside the UI, which shows the progress; the keys can stop the scan.</summary>
-    /// <param name="scan">The scan (<see cref="GduTuiOptions.NewScan"/> makes one).</param>
+    /// <param name="scan">The scan (<see cref="NewScan"/> makes one).</param>
     /// <param name="onFinished">Given its result once the progress is gone: <see cref="List"/>, or what puts it into the tree.</param>
-    public void Scan(ScanTreeLoad scan, Action<TreeLoadResult> onFinished)
+    /// <param name="ofDisk">Shows how much of a disk was found, or <see langword="null"/>.</param>
+    public void Scan(ScanTreeLoad scan, Action<TreeLoadResult> onFinished, DiskScanProgress? ofDisk = null)
     {
         scanStarted = Machine.Clock.GetTimestamp();
-        ProgressBox box = new(Theme, scan, Options.SizeText, ScanTime, () => RunAction('\t'));
+        ProgressBox box = new(Theme, scan, Options.SizeText, ScanTime, () => RunAction('\t'), ofDisk);
         progress = box;
+        diskProgress = ofDisk;
         OpenPage(box);
         RunBeside(scan.Run, result =>
         {
             TimeSpan taken = ScanTime();
             longestScan = taken > longestScan ? taken : longestScan;
             progress = null;
+            diskProgress?.End();
+            diskProgress = null;
             ClosePage(box);
             onFinished(result);
         });
@@ -172,6 +186,20 @@ internal sealed class TuiSession
         {
             ListsEarlierRun = result.IsOfEarlierRun;
             Browser.Show(result.Root);
+        }
+    }
+
+    /// <summary>Lists the scan of a disk just chosen, or shows why there is none.</summary>
+    /// <param name="result">What the scan gave.</param>
+    public void ListDisk(TreeLoadResult result)
+    {
+        if (result.Root is null)
+        {
+            List(result);
+        }
+        else
+        {
+            Browser.ShowDisk(result.Root);
         }
     }
 
@@ -222,6 +250,8 @@ internal sealed class TuiSession
             workBeside.Remove(done);
             done.Finish();
         }
+
+        diskProgress?.TellTerminal();
 
         FollowListedDirectory();
     }
@@ -287,6 +317,11 @@ internal sealed class TuiSession
 
     private void PressInListing(KeyPress key)
     {
+        if (Disks is not null && Disks.Press(key))
+        {
+            return;
+        }
+
         switch (key)
         {
             case { Character: 'q' or 'Q' }:
@@ -341,7 +376,7 @@ internal sealed class TuiSession
 
     private void Quit(bool printsPath)
     {
-        void EndNow() => End(printsPath ? [Browser.CurrentPath] : []);
+        void EndNow() => End(printsPath ? [ShownPath] : []);
         if (quitGuards.Exists(guard => guard(EndNow)))
         {
             return;
@@ -362,6 +397,8 @@ internal sealed class TuiSession
             }
         });
     }
+
+    private string ShownPath => Disks is { IsShown: true } ? Disks.LastPath : Browser.CurrentPath;
 
     private string? QuitQuestion()
     {
@@ -390,7 +427,7 @@ internal sealed class TuiSession
     // gdu's followCurrentDirWithCwd: a directory it cannot move to is only noted in its log.
     private void FollowListedDirectory()
     {
-        if (!Options.ChangesWorkingDirectory || Browser.CurrentPath == followedDirectory || DiskItemOrder.IsVirtualTop(Browser.Current!))
+        if (!Options.ChangesWorkingDirectory || Browser.Current is null || Browser.CurrentPath == followedDirectory || DiskItemOrder.IsVirtualTop(Browser.Current))
         {
             return;
         }

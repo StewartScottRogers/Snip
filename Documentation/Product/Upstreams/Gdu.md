@@ -40,8 +40,8 @@ non-interactively by itself (measured: every run below, output to a pipe, printe
 exited without `-n`). The first port covers that non-interactive mode: the listing, `--summarize`,
 `--top`, `--depth`, the filters and the JSON export and import. The terminal UI (browsing, sorting,
 columns, ignoring, help, scan progress) followed in ADR-0196, deleting and emptying in ADR-0204, scanning again (`r`) in ADR-0315, marking items to delete them or print their paths in ADR-0316, the shell,
-opening an item and Ctrl+Z in ADR-0312, the name and type filters (`/`, `T`) in ADR-0318, viewing files (`v`) in ADR-0313, and the config file's `style:` and `sorting:` in ADR-0320; its other keys, the mouse, the web UI (`--web`), BadgerDB storage (`--db x.badger`),
-the terminal UI's disk screen (the table is ADR-0235) and `--self-update` are later
+opening an item and Ctrl+Z in ADR-0312, the name and type filters (`/`, `T`) in ADR-0318, viewing files (`v`) in ADR-0313, the config file's `style:` and `sorting:` in ADR-0320, and the disk screen of `--show-disks` in ADR-0356 (the table is ADR-0235); its other keys, the mouse, the web UI (`--web`), BadgerDB storage (`--db x.badger`)
+and `--self-update` are later
 work, filed as their own tasks by the wiring task.
 
 ## Measurements
@@ -189,7 +189,7 @@ flags `-npa`, list flags split on commas):
 | `--shell` | string | Interactive only |
 | `-A`, `--show-annexed-size` | | With `-L`, a broken link to a git-annex file counts the size in its key; nothing without `-L` (measured, ADR-0264) |
 | `-a`, `--show-apparent-size` | | Apparent size |
-| `-d`, `--show-disks` | | Mounted disks as a table: Device, Size, Used, Free, Used%, Mount point (ADR-0235); on Windows prints `Error: loading mount points: Only Linux platform is supported for listing devices` |
+| `-d`, `--show-disks` | | Mounted disks as a table: Device, Size, Used, Free, Used%, Mount point (ADR-0235), or at a terminal without `-n` a screen to choose one to scan (ADR-0356); on Windows prints `Error: loading mount points: Only Linux platform is supported for listing devices` |
 | `-k`, `--show-in-kib` | | Sizes in KiB (or kB with `--si`) |
 | `-C`, `--show-item-count` | | Item count column |
 | `-M`, `--show-mtime` | | Latest mtime (no change measured in the listing) |

@@ -22,6 +22,9 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     /// <summary>Gets a value indicating whether a browsed archive, or a directory in one, is listed (gdu's <c>isInArchive</c>).</summary>
     public bool ListsArchive => Current is DiskDirectory { IsOfArchive: true };
 
+    /// <summary>Gets a value indicating whether the top of the tree is listed.</summary>
+    public bool IsAtTop => parents.Count == 0;
+
     /// <summary>Gets the listed directory's path, empty before there is a tree.</summary>
     public string CurrentPath => Current is null ? string.Empty : DiskItemOrder.IsVirtualTop(Current) ? DiskItemOrder.VirtualTopName : Current.FullPath;
 
@@ -64,6 +67,25 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     {
         parents.Clear();
         List(root);
+    }
+
+    /// <summary>Lists the top of the tree of a disk just chosen. As in gdu, a filter typed on the disk before stays in force; its line is still shown.</summary>
+    /// <param name="root">The tree.</param>
+    public void ShowDisk(DiskItem root)
+    {
+        Leave();
+        ReplaceCurrent(root);
+    }
+
+    /// <summary>Drops the tree with its marks and ignored rows, so that no key reaches it any more.</summary>
+    public void Leave()
+    {
+        parents.Clear();
+        ignoredRows.Clear();
+        MarkedItems.Clear();
+        Current = null;
+        Refresh();
+        Select(0);
     }
 
     /// <summary>Lists the listed directory again after its items changed, keeping the selected row's index where there still is one.</summary>
@@ -141,12 +163,12 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
         Select(rows.FindIndex(row => row.Item is not null && order.BaseName(row.Item) == left));
     }
 
-    /// <summary>Sets the order at the start, before there is a tree.</summary>
+    /// <summary>Sets the order a scan starts with.</summary>
     /// <param name="name">The name of what to sort by, empty for size.</param>
     /// <param name="order"><c>asc</c>; anything else is descending.</param>
     public void StartSortedBy(string name, string order)
     {
-        SortName = name.Length == 0 ? SortName : name;
+        SortName = name.Length == 0 ? NameOf(DiskSortKey.Size) : name;
         SortOrder = order == "asc" ? DiskSortOrder.Ascending : DiskSortOrder.Descending;
     }
 

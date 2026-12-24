@@ -26,6 +26,24 @@ public sealed class LinuxMountedDiskReader(Func<string, string> readText, Func<s
         return MountedDiskList.Measure(LinuxMountTable.Parse(table).Where(IsListed), readCapacity, cancellationToken);
     }
 
+    /// <inheritdoc/>
+    public IReadOnlyList<string> OtherMountPointsBelow(string mountPoint, IReadOnlyList<MountedDisk> listed, Func<string, ulong?> numberOf)
+    {
+        ArgumentNullException.ThrowIfNull(listed);
+        ArgumentNullException.ThrowIfNull(numberOf);
+        IEnumerable<MountEntry> mounts;
+        try
+        {
+            mounts = LinuxMountTable.Parse(readText(MountTablePath));
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            mounts = listed.Select(disk => new MountEntry(disk.Device, disk.MountPoint, string.Empty));
+        }
+
+        return NestedMountPoints.Below(mountPoint, mounts, numberOf(mountPoint));
+    }
+
     private static bool IsListed(MountEntry mount) =>
         !mount.MountPoint.Contains("/snap/", StringComparison.Ordinal)
         && (mount.Device.StartsWith("/dev", StringComparison.Ordinal) || mount.FileSystemType is "zfs" or "nfs" or "nfs4");

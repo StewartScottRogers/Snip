@@ -1,6 +1,7 @@
 using System.Globalization;
 using Snip.Gdu.Analysis;
 using Snip.Gdu.Report.Text;
+using Snip.Gdu.Tui.Devices;
 using Snip.Gdu.Tui.Screen;
 using Snip.Gdu.Tui.Widgets;
 
@@ -10,7 +11,8 @@ namespace Snip.Gdu.Tui.Listing;
 /// <param name="options">The UI's options.</param>
 /// <param name="theme">The colours.</param>
 /// <param name="browser">What is listed.</param>
-internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, DirectoryBrowser browser)
+/// <param name="disks">The disks shown while nothing is listed, or <see langword="null"/>.</param>
+internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, DirectoryBrowser browser, DiskScreen? disks)
 {
     /// <summary>The header while there is no message.</summary>
     public const string HeaderText = " gdu ~ Use arrow keys to navigate, press ? for help ";
@@ -19,6 +21,7 @@ internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, Directo
     private const int RowsAroundTable = 2;
 
     private readonly ListingRowFormatter formatter = new(options, theme);
+    private readonly DiskTableView? diskTable = disks is null ? null : new DiskTableView(options, theme, disks.Disks);
 
     /// <summary>Draws the whole screen.</summary>
     /// <param name="screen">The frame.</param>
@@ -34,12 +37,26 @@ internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, Directo
 
         if (browser.Current is not null)
         {
-            DrawLine(screen, pathRow, 0, new StyledText().Append($" --- {browser.CurrentPath} ---", theme.Strong));
+            DrawPath(screen, pathRow, browser.CurrentPath);
             DrawRows(screen, pathRow + 1, tableHeight);
+        }
+        else if (diskTable is not null)
+        {
+            DrawPath(screen, pathRow, disks!.LastPath);
+            diskTable.Draw(screen, pathRow + 1, tableHeight);
         }
 
         int inputs = FooterLayout.InputWidths(screen.Columns, browser.Filters.Open.Count).Sum();
         DrawBar(screen, pathRow + tableHeight + 1, inputs, theme.Footer, Footer());
+    }
+
+    // Before the first scan of a disk gdu has no path to show.
+    private void DrawPath(ScreenBuffer screen, int row, string path)
+    {
+        if (path.Length > 0 || browser.Current is not null)
+        {
+            DrawLine(screen, row, 0, new StyledText().Append($" --- {path} ---", theme.Strong));
+        }
     }
 
     private static void DrawLine(ScreenBuffer screen, int row, int column, StyledText text) =>
@@ -73,18 +90,17 @@ internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, Directo
         }
     }
 
-    private StyledText Footer()
+    private StyledText Footer() => browser.Current is null
+        ? diskTable?.Footer() ?? new TaggedText(theme.Footer).Append(" No items to display. ").Text
+        : ListingFooter();
+
+    private StyledText ListingFooter()
     {
         TaggedText text = new(theme.Footer);
-        if (browser.Current is null)
-        {
-            return text.Append(" No items to display. ").Text;
-        }
-
         text.AppendTagged(theme.FooterTextTag).Append(" Total disk usage: ");
-        AppendNumber(text, DiskSizeText.Format(browser.Totals.DiskUsage, options.SizeText)).Append(" Apparent size: ");
-        AppendNumber(text, DiskSizeText.Format(browser.Totals.ApparentSize, options.SizeText)).Append(" Items: ");
-        AppendNumber(text, browser.Totals.ItemCount.ToString(CultureInfo.InvariantCulture));
+        text.AppendFooterNumber(theme, DiskSizeText.Format(browser.Totals.DiskUsage, options.SizeText)).Append(" Apparent size: ");
+        text.AppendFooterNumber(theme, DiskSizeText.Format(browser.Totals.ApparentSize, options.SizeText)).Append(" Items: ");
+        text.AppendFooterNumber(theme, browser.Totals.ItemCount.ToString(CultureInfo.InvariantCulture));
 
         // gdu writes the config file's sort name as it is, so its tags count.
         text.Append(" Sorting by: ").AppendTagged(browser.SortName).Append(browser.SortOrder == DiskSortOrder.Ascending ? " asc" : " desc");
@@ -94,11 +110,5 @@ internal sealed class ListingView(GduTuiOptions options, TuiTheme theme, Directo
         }
 
         return text.Append(options.TimeFilterText).Text;
-    }
-
-    private TaggedText AppendNumber(TaggedText text, string number)
-    {
-        (string digits, string unit) = SizeParts.Split(number);
-        return text.AppendTagged(theme.FooterNumberTag).Append(digits).AppendTagged(theme.FooterTextTag).Append(unit);
     }
 }

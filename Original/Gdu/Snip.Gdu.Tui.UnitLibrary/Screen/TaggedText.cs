@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Snip.Gdu.Tui.Widgets;
 
 namespace Snip.Gdu.Tui.Screen;
 
@@ -67,6 +68,16 @@ internal sealed class TaggedText
         }
 
         return this;
+    }
+
+    /// <summary>Adds a size or count of the footer in the colours of its number and of its text.</summary>
+    /// <param name="theme">The colours.</param>
+    /// <param name="number">The number, with its unit if it has one.</param>
+    /// <returns>This text, to add more.</returns>
+    public TaggedText AppendFooterNumber(TuiTheme theme, string number)
+    {
+        (string digits, string unit) = SizeParts.Split(number);
+        return AppendTagged(theme.FooterNumberTag).Append(digits).AppendTagged(theme.FooterTextTag).Append(unit);
     }
 
     // Gives how much of the tagged text that was.

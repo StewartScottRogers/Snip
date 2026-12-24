@@ -9,12 +9,11 @@ namespace Snip.Gdu;
 /// </summary>
 internal static class GduUnportedOptions
 {
-    private static readonly Func<GduOptions, bool, bool>[] InTheTerminalUi =
+    private static readonly Func<GduOptions, bool>[] InTheTerminalUi =
     [
-        (options, windows) => options.ShowDisks && !windows,
-        (options, _) => options.Mouse,
-        (options, _) => options.CollapsePath,
-        (options, _) => options.BrowseParentDirs,
+        options => options.Mouse,
+        options => options.CollapsePath,
+        options => options.BrowseParentDirs,
     ];
 
     /// <summary>
@@ -24,10 +23,9 @@ internal static class GduUnportedOptions
     public static bool StopsTheRun(GduOptions options) => ScanDatabase.IsBadger(options.Db);
 
     /// <summary>
-    /// Whether an option the terminal UI does not follow yet is set, in a run that shows it: <c>--show-disks</c> off
-    /// Windows (where gdu only prints an error), <c>--mouse</c>, <c>--collapse-path</c> or <c>--browse-parent-dirs</c>.
+    /// Whether an option the terminal UI does not follow yet is set, in a run that shows it: <c>--mouse</c>,
+    /// <c>--collapse-path</c> or <c>--browse-parent-dirs</c>.
     /// </summary>
     /// <param name="options">The parsed options.</param>
-    /// <param name="windows">Whether the machine is Windows.</param>
-    public static bool StopsTheTerminalUi(GduOptions options, bool windows) => InTheTerminalUi.Any(isSet => isSet(options, windows));
+    public static bool StopsTheTerminalUi(GduOptions options) => InTheTerminalUi.Any(isSet => isSet(options));
 }

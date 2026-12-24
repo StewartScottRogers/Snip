@@ -1,3 +1,4 @@
+using Snip.Gdu.Report.Devices;
 using Snip.Gdu.Tui.Input;
 using Snip.Gdu.Tui.Loading;
 using Snip.Gdu.Tui.Terminal;
@@ -28,6 +29,16 @@ public sealed class GduTui(GduTuiOptions options, TuiMachine machine)
     {
         ArgumentNullException.ThrowIfNull(loaded);
         return Run(session => session.List(loaded), cancellationToken);
+    }
+
+    /// <summary>Lists disks, of which the user chooses one to scan, until the user quits.</summary>
+    /// <param name="disks">The disks. The UI reads them again itself (<see cref="GduTuiOptions.Disks"/>, which has to be set).</param>
+    /// <param name="cancellationToken">Ends the UI.</param>
+    /// <returns>How the UI ended.</returns>
+    public GduTuiOutcome ShowDisks(IReadOnlyList<MountedDisk> disks, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(disks);
+        return Run(session => session.Disks!.Open(disks), cancellationToken);
     }
 
     private GduTuiOutcome Run(Action<TuiSession> start, CancellationToken cancellationToken)

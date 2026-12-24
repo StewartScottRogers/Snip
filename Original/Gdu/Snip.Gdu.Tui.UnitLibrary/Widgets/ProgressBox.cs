@@ -1,5 +1,6 @@
 using System.Globalization;
 using Snip.Gdu.Report.Text;
+using Snip.Gdu.Tui.Devices;
 using Snip.Gdu.Tui.Input;
 using Snip.Gdu.Tui.Loading;
 using Snip.Gdu.Tui.Screen;
@@ -15,7 +16,8 @@ namespace Snip.Gdu.Tui.Widgets;
 /// <param name="sizeText">How sizes are written.</param>
 /// <param name="elapsed">Tells how long the scan has run.</param>
 /// <param name="onTab">Called for Tab, gdu's preview.</param>
-internal sealed class ProgressBox(TuiTheme theme, ScanTreeLoad scan, TextListingOptions sizeText, Func<TimeSpan> elapsed, Action onTab) : IPage
+/// <param name="diskProgress">What shows the progress below the box when a disk is scanned, or <see langword="null"/>.</param>
+internal sealed class ProgressBox(TuiTheme theme, ScanTreeLoad scan, TextListingOptions sizeText, Func<TimeSpan> elapsed, Action onTab, DiskScanProgress? diskProgress = null) : IPage
 {
     private const int BoxHeight = 8;
 
@@ -36,7 +38,8 @@ internal sealed class ProgressBox(TuiTheme theme, ScanTreeLoad scan, TextListing
     public void Draw(ScreenBuffer screen)
     {
         int left = screen.Columns / 52;
-        ScreenArea area = new((screen.Rows - BoxHeight) / 2, left, BoxHeight, (screen.Columns - left) * 50 / 51);
+        int height = BoxHeight + (diskProgress is null ? 0 : DiskScanProgress.Rows);
+        ScreenArea area = new((screen.Rows - height) / 2, left, BoxHeight, (screen.Columns - left) * 50 / 51);
         BoxFrame.Draw(screen, area, theme.Box, theme.Box, hasFocus: false);
         BoxFrame.DrawTitle(screen, area, Title(), theme.BoxTitle);
         ScreenArea inside = area.Inside(3);
@@ -44,6 +47,8 @@ internal sealed class ProgressBox(TuiTheme theme, ScanTreeLoad scan, TextListing
         {
             screen.Put(inside.Row + index, inside.Column, line, inside.Columns);
         }
+
+        diskProgress?.Draw(screen, area with { Row = area.Row + BoxHeight, Rows = DiskScanProgress.Rows });
     }
 
     /// <inheritdoc/>

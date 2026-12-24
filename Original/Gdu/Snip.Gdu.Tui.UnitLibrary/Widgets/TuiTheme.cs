@@ -55,6 +55,21 @@ internal sealed class TuiTheme(bool useColours, GduTuiColours colours)
     /// <summary>Gets the tag of a listed symbolic link's name when its target is shown.</summary>
     public string LinkNameTag { get; } = Choose(useColours, "[aqua::b]", string.Empty);
 
+    /// <summary>Gets the text of a table of disks where no tag changes it.</summary>
+    public CellStyle TableText { get; } = new(White);
+
+    /// <summary>Gets the tag of a disk's name and mount point.</summary>
+    public string DiskNameTag { get; } = Choose(useColours, "[#3498db:-:b]", "[white:-:b]");
+
+    /// <summary>Gets the tag of what a disk has used.</summary>
+    public string DiskUsedTag { get; } = Choose(useColours, "[#edb20a:-:b]", "[white:-:b]");
+
+    /// <summary>Gets the part of a disk its scan has found.</summary>
+    public CellStyle DiskProgress { get; } = new(Choose(useColours, Green, default));
+
+    /// <summary>Gets the part of a disk its scan has not found yet.</summary>
+    public CellStyle DiskProgressLeft { get; } = new(Grey);
+
     /// <summary>Gets the text of an ignored row.</summary>
     public CellStyle IgnoredRow { get; } = new(Yellow);
 

@@ -16,7 +16,7 @@ The help and completion texts under `Assets/` are gdu 6.0.0's output, measured f
 
 ## Scope
 
-The first port is gdu's non-interactive mode, which gdu itself uses when standard output is not a terminal: the listing, `--summarize`, `--top`, `--depth`, the scan filters and the JSON export and import. gdu exits 0 on success and 1 on every error (one stderr line starting `Error: `). The terminal UI is `Snip.Gdu.Tui` (ADR-0196), run by `GduTuiRun`; `--db` and `--read-from-storage` are `Snip.Gdu.Storage` (ADR-0205, in the terminal UI ADR-0328), for SQLite only. `--archive-browsing` is the scanner's (ADR-0215, in the terminal UI ADR-0346), for zip, jar and tar, plain or compressed with gzip, bzip2 or xz (ADR-0343). `--show-disks` is `Snip.Gdu.Report`'s `Devices` (ADR-0235), outside the terminal UI.
+The first port is gdu's non-interactive mode, which gdu itself uses when standard output is not a terminal: the listing, `--summarize`, `--top`, `--depth`, the scan filters and the JSON export and import. gdu exits 0 on success and 1 on every error (one stderr line starting `Error: `). The terminal UI is `Snip.Gdu.Tui` (ADR-0196), run by `GduTuiRun`; `--db` and `--read-from-storage` are `Snip.Gdu.Storage` (ADR-0205, in the terminal UI ADR-0328), for SQLite only. `--archive-browsing` is the scanner's (ADR-0215, in the terminal UI ADR-0346), for zip, jar and tar, plain or compressed with gzip, bzip2 or xz (ADR-0343). `--show-disks` is `Snip.Gdu.Report`'s `Devices` (ADR-0235); its screen in the terminal UI is `Snip.Gdu.Tui`'s `Devices` (ADR-0356).
 
 ## Wiring (ADR-0132)
 

@@ -13,6 +13,8 @@ internal sealed class ScriptedTerminal : ITerminalDevice
     // What stands before a row's name.
     private const char UsageBarEnd = '▏';
 
+    private static readonly TimeSpan Rest = TimeSpan.FromMilliseconds(1);
+
     private readonly StringBuilder written = new();
 
     public string Written => written.ToString();
@@ -35,7 +37,7 @@ internal sealed class ScriptedTerminal : ITerminalDevice
     // The clock stands still: after a scan of three seconds the UI asks before it quits, so on a busy machine q would never end it.
     public TuiMachine Machine => new(() => OpenFailure is null ? this : throw OpenFailure, (_, _) => this, _ => null, IsWindows: true, new FixedTimeProvider(DateTimeOffset.UnixEpoch), RunBeside, null!, _ => { });
 
-    // On a thread of its own: the UI's loop never rests here, and side by side such tests leave the thread pool none for the work they wait for.
+    // On a thread of its own: side by side such tests can leave the thread pool none for the work they wait for.
     private static Task RunBeside(Action work) => Task.Factory.StartNew(work, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
     public void EnterRawMode()
@@ -52,6 +54,8 @@ internal sealed class ScriptedTerminal : ITerminalDevice
     {
         if (!Written.Contains(WaitsFor, StringComparison.Ordinal))
         {
+            // Without a rest each of these tests keeps a processor busy, and side by side on a busy machine the scans they wait for hardly run.
+            Thread.Sleep(Rest);
             return [];
         }
 

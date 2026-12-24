@@ -19,5 +19,6 @@ public sealed class SystemMountedDisksTests
 
         Assert.AreEqual("Only Linux platform is supported for listing devices", list.Error);
         Assert.IsEmpty(list.Disks);
+        Assert.IsEmpty(SystemMountedDisks.ForThisMachine().OtherMountPointsBelow(@"C:\", [], _ => null));
     }
 }

@@ -1,4 +1,3 @@
-using Snip.Command.Abstractions;
 using Snip.Gdu.Report.Devices;
 
 namespace Snip.Gdu;
@@ -36,6 +35,17 @@ public sealed class GduShowDisksTests
             + "       /dev/x 100.0 KiB 100.0 KiB       0 B  100% /m/with space\n",
             new GduTestMachine { MountedDisks = TwoDisks },
             arguments);
+    }
+
+    [TestMethod]
+    [DataRow("-d", "-n")]
+    [DataRow("-d", "-s")]
+    public void Run_ShowDisksAtATerminalWithoutItsUi_PrintsTheTable(params string[] arguments)
+    {
+        GduTestMachine machine = new() { OutputIsTerminal = true, MountedDisks = TwoDisks };
+
+        StringAssert.Contains(machine.Run([.. arguments, "-c"]).Output, "Used% Mount point");
+        Assert.AreEqual(string.Empty, machine.Terminal.Written);
     }
 
     [TestMethod]
@@ -106,19 +116,6 @@ public sealed class GduShowDisksTests
         {
             Directory.Delete(directory, recursive: true);
         }
-    }
-
-    [TestMethod]
-    public void Run_ShowDisksAtATerminal_IsNotYetPortedWithoutNonInteractive()
-    {
-        GduTestMachine machine = new() { OutputIsTerminal = true, MountedDisks = TwoDisks };
-
-        (int exitCode, string output, string error) = machine.Run("-d");
-
-        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
-        Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual("snip disk: not yet ported from gdu.\n", error.ReplaceLineEndings("\n"));
-        StringAssert.StartsWith(machine.Run("-d", "-n").Output, Heading);
     }
 
     private static void AssertPrints(string expected, GduTestMachine machine, params string[] arguments)
