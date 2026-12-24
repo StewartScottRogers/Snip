@@ -30,6 +30,8 @@ Seen once in BL-674, on Linux in a container while the computer was busy: `Run_C
 
 ## Notes
 
+- 2026-12-24: BL-688 reported the same test failing the other way round (BL-874): mlr got the broken pipe and snip exited 0. First check from the test's output which side failed in each case. If mlr itself can go either way, the two are one race and belong in one fix.
+
 ## Log
 
 - 2026-12-24: Created.

@@ -28,6 +28,8 @@ Found by BL-688. In one run of the whole Miller differential suite in a busy Lin
 
 ## Notes
 
+- 2026-12-24: see BL-872, the same test with snip reported as the side that got the broken pipe. Close this one if BL-872 settles both.
+
 ## Log
 
 - 2026-12-24: Created.
