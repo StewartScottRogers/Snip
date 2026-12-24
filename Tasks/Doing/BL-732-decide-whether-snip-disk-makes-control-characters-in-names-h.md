@@ -36,3 +36,4 @@ BL-735, BL-797 and BL-895 asked the same question for the other commands and wer
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 62c2665d bc5a26e7 30611659.
