@@ -17,6 +17,7 @@ public sealed class LinkedSyntaxSet
     private readonly Dictionary<SyntaxContext, LinkedContext> linked = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<SyntaxDefinition, HashSet<SyntaxContext>> withoutPrototype = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<SyntaxDefinition, LinkedContext> starts = new(ReferenceEqualityComparer.Instance);
+    private readonly Queue<(SyntaxDefinition Syntax, SyntaxContext Context, LinkedContext Result)> unfilled = new();
 
     /// <summary>Initializes a new instance of the <see cref="LinkedSyntaxSet"/> class and links <paramref name="definitions"/>.</summary>
     /// <param name="definitions">The syntax definitions; a later one wins a <c>scope:</c> or file reference both answer.</param>
@@ -32,6 +33,15 @@ public sealed class LinkedSyntaxSet
         foreach (SyntaxDefinition syntax in syntaxes)
         {
             starts[syntax] = LinkStart(syntax);
+        }
+
+        // A queue rather than calls inside calls: contexts may push each other in a chain of any length.
+        while (unfilled.TryDequeue(out (SyntaxDefinition Syntax, SyntaxContext Context, LinkedContext Result) next))
+        {
+            foreach (ContextPattern pattern in next.Context.Patterns)
+            {
+                AddEntry(next.Syntax, pattern, next.Result.Entries);
+            }
         }
     }
 
@@ -77,11 +87,7 @@ public sealed class LinkedSyntaxSet
             result.Prototype = PrototypeOf(syntax);
         }
 
-        foreach (ContextPattern pattern in context.Patterns)
-        {
-            AddEntry(syntax, pattern, result.Entries);
-        }
-
+        unfilled.Enqueue((syntax, context, result));
         return result;
     }
 

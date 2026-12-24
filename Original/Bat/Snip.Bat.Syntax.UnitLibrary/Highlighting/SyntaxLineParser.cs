@@ -16,7 +16,11 @@ public sealed class SyntaxLineParser
     // bundled syntax comes near this many such matches in a row, after which the parse goes on past the next character.
     private const int MostMatchesConsumingNothing = 1000;
 
+    // Each search that gives up takes seconds, so after this many the rest of the text keeps the scopes it has.
+    private const int MostSearchesGivenUp = 3;
+
     private readonly List<ParseLevel> stack = [];
+    private int searchesGivenUp;
     private bool isFirstLine = true;
     private readonly List<int> prototypeStarts = [];
 
@@ -43,7 +47,7 @@ public sealed class SyntaxLineParser
             parse.Changes.Add(new ScopeStackChange(0, new PushScopeOperation(stack[0].Context.MetaContentScope[0])));
         }
 
-        while (ParseNextToken(parse))
+        while (searchesGivenUp < MostSearchesGivenUp && ParseNextToken(parse))
         {
         }
 
@@ -108,7 +112,7 @@ public sealed class SyntaxLineParser
     private PatternMatch? FindBestMatch(LineParse parse, bool checkPopLoop)
     {
         PatternMatch? best = null;
-        foreach ((CandidateContext candidate, LinkedPattern pattern) in CandidatePatterns())
+        foreach ((CandidateContext candidate, LinkedPattern pattern) in CandidatePatterns().TakeWhile(_ => searchesGivenUp < MostSearchesGivenUp))
         {
             PatternMatch? found = MatchBefore(parse, candidate, pattern, best, checkPopLoop);
             if (found is null)
@@ -171,7 +175,8 @@ public sealed class SyntaxLineParser
         }
 
         Match? substituteFrom = pattern.HasBackreferences ? captures : null;
-        Match match = RegexFor(pattern, substituteFrom).Search(parse.Line, parse.Start);
+        Match match = RegexFor(pattern, substituteFrom).Search(parse.Line, parse.Start, out bool gaveUp);
+        searchesGivenUp += gaveUp ? 1 : 0;
         Match? found = DoesSomething(match, pattern) ? match : null;
         if (substituteFrom is null)
         {

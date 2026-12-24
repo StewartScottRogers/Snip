@@ -12,6 +12,9 @@ public sealed class SyntaxSelector(SyntaxCatalogue catalogue, SyntaxMapping mapp
 {
     private const char ByteOrderMark = '\uFEFF';
 
+    // Each search that gives up takes seconds, so after this many no more first line patterns are tried.
+    private const int MostSearchesGivenUp = 3;
+
     private readonly SyntaxCatalogue catalogue = catalogue ?? throw new ArgumentNullException(nameof(catalogue));
     private readonly SyntaxMapping mapping = mapping ?? throw new ArgumentNullException(nameof(mapping));
 
@@ -67,7 +70,17 @@ public sealed class SyntaxSelector(SyntaxCatalogue catalogue, SyntaxMapping mapp
         }
 
         string line = firstLine.StartsWith(ByteOrderMark) ? firstLine[1..] : firstLine;
-        return catalogue.Syntaxes.LastOrDefault(syntax => syntax.FirstLineMatch?.Search(line, 0).Success == true);
+        int searchesGivenUp = 0;
+        return catalogue.Syntaxes.Reverse()
+            .TakeWhile(_ => searchesGivenUp < MostSearchesGivenUp)
+            .FirstOrDefault(syntax => syntax.FirstLineMatch is SyntaxRegex pattern && Finds(pattern, line, ref searchesGivenUp));
+    }
+
+    private static bool Finds(SyntaxRegex pattern, string line, ref int searchesGivenUp)
+    {
+        bool found = pattern.Search(line, 0, out bool gaveUp).Success;
+        searchesGivenUp += gaveUp ? 1 : 0;
+        return found;
     }
 
     private SyntaxDefinition? SelectForPathOrResolved(SyntaxSelectionRequest request)

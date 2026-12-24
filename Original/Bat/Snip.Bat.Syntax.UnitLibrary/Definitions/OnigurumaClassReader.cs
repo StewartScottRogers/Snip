@@ -27,13 +27,12 @@ internal sealed class OnigurumaClassReader(string pattern, int position, Func<in
 
     /// <summary>Reads the class at <see cref="Position"/>.</summary>
     /// <returns>The .NET pattern; a class without its closing bracket is copied without one, so compiling it fails.</returns>
-    public string ReadClass()
-    {
-        ClassBody body = ReadBody();
-        return body.Terms.Count == 1 && body.Terms[0].Nested.Count == 0
+    public string ReadClass() => ToPattern(ReadBody());
+
+    private static string ToPattern(ClassBody body) =>
+        body.Terms.Count == 1 && body.Terms[0].Nested.Count == 0
             ? (body.Negated ? "[^" : "[") + body.Terms[0].Content + (body.Closed ? "]" : string.Empty)
             : Combine(body);
-    }
 
     private static string Combine(ClassBody body)
     {
@@ -134,7 +133,6 @@ internal sealed class OnigurumaClassReader(string pattern, int position, Func<in
 
     private void ReadNested(ClassTerm term)
     {
-        int start = Position;
         ClassBody body = ReadBody();
         if (!body.Negated && body.Terms.Count == 1)
         {
@@ -142,8 +140,7 @@ internal sealed class OnigurumaClassReader(string pattern, int position, Func<in
             return;
         }
 
-        Position = start;
-        term.Nested.Add(ReadClass());
+        term.Nested.Add(ToPattern(body));
     }
 
     private bool TrySkip(string expected)

@@ -45,14 +45,23 @@ public sealed class SyntaxRegex
     /// <param name="text">The text searched; anchors and lookbehinds see all of it.</param>
     /// <param name="start">The index the search starts at.</param>
     /// <returns>The match, or a failed one when there is none or the search backtracks past its time limit.</returns>
-    public Match Search(string text, int start)
+    public Match Search(string text, int start) => Search(text, start, out _);
+
+    /// <summary>Finds the first match at or after an index, and tells a search that ended without an answer from one that found nothing.</summary>
+    /// <param name="text">The text searched; anchors and lookbehinds see all of it.</param>
+    /// <param name="start">The index the search starts at.</param>
+    /// <param name="gaveUp">Whether the search backtracked past its time limit.</param>
+    /// <returns>The match, or a failed one when there is none or the search gave up.</returns>
+    internal Match Search(string text, int start, out bool gaveUp)
     {
+        gaveUp = false;
         try
         {
             return Regex.Match(text, start);
         }
         catch (RegexMatchTimeoutException)
         {
+            gaveUp = true;
             return Match.Empty;
         }
     }

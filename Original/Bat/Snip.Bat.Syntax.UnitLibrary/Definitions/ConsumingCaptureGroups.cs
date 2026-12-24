@@ -49,7 +49,7 @@ internal static class ConsumingCaptureGroups
                 inLookaround = enclosing.TryPop(out bool outer) && outer;
             }
 
-            position = Next(pattern, position);
+            position = OnigurumaClassSkipper.Next(pattern, position);
         }
 
         return consuming;
@@ -62,11 +62,4 @@ internal static class ConsumingCaptureGroups
             consuming.Add(group);
         }
     }
-
-    private static int Next(string pattern, int position) => pattern[position] switch
-    {
-        '\\' => position + 2,
-        '[' => OnigurumaClassSkipper.EndOf(pattern, position),
-        _ => position + 1,
-    };
 }

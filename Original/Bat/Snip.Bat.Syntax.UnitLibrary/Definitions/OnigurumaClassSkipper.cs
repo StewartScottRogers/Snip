@@ -21,6 +21,17 @@ internal static class OnigurumaClassSkipper
         return Math.Min(position, pattern.Length);
     }
 
+    /// <summary>Returns the index of what follows one piece of a pattern: a whole class, an escape, or one character.</summary>
+    /// <param name="pattern">The whole pattern.</param>
+    /// <param name="position">The index of the piece.</param>
+    /// <returns>The index past it, which may pass the end of the pattern after a lone backslash.</returns>
+    public static int Next(string pattern, int position) => pattern[position] switch
+    {
+        '\\' => position + 2,
+        '[' => EndOf(pattern, position),
+        _ => position + 1,
+    };
+
     // A ']' straight after '[' or '[^' is a literal.
     private static int SkipFirstLiteral(string pattern, int position)
     {

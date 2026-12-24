@@ -19,18 +19,19 @@ internal static class PrototypeExclusions
         return excluded;
     }
 
-    private static void Mark(SyntaxDefinition syntax, SyntaxContext context, HashSet<SyntaxContext> excluded)
+    private static void Mark(SyntaxDefinition syntax, SyntaxContext prototype, HashSet<SyntaxContext> excluded)
     {
-        if (!excluded.Add(context))
+        Stack<SyntaxContext> unread = new([prototype]);
+        while (unread.TryPop(out SyntaxContext? context))
         {
-            return;
-        }
-
-        foreach (ContextReference reference in context.Patterns.SelectMany(ReferencesOf))
-        {
-            if (FindLocal(syntax, reference) is SyntaxContext target)
+            if (!excluded.Add(context))
             {
-                Mark(syntax, target, excluded);
+                continue;
+            }
+
+            foreach (SyntaxContext target in context.Patterns.SelectMany(ReferencesOf).Select(reference => FindLocal(syntax, reference)).OfType<SyntaxContext>())
+            {
+                unread.Push(target);
             }
         }
     }
