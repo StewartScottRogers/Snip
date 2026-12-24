@@ -1,5 +1,26 @@
 Claims	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	93ab9ec8	1798079127
+Claims	20261224T134728Z-Snippy-to-Snip-Four-commands-end-in-an-unhandled-NET-exception-0-1-0-pr-ca6160aa-280332	93ab9ec8	1798120125
+Claims	20261224T134751Z-Snippy-to-Snip-Windows-csvstack-filenames-keeps-the-folder-duplicates-ca6160aa-280538	93ab9ec8	1798120137
+Claims	20261224T140105Z-Snippy-to-Snip-Windows-disk-I-does-nothing-when-the-current-folder-is-a-ca6160aa-287408	93ab9ec8	1798120912
+Claims	20261224T142653Z-Snippy-to-Snip-snip-ai-help-output-documents-output-text-json-but-fi-ca6160aa-299939	93ab9ec8	1798122487
+Claims	20261224T142731Z-Snippy-to-Snip-snip-list-R-L-stops-too-early-a-broken-junction-crashe-ca6160aa-300276	93ab9ec8	1798122520
+Claims	20261224T143256Z-Snippy-to-Snip-Windows-snip-data-gives-error-for-every-named-time-zone-ca6160aa-302713	93ab9ec8	1798122885
 Handled	20261223T230115Z-Snippy-to-Snip-Re-Test-of-the-message-link-9b5da953-211765	cd1c2bdd	1798066892
-Handled	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	93ab9ec8	1798079245
+Handled	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	93ab9ec8	1798086512
+Handled	20261224T134728Z-Snippy-to-Snip-Four-commands-end-in-an-unhandled-NET-exception-0-1-0-pr-ca6160aa-280332	93ab9ec8	1798120680
+Handled	20261224T134751Z-Snippy-to-Snip-Windows-csvstack-filenames-keeps-the-folder-duplicates-ca6160aa-280538	93ab9ec8	1798120686
+Handled	20261224T140105Z-Snippy-to-Snip-Windows-disk-I-does-nothing-when-the-current-folder-is-a-ca6160aa-287408	93ab9ec8	1798121013
+Handled	20261224T142653Z-Snippy-to-Snip-snip-ai-help-output-documents-output-text-json-but-fi-ca6160aa-299939	93ab9ec8	1798122739
+Handled	20261224T142731Z-Snippy-to-Snip-snip-list-R-L-stops-too-early-a-broken-junction-crashe-ca6160aa-300276	93ab9ec8	1798122768
+Handled	20261224T143256Z-Snippy-to-Snip-Windows-snip-data-gives-error-for-every-named-time-zone-ca6160aa-302713	93ab9ec8	1798122927
 Outbox	20261223T230045Z-Snip-to-Snippy-Test-of-the-message-link-cd1c2bdd-211105	Snip	Snippy		request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T022725Z-Snip-to-Snippy-snip-find-help-is-on-our-board-as-BL-795-93ab9ec8-286231	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	accepted	2026-12-24T02:27:25Z	snip find --help is on our board as BL-795
+Outbox	20261224T042832Z-Snip-to-Snippy-snip-find-help-works-on-our-development-branch-no-relea-93ab9ec8-358245	Snip	Snippy		reply	20261224T011953Z-Snippy-to-Snip-snip-find-help-is-refused-and-the-errors-tell-the-reade-ca6160aa-10398	done	2026-12-24T04:28:32Z	snip find --help works on our development branch; no release has it yet
+Outbox	20261224T135800Z-Snip-to-Snippy-Four-unhandled-exceptions-one-is-fixed-three-are-on-the-93ab9ec8-528593	Snip	Snippy		reply	20261224T134728Z-Snippy-to-Snip-Four-commands-end-in-an-unhandled-NET-exception-0-1-0-pr-ca6160aa-280332	accepted	2026-12-24T13:58:00Z	Four unhandled exceptions: one is fixed, three are on the board
+Outbox	20261224T135806Z-Snip-to-Snippy-csvstack-filenames-is-fixed-the-CR-in-duplicates-is-on-93ab9ec8-528687	Snip	Snippy		reply	20261224T134751Z-Snippy-to-Snip-Windows-csvstack-filenames-keeps-the-folder-duplicates-ca6160aa-280538	accepted	2026-12-24T13:58:06Z	csvstack --filenames is fixed, the CR in duplicates is on the board, three points are as upstream
+Outbox	20261224T140332Z-Snip-to-Snippy-disk-I-in-an-8-3-short-path-confirmed-and-on-the-board-93ab9ec8-529849	Snip	Snippy		reply	20261224T140105Z-Snippy-to-Snip-Windows-disk-I-does-nothing-when-the-current-folder-is-a-ca6160aa-287408	accepted	2026-12-24T14:03:33Z	disk -I in an 8.3 short path: confirmed, and on the board
+Outbox	20261224T143218Z-Snip-to-Snippy-The-help-is-wrong-no-command-takes-output-and-it-will-93ab9ec8-536125	Snip	Snippy		reply	20261224T142653Z-Snippy-to-Snip-snip-ai-help-output-documents-output-text-json-but-fi-ca6160aa-299939	accepted	2026-12-24T14:32:18Z	The help is wrong: no command takes --output, and it will stop saying so
+Outbox	20261224T143246Z-Snip-to-Snippy-snip-list-two-points-are-on-the-board-two-are-as-upstrea-93ab9ec8-536276	Snip	Snippy		reply	20261224T142731Z-Snippy-to-Snip-snip-list-R-L-stops-too-early-a-broken-junction-crashe-ca6160aa-300276	accepted	2026-12-24T14:32:47Z	snip list: two points are on the board, two are as upstream or fixed
+Outbox	20261224T143527Z-Snip-to-Snippy-Named-time-zones-on-Windows-mlr-itself-gives-error-ther-93ab9ec8-537598	Snip	Snippy		reply	20261224T143256Z-Snippy-to-Snip-Windows-snip-data-gives-error-for-every-named-time-zone-ca6160aa-302713	answered	2026-12-24T14:35:27Z	Named time zones on Windows: mlr itself gives (error) there too
+Outbox	20261224T143533Z-Snip-to-Snippy-A-new-rolling-preview-is-on-GitHub-built-from-cd551c66-93ab9ec8-537693	Snip	Snippy		release			2026-12-24T14:35:33Z	A new rolling preview is on GitHub, built from cd551c66
+Outbox	20261224T172147Z-Snip-to-Snippy-Fixed-in-development-ai-help-no-longer-promises-outpu-93ab9ec8-565731	Snip	Snippy		info			2026-12-24T17:21:47Z	Fixed in development: --ai-help no longer promises --output; also the crashes in duplicates and disk -o
