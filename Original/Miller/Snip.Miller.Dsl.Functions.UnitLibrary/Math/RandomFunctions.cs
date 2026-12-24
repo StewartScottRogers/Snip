@@ -26,9 +26,9 @@ internal static class RandomFunctions
             return notLegit;
         }
 
-        if (!MathArguments.AllInts(call.Arguments))
+        if (call.Arguments.FirstOrDefault(argument => argument.Kind != MillerValueKind.Int) is MillerValue notInt)
         {
-            return MillerValue.Error;
+            return MillerError.NeededType("urandint", notInt, "int");
         }
 
         long a = call.Arguments[0].IntValue;
@@ -48,9 +48,9 @@ internal static class RandomFunctions
             return notLegit;
         }
 
-        if (!MathArguments.AllNumeric(call.Arguments))
+        if (call.Arguments.FirstOrDefault(argument => !argument.IsNumeric) is MillerValue notNumeric)
         {
-            return MillerValue.Error;
+            return MillerError.NeededType("urandrange", notNumeric, "int or float");
         }
 
         double a = ArithmeticFunctions.NumericOperands.ToDouble(call.Arguments[0]);
@@ -62,9 +62,14 @@ internal static class RandomFunctions
     private static MillerValue UniformElement(MillerFunctionCall call)
     {
         MillerValue array = call.Arguments[0];
-        if (array.Kind != MillerValueKind.Array || array.ArrayValue.Count == 0)
+        if (array.Kind != MillerValueKind.Array)
         {
-            return MillerValue.Error;
+            return MillerError.NeededType("urandelement", array, "array");
+        }
+
+        if (array.ArrayValue.Count == 0)
+        {
+            return MillerError.Because("urandelement: received a zero-length array as input");
         }
 
         IReadOnlyList<MillerValue> elements = array.ArrayValue;

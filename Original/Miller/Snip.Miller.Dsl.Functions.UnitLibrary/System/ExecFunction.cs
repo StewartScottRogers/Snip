@@ -17,10 +17,19 @@ internal static class ExecFunction
 
     private static MillerValue Exec(MillerFunctionCall call)
     {
+        if (call.Context.SystemRunner.CommandsAreDisabled)
+        {
+            return MillerError.Because("exec: disabled by --no-shell / MLR_NO_SHELL");
+        }
+
+        return call.Arguments.Count == 0 ? MillerError.Because("exec: zero-length input given") : Run(call);
+    }
+
+    private static MillerValue Run(MillerFunctionCall call)
+    {
         IReadOnlyList<MillerValue> arguments = call.Arguments;
         ExecOptions options = new();
-        if (arguments.Count == 0
-            || !TryGetText(arguments[0], out string? program)
+        if (!TryGetText(arguments[0], out string? program)
             || !TryReadArguments(arguments, out List<string>? programArguments)
             || (arguments.Count > 2 && !options.TryRead(arguments[2])))
         {

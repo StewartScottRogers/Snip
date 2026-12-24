@@ -12,7 +12,8 @@ internal static class LogisticFitFunction
 
     /// <summary>
     /// <c>1 / (1 + exp(-m*x - b))</c>: the first absent, error or JSON null argument is the answer, and any other
-    /// argument that is not a number is a type error.
+    /// argument that is not a number is a type error, whose
+    /// reason names only the first two arguments, as mlr's does.
     /// </summary>
     private static MillerValue LogisticFit(MillerFunctionCall call)
     {
@@ -25,7 +26,7 @@ internal static class LogisticFitFunction
 
         if (!MathArguments.AllNumeric(arguments))
         {
-            return MillerValue.Error;
+            return MillerError.UnacceptableTypes("logifit", arguments[0], arguments[1]);
         }
 
         double x = NumericOperands.ToDouble(arguments[0]);

@@ -12,7 +12,7 @@ public static class SelectionFunctions
     /// <param name="condition">The condition.</param>
     /// <param name="whenTrue">The value when the condition is true.</param>
     /// <param name="whenFalse">The value when the condition is false.</param>
-    /// <returns>The chosen value, or <see cref="MillerValue.Error"/> when the condition is not a boolean.</returns>
+    /// <returns>The chosen value, or an error when the condition is not a boolean.</returns>
     public static MillerValue Choose(MillerValue condition, MillerValue whenTrue, MillerValue whenFalse)
     {
         ArgumentNullException.ThrowIfNull(condition);
@@ -20,11 +20,16 @@ public static class SelectionFunctions
         ArgumentNullException.ThrowIfNull(whenFalse);
         if (condition.Kind != MillerValueKind.Boolean)
         {
-            return MillerValue.Error;
+            return NotABoolean(condition);
         }
 
         return condition.BooleanValue ? whenTrue : whenFalse;
     }
+
+    /// <summary>Gives the error of <c>a ? b : c</c> whose <c>a</c> is not a boolean.</summary>
+    /// <param name="condition">The condition.</param>
+    /// <returns>The error.</returns>
+    public static MillerValue NotABoolean(MillerValue condition) => MillerError.NeededType("?:", condition, "boolean");
 
     /// <summary>Gives <c>a ?? b</c>: <paramref name="fallback"/> when <paramref name="value"/> is absent, otherwise <paramref name="value"/>.</summary>
     /// <param name="value">The value.</param>

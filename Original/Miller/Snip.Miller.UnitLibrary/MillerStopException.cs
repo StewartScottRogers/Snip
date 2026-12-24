@@ -38,6 +38,12 @@ internal sealed class MillerStopException : Exception
     /// </summary>
     public bool EndsLaterVerbs { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether this is the data error of <c>-x</c>: the writer met a field that holds an error. The records before it are
+    /// kept, and the verbs still have the rest of the batch.
+    /// </summary>
+    public bool IsDataError { get; init; }
+
     /// <summary>Gets what mlr writes on standard error, final newline included.</summary>
     public string StandardErrorText { get; }
 }

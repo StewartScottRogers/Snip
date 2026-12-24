@@ -22,6 +22,18 @@ internal static class MathCalls
         return Format(Call(name, values, randomSource));
     }
 
+    /// <summary>Calls <paramref name="name"/> as <see cref="Evaluate"/> does, in a run that keeps the reasons of errors.</summary>
+    /// <param name="name">The function name.</param>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The reason, or the result as <see cref="Evaluate"/> writes it when it is not an error with a reason.</returns>
+    public static string Reason(string name, string arguments)
+    {
+        using MillerErrorReasons reasons = MillerErrorReasons.StartRun();
+        reasons.AreKept = true;
+        MillerValue result = Call(name, arguments.Length == 0 ? [] : [.. arguments.Split(' ').Select(Parse)]);
+        return result.ErrorReason ?? Format(result);
+    }
+
     /// <summary>Calls <paramref name="name"/> with <paramref name="values"/>.</summary>
     /// <param name="name">The function name.</param>
     /// <param name="values">The arguments.</param>

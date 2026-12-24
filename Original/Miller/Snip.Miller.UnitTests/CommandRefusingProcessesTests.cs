@@ -126,6 +126,19 @@ public sealed class CommandRefusingProcessesTests
         AssertRefuses(new FakeMillerSystem(), ["-n", "--no-shell", "put", $"end{{{statement}; print system(\"c\")}}"], "(error)\n", string.Empty);
     }
 
+    /// <summary>The functions ask <c>CommandsAreDisabled</c> first; a caller that does not still starts nothing.</summary>
+    [TestMethod]
+    public void RunShellCommandAndRunProgram_AskedAllTheSame_StartNothing()
+    {
+        FakeMillerSystem system = new();
+        CommandRefusingProcesses processes = new(system);
+
+        Assert.IsTrue(processes.CommandsAreDisabled);
+        Assert.IsNull(processes.RunShellCommand("c"));
+        Assert.IsNull(processes.RunProgram(new Dsl.Functions.MillerProgramRequest("c", [], null, null, null, false)));
+        Assert.IsEmpty(system.StartedPrograms);
+    }
+
     [TestMethod]
     public void Run_ProgramSetsTheVariable_StillStartsPrograms()
     {

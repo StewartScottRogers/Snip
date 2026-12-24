@@ -14,10 +14,10 @@ public sealed class MillerValue
     private readonly MillerMap? mapValue;
     private readonly IReadOnlyList<MillerValue>? arrayValue;
     private readonly byte[]? bytesValue;
-    private readonly object? functionValue;
+    private readonly object? payload; // The function of a funct, or the reason of an error that has one.
     private string? outputText;
 
-    private MillerValue(MillerValueKind kind, string? outputText, long intValue = 0, double floatValue = 0, MillerMap? mapValue = null, IReadOnlyList<MillerValue>? arrayValue = null, byte[]? bytesValue = null, object? functionValue = null)
+    private MillerValue(MillerValueKind kind, string? outputText, long intValue = 0, double floatValue = 0, MillerMap? mapValue = null, IReadOnlyList<MillerValue>? arrayValue = null, byte[]? bytesValue = null, object? payload = null)
     {
         this.Kind = kind;
         this.outputText = outputText;
@@ -26,7 +26,7 @@ public sealed class MillerValue
         this.mapValue = mapValue;
         this.arrayValue = arrayValue;
         this.bytesValue = bytesValue;
-        this.functionValue = functionValue;
+        this.payload = payload;
     }
 
     /// <summary>Gets the absent value: what reading a field the record lacks gives. It prints as nothing.</summary>
@@ -35,7 +35,7 @@ public sealed class MillerValue
     /// <summary>Gets the empty value: the empty string.</summary>
     public static MillerValue Empty { get; } = new(MillerValueKind.Empty, string.Empty);
 
-    /// <summary>Gets the error value, which prints as <c>(error)</c>.</summary>
+    /// <summary>Gets the error value without a reason, which prints as <c>(error)</c>; <see cref="MillerError"/> makes errors with one.</summary>
     public static MillerValue Error { get; } = new(MillerValueKind.Error, "(error)");
 
     /// <summary>Gets JSON's null, which only reading JSON makes; it prints as <c>null</c> (mlr 6.24.0, <c>typeof</c> gives <c>null</c>).</summary>
@@ -82,7 +82,13 @@ public sealed class MillerValue
 
     /// <summary>Gets the function a funct value holds, which only the DSL evaluator that made it knows how to call.</summary>
     /// <exception cref="InvalidOperationException">The value is not a funct.</exception>
-    public object FunctionValue => this.functionValue ?? throw this.NotA(MillerValueKind.Function);
+    public object FunctionValue => this.Kind == MillerValueKind.Function ? this.payload! : throw this.NotA(MillerValueKind.Function);
+
+    /// <summary>
+    /// Gets why the value is an error, as mlr 6.24.0's <c>-x</c> prints it, or <see langword="null"/> for an error without a reason and for
+    /// any other value. Only a run that keeps the reasons (<see cref="MillerErrorReasons"/>) has them.
+    /// </summary>
+    public string? ErrorReason => this.Kind == MillerValueKind.Error ? (string?)this.payload : null;
 
     /// <summary>
     /// Gets the text Miller prints for the value: the text it was read from, a computed number as
@@ -203,7 +209,7 @@ public sealed class MillerValue
     {
         ArgumentNullException.ThrowIfNull(function);
         ArgumentNullException.ThrowIfNull(name);
-        return new MillerValue(MillerValueKind.Function, name, functionValue: function);
+        return new MillerValue(MillerValueKind.Function, name, payload: function);
     }
 
     /// <summary>Copies the value: a map or an array is copied all the way down, any other value is shared.</summary>
@@ -218,6 +224,8 @@ public sealed class MillerValue
         ArgumentNullException.ThrowIfNull(convertScalar);
         return NestedValueCopier.Copy(this, convertScalar);
     }
+
+    internal static MillerValue FromErrorReason(string reason) => new(MillerValueKind.Error, Error.OutputText, payload: reason);
 
     internal static MillerValue FromInferredInt(string text, long value) => new(MillerValueKind.Int, text, intValue: value);
 

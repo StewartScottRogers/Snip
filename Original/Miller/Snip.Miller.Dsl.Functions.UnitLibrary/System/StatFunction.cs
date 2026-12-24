@@ -20,7 +20,7 @@ internal static class StatFunction
         MillerValue path = call.Arguments[0];
         if (path.Kind is not (MillerValueKind.String or MillerValueKind.Empty))
         {
-            return MillerValue.Error;
+            return MillerError.NeededType("system", path, "string");
         }
 
         MillerFileStatus? status = call.Context.FileStatusReader.ReadStatus(path.OutputText);

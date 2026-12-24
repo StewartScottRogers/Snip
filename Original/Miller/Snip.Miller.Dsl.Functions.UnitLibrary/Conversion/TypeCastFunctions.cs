@@ -37,49 +37,52 @@ internal static class TypeCastFunctions
     {
         MillerValueKind.Int => MillerValue.FromBoolean(input.IntValue != 0),
         MillerValueKind.Float => MillerValue.FromBoolean(input.FloatValue != 0.0),
-        MillerValueKind.String => BooleanFromText(input.OutputText),
-        _ => SameOrError(input, MillerValueKind.Boolean),
+        MillerValueKind.String => BooleanFromText(input),
+        _ => SameOrNull(input, MillerValueKind.Boolean) ?? MillerError.UnacceptableTypes("boolean", input),
     };
 
-    private static MillerValue BooleanFromText(string text) => text switch
+    private static MillerValue BooleanFromText(MillerValue input) => input.OutputText switch
     {
         "true" => MillerValue.True,
         "false" => MillerValue.False,
-        _ => MillerValue.Error,
+        _ => MillerError.UnacceptableValue("boolean", input),
     };
 
     private static MillerValue ToFloat(MillerValue input) => input.Kind switch
     {
         MillerValueKind.Int => MillerValue.FromFloat(input.IntValue),
         MillerValueKind.Boolean => MillerValue.FromFloat(input.BooleanValue ? 1.0 : 0.0),
-        MillerValueKind.String => MillerFloatText.TryParse(input.OutputText, out double value) ? MillerValue.FromFloat(value) : MillerValue.Error,
-        _ => SameOrError(input, MillerValueKind.Float),
+        MillerValueKind.String => FloatFromText(input),
+        _ => SameOrNull(input, MillerValueKind.Float) ?? MillerError.UnacceptableTypes("float", input),
     };
 
+    private static MillerValue FloatFromText(MillerValue input) =>
+        MillerFloatText.TryParse(input.OutputText, out double value) ? MillerValue.FromFloat(value) : MillerError.UnacceptableValue("float", input);
+
     private static MillerValue ToInt(MillerValue input) =>
-        input.Kind == MillerValueKind.Int ? input : ToIntFromOther(input, 0);
+        input.Kind == MillerValueKind.Int ? input : ToIntFromOther(input, 0) ?? MillerError.UnacceptableTypes("int", input);
 
     private static MillerValue ToIntWithBase(MillerValue input, MillerValue numberBase)
     {
         if (numberBase.Kind != MillerValueKind.Int)
         {
-            return MillerValue.Error;
+            return MillerError.UnacceptableTypes("int", input, numberBase);
         }
 
-        return input.Kind == MillerValueKind.Int ? MillerValue.FromInt(input.IntValue) : ToIntFromOther(input, numberBase.IntValue);
+        return input.Kind == MillerValueKind.Int ? MillerValue.FromInt(input.IntValue) : ToIntFromOther(input, numberBase.IntValue) ?? MillerError.UnacceptableTypes("int", input, numberBase);
     }
 
-    private static MillerValue ToIntFromOther(MillerValue input, long numberBase) => input.Kind switch
+    private static MillerValue? ToIntFromOther(MillerValue input, long numberBase) => input.Kind switch
     {
         MillerValueKind.Float => MillerValue.FromInt(TruncateToInt(input.FloatValue)),
         MillerValueKind.Boolean => MillerValue.FromInt(input.BooleanValue ? 1 : 0),
-        MillerValueKind.String => MillerIntegerText.TryParse(input.OutputText, numberBase, out long value) ? MillerValue.FromInt(value) : MillerValue.Error,
-        _ => SameOrError(input, MillerValueKind.Int),
+        MillerValueKind.String => MillerIntegerText.TryParse(input.OutputText, numberBase, out long value) ? MillerValue.FromInt(value) : MillerError.UnacceptableValue("int", input),
+        _ => SameOrNull(input, MillerValueKind.Int),
     };
 
     /// <summary>Miller's <c>_1u___</c>, <c>_void1</c>, <c>_absn1</c> and <c>_null1</c>: a value already of the target type, empty, absent and JSON null come back unchanged.</summary>
-    private static MillerValue SameOrError(MillerValue input, MillerValueKind target) =>
-        input.Kind == target || input.Kind is MillerValueKind.Empty or MillerValueKind.Absent or MillerValueKind.Null ? input : MillerValue.Error;
+    private static MillerValue? SameOrNull(MillerValue input, MillerValueKind target) =>
+        input.Kind == target || input.Kind is MillerValueKind.Empty or MillerValueKind.Absent or MillerValueKind.Null ? input : null;
 
     private static MillerValue ToHex(MillerValue input) =>
         input.Kind == MillerValueKind.Int

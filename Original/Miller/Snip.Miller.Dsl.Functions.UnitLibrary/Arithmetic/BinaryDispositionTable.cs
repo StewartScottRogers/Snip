@@ -24,12 +24,14 @@ internal sealed class BinaryDispositionTable
         MillerValueKind.Function,
     ];
 
-    /// <summary>The disposition codes; a code's index is its outcome's index in <see cref="Outcomes"/>, and 0 is compute.</summary>
+    /// <summary>The disposition codes; a code's index is one more than its outcome's in <see cref="Outcomes"/>; 0 is compute and the last is a type error.</summary>
     private const string Codes = "c12navift";
+
+    /// <summary>The index in <see cref="Codes"/> of a type error, whose value names the operator.</summary>
+    private const int TypeErrorCode = 8;
 
     private static readonly BinaryOperation[] Outcomes =
     [
-        new BinaryOperation(TypeError),
         new BinaryOperation(Left),
         new BinaryOperation(Right),
         new BinaryOperation(NegatedRight),
@@ -37,7 +39,6 @@ internal sealed class BinaryDispositionTable
         new BinaryOperation(Empty),
         new BinaryOperation(IntZero),
         new BinaryOperation(FloatZero),
-        new BinaryOperation(TypeError),
     ];
 
     private readonly int[,] dispositions = new int[MillerOrder.Length, MillerOrder.Length];
@@ -60,21 +61,28 @@ internal sealed class BinaryDispositionTable
     }
 
     /// <summary>Gives the value Miller gives for <paramref name="left"/> and <paramref name="right"/>.</summary>
+    /// <param name="name">The name Miller gives the operator in the reason of a type error.</param>
     /// <param name="left">The left operand.</param>
     /// <param name="right">The right operand.</param>
     /// <param name="compute">The operation, called for the pairs the table marks to compute.</param>
     /// <returns>The value.</returns>
-    public MillerValue Apply(MillerValue left, MillerValue right, BinaryOperation compute)
+    public MillerValue Apply(string name, MillerValue left, MillerValue right, BinaryOperation compute)
     {
         int disposition = this.dispositions[(int)left.Kind, (int)right.Kind];
-        return disposition == 0 ? compute(left, right) : Outcomes[disposition](left, right);
+        return disposition switch
+        {
+            0 => compute(left, right),
+            TypeErrorCode => MillerError.UnacceptableTypes(name, left, right),
+            _ => Outcomes[disposition - 1](left, right),
+        };
     }
 
     /// <summary>Makes the Miller function that applies this table to a call's two arguments.</summary>
+    /// <param name="name">The name Miller gives the operator in the reason of a type error.</param>
     /// <param name="compute">The operation, called for the pairs the table marks to compute.</param>
     /// <returns>The function.</returns>
-    public MillerFunction ToFunction(BinaryOperation compute) =>
-        call => this.Apply(call.Arguments[0], call.Arguments[1], compute);
+    public MillerFunction ToFunction(string name, BinaryOperation compute) =>
+        call => this.Apply(name, call.Arguments[0], call.Arguments[1], compute);
 
     private static MillerValue Left(MillerValue left, MillerValue right) => left;
 
@@ -89,6 +97,4 @@ internal sealed class BinaryDispositionTable
     private static MillerValue IntZero(MillerValue left, MillerValue right) => MillerValue.FromInt(0);
 
     private static MillerValue FloatZero(MillerValue left, MillerValue right) => MillerValue.FromFloat(0);
-
-    private static MillerValue TypeError(MillerValue left, MillerValue right) => MillerValue.Error;
 }

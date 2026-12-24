@@ -1,11 +1,16 @@
 namespace Snip.Miller.Dsl.Functions.SystemFunctions;
 
 /// <summary>Calls a system function through the registry with scripted seams.</summary>
-internal sealed class SystemCalls
+internal sealed class SystemCalls(ScriptedSystemRunner runner)
 {
     private static readonly MillerFunctionRegistry Registry = MillerFunctionRegistrars.CreateRegistry();
 
-    public ScriptedSystemRunner Runner { get; } = new();
+    public SystemCalls()
+        : this(new ScriptedSystemRunner())
+    {
+    }
+
+    public ScriptedSystemRunner Runner { get; } = runner;
 
     public ScriptedFileStatusReader FileStatusReader { get; } = new();
 

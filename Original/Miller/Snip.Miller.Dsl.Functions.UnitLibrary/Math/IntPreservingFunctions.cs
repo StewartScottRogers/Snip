@@ -6,22 +6,22 @@ namespace Snip.Miller.Dsl.Functions.MathFunctions;
 /// </summary>
 internal static class IntPreservingFunctions
 {
-    private static readonly (string Name, MillerFunction Function)[] Functions =
+    private static readonly (string Name, Func<MillerValue, MillerValue> Ints, Func<double, double> Floats)[] Functions =
     [
-        ("abs", Function(AbsoluteInt, Math.Abs)),
-        ("ceil", Function(Unchanged, Math.Ceiling)),
-        ("floor", Function(Unchanged, Math.Floor)),
-        ("round", Function(Unchanged, RoundHalfAwayFromZero)),
-        ("sgn", Function(SignOfInt, SignOfFloat)),
+        ("abs", AbsoluteInt, Math.Abs),
+        ("ceil", Unchanged, Math.Ceiling),
+        ("floor", Unchanged, Math.Floor),
+        ("round", Unchanged, RoundHalfAwayFromZero),
+        ("sgn", SignOfInt, SignOfFloat),
     ];
 
     /// <summary>Adds <c>abs</c>, <c>ceil</c>, <c>floor</c>, <c>round</c> and <c>sgn</c> to <paramref name="registry"/>.</summary>
     /// <param name="registry">The registry to add to.</param>
     public static void Register(MillerFunctionRegistry registry)
     {
-        foreach ((string name, MillerFunction function) in Functions)
+        foreach ((string name, Func<MillerValue, MillerValue> ints, Func<double, double> floats) in Functions)
         {
-            registry.Register(name, function);
+            registry.Register(name, MathDispositions.Unary.ToFunction(name, new IntOrFloat(ints, floats).Compute));
         }
     }
 
@@ -29,9 +29,6 @@ internal static class IntPreservingFunctions
     /// <param name="x">The float.</param>
     /// <returns>The rounded float.</returns>
     public static double RoundHalfAwayFromZero(double x) => Math.Round(x, MidpointRounding.AwayFromZero);
-
-    private static MillerFunction Function(Func<MillerValue, MillerValue> ints, Func<double, double> floats) =>
-        MathDispositions.Unary.ToFunction(new IntOrFloat(ints, floats).Compute);
 
     private static MillerValue Unchanged(MillerValue number) => number;
 

@@ -10,36 +10,44 @@ namespace Snip.Miller.Dsl.Functions.ArithmeticFunctions;
 /// </param>
 internal sealed class UnaryDispositionTable(string codesInMillerOrder)
 {
-    /// <summary>The disposition codes; a code's index is its outcome's index in <see cref="Outcomes"/>, and 0 is compute.</summary>
+    /// <summary>The disposition codes; a code's index is one more than its outcome's in <see cref="Outcomes"/>; 0 is compute and the last is a type error.</summary>
     private const string Codes = "czvant";
+
+    /// <summary>The index in <see cref="Codes"/> of a type error, whose value names the operator.</summary>
+    private const int TypeErrorCode = 5;
 
     private static readonly UnaryOperation[] Outcomes =
     [
-        new UnaryOperation(TypeError),
         new UnaryOperation(IntZero),
         new UnaryOperation(Empty),
         new UnaryOperation(Absent),
         new UnaryOperation(Null),
-        new UnaryOperation(TypeError),
     ];
 
     private readonly int[] dispositions = DispositionsByKind(codesInMillerOrder);
 
     /// <summary>Gives the value Miller gives for <paramref name="operand"/>.</summary>
+    /// <param name="name">The name Miller gives the operator in the reason of a type error.</param>
     /// <param name="operand">The operand.</param>
     /// <param name="compute">The operation, called for the kinds the table marks to compute.</param>
     /// <returns>The value.</returns>
-    public MillerValue Apply(MillerValue operand, UnaryOperation compute)
+    public MillerValue Apply(string name, MillerValue operand, UnaryOperation compute)
     {
         int disposition = this.dispositions[(int)operand.Kind];
-        return disposition == 0 ? compute(operand) : Outcomes[disposition](operand);
+        return disposition switch
+        {
+            0 => compute(operand),
+            TypeErrorCode => MillerError.UnacceptableTypes(name, operand),
+            _ => Outcomes[disposition - 1](operand),
+        };
     }
 
     /// <summary>Makes the Miller function that applies this table to a call's one argument.</summary>
+    /// <param name="name">The name Miller gives the operator in the reason of a type error.</param>
     /// <param name="compute">The operation, called for the kinds the table marks to compute.</param>
     /// <returns>The function.</returns>
-    public MillerFunction ToFunction(UnaryOperation compute) =>
-        call => this.Apply(call.Arguments[0], compute);
+    public MillerFunction ToFunction(string name, UnaryOperation compute) =>
+        call => this.Apply(name, call.Arguments[0], compute);
 
     private static int[] DispositionsByKind(string codesInMillerOrder)
     {
@@ -59,6 +67,4 @@ internal sealed class UnaryDispositionTable(string codesInMillerOrder)
     private static MillerValue Absent(MillerValue operand) => MillerValue.Absent;
 
     private static MillerValue Null(MillerValue operand) => MillerValue.Null;
-
-    private static MillerValue TypeError(MillerValue operand) => MillerValue.Error;
 }

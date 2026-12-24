@@ -121,7 +121,7 @@ internal static class DslIndexing
     {
         if (index.Kind != MillerValueKind.Int)
         {
-            return MillerValue.Error;
+            return MillerError.NeededType("array [] index", index, "int");
         }
 
         int? position = UnaliasIndex(array.Count, index.IntValue);

@@ -9,9 +9,9 @@ namespace Snip.Miller.Dsl.Functions.MathFunctions;
 /// </summary>
 internal static class MinMaxFunctions
 {
-    private static readonly Extremum Minimum = new(MathDispositions.Min, Minimal);
+    private static readonly Extremum Minimum = new("min", MathDispositions.Min, Minimal);
 
-    private static readonly Extremum Maximum = new(MathDispositions.Max, Maximal);
+    private static readonly Extremum Maximum = new("max", MathDispositions.Max, Maximal);
 
     /// <summary>Adds <c>min</c> and <c>max</c> to <paramref name="registry"/>.</summary>
     /// <param name="registry">The registry to add to.</param>
@@ -59,8 +59,8 @@ internal static class MinMaxFunctions
         return left.IntValue > right.IntValue ? left : right;
     }
 
-    /// <summary>One of <c>min</c> and <c>max</c>: its table and its compute operation.</summary>
-    private sealed class Extremum(BinaryDispositionTable table, BinaryOperation compute)
+    /// <summary>One of <c>min</c> and <c>max</c>: its name, its table and its compute operation.</summary>
+    private sealed class Extremum(string name, BinaryDispositionTable table, BinaryOperation compute)
     {
         /// <summary>
         /// Miller's <c>BIF_min_variadic</c>: empty for no values. An array among the values gives its own extremum first;
@@ -102,13 +102,13 @@ internal static class MinMaxFunctions
 
         /// <summary>Folds in one value's extremum; the first folds with itself, as Miller's does.</summary>
         private void Fold(ArrayFold fold, MillerValue extremum) =>
-            fold.Extremum = table.Apply(fold.Extremum ?? extremum, extremum, compute);
+            fold.Extremum = table.Apply(name, fold.Extremum ?? extremum, extremum, compute);
 
         /// <summary>Miller's <c>bif_min_unary</c> of a value that is not an array; an error, a funct or bytes is a type error.</summary>
         private MillerValue OfOne(MillerValue value) => value.Kind switch
         {
             MillerValueKind.Map => this.OfMapValues(value.MapValue),
-            MillerValueKind.Error or MillerValueKind.Function or MillerValueKind.Bytes => MillerValue.Error,
+            MillerValueKind.Error or MillerValueKind.Function or MillerValueKind.Bytes => MillerError.UnacceptableTypes(name, value),
             _ => value,
         };
 
@@ -123,7 +123,7 @@ internal static class MinMaxFunctions
             MillerValue result = map.Get(map.Names[0]);
             foreach (KeyValuePair<string, MillerValue> entry in map)
             {
-                result = table.Apply(result, entry.Value, compute);
+                result = table.Apply(name, result, entry.Value, compute);
             }
 
             return result;

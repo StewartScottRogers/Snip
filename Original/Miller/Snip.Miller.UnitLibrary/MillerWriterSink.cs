@@ -11,11 +11,14 @@ namespace Snip.Miller;
 /// </summary>
 internal sealed class MillerWriterSink : IRecordSink
 {
+    private static readonly RecordContext BeforeTheInput = new() { RecordNumber = 0, FileRecordNumber = 0, FileName = "(stdin)", FileNumber = 0 };
+
     private readonly IRecordWriter writer;
     private readonly MillerOutput output;
     private readonly string? flattenSeparator;
     private readonly RecordUnflattener? unflattener;
     private readonly MillerCollectionText? collectionText;
+    private readonly bool failsOnDataError;
 
     /// <summary>Initializes a new instance of the <see cref="MillerWriterSink"/> class.</summary>
     /// <param name="writer">The record writer.</param>
@@ -34,15 +37,33 @@ internal sealed class MillerWriterSink : IRecordSink
             ? new RecordUnflattener(writerOptions.FlattenSeparator, output.Error, output.WarnedUnflattenNames)
             : null;
         this.collectionText = nests ? null : collectionText;
+        this.failsOnDataError = writerOptions.FailOnDataError;
     }
 
     /// <inheritdoc/>
-    public void Emit(MillerMap record)
+    public void Emit(MillerMap record) => this.Emit(record, BeforeTheInput);
+
+    /// <summary>Writes a record, or with <c>-x</c> ends the output at one with a field that holds an error.</summary>
+    /// <param name="record">The record.</param>
+    /// <param name="context">Where it sits in the input, which the error names.</param>
+    /// <exception cref="MillerStopException">A field holds an error.</exception>
+    public void Emit(MillerMap record, RecordContext context)
     {
-        MillerMap written = this.flattenSeparator is null ? record : RecordFlattener.Flatten(record, this.flattenSeparator);
-        written = this.unflattener?.Unflatten(written) ?? written;
-        written = this.collectionText?.Render(written) ?? written;
-        this.writer.WriteRecord(written, this.output.Held);
+        MillerMap written = this.Shape(record);
+        if (this.failsOnDataError && MillerDataErrorCheck.Find(written, context) is MillerStopException dataError)
+        {
+            this.output.EndHeld();
+            throw dataError;
+        }
+
+        this.writer.WriteRecord(this.collectionText?.Render(written) ?? written, this.output.Held);
         this.output.WriteHeldWhenLarge();
+    }
+
+    /// <summary>Flattens or unflattens a record as the output format needs it.</summary>
+    private MillerMap Shape(MillerMap record)
+    {
+        MillerMap flat = this.flattenSeparator is null ? record : RecordFlattener.Flatten(record, this.flattenSeparator);
+        return this.unflattener?.Unflatten(flat) ?? flat;
     }
 }

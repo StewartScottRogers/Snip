@@ -9,11 +9,16 @@ namespace Snip.Miller.Dsl.Functions.BooleanFunctions;
 /// </summary>
 public static class ComparisonFunctions
 {
+    private const string CompareName = "<=>";
+
     /// <summary>
     /// Where each kind falls when values of different kinds are ordered, by <see cref="MillerValueKind"/>:
     /// numbers, then booleans, strings and empty, bytes, arrays, maps. Absent, error and null never get here.
     /// </summary>
     private static readonly int[] CollatingRanks = [0, 2, 0, 2, 0, 0, 1, 5, 4, 0, 3];
+
+    /// <summary>The operators, by <see cref="MillerRelation"/>.</summary>
+    private static readonly string[] RelationNames = ["==", "!=", "<", "<=", ">", ">="];
 
     /// <summary>Gives <c>a == b</c>, <c>a != b</c>, <c>a &lt; b</c>, <c>a &lt;= b</c>, <c>a &gt; b</c> or <c>a &gt;= b</c>.</summary>
     /// <param name="left">The left operand.</param>
@@ -29,7 +34,7 @@ public static class ComparisonFunctions
         ArgumentNullException.ThrowIfNull(right);
         if (EitherIsFunct(left, right))
         {
-            return MillerValue.Error;
+            return MillerError.UnacceptableTypes(NameOf(relation), left, right);
         }
 
         if (IsOrdering(relation) && NullComparison.Applies(left, right))
@@ -37,7 +42,7 @@ public static class ComparisonFunctions
             return NullComparison.Order(left, right, relation);
         }
 
-        MillerValue? undecided = ErrorOrAbsent(left, right);
+        MillerValue? undecided = ErrorOrAbsent(NameOf(relation), left, right);
         if (undecided is not null)
         {
             return undecided;
@@ -60,7 +65,7 @@ public static class ComparisonFunctions
         ArgumentNullException.ThrowIfNull(right);
         if (EitherIsFunct(left, right))
         {
-            return MillerValue.Error;
+            return MillerError.UnacceptableTypes(CompareName, left, right);
         }
 
         if (NullComparison.Applies(left, right))
@@ -68,14 +73,14 @@ public static class ComparisonFunctions
             return NullComparison.Compare(left, right);
         }
 
-        MillerValue? undecided = ErrorOrAbsent(left, right);
+        MillerValue? undecided = ErrorOrAbsent(CompareName, left, right);
         if (undecided is not null)
         {
             return undecided;
         }
 
         (double X, double Y)? order = OrderScalars(left, right);
-        return order is { } pair ? MillerValue.FromInt(Sign(pair.X, pair.Y)) : CompareRanks(left.Kind, right.Kind);
+        return order is { } pair ? MillerValue.FromInt(Sign(pair.X, pair.Y)) : CompareRanks(left, right);
     }
 
     /// <summary>Compares two strings as Go compares them: by their UTF-8 bytes.</summary>
@@ -85,16 +90,19 @@ public static class ComparisonFunctions
     internal static int CompareText(string left, string right) =>
         System.Text.Encoding.UTF8.GetBytes(left).AsSpan().SequenceCompareTo(System.Text.Encoding.UTF8.GetBytes(right));
 
+    /// <summary>The operator as mlr names it in the reason of an error.</summary>
+    private static string NameOf(MillerRelation relation) => RelationNames[(int)relation];
+
     private static bool IsOrdering(MillerRelation relation) => relation is not (MillerRelation.Equal or MillerRelation.NotEqual);
 
     private static bool EitherIsFunct(MillerValue left, MillerValue right) =>
         left.Kind == MillerValueKind.Function || right.Kind == MillerValueKind.Function;
 
-    private static MillerValue? ErrorOrAbsent(MillerValue left, MillerValue right)
+    private static MillerValue? ErrorOrAbsent(string name, MillerValue left, MillerValue right)
     {
         if (left.Kind == MillerValueKind.Error || right.Kind == MillerValueKind.Error)
         {
-            return MillerValue.Error;
+            return MillerError.UnacceptableTypes(name, left, right);
         }
 
         return left.Kind == MillerValueKind.Absent || right.Kind == MillerValueKind.Absent ? MillerValue.Absent : null;
@@ -141,13 +149,13 @@ public static class ComparisonFunctions
     }
 
     /// <summary>Orders values of kinds that are not ordered against each other: an error for two maps or two arrays.</summary>
-    private static MillerValue CompareRanks(MillerValueKind left, MillerValueKind right)
+    private static MillerValue CompareRanks(MillerValue left, MillerValue right)
     {
-        int leftRank = Rank(left);
-        int rightRank = Rank(right);
+        int leftRank = Rank(left.Kind);
+        int rightRank = Rank(right.Kind);
         if (leftRank == rightRank)
         {
-            return MillerValue.Error;
+            return MillerError.UnacceptableTypes(CompareName, left, right);
         }
 
         return MillerValue.FromInt(leftRank < rightRank ? -1 : 1);
@@ -200,7 +208,7 @@ public static class ComparisonFunctions
         {
             MillerRelation.Equal => MillerValue.FromBoolean(MillerCollectionEquality.AreEqual(left, right)),
             MillerRelation.NotEqual => MillerValue.FromBoolean(!MillerCollectionEquality.AreEqual(left, right)),
-            _ => MillerValue.Error,
+            _ => MillerError.UnacceptableTypes(NameOf(relation), left, right),
         };
     }
 

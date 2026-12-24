@@ -150,6 +150,11 @@ nothing to stdout.
 | 0 | Success, including no records out, `--help`, `--version`, `-l` and `help ...`. |
 | 1 | Every error: no arguments, an unknown flag, verb or function, a bad flag value, a DSL parse or runtime error, a file that cannot be opened, malformed input. |
 
+With the main flag `-x`, or `MLR_FAIL_ON_DATA_ERROR` set, a field that holds an error when its record is written also ends the run with exit 1:
+`mlr: data error at NR=2 FNR=2 FILENAME=in.csv`, `mlr: field c: ` with the reason, `mlr: exiting due to data error`. The records before it are
+written. snip does the same, except that the errors of some functions have no reason yet (`mlr: field c`) and that records written by `tee`,
+`split` and redirects are not checked (ADR-0374).
+
 The DSL has no `exit` statement in 6.24.0 (`exit 3` is a parse error), so no other exit code was
 found.
 

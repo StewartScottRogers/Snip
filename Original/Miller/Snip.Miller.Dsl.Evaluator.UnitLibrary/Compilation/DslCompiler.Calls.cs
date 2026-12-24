@@ -114,7 +114,7 @@ internal sealed partial class DslCompiler
             MillerValue conditionValue = condition(state);
             if (conditionValue.Kind != MillerValueKind.Boolean)
             {
-                return MillerValue.Error;
+                return SelectionFunctions.NotABoolean(conditionValue);
             }
 
             return conditionValue.BooleanValue ? whenTrue(state) : whenFalse(state);

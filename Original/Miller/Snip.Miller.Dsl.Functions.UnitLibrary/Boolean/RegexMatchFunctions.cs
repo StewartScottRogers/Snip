@@ -62,7 +62,7 @@ public static class RegexMatchFunctions
             return regex;
         }
 
-        return regex.Kind is MillerValueKind.String or MillerValueKind.Empty ? null : MillerValue.Error;
+        return regex.Kind is MillerValueKind.String or MillerValueKind.Empty ? null : MillerError.NeededType("=~", regex, "string");
     }
 
     private static bool IsNotLegit(MillerValue value) => value.Kind is MillerValueKind.Absent or MillerValueKind.Error or MillerValueKind.Null;

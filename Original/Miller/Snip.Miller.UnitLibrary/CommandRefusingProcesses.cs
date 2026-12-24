@@ -20,6 +20,9 @@ internal sealed class CommandRefusingProcesses(IMillerProcesses processes) : IMi
     public string OperatingSystemName => processes.OperatingSystemName;
 
     /// <inheritdoc/>
+    public bool CommandsAreDisabled => true;
+
+    /// <inheritdoc/>
     public bool ShellIsCmd => processes.ShellIsCmd;
 
     /// <summary>Tells whether the value of <c>MLR_NO_SHELL</c> disables commands, as mlr's <c>IsTruthyEnvValue</c> does: any other value, such as <c>on</c>, does not.</summary>

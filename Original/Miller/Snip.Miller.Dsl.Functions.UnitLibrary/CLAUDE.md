@@ -13,6 +13,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   there. Folder namespaces end in `Functions` (`...Functions.MathFunctions`) so they never hide
   `System`, `Math`, `String` or `Boolean`.
 - Never start a process, read the clock or the disk directly: go through the context's seams.
+- A new or changed function gives an error through `MillerError`, with the name and the wording mlr prints with `-x`. Still without a reason: strings
+  (except `.`), encodings, hashes, collections, statistics, higher-order, times, number formats, split and join, and failed commands (ADR-0374).
 
 ## Nested values (ADR-0268)
 - Values come from untrusted input and nest to any depth. A method that calls itself once per level ends the process in a
