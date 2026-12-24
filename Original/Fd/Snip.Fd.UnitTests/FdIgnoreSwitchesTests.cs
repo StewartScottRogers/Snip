@@ -119,7 +119,7 @@ public sealed class FdIgnoreSwitchesTests
         using StringWriter error = new();
         FdGlobalIgnoreFiles globalIgnoreFiles = new(
             new DiskIgnoreFileSystem(), ReadVariable, _ => string.Empty, RegularFileCheck.LeadsToRegularFile, OperatingSystem.IsWindows());
-        FdSearch search = new(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), globalIgnoreFiles, FdEntryInspector.ForCurrentPlatform, TimeProvider.System);
+        FdSearch search = new(new DiskWalkFileSystem(listsAsRust: true), new DiskIgnoreFileSystem(), globalIgnoreFiles, FdEntryInspector.ForCurrentPlatform, TimeProvider.System);
         string[] arguments = switches.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
         int exitCode = new FdCommand(search, () => At(workingDirectory)).Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));

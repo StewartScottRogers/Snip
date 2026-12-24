@@ -76,19 +76,6 @@ public sealed class FdSizeFilterTests
 
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
-    [DataRow(@"C:\t\a", @"C:\t\a")]
-    [DataRow(@"C:\t\a.", @"\\?\C:\t\a.")]
-    [DataRow(@"C:\t.\a ", @"\\?\C:\t\a ")]
-    [DataRow(@"\\server\share\a.", @"\\?\UNC\server\share\a.")]
-    [DataRow(@"\\?\C:\t\a.", @"\\?\C:\t\a.")]
-    public void ExactPath_OnWindows_KeepsTheDotOrSpaceAtTheEndOfTheName(string path, string expected) =>
-        Assert.AreEqual(expected, FdFileLength.ExactPath(path, isWindows: true));
-
-    [TestMethod]
-    public void ExactPath_Elsewhere_IsThePath() => Assert.AreEqual("/t/a.", FdFileLength.ExactPath("/t/a.", isWindows: false));
-
-    [TestMethod]
-    [OSCondition(OperatingSystems.Windows)]
     public void Run_NamesEndingInADotOrSpaceOnWindows_AreJudgedByTheirOwnLengthWhenTheNameWithoutThemIsAFile()
     {
         string exact = @"\\?\" + root + @"\folder\";
@@ -114,7 +101,7 @@ public sealed class FdSizeFilterTests
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        FdSearch search = new(new DiskWalkFileSystem(), new DiskIgnoreFileSystem(), NoGlobalIgnoreFiles.Create(), FdEntryInspector.ForCurrentPlatform, TimeProvider.System);
+        FdSearch search = new(new DiskWalkFileSystem(listsAsRust: true), new DiskIgnoreFileSystem(), NoGlobalIgnoreFiles.Create(), FdEntryInspector.ForCurrentPlatform, TimeProvider.System);
 
         int exitCode = new FdCommand(search, () => root).Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));
 

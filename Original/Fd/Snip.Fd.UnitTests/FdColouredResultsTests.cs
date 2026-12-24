@@ -81,7 +81,7 @@ public sealed class FdColouredResultsTests
     {
         File.WriteAllText(At("zw\u200B.rs"), "x");
 
-        Assert.AreEqual("\e[31mzw\\u{200B}.rs\e[0m\n", Run("*.rs=31", outputIsTerminal: true, new DiskWalkFileSystem(), null, "zw"));
+        Assert.AreEqual("\e[31mzw\\u{200B}.rs\e[0m\n", Run("*.rs=31", outputIsTerminal: true, new DiskWalkFileSystem(listsAsRust: true), null, "zw"));
         Assert.AreEqual("\e[31mzw\u200B.rs\e[0m\n", Run("*.rs=31", "zw"));
     }
 
@@ -187,7 +187,7 @@ public sealed class FdColouredResultsTests
     }
 
     private static FdWalkedEntryForColour Coloured(string name, FdFileStatus? status) =>
-        new(new WalkEntry(name, name, name, 1, FileAttributes.Normal, IsDirectory: false, IsLink: false), new CountingReader(status), new DiskWalkFileSystem());
+        new(new WalkEntry(name, name, name, 1, FileAttributes.Normal, IsDirectory: false, IsLink: false), new CountingReader(status), new DiskWalkFileSystem(listsAsRust: true));
 
     private void LinkToTheDirectoryAndTheFile()
     {
@@ -198,7 +198,7 @@ public sealed class FdColouredResultsTests
     private string At(params string[] names) => Path.Join([root, .. names]);
 
     private string Run(string? lsColors, params string[] arguments) =>
-        Run(lsColors, outputIsTerminal: false, new DiskWalkFileSystem(), null, arguments);
+        Run(lsColors, outputIsTerminal: false, new DiskWalkFileSystem(listsAsRust: true), null, arguments);
 
     private string Run(string? lsColors, bool outputIsTerminal, IWalkFileSystem fileSystem, IFdFileStatusReader? reader, params string[] arguments)
     {

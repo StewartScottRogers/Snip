@@ -286,7 +286,7 @@ public sealed class FdGlobalIgnoreFilesTests
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        FdSearch search = new(new DiskWalkFileSystem(), ignoreFiles, globalIgnoreFiles, FdEntryInspector.ForCurrentPlatform, TimeProvider.System);
+        FdSearch search = new(new DiskWalkFileSystem(listsAsRust: true), ignoreFiles, globalIgnoreFiles, FdEntryInspector.ForCurrentPlatform, TimeProvider.System);
         int exitCode = new FdCommand(search, () => At(workingDirectory)).Run(new SnipInvocation(arguments, TextReader.Null, output, error, CancellationToken.None));
         string[] lines = output.ToString().Replace(Path.DirectorySeparatorChar, '/').Split('\n', StringSplitOptions.RemoveEmptyEntries);
         return (exitCode, string.Join(' ', lines.Select(line => line.TrimEnd('/'))), error.ToString());

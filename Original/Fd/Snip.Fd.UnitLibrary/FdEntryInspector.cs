@@ -32,7 +32,7 @@ internal sealed class FdEntryInspector(bool readsExecuteBits, Func<string, UnixF
             entry.Name,
             kind,
             0,
-            readsLastWriteTime ? ReadLastWriteTime(entry.FullPath) : default,
+            readsLastWriteTime ? ReadLastWriteTime(ListedPath.OfEntry(entry.FullPath)) : default,
             readsDetails && IsExecutable(entry.FullPath, kind),
             readsDetails && IsEmpty(entry.FullPath, kind));
         return readsOwner ? WithOwner(described, entry.FullPath) : described;
@@ -65,8 +65,8 @@ internal sealed class FdEntryInspector(bool readsExecuteBits, Func<string, UnixF
         {
             return kind switch
             {
-                EntryKind.File => new FileInfo(path).Length == 0,
-                EntryKind.Directory => !Directory.EnumerateFileSystemEntries(path).Any(),
+                EntryKind.File => new FileInfo(ListedPath.OfEntry(path)).Length == 0,
+                EntryKind.Directory => !Directory.EnumerateFileSystemEntries(ListedPath.OfFolder(path)).Any(),
                 _ => false,
             };
         }

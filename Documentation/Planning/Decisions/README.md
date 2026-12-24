@@ -336,3 +336,4 @@ as one line.
 | [0388](ADR-0388-snip-list-reports-a-name-no-file-can-have-and-refuses-names-that-are-not-utf-8.md) | snip list reports a name no file can have as eza does, and refuses names that are not UTF-8 | Accepted | 2026-12-24 |
 | [0395](ADR-0395-a-difference-becomes-a-task-only-when-it-matters-to-somebody-who-uses-snip.md) | A difference becomes a task only when it matters to somebody who uses Snip | Accepted | 2026-12-24 |
 | [0398](ADR-0398-snip-search-starts-its-programs-as-rg-does-and-gives-cmd-exe-nothing-to-run-in-a-file-name.md) | snip search starts its programs as rg does, and gives cmd.exe nothing to run in a file name | Accepted | 2026-12-24 |
+| [0397](ADR-0397-snip-find-opens-each-walked-entry-by-the-name-its-folder-lists-on-windows.md) | snip find opens each walked entry by the name its folder lists on Windows, as fd does | Accepted | 2026-12-24 |

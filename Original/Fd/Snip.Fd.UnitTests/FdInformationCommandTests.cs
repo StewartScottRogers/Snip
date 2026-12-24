@@ -21,7 +21,7 @@ public sealed class FdInformationCommandTests
     {
         FdInformationTexts texts = new("fd", unix: true, _ => null, () => false, () => null);
         FdSearch search = new(
-            new DiskWalkFileSystem(),
+            new DiskWalkFileSystem(listsAsRust: true),
             new DiskIgnoreFileSystem(),
             NoGlobalIgnoreFiles.Create(),
             FdEntryInspector.ForCurrentPlatform,
