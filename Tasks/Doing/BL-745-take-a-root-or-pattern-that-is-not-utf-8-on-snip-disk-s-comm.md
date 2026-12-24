@@ -34,3 +34,4 @@ BL-926 asked the same for `snip list` and was merged into this task on 2026-12-2
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: f755c29a 2019fa6e 45a3a303 6ccb7178.
