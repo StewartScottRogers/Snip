@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Bat/Snip.Bat.UnitLibrary, Original/Bat/Snip.Bat.UnitTests, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Definitions, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Highlighting, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Selection/Catalogue, Original/Bat/Snip.Bat.Syntax.UnitTests/Definitions, Original/Bat/Snip.Bat.Syntax.UnitTests/Highlighting, Original/Bat/Snip.Bat.Syntax.UnitTests/Selection/Catalogue, Original/Bat/Snip.Bat.Themes.UnitLibrary/Engine, Original/Bat/Snip.Bat.Themes.UnitLibrary/Selection, Original/Bat/Snip.Bat.Themes.UnitTests, Conformance/Bat, Documentation/Product/Upstreams/Bat.md, Documentation/Planning/Decisions/ADR-0239-snip-view-describes-its-own-program-and-bundled-notices-and-clears-only-bat-s-three-cache-files.md, Documentation/Planning/Decisions/ADR-0355-snip-view-keeps-custom-syntaxes-and-themes-in-one-checked-file-of-its-own.md, Original/Bat/Snip.Bat.Syntax.UnitLibrary/CLAUDE.md, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Selection/Mapping/SyntaxSelector.cs, CommandLine/Composition/Snip.Composition.UnitTests/AllWithoutSideEffectsTests.cs, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-24
 ---
 # BL-648 — Build and load custom syntaxes and themes with snip view cache --build
 
@@ -37,3 +37,4 @@ Left out of BL-297 (ADR-0239), which answers `cache --build` with "not yet porte
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 23d78e60 da3ff34c 17af94f6 8374a2f7.
+- 2026-12-24: Doing -> Done. snip view cache --build, --clear, --no-custom-assets and the automatic build work over snip-assets.bin (ADR-0355); measured against bat 0.27.0 on Windows and Linux.
