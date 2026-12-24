@@ -1,5 +1,5 @@
 ---
-id: BL-872
+id: BL-884
 title: Name an unbalanced group before depth and show patterns of several lines in snip search as rg does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-872 — Name an unbalanced group before depth and show patterns of several lines in snip search as rg does
+# BL-884 — Name an unbalanced group before depth and show patterns of several lines in snip search as rg does
 
 ## Goal
 

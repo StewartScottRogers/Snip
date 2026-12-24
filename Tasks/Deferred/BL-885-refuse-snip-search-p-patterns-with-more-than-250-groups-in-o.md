@@ -1,5 +1,5 @@
 ---
-id: BL-873
+id: BL-885
 title: Refuse snip search -P patterns with more than 250 groups in one another as PCRE2 does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-873 — Refuse snip search -P patterns with more than 250 groups in one another as PCRE2 does
+# BL-885 — Refuse snip search -P patterns with more than 250 groups in one another as PCRE2 does
 
 ## Goal
 

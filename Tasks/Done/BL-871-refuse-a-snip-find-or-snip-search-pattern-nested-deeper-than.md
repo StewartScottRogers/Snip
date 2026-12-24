@@ -35,7 +35,7 @@ The exact input is not in this public repository on purpose. The generator of th
 - `touches`: added fd's filters, where its patterns are built, and the tests of both fd libraries; no task in Doing names them. Left out Snip.Ripgrep.UnitLibrary, which needed no change.
 - BL-485 (ADR-0352) had already done a part in this tree. This task gives `snip find` the whole limit, and names an error of syntax before depth (ADR-0373).
 - The limit is 250 for fd and 249 for rg, whose `(?:)` around each pattern is a level.
-- `snip search` still differs for unbalanced groups and patterns of several lines, because BL-506 holds its matcher: BL-872. `-P`: BL-873.
+- `snip search` still differs for unbalanced groups and patterns of several lines, because BL-506 holds its matcher: BL-884. `-P`: BL-885.
 - .NET's own Regex handles patterns within the limit in well under a second, on both engines.
 
 - Measured: Windows, Fd 141 passed, 0 failed, 3 skipped; Ripgrep 384 passed, 1 failed (`Log_OnSeveralThreads_HasTheSameLines`, BL-821), 4 skipped. Linux container, Fd 133, 0, 11; Ripgrep 385, 0, 4.

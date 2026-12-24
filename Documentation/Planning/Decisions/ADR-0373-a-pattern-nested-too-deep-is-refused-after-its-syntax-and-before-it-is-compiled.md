@@ -41,8 +41,8 @@ Measured with fd 10.5.2 and rg 16.0.0, one level at a time:
 
 - A pattern of a million levels is refused without a stack overflow: measured in the shared library and with `snip search -f`. No command line can hold one.
 - `snip search` still names depth before an unbalanced group, unless classes are what is too deep, and still shows a pattern with line feeds as
-  one line. Its matcher was being changed by another task (BL-506); BL-872 does both.
+  one line. Its matcher was being changed by another task (BL-506); BL-884 does both.
 - A group name that is not valid in a pattern that is also too deep gets the error of depth.
 - Set operations in classes are still refused as not supported, whatever their depth, unless the classes around them are too deep already.
 - With `-g`, fd 10.5.2 ends with a panic (exit code 101) for 300 `{` in one another. `snip find` matches such a glob; a panic is not imitated.
-- `snip search -P` does not have PCRE2's limit of 250 groups. 100,000 did not end the process (BL-873).
+- `snip search -P` does not have PCRE2's limit of 250 groups. 100,000 did not end the process (BL-885).
