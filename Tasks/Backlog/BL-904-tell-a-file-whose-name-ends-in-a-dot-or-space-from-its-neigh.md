@@ -1,7 +1,7 @@
 ---
 id: BL-904
 title: Tell a file whose name ends in a dot or space from its neighbour in snip duplicates on Windows
-priority: Normal
+priority: High
 assignee: Claude
 pipeline: port
 depends-on: []
@@ -29,6 +29,8 @@ Measured in BL-886: a folder holds `a` and `a.` (made with a `\\?\` path, as WSL
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for Snip.Duff.UnitLibrary.
 
 ## Notes
+
+- 2026-12-24: raised to High, because a wrong cluster can lead somebody to delete a file that has no copy.
 
 ## Log
 
