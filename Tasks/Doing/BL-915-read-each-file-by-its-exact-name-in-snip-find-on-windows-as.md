@@ -42,3 +42,4 @@ Also measured: `-a "" e␠` printed `…\t\e\one` in fd and `…\t\e␠\one` in 
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 237dfc70 6184edda 8374a2f7.
