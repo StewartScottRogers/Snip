@@ -85,6 +85,37 @@ public sealed class DiskUsageTotalsTests
         Assert.AreEqual(3, a.ItemCount);
     }
 
+    // Measured with gdu 6.0.0: each unreadable directory counts 512 bytes, in every total above it.
+    [TestMethod]
+    public async Task Compute_UnreadableDirectories_Take512BytesEachInEveryTotalAbove()
+    {
+        ScanOutcome outcome = await new DirectoryScanner(ClosedDirectories(), IncludeEverythingScanFilter.Instance, new ScanOptions()).ScanAsync(["/t"], CancellationToken.None);
+
+        Assert.AreEqual(
+            "/t 6536 7|many 1024 3|many/x 512 1|many/y 512 1|mix 5512 3|mix/f 5000 1|mix/shut 512 1",
+            Listed((DiskDirectory)outcome.Root!));
+    }
+
+    // Measured with gdu 6.0.0 and --type: a directory left with only unreadable ones takes the 512 bytes too, as with empty ones.
+    [TestMethod]
+    public async Task Compute_FileFilterLeavesOnlyUnreadableDirectories_CountsTheirDirectoryAsEmptyToo()
+    {
+        ScanOutcome outcome = await new DirectoryScanner(ClosedDirectories(), new FileTypeFilter(["json"], []), new ScanOptions()).ScanAsync(["/t"], CancellationToken.None);
+
+        DiskDirectory root = (DiskDirectory)outcome.Root!;
+        Assert.AreEqual("many 1536 1|mix 1024 1", string.Join('|', root.Children.Select(child => $"{child.Name} {child.ApparentSize} {child.ItemCount}")));
+    }
+
+    [TestMethod]
+    public async Task Compute_UnreadableRoot_Takes512Bytes()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/top").MakeUnreadable("/top", "permission denied");
+
+        ScanOutcome outcome = await new DirectoryScanner(disk, IncludeEverythingScanFilter.Instance, new ScanOptions()).ScanAsync(["/top"], CancellationToken.None);
+
+        Assert.AreEqual((512L, 0L, 1L), (outcome.Root!.ApparentSize, outcome.Root.DiskUsage, outcome.Root.ItemCount));
+    }
+
     [TestMethod]
     public void Compute_VeryDeepTree_NeedsNoStackForItsDepth()
     {
@@ -115,4 +146,16 @@ public sealed class DiskUsageTotalsTests
         .AddFile("/t/a/b/two.json", 5000, DateTimeOffset.FromUnixTimeSeconds(1641117845))
         .AddFile("/t/c/x.yaml", 1, DateTimeOffset.FromUnixTimeSeconds(1588662000))
         .AddFile("/t/.h/h.txt", 300, DateTimeOffset.FromUnixTimeSeconds(1588662000));
+
+    private static InMemoryScanFileSystem ClosedDirectories() => new InMemoryScanFileSystem()
+        .AddDirectory("/t").AddDirectory("/t/many").AddDirectory("/t/many/x").AddDirectory("/t/many/y").AddDirectory("/t/mix").AddDirectory("/t/mix/shut")
+        .AddFile("/t/mix/f", 5000)
+        .MakeUnreadable("/t/many/x", "permission denied").MakeUnreadable("/t/many/y", "permission denied").MakeUnreadable("/t/mix/shut", "permission denied");
+
+    // Each item two levels deep as "path apparent-size items".
+    private static string Listed(DiskDirectory root) => string.Join('|', (string[])[
+        $"{root.Name} {root.ApparentSize} {root.ItemCount}",
+        .. root.Children.Cast<DiskDirectory>().SelectMany(child => (string[])[
+            $"{child.Name} {child.ApparentSize} {child.ItemCount}",
+            .. child.Children.Select(item => $"{child.Name}/{item.Name} {item.ApparentSize} {item.ItemCount}")])]);
 }

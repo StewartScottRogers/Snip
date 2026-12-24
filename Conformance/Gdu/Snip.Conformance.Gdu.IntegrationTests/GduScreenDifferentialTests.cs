@@ -206,6 +206,20 @@ public sealed class GduScreenDifferentialTests
         await screens.QuitAsync("q");
     }
 
+    /// <summary>What cannot be read counts 512 bytes, in the totals above too.</summary>
+    [TestMethod]
+    public async Task Listing_ScannedAgainAfterItsDirectoryIsGone_CountsItAsGdu()
+    {
+        await using GduScreens screens = await StartAsync("-a", "t");
+        await screens.ShowAsync("big.bin");
+        await screens.PressAsync("down", GduScreenText.Selects("/a"), "/a selected");
+        await screens.PressAsync("enter", "one.txt");
+        screens.DeleteDirectory("t/a");
+        await screens.PressAsync("r", GduScreenText.Lacks("one.txt"), "a listing without one.txt");
+        await screens.PressAsync("left", "512 B");
+        await screens.QuitAsync("q");
+    }
+
     [TestMethod]
     public async Task Listing_NarrowTerminal_IsCutOffAsGdu()
     {

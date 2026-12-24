@@ -82,6 +82,33 @@ public sealed class StoredItemCheckTests
     public void FindChange_DirectoryCannotBeRead_Refuses() =>
         AssertChanged("a", () => disk.OnReadDirectory = _ => throw new DirectoryReadException("denied"));
 
+    /// <summary>Stored as 512 bytes and nothing in it: what it holds was never known, so it may go only once it is seen to be empty.</summary>
+    [TestMethod]
+    public void FindChange_DirectoryStoredUnreadable_RefusesUntilItIsSeenToBeEmpty()
+    {
+        FixtureTree then = new() { OnReadDirectory = path => ThrowIfClosed(path, "/work/t/a/b") };
+        DiskItem closed = StoredIn(then, "a/b");
+        FixtureTree emptied = new();
+        emptied.Remove("/work/t/a/b/two.json");
+
+        Assert.AreEqual((512L, DiskItemFlag.ReadError), (closed.ApparentSize, closed.Flag));
+        Assert.AreEqual(StoredItemCheck.ChangedRefusal, new StoredItemCheck(then).FindChange(closed));
+        Assert.AreEqual(StoredItemCheck.ChangedRefusal, new StoredItemCheck(disk).FindChange(closed));
+        Assert.IsNull(new StoredItemCheck(emptied).FindChange(closed));
+    }
+
+    [TestMethod]
+    public void FindChange_DirectoryStoredReadableIsUnreadableNow_Refuses() =>
+        AssertChanged("empty", () => disk.OnReadDirectory = path => ThrowIfClosed(path, "/work/t/empty"));
+
+    private static void ThrowIfClosed(string path, string closed)
+    {
+        if (path == closed)
+        {
+            throw new DirectoryReadException("permission denied");
+        }
+    }
+
     [TestMethod]
     public void FindChange_RootIsGone_IsNone()
     {

@@ -28,8 +28,8 @@ public sealed class ScanDatabaseTests : IDisposable
 
         const string Expected =
             """
-            [{"name":"/r","dsize":4,"gdu_asize":130,"gdu_dsize":264,"items":7,"mtime":1714979289},
-            [{"name":"bad","gdu_asize":0,"gdu_dsize":0,"items":1,"mtime":1714979289,"read_error":true}
+            [{"name":"/r","dsize":4,"gdu_asize":642,"gdu_dsize":264,"items":7,"mtime":1714979289},
+            [{"name":"bad","gdu_asize":512,"gdu_dsize":0,"items":1,"mtime":1714979289,"read_error":true}
             ],
             [{"name":"d","dsize":4,"gdu_asize":20,"gdu_dsize":44,"items":2,"mtime":1714979289},
             {"name":"g","asize":20,"dsize":40,"mtime":1714979289}],
@@ -170,7 +170,7 @@ public sealed class ScanDatabaseTests : IDisposable
 
         ScanOutcome stored = database.StoreScan(Entry("/r"), () => Outcome(SmallTree()));
 
-        Assert.AreEqual(130, stored.Root!.ApparentSize);
+        Assert.AreEqual(642, stored.Root!.ApparentSize);
         Assert.HasCount(1, Directory.GetFileSystemEntries(_directory));
     }
 

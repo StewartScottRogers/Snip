@@ -21,7 +21,7 @@
   scanning both would count it twice` whichever comes first; a missing root is
   `GetFileAttributesEx <absolute>: The system cannot find the file specified.` (`... path
   specified.` when its parent is missing). With several roots a file root becomes an unreadable
-  directory of 0 bytes flagged `!`, and gdu prints `gdu: cannot read directory '<path>': <reason>`
+  directory of apparent size 512 flagged `!`, and gdu prints `gdu: cannot read directory '<path>': <reason>`
   and carries on.
 
 ## Decision

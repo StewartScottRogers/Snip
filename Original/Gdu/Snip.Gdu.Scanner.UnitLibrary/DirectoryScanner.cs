@@ -85,13 +85,14 @@ public sealed class DirectoryScanner
         }
     }
 
-    // gdu scans every root of several as a directory: a file root becomes an unreadable directory of 0 bytes.
-    private static async Task<DiskItem> ScanUnderVirtualTopAsync(DirectoryScan scan, IReadOnlyList<ScanEntry> roots)
+    // gdu scans every root of several as a directory: a file root becomes an unreadable directory, which keeps the blocks the file
+    // takes. Windows tells gdu no block count, so there it has none.
+    private async Task<DiskItem> ScanUnderVirtualTopAsync(DirectoryScan scan, IReadOnlyList<ScanEntry> roots)
     {
         DiskDirectory top = new(string.Empty, new ScanEntry(string.Empty, string.Empty, ScanEntryKind.Directory, 0, 0, DateTimeOffset.MinValue));
         foreach (ScanEntry root in roots)
         {
-            ScanEntry asDirectory = root.Kind == ScanEntryKind.Directory ? root : root with { ApparentSize = 0, DiskUsage = 0 };
+            ScanEntry asDirectory = root.Kind == ScanEntryKind.Directory ? root : root with { ApparentSize = 0, DiskUsage = _fileSystem.IsWindows ? 0 : root.DiskUsage };
             top.Add(await scan.ScanDirectoryAsync(root.Name, asDirectory).ConfigureAwait(false));
         }
 

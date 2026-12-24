@@ -41,5 +41,4 @@ gone through, and emptying a link is refused (measured on a symbolic link; `Link
 ADR-0204's rules give this unchanged: a root cannot be deleted, only emptied, and no link between the root and the item
 is followed. `LinkedRootDeletionTests` holds the code to it on real links and junctions.
 A root link that is pointed elsewhere after the scan is followed to its new place, as gdu's source reads; that was not measured.
-A scan still gives an unreadable directory 0 bytes and Go's whole error text, where gdu gives 512 bytes and the reason
-alone; that predates this decision and has its own task.
+An unreadable directory has 512 bytes, and its stderr line the reason alone, as in gdu (BL-598, BL-731).
