@@ -141,7 +141,7 @@ public sealed class CallWorkerRunnerTests
 
         CallWorkerAnswer answer = await runner.CallAsync("snip_sample", s_arguments, TestContext.CancellationToken);
 
-        AssertError("snip_sample: not started, because too little memory is free, or the calls in progress may take what there is. Call again later, or when one of them has been answered.", answer);
+        AssertError("snip_sample: not started, because less than the 32 MB a call is started with is left: too little memory is free, or the calls in progress may take the rest. Call again later, or when one of them has been answered.", answer);
     }
 
     [TestMethod]

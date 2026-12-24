@@ -57,11 +57,13 @@ internal sealed class McpServerProcess : IDisposable
         await Process.StandardInput.FlushAsync(_cancellationToken);
     }
 
-    /// <summary>Sends a request and reads the next answer's result.</summary>
+    /// <summary>Sends a request and reads the next answer's result. Fails when that is the answer to another request.</summary>
     public async Task<JsonElement> RequestAsync(string request)
     {
         await SendAsync(request);
-        return (await ReadAnswerAsync()).Result;
+        (int id, JsonElement result) = await ReadAnswerAsync();
+        Assert.AreEqual(JsonElement.Parse(request).GetProperty("id").GetInt32(), id, $"Another request was answered first: {result.GetRawText()}");
+        return result;
     }
 
     /// <summary>Reads the next answer.</summary>

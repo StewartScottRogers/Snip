@@ -43,16 +43,19 @@ public sealed class SnipMcpServerTests
         JsonElement before = await server.RequestAsync(McpServerProcess.CreateJsonCall(1, Small));
         JsonElement stopped = await server.RequestAsync(McpServerProcess.CreateJsonCall(2, TooMuch));
         JsonElement next = await server.RequestAsync(McpServerProcess.CreateJsonCall(3, Small));
+        HashSet<int> unanswered = [.. Enumerable.Range(100, 40)];
         await server.SendAsync(string.Join('\n', Enumerable.Range(100, 40).Select(id => McpServerProcess.CreateJsonCall(id, TooMuch))));
         for (int call = 0; call < 40; call++)
         {
-            Assert.IsTrue((await server.ReadAnswerAsync()).Result.GetProperty("isError").GetBoolean());
+            (int id, JsonElement result) = await server.ReadAnswerAsync();
+            Assert.IsTrue(result.GetProperty("isError").GetBoolean(), result.GetRawText());
+            Assert.IsTrue(unanswered.Remove(id), $"Call {id} was not in progress.");
         }
 
         JsonElement last = await server.RequestAsync(McpServerProcess.CreateJsonCall(4, Small));
         int exitCode = await server.EndInputAsync();
 
-        Assert.IsTrue(stopped.GetProperty("isError").GetBoolean());
+        Assert.IsTrue(stopped.GetProperty("isError").GetBoolean(), StandardErrorOf(stopped));
         StringAssert.Contains(StandardErrorOf(stopped), "more than 500,000 characters");
         AssertIsTwo(before);
         Assert.AreEqual(before.GetRawText(), next.GetRawText());
@@ -80,7 +83,7 @@ public sealed class SnipMcpServerTests
         long serverPeak = server.Process.PeakWorkingSet64;
         int exitCode = await server.EndInputAsync();
 
-        Assert.IsTrue(stopped.GetProperty("isError").GetBoolean());
+        Assert.IsTrue(stopped.GetProperty("isError").GetBoolean(), StandardErrorOf(stopped));
         Assert.AreEqual(string.Empty, stopped.GetProperty("structuredContent").GetProperty("standardOutput").GetString());
         StringAssert.StartsWith(StandardErrorOf(stopped), $"{tool}: stopped, because the ");
         // The runtime is told of 400 MB, so there are at most 300 MB for all calls: the call gets the 32 MB kept for each and half of the 150 MB that are not kept.
@@ -107,7 +110,7 @@ public sealed class SnipMcpServerTests
         JsonElement next = await server.RequestAsync(McpServerProcess.CreateJsonCall(3, Small));
         int exitCode = await server.EndInputAsync();
 
-        Assert.IsTrue(indented.GetProperty("isError").GetBoolean());
+        Assert.IsTrue(indented.GetProperty("isError").GetBoolean(), StandardErrorOf(indented));
         Assert.AreEqual(string.Empty, indented.GetProperty("structuredContent").GetProperty("standardOutput").GetString());
         StringAssert.StartsWith(StandardErrorOf(indented), "snip_data: stopped, because the ");
         Assert.IsFalse(oneLine.GetProperty("isError").GetBoolean(), StandardErrorOf(oneLine));
@@ -160,10 +163,51 @@ public sealed class SnipMcpServerTests
         await server.SendAsync(string.Join('\n', Enumerable.Range(100, LongCalls).Select(id => $$$"""{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":{{{id}}}}}""")));
         int exitCode = await server.EndInputAsync();
 
-        Assert.IsTrue(stopped.GetProperty("isError").GetBoolean());
+        Assert.IsTrue(stopped.GetProperty("isError").GetBoolean(), StandardErrorOf(stopped));
         StringAssert.Contains(StandardErrorOf(stopped), "more than 500,000 characters");
         AssertIsTwo(next);
         Assert.AreEqual(0, exitCode);
+    }
+
+    // ADR-0353: garbage is no reason to end a call. The variables stand in for a processor with a large cache, by which the
+    // runtime sizes its youngest generation, and for a user who set that size. The later calls get little more than 32 MB each.
+    [TestMethod]
+    [TestCategory("Integration")]
+    [Timeout(300_000, CooperativeCancellation = true)]
+    public async Task SnipMcp_CallsThatHoldLittleButMakeMuchGarbage_AreAnsweredWithinTheSmallestShares()
+    {
+        const int Calls = 15;
+        using McpServerProcess server = McpServerProcess.Start(TestContext.CancellationToken, ("DOTNET_GCgen0size", "10000000"), ("DOTNET_GCgen0MaxBudget", "10000000"));
+
+        await server.SendAsync(string.Join('\n', Enumerable.Range(0, Calls).Select(id => McpServerProcess.CreateJsonCall(id, """{"arguments":["-n","last(range(5000000))"]}"""))));
+        HashSet<int> answered = [];
+        while (answered.Count < Calls)
+        {
+            (int id, JsonElement result) = await server.ReadAnswerAsync();
+            Assert.IsFalse(result.GetProperty("isError").GetBoolean(), result.GetRawText());
+            Assert.AreEqual("4999999", result.GetProperty("structuredContent").GetProperty("standardOutput").GetString()?.TrimEnd(), result.GetRawText());
+            Assert.IsTrue(answered.Add(id), $"Call {id} was answered twice.");
+        }
+
+        Assert.AreEqual(0, await server.EndInputAsync());
+    }
+
+    // The worker's own settings are not the user's, and a command must not show them.
+    [TestMethod]
+    [TestCategory("Integration")]
+    [Timeout(120_000, CooperativeCancellation = true)]
+    [DataRow(null, "[null,null]")]
+    [DataRow("DOTNET_GCgen0size", "[\"10000000\",null]")]
+    [DataRow("DOTNET_GCgen0MaxBudget", "[null,\"10000000\"]")]
+    public async Task SnipMcp_CommandThatPrintsTheEnvironment_ShowsTheServersOwn(string? usersVariable, string expected)
+    {
+        (string, string)[] settings = usersVariable is null ? [] : [(usersVariable, "10000000")];
+        using McpServerProcess server = McpServerProcess.Start(TestContext.CancellationToken, settings);
+
+        JsonElement result = await server.RequestAsync(McpServerProcess.CreateJsonCall(1, """{"arguments":["-n","-c","[$ENV.DOTNET_GCgen0size, $ENV.DOTNET_GCgen0MaxBudget]"]}"""));
+
+        Assert.IsFalse(result.GetProperty("isError").GetBoolean(), result.GetRawText());
+        Assert.AreEqual(expected, result.GetProperty("structuredContent").GetProperty("standardOutput").GetString()?.TrimEnd(), result.GetRawText());
     }
 
     // ADR-0353: the client's word ends a command that never looks at its cancellation token.
@@ -185,7 +229,7 @@ public sealed class SnipMcpServerTests
 
     private static void AssertIsTwo(JsonElement result)
     {
-        Assert.IsFalse(result.GetProperty("isError").GetBoolean());
+        Assert.IsFalse(result.GetProperty("isError").GetBoolean(), StandardErrorOf(result));
         Assert.AreEqual("2", result.GetProperty("structuredContent").GetProperty("standardOutput").GetString()?.TrimEnd());
     }
 
@@ -193,7 +237,7 @@ public sealed class SnipMcpServerTests
     private static void AssertCommandRan(JsonElement result)
     {
         JsonElement structured = result.GetProperty("structuredContent");
-        Assert.IsFalse(result.GetProperty("isError").GetBoolean());
+        Assert.IsFalse(result.GetProperty("isError").GetBoolean(), StandardErrorOf(result));
         Assert.AreEqual(JsonValueKind.Number, structured.GetProperty("exitCode").ValueKind);
         Assert.AreNotEqual(string.Empty, structured.GetProperty("standardOutput").GetString() + structured.GetProperty("standardError").GetString());
     }

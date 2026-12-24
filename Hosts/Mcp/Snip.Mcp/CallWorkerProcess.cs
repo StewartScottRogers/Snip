@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 
 namespace Snip.Mcp;
 
@@ -12,6 +13,14 @@ internal sealed class CallWorkerProcess : ICallWorker
 {
     /// <summary>The argument that makes this program a worker.</summary>
     internal const string WorkerArgument = "answer-one-tool-call";
+
+    // The runtime sizes its youngest generation by the processor's cache when a process starts, not by the limit the worker gets
+    // later. On a processor with a large cache, garbage alone passed a small limit. Both, because a size the user
+    // set is not held to the maximum.
+    private static readonly string[] s_youngestGenerationVariables = ["DOTNET_GCgen0size", "DOTNET_GCgen0MaxBudget"];
+
+    // Half of the smallest share, in the hexadecimal the runtime reads.
+    private static readonly string s_youngestGenerationSize = (CallMemoryBudget.MinimumShare / 2).ToString("X", CultureInfo.InvariantCulture);
 
     private readonly Process _process;
 
@@ -42,14 +51,40 @@ internal sealed class CallWorkerProcess : ICallWorker
 
         // Built to run on an installed runtime and started as "dotnet Snip.Mcp.dll", the process is dotnet's.
         bool isRunByDotnet = Path.GetFileNameWithoutExtension(program).Equals("dotnet", StringComparison.OrdinalIgnoreCase);
-        ProcessStartInfo start = new(program, isRunByDotnet ? [Environment.GetCommandLineArgs()[0], WorkerArgument] : [WorkerArgument])
+        List<string> arguments = isRunByDotnet ? [Environment.GetCommandLineArgs()[0], WorkerArgument] : [WorkerArgument];
+        foreach (string variable in s_youngestGenerationVariables)
+        {
+            if (Environment.GetEnvironmentVariable(variable) is { } usersValue)
+            {
+                arguments.Add($"{variable}={usersValue}");
+            }
+        }
+
+        ProcessStartInfo start = new(program, arguments)
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true,
         };
+        foreach (string variable in s_youngestGenerationVariables)
+        {
+            start.Environment[variable] = s_youngestGenerationSize;
+        }
+
         return new CallWorkerProcess(Process.Start(start)!);
+    }
+
+    /// <summary>Gives this worker the environment the server has, so that a command that prints it does not show the worker's settings.</summary>
+    /// <param name="workerArguments">The arguments <see cref="Start"/> gave this process.</param>
+    public static void RestoreEnvironment(string[] workerArguments)
+    {
+        foreach (string variable in s_youngestGenerationVariables)
+        {
+            string prefix = $"{variable}=";
+            string? setting = Array.Find(workerArguments, argument => argument.StartsWith(prefix, StringComparison.Ordinal));
+            Environment.SetEnvironmentVariable(variable, setting?[prefix.Length..]);
+        }
     }
 
     /// <inheritdoc/>

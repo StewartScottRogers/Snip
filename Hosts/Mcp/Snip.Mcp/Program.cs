@@ -15,8 +15,9 @@ public static class Program
     {
         Stream input = System.Console.OpenStandardInput();
         Stream output = System.Console.OpenStandardOutput();
-        if (arguments is [CallWorkerProcess.WorkerArgument])
+        if (arguments is [CallWorkerProcess.WorkerArgument, ..])
         {
+            CallWorkerProcess.RestoreEnvironment(arguments);
             return Task.FromResult(CallWorkerProgram.Run(new SnipToolCatalogue(CommandCatalogue.AllWithoutSideEffects), input, output, CallWorkerLimits.Apply));
         }
 

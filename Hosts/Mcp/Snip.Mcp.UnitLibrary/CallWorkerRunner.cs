@@ -23,7 +23,7 @@ public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers w
         using CallMemoryShare? share = budget.TryTake();
         if (share is null)
         {
-            return Fail(toolName, "not started, because too little memory is free, or the calls in progress may take what there is. Call again later, or when one of them has been answered.");
+            return Fail(toolName, $"not started, because less than the {CallMemoryBudget.MinimumShare / (1024 * 1024)} MB a call is started with is left: too little memory is free, or the calls in progress may take the rest. Call again later, or when one of them has been answered.");
         }
 
         ICallWorker worker;
