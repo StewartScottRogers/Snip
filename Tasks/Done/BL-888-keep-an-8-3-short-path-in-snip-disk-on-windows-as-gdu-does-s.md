@@ -51,11 +51,11 @@ Other commands of snip that make a path absolute through .NET, measured on Windo
 
 | Command | Result |
 |---|---|
-| `snip find` | `-a` and `-a -x` differ from fd when the working directory is short: BL-910. A short search path is kept. |
-| `snip list` | `--absolute=on` differs from eza: BL-911. `--absolute=follow`, `--hyperlink=always`, `--git-ignore`, `--git`, `--git-repos`, `-R`, `-T`, `-d` agree. |
-| `snip search` | The path in a hyperlink differs from rg: BL-912. `--files`, `-l` and ignore files agree. |
-| `snip view` | `--map-syntax` with a short name differs from bat: BL-913. The header and `--file-name` agree. |
-| `snip json` | `get_search_list` differs from jq: BL-914. `import`, its error and `input_filename` agree. |
+| `snip find` | `-a` and `-a -x` differ from fd when the working directory is short: BL-921. A short search path is kept. |
+| `snip list` | `--absolute=on` differs from eza: BL-922. `--absolute=follow`, `--hyperlink=always`, `--git-ignore`, `--git`, `--git-repos`, `-R`, `-T`, `-d` agree. |
+| `snip search` | The path in a hyperlink differs from rg: BL-923. `--files`, `-l` and ignore files agree. |
+| `snip view` | `--map-syntax` with a short name differs from bat: BL-924. The header and `--file-name` agree. |
+| `snip json` | `get_search_list` differs from jq: BL-925. `import`, its error and `input_filename` agree. |
 | `snip data` | `FILENAME` and the error for a missing file agree with Miller. |
 | `snip fuzzy` | Not measured: fzf walks only when its input is a terminal. `FzfRootAncestry` uses the path to compare directories, never to print one. |
 | `snip duplicates` | Makes no path absolute. |

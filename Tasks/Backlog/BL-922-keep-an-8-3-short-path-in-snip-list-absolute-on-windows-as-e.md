@@ -1,5 +1,5 @@
 ---
-id: BL-911
+id: BL-922
 title: Keep an 8.3 short path in snip list --absolute on Windows as eza does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-911 — Keep an 8.3 short path in snip list --absolute on Windows as eza does
+# BL-922 — Keep an 8.3 short path in snip list --absolute on Windows as eza does
 
 ## Goal
 
@@ -27,7 +27,7 @@ Measured for BL-888. `SHORT\REPOFO~1\INNERF~1` is the short path of `LONG\repo f
 | in the short directory: `-d --absolute=on .` | the short path | the long path |
 
 `--absolute=follow`, `--hyperlink=always`, `--git-ignore`, `--git`, `--git-repos` and `-R` agree already: the first two give the long path in both.
-`EzaListedEntries` makes the path. .NET gives the long name in `Path.GetFullPath`, `Environment.CurrentDirectory` and `FullName`; `GetFullPathNameW` keeps the short one (ADR-0389, `Snip.Gdu.Scanner`'s `Windows/WindowsFullPath`). Ports never reference each other: the first of BL-910 to BL-914 to need that call moves it to `Shared/`, as a task of its own if other lanes are in the way.
+`EzaListedEntries` makes the path. .NET gives the long name in `Path.GetFullPath`, `Environment.CurrentDirectory` and `FullName`; `GetFullPathNameW` keeps the short one (ADR-0389, `Snip.Gdu.Scanner`'s `Windows/WindowsFullPath`). Ports never reference each other: the first of BL-921 to BL-925 to need that call moves it to `Shared/`, as a task of its own if other lanes are in the way.
 
 ## Acceptance criteria
 
