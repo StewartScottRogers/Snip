@@ -17,6 +17,21 @@ public sealed class FinalLinkTargetPathTests
         Assert.AreEqual(FullPath(expected), FinalLinkTargetPath.Resolve(Path.Join(Root, path), ReadLinkText));
 
     [TestMethod]
+    [DataRow("", "")]
+    [DataRow("a/./b", "a/b")]
+    [DataRow("a/../b", "b")]
+    [DataRow("a/../../b", "../b")]
+    [DataRow("../../b", "../../b")]
+    [DataRow("d/l", "d/real")]
+    [DataRow("d/up", "real")]
+    public void Resolve_RelativePath_StaysRelative(string path, string expected) =>
+        Assert.AreEqual(expected, FinalLinkTargetPath.Resolve(path, ReadRelativeLinkText)?.Replace(Path.DirectorySeparatorChar, '/'));
+
+    [TestMethod]
+    public void Resolve_AbsoluteLinkInARelativePath_StartsAtItsRoot() =>
+        Assert.AreEqual(FullPath("v/real"), FinalLinkTargetPath.Resolve("d/abs", ReadRelativeLinkText));
+
+    [TestMethod]
     public void Resolve_AbsoluteLink_StartsAgainAtItsRoot() =>
         Assert.AreEqual(FullPath("v/real"), FinalLinkTargetPath.Resolve(Path.Join(Root, "w", "abs"), ReadLinkText));
 
@@ -25,6 +40,14 @@ public sealed class FinalLinkTargetPathTests
         Assert.IsNull(FinalLinkTargetPath.Resolve(Path.Join(Root, "w", "loop"), ReadLinkText));
 
     private static string FullPath(string path) => Path.GetFullPath(Path.Join(Root, path));
+
+    private static string? ReadRelativeLinkText(string path) => path.Replace(Path.DirectorySeparatorChar, '/') switch
+    {
+        "d/l" => "real",
+        "d/up" => "../real",
+        "d/abs" => Path.Join(Root, "v", "real"),
+        _ => null,
+    };
 
     private static string? ReadLinkText(string path) => path[Root.Length..].Replace(Path.DirectorySeparatorChar, '/') switch
     {

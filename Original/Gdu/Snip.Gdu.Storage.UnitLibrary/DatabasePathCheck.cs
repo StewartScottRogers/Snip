@@ -27,31 +27,20 @@ internal sealed class DatabasePathCheck(string path, bool windows, IScanFileSyst
     /// <summary>Why what is at the path now may not be replaced, or <see langword="null"/> when it is a database of gdu's, an empty file or nothing.</summary>
     public string? FindRefusal()
     {
-        if (IsNulDevice(path, files.IsWindows))
-        {
-            return NotRegular;
-        }
+        return RegularFileCheck.IsNulDevice(path, files.IsWindows) ? NotRegular : FindRefusalOf(GetEntry());
+    }
 
-        ScanEntry? entry = GetEntry();
+    /// <summary>As <see cref="FindRefusal"/>, for what a look at the path has just found.</summary>
+    /// <param name="entry">What is there, or <see langword="null"/> for nothing.</param>
+    public string? FindRefusalOf(ScanEntry? entry)
+    {
         if (entry is null)
         {
             return null;
         }
 
-        return IsRegularFile(entry) ? FindContentRefusal(entry) : NotRegular;
+        return RegularFileCheck.IsRegularFile(entry, files.IsWindows) ? FindContentRefusal(entry) : NotRegular;
     }
-
-    /// <summary>Whether a path names Windows' <c>NUL</c>, which <c>System.IO</c> says is not there.</summary>
-    /// <param name="path">The path as given.</param>
-    /// <param name="isWindows">Whether the machine runs Windows.</param>
-    public static bool IsNulDevice(string path, bool isWindows) =>
-        // Path.GetFileName takes all of \\.\NUL for a root, and gives no name.
-        isWindows && path.AsSpan(path.AsSpan().LastIndexOfAny('\\', '/') + 1).Equals("NUL", StringComparison.OrdinalIgnoreCase);
-
-    // Without lstat (musl, an unknown processor) System.IO calls a pipe, a socket and a device a regular file of no bytes, so there an
-    // empty file is refused with them.
-    private bool IsRegularFile(ScanEntry entry) =>
-        entry is { Kind: ScanEntryKind.RegularFile, IsPipeSocketOrDevice: false } && (files.IsWindows || entry.Inode is not null || entry.ApparentSize > 0);
 
     private string? FindContentRefusal(ScanEntry entry)
     {

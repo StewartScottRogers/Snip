@@ -16,7 +16,7 @@ namespace Snip.Gdu;
 /// <param name="OutputIsTerminal">Whether a run's standard output is an interactive terminal.</param>
 /// <param name="ProcessorCount">The machine's processor count.</param>
 /// <param name="ReadAnalysisFile">Reads a JSON export from a path (<c>-f</c>), given whether the machine is Windows.</param>
-/// <param name="OutputFile">The <c>-o</c> file on disk.</param>
+/// <param name="NewOutputFile">Gives the <c>-o</c> file on disk at a path as given.</param>
 /// <param name="ReadVariable">Reads an environment variable (<c>BLOCK_SIZE</c>, <c>BLOCKSIZE</c>, <c>NO_COLOR</c>, <c>TERM</c>), null when it is not set.</param>
 /// <param name="Terminal">What the terminal UI needs of the machine.</param>
 internal sealed record GduEnvironment(
@@ -27,7 +27,7 @@ internal sealed record GduEnvironment(
     Func<SnipInvocation, bool> OutputIsTerminal,
     int ProcessorCount,
     Func<string, bool, JsonImportOutcome> ReadAnalysisFile,
-    GduOutputFile OutputFile,
+    Func<string, GduOutputFile> NewOutputFile,
     Func<string, string?> ReadVariable,
     TuiMachine Terminal)
 {
@@ -47,16 +47,17 @@ internal sealed record GduEnvironment(
     public static GduEnvironment ForThisMachine()
     {
         bool windows = OperatingSystem.IsWindows();
+        SystemScanFileSystem disk = new();
         Func<string, string?> readVariable = Environment.GetEnvironmentVariable;
         return new GduEnvironment(
             new SystemGduConfigFileSystem(windows, readVariable, File.ReadAllText),
-            new SystemScanFileSystem(),
+            disk,
             TimeProvider.System,
             TimeZoneInfo.Local,
             invocation => IsTerminal(invocation.Output, Console.Out, Console.IsOutputRedirected),
             Environment.ProcessorCount,
             JsonAnalysisFile.Read,
-            new GduOutputFile(windows),
+            path => new GduOutputFile(path, windows, disk),
             readVariable,
             TuiMachine.ForThisMachine());
     }

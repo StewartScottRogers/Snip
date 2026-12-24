@@ -1,6 +1,7 @@
 using Snip.Command.Abstractions;
 using Snip.Gdu.Report.Devices;
 using Snip.Gdu.Report.Json;
+using Snip.Gdu.Scanner;
 using Snip.Gdu.Scanner.ExclusiveUsage;
 
 namespace Snip.Gdu;
@@ -57,7 +58,7 @@ internal sealed class GduTestMachine
         _ => OutputIsTerminal,
         4,
         ReadAnalysisFile,
-        new GduOutputFile(Disk.IsWindows),
+        path => new GduOutputFile(path, Disk.IsWindows, new SystemScanFileSystem()),
         name => Variables.GetValueOrDefault(name),
         Terminal.Machine)
     {

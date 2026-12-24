@@ -113,7 +113,12 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     /// <inheritdoc/>
     public ScanEntry? GetEntry(string fullPath) => _unixFiles is null ? GetSystemEntry(fullPath) : _unixFiles.GetEntry(fullPath);
 
-    private ScanEntry? GetSystemEntry(string fullPath)
+    private ScanEntry? GetSystemEntry(string fullPath) => IsRefusedByDotNet(fullPath) ? null : FindSystemEntry(fullPath);
+
+    // The empty path, and one of only spaces on Windows; nothing can have either.
+    private bool IsRefusedByDotNet(string path) => path.Length == 0 || (IsWindows && IsOnlySpaces(path));
+
+    private ScanEntry? FindSystemEntry(string fullPath)
     {
         FileSystemInfo info = new FileInfo(fullPath);
         if (!info.Exists && info.LinkTarget is null)

@@ -22,11 +22,13 @@ The first port is gdu's non-interactive mode, which gdu itself uses when standar
 
 - `GduCommand` finds the cobra command (`GduCommandFinder`): `help` and `completion` run in `GduSubcommandRun`, `__complete` in `GduDynamicCompletion`, the root in `GduDiskRun`, which follows gdu's `runE` and `App.Run` order so the first problem decides the error.
 - `GduDynamicCompletion` answers the completion scripts' hidden `__complete` and `__completeNoDesc`; `GduCobraCommand` reads each command's flags and subcommands from its help asset (ADR-0202).
-- The machine comes in through `GduEnvironment` (config files, scanned disk, mounted disks, clock, time zone, terminal test, processor count, `-f` reader, `-o` file, environment variables such as `BLOCK_SIZE`, the terminal); `ForThisMachine` is the only place the real one is built. Tests use `GduTestMachine` (fixture t in memory, `ScriptedTerminal` for the UI).
+- The machine comes in through `GduEnvironment` (config files, scanned disk, mounted disks, clock, time zone, terminal test, processor count, `-f` reader, `-o` file maker, environment variables such as `BLOCK_SIZE`, the terminal); `ForThisMachine` is the only place the real one is built. Tests use `GduTestMachine` (fixture t in memory, `ScriptedTerminal` for the UI).
 - `GduTerminalColours` chooses the coloured form at a terminal (ADR-0294); `WindowsConsoleEscapes` makes a Windows console act on its escapes.
 - An option not yet ported is one line in `GduUnportedOptions`, answered with `NotYetPorted.Report` (exit 2). When it is ported, remove its line and list it in `GduAiHelp`.
 - `--web`, `--enable-profiling` and `--self-update` are refused for good through `GduRefusedOptions` (exit 2, ADR-0188, Stewart's decision): do not port them.
 - `--write-config` and `--log-file` (ADR-0279): `GduConfigWriter` and `GduLogFile`, both through `GduTruncatedFile`, the one place that opens them and asks the gate. The scanner reports to the log through `IScanLog`. Tests and measurements name a config file or a private home, never the user's.
+- `-o` (ADR-0366): `GduOutputFile` is made for each path, checks it before the scan and writes the export through `Snip.Gdu.Storage`'s
+  `ReplacementFile`. Never empty or open the user's file first: a failed write must leave it as it was.
 - Measure every text against the pinned gdu before pinning it; `Assets/` holds the measured help and completion texts, read with line feeds whatever the checkout's line endings.
 
 ## Side effects

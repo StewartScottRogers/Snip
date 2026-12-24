@@ -13,14 +13,14 @@ internal static class FinalLinkTargetPath
     private static readonly char[] Separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
 
     /// <summary>Follows every link in a path.</summary>
-    /// <param name="fullPath">The absolute path.</param>
+    /// <param name="path">The path, absolute or from the working directory; the empty path is that directory.</param>
     /// <param name="readLinkText">Gives a link's own text, or <see langword="null"/> for a path that is not a link.</param>
-    /// <returns>The path with no link in it, whether or not anything is there, or <see langword="null"/> for a loop.</returns>
-    public static string? Resolve(string fullPath, Func<string, string?> readLinkText)
+    /// <returns>The path with no link in it, whether or not anything is there, relative when no link or path led to a root, or <see langword="null"/> for a loop.</returns>
+    public static string? Resolve(string path, Func<string, string?> readLinkText)
     {
-        string resolved = Path.GetPathRoot(fullPath)!;
+        string resolved = RootOf(path);
         Stack<string> names = new();
-        PushNames(names, fullPath);
+        PushNames(names, path);
         int links = 0;
         while (names.TryPop(out string? name))
         {
@@ -37,7 +37,7 @@ internal static class FinalLinkTargetPath
                 return null;
             }
 
-            resolved = Path.IsPathRooted(text) ? Path.GetPathRoot(Path.GetFullPath(text, resolved))! : resolved;
+            resolved = Path.IsPathRooted(text) ? Path.GetPathRoot(Path.GetFullPath(text, Path.GetFullPath(Path.Join(resolved, "."))))! : resolved;
             PushNames(names, text);
         }
 
@@ -46,11 +46,16 @@ internal static class FinalLinkTargetPath
 
     // What is resolved holds no link, so the directory above it is the one its path names; a root is above itself.
     private static string Enter(string resolved, string name) =>
-        name == ".." ? Path.GetDirectoryName(resolved) ?? resolved : Path.Join(resolved, name);
+        name == ".." && !IsAtOrAboveTheWorkingDirectory(resolved) ? Path.GetDirectoryName(resolved) ?? resolved : Path.Join(resolved, name);
+
+    private static bool IsAtOrAboveTheWorkingDirectory(string resolved) => resolved.Length == 0 || Path.GetFileName(resolved) == "..";
+
+    // .NET gives none for the empty path.
+    private static string RootOf(string path) => Path.GetPathRoot(path) ?? string.Empty;
 
     private static void PushNames(Stack<string> names, string path)
     {
-        string[] split = path[Path.GetPathRoot(path)!.Length..].Split(Separators, StringSplitOptions.RemoveEmptyEntries);
+        string[] split = path[RootOf(path).Length..].Split(Separators, StringSplitOptions.RemoveEmptyEntries);
         foreach (string name in split.Where(name => name != ".").Reverse())
         {
             names.Push(name);
