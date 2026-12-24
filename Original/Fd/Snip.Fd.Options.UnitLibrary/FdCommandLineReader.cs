@@ -17,7 +17,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
     private bool _positionalOnly;
     private bool _emptyPathGiven;
 
-    /// <summary>Reads every argument.</summary>
+    /// <summary>Reads every argument, or those up to the first that asks for help or the version: fd checks nothing after it.</summary>
     /// <returns>The options.</returns>
     /// <exception cref="FdCommandLineException">fd refuses the command line.</exception>
     public FdOptions ReadAll()
@@ -25,6 +25,10 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
         while (_index < arguments.Count)
         {
             ReadArgument(arguments[_index++]);
+            if (_options.Information is not null)
+            {
+                return _options;
+            }
         }
 
         RefuseEmptyPath();
@@ -125,19 +129,21 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
 
     private void ReadShortCluster(string argument)
     {
-        for (int position = 1; position < argument.Length; position++)
+        for (int position = 1; position < argument.Length && _options.Information is null; position++)
         {
             FdOptionSpec spec = FdOptionCatalogue.FindShort(argument[position], unix) ?? throw UnknownShort(argument[position]);
             if (spec.Kind != FdOptionKind.Flag)
             {
-                string rest = argument[(position + 1)..];
-                ReadValues(spec, rest.Length == 0 ? null : rest.StartsWith('=') ? rest[1..] : rest);
+                ReadValues(spec, AttachedValue(argument[(position + 1)..]));
                 return;
             }
 
             ReadValues(spec, null);
         }
     }
+
+    /// <summary>The value in what follows a short option in its argument, or <see langword="null"/> when nothing does.</summary>
+    private static string? AttachedValue(string rest) => rest.Length == 0 ? null : rest.StartsWith('=') ? rest[1..] : rest;
 
     private void ReadValues(FdOptionSpec spec, string? attached)
     {

@@ -82,6 +82,23 @@ exit 2. A search path that is not a directory prints
 `[fd error]: Search path "nosuchdir" is not a directory.` and, when no path is left,
 `[fd error]: No valid search paths given.`: exit 1.
 
+## Help and version
+
+Measured on 2026-12-23 (BL-795) with fd 10.5.2 on Windows x64 and Linux x64, not on macOS. ADR-0338 has the rules for width and colour.
+
+| Command line | fd 10.5.2 |
+|---|---|
+| `-h`, `--help` | The summary (38 lines on Windows at 98 columns), or the full help (386 lines); exit 0, nothing searched or run. Linux adds `-o`, `--owner`. |
+| `-V`, `--version` | `fd 10.5.2`, never coloured; exit 0 |
+| `-hV`, `-Vh`, `--help -h`, `--version --help` | The first one given |
+| `--help --nope`, `-hz`, `--help -e` | The help: nothing after it is read |
+| `--nope --help`, `-zh`, `-d x --help`, `x "" --help` | The error of what stands before it; exit 2 |
+| `-e --help` | `a value is required for '--extension <ext>'`; exit 2 |
+| `-x echo ; -X echo ; --help` | The help: options that conflict are only refused when the whole line was read |
+| `-- --help`, `-x echo --help` | A pattern; an argument of `echo` |
+| `--help=x`, `--help=` | `unexpected value 'x' for '--help' found; no more were expected`; exit 2. `-h=x` prints the summary. |
+| `--help` into a pipe whose reader has gone, or onto a full disk | Exit 0, no message |
+
 ## The user's own ignore files
 
 fd reads two ignore files for the user rather than for a directory. `FdGlobalIgnoreFiles` finds them. Measured on 2026-12-23

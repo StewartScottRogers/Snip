@@ -23,6 +23,7 @@ internal static class FdOptionCatalogue
     public const string BatchSizeUsage = "--batch-size <size>";
 
     private const string ThreadsUsage = "--threads <num>";
+    private const string HelpUsage = "--help";
 
     /// <summary>The ported options.</summary>
     public static IReadOnlyList<FdOptionSpec> Slice { get; } =
@@ -47,6 +48,10 @@ internal static class FdOptionCatalogue
         new("changed-before", '\0', FdOptionKind.SingleValue, ChangedBeforeUsage, (o, v, _) => o with { ChangedBefore = [.. o.ChangedBefore, v[0]] }),
         new("owner", UnixOnlyShortName, FdOptionKind.SingleValue, OwnerValueParser.OwnerUsage, (o, v, accounts) => o with { Owner = OwnerValueParser.Parse(v[0], accounts) }),
         new("color", 'c', FdOptionKind.SingleValue, ColorValueParser.ColorUsage, (o, v, _) => o with { Color = ColorValueParser.Parse(v[0]) }),
+        // -h and --help print different texts, so each is its own entry; the one with no short name stands first, where FindLong finds it.
+        new("help", '\0', FdOptionKind.Flag, HelpUsage, (o, _, _) => o with { Information = FdInformation.LongHelp }),
+        new("help", 'h', FdOptionKind.Flag, HelpUsage, (o, _, _) => o with { Information = FdInformation.ShortHelp }),
+        new("version", 'V', FdOptionKind.Flag, "--version", (o, _, _) => o with { Information = FdInformation.Version }),
     ];
 
     /// <summary>
@@ -80,7 +85,7 @@ internal static class FdOptionCatalogue
         new("base-directory", "--base-directory <path>"), new("path-separator", "--path-separator <separator>"),
         new("search-path", "--search-path <search-path>"), new("strip-cwd-prefix", "--strip-cwd-prefix[=<when>]"),
         new("one-file-system", "--one-file-system"), new("mount", "--one-file-system"), new("xdev", "--one-file-system"),
-        new("gen-completions", null), new("help", "--help"), new("version", "--version"),
+        new("gen-completions", null), new("help", HelpUsage), new("version", "--version"),
     ];
 
     /// <summary>Every short name fd 10.5.2 accepts on Linux and macOS.</summary>

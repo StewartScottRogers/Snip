@@ -1,4 +1,5 @@
 using Snip.Command.Abstractions;
+using Snip.Fd.Help;
 using Snip.Fd.Options;
 using Snip.Ignore;
 using Snip.StandardStreams;
@@ -13,6 +14,7 @@ public sealed class FdCommand : ISnipCommand
 {
     private readonly FdSearch search;
     private readonly Func<string> currentDirectory;
+    private readonly FdInformationTexts informationTexts;
 
     /// <summary>Creates the command over the real disk and the process's working directory.</summary>
     public FdCommand()
@@ -20,13 +22,26 @@ public sealed class FdCommand : ISnipCommand
     {
     }
 
-    /// <summary>Creates the command over the given search and working directory.</summary>
+    /// <summary>Creates the command over the given search and working directory, with help for the process's own environment and console.</summary>
     /// <param name="search">Runs a parsed search.</param>
     /// <param name="currentDirectory">Reads the working directory relative search paths start from.</param>
     internal FdCommand(FdSearch search, Func<string> currentDirectory)
+        : this(
+            search,
+            currentDirectory,
+            new FdInformationTexts(ProgramName, !OperatingSystem.IsWindows(), Environment.GetEnvironmentVariable, FdSearch.StandardOutputIsTerminal, StandardStreamsTerminalWidth.Read))
+    {
+    }
+
+    /// <summary>Creates the command over the given search, working directory and texts.</summary>
+    /// <param name="search">Runs a parsed search.</param>
+    /// <param name="currentDirectory">Reads the working directory relative search paths start from.</param>
+    /// <param name="informationTexts">Gives the help and the version.</param>
+    internal FdCommand(FdSearch search, Func<string> currentDirectory, FdInformationTexts informationTexts)
     {
         this.search = search;
         this.currentDirectory = currentDirectory;
+        this.informationTexts = informationTexts;
     }
 
     /// <inheritdoc/>
@@ -61,6 +76,11 @@ public sealed class FdCommand : ISnipCommand
             return parsed.ExitCode;
         }
 
+        if (parsed.Options.Information is FdInformation information)
+        {
+            return PrintInformation(information, invocation.Output);
+        }
+
         try
         {
             // ISnipCommand.Run is synchronous; the walk runs on its own thread (ADR-0024), so waiting here cannot deadlock.
@@ -70,5 +90,19 @@ public sealed class FdCommand : ISnipCommand
         {
             return FdSearch.ErrorExitCode; // fd says nothing, on every platform (measured).
         }
+    }
+
+    private int PrintInformation(FdInformation information, TextWriter output)
+    {
+        try
+        {
+            output.Write(informationTexts.For(information));
+        }
+        catch (IOException)
+        {
+            // fd exits 0 without a message when its help cannot be written: the reader has gone or the disk is full (measured on Linux).
+        }
+
+        return 0;
     }
 }
