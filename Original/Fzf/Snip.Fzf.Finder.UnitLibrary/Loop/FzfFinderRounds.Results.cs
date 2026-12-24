@@ -38,11 +38,10 @@ internal sealed partial class FzfFinderRounds
     /// <returns>A task that ends when the actions have run.</returns>
     public async ValueTask ShowResultsAsync(FzfMatchResult results, CancellationToken cancellationToken)
     {
-        // Only the last search asked for has every item: an older one, or one of candidates a reload replaces, is not what wait waits for.
-        bool isFinal = results.IsFinal && session.Search.AreResultsCurrent && !session.Candidates.IsReading;
+        bool isFinal = IsFinal(results);
         ApplyKeepingRow(session.List.Receive(session.Candidates.WithFirstKeptIndex(results with { IsFinal = isFinal })));
         bool isHeldBack = isFinal && EndWait();
-        eventsBeforeStart.AddRange(EventsOf(results.Count, isFinal, results.IsFinal && session.Search.AreResultsCurrent));
+        eventsBeforeStart.AddRange([.. LoadEvent(results), .. ResultEvents(results.Count, isFinal)]);
         if (Start is not null)
         {
             await Start.OnResultsAsync(cancellationToken);
@@ -77,25 +76,29 @@ internal sealed partial class FzfFinderRounds
         return session.Dispatcher.ReportSearchFinished();
     }
 
-    private IEnumerable<FzfBindingTrigger> EventsOf(int count, bool isFinal, bool hasLoaded)
+    // Only the last search asked for has every item: an older one, or one of candidates a reload replaces, is not what wait waits for.
+    private bool IsFinal(FzfMatchResult results) => IsOfEveryItemRead(results) && !session.Candidates.IsReading;
+
+    private bool IsOfEveryItemRead(FzfMatchResult results) => results.IsFinal && session.Search.AreResultsCurrent;
+
+    private FzfBindingTrigger[] LoadEvent(FzfMatchResult results)
     {
-        if (hasLoaded && session.Candidates.IsLoadPending)
+        if (!session.Candidates.IsLoadPending || !IsOfEveryItemRead(results))
         {
-            session.Candidates.TakeLoad();
-            yield return FzfTriggerEvents.Load;
+            return [];
         }
 
-        if (isFinal && count <= 1)
-        {
-            yield return count == 0 ? FzfTriggerEvents.Zero : FzfTriggerEvents.One;
-        }
-
-        yield return FzfTriggerEvents.Result;
-        if (isFinal)
-        {
-            yield return FzfTriggerEvents.ResultFinal;
-        }
+        session.Candidates.TakeLoad();
+        return [FzfTriggerEvents.Load];
     }
+
+    private static FzfBindingTrigger[] ResultEvents(int count, bool isFinal) => (isFinal, count) switch
+    {
+        (false, _) => [FzfTriggerEvents.Result],
+        (true, 0) => [FzfTriggerEvents.Zero, FzfTriggerEvents.Result, FzfTriggerEvents.ResultFinal],
+        (true, 1) => [FzfTriggerEvents.One, FzfTriggerEvents.Result, FzfTriggerEvents.ResultFinal],
+        _ => [FzfTriggerEvents.Result, FzfTriggerEvents.ResultFinal],
+    };
 
     // A tracked item keeps its row on the screen; when the item is gone the cursor keeps its own row instead.
     private void ApplyKeepingRow(FzfMatchResult results)
