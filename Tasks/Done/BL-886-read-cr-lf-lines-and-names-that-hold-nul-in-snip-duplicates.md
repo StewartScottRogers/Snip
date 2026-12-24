@@ -42,7 +42,7 @@ Reported by Snippy for 0.1.0-preview.2 and seen again on Windows at 7997badd:
   - `snip disk -X`: the same output as gdu. Its lines are patterns, not files to read.
   - `snip find`, `snip view` and `snip csv` read no list of names. bat has no `--file-list`, and `snip view` refuses it as bat does.
 - Tests: the 37 duff differential tests, seven of them new, match duff 0.5.2 in the Linux container; six tests go through Windows PowerShell 5.1. PowerShell 7.7, cmd.exe and the MCP server were tried by hand and find the cluster too.
-- Filed: BL-888 (`a` and `a.` are taken for one file on Windows) and BL-889 (`snip search --in` drops a byte order mark, rg keeps it).
+- Filed: BL-904 (`a` and `a.` are taken for one file on Windows) and BL-905 (`snip search --in` drops a byte order mark, rg keeps it).
 
 ## Log
 

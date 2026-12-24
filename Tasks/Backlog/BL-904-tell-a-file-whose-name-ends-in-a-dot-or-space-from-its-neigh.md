@@ -1,5 +1,5 @@
 ---
-id: BL-888
+id: BL-904
 title: Tell a file whose name ends in a dot or space from its neighbour in snip duplicates on Windows
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-888 — Tell a file whose name ends in a dot or space from its neighbour in snip duplicates on Windows
+# BL-904 — Tell a file whose name ends in a dot or space from its neighbour in snip duplicates on Windows
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-889
+id: BL-905
 title: Keep a byte order mark in the file snip search --in reads as rg does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-889 — Keep a byte order mark in the file snip search --in reads as rg does
+# BL-905 — Keep a byte order mark in the file snip search --in reads as rg does
 
 ## Goal
 
