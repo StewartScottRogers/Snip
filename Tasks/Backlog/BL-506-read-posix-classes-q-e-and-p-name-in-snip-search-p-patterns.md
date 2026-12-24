@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-Found in BL-486, measured on rg 16.0.0. ADR-0034 passes -P patterns to .NET, which reads `[[:upper:]]` as another class, without an error: `-oP "[[:upper:]]+"` and `-P "[[:space:]]s"` find nothing where rg finds matches. `-P "\Qa\E"` and `-P "(?P<n>a)(?P=n)"` are refused with exit 2 where rg searches. `-P "(?P<n>a)(?P<n>b)"` is searched where rg exits 2 with `rg: PCRE2: error compiling pattern at offset 17: two named subpatterns have the same name (PCRE2_DUPNAMES not set)`. `CaptureGroups` already finds groups, escapes and classes in a -P pattern, and maps error offsets back.
+Found in BL-486, measured on rg 16.0.0. ADR-0034 passes -P patterns to .NET, which reads `[[:upper:]]` as another class, without an error: `-oP "[[:upper:]]+"` and `-P "[[:space:]]s"` find nothing where rg finds matches. `-P "\Qa\E"` and `-P "(?P<n>a)(?P=n)"` are refused with exit 2 where rg searches. `-P "(?P<n>a)(?P<n>b)"` is searched where rg exits 2 with `rg: PCRE2: error compiling pattern at offset 17: two named subpatterns have the same name (PCRE2_DUPNAMES not set)`. Found in BL-485: `-P '\x{e9}'` and `-P '\pL'` are refused with exit 2 too, because .NET knows neither form; rg searches. `CaptureGroups` already finds groups, escapes and classes in a -P pattern, and maps error offsets back.
 
 ## Acceptance criteria
 

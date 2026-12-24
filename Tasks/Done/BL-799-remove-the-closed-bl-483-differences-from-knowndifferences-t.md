@@ -8,7 +8,7 @@ depends-on: [BL-483, BL-484, BL-703]
 touches: [Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-24
 ---
 # BL-799 — Remove the closed BL-483 and BL-484 differences from KnownDifferences.txt
 
@@ -25,11 +25,13 @@ not change the file for the same reason.
 
 ## Acceptance criteria
 
-- [ ] No line of `Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt` names BL-483 or BL-484.
-- [ ] The tests of Snip.Conformance.UnitTests pass.
+- [x] No line of `Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt` names BL-483 or BL-484.
+- [x] The tests of Snip.Conformance.UnitTests pass.
 
 ## Notes
 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Done with BL-485, which changes the same file. Criteria at claim: 609a4ef8 587e5074.
+- 2026-12-24: Doing -> Done. The lines are gone and the tests pass.
