@@ -33,3 +33,4 @@ Look too at names on standard input that end in CR LF, which Windows PowerShell 
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 65b2efc6 d9d710c2 8374a2f7.
