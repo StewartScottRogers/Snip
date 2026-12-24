@@ -22,7 +22,7 @@ internal abstract class BatUserFilesWrapper(IBatUserFiles files) : IBatUserFiles
 
     public virtual BatFileContents ReadStart(string path, int most) => files.ReadStart(path, most);
 
-    public BatSourceFiles FindBelow(string directory, string extension, StringComparison comparison) => files.FindBelow(directory, extension, comparison);
+    public BatSourceFiles FindBelow(string directory, string extension, StringComparison comparison, bool inNameOrder) => files.FindBelow(directory, extension, comparison, inNameOrder);
 
     public string? WriteNew(string path, byte[] contents) => files.WriteNew(path, contents);
 

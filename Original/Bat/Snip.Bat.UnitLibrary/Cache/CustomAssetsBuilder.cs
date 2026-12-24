@@ -38,11 +38,12 @@ internal sealed class CustomAssetsBuilder(IBatUserFiles files, TextWriter progre
 
     private static bool HasAny(BatSourceFiles found) => found.Paths.Count > 0 || found.Error is not null;
 
+    // As in bat, the syntaxes are read in order of name and the themes in the order the disk gives, which decides what a bad one leaves out.
     private static BatSourceFiles FindSyntaxes(IBatUserFiles files, string source) =>
-        files.FindBelow(Path.Combine(source, "syntaxes"), ".sublime-syntax", StringComparison.Ordinal);
+        files.FindBelow(Path.Combine(source, "syntaxes"), ".sublime-syntax", StringComparison.Ordinal, inNameOrder: true);
 
     private static BatSourceFiles FindThemes(IBatUserFiles files, string source) =>
-        files.FindBelow(Path.Combine(source, "themes"), ".tmTheme", StringComparison.OrdinalIgnoreCase);
+        files.FindBelow(Path.Combine(source, "themes"), ".tmTheme", StringComparison.OrdinalIgnoreCase, inNameOrder: false);
 
     private List<CustomAsset> ReadThemes(string source)
     {

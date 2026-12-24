@@ -181,3 +181,4 @@ disk: in the file viewer, text in scripts such as Thai and Hangul can break in o
 disk: --log-file lacks gdu's lines for reading a zip, tar or git-annex file, the warnings about --db, and the terminal UI's changing cwd, running trash command and rescanning; and a config file with an unknown escape in double quotes is read, where gdu ignores the file with an error (ADR-0279, BL-711)
 list: -R -L takes \\?\UNC\server\share with nothing after it for two components, where eza counts one (BL-572)
 list: -R -L takes \\.\UNC\server\share\ for two components, where eza counts four (BL-572)
+view: cache --build words the reason a custom .sublime-syntax is not valid YAML in Snip's own words, after bat's file name and with bat's exit code 1 (ADR-0355, BL-912)

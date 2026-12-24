@@ -4,7 +4,8 @@ namespace Snip.Bat.UserFiles;
 /// limits: a link that leads back up would otherwise never end.</summary>
 /// <param name="extension">The extension, with its dot.</param>
 /// <param name="comparison">How the extension is compared.</param>
-internal sealed class SourceFileSearch(string extension, StringComparison comparison)
+/// <param name="inNameOrder">Whether a folder is read in ordinal order of name, rather than in the order the disk gives.</param>
+internal sealed class SourceFileSearch(string extension, StringComparison comparison, bool inNameOrder)
 {
     private const int DeepestDirectory = 32;
     private const int MostEntries = 10_000;
@@ -30,7 +31,8 @@ internal sealed class SourceFileSearch(string extension, StringComparison compar
             throw new InvalidDataException($"'{directory}' is more than {DeepestDirectory} directories down, or a link leads back up");
         }
 
-        foreach (FileSystemInfo entry in new DirectoryInfo(directory).EnumerateFileSystemInfos().OrderBy(entry => entry.Name, StringComparer.Ordinal))
+        IEnumerable<FileSystemInfo> found = new DirectoryInfo(directory).EnumerateFileSystemInfos();
+        foreach (FileSystemInfo entry in inNameOrder ? found.OrderBy(entry => entry.Name, StringComparer.Ordinal) : found)
         {
             Take(entry, Path.Combine(directory, entry.Name), depth);
         }

@@ -22,14 +22,30 @@ public sealed class SourceFileSearchTests
     }
 
     [TestMethod]
+    public void FindBelow_NotInNameOrder_ReadsEachFolderInTheOrderTheDiskGives()
+    {
+        InDirectory(directory =>
+        {
+            foreach (string name in new[] { "b.x", "a.x", "z/2.x", "z/1.x", "d.x", "c.x" })
+            {
+                Write(directory, name);
+            }
+
+            string[] expected = [.. Directory.EnumerateFileSystemEntries(directory).SelectMany(path => Directory.Exists(path) ? Directory.EnumerateFiles(path) : [path])];
+
+            CollectionAssert.AreEqual(expected, Files.FindBelow(directory, ".x", StringComparison.Ordinal, inNameOrder: false).Paths.ToArray());
+        });
+    }
+
+    [TestMethod]
     public void FindBelow_NoDirectoryOrAFile_FindsNothing()
     {
         InDirectory(directory =>
         {
             Write(directory, "file");
 
-            Assert.IsFalse(Files.FindBelow(Path.Combine(directory, "none"), ".x", StringComparison.Ordinal).Exists);
-            BatSourceFiles file = Files.FindBelow(Path.Combine(directory, "file"), ".x", StringComparison.Ordinal);
+            Assert.IsFalse(Files.FindBelow(Path.Combine(directory, "none"), ".x", StringComparison.Ordinal, inNameOrder: true).Exists);
+            BatSourceFiles file = Files.FindBelow(Path.Combine(directory, "file"), ".x", StringComparison.Ordinal, inNameOrder: true);
             Assert.IsTrue(file.Exists && file.Paths.Count == 0 && file.Error is null);
         });
     }
@@ -41,7 +57,7 @@ public sealed class SourceFileSearchTests
         {
             _ = Directory.CreateDirectory(Path.Combine(directory, string.Join(Path.DirectorySeparatorChar, Enumerable.Repeat("d", 33))));
 
-            BatSourceFiles found = Files.FindBelow(directory, ".x", StringComparison.Ordinal);
+            BatSourceFiles found = Files.FindBelow(directory, ".x", StringComparison.Ordinal, inNameOrder: true);
 
             Assert.IsEmpty(found.Paths);
             StringAssert.EndsWith(found.Error, "' is more than 32 directories down, or a link leads back up");
@@ -60,7 +76,7 @@ public sealed class SourceFileSearchTests
                 File.Create(Path.Combine(directory, number + extension)).Dispose();
             }
 
-            Assert.AreEqual($"{directory}: {problem}", Files.FindBelow(directory, ".x", StringComparison.Ordinal).Error);
+            Assert.AreEqual($"{directory}: {problem}", Files.FindBelow(directory, ".x", StringComparison.Ordinal, inNameOrder: true).Error);
         });
     }
 
@@ -74,11 +90,11 @@ public sealed class SourceFileSearchTests
             string inside = Directory.CreateDirectory(Path.Combine(directory, "inside")).FullName;
             _ = Directory.CreateSymbolicLink(Path.Combine(inside, "link"), Path.Combine(directory, "outside"));
 
-            Assert.HasCount(1, Files.FindBelow(inside, ".x", StringComparison.Ordinal).Paths);
+            Assert.HasCount(1, Files.FindBelow(inside, ".x", StringComparison.Ordinal, inNameOrder: true).Paths);
 
             _ = Directory.CreateSymbolicLink(Path.Combine(inside, "loop"), inside);
             _ = Directory.CreateSymbolicLink(Path.Combine(inside, "loop2"), inside);
-            Assert.IsNotNull(Files.FindBelow(inside, ".x", StringComparison.Ordinal).Error);
+            Assert.IsNotNull(Files.FindBelow(inside, ".x", StringComparison.Ordinal, inNameOrder: true).Error);
         });
     }
 
@@ -122,7 +138,7 @@ public sealed class SourceFileSearchTests
     }
 
     private static string[] Relative(string directory, StringComparison comparison) =>
-        [.. Files.FindBelow(directory, ".x", comparison).Paths.Select(path => Path.GetRelativePath(directory, path).Replace('\\', '/'))];
+        [.. Files.FindBelow(directory, ".x", comparison, inNameOrder: true).Paths.Select(path => Path.GetRelativePath(directory, path).Replace('\\', '/'))];
 
     private static void Write(string directory, string name)
     {
