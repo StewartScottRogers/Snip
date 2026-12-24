@@ -17,9 +17,9 @@ internal sealed class OutputVerbAdapter(OutputVerbEntry entry) : IMillerVerb
     public string Usage => entry.Usage;
 
     /// <inheritdoc/>
-    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, Func<string, MillerFileRead> readFile)
+    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, IMillerFiles files)
     {
-        MainFlags mainFlags = new(readFile);
+        MainFlags mainFlags = new(files.ReadText);
         OutputVerbParse parse = entry.Parse(arguments, verbIndex, mainFlags);
         return parse.Stop is null
             ? MillerVerbAnswer.Ran(parse.NextArgumentIndex, null) with { DisablesCommands = mainFlags.DisablesCommands, TypeInference = mainFlags.TypeInference, Colours = mainFlags.Colours }

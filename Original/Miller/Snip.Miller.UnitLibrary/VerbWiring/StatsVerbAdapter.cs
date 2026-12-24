@@ -15,7 +15,7 @@ internal sealed class StatsVerbAdapter(StatsVerbRegistration registration) : IMi
     public string Usage => registration.UsageText;
 
     /// <inheritdoc/>
-    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, Func<string, MillerFileRead> readFile) =>
+    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, IMillerFiles files) =>
         this.Answer(registration.ParseFlags(arguments, verbIndex));
 
     /// <inheritdoc/>

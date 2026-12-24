@@ -13,9 +13,6 @@ public sealed class VerbSurroundings
     /// <summary>Gets the run's random numbers, which <c>--seed</c> decides.</summary>
     public required IVerbRandomDraws RandomDraws { get; init; }
 
-    /// <summary>Gets how a verb reads a text file one of its flags names, by its path.</summary>
-    public required Func<string, VerbTextFile> ReadTextFile { get; init; }
-
     /// <summary>Gets standard error, for a warning after which the run goes on; an error that ends it is a <see cref="VerbStoppedException"/>.</summary>
     public required TextWriter StandardError { get; init; }
 

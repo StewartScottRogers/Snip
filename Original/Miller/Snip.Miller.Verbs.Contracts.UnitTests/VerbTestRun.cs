@@ -1,3 +1,4 @@
+using System.Text;
 using Snip.Miller.Dsl.Functions;
 using Snip.Miller.Dsl.Functions.StringFunctions;
 using Snip.Miller.Records;
@@ -35,7 +36,7 @@ internal sealed class VerbTestRun(VerbEntry entry)
     /// <summary>Reads the verb's flags.</summary>
     /// <param name="flags">The arguments after the verb's name.</param>
     /// <returns>The result.</returns>
-    public VerbParseResult Parse(params string[] flags) => entry.Parse([entry.Name, .. flags], 0);
+    public VerbParseResult Parse(params string[] flags) => entry.Parse([entry.Name, .. flags], 0, this.Open);
 
     /// <summary>Reads the flags, constructs the verb and streams records through it.</summary>
     /// <param name="dkvp">The records, one line each, <c>a=1,b=2</c>.</param>
@@ -115,9 +116,6 @@ internal sealed class VerbTestRun(VerbEntry entry)
                 return arguments => Call(function, new MillerFunctionCall(name, arguments, context));
             },
             RandomDraws = new SharedDraws(this.RandomSource),
-            ReadTextFile = path => this.Files.TryGetValue(path, out string? text)
-                ? new VerbTextFile(text, null)
-                : new VerbTextFile(null, $"open {path}: no such file or directory"),
             StandardError = this.StandardError,
             FlattenSeparator = this.FlattenSeparator,
             InferType = this.Infer,
@@ -136,6 +134,10 @@ internal sealed class VerbTestRun(VerbEntry entry)
             throw new VerbStoppedException(exception.Message + "\n", exception);
         }
     }
+
+    private MemoryStream Open(string path) => this.Files.TryGetValue(path, out string? text)
+        ? new MemoryStream(Encoding.UTF8.GetBytes(text))
+        : throw new IOException($"open {path}: no such file or directory");
 
     private MillerValue Infer(string text) => MillerValue.InferFromText(text, this.LeadingZeroIsOctal);
 

@@ -42,6 +42,8 @@ internal sealed class FakeMillerFiles : IMillerFiles
             ?? (this.Files.TryGetValue(path, out string? text) ? new MemoryStream(Encoding.UTF8.GetBytes(text)) : throw new IOException($"open {path}: The system cannot find the file specified."));
     }
 
+    public Stream OpenVerbFile(string path) => this.OpenInput(path);
+
     public IReadOnlyList<string> ReadPrograms(string path) =>
         this.Programs.TryGetValue(path, out IReadOnlyList<string>? programs)
             ? programs

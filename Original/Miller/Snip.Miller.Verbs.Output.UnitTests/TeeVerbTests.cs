@@ -50,7 +50,7 @@ public sealed class TeeVerbTests
     public void TransformRecord_RecordChangedLater_IsWrittenAsItWas()
     {
         OutputVerbRun run = new(TeeVerb.Entry);
-        IRecordTransformer tee = run.Parse("x").Construct!(run.Outputs, new VerbTestRun(new VerbEntry("tee", string.Empty, null!)).Surroundings());
+        IRecordTransformer tee = run.Parse("x").Construct!(run.Outputs, new VerbTestRun(new VerbEntry("tee", string.Empty, (_, _) => null!)).Surroundings());
         MillerMap record = new();
         record.Put("a", MillerValue.FromInt(1));
         RecordListSink sink = new();

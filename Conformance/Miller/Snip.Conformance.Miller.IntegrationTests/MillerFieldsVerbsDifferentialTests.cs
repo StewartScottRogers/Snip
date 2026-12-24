@@ -176,6 +176,19 @@ public sealed class MillerFieldsVerbsDifferentialTests
     public async Task Template_UnusualFile_MatchesMlr(string file, int exitCode) =>
         Assert.AreEqual(exitCode, (await AssertUnusualFilesMatchAsync("--icsv", "--ojson", "template", "-t", file, "in.csv")).ExitCode);
 
+    /// <summary>mlr reads the file while it first parses the command line, so what is wrong with the file comes before what is wrong after it.</summary>
+    [TestMethod]
+    [DataRow("template", "-t", "nosuch.csv", "then", "nosuchverb", "in.csv")]
+    [DataRow("template", "-t", "nosuch.csv", "-q", "in.csv")]
+    [DataRow("template", "-t", "folder", "-t", "in.csv", "in.csv")]
+    [DataRow("template", "-t", "in.csv", "then", "nosuchverb", "in.csv")]
+    [DataRow("template", "-q", "-t", "nosuch.csv", "in.csv")]
+    [DataRow("nosuchverb", "then", "template", "-t", "nosuch.csv", "in.csv")]
+    [DataRow("--tz", "Nosuch/Zone", "template", "-t", "nosuch.csv", "in.csv")]
+    [DataRow("template", "-t", "nosuch.csv", "nosuch-input.csv")]
+    [DataRow("put", "$x=", "then", "template", "-t", "nosuch.csv", "in.csv")]
+    public async Task Template_FileAndAnotherError_ReportsTheOneMlrDoes(params string[] arguments) =>
+        Assert.AreEqual(1, (await AssertUnusualFilesMatchAsync(["--icsv", "--ojson", .. arguments])).ExitCode);
     /// <summary>Everything else that reads a whole file through <c>MillerDiskFiles</c>, which keeps a byte order mark as mlr does.</summary>
     [TestMethod]
     [DataRow("-s", "bom.args", "in.csv")]

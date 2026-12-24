@@ -117,7 +117,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
                 : MillerVerbScan.NotFound();
         }
 
-        MillerVerbAnswer answer = millerVerb.Scan(arguments, verbIndex, system.Files.ReadText);
+        MillerVerbAnswer answer = millerVerb.Scan(arguments, verbIndex, system.Files);
         this.commandsAreDisabled |= answer.DisablesCommands;
         this.verbTypeInferences.Add(answer.TypeInference);
         this.verbColours.Add(answer.Colours);

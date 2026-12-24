@@ -89,6 +89,30 @@ public sealed class FamilyVerbAdapterTests
         Assert.AreEqual((1, "mlr: said\n", "mlr: bad\n"), (exitCode, output, error));
     }
 
+    /// <summary>mlr reads a verb's file in both of its passes, so a pipe is empty the second time.</summary>
+    [TestMethod]
+    [DataRow(1, "")]
+    [DataRow(2, "")]
+    [DataRow(3, "a=1\n")]
+    public void Parse_FileOfAFlag_IsOpenedInBothPassesAndEitherMayStopTheRun(int failingOpening, string expectedOutput)
+    {
+        int openings = 0;
+        FakeMillerSystem system = new();
+        system.Files.Files["names"] = "text";
+        system.PortedVerbs["probe"] = new FamilyVerbAdapter(new VerbEntry("probe", Usage, (_, verbIndex, openFile) =>
+        {
+            using Stream file = openFile("names");
+            Assert.AreEqual('t', file.ReadByte());
+            openings++;
+            return openings == failingOpening ? VerbParseResult.Failed("mlr probe: EOF") : VerbParseResult.Parsed(verbIndex + 1, _ => new Probe());
+        }));
+
+        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, "-n", "probe", "then", "put", "-q", "end{print \"a=1\"}");
+
+        Assert.AreEqual((expectedOutput.Length == 0 ? 1 : 0, expectedOutput, expectedOutput.Length == 0 ? "mlr probe: EOF\n" : string.Empty), (exitCode, output, error));
+        Assert.AreEqual(Math.Min(failingOpening, 2), openings);
+    }
+
     [TestMethod]
     public void TransformRecord_FunctionMeetsARegexThatDoesNotParse_StopsWithMillersMessage()
     {
@@ -110,7 +134,7 @@ public sealed class FamilyVerbAdapterTests
     }
 
     [TestMethod]
-    public void Build_Surroundings_GiveTheRunsFunctionsFilesAndSettings()
+    public void Build_Surroundings_GiveTheRunsFunctionsAndSettings()
     {
         VerbSurroundings? given = null;
         (int exitCode, _, string error) = Run(
@@ -126,8 +150,6 @@ public sealed class FamilyVerbAdapterTests
         Assert.AreEqual(":", given!.FlattenSeparator);
         Assert.AreEqual(8L, given.InferType("010").IntValue);
         Assert.AreEqual("xbc", given.FindFunction("sub", 3)(MillerValue.FromString("abc"), MillerValue.FromString("a"), MillerValue.FromString("x")).OutputText);
-        Assert.AreEqual(new VerbTextFile(FakeMillerSystem.InCsv, null), given.ReadTextFile("in.csv"));
-        Assert.AreEqual(new VerbTextFile(null, "open no.csv: The system cannot find the file specified."), given.ReadTextFile("no.csv"));
         Assert.ThrowsExactly<ArgumentException>(() => given.FindFunction("nosuch", 1));
         Assert.ThrowsExactly<ArgumentException>(() => given.FindFunction("sub", 1));
     }

@@ -62,6 +62,9 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     /// <inheritdoc/>
     public Stream OpenInput(string path) => this.OpenExisting(path);
 
+    /// <inheritdoc/>
+    public Stream OpenVerbFile(string path) => new GoReadErrorStream(this.OpenExisting(path), path, this.Reason);
+
     private FileStream OpenExisting(string path)
     {
         if (Directory.Exists(path))

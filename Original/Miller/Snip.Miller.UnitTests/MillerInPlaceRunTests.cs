@@ -390,7 +390,7 @@ public sealed class MillerInPlaceRunTests
 
         public string Usage => string.Empty;
 
-        public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, Func<string, MillerFileRead> readFile) => MillerVerbAnswer.Ran(verbIndex + 1, null);
+        public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, IMillerFiles files) => MillerVerbAnswer.Ran(verbIndex + 1, null);
 
         public MillerVerbAnswer Build(IReadOnlyList<string> arguments, MillerVerbSeams seams) => MillerVerbAnswer.Ran(1, this);
 

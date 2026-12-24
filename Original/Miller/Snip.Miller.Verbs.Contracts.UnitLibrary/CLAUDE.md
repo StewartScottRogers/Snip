@@ -7,8 +7,10 @@ A verb is a `VerbEntry` in its family's catalogue: name, measured `--help` text,
 
 1. The parser makes a `VerbArgumentCursor`, runs `VerbFlagLoop.Run` with a table of `VerbFlagHandler`s, checks what mlr
    checks in its first pass, and gives `VerbParseResult.Parsed(cursor.Index, construct)`. It runs twice, so it only reads.
+   A verb whose flag names a file (`template -t`) has a parser with a third argument, which opens it: mlr reads such a file in
+   both passes (ADR-0368).
 2. `construct` gets a `VerbSurroundings` and makes the `IRecordTransformer`. What mlr checks only in its second pass goes
-   here. `VerbSurroundings` is the only way to a DSL built-in, the random numbers, a file, standard error, `--flatsep`
+   here. `VerbSurroundings` is the only way to a DSL built-in, the random numbers, standard error, `--flatsep`
    and type inference. Do not write a DSL function again in a verb.
 3. A run that mlr stops from inside a verb is a `VerbStoppedException` with mlr's exact standard error text, exit 1
    (`ExitCode = 2` where mlr panics). While records flow it loses the output in flight.

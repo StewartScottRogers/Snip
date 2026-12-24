@@ -27,15 +27,16 @@ A program file that may not be read ended snip with an unhandled exception. snip
 - **Every whole file is decoded as UTF-8 and its mark kept**, though dropping it would often be kinder: a script gets mlr's answer.
 - **Failures are worded as Go words them**, without the full path .NET adds. The texts are measured on Windows and Linux. Go's texts for
   macOS are the C library's in lower case, as on Linux, so the same rule gives them; that was not measured.
-- **`template -t` refuses a name with U+FFFD in it**, with exit 1 and a message of snip's own. Otherwise a Latin-1 or UTF-16 file would give
-  fields with changed names, and two names could become one, without a word. A name that really has U+FFFD is refused too, since the text
-  no longer tells them apart. Bytes below the header line do not matter.
-- **The file is still read when the verb is constructed, and whole.** Reading only the header, during the first parse, needs files that
-  BL-661 is changing (BL-853).
+- **`template -t` refuses a name with a byte that is not UTF-8**, with exit 1 and a message of snip's own. Otherwise a Latin-1 or UTF-16
+  file would give fields with changed names, and two names could become one, without a word. Bytes below the header line do not matter.
+- **A verb's parser can open a file, and does so in both passes, as in mlr.** `VerbEntry.Parse` gets how to; a verb whose flags name no file
+  has the parser it had. This replaces ADR-0258's rule that `template` reads its files when it is constructed, and `VerbSurroundings` no longer
+  reads files. So a file that cannot be read is reported before a wrong flag or verb after it, and a pipe (`-t <(echo a,b)`), which is
+  empty the second time, stops with `EOF`, both as in mlr.
+- **`template` reads 4,096 bytes at a time and stops after the header**, as mlr does, so the size of the file does not matter.
 
 ## Consequences
 
-- mlr reads the file twice, so a pipe (`-t <(echo a,b)`) is empty the second time and mlr stops with `EOF`. snip reads it once and works.
 - A pipe that nobody writes to makes both wait. Ctrl+C ends snip; a cancelled MCP call does not end (BL-719).
-- An endless file such as `/dev/zero` is held in memory without limit, as in mlr, and through the MCP server too (BL-818). So is
-  a very large file, of which mlr reads only the header: with 3 GB and a 2 GB heap limit snip ended with `Out of memory.` (BL-853).
+- A header that never ends (`-t /dev/zero`) is held in memory, as in mlr. At 2 GB of it, with 4 GB in use, snip stops with an error. `-s`, `--files`,
+  `.mlrrc` and `put -f` read whole files, so there an endless one has no limit of its own. That also holds through the MCP server (BL-818).

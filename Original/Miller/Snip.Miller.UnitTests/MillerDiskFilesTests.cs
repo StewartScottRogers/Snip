@@ -85,6 +85,8 @@ public sealed class MillerDiskFilesTests
         {
             locked.Lock(0, 1);
             read = files.ReadText(path).ErrorText!;
+            using Stream verbFile = files.OpenVerbFile(path);
+            Assert.AreEqual(read, Assert.ThrowsExactly<IOException>(() => verbFile.ReadByte()).Message);
         }
 
         Assert.AreEqual($"open {path}: The process cannot access the file because it is being used by another process.", opened);

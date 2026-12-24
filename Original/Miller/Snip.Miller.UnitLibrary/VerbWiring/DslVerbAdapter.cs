@@ -17,8 +17,8 @@ internal sealed class DslVerbAdapter(DslVerb verb) : IMillerVerb
     public string Usage => verb.Usage;
 
     /// <inheritdoc/>
-    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, Func<string, MillerFileRead> readFile) =>
-        new DslVerbScanner(verb, arguments, verbIndex, readFile).Scan();
+    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, IMillerFiles files) =>
+        new DslVerbScanner(verb, arguments, verbIndex, files.ReadText).Scan();
 
     /// <inheritdoc/>
     public MillerVerbAnswer Build(IReadOnlyList<string> arguments, MillerVerbSeams seams)
