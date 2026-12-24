@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderSearch.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderRounds.Results.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop, Original/Fzf/Snip.Fzf.Session.UnitLibrary/Matching/FzfMatcher.cs, Original/Fzf/Snip.Fzf.Session.UnitLibrary/Matching/FzfResultsChanged.cs, Original/Fzf/Snip.Fzf.Session.UnitLibrary/Selection/FzfSelection.cs, Original/Fzf/Snip.Fzf.Session.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Session.UnitTests, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Keymap/FzfActionDispatcher.cs, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/CLAUDE.md, Documentation/Product/Upstreams/Fzf.md, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-23
 ---
 # BL-781 — Keep an old query's results from ending wait in snip fuzzy
 
@@ -24,9 +24,9 @@ A paused search, a cached result, `reload`, `change-nth` and `toggle-sort` also 
 
 ## Acceptance criteria
 
-- [ ] A unit test makes the old query's final result arrive after `change-query(lib)+wait+accept` has run, without relying on timing; it fails before the fix and gives `src/lib.rs` after it.
-- [ ] Unit tests pin the same for `reload`, for a search asked for again with the same text, and for a paused search, where `wait` must still end.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Fzf.Finder.UnitLibrary passes every gate.
+- [x] A unit test makes the old query's final result arrive after `change-query(lib)+wait+accept` has run, without relying on timing; it fails before the fix and gives `src/lib.rs` after it.
+- [x] Unit tests pin the same for `reload`, for a search asked for again with the same text, and for a paused search, where `wait` must still end.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Fzf.Finder.UnitLibrary passes every gate.
 
 ## Notes
 
@@ -48,3 +48,4 @@ Touches widened to the Session library, because only the matcher can say which s
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: ce1a9b45 025e812d f44ee569.
+- 2026-12-23: Doing -> Done. snip fuzzy ends wait only with the results of the search asked for last, so change-query(x)+wait+accept accepts from the results of x however late the old ones arrive
