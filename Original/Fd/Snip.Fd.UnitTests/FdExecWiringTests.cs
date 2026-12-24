@@ -210,6 +210,59 @@ public sealed class FdExecWiringTests
     }
 
     [TestMethod]
+    [DataRow("-x")]
+    [DataRow("-X")]
+    public void Run_WithACommandOnNamesStartingWithADash_HandsThemOverWithTheirDotSlash(string option)
+    {
+        // fd 10.5.2 on the same names: none reaches the command as something it could take for an option.
+        AddDashNames();
+        RecordingLauncher launcher = new(FdCommandOutcome.Exited(0));
+
+        _ = Run(launcher, "^-|^q$", option, "echo");
+
+        string[] handedOver = [.. launcher.Launched.SelectMany(commandLine => commandLine.Skip(1))];
+        CollectionAssert.AreEquivalent(new[] { "./-", $"./-{Separator}q", "./-f.txt" }, handedOver);
+    }
+
+    [TestMethod]
+    [DataRow("-x")]
+    [DataRow("-X")]
+    public void Run_WithACommandOnTheSearchPathDash_HandsPathsOverWithADotAndTheNativeSeparator(string option)
+    {
+        AddDashNames();
+        RecordingLauncher launcher = new(FdCommandOutcome.Exited(0));
+
+        _ = Run(launcher, ".", "-", option, "echo", "{}");
+
+        CollectionAssert.AreEqual(new[] { $"echo .{Separator}-{Separator}q" }, launcher.CommandLines());
+    }
+
+    [TestMethod]
+    [DataRow("{}", "./-f.txt")]
+    [DataRow("{//}", ".")]
+    [DataRow("{/}", "-f.txt")]
+    [DataRow("{.}", "-f")]
+    [DataRow("{/.}", "-f")]
+    public void Run_WithAPlaceholderForANameStartingWithADash_GivesTheTextFdGives(string placeholder, string expected)
+    {
+        // fd 10.5.2 itself gives {/}, {.} and {/.} without "./".
+        AddDashNames();
+        RecordingLauncher launcher = new(FdCommandOutcome.Exited(0));
+
+        _ = Run(launcher, "^-f", "-x", "echo", placeholder);
+        _ = Run(launcher, "^-f", "-X", "echo", placeholder);
+
+        CollectionAssert.AreEqual(new[] { "echo " + expected, "echo " + expected }, launcher.CommandLines());
+    }
+
+    private void AddDashNames()
+    {
+        Directory.CreateDirectory(Path.Join(root, "-"));
+        File.WriteAllText(Path.Join(root, "-", "q"), string.Empty);
+        File.WriteAllText(Path.Join(root, "-f.txt"), string.Empty);
+    }
+
+    [TestMethod]
     public void AiHelp_ListsExecAndExecBatch()
     {
         string help = new FdCommand().AiHelp;

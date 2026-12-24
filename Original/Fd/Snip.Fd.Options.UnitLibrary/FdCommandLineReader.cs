@@ -15,6 +15,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
     private FdOptions _options = new();
     private int _index;
     private bool _positionalOnly;
+    private bool _emptyPathGiven;
 
     /// <summary>Reads every argument.</summary>
     /// <returns>The options.</returns>
@@ -26,6 +27,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
             ReadArgument(arguments[_index++]);
         }
 
+        RefuseEmptyPath();
         ValidateExecOptions();
         return _options;
     }
@@ -92,6 +94,19 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
 
         _options = _options with { SearchPaths = [.. _options.SearchPaths, argument] };
         _used.PathsGiven = true;
+        _emptyPathGiven |= argument.Length == 0;
+    }
+
+    /// <summary>
+    /// Refuses an empty search path. clap checks the paths only when it reaches the next option it knows, or the
+    /// end, so an unknown option after an empty path is what it reports.
+    /// </summary>
+    private void RefuseEmptyPath()
+    {
+        if (_emptyPathGiven)
+        {
+            throw FdUsageErrors.Plain("a value is required for '[path]...' but none was supplied");
+        }
     }
 
     private void ReadLong(string body)
@@ -126,6 +141,7 @@ internal sealed class FdCommandLineReader(IReadOnlyList<string> arguments, strin
 
     private void ReadValues(FdOptionSpec spec, string? attached)
     {
+        RefuseEmptyPath();
         IReadOnlyList<string> values = spec.Kind switch
         {
             FdOptionKind.Flag => [],

@@ -18,6 +18,10 @@ asynchronous. fd's display of a search root was measured with the pinned fd 10.5
 | `fd -0 one` | `./a\one.cs` then NUL |
 | `fd one ./a` | `./a\one.cs` |
 | `fd one a/` | `a/one.cs` |
+| `fd` beside a file `-f` and a file `-d\g` | `./-f`, `./-d\`, `./-d\g` (added on 2026-12-23, BL-584) |
+| `fd . -` | `.\-\q` for a file `q` in a directory `-` (BL-584) |
+| `fd . -- -d` | `-d\g` (BL-584) |
+| `fd zzz ""` | `error: a value is required for '[path]...' but none was supplied` and the help footer, exit 2 (BL-584) |
 | `fd x nosuch` | `[fd error]: Search path "nosuch" is not a directory.`, `[fd error]: No valid search paths given.`, exit 1 |
 | `fd cs a nosuch` | the first error line, then the results, exit 0 |
 
@@ -31,7 +35,11 @@ asynchronous. fd's display of a search root was measured with the pinned fd 10.5
 - The working directory, given as `.`, `./` or `.\` or as the default, walks as `./`, as in fd, whose
   errors always show it (`./s\locked`). Results lose the `./` only when no search path is given and
   neither `-0`, `-x` nor `-X` is (corrected on 2026-12-22, BL-427; it used to walk as an empty root).
-  Every other path is joined on as given. With `-a` each root is made absolute through `FdAbsolutePath`.
+  A result that would then start with `-` keeps it, so that a program given the result cannot take it for an
+  option. A search path of `-` walks as `.\-` (`./-` on Unix) for the same reason (both BL-584).
+  Every other path is joined on as given, so `-- -d` gives `-d\g`, bare, to `-x` too, as fd does. fd also
+  gives `{/}`, `{.}` and `{/.}` without `./`, so those can start with a dash, and snip matches it.
+  With `-a` each root is made absolute through `FdAbsolutePath`.
 - A path that is not a directory is reported with fd's text and left out; with none left the
   command exits 1. An invalid pattern exits 1 with `[fd error]: ` and .NET's message, which
   differs from Rust's regex text (a follow-up task).

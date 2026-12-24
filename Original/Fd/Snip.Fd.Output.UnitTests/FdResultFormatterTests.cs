@@ -31,6 +31,24 @@ public sealed class FdResultFormatterTests
     }
 
     [TestMethod]
+    public void FormatResult_NameStartingWithADash_KeepsCurrentDirectory()
+    {
+        // fd 10.5.2, in a directory holding "-f" and "-d\g": a program given the line cannot take it for an option.
+        Assert.AreEqual("./-f\n", Format(Windows(), "./-f"));
+        Assert.AreEqual("./-d\\\n", Format(Windows(), "./-d", isDirectory: true));
+        Assert.AreEqual("./-d\\g\n", Format(Windows(), "./-d\\g"));
+    }
+
+    [TestMethod]
+    public void FormatResult_FormatOfANameStartingWithADash_KeepsCurrentDirectoryOnlyInTheWholePathAndItsParent()
+    {
+        FdOutputSettings settings = Windows(format: "{}|{/}|{//}|{.}|{/.}");
+
+        Assert.AreEqual("./-r.txt|-r.txt|.|-r|-r\n", Format(settings, "./-r.txt"));
+        Assert.AreEqual("./-d\\g|g|./-d|-d\\g|g\n", Format(settings, "./-d\\g"));
+    }
+
+    [TestMethod]
     public void FormatResult_NullSeparator_KeepsCurrentDirectoryAndEndsInNul()
     {
         FdOutputSettings settings = Windows(strip: false, nullSeparator: true);

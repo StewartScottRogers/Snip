@@ -10,21 +10,17 @@ public static class FdPathText
     /// <summary>
     /// Removes a leading current directory component, as fd does by default when no search path
     /// is given: <c>./src/main.rs</c> becomes <c>src/main.rs</c>, and <c>.</c> becomes empty.
+    /// A path that would then start with <c>-</c> is left whole, as fd leaves it: a program given <c>./-f</c>
+    /// cannot take it for an option.
     /// </summary>
     /// <param name="path">The path as the walk produced it.</param>
     /// <param name="nativeSeparator">The platform's own directory separator.</param>
-    /// <returns>The path without its leading <c>.</c> component.</returns>
+    /// <returns>The path without its leading <c>.</c> component, or the path itself.</returns>
     public static string StripCurrentDirectory(string path, char nativeSeparator)
     {
         ArgumentNullException.ThrowIfNull(path);
-        if (path == ".")
-        {
-            return string.Empty;
-        }
-
-        return StartsWithCurrentDirectory(path, nativeSeparator)
-            ? path[SkipSeparators(path, 1, nativeSeparator)..]
-            : path;
+        string stripped = WithoutCurrentDirectory(path, nativeSeparator);
+        return stripped.StartsWith('-') ? path : stripped;
     }
 
     /// <summary>The last component of the path (fd's <c>{/}</c>), or the path itself when it has none.</summary>
@@ -64,7 +60,8 @@ public static class FdPathText
 
     /// <summary>
     /// The path without the extension of its last component (fd's <c>{.}</c>), with a leading
-    /// current directory component removed: <c>./src/main.rs</c> becomes <c>src/main</c>.
+    /// current directory component removed: <c>./src/main.rs</c> becomes <c>src/main</c>, and
+    /// <c>./-f.txt</c> becomes <c>-f</c>, since fd keeps the <c>./</c> before a dash only in a whole path.
     /// </summary>
     /// <param name="path">The path.</param>
     /// <param name="nativeSeparator">The platform's own directory separator.</param>
@@ -75,14 +72,14 @@ public static class FdPathText
         string? name = FileName(path, nativeSeparator);
         if (name is null)
         {
-            return StripCurrentDirectory(path, nativeSeparator);
+            return WithoutCurrentDirectory(path, nativeSeparator);
         }
 
         string directory = Parent(path, nativeSeparator);
         string joined = IsSeparator(directory[^1], nativeSeparator)
             ? directory + FileStem(name)
             : directory + nativeSeparator + FileStem(name);
-        return StripCurrentDirectory(joined, nativeSeparator);
+        return WithoutCurrentDirectory(joined, nativeSeparator);
     }
 
     /// <summary>The last component without its extension (fd's <c>{/.}</c>).</summary>
@@ -112,6 +109,18 @@ public static class FdPathText
     /// <returns><see langword="true"/> for a separator.</returns>
     public static bool IsSeparator(char character, char nativeSeparator) =>
         character == '/' || character == nativeSeparator;
+
+    private static string WithoutCurrentDirectory(string path, char nativeSeparator)
+    {
+        if (path == ".")
+        {
+            return string.Empty;
+        }
+
+        return StartsWithCurrentDirectory(path, nativeSeparator)
+            ? path[SkipSeparators(path, 1, nativeSeparator)..]
+            : path;
+    }
 
     private static bool StartsWithCurrentDirectory(string path, char nativeSeparator) =>
         path.Length > 1 && path[0] == '.' && IsSeparator(path[1], nativeSeparator);

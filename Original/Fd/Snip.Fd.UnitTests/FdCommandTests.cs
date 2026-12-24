@@ -87,6 +87,71 @@ public sealed class FdCommandTests
     }
 
     [TestMethod]
+    public void Run_WithNamesStartingWithADash_KeepsTheirDotSlash()
+    {
+        AddDashNames();
+
+        (int exitCode, string output, string error) = Run("^-|^q$");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual($"./-{Separator}\n./-{Separator}q\n./-d{Separator}\n./-d{Separator}q\n./-f\n", output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    public void Run_WithPrint0AndNamesStartingWithADash_KeepsTheirDotSlash()
+    {
+        AddDashNames();
+
+        (_, string output, _) = Run("-0", "^-f$");
+
+        Assert.AreEqual("./-f\0", output);
+    }
+
+    [TestMethod]
+    [DataRow("\n")]
+    [DataRow("\0", "-0")]
+    public void Run_WithTheSearchPathDash_WalksItAsADotTheNativeSeparatorAndTheDash(string terminator, params string[] options)
+    {
+        AddDashNames();
+
+        (int exitCode, string output, string error) = Run([".", "-", .. options]);
+
+        Assert.AreEqual(0, exitCode);
+        Assert.AreEqual($".{Separator}-{Separator}q{terminator}", output);
+        Assert.AreEqual(string.Empty, error);
+    }
+
+    [TestMethod]
+    public void Run_WithAnotherSearchPathStartingWithADash_PrintsItAsGivenAsFdDoes()
+    {
+        AddDashNames();
+
+        (_, string output, _) = Run(".", "--", "-d");
+
+        Assert.AreEqual($"-d{Separator}q\n", output);
+    }
+
+    [TestMethod]
+    public void Run_WithAnEmptySearchPath_GivesClapsErrorAndSearchesNothing()
+    {
+        (int exitCode, string output, string error) = Run("one", "");
+
+        Assert.AreEqual(2, exitCode);
+        Assert.AreEqual(string.Empty, output);
+        Assert.AreEqual("error: a value is required for '[path]...' but none was supplied\n\nFor more information, try '--help'.\n", error);
+    }
+
+    private void AddDashNames()
+    {
+        Directory.CreateDirectory(Path.Join(root, "-"));
+        Directory.CreateDirectory(Path.Join(root, "-d"));
+        File.WriteAllText(Path.Join(root, "-", "q"), string.Empty);
+        File.WriteAllText(Path.Join(root, "-d", "q"), string.Empty);
+        File.WriteAllText(Path.Join(root, "-f"), string.Empty);
+    }
+
+    [TestMethod]
     public void Run_WithGlob_MatchesNamesAgainstTheGlob()
     {
         (_, string output, _) = Run("-g", "*.txt");
