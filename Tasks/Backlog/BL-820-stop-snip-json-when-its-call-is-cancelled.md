@@ -1,5 +1,5 @@
 ---
-id: BL-814
+id: BL-820
 title: Stop snip json when its call is cancelled
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-814 — Stop snip json when its call is cancelled
+# BL-820 — Stop snip json when its call is cancelled
 
 ## Goal
 

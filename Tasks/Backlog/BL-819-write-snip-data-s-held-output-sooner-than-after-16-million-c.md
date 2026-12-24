@@ -1,5 +1,5 @@
 ---
-id: BL-813
+id: BL-819
 title: Write snip data's held output sooner than after 16 million characters
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-813 — Write snip data's held output sooner than after 16 million characters
+# BL-819 — Write snip data's held output sooner than after 16 million characters
 
 ## Goal
 

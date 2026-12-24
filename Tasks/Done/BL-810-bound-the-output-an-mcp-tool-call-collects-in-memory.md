@@ -31,8 +31,8 @@ Decide the limit and record it in an ADR. A writer that throws once the limit is
 ## Notes
 
 - Plan and decisions: ADR-0348. `touches` widened to the protocol library, because calls at once add up there, and to the server's tests and documents.
-- Measured (Release build, Windows): the 82 MB call peaked at 1.8 GB before and 67 MB after; 16 calls at once at 436 MB (`snip json`) and 882 MB (`snip data`, BL-813); calls within the limit as fast as before.
-- Filed: BL-812 (what a command holds), BL-813 (Miller's held output), BL-814 (cancelling `snip json`).
+- Measured (Release build, Windows): the 82 MB call peaked at 1.8 GB before and 67 MB after; 16 calls at once at 436 MB (`snip json`) and 882 MB (`snip data`, BL-819); calls within the limit as fast as before.
+- Filed: BL-818 (what a command holds), BL-819 (Miller's held output), BL-820 (cancelling `snip json`).
 
 ## Log
 

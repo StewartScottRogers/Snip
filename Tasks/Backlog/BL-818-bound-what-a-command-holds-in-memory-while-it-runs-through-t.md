@@ -1,5 +1,5 @@
 ---
-id: BL-812
+id: BL-818
 title: Bound what a command holds in memory while it runs through the MCP server
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-812 — Bound what a command holds in memory while it runs through the MCP server
+# BL-818 — Bound what a command holds in memory while it runs through the MCP server
 
 ## Goal
 
