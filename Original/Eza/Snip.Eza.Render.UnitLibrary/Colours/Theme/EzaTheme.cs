@@ -66,7 +66,7 @@ public sealed class EzaTheme
     /// <returns>The key.</returns>
     public static string FileClassKey(FileClass fileClass) => FileClassKeys[(int)fileClass];
 
-    /// <summary>Returns the key of an entry kind, as it colours a name and the first character of the permissions column.</summary>
+    /// <summary>Returns the key of an entry kind, as it colours a name (the permissions column's first character differs for a file, and for a link on Windows).</summary>
     /// <param name="kind">The entry kind.</param>
     /// <returns><c>fi</c>, <c>di</c>, <c>ln</c>, <c>pi</c>, <c>so</c>, <c>cd</c> or <c>bd</c>.</returns>
     public static string KindKey(EntryKind kind) => kind switch
@@ -80,7 +80,7 @@ public sealed class EzaTheme
         _ => "fi",
     };
 
-    /// <summary>Returns the style of an entry kind (the <see cref="KindKey"/>), as in the permissions column's first character.</summary>
+    /// <summary>Returns the style of an entry kind (the <see cref="KindKey"/>).</summary>
     /// <param name="kind">The entry kind.</param>
     /// <returns>The style.</returns>
     public AnsiStyle KindStyle(EntryKind kind) => this[KindKey(kind)];
