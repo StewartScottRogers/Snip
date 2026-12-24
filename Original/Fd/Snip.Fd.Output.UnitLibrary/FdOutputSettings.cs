@@ -14,4 +14,8 @@ public sealed record FdOutputSettings(
     string? PathSeparator,
     bool NullSeparator,
     bool StripCurrentDirectoryPrefix,
-    FdFormatTemplate? Format);
+    FdFormatTemplate? Format)
+{
+    /// <summary>Gets a value indicating whether control and invisible characters are written as text, as fd does at a terminal.</summary>
+    public bool EscapesInvisibleCharacters { get; init; }
+}

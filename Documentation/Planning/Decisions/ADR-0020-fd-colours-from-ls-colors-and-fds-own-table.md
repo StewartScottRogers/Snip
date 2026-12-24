@@ -1,6 +1,6 @@
 # ADR-0020 — fd's colours come from LS_COLORS or fd's own table, as fd 10.5.2 prints them
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-0324 (links, modes, `0`, and styles that are missing or invalid)
 - **Date:** 2026-12-16
 - **Decided by:** Claude under Stewart's delegation (BL-042)
 

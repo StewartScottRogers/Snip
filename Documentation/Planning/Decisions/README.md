@@ -287,3 +287,4 @@ as one line.
 | [0319](ADR-0319-snip-view-pages-colours-and-decorates-by-itself-at-a-terminal.md) | snip view pages, colours and decorates by itself at a terminal | Accepted | 2026-12-23 |
 | [0318](ADR-0318-snip-disk-s-filters-follow-gdu-s-and-take-the-marks-away-at-once.md) | snip disk's filters follow gdu's, and take the marks away at once | Accepted | 2026-12-23 |
 | [0313](ADR-0313-snip-disk-s-file-viewer-reads-beside-the-ui-holds-64-mib-and-shows-errors-that-can-be-closed.md) | snip disk's file viewer reads beside the UI, holds 64 MiB, and shows errors that can be closed | Accepted | 2026-12-23 |
+| [0324](ADR-0324-snip-find-colours-links-modes-and-special-files-as-the-lscolors-crate-does.md) | snip find colours links, modes and special files as the lscolors crate does | Accepted | 2026-12-23 |

@@ -43,8 +43,9 @@ internal static class FdAiHelp
           not their targets. The last occurrence wins. On Windows `-o` is an unknown argument (exit 2).
         - `-a`, `--absolute-path`: print absolute paths.
         - `-c`, `--color <when>`: `auto` (the default: colour when standard output is a terminal and
-          `NO_COLOR` is not set), `always` or `never`. Colours come from `LS_COLORS`, else fd's own
-          defaults; directories, extensions and (on Linux and macOS) executables are coloured as fd does.
+          `NO_COLOR` is not set or empty), `always` or `never`. Colours come from `LS_COLORS`, else fd's own
+          defaults; directories, extensions, links, links to nothing and (on Linux and macOS) modes, pipes,
+          sockets and devices are coloured as fd does. At a terminal, control characters in names are shown as `\x1B`.
         - `-0`, `--print0`: end each result with NUL instead of a newline.
         - `-j`, `--threads <num>`: how many `-x` commands run at once (at least 1; default the number
           of logical CPUs); the search itself runs on one thread, so results come in name order.

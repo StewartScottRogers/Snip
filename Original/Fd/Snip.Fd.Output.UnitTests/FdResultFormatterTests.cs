@@ -127,7 +127,7 @@ public sealed class FdResultFormatterTests
     private const string Escape = "\u001b";
 
     private static string Coloured(FdOutputSettings settings, FdColourTable colours, string path, bool isDirectory = false, bool isExecutable = false) =>
-        new FdResultFormatter(settings, colours).FormatResult(path, isDirectory, isExecutable);
+        new FdResultFormatter(settings, colours).FormatResult(path, isDirectory, colours.StyleFor(new ColouredEntry(path.Split('/', '\\')[^1], isDirectory ? FdFileKind.Directory : FdFileKind.File) { Mode = isExecutable ? 0x1ED : 0x1A4 }));
 
     private static string Paint(string style, string text) => Escape + "[" + style + "m" + text + Escape + "[0m";
 
@@ -191,5 +191,25 @@ public sealed class FdResultFormatterTests
 
         Assert.AreEqual("src\\main.rs\n", Coloured(Windows(), colours, "./src\\main.rs"));
         Assert.AreEqual("src\\sub\\\n", Coloured(Windows(), colours, "./src\\sub", isDirectory: true));
+    }
+
+    [TestMethod]
+    public void FormatResult_LinkStyle_PaintsTheNameWithItAndTheParentAsADirectory()
+    {
+        FdResultFormatter formatter = new(Windows(), FdColourTable.FdDefault);
+
+        Assert.AreEqual(Paint("38;5;81", "src\\") + Paint("38;5;203", "link") + "\n", formatter.FormatResult("./src\\link", isDirectory: false, "38;5;203"));
+    }
+
+    [TestMethod]
+    public void FormatResult_AtATerminal_EscapesInvisibleCharactersInTheParentAndTheName()
+    {
+        const string Path = "./d\u001b\\n\u202E";
+        FdOutputSettings terminal = Windows() with { EscapesInvisibleCharacters = true };
+
+        Assert.AreEqual("d\\x1B\\n\\u{202E}\\\n", Format(terminal, Path, isDirectory: true));
+        Assert.AreEqual(Paint("38;5;81", "d\\x1B\\") + "n\\u{202E}\n", Coloured(terminal, FdColourTable.FdDefault, Path));
+        Assert.AreEqual("n\\u{202E}\n", Format(Windows(format: "{/}") with { EscapesInvisibleCharacters = true }, Path));
+        Assert.AreEqual("d\u001b\\n\u202E\n", Format(Windows(), Path));
     }
 }
