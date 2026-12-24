@@ -31,3 +31,4 @@ BL-282 ported it (ADR-0264) and compared it with gdu only where no extents are s
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 548d0872 011f7126 afa6a2f6.
