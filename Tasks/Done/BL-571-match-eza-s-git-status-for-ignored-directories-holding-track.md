@@ -8,7 +8,7 @@ depends-on: [BL-288]
 touches: [Documentation/Planning/Decisions, Original/Eza/Snip.Eza.UnitLibrary, Original/Eza/Snip.Eza.UnitTests/Listing, Original/Eza/Snip.Eza.Git.UnitLibrary, Original/Eza/Snip.Eza.Git.UnitTests, Original/Eza/Snip.Eza.Metadata.UnitLibrary/Reading, Original/Eza/Snip.Eza.Tree.UnitLibrary, Original/Eza/Snip.Eza.Tree.UnitTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-23
 ---
 # BL-571 — Match eza's git status for ignored directories holding tracked files, core.ignorecase, nested and broken repositories
 
@@ -29,9 +29,9 @@ Also --git-repos-no-status computes the state it does not show; with a broken in
 
 ## Acceptance criteria
 
-- [ ] Unit tests in Snip.Eza.Git.UnitTests pin each measured case above.
-- [ ] --git-repos-no-status can read a branch without computing the repository's status.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Eza.Git.UnitLibrary passes every gate.
+- [x] Unit tests in Snip.Eza.Git.UnitTests pin each measured case above.
+- [x] --git-repos-no-status can read a branch without computing the repository's status.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Eza.Git.UnitLibrary passes every gate.
 
 ## Notes
 
@@ -45,10 +45,11 @@ Also --git-repos-no-status computes the state it does not show; with a broken in
   rules, tracked files, nested .git folders) and 150 with core.ignorecase on Linux, none different. Earlier builds: 43 repositories and 11 command lines with a
   FILE in another case on Windows, and listings of 40,000 and 10,000 files on Linux. That full set was not repeated with the final code.
 - Left different, on Linux unless said: junk packed-refs in --git-repos (`- -`, eza `+ -`); an index path starting with `/`; names that are not UTF-8, which .NET cannot open;
-  core.ignorecase on with names that differ only in case side by side; a named pipe as config, index or .gitignore, where eza hangs and snip does not.
+  core.ignorecase on with names that differ only in case side by side; a named pipe as config, index or .gitignore, where eza hangs and snip does not. BL-791 has the first two and the fourth.
 - Network paths in a repository's files were tried on snip only, with a host that does not exist: no wait.
 
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: fd6174fd ce78c0e3 96d7f967.
+- 2026-12-23: Doing -> Done. Ignored folders with tracked files, ignorecase, nested, broken and hostile repositories match eza 0.23.5; ADR-0326 lists what stays different.

@@ -1,5 +1,5 @@
 ---
-id: BL-781
+id: BL-791
 title: Match eza's git status for junk packed-refs, includeIf, an index path starting with a slash and case-only name pairs
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-781 — Match eza's git status for junk packed-refs, includeIf, an index path starting with a slash and case-only name pairs
+# BL-791 — Match eza's git status for junk packed-refs, includeIf, an index path starting with a slash and case-only name pairs
 
 ## Goal
 
