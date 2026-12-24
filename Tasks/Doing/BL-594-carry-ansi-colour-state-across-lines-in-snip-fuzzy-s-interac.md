@@ -33,3 +33,4 @@ BL-406 carries the background for the filter (`FzfCarriedBackground`, `FzfFilter
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 5e1ee40e 105f516f 8ba868ba.
