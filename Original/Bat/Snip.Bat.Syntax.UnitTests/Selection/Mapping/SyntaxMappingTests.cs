@@ -49,7 +49,7 @@ public sealed class SyntaxMappingTests
     [TestMethod]
     public void FromOptions_ValueWithSeveralColons_SplitsAtTheLast()
     {
-        SyntaxMapping mapping = SyntaxMapping.FromOptions(["C:/x/*.foo:Python", "*.bar:Rust"], [".dev"], BatBuiltinMappings.Common(_ => null), backslashSeparates: false);
+        SyntaxMapping mapping = SyntaxMapping.FromOptions(["C:/x/*.foo:Python", "*.bar:Rust"], [".dev"], BatBuiltinMappings.For(MappingPlatform.Windows, _ => null), backslashSeparates: false);
 
         Assert.AreEqual("*.bar", mapping.Rules[0].Glob);
         Assert.AreEqual("C:/x/*.foo", mapping.Rules[1].Glob);

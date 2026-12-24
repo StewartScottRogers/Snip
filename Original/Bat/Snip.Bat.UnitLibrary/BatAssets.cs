@@ -72,10 +72,11 @@ internal sealed class BatAssets
 
     /// <summary>bat's builtin mapping rules, where one that names a syntax Snip does not bundle, and the user has not added, maps to no
     /// syntax: a file it matches is then printed as Plain Text rather than refused for an unknown syntax.</summary>
+    /// <param name="platform">The operating system whose rules bat has.</param>
     /// <param name="readVariable">Reads an environment variable, or <see langword="null"/> when it is not set.</param>
     /// <returns>The rules.</returns>
-    public IReadOnlyList<SyntaxMappingRule> BuiltinRules(Func<string, string?> readVariable) =>
-        [.. BatBuiltinMappings.Common(readVariable).Select(rule => UnbundledSyntaxes.Contains(rule.SyntaxName) && !customSyntaxNames.Contains(rule.SyntaxName!, StringComparer.OrdinalIgnoreCase)
+    public IReadOnlyList<SyntaxMappingRule> BuiltinRules(MappingPlatform platform, Func<string, string?> readVariable) =>
+        [.. BatBuiltinMappings.For(platform, readVariable).Select(rule => UnbundledSyntaxes.Contains(rule.SyntaxName) && !customSyntaxNames.Contains(rule.SyntaxName!, StringComparer.OrdinalIgnoreCase)
             ? new SyntaxMappingRule(rule.Glob, SyntaxMappingTargetKind.MapToUnknown, null, caseSensitive: false)
             : rule)];
 

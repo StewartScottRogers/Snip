@@ -190,9 +190,12 @@ public sealed partial class BatCommandTests
     }
 
     [TestMethod]
-    public void BuiltinRules_EveryRule_NamesABundledSyntax()
+    [DataRow(MappingPlatform.Windows)]
+    [DataRow(MappingPlatform.Linux)]
+    [DataRow(MappingPlatform.MacOS)]
+    public void BuiltinRules_EveryRule_NamesABundledSyntax(MappingPlatform platform)
     {
-        foreach (SyntaxMappingRule rule in BatAssets.BuiltIn.BuiltinRules(_ => "/h"))
+        foreach (SyntaxMappingRule rule in BatAssets.BuiltIn.BuiltinRules(platform, _ => "/h"))
         {
             Assert.IsTrue(rule.SyntaxName is null || BatAssets.BuiltIn.Catalogue.FindByToken(rule.SyntaxName) is not null, rule.SyntaxName);
         }

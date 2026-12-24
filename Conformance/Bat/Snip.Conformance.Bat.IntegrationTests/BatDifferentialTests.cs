@@ -30,6 +30,9 @@ public sealed class BatDifferentialTests
         .AddFile("s.txt", "a\n\n\n\nb\tc\n")
         .AddFile("b.bin", "x\0y")
         .AddFile("a.rs", "// sum\nfn main() {\n    println!(\"{}\", 1 + 2);\n}\n")
+        .AddFile("a.ksh", "if true; then echo \"$x\"; fi\n")
+        .AddFile("home/.config/containers/a.conf", "a = \"b\"\n")
+        .AddFile("xdg/containers/sub/a.conf", "a = \"b\"\n")
         .AddFile("escapes.txt", "\u001b[1;31mred\u001b[22m thin\nstill\u001b[0m a \u001b]8;;http://x.y/\u001b\\link over the edge\u001b]8;;\u001b\\ b \u001b(0lqk\u001b(B\n")
         .AddDirectory("dd");
 
@@ -49,7 +52,10 @@ public sealed class BatDifferentialTests
         ["BAT_WIDTH"] = null,
         ["COLORTERM"] = "truecolor",
         ["NO_COLOR"] = null,
+        ["HOME"] = "no-home",
         ["PAGER"] = null,
+        ["PARU_CONF"] = null,
+        ["XDG_CONFIG_HOME"] = "no-xdg",
     };
 
     public TestContext TestContext { get; set; } = null!;
@@ -134,6 +140,47 @@ public sealed class BatDifferentialTests
         await AssertMatchesBatAsync(new(["view"], ["--list-languages", .. commandLine.Split(' ')]));
 
     [TestMethod]
+    [DataRow("-f --style=plain a.ksh")]
+    [DataRow("-f --style=plain home/.config/containers/a.conf")]
+    [DataRow("-f --style=plain xdg/containers/sub/a.conf")]
+    public async Task BuiltinMapping_MatchesBat(string commandLine) =>
+        await AssertMatchesBatAsync(new(["view"], commandLine.Split(' ')));
+
+    // The variables' values are globs that find the fixture wherever it is; neither program looks for a file in them.
+    [TestMethod]
+    [DataRow("**/home", null, "home/.config/containers/a.conf")]
+    [DataRow("**/home", null, "xdg/containers/sub/a.conf")]
+    [DataRow(null, "**/xdg", "xdg/containers/sub/a.conf")]
+    [DataRow("a[", "**/xdg", "home/.config/containers/a.conf")]
+    [DataRow("a[", "**/xdg", "xdg/containers/sub/a.conf")]
+    public async Task BuiltinMapping_OfAVariablesFolder_MatchesBat(string? home, string? xdgConfigHome, string file) =>
+        await AssertMatchesBatAsync(new(["view"], ["-f", "--style=plain", file])
+        {
+            Environment = new Dictionary<string, string?>(Environment) { ["HOME"] = home, ["XDG_CONFIG_HOME"] = xdgConfigHome },
+        });
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Linux)]
+    [DataRow("/etc/os-release")]
+    [DataRow("/etc/profile")]
+    public async Task BuiltinMapping_OfASystemFile_MatchesBat(string file) =>
+        await AssertMatchesBatAsync(new(["view"], ["-f", "--style=plain", file]));
+
+    // Snip bundles no INI syntax, for want of a licence (ADR-0044), so both programs get this test's own from their config directory.
+    // Only a build of bat for Linux maps *.service to it. The build's own output names other cache files (BatCacheDifferentialTests).
+    [TestMethod]
+    public async Task BuiltinMapping_OfASystemdUnitWithAnIniSyntaxOfTheUsers_MatchesBat()
+    {
+        string bat = FindBatOrEndInconclusive();
+        ProcessResult expected = await ViewUnitAsync(bat, []);
+        ProcessResult actual = await ViewUnitAsync(SnipExecutablePath, ["view"]);
+
+        Assert.AreEqual(string.Empty, ProcessResultComparer.DescribeDifferences(expected, actual));
+        string coloursOfTheUnit = Encoding.UTF8.GetString(actual.StandardOutput.Span);
+        Assert.AreEqual(OperatingSystem.IsLinux(), coloursOfTheUnit.Contains("\u001b[0m\u001b[", StringComparison.Ordinal), coloursOfTheUnit);
+    }
+
+    [TestMethod]
     [DataRow("--theme nosuch a.txt")]
     [DataRow("-l nosuchlang a.txt")]
     [DataRow("-r x a.txt")]
@@ -169,12 +216,7 @@ public sealed class BatDifferentialTests
 
     private async Task AssertMatchesBatAsync(DifferentialCase differentialCase, FixtureTreeBuilder? fixture = null)
     {
-        string? bat = UpstreamEnvironment.Find("bat", System.Environment.GetEnvironmentVariable);
-        if (bat is null)
-        {
-            Assert.Inconclusive($"bat is not installed: set {UpstreamEnvironment.VariableName("bat")} with Set-DifferentialEnvironment.ps1.");
-        }
-
+        string bat = FindBatOrEndInconclusive();
         if (differentialCase.Environment.Count == 0)
         {
             differentialCase = differentialCase with { Environment = Environment };
@@ -186,6 +228,43 @@ public sealed class BatDifferentialTests
             DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), bat, SnipExecutablePath)
                 .RunAsync(differentialCase, fixture ?? Fixture, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
             Assert.IsTrue(outcome.IsMatch, $"bat {string.Join(' ', differentialCase.Arguments)}{System.Environment.NewLine}{outcome.DifferenceReport}");
+        }
+        finally
+        {
+            temporary.Delete(recursive: true);
+        }
+    }
+
+    private static string FindBatOrEndInconclusive()
+    {
+        string? bat = UpstreamEnvironment.Find("bat", System.Environment.GetEnvironmentVariable);
+        if (bat is null)
+        {
+            Assert.Inconclusive($"bat is not installed: set {UpstreamEnvironment.VariableName("bat")} with Set-DifferentialEnvironment.ps1.");
+        }
+
+        return bat;
+    }
+
+    private async Task<ProcessResult> ViewUnitAsync(string program, string[] prefix)
+    {
+        const string ini = "%YAML 1.2\n---\nname: INI\nfile_extensions: [ini]\nscope: source.ini\ncontexts:\n  main:\n"
+            + "    - match: '^\\[.*\\]'\n      scope: entity.name.section.ini\n    - match: '^\\w+'\n      scope: keyword.other.ini\n";
+        DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-bat-");
+        try
+        {
+            using FixtureTree tree = new FixtureTreeBuilder()
+                .AddFile(EmptyConfigFile, string.Empty)
+                .AddFile("a.service", "[Unit]\nDescription=x\n")
+                .AddFile("config/syntaxes/INI.sublime-syntax", ini)
+                .WriteTo(Path.Combine(temporary.FullName, "fixture"));
+            Dictionary<string, string?> environment = new(Environment) { ["BAT_CONFIG_DIR"] = "config", ["BAT_CACHE_PATH"] = "kept" };
+            ProcessResult build = await RunAsync("cache", "--build");
+            Assert.AreEqual(0, build.ExitCode, Encoding.UTF8.GetString(build.StandardError.Span));
+            return await RunAsync("-f", "--style=plain", "a.service");
+
+            Task<ProcessResult> RunAsync(params string[] arguments) => new ChildProcessRunner().RunAsync(
+                new ProcessCommand(program, [.. prefix, .. arguments], tree.RootPath) { Environment = environment }, TestContext.CancellationToken);
         }
         finally
         {

@@ -192,7 +192,7 @@ public sealed class SyntaxSelectorTests
     [TestMethod]
     public void SelectForPath_WindowsPath_ReadsBackslashesAsSeparators()
     {
-        SyntaxMapping mapping = SyntaxMapping.FromOptions(["**/sub/*.foo:Python"], [], BatBuiltinMappings.Common(_ => null), backslashSeparates: true);
+        SyntaxMapping mapping = SyntaxMapping.FromOptions(["**/sub/*.foo:Python"], [], BatBuiltinMappings.For(MappingPlatform.Windows, _ => null), backslashSeparates: true);
         SyntaxSelector selector = new(Embedded.Value, mapping);
 
         Assert.AreEqual("Python", selector.SelectForPath("C:\\work\\sub\\x.foo")?.Name);
@@ -218,5 +218,5 @@ public sealed class SyntaxSelectorTests
     }
 
     private static SyntaxSelector CreateSelector(string[] mapSyntax, string[] ignoredSuffixes)
-        => new(Embedded.Value, SyntaxMapping.FromOptions(mapSyntax, ignoredSuffixes, BatBuiltinMappings.Common(_ => null), backslashSeparates: false));
+        => new(Embedded.Value, SyntaxMapping.FromOptions(mapSyntax, ignoredSuffixes, BatBuiltinMappings.For(MappingPlatform.Windows, _ => null), backslashSeparates: false));
 }

@@ -41,7 +41,7 @@ public sealed class SyntaxMapping
     /// wins over an earlier one.</summary>
     /// <param name="mapSyntax">The <c>--map-syntax</c> values in the order given.</param>
     /// <param name="ignoredSuffixes">The <c>--ignored-suffix</c> values in the order given.</param>
-    /// <param name="builtinRules">bat's builtin rules (<see cref="BatBuiltinMappings.Common"/>).</param>
+    /// <param name="builtinRules">bat's builtin rules (<see cref="BatBuiltinMappings.For"/>).</param>
     /// <param name="backslashSeparates">Whether a backslash separates folders and so never escapes in a glob, as on Windows.</param>
     /// <returns>The mapping.</returns>
     /// <exception cref="SyntaxSelectionException">A value has no colon, or its glob does not parse; the message is bat's.</exception>

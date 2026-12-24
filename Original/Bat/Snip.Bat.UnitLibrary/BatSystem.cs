@@ -4,6 +4,7 @@ using Snip.Bat.Decorations.Changes;
 using Snip.Bat.Diagnostics;
 using Snip.Bat.Options;
 using Snip.Bat.Pager;
+using Snip.Bat.Syntax.Selection.Mapping;
 using Snip.Bat.UserFiles;
 
 namespace Snip.Bat;
@@ -22,6 +23,7 @@ namespace Snip.Bat;
 /// <param name="ReadPlatform">Reads what <c>--diagnostic</c> says of the machine.</param>
 /// <param name="CurrentDirectory">Reads the working directory relative paths start from.</param>
 /// <param name="Windows">Whether this is Windows: backslashes separate folders and completion scripts end lines in CRLF.</param>
+/// <param name="MappingPlatform">The operating system whose builtin syntax mapping rules apply.</param>
 /// <param name="DefaultConfigDirectory">bat's config directory when <c>BAT_CONFIG_DIR</c> is not set.</param>
 /// <param name="DefaultCacheDirectory">bat's cache directory when <c>BAT_CACHE_PATH</c> is not set.</param>
 internal sealed record BatSystem(
@@ -37,6 +39,7 @@ internal sealed record BatSystem(
     Func<BatPlatform> ReadPlatform,
     Func<string> CurrentDirectory,
     bool Windows,
+    MappingPlatform MappingPlatform,
     string DefaultConfigDirectory,
     string DefaultCacheDirectory)
 {
@@ -94,6 +97,7 @@ internal sealed record BatSystem(
             SystemBatPlatform.Read,
             () => Environment.CurrentDirectory,
             windows,
+            BatBuiltinMappings.PlatformOf(windows, OperatingSystem.IsMacOS()),
             BatDirectories.DefaultConfigDirectory(windows, readVariable, Environment.GetFolderPath),
             BatDirectories.DefaultCacheDirectory(windows, readVariable, Environment.GetFolderPath));
     }

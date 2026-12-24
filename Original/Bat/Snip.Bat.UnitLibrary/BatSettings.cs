@@ -210,7 +210,7 @@ internal sealed record BatSettings
     {
         try
         {
-            return SyntaxMapping.FromOptions([.. options.MapSyntax], [.. options.IgnoredSuffixes], assets.BuiltinRules(system.ReadVariable), system.Windows);
+            return SyntaxMapping.FromOptions([.. options.MapSyntax], [.. options.IgnoredSuffixes], assets.BuiltinRules(system.MappingPlatform, system.ReadVariable), system.Windows);
         }
         catch (SyntaxSelectionException refused)
         {
