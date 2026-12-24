@@ -10,6 +10,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - The tree is `DiskItem`, `DiskFile` and `DiskDirectory`; children are files first, then directories, each in name order, as gdu lists them.
 - A tree changes only through `DiskDirectory.Remove`, `ReplaceWithEmptyFile` and `ReplaceWithNewScan` (ADR-0197): the first two adjust the totals above as gdu does after a delete, the last adds the whole tree up again.
 - No walk over a tree recurses (ADR-0261): .NET ends the process when a stack is full. A tree read from a file sets `ParentPathSeparator`, and `FullPath` is then joined at each call: never ask for it in a loop over every item.
+- `ScanTally` counts what a scan finds while it runs, as gdu does for its progress line (ADR-0414); the terminal UI counts for itself in `ScanProgressFilter`.
 - Seams: `IScanFileSystem` (`SystemScanFileSystem` is the real disk; tests use an in-memory fake) and `IScanFilter` (BL-084's filters go in `Filters/`, one file each).
 - A listed symbolic link keeps its own text in `DiskFile.SymlinkTarget` (ADR-0156), read through `IScanFileSystem.ReadLinkText`, a default member over `FileSystemInfo.LinkTarget` that fakes override; a root keeps none.
 - On Windows `ReadDirectory` lists a junction or mounted volume as a regular file of no bytes, told by its reparse tag (`Windows/MountPoints`, ADR-0219), so the scan never goes through one; `GetEntry` calls a junction a symbolic link, for roots.

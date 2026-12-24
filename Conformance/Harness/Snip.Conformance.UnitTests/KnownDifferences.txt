@@ -197,3 +197,4 @@ data: on Windows, wildcards are not expanded when the process has no standard ou
 find: on Windows, fd refuses a bare CON as a search path, where snip walks a folder of that name (ADR-0397, BL-915)
 find: on Windows, -S over a UNC path leaves out files named like a device, such as COM1 or NUL (ADR-0397, BL-915)
 find: on Windows, a search path that ends in \. gives another result than fd's with --color and in -x with {.} or {//} (ADR-0397, BL-915)
+disk: at a terminal, -o - writes the export alone, where gdu without -p writes its progress line into the first line of the export; and the progress line counts an archive that --archive-browsing opens as one item, and says Calculating disk usage... while --db stores the scan (ADR-0414)

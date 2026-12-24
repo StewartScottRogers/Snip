@@ -36,6 +36,9 @@ public sealed record ScanOptions
     /// <summary>Gets what is told of everything the scan leaves out or cannot read; <see langword="null"/> for nothing.</summary>
     public IScanLog? Log { get; init; }
 
+    /// <summary>Gets what counts what the scan finds while it runs; <see langword="null"/> when nobody asks. A <see cref="ScanTally"/> counts one scan.</summary>
+    public ScanTally? Tally { get; init; }
+
     /// <summary>Gets how many directories are read at once, as gdu caps <see cref="MaxCores"/>.</summary>
     /// <param name="processorCount">The machine's processor count.</param>
     /// <returns>The degree of parallelism.</returns>

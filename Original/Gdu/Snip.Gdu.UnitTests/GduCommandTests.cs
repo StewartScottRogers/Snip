@@ -163,7 +163,7 @@ public sealed class GduCommandTests
         (int exitCode, string output, _) = machine.Run("-nac", "t");
 
         Assert.AreEqual(0, exitCode);
-        Assert.AreEqual(ListingOfT, output);
+        Assert.AreEqual("\r" + new string(' ', 100) + "\r" + ListingOfT, output);
     }
 
     [TestMethod]

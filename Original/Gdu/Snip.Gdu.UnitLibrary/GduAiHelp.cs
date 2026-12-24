@@ -33,8 +33,11 @@ internal static class GduAiHelp
           decimal prefixes; `human-readable` or a value gdu cannot read changes nothing.
         - At a terminal a listing and the `-d` table are coloured, in wider columns; `-c`, `--no-color` (or `no-color: true` in the
           config file) prints the form a pipe gets. `NO_COLOR` set to anything but nothing, or `TERM=dumb`, takes away the
-          colours and keeps the wide columns. gdu's progress line is not shown. As in gdu, names are written unchanged, control
+          colours and keeps the wide columns. As in gdu, names are written unchanged, control
           characters included.
+        - At a terminal without `-p` a line shows how far a scan has come, or that an export is being read or written, and is blanked
+          before the listing or an error; `-u` gives its spinner ASCII characters. A pipe, a file, `-o -` and a listing from `-r` never
+          get it.
         - Filters: `-i`, `--ignore-dirs <paths>`; `-I`, `--ignore-dirs-pattern <regexes>`;
           `-X`, `--ignore-from <file>`; `-G`, `--ignore-from-gitignore <file>`; `-H`, `--no-hidden`;
           `-T`, `--type <exts>`; `-E`, `--exclude-type <exts>`; `--min-size <bytes>`;

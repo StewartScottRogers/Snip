@@ -35,6 +35,7 @@ public sealed class JsonAnalysisFileTests
         JsonImportOutcome outcome = JsonAnalysisFile.Read(path, windows);
 
         Assert.AreEqual(($"opening input file: open {path}: {reason}", (DiskDirectory?)null), (outcome.ErrorMessage, outcome.Root));
+        Assert.IsFalse(outcome.IsOpened);
     }
 
     [TestMethod]
@@ -57,6 +58,7 @@ public sealed class JsonAnalysisFileTests
         JsonImportOutcome outcome = JsonAnalysisFile.Read(_directory, windows);
 
         Assert.AreEqual($"reading analysis: read {_directory}: {reason}", outcome.ErrorMessage);
+        Assert.IsTrue(outcome.IsOpened);
     }
 
     [TestMethod]

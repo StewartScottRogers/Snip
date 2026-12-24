@@ -2,7 +2,7 @@ namespace Snip.Conformance.Gdu;
 
 /// <summary>
 /// Compares what <c>snip disk</c> and the pinned gdu 6.0.0 write to a pseudo-terminal, byte for byte: the coloured listing and
-/// what turns its colours off (ADR-0294). Every case passes <c>-p</c>, since snip does not show gdu's progress line yet.
+/// what turns its colours off (ADR-0294), and the progress line without <c>-p</c> (ADR-0414).
 /// </summary>
 /// <remarks>Linux only: the pseudo-terminal is util-linux's <c>script</c>, and macOS's program of that name takes other options.</remarks>
 [TestClass]
@@ -14,6 +14,7 @@ public sealed class GduTerminalDifferentialTests
 
     private static readonly FixtureTreeBuilder Fixture = new FixtureTreeBuilder()
         .AddFile("empty.yaml", string.Empty)
+        .AddFile("export.json", "[1,2,{\"progname\":\"gdu\"},[{\"name\":\"/d\"},{\"name\":\"f\",\"asize\":2000}]]")
         .AddFile("no-color.yaml", "no-color: true\n")
         .AddFile("style.yaml", "style:\n  result-row:\n    number-color: \"#00ff00\"\n    directory-color: green\n")
         .AddFileOfSize("t/a/one.txt", 1000)
@@ -44,6 +45,26 @@ public sealed class GduTerminalDifferentialTests
     [DataRow("-npa names")]
     [DataRow("-npa --depth 1 names")]
     [DataRow("-np nosuch")]
+    [DataRow("-na t")]
+    [DataRow("-nac t")]
+    [DataRow("-nau t")]
+    [DataRow("-sa t")]
+    [DataRow("-a -t 2 t")]
+    [DataRow("-na --depth 1 t")]
+    [DataRow("-na t/a t/c")]
+    [DataRow("-na t/a t/c/x.yaml")]
+    [DataRow("-na t/a/one.txt")]
+    [DataRow("-n nosuch")]
+    [DataRow("-na -f export.json")]
+    [DataRow("-nacu -f export.json")]
+    [DataRow("-n -f empty.yaml")]
+    [DataRow("-n -f nosuch.json")]
+    [DataRow("-n -f t")]
+    [DataRow("-o written.json t")]
+    [DataRow("-cu -o written.json t")]
+    [DataRow("-o written.json nosuch")]
+    [DataRow("-o written.json t/a/one.txt")]
+    [DataRow("-n -D scan.sqlite t")]
     public Task Listing_AtATerminal_MatchesGdu(string commandLine) => AssertMatchesGduAsync(commandLine, "xterm-256color", null);
 
     [TestMethod]
@@ -69,7 +90,7 @@ public sealed class GduTerminalDifferentialTests
             {
                 Environment = new Dictionary<string, string?> { ["TERM"] = term, ["NO_COLOR"] = noColor, ["BLOCK_SIZE"] = null, ["BLOCKSIZE"] = null },
             };
-            PseudoTerminalRunner runner = new(new ChildProcessRunner(), ScriptPath);
+            UntimedProgressRunner runner = new(new PseudoTerminalRunner(new ChildProcessRunner(), ScriptPath));
             DifferentialOutcome outcome = await new DifferentialHarness(runner, gdu, Path.Combine(AppContext.BaseDirectory, "snip"))
                 .RunAsync(differentialCase, Fixture, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
             Assert.IsTrue(outcome.IsMatch, $"gdu {commandLine}{Environment.NewLine}{outcome.DifferenceReport}");

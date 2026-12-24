@@ -197,7 +197,7 @@ flags `-npa`, list flags split on commas):
 | `-x`, `--no-cross` | | Do not cross file system boundaries |
 | `-H`, `--no-hidden` | | Ignore hidden directories |
 | `--no-prefix` | | Raw byte counts |
-| `-p`, `--no-progress` | | No progress (nothing appeared on stderr without it either, output to a pipe) |
+| `-p`, `--no-progress` | | No progress line, which gdu shows on standard output at a terminal alone (ADR-0414) |
 | `-u`, `--no-unicode` | | No Unicode bar symbols |
 | `-n`, `--non-interactive` | | Non-interactive |
 | `--output-attrs` | list | JSON attributes to export |
