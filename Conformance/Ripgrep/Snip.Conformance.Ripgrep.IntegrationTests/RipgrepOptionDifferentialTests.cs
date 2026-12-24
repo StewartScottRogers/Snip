@@ -25,6 +25,12 @@ public sealed class RipgrepOptionDifferentialTests
     [DataRow("--no-unicode", "--pcre2-unicode", "-o", "\\w+", "data")]
     [DataRow("--no-pcre2-unicode", "--unicode", "-P", "-o", "\\w+", "data/b.txt")]
     [DataRow("--unicode", "--no-pcre2-unicode", "-o", "\\w+", "data")]
+    [DataRow("-o", ".", "data/latin1.txt")]
+    [DataRow("-P", "-o", "\\W", "data/latin1.txt")]
+    [DataRow("-v", "caf\\W", "data/latin1.txt")]
+    [DataRow("-a", "x\\x00", "late.bin")]
+    [DataRow("--regex-size-limit", "1M", "\\w+", "data")]
+    [DataRow("--regex-size-limit", "0", "alpha", "data")]
     [DataRow("-m1", "alpha", "data")]
     [DataRow("--stop-on-nonmatch", "alpha", "data")]
     [DataRow("--max-bytes", "5", "alpha", "data")]
@@ -41,6 +47,13 @@ public sealed class RipgrepOptionDifferentialTests
     [DataRow("--no-mmap", "-n", "-C1", "delta", "gap.bin", "data")]
     [DataRow("--no-mmap", "-C1", "--heading", "delta", "gap.bin")]
     public async Task Search_SelectsLines_MatchesRg(params string[] arguments) => await AssertFindsInPathOrderAsync(arguments);
+
+    [TestMethod]
+    [DataRow("-o", "-b", "[^a]", "data/latin1.txt")]
+    [DataRow("--no-unicode", "-o", "-b", "[^a]", "data/latin1.txt")]
+    [DataRow("a|\\n", "data")]
+    public async Task Search_PatternCmdWouldChange_MatchesRg(params string[] arguments) =>
+        await RipgrepComparer.AssertMatchesAsync(TestContext, 0, new RipgrepRun(["--sort", "path", .. arguments]) { StandardInput = string.Empty });
 
     [TestMethod]
     [DataRow("-g", "*.txt", "alpha", ".")]
