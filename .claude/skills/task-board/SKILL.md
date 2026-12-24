@@ -163,8 +163,27 @@ the log and dates honest.
 4. If you cannot finish, move to `Blocked` with the blocker and who can clear it. If
    the blocker is itself work, have `task-planner` file it and add it to this task's
    `depends-on`.
-5. Follow-up work you discover becomes new tasks. Never widen the task you are on.
+5. Follow-up work you discover follows "What becomes a task" below. Do not widen the task
+   you are on beyond the small fixes that section allows.
 6. A task never stays in `Doing` after the run ends.
+
+## What becomes a task
+
+Stewart's rule (2026-12-24, ADR-0395). For everything found beside the task in hand:
+
+1. **File a task** for a security fault, lost or damaged data, a crash, a hang, a wrong
+   result in ordinary use, or anything a user reports. Snippy counts as a user. One cause
+   is one task, also when several commands show it, unless they share no code.
+2. **Fix it on the spot** when it is small and in code the task changes anyway, with its
+   test and under the same gates. Name it in Notes.
+3. **Otherwise only note it**, in one line of
+   `Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt`: the command, what
+   differs, and when. It gets no task, not even a deferred one.
+
+In doubt whether use is ordinary, ask whether somebody following the upstream's manual or
+the cookbook would meet it. A wrong answer without a message weighs more than an odd error
+text. Where a task written before this rule asks for a task for each difference, a line in
+the list satisfies it. The audit and gap offices file by the same rule.
 
 ## Never
 

@@ -178,6 +178,9 @@ with its script. `/task-plan` files tasks, `/task-run` works them, and `/task-st
 Stewart's standing rules for the board:
 - Commit and push every claim, move and new task at once, before any other step: they watch the board all the time (2026-12-22, 2026-12-23).
 - A Low task goes to `Deferred`, unless a Normal or High one needs it. Never lower a priority to hide a task (2026-12-23).
+- **Not every difference is a task (2026-12-24, ADR-0395).** File one only for security, lost data, a crash, a hang, a wrong result in
+  ordinary use, or what a user reports. Fix what is small and in the same code on the spot. Only note the rest, one line each, in
+  `KnownDifferences.txt`. The task-board skill has the whole rule.
 
 ## Decisions
 Design and behaviour decisions are delegated to Claude: decide, never block on one. Match the

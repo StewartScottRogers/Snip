@@ -182,6 +182,9 @@ moving or editing a task, and move tasks only with its script
 as files or narrow subfolders, never a whole project it only adds to; the board never gives
 two lanes tasks whose `touches` overlap. A registration table that tasks only add lines to
 is one entry per line and listed in `Tasks/SharedListFiles.txt`.
+Not every difference is a task (ADR-0395): file one only for security, lost data, a crash, a hang, a wrong
+result in ordinary use, or what a user reports. Fix what is small and in the same code on the spot. Only note
+the rest, one line each, in `Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt`.
 A task is claimed at most twice: a task split for size files every part of its work, the
 rest included, as tasks of their own and goes to `Deferred`, never back to `Backlog` to
 wait on its own subtasks; and the shift splits a task a run sends back to `Backlog` a
