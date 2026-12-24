@@ -32,3 +32,4 @@ Found by BL-308 (ADR-0294). gdu's `internal/stdout/stdout.go` (MIT) shows progre
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 75a021f0 977fbc4a 8277cd4d 21ed2be9.
