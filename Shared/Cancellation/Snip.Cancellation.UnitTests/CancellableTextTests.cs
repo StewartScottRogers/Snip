@@ -22,6 +22,7 @@ public sealed class CancellableTextTests
         Assert.AreEqual("b", input.ReadLine());
         Assert.AreEqual(2, input.Read(buffer, 1, 2));
         Assert.AreSequenceEqual(new[] { '\0', 'c', 'd', '\0' }, buffer);
+        Assert.AreEqual(0, input.Read(buffer, 0, 0));
         Assert.AreEqual("ef", input.ReadToEnd());
         Assert.IsNull(input.ReadLine());
         Assert.AreEqual((-1, -1, 0), (input.Peek(), input.Read(), input.Read(buffer, 0, 4)));
