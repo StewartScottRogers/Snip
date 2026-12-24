@@ -71,6 +71,20 @@ standard input a file of five lines: `src/main.rs`, `src/sub/lib.rs`, `docs/read
 | `-f main --tail=1` | `Main.go` (only the last input line is kept) | 0 |
 | `-f zzz -0`, `-f main -1`, `-f main -m`, `--expect=ctrl-a`, `--ansi`, `--disabled` | as without the option | as without |
 
+### Control characters in the output
+
+Without `--ansi` the lines are printed as they were read. `--ansi` takes whole escape sequences out, and fzf leaves the following (measured with
+`--ansi -f ''`). Snip prints the same bytes, also at a terminal, because the output is the chosen line itself (ADR-0415):
+
+| Line | Printed |
+|---|---|
+| `]0;title BEL x ESC` (blank only before `x`) with `--accept-nth=2,1` or `--accept-nth={2}{1}` | `x ESC ]0;title BEL` without the blanks: a live title command |
+| `a ESC LF b` with `--read0` | the same |
+| `a U+009B 2Jb`, `a U+009D 0;t U+009C b` | the same |
+| `a ESC ]0; BEL b U+0001 CR c` | without the `ESC ]` |
+
+The finder's list draws no control character (`FzfHostileTextTests`).
+
 ### Where the candidates come from under `-f`
 
 Measured on 2026-12-23 with fzf 0.76.0 on Linux, the terminal cases under `script`. The first that applies is read, and the others

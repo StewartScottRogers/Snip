@@ -36,6 +36,8 @@ If `Snip.Walk` must change, file that as its own task first.
 
 ## Notes
 
+ADR-0415 (BL-732): at a terminal `snip disk` writes a byte 80 to 9F that is not UTF-8 as `\x9b`, because a terminal that is not in UTF-8 takes it for a C1 control. `snip find` writes what fd writes there: measure it. To a pipe or a file both write the byte.
+
 ## Log
 
 - 2026-12-23: Created.

@@ -172,6 +172,16 @@ written. snip does the same, except that the errors of some functions have no re
 The DSL has no `exit` statement in 6.24.0 (`exit 3` is a parse error), so no other exit code was
 found.
 
+### Control characters at a terminal
+
+At a terminal mlr writes C0 controls but tab, line feed and carriage return as `^[`, and DEL as `^?`, in names and values; `--pass-terminal-escapes`
+turns that off (BL-709). It sends the rest as it is, and so does snip today: C1 controls (U+0080 to U+009F), NIDX values, passed comments, messages
+on standard error, and what `print`, `eprint`, `dump` and redirects write.
+
+Decided in ADR-0415, not built yet (BL-941): at a terminal, snip writes C1 controls in names and values as `\u009b` in every format, treats NIDX
+values and passed comments as the values of the other formats, and shows control characters in messages as text. `print`, `eprint`, `dump`, redirects and
+separators stay as in mlr. A pipe and a file always get mlr's bytes.
+
 ### Options
 
 `mlr help flags` lists the main flags by section (`mlr help list-flag-sections`). Each is

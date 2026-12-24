@@ -24,6 +24,7 @@ Found in BL-621. Input is decoded as UTF-8 with U+FFFD for each bad byte (ADR-01
 
 - [ ] The three cases in Context, from standard input and from a file, match mlr 6.24.0 byte for byte in a new differential test class.
 - [ ] No other command's output changes: the fast tests of every port are green unchanged.
+- [ ] With a fake terminal, a unit test pins that the raw byte 9B in a value is written as `\x9b`, and as the byte with `--pass-terminal-escapes` (ADR-0415).
 - [ ] An ADR records how the bytes are carried and what happens to ADR-0141's note on invalid UTF-8.
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each changed library.
 
@@ -33,7 +34,7 @@ BL-632: the verbs and functions `utf8-to-latin1` and `latin1-to-utf8` need this 
 
 BL-469: a DSL error shows the token text, so mlr shows one U+FFFD for each bad byte: a program file with `E2 82` cut short gives two and `F0 9F 98` gives three, where snip's decoder gives one. Half a surrogate pair on a Windows command line gives three in mlr and one in snip, because .NET replaces it before `Main` runs. A line in `KnownDifferences.txt` names this task.
 
-BL-709: once a raw byte is carried, a raw C1 control (`9B`, CSI) in a file reaches the terminal, as in mlr; today U+FFFD stops it. See BL-735 first.
+ADR-0415 (BL-732): once a raw byte is carried, a raw C1 control (`9B`, CSI) in a file would reach the terminal, as in mlr; today U+FFFD stops it. So at a terminal a byte 80 to 9F that is not UTF-8 is written as `\x9b` wherever ADR-0415 has a C1 control written as text; to a pipe or a file it stays the byte.
 
 - 2026-12-24 (BL-928): Raised from Low to Normal, because it meets the rule of ADR-0395: it damages text that is not UTF-8.
 

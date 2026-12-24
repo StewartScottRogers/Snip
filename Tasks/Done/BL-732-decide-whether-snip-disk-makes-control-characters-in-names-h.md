@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: docs
 depends-on: [BL-308, BL-709, BL-588]
-touches: [Documentation/Planning/Decisions/README.md, Documentation/Product/Upstreams/Gdu.md, Documentation/Planning/Decisions, Documentation/Product/Upstreams/Miller.md, Documentation/Product/Upstreams/Eza.md, Documentation/Product/Upstreams/Fzf.md, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
+touches: [Documentation/Planning/Decisions/README.md, Documentation/Product/Upstreams/Gdu.md, Documentation/Planning/Decisions, Documentation/Product/Upstreams/Miller.md, Documentation/Product/Upstreams/Eza.md, Documentation/Product/Upstreams/Fzf.md, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt, Original/Fzf/Snip.Fzf.Filter.UnitTests/FzfFilterAnsiEscapesTests.cs]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-24
 ---
 # BL-732 — Decide which control characters snip disk, data, list and fuzzy keep from the terminal
 
@@ -27,13 +27,20 @@ BL-735, BL-797 and BL-895 asked the same question for the other commands and wer
 
 ## Acceptance criteria
 
-- [ ] An ADR states the decision for each case above and in BL-735, BL-797 and BL-895, what it covers and why, with the same answer for every command unless it gives a reason.
-- [ ] `Gdu.md`, `Miller.md`, `Eza.md` and `Fzf.md` under `Documentation/Product/Upstreams` state the resulting behaviour, and each difference chosen is a line in `KnownDifferences.txt`.
-- [ ] For each command, unit tests pin what is printed for the cases the ADR names, or a task on the board does that together with the change the ADR chose.
+- [x] An ADR states the decision for each case above and in BL-735, BL-797 and BL-895, what it covers and why, with the same answer for every command unless it gives a reason.
+- [x] `Gdu.md`, `Miller.md`, `Eza.md` and `Fzf.md` under `Documentation/Product/Upstreams` state the resulting behaviour, and each difference chosen is a line in `KnownDifferences.txt`.
+- [x] For each command, unit tests pin what is printed for the cases the ADR names, or a task on the board does that together with the change the ADR chose.
 
 ## Notes
+
+- ADR-0415 decides it. By rule: names (gdu, eza), names and values and passed comments (mlr) and quoted text in messages are shown as text at a terminal; the lines of `snip fuzzy`, and what a `snip data` program prints, stay the upstream's. Bidirectional characters stay.
+- No behaviour changes here. Built by, with the unit tests: BL-940 (disk), BL-941 (data), BL-942 (list). `snip fuzzy` keeps fzf's bytes, measured again with fzf 0.76.0 and pinned in `FzfFilterAnsiEscapesTests`; `touches` widened for that file, which no task in Doing names.
+- Found beside it, a security matter by ADR-0395: `snip search` and `snip duplicates` write names raw as well: BL-943, BL-944. Not measured at a terminal, only read in the code.
+- BL-640 and BL-744 now say what holds for raw bytes 80 to 9F.
+- The lines in `KnownDifferences.txt` say that snip still behaves as the upstream until each task lands.
 
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 62c2665d bc5a26e7 30611659.
+- 2026-12-24: Doing -> Done. ADR-0415 decides it for every command; BL-940 to BL-942 build it for disk, data and list, and unit tests pin what snip fuzzy keeps.

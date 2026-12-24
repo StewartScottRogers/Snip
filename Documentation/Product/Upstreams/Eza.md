@@ -140,6 +140,14 @@ denied); the binary's answers above (2 for a parser error and for a missing FILE
 Measured quirk: with `EZA_STRICT=1`, `eza -1 -s name -s size a.txt` exits 3: strict mode refuses
 every command line without `--long`, but for `--code`.
 
+### Control characters in names
+
+eza writes C0 controls and DEL in names, link targets and headings as text (`\u{1b}`, `\t`), at a terminal or not (ADR-0334). C1 controls (U+0080 to
+U+009F) there, and every control character in the name of an extended attribute (`-l@`), go out as they are. Snip does the same today.
+
+Decided in ADR-0415, not built yet (BL-942): at a terminal, snip writes these as text too, in the same form (`\u{9b}`), also in mount sources and
+messages. Bidirectional characters stay. A pipe and a file always get eza's bytes.
+
 ### Environment variables
 
 From the man page, checked against the binary where noted. Each `EZA_` variable falls back to its
