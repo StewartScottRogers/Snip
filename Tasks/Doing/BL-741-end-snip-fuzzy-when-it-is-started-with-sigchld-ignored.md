@@ -34,3 +34,4 @@ Measured on Linux on 2026-12-23 (BL-496): after `trap "" CHLD`, `seq 3 | snip fu
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 31313612 6f19691f.
