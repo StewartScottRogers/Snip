@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-280]
-touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary/Devices, Original/Gdu/Snip.Gdu.Tui.UnitTests/Devices, Original/Gdu/Snip.Gdu.UnitLibrary/GduTuiRun.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduUnportedOptions.cs, Original/Gdu/Snip.Gdu.UnitLibrary/GduAiHelp.cs]
+touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary, Original/Gdu/Snip.Gdu.Tui.UnitTests, Original/Gdu/Snip.Gdu.Report.UnitLibrary/Devices, Original/Gdu/Snip.Gdu.Report.UnitTests/Devices, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/ScanOptions.cs, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/DirectoryScanner.cs, Original/Gdu/Snip.Gdu.Scanner.UnitTests/DirectoryScannerTests.cs, Original/Gdu/Snip.Gdu.UnitLibrary, Original/Gdu/Snip.Gdu.UnitTests, Documentation/Product/Upstreams/Gdu.md, Documentation/Planning/Decisions/ADR-0356-snip-disk-shows-gdu-s-disk-screen-and-keeps-every-action-on-the-disk-shown.md]
 requirement: none
 created: 2026-12-22
 completed:
@@ -22,14 +22,20 @@ BL-280 (ADR-0235) ported the table of the non-interactive mode; `IMountedDiskRea
 
 ## Acceptance criteria
 
-- [ ] A unit test with a fake `IMountedDiskReader` pins the disk screen's rows and footer as the pinned gdu draws them.
-- [ ] Unit tests pin that Enter on a disk scans its mount point, and that the sort keys order the disks as gdu does.
-- [ ] `snip disk -d` at a terminal off Windows no longer answers not yet ported, and `GduAiHelp` says so.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
+- [x] A unit test with a fake `IMountedDiskReader` pins the disk screen's rows and footer as the pinned gdu draws them.
+- [x] Unit tests pin that Enter on a disk scans its mount point, and that the sort keys order the disks as gdu does.
+- [x] `snip disk -d` at a terminal off Windows no longer answers not yet ported, and `GduAiHelp` says so.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
 
 ## Notes
 
-- gdu's config key `style.progress-modal.show-disk-progress-bar` (on by default) acts when a disk chosen here is scanned; nothing in Snip reads it yet (BL-547, ADR-0320).
+- `touches` was widened: the screen lies in the session, the listing view and the command's wiring; a chosen disk's scan leaves out the file systems
+  mounted below it, which needs the mount table (Report) and a scan option (Scanner). No other task in Doing names Gdu.
+- gdu's config key `style.progress-modal.show-disk-progress-bar` (on by default) acts when a disk chosen here is scanned; `GduTuiRun` now reads it (ADR-0356).
+
+- Measured with gdu 6.0.0 on Linux over made-up tmpfs mounts: the same keys gave the same screens, colours included, but for keys not ported (i, E),
+  the count of marked items (BL-765) and where ADR-0356 differs. Not measured: macOS, and a mount that does not answer (tests with fakes).
+- Gdu differential tests: Windows 231 passed, 0 failed, 43 skipped; Linux 227 passed, 5 failed (the known BL-166 rows), 42 skipped.
 
 ## Log
 
