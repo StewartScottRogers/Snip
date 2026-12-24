@@ -35,3 +35,4 @@ arrives (`FzfOutputMode.Stream`).
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 561c0891 21458eb0 776eb715.
