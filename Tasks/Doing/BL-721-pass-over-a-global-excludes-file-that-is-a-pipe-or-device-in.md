@@ -44,3 +44,4 @@ whether the MCP server should pass over those. `snip disk` reads no global exclu
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 64dad972 344db91e ae93a406 58ece5a5.
