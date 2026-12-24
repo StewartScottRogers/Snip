@@ -2,8 +2,8 @@ namespace Snip.Miller.Verbs.Records;
 
 /// <summary>
 /// mlr 6.24.0's <c>skip-trivial-records</c>: its usage and its catalogue entry
-/// (<c>pkg/transformers/skip_trivial_records.go</c>). In mlr the verb also makes the CSV and TSV readers skip a line of
-/// empty fields that is not as long as the header; here that line still stops the run.
+/// (<c>pkg/transformers/skip_trivial_records.go</c>). The verb also makes the CSV and TSV readers pass over a line of
+/// empty fields that is not as long as the header, which otherwise ends the input with an error.
 /// </summary>
 internal static class SkipTrivialRecordsVerb
 {
@@ -16,7 +16,7 @@ internal static class SkipTrivialRecordsVerb
 
     /// <summary>Gets the verb's catalogue entry.</summary>
     public static VerbEntry Entry { get; } =
-        FlaglessVerb.Entry("skip-trivial-records", Usage, _ => new FilteringTransformer(record => record.Any(field => HasText(field.Value))));
+        FlaglessVerb.Entry("skip-trivial-records", Usage, _ => new FilteringTransformer(record => record.Any(field => HasText(field.Value)))) with { SkipsTrivialInputLines = true };
 
     // A map or an array has text even when it is empty: {} or [].
     private static bool HasText(MillerValue value) =>

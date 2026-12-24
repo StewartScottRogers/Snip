@@ -9,6 +9,7 @@ public sealed class TsvRecordReader : IRecordReader
 {
     private readonly ReaderSettings settings;
     private readonly TsvInputOptions tsvOptions;
+    private readonly bool passesOverTrivialLines;
 
     /// <summary>Initializes a new instance of the <see cref="TsvRecordReader"/> class.</summary>
     /// <param name="options">The main reader options; TSV accepts no field separator but a tab, no field separator regular expression, and no record separator but a line feed or a carriage return and line feed.</param>
@@ -21,6 +22,9 @@ public sealed class TsvRecordReader : IRecordReader
         RefuseAlteredSeparators(options);
         this.settings = ReaderSettings.Resolve(options, TsvFormat.Separators);
         this.tsvOptions = tsvOptions;
+
+        // mlr never passes over a line under an implicit header.
+        this.passesOverTrivialLines = tsvOptions is { SkipTrivialLines: true, AllowRaggedInput: false, ImplicitHeader: false };
     }
 
     /// <inheritdoc/>
@@ -79,7 +83,7 @@ public sealed class TsvRecordReader : IRecordReader
         }
     }
 
-    /// <summary>Takes one line: counts it, takes the header from it, or gives its record; <see langword="null"/> for a comment, a skipped empty line or the header line.</summary>
+    /// <summary>Takes one line: counts it, takes the header from it, or gives its record; <see langword="null"/> for a comment, a skipped empty line, the header line or a line passed over.</summary>
     private MillerMap? ParseLine(string line, ReadPosition position, TextWriter commentOutput)
     {
         position.LineNumber++;
@@ -91,8 +95,15 @@ public sealed class TsvRecordReader : IRecordReader
         List<string> fields = this.SplitFields(line);
         bool isHeaderLine = position.Header is null && !this.tsvOptions.ImplicitHeader;
         position.Header ??= this.tsvOptions.ImplicitHeader ? PositionalNames(fields.Count) : fields;
-        return isHeaderLine ? null : this.BuildRecord(position.Header, fields, position.FileName, position.LineNumber);
+        return isHeaderLine ? null : this.ReadDataLine(position.Header, fields, position);
     }
+
+    /// <summary>Gives a data line's record, or <see langword="null"/> for a line of empty fields that is passed over rather than failing for its length. It still counts as a line.</summary>
+    private MillerMap? ReadDataLine(List<string> header, List<string> fields, ReadPosition position) =>
+        this.passesOverTrivialLines && fields.Count != header.Count && fields.TrueForAll(field => field.Length == 0)
+            ? null
+            : this.BuildRecord(header, fields, position.FileName, position.LineNumber);
+
     /// <summary>Tells whether a line is a header or data line: a comment line is passed or skipped, and an empty line is skipped under an implicit header.</summary>
     private bool IsDataLine(string line, TextWriter commentOutput)
     {

@@ -1,6 +1,6 @@
 # Snip.Miller.UnitLibrary
 
-`snip data`: the Miller port's command (https://github.com/johnkerl/miller). Wiring only, over the part libraries beside it. Packed as `Snippy.Miller`.
+`snip data`: the Miller port's command. Wiring only, over the part libraries beside it. Packed as `Snippy.Miller`.
 
 Follow the root CLAUDE.md. At most 8,192 characters.
 
@@ -18,14 +18,15 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 
 ## Scope
 
-`snip data` takes `mlr`'s own command line: main flags, then a verb chain joined by `then`, then file names (standard input when there are none). Exit 0 on success and 1 on every error Miller reports, each one `mlr: ...` line on stderr (`Documentation/Product/Upstreams/Miller.md`, Exit codes). Every verb is ported. A format, main flag or help topic not yet ported answers `snip data: X is not yet ported from Miller.`, exit 2 (ADR-0168). The main flags are listed in `MillerUnportedOptions`: remove one there when its port lands. A help topic is not yet ported until `MillerHelpTopics` answers it; the texts come from `Snip.Miller.Help` (ADR-0269).
+`snip data` takes `mlr`'s own command line: main flags, then a verb chain joined by `then`, then file names (standard input when there are none). Exit 0 on success and 1 on every error Miller reports, each one `mlr: ...` line on stderr (`Documentation/Product/Upstreams/Miller.md`, Exit codes). A format, main flag or help topic not yet ported answers `snip data: X is not yet ported from Miller.`, exit 2 (ADR-0168). The main flags are listed in `MillerUnportedOptions`: remove one there when its port lands. A help topic is not yet ported until `MillerHelpTopics` answers it; the texts come from `Snip.Miller.Help` (ADR-0269).
 
 ## Wiring (BL-176)
 
 - `MillerRun` follows mlr's two passes. Pass one is `MillerCommandLineParser` with the scan closure: each `IMillerVerb.Scan` measures its arguments, and help and flag errors stop the run there. Pass two (`Build`) makes the transformers in chain order, which is when DSL parse errors and `put -v` output appear. Then the reader is checked first and the writer second, as mlr checks them.
-- `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, `OutputVerbAdapter` for `tee` and `split`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). Such a library lists its verbs in its own catalogue, which `MillerVerbCatalogue` reads: porting one changes nothing here, and `snip --ai-help` lists it by itself.
+- `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, `OutputVerbAdapter` for `tee` and `split`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). Such a library lists its verbs in its own catalogue, which `MillerVerbCatalogue` reads: porting one changes nothing here.
 - A test takes a verb out of `FakeMillerSystem.PortedVerbs`, or adds one, rather than name one that is not ported yet.
 - A verb that ignores input (`seqgen`) runs through `BatchedSourceTransformer` when it is first. `MillerChain` gives a record the context its verb emits it with (ADR-0240).
+- `skip-trivial-records` sets `Reader.SkipTrivialRecords` as it is built. `join` copies the value then.
 - `put` and `filter` share one `DslVerbEnvironment` per chain (`MillerDslSeams`), so function literals are numbered across `then`.
 - mlr has one type inference for the whole program, so `-S`, `-A` and `-O` also count among the flags of `join`, `tee`, `split`, `put` and `filter` (except `put -S`), for the verbs before them too; the last flag wins, `.mlrrc` first, then the main flags, then the verbs in order. `MillerRun` keeps the inference in force in the main options' `TypeInference` as it builds the verbs. Everything that infers a type from text takes `MillerTypeInferrer.For(options)`, never `MillerValue.InferFromText`: the readers, `VerbSurroundings.InferType` and `MillerFunctionContext.InferType`. DSL number literals, `fmtnum` results and YAML input do not follow the flags, as in mlr.
 - `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerOutput.Held`.

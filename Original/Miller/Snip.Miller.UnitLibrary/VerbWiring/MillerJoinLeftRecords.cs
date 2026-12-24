@@ -17,6 +17,9 @@ namespace Snip.Miller.VerbWiring;
 /// <param name="readFile">Reads a file a main flag names.</param>
 internal sealed class MillerJoinLeftRecords(MillerOptions options, MillerInputOpener opener, Func<string, MillerFileRead> readFile) : IJoinLeftRecordSource
 {
+    /// <summary>Whether <c>skip-trivial-records</c> comes before this <c>join</c>: mlr copies its reader options as it builds the join, so one that comes later reaches only the main input (measured).</summary>
+    private readonly bool skipTrivialRecords = options.Reader.SkipTrivialRecords;
+
     /// <inheritdoc/>
     public IEnumerable<MillerMap> ReadLeftRecords(JoinLeftFile leftFile)
     {
@@ -29,6 +32,7 @@ internal sealed class MillerJoinLeftRecords(MillerOptions options, MillerInputOp
 
         // The run has one type inference, which the last verb to name one decides (MillerRun), not this join.
         leftOptions.TypeInference = options.TypeInference;
+        leftOptions.Reader.SkipTrivialRecords = this.skipTrivialRecords;
         return this.Read(leftFile.FileName, leftOptions);
     }
 

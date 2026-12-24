@@ -59,6 +59,28 @@ public sealed class FamilyVerbAdapterTests
         Assert.AreEqual((2, string.Empty, "panic: x\n"), (exitCode, output, error));
     }
 
+    /// <summary>mlr's goroutine trace after the first line is left out (ADR-0124).</summary>
+    [TestMethod]
+    public void Run_GapOfZeroOverTwoRecords_ExitsTwoWithThePanicsFirstLineAndNoOutput()
+    {
+        (int exitCode, string output, string error) = FakeMillerSystem.Run("--icsv", "--ojson", "gap", "-n", "0", "in.csv");
+
+        Assert.AreEqual((2, string.Empty, "panic: runtime error: integer divide by zero\n"), (exitCode, output, error));
+    }
+
+    [TestMethod]
+    public void Run_GapOfZeroInPlace_LeavesTheFileAndNoOther()
+    {
+        FakeMillerSystem system = new();
+        int fileCount = system.Files.Files.Count;
+
+        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, string.Empty, "-I", "--csv", "gap", "-n", "0", "in.csv");
+
+        Assert.AreEqual((2, string.Empty, "panic: runtime error: integer divide by zero\n"), (exitCode, output, error));
+        Assert.AreEqual(FakeMillerSystem.InCsv, system.Files.Files["in.csv"]);
+        Assert.HasCount(fileCount, system.Files.Files);
+    }
+
     [TestMethod]
     public void Build_VerbStopsWithOutput_WritesItToStandardOutput()
     {

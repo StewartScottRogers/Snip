@@ -32,8 +32,8 @@ internal static class MillerFormatSettings
         return new()
         {
             Reader = ReaderOptions(options),
-            Csv = new CsvReaderOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput, LazyQuotes = reader.CsvLazyQuotes, TrimLeadingSpace = reader.CsvTrimLeadingSpace },
-            Tsv = new TsvInputOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput },
+            Csv = new CsvReaderOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput, SkipTrivialLines = reader.SkipTrivialRecords, LazyQuotes = reader.CsvLazyQuotes, TrimLeadingSpace = reader.CsvTrimLeadingSpace },
+            Tsv = new TsvInputOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput, SkipTrivialLines = reader.SkipTrivialRecords },
             Table = new TableReaderOptions { ImplicitHeader = reader.UseImplicitHeader, AllowRaggedInput = reader.AllowRaggedCsvInput, FileName = fileName },
             BarredPprintInput = reader.BarredPprintInput,
             FixedWidthColumns = columns,

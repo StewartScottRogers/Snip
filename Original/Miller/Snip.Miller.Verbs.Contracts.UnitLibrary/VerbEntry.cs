@@ -11,4 +11,10 @@ public sealed record VerbEntry(string Name, string Usage, Func<IReadOnlyList<str
 {
     /// <summary>Gets a value indicating whether, as the first verb of the chain, this one makes mlr read no input and open no file (<c>seqgen</c>).</summary>
     public bool IgnoresInput { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether this verb, wherever it is in the chain, makes mlr's CSV and TSV readers pass over a line
+    /// that is not as long as the header when all its fields are empty (<c>skip-trivial-records</c>).
+    /// </summary>
+    public bool SkipsTrivialInputLines { get; init; }
 }

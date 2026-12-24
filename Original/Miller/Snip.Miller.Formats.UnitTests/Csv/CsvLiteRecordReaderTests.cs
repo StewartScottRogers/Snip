@@ -7,6 +7,17 @@ namespace Snip.Miller.Formats.Csv;
 [TestClass]
 public sealed class CsvLiteRecordReaderTests
 {
+    /// <summary>mlr's CSV-lite reader takes no notice of <c>skip-trivial-records</c> (measured).</summary>
+    [TestMethod]
+    public void ReadRecords_SkipTrivialLines_StillFailsAtAnEmptyLineOfAnotherLength()
+    {
+        CsvLiteRecordReader reader = new(new RecordReaderOptions(), new CsvReaderOptions { SkipTrivialLines = true });
+
+        MillerFormatException error = Assert.ThrowsExactly<MillerFormatException>(() => reader.ReadRecords(new StringReader("a,b\n,,\n"), TextWriter.Null).ToList());
+
+        Assert.AreEqual("mlr: CSV header/data length mismatch 2 != 3 at filename (stdin) line 2", error.Message);
+    }
+
     [TestMethod]
     [DataRow("a,b\n1,2\n\nc,d,e\n3,4,5\n", "{\"a\": 1, \"b\": 2}\n{\"c\": 3, \"d\": 4, \"e\": 5}\n")]
     [DataRow("a,b\n1,2\n\n\nc\n3\n", "{\"a\": 1, \"b\": 2}\n{\"c\": 3}\n")]
