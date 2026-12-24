@@ -33,3 +33,4 @@ Found in BL-716 and measured on Windows on 2026-12-24 with a batch file of our o
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 87947850 2c6954d0 88c79b79.
