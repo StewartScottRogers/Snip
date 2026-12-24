@@ -1,5 +1,5 @@
 ---
-id: BL-873
+id: BL-889
 title: Give the errors of snip data's collection, statistics and higher-order functions mlr's reasons
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-873 — Give the errors of snip data's collection, statistics and higher-order functions mlr's reasons
+# BL-889 — Give the errors of snip data's collection, statistics and higher-order functions mlr's reasons
 
 ## Goal
 

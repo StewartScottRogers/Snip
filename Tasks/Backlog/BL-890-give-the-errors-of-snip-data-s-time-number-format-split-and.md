@@ -1,5 +1,5 @@
 ---
-id: BL-874
+id: BL-890
 title: Give the errors of snip data's time, number format, split and join functions mlr's reasons
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-874 — Give the errors of snip data's time, number format, split and join functions mlr's reasons
+# BL-890 — Give the errors of snip data's time, number format, split and join functions mlr's reasons
 
 ## Goal
 

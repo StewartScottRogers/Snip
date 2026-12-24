@@ -1,5 +1,5 @@
 ---
-id: BL-876
+id: BL-892
 title: Decide what snip data -x does for records written by tee, split and redirects
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-876 — Decide what snip data -x does for records written by tee, split and redirects
+# BL-892 — Decide what snip data -x does for records written by tee, split and redirects
 
 ## Goal
 

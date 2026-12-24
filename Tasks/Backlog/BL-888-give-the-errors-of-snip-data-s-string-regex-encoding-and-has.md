@@ -1,5 +1,5 @@
 ---
-id: BL-872
+id: BL-888
 title: Give the errors of snip data's string, regex, encoding and hashing functions mlr's reasons
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-872 — Give the errors of snip data's string, regex, encoding and hashing functions mlr's reasons
+# BL-888 — Give the errors of snip data's string, regex, encoding and hashing functions mlr's reasons
 
 ## Goal
 

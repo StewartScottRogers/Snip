@@ -1,5 +1,5 @@
 ---
-id: BL-875
+id: BL-891
 title: Give the errors of failed commands, stat and snip data's verbs mlr's reasons
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-875 — Give the errors of failed commands, stat and snip data's verbs mlr's reasons
+# BL-891 — Give the errors of failed commands, stat and snip data's verbs mlr's reasons
 
 ## Goal
 

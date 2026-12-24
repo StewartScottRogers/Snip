@@ -26,12 +26,12 @@
   Without it every error stays the one shared `MillerValue.Error`: an ordinary run words nothing and holds on to nothing.
 - **A function whose reason is not ported gives none**, and the line is `mlr: field c`, which mlr also prints for an error without a reason.
   A reason of snip's own would look like mlr's.
-- **Records of `tee`, `split` and redirects are not checked** (BL-876).
+- **Records of `tee`, `split` and redirects are not checked** (BL-892).
 
 ## Consequences
 
 - Arithmetic, bit, math, comparison, logical, `.` and cast functions, `system`, `exec` and `hostname`, indexing and slices of arrays have
-  mlr's reasons. Strings, encodings and hashes (BL-872), collections and statistics (BL-873), times and number formats (BL-874), and failed
-  commands and verbs (BL-875) follow.
+  mlr's reasons. Strings, encodings and hashes (BL-888), collections and statistics (BL-889), times and number formats (BL-890), and failed
+  commands and verbs (BL-891) follow.
 - What a program writes to standard error after the failing record, in the same batch, comes before the data error. In mlr verbs and writer
   run side by side, so there it differs from run to run. So does which error wins when a later batch has a fatal one.
