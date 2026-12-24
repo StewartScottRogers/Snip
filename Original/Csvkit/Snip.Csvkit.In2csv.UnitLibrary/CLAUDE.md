@@ -40,7 +40,7 @@ BSD licences, whose full text is `Xls/xlrd-LICENSE.txt`; whatever ships this lib
 - `In2csvConversion`: which converter a format goes to, and the `-I` copy path.
 - `In2csvBinaryConversion`: xls, xlsx and dbf, `-n` and `--write-sheets` for the first two; `In2csvFiles` opens files
   with Python's errors (`PythonOpenError`) and writes a sheet's, whose failure is `PythonWriteError` (no path in it);
-  `SheetFilePath` follows `..` in a sheet file's path as the system does (ADR-0305).
+  `SystemPathFollowing` (in `Snip.Csvkit.Arguments`) follows `..` in a sheet file's path as the system does (ADR-0305).
 - `Table/`: `CsvTableReader` (the `-I` copy, and `from_csv` through agate's shared reader),
   `In2csvValueStr` (`str()` of every value a table holds, which agate's `AgateValueCast` is given), and
   Python's `bytes` repr, `time` and `int`/`float` text. agate's `Table`, `cast` and warnings (ADR-0127)

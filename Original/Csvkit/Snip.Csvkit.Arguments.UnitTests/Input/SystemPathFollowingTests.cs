@@ -1,10 +1,12 @@
-namespace Snip.Csvkit.In2csv.UnitTests;
+using Snip.Csvkit.Arguments.Input;
+
+namespace Snip.Csvkit.Arguments.UnitTests.Input;
 
 /// <summary>
-/// Where a sheet file whose path holds <c>..</c> is, over a fake disk: the answers are those measured from in2csv on Linux (ADR-0305).
+/// Where a file whose path or link holds <c>..</c> is, over a fake disk: the answers are those measured from csvkit on Linux (ADR-0305).
 /// </summary>
 [TestClass]
-public sealed class SheetFilePathTests
+public sealed class SystemPathFollowingTests
 {
     private static readonly Dictionary<string, string> Links = new(StringComparer.Ordinal)
     {
@@ -12,6 +14,10 @@ public sealed class SheetFilePathTests
         ["/w/in/absolute"] = "/far/deep",
         ["/w/in/loop"] = "loop",
         ["/w/in/dangling"] = "nowhere",
+        ["/far/deep/up.db"] = "../real.db",
+        ["/w/in/relative/up.db"] = "../real.db", // the same link, seen through the one in front of it
+        ["/w/in/twice.db"] = "relative/up.db",
+        ["/w/in/fixed.db"] = "/far/deep/up.db",
     };
 
     private static readonly HashSet<string> Directories = new(StringComparer.Ordinal) { "/", "/w/", "/w/in/", "/w/in/book_x/", "/far/", "/far/deep/" };
@@ -31,7 +37,7 @@ public sealed class SheetFilePathTests
     [DataRow("loop/../y.csv", "/w/in/loop/y.csv", DisplayName = "A link to itself")]
     public void WithoutParentReferences_OffWindows_FollowsEachDirectory(string path, string expected)
     {
-        SheetFilePath disk = new(Links.GetValueOrDefault, Directories.Contains);
+        SystemPathFollowing disk = new(Links.GetValueOrDefault, Directories.Contains);
 
         Assert.AreEqual(expected, disk.WithoutParentReferences(path, "/w/in", isWindows: false));
     }
@@ -39,14 +45,35 @@ public sealed class SheetFilePathTests
     [TestMethod]
     public void WithoutParentReferences_OnWindows_IsThePathGiven()
     {
-        SheetFilePath disk = new(Links.GetValueOrDefault, Directories.Contains);
+        SystemPathFollowing disk = new(Links.GetValueOrDefault, Directories.Contains);
 
         Assert.AreEqual("missing/../y.csv", disk.WithoutParentReferences("missing/../y.csv", "/w/in", isWindows: true));
     }
 
     [TestMethod]
+    [DataRow("/w/in/real.db", "/w/in/real.db", DisplayName = "No link")]
+    [DataRow("/w/in/dangling", "/w/in/nowhere", DisplayName = "A link to nothing")]
+    [DataRow("/w/in/relative/up.db", "/far/real.db", DisplayName = "A link holding .. behind a link to a directory")]
+    [DataRow("/w/in/twice.db", "/far/real.db", DisplayName = "A link to a link")]
+    [DataRow("/w/in/fixed.db", "/far/real.db", DisplayName = "A link from the root")]
+    public void WithoutFinalLinks_Path_IsTheFileTheSystemOpens(string path, string expected)
+    {
+        SystemPathFollowing disk = new(Links.GetValueOrDefault, Directories.Contains);
+
+        Assert.AreEqual(expected, disk.WithoutFinalLinks(path));
+    }
+
+    [TestMethod]
+    public void WithoutFinalLinks_LinkToItself_Fails()
+    {
+        SystemPathFollowing disk = new(Links.GetValueOrDefault, Directories.Contains);
+
+        Assert.ThrowsExactly<IOException>(() => disk.WithoutFinalLinks("/w/in/loop"));
+    }
+
+    [TestMethod]
     public void ReadLinkText_PathThatIsNoLink_IsNull()
     {
-        Assert.IsNull(SheetFilePath.ReadLinkText(Path.GetTempPath()));
+        Assert.IsNull(SystemPathFollowing.ReadLinkText(Path.GetTempPath()));
     }
 }

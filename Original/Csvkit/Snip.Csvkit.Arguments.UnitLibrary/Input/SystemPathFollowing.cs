@@ -1,19 +1,19 @@
-namespace Snip.Csvkit.In2csv;
+namespace Snip.Csvkit.Arguments.Input;
 
 /// <summary>
-/// Where a <c>--write-sheets</c> file really is when its path holds <c>..</c> (ADR-0305). A sheet's name is part of that
-/// path, so a workbook can put <c>x/../../y</c> there. Linux and macOS follow <c>..</c> from the directory in front of it,
-/// which must exist; .NET takes <c>x/..</c> out of the text first, and would write where <c>open</c> fails.
+/// Where a file really is when its path, or the text of a link it leads through, holds <c>..</c>, for code that hands .NET a path
+/// (ADR-0305). Linux and macOS follow <c>..</c> from the directory in front of it, which must exist; .NET takes <c>x/..</c> out
+/// of the text first, and would name another file where <c>x</c> is a link or missing.
 /// </summary>
 /// <param name="readLinkText">Gives a symbolic link's own text, or <see langword="null"/> for a path that is not a link.</param>
 /// <param name="directoryExists">Whether a path is a directory that exists.</param>
-internal sealed class SheetFilePath(Func<string, string?> readLinkText, Func<string, bool> directoryExists)
+public sealed class SystemPathFollowing(Func<string, string?> readLinkText, Func<string, bool> directoryExists)
 {
     /// <summary>How many links Linux follows in one path before it calls it a loop.</summary>
     private const int MaximumLinks = 40;
 
     /// <summary>Gets the paths of the real disk.</summary>
-    public static SheetFilePath OnDisk { get; } = new(ReadLinkText, Directory.Exists);
+    public static SystemPathFollowing OnDisk { get; } = new(ReadLinkText, Directory.Exists);
 
     /// <summary>
     /// The path without <c>..</c> that names the same file, or, when a directory in front of a <c>..</c> does not exist, a
@@ -33,6 +33,30 @@ internal sealed class SheetFilePath(Func<string, string?> readLinkText, Func<str
 
         string rest = path[(lastParent + 2)..];
         return Follow(path[..(lastParent + 2)], StartOf(path, currentDirectory.TrimEnd('/'))) + rest;
+    }
+
+    /// <summary>
+    /// The path of the file that a path leads to, off Windows, once a link in its last name is followed, and the links that link leads to.
+    /// </summary>
+    /// <param name="fullPath">The file's path, from the root and without <c>..</c>.</param>
+    /// <returns>The path of what is no link; it need not exist.</returns>
+    /// <exception cref="IOException">The links lead round in a loop.</exception>
+    public string WithoutFinalLinks(string fullPath)
+    {
+        ArgumentNullException.ThrowIfNull(fullPath);
+        string path = fullPath;
+        for (int links = 0; links < MaximumLinks; links++)
+        {
+            if (readLinkText(path) is not string linkText)
+            {
+                return path;
+            }
+
+            string directory = path[..(path.LastIndexOf('/') + 1)];
+            path = WithoutParentReferences(StartOf(linkText, directory) + linkText, string.Empty, isWindows: false);
+        }
+
+        throw new IOException($"Too many levels of symbolic links: {fullPath}");
     }
 
     /// <summary>A symbolic link's own text, or <see langword="null"/> for a path that is not a link.</summary>

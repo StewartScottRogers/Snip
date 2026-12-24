@@ -38,6 +38,30 @@ public sealed class PythonOpenErrorTests
     }
 
     [TestMethod]
+    [DataRow(1, "PermissionError", "Operation not permitted")]
+    [DataRow(2, "FileNotFoundError", "No such file or directory")]
+    [DataRow(13, "PermissionError", "Permission denied")]
+    [DataRow(20, "NotADirectoryError", "Not a directory")]
+    [DataRow(21, "IsADirectoryError", "Is a directory")]
+    public void From_ErrnoWithASubclassOfItsOwnOffWindows_IsThatSubclass(int errno, string typeName, string text)
+    {
+        PythonException error = PythonOpenError.From(new IOException("refused", errno), "x/../a.csv", isWindows: false, isMacOS: false);
+
+        Assert.AreEqual(typeName, error.TypeName);
+        Assert.AreEqual($"[Errno {errno}] {text}: 'x/../a.csv'", error.Message);
+    }
+
+    /// <summary>The <c>errno</c> decides, not .NET's look at the path, which it would shorten first.</summary>
+    [TestMethod]
+    public void From_DeniedAccessWithTheErrnoOfADirectoryOffWindows_IsIsADirectoryError()
+    {
+        PythonException error = PythonOpenError.From(new UnauthorizedAccessException("denied", new IOException("directory", 21)), "link/../missing", isWindows: false, isMacOS: false);
+
+        Assert.AreEqual("IsADirectoryError", error.TypeName);
+        Assert.AreEqual("[Errno 21] Is a directory: 'link/../missing'", error.Message);
+    }
+
+    [TestMethod]
     public void From_OperationNotPermitted_IsPermissionErrorWithErrno1()
     {
         PythonException error = PythonOpenError.From(new UnauthorizedAccessException("denied", new IOException("not permitted", 1)), "missing.csv", isWindows: false, isMacOS: true);

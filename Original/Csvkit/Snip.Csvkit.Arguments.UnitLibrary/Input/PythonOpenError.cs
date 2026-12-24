@@ -12,7 +12,10 @@ namespace Snip.Csvkit.Arguments.Input;
 /// </summary>
 public static class PythonOpenError
 {
+    private const int NotPermitted = 1;
     private const int NotFound = 2;
+    private const int NotADirectory = 20;
+    private const int IsADirectory = 21;
     private const int TooManyOpenFiles = 24;
     private const int AccessDenied = 13;
     private const int InvalidArgument = 22;
@@ -22,6 +25,16 @@ public static class PythonOpenError
 
     /// <summary>The codes <c>PC/errmap.h</c> gives <c>EACCES</c>, among them ERROR_SHARING_VIOLATION (32) and ERROR_LOCK_VIOLATION (33).</summary>
     private static readonly int[] AccessDeniedWindowsErrors = [16, .. Enumerable.Range(19, 18), 65, 82, 83, 108, 132, 158, 167];
+
+    /// <summary>The errors with an <c>OSError</c> subclass of their own that <c>open</c> gives off Windows, by their <c>errno</c>, which Linux and macOS share (<c>Objects/exceptions.c</c>).</summary>
+    private static readonly Dictionary<int, (string TypeName, string Text)> SystemErrorsWithSubclass = new()
+    {
+        [NotPermitted] = ("PermissionError", "Operation not permitted"),
+        [NotFound] = ("FileNotFoundError", "No such file or directory"),
+        [AccessDenied] = ("PermissionError", "Permission denied"),
+        [NotADirectory] = ("NotADirectoryError", "Not a directory"),
+        [IsADirectory] = ("IsADirectoryError", "Is a directory"),
+    };
 
     /// <summary>Returns the exception Python raises for a file .NET could not open for reading.</summary>
     /// <param name="error">The <see cref="IOException"/>, <see cref="UnauthorizedAccessException"/> or <see cref="ArgumentException"/> .NET threw.</param>
@@ -97,20 +110,22 @@ public static class PythonOpenError
 
     private static PythonException ForDeniedAccessOffWindows(Exception error, string path)
     {
-        if (Directory.Exists(path))
-        {
-            return Create("IsADirectoryError", 21, "Is a directory", path);
-        }
-
-        // .NET keeps the errno in the inner exception; EPERM is what macOS gives a protected folder.
-        return error.InnerException?.HResult == 1
-            ? Create("PermissionError", 1, "Operation not permitted", path)
-            : ForErrno(AccessDenied, path);
+        // The errno is in the inner exception. .NET itself gives EACCES for a directory; EPERM is what macOS gives a protected folder.
+        int errno = error.InnerException?.HResult ?? AccessDenied;
+        return errno == IsADirectory || Directory.Exists(path)
+            ? ForSystemErrno(IsADirectory, path)
+            : ForSystemErrno(errno == NotPermitted ? NotPermitted : AccessDenied, path);
     }
 
     private static PythonException ForHResult(int hresult, string path) => hresult > 0
-        ? Create("OSError", hresult, Marshal.GetPInvokeErrorMessage(hresult), path)
+        ? ForSystemErrno(hresult, path)
         : ForErrno(ErrnoOfWindowsError(hresult & 0xFFFF), path);
+
+    /// <summary>The exception for an <c>errno</c> the system itself gave, off Windows.</summary>
+    private static PythonException ForSystemErrno(int errno, string path) =>
+        SystemErrorsWithSubclass.TryGetValue(errno, out (string TypeName, string Text) known)
+            ? Create(known.TypeName, errno, known.Text, path)
+            : Create("OSError", errno, Marshal.GetPInvokeErrorMessage(errno), path);
 
     private static int ErrnoOfWindowsError(int code)
     {

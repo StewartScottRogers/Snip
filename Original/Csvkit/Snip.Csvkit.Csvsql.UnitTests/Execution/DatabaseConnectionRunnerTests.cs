@@ -167,6 +167,21 @@ public sealed class DatabaseConnectionRunnerTests
         Assert.AreEqual(1, exitCode);
     }
 
+    /// <summary><c>os.path.exists</c> finds nothing behind a file, so the text is SQL, as csvkit 2.2.0 answers on Linux.</summary>
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void Run_QueryPathThroughAFileOffWindows_RunsAsSql()
+    {
+        using CsvsqlDatabase database = new();
+        string csv = database.Write("t.csv", Dummy);
+        string query = database.Write("q.sql", "select 1") + "/../q.sql";
+
+        (int exitCode, string output, string error) = CsvsqlDatabase.RunOpening(PythonFileOpening.OpenForReading, "--query", query, csv);
+
+        Assert.AreEqual((1, string.Empty), (exitCode, output));
+        StringAssert.StartsWith(error, "OperationalError: (sqlite3.OperationalError) ");
+    }
+
     private static void AssertQueryDirectoryRaises(string expected)
     {
         using CsvsqlDatabase database = new();

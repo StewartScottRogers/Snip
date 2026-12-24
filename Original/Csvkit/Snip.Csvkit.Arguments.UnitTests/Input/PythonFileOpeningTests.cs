@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using Snip.Csvkit.Agate.Csv;
 using Snip.Csvkit.Arguments.Input;
 
@@ -150,6 +151,112 @@ public sealed class PythonFileOpeningTests
         Assert.ThrowsExactly<FileNotFoundException>(() => PythonFileOpening.OpenForReading(directory + "/missing/../in.csv"));
     }
 
+    /// <summary>Each file says where it is, so a path read another way than the system reads it shows as another text or no error.</summary>
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("link/../in.csv", "far", DisplayName = "A link to a directory is followed before the ..")]
+    [DataRow("link//.././in.csv", "far", DisplayName = "The same with an empty name and a .")]
+    [DataRow("link/../../near/in.csv", "near", DisplayName = "Two .. in a row after a link")]
+    [DataRow("sub/../in.csv", "near", DisplayName = "A directory that exists")]
+    [DataRow("link/../in.csv.gz", "far.gz", DisplayName = "A name that says it is compressed")]
+    [DataRow("link/../sub", "far sub", DisplayName = "A file whose shortened path is a directory")]
+    [DataRow("link/../onlyfar.csv", "far only", DisplayName = "A file whose shortened path is missing")]
+    public void OpenForReading_PathWithParentReferencesOffWindows_OpensTheFileTheSystemFinds(string path, string expected)
+    {
+        string near = CreateNearAndFar();
+
+        using StreamReader reader = new(PythonFileOpening.OpenForReading($"{near}/{path}"));
+
+        Assert.AreEqual(expected, reader.ReadToEnd());
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void OpenForReading_ParentReferencesAboveTheRootOffWindows_StayAtTheRoot()
+    {
+        string near = CreateNearAndFar();
+
+        using StreamReader reader = new(PythonFileOpening.OpenForReading($"/../../..{near}/in.csv"));
+
+        Assert.AreEqual("near", reader.ReadToEnd());
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("missing/../in.csv", "FileNotFoundError", "[Errno 2] No such file or directory", DisplayName = "A missing directory")]
+    [DataRow("missing/../../near/in.csv", "FileNotFoundError", "[Errno 2] No such file or directory", DisplayName = "A missing directory before two ..")]
+    [DataRow("dangling/../in.csv", "FileNotFoundError", "[Errno 2] No such file or directory", DisplayName = "A link to nothing")]
+    [DataRow("link/../onlynear.csv", "FileNotFoundError", "[Errno 2] No such file or directory", DisplayName = "A file only the shortened path names")]
+    [DataRow("in.csv/../in.csv", "NotADirectoryError", "[Errno 20] Not a directory", DisplayName = "A file")]
+    [DataRow("filelink/../in.csv", "NotADirectoryError", "[Errno 20] Not a directory", DisplayName = "A link to a file")]
+    [DataRow("in.csv/", "NotADirectoryError", "[Errno 20] Not a directory", DisplayName = "A file with a trailing separator")]
+    [DataRow("missing/..", "FileNotFoundError", "[Errno 2] No such file or directory", DisplayName = "A trailing .. after a missing directory")]
+    [DataRow("in.csv/..", "NotADirectoryError", "[Errno 20] Not a directory", DisplayName = "A trailing .. after a file")]
+    [DataRow("link/..", "IsADirectoryError", "[Errno 21] Is a directory", DisplayName = "A trailing .. after a link")]
+    [DataRow("..", "IsADirectoryError", "[Errno 21] Is a directory", DisplayName = "Only ..")]
+    public void OpenForReading_PathWithParentReferencesThatOpensNothingOffWindows_IsPythonsError(string path, string typeName, string message)
+    {
+        string fullPath = $"{CreateNearAndFar()}/{path}";
+
+        PythonException error = ReadingError(fullPath);
+
+        Assert.AreEqual(typeName, error.TypeName);
+        Assert.AreEqual($"{message}: '{fullPath}'", error.Message);
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void OpenForReading_LinkToItselfBeforeAParentReferenceOffWindows_IsOSError()
+    {
+        string path = CreateNearAndFar() + "/loop/../in.csv";
+
+        PythonException error = ReadingError(path);
+
+        Assert.AreEqual("OSError", error.TypeName);
+        Assert.EndsWith($"] Too many levels of symbolic links: '{path}'", error.Message);
+    }
+
+    /// <summary>A directory that may not be searched stops the system; the superuser may search every directory.</summary>
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [UnsupportedOSPlatform("windows")]
+    public void OpenForReading_LockedDirectoryBeforeAParentReferenceOffWindows_IsPermissionError()
+    {
+        string near = CreateNearAndFar();
+        File.SetUnixFileMode(near + "/sub", UnixFileMode.None);
+        try
+        {
+            string path = near + "/sub/../in.csv";
+            if (Environment.IsPrivilegedProcess)
+            {
+                Assert.Inconclusive("The superuser may search every directory.");
+            }
+
+            PythonException error = ReadingError(path);
+
+            Assert.AreEqual("PermissionError", error.TypeName);
+            Assert.AreEqual($"[Errno 13] Permission denied: '{path}'", error.Message);
+        }
+        finally
+        {
+            File.SetUnixFileMode(near + "/sub", UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    /// <summary>On Windows <c>_wopen</c> takes <c>x/..</c> out of the text, whatever <c>x</c> is.</summary>
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("/missing/../in.csv")]
+    [DataRow("/in.csv/../in.csv")]
+    public void OpenForReading_PathWithParentReferencesOnWindows_OpensTheFile(string path)
+    {
+        File.WriteAllText(FilePath, "a\n1\n");
+
+        using StreamReader reader = new(PythonFileOpening.OpenForReading(directory + path));
+
+        Assert.AreEqual("a\n1\n", reader.ReadToEnd());
+    }
+
     [TestMethod]
     public void OpenForReading_ReadOnlyFile_IsReadAndLeftUnchanged()
     {
@@ -183,6 +290,33 @@ public sealed class PythonFileOpeningTests
         File.WriteAllText(FilePath, "a\n1\n");
 
         Assert.ThrowsExactly<ArgumentException>(() => PythonFileOpening.OpenForReading(FilePath + "\0x"));
+    }
+
+    private static PythonException ReadingError(string path)
+    {
+        CsvkitInputFile file = CsvkitInputFile.Open(path, "utf-8", TextReader.Null, PythonFileOpening.OpenForReading);
+        return Assert.ThrowsExactly<PythonException>(() => file.Lines.ToArray());
+    }
+
+    /// <summary>Makes the directories <c>near</c> and <c>far</c>, with files of the same names, and <c>near/link</c>, which leads to <c>far/deep</c>; returns the path of <c>near</c>.</summary>
+    private string CreateNearAndFar()
+    {
+        string near = directory + "/near";
+        string far = directory + "/far";
+        Directory.CreateDirectory(near + "/sub");
+        Directory.CreateDirectory(far + "/deep");
+        File.WriteAllText(near + "/in.csv", "near");
+        File.WriteAllText(near + "/onlynear.csv", "near only");
+        File.WriteAllText(near + "/in.csv.gz", "near.gz");
+        File.WriteAllText(far + "/in.csv", "far");
+        File.WriteAllText(far + "/onlyfar.csv", "far only");
+        File.WriteAllText(far + "/in.csv.gz", "far.gz");
+        File.WriteAllText(far + "/sub", "far sub");
+        File.CreateSymbolicLink(near + "/link", "../far/deep");
+        File.CreateSymbolicLink(near + "/filelink", "in.csv");
+        File.CreateSymbolicLink(near + "/dangling", "nowhere");
+        File.CreateSymbolicLink(near + "/loop", "loop");
+        return near;
     }
 
     private string ReadAll()
