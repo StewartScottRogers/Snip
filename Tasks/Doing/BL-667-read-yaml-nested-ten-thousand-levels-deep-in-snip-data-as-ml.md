@@ -31,3 +31,4 @@ Found in BL-625. YAML input stops at 1,000 levels (`YamlRecordValueBuilder.Maxim
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: b4c23bcc c93fea53 45a3a303.
