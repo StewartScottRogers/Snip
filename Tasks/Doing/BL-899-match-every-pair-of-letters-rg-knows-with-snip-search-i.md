@@ -33,3 +33,4 @@ To find what is missing, write a file with one line for each code point and comp
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 2ce1c908 faee16a3 af55b009.
