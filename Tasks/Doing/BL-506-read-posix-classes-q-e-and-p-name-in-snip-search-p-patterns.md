@@ -31,3 +31,4 @@ Found in BL-486, measured on rg 16.0.0. ADR-0034 passes -P patterns to .NET, whi
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 0cae67f5 49b3d972 af55b009.
