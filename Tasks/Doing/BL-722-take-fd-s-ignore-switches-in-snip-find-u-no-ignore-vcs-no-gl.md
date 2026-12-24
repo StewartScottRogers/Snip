@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-452]
-touches: [Original/Fd/Snip.Fd.Options.UnitLibrary, Original/Fd/Snip.Fd.Options.UnitTests, Original/Fd/Snip.Fd.UnitLibrary/FdWalkOptions.cs, Original/Fd/Snip.Fd.UnitLibrary/FdAiHelp.cs, Original/Fd/Snip.Fd.UnitTests/FdGlobalIgnoreFilesTests.cs]
+touches: [Original/Fd/Snip.Fd.Options.UnitLibrary, Original/Fd/Snip.Fd.Options.UnitTests, Original/Fd/Snip.Fd.UnitLibrary/FdWalkOptions.cs, Original/Fd/Snip.Fd.UnitLibrary/FdAiHelp.cs, Original/Fd/Snip.Fd.UnitTests/FdIgnoreSwitchesTests.cs, Conformance/Fd/Snip.Conformance.Fd.IntegrationTests/FdIgnoreSwitchDifferentialTests.cs, Documentation/Product/Upstreams/Fd.md]
 requirement: none
 created: 2026-12-23
 completed:
@@ -26,12 +26,27 @@ in `src/cli.rs`, `main.rs` and `walk.rs` at v10.5.2, and in `Documentation/Produ
 
 ## Acceptance criteria
 
-- [ ] Each switch gives fd 10.5.2's results in `FdDifferentialTests`, with git's global excludes file and `fd/ignore` present and absent.
-- [ ] Each switch and the one that undoes it, in both orders, is covered by unit tests with results measured on fd 10.5.2.
-- [ ] `snip --ai-help find` and Fd.md describe the switches.
-- [ ] Measure-CodeQuality.ps1 passes for Snip.Fd.Options.UnitLibrary and Snip.Fd.UnitLibrary.
+- [x] Each switch gives fd 10.5.2's results in `FdDifferentialTests`, with git's global excludes file and `fd/ignore` present and absent.
+- [x] Each switch and the one that undoes it, in both orders, is covered by unit tests with results measured on fd 10.5.2.
+- [x] `snip --ai-help find` and Fd.md describe the switches.
+- [x] Measure-CodeQuality.ps1 passes for Snip.Fd.Options.UnitLibrary and Snip.Fd.UnitLibrary.
 
 ## Notes
+
+- `touches` was widened to the new differential and unit test files and to Fd.md, which the criteria need. `FdGlobalIgnoreFilesTests.cs` did not change.
+- The differential tests of the first criterion are in a class of their own beside `FdDifferentialTests`, because they compare whole, sorted lists.
+- Of a switch and the one that undoes it, the last given wins, but `--no-hidden` and `--ignore` win over `-u` in either order: clap works out
+  `-H` and `-I` from `-u` only when neither was given. So `FdOptions` keeps what was given apart from what follows from it.
+- Also corrected: after `-I --nope`, clap's usage line leaves out `--no-ignore`, because it counts the `--ignore` it suggests as given.
+- `--ignore-file` beside each switch was not compared: `snip find` does not take that option yet.
+- Bulk comparison with fd 10.5.2: exit code, sorted output and errors of 8,128 command lines. The tree has a repository, a nested one, a worktree, a
+  submodule, a folder outside any repository and ignore files of every kind, and 12 places to search from. The cases: every ordered choice of up to three of
+  the 12 switches from two places and every unordered one from the other ten (5,920), combined and repeated short forms and refused forms (432), no
+  global files, `GIT_DIR` set to a repository and to nothing, and `GIT_CONFIG_GLOBAL` (156 each), usage errors (1,152).
+  It was run on Windows and on Linux (x64): no difference on either. Not run on macOS. `FdIgnoreSwitchDifferentialTests` keeps a small set of these.
+  Afterwards two methods were split to meet the complexity gate, with no change in behaviour meant; the unit tests and the Windows differential tests ran again.
+- Fd differential tests: Windows 192 passed, 0 failed, 3 skipped; Linux container 184 passed, 0 failed, 11 skipped (the help at a real terminal).
+- Still different: after `-a --relative-pat`, fd's usage line leaves out `--absolute-path` and snip's does not, until `--relative-path` is ported with `Undoes`.
 
 ## Log
 

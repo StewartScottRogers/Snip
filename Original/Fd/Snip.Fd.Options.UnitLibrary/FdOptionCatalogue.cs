@@ -9,6 +9,9 @@ internal static class FdOptionCatalogue
 {
     private const string TypeUsage = "--type <filetype>";
     private const string FollowUsage = "--follow";
+    private const string NoIgnoreVcsUsage = "--no-ignore-vcs";
+    private const string NoRequireGitUsage = "--no-require-git";
+    private const string NoIgnoreParentUsage = "--no-ignore-parent";
     private const string DepthUsage = "--max-depth <depth>";
     private const string ChangedWithinUsage = "--changed-within <date|dur>";
     private const string ChangedBeforeUsage = "--changed-before <date|dur>";
@@ -28,8 +31,18 @@ internal static class FdOptionCatalogue
     /// <summary>The ported options.</summary>
     public static IReadOnlyList<FdOptionSpec> Slice { get; } =
     [
-        new("hidden", 'H', FdOptionKind.Flag, "--hidden", (o, _, _) => o with { Hidden = true }),
-        new("no-ignore", 'I', FdOptionKind.Flag, "--no-ignore", (o, _, _) => o with { NoIgnore = true }),
+        new("hidden", 'H', FdOptionKind.Flag, "--hidden", (o, _, _) => o with { HiddenGiven = true }),
+        new("no-hidden", '\0', FdOptionKind.Flag, "--no-hidden", (o, _, _) => o with { HiddenGiven = false }) { Undoes = "--hidden" },
+        new("no-ignore", 'I', FdOptionKind.Flag, "--no-ignore", (o, _, _) => o with { NoIgnoreGiven = true }),
+        new("ignore", '\0', FdOptionKind.Flag, "--ignore", (o, _, _) => o with { NoIgnoreGiven = false }) { Undoes = "--no-ignore" },
+        new("no-ignore-vcs", '\0', FdOptionKind.Flag, NoIgnoreVcsUsage, (o, _, _) => o with { NoIgnoreVcs = true }),
+        new("ignore-vcs", '\0', FdOptionKind.Flag, "--ignore-vcs", (o, _, _) => o with { NoIgnoreVcs = false }) { Undoes = NoIgnoreVcsUsage },
+        new("no-require-git", '\0', FdOptionKind.Flag, NoRequireGitUsage, (o, _, _) => o with { NoRequireGit = true }),
+        new("require-git", '\0', FdOptionKind.Flag, "--require-git", (o, _, _) => o with { NoRequireGit = false }) { Undoes = NoRequireGitUsage },
+        new("no-ignore-parent", '\0', FdOptionKind.Flag, NoIgnoreParentUsage, (o, _, _) => o with { NoIgnoreParent = true }),
+        new("ignore-parent", '\0', FdOptionKind.Flag, "--ignore-parent", (o, _, _) => o with { NoIgnoreParent = false }) { Undoes = NoIgnoreParentUsage },
+        new("no-global-ignore-file", '\0', FdOptionKind.Flag, "--no-global-ignore-file", (o, _, _) => o with { NoGlobalIgnoreFile = true }) { LeftOutOfUsage = true },
+        new("unrestricted", 'u', FdOptionKind.Flag, "--unrestricted", (o, _, _) => o with { Unrestricted = true }),
         new("glob", 'g', FdOptionKind.Flag, "--glob", (o, _, _) => o with { Glob = true }),
         new("follow", 'L', FdOptionKind.Flag, FollowUsage, (o, _, _) => o with { Follow = true }),
         new("no-follow", '\0', FdOptionKind.Flag, "--no-follow", (o, _, _) => o with { Follow = false }) { Undoes = FollowUsage },

@@ -18,11 +18,44 @@ public sealed record FdOptions
     /// <summary><c>-t</c>/<c>--type</c> values, in the order given.</summary>
     public IReadOnlyList<FdFileType> FileTypes { get; init; } = [];
 
-    /// <summary><c>-H</c>/<c>--hidden</c>: hidden entries are searched too.</summary>
-    public bool Hidden { get; init; }
+    /// <summary>
+    /// <see langword="true"/> for <c>-H</c>/<c>--hidden</c>, <see langword="false"/> for <c>--no-hidden</c>, whichever was
+    /// given last; <see langword="null"/> when neither was.
+    /// </summary>
+    public bool? HiddenGiven { get; init; }
 
-    /// <summary><c>-I</c>/<c>--no-ignore</c>: entries ignore files name are searched too.</summary>
-    public bool NoIgnore { get; init; }
+    /// <summary>
+    /// <see langword="true"/> for <c>-I</c>/<c>--no-ignore</c>, <see langword="false"/> for <c>--ignore</c>, whichever was
+    /// given last; <see langword="null"/> when neither was.
+    /// </summary>
+    public bool? NoIgnoreGiven { get; init; }
+
+    /// <summary><c>-u</c>/<c>--unrestricted</c>: as <c>-H -I</c>, but <c>--no-hidden</c> and <c>--ignore</c> win over it wherever they stand.</summary>
+    public bool Unrestricted { get; init; }
+
+    /// <summary>Whether hidden entries are searched too.</summary>
+    public bool Hidden => HiddenGiven ?? Unrestricted;
+
+    /// <summary>Whether entries that ignore files name are searched too.</summary>
+    public bool NoIgnore => NoIgnoreGiven ?? Unrestricted;
+
+    /// <summary><c>--no-ignore-vcs</c>: git's ignore files are not read; <c>--ignore-vcs</c> undoes it, and the last of them given wins.</summary>
+    public bool NoIgnoreVcs { get; init; }
+
+    /// <summary>
+    /// <c>--no-require-git</c>: git's ignore files apply outside a repository too; <c>--require-git</c> undoes it, and the
+    /// last of them given wins.
+    /// </summary>
+    public bool NoRequireGit { get; init; }
+
+    /// <summary>
+    /// <c>--no-ignore-parent</c>: ignore files above a search path are not read; <c>--ignore-parent</c> undoes it, and the
+    /// last of them given wins.
+    /// </summary>
+    public bool NoIgnoreParent { get; init; }
+
+    /// <summary><c>--no-global-ignore-file</c>: fd's own global ignore file is not read. Nothing undoes it.</summary>
+    public bool NoGlobalIgnoreFile { get; init; }
 
     /// <summary><c>-d</c>/<c>--max-depth</c>: the deepest level to descend; the last value given wins.</summary>
     public ulong? MaxDepth { get; init; }

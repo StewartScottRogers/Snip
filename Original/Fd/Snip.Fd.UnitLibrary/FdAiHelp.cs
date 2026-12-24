@@ -20,6 +20,14 @@ internal static class FdAiHelp
         Options:
         - `-H`, `--hidden`: include hidden files and directories.
         - `-I`, `--no-ignore`: do not read `.gitignore`, `.ignore`, `.fdignore` or the user's own ignore files.
+        - `-u`, `--unrestricted`: as `-H -I`; giving it twice changes nothing.
+        - `--no-ignore-vcs`: do not read git's files: `.gitignore`, `.git/info/exclude` and git's global excludes file.
+        - `--no-global-ignore-file`: do not read `fd/ignore`. Nothing undoes it.
+        - `--no-ignore-parent`: do not read ignore files in the directories above a search path.
+        - `--no-require-git`: apply git's files outside a git repository too.
+        - `--no-hidden`, `--ignore`, `--ignore-vcs`, `--ignore-parent` and `--require-git` undo `-H`, `-I`, `--no-ignore-vcs`,
+          `--no-ignore-parent` and `--no-require-git`; the last one given wins. `--no-hidden` and `--ignore` also take
+          their half of `-u` away, wherever they stand: `--ignore -u` is `-H`.
         - `-g`, `--glob`: the pattern is a glob, not a regular expression.
         - `-e`, `--extension <ext>`: keep only files with this extension; repeatable.
         - `-t`, `--type <filetype>`: keep only `f`ile, `d`irectory, `l`ink, e`x`ecutable, `e`mpty,
@@ -69,12 +77,11 @@ internal static class FdAiHelp
           also describes the options below.
 
         Not yet ported, though fd's help describes them - each is refused with exit code 2 and "not yet ported from
-        fd", even when help is asked for after it: `--no-ignore-vcs`, `--no-require-git`, `--no-ignore-parent`, `-u`, `--unrestricted`,
-        `-s`, `--case-sensitive`, `-i`, `--ignore-case`, `--regex`, `-F`, `--fixed-strings`, `--exact`, `--and`,
-        `-l`, `--list-details`, `-p`, `--full-path`, `--min-depth`, `--exact-depth`, `-E`, `--exclude`, `--prune`,
-        `-S`, `--size`, `--format`, `--ignore-file`, `--hyperlink`, `--ignore-contain`, `--max-results`, `-1`,
+        fd", even when help is asked for after it: `-s`, `--case-sensitive`, `-i`, `--ignore-case`, `--regex`, `-F`,
+        `--fixed-strings`, `--exact`, `--and`, `-l`, `--list-details`, `-p`, `--full-path`, `--min-depth`, `--exact-depth`, `-E`,
+        `--exclude`, `--prune`, `-S`, `--size`, `--format`, `--ignore-file`, `--hyperlink`, `--ignore-contain`, `--max-results`, `-1`,
         `-q`, `--quiet`, `-C`, `--base-directory`, `--path-separator`, `--search-path`, `--strip-cwd-prefix`.
-        So are the options fd accepts but leaves out of its help, except `--no-follow`.
+        So are `--relative-path`, `--max-buffer-time` and `--gen-completions`, which fd accepts but leaves out of its help.
 
         Exit codes:
         - 0: the search ran, whether or not anything matched.

@@ -112,10 +112,31 @@ fd reads two ignore files for the user rather than for a directory. `FdGlobalIgn
 - The home directory is `USERPROFILE` on Windows and `HOME` elsewhere; when that is empty or not set, the one the system has for the
   account.
 - Precedence, highest first: `.fdignore`, `.ignore`, `.gitignore`, `.git/info/exclude`, git's global excludes file, `fd/ignore`.
-- `-I` turns both off. fd's `--no-ignore-vcs` turns off only git's, `--no-global-ignore-file` only `fd/ignore`, `-u` both, and
-  `--no-require-git` applies git's outside a repository too; `snip find` does not take these four yet.
+- `-I` and `-u` turn both off, `--no-ignore-vcs` only git's and `--no-global-ignore-file` only `fd/ignore`. `--no-require-git` applies
+  git's outside a repository too.
 - A file that is missing, a directory, a named pipe or a device is passed over in silence and never opened.
 - git's file never causes a message. `fd/ignore` causes one when exactly one thing is wrong with it (a bad line, or it cannot be
   read), with or without `--show-errors`: `[fd error]: Malformed pattern in global ignore file. <path>: line 2: error parsing glob
   'a{': ...`. With two bad lines fd says nothing. The other lines apply and the exit code stays 0.
 - One of git's configuration files, or a `.gitignore`, that is a named pipe makes fd wait until something writes to it.
+
+## Switches for ignore files
+
+Measured on 2026-12-24 (BL-722) with fd 10.5.2 on Windows and on Linux.
+
+| Switch | Effect | Undone by |
+|---|---|---|
+| `-H`, `--hidden` | Hidden entries too | `--no-hidden` |
+| `-I`, `--no-ignore` | No ignore file is read | `--ignore` |
+| `-u`, `--unrestricted` | `-H -I`; a second or third `-u` changes nothing | Each half by `--no-hidden` or `--ignore` |
+| `--no-ignore-vcs` | `.gitignore`, `.git/info/exclude` and git's global excludes file are not read | `--ignore-vcs` |
+| `--no-global-ignore-file` | `fd/ignore` is not read | Nothing |
+| `--no-ignore-parent` | Ignore files in the directories above a search path are not read | `--ignore-parent` |
+| `--no-require-git` | git's ignore files apply outside a repository too, and those above a repository reach into it | `--require-git` |
+
+- Of a switch and the one that undoes it, the last given wins. `-u` is different: `--no-hidden` and `--ignore` win over it in either
+  order, so `--ignore -u` is `-H`; only a later `-H` or `-I` wins over them.
+- fd's help leaves out `--no-global-ignore-file` and every switch in the last column, and so does the usage line in its errors.
+- clap counts the option it suggests as given. After `-I --nope`, for which it suggests `--ignore`, the usage line no longer shows
+  `--no-ignore`.
+- Long names cannot be shortened: `--unres` is an unknown argument.
