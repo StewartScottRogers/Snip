@@ -1,5 +1,5 @@
 ---
-id: BL-886
+id: BL-919
 title: Give snip search --pre a file name that cmd.exe cannot run and find its programs as rg does
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-886 — Give snip search --pre a file name that cmd.exe cannot run and find its programs as rg does
+# BL-919 — Give snip search --pre a file name that cmd.exe cannot run and find its programs as rg does
 
 ## Goal
 

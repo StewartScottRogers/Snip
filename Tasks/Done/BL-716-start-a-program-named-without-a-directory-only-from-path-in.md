@@ -48,7 +48,7 @@ Also fixed, each found by the same measurements:
 - fd ends its command errors with `\n` on Windows too; snip wrote `\r\n`.
 - fzf's preview shows Go's own reason on Windows.
 
-Left as it is (ADR-0380): the program sees its full path as `argv[0]` when its name could find another file (BL-887), and bat runs a pager
+Left as it is (ADR-0380): the program sees its full path as `argv[0]` when its name could find another file (BL-920), and bat runs a pager
 `Z:tool`, relative to a drive's own directory. `--base-directory` is not ported, so its effect on the search was only measured on fd: a `.`
 entry of `PATH` then means the new directory.
 
@@ -70,7 +70,7 @@ Every place that starts a program (BL-878 is about pipes that a program started 
 | `TerminalDevices` `UnixCommand` | `tput`, and `/bin/sh` for `stty` | no, not Windows |
 | `Snip.Mcp` `CallWorkerProcess` | snip-mcp itself, by its full path | see BL-878 |
 
-eza, jq, csvkit and duff start none. Follow-ups: BL-886 (ripgrep's `--pre` has the same fault with batch files, measured) and BL-887.
+eza, jq, csvkit and duff start none. Follow-ups: BL-919 (ripgrep's `--pre` has the same fault with batch files, measured) and BL-920.
 
 Tests against the pinned upstreams, passed/failed/skipped. Windows: fd 151/0/3, bat 115/0/56, fzf 66/0/167, gdu 271/0/98. Linux: fd 140/0/14,
 bat 166/5/0 (BL-808), fzf 233/0/0, gdu 305/5/59 (BL-166); the ten failures are those tasks' own rows. The five new fzf cases fail

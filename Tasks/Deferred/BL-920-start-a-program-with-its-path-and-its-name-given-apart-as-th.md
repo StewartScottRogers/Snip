@@ -1,5 +1,5 @@
 ---
-id: BL-887
+id: BL-920
 title: Start a program with its path and its name given apart, as the upstreams do
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-887 — Start a program with its path and its name given apart, as the upstreams do
+# BL-920 — Start a program with its path and its name given apart, as the upstreams do
 
 ## Goal
 
