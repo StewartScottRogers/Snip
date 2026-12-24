@@ -35,7 +35,7 @@ Touches widened by `Snip.Csvkit.Sql.UnitLibrary/Session` and its tests: `SqlStor
 
 Oracle: the sqlite3 3.50.4 shell from sqlite.org/2025/sqlite-tools-win-x64-3500400.zip, fetched again as no copy was left. Its SHA3-256, a17b6e4d58efd95ecda7a77aa2ec0be97022dd91dc8d08a7f827fe3d5993b719, is the one SQLite's download page gave while 3.50.4 was current (web.archive.org copies, August to October 2025); the repository had recorded none. `--version` gives 3.50.4's source ID. No SQLite source was read.
 
-Compared with the shell through `SqlSession`: 494 scripts, 4,075 statements, by rows, message and whether the error is an IntegrityError. What still differs is in `Execution/README.md`, "Known differences", or older than this task (BL-830), or names the other fault of a CREATE TABLE with two (Snip parses the whole statement first).
+Compared with the shell through `SqlSession`: 494 scripts, 4,075 statements, by rows, message and whether the error is an IntegrityError. What still differs is in `Execution/README.md`, "Known differences", or older than this task (BL-832), or names the other fault of a CREATE TABLE with two (Snip parses the whole statement first).
 
 Files: four databases made by the shell (UTF-8 and UTF-16, pages of 512 and 4,096 bytes; STRICT tables of every type, with indexes, a view, AUTOINCREMENT and columns added by ALTER TABLE) were changed and saved by `snip csv csvsql --db`. The shell's `.dump` was the same but for the change, and `PRAGMA integrity_check` said `ok` each time. Twenty refused statements left the files byte for byte as they were.
 
