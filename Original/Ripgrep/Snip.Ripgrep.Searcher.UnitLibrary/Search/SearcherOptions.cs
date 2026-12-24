@@ -29,7 +29,7 @@ public sealed record SearcherOptions
     /// <summary>What a NUL byte does.</summary>
     public BinaryDetection BinaryDetection { get; init; }
 
-    /// <summary>Look for a NUL only in the first read and never convert one, as ripgrep does when it memory-maps a file named on the command line.</summary>
+    /// <summary>Look for a NUL only in the first read and never convert one, as ripgrep does when it memory-maps a file named on the command line. The input must then tell its length.</summary>
     public bool DetectBinaryInFirstBufferOnly { get; init; }
 
     /// <summary>The encoding the bytes are read in (<c>-E/--encoding</c>).</summary>
@@ -37,6 +37,9 @@ public sealed record SearcherOptions
 
     /// <summary>The most bytes read from the file or stream (<c>--max-bytes</c>); null for no limit.</summary>
     public long? MaxBytes { get; init; }
+
+    /// <summary>What to do before each read of the input, which may wait for ever; null for nothing.</summary>
+    public Action? BeforeRead { get; init; }
 
     /// <summary>The byte that ends a line: a NUL for <c>--null-data</c>, otherwise a line feed.</summary>
     public LineTerminator LineTerminator { get; init; }

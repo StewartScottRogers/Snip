@@ -16,11 +16,12 @@ public sealed class RipgrepMatcher
 
     private readonly CompiledPattern? pattern;
 
-    private RipgrepMatcher(CompiledPattern? pattern, bool invertsMatch, bool searchesAcrossLines)
+    private RipgrepMatcher(CompiledPattern? pattern, bool invertsMatch, bool searchesAcrossLines, bool testsLinesOneByOne)
     {
         this.pattern = pattern;
         InvertsMatch = invertsMatch;
         SearchesAcrossLines = searchesAcrossLines;
+        TestsLinesOneByOne = testsLinesOneByOne;
     }
 
     /// <summary>Whether the lines searched for are those without a match (<c>-v</c>).</summary>
@@ -32,6 +33,12 @@ public sealed class RipgrepMatcher
     /// </summary>
     public bool SearchesAcrossLines { get; }
 
+    /// <summary>
+    /// Whether ripgrep, searching line by line, tests one line at a time rather than look for a match through many lines at once: with
+    /// <c>-P</c>, and when the patterns name the start or end of the text. The same lines match, but its position when it stops differs.
+    /// </summary>
+    public bool TestsLinesOneByOne { get; }
+
     /// <summary>Builds the matcher for <paramref name="options"/>.</summary>
     /// <exception cref="RipgrepPatternException">ripgrep refuses the patterns; its error text is on the exception.</exception>
     /// <exception cref="NotSupportedException">A pattern uses a character class construct not yet translated.</exception>
@@ -40,7 +47,7 @@ public sealed class RipgrepMatcher
         ArgumentNullException.ThrowIfNull(options);
         if (options.Patterns.Count == 0)
         {
-            return new RipgrepMatcher(null, options.InvertMatch, searchesAcrossLines: false);
+            return new RipgrepMatcher(null, options.InvertMatch, searchesAcrossLines: false, testsLinesOneByOne: false);
         }
 
         string joined = Join(options);
@@ -48,11 +55,13 @@ public sealed class RipgrepMatcher
         bool dotAll = options.Multiline && options.MultilineDotAll;
         string numbered = CaptureGroups.NumberInOpeningOrder(expression);
         string wrapped = Wrap(numbered, options);
-        bool searchesAcrossLines = options.Pcre2 ? options.Multiline : MayCrossLines(wrapped, options, dotAll);
+        // Null with -P, whose patterns ripgrep does not look into.
+        IReadOnlyCollection<PatternAtom>? atoms = options.Pcre2 ? null : PatternAtomReader.Read(wrapped, dotAll);
+        bool searchesAcrossLines = MayCrossLines(atoms, options);
         LineTerminator anchored = AnchoredTerminator(options);
         string rewritten = new ExpressionRewriter(anchored, dotAll, options.NoUnicode).Rewrite(wrapped);
         CompiledPattern compiled = new(rewritten, RegexOptionsFor(options, anchored, dotAll), options);
-        return new RipgrepMatcher(compiled, options.InvertMatch, searchesAcrossLines);
+        return new RipgrepMatcher(compiled, options.InvertMatch, searchesAcrossLines, TestsOneByOne(atoms));
     }
 
     /// <summary>Every match in <paramref name="text"/>, leftmost first; none when there are no patterns.</summary>
@@ -124,10 +133,16 @@ public sealed class RipgrepMatcher
         return end < text.Length ? pattern.FindInContext(text, end + 1) : Match.Empty;
     }
 
+    private static bool TestsOneByOne(IReadOnlyCollection<PatternAtom>? atoms) => atoms is null || atoms.Any(atom => atom.IsWholeTextAnchor);
+
     /// <summary>Whether a match may hold a line terminator. Searching line by line none may, and a pattern that names one is refused.</summary>
-    private static bool MayCrossLines(string expression, MatcherOptions options, bool dotAll)
+    private static bool MayCrossLines(IReadOnlyCollection<PatternAtom>? atoms, MatcherOptions options)
     {
-        IReadOnlyCollection<PatternAtom> atoms = PatternAtomReader.Read(expression, dotAll);
+        if (atoms is null)
+        {
+            return options.Multiline;
+        }
+
         if (options.Multiline)
         {
             return NamedTerminator.MayMatch(atoms, options.LineTerminator);

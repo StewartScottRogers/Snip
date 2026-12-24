@@ -67,6 +67,19 @@ public sealed class NamedTerminatorTests
         Assert.IsTrue(RipgrepMatcher.Build(options with { Patterns = ["e"], Multiline = true }).SearchesAcrossLines);
     }
 
+    [TestMethod]
+    [DataRow("one", false)]
+    [DataRow("^one$", false)]
+    [DataRow("\\Aone", true)]
+    [DataRow("one\\z", true)]
+    [DataRow("(?-m)^one", true)]
+    [DataRow("(?-m:one)$", false)]
+    public void Build_PatternThatNamesTheStartOrEndOfTheText_TestsLinesOneByOne(string pattern, bool expected)
+    {
+        Assert.AreEqual(expected, Build(pattern, LineTerminator.LineFeed).TestsLinesOneByOne);
+        Assert.IsTrue(RipgrepMatcher.Build(new MatcherOptions { Patterns = [pattern], Pcre2 = true }).TestsLinesOneByOne);
+    }
+
     private static RipgrepMatcher Build(string pattern, LineTerminator terminator, bool multiline = false) =>
         RipgrepMatcher.Build(new MatcherOptions { Patterns = [pattern], LineTerminator = terminator, Multiline = multiline });
 }

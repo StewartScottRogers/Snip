@@ -40,14 +40,13 @@ public sealed class StreamTests
     }
 
     [TestMethod]
-    public void CountingStream_OnlyReads()
+    public void RustBufferedInput_OnlyReads()
     {
-        using CountingStream stream = new(new MemoryStream("ab"u8.ToArray()));
+        using RustBufferedInput stream = new(new MemoryStream("ab"u8.ToArray()), capacity: 4);
 
         Assert.IsTrue(stream.CanRead);
         Assert.IsFalse(stream.CanWrite);
         Assert.AreEqual('a', stream.ReadByte());
-        Assert.AreEqual(1, stream.BytesRead);
         stream.Flush();
         Assert.ThrowsExactly<NotSupportedException>(() => stream.Write([1], 0, 1));
         AssertCannotSeek(stream);
@@ -81,15 +80,14 @@ public sealed class StreamTests
     }
 
     [TestMethod]
-    public void CountingStream_EmptyRead_IsNotTheEnd()
+    public void RustBufferedInput_ShortReads_AreServedFromTheBufferAndLongOnesGoPastIt()
     {
-        using CountingStream stream = new(new MemoryStream("ab"u8.ToArray()));
+        using RustBufferedInput stream = new(new MemoryStream("abcdefghijk"u8.ToArray()), capacity: 4);
+        byte[] buffer = new byte[8];
 
-        Assert.AreEqual(0, stream.Read([]));
-        Assert.IsFalse(stream.ReachedEnd);
-        Assert.AreEqual(2, stream.Read(new byte[4]));
-        Assert.AreEqual(0, stream.Read(new byte[4]));
-        Assert.IsTrue(stream.ReachedEnd);
+        int[] reads = [stream.Read(buffer, 0, 3), stream.Read(buffer, 0, 8), stream.Read(buffer, 0, 5), stream.Read(buffer, 0, 3), stream.Read(buffer, 0, 3)];
+
+        CollectionAssert.AreEqual(new[] { 3, 1, 5, 2, 0 }, reads);
     }
 
     [TestMethod]

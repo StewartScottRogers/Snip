@@ -306,3 +306,4 @@ as one line.
 | [0341](ADR-0341-a-float-format-belongs-to-its-snip-data-run-and-has-a-longest-size.md) | A float format belongs to its snip data run, and has a longest size | Accepted | 2026-12-23 |
 | [0344](ADR-0344-snip-list-keeps-the-directorys-own-order-off-windows-for-entries-that-sort-alike.md) | snip list keeps the directory's own order off Windows for entries that sort alike | Accepted | 2026-12-23 |
 | [0347](ADR-0347-publish-integration-results-from-a-job-that-runs-no-downloaded-program.md) | Publish the Integration results from a job that runs no downloaded program | Accepted | 2026-12-23 |
+| [0340](ADR-0340-snip-search-follows-ripgrep-s-buffer-and-position-to-count-the-bytes-searched.md) | snip search follows ripgrep's buffer and position to count the bytes searched | Accepted | 2026-12-23 |

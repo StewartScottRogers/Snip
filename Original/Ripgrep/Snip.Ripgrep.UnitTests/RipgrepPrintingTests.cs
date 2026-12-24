@@ -36,7 +36,7 @@ public sealed class RipgrepPrintingTests : IDisposable
 
         _ = Run(arguments, input);
 
-        Assert.AreEqual(expected, input.PrintedBeforeRead[2]);
+        Assert.AreEqual(expected, input.PrintedBeforeRead[1]);
         Assert.AreNotEqual(expected, Printed);
     }
 

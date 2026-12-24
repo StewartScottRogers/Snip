@@ -24,9 +24,6 @@ internal sealed class MatchReporter(
     /// <summary>Whether each reported line is looked through for a NUL byte, as ripgrep does with a memory map and with a file searched as one text.</summary>
     public bool LooksInReportedLines { get; set; }
 
-    /// <summary>Where the last line reported ends.</summary>
-    public long LastLineEnd { get; private set; }
-
     /// <summary>Takes one event, and tells whether the search goes on.</summary>
     /// <param name="found">The event.</param>
     public bool Accept(SearchEvent found)
@@ -49,10 +46,11 @@ internal sealed class MatchReporter(
         LookForBinary(found);
         if (Binary is { StoppedSearch: true })
         {
+            // rg prints the separator before it looks through a context line, and after it looks through a matching one.
+            EndContextBreak(isHidden: found.Kind == SearchEventKind.Context && output.PrintsBinaryMessage);
             return false;
         }
 
-        LastLineEnd = found.ByteOffset + found.Line.Length;
         bool isHidden = Binary is not null && output.PrintsBinaryMessage;
         EndContextBreak(isHidden);
         return found.Kind == SearchEventKind.Context ? AcceptContext(found, isHidden) : AcceptMatch(found, isHidden);

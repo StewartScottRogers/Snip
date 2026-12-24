@@ -56,6 +56,18 @@ public sealed class LineSearcherTests
     }
 
     [TestMethod]
+    [DataRow(false, false, "4:m4|5-m5|6-l6")]
+    [DataRow(false, true, "4:m4|5-m5")]
+    [DataRow(true, false, "1:l1|2-l2|3-l3")]
+    public void Search_LinesTestedOneByOneAfterMaxCount_AreContext(bool inverts, bool stopOnNonmatch, string expected)
+    {
+        MatcherOptions matcher = new() { Patterns = ["m"], InvertMatch = inverts, Pcre2 = true };
+        SearcherOptions options = new() { AfterContext = 2, MaxCount = 1, StopOnNonmatch = stopOnNonmatch };
+
+        Assert.AreEqual(expected, Render(Searcher(matcher, options).Search(new MemoryStream(Numbered))));
+    }
+
+    [TestMethod]
     [DataRow(12L, "4:m4")]
     [DataRow(14L, "4:m4|5:m5")]
     [DataRow(0L, "")]
@@ -109,6 +121,14 @@ public sealed class LineSearcherTests
         string found = Render(Searcher("h", options).Search(new MemoryStream(Encoding.ASCII.GetBytes(text))));
 
         Assert.AreEqual(expected, found);
+    }
+
+    [TestMethod]
+    public void Search_EncodingNoneAndALineEndsInTheFirstThreeBytes_IsSearchedBeforeMoreIsRead()
+    {
+        SearcherOptions options = new() { BinaryDetection = BinaryDetection.Quit, Encoding = SearchEncoding.None };
+
+        Assert.AreEqual("1:hi|binary@3", Render(Searcher("h", options).Search(new MemoryStream("hi\n\0\nhi\n"u8.ToArray()))));
     }
 
     [TestMethod]
@@ -195,6 +215,26 @@ public sealed class LineSearcherTests
 
         Assert.AreEqual("1:hello", Render(found));
         Assert.AreEqual(0L, found[0].ByteOffset);
+    }
+
+    [TestMethod]
+    public void Search_Utf8ByteOrderMarkWithAnotherEncoding_IsReadInTheEncodingNamed()
+    {
+        SearcherOptions options = new() { Encoding = SearchEncoding.FromLabel("utf-16le") };
+
+        List<SearchEvent> found = [.. Searcher("hi", options).Search(new MemoryStream([0xEF, 0xBB, 0xBF, (byte)'h', 0, (byte)'i', 0]))];
+
+        CollectionAssert.AreEqual("hi"u8.ToArray(), found.Single().Line.ToArray());
+    }
+
+    [TestMethod]
+    public void Search_BeforeRead_IsCalledBeforeEachReadOfTheInput()
+    {
+        int reads = 0;
+
+        _ = Render(Searcher("x", new SearcherOptions { BeforeRead = () => reads++ }).Search(new MemoryStream("x\nyz\n"u8.ToArray())));
+
+        Assert.AreEqual(3, reads);
     }
 
     [TestMethod]

@@ -159,6 +159,21 @@ public sealed class RipgrepOptionDifferentialTests
     public async Task OutputMode_SummarisesFiles_MatchesRg(params string[] arguments) => await AssertFindsInPathOrderAsync(arguments);
 
     [TestMethod]
+    [DataRow("alpha", "utf16.txt")]
+    [DataRow("-v", "-m1", "-A1", "alpha", "data")]
+    [DataRow("-m1", "alpha", "data")]
+    [DataRow("-P", "-m1", "-A3", "alpha", "data")]
+    [DataRow("-U", "-m1", "\\w\\n\\w", "data")]
+    [DataRow("delta", ".")]
+    [DataRow("-A3", "delta", ".")]
+    [DataRow("-B2", "delta", ".")]
+    [DataRow("--mmap", "delta", ".")]
+    [DataRow("--no-mmap", "delta", "gap.bin")]
+    [DataRow("--no-mmap", "-v", "-m1", "delta", "gap.bin")]
+    [DataRow("-v", "-m1", "delta", "gap.bin")]
+    public async Task Stats_BytesSearched_MatchesRg(params string[] arguments) => await AssertFindsInPathOrderAsync(["--stats", .. arguments]);
+
+    [TestMethod]
     [DataRow("-m0", "alpha", "data")]
     [DataRow("-f", "empty.txt", "data")]
     [DataRow("-F", "a.b", "data")]

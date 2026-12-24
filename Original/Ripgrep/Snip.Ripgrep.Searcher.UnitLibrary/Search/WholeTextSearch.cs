@@ -24,6 +24,9 @@ internal sealed class WholeTextSearch(RipgrepMatcher matcher, SearcherOptions op
 
     private bool ContextEnabled => options.BeforeContext > 0 || options.AfterContext > 0;
 
+    /// <summary>ripgrep's position in the bytes searched: past the last match it looked for, which it finds before it reports the one before.</summary>
+    public long Locate() => text.ByteOffset(Math.Min(position, text.Length));
+
     /// <summary>Searches the text.</summary>
     /// <returns>What is found, in order.</returns>
     public IEnumerable<SearchEvent> Search()
