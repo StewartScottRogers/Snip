@@ -34,3 +34,4 @@ A counted repetition also gives a wrong match without an error: `-o '(?:|a|aab){
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: d5902dcf e1d6fe70 cc616a40 af55b009.
