@@ -34,3 +34,4 @@ Found by BL-630, whose verbs could not do either through `Snip.Miller.Verbs.Cont
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 82ac2a24 d79fe484 45a3a303.
