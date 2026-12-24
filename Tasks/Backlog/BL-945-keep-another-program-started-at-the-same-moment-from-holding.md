@@ -1,5 +1,5 @@
 ---
-id: BL-940
+id: BL-945
 title: Keep another program started at the same moment from holding the pipe of a snip data command on Windows
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-940 — Keep another program started at the same moment from holding the pipe of a snip data command on Windows
+# BL-945 — Keep another program started at the same moment from holding the pipe of a snip data command on Windows
 
 ## Goal
 

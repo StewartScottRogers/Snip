@@ -48,7 +48,7 @@ What was run on Windows, with the command lines of the tests:
 The guess that another child holds the pipe's reading end:
 
 - Not in the `snip` executable. It starts one program at a time, and each gets only its own handles.
-- True in a .NET program that starts programs on several threads: 3 of 101 `tee -p` runs waited for a program that another thread had started, until that one ended. That is BL-940. It cannot have caused this failure, since the tests start `snip.exe`.
+- True in a .NET program that starts programs on several threads: 3 of 101 `tee -p` runs waited for a program that another thread had started, until that one ended. That is BL-945. It cannot have caused this failure, since the tests start `snip.exe`.
 
 What changed is the test only; no library did, so `Measure-CodeQuality.ps1` has nothing to measure. A run that does not end in 90 s now fails with its processor time, what its threads wait for and what it wrote. Seen by setting the limit to 1 s for one run: all six failed with that text. A thread in `Executive` waits for the pipe; one that is `Ready` or `Running` is only slow. The output is read on threads of its own, so the limit no longer depends on the test host's thread pool. The limit is still 90 s and nothing is retried.
 
@@ -62,4 +62,4 @@ If it fails again, start from that text. BL-872 stays open: nothing here explain
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 3c914319 f4123085 a2e42711 45a3a303.
-- 2026-12-24: Doing -> Done. Cause not proven: about 1,130 runs of snip on a busy Windows computer all ended; a failing run now reports its own error and state. BL-940 filed.
+- 2026-12-24: Doing -> Done. Cause not proven: about 1,130 runs of snip on a busy Windows computer all ended; a failing run now reports its own error and state. BL-945 filed.
