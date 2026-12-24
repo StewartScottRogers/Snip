@@ -26,6 +26,8 @@ Reported by BL-652 and not reproduced since: under `pwsh` 7.7.1 on Windows the s
 - [ ] The script gives the same result for one library under Windows PowerShell 5.1, under `pwsh` 7.7 on Windows and under `pwsh` in a Linux container.
 
 ## Notes
+
+- 2026-12-24: reproduced under `pwsh` 7.7.1 on Windows with a class of one line and no list of references. So the fault may lie in that installation of PowerShell and not in the script: try another installation and the container before changing anything.
 ## Log
 
 - 2026-12-24: Created.
