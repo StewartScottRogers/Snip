@@ -1,5 +1,5 @@
 ---
-id: BL-804
+id: BL-812
 title: List entries that sort alike in the directory's own order in snip list on Windows, and reverse FILE arguments that sort alike under -r
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-804 — List entries that sort alike in the directory's own order in snip list on Windows, and reverse FILE arguments that sort alike under -r
+# BL-812 — List entries that sort alike in the directory's own order in snip list on Windows, and reverse FILE arguments that sort alike under -r
 
 ## Goal
 

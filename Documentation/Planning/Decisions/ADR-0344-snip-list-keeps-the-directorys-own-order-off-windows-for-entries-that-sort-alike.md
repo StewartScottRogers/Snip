@@ -21,11 +21,11 @@ running the pinned eza 0.23.5 on Linux x86_64, on overlay and tmpfs file systems
   directories**, whose own listings keep it. This is what eza does at every depth; `EzaWalkOptions.ReversesTies` asks for it.
 - **On Windows the ordinal name order stays**, so output there is unchanged, `-T -r` and `-R -r` included. eza keeps the directory's
   order there too, and NTFS orders names without regard to case (`a b B1`, where ordinal order gives `B1 a b`), so the two still
-  differ; BL-804 closes that. It also covers FILE arguments that tie, which eza lists in reverse command-line order with `-r`.
+  differ; BL-812 closes that. It also covers FILE arguments that tie, which eza lists in reverse command-line order with `-r`.
 - macOS, for which eza publishes no binary, follows Linux.
 
 ## Consequences
 
 The order of tied entries depends on the file system, so a test compares it with what the directory itself gives, or has eza and
 `snip list` list one tree, and never pins a list. `.` and `..` under `-aa` are still put first, or last with `-r`, where eza sorts
-them with the other entries; BL-805 closes that.
+them with the other entries; BL-813 closes that.

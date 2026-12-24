@@ -1,5 +1,5 @@
 ---
-id: BL-805
+id: BL-813
 title: Sort . and .. with the other entries in snip list -aa
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-805 — Sort . and .. with the other entries in snip list -aa
+# BL-813 — Sort . and .. with the other entries in snip list -aa
 
 ## Goal
 

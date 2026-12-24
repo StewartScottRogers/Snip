@@ -32,7 +32,7 @@ With `EZA_ICON_SPACING` unset and `EXA_ICON_SPACING=y`, `eza -1 --icons=always .
 - `touches` widened with `EzaDifferentialTests.cs`, for cases that compare the order with eza on one shared tree, and `EzaListingWriter.cs`, one line that asks the walks to reverse ties; no other task in Doing names it.
 - `EXA_ICON_SPACING` was already named in the error: BL-689 did it in `EzaSettingsBuilder.VariableName` and pinned it through the command. This task adds the unit test in `Snip.Eza.Render.UnitTests` and changes no code for it.
 - Measured on Linux: eza keeps the order of `ls -U` for ties of every sort in a listing, `-r` included, but `-r` reverses them in a tree and in the order `-R` walks into directories (ADR-0344).
-- Found and filed: Windows also keeps the directory's order in eza (BL-804), and eza sorts `.` and `..` with the other entries under `-aa` (BL-805).
+- Found and filed: Windows also keeps the directory's order in eza (BL-812), and eza sorts `.` and `..` with the other entries under `-aa` (BL-813).
 
 ## Log
 
