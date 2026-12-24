@@ -32,3 +32,4 @@ Left out of BL-297 (ADR-0239), which answers `cache --build` with "not yet porte
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 23d78e60 da3ff34c 17af94f6 8374a2f7.
