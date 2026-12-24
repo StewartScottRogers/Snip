@@ -99,7 +99,7 @@ public sealed class MillerHeadDifferentialTests
     {
         PreparedAnswerRunner runner = new((isSnip, run) => isSnip ? new ProcessResult(0, "a=1,b=y\n"u8.ToArray(), default) : run == 1 ? Deadlock : null);
 
-        AssertFailedException failure = await Assert.ThrowsExactlyAsync<AssertFailedException>(() => this.AssertTwoHeadsMatchAsync(runner));
+        AssertFailedException failure = await this.AssertTwoHeadsFailAsync(runner);
 
         Assert.Contains("stdout: upstream", failure.Message);
         Assert.AreEqual(1, runner.SnipRuns);
@@ -111,7 +111,7 @@ public sealed class MillerHeadDifferentialTests
     {
         PreparedAnswerRunner runner = new((_, _) => Deadlock);
 
-        AssertFailedException failure = await Assert.ThrowsExactlyAsync<AssertFailedException>(() => this.AssertTwoHeadsMatchAsync(runner));
+        AssertFailedException failure = await this.AssertTwoHeadsFailAsync(runner);
 
         Assert.Contains("the upstream gave no answer in 5 runs", failure.Message);
         Assert.AreEqual((DifferentialHarness.UpstreamRunLimit, 1), (runner.MlrRuns, runner.SnipRuns));
@@ -123,7 +123,7 @@ public sealed class MillerHeadDifferentialTests
     {
         PreparedAnswerRunner runner = new((isSnip, _) => isSnip ? Deadlock : null);
 
-        AssertFailedException failure = await Assert.ThrowsExactlyAsync<AssertFailedException>(() => this.AssertTwoHeadsMatchAsync(runner));
+        AssertFailedException failure = await this.AssertTwoHeadsFailAsync(runner);
 
         Assert.Contains("exit code: upstream 0, snip 2", failure.Message);
         Assert.AreEqual(1, runner.SnipRuns);
@@ -196,6 +196,15 @@ public sealed class MillerHeadDifferentialTests
 
     private Task<ProcessResult> AssertTwoHeadsMatchAsync(IProcessRunner runner) =>
         MillerComparer.AssertMatchesRepeatingMlrDeadlocksAsync(this.TestContext, Files, runner, "put", "-q", Count, "then", "head", "-n", "4", "then", "head", "-n", "2", "x.dkvp");
+
+    /// <summary>Expects the comparison of <see cref="AssertTwoHeadsMatchAsync" /> to fail; without the pinned mlr there is none, and the test ends Inconclusive.</summary>
+    /// <param name="runner">Runs both programs.</param>
+    /// <returns>The failure.</returns>
+    private Task<AssertFailedException> AssertTwoHeadsFailAsync(IProcessRunner runner)
+    {
+        _ = MillerComparer.FindMlrOrEndInconclusive();
+        return Assert.ThrowsExactlyAsync<AssertFailedException>(() => this.AssertTwoHeadsMatchAsync(runner));
+    }
 
     /// <summary>Counts the runs of both programs, and gives a prepared answer in place of a run where there is one.</summary>
     /// <param name="preparedAnswer">Gets whether snip is to run and which run of that program it is, from 1; null lets the program run.</param>

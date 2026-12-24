@@ -218,6 +218,19 @@ internal static class MillerComparer
         Assert.AreEqual(panic[..(panic.IndexOf('\n', StringComparison.Ordinal) + 1)], Encoding.UTF8.GetString(outcome.Snip.StandardError.Span));
     }
 
+    /// <summary>Finds the pinned mlr, or ends the test Inconclusive where it is not installed.</summary>
+    /// <returns>The path of mlr.</returns>
+    public static string FindMlrOrEndInconclusive()
+    {
+        string? mlrPath = UpstreamEnvironment.Find("Miller", Environment.GetEnvironmentVariable);
+        if (mlrPath is null)
+        {
+            Assert.Inconclusive($"The pinned mlr is not installed: set {UpstreamEnvironment.VariableName("Miller")} with Set-DifferentialEnvironment.ps1.");
+        }
+
+        return mlrPath;
+    }
+
     private static Dictionary<string, string?> NeutralEnvironmentWith(IReadOnlyDictionary<string, string?> environment)
     {
         Dictionary<string, string?> variables = new(NeutralEnvironment);
@@ -248,11 +261,7 @@ internal static class MillerComparer
 
     private static async Task<DifferentialOutcome> RunCaseAsync(TestContext context, DifferentialCase differentialCase, Action<string>? inspectFolder = null, FixtureTreeBuilder? fixture = null, IProcessRunner? runner = null)
     {
-        string? mlrPath = UpstreamEnvironment.Find("Miller", Environment.GetEnvironmentVariable);
-        if (mlrPath is null)
-        {
-            Assert.Inconclusive($"The pinned mlr is not installed: set {UpstreamEnvironment.VariableName("Miller")} with Set-DifferentialEnvironment.ps1.");
-        }
+        string mlrPath = FindMlrOrEndInconclusive();
 
         DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-miller-");
         try
