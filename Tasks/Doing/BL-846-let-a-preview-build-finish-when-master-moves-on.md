@@ -34,3 +34,4 @@ With `cancel-in-progress: false`, GitHub lets the running build finish and keeps
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: ca717576 eea269fd fe39de6e.
