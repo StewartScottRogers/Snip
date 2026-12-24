@@ -7,7 +7,7 @@ using Snip.Csvkit.Sqlite.UnitTests.Reading;
 namespace Snip.Csvkit.Sqlite.UnitTests.Writing;
 
 /// <summary>
-/// Walks a written file's index b-tree (fileformat2.html 1.6), which the reader never reads, and checks its shape: leaves
+/// Walks a written file's index b-tree (fileformat2.html 1.6), an index's or a WITHOUT ROWID table's, and checks its shape: leaves
 /// all at one depth and none empty under a parent, and two keys or more on every interior page but the root.
 /// </summary>
 internal sealed class IndexTreeWalker(byte[] file, int pageSize, int usableSize)
@@ -29,7 +29,7 @@ internal sealed class IndexTreeWalker(byte[] file, int pageSize, int usableSize)
         return records;
     }
 
-    /// <summary>The entries of the index of this name, each as its values, <c>typeof:value</c>, joined with <c>|</c>.</summary>
+    /// <summary>The records of the index or WITHOUT ROWID table of this name, each as its values, <c>typeof:value</c>, joined with <c>|</c>.</summary>
     internal static string[] EntriesOf(byte[] file, string index, int pageSize = 4096, Encoding? text = null)
     {
         Encoding encoding = text ?? Encoding.UTF8;

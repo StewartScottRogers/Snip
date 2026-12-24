@@ -75,10 +75,15 @@ internal static class SqliteDatabaseWriter
     // 2.6: a view or trigger has no b-tree, and its root page is 0.
     private static uint WriteTree(SqliteTreeWriter trees, SqlSchemaObject schemaObject, Encoding textEncoding) => schemaObject switch
     {
+        SqlSchemaTable { KeyTerms: IReadOnlyList<SqlIndexTerm> keyTerms } table => WriteRecords(trees, SqliteIndexOrder.RowsOf(keyTerms, table, textEncoding), textEncoding),
         SqlSchemaTable table => trees.WriteTable(table.Rows.Select(row => (row.RowId, SqliteRecordEncoder.Encode(StoredValues(table, row), textEncoding)))),
-        SqlSchemaIndex index => trees.WriteIndex([.. SqliteIndexOrder.EntriesOf(index, textEncoding).Select(entry => IndexRecord(entry, textEncoding))]),
+        SqlSchemaIndex index => WriteRecords(trees, SqliteIndexOrder.EntriesOf(index, textEncoding), textEncoding),
         _ => 0,
     };
+
+    // 2.4 and 2.5: a WITHOUT ROWID table and an index are both a b-tree of nothing but records.
+    private static uint WriteRecords(SqliteTreeWriter trees, IEnumerable<IReadOnlyList<SqlValue>> records, Encoding textEncoding) =>
+        trees.WriteIndex([.. records.Select(values => SqliteRecordEncoder.Encode(values, textEncoding))]);
 
     // The checks the reader makes of the text: a file it would refuse to open again must not replace one it can. An index
     // that a constraint makes has no text, and a trigger's is the one the reader took it from.
@@ -93,8 +98,4 @@ internal static class SqliteDatabaseWriter
     // 2.3: an INTEGER PRIMARY KEY column's value is the rowid, so its record holds NULL there.
     private static IEnumerable<SqlValue> StoredValues(SqlSchemaTable table, SqlTableRow row) =>
         row.Values.Select((value, column) => column == table.RowIdColumn ? SqlValue.Null : value);
-
-    // 2.4: an entry is the indexed values, then the rowid.
-    private static byte[] IndexRecord(SqlIndexEntry entry, Encoding textEncoding) =>
-        SqliteRecordEncoder.Encode([.. entry.Key, SqlValue.FromInteger(entry.RowId)], textEncoding);
 }

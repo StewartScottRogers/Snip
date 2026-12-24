@@ -19,12 +19,14 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
     private readonly List<SqlCheckRule> checks = [];
     private readonly List<(SqlList<SqlIndexedColumn> Columns, SqlConflictResolution? OnConflict, bool IsPrimaryKey)> uniques = [];
     private SqlTableKey key = SqlTableKey.RowIdOnly;
+    private SqlSortDirection keyDirection;
     private int? columnWithPrimaryKey;
     private bool hasPrimaryKey;
 
     /// <summary>
     /// The indexes of the UNIQUE and PRIMARY KEY constraints of the table <see cref="Build"/> built, for the caller to add
-    /// after the table: <c>sqlite_autoindex_table_N</c>, N from 1 (<c>fileformat2.html</c> 2.6.2).
+    /// after the table: <c>sqlite_autoindex_table_N</c>, N from 1 (<c>fileformat2.html</c> 2.6.2). One of them is a WITHOUT ROWID
+    /// table's PRIMARY KEY (<see cref="SqlIndex.IsItsTable"/>).
     /// </summary>
     internal List<SqlIndex> ConstraintIndexes { get; } = [];
 
@@ -41,13 +43,24 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
             AddTableConstraint(constraint);
         }
 
+        bool isAutoincrement = key.IsAutoincrement;
+        if (create.IsWithoutRowId)
+        {
+            MakeOrdinaryKey();
+        }
+
         SqlTable table = new(schema, create.Table.Name, columns, key, checks, TextOf(create));
-        AddConstraintIndexes(table);
+        SqlIndex? primaryKey = AddConstraintIndexes(table);
 
         // Observed: the constraints' columns are looked up first, then a STRICT table's types checked, then the CHECKs.
         if (create.IsStrict)
         {
             RequireStrictTypes();
+        }
+
+        if (create.IsWithoutRowId)
+        {
+            table.PrimaryKey = PrimaryKeyOf(primaryKey, isAutoincrement);
         }
 
         SqlGeneratedColumnRules.RequireAnOrdinaryColumn(columns);
@@ -78,21 +91,66 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
             : throw new SqlException("table constraints without their CREATE TABLE text are not supported yet");
     }
 
-    private void AddConstraintIndexes(SqlTable table)
+    // withoutrowid.html 2: INTEGER PRIMARY KEY is a key like any other there. Observed: its index is made after every
+    // constraint's, whose numbers and order of checking show it, and has the column's collation whatever COLLATE it names.
+    private void MakeOrdinaryKey()
     {
-        foreach ((SqlList<SqlIndexedColumn> terms, SqlConflictResolution? onConflict, bool isPrimaryKey) in uniques)
+        if (key.AliasColumn is int column)
         {
-            SqlIndexPart[] parts = SqlIndexParts.OfConstraint(table, terms);
-            AddConstraintIndex(table, parts, onConflict);
-            if (create.IsStrict && isPrimaryKey)
-            {
-                RequireValues(parts);
-            }
+            uniques.Add(([new SqlIndexedColumn(new SqlColumnExpression(null, null, columns[column].Name, false), keyDirection)], key.OnConflict, true));
+            key = SqlTableKey.RowIdOnly;
         }
     }
 
-    // stricttables.html 2: the PRIMARY KEY's columns are NOT NULL. Observed: the PRIMARY KEY's own ON CONFLICT does not hold
-    // for that, a NOT NULL's does.
+    // Observed: both errors come after a STRICT table's types and before the CHECKs.
+    private SqlPrimaryKey PrimaryKeyOf(SqlIndex? index, bool isAutoincrement)
+    {
+        if (isAutoincrement)
+        {
+            throw new SqlException("AUTOINCREMENT not allowed on WITHOUT ROWID tables");
+        }
+
+        return new SqlPrimaryKey(index ?? throw new SqlException($"PRIMARY KEY missing on table {create.Table.Name}"));
+    }
+
+    // Returns the PRIMARY KEY's index, if it has one.
+    private SqlIndex? AddConstraintIndexes(SqlTable table)
+    {
+        int? primaryKey = null;
+        foreach ((SqlList<SqlIndexedColumn> terms, SqlConflictResolution? onConflict, bool isPrimaryKey) in uniques)
+        {
+            SqlIndexPart[] parts = SqlIndexParts.OfConstraint(table, terms);
+            int position = AddConstraintIndex(table, parts, onConflict);
+            if (isPrimaryKey)
+            {
+                primaryKey = position;
+                RequireKeyValues(parts);
+            }
+        }
+
+        return primaryKey is int found ? WithoutRepeats(table, found) : null;
+    }
+
+    // Observed: a repeated column is dropped only once the constraints have been compared, so UNIQUE (a, b) is another index
+    // than PRIMARY KEY (a, b, a).
+    private SqlIndex WithoutRepeats(SqlTable table, int position)
+    {
+        SqlIndex index = ConstraintIndexes[position];
+        return create.IsWithoutRowId
+            ? ConstraintIndexes[position] = ConstraintIndex(table, position + 1, SqlPrimaryKey.WithoutRepeats(index.Keys.Parts), index.Unique!.OnConflict)
+            : index;
+    }
+
+    // stricttables.html 2 and withoutrowid.html 2: the PRIMARY KEY's columns are NOT NULL. Observed: the PRIMARY KEY's own ON
+    // CONFLICT does not hold for that, a NOT NULL's does.
+    private void RequireKeyValues(SqlIndexPart[] primaryKey)
+    {
+        if (create.IsStrict || create.IsWithoutRowId)
+        {
+            RequireValues(primaryKey);
+        }
+    }
+
     private void RequireValues(SqlIndexPart[] primaryKey)
     {
         foreach (int column in primaryKey.Select(part => part.ColumnIndex!.Value))
@@ -117,13 +175,13 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
 
     // Observed: constraints on the same columns under the same collations share one index, whatever their directions, and
     // the first one's directions stay. One ON CONFLICT among them holds for all; two that differ are an error.
-    private void AddConstraintIndex(SqlTable table, SqlIndexPart[] parts, SqlConflictResolution? onConflict)
+    private int AddConstraintIndex(SqlTable table, SqlIndexPart[] parts, SqlConflictResolution? onConflict)
     {
         int position = ConstraintIndexes.FindIndex(index => HasSameTerms(index.Keys.Parts, parts));
         if (position < 0)
         {
             ConstraintIndexes.Add(ConstraintIndex(table, ConstraintIndexes.Count + 1, parts, onConflict));
-            return;
+            return ConstraintIndexes.Count - 1;
         }
 
         SqlIndex shared = ConstraintIndexes[position];
@@ -134,11 +192,12 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
         }
 
         ConstraintIndexes[position] = ConstraintIndex(table, position + 1, shared.Keys.Parts, first ?? onConflict);
+        return position;
     }
 
     private SqlIndex ConstraintIndex(SqlTable table, int number, IReadOnlyList<SqlIndexPart> parts, SqlConflictResolution? onConflict)
     {
-        SqlIndexKeys keys = new(context, table, parts, null);
+        SqlIndexKeys keys = new(context, table, parts, null, isOfConstraint: true);
         string name = string.Create(CultureInfo.InvariantCulture, $"sqlite_autoindex_{table.Name}_{number}");
         return new SqlIndex(name, table, null, keys, SqlIndexParts.Unique(keys, SqlIndexParts.LabelOf(table, parts, null), onConflict));
     }
@@ -246,6 +305,7 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
         if (primaryKey.Columns.Count == 1 && named is [SqlColumnSchema only] && IsIntegerType(only.DeclaredType))
         {
             key = new SqlTableKey(columns.IndexOf(only), primaryKey.OnConflict, false);
+            keyDirection = primaryKey.Columns[0].Direction;
             return;
         }
 

@@ -31,7 +31,7 @@ internal static class SqlCreateIndexRun
 
         SqlIndexPart[] parts = SqlIndexParts.OfIndex(context, table, create.Columns);
         new SqlReferenceCheck(context.Select.Environment.Functions).Check(create.Where, new SqlTableRowScope(context, table, null, 0, null), false);
-        SqlIndexKeys keys = new(context, table, parts, create.Where);
+        SqlIndexKeys keys = new(context, table, parts, create.Where, isOfConstraint: false);
         RequireKeys(table, keys);
         SqlUniqueIndex? unique = create.IsUnique ? Fill(table, SqlIndexParts.Unique(keys, SqlIndexParts.LabelOf(table, parts, name), null)) : null;
         catalogue.AddIndex(table.Schema, new SqlIndex(name, table, TextOf(create), keys, unique));

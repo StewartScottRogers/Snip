@@ -54,13 +54,6 @@ public sealed class SqlStrictTypeTests
         Assert.AreEqual("no such column: yy", ErrorOf("CREATE TABLE x(a CHECK(zz>1), UNIQUE(yy))"));
     }
 
-    [TestMethod]
-    [DataRow("CREATE TABLE t(a INT) WITHOUT ROWID, STRICT")]
-    [DataRow("CREATE TABLE t(a INT PRIMARY KEY) STRICT, WITHOUT ROWID")]
-    public void Create_WithoutRowIdToo_IsNotSupportedYet(string sql)
-    {
-        Assert.AreEqual("WITHOUT ROWID tables are not supported yet", ErrorOf(sql));
-    }
 
     [TestMethod]
     [DataRow("CREATE TABLE t(\"a\" \"INT\", 'b' [ANY], c `text`) strict")]

@@ -48,14 +48,6 @@ public sealed class SqlCreateTableRunTests
         Assert.AreEqual(expected, error);
     }
 
-    [TestMethod]
-    [DataRow("CREATE TABLE t(a) WITHOUT ROWID", "WITHOUT ROWID tables are not supported yet")]
-    public void Run_OutsideTheSubset_SaysSo(string sql, string expected)
-    {
-        string error = ErrorOf(sql);
-
-        Assert.AreEqual(expected, error);
-    }
 
     [TestMethod]
     [DataRow("CREATE TABLE t(a); CREATE TABLE IF NOT EXISTS t(b); SELECT 'ok'", "'ok'")]

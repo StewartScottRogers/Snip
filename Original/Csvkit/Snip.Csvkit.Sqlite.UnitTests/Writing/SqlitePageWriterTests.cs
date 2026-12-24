@@ -39,11 +39,24 @@ public sealed class SqlitePageWriterTests
         MemoryStream file = new();
         SqlitePageWriter pages = new(file, 512, 500);
 
-        pages.WriteTreePage(2, 0x05, [[1, 2, 3], [4, 5]], 9);
+        pages.WriteTreePage(2, 0x05, [[0, 0, 0, 3, 1], [0, 0, 0, 4, 0x81, 2]], 9);
 
         byte[] page = file.ToArray()[512..];
-        Assert.AreEqual("05" + "0000" + "0002" + "01EF" + "00" + "00000009" + "01F1" + "01EF" + "0000", Convert.ToHexString(page.AsSpan(0, 18)));
-        Assert.AreEqual("0405" + "010203" + "000000000000000000000000", Convert.ToHexString(page.AsSpan(0x1EF)), "The reserved bytes stay zero.");
+        Assert.AreEqual("05" + "0000" + "0002" + "01E9" + "00" + "00000009" + "01EF" + "01E9" + "0000", Convert.ToHexString(page.AsSpan(0, 18)));
+        Assert.AreEqual("000000048102" + "0000000301" + "000000000000000000000000", Convert.ToHexString(page.AsSpan(0x1E9)), "The reserved bytes stay zero.");
+    }
+
+    /// <summary>Observed: <c>PRAGMA integrity_check</c> counts 4 bytes for an index leaf's cell of 3, the shortest there is.</summary>
+    [TestMethod]
+    public void WriteTreePage_CellOfThreeBytes_TakesFour()
+    {
+        MemoryStream file = new();
+
+        new SqlitePageWriter(file, 512, 512).WriteTreePage(2, 0x0A, [[2, 2, 8], [2, 2, 9]], null);
+
+        byte[] page = file.ToArray()[512..];
+        Assert.AreEqual("0A" + "0000" + "0002" + "01F8" + "00" + "01FC" + "01F8", Convert.ToHexString(page.AsSpan(0, 12)));
+        Assert.AreEqual("02020900" + "02020800", Convert.ToHexString(page.AsSpan(0x1F8)));
     }
 
     /// <summary>1.7: each page starts with the next one's number, 0 on the last, and may be filled to its last usable byte.</summary>

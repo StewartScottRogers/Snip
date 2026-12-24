@@ -50,25 +50,29 @@ internal sealed class SqlRowAssignments
     }
 
     /// <summary>What the SETs make of the table's row with this rowid, their values read in the scope.</summary>
-    internal SqlRowChange ChangeOf(long rowId, SqlExpressionEvaluator evaluator, ISqlEvaluationScope scope)
+    internal SqlRowChange ChangeOf(long rowId, SqlExpressionEvaluator evaluator, ISqlEvaluationScope scope) =>
+        ChangeOf(rowId, ValuesIn(evaluator, scope));
+
+    /// <summary>The values the SETs assign, read in the scope: one per column set, in the SETs' order.</summary>
+    internal SqlValue[] ValuesIn(SqlExpressionEvaluator evaluator, ISqlEvaluationScope scope) => [.. plans.SelectMany(plan => plan.Evaluate(evaluator, scope))];
+
+    /// <summary>What the SETs make of the table's row with this rowid.</summary>
+    /// <param name="rowId">The row's rowid.</param>
+    /// <param name="values">The values of <see cref="ValuesIn"/>.</param>
+    internal SqlRowChange ChangeOf(long rowId, SqlValue[] values)
     {
         SqlValue[] row = [.. table.FindRow(rowId)!];
         SqlValue? newRowId = null;
-        foreach (SqlAssignmentPlan plan in plans)
+        foreach ((int target, SqlValue value) in plans.SelectMany(plan => plan.Targets).Zip(values))
         {
-            SqlValue[] values = plan.Evaluate(evaluator, scope);
-            for (int index = 0; index < values.Length; index++)
+            if (target == SqlColumnTargets.RowId || target == table.Key.AliasColumn)
             {
-                int target = plan.Targets[index];
-                if (target == SqlColumnTargets.RowId || target == table.Key.AliasColumn)
-                {
-                    newRowId = values[index];
-                }
+                newRowId = value;
+            }
 
-                if (target != SqlColumnTargets.RowId)
-                {
-                    row[target] = values[index];
-                }
+            if (target != SqlColumnTargets.RowId)
+            {
+                row[target] = value;
             }
         }
 

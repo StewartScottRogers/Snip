@@ -6,8 +6,9 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// <summary>
 /// <c>UPDATE [OR conflict]</c> (<c>lang_update.html</c>). Names are checked before any row is read. Every row WHERE is
 /// true for gets its new values from its old ones, all computed before the first is written; then the rows are written
-/// in rowid order, each checked against the table as it is by then (observed: <c>SET a = a + 1</c> over a UNIQUE column
-/// holding 1 and 2 fails).
+/// in scan order, each checked against the table as it is by then (observed: <c>SET a = a + 1</c> over a UNIQUE column
+/// holding 1 and 2 fails). Where <c>UPDATE OR REPLACE</c> has moved another row to a later one's INTEGER PRIMARY KEY or WITHOUT
+/// ROWID key, that row is what is changed again (observed).
 /// </summary>
 internal static class SqlUpdateRun
 {
@@ -17,50 +18,52 @@ internal static class SqlUpdateRun
         SqlAssignmentPlan.RequireMatchingCounts(update.Assignments);
         SqlTable table = context.RequireTable(update.Table);
         context = context.With(update.With);
-        Func<IReadOnlyList<SqlRowChange>> changes = update.From is SqlTableSource from
-            ? new SqlUpdateFromRun(context, table, update, from).Changes
+        Func<IReadOnlyList<SqlFoundRow>> find = update.From is SqlTableSource from
+            ? new SqlUpdateFromRun(context, table, update, from).Find
             : PlanOfTableAlone(context, table, update);
         SqlChangedRows changed = SqlChangedRows.Plan(context, table, update.Returning);
         SqlRowWriter writer = new(context, table, update.OrConflict, null);
-        IReadOnlyList<SqlRowChange> toWrite = changes();
+        IReadOnlyList<SqlFoundRow> toWrite = find();
         if (toWrite.Count > 0)
         {
             table.RequireNoTrigger();
         }
 
-        foreach (SqlRowChange change in toWrite)
+        foreach (SqlFoundRow row in toWrite)
         {
             // A row a REPLACE already deleted is not written.
-            if (table.FindRow(change.RowId) is not null)
+            if (table.FindRowAt(row.Change.RowId, row.Row) is long rowId)
             {
-                changed.Add(writer.Write(change));
+                changed.Add(writer.Write(ReferenceEquals(table.FindRow(rowId), row.Row) ? row.Change : row.ChangeOf(rowId)));
             }
         }
 
         return changed.Finish();
     }
 
-    private static Func<IReadOnlyList<SqlRowChange>> PlanOfTableAlone(SqlStatementContext context, SqlTable table, SqlUpdateStatement update)
+    private static Func<IReadOnlyList<SqlFoundRow>> PlanOfTableAlone(SqlStatementContext context, SqlTable table, SqlUpdateStatement update)
     {
         SqlReferenceCheck references = new(context.Select.Environment.Functions);
         SqlTableRowScope names = new(context, table, update.Alias, 0, null);
         SqlRowAssignments assignments = SqlRowAssignments.Plan(table, update.Assignments, value => references.Check(value, names, false));
         references.Check(update.Where, names, false);
-        return () => ChangesOf(context, table, update, assignments);
+        return () => RowsOf(context, table, update, assignments);
     }
 
-    private static List<SqlRowChange> ChangesOf(SqlStatementContext context, SqlTable table, SqlUpdateStatement update, SqlRowAssignments assignments)
+    private static List<SqlFoundRow> RowsOf(SqlStatementContext context, SqlTable table, SqlUpdateStatement update, SqlRowAssignments assignments)
     {
-        List<SqlRowChange> changes = [];
+        List<SqlFoundRow> found = [];
         foreach (long rowId in table.RowIds)
         {
-            SqlTableRowScope scope = new(context, table, update.Alias, rowId, table.FindRow(rowId));
-            if (update.Where is null || context.Evaluator.IsTrue(update.Where, scope) == true)
+            if (update.Where is null || context.Evaluator.IsTrue(update.Where, ScopeOf(rowId)) == true)
             {
-                changes.Add(assignments.ChangeOf(rowId, context.Evaluator, scope));
+                found.Add(new SqlFoundRow(table.FindRow(rowId)!, ChangeOf(rowId), ChangeOf));
             }
         }
 
-        return changes;
+        return found;
+
+        SqlTableRowScope ScopeOf(long rowId) => new(context, table, update.Alias, rowId, table.FindRow(rowId));
+        SqlRowChange ChangeOf(long rowId) => assignments.ChangeOf(rowId, context.Evaluator, ScopeOf(rowId));
     }
 }

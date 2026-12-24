@@ -8,13 +8,15 @@ public sealed class SqlSchemaTable : SqlSchemaObject
 {
     private readonly SqlTable table;
     private readonly int[] recorded;
+    private readonly bool recordIsRow;
 
     /// <summary>Lists a table.</summary>
     internal SqlSchemaTable(SqlTable table)
         : base(table.Name, table.Name, table.Sql)
     {
         this.table = table;
-        recorded = [.. Enumerable.Range(0, table.Columns.Count).Where(column => !table.Columns[column].IsVirtual)];
+        recorded = table.RecordColumns;
+        recordIsRow = recorded.SequenceEqual(Enumerable.Range(0, table.Columns.Count));
     }
 
     /// <inheritdoc/>
@@ -30,11 +32,19 @@ public sealed class SqlSchemaTable : SqlSchemaObject
     public int? RowIdColumn => table.Key.AliasColumn is int column ? Array.IndexOf(recorded, column) : null;
 
     /// <summary>
-    /// A copy of the rows, in rowid order, each with the values a database file's record holds: one for each column but the
-    /// VIRTUAL generated ones (<c>fileformat2.html</c> 2.1), which are not computed for it.
+    /// What orders the rows of a WITHOUT ROWID table: its PRIMARY KEY's terms, one for each of the first values of a row in
+    /// <see cref="Rows"/> (<c>fileformat2.html</c> 2.4). Null for a rowid table.
     /// </summary>
-    public IReadOnlyList<SqlTableRow> Rows => [.. table.RowIds.Select(rowId => new SqlTableRow(rowId, Recorded(table.FindRow(rowId)!)))];
+    public IReadOnlyList<SqlIndexTerm>? KeyTerms => table.PrimaryKey?.Index.Keys.EntryTerms;
+
+    /// <summary>
+    /// A copy of the rows, in scan order, each with the values a database file's record holds, in the record's order: one for
+    /// each column but the VIRTUAL generated ones (<c>fileformat2.html</c> 2.1), which are not computed for it. In a WITHOUT
+    /// ROWID table the PRIMARY KEY's come first, and every rowid is 0.
+    /// </summary>
+    public IReadOnlyList<SqlTableRow> Rows =>
+        [.. table.RowIds.Select(rowId => new SqlTableRow(table.PrimaryKey is null ? rowId : 0, Recorded(table.FindRow(rowId)!)))];
 
     // The row itself where it is the record: a reader may then know an unchanged row by its reference.
-    private SqlValue[] Recorded(SqlValue[] row) => recorded.Length == row.Length ? row : [.. recorded.Select(column => row[column])];
+    private SqlValue[] Recorded(SqlValue[] row) => recordIsRow ? row : [.. recorded.Select(column => row[column])];
 }

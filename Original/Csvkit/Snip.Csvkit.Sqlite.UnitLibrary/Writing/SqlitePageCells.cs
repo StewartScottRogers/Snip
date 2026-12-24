@@ -7,6 +7,10 @@ internal sealed class SqlitePageCells(int capacity)
     private const int LeafHeaderLength = 8;
     private const int PointerLength = 2;
 
+    // What a cell once deleted leaves is a freeblock, whose own fields take 4 bytes (1.6). Only an index leaf's cell can be shorter:
+    // a record of one value that is NULL, 0, 1 or empty. Observed: integrity_check counts 4 for it.
+    private const int ShortestCell = 4;
+
     private readonly List<byte[]> cells = [];
 
     /// <summary>The cells in key order.</summary>
@@ -18,22 +22,26 @@ internal sealed class SqlitePageCells(int capacity)
     /// <summary>Adds the cell when it fits; says whether it did.</summary>
     internal bool TryAdd(byte[] cell)
     {
-        if (Length + PointerLength + cell.Length > capacity)
+        int taken = PointerLength + RoomFor(cell);
+        if (Length + taken > capacity)
         {
             return false;
         }
 
         cells.Add(cell);
-        Length += PointerLength + cell.Length;
+        Length += taken;
         return true;
     }
+
+    /// <summary>The bytes a page gives a cell.</summary>
+    internal static int RoomFor(byte[] cell) => Math.Max(cell.Length, ShortestCell);
 
     /// <summary>Takes back the last cell.</summary>
     internal byte[] RemoveLast()
     {
         byte[] last = cells[^1];
         cells.RemoveAt(cells.Count - 1);
-        Length -= PointerLength + last.Length;
+        Length -= PointerLength + RoomFor(last);
         return last;
     }
 }

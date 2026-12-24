@@ -19,7 +19,8 @@ internal static class SqlRowIds
     /// <summary>
     /// The rowid a new row without one takes. Without AUTOINCREMENT: one more than the largest, 1 in an empty table;
     /// after the largest possible, the lowest unused positive rowid (SQLite tries random ones). With AUTOINCREMENT: one
-    /// more than the largest the table ever held, and <c>database or disk is full</c> past the largest possible.
+    /// more than the largest the table ever held, and <c>database or disk is full</c> past the largest possible. In a WITHOUT
+    /// ROWID table it is the number this library gives the row.
     /// </summary>
     internal static long Next(SqlCatalogue catalogue, SqlTable table)
     {

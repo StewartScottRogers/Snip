@@ -10,9 +10,15 @@ internal readonly record struct SqlUniqueConstraint(SqlUniqueIndex? Index)
     /// <summary>The rowid's.</summary>
     internal static SqlUniqueConstraint RowId { get; } = new(null);
 
-    /// <summary>Everything unique in a table in the order SQLite checks it: the rowid first (<see cref="SqlTable.UniqueIndexesInCheckOrder"/>).</summary>
-    internal static IReadOnlyList<SqlUniqueConstraint> InCheckOrder(SqlTable table) =>
-        [RowId, .. table.UniqueIndexesInCheckOrder.Select(index => new SqlUniqueConstraint(index))];
+    /// <summary>
+    /// Everything unique in a table in the order SQLite checks it: the rowid first, if it has one, then
+    /// <see cref="SqlTable.UniqueIndexesInCheckOrder"/>, a WITHOUT ROWID table's PRIMARY KEY among them as any other (observed).
+    /// </summary>
+    internal static IReadOnlyList<SqlUniqueConstraint> InCheckOrder(SqlTable table)
+    {
+        IEnumerable<SqlUniqueConstraint> indexes = table.UniqueIndexesInCheckOrder.Select(index => new SqlUniqueConstraint(index));
+        return table.PrimaryKey is null ? [RowId, .. indexes] : [.. indexes];
+    }
 
     /// <summary>The constraint's own ON CONFLICT, or null.</summary>
     internal SqlConflictResolution? OnConflictIn(SqlTable table) => Index is null ? table.Key.OnConflict : Index.OnConflict;

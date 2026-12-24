@@ -125,7 +125,7 @@ TEXT arm beside a numeric literal no affinity; here a compound column has one af
 does. An aggregate of only outer columns inside a subquery does not make the outer query aggregate. The GROUP BY and
 DISTINCT-argument checks run after FROM and WHERE have read the rows, so a runtime error there comes first.
 
-## Statements (`lang_createtable.html`, `lang_insert.html`, `lang_update.html`, `lang_delete.html`, `lang_conflict.html`, `lang_upsert.html`, `lang_returning.html`, `lang_transaction.html`, `stricttables.html`, `gencol.html`)
+## Statements (`lang_createtable.html`, `lang_insert.html`, `lang_update.html`, `lang_delete.html`, `lang_conflict.html`, `lang_upsert.html`, `lang_returning.html`, `lang_transaction.html`, `stricttables.html`, `gencol.html`, `withoutrowid.html`)
 
 `new SqlStatementExecutor(catalogue, environment).Execute(statement)` runs CREATE TABLE, CREATE INDEX, CREATE VIEW, DROP, INSERT,
 REPLACE, UPDATE, DELETE, BEGIN, COMMIT/END, ROLLBACK [TO], SAVEPOINT and RELEASE over a `SqlCatalogue` and returns a
@@ -146,8 +146,9 @@ the catalogue's and its views (`SqlTablesAndViews`).
 
 - `SqlCatalogue.MainObjects` and `TempObjects` list a schema's tables, indexes, views and triggers in creation order (ADR-0173): `Type`,
   `Name`, `TableName` and `Sql` as `sqlite_schema` shows them; a `SqlSchemaTable` also its columns, INTEGER PRIMARY KEY
-  position and rows by rowid, a `SqlSchemaIndex` its entries in b-tree order and each term's collation and direction. `sqlite_schema`, `sqlite_master` and their
-  `temp` twins read the same list (`SqlSchemaTables`).
+  position, rows by rowid (or a WITHOUT ROWID table's by its key) and that key's `KeyTerms`; a `SqlSchemaIndex` its entries in b-tree
+  order and the collation and direction of each of an entry's values. `sqlite_schema`, `sqlite_master` and their `temp` twins read the
+  same list (`SqlSchemaTables`).
 
 ### Rules worth knowing (observed)
 
@@ -172,10 +173,17 @@ the catalogue's and its views (`SqlTablesAndViews`).
   the time zone fails when the row is computed (`ISqlEvaluationScope.DeterministicPlace`). VIRTUAL columns in a circle fail at
   CREATE; a circle through a STORED one fails every INSERT and UPDATE.
   A STRICT table with one holds its ordinary columns to their types before computing, so before NOT NULL and any conflict.
-- INSERT reads its whole source first. UPDATE computes every changed row from the old rows, then writes them in rowid
-  order, each checked against the table as it is by then; a row a REPLACE removed is skipped. DELETE finds every row first.
+- WITHOUT ROWID tables (ADR-0364): `SqlTable.PrimaryKey` is set, a `SqlPrimaryKey` over one of the table's constraint indexes, which the
+  schema does not list. The rows are numbered as they come, and the numbers stand where a rowid table has rowids; nothing shows them, so
+  `rowid`, `oid` and `_rowid_` are no columns. Scans are in the key's order, with its collations and directions. The key's columns are NOT
+  NULL, whatever the key's own ON CONFLICT; INTEGER PRIMARY KEY takes any type and is not filled in. The key is checked in turn as any
+  UNIQUE constraint, by its place among them, but INTEGER PRIMARY KEY counts as the newest. `PRIMARY KEY missing on table t` and
+  `AUTOINCREMENT not allowed on WITHOUT ROWID tables` come after a STRICT table's datatypes and before the CHECKs.
+- INSERT reads its whole source first. UPDATE computes every changed row from the old rows, then writes them in scan
+  order, each checked against the table as it is by then. It finds a row again by its rowid or PRIMARY KEY: a row a REPLACE removed is
+  skipped, unless the REPLACE put another there, which is then changed (`UPDATE OR REPLACE t SET a = a + 1` over the key). DELETE finds every row first.
 - Upsert: `SqlUpsertTarget` finds the constraint a target names (terms in any order; no COLLATE matches any collation; a partial
-  index needs its own WHERE; `SqlSameExpression`). `SqlUpsertPlan` checks the constraints that have a clause first, in the
+  index needs its own WHERE; `SqlSameExpression`), of several the one checked first. `SqlUpsertPlan` checks the constraints that have a clause first, in the
   clauses' order, then the rest as ever, which a clause without a target acts on. A clause that can never act is not
   checked past its target. `SqlUpsertAction` updates the row in the way under ABORT; `excluded` has the new row's defaults, affinities and
   rowid. NOT NULL and CHECK fail before any clause acts. A skipped or updated row still uses up its AUTOINCREMENT rowid.
@@ -206,7 +214,10 @@ the catalogue's and its views (`SqlTablesAndViews`).
 
 ### Known differences from SQLite
 
-- Refused with `... are not supported yet`: WITHOUT ROWID tables.
+- An UPDATE whose SET or WHERE has a subquery that reads the updated table and names the row (`SET b = (SELECT sum(x.b) FROM t AS x WHERE
+  x.a <= t.a)`) sees the old rows; SQLite's sees the rows changed before it.
+- An UPDATE or DELETE of a WITHOUT ROWID table goes in the key's order; SQLite may go in that of another index, which shows in the order of
+  RETURNING and in which rows OR IGNORE, OR REPLACE and OR FAIL change. In a UTF-16 file text is ordered as in UTF-8.
 - A whole number in a generated column of type REAL is always REAL here; SQLite sometimes gives an INTEGER where the column passes
   through a sorter, a temporary table or an automatic index (some ORDER BY, joins, RETURNING and INSERT ... SELECT).
 - Of a circle through a STORED column, SQLite may name another column in the error when the table has a partial index.

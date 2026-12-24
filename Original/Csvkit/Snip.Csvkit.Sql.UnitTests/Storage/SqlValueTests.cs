@@ -100,6 +100,36 @@ public sealed class SqlValueTests
         Assert.ThrowsExactly<InvalidOperationException>(() => SqlValue.Null.Text);
     }
 
+    /// <summary>Each value is one a database file holds differently from all the others, though SQL finds some equal.</summary>
+    [TestMethod]
+    public void AreIdentical_ValuesAFileHoldsApart_AreEachIdenticalOnlyToThemselves()
+    {
+        SqlValue[] values = [.. DistinctValues()];
+        SqlValue[] again = [.. DistinctValues()];
+
+        for (int left = 0; left < values.Length; left++)
+        {
+            for (int right = 0; right < again.Length; right++)
+            {
+                Assert.AreEqual(left == right, SqlValue.AreIdentical(values[left], again[right]), $"{left} and {right}");
+            }
+        }
+    }
+
+    private static IEnumerable<SqlValue> DistinctValues() =>
+    [
+        SqlValue.Null,
+        SqlValue.FromInteger(5),
+        SqlValue.FromInteger(6),
+        SqlValue.FromReal(5),
+        SqlValue.FromReal(0.0),
+        SqlValue.FromReal(-0.0),
+        SqlValue.FromText("a"),
+        SqlValue.FromText("A"),
+        SqlValue.FromBlob("a"u8),
+        SqlValue.FromBlob([]),
+    ];
+
     [TestMethod]
     public void Blob_OfReal_Throws()
     {

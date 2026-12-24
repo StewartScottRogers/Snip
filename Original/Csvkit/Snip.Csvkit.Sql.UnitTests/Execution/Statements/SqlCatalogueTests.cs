@@ -133,6 +133,7 @@ public sealed class SqlCatalogueTests
         CollectionAssert.AreEqual(new[] { "a", "b" }, table.Columns.Select(column => column.Name).ToArray());
         CollectionAssert.AreEqual(new[] { SqlAffinity.Text, SqlAffinity.Real }, table.Columns.Select(column => column.Affinity).ToArray());
         Assert.IsNull(table.RowIdColumn);
+        Assert.IsNull(table.KeyTerms);
     }
 
     [TestMethod]
@@ -160,19 +161,58 @@ public sealed class SqlCatalogueTests
 
         SqlSchemaIndex index = (SqlSchemaIndex)session.Catalogue.MainObjects[1];
 
-        Assert.AreEqual(expected, string.Join(' ', index.Entries.Select(entry => Written(entry.RowId, entry.Key))));
+        Assert.AreEqual(expected, string.Join(' ', index.Entries.Select(entry => Written(entry.Values[^1].Integer, [.. entry.Values.SkipLast(1)]))));
     }
 
     [TestMethod]
-    public void MainObjects_Index_GivesWhatOrdersItsTerms()
+    public void MainObjects_Index_GivesWhatOrdersItsTermsAndRowIds()
     {
         SqlSession session = NewSession("CREATE TABLE t(a COLLATE NOCASE, b)", "CREATE INDEX i ON t(a DESC, b, (b||'x') COLLATE RTRIM)");
 
         SqlSchemaIndex index = (SqlSchemaIndex)session.Catalogue.MainObjects[1];
 
         CollectionAssert.AreEqual(
-            new SqlIndexTerm[] { new(SqlCollations.NoCase, true), new(SqlCollations.Binary, false), new(SqlCollations.Rtrim, false) },
+            new SqlIndexTerm[] { new(SqlCollations.NoCase, true), new(SqlCollations.Binary, false), new(SqlCollations.Rtrim, false), new(SqlCollations.Binary, false) },
             index.Terms.ToArray());
+    }
+
+    [TestMethod]
+    [DataRow(1, 1, 0)]
+    [DataRow(1, 2, 1)]
+    [DataRow(2, 1, -1)]
+    public void Compare_KeysUnderADescendingTerm_AreBackwards(long left, long right, int expected)
+    {
+        SqlIndexTerm[] terms = [new(SqlCollations.Binary, false), new(SqlCollations.Binary, true)];
+
+        int order = SqlIndexTerm.Compare(terms, [SqlValue.Null, SqlValue.FromInteger(left)], [SqlValue.Null, SqlValue.FromInteger(right)]);
+
+        Assert.AreEqual(expected, Math.Sign(order));
+    }
+
+    /// <summary>fileformat2.html 2.4 and 2.5.1: the key's columns begin a row's record, and end an index's.</summary>
+    [TestMethod]
+    public void MainObjects_WithoutRowIdTable_GivesRowsAndEntriesByItsKey()
+    {
+        SqlSession session = NewSession(
+            "CREATE TABLE t(a, v AS (a), b COLLATE NOCASE, c UNIQUE, PRIMARY KEY(b DESC, a)) WITHOUT ROWID",
+            "CREATE INDEX i ON t(a)",
+            "INSERT INTO t VALUES (1, 'x', 7), (2, 'y', NULL), (3, 'y', NULL)");
+
+        SqlSchemaTable table = (SqlSchemaTable)session.Catalogue.MainObjects[0];
+        SqlSchemaIndex unique = (SqlSchemaIndex)session.Catalogue.MainObjects[1];
+        SqlSchemaIndex created = (SqlSchemaIndex)session.Catalogue.MainObjects[2];
+
+        Assert.HasCount(3, session.Catalogue.MainObjects);
+        Assert.IsNull(table.RowIdColumn);
+        Assert.AreEqual("0:y,2,NULL 0:y,3,NULL 0:x,1,7", string.Join(' ', table.Rows.Select(row => Written(row.RowId, row.Values))));
+        CollectionAssert.AreEqual(new SqlIndexTerm[] { new(SqlCollations.NoCase, true), new(SqlCollations.Binary, false) }, table.KeyTerms!.ToArray());
+        CollectionAssert.AreEqual(
+            new SqlIndexTerm[] { new(SqlCollations.Binary, false), new(SqlCollations.NoCase, false), new(SqlCollations.Binary, false) },
+            unique.Terms.ToArray(),
+            "A constraint's index has the key's DESC term forwards.");
+        Assert.AreEqual("0:NULL,y,2 0:NULL,y,3 0:7,x,1", string.Join(' ', unique.Entries.Select(entry => Written(0, entry.Values))));
+        CollectionAssert.AreEqual(new SqlIndexTerm[] { new(SqlCollations.Binary, false), new(SqlCollations.NoCase, true) }, created.Terms.ToArray());
+        Assert.AreEqual("0:1,x 0:2,y 0:3,y", string.Join(' ', created.Entries.Select(entry => Written(0, entry.Values))));
     }
 
     private static string Listed(IEnumerable<SqlSchemaObject> objects) =>

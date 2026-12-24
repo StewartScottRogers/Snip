@@ -36,17 +36,7 @@ internal sealed class SessionContents
         && AreSame(left.Rows, right.Rows, IsSameRow);
 
     private static bool IsSameRow(SqlTableRow left, SqlTableRow right) =>
-        left.RowId == right.RowId && (ReferenceEquals(left.Values, right.Values) || AreSame(left.Values, right.Values, IsSameValue));
-
-    // 5 and 5.0 are equal to SQL but not in a file. A REAL is compared by its bits, as 0.0 equals -0.0.
-    private static bool IsSameValue(SqlValue left, SqlValue right) => left.StorageClass == right.StorageClass && left.StorageClass switch
-    {
-        SqlStorageClass.Null => true,
-        SqlStorageClass.Integer => left.Integer == right.Integer,
-        SqlStorageClass.Real => BitConverter.DoubleToInt64Bits(left.Real) == BitConverter.DoubleToInt64Bits(right.Real),
-        SqlStorageClass.Text => string.Equals(left.Text, right.Text, StringComparison.Ordinal),
-        _ => left.Blob.Span.SequenceEqual(right.Blob.Span),
-    };
+        left.RowId == right.RowId && (ReferenceEquals(left.Values, right.Values) || AreSame(left.Values, right.Values, SqlValue.AreIdentical));
 
     private static bool AreSame<T>(IReadOnlyList<T> left, IReadOnlyList<T> right, Func<T, T, bool> isSame)
     {
