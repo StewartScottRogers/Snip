@@ -13,6 +13,9 @@
 # without them ends Inconclusive. macOS has it from Xcode; on Windows the test puts vswhere's
 # folder on the publish's PATH itself.
 #
+# On Linux it also mounts an XFS and a btrfs disk made in image files, for the tests of files that share
+# extents (ADR-0264); without them those end Inconclusive.
+#
 # On Linux it also downloads the pinned fd, ripgrep, fzf, gdu, eza, bat, jq and Miller, so their
 # differential tests compare Snip with them. duff and csvkit publish no binary, and on Windows and
 # macOS no upstream is installed: those differential tests end Inconclusive.
@@ -186,6 +189,28 @@ jobs:
           $set = @(Get-ChildItem env:SNIP_UPSTREAM_* | Where-Object { $_.Value.StartsWith("$bin/") })
           $set | ForEach-Object { "$($_.Name)=$($_.Value)" } | Tee-Object -FilePath $env:GITHUB_ENV -Append
           if ($set.Count -ne $sums.Count) { throw "only $($set.Count) of $($sums.Count) upstreams are at their pinned version" }
+
+      # snip disk --exclusive-size counts the bytes files share on the disk, which the runner's ext4
+      # cannot do (ADR-0264). So this makes an XFS and a btrfs disk in image files on this throw-away
+      # machine and names each in a variable only GduSharedExtentsDifferentialTests reads. A disk that
+      # cannot be made leaves its variable unset, and its tests end Inconclusive.
+      - name: Mount disks that can share extents
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          sudo apt-get install -y xfsprogs btrfs-progs || echo '::warning::xfsprogs and btrfs-progs were not installed.'
+          for disk in xfs btrfs; do
+            image="$RUNNER_TEMP/$disk.img"
+            folder="$RUNNER_TEMP/$disk"
+            if mkdir -p "$folder" && truncate -s 1G "$image" && "mkfs.$disk" -q "$image" \
+              && sudo mount -o loop,nosuid,nodev "$image" "$folder" && sudo chown "$(id -u):$(id -g)" "$folder"; then
+              echo "SNIP_TEST_${disk^^}_DIRECTORY=$folder" | tee -a "$GITHUB_ENV"
+            else
+              echo "::warning::no $disk disk was mounted, so the tests that need one end Inconclusive."
+            fi
+          done
 
       # With continue-on-error, a failing or timed-out test run leaves the job green; the
       # last step alone decides whether it fails the run.

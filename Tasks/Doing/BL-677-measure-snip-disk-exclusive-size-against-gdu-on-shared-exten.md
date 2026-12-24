@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-282]
-touches: [Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduSharedExtentsDifferentialTests.cs, Documentation/Planning/Decisions/ADR-0264-snip-disk-measures-exclusive-size-after-the-walk-and-opens-no-link-pipe-or-device.md]
+touches: [Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduSharedExtentsDifferentialTests.cs, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/ClonedFiles.cs, .github/workflows/integration.yml, Conformance/Gdu/Snip.Conformance.Gdu.IntegrationTests/GduSizeMeasureDifferentialTests.cs, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/CLAUDE.md, Documentation/Planning/Decisions/ADR-0264-snip-disk-measures-exclusive-size-after-the-walk-and-opens-no-link-pipe-or-device.md]
 requirement: none
 created: 2026-12-23
 completed:
@@ -27,6 +27,8 @@ BL-282 ported it (ADR-0264) and compared it with gdu only where no extents are s
 - [ ] dotnet build is clean and the fast tests are green.
 
 ## Notes
+
+- Touches widened: `integration.yml` mounts the XFS and btrfs disks on the Linux runner, `ClonedFiles.cs` makes the clones, and two texts said that shared extents are unmeasured.
 
 ## Log
 
