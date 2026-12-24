@@ -3,7 +3,7 @@ namespace Snip.Conformance.Gdu;
 /// <summary>
 /// Runs <c>snip disk</c> with <c>--show-annexed-size</c> and <c>--exclusive-size</c> and the pinned gdu 6.0.0 on the same tree of
 /// git-annex links and of files that share no extents, and compares exit code, standard output and standard error byte for byte.
-/// No case runs on macOS or on a disk with shared extents: neither was measured (ADR-0264).
+/// No case runs on macOS, which is not measured (ADR-0264); <see cref="GduSharedExtentsDifferentialTests"/> has files that share extents.
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]

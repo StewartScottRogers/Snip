@@ -29,7 +29,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 - `Annex/AnnexedFileKey` reads a size from a broken, followed link's text alone (`-A` with `-L`); the target is never opened.
 - `ExclusiveUsage/TreeUsageSplitting` runs after the walk and the archives, and splits each regular file's disk usage through `ISharedUsageMeter`. `SharedUsageMeter` checks by `lstat` that a path is a regular file before anything opens it.
-- `ExtentMapReader` (Linux) and `PrivateSizeReader` (macOS) hold the logic and the kernel's layouts, unit tested with hand-built buffers; `SystemSharedUsageMeter` holds the C library calls (excluded from coverage). macOS and shared extents on a real disk are unmeasured.
+- `ExtentMapReader` (Linux) and `PrivateSizeReader` (macOS) hold the logic and the kernel's layouts, unit tested with hand-built buffers; `SystemSharedUsageMeter` holds the C library calls (excluded from coverage). Shared extents are compared with gdu on XFS and btrfs by the Linux Integration job; macOS is unmeasured.
 
 ## Archives (ADR-0215, ADR-0343)
 
