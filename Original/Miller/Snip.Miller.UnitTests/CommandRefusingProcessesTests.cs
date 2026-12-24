@@ -140,6 +140,17 @@ public sealed class CommandRefusingProcessesTests
     public void Run_NoShell_HostNameAndOperatingSystemStillAnswer() =>
         AssertRefuses(new FakeMillerSystem(), ["-n", "--no-shell", "put", "end{print hostname().\" \".os()}"], "fakehost windows\n", string.Empty);
 
+    [TestMethod]
+    public void EndCommands_IsPassedOn()
+    {
+        FakeMillerSystem system = new();
+        CancellationToken cancellation = new(true);
+
+        new CommandRefusingProcesses(system).EndCommands(cancellation);
+
+        Assert.AreEqual(cancellation, system.EndedRuns.Single());
+    }
+
     private static IEnumerable<object[]> WaysToStartAProgram()
     {
         yield return [new[] { "-n", "put", SystemCall }, "(error)\n", string.Empty];

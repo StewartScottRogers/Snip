@@ -1,8 +1,8 @@
 # Snip.Miller.UnitLibrary
 
-`snip data`: the Miller port's command (https://github.com/johnkerl/miller). Wiring only: it composes the Miller part libraries beside it and returns Miller's own exit codes. Packed as `Snippy.Miller`.
+`snip data`: the Miller port's command (https://github.com/johnkerl/miller). Wiring only, over the part libraries beside it. Packed as `Snippy.Miller`.
 
-Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+Follow the root CLAUDE.md. At most 8,192 characters.
 
 ## Licence and attribution
 
@@ -38,7 +38,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
     CSV end there, JSON and YAML report it, and for XTAB the opener writes it to standard error.
     `--prepipe` and `--prepipex` replace all of that: `MillerPrepipe` builds the command, asks `SideEffectGate` and stops what still runs at the end (ADR-0321).
   - A DSL error with `WritesEarlierOutput` ends the writer and keeps the output.
-  - Assertions, verb runtime errors and `MillerStopException` (a family verb's `VerbStoppedException`) lose the output.
+  - Assertions, verb runtime errors and `MillerStopException` lose the output.
   - A failure of join's left file ends the verbs after it and the writer, and keeps the output, as one of `tee` does.
   - A passed comment goes to the held output in its place among the records, through `MillerPassedCommentOutput`. For JSON it comes before the
     records of its batch, so with `--pass-comments` a JSON batch is read whole before it is sent (ADR-0323).
@@ -51,14 +51,16 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - `MillerProcesses` runs commands through mlr's shell: `/bin/sh -c`; on Windows, `sh -c` inside MSYS2, else `%COMSPEC% /c`.
   - `MillerRunEnvironment` is the run's own copy of the environment variables, which `ENV` and `--tz` change and child processes get (ADR-0282). `MillerProgramSearch` finds `exec`'s program in the run's `PATH`.
   - `StartReading` starts a prepipe command: with the file itself as standard input, through `WindowsCommandStart` or `UnixCommandStart`.
-  - Only these, `MillerProcesses` and `StartedCommandOutput` are excluded from coverage. Tests use `FakeMillerSystem`.
+  - `Start` gives `| command` and `tee -p` a `CommandInput`: quiet while the pipe has room for what a gone command left.
+    `EndCommands` ends what the run left open (ADR-0359).
+  - Only `MillerProcesses` and what starts or holds a program are excluded from coverage. Tests use `FakeMillerSystem`.
 - `MillerRun` sets the command's `MillerFloatOutputFormat` (`--ofmt`) before it builds a verb (ADR-0341).
 - `MillerOutputColours` decides the colours, a verb's own flags (`MillerVerbColours`) for the whole run; `MillerRunColours` has those of redirects, `tee`, `split` and map text (ADR-0349).
 - `--tz` sets `TZ` in the run's environment, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, also when a program sets it. On Windows `MillerSystemTimeZones` finds only `UTC`, as mlr.exe does (ADR-0267).
 
 ## Side effects
 
-`--no-shell`, wherever a main flag is taken (a verb's own flags and `.mlrrc` included), or `MLR_NO_SHELL` as it was at the start,
+`--no-shell`, also among a verb's flags or in `.mlrrc`, or `MLR_NO_SHELL` as it was at the start,
 makes `MillerRun` put `CommandRefusingProcesses` in place of `MillerSystem.Processes` before any verb is built. So everything that
 starts a program must go through `MillerSystem.Processes`. A verb whose `Scan` takes main flags reports the flag in
 `MillerVerbAnswer.DisablesCommands`.

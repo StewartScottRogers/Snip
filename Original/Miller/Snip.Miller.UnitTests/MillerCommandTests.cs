@@ -166,6 +166,20 @@ public sealed class MillerCommandTests
     }
 
     [TestMethod]
+    [DataRow(true, "-n", "put", "end{print 1}")]
+    [DataRow(false, "-n", "put", "end{print | \"c\", 1; @x = asserting_null(1)}")]
+    [DataRow(false, "--no-shell", "-n", "put", "end{print 1}")]
+    public void Run_AnyEnd_EndsTheCommandsWithTheRunsCancellation(bool isCancelled, params string[] arguments)
+    {
+        FakeMillerSystem system = new();
+        CancellationToken cancellation = new(isCancelled);
+
+        new MillerCommand(system.System).Run(new SnipInvocation(arguments, TextReader.Null, TextWriter.Null, TextWriter.Null, cancellation));
+
+        Assert.AreEqual(cancellation, system.EndedRuns.Single());
+    }
+
+    [TestMethod]
     [DataRow("windows/amd64", 1, "mlr: write /dev/stdout: The pipe is being closed.\n")]
     [DataRow("linux/amd64", 141, "")]
     public void Run_ReaderOfTheOutputIsGone_EndsAsMillerDoesOnThePlatform(string platform, int expectedExitCode, string expectedError)

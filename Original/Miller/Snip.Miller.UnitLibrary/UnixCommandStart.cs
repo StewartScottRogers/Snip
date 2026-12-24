@@ -1,16 +1,15 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
 namespace Snip.Miller;
 
 /// <summary>
-/// Starts a program on Linux and macOS with the C library's <c>posix_spawn</c>, an open file as its standard input and its standard output
-/// read, as Go's <c>os.StartProcess</c> does. <see cref="Process"/> cannot: it gives a child a pipe or this process's own input, and
-/// leaves <c>SIGPIPE</c> ignored in it, so that <c>yes</c> complains when nobody reads on where it should end quietly (ADR-0321).
+/// Starts a program on Linux and macOS with the C library's <c>posix_spawn</c> and open files or pipes as its standard streams, as Go's
+/// <c>os.StartProcess</c> does. <see cref="Process"/> cannot: it gives a child a pipe or this process's own input, and leaves <c>SIGPIPE</c>
+/// ignored in it, so that <c>yes</c> complains when nobody reads on where it should end quietly (ADR-0321, ADR-0359).
 /// </summary>
 [ExcludeFromCodeCoverage(Justification = "Starts a real child process, off Windows only; Snip.Conformance.Miller.IntegrationTests run it.")]
 internal static class UnixCommandStart
@@ -23,29 +22,21 @@ internal static class UnixCommandStart
     // Larger than posix_spawnattr_t (336 bytes), posix_spawn_file_actions_t (80) and sigset_t (128) on Linux; macOS's are smaller.
     private const int NativeStructureSize = 1024;
 
-    /// <summary>Starts the program with this process's standard error.</summary>
+    /// <summary>Starts the program. It does not get the signal settings of this process, which stay as they are.</summary>
     /// <param name="program">Its path. No directory is searched for it.</param>
     /// <param name="arguments">Its arguments, from its name on.</param>
     /// <param name="environment">All its variables.</param>
-    /// <param name="input">Its standard input, or <see langword="null"/> for this process's own.</param>
-    /// <returns>What it writes.</returns>
+    /// <param name="streams">Its standard input, output and error, each <see langword="null"/> for this process's own.</param>
+    /// <param name="directory">The directory it runs in, or <see langword="null"/> for this process's own.</param>
+    /// <returns>The started program.</returns>
     /// <exception cref="IOException">It did not start; the message is the system's.</exception>
-    public static StartedCommandOutput Start(string program, IReadOnlyList<string> arguments, IDictionary<string, string?> environment, SafeHandle? input)
+    /// <exception cref="EntryPointNotFoundException">The C library cannot start a program in another directory: glibc can from 2.29 on.</exception>
+    public static StartedProgram Start(string program, IReadOnlyList<string> arguments, IDictionary<string, string?> environment, StandardHandles streams, string? directory = null)
     {
-        AnonymousPipeServerStream output = new(PipeDirection.In, HandleInheritability.None);
-        try
-        {
-            int processId = Spawn(program, arguments, [.. environment.Select(variable => $"{variable.Key}={variable.Value}")], input, output.ClientSafePipeHandle);
-            output.DisposeLocalCopyOfClientHandle();
-            ManualResetEventSlim ended = new();
-            new Thread(() => WaitForEnd(processId, ended)) { IsBackground = true }.Start();
-            return new StartedCommandOutput(output, ended.Wait, () => KillTree(processId));
-        }
-        catch
-        {
-            output.Dispose();
-            throw;
-        }
+        int processId = Spawn(program, arguments, [.. environment.Select(variable => $"{variable.Key}={variable.Value}")], streams, directory);
+        TaskCompletionSource<int?> ended = new();
+        new Thread(() => ended.SetResult(WaitForEnd(processId))) { IsBackground = true }.Start();
+        return new StartedProgram(ended.Task.Wait, () => ended.Task.IsCompleted ? ended.Task.Result : null, () => KillTree(processId, ended.Task));
     }
 
     /// <summary>Opens a directory, which <see cref="File"/> refuses and Go does not: the command then fails to read it.</summary>
@@ -58,7 +49,7 @@ internal static class UnixCommandStart
         return descriptor < 0 ? throw new IOException($"open {path}: permission denied") : new SafeFileHandle(descriptor, ownsHandle: true);
     }
 
-    private static int Spawn(string program, IReadOnlyList<string> arguments, IReadOnlyList<string> environment, SafeHandle? input, SafeHandle output)
+    private static int Spawn(string program, IReadOnlyList<string> arguments, IReadOnlyList<string> environment, StandardHandles streams, string? directory)
     {
         nint attributes = Marshal.AllocHGlobal(NativeStructureSize);
         nint fileActions = Marshal.AllocHGlobal(NativeStructureSize);
@@ -73,12 +64,20 @@ internal static class UnixCommandStart
             _ = AddSignal(signals, BrokenPipeSignal);
             ThrowIfFailed(SetDefaults(attributes, signals));
             ThrowIfFailed(SetFlags(attributes, SetDefaultSignals));
-            if (input is not null)
+            if (directory is not null)
             {
-                ThrowIfFailed(AddDuplicate(fileActions, (int)input.DangerousGetHandle(), 0));
+                ThrowIfFailed(AddChangeDirectory(fileActions, directory));
             }
 
-            ThrowIfFailed(AddDuplicate(fileActions, (int)output.DangerousGetHandle(), 1));
+            SafeHandle?[] handles = [streams.Input, streams.Output, streams.Error];
+            for (int descriptor = 0; descriptor < handles.Length; descriptor++)
+            {
+                if (handles[descriptor] is SafeHandle handle)
+                {
+                    ThrowIfFailed(AddDuplicate(fileActions, (int)handle.DangerousGetHandle(), descriptor));
+                }
+            }
+
             ThrowIfFailed(Spawn(out int processId, program, fileActions, attributes, argumentTexts, environmentTexts));
             _ = DestroyFileActions(fileActions);
             _ = DestroyAttributes(attributes);
@@ -90,23 +89,34 @@ internal static class UnixCommandStart
             Array.ForEach(environmentTexts, Marshal.FreeCoTaskMem);
             Marshal.FreeHGlobal(fileActions);
             Marshal.FreeHGlobal(attributes);
-            GC.KeepAlive(input);
-            GC.KeepAlive(output);
+            GC.KeepAlive(streams);
         }
     }
 
-    private static void WaitForEnd(int processId, ManualResetEventSlim ended)
+    /// <summary>Waits for the program and takes its end from the system, which keeps no zombie then.</summary>
+    /// <returns>Its exit code, or 128 and the number of the signal that ended it.</returns>
+    private static int? WaitForEnd(int processId)
     {
-        while (WaitForProcess(processId, out _, 0) < 0 && Marshal.GetLastPInvokeError() == InterruptedCall)
+        int status;
+        while (WaitForProcess(processId, out status, 0) < 0)
         {
-            // A signal came; wait on.
+            if (Marshal.GetLastPInvokeError() != InterruptedCall)
+            {
+                return null;
+            }
         }
 
-        ended.Set();
+        int signal = status & 0x7F;
+        return signal == 0 ? (status >> 8) & 0xFF : 128 + signal;
     }
 
-    private static void KillTree(int processId)
+    private static void KillTree(int processId, Task ended)
     {
+        if (ended.IsCompleted)
+        {
+            return; // The number may be another program's by now.
+        }
+
         using Process process = Process.GetProcessById(processId);
         process.Kill(entireProcessTree: true);
     }
@@ -151,6 +161,9 @@ internal static class UnixCommandStart
 
     [DllImport("libc", EntryPoint = "posix_spawn_file_actions_adddup2")]
     private static extern int AddDuplicate(nint fileActions, int descriptor, int newDescriptor);
+
+    [DllImport("libc", EntryPoint = "posix_spawn_file_actions_addchdir_np")]
+    private static extern int AddChangeDirectory(nint fileActions, [MarshalAs(UnmanagedType.LPUTF8Str)] string directory);
 
     [DllImport("libc", EntryPoint = "sigemptyset")]
     private static extern int EmptySignals(byte[] signals);

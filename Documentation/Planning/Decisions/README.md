@@ -317,3 +317,4 @@ as one line.
 | [0355](ADR-0355-snip-view-keeps-custom-syntaxes-and-themes-in-one-checked-file-of-its-own.md) | snip view keeps custom syntaxes and themes in one checked file of its own | Accepted | 2026-12-24 |
 | [0357](ADR-0357-a-virtual-generated-column-is-computed-when-read-and-a-stored-one-is-read-as-the-file-has-it.md) | A VIRTUAL generated column is computed when read, and a STORED one is read as the file has it | Accepted | 2026-12-24 |
 | [0362](ADR-0362-a-preview-build-that-has-started-finishes-and-the-preview-never-moves-back.md) | A preview build that has started finishes, and the preview never moves back | Accepted | 2026-12-24 |
+| [0359](ADR-0359-snip-data-keeps-the-pipe-of-a-command-open-until-a-write-waits.md) | snip data keeps the pipe of a command open until a write waits | Accepted | 2026-12-24 |

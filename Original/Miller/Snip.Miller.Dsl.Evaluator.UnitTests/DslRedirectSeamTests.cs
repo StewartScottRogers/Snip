@@ -26,8 +26,45 @@ public sealed class DslRedirectSeamTests
         (string output, string error, int exitCode) = DslRun.Run(["put", "-q", "print > \"fails-on-close.txt\", $a"]);
 
         Assert.AreEqual(string.Empty, output);
-        Assert.AreEqual("mlr: write fails-on-close.txt: There is not enough space on the disk.\n", error);
+        Assert.AreEqual("mlr: error on end-of-stream close: write fails-on-close.txt: There is not enough space on the disk.\n", error);
         Assert.AreEqual(1, exitCode);
+    }
+
+    /// <summary>mlr's <c>print</c> and <c>dump</c> stop at the write that fails; its record writers find it out at the end (measured with <c>/dev/full</c>).</summary>
+    [TestMethod]
+    [DataRow("print > \"full.txt\", $a", "mlr: write full.txt: no space left on device\n")]
+    [DataRow("dump > \"full.txt\", $*", "mlr: write full.txt: no space left on device\n")]
+    [DataRow("tee > \"full.txt\", $*", "mlr: error on end-of-stream close: write full.txt: no space left on device\n")]
+    [DataRow("emit > \"full.txt\", $*", "mlr: error on end-of-stream close: write full.txt: no space left on device\n")]
+    public void Redirect_ToAFullDisk_StopsAsMlr(string program, string expected)
+    {
+        (string output, string error, int exitCode) = DslRun.Run(["put", "-q", program]);
+
+        Assert.AreEqual((string.Empty, expected, 1), (output, error, exitCode));
+    }
+
+    /// <summary>mlr would lose what the other outputs still hold. A standard stream gets nothing after the failure, as in mlr.</summary>
+    [TestMethod]
+    public void Close_OneOutputFails_WritesTheOtherFilesAndCommandsWhole()
+    {
+        DslTestEnvironment fakes = new();
+
+        (string output, string error, int exitCode) = DslRun.Run(
+            ["put", "-q", "print > \"fails-on-close.txt\", $a; print > \"x.txt\", $a; print | \"cat\", $a; tee > stdout, $*; print > \"fails-on-close.txt\", $b"], fakes: fakes);
+
+        Assert.AreEqual((string.Empty, "mlr: error on end-of-stream close: write fails-on-close.txt: There is not enough space on the disk.\n", 1), (output, error, exitCode));
+        Assert.AreEqual("1\n3\n5\n", fakes.Files.Contents["x.txt"]);
+        Assert.AreEqual(("cat", "1\n3\n5\n"), fakes.Pipes.Closed.Single());
+    }
+
+    [TestMethod]
+    public void Close_TwoOutputsOfAStatementFail_ReportsBoth()
+    {
+        const string Line = "mlr: error on end-of-stream close: write {0}: There is not enough space on the disk.\n";
+
+        (_, string error, int exitCode) = DslRun.Run(["put", "-q", "tee > $a == 1 ? \"fails-on-close.txt\" : \"fails-too.txt\", $*"]);
+
+        Assert.AreEqual((Line.Replace("{0}", "fails-too.txt", StringComparison.Ordinal) + Line.Replace("{0}", "fails-on-close.txt", StringComparison.Ordinal), 1), (error, exitCode));
     }
 
     [TestMethod]
@@ -79,6 +116,26 @@ public sealed class DslRedirectSeamTests
         manager.WriteText("a\n", "stdout");
 
         Assert.ThrowsExactly<OutputReaderGoneException>(manager.Close);
+    }
+
+    [TestMethod]
+    public void WriteText_ReaderOfTheOutputHasGone_IsLeftToTheHost()
+    {
+        DslVerbEnvironment environment = new DslTestEnvironment().Environment;
+        DslOutputHandlerManager manager = new(DslRedirectKind.Write, environment with { Redirects = environment.Redirects with { Files = new FilesWithoutReader() } }, []);
+
+        Assert.ThrowsExactly<OutputReaderGoneException>(() => manager.WriteText("a\n", "x"));
+    }
+
+    /// <summary>Files that are the standard output nobody reads any more.</summary>
+    private sealed class FilesWithoutReader : IDslOutputFiles
+    {
+        public TextWriter Open(string path, bool append) => new Writer();
+
+        private sealed class Writer : StringWriter
+        {
+            public override void Write(string? value) => throw new OutputReaderGoneException();
+        }
     }
 
     /// <summary>A host whose standard output nobody reads any more.</summary>

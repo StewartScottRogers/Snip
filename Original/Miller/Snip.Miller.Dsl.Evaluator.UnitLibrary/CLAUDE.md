@@ -25,7 +25,8 @@ of the Miller port behind `snip data`, translated from mlr 6.24.0's `pkg/dsl/cst
 - Redirects (ADR-0164): `DslCompiler.Redirects` compiles print, dump, edump, tee and every `> >> |`.
   Each redirected statement owns a `DslOutputHandlerManager` (Go's `MultiOutputHandlerManager`): one
   `DslOutputHandler` per target name, opened at its first write, a record writer made at its first
-  record, all closed at end of stream in compile order (`DslProgram.CloseOutputHandlers`). print/dump
+  record, all closed at end of stream in compile order (`DslProgram.CloseOutputHandlers`). One that
+  fails stops none of the other files and commands (ADR-0359). print/dump
   `> stdout|stderr` behave as unredirected; tee/emit to stdout/stderr buffer until end of stream.
   A redirected emit swaps `DslState.RecordSink` for a `DslRedirectedRecordSink`; emit and emitp
   flatten for non-JSON writers, tee and emitf never. put's unknown flags go to

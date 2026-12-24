@@ -9,6 +9,8 @@ namespace Snip.Miller.Dsl.Evaluator.Runtime;
 /// </summary>
 internal sealed class DslOutputHandlerManager
 {
+    private const string CloseError = "mlr: error on end-of-stream close: ";
+
     private readonly DslRedirectKind kind;
     private readonly DslVerbEnvironment environment;
     private readonly IReadOnlyList<string> writerFlags;
@@ -29,7 +31,18 @@ internal sealed class DslOutputHandlerManager
     /// <summary>Writes text to a target, opening it first if need be.</summary>
     /// <param name="text">The text.</param>
     /// <param name="target">The file name or command.</param>
-    public void WriteText(string text, string target) => this.HandlerFor(target).WriteText(text);
+    /// <exception cref="DslRuntimeException">The target cannot be opened or written.</exception>
+    public void WriteText(string text, string target)
+    {
+        try
+        {
+            this.HandlerFor(target).WriteText(text);
+        }
+        catch (IOException exception) when (exception is not OutputReaderGoneException)
+        {
+            throw new DslRuntimeException(exception.Message);
+        }
+    }
 
     /// <summary>Writes a record to a target, opening it first if need be.</summary>
     /// <param name="record">The record.</param>
@@ -38,26 +51,33 @@ internal sealed class DslOutputHandlerManager
     public void WriteRecord(MillerMap record, string target, Func<MillerMap, string, MillerMap>? flatten) =>
         this.HandlerFor(target).WriteRecord(record, flatten);
 
-    /// <summary>Closes every handler, in the order they opened.</summary>
-    /// <exception cref="DslRuntimeException">A handler cannot be closed.</exception>
+    /// <summary>Gets a value indicating whether the handlers write to files or commands, rather than to a standard stream.</summary>
+    public bool WritesOutsideTheRun => this.kind is DslRedirectKind.Write or DslRedirectKind.Append or DslRedirectKind.Pipe;
+
+    /// <summary>Closes every handler, in the order they opened, also after one that failed.</summary>
+    /// <exception cref="DslRuntimeException">A handler did not write everything: the first one's failure. Those of the others are already on standard error.</exception>
     /// <exception cref="OutputReaderGoneException">The program reading standard output has gone, which ends the whole run.</exception>
     public void Close()
     {
+        List<string> failures;
         try
         {
-            foreach (DslOutputHandler handler in this.handlersInOpeningOrder)
-            {
-                handler.Close();
-            }
-        }
-        catch (IOException exception) when (exception is not OutputReaderGoneException)
-        {
-            throw new DslRuntimeException(exception.Message);
+            failures = [.. this.handlersInOpeningOrder.Select(handler => handler.Close()).OfType<string>()];
         }
         finally
         {
             this.handlersInOpeningOrder.Clear();
             this.handlersByTarget.Clear();
+        }
+
+        foreach (string failure in failures.Skip(1))
+        {
+            this.environment.TextOutput.WriteStandardError(CloseError + failure + "\n");
+        }
+
+        if (failures.Count > 0)
+        {
+            throw new DslRuntimeException(CloseError + failures[0]);
         }
     }
 

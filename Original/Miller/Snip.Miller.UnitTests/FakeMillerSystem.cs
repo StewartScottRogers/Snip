@@ -95,6 +95,11 @@ internal sealed class FakeMillerSystem : IDslEnvironmentVariables, IMillerProces
         return this.RunCommand(command, input);
     }
 
+    /// <summary>Gets the cancellation of each run whose commands were ended, in order.</summary>
+    public List<CancellationToken> EndedRuns { get; } = [];
+
+    public void EndCommands(CancellationToken cancellation) => this.EndedRuns.Add(cancellation);
+
     public TimeZoneInfo? FindTimeZone(string name) => name == "UTC" ? TimeZoneInfo.Utc : null;
 
     private sealed class PipeWriter(FakeMillerSystem system, string command) : StringWriter
