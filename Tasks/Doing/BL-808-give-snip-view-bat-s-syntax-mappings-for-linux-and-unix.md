@@ -40,3 +40,4 @@ Some rules name a variable or a home folder (`${HOME}/.config/containers/**/*.co
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 6452f927 8d669ff2 45a3a303.
