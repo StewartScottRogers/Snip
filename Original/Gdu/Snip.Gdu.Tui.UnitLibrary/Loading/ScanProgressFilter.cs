@@ -12,8 +12,8 @@ internal sealed class ScanProgressFilter(IScanFilter inner, IReadOnlyList<string
 {
     private long itemCount;
     private long diskUsage;
+    private readonly CancellationTokenSource stopping = new();
     private volatile int rootIndex;
-    private volatile bool isStopped;
 
     /// <inheritdoc/>
     public bool FiltersFiles => inner.FiltersFiles;
@@ -25,19 +25,22 @@ internal sealed class ScanProgressFilter(IScanFilter inner, IReadOnlyList<string
     public ScanProgress Progress => new(Interlocked.Read(ref itemCount), Interlocked.Read(ref diskUsage), rootIndex + 1);
 
     /// <summary>Gets a value indicating whether <see cref="Stop"/> was called.</summary>
-    public bool IsStopped => isStopped;
+    public bool IsStopped => stopping.IsCancellationRequested;
+
+    /// <inheritdoc/>
+    public CancellationToken Stopped => stopping.Token;
 
     /// <summary>Keeps nothing from now on.</summary>
-    public void Stop() => isStopped = true;
+    public void Stop() => stopping.Cancel();
 
     /// <inheritdoc/>
-    public bool IncludesDirectory(ScanEntry directory) => Count(directory, !isStopped && inner.IncludesDirectory(directory));
+    public bool IncludesDirectory(ScanEntry directory) => Count(directory, !IsStopped && inner.IncludesDirectory(directory));
 
     /// <inheritdoc/>
-    public bool IncludesFile(ScanEntry file) => Count(file, !isStopped && inner.IncludesFile(file));
+    public bool IncludesFile(ScanEntry file) => Count(file, !IsStopped && inner.IncludesFile(file));
 
     /// <inheritdoc/>
-    public bool MayIncludeByName(ScanEntry file) => !isStopped && inner.MayIncludeByName(file);
+    public bool MayIncludeByName(ScanEntry file) => !IsStopped && inner.MayIncludeByName(file);
 
     private bool Count(ScanEntry entry, bool isKept)
     {

@@ -23,4 +23,7 @@ public interface IScanFilter
 
     /// <summary>Gets a value indicating whether a directory below a root holding no kept file at any depth is left out of the tree, as gdu's <c>--min-size</c> does.</summary>
     bool HidesDirectoriesWithoutFiles => false;
+
+    /// <summary>Gets what tells that the user has stopped the scan, keeping what it found: an archive not read whole by then stays a file.</summary>
+    CancellationToken Stopped => CancellationToken.None;
 }

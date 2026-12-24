@@ -9,7 +9,11 @@ internal sealed class SpawnShellAction : IKeyAction
     /// <inheritdoc/>
     public void Run(TuiSession session)
     {
-        if (session.Options.LaunchingIsDisabled)
+        if (session.Browser.ListsArchive)
+        {
+            session.ShowError("Spawning shell is not supported in archives");
+        }
+        else if (session.Options.LaunchingIsDisabled)
         {
             session.ShowMessage(" Shell spawning is disabled!");
         }

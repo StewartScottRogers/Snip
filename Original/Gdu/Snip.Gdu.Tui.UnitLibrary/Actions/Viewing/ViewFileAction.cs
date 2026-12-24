@@ -9,7 +9,11 @@ internal sealed class ViewFileAction(IViewedFiles files) : IKeyAction
     /// <inheritdoc/>
     public void Run(TuiSession session)
     {
-        if (session.Options.ViewingIsDisabled)
+        if (session.Browser.ListsArchive)
+        {
+            session.ShowError("Viewing content is not supported in archives");
+        }
+        else if (session.Options.ViewingIsDisabled)
         {
             session.ShowMessage(" Viewing files is disabled!");
         }

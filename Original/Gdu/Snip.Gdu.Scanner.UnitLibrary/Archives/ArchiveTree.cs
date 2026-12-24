@@ -6,12 +6,6 @@ namespace Snip.Gdu.Scanner.Archives;
 /// </summary>
 internal sealed class ArchiveTree
 {
-    /// <summary>The flag gdu marks a zip or jar file with, and every directory in one.</summary>
-    public const char ZipFlag = 'Z';
-
-    /// <summary>The flag gdu marks a tar file with, and every directory in one.</summary>
-    public const char TarFlag = 'T';
-
     private readonly DiskFile _archive;
     private readonly char _flag;
     private readonly char _directorySeparator;
@@ -25,7 +19,7 @@ internal sealed class ArchiveTree
 
     /// <summary>Starts the tree of an archive holding nothing yet.</summary>
     /// <param name="archive">The archive as the file it was scanned as.</param>
-    /// <param name="flag"><see cref="ZipFlag"/> or <see cref="TarFlag"/>.</param>
+    /// <param name="flag"><see cref="DiskItemFlag.Zip"/> or <see cref="DiskItemFlag.Tar"/>.</param>
     /// <param name="directorySeparator">What separates the names of a directory's path.</param>
     /// <param name="limits">What the archive may ask for.</param>
     public ArchiveTree(DiskFile archive, char flag, char directorySeparator, ArchiveLimits limits)

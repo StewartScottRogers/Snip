@@ -19,6 +19,12 @@ internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : 
     /// <inheritdoc/>
     public void Run(TuiSession session)
     {
+        if (session.Browser.ListsArchive)
+        {
+            session.ShowError("Deletion is not supported in archives");
+            return;
+        }
+
         // The items are settled now: answering yes deletes these, whatever is selected or marked by then.
         IReadOnlyList<DiskItem> items = session.Browser.MarkedOrSelectedItems();
         if (items.Count == 0)

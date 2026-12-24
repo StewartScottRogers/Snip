@@ -40,6 +40,7 @@ disk: on Linux and macOS a listing, and standard error, show U+FFFD for each byt
 disk: in the terminal UI the help marks each key snip has not ported yet with (not ported), and such a key only says so in the header (ADR-0196, BL-537, BL-539 to BL-545)
 disk: in the terminal UI there is no box while an export is read (BL-549), the question before quitting leaves out gdu's Shift+E line (BL-545), a termination signal ends the process by the signal where gdu exits 0 (BL-550), and the config file's style: and sorting: settings are not read (ADR-0196, BL-547)
 disk: in the terminal UI a path or message too long for its line may be broken in another place than gdu breaks it (BL-574)
+disk: in the terminal UI, o on an item in a browsed archive is refused where gdu gives the path to the opener, and in a listing kept in an SQLite --db file d, e, b and v are refused in an archive as without one, where gdu acts on the path (ADR-0346)
 data: CSV input that is cut short or damaged inside its gzip, zlib or bzip2 data ends there, with the last record it has, as at the end of the data, where mlr writes empty records for ever (BL-701)
 data: damaged bzip2 data is reported to JSON, YAML and XTAB input as 'bzip2 data invalid' without the check it failed, which mlr names after a colon, and the randomized blocks of bzip2 before 1.0, which mlr refuses, are read (BL-701)
 data: http:// and https:// input is refused with exit 2, since Snip never touches the network; --zstdin, and a file name ending in .zst, are not yet ported, exit 2 (BL-701, BL-708)

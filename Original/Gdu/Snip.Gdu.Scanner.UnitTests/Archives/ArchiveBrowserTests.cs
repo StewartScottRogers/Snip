@@ -95,6 +95,93 @@ public sealed class ArchiveBrowserTests
     }
 
     [TestMethod]
+    public async Task ScanAsync_StoppedByTheUserWhileAnArchiveIsRead_KeepsThatAndTheRestAsFiles()
+    {
+        InMemoryScanFileSystem disk = NewDisk().AddFile("/t/a.zip", Zip).AddFile("/t/b.tar", Tar).AddFile("/t/c.zip", Zip);
+        using CancellationTokenSource stopping = new();
+        ScanOptions options = new()
+        {
+            BrowseArchives = true,
+            Sequential = true,
+            OpenArchive = path =>
+            {
+                Assert.AreNotEqual("/t/c.zip", path);
+                if (path == "/t/b.tar")
+                {
+                    stopping.Cancel();
+                }
+
+                return disk.OpenFile(path);
+            },
+        };
+
+        ScanOutcome outcome = await new DirectoryScanner(disk, new StoppableFilter(stopping.Token), options).ScanAsync(["/t"], CancellationToken.None);
+
+        Assert.AreEqual("a.zip[d[f] e[]] b.tar c.zip", TextOf((DiskDirectory)outcome.Root!));
+    }
+
+    [TestMethod]
+    public async Task ScanAsync_CancelledButNotStoppedByTheUser_Throws()
+    {
+        InMemoryScanFileSystem disk = NewDisk().AddFile("/t/a.zip", Zip);
+        using CancellationTokenSource cancelling = new();
+        ScanOptions options = new()
+        {
+            BrowseArchives = true,
+            OpenArchive = path =>
+            {
+                cancelling.Cancel();
+                return disk.OpenFile(path);
+            },
+        };
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => new DirectoryScanner(disk, new IncludeEverythingScanFilter(), options).ScanAsync(["/t"], cancelling.Token));
+    }
+
+    /// <summary>As measured: 0 bytes, where a directory outside an archive that cannot be read counts 512.</summary>
+    [TestMethod]
+    public async Task ReplaceWithNewScan_DirectoryInAnArchiveThatIsNotOnTheDisk_HasNoSize()
+    {
+        InMemoryScanFileSystem disk = NewDisk().AddFile("/t/a.zip", Zip);
+        DiskDirectory root = await ScanAsync(disk);
+        DiskDirectory archive = (DiskDirectory)root.Children[0];
+        DiskItem directory = archive.Children[0];
+        ScanOutcome again = await new DirectoryScanner(disk, new IncludeEverythingScanFilter(), new ScanOptions()).ScanAsDirectoriesAsync([directory.FullPath], CancellationToken.None);
+
+        archive.ReplaceWithNewScan(directory, again.Root!, filteringFiles: false);
+
+        Assert.AreEqual((0L, 1L), (again.Root!.ApparentSize, again.Root.ItemCount));
+    }
+
+    [TestMethod]
+    public async Task ReplaceWithNewScan_ItemInAnArchiveThatIsOnTheDiskByThen_KeepsWhatWasFound()
+    {
+        DiskDirectory root = await ScanAsync(NewDisk().AddFile("/t/a.zip", Zip));
+        DiskDirectory archive = (DiskDirectory)root.Children[0];
+        InMemoryScanFileSystem later = NewDisk().AddFile("/t/real/x", 5);
+        ScanOutcome real = await new DirectoryScanner(later, new IncludeEverythingScanFilter(), new ScanOptions()).ScanAsDirectoriesAsync(["/t/real"], CancellationToken.None);
+        DiskDirectory directory = (DiskDirectory)real.Root!;
+        DiskItem file = (await ScanAsync(NewDisk().AddFile("/t/plain", 7))).Children[0];
+
+        archive.ReplaceWithNewScan(archive.Children[0], directory, filteringFiles: false);
+        Assert.AreEqual((5L, 2L), (directory.ApparentSize, directory.ItemCount));
+
+        archive.ReplaceWithNewScan(directory, file, filteringFiles: false);
+        Assert.AreEqual((7L, 1L), (file.ApparentSize, file.ItemCount));
+    }
+
+    [TestMethod]
+    public async Task LiesInArchive_EveryItemBelowTheArchive_AndNotTheArchive()
+    {
+        DiskDirectory root = await ScanAsync(NewDisk().AddFile("/t/a.zip", Zip).AddFile("/t/plain", 5));
+        DiskDirectory archive = (DiskDirectory)root.Children[0];
+        DiskDirectory inside = (DiskDirectory)archive.Children[0];
+
+        Assert.IsFalse(root.IsOfArchive || root.LiesInArchive || root.Children[1].LiesInArchive || archive.LiesInArchive);
+        Assert.IsTrue(archive.IsOfArchive && inside.IsOfArchive && inside.LiesInArchive && inside.Children[0].LiesInArchive);
+    }
+
+    [TestMethod]
     public void TryBrowse_AnyByteChangedOrCutOff_BrowsesOrIsNull()
     {
         foreach ((byte[] whole, ArchiveKind kind) in new[] { (Zip, ArchiveKind.Zip), (Tar, ArchiveKind.Tar), (ArchiveBytes.Gzip(Tar), ArchiveKind.GzipTar) })
@@ -157,6 +244,15 @@ public sealed class ArchiveBrowserTests
     {
         InMemoryScanFileSystem disk = NewDisk().AddFile("/t/a", bytes);
         new ArchiveBrowser(disk, disk.OpenFile, 1, new ArchiveLimits()).TryBrowse(new DiskFile("a", disk.GetEntry("/t/a")!), kind, CancellationToken.None);
+    }
+
+    private sealed class StoppableFilter(CancellationToken stopped) : IScanFilter
+    {
+        public CancellationToken Stopped => stopped;
+
+        public bool IncludesDirectory(ScanEntry directory) => true;
+
+        public bool IncludesFile(ScanEntry file) => true;
     }
 
     private static InMemoryScanFileSystem NewDisk() => new InMemoryScanFileSystem().AddDirectory("/t");

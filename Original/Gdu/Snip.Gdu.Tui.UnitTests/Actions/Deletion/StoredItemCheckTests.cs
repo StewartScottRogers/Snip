@@ -179,6 +179,30 @@ public sealed class StoredItemCheckTests
         Assert.AreEqual(StoredItemCheck.ChangedRefusal, new StoredItemCheck(tree).FindChange(stored));
     }
 
+    /// <summary>An archive is stored as a directory: on the disk it is still the file, and what it holds is nowhere there.</summary>
+    [TestMethod]
+    [DataRow("a/x.zip")]
+    [DataRow("a")]
+    public void FindChange_BrowsedArchive_IsComparedAsTheFileItIs(string item)
+    {
+        const string Archive = "/work/t/a/x.zip";
+        disk.Add(Archive, ScanEntryKind.RegularFile, 100);
+        DiskItem stored = StoredWithArchives(item);
+        Assert.IsTrue(((DiskDirectory)StoredWithArchives("a/x.zip")).IsOfArchive);
+
+        Assert.IsNull(Check(stored));
+
+        disk.Add(Archive, ScanEntryKind.RegularFile, 101);
+        Assert.AreEqual(StoredItemCheck.ChangedRefusal, Check(stored));
+
+        disk.Add(Archive, ScanEntryKind.RegularFile, 100);
+        disk.Touch(Archive, FixtureTree.Modified.AddSeconds(1));
+        Assert.AreEqual(StoredItemCheck.ChangedRefusal, Check(stored));
+
+        disk.Add(Archive, ScanEntryKind.Directory, 100);
+        Assert.AreEqual(StoredItemCheck.ChangedRefusal, Check(stored));
+    }
+
     private void AssertChanged(string item, Action change)
     {
         DiskItem stored = Stored(item);
@@ -192,6 +216,13 @@ public sealed class StoredItemCheckTests
     private string? Check(DiskItem item) => new StoredItemCheck(disk).FindChange(item);
 
     private DiskItem Stored(string item) => StoredIn(disk, item);
+
+    // A zip file holding nothing is its end record alone.
+    private DiskItem StoredWithArchives(string item)
+    {
+        ScanOptions options = new() { BrowseArchives = true, OpenArchive = _ => new MemoryStream([(byte)'P', (byte)'K', 5, 6, .. new byte[18]]) };
+        return At(new DirectoryScanner(disk, IncludeEverythingScanFilter.Instance, options).ScanAsync(["/work/t"], CancellationToken.None).GetAwaiter().GetResult().Root!, item);
+    }
 
     private static DiskItem StoredIn(FixtureTree tree, string item) => At(tree.ScanWith(IncludeEverythingScanFilter.Instance, "/work/t").Root!, item);
 

@@ -19,6 +19,9 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     /// <summary>Gets what is listed: a directory, or a file scanned as the only root, which lists nothing; null before there is a tree.</summary>
     public DiskItem? Current { get; private set; }
 
+    /// <summary>Gets a value indicating whether a browsed archive, or a directory in one, is listed (gdu's <c>isInArchive</c>).</summary>
+    public bool ListsArchive => Current is DiskDirectory { IsOfArchive: true };
+
     /// <summary>Gets the listed directory's path, empty before there is a tree.</summary>
     public string CurrentPath => Current is null ? string.Empty : DiskItemOrder.IsVirtualTop(Current) ? DiskItemOrder.VirtualTopName : Current.FullPath;
 

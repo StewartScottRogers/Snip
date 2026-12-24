@@ -49,6 +49,24 @@ public abstract class DiskItem
     /// <summary>Gets its flag, one of <see cref="DiskItemFlag"/>.</summary>
     public char Flag { get; internal set; } = DiskItemFlag.None;
 
+    /// <summary>
+    /// Gets a value indicating whether it lies in a browsed archive, at any depth, and so is not on the disk. The directory that stands
+    /// for the archive does not: at its path is the archive file.
+    /// </summary>
+    public bool LiesInArchive
+    {
+        get
+        {
+            DiskDirectory? above = Parent;
+            while (above is { IsOfArchive: false })
+            {
+                above = above.Parent;
+            }
+
+            return above is not null;
+        }
+    }
+
     private string PathBelowParents(char separator)
     {
         Stack<string> names = new();

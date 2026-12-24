@@ -16,10 +16,10 @@ public sealed class ArchiveTreeTests
         DiskDirectory archive = tree.Finish();
 
         Assert.AreEqual((50L, 60L, 6L, ArchiveModified), (archive.ApparentSize, archive.DiskUsage, archive.ItemCount, archive.ModificationTime));
-        Assert.AreEqual(ArchiveTree.ZipFlag, archive.Flag);
+        Assert.AreEqual(DiskItemFlag.Zip, archive.Flag);
         DiskDirectory directory = (DiskDirectory)archive.Children[0];
         Assert.AreEqual((105L, 16L, 4L, ArchiveModified.AddDays(1)), (directory.ApparentSize, directory.DiskUsage, directory.ItemCount, directory.ModificationTime));
-        Assert.AreEqual(ArchiveTree.ZipFlag, directory.Flag);
+        Assert.AreEqual(DiskItemFlag.Zip, directory.Flag);
         Assert.AreEqual(DiskDirectory.EmptyDirectoryApparentSize, archive.Children[1].ApparentSize);
         DiskUsageTotals.Compute(archive, filteringFiles: false);
         Assert.AreEqual(50, archive.ApparentSize);
@@ -82,6 +82,6 @@ public sealed class ArchiveTreeTests
     private static ArchiveTree NewTree(ArchiveLimits? limits = null)
     {
         DiskFile archive = new("a.zip", new ScanEntry("a.zip", "C:\\t\\a.zip", ScanEntryKind.RegularFile, 50, 60, ArchiveModified));
-        return new ArchiveTree(archive, ArchiveTree.ZipFlag, '\\', limits ?? new ArchiveLimits());
+        return new ArchiveTree(archive, DiskItemFlag.Zip, '\\', limits ?? new ArchiveLimits());
     }
 }

@@ -45,7 +45,13 @@ internal sealed class StoredItemCheck(IScanFileSystem disk)
         Stack<(DiskItem Stored, ScanEntry Entry)> pending = new([(item, entry)]);
         while (pending.TryPop(out (DiskItem Stored, ScanEntry Entry) next))
         {
-            if (!(next.Stored is DiskDirectory directory ? TryPushEntries(pending, directory, next.Entry) : IsAsStored((DiskFile)next.Stored, next.Entry)))
+            bool isAsStored = next.Stored switch
+            {
+                DiskDirectory { IsOfArchive: true } archive => IsTheArchiveStored(archive, next.Entry),
+                DiskDirectory directory => TryPushEntries(pending, directory, next.Entry),
+                _ => IsAsStored((DiskFile)next.Stored, next.Entry),
+            };
+            if (!isAsStored)
             {
                 return false;
             }
@@ -134,6 +140,11 @@ internal sealed class StoredItemCheck(IScanFileSystem disk)
             return null;
         }
     }
+
+    // On the disk it is the archive file, whose size and time it is stored with. What it holds is only in there.
+    private static bool IsTheArchiveStored(DiskDirectory stored, ScanEntry entry) =>
+        entry.Kind == ScanEntryKind.RegularFile && stored.ApparentSize == entry.ApparentSize
+        && stored.ModificationTime.ToUnixTimeSeconds() == entry.ModificationTime.ToUnixTimeSeconds();
 
     private static bool IsAsStored(DiskFile stored, ScanEntry entry) =>
         entry.Kind != ScanEntryKind.Directory && stored.IsRegular == (entry.Kind == ScanEntryKind.RegularFile) && (WasEmptied(stored, entry) || HasStoredFigures(stored, entry));

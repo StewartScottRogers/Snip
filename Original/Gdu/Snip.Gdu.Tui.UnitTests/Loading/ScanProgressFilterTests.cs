@@ -29,9 +29,12 @@ public sealed class ScanProgressFilterTests
     public void Stop_KeepsNothingMore()
     {
         ScanProgressFilter filter = new(new SmallFiles(), ["/a"]);
+        bool wasStopped = filter.Stopped.IsCancellationRequested;
 
         filter.Stop();
 
+        Assert.IsFalse(wasStopped);
+        Assert.IsTrue(filter.Stopped.IsCancellationRequested);
         Assert.IsFalse(filter.IncludesDirectory(Entry("/a/d", 0)));
         Assert.IsFalse(filter.IncludesFile(Entry("/a/small", 5)));
         Assert.IsFalse(filter.MayIncludeByName(Entry("/a/small", 5)));

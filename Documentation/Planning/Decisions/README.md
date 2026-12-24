@@ -309,3 +309,4 @@ as one line.
 | [0347](ADR-0347-publish-integration-results-from-a-job-that-runs-no-downloaded-program.md) | Publish the Integration results from a job that runs no downloaded program | Accepted | 2026-12-23 |
 | [0340](ADR-0340-snip-search-follows-ripgrep-s-buffer-and-position-to-count-the-bytes-searched.md) | snip search follows ripgrep's buffer and position to count the bytes searched | Accepted | 2026-12-23 |
 | [0348](ADR-0348-an-mcp-tool-call-returns-at-most-500-000-characters-and-16-run-at-once.md) | An MCP tool call returns at most 500,000 characters, and 16 run at once | Accepted | 2026-12-23 |
+| [0346](ADR-0346-no-key-of-snip-disk-s-terminal-ui-acts-on-what-lies-in-a-browsed-archive.md) | No key of snip disk's terminal UI acts on what lies in a browsed archive | Accepted | 2026-12-23 |

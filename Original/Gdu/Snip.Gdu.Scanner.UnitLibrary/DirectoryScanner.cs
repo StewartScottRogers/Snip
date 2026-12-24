@@ -76,7 +76,7 @@ public sealed class DirectoryScanner
         int filesAtOnce = _options.Sequential ? 1 : _options.EffectiveCores(Environment.ProcessorCount);
         if (_options.BrowseArchives)
         {
-            await new ArchiveBrowser(_fileSystem, _options.OpenArchive, filesAtOnce, new ArchiveLimits()).BrowseAsync(root, cancellationToken).ConfigureAwait(false);
+            await new ArchiveBrowser(_fileSystem, _options.OpenArchive, filesAtOnce, new ArchiveLimits()).BrowseAsync(root, _filter.Stopped, cancellationToken).ConfigureAwait(false);
         }
 
         if (_options.SharedUsageMeter is { } meter)

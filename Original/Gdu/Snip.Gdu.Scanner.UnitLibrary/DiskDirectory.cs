@@ -36,6 +36,12 @@ public sealed class DiskDirectory : DiskItem
     /// <summary>Gets a value indicating whether its totals are fixed and never added up again: they came with an export that left out its entries (gdu's <c>statsFromJSON</c>), or it stands for a browsed archive.</summary>
     internal bool KeepsTotals { get; set; }
 
+    /// <summary>
+    /// Gets a value indicating whether it stands for a browsed archive or for a directory in one (gdu's <c>IsArchiveDir</c>): what it holds is
+    /// not on the disk, whatever its path leads to there.
+    /// </summary>
+    public bool IsOfArchive => Flag is DiskItemFlag.Zip or DiskItemFlag.Tar;
+
     /// <summary>Gets the top of the tree it is in.</summary>
     internal DiskDirectory TreeTop
     {
@@ -96,6 +102,12 @@ public sealed class DiskDirectory : DiskItem
         ArgumentNullException.ThrowIfNull(scanned);
         int index = IndexOf(child);
         scanned.Name = child.Name;
+        if (IsOfArchive && scanned is DiskDirectory { Children.Count: 0 } empty)
+        {
+            // gdu adds up nothing below an archive again, so what it cannot read there keeps no size but its own.
+            empty.ApparentSize = empty.OwnApparentSize;
+        }
+
         ReplaceAt(index, scanned);
         DiskUsageTotals.Compute(TreeTop, filteringFiles);
     }
