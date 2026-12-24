@@ -43,6 +43,57 @@ public sealed class LinkNameCellTests
     private static AnsiStyle DirectoryStyle => Theme.FileNameStyle(EntryKind.Directory, false, "sub");
 
     [TestMethod]
+    [DataRow("d\u001bx/f\u0007g", true, "d\\u{1b}x/f\\u{7}g")]
+    [DataRow("s p\u0007/y\rz", true, "'s p\\u{7}'/y\\rz")]
+    [DataRow("s p\u0007/y\rz", false, "s p\\u{7}/y\\rz")]
+    [DataRow("t\u009bt", true, "t\u009bt")]
+    public void Render_ControlCharactersInAPlainTarget_AreEscaped(string target, bool quote, string expected)
+    {
+        GridCell cell = Plain(Link("ln\u001bk", Fixture + "/t"), File(target), Settings(quote: quote));
+
+        Assert.AreEqual("ln\\u{1b}k -> " + expected, cell.Text);
+    }
+
+    [TestMethod]
+    [DataRow("br\u001b oken/\u0007t", true, "'br\\u{1b} oken/\\u{7}t'")]
+    [DataRow("br\u001b oken/\u0007t", false, "br\\u{1b} oken/\\u{7}t")]
+    [DataRow("it's\u007f", true, "\"it's\\u{7f}\"")]
+    [DataRow("gone\nq", true, "gone\\nq")]
+    [DataRow("tab\tq", true, "tab\\tq")]
+    [DataRow("go\u009bx", true, "go\u009bx")]
+    public void Render_ControlCharactersInABrokenTarget_AreEscaped(string target, bool quote, string expected)
+    {
+        NameSettings settings = Settings(quote: quote);
+
+        GridCell plain = Plain(Link("l4", null), Broken(target), settings);
+        GridCell coloured = Coloured(Link("l4", null), Broken(target), AnsiStyle.Plain, settings);
+
+        Assert.AreEqual("l4 -> " + expected, plain.Text);
+        Assert.AreEqual(Ln + "l4" + Reset + BrokenArrow + Esc + "[4;31m" + expected + Reset, coloured.Text);
+    }
+
+    [TestMethod]
+    public void Render_ControlCharactersInAColouredLinkAndTarget_PaintsTheEscapes()
+    {
+        const string Red = Esc + "[31m";
+
+        GridCell cell = Coloured(Link("ln\u001bk", Fixture + "/x"), File("s p\u0007/y\rz"), AnsiStyle.Plain);
+
+        Assert.AreEqual(
+            Ln + "ln" + Red + "\\u{1b}" + Ln + "k" + Reset + Arrow + Lp + "'s p" + Red + "\\u{7}" + Lp + "'/" + Reset + "y" + Red + "\\r" + Reset + "z",
+            cell.Text);
+        Assert.AreEqual(28, cell.DisplayWidth);
+    }
+
+    [TestMethod]
+    public void Render_ControlCharacterInAHyperlinkedLink_IsEscapedInTheLinkAndTheTarget()
+    {
+        GridCell cell = Plain(Link("ln\u001bk", "/w/s p\u0007"), Directory("s p\u0007"), Settings(hyperlink: true));
+
+        Assert.AreEqual(Esc + "]8;;file:///w/s%20p%07" + Esc + "\\ln\\u{1b}k" + Esc + "]8;;" + Esc + "\\ -> 's p\\u{7}'", cell.Text);
+    }
+
+    [TestMethod]
     public void Render_PlainFileTarget_PrintsNameArrowTarget()
     {
         GridCell cell = Plain(Link("link.txt", Fixture + "/a.txt"), File("a.txt"));

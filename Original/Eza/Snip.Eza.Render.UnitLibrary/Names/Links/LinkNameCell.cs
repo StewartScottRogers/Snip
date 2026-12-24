@@ -13,6 +13,7 @@ namespace Snip.Eza.Render.Names.Links;
 /// (<c>ESC[36m/dev/ESC[1;33mnull</c>); <c>-F</c> marks the target by its resolved kind, after the reset (<c>ESC[1;34msubESC[0m/</c>).
 /// <c>--short-nix</c> abbreviates the hashes of a resolving target, those in its name painted <c>xx</c> and those in its
 /// directory <c>lp</c>. A broken target is printed whole as stored, quoted as one name, with no mark and no hash abbreviated.
+/// Control characters are escaped in every part, painted <c>cc</c>, or in a broken target <c>cc</c> overlaid with <c>bO</c>.
 /// </remarks>
 public static class LinkNameCell
 {
@@ -34,11 +35,11 @@ public static class LinkNameCell
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(targetStyle);
         ArgumentNullException.ThrowIfNull(styles);
-        GridCell name = NameCell.Render(link, settings with { Classify = false }, linkStyle, styles.Arrow, styles.TargetDirectory);
+        GridCell name = NameCell.Render(link, settings with { Classify = false }, linkStyle, styles.Arrow, styles.TargetDirectory, styles.Escape);
         AnsiStyle arrowStyle = target.IsBroken ? styles.BrokenArrow : styles.Arrow;
         string targetPath = LinkTargetPath.WithoutVerbatimPrefix(target.Path, flavour);
         GridCell shown = target.IsBroken
-            ? PaintedSpans.Paint(NameQuoting.Apply(targetPath, settings.Quote), styles.BrokenTarget)
+            ? PaintedSpans.Join(ControlCharacters.Spans(NameQuoting.QuoteUnescaped(targetPath, settings.Quote), styles.BrokenTarget, styles.BrokenTargetEscape))
             : ResolvingTarget(LinkTargetPath.Split(targetPath, flavour), settings, targetStyle, styles);
         string mark = settings.Classify && !target.IsBroken ? ClassifyMark.For(target.Kind, target.IsExecutable) : string.Empty;
         return new GridCell(
@@ -48,13 +49,13 @@ public static class LinkNameCell
 
     private static GridCell ResolvingTarget(LinkTargetParts parts, NameSettings settings, AnsiStyle nameStyle, LinkStyles styles)
     {
-        (string Text, AnsiStyle Style)[] name = NameCell.Spans(parts.Name, settings, nameStyle, styles.Arrow);
+        (string Text, AnsiStyle Style)[] name = NameCell.Spans(parts.Name, settings, nameStyle, styles.Arrow, styles.Escape);
         if (parts.Directory is not { } directory)
         {
             return PaintedSpans.Join(name);
         }
 
         string shown = settings.ShortNix ? NixStoreName.Shorten(directory) : directory;
-        return PaintedSpans.Join([(NameQuoting.Apply(shown, settings.Quote) + parts.Separator, styles.TargetDirectory), .. name]);
+        return PaintedSpans.Join([.. ControlCharacters.Spans(NameQuoting.QuoteUnescaped(shown, settings.Quote) + parts.Separator, styles.TargetDirectory, styles.Escape), .. name]);
     }
 }

@@ -30,6 +30,21 @@ public sealed class NameQuotingTests
     }
 
     [TestMethod]
+    [DataRow("./d\u001bx", true, "./d\\u{1b}x")]
+    [DataRow("./e e\u0007", true, "'./e e\\u{7}'")]
+    [DataRow("./e e\u0007", false, "./e e\\u{7}")]
+    [DataRow("it's\u001bx", true, "\"it's\\u{1b}x\"")]
+    [DataRow("t\tb", true, "t\\tb")]
+    [DataRow("n\nl\r\u007f", false, "n\\nl\\r\\u{7f}")]
+    [DataRow("in\u009bn", true, "in\u009bn")]
+    public void Apply_ControlCharacters_AreEscapedAndNeverQuoteAName(string name, bool quote, string expected)
+    {
+        string shown = NameQuoting.Apply(name, quote);
+
+        Assert.AreEqual(expected, shown);
+    }
+
+    [TestMethod]
     public void Apply_NullName_Throws()
     {
         Assert.ThrowsExactly<ArgumentNullException>(() => NameQuoting.Apply(null!, quote: true));
