@@ -19,4 +19,11 @@ internal interface IMillerProcesses : IMillerSystemRunner, IDslOutputPipes
     /// <returns>The command's standard output, given as it comes. Disposing it before its end stops the command; its exit code is ignored, as in mlr.</returns>
     /// <exception cref="IOException">The file cannot be opened or the shell cannot start, in Go's words; or commands are refused.</exception>
     Stream StartReading(string command, string? inputFile, TextReader standardInput);
+
+    /// <summary>
+    /// Closes the input of every <c>| command</c> and <c>tee -p</c> that a run which failed or was cancelled left open, and waits for the
+    /// commands to end, so that none outlives the run.
+    /// </summary>
+    /// <param name="cancellation">The run's cancellation: once it comes, a command that does not end by itself soon is stopped.</param>
+    void EndCommands(CancellationToken cancellation);
 }

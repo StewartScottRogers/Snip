@@ -34,6 +34,11 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     /// <summary>The <c>HResult</c> of Windows' error 123, a name no file can have (<c>a?b</c>).</summary>
     private const int InvalidNameResult = unchecked((int)0x8007007B);
 
+    /// <summary>The <c>HResult</c> of a write to a full disk: <c>ENOSPC</c> outside Windows, error 112 there. .NET adds the path to its message.</summary>
+    private const int NoSpaceLeft = 28;
+
+    private const int DiskFullResult = unchecked((int)0x80070070);
+
     private static readonly char[] Separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
 
     private static readonly Type[] FileFailures = [typeof(IOException), typeof(UnauthorizedAccessException), typeof(ArgumentException)];
@@ -105,7 +110,8 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
 
         try
         {
-            return new StreamWriter(new FileStream(path, append ? FileMode.Append : FileMode.Create, FileAccess.Write, SharedAsGoShares), Utf8);
+            FileStream file = new(path, append ? FileMode.Append : FileMode.Create, FileAccess.Write, SharedAsGoShares);
+            return new StreamWriter(new GoWriteErrorStream(file, path, this.Reason), Utf8);
         }
         catch (Exception exception) when (IsFileFailure(exception))
         {
@@ -215,18 +221,31 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
         }
     }
 
+    private static bool IsDiskFull(Exception exception) => exception.HResult is NoSpaceLeft or DiskFullResult;
+
     private static string WindowsReason(Exception exception) => exception switch
     {
         FileNotFoundException or ArgumentException => "The system cannot find the file specified.",
         DirectoryNotFoundException => "The system cannot find the path specified.",
         UnauthorizedAccessException => "Access is denied.",
-        _ => exception.HResult == InvalidNameResult ? "The filename, directory name, or volume label syntax is incorrect." : exception.Message,
+        _ => WindowsResultReason(exception),
     };
+
+    private static string WindowsResultReason(Exception exception)
+    {
+        if (IsDiskFull(exception))
+        {
+            return "There is not enough space on the disk.";
+        }
+
+        return exception.HResult == InvalidNameResult ? "The filename, directory name, or volume label syntax is incorrect." : exception.Message;
+    }
 
     private static string GoReason(Exception exception) => exception switch
     {
         FileNotFoundException or ArgumentException or DirectoryNotFoundException => "no such file or directory",
         UnauthorizedAccessException => "permission denied",
+        _ when IsDiskFull(exception) => "no space left on device",
         _ => exception.Message,
     };
 

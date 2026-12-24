@@ -98,4 +98,23 @@ public sealed class MillerYamlInputDifferentialTests
     [DataRow("--iyaml", "--ojson", "put", "$f = FILENAME . FNR", "left.yaml", "left.yaml")]
     public async Task Flags_ReadYaml_MatchesMlr(params string[] arguments) =>
         Assert.AreEqual(0, (await MillerComparer.AssertMatchesWithInputAsync(TestContext, "# c\n- a: 1\n  k: {x: 5}\n- a: 3\n  k: ~\n", arguments)).ExitCode);
+
+    /// <summary>Lists only at mlr's deepest: maps that deep take it minutes. JSON Lines, since its indented JSON of a deep value does too.</summary>
+    [TestMethod]
+    [DataRow("[", "]", 10_000, 0, "--ojsonl", "cat")]
+    [DataRow("[", "]", 10_001, 1, "--ojsonl", "cat")]
+    [DataRow("[", "]", 10_000, 0, "--oyaml", "cat")]
+    [DataRow("[", "]", 10_000, 0, "--ocsv", "cat")]
+    [DataRow("[", "]", 10_000, 0, "--oxtab", "cat")]
+    [DataRow("[", "]", 10_000, 0, "--ojsonl", "flatten", "then", "unflatten")]
+    [DataRow("[", "]", 10_000, 0, "--ojsonl", "put", "$b = $a; $c = depth($a)")]
+    [DataRow("{k: ", "}", 1_500, 0, "--ojsonl", "cat")]
+    [DataRow("{k: ", "}", 1_500, 0, "--ocsv", "cat")]
+    [DataRow("{k: ", "}", 1_500, 0, "--ojsonl", "flatten", "then", "unflatten")]
+    public async Task DeeplyNested_Verbs_MatchMlr(string open, string close, int levels, int exitCode, string format, params string[] verb)
+    {
+        string yaml = "a: " + string.Concat(Enumerable.Repeat(open, levels)) + "7" + string.Concat(Enumerable.Repeat(close, levels)) + "\n";
+
+        Assert.AreEqual(exitCode, (await MillerComparer.AssertMatchesWithInputAsync(TestContext, yaml, ["--iyaml", format, .. verb])).ExitCode);
+    }
 }

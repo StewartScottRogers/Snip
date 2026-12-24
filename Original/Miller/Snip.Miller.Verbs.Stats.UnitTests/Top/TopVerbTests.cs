@@ -47,4 +47,16 @@ public sealed class TopVerbTests
 
         Assert.AreEqual(expected, actual);
     }
+
+    // Measured: mlr 6.24.0 with then put -q 'print NR'.
+    [TestMethod]
+    [DataRow("top -f x -g k -a", "1,4")]
+    [DataRow("top -f x -n 3 --min -a", "2,4,3")]
+    [DataRow("top -f x -g k", "5,5")]
+    public void Transformer_Records_GivesTheNextVerbEachRecordsOwnContext(string arguments, string expected)
+    {
+        string numbers = StatsVerbRunner.RecordNumbers(arguments, "k=a,x=3,y=1\nk=b,x=1,y=4\nk=a,x=2,y=2\nk=b,x=2,y=9\nz=5\n");
+
+        Assert.AreEqual(expected, numbers);
+    }
 }

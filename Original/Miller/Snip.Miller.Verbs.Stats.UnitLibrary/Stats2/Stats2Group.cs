@@ -11,8 +11,8 @@ internal sealed class Stats2Group
     /// <summary>Gets or sets the group-by values of the group's latest record.</summary>
     public MillerValue[] GroupByValues { get; set; } = [];
 
-    /// <summary>Gets the records held for <c>--fit</c>.</summary>
-    public List<MillerMap> HeldRecords { get; } = [];
+    /// <summary>Gets the records held for <c>--fit</c>, each with the context it was read with.</summary>
+    public List<(MillerMap Record, RecordContext Context)> HeldRecords { get; } = [];
 
     /// <summary>Gets a pair's accumulators, adding the pair on first use.</summary>
     /// <param name="xName">The first field's name.</param>

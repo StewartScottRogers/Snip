@@ -59,4 +59,16 @@ public sealed class UniqVerbTests
     {
         Assert.AreEqual(MeasuredHelp.Uniq, UniqVerb.Usage);
     }
+
+    // Measured: mlr 6.24.0 with then put -q 'print NR'.
+    [TestMethod]
+    [DataRow(new[] { "-a", "-c" }, "1,2,3,4,5")]
+    [DataRow(new[] { "-a" }, "1,2,3,4,5")]
+    [DataRow(new[] { "-a", "-n" }, "5")]
+    public void Parse_GivesTheNextVerbEachRecordsOwnContext(string[] flags, string expected)
+    {
+        string numbers = VerbRun.RecordNumbers(UniqVerb.Verb, Fixtures.Numbered, flags);
+
+        Assert.AreEqual(expected, numbers);
+    }
 }

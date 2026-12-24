@@ -79,4 +79,15 @@ public sealed class SortVerbTests
 
     /// <summary>Gives the line of <see cref="Fixtures.Sort"/> whose <c>v</c> is <paramref name="value"/>.</summary>
     private static string SortLine(int value) => Fixtures.Sort.Split('\n').Single(line => line.EndsWith($"v={value}", StringComparison.Ordinal));
+
+    // Measured: mlr 6.24.0 with then put -q 'print NR'.
+    [TestMethod]
+    [DataRow(new[] { "-nr", "x" }, "1,3,4,2,5")]
+    [DataRow(new[] { "-f", "k" }, "1,3,2,4,5")]
+    public void Parse_GivesTheNextVerbEachRecordsOwnContext(string[] flags, string expected)
+    {
+        string numbers = VerbRun.RecordNumbers(SortVerb.Verb, Fixtures.Numbered, flags);
+
+        Assert.AreEqual(expected, numbers);
+    }
 }

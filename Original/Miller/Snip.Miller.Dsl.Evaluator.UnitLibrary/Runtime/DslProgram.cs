@@ -23,13 +23,34 @@ internal sealed class DslProgram
     /// <summary>Gets the output handlers of the redirected statements, in the order they were compiled.</summary>
     public List<DslOutputHandlerManager> OutputHandlerManagers { get; } = [];
 
-    /// <summary>Closes every redirect's handlers at end of stream, as Go's <c>ProcessEndOfStream</c> does.</summary>
-    /// <exception cref="DslRuntimeException">A handler cannot be closed.</exception>
+    /// <summary>
+    /// Closes every redirect's handlers at end of stream, as Go's <c>ProcessEndOfStream</c> does. mlr stops at the first statement that fails
+    /// and loses what the later ones still held; here their files and commands are written whole first (ADR-0359).
+    /// </summary>
+    /// <exception cref="DslRuntimeException">A handler did not write everything: the first failure.</exception>
     public void CloseOutputHandlers()
     {
+        DslRuntimeException? first = null;
         foreach (DslOutputHandlerManager manager in this.OutputHandlerManagers)
         {
-            manager.Close();
+            if (first is not null && !manager.WritesOutsideTheRun)
+            {
+                continue;
+            }
+
+            try
+            {
+                manager.Close();
+            }
+            catch (DslRuntimeException exception)
+            {
+                first ??= exception;
+            }
+        }
+
+        if (first is not null)
+        {
+            throw first;
         }
     }
 

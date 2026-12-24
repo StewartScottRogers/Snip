@@ -58,7 +58,7 @@ internal static class GapVerb
         };
     }
 
-    /// <summary>Tells whether a batch ends; with <c>-n 0</c> mlr panics at the second record, exit 2, where this ends the run with exit 1, all a verb can ask for.</summary>
+    /// <summary>Tells whether a batch ends; with <c>-n 0</c> mlr panics at the second record, exit 2 (ADR-0124).</summary>
     private static bool IsMultiple(long countBefore, long batchSize)
     {
         if (countBefore == 0)
@@ -67,7 +67,7 @@ internal static class GapVerb
         }
 
         return batchSize == 0
-            ? throw new VerbStoppedException("panic: runtime error: integer divide by zero\n")
+            ? throw new VerbStoppedException("panic: runtime error: integer divide by zero\n") { ExitCode = 2 }
             : countBefore % batchSize == 0;
     }
 

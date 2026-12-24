@@ -39,4 +39,7 @@ internal sealed class CommandRefusingProcesses(IMillerProcesses processes) : IMi
     /// <inheritdoc/>
     public Stream StartReading(string command, string? inputFile, TextReader standardInput) =>
         throw new IOException("--prepipe/--prepipex are disabled by --no-shell / MLR_NO_SHELL");
+
+    /// <inheritdoc/>
+    public void EndCommands(CancellationToken cancellation) => processes.EndCommands(cancellation);
 }

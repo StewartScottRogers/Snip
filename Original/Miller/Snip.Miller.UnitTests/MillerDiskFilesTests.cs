@@ -452,6 +452,18 @@ public sealed class MillerDiskFilesTests
     }
 
     [TestMethod]
+    [DataRow(28)]
+    [DataRow(unchecked((int)0x80070070))]
+    public void Reason_DiskIsFull_LeavesOutThePathDotNetAdds(int result)
+    {
+        IOException exception = new("No space left on device : '/x'", result);
+
+        Assert.AreEqual(
+            ("There is not enough space on the disk.", "no space left on device"),
+            (new MillerDiskFiles(true).Reason(exception), new MillerDiskFiles(false).Reason(exception)));
+    }
+
+    [TestMethod]
     public void ReadText_DirectoryOrEmptyPath_GivesAnOpenError()
     {
         MillerDiskFiles windows = new(true);

@@ -27,7 +27,7 @@ As measured from gdu:
   any other starts ascending, so `s` after an unknown name gives `size asc`. `--reverse-sort` does nothing here.
 - **The item count bar is drawn only beside the item count column.**
 - **`style.progress-modal` changes nothing here.** gdu reads `current-item-path-max-len` and never uses it.
-  `show-disk-progress-bar` acts only when a disk chosen in the `--show-disks` screen is scanned, which is not ported (BL-639).
+  `show-disk-progress-bar` acts only when a disk chosen in the `--show-disks` screen is scanned (ADR-0356).
 
 ## Known differences from gdu
 

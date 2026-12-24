@@ -17,15 +17,16 @@ public static class SyntaxDefinitionLoader
         YamlMapping root = YamlValues.RequireMapping(YamlSubsetReader.Read(text), "a syntax definition");
         Dictionary<string, string> variables = ReadVariables(root.Find("variables"));
         SyntaxVariableResolver resolver = new(variables);
+        SyntaxContextLoader contextLoader = new(resolver);
         YamlNode? firstLineMatch = root.Find("first_line_match");
         return new SyntaxDefinition(
             root.Find("name") is YamlNode name ? YamlValues.RequireScalar(name, "'name'") : fallbackName,
             YamlValues.RequireScalar(RequireKey(root, "scope"), "'scope'"),
             [.. ReadFileExtensions(root.Find("file_extensions"), "'file_extensions'"), .. ReadFileExtensions(root.Find("hidden_file_extensions"), "'hidden_file_extensions'")],
-            firstLineMatch is null ? null : new SyntaxRegex(resolver.Resolve(YamlValues.RequireScalar(firstLineMatch, "'first_line_match'"), firstLineMatch.Line)),
+            firstLineMatch is null ? null : contextLoader.ReadRegex(firstLineMatch, "first_line_match"),
             root.Find("hidden") is YamlNode hidden && YamlValues.ReadBoolean(hidden, "hidden"),
             variables,
-            ReadContexts(RequireKey(root, "contexts"), new SyntaxContextLoader(resolver)));
+            ReadContexts(RequireKey(root, "contexts"), contextLoader));
     }
 
     private static YamlNode RequireKey(YamlMapping root, string key)

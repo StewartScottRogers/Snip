@@ -71,6 +71,83 @@ internal sealed class DiskBatUserFiles(bool windows) : IBatUserFiles
         file.Delete();
     });
 
+    /// <inheritdoc/>
+    public bool IsLink(string path)
+    {
+        bool isLink = false;
+        _ = Try(() => isLink = new FileInfo(path).LinkTarget is not null);
+        return isLink;
+    }
+
+    /// <inheritdoc/>
+    public BatFileContents ReadStart(string path, int most)
+    {
+        byte[]? bytes = null;
+        string? error = Try(path, () =>
+        {
+            using FileStream file = File.OpenRead(path);
+            byte[] start = new byte[Math.Min(file.Length, most)];
+            bytes = start[..file.ReadAtLeast(start, start.Length, throwOnEndOfStream: false)];
+        });
+        return new BatFileContents(bytes, error);
+    }
+
+    /// <inheritdoc/>
+    public BatSourceFiles FindBelow(string directory, string extension, StringComparison comparison)
+    {
+        if (!Directory.Exists(directory))
+        {
+            return new BatSourceFiles(directory, File.Exists(directory), [], null);
+        }
+
+        IReadOnlyList<string> paths = [];
+        string? error;
+        try
+        {
+            error = Try(() => paths = new SourceFileSearch(extension, comparison).In(directory));
+        }
+        catch (InvalidDataException tooMuch)
+        {
+            error = tooMuch.Message;
+        }
+
+        return new BatSourceFiles(directory, true, paths, error is null ? null : $"{directory}: {error}");
+    }
+
+    /// <inheritdoc/>
+    public string? WriteNew(string path, byte[] contents) => Try(path, () =>
+    {
+        SideEffectGate.ThrowIfFileWriteRefused(path);
+        WriteWhole(File.Open(path, FileMode.CreateNew, FileAccess.Write), contents, path);
+    });
+
+    /// <inheritdoc/>
+    public string? MoveOver(string path, string replaced) => Try(replaced, () =>
+    {
+        SideEffectGate.ThrowIfFileWriteRefused(replaced);
+        File.Move(path, replaced, overwrite: true);
+    });
+
+    /// <summary>Writes a new file and closes it.</summary>
+    /// <param name="file">The file.</param>
+    /// <param name="contents">Its bytes.</param>
+    /// <param name="path">Its path, deleted when it could not be written whole.</param>
+    internal static void WriteWhole(Stream file, byte[] contents, string path)
+    {
+        try
+        {
+            using (file)
+            {
+                file.Write(contents);
+            }
+        }
+        catch (IOException)
+        {
+            File.Delete(path);
+            throw;
+        }
+    }
+
     /// <summary>Describes an entry as Rust sees it, which does not follow a link.</summary>
     /// <param name="entry">The entry.</param>
     /// <param name="isLink">Whether it is a symbolic link.</param>
@@ -90,7 +167,7 @@ internal sealed class DiskBatUserFiles(bool windows) : IBatUserFiles
             access();
             return null;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException) // The last for a NUL in a path.
         {
             return SystemErrorText.Of(error, windows);
         }

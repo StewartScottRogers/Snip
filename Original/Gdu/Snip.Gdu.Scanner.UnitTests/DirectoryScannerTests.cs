@@ -321,6 +321,20 @@ public sealed class DirectoryScannerTests
     }
 
     [TestMethod]
+    [DataRow(false, 6)]
+    [DataRow(true, 1)]
+    public async Task ScanAsync_LeftOutMountPoints_AreNotScannedWithOrWithoutNoCross(bool noCross, long expected)
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/r/mnt").AddFile("/r/mnt/big", 9000)
+            .AddDirectory("/r/bound").AddFile("/r/bound/f", 5).AddFile("/r/small", 1);
+        disk.MountPoints.AddRange(["/", "/r/mnt", "/r/bound"]);
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions { NoCross = noCross, LeftOutMountPoints = ["/r/mnt"] }).ScanAsync(["/r"], CancellationToken.None);
+
+        Assert.AreEqual(expected, outcome.Root!.ApparentSize);
+    }
+
+    [TestMethod]
     public async Task ScanAsync_FollowSymlinks_CountsALinkedFilesSizeButNotADirectorys()
     {
         InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/r").AddDirectory("/d").AddFile("/f", 7000)

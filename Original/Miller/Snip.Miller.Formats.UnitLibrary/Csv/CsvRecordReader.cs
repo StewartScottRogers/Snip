@@ -18,6 +18,7 @@ public sealed class CsvRecordReader : IRecordReader
     private readonly CsvReaderOptions csvOptions;
     private readonly char separator;
     private readonly CsvRecordBuilder builder;
+    private readonly bool passesOverTrivialRows;
 
     /// <summary>Initializes a new instance of the <see cref="CsvRecordReader"/> class.</summary>
     /// <param name="options">The reader options; the field separator must be one byte, the record separator a line feed, and the comment prefix one ASCII character.</param>
@@ -31,6 +32,7 @@ public sealed class CsvRecordReader : IRecordReader
         CheckCommentPrefix(options.CommentPrefix);
         this.options = options;
         this.csvOptions = csvOptions;
+        this.passesOverTrivialRows = csvOptions is { SkipTrivialLines: true, AllowRaggedInput: false };
         ReaderSettings settings = ReaderSettings.Resolve(options with { FieldSeparatorRegex = null, PairSeparatorRegex = null }, CsvFormat.Separators);
         this.builder = new CsvRecordBuilder(settings, csvOptions.AllowRaggedInput, fillShortWithEmpty: false, "row");
     }
@@ -82,15 +84,8 @@ public sealed class CsvRecordReader : IRecordReader
     {
         IReadOnlyList<string>? header = null;
         long row = 0;
-        string? line;
-        while ((line = this.NextRecordLine(reader, commentOutput)) is not null)
+        foreach (List<string> values in this.ReadRows(reader, commentOutput))
         {
-            List<string> values = reader.ParseRecord(line);
-            if (this.TakeCommentRecord(values, commentOutput))
-            {
-                continue;
-            }
-
             row++;
             if (header is null && !this.csvOptions.ImplicitHeader)
             {
@@ -99,9 +94,30 @@ public sealed class CsvRecordReader : IRecordReader
             }
 
             header ??= CsvRecordBuilder.PositionalHeader(values.Count);
-            yield return this.builder.Build(header, values, fileName, row);
+            if (!this.IsPassedOver(header, values))
+            {
+                yield return this.builder.Build(header, values, fileName, row);
+            }
         }
     }
+
+    /// <summary>Reads the fields of the header row and of every data row, taking the comments out.</summary>
+    private IEnumerable<List<string>> ReadRows(CsvFieldReader reader, TextWriter commentOutput)
+    {
+        string? line;
+        while ((line = this.NextRecordLine(reader, commentOutput)) is not null)
+        {
+            List<string> values = reader.ParseRecord(line);
+            if (!this.TakeCommentRecord(values, commentOutput))
+            {
+                yield return values;
+            }
+        }
+    }
+
+    /// <summary>Tells whether a data row yields no record rather than the length mismatch error. It still counts as a row.</summary>
+    private bool IsPassedOver(IReadOnlyList<string> header, List<string> values) =>
+        this.passesOverTrivialRows && values.Count != header.Count && values.TrueForAll(value => value.Length == 0);
 
     private string? NextRecordLine(CsvFieldReader reader, TextWriter commentOutput)
     {

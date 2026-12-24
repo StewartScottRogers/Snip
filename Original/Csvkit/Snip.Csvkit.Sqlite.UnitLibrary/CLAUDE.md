@@ -1,9 +1,9 @@
 # Snip.Csvkit.Sqlite.UnitLibrary
 
 SQLite 3 database files for `snip csv sql2csv --db` and `snip csv csvsql --db` (ADR-0153 decision 2). Part of the csvkit
-port; serves csvkit only (ADR-0004). It opens the database a SQLAlchemy URL names and saves what changed. sql2csv and csvsql call it.
+port; serves csvkit only (ADR-0004). It opens the database a SQLAlchemy URL names and saves what changed.
 
-Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
+Follow the root CLAUDE.md. Keep this file under 8,192 characters.
 
 ## Oracle and licence
 
@@ -33,10 +33,11 @@ transaction open, `Kept` and `NotLoaded`. Every error is a `SqlException`; a fai
 - Rows go in through `SqlSession.LoadStoredRows`, with their rowids and **no constraint checked**: SQLite checks them only on
   writing, so it reads rows that break NOT NULL, CHECK, UNIQUE or PRIMARY KEY. Later statements check as usual.
 - Two rows of one UNIQUE key are both read, since the table's b-tree is what holds the rows and SQLite's scan returns both.
-  An INSERT of the key fails until both are gone. SQLite's lookups through the index find only one of them; ours find both.
+  An INSERT of the key fails until both are gone. SQLite's lookups through the index find one; ours find both.
 - A record shorter than its table takes the missing columns' constant defaults (2.1), or NULL for any other DEFAULT
   (observed); values past the last column are ignored. A stored value still takes its column's affinity, unlike SQLite.
 - A STRICT table's values must have their columns' types as stored: `non-INT value in t.a` (ADR-0351).
+- A record has no value for a VIRTUAL generated column, and a STORED one's is read, not computed again (ADR-0357).
 
 ## The file is untrusted (ADR-0172)
 
@@ -64,8 +65,8 @@ transaction open, `Kept` and `NotLoaded`. Every error is a `SqlException`; a fai
 | `cannot load table t: <reason>` | the session cannot hold the table, index or a row: the Sql library's reason |
 
 Stricter than SQLite: a file missing any part of its last page, a cell pointer outside the cell area and rowids out of
-order are malformed here. A whole file is refused for one table the Sql library cannot hold (WITHOUT ROWID,
-generated columns, virtual tables) or one row for which an expression of a UNIQUE index fails, which SQLite would read.
+order are malformed here. A whole file is refused for one table the Sql library cannot hold (WITHOUT ROWID, virtual) or one
+row for which a UNIQUE index's term fails, which SQLite would read.
 The reader sees only the stream: a hot `-journal` file beside the database (1.1) is for `SqliteDatabaseFile`, below.
 
 ## Writing/ (ADR-0174)

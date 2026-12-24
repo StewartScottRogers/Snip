@@ -15,10 +15,11 @@ internal sealed class JoinBucketKeeper
     private readonly IReadOnlyList<string> leftJoinFieldNames;
     private readonly bool ignoreEmptyJoinFields;
     private readonly Func<MillerMap, MillerMap> keepLeftFields;
-    private readonly List<MillerMap> leftUnpaireds = [];
+    private readonly List<LeftRecord> leftUnpaireds = [];
     private IEnumerator<MillerMap>? reader;
     private bool readerDone;
-    private MillerMap? peek;
+    private LeftRecord? peek;
+    private long recordsRead;
     private bool prefilled;
 
     /// <summary>Initializes a new instance of the <see cref="JoinBucketKeeper"/> class.</summary>
@@ -56,13 +57,13 @@ internal sealed class JoinBucketKeeper
         }
 
         this.Bucket.Records.Clear();
-        if (this.peek is not null)
+        if (this.peek is LeftRecord waiting)
         {
-            this.leftUnpaireds.Add(this.peek);
+            this.leftUnpaireds.Add(waiting);
             this.peek = null;
         }
 
-        for (MillerMap? left = this.Read(); left is not null; left = this.Read())
+        while (this.Read() is LeftRecord left)
         {
             this.leftUnpaireds.Add(left);
         }
@@ -70,9 +71,9 @@ internal sealed class JoinBucketKeeper
 
     /// <summary>Takes the left records waiting as unpaired, in file order, and forgets them.</summary>
     /// <returns>The records.</returns>
-    internal IReadOnlyList<MillerMap> TakeLeftUnpaireds()
+    internal IReadOnlyList<LeftRecord> TakeLeftUnpaireds()
     {
-        MillerMap[] taken = [.. this.leftUnpaireds];
+        LeftRecord[] taken = [.. this.leftUnpaireds];
         this.leftUnpaireds.Clear();
         return taken;
     }
@@ -125,27 +126,27 @@ internal sealed class JoinBucketKeeper
         }
 
         this.Bucket = new JoinBucket(null);
-        while (this.peek is not null && JoinFieldValues.CompareLexically(JoinFieldValues.Read(this.peek, this.leftJoinFieldNames), rightFieldValues) < 0)
+        while (this.peek is LeftRecord left && JoinFieldValues.CompareLexically(JoinFieldValues.Read(left.Record, this.leftJoinFieldNames), rightFieldValues) < 0)
         {
-            this.leftUnpaireds.Add(this.peek);
+            this.leftUnpaireds.Add(left);
             this.peek = this.ReadPairable();
         }
     }
 
     private void FillNextJoinBucket()
     {
-        MillerMap first = this.peek!;
-        this.Bucket = new JoinBucket(JoinFieldValues.Read(first, this.leftJoinFieldNames));
+        LeftRecord first = this.peek!.Value;
+        this.Bucket = new JoinBucket(JoinFieldValues.Read(first.Record, this.leftJoinFieldNames));
         this.Bucket.Records.Add(first);
-        for (this.peek = this.Read(); this.peek is not null; this.peek = this.Read())
+        for (this.peek = this.Read(); this.peek is LeftRecord next; this.peek = this.Read())
         {
-            if (!JoinFieldValues.TryReadPairable(this.peek, this.leftJoinFieldNames, this.ignoreEmptyJoinFields, out IReadOnlyList<MillerValue> values))
+            if (!JoinFieldValues.TryReadPairable(next.Record, this.leftJoinFieldNames, this.ignoreEmptyJoinFields, out IReadOnlyList<MillerValue> values))
             {
-                this.leftUnpaireds.Add(this.peek);
+                this.leftUnpaireds.Add(next);
             }
             else if (JoinFieldValues.CompareLexically(this.Bucket.LeftFieldValues!, values) == 0)
             {
-                this.Bucket.Records.Add(this.peek);
+                this.Bucket.Records.Add(next);
             }
             else
             {
@@ -154,11 +155,11 @@ internal sealed class JoinBucketKeeper
         }
     }
 
-    private MillerMap? ReadPairable()
+    private LeftRecord? ReadPairable()
     {
-        for (MillerMap? left = this.Read(); left is not null; left = this.Read())
+        while (this.Read() is LeftRecord left)
         {
-            if (JoinFieldValues.TryReadPairable(left, this.leftJoinFieldNames, this.ignoreEmptyJoinFields, out _))
+            if (JoinFieldValues.TryReadPairable(left.Record, this.leftJoinFieldNames, this.ignoreEmptyJoinFields, out _))
             {
                 return left;
             }
@@ -169,7 +170,7 @@ internal sealed class JoinBucketKeeper
         return null;
     }
 
-    private MillerMap? Read()
+    private LeftRecord? Read()
     {
         if (this.readerDone)
         {
@@ -179,7 +180,8 @@ internal sealed class JoinBucketKeeper
         this.reader ??= this.leftRecords.GetEnumerator();
         if (this.reader.MoveNext())
         {
-            return this.keepLeftFields(this.reader.Current);
+            this.recordsRead++;
+            return new LeftRecord(this.keepLeftFields(this.reader.Current), this.recordsRead);
         }
 
         this.readerDone = true;

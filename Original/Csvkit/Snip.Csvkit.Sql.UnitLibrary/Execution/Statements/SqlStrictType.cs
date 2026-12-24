@@ -40,7 +40,11 @@ internal sealed class SqlStrictType
         return Array.Find(All, type => type.Name == name);
     }
 
-    /// <summary>Holds a row about to be written to its columns' types; a row of an ordinary table always passes.</summary>
+    /// <summary>
+    /// Holds a row about to be written to its columns' types; a row of an ordinary table always passes. Observed: SQLite
+    /// never checks a VIRTUAL column's type, and a STORED one's only in a table with a CHECK; here every STORED one is checked,
+    /// as <c>PRAGMA integrity_check</c> finds fault with the file otherwise (ADR-0357).
+    /// </summary>
     /// <param name="table">The table.</param>
     /// <param name="row">The row's values, with each column's affinity applied.</param>
     /// <exception cref="SqlException"><c>cannot store TEXT value in INT column t.a</c> for the first value of another type.</exception>
@@ -48,12 +52,33 @@ internal sealed class SqlStrictType
     {
         for (int index = 0; index < row.Length; index++)
         {
-            if (table.Columns[index].StrictType is SqlStrictType type && !type.Holds(row[index]))
+            RequireStorable(table, table.Columns[index], row[index]);
+        }
+    }
+
+    /// <summary>
+    /// Holds the ordinary columns of a row to their types before its generated columns are computed from them. Observed: so a table
+    /// with generated columns finds a wrong type before NOT NULL and before any conflict.
+    /// </summary>
+    /// <exception cref="SqlException"><c>cannot store TEXT value in INT column t.a</c> for the first value of another type.</exception>
+    internal static void RequireOrdinaryStorable(SqlTable table, SqlValue[] row)
+    {
+        for (int index = 0; index < row.Length; index++)
+        {
+            if (!table.Columns[index].IsGenerated)
             {
-                throw new SqlException(
-                    $"cannot store {NameOf(row[index].StorageClass)} value in {type.Name} column {table.Name}.{table.Columns[index].Name}",
-                    PythonSqliteErrorClass.IntegrityError);
+                RequireStorable(table, table.Columns[index], row[index]);
             }
+        }
+    }
+
+    private static void RequireStorable(SqlTable table, SqlColumnSchema column, SqlValue value)
+    {
+        if (column is { IsVirtual: false, StrictType: SqlStrictType type } && !type.Holds(value))
+        {
+            throw new SqlException(
+                $"cannot store {NameOf(value.StorageClass)} value in {type.Name} column {table.Name}.{column.Name}",
+                PythonSqliteErrorClass.IntegrityError);
         }
     }
 
@@ -66,7 +91,7 @@ internal sealed class SqlStrictType
     {
         for (int index = 0; index < row.Length; index++)
         {
-            if (table.Columns[index].StrictType is SqlStrictType type && !type.HoldsStored(row[index]))
+            if (table.Columns[index] is { IsVirtual: false, StrictType: SqlStrictType type } && !type.HoldsStored(row[index]))
             {
                 throw new SqlException($"non-{type.Name} value in {table.Name}.{table.Columns[index].Name}");
             }

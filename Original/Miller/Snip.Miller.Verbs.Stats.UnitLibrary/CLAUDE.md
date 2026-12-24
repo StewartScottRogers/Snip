@@ -19,3 +19,4 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - Keep methods at cyclomatic complexity 10 as coverlet counts it (every `&&`, `||`, `?:`, `??`,
   `?.` and switch arm): prefer lookup tables to switches.
 - Known differences from mlr are listed in ADR-0138; add any new one there.
+- A verb that holds a record emits it with the context it was read with (ADR-0240).

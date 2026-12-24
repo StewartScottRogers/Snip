@@ -40,6 +40,7 @@ public sealed class AllWithoutSideEffectsTests
     [DataRow("disk", new[] { "--interactive", "DIR" }, "opening the terminal", DisplayName = "gdu --interactive")]
     [DataRow("view", new[] { "--paging=always", "--pager=sort", "DIR/data.csv" }, "running", DisplayName = "bat --pager")]
     [DataRow("view", new[] { "cache", "--clear", "--target", "DIR" }, "writing", DisplayName = "bat cache --clear")]
+    [DataRow("view", new[] { "cache", "--build", "--source", "DIR", "--target", "DIR" }, "writing", DisplayName = "bat cache --build")]
     [DataRow("csv", new[] { "in2csv", "--write-sheets", "-", "DIR/book.xlsx" }, "writing", DisplayName = "in2csv --write-sheets")]
     [DataRow("data", new[] { "--icsv", "--ojson", "put", "-q", "tee > \"DIR/new.txt\", $*", "DIR/data.csv" }, "writing", DisplayName = "mlr put tee >")]
     [DataRow("data", new[] { "--icsv", "--ojson", "put", "-q", "print > \"DIR/data.csv\", $a", "DIR/data.csv" }, "writing", DisplayName = "mlr put print > its own input")]
@@ -108,7 +109,7 @@ public sealed class AllWithoutSideEffectsTests
         File.WriteAllText(Path.Combine(directory.FullName, "data.csv"), "a\nx\n");
         File.WriteAllText(Path.Combine(directory.FullName, "empty.db"), string.Empty);
         File.WriteAllText(Path.Combine(directory.FullName, "log.yaml"), $"log-file: '{Path.Combine(directory.FullName, "new.txt")}'\n");
-        File.WriteAllText(Path.Combine(directory.FullName, "themes.bin"), "x");
+        File.WriteAllText(Path.Combine(directory.FullName, "snip-assets.bin"), "snip view cache\n");
         File.WriteAllBytes(Path.Combine(directory.FullName, "book.xlsx"), XlsxFixture.Book);
     }
 

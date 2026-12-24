@@ -26,7 +26,7 @@ internal sealed class JoinVerbAdapter : IMillerVerb
 
     /// <inheritdoc/>
     public MillerVerbAnswer Build(IReadOnlyList<string> arguments, MillerVerbSeams seams) =>
-        Answer(JoinVerb.Parse(arguments, 0, new MillerJoinLeftFileFormat(seams.ReadFile)), seams.LeftRecords);
+        Answer(JoinVerb.Parse(arguments, 0, new MillerJoinLeftFileFormat(seams.ReadFile)), seams.MakeLeftRecords());
 
     private static MillerVerbAnswer Answer(JoinParse parse, IJoinLeftRecordSource? leftRecords) => parse.Outcome switch
     {

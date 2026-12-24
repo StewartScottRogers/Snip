@@ -34,14 +34,16 @@ bat with its output piped (ADR-0044) and at a terminal, where it pages, colours 
 - A runtime error is a `BatErrorException` (exit 1); a feature not ported yet is a `BatNotYetPortedException` (exit 2).
 - `BatPrinterFactory` picks the printer. A decorated line goes `LinePreparation` (tabs, `-A`, escapes) → `LineHighlighter` (syntax and theme runs) → `LinePainter` (`StyledLine`, `-H`, the input's `ActiveAnsiAttributes` again) → `StylePrinter` (Snip.Bat.Decorations: wrapping, panels, grid). Change the step that owns the behaviour (ADR-0190).
 - `BatRun.PrintInputs` is main.rs's `run_controller`: it writes the `TerminalTitle` (`--set-terminal-title`) to standard output, not to the pager, whenever paging is not never.
-- `BatSyntaxes` holds the catalogue, its linked form and bat's builtin mapping rules; `BatHelp` and `BatThemeListing` print those options' text, coloured through a `BatController` of their own.
+- `BatAssets` holds a run's syntaxes, linked and not, its themes and bat's builtin mapping rules: `BuiltIn`, or `Load` with the user's own from the cache (ADR-0355). `BatRun` loads it once the settings are known; `BatHelp` and `BatThemeListing` print those options' text, coloured through a `BatController` of their own.
   `BatLanguageTable` lays out `--list-languages` once decorations or colour are on; `BatRun` prints it as an input.
 - `Pager/` (ADR-0198): `PagedOutput` sends the inputs, the listings and the help to the pager. `BatPager`, `PagerProgramSearch` and `PagerCommandLine` build the command line without starting anything; only `SystemPagerProcesses` starts a process, and `BatPagerDifferentialTests` runs it.
 - `ColourSchemes/` (ADR-0217): `BatThemeChoice` chooses the run's theme; under `--theme=auto`
   `TerminalColourSchemeDetector` asks the terminal, at most once and only when the theme shows. It must never lose what the
   user types: read input only where it can be put back, or once the terminal answers.
 - `UserFiles/`, `Cache/` and `Diagnostics/` (ADR-0239): `ConfigFileGenerator`, `BatCacheRun` and `BatDiagnosticReport` go through the `IBatUserFiles` seam;
-  only `DiskBatUserFiles` changes the disk. Never run `--generate-config-file` or `cache --clear`, of snip or bat, against the real profile: tests use a fake or a temporary directory.
+  only `DiskBatUserFiles` changes the disk. Never run `--generate-config-file` or `cache --build` or `--clear`, of snip or bat, against the real profile, nor any run without `BAT_CONFIG_DIR` and `BAT_CACHE_PATH` where custom files may be: tests use a fake or a temporary directory.
+- `Cache/` (ADR-0355): `CustomAssetsBuilder` reads and checks the sources, then writes `snip-assets.bin` under a new name and moves it into place. `CustomAssetsFile` replaces and
+  deletes only a file that starts with the format's mark, never a link. `CustomAssetsFormat` is plain counted text with limits: add to it by raising `Number`, and never read a type's name from it.
 - `BatAcknowledgements.Text` builds the licence notices from the texts embedded beside the assets.
 - `Assets/` holds bat's own help texts, completion scripts and default config file as the pinned binary printed them, LF line endings. Measure again before changing one.
 

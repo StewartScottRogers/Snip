@@ -7,7 +7,7 @@ public sealed partial class BatCommandTests
     [TestMethod]
     public void Run_ListLanguagesDecorated_PrintsBatsLinesForEverySyntaxSnipEmbeds()
     {
-        HashSet<string> embedded = [.. BatSyntaxes.Catalogue.Syntaxes.Select(syntax => syntax.Name)];
+        HashSet<string> embedded = [.. BatAssets.BuiltIn.Catalogue.Syntaxes.Select(syntax => syntax.Name)];
         // SystemVerilog keeps the extension bat lists under Verilog, which Snip cannot embed (no licence).
         string measured = MeasuredBatLanguageTable.Text.ReplaceLineEndings("\n") + "\n";
         string expected = string.Concat(LanguagesOf(measured).Where(language => embedded.Contains(language[..25].TrimEnd())))

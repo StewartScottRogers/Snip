@@ -26,6 +26,23 @@ public sealed class MacOsMountedDiskReaderTests
             list.Disks.ToArray());
     }
 
+    /// <summary>What is mounted below / is reached below the Data volume too.</summary>
+    [TestMethod]
+    [DataRow("/", "/Volumes/a /System/Volumes/Data")]
+    [DataRow("/System/Volumes/Data", "/System/Volumes/Data/Volumes/a")]
+    [DataRow("/Volumes/a", "")]
+    public void OtherMountPointsBelow_ADisk_AreTheMountsBelowIt(string mountPoint, string expected)
+    {
+        MountEntry[] mounts =
+        [
+            new("/dev/disk9s1", "/", "apfs"), new("/dev/disk8s1", "/Volumes/a", "apfs"), new("/dev/disk9s5", "/System/Volumes/Data", "apfs"),
+        ];
+
+        IReadOnlyList<string> below = new MacOsMountedDiskReader(() => mounts, _ => default).OtherMountPointsBelow(mountPoint, [], _ => 7);
+
+        Assert.AreEqual(expected, string.Join(' ', below));
+    }
+
     [TestMethod]
     public void Decode_FilledEntries_ReadsEachMountsNames()
     {

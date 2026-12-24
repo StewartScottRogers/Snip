@@ -39,6 +39,10 @@ internal sealed class StrftimeFunction(TimeProvider clock) : IStatementTimeFunct
             : SqlValue.Null;
     }
 
+    /// <inheritdoc/>
+    public bool ReadsClock(IReadOnlyList<SqlValue> arguments) =>
+        arguments.Count > 0 && !arguments[0].IsNull && timeArguments.ReadsClock(arguments, 1);
+
     [ModuleInitializer]
     [SuppressMessage("Usage", "CA2255", Justification = "ADR-0160: each function registers itself; no reflection, AOT-safe.")]
     internal static void Register() => SqlFunctionRegistry.BuiltIn.Add(new StrftimeFunction(TimeProvider.System));

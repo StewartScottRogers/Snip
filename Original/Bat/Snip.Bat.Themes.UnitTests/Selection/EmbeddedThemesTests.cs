@@ -6,8 +6,6 @@ namespace Snip.Bat.Themes.Selection;
 [TestClass]
 public sealed class EmbeddedThemesTests
 {
-    private const string Yellow = "\u001b[33m[bat warning]\u001b[0m: ";
-
     /// <summary>bat 0.27.0's <c>--list-themes</c>, piped (measured 2026-12-17, BL-110), without DarkNeon (ADR-0271).</summary>
     private static readonly string[] MeasuredNamesWithoutDarkNeon =
     [
@@ -64,64 +62,6 @@ public sealed class EmbeddedThemesTests
     }
 
     [TestMethod]
-    public void Resolve_KnownName_LoadsItWithoutWarning()
-    {
-        using StringWriter error = new();
-
-        Theme theme = EmbeddedThemes.Resolve("Dracula", error);
-
-        Assert.AreEqual("Dracula", theme.Name);
-        Assert.AreEqual(string.Empty, error.ToString());
-    }
-
-    [TestMethod]
-    [DataRow("ansi-dark")]
-    [DataRow("ansi-light")]
-    public void Resolve_DeprecatedAnsiName_WarnsAndGivesAnsi(string name)
-    {
-        using StringWriter error = new();
-
-        Theme theme = EmbeddedThemes.Resolve(name, error);
-
-        Assert.AreEqual(EmbeddedThemes.Load("ansi"), theme, new ThemeNameComparer());
-        Assert.AreEqual(Yellow + "Theme '" + name + "' is deprecated, using 'ansi' instead.\n", error.ToString());
-    }
-
-    [TestMethod]
-    [DataRow("nosuch")]
-    [DataRow("DarkNeon")]
-    public void Resolve_UnknownName_WarnsAndGivesMonokaiExtended(string name)
-    {
-        using StringWriter error = new();
-
-        Theme theme = EmbeddedThemes.Resolve(name, error);
-
-        Assert.AreEqual("Monokai Extended", theme.Name);
-        Assert.AreEqual(Yellow + $"Unknown theme '{name}', using default.\n", error.ToString());
-    }
-
-    [TestMethod]
-    public void Resolve_UnknownNameWithAnEscape_WarnsWithTheEscapeMadeVisible()
-    {
-        using StringWriter error = new();
-
-        EmbeddedThemes.Resolve("a\u001bb", error);
-
-        Assert.AreEqual(Yellow + "Unknown theme 'a^[b', using default.\n", error.ToString());
-    }
-
-    [TestMethod]
-    public void Resolve_EmptyName_GivesMonokaiExtendedWithoutWarning()
-    {
-        using StringWriter error = new();
-
-        Theme theme = EmbeddedThemes.Resolve(string.Empty, error);
-
-        Assert.AreEqual("Monokai Extended", theme.Name);
-        Assert.AreEqual(string.Empty, error.ToString());
-    }
-
-    [TestMethod]
     public void ReadAcknowledgements_NamesEverySourceAndItsLicence()
     {
         string acknowledgements = EmbeddedThemes.ReadAcknowledgements();
@@ -137,12 +77,5 @@ public sealed class EmbeddedThemesTests
         {
             Assert.Contains("https://github.com/" + source + " at ", acknowledgements, source);
         }
-    }
-
-    private sealed class ThemeNameComparer : IEqualityComparer<Theme>
-    {
-        public bool Equals(Theme? x, Theme? y) => x?.Name == y?.Name && x?.Items.Count == y?.Items.Count;
-
-        public int GetHashCode(Theme obj) => 0;
     }
 }

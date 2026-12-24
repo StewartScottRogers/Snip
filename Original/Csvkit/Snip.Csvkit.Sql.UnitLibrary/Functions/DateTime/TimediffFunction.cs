@@ -34,6 +34,11 @@ internal sealed class TimediffFunction(TimeProvider clock) : IStatementTimeFunct
             ? SqlValue.FromText(Describe(end, start))
             : SqlValue.Null;
 
+    /// <inheritdoc/>
+    public bool ReadsClock(IReadOnlyList<SqlValue> arguments) =>
+        timeArguments.ReadsClock([arguments[0]], 0)
+        || (timeArguments.Read([arguments[0]], 0, default) is not null && timeArguments.ReadsClock([arguments[1]], 0));
+
     [ModuleInitializer]
     [SuppressMessage("Usage", "CA2255", Justification = "ADR-0160: each function registers itself; no reflection, AOT-safe.")]
     internal static void Register() => SqlFunctionRegistry.BuiltIn.Add(new TimediffFunction(TimeProvider.System));

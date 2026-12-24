@@ -59,7 +59,7 @@ internal static class SqlIndexParts
             throw new SqlException("subqueries prohibited in index expressions");
         }
 
-        SqlExpressionRules.RequireDeterministic(expression);
+        SqlExpressionRules.RequireDeterministic(expression, "index expressions");
         new SqlReferenceCheck(context.Select.Environment.Functions)
             .Check(expression, new SqlTableRowScope(context, table, null, 0, null) { ReadsRowId = false }, false);
         int column = expression is SqlColumnExpression name ? table.FindColumn(name.Name) : -1;

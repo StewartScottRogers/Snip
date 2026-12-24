@@ -29,6 +29,6 @@ public sealed record GoJsonNumber(string Literal)
 
     /// <summary>Converts a float64 to int64 the way gdu's import does, truncating toward zero.</summary>
     /// <param name="value">The float.</param>
-    /// <returns>The integer.</returns>
-    public static long Truncate(double value) => (long)value;
+    /// <returns>The integer, or the smallest int64 for any float out of its range, as Go gives on an x64 processor.</returns>
+    public static long Truncate(double value) => value is >= long.MinValue and < -(double)long.MinValue ? (long)value : long.MinValue;
 }

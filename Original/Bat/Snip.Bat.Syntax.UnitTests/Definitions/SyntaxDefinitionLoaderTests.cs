@@ -220,7 +220,6 @@ public sealed class SyntaxDefinitionLoaderTests
     [DataRow("scope: a\nfile_extensions: [[x]]\ncontexts:\n  main: []\n", 2, "a file extension must be a string")]
     [DataRow("scope: a\nvariables: [x]\ncontexts:\n  main: []\n", 2, "'variables' must be a mapping")]
     [DataRow("scope: a\nvariables:\n  v: [x]\ncontexts:\n  main: []\n", 3, "the variable 'v' must be a string")]
-    [DataRow("scope: a\nfirst_line_match: '{{nope}}'\ncontexts:\n  main: []\n", 2, "the pattern uses the undefined variable 'nope'")]
     [DataRow("scope: a\nvariables:\n  v: 'a{{w}}'\n  w: '{{v}}'\ncontexts:\n  main:\n    - match: '{{v}}'\n", 7, "the variable 'v' refers to itself")]
     public void Load_MalformedTopLevel_FailsNamingTheLine(string text, int line, string problem)
     {

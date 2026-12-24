@@ -1,0 +1,109 @@
+namespace Snip.Miller;
+
+/// <summary>
+/// The standard input of a <c>| command</c> or <c>tee -p</c>, which may end or close its input before it was given everything.
+/// <para>
+/// mlr 6.24.0 keeps its own copy of the end the command reads from. What the pipe has room for therefore goes in without an error whether or
+/// not the command still reads, and the write after that waits, until Go's garbage collector closes the copy two minutes later and the write
+/// fails (measured). This stream does the same, but lets go of the copy as soon as a write has waited for <see cref="LongestWait"/>. A command
+/// that does read then goes on reading; for one that has gone, the write fails with mlr's error (ADR-0359).
+/// </para>
+/// </summary>
+/// <param name="pipe">The end that is written to, unbuffered.</param>
+/// <param name="readEnd">This process's own copy of the end the command reads from.</param>
+/// <param name="goneReason">Why a write to a command that has gone fails, in the operating system's words.</param>
+/// <param name="clock">Measures how long a write waits.</param>
+/// <param name="waitForEnd">Waits for the command to end, once its input is closed.</param>
+internal sealed class CommandInput(Stream pipe, IDisposable readEnd, string goneReason, TimeProvider clock, Action waitForEnd) : Stream
+{
+    /// <summary>What every pipe has room for: 4,096 bytes on Windows, 65,536 on Linux unless the user has too many pipes. No write waits before that.</summary>
+    internal const int SmallestPipe = 4096;
+
+    /// <summary>How long a write may wait for the command to read before it is found out whether the command is still there.</summary>
+    internal static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(1);
+
+    private readonly ITimer waitTimer = clock.CreateTimer(_ => readEnd.Dispose(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+    private long bytesWritten;
+    private bool isClosed;
+
+    /// <inheritdoc/>
+    public override bool CanRead => false;
+
+    /// <inheritdoc/>
+    public override bool CanSeek => false;
+
+    /// <inheritdoc/>
+    public override bool CanWrite => true;
+
+    /// <inheritdoc/>
+    public override long Length => throw new NotSupportedException();
+
+    /// <inheritdoc/>
+    public override long Position
+    {
+        get => throw new NotSupportedException();
+        set => throw new NotSupportedException();
+    }
+
+    /// <inheritdoc/>
+    public override void Flush()
+    {
+        // Every write goes to the pipe at once.
+    }
+
+    /// <inheritdoc/>
+    public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+    /// <inheritdoc/>
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+    /// <inheritdoc/>
+    public override void SetLength(long value) => throw new NotSupportedException();
+
+    /// <inheritdoc/>
+    public override void Write(byte[] buffer, int offset, int count) => this.Write(buffer.AsSpan(offset, count));
+
+    /// <inheritdoc/>
+    /// <exception cref="IOException">The command has gone, and the pipe has no more room; the message is Go's.</exception>
+    public override void Write(ReadOnlySpan<byte> buffer)
+    {
+        this.bytesWritten += buffer.Length;
+        bool mayWait = this.bytesWritten > SmallestPipe;
+        if (mayWait)
+        {
+            this.waitTimer.Change(LongestWait, Timeout.InfiniteTimeSpan);
+        }
+
+        try
+        {
+            pipe.Write(buffer);
+        }
+        catch (IOException exception)
+        {
+            throw new IOException($"write |1: {goneReason}", exception);
+        }
+        finally
+        {
+            if (mayWait)
+            {
+                this.waitTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            }
+        }
+    }
+
+    /// <summary>Closes the command's input and waits for the command to end.</summary>
+    /// <param name="disposing">Always <see langword="true"/>: a stream has no finalizer.</param>
+    protected override void Dispose(bool disposing)
+    {
+        if (!this.isClosed)
+        {
+            this.isClosed = true;
+            this.waitTimer.Dispose();
+            pipe.Dispose();
+            readEnd.Dispose();
+            waitForEnd();
+        }
+
+        base.Dispose(disposing);
+    }
+}

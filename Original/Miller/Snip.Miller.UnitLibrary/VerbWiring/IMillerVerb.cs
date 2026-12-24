@@ -18,6 +18,9 @@ internal interface IMillerVerb
     /// <summary>Gets a value indicating whether, as the first verb of the chain, this one makes mlr read no input (<c>seqgen</c>).</summary>
     bool IgnoresInput => false;
 
+    /// <summary>Gets a value indicating whether this verb makes the CSV and TSV readers pass over a line of another length than the header whose fields are all empty (<c>skip-trivial-records</c>).</summary>
+    bool SkipsTrivialInputLines => false;
+
     /// <summary>Measures the verb's arguments, as Go's parser does with <c>doConstruct</c> false.</summary>
     /// <param name="arguments">The whole command line, bundled short flags split.</param>
     /// <param name="verbIndex">The index of the verb's name.</param>

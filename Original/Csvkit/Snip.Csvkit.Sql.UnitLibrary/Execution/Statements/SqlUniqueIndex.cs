@@ -17,7 +17,7 @@ internal sealed class SqlUniqueIndex(
     string label,
     IReadOnlyList<SqlCollation> collations,
     SqlConflictResolution? onConflict,
-    Func<long, IReadOnlyList<SqlValue>, SqlValue[]?> keyOf)
+    Func<long, SqlValue[], SqlValue[]?> keyOf)
 {
     private readonly Dictionary<long, SqlValue[]> keysByRowId = [];
     private readonly Dictionary<int, List<long>> rowIdsByHash = [];
@@ -29,7 +29,7 @@ internal sealed class SqlUniqueIndex(
     internal SqlConflictResolution? OnConflict { get; } = onConflict;
 
     /// <summary>A row's key, or null when it has none.</summary>
-    internal SqlValue[]? KeyOf(long rowId, IReadOnlyList<SqlValue> row) => keyOf(rowId, row);
+    internal SqlValue[]? KeyOf(long rowId, SqlValue[] row) => keyOf(rowId, row);
 
     /// <summary>The rowid of another row with an equal key, or null.</summary>
     internal long? FindConflict(SqlValue[]? key, long? exceptRowId)
@@ -51,7 +51,7 @@ internal sealed class SqlUniqueIndex(
     }
 
     /// <summary>Keeps a row's key.</summary>
-    internal void Add(long rowId, IReadOnlyList<SqlValue> row)
+    internal void Add(long rowId, SqlValue[] row)
     {
         SqlValue[]? key = KeyOf(rowId, row);
         if (key is null)

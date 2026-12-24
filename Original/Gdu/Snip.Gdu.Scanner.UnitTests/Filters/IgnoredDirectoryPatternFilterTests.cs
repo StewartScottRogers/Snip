@@ -80,6 +80,48 @@ public sealed class IgnoredDirectoryPatternFilterTests
         }
     }
 
+    // As gdu 6.0.0: each pattern of -X is compiled before the next line is read, and a line too long is an error wherever it is.
+    [TestMethod]
+    [DataRow("(\n", "", "invalid pattern \"(\" on line 1 of {0}: error parsing regexp: missing closing ): `(`")]
+    [DataRow("ok\n", "\n(", "bufio.Scanner: token too long")]
+    [DataRow("ok\n#", "", "bufio.Scanner: token too long")]
+    public void Create_IgnoreFileWithALineTooLong_GivesTheFirstErrorGduFinds(string before, string after, string expected)
+    {
+        string file = TemporaryFile(before + new string('a', 70_000) + after);
+        try
+        {
+            ScanFilterException failure = Assert.ThrowsExactly<ScanFilterException>(() => IgnoredDirectoryPatternFilter.Create([], file, string.Empty, [], new InMemoryScanFileSystem()));
+
+            Assert.AreEqual(string.Format(System.Globalization.CultureInfo.InvariantCulture, expected, file), failure.Message);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    // Longer than a path may be on Windows, where gdu leaves out the pattern's absolute twin and keeps the pattern.
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void IncludesDirectory_PatternLongerThanAPath_StillMatches(bool gitignore)
+    {
+        string name = new('a', 40_000);
+        string file = TemporaryFile(name + "\nother");
+        try
+        {
+            IgnoredDirectoryPatternFilter filter = IgnoredDirectoryPatternFilter.Create([], gitignore ? string.Empty : file, gitignore ? file : string.Empty, [], new SystemScanFileSystem())!;
+
+            Assert.IsFalse(filter.IncludesDirectory(Directory(name)));
+            Assert.IsFalse(filter.IncludesDirectory(Directory("other")));
+            Assert.IsTrue(filter.IncludesDirectory(Directory("a")));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     [TestMethod]
     [DataRow("!keep", "negated pattern \"!keep\" on line 1 of {0} is not supported: gdu prunes whole directories, so an already ignored directory cannot be un-ignored; remove the line or drop the pattern it negates")]
     [DataRow("/", "invalid pattern \"/\" on line 1 of {0}: pattern has no name to match")]

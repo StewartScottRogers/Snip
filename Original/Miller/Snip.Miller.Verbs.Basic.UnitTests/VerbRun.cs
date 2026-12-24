@@ -32,6 +32,21 @@ internal static class VerbRun
         return string.Concat(sink.Records.Select(record => Write(record) + "\n"));
     }
 
+    /// <summary>Runs the verb over <paramref name="input"/> and gives what <c>then put -q 'print NR'</c> prints, with commas between.</summary>
+    public static string RecordNumbers(BasicVerb verb, string input, params string[] flags)
+    {
+        IRecordTransformer transformer = Transformer(verb, flags);
+        RecordNumberSink sink = new() { Current = Context(0) };
+        foreach (MillerMap record in Read(input))
+        {
+            sink.Current = Context(sink.Current.RecordNumber + 1);
+            transformer.TransformRecord(record, sink.Current, sink);
+        }
+
+        transformer.EndOfStream(sink.Current, sink);
+        return sink.Numbers;
+    }
+
     /// <summary>Parses the verb's flags, which must fail, and gives what Miller writes on standard error.</summary>
     public static VerbParse Failure(BasicVerb verb, params string[] arguments)
     {

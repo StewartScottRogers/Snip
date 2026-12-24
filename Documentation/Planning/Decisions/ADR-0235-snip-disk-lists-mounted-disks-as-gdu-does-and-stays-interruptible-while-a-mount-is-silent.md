@@ -30,7 +30,7 @@ Measured on 2026-12-22 with the pinned gdu 6.0.0, on Windows and in a Linux cont
   Each question runs on its own thread, so a cancelled call of the API or the MCP server returns.
 - On macOS gdu runs `/sbin/mount` and reads its output. Snip calls `getfsstat` without waiting instead, so it starts no program,
   which the MCP server would refuse (ADR-0213).
-- `-d` at a terminal without `-n` opens gdu's disk screen, which is not yet ported (BL-639): exit 2. On Windows it is the error above.
+- `-d` at a terminal without `-n` opens gdu's disk screen (ADR-0356). On Windows it is the error above.
 
 ## Consequences
 

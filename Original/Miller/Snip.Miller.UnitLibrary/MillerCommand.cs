@@ -76,5 +76,9 @@ public sealed class MillerCommand : ISnipCommand
             // MillerRun answers for records; this is for help, whose failed writes mlr ignores on Windows.
             return system.Platform.StartsWith("windows/", StringComparison.Ordinal) ? SnipExitCodes.Success : EndedByClosedPipe;
         }
+        finally
+        {
+            system.Processes.EndCommands(invocation.Cancellation);
+        }
     }
 }

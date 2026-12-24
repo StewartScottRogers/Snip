@@ -25,6 +25,8 @@ internal static class MillerAiHelp
           `--t2j`, `--j2c`, ...; `u` is box: `--c2u`, `--u2j`). Default DKVP in and out.
         - Format names for `-i`: {Names(RecordReaderCatalogue.PortedFormatNames)}; for `-o`: {Names(RecordWriterCatalogue.PortedFormatNames)}.
           Not yet ported (exit 2): `-i` {Names(RecordReaderCatalogue.NotYetPortedFormatNames)}; `-o` {Names(RecordWriterCatalogue.NotYetPortedFormatNames)}.
+        - USV and ASV: `--iusv`, `--iasv` (input), `--ousv`, `--oasv` (output), `--usv`, `--asv` (both). Flags only: `-i`, `-o` and
+          `--io` take neither name. `--iusvlite`, `--asvlite` and the rest with `lite` at the end mean the same.
         - Separators: `--fs --ifs --ofs --ps --ips --ops --rs --irs --ors` (names such as `comma`,
           `semicolon`, `tab`, `space`), `--ifs-regex`, `--ips-regex`, `--repifs`.
         - CSV/TSV: `--implicit-csv-header`/`--hi`, `--headerless-csv-output`/`--ho`, `-N`,

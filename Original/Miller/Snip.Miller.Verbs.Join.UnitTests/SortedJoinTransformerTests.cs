@@ -161,6 +161,21 @@ public sealed class SortedJoinTransformerTests
         Assert.HasCount(1, sink.Records);
     }
 
+    // Measured: mlr 6.24.0 with then put -q 'print NR.":".FNR.":".FILENAME.":".FILENUM'.
+    [TestMethod]
+    public void Run_PairedAndBothUnpaired_GivesUnpairedLeftRecordsTheirPlaceInTheLeftFile()
+    {
+        string[] contexts = JoinRun.Contexts(["-s", "--ul", "--ur", "-j", "id", "-f", "sl.dkvp"], Left, Right);
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "3:3:sl.dkvp:2", "1:1:right.dkvp:1", "2:2:right.dkvp:1", "2:2:right.dkvp:1", "3:3:right.dkvp:1", "3:3:right.dkvp:1", "4:4:right.dkvp:1",
+                "4:4:sl.dkvp:2", "5:5:right.dkvp:1", "5:5:right.dkvp:1", "6:6:right.dkvp:1", "7:7:sl.dkvp:2", "7:7:right.dkvp:1",
+            },
+            contexts);
+    }
+
     private sealed class FakeMapSource(MillerValue[] keys) : IJoinLeftRecordSource
     {
         public static IEnumerable<MillerMap> Records(MillerValue[] keys)

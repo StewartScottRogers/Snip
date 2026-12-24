@@ -61,7 +61,9 @@ internal static class GduAiHelp
           `r` update the database; a listing from `-r` deletes only what is still as it was stored, until `r`.
         - `-d`, `--show-disks`: instead of a listing, the mounted disks of Linux and macOS as a table (Device, Size,
           Used, Free, Used%, Mount point); directories given are not scanned. On Windows it is gdu's error, exit 1. A
-          network mount that does not answer holds it up, as it does gdu. At a terminal add `-n`.
+          network mount that does not answer holds it up, as it does gdu. In the terminal UI the disks are a screen of their
+          own: Enter or right scans the chosen one, without the other file systems mounted below it, and left at the top of
+          that scan comes back to the disks. As in gdu, in such a scan only right opens a directory, not Enter.
         - `--write-config`: first write the options given that differ from the defaults, with the settings the config file
           already holds, to the last `--config-file`, else the default one, then list as usual. Comments and unknown settings in
           that file are lost, and `--log-file` is saved too.
@@ -91,8 +93,7 @@ internal static class GduAiHelp
           change it. A colour is a W3C name in lower case or `#rrggbb`.
 
         Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path` and the config
-        file's `browse-parent-dirs` in the terminal UI, `--db` naming a `.badger`
-        directory, and `--show-disks` in the terminal UI off Windows.
+        file's `browse-parent-dirs` in the terminal UI, and `--db` naming a `.badger` directory.
 
         Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
         network: `--web`, `--enable-profiling` and `--self-update`.

@@ -18,6 +18,7 @@ internal sealed class SqlStoredRowLoad(SqlStatementContext context, SqlTable tab
     private static readonly SqlLiteralKind[] ClockLiterals = [SqlLiteralKind.CurrentTime, SqlLiteralKind.CurrentDate, SqlLiteralKind.CurrentTimestamp];
     private static readonly SqlUnaryOperator[] Signs = [SqlUnaryOperator.Negate, SqlUnaryOperator.Positive];
 
+    private readonly int[] recordPositions = RecordPositionsOf(table);
     private readonly SqlValue?[] defaults = new SqlValue?[table.Columns.Count];
 
     /// <summary>Stores each row under its rowid, with its columns' affinities; a rowid given twice keeps the later row.</summary>
@@ -33,7 +34,7 @@ internal sealed class SqlStoredRowLoad(SqlStatementContext context, SqlTable tab
         {
             SqlValue[] row = OneValuePerColumn(stored.Values);
             SqlStrictType.RequireStored(table, row);
-            SqlStoredRows.Store(table, stored.RowId, row);
+            SqlStoredRows.StoreAsRead(table, stored.RowId, row);
             Put(stored.RowId, row);
             loaded++;
         }
@@ -47,9 +48,28 @@ internal sealed class SqlStoredRowLoad(SqlStatementContext context, SqlTable tab
     }
 
     // fileformat2.html 2.1: a record may be short, after ALTER TABLE ADD COLUMN; the columns it lacks take their defaults.
-    // SQLite ignores values past the last column (observed).
-    private SqlValue[] OneValuePerColumn(IReadOnlyList<SqlValue> values) =>
-        [.. Enumerable.Range(0, table.Columns.Count).Select(column => column < values.Count ? values[column] : defaults[column] ??= DefaultOf(column))];
+    // SQLite ignores values past the last column (observed). A STORED column a record lacks is NULL (observed), and a VIRTUAL
+    // one, which no record has, stays null here until it is read.
+    private SqlValue[] OneValuePerColumn(IReadOnlyList<SqlValue> values)
+    {
+        SqlValue[] row = new SqlValue[recordPositions.Length];
+        for (int column = 0; column < row.Length; column++)
+        {
+            if (recordPositions[column] is int position and >= 0)
+            {
+                row[column] = position < values.Count ? values[position] : defaults[column] ??= DefaultOf(column);
+            }
+        }
+
+        return row;
+    }
+
+    // Where a record has each column's value: records leave out the VIRTUAL ones (fileformat2.html 2.1), which are at -1.
+    private static int[] RecordPositionsOf(SqlTable table)
+    {
+        int next = 0;
+        return [.. table.Columns.Select(column => column.IsVirtual ? -1 : next++)];
+    }
 
     // Observed: SQLite reads a missing value as NULL when the DEFAULT is anything but a constant. ALTER TABLE ADD COLUMN
     // refuses such a DEFAULT, so only a schema edited by hand has one, and it may be slow or fail: it is never evaluated.

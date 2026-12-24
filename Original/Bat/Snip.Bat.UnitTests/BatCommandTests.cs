@@ -66,11 +66,11 @@ public sealed partial class BatCommandTests
     }
 
     [TestMethod]
-    public void Run_CacheBuild_IsNotYetPorted()
+    public void Run_CacheBuildWithAcknowledgements_IsNotYetPorted()
     {
-        BatRunResult result = new BatTestSystem().Run("cache", "--build", "--source", "s");
+        BatRunResult result = new BatTestSystem().Run("cache", "--build", "--acknowledgements");
 
-        Assert.AreEqual(new BatRunResult(2, string.Empty, "snip view: cache --build is not yet ported from bat.\n"), result);
+        Assert.AreEqual(new BatRunResult(2, string.Empty, "snip view: cache --build --acknowledgements is not yet ported from bat.\n"), result);
     }
 
     [TestMethod]

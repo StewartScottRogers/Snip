@@ -3,7 +3,8 @@ namespace Snip.Miller.Dsl.Evaluator;
 /// <summary>
 /// Files in a dictionary, written as mlr's buffered handlers write them: <c>&gt;</c> truncates when it
 /// opens and writes from the start when it closes; <c>&gt;&gt;</c> appends when it closes. A path under
-/// <c>nodir/</c> cannot be opened, and <c>fails-on-close.txt</c> cannot be closed.
+/// <c>nodir/</c> cannot be opened, <c>fails-on-close.txt</c> and <c>fails-too.txt</c> cannot be closed,
+/// and <c>full.txt</c> takes no text.
 /// </summary>
 internal sealed class FakeOutputFiles : IDslOutputFiles
 {
@@ -26,11 +27,23 @@ internal sealed class FakeOutputFiles : IDslOutputFiles
 
     private sealed class FileWriter(FakeOutputFiles files, string path, bool append) : StringWriter
     {
+        public override void Write(char value) => this.Write(value.ToString());
+
+        public override void Write(string? value)
+        {
+            if (path == "full.txt")
+            {
+                throw new IOException("write full.txt: no space left on device");
+            }
+
+            base.Write(value);
+        }
+
         protected override void Dispose(bool disposing)
         {
-            if (path == "fails-on-close.txt")
+            if (path is "fails-on-close.txt" or "fails-too.txt")
             {
-                throw new IOException("write fails-on-close.txt: There is not enough space on the disk.");
+                throw new IOException($"write {path}: There is not enough space on the disk.");
             }
 
             string written = this.ToString();

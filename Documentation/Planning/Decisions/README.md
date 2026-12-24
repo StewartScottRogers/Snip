@@ -310,6 +310,13 @@ as one line.
 | [0347](ADR-0347-publish-integration-results-from-a-job-that-runs-no-downloaded-program.md) | Publish the Integration results from a job that runs no downloaded program | Accepted | 2026-12-23 |
 | [0340](ADR-0340-snip-search-follows-ripgrep-s-buffer-and-position-to-count-the-bytes-searched.md) | snip search follows ripgrep's buffer and position to count the bytes searched | Accepted | 2026-12-23 |
 | [0348](ADR-0348-an-mcp-tool-call-returns-at-most-500-000-characters-and-16-run-at-once.md) | An MCP tool call returns at most 500,000 characters, and 16 run at once | Accepted | 2026-12-23 |
+| [0356](ADR-0356-snip-disk-shows-gdu-s-disk-screen-and-keeps-every-action-on-the-disk-shown.md) | snip disk shows gdu's disk screen and keeps every action on the disk shown | Accepted | 2026-12-24 |
 | [0346](ADR-0346-no-key-of-snip-disk-s-terminal-ui-acts-on-what-lies-in-a-browsed-archive.md) | No key of snip disk's terminal UI acts on what lies in a browsed archive | Accepted | 2026-12-23 |
 | [0351](ADR-0351-snip-csvkit-sql-undoes-a-statement-on-a-strict-type-error-and-refuses-a-file-whose-rows-break-its-types.md) | Snip.Csvkit.Sql undoes a statement on a STRICT type error, and refuses a file whose rows break its types | Accepted | 2026-12-23 |
 | [0352](ADR-0352-snip-search-refuses-patterns-by-their-structure-and-an-estimate-of-ripgrep-s-size.md) | snip search refuses patterns by their structure and an estimate of ripgrep's size | Accepted | 2026-12-23 |
+| [0355](ADR-0355-snip-view-keeps-custom-syntaxes-and-themes-in-one-checked-file-of-its-own.md) | snip view keeps custom syntaxes and themes in one checked file of its own | Accepted | 2026-12-24 |
+| [0357](ADR-0357-a-virtual-generated-column-is-computed-when-read-and-a-stored-one-is-read-as-the-file-has-it.md) | A VIRTUAL generated column is computed when read, and a STORED one is read as the file has it | Accepted | 2026-12-24 |
+| [0362](ADR-0362-a-preview-build-that-has-started-finishes-and-the-preview-never-moves-back.md) | A preview build that has started finishes, and the preview never moves back | Accepted | 2026-12-24 |
+| [0359](ADR-0359-snip-data-keeps-the-pipe-of-a-command-open-until-a-write-waits.md) | snip data keeps the pipe of a command open until a write waits | Accepted | 2026-12-24 |
+| [0363](ADR-0363-snip-disk-writes-a-listing-while-it-makes-it-16-thousand-characters-at-a-time.md) | snip disk writes a listing while it makes it, 16 thousand characters at a time | Accepted | 2026-12-24 |
+| [0365](ADR-0365-snip-disk-reads-ignore-files-and-extreme-sizes-as-go-does-on-x64.md) | snip disk reads ignore files and extreme sizes as Go does on x64 | Accepted | 2026-12-24 |

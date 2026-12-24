@@ -27,6 +27,9 @@ Follows BL-276 (ADR-0196; Original/Gdu/Snip.Gdu.Tui.UnitLibrary/CLAUDE.md says h
 
 ## Notes
 
+- Found with BL-639 on Linux: when the terminal itself goes away (its tmux session is killed), snip ends with two unhandled exceptions on standard error:
+  an `IOException` from `TerminalScreen.GiveBack`, which writes to the lost terminal in `ProcessExitWatch`, and `EndOfStreamException: The terminal has hung up`.
+
 ## Log
 
 - 2026-12-22: Created.

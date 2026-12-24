@@ -49,6 +49,25 @@ internal static class StatsVerbRunner
         return output.Append("--- stderr\n--- exit 0\n").ToString();
     }
 
+    /// <summary>Runs a verb and gives what <c>then put -q 'print NR'</c> prints, with commas between.</summary>
+    /// <param name="arguments">The verb and its flags, separated by single spaces.</param>
+    /// <param name="fixture">The DKVP input, one record per line.</param>
+    /// <returns>The <c>NR</c> the next verb sees with each record.</returns>
+    public static string RecordNumbers(string arguments, string fixture)
+    {
+        List<string> argv = ["mlr", .. arguments.Split(' ')];
+        IRecordTransformer transformer = StatsVerbCatalogue.Registrations.Single(entry => entry.Name == argv[1]).ParseFlags(argv, 1).Transformer!;
+        RecordNumberSink sink = new() { Current = Context(0) };
+        foreach (MillerMap record in ParseDkvp(fixture))
+        {
+            sink.Current = Context(sink.Current.RecordNumber + 1);
+            transformer.TransformRecord(record, sink.Current, sink);
+        }
+
+        transformer.EndOfStream(sink.Current, sink);
+        return sink.Numbers;
+    }
+
     /// <summary>Reads DKVP text into records, inferring each value's type as mlr does.</summary>
     /// <param name="fixture">One record per line.</param>
     /// <returns>The records.</returns>

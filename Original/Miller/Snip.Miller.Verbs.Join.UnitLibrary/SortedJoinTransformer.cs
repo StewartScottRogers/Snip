@@ -42,9 +42,9 @@ internal sealed class SortedJoinTransformer : IRecordTransformer
 
         if (this.options.EmitPairables)
         {
-            foreach (MillerMap left in this.keeper.Bucket.Records)
+            foreach (LeftRecord left in this.keeper.Bucket.Records)
             {
-                sink.Emit(this.shaper.Pair(left, record, context));
+                sink.Emit(this.shaper.Pair(left.Record, record, context));
             }
         }
     }
@@ -72,9 +72,9 @@ internal sealed class SortedJoinTransformer : IRecordTransformer
             return;
         }
 
-        foreach (MillerMap left in this.keeper.TakeLeftUnpaireds())
+        foreach (LeftRecord left in this.keeper.TakeLeftUnpaireds())
         {
-            sink.Emit(this.shaper.LeftUnpaired(left));
+            sink.Emit(this.shaper.LeftUnpaired(left.Record), left.ContextIn(this.options.LeftFileName));
         }
     }
 }

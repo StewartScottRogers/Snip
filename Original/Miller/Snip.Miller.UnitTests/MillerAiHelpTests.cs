@@ -46,6 +46,20 @@ public sealed class MillerAiHelpTests
         }
     }
 
+    [TestMethod]
+    public void Text_UsvAndAsv_AreNamedAsWorkingFlags()
+    {
+        string text = MillerAiHelp.Text([]);
+        string[] unported = [.. text.Split('\n').Where(line => line.Contains("ot yet ported", StringComparison.Ordinal))];
+
+        foreach (string name in new[] { "`--iusv`", "`--ousv`", "`--usv`", "`--iasv`", "`--oasv`", "`--asv`" })
+        {
+            StringAssert.Contains(text, name);
+        }
+
+        Assert.IsFalse(unported.Any(line => line.Contains("usv", StringComparison.OrdinalIgnoreCase) || line.Contains("asv", StringComparison.OrdinalIgnoreCase)));
+    }
+
     private static string[] VerbList(MillerCommand command) =>
         command.AiHelp.Split('\n').Single(line => line.StartsWith("Verbs ported: ", StringComparison.Ordinal))["Verbs ported: ".Length..].TrimEnd('\r', '.').Split(", ");
 }

@@ -23,4 +23,16 @@ internal sealed record SqlColumnSchema(
 {
     /// <summary>The datatype a STRICT table holds the column's values to, or null in an ordinary table.</summary>
     internal SqlStrictType? StrictType { get; init; }
+
+    /// <summary>What a generated column is computed by, <c>AS (...)</c> (<c>gencol.html</c>), or null for an ordinary column.</summary>
+    internal SqlExpression? Generated { get; init; }
+
+    /// <summary>Whether a generated column is STORED: kept in the table's records, unlike a VIRTUAL one.</summary>
+    internal bool IsStored { get; init; }
+
+    /// <summary>Whether the column is computed, so that no statement may write to it.</summary>
+    internal bool IsGenerated => Generated is not null;
+
+    /// <summary>Whether the column is computed and not in the table's records (<c>fileformat2.html</c> 2.1).</summary>
+    internal bool IsVirtual => IsGenerated && !IsStored;
 }

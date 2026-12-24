@@ -59,6 +59,7 @@ public sealed class MillerRecordsVerbsDifferentialTests
     [DataRow("gap")]
     [DataRow("gap", "-g")]
     [DataRow("gap", "-n", "x")]
+    [DataRow("gap", "-n", "0x0")]
     [DataRow("gap", "-n", "-1")]
     public async Task Run_MissingOrWrongValue_MatchesMlr(params string[] arguments) =>
         Assert.AreEqual(1, (await MillerComparer.AssertMatchesAsync(TestContext, arguments)).ExitCode);
@@ -145,6 +146,22 @@ public sealed class MillerRecordsVerbsDifferentialTests
     [DataRow("x=0x2\nx=2.0\nx=-1\nx=abc\nx=\nx=010\nx=1e0\nx=0b11\ny=3\n")]
     public async Task Run_RepeatByField_TakesTheIntsMlrTakes(string input) =>
         Assert.AreEqual(0, (await MillerComparer.AssertMatchesWithInputAsync(TestContext, input, "repeat", "-f", "x")).ExitCode);
+
+    [TestMethod]
+    [DataRow("gap", "-n", "0")]
+    [DataRow("cat", "then", "gap", "-n", "0", "then", "put", "end{print NR}")]
+    [DataRow("--ojson", "gap", "-n", "0")]
+    public async Task Run_GapOfZero_PanicsAsMlr(params string[] arguments) =>
+        await MillerComparer.AssertPanicsAlikeAsync(TestContext, "a=1\na=2\na=3\n", arguments);
+
+    [TestMethod]
+    [DataRow("a=1\n", "gap", "-n", "0")]
+    [DataRow("a=1\na=2\n", "gap", "-n", "0", "-g", "a")]
+    [DataRow("a=1\na=2\n", "head", "-n", "1", "then", "gap", "-n", "0")]
+    [DataRow("a=1\na=2\n", "nothing", "then", "gap", "-n", "0")]
+    [DataRow("a=1\na=2\n", "-n", "gap", "-n", "0")]
+    public async Task Run_GapOfZeroThatNeverDivides_MatchesMlr(string input, params string[] arguments) =>
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesWithInputAsync(TestContext, input, arguments)).ExitCode);
 
     [TestMethod]
     [DataRow("check")]

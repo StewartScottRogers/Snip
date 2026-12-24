@@ -63,6 +63,55 @@ public sealed class LinuxMountedDiskReaderTests
             Listed("1 2 0:1 / /first rw - ext4 /dev/a rw\n2 1 0:2 / /second rw - ext4 /dev/b rw\n3 3 0:3 / / rw - ext4 /dev/c rw\n"));
     }
 
+    /// <summary>gdu leaves out every other file system, listed or not, and keeps a directory of the same one bound to another place.</summary>
+    [TestMethod]
+    [DataRow(50UL, "/m/one/other /m/one/inner /m/one/unknown")]
+    [DataRow(null, "/m/one/other /m/one/inner /m/one/bound /m/one/unknown")]
+    public void OtherMountPointsBelow_ADisk_AreTheOtherFileSystemsBelowIt(ulong? number, string expected)
+    {
+        const string Mounts = """
+            342 472 0:50 / /m/one rw - tmpfs /dev/made-up1 rw
+            343 472 0:51 / /m/one-more rw - tmpfs /dev/zebra rw
+            373 342 0:52 / /m/one/other rw - tmpfs tmpfs rw
+            374 342 0:53 / /m/one/inner rw - tmpfs /dev/inner rw
+            375 342 0:50 /dir /m/one/bound rw - tmpfs /dev/made-up1 rw
+            376 342 x / /m/one/unknown rw - tmpfs /dev/odd rw
+
+            """;
+        List<string> asked = [];
+
+        IReadOnlyList<string> below = new LinuxMountedDiskReader(_ => Mounts, _ => default).OtherMountPointsBelow("/m/one", [], path =>
+        {
+            asked.Add(path);
+            return number;
+        });
+
+        Assert.AreEqual(expected, string.Join(' ', below));
+        CollectionAssert.AreEqual(new[] { "/m/one" }, asked);
+    }
+
+    [TestMethod]
+    [DataRow("8:17", 0x811UL)]
+    [DataRow("259:300", 0x11032CUL)]
+    [DataRow("5000:1048576", 0x1001_0003_8800UL)]
+    [DataRow("0:x", null)]
+    [DataRow("x:0", null)]
+    [DataRow("1:2:3", null)]
+    public void Parse_DeviceNumber_IsThatOfAFilesStatus(string field, ulong? expected)
+    {
+        Assert.AreEqual(expected, LinuxMountTable.Parse($"1 0 {field} / /m rw - ext4 /dev/x rw\n").Single().FileSystemNumber);
+    }
+
+    [TestMethod]
+    public void OtherMountPointsBelow_NoMountTable_AreTheListedDisksBelowIt()
+    {
+        MountedDisk[] listed = [new("/dev/a", "/m/one", default), new("/dev/b", "/m/one/inner", default), new("/dev/c", "/m/two", default)];
+
+        IReadOnlyList<string> below = new LinuxMountedDiskReader(_ => throw new IOException(), _ => default).OtherMountPointsBelow("/m/one", listed, _ => 1);
+
+        CollectionAssert.AreEqual(new[] { "/m/one/inner" }, below.ToArray());
+    }
+
     [TestMethod]
     public void Read_ACapacityTheSystemRefuses_StopsWithItsReasonAndAsksNoFurther()
     {

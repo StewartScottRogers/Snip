@@ -57,6 +57,9 @@ internal sealed record BatSettings
     /// <summary>Gets the syntax mapping rules and ignored suffixes.</summary>
     public SyntaxMapping Mapping { get; private init; } = null!;
 
+    /// <summary>Gets the syntaxes and themes.</summary>
+    public BatAssets Assets { get; private init; } = BatAssets.BuiltIn;
+
     /// <summary>Gets the lines <c>-r</c> selects; unused under <c>--diff</c>.</summary>
     public LineRanges Ranges { get; private init; } = LineRanges.All;
 
@@ -81,12 +84,21 @@ internal sealed record BatSettings
     /// <summary>Gets the chosen theme's name.</summary>
     public string ThemeName { get; init; } = ThemeSelector.DefaultDarkTheme;
 
+    /// <summary>The same settings with a run's own syntaxes and themes, which bat loads once it knows its settings.</summary>
+    /// <param name="assets">The syntaxes and themes.</param>
+    /// <param name="options">The parsed options.</param>
+    /// <param name="system">The environment.</param>
+    /// <returns>The settings.</returns>
+    public BatSettings With(BatAssets assets, BatOptions options, BatSystem system) =>
+        ReferenceEquals(assets, Assets) ? this : this with { Assets = assets, Mapping = ResolveMapping(options, system, assets) };
+
     /// <summary>The settings bat prints its own help with: plain, and in colour always 24-bit.</summary>
     /// <param name="themeName">The chosen theme's name.</param>
     /// <param name="options">The parsed options.</param>
     /// <param name="coloured">Whether the help is coloured.</param>
+    /// <param name="assets">The syntaxes and themes.</param>
     /// <returns>The settings.</returns>
-    public static BatSettings ForHelp(string themeName, BatOptions options, bool coloured) => new()
+    public static BatSettings ForHelp(string themeName, BatOptions options, bool coloured, BatAssets assets) => new()
     {
         Coloured = coloured,
         TrueColour = coloured,
@@ -95,6 +107,7 @@ internal sealed record BatSettings
         Language = coloured ? "help" : null,
         Mapping = SyntaxMapping.FromOptions([], [], [], false),
         ThemeName = themeName,
+        Assets = assets,
         Paging = BatPaging.ForHelp(options),
     };
 
@@ -109,7 +122,7 @@ internal sealed record BatSettings
     public static BatSettings Resolve(BatOptions options, BatSystem system, TerminalState terminal, BatThemeChoice themes, TextWriter error)
     {
         StyleComponent components = ResolveComponents(options, terminal.IsOutput, error);
-        SyntaxMapping mapping = ResolveMapping(options, system);
+        SyntaxMapping mapping = ResolveMapping(options, system, BatAssets.BuiltIn);
         int? givenWidth = GivenTerminalWidth(options.TerminalWidth, terminal.Width);
         bool loopsThrough = LoopsThrough(options, terminal);
         BatPaging paging = BatPaging.ForInputs(options, terminal);
@@ -193,11 +206,11 @@ internal sealed record BatSettings
         return resolution.Components;
     }
 
-    private static SyntaxMapping ResolveMapping(BatOptions options, BatSystem system)
+    private static SyntaxMapping ResolveMapping(BatOptions options, BatSystem system, BatAssets assets)
     {
         try
         {
-            return SyntaxMapping.FromOptions([.. options.MapSyntax], [.. options.IgnoredSuffixes], BatSyntaxes.BuiltinRules(system.ReadVariable), system.Windows);
+            return SyntaxMapping.FromOptions([.. options.MapSyntax], [.. options.IgnoredSuffixes], assets.BuiltinRules(system.ReadVariable), system.Windows);
         }
         catch (SyntaxSelectionException refused)
         {

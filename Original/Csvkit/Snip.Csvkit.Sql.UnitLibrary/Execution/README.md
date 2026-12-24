@@ -125,7 +125,7 @@ TEXT arm beside a numeric literal no affinity; here a compound column has one af
 does. An aggregate of only outer columns inside a subquery does not make the outer query aggregate. The GROUP BY and
 DISTINCT-argument checks run after FROM and WHERE have read the rows, so a runtime error there comes first.
 
-## Statements (`lang_createtable.html`, `lang_insert.html`, `lang_update.html`, `lang_delete.html`, `lang_conflict.html`, `lang_upsert.html`, `lang_returning.html`, `lang_transaction.html`, `stricttables.html`)
+## Statements (`lang_createtable.html`, `lang_insert.html`, `lang_update.html`, `lang_delete.html`, `lang_conflict.html`, `lang_upsert.html`, `lang_returning.html`, `lang_transaction.html`, `stricttables.html`, `gencol.html`)
 
 `new SqlStatementExecutor(catalogue, environment).Execute(statement)` runs CREATE TABLE, CREATE INDEX, CREATE VIEW, DROP, INSERT,
 REPLACE, UPDATE, DELETE, BEGIN, COMMIT/END, ROLLBACK [TO], SAVEPOINT and RELEASE over a `SqlCatalogue` and returns a
@@ -164,6 +164,14 @@ the catalogue's and its views (`SqlTablesAndViews`).
   KEY's columns are NOT NULL, but a NULL INTEGER PRIMARY KEY takes the next rowid. An ANY column converts nothing. Affinity is applied,
   then `cannot store TEXT value in INT column t.a`: after NOT NULL and before the first CHECK, or without a CHECK after the rowid
   and before the first UNIQUE index. So `ON CONFLICT(id) DO NOTHING` can skip a row of the wrong type. Every OR is ABORT for it.
+- Generated columns (ADR-0357): `SqlGeneratedColumnRules` checks them at CREATE, `SqlGeneratedColumns` computes them, each after those
+  it reads, with the column's affinity. Writing a row computes all, before its constraints are checked, so an error keeps the row out
+  under any OR. A row loaded from a file has a null reference in a VIRTUAL column's place until `SqlTable.ValueIn` or a SELECT's
+  `SqlBoundColumn` reads it: never index a table's row directly. NOT NULL looks at the ordinary columns first, and REPLACE is ABORT
+  for a generated one. An INSERT without a column list gives values for the ordinary ones. A date function that reaches the clock or
+  the time zone fails when the row is computed (`ISqlEvaluationScope.DeterministicPlace`). VIRTUAL columns in a circle fail at
+  CREATE; a circle through a STORED one fails every INSERT and UPDATE.
+  A STRICT table with one holds its ordinary columns to their types before computing, so before NOT NULL and any conflict.
 - INSERT reads its whole source first. UPDATE computes every changed row from the old rows, then writes them in rowid
   order, each checked against the table as it is by then; a row a REPLACE removed is skipped. DELETE finds every row first.
 - Upsert: `SqlUpsertTarget` finds the constraint a target names (terms in any order; no COLLATE matches any collation; a partial
@@ -198,7 +206,13 @@ the catalogue's and its views (`SqlTablesAndViews`).
 
 ### Known differences from SQLite
 
-- Refused with `... are not supported yet`: WITHOUT ROWID tables, generated columns.
+- Refused with `... are not supported yet`: WITHOUT ROWID tables.
+- A whole number in a generated column of type REAL is always REAL here; SQLite sometimes gives an INTEGER where the column passes
+  through a sorter, a temporary table or an automatic index (some ORDER BY, joins, RETURNING and INSERT ... SELECT).
+- Of a circle through a STORED column, SQLite may name another column in the error when the table has a partial index.
+- A STRICT table holds a STORED column to its type; SQLite only when the table has a CHECK (ADR-0357).
+- A generated column that calls `changes()`, `total_changes()` or `last_insert_rowid()` is `no such function`, as those are not
+  here, and a parameter in one is the session's count of bindings. Both are refused in SQLite's own words there.
 - In an open transaction the shell keeps the rows written before a STRICT table's type error when nothing else in the statement
   could abort it (OR FAIL, IGNORE or ROLLBACK, or a table with no constraint). Here the statement is always undone (ADR-0351).
 - An UPDATE checks a STRICT table's types before the rowid when the table has any CHECK, SQLite when one reads a column that is set.

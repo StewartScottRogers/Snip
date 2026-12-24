@@ -181,7 +181,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
     private MillerVerbSeams VerbSeams(MillerOptions options, DslVerbEnvironment dsl, MillerPrepipe prepipe)
     {
         MillerInputOpener leftOpener = new(system.Files, invocation.Error, prepipe) { StopsAtLostInput = rewritten is not null };
-        return new(options, system.Files.ReadText, dsl, new MillerJoinLeftRecords(options, leftOpener, system.Files.ReadText), system.Files, invocation.Error)
+        return new(options, system.Files.ReadText, dsl, () => new MillerJoinLeftRecords(options, leftOpener, system.Files.ReadText), system.Files, invocation.Error)
         {
             WarnedUnflattenNames = this.output.WarnedUnflattenNames,
         };
@@ -245,6 +245,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
                 continue;
             }
 
+            seams.Options.Reader.SkipTrivialRecords |= verb.SkipsTrivialInputLines;
             MillerVerbAnswer answer = verb.Build([segment.Name, .. segment.Arguments], seams);
             if (!answer.Continues)
             {

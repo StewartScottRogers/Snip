@@ -37,4 +37,17 @@ public sealed class PropertyListReaderTests
 
         Assert.ThrowsExactly<ThemeReadException>(() => PropertyListReader.Read(reader));
     }
+
+    [TestMethod]
+    [DataRow("array", "")]
+    [DataRow("dict", "<key>a</key>")]
+    public void Read_ValuesNestedFarTooDeeply_AreRefused(string element, string before)
+    {
+        const int Depth = 100_000;
+        using StringReader reader = new("<plist>" + string.Concat(Enumerable.Repeat($"<{element}>{before}", Depth)) + string.Concat(Enumerable.Repeat($"</{element}>", Depth)) + "</plist>");
+
+        ThemeReadException refused = Assert.ThrowsExactly<ThemeReadException>(() => PropertyListReader.Read(reader));
+
+        Assert.IsNull(refused.InnerException);
+    }
 }

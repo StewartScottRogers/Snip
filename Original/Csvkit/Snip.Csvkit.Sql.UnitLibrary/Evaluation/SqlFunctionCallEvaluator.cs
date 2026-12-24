@@ -59,8 +59,15 @@ internal sealed class SqlFunctionCallEvaluator(SqlExpressionEvaluator evaluator,
     {
         RejectAggregateClauses(call);
         SqlValue[] arguments = [.. call.Arguments.Select(argument => evaluator.Evaluate(argument, scope))];
-        return scalar is IStatementTimeFunction timed ? timed.Invoke(arguments, scope.StatementTime) : scalar.Invoke(arguments);
+        return SqlValueSize.Make(() => scalar is IStatementTimeFunction timed ? InvokeTimed(timed, arguments, scope) : scalar.Invoke(arguments));
     }
+
+    // Observed: raised when the call reaches the clock, so a table may be made with date('now') and takes no row.
+    private static SqlValue InvokeTimed(IStatementTimeFunction timed, SqlValue[] arguments, ISqlEvaluationScope scope) =>
+        scope.DeterministicPlace is string place && timed.ReadsClock(arguments)
+            ? throw new SqlException($"non-deterministic use of {timed.Name}() in {place}")
+            : timed.Invoke(arguments, scope.StatementTime);
+
 
     // A function taking exactly the call's argument count wins over one taking any count, whichever kind it is:
     // max(x) is the aggregate, max(x, y) the scalar (lang_expr.html section 15).

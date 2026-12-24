@@ -23,5 +23,6 @@ attribution in `Original/Miller/Snip.Miller.UnitLibrary/CLAUDE.md`).
   2015 Vincent Batoufflet and Marc Falzon; licence confirmed at commit 2cd4dd1e2dcb, the version
   mlr 6.24.0's `go.mod` pins). The notice stays with it.
 - `count-distinct` shares `uniq.go` upstream but belongs to `Snip.Miller.Verbs.Stats`.
+- A verb that holds a record emits it with the context it was read with (ADR-0240).
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

@@ -10,7 +10,7 @@ internal sealed class JoinBucket(IReadOnlyList<MillerValue>? leftFieldValues)
     internal IReadOnlyList<MillerValue>? LeftFieldValues { get; } = leftFieldValues;
 
     /// <summary>Gets the left records, in file order.</summary>
-    internal List<MillerMap> Records { get; } = [];
+    internal List<LeftRecord> Records { get; } = [];
 
     /// <summary>Gets or sets a value indicating whether a right record paired with the bucket.</summary>
     internal bool WasPaired { get; set; }

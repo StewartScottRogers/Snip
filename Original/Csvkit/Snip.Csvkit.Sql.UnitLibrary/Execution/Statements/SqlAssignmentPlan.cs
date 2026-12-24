@@ -28,7 +28,7 @@ internal sealed class SqlAssignmentPlan
 
     /// <summary>Plans a SET; a column the table has not is <c>no such column: name</c>.</summary>
     internal static SqlAssignmentPlan Of(SqlTable table, SqlAssignment assignment) =>
-        new(SqlColumnTargets.Of(table, assignment.Columns, name => $"no such column: {name}"), assignment.Value);
+        new(SqlColumnTargets.Of(table, assignment.Columns, "UPDATE", name => $"no such column: {name}"), assignment.Value);
 
     /// <summary>
     /// Checks that each row value has as many values as its SET has columns, which SQLite does before it looks up any table

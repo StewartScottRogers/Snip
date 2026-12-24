@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Snip.Bat.Syntax.Definitions;
 
 /// <summary>Reads the YAML subset .sublime-syntax files use: block mappings and sequences indented with
@@ -13,6 +15,7 @@ public sealed class YamlSubsetReader
     private readonly string[] lines;
     private readonly Dictionary<string, YamlNode> anchors = new(StringComparer.Ordinal);
     private int index;
+    private int depth;
 
     private YamlSubsetReader(string text)
         => lines = [.. text.ReplaceLineEndings("\n").Split('\n').TakeWhile(line => line.TrimEnd() != "...")];
@@ -88,6 +91,23 @@ public sealed class YamlSubsetReader
 
     private YamlNode ReadBlock(int indent)
     {
+        EnterValue();
+        YamlNode node = ReadBlockContent(indent);
+        depth--;
+        return node;
+    }
+
+    // Everything that reads a value inside another goes through here, so no document can exhaust the stack.
+    private void EnterValue()
+    {
+        if (++depth > SyntaxDefinitionLimits.DeepestYaml)
+        {
+            throw Error("the document is nested too deeply");
+        }
+    }
+
+    private YamlNode ReadBlockContent(int indent)
+    {
         string content = lines[index][indent..];
         if (IsSequenceItem(content))
         {
@@ -158,7 +178,9 @@ public sealed class YamlSubsetReader
     private YamlNode ReadAnchored(string value, int parentIndent, int line, bool sameIndentSequence)
     {
         string name = TakeIndicatorName(value);
+        EnterValue();
         YamlNode node = ReadEntryValue(value[(name.Length + 1)..].Trim(), parentIndent, line, sameIndentSequence);
+        depth--;
         anchors[name] = node;
         return node;
     }
@@ -203,13 +225,13 @@ public sealed class YamlSubsetReader
     private YamlNode ReadClosedOverLines(string value, int line, bool skipsComments)
     {
         string text = value.TrimEnd(' ');
-        while (true)
+        for (int continuations = 0; ; continuations++)
         {
             try
             {
                 return YamlInlineReader.Read(text, line);
             }
-            catch (SyntaxDefinitionException) when (TryTakeContinuationLine(skipsComments, out string next))
+            catch (SyntaxDefinitionException) when (continuations < SyntaxDefinitionLimits.MostContinuationLines && TryTakeContinuationLine(skipsComments, out string next))
             {
                 text = Fold(text, next);
             }
@@ -233,7 +255,7 @@ public sealed class YamlSubsetReader
 
     private string FoldPlainContinuation(string value, int parentIndent)
     {
-        string text = value.TrimEnd(' ');
+        StringBuilder text = new(value.TrimEnd(' '));
         int blankLines = 0;
         for (int next = index; next < lines.Length; next++)
         {
@@ -249,12 +271,12 @@ public sealed class YamlSubsetReader
                 break;
             }
 
-            text = string.Concat(text, blankLines == 0 ? " " : new string('\n', blankLines), trimmed);
+            text.Append(blankLines == 0 ? " " : new string('\n', blankLines)).Append(trimmed);
             blankLines = 0;
             index = next + 1;
         }
 
-        return text;
+        return text.ToString();
     }
 
     private static bool IsPlainContinuation(string line, string trimmed, int parentIndent)

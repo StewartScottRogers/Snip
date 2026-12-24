@@ -14,7 +14,7 @@ It ships as one native executable per platform, named `snip` (`snip.exe` on Wind
 
 ## Supported platforms
 
-Current version: **[the latest build](https://github.com/StewartScottRogers/Snip/releases/tag/preview)**, a pre-release rebuilt from `master` on every merge, so these links always give the newest Snip. Numbered releases, when there are any, are listed on the [releases page](https://github.com/StewartScottRogers/Snip/releases).
+Current version: **[the latest build](https://github.com/StewartScottRogers/Snip/releases/tag/preview)**, a pre-release rebuilt from `master` after merges, one build at a time, so these links always give the newest finished build. Numbered releases, when there are any, are listed on the [releases page](https://github.com/StewartScottRogers/Snip/releases).
 
 | Platform | Processor | Package |
 | --- | --- | --- |

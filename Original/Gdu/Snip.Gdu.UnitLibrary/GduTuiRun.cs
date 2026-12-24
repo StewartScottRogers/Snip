@@ -1,35 +1,36 @@
 using Snip.Command.Abstractions;
 using Snip.Gdu.Options;
+using Snip.Gdu.Report.Devices;
 using Snip.Gdu.Report.Json;
 using Snip.Gdu.Report.Text;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Storage;
 using Snip.Gdu.Tui;
+using Snip.Gdu.Tui.Devices;
 using Snip.Gdu.Tui.Loading;
 
 namespace Snip.Gdu;
 
 /// <summary>
-/// <c>snip disk</c> in the terminal UI: what the UI shows - a scan, one stored in <c>--db</c> or an imported JSON export - and what is printed
+/// <c>snip disk</c> in the terminal UI: what the UI shows - a scan, one stored in <c>--db</c>, an imported JSON export or the mounted disks - and what is printed
 /// once it has given the terminal back.
 /// </summary>
 /// <param name="environment">The machine.</param>
 /// <param name="invocation">The run's streams.</param>
 /// <param name="options">The parsed options.</param>
 /// <param name="newScan">Makes a scan of the absolute paths it is given, with the run's options and filters.</param>
+/// <param name="newScansOfDisk">Makes what makes the scans of a disk chosen from those listed.</param>
 /// <param name="database">Where <c>--db</c> keeps the scans, or <see langword="null"/>.</param>
 internal sealed class GduTuiRun(
     GduEnvironment environment,
     SnipInvocation invocation,
     GduOptions options,
     Func<IReadOnlyList<string>, ScanTreeLoad> newScan,
+    Func<MountedDisk, IReadOnlyList<MountedDisk>, Func<IReadOnlyList<string>, ScanTreeLoad>> newScansOfDisk,
     ScanDatabase? database)
 {
     private const string OpenFailurePrefix = "opening input file: ";
     private const string ReadFailurePrefix = "reading analysis: ";
-
-    // gdu resets the terminal's progress indicator on standard error as it quits (clearTerminalProgress).
-    private const string ClearProgressIndicator = "\e]9;4;0;0\e\\";
 
     /// <summary>Scans and lists the roots.</summary>
     /// <param name="paths">The paths as given.</param>
@@ -68,6 +69,19 @@ internal sealed class GduTuiRun(
         ? GduExit.Failure(invocation, stored.Error!)
         : Show(ui => ui.Browse(new TreeLoadResult(stored.Root, null) { IsOfEarlierRun = true }, invocation.Cancellation));
 
+    /// <summary>
+    /// Lists the mounted disks, to scan the one the user chooses (<c>--show-disks</c>). They are read before the UI takes the terminal, so
+    /// while one does not answer Ctrl+C still ends the run. As in gdu, a failure to read them is an error before the UI starts.
+    /// </summary>
+    /// <returns>gdu's exit code.</returns>
+    public int ShowDisks()
+    {
+        MountedDiskList mounted = environment.MountedDisks.Read(invocation.Cancellation);
+        return mounted.Error is null
+            ? Show(ui => ui.ShowDisks(mounted.Disks, invocation.Cancellation))
+            : GduExit.Failure(invocation, "loading mount points: " + mounted.Error);
+    }
+
     /// <summary>What the UI is told of the command line, the environment and the scan.</summary>
     internal GduTuiOptions TuiOptions()
     {
@@ -104,6 +118,7 @@ internal sealed class GduTuiRun(
             BrowsesAboveRoot = options.BrowseParentDirs,
             TimeFilterText = GduTimeFilterText.Format(timeFilter, environment.TimeZone),
             NewScan = newScan,
+            Disks = options.ShowDisks ? Disks() : null,
             Database = database is null ? null : new TuiDatabase(database.StoreChanges, environment.ScanFiles),
             SizeText = sizes,
             DirectorySeparator = environment.ScanFiles.DirectorySeparator,
@@ -113,6 +128,12 @@ internal sealed class GduTuiRun(
 
     // A scanned name may hold any character: a control character is not sent to the terminal (gdu's sanitizePathForDisplay).
     private static string WithoutControls(string line) => string.Concat(line.Select(character => char.IsControl(character) ? '\uFFFD' : character));
+
+    private TuiDisks Disks() => new(environment.MountedDisks.Read, newScansOfDisk)
+    {
+        ShowsProgressBar = options.StyleFlag("progress-modal.show-disk-progress-bar"),
+        WriteError = invocation.Error.Write,
+    };
 
     private GduTuiColours Colours() => new()
     {
@@ -146,7 +167,7 @@ internal sealed class GduTuiRun(
 
         if (outcome.ClearsProgressIndicator)
         {
-            invocation.Error.Write(ClearProgressIndicator);
+            invocation.Error.Write(TerminalProgressIndicator.Clear);
         }
 
         foreach (string line in outcome.PrintedLines)

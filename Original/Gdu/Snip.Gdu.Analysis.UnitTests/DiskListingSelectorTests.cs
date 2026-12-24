@@ -186,14 +186,14 @@ public sealed class DiskListingSelectorTests
     public async Task Select_DepthOfAVeryDeepTree_NeedsNoStackForIt(int depth, int listed)
     {
         ScanOutcome outcome = await new DirectoryScanner(new NestedDirectories(5000), IncludeEverythingScanFilter.Instance, new ScanOptions()).ScanAsync(["/d"], CancellationToken.None);
-        DiskListing? listing = null;
-        Thread thread = new(() => listing = DiskListingSelector.Select(outcome.Root!, Apparent with { Depth = depth }), 256 * 1024);
+        IReadOnlyList<ListingEntry> entries = [];
+        Thread thread = new(() => entries = [.. DiskListingSelector.Select(outcome.Root!, Apparent with { Depth = depth }).Entries], 256 * 1024);
 
         thread.Start();
         thread.Join();
 
-        Assert.HasCount(listed, listing!.Entries);
-        ListingEntry last = listing.Entries[^1];
+        Assert.HasCount(listed, entries);
+        ListingEntry last = entries[^1];
         Assert.AreEqual((listed - 1, string.Concat(Enumerable.Repeat("/d", listed))), (last.Depth, last.DisplayPath));
     }
 

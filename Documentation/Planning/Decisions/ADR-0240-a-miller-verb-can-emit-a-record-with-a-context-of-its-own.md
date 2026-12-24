@@ -32,6 +32,8 @@ Ten verb ports are about to be written against the sink, several of them of the 
 ## Consequences
 
 - A family's port writes `sink.Emit(record, context)` where mlr keeps the record's context, and changes nothing shared.
-- The older verbs that hold records still give the verb after them the wrong `NR`: BL-655.
+- Every verb that holds records gives each back with its own context since BL-655 (`fraction` and `rank` do not, as in mlr). An unpaired left
+  record of `join` comes with its number in the left file as `NR` and `FNR`, that file's name, and 2 as `FILENUM` whatever the main files are (measured).
+- A held record keeps its context in memory, one small object for each record read.
 - `seqgen --stop 1000000000 then head -n 2` counts to the end in snip, where mlr stops early: nothing tells a verb that
   the ones after it want no more. The output is the same: BL-656.

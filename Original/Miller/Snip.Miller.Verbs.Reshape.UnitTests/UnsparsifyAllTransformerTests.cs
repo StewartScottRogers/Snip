@@ -18,4 +18,23 @@ public sealed class UnsparsifyAllTransformerTests
         Assert.AreEqual(expected, DkvpText.Write(records));
         Assert.AreEqual(expectedTypes, DkvpText.WriteTypes(records));
     }
+
+    // Measured: mlr 6.24.0 with then put -q 'print NR'.
+    [TestMethod]
+    public void EndOfStream_HeldRecords_GivesEachItsOwnContext()
+    {
+        UnsparsifyAllTransformer transformer = new(MillerValue.Empty);
+        RecordNumberSink sink = new() { Current = Context(0) };
+        foreach (MillerMap record in DkvpText.Read("k=a,x=3\nk=b\nz=5\n"))
+        {
+            sink.Current = Context(sink.Current.RecordNumber + 1);
+            transformer.TransformRecord(record, sink.Current, sink);
+        }
+
+        transformer.EndOfStream(sink.Current, sink);
+
+        Assert.AreEqual("1,2,3", sink.Numbers);
+    }
+
+    private static RecordContext Context(long number) => new() { RecordNumber = number, FileRecordNumber = number, FileName = "in.dkvp", FileNumber = 1 };
 }

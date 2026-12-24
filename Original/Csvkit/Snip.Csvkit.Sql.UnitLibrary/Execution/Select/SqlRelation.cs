@@ -80,6 +80,9 @@ internal sealed class SqlRelation(IReadOnlyList<SqlSource> sources, IReadOnlyLis
     private IEnumerable<SqlSource> SourcesOf(SqlColumnExpression column) =>
         column.Table is null ? Sources : Sources.Where(source => source.AnswersTo(column.Schema, column.Table));
 
-    private static SqlBoundColumn Merge(SqlBoundColumn column, IReadOnlyList<SqlUsingPair> pairs) =>
-        column with { Slots = [.. column.Slots, .. pairs.Where(pair => pair.Left == column).SelectMany(pair => pair.Right.Slots)] };
+    private static SqlBoundColumn Merge(SqlBoundColumn column, IReadOnlyList<SqlUsingPair> pairs)
+    {
+        SqlBoundColumn[] merged = [column, .. pairs.Where(pair => pair.Left == column).Select(pair => pair.Right)];
+        return column with { Slots = [.. merged.SelectMany(part => part.Slots)], SlotSources = [.. merged.SelectMany(part => part.SlotSources)] };
+    }
 }

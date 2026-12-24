@@ -57,16 +57,22 @@ internal static class BatAiHelp
           file and the pager, for a bug report; read it before you share it.
         - `--acknowledgements`: the licence notices of bat and of the syntaxes and themes Snip bundles.
         - `--generate-config-file`: write a config file of commented examples; asks on standard input before it replaces one.
-        - `snip view cache --clear`: delete `themes.bin`, `syntaxes.bin` and `metadata.yaml` from the cache directory (`--target <dir>`
-          for another one); `snip view cache` alone, `-h` or `--help` print its help.
+        - `snip view cache --build`: read your own `.sublime-syntax` and `.tmTheme` files from `syntaxes` and `themes` in the config
+          directory (`--source <dir>` for another one) and keep them in `snip-assets.bin` in the cache directory (`--target <dir>`).
+          `-l`, `--list-languages`, `--theme` and `--list-themes` then find them. `--blank` leaves the built-in ones out. Build again
+          after changing a file. With such files and no cache yet, any run builds it by itself and says so on stderr.
+          `--no-custom-assets` uses the built-in ones only and builds nothing.
+        - `snip view cache --clear`: delete `snip-assets.bin`, and nothing else, from the cache directory (`--target <dir>`); bat's own
+          cache files are never read, written or deleted. `snip view cache` alone, `-h` or `--help` print its help.
 
-        Not yet ported (exit 2, "not yet ported from bat"): `--pager=builtin` at a terminal and `snip view cache --build`.
+        Not yet ported (exit 2, "not yet ported from bat"): `--pager=builtin` at a terminal and `snip view cache --build --acknowledgements`.
 
         Exit codes:
         - 0: every input printed.
         - 1: an input could not be read (`[bat error]: 'x': ...` on stderr; the other inputs still
           print), an unknown `-l` language, a bad `-r`, `-H` or `--map-syntax` value,
-          a pager that is refused (`bat`, `snip`) or cannot be parsed, or a config file that cannot be written.
+          a pager that is refused (`bat`, `snip`) or cannot be parsed, a config file or cache that cannot be written, a custom syntax that cannot be read,
+          or a cache that another version of Snip built.
         - 2: the command line is not valid (clap's error and usage), or asks for what is not yet ported.
         """;
 }

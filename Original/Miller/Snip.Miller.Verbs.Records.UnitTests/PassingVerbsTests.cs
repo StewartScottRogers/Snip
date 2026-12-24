@@ -43,8 +43,12 @@ public sealed class PassingVerbsTests
         Assert.AreEqual("x=1\n", new VerbTestRun(GapVerb.Entry).Run("x=1\n", "-n", "0"));
         VerbStoppedException exception = Assert.ThrowsExactly<VerbStoppedException>(() => new VerbTestRun(GapVerb.Entry).Run("x=1\nx=2\n", "-n", "0"));
 
-        Assert.AreEqual("panic: runtime error: integer divide by zero\n", exception.StandardErrorText);
+        Assert.AreEqual((2, "panic: runtime error: integer divide by zero\n"), (exception.ExitCode, exception.StandardErrorText));
     }
+
+    [TestMethod]
+    public void Verbs_OnlySkipTrivialRecords_MakesTheReadersPassOverTrivialLines() =>
+        Assert.AreSequenceEqual(new[] { "skip-trivial-records" }, RecordsVerbCatalogue.Verbs.Where(verb => verb.SkipsTrivialInputLines).Select(verb => verb.Name).ToArray());
 
     [TestMethod]
     public void Run_SkipTrivialRecords_DropsRecordsOfEmptyValues() =>

@@ -19,6 +19,9 @@ Records mlr emits with a context other than the current one (`tac`, `group-by`, 
 `Snip.Miller.Verbs.Contracts.UnitTests/VerbTestRun.cs` runs one entry over records with the real DSL functions. Each
 family's test project links that file.
 
+What a verb tells the run about its input is a property of its `VerbEntry`: `IgnoresInput` (`seqgen`) and `SkipsTrivialInputLines`
+(`skip-trivial-records`, which makes the CSV and TSV readers pass over a line of empty fields that is not as long as the header).
+
 A change here reaches every family: make it its own task.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

@@ -26,7 +26,7 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
 
     /// <summary>Runs the cache subcommand.</summary>
     /// <param name="options">Its parsed options.</param>
-    /// <returns>0, or 2 for what is not yet ported.</returns>
+    /// <returns>0, 1 when the cache cannot be built, or 2 for what is not yet ported.</returns>
     public int Run(BatCacheOptions options) => ReportFailure(() =>
     {
         new BatCacheRun(system, invocation.Output).Run(options);
@@ -81,16 +81,20 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
         BatSettings settings = BatSettings.Resolve(options, system, terminal, themes, invocation.Error);
         if (options.ListLanguages)
         {
+            settings = WithAssets(settings, options);
             return PrintInputs([BatInput.FromText(ListLanguages(settings))], settings with { Components = StyleComponent.None }, options.SetTerminalTitle);
         }
 
         if (options.ListThemes)
         {
-            return new BatThemeListing(system, invocation, themes).Print(options, settings);
+            return new BatThemeListing(system, invocation, themes).Print(options, WithAssets(settings, options));
         }
 
-        return RunListing(options) ?? PrintInputs(inputs, settings, options.SetTerminalTitle);
+        return RunListing(options) ?? PrintInputs(inputs, WithAssets(settings, options), options.SetTerminalTitle);
     }
+
+    private BatSettings WithAssets(BatSettings settings, BatOptions options) =>
+        settings.With(BatAssets.Load(system, !options.NoCustomAssets, invocation.Error), options, system);
 
     // main.rs's run_controller: the title goes to standard output itself, before any pager starts and even when no file
     // exists. No pager is started when none of the files exists.
@@ -132,8 +136,8 @@ internal sealed class BatRun(BatSystem system, SnipInvocation invocation)
     }
 
     private static string ListLanguages(BatSettings settings) => settings.LoopThrough
-        ? LanguageList.Format(BatSyntaxes.Catalogue, settings.Mapping.Rules)
-        : BatLanguageTable.Format(LanguageList.FindLanguages(BatSyntaxes.Catalogue, settings.Mapping.Rules), settings.TerminalWidth, settings.Coloured);
+        ? LanguageList.Format(settings.Assets.Catalogue, settings.Mapping.Rules)
+        : BatLanguageTable.Format(LanguageList.FindLanguages(settings.Assets.Catalogue, settings.Mapping.Rules), settings.TerminalWidth, settings.Coloured);
 
     private int Write(string text)
     {

@@ -20,6 +20,9 @@ internal static class Fixtures
     /// <summary>Records for <c>sort</c>: strings, numbers, an empty value and a record without the key.</summary>
     public const string Sort = "k=a10,v=1\nk=B,v=2\nk=a2,v=3\nv=4\nk=b,v=5\nk=,v=6\nk=10,v=7\nk=9,v=8\nk=0x10,v=9\nk=a2,v=10\nk=1.5,v=11\nk=-3,v=12\n";
 
+    /// <summary>Records for the <c>NR</c> the verb after this one sees; the last lacks the usual fields.</summary>
+    public const string Numbered = "k=a,x=3,y=1\nk=b,x=1,y=4\nk=a,x=2,y=2\nk=b,x=2,y=9\nz=5\n";
+
     /// <summary>Records for <c>uniq</c>.</summary>
     public const string Uniq = "a=1,b=2\na=1,b=3\na=1,b=2\nb=2\na=0x1,b=2\nb=2,a=1\n";
 

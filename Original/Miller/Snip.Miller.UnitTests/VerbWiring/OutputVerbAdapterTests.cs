@@ -1,4 +1,5 @@
 using Snip.Command.Abstractions;
+using Snip.Miller.Dsl.Functions;
 using Snip.SideEffects;
 
 namespace Snip.Miller.VerbWiring;
@@ -176,6 +177,8 @@ public sealed class OutputVerbAdapterTests
     [DataRow("split", "-n", "1", "--folder", "DIR/new")]
     [DataRow("split", "-n", "1", "--folder", "DIR/new/er")]
     [DataRow("split", "-n", "1", "--folder", "DIR")]
+    [DataRow("put", "-q", "print | \"echo ran > DIR/ran\", 1")]
+    [DataRow("put", "-q", "tee | \"echo ran > DIR/ran\", $*")]
     public void Run_WhileSideEffectsAreRefused_LeavesNothingBehind(params string[] verb)
     {
         DirectoryInfo directory = Directory.CreateTempSubdirectory("snip-miller-refused-");
@@ -188,6 +191,28 @@ public sealed class OutputVerbAdapterTests
 
             Assert.AreEqual(1, exitCode);
             StringAssert.Contains(error, "not allowed here");
+            Assert.IsEmpty(directory.GetFileSystemInfos());
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    /// <summary><c>system</c> and <c>exec</c>: the refusal itself comes out, and the MCP server reports it.</summary>
+    [TestMethod]
+    public void Processes_WhileProgramsAreRefused_RunNothing()
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("snip-miller-refused-");
+        try
+        {
+            string folder = directory.FullName.Replace('\\', '/');
+            MillerProcesses processes = new(MillerRunEnvironment.CopyOfThisProcess(), new MillerDiskFiles(OperatingSystem.IsWindows()));
+
+            using SideEffectRefusalScope refusing = SideEffectGate.StartRefusing();
+
+            Assert.ThrowsExactly<SideEffectRefusedException>(() => processes.RunShellCommand($"echo ran > {folder}/ran"));
+            Assert.ThrowsExactly<SideEffectRefusedException>(() => processes.RunProgram(new MillerProgramRequest("dotnet", ["new", "globaljson", "-o", folder], null, null, null, false)));
             Assert.IsEmpty(directory.GetFileSystemInfos());
         }
         finally

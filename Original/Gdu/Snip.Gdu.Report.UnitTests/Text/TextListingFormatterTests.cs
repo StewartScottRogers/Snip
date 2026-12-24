@@ -254,15 +254,15 @@ public sealed class TextListingFormatterTests
     }
 
     [TestMethod]
-    public void Format_NullListing_Throws()
+    public void FormatLines_NullListing_Throws()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => TextListingFormatter.Format(null!, new TextListingOptions()));
+        Assert.ThrowsExactly<ArgumentNullException>(() => TextListingFormatter.FormatLines(null!, new TextListingOptions()));
     }
 
     [TestMethod]
-    public void Format_NullOptions_Throws()
+    public void FormatLines_NullOptions_Throws()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => TextListingFormatter.Format(new DiskListing(ListingKind.Total, [], false), null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => TextListingFormatter.FormatLines(new DiskListing(ListingKind.Total, [], false), null!));
     }
 
     private static InMemoryScanTree UnitsFixture() => new InMemoryScanTree()

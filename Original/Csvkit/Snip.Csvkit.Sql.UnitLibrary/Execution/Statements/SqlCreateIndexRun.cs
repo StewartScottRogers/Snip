@@ -32,6 +32,7 @@ internal static class SqlCreateIndexRun
         SqlIndexPart[] parts = SqlIndexParts.OfIndex(context, table, create.Columns);
         new SqlReferenceCheck(context.Select.Environment.Functions).Check(create.Where, new SqlTableRowScope(context, table, null, 0, null), false);
         SqlIndexKeys keys = new(context, table, parts, create.Where);
+        RequireKeys(table, keys);
         SqlUniqueIndex? unique = create.IsUnique ? Fill(table, SqlIndexParts.Unique(keys, SqlIndexParts.LabelOf(table, parts, name), null)) : null;
         catalogue.AddIndex(table.Schema, new SqlIndex(name, table, TextOf(create), keys, unique));
         return 0;
@@ -85,6 +86,15 @@ internal static class SqlCreateIndexRun
     }
 
     private static SqlException NotIndexable(string table) => new($"table {table} may not be indexed");
+
+    // Observed: an expression that fails for a row, or a VIRTUAL column's that does, keeps the index from being made.
+    private static void RequireKeys(SqlTable table, SqlIndexKeys keys)
+    {
+        foreach (long rowId in table.RowIds)
+        {
+            keys.KeyOf(rowId, table.FindRow(rowId)!);
+        }
+    }
 
     // A UNIQUE index over rows that already repeat a key is that key's UNIQUE error (observed).
     private static SqlUniqueIndex Fill(SqlTable table, SqlUniqueIndex unique)

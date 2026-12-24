@@ -10,7 +10,7 @@ internal sealed class HeadTransformer : IInputLimitingTransformer
     private readonly bool ungrouped;
     private readonly IReadOnlyList<string> groupBy;
     private readonly Dictionary<string, long> countsByGroup = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, Queue<MillerMap>> windowsByGroup = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Queue<HeldRecord>> windowsByGroup = new(StringComparer.Ordinal);
 
     /// <summary>Initializes a new instance of the <see cref="HeadTransformer"/> class.</summary>
     public HeadTransformer(long count, IReadOnlyList<string>? groupBy)
@@ -35,7 +35,7 @@ internal sealed class HeadTransformer : IInputLimitingTransformer
 
         if (this.allButLast)
         {
-            this.Window(record, key, sink);
+            this.Window(new HeldRecord(record, context), key, sink);
             return;
         }
 
@@ -56,18 +56,19 @@ internal sealed class HeadTransformer : IInputLimitingTransformer
     {
     }
 
-    private void Window(MillerMap record, string key, IRecordSink sink)
+    private void Window(HeldRecord held, string key, IRecordSink sink)
     {
-        if (!this.windowsByGroup.TryGetValue(key, out Queue<MillerMap>? window))
+        if (!this.windowsByGroup.TryGetValue(key, out Queue<HeldRecord>? window))
         {
-            window = new Queue<MillerMap>();
+            window = new Queue<HeldRecord>();
             this.windowsByGroup[key] = window;
         }
 
-        window.Enqueue(record);
+        window.Enqueue(held);
         while (window.Count > this.count)
         {
-            sink.Emit(window.Dequeue());
+            HeldRecord oldest = window.Dequeue();
+            sink.Emit(oldest.Record, oldest.Context);
         }
     }
 }

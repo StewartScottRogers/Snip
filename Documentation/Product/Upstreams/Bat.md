@@ -414,7 +414,12 @@ or clears custom assets in the cache directory. `--lessopen` and `--no-lessopen`
 build (exit 2, unexpected argument). Running `--generate-config-file`, `cache --build` or `cache --clear` changes
 the user profile, and any run builds a cache when the config directory holds custom syntaxes or themes: point `BAT_CONFIG_DIR` and `BAT_CACHE_PATH` at a temporary
 directory before measuring. Without `--build` or `--clear` the other options are refused (exit 2); with `--clear` they are
-accepted and only `--target` counts. ADR-0239 says what `snip view` does for each.
+accepted and only `--target` counts. ADR-0239 says what `snip view` does for each, and ADR-0355 how it builds, keeps and clears a cache of its own.
+
+Measured on Windows on 2026-12-23: with custom files below the config directory and one of its three cache files missing, bat builds the
+cache before a file run, `-L`, `--list-themes` and `--help`, its progress on standard error; not before `--config-dir`, `--diagnostic` or
+`--version`. A cache of another minor version is an error (exit 1), a damaged `themes.bin` is ignored, and a folder named `cache` in
+the working directory makes `bat cache` take it for a file to print. bat never ends on a syntax whose `main` includes itself.
 
 ### Errors and exit codes
 

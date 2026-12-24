@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.Win32.SafeHandles;
 using Snip.Miller.Dsl.Functions;
 using Snip.SideEffects;
@@ -20,7 +21,18 @@ namespace Snip.Miller;
 [ExcludeFromCodeCoverage(Justification = "Starts real child processes, which a unit test cannot; the command's tests inject a fake.")]
 internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFiles files) : IMillerProcesses
 {
+    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
+
+    /// <summary>How long a command may take to end by itself once the run is cancelled.</summary>
+    private static readonly TimeSpan TimeToEndWhenCancelled = TimeSpan.FromMilliseconds(500);
+
     private readonly MillerProgramSearch search = new(OperatingSystem.IsWindows(), variables.Get, () => Environment.CurrentDirectory, IsProgram);
+
+    /// <summary>The commands that were given a standard input to write to. Closing one of them twice does nothing.</summary>
+    private readonly List<(CommandInput Input, StartedProgram Program)> commandInputs = [];
+
+    /// <summary>Why a write to a command that has gone fails, as Go words it.</summary>
+    private static string GoneReason => OperatingSystem.IsWindows() ? "The pipe is being closed." : "broken pipe";
 
     /// <inheritdoc/>
     public string? HostName => Environment.MachineName;
@@ -38,9 +50,7 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
             return null;
         }
 
-        ProcessStartInfo start = this.ShellStart(program, flag, commandLine);
-        start.RedirectStandardOutput = true;
-        return Run(start, null, combineOutput: false);
+        return Run(this.ShellStart(program, flag, commandLine), shell, null, combineOutput: false);
     }
 
     /// <inheritdoc/>
@@ -48,12 +58,12 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
     {
         ArgumentNullException.ThrowIfNull(request);
         SideEffectGate.ThrowIfProgramRefused(request.Program);
-        if (this.search.FindStartName(request.Program, Environment.GetEnvironmentVariable("PATH"), DirectoriesBeforePath()) is not string program)
+        if (this.FindStartName(request.Program) is not string program)
         {
             return null;
         }
 
-        ProcessStartInfo start = new(program) { RedirectStandardOutput = true, UseShellExecute = false };
+        ProcessStartInfo start = new(program) { UseShellExecute = false };
         foreach (string argument in request.Arguments)
         {
             start.ArgumentList.Add(argument);
@@ -74,8 +84,7 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
         }
 
         start.WorkingDirectory = request.WorkingDirectory ?? string.Empty;
-        start.RedirectStandardError = request.CombineOutput;
-        return Run(start, request.StandardInput, request.CombineOutput);
+        return Run(start, request.Program, request.StandardInput, request.CombineOutput);
     }
 
     /// <inheritdoc/>
@@ -84,17 +93,33 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
         SideEffectGate.ThrowIfProgramRefused(command);
         (string shell, string flag) = this.Shell();
         ThrowIfOnlyAName(shell);
-        ProcessStartInfo start = this.ShellStart(shell, flag, command);
-        start.RedirectStandardInput = true;
+        AnonymousPipeServerStream pipe = new(PipeDirection.Out, HandleInheritability.None);
+        SafePipeHandle readEnd = pipe.ClientSafePipeHandle;
         try
         {
-            Process process = Process.Start(start) ?? throw new IOException($"could not start \"{command}\"");
-            return new PipeWriter(process);
+            StartedProgram program = this.StartShell(shell, flag, command, new StandardHandles(readEnd, null));
+            CommandInput input = new(pipe, readEnd, GoneReason, TimeProvider.System, () => program.WaitForEnd(Timeout.InfiniteTimeSpan));
+            this.commandInputs.Add((input, program));
+            return new StreamWriter(input, Utf8) { AutoFlush = true };
         }
-        catch (Win32Exception exception)
+        catch
         {
-            throw new IOException(exception.Message, exception);
+            readEnd.Dispose();
+            pipe.Dispose();
+            throw;
         }
+    }
+
+    /// <inheritdoc/>
+    public void EndCommands(CancellationToken cancellation)
+    {
+        foreach ((CommandInput input, StartedProgram program) in this.commandInputs)
+        {
+            using CancellationTokenRegistration stop = cancellation.Register(() => Task.Run(() => StopSoon(program), CancellationToken.None));
+            input.Dispose();
+        }
+
+        this.commandInputs.Clear();
     }
 
     /// <inheritdoc/>
@@ -109,25 +134,41 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
         if (inputFile is null && !IsOwnInput(standardInput))
         {
             AnonymousPipeServerStream copy = new(PipeDirection.Out, HandleInheritability.None);
-            StartedCommandOutput output = this.StartShell(shell, flag, command, copy.ClientSafePipeHandle);
+            StartedCommandOutput output = this.StartShellToRead(shell, flag, command, copy.ClientSafePipeHandle);
             copy.DisposeLocalCopyOfClientHandle();
             CopyInBackground(MillerInputOpener.BytesOf(standardInput), copy);
             return output;
         }
 
         using SafeHandle? file = inputFile is null ? null : this.OpenForCommand(inputFile);
-        return this.StartShell(shell, flag, command, file);
+        return this.StartShellToRead(shell, flag, command, file);
     }
 
-    private StartedCommandOutput StartShell(string shell, string flag, string command, SafeHandle? input)
+    private StartedCommandOutput StartShellToRead(string shell, string flag, string command, SafeHandle? input)
+    {
+        AnonymousPipeServerStream output = new(PipeDirection.In, HandleInheritability.None);
+        try
+        {
+            StartedProgram program = this.StartShell(shell, flag, command, new StandardHandles(input, output.ClientSafePipeHandle));
+            output.DisposeLocalCopyOfClientHandle();
+            return new StartedCommandOutput(output, program.WaitForEnd, program.Stop);
+        }
+        catch
+        {
+            output.Dispose();
+            throw;
+        }
+    }
+
+    private StartedProgram StartShell(string shell, string flag, string command, StandardHandles streams)
     {
         Dictionary<string, string?> environment = [];
         variables.CopyTo(environment);
         try
         {
             return OperatingSystem.IsWindows()
-                ? WindowsCommandStart.Start(shell, GoCommandLine.Join(shell, flag, command), environment, input)
-                : UnixCommandStart.Start(shell, [shell, flag, command], environment, input);
+                ? WindowsCommandStart.Start(shell, GoCommandLine.Join(shell, flag, command), environment, streams)
+                : UnixCommandStart.Start(shell, [shell, flag, command], environment, streams);
         }
         catch (IOException exception)
         {
@@ -178,18 +219,15 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
         }
     }
 
-    /// <summary>The directories where a name is looked for before <c>PATH</c>: by <c>CreateProcess</c> on Windows, by .NET elsewhere.</summary>
+    /// <summary>The directories where Windows' <c>CreateProcess</c>, or .NET before it, looks for a name before <c>PATH</c>.</summary>
     private static IEnumerable<string?> DirectoriesBeforePath()
     {
         yield return Path.GetDirectoryName(Environment.ProcessPath);
         yield return Environment.CurrentDirectory;
-        if (OperatingSystem.IsWindows())
-        {
-            string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-            yield return Environment.SystemDirectory;
-            yield return Path.Join(windows, "System");
-            yield return windows;
-        }
+        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        yield return Environment.SystemDirectory;
+        yield return Path.Join(windows, "System");
+        yield return windows;
     }
 
     private ProcessStartInfo ShellStart(string shell, string flag, string commandLine)
@@ -230,22 +268,35 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
         && (OperatingSystem.IsWindows()
             || (File.GetUnixFileMode(path) & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0);
 
-    private static string? Run(ProcessStartInfo start, string? standardInput, bool combineOutput)
+    /// <summary>Stops a program that has not ended by itself shortly after its input was closed.</summary>
+    private static void StopSoon(StartedProgram program)
     {
-        start.RedirectStandardInput = standardInput is not null;
+        if (!program.WaitForEnd(TimeToEndWhenCancelled))
+        {
+            program.Stop();
+        }
+    }
+
+    /// <summary>
+    /// Finds what to run for <c>exec</c>. Off Windows that is the program's path, since <see cref="UnixCommandStart"/> gives it its name separately;
+    /// without that it is what .NET finds the same file by.
+    /// </summary>
+    private string? FindStartName(string program) =>
+        OperatingSystem.IsWindows()
+            ? this.search.FindStartName(program, Environment.GetEnvironmentVariable("PATH"), DirectoriesBeforePath())
+            : this.search.Find(program);
+
+    /// <summary>Runs a program to its end as Go's <c>exec.Command</c> does: with no input unless some is given, and without its error output unless that is asked for.</summary>
+    /// <param name="start">The program, its arguments, its variables and its directory.</param>
+    /// <param name="name">What the program sees as its own name, off Windows.</param>
+    /// <param name="standardInput">Its standard input, which it need not read.</param>
+    /// <param name="combineOutput">Whether what it writes to standard error is part of the output.</param>
+    /// <returns>The output, or <see langword="null"/> when it did not start or its exit code is not 0.</returns>
+    private static string? Run(ProcessStartInfo start, string name, string? standardInput, bool combineOutput)
+    {
         try
         {
-            using Process process = Process.Start(start)!;
-            if (standardInput is not null)
-            {
-                process.StandardInput.Write(standardInput);
-                process.StandardInput.Close();
-            }
-
-            Task<string> error = combineOutput ? process.StandardError.ReadToEndAsync() : Task.FromResult(string.Empty);
-            string output = process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
-            return output + error.GetAwaiter().GetResult();
+            return OperatingSystem.IsWindows() ? RunProcess(start, standardInput, combineOutput) : RunOnUnix(start, name, standardInput, combineOutput);
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or IOException)
         {
@@ -253,26 +304,59 @@ internal sealed class MillerProcesses(MillerRunEnvironment variables, IMillerFil
         }
     }
 
-    /// <summary>The standard input of a piped command; disposing it closes the input and waits for the command to end.</summary>
-    /// <param name="process">The command.</param>
-    private sealed class PipeWriter(Process process) : TextWriter
+    private static string? RunOnUnix(ProcessStartInfo start, string name, string? standardInput, bool combineOutput)
     {
-        public override System.Text.Encoding Encoding => process.StandardInput.Encoding;
-
-        public override void Write(char value) => process.StandardInput.Write(value);
-
-        public override void Write(string? value) => process.StandardInput.Write(value);
-
-        protected override void Dispose(bool disposing)
+        try
         {
-            if (disposing)
-            {
-                process.StandardInput.Close();
-                process.WaitForExit();
-                process.Dispose();
-            }
-
-            base.Dispose(disposing);
+            return RunSpawned(start, name, standardInput, combineOutput);
         }
+        catch (EntryPointNotFoundException)
+        {
+            return RunProcess(start, standardInput, combineOutput); // An old C library, and exec's dir option.
+        }
+    }
+
+    private static string? RunSpawned(ProcessStartInfo start, string name, string? standardInput, bool combineOutput)
+    {
+        using SafeFileHandle nothing = File.OpenHandle("/dev/null", FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+        using AnonymousPipeServerStream output = new(PipeDirection.In, HandleInheritability.None);
+        AnonymousPipeServerStream? input = standardInput is null ? null : new(PipeDirection.Out, HandleInheritability.None);
+        StartedProgram program;
+        try
+        {
+            SafeHandle written = output.ClientSafePipeHandle;
+            StandardHandles streams = new((SafeHandle?)input?.ClientSafePipeHandle ?? nothing, written, combineOutput ? written : nothing);
+            program = UnixCommandStart.Start(start.FileName, [name, .. start.ArgumentList], start.Environment, streams, start.WorkingDirectory.Length == 0 ? null : start.WorkingDirectory);
+        }
+        catch
+        {
+            input?.Dispose();
+            throw;
+        }
+
+        output.DisposeLocalCopyOfClientHandle();
+        if (input is not null)
+        {
+            input.DisposeLocalCopyOfClientHandle();
+            CopyInBackground(new MemoryStream(Utf8.GetBytes(standardInput!)), input);
+        }
+
+        using StreamReader reader = new(output, Utf8);
+        string text = reader.ReadToEnd();
+        program.WaitForEnd(Timeout.InfiniteTimeSpan);
+        return program.ExitCode() == 0 ? text : null;
+    }
+
+    private static string? RunProcess(ProcessStartInfo start, string? standardInput, bool combineOutput)
+    {
+        start.RedirectStandardInput = true;
+        start.RedirectStandardOutput = true;
+        start.RedirectStandardError = true;
+        using Process process = Process.Start(start)!;
+        CopyInBackground(new MemoryStream(process.StandardInput.Encoding.GetBytes(standardInput ?? string.Empty)), process.StandardInput.BaseStream);
+        Task<string> error = process.StandardError.ReadToEndAsync();
+        string output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return process.ExitCode != 0 ? null : combineOutput ? output + error.GetAwaiter().GetResult() : output;
     }
 }

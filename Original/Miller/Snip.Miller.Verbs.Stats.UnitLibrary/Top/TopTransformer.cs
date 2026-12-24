@@ -31,7 +31,7 @@ internal sealed class TopTransformer(TopSettings settings) : IRecordTransformer
             this.groupOrder.Add(group);
         }
 
-        this.Ingest(group, values, record);
+        this.Ingest(group, values, record, context);
     }
 
     /// <inheritdoc/>
@@ -50,13 +50,13 @@ internal sealed class TopTransformer(TopSettings settings) : IRecordTransformer
         }
     }
 
-    private void Ingest(Group group, MillerValue[] values, MillerMap record)
+    private void Ingest(Group group, MillerValue[] values, MillerMap record, RecordContext context)
     {
         for (int index = 0; index < values.Length; index++)
         {
             if (values[index].Kind != MillerValueKind.Empty)
             {
-                group.Keepers[index].Add(values[index], settings.ShowFullRecords ? record.Copy() : null);
+                group.Keepers[index].Add(values[index], settings.ShowFullRecords ? new TopRecord(record.Copy(), context) : null);
             }
         }
     }
@@ -65,7 +65,8 @@ internal sealed class TopTransformer(TopSettings settings) : IRecordTransformer
     {
         for (int rank = 0; rank < keeper.Size; rank++)
         {
-            sink.Emit(keeper.RecordAt(rank)!.Copy());
+            TopRecord kept = keeper.RecordAt(rank)!;
+            sink.Emit(kept.Record.Copy(), kept.Context);
         }
     }
 

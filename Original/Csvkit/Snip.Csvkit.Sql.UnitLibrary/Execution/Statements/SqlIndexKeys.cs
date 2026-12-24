@@ -18,12 +18,12 @@ internal sealed class SqlIndexKeys(SqlStatementContext context, SqlTable table, 
     internal SqlExpression? Where { get; } = where;
 
     /// <summary>A row's key, or null when the index leaves the row out.</summary>
-    internal SqlValue[]? KeyOf(long rowId, IReadOnlyList<SqlValue> row)
+    internal SqlValue[]? KeyOf(long rowId, SqlValue[] row)
     {
         SqlTableRowScope scope = new(context, table, null, rowId, row);
         return Where is not null && context.Evaluator.IsTrue(Where, scope) != true
             ? null
-            : [.. Parts.Select(part => part.ColumnIndex is int column ? row[column] : context.Evaluator.Evaluate(part.Expression, scope))];
+            : [.. Parts.Select(part => part.ColumnIndex is int column ? table.ValueIn(row, column) : context.Evaluator.Evaluate(part.Expression, scope))];
     }
 
     /// <summary>

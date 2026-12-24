@@ -50,6 +50,12 @@ public sealed class MillerReaderOptions
     /// <summary>Gets or sets a value indicating whether CSV data lines may differ in length from the header.</summary>
     public bool AllowRaggedCsvInput { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether CSV and TSV data lines that differ in length from the header are passed over when all their
+    /// fields are empty. No flag sets it: the verb <c>skip-trivial-records</c> does.
+    /// </summary>
+    public bool SkipTrivialRecords { get; set; }
+
     /// <summary>Gets or sets a value indicating whether CSV quotes may appear in unquoted fields.</summary>
     public bool CsvLazyQuotes { get; set; }
 

@@ -9,21 +9,23 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - The pinned gdu 6.0.0 decides every text, colour and position: measure it in a pseudo-terminal before pinning one.
 - `GduScreenDifferentialTests` (`Conformance/Gdu`) sends the same keys to both UIs on Windows and compares the screens (ADR-0310). A
   key that only looks gets a case there, and its name in `GduScreens.HarmlessKeys`; one that changes something never does.
-- `GduTui` is the entry: `Scan` and `Browse` run until the user quits and give a `GduTuiOutcome`. What is printed after
+- `GduTui` is the entry: `Scan`, `Browse` and `ShowDisks` run until the user quits and give a `GduTuiOutcome`. What is printed after
   that is `Snip.Gdu`'s (`GduTuiRun`).
 - The machine comes in through `TuiMachine`. Nothing else here touches the terminal, the environment or the clock.
 - All of the UI runs on one thread. Scans and other slow work run beside it through `TuiSession.RunBeside`, which gives the
   result back on the UI's thread.
 - Child processes are started only through `TuiMachine.ChildProcesses` (`Processes/`), and one that needs the terminal
   only inside `TuiSession.GiveTerminalBackWhile`. `SystemChildProcesses` asks `SideEffectGate` before every start.
+- Sizes and counts of an export are untrusted: add them up with `WrappingSum`, never `Sum`, which throws, and let a bar take any percentage (ADR-0365).
 - `WorkingDirectory.MoveTo` is the only way to change the working directory: it takes names that are not UTF-8 (ADR-0297).
 - A colour or sort name of the config file goes into a tag as gdu's does, through `TaggedText.AppendTagged` (ADR-0320); everything
   else goes through `Append`, so that a name that looks like a tag is shown.
 - File names and what files hold go through `StyledText.Append`, which drops control characters: never write either to the
   terminal any other way.
-
 - What lies in a browsed archive is not on the disk, whatever is at its path (ADR-0346). A key that changes, opens or starts something
   asks `Browser.ListsArchive` first, as gdu does, and whatever acts on an item asks `DiskItem.LiesInArchive`.
+- On the disk screen of `--show-disks` (ADR-0356) `Browser.Current` is null and nothing is selected or marked. Every action has to do nothing
+  then; a disk is no `DiskItem`, so none can be given one.
 
 ## Folders
 
@@ -36,6 +38,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 | `Actions/Marking/` | Marking items (space) and printing their paths after quitting (p) |
 | `Actions/Filtering/` | The input lines of the name and type filters (ADR-0318); which items are left is `Listing/ListingFilters` |
 | `Actions/Viewing/` | The file viewer (ADR-0313): the page, the lines held, the disk (`IViewedFiles`), `Compressed/` and `Wrapping/` |
+| `Devices/` | The disk screen: its keys (`DiskScreen`), order and selection (`DiskBrowser`), table (`DiskTableView`) and the progress of a disk's scan |
 | `Input/` | Bytes to keys (`KeyDecoder`), movement keys |
 | `Listing/` | What is listed (`DirectoryBrowser`) and how it is drawn (`ListingView`, `ListingRowFormatter`) |
 | `Loading/` | The scan running beside the UI: its progress, and stopping it |
@@ -58,7 +61,7 @@ What an action does goes through `TuiSession` (ADR-0200):
 | Ask, tell, complain | `Ask`, `ShowMessage` (2 seconds in the header), `ShowError` |
 | Read a line of text | A page that holds a `TextField` |
 | Run a program | `Machine.ChildProcesses`: `RunOnTerminal` inside `GiveTerminalBackWhile`, or `Run`, `Start` |
-| Scan again | `Scan(Options.NewScan(paths), onFinished)`; then `List` a whole tree or `Browser.ReplaceCurrent` |
+| Scan again | `Scan(NewScan(paths), onFinished)`, which leaves out what a chosen disk leaves out; then `List` a whole tree or `Browser.ReplaceCurrent` |
 | Print after quitting | `PrintAfterQuitting` |
 | Hold up q and Q | `GuardQuitting` |
 | Remember something | `StateOf<T>()`: an action object is shared by every run, so it holds no state itself |

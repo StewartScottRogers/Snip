@@ -1,4 +1,5 @@
 using Snip.Gdu.Scanner;
+using Snip.Gdu.Tui.Devices;
 using Snip.Gdu.Tui.Loading;
 using Snip.Gdu.Tui.Screen;
 
@@ -55,6 +56,19 @@ public sealed class GduTuiTests
 
         Assert.IsTrue(outcome.ClearsProgressIndicator);
         Assert.IsNull(outcome.Error);
+    }
+
+    [TestMethod]
+    public void ShowDisks_Q_ListsThemAndGivesTheTerminalBack()
+    {
+        FakeMountedDiskReader reader = new();
+        TuiDisks source = new(reader.Read, (_, _) => throw new InvalidOperationException());
+        fake.Device.Input.Enqueue("q");
+
+        GduTuiOutcome outcome = new GduTui(new GduTuiOptions { Disks = source }, fake.Machine).ShowDisks(reader.Disks, CancellationToken.None);
+
+        Assert.IsTrue(outcome.ClearsProgressIndicator);
+        Assert.Contains("/dev/made-up1", fake.Device.Written.ToString());
     }
 
     [TestMethod]

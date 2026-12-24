@@ -59,7 +59,7 @@ public sealed class DirectoryScanner
 
     private async Task<ScanOutcome> ScanEntriesAsync(IReadOnlyList<ScanEntry> roots, CancellationToken cancellationToken)
     {
-        HashSet<string> skippedMounts = _options.NoCross ? [.. ScanRoots.MountPointsBelow([.. roots.Select(root => root.FullPath)], _fileSystem)] : [];
+        HashSet<string> skippedMounts = [.. _options.LeftOutMountPoints, .. _options.NoCross ? ScanRoots.MountPointsBelow([.. roots.Select(root => root.FullPath)], _fileSystem) : []];
         using SemaphoreSlim gate = new(_options.EffectiveCores(Environment.ProcessorCount));
         DirectoryScan scan = new(_fileSystem, _filter, _options.Sequential, _options.FollowSymlinks, _options.ShowAnnexedSize, skippedMounts, _options.Log, gate, cancellationToken);
         DiskItem root = roots.Count == 1

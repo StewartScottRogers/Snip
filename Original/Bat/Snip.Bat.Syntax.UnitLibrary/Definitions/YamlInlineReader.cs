@@ -39,6 +39,7 @@ internal sealed class YamlInlineReader
     private readonly string text;
     private readonly int line;
     private int position;
+    private int depth;
 
     private YamlInlineReader(string text, int line)
     {
@@ -124,17 +125,24 @@ internal sealed class YamlInlineReader
     private YamlNode ReadNode(bool inFlow)
     {
         char first = Peek();
-        if (first == '[')
+        if (FlowOpenings.Contains(first, StringComparison.Ordinal))
         {
-            return ReadFlowSequence();
-        }
-
-        if (first == '{')
-        {
-            return ReadFlowMapping();
+            return ReadFlowCollection(first);
         }
 
         return Quotes.Contains(first, StringComparison.Ordinal) ? ReadQuoted() : ReadPlain(inFlow);
+    }
+
+    private YamlNode ReadFlowCollection(char opening)
+    {
+        if (++depth > SyntaxDefinitionLimits.DeepestYaml)
+        {
+            throw Error("the flow collections are nested too deeply");
+        }
+
+        YamlNode collection = opening == '[' ? ReadFlowSequence() : ReadFlowMapping();
+        depth--;
+        return collection;
     }
 
     private YamlScalar ReadQuoted()

@@ -63,6 +63,18 @@ public sealed class DirectoryBrowserTests
         Assert.IsFalse(browser.Rows[0].IsIgnored);
     }
 
+    /// <summary>gdu shows the same sum, -396.8 PiB.</summary>
+    [TestMethod]
+    public void Show_SizesThatAddUpToMoreThanAnInt64Holds_WrapsTheTotalsAround()
+    {
+        const string Export = """[1,2,{"progname":"gdu"},[{"name":"/l"},{"name":"a","asize":9e18,"dsize":9e18},[{"name":"b","gdu_asize":9e18,"gdu_dsize":9e18,"items":9223372036854774784}]]]""";
+
+        browser.Show(JsonAnalysisReader.Read(Export, false).Root!);
+
+        Assert.AreEqual(new ListingTotals(-446744073709551616, -446744073709551616, 9223372036854774785), browser.Totals);
+        Assert.AreEqual((-446744073709551616, -446744073709551616, 9223372036854774784), browser.BarMaxima);
+    }
+
     [TestMethod]
     public void ToggleIgnored_OnTheParentRow_DoesNothing()
     {

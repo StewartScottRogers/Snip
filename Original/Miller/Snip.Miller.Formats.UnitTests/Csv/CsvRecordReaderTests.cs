@@ -19,6 +19,35 @@ public sealed class CsvRecordReaderTests
     }
 
     [TestMethod]
+    [DataRow("a,b\n1,2\n\n3,4\n", "{\"a\": 1, \"b\": 2}\n{\"a\": 3, \"b\": 4}\n", DisplayName = "an empty line")]
+    [DataRow("a,b\n1,2\n,,\n\"\",\"\",\"\"\n3,4\n", "{\"a\": 1, \"b\": 2}\n{\"a\": 3, \"b\": 4}\n", DisplayName = "too many empty fields, quoted or not")]
+    [DataRow("a,b,c\n,\n1,2,3\n\n\n", "{\"a\": 1, \"b\": 2, \"c\": 3}\n", DisplayName = "too few empty fields, and at the end")]
+    [DataRow("\uFEFFa,b\r\n1,2\r\n\r\n3,4\r\n", "{\"a\": 1, \"b\": 2}\n{\"a\": 3, \"b\": 4}\n", DisplayName = "carriage returns")]
+    [DataRow("a,b\n,\n", "{\"a\": \"\", \"b\": \"\"}\n", DisplayName = "a line as long as the header is a record")]
+    [DataRow("a\n\n1\n", "{\"a\": \"\"}\n{\"a\": 1}\n", DisplayName = "an empty line is as long as a header of one field")]
+    public void ReadRecords_SkipTrivialLines_PassesOverEmptyFieldsOfAnotherLength(string input, string expected) =>
+        Assert.AreEqual(expected, ReadAsJsonLines(new CsvReaderOptions { SkipTrivialLines = true }, input));
+
+    [TestMethod]
+    [DataRow("a,b\n\n1\n", "mlr: CSV header/data length mismatch 2 != 1 at filename (stdin) row 3", DisplayName = "a short line")]
+    [DataRow("a,b\n,,\n,,3\n", "mlr: CSV header/data length mismatch 2 != 3 at filename (stdin) row 3", DisplayName = "one field with text")]
+    [DataRow("a,b\n , , \n", "mlr: CSV header/data length mismatch 2 != 3 at filename (stdin) row 2", DisplayName = "spaces")]
+    [DataRow("a,b\n\"\",\"\",\" \"\n", "mlr: CSV header/data length mismatch 2 != 3 at filename (stdin) row 2", DisplayName = "a quoted space")]
+    [DataRow("\na,b\n", "mlr: CSV header/data length mismatch 1 != 2 at filename (stdin) row 2", DisplayName = "an empty header line")]
+    public void ReadRecords_SkipTrivialLines_FailsAtALineWithAnyTextAndCountsThePassedRows(string input, string expected)
+    {
+        MillerFormatException error = Assert.ThrowsExactly<MillerFormatException>(() => ReadAsJsonLines(new CsvReaderOptions { SkipTrivialLines = true }, input));
+
+        Assert.AreEqual(expected, error.Message);
+    }
+
+    [TestMethod]
+    [DataRow(false, "{\"a\": 1, \"b\": 2}\n{\"a\": \"\"}\n{\"a\": \"\", \"b\": \"\", \"3\": \"\"}\n")]
+    [DataRow(true, "{\"1\": \"a\", \"2\": \"b\"}\n{\"1\": 1, \"2\": 2}\n{\"1\": \"\"}\n{\"1\": \"\", \"2\": \"\", \"3\": \"\"}\n")]
+    public void ReadRecords_SkipTrivialLinesWithRagged_ReadsThemAsRecords(bool implicitHeader, string expected) =>
+        Assert.AreEqual(expected, ReadAsJsonLines(new CsvReaderOptions { SkipTrivialLines = true, AllowRaggedInput = true, ImplicitHeader = implicitHeader }, "a,b\n1,2\n\n,,\n"));
+
+    [TestMethod]
     public void ReadRecords_ImplicitHeader_NamesFieldsByPosition()
     {
         string records = ReadAsJsonLines(new CsvReaderOptions { ImplicitHeader = true }, "a,b,c\n1,\"x,y\",3\n");

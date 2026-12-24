@@ -68,4 +68,16 @@ public sealed class TailVerbTests
     {
         Assert.AreEqual(MeasuredHelp.Tail, TailVerb.Usage);
     }
+
+    // Measured: mlr 6.24.0 with then put -q 'print NR'.
+    [TestMethod]
+    [DataRow(new[] { "-n", "1", "-g", "k" }, "3,4")]
+    [DataRow(new[] { "-n", "3" }, "3,4,5")]
+    [DataRow(new[] { "-n", "+4" }, "4,5")]
+    public void Parse_GivesTheNextVerbEachRecordsOwnContext(string[] flags, string expected)
+    {
+        string numbers = VerbRun.RecordNumbers(TailVerb.Verb, Fixtures.Numbered, flags);
+
+        Assert.AreEqual(expected, numbers);
+    }
 }

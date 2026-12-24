@@ -7,14 +7,24 @@ internal sealed class SyntaxContextLoader(SyntaxVariableResolver resolver)
     private const string SyntaxFileExtension = ".sublime-syntax";
     private const string ScopePrefix = "scope:";
 
+    private readonly SyntaxDefinitionBudget budget = new();
+    private int inlineDepth;
+
     public SyntaxContext LoadContext(YamlNode node)
     {
+        if (++inlineDepth > SyntaxDefinitionLimits.DeepestInlineContext)
+        {
+            throw new SyntaxDefinitionException(node.Line, "the contexts are nested too deeply");
+        }
+
         SyntaxContextBuilder builder = new();
         foreach (YamlNode item in YamlValues.RequireSequence(node, "a context").Items)
         {
+            budget.TakeItem(item);
             LoadItem(YamlValues.RequireMapping(item, "a context item"), builder);
         }
 
+        inlineDepth--;
         return builder.Build();
     }
 
@@ -49,8 +59,16 @@ internal sealed class SyntaxContextLoader(SyntaxVariableResolver resolver)
             item.Line);
     }
 
-    private SyntaxRegex ReadRegex(YamlNode node, string key)
-        => new(resolver.Resolve(YamlValues.RequireScalar(node, $"'{key}'"), node.Line));
+    /// <summary>Reads a pattern, its variables substituted.</summary>
+    /// <param name="node">The pattern as written.</param>
+    /// <param name="key">The key it is the value of, for errors.</param>
+    /// <returns>The pattern, not compiled yet.</returns>
+    public SyntaxRegex ReadRegex(YamlNode node, string key)
+    {
+        string pattern = resolver.Resolve(YamlValues.RequireScalar(node, $"'{key}'"), node.Line);
+        budget.TakePattern(pattern, node.Line);
+        return new SyntaxRegex(pattern);
+    }
 
     private MatchOperation? ReadOperation(YamlMapping item)
     {

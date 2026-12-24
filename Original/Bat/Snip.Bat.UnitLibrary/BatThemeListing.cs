@@ -32,7 +32,7 @@ internal sealed class BatThemeListing(BatSystem system, SnipInvocation invocatio
         }
         else
         {
-            ThemeListing.Write(target.Output, EmbeddedThemes.Names, selected, settings.LoopThrough);
+            ThemeListing.Write(target.Output, settings.Assets.ThemeNames, selected, settings.LoopThrough);
         }
 
         return 0;
@@ -41,7 +41,7 @@ internal sealed class BatThemeListing(BatSystem system, SnipInvocation invocatio
     private void PrintPreviews(BatSettings settings, string selected, SnipInvocation target)
     {
         BatInput sample = BatInput.FromText(BatInformationTexts.ThemePreview(system.Windows));
-        foreach (string theme in EmbeddedThemes.Names)
+        foreach (string theme in settings.Assets.ThemeNames)
         {
             using StringWriter name = new();
             ThemeListing.Write(name, [theme], selected, namesOnly: false);

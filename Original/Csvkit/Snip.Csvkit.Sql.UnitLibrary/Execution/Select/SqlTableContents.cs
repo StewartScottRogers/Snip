@@ -15,4 +15,7 @@ public sealed record SqlTableContents(IReadOnlyList<SqlTableColumn> Columns, IRe
     /// view, a common table expression).
     /// </summary>
     internal IEnumerable<long>? RowIds { get; init; }
+
+    /// <summary>What gives a VIRTUAL generated column's value in a row that has null in its place; null when no row does.</summary>
+    internal SqlVirtualColumnReader? VirtualColumns { get; init; }
 }

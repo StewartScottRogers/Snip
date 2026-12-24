@@ -138,7 +138,6 @@ public sealed class SqliteStrictTableTests
     [DataRow("CREATE TABLE t(a INT STRICT", "incomplete input")]
     [DataRow("CREATE TABLE t(a INT) STRICT; DROP TABLE t", "its sqlite_schema row does not hold its CREATE statement")]
     [DataRow("CREATE TABLE t(a INT PRIMARY KEY) STRICT, WITHOUT ROWID", "WITHOUT ROWID tables are not supported yet")]
-    [DataRow("CREATE TABLE t(a INT, b INT AS (a)) STRICT", "generated columns are not supported yet")]
     public void Open_SchemaRowThatIsDamagedOrNotSupported_IsRefusedAndNothingIsWritten(string sql, string reason)
     {
         SqliteFileBuilder builder = new();

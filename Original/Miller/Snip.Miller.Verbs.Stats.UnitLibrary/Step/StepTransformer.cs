@@ -30,8 +30,8 @@ internal sealed class StepTransformer(StepSettings settings) : IRecordTransforme
     private readonly int numberBackward = settings.Steppers.Max(spec => spec.NumberBackward);
     private readonly int numberForward = settings.Steppers.Max(spec => spec.NumberForward);
     private readonly Dictionary<string, StepGroup> groups = new(StringComparer.Ordinal);
-    private readonly LinkedList<(MillerMap Record, StepGroup Group)> pending = new();
-    private readonly Dictionary<MillerMap, LinkedListNode<(MillerMap Record, StepGroup Group)>> pendingByRecord = new(ReferenceEqualityComparer.Instance);
+    private readonly LinkedList<PendingRecord> pending = new();
+    private readonly Dictionary<MillerMap, LinkedListNode<PendingRecord>> pendingByRecord = new(ReferenceEqualityComparer.Instance);
 
     /// <inheritdoc/>
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
@@ -49,29 +49,30 @@ internal sealed class StepTransformer(StepSettings settings) : IRecordTransforme
         }
 
         group.Window.Ingest(record);
-        this.pendingByRecord.Add(record, this.pending.AddLast((record, group)));
+        this.pendingByRecord.Add(record, this.pending.AddLast(new PendingRecord(record, context, group)));
         this.Step(record, group, allocate: true);
 
         MillerMap? current = group.Window.Get(0);
         if (current is not null)
         {
-            sink.Emit(current);
-            this.pending.Remove(this.pendingByRecord[current]);
-            this.pendingByRecord.Remove(current);
+            this.pendingByRecord.Remove(current, out LinkedListNode<PendingRecord>? node);
+            this.pending.Remove(node!);
+            sink.Emit(current, node!.Value.Context);
         }
     }
 
     /// <inheritdoc/>
     public void EndOfStream(RecordContext context, IRecordSink sink)
     {
-        foreach ((MillerMap record, StepGroup group) in this.pending)
+        foreach ((MillerMap record, _, StepGroup group) in this.pending)
         {
             group.Window.Ingest(null);
             this.Step(record, group, allocate: false);
             MillerMap? current = group.Window.Get(0);
             if (current is not null)
             {
-                sink.Emit(current);
+                // Not always the record of this turn: a group with fewer records than the steppers look forward comes out later.
+                sink.Emit(current, this.pendingByRecord[current].Value.Context);
             }
         }
     }
@@ -98,4 +99,10 @@ internal sealed class StepTransformer(StepSettings settings) : IRecordTransforme
 
     private IStepper Allocate(StepperSpec spec, string valueFieldName) =>
         Makers[spec.Kind](spec, valueFieldName, settings);
+
+    /// <summary>A record whose later records have not all come yet.</summary>
+    /// <param name="Record">The record.</param>
+    /// <param name="Context">The context it was read with, which it is emitted with (ADR-0240).</param>
+    /// <param name="Group">Its group.</param>
+    private readonly record struct PendingRecord(MillerMap Record, RecordContext Context, StepGroup Group);
 }

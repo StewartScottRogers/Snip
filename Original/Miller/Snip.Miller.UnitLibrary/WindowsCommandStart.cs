@@ -1,13 +1,12 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
 namespace Snip.Miller;
 
 /// <summary>
-/// Starts a program on Windows whose standard input is an open file and whose standard output is read, as Go's <c>os.StartProcess</c>
+/// Starts a program on Windows with open files or pipes as its standard streams, as Go's <c>os.StartProcess</c>
 /// does. The BCL cannot: <see cref="Process"/> gives a child a pipe or this process's own input, and a command such as
 /// <c>set /p x= &amp; more</c> reads a pipe and a file differently (ADR-0321).
 /// </summary>
@@ -15,6 +14,7 @@ namespace Snip.Miller;
 internal static class WindowsCommandStart
 {
     private const int StandardInput = -10;
+    private const int StandardOutput = -11;
     private const int StandardError = -12;
     private const int SameAccess = 2;
     private const int UseStandardHandles = 0x100;
@@ -26,39 +26,28 @@ internal static class WindowsCommandStart
     private const int OpenExisting = 3;
     private const int BackupSemantics = 0x2000000;
 
-    /// <summary>Starts the program with this process's standard error.</summary>
+    /// <summary>Starts the program.</summary>
     /// <param name="program">Its path. No directory is searched for it.</param>
     /// <param name="commandLine">The command line, the program's name included.</param>
     /// <param name="environment">All its variables.</param>
-    /// <param name="input">Its standard input, or <see langword="null"/> for this process's own.</param>
-    /// <returns>What it writes.</returns>
+    /// <param name="streams">Its standard input, output and error, each <see langword="null"/> for this process's own.</param>
+    /// <returns>The started program.</returns>
     /// <exception cref="IOException">It did not start; the message is the system's.</exception>
-    public static StartedCommandOutput Start(string program, string commandLine, IDictionary<string, string?> environment, SafeHandle? input)
+    public static StartedProgram Start(string program, string commandLine, IDictionary<string, string?> environment, StandardHandles streams)
     {
-        AnonymousPipeServerStream output = new(PipeDirection.In, HandleInheritability.None);
+        nint input = InheritableOr(streams.Input, StandardInput);
+        nint output = InheritableOr(streams.Output, StandardOutput);
+        nint error = InheritableOr(streams.Error, StandardError);
         try
         {
-            nint inherited = Inheritable(input?.DangerousGetHandle() ?? GetStdHandle(StandardInput));
-            nint written = Inheritable(output.ClientSafePipeHandle.DangerousGetHandle());
-            nint error = Inheritable(GetStdHandle(StandardError));
-            try
-            {
-                Process? process = Start(program, commandLine, environment, [inherited, written, error]);
-                return new StartedCommandOutput(output, time => process?.WaitForExit(time) ?? true, () => process?.Kill(entireProcessTree: true));
-            }
-            finally
-            {
-                Close(inherited);
-                Close(written);
-                Close(error);
-                output.DisposeLocalCopyOfClientHandle();
-                GC.KeepAlive(input);
-            }
+            return Started(Start(program, commandLine, environment, [input, output, error]));
         }
-        catch
+        finally
         {
-            output.Dispose();
-            throw;
+            Close(input);
+            Close(output);
+            Close(error);
+            GC.KeepAlive(streams);
         }
     }
 
@@ -146,6 +135,11 @@ internal static class WindowsCommandStart
         Marshal.FreeHGlobal(attributes);
         throw new IOException(message);
     }
+
+    private static StartedProgram Started(Process? process) =>
+        new(time => process?.WaitForExit(time) ?? true, () => process?.ExitCode, () => process?.Kill(entireProcessTree: true));
+
+    private static nint InheritableOr(SafeHandle? handle, int standardHandle) => Inheritable(handle?.DangerousGetHandle() ?? GetStdHandle(standardHandle));
 
     private static nint Inheritable(nint handle)
     {

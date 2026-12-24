@@ -21,6 +21,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - Off Windows a name is bytes (ADR-0297): `PathBytes` holds one that is not UTF-8 as text that gives its bytes back. Never pass a path to a
   .NET file function there unless `PathBytes.HasByteOutsideUtf8` is false: .NET would reach another file. `Unix/UnixScanFiles` turns what
   `LibcDirectoryReader` (Unix only, excluded from coverage) reads into entries, and an entry the system will not describe has a `StatusRefusal`.
+- `-X` and `-G` files are read by `GoScannedLines`, line by line with the limit of Go's `bufio.Scanner` (ADR-0365): never read one whole.
 - `IgnoredDirectoryPatternFilter` reads `-I`, `-X` and `-G` patterns with the shared `Snip.GoRegex` as gdu's Go 1.27 does (ADR-0154, ADR-0263), with Go's error texts (`GoRegexSyntaxException`).
 
 ## Annexed and exclusive sizes (ADR-0264)

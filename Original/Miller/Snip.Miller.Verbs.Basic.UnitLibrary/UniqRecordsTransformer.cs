@@ -6,20 +6,21 @@ namespace Snip.Miller.Verbs.Basic;
 /// <param name="settings">The flags.</param>
 internal sealed class UniqRecordsTransformer(UniqSettings settings) : IRecordTransformer
 {
-    private readonly Dictionary<string, (MillerMap Record, long Count)> distinct = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (HeldRecord Held, long Count)> distinct = new(StringComparer.Ordinal);
     private readonly List<string> order = [];
 
     /// <inheritdoc/>
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
     {
         string key = RecordValues.RecordKey(record);
-        if (this.distinct.TryGetValue(key, out (MillerMap Record, long Count) seen))
+        if (this.distinct.TryGetValue(key, out (HeldRecord Held, long Count) seen))
         {
-            this.distinct[key] = (seen.Record, seen.Count + 1);
+            this.distinct[key] = (seen.Held, seen.Count + 1);
             return;
         }
 
-        this.distinct[key] = (record, 1);
+        // Only -c hands the record on at the end; without it the record would be kept for nothing.
+        this.distinct[key] = (settings.ShowCounts ? new HeldRecord(record, context) : default, 1);
         this.order.Add(key);
         if (!settings.ShowCounts && !settings.ShowDistinctCountOnly)
         {
@@ -32,10 +33,10 @@ internal sealed class UniqRecordsTransformer(UniqSettings settings) : IRecordTra
     {
         if (settings.ShowCounts)
         {
-            foreach ((MillerMap record, long count) in this.order.Select(key => this.distinct[key]))
+            foreach ((HeldRecord held, long count) in this.order.Select(key => this.distinct[key]))
             {
-                record.PutAtStart(settings.OutputFieldName, MillerValue.FromInt(count));
-                sink.Emit(record);
+                held.Record.PutAtStart(settings.OutputFieldName, MillerValue.FromInt(count));
+                sink.Emit(held.Record, held.Context);
             }
         }
         else if (settings.ShowDistinctCountOnly)

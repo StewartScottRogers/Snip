@@ -231,7 +231,6 @@ public sealed class SqliteSessionLoaderTests
 
     [TestMethod]
     [DataRow("CREATE TABLE t(a PRIMARY KEY) WITHOUT ROWID", "WITHOUT ROWID tables are not supported yet")]
-    [DataRow("CREATE TABLE t(a, b AS (a + 1))", "generated columns are not supported yet")]
     [DataRow("CREATE VIRTUAL TABLE t USING fts5(a)", "near \"VIRTUAL\": syntax error")]
     [DataRow("CREATE TABLE t(a,,)", "near \",\": syntax error")]
     [DataRow("CREATE TABLE t(a, a)", "duplicate column name: a")]

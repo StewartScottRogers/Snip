@@ -91,4 +91,15 @@ public sealed partial class Stats2VerbTests
 
     [GeneratedRegex(@"(?<==)-?[0-9.]+")]
     private static partial Regex Number();
+
+    // Measured: mlr 6.24.0 with then put -q 'print NR'.
+    [TestMethod]
+    [DataRow("stats2 -a linreg-ols --fit -f x,y -g k", "1,3,2,4")]
+    [DataRow("stats2 -a linreg-ols -f x,y -g k", "5,5")]
+    public void Transformer_Records_GivesTheNextVerbEachRecordsOwnContext(string arguments, string expected)
+    {
+        string numbers = StatsVerbRunner.RecordNumbers(arguments, "k=a,x=3,y=1\nk=b,x=1,y=4\nk=a,x=2,y=2\nk=b,x=2,y=9\nz=5\n");
+
+        Assert.AreEqual(expected, numbers);
+    }
 }

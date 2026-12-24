@@ -108,6 +108,41 @@ public sealed class TsvRecordReaderTests
     }
 
     [TestMethod]
+    [DataRow("a\tb\n1\t2\n\n3\t4\n", "a=1,b=2\na=3,b=4\n", DisplayName = "an empty line")]
+    [DataRow("a\tb\r\n1\t2\r\n\t\t\r\n3\t4\r\n\r\n", "a=1,b=2\na=3,b=4\n", DisplayName = "carriage returns")]
+    [DataRow("a\tb\n\t\n", "a=,b=\n", DisplayName = "a line as long as the header is a record")]
+    [DataRow("\n\t\n", "", DisplayName = "an empty header line")]
+    public void ReadRecords_SkipTrivialLines_PassesOverEmptyFieldsOfAnotherLength(string input, string expected)
+    {
+        using StringWriter output = new();
+        Read(input, new RecordReaderOptions(), new TsvInputOptions { SkipTrivialLines = true }, output, "t.tsv");
+
+        Assert.AreEqual(expected, output.ToString());
+    }
+
+    [TestMethod]
+    [DataRow("a\tb\n\n1\n", false, "mlr: TSV header/data length mismatch 2 != 1 at filename t.tsv line 3", DisplayName = "a short line")]
+    [DataRow("a\tb\n\t\t \n", false, "mlr: TSV header/data length mismatch 2 != 3 at filename t.tsv line 2", DisplayName = "a space")]
+    [DataRow("a\tb\n\t\t\n", true, "mlr: TSV header/data length mismatch 2 != 3 at filename t.tsv line 2", DisplayName = "an implicit header")]
+    public void ReadRecords_SkipTrivialLines_FailsWhereMlrDoes(string input, bool implicitHeader, string expected)
+    {
+        using StringWriter output = new();
+        MillerFormatException error = Assert.ThrowsExactly<MillerFormatException>(
+            () => Read(input, new RecordReaderOptions(), new TsvInputOptions { SkipTrivialLines = true, ImplicitHeader = implicitHeader }, output, "t.tsv"));
+
+        Assert.AreEqual(expected, error.Message);
+    }
+
+    [TestMethod]
+    public void ReadRecords_SkipTrivialLinesWithRagged_ReadsThemAsRecords()
+    {
+        using StringWriter output = new();
+        Read("a\tb\n\n\t\t\n", new RecordReaderOptions(), new TsvInputOptions { SkipTrivialLines = true, AllowRaggedInput = true }, output, "t.tsv");
+
+        Assert.AreEqual("a=,b=\na=,b=,3=\n", output.ToString());
+    }
+
+    [TestMethod]
     public void ReadRecords_EmptyHeaderLine_HasNoFieldsSoEmptyLinesAreEmptyRecords()
     {
         using StringWriter output = new();

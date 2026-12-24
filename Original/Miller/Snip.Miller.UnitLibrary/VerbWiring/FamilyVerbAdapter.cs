@@ -22,6 +22,9 @@ internal sealed class FamilyVerbAdapter(VerbEntry entry) : IMillerVerb
     public bool IgnoresInput => entry.IgnoresInput;
 
     /// <inheritdoc/>
+    public bool SkipsTrivialInputLines => entry.SkipsTrivialInputLines;
+
+    /// <inheritdoc/>
     public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, Func<string, MillerFileRead> readFile)
     {
         VerbParseResult parse = entry.Parse(arguments, verbIndex);

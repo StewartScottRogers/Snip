@@ -15,4 +15,9 @@ public interface IStatementTimeFunction : IScalarFunction
     /// <param name="statementTime">The one instant every <c>now</c> of the statement is.</param>
     /// <returns>The result.</returns>
     SqlValue Invoke(IReadOnlyList<SqlValue> arguments, DateTimeOffset statementTime);
+
+    /// <summary>Whether a call reads the statement's time or the local time zone, so that its value may differ another time.</summary>
+    /// <param name="arguments">The evaluated arguments.</param>
+    /// <returns>False when the arguments alone decide the value.</returns>
+    bool ReadsClock(IReadOnlyList<SqlValue> arguments);
 }

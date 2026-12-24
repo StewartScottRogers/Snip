@@ -6,6 +6,9 @@ namespace Snip.Bat.Syntax.Highlighting;
 /// <param name="clear">The clear applied when it is pushed, or <see langword="null"/> when it clears nothing.</param>
 internal sealed class LinkedContext(IReadOnlyList<string> metaScope, IReadOnlyList<string> metaContentScope, ClearScopesOperation? clear) : ILinkedContextEntry
 {
+    // The entries read to collect one context's patterns, included ones too. The bundled syntaxes reach a few thousand.
+    private const int MostEntries = 200_000;
+
     private IReadOnlyList<LinkedPattern>? matchPatterns;
 
     /// <summary>Gets the scopes given to the context's whole extent.</summary>
@@ -27,6 +30,48 @@ internal sealed class LinkedContext(IReadOnlyList<string> metaScope, IReadOnlyLi
     public bool UsesBackreferences => MatchPatterns.Any(pattern => pattern.HasBackreferences);
 
     /// <summary>Gets the context's match patterns in order, with included contexts' patterns in their place. They are collected
-    /// the first time they are read, once every context is linked.</summary>
-    public IReadOnlyList<LinkedPattern> MatchPatterns => matchPatterns ??= [.. Entries.SelectMany(entry => entry is LinkedPattern pattern ? [pattern] : ((LinkedContext)entry).MatchPatterns)];
+    /// the first time they are read, once every context is linked. An include of a context that is being included already adds
+    /// nothing, so a context may include itself.</summary>
+    /// <exception cref="SyntaxHighlightingException">The includes repeat each other too often.</exception>
+    public IReadOnlyList<LinkedPattern> MatchPatterns => matchPatterns ??= CollectMatchPatterns();
+
+    private List<LinkedPattern> CollectMatchPatterns()
+    {
+        List<LinkedPattern> patterns = [];
+        HashSet<LinkedContext> open = new(ReferenceEqualityComparer.Instance) { this };
+        Stack<(LinkedContext Context, int Next)> unread = new([(this, 0)]);
+        for (int read = 0; unread.TryPop(out (LinkedContext Context, int Next) at); read++)
+        {
+            if (read > MostEntries)
+            {
+                throw new SyntaxHighlightingException("the contexts of a syntax include each other too often");
+            }
+
+            if (at.Next == at.Context.Entries.Count)
+            {
+                open.Remove(at.Context);
+                continue;
+            }
+
+            unread.Push((at.Context, at.Next + 1));
+            AddEntry(at.Context.Entries[at.Next], patterns, open, unread);
+        }
+
+        return patterns;
+    }
+
+    private static void AddEntry(ILinkedContextEntry entry, List<LinkedPattern> patterns, HashSet<LinkedContext> open, Stack<(LinkedContext Context, int Next)> unread)
+    {
+        if (entry is LinkedPattern pattern)
+        {
+            patterns.Add(pattern);
+            return;
+        }
+
+        LinkedContext included = (LinkedContext)entry;
+        if (open.Add(included))
+        {
+            unread.Push((included, 0));
+        }
+    }
 }

@@ -29,6 +29,14 @@ public sealed class GoJsonNumberTests
         Assert.AreEqual((read, expected), (actual, value));
     }
 
+    // Out of an int64's range as gdu 6.0.0 on x64 gave each on Windows and on Linux.
     [TestMethod]
-    public void Truncate_RoundsTowardZero() => Assert.AreEqual((2L, -2L), (GoJsonNumber.Truncate(2.9), GoJsonNumber.Truncate(-2.9)));
+    [DataRow(2.9, 2L)]
+    [DataRow(-2.9, -2L)]
+    [DataRow(9223372036854774784.0, 9223372036854774784L)]
+    [DataRow(9223372036854775808.0, long.MinValue)]
+    [DataRow(-9223372036854775808.0, long.MinValue)]
+    [DataRow(1e19, long.MinValue)]
+    [DataRow(-1e300, long.MinValue)]
+    public void Truncate_RoundsTowardZero(double value, long expected) => Assert.AreEqual(expected, GoJsonNumber.Truncate(value));
 }

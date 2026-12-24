@@ -111,5 +111,9 @@ public sealed class MillerVerbOutputsTests
         public bool ShellIsCmd => false;
 
         public Stream StartReading(string command, string? inputFile, TextReader standardInput) => Stream.Null;
+
+        public void EndCommands(CancellationToken cancellation)
+        {
+        }
     }
 }

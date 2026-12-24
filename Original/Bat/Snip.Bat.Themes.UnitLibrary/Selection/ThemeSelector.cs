@@ -21,7 +21,7 @@ public static class ThemeSelector
     /// <param name="options">The theme options.</param>
     /// <param name="detector">Asks the terminal for its colour scheme, or <see langword="null"/> to ask nothing, as when the theme will not show.</param>
     /// <param name="error">Standard error, for the <c>auto:system</c> warning.</param>
-    /// <returns>The chosen name, which may name no theme; <see cref="EmbeddedThemes.Resolve"/> warns about that when the theme is loaded.</returns>
+    /// <returns>The chosen name, which may name no theme; <see cref="ThemeCatalogue.Resolve"/> warns about that when the theme is loaded.</returns>
     public static string SelectThemeName(ThemeOptions options, IColourSchemeDetector? detector, TextWriter error)
     {
         ArgumentNullException.ThrowIfNull(options);

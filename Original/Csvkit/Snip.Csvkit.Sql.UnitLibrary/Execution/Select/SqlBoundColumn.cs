@@ -12,10 +12,14 @@ namespace Snip.Csvkit.Sql.Execution.Select;
 /// <param name="Slots">The places in the row its value is read from, the first that is not NULL winning.</param>
 internal sealed record SqlBoundColumn(SqlSource Source, SqlTableColumn Column, IReadOnlyList<int> Slots)
 {
+    /// <summary>The source each of <see cref="Slots"/> belongs to.</summary>
+    internal IReadOnlyList<SqlSource> SlotSources { get; init; } = [Source];
+
     /// <summary>True for a column a USING or NATURAL join merged.</summary>
     internal bool IsMerged => Slots.Count > 1;
 
     /// <summary>The column's value in a row.</summary>
-    internal SqlValue ValueIn(IReadOnlyList<SqlValue> row) =>
-        Slots.Select(slot => row[slot]).FirstOrDefault(value => !value.IsNull) ?? SqlValue.Null;
+    /// <exception cref="SqlException">It is a VIRTUAL generated column, and its expression fails for the row.</exception>
+    internal SqlValue ValueIn(SqlValue[] row) =>
+        Slots.Zip(SlotSources, (slot, source) => source.ValueIn(row, slot)).FirstOrDefault(value => !value.IsNull) ?? SqlValue.Null;
 }
