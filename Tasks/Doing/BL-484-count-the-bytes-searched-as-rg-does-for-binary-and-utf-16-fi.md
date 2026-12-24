@@ -31,3 +31,4 @@ The searcher tells how many bytes it searched, so `--stats` and `--json` give rg
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 1f094ad6 b81cd524 db405df1.
