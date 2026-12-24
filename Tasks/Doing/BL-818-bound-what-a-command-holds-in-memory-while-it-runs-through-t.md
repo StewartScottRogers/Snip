@@ -32,3 +32,4 @@ One way to weigh first: a heap limit for the process (`System.GC.HeapHardLimit` 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 8e649f53 45a3a303.
