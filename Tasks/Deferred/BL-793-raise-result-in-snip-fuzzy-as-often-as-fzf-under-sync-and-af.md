@@ -1,5 +1,5 @@
 ---
-id: BL-784
+id: BL-793
 title: Raise result in snip fuzzy as often as fzf under --sync and after a repeated search action
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-784 — Raise result in snip fuzzy as often as fzf under --sync and after a repeated search action
+# BL-793 — Raise result in snip fuzzy as often as fzf under --sync and after a repeated search action
 
 ## Goal
 

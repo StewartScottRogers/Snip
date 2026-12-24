@@ -1,5 +1,5 @@
 ---
-id: BL-783
+id: BL-792
 title: Keep the cursor's row in snip fuzzy when a tracked reload does not find its item
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-783 — Keep the cursor's row in snip fuzzy when a tracked reload does not find its item
+# BL-792 — Keep the cursor's row in snip fuzzy when a tracked reload does not find its item
 
 ## Goal
 

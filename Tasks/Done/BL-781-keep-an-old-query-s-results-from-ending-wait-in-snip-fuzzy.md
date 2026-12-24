@@ -40,7 +40,7 @@ Two more faults of `wait`, not timing: `search(lib)`, then `change-query(lib)+wa
 
 Compared with fzf on Linux under `script`, one run each, equal in what is printed: `change-query` (once, twice, back to the first text, no match), `search`, `transform-search`, `disable-search`, `enable-search`, `toggle-search`, `toggle-sort`, `change-nth`, `exclude`, a hidden input, a query cut at 1,000 characters, `reload-sync`, and tracked `reload` and `reload-sync`. Only unit tests cover: abort, cancel and keys during the wait, `become` and `execute` after it, `--select-1`, `--exit-0`, a cached result, an empty list and a list still being read. `--filter` does not use the finder.
 
-The number of `result` events was not always the same: BL-784. The cursor's row when a tracked item is gone: BL-783.
+The number of `result` events was not always the same: BL-793. The cursor's row when a tracked item is gone: BL-792.
 
 Touches widened to the Session library, because only the matcher can say which search a result answers, and to the documents that said otherwise; no task in Doing named them.
 
