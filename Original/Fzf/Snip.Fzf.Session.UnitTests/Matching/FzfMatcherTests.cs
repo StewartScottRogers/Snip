@@ -101,11 +101,13 @@ public sealed class FzfMatcherTests
         matcher.Reset(new FzfMatchRequest(snapshot, "alpha"), cancelRunning: true);
         scheduler.RunOne();
         Assert.IsEmpty(Drain(matcher));
-        matcher.Reset(new FzfMatchRequest(snapshot, "beta"), cancelRunning: true);
+        FzfMatchRequest latest = new(snapshot, "beta");
+        matcher.Reset(latest, cancelRunning: true);
         scheduler.RunAll();
 
         List<FzfMatcherEvent> events = Drain(matcher);
         Assert.HasCount(2, events);
+        Assert.AreSame(latest, ((FzfResultsChanged)events[0]).Request);
         Assert.AreEqual("beta", ((FzfResultsChanged)events[0]).Result.QueryText);
         Assert.IsInstanceOfType<FzfMatcherIdle>(events[1]);
         Assert.AreEqual(350, matcher.Latest.Count);

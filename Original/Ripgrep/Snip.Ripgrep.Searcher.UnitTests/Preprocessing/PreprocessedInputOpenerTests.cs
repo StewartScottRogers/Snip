@@ -8,8 +8,8 @@ public sealed class PreprocessedInputOpenerTests
 {
     private static readonly ExecutableResolver AsGiven = new(isWindows: false, searchPath: null, isFile: _ => false);
 
-    private static PreprocessedInputOpener Opener(PreprocessingOptions options, FakeChildProcessStarter starter, ExecutableResolver? resolver = null, byte[]? fileBytes = null) =>
-        new(options, resolver ?? AsGiven, starter, _ => new MemoryStream(fileBytes ?? "plain text"u8.ToArray()));
+    private static PreprocessedInputOpener Opener(PreprocessingOptions options, FakeChildProcessStarter starter, ExecutableResolver? resolver = null, byte[]? fileBytes = null, List<PreprocessingDebugMessage>? messages = null) =>
+        new(options, resolver ?? AsGiven, starter, _ => new MemoryStream(fileBytes ?? "plain text"u8.ToArray()), messages is null ? null : messages.Add);
 
     private static string ReadAll(Stream stream)
     {
@@ -180,26 +180,31 @@ public sealed class PreprocessedInputOpenerTests
         string bin = Path.Combine(Path.GetTempPath(), "bin");
         ExecutableResolver noGzip = new(isWindows: true, bin, path => !path.EndsWith("gzip", StringComparison.Ordinal) && !path.Contains("gzip.", StringComparison.Ordinal));
         FakeChildProcessStarter starter = new();
-        PreprocessedInputOpener opener = Opener(new PreprocessingOptions { SearchZip = true }, starter, noGzip, fileBytes: [0x1F, 0x8B]);
+        List<PreprocessingDebugMessage> messages = [];
+        PreprocessedInputOpener opener = Opener(new PreprocessingOptions { SearchZip = true }, starter, noGzip, fileBytes: [0x1F, 0x8B], messages);
 
         Assert.IsNull(opener.Open("b.gz"));
         Assert.IsEmpty(starter.Started);
-        CollectionAssert.AreEqual(new[] { "gzip: could not find executable in PATH", "gzip: could not find executable in PATH" }, opener.DebugMessages.ToArray());
+        PreprocessingDebugMessage missing = new(615, "gzip: could not find executable in PATH");
+        CollectionAssert.AreEqual(new[] { missing, missing }, messages);
         using ChildProcessInput? xz = opener.Open("c.xz");
         Assert.AreEqual(Path.Join(bin, "xz"), starter.Started.Single().Program);
     }
 
     [TestMethod]
-    public void Open_DecompressorThatCannotStart_SearchesTheFileAsItIsWithADebugMessage()
+    [DataRow("b.gz", 259)]
+    [DataRow("b.txt", 306)]
+    public void Open_DecompressorThatCannotStart_SearchesTheFileAsItIsWithADebugMessage(string file, int sourceLine)
     {
         FakeChildProcessStarter starter = new();
         starter.Unstartable.Add("gzip");
-        PreprocessedInputOpener opener = Opener(new PreprocessingOptions { SearchZip = true }, starter);
+        List<PreprocessingDebugMessage> messages = [];
+        PreprocessedInputOpener opener = Opener(new PreprocessingOptions { SearchZip = true }, starter, fileBytes: [0x1F, 0x8B], messages: messages);
 
-        Assert.IsNull(opener.Open("b.gz"));
+        Assert.IsNull(opener.Open(file));
         Assert.AreEqual(
-            "b.gz: error spawning command '\"gzip\" \"-d\" \"-c\" \"--\" \"b.gz\"': No such file or directory (os error 2) (falling back to uncompressed reader)",
-            opener.DebugMessages.Single());
+            new PreprocessingDebugMessage(sourceLine, $"{file}: error spawning command '\"gzip\" \"-d\" \"-c\" \"--\" \"{file}\"': No such file or directory (os error 2) (falling back to uncompressed reader)"),
+            messages.Single());
     }
 
     [TestMethod]

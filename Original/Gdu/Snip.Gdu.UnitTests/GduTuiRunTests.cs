@@ -163,10 +163,81 @@ public sealed class GduTuiRunTests
         Assert.AreEqual(" Filtered by: time=mtime; since=2026-01-01 (date-only)", options.TimeFilterText);
     }
 
+    [TestMethod]
+    public void TuiOptions_NoStyleNorSorting_IsWhatGduHasByItself()
+    {
+        GduTuiOptions options = OptionsFor();
+
+        Assert.AreEqual(new GduTuiColours(), options.Colours);
+        Assert.IsTrue(options.UseUnicodeBars);
+        Assert.IsFalse(options.HeaderIsHidden || options.ShowBarPercentage || options.ShowItemCountBar);
+        Assert.AreEqual((string.Empty, string.Empty), (options.SortBy, options.SortOrder));
+    }
+
+    [TestMethod]
+    public void TuiOptions_EveryStyleAndSortingKey_ReachesTheUi()
+    {
+        machine.ConfigFiles.Files["/c.yaml"] = """
+            style:
+              header: {text-color: a1, background-color: a2, hidden: true}
+              footer: {text-color: b1, background-color: b2, number-color: b3}
+              selected-row: {text-color: c1, background-color: c2}
+              marked: {text-color: d1, background-color: d2}
+              result-row: {number-color: e1, directory-color: e2}
+              progress-modal: {current-item-path-max-len: 5, show-disk-progress-bar: false}
+              use-old-size-bar: true
+              show-bar-percentage: true
+              show-item-count-bar: true
+            sorting: {by: mtime, order: asc}
+            """;
+
+        GduTuiOptions options = OptionsFor("--config-file=/c.yaml");
+
+        GduTuiColours expected = new()
+        {
+            HeaderText = "a1",
+            HeaderBackground = "a2",
+            FooterText = "b1",
+            FooterBackground = "b2",
+            FooterNumber = "b3",
+            SelectedRowText = "c1",
+            SelectedRowBackground = "c2",
+            MarkedRowText = "d1",
+            MarkedRowBackground = "d2",
+            RowNumber = "e1",
+            DirectoryName = "e2",
+        };
+        Assert.AreEqual(expected, options.Colours);
+        Assert.IsTrue(options.HeaderIsHidden && options.ShowBarPercentage && options.ShowItemCountBar);
+        Assert.IsFalse(options.UseUnicodeBars);
+        Assert.AreEqual(("mtime", "asc"), (options.SortBy, options.SortOrder));
+    }
+
+    [TestMethod]
+    public void TuiOptions_NoUnicode_IsAsciiBarsWithoutTheSetting() => Assert.IsFalse(OptionsFor("--no-unicode").UseUnicodeBars);
+
+    [TestMethod]
+    [DataRow("style:\n  result-row:\n    number-color: \"\\e]0;hostile\\a\"\n    directory-color: \"\\e[31mhostile\"\n")]
+    [DataRow("style:\n  footer: {text-color: \"\\e]0;hostile\\a\", number-color: \"\\e[31mhostile\"}\n")]
+    [DataRow("style:\n  header: {text-color: \"\\e]0;hostile\\a\", background-color: \"\\e[31mhostile\"}\n")]
+    [DataRow("sorting: {by: \"\\e]0;hostile\\a\\e[31mhostile\"}\n")]
+    public void Run_SettingsHoldingEscapeSequences_NeverReachTheTerminalAsSuch(string configuration)
+    {
+        machine.ConfigFiles.Files["/c.yaml"] = configuration;
+        machine.Terminal.WaitsFor = "--- /work/t ---";
+
+        (int exitCode, _, _) = machine.Run("--config-file=/c.yaml", "t");
+
+        Assert.AreEqual(0, exitCode);
+        Assert.DoesNotContain("\e]0;hostile", machine.Terminal.Written);
+        Assert.DoesNotContain("\e[31mhostile", machine.Terminal.Written);
+        Assert.DoesNotContain("\a", machine.Terminal.Written);
+    }
+
     private GduTuiOptions OptionsFor(params string[] arguments)
     {
         GduOptions parsed = GduCommandLine.Parse(arguments, machine.ConfigFiles).Options!;
         SnipInvocation invocation = new(arguments, TextReader.Null, TextWriter.Null, TextWriter.Null, CancellationToken.None);
-        return new GduTuiRun(machine.Environment(), invocation, parsed, _ => throw new InvalidOperationException()).TuiOptions();
+        return new GduTuiRun(machine.Environment(), invocation, parsed, _ => throw new InvalidOperationException(), database: null).TuiOptions();
     }
 }

@@ -196,11 +196,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         List<string> roots,
         bool inTerminalUi)
     {
-        GduTuiRun terminalUi = new(
-            environment,
-            invocation,
-            options,
-            scanned => new ScanTreeLoad(filter => ScanForTerminalUi(options, filter, scanned), filters.All, scanned));
+        GduTuiRun terminalUi = new(environment, invocation, options, NewScansOf(options, filters, database), database);
         if (options.InputFile.Length > 0)
         {
             return Import(options, inTerminalUi ? terminalUi : null);
@@ -209,12 +205,19 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
         if (inTerminalUi)
         {
             log.AnalysisStarts(roots);
-            return terminalUi.Scan(paths, roots);
+            return options.ReadFromStorage ? terminalUi.BrowseStored(database!.Load(roots[0])) : terminalUi.Scan(paths, roots);
         }
 
         Func<ScanOutcome> analysis = AnalysisOf(options, database, roots[0], () => Scan(options, filters.All, paths, invocation.Cancellation));
         return PrintAnalysis(options, attributes, filters, analysis, roots);
     }
+
+    // The scans of the terminal UI. A database holds one root (gdu's checkMultiPathSupport), and so does an export.
+    private Func<IReadOnlyList<string>, ScanTreeLoad> NewScansOf(GduOptions options, GduScanFilters filters, ScanDatabase? database) => scanned => new ScanTreeLoad(
+        filter => ScanForTerminalUi(options, filter, scanned),
+        filters.All,
+        scanned,
+        database is null ? null : (scan, isStopped) => database.StoreScan(scanned[0], scan, isStopped));
 
     private int PrintAnalysis(GduOptions options, JsonExportAttributes attributes, GduScanFilters filters, Func<ScanOutcome> analysis, List<string> roots)
     {

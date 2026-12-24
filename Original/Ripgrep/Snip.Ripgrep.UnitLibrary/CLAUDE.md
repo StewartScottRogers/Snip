@@ -11,6 +11,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `Selecting/`: which files. `HaystackWalk` visits, `EntryRules` decides, `WalkedIgnoreRules` holds the ignore rules.
 - `Searching/`: reading files (`FileSearcher`), printing each line as it is found (`MatchReporter`, `FilePrinter`), what comes between and
   after files (`ResultWriter`), and holding output back as rg does (`HeldOutputStream`, ADR-0317).
+- `Logging/`: the messages of `--debug` and `--trace` (ADR-0322). `LogSource` lists each with its place in rg's source. The log is null
+  without them: write `log?.Write(...)`, and work nothing out before it.
 - `Assets/`: rg 16.0.0's own texts, captured from the pinned Windows binary. U+240D stands for a carriage return.
 
 ## Rules (ADR-0176)

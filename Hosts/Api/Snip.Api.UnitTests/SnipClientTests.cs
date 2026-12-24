@@ -25,4 +25,28 @@ public sealed class SnipClientTests
         Assert.AreEqual(2, result.ExitCode);
         StringAssert.Contains(result.StandardError, "unknown command 'nope'");
     }
+
+    // BL-482: the messages of --debug come on standard error, as they do at a terminal.
+    [TestMethod]
+    public async Task RunAsync_SearchWithDebug_TellsWhyAFileIsSkipped()
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("snip-api-");
+        try
+        {
+            await File.WriteAllTextAsync(Path.Join(directory.FullName, ".hidden"), "hello\n");
+            await File.WriteAllTextAsync(Path.Join(directory.FullName, "shown"), "hello\n");
+            SnipClient client = SnipClients.CreateDefault();
+
+            SnipResult plain = await client.RunAsync(["search", "hello", directory.FullName]);
+            SnipResult debugged = await client.RunAsync(["search", "--debug", "hello", directory.FullName]);
+
+            Assert.AreEqual(string.Empty, plain.StandardError);
+            Assert.AreEqual(plain with { StandardError = debugged.StandardError }, debugged);
+            StringAssert.Contains(debugged.StandardError, $": ignoring {Path.Join(directory.FullName, ".hidden")}: Ignore(IgnoreMatch(Hidden))\n");
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
 }

@@ -1,3 +1,5 @@
+using System.Globalization;
+using Snip.Ripgrep.Logging;
 using Snip.Ripgrep.Matcher;
 using Snip.Ripgrep.Printer.Standard;
 using Snip.Ripgrep.Searcher.Preprocessing;
@@ -14,8 +16,9 @@ namespace Snip.Ripgrep.Searching;
 /// <param name="standardInput">Standard input.</param>
 /// <param name="environment">The machine.</param>
 /// <param name="messages">Where files that cannot be read are reported.</param>
+/// <param name="log">Where <c>--trace</c> tells how files are searched and <c>--debug</c> why a search stops; null without them.</param>
 internal sealed class FileSearcher(
-    RipgrepMatcher matcher, InputSettings inputs, OutputSettings output, PreprocessedInputOpener? opener, StandardInput standardInput, RipgrepEnvironment environment, RipgrepMessages messages)
+    RipgrepMatcher matcher, InputSettings inputs, OutputSettings output, PreprocessedInputOpener? opener, StandardInput standardInput, RipgrepEnvironment environment, RipgrepMessages messages, RipgrepLog? log)
 {
     private readonly Lock opening = new();
 
@@ -28,6 +31,7 @@ internal sealed class FileSearcher(
     {
         long started = environment.Clock.GetTimestamp();
         BinaryDetection detection = inputs.DetectionFor(haystack);
+        log?.Write(LogSource.BinaryDetection, $"{haystack.Path}: binary detection: BinaryDetection({Describe(detection)})");
         MatchReporter reporter = new(matcher, output, file, inputs.Replacement, inputs.InvertsMatch, detection);
         long searched = 0;
         isComplete = false;
@@ -56,8 +60,30 @@ internal sealed class FileSearcher(
         reporter.LooksInReportedLines = (isMapped || matcher.SearchesAcrossLines) && detection != BinaryDetection.None;
         CountingStream counted = new(stream, haystack.IsStandardInput ? file.SendBeforeWaiting : null);
         long searched = Report(counted, inputs.Searcher with { BinaryDetection = detection, DetectBinaryInFirstBufferOnly = isMapped }, reporter);
+        LogStop(haystack.Path, reporter.Binary);
         (stream as ChildProcessInput)?.Finish();
         return searched;
+    }
+
+    private static string Describe(BinaryDetection detection) => detection == BinaryDetection.None ? "None" : detection + "(0)";
+
+    private void LogStop(string path, BinaryFinding? binary)
+    {
+        if (log is not null && binary is { StoppedSearch: true })
+        {
+            log.Write(StopSource(), string.Create(CultureInfo.InvariantCulture, $"ignoring {path}: found binary data at offset {binary.Offset}"));
+        }
+    }
+
+    // Each of rg's printers says it for itself.
+    private LogSource StopSource()
+    {
+        if (output.IsJson)
+        {
+            return LogSource.BinaryInJson;
+        }
+
+        return output.PrintsLines ? LogSource.BinaryInLines : LogSource.BinaryInSummary;
     }
 
     // rg maps a file only when it needs no decoding.

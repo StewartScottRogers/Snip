@@ -6,7 +6,7 @@ namespace Snip.Miller.Formats.Xtab;
 /// <summary>
 /// Reads XTAB: each stanza of lines between blank lines is one record, each line one field, its name then its value
 /// after the pair separator. Lines end at the field separator (<c>--ifs</c>); the record separator is not used.
-/// Passed comment lines of a stanza go out, each followed by the field separator, before its record.
+/// Passed comment lines go out as they are read, each followed by the field separator, so those of a stanza come before its record.
 /// </summary>
 public sealed class XtabRecordReader : IRecordReader
 {
@@ -38,12 +38,11 @@ public sealed class XtabRecordReader : IRecordReader
     private IEnumerable<MillerMap> ReadStanzas(IEnumerable<string> lines, TextWriter commentOutput)
     {
         List<string> dataLines = [];
-        List<string> commentLines = [];
         foreach (string line in lines)
         {
             if (this.IsComment(line))
             {
-                this.KeepComment(line, commentLines);
+                this.PassComment(line, commentOutput);
             }
             else if (line.Length > 0)
             {
@@ -51,20 +50,18 @@ public sealed class XtabRecordReader : IRecordReader
             }
             else if (dataLines.Count > 0)
             {
-                yield return this.EndStanza(dataLines, commentLines, commentOutput);
+                yield return this.EndStanza(dataLines);
             }
         }
 
-        this.WriteComments(commentLines, commentOutput);
         if (dataLines.Count > 0)
         {
-            yield return this.EndStanza(dataLines, commentLines, commentOutput);
+            yield return this.EndStanza(dataLines);
         }
     }
 
-    private MillerMap EndStanza(List<string> dataLines, List<string> commentLines, TextWriter commentOutput)
+    private MillerMap EndStanza(List<string> dataLines)
     {
-        this.WriteComments(commentLines, commentOutput);
         MillerMap record = new();
         foreach (string line in dataLines)
         {
@@ -76,22 +73,12 @@ public sealed class XtabRecordReader : IRecordReader
         return record;
     }
 
-    private void WriteComments(List<string> commentLines, TextWriter commentOutput)
-    {
-        foreach (string line in commentLines)
-        {
-            commentOutput.Write(line);
-            commentOutput.Write(this.lineSeparator);
-        }
-
-        commentLines.Clear();
-    }
-
-    private void KeepComment(string line, List<string> commentLines)
+    private void PassComment(string line, TextWriter commentOutput)
     {
         if (this.settings.Comments == CommentHandling.Pass)
         {
-            commentLines.Add(line);
+            commentOutput.Write(line);
+            commentOutput.Write(this.lineSeparator);
         }
     }
 

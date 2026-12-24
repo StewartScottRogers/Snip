@@ -60,10 +60,10 @@ internal sealed class StoredTree(IEnumerable<StoredItem> items, char separator)
     private DiskFile BuildFile(StoredItem stored)
     {
         ScanEntryKind kind = stored.Flag == DiskItemFlag.NotRegular ? ScanEntryKind.Other : ScanEntryKind.RegularFile;
+        // Not marked as hard-linked: the stored sizes say which link is counted, and as in gdu a deleted one takes away only its own.
         ScanEntry entry = new(stored.Name, stored.Name, kind, stored.ApparentSize, stored.DiskUsage, TimeOf(stored))
         {
             Inode = stored.Inode == 0 ? null : stored.Inode,
-            LinkCount = stored.Inode == 0 ? 1 : 2,
         };
         return new DiskFile(stored.Name, entry) { ItemCount = stored.ItemCount, Flag = stored.Flag, ParentPathSeparator = separator };
     }

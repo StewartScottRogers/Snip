@@ -8,17 +8,17 @@ internal sealed class StoredItemList
 {
     private readonly List<StoredItem> _items = [];
     private readonly HashSet<(ulong? Device, ulong? Inode)> _countedLinks = [];
+    private readonly bool _isStored;
 
-    private StoredItemList()
-    {
-    }
+    private StoredItemList(bool isStored) => _isStored = isStored;
 
     /// <summary>Lists the rows of a tree in id order.</summary>
     /// <param name="root">The scanned root, with its totals computed.</param>
     /// <param name="separator">The separator between names in a path.</param>
-    public static IReadOnlyList<StoredItem> Of(DiskDirectory root, char separator)
+    /// <param name="isStored">Whether <see cref="StoredTree"/> built the tree: its sizes already tell which hard link is counted, and that need not be the first when gdu stored it.</param>
+    public static IReadOnlyList<StoredItem> Of(DiskDirectory root, char separator, bool isStored = false)
     {
-        StoredItemList list = new();
+        StoredItemList list = new(isStored);
         list.AddTree(root, new DiskItemOrder(separator).BaseName(root));
         return list._items;
     }
@@ -43,10 +43,8 @@ internal sealed class StoredItemList
 
     private StoredItem RowOf(DiskItem item, long? parentId, string name)
     {
-        // A file met through another hard link before is counted there, so in the order the totals were computed in.
-        DiskFile? link = item is DiskFile { IsHardLinked: true } file ? file : null;
-        bool counts = link is null || _countedLinks.Add((link.Device, link.Inode));
-        (long apparentSize, long diskUsage) = counts ? (item.ApparentSize, item.DiskUsage) : (0, 0);
+        DiskFile? link = LinkOf(item);
+        (long apparentSize, long diskUsage) = CountsSize(link) ? (item.ApparentSize, item.DiskUsage) : (0, 0);
         return new StoredItem(
             _items.Count + 1,
             parentId,
@@ -59,6 +57,12 @@ internal sealed class StoredItemList
             link?.Inode ?? 0,
             item.Flag);
     }
+
+    // The file whose inode is stored: one with other hard links.
+    private DiskFile? LinkOf(DiskItem item) => item is DiskFile file && (_isStored || file.IsHardLinked) ? file : null;
+
+    // A file met through another hard link before is counted there, so in the order the totals were computed in.
+    private bool CountsSize(DiskFile? link) => _isStored || link is null || _countedLinks.Add((link.Device, link.Inode));
 
     // A half of a surrogate pair, which Windows allows in a name, has no UTF-8 form and is stored as U+FFFD; the bytes of a name on Linux and macOS are kept.
     private static string WellFormed(string name) => PathBytes.TextOf(PathBytes.Of(name));

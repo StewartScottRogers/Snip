@@ -52,4 +52,27 @@ public sealed class GitDeltaApplierTests
 
         Assert.ThrowsExactly<InvalidDataException>(() => GitDeltaApplier.Apply(new byte[3], delta));
     }
+
+    [TestMethod]
+    public void Apply_CopyFromOutsideTheBase_Throws() =>
+        Assert.ThrowsExactly<InvalidDataException>(() => GitDeltaApplier.Apply(new byte[3], DeltaBuilder.Build(3, 2, DeltaBuilder.Copy(2, 2))));
+
+    [TestMethod]
+    public void Apply_MoreThanTheTargetHolds_Throws() =>
+        Assert.ThrowsExactly<InvalidDataException>(() => GitDeltaApplier.Apply(new byte[3], DeltaBuilder.Build(3, 1, DeltaBuilder.Copy(0, 2))));
+
+    [TestMethod]
+    public void Apply_CutShort_Throws()
+    {
+        Assert.ThrowsExactly<InvalidDataException>(() => GitDeltaApplier.Apply(new byte[3], [0x83]));
+        Assert.ThrowsExactly<InvalidDataException>(() => GitDeltaApplier.Apply(new byte[3], [.. DeltaBuilder.Build(3, 4), 4, 1]));
+    }
+
+    [TestMethod]
+    public void Apply_TargetLargerThanAnyCommitOrTree_Throws() =>
+        Assert.ThrowsExactly<InvalidDataException>(() => GitDeltaApplier.Apply(new byte[3], DeltaBuilder.Build(3, int.MaxValue)));
+
+    [TestMethod]
+    public void Apply_SizeWithNoEnd_Throws() =>
+        Assert.ThrowsExactly<InvalidDataException>(() => GitDeltaApplier.Apply(new byte[3], [.. Enumerable.Repeat((byte)0xff, 40)]));
 }

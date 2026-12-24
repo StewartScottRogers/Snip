@@ -2,49 +2,70 @@ using Snip.Gdu.Tui.Screen;
 
 namespace Snip.Gdu.Tui.Widgets;
 
-/// <summary>gdu 6.0.0's colours, measured from the pinned binary, with and without <c>-c</c>.</summary>
+/// <summary>
+/// gdu 6.0.0's colours, measured from the pinned binary, with and without <c>-c</c>, and those the config file changes. Where gdu
+/// writes a colour of the config file into a tview style tag, the tag is here (<see cref="TaggedText"/>).
+/// </summary>
 /// <param name="useColours">Whether the UI is in colour.</param>
-internal sealed class TuiTheme(bool useColours)
+/// <param name="colours">The colours the config file can change.</param>
+internal sealed class TuiTheme(bool useColours, GduTuiColours colours)
 {
+    /// <summary>The tag of bold text in the colour the text has.</summary>
+    public const string BoldTag = "[::b]";
+
+    /// <summary>The tag that goes back to the colour at the start of the text.</summary>
+    public const string PlainTag = "[-::]";
+
     private static readonly TerminalColour Black = TerminalColour.Palette(0);
     private static readonly TerminalColour Green = TerminalColour.Palette(2);
     private static readonly TerminalColour Grey = TerminalColour.Palette(8);
     private static readonly TerminalColour Red = TerminalColour.Palette(9);
     private static readonly TerminalColour Yellow = TerminalColour.Palette(11);
     private static readonly TerminalColour Blue = TerminalColour.Palette(12);
-    private static readonly TerminalColour Aqua = TerminalColour.Palette(14);
     private static readonly TerminalColour White = TerminalColour.Palette(15);
-    private static readonly TerminalColour BarBackground = TerminalColour.Rgb(0x2479D0);
 
-    /// <summary>Gets the header's style, and the footer's where it has no text.</summary>
-    public CellStyle Bar { get; } = new(TerminalColour.Rgb(0x000000), BarBackground);
+    /// <summary>Initializes a new instance of the <see cref="TuiTheme"/> class with gdu's own colours.</summary>
+    /// <param name="useColours">Whether the UI is in colour.</param>
+    public TuiTheme(bool useColours)
+        : this(useColours, new GduTuiColours())
+    {
+    }
 
-    /// <summary>Gets the footer's text.</summary>
-    public CellStyle FooterText { get; } = Choose<CellStyle>(useColours, new(TerminalColour.Rgb(0x000000), BarBackground), new(Black, White));
+    /// <summary>Gets the header's style, the same with and without colours.</summary>
+    public CellStyle Header { get; } = new(NamedColour.Find(colours.HeaderText), NamedColour.Find(colours.HeaderBackground));
 
-    /// <summary>Gets the footer's numbers.</summary>
-    public CellStyle FooterNumber { get; } = Choose<CellStyle>(useColours, new(TerminalColour.Rgb(0xFFFFFF), BarBackground, IsBold: true), new(Black, White, IsBold: true));
+    /// <summary>Gets the footer's style before its first tag and where it has no text, the same with and without colours.</summary>
+    public CellStyle Footer { get; } = new(NamedColour.Find(colours.FooterText), NamedColour.Find(colours.FooterBackground));
+
+    /// <summary>Gets the tag of the footer's text.</summary>
+    public string FooterTextTag { get; } = Choose(useColours, $"[{colours.FooterText}:{colours.FooterBackground}:-]", "[black:white:-]");
+
+    /// <summary>Gets the tag of the footer's numbers.</summary>
+    public string FooterNumberTag { get; } = Choose(useColours, $"[{colours.FooterNumber}:{colours.FooterBackground}:b]", "[black:white:b]");
 
     /// <summary>Gets bold text in the terminal's own colours: the path, the bars, a file's name.</summary>
     public CellStyle Strong { get; } = new(default, IsBold: true);
 
-    /// <summary>Gets a listed item's numbers.</summary>
-    public CellStyle RowNumber { get; } = new(Choose(useColours, TerminalColour.Rgb(0xE67100), default), IsBold: true);
+    /// <summary>Gets the tag of a listed item's numbers.</summary>
+    public string RowNumberTag { get; } = Choose(useColours, $"[{colours.RowNumber}::b]", BoldTag);
 
-    /// <summary>Gets a listed directory's name.</summary>
-    public CellStyle DirectoryName { get; } = new(Choose(useColours, TerminalColour.Rgb(0x3498DB), default), IsBold: true);
+    /// <summary>Gets the tag of a listed directory's name.</summary>
+    public string DirectoryNameTag { get; } = Choose(useColours, $"[{colours.DirectoryName}::b]", BoldTag);
 
-    /// <summary>Gets a listed symbolic link's name when its target is shown.</summary>
-    public CellStyle LinkName { get; } = new(Choose(useColours, Aqua, default), IsBold: true);
+    /// <summary>Gets the tag of a listed symbolic link's name when its target is shown.</summary>
+    public string LinkNameTag { get; } = Choose(useColours, "[aqua::b]", string.Empty);
 
     /// <summary>Gets the text of an ignored row.</summary>
     public CellStyle IgnoredRow { get; } = new(Yellow);
 
     /// <summary>Gets the text of a marked row and all of its background, the same with and without colours.</summary>
-    public CellStyle MarkedRow { get; } = new(White, Blue);
+    public CellStyle MarkedRow { get; } = new(FindOr(colours.MarkedRowText, White), FindOr(colours.MarkedRowBackground, Blue));
 
     /// <summary>Gets the selected row.</summary>
-    public CellStyle SelectedRow { get; } = new(White, Choose(useColours, Green, Grey), IsBold: true);
+    public CellStyle SelectedRow { get; } = Choose<CellStyle>(
+        useColours,
+        new(FindOr(colours.SelectedRowText, White), FindOr(colours.SelectedRowBackground, Green), IsBold: true),
+        new(White, Grey, IsBold: true));
 
     /// <summary>Gets the inside and border of a text box.</summary>
     public CellStyle Box { get; } = new(default, Black);
@@ -79,6 +100,8 @@ internal sealed class TuiTheme(bool useColours)
     /// <summary>A dialog's text.</summary>
     /// <param name="background">The dialog's background.</param>
     public static CellStyle DialogText(TerminalColour background) => new(White, background);
+
+    private static TerminalColour FindOr(string name, TerminalColour colour) => name.Length == 0 ? colour : NamedColour.Find(name);
 
     private static T Choose<T>(bool useColours, T coloured, T plain) => useColours ? coloured : plain;
 }

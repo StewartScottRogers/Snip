@@ -71,6 +71,8 @@ internal static class RipgrepAiHelp
         - `-q`, `--quiet`; `--stats`; `-0`, `--null`; `--path-separator <byte>`.
         - `--context-separator`, `--field-match-separator`, `--field-context-separator <text>`: escapes such as `\t` and `\x7F` work.
         - `--no-messages`, `--no-ignore-messages`: do not print errors about files, or about ignore files.
+        - `--debug`: tell on standard error why each file is skipped, which ignore files are read, and how the options were resolved;
+          `--trace` tells more. Standard output and the exit code stay the same. The last of the two wins.
         - `-h`, `--help`, `-V`, `--version`, `--generate <kind>`: rg's own texts, which name options not ported here.
 
         When it is printed:
@@ -81,7 +83,7 @@ internal static class RipgrepAiHelp
         - On several threads each file is printed whole when its search ends, `--line-buffered` or not. So is a file under `-U` whose
           matches may cross lines.
 
-        Not yet ported, refused with exit code 2 and "not yet ported from ripgrep": `--regex-size-limit`, `--debug` and `--trace`.
+        Not yet ported, refused with exit code 2 and "not yet ported from ripgrep": `--regex-size-limit`.
         `--dfa-size-limit` and `--mmap` are accepted and change no results.
 
         Exit codes:

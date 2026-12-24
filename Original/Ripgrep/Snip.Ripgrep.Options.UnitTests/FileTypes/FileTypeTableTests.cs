@@ -194,4 +194,14 @@ public sealed class FileTypeTableTests
         Assert.ThrowsExactly<ArgumentNullException>(() => new FileTypeTable().Add(null!));
         Assert.ThrowsExactly<ArgumentNullException>(() => new FileTypeTable().Select(null!));
     }
+
+    // rg 16.0.0 --debug shows them in this order, which is not the sorted one of --type-list.
+    [TestMethod]
+    public void Build_BuiltInType_KeepsRipgrepsOrderOfGlobs()
+    {
+        FileTypeTable table = new();
+        table.Select("md");
+
+        CollectionAssert.AreEqual(new[] { "*.markdown", "*.md", "*.mdown", "*.mdwn", "*.mkd", "*.mkdn", "*.mdx" }, table.Build().FindDecidingType("a.md")!.Globs.ToArray());
+    }
 }

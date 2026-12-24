@@ -5,6 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Snip.Eza.Metadata.UnitLibrary\Snip.Eza.Metadata.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\Ignore\Snip.Ignore.UnitLibrary\Snip.Ignore.UnitLibrary.csproj" />
   </ItemGroup>
 

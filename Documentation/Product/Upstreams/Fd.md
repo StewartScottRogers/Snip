@@ -35,6 +35,14 @@ is **MIT OR Apache-2.0**, from `Cargo.toml` and `LICENSE-MIT` in <https://static
 [Bat.md](Bat.md) records it already. Its `base_strategy` source was read on 2026-12-23 (BL-452) and `FdGlobalIgnoreFiles` follows its
 rule, so its notice in `THIRD-PARTY-NOTICES.txt` names `snip find` too.
 
+### The crate behind the colours
+
+fd 10.5.2 chooses each result's colour with the `lscolors` crate, which its `Cargo.lock` pins at 0.21.0. Its licence is **MIT OR
+Apache-2.0**, confirmed on 2026-12-23 (BL-583) from `Cargo.toml`, `LICENSE-MIT` and `LICENSE-APACHE` in
+<https://static.crates.io/crates/lscolors/lscolors-0.21.0.crate>, whose SHA-256 equals the lock file's checksum.
+Its source was read after that, and `FdColourTable` and `FdColourStyle` follow its rules (ADR-0324), so `THIRD-PARTY-NOTICES.txt`
+holds its notice.
+
 ## How the port is made
 
 **The port may read fd's source** and translate it to C#. ADR-0003 asks for the licence to be

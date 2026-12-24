@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Text;
+using Snip.Eza.Metadata.Reading;
 
 namespace Snip.Eza.Git.Objects;
 
@@ -10,19 +12,18 @@ internal static class LooseObjectReader
     public static GitObject? Read(string objectsDirectory, string id)
     {
         string path = Path.Combine(objectsDirectory, id[..2], id[2..]);
-        if (!File.Exists(path))
+        if (!SystemRegularFile.Exists(path))
         {
             return null;
         }
 
         using FileStream file = File.OpenRead(path);
         using ZLibStream zlib = new(file, CompressionMode.Decompress);
-        using MemoryStream inflated = new();
-        zlib.CopyTo(inflated);
-        return Parse(inflated.ToArray());
+        return Parse(GitObjectInflater.ReadUpTo(zlib, GitObjectInflater.MaximumLength));
     }
 
     /// <summary>Splits an inflated loose object into its type and content.</summary>
+    /// <exception cref="InvalidDataException">The header is missing or gives another length than the content has.</exception>
     public static GitObject Parse(byte[] raw)
     {
         int nul = Array.IndexOf(raw, (byte)0);
@@ -32,7 +33,10 @@ internal static class LooseObjectReader
             throw new InvalidDataException("Loose object has no '<type> <size>' header.");
         }
 
-        GitObjectType type = GitObjectTypeNames.FromName(Encoding.ASCII.GetString(raw, 0, space));
-        return new GitObject(type, raw[(nul + 1)..]);
+        byte[] content = raw[(nul + 1)..];
+        string size = Encoding.ASCII.GetString(raw, space + 1, nul - space - 1);
+        return size == content.Length.ToString(CultureInfo.InvariantCulture)
+            ? new GitObject(GitObjectTypeNames.FromName(Encoding.ASCII.GetString(raw, 0, space)), content)
+            : throw new InvalidDataException("Loose object is not as long as its header says.");
     }
 }

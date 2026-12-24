@@ -86,21 +86,31 @@ public sealed class IgnoreDirectory
     /// <summary>What the ignore files say about this directory's entry <paramref name="name"/>.</summary>
     /// <param name="name">The entry's name, without a path.</param>
     /// <param name="isDirectory">Whether the entry is a directory.</param>
-    public IgnoreMatch Match(string name, bool isDirectory)
+    public IgnoreMatch Match(string name, bool isDirectory) => FindDecidingRule(name, isDirectory) switch
+    {
+        null => IgnoreMatch.None,
+        { IsWhitelist: true } => IgnoreMatch.Whitelisted,
+        _ => IgnoreMatch.Ignored,
+    };
+
+    /// <summary>The line of an ignore file that decides about this directory's entry <paramref name="name"/>; null when none matches it.</summary>
+    /// <param name="name">The entry's name, without a path.</param>
+    /// <param name="isDirectory">Whether the entry is a directory.</param>
+    public IgnoreRule? FindDecidingRule(string name, bool isDirectory)
     {
         ArgumentNullException.ThrowIfNull(name);
         for (int kind = 0; kind < _rulesByKind.Length; kind++)
         {
-            IgnoreMatch match = kind == _rulesByKind.Length - 2 && !GitFilesApply(_isInRepository)
-                ? IgnoreMatch.None
-                : MatchNearest(_rulesByKind[kind], name, isDirectory, kind >= _loader.Kinds.Count && name == _nameMatchedAsEmptyPath);
-            if (match != IgnoreMatch.None)
+            IgnoreRule? rule = kind == _rulesByKind.Length - 2 && !GitFilesApply(_isInRepository)
+                ? null
+                : FindInNearest(_rulesByKind[kind], name, isDirectory, kind >= _loader.Kinds.Count && name == _nameMatchedAsEmptyPath);
+            if (rule is not null)
             {
-                return match;
+                return rule;
             }
         }
 
-        return IgnoreMatch.None;
+        return null;
     }
 
     /// <summary>
@@ -117,18 +127,18 @@ public sealed class IgnoreDirectory
         _ => !_loader.Options.IncludeHidden && (hasHiddenAttribute || name.StartsWith('.')),
     };
 
-    private static IgnoreMatch MatchNearest(AppliedIgnoreRules[] nearestFirst, string name, bool isDirectory, bool isEmptyPath)
+    private static IgnoreRule? FindInNearest(AppliedIgnoreRules[] nearestFirst, string name, bool isDirectory, bool isEmptyPath)
     {
         foreach (AppliedIgnoreRules rules in nearestFirst)
         {
-            IgnoreMatch match = isEmptyPath ? rules.Rules.Match("", isDirectory) : rules.Match(name, isDirectory);
-            if (match != IgnoreMatch.None)
+            IgnoreRule? rule = isEmptyPath ? rules.Rules.Find("", isDirectory) : rules.Find(name, isDirectory);
+            if (rule is not null)
             {
-                return match;
+                return rule;
             }
         }
 
-        return IgnoreMatch.None;
+        return null;
     }
 
     private static Stack<string> AncestorsFromTheTop(string fullPath)

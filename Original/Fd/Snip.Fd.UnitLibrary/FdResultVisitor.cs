@@ -7,12 +7,12 @@ namespace Snip.Fd;
 /// <summary>Hands each walked entry that passes fd's filters to <paramref name="reportMatch"/>, and each walk error to <paramref name="reportProblem"/>.</summary>
 /// <param name="filter">The filters an entry must pass.</param>
 /// <param name="inspector">Describes an entry to the filters.</param>
-/// <param name="reads">What the filters or the result colours need read about an entry.</param>
+/// <param name="reads">What the filters need read about an entry.</param>
 /// <param name="minimumDepth">The walk's minimum depth: a link to nothing nearer its search root is not a result.</param>
-/// <param name="reportMatch">Takes each match and what was read of it: prints it, or keeps it for <c>--exec</c>.</param>
+/// <param name="reportMatch">Takes each match, and the same entry with a followed link given as its target: prints it, or keeps it for <c>--exec</c>.</param>
 /// <param name="reportProblem">Takes each path the walk could not use, but for a link to nothing, which is an entry.</param>
 internal sealed class FdResultVisitor(
-    EntryFilter filter, FdEntryInspector inspector, FdEntryReads reads, int minimumDepth, Action<WalkEntry, FilterEntry> reportMatch, Action<WalkProblem> reportProblem)
+    EntryFilter filter, FdEntryInspector inspector, FdEntryReads reads, int minimumDepth, Action<WalkEntry, WalkEntry> reportMatch, Action<WalkProblem> reportProblem)
     : IWalkVisitor
 {
     private readonly bool readsOwner = filter.Owner is not null;
@@ -77,7 +77,7 @@ internal sealed class FdResultVisitor(
         FilterEntry described = inspector.Describe(read, reads.Details, reads.LastWriteTime, readsOwner);
         if (filter.IsMatch(described))
         {
-            reportMatch(entry, described);
+            reportMatch(entry, read);
         }
     }
 }

@@ -37,6 +37,8 @@ Not measured: whether verbs with `end` blocks see the lost records, `NR` after t
 
 ## Notes
 
+- From BL-517: with `--pass-comments`, `MillerRecordStream` already reads a whole JSON batch before it sends the first record (`InWholeBatches`), and so loses the batch an error ends, as mlr does. Doing that for all JSON input is probably this task's fix; it was not tried. The CSV case of BL-517, a passed comment of more than one field, has another cause: mlr ends its whole program there.
+
 ## Log
 
 - 2026-12-23: Created.

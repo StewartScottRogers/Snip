@@ -27,6 +27,7 @@ namespace Snip.Fd;
 /// Creates the launcher that runs each command, given standard output, standard error and whether each
 /// command's output is written whole when it ends.
 /// </param>
+/// <param name="colourStatusReader">Reads what the result colours need of an entry; null for the platform's own.</param>
 internal sealed class FdSearch(
     IWalkFileSystem walkFileSystem,
     IIgnoreFileSystem ignoreFileSystem,
@@ -35,7 +36,8 @@ internal sealed class FdSearch(
     TimeProvider clock,
     Func<string, string?> readEnvironmentVariable,
     Func<bool> outputIsTerminal,
-    Func<TextWriter, TextWriter, bool, IFdCommandLauncher> createLauncher)
+    Func<TextWriter, TextWriter, bool, IFdCommandLauncher> createLauncher,
+    IFdFileStatusReader? colourStatusReader = null)
 {
     /// <summary>fd's exit code for an error that stops the search.</summary>
     internal const int ErrorExitCode = 1;
@@ -45,6 +47,8 @@ internal sealed class FdSearch(
 
     /// <summary>The environment variable fd reads its colours from.</summary>
     internal const string LsColorsVariable = "LS_COLORS";
+
+    private readonly IFdFileStatusReader statusReader = colourStatusReader ?? FdWalkedEntryForColour.StatusReaderForCurrentPlatform;
 
     /// <summary>Creates a search whose commands run as real child processes, reading the process's own environment and console.</summary>
     /// <param name="walkFileSystem">Where to walk.</param>
@@ -144,15 +148,19 @@ internal sealed class FdSearch(
     {
         FdColourTable? colours = ChooseColours(options.Color);
         bool stripsCurrentDirectory = options.SearchPaths.Count == 0 && !options.NullSeparator;
-        FdResultFormatter formatter = new(new FdOutputSettings(Path.DirectorySeparatorChar, null, options.NullSeparator, stripsCurrentDirectory, null), colours);
+        FdOutputSettings settings = new(Path.DirectorySeparatorChar, null, options.NullSeparator, stripsCurrentDirectory, null)
+        {
+            EscapesInvisibleCharacters = outputIsTerminal(),
+        };
+        FdResultFormatter formatter = new(settings, colours);
 
-        // A coloured result needs to know whether it is executable (fd's "ex" colour).
+        // Only a coloured result has anything more read about it.
         return new(
             filter,
             inspector,
-            reads with { Details = reads.Details || colours is not null },
+            reads,
             minimumDepth,
-            (entry, described) => output.Write(formatter.FormatResult(entry.Path, entry.IsDirectory, described.IsExecutable)),
+            (entry, read) => output.Write(formatter.FormatResult(entry.Path, entry.IsDirectory, colours?.StyleFor(new FdWalkedEntryForColour(read, statusReader, walkFileSystem)))),
             reportProblem);
     }
 
@@ -161,9 +169,12 @@ internal sealed class FdSearch(
     /// not set, when <c>--color</c>, <c>NO_COLOR</c> and the terminal call for colour; otherwise none.
     /// </summary>
     private FdColourTable? ChooseColours(ColorChoice choice) =>
-        new ColorDecision(readEnvironmentVariable, outputIsTerminal).UseColor(choice)
+        new ColorDecision(ReadVariableUnlessEmpty, outputIsTerminal).UseColor(choice)
             ? FdColourTable.FromLsColors(readEnvironmentVariable(LsColorsVariable))
             : null;
+
+    /// <summary>Reads a variable as fd reads <c>NO_COLOR</c>, which does nothing when it is set to an empty value.</summary>
+    private string? ReadVariableUnlessEmpty(string name) => readEnvironmentVariable(name) is { Length: > 0 } value ? value : null;
 
     /// <summary>The <c>--exec</c> commands, or else the <c>--exec-batch</c> ones (the parser refuses both together, as fd does).</summary>
     private static IReadOnlyList<FdCommandTemplate> BuildCommands(FdOptions options) =>

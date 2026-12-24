@@ -78,15 +78,51 @@ public sealed class GduDatabaseTests : IDisposable
     }
 
     [TestMethod]
-    public void Run_DatabaseInTheTerminalUi_IsNotYetPorted()
+    public void Run_DatabaseInTheTerminalUi_StoresTheScanAndBrowsesItBack()
     {
         _machine.OutputIsTerminal = true;
 
-        (int exitCode, _, string error) = _machine.Run("--db", DatabasePath, "t");
+        Assert.AreEqual(0, _machine.Run("--db", DatabasePath, "t").ExitCode);
+        _machine.Disk.AddFile("/work/t/later", 900000);
+        Assert.AreEqual(0, _machine.Run("--db", DatabasePath, "-r", "t").ExitCode);
 
-        Assert.AreEqual(SnipExitCodes.UsageError, exitCode);
-        Assert.AreEqual("snip disk: not yet ported from gdu.\n", error.ReplaceLineEndings("\n"));
-        Assert.IsFalse(File.Exists(DatabasePath));
+        Assert.IsFalse(_machine.Terminal.Written.Contains("later", StringComparison.Ordinal));
+        AssertPrints(ListingOfT, "-npc", "--db", DatabasePath, "-r", "t");
+    }
+
+    /// <summary>The scan waits in its last directory until Ctrl+C has stopped it.</summary>
+    [TestMethod]
+    public void Run_ScanStoppedInTheTerminalUi_IsStoredAsStoppedAndListedBack()
+    {
+        _machine.OutputIsTerminal = true;
+        _machine.Terminal.WaitsFor = "Scanning";
+        _machine.Terminal.Keys = "\u0003";
+        _machine.Terminal.LaterSteps.Enqueue(("topp", string.Empty));
+        _machine.Terminal.LaterSteps.Enqueue(("Sorting", "q"));
+        using ManualResetEventSlim isStopping = new();
+        int steps = 0;
+        _machine.Terminal.BeforeKeys = () =>
+        {
+            if (++steps == 2)
+            {
+                isStopping.Set();
+            }
+        };
+        _machine.Disk.OnReadDirectory = path =>
+        {
+            if (path == "/work/t/a/b")
+            {
+                isStopping.Wait();
+            }
+        };
+
+        Assert.AreEqual(0, _machine.Run("--db", DatabasePath, "t").ExitCode);
+
+        _machine.Disk.OnReadDirectory = _ => { };
+        (int exitCode, string listing, string error) = _machine.Run("-npc", "--db", DatabasePath, "-r", "t");
+        Assert.AreEqual((0, string.Empty), (exitCode, error));
+        Assert.IsFalse(listing.Contains("11.7 KiB", StringComparison.Ordinal));
+        StringAssert.Contains(File.ReadAllText(DatabasePath), "\"stopped\"");
     }
 
     private void AssertPrints(string expected, params string[] arguments) =>

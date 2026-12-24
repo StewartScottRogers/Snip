@@ -1,4 +1,5 @@
 using Snip.Globset;
+using Snip.Ripgrep.Logging;
 using Snip.Ripgrep.Matcher;
 using Snip.Ripgrep.Options.Flags;
 using Snip.Ripgrep.Searcher.Preprocessing;
@@ -38,8 +39,9 @@ internal static class MatcherBuilder
     /// <summary>Prepares <c>--pre</c> and <c>-z</c>; null when neither is given.</summary>
     /// <param name="settings">The parsed settings.</param>
     /// <param name="environment">The machine.</param>
+    /// <param name="log">Where <c>--debug</c> tells which programs cannot be used; null without it.</param>
     /// <exception cref="RipgrepStoppedException">The program cannot be found, or a <c>--pre-glob</c> glob is not valid.</exception>
-    public static PreprocessedInputOpener? BuildOpener(RipgrepSettings settings, RipgrepEnvironment environment)
+    public static PreprocessedInputOpener? BuildOpener(RipgrepSettings settings, RipgrepEnvironment environment, RipgrepLog? log)
     {
         PreprocessingOptions options = new()
         {
@@ -56,7 +58,8 @@ internal static class MatcherBuilder
         try
         {
             return new PreprocessedInputOpener(
-                options, environment.Programs, environment.ProgramStarter, path => FileSearcher.OpenFile(Path.Combine(environment.WorkingDirectory, path)));
+                options, environment.Programs, environment.ProgramStarter, path => FileSearcher.OpenFile(Path.Combine(environment.WorkingDirectory, path)),
+                message => log?.Write(LogSource.Decompression(message.SourceLine), message.Text));
         }
         catch (ExecutableResolutionException notFound)
         {

@@ -9,13 +9,13 @@ namespace Snip.Miller.VerbWiring;
 
 /// <summary>
 /// Reads <c>join</c>'s left file with the main input options and join's own left-file flags on top, as mlr 6.24.0
-/// does, and decompressed as they say or as its name does. A file that cannot be opened or read stops the run at once (<c>mlr: open x: ...</c>), its output lost.
+/// does, and decompressed as they say or as its name does. A file that cannot be opened or read (<c>mlr: open x: ...</c>) ends the verbs after <c>join</c> and then the run; the output before it is kept.
+/// Comments passed from the left file are dropped, as mlr drops them; its <c>join -s</c> crashes on them instead (ADR-0323).
 /// </summary>
 /// <param name="options">The main options.</param>
 /// <param name="opener">Opens the left file.</param>
 /// <param name="readFile">Reads a file a main flag names.</param>
-/// <param name="commentOutput">Where passed comments go.</param>
-internal sealed class MillerJoinLeftRecords(MillerOptions options, MillerInputOpener opener, Func<string, MillerFileRead> readFile, TextWriter commentOutput) : IJoinLeftRecordSource
+internal sealed class MillerJoinLeftRecords(MillerOptions options, MillerInputOpener opener, Func<string, MillerFileRead> readFile) : IJoinLeftRecordSource
 {
     /// <inheritdoc/>
     public IEnumerable<MillerMap> ReadLeftRecords(JoinLeftFile leftFile)
@@ -36,7 +36,7 @@ internal sealed class MillerJoinLeftRecords(MillerOptions options, MillerInputOp
     {
         IRecordReader reader = Stop(() => MillerRecordReaders.Create(leftOptions, new JsonListInput(), MillerFormatSettings.Columns(leftOptions.Reader), fileName));
         using TextReader input = Stop(() => opener.Open(fileName, leftOptions.Reader));
-        using IEnumerator<MillerMap> records = Stop(() => MillerRecordReaders.Read(reader, input, commentOutput, fileName).GetEnumerator());
+        using IEnumerator<MillerMap> records = Stop(() => MillerRecordReaders.Read(reader, input, TextWriter.Null, fileName).GetEnumerator());
         while (Stop(records.MoveNext))
         {
             yield return records.Current;
@@ -51,11 +51,11 @@ internal sealed class MillerJoinLeftRecords(MillerOptions options, MillerInputOp
         }
         catch (MillerFormatException exception)
         {
-            throw new MillerStopException(exception.Message + "\n");
+            throw new MillerStopException(exception.Message + "\n") { EndsLaterVerbs = !exception.StopsTheRunAtOnce };
         }
         catch (IOException exception)
         {
-            throw new MillerStopException("mlr: " + exception.Message + "\n");
+            throw new MillerStopException("mlr: " + exception.Message + "\n") { EndsLaterVerbs = true };
         }
     }
 }

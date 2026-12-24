@@ -19,7 +19,14 @@ $index = Join-Path $temp "affected-$name-$PID.index"
 try {
     $env:GIT_INDEX_FILE = $index
     git read-tree HEAD
-    git add -A 2>$null
+    # A file git cannot read makes it stage nothing, and an empty change would pass with no test run. One that is only
+    # busy for a moment is tried again.
+    foreach ($attempt in 1..3) {
+        $staging = @(git add -A 2>&1 | ForEach-Object { "$_" })
+        if ($LASTEXITCODE -eq 0) { break }
+        if ($attempt -eq 3) { 'Could not stage the worktree, so nothing was checked:'; $staging | Where-Object { $_ -match '(error|fatal):' }; exit 3 }
+        Start-Sleep -Seconds 2
+    }
     $tree = "$(git write-tree)".Trim()
 }
 finally { Remove-Item Env:GIT_INDEX_FILE; Remove-Item -LiteralPath $index -ErrorAction SilentlyContinue }

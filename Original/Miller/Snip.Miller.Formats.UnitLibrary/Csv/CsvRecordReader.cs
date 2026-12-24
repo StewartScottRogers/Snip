@@ -119,7 +119,7 @@ public sealed class CsvRecordReader : IRecordReader
 
     /// <summary>
     /// Takes a record whose line did not start with the comment prefix but whose first field does, after its quotes or
-    /// leading space went. Miller passes such a comment on without a line feed, and stops when it has more than one field.
+    /// leading space went. Miller passes such a comment on without a line feed, and ends its whole program when it has more than one field.
     /// </summary>
     private bool TakeCommentRecord(List<string> values, TextWriter commentOutput)
     {
@@ -130,7 +130,7 @@ public sealed class CsvRecordReader : IRecordReader
 
         if (this.options.Comments == CommentHandling.Pass)
         {
-            commentOutput.Write(values.Count == 1 ? values[0] : throw new MillerFormatException(PassedCommentWithManyFields));
+            commentOutput.Write(values.Count == 1 ? values[0] : throw new MillerFormatException(PassedCommentWithManyFields) { StopsTheRunAtOnce = true });
         }
 
         return true;

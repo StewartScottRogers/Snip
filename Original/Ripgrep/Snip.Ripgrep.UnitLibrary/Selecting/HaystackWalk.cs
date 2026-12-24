@@ -1,4 +1,5 @@
 using Snip.Ignore;
+using Snip.Ripgrep.Logging;
 using Snip.Walk;
 
 namespace Snip.Ripgrep.Selecting;
@@ -12,9 +13,10 @@ namespace Snip.Ripgrep.Selecting;
 /// <param name="filter">Leaves out files that no rule skips but rg does not search.</param>
 /// <param name="environment">The machine.</param>
 /// <param name="messages">Where problems with paths are reported.</param>
+/// <param name="log">Where <c>--debug</c> tells why entries are skipped; null without it.</param>
 /// <param name="visit">Takes a file, and tells whether to go on.</param>
 internal sealed class HaystackWalk(
-    WalkSettings settings, EntryRules rules, WalkedIgnoreRules ignoreRules, WalkedFileFilter filter, RipgrepEnvironment environment, RipgrepMessages messages, Func<Haystack, bool> visit) : IWalkVisitor
+    WalkSettings settings, EntryRules rules, WalkedIgnoreRules ignoreRules, WalkedFileFilter filter, RipgrepEnvironment environment, RipgrepMessages messages, RipgrepLog? log, Func<Haystack, bool> visit) : IWalkVisitor
 {
     // The error a path that is empty gives: Windows' ERROR_PATH_NOT_FOUND, or ENOENT.
     private readonly int emptyPathError = environment.IsWindows ? unchecked((int)0x80070003) : 2;
@@ -34,6 +36,7 @@ internal sealed class HaystackWalk(
             }
             else if (group[0].Length == 0)
             {
+                ignoreRules.PassFile();
                 Report(string.Empty, new IOException(string.Empty, emptyPathError));
             }
             else
@@ -64,6 +67,11 @@ internal sealed class HaystackWalk(
     /// <inheritdoc/>
     public void VisitProblem(WalkProblem problem)
     {
+        if (problem.Depth == 0)
+        {
+            PassRoot(problem.Path);
+        }
+
         if (problem.Kind == WalkProblemKind.LinkLoop)
         {
             messages.ReportError($"File system loop found: {Shown(problem.Path)} points to an ancestor {Shown(problem.LoopAncestorPath!)}");
@@ -78,11 +86,31 @@ internal sealed class HaystackWalk(
     /// <param name="error">The problem.</param>
     void IWalkVisitor.VisitIgnoreFileError(IgnoreFileError error) => throw new NotSupportedException();
 
+    private void PassRoot(string path)
+    {
+        if (!Directory.Exists(Path.Combine(environment.WorkingDirectory, path)))
+        {
+            ignoreRules.PassFile();
+        }
+    }
+
     private WalkAction VisitFile(WalkEntry entry)
     {
-        bool isExplicit = entry.Depth == 0;
-        bool isSearched = isExplicit || filter.Accepts(entry);
-        return !isSearched || Visit(new Haystack(entry.Path, entry.FullPath, isExplicit)) ? WalkAction.Continue : WalkAction.Stop;
+        if (entry.Depth == 0)
+        {
+            ignoreRules.PassFile();
+        }
+        else if (!filter.Accepts(entry))
+        {
+            if (log is not null)
+            {
+                filter.Explain(log, entry, Shown(entry.Path));
+            }
+
+            return WalkAction.Continue;
+        }
+
+        return Visit(new Haystack(entry.Path, entry.FullPath, IsExplicit: entry.Depth == 0)) ? WalkAction.Continue : WalkAction.Stop;
     }
 
     // Several threads take every path at once, so only standard input, which the walk cannot read, stands apart.
@@ -107,8 +135,26 @@ internal sealed class HaystackWalk(
 
     private bool IsSkippedLink(string path) => IsSkipped(path, Path.GetFileName(path), isDirectory: false, hasHiddenAttribute: false);
 
-    private bool IsSkipped(string path, string name, bool isDirectory, bool hasHiddenAttribute) =>
-        rules.IsSkipped(ignoreRules.ParentOf(path, name), path, name, isDirectory, hasHiddenAttribute);
+    private bool IsSkipped(string path, string name, bool isDirectory, bool hasHiddenAttribute)
+    {
+        IgnoreDirectory parent = ignoreRules.ParentOf(path, name);
+        if (log is not null)
+        {
+            LogDecision(log, parent, path, name, isDirectory, hasHiddenAttribute);
+        }
+
+        return rules.IsSkipped(parent, path, name, isDirectory, hasHiddenAttribute);
+    }
+
+    // Apart from IsSkipped, so that an entry costs nothing more when there is no log.
+    private void LogDecision(RipgrepLog decisions, IgnoreDirectory parent, string path, string name, bool isDirectory, bool hasHiddenAttribute)
+    {
+        EntryDecision? decision = rules.Explain(parent, rule => ignoreRules.NameFile(rule, path, name), path, name, isDirectory, hasHiddenAttribute);
+        if (decision is not null)
+        {
+            decisions.Write(decision.IsSkipped ? LogSource.Skipped : LogSource.Kept, $"{(decision.IsSkipped ? "ignoring" : "whitelisting")} {Shown(path)}: {decision}");
+        }
+    }
 
     private bool Visit(Haystack haystack)
     {

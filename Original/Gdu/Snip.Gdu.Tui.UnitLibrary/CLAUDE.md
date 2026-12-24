@@ -17,6 +17,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - Child processes are started only through `TuiMachine.ChildProcesses` (`Processes/`), and one that needs the terminal
   only inside `TuiSession.GiveTerminalBackWhile`. `SystemChildProcesses` asks `SideEffectGate` before every start.
 - `WorkingDirectory.MoveTo` is the only way to change the working directory: it takes names that are not UTF-8 (ADR-0297).
+- A colour or sort name of the config file goes into a tag as gdu's does, through `TaggedText.AppendTagged` (ADR-0320); everything
+  else goes through `Append`, so that a name that looks like a tag is shown.
 - File names and what files hold go through `StyledText.Append`, which drops control characters: never write either to the
   terminal any other way.
 
@@ -24,9 +26,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 | Folder | Holds |
 | --- | --- |
-| root | `GduTui` (the loop), `TuiSession` (what each key does, the pages, messages, quitting) |
+| root | `GduTui` (the loop), `GduTuiOptions` with `GduTuiColours`, `TuiSession` (what each key does, the pages, messages, quitting) |
 | `Actions/` | One class per kind of key action, `KeyActionCatalogue`, the help's lines |
-| `Actions/Deletion/` | Deleting and emptying the marked items or the selected one: the question, what is refused, the disk (`IDeletionFiles`, ADR-0204, ADR-0316) |
+| `Actions/Deletion/` | Deleting and emptying the marked items or the selected one: the question, what is refused, the disk (`IDeletionFiles`, ADR-0204, ADR-0316), and with `--db` the database (`StartedDeletion`) and what changed since it was stored (`StoredItemCheck`, ADR-0328) |
 | `Actions/Launching/` | The shell, opening an item, and Ctrl+Z (ADR-0312) |
 | `Actions/Marking/` | Marking items (space) and printing their paths after quitting (p) |
 | `Actions/Filtering/` | The input lines of the name and type filters (ADR-0318); which items are left is `Listing/ListingFilters` |

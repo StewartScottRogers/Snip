@@ -18,7 +18,7 @@ upstream never references another (ADR-0004).
 - **Behaviour, not bytes.** Snip's database has gdu's tables, index, statements, metadata and format version, so gdu 6.0.0
   reads what Snip wrote and Snip what gdu wrote, with the same listing. Row ids, page numbers and header counters may differ.
 - **SQLite only for now.** `--db x.badger` still answers "not yet ported" (exit 2), after the checks of the options and of a
-  missing database. So does `--db` in the terminal UI, where deleting and rescanning must also change the database.
+  missing database. The terminal UI has it since ADR-0328.
 - **Its own small reader and writer**, in `Snip.Gdu.Storage`: whole tables of integers and text, no SQL. Sharing the b-tree
   code with csvkit's is a refactoring of both ports, filed as its own task.
 - **Replaced by a rename.** gdu writes in place without a journal on disk. Snip writes a new file beside the database and

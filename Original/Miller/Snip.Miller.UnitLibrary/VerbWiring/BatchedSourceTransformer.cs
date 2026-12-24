@@ -3,8 +3,9 @@ using Snip.Miller.Records;
 namespace Snip.Miller.VerbWiring;
 
 /// <summary>
-/// The first verb of the chain when it makes the records itself (<c>seqgen</c>): the held output is written after each
+/// A verb that makes the records itself (<c>seqgen</c>), wherever it is in the chain: the held output is written after each
 /// 500 of them, as mlr 6.24.0 sends them on whatever <c>--records-per-batch</c> says, so an endless sequence streams.
+/// Comments passed from the input do not come out of a chain that has one (<see cref="MillerChain.TakesComments"/>).
 /// </summary>
 /// <param name="source">The verb's transformer.</param>
 /// <param name="output">Where the end of the chain holds its output.</param>

@@ -6,7 +6,7 @@ namespace Snip.Miller.Dsl.Evaluator.Runtime;
 /// <c>DirectFieldValueLvalueNode</c> and its kin.
 /// </summary>
 /// <param name="mapOf">Gives the record or the out-of-stream variables; <see langword="null"/> when there is no record.</param>
-/// <param name="name">Gives the entry's name: a string, or an int that stands for its text.</param>
+/// <param name="name">Gives the entry's name: a string, or an int that stands for its text; <c>unset</c> takes the text of any value.</param>
 internal sealed class DslMapEntryAssignable(Func<DslState, MillerMap?> mapOf, DslEvaluable name) : IDslAssignable
 {
     /// <inheritdoc/>
@@ -21,7 +21,7 @@ internal sealed class DslMapEntryAssignable(Func<DslState, MillerMap?> mapOf, Ds
     public void Unassign(DslState state)
     {
         MillerMap? map = mapOf(state);
-        map?.Remove(name(state).OutputText);
+        map?.Remove(state.Text.Of(name(state)));
     }
 
     /// <inheritdoc/>

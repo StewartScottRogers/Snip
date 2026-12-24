@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\Globset\Snip.Globset.UnitLibrary\Snip.Globset.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Ripgrep.Printer.UnitLibrary\Snip.Ripgrep.Printer.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Snip.Ripgrep.Searcher.UnitLibrary\Snip.Ripgrep.Searcher.UnitLibrary.csproj" />
   </ItemGroup>
 
 </Project>

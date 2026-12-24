@@ -25,12 +25,6 @@ internal sealed class PackBuilder
 
     public long AddReferenceDelta(byte[] id, byte[] baseId, byte[] delta) => Add(id, 7, delta, _ => baseId);
 
-    public void AddTruncated(byte[] id)
-    {
-        entries.Add((id, pack.Position));
-        pack.WriteByte(0xb5);
-    }
-
     public byte[] BuildIndex(bool largeOffsets = false)
     {
         (byte[] Id, long Offset)[] sorted = [.. entries.OrderBy(entry => Convert.ToHexString(entry.Id), StringComparer.Ordinal)];
@@ -63,11 +57,28 @@ internal sealed class PackBuilder
         return index.ToArray();
     }
 
+    /// <summary>The pack's bytes: the entries between a header that counts them and a checksum of zeros, as the index has it.</summary>
+    public byte[] BuildPack()
+    {
+        byte[] bytes = [.. pack.ToArray(), .. new byte[20]];
+        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(8), entries.Count);
+        return bytes;
+    }
+
+    /// <summary>An entry of the given type and claimed size whose content is raw bytes.</summary>
+    public long AddRaw(byte[] id, params byte[] bytes)
+    {
+        long offset = pack.Position;
+        pack.Write(bytes);
+        entries.Add((id, offset));
+        return offset;
+    }
+
     public void Write(string objectsDirectory, string name, bool largeOffsets = false)
     {
         string packDirectory = Path.Combine(objectsDirectory, "pack");
         Directory.CreateDirectory(packDirectory);
-        File.WriteAllBytes(Path.Combine(packDirectory, name + ".pack"), pack.ToArray());
+        File.WriteAllBytes(Path.Combine(packDirectory, name + ".pack"), BuildPack());
         File.WriteAllBytes(Path.Combine(packDirectory, name + ".idx"), BuildIndex(largeOffsets));
     }
 

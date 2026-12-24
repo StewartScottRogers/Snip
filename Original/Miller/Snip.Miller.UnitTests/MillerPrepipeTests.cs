@@ -1,0 +1,401 @@
+using System.Collections;
+using System.Text;
+using Snip.Miller.Options;
+using Snip.SideEffects;
+
+namespace Snip.Miller;
+
+/// <summary>
+/// <c>--prepipe</c> and <c>--prepipex</c> through <c>snip data</c>, with commands that are never run. Every expectation was measured
+/// from the pinned mlr 6.24.0; <c>MillerPrepipeDifferentialTests</c> runs real commands.
+/// </summary>
+[TestClass]
+public sealed class MillerPrepipeTests
+{
+    private const string Disabled = "mlr: --prepipe/--prepipex are disabled by --no-shell / MLR_NO_SHELL\n";
+
+    private static readonly string[] JoinFiles = ["join", "-j", "a", "-f", "left.csv", "in.csv"];
+
+    /// <summary>The file is the command's standard input, so nothing in its name reaches a shell.</summary>
+    [TestMethod]
+    [DataRow("p")]
+    [DataRow("sp ace")]
+    [DataRow("'; echo x'")]
+    [DataRow("$(echo x)`echo x`;|&%PATH%^!\"\n")]
+    [DataRow("-p")]
+    [DataRow("p.gz")]
+    [DataRow("p.zst")]
+    [DataRow("file://p")]
+    [DataRow("http://p")]
+    public void Run_Prepipe_GivesTheFileAsStandardInputAndKeepsItsNameOffTheCommandLine(string fileName)
+    {
+        FakeMillerSystem system = SystemWith(fileName, "a=1\n");
+
+        (int ExitCode, string Output, string Error) result = FakeMillerSystem.RunWith(system, string.Empty, "--prepipe", "c -d", "--from", fileName, "cat");
+
+        Assert.AreEqual((0, "a=1\n", string.Empty), result);
+        Assert.AreEqual("c -d", system.StartedPrograms.Single());
+        Assert.AreEqual(fileName, system.CommandInputs.Single());
+    }
+
+    [TestMethod]
+    [DataRow("p", "'p'")]
+    [DataRow("sp ace", "'sp ace'")]
+    [DataRow("'; echo x'", @"''\''; echo x'\'''")]
+    [DataRow("$(echo x)`echo x`;|&%PATH%^!\"\n", "'$(echo x)`echo x`;|&%PATH%^!\"\n'")]
+    [DataRow("-p", "'./-p'")]
+    [DataRow("-'p", @"'./-'\''p'")]
+    [DataRow("./-p", "'./-p'")]
+    [DataRow(@"back\slash", @"'back\slash'")]
+    [DataRow("http://p", "'http://p'")]
+    public void Run_PrepipexUnderSh_NamesTheFileInSingleQuotes(string fileName, string quoted) => AssertNamesFileAs(fileName, quoted, shellIsCmd: false);
+
+    [TestMethod]
+    [DataRow("p", "\"p\"")]
+    [DataRow("sp ace", "\"sp ace\"")]
+    [DataRow("'; echo x'", "\"'; echo x'\"")]
+    [DataRow("(p);,=", "\"(p);,=\"")]
+    [DataRow("-p", "\".\\-p\"")]
+    public void Run_PrepipexUnderCmd_NamesTheFileInDoubleQuotes(string fileName, string quoted) => AssertNamesFileAs(fileName, quoted, shellIsCmd: true);
+
+    [TestMethod]
+    [DataRow("%", "\"%\"")]
+    [DataRow("a!", "\"a!\"")]
+    [DataRow("a&b", "\"a&b\"")]
+    [DataRow("a|b", "\"a|b\"")]
+    [DataRow("<a", "\"<a\"")]
+    [DataRow("a>", "\"a>\"")]
+    [DataRow("a^b", "\"a^b\"")]
+    [DataRow("q\"x\n", "\"q\\\"x\\n\"")]
+    public void Run_PrepipexUnderCmdWithACharacterItActsOn_StartsNothing(string fileName, string quotedAsGoDoes)
+    {
+        FakeMillerSystem system = SystemWith(fileName, "a=1\n");
+        system.ShellIsCmd = true;
+
+        (int ExitCode, string Output, string Error) result = FakeMillerSystem.RunWith(system, string.Empty, "--prepipex", "c", "--from", fileName, "cat");
+
+        Assert.AreEqual(
+            (1, string.Empty, $"mlr: filename {quotedAsGoDoes} contains one of the characters %!&|<>^\", which can't be passed safely to cmd.exe with --prepipex\n"),
+            result);
+        Assert.IsEmpty(system.StartedPrograms);
+    }
+
+    [TestMethod]
+    [DataRow(new[] { "--prepipe", "c" }, "c", "p")]
+    [DataRow(new[] { "--prepipex", "c" }, "c 'p'", null)]
+    [DataRow(new[] { "--prepipex", "x", "--prepipe", "c" }, "c", "p")]
+    [DataRow(new[] { "--prepipe", "x", "--prepipex", "c" }, "c 'p'", null)]
+    [DataRow(new[] { "--prepipe-gunzip" }, "gunzip", "p")]
+    [DataRow(new[] { "--prepipe-zcat" }, "zcat", "p")]
+    [DataRow(new[] { "--prepipe-zstdcat" }, "zstdcat", "p")]
+    [DataRow(new[] { "--prepipe-bz2" }, "bz2", "p")]
+    [DataRow(new[] { "--prepipe", "c", "--gzin" }, "c", "p")]
+    [DataRow(new[] { "--zin", "--prepipe", "c" }, "c", "p")]
+    [DataRow(new[] { "--prepipe", "c", "--zstdin" }, "c", "p")]
+    public void Run_PrepipeFlags_TheLastSaysTheCommandAndNoOtherDecompressionIsDone(string[] flags, string command, string? inputFile)
+    {
+        FakeMillerSystem system = SystemWith("p", "a=1\n");
+        if (inputFile is null)
+        {
+            system.RunCommand = (_, _) => Bytes("a=1\n");
+        }
+
+        (int ExitCode, string Output, string Error) result = FakeMillerSystem.RunWith(system, string.Empty, [.. flags, "cat", "p"]);
+
+        Assert.AreEqual((0, "a=1\n", string.Empty), result);
+        Assert.AreEqual(command, system.StartedPrograms.Single());
+        Assert.AreEqual(inputFile, system.CommandInputs.Single());
+    }
+
+    [TestMethod]
+    [DataRow("--prepipe")]
+    [DataRow("--prepipex")]
+    public void Run_EmptyCommand_IsNoPrepipe(string flag)
+    {
+        FakeMillerSystem system = SystemWith("p", "a=1\n");
+
+        Assert.AreEqual((0, "a=1\n", string.Empty), FakeMillerSystem.RunWith(system, string.Empty, flag, string.Empty, "cat", "p"));
+        Assert.IsEmpty(system.StartedPrograms);
+    }
+
+    [TestMethod]
+    [DataRow("--prepipe")]
+    [DataRow("--prepipex")]
+    public void Run_StandardInput_IsTheCommandsOwn(string flag)
+    {
+        FakeMillerSystem system = new();
+
+        Assert.AreEqual((0, "a=1\n", string.Empty), FakeMillerSystem.RunWith(system, "a=1\n", flag, "c", "cat"));
+        Assert.AreEqual("c", system.StartedPrograms.Single());
+        Assert.IsNull(system.CommandInputs.Single());
+    }
+
+    [TestMethod]
+    public void Run_NoInput_StartsNothing()
+    {
+        FakeMillerSystem system = SystemWith("p", "a=1\n");
+
+        Assert.AreEqual((0, string.Empty, string.Empty), FakeMillerSystem.RunWith(system, string.Empty, "-n", "--prepipe", "c", "cat", "p"));
+        Assert.IsEmpty(system.StartedPrograms);
+    }
+
+    [TestMethod]
+    public void Run_MissingFile_IsReportedAfterTheOtherInputs()
+    {
+        FakeMillerSystem system = SystemWith("p", "a=1\n");
+
+        Assert.AreEqual(
+            (1, "a=1\n", "mlr: open nosuch: The system cannot find the file specified.\n"),
+            FakeMillerSystem.RunWith(system, string.Empty, "--prepipe", "c", "cat", "nosuch", "p"));
+        Assert.HasCount(1, system.StartedPrograms);
+    }
+
+    [TestMethod]
+    public void Run_CommandWritesNothing_GivesNoRecords()
+    {
+        FakeMillerSystem system = SystemWith("p", "a=1\n");
+        system.RunCommand = (_, _) => Bytes(string.Empty);
+
+        Assert.AreEqual((0, string.Empty, string.Empty), FakeMillerSystem.RunWith(system, string.Empty, "--prepipe", "c", "cat", "p"));
+    }
+
+    /// <summary>It is asked for no more than a batch and what the reader reads ahead, and is stopped.</summary>
+    [TestMethod]
+    [DataRow("dkvp", "a=1\n", "a=1\n")]
+    [DataRow("nidx", "x\n", "1=x\n")]
+    [DataRow("json", "{\"a\":1}\n", "a=1\n")]
+    public void Run_CommandWritesForEver_StopsAfterTheBatchThatHeadNeeds(string format, string text, string expected)
+    {
+        FakeMillerSystem system = SystemWith("p", string.Empty);
+        EndlessOutput endless = new(text);
+        system.RunCommand = (_, _) => endless;
+
+        (int ExitCode, string Output, string Error) result =
+            FakeMillerSystem.RunWith(system, string.Empty, "-i", format, "--records-per-batch", "10", "--prepipe", "c", "head", "-n", "1", "p");
+
+        Assert.AreEqual((0, expected, string.Empty), result);
+        Assert.IsTrue(endless.IsDisposed);
+    }
+
+    /// <summary>mlr counts the whole batch, though <c>head</c> has what it needs.</summary>
+    [TestMethod]
+    [DataRow("500", "a=1\nn=3\n")]
+    [DataRow("2", "a=1\nn=2\n")]
+    public void Run_HeadIsDone_CommandIsReadToTheEndOfItsBatch(string recordsPerBatch, string expected)
+    {
+        FakeMillerSystem system = SystemWith("p", "a=1\na=2\na=3\n");
+
+        (int ExitCode, string Output, string Error) result = FakeMillerSystem.RunWith(
+            system, string.Empty, "--records-per-batch", recordsPerBatch, "--prepipe", "c", "head", "-n", "1", "then", "put", "-q", "print \"a=\".$a; end{print \"n=\".NR}", "p");
+
+        Assert.AreEqual((0, expected, string.Empty), result);
+    }
+
+    [TestMethod]
+    public void Run_VerbFails_StopsTheCommand()
+    {
+        FakeMillerSystem system = SystemWith("p", string.Empty);
+        EndlessOutput endless = new("a=1\n");
+        system.RunCommand = (_, _) => endless;
+
+        Assert.AreEqual(1, FakeMillerSystem.RunWith(system, string.Empty, "--prepipe", "c", "put", "$b = asserting_null($a)", "p").ExitCode);
+        Assert.IsTrue(endless.IsDisposed);
+    }
+
+    [TestMethod]
+    public void Run_RunFailsWhileJoinReadsItsLeftFile_StopsTheCommand()
+    {
+        FakeMillerSystem system = JoinSystem();
+        EndlessOutput endless = new("a=1\na=2\n");
+        system.Files.Files["right"] = "a=1\n";
+        system.RunCommand = (_, input) => system.CommandInputs[^1] == "left" ? endless : input;
+        system.Files.Files["left"] = string.Empty;
+
+        FakeMillerSystem.RunWith(system, string.Empty, "--prepipe", "c", "join", "-s", "-j", "a", "-f", "left", "then", "put", "$b = asserting_null($a)", "right");
+
+        Assert.IsTrue(endless.IsDisposed);
+    }
+
+    /// <summary>What <c>head</c> ignores ends the main input at a batch's end, never join's left file.</summary>
+    [TestMethod]
+    public void Run_JoinsLeftFileIsLongerThanABatch_IsReadToItsEnd()
+    {
+        FakeMillerSystem system = JoinSystem();
+        string left = string.Concat(Enumerable.Range(1, 1001).Select(number => $"a=1,b={number}\n"));
+        system.Files.Files["left"] = left;
+        system.Files.Files["right"] = "a=1\n";
+
+        (int ExitCode, string Output, string Error) result = FakeMillerSystem.RunWith(system, string.Empty, "--prepipe", "c", "join", "-j", "a", "-f", "left", "right");
+
+        Assert.AreEqual((0, left, string.Empty), result);
+    }
+
+    [TestMethod]
+    public void Run_Join_ReadsItsLeftFileThroughTheMainCommand()
+    {
+        FakeMillerSystem system = JoinSystem();
+
+        (int ExitCode, string Output, string Error) result = FakeMillerSystem.RunWith(system, string.Empty, ["--csv", "--prepipe", "c", .. JoinFiles]);
+
+        Assert.AreEqual((0, "a,z,b\n1,left,2\n", string.Empty), result);
+        Assert.AreSequenceEqual(new[] { "c", "c" }, system.StartedPrograms);
+        Assert.AreSequenceEqual(new[] { "left.csv", "in.csv" }, system.CommandInputs.Order(StringComparer.Ordinal).Reverse().ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("--prepipe")]
+    [DataRow("--prepipex")]
+    public void Run_JoinsOwnPrepipe_IsIgnored(string flag)
+    {
+        FakeMillerSystem system = JoinSystem();
+
+        (int ExitCode, string Output, string Error) result = FakeMillerSystem.RunWith(system, string.Empty, ["--csv", "join", flag, "c", .. JoinFiles[1..]]);
+
+        Assert.AreEqual((0, "a,z,b\n1,left,2\n", string.Empty), result);
+        Assert.IsEmpty(system.StartedPrograms);
+    }
+
+    [TestMethod]
+    [DataRow("--prepipe", "--no-shell")]
+    [DataRow("--prepipex", "--no-shell")]
+    [DataRow("--prepipe", null)]
+    [DataRow("--prepipex", null)]
+    public void Run_CommandsDisabled_StartsNothingForMainInputOrJoinsLeftFile(string flag, string? noShell)
+    {
+        string[] disabled = noShell is null ? [] : [noShell];
+        foreach (string[] chain in new[] { ["cat", "in.csv"], JoinFiles, ["cat"], ["cat", "nosuch"] })
+        {
+            FakeMillerSystem system = JoinSystem();
+            if (noShell is null)
+            {
+                system.Variables["MLR_NO_SHELL"] = "1";
+            }
+
+            Assert.AreEqual((1, string.Empty, Disabled), FakeMillerSystem.RunWith(system, "a\n1\n", ["--csv", .. disabled, flag, "c", .. chain]));
+            Assert.IsEmpty(system.StartedPrograms);
+            Assert.IsEmpty(system.Files.OpenedInputs);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("--prepipe")]
+    [DataRow("--prepipex")]
+    public void Run_SideEffectsRefused_StartsNothingForMainInputOrJoinsLeftFile(string flag)
+    {
+        foreach (string[] chain in new[] { ["cat", "in.csv"], JoinFiles, ["cat"] })
+        {
+            FakeMillerSystem system = JoinSystem();
+            using SideEffectRefusalScope scope = SideEffectGate.StartRefusing();
+
+            (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, "a\n1\n", ["--csv", flag, "c", .. chain]);
+
+            Assert.AreEqual((1, string.Empty), (exitCode, output));
+            StringAssert.StartsWith(error, "mlr: ");
+            Assert.IsEmpty(system.StartedPrograms);
+        }
+    }
+
+    /// <summary>The class that starts real commands asks too, for the main input and join's left file, and before it opens the file.</summary>
+    [TestMethod]
+    public void Run_SideEffectsRefusedWithRealProcesses_LeavesNothingBehind()
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("snip-miller-prepipe-");
+        try
+        {
+            string marker = Path.Combine(directory.FullName, "marker");
+            FakeMillerSystem fake = JoinSystem();
+            MillerProcesses processes = new(new MillerRunEnvironment(new Hashtable(), OperatingSystem.IsWindows()), fake.Files);
+            using SideEffectRefusalScope scope = SideEffectGate.StartRefusing();
+
+            foreach (string? inputFile in new[] { "in.csv", null })
+            {
+                Assert.ThrowsExactly<SideEffectRefusedException>(() => processes.StartReading($"echo x> \"{marker}\"", inputFile, TextReader.Null));
+            }
+
+            Assert.IsFalse(File.Exists(marker));
+            Assert.IsEmpty(fake.Files.OpenedInputs);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("prepipe c\n", false)]
+    [DataRow("--prepipex c\n", false)]
+    [DataRow("prepipe-gunzip\n", true)]
+    public void Run_Mlrrc_NamesNoCommandOfItsOwn(string mlrrc, bool starts)
+    {
+        FakeMillerSystem system = SystemWith("p", "a=1\n");
+        system.Variables["MLRRC"] = "rc";
+        system.Files.Files["rc"] = mlrrc;
+
+        int exitCode = FakeMillerSystem.RunWith(system, string.Empty, "cat", "p").ExitCode;
+
+        Assert.AreEqual(starts ? 0 : 1, exitCode);
+        Assert.HasCount(starts ? 1 : 0, system.StartedPrograms);
+    }
+
+    [TestMethod]
+    public void CommandRefusingProcesses_ShellIsCmd_IsTheSystems()
+    {
+        Assert.IsFalse(new CommandRefusingProcesses(new FakeMillerSystem()).ShellIsCmd);
+        Assert.IsTrue(new CommandRefusingProcesses(new FakeMillerSystem { ShellIsCmd = true }).ShellIsCmd);
+    }
+
+    private static void AssertNamesFileAs(string fileName, string quoted, bool shellIsCmd)
+    {
+        FakeMillerSystem system = SystemWith(fileName, string.Empty);
+        system.ShellIsCmd = shellIsCmd;
+        system.RunCommand = (_, _) => Bytes("a=1\n");
+
+        (int ExitCode, string Output, string Error) result = FakeMillerSystem.RunWith(system, string.Empty, "--prepipex", "c -d", "--from", fileName, "cat");
+
+        Assert.AreEqual((0, "a=1\n", string.Empty), result);
+        Assert.AreEqual("c -d " + quoted, system.StartedPrograms.Single());
+        Assert.IsNull(system.CommandInputs.Single());
+    }
+
+    /// <summary>A system with one file.</summary>
+    private static FakeMillerSystem SystemWith(string fileName, string text)
+    {
+        FakeMillerSystem system = new();
+        system.Files.Files[fileName] = text;
+        return system;
+    }
+
+    private static FakeMillerSystem JoinSystem()
+    {
+        FakeMillerSystem system = new();
+        system.Files.Files["left.csv"] = "a,z\n1,left\n";
+        return system;
+    }
+
+    private static MemoryStream Bytes(string text) => new(Encoding.UTF8.GetBytes(text));
+
+    /// <summary>What a command such as <c>yes</c> writes.</summary>
+    private sealed class EndlessOutput(string text) : MemoryStream
+    {
+        private const int MostAskedFor = 10_000;
+        private readonly byte[] line = Encoding.UTF8.GetBytes(text);
+        private int reads;
+
+        public bool IsDisposed { get; private set; }
+
+        public override int Read(byte[] buffer, int offset, int count) => this.Read(buffer.AsSpan(offset, count));
+
+        public override int Read(Span<byte> buffer)
+        {
+            Assert.IsLessThan(MostAskedFor, this.reads++, "The command is read without end.");
+            this.line.CopyTo(buffer);
+            return this.line.Length;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            this.IsDisposed = true;
+            base.Dispose(disposing);
+        }
+    }
+}

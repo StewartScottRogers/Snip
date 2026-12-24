@@ -8,8 +8,8 @@ namespace Snip.Ignore;
 /// </param>
 internal readonly record struct AppliedIgnoreRules(IgnoreRules Rules, string Prefix)
 {
-    /// <summary>What the rules say about the directory's entry <paramref name="name"/>.</summary>
-    public IgnoreMatch Match(string name, bool isDirectory) => Rules.Match(Prefix + name, isDirectory);
+    /// <summary>The rule that decides about the directory's entry <paramref name="name"/>; null when none matches it.</summary>
+    public IgnoreRule? Find(string name, bool isDirectory) => Rules.Find(Prefix + name, isDirectory);
 
     /// <summary>The same rules as they apply inside the directory's child <paramref name="childName"/>.</summary>
     public AppliedIgnoreRules Inside(string childName) => new(Rules, Prefix + childName + "/");

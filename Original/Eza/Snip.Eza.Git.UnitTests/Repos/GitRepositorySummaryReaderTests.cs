@@ -1,3 +1,5 @@
+using Snip.Eza.Git.Configuration;
+using Snip.Eza.Git.Objects;
 using Snip.Eza.Git.Repos;
 using Snip.Eza.Git.UnitTests.Status;
 
@@ -8,8 +10,8 @@ namespace Snip.Eza.Git.UnitTests.Repos;
 public sealed class GitRepositorySummaryReaderTests
 {
     [TestMethod]
-    public void Read_NullDirectory_Throws() =>
-        Assert.ThrowsExactly<ArgumentNullException>(() => GitRepositorySummaryReader.Read(null!, null));
+    public void Locate_NullDirectory_Throws() =>
+        Assert.ThrowsExactly<ArgumentNullException>(() => GitRepositorySummaryReader.Locate(null!));
 
     [TestMethod]
     public void Read_CleanRepositoryOnMain_IsCleanWithAGreenBranch()
@@ -17,11 +19,11 @@ public sealed class GitRepositorySummaryReaderTests
         using StatusRepository repository = new();
         repository.Tracked("f").Open();
 
-        GitRepositorySummary summary = GitRepositorySummaryReader.Read(repository.Root, null);
+        GitRepositorySummary summary = Summary(repository.Root);
 
         Assert.AreEqual(new GitRepositorySummary(GitRepositoryState.Clean, GitRepositoryBranchKind.MainOrMaster, "main"), summary);
         Assert.AreEqual("| main", summary.StateText + " " + summary.BranchText);
-        Assert.AreEqual(summary, GitRepositorySummaryReader.Read(repository.Root + Path.DirectorySeparatorChar, null), "a trailing separator");
+        Assert.AreEqual(summary, Summary(repository.Root + Path.DirectorySeparatorChar), "a trailing separator");
     }
 
     [TestMethod]
@@ -30,7 +32,7 @@ public sealed class GitRepositorySummaryReaderTests
         using StatusRepository repository = new();
         repository.Tracked("f").Disk("n", "new\n").Open();
 
-        GitRepositorySummary summary = GitRepositorySummaryReader.Read(Path.Join(repository.Root, ".git"), null);
+        GitRepositorySummary summary = Summary(Path.Join(repository.Root, ".git"));
 
         Assert.AreEqual(new GitRepositorySummary(GitRepositoryState.Changed, GitRepositoryBranchKind.MainOrMaster, "main"), summary);
     }
@@ -41,7 +43,7 @@ public sealed class GitRepositorySummaryReaderTests
         using StatusRepository repository = new();
         repository.Tracked("f").Disk("d/n", "new\n").Open();
 
-        Assert.AreEqual("+", GitRepositorySummaryReader.Read(repository.Root, null).StateText);
+        Assert.AreEqual("+", Summary(repository.Root).StateText);
     }
 
     [TestMethod]
@@ -50,7 +52,7 @@ public sealed class GitRepositorySummaryReaderTests
         using StatusRepository repository = new();
         repository.Tracked("f").Disk("f", "changed\n").Open();
 
-        Assert.AreEqual("+", GitRepositorySummaryReader.Read(repository.Root, null).StateText);
+        Assert.AreEqual("+", Summary(repository.Root).StateText);
     }
 
     [TestMethod]
@@ -59,7 +61,7 @@ public sealed class GitRepositorySummaryReaderTests
         using StatusRepository repository = new();
         repository.Tracked("f").Disk("s", "s\n").Index("s", "s\n").Open();
 
-        Assert.AreEqual("+", GitRepositorySummaryReader.Read(repository.Root, null).StateText);
+        Assert.AreEqual("+", Summary(repository.Root).StateText);
     }
 
     [TestMethod]
@@ -70,7 +72,7 @@ public sealed class GitRepositorySummaryReaderTests
         File.Delete(Path.Join(repository.Root, "g"));
         repository.Open();
 
-        Assert.AreEqual("+", GitRepositorySummaryReader.Read(repository.Root, null).StateText);
+        Assert.AreEqual("+", Summary(repository.Root).StateText);
     }
 
     [TestMethod]
@@ -79,7 +81,7 @@ public sealed class GitRepositorySummaryReaderTests
         using StatusRepository repository = new();
         repository.Tracked(".gitignore", "*.log\n").Disk("x.log", "l\n").Open();
 
-        Assert.AreEqual("|", GitRepositorySummaryReader.Read(repository.Root, null).StateText);
+        Assert.AreEqual("|", Summary(repository.Root).StateText);
     }
 
     [TestMethod]
@@ -93,7 +95,7 @@ public sealed class GitRepositorySummaryReaderTests
         repository.Tracked("f").Open();
         MoveHeadTo(repository.Root, branch);
 
-        Assert.AreEqual(new GitRepositorySummary(GitRepositoryState.Clean, kind, branch), GitRepositorySummaryReader.Read(repository.Root, null));
+        Assert.AreEqual(new GitRepositorySummary(GitRepositoryState.Clean, kind, branch), Summary(repository.Root));
     }
 
     [TestMethod]
@@ -104,7 +106,7 @@ public sealed class GitRepositorySummaryReaderTests
         string commit = File.ReadAllText(Path.Join(repository.Root, ".git", "refs", "heads", "main"));
         File.WriteAllText(Path.Join(repository.Root, ".git", "HEAD"), commit);
 
-        GitRepositorySummary summary = GitRepositorySummaryReader.Read(repository.Root, null);
+        GitRepositorySummary summary = Summary(repository.Root);
 
         Assert.AreEqual(new GitRepositorySummary(GitRepositoryState.Clean, GitRepositoryBranchKind.Detached, null), summary);
         Assert.AreEqual("| HEAD", summary.StateText + " " + summary.BranchText);
@@ -117,7 +119,7 @@ public sealed class GitRepositorySummaryReaderTests
         repository.Open();
         Directory.CreateDirectory(Path.Join(repository.Root, ".git", "refs"));
 
-        GitRepositorySummary summary = GitRepositorySummaryReader.Read(repository.Root, null);
+        GitRepositorySummary summary = Summary(repository.Root);
 
         Assert.AreEqual(new GitRepositorySummary(GitRepositoryState.Clean, GitRepositoryBranchKind.None, null), summary);
         Assert.AreEqual("| -", summary.StateText + " " + summary.BranchText);
@@ -130,7 +132,7 @@ public sealed class GitRepositorySummaryReaderTests
         repository.Disk("f", "a\n").Open();
         Directory.CreateDirectory(Path.Join(repository.Root, ".git", "refs"));
 
-        Assert.AreEqual("+ -", Columns(GitRepositorySummaryReader.Read(repository.Root, null)));
+        Assert.AreEqual("+ -", Columns(Summary(repository.Root)));
     }
 
     [TestMethod]
@@ -139,8 +141,8 @@ public sealed class GitRepositorySummaryReaderTests
         using StatusRepository repository = new();
         repository.Tracked("sub/q").Open();
 
-        Assert.AreSame(GitRepositorySummary.NotRepository, GitRepositorySummaryReader.Read(Path.Join(repository.Root, "sub"), null));
-        Assert.AreSame(GitRepositorySummary.NotRepository, GitRepositorySummaryReader.Read(Path.Join(repository.Root, ".git", "objects"), null));
+        Assert.AreSame(GitRepositorySummary.NotRepository, Summary(Path.Join(repository.Root, "sub")));
+        Assert.AreSame(GitRepositorySummary.NotRepository, Summary(Path.Join(repository.Root, ".git", "objects")));
     }
 
     [TestMethod]
@@ -161,7 +163,7 @@ public sealed class GitRepositorySummaryReaderTests
             Directory.Delete(part, recursive: true);
         }
 
-        Assert.AreSame(GitRepositorySummary.NotRepository, GitRepositorySummaryReader.Read(repository.Root, null));
+        Assert.AreSame(GitRepositorySummary.NotRepository, Summary(repository.Root));
     }
 
     [TestMethod]
@@ -180,7 +182,7 @@ public sealed class GitRepositorySummaryReaderTests
 
             foreach (string name in new[] { "plain", "junk", "empty", "bare.git" })
             {
-                Assert.AreSame(GitRepositorySummary.NotRepository, GitRepositorySummaryReader.Read(Path.Join(root, name), null), name);
+                Assert.AreSame(GitRepositorySummary.NotRepository, Summary(Path.Join(root, name)), name);
             }
         }
         finally
@@ -198,8 +200,73 @@ public sealed class GitRepositorySummaryReaderTests
         Directory.CreateDirectory(linked);
         File.WriteAllText(Path.Join(linked, ".git"), "gitdir: ../.git\n");
 
-        Assert.AreEqual("+ main", Columns(GitRepositorySummaryReader.Read(linked, null)), "f is missing from the linked working tree");
+        Assert.AreEqual("+ main", Columns(Summary(linked)), "f is missing from the linked working tree");
     }
+
+    [TestMethod]
+    public void Read_CommitOrRootTreeMissing_IsChangedWithItsBranch()
+    {
+        using StatusRepository repository = new();
+        repository.Tracked("f").Open();
+        repository.GitFile("refs/heads/main", new string('1', 40) + "\n");
+
+        Assert.AreEqual("+ main", Columns(Summary(repository.Root)));
+    }
+
+    [TestMethod]
+    public void ReadBranchAlone_BrokenIndex_StillGivesTheBranchThatReadDoesNot()
+    {
+        using StatusRepository repository = new();
+        repository.Tracked("f").Open();
+        repository.GitFile("index", "junk");
+
+        Assert.AreSame(GitRepositorySummary.NotRepository, Summary(repository.Root));
+        Assert.AreEqual("main", BranchAlone(repository.Root).BranchText);
+    }
+
+    [TestMethod]
+    public void ReadBranchAlone_BrokenHeadOrConfiguration_IsNotARepository()
+    {
+        using StatusRepository repository = new();
+        repository.Tracked("f").Open();
+        repository.GitFile("HEAD", "ref: refs/heads/../main\n");
+        Assert.AreSame(GitRepositorySummary.NotRepository, BranchAlone(repository.Root));
+
+        repository.GitFile("HEAD", "ref: refs/heads/main\n").GitFile("config", "[junk\n");
+        Assert.AreSame(GitRepositorySummary.NotRepository, BranchAlone(repository.Root));
+        Assert.AreSame(GitRepositorySummary.NotRepository, Summary(repository.Root));
+    }
+
+    [TestMethod]
+    public void Read_BareRepositoryByItsConfiguration_HasOnlyABranch()
+    {
+        using StatusRepository repository = new();
+        repository.Tracked("f").GitFile("config", "[core]\n\tbare = true\n").Open();
+
+        Assert.AreSame(GitRepositorySummary.NotRepository, Summary(repository.Root));
+        Assert.AreEqual("main", BranchAlone(repository.Root).BranchText);
+    }
+
+    [TestMethod]
+    public void ReadBranchAlone_BranchLeadingToABlobOrABrokenCommit_IsADashOrTheBranch()
+    {
+        using StatusRepository repository = new();
+        repository.Tracked("f").Open();
+        string blob = repository.Repository.WriteLoose(GitObjectType.Blob, "x"u8.ToArray());
+        repository.GitFile("refs/heads/main", blob + "\n");
+        Assert.AreEqual("-", BranchAlone(repository.Root).BranchText);
+
+        string broken = new('2', 40);
+        repository.Repository.WriteLooseRaw(broken, "commit 3\0abc"u8.ToArray());
+        repository.GitFile("refs/heads/main", broken + "\n");
+        Assert.AreEqual("main", BranchAlone(repository.Root).BranchText);
+    }
+
+    private static GitRepositorySummary Summary(string directory) =>
+        GitRepositorySummaryReader.Locate(directory) is { } location ? GitRepositorySummaryReader.Read(location, GitUserFiles.None) : GitRepositorySummary.NotRepository;
+
+    private static GitRepositorySummary BranchAlone(string directory) =>
+        GitRepositorySummaryReader.ReadBranchAlone(GitRepositorySummaryReader.Locate(directory)!, GitUserFiles.None);
 
     private static string Columns(GitRepositorySummary summary) => summary.StateText + " " + summary.BranchText;
 

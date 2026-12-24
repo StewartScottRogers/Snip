@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using Snip.Eza.Git.Configuration;
 using Snip.Eza.Git.Objects;
 using Snip.Eza.Git.Status;
 using Snip.Eza.Git.UnitTests.Objects;
@@ -17,8 +18,14 @@ internal sealed class StatusRepository : IDisposable
     private readonly TemporaryGitRepository _repository = new();
     private readonly List<(string Path, string Mode, string Id)> _headFiles = [];
     private readonly List<(string Path, string Mode, string Content, int Stage, bool StaleStat)> _indexEntries = [];
+    private readonly HashSet<string> _assumedUnchanged = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, string> _submodules = new(StringComparer.Ordinal);
 
     public string Root => _repository.Root;
+
+    public TemporaryGitRepository Repository => _repository;
+
+    public GitUserFiles UserFiles { get; set; } = GitUserFiles.None;
 
     public StatusRepository Head(string path, string content, string mode = RegularMode)
     {
@@ -28,7 +35,24 @@ internal sealed class StatusRepository : IDisposable
 
     public StatusRepository Index(string path, string content, string mode = RegularMode, int stage = 0, bool staleStat = false)
     {
+        _indexEntries.RemoveAll(entry => entry.Path == path && entry.Stage == stage);
         _indexEntries.Add((path, mode, content, stage, staleStat));
+        return this;
+    }
+
+    /// <summary>Marks an index entry as git update-index --assume-unchanged does.</summary>
+    public StatusRepository AssumeUnchanged(string path)
+    {
+        _assumedUnchanged.Add(path);
+        return this;
+    }
+
+    /// <summary>A submodule in both HEAD and the index at a commit.</summary>
+    public StatusRepository Submodule(string path, string commitId)
+    {
+        _headFiles.RemoveAll(file => file.Path == path);
+        _submodules[path] = commitId;
+        _headFiles.Add((path, "160000", commitId));
         return this;
     }
 
@@ -38,11 +62,18 @@ internal sealed class StatusRepository : IDisposable
         return this;
     }
 
+    public StatusRepository GitFile(string path, string content)
+    {
+        _repository.WriteGitFile(path, content);
+        return this;
+    }
+
     /// <summary>A file committed, staged and checked out unchanged.</summary>
     public StatusRepository Tracked(string path, string content = "base\n") => Disk(path, content).Head(path, content).Index(path, content);
 
     public GitRepositoryStatus Open()
     {
+        Directory.CreateDirectory(Path.Combine(_repository.GitDirectory, "refs"));
         _repository.WriteGitFile("HEAD", "ref: refs/heads/main\n");
         if (_headFiles.Count > 0)
         {
@@ -52,7 +83,7 @@ internal sealed class StatusRepository : IDisposable
         }
 
         File.WriteAllBytes(Path.Combine(_repository.GitDirectory, "index"), IndexBytes());
-        return GitRepositoryStatus.Open(Root, globalExcludesFile: null)!;
+        return GitRepositoryStatus.Open(_repository.Location, UserFiles);
     }
 
     public string Text(GitRepositoryStatus status, string path, bool isDirectory = false) =>
@@ -84,13 +115,27 @@ internal sealed class StatusRepository : IDisposable
         return bytes;
     }
 
+    private static byte[] SubmoduleEntry(KeyValuePair<string, string> submodule)
+    {
+        byte[] entry = Entry(string.Empty, (submodule.Key, "160000", string.Empty, 0, true));
+        Convert.FromHexString(submodule.Value).CopyTo(entry, 40);
+        return entry;
+    }
+
+    private byte[] FlaggedEntry((string Path, string Mode, string Content, int Stage, bool StaleStat) entry)
+    {
+        byte[] bytes = Entry(Root, entry);
+        bytes[60] |= (byte)(_assumedUnchanged.Contains(entry.Path) ? 0x80 : 0);
+        return bytes;
+    }
+
     private byte[] IndexBytes()
     {
         byte[] header = new byte[12];
         "DIRC"u8.CopyTo(header);
         BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(4), 2);
-        BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(8), (uint)_indexEntries.Count);
-        return [.. header, .. _indexEntries.SelectMany(entry => Entry(Root, entry)), .. new byte[20]];
+        BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(8), (uint)(_indexEntries.Count + _submodules.Count));
+        return [.. header, .. _indexEntries.SelectMany(FlaggedEntry), .. _submodules.SelectMany(SubmoduleEntry), .. new byte[20]];
     }
 
     private string WriteTree(IEnumerable<(string Path, string Mode, string Id)> files)

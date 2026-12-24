@@ -3,10 +3,10 @@ using Snip.Miller.Dsl.Evaluator;
 namespace Snip.Miller;
 
 /// <summary>
-/// Standard output and standard error as mlr 6.24.0 writes them. Records and the DSL's <c>print</c> text go down one
-/// ordered stream, held as Miller holds a batch of 500 records: written when a batch ends or the stream ends, and lost
+/// Standard output and standard error as mlr 6.24.0 writes them. Records, the DSL's <c>print</c> text and passed comments
+/// (<see cref="MillerPassedCommentOutput"/>) go down one ordered stream, held as Miller holds a batch of 500 records: written when a batch ends or the stream ends, and lost
 /// when a fatal error stops the run first. A verb such as <c>repeat</c> can make any amount of output from one batch, so
-/// what is held is also written once it reaches <see cref="LargestHeldLength"/>. Standard error and passed comments are
+/// what is held is also written once it reaches <see cref="LargestHeldLength"/>. Standard error is
 /// written at once.
 /// </summary>
 /// <param name="output">Standard output.</param>
@@ -16,10 +16,10 @@ internal sealed class MillerOutput(TextWriter output, TextWriter error) : IDslTe
     /// <summary>How many characters may be held before they are written although the batch goes on.</summary>
     internal const int LargestHeldLength = 16 * 1024 * 1024;
 
-    /// <summary>Gets the text held for standard output: records and print text, in order.</summary>
+    /// <summary>Gets the text held for standard output: records, print text and passed comments, in order.</summary>
     public StringWriter Held { get; } = new();
 
-    /// <summary>Gets standard output itself, for what Miller writes at once (passed comments, <c>put -v</c>, <c>fmtnum</c>'s complaint about a format).</summary>
+    /// <summary>Gets standard output itself, for what Miller writes at once (<c>put -v</c>, <c>fmtnum</c>'s complaint about a format).</summary>
     public TextWriter Direct => output;
 
     /// <summary>Gets standard error.</summary>

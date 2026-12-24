@@ -32,7 +32,7 @@ to both programs.
 - `--input-file` is read before the screen opens, so there is no "Reading analysis" box.
 - The quit question leaves out gdu's Shift+E line until the export (`E`) is ported.
 - A termination signal restores the terminal and then ends the process by the signal; gdu exits 0.
-- The footer does not name the time filter, and the config file's `style:` and `sorting:` settings are not read.
+- (The footer's time filter and the config file's `style:` and `sorting:` were missing at first; ADR-0320 has the settings.)
 - No automated test compares the two UIs: a differential test needs a pseudo-terminal, which is a task of its own.
 
 ## Consequences

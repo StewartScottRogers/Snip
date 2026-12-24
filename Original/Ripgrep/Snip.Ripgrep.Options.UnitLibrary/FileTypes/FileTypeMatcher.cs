@@ -1,5 +1,3 @@
-using Snip.Globset;
-
 namespace Snip.Ripgrep.Options.FileTypes;
 
 /// <summary>
@@ -8,13 +6,13 @@ namespace Snip.Ripgrep.Options.FileTypes;
 /// </summary>
 public sealed class FileTypeMatcher
 {
-    private readonly IReadOnlyList<(bool IsSelect, GlobSet Globs)> _selections;
+    private readonly List<FileTypeSelection> _selections;
     private readonly bool _hasSelect;
 
-    internal FileTypeMatcher(IReadOnlyList<(bool IsSelect, GlobSet Globs)> selections)
+    internal FileTypeMatcher(List<FileTypeSelection> selections)
     {
         _selections = selections;
-        _hasSelect = selections.Any(selection => selection.IsSelect);
+        _hasSelect = selections.Exists(selection => selection.IsSelect);
     }
 
     /// <summary>Gives the selections' verdict on one path; only its file name is matched.</summary>
@@ -29,23 +27,26 @@ public sealed class FileTypeMatcher
             return FileTypeVerdict.NoOpinion;
         }
 
-        string? name = FileName(path);
-        FileTypeVerdict? verdict = name is null ? null : LastMatchingSelection(name);
-        return verdict ?? (_hasSelect ? FileTypeVerdict.Rejected : FileTypeVerdict.NoOpinion);
-    }
-
-    private FileTypeVerdict? LastMatchingSelection(string name)
-    {
-        for (int index = _selections.Count - 1; index >= 0; index--)
+        FileTypeSelection? deciding = LastMatchingSelection(path);
+        if (deciding is null)
         {
-            if (_selections[index].Globs.IsMatch(name))
-            {
-                return _selections[index].IsSelect ? FileTypeVerdict.Selected : FileTypeVerdict.Rejected;
-            }
+            return _hasSelect ? FileTypeVerdict.Rejected : FileTypeVerdict.NoOpinion;
         }
 
-        return null;
+        return deciding.IsSelect ? FileTypeVerdict.Selected : FileTypeVerdict.Rejected;
     }
+
+    /// <summary>The type whose glob decides about a path that is not a directory; null when none matches it.</summary>
+    /// <param name="path">The path, as the walk gives it.</param>
+    /// <returns>The type of the last selection that matches.</returns>
+    public FileTypeDefinition? FindDecidingType(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return LastMatchingSelection(path)?.Type;
+    }
+
+    private FileTypeSelection? LastMatchingSelection(string path) =>
+        FileName(path) is string name ? _selections.FindLast(selection => selection.Globs.IsMatch(name)) : null;
 
     /// <summary>The last component of a path, as Rust's <c>Path::file_name</c> gives it; null for an empty path or one ending in <c>.</c> or <c>..</c>.</summary>
     private static string? FileName(string path)

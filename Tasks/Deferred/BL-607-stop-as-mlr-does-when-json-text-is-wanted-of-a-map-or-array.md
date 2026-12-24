@@ -20,6 +20,8 @@ A built-in function that needs the text of a map or an array holding a funct, an
 
 BL-412 made `print` and `dump` stop this way (`DslValueText`); these two paths write the text elsewhere. Measured with mlr 6.24.0 (`f = func(a) { return a }`): `string([f])`, `strlen([f])`, `contains([f], "a")`, `format("{}", [f])`, `leftpad([f], 30, "x")`, `clean_whitespace([f])` and `splitax([f], ",")` stop with `mlr: internal coding error detected`, exit 1; snip gives `(error)` or text holding the function's name. `mlr --ojson put 'f = func(a) { return a }; $y = f'` and `$y = {"a": f}` write `mlr: internal coding error detected` and `mlr: exiting due to data error` on standard error and `[` on standard output, exit 1; `--ojsonl` does the same without the `[`. DKVP and CSV output write the function's name. Decisions: ADR-0150. Miller is BSD-2-Clause.
 
+BL-570 measured more places where mlr stops the same way and snip goes on, most of them with `(error)`: `[f] <=> [f]`, `[f] < [f]`, `[f] =~ "a"`, `"\1" . [f]`, `two([f], 1)` where `two` joins its arguments with `.`, `[f] ? 1 : 2`, `ENV[[f]]`, `"abc"[[f]:2]`, `[1,2][1:[f]]`, `[1,2][{"a":f}]`, `{"a":f}[1:2]`, and a callback of `sort`, `select`, `any` or `every` that returns a map holding a funct (snip names the map in its own message). A collection holding an absent does so with `mlr: internal coding error: absent-values should not have been assigned`, measured for `<=>` and `<`.
+
 ## Acceptance criteria
 
 - [ ] Each function call and each JSON and JSON Lines output listed in Context gives mlr 6.24.0's output, message and exit code, pinned by measured tests.

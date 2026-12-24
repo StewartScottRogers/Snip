@@ -24,8 +24,26 @@ public sealed record GduTuiOptions
     /// <summary>Gets a value indicating whether the UI is drawn in gdu's colours, not in black and white (<c>-c</c> turns it off).</summary>
     public bool UseColours { get; init; } = true;
 
-    /// <summary>Gets a value indicating whether size bars are drawn with block characters, not as <c>[###   ]</c> (<c>-u</c> turns it off).</summary>
+    /// <summary>Gets a value indicating whether size bars are drawn with block characters, not as <c>[###   ]</c> (<c>-u</c> and <c>style.use-old-size-bar</c> turn it off).</summary>
     public bool UseUnicodeBars { get; init; } = true;
+
+    /// <summary>Gets the colours the config file can change (<c>style</c>).</summary>
+    public GduTuiColours Colours { get; init; } = new();
+
+    /// <summary>Gets a value indicating whether there is no header, nor the messages shown in it (<c>style.header.hidden</c>).</summary>
+    public bool HeaderIsHidden { get; init; }
+
+    /// <summary>Gets a value indicating whether each size bar has its percentage before it (<c>style.show-bar-percentage</c>).</summary>
+    public bool ShowBarPercentage { get; init; }
+
+    /// <summary>Gets a value indicating whether the item count column has a bar (<c>style.show-item-count-bar</c>).</summary>
+    public bool ShowItemCountBar { get; init; }
+
+    /// <summary>Gets what the listing is sorted by at the start (<c>sorting.by</c>), empty for size.</summary>
+    public string SortBy { get; init; } = string.Empty;
+
+    /// <summary>Gets the order at the start (<c>sorting.order</c>): <c>asc</c>, or descending for anything else.</summary>
+    public string SortOrder { get; init; } = string.Empty;
 
     /// <summary>Gets a value indicating whether quitting after a scan of 3 seconds or more asks first (<c>--no-confirm-quit</c> turns it off).</summary>
     public bool ConfirmQuit { get; init; } = true;
@@ -74,6 +92,9 @@ public sealed record GduTuiOptions
 
     /// <summary>Gets what makes a new scan of the absolute paths it is given, with the options and filters of the first one.</summary>
     public Func<IReadOnlyList<string>, ScanTreeLoad> NewScan { get; init; } = _ => throw new InvalidOperationException("No way to scan was given.");
+
+    /// <summary>Gets the database that keeps the scans (<c>--db</c>), or <see langword="null"/>.</summary>
+    public TuiDatabase? Database { get; init; }
 
     /// <summary>Gets how sizes are written: <c>--si</c> or <c>BLOCK_SIZE</c>.</summary>
     public TextListingOptions SizeText { get; init; } = new();

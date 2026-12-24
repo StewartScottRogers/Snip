@@ -36,9 +36,28 @@ public sealed class MillerCollectionEqualityTests
     }
 
     [TestMethod]
-    public void AreEqual_ArraysHoldingErrors_AreUnequalWhereMillerStops()
+    public void AreEqual_ArrayElementsWhoseComparisonIsAnError_StopsAsMillerDoes()
     {
-        Assert.IsFalse(MillerCollectionEquality.AreEqual(Array(MillerValue.Error), Array(MillerValue.Error)));
+        MillerValue funct = MillerValue.FromFunction(new object(), "f");
+
+        MillerArrayComparisonException stopped = Assert.ThrowsExactly<MillerArrayComparisonException>(
+            () => MillerCollectionEquality.AreEqual(Array(MillerValue.Error), Array(MillerValue.Error)));
+        Assert.AreEqual("Internal coding error detected at file cmp.go line 252", stopped.Message);
+        Assert.ThrowsExactly<MillerArrayComparisonException>(() => MillerCollectionEquality.AreEqual(Array(funct), Array(Int(1))));
+        Assert.ThrowsExactly<MillerArrayComparisonException>(() => MillerCollectionEquality.AreEqual(Array(Array(funct), Int(2)), Array(Array(Int(1)), Int(3))));
+    }
+
+    /// <summary>Measured: <c>[1, f] == [2, f]</c>, <c>[f, 1] == [f]</c> and <c>[[1], f] == [[2], f]</c> are false, and two maps never compare functs.</summary>
+    [TestMethod]
+    public void AreEqual_DifferenceBeforeAFunct_IsUnequalWithoutReachingIt()
+    {
+        MillerValue funct = MillerValue.FromFunction(new object(), "f");
+
+        Assert.IsFalse(MillerCollectionEquality.AreEqual(Array(Int(1), funct), Array(Int(2), funct)));
+        Assert.IsFalse(MillerCollectionEquality.AreEqual(Array(funct, Int(1)), Array(funct)));
+        Assert.IsFalse(MillerCollectionEquality.AreEqual(Array(Array(Int(1)), funct), Array(Array(Int(2)), funct)));
+        Assert.IsFalse(MillerCollectionEquality.AreEqual(Array(Array(Int(1)), funct), Array(Array(), funct)));
+        Assert.IsTrue(MillerCollectionEquality.AreEqual(Map(("a", funct)), Map(("a", funct))));
     }
 
     [TestMethod]

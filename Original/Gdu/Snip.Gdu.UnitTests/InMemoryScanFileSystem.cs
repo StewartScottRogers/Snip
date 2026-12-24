@@ -21,6 +21,9 @@ internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSy
     /// <summary>Why no path can be made absolute, or null when each can.</summary>
     public string? AbsolutePathRefusal { get; set; }
 
+    /// <summary>Called with each directory's path as the scan reads it.</summary>
+    public Action<string> OnReadDirectory { get; set; } = _ => { };
+
     public string GetFullPath(string path)
     {
         if (AbsolutePathRefusal is not null)
@@ -53,6 +56,7 @@ internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSy
 
     public IReadOnlyList<ScanEntry> ReadDirectory(string fullPath)
     {
+        OnReadDirectory(fullPath);
         if (_unreadable.TryGetValue(fullPath, out string? reason))
         {
             throw new DirectoryReadException(reason);

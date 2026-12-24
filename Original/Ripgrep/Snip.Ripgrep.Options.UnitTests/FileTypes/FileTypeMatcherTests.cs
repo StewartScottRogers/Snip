@@ -124,4 +124,24 @@ public sealed class FileTypeMatcherTests
     {
         Assert.ThrowsExactly<ArgumentNullException>(() => Build(_ => { }).Judge(null!, isDirectory: false));
     }
+
+    [TestMethod]
+    public void FindDecidingType_GivesTheLastSelectionThatMatches()
+    {
+        FileTypeMatcher matcher = Build(table =>
+        {
+            table.Add("mine:*.rs");
+            table.Add("mine:*.b");
+            table.Select("mine");
+            table.Negate("c");
+        });
+
+        FileTypeDefinition? type = matcher.FindDecidingType("sub/a.rs");
+
+        Assert.AreEqual("mine", type!.Name);
+        CollectionAssert.AreEqual(new[] { "*.rs", "*.b" }, type.Globs.ToArray());
+        Assert.AreEqual("c", matcher.FindDecidingType("a.c")!.Name);
+        Assert.IsNull(matcher.FindDecidingType("a.md"));
+        Assert.IsNull(matcher.FindDecidingType(".."));
+    }
 }

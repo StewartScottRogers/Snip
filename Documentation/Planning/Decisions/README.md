@@ -287,3 +287,12 @@ as one line.
 | [0319](ADR-0319-snip-view-pages-colours-and-decorates-by-itself-at-a-terminal.md) | snip view pages, colours and decorates by itself at a terminal | Accepted | 2026-12-23 |
 | [0318](ADR-0318-snip-disk-s-filters-follow-gdu-s-and-take-the-marks-away-at-once.md) | snip disk's filters follow gdu's, and take the marks away at once | Accepted | 2026-12-23 |
 | [0313](ADR-0313-snip-disk-s-file-viewer-reads-beside-the-ui-holds-64-mib-and-shows-errors-that-can-be-closed.md) | snip disk's file viewer reads beside the UI, holds 64 MiB, and shows errors that can be closed | Accepted | 2026-12-23 |
+| [0320](ADR-0320-snip-disk-puts-the-config-file-s-colours-into-tags-as-gdu-does-and-draws-what-is-no-tag-as-text.md) | snip disk puts the config file's colours into tags as gdu does, and draws what is no tag as text | Accepted | 2026-12-23 |
+| [0323](ADR-0323-snip-data-passes-comments-down-the-record-stream.md) | snip data passes comments down the record stream, and drops those of join's left file | Accepted | 2026-12-23 |
+| [0322](ADR-0322-snip-search-debug-and-trace-print-ripgreps-messages-but-those-about-its-own-engine.md) | snip search --debug and --trace print ripgrep's messages, but those about its own engine | Accepted | 2026-12-23 |
+| [0324](ADR-0324-snip-find-colours-links-modes-and-special-files-as-the-lscolors-crate-does.md) | snip find colours links, modes and special files as the lscolors crate does | Accepted | 2026-12-23 |
+| [0321](ADR-0321-snip-data-gives-a-prepipe-command-the-file-itself-and-stops-what-outlives-its-reading.md) | snip data gives a prepipe command the file itself, and stops what outlives its reading | Accepted | 2026-12-23 |
+| [0326](ADR-0326-snip-list-reads-a-strangers-git-folder-as-eza-does-within-bounds.md) | snip list reads a stranger's .git folder as eza does, within bounds | Accepted | 2026-12-23 |
+| [0325](ADR-0325-snip-fuzzy-ties-results-to-the-search-that-asked-for-them-where-fzf-takes-any.md) | snip fuzzy ties results to the search that asked for them, where fzf takes any | Accepted | 2026-12-23 |
+| [0327](ADR-0327-a-test-follows-the-compiled-ports-to-find-a-side-effect-that-does-not-ask-the-gate.md) | A test follows the compiled ports to find a side effect that does not ask the gate | Accepted | 2026-12-23 |
+| [0328](ADR-0328-snip-disk-keeps-its-database-in-step-with-the-terminal-ui-and-deletes-only-what-is-still-as-stored.md) | snip disk keeps its database in step with the terminal UI, and deletes only what is still as stored | Accepted | 2026-12-23 |

@@ -13,7 +13,9 @@ internal sealed class FzfFinderSearch : IFzfSearchSwitches
     private readonly FzfCandidates candidates;
     private readonly FzfSearchInput input;
     private readonly FzfFinderWork work;
-    private string searchedText;
+    private readonly List<FzfMatchRequest> expected = [];
+    private FzfSearchQuery searched;
+    private int expectedBeforeReload;
     private bool mustSearchAgain;
     private bool isSearching = true;
 
@@ -28,7 +30,7 @@ internal sealed class FzfFinderSearch : IFzfSearchSwitches
         this.candidates = candidates;
         this.input = input;
         this.work = work;
-        searchedText = input.Read(searchDisabled: false).Text;
+        searched = AskedFor();
     }
 
     /// <inheritdoc/>
@@ -51,16 +53,32 @@ internal sealed class FzfFinderSearch : IFzfSearchSwitches
     /// <inheritdoc/>
     public void SearchAgain() => mustSearchAgain = true;
 
-    /// <summary>Gets a value indicating whether <c>wait</c> has something to wait for: a search under way or asked for, or candidates still being read.</summary>
-    public bool IsPending => isSearching || mustSearchAgain;
+    /// <summary>
+    /// Gets a value indicating whether <c>wait</c> has something to wait for: a search under way or asked for, <c>search(...)</c>
+    /// included, or candidates still being read. A changed query is for the dispatcher to see.
+    /// </summary>
+    public bool IsPending => isSearching || mustSearchAgain || (input.OverrideText is not null && AskedFor() != searched);
 
-    /// <summary>Notes that a final result is shown.</summary>
+    /// <summary>Gets a value indicating whether the results that came last are those of the last search asked for, and not of one before it.</summary>
+    public bool AreResultsCurrent => expected.Count == 0;
+
+    /// <summary>Gets a value indicating whether the results that came last are of a search asked for before the last <c>reload</c>.</summary>
+    public bool AreResultsFromBeforeReload { get; private set; }
+
+    /// <summary>Notes that the final results of the last search are shown.</summary>
     public void Finish() => isSearching = false;
 
     /// <summary>Tells that candidates are about to be read again, so <c>wait</c> waits for the results of all of them.</summary>
-    public void AwaitResults() => isSearching = true;
+    public void AwaitResults()
+    {
+        isSearching = true;
+        expectedBeforeReload = expected.Count;
+    }
 
-    /// <summary>Hands each search's results to the loop until the matcher stops.</summary>
+    /// <summary>
+    /// Hands the results of each search to the loop until the matcher stops, but not those of a search given up since: whether
+    /// the matcher was still searching or its results were already on their way, they are never shown (ADR-0325).
+    /// </summary>
     /// <param name="onResults">The step the loop runs for results.</param>
     /// <returns>A task that ends with the matcher.</returns>
     public async Task ReceiveAsync(Func<FzfMatchResult, CancellationToken, ValueTask> onResults)
@@ -69,21 +87,25 @@ internal sealed class FzfFinderSearch : IFzfSearchSwitches
         {
             if (matcherEvent is FzfResultsChanged changed)
             {
-                work.Post(cancellationToken => onResults(changed.Result, cancellationToken));
+                work.Post(cancellationToken => IsExpected(changed.Request) ? onResults(changed.Result, cancellationToken) : ValueTask.CompletedTask);
             }
         }
     }
 
-    /// <summary>Searches again after a round of actions when the text to search changed or an action asked for it. A search still running is given up.</summary>
+    /// <summary>
+    /// Searches again after a round of actions when the text to search changed or an action asked for it. A search still running is given
+    /// up. As in fzf a changed query is searched even when <c>search(...)</c> had searched that text, so <c>wait</c> gets its results.
+    /// </summary>
     public void SearchIfChanged()
     {
-        string text = input.Read(IsSearchPaused).Text;
-        if (text == searchedText && !mustSearchAgain)
+        if (AskedFor() == searched && !mustSearchAgain)
         {
             return;
         }
 
         candidates.Refresh();
+        expected.Clear();
+        expectedBeforeReload = 0;
         Start(cancelRunning: true);
     }
 
@@ -97,18 +119,36 @@ internal sealed class FzfFinderSearch : IFzfSearchSwitches
     private void Start(bool cancelRunning)
     {
         FzfSearchQuery query = input.Read(IsSearchPaused);
-        searchedText = query.Text;
+        searched = AskedFor();
         mustSearchAgain = false;
         isSearching = true;
-        matcher.Reset(
-            new FzfMatchRequest(candidates.Snapshot, query.Text)
-            {
-                Sort = IsSorted,
-                IsFinal = !candidates.IsReading,
-                SearchPaused = query.SearchPaused,
-                Nth = Nth,
-                Revision = candidates.Revision,
-            },
-            cancelRunning);
+        FzfMatchRequest request = new(candidates.Snapshot, query.Text)
+        {
+            Sort = IsSorted,
+            IsFinal = !candidates.IsReading,
+            SearchPaused = query.SearchPaused,
+            Nth = Nth,
+            Revision = candidates.Revision,
+        };
+        expected.Add(request);
+        matcher.Reset(request, cancelRunning);
     }
+
+    // Results come in the order of their searches, and a search that another replaced before it ran gives none.
+    private bool IsExpected(FzfMatchRequest request)
+    {
+        int position = expected.FindIndex(search => ReferenceEquals(search, request));
+        if (position < 0)
+        {
+            return false;
+        }
+
+        expected.RemoveRange(0, position + 1);
+        AreResultsFromBeforeReload = position < expectedBeforeReload;
+        expectedBeforeReload = Math.Max(0, expectedBeforeReload - position - 1);
+        return true;
+    }
+
+    // The query, or the text search(...) set in its place, told apart even when they are the same text.
+    private FzfSearchQuery AskedFor() => input.Read(searchDisabled: true);
 }

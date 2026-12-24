@@ -16,21 +16,26 @@ public sealed class PreprocessedInputOpener
 
     private const int HeaderLength = 8;
 
+    // Where ripgrep's source prints that a decompressor chosen by the file's name, or by its magic number, did not start.
+    private const int NotStartedByNameLine = 259;
+    private const int NotStartedByMagicLine = 306;
+
     private readonly IChildProcessStarter starter;
     private readonly Func<string, Stream> openFile;
     private readonly string? preprocessor;
     private readonly PreprocessorGlobs preprocessorGlobs;
     private readonly DecompressionCommands? decompression;
-    private readonly List<string> debugMessages = [];
+    private readonly Action<PreprocessingDebugMessage> reportDebugMessage;
 
     /// <summary>Resolves the <c>--pre</c> program and the decompressors, and parses the <c>--pre-glob</c> globs.</summary>
     /// <param name="options">The options.</param>
     /// <param name="resolver">Finds each program.</param>
     /// <param name="starter">Starts each child process.</param>
     /// <param name="openFile">Opens a file to read its magic number.</param>
+    /// <param name="reportDebugMessage">Receives the messages ripgrep prints only under <c>--debug</c>, as they arise; null to drop them.</param>
     /// <exception cref="ExecutableResolutionException">The <c>--pre</c> program cannot be found.</exception>
     /// <exception cref="GlobSyntaxException">A <c>--pre-glob</c> glob is not valid.</exception>
-    public PreprocessedInputOpener(PreprocessingOptions options, ExecutableResolver resolver, IChildProcessStarter starter, Func<string, Stream> openFile)
+    public PreprocessedInputOpener(PreprocessingOptions options, ExecutableResolver resolver, IChildProcessStarter starter, Func<string, Stream> openFile, Action<PreprocessingDebugMessage>? reportDebugMessage = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(resolver);
@@ -38,6 +43,7 @@ public sealed class PreprocessedInputOpener
         ArgumentNullException.ThrowIfNull(openFile);
         this.starter = starter;
         this.openFile = openFile;
+        this.reportDebugMessage = reportDebugMessage ?? (_ => { });
         if (options.Preprocessor is not null)
         {
             ExecutableResolution resolution = resolver.Resolve(options.Preprocessor);
@@ -45,11 +51,8 @@ public sealed class PreprocessedInputOpener
         }
 
         preprocessorGlobs = new PreprocessorGlobs(options.PreprocessorGlobs, options.WorkingDirectory);
-        decompression = options.SearchZip ? new DecompressionCommands(resolver, debugMessages) : null;
+        decompression = options.SearchZip ? new DecompressionCommands(resolver, this.reportDebugMessage) : null;
     }
-
-    /// <summary>The messages ripgrep prints only under <c>--debug</c>, in the order they arose.</summary>
-    public IReadOnlyList<string> DebugMessages => debugMessages;
 
     /// <summary>Starts the child process whose output is searched in place of <paramref name="path"/>.</summary>
     /// <param name="path">The file, as the search names it.</param>
@@ -63,12 +66,19 @@ public sealed class PreprocessedInputOpener
             return StartPreprocessor(preprocessor, path);
         }
 
-        DecompressionCommand? chosen = decompression is null ? null : ChooseDecompressor(decompression, path);
-        return chosen is null ? null : StartDecompressor(chosen.For(path), path);
+        return decompression is null ? null : Decompress(decompression, path);
     }
 
-    private DecompressionCommand? ChooseDecompressor(DecompressionCommands commands, string path) =>
-        commands.ForPath(path) ?? (commands.HasMagic ? commands.ForHeader(ReadHeader(path)) : null);
+    private ChildProcessInput? Decompress(DecompressionCommands commands, string path)
+    {
+        if (commands.ForPath(path) is DecompressionCommand named)
+        {
+            return StartDecompressor(named.For(path), path, NotStartedByNameLine);
+        }
+
+        DecompressionCommand? sniffed = commands.HasMagic ? commands.ForHeader(ReadHeader(path)) : null;
+        return sniffed is null ? null : StartDecompressor(sniffed.For(path), path, NotStartedByMagicLine);
+    }
 
     private ChildProcessInput StartPreprocessor(string program, string path)
     {
@@ -84,7 +94,7 @@ public sealed class PreprocessedInputOpener
         }
     }
 
-    private ChildProcessInput? StartDecompressor(ChildProcessCommand command, string path)
+    private ChildProcessInput? StartDecompressor(ChildProcessCommand command, string path, int sourceLine)
     {
         try
         {
@@ -92,7 +102,8 @@ public sealed class PreprocessedInputOpener
         }
         catch (ChildProcessStartException exception)
         {
-            debugMessages.Add($"{path}: error spawning command '{command.ToRustDebugString()}': {exception.Message} (falling back to uncompressed reader)");
+            reportDebugMessage(new PreprocessingDebugMessage(
+                sourceLine, $"{path}: error spawning command '{command.ToRustDebugString()}': {exception.Message} (falling back to uncompressed reader)"));
             return null;
         }
     }

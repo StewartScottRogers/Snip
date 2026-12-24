@@ -66,8 +66,8 @@ public sealed class IgnoreRulesTests
     {
         IgnoreRules rules = IgnoreRules.Parse(".ignore", "s/\n"u8, caseInsensitive: false, GlobRules.BeforeRipgrep16, []);
 
-        Assert.AreEqual(IgnoreMatch.Ignored, rules.Match("t/s", isDirectory: true));
-        Assert.AreEqual(IgnoreMatch.None, rules.Match("t/s", isDirectory: false));
+        Assert.AreEqual(IgnoreMatch.Ignored, Match(rules, "t/s", isDirectory: true));
+        Assert.AreEqual(IgnoreMatch.None, Match(rules, "t/s", isDirectory: false));
     }
 
     [TestMethod]
@@ -75,7 +75,7 @@ public sealed class IgnoreRulesTests
     {
         IgnoreRules rules = IgnoreRules.Parse(".ignore", "A\n"u8, caseInsensitive: true, GlobRules.BeforeRipgrep16, []);
 
-        Assert.AreEqual(IgnoreMatch.Ignored, rules.Match("a", isDirectory: false));
+        Assert.AreEqual(IgnoreMatch.Ignored, Match(rules, "a", isDirectory: false));
     }
 
     [TestMethod]
@@ -85,7 +85,7 @@ public sealed class IgnoreRulesTests
 
         IgnoreRules rules = IgnoreRules.Parse(".ignore", "{x\na\n!{y  \n"u8, caseInsensitive: false, GlobRules.BeforeRipgrep16, errors);
 
-        Assert.AreEqual(IgnoreMatch.Ignored, rules.Match("a", isDirectory: false));
+        Assert.AreEqual(IgnoreMatch.Ignored, Match(rules, "a", isDirectory: false));
         Assert.HasCount(2, errors);
         Assert.AreEqual((".ignore", 1, "{x"), (errors[0].Path, errors[0].LineNumber, errors[0].Line));
         Assert.AreEqual((".ignore", 3, "!{y"), (errors[1].Path, errors[1].LineNumber, errors[1].Line));
@@ -101,11 +101,18 @@ public sealed class IgnoreRulesTests
 
         IgnoreRules rules = IgnoreRules.Parse(".ignore", [.. "a\n"u8, 0xff, .. "\nb\n"u8], caseInsensitive: false, globRules, errors);
 
-        Assert.AreEqual(IgnoreMatch.Ignored, rules.Match("a", isDirectory: false));
-        Assert.AreEqual(expectedAfterIt, rules.Match("b", isDirectory: false));
+        Assert.AreEqual(IgnoreMatch.Ignored, Match(rules, "a", isDirectory: false));
+        Assert.AreEqual(expectedAfterIt, Match(rules, "b", isDirectory: false));
         Assert.AreEqual((".ignore", 2, null), (errors.Single().Path, errors[0].LineNumber, errors[0].Line));
         Assert.IsInstanceOfType<DecoderFallbackException>(errors[0].Exception);
     }
+
+    private static IgnoreMatch Match(IgnoreRules rules, string path, bool isDirectory) => rules.Find(path, isDirectory) switch
+    {
+        null => IgnoreMatch.None,
+        { IsWhitelist: true } => IgnoreMatch.Whitelisted,
+        _ => IgnoreMatch.Ignored,
+    };
 
     private static void AssertMatch(IgnoreMatch expected, string content, string path, GlobRules globRules)
     {
@@ -113,7 +120,7 @@ public sealed class IgnoreRulesTests
 
         IgnoreRules rules = IgnoreRules.Parse(".ignore", Encoding.UTF8.GetBytes(content), caseInsensitive: false, globRules, errors);
 
-        Assert.AreEqual(expected, rules.Match(path, isDirectory: false), globRules.ToString());
+        Assert.AreEqual(expected, Match(rules, path, isDirectory: false), globRules.ToString());
         Assert.IsEmpty(errors);
     }
 }

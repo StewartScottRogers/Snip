@@ -1,5 +1,6 @@
 using System.Globalization;
 using Snip.Ripgrep.Printer.Colours;
+using Snip.Ripgrep.Searcher.Search;
 
 namespace Snip.Ripgrep.Options.Flags;
 
@@ -49,6 +50,20 @@ internal static class RipgrepValueParsers
         choices.TryGetValue(value, out T? choice)
             ? choice
             : throw new RipgrepFlagValueException($"choice '{value}' is unrecognized");
+
+    /// <summary>Checks an <c>--encoding</c>: <c>auto</c>, <c>none</c> or a label ripgrep knows.</summary>
+    public static string Encoding(string value)
+    {
+        try
+        {
+            _ = SearchEncoding.FromLabel(value);
+            return value;
+        }
+        catch (UnknownEncodingException unknown)
+        {
+            throw new RipgrepFlagValueException(unknown.ErrorText);
+        }
+    }
 
     /// <summary>Checks a <c>--path-separator</c>: empty, or exactly one byte in UTF-8.</summary>
     public static string PathSeparator(string value)

@@ -8,8 +8,6 @@ public sealed class RipgrepUnportedOptionsTests : IDisposable
     public void Dispose() => fixture.Dispose();
 
     [TestMethod]
-    [DataRow("--debug", "--debug")]
-    [DataRow("--trace", "--trace")]
     [DataRow("--regex-size-limit 1M", "--regex-size-limit")]
     public void Refuse_OptionWhosePartIsNotPorted_IsNamedAndExits2(string option, string name) =>
         Assert.AreEqual(new RunResult(2, string.Empty, $"snip search: {name} is not yet ported from ripgrep.\n"), fixture.Run(option + " hello"));

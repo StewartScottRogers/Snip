@@ -9,6 +9,9 @@ namespace Snip.Ripgrep.Searcher.Preprocessing;
 /// </summary>
 internal sealed class DecompressionCommands
 {
+    // Where ripgrep's source prints the message.
+    private const int NotFoundLine = 615;
+
     private static readonly (string Glob, byte[] Magic, string[] CommandLine)[] Table =
     [
         ("*.gz", [0x1F, 0x8B], ["gzip", "-d", "-c", "--"]),
@@ -29,15 +32,15 @@ internal sealed class DecompressionCommands
 
     /// <summary>Resolves every rule's program, leaving out the rules whose program cannot be found.</summary>
     /// <param name="resolver">Finds each program.</param>
-    /// <param name="debugMessages">Receives the error for each program not found.</param>
-    public DecompressionCommands(ExecutableResolver resolver, List<string> debugMessages)
+    /// <param name="reportDebugMessage">Receives the error for each program not found.</param>
+    public DecompressionCommands(ExecutableResolver resolver, Action<PreprocessingDebugMessage> reportDebugMessage)
     {
         foreach ((string glob, byte[] magic, string[] commandLine) in Table)
         {
             ExecutableResolution resolution = resolver.Resolve(commandLine[0]);
             if (resolution.Program is null)
             {
-                debugMessages.Add(resolution.Error!);
+                reportDebugMessage(new PreprocessingDebugMessage(NotFoundLine, resolution.Error!));
                 continue;
             }
 

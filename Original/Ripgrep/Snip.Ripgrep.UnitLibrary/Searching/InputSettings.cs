@@ -78,22 +78,6 @@ internal sealed record InputSettings(
         return head.StartsWith("\uFEFF"u8) || head.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xFE]) || head.StartsWith((ReadOnlySpan<byte>)[0xFE, 0xFF]);
     }
 
-    /// <summary>Reads the <c>-E</c> value.</summary>
-    /// <param name="label">The value; null when it was not given.</param>
-    /// <param name="flag">How the command line spelled <c>-E</c>.</param>
-    /// <exception cref="RipgrepStoppedException">The label names no encoding.</exception>
-    public static SearchEncoding ReadEncoding(string? label, string flag)
-    {
-        try
-        {
-            return label is null ? SearchEncoding.Auto : SearchEncoding.FromLabel(label);
-        }
-        catch (UnknownEncodingException unknown)
-        {
-            throw RipgrepStoppedException.FromRipgrep($"error parsing flag {flag}: {unknown.ErrorText}");
-        }
-    }
-
     // ripgrep never maps files on macOS, where doing so is slower, or those it decodes with -E.
     private static bool MapsFiles(bool? asked, SearchEncoding encoding, SearchPaths paths, string workingDirectory) =>
         !OperatingSystem.IsMacOS()

@@ -34,7 +34,7 @@ internal sealed class MillerStopException : Exception
 
     /// <summary>
     /// Gets a value indicating whether mlr ends the stream for the verbs after the one that failed, so that what they were
-    /// given is still written: true for <c>tee</c> and <c>split</c>. Otherwise the output in flight is lost.
+    /// given is still written: true for <c>tee</c>, <c>split</c> and <c>join</c>'s left file. Otherwise the output in flight is lost.
     /// </summary>
     public bool EndsLaterVerbs { get; init; }
 

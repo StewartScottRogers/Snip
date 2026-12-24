@@ -96,4 +96,10 @@ public sealed class HyperlinkFormatTests
 
     private static string Render(string format, bool isWindows, HyperlinkValues values) =>
         Encoding.UTF8.GetString(HyperlinkFormat.Parse(format, isWindows).Render(values));
+
+    [TestMethod]
+    [DataRow("vscode://file/{path}:{line}:{column}")]
+    [DataRow("file://{host}{path}{wslprefix}")]
+    [DataRow("")]
+    public void ToString_IsTheFormat(string format) => Assert.AreEqual(format, HyperlinkFormat.Parse(format, isWindows: false).ToString());
 }

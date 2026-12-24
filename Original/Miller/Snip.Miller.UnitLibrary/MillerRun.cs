@@ -118,6 +118,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             return this.Fail(refusal, 2);
         }
 
+        using MillerPrepipe prepipe = new(system.Processes, invocation.Input);
         JsonListInput jsonList = new();
         int? formatFailure = this.CheckFormat(() => MillerRecordReaders.Create(options, jsonList, MillerFormatSettings.Columns(options.Reader), "(stdin)"));
         if (formatFailure is int readerExit)
@@ -131,7 +132,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             options,
             system.Files.ReadText,
             MillerDslSeams.Environment(system, options, functions, context, this.output),
-            new MillerJoinLeftRecords(options, new MillerInputOpener(system.Files, invocation.Error), system.Files.ReadText, invocation.Output),
+            new MillerJoinLeftRecords(options, new MillerInputOpener(system.Files, invocation.Error, prepipe), system.Files.ReadText),
             system.Files,
             invocation.Error)
         {
@@ -139,7 +140,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         };
         List<IRecordTransformer> transformers = [];
         StartTypeInference(options, this.verbTypeInferences);
-        return this.BuildVerbs(segments, seams, transformers) ?? this.Stream(options, transformers, jsonList, new MillerCollectionText(functions, context));
+        return this.BuildVerbs(segments, seams, transformers) ?? this.Stream(options, transformers, jsonList, prepipe, new MillerCollectionText(functions, context));
     }
 
     /// <summary>Says why snip does not open one of the input files the run would read, before any of them is read.</summary>
@@ -183,13 +184,13 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             }
 
             this.Print(answer);
-            transformers.Add(verb.IgnoresInput && transformers.Count == 0 ? new BatchedSourceTransformer(answer.Transformer!, this.output) : answer.Transformer!);
+            transformers.Add(verb.IgnoresInput ? new BatchedSourceTransformer(answer.Transformer!, this.output) : answer.Transformer!);
         }
 
         return null;
     }
 
-    private int Stream(MillerOptions options, List<IRecordTransformer> transformers, JsonListInput jsonList, MillerCollectionText collectionText)
+    private int Stream(MillerOptions options, List<IRecordTransformer> transformers, JsonListInput jsonList, MillerPrepipe prepipe, MillerCollectionText collectionText)
     {
         FieldTextStyle fieldText = MillerFormatSettings.FieldText(options, system.IsTerminal(invocation.Output));
         IRecordWriter? writer = null;
@@ -200,9 +201,10 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         }
 
         MillerChain chain = new(transformers, new MillerWriterSink(writer!, options, this.output, collectionText));
+        MillerInputOpener opener = new(system.Files, invocation.Error, prepipe) { IgnoresFurtherRecords = () => chain.IgnoresFurtherRecords };
         try
         {
-            return new MillerRecordStream(options, new MillerInputOpener(system.Files, invocation.Error), invocation.Input, this.output, jsonList).Run(chain, writer!);
+            return new MillerRecordStream(options, opener, invocation.Input, this.output, jsonList).Run(chain, writer!);
         }
         catch (FormatNotYetPortedException exception)
         {

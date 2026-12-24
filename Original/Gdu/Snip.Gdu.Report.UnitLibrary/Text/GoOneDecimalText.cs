@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Snip.Gdu.Report.Text;
 
 /// <summary>Formats a number with one decimal as Go's <c>fmt.Sprintf("%.1f")</c> does: from the exact binary value, a tie rounded to even.</summary>
-internal static class GoOneDecimalText
+public static class GoOneDecimalText
 {
     /// <summary>Formats a value with one decimal as Go's <c>%.1f</c> does.</summary>
     /// <param name="value">The value, finite.</param>

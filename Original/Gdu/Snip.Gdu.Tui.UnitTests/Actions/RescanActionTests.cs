@@ -97,7 +97,7 @@ public sealed class RescanActionTests
         Assert.Contains(" Scanning... ", during);
         Assert.AreEqual(76009, usageMeanwhile);
         Assert.HasCount(1, scanned);
-        Assert.AreEqual(DiskSortKey.Size, driver.Session.Browser.SortKey);
+        Assert.AreEqual("size", driver.Session.Browser.SortName);
         Assert.AreEqual(0, driver.Session.Browser.SelectedRow);
         Assert.DoesNotContain(" Scanning... ", driver.All());
     }
@@ -204,7 +204,7 @@ public sealed class RescanActionTests
         driver.Type("r").FinishWork();
 
         Assert.AreSequenceEqual(before, driver.Rows());
-        Assert.AreEqual(DiskSortKey.Name, driver.Session.Browser.SortKey);
+        Assert.AreEqual("name", driver.Session.Browser.SortName);
         Assert.IsTrue(driver.Session.Browser.Rows[0].IsIgnored);
         Assert.AreEqual(0, driver.Session.Browser.SelectedRow);
     }
@@ -248,6 +248,46 @@ public sealed class RescanActionTests
 
         Assert.Contains("ok", driver.All(rows: 20));
         Assert.HasCount(4, driver.Session.Browser.Rows);
+    }
+
+    // As gdu does (measured): the database holds the whole root's scan, so a part of it is not scanned alone.
+    [TestMethod]
+    public void Run_InASubdirectoryWithADatabase_ScansTheWholeRootAndListsItsTop()
+    {
+        GduTuiOptions options = new() { NewScan = Scans(IncludeEverythingScanFilter.Instance), Database = new TuiDatabase(_ => null, disk) };
+        SessionDriver driver = SessionDriver.Showing(options, "/work/t").Type("jl");
+        disk.Add("/work/t/zz.bin", ScanEntryKind.RegularFile, 100000);
+
+        driver.Type("r").FinishWork();
+        string path = driver.Session.Browser.CurrentPath;
+        driver.Type("h");
+
+        Assert.AreSequenceEqual(["/work/t"], scanned.Single());
+        Assert.AreEqual("/work/t", path);
+        Assert.AreEqual("zz.bin", driver.Session.Browser.SelectedItem!.Name);
+    }
+
+    [TestMethod]
+    public void Run_ScanIsStopped_IsStoredAsStopped()
+    {
+        List<bool> stored = [];
+        ScanOutcome Store(Func<ScanOutcome> scan, Func<bool> isStopped)
+        {
+            ScanOutcome outcome = scan();
+            stored.Add(isStopped());
+            return outcome;
+        }
+
+        GduTuiOptions options = new()
+        {
+            NewScan = paths => new ScanTreeLoad(filter => disk.ScanAgainWith(filter, paths), IncludeEverythingScanFilter.Instance, paths, Store),
+        };
+        SessionDriver driver = SessionDriver.Showing(options, "/work/t").Type("r").FinishWork();
+        disk.OnReadDirectory = _ => driver.Press(KeyKind.Escape);
+
+        driver.Type("r").FinishWork();
+
+        Assert.AreSequenceEqual([false, true], stored);
     }
 
     [TestMethod]

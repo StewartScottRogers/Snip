@@ -30,7 +30,7 @@ internal sealed class FixtureTree : IScanFileSystem
     /// <summary>Called with each directory's path as the scan reads it.</summary>
     public Action<string> OnReadDirectory { get; set; } = _ => { };
 
-    public bool IsWindows => false;
+    public bool IsWindows { get; init; }
 
     public char DirectorySeparator => '/';
 
@@ -50,7 +50,8 @@ internal sealed class FixtureTree : IScanFileSystem
     public ScanOutcome ScanAgainWith(IScanFilter filter, IReadOnlyList<string> paths) =>
         new DirectoryScanner(this, filter, new ScanOptions { Sequential = true }).ScanAsDirectoriesAsync(paths, CancellationToken.None).GetAwaiter().GetResult();
 
-    public string GetFullPath(string path) => path;
+    // Windows drops the dots a name ends with.
+    public string GetFullPath(string path) => IsWindows ? path.TrimEnd('.') : path;
 
     public ScanEntry? GetEntry(string fullPath) => entries.GetValueOrDefault(fullPath);
 
@@ -73,6 +74,9 @@ internal sealed class FixtureTree : IScanFileSystem
 
     public void Add(string path, ScanEntryKind kind, long size) =>
         entries[path] = new ScanEntry(path[(path.LastIndexOf('/') + 1)..], path, kind, size, size, Modified);
+
+    /// <summary>Gives an entry another modification time.</summary>
+    public void Touch(string path, DateTimeOffset modified) => entries[path] = entries[path] with { ModificationTime = modified };
 
     /// <summary>Adds a file that is one of two links to the same inode.</summary>
     public void AddHardLink(string path, long size, ulong inode)

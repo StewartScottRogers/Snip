@@ -4,7 +4,7 @@ using System.Text;
 namespace Snip.Miller.Dsl.Parser;
 
 /// <summary>Quotes text as Go's <c>%q</c> verb does, which mlr uses for the token text in a parse or lexer error.</summary>
-internal static class GoStringQuoting
+public static class GoStringQuoting
 {
     private static readonly Dictionary<int, string> NamedEscapes = new()
     {

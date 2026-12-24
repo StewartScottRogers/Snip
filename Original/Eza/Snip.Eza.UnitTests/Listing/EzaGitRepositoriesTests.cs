@@ -22,7 +22,7 @@ public sealed class EzaGitRepositoriesTests
 
         Assert.IsFalse(repositories.Hold(Path.Join(root, "src")));
         repositories.Add(root);
-        repositories.Add(Path.Join(root, "src", "main.rs"));
+        repositories.Add(Path.Join(root, "src"));
 
         Assert.IsTrue(repositories.Hold(Path.Join(root, "src")));
         Assert.IsFalse(repositories.Hold(Path.Join(root, "empty")));
@@ -79,7 +79,8 @@ public sealed class EzaGitRepositoriesTests
         Assert.IsTrue(repositories.Hold(root));
         Assert.AreEqual("--", repositories.StatusOf(Path.Join(root, "a.txt"), isDirectory: false).Text);
         Assert.IsFalse(repositories.IsIgnored(Path.Join(root, "a.txt"), isDirectory: false));
-        Assert.AreSame(GitRepositorySummary.NotRepository, repositories.SummaryOf(root));
+        Assert.AreSame(GitRepositorySummary.NotRepository, repositories.SummaryOf(root, readsState: true));
+        Assert.AreEqual(file == "index" ? "main" : "-", repositories.SummaryOf(root, readsState: false).BranchText);
     }
 
     [TestMethod]
@@ -99,6 +100,95 @@ public sealed class EzaGitRepositoriesTests
         repositories.Add(Path.Join(root, "src"));
 
         Assert.AreEqual(ignored, repositories.IsIgnored(Path.Join(root, "src", "main.rs"), isDirectory: false));
+    }
+
+    [TestMethod]
+    [DataRow("src")]
+    [DataRow("a.txt")]
+    public void SummaryOf_WhatIsNoRepository_IsNone(string name)
+    {
+        using EzaFixture fixture = new();
+
+        Assert.AreSame(GitRepositorySummary.NotRepository, Repositories(fixture, OperatingSystem.IsWindows()).SummaryOf(fixture.PathOf(name), readsState: true));
+    }
+
+    [TestMethod]
+    public void StatusOf_LinksInsideTheRepository_ShowTheirTargetsStatus()
+    {
+        using EzaFixture fixture = new();
+        string root = Disk.IdentityOf(fixture.Root);
+        HandWrittenRepository.Create(root, "main", (".gitignore", "*.log\n", "*.log\n"), ("src/main.rs", "old", "old"));
+        File.WriteAllText(Path.Join(root, ".gitignore"), "*.log\n");
+        File.WriteAllText(Path.Join(root, "x.log"), "x");
+        File.CreateSymbolicLink(Path.Join(root, "toFile"), Path.Join("src", "main.rs"));
+        File.CreateSymbolicLink(Path.Join(root, "toIgnored"), "x.log");
+        Directory.CreateSymbolicLink(Path.Join(root, "toFolder"), "src");
+        File.CreateSymbolicLink(Path.Join(root, "toNothing"), "nothing");
+        File.CreateSymbolicLink(Path.Join(root, "loop1"), "loop2");
+        File.CreateSymbolicLink(Path.Join(root, "loop2"), "loop1");
+
+        foreach (bool windows in new[] { true, false })
+        {
+            EzaGitRepositories repositories = Repositories(fixture, windows);
+            repositories.Add(root);
+            string Status(string name) => repositories.StatusOf(Path.Join(root, name), isDirectory: false).Text;
+
+            Assert.AreEqual("-M", Status("toFile"));
+            Assert.AreEqual("-I", Status("toIgnored"));
+            Assert.AreEqual("--", Status("toFolder"));
+            Assert.AreEqual("-M", repositories.StatusOf(Path.Join(root, "toFolder", "main.rs"), isDirectory: false).Text);
+            Assert.AreEqual("-N", Status("toNothing"));
+            Assert.AreEqual("-N", Status("loop1"));
+        }
+    }
+
+    [TestMethod]
+    public void Add_LoopingLink_FindsItsRepositoryByWindowsRulesOnly()
+    {
+        using EzaFixture fixture = new();
+        string root = Disk.IdentityOf(fixture.Root);
+        HandWrittenRepository.Create(root, "main");
+        File.CreateSymbolicLink(Path.Join(root, "self"), "self");
+
+        foreach (bool windows in new[] { true, false })
+        {
+            EzaGitRepositories repositories = Repositories(fixture, windows);
+            repositories.Add(Path.Join(root, "self"));
+
+            Assert.AreEqual(windows, repositories.Hold(root));
+        }
+    }
+
+    // Measured: eza's Windows build looks a broken link up only by a path given in full.
+    [TestMethod]
+    public void StatusOf_BrokenLinkByARelativePath_HasNoneByWindowsRules()
+    {
+        using FolderHere folder = new();
+        HandWrittenRepository.Create(folder.FullPath, "main");
+        File.CreateSymbolicLink(Path.Join(folder.FullPath, "broken"), "nothing");
+        EzaGitRepositories repositories = new(_ => null, windows: true);
+        repositories.Add(folder.Name);
+
+        Assert.AreEqual("--", repositories.StatusOf(Path.Join(folder.Name, "broken"), isDirectory: false).Text);
+
+        repositories = new(_ => null, windows: true);
+        repositories.Add(folder.FullPath);
+        Assert.AreEqual("-N", repositories.StatusOf(Path.Join(folder.FullPath, "broken"), isDirectory: false).Text);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public void StatusOf_PathInAnotherCaseThanOnDisk_IsTheEntrysOwn()
+    {
+        using EzaFixture fixture = new();
+        string root = Disk.IdentityOf(fixture.Root);
+        HandWrittenRepository.Create(root, "main", ("src/main.rs", "old", "old"));
+        EzaGitRepositories repositories = Repositories(fixture, windows: true);
+        string argument = Path.Join(root.ToUpperInvariant(), "SRC");
+        repositories.Add(argument);
+
+        Assert.AreEqual("-N", repositories.StatusOf(argument, isDirectory: true).Text);
+        Assert.AreEqual("-M", repositories.StatusOf(Path.Join(argument, "MAIN.RS"), isDirectory: false).Text);
     }
 
     // Measured on Linux: a listing reached through a link has its entries' statuses, and the link itself has none.
@@ -124,5 +214,42 @@ public sealed class EzaGitRepositoriesTests
     }
 
     private static EzaGitRepositories Repositories(EzaFixture fixture, bool windows) =>
-        new(Disk, name => fixture.Environment.GetValueOrDefault(name), windows);
+        new(name => fixture.Environment.GetValueOrDefault(name), windows);
+
+    // Measured: which repository answers for a path goes by the argument as typed or by where the path leads.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void StatusOf_ParentOfTheTop_HasOneOnlyUnderTheArgument(bool windows)
+    {
+        using EzaFixture fixture = new();
+        string source = Path.Join(Disk.IdentityOf(fixture.Root), "src");
+        HandWrittenRepository.Create(source, "main");
+        EzaGitRepositories byFile = Repositories(fixture, windows);
+        byFile.Add(Path.Join(source, "main.rs"));
+        EzaGitRepositories byTop = Repositories(fixture, windows);
+        byTop.Add(source + Path.DirectorySeparatorChar + ".");
+
+        Assert.AreEqual("--", byFile.StatusOf(Path.Join(source, ".."), isDirectory: true).Text);
+        Assert.AreEqual("-N", byTop.StatusOf(Path.Join(source, ".."), isDirectory: true).Text);
+    }
+
+    [TestMethod]
+    public void StatusOf_BrokenLink_HasOneOnlyUnderTheArgumentAndThroughNoOtherLink()
+    {
+        using EzaFixture fixture = new();
+        string root = Disk.IdentityOf(fixture.Root);
+        HandWrittenRepository.Create(root, "main");
+        string broken = Path.Join(root, "src", "broken");
+        File.CreateSymbolicLink(broken, "nothing");
+        Directory.CreateSymbolicLink(Path.Join(root, "link"), "src");
+        EzaGitRepositories byTop = Repositories(fixture, OperatingSystem.IsWindows());
+        byTop.Add(root);
+        EzaGitRepositories byFile = Repositories(fixture, OperatingSystem.IsWindows());
+        byFile.Add(Path.Join(root, "a.txt"));
+
+        Assert.AreEqual("-N", byTop.StatusOf(broken, isDirectory: false).Text);
+        Assert.AreEqual("--", byTop.StatusOf(Path.Join(root, "link", "broken"), isDirectory: false).Text);
+        Assert.AreEqual("--", byFile.StatusOf(broken, isDirectory: false).Text);
+    }
 }

@@ -106,4 +106,30 @@ public sealed class RipgrepConfigFileTests
         Assert.AreEqual(1, result.Messages.Count);
         Assert.AreEqual("rg: ripgrep requires at least one pattern to execute a search", result.Error);
     }
+
+    [TestMethod]
+    public void Parse_Config_TellsWhatBecameOfTheFile()
+    {
+        RipgrepConfigStage? read = Parse("--trace\n-i\n", "--debug", "d").Config;
+        RipgrepConfigStage? turnedOff = Parse("-i\n", "--no-config", "d").Config;
+        RipgrepConfigStage? missing = RipgrepCommandLineParser.Parse(["d"], "nosuch", FakeRipgrepConfigFileReader.Empty).Config;
+
+        CollectionAssert.AreEqual(new[] { "--trace", "-i" }, read!.Arguments!.ToArray());
+        Assert.AreEqual((RipgrepLogLevel.Debug, false), (read.LogLevel, read.IsTurnedOff));
+        Assert.AreEqual(new RipgrepConfigStage(RipgrepLogLevel.None, true, null), turnedOff);
+        Assert.AreEqual(new RipgrepConfigStage(RipgrepLogLevel.None, false, null), missing);
+        Assert.IsNotNull(Parse("--nope\n", "d").Config);
+        Assert.IsNull(Parse("-i\n", "--nope").Config);
+        Assert.IsNull(Parse("-i\n", "--version").Config);
+    }
+
+    [TestMethod]
+    public void Parse_NoPattern_KeepsTheOtherSettings()
+    {
+        RipgrepParseResult result = Parse("--debug\n");
+
+        Assert.IsNull(result.Settings);
+        Assert.AreEqual(RipgrepLogLevel.Debug, result.SettingsWithoutPattern!.LogLevel);
+        Assert.IsNull(Parse("--debug\n", "d").SettingsWithoutPattern);
+    }
 }

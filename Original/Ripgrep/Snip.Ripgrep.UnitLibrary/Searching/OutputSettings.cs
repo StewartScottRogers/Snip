@@ -70,8 +70,9 @@ internal sealed record OutputSettings(
     /// <param name="settings">The parsed settings.</param>
     public static ulong ContextAfter(RipgrepSettings settings) => settings.AfterContext ?? settings.Context ?? 0;
 
-    // As ripgrep does, -v --count-matches counts lines, and -o -c counts matches.
-    private static RipgrepSearchMode ResolveMode(RipgrepSettings settings) => settings.SearchMode switch
+    /// <summary>What is printed. As in ripgrep, <c>-v --count-matches</c> counts lines, and <c>-o -c</c> counts matches.</summary>
+    /// <param name="settings">The parsed settings.</param>
+    public static RipgrepSearchMode ResolveMode(RipgrepSettings settings) => settings.SearchMode switch
     {
         RipgrepSearchMode.CountMatches when settings.InvertMatch => RipgrepSearchMode.Count,
         RipgrepSearchMode.Count when settings.OnlyMatching => RipgrepSearchMode.CountMatches,

@@ -7,21 +7,20 @@ using Snip.Gdu.Tui.Widgets;
 
 namespace Snip.Gdu.Tui.Listing;
 
-/// <summary>Writes the listing's rows as gdu's <c>formatFileRow</c> does.</summary>
+/// <summary>Writes the listing's rows as gdu's <c>formatFileRow</c> does, with its tags in the same places.</summary>
 /// <param name="options">The UI's options.</param>
 /// <param name="theme">The colours.</param>
 internal sealed class ListingRowFormatter(GduTuiOptions options, TuiTheme theme)
 {
     private const int FlagWidth = 1;
     private const int SizeWidth = 10;
+    private const int PercentageWidth = 7;
     private const int ItemCountWidth = 6;
+    // An export can give an item a size far larger than its directory's; no terminal shows more of its bar than this.
+    private const int LargestPercentage = 100_000;
+
     private const string Mark = "✓ ";
     private const string NoMark = "  ";
-
-    // The lengths of the tags gdu writes: [-::] or [::b], [#rrggbb::b] and [aqua::b].
-    private const int PlainTag = 5;
-    private const int ColourTag = 12;
-    private const int LinkTag = 9;
 
     private int BarWidth => Bar(0).Length;
 
@@ -32,21 +31,19 @@ internal sealed class ListingRowFormatter(GduTuiOptions options, TuiTheme theme)
     {
         if (row.Item is null)
         {
-            return new StyledText().Append(new string(' ', ColumnsWidth(browser)), default).Tag(PlainTag).Append("/..", theme.Strong);
+            return new TaggedText(default).Append(new string(' ', ColumnsWidth(browser))).AppendTagged(TuiTheme.BoldTag).Append("/..").Text;
         }
 
-        StyledText text = new();
         bool isMarked = browser.MarkedItems.Contains(row.Item);
         bool isOneColour = row.IsIgnored || isMarked;
-        CellStyle plain = PlainStyle(row.IsIgnored, isMarked);
-        CellStyle strong = plain with { IsBold = true };
-        CellStyle number = StyleOf(theme.RowNumber, isOneColour, strong);
-        text.Append(row.Item.Flag.ToString(), plain);
-        AppendSize(text, row, browser, number, strong);
-        AppendOptionalColumns(text, row.Item, browser.Columns, number, strong);
-        text.Append(MarkColumn(isMarked, browser), strong);
-        AppendName(text, row.Item, DiskItemOrder.IsVirtualTop(browser.Current!), isOneColour, strong);
-        return text;
+        string numberTag = isOneColour ? TuiTheme.BoldTag : theme.RowNumberTag;
+        TaggedText text = new(PlainStyle(row.IsIgnored, isMarked));
+        text.Append(row.Item.Flag.ToString());
+        AppendSize(text, row, browser, numberTag);
+        AppendOptionalColumns(text, row, browser, numberTag);
+        text.Append(MarkColumn(isMarked, browser));
+        AppendName(text, row.Item, DiskItemOrder.IsVirtualTop(browser.Current!), isOneColour);
+        return text.Text;
     }
 
     private CellStyle PlainStyle(bool isIgnored, bool isMarked) =>
@@ -56,79 +53,83 @@ internal sealed class ListingRowFormatter(GduTuiOptions options, TuiTheme theme)
     private static string MarkColumn(bool isMarked, DirectoryBrowser browser) =>
         browser.MarkedItems.Count == 0 ? string.Empty : isMarked ? Mark : NoMark;
 
-    // A marked or ignored row is in one colour.
-    private static CellStyle StyleOf(CellStyle own, bool isOneColour, CellStyle strong) => isOneColour ? strong : own;
+    private static double Percentage(long part, long whole, bool isIgnored) =>
+        isIgnored || part <= 0 ? 0 : (double)part / whole * 100.0;
 
-    private static int TagOf(CellStyle style) => style.Foreground.Kind == TerminalColourKind.Rgb ? ColourTag : PlainTag;
+    // An export's negative sizes can make the whole nothing.
+    private static string PercentageText(double percentage) =>
+        $" {(double.IsInfinity(percentage) ? "+Inf" : GoOneDecimalText.Format(percentage)),5}%";
 
-    private static int Percentage(ListingRow row, DirectoryBrowser browser)
+    private int ColumnsWidth(DirectoryBrowser browser) =>
+        FlagWidth + SizeWidth + BarWidth
+        + (options.ShowBarPercentage ? PercentageWidth : 0)
+        + (browser.Columns.ShowItemCount ? ItemCountWidth + 1 + (options.ShowItemCountBar ? BarWidth : 0) : 0)
+        + (browser.Columns.ShowModificationTime ? ModificationTimeText(default).Length : 0)
+        + (browser.MarkedItems.Count > 0 ? NoMark.Length : 0);
+
+    private void AppendSize(TaggedText text, ListingRow row, DirectoryBrowser browser, string numberTag)
     {
         (long part, long whole) = browser.Columns.ShowApparentSize
             ? (row.Item!.ApparentSize, browser.BarMaxima.ApparentSize)
             : (row.Item!.DiskUsage, browser.BarMaxima.DiskUsage);
-        return row.IsIgnored || part <= 0 ? 0 : (int)((double)part / whole * 100.0);
+        double percentage = Percentage(part, whole, row.IsIgnored);
+        (string value, string unit) = SizeParts.Split(DiskSizeText.Format(part, options.SizeText));
+        text.AppendTagged(numberTag).Append(value.PadLeft(SizeWidth - unit.Length)).AppendTagged(TuiTheme.PlainTag).Append(unit);
+        text.Append(options.ShowBarPercentage ? PercentageText(percentage) : string.Empty).Append(Bar(percentage));
     }
 
-    private int ColumnsWidth(DirectoryBrowser browser) =>
-        FlagWidth + SizeWidth + BarWidth
-        + (browser.Columns.ShowItemCount ? ItemCountWidth + 1 : 0)
-        + (browser.Columns.ShowModificationTime ? ModificationTimeText(default).Length : 0)
-        + (browser.MarkedItems.Count > 0 ? NoMark.Length : 0);
-
-    private void AppendSize(StyledText text, ListingRow row, DirectoryBrowser browser, CellStyle number, CellStyle strong)
+    private void AppendOptionalColumns(TaggedText text, ListingRow row, DirectoryBrowser browser, string numberTag)
     {
-        (string value, string unit) = SizeParts.Split(DiskSizeText.Format(browser.Columns.ShowApparentSize ? row.Item!.ApparentSize : row.Item!.DiskUsage, options.SizeText));
-        text.Tag(TagOf(number)).Append(value.PadLeft(SizeWidth - unit.Length), number).Tag(PlainTag).Append(unit + Bar(Percentage(row, browser)), strong);
-    }
-
-    private void AppendOptionalColumns(StyledText text, DiskItem item, ListingColumns columns, CellStyle number, CellStyle strong)
-    {
-        if (columns.ShowItemCount)
+        if (browser.Columns.ShowItemCount)
         {
-            string count = ItemCountText.Format(DiskItemOrder.DisplayedItemCount(item));
-            string digits = count.TrimEnd('k', 'M', 'G');
-            string unit = count[digits.Length..];
-            text.Tag(TagOf(number)).Append(digits.PadLeft(ItemCountWidth - unit.Length), number).Tag(PlainTag).Append(unit + " ", strong);
+            AppendItemCount(text, row, browser, numberTag);
         }
 
-        if (columns.ShowModificationTime)
+        if (browser.Columns.ShowModificationTime)
         {
-            text.Tag(TagOf(number)).Append(ModificationTimeText(item.ModificationTime), number).Tag(PlainTag);
+            text.AppendTagged(numberTag).Append(ModificationTimeText(row.Item!.ModificationTime)).AppendTagged(TuiTheme.PlainTag);
         }
     }
 
-    private void AppendName(StyledText text, DiskItem item, bool isScannedRoot, bool isOneColour, CellStyle strong)
+    private void AppendItemCount(TaggedText text, ListingRow row, DirectoryBrowser browser, string numberTag)
     {
-        if (options.ShowSymlinkTarget && item is DiskFile { SymlinkTarget.Length: > 0 } link)
+        long items = DiskItemOrder.DisplayedItemCount(row.Item!);
+        string count = ItemCountText.Format(items);
+        string digits = count.TrimEnd('k', 'M', 'G');
+        string unit = count[digits.Length..];
+        text.AppendTagged(numberTag).Append(digits.PadLeft(ItemCountWidth - unit.Length)).AppendTagged(TuiTheme.PlainTag).Append(unit + " ");
+        if (options.ShowItemCountBar)
         {
-            AppendLinkName(text, link, StyleOf(theme.LinkName, isOneColour, strong), strong);
+            text.Append(Bar(Percentage(items, browser.BarMaxima.ItemCount, row.IsIgnored)));
+        }
+    }
+
+    private void AppendName(TaggedText text, DiskItem item, bool isScannedRoot, bool isOneColour)
+    {
+        string target = ShownTarget(item);
+        if (target.Length > 0)
+        {
+            text.AppendTagged(isOneColour ? string.Empty : theme.LinkNameTag).Append(item.Name).AppendTagged(TuiTheme.PlainTag).Append(" -> " + target);
+        }
+        else if (isScannedRoot || item is DiskDirectory)
+        {
+            text.AppendTagged(isOneColour ? TuiTheme.BoldTag : theme.DirectoryNameTag).Append(DirectoryName(item, isScannedRoot));
         }
         else
         {
-            AppendPlainName(text, item, isScannedRoot, StyleOf(theme.DirectoryName, isOneColour, strong), strong);
+            text.Append(item.Name);
         }
     }
 
-    private static void AppendLinkName(StyledText text, DiskFile link, CellStyle nameStyle, CellStyle strong) =>
-        text.Tag(nameStyle == strong ? 0 : LinkTag).Append(link.Name, nameStyle).Tag(PlainTag).Append(" -> " + link.SymlinkTarget, strong);
+    private string ShownTarget(DiskItem item) => options.ShowSymlinkTarget && item is DiskFile file ? file.SymlinkTarget : string.Empty;
 
-    private void AppendPlainName(StyledText text, DiskItem item, bool isScannedRoot, CellStyle directoryStyle, CellStyle strong)
+    private static string DirectoryName(DiskItem item, bool isScannedRoot) => isScannedRoot ? item.FullPath : "/" + item.Name;
+
+    private string Bar(double percentage)
     {
-        if (isScannedRoot)
-        {
-            text.Tag(TagOf(directoryStyle)).Append(item.FullPath, directoryStyle);
-        }
-        else if (item is DiskDirectory)
-        {
-            text.Tag(TagOf(directoryStyle)).Append("/" + item.Name, directoryStyle);
-        }
-        else
-        {
-            text.Append(item.Name, strong);
-        }
+        int shown = (int)Math.Min(percentage, LargestPercentage);
+        return options.UseUnicodeBars ? UsageBar.Blocks(shown) : UsageBar.Hashes(shown);
     }
-
-    private string Bar(int percentage) => options.UseUnicodeBars ? UsageBar.Blocks(percentage) : UsageBar.Hashes(percentage);
 
     private string ModificationTimeText(DateTimeOffset time) =>
         TimeZoneInfo.ConvertTime(time, options.TimeZone).ToString("yyyy'-'MM'-'dd HH':'mm':'ss' '", CultureInfo.InvariantCulture);

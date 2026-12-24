@@ -35,6 +35,27 @@ public sealed class IgnoreDirectoryTests
     }
 
     [TestMethod]
+    [DataRow("/w/.gitignore", "/w/.gitignore")]
+    [DataRow("/w/s/.ignore", "/w/s/.ignore")]
+    [DataRow("/w/explicit", "explicit")]
+    [DataRow("/home/ignore", "/home/ignore")]
+    public void FindDecidingRule_NamesTheLineAndItsFile(string file, string shown)
+    {
+        IgnoreDirectory directory = Open(Repository().File(file, "a\n!*b\n"), Everything).OpenChild("s");
+
+        IgnoreRule? ignoring = directory.FindDecidingRule("a", isDirectory: false);
+        IgnoreRule? keeping = directory.FindDecidingRule("ab", isDirectory: false);
+
+        Assert.IsNotNull(ignoring);
+        Assert.IsNotNull(keeping);
+        Assert.IsNull(directory.FindDecidingRule("c", isDirectory: false));
+        StringAssert.EndsWith(ignoring.FilePath.Replace('\\', '/'), shown);
+        StringAssert.EndsWith(keeping.FilePath.Replace('\\', '/'), shown);
+        Assert.AreEqual(("a", false), (ignoring.Glob.Pattern, ignoring.IsWhitelist));
+        Assert.AreEqual(("*b", true), (keeping.Glob.Pattern, keeping.IsWhitelist));
+    }
+
+    [TestMethod]
     public void Match_WhenTheLowestKindIsAlone_ItDecides() =>
         Assert.AreEqual(IgnoreMatch.Ignored, Open(Repository().File("/w/explicit", "a"), Everything).Match("a", isDirectory: false));
 

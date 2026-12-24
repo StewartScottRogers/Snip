@@ -192,9 +192,11 @@ public sealed class RipgrepCommandTests : IDisposable
     [DataRow("-t nosuch hello", "rg: unrecognized file type: nosuch\n")]
     [DataRow("--type-add bad hello", "rg: invalid definition (format is type:glob, e.g., html:*.html)\n")]
     [DataRow("-g a[b hello", "rg: error parsing glob 'a[b': unclosed character class; missing ']'\n")]
+    [DataRow("-E foo", "rg: error parsing flag -E: grep config error: unknown encoding: foo\n")]
+    [DataRow("-E foo --version", "rg: error parsing flag -E: grep config error: unknown encoding: foo\n")]
+    [DataRow("-E foo -E utf-8 --debug x", "rg: error parsing flag -E: grep config error: unknown encoding: foo\n")]
     [DataRow("-E foo x", "rg: error parsing flag -E: grep config error: unknown encoding: foo\n")]
     [DataRow("--encoding foo x", "rg: error parsing flag --encoding: grep config error: unknown encoding: foo\n")]
-    [DataRow("--files --debug", "snip search: --debug is not yet ported from ripgrep.\n")]
     public void Run_WrongCommandLine_PrintsWhyAndExits2(string arguments, string error) =>
         Assert.AreEqual(new RunResult(2, string.Empty, error), fixture.Run(arguments));
 

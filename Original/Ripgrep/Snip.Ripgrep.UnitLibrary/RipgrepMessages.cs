@@ -27,6 +27,10 @@ internal sealed class RipgrepMessages(TextWriter error, bool showsErrors, bool s
     /// <param name="message">The text after <c>rg: </c>.</param>
     public void ReportIgnoreFileProblem(string message) => Write(message, showsErrors && showsIgnoreErrors);
 
+    /// <summary>Writes a log message, which no option but <c>--debug</c> and <c>--trace</c> turns on or off.</summary>
+    /// <param name="message">The text after <c>rg: </c>.</param>
+    public void Log(string message) => Write(message, isShown: true);
+
     private void Write(string message, bool isShown)
     {
         if (isShown)

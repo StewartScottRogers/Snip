@@ -3,20 +3,27 @@ using Snip.Gdu.Options;
 using Snip.Gdu.Report.Json;
 using Snip.Gdu.Report.Text;
 using Snip.Gdu.Scanner;
+using Snip.Gdu.Storage;
 using Snip.Gdu.Tui;
 using Snip.Gdu.Tui.Loading;
 
 namespace Snip.Gdu;
 
 /// <summary>
-/// <c>snip disk</c> in the terminal UI: what the UI shows - a scan or an imported JSON export - and what is printed
+/// <c>snip disk</c> in the terminal UI: what the UI shows - a scan, one stored in <c>--db</c> or an imported JSON export - and what is printed
 /// once it has given the terminal back.
 /// </summary>
 /// <param name="environment">The machine.</param>
 /// <param name="invocation">The run's streams.</param>
 /// <param name="options">The parsed options.</param>
 /// <param name="newScan">Makes a scan of the absolute paths it is given, with the run's options and filters.</param>
-internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invocation, GduOptions options, Func<IReadOnlyList<string>, ScanTreeLoad> newScan)
+/// <param name="database">Where <c>--db</c> keeps the scans, or <see langword="null"/>.</param>
+internal sealed class GduTuiRun(
+    GduEnvironment environment,
+    SnipInvocation invocation,
+    GduOptions options,
+    Func<IReadOnlyList<string>, ScanTreeLoad> newScan,
+    ScanDatabase? database)
 {
     private const string OpenFailurePrefix = "opening input file: ";
     private const string ReadFailurePrefix = "reading analysis: ";
@@ -36,7 +43,7 @@ internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invoc
             return GduExit.Failure(invocation, error);
         }
 
-        return End(NewTui().Scan(newScan(roots), invocation.Cancellation));
+        return Show(ui => ui.Scan(newScan(roots), invocation.Cancellation));
     }
 
     /// <summary>Lists an imported export; one that could not be read is an error shown in the UI, one that could not be opened is not.</summary>
@@ -51,8 +58,15 @@ internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invoc
         }
 
         string? shown = error is null ? null : "Error reading file: " + error.Replace(ReadFailurePrefix, string.Empty, StringComparison.Ordinal);
-        return End(NewTui().Browse(new TreeLoadResult(imported.Root, shown), invocation.Cancellation));
+        return Show(ui => ui.Browse(new TreeLoadResult(imported.Root, shown), invocation.Cancellation));
     }
+
+    /// <summary>Lists the scan the database holds (<c>--read-from-storage</c>). As in gdu, one that cannot be read is an error before the UI starts.</summary>
+    /// <param name="stored">What reading the database gave.</param>
+    /// <returns>gdu's exit code.</returns>
+    public int BrowseStored(ScanOutcome stored) => stored.Root is null
+        ? GduExit.Failure(invocation, stored.Error!)
+        : Show(ui => ui.Browse(new TreeLoadResult(stored.Root, null) { IsOfEarlierRun = true }, invocation.Cancellation));
 
     /// <summary>What the UI is told of the command line, the environment and the scan.</summary>
     internal GduTuiOptions TuiOptions()
@@ -67,7 +81,13 @@ internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invoc
             ShowModificationTime = options.ShowMTime,
             ShowSymlinkTarget = options.ShowSymlinkTarget,
             UseColours = !options.NoColor,
-            UseUnicodeBars = !options.NoUnicode,
+            UseUnicodeBars = !options.NoUnicode && !options.StyleFlag("use-old-size-bar"),
+            Colours = Colours(),
+            HeaderIsHidden = options.StyleFlag("header.hidden"),
+            ShowBarPercentage = options.StyleFlag("show-bar-percentage"),
+            ShowItemCountBar = options.StyleFlag("show-item-count-bar"),
+            SortBy = options.SortBy,
+            SortOrder = options.SortOrder,
             ConfirmQuit = !options.NoConfirmQuit,
             InterruptQuits = options.CtrlCQuits,
             DeletionIsDisabled = options.NoDelete,
@@ -84,6 +104,7 @@ internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invoc
             BrowsesAboveRoot = options.BrowseParentDirs,
             TimeFilterText = GduTimeFilterText.Format(timeFilter, environment.TimeZone),
             NewScan = newScan,
+            Database = database is null ? null : new TuiDatabase(database.StoreChanges, environment.ScanFiles),
             SizeText = sizes,
             DirectorySeparator = environment.ScanFiles.DirectorySeparator,
             TimeZone = environment.TimeZone,
@@ -93,7 +114,28 @@ internal sealed class GduTuiRun(GduEnvironment environment, SnipInvocation invoc
     // A scanned name may hold any character: a control character is not sent to the terminal (gdu's sanitizePathForDisplay).
     private static string WithoutControls(string line) => string.Concat(line.Select(character => char.IsControl(character) ? '\uFFFD' : character));
 
-    private GduTui NewTui() => new(TuiOptions(), environment.Terminal);
+    private GduTuiColours Colours() => new()
+    {
+        HeaderText = options.StyleColour("header.text-color"),
+        HeaderBackground = options.StyleColour("header.background-color"),
+        FooterText = options.StyleColour("footer.text-color"),
+        FooterBackground = options.StyleColour("footer.background-color"),
+        FooterNumber = options.StyleColour("footer.number-color"),
+        SelectedRowText = options.StyleColour("selected-row.text-color"),
+        SelectedRowBackground = options.StyleColour("selected-row.background-color"),
+        MarkedRowText = options.StyleColour("marked.text-color"),
+        MarkedRowBackground = options.StyleColour("marked.background-color"),
+        RowNumber = options.StyleColour("result-row.number-color"),
+        DirectoryName = options.StyleColour("result-row.directory-color"),
+    };
+
+    // A scan the user quit may still run: it is not stored any more.
+    private int Show(Func<GduTui, GduTuiOutcome> run)
+    {
+        GduTuiOutcome outcome = run(new GduTui(TuiOptions(), environment.Terminal));
+        database?.Close();
+        return End(outcome);
+    }
 
     private int End(GduTuiOutcome outcome)
     {

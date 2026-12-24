@@ -16,8 +16,8 @@ namespace Snip.Miller;
 /// after a full batch when a verb such as <c>head</c> ignores every further record. An input that cannot be
 /// opened or read stops at its error, the other inputs are still read, the stream ends as usual and the last such
 /// error is reported, exit 1 (measured). A verb or DSL failure stops at once, losing the batch in flight, except a DSL
-/// statement's error, after which the writer still ends its output. After <c>tee</c> or <c>split</c> fails, the verbs
-/// after it end first too. When a <c>tee</c> or <c>split</c> comes before the failure, the batch is read to its end first, for its file. A writer failure keeps what was written.
+/// statement's error, after which the writer still ends its output. After <c>tee</c>, <c>split</c> or <c>join</c>'s
+/// left file fails, the verbs after it end first too. A passed comment goes to the held output in its place among the records. When a <c>tee</c> or <c>split</c> comes before the failure, the batch is read to its end first, for its file. A writer failure keeps what was written.
 /// </summary>
 /// <param name="options">The main options.</param>
 /// <param name="opener">Opens the inputs.</param>
@@ -72,7 +72,7 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
         }
         catch (MillerFormatException exception)
         {
-            return this.Stop(exception.Message + "\n", 1, keepOutput: true);
+            return this.Stop(exception.Message + "\n", 1, keepOutput: !exception.StopsTheRunAtOnce);
         }
     }
 
@@ -156,8 +156,9 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
     private RecordContext Send(MillerChain chain, RecordContext context, TextReader input)
     {
         IRecordReader reader = MillerRecordReaders.Create(options, jsonList, this.columns, context.FileName);
-        using IEnumerator<MillerMap> records = MillerRecordReaders.Read(reader, input, output.Direct, context.FileName).GetEnumerator();
         long batchSize = Math.Max(1, options.Reader.RecordsPerBatch);
+        using MillerPassedCommentOutput comments = new(output, chain);
+        using IEnumerator<MillerMap> records = this.InBatchOrder(reader, MillerRecordReaders.Read(reader, input, comments, context.FileName), batchSize).GetEnumerator();
         while (this.TryRead(records))
         {
             context = context with { RecordNumber = context.RecordNumber + 1, FileRecordNumber = context.FileRecordNumber + 1 };
@@ -165,7 +166,7 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
             if (context.RecordNumber % batchSize == 0)
             {
                 output.WriteHeld();
-                if (chain.HasFailed || (reader is GenRecordReader && chain.IgnoresFurtherRecords))
+                if (IsReadNoFurther(reader, chain))
                 {
                     break;
                 }
@@ -175,13 +176,52 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
         return context;
     }
 
+    /// <summary>Tells, after a whole batch, whether the rest of the input is left unread.</summary>
+    private static bool IsReadNoFurther(IRecordReader reader, MillerChain chain) =>
+        chain.HasFailed || (reader is GenRecordReader && chain.IgnoresFurtherRecords);
+
+    /// <summary>
+    /// Gives the records in such a way that passed comments come out where mlr has them. For JSON, mlr sends a comment on as soon as it reads
+    /// it, while the records of the batch wait to be sent together. For every other format a comment stays between the records around it.
+    /// </summary>
+    private IEnumerable<MillerMap> InBatchOrder(IRecordReader reader, IEnumerable<MillerMap> records, long batchSize) =>
+        options.Reader.CommentHandling == MillerCommentHandling.PassComments && reader is (JsonRecordReader or JsonLinesRecordReader)
+            ? InWholeBatches(records, batchSize)
+            : records;
+
+    /// <summary>Reads a whole batch of records before giving the first of them. A batch that ends in an input error is lost, as in mlr.</summary>
+    private static IEnumerable<MillerMap> InWholeBatches(IEnumerable<MillerMap> records, long batchSize)
+    {
+        List<MillerMap> batch = [];
+        foreach (MillerMap record in records)
+        {
+            batch.Add(record);
+            if (batch.Count < batchSize)
+            {
+                continue;
+            }
+
+            foreach (MillerMap whole in batch)
+            {
+                yield return whole;
+            }
+
+            batch.Clear();
+        }
+
+        foreach (MillerMap last in batch)
+        {
+            yield return last;
+        }
+    }
+
     private bool TryRead(IEnumerator<MillerMap> records)
     {
         try
         {
             return records.MoveNext();
         }
-        catch (MillerFormatException exception)
+        catch (MillerFormatException exception) when (!exception.StopsTheRunAtOnce)
         {
             this.readError = exception.Message;
             return false;

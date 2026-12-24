@@ -9,7 +9,7 @@ internal sealed class IgnoreRules
 {
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-    private readonly List<(GitignoreGlob Glob, bool IsWhitelist)> _rules = [];
+    private readonly List<IgnoreRule> _rules = [];
 
     private IgnoreRules()
     {
@@ -37,7 +37,7 @@ internal sealed class IgnoreRules
             try
             {
                 line = WithoutTrailingBlanks(DecodeLine(remaining[range], endsInLineFeed), globRules);
-                rules.AddLine(line, caseInsensitive, globRules);
+                rules.AddLine(path, line, caseInsensitive, globRules);
             }
             catch (Exception exception) when (exception is GlobSyntaxException or DecoderFallbackException)
             {
@@ -52,20 +52,20 @@ internal sealed class IgnoreRules
         return rules;
     }
 
-    /// <summary>What the last matching line says about <paramref name="path"/>.</summary>
+    /// <summary>The last line that matches <paramref name="path"/>, which decides; null when none does.</summary>
     /// <param name="path">The path separated by <c>/</c>.</param>
     /// <param name="isDirectory">Whether the path is a directory.</param>
-    public IgnoreMatch Match(string path, bool isDirectory)
+    public IgnoreRule? Find(string path, bool isDirectory)
     {
         for (int index = _rules.Count - 1; index >= 0; index--)
         {
             if (_rules[index].Glob.IsMatch(path, isDirectory))
             {
-                return _rules[index].IsWhitelist ? IgnoreMatch.Whitelisted : IgnoreMatch.Ignored;
+                return _rules[index];
             }
         }
 
-        return IgnoreMatch.None;
+        return null;
     }
 
     private static ReadOnlySpan<byte> WithoutByteOrderMarks(ReadOnlySpan<byte> content)
@@ -96,7 +96,7 @@ internal sealed class IgnoreRules
         return isSpaceEscaped ? trimmed + " " : trimmed;
     }
 
-    private void AddLine(string line, bool caseInsensitive, GlobRules globRules)
+    private void AddLine(string path, string line, bool caseInsensitive, GlobRules globRules)
     {
         if (line.Length == 0 || line[0] == '#')
         {
@@ -110,6 +110,6 @@ internal sealed class IgnoreRules
             return;
         }
 
-        _rules.Add((glob, isWhitelist));
+        _rules.Add(new IgnoreRule(path, glob, isWhitelist));
     }
 }

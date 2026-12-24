@@ -1,7 +1,10 @@
 using Snip.Command.Abstractions;
+using Snip.Ripgrep.Logging;
 using Snip.Ripgrep.Matcher;
 using Snip.Ripgrep.Options.FileTypes;
 using Snip.Ripgrep.Options.Flags;
+using Snip.Ripgrep.Printer.Colours;
+using Snip.Ripgrep.Searcher.Preprocessing;
 using Snip.Ripgrep.Searcher.Search;
 using Snip.Ripgrep.Searching;
 using Snip.Ripgrep.Selecting;
@@ -10,9 +13,13 @@ namespace Snip.Ripgrep;
 
 /// <summary>One run of <c>snip search</c> that searches files or lists them, in the order rg 16.0.0 checks and reports things.</summary>
 /// <param name="settings">The parsed settings.</param>
+/// <param name="encoding">The encoding files are read in.</param>
+/// <param name="messages">Writes messages to standard error.</param>
+/// <param name="log">Writes the messages of <c>--debug</c> and <c>--trace</c>; null without them.</param>
 /// <param name="invocation">The arguments and standard streams.</param>
 /// <param name="environment">The machine.</param>
-internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invocation, RipgrepEnvironment environment)
+internal sealed class RipgrepRun(
+    RipgrepSettings settings, SearchEncoding encoding, RipgrepMessages messages, RipgrepLog? log, SnipInvocation invocation, RipgrepEnvironment environment)
 {
     private const int Matched = 0;
     private const int NothingMatched = 1;
@@ -22,7 +29,6 @@ internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invoca
         "No files were searched, which means ripgrep probably applied a filter you didn't expect.\n"
         + "Running with --debug will show why files are being skipped.";
 
-    private readonly RipgrepMessages messages = new(invocation.Error, !settings.NoMessages, !settings.NoIgnoreMessages);
     private readonly StandardInput input = new(invocation.Input);
 
     private int foundFiles;
@@ -33,16 +39,16 @@ internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invoca
     /// <exception cref="RipgrepStoppedException">Something is wrong with the command line, so nothing is searched.</exception>
     public int Run()
     {
-        SearchEncoding encoding = InputSettings.ReadEncoding(settings.Encoding, EncodingFlag());
         bool searches = settings.RunMode == RipgrepRunMode.Search;
         IReadOnlyList<string> patterns = searches ? SearchPatterns.Read(settings, input, environment) : [];
-        SearchPaths paths = SearchPaths.Read(settings, input, () => environment.InputIsReadable(invocation), environment);
+        SearchPaths paths = SearchPaths.Read(settings, input, () => environment.InputIsReadable(invocation), environment, log);
         bool toTerminal = environment.OutputIsTerminal(invocation);
+        LogHyperlinkFormat(log, settings, environment);
         OutputSettings output = OutputSettings.From(settings, paths, RipgrepPrinterColours.Resolve(settings, environment, toTerminal), toTerminal);
         InputSettings inputs = InputSettings.From(settings, encoding, paths, environment.WorkingDirectory);
         FileTypeMatcher types = FileTypes.Read(settings).Build();
         EntryRules rules = new(new OverrideGlobs(settings.Globs, settings.CaseInsensitiveGlobs, settings.GlobCaseInsensitive, environment.WorkingDirectory), types, settings.Hidden);
-        WalkSettings walk = WalkSettings.From(settings, paths, SearchThreads.Count(settings, paths, environment));
+        WalkSettings walk = WalkSettings.From(settings, paths, SearchThreads.Count(settings, paths.IsOneFile, environment, log));
         if (searches && !CanMatch(patterns))
         {
             return NothingMatched;
@@ -60,6 +66,13 @@ internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invoca
         return ExitCode();
     }
 
+    /// <summary>Logs the <c>--hyperlink-format</c>, as rg does whatever it goes on to do.</summary>
+    /// <param name="log">The log; null for none.</param>
+    /// <param name="settings">The parsed settings.</param>
+    /// <param name="environment">The machine.</param>
+    public static void LogHyperlinkFormat(RipgrepLog? log, RipgrepSettings settings, RipgrepEnvironment environment) =>
+        log?.Write(LogSource.HyperlinkFormat, "hyperlink format: " + RustDebugText.Quote(HyperlinkFormat.Parse(settings.HyperlinkFormat ?? "none", environment.IsWindows).ToString()));
+
     private bool CanMatch(IReadOnlyList<string> patterns) => settings.MaxCount != 0 && (patterns.Count > 0 || settings.InvertMatch);
 
     private int ExitCode()
@@ -74,20 +87,23 @@ internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invoca
 
     private void Search(WalkSettings walk, EntryRules rules, SearchParts parts)
     {
+        // On one thread rg reads the --ignore-file files before the pattern, on several after it.
+        WalkedIgnoreRules? ignoreRules = walk.IsSerial ? OpenIgnoreRules(walk) : null;
         RipgrepMatcher matcher = MatcherBuilder.Build(settings, parts.Patterns, environment.BacktrackingLimit);
         OutputSettings output = parts.Output.For(matcher.SearchesAcrossLines);
         FileSearcher searcher = new(
             matcher,
             parts.Inputs with { Searcher = parts.Inputs.Searcher with { WholeTextLimit = environment.WholeTextLimit } },
             output,
-            MatcherBuilder.BuildOpener(settings, environment),
+            MatcherBuilder.BuildOpener(settings, environment, log),
             input,
             environment,
-            messages);
+            messages,
+            log);
         ResultWriter writer = new(new HeldOutputStream(Utf8TextStream.For(invocation.Output), BufferMode(walk.IsSerial)), output, walk.IsSerial, environment.Clock);
         try
         {
-            VisitFiles(walk, rules, haystack =>
+            VisitFiles(walk, rules, ignoreRules ?? OpenIgnoreRules(walk), haystack =>
             {
                 if (walk.IsSerial)
                 {
@@ -163,7 +179,7 @@ internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invoca
         try
         {
             using BufferedStream stream = new(Utf8TextStream.For(invocation.Output));
-            VisitFiles(walk, rules, haystack =>
+            VisitFiles(walk, rules, OpenIgnoreRules(walk), haystack =>
             {
                 CountMatch(true);
                 if (settings.Quiet)
@@ -186,18 +202,20 @@ internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invoca
         }
     }
 
-    private void VisitFiles(WalkSettings walk, EntryRules rules, Func<Haystack, bool> visit)
+    private WalkedIgnoreRules OpenIgnoreRules(WalkSettings walk) =>
+        new(IgnoreSettings.From(settings, environment), walk, environment, new IgnoreErrorReport(messages, environment.IsWindows), log);
+
+    private void VisitFiles(WalkSettings walk, EntryRules rules, WalkedIgnoreRules ignoreRules, Func<Haystack, bool> visit)
     {
         List<Haystack>? collected = HaystackSort.NeedsEveryFile(settings.Sort) ? [] : null;
-        IgnoreErrorReport report = new(messages, environment.IsWindows);
-        WalkedIgnoreRules ignoreRules = new(IgnoreSettings.From(settings, environment), environment, report, walk.Paths.IsImplicit ? SearchPaths.WorkingDirectoryPath : string.Empty);
         WalkedFileFilter filter = new(
             settings.Follow,
             settings.MaxFilesize,
             settings.RunMode == RipgrepRunMode.Search ? environment.FindOutputFile(invocation) : null,
             path => environment.Disk.Follow(path).Identity,
-            environment.IsRegularFile);
-        new HaystackWalk(walk, rules, ignoreRules, filter, environment, messages, haystack =>
+            environment.IsRegularFile,
+            environment.IsWindows);
+        new HaystackWalk(walk, rules, ignoreRules, filter, environment, messages, log, haystack =>
         {
             Interlocked.Increment(ref foundFiles);
             if (collected is null)
@@ -221,10 +239,6 @@ internal sealed class RipgrepRun(RipgrepSettings settings, SnipInvocation invoca
             Interlocked.Increment(ref matchedFiles);
         }
     }
-
-    // The error names the option as the user wrote it.
-    private string EncodingFlag() =>
-        invocation.Arguments.Any(argument => argument.StartsWith("--encoding", StringComparison.Ordinal)) ? "--encoding" : "-E";
 
     /// <summary>What a search is made of.</summary>
     /// <param name="Patterns">The patterns.</param>

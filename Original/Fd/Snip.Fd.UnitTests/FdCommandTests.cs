@@ -419,9 +419,17 @@ public sealed class FdCommandTests
     [TestMethod]
     public void Run_ColorAutoOnATerminalWithNoColorSet_PrintsNoEscapeBytes()
     {
-        (_, string output, _) = RunWithEnvironment(new() { ["NO_COLOR"] = string.Empty }, true, "top");
+        (_, string output, _) = RunWithEnvironment(new() { ["NO_COLOR"] = "1" }, true, "top");
 
         Assert.AreEqual("top.txt\n", output);
+    }
+
+    [TestMethod]
+    public void Run_ColorAutoOnATerminalWithNoColorEmpty_Colours()
+    {
+        (_, string output, _) = RunWithEnvironment(new() { ["NO_COLOR"] = string.Empty }, true, "top");
+
+        Assert.AreEqual("\e[38;5;185mtop.txt\e[0m\n", output);
     }
 
     [TestMethod]
