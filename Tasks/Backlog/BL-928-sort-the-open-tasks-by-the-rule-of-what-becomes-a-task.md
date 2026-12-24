@@ -27,7 +27,7 @@ Read each task file, not only its title. A task that fails the rule is not delet
 - [ ] Notes give the counts before and after: kept, merged into another, and turned into a line in the list, by state and priority.
 - [ ] Each task that was not kept has its line in `KnownDifferences.txt`, or a reason why it needs none.
 - [ ] No task about security, lost data, a crash or a hang was dropped: a second reader checked the dropped ones against the rule.
-- [ ] `task-board.ps1 check` reports no problem.
+- [ ] `/task-check` finds no problem on the board.
 
 ## Notes
 
