@@ -33,3 +33,4 @@ Found by BL-946 (ADR-0172). Lost data, without a message: a database file with `
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 4b14ec7f 16754be8 dd05ce24 01c39457.
