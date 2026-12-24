@@ -30,6 +30,8 @@ Found by BL-617. Interpolating a percentile between two maps or arrays gives abs
 
 ## Notes
 
+- BL-688 measured an absent in an array: `mlr -n --ojsonl put 'end{emit1 {"a":[@n]}}'` ends with the error above and exit code 1, where snip writes `{"a": []}` and exits 0; followed by `then json-stringify`, mlr writes `{"a": "(error)"}`. With `--oxtab --no-auto-flatten` mlr writes only the first line of the error and exits 1, where snip writes `a (error)`. With `--jvquoteall` both write `"(absent)"` since BL-688.
+
 ## Log
 
 - 2026-12-23: Created.
