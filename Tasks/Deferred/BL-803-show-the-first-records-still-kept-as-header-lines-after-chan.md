@@ -1,5 +1,5 @@
 ---
-id: BL-796
+id: BL-803
 title: Show the first records still kept as header lines after change-with-nth when --tail dropped the old ones
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-796 — Show the first records still kept as header lines after change-with-nth when --tail dropped the old ones
+# BL-803 — Show the first records still kept as header lines after change-with-nth when --tail dropped the old ones
 
 ## Goal
 

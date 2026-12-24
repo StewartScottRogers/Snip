@@ -32,7 +32,7 @@ BL-406 carries the background for the filter (`FzfCarriedBackground`, `FzfFilter
 
 - 2026-12-23: `touches` widened, no task in Doing naming the files: the list's colour code parser moved from `Snip.Fzf.Render/Preview` to `Snip.Fzf.Terminal/Ansi` so that the filter and the finder's items read colours with it too (ADR-0336), and `FzfCandidates` hands the colour on at a reload.
 - Measured with fzf 0.76.0 (linux_amd64) in a Linux container on a pseudo-terminal of 10 rows by 40 columns, 21 inputs and option sets, `snip fuzzy` beside it, every cell of the last screen compared. Nineteen are equal: whole lines, matches, `--with-nth` fields and templates, `--header-lines`, `ESC[K`, unfinished sequences, `--read0`, `--wrap`, `--nth` colours, `fg:strip`, `change-with-nth`, `reload` and `reload-sync`, and `change-with-nth` after `--tail`.
-- The two others: an underline style is drawn as a plain underline (BL-442), and the header after `change-with-nth` with `--tail` (BL-796).
+- The two others: an underline style is drawn as a plain underline (BL-442), and the header after `change-with-nth` with `--tail` (BL-803).
 - fzf keeps the state over `reload` and starts it again at `change-with-nth`.
 - Links and underline colours and styles are not carried, because a cell does not hold them (BL-442).
 
