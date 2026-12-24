@@ -30,3 +30,4 @@ Found by BL-617. No Miller project reads `SnipInvocation.Cancellation`, so a lon
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 5840f4f1 45a3a303.
