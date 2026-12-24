@@ -40,3 +40,4 @@ In the long path both agree. Likely cause, from reading: .NET's `Path.GetFullPat
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 280ac6e3 0aad568c 04d0d2e2 8374a2f7.
