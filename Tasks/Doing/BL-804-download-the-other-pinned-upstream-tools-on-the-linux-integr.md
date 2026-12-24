@@ -37,3 +37,4 @@ Known failures on Linux at filing: five `--archive-browsing` export rows of gdu 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 4bf8ca22 0acd094a ff2553df fd6aade7.
