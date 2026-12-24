@@ -24,6 +24,9 @@ internal sealed record MillerVerbAnswer(bool Continues, int End, IRecordTransfor
     /// </summary>
     public MillerTypeInference TypeInference { get; init; }
 
+    /// <summary>Gets what the colour flags among the arguments ask for, which the whole run then has, earlier verbs included.</summary>
+    public MillerVerbColours Colours { get; init; }
+
     /// <summary>Makes the answer of a verb that took its arguments.</summary>
     /// <param name="end">The index just after its last argument.</param>
     /// <param name="transformer">Its transformer, or <see langword="null"/> while only scanning.</param>

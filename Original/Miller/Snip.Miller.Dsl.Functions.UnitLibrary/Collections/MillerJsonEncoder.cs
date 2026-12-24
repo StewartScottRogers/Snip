@@ -5,7 +5,8 @@ namespace Snip.Miller.Dsl.Functions.CollectionsFunctions;
 
 /// <summary>
 /// Writes a Miller value as mlr 6.24.0's JSON text, however deeply it nests: single-line (<c>{"a": 1, "b": [1, 2]}</c>)
-/// or multi-line with two-space indents, where an array of scalars stays on one line.
+/// or multi-line with two-space indents, where an array of scalars stays on one line. Keys and scalars have the run's
+/// <see cref="MillerRunColours"/>, as in mlr.
 /// </summary>
 internal static class MillerJsonEncoder
 {
@@ -33,8 +34,9 @@ internal static class MillerJsonEncoder
     private static string EncodeOnOneLine(MillerValue value)
     {
         StringBuilder text = new();
+        MillerTextColours? colours = MillerRunColours.Current;
         Stack<OpenCollection> open = new();
-        AppendScalarOrStart(text, value, open);
+        AppendScalarOrStart(text, value, open, colours);
         while (open.TryPeek(out OpenCollection? innermost))
         {
             MillerValue? item = innermost.TakeNext();
@@ -48,21 +50,31 @@ internal static class MillerJsonEncoder
             text.Append(innermost.Taken == 1 ? string.Empty : ", ");
             if (innermost.IsMap)
             {
-                AppendString(text, innermost.Key);
-                text.Append(": ");
+                AppendKey(text, innermost.Key, colours);
             }
 
-            AppendScalarOrStart(text, item, open);
+            AppendScalarOrStart(text, item, open, colours);
         }
 
         return text.ToString();
     }
 
-    private static void AppendScalarOrStart(StringBuilder text, MillerValue value, Stack<OpenCollection> open)
+    private static void AppendKey(StringBuilder text, string key, MillerTextColours? colours)
+    {
+        text.Append(colours?.NameStart);
+        AppendString(text, key);
+        text.Append(ColourEnd(colours)).Append(": ");
+    }
+
+    private static string? ColourEnd(MillerTextColours? colours) => colours is null ? null : MillerTextColours.Reset;
+
+    private static void AppendScalarOrStart(StringBuilder text, MillerValue value, Stack<OpenCollection> open, MillerTextColours? colours)
     {
         if (!CollectionValues.IsCollection(value))
         {
+            text.Append(colours?.ValueStart);
             AppendScalar(text, value);
+            text.Append(ColourEnd(colours));
             return;
         }
 

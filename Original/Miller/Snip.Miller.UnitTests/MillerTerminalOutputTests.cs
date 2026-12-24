@@ -4,7 +4,7 @@ namespace Snip.Miller;
 
 /// <summary>
 /// What reaches a terminal when names and values hold control characters. Each expected output was measured with mlr
-/// 6.24.0 at a pseudo-terminal on Linux with <c>-M</c>, whose colours snip does not write yet.
+/// 6.24.0 at a pseudo-terminal on Linux with <c>-M</c>; <see cref="MillerOutputColoursTests"/> has the colours.
 /// </summary>
 [TestClass]
 public sealed class MillerTerminalOutputTests
@@ -84,7 +84,7 @@ public sealed class MillerTerminalOutputTests
     {
         FakeMillerSystem system = new() { OutputIsTerminal = true };
 
-        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, Hostile, "tee", "copy");
+        (int exitCode, string output, string error) = FakeMillerSystem.RunWith(system, Hostile, "-M", "tee", "copy");
 
         Assert.AreEqual((0, "a=x^[]0;owned^Gy,b^Ac=^?3\n", string.Empty), (exitCode, output, error));
         Assert.AreEqual(Hostile, system.Files.Files["copy"]);
@@ -128,5 +128,5 @@ public sealed class MillerTerminalOutputTests
     }
 
     private static (int ExitCode, string Output, string Error) RunAtTerminal(string standardInput, params string[] arguments) =>
-        FakeMillerSystem.RunWith(new FakeMillerSystem { OutputIsTerminal = true }, standardInput, arguments);
+        FakeMillerSystem.RunWith(new FakeMillerSystem { OutputIsTerminal = true }, standardInput, ["-M", .. arguments]);
 }

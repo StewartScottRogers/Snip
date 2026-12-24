@@ -9,6 +9,7 @@ using Snip.Miller.Formats.Pprint;
 using Snip.Miller.Formats.Tsv;
 using Snip.Miller.Formats.Xtab;
 using Snip.Miller.Options;
+using Snip.Miller.Records;
 
 namespace Snip.Miller;
 
@@ -73,11 +74,13 @@ internal static class MillerFormatSettings
         JsonList = jsonList,
     };
 
-    /// <summary>Gives the style of the names and values in the records that end the chain: at a terminal their control characters are text, unless <c>--pass-terminal-escapes</c> was given.</summary>
+    /// <summary>Gives the style of the names and values in the records that end the chain: their colours, and at a terminal their control characters as text, unless <c>--pass-terminal-escapes</c> was given.</summary>
     /// <param name="options">The main options.</param>
     /// <param name="isTerminal">Whether the records go to a terminal.</param>
+    /// <param name="colours">Their colours, or <see langword="null"/> for none.</param>
     /// <returns>The style.</returns>
-    public static FieldTextStyle FieldText(MillerOptions options, bool isTerminal) => new() { ControlCharactersAsText = isTerminal && !options.PassTerminalEscapes };
+    public static FieldTextStyle FieldText(MillerOptions options, bool isTerminal, MillerTextColours? colours) =>
+        new() { ControlCharactersAsText = isTerminal && !options.PassTerminalEscapes, Colours = colours };
 
     /// <summary>Decodes a separator a flag set, or gives <see langword="null"/> for the format's default.</summary>
     /// <param name="value">The separator as the options hold it.</param>

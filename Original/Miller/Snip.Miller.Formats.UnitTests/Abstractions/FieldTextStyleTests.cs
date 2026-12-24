@@ -1,3 +1,5 @@
+using Snip.Miller.Records;
+
 namespace Snip.Miller.Formats.Abstractions;
 
 /// <summary>Each expected text was measured with mlr 6.24.0 at a pseudo-terminal: <c>mlr -M cat</c>.</summary>
@@ -40,5 +42,30 @@ public sealed class FieldTextStyleTests
         Assert.AreSame(text, FieldTextStyle.Unchanged.Name(text));
         Assert.AreSame(text, FieldTextStyle.Unchanged.Value(text));
         Assert.AreSame(text, FieldTextStyle.Unchanged.WithoutControls(text));
+    }
+
+    [TestMethod]
+    [DataRow("a\u001b[31mb", "a^[[31mb", DisplayName = "the data's own colour")]
+    [DataRow("\u001b[0m", "^[[0m", DisplayName = "the data's own reset")]
+    [DataRow("", "", DisplayName = "empty")]
+    public void NameAndValue_ColoursAtATerminal_GoAroundTheTextWithoutItsControls(string text, string shown)
+    {
+        FieldTextStyle style = Terminal with { Colours = new("\u001b[1m", "\u001b[4m") };
+
+        Assert.AreEqual($"\u001b[1m{shown}\u001b[0m", style.Name(text));
+        Assert.AreEqual($"\u001b[4m{shown}\u001b[0m", style.Value(text));
+        Assert.AreEqual(shown, style.WithoutControls(text));
+    }
+
+    [TestMethod]
+    public void AwayFromTheTerminal_HasTheRunsColoursAndKeepsControls()
+    {
+        using MillerRunColours run = MillerRunColours.StartRun();
+        Assert.AreSame(FieldTextStyle.Unchanged, FieldTextStyle.AwayFromTheTerminal);
+
+        run.Colours = new("<n>", "<v>");
+
+        Assert.AreEqual("<n>\u0001\u001b[0m", FieldTextStyle.AwayFromTheTerminal.Name("\u0001"));
+        Assert.AreEqual("<v>\u0001\u001b[0m", FieldTextStyle.AwayFromTheTerminal.Value("\u0001"));
     }
 }

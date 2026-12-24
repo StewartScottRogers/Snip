@@ -43,14 +43,15 @@ internal static class MillerHelp
     /// <summary>Answers an information flag.</summary>
     /// <param name="request">The flag.</param>
     /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
+    /// <param name="heading">Gives the name that heads a part of the text as it is written, with its colour if it has one.</param>
     /// <param name="output">Standard output.</param>
     /// <param name="error">Standard error.</param>
     /// <returns>The exit code.</returns>
-    public static int Information(string request, IReadOnlyDictionary<string, IMillerVerb> portedVerbs, TextWriter output, TextWriter error)
+    public static int Information(string request, IReadOnlyDictionary<string, IMillerVerb> portedVerbs, Func<string, string> heading, TextWriter output, TextWriter error)
     {
         if (TopicsByShorthand.TryGetValue(request, out string? topic))
         {
-            return Topics(portedVerbs, output, error).Answer(topic, []);
+            return Topics(portedVerbs, heading, output, error).Answer(topic, []);
         }
 
         return Write(InformationTexts[request](), output);
@@ -59,17 +60,18 @@ internal static class MillerHelp
     /// <summary>Runs a terminal: <c>version</c>, or <c>help</c> with no topic or a ported one.</summary>
     /// <param name="arguments">The terminal's name and its arguments.</param>
     /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
+    /// <param name="heading">Gives the name that heads a part of the text as it is written, with its colour if it has one.</param>
     /// <param name="platform">Go's name of the platform, such as <c>windows/amd64</c>.</param>
     /// <param name="output">Standard output.</param>
     /// <param name="error">Standard error.</param>
     /// <returns>The exit code.</returns>
-    public static int Terminal(IReadOnlyList<string> arguments, IReadOnlyDictionary<string, IMillerVerb> portedVerbs, string platform, TextWriter output, TextWriter error) => arguments[0] switch
+    public static int Terminal(IReadOnlyList<string> arguments, IReadOnlyDictionary<string, IMillerVerb> portedVerbs, Func<string, string> heading, string platform, TextWriter output, TextWriter error) => arguments[0] switch
     {
         "version" => Write($"mlr version {Version} for {platform}/{GoVersion}\n", output),
         "help" when arguments.Count == 1 => Write(MillerCommandLine.MainUsage + "\n", output),
 
         // Miller takes --as-json anywhere after help.
-        "help" when !arguments.Contains("--as-json") => Topics(portedVerbs, output, error).Answer(arguments[1], [.. arguments.Skip(2)]),
+        "help" when !arguments.Contains("--as-json") => Topics(portedVerbs, heading, output, error).Answer(arguments[1], [.. arguments.Skip(2)]),
         _ => NotYetPorted("mlr " + string.Join(' ', arguments), error),
     };
 
@@ -83,8 +85,8 @@ internal static class MillerHelp
         return 2;
     }
 
-    private static MillerHelpTopics Topics(IReadOnlyDictionary<string, IMillerVerb> portedVerbs, TextWriter output, TextWriter error) =>
-        new(portedVerbs, RecordReaderCatalogue.NotYetPortedFormatNames, IsUnportedFlag, output, error);
+    private static MillerHelpTopics Topics(IReadOnlyDictionary<string, IMillerVerb> portedVerbs, Func<string, string> heading, TextWriter output, TextWriter error) =>
+        new(portedVerbs, RecordReaderCatalogue.NotYetPortedFormatNames, IsUnportedFlag, heading, output, error);
 
     private static bool IsUnportedFlag(string flag) =>
         MillerUnportedOptions.IsUnportedFlag(flag, RecordReaderCatalogue.NotYetPortedFormatNames, RecordWriterCatalogue.NotYetPortedFormatNames);

@@ -11,7 +11,7 @@ public sealed class MillerHelpTests
     private const string VerbSeparator = "================================================================\n";
 
     [TestMethod]
-    [DataRow(new[] { "help", "output-colorization" }, "mlr help output-colorization", DisplayName = "topic about colours snip does not write")]
+    [DataRow(new[] { "help", "auxents" }, "mlr help auxents", DisplayName = "topic without a text")]
     [DataRow(new[] { "help", "sec2gmt" }, "mlr help sec2gmt", DisplayName = "search for a name")]
     [DataRow(new[] { "help", "function", "abs", "--as-json" }, "mlr help function abs --as-json", DisplayName = "--as-json")]
     [DataRow(new[] { "regtest" }, "mlr regtest", DisplayName = "other terminal")]
@@ -204,7 +204,7 @@ public sealed class MillerHelpTests
         using StringWriter output = new();
         using StringWriter error = new();
 
-        int exitCode = new MillerHelpTopics(MillerVerbCatalogue.Ported, [unportedFormat], _ => false, output, error).Answer("file-formats", []);
+        int exitCode = new MillerHelpTopics(MillerVerbCatalogue.Ported, [unportedFormat], _ => false, name => name, output, error).Answer("file-formats", []);
 
         string expected = string.Concat(MillerTopicHelp.FileFormats.TakeWhile(format => format.Key != unportedFormat).Select(format => format.Value));
         Assert.AreEqual((expectedExitCode, expected, expectedError), (exitCode, output.ToString(), error.ToString()));
@@ -214,7 +214,7 @@ public sealed class MillerHelpTests
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        int exitCode = new MillerHelpTopics(MillerVerbCatalogue.Ported, [], isUnportedFlag, output, error).Answer(topic, names);
+        int exitCode = new MillerHelpTopics(MillerVerbCatalogue.Ported, [], isUnportedFlag, name => name, output, error).Answer(topic, names);
         return (exitCode, output.ToString(), error.ToString());
     }
 

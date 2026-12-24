@@ -6,7 +6,8 @@ namespace Snip.Miller.Records;
 
 /// <summary>
 /// Writes a map or an array as Miller's multi-line JSON: two spaces a level, an array of scalars on one line. The
-/// collections being written are on the heap, not the call stack, so a value of any depth can be written.
+/// collections being written are on the heap, not the call stack, so a value of any depth can be written. Keys and scalars
+/// have the run's <see cref="MillerRunColours"/>, as in mlr.
 /// </summary>
 /// <param name="widestIndentation">The most spaces to indent a line by; the rest are counted, not written.</param>
 /// <param name="capacity">How many characters to make room for at first.</param>
@@ -19,6 +20,8 @@ internal sealed class NestedValueTextWriter(int widestIndentation, int capacity 
     private static readonly Regex JsonNumber = new(@"^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?\z", RegexOptions.CultureInvariant);
 
     private readonly Stack<OpenCollection> open = new();
+
+    private readonly MillerTextColours? colours = MillerRunColours.Current;
 
     /// <summary>Gets the text written.</summary>
     public StringBuilder Text { get; } = new(capacity);
@@ -64,14 +67,27 @@ internal sealed class NestedValueTextWriter(int widestIndentation, int capacity 
 
     private void WriteScalar(MillerValue value)
     {
+        this.Text.Append(this.colours?.ValueStart);
         if (IsText(value))
         {
             this.WriteQuoted(value.OutputText);
-            return;
+        }
+        else
+        {
+            this.Text.Append(UnquotedText(value));
         }
 
-        this.Text.Append(UnquotedText(value));
+        this.EndColour();
     }
+
+    private void WriteName(string name)
+    {
+        this.Text.Append(this.colours?.NameStart);
+        this.WriteQuoted(name);
+        this.EndColour();
+    }
+
+    private void EndColour() => this.Text.Append(this.colours is null ? null : MillerTextColours.Reset);
 
     private MillerValue StartItem(OpenCollection collection)
     {
@@ -92,7 +108,7 @@ internal sealed class NestedValueTextWriter(int widestIndentation, int capacity 
         }
 
         string name = collection.Map.Names[index];
-        this.WriteQuoted(name);
+        this.WriteName(name);
         this.Text.Append(": ");
         return collection.Map.Get(name);
     }

@@ -12,29 +12,31 @@ namespace Snip.Miller;
 /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
 /// <param name="unportedFormats">The names of the file formats snip has not ported.</param>
 /// <param name="isUnportedFlag">Tells whether snip has not ported the main flag of a name.</param>
+/// <param name="heading">Gives the name that heads a part of the text (a verb, function, keyword, main flag or section) as it is written, with its colour if it has one.</param>
 /// <param name="output">Standard output.</param>
 /// <param name="error">Standard error.</param>
 internal sealed class MillerHelpTopics(
     IReadOnlyDictionary<string, IMillerVerb> portedVerbs,
     IReadOnlyCollection<string> unportedFormats,
     Func<string, bool> isUnportedFlag,
+    Func<string, string> heading,
     TextWriter output,
     TextWriter error)
 {
     private const string VerbSeparator = "================================================================\n";
 
     /// <summary>The topics that take no argument and whose text snip prints whole, but for those <see cref="MillerTopicHelp"/> holds.</summary>
-    private static readonly Dictionary<string, Func<string>> ListTexts = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, Func<Func<string, string>, string>> ListTexts = new(StringComparer.Ordinal)
     {
-        ["list-verbs"] = () => Lines(MillerVerbCatalogue.MillerVerbNames),
-        ["list-functions"] = () => Lines(MillerFunctionHelp.Names),
-        ["list-function-classes"] = () => Lines(MillerFunctionHelp.ClassNames),
+        ["list-verbs"] = _ => Lines(MillerVerbCatalogue.MillerVerbNames),
+        ["list-functions"] = _ => Lines(MillerFunctionHelp.Names),
+        ["list-function-classes"] = _ => Lines(MillerFunctionHelp.ClassNames),
         ["usage-functions"] = MillerFunctionHelp.AllUsages,
         ["usage-functions-by-class"] = MillerFunctionHelp.AllUsagesByClass,
-        ["list-keywords"] = () => Lines(MillerKeywordHelp.Names),
+        ["list-keywords"] = _ => Lines(MillerKeywordHelp.Names),
         ["usage-keywords"] = MillerKeywordHelp.AllUsages,
-        ["list-separator-aliases"] = MillerFlagHelp.SeparatorAliases,
-        ["list-separator-regex-aliases"] = MillerFlagHelp.SeparatorRegexAliases,
+        ["list-separator-aliases"] = _ => MillerFlagHelp.SeparatorAliases(),
+        ["list-separator-regex-aliases"] = _ => MillerFlagHelp.SeparatorRegexAliases(),
     };
 
     /// <summary>Answers <c>mlr help</c> and a topic.</summary>
@@ -52,7 +54,7 @@ internal sealed class MillerHelpTopics(
         "file-formats" => this.FileFormats,
         "flags" => this.EveryFlagSection,
         _ when MillerFlagHelp.Sections.FirstOrDefault(section => section.Topic == topic) is MillerFlagHelpSection section => () => this.FlagSection(section, string.Empty),
-        _ when ListTexts.TryGetValue(topic, out Func<string>? text) => () => this.Write(text()),
+        _ when ListTexts.TryGetValue(topic, out Func<Func<string, string>, string>? text) => () => this.Write(text(heading)),
         _ when MillerTopicHelp.Text(topic) is string fixedText => () => this.Write(fixedText),
         _ => null,
     };
@@ -96,7 +98,7 @@ internal sealed class MillerHelpTopics(
                 return MillerHelp.NotYetPorted($"verb {name}", error);
             }
 
-            usages.Add($"{VerbSeparator}{name}\n{verb.Usage}");
+            usages.Add($"{VerbSeparator}{heading(name)}\n{verb.Usage}");
         }
 
         return this.Write(string.Join('\n', usages) + VerbSeparator);
@@ -133,8 +135,8 @@ internal sealed class MillerHelpTopics(
     /// <summary>Prints a section up to its first unported flag. mlr puts an empty line after the heading in <c>help flags</c> only.</summary>
     private int FlagSection(MillerFlagHelpSection section, string afterHeading)
     {
-        this.Write($"{section.Heading}\n{afterHeading}{section.Introduction}");
-        return UntilUnported(flag => isUnportedFlag(flag.Key) ? this.UnportedFlag(flag.Key) : this.Write(flag.Value), section.Flags);
+        this.Write($"{heading(section.Heading)}\n{afterHeading}{section.Introduction}");
+        return UntilUnported(flag => isUnportedFlag(flag.Name) ? this.UnportedFlag(flag.Name) : this.Write(heading(flag.PaddedNames) + flag.Description), section.Flags);
     }
 
     private Func<string, int> FlagAfterAnEmptyLineButTheFirst()
@@ -159,7 +161,7 @@ internal sealed class MillerHelpTopics(
     {
         if (portedVerbs.TryGetValue(name, out IMillerVerb? verb))
         {
-            return this.Write(name + "\n" + verb.Usage);
+            return this.Write(heading(name) + "\n" + verb.Usage);
         }
 
         return MillerVerbCatalogue.MillerVerbNames.Contains(name)
@@ -169,14 +171,14 @@ internal sealed class MillerHelpTopics(
 
     private int Function(string name)
     {
-        string? usage = MillerFunctionHelp.Usage(name);
+        string? usage = MillerFunctionHelp.Usage(name, heading);
         (usage is null ? error : output).Write(usage ?? $"Function \"{name}\" not found.\n");
         return 0;
     }
 
     private int FunctionsInClass(string name) => this.Write(Lines(MillerFunctionHelp.NamesInClass(name)));
 
-    private int Keyword(string name) => this.Write(MillerKeywordHelp.Usage(name) ?? $"mlr: unrecognized keyword \"{name}\".\n");
+    private int Keyword(string name) => this.Write(MillerKeywordHelp.Usage(name, heading) ?? $"mlr: unrecognized keyword \"{name}\".\n");
 
     private int Write(string text)
     {

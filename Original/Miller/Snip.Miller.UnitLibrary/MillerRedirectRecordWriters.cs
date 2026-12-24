@@ -43,8 +43,8 @@ internal sealed class MillerRedirectRecordWriters(MillerOptions options, Func<st
         MillerWriterOptions writer = writerOptions.Writer;
         try
         {
-            // Unchanged even for "> stdout" and "> stderr" at a terminal: mlr replaces control characters only in the records that end the chain.
-            IRecordWriter recordWriter = RecordWriterCatalogue.Create(writer.OutputFileFormat, MillerFormatSettings.Output(writer, new JsonListInput(), FieldTextStyle.Unchanged));
+            // Also for "> stdout" and "> stderr" at a terminal: mlr treats only the records that end the chain as written there.
+            IRecordWriter recordWriter = RecordWriterCatalogue.Create(writer.OutputFileFormat, MillerFormatSettings.Output(writer, new JsonListInput(), FieldTextStyle.AwayFromTheTerminal));
             bool flattens = AutoFlattenRule.Flattens(writer.OutputFileFormat, autoFlatten: true);
             return new Writer(recordWriter, flattens ? writer.FlattenSeparator : null, flattens ? collectionText : null);
         }

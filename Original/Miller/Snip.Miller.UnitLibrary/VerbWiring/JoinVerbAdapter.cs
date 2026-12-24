@@ -16,7 +16,12 @@ internal sealed class JoinVerbAdapter : IMillerVerb
     public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, Func<string, MillerFileRead> readFile)
     {
         MillerJoinLeftFileFormat leftFileFormat = new(readFile);
-        return Answer(JoinVerb.Parse(arguments, verbIndex, leftFileFormat), null) with { DisablesCommands = leftFileFormat.DisablesCommands, TypeInference = leftFileFormat.TypeInference };
+        return Answer(JoinVerb.Parse(arguments, verbIndex, leftFileFormat), null) with
+        {
+            DisablesCommands = leftFileFormat.DisablesCommands,
+            TypeInference = leftFileFormat.TypeInference,
+            Colours = leftFileFormat.Colours,
+        };
     }
 
     /// <inheritdoc/>

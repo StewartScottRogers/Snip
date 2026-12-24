@@ -9,7 +9,7 @@ namespace Snip.Miller;
 /// Everything outside itself that one <c>snip data</c> run reads and writes, as seams: the environment (<c>MLRRC</c>,
 /// <c>HOME</c>, <c>TZ</c>, <c>MLR_*</c> and the DSL's <c>ENV</c>), the files (input files, <c>.mlrrc</c>, <c>-s</c>,
 /// <c>put -f</c>, redirects and <c>stat</c>), the processes (<c>system</c>, <c>exec</c>, <c>| command</c>, <c>--prepipe</c>), the time
-/// zones, the clock, and whether standard output is a terminal.
+/// zones, the clock, and what the run's standard output is.
 /// </summary>
 /// <param name="Environment">The run's environment variables.</param>
 /// <param name="Files">The files.</param>
@@ -18,6 +18,7 @@ namespace Snip.Miller;
 /// <param name="Clock">The clock.</param>
 /// <param name="Platform">Go's name of the platform, such as <c>windows/amd64</c>, which <c>mlr version</c> prints.</param>
 /// <param name="IsTerminal">Whether a run's standard output is a terminal, which only the process's own can be.</param>
+/// <param name="IsProcessOutput">Whether a run's standard output is the process's own; not so in the .NET API and the MCP server.</param>
 internal sealed record MillerSystem(
     IDslEnvironmentVariables Environment,
     IMillerFiles Files,
@@ -25,7 +26,8 @@ internal sealed record MillerSystem(
     IMillerTimeZoneLookup TimeZones,
     TimeProvider Clock,
     string Platform,
-    Func<TextWriter, bool> IsTerminal)
+    Func<TextWriter, bool> IsTerminal,
+    Func<TextWriter, bool> IsProcessOutput)
 {
     /// <summary>The surroundings of one run: its own copy of the process's environment variables, which the programs it starts get, and the real disk, time zones and clock.</summary>
     /// <returns>The system.</returns>
@@ -41,7 +43,8 @@ internal sealed record MillerSystem(
             new MillerSystemTimeZones(platform),
             TimeProvider.System,
             platform,
-            output => IsProcessTerminal(output, Console.Out, Console.IsOutputRedirected, MsysTerminal.IsWrittenToBy(output)));
+            output => IsProcessTerminal(output, Console.Out, Console.IsOutputRedirected, MsysTerminal.IsWrittenToBy(output)),
+            ProcessStandardStreams.IsWrittenToBy);
     }
 
     /// <summary>

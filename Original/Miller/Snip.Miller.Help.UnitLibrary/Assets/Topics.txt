@@ -135,3 +135,61 @@ false      | true       false      (error)    (error)    (absent)   (error)
 (empty)    | true       false      (error)    (error)    (absent)   (error)   
 (absent)   | true       false      (error)    (absent)   (absent)   (error)   
 (error)    | (error)    (error)    (error)    (error)    (error)    (error)   
+=== output-colorization
+Miller uses colors to highlight outputs. You can specify color preferences.
+Note: output colorization does not work on Windows.
+
+Things having colors:
+
+* Keys in CSV header lines, JSON keys, etc
+* Values in CSV data lines, JSON scalar values, etc in regression-test output
+* Some online-help strings
+
+Rules for coloring:
+
+* By default, colorize output only if writing to stdout and stdout is a TTY.
+    * Example: color: `mlr --csv cat foo.csv`
+    * Example: no color: `mlr --csv cat foo.csv > bar.csv`
+    * Example: no color: `mlr --csv cat foo.csv | less`
+* The default colors were chosen since they look OK with white or black
+  terminal background, and are differentiable with common varieties of human
+  color vision.
+
+Mechanisms for coloring:
+
+* Miller uses ANSI escape sequences only. This does not work on Windows
+  except within Cygwin.
+* Requires `TERM` environment variable to be set to non-empty string.
+* Doesn't try to check to see whether the terminal is capable of 256-color
+  ANSI vs 16-color ANSI. Note that if colors are in the range 0..15
+  then 16-color ANSI escapes are used, so this is in the user's control.
+
+How you can control colorization:
+
+* Suppression/unsuppression:
+    * Environment variable `export MLR_NO_COLOR=true` or `export NO_COLOR=true`
+	  means don't color even if stdout+TTY.
+    * Environment variable `export MLR_ALWAYS_COLOR=true` means do color
+      even if not stdout+TTY.
+      For example, you might want to use this when piping mlr output to `less -r`.
+    * Command-line flags `--no-color` or `-M`, `--always-color` or `-C`.
+
+* Color choices can be specified by using environment variables, or command-line
+  flags, with values 0..255:
+    * `export MLR_KEY_COLOR=208`, `MLR_VALUE_COLOR=33`, etc.:
+        `MLR_KEY_COLOR` `MLR_VALUE_COLOR` `MLR_PASS_COLOR` `MLR_FAIL_COLOR`
+        `MLR_REPL_PS1_COLOR` `MLR_REPL_PS2_COLOR` `MLR_HELP_COLOR`
+    * Command-line flags `--key-color 208`, `--value-color 33`, etc.:
+        `--key-color` `--value-color` `--pass-color` `--fail-color`
+        `--repl-ps1-color` `--repl-ps2-color` `--help-color`
+    * This is particularly useful if your terminal's background color clashes
+      with current settings.
+
+If environment-variable settings and command-line flags are both provided, the
+latter take precedence.
+
+Colors can be specified using names such as "red" or "orchid": please see
+`mlr --list-color-names` to see available names. They can also be specified using
+numbers in the range 0..255, like 170: please see `mlr --list-color-codes`.
+You can also use "bold", "underline", and/or "reverse". Additionally, combinations of
+those can be joined with a "-", like "red-bold", "bold-170", "bold-underline", etc.

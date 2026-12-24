@@ -104,6 +104,7 @@ public sealed class MillerCommandLineParserTests
 
         Assert.AreEqual(MillerCommandLineOutcome.Information, commandLine.Outcome);
         Assert.AreEqual(flag, commandLine.Request);
+        Assert.AreEqual("csv", commandLine.Options.Reader.InputFileFormat, "the options of the flags before it");
         Assert.AreEqual(0, commandLine.ExitCode);
     }
 

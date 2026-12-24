@@ -21,9 +21,9 @@ namespace Snip.Miller;
 /// <param name="system">The surroundings.</param>
 /// <param name="invocation">The arguments and the standard streams.</param>
 /// <param name="portedVerbs">The verbs snip has ported, by name; any other of mlr's verbs answers not yet ported, exit 2.</param>
-/// <param name="floatFormat">How the command writes floats. As in mlr, a format stays for the later files of <c>-I</c> until one of their runs sets another.</param>
+/// <param name="settings">What the command's runs share.</param>
 /// <param name="rewritten">The one file of <c>-I</c> this run rewrites, or <see langword="null"/> for the run of the whole command line.</param>
-internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, IReadOnlyDictionary<string, IMillerVerb> portedVerbs, MillerFloatOutputFormat floatFormat, MillerRewrittenFile? rewritten = null)
+internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, IReadOnlyDictionary<string, IMillerVerb> portedVerbs, MillerRunSettings settings, MillerRewrittenFile? rewritten = null)
 {
     /// <summary>What a shell reports for a program that SIGPIPE ended: 128 and the signal's number.</summary>
     private const int EndedByClosedPipe = 141;
@@ -35,6 +35,9 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
     /// <summary>What each verb of the chain says of type inference (<see cref="MillerVerbAnswer.TypeInference"/>), in chain order.</summary>
     private readonly List<MillerTypeInference> verbTypeInferences = [];
+
+    /// <summary>What the colour flags of each verb of the chain ask for, in chain order.</summary>
+    private readonly List<MillerVerbColours> verbColours = [];
 
     /// <summary>Gets a value indicating whether the record stream ran and succeeded: false also when a run ends well without it, as for <c>put -X</c>.</summary>
     public bool HasStreamedEverything { get; private set; }
@@ -51,6 +54,8 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             system = system with { Processes = new CommandRefusingProcesses(system.Processes) };
         }
 
+        this.verbColours.ForEach(colours => colours.ApplyTo(commandLine.Options));
+        settings.RunColours.Colours = settings.OutputColours.OfText(commandLine.Options, isTerminal: false);
         return this.Answer(commandLine);
     }
 
@@ -59,7 +64,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         commandLine.Outcome switch
         {
             MillerCommandLineOutcome.Run or MillerCommandLineOutcome.Terminal => this.FailOnUnknownTimeZone(commandLine.Options) ?? this.FailOnUnusableFloatFormat(commandLine.Options.Writer.FloatOutputFormat) ?? this.RunChainOrTerminal(commandLine),
-            MillerCommandLineOutcome.Information => MillerHelp.Information(commandLine.Request, portedVerbs, invocation.Output, invocation.Error),
+            MillerCommandLineOutcome.Information => MillerHelp.Information(commandLine.Request, portedVerbs, this.HelpHeading(commandLine.Options), invocation.Output, invocation.Error),
             MillerCommandLineOutcome.VerbExited => commandLine.ExitCode,
             _ => this.Fail(commandLine.ErrorMessage + "\n", commandLine.ExitCode),
         };
@@ -67,7 +72,10 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
     private int RunChainOrTerminal(MillerCommandLine commandLine) =>
         commandLine.Outcome == MillerCommandLineOutcome.Run
             ? this.RunChainWhileOutputIsRead(commandLine.Options, commandLine.Verbs)
-            : MillerHelp.Terminal(commandLine.TerminalArguments, portedVerbs, system.Platform, invocation.Output, invocation.Error);
+            : MillerHelp.Terminal(commandLine.TerminalArguments, portedVerbs, this.HelpHeading(commandLine.Options), system.Platform, invocation.Output, invocation.Error);
+
+    /// <summary>Gives what colours the names that head the parts of a help text.</summary>
+    private Func<string, string> HelpHeading(MillerOptions options) => settings.OutputColours.OfHelpHeadings(options, system.IsTerminal(invocation.Output));
 
     /// <summary>Puts <c>--tz</c> in the environment, as mlr does, and gives the exit code when <c>TZ</c> then names no time zone.</summary>
     private int? FailOnUnknownTimeZone(MillerOptions options)
@@ -89,7 +97,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
             return null;
         }
 
-        floatFormat.FormatFloat = MillerFloatOutputFormatter.TryCreate(userFormat, out string? error);
+        settings.FloatFormat.FormatFloat = MillerFloatOutputFormatter.TryCreate(userFormat, out string? error);
         if (error is null)
         {
             return null;
@@ -112,6 +120,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
         MillerVerbAnswer answer = millerVerb.Scan(arguments, verbIndex, system.Files.ReadText);
         this.commandsAreDisabled |= answer.DisablesCommands;
         this.verbTypeInferences.Add(answer.TypeInference);
+        this.verbColours.Add(answer.Colours);
         return answer.Continues ? MillerVerbScan.Consumed(answer.End, millerVerb.IgnoresInput) : MillerVerbScan.Exited(this.Print(answer));
     }
 
@@ -191,7 +200,7 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
     /// <summary>Rewrites the files of <c>-I</c>, each in a run of its own from the command line on, as mlr does.</summary>
     private int RewriteFiles(MillerOptions options) =>
-        new MillerInPlaceRun(system.Files, options.Reader, invocation.Error, file => new MillerRun(system, invocation, portedVerbs, floatFormat, file)).Run(options.FileNames);
+        new MillerInPlaceRun(system.Files, options.Reader, invocation.Error, file => new MillerRun(system, invocation, portedVerbs, settings, file)).Run(options.FileNames);
 
     /// <summary>Says why snip does not open one of the input files the run would read, before any of them is read.</summary>
     private static string? InputRefusal(MillerOptions options) =>
@@ -251,7 +260,8 @@ internal sealed class MillerRun(MillerSystem system, SnipInvocation invocation, 
 
     private int Stream(MillerOptions options, List<IRecordTransformer> transformers, JsonListInput jsonList, MillerPrepipe prepipe, MillerCollectionText collectionText)
     {
-        FieldTextStyle fieldText = MillerFormatSettings.FieldText(options, rewritten is null && system.IsTerminal(invocation.Output));
+        bool isTerminal = rewritten is null && system.IsTerminal(invocation.Output);
+        FieldTextStyle fieldText = MillerFormatSettings.FieldText(options, isTerminal, settings.OutputColours.OfText(options, isTerminal));
         IRecordWriter? writer = null;
         int? formatFailure = this.CheckFormat(() => writer = RecordWriterCatalogue.Create(options.Writer.OutputFileFormat, MillerFormatSettings.Output(options.Writer, jsonList, fieldText)));
         if (formatFailure is int writerExit)

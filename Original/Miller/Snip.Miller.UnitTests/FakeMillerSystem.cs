@@ -47,7 +47,10 @@ internal sealed class FakeMillerSystem : IDslEnvironmentVariables, IMillerProces
     /// <summary>Gets or sets a value indicating whether standard output is a terminal.</summary>
     public bool OutputIsTerminal { get; set; }
 
-    public MillerSystem System => new(this, this.Files, this, this, TimeProvider.System, "windows/amd64", _ => this.OutputIsTerminal);
+    /// <summary>Gets or sets a value indicating whether standard output is the process's own, as for the <c>snip</c> executable, and not a writer of the caller's.</summary>
+    public bool OutputIsProcessOutput { get; set; } = true;
+
+    public MillerSystem System => new(this, this.Files, this, this, TimeProvider.System, "windows/amd64", _ => this.OutputIsTerminal, _ => this.OutputIsProcessOutput);
 
     public static (int ExitCode, string Output, string Error) RunWith(FakeMillerSystem system, string standardInput, params string[] arguments)
     {

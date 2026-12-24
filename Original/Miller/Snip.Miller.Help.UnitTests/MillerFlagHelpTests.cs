@@ -12,7 +12,7 @@ public sealed class MillerFlagHelpTests
     public void Sections_AllTogether_AreTheBytesOfMlrsFlagsShorthand() =>
         AssertSha256(
             "34bdc53cad506d9609ed18ea6ddbb1e4063b6befdc8a55ba3bd50f1673ea996a",
-            string.Join('\n', MillerFlagHelp.Sections.Select(section => $"{section.Heading}\n\n{section.Introduction}{string.Concat(section.Flags.Select(flag => flag.Value))}")));
+            string.Join('\n', MillerFlagHelp.Sections.Select(section => $"{section.Heading}\n\n{section.Introduction}{string.Concat(section.Flags.Select(flag => flag.PaddedNames + flag.Description))}")));
 
     [TestMethod]
     public void DescribedNames_AreTheFlagsTheCommandLineAccepts()

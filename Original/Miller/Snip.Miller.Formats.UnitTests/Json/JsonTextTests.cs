@@ -54,4 +54,14 @@ public sealed class JsonTextTests
 
     [TestMethod]
     public void Write_Bytes_AreQuotedHex() => Assert.AreEqual("\"6162\"", JsonText.Write(MillerValue.FromBytes([0x61, 0x62]), multiLine: false));
+
+    [TestMethod]
+    public void Write_InARunWithColours_ColoursKeysAndScalars()
+    {
+        using MillerRunColours run = MillerRunColours.StartRun();
+        run.Colours = new("<n>", "<v>");
+
+        Assert.AreEqual("{<n>\"a\"\u001b[0m: [<v>1\u001b[0m, {}]}", JsonText.Write(JsonText.Parse("{\"a\":[1,{}]}", MillerValue.InferFromText)!, multiLine: false));
+        Assert.AreEqual("<v>7\u001b[0m", JsonText.Write(MillerValue.FromInt(7), multiLine: true));
+    }
 }

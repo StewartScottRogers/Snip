@@ -23,6 +23,9 @@ internal sealed class MillerJoinLeftFileFormat(Func<string, MillerFileRead> read
     /// <summary>Gets the type inference the last such flag among those taken asks for, or the default when there was none.</summary>
     public MillerTypeInference TypeInference => this.scratch.TypeInference;
 
+    /// <summary>Gets what the colour flags among those taken ask for.</summary>
+    public MillerVerbColours Colours => MillerVerbColours.Of(this.scratch);
+
     /// <inheritdoc/>
     public JoinLeftFileFlag TakeFlag(IReadOnlyList<string> arguments, int index)
     {
