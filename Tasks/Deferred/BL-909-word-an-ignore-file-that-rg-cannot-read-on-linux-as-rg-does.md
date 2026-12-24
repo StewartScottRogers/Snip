@@ -1,5 +1,5 @@
 ---
-id: BL-896
+id: BL-909
 title: Word an ignore file that rg cannot read on Linux as rg does in snip search
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-896 — Word an ignore file that rg cannot read on Linux as rg does in snip search
+# BL-909 — Word an ignore file that rg cannot read on Linux as rg does in snip search
 
 ## Goal
 

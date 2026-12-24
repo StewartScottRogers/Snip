@@ -46,7 +46,7 @@ whether the MCP server should pass over those. `snip disk` reads no global exclu
 - `touches` widened: Ripgrep's environment, wrapper and `--debug` reading had to follow the new `ReadNamedFile`; `snip find` read `/.gitconfig` for a user
   without an account; `snip list --code` read a repository's configuration by itself; the side effect audit did not know `getpwuid_r`.
 - Plain `snip list --git-ignore` passed over a pipe and a device already; `snip list --code` did not.
-- Filed: BL-894 (a pipe that `--ignore-file` names is read twice), BL-895 (git's configuration files in `snip list`), BL-896 (error texts on Linux).
+- Filed: BL-907 (a pipe that `--ignore-file` names is read twice), BL-908 (git's configuration files in `snip list`), BL-909 (error texts on Linux).
 
 ## Log
 

@@ -1,5 +1,5 @@
 ---
-id: BL-895
+id: BL-908
 title: Read the git configuration files that eza reads in snip list
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-895 — Read the git configuration files that eza reads in snip list
+# BL-908 — Read the git configuration files that eza reads in snip list
 
 ## Goal
 

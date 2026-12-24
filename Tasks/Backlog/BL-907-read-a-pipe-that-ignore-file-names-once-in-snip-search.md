@@ -1,5 +1,5 @@
 ---
-id: BL-894
+id: BL-907
 title: Read a pipe that --ignore-file names once in snip search
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-894 — Read a pipe that --ignore-file names once in snip search
+# BL-907 — Read a pipe that --ignore-file names once in snip search
 
 ## Goal
 
