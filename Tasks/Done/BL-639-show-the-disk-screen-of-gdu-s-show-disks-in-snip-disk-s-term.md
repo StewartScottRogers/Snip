@@ -8,7 +8,7 @@ depends-on: [BL-280]
 touches: [Original/Gdu/Snip.Gdu.Tui.UnitLibrary, Original/Gdu/Snip.Gdu.Tui.UnitTests, Original/Gdu/Snip.Gdu.Report.UnitLibrary/Devices, Original/Gdu/Snip.Gdu.Report.UnitTests/Devices, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/ScanOptions.cs, Original/Gdu/Snip.Gdu.Scanner.UnitLibrary/DirectoryScanner.cs, Original/Gdu/Snip.Gdu.Scanner.UnitTests/DirectoryScannerTests.cs, Original/Gdu/Snip.Gdu.UnitLibrary, Original/Gdu/Snip.Gdu.UnitTests, Documentation/Product/Upstreams/Gdu.md, Documentation/Planning/Decisions/ADR-0356-snip-disk-shows-gdu-s-disk-screen-and-keeps-every-action-on-the-disk-shown.md]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-24
 ---
 # BL-639 — Show the disk screen of gdu's --show-disks in snip disk's terminal UI
 
@@ -41,3 +41,4 @@ BL-280 (ADR-0235) ported the table of the non-interactive mode; `IMountedDiskRea
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 181effbc 4b081f3e 55a86595 45a3a303.
+- 2026-12-24: Doing -> Done. snip disk -d shows gdu's disk screen off Windows and scans the chosen disk (23ef332f, ADR-0356). macOS and a silent mount were not measured.
