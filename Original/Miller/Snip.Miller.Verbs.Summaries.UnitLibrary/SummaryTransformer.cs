@@ -33,13 +33,13 @@ internal sealed class SummaryTransformer(IReadOnlyList<string> summarizers, Func
     public void EndOfStream(RecordContext context, IRecordSink sink)
     {
         ArgumentNullException.ThrowIfNull(sink);
-        foreach (MillerMap record in transpose ? this.RecordPerSummarizer() : this.RecordPerField())
+        foreach (MillerMap record in transpose ? this.RecordPerSummarizer(sink.Cancellation) : this.RecordPerField(sink.Cancellation))
         {
             sink.Emit(record);
         }
     }
 
-    private IEnumerable<MillerMap> RecordPerField()
+    private IEnumerable<MillerMap> RecordPerField(CancellationToken cancellation)
     {
         foreach ((string name, FieldSummary field) in this.fields)
         {
@@ -47,14 +47,14 @@ internal sealed class SummaryTransformer(IReadOnlyList<string> summarizers, Func
             record.Put(FieldNameColumn, MillerValue.FromString(name));
             foreach (string summarizer in summarizers)
             {
-                record.Put(summarizer, field.Emit(summarizer));
+                record.Put(summarizer, field.Emit(summarizer, cancellation));
             }
 
             yield return record;
         }
     }
 
-    private IEnumerable<MillerMap> RecordPerSummarizer()
+    private IEnumerable<MillerMap> RecordPerSummarizer(CancellationToken cancellation)
     {
         foreach (string summarizer in summarizers)
         {
@@ -62,7 +62,7 @@ internal sealed class SummaryTransformer(IReadOnlyList<string> summarizers, Func
             record.Put(FieldNameColumn, MillerValue.FromString(summarizer));
             foreach ((string name, FieldSummary field) in this.fields)
             {
-                record.Put(name, field.Emit(summarizer));
+                record.Put(name, field.Emit(summarizer, cancellation));
             }
 
             yield return record;

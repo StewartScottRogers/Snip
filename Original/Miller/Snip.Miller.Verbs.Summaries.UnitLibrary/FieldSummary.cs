@@ -26,7 +26,7 @@ internal sealed class FieldSummary
     public FieldSummary(IReadOnlyList<string> summarizers, QuartileSpread spread)
     {
         this.spread = spread;
-        this.statistics = summarizers.Where(Statistics.Contains).ToDictionary(name => name, StatisticMaker.Make, StringComparer.Ordinal);
+        this.statistics = summarizers.Where(Statistics.Contains).ToDictionary(name => name, name => StatisticMaker.Make(name), StringComparer.Ordinal);
         this.keepsValues = summarizers.Any(name => name != FieldType && !Statistics.Contains(name));
     }
 
@@ -55,8 +55,9 @@ internal sealed class FieldSummary
 
     /// <summary>Gives one summarizer over the values taken; none may be taken afterwards.</summary>
     /// <param name="summarizer">A chosen summarizer.</param>
+    /// <param name="cancellation">Stops the sort a quartile needs.</param>
     /// <returns>The summarizer's value; empty where the field's values do not give one.</returns>
-    public MillerValue Emit(string summarizer)
+    public MillerValue Emit(string summarizer, CancellationToken cancellation)
     {
         if (summarizer == FieldType)
         {
@@ -65,15 +66,15 @@ internal sealed class FieldSummary
 
         return this.statistics.TryGetValue(summarizer, out Stats1Statistic? statistic)
             ? statistic.Emit()
-            : this.spread.Compute(summarizer, this.Quartile);
+            : this.spread.Compute(summarizer, name => this.Quartile(name, cancellation));
     }
 
     /// <summary>Gives a quartile. Each stats1 percentile keeps a list of its own, so one is made only now, for as long as it takes to read it.</summary>
-    private MillerValue Quartile(string name)
+    private MillerValue Quartile(string name, CancellationToken cancellation)
     {
         if (!this.quartiles.TryGetValue(name, out MillerValue? quartile))
         {
-            Stats1Statistic statistic = StatisticMaker.Make(name);
+            Stats1Statistic statistic = StatisticMaker.Make(name, cancellation);
             this.values.ForEach(statistic.Ingest);
             quartile = statistic.Emit();
             this.quartiles.Add(name, quartile);

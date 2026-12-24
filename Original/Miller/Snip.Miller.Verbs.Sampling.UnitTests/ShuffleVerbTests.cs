@@ -33,6 +33,16 @@ public sealed class ShuffleVerbTests
     }
 
     [TestMethod]
+    public void Run_Cancelled_DrawsNothing()
+    {
+        VerbTestRun run = new(ShuffleVerb.Entry) { Cancellation = new CancellationToken(true) };
+
+        Assert.ThrowsExactly<OperationCanceledException>(() => run.Run("x=1\nx=2\n"));
+
+        Assert.AreEqual(new MillerRandomSource(1).NextFloat64(), run.RandomSource.NextFloat64());
+    }
+
+    [TestMethod]
     public void Run_NoRecords_EmitsNone() => Assert.AreEqual(string.Empty, new VerbTestRun(ShuffleVerb.Entry).Run(string.Empty));
 
     [TestMethod]

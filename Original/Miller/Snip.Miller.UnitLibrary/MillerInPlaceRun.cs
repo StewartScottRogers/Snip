@@ -8,12 +8,14 @@ namespace Snip.Miller;
 /// <c>-I</c>: replaces each file with the output of a run of its own, as mlr 6.24.0's <c>processFilesInPlace</c> does. The output goes to a
 /// new file beside the original, which takes the original's place only when the whole run succeeded, so a run that fails in any way leaves
 /// the original as it was. The first file that fails ends the run; the files before it stay rewritten (ADR-0329).
+/// A run that is cancelled leaves the original as it was too (ADR-0381).
 /// </summary>
 /// <param name="files">The files.</param>
 /// <param name="reader">The options the files are read with.</param>
 /// <param name="standardError">Standard error.</param>
 /// <param name="makeRun">Makes the run for one file.</param>
-internal sealed class MillerInPlaceRun(IMillerFiles files, MillerReaderOptions reader, TextWriter standardError, Func<MillerRewrittenFile, MillerRun> makeRun)
+/// <param name="cancellation">Stops the runs.</param>
+internal sealed class MillerInPlaceRun(IMillerFiles files, MillerReaderOptions reader, TextWriter standardError, Func<MillerRewrittenFile, MillerRun> makeRun, CancellationToken cancellation)
 {
     private const int WriterBufferSize = 64 * 1024;
 
@@ -56,6 +58,9 @@ internal sealed class MillerInPlaceRun(IMillerFiles files, MillerReaderOptions r
         {
             output.Dispose();
             compressor?.Dispose();
+
+            // A command the run used may have been stopped, and then the run has succeeded with a part of what it should have written.
+            cancellation.ThrowIfCancellationRequested();
             replacement.ReplaceOriginal();
         }
 

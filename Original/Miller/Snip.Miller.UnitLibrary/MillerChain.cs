@@ -28,6 +28,7 @@ internal sealed class MillerChain
     private readonly IReadOnlyList<IRecordTransformer> transformers;
     private readonly List<Link> links = [];
     private readonly int firstOutputVerb;
+    private readonly CancellationToken cancellation;
     private readonly bool makesItsOwnRecords;
     private RecordContext context = new() { RecordNumber = 0, FileRecordNumber = 0, FileName = "(stdin)", FileNumber = 0 };
     private int running;
@@ -36,8 +37,10 @@ internal sealed class MillerChain
     /// <summary>Initializes a new instance of the <see cref="MillerChain"/> class.</summary>
     /// <param name="transformers">The verbs' transformers, in chain order.</param>
     /// <param name="writer">Where the last verb's records go.</param>
-    public MillerChain(IReadOnlyList<IRecordTransformer> transformers, IRecordSink writer)
+    /// <param name="cancellation">Stops the run: every record given to a verb or the writer looks at it.</param>
+    public MillerChain(IReadOnlyList<IRecordTransformer> transformers, IRecordSink writer, CancellationToken cancellation = default)
     {
+        this.cancellation = cancellation;
         this.transformers = transformers;
         this.firstOutputVerb = transformers.TakeWhile(transformer => transformer is not OutputVerbTransformer).Count();
         this.makesItsOwnRecords = transformers.Any(transformer => transformer is BatchedSourceTransformer);
@@ -150,10 +153,13 @@ internal sealed class MillerChain
         /// <summary>Gets a value indicating whether the verb has failed: it is given nothing more.</summary>
         public bool IsClosed { get; private set; }
 
+        public CancellationToken Cancellation => chain.cancellation;
+
         public void Emit(MillerMap record) => this.Emit(record, chain.context);
 
         public void Emit(MillerMap record, RecordContext context)
         {
+            chain.cancellation.ThrowIfCancellationRequested();
             if (this.IsClosed)
             {
                 return;

@@ -24,6 +24,9 @@ internal sealed class VerbTestRun(VerbEntry entry)
     /// <summary>Gets a value indicating whether text is inferred as with <c>-O</c>.</summary>
     public bool LeadingZeroIsOctal { get; init; }
 
+    /// <summary>Gets the run's cancellation, which the sink gives the verb and does not look at itself.</summary>
+    public CancellationToken Cancellation { get; init; }
+
     /// <summary>Gets <c>--flatsep</c>.</summary>
     public string FlattenSeparator { get; init; } = ".";
 
@@ -155,6 +158,8 @@ internal sealed class VerbTestRun(VerbEntry entry)
 
     private sealed class DkvpSink(VerbTestRun run, StringWriter output, RecordContext current) : IRecordSink
     {
+        public CancellationToken Cancellation => run.Cancellation;
+
         public void Emit(MillerMap record) => this.Emit(record, current);
 
         public void Emit(MillerMap record, RecordContext context)

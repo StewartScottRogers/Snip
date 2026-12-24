@@ -50,10 +50,27 @@ internal sealed class SortTransformer(IReadOnlyList<string> fieldNames, IReadOnl
     /// <inheritdoc/>
     public void EndOfStream(RecordContext context, IRecordSink sink)
     {
-        IEnumerable<SortGroup> sorted = this.groups.Count <= InsertionSortLimit ? this.InsertionSorted() : this.groups.Order(Comparer<SortGroup>.Create(this.Compare));
+        IEnumerable<SortGroup> sorted = this.groups.Count <= InsertionSortLimit ? this.InsertionSorted() : this.StablySorted(sink.Cancellation);
         foreach (HeldRecord held in sorted.SelectMany(group => group.Records).Concat(this.spill))
         {
             sink.Emit(held.Record, held.Context);
+        }
+    }
+
+    private SortGroup[] StablySorted(CancellationToken cancellation)
+    {
+        try
+        {
+            return [.. this.groups.Order(Comparer<SortGroup>.Create((left, right) =>
+            {
+                cancellation.ThrowIfCancellationRequested();
+                return this.Compare(left, right);
+            }))];
+        }
+        catch (InvalidOperationException exception) when (exception.InnerException is OperationCanceledException)
+        {
+            // .NET wraps whatever a comparer throws.
+            throw new OperationCanceledException(exception.Message, exception, cancellation);
         }
     }
 

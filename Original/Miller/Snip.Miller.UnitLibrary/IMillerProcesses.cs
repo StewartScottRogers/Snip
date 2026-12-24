@@ -22,8 +22,7 @@ internal interface IMillerProcesses : IMillerSystemRunner, IDslOutputPipes
 
     /// <summary>
     /// Closes the input of every <c>| command</c> and <c>tee -p</c> that a run which failed or was cancelled left open, and waits for the
-    /// commands to end, so that none outlives the run.
+    /// commands to end, so that none outlives the run. Once the run is cancelled, a command that does not end by itself soon is stopped.
     /// </summary>
-    /// <param name="cancellation">The run's cancellation: once it comes, a command that does not end by itself soon is stopped.</param>
-    void EndCommands(CancellationToken cancellation);
+    void EndCommands();
 }

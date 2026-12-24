@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Snip.Cancellation;
 using Snip.Miller.Dsl.Evaluator;
 using Snip.Miller.Dsl.Functions;
 using Snip.StandardStreams;
@@ -30,16 +31,17 @@ internal sealed record MillerSystem(
     Func<TextWriter, bool> IsProcessOutput)
 {
     /// <summary>The surroundings of one run: its own copy of the process's environment variables, which the programs it starts get, and the real disk, time zones and clock.</summary>
+    /// <param name="calls">Makes what the run waits for stop when the run is cancelled.</param>
     /// <returns>The system.</returns>
-    public static MillerSystem ForOneRun()
+    public static MillerSystem ForOneRun(CancellableCalls calls)
     {
         MillerRunEnvironment variables = MillerRunEnvironment.CopyOfThisProcess();
-        MillerDiskFiles files = new(OperatingSystem.IsWindows());
+        MillerDiskFiles files = new(OperatingSystem.IsWindows(), calls: calls);
         string platform = GoPlatformName(RuntimeInformation.RuntimeIdentifier);
         return new MillerSystem(
             variables,
             files,
-            new MillerProcesses(variables, files),
+            new MillerProcesses(variables, files.OpenExisting, calls),
             new MillerSystemTimeZones(platform),
             TimeProvider.System,
             platform,

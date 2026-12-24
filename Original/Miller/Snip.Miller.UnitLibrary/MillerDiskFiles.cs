@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
+using Snip.Cancellation;
 using Snip.Miller.Dsl.Functions;
 using Snip.Miller.Options;
 using Snip.SideEffects;
@@ -14,12 +15,15 @@ namespace Snip.Miller;
 /// </summary>
 /// <param name="windows">Whether this is Windows, which picks the wording of the reasons.</param>
 /// <param name="nextNumber">Gives the numbers in the names of new temporary files; random ones without it.</param>
-internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null) : IMillerFiles
+/// <param name="calls">Makes opening, reading and writing stop when the run is cancelled, also a pipe that nobody opens at the other end; without it nothing does.</param>
+internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null, CancellableCalls? calls = null) : IMillerFiles
 {
     /// <summary>How many names are tried for a temporary file.</summary>
     private const int LargestNameCount = 1000;
 
     private readonly Func<int> nextNumber = nextNumber ?? (() => RandomNumberGenerator.GetInt32(int.MaxValue));
+
+    private readonly CancellableCalls calls = calls ?? new CancellableCalls(CancellationToken.None);
 
     private readonly StringComparison pathComparison = windows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
@@ -60,12 +64,16 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     }
 
     /// <inheritdoc/>
-    public Stream OpenInput(string path) => this.OpenExisting(path);
+    public Stream OpenInput(string path) => this.calls.Own(this.OpenExisting(path));
 
     /// <inheritdoc/>
-    public Stream OpenVerbFile(string path) => new GoReadErrorStream(this.OpenExisting(path), path, this.Reason);
+    public Stream OpenVerbFile(string path) => new GoReadErrorStream(this.OpenInput(path), path, this.Reason);
 
-    private FileStream OpenExisting(string path)
+    /// <summary>Opens a file as it is, for a command that gets the file itself.</summary>
+    /// <param name="path">The file.</param>
+    /// <returns>The file, which its caller closes.</returns>
+    /// <exception cref="IOException">As for <see cref="OpenInput"/>.</exception>
+    public FileStream OpenExisting(string path)
     {
         if (Directory.Exists(path))
         {
@@ -76,7 +84,7 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
 
         try
         {
-            return new FileStream(path, FileMode.Open, FileAccess.Read, SharedAsGoShares);
+            return this.calls.Call(() => new FileStream(path, FileMode.Open, FileAccess.Read, SharedAsGoShares));
         }
         catch (Exception exception) when (IsFileFailure(exception))
         {
@@ -100,7 +108,7 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     /// <summary>Reads a file as UTF-8, whatever byte order mark it starts with: mlr reads bytes, so the mark stays the first character (ADR-0368).</summary>
     private string ReadToEnd(string path)
     {
-        using FileStream file = this.OpenExisting(path);
+        using Stream file = this.OpenInput(path);
         using StreamReader text = new(file, Utf8, detectEncodingFromByteOrderMarks: false);
         try
         {
@@ -140,8 +148,8 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
 
         try
         {
-            FileStream file = new(path, append ? FileMode.Append : FileMode.Create, FileAccess.Write, SharedAsGoShares);
-            return new StreamWriter(new GoWriteErrorStream(file, path, this.Reason), Utf8);
+            FileStream file = this.calls.Call(() => new FileStream(path, append ? FileMode.Append : FileMode.Create, FileAccess.Write, SharedAsGoShares));
+            return new StreamWriter(new GoWriteErrorStream(this.calls.Own(file), path, this.Reason), Utf8);
         }
         catch (Exception exception) when (IsFileFailure(exception))
         {

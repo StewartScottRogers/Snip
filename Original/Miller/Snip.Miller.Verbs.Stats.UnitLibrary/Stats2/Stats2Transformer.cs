@@ -19,7 +19,7 @@ internal sealed class Stats2Transformer(Stats2Settings settings) : IRecordTransf
     /// <inheritdoc/>
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)
     {
-        this.Ingest(record, context);
+        this.Ingest(record, context, sink.Cancellation);
         if (settings.Iterative)
         {
             sink.Emit(record);
@@ -63,7 +63,7 @@ internal sealed class Stats2Transformer(Stats2Settings settings) : IRecordTransf
         return record.Contains(fieldName) && value.Kind != MillerValueKind.Empty;
     }
 
-    private void Ingest(MillerMap record, RecordContext context)
+    private void Ingest(MillerMap record, RecordContext context, CancellationToken cancellation)
     {
         if (!RecordSelection.TrySelect(record, settings.GroupByFieldNames, out string groupingKey, out MillerValue[] groupByValues))
         {
@@ -85,11 +85,11 @@ internal sealed class Stats2Transformer(Stats2Settings settings) : IRecordTransf
 
         for (int index = 0; index + 1 < settings.ValueFieldNames.Count; index += 2)
         {
-            this.IngestPair(group, record, settings.ValueFieldNames[index], settings.ValueFieldNames[index + 1]);
+            this.IngestPair(group, record, settings.ValueFieldNames[index], settings.ValueFieldNames[index + 1], cancellation);
         }
     }
 
-    private void IngestPair(Stats2Group group, MillerMap record, string xName, string yName)
+    private void IngestPair(Stats2Group group, MillerMap record, string xName, string yName, CancellationToken cancellation)
     {
         List<IStats2Accumulator> accumulators = group.AccumulatorsFor(xName, yName);
         if (!TryGetNonEmpty(record, xName, out MillerValue x) || !TryGetNonEmpty(record, yName, out MillerValue y))
@@ -99,7 +99,7 @@ internal sealed class Stats2Transformer(Stats2Settings settings) : IRecordTransf
 
         foreach (string accumulatorName in settings.AccumulatorNames)
         {
-            IStats2Accumulator accumulator = group.GetOrAdd(xName, yName, accumulatorName, () => Stats2AccumulatorFactory.Make(accumulatorName, xName, yName, settings.Verbose));
+            IStats2Accumulator accumulator = group.GetOrAdd(xName, yName, accumulatorName, () => Stats2AccumulatorFactory.Make(accumulatorName, xName, yName, settings.Verbose, cancellation));
             accumulator.Ingest(ToNumber(x), ToNumber(y));
         }
 

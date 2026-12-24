@@ -1,12 +1,12 @@
 # Snip.Miller.UnitLibrary
 
-`snip data`: the Miller port's command. Wiring only, over the part libraries beside it. Packed as `Snippy.Miller`.
+`snip data`: the Miller port's command. Wiring only. Packed as `Snippy.Miller`.
 
-Follow the root CLAUDE.md. At most 8,192 characters.
+At most 8,192 characters.
 
 ## Licence and attribution
 
-Miller is under the BSD 2-Clause licence (SPDX `BSD-2-Clause`), confirmed from `LICENSE.txt` at tag v6.24.0 (ADR-0003); the repository has no `LICENSE` or `NOTICE` file at that tag. Its source may be read and translated; see `Documentation/Product/Upstreams/Miller.md`.
+Miller is under `BSD-2-Clause`, confirmed from `LICENSE.txt` at tag v6.24.0 (ADR-0003), so its source may be read and translated; evidence in `Documentation/Product/Upstreams/Miller.md`.
 
 Whatever ships code derived from Miller, source or binary, must carry this notice, followed by the licence's two conditions and its disclaimer as `LICENSE.txt` words them:
 
@@ -56,25 +56,27 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
     `EndCommands` ends what the run left open (ADR-0359).
   - Only `MillerProcesses` and what starts or holds a program are excluded from coverage. Tests use `FakeMillerSystem`.
 - `MillerRun` sets the command's `MillerFloatOutputFormat` (`--ofmt`) before it builds a verb (ADR-0341).
-- `MillerOutputColours` decides the colours, a verb's own flags (`MillerVerbColours`) for the whole run; `MillerRunColours` has those of redirects, `tee`, `split` and map text (ADR-0349).
-- `--tz` sets `TZ` in the run's environment, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, also when a program sets it. On Windows `MillerSystemTimeZones` finds only `UTC`, as mlr.exe does (ADR-0267).
+- `MillerOutputColours` decides the colours, a verb's own flags (`MillerVerbColours`); `MillerRunColours` has those of redirects, `tee`, `split` and map text (ADR-0349).
+- `--tz` sets `TZ` in the run's environment, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, also when a program sets it. On Windows only `UTC` is found (ADR-0267).
+
+## Cancellation (ADR-0381)
+
+Open and read only through `MillerDiskFiles`, and wait for a program through the run's `CancellableCalls`. A verb with long work between
+records looks at `sink.Cancellation`.
 
 ## Side effects
 
 `--no-shell`, also among a verb's flags or in `.mlrrc`, or `MLR_NO_SHELL` as it was at the start,
-makes `MillerRun` put `CommandRefusingProcesses` in place of `MillerSystem.Processes` before any verb is built. So everything that
-starts a program must go through `MillerSystem.Processes`. A verb whose `Scan` takes main flags reports the flag in
+makes `MillerRun` put `CommandRefusingProcesses` in place of `MillerSystem.Processes` before any verb is built. So start programs only through `MillerSystem.Processes`. A verb whose `Scan` takes main flags reports the flag in
 `MillerVerbAnswer.DisablesCommands`.
 
-Everything that writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first, because the MCP server refuses
-both (ADR-0213). `tee` and `split` write only through `MillerVerbOutputs`, over `MillerDiskFiles` and `MillerProcesses`.
+What writes a file or starts a program asks `SideEffectGate` (`Snip.SideEffects`) first (ADR-0213). `tee` and `split` write only through `MillerVerbOutputs`, over `MillerDiskFiles` and `MillerProcesses`.
 
 ## Output to a terminal
 
 `MillerSystem.IsTerminal` says whether a run's standard output is the process's own terminal; never for the .NET API and the MCP
 server. Then the writer at the end of the chain shows control characters in names and values as text (`^[`), unless
-`--pass-terminal-escapes` was given. As in mlr, `print`, `dump`, redirects to stdout and stderr, NIDX, passed comments and
-characters from U+0080 are not changed. Nor is the output of `-I`.
+`--pass-terminal-escapes` was given. As in mlr, `print`, `dump`, redirects, NIDX, passed comments, characters from U+0080 and `-I` are not changed.
 
 ## Rewriting files (`-I`, ADR-0329)
 

@@ -112,7 +112,7 @@ public sealed class MillerVerbOutputsTests
 
         public Stream StartReading(string command, string? inputFile, TextReader standardInput) => Stream.Null;
 
-        public void EndCommands(CancellationToken cancellation)
+        public void EndCommands()
         {
         }
     }

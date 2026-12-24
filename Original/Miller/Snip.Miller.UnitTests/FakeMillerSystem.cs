@@ -95,10 +95,10 @@ internal sealed class FakeMillerSystem : IDslEnvironmentVariables, IMillerProces
         return this.RunCommand(command, input);
     }
 
-    /// <summary>Gets the cancellation of each run whose commands were ended, in order.</summary>
-    public List<CancellationToken> EndedRuns { get; } = [];
+    /// <summary>Gets how many runs have ended the commands they left open.</summary>
+    public int EndedRuns { get; private set; }
 
-    public void EndCommands(CancellationToken cancellation) => this.EndedRuns.Add(cancellation);
+    public void EndCommands() => this.EndedRuns++;
 
     public TimeZoneInfo? FindTimeZone(string name) => name == "UTC" ? TimeZoneInfo.Utc : null;
 

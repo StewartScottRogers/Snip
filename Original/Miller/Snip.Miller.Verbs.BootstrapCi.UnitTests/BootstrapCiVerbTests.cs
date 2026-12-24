@@ -126,6 +126,20 @@ public sealed class BootstrapCiVerbTests
         Assert.AreEqual(("fatal error: runtime: out of memory\n", 2), (stop.StandardErrorText, stop.ExitCode));
     }
 
+    /// <summary>The run is cancelled at a draw, and no further one is made of the ten thousand million there would be.</summary>
+    [TestMethod]
+    [Timeout(120_000)]
+    public void Run_CancelledWhileItDraws_StopsAtTheNextDraw()
+    {
+        using CancellationTokenSource cancelling = new();
+        CountingRandomSource source = new() { CancelledAtDraw = (7, cancelling) };
+
+        Assert.ThrowsExactly<OperationCanceledException>(
+            () => new VerbTestRun(BootstrapCiVerb.Entry) { RandomSource = source, Cancellation = cancelling.Token }.Run(FiveRecords, "-f", "x", "-n", "2000000000"));
+
+        Assert.AreEqual(7, source.Draws);
+    }
+
     [TestMethod]
     public void Run_InterpolatingWithALevelThatIsNotANumber_PanicsAsMlrDoes()
     {
@@ -175,12 +189,22 @@ public sealed class BootstrapCiVerbTests
 
         public int DrawsBeforeMemoryRunsOut { get; init; } = int.MaxValue;
 
+        public (int Draw, CancellationTokenSource Cancelling)? CancelledAtDraw { get; init; }
+
         public double NextFloat64() => throw new NotSupportedException();
 
         public uint NextUInt32() => throw new NotSupportedException();
 
-        public long NextInt63() =>
-            this.Draws < this.DrawsBeforeMemoryRunsOut ? this.Draws++ : throw new InsufficientMemoryException();
+        public long NextInt63()
+        {
+            long drawn = this.Draws < this.DrawsBeforeMemoryRunsOut ? this.Draws++ : throw new InsufficientMemoryException();
+            if (this.CancelledAtDraw is { } at && at.Draw == this.Draws)
+            {
+                at.Cancelling.Cancel();
+            }
+
+            return drawn;
+        }
     }
 
     private sealed class DrawNotingSink(CountingRandomSource source) : IRecordSink

@@ -44,5 +44,5 @@ internal sealed class CommandRefusingProcesses(IMillerProcesses processes) : IMi
         throw new IOException("--prepipe/--prepipex are disabled by --no-shell / MLR_NO_SHELL");
 
     /// <inheritdoc/>
-    public void EndCommands(CancellationToken cancellation) => processes.EndCommands(cancellation);
+    public void EndCommands() => processes.EndCommands();
 }

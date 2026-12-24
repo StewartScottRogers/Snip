@@ -1,3 +1,4 @@
+using Snip.Cancellation;
 using Snip.Command.Abstractions;
 using Snip.Miller.Records;
 using Snip.Miller.VerbWiring;
@@ -14,7 +15,7 @@ public sealed class MillerCommand : ISnipCommand
     /// <summary>What a shell reports for a program that SIGPIPE ended: 128 and the signal's number.</summary>
     private const int EndedByClosedPipe = 141;
 
-    private readonly Func<MillerSystem> systemForOneRun;
+    private readonly Func<CancellableCalls, MillerSystem> systemForOneRun;
     private readonly IReadOnlyDictionary<string, IMillerVerb> portedVerbs;
 
     /// <summary>Creates the command over the real disk, processes and system clock, and for each run a copy of the process's environment variables (ADR-0282).</summary>
@@ -34,11 +35,14 @@ public sealed class MillerCommand : ISnipCommand
     /// <param name="system">The environment, files, processes, time zones and clock Miller reads.</param>
     /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
     internal MillerCommand(MillerSystem system, IReadOnlyDictionary<string, IMillerVerb> portedVerbs)
-        : this(() => system, portedVerbs)
+        : this(_ => system, portedVerbs)
     {
     }
 
-    private MillerCommand(Func<MillerSystem> systemForOneRun, IReadOnlyDictionary<string, IMillerVerb> portedVerbs)
+    /// <summary>Creates the command over surroundings of its own for each run, and verbs a test chooses.</summary>
+    /// <param name="systemForOneRun">Makes what one run reads and writes, over the calls that its cancellation stops.</param>
+    /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
+    internal MillerCommand(Func<CancellableCalls, MillerSystem> systemForOneRun, IReadOnlyDictionary<string, IMillerVerb> portedVerbs)
     {
         this.systemForOneRun = systemForOneRun;
         this.portedVerbs = portedVerbs;
@@ -60,10 +64,36 @@ public sealed class MillerCommand : ISnipCommand
     public string AiHelp => MillerAiHelp.Text(this.portedVerbs.Keys);
 
     /// <inheritdoc/>
+    /// <exception cref="OperationCanceledException">
+    /// The run was cancelled (ADR-0381). What it wrote before stays written, except that <c>-I</c> leaves the file it was working on as it was.
+    /// </exception>
     public int Run(SnipInvocation invocation)
     {
         ArgumentNullException.ThrowIfNull(invocation);
-        MillerSystem system = this.systemForOneRun();
+        using CancellableCalls calls = new(invocation.Cancellation);
+        try
+        {
+            int exitCode = this.Run(invocation, calls);
+
+            // What cancellation stopped, such as a command, may look to the run like an end or a failure of its own.
+            invocation.Cancellation.ThrowIfCancellationRequested();
+            return exitCode;
+        }
+        catch (Exception exception) when (invocation.Cancellation.IsCancellationRequested && exception is not OperationCanceledException)
+        {
+            throw new OperationCanceledException(new OperationCanceledException().Message, exception, invocation.Cancellation);
+        }
+    }
+
+    private int Run(SnipInvocation given, CancellableCalls calls)
+    {
+        SnipInvocation invocation = given with { Input = calls.Watch(given.Input), Output = calls.Watch(given.Output), Error = calls.Watch(given.Error) };
+        MillerSystem surroundings = this.systemForOneRun(calls);
+        MillerSystem system = surroundings with
+        {
+            IsTerminal = _ => surroundings.IsTerminal(given.Output),
+            IsProcessOutput = _ => surroundings.IsProcessOutput(given.Output),
+        };
         using MillerFloatOutputFormat floatFormat = MillerFloatOutputFormat.StartRun();
         using MillerErrorReasons errorReasons = MillerErrorReasons.StartRun();
         using MillerRunColours runColours = MillerRunColours.StartRun();
@@ -79,7 +109,7 @@ public sealed class MillerCommand : ISnipCommand
         }
         finally
         {
-            system.Processes.EndCommands(invocation.Cancellation);
+            system.Processes.EndCommands();
         }
     }
 }

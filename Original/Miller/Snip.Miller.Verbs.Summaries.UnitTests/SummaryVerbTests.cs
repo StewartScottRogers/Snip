@@ -6,6 +6,13 @@ namespace Snip.Miller.Verbs.Summaries;
 [TestClass]
 public sealed class SummaryVerbTests
 {
+    [TestMethod]
+    [DataRow("median")]
+    [DataRow("lof", "--transpose")]
+    public void Run_Cancelled_StopsSortingTheValues(string summarizer, params string[] flags) =>
+        Assert.ThrowsExactly<OperationCanceledException>(
+            () => new VerbTestRun(SummaryVerb.Entry) { Cancellation = new CancellationToken(true) }.Run("x=2\nx=1\nx=3\n", ["-a", summarizer, .. flags]));
+
     // Ints, a float column with an int in it, text, empty values, and a mixed column the third record lacks.
     private const string Table =
         "i=3,f=0.5,t=pan,e=,m=1\n" +

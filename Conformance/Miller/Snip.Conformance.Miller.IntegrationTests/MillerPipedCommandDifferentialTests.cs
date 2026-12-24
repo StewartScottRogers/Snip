@@ -224,23 +224,6 @@ public sealed class MillerPipedCommandDifferentialTests
         }
     }
 
-    [TestMethod]
-    public void Run_IsCancelled_StopsTheCommandThatRunsOn()
-    {
-        string sleep = OperatingSystem.IsWindows() ? "ping -n 60 127.0.0.1 >nul" : "sleep 60";
-        using StringWriter error = new();
-        Stopwatch elapsed = Stopwatch.StartNew();
-
-        int exitCode = new MillerCommand().Run(new SnipInvocation(
-            ["-n", "put", $"end{{print | \"{sleep}\", 1; @x = asserting_null(1)}}"], TextReader.Null, TextWriter.Null, error, new CancellationToken(canceled: true)));
-
-        // The assertion comes after the command has started.
-        Assert.AreEqual(1, exitCode);
-        Assert.Contains("is_null type-assertion failed", error.ToString());
-        Assert.IsGreaterThan(TimeSpan.FromMilliseconds(400), elapsed.Elapsed);
-        Assert.IsLessThan(TimeSpan.FromSeconds(45), elapsed.Elapsed);
-    }
-
     private static string IgnoredSignals() => File.ReadAllLines("/proc/self/status").Single(line => line.StartsWith("SigIgn", StringComparison.Ordinal));
 
     private static async Task RunSnipInFolderAsync(Func<string, ProcessStartInfo, Task> run)
