@@ -42,7 +42,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 | `Input/` | Bytes to keys (`KeyDecoder`), movement keys |
 | `Listing/` | What is listed (`DirectoryBrowser`) and how it is drawn (`ListingView`, `ListingRowFormatter`) |
 | `Loading/` | The scan running beside the UI: its progress, and stopping it |
-| `Processes/` | Child processes (`IChildProcesses`) and finding a program as Go does |
+| `Processes/` | Child processes (`IChildProcesses`); `Snip.ProgramStart` finds the program as Go does (ADR-0380) |
 | `Screen/` | Cells, frames, colours and the escape sequences that draw them |
 | `Terminal/` | The terminal taken and given back (`TerminalScreen`) |
 | `Widgets/` | Boxes, dialogs, the text field and the theme |
