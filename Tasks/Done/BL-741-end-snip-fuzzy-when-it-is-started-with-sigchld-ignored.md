@@ -33,7 +33,7 @@ Measured on Linux on 2026-12-23 (BL-496): after `trap "" CHLD`, `seq 3 | snip fu
 - Measured with the fix, signal ignored, on a pseudo-terminal: `seq 3 | snip fuzzy` draws its list and exits 130 on Escape, as fzf 0.76.0 does; also with a preview, `execute`, `reload` and `FZF_DEFAULT_COMMAND`; Enter exits 0. The programs both start see `SIGCHLD` with its default setting. `snip disk`'s terminal UI, its shell key and `snip view`'s pager work, and `snip-mcp` answers.
 - `trap "" CHLD` in dash does not ignore the signal; bash does.
 - `AllowedSideEffects.cs` lists the call of `signal`, which only `Main` reaches, because its test (ADR-0327) names every native call it does not know.
-- Filed: BL-940 (the same hang through the .NET API). Noted in `KnownDifferences.txt`: two lines.
+- Filed: BL-950 (the same hang through the .NET API). Noted in `KnownDifferences.txt`: two lines.
 
 ## Log
 

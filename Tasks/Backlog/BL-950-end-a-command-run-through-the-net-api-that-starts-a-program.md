@@ -1,5 +1,5 @@
 ---
-id: BL-940
+id: BL-950
 title: End a command run through the .NET API that starts a program when the caller ignores SIGCHLD
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-940 — End a command run through the .NET API that starts a program when the caller ignores SIGCHLD
+# BL-950 — End a command run through the .NET API that starts a program when the caller ignores SIGCHLD
 
 ## Goal
 
