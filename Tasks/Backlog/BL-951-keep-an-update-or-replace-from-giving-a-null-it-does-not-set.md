@@ -1,5 +1,5 @@
 ---
-id: BL-947
+id: BL-951
 title: Keep an UPDATE OR REPLACE from giving a NULL it does not set its DEFAULT and deleting another row in Snip.Csvkit.Sql
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-947 — Keep an UPDATE OR REPLACE from giving a NULL it does not set its DEFAULT and deleting another row in Snip.Csvkit.Sql
+# BL-951 — Keep an UPDATE OR REPLACE from giving a NULL it does not set its DEFAULT and deleting another row in Snip.Csvkit.Sql
 
 ## Goal
 

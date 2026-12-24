@@ -36,7 +36,7 @@ Found by BL-726 (ADR-0172); only a database file whose rows already share a uniq
 - Not measured, Snip's own: a key column that writing the row changes though it is not set (a NULL that REPLACE gives its DEFAULT, a STORED value the file had wrong) counts as set, as before, so that no second row gets the key.
 - An UPDATE not held to a key evaluates no index expression, so it works while the expression fails for a stored row; a save still fails.
 - Disagrees with BL-726: with 3.53.4, of two rows of one key `INSERT OR REPLACE` deletes and an upsert updates the one with the smaller rowid; BL-726 observed the larger with 3.50.4. Not changed here.
-- That NULL's DEFAULT can still delete another row under UPDATE OR REPLACE, as NOT NULL is checked for every column: BL-947.
+- That NULL's DEFAULT can still delete another row under UPDATE OR REPLACE, as NOT NULL is checked for every column: BL-951.
 - Snip takes a subquery in a partial index's WHERE, where SQLite's documentation allows none; such a key counts as depending on every column.
 
 ## Log
