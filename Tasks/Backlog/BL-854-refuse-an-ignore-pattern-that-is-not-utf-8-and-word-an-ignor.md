@@ -1,5 +1,5 @@
 ---
-id: BL-850
+id: BL-854
 title: Refuse an ignore pattern that is not UTF-8 and word an ignore file's errors as gdu does in snip disk
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-850 — Refuse an ignore pattern that is not UTF-8 and word an ignore file's errors as gdu does in snip disk
+# BL-854 — Refuse an ignore pattern that is not UTF-8 and word an ignore file's errors as gdu does in snip disk
 
 ## Goal
 

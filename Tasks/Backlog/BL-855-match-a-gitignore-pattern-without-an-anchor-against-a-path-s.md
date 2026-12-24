@@ -1,5 +1,5 @@
 ---
-id: BL-851
+id: BL-855
 title: Match a gitignore pattern without an anchor against a path's last names in snip disk as gdu does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-851 — Match a gitignore pattern without an anchor against a path's last names in snip disk as gdu does
+# BL-855 — Match a gitignore pattern without an anchor against a path's last names in snip disk as gdu does
 
 ## Goal
 

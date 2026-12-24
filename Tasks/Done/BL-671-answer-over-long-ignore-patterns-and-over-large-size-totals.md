@@ -31,7 +31,7 @@ Found while doing BL-657. On Windows `-X FILE` with one line of 100,000 characte
 - `touches` was widened during the work: `SystemScanFileSystem.cs` turns .NET's exception into Go's error, `GoJsonNumber.cs` reads an export's out-of-range sizes as gdu does, the bars and the disks' footer add up the same untrusted sizes, and the ADR, the project notes, `KnownDifferences.txt` and the differential tests record it.
 - Measured with gdu 6.0.0 on Windows and on Linux: 65,535 bytes in a line are read, 65,536 are `Error: bufio.Scanner: token too long`, a carriage return counted. A pattern of 40,000 characters is used as any other. ADR-0365 has the rest.
 - Two files of 9e18 bytes are shown as gdu shows them, with a total that wraps around, in `GduExtremeSizeScreenDifferentialTests` (Windows only, as every screen comparison).
-- Follow-up tasks: BL-850 (patterns that are not UTF-8, error texts), BL-851 (`-G` patterns with a class), BL-852 (speed of large patterns), BL-853 (error text of a root with a long name, Low).
+- Follow-up tasks: BL-854 (patterns that are not UTF-8, error texts), BL-855 (`-G` patterns with a class), BL-856 (speed of large patterns), BL-853 (error text of a root with a long name, Low).
 
 ## Log
 

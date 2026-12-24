@@ -1,5 +1,5 @@
 ---
-id: BL-852
+id: BL-856
 title: Match a large Go regular expression in Snip.GoRegex about as fast as Go does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-852 — Match a large Go regular expression in Snip.GoRegex about as fast as Go does
+# BL-856 — Match a large Go regular expression in Snip.GoRegex about as fast as Go does
 
 ## Goal
 

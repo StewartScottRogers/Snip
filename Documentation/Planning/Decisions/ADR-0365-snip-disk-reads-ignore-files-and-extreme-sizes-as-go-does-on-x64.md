@@ -32,4 +32,4 @@ The last is what an x64 processor gives. Go leaves such a conversion to the proc
 ## Consequences
 
 - On an ARM Mac snip shows such a size as x64 gdu does, not as the gdu for that Mac would. That gdu is not measured.
-- A pattern that is not UTF-8 is still accepted where gdu refuses it (BL-850).
+- A pattern that is not UTF-8 is still accepted where gdu refuses it (BL-854).
