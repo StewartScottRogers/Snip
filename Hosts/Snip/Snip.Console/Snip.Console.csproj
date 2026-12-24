@@ -56,6 +56,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\CommandLine\Cli\Snip.Cli.UnitLibrary\Snip.Cli.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\CommandLine\Composition\Snip.Composition.UnitLibrary\Snip.Composition.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\ProgramStart\Snip.ProgramStart.UnitLibrary\Snip.ProgramStart.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\StandardStreams\Snip.StandardStreams.UnitLibrary\Snip.StandardStreams.UnitLibrary.csproj" />
   </ItemGroup>
 

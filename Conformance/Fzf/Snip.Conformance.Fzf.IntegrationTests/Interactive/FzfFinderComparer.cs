@@ -27,6 +27,9 @@ internal static class FzfFinderComparer
     private const string FeedLateCandidates =
         "signal=$1; late=$2; shift 2; { cat; until [ -e \"$signal\" ]; do sleep 0.02; done; cat \"$late\"; } | \"$@\"";
 
+    // Bash, because dash does not ignore this signal when it is told to.
+    private const string IgnoreChildExitSignal = "trap '' CHLD; exec \"$0\" \"$@\"";
+
     /// <summary>Gives the pinned fzf, or ends the test Inconclusive where the finder cannot be driven or fzf is not installed.</summary>
     /// <returns>The path of fzf 0.76.0.</returns>
     public static string RequireFzf()
@@ -78,6 +81,11 @@ internal static class FzfFinderComparer
         DirectoryInfo folder = Directory.CreateTempSubdirectory("snip-conformance-finder-");
         try
         {
+            if (finderCase.StartsWithChildExitSignalIgnored)
+            {
+                commandLine = ["/usr/bin/env", "bash", "-c", IgnoreChildExitSignal, .. commandLine];
+            }
+
             if (finderCase.LateCandidates is ReadOnlyMemory<byte> late)
             {
                 await File.WriteAllBytesAsync(Path.Combine(folder.FullName, LateCandidatesFile), late, cancellation);

@@ -343,3 +343,4 @@ as one line.
 | [0407](ADR-0407-snip-json-computes-the-bessel-functions-itself-on-x86-64-linux.md) | snip json computes the Bessel functions itself on x86-64 Linux, and cbrt stays the machine's | Accepted | 2026-12-24 |
 | [0414](ADR-0414-snip-disk-shows-gdu-s-progress-line-at-a-terminal.md) | snip disk shows gdu's progress line at a terminal | Accepted | 2026-12-24 |
 | [0412](ADR-0412-jq-generators-await-their-sources-so-recursion-of-any-shape-runs-on-the-heap.md) | jq's generators await their sources, so recursion of any shape runs on the heap | Accepted | 2026-12-24 |
+| [0417](ADR-0417-the-snip-and-snip-mcp-executables-stop-ignoring-sigchld-when-they-are-started-with-it-ignored.md) | The snip and snip-mcp executables stop ignoring SIGCHLD when they are started with it ignored | Accepted | 2026-12-24 |

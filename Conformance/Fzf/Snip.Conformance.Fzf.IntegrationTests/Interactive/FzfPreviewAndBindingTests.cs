@@ -39,6 +39,17 @@ public sealed class FzfPreviewAndBindingTests
         Assert.AreEqual((previewRow, previewColumn), FindText(fzf.FinalFrame, SecondPreview));
     }
 
+    /// <summary>The finder draws its list, runs its preview and ends on Escape also when the program that starts it ignores <c>SIGCHLD</c> (ADR-0417).</summary>
+    [TestMethod]
+    public async Task Preview_StartedWithChildExitSignalIgnored_MatchesFzf()
+    {
+        PtyScript script = new PtyScript().WaitForCount("5/5").WaitForEndedPreview(FirstPreview).Press("esc");
+
+        PtyResult fzf = await CompareAsync(new FzfFinderCase(EchoPreview) { StartsWithChildExitSignalIgnored = true }, script);
+
+        Assert.AreEqual(130, fzf.ExitCode);
+    }
+
     /// <summary>Programs named like those the finder starts, put in the current directory, do not run (ADR-0380).</summary>
     /// <param name="action">What starts a shell.</param>
     [TestMethod]

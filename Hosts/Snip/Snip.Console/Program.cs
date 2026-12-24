@@ -2,6 +2,7 @@ using System.Text;
 using Snip.Cli;
 using Snip.Command.Abstractions;
 using Snip.Composition;
+using Snip.ProgramStart;
 using Snip.StandardStreams;
 
 namespace Snip.Console;
@@ -17,6 +18,7 @@ public static class Program
     /// <returns>The exit code.</returns>
     public static int Main(string[] args)
     {
+        ChildExitSignal.StopIgnoring();
         ProcessStandardStreams.ReplaceConsoleOffWindows();
         TextReader input = Utf8ReaderWhenRedirected(System.Console.IsInputRedirected, ProcessStandardStreams.OpenInput, System.Console.In);
         TextWriter output = Utf8WriterWhenRedirected(System.Console.IsOutputRedirected, ProcessStandardStreams.OpenOutputReportingGoneReader, System.Console.Out);

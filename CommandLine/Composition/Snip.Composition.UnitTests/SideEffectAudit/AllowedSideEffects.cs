@@ -35,6 +35,9 @@ internal static class AllowedSideEffects
         new("Snip.Gdu.Tui.Processes.WorkingDirectory.MoveTo", "SetCurrentDirectoryW (P/Invoke)", InGduTerminalUI),
         new("Snip.Gdu.Tui.Processes.WorkingDirectory.MoveTo", "SystemNative_ChDir (P/Invoke)", InGduTerminalUI),
 
+        new("Snip.ProgramStart.ChildExitSignal.StopIgnoring", "signal (P/Invoke)",
+            "Changes a setting of snip's own process only. Main of snip and snip-mcp calls it before anything else, and no command does (ADR-0417)."),
+
         new("Snip.StandardStreams.UnixStandardDescriptor.Write", "write (P/Invoke)", ToAnOpenStandardStream),
         new("Snip.StandardStreams.WindowsStandardDescriptor.FindOutput", "WriteFile (P/Invoke)", ToAnOpenStandardStream),
         new("Snip.StandardStreams.WindowsStandardDescriptor.Write", "WriteFile (P/Invoke)", ToAnOpenStandardStream),

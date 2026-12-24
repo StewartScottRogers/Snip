@@ -7,6 +7,8 @@ namespace Snip.Mcp;
 /// <summary>The built <c>snip-mcp</c> as a child process, spoken to in MCP. Disposing it ends it and the processes it started.</summary>
 internal sealed class McpServerProcess : IDisposable
 {
+    private static readonly string ServerPath = Path.Combine(AppContext.BaseDirectory, "Snip.Mcp.dll");
+
     private readonly CancellationToken _cancellationToken;
 
     private McpServerProcess(Process process, CancellationToken cancellationToken)
@@ -25,9 +27,17 @@ internal sealed class McpServerProcess : IDisposable
     /// <summary>Starts the server this project's build made.</summary>
     /// <param name="cancellationToken">Stops waiting for the server.</param>
     /// <param name="runtimeSettings">Environment variables the server's runtime reads.</param>
-    public static McpServerProcess Start(CancellationToken cancellationToken, params ReadOnlySpan<(string Name, string Value)> runtimeSettings)
+    public static McpServerProcess Start(CancellationToken cancellationToken, params ReadOnlySpan<(string Name, string Value)> runtimeSettings) =>
+        Start("dotnet", [ServerPath], cancellationToken, runtimeSettings);
+
+    /// <summary>Starts the server from a program that ignores <c>SIGCHLD</c>, off Windows (ADR-0417).</summary>
+    /// <param name="cancellationToken">Stops waiting for the server.</param>
+    public static McpServerProcess StartWithChildExitSignalIgnored(CancellationToken cancellationToken) =>
+        Start("bash", ["-c", "trap '' CHLD; exec dotnet \"$0\"", ServerPath], cancellationToken, []);
+
+    private static McpServerProcess Start(string program, string[] arguments, CancellationToken cancellationToken, ReadOnlySpan<(string Name, string Value)> runtimeSettings)
     {
-        ProcessStartInfo start = new("dotnet", [Path.Combine(AppContext.BaseDirectory, "Snip.Mcp.dll")])
+        ProcessStartInfo start = new(program, arguments)
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,

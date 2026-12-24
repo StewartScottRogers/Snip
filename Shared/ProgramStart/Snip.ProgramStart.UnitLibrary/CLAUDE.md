@@ -1,7 +1,8 @@
 # Snip.ProgramStart.UnitLibrary
 
 Decides which file a program given by name is, so that a file somebody put in the current directory never runs where the upstream
-would not run it (ADR-0380). It starts nothing itself. Shared by the ports that start programs, which may not reference each other
+would not run it (ADR-0380). It starts nothing itself. `ChildExitSignal` lets an executable of Snip's
+own see its programs end when it was started with `SIGCHLD` ignored (ADR-0417). Shared by the ports that start programs, which may not reference each other
 (ADR-0004).
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
@@ -9,6 +10,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 ## Rules
 
 - References only the BCL. The caller asks `SideEffectGate` and starts the program.
+- `ChildExitSignal.StopIgnoring` is the first line of `Main` in `Snip.Console` and `Snip.Mcp`, and is called nowhere else: in the .NET API the process is the caller's.
 - Never give `Process.Start` a bare name that was not first through `ProgramStartName.For`: `CreateProcess` and .NET look in snip's own
   directory and the current directory before `PATH`.
 - `SearchPath` splits `PATH`; `ProgramFileSystem` is the seam: which system, its variables, its directories and what a path is. Every rule is tested for both systems everywhere.

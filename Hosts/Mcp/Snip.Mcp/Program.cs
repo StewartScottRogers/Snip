@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Snip.Composition;
 using Snip.Mcp.Protocol;
+using Snip.ProgramStart;
 
 namespace Snip.Mcp;
 
@@ -13,6 +14,7 @@ public static class Program
     /// <returns>A task whose result is the exit code.</returns>
     public static Task<int> Main(string[] arguments)
     {
+        ChildExitSignal.StopIgnoring();
         Stream input = System.Console.OpenStandardInput();
         Stream output = System.Console.OpenStandardOutput();
         if (arguments is [CallWorkerProcess.WorkerArgument, ..])
