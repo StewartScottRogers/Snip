@@ -1,5 +1,5 @@
 ---
-id: BL-871
+id: BL-878
 title: Keep a snip data command's pipe out of other programs started at the same moment on Windows
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-871 — Keep a snip data command's pipe out of other programs started at the same moment on Windows
+# BL-878 — Keep a snip data command's pipe out of other programs started at the same moment on Windows
 
 ## Goal
 

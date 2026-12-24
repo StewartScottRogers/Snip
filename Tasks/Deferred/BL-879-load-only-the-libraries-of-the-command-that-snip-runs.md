@@ -1,5 +1,5 @@
 ---
-id: BL-872
+id: BL-879
 title: Load only the libraries of the command that snip runs
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-872 — Load only the libraries of the command that snip runs
+# BL-879 — Load only the libraries of the command that snip runs
 
 ## Goal
 

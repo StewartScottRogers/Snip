@@ -51,7 +51,7 @@ Measured afterwards on another Windows computer at the same commit: in the first
 
 **Checked:** the whole Miller differential suite on Windows, 2392 passed, 0 failed, 31 skipped (none of the five rows); the five rows in a Linux container, 5 passed.
 
-**Inherited handles.** They play no part in the slow run. `WindowsCommandStart` gives its program an explicit list. But its short-lived inheritable copies can reach a program that `Process.Start` starts at that moment in the same process (measured): BL-871. BL-872 is about loading only the needed command's libraries.
+**Inherited handles.** They play no part in the slow run. `WindowsCommandStart` gives its program an explicit list. But its short-lived inheritable copies can reach a program that `Process.Start` starts at that moment in the same process (measured): BL-878. BL-879 is about loading only the needed command's libraries.
 
 ## Log
 
