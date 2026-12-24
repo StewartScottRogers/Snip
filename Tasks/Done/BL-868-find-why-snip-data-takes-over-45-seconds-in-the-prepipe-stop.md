@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerPrepipeDifferentialTests.cs]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-868 — Find why snip data takes over 45 seconds in the prepipe stop tests on Windows
 
@@ -57,3 +57,4 @@ Measured afterwards on another Windows computer at the same commit: in the first
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 167e6343 9b1430c3 cdfe19b2.
+- 2026-12-24: Doing -> Done. The time went into Windows loading snip's new libraries, not into stopping. The test now times from the command's own start.
