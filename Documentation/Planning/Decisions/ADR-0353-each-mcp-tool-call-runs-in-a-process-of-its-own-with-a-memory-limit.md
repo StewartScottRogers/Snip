@@ -32,6 +32,10 @@ catches it can answer with less than it should. A stack overflow, which no code 
 - **The limit is the runtime's heap limit**, set in the process by `GC.RefreshMemoryLimit` and not by a variable, which `$ENV` in jq would show.
   Background collections are off: with them, a process whose limit is set after its start locked up at a limit of some 100 MB in 6 of 8
   runs on Linux (native AOT) and 6 of 7 (installed runtime).
+- **A worker's youngest generation is held to 16 MB, half of the smallest share** (BL-876). The runtime sizes it when the process starts,
+  by the processor's cache, and does not fit it to a limit set later. So garbage alone could pass a small limit, and end a call that held
+  almost nothing. The server sets `DOTNET_GCgen0size` and `DOTNET_GCgen0MaxBudget` for the worker in place of the user's; the second alone
+  does not bound a size the user has set. The worker puts the user's values back before the command runs, so `$ENV` in jq shows those.
 - **Each call has a thread of its own in the server.** On Windows a read from a process blocks its thread. With the thread pool capped at
   8, 15 long calls left none to answer even a ping.
 - **Cancelling a call ends its process**, also when the command never looks at its token. A process also ends when its server does.
@@ -44,6 +48,11 @@ catches it can answer with less than it should. A stack overflow, which no code 
 - Some calls that a whole computer's memory allowed are now refused. In a 2 GB job a call gets 350 to 470 MB, and `length` of a 100 MB JSON file,
   which the old server answered there, needs more. Most other commands answered as before on files of 100 MB. The largest share, 2 GB, takes
   some 6 GB free; it was not measured.
+- With ten long calls in progress, a small computer refuses even a small call as "not started": Linux containers of 1,200 MB and less did, and
+  those of 1,300 MB and more answered it. The error names the 32 MB that were not left, and says when to call again.
+- The 16 MB cost no time that could be told from noise. Median of 7 calls on the installed runtime in a Linux container, in milliseconds, with
+  160 MB (set by hand, in place of a processor with a large cache) and with 16 MB: `snip json -n 1+1` 442 and 440, an array of 1.5 million
+  numbers in jq 592 and 604, `tac` of 200,000 records 1,024 and 1,050, `snip search` of the same file 760 and 601.
 - On the installed runtime in a small Linux container, a call that runs out of memory took 3 to 32 seconds to end, on a busy computer, and one
   ended by the runtime's own abort. Its error then gives the exit code instead of naming memory.
 - Commands that end a server no longer do, but still end `snip` itself (BL-871).
