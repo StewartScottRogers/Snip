@@ -35,3 +35,4 @@ BL-300 (ADR-0143) moved jq's generators onto a heap-stack driver (`JqDriver<T>`)
 - 2026-12-18: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
 - 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 8349e185 deea5cf4 820b28fd.
