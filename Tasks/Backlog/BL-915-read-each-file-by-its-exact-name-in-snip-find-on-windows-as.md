@@ -43,3 +43,4 @@ Also measured: `-a "" e␠` printed `…\t\e\one` in fd and `…\t\e␠\one` in 
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 237dfc70 6184edda 8374a2f7.
+- 2026-12-24: Doing -> Backlog. The computer is rebooted: nothing was written yet, so it starts afresh in the next shift

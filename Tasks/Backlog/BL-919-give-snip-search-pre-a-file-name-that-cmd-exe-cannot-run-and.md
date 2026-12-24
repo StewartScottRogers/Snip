@@ -34,3 +34,4 @@ Found in BL-716 and measured on Windows on 2026-12-24 with a batch file of our o
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 87947850 2c6954d0 88c79b79.
+- 2026-12-24: Doing -> Backlog. The computer is rebooted: nothing was written yet, so it starts afresh in the next shift
