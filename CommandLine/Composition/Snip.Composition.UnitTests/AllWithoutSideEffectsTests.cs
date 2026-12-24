@@ -22,6 +22,7 @@ public sealed class AllWithoutSideEffectsTests
     [DataRow("find", new[] { "data", "DIR", "-x", "SHELL", "FLAG", Touch }, "running", DisplayName = "fd -x")]
     [DataRow("find", new[] { "data", "DIR", "-X", "SHELL", "FLAG", Touch }, "running", DisplayName = "fd -X")]
     [DataRow("search", new[] { "--pre", "SHELL", "x", "DIR/data.csv" }, "running", DisplayName = "rg --pre")]
+    [DataRow("search", new[] { "--pre", "SHELL", "--pre-glob", "#n", "x", "DIR/data.csv" }, "running", DisplayName = "rg --pre with a --pre-glob comment")]
     [DataRow("fuzzy", new[] { "-1", "--bind", "start:reload:" + Touch }, "running", DisplayName = "fzf start:reload")]
     [DataRow("fuzzy", new[] { "-f", "a", "--bind", "start:reload:" + Touch }, "running", DisplayName = "fzf -f start:reload")]
     [DataRow("fuzzy", new[] { "-f", "a", "--with-shell", "SHELL FLAG", "--bind", "start:reload-sync:" + Touch }, "running", DisplayName = "fzf -f start:reload-sync --with-shell")]
