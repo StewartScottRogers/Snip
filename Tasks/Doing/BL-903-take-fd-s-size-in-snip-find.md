@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Fd/Snip.Fd.Options.UnitLibrary, Original/Fd/Snip.Fd.Options.UnitTests, Original/Fd/Snip.Fd.Filters.UnitLibrary, Original/Fd/Snip.Fd.Filters.UnitTests]
+touches: [Original/Fd/Snip.Fd.Options.UnitLibrary, Original/Fd/Snip.Fd.Options.UnitTests, Original/Fd/Snip.Fd.Filters.UnitLibrary, Original/Fd/Snip.Fd.Filters.UnitTests, Original/Fd/Snip.Fd.UnitLibrary/FdAiHelp.cs, Original/Fd/Snip.Fd.UnitLibrary/FdFilterBuilder.cs, Original/Fd/Snip.Fd.UnitLibrary/FdFileLength.cs, Original/Fd/Snip.Fd.UnitLibrary/FdResultVisitor.cs, Original/Fd/Snip.Fd.UnitTests/FdSizeFilterTests.cs, Conformance/Fd/Snip.Conformance.Fd.IntegrationTests/FdSizeDifferentialTests.cs, Documentation/Product/Upstreams/Fd.md, Hosts/Api/Snip.Api.UnitTests/SnipClientFindSizeTests.cs, Hosts/Mcp/Snip.Mcp.UnitTests/SnipToolCatalogueFindSizeTests.cs]
 requirement: none
 created: 2026-12-24
 completed:
@@ -28,6 +28,19 @@ Noticed by Snippy: `snip find --sise 1k x .` suggests `--size`, as fd does, but 
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for the changed libraries.
 
 ## Notes
+
+- Widened `touches`: the filter is built and the length read in `Snip.Fd.UnitLibrary`, and the tests and Fd.md belong to the task. `FdEntryInspector.cs` is left to the
+  task that reads each file by its exact name; `FdFileLength.cs` reads the length, by the exact name too.
+- `SizeConstraint` was there from BL-007 but nothing used it. It took a line break after the unit, which fd refuses.
+- fd reports an unknown option before an invalid value just before it (Fd.md, "Size"). `FdCommandLineReader` now does so for every option.
+- Options in `FdOptionCatalogue` still not ported, by task:
+  - BL-784: `--format`, `--path-separator`, `--strip-cwd-prefix`.
+  - BL-915: `-s`, `--case-sensitive`, `-i`, `--ignore-case`, `--regex`, `-F`, `--fixed-strings`, `--literal`, `--exact`, `--and`, `-p`, `--full-path`.
+  - BL-916: `--min-depth`, `--mindepth`, `--exact-depth`, `--prune`, `-E`, `--exclude`, `--ignore-file`, `--ignore-contain`.
+  - BL-917: `--max-results`, `-1`, `-q`, `--quiet`, `--has-results`, `--max-buffer-time`.
+  - BL-918: `-C`, `--base-directory`, `--search-path`, `--relative-path`.
+  - BL-919: `-l`, `--list-details`, `--hyperlink`, `--hyper`.
+  - BL-920: `--gen-completions`.
 
 ## Log
 
