@@ -1,6 +1,6 @@
 namespace Snip.Bat.Options;
 
-/// <summary>Puts together the arguments bat parses for its main command (bat cache reads none of these): the config file (or BAT_OPTS in its place), then the BAT_* variables, then the command line, so later ones win.</summary>
+/// <summary>Puts together the arguments bat parses for its main command (bat cache reads none of these): the config files (or BAT_OPTS in their place), then the BAT_* variables, then the command line, so later ones win.</summary>
 internal static class BatArgumentSources
 {
     private static readonly (string Option, string Variable)[] VariableOptions =
@@ -18,12 +18,12 @@ internal static class BatArgumentSources
     /// <summary>Puts the arguments together.</summary>
     /// <param name="commandLine">The command-line arguments, without the program name.</param>
     /// <param name="readVariable">Reads an environment variable, or null when it is not set.</param>
-    /// <param name="readConfigFile">Reads the config file, or null when there is none.</param>
-    /// <returns>The arguments, or null when the config file or BAT_OPTS cannot be split into words.</returns>
-    public static List<string>? Combine(IReadOnlyList<string> commandLine, Func<string, string?> readVariable, Func<string?> readConfigFile)
+    /// <param name="readConfigLines">Reads the lines of the config files.</param>
+    /// <returns>The arguments, or null when the config files or BAT_OPTS cannot be split into words.</returns>
+    public static List<string>? Combine(IReadOnlyList<string> commandLine, Func<string, string?> readVariable, Func<string> readConfigLines)
     {
         List<string> arguments = [];
-        if (!TryAddConfigArguments(commandLine, readVariable, readConfigFile, arguments))
+        if (!TryAddConfigArguments(commandLine, readVariable, readConfigLines, arguments))
         {
             return null;
         }
@@ -33,8 +33,8 @@ internal static class BatArgumentSources
         return arguments;
     }
 
-    private static bool TryAddConfigArguments(IReadOnlyList<string> commandLine, Func<string, string?> readVariable, Func<string?> readConfigFile, List<string> arguments) =>
-        commandLine.Contains("--no-config") || TryAddLines(readVariable("BAT_OPTS") ?? readConfigFile() ?? string.Empty, arguments);
+    private static bool TryAddConfigArguments(IReadOnlyList<string> commandLine, Func<string, string?> readVariable, Func<string> readConfigLines, List<string> arguments) =>
+        commandLine.Contains("--no-config") || TryAddLines(readVariable("BAT_OPTS") ?? readConfigLines(), arguments);
 
     private static void AddVariables(Func<string, string?> readVariable, List<string> arguments)
     {
@@ -47,13 +47,6 @@ internal static class BatArgumentSources
             }
         }
     }
-
-    /// <summary>Finds bat's config file: BAT_CONFIG_PATH, else "config" in BAT_CONFIG_DIR, else in the default directory.</summary>
-    /// <param name="readVariable">Reads an environment variable, or null when it is not set.</param>
-    /// <param name="defaultConfigDirectory">bat's default config directory on this platform.</param>
-    /// <returns>The config file's path.</returns>
-    public static string ConfigFilePath(Func<string, string?> readVariable, string defaultConfigDirectory) =>
-        readVariable("BAT_CONFIG_PATH") ?? Path.Combine(readVariable("BAT_CONFIG_DIR") ?? defaultConfigDirectory, "config");
 
     private static bool TryAddLines(string content, List<string> arguments)
     {

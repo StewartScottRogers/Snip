@@ -519,27 +519,28 @@ public sealed class BatOptionsParserTests
             return null;
         }
 
-        _ = BatOptionsParser.Parse(Program, [], name => name == "BAT_CONFIG_PATH" ? "explicit" : null, ReadFile, "home");
-        _ = BatOptionsParser.Parse(Program, [], name => name == "BAT_CONFIG_DIR" ? "dir" : null, ReadFile, "home");
-        _ = BatOptionsParser.Parse(Program, [], _ => null, ReadFile, "home");
+        _ = BatOptionsParser.Parse(Program, [], name => name == "BAT_CONFIG_PATH" ? "explicit" : null, UserFileOnly(ReadFile));
+        _ = BatOptionsParser.Parse(Program, [], name => name == "BAT_CONFIG_DIR" ? "dir" : null, UserFileOnly(ReadFile));
+        _ = BatOptionsParser.Parse(Program, [], _ => null, UserFileOnly(ReadFile));
 
-        CollectionAssert.AreEqual(new[] { "explicit", Path.Combine("dir", "config"), Path.Combine("home", "config") }, read);
+        CollectionAssert.AreEqual(new[] { "system", "explicit", "system", Path.Combine("dir", "config"), "system", Path.Combine("home", "config") }, read);
     }
 
     [TestMethod]
     public void Parse_NullArgument_Throws()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => BatOptionsParser.Parse(null!, [], _ => null, _ => null, "home"));
-        Assert.ThrowsExactly<ArgumentNullException>(() => BatOptionsParser.Parse(Program, null!, _ => null, _ => null, "home"));
-        Assert.ThrowsExactly<ArgumentNullException>(() => BatOptionsParser.Parse(Program, [], null!, _ => null, "home"));
-        Assert.ThrowsExactly<ArgumentNullException>(() => BatOptionsParser.Parse(Program, [], _ => null, null!, "home"));
-        Assert.ThrowsExactly<ArgumentNullException>(() => BatOptionsParser.Parse(Program, [], _ => null, _ => null, null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => BatOptionsParser.Parse(null!, [], _ => null, UserFileOnly(_ => null)));
+        Assert.ThrowsExactly<ArgumentNullException>(() => BatOptionsParser.Parse(Program, null!, _ => null, UserFileOnly(_ => null)));
+        Assert.ThrowsExactly<ArgumentNullException>(() => BatOptionsParser.Parse(Program, [], null!, UserFileOnly(_ => null)));
+        Assert.ThrowsExactly<ArgumentNullException>(() => BatOptionsParser.Parse(Program, [], _ => null, null!));
     }
 
     private static BatOptionsParseResult Parse(params string[] arguments) => Parse(arguments, [], null);
 
     private static BatOptionsParseResult Parse(string[] arguments, Dictionary<string, string> variables, string? configFile) =>
-        BatOptionsParser.Parse(Program, arguments, name => variables.GetValueOrDefault(name), _ => configFile, "home");
+        BatOptionsParser.Parse(Program, arguments, name => variables.GetValueOrDefault(name), UserFileOnly(path => path == "system" ? null : configFile));
+
+    private static BatConfigFiles UserFileOnly(Func<string, string?> readFile) => new("system", "home", readFile, path => path);
 
     private static BatOptions ParseOptions(params string[] arguments)
     {

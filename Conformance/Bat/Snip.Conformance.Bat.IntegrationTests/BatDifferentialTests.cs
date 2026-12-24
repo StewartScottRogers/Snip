@@ -150,7 +150,23 @@ public sealed class BatDifferentialTests
     public async Task Errors_WithTheOperatingSystemsText_MatchesBat(string commandLine) =>
         await AssertMatchesBatAsync(new(["view"], commandLine.Split(' ')));
 
-    private async Task AssertMatchesBatAsync(DifferentialCase differentialCase)
+    // Only the user's file: a test never writes the one for every user.
+    [TestMethod]
+    [DataRow("\uFEFF--decorations=always\r\n--style=numbers\r\n", "utf-8", DisplayName = "byte order mark and CR LF")]
+    [DataRow("\uFEFF", "utf-8", DisplayName = "byte order mark only")]
+    [DataRow("\uFEFF\uFEFF-n", "utf-8", DisplayName = "two byte order marks")]
+    [DataRow("\uFEFF-n", "utf-16", DisplayName = "UTF-16")]
+    [DataRow("-n\n# \u00FF", "latin1", DisplayName = "not UTF-8")]
+    [DataRow("--bogus", "utf-8", DisplayName = "bad option")]
+    public async Task ConfigFile_MatchesBat(string text, string encoding) =>
+        await AssertMatchesBatAsync(
+            new(["view"], ["--terminal-width=40", "a.txt"])
+            {
+                Environment = new Dictionary<string, string?>(Environment) { ["BAT_CONFIG_PATH"] = "options" },
+            },
+            new FixtureTreeBuilder().AddFile("a.txt", "a\nb\n").AddFile("options", Encoding.GetEncoding(encoding).GetBytes(text)));
+
+    private async Task AssertMatchesBatAsync(DifferentialCase differentialCase, FixtureTreeBuilder? fixture = null)
     {
         string? bat = UpstreamEnvironment.Find("bat", System.Environment.GetEnvironmentVariable);
         if (bat is null)
@@ -167,7 +183,7 @@ public sealed class BatDifferentialTests
         try
         {
             DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), bat, SnipExecutablePath)
-                .RunAsync(differentialCase, Fixture, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
+                .RunAsync(differentialCase, fixture ?? Fixture, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
             Assert.IsTrue(outcome.IsMatch, $"bat {string.Join(' ', differentialCase.Arguments)}{System.Environment.NewLine}{outcome.DifferenceReport}");
         }
         finally

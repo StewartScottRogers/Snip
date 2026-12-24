@@ -1,0 +1,82 @@
+using Snip.Bat.Pager;
+using Snip.SideEffects;
+
+namespace Snip.Bat;
+
+/// <summary>The config file for every user, as <c>snip view</c> takes options and a pager from it.</summary>
+[TestClass]
+public sealed class BatCommandConfigFileTests
+{
+    [TestMethod]
+    [DataRow(false, "/etc/bat/config")]
+    [DataRow(true, @"C:\ProgramData\bat\config")]
+    public void Run_SystemConfigFile_AppliesUnderTheUsers(bool windows, string systemFile)
+    {
+        BatTestSystem system = new() { Windows = windows };
+        system.Variables["BAT_CONFIG_PATH"] = "user.conf";
+        system.TextFiles[systemFile] = "--decorations=always --color=never\n--style=numbers\n";
+
+        BatRunResult systemOnly = system.Run("q.txt");
+        system.TextFiles["user.conf"] = "--style=plain\n";
+        BatRunResult both = system.Run("q.txt");
+
+        Assert.AreEqual(new BatRunResult(0, "   1 q\n", string.Empty), systemOnly);
+        Assert.AreEqual(0, both.ExitCode);
+        Assert.AreEqual("q", both.Output.TrimEnd('\n'));
+    }
+
+    [TestMethod]
+    public void Run_UsersConfigFileIsALinkToTheSystems_IsReadOnce()
+    {
+        BatTestSystem system = new();
+        system.Variables["BAT_CONFIG_PATH"] = "user.conf";
+        system.TextFiles["/etc/bat/config"] = "--list-themes";
+        system.TextFiles["user.conf"] = "--list-themes";
+        system.Links["user.conf"] = "/etc/bat/config";
+
+        Assert.AreEqual(0, system.Run().ExitCode);
+    }
+
+    [TestMethod]
+    public void Run_PagerInTheSystemConfigFile_IsStartedAsFromTheUsers()
+    {
+        BatTestSystem system = new();
+        system.TextFiles["/etc/bat/config"] = "--paging=always --pager=other";
+
+        BatRunResult result = system.Run("a.txt");
+
+        Assert.AreEqual(new BatRunResult(0, "<a\nb\n>", string.Empty), result);
+        CollectionAssert.AreEqual(new[] { "/bin/other" }, system.Pagers.Started);
+    }
+
+    [TestMethod]
+    public void Run_PagerInTheSystemConfigFileOfAPipedRun_IsNotStarted()
+    {
+        BatTestSystem system = new();
+        system.TextFiles["/etc/bat/config"] = "--pager=other";
+
+        Assert.AreEqual(new BatRunResult(0, "a\nb\n", string.Empty), system.Run("a.txt"));
+        Assert.IsEmpty(system.Pagers.Started);
+    }
+
+    // The real process starter, given a program that exists: only the gate keeps it from running.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Run_PagerInAConfigFileWhereProgramsAreRefused_StartsNothing(bool everyUsers)
+    {
+        string program = Environment.ProcessPath!;
+        BatTestSystem fakes = new();
+        BatSystem system = fakes.ToSystem() with { Pagers = new SystemPagerProcesses(), Windows = OperatingSystem.IsWindows() };
+        fakes.TextFiles[everyUsers ? system.SystemConfigFile : system.ConfigFile] = $"--paging=always --pager=\"'{program}'\"";
+        using StringWriter output = new();
+        using StringWriter error = new();
+        using SideEffectRefusalScope scope = SideEffectGate.StartRefusing();
+
+        Assert.ThrowsExactly<SideEffectRefusedException>(() => new BatCommand(system).Run(new(["a.txt"], TextReader.Null, output, error, CancellationToken.None)));
+
+        StringAssert.Contains(scope.FirstRefusal, program);
+        Assert.AreEqual(string.Empty, output.ToString());
+        Assert.AreEqual(string.Empty, error.ToString());
+    }
+}
