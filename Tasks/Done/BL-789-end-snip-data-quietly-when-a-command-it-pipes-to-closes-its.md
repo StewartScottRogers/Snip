@@ -46,4 +46,4 @@ Same cause family: .NET leaves `SIGPIPE` ignored in the programs it starts, so `
 
 - 2026-12-23: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 876ca516 d6840d48 c280d600.
-- 2026-12-24: Doing -> Done. snip data keeps the read end of a command's pipe as mlr does (ADR-0359). Miller differential suite: Windows 2,232 passed, 0 failed, 31 skipped; Linux 2,252 passed, 9 skipped, and the 2 failures of BL-811. Filed BL-845.
+- 2026-12-24: Doing -> Done. snip data keeps the read end of a command's pipe as mlr does (ADR-0359). Miller differential suite: Windows 2,232 passed, 0 failed, 31 skipped; Linux 2,252 passed, 9 skipped, and the 2 failures of BL-811. Filed BL-851.

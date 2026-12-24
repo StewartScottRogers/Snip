@@ -1,5 +1,5 @@
 ---
-id: BL-845
+id: BL-851
 title: Refuse a string literal with a character past U+FFFF in snip data put, as mlr does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-845 — Refuse a string literal with a character past U+FFFF in snip data put, as mlr does
+# BL-851 — Refuse a string literal with a character past U+FFFF in snip data put, as mlr does
 
 ## Goal
 
