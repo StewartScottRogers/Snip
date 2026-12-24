@@ -28,12 +28,7 @@ internal sealed class SqliteTreePage
     internal SqliteTreePage(byte[] page, int headerStart, bool isIndex = false)
     {
         this.page = page;
-        IsLeaf = page[headerStart] == (isIndex ? IndexLeaf : TableLeaf);
-        if (!IsLeaf && page[headerStart] != (isIndex ? IndexInterior : TableInterior))
-        {
-            throw SqliteErrors.Malformed();
-        }
-
+        IsLeaf = isIndex ? IsLeafKind(page[headerStart], IndexLeaf, IndexInterior) : IsLeafKind(page[headerStart], TableLeaf, TableInterior);
         cellCount = BinaryPrimitives.ReadUInt16BigEndian(page.AsSpan(headerStart + 3));
         RightmostChild = IsLeaf ? 0 : BinaryPrimitives.ReadUInt32BigEndian(page.AsSpan(headerStart + 8));
         pointersStart = headerStart + (IsLeaf ? 8 : 12);
@@ -93,6 +88,9 @@ internal sealed class SqliteTreePage
             yield return new SqliteTreeRow(rowId, payload);
         }
     }
+
+    private static bool IsLeafKind(byte kind, byte leaf, byte interior) =>
+        kind == leaf || (kind == interior ? false : throw SqliteErrors.Malformed());
 
     private IEnumerable<int> ReadCellStarts()
     {

@@ -38,18 +38,30 @@ internal sealed class SqlIndexKeys(SqlStatementContext context, SqlTable table, 
     internal SqlIndexEntry[] EntriesInOrder()
     {
         IReadOnlyList<SqlIndexTerm> terms = EntryTerms;
-        int[]? suffix = table.PrimaryKey is null ? null : [.. table.PrimaryKey.SuffixOf(Parts).Select(part => part.ColumnIndex!.Value)];
+        Func<long, SqlValue[], IEnumerable<SqlValue>> suffixOf = EntrySuffix();
         List<SqlIndexEntry> entries = [];
         foreach (long rowId in table.RowIds)
         {
             SqlValue[] row = table.FindRow(rowId)!;
             if (KeyOf(rowId, row) is SqlValue[] key)
             {
-                entries.Add(new SqlIndexEntry([.. key, .. suffix is null ? [SqlValue.FromInteger(rowId)] : suffix.Select(column => row[column])]));
+                entries.Add(new SqlIndexEntry([.. key, .. suffixOf(rowId, row)]));
             }
         }
 
         return [.. entries.OrderBy(entry => entry.Values, Comparer<IReadOnlyList<SqlValue>>.Create((left, right) => SqlIndexTerm.Compare(terms, left, right)))];
+    }
+
+    // What ends a row's entry: its rowid, or the rest of a WITHOUT ROWID table's key.
+    private Func<long, SqlValue[], IEnumerable<SqlValue>> EntrySuffix()
+    {
+        if (table.PrimaryKey is null)
+        {
+            return (rowId, _) => [SqlValue.FromInteger(rowId)];
+        }
+
+        int[] columns = [.. table.PrimaryKey.SuffixOf(Parts).Select(part => part.ColumnIndex!.Value)];
+        return (_, row) => columns.Select(column => row[column]);
     }
 
     private static SqlIndexTerm TermOf(SqlIndexPart part) => new(part.Collation, part.Direction == SqlSortDirection.Descending);

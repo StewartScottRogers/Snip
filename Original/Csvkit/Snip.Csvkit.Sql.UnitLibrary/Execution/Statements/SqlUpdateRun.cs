@@ -18,9 +18,7 @@ internal static class SqlUpdateRun
         SqlAssignmentPlan.RequireMatchingCounts(update.Assignments);
         SqlTable table = context.RequireTable(update.Table);
         context = context.With(update.With);
-        Func<IReadOnlyList<SqlFoundRow>> find = update.From is SqlTableSource from
-            ? new SqlUpdateFromRun(context, table, update, from).Find
-            : PlanOfTableAlone(context, table, update);
+        Func<IReadOnlyList<SqlFoundRow>> find = PlanOf(context, table, update);
         SqlChangedRows changed = SqlChangedRows.Plan(context, table, update.Returning);
         SqlRowWriter writer = new(context, table, update.OrConflict, null);
         IReadOnlyList<SqlFoundRow> toWrite = find();
@@ -34,12 +32,20 @@ internal static class SqlUpdateRun
             // A row a REPLACE already deleted is not written.
             if (table.FindRowAt(row.Change.RowId, row.Row) is long rowId)
             {
-                changed.Add(writer.Write(ReferenceEquals(table.FindRow(rowId), row.Row) ? row.Change : row.ChangeOf(rowId)));
+                changed.Add(writer.Write(ChangeAt(table, row, rowId)));
             }
         }
 
         return changed.Finish();
     }
+
+    private static SqlRowChange ChangeAt(SqlTable table, SqlFoundRow row, long rowId) =>
+        ReferenceEquals(table.FindRow(rowId), row.Row) ? row.Change : row.ChangeOf(rowId);
+
+    private static Func<IReadOnlyList<SqlFoundRow>> PlanOf(SqlStatementContext context, SqlTable table, SqlUpdateStatement update) =>
+        update.From is SqlTableSource from
+            ? new SqlUpdateFromRun(context, table, update, from).Find
+            : PlanOfTableAlone(context, table, update);
 
     private static Func<IReadOnlyList<SqlFoundRow>> PlanOfTableAlone(SqlStatementContext context, SqlTable table, SqlUpdateStatement update)
     {

@@ -33,16 +33,7 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
     /// <summary>The table, with no rows and none of <see cref="ConstraintIndexes"/> added.</summary>
     internal SqlTable Build()
     {
-        foreach (SqlColumnDefinition definition in create.Columns)
-        {
-            AddColumn(definition);
-        }
-
-        foreach (SqlTableConstraint constraint in create.Constraints)
-        {
-            AddTableConstraint(constraint);
-        }
-
+        AddDefinitions();
         bool isAutoincrement = key.IsAutoincrement;
         if (create.IsWithoutRowId)
         {
@@ -78,6 +69,19 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
     /// (observed: <c>INT</c> and <c>INTEGER(5)</c> do not, <c>"INTEGER"</c> does).
     /// </summary>
     internal static bool IsIntegerType(string declaredType) => SqlAsciiCase.ToUpper(declaredType) == "INTEGER";
+
+    private void AddDefinitions()
+    {
+        foreach (SqlColumnDefinition definition in create.Columns)
+        {
+            AddColumn(definition);
+        }
+
+        foreach (SqlTableConstraint constraint in create.Constraints)
+        {
+            AddTableConstraint(constraint);
+        }
+    }
 
     private static string TextOf(SqlCreateTableStatement create)
     {
