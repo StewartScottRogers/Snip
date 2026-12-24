@@ -1,5 +1,5 @@
 ---
-id: BL-805
+id: BL-808
 title: Give snip view bat's syntax mappings for Linux and Unix
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-805 — Give snip view bat's syntax mappings for Linux and Unix
+# BL-808 — Give snip view bat's syntax mappings for Linux and Unix
 
 ## Goal
 

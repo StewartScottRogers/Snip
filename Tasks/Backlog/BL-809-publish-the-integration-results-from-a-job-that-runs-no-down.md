@@ -1,5 +1,5 @@
 ---
-id: BL-806
+id: BL-809
 title: Publish the Integration results from a job that runs no downloaded program
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-806 — Publish the Integration results from a job that runs no downloaded program
+# BL-809 — Publish the Integration results from a job that runs no downloaded program
 
 ## Goal
 

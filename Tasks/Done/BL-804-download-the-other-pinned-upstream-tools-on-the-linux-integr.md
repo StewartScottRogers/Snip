@@ -55,7 +55,7 @@ The totals grew because tests were added between the two commits. What is still 
 **The 15 failures**, by cause:
 
 - gdu, 5 rows of `Export_WholeOrCut_MatchesGdu` with `--archive-browsing`: BL-166.
-- bat, 5 rows of `LanguageTable_MatchesBat`: BL-805.
+- bat, 5 rows of `LanguageTable_MatchesBat`: BL-808.
 - Miller, `Run_ProgramAssignsAVariable_ItsCommandsSeeItAsMlrs`, exit 134 on a broken pipe: BL-789.
 - Miller, 2 rows of `Run_InPlaceThatFails_MatchesMlr` with a URL: "Name a missing file with snip data -I as mlr does on Linux and macOS when it looks like a URL", filed by BL-704.
 - eza, `DetailOptions_ShowWhatEachAdds_MatchesEza` with `-1 --total-size --sort=size -a .`: entries of equal size, which eza leaves in the directory's order: BL-644.
@@ -67,7 +67,7 @@ The eza and jq rows passed in a container of the runner's Ubuntu version (26.04,
 
 **Hashes.** All are the digests GitHub's release API gives. ripgrep, fzf, gdu, jq and Miller publish the same in a checksums file and eza in its release notes; fd and bat publish none. The Windows assets that `Get-UpstreamBinaries.ps1` had recorded on a lane's computer also match that API.
 
-**Token.** The checkout no longer leaves one in `.git/config`. The job still has `contents: write` for its publishing step, which a malicious tool could reach on a push to `work/dark-factory`: BL-806 moves publishing to a job of its own.
+**Token.** The checkout no longer leaves one in `.git/config`. The job still has `contents: write` for its publishing step, which a malicious tool could reach on a push to `work/dark-factory`: BL-809 moves publishing to a job of its own.
 
 ## Log
 
