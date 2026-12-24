@@ -30,6 +30,7 @@ ADR-0213 lets an MCP call only read. Each place that writes or starts something 
 - The test reads the compiled libraries with System.Reflection.Metadata and follows their calls; why, and what it cannot see, is in ADR-0327.
 - `AllowedSideEffects.cs` lists 18 calls, each with a reason found by reading the code. No ungated call that an MCP call can reach was found.
 - Trial: the question was taken out of MillerDiskFiles.Open, ProcessCommandLauncher.LaunchAsync, ItemDeleter.Truncate, SystemPagerProcesses.TryStart and SystemChildProcesses.FailureToFind. The test failed and named the call behind each. The files were restored.
+- After the rebase onto BL-702 (`--prepipe`), each program it starts passes. Trial: without the questions in MillerPrepipe.Start and MillerProcesses.StartReading the test failed and named CreateProcessW and posix_spawn; the files were restored. The test reported only `statx`, new in `snip find`, which reads a file's status: added to the harmless native functions.
 - The root CLAUDE.md, LaneRules.md and Snip.Composition.UnitLibrary/CLAUDE.md do not mention the test; the first two still say that nothing else checks this. Not changed here.
 
 ## Log

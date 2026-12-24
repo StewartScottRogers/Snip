@@ -96,7 +96,7 @@ internal static class SideEffectCatalogue
         "SystemNative_ReadDir", "SystemNative_ReadLink", "SystemNative_Stat",
         "__fxstatat*", "__lxstat*", "close", "dirfd", "fstatat*", "getattrlist", "getfsstat*", "getgrgid", "getgrnam", "getgrouplist", "getpgrp",
         "getpwnam", "getpwuid", "getuid", "getxattr", "lgetxattr", "listxattr", "llistxattr", "lstat*", "poll",
-        "posix_spawn_file_actions_*", "posix_spawnattr_*", "read", "select", "sigaddset", "sigemptyset", "stat", "stat$INODE64", "statfs*", "waitid", "waitpid",
+        "posix_spawn_file_actions_*", "posix_spawnattr_*", "read", "select", "sigaddset", "sigemptyset", "stat", "stat$INODE64", "statfs*", "statx", "waitid", "waitpid",
         "__exp10", "_hypot", "_j0", "_j1", "_jn", "_y0", "_y1", "_yn", "erf", "erfc", "exp10", "exp2", "expm1", "hypot", "j0", "j1", "jn",
         "lgamma", "log1p", "tgamma", "y0", "y1", "yn",
     ];
