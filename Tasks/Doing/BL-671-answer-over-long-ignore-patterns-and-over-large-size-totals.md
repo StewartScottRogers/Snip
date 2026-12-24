@@ -31,3 +31,4 @@ Found while doing BL-657. On Windows `-X FILE` with one line of 100,000 characte
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: e366762c 4e2b656f 96de3cbe.
