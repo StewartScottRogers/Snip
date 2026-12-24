@@ -17,7 +17,7 @@ public static class AiHelpWriter
     /// <summary>The category that describes Snip's own exit codes.</summary>
     public const string ExitCodesCategory = "exit-codes";
 
-    /// <summary>The category that describes the <c>--output text|json</c> contract.</summary>
+    /// <summary>The category that says what each command writes for a program that reads its output.</summary>
     public const string OutputCategory = "output";
 
     /// <summary>Writes the help for the arguments that follow <c>--ai-help</c>.</summary>
@@ -59,7 +59,7 @@ public static class AiHelpWriter
                 WriteExitCodes(output);
                 return true;
             case OutputCategory:
-                WriteOutputContract(output);
+                WriteOutputForms(output);
                 return true;
         }
 
@@ -87,7 +87,7 @@ public static class AiHelpWriter
         }
 
         output.WriteLine($"- `{ExitCodesCategory}`: the exit codes snip itself returns");
-        output.WriteLine($"- `{OutputCategory}`: the `--output text|json` contract");
+        output.WriteLine($"- `{OutputCategory}`: what each command writes for a program that reads it");
         output.WriteLine();
         output.WriteLine($"Run `snip --ai-help <category>` for one category, or `snip --ai-help {AllCategory}` for every one.");
     }
@@ -104,7 +104,7 @@ public static class AiHelpWriter
         output.WriteLine();
         WriteExitCodes(output);
         output.WriteLine();
-        WriteOutputContract(output);
+        WriteOutputForms(output);
     }
 
     private static void WriteCommand(ISnipCommand command, TextWriter output)
@@ -150,13 +150,26 @@ public static class AiHelpWriter
         output.WriteLine($"- `{SnipExitCodes.UsageError}`: the command line was not understood (an unknown command or `--ai-help` category), or the command is not yet ported. A message goes to standard error.");
     }
 
-    private static void WriteOutputContract(TextWriter output)
+    private static void WriteOutputForms(TextWriter output)
     {
-        output.WriteLine("## Output");
-        output.WriteLine();
-        output.WriteLine("- Standard output carries results only; standard error carries diagnostics only.");
-        output.WriteLine("- `--output text` (the default) writes the upstream's own text output, byte for byte.");
-        output.WriteLine("- `--output json` writes one JSON value per line: Snip's extension where the upstream has no JSON output. The value is written exactly as `text` or `json`.");
+        output.WriteLine("""
+            ## Output
+
+            Standard output carries results only; standard error carries diagnostics only. Snip has no option of its own for the
+            form of the output: each command has its upstream's options. For a program that reads the output:
+
+            - `snip search --json TODO src`: one JSON message per line.
+            - `snip disk -o- src`: gdu's JSON export of the directory `src`.
+            - `snip csv csvjson data.csv`: a CSV file as a JSON array; `snip csv csvjson --stream data.csv`: one JSON object
+              per line; `snip csv csvstat --json data.csv`: a CSV file's statistics as JSON.
+            - `snip json -c . data.json`: each JSON value on one line.
+            - `snip data --icsv --ojson cat data.csv`: records as JSON; `snip data --icsv --ojsonl cat data.csv`: one JSON object per line.
+            - Text whose names or lines end in NUL, so that a line break in one does no harm: `snip find -0`,
+              `snip search -l -0 TODO src`, `snip fuzzy -f TODO --print0`, `snip duplicates -0 -e` (which also reads its names so),
+              `snip json --raw-output0 .name data.json`.
+
+            `snip list` and `snip view` write text only.
+            """.ReplaceLineEndings(output.NewLine));
     }
 
     private static string PortedStatus(ISnipCommand command) => command.IsPorted ? "ported" : "not yet ported";

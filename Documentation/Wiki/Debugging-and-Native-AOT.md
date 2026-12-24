@@ -151,7 +151,7 @@ managed and need a .NET 10 runtime; the GitHub release's `snip.exe` archive is n
 - No `Reflection.Emit`, no dynamic assembly loading, no runtime code generation. A feature that
   needs one is ported another way or not at all; code that needs `RegexOptions.Compiled`-style IL emission is unavailable in a native
   binary.
-- JSON is written through source-generated serialization metadata (`McpJsonContext`, and the type info `JsonLineWriter` is given); no
+- JSON is written through source-generated serialization metadata (`McpJsonContext`); no
   `JsonSerializer` call without type info is used.
 - `InvariantGlobalization` is on in `snip` and `snip-mcp`: culture-sensitive behaviour is the
   invariant culture's, and no ICU is needed or used.

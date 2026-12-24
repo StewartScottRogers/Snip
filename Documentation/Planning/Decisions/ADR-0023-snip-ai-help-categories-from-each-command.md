@@ -3,6 +3,8 @@
 - Status: Accepted
 - Date: 2026-12-16
 - Decided by Claude under Stewart's delegation (BL-013)
+- Amended by [ADR-0386](ADR-0386-snip-ai-help-promises-only-what-a-command-takes-and-a-test-runs-every-promise.md): there is no `--output text|json`. The `output` category
+  names what each command writes for a program that reads it.
 
 ## Context
 

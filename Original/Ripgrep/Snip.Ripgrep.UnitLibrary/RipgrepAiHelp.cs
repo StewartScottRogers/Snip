@@ -36,8 +36,8 @@ internal static class RipgrepAiHelp
         - `-t`, `--type <type>`; `-T`, `--type-not <type>`: search only, or skip, a file type; `--type-list`
           prints the types; `--type-add <type:glob>` and `--type-clear <type>` change them.
         - `-.`, `--hidden`: include hidden files and directories.
-        - `--no-ignore`: ignore no files listed in ignore files; also `--no-ignore-dot`, `-exclude`, `-files`,
-          `-global`, `-parent` and `-vcs`, and `--no-require-git`.
+        - `--no-ignore`: ignore no files listed in ignore files; also `--no-ignore-dot`, `--no-ignore-exclude`,
+          `--no-ignore-files`, `--no-ignore-global`, `--no-ignore-parent`, `--no-ignore-vcs` and `--no-require-git`.
         - `-u`, `-uu`, `-uuu`: `--no-ignore`, then also `--hidden`, then also `--binary`.
           The last flag wins, so a later `--ignore-vcs`, `--no-hidden` or `--no-binary`, say, undoes that part.
         - `--ignore-file <file>`, `--ignore-file-case-insensitive`: one more ignore file; ignore case in ignore files.

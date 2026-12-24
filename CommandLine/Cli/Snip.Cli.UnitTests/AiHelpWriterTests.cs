@@ -158,14 +158,17 @@ public sealed class AiHelpWriterTests
     }
 
     [TestMethod]
-    public void Write_Output_PrintsTheOutputContract()
+    public void Write_Output_NamesWhatEachCommandWritesForAProgramAndNoOptionOfSnipsOwn()
     {
         (int exitCode, string output, _) = Write("output");
 
         Assert.AreEqual(SnipExitCodes.Success, exitCode);
         StringAssert.StartsWith(output, "## Output" + NewLine);
-        StringAssert.Contains(output, "`--output text` (the default)");
-        StringAssert.Contains(output, "`--output json` writes one JSON value per line");
+        StringAssert.Contains(output, "`snip search --json TODO src`");
+        StringAssert.Contains(output, "`snip data --icsv --ojson cat data.csv`");
+        StringAssert.Contains(output, "`snip list` and `snip view` write text only." + NewLine);
+        Assert.IsFalse(output.Contains("--output", StringComparison.Ordinal), "No command takes --output text|json.");
+        Assert.AreEqual(output.ReplaceLineEndings(NewLine), output);
     }
 
     [TestMethod]

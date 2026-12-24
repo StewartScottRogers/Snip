@@ -23,11 +23,11 @@ internal static class BatAiHelp
         - `--decorations <auto|never|always>`: `always` draws the `--style` components when piped.
         - `--style <components>`: `default`, `full`, `plain`, `auto`, `changes` (Git change markers),
           `header`, `header-filename`, `header-filesize`, `grid`, `rule`, `numbers`, `snip`; a list
-          of `+name`/`-name` changes the one before it. `-p`, `--plain` is `--style=plain`.
-        - `--terminal-width <width|+N|-N>`: the width decorations and wrapping use (the terminal's by
-          default; when piped 80, and 79 on Windows); `--wrap <auto|never|character|word>`, `-S`, `--chop-long-lines`.
+          of names with a plus or minus sign before each changes the one before it. `-p`, `--plain` is `--style=plain`.
+        - `--terminal-width <width>`: the width decorations and wrapping use, or with a plus or minus sign how much
+          more or less than the default (the terminal's; when piped 80, and 79 on Windows); `--wrap <auto|never|character|word>`, `-S`, `--chop-long-lines`.
         - `--tabs <T>`: tab width once decorations or a pager are on (default 4; tabs pass through otherwise).
-        - `-r`, `--line-range <N:M>` (repeatable; `N:`, `:M`, `-N:`, `N:+C`, `N::C` forms):
+        - `-r`, `--line-range <N:M>` (repeatable; also `N:`, `:M`, `N:+C`, `N::C`, and `--line-range=-5:` for the last 5 lines):
           print only these lines. `-d`, `--diff` with `--diff-context <N>`: only lines changed
           against the Git index, with N lines around them.
         - `-s`, `--squeeze-blank` and `--squeeze-limit <N>`: squeeze runs of empty lines.
@@ -65,7 +65,8 @@ internal static class BatAiHelp
         - `snip view cache --clear`: delete `snip-assets.bin`, and nothing else, from the cache directory (`--target <dir>`); bat's own
           cache files are never read, written or deleted. `snip view cache` alone, `-h` or `--help` print its help.
 
-        Not yet ported (exit 2, "not yet ported from bat"): `--pager=builtin` at a terminal and `snip view cache --build --acknowledgements`.
+        Not yet ported (exit 2, "not yet ported from bat"): `snip view cache --build --acknowledgements`.
+        At a terminal `--pager=builtin` gives the same answer; elsewhere it prints without a pager.
 
         Exit codes:
         - 0: every input printed.

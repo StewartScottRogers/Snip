@@ -92,8 +92,9 @@ internal static class GduAiHelp
           `show-item-count-bar`) and `sorting:` (`by`: `size`, `name`, `itemCount`, `mtime`; `order`: `asc`, `desc`)
           change it. A colour is a W3C name in lower case or `#rrggbb`.
 
-        Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path` and the config
-        file's `browse-parent-dirs` in the terminal UI, and `--db` naming a `.badger` directory.
+        Not yet ported (exit 2, "not yet ported from gdu"): `--interactive --mouse` and
+        `--interactive --collapse-path` (at a terminal these two also without the first), the config file's
+        `browse-parent-dirs` in the terminal UI, and a database directory such as `--db scan.badger`.
 
         Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
         network: `--web`, `--enable-profiling` and `--self-update`.
