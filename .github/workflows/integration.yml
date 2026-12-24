@@ -241,7 +241,9 @@ jobs:
   publish-windows:
     name: Publish results (Windows)
     needs: integration-windows
-    if: &publish-condition ${{ !cancelled() && !contains(needs.*.result, 'skipped') && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
+    # Names its one test job: with needs.*.result every publishing job was skipped, probably because that counts
+    # tested-tree too, which is skipped on most pushes.
+    if: ${{ !cancelled() && needs.integration-windows.result != 'skipped' && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: &publish-permissions
@@ -312,7 +314,7 @@ jobs:
   publish-linux:
     name: Publish results (Linux)
     needs: integration-linux
-    if: *publish-condition
+    if: ${{ !cancelled() && needs.integration-linux.result != 'skipped' && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: *publish-permissions
@@ -323,7 +325,7 @@ jobs:
   publish-macos:
     name: Publish results (macOS)
     needs: integration-macos
-    if: *publish-condition
+    if: ${{ !cancelled() && needs.integration-macos.result != 'skipped' && github.event_name == 'push' && github.ref == 'refs/heads/work/dark-factory' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: *publish-permissions
