@@ -8,7 +8,7 @@ depends-on: []
 touches: [Original/Fd/Snip.Fd.Options.UnitLibrary, Original/Fd/Snip.Fd.Options.UnitTests, Original/Fd/Snip.Fd.Filters.UnitLibrary, Original/Fd/Snip.Fd.Filters.UnitTests, Original/Fd/Snip.Fd.UnitLibrary/FdAiHelp.cs, Original/Fd/Snip.Fd.UnitLibrary/FdFilterBuilder.cs, Original/Fd/Snip.Fd.UnitLibrary/FdFileLength.cs, Original/Fd/Snip.Fd.UnitLibrary/FdResultVisitor.cs, Original/Fd/Snip.Fd.UnitTests/FdSizeFilterTests.cs, Conformance/Fd/Snip.Conformance.Fd.IntegrationTests/FdSizeDifferentialTests.cs, Documentation/Product/Upstreams/Fd.md, Hosts/Api/Snip.Api.UnitTests/SnipClientFindSizeTests.cs, Hosts/Mcp/Snip.Mcp.UnitTests/SnipToolCatalogueFindSizeTests.cs]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-903 — Take fd's --size in snip find
 
@@ -22,10 +22,10 @@ Noticed by Snippy: `snip find --sise 1k x .` suggests `--size`, as fd does, but 
 
 ## Acceptance criteria
 
-- [ ] Differential tests compare `-S` and `--size` with fd 10.5.2: `+`, `-` and exact, each unit in both cases, several at once, folders and links, 0, sizes past 64 bits, and each malformed value with its message and exit code.
-- [ ] Notes list every other option in `FdOptionCatalogue` that is still not ported, each with its task; one without a task gets one.
-- [ ] Fd.md and `snip --ai-help find` describe the option.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for the changed libraries.
+- [x] Differential tests compare `-S` and `--size` with fd 10.5.2: `+`, `-` and exact, each unit in both cases, several at once, folders and links, 0, sizes past 64 bits, and each malformed value with its message and exit code.
+- [x] Notes list every other option in `FdOptionCatalogue` that is still not ported, each with its task; one without a task gets one.
+- [x] Fd.md and `snip --ai-help find` describe the option.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for the changed libraries.
 
 ## Notes
 
@@ -42,7 +42,11 @@ Noticed by Snippy: `snip find --sise 1k x .` suggests `--size`, as fd does, but 
   - BL-919: `-l`, `--list-details`, `--hyperlink`, `--hyper`.
   - BL-920: `--gen-completions`.
 
+- Measured on the final code: Fd differential tests 242 passed, 3 skipped on Windows and 234 passed, 11 skipped on Linux; the skipped ones are the other platform's terminal tests. 0 members fail the quality gates.
+- Without `-S` the CPU time on 20,000 files is as before (median 1.19 s, was 1.21 s).
+
 ## Log
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 28beb271 2e74e2e0 5f014965 8374a2f7.
+- 2026-12-24: Doing -> Done. snip find takes -S and --size as fd 10.5.2 does, on Windows and Linux; every other unported option has a task.
