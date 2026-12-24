@@ -130,7 +130,7 @@ internal sealed class FzfCandidates(FzfFilterSettings settings) : IFzfSourceProg
 
     private void Clear()
     {
-        store = new FzfItemStore(Settings);
+        store = store.ForReload();
         excluded.Clear();
         FirstKeptIndex = Settings.HeaderLines;
         Revision = Revision.NextMajor();

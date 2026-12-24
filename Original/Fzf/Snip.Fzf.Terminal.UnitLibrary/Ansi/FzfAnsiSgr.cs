@@ -1,14 +1,14 @@
 using Snip.Fzf.Terminal.Model;
 
-namespace Snip.Fzf.Render.Preview;
+namespace Snip.Fzf.Terminal.Ansi;
 
 /// <summary>
-/// Applies the parameters of one SGR sequence to a <see cref="FzfPreviewAnsiState"/> as fzf 0.76.0's <c>interpretCode</c>
+/// Applies the parameters of one SGR sequence to a <see cref="FzfAnsiState"/> as fzf 0.76.0's <c>interpretCode</c>
 /// does, which differs from a terminal and from <c>SgrParser</c>: 6 is not blinking, colons and semicolons part parameters
 /// alike, an omitted parameter is skipped, a colour cut short is unset, and a component past 255 is not refused.
 /// </summary>
 /// <param name="start">The state before the sequence.</param>
-internal sealed class FzfPreviewSgr(FzfPreviewAnsiState start)
+internal sealed class FzfAnsiSgr(FzfAnsiState start)
 {
     private const int ForegroundSlot = 0;
     private const int BackgroundSlot = 1;
@@ -36,7 +36,7 @@ internal sealed class FzfPreviewSgr(FzfPreviewAnsiState start)
     private static readonly Dictionary<long, (int Slot, long Colour)> ColourCodes = CreateColourCodes();
 
     // Foreground, background and underline colour; the last is read only to know which parameters belong to it.
-    private readonly long[] colours = [start.Foreground, start.Background, FzfPreviewAnsiState.Unset];
+    private readonly long[] colours = [start.Foreground, start.Background, FzfAnsiState.Unset];
     private CellAttributes attributes = start.Attributes;
     private int slot;
     private ColourPart expected = ColourPart.None;
@@ -54,7 +54,7 @@ internal sealed class FzfPreviewSgr(FzfPreviewAnsiState start)
 
     /// <summary>The state after the sequence.</summary>
     /// <param name="parameters">The text between <c>ESC[</c> and <c>m</c>.</param>
-    public FzfPreviewAnsiState Apply(string parameters)
+    public FzfAnsiState Apply(string parameters)
     {
         bool hasParameter = false;
         ReadOnlySpan<char> remaining = parameters;
@@ -75,7 +75,7 @@ internal sealed class FzfPreviewSgr(FzfPreviewAnsiState start)
 
         if (expected != ColourPart.None)
         {
-            colours[slot] = FzfPreviewAnsiState.Unset;
+            colours[slot] = FzfAnsiState.Unset;
         }
 
         return start with { Foreground = colours[ForegroundSlot], Background = colours[BackgroundSlot], Attributes = attributes };
@@ -131,7 +131,7 @@ internal sealed class FzfPreviewSgr(FzfPreviewAnsiState start)
                 expected = ColourPart.None;
                 break;
             case ColourPart.Red:
-                colours[slot] = FzfPreviewAnsiState.RgbFlag | (number << 16);
+                colours[slot] = FzfAnsiState.RgbFlag | (number << 16);
                 expected = ColourPart.Green;
                 break;
             case ColourPart.Green:
@@ -183,9 +183,9 @@ internal sealed class FzfPreviewSgr(FzfPreviewAnsiState start)
     {
         Dictionary<long, (int Slot, long Colour)> codes = new()
         {
-            [39] = (ForegroundSlot, FzfPreviewAnsiState.Unset),
-            [49] = (BackgroundSlot, FzfPreviewAnsiState.Unset),
-            [59] = (UnderlineSlot, FzfPreviewAnsiState.Unset),
+            [39] = (ForegroundSlot, FzfAnsiState.Unset),
+            [49] = (BackgroundSlot, FzfAnsiState.Unset),
+            [59] = (UnderlineSlot, FzfAnsiState.Unset),
         };
         for (int index = 0; index < 8; index++)
         {
@@ -200,7 +200,7 @@ internal sealed class FzfPreviewSgr(FzfPreviewAnsiState start)
 
     private void Reset()
     {
-        Array.Fill(colours, FzfPreviewAnsiState.Unset, 0, UnderlineSlot);
+        Array.Fill(colours, FzfAnsiState.Unset, 0, UnderlineSlot);
         attributes = CellAttributes.None;
     }
 }

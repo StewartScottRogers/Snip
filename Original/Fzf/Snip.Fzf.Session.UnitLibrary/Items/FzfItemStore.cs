@@ -16,12 +16,26 @@ public sealed class FzfItemStore(FzfFilterSettings settings)
 {
     private FzfFilterSettings settings = settings ?? throw new ArgumentNullException(nameof(settings));
     private readonly Lock gate = new();
+    private FzfCarriedColour carried = FzfCarriedColour.None;
     private FzfSessionItem[] header = [];
     private int headerCount;
     private FzfSessionItem[] candidates = [];
     private int firstCandidate;
     private int candidateEnd;
     private int readCount;
+
+    /// <summary>
+    /// Returns an empty store with the same settings for a reload's records. As in fzf, whose reload clears the list but not the
+    /// colour state, the colours the last record read left open under <c>--ansi</c> carry on into its first record.
+    /// </summary>
+    /// <returns>The store.</returns>
+    public FzfItemStore ForReload()
+    {
+        lock (gate)
+        {
+            return new FzfItemStore(settings) { carried = carried };
+        }
+    }
 
     /// <summary>Appends one chunk of records, each becoming the next item; a snapshot sees all of the chunk or none of it.</summary>
     /// <param name="records">The records, in input order, each without its delimiter.</param>
@@ -31,7 +45,14 @@ public sealed class FzfItemStore(FzfFilterSettings settings)
         ArgumentNullException.ThrowIfNull(records);
         lock (gate)
         {
-            List<FzfSessionItem> items = [.. records.Select((record, offset) => FzfSessionItem.Create(readCount + offset, record, settings))];
+            FzfCarriedColour next = carried;
+            List<FzfSessionItem> items = new(records.Count);
+            foreach (byte[] record in records)
+            {
+                items.Add(FzfSessionItem.Create(readCount + items.Count, record, settings, ref next));
+            }
+
+            carried = next;
             foreach (FzfSessionItem item in items)
             {
                 AppendItem(item);
@@ -45,7 +66,8 @@ public sealed class FzfItemStore(FzfFilterSettings settings)
 
     /// <summary>
     /// Changes the settings of the items read so far and of those still to come: other <c>--header-lines</c> split the
-    /// header from the candidates again, and another <c>--with-nth</c> builds every item again. Snapshots already taken stay as they were.
+    /// header from the candidates again, and another <c>--with-nth</c> builds every item again, the first from no colour. Snapshots already
+    /// taken stay as they were.
     /// </summary>
     /// <param name="changed">The settings from now on.</param>
     public void Change(FzfFilterSettings changed)
@@ -56,10 +78,15 @@ public sealed class FzfItemStore(FzfFilterSettings settings)
             bool showsOtherText = !ReferenceEquals(changed.WithNth, settings.WithNth) || !ReferenceEquals(changed.WithNthTemplate, settings.WithNthTemplate);
             FzfSessionItem[] items = [.. header.Take(headerCount), .. candidates.Take(firstCandidate..candidateEnd)];
             settings = changed;
+            if (showsOtherText)
+            {
+                items = BuiltAgain(items);
+            }
+
             (header, headerCount, candidates, firstCandidate, candidateEnd) = ([], 0, [], 0, 0);
             foreach (FzfSessionItem item in items)
             {
-                AppendItem(showsOtherText ? item.ShownWith(changed) : item);
+                AppendItem(item);
             }
 
             DropRecordsBeforeTail();
@@ -82,6 +109,23 @@ public sealed class FzfItemStore(FzfFilterSettings settings)
 
     private static ReadOnlyCollection<FzfSessionItem> View(FzfSessionItem[] items, int offset, int count) =>
         new(new ArraySegment<FzfSessionItem>(items, offset, count));
+
+    // fzf builds again only the records it still has, the first from no colour, so nothing carries on over those --tail dropped.
+    private FzfSessionItem[] BuiltAgain(FzfSessionItem[] items)
+    {
+        FzfSessionItem[] built = new FzfSessionItem[items.Length];
+        int followingIndex = 0;
+        carried = FzfCarriedColour.None;
+        for (int position = 0; position < items.Length; position++)
+        {
+            FzfSessionItem item = items[position];
+            carried = item.Index == followingIndex ? carried : FzfCarriedColour.None;
+            built[position] = item.ShownWith(settings, ref carried);
+            followingIndex = item.Index + 1;
+        }
+
+        return built;
+    }
 
     private void AppendItem(FzfSessionItem item)
     {

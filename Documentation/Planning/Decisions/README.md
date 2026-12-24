@@ -300,3 +300,4 @@ as one line.
 | [0334](ADR-0334-snip-list-escapes-the-control-characters-of-a-name-that-eza-escapes-and-no-others.md) | snip list escapes the control characters of a name that eza escapes, and no others | Accepted | 2026-12-23 |
 | [0329](ADR-0329-snip-data-i-replaces-a-file-only-with-the-complete-output-of-a-run-that-succeeded.md) | snip data -I replaces a file only with the complete output of a run that succeeded | Accepted | 2026-12-23 |
 | [0332](ADR-0332-snip-list-lets-l-g-win-over-t-and-prints-drives-and-asked-for-grids-as-eza-does.md) | snip list lets -l -G win over -T, and prints drives and asked-for grids as eza does | Accepted | 2026-12-23 |
+| [0336](ADR-0336-snip-fuzzy-carries-ansi-colour-between-lines-as-parsed-state-read-by-one-parser.md) | snip fuzzy carries --ansi colour between lines as parsed state, read by one parser | Accepted | 2026-12-23 |

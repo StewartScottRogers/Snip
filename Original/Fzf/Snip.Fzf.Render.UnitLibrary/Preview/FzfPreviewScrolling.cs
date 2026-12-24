@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Snip.Fzf.Options.Typed.PreviewWindow;
+using Snip.Fzf.Terminal.Ansi;
 
 namespace Snip.Fzf.Render.Preview;
 
@@ -139,7 +140,7 @@ public sealed class FzfPreviewScrolling(FzfPreviewWindowSpec spec, int height)
     /// <summary><c>ansiLineWidth</c>: the columns a line takes from <paramref name="column"/> on, without its escape sequences and line feed.</summary>
     private static int WidthOf(string line, int column, int tabstop)
     {
-        string text = FzfPreviewEscapes.Strip(line.EndsWith('\n') ? line[..^1] : line);
+        string text = FzfAnsiEscapes.Strip(line.EndsWith('\n') ? line[..^1] : line);
         return FzfPreviewTabs.Expand(text, column, tabstop).EndColumn - column;
     }
 }

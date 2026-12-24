@@ -70,7 +70,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `FzfHorizontalScroll` cuts text to its columns and `FzfColouredTextWriter` writes it with its styles and tabs, for the list and for
   the prompt, labels, header and footer in `Sections/`.
 - `FzfListSettings.From(options, readEnvironmentVariable)` reads the options.
-- `FzfListItem.FromAnsi` reads `--ansi` text through `FzfAnsiTextReader`, as fzf's `extractColor` does. `FzfListItem.LineFills`
+- `FzfListItem.FromAnsi` reads `--ansi` text through `FzfAnsiTextReader`, as fzf's `extractColor` does, from the colours the lines before
+  left open; the colour codes themselves are read by `Snip.Fzf.Terminal/Ansi`. `FzfListItem.LineFills`
   holds the backgrounds `ESC[K` fills the rest of a line with, by the rune index after the line's end; a fill wins over
   `--highlight-line`.
 - `strip` (`--color=fg:strip`): `FzfStyles.Stripping` says which list text drops its own `--ansi` colours, and

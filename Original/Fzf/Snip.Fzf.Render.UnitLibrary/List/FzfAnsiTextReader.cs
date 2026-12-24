@@ -1,6 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using Snip.Fzf.Render.Preview;
+using Snip.Fzf.Terminal.Ansi;
 using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Fzf.Render.List;
@@ -16,22 +16,21 @@ internal sealed class FzfAnsiTextReader
     private readonly StringBuilder text = new();
     private readonly List<FzfColourSpan> colours = [];
     private readonly Dictionary<int, TerminalColour> lineFills = [];
-    private FzfPreviewAnsiState state = FzfPreviewAnsiState.None;
+    private FzfAnsiState state;
     private int runeCount;
     private int spanStart;
 
-    private FzfAnsiTextReader()
-    {
-    }
+    private FzfAnsiTextReader(FzfAnsiState atStart) => state = atStart;
 
     /// <summary>The result <paramref name="coloredText"/> makes.</summary>
     /// <param name="coloredText">The text with its escape sequences.</param>
+    /// <param name="atStart">The colours and attributes set where the text begins.</param>
     /// <returns>The result.</returns>
-    public static FzfListItem Read(string coloredText)
+    public static FzfListItem Read(string coloredText, FzfAnsiState atStart)
     {
-        FzfAnsiTextReader reader = new();
+        FzfAnsiTextReader reader = new(atStart);
         int position = 0;
-        foreach (Match sequence in FzfPreviewEscapes.In(coloredText))
+        foreach (Match sequence in FzfAnsiEscapes.In(coloredText))
         {
             reader.ReadText(coloredText.AsSpan(position, sequence.Index - position));
             reader.ReadSequence(sequence.Value);
@@ -61,13 +60,13 @@ internal sealed class FzfAnsiTextReader
         EndSpan();
         Append("\n");
         FillLineEndingAt(runeCount);
-        state = state with { LineBackground = FzfPreviewAnsiState.Unset };
+        state = state with { LineBackground = FzfAnsiState.Unset };
         spanStart = runeCount;
     }
 
     private void ReadSequence(string sequence)
     {
-        FzfPreviewAnsiState next = state.After(sequence);
+        FzfAnsiState next = state.After(sequence);
         if (next == state)
         {
             return;
@@ -102,7 +101,7 @@ internal sealed class FzfAnsiTextReader
 
     private void EndSpan()
     {
-        if (state != FzfPreviewAnsiState.None && runeCount > spanStart)
+        if (state != FzfAnsiState.None && runeCount > spanStart)
         {
             colours.Add(new FzfColourSpan(new FzfRuneRange(spanStart, runeCount), state.Over(CellStyle.Default, true)));
         }
@@ -110,9 +109,9 @@ internal sealed class FzfAnsiTextReader
 
     private void FillLineEndingAt(int position)
     {
-        if (state.LineBackground != FzfPreviewAnsiState.Unset)
+        if (state.LineBackground != FzfAnsiState.Unset)
         {
-            lineFills[position] = FzfPreviewAnsiState.ColourOr(state.LineBackground, TerminalColour.Default);
+            lineFills[position] = FzfAnsiState.ColourOr(state.LineBackground, TerminalColour.Default);
         }
     }
 }

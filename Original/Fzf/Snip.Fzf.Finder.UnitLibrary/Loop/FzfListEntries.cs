@@ -22,7 +22,7 @@ internal sealed class FzfListEntries(FzfOptions options)
     /// <summary>An item as the list or the header draws it.</summary>
     /// <param name="item">The item.</param>
     /// <returns>The drawn item.</returns>
-    public FzfListItem Plain(FzfSessionItem item) => options.Ansi ? FzfListItem.FromAnsi(item.ColoredText) : new FzfListItem(item.MatchText);
+    public FzfListItem Plain(FzfSessionItem item) => options.Ansi ? Coloured(item) : new FzfListItem(item.MatchText);
 
     /// <summary>A result as the list draws it.</summary>
     /// <param name="matched">The result.</param>
@@ -39,6 +39,14 @@ internal sealed class FzfListEntries(FzfOptions options)
         };
         bool freezes = settings.FreezeLeft > 0 || settings.FreezeRight > 0;
         return new FzfAdvancedListItem(item) { Fields = freezes ? FieldsOf(matched.Item.MatchText) : [] };
+    }
+
+    // The match text is the drawn text without the trailing white space fzf trims; a line that ESC[K fills to its end is not trimmed.
+    private static FzfListItem Coloured(FzfSessionItem item)
+    {
+        FzfListItem drawn = FzfListItem.FromAnsi(item.ColoredText, item.ColourAtStart);
+        bool isTrimmed = drawn.LineFills.Count == 0 && drawn.Text.StartsWith(item.MatchText, StringComparison.Ordinal);
+        return isTrimmed ? drawn with { Text = item.MatchText } : drawn;
     }
 
     private static FzfRuneRange RangeOf(int start, string text) => new(start, start + LengthOf(text));

@@ -10,9 +10,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - References only the BCL, `Snip.StandardStreams` and `Snip.TerminalDevices`: no other Snip project, not even `Snip.Fzf.Options`. Code that maps
   fzf's key names to `FzfKey` lives above this library (the keymap), not here.
 - fzf is MIT (ADR-0003): `src/tui/` at v0.76.0 may be translated; the pinned fzf 0.76.0 decides behaviour.
-- Folders, one per task so lanes work side by side: `Model/` (the seam and data model, BL-394), `Screen/`
-  (BL-350), `Output/` (BL-351) and `Input/` (BL-349), described below. `Inline/` (BL-352) and
-  `Platform/` (BL-353) too.
+- Each part has its own folder, described below, so lanes work side by side.
 - `Model/` is the stable base every other part builds on. Add to it; change an existing member only as
   its own task.
 - The real Unix and Windows terminals are `Snip.TerminalDevices` (ADR-0196); only what connects them is
@@ -47,9 +45,13 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `AnsiSequenceDecoder` joins a character or sequence split across chunks; control strings end at BEL or `ESC \`;
   CAN and SUB abandon a sequence; one longer than `MaximumSequenceLength`, or malformed, is skipped whole.
 - `SgrParser` applies SGR parameters to a `CellStyle` and splits text with SGR codes into `StyledRun`s (what
-  header and footer lines need; the list and the preview read theirs in `Snip.Fzf.Render`). Unknown codes are ignored; a malformed `38` or `48` ends the parameters, as
+  header and footer lines need; the list, the preview and the filter read theirs through `Ansi/`). Unknown codes are ignored; a malformed `38` or `48` ends the parameters, as
   xterm does.
 - A character is as wide as `Snip.TerminalDevices`' `TerminalCellWidth` says.
+
+## Ansi
+
+- `FzfAnsiEscapes` and `FzfAnsiState` read coloured text as fzf's `src/ansi.go` does, for filter, list and preview (ADR-0336).
 
 ## Output
 
@@ -89,7 +91,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 - `FzfStartupQuery` sends the startup queries (`ESC[6n ESC[?2004$p ESC[6n`), full screen too, and waits up to
   `FzfInlineScope.QueryTimeout` (500 ms) on the injected `TimeProvider`.
-- `FzfInlineScope` (BL-352) is fzf's `--height` `Init` and `Close`: the startup queries; a line feed per line after the first (the
+- `FzfInlineScope` is fzf's `--height` `Init` and `Close`: the startup queries; a line feed per line after the first (the
   terminal scrolls when there is no room), `ESC[J`, mouse and paste modes on, back up to the first line, and with the
   mouse on one more `ESC[6n` for `AreaTopRow`. `FzfInlineOptions.Lines` is already resolved (`FzfSizes`). No answer
   turns the mouse off; keys read during a wait are `PendingEvents`. `EndAsync(cursorFrameRow)` erases the lines (or
