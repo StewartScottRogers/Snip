@@ -52,4 +52,4 @@ more at every threshold, from 5e-324 to 1.8e308, with orders -3 to 150.
 
 The row `[1, 2, 3] | map(cbrt), ...` of `JqDifferentialTests` still fails on a machine with the `amd64v3` libc6, now for the last digit
 of `3 | cbrt` alone (jq 1.4422495703074083, snip 1.4422495703074085). It is kept as it is, because the difference is real. A second row
-compares the Bessel functions by themselves.
+compares the Bessel functions by themselves, and passed on GitHub's runner (run 51664188566: AMD EPYC 9V74, libc6 2.43-2ubuntu2.8 `amd64v3`).
