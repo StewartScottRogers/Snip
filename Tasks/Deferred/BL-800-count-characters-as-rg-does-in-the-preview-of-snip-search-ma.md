@@ -1,5 +1,5 @@
 ---
-id: BL-795
+id: BL-800
 title: Count characters as rg does in the preview of snip search --max-columns-preview
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-795 — Count characters as rg does in the preview of snip search --max-columns-preview
+# BL-800 — Count characters as rg does in the preview of snip search --max-columns-preview
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-796
+id: BL-799
 title: Remove the closed BL-483 differences from KnownDifferences.txt
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-796 — Remove the closed BL-483 differences from KnownDifferences.txt
+# BL-799 — Remove the closed BL-483 differences from KnownDifferences.txt
 
 ## Goal
 
