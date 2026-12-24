@@ -346,6 +346,10 @@
     <Project Path="Shared/Ignore/Snip.Ignore.UnitLibrary/Snip.Ignore.UnitLibrary.csproj" />
     <Project Path="Shared/Ignore/Snip.Ignore.UnitTests/Snip.Ignore.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Shared/ProgramStart/">
+    <Project Path="Shared/ProgramStart/Snip.ProgramStart.UnitLibrary/Snip.ProgramStart.UnitLibrary.csproj" />
+    <Project Path="Shared/ProgramStart/Snip.ProgramStart.UnitTests/Snip.ProgramStart.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/Shared/RustRegex/">
     <Project Path="Shared/RustRegex/Snip.RustRegex.UnitLibrary/Snip.RustRegex.UnitLibrary.csproj" />
     <Project Path="Shared/RustRegex/Snip.RustRegex.UnitTests/Snip.RustRegex.UnitTests.csproj" />
