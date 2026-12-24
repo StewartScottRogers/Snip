@@ -13,6 +13,9 @@ internal sealed class JsonValueWriter
 {
     private const string ShortEscaped = "\"\\\b\f\n\r\t";
 
+    // mlr 6.24.0 writes an absent with --jvquoteall only; without it, it ends with an error (BL-720).
+    private const string QuotedAbsentText = "(absent)";
+
     private static readonly string[] ShortEscapes = ["\\\"", "\\\\", "\\b", "\\f", "\\n", "\\r", "\\t"];
 
     private readonly bool quoteAll;
@@ -111,7 +114,7 @@ internal sealed class JsonValueWriter
 
     private void WriteScalar(MillerValue value, TextWriter output)
     {
-        string text = value.OutputText;
+        string text = this.quoteAll && value.Kind == MillerValueKind.Absent ? QuotedAbsentText : value.OutputText;
         if (this.quoteAll || IsString(value))
         {
             text = Quoted(text);

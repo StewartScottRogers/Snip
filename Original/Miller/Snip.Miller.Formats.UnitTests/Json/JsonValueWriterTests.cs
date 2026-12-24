@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Snip.Miller.Formats.Abstractions;
 using Snip.Miller.Formats.Dkvp;
 using Snip.Miller.Records;
@@ -99,5 +100,101 @@ public sealed class JsonValueWriterTests
         new JsonLinesRecordWriter(quoteAll).WriteRecord(record, output);
 
         Assert.AreEqual(expected, output.ToString());
+    }
+
+    /// <summary>
+    /// Measured: <c>mlr -n --ojsonl put 'end{emit1 {"f": bytes("xy"), ...}}'</c>, with and without <c>--jvquoteall</c>. Hex
+    /// reads as a number or as no JSON at all, so mlr quotes it wherever it stands.
+    /// </summary>
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void WriteRecord_Bytes_QuotesTheirHexAtEveryDepth(bool quoteAll)
+    {
+        using StringWriter output = new();
+
+        new JsonLinesRecordWriter(quoteAll).WriteRecord(RecordOfBytes(), output);
+
+        Assert.AreEqual(
+            "{\"f\": \"7879\", \"g\": \"6a6b\", \"e\": \"\", \"m\": {\"x\": \"7879\", \"y\": {\"z\": \"6a6b\"}}, \"a\": [\"7879\", \"\", [\"6a6b\"], {\"q\": \"7879\"}]}\n",
+            output.ToString());
+        using JsonDocument read = JsonDocument.Parse(output.ToString());
+        Assert.AreEqual("6a6b", read.RootElement.GetProperty("a")[2][0].GetString());
+    }
+
+    /// <summary>Measured: <c>mlr -n --ojson put 'end{emit1 {"f": bytes("xy"), ...}}'</c>.</summary>
+    [TestMethod]
+    public void WriteRecord_BytesStacked_QuotesTheirHexAtEveryDepth()
+    {
+        const string expected = """
+            [
+            {
+              "f": "7879",
+              "g": "6a6b",
+              "e": "",
+              "m": {
+                "x": "7879",
+                "y": {
+                  "z": "6a6b"
+                }
+              },
+              "a": [
+                "7879",
+                "",
+                ["6a6b"],
+                {
+                  "q": "7879"
+                }
+              ]
+            }
+            ]
+
+            """;
+
+        using StringWriter output = new();
+        JsonRecordWriter writer = new(new JsonWriterOptions(), new JsonListInput());
+
+        writer.WriteRecord(RecordOfBytes(), output);
+        writer.EndOfStream(output);
+        string written = output.ToString();
+
+        Assert.AreEqual(expected.ReplaceLineEndings("\n"), written);
+        using JsonDocument read = JsonDocument.Parse(written);
+        Assert.AreEqual("7879", read.RootElement[0].GetProperty("m").GetProperty("x").GetString());
+    }
+
+    /// <summary>Measured: <c>mlr -n --ojsonl --jvquoteall put 'end{emit1 {"a": [@n, 1]}}'</c> names the absent.</summary>
+    [TestMethod]
+    public void WriteRecord_AbsentQuotingAll_WritesItsName()
+    {
+        MillerMap record = new();
+        record.Put("a", MillerValue.FromArray([MillerValue.Absent, MillerValue.FromInt(1)]));
+        using StringWriter output = new();
+
+        new JsonLinesRecordWriter(quoteAll: true).WriteRecord(record, output);
+
+        Assert.AreEqual("{\"a\": [\"(absent)\", \"1\"]}\n", output.ToString());
+    }
+
+    private static MillerMap RecordOfBytes()
+    {
+        MillerValue digits = MillerValue.FromBytes("xy"u8.ToArray());
+        MillerValue letters = MillerValue.FromBytes("jk"u8.ToArray());
+        MillerValue none = MillerValue.FromBytes([]);
+        MillerMap nested = MapOf("x", digits);
+        nested.Put("y", MillerValue.FromMap(MapOf("z", letters)));
+        MillerMap record = MapOf("f", digits);
+        record.Put("g", letters);
+        record.Put("e", none);
+        record.Put("m", MillerValue.FromMap(nested));
+        record.Put("a", MillerValue.FromArray([digits, none, MillerValue.FromArray([letters]), MillerValue.FromMap(MapOf("q", digits))]));
+        return record;
+    }
+
+    private static MillerMap MapOf(string key, MillerValue value)
+    {
+        MillerMap map = new();
+        map.Put(key, value);
+        return map;
     }
 }
