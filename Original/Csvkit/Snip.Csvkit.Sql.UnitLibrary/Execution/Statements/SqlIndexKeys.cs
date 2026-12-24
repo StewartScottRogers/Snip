@@ -12,11 +12,19 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// <param name="isOfConstraint">Whether the index is one SQLite makes for a UNIQUE or PRIMARY KEY constraint.</param>
 internal sealed class SqlIndexKeys(SqlStatementContext context, SqlTable table, IReadOnlyList<SqlIndexPart> parts, SqlExpression? where, bool isOfConstraint)
 {
+    private HashSet<int>? columnsRead;
+
     /// <summary>The terms.</summary>
     internal IReadOnlyList<SqlIndexPart> Parts { get; } = parts;
 
     /// <summary>The partial index's WHERE, or null.</summary>
     internal SqlExpression? Where { get; } = where;
+
+    /// <summary>
+    /// The columns a row's key depends on: those the terms and the WHERE read, and those that a generated column among them is
+    /// computed from.
+    /// </summary>
+    internal IReadOnlySet<int> ColumnsRead => columnsRead ??= FindColumnsRead();
 
     /// <summary>A row's key, or null when the index leaves the row out.</summary>
     internal SqlValue[]? KeyOf(long rowId, SqlValue[] row)
@@ -52,6 +60,33 @@ internal sealed class SqlIndexKeys(SqlStatementContext context, SqlTable table, 
         return [.. entries.OrderBy(entry => entry.Values, Comparer<IReadOnlyList<SqlValue>>.Create((left, right) => SqlIndexTerm.Compare(terms, left, right)))];
     }
 
+    private HashSet<int> FindColumnsRead()
+    {
+        HashSet<int> read = [.. ColumnsNamedIn(Where), .. Parts.SelectMany(part => ColumnsNamedIn(part.Expression))];
+        Stack<int> unread = new(read);
+        while (unread.TryPop(out int column))
+        {
+            foreach (int needed in ColumnsNamedIn(table.Columns[column].Generated).Where(read.Add))
+            {
+                unread.Push(needed);
+            }
+        }
+
+        return read;
+    }
+
+    // Any column where there is a subquery, which a partial index's WHERE may have: what it reads is not looked into.
+    private IEnumerable<int> ColumnsNamedIn(SqlExpression? expression)
+    {
+        if (expression is null)
+        {
+            return [];
+        }
+
+        return SqlExpressionRules.HasSubquery(expression)
+            ? Enumerable.Range(0, table.Columns.Count)
+            : SqlExpressionRules.Nodes(expression).OfType<SqlColumnExpression>().Select(name => table.FindColumn(name.Name)).Where(column => column >= 0);
+    }
     // What ends a row's entry: its rowid, or the rest of a WITHOUT ROWID table's key.
     private Func<long, SqlValue[], IEnumerable<SqlValue>> EntrySuffix()
     {

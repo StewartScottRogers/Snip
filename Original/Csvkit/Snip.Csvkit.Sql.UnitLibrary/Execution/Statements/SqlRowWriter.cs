@@ -50,22 +50,24 @@ internal sealed class SqlRowWriter
     {
         long rowId = change.NewRowId is null ? change.RowId : SqlRowIds.FromValue(change.NewRowId);
         SqlStoredRows.Store(table, rowId, change.Row);
-        return Write(change.RowId, rowId, change.Row);
+        return Write(change, rowId, change.Row);
     }
 
-    /// <summary>Checks and writes a row.</summary>
-    /// <param name="oldRowId">The row's rowid before an UPDATE, or null for an INSERT.</param>
+    /// <summary>Checks and writes a new row.</summary>
     /// <param name="rowId">The row's rowid.</param>
     /// <param name="row">The row's values, stored with each column's affinity.</param>
     /// <returns>The row as written, or as an upsert updated the one in its way; null when it was skipped.</returns>
-    internal SqlTableRow? Write(long? oldRowId, long rowId, SqlValue[] row)
+    internal SqlTableRow? Write(long rowId, SqlValue[] row) => Write(null, rowId, row);
+
+    // The change is an UPDATE's, or null for an INSERT.
+    private SqlTableRow? Write(SqlRowChange? change, long rowId, SqlValue[] row)
     {
         if (!PassesNotNull(row) || !PassesTypesAndChecks(rowId, row))
         {
             return null;
         }
 
-        if (!IsUnique(uniqueBeforeTypes, oldRowId, rowId, row, out SqlTableRow? updated))
+        if (!IsUnique(uniqueBeforeTypes, change, rowId, row, out SqlTableRow? updated))
         {
             return updated;
         }
@@ -75,15 +77,15 @@ internal sealed class SqlRowWriter
             SqlStrictType.RequireStorable(table, row);
         }
 
-        return IsUnique(uniqueAfterTypes, oldRowId, rowId, row, out updated) ? Put(oldRowId, rowId, row) : updated;
+        return IsUnique(uniqueAfterTypes, change, rowId, row, out updated) ? Put(change, rowId, row) : updated;
     }
 
     // Whether nothing in the way of the row is left; if not, the row an upsert updated instead, or null.
-    private bool IsUnique(SqlUniqueConstraint[] constraints, long? oldRowId, long rowId, SqlValue[] row, out SqlTableRow? updated)
+    private bool IsUnique(SqlUniqueConstraint[] constraints, SqlRowChange? change, long rowId, SqlValue[] row, out SqlTableRow? updated)
     {
         foreach (SqlUniqueConstraint constraint in constraints)
         {
-            if (constraint.FindConflict(table, oldRowId, rowId, row) is long conflict && !Clears(constraint, conflict, rowId, row, out updated))
+            if (constraint.FindConflict(table, change, rowId, row) is long conflict && !Clears(constraint, conflict, rowId, row, out updated))
             {
                 return false;
             }
@@ -101,11 +103,11 @@ internal sealed class SqlRowWriter
         return action is null && ResolveUnique(constraint, conflict);
     }
 
-    private SqlTableRow Put(long? oldRowId, long rowId, SqlValue[] row)
+    private SqlTableRow Put(SqlRowChange? change, long rowId, SqlValue[] row)
     {
-        if (oldRowId is long old && old != rowId)
+        if (change is not null && change.RowId != rowId)
         {
-            context.Catalogue.RemoveRow(table, old);
+            context.Catalogue.RemoveRow(table, change.RowId);
         }
 
         context.Catalogue.PutRow(table, rowId, row);

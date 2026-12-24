@@ -41,9 +41,16 @@ whole, so damage it passed over would be lost or written on. The Sql library is 
 - Two rows of one unique key are both read, and the key stays taken until both are gone. SQLite trusts a unique index and
   NOT NULL when it plans a query, so there `WHERE key = 1` finds one of the two rows and `IS NULL` on a NOT NULL column finds
   none; here every row is tested. `OR REPLACE` deletes and an upsert updates only the one with the larger rowid (observed for two
-  rows; concluded for more, and for the later row of a WITHOUT ROWID table) (BL-726). An UPDATE here checks every column's constraints, SQLite only those it sets.
+  rows; concluded for more, and for the later row of a WITHOUT ROWID table) (BL-726).
+- An UPDATE, and an upsert's DO UPDATE, is held to a unique key only when it sets a column the key depends on, the rowid, or a
+  column of a WITHOUT ROWID table's PRIMARY KEY, whether or not the value differs (observed: 3.50.4 for a plain key, 3.53.4 for
+  the rest). A key depends on the columns of its terms, of its expressions and of its partial index's WHERE, and on those a
+  generated column among them is computed from. Checking the others deleted another row under `OR REPLACE` without a message
+  (BL-946). Snip's own: a column that writing the row changes though it is not set (a NULL that becomes a DEFAULT, a wrong STORED
+  value) counts as set, so that no second row gets the key. NOT NULL and CHECK are still checked for every column, SQLite's only
+  for those set.
 - No expression of an index is evaluated on reading (BL-725). The first statement that compares a key of a UNIQUE index
-  computes every row's; a SELECT, a DELETE and an INSERT of a NULL key compare none. While an expression fails for a stored
+  computes every row's; a SELECT, a DELETE, an INSERT of a NULL key and an UPDATE not held to the key compare none. While an expression fails for a stored
   row, its key is not known, as index b-trees are not read, so a statement that compares keys fails with that error, `OR
   IGNORE` and `OR REPLACE` too, and so does a save, which leaves the file as it was. SQLite has the row's key in its index.
   Deleting the row ends this.

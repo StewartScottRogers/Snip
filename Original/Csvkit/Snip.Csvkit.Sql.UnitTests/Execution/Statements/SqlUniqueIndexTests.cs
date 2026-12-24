@@ -88,7 +88,7 @@ public sealed class SqlUniqueIndexTests
 
     private static SqlValue[] Row(long value) => [SqlValue.FromInteger(value)];
 
-    private SqlUniqueIndex NewIndex() => new("t.a", [SqlCollations.Binary], null, KeyOf);
+    private SqlUniqueIndex NewIndex() => new("t.a", [SqlCollations.Binary], null, KeyOf, () => new HashSet<int> { 0 });
 
     private SqlValue[]? KeyOf(long rowId, SqlValue[] row)
     {

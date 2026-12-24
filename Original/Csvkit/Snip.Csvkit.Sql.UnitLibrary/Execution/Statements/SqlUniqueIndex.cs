@@ -17,11 +17,13 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// <param name="collations">Each term's collation.</param>
 /// <param name="onConflict">The constraint's own ON CONFLICT, or null.</param>
 /// <param name="keyOf">A row's key from its rowid and values, or null when it has none.</param>
+/// <param name="columnsRead">The columns a key depends on, asked for only when an UPDATE needs them.</param>
 internal sealed class SqlUniqueIndex(
     string label,
     IReadOnlyList<SqlCollation> collations,
     SqlConflictResolution? onConflict,
-    Func<long, SqlValue[], SqlValue[]?> keyOf)
+    Func<long, SqlValue[], SqlValue[]?> keyOf,
+    Func<IReadOnlySet<int>> columnsRead)
 {
     private readonly Dictionary<long, SqlValue[]> keysByRowId = [];
     private readonly Dictionary<SqlValue[], SortedSet<long>> rowIdsByKey = new(new SqlUniqueKeyComparer(collations));
@@ -31,6 +33,9 @@ internal sealed class SqlUniqueIndex(
 
     /// <summary>What <c>UNIQUE constraint failed: label</c> names it by.</summary>
     internal string Label { get; } = label;
+
+    /// <summary>The columns a key depends on.</summary>
+    internal IReadOnlySet<int> ColumnsRead => columnsRead();
 
     /// <summary>The constraint's own ON CONFLICT, or null.</summary>
     internal SqlConflictResolution? OnConflict { get; } = onConflict;

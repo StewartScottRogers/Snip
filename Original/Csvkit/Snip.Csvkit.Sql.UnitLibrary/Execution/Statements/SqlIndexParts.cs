@@ -35,7 +35,7 @@ internal static class SqlIndexParts
 
     /// <summary>What holds rows to a UNIQUE index's keys; a key with a NULL term conflicts with nothing, so it is not kept.</summary>
     internal static SqlUniqueIndex Unique(SqlIndexKeys keys, string label, SqlConflictResolution? onConflict) =>
-        new(label, [.. keys.Parts.Select(part => part.Collation)], onConflict, (rowId, row) => keys.KeyOf(rowId, row) is SqlValue[] key && !Array.Exists(key, value => value.IsNull) ? key : null);
+        new(label, [.. keys.Parts.Select(part => part.Collation)], onConflict, (rowId, row) => keys.KeyOf(rowId, row) is SqlValue[] key && !Array.Exists(key, value => value.IsNull) ? key : null, () => keys.ColumnsRead);
 
     private static SqlIndexPart ConstraintPart(SqlTable table, SqlIndexedColumn term)
     {

@@ -30,16 +30,43 @@ internal readonly record struct SqlUniqueConstraint(SqlUniqueIndex? Index)
 
     /// <summary>The rowid of another row that a row conflicts with, or null.</summary>
     /// <param name="table">The table.</param>
-    /// <param name="oldRowId">The row's own rowid before an UPDATE, or null for an INSERT.</param>
+    /// <param name="change">An UPDATE's change of the row, which conflicts with nothing it is not held to; null for an INSERT.</param>
     /// <param name="rowId">The row's rowid.</param>
     /// <param name="row">The row's values as stored.</param>
-    internal long? FindConflict(SqlTable table, long? oldRowId, long rowId, SqlValue[] row)
+    internal long? FindConflict(SqlTable table, SqlRowChange? change, long rowId, SqlValue[] row)
     {
-        if (Index is not null)
+        if (change is not null && !Holds(table, change))
         {
-            return Index.FindConflict(Index.KeyOf(rowId, row), oldRowId);
+            return null;
         }
 
-        return rowId == oldRowId || table.FindRow(rowId) is null ? null : rowId;
+        return Index is null ? FindRowIdConflict(table, change, rowId) : Index.FindConflict(Index.KeyOf(rowId, row), change?.RowId);
     }
+
+    private static long? FindRowIdConflict(SqlTable table, SqlRowChange? change, long rowId) =>
+        change?.RowId == rowId || table.FindRow(rowId) is null ? null : rowId;
+
+    /// <summary>
+    /// Whether an UPDATE is held to the constraint: when it sets a column the key depends on, or what names the row (its rowid, or
+    /// a column of a WITHOUT ROWID table's PRIMARY KEY), whether or not the value differs (observed). A key it sets nothing of
+    /// may be another row's too in a database file, and is let be. A column Snip itself gives another value than the row had
+    /// (REPLACE's DEFAULT for a NULL, a STORED value the file had wrong) counts as set, so no second row of a key is made.
+    /// </summary>
+    /// <param name="table">The table, which still has the row as it was.</param>
+    /// <param name="change">The change, its row as it is to be stored.</param>
+    private bool Holds(SqlTable table, SqlRowChange change)
+    {
+        if (Index is null || change.NewRowId is not null || IsSetIn(change, table.PrimaryKey?.Index.Keys.ColumnsRead))
+        {
+            return true;
+        }
+
+        SqlValue[] before = table.FindRow(change.RowId)!;
+        return IsSetIn(change, Index.ColumnsRead) || Index.ColumnsRead.Any(column => IsAnother(before[column], change.Row[column]));
+    }
+
+    private static bool IsSetIn(SqlRowChange change, IReadOnlySet<int>? columns) => columns is not null && change.ColumnsSet.Overlaps(columns);
+
+    // The place of a VIRTUAL column is null until it is read; the columns it is computed from are compared themselves.
+    private static bool IsAnother(SqlValue? before, SqlValue after) => before is not null && !SqlValue.AreIdentical(before, after);
 }
