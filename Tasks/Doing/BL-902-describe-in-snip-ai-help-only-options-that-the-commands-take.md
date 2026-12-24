@@ -34,3 +34,4 @@ Decided by Claude under Stewart's delegation: the help changes, not the commands
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: fc5dbc01 918b1357 b191e7a3 8374a2f7.
