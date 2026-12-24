@@ -16,9 +16,9 @@
 # On Linux it also mounts an XFS and a btrfs disk made in image files, for the tests of files that share
 # extents (ADR-0264); without them those end Inconclusive.
 #
-# On Linux it also downloads the pinned fd, ripgrep, fzf, gdu, eza, bat, jq and Miller, so their
-# differential tests compare Snip with them. duff and csvkit publish no binary, and on Windows and
-# macOS no upstream is installed: those differential tests end Inconclusive.
+# On Linux it also downloads the pinned fd, ripgrep, fzf, gdu, eza, bat, jq and Miller, and on macOS
+# the pinned gdu, so their differential tests compare Snip with them. duff and csvkit publish no
+# binary, and on Windows no upstream is installed: those differential tests end Inconclusive.
 #
 # It is a workflow of its own, not a job in ci.yml, because these tests take far longer than the
 # fast tests: inside CI they would hold every CI run, and the dark factory's merge to master that
@@ -141,54 +141,17 @@ jobs:
         continue-on-error: true
         run: dotnet build -c Release
 
-      # Downloads the pinned release of the eight upstreams that publish a Linux binary, so their
-      # differential tests compare Snip with them. Get-UpstreamBinaries.ps1 trusts an asset's SHA-256
-      # on first use (ADR-0015), and a fresh runner always is one, so each asset's expected SHA-256 is
-      # recorded first and the script throws on any other. A moved pin whose hash is not changed here
-      # fails too: the new asset's name has no line below, which leaves a second recorded hash.
-      #
-      # Each hash is the SHA-256 GitHub's release API gives for the asset. ripgrep, fzf, gdu, jq and
-      # Miller also publish a checksums file with the release, and eza lists its checksums in the
-      # release notes; theirs are the same. fd and bat publish none, so theirs rest on GitHub alone.
-      #
-      # Each tool has its own folder, process and time limit, so one that cannot be fetched leaves only
-      # its own SNIP_UPSTREAM_* variable unset (its tests end Inconclusive). No downloaded program runs
-      # before its hash has matched, and a copy of a tool the runner came with is never used. This step
-      # and the test steps are given no token, and the checkout above leaves none in .git/config.
+      # The pinned releases that .github/integration/Install-PinnedUpstreams.ps1 records a hash for: eight on
+      # Linux, gdu alone on macOS. The differential tests then compare Snip with them. No downloaded
+      # program runs before its hash has matched. This step and the test steps are given no token, and the
+      # checkout above leaves none in .git/config. When it fails, the job goes on and the tests of a
+      # missing tool end Inconclusive; the report step at the end of the log says what was compared.
       - name: Install the pinned upstreams
-        if: runner.os == 'Linux'
+        if: runner.os != 'Windows'
         continue-on-error: true
         timeout-minutes: 15
         shell: pwsh
-        run: |
-          $sums = [ordered]@{
-            fd      = '7e2d07fa2b8807642aaec67b7e2972a9fbe4db26fcb340a7372392db42b26694  fd-v10.5.2-x86_64-unknown-linux-musl.tar.gz'
-            ripgrep = '54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0  ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz'
-            fzf     = '7eb7b8db41cd3d996979cc816e79221613aa841ab895943b4156fca44177d4a5  fzf-0.76.0-linux_amd64.tar.gz'
-            gdu     = 'a65ac69f50eba435e3a095e1e83a6749e1c90674773c471887050bee9ea21e66  gdu_linux_amd64.tgz'
-            eza     = 'e06eebab74b73d6b7d51a796a353824b001bea82df077706382e100815d28904  eza_x86_64-unknown-linux-musl.tar.gz'
-            bat     = '350b244087c555d316f82c3c2ee45e3273b4dac2530890be892452eb8aa3d22c  bat-v0.27.0-x86_64-unknown-linux-musl.tar.gz'
-            jq      = 'b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f  jq-linux-amd64'
-            Miller  = '2077af0043ad9e65e9037a86d137779c6b48ee4e199810c7d58ddcf2068cb0d9  miller-6.24.0-linux-amd64.tar.gz'
-          }
-          $root = Join-Path $env:RUNNER_TEMP 'upstream'
-          $bin = (New-Item -ItemType Directory -Force (Join-Path $root 'bin')).FullName
-          foreach ($tool in $sums.Keys) {
-            $hash, $asset = $sums[$tool] -split '  '
-            $folder = Join-Path $root "download/$tool"
-            $hashes = New-Item -ItemType Directory -Force (Join-Path $folder '.hashes')
-            Set-Content -LiteralPath (Join-Path $hashes "$asset.sha256") -Value $hash -NoNewline
-            timeout 90 pwsh -NoProfile -File ./Get-UpstreamBinaries.ps1 -Upstream $tool -Destination $folder
-            $exit = $LASTEXITCODE
-            if ($exit -ne 0) { "::warning::$tool was not downloaded (exit $exit), so its differential tests end Inconclusive."; continue }
-            if (@(Get-ChildItem -LiteralPath $hashes).Count -ne 1) { "::warning::$tool's asset is not $asset, so its hash was not checked and its differential tests end Inconclusive."; continue }
-            Get-ChildItem -LiteralPath $folder -File | Move-Item -Destination $bin
-          }
-          # Checks each program's version. It also searches PATH, hence the test for our own folder.
-          . ./Set-DifferentialEnvironment.ps1 -UpstreamDirectory $bin
-          $set = @(Get-ChildItem env:SNIP_UPSTREAM_* | Where-Object { $_.Value.StartsWith("$bin/") })
-          $set | ForEach-Object { "$($_.Name)=$($_.Value)" } | Tee-Object -FilePath $env:GITHUB_ENV -Append
-          if ($set.Count -ne $sums.Count) { throw "only $($set.Count) of $($sums.Count) upstreams are at their pinned version" }
+        run: ./.github/integration/Install-PinnedUpstreams.ps1 -Directory (Join-Path $env:RUNNER_TEMP 'upstream')
 
       # snip disk --exclusive-size counts the bytes files share on the disk, which the runner's ext4
       # cannot do (ADR-0264). So this makes an XFS and a btrfs disk in image files on this throw-away

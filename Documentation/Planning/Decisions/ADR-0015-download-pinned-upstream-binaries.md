@@ -29,17 +29,27 @@ Inconclusive until a separate decision supplies them.
 
 Lanes and interactive sessions compare on their own computer with the cache above. On GitHub,
 `.github/workflows/integration.yml` is the only workflow that installs an upstream (Stewart approved the
-longer runs on 2026-12-23, BL-804):
+longer runs on 2026-12-23, BL-804, and gdu on macOS on 2026-12-24, BL-869):
 
 | Job | Compared with the pinned release | Inconclusive |
 |---|---|---|
 | Linux | fd, ripgrep, fzf, gdu, eza, bat, jq, Miller | duff, csvkit |
-| Windows, macOS | none | all ten |
+| macOS | gdu | the other nine |
+| Windows | none | all ten |
 
-A fresh runner would trust every asset on first use, so the workflow records each asset's expected
-SHA-256 before it runs `Get-UpstreamBinaries.ps1`, and says there where each hash came from. Moving a pin
-means changing that tool's line too; until then its tests end Inconclusive there, as they do when its
-download fails, and the other tools are still compared.
+A fresh runner would trust every asset on first use, so `.github/integration/Install-PinnedUpstreams.ps1`
+holds each asset's expected SHA-256, one line per tool under the runner's system and processor, says where
+each hash came from, and runs `Get-UpstreamBinaries.ps1 -RequireRecordedHash`: an asset without a line is not
+downloaded, and one with another hash is not unpacked. A runner with another processor than the lines are for
+is an error that says so. Moving a pin means changing that tool's line too; until then its tests end
+Inconclusive there, as they do when its download fails. Each such tool gets an error annotation, and the other
+tools are still compared. The end of the job's log lists the upstreams compared, the counts of each test
+project and every test that passed, since a green job can hold failed comparisons.
+
+A test of an upstream leaves out macOS only when it cannot run there, and says why: gdu's names that are not
+UTF-8, which APFS refuses, and its terminal tests, which need util-linux's `script`.
+Its test of a pipe, socket or device as a root still has to follow (BL-876).
+
 ## Consequences
 
 Good: any lane, on Windows, Linux or macOS, can measure eight of the ten upstreams with one command,
