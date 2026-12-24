@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: [BL-804]
-touches: [.github/workflows/integration.yml]
+touches: [.github/integration/Install-PinnedUpstreams.ps1, .github/workflows/integration.yml]
 requirement: none
 created: 2026-12-23
 completed:
@@ -29,6 +29,7 @@ BL-595 measured jq's macOS date answers on a runner and corrected snip, and the 
 
 ## Notes
 
+- 2026-12-24: BL-869 moved the downloads to `.github/integration/Install-PinnedUpstreams.ps1`, which macOS runs too. jq there is one more line under `'Darwin arm64'`: `jq = '<SHA-256>  jq-macos-arm64'`. Then say so in the workflow's comments and in ADR-0015's table.
 - 2026-12-24: GitHub is short of macOS machines, and jobs wait for hours or are given up. Criterion 1 needs a run that really started there.
 
 ## Log
