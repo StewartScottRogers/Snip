@@ -36,3 +36,4 @@ in `src/cli.rs`, `main.rs` and `walk.rs` at v10.5.2, and in `Documentation/Produ
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: bcaa17e9 af778b9c c41a78d9 b2475260.
