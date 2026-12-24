@@ -38,9 +38,12 @@ Also --git-repos-no-status computes the state it does not show; with a broken in
 - touches widened: refs, objects, the index, configuration and link lookup decide these statuses as much as Status and Repos do, a looping link
   crashed snip in Snip.Eza.Tree, and Snip.Eza.Metadata now tells a regular file from a pipe or device. No other eza task was in Doing.
 - Rules and bounds: ADR-0326.
-- Compared with the pinned eza 0.23.5, exit code, stdout and stderr: about 330 hand-made repositories on Linux and 43 on Windows, five or six command
-  lines each; 23 link cases on both; 11 command lines with a FILE in another case on Windows; 400 random repositories (ignore rules,
-  tracked files, nested .git folders) and 150 with core.ignorecase on Linux; listings of 40,000 and 10,000 files on Linux.
+- The two cases about paths, a FILE in another case and the `..` of a repository's top, are EzaGitRepositories' lookup, so Snip.Eza.UnitTests pins them.
+- Compared with the pinned eza 0.23.5, exit code, stdout and stderr. With the final code: 26 command lines about links, broken links and `..` on
+  Linux and on Windows, all the same. With the build before the last change (how a repository is chosen for a path, and rewrites for the quality gates):
+  about 360 hand-made repositories on Linux, five or six command lines each, where only the cases below differ, and 400 random repositories (ignore
+  rules, tracked files, nested .git folders) and 150 with core.ignorecase on Linux, none different. Earlier builds: 43 repositories and 11 command lines with a
+  FILE in another case on Windows, and listings of 40,000 and 10,000 files on Linux. That full set was not repeated with the final code.
 - Left different, on Linux unless said: junk packed-refs in --git-repos (`- -`, eza `+ -`); an index path starting with `/`; names that are not UTF-8, which .NET cannot open;
   core.ignorecase on with names that differ only in case side by side; a named pipe as config, index or .gitignore, where eza hangs and snip does not.
 - Network paths in a repository's files were tried on snip only, with a host that does not exist: no wait.

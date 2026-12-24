@@ -80,7 +80,7 @@ internal sealed class EzaRealPaths(bool windows)
         int linkCount = 0;
         while (segments.TryPop(out string? segment))
         {
-            current = IsDots(segment) ? Climb(current, segment) : Path.Join(current, NameOnDisk(current, segment));
+            current = Next(current, segment);
             if (new FileInfo(current).LinkTarget is not string target)
             {
                 continue;
@@ -95,16 +95,19 @@ internal sealed class EzaRealPaths(bool windows)
             }
         }
 
-        return linkCount == 0 ? new EzaRealPath(current, EndsInLink: false, IsBroken: false) : Reached(given, current, endsInLink);
+        return Reached(given, current, endsInLink, linkCount);
     }
 
-    private static EzaRealPath Reached(string given, string target, bool endsInLink) =>
-        Path.Exists(target) ? new EzaRealPath(target, endsInLink, IsBroken: false) : Broken(given);
+    private static EzaRealPath Reached(string given, string target, bool endsInLink, int linkCount) =>
+        linkCount == 0 || Path.Exists(target) ? new EzaRealPath(target, endsInLink, IsBroken: false) : Broken(given);
 
     private static EzaRealPath Broken(string given) => new(given, EndsInLink: false, IsBroken: true);
 
     private static string Climb(string directory, string segment) =>
         segment == "." ? directory : Path.GetDirectoryName(directory) ?? directory;
+
+    private string Next(string directory, string segment) =>
+        IsDots(segment) ? Climb(directory, segment) : Path.Join(directory, NameOnDisk(directory, segment));
 
     // Puts a link's target before the names still to follow; false when it is on a network share the given path is not on.
     private bool TryEnter(string target, string given, Stack<string> segments, ref string current)
