@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-426, BL-702]
-touches: [Original/Miller/Snip.Miller.UnitLibrary/MillerUnportedOptions.cs, Original/Miller/Snip.Miller.UnitTests/MillerUnportedOptionsTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerInPlaceRun.cs, Original/Miller/Snip.Miller.UnitLibrary/IMillerFiles.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerDiskFiles.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRun.cs, Original/Miller/Snip.Miller.UnitTests/FakeMillerFiles.cs, Original/Miller/Snip.Miller.UnitTests/MillerDiskFilesTests.cs, Original/Miller/Snip.Miller.UnitTests/MillerInPlaceRunTests.cs, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerInPlaceDifferentialTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
+touches: [Original/Miller/Snip.Miller.UnitLibrary/MillerUnportedOptions.cs, Original/Miller/Snip.Miller.UnitTests/MillerUnportedOptionsTests.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerAiHelp.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerInPlaceRun.cs, Original/Miller/Snip.Miller.UnitLibrary/IMillerFiles.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerDiskFiles.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRun.cs, Original/Miller/Snip.Miller.UnitTests/FakeMillerFiles.cs, Original/Miller/Snip.Miller.UnitTests/MillerDiskFilesTests.cs, Original/Miller/Snip.Miller.UnitTests/MillerInPlaceRunTests.cs, Original/Miller/Snip.Miller.UnitLibrary/IMillerReplacementFile.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerDiskReplacementFile.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerRewrittenFile.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerLosslessInput.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerInputOpener.cs, Original/Miller/Snip.Miller.UnitLibrary/MillerOutput.cs, Original/Miller/Snip.Miller.UnitLibrary/CLAUDE.md, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerComparer.cs, Documentation/Planning/Decisions/ADR-0329-snip-data-i-replaces-a-file-only-with-the-complete-output-of-a-run-that-succeeded.md, Documentation/Planning/Decisions/README.md, Conformance/Miller/Snip.Conformance.Miller.IntegrationTests/MillerInPlaceDifferentialTests.cs, Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-23
 ---
 # BL-703 — Rewrite files in place with snip data -I, keeping the original when a run fails
 
@@ -42,17 +42,21 @@ Differences to keep, each with a line in `KnownDifferences.txt`: no temporary fi
 
 ## Acceptance criteria
 
-- [ ] `MillerInPlaceDifferentialTests` compares the files, exit code, stdout and stderr with mlr on copies for the measured cases above that are not listed as differences.
-- [ ] Unit tests pin that the original keeps its bytes and no temporary file is left after a data error, a DSL failure, a write that fails half way and a move that fails.
-- [ ] A unit test pins that inside `SideEffectGate.StartRefusing` no file is created or changed.
-- [ ] A unit test pins that a file holding the byte 0xE9 in Latin-1 text keeps its bytes and the run exits 1.
-- [ ] A test off Windows pins that the file's mode is kept.
-- [ ] `-I` is gone from `MillerUnportedOptions`, and `snip --ai-help` names it as working.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.UnitLibrary passes every gate.
+- [x] `MillerInPlaceDifferentialTests` compares the files, exit code, stdout and stderr with mlr on copies for the measured cases above that are not listed as differences.
+- [x] Unit tests pin that the original keeps its bytes and no temporary file is left after a data error, a DSL failure, a write that fails half way and a move that fails.
+- [x] A unit test pins that inside `SideEffectGate.StartRefusing` no file is created or changed.
+- [x] A unit test pins that a file holding the byte 0xE9 in Latin-1 text keeps its bytes and the run exits 1.
+- [x] A test off Windows pins that the file's mode is kept.
+- [x] `-I` is gone from `MillerUnportedOptions`, and `snip --ai-help` names it as working.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Miller.UnitLibrary passes every gate.
 
 ## Notes
+
+- 2026-12-23: `touches` widened to the new files for the replacement and the input check, `MillerInputOpener` (stops at input that would be lost), `MillerOutput` (records go to the file, `tee > stdout` does not), `MillerComparer` (a runner per case) and the ADR. No other task in Doing names them.
+- Decisions, and what else was measured: ADR-0329.
 
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 643aaf2c 6581c36c 233423c2 fd55a443 c5148e1a ab2f4b9c d006a1c9.
+- 2026-12-23: Doing -> Done. snip data -I rewrites each file with its own run as mlr does, and keeps the original whenever a run fails (ADR-0329).
