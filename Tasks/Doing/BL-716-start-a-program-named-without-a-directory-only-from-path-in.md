@@ -30,3 +30,4 @@ Found in BL-691 by reading, not measured for these ports. `Process.Start` looks 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 80bcf514 480d2111.
