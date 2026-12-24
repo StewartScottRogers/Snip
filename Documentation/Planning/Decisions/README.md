@@ -337,3 +337,4 @@ as one line.
 | [0395](ADR-0395-a-difference-becomes-a-task-only-when-it-matters-to-somebody-who-uses-snip.md) | A difference becomes a task only when it matters to somebody who uses Snip | Accepted | 2026-12-24 |
 | [0398](ADR-0398-snip-search-starts-its-programs-as-rg-does-and-gives-cmd-exe-nothing-to-run-in-a-file-name.md) | snip search starts its programs as rg does, and gives cmd.exe nothing to run in a file name | Accepted | 2026-12-24 |
 | [0397](ADR-0397-snip-find-opens-each-walked-entry-by-the-name-its-folder-lists-on-windows.md) | snip find opens each walked entry by the name its folder lists on Windows, as fd does | Accepted | 2026-12-24 |
+| [0399](ADR-0399-the-snip-executable-expands-wildcards-in-snip-data-s-arguments-on-windows.md) | The snip executable expands wildcards in snip data's arguments on Windows | Accepted | 2026-12-24 |

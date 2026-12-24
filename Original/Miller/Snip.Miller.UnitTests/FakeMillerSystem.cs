@@ -50,18 +50,25 @@ internal sealed class FakeMillerSystem : IDslEnvironmentVariables, IMillerProces
     /// <summary>Gets or sets a value indicating whether standard output is the process's own, as for the <c>snip</c> executable, and not a writer of the caller's.</summary>
     public bool OutputIsProcessOutput { get; set; } = true;
 
-    public MillerSystem System => new(this, this.Files, this, this, TimeProvider.System, "windows/amd64", _ => this.OutputIsTerminal, _ => this.OutputIsProcessOutput);
+    /// <summary>Gets or sets the command line of the process; without it, <see cref="RunWith"/> has each argument in double quotes, as .NET starts a program.</summary>
+    public string? CommandLine { get; set; }
+
+    public MillerSystem System => new(this, this.Files, this, this, TimeProvider.System, "windows/amd64", _ => this.OutputIsTerminal, _ => this.OutputIsProcessOutput, () => this.CommandLine ?? string.Empty);
 
     public static (int ExitCode, string Output, string Error) RunWith(FakeMillerSystem system, string standardInput, params string[] arguments)
     {
         using StringWriter output = new();
         using StringWriter error = new();
         using StringReader input = new(standardInput);
-        int exitCode = new MillerCommand(system.System, system.PortedVerbs).Run(new SnipInvocation(arguments, input, output, error, CancellationToken.None));
+        string commandLine = system.CommandLine ?? "snip data " + string.Join(' ', arguments.Select(InDoubleQuotes));
+        int exitCode = new MillerCommand(system.System with { CommandLine = () => commandLine }, system.PortedVerbs).Run(new SnipInvocation(arguments, input, output, error, CancellationToken.None));
         return (exitCode, output.ToString(), error.ToString());
     }
 
     public static (int ExitCode, string Output, string Error) Run(params string[] arguments) => RunWith(new FakeMillerSystem(), string.Empty, arguments);
+
+    private static string InDoubleQuotes(string argument) =>
+        '"' + argument.Replace(@"\", @"\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + '"';
 
     public string? Get(string name) => this.Variables.GetValueOrDefault(name);
 

@@ -76,6 +76,9 @@ internal static class MillerAiHelp
           `snip data help find <text>...` of each with the text in its name, not in its description. Both mind upper and lower case, and stop
           with exit 2 at a part not yet ported. A name not found is a message on standard output, exit 0. After flags alone, `find` also says
           "No help found", as mlr does.
+        - Wildcards on Windows: outside MSYS2 and Git Bash (`MSYSTEM` unset) snip itself, as mlr.exe, turns every argument that is a pattern of `*`, `?` or
+          `[a-z]` into the names it matches, quoted or not, and an expression or separator too. Letter case counts, hidden files match, and a pattern without a match stays.
+          `'...'` holds one argument also in `cmd.exe`. Not in the .NET API and the MCP server, where a pattern is a file name.
         - In place: `-I` replaces each named file with the output of its own run (`NR`, `FILENUM` and `@` variables start anew), print text and passed
           comments included; standard output gets only `put -v` trees and what `tee`, `emit` or `fmtnum` sends there. A run that fails keeps its
           file as it was and stops, exit 1; files before it stay rewritten. `.gz` and `.z` files are compressed again. Refused: no file, `-n`, `--prepipe`,

@@ -15,6 +15,9 @@ public sealed class MillerCommand : ISnipCommand
     /// <summary>What a shell reports for a program that SIGPIPE ended: 128 and the signal's number.</summary>
     private const int EndedByClosedPipe = 141;
 
+    /// <summary>The exit code of a Go program that panics.</summary>
+    private const int EndedByPanic = 2;
+
     private readonly Func<CancellableCalls, MillerSystem> systemForOneRun;
     private readonly IReadOnlyDictionary<string, IMillerVerb> portedVerbs;
 
@@ -85,6 +88,15 @@ public sealed class MillerCommand : ISnipCommand
         }
     }
 
+    /// <summary>
+    /// Tells whether the arguments are a command line that mlr.exe would expand: on Windows, outside MSYS2, whose shell has done it, and only for
+    /// the snip executable. A caller of the .NET API or the MCP server gives arguments, not a command line (ADR-0399).
+    /// </summary>
+    private static bool ArgumentsAreExpanded(MillerSystem system, TextWriter givenOutput) =>
+        IsWindows(system) && string.IsNullOrEmpty(system.Environment.Get("MSYSTEM")) && system.IsProcessOutput(givenOutput);
+
+    private static bool IsWindows(MillerSystem system) => system.Platform.StartsWith("windows/", StringComparison.Ordinal);
+
     private int Run(SnipInvocation given, CancellableCalls calls)
     {
         SnipInvocation invocation = given with { Input = calls.Watch(given.Input), Output = calls.Watch(given.Output), Error = calls.Watch(given.Error) };
@@ -100,12 +112,24 @@ public sealed class MillerCommand : ISnipCommand
         MillerOutputColours outputColours = new(system.Environment.Get, system.IsProcessOutput(invocation.Output));
         try
         {
+            if (ArgumentsAreExpanded(system, given.Output))
+            {
+                MillerWindowsArguments arguments = MillerWindowsArguments.Of(given.Arguments, system.CommandLine(), system.Files.NamesInFolder);
+                invocation.Error.Write(arguments.ErrorText);
+                if (arguments.Panics)
+                {
+                    return EndedByPanic;
+                }
+
+                invocation = invocation with { Arguments = arguments.Values };
+            }
+
             return new MillerRun(system, invocation, this.portedVerbs, new MillerRunSettings(floatFormat, errorReasons, runColours, outputColours)).Run();
         }
         catch (OutputReaderGoneException)
         {
             // MillerRun answers for records; this is for help, whose failed writes mlr ignores on Windows.
-            return system.Platform.StartsWith("windows/", StringComparison.Ordinal) ? SnipExitCodes.Success : EndedByClosedPipe;
+            return IsWindows(system) ? SnipExitCodes.Success : EndedByClosedPipe;
         }
         finally
         {

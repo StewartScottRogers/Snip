@@ -4,12 +4,12 @@ namespace Snip.Miller.Options;
 
 /// <summary>
 /// Splits text into words as a POSIX shell would, without expansion: the
-/// <c>go-shellquote</c> rules Miller's <c>-s</c> uses. Spaces, tabs and newlines separate
+/// <c>go-shellquote</c> rules Miller's <c>-s</c> uses, and on Windows its whole command line. Spaces, tabs and newlines separate
 /// words; single quotes keep everything; double quotes let a backslash escape only
 /// <c>$</c>, backquote, <c>"</c>, backslash and newline; a backslash outside quotes escapes
 /// the next character, and a backslash-newline joins lines.
 /// </summary>
-internal sealed class MillerShellWords
+public sealed class MillerShellWords
 {
     private const string WordSeparators = " \t\n";
 
@@ -26,6 +26,8 @@ internal sealed class MillerShellWords
     private MillerShellWords(string text) => this.text = text;
 
     /// <summary>Splits <paramref name="text"/> into words, or gives go-shellquote's error text.</summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The words, up to the one with the error when there is one.</returns>
     public static (List<string> Words, string? Error) Split(string text)
     {
         MillerShellWords splitter = new(text);

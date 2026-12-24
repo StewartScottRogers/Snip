@@ -46,6 +46,9 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
 
     private const int DiskFullResult = unchecked((int)0x80070070);
 
+    /// <summary>Everything in the folder itself: without these, .NET leaves out what is hidden or a system file.</summary>
+    private static readonly EnumerationOptions EveryName = new() { AttributesToSkip = FileAttributes.None, IgnoreInaccessible = false };
+
     private static readonly char[] Separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
 
     private static readonly Type[] FileFailures = [typeof(IOException), typeof(UnauthorizedAccessException), typeof(ArgumentException)];
@@ -89,6 +92,19 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
         catch (Exception exception) when (IsFileFailure(exception))
         {
             throw new IOException($"open {path}: {this.ReasonFor(path, exception)}", exception);
+        }
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string>? NamesInFolder(string path)
+    {
+        try
+        {
+            return [.. Directory.EnumerateFileSystemEntries(path, "*", EveryName).Select(entry => Path.GetFileName(entry))];
+        }
+        catch (Exception exception) when (IsFileFailure(exception))
+        {
+            return null;
         }
     }
 

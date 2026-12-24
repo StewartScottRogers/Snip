@@ -24,7 +24,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 
 - `MillerRun` follows mlr's two passes. Pass one is `MillerCommandLineParser` with the scan closure: each `IMillerVerb.Scan` measures its arguments, and help and flag errors stop the run there. Pass two (`Build`) makes the transformers in chain order, which is when DSL parse errors and `put -v` output appear. Then the reader is checked, then the writer.
 - `VerbWiring/` holds an adapter each for Basic, Reshape, Stats, Join and the DSL, `nothing`, `OutputVerbAdapter` for `tee` and `split`, and `FamilyVerbAdapter` for every library written against `Snip.Miller.Verbs.Contracts` (ADR-0233). Such a library lists its verbs in its own catalogue, which `MillerVerbCatalogue` reads: porting one changes nothing here.
-- A test takes a verb out of `FakeMillerSystem.PortedVerbs`, or adds one.
+- On Windows `MillerCommand` expands the arguments as mlr.exe does, for the executable only (ADR-0399).
 - A verb that ignores input (`seqgen`) runs through `BatchedSourceTransformer` when it is first. `MillerChain` gives a record the context its verb emits it with (ADR-0240).
 - `skip-trivial-records` sets `Reader.SkipTrivialRecords` as it is built. `join` copies the value then.
 - `put` and `filter` share one `DslVerbEnvironment` per chain (`MillerDslSeams`), so function literals are numbered across `then`.
@@ -54,7 +54,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - `StartReading` starts a prepipe command: with the file itself as standard input, through `WindowsCommandStart` or `UnixCommandStart`.
   - `Start` gives `| command` and `tee -p` a `CommandInput`: quiet while the pipe has room for what a gone command left.
     `EndCommands` ends what the run left open (ADR-0359).
-  - Only `MillerProcesses` and what starts or holds a program are excluded from coverage. Tests use `FakeMillerSystem`.
+  - Only what starts or holds a program is excluded from coverage. Tests use `FakeMillerSystem` (`PortedVerbs`).
 - `MillerRun` sets the command's `MillerFloatOutputFormat` (`--ofmt`) before it builds a verb (ADR-0341).
 - `MillerOutputColours` decides the colours, a verb's own flags (`MillerVerbColours`); `MillerRunColours` has those of redirects, `tee`, `split` and map text (ADR-0349).
 - `--tz` sets `TZ` in the run's environment, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, also when a program sets it. On Windows only `UTC` is found (ADR-0267).

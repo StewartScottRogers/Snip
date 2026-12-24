@@ -28,6 +28,31 @@ public sealed class MillerDiskFilesTests
     }
 
     [TestMethod]
+    public void NamesInFolder_Folder_GivesFilesAndFoldersAlsoHiddenOnes()
+    {
+        string hidden = this.Write("hidden.csv", string.Empty);
+        this.Write(".dot", string.Empty);
+        Directory.CreateDirectory(Path.Combine(this.directory, "sub", "deeper"));
+        if (OperatingSystem.IsWindows())
+        {
+            File.SetAttributes(hidden, FileAttributes.Hidden | FileAttributes.System);
+        }
+
+        IReadOnlyList<string>? names = new MillerDiskFiles(OperatingSystem.IsWindows()).NamesInFolder(this.directory);
+
+        Assert.AreEqual(".dot|hidden.csv|sub", string.Join('|', names!.Order(StringComparer.Ordinal)));
+    }
+
+    [TestMethod]
+    public void NamesInFolder_NoFolder_GivesNull()
+    {
+        MillerDiskFiles files = new(OperatingSystem.IsWindows());
+
+        Assert.IsNull(files.NamesInFolder(Path.Combine(this.directory, "missing")));
+        Assert.IsNull(files.NamesInFolder(this.Write("a.csv", string.Empty)));
+    }
+
+    [TestMethod]
     public void ReadText_MissingFile_GivesGosOpenError()
     {
         string path = Path.Combine(this.directory, "missing");

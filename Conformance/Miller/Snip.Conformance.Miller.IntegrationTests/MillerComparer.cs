@@ -158,6 +158,23 @@ internal static class MillerComparer
     }
 
     /// <summary>
+    /// Compares the two programs beside files and with environment variables of the case's own, and also the files each leaves, with a runner that may start
+    /// them in its own way.
+    /// </summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="files">The files both programs run beside, instead of the usual ones.</param>
+    /// <param name="environment">The variables set over the neutral ones, or removed where the value is null.</param>
+    /// <param name="runner">Runs both programs.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>mlr's result, which snip's equals.</returns>
+    public static async Task<ProcessResult> AssertMatchesWithWrittenFilesAsync(
+        TestContext context, FixtureTreeBuilder files, IReadOnlyDictionary<string, string?> environment, IProcessRunner runner, params string[] arguments)
+    {
+        DifferentialCase differentialCase = new(["data"], arguments) { Environment = NeutralEnvironmentWith(environment), ComparesWrittenFiles = true };
+        return AssertIsMatch(differentialCase, await RunCaseAsync(context, differentialCase, fixture: files, runner: runner));
+    }
+
+    /// <summary>
     /// Compares the two programs as <see cref="AssertMatchesWithWrittenFilesAsync(TestContext, FixtureTreeBuilder, IProcessRunner, string[])" />, for a chain
     /// that mlr 6.24.0 itself sometimes deadlocks on: a run of mlr that <see cref="IsMlrDeadlock" /> recognises is written to the test's output and repeated,
     /// up to <see cref="DifferentialHarness.UpstreamRunLimit" /> runs. When mlr deadlocks in all of them, the test fails.
@@ -216,6 +233,29 @@ internal static class MillerComparer
         Assert.AreEqual((2, 2), (outcome.Upstream.ExitCode, outcome.Snip.ExitCode));
         Assert.AreEqual(Encoding.UTF8.GetString(outcome.Upstream.StandardOutput.Span), Encoding.UTF8.GetString(outcome.Snip.StandardOutput.Span));
         Assert.AreEqual(panic[..(panic.IndexOf('\n', StringComparison.Ordinal) + 1)], Encoding.UTF8.GetString(outcome.Snip.StandardError.Span));
+    }
+
+    /// <summary>
+    /// Compares the two programs where mlr panics over its arguments: exit code 2, standard output, and standard error up to the goroutine trace, which
+    /// snip leaves out (ADR-0124), are the same.
+    /// </summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="files">The files both programs run beside, instead of the usual ones.</param>
+    /// <param name="environment">The variables set over the neutral ones, or removed where the value is null.</param>
+    /// <param name="runner">Runs both programs.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>A task that ends when the comparison has.</returns>
+    public static async Task AssertPanicsAlikeAsync(
+        TestContext context, FixtureTreeBuilder files, IReadOnlyDictionary<string, string?> environment, IProcessRunner runner, params string[] arguments)
+    {
+        DifferentialCase differentialCase = new(["data"], arguments) { Environment = NeutralEnvironmentWith(environment) };
+        DifferentialOutcome outcome = await RunCaseAsync(context, differentialCase, fixture: files, runner: runner);
+        string error = Encoding.UTF8.GetString(outcome.Upstream.StandardError.Span);
+        int trace = error.IndexOf("\n\ngoroutine ", StringComparison.Ordinal);
+        Assert.IsGreaterThanOrEqualTo(0, trace, $"mlr did not panic: {error}");
+        Assert.AreEqual((2, 2), (outcome.Upstream.ExitCode, outcome.Snip.ExitCode));
+        Assert.AreEqual(Encoding.UTF8.GetString(outcome.Upstream.StandardOutput.Span), Encoding.UTF8.GetString(outcome.Snip.StandardOutput.Span));
+        Assert.AreEqual(error[..(trace + 1)], Encoding.UTF8.GetString(outcome.Snip.StandardError.Span));
     }
 
     /// <summary>Finds the pinned mlr, or ends the test Inconclusive where it is not installed.</summary>

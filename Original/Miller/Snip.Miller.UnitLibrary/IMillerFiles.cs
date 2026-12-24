@@ -27,6 +27,11 @@ internal interface IMillerFiles : IDslProgramFileReader, IDslOutputFiles, IMille
     /// <exception cref="IOException">The file cannot be opened, or is a folder; the message is Go's.</exception>
     Stream OpenVerbFile(string path);
 
+    /// <summary>Lists a folder, for the wildcards in the arguments.</summary>
+    /// <param name="path">The folder.</param>
+    /// <returns>The names of its files and folders, hidden ones too, in no particular order; <see langword="null"/> when it is no folder or cannot be listed.</returns>
+    IReadOnlyList<string>? NamesInFolder(string path);
+
     /// <summary>Makes a folder and the missing folders above it (<c>split --folder</c>). A folder that exists is left as it is.</summary>
     /// <param name="path">The folder.</param>
     /// <exception cref="IOException">It cannot be made; the message is Go's (<c>mkdir x: ...</c>), naming the folder that failed.</exception>

@@ -143,6 +143,20 @@ nothing to stdout.
 | `--icsv cat rag.csv` (header `a,b`, data `1,2,3`) | `mlr: CSV header/data length mismatch 2 != 3 at filename rag.csv row 2` | 1 |
 | `--ijson cat in.csv` | `mlr: invalid character 'a' looking for beginning of value` | 1 |
 
+### Wildcards and single quotes on Windows
+
+mlr.exe expands its own arguments (`pkg/platform/getargs_windows.go`), measured on 2026-12-24 with arguments passed exactly and no shell. It does
+nothing when `MSYSTEM` holds any text. `snip data` does the same for the snip executable only (ADR-0399).
+
+| Argument | What mlr reads |
+|---|---|
+| `*.csv`, `?.csv`, `[ab]*`, `[^a-z]*` | The matches in the order of their UTF-8 bytes, so `B2.csv` before `a.csv`. Letter case counts. `.hidden.csv` and hidden files match. `"*.csv"` in quotes expands too |
+| `sub/*.csv`, `./*.csv`, `*/c.csv` | `sub\c.csv`, `a.csv`, and `one\c.csv` then `two\c.csv` |
+| `nomatch*`, `[a` (malformed) | The argument as it is |
+| `--ifs *`, `put "*"`, `-*` | Expanded like a file name; a match such as `-n` is then an option |
+| `'$c = 1'`, `'*.csv'` | One argument without its quotes, also when `cmd.exe` split it at the spaces; then expanded |
+| `it's.csv` | The file, after `mlr: internal error: could not parse Windows raw command line: Unterminated single-quoted string` on standard error |
+
 ### Exit codes
 
 | Exit | Means |

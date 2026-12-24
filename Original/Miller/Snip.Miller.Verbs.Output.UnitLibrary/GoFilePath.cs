@@ -1,7 +1,7 @@
 namespace Snip.Miller.Verbs.Output;
 
-/// <summary>Go's <c>filepath.Join</c>, which <c>split --folder</c> makes its paths with and mlr's error texts show.</summary>
-internal static class GoFilePath
+/// <summary>Go's <c>filepath.Join</c>, which <c>split --folder</c> and wildcards on Windows make their paths with, and mlr's error texts show.</summary>
+public static class GoFilePath
 {
     private static readonly char[] Separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
 
