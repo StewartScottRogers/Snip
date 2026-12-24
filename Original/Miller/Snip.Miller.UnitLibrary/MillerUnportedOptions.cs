@@ -13,8 +13,7 @@ internal static class MillerUnportedOptions
     private static readonly Func<MillerOptions, string?>[] Checks =
     [
         options => options.DoInPlace ? "-I" : null,
-        options => options.Reader.Prepipe is null ? null : Prepipe(options.Reader),
-        options => options.Reader.FileInputEncoding == MillerFileInputEncoding.Zstd ? "--zstdin" : null,
+        options => options.Reader.FileInputEncoding == MillerFileInputEncoding.Zstd && !MillerPrepipe.IsAskedForBy(options.Reader) ? "--zstdin" : null,
         options => options.DslPreloadFileNames.Count > 0 ? "--load and --mload" : null,
         options => options.NrProgressMod > 0 ? "--nr-progress-mod" : null,
         options => options.Colorization == MillerColorization.Always ? "-C" : null,
@@ -43,6 +42,4 @@ internal static class MillerUnportedOptions
             || unportedInputFormats.Contains(options.Reader.InputFileFormat)
             || unportedOutputFormats.Contains(options.Writer.OutputFileFormat);
     }
-
-    private static string Prepipe(MillerReaderOptions reader) => reader.PrepipeIsRaw ? "--prepipex" : "--prepipe";
 }

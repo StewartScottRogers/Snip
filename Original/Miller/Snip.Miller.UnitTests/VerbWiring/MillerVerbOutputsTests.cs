@@ -107,5 +107,9 @@ public sealed class MillerVerbOutputsTests
         public string? RunProgram(Dsl.Functions.MillerProgramRequest request) => null;
 
         public TextWriter Start(string command) => writer;
+
+        public bool ShellIsCmd => false;
+
+        public Stream StartReading(string command, string? inputFile, TextReader standardInput) => Stream.Null;
     }
 }

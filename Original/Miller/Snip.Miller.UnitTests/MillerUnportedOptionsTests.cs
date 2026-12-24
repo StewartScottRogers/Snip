@@ -6,8 +6,6 @@ public sealed class MillerUnportedOptionsTests
 {
     [TestMethod]
     [DataRow(new[] { "-I", "cat", "in.csv" }, "-I")]
-    [DataRow(new[] { "--prepipe", "cat", "cat" }, "--prepipe")]
-    [DataRow(new[] { "--prepipex", "cat", "cat" }, "--prepipex")]
     [DataRow(new[] { "--zstdin", "cat" }, "--zstdin")]
     [DataRow(new[] { "--load", "x.mlr", "cat" }, "--load and --mload")]
     [DataRow(new[] { "--nr-progress-mod", "10", "cat" }, "--nr-progress-mod")]
@@ -24,7 +22,6 @@ public sealed class MillerUnportedOptionsTests
     }
 
     [TestMethod]
-    [DataRow("--prepipe-zcat")]
     [DataRow("--zstdin")]
     [DataRow("--mload")]
     [DataRow("--nr-progress-mod")]
@@ -41,6 +38,12 @@ public sealed class MillerUnportedOptionsTests
     [DataRow("--gzin")]
     [DataRow("--zin")]
     [DataRow("--bz2in")]
+    [DataRow("--prepipe")]
+    [DataRow("--prepipex")]
+    [DataRow("--prepipe-gunzip")]
+    [DataRow("--prepipe-zcat")]
+    [DataRow("--prepipe-zstdcat")]
+    [DataRow("--prepipe-bz2")]
     [DataRow("--infer-octal")]
     [DataRow("-S")]
     [DataRow("-A")]

@@ -48,6 +48,8 @@ internal static class MillerOptionsCopy
         to.CommentHandling = from.CommentHandling;
         to.CommentString = from.CommentString;
         to.FileInputEncoding = from.FileInputEncoding;
+        to.Prepipe = from.Prepipe;
+        to.PrepipeIsRaw = from.PrepipeIsRaw;
     }
 
     private static void CopyOutput(MillerWriterOptions from, MillerWriterOptions to)
