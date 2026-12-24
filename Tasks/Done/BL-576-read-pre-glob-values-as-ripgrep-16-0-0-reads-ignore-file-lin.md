@@ -42,7 +42,7 @@ reference that one. Measured on rg 16.0.0 with files `n` and `d/m` and `--pre` a
   reach `--pre-glob`.
 - The strict parse is given the value with its `!`, so `GlobSyntaxException.Pattern` names it as rg does and `MatcherBuilder`
   needed no change.
-- When rg parses the values (also without `--pre`, and before the pattern) is BL-823. Joining this reader with `OverrideGlobs` is BL-824.
+- When rg parses the values (also without `--pre`, and before the pattern) is BL-828. Joining this reader with `OverrideGlobs` is BL-829.
 
 ## Log
 

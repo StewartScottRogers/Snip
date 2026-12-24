@@ -1,5 +1,5 @@
 ---
-id: BL-824
+id: BL-829
 title: Read -g, --pre-glob and ripgrep 16 ignore-file lines through one shared glob line reader
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-824 — Read -g, --pre-glob and ripgrep 16 ignore-file lines through one shared glob line reader
+# BL-829 — Read -g, --pre-glob and ripgrep 16 ignore-file lines through one shared glob line reader
 
 ## Goal
 

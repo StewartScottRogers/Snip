@@ -1,5 +1,5 @@
 ---
-id: BL-823
+id: BL-828
 title: Refuse a bad --pre-glob in snip search even when no --pre runs, before any later error
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-823 — Refuse a bad --pre-glob in snip search even when no --pre runs, before any later error
+# BL-828 — Refuse a bad --pre-glob in snip search even when no --pre runs, before any later error
 
 ## Goal
 
