@@ -35,3 +35,4 @@ Measured on rg 16.0.0 (Windows) in BL-066:
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 85a9e183 64358385 db405df1.
