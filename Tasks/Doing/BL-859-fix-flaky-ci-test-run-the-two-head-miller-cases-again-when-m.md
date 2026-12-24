@@ -35,3 +35,4 @@ Only this deadlock may lead to another run. A crash of any other kind, or a diff
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: dbf95d72 eaaf8d6a afa6a2f6.
