@@ -272,6 +272,9 @@ public sealed class DirectoryBrowserTests
     }
 
     [TestMethod]
+    public void Top_BeforeATreeIsListed_IsNone() => Assert.IsNull(browser.Top);
+
+    [TestMethod]
     [DataRow("Name")]
     [DataRow("Type")]
     public void OpenFilter_UnmarksButKeepsTheSelectedRow(string kind)

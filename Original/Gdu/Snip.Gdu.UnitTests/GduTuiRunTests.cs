@@ -238,6 +238,6 @@ public sealed class GduTuiRunTests
     {
         GduOptions parsed = GduCommandLine.Parse(arguments, machine.ConfigFiles).Options!;
         SnipInvocation invocation = new(arguments, TextReader.Null, TextWriter.Null, TextWriter.Null, CancellationToken.None);
-        return new GduTuiRun(machine.Environment(), invocation, parsed, _ => throw new InvalidOperationException()).TuiOptions();
+        return new GduTuiRun(machine.Environment(), invocation, parsed, _ => throw new InvalidOperationException(), database: null).TuiOptions();
     }
 }

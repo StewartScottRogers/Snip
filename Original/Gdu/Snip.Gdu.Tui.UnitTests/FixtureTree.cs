@@ -30,7 +30,7 @@ internal sealed class FixtureTree : IScanFileSystem
     /// <summary>Called with each directory's path as the scan reads it.</summary>
     public Action<string> OnReadDirectory { get; set; } = _ => { };
 
-    public bool IsWindows => false;
+    public bool IsWindows { get; init; }
 
     public char DirectorySeparator => '/';
 
@@ -50,7 +50,8 @@ internal sealed class FixtureTree : IScanFileSystem
     public ScanOutcome ScanAgainWith(IScanFilter filter, IReadOnlyList<string> paths) =>
         new DirectoryScanner(this, filter, new ScanOptions { Sequential = true }).ScanAsDirectoriesAsync(paths, CancellationToken.None).GetAwaiter().GetResult();
 
-    public string GetFullPath(string path) => path;
+    // Windows drops the dots a name ends with.
+    public string GetFullPath(string path) => IsWindows ? path.TrimEnd('.') : path;
 
     public ScanEntry? GetEntry(string fullPath) => entries.GetValueOrDefault(fullPath);
 

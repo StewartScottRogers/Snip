@@ -8,6 +8,7 @@ internal sealed class DeletionState
     private Action? quit;
     private DeletionProgress? running;
     private bool isGuarding;
+    private StartedDeletion? unfinished;
 
     /// <summary>Gets or sets a value indicating whether to ask before anything is deleted: until the user answers "don't ask me again".</summary>
     public bool AsksFirst { get; set; } = true;
@@ -15,13 +16,16 @@ internal sealed class DeletionState
     /// <summary>Notes that a deletion of one or more items has begun, and holds up quitting until it has ended.</summary>
     /// <param name="session">The UI.</param>
     /// <param name="progress">How far it has come.</param>
-    public void Begin(TuiSession session, DeletionProgress progress)
+    /// <param name="deletion">The deletion. What it has deleted leaves the database too when the UI ends before it does.</param>
+    public void Begin(TuiSession session, DeletionProgress progress, StartedDeletion deletion)
     {
         running = progress;
+        unfinished = deletion;
         if (!isGuarding)
         {
             isGuarding = true;
             session.GuardQuitting(quitNow => AskToQuit(session, quitNow));
+            session.DoAtTheEnd(StoreWhatIsFinished);
         }
     }
 
@@ -29,7 +33,14 @@ internal sealed class DeletionState
     public void End()
     {
         running = null;
+        unfinished = null;
         quit?.Invoke();
+    }
+
+    private void StoreWhatIsFinished()
+    {
+        unfinished?.ChangeTree();
+        unfinished?.StoreTree();
     }
 
     private bool AskToQuit(TuiSession session, Action quitNow)

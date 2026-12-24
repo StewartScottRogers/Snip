@@ -15,7 +15,10 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - The file is untrusted: every page is read at most once and every length is checked before use. `Load_AnyByteChanged_LoadsOrFails` replaces each byte of a small database: keep it green.
 - After a change to the writer, check a database of some thousand files with a real SQLite's `PRAGMA integrity_check` and with the pinned gdu: only they read the index.
 
-BadgerDB (`--db x.badger`) and databases in the terminal UI are not ported; `GduUnportedOptions` answers them.
+- In the terminal UI (ADR-0328), `StoreScan` with `isStopped` stores a scan its user can stop, `StoreChanges` writes a tree back after items of it were
+  deleted, and `Close` ends the writing. `DatabaseFileWriter` is the only writer: after a deletion it leaves a file alone that another program changed.
+
+BadgerDB (`--db x.badger`) is not ported; `GduUnportedOptions` answers it.
 
 ## Side effects
 

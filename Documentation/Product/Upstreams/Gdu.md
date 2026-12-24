@@ -40,8 +40,8 @@ non-interactively by itself (measured: every run below, output to a pipe, printe
 exited without `-n`). The first port covers that non-interactive mode: the listing, `--summarize`,
 `--top`, `--depth`, the filters and the JSON export and import. The terminal UI (browsing, sorting,
 columns, ignoring, help, scan progress) followed in ADR-0196, deleting and emptying in ADR-0204, scanning again (`r`) in ADR-0315, marking items to delete them or print their paths in ADR-0316, the shell,
-opening an item and Ctrl+Z in ADR-0312, the name and type filters (`/`, `T`) in ADR-0318, viewing files (`v`) in ADR-0313, and the config file's `style:` and `sorting:` in ADR-0320; its other keys, the mouse, the web UI (`--web`), BadgerDB storage (`--db x.badger`), `--db` in the
-terminal UI, archive browsing in the terminal UI and of bzip2 and xz tar files (the rest is ADR-0215), the terminal UI's disk screen (the table is ADR-0235) and `--self-update` are later
+opening an item and Ctrl+Z in ADR-0312, the name and type filters (`/`, `T`) in ADR-0318, viewing files (`v`) in ADR-0313, and the config file's `style:` and `sorting:` in ADR-0320; its other keys, the mouse, the web UI (`--web`), BadgerDB storage (`--db x.badger`),
+archive browsing in the terminal UI and of bzip2 and xz tar files (the rest is ADR-0215), the terminal UI's disk screen (the table is ADR-0235) and `--self-update` are later
 work, filed as their own tasks by the wiring task.
 
 ## Measurements
@@ -105,6 +105,9 @@ The SQLite file holds `items` (one row per file and directory with its totals, c
 `parent_id, name`) and `metadata`: `top_dir_path`, and `analysis`, the JSON
 `{"format":1,"root":"<absolute path>","state":"complete"}`. The state is `unfinished` while the scan runs and `stopped` when
 its user stopped it. The errors are in the table below.
+
+In the terminal UI (ADR-0328) deleting, emptying and `r` change the database too, and a database that cannot be loaded is an error before the
+UI starts. In a listing from `-r`, snip deletes only what is still as it was stored, until `r`; gdu deletes whatever has the name.
 
 ### JSON export and import
 

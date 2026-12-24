@@ -204,6 +204,14 @@ public sealed class TuiSessionTests
     }
 
     [TestMethod]
+    public void Press_QAfterALongScanThatADatabaseKeeps_Quits()
+    {
+        SessionDriver driver = AfterScanOf(TimeSpan.FromMinutes(1), new GduTuiOptions { Database = new TuiDatabase(_ => null, new FixtureTree()) });
+
+        Assert.IsNotNull(driver.Type("q").Session.Outcome);
+    }
+
+    [TestMethod]
     public void Press_QDuringALongScan_AsksWhetherToAbandonIt()
     {
         SessionDriver driver = new();

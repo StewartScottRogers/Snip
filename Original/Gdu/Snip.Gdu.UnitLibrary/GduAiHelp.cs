@@ -55,7 +55,8 @@ internal static class GduAiHelp
           under their directories, which then total only those files, else `--depth <n>` the tree to depth n.
         - `-D`, `--db <file>`: also store the scan in an SQLite database, replacing the one there; a file gdu did not
           make is refused. `-r`, `--read-from-storage`: list the scan of that same directory from `--db` without
-          scanning; it works with every listing option and with `-o`. Neither works in the terminal UI: pass `-n`.
+          scanning; it works with every listing option and with `-o`. In the terminal UI, deleting, emptying and
+          `r` update the database; a listing from `-r` deletes only what is still as it was stored, until `r`.
         - `-d`, `--show-disks`: instead of a listing, the mounted disks of Linux and macOS as a table (Device, Size,
           Used, Free, Used%, Mount point); directories given are not scanned. On Windows it is gdu's error, exit 1. A
           network mount that does not answer holds it up, as it does gdu. At a terminal add `-n`.
@@ -88,8 +89,8 @@ internal static class GduAiHelp
           change it. A colour is a W3C name in lower case or `#rrggbb`.
 
         Not yet ported (exit 2, "not yet ported from gdu"): `--mouse`, `--collapse-path` and the config
-        file's `browse-parent-dirs` in the terminal UI, `--db` there or naming a `.badger`
-        directory, `--show-disks` there off Windows,
+        file's `browse-parent-dirs` in the terminal UI, `--db` naming a `.badger`
+        directory, `--show-disks` in the terminal UI off Windows,
         and `--archive-browsing` in the terminal UI or over a tar file compressed with bzip2 or xz.
 
         Not supported, by design (exit 2, "not supported, by design"), because Snip never touches the
