@@ -8,10 +8,8 @@ namespace Snip.Conformance.Gdu;
 /// <remarks>
 /// Both programs are given <c>--config-file empty.yaml</c>, so the developer's own <c>.gdu.yaml</c> does not leak in.
 /// Output goes to a pipe, so gdu runs non-interactively. Off Windows disk usage counts the blocks the file system
-/// allocated (snip reads them with lstat on Linux and macOS, ADR-0142), so every case run on all platforms shows the apparent
-/// size (<c>-a</c>). The rows Gdu.md measured without <c>-a</c>, and those whose stderr carries the operating system's
-/// error text, were compared on Windows and on Linux (ext4) and run on those two only: macOS is unmeasured. Absolute
-/// paths match because the harness runs both programs at the same path.
+/// allocated (snip reads them with lstat on Linux and macOS, ADR-0142). Absolute paths match because the harness runs
+/// both programs at the same path.
 /// </remarks>
 [TestClass]
 [TestCategory("Integration")]
@@ -78,7 +76,6 @@ public sealed class GduDifferentialTests
         await AssertMatchesGduAsync(commandLine.Split(' '));
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
     [DataRow("t")]
     [DataRow("-n t")]
     [DataRow("-np t")]
@@ -98,7 +95,6 @@ public sealed class GduDifferentialTests
         await AssertMatchesGduAsync(fixtureRoot => ["-npa", "-i", Path.Combine(fixtureRoot, "t", "a"), "t"]);
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
     public async Task IgnoreDirs_DiskUsage_LeavesTheAbsolutePathOut_MatchesGdu() =>
         await AssertMatchesGduAsync(fixtureRoot => ["-np", "-i", Path.Combine(fixtureRoot, "t", "a"), "t"]);
 
@@ -131,7 +127,6 @@ public sealed class GduDifferentialTests
         await AssertMatchesGduAsync(commandLine.Split(' '));
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
     [DataRow("-np nosuch")]
     [DataRow("-np -f nosuch.json")]
     [DataRow("-np -X nosuch t")]
@@ -147,7 +142,6 @@ public sealed class GduDifferentialTests
         await AssertMatchesGduAsync(commandLine.Split(' '));
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
     public async Task ConfigFile_Missing_IsIgnoredWithAWarning_MatchesGdu() =>
         await AssertMatchesGduAsync(_ => ["--config-file", "nosuch.yaml", "-npa", "t/c"], withEmptyConfig: false);
 
@@ -169,6 +163,11 @@ public sealed class GduDifferentialTests
     public async Task DynamicCompletion_AnswersTheCompletionScripts_MatchesGdu(params string[] arguments) =>
         await AssertMatchesGduAsync(_ => arguments, withEmptyConfig: false);
 
+    // macOS names its temporary directory through a link, /var or /tmp, while a program that asks where it runs is told
+    // /private/var or /private/tmp: an absolute path to ignore must be the latter to match anything.
+    private static string ResolveMacOSTemporaryDirectory(string path) =>
+        OperatingSystem.IsMacOS() && Directory.Exists("/private" + path) ? "/private" + path : path;
+
     private Task AssertMatchesGduAsync(params string[] arguments) => AssertMatchesGduAsync(_ => arguments);
 
     private async Task AssertMatchesGduAsync(Func<string, string[]> argumentsAt, bool withEmptyConfig = true)
@@ -182,7 +181,7 @@ public sealed class GduDifferentialTests
         DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-gdu-");
         try
         {
-            string fixtureRoot = Path.Combine(temporary.FullName, "fixture");
+            string fixtureRoot = Path.Combine(ResolveMacOSTemporaryDirectory(temporary.FullName), "fixture");
             string[] arguments = argumentsAt(fixtureRoot);
             DifferentialCase differentialCase = new(["disk"], withEmptyConfig ? ["--config-file", EmptyConfigFile, .. arguments] : arguments);
             DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), gdu, SnipExecutablePath)

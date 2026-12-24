@@ -3,7 +3,7 @@ namespace Snip.Conformance.Gdu;
 /// <summary>
 /// Runs <c>snip disk</c> with <c>--show-annexed-size</c> and <c>--exclusive-size</c> and the pinned gdu 6.0.0 on the same tree of
 /// git-annex links and of files that share no extents, and compares exit code, standard output and standard error byte for byte.
-/// No case runs on macOS, which is not measured (ADR-0264); <see cref="GduSharedExtentsDifferentialTests"/> has files that share extents.
+/// <see cref="GduSharedExtentsDifferentialTests"/> has files that share extents.
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
@@ -44,7 +44,6 @@ public sealed class GduSizeMeasureDifferentialTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
     [DataRow("-npA t")]
     [DataRow("-npaA t")]
     [DataRow("-npLA t")]
@@ -54,7 +53,6 @@ public sealed class GduSizeMeasureDifferentialTests
     public async Task ShowAnnexedSize_MatchesGdu(string commandLine) => await AssertMatchesGduAsync(commandLine);
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
     [DataRow("-np --no-prefix --exclusive-size t")]
     [DataRow("-npL --no-prefix --exclusive-size t")]
     [DataRow("-npa --no-prefix --exclusive-size t")]

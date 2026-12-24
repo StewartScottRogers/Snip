@@ -8,7 +8,6 @@ namespace Snip.Conformance.Gdu;
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
-[OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
 public sealed class GduIgnoreFileDifferentialTests
 {
     private static readonly string SnipExecutablePath =

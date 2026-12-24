@@ -4,6 +4,7 @@ namespace Snip.Conformance.Gdu;
 /// Compares what <c>snip disk</c> and the pinned gdu 6.0.0 write to a pseudo-terminal, byte for byte: the coloured listing and
 /// what turns its colours off (ADR-0294). Every case passes <c>-p</c>, since snip does not show gdu's progress line yet.
 /// </summary>
+/// <remarks>Linux only: the pseudo-terminal is util-linux's <c>script</c>, and macOS's program of that name takes other options.</remarks>
 [TestClass]
 [TestCategory("Integration")]
 [OSCondition(OperatingSystems.Linux)]
