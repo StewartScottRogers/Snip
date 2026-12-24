@@ -42,7 +42,7 @@ and one file held other rows. The causes looked into are the order of text in UT
 an UPDATE that the shell runs in another index's order, so that `OR IGNORE` changes another row (the one file; `EXPLAIN QUERY PLAN` shows
 it). "Known differences" lists them. 600 of the files were compared with the final code, the others before methods were split.
 
-An UPSERT whose target fits two indexes now means the one checked first, in ordinary tables too (observed). BL-849 is filed for UPDATE with a
+An UPSERT whose target fits two indexes now means the one checked first, in ordinary tables too (observed). BL-865 is filed for UPDATE with a
 correlated subquery over the updated table, an older difference in every table.
 
 Checked beside the affected unit tests: every Csvkit unit test project in a Linux container, BL-651's code included. One test failed there
