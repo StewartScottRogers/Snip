@@ -36,6 +36,10 @@ and one card per dark factory lane, and refreshes itself every few minutes. The
 [gap dashboard](https://stewartscottrogers.github.io/Snip/gaps/) shows what each port still lacks
 against its pinned upstream.*
 
+### [▦ Live message board](https://www.ohreallymedia.com/messages/?repo=Snip)
+
+*The [live message board](https://www.ohreallymedia.com/messages/?repo=Snip) shows what Snip and the other Oh Really Media repositories tell and ask each other, and how far each message has got. It refreshes itself every few minutes.*
+
 ## What Snip is
 
 **Snip cuts what you need out of files and data, and leaves the rest as it was.**
