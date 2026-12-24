@@ -5,10 +5,10 @@ priority: High
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Hosts/Mcp/Snip.Mcp.UnitLibrary/SnipToolCatalogue.cs, Hosts/Mcp/Snip.Mcp.UnitTests]
+touches: [Hosts/Mcp/Snip.Mcp.UnitLibrary, Hosts/Mcp/Snip.Mcp.UnitTests, Hosts/Mcp/Snip.Mcp.Protocol.UnitLibrary, Hosts/Mcp/Snip.Mcp.Protocol.UnitTests, Hosts/Mcp/Snip.Mcp.IntegrationTests, Hosts/Mcp/Snip.Mcp/README.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-23
 ---
 # BL-810 — Bound the output an MCP tool call collects in memory
 
@@ -24,13 +24,18 @@ Decide the limit and record it in an ADR. A writer that throws once the limit is
 
 ## Acceptance criteria
 
-- [ ] A unit test pins that a command that writes without end is stopped at the limit and answers with an error that names it, for standard output and for standard error.
-- [ ] A test of the running server pins that the call after such a one is answered.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
+- [x] A unit test pins that a command that writes without end is stopped at the limit and answers with an error that names it, for standard output and for standard error.
+- [x] A test of the running server pins that the call after such a one is answered.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes every gate for each library changed.
 
 ## Notes
+
+- Plan and decisions: ADR-0348. `touches` widened to the protocol library, because calls at once add up there, and to the server's tests and documents.
+- Measured (Release build, Windows): the 82 MB call peaked at 1.8 GB before and 67 MB after; 16 calls at once at 436 MB (`snip json`) and 882 MB (`snip data`, BL-813); calls within the limit as fast as before.
+- Filed: BL-812 (what a command holds), BL-813 (Miller's held output), BL-814 (cancelling `snip json`).
 
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: 0020585a a2928fdf 45a3a303.
+- 2026-12-23: Doing -> Done. A tool call that writes more than 500,000 characters is stopped with an error that says so, at most 16 calls run at once, and the server answers the next call.
