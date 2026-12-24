@@ -53,7 +53,7 @@ covers no other folder.
    wakes the session when nothing finishes.
 3. Once every lane has pushed: push the board, create `stop-lane-status` so the board page says the lanes ended, stop the containers and
    background commands the session started, and check that no worktree holds uncommitted or unpushed work (`Test-Retirement.ps1`).
-4. Say that it is safe to reboot, and what comes first afterwards. Stewart restarts the computer: never do it for them unasked.
+4. Say in ASCII art that it is safe to reboot or exit (Stewart, 2026-12-24), and below it what comes first afterwards. Stewart restarts the computer: never do it for them unasked.
 5. If Stewart cannot wait, commit each lane's unfinished work to its own branch and push that branch, so nothing is lost.
 
 ## Retire a computer

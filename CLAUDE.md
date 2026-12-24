@@ -197,6 +197,7 @@ Its lanes test only what a change can affect, and check the format of only the c
 A finished lane is refilled right away, before any other work, while a task is ready (2026-12-23).
 When Stewart says the computer must reboot, finish the started work and start nothing new: no claim, no refill, no merge candidate. Keep
 saying what the reboot still waits for until everything has stopped, then say that it is safe (2026-12-23).
+Whenever it is safe to reboot or exit, say so in ASCII art, and use ASCII art for that only once it is true (2026-12-24).
 
 ## Dark factory
 `RunDarkFactory.cmd -Lanes Auto -Continuous` runs a shift: each lane works one task in its own git
