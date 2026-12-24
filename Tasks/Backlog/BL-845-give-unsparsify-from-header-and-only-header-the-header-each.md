@@ -1,5 +1,5 @@
 ---
-id: BL-830
+id: BL-845
 title: Give unsparsify --from-header and --only-header the header each record was read under
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-830 — Give unsparsify --from-header and --only-header the header each record was read under
+# BL-845 — Give unsparsify --from-header and --only-header the header each record was read under
 
 ## Goal
 
