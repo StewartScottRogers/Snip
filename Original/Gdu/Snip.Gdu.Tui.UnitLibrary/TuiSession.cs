@@ -26,6 +26,7 @@ internal sealed class TuiSession
     private readonly List<(Task Work, Action Finish)> workBeside = [];
     private readonly List<string> printedLines = [];
     private readonly List<Func<Action, bool>> quitGuards = [];
+    private readonly List<Action> workAtTheEnd = [];
     private readonly Dictionary<Type, object> states = [];
     private ProgressBox? progress;
     private long scanStarted;
@@ -61,6 +62,9 @@ internal sealed class TuiSession
 
     /// <summary>Gets what is listed.</summary>
     public DirectoryBrowser Browser { get; }
+
+    /// <summary>Gets or sets a value indicating whether what is listed was scanned by an earlier run and may no longer be what is on the disk.</summary>
+    public bool ListsEarlierRun { get; set; }
 
     /// <summary>Gets how the UI ended, or <see langword="null"/> while it runs.</summary>
     public GduTuiOutcome? Outcome { get; private set; }
@@ -166,6 +170,7 @@ internal sealed class TuiSession
         }
         else
         {
+            ListsEarlierRun = result.IsOfEarlierRun;
             Browser.Show(result.Root);
         }
     }
@@ -190,6 +195,17 @@ internal sealed class TuiSession
     /// <summary>Lets something hold up quitting with q or Q: work that would be lost.</summary>
     /// <param name="guard">Given what quits; returns true when it sees to quitting itself, now or later, and false to let it go on.</param>
     public void GuardQuitting(Func<Action, bool> guard) => quitGuards.Add(guard);
+
+    /// <summary>Has something done once the UI has ended, however it did, with the terminal still taken.</summary>
+    /// <param name="work">What to do.</param>
+    public void DoAtTheEnd(Action work) => workAtTheEnd.Add(work);
+
+    /// <summary>Stops a running scan and does what <see cref="DoAtTheEnd"/> asked for.</summary>
+    public void Finish()
+    {
+        StopScan();
+        workAtTheEnd.ForEach(work => work());
+    }
 
     /// <summary>Quits without asking, as the signals do.</summary>
     public void QuitNow() => End([]);
@@ -363,7 +379,8 @@ internal sealed class TuiSession
         return scanning < LongScan ? null : QuitQuestionText.DuringScan(scanning);
     }
 
-    private string? QuestionAfterScan() => longestScan < LongScan || Browser.Current is null
+    // A database keeps the scan, so quitting loses nothing.
+    private string? QuestionAfterScan() => longestScan < LongScan || Browser.Current is null || Options.Database is not null
         ? null
         : QuitQuestionText.AfterScan(longestScan, canExport: KeyActionCatalogue.Find('E') is not null);
 

@@ -52,7 +52,7 @@ public sealed class GduTui(GduTuiOptions options, TuiMachine machine)
             }
             finally
             {
-                session.StopScan();
+                session.Finish();
             }
         }
     }

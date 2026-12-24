@@ -11,7 +11,8 @@ namespace Snip.Gdu.Tui.Actions.Deletion;
 /// </summary>
 /// <param name="files">The disk.</param>
 /// <param name="inParallel">Whether the subdirectories of a deleted directory go at the same time.</param>
-internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel)
+/// <param name="findChange">Says why an item is no longer what the user was shown, just before it is deleted or emptied; <see langword="null"/> does not look.</param>
+internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel, Func<DiskItem, string?>? findChange = null)
 {
     private const string NotRegularRefusal = "only regular files can be emptied";
     private const string EscapeReason = "path escapes from parent";
@@ -61,7 +62,7 @@ internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel)
             List<DiskItem> deleted = [];
             foreach ((DiskItem item, DeletionTarget? target, string? refusal) in targets)
             {
-                string? failure = target is null ? refusal : Delete(target);
+                string? failure = target is null ? refusal : Delete(item, target);
                 if (failure is not null)
                 {
                     return new DeletionOutcome(deleted, failure);
@@ -79,14 +80,14 @@ internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel)
         DeletionTarget? target = DeletionTarget.Of(file, files.IsWindows, out string? refusal);
         return () =>
         {
-            string? failure = target is null ? refusal : Truncate(target);
+            string? failure = target is null ? refusal : Truncate(file, target);
             return new DeletionOutcome(failure is null ? [file] : [], failure);
         };
     }
 
-    private string? Delete(DeletionTarget target)
+    private string? Delete(DiskItem item, DeletionTarget target)
     {
-        if (FailureAbove(target, "RemoveAll") is string failure)
+        if ((FailureAbove(target, "RemoveAll") ?? findChange?.Invoke(item)) is string failure)
         {
             return failure;
         }
@@ -151,9 +152,9 @@ internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel)
     private string? DeleteEntry(string path, DiskEntryKind kind) =>
         kind == DiskEntryKind.Missing ? null : SideEffectGate.FindFileWriteRefusal(path) ?? files.DeleteEntry(path, kind == DiskEntryKind.Directory);
 
-    private string? Truncate(DeletionTarget target)
+    private string? Truncate(DiskItem item, DeletionTarget target)
     {
-        if (FailureAbove(target, "statat") is string failure)
+        if ((FailureAbove(target, "statat") ?? findChange?.Invoke(item)) is string failure)
         {
             return failure;
         }

@@ -80,6 +80,29 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
         SelectedRow = 0;
     }
 
+    /// <summary>Gets the top of the tree that holds the listed directory, or <see langword="null"/> before there is a tree.</summary>
+    public DiskItem? Top
+    {
+        get
+        {
+            DiskItem? top = Current;
+            while (top?.Parent is not null)
+            {
+                top = top.Parent;
+            }
+
+            return top;
+        }
+    }
+
+    /// <summary>Lists a new scan of the whole tree from its top, wherever the old one was listed. As in gdu, the filters and the ignored rows stay.</summary>
+    /// <param name="root">The top of the new scan.</param>
+    public void ReplaceTree(DiskItem root)
+    {
+        parents.Clear();
+        ReplaceCurrent(root);
+    }
+
     /// <summary>Lists the selected directory, or the parent when the <c>/..</c> row is selected; a file stays closed.</summary>
     public void OpenSelected()
     {

@@ -18,6 +18,11 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
     private const string LoadFailure = "reading stored analysis: ";
     private const string OtherVersion = LoadFailure + "the database was written by another version of gdu, scan again to replace it";
 
+    private readonly DatabaseFileWriter _writer = new(path, windows);
+
+    // The tree this run read from the database or stored in it last.
+    private (AnalysisRecord Analysis, DiskDirectory Root)? _held;
+
     /// <summary>Whether <c>--db</c> names a BadgerDB database, which this class does not read or write.</summary>
     /// <param name="path">The path as given.</param>
     public static bool IsBadger(string path)
@@ -67,22 +72,43 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
     public ScanOutcome StoreScan(ScanEntry? root, Func<ScanOutcome> scan)
     {
         ArgumentNullException.ThrowIfNull(scan);
-        if (root is not { Kind: ScanEntryKind.Directory })
-        {
-            return scan();
-        }
+        return root is { Kind: ScanEntryKind.Directory } ? StoreScan(root.FullPath, scan, () => false) : scan();
+    }
 
-        TrySave(new AnalysisRecord(root.FullPath, AnalysisRecord.Unfinished), []);
+    /// <summary>As the other overload for a scan its user can stop, of whatever is at the path: what cannot be listed is an empty directory.</summary>
+    /// <param name="rootPath">The absolute path that is scanned.</param>
+    /// <param name="scan">Runs the scan.</param>
+    /// <param name="isStopped">Tells, once the scan is over, whether it was stopped. What it found is then stored as such.</param>
+    /// <returns>The scan as the database gives it back, with its warnings, or its error.</returns>
+    public ScanOutcome StoreScan(string rootPath, Func<ScanOutcome> scan, Func<bool> isStopped)
+    {
+        ArgumentNullException.ThrowIfNull(scan);
+        ArgumentNullException.ThrowIfNull(isStopped);
+        _writer.Write(new AnalysisRecord(rootPath, AnalysisRecord.Unfinished), []);
         ScanOutcome outcome = scan();
         if (outcome.Root is not DiskDirectory directory)
         {
             return outcome;
         }
 
+        AnalysisRecord analysis = new(rootPath, isStopped() ? AnalysisRecord.Stopped : AnalysisRecord.Complete);
         IReadOnlyList<StoredItem> items = StoredItemList.Of(directory, separator);
-        TrySave(new AnalysisRecord(root.FullPath, AnalysisRecord.Complete), items);
-        return new ScanOutcome(new StoredTree(items, separator).Build(root.FullPath), null, outcome.Warnings);
+        _writer.Write(analysis, items);
+        return Hold(analysis, items, outcome.Warnings)!;
     }
+
+    /// <summary>
+    /// Stores a tree again whose items were deleted or emptied since <see cref="Load"/> or <see cref="StoreScan(string, Func{ScanOutcome}, Func{bool})"/>
+    /// gave it. A stopped scan stays one.
+    /// </summary>
+    /// <param name="root">The tree. Another than the one the database holds, as an imported export, is not stored.</param>
+    /// <returns>Why the database was left as it was, or <see langword="null"/>.</returns>
+    public string? StoreChanges(DiskItem root) => _held is { } held && held.Root == root
+        ? _writer.WriteUnlessChanged(held.Analysis, StoredItemList.Of(held.Root, separator, isStored: true))
+        : null;
+
+    /// <summary>Waits until a write that has begun is over, and keeps a scan that still runs from being stored: it stays unfinished.</summary>
+    public void Close() => _writer.Close();
 
     /// <summary>Loads the analysis of a path.</summary>
     /// <param name="rootPath">The absolute path that was scanned; it need not exist any more.</param>
@@ -91,13 +117,17 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
     {
         try
         {
+            _writer.RememberFile();
             using FileStream file = OpenForReading();
-            SqliteDatabaseReader database = new(file);
-            return CheckAnalysis(database, rootPath) is string error ? Failure(error) : LoadItems(database, rootPath);
+            return LoadChecked(new SqliteDatabaseReader(file), rootPath);
         }
         catch (SqliteCorruptException failure)
         {
             return Failure(LoadFailure + "reading the database: " + failure.Message);
+        }
+        catch (Exception failure) when (IsFileFailure(failure))
+        {
+            return Failure(LoadFailure + "reading the database: " + IgnoreFileLines.OpenFailure(path, failure, windows));
         }
     }
 
@@ -115,7 +145,7 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
             return "creating sqlite analyzer: failed to create parent directory for SQLite database: " + DirectoryFailure(failure);
         }
 
-        return TrySave(null, []) ? null : "creating sqlite analyzer: unable to open database file (14)";
+        return _writer.Write(null, []) is null ? null : "creating sqlite analyzer: unable to open database file (14)";
     }
 
     /// <summary>Removes the previous database.</summary>
@@ -147,12 +177,16 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
     /// <summary>The directory that holds a path; a file system's root holds itself.</summary>
     internal static string ParentOf(string path) => Path.GetDirectoryName(Path.GetFullPath(path)) ?? path;
 
-    private ScanOutcome LoadItems(SqliteDatabaseReader database, string rootPath)
+    private ScanOutcome LoadChecked(SqliteDatabaseReader database, string rootPath)
     {
+        if (CheckAnalysis(database, rootPath, out AnalysisRecord? analysis) is string error)
+        {
+            return Failure(error);
+        }
+
         try
         {
-            DiskDirectory? root = new StoredTree(GduSqliteDatabase.ReadItems(database), separator).Build(rootPath);
-            return root is null ? Failure(LoadFailure + "sql: no rows in result set") : new ScanOutcome(root, null, []);
+            return Hold(analysis!, GduSqliteDatabase.ReadItems(database), []) ?? Failure(LoadFailure + "sql: no rows in result set");
         }
         catch (SqliteCorruptException failure)
         {
@@ -160,13 +194,27 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
         }
     }
 
-    // gdu's checkAnalysis.
-    private static string? CheckAnalysis(SqliteDatabaseReader database, string rootPath)
+    // Null when no row is without a parent.
+    private ScanOutcome? Hold(AnalysisRecord analysis, IEnumerable<StoredItem> items, IReadOnlyList<string> warnings)
     {
+        if (new StoredTree(items, separator).Build(analysis.Root) is not DiskDirectory root)
+        {
+            return null;
+        }
+
+        _held = (analysis, root);
+        return new ScanOutcome(root, null, warnings);
+    }
+
+    // gdu's checkAnalysis.
+    private static string? CheckAnalysis(SqliteDatabaseReader database, string rootPath, out AnalysisRecord? analysis)
+    {
+        analysis = null;
         IReadOnlyDictionary<string, string> metadata = GduSqliteDatabase.ReadMetadata(database);
         if (metadata.TryGetValue(GduSqliteDatabase.AnalysisKey, out string? json))
         {
-            return AnalysisRecord.Parse(json) is AnalysisRecord analysis ? CheckRecord(analysis, rootPath) : OtherVersion;
+            analysis = AnalysisRecord.Parse(json);
+            return analysis is null ? OtherVersion : CheckRecord(analysis, rootPath);
         }
 
         // A gdu from before the record left the path alone, and its rows.
@@ -230,28 +278,6 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
     }
 
     private FileStream OpenForReading() => new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-
-    // Written beside the database and renamed over it, so a run that is killed leaves the database as it was.
-    private bool TrySave(AnalysisRecord? analysis, IReadOnlyList<StoredItem> items)
-    {
-        SideEffectGate.ThrowIfFileWriteRefused(path);
-        string written = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            using (FileStream file = new(written, FileMode.CreateNew, FileAccess.Write))
-            {
-                GduSqliteDatabase.Write(file, analysis, items);
-            }
-
-            File.Move(written, path, overwrite: true);
-            return true;
-        }
-        catch (Exception failure) when (IsFileFailure(failure))
-        {
-            File.Delete(written);
-            return false;
-        }
-    }
 
     /// <summary>Go's error for a directory it cannot make: it names the ancestor that is a file, otherwise the directory.</summary>
     internal string DirectoryFailure(Exception failure)

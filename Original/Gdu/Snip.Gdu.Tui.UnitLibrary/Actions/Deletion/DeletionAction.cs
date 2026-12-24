@@ -44,12 +44,12 @@ internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : 
     // One item that is refused keeps all of them from being touched.
     private void RunEnabled(TuiSession session, IReadOnlyList<DiskItem> items)
     {
-        ItemDeleter deleter = new(files, session.Options.DeletesInParallel);
+        ItemDeleter deleter = new(files, session.Options.DeletesInParallel, ChangeFinderOf(session));
         foreach (DiskItem item in items)
         {
             if (deleter.RefusalOf(item, mode) is string refusal)
             {
-                ShowFailure(session, item, refusal);
+                session.ShowError(FailureText(session, item, refusal));
                 return;
             }
         }
@@ -63,6 +63,10 @@ internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : 
             Start(session, items, deleter);
         }
     }
+
+    // What this run scanned is as gdu has it: whatever has the name by now is deleted.
+    private static Func<DiskItem, string?>? ChangeFinderOf(TuiSession session) =>
+        session is { ListsEarlierRun: true, Options.Database: TuiDatabase database } ? new StoredItemCheck(database.Disk).FindChange : null;
 
     private void Ask(TuiSession session, IReadOnlyList<DiskItem> items, ItemDeleter deleter)
     {
@@ -98,61 +102,40 @@ internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : 
         DeletionProgress progress = new([.. items.Select(item => NameOf(session, item))]);
         DeletionProgressPage page = new(session.Theme, acting, progress);
         IReadOnlyList<Func<DeletionOutcome>> work = [.. items.Select(item => deleter.Prepare(item, mode))];
-        state.Begin(session, progress);
+        StartedDeletion deletion = new(items, work, mode, session.Browser.Top!, session.Options.Database);
+        state.Begin(session, progress, deletion);
         session.OpenPage(page);
-        session.RunBeside(() => WorkUntilFailure(work, progress), outcomes =>
+        session.RunBeside(() => deletion.ChangeDisk(progress), outcomes =>
         {
-            session.ClosePage(page);
-            for (int index = 0; index < outcomes.Count; index++)
+            deletion.ChangeTree();
+            if (session.Options.Database is null)
             {
-                ChangeTree(items[index], outcomes[index].Changed);
-            }
-
-            ListAfter(session, items, outcomes);
-            state.End();
-        });
-    }
-
-    // The items after one that fails are left alone, as gdu does.
-    private static List<DeletionOutcome> WorkUntilFailure(IReadOnlyList<Func<DeletionOutcome>> work, DeletionProgress progress)
-    {
-        List<DeletionOutcome> outcomes = [];
-        foreach (Func<DeletionOutcome> workOnItem in work)
-        {
-            outcomes.Add(workOnItem());
-            if (outcomes[^1].Failure is not null)
-            {
-                break;
-            }
-
-            progress.FinishItem();
-        }
-
-        return outcomes;
-    }
-
-    private void ChangeTree(DiskItem item, IReadOnlyList<DiskItem> changed)
-    {
-        foreach (DiskItem gone in changed)
-        {
-            if (mode == DeletionMode.Empty && gone == item)
-            {
-                item.Parent!.ReplaceWithEmptyFile((DiskFile)item);
+                Finish(outcomes, null);
             }
             else
             {
-                gone.Parent!.Remove(gone);
+                // The page stays, so that no key changes the tree while it is stored.
+                session.RunBeside(deletion.StoreTree, storeFailure => Finish(outcomes, storeFailure));
             }
+        });
+
+        void Finish(IReadOnlyList<DeletionOutcome> outcomes, string? storeFailure)
+        {
+            session.ClosePage(page);
+            ListAfter(session, items, outcomes, storeFailure);
+            state.End();
         }
     }
 
     // After a failure the item that failed and those never reached stay marked.
-    private void ListAfter(TuiSession session, IReadOnlyList<DiskItem> items, List<DeletionOutcome> outcomes)
+    private void ListAfter(TuiSession session, IReadOnlyList<DiskItem> items, IReadOnlyList<DeletionOutcome> outcomes, string? storeFailure)
     {
+        string? stale = storeFailure is null ? null : $"The database still lists what is gone, because it was not updated: {storeFailure}";
         if (outcomes[^1].Failure is not string failure)
         {
             session.Browser.MarkedItems.Clear();
             session.Browser.ListAgain();
+            ShowFailures(session, stale);
             return;
         }
 
@@ -164,11 +147,19 @@ internal sealed class DeletionAction(DeletionMode mode, IDeletionFiles files) : 
             session.Browser.Move(Movement.First);
         }
 
-        ShowFailure(session, items[failed], failure);
+        ShowFailures(session, FailureText(session, items[failed], failure), stale);
     }
 
-    private void ShowFailure(TuiSession session, DiskItem item, string reason) =>
-        session.ShowError($"Can't {verb} {NameOf(session, item)}: {reason}");
+    private static void ShowFailures(TuiSession session, params IEnumerable<string?> failures)
+    {
+        string text = string.Join("\n\n", failures.Where(failure => failure is not null));
+        if (text.Length > 0)
+        {
+            session.ShowError(text);
+        }
+    }
+
+    private string FailureText(TuiSession session, DiskItem item, string reason) => $"Can't {verb} {NameOf(session, item)}: {reason}";
 
     private static string NameOf(TuiSession session, DiskItem item) => new DiskItemOrder(session.Options.DirectorySeparator).BaseName(item);
 }

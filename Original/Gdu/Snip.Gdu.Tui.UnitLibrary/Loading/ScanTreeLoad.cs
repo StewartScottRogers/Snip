@@ -7,17 +7,20 @@ public sealed class ScanTreeLoad
 {
     private readonly Func<IScanFilter, ScanOutcome> scan;
     private readonly ScanProgressFilter filter;
+    private readonly Func<Func<ScanOutcome>, Func<bool>, ScanOutcome> store;
 
     /// <summary>Initializes a new instance of the <see cref="ScanTreeLoad"/> class.</summary>
     /// <param name="scan">Scans the roots with the filter it is given.</param>
     /// <param name="filter">Which entries to keep.</param>
     /// <param name="roots">The absolute paths scanned, in order.</param>
-    public ScanTreeLoad(Func<IScanFilter, ScanOutcome> scan, IScanFilter filter, IReadOnlyList<string> roots)
+    /// <param name="store">Runs the scan it is given and stores the result, as stopped when its second argument then says so; <see langword="null"/> stores nothing.</param>
+    public ScanTreeLoad(Func<IScanFilter, ScanOutcome> scan, IScanFilter filter, IReadOnlyList<string> roots, Func<Func<ScanOutcome>, Func<bool>, ScanOutcome>? store = null)
     {
         ArgumentNullException.ThrowIfNull(scan);
         ArgumentNullException.ThrowIfNull(filter);
         ArgumentNullException.ThrowIfNull(roots);
         this.scan = scan;
+        this.store = store ?? ((run, _) => run());
         this.filter = new ScanProgressFilter(filter, roots);
         RootCount = roots.Count;
     }
@@ -37,7 +40,7 @@ public sealed class ScanTreeLoad
     /// <summary>Scans; returns when the scan is over.</summary>
     internal TreeLoadResult Run()
     {
-        ScanOutcome outcome = scan(filter);
+        ScanOutcome outcome = store(() => scan(filter), () => filter.IsStopped);
         return new TreeLoadResult(outcome.Root, outcome.Error);
     }
 }

@@ -24,6 +24,9 @@ internal sealed class ScanProgressFilter(IScanFilter inner, IReadOnlyList<string
     /// <summary>Gets what was kept so far.</summary>
     public ScanProgress Progress => new(Interlocked.Read(ref itemCount), Interlocked.Read(ref diskUsage), rootIndex + 1);
 
+    /// <summary>Gets a value indicating whether <see cref="Stop"/> was called.</summary>
+    public bool IsStopped => isStopped;
+
     /// <summary>Keeps nothing from now on.</summary>
     public void Stop() => isStopped = true;
 

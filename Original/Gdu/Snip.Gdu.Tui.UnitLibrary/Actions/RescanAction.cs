@@ -13,11 +13,13 @@ internal sealed class RescanAction : IKeyAction
     /// <inheritdoc/>
     public void Run(TuiSession session)
     {
-        if (session.Browser.Current is not DiskItem listed)
+        if (session.Browser.Current is not DiskItem current)
         {
             return;
         }
 
+        // A database holds the scan of a whole root, so it cannot take that of a part (gdu's Session.Rescan).
+        DiskItem listed = session.Options.Database is null ? current : session.Browser.Top!;
         ScanTreeLoad scan = session.Options.NewScan(PathsOf(listed, session.Options.DirectorySeparator));
         session.Scan(scan, result => PutInPlace(session, listed, scan, result));
     }
@@ -36,9 +38,16 @@ internal sealed class RescanAction : IKeyAction
             return;
         }
 
-        listed.Parent?.ReplaceWithNewScan(listed, scanned, scan.FiltersFiles);
         // A mark is never left on an item of the old listing.
         session.Browser.MarkedItems.Clear();
+        session.ListsEarlierRun = false;
+        if (listed.Parent is null)
+        {
+            session.Browser.ReplaceTree(scanned);
+            return;
+        }
+
+        listed.Parent.ReplaceWithNewScan(listed, scanned, scan.FiltersFiles);
         session.Browser.ReplaceCurrent(scanned);
     }
 }
