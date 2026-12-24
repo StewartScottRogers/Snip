@@ -32,3 +32,4 @@ With `EZA_ICON_SPACING` unset and `EXA_ICON_SPACING=y`, `eza -1 --icons=always .
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: a9687d7c 1c4c0e96 da3e4def.
