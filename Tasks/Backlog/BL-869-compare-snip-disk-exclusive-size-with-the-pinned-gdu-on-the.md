@@ -2,7 +2,7 @@
 id: BL-869
 title: Compare snip disk --exclusive-size with the pinned gdu on the macOS Integration runner
 priority: Normal
-assignee: Stewart
+assignee: Claude
 pipeline: direct
 depends-on: [BL-677]
 touches: [.github/workflows/integration.yml]
@@ -28,6 +28,8 @@ The SHA-256 of `gdu_darwin_arm64.tgz`, as GitHub gives it for the release asset,
 - [ ] ADR-0264 says what was measured, and each other gdu difference on macOS has a task.
 
 ## Notes
+
+- 2026-12-24: Stewart approved it: the macOS Integration job may download the pinned gdu 6.0.0. The approval is for gdu only; jq has its own (BL-814).
 
 ## Log
 
