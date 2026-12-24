@@ -26,9 +26,19 @@ public sealed class FileSystemDirectorySourceTests
     {
         foreach (string link in new[] { Path.Join(root, "r", "b", "up"), Path.Join(root, "r", "lb") })
         {
-            if (System.IO.Directory.Exists(link) || new DirectoryInfo(link).LinkTarget is not null)
+            if (new DirectoryInfo(link).LinkTarget is null)
+            {
+                continue;
+            }
+
+            // Off Windows, Directory.Delete refuses a link whose target is gone; on Windows, File.Delete refuses a directory link.
+            if (OperatingSystem.IsWindows())
             {
                 System.IO.Directory.Delete(link);
+            }
+            else
+            {
+                System.IO.File.Delete(link);
             }
         }
 

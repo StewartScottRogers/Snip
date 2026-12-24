@@ -355,7 +355,7 @@ public sealed class EzaCommandTests
 
         Assert.AreEqual(0, exitCode);
         Assert.AreEqual(string.Empty, error);
-        Assert.AreEqual($"{cells}{link} -> gone\n", output);
+        Assert.AreEqual($"{cells}{fixture.PathOf("src")}\\dead -> gone\n", output); // Windows' separator, wherever the test runs
     }
 
     [TestMethod]
