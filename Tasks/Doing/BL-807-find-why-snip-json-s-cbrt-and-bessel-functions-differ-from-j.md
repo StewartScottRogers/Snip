@@ -44,3 +44,4 @@ Start by printing the runner's processor, `ldd --version` and both programs' out
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: aec22b06 0bfa9f39 45a3a303.
