@@ -27,7 +27,9 @@ or objects are damaged has `--` for every entry and `- -`. A missing HEAD commit
 `--git-repos-no-status` reads only the branch, so it needs neither the index nor the working tree.
 
 **Links** (`EzaRealPaths`): an entry's status is that of the path it leads to; a link to a folder shows only what git has for the
-folder itself. On Windows names take the case they have on disk.
+folder itself. On Windows names take the case they have on disk. A repository answers for each path
+that starts with the argument it was read for, as both were typed, or that leads into its working tree. A link that leads nowhere has a
+status only when its path starts with the argument and passes through no other link; as an argument it finds a repository on Windows alone.
 
 **Bounds, where snip does not follow eza**
 - Only regular files are read, through `SystemRegularFile`. eza waits for ever on a named pipe in place of `config`, the index or
@@ -42,5 +44,6 @@ folder itself. On Windows names take the case they have on disk.
 
 - An object's bytes must give its id, a pack must match its index and the index its checksum, as in eza.
 - On Linux .NET cannot open a file or folder whose name is not UTF-8: a tracked one is `--` even when it changed.
+- An index path that starts with `/` makes the index damaged; eza accepts it.
 - `packed-refs` that is junk gives `- -`, where eza shows `+ -`; `includeIf` is not read.
 - This replaces ADR-0065's last consequence: a corrupt object prints `- -`.

@@ -114,6 +114,16 @@ public sealed class GitRepositoryStatusFileTests
     }
 
     [TestMethod]
+    public void StatusOf_CommitOfHeadMissing_HasEveryIndexedFileAdded()
+    {
+        using StatusRepository repository = new();
+        repository.Tracked("f").Open();
+        repository.GitFile("refs/heads/main", new string('1', 40) + "\n");
+
+        Assert.AreEqual("N-", repository.Text(GitRepositoryStatus.Open(repository.Repository.Location, repository.UserFiles), "f"));
+    }
+
+    [TestMethod]
     public void StatusOf_PathsOutsideTheWorkingTree_AreUnmodified()
     {
         using StatusRepository repository = new();
