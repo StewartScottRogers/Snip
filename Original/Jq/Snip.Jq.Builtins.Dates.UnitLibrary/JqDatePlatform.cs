@@ -12,6 +12,9 @@ public enum JqDatePlatform
     /// <summary>The Linux build, which links glibc statically: measured.</summary>
     Linux,
 
-    /// <summary>The macOS build, on Apple's Libc: from jq's and Apple's published source, not measured.</summary>
+    /// <summary>The macOS build for Apple silicon, on Apple's Libc: measured.</summary>
     MacOS,
+
+    /// <summary>The macOS build for Intel processors, which refuses NaN where the other takes it as 0: measured under Rosetta.</summary>
+    MacOSX64,
 }

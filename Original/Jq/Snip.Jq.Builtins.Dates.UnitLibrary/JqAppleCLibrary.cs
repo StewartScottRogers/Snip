@@ -1,12 +1,14 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Snip.Jq.Builtins.Dates;
 
 /// <summary>
-/// Apple's Libc as jq-1.8.2's macOS build runs on it. No Mac was measured: the behaviour is read from jq's own
-/// <c>__APPLE__</c> branches and from Apple's published Libc-1752.120.2 (BSD licences and the public domain), and written
-/// here independently (ADR-0211).
+/// Apple's Libc as jq-1.8.2's macOS builds run on it, measured on macOS 26 (ADR-0211). Apple's published
+/// Libc-1752.120.2 (BSD licences and the public domain) explains the answers; this is written independently.
 /// </summary>
 /// <param name="zone">The time zone local time is in.</param>
-internal sealed class JqAppleCLibrary(TimeZoneInfo zone) : JqUnixCLibrary(zone, UniversalZoneName, EarliestSecondMade)
+/// <param name="isNaNZero">Whether the processor converts NaN to 0 seconds, as Apple silicon does, or to none that fit.</param>
+internal sealed class JqAppleCLibrary(TimeZoneInfo zone, bool isNaNZero) : JqUnixCLibrary(zone, UniversalZoneName, EarliestSecondMade)
 {
     private const string UniversalZoneName = "UTC";
 
@@ -15,6 +17,26 @@ internal sealed class JqAppleCLibrary(TimeZoneInfo zone) : JqUnixCLibrary(zone, 
 
     /// <inheritdoc/>
     protected override string UnmadeUniversalZoneName => UniversalZoneName;
+
+    /// <inheritdoc/>
+    public override bool TryUniversal(double seconds, [NotNullWhen(true)] out JqBrokenDownTime? time)
+    {
+        return base.TryUniversal(isNaNZero && double.IsNaN(seconds) ? 0 : seconds, out time);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>Only the local year has to fit <c>tm_year</c>, not the UTC one.</remarks>
+    public override bool TryLocal(double seconds, [NotNullWhen(true)] out JqBrokenDownTime? time)
+    {
+        double converted = isNaNZero && double.IsNaN(seconds) ? 0 : seconds;
+        time = Math.Abs(converted) < long.MaxValue ? Local((long)converted) : null;
+        return time is not null;
+    }
+
+    /// <summary>Gets the UTC fields of the seconds <c>strptime</c> read with <c>%s</c>.</summary>
+    /// <param name="seconds">The seconds.</param>
+    /// <returns>The fields, or <see langword="null"/> when their year does not fit <c>tm_year</c>.</returns>
+    public JqBrokenDownTime? ToUniversal(long seconds) => IsRepresentable(seconds) ? Universal(seconds) : null;
 
     /// <summary>
     /// Gets the instant the text <c>strptime</c> read with <c>%z</c>, <c>%s</c> or <c>%Z</c> as GMT names, in local
@@ -28,8 +50,28 @@ internal sealed class JqAppleCLibrary(TimeZoneInfo zone) : JqUnixCLibrary(zone, 
     {
         ArgumentNullException.ThrowIfNull(time);
         long seconds = time.ToSeconds();
-        TryLocal(CanMake(seconds) ? seconds - offsetSeconds : -1, out JqBrokenDownTime? local);
-        return local!;
+        return Local(CanMake(seconds) ? seconds - offsetSeconds : -1)!;
+    }
+
+    /// <inheritdoc/>
+    public override long MakeUniversal(JqBrokenDownTime time)
+    {
+        MoveSecondsPastTheLastYear(time);
+        return base.MakeUniversal(time);
+    }
+
+    /// <inheritdoc/>
+    public override string? FormatUniversal(JqBrokenDownTime time, string format)
+    {
+        MoveSecondsPastTheLastYear(time);
+        return base.FormatUniversal(time, format);
+    }
+
+    /// <inheritdoc/>
+    public override string? FormatLocal(JqBrokenDownTime time, string format)
+    {
+        MoveSecondsPastTheLastYear(time);
+        return base.FormatLocal(time, format);
     }
 
     /// <inheritdoc/>
@@ -46,6 +88,10 @@ internal sealed class JqAppleCLibrary(TimeZoneInfo zone) : JqUnixCLibrary(zone, 
     }
 
     /// <inheritdoc/>
+    /// <remarks>Apple's <c>mktime</c> leaves such fields marked as standard time.</remarks>
+    protected override void SetZoneOfUnmadeLocalTime(JqBrokenDownTime time) => time.ZoneName = StandardZoneName;
+
+    /// <inheritdoc/>
     /// <remarks>jq sets <c>TZ</c> to UTC around its <c>strftime</c>, so <c>%s</c> and <c>%z</c> read UTC fields as UTC.</remarks>
     protected override string? Format(JqBrokenDownTime time, string format, bool universal)
     {
@@ -56,14 +102,43 @@ internal sealed class JqAppleCLibrary(TimeZoneInfo zone) : JqUnixCLibrary(zone, 
     /// <inheritdoc/>
     /// <remarks>
     /// Apple's <c>mktime</c> searches every second by halving for one whose local time is the wall clock's. So which of
-    /// two instants it gives when clocks go back is where the halving lands, and a time clocks skip going forward has
-    /// none and fails. Seconds outside 0 to 59 are added to the instant found.
+    /// two instants it gives when clocks go back is where the halving lands. Seconds outside 0 to 59 are added to the
+    /// instant found for the rest of the fields, or, when clocks skip that, carried into the minutes first. A time
+    /// daylight saving time skips is then taken as standard time, which makes it an hour later on the clock.
     /// </remarks>
     protected override long? MakeLocal(JqBrokenDownTime time, bool? daylightSaving)
     {
         long wallSeconds = time.ToSeconds();
-        int secondsToAdd = time.Second is >= 0 and <= 59 ? 0 : time.Second;
-        return CanMake(wallSeconds) ? SearchWallClock(wallSeconds - secondsToAdd) + secondsToAdd : null;
+        return CanMake(wallSeconds) ? SecondsOfWallClock(wallSeconds, time.Second) : null;
+    }
+
+    private long? SecondsOfWallClock(long wallSeconds, int second)
+    {
+        int secondsToAdd = second is >= 0 and <= 59 ? 0 : second;
+        return (SearchWallClock(wallSeconds - secondsToAdd) + secondsToAdd)
+            ?? SearchWallClock(wallSeconds)
+            ?? SecondsOfSkippedTime(wallSeconds);
+    }
+
+    /// <summary>
+    /// Changes fields whose seconds past 59 carry them out of the last year <c>tm_year</c> holds: Apple's <c>timegm</c>
+    /// and <c>mktime</c> write the time of day they carry to, fail on the year, and then try again with the date as it was.
+    /// </summary>
+    private static void MoveSecondsPastTheLastYear(JqBrokenDownTime time)
+    {
+        ArgumentNullException.ThrowIfNull(time);
+        long seconds = time.ToSeconds();
+        if (time.Second > 59 && seconds > LatestSecond && seconds - time.Second <= LatestSecond)
+        {
+            JqBrokenDownTime carried = JqBrokenDownTime.FromSeconds(JqCalendar.FloorModulo(seconds, JqCalendar.SecondsPerDay));
+            (time.Hour, time.Minute, time.Second) = (carried.Hour, carried.Minute, carried.Second);
+        }
+    }
+
+    private long? SecondsOfSkippedTime(long wallSeconds)
+    {
+        long seconds = wallSeconds - OffsetAt(wallSeconds - JqCalendar.SecondsPerDay).Seconds;
+        return OffsetAt(seconds).IsDaylightSaving ? seconds : null;
     }
 
     private long? SearchWallClock(long wallSeconds)
@@ -108,6 +183,8 @@ internal sealed class JqAppleCLibrary(TimeZoneInfo zone) : JqUnixCLibrary(zone, 
 
     private int CompareLocalTime(long seconds, long wallSeconds)
     {
-        return IsRepresentable(seconds) ? (seconds + OffsetAt(seconds).Seconds).CompareTo(wallSeconds) : Math.Sign(seconds);
+        const long LongestOffset = 2 * JqCalendar.SecondsPerDay;
+        long nearby = Math.Clamp(seconds, EarliestSecond - LongestOffset, LatestSecond + LongestOffset);
+        return (nearby + OffsetAt(nearby).Seconds).CompareTo(wallSeconds);
     }
 }

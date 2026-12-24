@@ -39,7 +39,7 @@ internal sealed class JqStrflocaltimeBuiltin(JqCLibrary library) : IJqBuiltin
             throw new JqError("strflocaltime/1 requires parsed datetime inputs");
         }
 
-        string? formatted = library.FormatLocal(time, format.Value);
+        string? formatted = library.FormatLocal(time, JqFormatText.UpToNul(format.Value));
         return formatted is null ? throw new JqError("strflocaltime/1: unknown system failure") : new JqString(formatted);
     }
 }

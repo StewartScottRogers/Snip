@@ -4,7 +4,7 @@ using System.Text;
 namespace Snip.Jq.Builtins.Dates;
 
 /// <summary>
-/// Apple's <c>strftime</c> in the C locale, from the behaviour of its published source (ADR-0211), not measured: one
+/// Apple's <c>strftime</c> in the C locale, measured on macOS (ADR-0211): one
 /// padding flag <c>-</c>, <c>_</c> or <c>0</c>, one <c>E</c> or <c>O</c> that changes nothing, no width; an unknown
 /// conversion writes its character without the <c>%</c>, and the only failure is a result jq's buffer (the format's
 /// bytes plus 100) cannot hold.
@@ -31,8 +31,8 @@ internal sealed class JqAppleStrftime
         ['C'] = (writer, _) => Century(writer.time.FullYear),
         ['y'] = (writer, _) => YearOfCentury(writer.time.FullYear),
         ['Y'] = (writer, _) => Century(writer.time.FullYear) + YearOfCentury(writer.time.FullYear),
-        ['g'] = (writer, _) => YearOfCentury(JqWeekNumbers.IsoWeek(writer.time).Year),
-        ['G'] = (writer, _) => Century(JqWeekNumbers.IsoWeek(writer.time).Year) + YearOfCentury(JqWeekNumbers.IsoWeek(writer.time).Year),
+        ['g'] = (writer, _) => YearOfCentury(JqAppleWeekNumbers.IsoWeek(writer.time).Year),
+        ['G'] = (writer, _) => Century(JqAppleWeekNumbers.IsoWeek(writer.time).Year) + YearOfCentury(JqAppleWeekNumbers.IsoWeek(writer.time).Year),
         ['d'] = (writer, padding) => Number(writer.time.Day, 2, padding, '0'),
         ['e'] = (writer, padding) => Number(writer.time.Day, 2, padding, '_'),
         ['H'] = (writer, padding) => Number(writer.time.Hour, 2, padding, '0'),
@@ -44,8 +44,8 @@ internal sealed class JqAppleStrftime
         ['M'] = (writer, padding) => Number(writer.time.Minute, 2, padding, '0'),
         ['S'] = (writer, padding) => Number(writer.time.Second, 2, padding, '0'),
         ['U'] = (writer, padding) => Number(JqWeekNumbers.SundayWeek(writer.time), 2, padding, '0'),
-        ['V'] = (writer, padding) => Number(JqWeekNumbers.IsoWeek(writer.time).Week, 2, padding, '0'),
-        ['W'] = (writer, padding) => Number(JqWeekNumbers.MondayWeek(writer.time), 2, padding, '0'),
+        ['V'] = (writer, padding) => Number(JqAppleWeekNumbers.IsoWeek(writer.time).Week, 2, padding, '0'),
+        ['W'] = (writer, padding) => Number(JqAppleWeekNumbers.MondayWeek(writer.time), 2, padding, '0'),
         ['u'] = (writer, _) => Number(writer.time.WeekDay == 0 ? 7 : writer.time.WeekDay, 1, '-', '-'),
         ['w'] = (writer, _) => Number(writer.time.WeekDay, 1, '-', '-'),
         ['n'] = (_, _) => "\n",
@@ -144,11 +144,6 @@ internal sealed class JqAppleStrftime
 
     private string UtcOffset(char padding)
     {
-        if (!time.IsZoneKnown)
-        {
-            return string.Empty;
-        }
-
         TimeSpan offset = time.IsDaylightSaving ? time.UtcOffset : standardOffset;
         return (offset < TimeSpan.Zero ? "-" : "+") + Number(JqUnixStrftimeText.HoursAndMinutes(offset), 4, padding, '0');
     }

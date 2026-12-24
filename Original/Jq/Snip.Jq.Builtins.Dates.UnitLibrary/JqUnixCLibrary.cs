@@ -88,11 +88,15 @@ internal abstract class JqUnixCLibrary(TimeZoneInfo zone, string universalZoneNa
         }
         else
         {
-            time.IsZoneKnown = false;
+            SetZoneOfUnmadeLocalTime(time);
         }
 
         return Format(time, format, universal: false);
     }
+
+    /// <summary>Sets what <c>%Z</c> and <c>%z</c> write for local fields <c>mktime</c> could not make: nothing.</summary>
+    /// <param name="time">The fields.</param>
+    protected virtual void SetZoneOfUnmadeLocalTime(JqBrokenDownTime time) => time.IsZoneKnown = false;
 
     /// <summary>Formats fields already normalised, as the library's <c>strftime</c> does.</summary>
     /// <param name="time">The fields.</param>
@@ -137,14 +141,20 @@ internal abstract class JqUnixCLibrary(TimeZoneInfo zone, string universalZoneNa
         return Math.Abs(seconds) < long.MaxValue && IsRepresentable((long)seconds) ? (long)seconds : null;
     }
 
-    private JqBrokenDownTime Universal(long seconds)
+    /// <summary>Converts a second to UTC fields.</summary>
+    /// <param name="seconds">The second, whose year fits <c>tm_year</c>.</param>
+    /// <returns>The fields.</returns>
+    protected JqBrokenDownTime Universal(long seconds)
     {
         JqBrokenDownTime time = JqBrokenDownTime.FromSeconds(seconds);
         time.ZoneName = universalZoneName;
         return time;
     }
 
-    private JqBrokenDownTime? Local(long seconds)
+    /// <summary>Converts a second to local fields.</summary>
+    /// <param name="seconds">The second.</param>
+    /// <returns>The fields, or <see langword="null"/> when their year does not fit <c>tm_year</c>.</returns>
+    protected JqBrokenDownTime? Local(long seconds)
     {
         (long offset, bool isDaylightSaving) = OffsetAt(seconds);
         if (!IsRepresentable(seconds + offset))

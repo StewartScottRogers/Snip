@@ -134,8 +134,8 @@ internal sealed class JqBrokenDownTime
     /// </summary>
     public void RecomputeWeekDay()
     {
-        long century = FullYear / 100;
-        long year = (FullYear % 100) - (Month < 2 ? 1 : 0);
+        long century = WrittenYear / 100;
+        long year = (WrittenYear % 100) - (Month < 2 ? 1 : 0);
         int month = Month - 1 < 1 ? Month - 1 + 12 : Month - 1;
         long sum = Day + (long)Math.Floor((2.6 * month) - 0.2) + year + (long)Math.Floor(year / 4.0)
             + (long)Math.Floor(century / 4.0) - (2 * century);

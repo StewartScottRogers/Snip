@@ -8,7 +8,7 @@ public sealed class JqDatePlatformsTests
     [DataRow("win-x64", "Windows")]
     [DataRow("win-arm64", "Windows")]
     [DataRow("osx-arm64", "MacOS")]
-    [DataRow("osx-x64", "MacOS")]
+    [DataRow("osx-x64", "MacOSX64")]
     [DataRow("linux-x64", "Linux")]
     [DataRow("linux-musl-arm64", "Linux")]
     [DataRow("freebsd-x64", "Linux")]

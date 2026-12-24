@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-22
-- **Decided by:** Claude under Stewart's delegation (BL-316)
+- **Decided by:** Claude under Stewart's delegation (BL-316; macOS measured and corrected by BL-595)
 
 ## Context
 
@@ -12,8 +12,9 @@ ADR-0152 gave every platform the Windows answers, the only ones measured then.
 - **Linux was measured** on 2026-12-22: the pinned `jq-linux-amd64`, which links glibc statically, in a container, on
   single programs and then on generated ones. jq's own `src/builtin.c` is MIT (BL-026). glibc's source is LGPL and was
   not read.
-- **macOS was not measured**: there was no Mac. Its answers come from the `__APPLE__` branches of jq's `src/builtin.c`
-  and from Apple's published Libc-1752.120.2 (`stdtime/FreeBSD`: `strftime.c`, `strptime.c`, `timelocal.c`,
+- **macOS was measured** on 2026-12-24 (BL-595) on a GitHub Actions runner: macOS 26.7.3 on arm64, the pinned
+  `jq-macos-arm64`, and `jq-macos-amd64` under Rosetta, over 1,662 programs. Until then its answers came only from the
+  `__APPLE__` branches of jq's `src/builtin.c` and from Apple's published Libc-1752.120.2 (`stdtime/FreeBSD`: `strftime.c`, `strptime.c`, `timelocal.c`,
   `localtime.c`). Their headers were checked first: BSD licences, and the public domain for `localtime.c`.
 
 ## Decision
@@ -23,8 +24,18 @@ ADR-0152 gave every platform the Windows answers, the only ones measured then.
 - **Linux** follows the measurements, oddities included: the instant given for an hour clocks repeat depends on the
   `mktime` before it, `%Ey` skips a number first, a second `%O` number fails, `SunMon` is one Monday for `%a`, and a
   week 0 that starts before January gives month -1.
-- **macOS** is written independently from the behaviour of that source, and its tests say they are not measured.
-- The date differential tests run on Windows and Linux. They stay off macOS until its answers are measured.
+- **macOS** follows the measurements, written independently; Apple's source explains them. Measuring corrected:
+  - An hour clocks skip is an hour later, not a failure. Apple's Libc is built with the retry its source calls `PCTS`,
+    which takes a time it cannot find as standard time.
+  - Local fields `mktime` cannot make, such as any before 1900, have the standard zone's name and offset, not none.
+  - `%W` and `%V` of a day out of range, the last year `tm_year` holds, a second blank before `%e`, and `%Ob` and `%Oh`,
+    which match nothing in `strptime`.
+  - NaN is the epoch on Apple silicon (`nan|gmtime` is `[1970,0,1,0,0,null,4,0]`) and an error on Intel, the only
+    difference between the two builds: `JqDatePlatform` has a value for each.
+- A NUL ends the text and the format on every platform, as measured on all three.
+- The date differential tests run on every platform that has jq, with `LC_ALL=C`. CI on GitHub compares no jq on macOS or
+  Windows, where they end Inconclusive. Before these corrections they were run on the measuring Mac: 11 of 13 passed, and the two
+  that failed were the skipped hour, since corrected, and `%x` in the runner's `en_US.UTF-8`.
 
 ## Known differences
 
@@ -32,7 +43,10 @@ ADR-0152 gave every platform the Windows answers, the only ones measured then.
   1874 is `-0456 LMT` in jq, `-0457 EST` here). It reads a POSIX `TZ` such as `IST-5:30`, or an unknown zone, as UTC;
   jq honours the first and gives the second its own name. A program using `Snippy.Snip.Api` without invariant
   globalization gets .NET's long zone names in `%Z`.
-- **C locale only.** jq calls `setlocale`; another locale's names are not written.
-- **macOS aborts.** By its source, jq's `set_tm_yday` ends the process on an `assert` for some formats, such as a lone
-  `%j`; snip answers instead.
-- Not looked at: a NUL inside a format, and NaN on arm64, which converts to an integer differently from x64.
+- **C locale only.** jq calls `setlocale`; another locale's names are not written. On macOS in `en_US.UTF-8`, `%x` is
+  `03/05/2015` where snip writes `03/05/15`, and `strptime` reads it so.
+- **macOS aborts.** jq's `set_tm_yday` ends the process on an `assert` (exit code 134) when `strptime` reads a `%j` that
+  is not the day of the year of the date read, as a lone `%j` never is; snip answers instead, since its .NET API and
+  MCP server must not end their host.
+- **Not measured:** on macOS, a skipped hour before 1970 or whose seconds are out of range, and a time skipped by a change of standard
+  offset, which follow Apple's source (`JqUnmeasuredAppleMktimeTests`); NaN on Linux on arm64.

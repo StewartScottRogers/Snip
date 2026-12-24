@@ -20,7 +20,7 @@ internal abstract class JqCLibrary(TimeZoneInfo zone)
     public static JqCLibrary For(JqDatePlatform platform, TimeZoneInfo zone, string? zoneVariable = null) => platform switch
     {
         JqDatePlatform.Windows => new JqWindowsCLibrary(zone, zoneVariable),
-        JqDatePlatform.MacOS => new JqAppleCLibrary(zone),
+        JqDatePlatform.MacOS or JqDatePlatform.MacOSX64 => new JqAppleCLibrary(zone, isNaNZero: platform == JqDatePlatform.MacOS),
         _ => new JqGlibcCLibrary(zone),
     };
 

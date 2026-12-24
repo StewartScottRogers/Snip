@@ -1,7 +1,7 @@
 namespace Snip.Jq.Builtins.Dates;
 
 /// <summary>
-/// Apple's <c>strptime</c> in the C locale, from the behaviour of its published source (ADR-0211), not measured:
+/// Apple's <c>strptime</c> in the C locale, measured on macOS (ADR-0211):
 /// numbers take an optional width and no blanks before them but the day's, an empty or blank year, minute or second
 /// is skipped, <c>%Z</c> reads only GMT or the local zone's own names, and a time read with <c>%z</c>, <c>%s</c> or
 /// <c>%Z</c> as GMT is converted to local time.
@@ -20,7 +20,7 @@ internal sealed class JqAppleStrptime : JqStrptimeReader
         ['c'] = (parser, _) => parser.MatchDate("%a %b %e %H:%M:%S %Y"),
         ['C'] = (parser, width) => parser.ReadCentury(width),
         ['d'] = (parser, width) => parser.ReadDay(width),
-        ['e'] = (parser, width) => parser.ReadDay(width),
+        ['e'] = (parser, width) => parser.ReadBlankAndDay(width),
         ['D'] = (parser, _) => parser.MatchDate("%m/%d/%y"),
         ['x'] = (parser, _) => parser.MatchDate("%m/%d/%y"),
         ['F'] = (parser, _) => parser.MatchDate("%Y-%m-%d"),
@@ -93,23 +93,32 @@ internal sealed class JqAppleStrptime : JqStrptimeReader
     /// <inheritdoc/>
     protected override bool MatchConversion(string format, ref int index)
     {
-        bool isModified = false;
+        char modifier = '\0';
         while (true)
         {
             int width = ReadWidth(format, ref index);
             char character = JqFormatText.CharacterAt(format, index++);
             if (character is not ('E' or 'O'))
             {
-                return Conversions.TryGetValue(character, out Func<JqAppleStrptime, int, bool>? read) && read(this, width);
+                return Convert(character, width, modifier);
             }
 
-            if (isModified)
+            if (modifier != '\0')
             {
                 return true;
             }
 
-            isModified = true;
+            modifier = character;
         }
+    }
+
+    /// <summary>Reads one conversion. <c>%Ob</c> and <c>%Oh</c>, unlike <c>%OB</c>, match nothing.</summary>
+    private bool Convert(char character, int width, char modifier)
+    {
+        bool isShortMonthName = character is 'b' or 'h';
+        return !(isShortMonthName && modifier == 'O')
+            && Conversions.TryGetValue(character, out Func<JqAppleStrptime, int, bool>? read)
+            && read(this, width);
     }
 
     /// <summary>
@@ -221,11 +230,19 @@ internal sealed class JqAppleStrptime : JqStrptimeReader
         hasMonth = true;
     });
 
+    private bool ReadBlankAndDay(int width)
+    {
+        Position += IsBlank(Peek()) ? 1 : 0;
+        return ReadDay(width);
+    }
+
+    /// <summary>Reads the day of the month, before which a blank may stand in for the first of its two digits.</summary>
     private bool ReadDay(int width)
     {
-        if (IsBlank(Peek()))
+        if (IsBlank(Peek()) && char.IsAsciiDigit(Peek(1)) && !char.IsAsciiDigit(Peek(2)))
         {
             Position++;
+            width = 1;
         }
 
         return ReadField(0, 31, width, 2, day =>
@@ -294,7 +311,7 @@ internal sealed class JqAppleStrptime : JqStrptimeReader
         }
 
         Position = hasDigits ? Position : start;
-        if (!library.TryUniversal((double)(isNegative ? -seconds : seconds), out JqBrokenDownTime? time))
+        if (library.ToUniversal((long)(isNegative ? -seconds : seconds)) is not { } time)
         {
             return false;
         }

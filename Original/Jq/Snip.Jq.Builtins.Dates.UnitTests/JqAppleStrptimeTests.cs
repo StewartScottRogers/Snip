@@ -1,9 +1,7 @@
 namespace Snip.Jq.Builtins.Dates.UnitTests;
 
 /// <summary>
-/// <c>strptime/1</c> as jq-1.8.2's macOS build should answer in a zone 7 hours behind UTC named MST: worked out from
-/// Apple's published Libc-1752.120.2 and jq's recomputing of the days of the week and of the year, not measured
-/// (ADR-0211).
+/// <c>strptime/1</c> as jq-1.8.2's macOS build answers with <c>TZ=MST7</c>, measured on macOS 26 in the C locale (ADR-0211).
 /// </summary>
 [TestClass]
 public sealed class JqAppleStrptimeTests
@@ -23,6 +21,7 @@ public sealed class JqAppleStrptimeTests
     [DataRow("5", "%e", "[1900,0,5,0,0,0,4,4]")]
     [DataRow(" 5", "%d", "[1900,0,5,0,0,0,4,4]")]
     [DataRow("  5", "%d", NoMatch)]
+    [DataRow("  5", "%e", "[1900,0,5,0,0,0,4,4]")]
     [DataRow("32", "%d", NoMatch)]
     [DataRow("5 rest", "%d", "[1900,0,5,0,0,0,4,4,\" rest\"]")]
     [DataRow("5rest", "%d", NoMatch)]
@@ -81,7 +80,6 @@ public sealed class JqAppleStrptimeTests
     [DataRow("2015 64", "%Y %j", "[2015,2,5,0,0,0,4,63]")]
     [DataRow("2015 366", "%Y %j", "[2016,0,1,0,0,0,5,0]")]
     [DataRow("2015 5 64", "%Y %m %j", "[2015,4,-56,0,0,0,4,63]")]
-    [DataRow("2015 9 64", "%Y %d %j", "[2015,2,9,0,0,0,1,67]")]
     [DataRow("2015 10 4", "%Y %U %w", "[2015,2,12,0,0,0,4,70]")]
     [DataRow("2015 10", "%Y %W", "[2015,2,9,0,0,0,1,67]")]
     [DataRow("2015 10", "%Y %V", "[2015,2,2,0,0,0,1,60]")]
@@ -108,6 +106,8 @@ public sealed class JqAppleStrptimeTests
     [DataRow("5 mar", "%d %b", "[1900,2,5,0,0,0,1,63]")]
     [DataRow("5 mar", "%d %h", "[1900,2,5,0,0,0,1,63]")]
     [DataRow("5 foo", "%d %h", NoMatch)]
+    [DataRow("Mar", "%Ob", NoMatch)]
+    [DataRow("Mar", "%Oh", NoMatch)]
     [DataRow("%", "%%", "[1900,0,0,0,0,0,6,-1]")]
     [DataRow("5", "%n%H", NoMatch)]
     [DataRow(" 5", "%n%H", "[1900,0,0,5,0,0,6,-1]")]
@@ -119,7 +119,7 @@ public sealed class JqAppleStrptimeTests
     [DataRow("+5", "%+", NoMatch)]
     [DataRow("+5", "%+ %H", NoMatch)]
     [DataRow("+5", "%+%H", NoMatch)]
-    public void Strptime_NamesAndText_FollowApplesSource(string input, string format, string expected)
+    public void Strptime_NamesAndText_MatchJq(string input, string format, string expected)
     {
         AssertParses(input, format, expected);
     }
@@ -140,8 +140,20 @@ public sealed class JqAppleStrptimeTests
     [DataRow(" +1425599621", "%s", "[2015,2,5,16,53,41,4,63]")]
     [DataRow("-1", "%s", "[1969,11,31,16,59,59,3,364]")]
     [DataRow("x", "%sx", "[1969,11,31,17,0,0,3,364]")]
+    [DataRow("67768036191676799", "%s", "[-2147481749,11,31,16,59,59,2,364]")]
+    [DataRow("67768036191676800", "%s", NoMatch)]
     [DataRow("99999999999999999999", "%s", NoMatch)]
     public void Strptime_OffsetsZonesAndSeconds_ConvertToLocalTime(string input, string format, string expected)
+    {
+        AssertParses(input, format, expected);
+    }
+
+    /// <summary>jq itself ends on a failed <c>assert</c> here, exit code 134; the answers are snip's own (ADR-0211).</summary>
+    [TestMethod]
+    [DataRow("64", "%j", "[1900,0,0,0,0,0,6,-1]")]
+    [DataRow("2015 9 64", "%Y %d %j", "[2015,2,9,0,0,0,1,67]")]
+    [DataRow("2015-03-05 7", "%Y-%m-%d %j", "[2015,2,5,0,0,0,4,63]")]
+    public void Strptime_DayOfTheYearThatIsNotTheDates_AnswersWhereJqAborts(string input, string format, string expected)
     {
         AssertParses(input, format, expected);
     }

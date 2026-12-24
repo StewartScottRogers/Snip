@@ -9,6 +9,11 @@ internal static class JqFormatText
     /// <summary>The modifiers that ask for a locale's alternative forms.</summary>
     public const string Modifiers = "EO";
 
+    /// <summary>Gets the part of a string C's functions read, which ends at the first NUL.</summary>
+    /// <param name="text">The string.</param>
+    /// <returns>The part before the NUL, or the whole string.</returns>
+    public static string UpToNul(string text) => text.Split('\0', 2)[0];
+
     /// <summary>Gets a character of a format, or NUL past its end.</summary>
     /// <param name="format">The format.</param>
     /// <param name="index">The index.</param>

@@ -16,12 +16,13 @@ ambient state the builtins read.
     not POSIX ones, or `JqWindowsSystemZone` when `TZ` is unset. Elsewhere .NET has read `TZ` already.
   - `JqGlibcCLibrary`, `JqGlibcStrftime`, `JqGlibcStrptime`: measured on the Linux binary (ADR-0211),
     never from glibc's source, which is LGPL.
-  - `JqAppleCLibrary`, `JqAppleStrftime`, `JqAppleStrptime`: from jq's and Apple's published source,
-    **not measured** (ADR-0211). Never call a macOS answer measured until a Mac gave it.
+  - `JqAppleCLibrary`, `JqAppleStrftime`, `JqAppleStrptime`, `JqAppleWeekNumbers`: measured on macOS 26 and
+    explained by Apple's published source (ADR-0211). `JqUnmeasuredAppleMktimeTests` holds the few answers that come from
+    the source alone. Never call a macOS answer measured until a Mac gave it.
   - `JqUnixCLibrary` holds what glibc and Apple share, `JqStrptimeReader` what every strptime does.
 - `JqTimeArray` is jv2tm, `JqBrokenDownTime` struct tm and tm2jv with jq's `set_tm_wday` and
   `set_tm_yday`, `JqCalendar` proleptic Gregorian day arithmetic.
-- Pin every Windows and Linux answer from a measurement. Tests pass the platform and the zone to
+- Pin every answer from a measurement. Tests pass the platform and the zone to
   `DateProgramRunner.Run`, so every platform's answers are tested on every OS.
 - `glibc` keeps the last offset `mktime` found (`lastOffset`), so an hour clocks repeat depends on the
   call before it, as in jq: one `JqCLibrary` serves one run.
