@@ -34,3 +34,4 @@ Read each task file, not only its title. A task that fails the rule is not delet
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 8bf8da08 980d9417 c5f909fa cd0b6e9a.
