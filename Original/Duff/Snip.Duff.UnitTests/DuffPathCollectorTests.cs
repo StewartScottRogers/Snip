@@ -130,7 +130,32 @@ public sealed class DuffPathCollectorTests
     [DataRow("", "")]
     public void KillTrailingSlashes_KeepsALoneLeadingSlash(string path, string expected)
     {
-        Assert.AreEqual(expected, DuffPathCollector.KillTrailingSlashes(path));
+        Assert.AreEqual(expected, DuffPathCollector.KillTrailingSlashes(path, isWindows: false));
+        Assert.AreEqual(expected, DuffPathCollector.KillTrailingSlashes(path, isWindows: true));
+    }
+
+    [TestMethod]
+    [DataRow("C:///", true, "C:/")]
+    [DataRow("C:/d/", true, "C:/d")]
+    [DataRow("C:", true, "C:")]
+    [DataRow("C:/", false, "C:")]
+    public void KillTrailingSlashes_KeepsTheOneOfADrivesRootOnWindows(string path, bool isWindows, string expected) =>
+        Assert.AreEqual(expected, DuffPathCollector.KillTrailingSlashes(path, isWindows));
+
+    [TestMethod]
+    public void Recursion_ADrivesRootAndItsCurrentDirectory_NameTheirOwnFilesOnWindows()
+    {
+        FakeDuffFileSystem fileSystem = new FakeDuffFileSystem()
+            .AddDirectory("C:/").AddFile("C://a", "root").AddDirectory("C:").AddFile("C:/a", "root").AddFile("C:a", "current");
+        DuffOptions options = new() { Recursive = true };
+
+        (IReadOnlyList<DuffFileEntry> root, _) = Collect(fileSystem, options, isWindows: true, "C:/");
+        (IReadOnlyList<DuffFileEntry> current, _) = Collect(fileSystem, options, isWindows: true, "C:");
+        (IReadOnlyList<DuffFileEntry> elsewhere, _) = Collect(fileSystem, options, isWindows: false, "C:/");
+
+        Assert.AreEqual("C://a", root.Single().Path);
+        Assert.AreEqual("C:a", current.Single().Path);
+        Assert.AreEqual("C:/a", elsewhere.Single().Path);
     }
 
     private static string Paths(FakeDuffFileSystem fileSystem, DuffSymlinkMode mode)
@@ -139,10 +164,13 @@ public sealed class DuffPathCollectorTests
         return string.Join(' ', entries.Select(entry => entry.Path));
     }
 
-    private static (IReadOnlyList<DuffFileEntry> Entries, string Error) Collect(IDuffFileSystem fileSystem, DuffOptions options, params string[] paths)
+    private static (IReadOnlyList<DuffFileEntry> Entries, string Error) Collect(IDuffFileSystem fileSystem, DuffOptions options, params string[] paths) =>
+        Collect(fileSystem, options, isWindows: false, paths);
+
+    private static (IReadOnlyList<DuffFileEntry> Entries, string Error) Collect(IDuffFileSystem fileSystem, DuffOptions options, bool isWindows, params string[] paths)
     {
         using StringWriter error = new();
-        IReadOnlyList<DuffFileEntry> entries = new DuffPathCollector(options, fileSystem, error).Collect(paths);
+        IReadOnlyList<DuffFileEntry> entries = new DuffPathCollector(options, fileSystem, error, isWindows).Collect(paths);
         return (entries, error.ToString());
     }
 

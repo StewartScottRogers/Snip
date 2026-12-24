@@ -66,7 +66,7 @@ internal sealed class DuffNameInput(IDuffFileSystem fileSystem, bool isWindows)
 
     // A Windows file name can begin with the mark, so it is dropped only when no such file is there.
     private string DropByteOrderMark(string line) =>
-        line.StartsWith(ByteOrderMark) && !IsThere(DuffPathCollector.KillTrailingSlashes(EndAtNul(line))) ? line[1..] : line;
+        line.StartsWith(ByteOrderMark) && !IsThere(DuffPathCollector.KillTrailingSlashes(EndAtNul(line), isWindows)) ? line[1..] : line;
 
     private bool IsThere(string path)
     {

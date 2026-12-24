@@ -9,7 +9,11 @@ namespace Snip.Duff;
 /// Turns duff's operands, or the names read from stdin, into the regular files it compares,
 /// walking directories with <c>-r</c> and warning (unless <c>-q</c>) about what it skips.
 /// </summary>
-internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fileSystem, TextWriter error)
+/// <param name="options">duff's options.</param>
+/// <param name="fileSystem">Where paths are examined and directories listed.</param>
+/// <param name="error">Receives the warnings.</param>
+/// <param name="isWindows">Whether <c>C:/</c> and <c>C:</c> mean what they do on Windows: a drive's root, and its current directory.</param>
+internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fileSystem, TextWriter error, bool isWindows)
 {
     private static readonly Dictionary<DuffPathKind, string> SkippedKinds = new()
     {
@@ -30,16 +34,19 @@ internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fil
     {
         foreach (string path in paths)
         {
-            ProcessPath(KillTrailingSlashes(path), 0);
+            ProcessPath(KillTrailingSlashes(path, isWindows), 0);
         }
 
         return entries;
     }
 
-    /// <summary>duffutil.c <c>kill_trailing_slashes</c>: removes trailing slashes, keeping a lone leading one.</summary>
-    public static string KillTrailingSlashes(string path)
+    /// <summary>
+    /// duffutil.c <c>kill_trailing_slashes</c>: removes trailing slashes, keeping a lone leading one, and on Windows the
+    /// one after a drive's colon, without which the path is that drive's current directory.
+    /// </summary>
+    public static string KillTrailingSlashes(string path, bool isWindows)
     {
-        while (path.Length > 1 && path[^1] == '/')
+        while (path.Length > 1 && path[^1] == '/' && !(isWindows && path[^2] == ':'))
         {
             path = path[..^1];
         }
@@ -137,9 +144,11 @@ internal sealed class DuffPathCollector(DuffOptions options, IDuffFileSystem fil
             return;
         }
 
+        // A slash after a bare C: would name the drive's root instead of the directory just listed.
+        string separator = isWindows && path.EndsWith(':') ? string.Empty : "/";
         foreach (string name in names.Where(IsListed))
         {
-            ProcessPath($"{path}/{name}", depth);
+            ProcessPath($"{path}{separator}{name}", depth);
         }
     }
 
