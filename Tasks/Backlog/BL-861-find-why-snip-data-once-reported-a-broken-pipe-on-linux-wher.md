@@ -1,5 +1,5 @@
 ---
-id: BL-854
+id: BL-861
 title: Find why snip data once reported a broken pipe on Linux where a gone command left a pipe that is just full
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-854 — Find why snip data once reported a broken pipe on Linux where a gone command left a pipe that is just full
+# BL-861 — Find why snip data once reported a broken pipe on Linux where a gone command left a pipe that is just full
 
 ## Goal
 
