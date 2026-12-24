@@ -69,6 +69,15 @@ public sealed class UnixScanFilesTests
     }
 
     [TestMethod]
+    public void GetEntry_NamedPipe_IsToldFromARegularFile()
+    {
+        _statuses.Add("/pipe", new UnixFileStatus(70, 25, 1, 0, 0) { Mode = 0x11A4 }).Add("/file", File);
+
+        Assert.IsTrue(Disk.GetEntry("/pipe")!.IsPipeSocketOrDevice);
+        Assert.IsFalse(Disk.GetEntry("/file")!.IsPipeSocketOrDevice);
+    }
+
+    [TestMethod]
     [DataRow(true)]
     [DataRow(false)]
     public void SystemScanFileSystem_OnlyOneReader_ReadsThroughSystemIo(bool hasStatuses)

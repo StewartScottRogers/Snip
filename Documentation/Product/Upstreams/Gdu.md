@@ -89,6 +89,7 @@ Linux and macOS disk usage counts allocated blocks and differs.
 | `-np p` (Linux; `p/closed` may not be read) | listed with the flag `!`; stderr `gdu: cannot read directory '<absolute>/p/closed': Permission denied` | 0 |
 | `-npa t` (`t/no` may not be read, `t/many` holds three such directories) | `.   1.5 KiB /many`, `!     512 B /no`: each directory that cannot be read counts 512 bytes of apparent size, as an empty one does, in every total above it, and in `-o` and `--db`; its disk usage is its own. Under a file filter (`-T`, `--min-size`), `/many` is 2.0 KiB, as if it held empty ones. Windows: `Access is denied.` on stderr | 0 |
 | `-npa f t` (`f` is a file) | `!     512 B <absolute>/f`; without `-a` the blocks `f` takes, on Windows 0 B; stderr `gdu: cannot read directory '<absolute>/f': Not a directory` (Windows: `The system cannot find the path specified.`) | 0 |
+| `-np p` (Linux; `p` is a named pipe, socket or device, or a link to one) | nothing: a directory that cannot be read (`-npas p`: `    512 B p`); stderr `gdu: cannot read directory '<absolute>/p': Not a directory`; with `-o` it is refused as a file is. It is never opened, so a pipe without a writer holds nothing up | 0, with `-o` 1 |
 | `-npaL v` (`broken` links to nothing) | `broken` is left out; stderr `gdu: cannot access '<absolute>/v/broken': No such file or directory` (Windows: `The system cannot find the file specified.`), and the directory's flag is `!` | 0 |
 | `-np -m 99 t` | as without (`--max-cores` is capped at 32) | 0 |
 

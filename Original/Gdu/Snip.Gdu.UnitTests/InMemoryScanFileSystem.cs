@@ -88,6 +88,13 @@ internal sealed class InMemoryScanFileSystem(bool windows = false) : IScanFileSy
         return this;
     }
 
+    /// <summary>Adds a named pipe, socket or device, which cannot be listed.</summary>
+    public InMemoryScanFileSystem AddPipeSocketOrDevice(string fullPath, ScanEntryKind kind = ScanEntryKind.RegularFile)
+    {
+        _entries[fullPath] = new ScanEntry(NameOf(fullPath), fullPath, kind, 0, 0, Epoch) { IsPipeSocketOrDevice = true };
+        return MakeUnreadable(fullPath, "not a directory");
+    }
+
     public InMemoryScanFileSystem AddLink(string fullPath, string target)
     {
         _links[fullPath] = target;

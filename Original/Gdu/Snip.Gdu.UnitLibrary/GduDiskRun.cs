@@ -31,6 +31,9 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     // How many characters of a listing are held before they are written, always up to the end of a line.
     private const int LengthWrittenAtOnce = 16 * 1024;
 
+    // The name -o has for standard output.
+    private const string StandardOutputName = "-";
+
     // The run's log, once the options that name it are parsed.
     private GduLogFile log = GduLogFile.NotWritten(new GduOptions(), environment);
 
@@ -295,14 +298,19 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
     private int Export(GduOptions options, JsonExportAttributes attributes, Func<ScanOutcome> analysis, string root)
     {
-        bool toStandardOutput = options.OutputFile == "-";
-        string? error = toStandardOutput ? null : environment.OutputFile.CheckWritable(options.OutputFile);
+        string? error = options.OutputFile == StandardOutputName ? null : environment.OutputFile.CheckWritable(options.OutputFile);
         if (error is not null)
         {
             return GduExit.Failure(invocation, error);
         }
 
         log.AnalysisStarts([root]);
+        string fileRefusal = $"scanning dir: exporting a file is not supported: {root}";
+        if (ScansPipeSocketOrDevice(options, root))
+        {
+            return GduExit.Failure(invocation, fileRefusal);
+        }
+
         ScanOutcome outcome = analysis();
         if (outcome.Error is not null)
         {
@@ -311,16 +319,25 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
 
         if (outcome.Root is not DiskDirectory directory)
         {
-            return GduExit.Failure(invocation, $"scanning dir: exporting a file is not supported: {root}");
+            return GduExit.Failure(invocation, fileRefusal);
         }
 
         string export = JsonAnalysisWriter.Write(directory, JsonExportShape.Select(directory, ListingOf(options)), attributes, environment.Clock);
-        if (toStandardOutput)
+        return WriteExport(options.OutputFile, export);
+    }
+
+    // A scan takes it for a directory that cannot be read, and such a directory is exported.
+    private bool ScansPipeSocketOrDevice(GduOptions options, string root) =>
+        !options.ReadFromStorage && ScanRoots.FollowedEntry(root, environment.ScanFiles) is { IsPipeSocketOrDevice: true };
+
+    private int WriteExport(string path, string export)
+    {
+        if (path == StandardOutputName)
         {
             return Print(export);
         }
 
-        GduOutputFile.Write(options.OutputFile, export);
+        GduOutputFile.Write(path, export);
         return GduExit.Success;
     }
 

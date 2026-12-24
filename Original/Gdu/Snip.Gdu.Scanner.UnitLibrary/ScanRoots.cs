@@ -69,13 +69,23 @@ public sealed class ScanRoots
         return inner.Length > prefix.Length && inner.StartsWith(prefix, StringComparison.Ordinal);
     }
 
-    /// <summary>Reads what is at a path, through a symbolic link, as gdu looks at a root (Go's <c>os.Stat</c>).</summary>
+    /// <summary>Reads what is at a path, through a symbolic link, as gdu takes a root: a named pipe, socket or device is a directory to it, which then cannot be read.</summary>
     /// <param name="fullPath">The absolute path.</param>
     /// <param name="fileSystem">The file system to look in.</param>
     /// <returns>The entry, a link's target under the link's own path, or <see langword="null"/> when nothing is there or the link is broken.</returns>
     public static ScanEntry? FollowedEntry(string fullPath, IScanFileSystem fileSystem)
     {
         ArgumentNullException.ThrowIfNull(fileSystem);
+        ScanEntry? entry = EntryThroughLink(fullPath, fileSystem);
+        return entry is { IsPipeSocketOrDevice: true } ? entry with { Kind = ScanEntryKind.Directory, ApparentSize = 0 } : entry;
+    }
+
+    /// <summary>Reads what is at a path, through a symbolic link, and tells it as it is (Go's <c>os.Stat</c>).</summary>
+    /// <param name="fullPath">The absolute path.</param>
+    /// <param name="fileSystem">The file system to look in.</param>
+    /// <returns>The entry, a link's target under the link's own path, or <see langword="null"/> when nothing is there or the link is broken.</returns>
+    internal static ScanEntry? EntryThroughLink(string fullPath, IScanFileSystem fileSystem)
+    {
         ScanEntry? entry = fileSystem.GetEntry(fullPath);
         return entry is { Kind: ScanEntryKind.SymbolicLink }
             ? fileSystem.GetLinkTarget(fullPath) is { } target ? target with { Name = entry.Name, FullPath = entry.FullPath } : null
@@ -84,7 +94,7 @@ public sealed class ScanRoots
 
     private static string ReasonNotThere(string fullPath, IScanFileSystem fileSystem) =>
         fileSystem.GetEntry(fullPath) is null
-            ? GoErrorText.MissingRoot(fullPath, FollowedEntry(ParentOf(fullPath, fileSystem.DirectorySeparator), fileSystem), fileSystem.IsWindows)
+            ? GoErrorText.MissingRoot(fullPath, EntryThroughLink(ParentOf(fullPath, fileSystem.DirectorySeparator), fileSystem), fileSystem.IsWindows)
             : GoErrorText.BrokenLinkRoot(fullPath, BrokenLink.ReasonNotFollowed(fullPath, fileSystem), fileSystem.IsWindows);
 
     private static string? FindNested(string[] fullPaths, char separator)

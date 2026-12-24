@@ -29,5 +29,5 @@ internal static class BrokenLink
     /// <param name="fileSystem">The file system it is on.</param>
     /// <returns>Go's error text, without the operation and the path.</returns>
     public static string ReasonMissing(string fullPath, IScanFileSystem fileSystem) =>
-        GoErrorText.MissingEntry(ScanRoots.FollowedEntry(ScanRoots.ParentOf(fullPath, fileSystem.DirectorySeparator), fileSystem), fileSystem.IsWindows);
+        GoErrorText.MissingEntry(ScanRoots.EntryThroughLink(ScanRoots.ParentOf(fullPath, fileSystem.DirectorySeparator), fileSystem), fileSystem.IsWindows);
 }

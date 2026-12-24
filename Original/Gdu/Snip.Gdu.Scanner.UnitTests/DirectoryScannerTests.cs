@@ -122,6 +122,17 @@ public sealed class DirectoryScannerTests
         Assert.AreEqual("gdu: cannot read directory '/one.txt': The system cannot find the path specified.", outcome.Warnings.Single());
     }
 
+    [TestMethod]
+    public async Task ScanAsync_PipeSocketOrDeviceRoot_IsAnUnreadableDirectory()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddPipeSocketOrDevice("/pipe");
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/pipe"], CancellationToken.None);
+
+        Assert.AreEqual($"!/pipe asize=512 dsize=0 items=1 mtime={InMemoryScanFileSystem.Epoch.ToUnixTimeSeconds()}", ScanTreeText.Describe(outcome.Root!));
+        Assert.AreEqual("gdu: cannot read directory '/pipe': Not a directory", outcome.Warnings.Single());
+    }
+
     // Measured with gdu 6.0.0: off Windows the file keeps the blocks it takes; Windows has no block count.
     [TestMethod]
     [DataRow(false, 2000L)]

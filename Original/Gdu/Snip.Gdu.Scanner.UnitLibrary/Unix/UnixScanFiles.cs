@@ -45,6 +45,7 @@ internal sealed class UnixScanFiles(IUnixDirectoryReader directories, IUnixFileS
             Device = status.Device,
             Inode = status.Inode,
             LinkCount = status.LinkCount,
+            IsPipeSocketOrDevice = status.IsPipeSocketOrDevice,
         };
     }
 }

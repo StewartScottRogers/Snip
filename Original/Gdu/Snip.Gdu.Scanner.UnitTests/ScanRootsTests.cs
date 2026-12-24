@@ -119,6 +119,28 @@ public sealed class ScanRootsTests
         Assert.AreEqual("stat /work/broken/x: no such file or directory", ScanRoots.Resolve(["broken/x"], disk).Error);
     }
 
+    // A listed socket is Other and a listed pipe or device a regular file; as a root each is a directory to gdu.
+    [TestMethod]
+    [DataRow(ScanEntryKind.RegularFile)]
+    [DataRow(ScanEntryKind.Other)]
+    public void Resolve_PipeSocketOrDeviceRoot_IsADirectoryAlsoThroughALink(ScanEntryKind listedAs)
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/work").AddPipeSocketOrDevice("/work/pipe", listedAs).AddLink("/work/link", "pipe");
+
+        ScanRoots roots = ScanRoots.Resolve(["pipe", "link"], disk);
+
+        Assert.AreEqual("/work/pipe:Directory /work/link:Directory", string.Join(' ', roots.Entries.Select(entry => $"{entry.FullPath}:{entry.Kind}")));
+    }
+
+    [TestMethod]
+    public void Resolve_MissingRootBelowAPipe_IsNotBelowADirectory()
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem().AddDirectory("/work").AddPipeSocketOrDevice("/work/pipe").AddLink("/work/broken", "pipe/x");
+
+        Assert.AreEqual("stat /work/pipe/x: not a directory", ScanRoots.Resolve(["pipe/x"], disk).Error);
+        Assert.AreEqual("stat /work/broken: not a directory", ScanRoots.Resolve(["broken"], disk).Error);
+    }
+
     [TestMethod]
     public void FollowedEntry_NoFileSystem_Throws() =>
         Assert.ThrowsExactly<ArgumentNullException>(() => ScanRoots.FollowedEntry("/", null!));
