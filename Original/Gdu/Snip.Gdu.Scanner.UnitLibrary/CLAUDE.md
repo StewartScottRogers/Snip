@@ -31,7 +31,8 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Archives (ADR-0215, ADR-0343)
 
-- `Archives/ArchiveBrowser` runs after the walk when `ScanOptions.BrowseArchives` is set, and puts a `DiskDirectory` in the place of each zip, jar and tar file before the totals are computed. An archive that cannot be read stays a file.
+- `Archives/ArchiveBrowser` runs after the walk when `ScanOptions.BrowseArchives` is set, and puts a `DiskDirectory` in the place of each zip, jar and tar file before the totals are computed. An archive that cannot be read, or not read before `IScanFilter.Stopped`, stays a file.
+- `DiskItemFlag.Zip` and `Tar` are the only sign that an item is not on the disk (`IsOfArchive`, `LiesInArchive`): keep them on every directory of an archive (ADR-0346).
 - Archives are untrusted: only `ArchiveTree` makes items, within `ArchiveLimits`, and nothing is extracted. A reader refuses with `UnreadableArchiveException`. Keep `TryBrowse_AnyByteChangedOrCutOff_BrowsesOrIsNull` green.
 - `ZipCentralDirectory`, `ZipDirectoryEnd`, `ZipExtraFields`, `TarReader`, `TarHeader`, `TarNumber` and `PaxRecords` are translated from Go 1.27.4's `archive/zip` and `archive/tar`, under the BSD 3-Clause licence, confirmed from Go's `LICENSE` at tag go1.27.4: `Copyright 2009 The Go Authors.` Whatever ships this library carries that notice, the three conditions and the disclaimer.
 - `CompressedStreams` decompresses bzip2 and xz tar files with the shared `Snip.Decompression` (ADR-0343). An xz file goes through `XzDictionaryCheck` first: gdu's check of its structure, and no dictionary over 64 MiB. `Snip.Gdu.Tui`'s file viewer uses both.
