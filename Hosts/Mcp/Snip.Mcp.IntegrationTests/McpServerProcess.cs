@@ -1,21 +1,34 @@
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 
 namespace Snip.Mcp;
 
-/// <summary>The built <c>snip-mcp</c> as a child process, spoken to in MCP. Disposing it ends it and the processes it started.</summary>
+/// <summary>
+/// The built <c>snip-mcp</c> as a child process, spoken to in MCP. Disposing it ends it and the processes it started. A wait that
+/// is cancelled, as when the test passes its time limit, fails with what was waited for and what the server had done until then.
+/// </summary>
 internal sealed class McpServerProcess : IDisposable
 {
     private static readonly string ServerPath = Path.Combine(AppContext.BaseDirectory, "Snip.Mcp.dll");
 
     private readonly CancellationToken _cancellationToken;
+    private readonly Stopwatch _sinceStart = Stopwatch.StartNew();
+    private readonly StringBuilder _standardError = new();
+
+    // The ids of the requests sent and not answered, in the order sent.
+    private readonly List<int> _unanswered = [];
+
+    // What was sent and answered, and when, to tell one slow step from many.
+    private readonly List<string> _history = [];
 
     private McpServerProcess(Process process, CancellationToken cancellationToken)
     {
         Process = process;
         _cancellationToken = cancellationToken;
-        StandardError = process.StandardError.ReadToEndAsync(cancellationToken);
+        StandardError = ReadStandardErrorAsync();
     }
 
     /// <summary>Gets the server's process.</summary>
@@ -60,11 +73,18 @@ internal sealed class McpServerProcess : IDisposable
     public static string CreateCall(int id, string tool, string arguments) =>
         $$$"""{"jsonrpc":"2.0","id":{{{id}}},"method":"tools/call","params":{"name":"{{{tool}}}","arguments":{{{arguments}}}}}""";
 
-    /// <summary>Sends a message without waiting for an answer.</summary>
-    public async Task SendAsync(string message)
+    /// <summary>Sends messages, one on each line, without waiting for an answer.</summary>
+    public async Task SendAsync(string messages)
     {
-        await Process.StandardInput.WriteLineAsync(message.AsMemory(), _cancellationToken);
-        await Process.StandardInput.FlushAsync(_cancellationToken);
+        List<int> ids = [.. messages.Split('\n').Select(IdOf).OfType<int>()];
+        _unanswered.AddRange(ids);
+        Record(ids.Count == 0 ? "sent a notification" : $"sent {string.Join(", ", ids)}");
+        await WaitAsync("the server to take the messages", async () =>
+        {
+            await Process.StandardInput.WriteLineAsync(messages.AsMemory(), _cancellationToken);
+            await Process.StandardInput.FlushAsync(_cancellationToken);
+            return true;
+        });
     }
 
     /// <summary>Sends a request and reads the next answer's result. Fails when that is the answer to another request.</summary>
@@ -72,17 +92,20 @@ internal sealed class McpServerProcess : IDisposable
     {
         await SendAsync(request);
         (int id, JsonElement result) = await ReadAnswerAsync();
-        Assert.AreEqual(JsonElement.Parse(request).GetProperty("id").GetInt32(), id, $"Another request was answered first: {result.GetRawText()}");
+        Assert.AreEqual(IdOf(request), id, $"Another request was answered first: {result.GetRawText()}");
         return result;
     }
 
     /// <summary>Reads the next answer.</summary>
     public async Task<(int Id, JsonElement Result)> ReadAnswerAsync()
     {
-        string? line = await Process.StandardOutput.ReadLineAsync(_cancellationToken);
+        string? line = await WaitAsync("an answer", async () => await Process.StandardOutput.ReadLineAsync(_cancellationToken));
         Assert.IsNotNull(line, "snip-mcp closed its output without answering.");
         JsonElement answer = JsonElement.Parse(line);
-        return (answer.GetProperty("id").GetInt32(), answer.GetProperty("result"));
+        int id = answer.GetProperty("id").GetInt32();
+        _unanswered.Remove(id);
+        Record($"answered {id}");
+        return (id, answer.GetProperty("result"));
     }
 
     /// <summary>Ends the input and waits for the server to end.</summary>
@@ -90,8 +113,12 @@ internal sealed class McpServerProcess : IDisposable
     public async Task<int> EndInputAsync()
     {
         Process.StandardInput.Close();
-        await Process.WaitForExitAsync(_cancellationToken);
-        return Process.ExitCode;
+        Record("closed the input");
+        return await WaitAsync("the server to end after its input", async () =>
+        {
+            await Process.WaitForExitAsync(_cancellationToken);
+            return Process.ExitCode;
+        });
     }
 
     /// <inheritdoc/>
@@ -103,5 +130,71 @@ internal sealed class McpServerProcess : IDisposable
         }
 
         Process.Dispose();
+    }
+
+    private static int? IdOf(string message) =>
+        JsonElement.Parse(message).TryGetProperty("id", out JsonElement id) ? id.GetInt32() : null;
+
+    private async Task<T> WaitAsync<T>(string awaited, Func<Task<T>> wait)
+    {
+        try
+        {
+            return await wait();
+        }
+        catch (OperationCanceledException) when (_cancellationToken.IsCancellationRequested)
+        {
+            string unanswered = _unanswered.Count == 0 ? "none" : string.Join(", ", _unanswered);
+            throw new AssertFailedException(
+                $"Stopped after {SecondsSinceStart()} s while waiting for {awaited}. Requests not answered: {unanswered}. The server: {DescribeServer()}. " +
+                $"Its standard error: '{StandardErrorSoFar()}'. Before that: {string.Join("; ", _history)}. {ComputerState.DescribeAround(Process)}");
+        }
+    }
+
+    private void Record(string what) => _history.Add($"{SecondsSinceStart()} s {what}");
+
+    private string SecondsSinceStart() => _sinceStart.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture);
+
+    // Tells a server that waits from one that is slow.
+    private string DescribeServer()
+    {
+        try
+        {
+            Process.Refresh();
+            return ComputerState.Describe(Process);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
+        {
+            return "has ended";
+        }
+    }
+
+    // Kept as it comes, because a server that does not end never ends its standard error either.
+    private async Task<string> ReadStandardErrorAsync()
+    {
+        char[] buffer = new char[4096];
+        try
+        {
+            for (int count; (count = await Process.StandardError.ReadAsync(buffer, _cancellationToken)) > 0;)
+            {
+                lock (_standardError)
+                {
+                    _standardError.Append(buffer, 0, count);
+                }
+            }
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or IOException or ObjectDisposedException)
+        {
+            // The test is over, or given up, which it reports itself.
+        }
+
+        return StandardErrorSoFar();
+    }
+
+    private string StandardErrorSoFar()
+    {
+        lock (_standardError)
+        {
+            return _standardError.ToString();
+        }
     }
 }
