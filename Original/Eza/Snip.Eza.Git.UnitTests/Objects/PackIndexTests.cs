@@ -54,4 +54,34 @@ public sealed class PackIndexTests
 
         Assert.ThrowsExactly<InvalidDataException>(() => PackIndex.Load(data));
     }
+
+    [TestMethod]
+    public void Load_MoreObjectsClaimedThanItHolds_Throws()
+    {
+        byte[] data = new PackBuilder().BuildIndex();
+        data[8 + (255 * 4)] = 0xff;
+
+        Assert.ThrowsExactly<InvalidDataException>(() => PackIndex.Load(data));
+    }
+
+    [TestMethod]
+    public void Load_CountsThatFall_Throws()
+    {
+        byte[] data = new PackBuilder().BuildIndex();
+        data[8] = 1;
+
+        Assert.ThrowsExactly<InvalidDataException>(() => PackIndex.Load(data));
+    }
+
+    [TestMethod]
+    public void FindOffset_LargeOffsetOutsideTheIndex_Throws()
+    {
+        PackBuilder builder = new();
+        builder.AddWhole(PackBuilder.Id(1), GitObjectType.Blob, [1]);
+        byte[] data = builder.BuildIndex(largeOffsets: true);
+        data[8 + (256 * 4) + 24 + 1] = 0x7f;
+        PackIndex index = PackIndex.Load(data);
+
+        Assert.ThrowsExactly<InvalidDataException>(() => index.FindOffset(PackBuilder.Id(1)));
+    }
 }

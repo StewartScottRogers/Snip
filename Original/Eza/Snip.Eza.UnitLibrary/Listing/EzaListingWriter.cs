@@ -53,7 +53,7 @@ internal sealed class EzaListingWriter
         entryReader = new EzaEntryReader(settings, host);
         IEzaDirectorySource disk = host.Directories(entryReader.ReadListed);
         details = new EzaRowDetails(settings, new EzaMountPoints(host.MountPoints, host.LinkTargets, disk.IdentityOf));
-        EzaGitRepositories repositories = new(disk, host.ReadEnvironmentVariable, host.Windows);
+        EzaGitRepositories repositories = new(host.ReadEnvironmentVariable, host.Windows);
         source = new EzaGitIgnoreSource(disk, repositories);
         git = new EzaGitColumns(settings, repositories);
         filter = new EzaEntryFilter(settings.Filter, host.Windows, source.IsGitIgnored);

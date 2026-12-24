@@ -1,18 +1,30 @@
 using System.Buffers.Binary;
+using System.Security.Cryptography;
 using System.Text;
+using Snip.Eza.Git.Files;
 
 namespace Snip.Eza.Git.Index;
 
 /// <summary>
-/// Reads a git index file (versions 2, 3 and 4) into its entries, skipping the extensions
-/// after them and leaving the trailing checksum unchecked.
+/// Reads a git index file (versions 2, 3 and 4) into its entries. As in eza 0.23.5, an index is refused when its checksum is
+/// wrong (all zeros mean none was written), when it holds an extension that must be understood, such as a split index's, and
+/// when a path leads out of the working tree or into a .git folder.
 /// </summary>
 public static class GitIndexReader
 {
     private const int EntryHeaderLength = 62;
     private const int ExtendedFlagsLength = 2;
     private const int ObjectIdLength = 20;
+
+    // Version 4 stores what a path adds to the one before, so a small index can stand for very long ones.
+    private const int MaximumPathLength = 4096;
+    private const int MaximumPathDepth = 255;
+    private const long MaximumTotalPathLength = 1L << 28;
+    private static readonly HashSet<string> ForbiddenNames = new(["", ".", "..", ".git"], StringComparer.OrdinalIgnoreCase);
+    private const int ExtensionHeaderLength = 8;
+    private const ushort AssumeUnchangedFlag = 0x8000;
     private const ushort ExtendedFlag = 0x4000;
+    private const ushort SkipWorkTreeFlag = 0x4000;
 
     /// <summary>
     /// Reads the <c>index</c> file inside <paramref name="gitDirectory"/>; a missing index
@@ -20,32 +32,72 @@ public static class GitIndexReader
     /// </summary>
     /// <param name="gitDirectory">The repository's git directory, usually its <c>.git</c> folder.</param>
     /// <returns>The index's entries, in the order the index holds them.</returns>
-    /// <exception cref="InvalidDataException">The index is not a git index of version 2, 3 or 4, or is cut short.</exception>
+    /// <exception cref="InvalidDataException">The index is not a git index of version 2, 3 or 4, is cut short, or is refused for another reason above.</exception>
     public static IReadOnlyList<GitIndexEntry> ReadFromGitDirectory(string gitDirectory)
     {
         ArgumentNullException.ThrowIfNull(gitDirectory);
-        string indexPath = Path.Combine(gitDirectory, "index");
-        return File.Exists(indexPath) ? Read(File.ReadAllBytes(indexPath)) : [];
+        return GitFileReader.Read(Path.Combine(gitDirectory, "index")) is byte[] index ? Read(index) : [];
     }
 
     /// <summary>Reads the entries of a git index from its bytes.</summary>
     /// <param name="index">The whole index file.</param>
     /// <returns>The index's entries, in the order the index holds them.</returns>
-    /// <exception cref="InvalidDataException">The bytes are not a git index of version 2, 3 or 4, or are cut short.</exception>
-    public static IReadOnlyList<GitIndexEntry> Read(ReadOnlySpan<byte> index)
+    /// <exception cref="InvalidDataException">The bytes are not a git index of version 2, 3 or 4, are cut short, or are refused for another reason above.</exception>
+    public static IReadOnlyList<GitIndexEntry> Read(ReadOnlySpan<byte> index) => Read(index, MaximumTotalPathLength);
+
+    /// <summary>Reads the entries of a git index whose paths together are no longer than a bound.</summary>
+    /// <param name="index">The whole index file.</param>
+    /// <param name="maximumTotalPathLength">The most bytes the paths may be, in all.</param>
+    /// <returns>The index's entries, in the order the index holds them.</returns>
+    /// <exception cref="InvalidDataException">As for the public one, or the paths are longer.</exception>
+    internal static IReadOnlyList<GitIndexEntry> Read(ReadOnlySpan<byte> index, long maximumTotalPathLength)
     {
         uint version = ReadVersion(index);
         uint count = BinaryPrimitives.ReadUInt32BigEndian(index[8..]);
         List<GitIndexEntry> entries = [];
         int offset = 12;
         byte[] previousPath = [];
+        long totalPathLength = 0;
         for (uint entryNumber = 0; entryNumber < count; entryNumber++)
         {
             entries.Add(ReadEntry(index, ref offset, version == 4, ref previousPath));
+            totalPathLength += previousPath.Length;
+            if (totalPathLength > maximumTotalPathLength)
+            {
+                throw new InvalidDataException("The git index holds more paths than a repository has.");
+            }
         }
 
+        CheckWhatFollows(index, offset);
         return entries;
     }
+
+    private static void CheckWhatFollows(ReadOnlySpan<byte> index, int offset)
+    {
+        int checksumStart = index.Length - ObjectIdLength;
+        while (offset < checksumStart)
+        {
+            offset = EndOfExtension(index, offset, checksumStart);
+        }
+
+        if (offset > checksumStart || !HasItsChecksum(index[..checksumStart], index[checksumStart..]))
+        {
+            throw new InvalidDataException("The git index does not match its checksum.");
+        }
+    }
+
+    // One whose name starts with a capital may be passed over.
+    private static int EndOfExtension(ReadOnlySpan<byte> index, int offset, int checksumStart)
+    {
+        ReadOnlySpan<byte> header = Slice(index, offset, ExtensionHeaderLength);
+        long end = offset + ExtensionHeaderLength + (long)BinaryPrimitives.ReadUInt32BigEndian(header[4..]);
+        return char.IsAsciiLetterUpper((char)header[0]) && end <= checksumStart
+            ? (int)end
+            : throw new InvalidDataException("The git index holds an extension that is not understood or is cut short.");
+    }
+
+    private static bool HasItsChecksum(ReadOnlySpan<byte> content, ReadOnlySpan<byte> checksum) =>
+        !checksum.ContainsAnyExcept((byte)0) || checksum.SequenceEqual(SHA1.HashData(content));
 
     private static uint ReadVersion(ReadOnlySpan<byte> index)
     {
@@ -69,14 +121,31 @@ public static class GitIndexReader
             ? ReadCompressedPath(index, pathStart, previousPath, out offset)
             : ReadPaddedPath(index, offset, pathStart, out offset);
         previousPath = path;
+        bool skipsWorkTree = (flags & ExtendedFlag) != 0 && (BinaryPrimitives.ReadUInt16BigEndian(index[(pathStart - ExtendedFlagsLength)..]) & SkipWorkTreeFlag) != 0;
         return new GitIndexEntry(
-            Encoding.UTF8.GetString(path),
+            CheckedPath(Encoding.UTF8.GetString(path)),
             (flags >> 12) & 0x3,
             BinaryPrimitives.ReadUInt32BigEndian(header[24..]),
             Convert.ToHexStringLower(header.Slice(40, ObjectIdLength)),
             BinaryPrimitives.ReadUInt32BigEndian(header[36..]),
             BinaryPrimitives.ReadUInt32BigEndian(header[8..]),
-            BinaryPrimitives.ReadUInt32BigEndian(header[12..]));
+            BinaryPrimitives.ReadUInt32BigEndian(header[12..]))
+        {
+            IsTakenAsUnchanged = (flags & AssumeUnchangedFlag) != 0 || skipsWorkTree,
+        };
+    }
+
+    private static string CheckedPath(string path)
+    {
+        int depth = 0;
+        foreach (Range range in path.AsSpan().Split('/'))
+        {
+            depth += ForbiddenNames.GetAlternateLookup<ReadOnlySpan<char>>().Contains(path.AsSpan(range)) ? MaximumPathDepth + 1 : 1;
+        }
+
+        return depth <= MaximumPathDepth && path.Length <= MaximumPathLength
+            ? path
+            : throw new InvalidDataException("The git index holds a path no working tree has.");
     }
 
     private static byte[] ReadPaddedPath(ReadOnlySpan<byte> index, int entryStart, int pathStart, out int nextEntry)

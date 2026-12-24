@@ -15,4 +15,8 @@ public sealed record GitIndexEntry(
     string BlobId,
     uint Size,
     long ModifiedSeconds,
-    uint ModifiedNanoseconds);
+    uint ModifiedNanoseconds)
+{
+    /// <summary>Gets a value indicating whether git was told not to compare the file, by assume-unchanged or skip-worktree.</summary>
+    public bool IsTakenAsUnchanged { get; init; }
+}

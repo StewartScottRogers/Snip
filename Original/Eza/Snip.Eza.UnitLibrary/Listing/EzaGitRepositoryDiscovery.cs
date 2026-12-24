@@ -1,11 +1,12 @@
+using Snip.Eza.Git.Configuration;
 using Snip.Eza.Git.Objects;
 
 namespace Snip.Eza.Listing;
 
 /// <summary>
-/// Finds the repositories eza 0.23.5 opens, as measured: a folder's <c>.git</c> must name a git directory holding <c>HEAD</c>,
-/// <c>objects</c> and <c>refs</c>. Looking upwards, a <c>.git</c> folder that is not one is passed over, but a <c>.git</c> file
-/// that does not name one ends the search with no repository.
+/// Finds the repositories eza 0.23.5 opens, as measured: a folder's <c>.git</c> must name a git directory that
+/// <see cref="GitRepositoryFormat.CanBeOpened"/>. Looking upwards, a <c>.git</c> folder that is not a git directory is passed over, but a
+/// <c>.git</c> file that does not name one, or a git directory that cannot be opened, ends the search with no repository.
 /// </summary>
 internal static class EzaGitRepositoryDiscovery
 {
@@ -15,17 +16,19 @@ internal static class EzaGitRepositoryDiscovery
 
     /// <summary>Finds the repository whose working tree holds a path.</summary>
     /// <param name="fullPath">The full path of a file or directory.</param>
-    /// <returns>The repository, or <see langword="null"/> when the path is in none.</returns>
-    public static GitRepositoryLocation? Find(string fullPath)
+    /// <param name="userFiles">The configuration outside the repository.</param>
+    /// <returns>The repository, or <see langword="null"/> when the path is in none, in one that cannot be opened or in a bare one.</returns>
+    public static GitRepositoryLocation? Find(string fullPath, GitUserFiles userFiles)
     {
         for (string? directory = fullPath; directory is not null; directory = Path.GetDirectoryName(directory))
         {
-            if (RepositoryAt(directory) is { } repository)
+            if (GitDirectoryOf(directory) is { } location)
             {
-                return repository;
+                return HasStatus(location, userFiles) ? location : null;
             }
 
-            if (File.Exists(Path.Join(directory, GitName)))
+            string dotGit = Path.Join(directory, GitName);
+            if (Path.Exists(dotGit) && !Directory.Exists(dotGit))
             {
                 return null;
             }
@@ -40,22 +43,20 @@ internal static class EzaGitRepositoryDiscovery
     /// or a <c>.git</c> folder). Neither a folder further down nor one inside a working tree counts.
     /// </summary>
     /// <param name="path">The argument.</param>
+    /// <param name="userFiles">The configuration outside the repository.</param>
     /// <returns><see langword="true"/> when the argument gives the run the column.</returns>
-    public static bool IsOrHoldsRepository(string path) =>
+    public static bool IsOrHoldsRepository(string path, GitUserFiles userFiles) =>
         Directory.Exists(path)
-        && (RepositoryAt(path) is not null
-            || Directory.EnumerateDirectories(path, "*", EveryDirectory).Any(child => RepositoryAt(child) is not null || IsGitDirectory(child, child)));
+        && (CanBeOpened(GitRepositoryLocator.At(Path.GetFullPath(path)), userFiles)
+            || Directory.EnumerateDirectories(Path.GetFullPath(path), "*", EveryDirectory)
+                .Any(child => CanBeOpened(GitRepositoryLocator.At(child), userFiles) || CanBeOpened(GitRepositoryLocator.AsGitDirectory(child), userFiles)));
 
-    private static GitRepositoryLocation? RepositoryAt(string directory) =>
-        Path.Exists(Path.Join(directory, GitName))
-        && GitRepositoryLocator.Find(directory) is { } location
-        && location.WorkTreeDirectory == Path.GetFullPath(directory)
-        && IsGitDirectory(location.GitDirectory, location.CommonDirectory)
-            ? location
-            : null;
+    private static GitRepositoryLocation? GitDirectoryOf(string directory) =>
+        GitRepositoryLocator.At(directory) is { } location && GitRepositoryFormat.IsGitDirectory(location.GitDirectory, location.CommonDirectory) ? location : null;
 
-    private static bool IsGitDirectory(string gitDirectory, string commonDirectory) =>
-        File.Exists(Path.Join(gitDirectory, "HEAD"))
-        && Directory.Exists(Path.Join(commonDirectory, "objects"))
-        && Directory.Exists(Path.Join(commonDirectory, "refs"));
+    private static bool HasStatus(GitRepositoryLocation location, GitUserFiles userFiles) =>
+        GitRepositoryFormat.CanBeOpened(location, userFiles) && !GitRepositoryFormat.IsBare(location);
+
+    private static bool CanBeOpened(GitRepositoryLocation? location, GitUserFiles userFiles) =>
+        location is not null && GitRepositoryFormat.CanBeOpened(location, userFiles);
 }

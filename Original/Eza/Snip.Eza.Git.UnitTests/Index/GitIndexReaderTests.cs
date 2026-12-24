@@ -1,3 +1,6 @@
+using System.Buffers.Binary;
+using System.Text;
+
 namespace Snip.Eza.Git.Index;
 
 [TestClass]
@@ -64,7 +67,7 @@ public sealed class GitIndexReaderTests
             .. GitIndexBytes.Header(2, 3),
             .. GitIndexBytes.PaddedEntry("both.txt", stage: 1),
             .. GitIndexBytes.PaddedEntry("both.txt", stage: 2),
-            .. GitIndexBytes.PaddedEntry("both.txt", stage: 3),
+            .. GitIndexBytes.PaddedEntry("both.txt", stage: 3), .. GitIndexBytes.NoChecksum,
         ];
 
         IReadOnlyList<GitIndexEntry> entries = GitIndexReader.Read(index);
@@ -78,7 +81,7 @@ public sealed class GitIndexReaderTests
     public void Read_PathFillingTheEntryToAMultipleOfEight_PadsWithAFullEightNuls()
     {
         // 62 header bytes + 2 path bytes = 64, so the NUL padding is a whole 8 bytes.
-        byte[] index = [.. GitIndexBytes.Header(2, 2), .. GitIndexBytes.PaddedEntry("ab"), .. GitIndexBytes.PaddedEntry("c")];
+        byte[] index = [.. GitIndexBytes.Header(2, 2), .. GitIndexBytes.PaddedEntry("ab"), .. GitIndexBytes.PaddedEntry("c"), .. GitIndexBytes.NoChecksum];
 
         IReadOnlyList<GitIndexEntry> entries = GitIndexReader.Read(index);
 
@@ -93,7 +96,7 @@ public sealed class GitIndexReaderTests
         [
             .. GitIndexBytes.Header(4, 2),
             .. GitIndexBytes.CompressedEntry([0x00], longPath),
-            .. GitIndexBytes.CompressedEntry([0x80, 0x00], "b"),
+            .. GitIndexBytes.CompressedEntry([0x80, 0x00], "b"), .. GitIndexBytes.NoChecksum,
         ];
 
         IReadOnlyList<GitIndexEntry> entries = GitIndexReader.Read(index);
@@ -104,7 +107,7 @@ public sealed class GitIndexReaderTests
     [TestMethod]
     public void Read_NoEntries_ReadsEmpty()
     {
-        byte[] index = GitIndexBytes.Header(2, 0);
+        byte[] index = [.. GitIndexBytes.Header(2, 0), .. GitIndexBytes.NoChecksum];
 
         IReadOnlyList<GitIndexEntry> entries = GitIndexReader.Read(index);
 
@@ -122,7 +125,7 @@ public sealed class GitIndexReaderTests
     [TestMethod]
     public void Read_WrongSignature_Throws()
     {
-        byte[] index = GitIndexBytes.Header(2, 0);
+        byte[] index = [.. GitIndexBytes.Header(2, 0), .. GitIndexBytes.NoChecksum];
         index[0] = (byte)'X';
 
         Assert.ThrowsExactly<InvalidDataException>(() => GitIndexReader.Read(index));
@@ -133,7 +136,7 @@ public sealed class GitIndexReaderTests
     [DataRow(5u)]
     public void Read_UnsupportedVersion_Throws(uint version)
     {
-        byte[] index = GitIndexBytes.Header(version, 0);
+        byte[] index = [.. GitIndexBytes.Header(version, 0), .. GitIndexBytes.NoChecksum];
 
         InvalidDataException exception = Assert.ThrowsExactly<InvalidDataException>(() => GitIndexReader.Read(index));
 
@@ -175,7 +178,7 @@ public sealed class GitIndexReaderTests
     [TestMethod]
     public void Read_Version4StripBeyondThePreviousPath_Throws()
     {
-        byte[] index = [.. GitIndexBytes.Header(4, 1), .. GitIndexBytes.CompressedEntry([0x01], "a")];
+        byte[] index = [.. GitIndexBytes.Header(4, 1), .. GitIndexBytes.CompressedEntry([0x01], "a"), .. GitIndexBytes.NoChecksum];
 
         Assert.ThrowsExactly<InvalidDataException>(() => GitIndexReader.Read(index));
     }
@@ -183,7 +186,7 @@ public sealed class GitIndexReaderTests
     [TestMethod]
     public void Read_Version4ExtendedEntry_SkipsTheExtendedFlagsWord()
     {
-        byte[] index = [.. GitIndexBytes.Header(4, 1), .. GitIndexBytes.CompressedEntry([0x00], "x", extended: true)];
+        byte[] index = [.. GitIndexBytes.Header(4, 1), .. GitIndexBytes.CompressedEntry([0x00], "x", extended: true), .. GitIndexBytes.NoChecksum];
 
         IReadOnlyList<GitIndexEntry> entries = GitIndexReader.Read(index);
 
@@ -222,5 +225,97 @@ public sealed class GitIndexReaderTests
         {
             Directory.Delete(gitDirectory, recursive: true);
         }
+    }
+
+    [TestMethod]
+    public void Read_WrongChecksum_Throws()
+    {
+        byte[] index = Convert.FromHexString(GitVersion2WithTree);
+        index[^1]++;
+
+        Assert.ThrowsExactly<InvalidDataException>(() => GitIndexReader.Read(index));
+    }
+
+    [TestMethod]
+    public void Read_EntriesReachingIntoTheChecksum_Throws()
+    {
+        byte[] index = [.. GitIndexBytes.Header(2, 1), .. GitIndexBytes.PaddedEntry("a"), .. new byte[19]];
+
+        Assert.ThrowsExactly<InvalidDataException>(() => GitIndexReader.Read(index));
+    }
+
+    [TestMethod]
+    [DataRow("link", 0u)]
+    [DataRow("\x5bIN", 0u)]
+    [DataRow("TREE", 9u)]
+    [DataRow("TREE", uint.MaxValue)]
+    public void Read_ExtensionThatMustBeUnderstoodOrIsCutShort_Throws(string name, uint length)
+    {
+        byte[] size = new byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(size, length);
+        byte[] index = [.. GitIndexBytes.Header(2, 0), .. Encoding.ASCII.GetBytes(name.PadRight(4)), .. size, .. new byte[8], .. GitIndexBytes.NoChecksum];
+
+        Assert.ThrowsExactly<InvalidDataException>(() => GitIndexReader.Read(index));
+    }
+
+    [TestMethod]
+    public void Read_HugeCount_ThrowsAtTheFirstMissingEntry()
+    {
+        byte[] index = [.. GitIndexBytes.Header(2, uint.MaxValue), .. GitIndexBytes.PaddedEntry("a"), .. GitIndexBytes.NoChecksum];
+
+        Assert.ThrowsExactly<InvalidDataException>(() => GitIndexReader.Read(index));
+    }
+
+    [TestMethod]
+    [DataRow("../a")]
+    [DataRow("a/./b")]
+    [DataRow("/a")]
+    [DataRow("a//b")]
+    [DataRow("a/.GIT/config")]
+    public void Read_PathOutOfTheWorkingTreeOrInAGitFolder_Throws(string path)
+    {
+        byte[] index = [.. GitIndexBytes.Header(2, 1), .. GitIndexBytes.PaddedEntry(path), .. GitIndexBytes.NoChecksum];
+
+        Assert.ThrowsExactly<InvalidDataException>(() => GitIndexReader.Read(index));
+    }
+
+    [TestMethod]
+    public void Read_PathDeeperOrLongerThanAnyOnDisk_Throws()
+    {
+        foreach (string path in new[] { string.Concat(Enumerable.Repeat("a/", 300)) + "a", new string('a', 5000) })
+        {
+            byte[] index = [.. GitIndexBytes.Header(2, 1), .. GitIndexBytes.PaddedEntry(path), .. GitIndexBytes.NoChecksum];
+
+            Assert.ThrowsExactly<InvalidDataException>(() => GitIndexReader.Read(index));
+        }
+    }
+
+    [TestMethod]
+    public void Read_AssumeUnchangedAndSkipWorkTree_AreTakenAsUnchanged()
+    {
+        byte[] assumed = GitIndexBytes.PaddedEntry("a");
+        assumed[60] |= 0x80;
+        byte[] skipped = GitIndexBytes.PaddedEntry("b", extended: true);
+        skipped[62] |= 0x40;
+        byte[] index = [.. GitIndexBytes.Header(3, 3), .. assumed, .. skipped, .. GitIndexBytes.PaddedEntry("c", extended: true), .. GitIndexBytes.NoChecksum];
+
+        IReadOnlyList<GitIndexEntry> entries = GitIndexReader.Read(index);
+
+        CollectionAssert.AreEqual(new[] { true, true, false }, entries.Select(entry => entry.IsTakenAsUnchanged).ToArray());
+    }
+
+    [TestMethod]
+    public void Read_PathsLongerInAllThanTheBound_Throws()
+    {
+        byte[] index =
+        [
+            .. GitIndexBytes.Header(4, 2),
+            .. GitIndexBytes.CompressedEntry([0x00], "abcdef"),
+            .. GitIndexBytes.CompressedEntry([0x00], "g"),
+            .. GitIndexBytes.NoChecksum,
+        ];
+
+        Assert.HasCount(2, GitIndexReader.Read(index, maximumTotalPathLength: 13));
+        Assert.ThrowsExactly<InvalidDataException>(() => GitIndexReader.Read(index, maximumTotalPathLength: 12));
     }
 }

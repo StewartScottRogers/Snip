@@ -9,6 +9,9 @@ internal static class GitIndexBytes
     /// <summary>The object id every hand-written entry carries.</summary>
     public const string BlobId = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
 
+    /// <summary>The checksum git writes when told to leave it out.</summary>
+    public static readonly byte[] NoChecksum = new byte[20];
+
     /// <summary>The DIRC signature, the version and the entry count.</summary>
     public static byte[] Header(uint version, uint count)
     {

@@ -14,6 +14,9 @@ namespace Snip.Eza.Tree;
 /// </param>
 public sealed class FileSystemDirectorySource(Func<string, EntryKind, EntryMetadata> metadataOf) : IEzaDirectorySource
 {
+    // As many as Linux follows in one path.
+    private const int MaximumLinkCount = 40;
+
     private static readonly EnumerationOptions EveryEntry = new() { AttributesToSkip = FileAttributes.None, IgnoreInaccessible = false };
 
     /// <inheritdoc/>
@@ -27,12 +30,8 @@ public sealed class FileSystemDirectorySource(Func<string, EntryKind, EntryMetad
     /// <inheritdoc/>
     public string IdentityOf(string directoryPath)
     {
-        DirectoryInfo directory = new(Path.GetFullPath(directoryPath));
-        string path = directory.Parent is { } parent
-            ? Path.Join(IdentityOf(parent.FullName), directory.Name)
-            : directory.FullName;
-        string? target = new DirectoryInfo(path).LinkTarget;
-        return target is null ? path : IdentityOf(Path.GetFullPath(target, Path.GetDirectoryName(path)!));
+        int linkCount = 0;
+        return IdentityOf(directoryPath, ref linkCount);
     }
 
     /// <summary>Returns the kind an entry's attributes tell: a symbolic link, a directory or a file.</summary>
@@ -53,4 +52,21 @@ public sealed class FileSystemDirectorySource(Func<string, EntryKind, EntryMetad
         (entry.FileName.ToString(), entry.ToFullPath(), KindOf(entry.Attributes));
 
     private static bool LinksToDirectory(string path) => new FileInfo(path).LinkTarget is not null && Directory.Exists(path);
+
+    // Links that lead to each other have no end, so the one that is one too many is taken as it stands.
+    private static string IdentityOf(string directoryPath, ref int linkCount)
+    {
+        DirectoryInfo directory = new(Path.GetFullPath(directoryPath));
+        string path = directory.Parent is { } parent
+            ? Path.Join(IdentityOf(parent.FullName, ref linkCount), directory.Name)
+            : directory.FullName;
+        string? target = new DirectoryInfo(path).LinkTarget;
+        if (target is null || linkCount >= MaximumLinkCount)
+        {
+            return path;
+        }
+
+        linkCount++;
+        return IdentityOf(Path.GetFullPath(target, Path.GetDirectoryName(path)!), ref linkCount);
+    }
 }

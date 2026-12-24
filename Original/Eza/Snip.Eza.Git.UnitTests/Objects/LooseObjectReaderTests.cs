@@ -31,6 +31,7 @@ public sealed class LooseObjectReaderTests
     [TestMethod]
     [DataRow("blob 5")]
     [DataRow("blob\0")]
+    [DataRow("blob 5\0abc")]
     public void Parse_NoTypeAndSizeHeader_Throws(string raw)
     {
         Assert.ThrowsExactly<InvalidDataException>(() => LooseObjectReader.Parse(System.Text.Encoding.ASCII.GetBytes(raw)));

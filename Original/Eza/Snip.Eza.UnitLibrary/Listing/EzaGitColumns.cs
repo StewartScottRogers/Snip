@@ -24,7 +24,7 @@ internal sealed class EzaGitColumns(EzaSettings settings, EzaGitRepositories rep
     /// <param name="paths">The arguments that could be read.</param>
     public void Open(IReadOnlyList<string> paths)
     {
-        showsRepositories = Asks(settings, LongColumn.GitRepo) && paths.Any(EzaGitRepositoryDiscovery.IsOrHoldsRepository);
+        showsRepositories = Asks(settings, LongColumn.GitRepo) && paths.Any(repositories.ShowRepositoriesFor);
         if (asksForStatus || settings.Filter.GitIgnore)
         {
             foreach (string path in paths)
@@ -73,7 +73,7 @@ internal sealed class EzaGitColumns(EzaSettings settings, EzaGitRepositories rep
             return cells.StateAndBranch(GitRepositorySummary.NotRepository);
         }
 
-        GitRepositorySummary summary = repositories.SummaryOf(path);
+        GitRepositorySummary summary = repositories.SummaryOf(path, settings.GitRepositoryStates);
         return settings.GitRepositoryStates ? cells.StateAndBranch(summary) : cells.Branch(summary);
     }
 }
