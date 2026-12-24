@@ -153,6 +153,76 @@ public sealed class MillerFieldsVerbsDifferentialTests
     public async Task Template_MissingFile_GivesUnixErrorText_MatchesMlr() =>
         await AssertMissingTemplateMatchesAsync("no such file or directory");
 
+    [TestMethod]
+    [DataRow("bom.csv", 0)]
+    [DataRow("bom-and-quote.csv", 1)]
+    [DataRow("bom-only.csv", 0)]
+    [DataRow("two-boms.csv", 0)]
+    [DataRow("nul.csv", 0)]
+    [DataRow("crlf.csv", 0)]
+    [DataRow("cr-at-end.csv", 0)]
+    [DataRow("no-end.csv", 0)]
+    [DataRow("empty.csv", 1)]
+    [DataRow("blank-first.csv", 0)]
+    [DataRow("repeated.csv", 0)]
+    [DataRow("latin1-below.csv", 0)]
+    [DataRow("folder", 1)]
+    [DataRow("folder/", 1)]
+    [DataRow(".", 1)]
+    [DataRow("in.csv/x", 1)]
+    [DataRow("folder/nosuch", 1)]
+    [DataRow("nosuch/x", 1)]
+    [DataRow("", 1)]
+    public async Task Template_UnusualFile_MatchesMlr(string file, int exitCode) =>
+        Assert.AreEqual(exitCode, (await AssertUnusualFilesMatchAsync("--icsv", "--ojson", "template", "-t", file, "in.csv")).ExitCode);
+
+    /// <summary>Everything else that reads a whole file through <c>MillerDiskFiles</c>, which keeps a byte order mark as mlr does.</summary>
+    [TestMethod]
+    [DataRow("-s", "bom.args", "in.csv")]
+    [DataRow("-s", "folder", "in.csv")]
+    [DataRow("--icsv", "--ojson", "--files", "folder", "cat")]
+    [DataRow("--icsv", "--ojson", "--files", "bom.files", "cat")]
+    [DataRow("--icsv", "--ojson", "put", "-f", "bom.mlr", "in.csv")]
+    [DataRow("--icsv", "--ojson", "filter", "-f", "bom.mlr", "in.csv")]
+    [DataRow("--icsv", "--ojson", "put", "-f", "programs", "in.csv")]
+    public async Task Run_OtherWholeFiles_MatchMlr(params string[] arguments) =>
+        Assert.AreEqual(1, (await AssertUnusualFilesMatchAsync(arguments)).ExitCode);
+
+    [TestMethod]
+    [DataRow("bom.rc")]
+    [DataRow("folder")]
+    public async Task Mlrrc_ByteOrderMarkOrFolder_MatchesMlr(string file)
+    {
+        (ProcessResult mlr, _) = await MillerComparer.AssertMatchesOnFilesCountingStartedCommandsAsync(
+            TestContext, UnusualFiles, new Dictionary<string, string?> { ["MLRRC"] = file }, string.Empty, "--icsv", "cat", "in.csv");
+
+        Assert.AreEqual(1, mlr.ExitCode);
+    }
+
+    private static readonly FixtureTreeBuilder UnusualFiles = new FixtureTreeBuilder()
+        .AddFile("in.csv", "a,b\n1,2\n")
+        .AddFile("bom.csv", "\uFEFFa,b\n")
+        .AddFile("bom-and-quote.csv", "\uFEFF\"a\",b\n")
+        .AddFile("bom-only.csv", "\uFEFF")
+        .AddFile("two-boms.csv", "\uFEFF\uFEFFa,b\n")
+        .AddFile("nul.csv", "a\0,b\n")
+        .AddFile("crlf.csv", "a,b\r\n1,2\r\n")
+        .AddFile("cr-at-end.csv", "a,b\r")
+        .AddFile("no-end.csv", "a,b")
+        .AddFile("empty.csv", string.Empty)
+        .AddFile("blank-first.csv", "\na,b\n")
+        .AddFile("repeated.csv", "a,a,b\n")
+        .AddFile("latin1-below.csv", [.. "a,b\n"u8, 0xE9])
+        .AddDirectory("folder")
+        .AddFile("bom.args", "\uFEFF--icsv --ojson cat\n")
+        .AddFile("bom.files", "\uFEFFin.csv\n")
+        .AddFile("bom.rc", "\uFEFFojson\n")
+        .AddFile("bom.mlr", "\uFEFF$c=1\n")
+        .AddFile("programs/a.mlr", "\uFEFF$c=1\n");
+
+    private Task<ProcessResult> AssertUnusualFilesMatchAsync(params string[] arguments) =>
+        MillerComparer.AssertMatchesOnFilesAsync(TestContext, UnusualFiles, [], arguments);
+
     private async Task AssertMissingTemplateMatchesAsync(string reason)
     {
         ProcessResult mlr = await MillerComparer.AssertMatchesAsync(TestContext, "--icsv", "template", "-t", "nosuch.csv", "in.csv");

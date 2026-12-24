@@ -8,6 +8,9 @@ public sealed class MillerSeamRecordTests
     {
         Assert.AreEqual("x", MillerFileRead.Success("x").Contents);
         Assert.AreEqual("why", MillerFileRead.Failure("why").ErrorText);
+        Assert.IsTrue(MillerFileRead.Success("text").WasOpened);
+        Assert.IsTrue(MillerFileRead.Failure("read x: is a directory").WasOpened);
+        Assert.IsFalse(MillerFileRead.Failure("open x: permission denied").WasOpened);
         Assert.AreEqual(MillerVerbScanOutcome.Consumed, MillerVerbScan.Consumed(3).Outcome);
         Assert.IsFalse(MillerVerbScan.Consumed(3).IgnoresInput);
         Assert.AreEqual(MillerVerbScanOutcome.NotFound, MillerVerbScan.NotFound().Outcome);

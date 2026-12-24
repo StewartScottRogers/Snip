@@ -10,9 +10,9 @@ namespace Snip.Miller;
 /// </summary>
 internal interface IMillerFiles : IDslProgramFileReader, IDslOutputFiles, IMillerFileStatusReader
 {
-    /// <summary>Reads a whole small file: <c>.mlrrc</c>, an <c>-s</c> argument file or a <c>--files</c> list.</summary>
+    /// <summary>Reads a whole small file: <c>.mlrrc</c>, an <c>-s</c> argument file, a <c>--files</c> list or the file of <c>template -t</c>.</summary>
     /// <param name="path">The file.</param>
-    /// <returns>Its text, or why it could not be read in Go's words (<c>open x: ...</c>).</returns>
+    /// <returns>Its text, a byte order mark included, or why it could not be read in Go's words (<c>open x: ...</c>, or <c>read x: ...</c> once it was open).</returns>
     MillerFileRead ReadText(string path);
 
     /// <summary>Opens an input file for its records.</summary>

@@ -57,3 +57,4 @@ data: -I refuses input that is not UTF-8, join's left file included, and keeps t
 csv: in2csv converts a workbook that openpyxl refuses for a part snip does not read: a phonetic run without its bounds, or styles whose fonts are missing or whose fill is empty (BL-753)
 data: --ofmt and MLR_OFMT refuse a format, width or precision of more than 1,100, with which mlr makes up to 10 MB of each float (ADR-0341)
 disk: an ignore pattern in an -X or -G file that is not UTF-8 is accepted where gdu refuses it (ADR-0365, BL-854), and a class in a -G pattern can match a path separator where gdu's cannot (BL-855)
+data: template -t refuses a header name with a byte that is not UTF-8, or with U+FFFD, where mlr keeps the byte; and it reads a pipe such as <(echo a,b) where mlr, which reads the file twice, stops with EOF (ADR-0368, BL-853)

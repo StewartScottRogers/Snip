@@ -34,6 +34,9 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     /// <summary>The <c>HResult</c> of Windows' error 123, a name no file can have (<c>a?b</c>).</summary>
     private const int InvalidNameResult = unchecked((int)0x8007007B);
 
+    /// <summary>The <c>HResult</c> of Windows' error 32, a file another program does not share. .NET puts the path in the middle of its message.</summary>
+    private const int SharingViolationResult = unchecked((int)0x80070020);
+
     /// <summary>The <c>HResult</c> of a write to a full disk: <c>ENOSPC</c> outside Windows, error 112 there. .NET adds the path to its message.</summary>
     private const int NoSpaceLeft = 28;
 
@@ -48,11 +51,11 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     {
         try
         {
-            return MillerFileRead.Success(File.ReadAllText(path, Utf8));
+            return MillerFileRead.Success(this.ReadToEnd(path));
         }
-        catch (Exception exception) when (IsFileFailure(exception))
+        catch (IOException exception)
         {
-            return MillerFileRead.Failure($"open {path}: {this.Reason(exception)}");
+            return MillerFileRead.Failure(exception.Message);
         }
     }
 
@@ -63,6 +66,8 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     {
         if (Directory.Exists(path))
         {
+            // Go opens a folder as it does a file, and only reading it fails: one that may not be listed is an open error.
+            this.OpenFolder(path, "*").GetEnumerator().Dispose();
             throw new IOException($"read {path}: {(windows ? "Incorrect function." : "is a directory")}");
         }
 
@@ -72,7 +77,35 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
         }
         catch (Exception exception) when (IsFileFailure(exception))
         {
+            throw new IOException($"open {path}: {this.ReasonFor(path, exception)}", exception);
+        }
+    }
+
+    /// <summary>Opens a folder now, whose files are named as they are asked for.</summary>
+    private IEnumerable<string> OpenFolder(string path, string pattern)
+    {
+        try
+        {
+            return Directory.EnumerateFiles(path, pattern);
+        }
+        catch (Exception exception) when (IsFileFailure(exception))
+        {
             throw new IOException($"open {path}: {this.Reason(exception)}", exception);
+        }
+    }
+
+    /// <summary>Reads a file as UTF-8, whatever byte order mark it starts with: mlr reads bytes, so the mark stays the first character (ADR-0368).</summary>
+    private string ReadToEnd(string path)
+    {
+        using FileStream file = this.OpenExisting(path);
+        using StreamReader text = new(file, Utf8, detectEncodingFromByteOrderMarks: false);
+        try
+        {
+            return text.ReadToEnd();
+        }
+        catch (Exception exception) when (IsFileFailure(exception))
+        {
+            throw new IOException($"read {path}: {this.Reason(exception)}", exception);
         }
     }
 
@@ -81,17 +114,11 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     {
         if (Directory.Exists(path))
         {
-            return [.. Directory.GetFiles(path, "*.mlr").Order(StringComparer.Ordinal).Select(file => File.ReadAllText(file, Utf8))];
+            return [.. this.OpenFolder(path, "*.mlr").Order(StringComparer.Ordinal).Select(file => this.ReadToEnd($"{path}/{Path.GetFileName(file)}"))];
         }
 
-        if (!File.Exists(path))
-        {
-            throw new IOException(windows
-                ? $"GetFileAttributesEx {path}: The system cannot find the file specified."
-                : $"stat {path}: no such file or directory");
-        }
-
-        return [File.ReadAllText(path, Utf8)];
+        this.ThrowIfMissing(path);
+        return [this.ReadToEnd(path)];
     }
 
     /// <inheritdoc/>
@@ -185,6 +212,21 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
     /// <returns>The reason.</returns>
     internal string Reason(Exception exception) => windows ? WindowsReason(exception) : GoReason(exception);
 
+    /// <summary>Words a failure to find or open a path: outside Windows one that goes through a file is no missing file.</summary>
+    private string ReasonFor(string path, Exception exception) =>
+        !windows && exception is FileNotFoundException or DirectoryNotFoundException && GoesThroughAFile(path) ? "not a directory" : this.Reason(exception);
+
+    private static bool GoesThroughAFile(string path)
+    {
+        string? folder = Path.GetDirectoryName(path);
+        while (!string.IsNullOrEmpty(folder) && !File.Exists(folder))
+        {
+            folder = Path.GetDirectoryName(folder);
+        }
+
+        return !string.IsNullOrEmpty(folder);
+    }
+
     /// <summary>Finds where the next folder name of a path ends, or gives -1 when no name is left.</summary>
     private static int NextFolderEnd(string path, int start)
     {
@@ -228,26 +270,38 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
         FileNotFoundException or ArgumentException => "The system cannot find the file specified.",
         DirectoryNotFoundException => "The system cannot find the path specified.",
         UnauthorizedAccessException => "Access is denied.",
+        PathTooLongException => "The filename or extension is too long.",
         _ => WindowsResultReason(exception),
     };
 
-    private static string WindowsResultReason(Exception exception)
+    private static string WindowsResultReason(Exception exception) => exception.HResult switch
     {
-        if (IsDiskFull(exception))
-        {
-            return "There is not enough space on the disk.";
-        }
-
-        return exception.HResult == InvalidNameResult ? "The filename, directory name, or volume label syntax is incorrect." : exception.Message;
-    }
+        NoSpaceLeft or DiskFullResult => "There is not enough space on the disk.",
+        InvalidNameResult => "The filename, directory name, or volume label syntax is incorrect.",
+        SharingViolationResult => "The process cannot access the file because it is being used by another process.",
+        _ => WithoutPath(exception.Message),
+    };
 
     private static string GoReason(Exception exception) => exception switch
     {
         FileNotFoundException or ArgumentException or DirectoryNotFoundException => "no such file or directory",
         UnauthorizedAccessException => "permission denied",
-        _ when IsDiskFull(exception) => "no space left on device",
-        _ => exception.Message,
+        PathTooLongException => "file name too long",
+        _ => GoResultReason(exception),
     };
+
+    private static string GoResultReason(Exception exception) =>
+        IsDiskFull(exception) ? "no space left on device" : StartingInLowerCase(WithoutPath(exception.Message));
+
+    /// <summary>Takes away the full path .NET puts after the operating system's own text: <c>Too many levels of symbolic links : '/x/y'</c>.</summary>
+    private static string WithoutPath(string message)
+    {
+        int path = message.IndexOf(" : '", StringComparison.Ordinal);
+        return path < 0 ? message : message[..path];
+    }
+
+    /// <summary>Go's own texts for the errors outside Windows are the C library's, in lower case.</summary>
+    private static string StartingInLowerCase(string message) => string.Concat(message[..Math.Min(1, message.Length)].ToLowerInvariant(), message.AsSpan(Math.Min(1, message.Length)));
 
     /// <summary>Tells whether an exception is one a file operation throws when it fails.</summary>
     /// <param name="exception">What was thrown.</param>
@@ -276,13 +330,13 @@ internal sealed class MillerDiskFiles(bool windows, Func<int>? nextNumber = null
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {
-            throw new IOException($"{(windows ? "GetFileAttributesEx" : "stat")} {path}: {this.Reason(exception)}", exception);
+            throw new IOException($"{(windows ? "GetFileAttributesEx" : "stat")} {path}: {this.ReasonFor(path, exception)}", exception);
         }
         catch (Exception exception) when (IsFileFailure(exception))
         {
-            if (exception.HResult == InvalidNameResult)
+            if (!windows || exception.HResult == InvalidNameResult)
             {
-                throw new IOException($"CreateFile {path}: {this.Reason(exception)}", exception);
+                throw new IOException($"{(windows ? "CreateFile" : "stat")} {path}: {this.Reason(exception)}", exception);
             }
         }
     }

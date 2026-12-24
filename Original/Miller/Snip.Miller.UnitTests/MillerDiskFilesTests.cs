@@ -36,6 +36,121 @@ public sealed class MillerDiskFilesTests
         Assert.AreEqual($"open {path}: no such file or directory", new MillerDiskFiles(false).ReadText(path).ErrorText);
     }
 
+    /// <summary>Go reads bytes: no mark picks another encoding, and the UTF-8 one is the first character (measured with <c>template -t</c>, <c>-s</c>, <c>--files</c> and <c>MLRRC</c>).</summary>
+    [TestMethod]
+    [DataRow(new byte[] { 0xEF, 0xBB, 0xBF, (byte)'a' }, "\uFEFFa")]
+    [DataRow(new byte[] { 0xEF, 0xBB, 0xBF, 0xEF, 0xBB, 0xBF }, "\uFEFF\uFEFF")]
+    [DataRow(new byte[] { 0xFF, 0xFE, (byte)'a', 0 }, "\uFFFD\uFFFDa\0")]
+    [DataRow(new byte[] { 0xFE, 0xFF, 0, (byte)'a' }, "\uFFFD\uFFFD\0a")]
+    [DataRow(new byte[0], "")]
+    public void ReadTextAndReadPrograms_ByteOrderMark_IsKeptAsData(byte[] bytes, string expected)
+    {
+        string path = Path.Combine(this.directory, "x.mlr");
+        File.WriteAllBytes(path, bytes);
+        MillerDiskFiles files = new(OperatingSystem.IsWindows());
+
+        Assert.AreEqual(expected, files.ReadText(path).Contents);
+        Assert.AreEqual(expected, files.ReadPrograms(path).Single());
+        Assert.AreEqual(expected, files.ReadPrograms(this.directory).Single());
+    }
+
+    [TestMethod]
+    public void ReadText_FileAnotherProgramWrites_IsShared()
+    {
+        string path = Path.Combine(this.directory, "x.csv");
+        using FileStream writer = new(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
+        writer.Write("a,b\n"u8);
+        writer.Flush();
+
+        Assert.AreEqual("a,b\n", new MillerDiskFiles(OperatingSystem.IsWindows()).ReadText(path).Contents);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [SupportedOSPlatform("windows")]
+    public void ReadTextAndReadPrograms_FileHeldByAnother_GiveGosErrorWithoutTheFullPath()
+    {
+        string path = this.Write("x.csv", "a,b\n");
+        MillerDiskFiles files = new(true);
+        string opened;
+        string read;
+        string program;
+        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            opened = files.ReadText(path).ErrorText!;
+            program = Assert.ThrowsExactly<IOException>(() => files.ReadPrograms(path)).Message;
+        }
+
+        using (FileStream locked = new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite))
+        {
+            locked.Lock(0, 1);
+            read = files.ReadText(path).ErrorText!;
+        }
+
+        Assert.AreEqual($"open {path}: The process cannot access the file because it is being used by another process.", opened);
+        Assert.AreEqual(opened, program);
+        Assert.AreEqual($"read {path}: The process cannot access the file because another process has locked a portion of the file.", read);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [SupportedOSPlatform("windows")]
+    public void ReadTextAndReadPrograms_FolderThatMayNotBeListed_GiveGosOpenError()
+    {
+        DirectoryInfo folder = Directory.CreateDirectory(Path.Combine(this.directory, "shut"));
+        FileSystemAccessRule noListing = new(WindowsIdentity.GetCurrent().User!, FileSystemRights.ListDirectory, AccessControlType.Deny);
+        DirectorySecurity security = folder.GetAccessControl();
+        security.AddAccessRule(noListing);
+        folder.SetAccessControl(security);
+        MillerDiskFiles files = new(true);
+
+        string? text = files.ReadText(folder.FullName).ErrorText;
+        string program = Assert.ThrowsExactly<IOException>(() => files.ReadPrograms(folder.FullName)).Message;
+        security.RemoveAccessRule(noListing);
+        folder.SetAccessControl(security);
+
+        Assert.AreEqual($"open {folder.FullName}: Access is denied.", text);
+        Assert.AreEqual(text, program);
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [UnsupportedOSPlatform("windows")]
+    public void ReadTextAndReadPrograms_NoReadPermission_GiveGosOpenError()
+    {
+        if (Environment.IsPrivilegedProcess)
+        {
+            Assert.Inconclusive("The administrator may read every file.");
+        }
+
+        string file = this.Write("x.csv", "a,b\n");
+        File.SetUnixFileMode(file, UnixFileMode.None);
+        DirectoryInfo folder = Directory.CreateDirectory(Path.Combine(this.directory, "shut"), UnixFileMode.UserExecute);
+        MillerDiskFiles files = new(false);
+
+        string? folderText = files.ReadText(folder.FullName).ErrorText;
+        string folderProgram = Assert.ThrowsExactly<IOException>(() => files.ReadPrograms(folder.FullName)).Message;
+        File.SetUnixFileMode(folder.FullName, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+        Assert.AreEqual($"open {file}: permission denied", files.ReadText(file).ErrorText);
+        Assert.AreEqual($"open {file}: permission denied", Assert.ThrowsExactly<IOException>(() => files.ReadPrograms(file)).Message);
+        Assert.AreEqual(($"open {folder.FullName}: permission denied", $"open {folder.FullName}: permission denied"), (folderText, folderProgram));
+    }
+
+    /// <summary>Windows calls the path missing, as Go does there; elsewhere what is wrong is the file in the middle of the path.</summary>
+    [TestMethod]
+    public void ReadTextAndReadPrograms_PathThroughAFile_GivesNotADirectoryOutsideWindows()
+    {
+        string path = Path.Combine(this.Write("x.csv", "a,b\n"), "sub", "y.csv");
+
+        Assert.AreEqual($"open {path}: not a directory", new MillerDiskFiles(false).ReadText(path).ErrorText);
+        Assert.AreEqual($"stat {path}: not a directory", Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(false).ReadPrograms(path)).Message);
+        Assert.AreEqual($"open {path}: The system cannot find the path specified.", new MillerDiskFiles(true).ReadText(path).ErrorText);
+        Assert.AreEqual("open nosuch.csv: no such file or directory", new MillerDiskFiles(false).ReadText("nosuch.csv").ErrorText);
+        Assert.AreEqual("open nosuch/x.csv: no such file or directory", new MillerDiskFiles(false).ReadText("nosuch/x.csv").ErrorText);
+        Assert.AreEqual("open : no such file or directory", new MillerDiskFiles(false).ReadText(string.Empty).ErrorText);
+    }
+
     [TestMethod]
     public void OpenInput_ExistingFile_ReadsItsText()
     {
@@ -84,6 +199,7 @@ public sealed class MillerDiskFilesTests
 
         Assert.AreEqual($"GetFileAttributesEx {path}: The system cannot find the file specified.", Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(true).ReadPrograms(path)).Message);
         Assert.AreEqual($"stat {path}: no such file or directory", Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(false).ReadPrograms(path)).Message);
+        Assert.AreEqual("stat : no such file or directory", Assert.ThrowsExactly<IOException>(() => new MillerDiskFiles(false).ReadPrograms(string.Empty)).Message);
     }
 
     [TestMethod]
@@ -443,12 +559,22 @@ public sealed class MillerDiskFilesTests
     [DataRow(typeof(ArgumentException), "The system cannot find the file specified.", "no such file or directory")]
     [DataRow(typeof(DirectoryNotFoundException), "The system cannot find the path specified.", "no such file or directory")]
     [DataRow(typeof(UnauthorizedAccessException), "Access is denied.", "permission denied")]
+    [DataRow(typeof(PathTooLongException), "The filename or extension is too long.", "file name too long")]
     [DataRow(typeof(EndOfStreamException), "end", "end")]
     public void Reason_Failure_GivesTheOperatingSystemsWording(Type exceptionType, string windows, string elsewhere)
     {
         Exception exception = exceptionType == typeof(EndOfStreamException) ? new EndOfStreamException("end") : (Exception)Activator.CreateInstance(exceptionType)!;
 
         Assert.AreEqual((windows, elsewhere), (new MillerDiskFiles(true).Reason(exception), new MillerDiskFiles(false).Reason(exception)));
+    }
+
+    /// <summary>The texts are .NET's own for a loop of links on Linux, and for a name that ends in a separator on Windows.</summary>
+    [TestMethod]
+    public void Reason_OtherFailure_IsTheOperatingSystemsTextWithoutThePathDotNetAdds()
+    {
+        Assert.AreEqual("too many levels of symbolic links", new MillerDiskFiles(false).Reason(new IOException("Too many levels of symbolic links : '/x/ : 'y'")));
+        Assert.AreEqual("The directory name is invalid.", new MillerDiskFiles(true).Reason(new IOException(@"The directory name is invalid. : 'C:\x\in.csv\'.")));
+        Assert.AreEqual(string.Empty, new MillerDiskFiles(false).Reason(new IOException(string.Empty)));
     }
 
     [TestMethod]
@@ -464,11 +590,12 @@ public sealed class MillerDiskFilesTests
     }
 
     [TestMethod]
-    public void ReadText_DirectoryOrEmptyPath_GivesAnOpenError()
+    public void ReadText_DirectoryOrEmptyPath_GivesGosReadOrOpenError()
     {
         MillerDiskFiles windows = new(true);
 
-        StringAssert.StartsWith(windows.ReadText(this.directory).ErrorText, $"open {this.directory}: ");
+        Assert.AreEqual($"read {this.directory}: Incorrect function.", windows.ReadText(this.directory).ErrorText);
+        Assert.AreEqual($"read {this.directory}: is a directory", new MillerDiskFiles(false).ReadText(this.directory).ErrorText);
         Assert.AreEqual("open : The system cannot find the file specified.", windows.ReadText(string.Empty).ErrorText);
         Assert.AreEqual("open : The system cannot find the file specified.", Assert.ThrowsExactly<IOException>(() => windows.OpenInput(string.Empty)).Message);
     }

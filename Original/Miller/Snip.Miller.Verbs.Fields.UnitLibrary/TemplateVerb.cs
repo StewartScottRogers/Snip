@@ -5,6 +5,9 @@ internal static class TemplateVerb
 {
     private const string Name = "template";
 
+    /// <summary>What a byte that is not UTF-8 has become in the text a verb gets. mlr keeps the byte, so a name with one would change without a word (ADR-0368).</summary>
+    private const char ReplacementCharacter = '\uFFFD';
+
     private const string Usage =
         "Usage: mlr template [options]\n" +
         "Places input-record fields in the order specified by list of column names.\n" +
@@ -57,7 +60,10 @@ internal static class TemplateVerb
         VerbTextFile file = surroundings.ReadTextFile(path);
         try
         {
-            return TemplateFileHeader.Read(file.Contents ?? throw new FormatException(file.ErrorText));
+            IReadOnlyList<string> names = TemplateFileHeader.Read(file.Contents ?? throw new FormatException(file.ErrorText));
+            return names.Any(name => name.Contains(ReplacementCharacter, StringComparison.Ordinal))
+                ? throw new FormatException($"a field name in {path} has a byte that is not UTF-8, or U+FFFD, which snip cannot tell apart yet")
+                : names;
         }
         catch (FormatException exception)
         {
