@@ -1,5 +1,5 @@
 ---
-id: BL-849
+id: BL-852
 title: Keep snip disk's largest files for --top without sorting them again for each file
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-849 — Keep snip disk's largest files for --top without sorting them again for each file
+# BL-852 — Keep snip disk's largest files for --top without sorting them again for each file
 
 ## Goal
 

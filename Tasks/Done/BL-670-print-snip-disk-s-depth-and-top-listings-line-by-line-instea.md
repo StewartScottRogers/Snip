@@ -31,7 +31,7 @@ Found while doing BL-657 (ADR-0261). `--depth` prints every item's whole path, a
 - Entries and lines are made when asked for, and written 16,384 characters at a time up to the end of a line (ADR-0363).
 - Measured on Windows with the console host (Release build, not native AOT; best of four alternated runs; highest working set, wall and processor time): `-np --depth 99999 -f` of 9,997 directories inside each other 727 MB, 3.35 s and 2.59 s before; 67 MB, 3.20 s and 2.64 s after, with the same 100,059,973 bytes. With names of ten letters: stopped at 2 GB before, 67 MB after for 549,745,027 bytes. `--depth 99999` of 100,000 real files: 126 MB, 1.26 s and 5.08 s before; 101 MB, 1.20 s and 5.23 s after. `--top 1000` of them did not change.
 - The same export through the MCP server, which stops at its limit: 729 MB before, 67 MB after.
-- `--top` with a large number is slow, before as after: BL-849.
+- `--top` with a large number is slow, before as after: BL-852.
 - Before and after gave the same bytes, standard error and exit code: 638 runs each on Windows and on Linux (listings, `--db`, `--archive-browsing`, exports, broken input, hard links, a closed directory, names with control characters and bytes that are not UTF-8), but for the time in 6 exports, which are the same without it; and 40 at a terminal on Linux, in colour and not. `| head -1` ends with 0 and nothing on standard error, as before.
 - Differential tests against gdu 6.0.0: Windows 231 passed, 0 failed, 43 skipped; Linux 227 passed, 5 failed (the known `--archive-browsing` exports, BL-166), 42 skipped.
 
