@@ -18,7 +18,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 
 ## Scope
 
-`snip data` takes `mlr`'s own command line: main flags, then a verb chain joined by `then`, then file names (standard input when there are none). Exit 0 on success and 1 on every error Miller reports, each one `mlr: ...` line on stderr (`Documentation/Product/Upstreams/Miller.md`, Exit codes). A format, main flag or help topic not yet ported answers `snip data: X is not yet ported from Miller.`, exit 2 (ADR-0168). The main flags are listed in `MillerUnportedOptions`: remove one there when its port lands. A help topic is not yet ported until `MillerHelpTopics` answers it; the texts come from `Snip.Miller.Help` (ADR-0269).
+`snip data` takes `mlr`'s own command line: main flags, then a verb chain joined by `then`, then file names (standard input when there are none). Exit 0 on success and 1 on every error Miller reports, each one `mlr: ...` line on stderr (`Documentation/Product/Upstreams/Miller.md`, Exit codes). A format, main flag or help topic not yet ported answers `snip data: X is not yet ported from Miller.`, exit 2 (ADR-0168). `MillerUnportedOptions` lists these main flags and `MillerHelpTopics` these topics: remove one there when its port lands. `MillerHelpSearch` finds any other name. The texts are in `Snip.Miller.Help` (ADR-0269).
 
 ## Wiring (BL-176)
 

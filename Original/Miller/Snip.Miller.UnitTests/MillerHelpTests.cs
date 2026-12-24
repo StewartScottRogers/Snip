@@ -12,7 +12,6 @@ public sealed class MillerHelpTests
 
     [TestMethod]
     [DataRow(new[] { "help", "auxents" }, "mlr help auxents", DisplayName = "topic without a text")]
-    [DataRow(new[] { "help", "sec2gmt" }, "mlr help sec2gmt", DisplayName = "search for a name")]
     [DataRow(new[] { "help", "function", "abs", "--as-json" }, "mlr help function abs --as-json", DisplayName = "--as-json")]
     [DataRow(new[] { "regtest" }, "mlr regtest", DisplayName = "other terminal")]
     public void NotYetPorted_UnportedHelp_AnswersExitTwo(string[] arguments, string what)

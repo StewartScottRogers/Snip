@@ -8,6 +8,8 @@ Use CSV for input, JSON for output.
 Use CSV for input, JSON Lines for output.
 === --c2m
 Use CSV for input, markdown-tabular for output.
+=== --c2m
+Use CSV for input, markdown-tabular for output.
 === --c2n
 Use CSV for input, NIDX for output.
 === --c2p
@@ -30,6 +32,8 @@ Use DKVP for input, JSON for output.
 Use DKVP for input, JSON Lines for output.
 === --d2m
 Use DKVP for input, markdown tabular for output.
+=== --d2m
+Use DKVP for input, markdown-tabular for output.
 === --d2n
 Use DKVP for input, NIDX for output.
 === --d2p
@@ -52,6 +56,8 @@ Use JSON for input, DKVP for output.
 Use JSON for input, JSONL for output.
 === --j2m
 Use JSON for input, markdown-tabular for output.
+=== --j2m
+Use JSON for input, markdown-tabular for output.
 === --j2n
 Use JSON for input, NIDX for output.
 === --j2p
@@ -72,6 +78,8 @@ Use JSON Lines for input, CSV for output.
 Use JSON Lines for input, DKVP for output.
 === --l2j
 Use JSONL for input, JSON for output.
+=== --l2m
+Use JSON Lines for input, markdown-tabular for output.
 === --l2m
 Use JSON Lines for input, markdown-tabular for output.
 === --l2n
@@ -118,6 +126,8 @@ Use NIDX for input, JSON for output.
 Use NIDX for input, JSON Lines for output.
 === --n2m
 Use NIDX for input, markdown-tabular for output.
+=== --n2m
+Use NIDX for input, markdown tabular for output.
 === --n2p
 Use NIDX for input, PPRINT for output.
 === --n2t
@@ -160,6 +170,8 @@ Use TSV for input, JSON for output.
 Use TSV for input, JSON Lines for output.
 === --t2m
 Use TSV for input, markdown tabular for output.
+=== --t2m
+Use TSV for input, markdown-tabular for output.
 === --t2n
 Use TSV for input, NIDX for output.
 === --t2p
@@ -202,6 +214,8 @@ Use XTAB for input, JSON for output.
 Use XTAB for input, JSON Lines for output.
 === --x2m
 Use XTAB for input, markdown-tabular for output.
+=== --x2m
+Use XTAB for input, markdown-tabular for output.
 === --x2n
 Use XTAB for input, NIDX for output.
 === --x2p
@@ -232,3 +246,5 @@ Use YAML for input, TSV for output.
 Use YAML for input, box-drawing-tabular for output.
 === --y2x
 Use YAML for input, XTAB for output.
+=== --y2y
+Use YAML for input and output.
