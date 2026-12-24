@@ -60,6 +60,41 @@ public sealed class FdCommandLineParserTests
     }
 
     [TestMethod]
+    [DataRow("zzz", "")]
+    [DataRow("zzz", "src", "")]
+    [DataRow("", "")]
+    [DataRow("zzz", "--", "")]
+    [DataRow("zzz", "", "-H")]
+    [DataRow("zzz", "", "-Hz")]
+    [DataRow("zzz", "", "-t")]
+    [DataRow("zzz", "", "-t", "zz")]
+    [DataRow("zzz", "", "-x", "a", "-X", "b")]
+    public void Parse_EmptySearchPath_IsRefusedAsAMissingValue(params string[] arguments)
+    {
+        AssertError("error: a value is required for '[path]...' but none was supplied" + Footer, 2, arguments);
+    }
+
+    [TestMethod]
+    public void Parse_UnknownOptionAfterAnEmptySearchPath_IsReportedFirst()
+    {
+        AssertError(
+            "error: unexpected argument '--nope' found\n\n  tip: a similar argument exists: '--ignore'\n\nUsage: fd <pattern> <path>..." + Footer,
+            2,
+            "zzz",
+            "",
+            "--nope");
+    }
+
+    [TestMethod]
+    public void Parse_EmptyPattern_IsAccepted()
+    {
+        FdOptions options = ParseOk(string.Empty, "src");
+
+        Assert.AreEqual(string.Empty, options.Pattern);
+        CollectionAssert.AreEqual(new[] { "src" }, options.SearchPaths.ToArray());
+    }
+
+    [TestMethod]
     public void Parse_CombinedShortFlags_SetsEach()
     {
         FdOptions options = ParseOk("-HIa0g", "a");

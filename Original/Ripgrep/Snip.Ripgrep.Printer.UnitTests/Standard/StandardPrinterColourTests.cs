@@ -88,7 +88,7 @@ public sealed class StandardPrinterColourTests
             "\e[0m\e[36ma.txt\e[0m:\e[0m\e[32m1\e[0m:\e[0m5\e[0m:say \e[0m\e[1m\e[31mhello\e[0m world\n"
             + "\e[0m\e[36ma.txt\e[0m:\e[0m\e[32m3\e[0m:\e[0m1\e[0m:\e[0m\e[1m\e[31mhello\e[0m again hello\n"
             + "\e[0m\e[36ma.txt\e[0m:\e[0m\e[32m3\e[0m:\e[0m13\e[0m:hello again \e[0m\e[1m\e[31mhello\e[0m\n",
-            Print(Coloured with { WithFilename = true, Vimgrep = true }, HelloInA()));
+            Print(Coloured with { WithFilename = true, Vimgrep = true, LineNumber = true, Column = true }, HelloInA()));
 
     [TestMethod]
     public void Print_Replace_ColoursTheReplacement() =>
@@ -162,7 +162,7 @@ public sealed class StandardPrinterColourTests
             "\e[0m\e[36ma.txt\e[0m:\e[0m\e[32m1\e[0m:\e[0m5\e[0m:[Omitted long line with 1 matches]\n"
             + "\e[0m\e[36ma.txt\e[0m:\e[0m\e[32m3\e[0m:\e[0m1\e[0m:[Omitted long line with 2 matches]\n"
             + "\e[0m\e[36ma.txt\e[0m:\e[0m\e[32m3\e[0m:\e[0m13\e[0m:[Omitted long line with 2 matches]\n",
-            Print(Coloured with { MaxColumns = 3, WithFilename = true, Vimgrep = true }, HelloInA()));
+            Print(Coloured with { MaxColumns = 3, WithFilename = true, Vimgrep = true, LineNumber = true, Column = true }, HelloInA()));
     }
 
     [TestMethod]

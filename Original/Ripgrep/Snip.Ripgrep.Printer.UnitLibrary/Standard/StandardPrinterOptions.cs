@@ -26,7 +26,7 @@ public sealed record StandardPrinterOptions
     /// <summary>Gets whether only the matched parts are printed, one per line (<c>-o</c>).</summary>
     public bool OnlyMatching { get; init; }
 
-    /// <summary>Gets whether each match is printed on its own line with its line number and column (<c>--vimgrep</c>).</summary>
+    /// <summary>Gets whether each match is printed on a line of its own (<c>--vimgrep</c>).</summary>
     public bool Vimgrep { get; init; }
 
     /// <summary>Gets whether leading ASCII whitespace is removed from each printed line (<c>--trim</c>).</summary>
@@ -65,8 +65,14 @@ public sealed record StandardPrinterOptions
     /// <summary>Gets whether the statistics block is printed after the search (<c>--stats</c>).</summary>
     public bool Stats { get; init; }
 
-    /// <summary>Gets the byte that ends a line, printed after each: a line feed, or a NUL under <c>--null-data</c>.</summary>
-    public byte LineTerminator { get; init; } = (byte)'\n';
+    /// <summary>
+    /// Gets the bytes written after a line that is not printed with its own ending: a line feed, a carriage return and line feed
+    /// under <c>--crlf</c>, or a NUL under <c>--null-data</c>.
+    /// </summary>
+    public byte[] LineEnding { get; init; } = "\n"u8.ToArray();
+
+    /// <summary>Gets the byte that ends a line of a file, the last of <see cref="LineEnding"/>. Under <c>--crlf</c> a line feed alone ends one too.</summary>
+    public byte LineTerminator => LineEnding[^1];
 
     /// <summary>Gets whether matches may cross lines (<c>-U</c>): a matching <see cref="SearchedLine"/> may then hold several, and <c>-c</c> counts matches.</summary>
     public bool MatchesCrossLines { get; init; }
@@ -83,8 +89,23 @@ public sealed record StandardPrinterOptions
     /// </summary>
     public PrinterHyperlinks? Hyperlinks { get; init; }
 
+    /// <summary>Gets the bytes after a path printed alone: a NUL under <c>-0</c>, otherwise <see cref="LineEnding"/>.</summary>
+    internal byte[] PathEnding => Null ? [0] : LineEnding;
+
     /// <summary>Gets <see cref="Colours"/>, or rg's defaults when colour is off, where the output writes no escape sequence for them.</summary>
     internal ColourSpecs SpecsInUse => Colours ?? DefaultSpecs;
 
     private static ColourSpecs DefaultSpecs { get; } = ColourSpecs.Default(OperatingSystem.IsWindows());
+
+    /// <summary>How many bytes at the end of a line end it: with <c>--crlf</c> two when a carriage return comes before the line feed.</summary>
+    /// <param name="line">The line, with its ending when it has one.</param>
+    public int LineEndingLength(ReadOnlySpan<byte> line)
+    {
+        if (line.EndsWith(LineEnding))
+        {
+            return LineEnding.Length;
+        }
+
+        return line.EndsWith([LineTerminator]) ? 1 : 0;
+    }
 }

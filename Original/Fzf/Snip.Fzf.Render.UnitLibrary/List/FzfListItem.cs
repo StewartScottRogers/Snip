@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Snip.Fzf.Terminal.Ansi;
 using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Fzf.Render.List;
@@ -34,10 +35,16 @@ public sealed record FzfListItem(string Text)
     /// </summary>
     /// <param name="coloredText">The text with its escape sequences.</param>
     /// <returns>The item.</returns>
-    public static FzfListItem FromAnsi(string coloredText)
+    public static FzfListItem FromAnsi(string coloredText) => FromAnsi(coloredText, FzfAnsiState.None);
+
+    /// <summary>The same for a line that begins in the colours and attributes the lines before it left open.</summary>
+    /// <param name="coloredText">The text with its escape sequences.</param>
+    /// <param name="atStart">What is set where the text begins.</param>
+    /// <returns>The item.</returns>
+    public static FzfListItem FromAnsi(string coloredText, FzfAnsiState atStart)
     {
         ArgumentNullException.ThrowIfNull(coloredText);
-        return FzfAnsiTextReader.Read(coloredText);
+        return FzfAnsiTextReader.Read(coloredText, atStart);
     }
 
     /// <summary>What fills the rest of the line ending at <paramref name="lineEnd"/>, or <see langword="null"/> when no <c>ESC[K</c> does.</summary>

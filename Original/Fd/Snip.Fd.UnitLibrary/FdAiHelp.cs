@@ -14,6 +14,8 @@ internal static class FdAiHelp
         the user's own files: in a git repository, git's global excludes file (`core.excludesFile`, else
         `~/.config/git/ignore`), and everywhere `fd/ignore` in `APPDATA` on Windows, or in
         `XDG_CONFIG_HOME` or `~/.config` elsewhere. Results are printed in ordinal name order, depth first.
+        With no search path given, results lose their leading `./`, except one that would then start with `-`,
+        which stays `./-name` so that no program takes it for an option. An empty search path is refused (exit 2).
 
         Options:
         - `-H`, `--hidden`: include hidden files and directories.
@@ -53,11 +55,12 @@ internal static class FdAiHelp
           the command ends at `;` or the end of the line. Placeholders: `{}` the path, `{/}` its
           file name, `{//}` its parent, `{.}` the path without extension, `{/.}` the file name
           without extension; with none, the path is appended. With no search
-          path given, paths start `./`. With more than one thread each command's output is written whole when it ends.
+          path given, paths start `./`, but `{/}`, `{.}` and `{/.}` do not: put `--` before them if a name can start
+          with `-`. With more than one thread each command's output is written whole when it ends.
           Repeatable: the commands run in order for each result, stopping at the first that fails.
         - `-X`, `--exec-batch <cmd> [args]... [;]`: run the command once with every result as
           arguments (one placeholder at most, never the program itself, else exit 2); a long list
-          is split to keep within the platform's command-line limit. Ignored when `-x` is given.
+          is split to keep within the platform's command-line limit. Refused beside `-x` (exit 2).
         - `--batch-size <size>`: the most results per `-X` run; 0 (the default) for no limit.
 
         Every other fd option is rejected with exit code 2 and "not yet ported from fd".

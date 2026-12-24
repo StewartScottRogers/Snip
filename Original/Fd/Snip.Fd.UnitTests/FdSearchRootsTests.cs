@@ -57,6 +57,12 @@ public sealed class FdSearchRootsTests
     }
 
     [TestMethod]
+    public void Resolve_MissingDash_IsReportedAsGiven()
+    {
+        Assert.AreEqual("[fd error]: Search path \"-\" is not a directory.\n", MissingPathError("-"));
+    }
+
+    [TestMethod]
     public void AbsoluteRoot_OnUnix_DropsATrailingSeparator()
     {
         Assert.AreEqual("/w/s", FdSearchRoots.AbsoluteRoot("/w", "s/", '/'));

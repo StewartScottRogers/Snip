@@ -14,4 +14,4 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   `Rendering/` paints the long view's cells (`LongCells`, `PermissionsCell`) and joins styled spans (`PaintedSpans`).
 - Every colour and layout byte is measured (the few exceptions are named in the ADRs) from the pinned eza 0.23.5 binary (Windows x64, and the Linux x86_64
   release under WSL for Unix-only columns), never from eza's source (EUPL-1.2). ADR-0054, 0055, 0061, 0068, 0071,
-  0076 and 0077 record what was measured.
+  0076, 0077 and 0334 (control characters in names) record what was measured.

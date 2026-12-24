@@ -6,4 +6,8 @@ namespace Snip.Ripgrep.Printer.Standard;
 /// <param name="Matches">The number of matches in them.</param>
 /// <param name="BytesSearched">The number of bytes searched in the file, for <c>--stats</c>.</param>
 /// <param name="SearchElapsed">The time spent searching the file, for <c>--stats</c>.</param>
-public sealed record FileSearchTotals(string Path, long MatchedLines, long Matches, long BytesSearched, TimeSpan SearchElapsed);
+public sealed record FileSearchTotals(string Path, long MatchedLines, long Matches, long BytesSearched, TimeSpan SearchElapsed)
+{
+    /// <summary>Gets the offset of the first NUL byte found in the file, or <see langword="null"/> when none was found or looked for.</summary>
+    public long? BinaryOffset { get; init; }
+}

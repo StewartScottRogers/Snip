@@ -10,6 +10,7 @@ public sealed class NameCellTests
 {
     private const string Root = "/t";
     private static readonly AnsiStyle Directory = new(AnsiAttributes.Bold, "34");
+    private static readonly AnsiStyle Escape = new(AnsiAttributes.None, "31");
     private static readonly AnsiStyle Build = new(AnsiAttributes.Bold | AnsiAttributes.Underline, "33");
 
     private static EntryName File(string name) => new(name, EntryKind.File, Root + "/" + name, Root + "/" + name);
@@ -211,6 +212,80 @@ public sealed class NameCellTests
         GridCell cell = NameCell.Render(File("a.txt"), Settings(icons: true), new AnsiStyle(AnsiAttributes.Bold));
 
         Assert.AreEqual("\uF15C \u001b[1ma.txt\u001b[0m", cell.Text);
+    }
+
+    // Measured on eza 0.23.5 (Linux x86_64), as are the control character tests below.
+    [TestMethod]
+    [DataRow("a\u001b[31mb", true, "a\\u{1b}[31mb", 12)]
+    [DataRow("a\u0001b", true, "a\\u{1}b", 7)]
+    [DataRow("n\nn", true, "n\\nn", 4)]
+    [DataRow("sp ace\u001bx", true, "'sp ace\\u{1b}x'", 15)]
+    [DataRow("sp ace\u001bx", false, "sp ace\\u{1b}x", 13)]
+    [DataRow("a\u009b c", true, "'a\u009b c'", 5)]
+    [DataRow("a\u009b c", false, "a\u009b c", 3)]
+    public void Render_ControlCharactersPlain_EscapesThemAndCountsTheEscapesInTheWidth(string name, bool quote, string expected, int width)
+    {
+        GridCell cell = NameCell.Render(File(name), Settings(quote: quote), AnsiStyle.Plain);
+
+        Assert.AreEqual(new GridCell(expected, width), cell);
+    }
+
+    [TestMethod]
+    [DataRow("d\u001bx", true, "\u001b[1;34md\u001b[0m\u001b[31m\\u{1b}\u001b[1;34mx\u001b[0m")]
+    [DataRow("e e\u0007", true, "\u001b[1;34m'e e\u001b[0m\u001b[31m\\u{7}\u001b[1;34m'\u001b[0m")]
+    [DataRow("e e\u0007", false, "\u001b[1;34me e\u001b[0m\u001b[31m\\u{7}\u001b[0m")]
+    public void Render_ControlCharacterInAColouredName_PaintsTheEscapeInItsOwnStyle(string name, bool quote, string expected)
+    {
+        GridCell cell = NameCell.Render(File(name), Settings(quote: quote), Directory, escapeStyle: Escape);
+
+        Assert.AreEqual(expected, cell.Text);
+    }
+
+    [TestMethod]
+    public void Render_ControlCharacterInAnUncolouredName_PaintsOnlyTheEscape()
+    {
+        GridCell cell = NameCell.Render(File("f\u0007g"), NameSettings.Default, AnsiStyle.Plain, escapeStyle: Escape);
+
+        Assert.AreEqual(new GridCell("f\u001b[31m\\u{7}\u001b[0mg", 7), cell);
+    }
+
+    [TestMethod]
+    public void Render_ControlCharacterInTheStyleOfTheName_WritesNoSwitch()
+    {
+        GridCell cell = NameCell.Render(File("d\u001bx"), NameSettings.Default, Directory, escapeStyle: Directory);
+
+        Assert.AreEqual("\u001b[1;34md\\u{1b}x\u001b[0m", cell.Text);
+    }
+
+    [TestMethod]
+    [DataRow("d\u001bx", "/t/d%1Bx", "d\u001b[0m\u001b[31m\\u{1b}\u001b[1;34mx")]
+    [DataRow("a\u0007\r\n\t\u007f", "/t/a%07%0D%0A%09%7F", "a\u001b[0m\u001b[31m\\u{7}\\r\\n\\t\\u{7f}")]
+    [DataRow("in\u009bn", "/t/in%C2%9Bn", "in\u009bn")]
+    public void Render_ControlCharacterInAHyperlink_IsEncodedInTheLinkAndEscapedInTheName(string name, string link, string shown)
+    {
+        GridCell cell = NameCell.Render(File(name), Settings(hyperlink: true), Directory, escapeStyle: Escape);
+
+        Assert.AreEqual($"\u001b]8;;file://{link}\u001b\\\u001b[1;34m{shown}\u001b[0m\u001b]8;;\u001b\\", cell.Text);
+    }
+
+    [TestMethod]
+    public void Render_ControlCharacterInAnAbsolutePath_IsEscapedInsideTheQuotes()
+    {
+        EntryName entry = new("y\rz", EntryKind.File, "/t/s p\u0007/y\rz", "/t/s p\u0007/y\rz");
+
+        GridCell cell = NameCell.Render(entry, Settings(absolute: AbsoluteMode.On), AnsiStyle.Plain);
+
+        Assert.AreEqual("'/t/s p\\u{7}/y\\rz'", cell.Text);
+    }
+
+    [TestMethod]
+    public void Render_ControlCharacterAfterANixStoreHash_IsEscapedInItsPart()
+    {
+        AnsiStyle punctuation = new(AnsiAttributes.Bold, "90");
+
+        GridCell cell = NameCell.Render(File("3n4gpgvpjnpzaqpyx3dc4rgkjx8nk3zi-s p\u0007"), NameSettings.Default with { ShortNix = true }, AnsiStyle.Plain, punctuation, escapeStyle: Escape);
+
+        Assert.AreEqual("\u001b[1;90m3n4gpgvp…\u001b[0m'-s p\u001b[31m\\u{7}\u001b[0m'", cell.Text);
     }
 
     [TestMethod]

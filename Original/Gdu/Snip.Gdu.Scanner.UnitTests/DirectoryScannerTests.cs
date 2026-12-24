@@ -116,10 +116,25 @@ public sealed class DirectoryScannerTests
         DiskDirectory top = (DiskDirectory)outcome.Root!;
         Assert.AreEqual(string.Empty, top.Name);
         Assert.AreEqual("/c /one.txt", string.Join(' ', top.Children.Select(child => child.Name)));
-        Assert.AreEqual(1, top.ApparentSize);
+        Assert.AreEqual(513, top.ApparentSize);
         Assert.AreEqual(DiskItemFlag.ReadError, top.Children[1].Flag);
         Assert.AreEqual(Later, top.ModificationTime);
         Assert.AreEqual("gdu: cannot read directory '/one.txt': The system cannot find the path specified.", outcome.Warnings.Single());
+    }
+
+    // Measured with gdu 6.0.0: off Windows the file keeps the blocks it takes; Windows has no block count.
+    [TestMethod]
+    [DataRow(false, 2000L)]
+    [DataRow(true, 0L)]
+    public async Task ScanAsync_FileAmongSeveralRoots_Is512BytesAndKeepsItsBlocksOffWindows(bool windows, long diskUsage)
+    {
+        InMemoryScanFileSystem disk = new InMemoryScanFileSystem(windows).AddDirectory("/c").AddFile("/c/x.yaml", 1).AddFile("/one.txt", 1000)
+            .MakeUnreadable("/one.txt", "not a directory");
+
+        ScanOutcome outcome = await Scanner(disk, new ScanOptions()).ScanAsync(["/c", "/one.txt"], CancellationToken.None);
+
+        DiskItem file = ((DiskDirectory)outcome.Root!).Children[1];
+        Assert.AreEqual((512L, diskUsage), (file.ApparentSize, file.DiskUsage));
     }
 
     [TestMethod]
@@ -143,8 +158,8 @@ public sealed class DirectoryScannerTests
         ScanOutcome file = await Scanner(disk, new ScanOptions()).ScanAsDirectoriesAsync(["/file"], CancellationToken.None);
 
         Assert.IsNull(gone.Error);
-        Assert.AreEqual($"!/gone asize=0 dsize=0 items=1 mtime={DateTimeOffset.MinValue.ToUnixTimeSeconds()}", ScanTreeText.Describe(gone.Root!));
-        Assert.AreEqual($"!/file asize=0 dsize=0 items=1 mtime={Later.ToUnixTimeSeconds()}", ScanTreeText.Describe(file.Root!));
+        Assert.AreEqual($"!/gone asize=512 dsize=0 items=1 mtime={DateTimeOffset.MinValue.ToUnixTimeSeconds()}", ScanTreeText.Describe(gone.Root!));
+        Assert.AreEqual($"!/file asize=512 dsize=0 items=1 mtime={Later.ToUnixTimeSeconds()}", ScanTreeText.Describe(file.Root!));
         Assert.AreEqual("gdu: cannot read directory '/gone': No such file or directory", gone.Warnings.Single());
     }
 

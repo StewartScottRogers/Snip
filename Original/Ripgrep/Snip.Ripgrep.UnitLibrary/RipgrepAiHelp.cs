@@ -23,7 +23,8 @@ internal static class RipgrepAiHelp
         - `-w`, `--word-regexp`; `-x`, `--line-regexp`: match whole words, or whole lines.
         - `-v`, `--invert-match`: search for lines that do not match.
         - `-P`, `--pcre2`; `--engine default|pcre2|auto`: PCRE2 syntax (look-around, backreferences), run by .NET's regular expressions.
-        - `--no-unicode`, `--crlf`: ASCII-only classes, also with `-P`, until a later `--unicode`; `\r\n` ends a line.
+        - `--no-unicode`, `--crlf`: ASCII-only classes, also with `-P`, until a later `--unicode`; `\r\n` ends a line,
+          and is written after one that has no ending of its own.
         - `-U`, `--multiline`: a match may cross lines; `.` matches a line feed only with `--multiline-dotall` or `(?s)`. The file is
           read into memory whole, and one of more than 1,073,741,791 bytes is refused. `-c` then counts matches, not lines.
         - `--null-data`: a NUL byte ends a line, for input and output; no file counts as binary.
@@ -67,7 +68,7 @@ internal static class RipgrepAiHelp
         - `--hostname-bin <command>`: the program whose output fills `{host}`; otherwise the system's hostname does.
         - `-c`, `--count`; `--count-matches`; `--include-zero`; `-l`, `--files-with-matches`; `--files-without-match`.
         - `--files`: list the files that would be searched, and search nothing.
-        - `--json`: one JSON message per line. `binary_offset` is always null.
+        - `--json`: one JSON message per line. `binary_offset` tells where the first NUL byte found is, or is null.
         - `-q`, `--quiet`; `--stats`; `-0`, `--null`; `--path-separator <byte>`.
         - `--context-separator`, `--field-match-separator`, `--field-context-separator <text>`: escapes such as `\t` and `\x7F` work.
         - `--no-messages`, `--no-ignore-messages`: do not print errors about files, or about ignore files.

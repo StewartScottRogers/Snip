@@ -44,7 +44,7 @@ internal sealed class SummaryWriter(PrinterOutput output, StandardPrinterOptions
         }
 
         output.Write(count.ToString(CultureInfo.InvariantCulture));
-        output.Write(options.LineTerminator);
+        output.Write(options.LineEnding);
     }
 
     private void WritePathWhen(FileSearchTotals file, bool shown)
@@ -52,7 +52,7 @@ internal sealed class SummaryWriter(PrinterOutput output, StandardPrinterOptions
         if (shown)
         {
             prelude.WriteLinkedPath(Path(file));
-            output.Write(options.Null ? (byte)0 : options.LineTerminator);
+            output.Write(options.PathEnding);
         }
     }
 

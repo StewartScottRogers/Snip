@@ -28,6 +28,12 @@ public sealed class FdDifferentialTests
         .AddFile(".hidden/secret.rs", "secret\n")
         .AddFile("ignored/skip.rs", "skip\n");
 
+    // Names a program could take for an option.
+    private static readonly FixtureTreeBuilder DashFixture = new FixtureTreeBuilder()
+        .AddFile("-dash.toml", "dash = 1\n")
+        .AddFile("-/single.log", "single\n")
+        .AddFile("-d/deep.ini", "deep\n");
+
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
@@ -111,6 +117,33 @@ public sealed class FdDifferentialTests
         await AssertMatchesFdAsync("main", path);
 
     [TestMethod]
+    [DataRow("toml")]
+    [DataRow("-d1", "^-d$")]
+    [DataRow("deep")]
+    [DataRow("-0", "toml")]
+    [DataRow("-a", "toml")]
+    [DataRow("-c", "always", "toml")]
+    [DataRow("single", "-")]
+    [DataRow("-0", "single", "-")]
+    [DataRow("-a", "single", "-")]
+    [DataRow("single", "./-")]
+    [DataRow("deep", "--", "-d")]
+    [DataRow("toml", "-x", "git", "hash-object")]
+    [DataRow("toml", "-X", "git", "hash-object")]
+    [DataRow("toml", "-x", "git", "hash-object", "{/}")]
+    [DataRow("toml", "-X", "git", "hash-object", "{/}")]
+    [DataRow("single", "-", "-x", "git", "hash-object")]
+    public async Task NameOrSearchPathStartingWithADash_MatchesFd(params string[] arguments) =>
+        await AssertMatchesFdAsync(DashFixture, [], arguments);
+
+    [TestMethod]
+    [DataRow("zzz", "")]
+    [DataRow("zzz", "src", "")]
+    [DataRow("zzz", "", "-t")]
+    [DataRow("zzz", "", "--nope")]
+    public async Task EmptySearchPath_IsAUsageError_MatchesFd(params string[] arguments) => await AssertMatchesFdAsync(arguments);
+
+    [TestMethod]
     public async Task UnknownOption_IsAUsageError_MatchesFd() => await AssertMatchesFdAsync("--nope");
 
     [TestMethod]
@@ -133,10 +166,13 @@ public sealed class FdDifferentialTests
         await AssertMatchesFdAsync(userFiles, "-I", "data");
     }
 
-    private Task AssertMatchesFdAsync(params string[] arguments) => AssertMatchesFdAsync([], arguments);
+    private Task AssertMatchesFdAsync(params string[] arguments) => AssertMatchesFdAsync(Fixture, [], arguments);
 
-    /// <summary>Compares one command line, run by a user whose home and configuration directories hold only <paramref name="userFiles"/>.</summary>
-    private async Task AssertMatchesFdAsync(Dictionary<string, string> userFiles, params string[] arguments)
+    private Task AssertMatchesFdAsync(Dictionary<string, string> userFiles, params string[] arguments) =>
+        AssertMatchesFdAsync(Fixture, userFiles, arguments);
+
+    /// <summary>Compares one command line on <paramref name="fixture"/>, run by a user whose home and configuration directories hold only <paramref name="userFiles"/>.</summary>
+    private async Task AssertMatchesFdAsync(FixtureTreeBuilder fixture, Dictionary<string, string> userFiles, string[] arguments)
     {
         string? fd = UpstreamEnvironment.Find("fd", System.Environment.GetEnvironmentVariable);
         if (fd is null)
@@ -156,7 +192,7 @@ public sealed class FdDifferentialTests
 
             DifferentialCase differentialCase = new(["find"], arguments) { Environment = EnvironmentOfUserIn(temporary.FullName) };
             DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), fd, SnipExecutablePath)
-                .RunAsync(differentialCase, Fixture, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
+                .RunAsync(differentialCase, fixture, Path.Combine(temporary.FullName, "fixture"), TestContext.CancellationToken);
             Assert.IsTrue(outcome.IsMatch, $"fd {string.Join(' ', arguments)}{System.Environment.NewLine}{outcome.DifferenceReport}");
         }
         finally

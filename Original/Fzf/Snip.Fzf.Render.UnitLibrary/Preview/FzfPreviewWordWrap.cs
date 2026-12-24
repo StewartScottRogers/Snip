@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Snip.Fzf.Options;
+using Snip.Fzf.Terminal.Ansi;
 
 namespace Snip.Fzf.Render.Preview;
 
@@ -40,7 +41,7 @@ internal sealed class FzfPreviewWordWrap
     private List<string> Split()
     {
         int position = 0;
-        foreach (Match escape in FzfPreviewEscapes.In(line))
+        foreach (Match escape in FzfAnsiEscapes.In(line))
         {
             TakeText(position, escape.Index);
             position = escape.Index + escape.Length;

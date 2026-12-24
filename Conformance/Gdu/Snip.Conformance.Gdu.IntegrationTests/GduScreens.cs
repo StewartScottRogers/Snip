@@ -168,6 +168,14 @@ internal sealed class GduScreens : IAsyncDisposable
         expectedTree = ListTree();
     }
 
+    /// <summary>Deletes a directory, with everything in it, from the tree both programs list, for a key that scans again.</summary>
+    /// <param name="path">The directory's path, relative to the root of the tree.</param>
+    public void DeleteDirectory(string path)
+    {
+        Directory.Delete(Path.Combine(TreePath, path), recursive: true);
+        expectedTree = ListTree();
+    }
+
     /// <summary>Presses the key that quits, then compares the exit code and the screen left behind, and that the tree is untouched.</summary>
     /// <param name="key">The key.</param>
     /// <returns>gdu's screen left behind.</returns>

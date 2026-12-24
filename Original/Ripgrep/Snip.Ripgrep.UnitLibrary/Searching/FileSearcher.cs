@@ -49,7 +49,10 @@ internal sealed class FileSearcher(
             messages.ReportError($"{haystack.Path}: {FileSystemErrorText.Describe(failure, environment.IsWindows)}");
         }
 
-        FileSearchTotals totals = new(haystack.Path, file.MatchedLines, file.Matches, searched, environment.Clock.GetElapsedTime(started));
+        FileSearchTotals totals = new(haystack.Path, file.MatchedLines, file.Matches, searched, environment.Clock.GetElapsedTime(started))
+        {
+            BinaryOffset = reporter.Binary?.Offset,
+        };
         return new SearchedFile(totals, reporter.Binary);
     }
 

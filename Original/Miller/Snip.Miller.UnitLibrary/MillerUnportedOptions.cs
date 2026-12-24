@@ -12,7 +12,6 @@ internal static class MillerUnportedOptions
     /// <summary>One check per flag, in the order they are reported: the flag's name when it was given, else null.</summary>
     private static readonly Func<MillerOptions, string?>[] Checks =
     [
-        options => options.DoInPlace ? "-I" : null,
         options => options.Reader.FileInputEncoding == MillerFileInputEncoding.Zstd && !MillerPrepipe.IsAskedForBy(options.Reader) ? "--zstdin" : null,
         options => options.DslPreloadFileNames.Count > 0 ? "--load and --mload" : null,
         options => options.NrProgressMod > 0 ? "--nr-progress-mod" : null,
@@ -25,7 +24,7 @@ internal static class MillerUnportedOptions
 
     /// <summary>Names the first flag given that the run does not yet honour.</summary>
     /// <param name="options">The main options.</param>
-    /// <returns>The flag, such as <c>-I</c>, or <see langword="null"/> when every flag given is honoured.</returns>
+    /// <returns>The flag, such as <c>--ofmt</c>, or <see langword="null"/> when every flag given is honoured.</returns>
     public static string? Find(MillerOptions options) => Checks.Select(check => check(options)).FirstOrDefault(flag => flag is not null);
 
     /// <summary>Tells whether <c>snip data</c> answers "not yet ported" when run with a flag: for the flag itself, or for a file format it chooses.</summary>

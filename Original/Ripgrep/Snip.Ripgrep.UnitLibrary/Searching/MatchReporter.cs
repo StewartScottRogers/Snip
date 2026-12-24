@@ -15,7 +15,7 @@ namespace Snip.Ripgrep.Searching;
 internal sealed class MatchReporter(
     RipgrepMatcher matcher, OutputSettings output, FilePrinter file, ReplacementTemplate? template, bool invertsMatch, BinaryDetection detection)
 {
-    private readonly PrintedMatchFinder finder = new(matcher, template, output.Printer.LineTerminator);
+    private readonly PrintedMatchFinder finder = new(matcher, template, output.Printer);
     private bool followsContextBreak;
 
     /// <summary>The first NUL byte; null when none was found.</summary>

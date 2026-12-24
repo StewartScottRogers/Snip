@@ -30,6 +30,22 @@ public sealed class LinkStylesTests
         Assert.AreEqual("\u001b[1;4;35m", styles.BrokenTarget.Prefix);
     }
 
+    // Measured on eza 0.23.5 (Linux x86_64) with EZA_COLORS="cc=1;35:or=33;44:bO=4" and "cc=0".
+    [TestMethod]
+    [DataRow(AnsiAttributes.Bold, "35", "\u001b[1;35m", "\u001b[1;4;35m")]
+    [DataRow(AnsiAttributes.None, null, "", "\u001b[4m")]
+    public void FromTheme_EscapeStyle_IsOverlaidInABrokenTarget(AnsiAttributes attributes, string? foreground, string escape, string brokenTargetEscape)
+    {
+        EzaTheme theme = EzaTheme.CreateDefault();
+        theme["or"] = new AnsiStyle(AnsiAttributes.None, "33", "44");
+        theme["cc"] = new AnsiStyle(attributes, foreground);
+
+        LinkStyles styles = LinkStyles.FromTheme(theme);
+
+        Assert.AreEqual(escape, styles.Escape.Prefix);
+        Assert.AreEqual(brokenTargetEscape, styles.BrokenTargetEscape.Prefix);
+    }
+
     [TestMethod]
     public void FromTheme_PlainOverlay_LeavesTheBrokenStyle()
     {

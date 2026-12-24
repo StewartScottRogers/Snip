@@ -60,7 +60,11 @@ internal static class MillerAiHelp
           `usage-functions-by-class`, `basic-examples`, `file-formats` (stops at the first format not yet ported), `mlrrc`, `type-arithmetic-info`,
           `type-arithmetic-info-extended`, `list-separator-aliases`, `list-separator-regex-aliases`, `flags` (as `-g`) and its
           sections (`csv/tsv-only-flags`, `separator-flags`, ...; `topics` names them), which stop as `-g` does.
-        - Not yet ported (exit 2, "not yet ported from Miller"): `-I`, `--zstdin`, `--ofmt` (and `MLR_OFMT`), `--load`, `--mload`,
+        - In place: `-I` replaces each named file with the output of its own run (`NR`, `FILENUM` and `@` variables start anew), print text and passed
+          comments included; standard output gets only `put -v` trees and what `tee`, `emit` or `fmtnum` sends there. A run that fails keeps its
+          file as it was and stops, exit 1; files before it stay rewritten. `.gz` and `.z` files are compressed again. Refused: no file, `-n`, `--prepipe`,
+          `.bz2`, `.zst`, `file://`, folders, input that is not UTF-8, and a verb that writes the file itself. A link is replaced by a file.
+        - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `--ofmt` (and `MLR_OFMT`), `--load`, `--mload`,
           `--nr-progress-mod`, `-C`, `--no-auto-unsparsify`, `--errors-json`, `--time`, and the rest of
           the help: `help <any name>`, `help find`, `--as-json`.
 
@@ -72,6 +76,7 @@ internal static class MillerAiHelp
         - `snip data --icsv --ojson cat in.csv`
         - `snip data --icsv --opprint head -n 1 then put '$c=$a+$b' in.csv`
         - `snip data --c2p sort -nr x then head -n 3 in.csv`
+        - `snip data -I --csv sort -f a one.csv two.csv` (rewrites both files)
 
         Exit codes:
         - 0: success (also no records out, help and version).

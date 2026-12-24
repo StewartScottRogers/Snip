@@ -47,7 +47,7 @@ public sealed class JsonFilePrinter(Stream stream, string path, byte lineTermina
 
         stream.Write(new JsonMessageBuilder()
             .Raw("{\"type\":\"end\",\"data\":{\"path\":").Data(pathBytes)
-            .Raw(",\"binary_offset\":null,\"stats\":{\"elapsed\":").Duration(file.SearchElapsed, sortedKeys: false)
+            .Raw(",\"binary_offset\":").NumberOrNull(file.BinaryOffset).Raw(",\"stats\":{\"elapsed\":").Duration(file.SearchElapsed, sortedKeys: false)
             .Raw(",\"searches\":1,\"searches_with_match\":").Number(file.MatchedLines > 0 ? 1 : 0).Raw(",\"bytes_searched\":").Number(file.BytesSearched)
             .Raw(",\"bytes_printed\":").Number(BytesPrinted)
             .Raw(",\"matched_lines\":").Number(file.MatchedLines)

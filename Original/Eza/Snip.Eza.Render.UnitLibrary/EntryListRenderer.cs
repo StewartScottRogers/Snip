@@ -79,7 +79,7 @@ public sealed class EntryListRenderer(RenderSettings settings, TimeProvider time
     private GridCell NameWithoutTarget(ListedEntry entry)
     {
         bool isBroken = entry.Metadata.IsBrokenLink || entry.Name.LinkTarget is { IsBroken: true };
-        return NameCell.Render(entry.Name, settings.Names, isBroken ? linkStyles.BrokenArrow : OwnStyle(entry.Name), linkStyles.Arrow, linkStyles.TargetDirectory);
+        return NameCell.Render(entry.Name, settings.Names, isBroken ? linkStyles.BrokenArrow : OwnStyle(entry.Name), linkStyles.Arrow, linkStyles.TargetDirectory, linkStyles.Escape);
     }
 
     private AnsiStyle OwnStyle(EntryName name) => FileStyle(name.Kind, name.IsExecutable, name.IsMountPoint, name.FileName);

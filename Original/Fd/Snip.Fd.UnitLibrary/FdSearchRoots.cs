@@ -10,10 +10,14 @@ internal static class FdSearchRoots
 {
     private const string CurrentDirectory = "./";
 
+    private const string Dash = "-";
+
     /// <summary>
     /// Checks each search path (the working directory when none is given) and returns the roots to walk.
     /// A path that is not a directory is reported and left out. The working directory, however it is spelt,
     /// walks as <c>./</c>, which fd's errors always show and its results show when a search path is given.
+    /// A path of <c>-</c> walks as <c>.\-</c> (<c>./-</c> on Unix), so that no result starts with a dash; any other
+    /// path is walked as given, <c>-d</c> too.
     /// </summary>
     /// <param name="options">The parsed command line.</param>
     /// <param name="workingDirectory">The full path relative search paths start from.</param>
@@ -43,6 +47,11 @@ internal static class FdSearchRoots
         if (options.AbsolutePath)
         {
             return AbsoluteRoot(workingDirectory, path, Path.DirectorySeparatorChar);
+        }
+
+        if (path == Dash)
+        {
+            return "." + Path.DirectorySeparatorChar + Dash;
         }
 
         return IsCurrentDirectory(path) ? CurrentDirectory : path;

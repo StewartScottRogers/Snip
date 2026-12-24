@@ -37,6 +37,20 @@ public sealed class JsonFilePrinterTests
     }
 
     [TestMethod]
+    [DataRow(null, "null")]
+    [DataRow(0L, "0")]
+    [DataRow(140012L, "140012")]
+    public void End_BinaryOffset_IsWhereTheFirstNulIsOrNull(long? offset, string expected)
+    {
+        using MemoryStream stream = new();
+        JsonPrinter printer = new(stream, TimeProvider.System);
+
+        printer.Print(PrinterFixture.AlphaInA() with { BinaryOffset = offset });
+
+        StringAssert.Contains(Encoding.UTF8.GetString(stream.ToArray()), "\"binary_offset\":" + expected + ",\"stats\"");
+    }
+
+    [TestMethod]
     public void NullArguments_Throw()
     {
         JsonFilePrinter printer = new(Stream.Null, "a.txt", (byte)'\n');

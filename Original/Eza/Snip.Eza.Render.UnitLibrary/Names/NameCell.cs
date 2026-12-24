@@ -14,7 +14,9 @@ namespace Snip.Eza.Render.Names;
 /// foreground when it has one (<c>di=1;34;41</c> paints the icon <c>31</c>), else its foreground, with no attribute. A
 /// hyperlink holds the name alone: the style before it is reset first and the painted name sits inside
 /// the link. The <c>-F</c> mark comes last, uncoloured. Under <c>--short-nix</c> an abbreviated hash is painted in the hash
-/// style, and each part between hashes is quoted by itself (<c>3n4gpgvp…'-sp ace'</c>).
+/// style, and each part between hashes is quoted by itself (<c>3n4gpgvp…'-sp ace'</c>). A control character is written as an
+/// escape in its own style (<c>ESC[1;34mdESC[0mESC[31m\u{1b}ESC[1;34mxESC[0m</c>), inside the quotes and the hyperlink, and the
+/// width counts the escape as printed.
 /// </remarks>
 public static class NameCell
 {
@@ -24,8 +26,9 @@ public static class NameCell
     /// <param name="nameStyle">The name's colour (<see cref="EzaTheme.FileNameStyle"/>), or <see cref="AnsiStyle.Plain"/> when colours are off.</param>
     /// <param name="punctuationStyle">The style of a tree's branches and of a hash <c>--short-nix</c> abbreviates (<c>xx</c>), or <see langword="null"/> when colours are off.</param>
     /// <param name="parentStyle">The style of a FILE's parent (<c>lp</c>), or <see langword="null"/> when colours are off.</param>
+    /// <param name="escapeStyle">The style of a control character's escape (<c>cc</c>), or <see langword="null"/> when colours are off.</param>
     /// <returns>The cell's text and display width.</returns>
-    public static GridCell Render(EntryName entry, NameSettings settings, AnsiStyle nameStyle, AnsiStyle? punctuationStyle = null, AnsiStyle? parentStyle = null)
+    public static GridCell Render(EntryName entry, NameSettings settings, AnsiStyle nameStyle, AnsiStyle? punctuationStyle = null, AnsiStyle? parentStyle = null, AnsiStyle? escapeStyle = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(settings);
@@ -37,7 +40,7 @@ public static class NameCell
             .. Span(IconAndSpacing(entry, settings), IconStyle(nameStyle)),
             .. Span(entry.Parent, parentStyle ?? AnsiStyle.Plain),
         ];
-        (string Text, AnsiStyle Style)[] name = Spans(DisplayedPath(entry, settings.Absolute), settings, nameStyle, punctuation);
+        (string Text, AnsiStyle Style)[] name = Spans(DisplayedPath(entry, settings.Absolute), settings, nameStyle, punctuation, escapeStyle ?? AnsiStyle.Plain);
         GridCell cell = settings.Hyperlink && entry.ResolvedPath is { } linked
             ? Linked(PaintedSpans.Join(before), PaintedSpans.Join(name), linked)
             : PaintedSpans.Join([.. before, .. name]);
@@ -45,16 +48,17 @@ public static class NameCell
         return new GridCell(cell.Text + mark, cell.DisplayWidth + mark.Length);
     }
 
-    /// <summary>Quotes a name and splits it into the parts painted in their own styles.</summary>
+    /// <summary>Quotes a name and splits it into the parts painted in their own styles, its control characters escaped.</summary>
     /// <param name="name">The name or path.</param>
     /// <param name="settings">The name options.</param>
     /// <param name="nameStyle">The name's colour.</param>
     /// <param name="hashStyle">The style of a hash <c>--short-nix</c> abbreviates.</param>
-    /// <returns>Each part's text and style, in order; one part without a hash.</returns>
-    internal static (string Text, AnsiStyle Style)[] Spans(string name, NameSettings settings, AnsiStyle nameStyle, AnsiStyle hashStyle) =>
+    /// <param name="escapeStyle">The style of a control character's escape.</param>
+    /// <returns>Each part's text and style, in order; one part without a hash or a control character.</returns>
+    internal static (string Text, AnsiStyle Style)[] Spans(string name, NameSettings settings, AnsiStyle nameStyle, AnsiStyle hashStyle, AnsiStyle escapeStyle) =>
         settings.ShortNix
-            ? [.. NixStoreName.Split(name).Select(part => part.IsHash ? (part.Text, hashStyle) : (NameQuoting.Apply(part.Text, settings.Quote), nameStyle))]
-            : [(NameQuoting.Apply(name, settings.Quote), nameStyle)];
+            ? [.. NixStoreName.Split(name).SelectMany(part => part.IsHash ? [(part.Text, hashStyle)] : ControlCharacters.Spans(NameQuoting.QuoteUnescaped(part.Text, settings.Quote), nameStyle, escapeStyle))]
+            : [.. ControlCharacters.Spans(NameQuoting.QuoteUnescaped(name, settings.Quote), nameStyle, escapeStyle)];
 
     private static string Mark(EntryName entry, NameSettings settings) =>
         settings.Classify ? ClassifyMark.For(entry.ClassifyKind, entry.IsExecutable) : string.Empty;

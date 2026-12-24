@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Snip.Fzf.Terminal.Ansi;
 
 namespace Snip.Fzf.Render.Preview;
 
@@ -26,7 +27,7 @@ public static class FzfPreviewIndexControl
         {
             string text = rows[row];
             rows[row] = new string(' ', column) + text + "\n";
-            string drawn = FzfPreviewEscapes.Strip(FzfPreviewPassThroughs.Extract(text).Text);
+            string drawn = FzfAnsiEscapes.Strip(FzfPreviewPassThroughs.Extract(text).Text);
             column = Math.Max(0, FzfPreviewTabs.Expand(drawn, column, tabstop).EndColumn - ColumnsBack(text));
         }
 

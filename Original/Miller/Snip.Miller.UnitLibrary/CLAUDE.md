@@ -69,4 +69,9 @@ both (ADR-0213). `tee` and `split` write only through `MillerVerbOutputs`, over 
 `MillerSystem.IsTerminal` says whether a run's standard output is the process's own terminal; never for the .NET API and the MCP
 server. Then the writer at the end of the chain shows control characters in names and values as text (`^[`), unless
 `--pass-terminal-escapes` was given. As in mlr, `print`, `dump`, redirects to stdout and stderr, NIDX, passed comments and
-characters from U+0080 are not changed. A writer of `-I` output must get `FieldTextStyle.Unchanged`: that is a file.
+characters from U+0080 are not changed. The output of `-I` is a file, so it is not changed either.
+
+## Rewriting files (`-I`, ADR-0329)
+
+`MillerInPlaceRun` makes a `MillerRun` per file, and only one with `HasStreamedEverything` replaces the original. So a run that fails must
+never answer 0, and no failed read may pass for the end of the input (`MillerInputOpener.StopsAtLostInput`).

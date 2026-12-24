@@ -282,7 +282,7 @@ public sealed class GduCommandTests
         (int exitCode, string output, string error) = machine.Run("-npa", "t");
 
         Assert.AreEqual(0, exitCode);
-        Assert.AreEqual("    5.9 KiB /a\n      300 B /.h\n!       0 B /c\n", output);
+        Assert.AreEqual("    5.9 KiB /a\n!     512 B /c\n      300 B /.h\n", output);
         Assert.AreEqual("gdu: cannot read directory '/work/t/c': Permission denied\n", error);
     }
 

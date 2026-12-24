@@ -1,3 +1,4 @@
+using Snip.Fzf.Terminal.Ansi;
 using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Fzf.Render.List;
@@ -18,6 +19,19 @@ public sealed class FzfListItemTests
                 new FzfColourSpan(new FzfRuneRange(9, 13), new CellStyle(TerminalColour.Default, TerminalColour.Default, CellAttributes.Bold)),
             },
             item.Colours.ToArray());
+    }
+
+    [TestMethod]
+    public void FromAnsi_ALineAfterOneThatLeftColoursOpen_BeginsInThem()
+    {
+        FzfAnsiState redOnBlue = FzfAnsiState.None.AfterLine("x\e[31;44m");
+        CellStyle style = new(TerminalColour.FromAnsi(1), TerminalColour.FromAnsi(4), CellAttributes.None);
+
+        Assert.AreEqual(new FzfColourSpan(new FzfRuneRange(0, 5), style), FzfListItem.FromAnsi("plain", redOnBlue).Colours.Single());
+        Assert.AreEqual(new FzfColourSpan(new FzfRuneRange(0, 1), style), FzfListItem.FromAnsi("a\e[mb", redOnBlue).Colours.Single());
+        Assert.IsEmpty(FzfListItem.FromAnsi(string.Empty, redOnBlue).Colours);
+        Assert.AreEqual(TerminalColour.FromAnsi(4), FzfListItem.FromAnsi("a\e[K", redOnBlue).LineFills[1]);
+        Assert.ThrowsExactly<ArgumentNullException>(() => FzfListItem.FromAnsi(null!, redOnBlue));
     }
 
     [TestMethod]

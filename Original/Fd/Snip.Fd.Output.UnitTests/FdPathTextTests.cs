@@ -12,7 +12,13 @@ public sealed class FdPathTextTests
     [DataRow("src/main.rs", "src/main.rs")]
     [DataRow(".env", ".env")]
     [DataRow("../x", "../x")]
-    public void StripCurrentDirectory_Path_RemovesOnlyALeadingDotComponent(string path, string expected)
+    [DataRow("./-f", "./-f")]
+    [DataRow(".//-f", ".//-f")]
+    [DataRow("./-", "./-")]
+    [DataRow("./-d\\g", "./-d\\g")]
+    [DataRow("./s\\-k", "s\\-k")]
+    [DataRow("-d\\g", "-d\\g")]
+    public void StripCurrentDirectory_Path_RemovesOnlyALeadingDotComponentNotFollowedByADash(string path, string expected)
     {
         string stripped = FdPathText.StripCurrentDirectory(path, '\\');
 
@@ -56,6 +62,8 @@ public sealed class FdPathTextTests
     [DataRow("/a.txt", '/', "/a")]
     [DataRow("src/..", '/', "src/..")]
     [DataRow("./..", '/', "..")]
+    [DataRow("./-r.txt", '\\', "-r")]
+    [DataRow(".\\-\\q", '\\', "-\\q")]
     public void RemoveExtension_Path_DropsLastExtension(string path, char nativeSeparator, string expected)
     {
         string removed = FdPathText.RemoveExtension(path, nativeSeparator);

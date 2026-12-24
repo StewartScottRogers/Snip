@@ -64,11 +64,11 @@ public static class DiskUsageTotals
         }
     }
 
-    // gdu's resolveDirStats: an empty directory, or under file filtering one holding only empty directories, takes EmptyDirSize.
+    // gdu's resolveDirStats: a directory with nothing counted in it, whether it was empty or could not be read, takes EmptyDirSize.
+    // Under file filtering so does one holding only such directories.
     private static void ApplyEmptyDirectoryRule(DiskDirectory directory, bool filteringFiles)
     {
-        bool emptyAndRead = directory.Children.Count == 0 && directory.ReadError is null;
-        if (emptyAndRead && directory.ApparentSize == 0)
+        if (directory.Children.Count == 0 && directory.ApparentSize == 0)
         {
             directory.ApparentSize = DiskDirectory.EmptyDirectoryApparentSize;
         }

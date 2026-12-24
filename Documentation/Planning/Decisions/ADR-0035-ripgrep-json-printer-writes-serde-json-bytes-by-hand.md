@@ -26,6 +26,7 @@ raw and writes uppercase hex. Measured against rg 16.0.0 (`rg --json -C1 alpha a
 - A file without a matching line writes no `begin` or `end` but counts in the summary.
   `bytes_printed` in `end` counts the file's `begin`, `match` and `context` messages, not the
   `end` itself; the summary's is the sum of the files' (measured: 462 + 229 = 691).
-- `binary_offset` is always `null`: binary detection is not reported to the printer yet.
+- `binary_offset` is where the first NUL byte was found (`FileSearchTotals.BinaryOffset`), or `null` when none was found or
+  looked for (BL-483).
 - Durations come from the records' `SearchElapsed` and an injected `TimeProvider`; `human` is
   the seconds to six places.

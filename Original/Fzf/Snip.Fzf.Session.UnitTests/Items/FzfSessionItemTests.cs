@@ -62,7 +62,7 @@ public sealed class FzfSessionItemTests
     }
 
     [TestMethod]
-    public void Create_AnsiWithNth_KeepsTheChosenFieldsCodes()
+    public void Create_AnsiWithNth_StartsTheChosenFieldWithTheLinesColoursThere()
     {
         // fzf --ansi -f red --with-nth=1 prints "red x"; --accept-nth=1 prints "red".
         FzfFilterSettings settings = new() { Ansi = true, WithNth = [new FzfFieldRange(1, 1)], AcceptNth = [new FzfFieldRange(1, 1)] };
@@ -70,7 +70,7 @@ public sealed class FzfSessionItemTests
         FzfSessionItem item = FzfSessionItem.Create(0, Bytes(Red), settings);
 
         Assert.AreEqual("red", item.MatchText);
-        Assert.AreEqual("\x1b[31mred\x1b[0m", item.ColoredText);
+        Assert.AreEqual("\x1b[m\x1b[31mred\x1b[0m ", item.ColoredText);
         Assert.AreEqual("red", Text(item.Printed));
     }
 
@@ -94,7 +94,7 @@ public sealed class FzfSessionItemTests
         FzfSessionItem item = FzfSessionItem.Create(3, Bytes(Red), settings);
 
         Assert.AreEqual("3:red!", item.MatchText);
-        Assert.AreEqual("3:\x1b[31mred\x1b[0m!", item.ColoredText);
+        Assert.AreEqual("3:\x1b[m\x1b[31mred\x1b[0m!", item.ColoredText);
         Assert.AreEqual("x/3", Text(item.Printed));
     }
 
@@ -136,7 +136,8 @@ public sealed class FzfSessionItemTests
     {
         FzfSessionItem item = new(new FzfFilterItem(3, "a b", []), "a b", "a b");
 
-        FzfSessionItem changed = item.ShownWith(new FzfFilterSettings { WithNth = [new FzfFieldRange(2, 2)] });
+        FzfCarriedColour carried = FzfCarriedColour.None;
+        FzfSessionItem changed = item.ShownWith(new FzfFilterSettings { WithNth = [new FzfFieldRange(2, 2)] }, ref carried);
 
         Assert.AreEqual("b", changed.MatchText);
         Assert.AreEqual(3, changed.Index);

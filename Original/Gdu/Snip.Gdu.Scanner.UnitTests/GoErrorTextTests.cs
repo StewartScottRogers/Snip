@@ -30,4 +30,18 @@ public sealed class GoErrorTextTests
         Assert.AreEqual("The system cannot find the file specified.", GoErrorText.DirectoryReadFailure(io, isFile: false, windows: true));
         Assert.AreEqual("no such file or directory", GoErrorText.DirectoryReadFailure(io, isFile: false, windows: false));
     }
+
+    // The whole lines, as gdu 6.0.0 prints them on each platform.
+    [TestMethod]
+    [DataRow(false, false, "gdu: cannot read directory '/p': Permission denied")]
+    [DataRow(false, true, "gdu: cannot read directory '/p': Access is denied.")]
+    [DataRow(true, false, "gdu: cannot read directory '/p': Not a directory")]
+    [DataRow(true, true, "gdu: cannot read directory '/p': The system cannot find the path specified.")]
+    public void CannotReadDirectory_EachReasonAndPlatform_IsGdusLine(bool isFile, bool windows, string line) =>
+        Assert.AreEqual(line, GoErrorText.CannotReadDirectory("/p", GoErrorText.DirectoryReadFailure(new UnauthorizedAccessException(), isFile, windows)));
+
+    // As gdu does: BL-732 decides whether snip is stricter.
+    [TestMethod]
+    public void CannotReadDirectory_ControlCharactersInThePath_AreWrittenUnchanged() =>
+        Assert.AreEqual("gdu: cannot read directory '/a\u001B[31mb\n\tc': Permission denied", GoErrorText.CannotReadDirectory("/a\u001B[31mb\n\tc", "permission denied"));
 }

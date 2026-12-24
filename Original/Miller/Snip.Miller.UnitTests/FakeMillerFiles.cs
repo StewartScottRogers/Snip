@@ -23,6 +23,15 @@ internal sealed class FakeMillerFiles : IMillerFiles
 
     public Dictionary<string, IReadOnlyList<string>> Programs { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets the originals of the replacements that are neither moved nor deleted, in order.</summary>
+    public List<string> OpenReplacements { get; } = [];
+
+    /// <summary>Gets or sets what the content of a replacement is written to.</summary>
+    public Func<MemoryStream> MakeReplacementContent { get; set; } = () => new MemoryStream();
+
+    /// <summary>Gets or sets why no replacement can be moved over its original.</summary>
+    public string? MoveFailure { get; set; }
+
     public MillerFileRead ReadText(string path) =>
         this.Files.TryGetValue(path, out string? text) ? MillerFileRead.Success(text) : MillerFileRead.Failure($"open {path}: The system cannot find the file specified.");
 
@@ -58,8 +67,26 @@ internal sealed class FakeMillerFiles : IMillerFiles
         this.Directories.Add(path);
     }
 
+    public IMillerReplacementFile CreateReplacement(string path)
+    {
+        this.OpenReplacements.Add(path);
+        return new Replacement(this, path);
+    }
+
     public MillerFileStatus? ReadStatus(string path) =>
         this.Files.TryGetValue(path, out string? text) ? new MillerFileStatus(path, text.Length, 420, 0, false) : null;
+
+    private sealed class Replacement(FakeMillerFiles files, string path) : IMillerReplacementFile
+    {
+        private readonly MemoryStream content = files.MakeReplacementContent();
+
+        public Stream Content => this.content;
+
+        public void ReplaceOriginal() =>
+            files.Files[path] = files.MoveFailure is null ? Encoding.UTF8.GetString(this.content.ToArray()) : throw new IOException(files.MoveFailure);
+
+        public void Dispose() => files.OpenReplacements.Remove(path);
+    }
 
     private sealed class FileWriter(FakeMillerFiles files, string path, string existing) : StringWriter
     {

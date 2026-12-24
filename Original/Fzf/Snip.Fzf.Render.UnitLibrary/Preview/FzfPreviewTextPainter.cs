@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Snip.Fzf.Terminal.Ansi;
 using Snip.Fzf.Terminal.Model;
 
 namespace Snip.Fzf.Render.Preview;
@@ -16,7 +17,7 @@ internal sealed class FzfPreviewTextPainter(FzfPreviewTextWindow window, FzfPrev
 {
     private static readonly char[] LineEnds = ['\r', '\n'];
 
-    private FzfPreviewAnsiState state = FzfPreviewAnsiState.None;
+    private FzfAnsiState state = FzfAnsiState.None;
     private long lineBackground;
     private FzfPreviewFill lastFill;
 
@@ -29,7 +30,7 @@ internal sealed class FzfPreviewTextPainter(FzfPreviewTextWindow window, FzfPrev
     /// <returns>Whether the window is full, and the first line that ended with room left in its row (-1 for none).</returns>
     public (bool IsFull, int FirstEndedLine) Paint(IReadOnlyList<string> lines, int firstLine)
     {
-        state = FzfPreviewAnsiState.None;
+        state = FzfAnsiState.None;
         int firstEndedLine = -1;
         for (int index = firstLine; index < lines.Count; index++)
         {
@@ -71,7 +72,7 @@ internal sealed class FzfPreviewTextPainter(FzfPreviewTextWindow window, FzfPrev
     /// <summary>Draws a line's word-wrapped parts, or the whole line, until the window is full.</summary>
     private void PaintParts(string line)
     {
-        state = state with { LineBackground = FzfPreviewAnsiState.Unset };
+        state = state with { LineBackground = FzfAnsiState.Unset };
         IReadOnlyList<string> parts = wrapWord
             ? FzfPreviewWordWrap.Split(line, window.Column + window.ColumnsLeft, settings.WrapSignWidth, settings.Tabstop)
             : [line];
@@ -97,11 +98,11 @@ internal sealed class FzfPreviewTextPainter(FzfPreviewTextWindow window, FzfPrev
     private void PaintPart(string part)
     {
         int position = 0;
-        foreach (Match escape in FzfPreviewEscapes.In(part))
+        foreach (Match escape in FzfAnsiEscapes.In(part))
         {
             if (!PaintStretch(part[position..escape.Index]))
             {
-                state = FzfPreviewAnsiState.None;
+                state = FzfAnsiState.None;
                 return;
             }
 
@@ -144,9 +145,9 @@ internal sealed class FzfPreviewTextPainter(FzfPreviewTextWindow window, FzfPrev
     /// <summary>Ends a line that left room in its row, filling the room when <c>ESC[K</c> asked for it.</summary>
     private FzfPreviewFill EndLine()
     {
-        if (settings.Colored && lineBackground != FzfPreviewAnsiState.Unset)
+        if (settings.Colored && lineBackground != FzfAnsiState.Unset)
         {
-            CellStyle filled = new(plain.Foreground, FzfPreviewAnsiState.ColourOr(lineBackground, plain.Background), CellAttributes.None);
+            CellStyle filled = new(plain.Foreground, FzfAnsiState.ColourOr(lineBackground, plain.Background), CellAttributes.None);
             window.FillRow(filled);
         }
 

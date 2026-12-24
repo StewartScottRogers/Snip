@@ -44,6 +44,15 @@ public sealed partial class GduNameDifferentialTests
     [DataRow("-np p")]
     [DataRow("-np --depth 2 p")]
     [DataRow("-np p/closed p/listed")]
+    [DataRow("-npa p")]
+    [DataRow("-npas p")]
+    [DataRow("-npa p/closed")]
+    [DataRow("-npas p/closed")]
+    [DataRow("-npa --depth 2 p")]
+    [DataRow("-npa --min-size 1 p")]
+    [DataRow("-np -o - p/closed")]
+    [DataRow("-np p/ok p/closed")]
+    [DataRow("-npa p/ok p/closed")]
     public async Task Scan_NamesOfAnyBytesAndClosedDirectories_MatchesGdu(string commandLine)
     {
         string? gdu = UpstreamEnvironment.Find("gdu", Environment.GetEnvironmentVariable);

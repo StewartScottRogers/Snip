@@ -17,19 +17,22 @@ namespace Snip.Eza.Settings;
 /// <summary>
 /// Reads eza's parsed options and environment into <see cref="EzaSettings"/>. Measured on eza 0.23.5: <c>-T</c> with
 /// <c>-aa</c> exits 3, as do an invalid <c>COLUMNS</c>, with <c>-l -G</c> an invalid <c>EZA_GRID_ROWS</c> and with icons asked
-/// for an invalid <c>EZA_ICON_SPACING</c> (the messages are Snip's own, ADR-0275); <c>-b</c> wins over <c>-B</c>.
+/// for an invalid <c>EZA_ICON_SPACING</c> (the messages are Snip's own, ADR-0275); <c>-b</c> wins over <c>-B</c>, and <c>-l -G</c> over <c>-T</c>.
 /// </summary>
 /// <param name="host">The environment, terminal and platform.</param>
 /// <param name="outputIsTerminal">Whether standard output is a terminal.</param>
 /// <param name="terminalWidth">The terminal's width, or <see langword="null"/>.</param>
 internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ulong? terminalWidth)
 {
+    // Measured: -G fits its grid to this many columns when no width is known.
+    private const ulong DefaultGridWidth = 80;
+
     /// <summary>Builds the settings.</summary>
     /// <param name="options">The parsed options.</param>
     /// <returns>The settings, or the error.</returns>
     public EzaSettingsResult Build(EzaOptions options)
     {
-        GridWidthResolution width = GridWidth.Resolve(options.Width, options.Environment.Columns, terminalWidth);
+        GridWidthResolution width = WidthFor(options);
         GridRowsResolution rows = GridRowsFor(options);
         string? error = width.ErrorMessage ?? rows.ErrorMessage ?? TreeError(options);
         if (error is not null)
@@ -43,6 +46,18 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
             ? EzaSettingsResult.Refuse(spacing.Error + "\n")
             : new EzaSettingsResult(Settings(options, Names(options, icons, spacing.Spaces), width.Width, rows.Minimum), null, 0);
     }
+
+    // Measured: -w 0 stands for no -w, but COLUMNS is still not read.
+    private GridWidthResolution WidthFor(EzaOptions options)
+    {
+        GridWidthResolution known = options.Width is 0
+            ? new GridWidthResolution(terminalWidth, null)
+            : GridWidth.Resolve(options.Width, options.Environment.Columns, terminalWidth);
+        return known.Width is null && options.Grid && !options.Long ? known with { Width = DefaultGridWidth } : known;
+    }
+
+    // Measured: -l -G lists directories as it does without -T, whatever the width.
+    private static bool DrawsTree(EzaOptions options) => options.Tree && !(options.Long && options.Grid);
 
     private static string? TreeError(EzaOptions options) =>
         options.Tree && options.All >= 2 ? "eza: --tree cannot draw . and .., which --all given twice asks for\n" : null;
@@ -82,7 +97,7 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
             CodeTable = EzaOptionValues.Code(options.Code),
             CodeColumns = options.Long ? EzaOptionValues.Code(options.Loc) : null,
             GitRepositoryStates = options.GitRepos,
-            Tree = options.Tree,
+            Tree = DrawsTree(options),
             Recurse = options.Recurse,
             Level = LevelOf(options),
             FollowSymlinks = options.FollowSymlinks,
@@ -104,7 +119,7 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
         return new RenderSettings(Layout(options), names)
         {
             Direction = options.Across ? GridDirection.Across : GridDirection.Down,
-            LongGrid = options.Long && options.Grid && !options.Tree,
+            LongGrid = options.Long && options.Grid,
             Width = width,
             Colours = colours,
             Scale = Scale(options, colours),
@@ -215,7 +230,8 @@ internal sealed class EzaSettingsBuilder(EzaHost host, bool outputIsTerminal, ul
     {
         DotFiles = DotFilesOf(options),
         TreatDirectoriesAsFiles = options.TreatDirsAsFiles,
-        OnlyDirectories = options.OnlyDirs,
+        // Measured: in a tree -f leaves out the FILEs that are directories, and nothing below those that are left; -D with -f leaves out nothing.
+        OnlyDirectories = options.OnlyDirs || (options.OnlyFiles && DrawsTree(options)),
         OnlyFiles = options.OnlyFiles,
         ShowSymlinks = options.ShowSymlinks,
         NoSymlinks = options.NoSymlinks,

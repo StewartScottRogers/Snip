@@ -18,7 +18,7 @@ completed:
 
 ## Context
 
-BL-368 stayed in its own folders because other lanes were working in the library. BL-415 does the same for `List/`. Say: `FzfPreviewPainter.Paint` draws the border, label, `~N` header, lines, scrollbar and spinner, position or `Loading ..`, and returns whether the preview is scrollable; `FzfPreviewScrolling` gives the offsets; lines go in as the command wrote them; `FzfPreviewView.IsUnchanged` matters because fzf, redrawing the same output, takes several lines for scrollable even when they fit; `FzfPreviewSgr` and `FzfPreviewEscapes` translate `src/ansi.go`, from which `SgrParser` differs; images, links and underline styles are not drawn (BL-442, BL-443).
+BL-368 stayed in its own folders because other lanes were working in the library. BL-415 does the same for `List/`. Say: `FzfPreviewPainter.Paint` draws the border, label, `~N` header, lines, scrollbar and spinner, position or `Loading ..`, and returns whether the preview is scrollable; `FzfPreviewScrolling` gives the offsets; lines go in as the command wrote them; `FzfPreviewView.IsUnchanged` matters because fzf, redrawing the same output, takes several lines for scrollable even when they fit; `FzfAnsiSgr` and `FzfAnsiEscapes` (in `Snip.Fzf.Terminal/Ansi` since BL-594) translate `src/ansi.go`, from which `SgrParser` differs; images, links and underline styles are not drawn (BL-442, BL-443).
 
 ## Acceptance criteria
 
