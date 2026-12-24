@@ -12,7 +12,8 @@ internal static class BatAiHelp
         At a terminal the default is a pager (`less -R -F -K`), colour (unless `NO_COLOR` is set), a grid with line
         numbers and a header, and wrapped lines; `-pp` prints plain text with no pager, in colour. Control characters in
         a file reach the terminal, except with `-A` or `--sanitize=auto`.
-        Options also come from the config file (`--config-file` prints its path), `BAT_OPTS` and the
+        Options also come from the config file for every user (`C:\ProgramData\bat\config` on Windows, else `/etc/bat/config`),
+        then the user's (`--config-file` prints its path), or from `BAT_OPTS` in place of both, and from the
         `BAT_STYLE`, `BAT_TABS`, `BAT_WIDTH` and `BAT_THEME` variables; the command line wins.
 
         Options:

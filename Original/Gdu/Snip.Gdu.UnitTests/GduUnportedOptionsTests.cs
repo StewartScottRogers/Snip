@@ -17,7 +17,7 @@ public sealed class GduUnportedOptionsTests
     public void StopsTheTerminalUi_OnlyWithAnOptionOfTheUi_IsTrue()
     {
         Assert.IsFalse(GduUnportedOptions.StopsTheTerminalUi(new GduOptions(), windows: false));
-        Assert.IsTrue(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { ArchiveBrowsing = true }, windows: false));
+        Assert.IsFalse(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { ArchiveBrowsing = true }, windows: false));
         Assert.IsTrue(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { Mouse = true }, windows: false));
         Assert.IsTrue(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { CollapsePath = true }, windows: false));
         Assert.IsFalse(GduUnportedOptions.StopsTheTerminalUi(new GduOptions { ChangeCwd = true }, windows: false));

@@ -322,19 +322,19 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
     private bool IsFileRootLeftOut(GduScanFilters filters, List<string> roots) =>
         roots.Count == 1 && ScanRoots.FollowedEntry(roots[0], environment.ScanFiles) is { Kind: not ScanEntryKind.Directory } file && !filters.Time.IncludesFile(file);
 
-    // gdu takes a quicker scan, which opens no archive, for a listing of nothing but the root's children or its total.
+    // gdu takes a quicker scan, which opens no archive, for a listing of nothing but the root's children or its total, but never for its terminal UI.
     private static bool BrowsesArchives(GduOptions options) =>
         options.ArchiveBrowsing && (options.OutputFile.Length > 0 || options.Db.Length > 0 || options.Sequential || options.Top != 0 || options.Depth != 0);
 
     // ISnipCommand.Run is synchronous; a scan awaits only its own work, so waiting for it here cannot deadlock.
     private ScanOutcome Scan(GduOptions options, IScanFilter filter, IReadOnlyList<string> paths, CancellationToken cancellationToken) =>
-        NewScanner(options, filter).ScanAsync(paths, cancellationToken).GetAwaiter().GetResult();
+        NewScanner(options, filter, BrowsesArchives(options)).ScanAsync(paths, cancellationToken).GetAwaiter().GetResult();
 
     // The UI has checked its roots by then, and what it scans again may be gone.
     private ScanOutcome ScanForTerminalUi(GduOptions options, IScanFilter filter, IReadOnlyList<string> fullPaths) =>
-        NewScanner(options, filter).ScanAsDirectoriesAsync(fullPaths, CancellationToken.None).GetAwaiter().GetResult();
+        NewScanner(options, filter, options.ArchiveBrowsing).ScanAsDirectoriesAsync(fullPaths, CancellationToken.None).GetAwaiter().GetResult();
 
-    private DirectoryScanner NewScanner(GduOptions options, IScanFilter filter)
+    private DirectoryScanner NewScanner(GduOptions options, IScanFilter filter, bool browsesArchives)
     {
         ScanOptions scanOptions = new()
         {
@@ -344,7 +344,7 @@ internal sealed class GduDiskRun(ISnipCommand command, GduEnvironment environmen
             FollowSymlinks = options.FollowSymlinks,
             ShowAnnexedSize = options.ShowAnnexedSize,
             SharedUsageMeter = options.ExclusiveSize ? environment.NewSharedUsageMeter() : null,
-            BrowseArchives = BrowsesArchives(options),
+            BrowseArchives = browsesArchives,
             OpenArchive = environment.OpenArchive,
             Log = log.IsWritten ? log : null,
         };

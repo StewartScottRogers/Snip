@@ -34,3 +34,4 @@ BL-280 (ADR-0235) ported the table of the non-interactive mode; `IMountedDiskRea
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 181effbc 4b081f3e 55a86595 45a3a303.

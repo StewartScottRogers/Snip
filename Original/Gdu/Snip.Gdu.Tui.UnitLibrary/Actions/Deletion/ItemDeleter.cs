@@ -24,6 +24,11 @@ internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel, Func<Di
     /// <returns>gdu's reason, or <see langword="null"/>.</returns>
     public string? RefusalOf(DiskItem item, DeletionMode mode)
     {
+        if (IsArchiveToEmpty(item, mode))
+        {
+            return DeletionTarget.ArchiveRefusal;
+        }
+
         if (IsRootToEmpty(item, mode))
         {
             return null;
@@ -49,6 +54,9 @@ internal sealed class ItemDeleter(IDeletionFiles files, bool inParallel, Func<Di
             ? DeletionOf(new DiskItemOrder(files.DirectorySeparator).Sort(directory.Children, DiskSortKey.Size, DiskSortOrder.Descending))
             : TruncationOf(item);
     }
+
+    private static bool IsArchiveToEmpty(DiskItem item, DeletionMode mode) =>
+        mode == DeletionMode.Empty && item is DiskDirectory { IsOfArchive: true };
 
     private static bool IsRootToEmpty(DiskItem item, DeletionMode mode) =>
         mode == DeletionMode.Empty && item is DiskDirectory && DeletionTarget.IsRoot(item);

@@ -13,7 +13,7 @@ namespace Snip.Miller;
 /// <summary>
 /// Runs the record stream as mlr 6.24.0 does: each input in order (standard input when no file is named, none with
 /// <c>-n</c>, or records generated for <c>--igen</c>) through the chain to the writer, output held a batch of records at a time. Generating stops
-/// after a full batch when a verb such as <c>head</c> ignores every further record. An input that cannot be
+/// after a full batch when a verb such as <c>head</c> ignores every further record; an input that is read stops some batches later (<see cref="MillerEarlyStop"/>). An input that cannot be
 /// opened or read stops at its error, the other inputs are still read, the stream ends as usual and the last such
 /// error is reported, exit 1 (measured). A verb or DSL failure stops at once, losing the batch in flight, except a DSL
 /// statement's error, after which the writer still ends its output. After <c>tee</c>, <c>split</c> or <c>join</c>'s
@@ -40,7 +40,7 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
     {
         try
         {
-            chain.End(this.SendInputs(chain));
+            chain.End(this.SendInputs(chain, new MillerEarlyStop(options, chain)));
             writer.EndOfStream(output.Held);
             return this.Stop(this.readError is null ? string.Empty : this.readError + "\n", this.readError is null ? 0 : 1, keepOutput: true);
         }
@@ -105,12 +105,12 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
         return exitCode;
     }
 
-    private RecordContext SendInputs(MillerChain chain)
+    private RecordContext SendInputs(MillerChain chain, MillerEarlyStop earlyStop)
     {
         RecordContext context = new() { RecordNumber = 0, FileRecordNumber = 0, FileName = StandardInputName, FileNumber = 0 };
         if (options.Reader.InputFileFormat == GenRecordReader.FormatName)
         {
-            return this.Send(chain, context with { FileName = GenRecordReader.InputName, FileNumber = 1 }, TextReader.Null);
+            return this.Send(chain, earlyStop, context with { FileName = GenRecordReader.InputName, FileNumber = 1 }, TextReader.Null);
         }
 
         if (options.NoInput)
@@ -120,20 +120,20 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
 
         if (options.FileNames.Count == 0)
         {
-            return this.SendOpened(chain, context, context with { FileNumber = 1 }, () => opener.OpenStandardInput(standardInput, options.Reader));
+            return this.SendOpened(chain, earlyStop, context, context with { FileNumber = 1 }, () => opener.OpenStandardInput(standardInput, options.Reader));
         }
 
-        foreach (string fileName in options.FileNames.TakeWhile(_ => !chain.HasFailed))
+        foreach (string fileName in options.FileNames.TakeWhile(_ => !chain.HasFailed && !earlyStop.EndsEveryInput))
         {
             RecordContext next = context with { FileName = fileName, FileNumber = context.FileNumber + 1, FileRecordNumber = 0 };
-            context = this.SendOpened(chain, context, next, () => opener.Open(fileName, options.Reader));
+            context = this.SendOpened(chain, earlyStop, context, next, () => opener.Open(fileName, options.Reader));
         }
 
         return context;
     }
 
     /// <summary>Opens an input and sends its records. One that does not open leaves the context as it was, as in mlr (measured).</summary>
-    private RecordContext SendOpened(MillerChain chain, RecordContext before, RecordContext context, Func<TextReader> open)
+    private RecordContext SendOpened(MillerChain chain, MillerEarlyStop earlyStop, RecordContext before, RecordContext context, Func<TextReader> open)
     {
         TextReader input;
         try
@@ -149,11 +149,11 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
         // Standard input is the caller's to close.
         using (ReferenceEquals(input, standardInput) ? null : input)
         {
-            return this.Send(chain, context, input);
+            return this.Send(chain, earlyStop, context, input);
         }
     }
 
-    private RecordContext Send(MillerChain chain, RecordContext context, TextReader input)
+    private RecordContext Send(MillerChain chain, MillerEarlyStop earlyStop, RecordContext context, TextReader input)
     {
         IRecordReader reader = MillerRecordReaders.Create(options, jsonList, this.columns, context.FileName);
         long batchSize = Math.Max(1, options.Reader.RecordsPerBatch);
@@ -166,10 +166,16 @@ internal sealed class MillerRecordStream(MillerOptions options, MillerInputOpene
             if (context.RecordNumber % batchSize == 0)
             {
                 output.WriteHeld();
+                earlyStop.NoteDoneVerbs(context.RecordNumber);
                 if (IsReadNoFurther(reader, chain))
                 {
                     break;
                 }
+            }
+
+            if (context.FileRecordNumber % batchSize == 0 && earlyStop.StopsInput(reader, context.RecordNumber))
+            {
+                break;
             }
         }
 

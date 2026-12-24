@@ -248,6 +248,45 @@ public sealed class RipgrepRunTests : IDisposable
     }
 
     [TestMethod]
+    [DataRow("--stats hello late", 65523)]
+    [DataRow("--stats -A3 hello late", 65506)]
+    [DataRow("--stats --binary -c hello late", 348770)]
+    [DataRow("--stats hello utf16.txt", 12)]
+    [DataRow("--stats -a hello utf16.txt", 12)]
+    [DataRow("--stats hello empty.txt", 0)]
+    public void Run_StatsOfBinaryAndUtf16Files_CountsTheBytesAsRipgrepDoes(string arguments, int searched)
+    {
+        string text = NumberedLines();
+        fixture.Write("late/late.bin", text[..100_000] + "\0" + text[100_001..]);
+        fixture.Write("utf16.txt", [0xFF, 0xFE, .. Encoding.Unicode.GetBytes("hello\nzz\n"), 0x41]);
+        fixture.Write("empty.txt", string.Empty);
+
+        StringAssert.Contains(fixture.Run(arguments).Output, $"\n{searched} bytes searched\n");
+    }
+
+    [TestMethod]
+    [DataRow(true, 12284)]
+    [DataRow(false, 8188)]
+    public void Run_StatsOfStandardInput_IsReadInThePiecesRustBuffers(bool isWindows, int searched)
+    {
+        fixture.Environment = fixture.Environment with { IsWindows = isWindows };
+
+        StringAssert.Contains(fixture.Run(["--stats", "-v", "-m1", "hello", "-"], NumberedLines()).Output, $"\n{searched} bytes searched\n");
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX, IgnoreMessage = "rg never maps files on macOS.")]
+    public void Run_MappedWalkedFileWithANulInContextAfterAGap_PrintsTheSeparatorBeforeTheMessage()
+    {
+        fixture.Write("late/late.bin", "hello\n" + new string('x', 70_000) + "\na\0b\nhello\n");
+        string path = RipgrepFixture.Native("late/late.bin");
+
+        Assert.AreEqual(
+            path + ":hello\n--\n" + path + ": WARNING: stopped searching binary file after match (found \"\\0\" byte around offset 70008)\n",
+            fixture.Run("--mmap -B1 hello late").Output);
+    }
+
+    [TestMethod]
     public void Run_Json_PrintsMessagesAndTotals()
     {
         fixture.Environment = fixture.Environment with { Clock = new StoppedClock() };
@@ -584,4 +623,8 @@ public sealed class RipgrepRunTests : IDisposable
         Assert.AreEqual(2, exitCode);
         Assert.AreEqual($"rg: nofile: {RipgrepFixture.NotFound}\n", error.ToString());
     }
+
+    // 20,000 lines, "hello" on one in a thousand: 348,770 bytes.
+    private static string NumberedLines() =>
+        string.Concat(Enumerable.Range(0, 20_000).Select(number => number % 1000 == 5 ? $"hello {number}\n" : $"line {number} filler\n"));
 }

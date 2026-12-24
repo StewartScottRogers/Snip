@@ -67,7 +67,7 @@ internal sealed record InputSettings(
     /// <param name="file">The file, at its start.</param>
     public bool StartsWithByteOrderMark(FileStream file)
     {
-        if (ReferenceEquals(Searcher.Encoding, SearchEncoding.None) || !file.CanSeek)
+        if (ReferenceEquals(Searcher.Encoding, SearchEncoding.None))
         {
             return false;
         }

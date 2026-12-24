@@ -21,7 +21,7 @@ internal sealed class PatternAtomReader
     private readonly HashSet<PatternAtom> atoms = [];
     private Flags flags;
 
-    private PatternAtomReader(bool isDotAll) => flags = new Flags(isDotAll, IsExtended: false);
+    private PatternAtomReader(bool isDotAll) => flags = new Flags(isDotAll, IsExtended: false, IsMultiline: true);
 
     /// <summary>Reads an expression.</summary>
     /// <param name="expression">A valid .NET expression, as <see cref="RustRegex.RustRegexTranslator"/> writes them.</param>
@@ -57,8 +57,15 @@ internal sealed class PatternAtomReader
         }
         else if (token.Groups["anchor"].Success || IsMatched(token))
         {
-            atoms.Add(new PatternAtom(token.Value, token.Groups["anchor"].Success, flags.IsDotAll));
+            AddAtom(token);
         }
+    }
+
+    private void AddAtom(Match token)
+    {
+        bool isAnchor = token.Groups["anchor"].Success;
+        bool isWholeTextAnchor = isAnchor && (!flags.IsMultiline || token.Length > 1);
+        atoms.Add(new PatternAtom(token.Value, isAnchor, isWholeTextAnchor, flags.IsDotAll));
     }
 
     /// <summary>Whether an atom is part of the pattern: under <c>(?x)</c>, white space and what starts a comment are not.</summary>
@@ -73,7 +80,7 @@ internal sealed class PatternAtomReader
         }
 
         string[] sides = written.Split('-', 2);
-        flags = new Flags(Apply(sides, 's', flags.IsDotAll), Apply(sides, 'x', flags.IsExtended));
+        flags = new Flags(Apply(sides, 's', flags.IsDotAll), Apply(sides, 'x', flags.IsExtended), Apply(sides, 'm', flags.IsMultiline));
     }
 
     /// <summary>What a flag is after <c>(?on-off)</c>.</summary>
@@ -83,5 +90,5 @@ internal sealed class PatternAtomReader
         return !isCleared && (current || sides[0].Contains(flag));
     }
 
-    private readonly record struct Flags(bool IsDotAll, bool IsExtended);
+    private readonly record struct Flags(bool IsDotAll, bool IsExtended, bool IsMultiline);
 }

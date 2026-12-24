@@ -45,6 +45,9 @@ internal sealed class GduScreens : IAsyncDisposable
         "h", "j", "k", "l", "g", "G", "a", "B", "c", "m", "n", "s", "C", "M", "I", "i", "r", "/", "T", "?", "q", "Q",
     }.ToFrozenSet(StringComparer.Ordinal);
 
+    /// <summary>The keys gdu refuses in an archive before anything else, for <see cref="PressInArchiveAsync"/> alone.</summary>
+    private static readonly FrozenSet<string> KeysRefusedInArchives = new[] { "d", "e", "b", "v" }.ToFrozenSet(StringComparer.Ordinal);
+
     // Nothing of the developer's reaches either program: no config file, home or colour setting.
     private static readonly string[] HomeVariables = ["HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME"];
 
@@ -55,12 +58,14 @@ internal sealed class GduScreens : IAsyncDisposable
     private readonly ConPtySession gdu;
     private readonly ConPtySession snip;
     private readonly CancellationToken cancellation;
+    private readonly bool areKeysTurnedOff;
     private string[] expectedTree;
 
     private GduScreens(DirectoryInfo temporary, string gduPath, GduScreenCase screenCase, CancellationToken cancellation)
     {
         this.temporary = temporary;
         this.cancellation = cancellation;
+        areKeysTurnedOff = screenCase.Configuration == GduScreenCase.KeysTurnedOff;
         expectedTree = ListTree();
         gdu = ConPtySession.Start(CommandFor(gduPath, [], screenCase.Arguments), screenCase.Size);
         try
@@ -126,6 +131,49 @@ internal sealed class GduScreens : IAsyncDisposable
         Assert.IsFalse(condition(gdu.CopyScreen()), $"{expectation} was on the screen before {key} was pressed, so waiting for it proves nothing.");
         Send(key);
         return WaitForSameScreenAsync(condition, $"{expectation} after {key}", KeyTimeout);
+    }
+
+    /// <summary>Presses one key, then another until the screen is the one looked for, comparing the screens after each.</summary>
+    /// <param name="first">The key to start with.</param>
+    /// <param name="next">The key to repeat, at most as often as the screen has rows.</param>
+    /// <param name="condition">What the screen looked for shows.</param>
+    /// <param name="expectation">What the condition asks for, for a failure message.</param>
+    /// <returns>A task that ends when both meet it and are the same.</returns>
+    public async Task PressUntilAsync(string first, string next, Func<ScreenFrame, bool> condition, string expectation)
+    {
+        Send(first);
+        for (int presses = 0; presses < gdu.CopyScreen().Size.Rows; presses++)
+        {
+            // Long enough for a key to be drawn; a screen drawn later still is compared after the next one.
+            await Task.Delay(CompareInterval * 8, cancellation);
+            await WaitForSameScreenAsync(_ => true, $"{next} pressed {presses} times", KeyTimeout);
+            if (condition(gdu.CopyScreen()))
+            {
+                return;
+            }
+
+            Send(next);
+        }
+
+        Assert.Fail($"{expectation} was never on the screen:\n{gdu.CopyScreen()}");
+    }
+
+    /// <summary>
+    /// Presses a key that would delete, empty, view or start something elsewhere, only while both list the archive and the config file
+    /// turns these keys off.
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <param name="archive">The end of the path that is listed: the archive's name, or a directory's in it after that.</param>
+    /// <param name="text">The refusal.</param>
+    /// <returns>A task that ends when both show it and are the same.</returns>
+    public Task PressInArchiveAsync(string key, string archive, string text)
+    {
+        Assert.Contains(key, KeysRefusedInArchives);
+        Assert.IsTrue(areKeysTurnedOff, "The config file has to turn deleting, viewing and starting programs off.");
+        Assert.EndsWith(archive + PathEnd, gdu.CopyScreen().RowText(PathRow).TrimEnd());
+        Assert.EndsWith(archive + PathEnd, snip.CopyScreen().RowText(PathRow).TrimEnd());
+        SendBytes(key);
+        return WaitForSameScreenAsync(GduScreenText.Contains(text), $"'{text}' after {key}", KeyTimeout);
     }
 
     /// <summary>Presses a key snip may not have ported; the test ends Inconclusive when snip says so.</summary>
@@ -212,6 +260,11 @@ internal sealed class GduScreens : IAsyncDisposable
             throw new ArgumentException($"The key '{key}' is not one of those that only look.", nameof(key));
         }
 
+        SendBytes(key);
+    }
+
+    private void SendBytes(string key)
+    {
         byte[] bytes = Encoding.ASCII.GetBytes(key.Length == 1 ? key : PtyScript.BytesOfKey(key));
         gdu.Send(bytes);
         snip.Send(bytes);

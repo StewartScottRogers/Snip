@@ -36,4 +36,4 @@ near the end of them, on the UI's own thread, and it keeps every line. It opens 
   input`, and `flate: corrupt input` without the offset. Of a gzip file cut in the middle, snip may show a few more characters than gdu.
 - An xz file with a filter that `Snip.Decompression` lacks (delta) is answered with an error that names the filter.
 - A row may end elsewhere than gdu's in scripts whose class the general category does not tell, such as Thai or Hangul.
-- Archives are not browsed in the terminal UI yet (BL-605). There, gdu answers `v` with `Viewing content is not supported in archives`.
+- In a browsed archive `v` answers as gdu does, with `Viewing content is not supported in archives` (ADR-0346).

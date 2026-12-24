@@ -1,15 +1,18 @@
+using System.Text;
 using Snip.Bat.ColourSchemes;
 using Snip.Bat.Decorations.Changes;
 using Snip.Bat.Diagnostics;
+using Snip.Bat.Options;
 using Snip.Bat.Pager;
 using Snip.Bat.UserFiles;
 
 namespace Snip.Bat;
 
-/// <summary>Everything outside the process that <c>snip view</c> reads, changes or starts, as seams: the environment, the config file,
+/// <summary>Everything outside the process that <c>snip view</c> reads, changes or starts, as seams: the environment, the config files,
 /// the input files, bat's files in the user's profile, Git repositories, the pager, the terminal, the clock, the working directory and bat's default directories.</summary>
 /// <param name="ReadVariable">Reads an environment variable, or <see langword="null"/> when it is not set.</param>
-/// <param name="ReadTextFile">Reads a text file (bat's config file), or <see langword="null"/> when it does not exist.</param>
+/// <param name="ReadConfigText">Reads a config file with its byte order mark, or <see langword="null"/> when it cannot be read as UTF-8.</param>
+/// <param name="ResolvePath">Finds the canonical path of a file, or <see langword="null"/> when there is none.</param>
 /// <param name="Files">Reads the FILE arguments.</param>
 /// <param name="UserFiles">Reads and changes the config file and the cache directory.</param>
 /// <param name="ReadLineChanges">Reads a file's changes against the Git index, for the <c>changes</c> column and <c>--diff</c>: each changed line's number and change, or <see langword="null"/> outside a repository.</param>
@@ -23,7 +26,8 @@ namespace Snip.Bat;
 /// <param name="DefaultCacheDirectory">bat's cache directory when <c>BAT_CACHE_PATH</c> is not set.</param>
 internal sealed record BatSystem(
     Func<string, string?> ReadVariable,
-    Func<string, string?> ReadTextFile,
+    Func<string, string?> ReadConfigText,
+    Func<string, string?> ResolvePath,
     IBatFiles Files,
     IBatUserFiles UserFiles,
     Func<string, IReadOnlyDictionary<int, LineChange>?> ReadLineChanges,
@@ -36,6 +40,11 @@ internal sealed record BatSystem(
     string DefaultConfigDirectory,
     string DefaultCacheDirectory)
 {
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    // A field, because the compiler caches a method given as a delegate in ForThisProcess with a branch of its own there.
+    private static readonly Func<string, string?> CanonicalPathOf = CanonicalPath.Of;
+
     /// <summary>Gets the config directory: <c>BAT_CONFIG_DIR</c>, else the default.</summary>
     public string ConfigDirectory => ReadVariable("BAT_CONFIG_DIR") ?? DefaultConfigDirectory;
 
@@ -48,10 +57,23 @@ internal sealed record BatSystem(
     /// <summary>Gets the config file bat reads for every user.</summary>
     public string SystemConfigFile => Windows ? @"C:\ProgramData\bat\config" : "/etc/bat/config";
 
-    /// <summary>Reads a whole text file, as bat reads its config file.</summary>
+    /// <summary>Gets the two config files options come from.</summary>
+    public BatConfigFiles ConfigFiles => new(SystemConfigFile, DefaultConfigDirectory, ReadConfigText, ResolvePath);
+
+    /// <summary>Reads a whole file as Rust's <c>fs::read_to_string</c> does: a byte order mark stays in the text, and text that is not UTF-8 is an error.</summary>
     /// <param name="path">The file's path.</param>
-    /// <returns>The text, or <see langword="null"/> when there is no file.</returns>
-    public static string? ReadTextFileIfExists(string path) => File.Exists(path) ? File.ReadAllText(path) : null;
+    /// <returns>The text, or <see langword="null"/> on any error, which bat ignores for a config file.</returns>
+    public static string? ReadUtf8TextOrNull(string path)
+    {
+        try
+        {
+            return File.Exists(path) ? StrictUtf8.GetString(File.ReadAllBytes(path)) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or DecoderFallbackException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>The process's own environment, disk and directories.</summary>
     /// <returns>The system.</returns>
@@ -61,7 +83,8 @@ internal sealed record BatSystem(
         Func<string, string?> readVariable = Environment.GetEnvironmentVariable;
         return new BatSystem(
             readVariable,
-            ReadTextFileIfExists,
+            ReadUtf8TextOrNull,
+            CanonicalPathOf,
             new DiskBatFiles(windows),
             new DiskBatUserFiles(windows),
             path => GitLineChanges.Read(path, new DiskGitRepositoryFiles()),

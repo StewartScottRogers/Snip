@@ -25,7 +25,11 @@ internal sealed class BatTestSystem
 
     public Dictionary<string, string> Variables { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The config files options come from, by path.</summary>
     public Dictionary<string, string> TextFiles { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The canonical path of each path that is a link.</summary>
+    public Dictionary<string, string> Links { get; } = new(StringComparer.Ordinal);
 
     public Dictionary<string, IReadOnlyDictionary<int, LineChange>> Changes { get; } = new(StringComparer.Ordinal);
 
@@ -53,6 +57,7 @@ internal sealed class BatTestSystem
     public BatSystem ToSystem() => new(
         name => Variables.GetValueOrDefault(name),
         path => TextFiles.GetValueOrDefault(path),
+        path => Links.GetValueOrDefault(path, path),
         new FakeBatFiles(Files),
         UserFilesOnDisk ?? UserFiles,
         path => Changes.GetValueOrDefault(Path.GetFileName(path)),

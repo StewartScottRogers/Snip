@@ -32,8 +32,7 @@ were built before anything used them together. Behaviour was measured on the pin
   threads each file is held and written whole (amended below, ADR-0317).
 - When the reader of a pipe has gone, the search stops and exits as rg does: 0 on several threads once a file has matched (ADR-0192,
   BL-492), and on one thread as ADR-0317 says.
-- `--stats` and `--json` count the bytes searched differently in some files with a NUL byte or in UTF-16, until the searcher
-  part tells more (BL-484).
+- `--stats` and `--json` count the bytes searched as rg does since BL-484 (ADR-0340).
 
 ## Amendment, 2026-12-22: colour and hyperlinks are ported (BL-118)
 

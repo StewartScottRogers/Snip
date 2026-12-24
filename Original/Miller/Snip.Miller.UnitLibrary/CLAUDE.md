@@ -29,7 +29,8 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 - `put` and `filter` share one `DslVerbEnvironment` per chain (`MillerDslSeams`), so function literals are numbered across `then`.
 - mlr has one type inference for the whole program, so `-S`, `-A` and `-O` also count among the flags of `join`, `tee`, `split`, `put` and `filter` (except `put -S`), for the verbs before them too; the last flag wins, `.mlrrc` first, then the main flags, then the verbs in order. `MillerRun` keeps the inference in force in the main options' `TypeInference` as it builds the verbs. Everything that infers a type from text takes `MillerTypeInferrer.For(options)`, never `MillerValue.InferFromText`: the readers, `VerbSurroundings.InferType` and `MillerFunctionContext.InferType`. DSL number literals, `fmtnum` results and YAML input do not follow the flags, as in mlr.
 - `MillerRecordStream` holds output one `--records-per-batch` batch at a time in `MillerOutput.Held`.
-  - `--igen` opens no input and ignores `-n`. It stops after a full batch once `head` wants no more, unless a `tee` or `split` before the `head` still needs the records; file inputs are read to their end.
+  - `--igen` opens no input and ignores `-n`. Once `head` wants no more it stops after the batch; other inputs 10,000 records on, or not at all
+    (`MillerEarlyStop`, ADR-0345).
   - An input that fails to open or read stops only that input. The last such error is printed after the stream ends.
   - `MillerInputOpener` opens every input, the main ones and join's left file: `file://` names, decompression by flag or by the end of the
     name (`MillerInputDecompression`), and what snip refuses (network and zstd input). A new way to read an input goes there, not in a reader.

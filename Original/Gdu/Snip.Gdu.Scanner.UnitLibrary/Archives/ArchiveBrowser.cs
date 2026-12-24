@@ -14,8 +14,9 @@ internal sealed class ArchiveBrowser(IScanFileSystem fileSystem, Func<string, St
 {
     /// <summary>Browses every archive below a directory. The tree's totals are to be computed afterwards.</summary>
     /// <param name="root">The scanned tree's root; a file given as the root is never browsed, as in gdu.</param>
+    /// <param name="stopped">Ends the browsing with what is read by then: every other archive stays a file, as in gdu.</param>
     /// <param name="cancellationToken">Stops the browsing.</param>
-    public async Task BrowseAsync(DiskItem root, CancellationToken cancellationToken)
+    public async Task BrowseAsync(DiskItem root, CancellationToken stopped, CancellationToken cancellationToken)
     {
         List<(DiskDirectory Parent, int Index, DiskFile File, ArchiveKind Kind)> archives = FindArchives(root);
         ParallelOptions parallel = new() { MaxDegreeOfParallelism = archivesAtOnce, CancellationToken = cancellationToken };
@@ -24,7 +25,7 @@ internal sealed class ArchiveBrowser(IScanFileSystem fileSystem, Func<string, St
             parallel,
             (archive, stop) =>
             {
-                if (TryBrowse(archive.File, archive.Kind, stop) is DiskDirectory browsed)
+                if (BrowseUnlessStopped(archive.File, archive.Kind, stopped, stop) is DiskDirectory browsed)
                 {
                     archive.Parent.PutInPlace(archive.Index, browsed);
                 }
@@ -40,13 +41,27 @@ internal sealed class ArchiveBrowser(IScanFileSystem fileSystem, Func<string, St
     /// <returns>The directory that stands for it, or <see langword="null"/> when it cannot be read.</returns>
     internal DiskDirectory? TryBrowse(DiskFile file, ArchiveKind kind, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            ArchiveTree tree = new(file, kind == ArchiveKind.Zip ? ArchiveTree.ZipFlag : ArchiveTree.TarFlag, fileSystem.DirectorySeparator, limits);
+            ArchiveTree tree = new(file, kind == ArchiveKind.Zip ? DiskItemFlag.Zip : DiskItemFlag.Tar, fileSystem.DirectorySeparator, limits);
             ReadInto(tree, file, kind, cancellationToken);
             return tree.Finish();
         }
         catch (Exception failure) when (failure is UnreadableArchiveException or InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private DiskDirectory? BrowseUnlessStopped(DiskFile file, ArchiveKind kind, CancellationToken stopped, CancellationToken cancellationToken)
+    {
+        using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(stopped, cancellationToken);
+        try
+        {
+            return TryBrowse(file, kind, either.Token);
+        }
+        catch (OperationCanceledException) when (stopped.IsCancellationRequested)
         {
             return null;
         }

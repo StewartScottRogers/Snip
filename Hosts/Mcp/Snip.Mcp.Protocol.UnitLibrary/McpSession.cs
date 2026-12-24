@@ -11,6 +11,12 @@ namespace Snip.Mcp.Protocol;
 /// <param name="output">Receives the responses.</param>
 internal sealed class McpSession(McpServerInfo serverInfo, IReadOnlyList<IMcpTool> tools, Stream input, Stream output)
 {
+    /// <summary>
+    /// The most tool calls in progress at once; one more is refused with a tool error (ADR-0348). A call is in progress until its
+    /// response is being written, so with a limit on each call's result it bounds the memory they take together.
+    /// </summary>
+    internal const int MaximumCallsInProgress = 16;
+
     private static readonly string[] SupportedProtocolVersions = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
 
     private static readonly JsonElement EmptyObject = JsonElement.Parse("{}");
@@ -24,6 +30,8 @@ internal sealed class McpSession(McpServerInfo serverInfo, IReadOnlyList<IMcpToo
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _cancellableCalls = new(StringComparer.Ordinal);
 
     private readonly List<Task> _toolCalls = [];
+
+    private int _callsInProgress;
 
     /// <summary>Answers messages until the input ends and every tool call in progress has been answered.</summary>
     /// <param name="cancellationToken">Stops the session and cancels the tool calls in progress.</param>
@@ -73,7 +81,7 @@ internal sealed class McpSession(McpServerInfo serverInfo, IReadOnlyList<IMcpToo
         catch (JsonRpcException exception)
         {
             JsonRpcErrorResponse response = new(exception.Id, new JsonRpcError(exception.Code, exception.Message));
-            await WriteLineAsync(JsonSerializer.SerializeToUtf8Bytes(response, McpJsonContext.Default.JsonRpcErrorResponse), cancellationToken);
+            await WriteLineAsync(() => JsonSerializer.SerializeToUtf8Bytes(response, McpJsonContext.Default.JsonRpcErrorResponse), cancellationToken);
         }
 
         return true;
@@ -91,6 +99,9 @@ internal sealed class McpSession(McpServerInfo serverInfo, IReadOnlyList<IMcpToo
                 break;
             case "tools/list":
                 await WriteResultAsync(id, ListTools(), cancellationToken);
+                break;
+            case "tools/call" when Volatile.Read(ref _callsInProgress) >= MaximumCallsInProgress:
+                await WriteResultAsync(id, RefuseToolCall(), cancellationToken);
                 break;
             case "tools/call":
                 StartToolCall(request, id, cancellationToken);
@@ -129,6 +140,10 @@ internal sealed class McpSession(McpServerInfo serverInfo, IReadOnlyList<IMcpToo
         return JsonSerializer.SerializeToElement(result, McpJsonContext.Default.McpToolListResult);
     }
 
+    private static JsonElement RefuseToolCall() => SerializeToolResult(new McpToolResult(
+        [new McpTextContent($"The call was not started: {MaximumCallsInProgress} tool calls are in progress, the most at once. Call again when one of them has been answered.")],
+        IsError: true));
+
     private void StartToolCall(JsonRpcMessage request, JsonElement id, CancellationToken cancellationToken)
     {
         IMcpTool tool = FindTool(request);
@@ -139,6 +154,8 @@ internal sealed class McpSession(McpServerInfo serverInfo, IReadOnlyList<IMcpToo
             cancellation.Dispose();
             throw new JsonRpcException(JsonRpcErrorCodes.InvalidRequest, "Invalid Request: a tool call with this id is in progress.", id);
         }
+
+        Interlocked.Increment(ref _callsInProgress);
 
         // On its own task, so that a slow tool holds up neither the cancellation that stops it nor other calls.
         _toolCalls.Add(Task.Run(() => AnswerToolCallAsync(tool, arguments, id, cancellation, cancellationToken), CancellationToken.None));
@@ -173,7 +190,20 @@ internal sealed class McpSession(McpServerInfo serverInfo, IReadOnlyList<IMcpToo
         if (_cancellableCalls.TryRemove(KeyValuePair.Create(id.GetRawText(), cancellation)))
         {
             cancellation.Dispose();
-            await WriteResultAsync(id, JsonSerializer.SerializeToElement(result, McpJsonContext.Default.McpToolResult), sessionToken);
+
+            // The response is several times as large as the result, so only the call whose turn it is to write makes one. The
+            // call ends before the client can see its answer, so a client that then calls again is not refused.
+            await WriteLineAsync(
+                () =>
+                {
+                    Interlocked.Decrement(ref _callsInProgress);
+                    return SerializeResponse(id, SerializeToolResult(result));
+                },
+                sessionToken);
+        }
+        else
+        {
+            Interlocked.Decrement(ref _callsInProgress);
         }
     }
 
@@ -190,16 +220,20 @@ internal sealed class McpSession(McpServerInfo serverInfo, IReadOnlyList<IMcpToo
     }
 
     private Task WriteResultAsync(JsonElement id, JsonElement result, CancellationToken cancellationToken) =>
-        WriteLineAsync(
-            JsonSerializer.SerializeToUtf8Bytes(new JsonRpcSuccessResponse(id, result), McpJsonContext.Default.JsonRpcSuccessResponse),
-            cancellationToken);
+        WriteLineAsync(() => SerializeResponse(id, result), cancellationToken);
 
-    private async Task WriteLineAsync(byte[] response, CancellationToken cancellationToken)
+    private static JsonElement SerializeToolResult(McpToolResult result) =>
+        JsonSerializer.SerializeToElement(result, McpJsonContext.Default.McpToolResult);
+
+    private static byte[] SerializeResponse(JsonElement id, JsonElement result) =>
+        JsonSerializer.SerializeToUtf8Bytes(new JsonRpcSuccessResponse(id, result), McpJsonContext.Default.JsonRpcSuccessResponse);
+
+    private async Task WriteLineAsync(Func<byte[]> createResponse, CancellationToken cancellationToken)
     {
         await _writeLock.WaitAsync(cancellationToken);
         try
         {
-            await output.WriteAsync((byte[])[.. response, (byte)'\n'], cancellationToken);
+            await output.WriteAsync((byte[])[.. createResponse(), (byte)'\n'], cancellationToken);
             await output.FlushAsync(cancellationToken);
         }
         finally

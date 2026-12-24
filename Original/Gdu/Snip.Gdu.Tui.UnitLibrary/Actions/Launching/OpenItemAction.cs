@@ -5,7 +5,8 @@ namespace Snip.Gdu.Tui.Actions.Launching;
 
 /// <summary>
 /// Hands the selected item to the program that opens files on this system, as gdu's <c>openItem</c>, and does not wait.
-/// On Windows that is Explorer, which runs an executable or a script (ADR-0312).
+/// On Windows that is Explorer, which runs an executable or a script (ADR-0312). An item in a browsed archive is refused: something
+/// else may be on the disk at the path gdu gives the program (ADR-0346).
 /// </summary>
 /// <param name="opener">The program, which gets the item's path as its one argument.</param>
 internal sealed class OpenItemAction(string opener) : IKeyAction
@@ -25,13 +26,16 @@ internal sealed class OpenItemAction(string opener) : IKeyAction
         else if (session.Browser.SelectedItem is DiskItem item)
         {
             string path = item.FullPath;
-            string? failure = RefusalOf(path, session.Machine) ?? session.Machine.ChildProcesses.Start(new ChildProcessRequest(opener, path)).Failure;
+            string? failure = RefusalOf(item, path, session.Machine) ?? session.Machine.ChildProcesses.Start(new ChildProcessRequest(opener, path)).Failure;
             if (failure is not null)
             {
                 session.ShowError("Error opening: " + failure);
             }
         }
     }
+
+    private string? RefusalOf(DiskItem item, string path, TuiMachine machine) =>
+        item.LiesInArchive ? $"{path}: it is inside an archive" : RefusalOf(path, machine);
 
     // gdu checks none of this. A scanned item always passes; an imported export can name anything.
     private string? RefusalOf(string path, TuiMachine machine)

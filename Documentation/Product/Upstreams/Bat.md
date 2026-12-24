@@ -436,6 +436,19 @@ accepted and only `--target` counts. ADR-0239 says what `snip view` does for eac
 `BAT_CONFIG_PATH`, `BAT_OPTS`, `BAT_PAGER`, `BAT_PAGING`, `BAT_STYLE`, `BAT_TABS`, `BAT_THEME`,
 `BAT_WIDTH`, `BAT_THEME_DARK`, `BAT_THEME_LIGHT`, `COLORTERM`, `LANG`, `LC_ALL`, `LESS`,
 `MANPAGER`, `NO_COLOR`, `PAGER`, `SHELL`, `TERM`, `XDG_CACHE_HOME`, `XDG_CONFIG_HOME`.
-The config file is `%APPDATA%\bat\config` on Windows (measured with `--config-file`); its lines
+The user's config file is `%APPDATA%\bat\config` on Windows (measured with `--config-file`); its lines
 are command-line options. The cache directory is `%LOCALAPPDATA%\bat`. Command-line options win
-over `BAT_*` variables, which win over the config file (`--help` on `--style`).
+over `BAT_*` variables, which win over the config files (`--help` on `--style`).
+
+Before the user's file bat reads one for every user, `/etc/bat/config`, or `C:\ProgramData\bat\config` on Windows (`config.rs` at
+a1a7917). Measured on 2026-12-23 with bat 0.27.0 (Linux x64) in a container; the Windows path was not measured:
+
+- The user's options come second, so they win. `BAT_OPTS`, even empty, or `--no-config` on the command line replaces both files;
+  `--no-config` in a file does nothing.
+- When both paths lead to one file, also through links or `..`, it is read once. Hard links and copies are two files.
+- One byte order mark at the start of each file is dropped. A second one, one on a later line and one in `BAT_OPTS` stay in the argument.
+- A file that is missing, unreadable, a directory or not UTF-8 (UTF-16 too) counts as no file, without a message.
+- An error from either file reads the same and names no file: clap's message for a bad option, `Could not parse configuration file`
+  (exit 1) for an open quote. A quote does not continue into the other file.
+- `--paging=always` with `--pager` in either file starts that program in every run, piped too; `--pager` alone only where bat pages.
+  In Snip's MCP server such a run is refused, exit 2 (ADR-0213).

@@ -1,4 +1,5 @@
 using Snip.Miller.Formats.Abstractions;
+using Snip.Miller.Formats.TopLevelLists;
 using Snip.Miller.Records;
 using Snip.Miller.Yaml;
 using Snip.Miller.Yaml.Nodes;
@@ -10,8 +11,11 @@ namespace Snip.Miller.Formats.Yaml.Input;
 /// is full, because mlr loses the batch in hand when it meets an error. The comment and separator options do not apply.
 /// </summary>
 /// <param name="recordsPerBatch">How many records are a batch (<c>--records-per-batch</c>).</param>
-public sealed class YamlRecordReader(long recordsPerBatch) : IRecordReader
+public sealed class YamlRecordReader(long recordsPerBatch) : IListReadingRecordReader
 {
+    /// <inheritdoc/>
+    public bool HasReadList { get; private set; }
+
     /// <inheritdoc/>
     /// <remarks>Reads the bytes behind <paramref name="input"/> when it is a UTF-8 <see cref="StreamReader"/>, of which nothing may have been read. Passes no comments.</remarks>
     public IEnumerable<MillerMap> ReadRecords(TextReader input, TextWriter commentOutput)
@@ -57,6 +61,7 @@ public sealed class YamlRecordReader(long recordsPerBatch) : IRecordReader
         List<MillerMap> batch = [];
         foreach (MillerValue document in ReadDocuments(input))
         {
+            this.HasReadList |= document.Kind == MillerValueKind.Array;
             foreach (MillerValue value in document.Kind == MillerValueKind.Array ? document.ArrayValue : [document])
             {
                 batch.Add(RecordOf(value));

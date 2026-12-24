@@ -181,7 +181,7 @@ public sealed class MillerRecordStreamTests
         Assert.AreEqual((0, "i=1\ni=1\n"), (exitCode, output));
     }
 
-    /// <summary>Measured: mlr reads files of up to 5,000 records to their end after <c>head</c> has its records.</summary>
+    /// <summary>Measured: mlr reads such files of up to 5,000 records to their end after <c>head</c> has its records; <see cref="MillerEarlyStopTests"/> has the longer ones.</summary>
     [TestMethod]
     public void Run_FileInputIntoHead_IsReadToItsEnd()
     {

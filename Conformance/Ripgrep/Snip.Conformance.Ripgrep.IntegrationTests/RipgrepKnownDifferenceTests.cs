@@ -12,7 +12,6 @@ public sealed class RipgrepKnownDifferenceTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    [DataRow("BL-484", 0, "--stats", "alpha", "utf16.txt")]
     [DataRow("BL-485", 2, "a\\x00", "src")]
     [DataRow("BL-485", 2, "\\w{500}{5}", "src")]
     [DataRow("BL-485", 0, "-o", ".", "data/latin1.txt")]

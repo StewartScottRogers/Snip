@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Bat]
+touches: [Original/Bat/Snip.Bat.UnitLibrary, Original/Bat/Snip.Bat.UnitTests, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Definitions, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Highlighting, Original/Bat/Snip.Bat.Syntax.UnitLibrary/Selection/Catalogue, Original/Bat/Snip.Bat.Syntax.UnitTests/Definitions, Original/Bat/Snip.Bat.Syntax.UnitTests/Highlighting, Original/Bat/Snip.Bat.Syntax.UnitTests/Selection/Catalogue, Original/Bat/Snip.Bat.Themes.UnitLibrary/Engine, Original/Bat/Snip.Bat.Themes.UnitLibrary/Selection, Original/Bat/Snip.Bat.Themes.UnitTests, Conformance/Bat, Documentation/Product/Upstreams/Bat.md, Documentation/Planning/Decisions/ADR-0239-*, Documentation/Planning/Decisions/ADR-0355-*, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-22
 completed:
@@ -29,6 +29,9 @@ Left out of BL-297 (ADR-0239), which answers `cache --build` with "not yet porte
 
 ## Notes
 
+- 2026-12-23: `touches` narrowed from `Original/Bat`: the command, and the folders of the syntax and theme libraries that load definitions. Widened by `Conformance/Bat`, whose runs must not read the real config and cache directories once custom files are loaded, and by the documents.
+
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 23d78e60 da3ff34c 17af94f6 8374a2f7.

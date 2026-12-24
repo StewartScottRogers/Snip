@@ -48,7 +48,7 @@ public sealed class BatCommand : ISnipCommand
     public int Run(SnipInvocation invocation)
     {
         ArgumentNullException.ThrowIfNull(invocation);
-        BatOptionsParseResult parsed = BatOptionsParser.Parse(ProgramName, invocation.Arguments, system.ReadVariable, system.ReadTextFile, system.DefaultConfigDirectory);
+        BatOptionsParseResult parsed = BatOptionsParser.Parse(ProgramName, invocation.Arguments, system.ReadVariable, system.ConfigFiles);
         if (parsed.ErrorMessage is not null)
         {
             invocation.Error.Write(parsed.ErrorMessage);

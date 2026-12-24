@@ -55,9 +55,12 @@ internal sealed class MillerChain
     /// Gets a value indicating whether a verb of the chain ignores every further record, so that an input without end may
     /// stop. Never past <c>tee</c> or <c>split</c>, whose files get every record.
     /// </summary>
-    public bool IgnoresFurtherRecords => this.transformers
+    public bool IgnoresFurtherRecords => this.VerbsIgnoringFurtherRecords > 0;
+
+    /// <summary>Gets how many verbs ignore every further record, those past <c>tee</c> or <c>split</c> left out as for <see cref="IgnoresFurtherRecords"/>.</summary>
+    public int VerbsIgnoringFurtherRecords => this.transformers
         .Take(this.firstOutputVerb)
-        .Any(transformer => transformer is IInputLimitingTransformer { IgnoresFurtherRecords: true });
+        .Count(transformer => transformer is IInputLimitingTransformer { IgnoresFurtherRecords: true });
 
     /// <summary>
     /// Gets a value indicating whether a comment passed now comes out at the end of the chain: not once a verb or the writer has failed,

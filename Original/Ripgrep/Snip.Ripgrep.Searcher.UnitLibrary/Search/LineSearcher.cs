@@ -9,48 +9,51 @@ public sealed class LineSearcher(RipgrepMatcher matcher, SearcherOptions options
 {
     private byte Terminator => options.LineTerminator == LineTerminator.Nul ? (byte)0 : (byte)'\n';
 
-    /// <summary>Searches <paramref name="input"/>. The search is lazy: reading stops when the caller stops enumerating, as ripgrep's printer stops its searcher.</summary>
+    /// <summary>Searches <paramref name="input"/>, as <see cref="Search(Stream, SearchProgress)"/> does, without telling how far it got.</summary>
     /// <param name="input">The file or stream; it is left open.</param>
     /// <returns>What the search finds, in order.</returns>
-    public IEnumerable<SearchEvent> Search(Stream input)
+    public IEnumerable<SearchEvent> Search(Stream input) => Search(input, new SearchProgress());
+
+    /// <summary>Searches <paramref name="input"/>. The search is lazy: reading stops when the caller stops enumerating, as ripgrep's printer stops its searcher.</summary>
+    /// <param name="input">The file or stream; it is left open.</param>
+    /// <param name="progress">Tells how far the search has got.</param>
+    /// <returns>What the search finds, in order.</returns>
+    public IEnumerable<SearchEvent> Search(Stream input, SearchProgress progress)
     {
         ArgumentNullException.ThrowIfNull(matcher);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(progress);
         if (options.MaxCount == 0)
         {
             return [];
         }
 
-        return matcher.SearchesAcrossLines ? SearchWhole(input) : SearchLines(input);
+        return matcher.SearchesAcrossLines ? SearchWhole(input, progress) : SearchLines(input, progress);
     }
 
-    private IEnumerable<SearchEvent> SearchWhole(Stream input)
+    private IEnumerable<SearchEvent> SearchWhole(Stream input, SearchProgress progress)
     {
-        using Stream searched = SearchInput.Open(input, options.Encoding, options.MaxBytes, terminator: null);
+        using Stream searched = SearchInput.Open(input, options, terminator: null);
         WholeText text = new(WholeText.ReadAll(searched, options.WholeTextLimit, options.BufferCapacity), Terminator);
-        foreach (SearchEvent found in new WholeTextSearch(matcher, options, text).Search())
+        WholeTextSearch search = new(matcher, options, text);
+        progress.Locate = search.Locate;
+        foreach (SearchEvent found in search.Search())
         {
             yield return found;
         }
     }
 
-    private IEnumerable<SearchEvent> SearchLines(Stream input)
+    private IEnumerable<SearchEvent> SearchLines(Stream input, SearchProgress progress)
     {
-        using Stream searched = SearchInput.Open(input, options.Encoding, options.MaxBytes, options.DetectBinaryInFirstBufferOnly ? null : Terminator);
-        LineReader reader = new(searched, Terminator, options.BinaryDetection, options.DetectBinaryInFirstBufferOnly, options.BufferCapacity);
-        LineSelection selection = new(matcher, options, Terminator);
-        foreach (ReadLine read in reader.ReadLines())
+        bool isMapped = options.DetectBinaryInFirstBufferOnly;
+        using Stream searched = SearchInput.Open(input, options, isMapped ? null : Terminator);
+        long? mappedLength = isMapped ? Math.Min(input.Length, options.MaxBytes ?? long.MaxValue) : null;
+        LineByLineSearch search = new(matcher, options, Terminator, searched, mappedLength);
+        progress.Locate = search.Locate;
+        foreach (SearchEvent found in search.Search())
         {
-            foreach (SearchEvent found in selection.Accept(read))
-            {
-                yield return found;
-            }
-
-            if (selection.Finished)
-            {
-                yield break;
-            }
+            yield return found;
         }
     }
 }

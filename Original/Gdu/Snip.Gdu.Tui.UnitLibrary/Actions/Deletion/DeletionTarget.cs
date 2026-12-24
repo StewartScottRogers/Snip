@@ -9,7 +9,7 @@ namespace Snip.Gdu.Tui.Actions.Deletion;
 /// </summary>
 /// <param name="Root">The scanned root's path.</param>
 /// <param name="Names">The names below it, the item's own last.</param>
-/// <param name="Subdirectories">The names of the item's subdirectories, in the tree's order.</param>
+/// <param name="Subdirectories">The names of the item's subdirectories, in the tree's order; none for a browsed archive, which is a file on the disk.</param>
 internal sealed record DeletionTarget(string Root, IReadOnlyList<string> Names, IReadOnlyList<string> Subdirectories)
 {
     /// <summary>gdu's refusal of a scanned root.</summary>
@@ -20,6 +20,9 @@ internal sealed record DeletionTarget(string Root, IReadOnlyList<string> Names, 
 
     /// <summary>gdu's refusal of an item that such a name above it could take out of the root.</summary>
     public const string OutsideRefusal = "the item is outside the scanned roots";
+
+    /// <summary>gdu's refusal of an item in a browsed archive, whatever is on the disk at the path it is shown with, and of emptying an archive.</summary>
+    public const string ArchiveRefusal = "items inside a browsed archive cannot be changed";
 
     /// <summary>Snip's refusal of a name or a name above it that .NET would take for another file's (ADR-0297).</summary>
     public const string BytesRefusal = "snip cannot yet delete or empty an item whose path is not valid UTF-8";
@@ -45,10 +48,12 @@ internal sealed record DeletionTarget(string Root, IReadOnlyList<string> Names, 
             above = above.Parent!;
         }
 
-        refusal = RefusalOf(names, isWindows) ?? BytesRefusalOf([above.FullPath, .. names], isWindows);
-        IEnumerable<DiskItem> children = item is DiskDirectory directory ? directory.Children : [];
-        return refusal is null ? new DeletionTarget(above.FullPath, names, [.. children.OfType<DiskDirectory>().Select(child => child.Name)]) : null;
+        refusal = (item.LiesInArchive ? ArchiveRefusal : null) ?? RefusalOf(names, isWindows) ?? BytesRefusalOf([above.FullPath, .. names], isWindows);
+        return refusal is null ? new DeletionTarget(above.FullPath, names, SubdirectoriesOf(item)) : null;
     }
+
+    private static string[] SubdirectoriesOf(DiskItem item) =>
+        item is DiskDirectory { IsOfArchive: false } directory ? [.. directory.Children.OfType<DiskDirectory>().Select(child => child.Name)] : [];
 
     /// <summary>Tells whether a name can only be that of an entry of its directory.</summary>
     /// <param name="name">The name.</param>

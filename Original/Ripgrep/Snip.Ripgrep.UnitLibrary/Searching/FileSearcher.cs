@@ -61,8 +61,13 @@ internal sealed class FileSearcher(
         using Stream stream = Open(haystack);
         bool isMapped = IsMappedByRipgrep(stream);
         reporter.LooksInReportedLines = (isMapped || matcher.SearchesAcrossLines) && detection != BinaryDetection.None;
-        CountingStream counted = new(stream, haystack.IsStandardInput ? file.SendBeforeWaiting : null);
-        long searched = Report(counted, inputs.Searcher with { BinaryDetection = detection, DetectBinaryInFirstBufferOnly = isMapped }, reporter);
+        SearcherOptions options = inputs.Searcher with
+        {
+            BinaryDetection = detection,
+            DetectBinaryInFirstBufferOnly = isMapped,
+            BeforeRead = haystack.IsStandardInput ? file.SendBeforeWaiting : null,
+        };
+        long searched = Report(stream, options, reporter);
         LogStop(haystack.Path, reporter.Binary);
         (stream as ChildProcessInput)?.Finish();
         return searched;
@@ -91,11 +96,12 @@ internal sealed class FileSearcher(
 
     // rg maps a file only when it needs no decoding.
     private bool IsMappedByRipgrep(Stream stream) =>
-        inputs.UsesMemoryMap && stream is FileStream opened && !inputs.StartsWithByteOrderMark(opened);
+        inputs.UsesMemoryMap && stream is FileStream { CanSeek: true } opened && !inputs.StartsWithByteOrderMark(opened);
 
-    private long Report(CountingStream counted, SearcherOptions options, MatchReporter reporter)
+    private long Report(Stream stream, SearcherOptions options, MatchReporter reporter)
     {
-        foreach (SearchEvent found in new LineSearcher(matcher, options).Search(counted))
+        SearchProgress progress = new();
+        foreach (SearchEvent found in new LineSearcher(matcher, options).Search(stream, progress))
         {
             if (!reporter.Accept(found))
             {
@@ -103,28 +109,21 @@ internal sealed class FileSearcher(
             }
         }
 
-        return CountSearched(counted, options, reporter);
+        return output.HasStatistics ? CountSearched(progress, reporter) : 0;
     }
 
-    private static long CountSearched(CountingStream counted, SearcherOptions options, MatchReporter reporter)
+    // A NUL byte that ripgrep finds in a line it reports, rather than in what it reads, ends the count.
+    private static long CountSearched(SearchProgress progress, MatchReporter reporter)
     {
-        bool readEverything = counted.ReachedEnd || counted.BytesRead >= options.MaxBytes;
-        long reached = readEverything ? counted.BytesRead - MarkLength(counted, options) : reporter.LastLineEnd;
-
-        // Reading on past a NUL byte, ripgrep counts all it read unless the file is mapped.
-        bool countsPastBinary = !reporter.LooksInReportedLines && options.BinaryDetection == BinaryDetection.Convert;
-        return reporter.Binary is BinaryFinding binary && !countsPastBinary ? Math.Min(reached, binary.Offset) : reached;
+        long searched = progress.CountSearchedBytes();
+        return reporter is { LooksInReportedLines: true, Binary: BinaryFinding binary } ? Math.Min(searched, binary.Offset) : searched;
     }
-
-    // The searcher drops a UTF-8 byte-order mark before it counts, unless -E none keeps it.
-    private static int MarkLength(CountingStream counted, SearcherOptions options) =>
-        counted.StartsWithUtf8Mark && !ReferenceEquals(options.Encoding, SearchEncoding.None) ? 3 : 0;
 
     private Stream Open(Haystack haystack)
     {
         if (haystack.IsStandardInput)
         {
-            return standardInput.Open();
+            return new RustBufferedInput(standardInput.Open(), environment.IsWindows ? RustBufferedInput.WindowsCapacity : RustBufferedInput.UnixCapacity);
         }
 
         return (Stream?)StartProgram(haystack.Path) ?? OpenFile(haystack.FullPath);

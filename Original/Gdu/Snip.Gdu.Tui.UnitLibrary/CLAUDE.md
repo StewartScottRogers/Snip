@@ -22,6 +22,9 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - File names and what files hold go through `StyledText.Append`, which drops control characters: never write either to the
   terminal any other way.
 
+- What lies in a browsed archive is not on the disk, whatever is at its path (ADR-0346). A key that changes, opens or starts something
+  asks `Browser.ListsArchive` first, as gdu does, and whatever acts on an item asks `DiskItem.LiesInArchive`.
+
 ## Folders
 
 | Folder | Holds |

@@ -1,6 +1,6 @@
 # ADR-0006 — Write the MCP protocol by hand, and how it treats each message
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-0348 (at most 16 tool calls at once)
 - **Date:** 2026-12-16
 - **Decided by:** Claude under Stewart's delegation
 

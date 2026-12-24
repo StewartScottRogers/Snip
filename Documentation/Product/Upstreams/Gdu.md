@@ -41,7 +41,7 @@ exited without `-n`). The first port covers that non-interactive mode: the listi
 `--top`, `--depth`, the filters and the JSON export and import. The terminal UI (browsing, sorting,
 columns, ignoring, help, scan progress) followed in ADR-0196, deleting and emptying in ADR-0204, scanning again (`r`) in ADR-0315, marking items to delete them or print their paths in ADR-0316, the shell,
 opening an item and Ctrl+Z in ADR-0312, the name and type filters (`/`, `T`) in ADR-0318, viewing files (`v`) in ADR-0313, and the config file's `style:` and `sorting:` in ADR-0320; its other keys, the mouse, the web UI (`--web`), BadgerDB storage (`--db x.badger`),
-archive browsing in the terminal UI (the rest is ADR-0215 and ADR-0343), the terminal UI's disk screen (the table is ADR-0235) and `--self-update` are later
+the terminal UI's disk screen (the table is ADR-0235) and `--self-update` are later
 work, filed as their own tasks by the wiring task.
 
 ## Measurements
@@ -150,7 +150,7 @@ flags `-npa`, list flags split on commas):
 
 | Option | Value | Non-interactive effect |
 |---|---|---|
-| `--archive-browsing` | | Zip, jar and tar archives (plain, gzip, bzip2, xz) read as directories, by the scans that build a whole tree: with `--depth`, `--top`, `--output-file`, `--db` or `--sequential`. A plain listing shows no contents (ADR-0215). An xz file asking for a dictionary over 64 MiB stays a file (ADR-0343). The terminal UI is later work |
+| `--archive-browsing` | | Zip, jar and tar archives (plain, gzip, bzip2, xz) read as directories, by the scans that build a whole tree: with `--depth`, `--top`, `--output-file`, `--db` or `--sequential`. A plain listing shows no contents (ADR-0215). An xz file asking for a dictionary over 64 MiB stays a file (ADR-0343). In the terminal UI archives open like directories, and no key changes, views, opens or starts anything in one (ADR-0346) |
 | `--collapse-path` | | Collapse single-child directory chains (interactive; no change measured) |
 | `--config-file` | path | Config file (default `$HOME/.gdu.yaml`) |
 | `--ctrl-c-quits` | | Interactive only |

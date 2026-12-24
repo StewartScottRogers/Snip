@@ -42,6 +42,51 @@ public sealed class SnipMcpServerTests
         }
     }
 
+    // ADR-0348: more calls at once than the server runs, each with more output than it returns, and then one it answers.
+    [TestMethod]
+    [TestCategory("Integration")]
+    [Timeout(120_000, CooperativeCancellation = true)]
+    public async Task SnipMcp_CallsThatWriteTooMuch_AreStoppedAndTheNextCallIsAnswered()
+    {
+        const string TooMuch = """{"arguments":["-n","range(200000)"]}""";
+        const string Small = """{"arguments":["-n","1+1"]}""";
+        using Process server = StartServer();
+        try
+        {
+            JsonElement before = await RequestAsync(server, CreateJsonCall(1, Small));
+            JsonElement stopped = await RequestAsync(server, CreateJsonCall(2, TooMuch));
+            JsonElement next = await RequestAsync(server, CreateJsonCall(3, Small));
+            await server.StandardInput.WriteLineAsync(string.Join('\n', Enumerable.Range(100, 40).Select(id => CreateJsonCall(id, TooMuch))));
+            await server.StandardInput.FlushAsync(TestContext.CancellationToken);
+            for (int call = 0; call < 40; call++)
+            {
+                Assert.IsTrue((await ReadResultAsync(server)).GetProperty("isError").GetBoolean());
+            }
+
+            JsonElement last = await RequestAsync(server, CreateJsonCall(4, Small));
+            server.StandardInput.Close();
+            await server.WaitForExitAsync(TestContext.CancellationToken);
+
+            Assert.IsTrue(stopped.GetProperty("isError").GetBoolean());
+            StringAssert.Contains(stopped.GetProperty("structuredContent").GetProperty("standardError").GetString(), "more than 500,000 characters");
+            Assert.IsFalse(before.GetProperty("isError").GetBoolean());
+            Assert.AreEqual("2", before.GetProperty("structuredContent").GetProperty("standardOutput").GetString()?.TrimEnd());
+            Assert.AreEqual(before.GetRawText(), next.GetRawText());
+            Assert.AreEqual(before.GetRawText(), last.GetRawText());
+            Assert.AreEqual(0, server.ExitCode);
+        }
+        finally
+        {
+            if (!server.HasExited)
+            {
+                server.Kill(entireProcessTree: true);
+            }
+        }
+    }
+
+    private static string CreateJsonCall(int id, string arguments) =>
+        $$$"""{"jsonrpc":"2.0","id":{{{id}}},"method":"tools/call","params":{"name":"snip_json","arguments":{{{arguments}}}}}""";
+
     // What snip find prints is its own tests' business; here it only has to have run and answered in the result's shape.
     private static void AssertCommandRan(JsonElement result)
     {
@@ -68,6 +113,11 @@ public sealed class SnipMcpServerTests
     {
         await server.StandardInput.WriteLineAsync(request.AsMemory(), TestContext.CancellationToken);
         await server.StandardInput.FlushAsync(TestContext.CancellationToken);
+        return await ReadResultAsync(server);
+    }
+
+    private async Task<JsonElement> ReadResultAsync(Process server)
+    {
         string? response = await server.StandardOutput.ReadLineAsync(TestContext.CancellationToken);
         Assert.IsNotNull(response, "snip-mcp closed its output without answering.");
         return JsonElement.Parse(response).GetProperty("result");
