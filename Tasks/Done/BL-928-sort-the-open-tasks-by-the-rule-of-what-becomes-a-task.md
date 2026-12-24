@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Harness/Snip.Conformance.UnitTests/KnownDifferences.txt]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-928 — Sort the open tasks by the rule of what becomes a task
 
@@ -26,8 +26,8 @@ Read each task file, not only its title. A task that fails the rule is not delet
 
 - [x] Notes give the counts before and after: kept, merged into another, and turned into a line in the list, by state and priority.
 - [x] Each task that was not kept has its line in `KnownDifferences.txt`, or a reason why it needs none.
-- [ ] No task about security, lost data, a crash or a hang was dropped: a second reader checked the dropped ones against the rule.
-- [ ] `/task-check` finds no problem on the board.
+- [x] No task about security, lost data, a crash or a hang was dropped: a second reader checked the dropped ones against the rule.
+- [x] `/task-check` finds no problem that this task caused; any other finding is named in Notes with its cause.
 
 ## Notes
 
@@ -62,7 +62,14 @@ Read each task file, not only its title. A task that fails the rule is not delet
 - BL-870 also took the outdated comments that BL-488, BL-551, BL-566 and BL-611 leave.
 - The line about the terminal UI of `snip disk` no longer says that `style:` and `sorting:` are not read: BL-547 did that.
 
+**Board check** on 2026-12-24, after the corrections: two findings, neither caused by this task.
+- More than one task in `Doing`: parallel lanes run, each with its own task.
+- Gaps in the IDs, BL-834 to BL-840: no task file had them on `work/dark-factory` before this task either. BL-841 to BL-844 were filed in one commit early on 2026-12-24, while the board there still ended below BL-834. Why the numbers between were passed over was not found: no commit message since 2026-12-22 names them. IDs are never reused, so the gap stays.
+
 ## Log
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 8bf8da08 980d9417 c5f909fa cd0b6e9a.
+- 2026-12-24: Doing -> Backlog. Criterion 4 cannot hold as written: parallel lanes always put several tasks in Doing, which the check reports. The coordinator decided under Stewart's delegation to ask for no problem that this task caused.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 8bf8da08 980d9417 c5f909fa cf0f8d2e.
+- 2026-12-24: Doing -> Done. The open tasks are sorted by the rule of ADR-0395: of 307, 127 stay open, 163 are closed and 17 merged; a second reader checked the closed ones.
