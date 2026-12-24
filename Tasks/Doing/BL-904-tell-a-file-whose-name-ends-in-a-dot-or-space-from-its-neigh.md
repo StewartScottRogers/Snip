@@ -35,3 +35,4 @@ Measured in BL-886: a folder holds `a` and `a.` (made with a `\\?\` path, as WSL
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 065422de c21eee46 ff8c0f68.
