@@ -24,8 +24,10 @@ view is Snip.Eza.Render's; composing the arguments is the command's (BL-097).
   after its ancestors' `│   ` or four spaces. Paths join each name onto the argument as given with the platform
   separator (`Path.Join`).
 - **Levels, as measured.** `--tree -L N` shows entries down to depth N (the argument's entries are depth 1;
-  `-L0` shows the root line only). `--recurse -L N` lists a directory at depth d only when d + 2 <= N, so `-L1`
-  and `-L2` both list the argument alone, and `-L3` adds its directories.
+  `-L0` shows the root line only). `--recurse -L N` lists a directory below the argument only when
+  its path as listed has fewer than N components, so the argument's own components use up levels: the first
+  directories appear at `-L2` below `.`, `-L3` below `r`, `-L4` below `r/b`. A drive, a share, the root and `..`
+  count one each (`C:\` is two, and a share always has its root); `.` and repeated separators count none (BL-572).
 - **Recursion layout (`-1`).** `EzaRecursionLayout.Lines` writes each directory after the argument under a
   `path:` heading with a blank line before it; the argument's own heading only when eza lists several arguments
   (`r/b:`), with a blank line only when output came before it. Headings join with `\` on Windows (`r\b\d:`,

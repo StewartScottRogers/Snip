@@ -172,7 +172,14 @@ public sealed class FileSystemDirectorySourceTests
     [TestMethod]
     public void Recurse_OverATemporaryDirectory_MatchesEza()
     {
-        string lines = Walks.Recursion(Source(), Walks.Options(level: 3), argument: R());
+        // Measured: every component of an absolute argument uses up a level, the root one and a Windows drive or share one more.
+        int components = OperatingSystem.IsWindows() ? 1 : 0;
+        for (DirectoryInfo? directory = new(R()); directory is not null; directory = directory.Parent)
+        {
+            components++;
+        }
+
+        string lines = Walks.Recursion(Source(), Walks.Options(level: components + 2), argument: R());
 
         Assert.AreEqual($"a.txt\nb\nf\nz.txt\n\n{R("b")}:\nc.txt\nd\n\n{R("f")}:", lines);
     }

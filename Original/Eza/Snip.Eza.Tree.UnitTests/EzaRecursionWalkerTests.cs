@@ -51,12 +51,56 @@ public sealed class EzaRecursionWalkerTests
     }
 
     [TestMethod]
-    public void Recurse_WithLevelThree_ListsTheArgumentsDirectories()
+    public void Recurse_WithLevelThree_ListsTheDirectoriesOfAOneComponentArgument()
     {
         Assert.AreEqual(
             $"a.txt\nb\nf\nz.txt\n\n{Heading("r", "b")}\nc.txt\nd\n\n{Heading("r", "f")}",
             Walks.Recursion(Plain, Walks.Options(level: 3)));
     }
+
+    // The level is the lowest -L at which eza 0.23.5 lists a directory below the argument.
+    [TestMethod]
+    [DataRow(".", 2)]
+    [DataRow("./", 2)]
+    [DataRow("./.", 2)]
+    [DataRow("deep1", 3)]
+    [DataRow("deep1/", 3)]
+    [DataRow("deep1/.", 3)]
+    [DataRow("./deep1", 3)]
+    [DataRow("..", 3)]
+    [DataRow("deep1/deep2", 4)]
+    [DataRow("deep1//deep2", 4)]
+    [DataRow("deep1/./deep2", 4)]
+    [DataRow("deep1/..", 4)]
+    [DataRow("deep1/deep2/a", 5)]
+    [DataRow("../fx/deep1", 5)]
+    [DataRow("/", 3)]
+    [DataRow("/w/fx", 5)]
+    [DataRow("/w/fx/deep1", 6)]
+    public void Recurse_WithLevel_CountsTheArgumentsOwnComponents(string argument, int level) => AssertFirstListsBelowAt(argument, level);
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow(@".\deep1", 3)]
+    [DataRow(@"deep1\deep2/a", 5)]
+    [DataRow(@"deep1\\deep2", 4)]
+    [DataRow(@"\w\fx", 5)]
+    [DataRow("C:", 3)]
+    [DataRow("C:.", 3)]
+    [DataRow("C:deep1", 4)]
+    [DataRow(@"C:\", 4)]
+    [DataRow(@"C:\w\fx", 6)]
+    [DataRow("C:/w/fx", 6)]
+    [DataRow(@"\\?\C:\w\fx", 6)]
+    [DataRow(@"\\server\share", 4)]
+    [DataRow(@"\\server\share\", 4)]
+    [DataRow(@"\\server\share\w\fx", 6)]
+    [DataRow("//server/share/w/fx", 6)]
+    public void Recurse_WithLevelOnWindows_CountsADriveAShareAndTheRoot(string argument, int level) => AssertFirstListsBelowAt(argument, level);
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void Recurse_WithLevelOffWindows_CountsANameWithABackslashOnce() => AssertFirstListsBelowAt(@"ba\ck", 3);
 
     [TestMethod]
     public void Recurse_OnlyDirectories_ListsEmptiedDirectoriesUnderTheirHeadings()
@@ -141,5 +185,23 @@ public sealed class EzaRecursionWalkerTests
         IReadOnlyList<RecursionSection> sections = new EzaRecursionWalker(source, options).Walk("r");
 
         Assert.AreEqual("b a|y x|", string.Join('|', sections.Select(section => string.Join(' ', section.Entries.Select(entry => entry.Name)))));
+    }
+
+    private static void AssertFirstListsBelowAt(string argument, int level)
+    {
+        Assert.AreEqual(1, SectionCount(argument, level - 1), "The argument alone is listed one level lower.");
+        Assert.AreEqual(2, SectionCount(argument, level), "The first directory is listed.");
+        Assert.AreEqual(3, SectionCount(argument, level + 1), "Each level more lists one directory deeper.");
+    }
+
+    private static int SectionCount(string argument, int level) =>
+        new EzaRecursionWalker(new EndlessDirectorySource(), Walks.Options(level: level)).Walk(argument).Count;
+
+    /// <summary>Every directory holds one directory, so a walk goes as deep as its level lets it.</summary>
+    private sealed class EndlessDirectorySource : IEzaDirectorySource
+    {
+        public IReadOnlyList<EzaEntry> ReadEntries(string directoryPath) => [FakeDirectorySource.Directory("below")];
+
+        public string IdentityOf(string directoryPath) => directoryPath;
     }
 }

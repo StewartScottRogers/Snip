@@ -2,11 +2,15 @@ namespace Snip.Eza.Tree;
 
 /// <summary>
 /// Walks one directory argument for eza 0.23.5's <c>--recurse</c> view: the argument's listing, then each listed
-/// directory's, depth first in the order <see cref="DirectoryWalk.InWalkOrder"/> gives. Measured: <c>-L N</c> lists a directory at depth d only when
-/// d + 2 &lt;= N, so <c>-L1</c> and <c>-L2</c> both list the argument alone.
+/// directory's, depth first in the order <see cref="DirectoryWalk.InWalkOrder"/> gives.
+/// Measured: <c>-L N</c> lists a directory below the argument only when its path, as the heading writes it, has fewer than N components, so the
+/// argument's own components use up levels: the first directories appear at <c>-L2</c> below <c>.</c>, at <c>-L3</c> below <c>src</c> and at
+/// <c>-L4</c> below <c>src/lib</c>. A drive, a share and the root each count as one component and so does <c>..</c>; <c>.</c> counts as none.
 /// </summary>
 public sealed class EzaRecursionWalker
 {
+    private static readonly char[] Separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
+
     private readonly DirectoryWalk walk;
 
     /// <summary>Initializes a new instance of the <see cref="EzaRecursionWalker"/> class.</summary>
@@ -20,7 +24,7 @@ public sealed class EzaRecursionWalker
     public IReadOnlyList<RecursionSection> Walk(string argumentPath)
     {
         List<RecursionSection> sections = [];
-        AddSection(sections, argumentPath, 0, walk.StartChain(argumentPath));
+        AddSection(sections, argumentPath, 0, ComponentCount(argumentPath), walk.StartChain(argumentPath));
         return sections;
     }
 
@@ -35,18 +39,33 @@ public sealed class EzaRecursionWalker
         return new RecursionSection(directoryPath, depth, listing.Entries) { ReadFailure = listing.ReadFailure };
     }
 
-    private void AddSection(List<RecursionSection> sections, string directoryPath, int depth, IReadOnlyList<string> chain)
+    private void AddSection(List<RecursionSection> sections, string directoryPath, int depth, int components, IReadOnlyList<string> chain)
     {
         RecursionSection section = Section(directoryPath, depth);
         sections.Add(section);
         foreach (Sorting.EzaEntry entry in walk.InWalkOrder(section.Entries))
         {
             string path = Path.Join(directoryPath, entry.Name);
-            // The entry is a directory at depth + 1, listed only when (depth + 1) + 2 <= -L.
-            if (walk.IsWalkable(entry) && walk.WithinLevel(depth + 3) && walk.Enter(entry, path, chain) is { } inner)
+            // The entry's path has one component more than its directory's, and must have fewer than -L.
+            if (walk.IsWalkable(entry) && walk.WithinLevel(components + 2) && walk.Enter(entry, path, chain) is { } inner)
             {
-                AddSection(sections, path, depth + 1, inner);
+                AddSection(sections, path, depth + 1, components + 1, inner);
             }
         }
     }
+
+    private static int ComponentCount(string path)
+    {
+        ReadOnlySpan<char> root = Path.GetPathRoot(path.AsSpan());
+        return RootComponentCount(root.Length)
+            + path[root.Length..].Split(Separators, StringSplitOptions.RemoveEmptyEntries).Count(component => component != ".");
+    }
+
+    // The root alone (/) or a drive alone (C:) is one component; a drive with its root (C:\) is two, and so is a share, which always has a root.
+    private static int RootComponentCount(int rootLength) => rootLength switch
+    {
+        0 => 0,
+        1 or 2 => 1,
+        _ => 2,
+    };
 }

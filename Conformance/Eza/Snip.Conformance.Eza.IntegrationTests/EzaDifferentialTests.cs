@@ -159,6 +159,21 @@ public sealed class EzaDifferentialTests
     public async Task TreeAndRecurse_DescendIntoDirectories_MatchesEza(params string[] arguments) =>
         await AssertMatchesEzaAsync(arguments);
 
+    // The argument's own path components use up levels of -R, and none of -T.
+    [TestMethod]
+    [DataRow("-1R", "-L", "1", ".")]
+    [DataRow("-1R", "-L", "2", ".")]
+    [DataRow("-1R", "-L", "3", ".")]
+    [DataRow("-1R", "-L", "2", "src")]
+    [DataRow("-1R", "-L", "3", "./src/.")]
+    [DataRow("-1R", "-L", "4", "src/../src")]
+    [DataRow("-1R", "-L", "5", "src/../src")]
+    [DataRow("-1R", "-L", "3", "src", ".", "src/..")]
+    [DataRow("-T", "-L", "1", "src/../src")]
+    [DataRow("-T", "-R", "-L", "2", "src/../src")]
+    public async Task Level_CountsTheArgumentsComponentsForRecurseOnly_MatchesEza(params string[] arguments) =>
+        await AssertMatchesEzaAsync(arguments);
+
     [TestMethod]
     public async Task SeveralFiles_ListsFilesThenEachDirectoryUnderAHeading_MatchesEza() =>
         await AssertMatchesEzaAsync("-1", "a.txt", "src");
