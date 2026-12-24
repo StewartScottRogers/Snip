@@ -1,5 +1,5 @@
 ---
-id: BL-781
+id: BL-789
 title: End snip data quietly when a command it pipes to closes its input
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-781 — End snip data quietly when a command it pipes to closes its input
+# BL-789 — End snip data quietly when a command it pipes to closes its input
 
 ## Goal
 

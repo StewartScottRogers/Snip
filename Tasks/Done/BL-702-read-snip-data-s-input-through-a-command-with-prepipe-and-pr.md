@@ -54,7 +54,7 @@ Quoting for `--prepipex` (`escapeFileNameForPopen`, `pkg/lib/file_readers.go`, B
 - Under `cmd.exe`, mlr itself splits an unquoted argument with `'` before it reads it, and expands `*` (BL-758), so the tests give names with a quote a space too.
 - With `join -s` mlr starts both files' commands at once, so which one complains first on standard error varies (14 to 11 of 25 runs); snip gave one order in 25 of 25. The test compares that case with a command whose complaint names no file.
 - Not compared: macOS, and `--prepipe` through the MCP server's own process.
-- Found and filed: BL-781 (a crash on Linux when a `| command` closes its input, also at the base commit, 6 of 6 runs; it fails one existing MillerEnvironmentDifferentialTests case on Linux) and BL-782.
+- Found and filed: BL-789 (a crash on Linux when a `| command` closes its input, also at the base commit, 6 of 6 runs; it fails one existing MillerEnvironmentDifferentialTests case on Linux) and BL-790.
 
 ## Log
 

@@ -1,5 +1,5 @@
 ---
-id: BL-782
+id: BL-790
 title: Word two rare snip data start and open errors as mlr on Windows does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-782 — Word two rare snip data start and open errors as mlr on Windows does
+# BL-790 — Word two rare snip data start and open errors as mlr on Windows does
 
 ## Goal
 
