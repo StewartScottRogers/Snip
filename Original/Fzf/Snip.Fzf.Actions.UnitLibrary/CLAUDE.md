@@ -79,8 +79,8 @@ tokenizer (for the clicked word). Never another upstream (ADR-0004).
 - `wait` is run by the dispatcher and is not in the registry. With a search due it holds back the rest of its list, and of
   the lists around it; until the search is over other actions, mouse events and `--expect` keys are dropped, and `abort` and
   `cancel` only end the wait and discard what it held back.
-- For `wait` the finder implements `IsSearchPending`, calls `ReportSearchFinished()` for every final result (and, when that
-  returns true, `DispatchHeldBackActionsAsync`), and does not call `FzfMouseHandler` while
+- For `wait` the finder implements `IsSearchPending`, calls `ReportSearchFinished()` for the final result of the last
+  search asked for (ADR-0325; when that returns true, also `DispatchHeldBackActionsAsync`), and does not call `FzfMouseHandler` while
   `IsWaitingForSearch` (from fzf's source, not measured).
 
 ## Commands and Preview (measured on fzf 0.76.0 under tmux, 2026-12-21)

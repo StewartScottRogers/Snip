@@ -33,7 +33,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 ## Matching
 
 - `FzfMatcher` is fzf's `Matcher` (`src/matcher.go`): `Reset(request, cancelRunning)` keeps only the latest waiting
-  request; a query change cancels the running search (never published), new items let it finish first. Searches run on
+  request; a query change cancels the running search (never published), new items let it finish first. `FzfResultsChanged.Request` is the request answered. Searches run on
   an injected `TaskScheduler` and `await Task.Yield()` after every 1,000 items (`FzfMatchScan.ChunkSize`), so tests step
   them with a manual scheduler and never sleep. The finder's loop awaits `Events`: `FzfResultsChanged`, then
   `FzfMatcherIdle` when nothing waits.

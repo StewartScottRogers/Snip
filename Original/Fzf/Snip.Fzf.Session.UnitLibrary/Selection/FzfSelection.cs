@@ -52,14 +52,18 @@ public sealed partial class FzfSelection
     /// (restored by <c>--id-nth</c> after <c>reload-sync</c>).
     /// </summary>
     /// <param name="results">The new result list.</param>
-    public void ApplyResults(FzfMatchResult results)
+    /// <param name="endsReload">
+    /// Whether these results may end the wait for the tracked item (<see cref="IsTrackBlocked"/>); <see langword="false"/> for those of
+    /// a search that was under way when the reload was asked for, whose items the reload replaces.
+    /// </param>
+    public void ApplyResults(FzfMatchResult results, bool endsReload = true)
     {
         ArgumentNullException.ThrowIfNull(results);
         int? trackedIndex = TrackedItemIndex(results);
         Results = results;
         UpdateMarksForRevision(results);
         revision = results.Revision;
-        if (trackKey is not null && (!trackSync || results.IsFinal))
+        if (trackKey is not null && endsReload && (!trackSync || results.IsFinal))
         {
             FindTrackedKey(results);
         }
