@@ -1,7 +1,7 @@
 ---
 id: BL-572
 title: Count snip list -R's -L levels from the argument's own path components as eza does
-priority: Low
+priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: []
@@ -31,3 +31,4 @@ eza is EUPL-1.2 (Documentation/Product/Upstreams/Eza.md): never read its source;
 
 - 2026-12-22: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
+- 2026-12-24: Deferred -> Backlog. Snippy met it while writing recipes for the book, so it matters more than was thought
