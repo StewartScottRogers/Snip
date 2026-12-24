@@ -24,6 +24,9 @@ executable in `AppContext.BaseDirectory`:
 - `ChildProcessRunner` is excluded from coverage (ADR-0008): put no logic there that a fast test could reach.
 - The harness reports every difference. It does not read `KnownDifferences.txt` and does not sort output: an
   upstream that prints in parallel needs its own ordering or single-thread option in the case.
+- An upstream that sometimes fails by a fault of its own, such as mlr's deadlock with two `head`s, gets `UpstreamGaveNoAnswer` on that
+  case only, with a test as narrow as the measured fault. Only the upstream runs again, at most `UpstreamRunLimit` runs in all; when it
+  never answers, the outcome is a difference. Write each repeat to the test's output (`MillerComparer.AssertMatchesRepeatingMlrDeadlocksAsync`).
 
 ## Comparing a terminal UI
 
