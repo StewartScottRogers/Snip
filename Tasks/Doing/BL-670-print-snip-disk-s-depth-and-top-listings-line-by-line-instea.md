@@ -30,3 +30,4 @@ Found while doing BL-657 (ADR-0261). `--depth` prints every item's whole path, a
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 9ff8af65 96de3cbe.
