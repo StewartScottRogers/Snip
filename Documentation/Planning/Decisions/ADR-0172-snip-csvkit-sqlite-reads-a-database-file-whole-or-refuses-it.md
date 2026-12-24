@@ -41,7 +41,11 @@ whole, so damage it passed over would be lost or written on. The Sql library is 
 - Two rows of one unique key are both read, and the key stays taken until both are gone. SQLite trusts a unique index and
   NOT NULL when it plans a query, so there `WHERE key = 1` finds one of the two rows and `IS NULL` on a NOT NULL column finds
   none; here every row is tested. An UPDATE here checks every column's constraints, SQLite only those it sets (BL-726).
-- An expression of a UNIQUE index is still evaluated for each row, and one that fails refuses the file (BL-725).
+- No expression of an index is evaluated on reading (BL-725). The first statement that compares a key of a UNIQUE index
+  computes every row's; a SELECT, a DELETE and an INSERT of a NULL key compare none. While an expression fails for a stored
+  row, its key is not known, as index b-trees are not read, so a statement that compares keys fails with that error, `OR
+  IGNORE` and `OR REPLACE` too, and so does a save, which leaves the file as it was. SQLite has the row's key in its index.
+  Deleting the row ends this.
 - The writer (BL-325) must refuse or keep what `NotLoaded` lists.
 - Since BL-473 (ADR-0299) `NotLoaded` holds only the triggers and `sqlite_stat` tables that are damaged; the others are kept for
   the writer.

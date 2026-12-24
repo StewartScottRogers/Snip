@@ -353,6 +353,33 @@ public sealed class SqliteDatabaseFileTests
         Assert.AreEqual("file is not a database", Assert.ThrowsExactly<SqlException>(() => Open(files)).Message);
     }
 
+    /// <summary>
+    /// The writer needs every row's index entry. DELETE needs none, so it can take away the row that has none, and only then
+    /// can the database be saved.
+    /// </summary>
+    [TestMethod]
+    public void Save_UniqueIndexThatFailsForARow_LeavesTheFileUntilTheRowIsDeleted()
+    {
+        byte[] original = new SqliteFileBuilder()
+            .Table("t", "CREATE TABLE t(a)", [1L], [long.MinValue], [2L])
+            .Schema("index", "i", "t", 90L, "CREATE UNIQUE INDEX i ON t(abs(a))")
+            .Build();
+        MemorySqliteFileStore files = new() { Files = { [Path] = original } };
+        SqliteDatabaseFile database = Open(files);
+        Run(database, "DELETE FROM t WHERE a = 1");
+
+        SqlException error = Assert.ThrowsExactly<SqlException>(database.Save);
+
+        Assert.AreEqual("cannot save database /db/x.db: cannot write index i: integer overflow", error.Message);
+        Assert.AreSame(original, files.Files[Path]);
+        Assert.IsEmpty(files.PathsExcept(Path));
+        Run(database, "DELETE FROM t WHERE a < 0");
+        database.Save();
+        CollectionAssert.AreEqual(
+            new[] { "table t t CREATE TABLE t(a)\n3: integer:2", "index i t CREATE UNIQUE INDEX i ON t(abs(a))" },
+            Listed(Open(files).Session));
+    }
+
     private static MemorySqliteFileStore StoreWithTable() =>
         new() { Files = { [Path] = new SqliteFileBuilder().Table("t", "CREATE TABLE t(a)", ["old"]).Build() } };
 

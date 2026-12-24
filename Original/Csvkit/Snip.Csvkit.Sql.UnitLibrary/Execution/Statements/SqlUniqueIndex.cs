@@ -9,6 +9,10 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// NULL term, or of a row a partial index's WHERE leaves out, is not kept and conflicts with nothing
 /// (<c>lang_createtable.html</c> 3.6, <c>partialindex.html</c>).
 /// </summary>
+/// <remarks>
+/// A row's key is computed only when another key is first compared with it: an expression in a database file may be slow or
+/// fail for a row, and reading or deleting rows needs no key (ADR-0172).
+/// </remarks>
 /// <param name="label">What <c>UNIQUE constraint failed: label</c> names it by.</param>
 /// <param name="collations">Each term's collation.</param>
 /// <param name="onConflict">The constraint's own ON CONFLICT, or null.</param>
@@ -20,7 +24,10 @@ internal sealed class SqlUniqueIndex(
     Func<long, SqlValue[], SqlValue[]?> keyOf)
 {
     private readonly Dictionary<long, SqlValue[]> keysByRowId = [];
-    private readonly Dictionary<int, List<long>> rowIdsByHash = [];
+    private readonly Dictionary<SqlValue[], SortedSet<long>> rowIdsByKey = new(new SqlUniqueKeyComparer(collations));
+
+    // The rows whose keys are not computed yet. A row is never here and in the others at once.
+    private Dictionary<long, SqlValue[]> rowsWithoutKeys = [];
 
     /// <summary>What <c>UNIQUE constraint failed: label</c> names it by.</summary>
     internal string Label { get; } = label;
@@ -31,17 +38,29 @@ internal sealed class SqlUniqueIndex(
     /// <summary>A row's key, or null when it has none.</summary>
     internal SqlValue[]? KeyOf(long rowId, SqlValue[] row) => keyOf(rowId, row);
 
-    /// <summary>The rowid of another row with an equal key, or null.</summary>
+    /// <summary>
+    /// The smallest rowid of another row with an equal key, or null. Unless the key is null, this computes the keys of the rows
+    /// that have not needed one yet.
+    /// </summary>
+    /// <exception cref="SqlException">
+    /// The key of one of those rows cannot be computed, so whether it is equal is not known. The index is as it was.
+    /// </exception>
     internal long? FindConflict(SqlValue[]? key, long? exceptRowId)
     {
-        if (key is null || !rowIdsByHash.TryGetValue(HashOf(key), out List<long>? candidates))
+        if (key is null)
+        {
+            return null;
+        }
+
+        ComputeMissingKeys();
+        if (!rowIdsByKey.TryGetValue(key, out SortedSet<long>? candidates))
         {
             return null;
         }
 
         foreach (long candidate in candidates)
         {
-            if (candidate != exceptRowId && AreEqual(keysByRowId[candidate], key))
+            if (candidate != exceptRowId)
             {
                 return candidate;
             }
@@ -50,80 +69,55 @@ internal sealed class SqlUniqueIndex(
         return null;
     }
 
-    /// <summary>Keeps a row's key.</summary>
-    internal void Add(long rowId, SqlValue[] row)
+    /// <summary>Holds later rows to the key of a row it does not have, without computing the key yet.</summary>
+    internal void Add(long rowId, SqlValue[] row) => rowsWithoutKeys.Add(rowId, row);
+
+    /// <summary>Forgets a row's key, computed or not.</summary>
+    internal void Remove(long rowId)
     {
-        SqlValue[]? key = KeyOf(rowId, row);
-        if (key is null)
+        if (rowsWithoutKeys.Remove(rowId) || !keysByRowId.Remove(rowId, out SqlValue[]? key))
         {
             return;
         }
 
-        keysByRowId[rowId] = key;
-        int hash = HashOf(key);
-        if (!rowIdsByHash.TryGetValue(hash, out List<long>? rowIds))
+        SortedSet<long> rowIds = rowIdsByKey[key];
+        rowIds.Remove(rowId);
+        if (rowIds.Count == 0)
+        {
+            rowIdsByKey.Remove(key);
+        }
+    }
+
+    private void ComputeMissingKeys()
+    {
+        if (rowsWithoutKeys.Count == 0)
+        {
+            return;
+        }
+
+        // All before any is kept: when one fails, every row still waits for its key.
+        (long RowId, SqlValue[]? Key)[] computed = [.. rowsWithoutKeys.Select(row => (row.Key, keyOf(row.Key, row.Value)))];
+
+        // Not Clear, which takes time in proportion to the most rows the dictionary ever held, for every row inserted later.
+        rowsWithoutKeys = [];
+        foreach ((long rowId, SqlValue[]? key) in computed)
+        {
+            if (key is not null)
+            {
+                Keep(rowId, key);
+            }
+        }
+    }
+
+    private void Keep(long rowId, SqlValue[] key)
+    {
+        keysByRowId.Add(rowId, key);
+        if (!rowIdsByKey.TryGetValue(key, out SortedSet<long>? rowIds))
         {
             rowIds = [];
-            rowIdsByHash[hash] = rowIds;
+            rowIdsByKey.Add(key, rowIds);
         }
 
         rowIds.Add(rowId);
-    }
-
-    /// <summary>Forgets a row's key.</summary>
-    internal void Remove(long rowId)
-    {
-        if (keysByRowId.Remove(rowId, out SqlValue[]? key))
-        {
-            rowIdsByHash[HashOf(key)].Remove(rowId);
-        }
-    }
-
-    private bool AreEqual(SqlValue[] left, SqlValue[] right)
-    {
-        for (int index = 0; index < left.Length; index++)
-        {
-            if (new SqlValueComparer(collations[index]).Compare(left[index], right[index]) != 0)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private int HashOf(SqlValue[] key)
-    {
-        HashCode hash = default;
-        for (int index = 0; index < key.Length; index++)
-        {
-            hash.Add(HashOf(key[index], collations[index]));
-        }
-
-        return hash.ToHashCode();
-    }
-
-    // Equal values hash alike: numbers by their double (1 = 1.0), text up to any U+0000 and folded as its collation
-    // folds it, so unequal values may share a hash but equal ones never differ.
-    private static int HashOf(SqlValue value, SqlCollation collation) => value.StorageClass switch
-    {
-        SqlStorageClass.Integer => HashOfNumber(value.Integer),
-        SqlStorageClass.Real => HashOfNumber(value.Real),
-        SqlStorageClass.Text => StringComparer.Ordinal.GetHashCode(FoldText(value.Text, collation)),
-        _ => value.Blob.Length,
-    };
-
-    private static int HashOfNumber(double number) => number == 0 ? 0 : number.GetHashCode();
-
-    private static string FoldText(string text, SqlCollation collation)
-    {
-        int nul = text.IndexOf('\0', StringComparison.Ordinal);
-        string prefix = nul < 0 ? text : text[..nul];
-        return collation.Name switch
-        {
-            "NOCASE" => SqlAsciiCase.ToUpper(prefix),
-            "RTRIM" => prefix.TrimEnd(' '),
-            _ => prefix,
-        };
     }
 }

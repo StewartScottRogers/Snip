@@ -51,7 +51,8 @@ transaction open, `Kept` and `NotLoaded`. Every error is a `SqlException`; a fai
   `SqlNesting` refuses very deep expressions first, as a stack overflow would end the process.
 - Columns are at most 2,000 (SQLite's default limit), and values left to defaults at most 50,000,000 in all.
 - `SqliteDatabaseReaderTests` changes every byte of a small file and cuts it at every length.
-- Not bounded: what an expression of a unique index costs to evaluate for each row.
+- Reading, SELECT and DELETE evaluate no index expression. The first statement to compare a unique index's keys evaluates it for
+  each row, and so does a save. Not bounded: what that costs in all.
 
 ## Messages
 
@@ -67,8 +68,7 @@ transaction open, `Kept` and `NotLoaded`. Every error is a `SqlException`; a fai
 | `cannot load table t: <reason>` | the session cannot hold the table, index or a row: the Sql library's reason |
 
 Stricter than SQLite: a file missing any part of its last page, a cell pointer outside the cell area and rowids out of
-order are malformed here. A whole file is refused for one table the Sql library cannot hold (virtual) or one
-row for which a UNIQUE index's term fails, which SQLite would read.
+order are malformed here. A file with a virtual table is refused.
 
 
 ## Writing/ (ADR-0174)

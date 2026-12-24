@@ -343,14 +343,38 @@ public sealed class SqliteSessionLoaderTests
         CollectionAssert.AreEqual(new[] { "integer:1|null|integer:1", "integer:1|null|integer:1" }, Query(Read(written.ToArray()), "SELECT * FROM t"));
     }
 
-    // Unlike a CHECK, a UNIQUE index's expression is evaluated for each row, for the keys later statements are held to.
+    // Like a CHECK, a UNIQUE index's expression is evaluated only for a statement that writes. SQLite would then look in the
+    // index itself; Snip does not read it (ADR-0172), so it cannot tell whether that row has the key.
     [TestMethod]
-    public void Read_UniqueIndexExpressionThatFails_IsRefused()
+    [DataRow("t(abs(a))", "integer overflow", DisplayName = "Fails for one row")]
+    [DataRow("t(a) WHERE abs(a) > 0", "integer overflow", DisplayName = "A partial index's WHERE fails for one row")]
+    [DataRow("t(CASE a WHEN 3 THEN 3 ELSE zeroblob(2000000000) END)", "string or blob too big", DisplayName = "Past the limit on a value's size")]
+    public void Read_UniqueIndexExpressionThatFails_ReadsTheRowsAndFailsALaterInsert(string index, string expected)
     {
         SqliteFileBuilder builder = new();
-        builder.Table("t", "CREATE TABLE t(a)", [long.MinValue]).Schema("index", "i", "t", 90L, "CREATE UNIQUE INDEX i ON t(abs(a))");
+        builder.Table("t", "CREATE TABLE t(a)", [1L], [long.MinValue], [2L]).Schema("index", "i", "t", 90L, $"CREATE UNIQUE INDEX i ON {index}");
 
-        Assert.AreEqual("cannot load table t: integer overflow", ErrorOf(builder.Build()));
+        SqliteDatabase database = Read(builder.Build());
+
+        string[] rows = ["integer:1", "integer:-9223372036854775808", "integer:2"];
+        CollectionAssert.AreEqual(rows, Query(database, "SELECT a FROM t"));
+        Assert.AreEqual(expected, FailureOf(database, "INSERT INTO t VALUES(3)"));
+        CollectionAssert.AreEqual(rows, Query(database, "SELECT a FROM t"));
+    }
+
+    // 400 million zeros would take seconds for each row.
+    [TestMethod]
+    public void Read_SlowUniqueIndexExpression_IsNotEvaluatedToReadOrDelete()
+    {
+        SqliteFileBuilder builder = new();
+        builder.Table("t", "CREATE TABLE t(a)", [1L], [2L]).Schema("index", "i", "t", 90L, "CREATE UNIQUE INDEX i ON t(length(hex(zeroblob(400000000))) + a)");
+
+        SqliteDatabase database = Read(builder.Build());
+
+        CollectionAssert.AreEqual(new[] { "integer:1", "integer:2" }, Query(database, "SELECT a FROM t"));
+        Assert.AreEqual(1, database.Session.Execute("DELETE FROM t WHERE a = 1").RowsAffected);
+        database.Session.Rollback();
+        CollectionAssert.AreEqual(new[] { "integer:1", "integer:2" }, Query(database, "SELECT a FROM t"));
     }
 
     // Observed: a missing value is NULL when its DEFAULT is anything but a constant, and in a NOT NULL column without one.
