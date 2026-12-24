@@ -9,6 +9,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The builders of in2csv's xls, xlsx and dbf files, shared with its unit tests. -->
+    <Compile Include="..\..\..\Original\Csvkit\Snip.Csvkit.In2csv.UnitTests\Dbf\DbfFixture.cs" Link="In2csv\DbfFixture.cs" />
+    <Compile Include="..\..\..\Original\Csvkit\Snip.Csvkit.In2csv.UnitTests\Excel\XlsxFixture.cs" Link="In2csv\XlsxFixture.cs" />
+    <Compile Include="..\..\..\Original\Csvkit\Snip.Csvkit.In2csv.UnitTests\Xls\XlsFixture.cs" Link="In2csv\XlsFixture.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\Harness\Snip.Conformance.UnitLibrary\Snip.Conformance.UnitLibrary.csproj" />
     <!-- Puts the snip executable beside the tests, which run it as a child process. -->
     <ProjectReference Include="..\..\..\Hosts\Snip\Snip.Console\Snip.Console.csproj" />

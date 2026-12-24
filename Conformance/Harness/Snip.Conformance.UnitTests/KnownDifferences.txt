@@ -53,3 +53,4 @@ data: -I deletes its temporary file when a run fails, where mlr on Windows leave
 data: -I compresses .gz and .z files again on every platform, where mlr on Windows fails with a rename error, and refuses .zst files like .bz2, where mlr writes plain text under that name (ADR-0329)
 data: -I refuses a folder, where mlr does not end, a pipe or device, and a file that tee, split or a redirect of the same run writes, which mlr empties (ADR-0329)
 data: -I refuses input that is not UTF-8, join's left file included, and keeps the file, where mlr keeps the bytes (ADR-0329, BL-640)
+csv: in2csv converts a workbook that openpyxl refuses for a part snip does not read: a phonetic run without its bounds, or styles whose fonts are missing or whose fill is empty (BL-753)

@@ -4,7 +4,7 @@ namespace Snip.Conformance.Csvkit;
 
 /// <summary>
 /// Runs one csvkit tool and <c>snip csv</c> with that tool's name on the same fixture, and asserts that exit code,
-/// standard output and standard error are the same byte for byte.
+/// standard output, standard error and the files each leaves are the same byte for byte.
 /// </summary>
 /// <param name="tool">The csvkit executable's name, such as <c>csvcut</c>.</param>
 /// <param name="fixture">The files both programs run beside. Every line ending is written out, so the bytes are the same on every platform.</param>
@@ -41,7 +41,15 @@ internal sealed class CsvkitToolComparer(string tool, FixtureTreeBuilder fixture
     /// <param name="standardInput">The text both programs read, as UTF-8.</param>
     /// <param name="arguments">The tool's arguments.</param>
     /// <returns>A task that ends when both programs have been compared.</returns>
-    public async Task AssertMatchesWithInputAsync(TestContext context, string standardInput, params string[] arguments)
+    public Task AssertMatchesWithInputAsync(TestContext context, string standardInput, params string[] arguments) =>
+        AssertMatchesWithInputAsync(context, Encoding.UTF8.GetBytes(standardInput), arguments);
+
+    /// <summary>Compares the two programs, each reading the given bytes from standard input.</summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="standardInput">The bytes both programs read.</param>
+    /// <param name="arguments">The tool's arguments.</param>
+    /// <returns>A task that ends when both programs have been compared.</returns>
+    public async Task AssertMatchesWithInputAsync(TestContext context, byte[] standardInput, params string[] arguments)
     {
         string? csvkitFolder = UpstreamEnvironment.Find("csvkit", Environment.GetEnvironmentVariable);
         if (csvkitFolder is null)
@@ -55,8 +63,9 @@ internal sealed class CsvkitToolComparer(string tool, FixtureTreeBuilder fixture
         {
             DifferentialCase differentialCase = new(["csv", tool], arguments)
             {
-                StandardInput = Encoding.UTF8.GetBytes(standardInput),
+                StandardInput = standardInput,
                 Environment = FixedEnvironment,
+                ComparesWrittenFiles = true,
             };
             DifferentialOutcome outcome = await new DifferentialHarness(new ChildProcessRunner(), toolPath, SnipExecutablePath)
                 .RunAsync(differentialCase, fixture, Path.Combine(temporary.FullName, "fixture"), context.CancellationToken);
