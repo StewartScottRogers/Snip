@@ -35,3 +35,4 @@ Reported by Snippy for 0.1.0-preview.2 and seen again on Windows at 7997badd:
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: dcd0f67d 3cc6fc7a 67f4c6b6 ff8c0f68.
