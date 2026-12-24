@@ -14,8 +14,17 @@ public sealed class ProductionSideEffectTests
     {
         string[] unlisted = [.. Ungated.Value.Where(found => !AllowedSideEffects.All.Any(allowed => Allows(allowed, found))).Select(found => found.ToString()).Distinct()];
 
-        Assert.IsEmpty(unlisted, "An MCP call may only read (ADR-0213), but these can run without asking SideEffectGate first. Ask it just before the call; "
-            + $"only when no MCP call can reach it, list it with the reason in AllowedSideEffects.cs.{Environment.NewLine}{string.Join(Environment.NewLine, unlisted)}{Environment.NewLine}");
+        Assert.IsEmpty(unlisted, $"""
+            An MCP call may only read (ADR-0213), but a run can reach each call below without SideEffectGate having allowed it.
+            - A call that creates, changes or deletes a file: call SideEffectGate.ThrowIfFileWriteRefused(path) in the same method, just before it.
+            - A call that starts a program: call SideEffectGate.ThrowIfProgramRefused(program) there instead.
+            - To report the refusal rather than throw, return when FindFileWriteRefusal(path) or FindProgramRefusal(program) is not null.
+            - Add a unit test that a refused call leaves nothing behind.
+            - A native function that only reads: add it to HarmlessNativeFunctions in SideEffectCatalogue.cs.
+            - Only when no MCP call can reach it: list it with the reason in AllowedSideEffects.cs. ADR-0327 says how the calls are followed.
+            {string.Join(Environment.NewLine, unlisted)}
+
+            """);
     }
 
     [TestMethod]
