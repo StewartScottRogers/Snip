@@ -51,12 +51,7 @@ internal static class JqIndexing
     /// <summary>Gets a value and every value inside it, depth first, parents before children.</summary>
     public static IEnumerable<JqValue> RecurseAll(JqValue value)
     {
-        yield return value;
-        IEnumerable<JqValue> children = value is JqArray or JqObject ? Iterate(value) : [];
-        foreach (JqValue descendant in children.SelectMany(RecurseAll))
-        {
-            yield return descendant;
-        }
+        return JqDepthFirst.Enumerate(value, item => item is JqArray or JqObject ? Iterate(item) : []);
     }
 
     private static JqValue Element(JqArray array, double position)

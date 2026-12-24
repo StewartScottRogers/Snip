@@ -30,14 +30,16 @@ catalogue builtins are registered in. Part of the jq port behind `snip json`.
   C builtin is missing is left out (so `sort_by/1 is not defined`). A builtin.jq definition another
   task ports goes in `JqPrelude.Source`, in builtin.jq's order. `last/1` (bytecoded in builtin.c)
   is an engine intrinsic; `_strindices` is in `Core/`.
-- Evaluation model (BL-300, ADR-0143): each node makes a `JqGenerator<T>` that a `JqDriver<T>`
+- Evaluation model (ADR-0143, ADR-0412): each node makes a `JqGenerator<T>` that a `JqDriver<T>`
   steps on a heap stack (push, tail, recover for `try`/`label`), so recursive generators and calls
-  in tail position run a million steps in constant thread stack. Making a generator must evaluate
+  in tail position run a million steps in constant space. A node that consumes a filter's outputs
+  derives from `JqConsumingGenerator` (or uses `JqFlatMap`, `JqMappedOutputs`, `JqDrainedOutputs`) and
+  awaits them; one `JqDriverStack` runs every driver, so no recursion grows the thread's stack. Never
+  run a driver inside `Next`. `JqRunContext.GeneratorLimit` ends endless recursion (`JqStackExhausted`). Making a generator must evaluate
   nothing (wrap lookups and label numbering in `JqDeferredGenerator`); give a single output as
   `YieldLast` so a pipe after it runs as a tail. A C# iterator goes in
   `JqEnumeratedOutputs` only when it runs no filter between outputs: a `?//` recovers from errors raised
-  downstream of its outputs (`JqGenerator.Recover`, ADR-0199), which an iterator cannot pass on. Non-tail
-  recursion (`(f) + 1`, `[f]`) still nests one driver per level on the thread's stack (about 1,000 levels).
+  downstream of its outputs (`JqGenerator.Recover`, ADR-0199), which an iterator cannot pass on.
 - `Modules/` (BL-215, ADR-0146): jq's linker. `JqModuleLinker` reads, parses and links `import`, `include`,
   data imports and `~/.jq` through `IJqModuleFiles` (the host's disk seam) and `JqModuleSettings` (search
   path, origins, home); each exported function becomes a wrapper definition (`alias::name`) that

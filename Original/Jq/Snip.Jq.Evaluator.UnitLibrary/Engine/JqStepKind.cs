@@ -19,4 +19,10 @@ internal enum JqStepKind
 
     /// <summary>The generator's remaining outputs are exactly another's: the driver puts that one in its place (jq's tail call).</summary>
     Tail,
+
+    /// <summary>The generator needs the next result of a source, which has a driver of its own, before it goes on.</summary>
+    Await,
+
+    /// <summary>The generator raises a jq error.</summary>
+    Raise,
 }

@@ -10,62 +10,67 @@ namespace Snip.Jq.Evaluator.Engine;
 /// <param name="generators">Makes each generator, once per run.</param>
 internal sealed class JqCombinationOutputs(IReadOnlyList<Func<JqGenerator<JqValue>>> generators) : JqGenerator<JqValue[]>
 {
-    // A driver is null until its generator first runs.
+    // A driver is null until its generator is first run.
     private readonly JqDriver<JqValue>?[] drivers = new JqDriver<JqValue>?[generators.Count];
     private readonly JqValue[] current = new JqValue[generators.Count];
     private readonly bool[] lasts = new bool[generators.Count];
-    private int resumeAt;
-    private bool started;
+
+    // The generator whose next output is needed; when it is done, the next output of the slower one after it.
+    private int position = generators.Count - 1;
 
     /// <inheritdoc/>
     public override JqStep<JqValue[]> Next()
     {
-        if (started)
+        if (generators.Count == 0)
         {
-            int position = resumeAt;
-            resumeAt = 0;
-            return Advance(position);
+            return JqStep<JqValue[]>.YieldLast([]);
         }
 
-        started = true;
-        return generators.Count == 0 ? JqStep<JqValue[]>.YieldLast([]) : Advance(Open(generators.Count - 1));
-    }
-
-    /// <inheritdoc/>
-    /// <remarks>The fastest generator, the last to run, is offered the error first, and outputs go on from the one that recovers.</remarks>
-    public override bool Recover(JqError error, bool isDownstream)
-    {
-        resumeAt = Array.FindIndex(drivers, driver => driver is not null && driver.RecoverDownstream(error));
-        return resumeAt >= 0;
-    }
-
-    private int Open(int position)
-    {
-        drivers[position] = new JqDriver<JqValue>(generators[position]());
-        return position;
-    }
-
-    // Takes the next output at a position; when that generator is done, the next output of the slower one and the
-    // faster ones run again. Each position below a new output starts over.
-    private JqStep<JqValue[]> Advance(int position)
-    {
         while (position < generators.Count)
         {
-            if (!drivers[position]!.TryNext(out JqValue? value, out lasts[position]))
+            JqDriver<JqValue> driver = DriverAtPosition();
+            if (!driver.HasResult)
             {
-                position++;
-                continue;
+                return JqStep<JqValue[]>.Await(driver);
             }
 
-            current[position] = value;
-            if (position == 0)
+            if (Take(driver))
             {
-                return JqStep<JqValue[]>.Yield([.. current], Array.TrueForAll(lasts, last => last));
+                return Combination();
             }
-
-            position = Open(position - 1);
         }
 
         return JqStep<JqValue[]>.Done;
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>The generator being run is offered an error first, then the slower ones; the faster ones have ended.</remarks>
+    public override JqDriver? Source(int index) => position + index < generators.Count ? drivers[position + index] : null;
+
+    /// <inheritdoc/>
+    public override void ResumeAt(int source) => position += source;
+
+    private JqDriver<JqValue> DriverAtPosition() => drivers[position] ??= new JqDriver<JqValue>(generators[position]());
+
+    private JqStep<JqValue[]> Combination() => JqStep<JqValue[]>.Yield([.. current], Array.TrueForAll(lasts, last => last));
+
+    // Takes the result at the position: an output starts the faster generators over, or completes a combination.
+    private bool Take(JqDriver<JqValue> driver)
+    {
+        if (!driver.TryTake(out JqValue? value, out lasts[position]))
+        {
+            position++;
+            return false;
+        }
+
+        current[position] = value;
+        if (position == 0)
+        {
+            return true;
+        }
+
+        position--;
+        drivers[position] = null;
+        return false;
     }
 }

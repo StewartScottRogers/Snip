@@ -11,8 +11,7 @@ namespace Snip.Jq.Evaluator.Paths;
 /// <c>foreach</c> and jq-defined functions follow paths; any other filter gives a value with the path unchanged,
 /// which is an invalid path unless it is the very value found there. Sub-expressions (keys, conditions, binding
 /// sources, value arguments, C builtins' arguments) run in the interpreter's ordinary mode. Like the interpreter,
-/// each node makes a <see cref="JqGenerator{T}"/>, so recursion through pipes, commas, <c>if</c> and calls runs in
-/// constant thread stack (ADR-0143).
+/// each node makes a <see cref="JqGenerator{T}"/>, so recursion never grows the thread's stack (ADR-0143, ADR-0412).
 /// </summary>
 /// <param name="interpreter">The interpreter that runs everything that does not follow paths.</param>
 internal sealed partial class JqPathEvaluator(JqInterpreter interpreter)
@@ -28,7 +27,7 @@ internal sealed partial class JqPathEvaluator(JqInterpreter interpreter)
         [typeof(JqComma)] = (paths, node, input, scope) => new JqConcatenation<JqTrackedValue>(paths.Generate(((JqComma)node).Left, input, scope), () => paths.Generate(((JqComma)node).Right, input, scope)),
         [typeof(JqNegate)] = (paths, node, input, scope) => new JqMappedOutputs<JqTrackedValue, JqTrackedValue>(paths.Generate(((JqNegate)node).Operand, input, scope), value => value.WithValue(JqArithmetic.Negate(value.Value))),
         [typeof(JqBinary)] = (paths, node, input, scope) => paths.EvaluateBinary((JqBinary)node, input, scope),
-        [typeof(JqArrayNode)] = (paths, node, input, scope) => new JqComputedOutput<JqTrackedValue>(() => input.WithValue(paths.Collect((JqArrayNode)node, input, scope))),
+        [typeof(JqArrayNode)] = (paths, node, input, scope) => paths.EvaluateArray((JqArrayNode)node, input, scope),
         [typeof(JqIf)] = (paths, node, input, scope) => paths.EvaluateIf((JqIf)node, input, scope),
         [typeof(JqTry)] = (paths, node, input, scope) => paths.EvaluateTry((JqTry)node, input, scope),
         [typeof(JqLabel)] = (paths, node, input, scope) => new JqDeferredGenerator<JqTrackedValue>(() => paths.EvaluateLabel((JqLabel)node, input, scope)),
@@ -57,9 +56,6 @@ internal sealed partial class JqPathEvaluator(JqInterpreter interpreter)
         return new JqMappedOutputs<JqValue, JqValue>(interpreter.Generate(path, input, scope), keys => JqPathEditing.GetPath(input, keys));
     }
 
-    /// <summary>Runs a node in path mode on a tracked input.</summary>
-    /// <returns>The node's outputs with their tracked paths, produced lazily.</returns>
-    public IEnumerable<JqTrackedValue> Evaluate(JqNode node, JqTrackedValue input, JqScope scope) => JqDriver<JqTrackedValue>.Outputs(Generate(node, input, scope));
 
     /// <summary>Makes the path-mode generator of a node on a tracked input; nothing is evaluated until a driver runs it.</summary>
     public JqGenerator<JqTrackedValue> Generate(JqNode node, JqTrackedValue input, JqScope scope)
@@ -75,10 +71,18 @@ internal sealed partial class JqPathEvaluator(JqInterpreter interpreter)
         return new JqMappedOutputs<JqValue, JqTrackedValue>(interpreter.Generate(node, input.Value, scope), input.WithValue);
     }
 
-    private JqValue Collect(JqArrayNode node, JqTrackedValue input, JqScope scope)
+    private JqGenerator<JqTrackedValue> EvaluateArray(JqArrayNode node, JqTrackedValue input, JqScope scope)
     {
-        IEnumerable<JqTrackedValue> elements = node.Content is null ? [] : Evaluate(node.Content, input, scope);
-        return new Json.Values.JqArray(elements.Select(element => element.Value));
+        if (node.Content is null)
+        {
+            return new JqSingleOutput<JqTrackedValue>(input.WithValue(new Json.Values.JqArray([])));
+        }
+
+        List<JqValue> elements = [];
+        return new JqDrainedOutputs<JqTrackedValue, JqTrackedValue>(
+            Generate(node.Content, input, scope),
+            element => elements.Add(element.Value),
+            () => new JqSingleOutput<JqTrackedValue>(input.WithValue(new Json.Values.JqArray(elements))));
     }
 
     private JqGenerator<JqTrackedValue> EvaluateCall(JqCall call, JqTrackedValue input, JqScope scope)

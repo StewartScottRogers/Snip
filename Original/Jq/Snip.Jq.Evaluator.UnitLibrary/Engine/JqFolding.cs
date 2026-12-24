@@ -10,21 +10,16 @@ internal static class JqFolding
     /// state, leaving <c>null</c> until it gives an output: so an update with no output leaves <c>null</c>, and so does one
     /// that raises an error the source recovers from (<c>?//</c>).
     /// </summary>
-    /// <returns>The last state.</returns>
-    public static JqValue Fold<T>(JqGenerator<T> source, JqValue initial, Func<JqValue, T, JqGenerator<JqValue>> update)
+    /// <returns>The generator of the last state, its one output.</returns>
+    public static JqGenerator<JqValue> Fold<T>(JqGenerator<T> source, JqValue initial, Func<JqValue, T, JqGenerator<JqValue>> update)
     {
         JqValue state = initial;
-        JqDriver<JqValue> states = new(new JqFlatMap<T, JqValue>(source, item =>
+        JqFlatMap<T, JqValue> states = new(source, item =>
         {
             JqValue taken = state;
             state = JqValue.Null;
             return update(taken, item);
-        }));
-        while (states.TryNext(out JqValue? updated, out _))
-        {
-            state = updated;
-        }
-
-        return state;
+        });
+        return new JqDrainedOutputs<JqValue, JqValue>(states, updated => state = updated, () => new JqSingleOutput<JqValue>(state));
     }
 }

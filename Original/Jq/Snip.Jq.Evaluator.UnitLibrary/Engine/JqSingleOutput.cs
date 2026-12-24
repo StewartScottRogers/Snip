@@ -5,6 +5,9 @@ namespace Snip.Jq.Evaluator.Engine;
 /// <param name="value">The output.</param>
 internal sealed class JqSingleOutput<T>(T value) : JqGenerator<T>
 {
+    /// <summary>Gets the output.</summary>
+    public T Value { get; } = value;
+
     /// <inheritdoc/>
-    public override JqStep<T> Next() => JqStep<T>.YieldLast(value);
+    public override JqStep<T> Next() => JqStep<T>.YieldLast(Value);
 }

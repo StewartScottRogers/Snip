@@ -3,11 +3,10 @@ using System.Runtime.ExceptionServices;
 namespace Snip.Jq;
 
 /// <summary>
-/// Runs <c>snip json</c>'s work on a thread of its own with a large stack. jq-1.8.2 keeps its own stack on the heap,
-/// but Snip.Jq.Evaluator still nests one driver per level of non-tail recursion (<c>(. - 1 | f) + 1</c>, <c>[f]</c>)
-/// on the thread's stack, about 1,000 levels on a default 1 MB stack; overflowing it kills the whole process (and
-/// <c>snip-mcp</c> with it), which nothing can catch. A large stack is a safety margin, not the fix: that is moving
-/// non-tail recursion onto the heap stack (BL-302). Only address space is reserved; pages are committed as used.
+/// Runs <c>snip json</c>'s work on a thread of its own with a large stack. The recursion of a jq program runs on the heap
+/// (ADR-0412), but comparing two values, and reading the nodes of a program, recurse on the thread's stack as deep as
+/// the value or the program's text nests; overflowing it kills the whole process, which nothing can catch. A large stack is
+/// a safety margin. Only address space is reserved; pages are committed as used.
 /// </summary>
 internal static class JqDeepStackRunner
 {

@@ -27,7 +27,7 @@ internal sealed partial class JqPathEvaluator
     public JqGenerator<JqValue> EvaluateAssignment(JqAssignment node, JqValue input, JqScope scope)
     {
         return node.Operator == JqAssignmentOperator.Assign
-            ? new JqMappedOutputs<JqValue, JqValue>(interpreter.Generate(node.Value, input, scope), value => AssignAll(node.Target, input, scope, value))
+            ? new JqFlatMap<JqValue, JqValue>(interpreter.Generate(node.Value, input, scope), value => AssignAll(node.Target, input, scope, value))
             : new JqMappedOutputs<JqPathModification, JqValue>(Modifications(node, input, scope), modification => modification.Finish());
     }
 
@@ -45,7 +45,7 @@ internal sealed partial class JqPathEvaluator
                 modification => throw JqPathErrors.InvalidAccess(new JqNumber(0), modification.State));
     }
 
-    private JqValue AssignAll(JqNode target, JqValue input, JqScope scope, JqValue value)
+    private JqGenerator<JqValue> AssignAll(JqNode target, JqValue input, JqScope scope, JqValue value)
     {
         return JqFolding.Fold(
             EvaluatePath(target, input, scope),
@@ -57,28 +57,21 @@ internal sealed partial class JqPathEvaluator
     {
         if (node.Operator == JqAssignmentOperator.Update)
         {
-            return new JqComputedOutput<JqPathModification>(() => Modify(node.Target, input, scope, current => interpreter.Generate(node.Value, current, scope)));
+            return Modify(node.Target, input, scope, current => interpreter.Generate(node.Value, current, scope));
         }
 
         Func<JqValue, JqValue, JqValue> operation = Operations[node.Operator];
-        return new JqMappedOutputs<JqValue, JqPathModification>(
+        return new JqFlatMap<JqValue, JqPathModification>(
             interpreter.Generate(node.Value, input, scope),
             operand => Modify(node.Target, input, scope, current => new JqComputedOutput<JqValue>(() => operation(current, operand))));
     }
 
-    private JqPathModification Modify(JqNode target, JqValue input, JqScope scope, Func<JqValue, JqGenerator<JqValue>> update)
+    // Runs the update of one path after another; the updates themselves have no outputs.
+    private JqConcatenation<JqPathModification> Modify(JqNode target, JqValue input, JqScope scope, Func<JqValue, JqGenerator<JqValue>> update)
     {
         JqPathModification modification = new(input);
-        JqMappedOutputs<JqValue, JqValue> updates = new(EvaluatePath(target, input, scope), path =>
-        {
-            modification.UpdatePath(path, update, interpreter.NewLabelToken());
-            return path;
-        });
-        foreach (JqValue _ in JqDriver<JqValue>.Outputs(updates))
-        {
-            // Each step updates one path.
-        }
-
-        return modification;
+        return new JqConcatenation<JqPathModification>(
+            new JqFlatMap<JqValue, JqPathModification>(EvaluatePath(target, input, scope), path => modification.UpdatePath(path, update, interpreter.NewLabelToken())),
+            () => new JqSingleOutput<JqPathModification>(modification));
     }
 }

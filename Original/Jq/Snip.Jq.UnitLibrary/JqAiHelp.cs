@@ -40,6 +40,7 @@ internal static class JqAiHelp
         - 4: with `-e`, there was no output.
         - 5: a runtime error (`jq: error (at <stdin>:0): ...`), an input parse error, or `halt_error`.
         - n: `halt_error(n)`; for a negative n, 0, or with `-e` its absolute value.
+        - 134, on Windows -1073740791: the program recursed too deep (`jq: error: cannot allocate memory`).
         - 141: on Linux and macOS, the program reading the output went before the end.
         """;
 }

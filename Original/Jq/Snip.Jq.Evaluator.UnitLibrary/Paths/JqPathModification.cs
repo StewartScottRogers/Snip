@@ -28,37 +28,30 @@ internal sealed class JqPathModification(JqValue input)
     /// <param name="path">The path.</param>
     /// <param name="update">Makes the generator of the update for the value at the path.</param>
     /// <param name="breakToken">The error value that stops the update.</param>
-    public void UpdatePath(JqValue path, Func<JqValue, JqGenerator<JqValue>> update, JqValue breakToken)
+    /// <returns>The generator that makes the update as it runs; it has no outputs.</returns>
+    public JqGenerator<JqPathModification> UpdatePath(JqValue path, Func<JqValue, JqGenerator<JqValue>> update, JqValue breakToken)
     {
-        (JqValue Result, List<JqValue>? Deletions) taken = Take();
-        JqDriver<JqValue> updates = new(new JqMappedOutputs<JqValue, JqValue>(update(JqPathEditing.GetPath(taken.Result, path)), updated =>
-        {
-            (JqValue Result, List<JqValue>? Deletions) state = taken;
-            taken = (JqValue.Null, null);
-            result = JqPathEditing.SetPath(state.Result, path, updated);
-            deletions = state.Deletions;
-            return result;
-        }));
-        do
-        {
-            if (!updates.TryNext(out _, out _))
+        (JqValue Result, List<JqValue>? Deletions) taken = (result, deletions);
+        (result, deletions) = (JqValue.Null, null);
+        return new JqFirstOutputs<JqValue, JqPathModification>(
+            update(JqPathEditing.GetPath(taken.Result, path)),
+            breakToken,
+            updated =>
+            {
+                (JqValue Result, List<JqValue>? Deletions) state = taken;
+                taken = (JqValue.Null, null);
+                result = JqPathEditing.SetPath(state.Result, path, updated);
+                deletions = state.Deletions;
+            },
+            () =>
             {
                 result = taken.Result;
                 deletions = taken.Deletions ?? [];
                 deletions.Add(path);
-                return;
-            }
-        }
-        while (updates.RecoverDownstream(new JqError(breakToken)));
+            });
     }
 
     /// <summary>Gets the changed value with the marked paths deleted, together.</summary>
     public JqValue Finish() => JqPathEditing.DeletePaths(result, deletions is null ? JqValue.Null : new JqArray(deletions));
 
-    private (JqValue Result, List<JqValue>? Deletions) Take()
-    {
-        (JqValue Result, List<JqValue>? Deletions) taken = (result, deletions);
-        (result, deletions) = (JqValue.Null, null);
-        return taken;
-    }
 }

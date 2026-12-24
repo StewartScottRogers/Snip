@@ -662,6 +662,21 @@ public sealed class JqCommandTests
         Assert.AreEqual((0, expected), (exitCode, output));
     }
 
+    [TestMethod]
+    [DataRow(true, -1073740791, "1\r\n", "jq: error: cannot allocate memory\r\n")]
+    [DataRow(false, 134, "1\n", "jq: error: cannot allocate memory\n")]
+    public void Run_EndlessRecursion_EndsAsJqAbortsAndReadsNoFurtherInput(bool windows, int expectedExitCode, string expectedOutput, string expectedError)
+    {
+        JqCommand command = new(JqRunner.System(new FakeJqFiles(), windows, []) with { GeneratorLimit = 1000 });
+        using StringReader input = new("1 2");
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int exitCode = command.Run(new SnipInvocation(["def f: 1 + f; ., try f catch 5"], input, output, error, CancellationToken.None));
+
+        Assert.AreEqual((expectedExitCode, expectedOutput, expectedError), (exitCode, output.ToString(), error.ToString()));
+    }
+
     /// <summary>Standard output once the program reading it has gone.</summary>
     private sealed class OutputWithoutReader : StringWriter
     {

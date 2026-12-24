@@ -57,11 +57,7 @@ internal sealed partial class JqPathEvaluator
 
     private static IEnumerable<JqTrackedValue> RecurseAll(JqTrackedValue input)
     {
-        yield return input;
-        foreach (JqTrackedValue descendant in Children(input, optional: true).SelectMany(RecurseAll))
-        {
-            yield return descendant;
-        }
+        return JqDepthFirst.Enumerate(input, item => Children(item, optional: true));
     }
 
     private JqFlatMap<JqValue, JqTrackedValue> EvaluateIndex(JqIndex node, JqTrackedValue input, JqScope scope)

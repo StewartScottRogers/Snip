@@ -1,6 +1,6 @@
 # ADR-0199: a jq error is offered to the generators whose outputs were consumed
 
-- Status: Accepted
+- Status: Accepted; amended by ADR-0412 (a consumer names its sources, and the driver stack offers them the error)
 - Date: 2026-12-22
 - Decided by Claude under Stewart's delegation (BL-273)
 
