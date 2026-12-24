@@ -17,7 +17,7 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
 {
     private readonly List<SqlColumnSchema> columns = [];
     private readonly List<SqlCheckRule> checks = [];
-    private readonly List<(SqlList<SqlIndexedColumn> Columns, SqlConflictResolution? OnConflict)> uniques = [];
+    private readonly List<(SqlList<SqlIndexedColumn> Columns, SqlConflictResolution? OnConflict, bool IsPrimaryKey)> uniques = [];
     private SqlTableKey key = SqlTableKey.RowIdOnly;
     private bool hasPrimaryKey;
 
@@ -41,14 +41,17 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
         }
 
         SqlTable table = new(schema, create.Table.Name, columns, key, checks, TextOf(create));
+        AddConstraintIndexes(table);
+
+        // Observed: the constraints' columns are looked up first, then a STRICT table's types checked, then the CHECKs.
+        if (create.IsStrict)
+        {
+            RequireStrictTypes();
+        }
+
         foreach (SqlCheckRule check in checks)
         {
             RequireValidCheck(table, check.Condition);
-        }
-
-        foreach ((SqlList<SqlIndexedColumn> terms, SqlConflictResolution? onConflict) in uniques)
-        {
-            AddConstraintIndex(table, SqlIndexParts.OfConstraint(table, terms), onConflict);
         }
 
         return table;
@@ -70,6 +73,43 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
         return create.Constraints.Count == 0
             ? SqlCreateTableText.Of(create.Table.Name, create.Columns)
             : throw new SqlException("table constraints without their CREATE TABLE text are not supported yet");
+    }
+
+    private void AddConstraintIndexes(SqlTable table)
+    {
+        foreach ((SqlList<SqlIndexedColumn> terms, SqlConflictResolution? onConflict, bool isPrimaryKey) in uniques)
+        {
+            SqlIndexPart[] parts = SqlIndexParts.OfConstraint(table, terms);
+            AddConstraintIndex(table, parts, onConflict);
+            if (create.IsStrict && isPrimaryKey)
+            {
+                RequireValues(parts);
+            }
+        }
+    }
+
+    // stricttables.html 2: the PRIMARY KEY's columns are NOT NULL. Observed: the PRIMARY KEY's own ON CONFLICT does not hold
+    // for that, a NOT NULL's does.
+    private void RequireValues(SqlIndexPart[] primaryKey)
+    {
+        foreach (int column in primaryKey.Select(part => part.ColumnIndex!.Value))
+        {
+            columns[column] = columns[column] with { IsNotNull = true };
+        }
+    }
+
+    // Observed: missing datatype for t.a; unknown datatype for t.a: "VARCHAR", the type as SQLite keeps it. Quotes around
+    // nothing are a type too.
+    private void RequireStrictTypes()
+    {
+        int untyped = columns.FindIndex(column => column.StrictType is null);
+        if (untyped >= 0)
+        {
+            string name = $"{create.Table.Name}.{columns[untyped].Name}";
+            throw new SqlException(create.Columns[untyped].TypeName.Length == 0
+                ? $"missing datatype for {name}"
+                : $"unknown datatype for {name}: \"{columns[untyped].DeclaredType}\"");
+        }
     }
 
     // Observed: constraints on the same columns under the same collations share one index, whatever their directions, and
@@ -111,7 +151,9 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
         }
 
         string declaredType = SqlDeclaredType.Of(definition.TypeName);
-        SqlColumnSchema column = new(definition.Name, declaredType, SqlTypeAffinity.OfDeclaredType(declaredType), SqlCollations.Binary, null, false, null);
+        SqlStrictType? strictType = create.IsStrict ? SqlStrictType.Find(declaredType) : null;
+        SqlAffinity affinity = strictType?.Affinity ?? SqlTypeAffinity.OfDeclaredType(declaredType);
+        SqlColumnSchema column = new(definition.Name, declaredType, affinity, SqlCollations.Binary, null, false, null) { StrictType = strictType };
         foreach (SqlColumnConstraint constraint in definition.Constraints)
         {
             column = Apply(column, constraint);
@@ -123,7 +165,7 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
     private SqlColumnSchema Apply(SqlColumnSchema column, SqlColumnConstraint constraint) => constraint switch
     {
         SqlPrimaryKeyColumnConstraint primaryKey => AddPrimaryKey(column, primaryKey),
-        SqlUniqueColumnConstraint unique => AddUnique(column, SqlSortDirection.Ascending, unique.OnConflict),
+        SqlUniqueColumnConstraint unique => AddUnique(column, SqlSortDirection.Ascending, unique.OnConflict, false),
         SqlCheckColumnConstraint check => AddCheck(column, new SqlCheckRule(check.Name ?? check.Text, check.Condition)),
         _ => ApplyValueConstraint(column, constraint),
     };
@@ -153,12 +195,12 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
             throw new SqlException("AUTOINCREMENT is only allowed on an INTEGER PRIMARY KEY");
         }
 
-        return AddUnique(column, primaryKey.Direction, primaryKey.OnConflict);
+        return AddUnique(column, primaryKey.Direction, primaryKey.OnConflict, true);
     }
 
-    private SqlColumnSchema AddUnique(SqlColumnSchema column, SqlSortDirection direction, SqlConflictResolution? onConflict)
+    private SqlColumnSchema AddUnique(SqlColumnSchema column, SqlSortDirection direction, SqlConflictResolution? onConflict, bool isPrimaryKey)
     {
-        uniques.Add(([new SqlIndexedColumn(new SqlColumnExpression(null, null, column.Name, false), direction)], onConflict));
+        uniques.Add(([new SqlIndexedColumn(new SqlColumnExpression(null, null, column.Name, false), direction)], onConflict, isPrimaryKey));
         return column;
     }
 
@@ -182,7 +224,7 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
                 AddTablePrimaryKey(primaryKey);
                 break;
             case SqlUniqueTableConstraint unique:
-                uniques.Add((unique.Columns, unique.OnConflict));
+                uniques.Add((unique.Columns, unique.OnConflict, false));
                 break;
             case SqlCheckTableConstraint check:
                 checks.Add(new SqlCheckRule(check.Name ?? check.Text, check.Condition));
@@ -200,7 +242,7 @@ internal sealed class SqlTableBuilder(SqlStatementContext context, SqlCreateTabl
             return;
         }
 
-        uniques.Add((primaryKey.Columns, primaryKey.OnConflict));
+        uniques.Add((primaryKey.Columns, primaryKey.OnConflict, true));
     }
 
     private int AliasCandidate(SqlExpression term)

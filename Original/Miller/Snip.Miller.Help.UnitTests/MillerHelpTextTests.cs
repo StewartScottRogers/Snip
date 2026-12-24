@@ -10,15 +10,15 @@ public sealed class MillerHelpTextTests
 {
     [TestMethod]
     public void AllUsages_Functions_AreMlrsBytes() =>
-        AssertSha256("6bcf3583cd063f4c9c649f40100bc770a719abd3e15f2542883ff5b027ed1aa1", MillerFunctionHelp.AllUsages());
+        AssertSha256("6bcf3583cd063f4c9c649f40100bc770a719abd3e15f2542883ff5b027ed1aa1", MillerFunctionHelp.AllUsages(name => name));
 
     [TestMethod]
     public void AllUsagesByClass_Functions_AreMlrsBytes() =>
-        AssertSha256("d4c2bcf1e7e6323fddfd3006a18add76e0a6bd893c92d96e6ba83f93f6828d68", MillerFunctionHelp.AllUsagesByClass());
+        AssertSha256("d4c2bcf1e7e6323fddfd3006a18add76e0a6bd893c92d96e6ba83f93f6828d68", MillerFunctionHelp.AllUsagesByClass(name => name));
 
     [TestMethod]
     public void AllUsages_Keywords_AreMlrsBytes() =>
-        AssertSha256("bee1de959c4e51b63c5628023f9847788055bb686caf5b5db00e5d1e047a9c42", MillerKeywordHelp.AllUsages());
+        AssertSha256("bee1de959c4e51b63c5628023f9847788055bb686caf5b5db00e5d1e047a9c42", MillerKeywordHelp.AllUsages(name => name));
 
     [TestMethod]
     public void Names_Functions_AreMlrsInItsOrder() =>
@@ -40,6 +40,7 @@ public sealed class MillerHelpTextTests
     [DataRow("topics", "2ec2b1ec13b62886c9db42db9c56ea067c6a28dc30a391c40dac3c458f1c5f37")]
     [DataRow("basic-examples", "3fcb431b6f9cbceb79e998a7f33a46b7c22d7a65a5ec74b540f29d177b1832dd")]
     [DataRow("mlrrc", "7343d50675b9421d3830992c1713b44d0282b68d8d29a147ed246160ae3bddaf")]
+    [DataRow("output-colorization", "513224cd4b3b24da401daa79edf799b724bd29b4a50df733564660fb9ed83783")]
     [DataRow("type-arithmetic-info", "5e12ba063f20846b50cc06016c4e1a4709c36526175cc1abff66a712e49e0691")]
     [DataRow("type-arithmetic-info-extended", "7607113edaa5d51deb6dba9ebfc59cb59dcf36eb234d85cb12945bd73f52b87a")]
     public void Text_FixedTopic_IsMlrsBytes(string topic, string sha256) => AssertSha256(sha256, MillerTopicHelp.Text(topic)!);
@@ -67,15 +68,15 @@ public sealed class MillerHelpTextTests
     [TestMethod]
     public void Usage_Function_IsMlrsOrNull()
     {
-        Assert.AreEqual("abs  (class=math #args=1) Absolute value.\n", MillerFunctionHelp.Usage("abs"));
-        Assert.IsNull(MillerFunctionHelp.Usage("ABS"));
+        Assert.AreEqual("abs  (class=math #args=1) Absolute value.\n", MillerFunctionHelp.Usage("abs", name => name));
+        Assert.IsNull(MillerFunctionHelp.Usage("ABS", name => name));
     }
 
     [TestMethod]
     public void Usage_Keyword_IsMlrsOrNull()
     {
-        Assert.AreEqual("all: used in \"emit1\", \"emit\", \"emitp\", and \"unset\" as a synonym for @*\n", MillerKeywordHelp.Usage("all"));
-        Assert.IsNull(MillerKeywordHelp.Usage("null"));
+        Assert.AreEqual("all: used in \"emit1\", \"emit\", \"emitp\", and \"unset\" as a synonym for @*\n", MillerKeywordHelp.Usage("all", name => name));
+        Assert.IsNull(MillerKeywordHelp.Usage("null", name => name));
     }
 
     [TestMethod]
@@ -86,4 +87,16 @@ public sealed class MillerHelpTextTests
 
     private static void AssertSha256(string expected, string text) =>
         Assert.AreEqual(expected, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text))), text);
+
+    [TestMethod]
+    public void Usages_WithAHeading_PutItRoundTheNameOnly()
+    {
+        static string Heading(string name) => $"<{name}>";
+
+        Assert.AreEqual("<abs>  (class=math #args=1) Absolute value.\n", MillerFunctionHelp.Usage("abs", Heading));
+        StringAssert.StartsWith(MillerKeywordHelp.Usage("all", Heading), "<all>: used in ");
+        StringAssert.StartsWith(MillerFunctionHelp.AllUsagesByClass(Heading), "\n<ARITHMETIC>\n\n<bitcount>  (class=arithmetic ");
+        Assert.HasCount(MillerFunctionHelp.Names.Count + 1, MillerFunctionHelp.AllUsages(name => name + "\u0001").Split('\u0001'));
+        Assert.HasCount(MillerKeywordHelp.Names.Count + 1, MillerKeywordHelp.AllUsages(name => name + "\u0001").Split('\u0001'));
+    }
 }

@@ -6,7 +6,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 ## Licence and attribution
 
-Miller is under the BSD 2-Clause licence (SPDX `BSD-2-Clause`), confirmed from `LICENSE.txt` at tag v6.24.0 (ADR-0003); the repository has no `LICENSE` or `NOTICE` file at that tag, and GitHub's detection asserts none. Miller's source may therefore be read and translated; evidence in `Documentation/Product/Upstreams/Miller.md`.
+Miller is under the BSD 2-Clause licence (SPDX `BSD-2-Clause`), confirmed from `LICENSE.txt` at tag v6.24.0 (ADR-0003); the repository has no `LICENSE` or `NOTICE` file at that tag. Miller's source may therefore be read and translated; evidence in `Documentation/Product/Upstreams/Miller.md`.
 
 Whatever ships code derived from Miller, source or binary, must carry this notice, followed by the licence's two conditions and its disclaimer as `LICENSE.txt` words them:
 
@@ -49,12 +49,12 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
 - The real seams come from `MillerSystem.ForOneRun`:
   - `MillerDiskFiles` gives Go's error texts for each platform.
   - `MillerProcesses` runs commands through mlr's shell: `/bin/sh -c`; on Windows, `sh -c` inside MSYS2, else `%COMSPEC% /c`.
-  - `MillerRunEnvironment` is the run's own copy of the environment variables: `ENV` and `--tz` change it, child processes get it, and the process's own variables are never changed (ADR-0282). `MillerProgramSearch` finds `exec`'s program in the run's `PATH`.
-  - `MillerSystemTimeZones` completes the set.
+  - `MillerRunEnvironment` is the run's own copy of the environment variables, which `ENV` and `--tz` change and child processes get (ADR-0282). `MillerProgramSearch` finds `exec`'s program in the run's `PATH`.
   - `StartReading` starts a prepipe command: with the file itself as standard input, through `WindowsCommandStart` or `UnixCommandStart`.
   - Only these, `MillerProcesses` and `StartedCommandOutput` are excluded from coverage. Tests use `FakeMillerSystem`.
 - `MillerRun` sets the command's `MillerFloatOutputFormat` (`--ofmt`) before it builds a verb (ADR-0341).
-- `--tz` sets `TZ` in the run's environment, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, at the start and when a program assigns `ENV["TZ"]`. On Windows `MillerSystemTimeZones` finds only `UTC`, as mlr.exe does (ADR-0267).
+- `MillerOutputColours` decides the colours, a verb's own flags (`MillerVerbColours`) for the whole run; `MillerRunColours` has those of redirects, `tee`, `split` and map text (ADR-0349).
+- `--tz` sets `TZ` in the run's environment, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, also when a program sets it. On Windows `MillerSystemTimeZones` finds only `UTC`, as mlr.exe does (ADR-0267).
 
 ## Side effects
 
@@ -71,7 +71,7 @@ both (ADR-0213). `tee` and `split` write only through `MillerVerbOutputs`, over 
 `MillerSystem.IsTerminal` says whether a run's standard output is the process's own terminal; never for the .NET API and the MCP
 server. Then the writer at the end of the chain shows control characters in names and values as text (`^[`), unless
 `--pass-terminal-escapes` was given. As in mlr, `print`, `dump`, redirects to stdout and stderr, NIDX, passed comments and
-characters from U+0080 are not changed. The output of `-I` is a file, so it is not changed either.
+characters from U+0080 are not changed. Nor is the output of `-I`.
 
 ## Rewriting files (`-I`, ADR-0329)
 

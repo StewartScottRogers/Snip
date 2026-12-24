@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Snip.RustRegex;
+using Snip.RustRegex.Structure;
 
 namespace Snip.Ripgrep.Matcher;
 
@@ -14,11 +15,18 @@ public sealed class RipgrepMatcher
 {
     private const string RustMetaCharacters = "\\.+*?()|[]{}^$#&-~";
 
+    /// <summary>A flag group that turns Unicode off, after which a pattern matches bytes.</summary>
+    private static readonly Regex ByteFlag = new(@"\(\?[a-zA-Z]*-[a-zA-Z]*u", RegexOptions.CultureInvariant);
+
     private readonly CompiledPattern? pattern;
 
-    private RipgrepMatcher(CompiledPattern? pattern, bool invertsMatch, bool searchesAcrossLines, bool testsLinesOneByOne)
+    // For text with bytes that are not UTF-8, which few files hold.
+    private readonly Lazy<CompiledPattern?> patternForInvalid;
+
+    private RipgrepMatcher(CompiledPattern? pattern, Func<CompiledPattern?> compileForInvalid, bool invertsMatch, bool searchesAcrossLines, bool testsLinesOneByOne)
     {
         this.pattern = pattern;
+        patternForInvalid = new Lazy<CompiledPattern?>(compileForInvalid);
         InvertsMatch = invertsMatch;
         SearchesAcrossLines = searchesAcrossLines;
         TestsLinesOneByOne = testsLinesOneByOne;
@@ -47,11 +55,11 @@ public sealed class RipgrepMatcher
         ArgumentNullException.ThrowIfNull(options);
         if (options.Patterns.Count == 0)
         {
-            return new RipgrepMatcher(null, options.InvertMatch, searchesAcrossLines: false, testsLinesOneByOne: false);
+            return new RipgrepMatcher(null, () => null, options.InvertMatch, searchesAcrossLines: false, testsLinesOneByOne: false);
         }
 
         string joined = Join(options);
-        string expression = options.Pcre2 ? CheckPcre2(joined) : TranslateRust(joined);
+        string expression = options.Pcre2 ? CheckPcre2(joined) : TranslateRust(joined, options);
         bool dotAll = options.Multiline && options.MultilineDotAll;
         string numbered = CaptureGroups.NumberInOpeningOrder(expression);
         string wrapped = Wrap(numbered, options);
@@ -60,25 +68,23 @@ public sealed class RipgrepMatcher
         bool searchesAcrossLines = MayCrossLines(atoms, options);
         LineTerminator anchored = AnchoredTerminator(options);
         string rewritten = new ExpressionRewriter(anchored, dotAll, options.NoUnicode).Rewrite(wrapped);
-        CompiledPattern compiled = new(rewritten, RegexOptionsFor(options, anchored, dotAll), options);
-        return new RipgrepMatcher(compiled, options.InvertMatch, searchesAcrossLines, TestsOneByOne(atoms));
+        RegexOptions regexOptions = RegexOptionsFor(options, anchored, dotAll);
+        CompiledPattern compiled = new(rewritten, regexOptions, options);
+        return new RipgrepMatcher(
+            compiled,
+            () => MatchesBytes(options) ? compiled : new CompiledPattern(InvalidTextRewriter.Rewrite(rewritten, dotAll, options.Pcre2), regexOptions, options),
+            options.InvertMatch,
+            searchesAcrossLines,
+            TestsOneByOne(atoms));
     }
 
     /// <summary>Every match in <paramref name="text"/>, leftmost first; none when there are no patterns.</summary>
     /// <param name="text">A line without its terminator, or under <c>-U</c> the whole text.</param>
-    public IReadOnlyList<MatchSpan> FindMatches(string text)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        return [.. FindCapturesFrom(text, 0).Select(match => match.Span)];
-    }
+    public IReadOnlyList<MatchSpan> FindMatches(SearchedText text) => [.. FindCapturesFrom(text, 0).Select(match => match.Span)];
 
     /// <summary>Every match in <paramref name="text"/> with its capture groups, leftmost first; none when there are no patterns.</summary>
     /// <param name="text">A line without its terminator, or under <c>-U</c> the whole text.</param>
-    public IReadOnlyList<CapturedMatch> FindCaptures(string text)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        return [.. FindCapturesFrom(text, 0)];
-    }
+    public IReadOnlyList<CapturedMatch> FindCaptures(SearchedText text) => [.. FindCapturesFrom(text, 0)];
 
     /// <summary>
     /// Every match that starts at or after <paramref name="start"/>, leftmost first, found as it is asked for. An empty match straight
@@ -87,29 +93,24 @@ public sealed class RipgrepMatcher
     /// <param name="text">The text; the patterns see what is before <paramref name="start"/>.</param>
     /// <param name="start">Where the search starts.</param>
     /// <exception cref="PatternTimeoutException">A search took too long.</exception>
-    public IEnumerable<CapturedMatch> FindCapturesFrom(string text, int start)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        return pattern is null ? [] : FindEach(pattern, text, start);
-    }
+    public IEnumerable<CapturedMatch> FindCapturesFrom(SearchedText text, int start) =>
+        PatternFor(text) is CompiledPattern used ? FindEach(used, text.Characters, start) : [];
 
     /// <summary>The leftmost match at or after <paramref name="start"/>, found as if the text began there; null when there is none.</summary>
     /// <param name="text">The text.</param>
     /// <param name="start">Where the search starts.</param>
     /// <exception cref="PatternTimeoutException">The search took too long.</exception>
-    public MatchSpan? FindFirstInRest(string text, int start)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        return pattern?.FindInRest(text, start) is { Success: true } match ? new MatchSpan(match.Index, match.Length) : null;
-    }
+    public MatchSpan? FindFirstInRest(SearchedText text, int start) =>
+        PatternFor(text)?.FindInRest(text.Characters, start) is { Success: true } match ? new MatchSpan(match.Index, match.Length) : null;
 
     /// <summary>Whether ripgrep prints <paramref name="line"/>: it matches, or under <c>-v</c> it does not.</summary>
     /// <param name="line">A line without its terminator.</param>
-    public bool SelectsLine(string line)
-    {
-        ArgumentNullException.ThrowIfNull(line);
-        return (pattern?.IsMatch(line) ?? false) != InvertsMatch;
-    }
+    public bool SelectsLine(SearchedText line) => (PatternFor(line)?.IsMatch(line.Characters) ?? false) != InvertsMatch;
+
+    private CompiledPattern? PatternFor(SearchedText text) => text.HasInvalidBytes ? patternForInvalid.Value : pattern;
+
+    private static bool MatchesBytes(MatcherOptions options) =>
+        options.NoUnicode || (options is { Pcre2: false, FixedStrings: false } && options.Patterns.Any(ByteFlag.IsMatch));
 
     private static IEnumerable<CapturedMatch> FindEach(CompiledPattern pattern, string text, int start)
     {
@@ -135,21 +136,9 @@ public sealed class RipgrepMatcher
 
     private static bool TestsOneByOne(IReadOnlyCollection<PatternAtom>? atoms) => atoms is null || atoms.Any(atom => atom.IsWholeTextAnchor);
 
-    /// <summary>Whether a match may hold a line terminator. Searching line by line none may, and a pattern that names one is refused.</summary>
-    private static bool MayCrossLines(IReadOnlyCollection<PatternAtom>? atoms, MatcherOptions options)
-    {
-        if (atoms is null)
-        {
-            return options.Multiline;
-        }
-
-        if (options.Multiline)
-        {
-            return NamedTerminator.MayMatch(atoms, options.LineTerminator);
-        }
-
-        return NamedTerminator.Refusal(atoms, options.LineTerminator) is string refusal ? throw new RipgrepPatternException(refusal) : false;
-    }
+    /// <summary>Whether a match may hold a line terminator. Searching line by line none may.</summary>
+    private static bool MayCrossLines(IReadOnlyCollection<PatternAtom>? atoms, MatcherOptions options) =>
+        options.Multiline && (atoms is null || NamedTerminator.MayMatch(atoms, options.LineTerminator));
 
     /// <summary>
     /// What <c>^</c> and <c>$</c> take for the end of a line. ripgrep tells only its default engine, and only line by line, that a
@@ -188,12 +177,18 @@ public sealed class RipgrepMatcher
         return translated;
     }
 
-    private static string TranslateRust(string joined)
+    private static string TranslateRust(string joined, MatcherOptions options)
     {
         TranslationBuffer translated;
+        PatternLimits limits;
         try
         {
             translated = RustRegexTranslator.Translate(joined);
+            limits = new PatternLimits(joined, options, IgnoresCase(options));
+            if (limits.TooDeep is Range span)
+            {
+                throw RustPattern.RefuseNesting(span);
+            }
         }
         catch (RegexSyntaxException exception)
         {
@@ -201,6 +196,18 @@ public sealed class RipgrepMatcher
         }
 
         string expression = translated.ToString();
+        if (!limits.IsTooLarge)
+        {
+            RefuseInvalid(joined, translated, expression);
+        }
+
+        limits.Check();
+        return expression;
+    }
+
+    /// <summary>Refuses what .NET finds to be no valid expression. This compiles it, so it must not be too large.</summary>
+    private static void RefuseInvalid(string joined, TranslationBuffer translated, string expression)
+    {
         try
         {
             _ = new Regex(expression);
@@ -210,8 +217,6 @@ public sealed class RipgrepMatcher
             int offset = translated.PatternOffset(exception.Offset, joined.Length);
             throw new RipgrepPatternException(RegexErrorText.Describe(joined, exception.Error, offset, exception.Message));
         }
-
-        return expression;
     }
 
     /// <summary>Wraps the expression for <c>-x</c>, which wins over <c>-w</c>, or for <c>-w</c>'s half word boundaries.</summary>
@@ -222,17 +227,16 @@ public sealed class RipgrepMatcher
         _ => expression,
     };
 
-    private static RegexOptions RegexOptionsFor(MatcherOptions options, LineTerminator anchored, bool dotAll)
+    private static bool IgnoresCase(MatcherOptions options) => options.Case switch
     {
-        bool ignoreCase = options.Case switch
-        {
-            CaseMode.Insensitive => true,
-            CaseMode.Smart => SmartCase.IgnoresCase(options.Patterns, options.FixedStrings),
-            _ => false,
-        };
-        return RegexOptions.CultureInvariant
-            | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None)
-            | (anchored == LineTerminator.LineFeed ? RegexOptions.Multiline : RegexOptions.None)
-            | (dotAll ? RegexOptions.Singleline : RegexOptions.None);
-    }
+        CaseMode.Insensitive => true,
+        CaseMode.Smart => SmartCase.IgnoresCase(options.Patterns, options.FixedStrings),
+        _ => false,
+    };
+
+    private static RegexOptions RegexOptionsFor(MatcherOptions options, LineTerminator anchored, bool dotAll) =>
+        RegexOptions.CultureInvariant
+        | (IgnoresCase(options) ? RegexOptions.IgnoreCase : RegexOptions.None)
+        | (anchored == LineTerminator.LineFeed ? RegexOptions.Multiline : RegexOptions.None)
+        | (dotAll ? RegexOptions.Singleline : RegexOptions.None);
 }

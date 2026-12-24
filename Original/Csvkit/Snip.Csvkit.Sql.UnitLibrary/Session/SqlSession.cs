@@ -88,14 +88,15 @@ public sealed class SqlSession(TimeProvider clock)
 
     /// <summary>
     /// Loads rows a database file already holds, as SQLite reads them: no constraint is checked, a row with too few values
-    /// takes constant defaults or NULL, and values past the last column are dropped. For the file reader only: rows from
+    /// takes constant defaults or NULL, and values past the last column are dropped. Unlike SQLite, a value that is not of its
+    /// STRICT table's type is an error (ADR-0351). For the file reader only: rows from
     /// anywhere else go through <see cref="InsertRows"/> or <see cref="Execute"/>, which check every constraint. The rows
     /// are read on another thread, while the caller waits.
     /// </summary>
     /// <param name="table">The table's name.</param>
     /// <param name="rows">The rows with their rowids.</param>
     /// <returns>How many rows were loaded.</returns>
-    /// <exception cref="SqlException">No table has the name, or a UNIQUE index's expression fails for a row.</exception>
+    /// <exception cref="SqlException">No table has the name, a UNIQUE index's expression fails for a row, or a value is not of its STRICT table's type.</exception>
     internal int LoadStoredRows(SqlQualifiedName table, IEnumerable<SqlTableRow> rows) => SqlDeepStack.Run(() =>
     {
         SqlTable target = Catalogue.RequireTable(table);

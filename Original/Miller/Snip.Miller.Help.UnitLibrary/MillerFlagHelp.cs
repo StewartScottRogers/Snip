@@ -41,12 +41,12 @@ public static class MillerFlagHelp
     private static List<MillerFlagHelpSection> ReadSections()
     {
         List<MillerFlagHelpSection> sections = [];
-        List<KeyValuePair<string, string>> flags = [];
+        List<MillerFlagHelpEntry> flags = [];
         foreach ((string title, string text) in SectionEntries)
         {
             if (IsFlag(title))
             {
-                flags.Add(new(FirstName(title), WrappedEntry(title, text)));
+                flags.Add(WrappedEntry(title, text));
             }
             else
             {
@@ -69,13 +69,13 @@ public static class MillerFlagHelp
 
     private static string FirstName(string title) => title.Split(' ')[0];
 
-    private static string WrappedEntry(string title, string description)
+    private static MillerFlagHelpEntry WrappedEntry(string title, string description)
     {
         string firstName = FirstName(title);
         string names = string.Join(" or ", AltNamesByName[firstName].Prepend(firstName)) + title[firstName.Length..];
         string indent = new(' ', NamesWidth + 1);
-        string start = names.Length > NamesWidth ? $"{names}\n{indent}" : names.PadRight(NamesWidth + 1);
-        return $"{start}{string.Join($"\n{indent}", WrappedLines(description))}\n";
+        string wrapped = string.Join($"\n{indent}", WrappedLines(description)) + "\n";
+        return names.Length > NamesWidth ? new(firstName, names, $"\n{indent}{wrapped}") : new(firstName, names.PadRight(NamesWidth + 1), wrapped);
     }
 
     private static List<string> WrappedLines(string description)

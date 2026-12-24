@@ -29,6 +29,8 @@ Measure first, on Linux with the pinned rg: run the test's command lines some hu
 - [ ] The test passes 100 times in a row on Linux while the processor is loaded.
 
 ## Notes
+
+- 2026-12-24: it failed again on GitHub's Linux runner (run 51529468111, 4fc2add4), for the same command line and with the same missing line: rg logged `opened gitignore file` twice, snip once. That is two failures in a row, so do not assume chance: snip may log it once every time.
 ## Log
 
 - 2026-12-23: Created.

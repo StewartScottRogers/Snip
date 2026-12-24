@@ -30,3 +30,6 @@ Data is hostile: an escape sequence in a field must not reach the terminal. A re
 `RecordWriterOptions.FieldText.Name` and each value through `.Value` just before writing it: after the format's own escapes,
 and after measuring its width (mlr pads by the width before the replacement). CSV calls `WithoutControls` before it decides on
 quotes. NIDX and YAML do not, as in mlr. A new writer uses it unless mlr's does not.
+
+The same two calls add the colours (`FieldTextStyle.Colours`, ADR-0349), so never measure a width or quote after them. `FieldTextStyle.AwayFromTheTerminal`
+is the style of what does not end the chain: the run's `-C` colours, and control characters as they are.

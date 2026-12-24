@@ -8,6 +8,11 @@ and .NET would accept raises `RegexSyntaxException` with the crate's own reason 
 its own error wording (fd's `FdRegexErrorText` in `Snip.Fd.UnitLibrary`, ripgrep's `RegexErrorText` in
 `Snip.Ripgrep.Matcher.UnitLibrary`; ADR-0026, ADR-0029).
 
+`Structure/` reads a pattern without building a regular expression, and gives its parts simplified as the regex crate does (`RustPattern`).
+`RustCompiledSize` works out from them how many bytes the crate would take (ADR-0352). Its numbers were measured with rg 16.0.0; the crate's
+source was not read, and its licence is not recorded, so do not read it. Time and memory must grow no faster than the pattern's length,
+and nothing may call itself once per nested part before `TooDeep` is known to be null: patterns can be hostile.
+
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 
 Moved here from `Snip.Fd.Filters.UnitLibrary` (BL-057). A shared layer: a change here reaches every

@@ -15,7 +15,6 @@ internal static class MillerUnportedOptions
         options => options.Reader.FileInputEncoding == MillerFileInputEncoding.Zstd && !MillerPrepipe.IsAskedForBy(options.Reader) ? "--zstdin" : null,
         options => options.DslPreloadFileNames.Count > 0 ? "--load and --mload" : null,
         options => options.NrProgressMod > 0 ? "--nr-progress-mod" : null,
-        options => options.Colorization == MillerColorization.Always ? "-C" : null,
         options => options.Writer.NoAutoUnsparsify ? "--no-auto-unsparsify" : null,
         options => options.ErrorsJson ? "--errors-json" : null,
         options => options.PrintElapsedTime ? "--time" : null,

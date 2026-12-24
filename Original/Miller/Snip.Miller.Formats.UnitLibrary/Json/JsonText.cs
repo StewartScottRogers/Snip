@@ -6,8 +6,6 @@ namespace Snip.Miller.Formats.Json;
 /// <summary>One value to and from JSON text, as the verbs <c>json-parse</c> and <c>json-stringify</c> of mlr 6.24.0 do, however deeply it nests.</summary>
 public static class JsonText
 {
-    private static readonly JsonValueWriter Values = new(quoteAll: false, FieldTextStyle.Unchanged);
-
     /// <summary>Reads the JSON value a text starts with. What follows it is ignored: <c>1 2</c> gives 1, and <c>0x1F</c> gives 0.</summary>
     /// <param name="text">The text.</param>
     /// <param name="inferNumber">How a number's text becomes a value, which mlr's flags such as <c>-S</c> decide.</param>
@@ -27,7 +25,7 @@ public static class JsonText
         }
     }
 
-    /// <summary>Writes a value as JSON.</summary>
+    /// <summary>Writes a value as JSON, with the colours of the run (<see cref="MillerRunColours"/>), as mlr does also for text that becomes a field's value.</summary>
     /// <param name="value">The value.</param>
     /// <param name="multiLine">Whether a map, or an array that holds a map or an array, spans lines.</param>
     /// <returns>The text, without a line feed after it.</returns>
@@ -35,7 +33,7 @@ public static class JsonText
     {
         ArgumentNullException.ThrowIfNull(value);
         using StringWriter text = new();
-        Values.WriteValue(value, multiLine, text);
+        new JsonValueWriter(quoteAll: false, FieldTextStyle.AwayFromTheTerminal).WriteValue(value, multiLine, text);
         return text.ToString();
     }
 }

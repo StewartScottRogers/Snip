@@ -33,6 +33,15 @@ public sealed record MatcherOptions
     /// <summary><c>--crlf</c> or <c>--null-data</c>.</summary>
     public LineTerminator LineTerminator { get; init; }
 
+    /// <summary>
+    /// Whether a pattern that names a NUL byte is refused, as ripgrep does with its default engine unless files are searched as text
+    /// (<c>-a</c>, <c>--null-data</c>).
+    /// </summary>
+    public bool RefusesNul { get; init; }
+
+    /// <summary><c>--regex-size-limit</c>: the most bytes ripgrep's default engine may take for the compiled patterns.</summary>
+    public ulong RegexSizeLimit { get; init; } = 100 * 1024 * 1024;
+
     /// <summary><c>-P</c>, <c>--pcre2</c>: patterns are in PCRE2 syntax (ADR-0034).</summary>
     public bool Pcre2 { get; init; }
 

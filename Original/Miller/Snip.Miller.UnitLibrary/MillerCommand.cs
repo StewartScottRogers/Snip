@@ -65,9 +65,11 @@ public sealed class MillerCommand : ISnipCommand
         ArgumentNullException.ThrowIfNull(invocation);
         MillerSystem system = this.systemForOneRun();
         using MillerFloatOutputFormat floatFormat = MillerFloatOutputFormat.StartRun();
+        using MillerRunColours runColours = MillerRunColours.StartRun();
+        MillerOutputColours outputColours = new(system.Environment.Get, system.IsProcessOutput(invocation.Output));
         try
         {
-            return new MillerRun(system, invocation, this.portedVerbs, floatFormat).Run();
+            return new MillerRun(system, invocation, this.portedVerbs, new MillerRunSettings(floatFormat, runColours, outputColours)).Run();
         }
         catch (OutputReaderGoneException)
         {

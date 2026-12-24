@@ -96,6 +96,8 @@ internal static class MatcherBuilder
         Multiline = settings.Multiline,
         MultilineDotAll = settings.MultilineDotall,
         LineTerminator = InputSettings.TerminatorOf(settings),
+        RefusesNul = !(settings.Text || settings.NullData),
+        RegexSizeLimit = settings.RegexSizeLimit ?? new MatcherOptions().RegexSizeLimit,
         Pcre2 = settings.Engine == RipgrepEngineChoice.Pcre2,
     };
 

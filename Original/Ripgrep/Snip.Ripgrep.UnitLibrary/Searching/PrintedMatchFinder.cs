@@ -1,4 +1,3 @@
-using System.Text;
 using Snip.Ripgrep.Matcher;
 using Snip.Ripgrep.Printer.Standard;
 using MatchSpan = Snip.Ripgrep.Matcher.MatchSpan;
@@ -64,10 +63,10 @@ internal sealed class PrintedMatchFinder(RipgrepMatcher matcher, ReplacementTemp
 
     private List<PrintedMatch> Find(ReadOnlyMemory<byte> window, int start, int end, ReplacementTemplate? replacement)
     {
-        string text = Encoding.UTF8.GetString(window.Span);
+        SearchedText text = SearchedText.Decode(window.Span);
 
         // Where every character is one byte, no map is needed.
-        int[]? offsets = text.Length == window.Length ? null : ByteOffsets.Map(window.Span, text.Length);
+        int[]? offsets = text.Characters.Length == window.Length ? null : ByteOffsets.Map(window.Span, text.Characters.Length);
         int first = offsets is null ? start : Math.Max(0, Array.FindIndex(offsets, offset => offset >= start));
         List<PrintedMatch> found = [];
         foreach (CapturedMatch match in matcher.FindCapturesFrom(text, first))

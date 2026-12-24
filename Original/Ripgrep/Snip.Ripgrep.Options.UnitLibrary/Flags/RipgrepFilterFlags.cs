@@ -8,8 +8,8 @@ internal static class RipgrepFilterFlags
     /// <summary>The flags.</summary>
     public static IReadOnlyList<RipgrepFlag> All { get; } =
     [
-        Switch("binary", null, s => s with { Binary = true }),
-        Switch("no-binary", null, s => s with { Binary = false }),
+        Switch("binary", null, s => s with { Binary = true, Text = false }),
+        Switch("no-binary", null, s => s with { Binary = false, Text = false }),
         Switch("follow", 'L', s => s with { Follow = true }),
         Switch("no-follow", null, s => s with { Follow = false }),
         Valued("glob", 'g', (s, v) => s with { Globs = [.. s.Globs, v] }),
@@ -54,7 +54,7 @@ internal static class RipgrepFilterFlags
     {
         0 => SetNoIgnore(settings, true) with { Unrestricted = 1 },
         1 => settings with { Unrestricted = 2, Hidden = true },
-        2 => settings with { Unrestricted = 3, Binary = true },
+        2 => settings with { Unrestricted = 3, Binary = true, Text = false },
         _ => throw new RipgrepCommandLineException("error parsing flag -u: flag can only be repeated up to 3 times"),
     };
 

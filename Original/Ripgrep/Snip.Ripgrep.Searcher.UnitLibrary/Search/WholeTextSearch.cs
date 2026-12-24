@@ -143,7 +143,7 @@ internal sealed class WholeTextSearch(RipgrepMatcher matcher, SearcherOptions op
     /// <summary>The next match, which ripgrep looks for as if the text began where the last one ended. Without one the search is at its end.</summary>
     private MatchSpan? FindNext()
     {
-        if (position < text.Length && !LimitReached && matcher.FindFirstInRest(text.Characters, position) is MatchSpan match)
+        if (position < text.Length && !LimitReached && matcher.FindFirstInRest(text.Searched, position) is MatchSpan match)
         {
             matchCount++;
             return match;

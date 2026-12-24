@@ -18,7 +18,11 @@ internal static class SqlCreateTableRun
             return 0;
         }
 
-        RefuseOutsideTheSubset(create);
+        if (create.IsWithoutRowId)
+        {
+            throw new SqlException("WITHOUT ROWID tables are not supported yet");
+        }
+
         if (create.AsSelect is SqlSelectStatement select)
         {
             CreateFromSelect(context, schema, name, select);
@@ -55,19 +59,6 @@ internal static class SqlCreateTableRun
         if (table.Key.IsAutoincrement)
         {
             SqlSequence.Ensure(catalogue, table.Schema);
-        }
-    }
-
-    private static void RefuseOutsideTheSubset(SqlCreateTableStatement create)
-    {
-        if (create.IsWithoutRowId)
-        {
-            throw new SqlException("WITHOUT ROWID tables are not supported yet");
-        }
-
-        if (create.IsStrict)
-        {
-            throw new SqlException("STRICT tables are not supported yet");
         }
     }
 

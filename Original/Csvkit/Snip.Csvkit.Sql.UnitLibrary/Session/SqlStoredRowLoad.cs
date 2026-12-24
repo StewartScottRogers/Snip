@@ -8,7 +8,8 @@ namespace Snip.Csvkit.Sql.Session;
 /// <summary>
 /// Puts rows a database file already holds in a table without checking NOT NULL, CHECK, UNIQUE or PRIMARY KEY, which SQLite
 /// checks only when a row is written. No CHECK is evaluated. Each UNIQUE index still notes every row's key, so later
-/// statements are held to it.
+/// statements are held to it. A STRICT table's types are checked, on the values as the file has them: applying an affinity to
+/// a value of another type would change the user's data unseen (ADR-0351).
 /// </summary>
 /// <param name="context">Evaluates constant defaults, and records what undoes each row.</param>
 /// <param name="table">The table the rows are for.</param>
@@ -22,13 +23,16 @@ internal sealed class SqlStoredRowLoad(SqlStatementContext context, SqlTable tab
     /// <summary>Stores each row under its rowid, with its columns' affinities; a rowid given twice keeps the later row.</summary>
     /// <param name="rows">The rows, each with any number of values.</param>
     /// <returns>How many rows were given.</returns>
-    /// <exception cref="SqlException">An expression of a UNIQUE index fails for a row, which is then not stored.</exception>
+    /// <exception cref="SqlException">
+    /// An expression of a UNIQUE index fails for a row, or <c>non-INT value in t.a</c>, in a STRICT table. That row is not stored.
+    /// </exception>
     internal int Load(IEnumerable<SqlTableRow> rows)
     {
         int loaded = 0;
         foreach (SqlTableRow stored in rows)
         {
             SqlValue[] row = OneValuePerColumn(stored.Values);
+            SqlStrictType.RequireStored(table, row);
             SqlStoredRows.Store(table, stored.RowId, row);
             Put(stored.RowId, row);
             loaded++;

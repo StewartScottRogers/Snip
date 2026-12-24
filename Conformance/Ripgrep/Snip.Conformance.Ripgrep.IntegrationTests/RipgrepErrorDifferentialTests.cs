@@ -25,6 +25,20 @@ public sealed class RipgrepErrorDifferentialTests
         await RipgrepComparer.AssertMatchesAsync(TestContext, 2, arguments);
 
     [TestMethod]
+    [DataRow("(", ")")]
+    [DataRow("[", "]")]
+    [DataRow("(a|", ")")]
+    [DataRow("(?i)(", ")")]
+    [DataRow("a", "*")]
+    public async Task PartsInMoreThan250Others_AreRefused_MatchesRg(string open, string close) =>
+        await AssertRefusedWithAnInputAsync(string.Concat(Enumerable.Repeat(open, open == "a" ? 1 : 300)) + "b" + string.Concat(Enumerable.Repeat(close, 300)));
+
+    [TestMethod]
+    [DataRow("[^\\x01-\\x{10ffff}]")]
+    [DataRow("[^\\x00-\\x09\\x0b-\\x{10ffff}]")]
+    public async Task NegatedClassOfOnlyARefusedCharacter_IsRefused_MatchesRg(string pattern) => await AssertRefusedWithAnInputAsync(pattern);
+
+    [TestMethod]
     [DataRow("[", "data")]
     [DataRow("a{2,1}", "data")]
     [DataRow("(?z)", "data")]
@@ -32,6 +46,13 @@ public sealed class RipgrepErrorDifferentialTests
     [DataRow("(?=x)", "data")]
     [DataRow("-P", "(", "data")]
     [DataRow("a\\nb", "data")]
+    [DataRow("a\\x00", "data")]
+    [DataRow("-a", "--binary", "a\\x00", "data")]
+    [DataRow("\\w{500}{5}", "data")]
+    [DataRow("((a{1000}){1000}){1000}", "data")]
+    [DataRow("--regex-size-limit", "10M", "\\w{500}", "data")]
+    [DataRow("--regex-size-limit", "1T", "alpha", "data")]
+    [DataRow("--regex-size-limit", "18446744073709551616", "alpha", "data")]
     [DataRow("--color=nope", "x")]
     [DataRow("-A", "x", "hello")]
     [DataRow("-E", "nope", "alpha", "data")]
@@ -55,6 +76,10 @@ public sealed class RipgrepErrorDifferentialTests
         await AssertMissingPathsAsync("No such file or directory");
 
     // rg names the operation when it searches with one thread, as it does for a lone path.
+    // cmd.exe would change ^ and |, so the case has an input of its own; the path keeps it from being searched.
+    private async Task AssertRefusedWithAnInputAsync(string pattern) =>
+        await RipgrepComparer.AssertMatchesAsync(TestContext, 2, new RipgrepRun(pattern, "data") { StandardInput = string.Empty });
+
     private async Task AssertMissingPathsAsync(string systemError)
     {
         await AssertErrorAsync($"rg: nosuch: {systemError} (os error 2)\n", "hello", "src", "nosuch");

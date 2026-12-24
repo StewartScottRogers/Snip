@@ -89,7 +89,7 @@ public sealed class SqliteDatabaseReaderTests
         }
     }
 
-    // An interior page, two leaves, an overflow chain and an index, on 512-byte pages.
+    // An interior page, two leaves, an overflow chain, an index and a STRICT table, on 512-byte pages.
     private static byte[] SmallDatabase()
     {
         SqliteFileBuilder builder = new(512);
@@ -98,6 +98,7 @@ public sealed class SqliteDatabaseReaderTests
         int root = builder.AddInterior(right, (left, 2));
         return builder.Schema("table", "t", "t", (long)root, "CREATE TABLE t(a UNIQUE, b, c DEFAULT 1)")
             .Schema("index", "i", "t", 9L, "CREATE INDEX i ON t(b)")
+            .Table("s", "CREATE TABLE s(a INT, r REAL DEFAULT 5, f ANY) STRICT", [1L, 1.5, "x"], [2L])
             .Build();
     }
 }

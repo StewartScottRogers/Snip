@@ -27,4 +27,18 @@ public sealed class MsysTerminalTests
         Assert.IsFalse(MsysTerminal.IsWrittenToBy(text));
         Assert.IsFalse(MsysTerminal.IsWrittenToBy(bytes));
     }
+
+    [TestMethod]
+    public void ProcessStandardStreamsIsWrittenToBy_Writer_IsTrueOnlyForTheProcesssOwnOutput()
+    {
+        using DescriptorStream stream = new(new FakeDescriptor(), FileAccess.Write);
+        using StreamWriter output = new(stream);
+        using StreamWriter bytes = new(new MemoryStream());
+        using StringWriter text = new();
+
+        Assert.IsTrue(ProcessStandardStreams.IsWrittenToBy(output));
+        Assert.IsTrue(ProcessStandardStreams.IsWrittenToBy(Console.Out));
+        Assert.IsFalse(ProcessStandardStreams.IsWrittenToBy(bytes));
+        Assert.IsFalse(ProcessStandardStreams.IsWrittenToBy(text));
+    }
 }

@@ -12,10 +12,16 @@ public static class MillerKeywordHelp
 
     /// <summary>Gives what <c>mlr help keyword</c> prints for one keyword.</summary>
     /// <param name="name">The keyword.</param>
+    /// <param name="heading">Gives the name that heads a usage as it is written, with its colour if it has one.</param>
     /// <returns>The usage, or <see langword="null"/> when Miller's help has no such keyword.</returns>
-    public static string? Usage(string name) => UsagesByName.GetValueOrDefault(name);
+    public static string? Usage(string name, Func<string, string> heading)
+    {
+        ArgumentNullException.ThrowIfNull(heading);
+        return UsagesByName.TryGetValue(name, out string? usage) ? heading(name) + usage[name.Length..] : null;
+    }
 
     /// <summary>Gives what <c>mlr help usage-keywords</c> prints: every usage, with an empty line between two.</summary>
+    /// <param name="heading">Gives the name that heads a usage as it is written, with its colour if it has one.</param>
     /// <returns>The usages.</returns>
-    public static string AllUsages() => string.Join('\n', Usages.Select(usage => usage.Value));
+    public static string AllUsages(Func<string, string> heading) => string.Join('\n', Names.Select(name => Usage(name, heading)));
 }

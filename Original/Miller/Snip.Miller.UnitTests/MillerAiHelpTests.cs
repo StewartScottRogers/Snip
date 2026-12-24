@@ -33,6 +33,19 @@ public sealed class MillerAiHelpTests
         StringAssert.Contains(text, "; for `-o`: `box`, `csv`, ");
     }
 
+    [TestMethod]
+    public void Text_Colours_AreNamedAsWorking()
+    {
+        string text = MillerAiHelp.Text([]);
+        string unported = text[text.IndexOf("- Not yet ported", StringComparison.Ordinal)..text.IndexOf("Verbs ported", StringComparison.Ordinal)];
+
+        Assert.DoesNotContain("`-C`", unported);
+        foreach (string name in new[] { "`-C`", "`-M`", "`--key-color`", "`MLR_ALWAYS_COLOR`", "`NO_COLOR`", "`MLR_KEY_COLOR`" })
+        {
+            StringAssert.Contains(text, name);
+        }
+    }
+
     private static string[] VerbList(MillerCommand command) =>
         command.AiHelp.Split('\n').Single(line => line.StartsWith("Verbs ported: ", StringComparison.Ordinal))["Verbs ported: ".Length..].TrimEnd('\r', '.').Split(", ");
 }

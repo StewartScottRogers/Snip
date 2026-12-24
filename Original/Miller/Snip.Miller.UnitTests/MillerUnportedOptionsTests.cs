@@ -8,7 +8,6 @@ public sealed class MillerUnportedOptionsTests
     [DataRow(new[] { "--zstdin", "cat" }, "--zstdin")]
     [DataRow(new[] { "--load", "x.mlr", "cat" }, "--load and --mload")]
     [DataRow(new[] { "--nr-progress-mod", "10", "cat" }, "--nr-progress-mod")]
-    [DataRow(new[] { "-C", "cat" }, "-C")]
     [DataRow(new[] { "--no-auto-unsparsify", "cat" }, "--no-auto-unsparsify")]
     [DataRow(new[] { "--errors-json", "cat" }, "--errors-json")]
     [DataRow(new[] { "--time", "cat" }, "--time")]
@@ -24,7 +23,6 @@ public sealed class MillerUnportedOptionsTests
     [DataRow("--mload")]
     [DataRow("--nr-progress-mod")]
     [DataRow("--load")]
-    [DataRow("-C")]
     [DataRow("--ixtab", DisplayName = "unported input format")]
     [DataRow("--c2p", DisplayName = "unported output format")]
     public void IsUnportedFlag_FlagTheRunWouldRefuse_IsTrue(string flag) => Assert.IsTrue(MillerUnportedOptions.IsUnportedFlag(flag, ["xtab"], ["pprint"]));
@@ -52,6 +50,7 @@ public sealed class MillerUnportedOptionsTests
     [DataRow("--io")]
     [DataRow("--ofmt")]
     [DataRow("--ofmte")]
+    [DataRow("-C")]
     [DataRow("--list-color-names")]
     [DataRow("nosuch")]
     [DataRow("")]

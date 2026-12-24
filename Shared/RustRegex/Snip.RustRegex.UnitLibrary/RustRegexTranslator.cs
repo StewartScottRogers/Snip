@@ -1,4 +1,5 @@
 using System.Globalization;
+using Snip.RustRegex.Structure;
 
 namespace Snip.RustRegex;
 
@@ -20,7 +21,7 @@ public sealed class RustRegexTranslator
     private readonly Dictionary<string, int> names = new(StringComparer.Ordinal);
     private int index;
     private int atomStart = -1;
-    private bool repeated;
+    private int repeats;
 
     private RustRegexTranslator(string pattern) => this.pattern = pattern;
 
@@ -74,7 +75,7 @@ public sealed class RustRegexTranslator
     private void EndAtom(int start)
     {
         atomStart = start;
-        repeated = false;
+        repeats = 0;
     }
 
     private void TranslateAtom()
@@ -104,12 +105,25 @@ public sealed class RustRegexTranslator
             throw RegexSyntaxException.At("repetition operator missing expression", index, 1);
         }
 
-        if (repeated)
+        if (repeats > 0 && repeats < RustPattern.NestingLimit)
         {
             output.Insert(atomStart, "(?:");
             output.Append(")", index - 1);
         }
 
+        int end = output.Length;
+        TranslateOperator();
+        if (repeats >= RustPattern.NestingLimit)
+        {
+            // The regex crate refuses so many. They are read, since it first refuses what is not valid, but each one written would move all before it.
+            output.Truncate(end);
+        }
+
+        repeats++;
+    }
+
+    private void TranslateOperator()
+    {
         if (pattern[index] == '{')
         {
             TranslateCount();
@@ -123,8 +137,6 @@ public sealed class RustRegexTranslator
         {
             output.AppendSource(pattern, index++, 1);
         }
-
-        repeated = true;
     }
 
     /// <summary>A counted repetition such as <c>{2,3}</c>, where the regex crate allows spaces and .NET does not.</summary>

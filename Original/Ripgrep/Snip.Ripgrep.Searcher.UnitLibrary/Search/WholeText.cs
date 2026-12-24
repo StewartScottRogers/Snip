@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Text;
+using Snip.Ripgrep.Matcher;
 
 namespace Snip.Ripgrep.Searcher.Search;
 
@@ -10,21 +11,21 @@ internal sealed class WholeText
     private int mappedCharacter;
     private int mappedByte;
 
-    /// <summary>Decodes the bytes. Any that are not UTF-8 become U+FFFD.</summary>
+    /// <summary>Decodes the bytes.</summary>
     /// <param name="bytes">The bytes searched.</param>
     /// <param name="terminator">The byte that ends a line.</param>
     public WholeText(ReadOnlyMemory<byte> bytes, byte terminator)
     {
         Bytes = bytes;
-        Characters = Encoding.UTF8.GetString(bytes.Span);
+        Searched = SearchedText.Decode(bytes.Span);
         this.terminator = (char)terminator;
     }
 
     /// <summary>The bytes.</summary>
     public ReadOnlyMemory<byte> Bytes { get; }
 
-    /// <summary>The text.</summary>
-    public string Characters { get; }
+    /// <summary>The text as the matcher reads it.</summary>
+    public SearchedText Searched { get; }
 
     /// <summary>The text's length in UTF-16 code units, which is how every position is counted.</summary>
     public int Length => Characters.Length;
@@ -111,13 +112,15 @@ internal sealed class WholeText
 
     /// <summary>A line's text without its terminator.</summary>
     /// <param name="line">The line.</param>
-    public string TextOf(TextSpan line) =>
-        Characters[line.Start..(Characters[line.End - 1] == terminator ? line.End - 1 : line.End)];
+    public SearchedText TextOf(TextSpan line) =>
+        Searched with { Characters = Characters[line.Start..(Characters[line.End - 1] == terminator ? line.End - 1 : line.End)] };
 
     /// <summary>How many lines end between two positions.</summary>
     /// <param name="start">The first position.</param>
     /// <param name="end">The last one.</param>
     public int CountLineEnds(int start, int end) => Characters.AsSpan(start, end - start).Count(terminator);
+
+    private string Characters => Searched.Characters;
 
     private int LineEnd(int position)
     {

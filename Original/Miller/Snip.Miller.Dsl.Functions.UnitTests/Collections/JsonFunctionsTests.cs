@@ -200,4 +200,15 @@ public sealed class JsonFunctionsTests
 
         Assert.AreSame(MillerValue.Error, result);
     }
+
+    [TestMethod]
+    public void JsonStringify_InARunWithColours_ColoursKeysAndScalars()
+    {
+        MillerValue value = CollectionsCalls.Call("json_parse", MillerValue.FromString("{\"a\":[1,{}]}"));
+        using MillerRunColours run = MillerRunColours.StartRun();
+        run.Colours = new("<n>", "<v>");
+
+        Assert.AreEqual("{<n>\"a\"\u001b[0m: [<v>1\u001b[0m, {}]}", CollectionsCalls.Call("json_stringify", value).OutputText);
+        Assert.AreEqual("<v>\"x\"\u001b[0m", CollectionsCalls.Call("json_stringify", MillerValue.FromString("x")).OutputText);
+    }
 }

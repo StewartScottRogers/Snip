@@ -11,6 +11,8 @@ The texts of `mlr help` in mlr 6.24.0: main flags, DSL functions, DSL keywords, 
   of `mlr help flag`; `MillerFlagHelp` wraps it as `mlr help flags` does. `FormatConversionFlags.txt` holds the flags mlr's
   sections leave out (`--c2p` ...). Aliases come from `MillerMainFlagNames`; a test fails when a flag is in the parser's
   table and not in these files, or the other way round.
+- mlr colours the name that heads a verb's, function's, keyword's or flag's text, and a section's heading: a text takes a `heading`
+  function for it, or comes in two parts (`MillerFlagHelpEntry`).
 - This library gives texts. Which verb, format or main flag snip has ported, and so what is answered "not yet ported", is decided in
   `Snip.Miller.UnitLibrary` (ADR-0269).
 - Miller is BSD 2-Clause (ADR-0003), so its help may be reproduced; the notice ships with `Snippy.Miller`.

@@ -30,21 +30,29 @@ public static class MillerFunctionHelp
 
     /// <summary>Gives what <c>mlr help function</c> prints for one function.</summary>
     /// <param name="name">The function's name.</param>
+    /// <param name="heading">Gives the name that heads a usage as it is written, with its colour if it has one.</param>
     /// <returns>The usage, or <see langword="null"/> when Miller has no such function.</returns>
-    public static string? Usage(string name) => UsagesByName.GetValueOrDefault(name);
+    public static string? Usage(string name, Func<string, string> heading)
+    {
+        ArgumentNullException.ThrowIfNull(heading);
+        return UsagesByName.TryGetValue(name, out string? usage) ? heading(name) + usage[name.Length..] : null;
+    }
 
     /// <summary>Gives what <c>mlr help usage-functions</c> prints: every usage, with an empty line between two.</summary>
+    /// <param name="heading">Gives the name that heads a usage as it is written, with its colour if it has one.</param>
     /// <returns>The usages.</returns>
-    public static string AllUsages() => string.Join('\n', Names.Select(name => UsagesByName[name]));
+    public static string AllUsages(Func<string, string> heading) => string.Join('\n', Names.Select(name => Usage(name, heading)));
 
     /// <summary>Gives what <c>mlr help usage-functions-by-class</c> prints: each class's name in capitals, then its usages.</summary>
+    /// <param name="heading">Gives the name that heads a class or a usage as it is written, with its colour if it has one.</param>
     /// <returns>The usages.</returns>
-    public static string AllUsagesByClass()
+    public static string AllUsagesByClass(Func<string, string> heading)
     {
+        ArgumentNullException.ThrowIfNull(heading);
         StringBuilder text = new();
         foreach (string className in ClassNames)
         {
-            text.Append('\n').Append(className.ToUpperInvariant()).Append("\n\n").AppendJoin(string.Empty, NamesInClass(className).Select(name => UsagesByName[name]));
+            text.Append('\n').Append(heading(className.ToUpperInvariant())).Append("\n\n").AppendJoin(string.Empty, NamesInClass(className).Select(name => Usage(name, heading)));
         }
 
         return text.ToString();

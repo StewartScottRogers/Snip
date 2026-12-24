@@ -42,6 +42,14 @@ public sealed class TranslationBuffer
         origins.InsertRange(position, Enumerable.Repeat(origins[position], value.Length));
     }
 
+    /// <summary>Takes back everything after the first <paramref name="length"/> characters.</summary>
+    /// <param name="length">How many characters stay.</param>
+    public void Truncate(int length)
+    {
+        text.Length = length;
+        origins.RemoveRange(length, origins.Count - length);
+    }
+
     /// <summary>
     /// Maps an offset .NET reported into this expression back into the pattern: the index just past
     /// the pattern character the expression's character before the offset came from.

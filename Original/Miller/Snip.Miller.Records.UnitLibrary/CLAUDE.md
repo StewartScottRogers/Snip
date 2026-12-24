@@ -16,6 +16,7 @@ record and a map value, and the record-transformer contract a verb implements
 - A value's text (Go's `String()`) is `MillerValueString`: `Of` for output, `KeyOf` to group or compare by, whose length
   stays in line with the value's size (ADR-0265). Walk a nested value with the open collections on the heap: a stack
   overflow cannot be caught.
+- The JSON text of a map or an array has the run's `MillerRunColours` (ADR-0349), also as a grouping key. Code that writes such a text itself adds them.
 - `GoSliceSort` is Go's `sort.Slice`: use it wherever mlr calls that, since ties and NaNs end where only it puts them (ADR-0288).
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.

@@ -22,7 +22,7 @@ internal sealed class OutputVerbAdapter(OutputVerbEntry entry) : IMillerVerb
         MainFlags mainFlags = new(readFile);
         OutputVerbParse parse = entry.Parse(arguments, verbIndex, mainFlags);
         return parse.Stop is null
-            ? MillerVerbAnswer.Ran(parse.NextArgumentIndex, null) with { DisablesCommands = mainFlags.DisablesCommands, TypeInference = mainFlags.TypeInference }
+            ? MillerVerbAnswer.Ran(parse.NextArgumentIndex, null) with { DisablesCommands = mainFlags.DisablesCommands, TypeInference = mainFlags.TypeInference, Colours = mainFlags.Colours }
             : MillerVerbAnswer.Stopped(parse.Stop.StandardOutput, parse.Stop.StandardError, parse.Stop.ExitCode);
     }
 
@@ -49,6 +49,8 @@ internal sealed class OutputVerbAdapter(OutputVerbEntry entry) : IMillerVerb
         public bool DisablesCommands => this.scratch.NoShell;
 
         public MillerTypeInference TypeInference => this.scratch.TypeInference;
+
+        public MillerVerbColours Colours => MillerVerbColours.Of(this.scratch);
 
         public VerbMainFlag Read(IReadOnlyList<string> arguments, int index)
         {

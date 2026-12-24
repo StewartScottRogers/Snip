@@ -81,7 +81,7 @@ public static class MillerCommandLineParser
             string argument = arguments[index];
             if (InformationFlags.Contains(argument))
             {
-                return MillerCommandLine.ForInformation(argument);
+                return MillerCommandLine.ForInformation(scratch, argument);
             }
 
             int start = index;
@@ -181,10 +181,10 @@ public static class MillerCommandLineParser
 
         private static bool IsThen(string argument) => argument is "then" or "+";
 
-        private static MillerCommandLine Stop(MillerFlagResult result)
+        private MillerCommandLine Stop(MillerFlagResult result)
             => result.ErrorMessage is not null
                 ? MillerCommandLine.ForError(result.ErrorMessage)
-                : MillerCommandLine.ForInformation(result.InformationRequest!);
+                : MillerCommandLine.ForInformation(scratch, result.InformationRequest!);
 
         private void ApplyEnvironment(MillerOptions options)
         {

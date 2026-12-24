@@ -32,10 +32,11 @@ public sealed record MillerCommandLine(
         => new(MillerCommandLineOutcome.Terminal, options, [], terminalArguments, "", "", 0);
 
     /// <summary>Makes a command line that asks for information and exits 0.</summary>
+    /// <param name="options">The options the main flags before it set; <c>.mlrrc</c> is not read yet.</param>
     /// <param name="request">The flag that asked.</param>
     /// <returns>The command line.</returns>
-    public static MillerCommandLine ForInformation(string request)
-        => new(MillerCommandLineOutcome.Information, new MillerOptions(), [], [], request, "", 0);
+    public static MillerCommandLine ForInformation(MillerOptions options, string request)
+        => new(MillerCommandLineOutcome.Information, options, [], [], request, "", 0);
 
     /// <summary>
     /// Miller 6.24.0's main usage, without its final newline: <c>mlr</c> with no arguments

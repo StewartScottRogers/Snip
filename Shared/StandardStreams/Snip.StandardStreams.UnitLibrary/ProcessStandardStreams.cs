@@ -47,6 +47,15 @@ public static class ProcessStandardStreams
             : Stream.Null;
     }
 
+    /// <summary>Tells whether a writer writes to the process's own standard output, be it a terminal, a file or a pipe.</summary>
+    /// <param name="writer">The writer.</param>
+    /// <returns>
+    /// <see langword="true"/> for the console's own writer and for a <see cref="StreamWriter"/> over a stream opened here; never for a writer of
+    /// the caller's own, as the .NET API and the MCP server give a command.
+    /// </returns>
+    public static bool IsWrittenToBy(TextWriter writer) =>
+        writer is StreamWriter { BaseStream: DescriptorStream } || ReferenceEquals(writer, Console.Out);
+
     /// <summary>Opens standard error, dropping what is written once the program reading the pipe has gone.</summary>
     /// <returns>The stream, unbuffered; disposing it leaves standard error open.</returns>
     public static Stream OpenError() =>

@@ -217,8 +217,10 @@ public static class MillerColorNames
     ];
 
     // Declared after Colors: static initializers run in textual order.
-    private static readonly HashSet<string> AcceptedNames =
-        new(Colors.Select(color => color.Name).Concat(["plain", "bold", "underline", "reverse"]), StringComparer.Ordinal);
+    private static readonly Dictionary<string, string> EscapesByName = new(
+        Colors.Select(color => KeyValuePair.Create(color.Name, EscapeOf(color.Code)))
+            .Concat([new("plain", string.Empty), new("bold", "\u001b[1m"), new("underline", "\u001b[4m"), new("reverse", "\u001b[7m")]),
+        StringComparer.Ordinal);
 
     /// <summary>Says whether Miller accepts <paramref name="argument"/> as a colour.</summary>
     /// <param name="argument">The argument of a flag such as <c>--key-color</c>.</param>
@@ -226,10 +228,37 @@ public static class MillerColorNames
     public static bool IsValid(string argument)
     {
         ArgumentNullException.ThrowIfNull(argument);
-        return argument.Split('-').All(IsValidPart);
+        return Escapes(argument) is not null;
     }
 
-    private static bool IsValidPart(string part)
-        => AcceptedNames.Contains(part)
-            || long.TryParse(part, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _);
+    /// <summary>Gives the terminal escapes Miller writes before a text of a colour, measured with <c>--key-color</c>.</summary>
+    /// <param name="argument">A colour as a flag such as <c>--key-color</c> or a variable such as <c>MLR_KEY_COLOR</c> gives it.</param>
+    /// <returns>
+    /// The escapes of its parts in order, made here and holding nothing of <paramref name="argument"/>; empty for <c>plain</c>;
+    /// <see langword="null"/> when Miller does not accept it.
+    /// </returns>
+    public static string? Escapes(string argument)
+    {
+        ArgumentNullException.ThrowIfNull(argument);
+        string?[] escapes = [.. argument.Split('-').Select(EscapeOfPart)];
+        return escapes.Contains(null) ? null : string.Concat(escapes);
+    }
+
+    private static string? EscapeOfPart(string part)
+    {
+        if (EscapesByName.TryGetValue(part, out string? escape))
+        {
+            return escape;
+        }
+
+        return long.TryParse(part, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long code) ? EscapeOf(code) : null;
+    }
+
+    // The first sixteen are the terminal's own colours, dark then bright. Miller keeps the last byte of a code over 255.
+    private static string EscapeOf(long code) => code switch
+    {
+        < 8 => $"\u001b[0;{30 + code}m",
+        < 16 => $"\u001b[1;{30 + code - 8}m",
+        _ => $"\u001b[1;38;5;{code & 0xFF}m",
+    };
 }
