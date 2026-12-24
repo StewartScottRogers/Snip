@@ -1,7 +1,7 @@
 ---
 id: BL-166
 title: Export gdu's shsize and directory dev attributes from Snip.Gdu.Report
-priority: Low
+priority: Normal
 assignee: Claude
 pipeline: port
 depends-on: [BL-087]
@@ -24,6 +24,7 @@ BL-087 ported the export and import (ADR-0072) but left out `shsize` (the scanne
 
 - [ ] A tree whose subdirectory lies on another device exports `"dev":<n>` on that directory only, pinned by a unit test in Snip.Gdu.Report.UnitTests/Json.
 - [ ] A file with shared usage exports `"shsize":<n>` after `dsize`, and `--output-attrs` without `shsize` or `dev` leaves them out, pinned by unit tests.
+- [ ] `GduExportDifferentialTests` passes on Linux with the pinned gdu, its `--archive-browsing` rows included.
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Gdu.Scanner.UnitLibrary,Snip.Gdu.Report.UnitLibrary passes every gate.
 
 ## Notes
@@ -35,3 +36,4 @@ BL-087 ported the export and import (ADR-0072) but left out `shsize` (the scanne
 
 - 2026-12-17: Created.
 - 2026-12-23: Backlog -> Deferred. Low priority, set aside on Stewart's decision so that High and Normal work comes first. Revisit when no High or Normal task is ready.
+- 2026-12-24: Deferred -> Backlog. Raised to Normal: five rows of Export_WholeOrCut_MatchesGdu fail on Linux for want of it, and a failed Integration test holds back every merge to master.
