@@ -1,5 +1,5 @@
 ---
-id: BL-877
+id: BL-883
 title: Compare what snip disk writes to a terminal on macOS with gdu
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-877 — Compare what snip disk writes to a terminal on macOS with gdu
+# BL-883 — Compare what snip disk writes to a terminal on macOS with gdu
 
 ## Goal
 

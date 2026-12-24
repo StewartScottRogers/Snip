@@ -48,7 +48,7 @@ project and every test that passed, since a green job can hold failed comparison
 
 A test of an upstream leaves out macOS only when it cannot run there, and says why: gdu's names that are not
 UTF-8, which APFS refuses, and its terminal tests, which need util-linux's `script`.
-Its test of a pipe, socket or device as a root still has to follow (BL-876).
+Its test of a pipe, socket or device as a root still has to follow (BL-882).
 
 ## Consequences
 

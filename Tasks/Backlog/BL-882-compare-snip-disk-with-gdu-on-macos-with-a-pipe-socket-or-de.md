@@ -1,5 +1,5 @@
 ---
-id: BL-876
+id: BL-882
 title: Compare snip disk with gdu on macOS with a pipe, socket or device as a root
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-876 — Compare snip disk with gdu on macOS with a pipe, socket or device as a root
+# BL-882 — Compare snip disk with gdu on macOS with a pipe, socket or device as a root
 
 ## Goal
 
