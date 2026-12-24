@@ -315,7 +315,6 @@ Open on the board on 2026-12-22; some were read in fzf's source and not yet meas
 | A long search shows no percentage | BL-463 |
 | `trigger` lists that end the finder, and `bg-transform` output events | BL-431 |
 | `focus` after a reload with `--id-nth` | BL-462 |
-| The order of tied lines under `--tiebreak=begin`, and under `pathname` with characters outside ASCII | BL-733 |
 | On Windows, a background child of a finished shell survives cancelling | BL-740 |
 | The paste mode query is sent to Apple's Terminal.app too, where fzf leaves it out | BL-638 |
 | `--history` under `-f`, and the order and wording of its errors | BL-471 |

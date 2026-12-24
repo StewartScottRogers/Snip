@@ -25,6 +25,19 @@ public sealed class FzfRankingTests
         Assert.AreEqual(expected, output);
     }
 
+    // Measured with the pinned fzf 0.76.0 on Windows, 2026-12-24, the lines on standard input:
+    //   fzf --tiebreak=begin --filter="'aaa 'b" ranks by the earliest match end;
+    //   fzf --tiebreak=pathname --filter="'ab" counts runes, not bytes, up to the last delimiter.
+    [TestMethod]
+    [DataRow(FzfTiebreak.Begin, "'aaa 'b", "aaa b\nb aaa\n", "b aaa\naaa b\n")]
+    [DataRow(FzfTiebreak.Pathname, "'ab", "\u00e9\u00e9/ab\nzz/ab\n", "\u00e9\u00e9/ab\nzz/ab\n")]
+    public async Task Points_EarliestEndOrRunesToTheDelimiter_OrderEqualScoresAsFzf(FzfTiebreak tiebreak, string query, string input, string expected)
+    {
+        (int _, string output) = await FzfFilterRun.RunAsync(input, query, new FzfFilterSettings { Tiebreak = [tiebreak] });
+
+        Assert.AreEqual(expected, output);
+    }
+
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
     public async Task Points_PathnameOnWindows_TreatsBackslashAsAPathDelimiter()
