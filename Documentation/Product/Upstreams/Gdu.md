@@ -236,6 +236,8 @@ gdu exits 0 on success and 1 on every error, which it prints on stderr as one li
 | the same, another `format` or state, or no `analysis` record | `Error: reading stored analysis: the database was written by another version of gdu, scan again to replace it` | 1 |
 | `-np --db t/c/x.yaml t` | `Error: refusing to use t/c/x.yaml as the database: it is not an SQLite database` | 1 |
 | `-np --db t t` | `Error: refusing to use t as the database: it is not a regular file` | 1 |
+| `-np --db p t` (Linux; `p` is a named pipe, a socket, or a link to one, to a device, to a file or to nothing) | `Error: refusing to use p as the database: it is not a regular file`; `p` stays as it is (ADR-0366). So with `-n`, `-f` and the terminal UI, and with `-r`, but for a link to nothing: `Error: reading the database: stat p: no such file or directory` | 1 |
+| `-np --db NUL t`, also with `-r` (Windows) | `Error: refusing to use NUL as the database: it is not a regular file` | 1 |
 | `--db` naming a database with a table `foo` | `Error: refusing to use other.sqlite as the database: it holds the table "foo", which gdu does not create` | 1 |
 | `--db` naming a truncated database | `Error: refusing to use tr.sqlite as the database: database disk image is malformed (11)` | 1 |
 | `-np --db t/c/x.yaml/z.sqlite t` | `Error: creating sqlite analyzer: failed to create parent directory for SQLite database: mkdir t\c\x.yaml: The system cannot find the path specified.` (OS error text) | 1 |

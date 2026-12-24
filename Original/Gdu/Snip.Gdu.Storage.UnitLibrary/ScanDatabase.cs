@@ -1,4 +1,4 @@
-using Snip.Gdu.Report.Json;
+using System.Diagnostics.CodeAnalysis;
 using Snip.Gdu.Scanner;
 using Snip.Gdu.Scanner.Filters;
 using Snip.Gdu.Storage.Sqlite;
@@ -13,15 +13,25 @@ namespace Snip.Gdu.Storage;
 /// <param name="path">The database's path as given.</param>
 /// <param name="windows">Whether error texts are worded as on Windows.</param>
 /// <param name="separator">The separator between names in a scanned path.</param>
-public sealed class ScanDatabase(string path, bool windows, char separator)
+/// <param name="files">Reads what is at the database's path before it is replaced.</param>
+public sealed class ScanDatabase(string path, bool windows, char separator, IScanFileSystem files)
 {
     private const string LoadFailure = "reading stored analysis: ";
     private const string OtherVersion = LoadFailure + "the database was written by another version of gdu, scan again to replace it";
 
-    private readonly DatabaseFileWriter _writer = new(path, windows);
+    private readonly DatabaseFileWriter _writer = new(path, windows, files);
 
     // The tree this run read from the database or stored in it last.
     private (AnalysisRecord Analysis, DiskDirectory Root)? _held;
+
+    /// <summary>Initializes a new instance of the <see cref="ScanDatabase"/> class.</summary>
+    /// <param name="path">The database's path as given.</param>
+    /// <param name="windows">Whether error texts are worded as on Windows.</param>
+    /// <param name="separator">The separator between names in a scanned path.</param>
+    public ScanDatabase(string path, bool windows, char separator)
+        : this(path, windows, separator, new SystemScanFileSystem())
+    {
+    }
 
     /// <summary>Whether <c>--db</c> names a BadgerDB database, which this class does not read or write.</summary>
     /// <param name="path">The path as given.</param>
@@ -34,16 +44,21 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
     /// <summary>gdu's error when <c>--read-from-storage</c> has no database to read.</summary>
     /// <param name="path">The database's path as given.</param>
     /// <param name="windows">Whether the text is worded as on Windows.</param>
-    /// <returns>The error, or <see langword="null"/> when something is at the path.</returns>
-    public static string? MissingError(string path, bool windows)
+    /// <returns>The error, or <see langword="null"/> when something is at the path, or where a link there leads.</returns>
+    public static string? MissingError(string path, bool windows) => MissingError(path, windows, new SystemScanFileSystem());
+
+    /// <summary>As the public overload, looking through <paramref name="disk"/>.</summary>
+    internal static string? MissingError(string path, bool windows, IScanFileSystem disk)
     {
-        if (Path.Exists(path))
+        string fullPath = Path.GetFullPath(path);
+        if (DatabasePathCheck.IsNulDevice(path, disk.IsWindows) || ScanRoots.EntryThroughLink(fullPath, disk) is not null)
         {
             return null;
         }
 
-        ScanEntry? parent = new SystemScanFileSystem(windows).GetEntry(ParentOf(path));
-        return "reading the database: " + GoErrorText.MissingRoot(path, parent, windows);
+        return "reading the database: " + (disk.GetEntry(fullPath) is null
+            ? GoErrorText.MissingRoot(path, disk.GetEntry(ParentOf(path)), windows)
+            : GoErrorText.BrokenLinkRoot(path, BrokenLink.ReasonNotFollowed(fullPath, disk), windows));
     }
 
     /// <summary>
@@ -54,12 +69,12 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
     /// <returns>The error that stops the run, or <see langword="null"/>.</returns>
     public string? Prepare(bool replace)
     {
-        if (CheckIsGdus() is string refusal)
+        if (_writer.Check.FindRefusal() is string refusal)
         {
             return $"refusing to use {path} as the database: {refusal}";
         }
 
-        return (replace ? Remove() : null) ?? (GetEntry() is { ApparentSize: > 0 } ? null : CreateEmpty());
+        return (replace ? Remove() : null) ?? (_writer.Check.GetEntry() is { ApparentSize: > 0 } ? null : CreateEmpty());
     }
 
     /// <summary>
@@ -154,11 +169,10 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
         SideEffectGate.ThrowIfFileWriteRefused(path);
         try
         {
-            if (Path.Exists(path))
+            if (_writer.Check.GetEntry() is not null)
             {
-                // Go removes a read-only file too.
-                File.SetAttributes(path, FileAttributes.Normal);
-                File.Delete(path);
+                AllowRemoval(_writer.Check.FullPath);
+                File.Delete(_writer.Check.FullPath);
             }
 
             return null;
@@ -166,6 +180,16 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
         catch (Exception failure) when (IsFileFailure(failure))
         {
             return "removing the previous database: remove" + IgnoreFileLines.OpenFailure(path, failure, windows)["open".Length..];
+        }
+    }
+
+    // Go removes a read-only file too. Elsewhere the directory alone decides, and changing the mode would go through a link.
+    [ExcludeFromCodeCoverage(Justification = "Only Windows has read-only files that cannot be removed, so no one system runs both ways.")]
+    private static void AllowRemoval(string fullPath)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            File.SetAttributes(fullPath, FileAttributes.Normal);
         }
     }
 
@@ -235,46 +259,6 @@ public sealed class ScanDatabase(string path, bool windows, char separator)
             AnalysisRecord.Unfinished => $"{LoadFailure}{rootPath}: the stored analysis is incomplete, scan again",
             _ => OtherVersion,
         };
-    }
-
-    // What is at the path itself: a link is not followed.
-    private ScanEntry? GetEntry() => new SystemScanFileSystem(windows).GetEntry(path);
-
-    // gdu's checkSqliteDatabase: anything it did not create must stay untouched.
-    private string? CheckIsGdus()
-    {
-        ScanEntry? entry = GetEntry();
-        if (entry is { Kind: not ScanEntryKind.RegularFile })
-        {
-            return "it is not a regular file";
-        }
-
-        try
-        {
-            return entry is { ApparentSize: > 0 } ? CheckContents() : null;
-        }
-        catch (SqliteCorruptException failure)
-        {
-            return failure.Message;
-        }
-        catch (Exception failure) when (IsFileFailure(failure))
-        {
-            return IgnoreFileLines.OpenFailure(path, failure, windows);
-        }
-    }
-
-    private string? CheckContents()
-    {
-        using FileStream file = OpenForReading();
-        byte[] start = new byte[SqliteFormat.Magic.Length];
-        file.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
-        if (!SqliteFormat.Magic.SequenceEqual(start))
-        {
-            return "it is not an SQLite database";
-        }
-
-        string? foreign = GduSqliteDatabase.FindForeignTable(new SqliteDatabaseReader(file));
-        return foreign is null ? null : $"it holds the table {GoQuotedText.Quote(foreign)}, which gdu does not create";
     }
 
     private FileStream OpenForReading() => new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
