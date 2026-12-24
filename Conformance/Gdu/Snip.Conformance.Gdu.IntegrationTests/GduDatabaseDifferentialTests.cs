@@ -52,7 +52,6 @@ public sealed class GduDatabaseDifferentialTests
     public async Task Error_OfTheDatabase_MatchesGdu(string commandLine) => await AssertSameAsync(commandLine);
 
     [TestMethod]
-    [OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
     [DataRow("-np --db none.sqlite -r t")]
     [DataRow("-np --db none.badger -r t")]
     [DataRow("-np --db none.sqlite -r t/a t/c")]

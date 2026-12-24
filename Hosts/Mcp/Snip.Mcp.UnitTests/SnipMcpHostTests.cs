@@ -17,7 +17,7 @@ public sealed class SnipMcpHostTests
         using MemoryStream output = new();
         using StringWriter error = new();
 
-        int exitCode = await SnipMcpHost.RunAsync(input, output, error, TestContext.CancellationToken);
+        int exitCode = await SnipMcpHost.RunAsync(input, output, error, CreateRunner(), TestContext.CancellationToken);
 
         JsonElement tools = JsonElement.Parse(output.ToArray()).GetProperty("result").GetProperty("tools");
         string[] expected = [.. CommandCatalogue.All.Select(command => $"snip_{command.Name}")];
@@ -38,7 +38,7 @@ public sealed class SnipMcpHostTests
             + """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"snip_csv","arguments":{"arguments":["csvsql","--db",URL,"--insert"],"standardInput":"a,b\nx,z\n"}}}""".Replace("URL", url, StringComparison.Ordinal) + "\n"));
         using MemoryStream output = new();
 
-        await SnipMcpHost.RunAsync(input, output, TextWriter.Null, TestContext.CancellationToken);
+        await SnipMcpHost.RunAsync(input, output, TextWriter.Null, CreateRunner(), TestContext.CancellationToken);
 
         string[] answers = Encoding.UTF8.GetString(output.ToArray()).Split('\n');
         StringAssert.Contains(answers[0], "never create or change a database file");
@@ -61,7 +61,7 @@ public sealed class SnipMcpHostTests
                 """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"snip_search","arguments":{"arguments":ARGUMENTS}}}""".Replace("ARGUMENTS", JsonSerializer.Serialize(arguments), StringComparison.Ordinal) + "\n"));
             using MemoryStream output = new();
 
-            await SnipMcpHost.RunAsync(input, output, TextWriter.Null, TestContext.CancellationToken);
+            await SnipMcpHost.RunAsync(input, output, TextWriter.Null, CreateRunner(), TestContext.CancellationToken);
 
             string? answered = JsonElement.Parse(output.ToArray()).GetProperty("result").GetProperty("structuredContent").GetProperty("standardError").GetString();
             StringAssert.Contains(answered, "Ignore(IgnoreMatch(Hidden))\n");
@@ -82,7 +82,7 @@ public sealed class SnipMcpHostTests
             + """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"snip_data","arguments":{"arguments":["-n","put","end{print system(\"echo ran\")}"]}}}""" + "\n"));
         using MemoryStream output = new();
 
-        await SnipMcpHost.RunAsync(input, output, TextWriter.Null, TestContext.CancellationToken);
+        await SnipMcpHost.RunAsync(input, output, TextWriter.Null, CreateRunner(), TestContext.CancellationToken);
 
         string[] answers = Encoding.UTF8.GetString(output.ToArray()).Split('\n');
         foreach (JsonElement tool in JsonElement.Parse(answers[0]).GetProperty("result").GetProperty("tools").EnumerateArray())
@@ -103,11 +103,15 @@ public sealed class SnipMcpHostTests
         using BrokenOutputStream output = new();
         using StringWriter error = new() { NewLine = "\n" };
 
-        int exitCode = await SnipMcpHost.RunAsync(input, output, error, TestContext.CancellationToken);
+        int exitCode = await SnipMcpHost.RunAsync(input, output, error, CreateRunner(), TestContext.CancellationToken);
 
         Assert.AreEqual(SnipMcpHost.StreamFailureExitCode, exitCode);
         Assert.AreEqual("snip-mcp: The pipe is broken.\n", error.ToString());
     }
+
+    // The real commands and messages, without the process around them.
+    private static CallWorkerRunner CreateRunner() =>
+        new(new CallMemoryBudget(() => CallMemoryBudget.MaximumShare, calls: 1), new ReadyCallWorkers(() => InProcessCallWorker.Serving(new SnipToolCatalogue(CommandCatalogue.AllWithoutSideEffects))));
 
     private sealed class BrokenOutputStream : MemoryStream
     {

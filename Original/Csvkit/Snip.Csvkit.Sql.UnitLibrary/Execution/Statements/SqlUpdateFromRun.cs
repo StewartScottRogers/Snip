@@ -7,7 +7,7 @@ using Snip.Csvkit.Sql.Storage;
 namespace Snip.Csvkit.Sql.Execution.Statements;
 
 /// <summary>
-/// The changes of an <c>UPDATE ... FROM</c> (<c>lang_update.html</c> 2.2): the table joined to the FROM clause, each of its
+/// The rows of an <c>UPDATE ... FROM</c> (<c>lang_update.html</c> 2.2): the table joined to the FROM clause, each of its
 /// rows changed once however many joined rows WHERE is true for. SQLite leaves open which of those it takes; here it is
 /// the last in scan order, as the shell does wherever it makes no automatic index (observed).
 /// </summary>
@@ -39,7 +39,7 @@ internal sealed class SqlUpdateFromRun
         CheckJoins(references);
         SqlSource target = new(update.Alias ?? table.Name, table.Schema, true, table.SelectColumns, fromRelation.Width)
         {
-            RowIdIndex = table.Key.AliasColumn ?? table.Columns.Count,
+            RowIdIndex = table.PrimaryKey is null ? table.Key.AliasColumn ?? table.Columns.Count : null,
             VirtualColumns = table.VirtualColumns,
         };
         relation = new SqlRelation([.. fromRelation.Sources, target], [.. fromRelation.Visible, .. target.BoundColumns()]);
@@ -49,13 +49,16 @@ internal sealed class SqlUpdateFromRun
         RequireTargetNotIn(from);
     }
 
-    /// <summary>The changed rows, all computed before the first is written, in rowid order.</summary>
-    internal IReadOnlyList<SqlRowChange> Changes()
+    /// <summary>
+    /// The rows found, in scan order, the values to set all computed before the first is written. Another row that is by then
+    /// where one was found gets those of that one, and keeps its own in the columns not set (observed).
+    /// </summary>
+    internal IReadOnlyList<SqlFoundRow> Find()
     {
         SqlExpressionEvaluator evaluator = context.Evaluator;
         SqlFrameContext fromContext = new(context.Select, fromRelation, null);
         SqlValue[][] fromRows = [.. joins.Rows(fromRelation.Width, (on, row) => evaluator.IsTrue(on, new SqlSelectFrame(fromContext, row)) == true)];
-        List<SqlRowChange> changes = [];
+        List<SqlFoundRow> found = [];
         foreach (long rowId in table.RowIds)
         {
             SqlValue[] row = table.FindRow(rowId)!;
@@ -64,11 +67,12 @@ internal sealed class SqlUpdateFromRun
                 .LastOrDefault(frame => update.Where is null || evaluator.IsTrue(update.Where, frame) == true);
             if (last is not null)
             {
-                changes.Add(assignments.ChangeOf(rowId, evaluator, last));
+                SqlValue[] values = assignments.ValuesIn(evaluator, last);
+                found.Add(new SqlFoundRow(row, assignments.ChangeOf(rowId, values), moved => assignments.ChangeOf(moved, values)));
             }
         }
 
-        return changes;
+        return found;
     }
 
     // Observed: SQLite reads a joined FROM clause as a subquery of all its columns, so two sources of one name that share a

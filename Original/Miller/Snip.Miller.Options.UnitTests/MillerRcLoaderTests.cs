@@ -40,6 +40,17 @@ public sealed class MillerRcLoaderTests
         Assert.AreEqual("\\t", commandLine.Options.Writer.Ofs);
     }
 
+    /// <summary>Measured: mlr passes over a file it cannot open, but stops at one it cannot read, such as a folder.</summary>
+    [TestMethod]
+    public void Load_MlrrcThatOpensButCannotBeRead_StopsTheRun()
+    {
+        MillerOptionSeams seams = new FakeMillerSeams().Seams with { ReadFile = path => MillerFileRead.Failure($"read {path}: is a directory") };
+
+        MillerCommandLine commandLine = MillerCommandLineParser.Parse(["cat"], seams);
+
+        Assert.AreEqual("mlr: read ./.mlrrc: is a directory", commandLine.ErrorMessage);
+    }
+
     [TestMethod]
     public void Load_XdgConfigHome_IsUsedWhenSet()
     {

@@ -89,6 +89,7 @@ Linux and macOS disk usage counts allocated blocks and differs.
 | `-np p` (Linux; `p/closed` may not be read) | listed with the flag `!`; stderr `gdu: cannot read directory '<absolute>/p/closed': Permission denied` | 0 |
 | `-npa t` (`t/no` may not be read, `t/many` holds three such directories) | `.   1.5 KiB /many`, `!     512 B /no`: each directory that cannot be read counts 512 bytes of apparent size, as an empty one does, in every total above it, and in `-o` and `--db`; its disk usage is its own. Under a file filter (`-T`, `--min-size`), `/many` is 2.0 KiB, as if it held empty ones. Windows: `Access is denied.` on stderr | 0 |
 | `-npa f t` (`f` is a file) | `!     512 B <absolute>/f`; without `-a` the blocks `f` takes, on Windows 0 B; stderr `gdu: cannot read directory '<absolute>/f': Not a directory` (Windows: `The system cannot find the path specified.`) | 0 |
+| `-np p` (Linux; `p` is a named pipe, socket or device, or a link to one) | nothing: a directory that cannot be read (`-npas p`: `    512 B p`); stderr `gdu: cannot read directory '<absolute>/p': Not a directory`; with `-o` it is refused as a file is. It is never opened, so a pipe without a writer holds nothing up | 0, with `-o` 1 |
 | `-npaL v` (`broken` links to nothing) | `broken` is left out; stderr `gdu: cannot access '<absolute>/v/broken': No such file or directory` (Windows: `The system cannot find the file specified.`), and the directory's flag is `!` | 0 |
 | `-np -m 99 t` | as without (`--max-cores` is capped at 32) | 0 |
 
@@ -235,6 +236,8 @@ gdu exits 0 on success and 1 on every error, which it prints on stderr as one li
 | the same, another `format` or state, or no `analysis` record | `Error: reading stored analysis: the database was written by another version of gdu, scan again to replace it` | 1 |
 | `-np --db t/c/x.yaml t` | `Error: refusing to use t/c/x.yaml as the database: it is not an SQLite database` | 1 |
 | `-np --db t t` | `Error: refusing to use t as the database: it is not a regular file` | 1 |
+| `-np --db p t` (Linux; `p` is a named pipe, a socket, or a link to one, to a device, to a file or to nothing) | `Error: refusing to use p as the database: it is not a regular file`; `p` stays as it is (ADR-0366). So with `-n`, `-f` and the terminal UI, and with `-r`, but for a link to nothing: `Error: reading the database: stat p: no such file or directory` | 1 |
+| `-np --db NUL t`, also with `-r` (Windows) | `Error: refusing to use NUL as the database: it is not a regular file` | 1 |
 | `--db` naming a database with a table `foo` | `Error: refusing to use other.sqlite as the database: it holds the table "foo", which gdu does not create` | 1 |
 | `--db` naming a truncated database | `Error: refusing to use tr.sqlite as the database: database disk image is malformed (11)` | 1 |
 | `-np --db t/c/x.yaml/z.sqlite t` | `Error: creating sqlite analyzer: failed to create parent directory for SQLite database: mkdir t\c\x.yaml: The system cannot find the path specified.` (OS error text) | 1 |

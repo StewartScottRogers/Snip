@@ -49,3 +49,8 @@ distance, one batch for each verb, because mlr itself mostly reads further.
   itself comes as early as mlr's, at the end of the first batch.
 - Only records count: an input that, once `head` is done, goes on for ever with nothing but empty lines or skipped comments does not end, where mlr counts lines.
 - An input read through `--prepipe` still stops at the end of the batch (ADR-0321), which loses what mlr reads of a finite one. BL-822 changes that.
+- mlr itself deadlocks now and then when two `head`s without `-g` are both done and a finite input ends: `fatal error: all goroutines are asleep - deadlock!`, exit
+  code 2, nothing on standard output. Measured on Linux x64, 400 runs each, four at a time: 4 with the chain `MillerHeadDifferentialTests` runs, 276 with
+  `head -n 4 then head -n 2` alone on 1,000 records, 19 on 20,000. None in 400 runs each of one `head`, `head -g`, `nothing`, `tee` between or before `head`s,
+  `seqgen` and `--igen` before `head`, or two `head`s on standard input that never ends. That one test runs mlr again after exactly this answer, at most five
+  runs in all, writes each to its output, and fails when mlr never answers; snip always runs once. Every other comparison takes mlr's first answer (BL-859).

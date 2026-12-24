@@ -17,15 +17,24 @@ public sealed class TemplateVerbTests
     [TestMethod]
     [DataRow(new[] { "-t", "nosuch.csv" }, "open nosuch.csv: no such file or directory")]
     [DataRow(new[] { "-t", "nosuch.csv", "-f", "a" }, "open nosuch.csv: no such file or directory")]
+    [DataRow(new[] { "-t", "nosuch.csv", "-q" }, "open nosuch.csv: no such file or directory")]
     [DataRow(new[] { "-t", "empty.csv" }, "EOF")]
-    public void Construct_BadFile_StopsWithMillersMessage(string[] flags, string reason)
+    public void Parse_BadFile_StopsWithMillersMessageBeforeLaterFlags(string[] flags, string reason)
     {
         VerbTestRun run = new(TemplateVerb.Entry) { Files = { ["empty.csv"] = string.Empty } };
 
-        VerbStoppedException exception = Assert.ThrowsExactly<VerbStoppedException>(() => run.Run("a=1", flags));
+        VerbParseResult parse = run.Parse(flags);
 
-        Assert.AreEqual($"mlr template: cannot read template file: {reason}\n", exception.StandardErrorText);
+        Assert.AreEqual((1, $"mlr template: cannot read template file: {reason}\n"), (parse.ExitCode, parse.StandardError));
     }
+
+    /// <summary>mlr names a field with the mark or the zero byte in it, so it is another field than <c>a</c>.</summary>
+    [TestMethod]
+    [DataRow("\uFEFFa,b\n", "\uFEFFa=,b=2\n")]
+    [DataRow("\uFEFF", "\uFEFF=\n")]
+    [DataRow("a\0,b\n", "a\0=,b=2\n")]
+    public void Run_FileWithAMarkOrAZeroByte_KeepsItInTheName(string file, string expected) =>
+        Assert.AreEqual(expected, new VerbTestRun(TemplateVerb.Entry) { Files = { ["t.csv"] = file } }.Run("a=1,b=2", "-t", "t.csv"));
 
     [TestMethod]
     [DataRow(new string[0], "-f or -t is required")]

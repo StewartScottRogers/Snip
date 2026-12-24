@@ -9,7 +9,7 @@ The texts of `mlr help` in mlr 6.24.0: main flags, DSL functions, DSL keywords, 
   reserves (`null` and `Inf` have no help).
 - `Flags.txt` holds each section's heading and introduction, then its flags with their argument and the one-line description
   of `mlr help flag`; `MillerFlagHelp` wraps it as `mlr help flags` does. `FormatConversionFlags.txt` holds the flags mlr's
-  sections leave out (`--c2p` ...). Aliases come from `MillerMainFlagNames`; a test fails when a flag is in the parser's
+  sections leave out (`--c2p` ...), in the order of its table and twice where that has one twice. Aliases come from `MillerMainFlagNames`; a test fails when a flag is in the parser's
   table and not in these files, or the other way round.
 - mlr colours the name that heads a verb's, function's, keyword's or flag's text, and a section's heading: a text takes a `heading`
   function for it, or comes in two parts (`MillerFlagHelpEntry`).

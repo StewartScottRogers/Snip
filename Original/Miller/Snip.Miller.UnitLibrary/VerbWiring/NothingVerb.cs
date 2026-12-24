@@ -24,7 +24,7 @@ internal sealed class NothingVerb : IMillerVerb, IRecordTransformer
         """.ReplaceLineEndings("\n");
 
     /// <inheritdoc/>
-    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, Func<string, MillerFileRead> readFile)
+    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, IMillerFiles files)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         int index = verbIndex + 1;
@@ -32,7 +32,7 @@ internal sealed class NothingVerb : IMillerVerb, IRecordTransformer
     }
 
     /// <inheritdoc/>
-    public MillerVerbAnswer Build(IReadOnlyList<string> arguments, MillerVerbSeams seams) => this.Scan(arguments, 0, seams.ReadFile);
+    public MillerVerbAnswer Build(IReadOnlyList<string> arguments, MillerVerbSeams seams) => this.Scan(arguments, 0, seams.Files);
 
     /// <inheritdoc/>
     public void TransformRecord(MillerMap record, RecordContext context, IRecordSink sink)

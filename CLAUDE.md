@@ -150,6 +150,11 @@ Ask first for: a force push or any rewrite of already-pushed history, any other 
 a numbered tag or release, a push to nuget.org, creating a repository or changing its visibility,
 and deleting a branch.
 
+## Deleting files
+No delete command may trigger Claude Code's "Dangerous rm operation on" prompt (Stewart, 2026-12-24). First list the exact items to be
+removed, so that Claude can check that each is safe to remove. Then delete only those, each written as a full literal path. Never give
+`rm`, or `Remove-Item -Recurse`, a variable, a wildcard, a command substitution, `..` or the root of a checkout or shared folder.
+
 ## Messages from the other repositories
 This repository exchanges messages with its book, Snippy, over GitHub, whichever computer each is on.
 `Messages/README.md` has the rules and the commands.

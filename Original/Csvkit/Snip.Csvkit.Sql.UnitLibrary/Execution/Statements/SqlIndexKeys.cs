@@ -9,7 +9,8 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// <param name="table">The indexed table.</param>
 /// <param name="parts">The terms.</param>
 /// <param name="where">The partial index's WHERE (<c>partialindex.html</c>), or null.</param>
-internal sealed class SqlIndexKeys(SqlStatementContext context, SqlTable table, IReadOnlyList<SqlIndexPart> parts, SqlExpression? where)
+/// <param name="isOfConstraint">Whether the index is one SQLite makes for a UNIQUE or PRIMARY KEY constraint.</param>
+internal sealed class SqlIndexKeys(SqlStatementContext context, SqlTable table, IReadOnlyList<SqlIndexPart> parts, SqlExpression? where, bool isOfConstraint)
 {
     /// <summary>The terms.</summary>
     internal IReadOnlyList<SqlIndexPart> Parts { get; } = parts;
@@ -26,36 +27,46 @@ internal sealed class SqlIndexKeys(SqlStatementContext context, SqlTable table, 
             : [.. Parts.Select(part => part.ColumnIndex is int column ? table.ValueIn(row, column) : context.Evaluator.Evaluate(part.Expression, scope))];
     }
 
+    /// <summary>What orders the entries, one per value: the terms, then the rowid or the rest of a WITHOUT ROWID table's key.</summary>
+    internal IReadOnlyList<SqlIndexTerm> EntryTerms =>
+        [.. Parts.Select(TermOf), .. table.PrimaryKey is null ? [new SqlIndexTerm(SqlCollations.Binary, false)] : table.PrimaryKey.SuffixOf(Parts).Select(SuffixTermOf)];
+
     /// <summary>
-    /// Every row's entry, ordered by each term under its collation, a DESC term backwards, then by rowid (observed by
-    /// scanning <c>INDEXED BY</c>, constraints' indexes included).
+    /// Every row's entry, ordered by each term under its collation, a DESC term backwards, then by rowid or the rest of the
+    /// PRIMARY KEY (observed by scanning <c>INDEXED BY</c>, constraints' indexes included).
     /// </summary>
     internal SqlIndexEntry[] EntriesInOrder()
     {
+        IReadOnlyList<SqlIndexTerm> terms = EntryTerms;
+        Func<long, SqlValue[], IEnumerable<SqlValue>> suffixOf = EntrySuffix();
         List<SqlIndexEntry> entries = [];
         foreach (long rowId in table.RowIds)
         {
-            if (KeyOf(rowId, table.FindRow(rowId)!) is SqlValue[] key)
+            SqlValue[] row = table.FindRow(rowId)!;
+            if (KeyOf(rowId, row) is SqlValue[] key)
             {
-                entries.Add(new SqlIndexEntry(key, rowId));
+                entries.Add(new SqlIndexEntry([.. key, .. suffixOf(rowId, row)]));
             }
         }
 
-        // The rows come in rowid order and OrderBy is stable, so equal keys stay in it.
-        return [.. entries.OrderBy(entry => entry.Key, Comparer<IReadOnlyList<SqlValue>>.Create(Compare))];
+        return [.. entries.OrderBy(entry => entry.Values, Comparer<IReadOnlyList<SqlValue>>.Create((left, right) => SqlIndexTerm.Compare(terms, left, right)))];
     }
 
-    private int Compare(IReadOnlyList<SqlValue> left, IReadOnlyList<SqlValue> right)
+    // What ends a row's entry: its rowid, or the rest of a WITHOUT ROWID table's key.
+    private Func<long, SqlValue[], IEnumerable<SqlValue>> EntrySuffix()
     {
-        for (int term = 0; term < Parts.Count; term++)
+        if (table.PrimaryKey is null)
         {
-            int order = new SqlValueComparer(Parts[term].Collation).Compare(left[term], right[term]);
-            if (order != 0)
-            {
-                return Parts[term].Direction == SqlSortDirection.Descending ? -order : order;
-            }
+            return (rowId, _) => [SqlValue.FromInteger(rowId)];
         }
 
-        return 0;
+        int[] columns = [.. table.PrimaryKey.SuffixOf(Parts).Select(part => part.ColumnIndex!.Value)];
+        return (_, row) => columns.Select(column => row[column]);
     }
+
+    private static SqlIndexTerm TermOf(SqlIndexPart part) => new(part.Collation, part.Direction == SqlSortDirection.Descending);
+
+    // Observed by scanning such indexes, and by integrity_check: an index of CREATE INDEX has a DESC term of the PRIMARY KEY
+    // backwards, as the key does, but a constraint's has it forwards.
+    private SqlIndexTerm SuffixTermOf(SqlIndexPart part) => TermOf(part) with { IsDescending = !isOfConstraint && part.Direction == SqlSortDirection.Descending };
 }

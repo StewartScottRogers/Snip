@@ -12,6 +12,8 @@ its own error wording (fd's `FdRegexErrorText` in `Snip.Fd.UnitLibrary`, ripgrep
 `RustCompiledSize` works out from them how many bytes the crate would take (ADR-0352). Its numbers were measured with rg 16.0.0; the crate's
 source was not read, and its licence is not recorded, so do not read it. Time and memory must grow no faster than the pattern's length,
 and nothing may call itself once per nested part before `TooDeep` is known to be null: patterns can be hostile.
+A caller asks `RustPattern.FindNestingRefusal` after `Translate` and before compiling: the crate names an error of syntax before one of depth (ADR-0373).
+`PatternExcerpt` shows the pattern in an error, on one line or several.
 
 Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 characters.
 

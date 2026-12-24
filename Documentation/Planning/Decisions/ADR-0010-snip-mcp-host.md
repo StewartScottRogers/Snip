@@ -1,6 +1,6 @@
 # ADR-0010 — How the snip-mcp host is wired
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-0353 (each call runs in a process of its own, and `Program` starts either the server or such a process)
 - **Date:** 2026-12-16
 - **Decided by:** Claude under Stewart's delegation
 

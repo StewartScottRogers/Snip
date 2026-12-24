@@ -24,6 +24,9 @@ public sealed record ScanEntry(
     /// <summary>Gets how many hard links the entry has (1 where the file system does not say).</summary>
     public long LinkCount { get; init; } = 1;
 
+    /// <summary>Gets a value indicating whether it is a named pipe, socket or device (never set on Windows). A listed one is a file to gdu, one given as a root is not (<see cref="ScanRoots.FollowedEntry"/>).</summary>
+    public bool IsPipeSocketOrDevice { get; init; }
+
     /// <summary>Gets why the system would not describe the entry, in Go's words, or <see langword="null"/>; its sizes and time are then not known.</summary>
     public string? StatusRefusal { get; init; }
 }

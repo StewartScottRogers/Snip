@@ -8,7 +8,7 @@ namespace Snip.Miller.VerbWiring;
 
 /// <summary>
 /// Makes the <see cref="VerbSurroundings"/> of a run: the DSL's own built-in functions and random numbers, the run's
-/// files and standard error, and what the main flags decide.
+/// standard error, and what the main flags decide.
 /// </summary>
 internal static class FamilyVerbSurroundings
 {
@@ -21,7 +21,6 @@ internal static class FamilyVerbSurroundings
         {
             FindFunction = (name, argumentCount) => FindFunction(seams, name, argumentCount),
             RandomDraws = new FunctionRandomDraws(seams.Dsl.FunctionContext),
-            ReadTextFile = path => ReadTextFile(seams, path),
             StandardError = seams.StandardError,
             WarnedUnflattenNames = seams.WarnedUnflattenNames,
             FlattenSeparator = seams.Dsl.Separators.FlattenSeparator,
@@ -47,12 +46,6 @@ internal static class FamilyVerbSurroundings
         {
             throw new VerbStoppedException(exception.Message + "\n", exception);
         }
-    }
-
-    private static VerbTextFile ReadTextFile(MillerVerbSeams seams, string path)
-    {
-        MillerFileRead read = seams.ReadFile(path);
-        return new VerbTextFile(read.Contents, read.ErrorText);
     }
 
     /// <summary>The draws of the source <c>urand</c> uses, read at each draw because the context's source can be replaced.</summary>

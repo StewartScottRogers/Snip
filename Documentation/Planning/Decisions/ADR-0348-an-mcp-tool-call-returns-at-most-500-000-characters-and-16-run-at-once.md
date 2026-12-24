@@ -1,6 +1,6 @@
 # ADR-0348 — An MCP tool call returns at most 500,000 characters, and 16 run at once
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-0353 (what a call may hold is bounded too, and a cancelled call is ended)
 - **Date:** 2026-12-23
 - **Decided by:** Claude under Stewart's delegation (BL-810)
 
@@ -28,7 +28,7 @@ characters to a file, and that a server can raise that to 500,000 at most. Of an
   sentence that matters could be lost. An agent gets the beginning by asking for it, with the command's own options.
 - **At most 16 tool calls are in progress; one more is refused at once** with a tool error that says to call again. A refusal, not a queue:
   a queue holds its requests, of up to 4 MiB each, and behind calls that never end it would hang without a word. Pings and
-  cancellations are still read..
+  cancellations are still read.
 - **A call is in progress until its reply is being written, and only the call whose turn it is to write builds its reply.** So a client
   that does not read cannot make replies pile up, and one that has read an answer has room for the next call.
 - **The .NET API has no limit.** `SnipClient` collects output the same way, but its caller is the program's own author.

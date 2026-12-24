@@ -138,6 +138,45 @@ public sealed class SqlStoredRowLoadTests
         Assert.AreEqual("integer,5,real,5.0,text,5", RowsOf(session, "SELECT typeof(a), a, typeof(r), r, typeof(f), f FROM t"));
     }
 
+    /// <summary>fileformat2.html 2.4: a WITHOUT ROWID table's record begins with the key's columns, in the key's order.</summary>
+    [TestMethod]
+    public void LoadStoredRows_WithoutRowIdTable_TakesTheKeysColumnsFirst()
+    {
+        SqlSession session = NewSession("CREATE TABLE t(a, v AS (a), b TEXT, c DEFAULT 'd', PRIMARY KEY(b DESC, a)) WITHOUT ROWID");
+
+        int loaded = session.LoadStoredRows(T, [Row(1, Int(1), Int(2)), Row(2, Int(3), Int(4), Int(5), Int(6))]);
+
+        Assert.AreEqual(2, loaded);
+        Assert.AreEqual("4,4,3,5;2,2,1,d", RowsOf(session, "SELECT * FROM t"));
+        Assert.AreEqual("UNIQUE constraint failed: t.b, t.a", ErrorOf(session, "INSERT INTO t(a, b) VALUES (4, 3)"));
+    }
+
+    /// <summary>The first message is that of <c>PRAGMA integrity_check</c> (observed).</summary>
+    [TestMethod]
+    [DataRow("a INTEGER, b, PRIMARY KEY(b, a)", 1L, null, "NULL value in t.a")]
+    [DataRow("a, b, PRIMARY KEY(a COLLATE NOCASE, a)", 1L, 2L, "a record has two values for one column")]
+    [DataRow("a, b, c, PRIMARY KEY(c, b, a)", 1L, 2L, "a record is too short for its PRIMARY KEY")]
+    public void LoadStoredRows_RecordThatHasNoKey_IsRefused(string columns, long first, object? second, string expected)
+    {
+        SqlSession session = NewSession($"CREATE TABLE t({columns}) WITHOUT ROWID");
+
+        SqlException error = Assert.ThrowsExactly<SqlException>(() => session.LoadStoredRows(T, [Row(1, Int(first), second is null ? SqlValue.Null : Int((long)second))]));
+
+        Assert.AreEqual(expected, error.Message);
+        Assert.AreEqual(string.Empty, RowsOf(session, "SELECT * FROM t"));
+    }
+
+    [TestMethod]
+    public void LoadStoredRows_KeysThatAreOneInTheTable_KeepsTheFirstAndRefusesTheSecond()
+    {
+        SqlSession session = NewSession("CREATE TABLE t(a INTEGER PRIMARY KEY, b) WITHOUT ROWID");
+
+        SqlException error = Assert.ThrowsExactly<SqlException>(() => session.LoadStoredRows(T, [Row(1, Int(5), Int(1)), Row(2, SqlValue.FromText("5"), Int(2))]));
+
+        Assert.AreEqual("two rows have the same PRIMARY KEY", error.Message);
+        Assert.AreEqual("5,1", RowsOf(session, "SELECT * FROM t"));
+    }
+
     [TestMethod]
     public void LoadStoredRows_MissingTable_OpensNoTransaction()
     {

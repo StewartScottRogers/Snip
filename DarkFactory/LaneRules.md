@@ -204,6 +204,12 @@ uncommitted for the shift to stash. The lane prompt says what a lane may do beyo
 (it never pushes, pulls, rebases, merges or switches branches itself). Never force-push,
 tag, release, delete a branch or merge to `master`.
 
+## Deleting files
+No delete command may trigger Claude Code's "Dangerous rm operation on" prompt (Stewart, 2026-12-24).
+First list the exact items to be removed and check that each is safe to remove. Then delete only
+those, each written as a full literal path. Never give `rm`, or `Remove-Item -Recurse`, a variable, a
+wildcard, a command substitution, `..` or the root of a checkout or shared folder.
+
 ## Audit and gap paths: stop
 `Audit/`, `Gap/`, `.claude/agents/audit-*`, `.claude/agents/gap-*` and the guard files
 (`.claude/hooks/guard-audit-paths.ps1`, `.claude/settings.json`,

@@ -28,6 +28,7 @@ needed a decision:
   text, as in Go. It refuses lookarounds and backreferences, which Go refuses too, with the same message.
   ADR-0263 replaced that engine with a port of Go's, which keeps both.
 - **`template` reads its files when it is constructed.** It reads every `-t` file, even when a later flag replaces the names.
+  ADR-0368 replaced this: it reads them as it parses, like mlr.
 
 ## Consequences
 
@@ -35,4 +36,3 @@ needed a decision:
 - When mlr moves to a newer Unicode version, the tables are generated again.
 - x/text works through long text in pieces and forgets, between two, that it is inside a word. Measured:
   `case -l` on 127 or 128 letters `A` and a `Σ` ends in `σ` in mlr and in `ς` in snip, as shorter and longer text does in both (BL-675).
-- When the template file is wrong and a later part of the command line is too, mlr reports the file and snip the other error (BL-674).

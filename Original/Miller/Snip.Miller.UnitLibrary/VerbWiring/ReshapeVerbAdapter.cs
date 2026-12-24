@@ -18,7 +18,7 @@ internal sealed class ReshapeVerbAdapter(ReshapeVerbEntry entry) : IMillerVerb
     public string Usage => entry.Usage;
 
     /// <inheritdoc/>
-    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, Func<string, MillerFileRead> readFile) =>
+    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, IMillerFiles files) =>
         Answer(entry.Parse(arguments, verbIndex));
 
     /// <inheritdoc/>

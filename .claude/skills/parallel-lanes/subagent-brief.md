@@ -61,6 +61,9 @@ did not run, tasks you filed, and anything a person must decide. Say plainly wha
 - Make slow commands finish sooner without dropping a check: run independent parts (such as separate test projects,
   already built) at the same time in one tool call, at most three at once because the processor is shared. A script you write to
   measure or probe something should finish in about a minute unless a reliable answer needs longer.
+- No delete command may trigger Claude Code's "Dangerous rm operation on" prompt (Stewart, 2026-12-24). List the exact items first
+  and check each, then delete only those by full literal path, also in a script, a trap or a container with a host folder mounted.
+  Never give `rm` or `Remove-Item -Recurse` a variable, a wildcard, a command substitution or `..`. Files may stay in your test folder.
 - Before deleting anything you did not create, look at what it holds. If it holds anything your task does not mention,
   leave it and say so in your report.
 - Keep your task file true as you work: when scope, `touches`, findings or state change, update it then, with the board

@@ -48,6 +48,47 @@ public sealed class FdDifferentialTests
     [DataRow("(")]
     public async Task Pattern_MatchesTheFileName_MatchesFd(string pattern) => await AssertMatchesFdAsync(pattern);
 
+    // fd accepts 250 parts in one another and refuses 251.
+    [TestMethod]
+    [DataRow("(", "main", ")", 249)]
+    [DataRow("(", "\\w", ")", 251)]
+    [DataRow("(?:", "m", ")", 250)]
+    [DataRow("(?:", "m", ")", 251)]
+    [DataRow("[", "j", "]", 250)]
+    [DataRow("[", "j", "]", 251)]
+    [DataRow("([", "j", "])", 125)]
+    [DataRow("([", "j", "])", 126)]
+    [DataRow("(a|", "json", ")", 124)]
+    [DataRow("(a|", "json", ")", 125)]
+    [DataRow("", "json", "*", 249)]
+    [DataRow("", "json", "*", 251)]
+    [DataRow("(", "a\nb", ")", 300)]
+    [DataRow("[", "a\n", "]", 300)]
+    [DataRow("(", "\n[z-a]\r\n", ")", 300)]
+    [DataRow("[", "z-a", "]", 300)]
+    [DataRow("(", "\U0001F600", ")", 300)]
+    public async Task PatternNestedAroundTheLimit_IsAcceptedOrRefused_MatchesFd(string open, string middle, string close, int times) =>
+        await AssertMatchesFdAsync(string.Concat(Enumerable.Repeat(open, times)) + middle + string.Concat(Enumerable.Repeat(close, times)), "data.json");
+
+    // An error of syntax comes before that of depth.
+    [TestMethod]
+    [DataRow("(", 300, 299, "")]
+    [DataRow("(", 300, 301, "")]
+    [DataRow("[", 300, 299, "")]
+    [DataRow("[", 300, 300, "(")]
+    [DataRow("[", 300, 300, ")")]
+    [DataRow("(", 300, 300, "\n(?z)")]
+    public async Task PatternTooDeepAndNotValid_IsRefusedForItsSyntax_MatchesFd(string open, int opened, int closed, string after) =>
+        await AssertMatchesFdAsync(string.Concat(Enumerable.Repeat(open, opened)) + "a" + new string(open == "(" ? ')' : ']', closed) + after);
+
+    [TestMethod]
+    [DataRow("\U0001F600(")]
+    [DataRow("\U0001F600\n\U0001F600[z-a]")]
+    [DataRow("(?P<n>a)\n(?P<n>b)")]
+    [DataRow("a{2\n")]
+    [DataRow("1\n2\n3\n4\n5\n6\n7\n8\n(\n")]
+    public async Task InvalidPatternOfSeveralLinesOrWideCharacters_ShowsWhereItIsWrong_MatchesFd(string pattern) => await AssertMatchesFdAsync(pattern);
+
     [TestMethod]
     [DataRow("json")]
     [DataRow(".JSON")]

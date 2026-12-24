@@ -4,7 +4,7 @@ namespace Snip.Miller.Options;
 /// Reads Miller's <c>.mlrrc</c> files into the options: <c>$MLRRC</c> alone when it names a
 /// file that can be read (<c>__none__</c> reads none), else <c>$HOME/.mlrrc</c>, then
 /// <c>$XDG_CONFIG_HOME/miller/mlrrc</c> (or <c>$HOME/.config/miller/mlrrc</c>), then
-/// <c>./.mlrrc</c>. Each line holds one flag, its leading <c>--</c> optional; <c>#</c>
+/// <c>./.mlrrc</c>. One that cannot be opened is passed over; one that opens but cannot be read, such as a folder, is an error. Each line holds one flag, its leading <c>--</c> optional; <c>#</c>
 /// starts a comment; a <c>[name]</c> line starts a section that only <c>--profile name</c> reads.
 /// A flag that asks for information, such as <c>list-color-names</c>, stops the run there as
 /// it would on the command line (measured: mlr prints the colour names and exits 0).
@@ -86,7 +86,7 @@ internal sealed class MillerRcLoader(MillerOptions options, string profileName, 
         MillerFileRead read = seams.ReadFile(path);
         if (read.Contents is null)
         {
-            return (false, null);
+            return read.WasOpened ? (true, MillerFlagResult.Error($"mlr: {read.ErrorText}")) : (false, null);
         }
 
         loadedPaths.Add(path);

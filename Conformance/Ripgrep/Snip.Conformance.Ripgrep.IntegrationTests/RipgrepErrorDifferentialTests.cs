@@ -33,6 +33,30 @@ public sealed class RipgrepErrorDifferentialTests
     public async Task PartsInMoreThan250Others_AreRefused_MatchesRg(string open, string close) =>
         await AssertRefusedWithAnInputAsync(string.Concat(Enumerable.Repeat(open, open == "a" ? 1 : 300)) + "b" + string.Concat(Enumerable.Repeat(close, 300)));
 
+    // rg puts each pattern in (?:), which is one level more: it accepts 249 parts in one another and refuses 250.
+    [TestMethod]
+    [DataRow("(", ")", 249, false)]
+    [DataRow("(", ")", 250, true)]
+    [DataRow("(?:", ")", 249, false)]
+    [DataRow("(?:", ")", 250, true)]
+    [DataRow("[", "]", 249, false)]
+    [DataRow("[", "]", 250, true)]
+    [DataRow("([", "])", 124, false)]
+    [DataRow("([", "])", 125, true)]
+    public async Task PatternNestedAroundTheLimit_IsAcceptedOrRefused_MatchesRg(string open, string close, int times, bool isRefused) =>
+        await RipgrepComparer.AssertMatchesAsync(
+            TestContext,
+            isRefused ? 2 : 0,
+            new RipgrepRun(string.Concat(Enumerable.Repeat(open, times)) + "a" + string.Concat(Enumerable.Repeat(close, times)), "data/a.txt") { StandardInput = string.Empty });
+
+    [TestMethod]
+    [DataRow("a", 299, "")]
+    [DataRow("a", 300, "(")]
+    [DataRow("a", 300, ")")]
+    [DataRow("z-a", 300, "")]
+    public async Task ClassesTooDeepAndNotValid_AreRefusedForTheirSyntax_MatchesRg(string middle, int closed, string after) =>
+        await AssertRefusedWithAnInputAsync(new string('[', 300) + middle + new string(']', closed) + after);
+
     [TestMethod]
     [DataRow("[^\\x01-\\x{10ffff}]")]
     [DataRow("[^\\x00-\\x09\\x0b-\\x{10ffff}]")]

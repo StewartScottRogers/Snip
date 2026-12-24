@@ -8,7 +8,8 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// <summary>
 /// Finds the constraint an ON CONFLICT target names (<c>lang_upsert.html</c>): the rowid, or the UNIQUE or PRIMARY KEY
 /// constraint or index with the same terms in any order. Observed: a term without COLLATE matches any collation; a partial
-/// index matches only a target with the same WHERE, and a WHERE matters to no other; <c>+a</c> is not <c>a</c>.
+/// index matches only a target with the same WHERE, and a WHERE matters to no other; <c>+a</c> is not <c>a</c>. Of two that
+/// match, it is the one checked first.
 /// </summary>
 internal sealed class SqlUpsertTarget(SqlStatementContext context, SqlTable table, string? alias)
 {
@@ -37,9 +38,11 @@ internal sealed class SqlUpsertTarget(SqlStatementContext context, SqlTable tabl
         references.Check(clause.TargetWhere, names, false);
     }
 
-    private SqlUniqueIndex? FindIndex(SqlUpsertClause clause) => context.Catalogue.IndexesOf(table)
-        .Select(owned => owned.Index)
-        .FirstOrDefault(index => index.Unique is not null && Names(clause, index.Keys))?.Unique;
+    private SqlUniqueIndex? FindIndex(SqlUpsertClause clause)
+    {
+        SqlIndex[] indexes = [.. context.Catalogue.IndexesOf(table).Select(owned => owned.Index)];
+        return table.UniqueIndexesInCheckOrder.FirstOrDefault(unique => Names(clause, Array.Find(indexes, index => index.Unique == unique)!.Keys));
+    }
 
     private bool NamesRowId(SqlUpsertClause clause) =>
         clause.Target.Count == 1 && clause.Target[0].Expression is SqlColumnExpression name && IsRowId(name.Name);

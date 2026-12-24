@@ -79,4 +79,43 @@ public sealed class MillerHelpDifferentialTests
     [DataRow("keyword", "emit", "nosuch", "ENV")]
     public async Task Run_HelpTopic_MatchesMlr(params string[] arguments) =>
         Assert.AreEqual(0, (await MillerComparer.AssertMatchesAsync(TestContext, ["help", .. arguments])).ExitCode);
+
+    // No word here may match a file of the fixture as a wildcard: on Windows mlr itself replaces such a word by the names of the files (BL-758).
+    [TestMethod]
+    [DataRow("sec2gmt")]
+    [DataRow("nosuch")]
+    [DataRow("-f")]
+    [DataRow("--icsv", "-c", "--c2m", "--y2y", "--t2m")]
+    [DataRow("sort", "splitax", "ENV", "?:", ".+", "\\.", "nosuch", "sort")]
+    [DataRow("nosuch", "topics", "verb", "find")]
+    [DataRow("", "", " ")]
+    [DataRow("SEC2GMT", "env", "--ICSV", "icsv")]
+    [DataRow("s.*t", "sec2gm?", "[a-z]?", "%s", "a\"b c", "caf\u00E9")]
+    [DataRow("--", "-", "-h", "--help", "--version", "--nosuch")]
+    [DataRow("a-very-long-name-that-nothing-has-and-that-is-wider-than-the-column-of-names-and-than-a-terminal-of-eighty-columns")]
+    public async Task Run_HelpNames_MatchesMlr(params string[] names) =>
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesAsync(TestContext, ["help", .. names])).ExitCode);
+
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(0, "sec2gmtd")]
+    [DataRow(0, "nosuch")]
+    [DataRow(0, "icsv", "2m", "y2y", "headerless")]
+    [DataRow(0, "gmt", "find", "gmt")]
+    [DataRow(0, "strl", "ENV", "print", "epoch", "class=math", "topics")]
+    [DataRow(0, "SEC", "s.*t", "^sec", ".+", "?:", "\\", "[", "a b")]
+    [DataRow(0, "--ic", "-c", "-h", "--help")]
+    public async Task Run_HelpFind_MatchesMlr(int exitCode, params string[] texts) =>
+        Assert.AreEqual(exitCode, (await MillerComparer.AssertMatchesAsync(TestContext, ["help", "find", .. texts])).ExitCode);
+
+    [TestMethod]
+    [DataRow("-C", "help", "sec2gmt", "--icsv", "ENV", "nosuch")]
+    [DataRow("-C", "help", "find", "sec2gmtd", "icsv", "ENV")]
+    [DataRow("-C", "--help-color", "blue", "help", "strlen")]
+    [DataRow("--help-color", "blue", "help", "strlen")]
+    [DataRow("-n", "help", "strlen")]
+    [DataRow("--help", "strlen")]
+    [DataRow("sort", "--help", "strlen")]
+    public async Task Run_HelpAmongOtherArguments_MatchesMlr(params string[] arguments) =>
+        Assert.AreEqual(0, (await MillerComparer.AssertMatchesAsync(TestContext, arguments)).ExitCode);
 }

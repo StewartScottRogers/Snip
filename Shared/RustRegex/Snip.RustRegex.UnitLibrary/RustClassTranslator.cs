@@ -41,7 +41,7 @@ internal sealed class RustClassTranslator
 
     private readonly string pattern;
     private int index;
-    private int depth;
+    private bool isTooDeep;
 
     private RustClassTranslator(string pattern, int open)
     {
@@ -50,36 +50,59 @@ internal sealed class RustClassTranslator
     }
 
     /// <summary>Translates the class opening at <paramref name="open"/> into <paramref name="output"/>.</summary>
+    /// <param name="pattern">The pattern.</param>
+    /// <param name="open">Where the class opens.</param>
+    /// <param name="output">What the class is written to, unless it is too deep.</param>
+    /// <param name="isTooDeep">Whether classes lie in one another deeper than the regex crate allows. Their syntax was read all the same.</param>
     /// <returns>The index just past the class.</returns>
-    public static int Translate(string pattern, int open, TranslationBuffer output)
+    public static int Translate(string pattern, int open, TranslationBuffer output, out bool isTooDeep)
     {
         RustClassTranslator translator = new(pattern, open);
-        (bool negated, ClassParts parts) = translator.ReadClass();
-        Write(negated, parts, output, open);
+        OpenClass read = translator.ReadClass();
+        isTooDeep = translator.isTooDeep;
+        if (!isTooDeep)
+        {
+            Write(read.IsNegated, read.Parts, output, open);
+        }
+
         return translator.index;
     }
 
-    private (bool Negated, ClassParts Parts) ReadClass()
+    /// <summary>Reads a class and those in it. The open ones are on a stack of their own, so that no depth fills the call stack.</summary>
+    private OpenClass ReadClass()
+    {
+        Stack<OpenClass> outer = new();
+        OpenClass current = Open();
+        while (!TryClose(current) || outer.Count > 0)
+        {
+            if (current.IsClosed)
+            {
+                OpenClass nested = current;
+                current = outer.Pop();
+                AddNested(current.Parts, nested);
+            }
+            else if (ReadsItem(current))
+            {
+                outer.Push(current);
+                current = Open();
+                isTooDeep |= outer.Count >= RustPattern.NestingLimit;
+            }
+        }
+
+        return current;
+    }
+
+    private OpenClass Open()
     {
         int open = index++;
-        if (++depth > RustPattern.NestingLimit)
-        {
-            // Each class in another is one call in another here, which must not fill the stack.
-            throw RustPattern.RefuseNesting(RustPattern.Read(pattern, default).TooDeep.GetValueOrDefault(open..(open + 1)));
-        }
+        return new OpenClass(open, TrySkip('^'));
+    }
 
-        bool negated = TrySkip('^');
-        ClassParts parts = new();
-
-        // The first item may be a ']', which is then a literal.
-        ReadItemBefore(open, parts);
-        while (!TrySkip(']'))
-        {
-            ReadItemBefore(open, parts);
-        }
-
-        depth--;
-        return (negated, parts);
+    /// <summary>Moves past the <c>]</c> that ends <paramref name="current"/>, when it is next. As the first item it is a literal.</summary>
+    private bool TryClose(OpenClass current)
+    {
+        current.IsClosed = current.HasItem && TrySkip(']');
+        return current.IsClosed;
     }
 
     /// <summary>Moves past <paramref name="character"/> when it is next.</summary>
@@ -90,30 +113,36 @@ internal sealed class RustClassTranslator
         return next;
     }
 
-    /// <summary>Reads an item of the class opening at <paramref name="open"/>, refusing the pattern's end.</summary>
-    private void ReadItemBefore(int open, ClassParts parts)
+    /// <summary>Reads an item of <paramref name="current"/>, refusing the pattern's end.</summary>
+    /// <returns>Whether the item is a class that opens here, which is left to be read.</returns>
+    private bool ReadsItem(OpenClass current)
     {
         if (index >= pattern.Length)
         {
-            throw RegexSyntaxException.At("unclosed character class", open, 1);
+            throw RegexSyntaxException.At("unclosed character class", current.Start, 1);
         }
 
-        ReadItem(parts);
-    }
-
-    private void ReadItem(ClassParts parts)
-    {
+        current.HasItem = true;
         if (IsSetOperator(index))
         {
-            throw new NotSupportedException(SetOperationsNotSupported);
+            SkipSetOperator();
+            return false;
         }
 
         if (pattern[index] == '[')
         {
-            ReadNested(parts);
-            return;
+            return !TryReadAsciiClass(current.Parts);
         }
 
+        ReadMemberOrRange(current.Parts);
+        return false;
+    }
+
+    /// <summary>Passes over a set operator in a class that is refused for its depth; any other is not supported.</summary>
+    private void SkipSetOperator() => index += isTooDeep ? 2 : throw new NotSupportedException(SetOperationsNotSupported);
+
+    private void ReadMemberOrRange(ClassParts parts)
+    {
         int start = index;
         ClassMember low = ReadMember();
         if (!IsRangeDash())
@@ -238,22 +267,22 @@ internal sealed class RustClassTranslator
         parts.Members.Append(RustEscapes.Format(member.CodePoint), start);
     }
 
-    private void ReadNested(ClassParts parts)
+    private void AddNested(ClassParts parts, OpenClass nested)
     {
-        if (TryReadAsciiClass(parts))
+        if (isTooDeep)
         {
+            // Nothing is written of such a class, and copying what it holds once for each level would take too long.
             return;
         }
 
-        (bool negated, ClassParts nested) = ReadClass();
-        if (!negated)
+        if (!nested.IsNegated)
         {
-            parts.Members.Append(nested.Members);
-            parts.Complements.AddRange(nested.Complements);
+            parts.Members.Append(nested.Parts.Members);
+            parts.Complements.AddRange(nested.Parts.Complements);
             return;
         }
 
-        parts.Complements.Add(nested.Complements.Count == 0 ? nested.Members : throw new NotSupportedException(SetOperationsNotSupported));
+        parts.Complements.Add(nested.Parts.Complements.Count == 0 ? nested.Parts.Members : throw new NotSupportedException(SetOperationsNotSupported));
     }
 
     private bool TryReadAsciiClass(ClassParts parts)
@@ -356,6 +385,22 @@ internal sealed class RustClassTranslator
     /// escape the regex crate refuses in a class.
     /// </summary>
     private readonly record struct ClassMember(int CodePoint, TranslationBuffer? Text, bool IsAssertion = false);
+
+    /// <summary>A class whose end has not been read, or only just.</summary>
+    /// <param name="start">Where it opens.</param>
+    /// <param name="isNegated">Whether it is negated.</param>
+    private sealed class OpenClass(int start, bool isNegated)
+    {
+        public int Start { get; } = start;
+
+        public bool IsNegated { get; } = isNegated;
+
+        public ClassParts Parts { get; } = new();
+
+        public bool HasItem { get; set; }
+
+        public bool IsClosed { get; set; }
+    }
 
     /// <summary>A class's united members, and the members of each negated class nested in it.</summary>
     private sealed class ClassParts

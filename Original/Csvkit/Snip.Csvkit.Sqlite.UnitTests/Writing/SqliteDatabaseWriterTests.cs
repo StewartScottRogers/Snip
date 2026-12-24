@@ -85,7 +85,7 @@ public sealed class SqliteDatabaseWriterTests
 
         CollectionAssert.AreEqual(Listed(session), Listed(DatabaseFiles.Read(file).Session));
         SqlSchemaIndex index = (SqlSchemaIndex)session.Catalogue.MainObjects[1];
-        string[] expected = [.. index.Entries.Select(entry => string.Create(CultureInfo.InvariantCulture, $"text:{entry.Key[0].Text}|integer:{entry.Key[1].Integer}|integer:{entry.RowId}"))];
+        string[] expected = [.. index.Entries.Select(entry => string.Create(CultureInfo.InvariantCulture, $"text:{entry.Values[0].Text}|integer:{entry.Values[1].Integer}|integer:{entry.Values[2].Integer}"))];
         CollectionAssert.AreEqual(expected, IndexTreeWalker.EntriesOf(file, "i", pageSize));
     }
 

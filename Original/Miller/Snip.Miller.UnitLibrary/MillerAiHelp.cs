@@ -70,13 +70,16 @@ internal static class MillerAiHelp
           `usage-functions-by-class`, `basic-examples`, `file-formats` (stops at the first format not yet ported), `mlrrc`, `type-arithmetic-info`,
           `type-arithmetic-info-extended`, `list-separator-aliases`, `list-separator-regex-aliases`, `flags` (as `-g`) and its
           sections (`csv/tsv-only-flags`, `separator-flags`, ...; `topics` names them), which stop as `-g` does.
+        - `snip data help <name>...` prints the help of every main flag (with its dashes), verb, function and keyword of exactly that name;
+          `snip data help find <text>...` of each with the text in its name, not in its description. Both mind upper and lower case, and stop
+          with exit 2 at a part not yet ported. A name not found is a message on standard output, exit 0. After flags alone, `find` also says
+          "No help found", as mlr does.
         - In place: `-I` replaces each named file with the output of its own run (`NR`, `FILENUM` and `@` variables start anew), print text and passed
           comments included; standard output gets only `put -v` trees and what `tee`, `emit` or `fmtnum` sends there. A run that fails keeps its
           file as it was and stops, exit 1; files before it stay rewritten. `.gz` and `.z` files are compressed again. Refused: no file, `-n`, `--prepipe`,
           `.bz2`, `.zst`, `file://`, folders, input that is not UTF-8, and a verb that writes the file itself. A link is replaced by a file.
         - Not yet ported (exit 2, "not yet ported from Miller"): `--zstdin`, `--load`, `--mload`,
-          `--nr-progress-mod`, `--no-auto-unsparsify`, `--errors-json`, `--time`, and the rest of
-          the help: `help <any name>`, `help find`, `--as-json`.
+          `--nr-progress-mod`, `--no-auto-unsparsify`, `--errors-json`, `--time`, `help auxents`, `help terminals` and `help --as-json`.
 
         Verbs ported: {string.Join(", ", MillerVerbCatalogue.MillerVerbNames.Intersect(portedVerbNames))}.
         `put` and `filter` run Miller's DSL, with `-f`, `-e`, `-s`, `-q`, `-x`, `-v`, `-S`, `-w`, `-z` and redirects

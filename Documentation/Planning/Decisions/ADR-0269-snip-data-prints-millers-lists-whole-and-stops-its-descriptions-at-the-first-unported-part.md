@@ -23,8 +23,13 @@ differ from mlr's bytes once the part is there.
   `help flag <name>` print what comes before the first unported flag, then answer
   `snip data: main flag --bz2in is not yet ported from Miller.`, exit 2. A flag is unported when a run with it answers so:
   the help parses the flag and asks `MillerUnportedOptions` and the format catalogues, so there is no list to keep.
-- **A topic wholly about unported parts stays not yet ported:** `auxents`, `terminals` and `output-colorization` (snip data writes
-  no colour).
+- **A search stops the same way (BL-695).** `help <name>...` and `help find <text>...` look for each word among the main flags, verbs,
+  functions and keywords, in that order, print what they find up to the first unported part, and then answer that it is not yet ported,
+  exit 2. They ask what the bullets above ask, so there is no list to keep. As in mlr, `find` looks at names only, says "No help found"
+  when only flags match, and prints the flags twice that mlr's table has twice (`--c2m`).
+- **A topic wholly about unported parts stays not yet ported:** `auxents` and `terminals`; so do the hidden topics mlr makes its documents
+  with (BL-697). Any other word is a name to search for, so `MillerHelpTopics.NotYetPortedTopics` lists these. A unit test fails when
+  one of them is answered and still listed, or when a topic of `help topics` is neither answered nor listed.
 - **`next` is described.** Its usage says it works in `mlr script` only. Snip has the function and answers for it what mlr's
   `put` answers, so `-F` is complete.
 - **The texts are assets in a library of their own,** `Snip.Miller.Help`: 85 KB of text that changes only with the pinned

@@ -33,6 +33,10 @@ Elsewhere: $env:XDG_CACHE_HOME/snip/upstream/bin, or ~/.cache/snip/upstream/bin.
 .PARAMETER PrintDestination
 Print -Destination's full path and exit, downloading nothing.
 
+.PARAMETER RequireRecordedHash
+Refuse an asset whose SHA-256 is not already in <Destination>/.hashes, before downloading it, instead of
+trusting it on first use. .github/integration/Install-PinnedUpstreams.ps1 records the hashes on a fresh runner.
+
 .PARAMETER SelfTest
 Check the asset each upstream is given on each of the six platforms, print a PASS or FAIL line per
 check, and exit 1 on any FAIL. Downloads nothing.
@@ -45,6 +49,7 @@ param(
     [string[]]$Upstream = @(),
     [string]$Destination = '',
     [switch]$PrintDestination,
+    [switch]$RequireRecordedHash,
     [switch]$SelfTest
 )
 
@@ -121,7 +126,7 @@ function Get-RepositoryPath {
 
 function Install-UpstreamBinary {
     # Downloads, checks and unpacks one upstream into -Destination. Returns one report line.
-    param([string]$Name, $Pin, [string]$Platform, [string]$Destination)
+    param([string]$Name, $Pin, [string]$Platform, [string]$Destination, [bool]$RequireRecordedHash)
     $asset = Get-UpstreamAsset -Name $Name -Version $Pin.version -Platform $Platform
     if ($null -eq $asset) { return "not published  $Name $($Pin.version) has no $Platform release binary" }
     $versionFile = Join-Path $Destination ".versions/$Name"
@@ -129,15 +134,18 @@ function Install-UpstreamBinary {
     if ((Test-Path -LiteralPath $target) -and (Test-Path -LiteralPath $versionFile) -and ((Get-Content -LiteralPath $versionFile -Raw).Trim() -eq $Pin.version)) {
         return "cached         $Name $($Pin.version) $target"
     }
+    $hashFile = Join-Path $Destination ".hashes/$($asset.Asset).sha256"
+    if ($RequireRecordedHash -and -not (Test-Path -LiteralPath $hashFile)) { throw "$($asset.Asset): not downloaded, because no SHA-256 is recorded for it" }
     $url = "https://github.com/$(Get-RepositoryPath $Pin.repository)/releases/download/$($Pin.version)/$($asset.Asset)"
     $work = Join-Path ([IO.Path]::GetTempPath()) ("snip-upstream-" + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $work | Out-Null
     try {
         $download = Join-Path $work $asset.Asset
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -Uri $url -OutFile $download -UseBasicParsing
+        # Not the error itself: for a missing asset that prints the whole web page.
+        try { Invoke-WebRequest -Uri $url -OutFile $download -UseBasicParsing }
+        catch { throw "$url was not downloaded: $($_.Exception.Message)" }
         $hash = Get-Sha256 $download
-        $hashFile = Join-Path $Destination ".hashes/$($asset.Asset).sha256"
         if (Test-Path -LiteralPath $hashFile) {
             $pinned = (Get-Content -LiteralPath $hashFile -Raw).Trim()
             if ($pinned -ne $hash) { throw "$($asset.Asset): SHA-256 $hash differs from the $pinned first recorded in $hashFile" }
@@ -206,5 +214,5 @@ New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 foreach ($name in $names) {
     $pin = $pins.$name
     if ($null -eq $pin) { throw "$name is not in UpstreamVersions.json" }
-    Write-Output (Install-UpstreamBinary -Name $name -Pin $pin -Platform $platform -Destination $Destination)
+    Write-Output (Install-UpstreamBinary -Name $name -Pin $pin -Platform $platform -Destination $Destination -RequireRecordedHash $RequireRecordedHash.IsPresent)
 }

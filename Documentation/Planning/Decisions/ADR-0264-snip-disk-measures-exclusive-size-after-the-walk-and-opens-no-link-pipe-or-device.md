@@ -29,5 +29,14 @@ keeps the link's own disk usage, Windows takes the size for that too.
 ## Consequences
 
 - Linux was compared with gdu on a fixture without shared extents, one file having over 256 extents, and on tmpfs, which has no
-  extent map. Shared extents need a btrfs or XFS disk, and macOS a Mac: both are unmeasured, and tested with hand-built answers.
+  extent map.
+- **Shared extents were measured on Linux** (BL-677, 2026-12-24), on an XFS and a btrfs disk that the Integration tests workflow makes
+  on GitHub's runner: `GduSharedExtentsDifferentialTests` found no difference between `snip disk` and gdu in the listing, the total and
+  `shsize`, and both gave what `filefrag` reads. It has whole clones, clones with the first, middle or last part changed, a clone of a
+  clone, clones inside and outside the scanned folder, a deleted original, a hard link to a clone, files with holes, empty files and, on
+  btrfs, compressed ones, which count uncompressed. gdu's terminal UI has no column for the shared bytes.
+- The file systems differ, and both programs follow them: once a part of a clone is changed, the original owns its old part on XFS, while
+  btrfs still counts the whole extent as shared.
+- **macOS is not compared with gdu yet.** The macOS job of the Integration tests workflow downloads the pinned gdu from BL-869 on, and
+  the tests then compare both on APFS clones; no run of it has been read (BL-869). What `snip disk` alone answered there is BL-870's.
 - A C library other than glibc, or a processor whose `struct stat` Snip does not know, leaves every file's usage as it is.

@@ -39,14 +39,43 @@ internal sealed class MillerHelpTopics(
         ["list-separator-regex-aliases"] = _ => MillerFlagHelp.SeparatorRegexAliases(),
     };
 
-    /// <summary>Answers <c>mlr help</c> and a topic.</summary>
-    /// <param name="topic">The word after <c>help</c>.</param>
-    /// <param name="names">The words after the topic.</param>
+    /// <summary>
+    /// The other topics mlr has, most of them for making its documents. Any other word is a name to search for, so a topic that is neither
+    /// answered nor in here would be reported as not found. A unit test runs each of these and fails when one is answered: remove it here then.
+    /// </summary>
+    internal static readonly IReadOnlyList<string> NotYetPortedTopics =
+    [
+        "auxents",
+        "terminals",
+        "flag-table-nil-check",
+        "list-flag-sections",
+        "list-flags-for-section",
+        "list-functions-as-paragraph",
+        "list-functions-as-table",
+        "list-keywords-as-paragraph",
+        "list-verbs-as-paragraph",
+        "print-info-for-section",
+        "show-headline-for-flag",
+        "show-help-for-flag",
+        "show-help-for-section",
+        "show-help-for-section-via-downdash",
+    ];
+
+    /// <summary>Answers <c>mlr help</c> with one or more words.</summary>
+    /// <param name="topic">The word after <c>help</c>: <c>find</c>, a topic, or a name to search for.</param>
+    /// <param name="names">The words after it.</param>
     /// <returns>The exit code.</returns>
-    public int Answer(string topic, IReadOnlyList<string> names) =>
-        this.TopicWithoutArguments(topic) is Func<int> answer
+    public int Answer(string topic, IReadOnlyList<string> names)
+    {
+        if (topic == "find")
+        {
+            return this.Search().ForPartsOfNames(names);
+        }
+
+        return this.TopicWithoutArguments(topic) is Func<int> answer
             ? names.Count == 0 ? answer() : this.Write($"mlr help {topic} takes no additional argument.\n")
             : this.AnswerAboutNames(topic, names);
+    }
 
     private Func<int>? TopicWithoutArguments(string topic) => topic switch
     {
@@ -64,7 +93,9 @@ internal sealed class MillerHelpTopics(
         Func<string, int>? answer = this.TopicAboutOneName(topic);
         if (answer is null)
         {
-            return MillerHelp.NotYetPorted(string.Join(' ', ["mlr help", topic, .. names]), error);
+            return NotYetPortedTopics.Contains(topic)
+                ? MillerHelp.NotYetPorted(string.Join(' ', ["mlr help", topic, .. names]), error)
+                : this.Search().ForNames([topic, .. names]);
         }
 
         if (names.Count == 0)
@@ -74,6 +105,8 @@ internal sealed class MillerHelpTopics(
 
         return UntilUnported(answer, names);
     }
+
+    private MillerHelpSearch Search() => new(portedVerbs, isUnportedFlag, heading, output, error);
 
     private Func<string, int>? TopicAboutOneName(string topic) => topic switch
     {

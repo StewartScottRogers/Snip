@@ -110,6 +110,73 @@ public sealed class DifferentialHarnessTests
         Assert.IsTrue(outcome.IsMatch, outcome.DifferenceReport);
     }
 
+    [TestMethod]
+    public async Task RunAsync_UpstreamGivesNoAnswerFirst_RunsItAgainOnAFreshFixtureAndSnipOnce()
+    {
+        using TemporaryDirectory temporary = new();
+        int upstreamRuns = 0;
+        FakeProcessRunner runner = new(command =>
+        {
+            string file = Path.Combine(command.WorkingDirectory, "a.txt");
+            Assert.AreEqual("a", File.ReadAllText(file));
+            if (command.ExecutablePath == "fd" && ++upstreamRuns <= 2)
+            {
+                File.WriteAllText(file, "half written");
+                return NoAnswer;
+            }
+
+            return new ProcessResult(0, default, default);
+        });
+
+        DifferentialOutcome outcome = await RunRepeatingAsync(runner, temporary);
+
+        Assert.IsTrue(outcome.IsMatch, outcome.DifferenceReport);
+        CollectionAssert.AreEqual(new[] { "fd", "fd", "fd", "snip" }, runner.Commands.Select(command => command.ExecutablePath).ToArray());
+    }
+
+    [TestMethod]
+    public async Task RunAsync_UpstreamNeverAnswers_IsADifferenceEvenWhenSnipGivesTheSame()
+    {
+        using TemporaryDirectory temporary = new();
+        FakeProcessRunner runner = new(_ => NoAnswer);
+
+        DifferentialOutcome outcome = await RunRepeatingAsync(runner, temporary);
+
+        Assert.IsFalse(outcome.IsMatch);
+        Assert.AreEqual("the upstream gave no answer in 5 runs; its last run is shown\n", outcome.DifferenceReport);
+        CollectionAssert.AreEqual(new[] { "fd", "fd", "fd", "fd", "fd", "snip" }, runner.Commands.Select(command => command.ExecutablePath).ToArray());
+    }
+
+    [TestMethod]
+    public async Task RunAsync_UpstreamAnswersAfterARepeatAndSnipDiffers_ReportsTheDifference()
+    {
+        using TemporaryDirectory temporary = new();
+        int runs = 0;
+        FakeProcessRunner runner = new(_ => ++runs == 1 ? NoAnswer : new ProcessResult(runs == 2 ? 0 : 1, default, default));
+
+        DifferentialOutcome outcome = await RunRepeatingAsync(runner, temporary);
+
+        Assert.AreEqual("exit code: upstream 0, snip 1\n", outcome.DifferenceReport);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_OnlySnipGivesNoAnswer_IsADifferenceAndNothingRunsAgain()
+    {
+        using TemporaryDirectory temporary = new();
+        FakeProcessRunner runner = new(command => command.ExecutablePath == "snip" ? NoAnswer : new ProcessResult(0, default, default));
+
+        DifferentialOutcome outcome = await RunRepeatingAsync(runner, temporary);
+
+        Assert.AreEqual("exit code: upstream 0, snip 99\n", outcome.DifferenceReport);
+        Assert.HasCount(2, runner.Commands);
+    }
+
+    private static ProcessResult NoAnswer => new(99, default, default);
+
+    private static Task<DifferentialOutcome> RunRepeatingAsync(FakeProcessRunner runner, TemporaryDirectory temporary) =>
+        new DifferentialHarness(runner, "fd", "snip").RunAsync(
+            new DifferentialCase(["find"], []) { UpstreamGaveNoAnswer = result => result.ExitCode == 99 }, Fixture, temporary.FixturePath, CancellationToken.None);
+
     private static ProcessResult WriteFileNamedAfterTheProgram(ProcessCommand command)
     {
         File.WriteAllText(Path.Combine(command.WorkingDirectory, command.ExecutablePath + ".txt"), "x");

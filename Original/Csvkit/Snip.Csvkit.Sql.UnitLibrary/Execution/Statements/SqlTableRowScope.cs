@@ -77,7 +77,7 @@ internal sealed class SqlTableRowScope(SqlStatementContext context, SqlTable tab
             return new SqlColumnBinding(row is null ? SqlValue.Null : table.ValueIn(row, index), schema.Affinity, schema.Collation);
         }
 
-        return ReadsRowId && SqlRowIdNames.Has(name) ? BindRowId() : null;
+        return ReadsRowId && table.IsRowIdName(name) ? BindRowId() : null;
     }
 
     private SqlColumnBinding BindRowId() =>

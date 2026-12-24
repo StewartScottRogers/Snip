@@ -413,6 +413,29 @@ public sealed class ScanDatabaseTests : IDisposable
     }
 
     [TestMethod]
+    [DataRow(true, "CreateFile", "The system cannot find the file specified.")]
+    [DataRow(false, "stat", "no such file or directory")]
+    public void MissingError_BrokenLink_SaysWhatItsTargetMisses(bool windows, string call, string reason)
+    {
+        string link = Path.Join(_directory, "link");
+        AlteredScanFileSystem disk = new()
+        {
+            IsWindows = windows,
+            See = entry => entry ?? new ScanEntry("link", link, ScanEntryKind.SymbolicLink, 4, 0, Modified),
+            LinkText = path => path == link ? "none" : null,
+        };
+
+        Assert.AreEqual($"reading the database: {call} {link}: {reason}", ScanDatabase.MissingError(link, windows, disk));
+    }
+
+    [TestMethod]
+    public void MissingError_NulDevice_IsLeftToTheCheckOnWindowsAlone()
+    {
+        Assert.IsNull(ScanDatabase.MissingError("NUL", windows: true, new AlteredScanFileSystem { IsWindows = true, See = _ => null }));
+        Assert.IsNotNull(ScanDatabase.MissingError("NUL", windows: false, new AlteredScanFileSystem { IsWindows = false, See = _ => null }));
+    }
+
+    [TestMethod]
     [DataRow("x.badger", true)]
     [DataRow("x.badger.sqlite", false)]
     public void IsBadger_Path_GoesByItsEnding(string path, bool expected) => Assert.AreEqual(expected, ScanDatabase.IsBadger(path));

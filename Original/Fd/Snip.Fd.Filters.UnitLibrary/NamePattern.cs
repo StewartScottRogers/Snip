@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Snip.Globset;
 using Snip.RustRegex;
+using Snip.RustRegex.Structure;
 
 namespace Snip.Fd.Filters;
 
@@ -158,6 +159,11 @@ public sealed class NamePattern
         catch (NotSupportedException exception)
         {
             throw new FormatException(exception.Message, exception);
+        }
+
+        if (RustPattern.FindNestingRefusal(rustExpression) is RegexSyntaxException tooDeep)
+        {
+            throw tooDeep;
         }
 
         RegexOptions options = RegexOptions.CultureInvariant | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None);

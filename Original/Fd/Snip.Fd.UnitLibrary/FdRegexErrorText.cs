@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 using Snip.RustRegex;
 
@@ -25,7 +24,7 @@ internal static class FdRegexErrorText
     /// <param name="patternOffset">.NET's offset, mapped back into the pattern as given.</param>
     public static string? Describe(string pattern, RegexParseError error, int patternOffset) =>
         RegexFaultLocator.Locate(pattern, error, patternOffset) is { } fault
-            ? Format(pattern, new string(' ', fault.Start) + new string('^', fault.Length), fault.Reason)
+            ? Format(pattern, [fault.Start..(fault.Start + fault.Length)], fault.Reason)
             : null;
 
     /// <summary>fd's whole error text for a <paramref name="pattern"/> the regex crate refuses, as the translation found it.</summary>
@@ -35,25 +34,14 @@ internal static class FdRegexErrorText
     {
         ArgumentNullException.ThrowIfNull(pattern);
         ArgumentNullException.ThrowIfNull(exception);
-        StringBuilder carets = new();
-        foreach (Range span in exception.Spans)
-        {
-            (int start, int length) = span.GetOffsetAndLength(int.MaxValue);
-            carets.Append(' ', start - carets.Length).Append('^', length);
-        }
+        return Format(pattern, exception.Spans, exception.Reason);
 
-        return Format(pattern, carets.ToString(), exception.Reason);
     }
 
     /// <summary>The index of the innermost <c>(</c> still open at the end of <paramref name="pattern"/>, skipping escapes and character classes.</summary>
     /// <param name="pattern">A pattern with at least one unclosed group.</param>
     internal static int LastUnclosedGroup(string pattern) => RegexFaultLocator.LastUnclosedGroup(pattern);
 
-    private static string Format(string pattern, string carets, string reason)
-    {
-        StringBuilder text = new();
-        text.Append("[fd error]: regex parse error:\n    ").Append(pattern).Append("\n    ").Append(carets)
-            .Append("\nerror: ").Append(reason).Append("\n\n").Append(Note).Append('\n');
-        return text.ToString();
-    }
+    private static string Format(string pattern, IReadOnlyList<Range> spans, string reason) =>
+        $"[fd error]: regex parse error:\n{PatternExcerpt.Show(pattern, spans)}error: {reason}\n\n{Note}\n";
 }

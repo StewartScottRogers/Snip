@@ -14,7 +14,7 @@ internal sealed class BasicVerbAdapter(BasicVerb verb) : IMillerVerb
     public string Usage => verb.Usage;
 
     /// <inheritdoc/>
-    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, Func<string, MillerFileRead> readFile) =>
+    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, IMillerFiles files) =>
         this.Answer(verb.Parse(arguments, verbIndex));
 
     /// <inheritdoc/>

@@ -87,6 +87,30 @@ public sealed class NamePatternTests
     }
 
     [TestMethod]
+    [DataRow('(', ')')]
+    [DataRow('[', ']')]
+    public void Create_PartsInOneAnother_AreRefusedPast250(char open, char close)
+    {
+        Assert.IsTrue(NamePattern.Create(Nested(250), PatternSyntax.Regex, CaseMode.Smart).IsMatch("abc"));
+
+        RegexSyntaxException exception = Assert.ThrowsExactly<RegexSyntaxException>(() => NamePattern.Create(Nested(251), PatternSyntax.Regex, CaseMode.Smart));
+        Assert.AreEqual("exceed the maximum number of nested parentheses/brackets (250)", exception.Reason);
+        Assert.AreEqual(250..253, exception.Spans[0]);
+
+        Assert.ThrowsExactly<RegexSyntaxException>(() => NamePattern.Create(Nested(100_000), PatternSyntax.Regex, CaseMode.Smart));
+
+        string Nested(int depth) => new string(open, depth) + "a" + new string(close, depth);
+    }
+
+    [TestMethod]
+    public void Create_FixedStringOfManyBrackets_MatchesItAsItIs()
+    {
+        string brackets = new('(', 300);
+
+        Assert.IsTrue(NamePattern.Create(brackets, PatternSyntax.FixedString, CaseMode.Smart).IsMatch(brackets));
+    }
+
+    [TestMethod]
     [DataRow("(", RegexParseError.InsufficientClosingParentheses, 1)]
     [DataRow("(?P<a>x)(", RegexParseError.InsufficientClosingParentheses, 9)]
     [DataRow("\\x{41})", RegexParseError.InsufficientOpeningParentheses, 7)]

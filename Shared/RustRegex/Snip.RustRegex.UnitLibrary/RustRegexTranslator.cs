@@ -22,11 +22,16 @@ public sealed class RustRegexTranslator
     private int index;
     private int atomStart = -1;
     private int repeats;
+    private bool hasDeepGroup;
+    private Range? deepClass;
 
     private RustRegexTranslator(string pattern) => this.pattern = pattern;
 
     /// <summary>Translates <paramref name="pattern"/>.</summary>
-    /// <returns>The .NET expression, with where each of its characters came from.</returns>
+    /// <returns>
+    /// The .NET expression, with where each of its characters came from. Its groups and repetitions can lie in one another deeper than the regex
+    /// crate allows: ask <see cref="RustPattern.FindNestingRefusal"/> before compiling it.
+    /// </returns>
     /// <exception cref="RegexSyntaxException">The regex crate refuses the pattern.</exception>
     /// <exception cref="NotSupportedException">The pattern uses a class construct not yet translated.</exception>
     public static TranslationBuffer Translate(string pattern)
@@ -35,6 +40,13 @@ public sealed class RustRegexTranslator
         while (translator.index < pattern.Length)
         {
             translator.TranslateNext();
+        }
+
+        if (translator.deepClass is Range open)
+        {
+            // All of the pattern was read first, since the regex crate names an error of syntax before one of depth.
+            RustPattern read = RustPattern.Read(pattern, default);
+            throw read.RefuseTooDeep(read.TooDeep.GetValueOrDefault(open));
         }
 
         return translator.output;
@@ -87,7 +99,7 @@ public sealed class RustRegexTranslator
                 TranslateEscape();
                 break;
             case '[':
-                index = RustClassTranslator.Translate(pattern, index, output);
+                TranslateClass();
                 break;
             default:
                 output.AppendSource(pattern, index++, 1);
@@ -95,6 +107,16 @@ public sealed class RustRegexTranslator
         }
 
         EndAtom(start);
+    }
+
+    private void TranslateClass()
+    {
+        int open = index;
+        index = RustClassTranslator.Translate(pattern, open, output, out bool isTooDeep);
+        if (isTooDeep)
+        {
+            deepClass ??= open..(open + 1);
+        }
     }
 
     /// <summary>A repetition operator; .NET refuses one straight after another, so the first is grouped.</summary>
@@ -105,7 +127,8 @@ public sealed class RustRegexTranslator
             throw RegexSyntaxException.At("repetition operator missing expression", index, 1);
         }
 
-        if (repeats > 0 && repeats < RustPattern.NestingLimit)
+        // In groups that lie too deep it would move all that is in them, once for each.
+        if (repeats > 0 && repeats < RustPattern.NestingLimit && !hasDeepGroup)
         {
             output.Insert(atomStart, "(?:");
             output.Append(")", index - 1);
@@ -271,6 +294,7 @@ public sealed class RustRegexTranslator
         if (opens)
         {
             groups.Push(start);
+            hasDeepGroup |= groups.Count > RustPattern.NestingLimit;
         }
 
         EndAtom(-1);

@@ -16,4 +16,11 @@ public sealed record DifferentialCase(IReadOnlyList<string> Subcommand, IReadOnl
     /// and link targets, but not times. False unless set.
     /// </summary>
     public bool ComparesWrittenFiles { get; init; }
+
+    /// <summary>
+    /// Gets what recognises a run in which the upstream gave no answer because of a fault of its own that comes and goes. Only such a run of the
+    /// upstream is repeated, at most until there have been <see cref="DifferentialHarness.UpstreamRunLimit" />; Snip always runs once.
+    /// Null unless set: the upstream's first run is its answer, whatever it is.
+    /// </summary>
+    public Func<ProcessResult, bool>? UpstreamGaveNoAnswer { get; init; }
 }

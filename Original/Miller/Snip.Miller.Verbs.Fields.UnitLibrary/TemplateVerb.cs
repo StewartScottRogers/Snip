@@ -25,50 +25,57 @@ internal static class TemplateVerb
 
     private static readonly Dictionary<string, VerbFlagHandler<Settings>> Flags = new(StringComparer.Ordinal)
     {
-        ["-f"] = (settings, flag, cursor) => cursor.TakeNames(flag, names => settings.NameSources.Add(_ => names)),
-        ["-t"] = (settings, flag, cursor) => cursor.TakeText(flag, path => settings.NameSources.Add(surroundings => ReadNames(path, surroundings))),
+        ["-f"] = (settings, flag, cursor) => cursor.TakeNames(flag, names => settings.Names = names),
+        ["-t"] = TakeFile,
         ["--fill-with"] = (settings, flag, cursor) => cursor.TakeText(flag, value => settings.Filler = value),
     };
 
     /// <summary>Gets the verb's catalogue entry.</summary>
     public static VerbEntry Entry { get; } = new(Name, Usage, Parse);
 
-    private static VerbParseResult Parse(IReadOnlyList<string> arguments, int verbIndex)
+    private static VerbParseResult Parse(IReadOnlyList<string> arguments, int verbIndex, Func<string, Stream> openFile)
     {
         VerbArgumentCursor cursor = new(Name, arguments, verbIndex);
-        Settings settings = new();
+        Settings settings = new(openFile);
         VerbParseResult? stop = VerbFlagLoop.Run(cursor, settings, Flags, Usage);
         if (stop is not null)
         {
             return stop;
         }
 
-        return settings.NameSources.Count == 0
+        return settings.Names is null
             ? cursor.Error("-f or -t is required")
-            : VerbParseResult.Parsed(cursor.Index, surroundings => Construct(settings, surroundings));
+            : VerbParseResult.Parsed(cursor.Index, _ => new TemplateTransformer(settings.Names, MillerValue.FromString(settings.Filler)));
     }
 
-    /// <summary>Makes the transformer with the names of the last flag that gave any; mlr reads the files of the ones before it too, so a missing one stops the run.</summary>
-    private static TemplateTransformer Construct(Settings settings, VerbSurroundings surroundings) =>
-        new(settings.NameSources.ConvertAll(source => source(surroundings))[^1], MillerValue.FromString(settings.Filler));
-
-    private static IReadOnlyList<string> ReadNames(string path, VerbSurroundings surroundings)
+    /// <summary>Takes <c>-t</c> and reads the file at once, as mlr does: one that cannot be read stops the run before a later flag or verb is looked at.</summary>
+    private static VerbParseResult? TakeFile(Settings settings, string flag, VerbArgumentCursor cursor)
     {
-        VerbTextFile file = surroundings.ReadTextFile(path);
+        string path = string.Empty;
+        VerbParseResult? missing = cursor.TakeText(flag, value => path = value);
+        if (missing is not null)
+        {
+            return missing;
+        }
+
         try
         {
-            return TemplateFileHeader.Read(file.Contents ?? throw new FormatException(file.ErrorText));
+            using Stream file = settings.OpenFile(path);
+            settings.Names = TemplateFileHeader.Read(file);
+            return null;
         }
-        catch (FormatException exception)
+        catch (Exception exception) when (exception is IOException or FormatException)
         {
-            throw new VerbStoppedException($"mlr template: cannot read template file: {exception.Message}\n", exception);
+            return cursor.Error($"cannot read template file: {exception.Message}");
         }
     }
 
-    private sealed class Settings
+    private sealed class Settings(Func<string, Stream> openFile)
     {
-        /// <summary>Gets what each <c>-f</c> and <c>-t</c> gives as names, in the order given.</summary>
-        public List<Func<VerbSurroundings, IReadOnlyList<string>>> NameSources { get; } = [];
+        public Func<string, Stream> OpenFile { get; } = openFile;
+
+        /// <summary>Gets or sets the names of the last <c>-f</c> or <c>-t</c>, or <see langword="null"/> before there was one.</summary>
+        public IReadOnlyList<string>? Names { get; set; }
 
         public string Filler { get; set; } = string.Empty;
     }

@@ -8,7 +8,7 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// <summary>
 /// An in-memory database: the tables, indexes, views and triggers of the schemas <c>main</c> and <c>temp</c>, and the open transaction.
 /// Every change goes through it, so it can be undone (<c>lang_transaction.html</c>). As an <see cref="ITableSource"/> it
-/// gives the SELECT executor each table's rows in rowid order; an unqualified name finds a <c>temp</c> table before a
+/// gives the SELECT executor each table's rows in scan order; an unqualified name finds a <c>temp</c> table before a
 /// <c>main</c> one (<c>lang_naming.html</c>).
 /// </summary>
 public sealed class SqlCatalogue : ITableSource
@@ -175,13 +175,20 @@ public sealed class SqlCatalogue : ITableSource
         Unlist(table.Schema, table.Name, isTrigger: false);
     }
 
-    /// <summary>Adds an index to a schema, and its keys to its table when it is UNIQUE.</summary>
+    /// <summary>
+    /// Adds an index to a schema, and its keys to its table when it is UNIQUE. The PRIMARY KEY of a WITHOUT ROWID table has its
+    /// name there but is not listed.
+    /// </summary>
     internal void AddIndex(string schema, SqlIndex index)
     {
         Dictionary<string, SqlIndex> indexes = indexesBySchema[schema];
         indexes.Add(index.Name, index);
         Journal.Record(() => indexes.Remove(index.Name));
-        ListLast(schema, new SqlSchemaIndex(index));
+        if (!index.IsItsTable)
+        {
+            ListLast(schema, new SqlSchemaIndex(index));
+        }
+
         if (index.Unique is not null)
         {
             AttachUnique(index.Table, index.Unique);
@@ -194,7 +201,11 @@ public sealed class SqlCatalogue : ITableSource
         Dictionary<string, SqlIndex> indexes = indexesBySchema[schema];
         indexes.Remove(index.Name);
         Journal.Record(() => indexes.Add(index.Name, index));
-        Unlist(schema, index.Name, isTrigger: false);
+        if (!index.IsItsTable)
+        {
+            Unlist(schema, index.Name, isTrigger: false);
+        }
+
         if (index.Unique is SqlUniqueIndex unique)
         {
             int position = index.Table.UniqueIndexes.IndexOf(unique);

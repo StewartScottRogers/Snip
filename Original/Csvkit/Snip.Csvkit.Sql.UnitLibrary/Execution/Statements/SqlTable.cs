@@ -5,13 +5,16 @@ using Snip.Csvkit.Sql.Storage;
 namespace Snip.Csvkit.Sql.Execution.Statements;
 
 /// <summary>
-/// A rowid table in the catalogue (<c>rowidtable.html</c>): its schema, and its rows by rowid, scanned in rowid order. An
-/// INTEGER PRIMARY KEY column is the rowid itself, so its value in a row is always the row's rowid.
+/// A table in the catalogue: its schema and its rows. A rowid table (<c>rowidtable.html</c>) has its rows by rowid and is scanned
+/// in rowid order. An INTEGER PRIMARY KEY column is the rowid itself, so its value in a row is always the row's rowid. A WITHOUT
+/// ROWID table (<c>withoutrowid.html</c>) is scanned in the order of its PRIMARY KEY; here its rows are numbered as they come,
+/// and what is called a rowid is that number, which no statement and no file ever sees.
 /// </summary>
 internal sealed class SqlTable : SqlTableOrView
 {
     private readonly Dictionary<long, SqlValue[]> rowsByRowId = [];
-    private readonly SortedSet<long> rowIds = [];
+    private readonly SortedSet<long> rowIds;
+    private long largestRowNumber;
     private SqlTableContents? contents;
 
     /// <summary>Creates an empty table.</summary>
@@ -21,6 +24,7 @@ internal sealed class SqlTable : SqlTableOrView
         Columns = columns;
         Key = key;
         Checks = checks;
+        rowIds = new SortedSet<long>(Comparer<long>.Create(CompareInScanOrder));
     }
 
     /// <inheritdoc/>
@@ -38,6 +42,22 @@ internal sealed class SqlTable : SqlTableOrView
     /// <summary>What computes the generated columns, or null when there are none.</summary>
     internal SqlGeneratedColumns? Generated { get; set; }
 
+    /// <summary>The key of a WITHOUT ROWID table, or null for a rowid table; set before the first row.</summary>
+    internal SqlPrimaryKey? PrimaryKey { get; set; }
+
+    /// <summary>
+    /// The column each value of a row's record in a database file is of: none is a VIRTUAL generated one (<c>fileformat2.html</c>
+    /// 2.1), and a WITHOUT ROWID table's begin with its key's (2.4).
+    /// </summary>
+    internal int[] RecordColumns
+    {
+        get
+        {
+            IEnumerable<int> recorded = Enumerable.Range(0, Columns.Count).Where(column => !Columns[column].IsVirtual);
+            return PrimaryKey?.RecordColumnsFrom(recorded) ?? [.. recorded];
+        }
+    }
+
     /// <summary>
     /// What gives a VIRTUAL column's value in a row of the table that has null in its place, or null when no column is generated.
     /// </summary>
@@ -49,8 +69,8 @@ internal sealed class SqlTable : SqlTableOrView
     /// <summary>The rowids in scan order.</summary>
     internal IReadOnlyCollection<long> RowIds => rowIds;
 
-    /// <summary>The largest rowid, or null when the table is empty.</summary>
-    internal long? LargestRowId => rowIds.Count == 0 ? null : rowIds.Max;
+    /// <summary>The largest rowid, or null when the table is empty; in a WITHOUT ROWID table the largest number a row ever had.</summary>
+    internal long? LargestRowId => PrimaryKey is not null ? largestRowNumber : rowIds.Count == 0 ? null : rowIds.Max;
 
     /// <summary>
     /// The UNIQUE constraints and indexes in the order SQLite checks them: the latest made first, and those whose own
@@ -68,7 +88,7 @@ internal sealed class SqlTable : SqlTableOrView
         [.. rowIds.Select(rowId => (IReadOnlyList<SqlValue>)rowsByRowId[rowId])])
     {
         RowIdColumn = Key.AliasColumn,
-        RowIds = rowIds,
+        RowIds = PrimaryKey is null ? rowIds : null,
         VirtualColumns = VirtualColumns,
     };
 
@@ -100,14 +120,21 @@ internal sealed class SqlTable : SqlTableOrView
         return -1;
     }
 
-    /// <summary>Whether a name stands for the rowid: <c>rowid</c>, <c>oid</c> or <c>_rowid_</c>, unless a column takes it.</summary>
-    internal bool IsRowIdName(string name) => SqlRowIdNames.Has(name) && FindColumn(name) < 0;
+    /// <summary>Whether a name stands for the rowid: <c>rowid</c>, <c>oid</c> or <c>_rowid_</c>, unless a column takes it or the table has none.</summary>
+    internal bool IsRowIdName(string name) => PrimaryKey is null && SqlRowIdNames.Has(name) && FindColumn(name) < 0;
 
     /// <summary>
     /// The row with this rowid, or null. In a row read from a database file the place of a VIRTUAL column may still be null:
     /// <see cref="ValueIn"/> reads any column.
     /// </summary>
     internal SqlValue[]? FindRow(long rowId) => rowsByRowId.GetValueOrDefault(rowId);
+
+    /// <summary>
+    /// The rowid of the row that is now where a row was found earlier in the statement, or null when none is: the row with its
+    /// rowid, or in a WITHOUT ROWID table with its key. It may be another one, which a REPLACE put there.
+    /// </summary>
+    internal long? FindRowAt(long rowId, SqlValue[] found) =>
+        PrimaryKey is not null ? PrimaryKey.FindRowLike(found) : rowsByRowId.ContainsKey(rowId) ? rowId : null;
 
     /// <summary>A column's value in a row of the table, computed if the row does not have it yet.</summary>
     /// <exception cref="SqlException">A VIRTUAL column's expression fails for the row.</exception>
@@ -120,6 +147,7 @@ internal sealed class SqlTable : SqlTableOrView
         SqlValue[]? previous = Remove(rowId);
         rowsByRowId[rowId] = row;
         rowIds.Add(rowId);
+        largestRowNumber = Math.Max(largestRowNumber, rowId);
         foreach (SqlUniqueIndex index in UniqueIndexes)
         {
             index.Add(rowId, row);
@@ -133,17 +161,25 @@ internal sealed class SqlTable : SqlTableOrView
     internal SqlValue[]? Remove(long rowId)
     {
         contents = null;
-        if (!rowsByRowId.Remove(rowId, out SqlValue[]? previous))
+        if (!rowsByRowId.TryGetValue(rowId, out SqlValue[]? previous))
         {
             return null;
         }
 
+        // Before the row itself, whose key says where in the order its number is.
         rowIds.Remove(rowId);
+        rowsByRowId.Remove(rowId);
         foreach (SqlUniqueIndex index in UniqueIndexes)
         {
             index.Remove(rowId);
         }
 
         return previous;
+    }
+
+    private int CompareInScanOrder(long left, long right)
+    {
+        int order = PrimaryKey is null ? 0 : PrimaryKey.Compare(rowsByRowId[left], rowsByRowId[right]);
+        return order != 0 ? order : left.CompareTo(right);
     }
 }

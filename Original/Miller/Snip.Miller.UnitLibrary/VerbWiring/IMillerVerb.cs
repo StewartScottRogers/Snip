@@ -24,14 +24,14 @@ internal interface IMillerVerb
     /// <summary>Measures the verb's arguments, as Go's parser does with <c>doConstruct</c> false.</summary>
     /// <param name="arguments">The whole command line, bundled short flags split.</param>
     /// <param name="verbIndex">The index of the verb's name.</param>
-    /// <param name="readFile">Reads a file a main flag names.</param>
+    /// <param name="files">Reads a file a flag names: a verb's own file is read in both passes, as in mlr.</param>
     /// <returns>Where the arguments end, or the help or error that stops the run.</returns>
-    MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, Func<string, MillerFileRead> readFile);
+    MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, IMillerFiles files);
 
     /// <summary>Makes the verb's transformer, as Go's parser does with <c>doConstruct</c> true.</summary>
     /// <param name="arguments">The verb's name followed by its arguments.</param>
     /// <param name="seams">The main options and what the verbs read and write.</param>
-    /// <remarks>Only a verb whose <see cref="Scan"/> succeeded is built, so its arguments parse again.</remarks>
+    /// <remarks>Only a verb whose <see cref="Scan"/> succeeded is built, so its arguments parse again, unless a file they name changed meanwhile or was a pipe.</remarks>
     /// <returns>The transformer, or what stops the run.</returns>
     MillerVerbAnswer Build(IReadOnlyList<string> arguments, MillerVerbSeams seams);
 }

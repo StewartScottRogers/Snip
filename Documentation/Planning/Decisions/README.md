@@ -320,3 +320,8 @@ as one line.
 | [0359](ADR-0359-snip-data-keeps-the-pipe-of-a-command-open-until-a-write-waits.md) | snip data keeps the pipe of a command open until a write waits | Accepted | 2026-12-24 |
 | [0363](ADR-0363-snip-disk-writes-a-listing-while-it-makes-it-16-thousand-characters-at-a-time.md) | snip disk writes a listing while it makes it, 16 thousand characters at a time | Accepted | 2026-12-24 |
 | [0365](ADR-0365-snip-disk-reads-ignore-files-and-extreme-sizes-as-go-does-on-x64.md) | snip disk reads ignore files and extreme sizes as Go does on x64 | Accepted | 2026-12-24 |
+| [0364](ADR-0364-a-without-rowid-table-s-rows-are-numbered-in-memory-and-known-by-their-key-in-the-file.md) | A WITHOUT ROWID table's rows are numbered in memory and known by their key in the file | Accepted | 2026-12-24 |
+| [0353](ADR-0353-each-mcp-tool-call-runs-in-a-process-of-its-own-with-a-memory-limit.md) | Each MCP tool call runs in a process of its own, with a memory limit | Accepted | 2026-12-24 |
+| [0368](ADR-0368-snip-data-reads-whole-files-as-bytes-in-utf-8-and-template-refuses-a-name-it-would-change.md) | snip data reads whole files as UTF-8 with any mark kept, and template refuses a name it would change | Accepted | 2026-12-24 |
+| [0366](ADR-0366-snip-disk-looks-at-the-database-s-path-with-lstat-at-the-start-and-before-each-replacement.md) | snip disk looks at the database's path with lstat at the start and before each replacement | Accepted | 2026-12-24 |
+| [0373](ADR-0373-a-pattern-nested-too-deep-is-refused-after-its-syntax-and-before-it-is-compiled.md) | A pattern nested too deep is refused after its syntax and before it is compiled | Accepted | 2026-12-24 |

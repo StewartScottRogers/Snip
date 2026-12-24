@@ -158,6 +158,45 @@ internal static class MillerComparer
     }
 
     /// <summary>
+    /// Compares the two programs as <see cref="AssertMatchesWithWrittenFilesAsync(TestContext, FixtureTreeBuilder, IProcessRunner, string[])" />, for a chain
+    /// that mlr 6.24.0 itself sometimes deadlocks on: a run of mlr that <see cref="IsMlrDeadlock" /> recognises is written to the test's output and repeated,
+    /// up to <see cref="DifferentialHarness.UpstreamRunLimit" /> runs. When mlr deadlocks in all of them, the test fails.
+    /// </summary>
+    /// <param name="context">The running test's context, whose cancellation stops the programs.</param>
+    /// <param name="files">The files both programs run beside, instead of the usual ones.</param>
+    /// <param name="runner">Runs both programs.</param>
+    /// <param name="arguments">The arguments after <c>mlr</c> or <c>snip data</c>.</param>
+    /// <returns>mlr's result, which snip's equals.</returns>
+    public static async Task<ProcessResult> AssertMatchesRepeatingMlrDeadlocksAsync(TestContext context, FixtureTreeBuilder files, IProcessRunner runner, params string[] arguments)
+    {
+        DifferentialCase differentialCase = new(["data"], arguments)
+        {
+            Environment = NeutralEnvironment,
+            ComparesWrittenFiles = true,
+            UpstreamGaveNoAnswer = result =>
+            {
+                bool isDeadlock = IsMlrDeadlock(result);
+                if (isDeadlock)
+                {
+                    context.WriteLine($"mlr itself deadlocked and gave no answer: mlr {string.Join(' ', arguments)}");
+                }
+
+                return isDeadlock;
+            },
+        };
+        return AssertIsMatch(differentialCase, await RunCaseAsync(context, differentialCase, fixture: files, runner: runner));
+    }
+
+    /// <summary>
+    /// Tells whether a run ended in the Go runtime's deadlock report and nothing else: exit code 2, nothing on standard output, and the report as the first
+    /// line of standard error.
+    /// </summary>
+    /// <param name="result">What the run gave.</param>
+    /// <returns>True for a deadlock.</returns>
+    public static bool IsMlrDeadlock(ProcessResult result) =>
+        result.ExitCode == 2 && result.StandardOutput.IsEmpty && result.StandardError.Span.StartsWith("fatal error: all goroutines are asleep - deadlock!\n"u8);
+
+    /// <summary>
     /// Compares the two programs where mlr panics while it reads the given text: exit code 2, standard output and the first
     /// line of standard error are the same. The goroutine trace after that line differs on every run and snip leaves it out (ADR-0124).
     /// </summary>
@@ -177,6 +216,19 @@ internal static class MillerComparer
         Assert.AreEqual((2, 2), (outcome.Upstream.ExitCode, outcome.Snip.ExitCode));
         Assert.AreEqual(Encoding.UTF8.GetString(outcome.Upstream.StandardOutput.Span), Encoding.UTF8.GetString(outcome.Snip.StandardOutput.Span));
         Assert.AreEqual(panic[..(panic.IndexOf('\n', StringComparison.Ordinal) + 1)], Encoding.UTF8.GetString(outcome.Snip.StandardError.Span));
+    }
+
+    /// <summary>Finds the pinned mlr, or ends the test Inconclusive where it is not installed.</summary>
+    /// <returns>The path of mlr.</returns>
+    public static string FindMlrOrEndInconclusive()
+    {
+        string? mlrPath = UpstreamEnvironment.Find("Miller", Environment.GetEnvironmentVariable);
+        if (mlrPath is null)
+        {
+            Assert.Inconclusive($"The pinned mlr is not installed: set {UpstreamEnvironment.VariableName("Miller")} with Set-DifferentialEnvironment.ps1.");
+        }
+
+        return mlrPath;
     }
 
     private static Dictionary<string, string?> NeutralEnvironmentWith(IReadOnlyDictionary<string, string?> environment)
@@ -209,11 +261,7 @@ internal static class MillerComparer
 
     private static async Task<DifferentialOutcome> RunCaseAsync(TestContext context, DifferentialCase differentialCase, Action<string>? inspectFolder = null, FixtureTreeBuilder? fixture = null, IProcessRunner? runner = null)
     {
-        string? mlrPath = UpstreamEnvironment.Find("Miller", Environment.GetEnvironmentVariable);
-        if (mlrPath is null)
-        {
-            Assert.Inconclusive($"The pinned mlr is not installed: set {UpstreamEnvironment.VariableName("Miller")} with Set-DifferentialEnvironment.ps1.");
-        }
+        string mlrPath = FindMlrOrEndInconclusive();
 
         DirectoryInfo temporary = Directory.CreateTempSubdirectory("snip-conformance-miller-");
         try

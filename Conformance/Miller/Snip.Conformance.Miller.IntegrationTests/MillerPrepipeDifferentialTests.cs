@@ -247,7 +247,8 @@ public sealed class MillerPrepipeDifferentialTests
 
     /// <summary>
     /// Commands that write for ever, that never read a large input, or that fill standard error: snip ends, and nothing it started is left.
-    /// mlr leaves some of these running, so only snip is run.
+    /// mlr leaves some of these running, so only snip is run. The time counts from the command's own start: the first time Windows loads snip's
+    /// libraries after a build, that alone can take most of a minute.
     /// </summary>
     [TestMethod]
     [DataRow("--prepipe", "for /L %i in (0,0,1) do @echo a=1", "while :; do echo a=1; done", DisplayName = "writes for ever")]
@@ -261,11 +262,26 @@ public sealed class MillerPrepipeDifferentialTests
         {
             await File.WriteAllTextAsync(Path.Combine(folder, "large"), string.Concat(Enumerable.Repeat("b=2\n", 500_000)), this.TestContext.CancellationToken);
 
-            (int exitCode, string output, _, TimeSpan elapsed) = await this.RunSnipAsync(start, [flag, OperatingSystem.IsWindows() ? windowsCommand : unixCommand, "head", "-n", "1", "large"]);
+            // The record reads no input and writes nothing to the command's output or standard error.
+            string started = Path.Combine(folder, "started.txt");
+            string command = OperatingSystem.IsWindows() ? "echo x> started.txt& " + windowsCommand : "echo x > started.txt; " + unixCommand;
+            (int ExitCode, string Output, string Error, DateTime Ended) run;
+            try
+            {
+                run = await this.RunSnipAsync(start, [flag, command, "head", "-n", "1", "large"]);
+            }
+            catch (OperationCanceledException) when (!this.TestContext.CancellationToken.IsCancellationRequested)
+            {
+                Assert.Fail(File.Exists(started)
+                    ? $"The command started at {File.GetLastWriteTimeUtc(started):HH:mm:ss.fff} UTC, but at {DateTime.UtcNow:HH:mm:ss.fff} snip or something it started still ran."
+                    : "snip was stopped at its time limit before it had started the command.");
+                throw;
+            }
 
             // A program left running would hold standard error open, and RunSnipAsync reads it to its end.
-            Assert.AreEqual((0, "a=1\n"), (exitCode, output.TrimEnd() + "\n"));
-            Assert.IsLessThan(TimeSpan.FromSeconds(45), elapsed);
+            Assert.AreEqual((0, "a=1\n"), (run.ExitCode, run.Output.TrimEnd() + "\n"));
+            Assert.IsTrue(File.Exists(started), "snip ended, but the command never recorded its start.");
+            Assert.IsLessThan(TimeSpan.FromSeconds(45), run.Ended - File.GetLastWriteTimeUtc(started), "From the command's start to the end of snip and of everything it started.");
         });
     }
 
@@ -362,16 +378,15 @@ public sealed class MillerPrepipeDifferentialTests
         }
     }
 
-    private Task<(int ExitCode, string Output, string Error, TimeSpan Elapsed)> RunSnipAsync(ProcessStartInfo start, string[] arguments) => this.RunAsync(start, ["data", .. arguments]);
+    private Task<(int ExitCode, string Output, string Error, DateTime Ended)> RunSnipAsync(ProcessStartInfo start, string[] arguments) => this.RunAsync(start, ["data", .. arguments]);
 
-    private async Task<(int ExitCode, string Output, string Error, TimeSpan Elapsed)> RunAsync(ProcessStartInfo start, string[] arguments)
+    private async Task<(int ExitCode, string Output, string Error, DateTime Ended)> RunAsync(ProcessStartInfo start, string[] arguments)
     {
         foreach (string argument in arguments)
         {
             start.ArgumentList.Add(argument);
         }
 
-        Stopwatch elapsed = Stopwatch.StartNew();
         using Process process = Process.Start(start)!;
         try
         {
@@ -381,7 +396,7 @@ public sealed class MillerPrepipeDifferentialTests
             using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(this.TestContext.CancellationToken);
             limit.CancelAfter(TimeSpan.FromSeconds(90));
             await process.WaitForExitAsync(limit.Token);
-            return (process.ExitCode, await output.WaitAsync(limit.Token), await error.WaitAsync(limit.Token), elapsed.Elapsed);
+            return (process.ExitCode, await output.WaitAsync(limit.Token), await error.WaitAsync(limit.Token), DateTime.UtcNow);
         }
         catch
         {

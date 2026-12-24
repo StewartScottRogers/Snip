@@ -7,3 +7,4 @@ namespace Snip.Csvkit.Sql.Execution.Statements;
 /// <param name="NewRowId">The value assigned to the rowid or its INTEGER PRIMARY KEY, or null when none is.</param>
 /// <param name="Row">The new values, before their columns' affinity is applied.</param>
 internal sealed record SqlRowChange(long RowId, SqlValue? NewRowId, SqlValue[] Row);
+

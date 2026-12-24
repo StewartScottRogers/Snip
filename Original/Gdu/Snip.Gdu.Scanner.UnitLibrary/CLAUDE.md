@@ -13,6 +13,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - Seams: `IScanFileSystem` (`SystemScanFileSystem` is the real disk; tests use an in-memory fake) and `IScanFilter` (BL-084's filters go in `Filters/`, one file each).
 - A listed symbolic link keeps its own text in `DiskFile.SymlinkTarget` (ADR-0156), read through `IScanFileSystem.ReadLinkText`, a default member over `FileSystemInfo.LinkTarget` that fakes override; a root keeps none.
 - On Windows `ReadDirectory` lists a junction or mounted volume as a regular file of no bytes, told by its reparse tag (`Windows/MountPoints`, ADR-0219), so the scan never goes through one; `GetEntry` calls a junction a symbolic link, for roots.
+- A pipe, socket or device given as a root is a directory that cannot be read (`ScanRoots.FollowedEntry`, from `lstat`; nothing opens it), and `-o` refuses it; a listed one stays a file. `EntryThroughLink` tells what is really there.
 - A root link is followed and keeps its own path (`ScanRoots.FollowedEntry`); under `-L` a broken link is left out and reported (`BrokenLink`, ADR-0214). Links are resolved by `FinalLinkTargetPath`, never .NET's `ResolveLinkTarget`.
 - Error texts carry Go's wording (`GoErrorText`); each platform's text has its own test.
 - `GetFullPath` follows Go's `filepath.Abs`: off Windows `Unix/UnixWorkingDirectory` keeps the name `PWD` has for the working directory, as
@@ -28,7 +29,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 - `Annex/AnnexedFileKey` reads a size from a broken, followed link's text alone (`-A` with `-L`); the target is never opened.
 - `ExclusiveUsage/TreeUsageSplitting` runs after the walk and the archives, and splits each regular file's disk usage through `ISharedUsageMeter`. `SharedUsageMeter` checks by `lstat` that a path is a regular file before anything opens it.
-- `ExtentMapReader` (Linux) and `PrivateSizeReader` (macOS) hold the logic and the kernel's layouts, unit tested with hand-built buffers; `SystemSharedUsageMeter` holds the C library calls (excluded from coverage). macOS and shared extents on a real disk are unmeasured.
+- `ExtentMapReader` (Linux) and `PrivateSizeReader` (macOS) hold the logic and the kernel's layouts, unit tested with hand-built buffers; `SystemSharedUsageMeter` holds the C library calls (excluded from coverage). Shared extents are compared with gdu on XFS and btrfs by the Linux Integration job; macOS is unmeasured.
 
 ## Archives (ADR-0215, ADR-0343)
 

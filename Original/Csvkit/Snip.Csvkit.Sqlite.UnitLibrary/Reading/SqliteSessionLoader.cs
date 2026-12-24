@@ -1,6 +1,5 @@
 using Snip.Csvkit.Sql;
 using Snip.Csvkit.Sql.Ast;
-using Snip.Csvkit.Sql.Execution.Select;
 using Snip.Csvkit.Sql.Execution.Statements;
 using Snip.Csvkit.Sql.Session;
 
@@ -8,7 +7,7 @@ namespace Snip.Csvkit.Sqlite.Reading;
 
 /// <summary>
 /// Makes the schema's tables, indexes, views and triggers in an empty session and fills the tables. No constraint is checked, as
-/// SQLite checks them only on writing, and no view's SELECT runs here. Index b-trees are not read: the session builds an
+/// SQLite checks them only on writing, and no view's SELECT runs here. What index b-trees hold is not used: the session builds an
 /// index's keys from its table's rows.
 /// </summary>
 internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows rows)
@@ -42,6 +41,7 @@ internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows ro
         }
 
         Array.ForEach(tables, Fill);
+        ClaimIndexes(schema);
 
         // By reference: a damaged file may repeat a row, and only the first is loaded.
         HashSet<SqliteSchemaEntry> views = new(ReferenceEqualityComparer.Instance);
@@ -132,10 +132,23 @@ internal sealed class SqliteSessionLoader(SqlSession session, SqliteTableRows ro
     private void Fill(SqliteSchemaEntry entry)
     {
         SqlQualifiedName name = new("main", entry.Name);
-        session.Catalogue.TryFindTable(name, out SqlTableContents? table);
-        SqliteTableRow[] stored = [.. rows.Read(entry.RootPage)];
-        RequireFewMissing(table!.Columns.Count, stored);
+        SqlTable table = session.Catalogue.RequireTable(name);
+        SqliteTableRow[] stored = [.. table.PrimaryKey is SqlPrimaryKey key ? rows.Read(entry.RootPage, key.Index.Keys.EntryTerms) : rows.Read(entry.RootPage)];
+        RequireFewMissing(table.Columns.Count, stored);
         Attempt(entry, () => session.LoadStoredRows(name, stored.Select(row => new SqlTableRow(row.RowId, row.Values))));
+    }
+
+    // A WITHOUT ROWID table's pages are of the same kind as an index's, so a damaged file may give an index's entries for a
+    // table's rows. An ordinary table's cannot be, so in a file of those a damaged index goes unread, as ever (ADR-0364).
+    private void ClaimIndexes(IReadOnlyList<SqliteSchemaEntry> schema)
+    {
+        if (session.Catalogue.MainObjects.Any(made => made is SqlSchemaTable { KeyTerms: not null }))
+        {
+            foreach (SqliteSchemaEntry index in schema.Where(entry => entry.Type == "index"))
+            {
+                rows.ClaimIndex(index.RootPage);
+            }
+        }
     }
 
     private void RequireFewMissing(int columnCount, SqliteTableRow[] stored)

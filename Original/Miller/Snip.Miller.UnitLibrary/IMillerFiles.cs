@@ -12,7 +12,7 @@ internal interface IMillerFiles : IDslProgramFileReader, IDslOutputFiles, IMille
 {
     /// <summary>Reads a whole small file: <c>.mlrrc</c>, an <c>-s</c> argument file or a <c>--files</c> list.</summary>
     /// <param name="path">The file.</param>
-    /// <returns>Its text, or why it could not be read in Go's words (<c>open x: ...</c>).</returns>
+    /// <returns>Its text, a byte order mark included, or why it could not be read in Go's words (<c>open x: ...</c>, or <c>read x: ...</c> once it was open).</returns>
     MillerFileRead ReadText(string path);
 
     /// <summary>Opens an input file for its records.</summary>
@@ -20,6 +20,12 @@ internal interface IMillerFiles : IDslProgramFileReader, IDslOutputFiles, IMille
     /// <returns>Its bytes, which <see cref="MillerInputOpener"/> decompresses and decodes.</returns>
     /// <exception cref="IOException">The file cannot be opened; the message is Go's (<c>open x: ...</c>).</exception>
     Stream OpenInput(string path);
+
+    /// <summary>Opens a file that a verb's own flag names (<c>template -t</c>), so that the verb reads no more of it than it needs.</summary>
+    /// <param name="path">The file.</param>
+    /// <returns>Its bytes. Reading them throws an <see cref="IOException"/> with Go's message too (<c>read x: ...</c>).</returns>
+    /// <exception cref="IOException">The file cannot be opened, or is a folder; the message is Go's.</exception>
+    Stream OpenVerbFile(string path);
 
     /// <summary>Makes a folder and the missing folders above it (<c>split --folder</c>). A folder that exists is left as it is.</summary>
     /// <param name="path">The folder.</param>

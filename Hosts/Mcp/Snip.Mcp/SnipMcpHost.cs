@@ -15,16 +15,17 @@ internal static class SnipMcpHost
     /// <param name="input">The client's messages.</param>
     /// <param name="output">Receives the MCP responses and nothing else.</param>
     /// <param name="error">Receives a message when a stream fails.</param>
+    /// <param name="runner">Runs the tool calls.</param>
     /// <param name="cancellationToken">Stops the server.</param>
     /// <returns>
     /// <see cref="SnipExitCodes.Success"/> when the input ended, or <see cref="StreamFailureExitCode"/> when the
     /// input could not be read or the output could not be written.
     /// </returns>
-    public static async Task<int> RunAsync(Stream input, Stream output, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(Stream input, Stream output, TextWriter error, CallWorkerRunner runner, CancellationToken cancellationToken)
     {
         SnipToolCatalogue catalogue = new(CommandCatalogue.AllWithoutSideEffects);
         McpServerInfo serverInfo = new("snip-mcp", typeof(SnipMcpHost).Assembly.GetName().Version!.ToString(fieldCount: 3));
-        McpServer server = new(serverInfo, catalogue.ListTools().Select(tool => new SnipMcpTool(tool, catalogue)));
+        McpServer server = new(serverInfo, catalogue.ListTools().Select(tool => new SnipMcpTool(tool, runner)));
         try
         {
             await server.RunAsync(input, output, cancellationToken);

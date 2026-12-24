@@ -5,26 +5,29 @@ using Snip.Csvkit.Sql.Storage;
 namespace Snip.Csvkit.Sqlite.Writing;
 
 /// <summary>
-/// An index's entries in the order its b-tree must hold them in a file of a given text encoding. BINARY compares text's
-/// bytes in the file's encoding, so a UTF-16 file's order is not the UTF-8 one a session keeps; NOCASE and RTRIM compare
-/// UTF-8 in every file (observed).
+/// The order an index b-tree holds its records in, in a file of a given text encoding: an index's entries, or a WITHOUT ROWID
+/// table's rows. BINARY compares text's bytes in the file's encoding, so a UTF-16 file's order is not the UTF-8 one a session
+/// keeps; NOCASE and RTRIM compare UTF-8 in every file (observed).
 /// </summary>
 internal static class SqliteIndexOrder
 {
     /// <summary>The index's entries in the file's order.</summary>
-    internal static IReadOnlyList<SqlIndexEntry> EntriesOf(SqlSchemaIndex index, Encoding textEncoding)
-    {
-        if (textEncoding is UTF8Encoding)
-        {
-            return index.Entries;
-        }
+    internal static IEnumerable<IReadOnlyList<SqlValue>> EntriesOf(SqlSchemaIndex index, Encoding textEncoding) =>
+        InOrder(index.Terms, index.Entries.Select(entry => entry.Values), textEncoding);
 
-        // The entries come with equal keys in rowid order and OrderBy is stable, so equal keys stay in it.
-        IReadOnlyList<SqlIndexTerm> terms = index.Terms;
-        return [.. index.Entries.OrderBy(entry => entry.Key, Comparer<IReadOnlyList<SqlValue>>.Create((left, right) => Compare(terms, left, right, textEncoding)))];
-    }
+    /// <summary>A WITHOUT ROWID table's rows in the file's order.</summary>
+    /// <param name="keyTerms">The table's <see cref="SqlSchemaTable.KeyTerms"/>.</param>
+    /// <param name="table">The table.</param>
+    /// <param name="textEncoding">The file's text encoding.</param>
+    internal static IEnumerable<IReadOnlyList<SqlValue>> RowsOf(IReadOnlyList<SqlIndexTerm> keyTerms, SqlSchemaTable table, Encoding textEncoding) =>
+        InOrder(keyTerms, table.Rows.Select(row => row.Values), textEncoding);
 
-    private static int Compare(IReadOnlyList<SqlIndexTerm> terms, IReadOnlyList<SqlValue> left, IReadOnlyList<SqlValue> right, Encoding textEncoding)
+    // Both come in the order of UTF-8.
+    private static IEnumerable<IReadOnlyList<SqlValue>> InOrder(IReadOnlyList<SqlIndexTerm> terms, IEnumerable<IReadOnlyList<SqlValue>> records, Encoding textEncoding) =>
+        textEncoding is UTF8Encoding ? records : records.OrderBy(record => record, Comparer<IReadOnlyList<SqlValue>>.Create((left, right) => Compare(terms, left, right, textEncoding)));
+
+    /// <summary>The order of two records by their first values, one for each term; 0 when those are equal.</summary>
+    internal static int Compare(IReadOnlyList<SqlIndexTerm> terms, IReadOnlyList<SqlValue> left, IReadOnlyList<SqlValue> right, Encoding textEncoding)
     {
         for (int position = 0; position < terms.Count; position++)
         {

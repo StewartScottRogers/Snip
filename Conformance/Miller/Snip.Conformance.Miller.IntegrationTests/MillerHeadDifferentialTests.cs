@@ -17,6 +17,10 @@ public sealed class MillerHeadDifferentialTests
 {
     private const string Count = "@c+=1;emit $*;end{emit @c}";
 
+    private const string DeadlockLine = "fatal error: all goroutines are asleep - deadlock!";
+
+    private static readonly ProcessResult Deadlock = new(2, default, Encoding.UTF8.GetBytes(DeadlockLine + "\n\ngoroutine 1 [chan receive]:\n"));
+
     private static readonly FixtureTreeBuilder Files = new FixtureTreeBuilder()
         .AddFile("x.dkvp", Lines("a=1,b=x\n", 1_000))
         .AddFile("x.csv", "a,b\n" + Lines("1,x\n", 999))
@@ -57,7 +61,6 @@ public sealed class MillerHeadDifferentialTests
     [DataRow("head", "-n", "1", "then", "put", "end{print NR.\":\".FNR.\":\".FILENUM}", "x.dkvp")]
     [DataRow("put", "-q", "tee > \"out\", $*;emit $*", "then", "head", "-n", "1", "x.dkvp")]
     [DataRow("put", "-q", "print > \"out\", NR;emit $*", "then", "head", "-n", "1", "x.dkvp")]
-    [DataRow("put", "-q", Count, "then", "head", "-n", "4", "then", "head", "-n", "2", "x.dkvp")]
     [DataRow("head", "-n", "4", "then", "tee", "out", "then", "head", "-n", "1", "large.dkvp")]
     [DataRow("put", "-q", Count, "then", "tee", "out", "then", "head", "-n", "1", "large.dkvp")]
     [DataRow("put", "-q", Count, "then", "head", "-n", "1", "-g", "a", "large.dkvp")]
@@ -69,6 +72,72 @@ public sealed class MillerHeadDifferentialTests
     [DataRow("--ijson", "--ojsonl", "head", "-n", "1", "then", "put", "-q", "end{print NR}", "list.json")]
     [DataRow("--iyaml", "--ojsonl", "head", "-n", "1", "then", "put", "-q", "end{print NR}", "list.yaml")]
     public Task Run_AroundHead_MatchesMlr(params string[] arguments) => this.AssertMatchesAsync(arguments);
+
+    /// <summary>
+    /// Two <c>head</c>s that are done, on which mlr itself deadlocks in some 1% of its runs on Linux. Only such a run of mlr is repeated (ADR-0345).
+    /// </summary>
+    /// <returns>A task that ends when the comparison has.</returns>
+    [TestMethod]
+    [Timeout(120_000)]
+    public Task Run_TwoHeads_MatchesMlr() => this.AssertTwoHeadsMatchAsync(new ChildProcessRunner());
+
+    [TestMethod]
+    [Timeout(120_000)]
+    public async Task Run_TwoHeadsAndMlrDeadlocksFirst_RunsOnlyMlrAgain()
+    {
+        PreparedAnswerRunner runner = new((isSnip, run) => !isSnip && run == 1 ? Deadlock : null);
+
+        await this.AssertTwoHeadsMatchAsync(runner);
+
+        Assert.IsGreaterThanOrEqualTo(2, runner.MlrRuns);
+        Assert.AreEqual(1, runner.SnipRuns);
+    }
+
+    [TestMethod]
+    [Timeout(120_000)]
+    public async Task Run_TwoHeadsAndSnipDiffersAfterMlrDeadlocked_Fails()
+    {
+        PreparedAnswerRunner runner = new((isSnip, run) => isSnip ? new ProcessResult(0, "a=1,b=y\n"u8.ToArray(), default) : run == 1 ? Deadlock : null);
+
+        AssertFailedException failure = await this.AssertTwoHeadsFailAsync(runner);
+
+        Assert.Contains("stdout: upstream", failure.Message);
+        Assert.AreEqual(1, runner.SnipRuns);
+    }
+
+    [TestMethod]
+    [Timeout(120_000)]
+    public async Task Run_TwoHeadsAndMlrAlwaysDeadlocks_FailsAndSaysMlrGaveNoAnswer()
+    {
+        PreparedAnswerRunner runner = new((_, _) => Deadlock);
+
+        AssertFailedException failure = await this.AssertTwoHeadsFailAsync(runner);
+
+        Assert.Contains("the upstream gave no answer in 5 runs", failure.Message);
+        Assert.AreEqual((DifferentialHarness.UpstreamRunLimit, 1), (runner.MlrRuns, runner.SnipRuns));
+    }
+
+    [TestMethod]
+    [Timeout(120_000)]
+    public async Task Run_TwoHeadsAndOnlySnipDeadlocks_FailsWithoutARepeat()
+    {
+        PreparedAnswerRunner runner = new((isSnip, _) => isSnip ? Deadlock : null);
+
+        AssertFailedException failure = await this.AssertTwoHeadsFailAsync(runner);
+
+        Assert.Contains("exit code: upstream 0, snip 2", failure.Message);
+        Assert.AreEqual(1, runner.SnipRuns);
+    }
+
+    [TestMethod]
+    [DataRow(2, "", DeadlockLine + "\n\ngoroutine 1 [chan receive]:\n", true)]
+    [DataRow(1, "", DeadlockLine + "\n", false, DisplayName = "another exit code")]
+    [DataRow(2, "a=1\n", DeadlockLine + "\n", false, DisplayName = "output as well")]
+    [DataRow(2, "", "mlr: x.\n" + DeadlockLine + "\n", false, DisplayName = "not the first line")]
+    [DataRow(2, "", DeadlockLine + " x\n", false, DisplayName = "a longer line")]
+    [DataRow(2, "", "panic: runtime error: index out of range [1] with length 1\n", false, DisplayName = "another crash")]
+    public void IsMlrDeadlock_OnlyTheWholeReport_IsTrue(int exitCode, string output, string error, bool expected) =>
+        Assert.AreEqual(expected, MillerComparer.IsMlrDeadlock(new ProcessResult(exitCode, Encoding.UTF8.GetBytes(output), Encoding.UTF8.GetBytes(error))));
 
     /// <summary>
     /// <c>-I</c>, where mlr stops reading a large file early too: what replaces the file does not depend on that here.
@@ -124,6 +193,38 @@ public sealed class MillerHeadDifferentialTests
 
     private Task<ProcessResult> AssertMatchesAsync(params string[] arguments) =>
         MillerComparer.AssertMatchesWithWrittenFilesAsync(this.TestContext, Files, new ChildProcessRunner(), arguments);
+
+    private Task<ProcessResult> AssertTwoHeadsMatchAsync(IProcessRunner runner) =>
+        MillerComparer.AssertMatchesRepeatingMlrDeadlocksAsync(this.TestContext, Files, runner, "put", "-q", Count, "then", "head", "-n", "4", "then", "head", "-n", "2", "x.dkvp");
+
+    /// <summary>Expects the comparison of <see cref="AssertTwoHeadsMatchAsync" /> to fail; without the pinned mlr there is none, and the test ends Inconclusive.</summary>
+    /// <param name="runner">Runs both programs.</param>
+    /// <returns>The failure.</returns>
+    private Task<AssertFailedException> AssertTwoHeadsFailAsync(IProcessRunner runner)
+    {
+        _ = MillerComparer.FindMlrOrEndInconclusive();
+        return Assert.ThrowsExactlyAsync<AssertFailedException>(() => this.AssertTwoHeadsMatchAsync(runner));
+    }
+
+    /// <summary>Counts the runs of both programs, and gives a prepared answer in place of a run where there is one.</summary>
+    /// <param name="preparedAnswer">Gets whether snip is to run and which run of that program it is, from 1; null lets the program run.</param>
+    private sealed class PreparedAnswerRunner(Func<bool, int, ProcessResult?> preparedAnswer) : IProcessRunner
+    {
+        private readonly ChildProcessRunner runner = new();
+
+        /// <summary>Gets how often mlr ran.</summary>
+        public int MlrRuns { get; private set; }
+
+        /// <summary>Gets how often snip ran.</summary>
+        public int SnipRuns { get; private set; }
+
+        public async Task<ProcessResult> RunAsync(ProcessCommand command, CancellationToken cancellation)
+        {
+            bool isSnip = Path.GetFileNameWithoutExtension(command.ExecutablePath) == "snip";
+            int run = isSnip ? ++this.SnipRuns : ++this.MlrRuns;
+            return preparedAnswer(isSnip, run) ?? await this.runner.RunAsync(command, cancellation);
+        }
+    }
 
     /// <summary>Runs a program with standard input that repeats a text until the program ends, and kills it, with all it started, when it has not ended in time.</summary>
     /// <param name="repeated">The text.</param>

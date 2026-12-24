@@ -8,7 +8,7 @@ namespace Snip.Miller;
 /// <summary>
 /// What mlr 6.24.0 prints for its information flags (<c>--version</c>, <c>-h</c>, <c>-l</c>, <c>-f</c>,
 /// <c>--list-color-names</c> ...) and its <c>help</c> and <c>version</c> terminals, measured from the pinned binary.
-/// Miller's search for a name and <c>--as-json</c> answer not yet ported, exit 2 (ADR-0168, ADR-0269).
+/// <c>help --as-json</c> answers not yet ported, exit 2 (ADR-0168, ADR-0269).
 /// </summary>
 internal static class MillerHelp
 {
@@ -57,7 +57,7 @@ internal static class MillerHelp
         return Write(InformationTexts[request](), output);
     }
 
-    /// <summary>Runs a terminal: <c>version</c>, or <c>help</c> with no topic or a ported one.</summary>
+    /// <summary>Runs a terminal: <c>version</c>, or <c>help</c>.</summary>
     /// <param name="arguments">The terminal's name and its arguments.</param>
     /// <param name="portedVerbs">The verbs snip has ported, by name.</param>
     /// <param name="heading">Gives the name that heads a part of the text as it is written, with its colour if it has one.</param>

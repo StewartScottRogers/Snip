@@ -14,7 +14,7 @@ public sealed class SnipMcpToolTests
         SnipToolCatalogue catalogue = new([new FakeCommand((_, _) => 0)]);
         SnipTool listed = catalogue.ListTools()[0];
 
-        SnipMcpTool tool = new(listed, catalogue);
+        SnipMcpTool tool = new(listed, CreateRunner(catalogue));
 
         Assert.AreEqual(listed.Name, tool.Name);
         Assert.AreEqual(listed.Description, tool.Description);
@@ -54,6 +54,9 @@ public sealed class SnipMcpToolTests
                 return 1;
             }),
         ]);
-        return new SnipMcpTool(catalogue.ListTools()[0], catalogue);
+        return new SnipMcpTool(catalogue.ListTools()[0], CreateRunner(catalogue));
     }
+
+    private static CallWorkerRunner CreateRunner(SnipToolCatalogue catalogue) =>
+        new(new CallMemoryBudget(() => CallMemoryBudget.MaximumShare, calls: 1), new ReadyCallWorkers(() => InProcessCallWorker.Serving(catalogue)));
 }

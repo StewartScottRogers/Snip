@@ -5,18 +5,18 @@ using System.Text.RegularExpressions;
 namespace Snip.Conformance.Gdu;
 
 /// <summary>
-/// Runs <c>snip disk</c> and the pinned gdu 6.0.0 on Linux over names of any bytes, and over directories that can be listed but
+/// Runs <c>snip disk</c> and the pinned gdu 6.0.0 over odd names, on Linux of any bytes, and over directories that can be listed but
 /// not searched, or not read at all, and compares exit code, standard output and standard error. A listing is compared with each
 /// byte that is not UTF-8 read as U+FFFD, which is what snip writes for it (ADR-0297); an export has them so in both.
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
-[OSCondition(OperatingSystems.Linux)]
+[OSCondition(OperatingSystems.Linux | OperatingSystems.OSX)]
 public sealed partial class GduNameDifferentialTests
 {
     private static readonly string SnipExecutablePath = Path.Combine(AppContext.BaseDirectory, "snip");
 
-    private const string MakeTree =
+    private const string MakeNamesOfAnyBytes =
         """
         set -e; : > empty.yaml; mkdir n; cd n
         printf 1 > "$(printf 'x\377')"; printf 22 > "$(printf 'x\376')"; printf 333 > "$(printf 'x\357\277\275')"
@@ -25,13 +25,30 @@ public sealed partial class GduNameDifferentialTests
         mkdir "$(printf 'd\377')" "$(printf 'd\357\277\275')"
         head -c 9000 /dev/zero > "$(printf 'd\377/inner')"; printf 1 > "$(printf 'd\357\277\275/other')"
         ln -s "$(printf 'x\376')" "$(printf 'l\377')"; ln -s . loop; ln -s self self; mkfifo pipe pipe.zip
-        cd ..; mkdir -p p/listed/sub p/closed; printf 1 > p/listed/file; printf 1 > p/closed/x; printf 1 > p/ok
+        """;
+
+    // An accented letter in both of its forms, in two different names: APFS takes the two forms of one name for the same file.
+    private const string MakeNamesInUtf8 =
+        """
+        set -e; : > empty.yaml; mkdir u; cd u
+        printf 1 > "$(printf 'composed\303\251')"; printf 22 > "$(printf 'decomposede\314\201')"; printf 333 > "$(printf 'x\357\277\275')"
+        printf 4444 > "$(printf 'new\nline')"; printf 55555 > "$(printf 'esc\033[31m')"; printf 666666 > "$(printf 'wide\360\237\230\200')"
+        printf 88888888 > "$(printf '%0255d' 0)"; mkdir "$(printf 'd\357\277\275')"; head -c 9000 /dev/zero > "$(printf 'd\357\277\275/inner')"
+        ln -s "$(printf 'x\357\277\275')" "$(printf 'l\357\277\275')"; ln -s . loop; ln -s self self; mkfifo pipe pipe.zip
+        """;
+
+    private const string MakeClosedDirectories =
+        """
+        set -e; : > empty.yaml; mkdir -p p/listed/sub p/closed; printf 1 > p/listed/file; printf 1 > p/closed/x; printf 1 > p/ok
         chmod 444 p/listed; chmod 000 p/closed
         """;
 
     public TestContext TestContext { get; set; } = null!;
 
+    /// <summary>Linux only: APFS refuses a name that is not UTF-8, so the tree cannot be made on macOS.</summary>
+    /// <param name="commandLine">The options.</param>
     [TestMethod]
+    [OSCondition(OperatingSystems.Linux)]
     [DataRow("-np n")]
     [DataRow("-npa n")]
     [DataRow("-npL n")]
@@ -41,6 +58,21 @@ public sealed partial class GduNameDifferentialTests
     [DataRow("-np --archive-browsing n")]
     [DataRow("-np -o - n")]
     [DataRow("-npL -o - n")]
+    public async Task Scan_NamesOfAnyBytes_MatchesGdu(string commandLine) => await AssertMatchesGduAsync(MakeNamesOfAnyBytes, commandLine);
+
+    [TestMethod]
+    [DataRow("-np u")]
+    [DataRow("-npa u")]
+    [DataRow("-npL u")]
+    [DataRow("-np --show-symlink-target u")]
+    [DataRow("-np --sequential --depth 2 u")]
+    [DataRow("-np -t 9 u")]
+    [DataRow("-np --archive-browsing u")]
+    [DataRow("-np -o - u")]
+    [DataRow("-npL -o - u")]
+    public async Task Scan_OddNamesInUtf8_MatchesGdu(string commandLine) => await AssertMatchesGduAsync(MakeNamesInUtf8, commandLine);
+
+    [TestMethod]
     [DataRow("-np p")]
     [DataRow("-np --depth 2 p")]
     [DataRow("-np p/closed p/listed")]
@@ -53,7 +85,9 @@ public sealed partial class GduNameDifferentialTests
     [DataRow("-np -o - p/closed")]
     [DataRow("-np p/ok p/closed")]
     [DataRow("-npa p/ok p/closed")]
-    public async Task Scan_NamesOfAnyBytesAndClosedDirectories_MatchesGdu(string commandLine)
+    public async Task Scan_ClosedDirectories_MatchesGdu(string commandLine) => await AssertMatchesGduAsync(MakeClosedDirectories, commandLine);
+
+    private async Task AssertMatchesGduAsync(string makeTree, string commandLine)
     {
         string? gdu = UpstreamEnvironment.Find("gdu", Environment.GetEnvironmentVariable);
         if (gdu is null)
@@ -64,7 +98,7 @@ public sealed partial class GduNameDifferentialTests
         string directory = Directory.CreateTempSubdirectory("snip-conformance-gdu-names-").FullName;
         try
         {
-            await RunShellAsync(MakeTree, directory);
+            await RunShellAsync(makeTree, directory);
             string[] arguments = ["--config-file", "empty.yaml", .. commandLine.Split(' ')];
 
             Assert.AreEqual(await RunAsync(gdu, arguments, directory), await RunAsync(SnipExecutablePath, ["disk", .. arguments], directory));
@@ -72,7 +106,7 @@ public sealed partial class GduNameDifferentialTests
         finally
         {
             // .NET cannot delete a name that is not UTF-8.
-            await RunShellAsync("chmod -R u+rwx p; rm -rf n p", directory);
+            await RunShellAsync("if [ -d p ]; then chmod -R u+rwx p; fi; rm -rf n u p", directory);
             Directory.Delete(directory, recursive: true);
         }
     }

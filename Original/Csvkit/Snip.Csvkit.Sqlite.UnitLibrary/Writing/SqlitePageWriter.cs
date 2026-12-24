@@ -50,7 +50,7 @@ internal sealed class SqlitePageWriter(Stream file, int pageSize, int usableSize
         int contentStart = usableSize;
         foreach (byte[] cell in cells)
         {
-            contentStart -= cell.Length;
+            contentStart -= SqlitePageCells.RoomFor(cell);
             cell.CopyTo(page, contentStart);
             BinaryPrimitives.WriteUInt16BigEndian(page.AsSpan(pointer), (ushort)contentStart);
             pointer += 2;

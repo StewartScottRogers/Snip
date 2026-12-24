@@ -25,18 +25,21 @@ internal sealed class FamilyVerbAdapter(VerbEntry entry) : IMillerVerb
     public bool SkipsTrivialInputLines => entry.SkipsTrivialInputLines;
 
     /// <inheritdoc/>
-    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, Func<string, MillerFileRead> readFile)
+    public MillerVerbAnswer Scan(IReadOnlyList<string> arguments, int verbIndex, IMillerFiles files)
     {
-        VerbParseResult parse = entry.Parse(arguments, verbIndex);
-        return parse.Outcome == VerbParseOutcome.Parsed
-            ? MillerVerbAnswer.Ran(parse.NextArgumentIndex, null)
-            : MillerVerbAnswer.Stopped(parse.StandardOutput, parse.StandardError, parse.ExitCode);
+        VerbParseResult parse = entry.Parse(arguments, verbIndex, files.OpenVerbFile);
+        return parse.Outcome == VerbParseOutcome.Parsed ? MillerVerbAnswer.Ran(parse.NextArgumentIndex, null) : Stopped(parse);
     }
 
     /// <inheritdoc/>
     public MillerVerbAnswer Build(IReadOnlyList<string> arguments, MillerVerbSeams seams)
     {
-        VerbParseResult parse = entry.Parse(arguments, 0);
+        VerbParseResult parse = entry.Parse(arguments, 0, seams.Files.OpenVerbFile);
+        if (parse.Outcome != VerbParseOutcome.Parsed)
+        {
+            return Stopped(parse);
+        }
+
         try
         {
             return MillerVerbAnswer.Ran(parse.NextArgumentIndex, new StoppableTransformer(parse.Construct(FamilyVerbSurroundings.Of(seams))));
@@ -46,6 +49,8 @@ internal sealed class FamilyVerbAdapter(VerbEntry entry) : IMillerVerb
             return MillerVerbAnswer.Stopped(exception.StandardOutputText, exception.StandardErrorText, exception.ExitCode);
         }
     }
+
+    private static MillerVerbAnswer Stopped(VerbParseResult parse) => MillerVerbAnswer.Stopped(parse.StandardOutput, parse.StandardError, parse.ExitCode);
 
     private sealed class StoppableTransformer(IRecordTransformer transformer) : IRecordTransformer
     {

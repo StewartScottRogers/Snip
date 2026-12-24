@@ -4,7 +4,7 @@ using System.Text;
 namespace Snip.Csvkit.Sqlite.UnitTests.Reading;
 
 /// <summary>
-/// Builds a SQLite database file byte by byte as fileformat2.html describes it: records (2.1), table b-tree pages (1.6),
+/// Builds a SQLite database file byte by byte as fileformat2.html describes it: records (2.1), b-tree pages (1.6),
 /// overflow chains (1.7), the schema table on page 1 (2.6) and the database header (1.3). It shares no code with the
 /// reader. Pages are numbered in the order they are added, from 2.
 /// </summary>
@@ -63,6 +63,19 @@ internal sealed class SqliteFileBuilder(int pageSize = 4096, int reservedBytes =
     internal int AddInterior(int rightmost, params (int Child, long Key)[] children) =>
         AddPage(TreePage(new byte[pageSize], 0, 0x05, [.. children.Select(child => (byte[])[.. BigEndian((uint)child.Child), .. Varint(child.Key)])], (uint)rightmost));
 
+    /// <summary>Adds a leaf page of an index b-tree, and the overflow pages its records need; returns its number.</summary>
+    internal int AddIndexLeaf(params byte[][] records) =>
+        AddPage(TreePage(new byte[pageSize], 0, 0x0A, [.. records.Select(record => Payload([.. Varint(record.Length)], record, LargestInIndex))], null));
+
+    /// <summary>Adds an interior page of an index b-tree: children, each with the record after it, then the right-most child.</summary>
+    internal int AddIndexInterior(int rightmost, params (int Child, byte[] Record)[] children) =>
+        AddPage(TreePage(
+            new byte[pageSize],
+            0,
+            0x02,
+            [.. children.Select(child => Payload([.. BigEndian((uint)child.Child), .. Varint(child.Record.Length)], child.Record, LargestInIndex))],
+            (uint)rightmost));
+
     /// <summary>Adds a page as it stands; returns its number.</summary>
     internal int AddPage(byte[] page)
     {
@@ -84,6 +97,10 @@ internal sealed class SqliteFileBuilder(int pageSize = 4096, int reservedBytes =
     /// <summary>Adds a table of rows with rowids 1, 2, ... on one leaf.</summary>
     internal SqliteFileBuilder Table(string name, string sql, params object?[][] rows) =>
         Schema("table", name, name, (long)AddLeaf([.. rows.Select((row, index) => (index + 1L, Record(row)))]), sql);
+
+    /// <summary>Adds a WITHOUT ROWID table on one leaf, its records given as they are stored: the key's columns first (2.4).</summary>
+    internal SqliteFileBuilder WithoutRowId(string name, string sql, params object?[][] records) =>
+        Schema("table", name, name, (long)AddIndexLeaf([.. records.Select(record => Record(record))]), sql);
 
     /// <summary>The whole file.</summary>
     internal byte[] Build()
@@ -137,14 +154,18 @@ internal sealed class SqliteFileBuilder(int pageSize = 4096, int reservedBytes =
         }
     }
 
-    // 1.6: a payload longer than X = U-35 keeps K = M+((P-M)%(U-4)) bytes on the page if K <= X, else M = ((U-12)*32/255)-23.
-    private byte[] LeafCell(long rowId, byte[] record)
+    // 1.6: X, the most a cell keeps, is U-35 for a table's leaf and ((U-12)*64/255)-23 for an index's pages.
+    private int LargestInIndex => ((UsableSize - 12) * 64 / 255) - 23;
+
+    private byte[] LeafCell(long rowId, byte[] record) => Payload([.. Varint(record.Length), .. Varint(rowId)], record, UsableSize - 35);
+
+    // 1.6: a payload longer than X keeps K = M+((P-M)%(U-4)) bytes on the page if K <= X, else M = ((U-12)*32/255)-23.
+    private byte[] Payload(byte[] before, byte[] record, int largest)
     {
-        int largest = UsableSize - 35;
         int smallest = ((UsableSize - 12) * 32 / 255) - 23;
         int filling = smallest + ((record.Length - smallest) % (UsableSize - 4));
         int local = record.Length <= largest ? record.Length : filling <= largest ? filling : smallest;
-        byte[] start = [.. Varint(record.Length), .. Varint(rowId), .. record[..local]];
+        byte[] start = [.. before, .. record[..local]];
         return local == record.Length ? start : [.. start, .. BigEndian(AddOverflow(record[local..]))];
     }
 

@@ -76,6 +76,19 @@ public sealed class SqlValue
     /// <returns>The value.</returns>
     public static SqlValue FromBlob(ReadOnlySpan<byte> bytes) => new(SqlStorageClass.Blob, 0, 0, null, bytes.ToArray());
 
+    /// <summary>
+    /// Whether a database file holds two values alike. 5 and 5.0 are equal to SQL but not in a file, and a REAL is compared by its
+    /// bits, as 0.0 equals -0.0.
+    /// </summary>
+    internal static bool AreIdentical(SqlValue left, SqlValue right) => left.StorageClass == right.StorageClass && left.StorageClass switch
+    {
+        SqlStorageClass.Null => true,
+        SqlStorageClass.Integer => left.Integer == right.Integer,
+        SqlStorageClass.Real => BitConverter.DoubleToInt64Bits(left.Real) == BitConverter.DoubleToInt64Bits(right.Real),
+        SqlStorageClass.Text => string.Equals(left.Text, right.Text, StringComparison.Ordinal),
+        _ => left.Blob.Span.SequenceEqual(right.Blob.Span),
+    };
+
     /// <summary>The value as SQLite's <c>typeof()</c> names its storage class: <c>integer</c>, <c>text</c> and so on.</summary>
     /// <returns>The lower-case storage class name.</returns>
     public override string ToString() => StorageClass.ToString().ToLowerInvariant();

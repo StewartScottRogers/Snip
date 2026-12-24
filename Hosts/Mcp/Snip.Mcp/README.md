@@ -33,10 +33,16 @@ One call returns at most 500,000 characters, standard output and standard error 
 stopped, and the call returns a tool error that says so, with none of the output: ask for less, or run `snip` at the
 command line. At most 16 calls are in progress at once; one more is refused with a tool error, to be called again later.
 
+Each call runs in a process of its own, a second run of `snip-mcp`, and may hold as much memory as the server gives it: up to
+2 GB, and less on a small computer, in a small container or while other calls are in progress. All calls together get at most
+three quarters of the memory that is free, and a call is refused when too little is. A call that needs more, or whose input is nested too deeply for its command, returns a tool
+error that says so, with none of the output; the server and the other calls go on. Cancelling a call ends its process.
+
 ## What a call may do
 
 A call only reads. No tool creates, changes or deletes a file, starts a program or opens the terminal, whatever its
-arguments, the upstream tool's configuration files or the environment say. Refused, among others:
+arguments, the upstream tool's configuration files or the environment say. The one program the server starts is itself, to run
+a call; nothing a client sends is on its command line. Refused, among others:
 
 | Tool | Refused |
 | --- | --- |

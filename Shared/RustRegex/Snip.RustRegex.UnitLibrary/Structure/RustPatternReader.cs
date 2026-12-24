@@ -28,6 +28,7 @@ internal sealed class RustPatternReader(string pattern, RustSyntaxFlags flags)
     private readonly Stack<OpenGroup> outer = new();
     private OpenGroup group = new(0, 0, IsCapture: false, flags);
     private RustSyntaxFlags flags = flags;
+    private RegexFault? unbalanced;
     private int index;
 
     /// <summary>Reads the pattern.</summary>
@@ -38,13 +39,24 @@ internal sealed class RustPatternReader(string pattern, RustSyntaxFlags flags)
             ReadNext();
         }
 
+        CloseOpenGroups();
+
+        ReadPart whole = group.Finish(index);
+        return new RustPattern(whole.Node, whole.Nested?.FindPast(RustPattern.NestingLimit), classes.HasTooManyRanges) { UnbalancedGroup = unbalanced };
+    }
+
+    /// <summary>Ends the groups still open at the end of the pattern, the innermost of which the regex crate names.</summary>
+    private void CloseOpenGroups()
+    {
+        if (outer.Count > 0)
+        {
+            unbalanced ??= new RegexFault("unclosed group", group.Start, 1);
+        }
+
         while (outer.Count > 0)
         {
             CloseGroup(index);
         }
-
-        ReadPart whole = group.Finish(index);
-        return new RustPattern(whole.Node, whole.Nested?.FindPast(RustPattern.NestingLimit), classes.HasTooManyRanges);
     }
 
     private void ReadNext()
@@ -93,6 +105,7 @@ internal sealed class RustPatternReader(string pattern, RustSyntaxFlags flags)
     {
         if (outer.Count == 0)
         {
+            unbalanced ??= new RegexFault("unopened group", end, 1);
             return;
         }
 

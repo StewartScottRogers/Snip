@@ -18,10 +18,6 @@ internal static class SqlCreateTableRun
             return 0;
         }
 
-        if (create.IsWithoutRowId)
-        {
-            throw new SqlException("WITHOUT ROWID tables are not supported yet");
-        }
 
         if (create.AsSelect is SqlSelectStatement select)
         {

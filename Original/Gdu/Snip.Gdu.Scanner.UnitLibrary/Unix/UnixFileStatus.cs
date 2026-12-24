@@ -13,6 +13,9 @@ internal readonly record struct UnixFileStatus(ulong Device, ulong Inode, long L
     private const uint DirectoryType = 0x4000;
     private const uint SymbolicLinkType = 0xA000;
     private const uint SocketType = 0xC000;
+    private const uint PipeType = 0x1000;
+    private const uint CharacterDeviceType = 0x2000;
+    private const uint BlockDeviceType = 0x6000;
     private const uint CompressedFlag = 0x20;
     private const int TicksPerSecond = (int)TimeSpan.TicksPerSecond;
     private const int NanosecondsPerTick = 100;
@@ -42,6 +45,9 @@ internal readonly record struct UnixFileStatus(ulong Device, ulong Inode, long L
 
     /// <summary>Gets a value indicating whether it is a regular file: no directory, link, pipe, socket or device.</summary>
     public bool IsRegularFile => (Mode & FileTypeMask) == RegularFileType;
+
+    /// <summary>Gets a value indicating whether it is a named pipe, socket or device.</summary>
+    public bool IsPipeSocketOrDevice => (Mode & FileTypeMask) is PipeType or SocketType or CharacterDeviceType or BlockDeviceType;
 
     /// <summary>Gets a value indicating whether macOS keeps the file compressed (<c>UF_COMPRESSED</c>).</summary>
     public bool IsCompressed => (Flags & CompressedFlag) != 0;

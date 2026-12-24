@@ -46,8 +46,11 @@ internal sealed class SqliteTreeWriter(SqlitePageWriter pages)
         return WriteAbove(leaves, leaf, root, TableLeaf, TableInterior);
     }
 
-    /// <summary>Writes an index's entries, given in the index's order. An entry is on a leaf or on an interior page, never both.</summary>
-    /// <param name="records">Each entry's record: its key, then its rowid.</param>
+    /// <summary>
+    /// Writes an index's entries, or a WITHOUT ROWID table's rows, given in their order. Each is on a leaf or on an interior page,
+    /// never both.
+    /// </summary>
+    /// <param name="records">Each entry's or row's record.</param>
     /// <returns>The root page.</returns>
     internal uint WriteIndex(IReadOnlyList<byte[]> records)
     {
@@ -56,7 +59,7 @@ internal sealed class SqliteTreeWriter(SqlitePageWriter pages)
         for (int index = 0; index < records.Count; index++)
         {
             byte[] record = records[index];
-            byte[] cell = [.. SqliteVarintEncoder.Encode(record.Length), .. SpillPayload(record, LargestLocalInIndex())];
+            byte[] cell = [.. SqliteVarintEncoder.Encode(record.Length), .. SpillPayload(record, SqlitePayload.LargestLocalInIndex(pages.UsableSize))];
             if (leaf.TryAdd(cell))
             {
                 continue;
@@ -76,9 +79,6 @@ internal sealed class SqliteTreeWriter(SqlitePageWriter pages)
 
         return WriteAbove(leaves, leaf, new SqliteTreeRoot(null, pages.UsableSize), IndexLeaf, IndexInterior);
     }
-
-    // 1.6: X for an index page is ((U-12)*64/255)-23, so that four cells always fit.
-    private int LargestLocalInIndex() => ((pages.UsableSize - 12) * 64 / 255) - 23;
 
     /// <summary>The part of a payload its cell holds, then, when that is not all, the first page of the overflow chain with the rest.</summary>
     private byte[] SpillPayload(byte[] payload, int largestLocal)

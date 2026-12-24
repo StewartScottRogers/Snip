@@ -12,10 +12,10 @@ namespace Snip.Mcp.Protocol;
 internal sealed class McpSession(McpServerInfo serverInfo, IReadOnlyList<IMcpTool> tools, Stream input, Stream output)
 {
     /// <summary>
-    /// The most tool calls in progress at once; one more is refused with a tool error (ADR-0348). A call is in progress until its
-    /// response is being written, so with a limit on each call's result it bounds the memory they take together.
+    /// The most tool calls in progress at once (ADR-0348). A call is in progress until its response is being written, so with a
+    /// limit on each call's result it bounds the memory they take together.
     /// </summary>
-    internal const int MaximumCallsInProgress = 16;
+    internal const int MaximumCallsInProgress = McpServer.MaximumCallsInProgress;
 
     private static readonly string[] SupportedProtocolVersions = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
 

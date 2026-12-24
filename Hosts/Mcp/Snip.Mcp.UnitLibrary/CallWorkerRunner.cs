@@ -1,0 +1,83 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.Text.Json;
+
+namespace Snip.Mcp;
+
+/// <summary>
+/// Runs each tool call in a worker process of its own, so that a call that runs out of memory or of stack ends its worker and
+/// nothing else, and no call sees what another left behind (ADR-0353).
+/// </summary>
+/// <param name="budget">Shares out the memory of the calls in progress.</param>
+/// <param name="workers">Gives each call its worker process.</param>
+public sealed class CallWorkerRunner(CallMemoryBudget budget, ReadyCallWorkers workers)
+{
+    /// <summary>Runs a call to its end, or ends it when it is cancelled.</summary>
+    /// <param name="toolName">A tool of the catalogue the worker serves.</param>
+    /// <param name="arguments">The call's arguments object.</param>
+    /// <param name="cancellationToken">Ends the worker, whatever its command is doing.</param>
+    /// <returns>The command's whole answer, or an error that says why there is none; never a part of an answer.</returns>
+    /// <exception cref="OperationCanceledException">The call was cancelled.</exception>
+    public async Task<CallWorkerAnswer> CallAsync(string toolName, JsonElement arguments, CancellationToken cancellationToken)
+    {
+        using CallMemoryShare? share = budget.TryTake();
+        if (share is null)
+        {
+            return Fail(toolName, $"not started, because less than the {CallMemoryBudget.MinimumShare / (1024 * 1024)} MB a call is started with is left: too little memory is free, or the calls in progress may take the rest. Call again later, or when one of them has been answered.");
+        }
+
+        ICallWorker worker;
+        try
+        {
+            worker = await workers.TakeAsync();
+        }
+        catch (Exception exception) when (exception is Win32Exception or IOException)
+        {
+            return Fail(toolName, $"not started, because the process that runs the command could not be: {exception.Message}");
+        }
+
+        using (worker)
+        {
+            try
+            {
+                return await AskAsync(worker, new CallWorkerRequest(Environment.ProcessId, share.Bytes, toolName, arguments), cancellationToken);
+            }
+            finally
+            {
+                // Before the share is free again.
+                worker.End();
+            }
+        }
+    }
+
+    // On a thread of its own. Reading a process's output blocks a thread on Windows, and calls that take long would leave the
+    // server's thread pool none to answer pings, cancellations and other calls with.
+    private static Task<CallWorkerAnswer> AskAsync(ICallWorker worker, CallWorkerRequest request, CancellationToken cancellationToken) =>
+        Task.Factory.StartNew(() => Ask(worker, request), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default).WaitAsync(cancellationToken);
+
+    private static CallWorkerAnswer Ask(ICallWorker worker, CallWorkerRequest request)
+    {
+        try
+        {
+            CallWorkerMessages.WriteRequest(worker.Input, request);
+            worker.Input.Close();
+            return CallWorkerMessages.ReadAnswer(worker.Output);
+        }
+        catch (IOException)
+        {
+            // Its end of a pipe is closed, so the worker has ended or is ending.
+            return Fail(request.ToolName, DescribeEnd(worker.WaitForExit(), request.MemoryLimit));
+        }
+    }
+
+    private static string DescribeEnd(int exitCode, long memoryLimit)
+    {
+        long megabytes = memoryLimit / (1024 * 1024);
+        string reason = exitCode == CallWorkerProgram.OutOfMemoryExitCode
+            ? string.Create(CultureInfo.InvariantCulture, $"stopped, because the command needed more memory than the {megabytes:N0} MB this call was allowed, or than the computer had free.")
+            : string.Create(CultureInfo.InvariantCulture, $"stopped, because the process that ran the command ended with code {exitCode} (0x{exitCode:X}) before it answered. Most likely its input or its program is nested too deeply, or it needed more memory than the {megabytes:N0} MB this call was allowed.");
+        return $"{reason} None of its output is returned. Ask for less, such as a smaller file, fewer records or a program that does not hold them all at once, make fewer calls at the same time, or run snip at the command line.";
+    }
+
+    private static CallWorkerAnswer Fail(string toolName, string reason) => CallWorkerAnswer.Of(SnipToolResult.Failure(toolName, reason));
+}
