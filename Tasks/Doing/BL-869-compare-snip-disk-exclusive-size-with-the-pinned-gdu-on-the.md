@@ -34,3 +34,4 @@ The SHA-256 of `gdu_darwin_arm64.tgz`, as GitHub gives it for the release asset,
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 038815f0 7a673397.
