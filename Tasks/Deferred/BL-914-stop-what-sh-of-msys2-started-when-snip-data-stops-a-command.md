@@ -1,5 +1,5 @@
 ---
-id: BL-897
+id: BL-914
 title: Stop what sh of MSYS2 started when snip data stops a command on Windows
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-897 — Stop what sh of MSYS2 started when snip data stops a command on Windows
+# BL-914 — Stop what sh of MSYS2 started when snip data stops a command on Windows
 
 ## Goal
 

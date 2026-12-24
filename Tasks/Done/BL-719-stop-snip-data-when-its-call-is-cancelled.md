@@ -41,7 +41,7 @@ Found by BL-617. No Miller project reads `SnipInvocation.Cancellation`, so a lon
 - Differential tests against mlr 6.24.0: Linux 2,592 passed, 9 skipped, 2 failed, which are the two `-I` rows of BL-811. Windows 2,569 passed,
   33 skipped, 1 failed: `Run_CommandThatDoesNotEndByItself_IsStopped` ("fills standard error") took 54 seconds of its 45 beside other work. It
   then passed 3 times of 3, and its command takes as long before this change.
-- BL-897 has what is left: under MSYS2's `sh` on Windows, what `sh` had started runs on.
+- BL-914 has what is left: under MSYS2's `sh` on Windows, what `sh` had started runs on.
 
 ## Log
 
