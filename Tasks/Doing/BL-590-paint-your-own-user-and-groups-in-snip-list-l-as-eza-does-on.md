@@ -33,3 +33,4 @@ BL-290 did the running user's and groups' cells, so that part was cut from this 
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 6b82a23c 31b25e62.
