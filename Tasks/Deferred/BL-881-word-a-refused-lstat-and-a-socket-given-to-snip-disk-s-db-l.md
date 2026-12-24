@@ -1,5 +1,5 @@
 ---
-id: BL-866
+id: BL-881
 title: Word a refused lstat and a socket given to snip disk's --db, -l and --write-config as gdu does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-866 — Word a refused lstat and a socket given to snip disk's --db, -l and --write-config as gdu does
+# BL-881 — Word a refused lstat and a socket given to snip disk's --db, -l and --write-config as gdu does
 
 ## Goal
 

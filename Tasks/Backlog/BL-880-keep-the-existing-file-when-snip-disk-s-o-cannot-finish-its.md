@@ -1,5 +1,5 @@
 ---
-id: BL-865
+id: BL-880
 title: Keep the existing file when snip disk's -o cannot finish its export
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-865 — Keep the existing file when snip disk's -o cannot finish its export
+# BL-880 — Keep the existing file when snip disk's -o cannot finish its export
 
 ## Goal
 
