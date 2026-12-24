@@ -33,3 +33,4 @@ Decide the limit and record it in an ADR. A writer that throws once the limit is
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: 0020585a a2928fdf 45a3a303.
