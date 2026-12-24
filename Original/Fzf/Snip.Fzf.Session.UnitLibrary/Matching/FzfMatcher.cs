@@ -117,7 +117,7 @@ public sealed class FzfMatcher
         {
             // Stay on the matcher's scheduler between searches, so a test's scheduler sees every step.
             FzfMatchResult? result = await SearchAsync(request, cancellation).ConfigureAwait(true);
-            Publish(result, cancellation);
+            Publish(request, result, cancellation);
         }
     }
 
@@ -151,7 +151,7 @@ public sealed class FzfMatcher
         }
     }
 
-    private void Publish(FzfMatchResult? result, CancellationToken cancellation)
+    private void Publish(FzfMatchRequest request, FzfMatchResult? result, CancellationToken cancellation)
     {
         lock (gate)
         {
@@ -161,7 +161,7 @@ public sealed class FzfMatcher
             }
 
             latest = result;
-            events.Writer.TryWrite(new FzfResultsChanged(result));
+            events.Writer.TryWrite(new FzfResultsChanged(result, request));
         }
     }
 

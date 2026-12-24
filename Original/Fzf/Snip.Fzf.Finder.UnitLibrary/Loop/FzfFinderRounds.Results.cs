@@ -38,11 +38,11 @@ internal sealed partial class FzfFinderRounds
     /// <returns>A task that ends when the actions have run.</returns>
     public async ValueTask ShowResultsAsync(FzfMatchResult results, CancellationToken cancellationToken)
     {
-        ApplyKeepingRow(session.List.Receive(session.Candidates.WithFirstKeptIndex(results)));
-
-        // The last results of candidates a reload replaces are not what wait waits for.
-        bool isHeldBack = results.IsFinal && !session.Candidates.IsReading && EndWait();
-        eventsBeforeStart.AddRange(EventsOf(results));
+        // Only the last search asked for has every item: an older one, or one of candidates a reload replaces, is not what wait waits for.
+        bool isFinal = results.IsFinal && session.Search.AreResultsCurrent && !session.Candidates.IsReading;
+        ApplyKeepingRow(session.List.Receive(session.Candidates.WithFirstKeptIndex(results with { IsFinal = isFinal })));
+        bool isHeldBack = isFinal && EndWait();
+        eventsBeforeStart.AddRange(EventsOf(results.Count, isFinal, results.IsFinal && session.Search.AreResultsCurrent));
         if (Start is not null)
         {
             await Start.OnResultsAsync(cancellationToken);
@@ -77,22 +77,21 @@ internal sealed partial class FzfFinderRounds
         return session.Dispatcher.ReportSearchFinished();
     }
 
-    private IEnumerable<FzfBindingTrigger> EventsOf(FzfMatchResult results)
+    private IEnumerable<FzfBindingTrigger> EventsOf(int count, bool isFinal, bool hasLoaded)
     {
-        if (session.Candidates.IsLoadPending)
+        if (hasLoaded && session.Candidates.IsLoadPending)
         {
             session.Candidates.TakeLoad();
             yield return FzfTriggerEvents.Load;
         }
 
-        bool isReading = session.Candidates.IsReading;
-        if (!isReading && results.Count <= 1)
+        if (isFinal && count <= 1)
         {
-            yield return results.Count == 0 ? FzfTriggerEvents.Zero : FzfTriggerEvents.One;
+            yield return count == 0 ? FzfTriggerEvents.Zero : FzfTriggerEvents.One;
         }
 
         yield return FzfTriggerEvents.Result;
-        if (!isReading)
+        if (isFinal)
         {
             yield return FzfTriggerEvents.ResultFinal;
         }
@@ -136,7 +135,7 @@ internal sealed partial class FzfFinderRounds
     {
         FzfSelection selection = session.Selection;
         bool dropsMarks = DropsUnmatchedMarks && selection.Results.Revision != results.Revision;
-        selection.ApplyResults(results);
+        selection.ApplyResults(results, endsReload: !session.Search.AreResultsFromBeforeReload);
         if (CursorItemIndex is int item && results.FindIndex(item) is >= 0 and int position)
         {
             selection.SetCursor(position);

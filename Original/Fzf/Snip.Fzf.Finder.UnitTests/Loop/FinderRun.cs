@@ -17,7 +17,7 @@ internal sealed class FinderRun
     private readonly MemoryStream errorOutput = new();
     private readonly Task<int> running;
 
-    private FinderRun(string[] arguments, ScriptedCandidates candidates, FzfFinderPart[] parts, ObservedTerminal terminal, IFzfProcessRunner? commands = null)
+    private FinderRun(string[] arguments, ScriptedCandidates candidates, FzfFinderPart[] parts, ObservedTerminal terminal, IFzfProcessRunner? commands = null, HeldSearches? searches = null)
     {
         Candidates = candidates;
         Terminal = terminal;
@@ -31,6 +31,7 @@ internal sealed class FinderRun
                 TemporaryFiles = TemporaryFiles,
                 ErrorOutput = errorOutput,
                 ProcessRunner = commands ?? new ScriptedProcessRunner(),
+                SearchScheduler = searches ?? TaskScheduler.Default,
             },
             interrupt.Token);
     }
@@ -72,6 +73,10 @@ internal sealed class FinderRun
 
     /// <summary>Starts a finder with a part on candidates the test goes on to send.</summary>
     public static FinderRun With(FzfFinderPart[] parts, ScriptedCandidates candidates, string[] arguments) => new(arguments, candidates, parts, ScreenOf(40, 10));
+
+    /// <summary>Starts a finder with parts and what runs its commands and searches, on candidates the test may go on to send.</summary>
+    public static FinderRun With(FzfFinderPart[] parts, ScriptedCandidates candidates, string[] arguments, IFzfProcessRunner commands, HeldSearches searches) =>
+        new(arguments, candidates, parts, ScreenOf(40, 10), commands, searches);
 
     public static ObservedTerminal ScreenOf(int columns, int rows) => new(new TerminalSize(columns, rows));
 

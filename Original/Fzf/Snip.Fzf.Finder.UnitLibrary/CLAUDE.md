@@ -22,15 +22,15 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 - `FzfFinderSession.ProvideCommandServices` gives every part what a command needs, before the parts attach:
   `FzfPlaceholderExpander`, `IFzfPlaceholderState`, `IFzfChildEnvironmentSource` (both read the state when asked),
   `FzfShell`, `IFzfProcessRunner`, `IFzfSettingsService`, `FzfPreviewPane` and `FzfSectionClicks`.
-  `FzfFinderActivity` keeps the last key and the idle time. Variables come from `Display.Look` and `IFzfSettingsService`, so a command sees what actions changed.
+  Variables come from `Display.Look` and `IFzfSettingsService`, so a command sees what actions changed.
 - `FzfFinderRounds` is the body of `Terminal.Loop`: keys, pastes, resizes, timers, jump mode, then `focus`, a new search
   when the round asked for one, and a drawing. `FzfFinderRounds.Results.cs` is `UpdateList` and its events.
 - `FzfTerminalReader` reads the next event only when the last is handled, so a command that borrows the terminal gets
   the keys typed after it. `FzfFinderSession.LendTerminalAsync` lends it and takes it back, whatever happens.
 - `FzfFinderStart` decides when the finder shows itself (`--select-1`, `--exit-0`, `--sync`, `--height=~N`), and
   `FzfFinderEnding` keeps the first request to end it; `RequestEnd` ends it with something else, such as `become`.
-- `wait`: `FzfFinderSearch.IsPending`, `Finish` and the results step do what the Actions library's CLAUDE.md asks. The loop
-  drops mouse events while it waits, so a part never sees them; after 200 ms the counter shows `(..)`.
+- `wait` ends, and `load`, `zero`, `one` and `result-final` come, only with the final results of the last search asked for; results
+  a newer query overtook are dropped (ADR-0325). The loop drops mouse events meanwhile; after 200 ms the counter shows `(..)`.
 
 ## Adding a group of services
 
@@ -107,4 +107,3 @@ An action whose service no part provides throws `InvalidOperationException` and 
 
 - `FinderRun` runs a finder on a scripted terminal, `ManualClock` and `ScriptedCandidates`. Wait with `SeesAsync`, which
   completes when a write makes the screen show the text, and with `Clock.ElapseAsync`; never sleep.
-- `FzfFinderCapture` is fzf's own output for the fixed scenario; the finder's frame must equal it cell for cell.

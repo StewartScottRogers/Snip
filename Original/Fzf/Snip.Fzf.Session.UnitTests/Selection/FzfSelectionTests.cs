@@ -359,6 +359,25 @@ public sealed class FzfSelectionTests
     }
 
     [TestMethod]
+    public void ApplyResults_OfASearchFromBeforeTheReload_KeepsLookingForTheKey()
+    {
+        SelectionFixture before = new("k1 a", "k2 b");
+        SelectionFixture after = new("k3 c", "k2 d");
+        FzfSelection selection = new(new FzfSelectionSettings { Track = true, IdNth = [new FzfFieldRange(1, 1)] });
+        selection.ApplyResults(before.Result("k1 a|k2 b"));
+        selection.SetCursor(1);
+
+        selection.BeginReload(sync: false);
+        selection.ApplyResults(before.Result("k2 b"), endsReload: false);
+        bool blockedByOldItems = selection.IsTrackBlocked;
+        selection.ApplyResults(after.Result("k3 c|k2 d", revision: new FzfRevision(1, 0)));
+
+        Assert.IsTrue(blockedByOldItems);
+        Assert.IsFalse(selection.IsTrackBlocked);
+        Assert.AreEqual(1, selection.Cursor);
+    }
+
+    [TestMethod]
     public void ApplyResults_ReloadFinishedWithoutTheKey_StopsLooking()
     {
         SelectionFixture before = new("k1 a", "k2 b");

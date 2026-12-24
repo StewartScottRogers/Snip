@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: port
 depends-on: []
-touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderSearch.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderRounds.Results.cs, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop]
+touches: [Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderSearch.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/Loop/FzfFinderRounds.Results.cs, Original/Fzf/Snip.Fzf.Finder.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Finder.UnitTests/Loop, Original/Fzf/Snip.Fzf.Session.UnitLibrary/Matching/FzfMatcher.cs, Original/Fzf/Snip.Fzf.Session.UnitLibrary/Matching/FzfResultsChanged.cs, Original/Fzf/Snip.Fzf.Session.UnitLibrary/Selection/FzfSelection.cs, Original/Fzf/Snip.Fzf.Session.UnitLibrary/CLAUDE.md, Original/Fzf/Snip.Fzf.Session.UnitTests, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/Keymap/FzfActionDispatcher.cs, Original/Fzf/Snip.Fzf.Actions.UnitLibrary/CLAUDE.md, Documentation/Product/Upstreams/Fzf.md, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-23
 completed:
@@ -29,6 +29,20 @@ A paused search, a cached result, `reload`, `change-nth` and `toggle-sort` also 
 - [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 -Library Snip.Fzf.Finder.UnitLibrary passes every gate.
 
 ## Notes
+
+The cause read from the code was right: tests that hold the searches (`HeldSearches`, `FzfFinderLateResultTests`) and put the old final result between the key and the new search gave the old list's item before the fix. Under `script` on Linux the build before the fix gave it in 1 of 60 runs, the fixed build in 0 of 300.
+
+fzf 0.76.0 has the same fault and accepts it in a source comment: 1 of 400 runs for `m` then `change-query(lib)+wait+accept`, and 3 of 3 for `reload` just after typing on 3,000,000 lines. ADR-0325 records why `snip fuzzy` does not follow it.
+
+Same cause, also fixed: `load`, `zero`, `one` and `result-final` raised for a partial or old list once reading had ended; the tracked item (`--track --id-nth`) taken from the old list during `reload` and `reload-sync`; marks dropped by the old matches after `change-with-nth`.
+
+Two more faults of `wait`, not timing: `search(lib)`, then `change-query(lib)+wait` waited for ever, and `search(...)+wait` and `transform-search(...)+wait` did not wait. fzf does neither.
+
+Compared with fzf on Linux under `script`, one run each, equal in what is printed: `change-query` (once, twice, back to the first text, no match), `search`, `transform-search`, `disable-search`, `enable-search`, `toggle-search`, `toggle-sort`, `change-nth`, `exclude`, a hidden input, a query cut at 1,000 characters, `reload-sync`, and tracked `reload` and `reload-sync`. Only unit tests cover: abort, cancel and keys during the wait, `become` and `execute` after it, `--select-1`, `--exit-0`, a cached result, an empty list and a list still being read. `--filter` does not use the finder.
+
+The number of `result` events was not always the same: BL-784. The cursor's row when a tracked item is gone: BL-783.
+
+Touches widened to the Session library, because only the matcher can say which search a result answers, and to the documents that said otherwise; no task in Doing named them.
 
 ## Log
 

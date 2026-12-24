@@ -63,8 +63,8 @@ public sealed class FzfActionDispatcher
     public string LastActionName { get; private set; } = FzfExportedActionName.BeforeAnyAction;
 
     /// <summary>
-    /// Ends the wait of <c>wait</c>, if there is one. The finder calls it for every final search result, whichever search
-    /// it belongs to, once the result is in place and <see cref="IFzfDispatchState.IsSearchPending"/> no longer counts
+    /// Ends the wait of <c>wait</c>, if there is one. The finder calls it for the final result of the last search asked for, not
+    /// for that of a search before it (ADR-0325), once the result is in place and <see cref="IFzfDispatchState.IsSearchPending"/> no longer counts
     /// that search. The actions held back run at the start of the next round, whatever raises it.
     /// </summary>
     /// <returns>Whether actions were held back, so the finder must start a round with <see cref="DispatchHeldBackActionsAsync"/> unless another comes first.</returns>

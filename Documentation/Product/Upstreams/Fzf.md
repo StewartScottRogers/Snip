@@ -278,6 +278,8 @@ The entries for `fuzzy` in `Conformance/Harness/Snip.Conformance.UnitTests/Known
 - A terminal's bracketed paste mode report that is broken off or never ends is dropped; fzf types it into the
   query. On Windows a finder that ends or runs a command leaves the mode on when the terminal reported it on; fzf turns it off
   (ADR-0231).
+- Results of an older search do not end `wait` or the wait for a tracked item, nor raise `load`, `zero`, `one` or `result-final`; in fzf
+  they can, depending on timing (ADR-0325).
 
 ### Known gaps
 
