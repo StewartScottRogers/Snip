@@ -35,9 +35,9 @@ Found by BL-630, whose verbs could not do either through `Snip.Miller.Verbs.Cont
 - `VerbStoppedException` had gained `ExitCode` before this task (ADR-0262), so `gap` only had to set it. No new ADR: every answer is mlr's, and ADR-0124 covers the panics.
 - mlr copies its reader options into a `join` as it builds it, so the left file is relaxed only when `skip-trivial-records` comes before the `join` (measured). `--implicit-csv-header` with TSV, `--allow-ragged-csv-input` and CSV-lite are not relaxed.
 - No main flag or `.mlrrc` line does what the verb does.
-- Panics: each verb of mlr was run with its flags given 0, -1, 2, a comma, an empty word, the smallest int and nothing. Besides `gap -n 0`, snip differs for an empty word where a flag, verb or first file may stand (BL-854), in the number `top -n` and `stats1 -w` print (BL-856), and for `head` and `tail` with `-n -9223372036854775808` (ADR-0124).
-- Differential tests with mlr 6.24.0: Windows 2,392 passed, 0 failed, 31 skipped; Linux x64 container 2,411 passed, 3 failed, 9 skipped. The three are not of this task: two are BL-811, one is a deadlock of mlr itself (BL-855).
-- The TSV reader's byte order mark and its empty line under an implicit header are BL-853.
+- Panics: each verb of mlr was run with its flags given 0, -1, 2, a comma, an empty word, the smallest int and nothing. Besides `gap -n 0`, snip differs for an empty word where a flag, verb or first file may stand (BL-858), in the number `top -n` and `stats1 -w` print (BL-860), and for `head` and `tail` with `-n -9223372036854775808` (ADR-0124).
+- Differential tests with mlr 6.24.0: Windows 2,392 passed, 0 failed, 31 skipped; Linux x64 container 2,411 passed, 3 failed, 9 skipped. The three are not of this task: two are BL-811, one is a deadlock of mlr itself (BL-859).
+- The TSV reader's byte order mark and its empty line under an implicit header are BL-857.
 
 ## Log
 

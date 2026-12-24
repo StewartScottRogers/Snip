@@ -1,5 +1,5 @@
 ---
-id: BL-856
+id: BL-860
 title: Count the program's name in the panic text of snip data's stats1 -w and top -n without a value
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-856 — Count the program's name in the panic text of snip data's stats1 -w and top -n without a value
+# BL-860 — Count the program's name in the panic text of snip data's stats1 -w and top -n without a value
 
 ## Goal
 

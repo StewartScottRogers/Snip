@@ -1,5 +1,5 @@
 ---
-id: BL-855
+id: BL-859
 title: Fix flaky CI test: run the two-head Miller cases again when mlr itself deadlocks
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-855 — Fix flaky CI test: run the two-head Miller cases again when mlr itself deadlocks
+# BL-859 — Fix flaky CI test: run the two-head Miller cases again when mlr itself deadlocks
 
 ## Goal
 

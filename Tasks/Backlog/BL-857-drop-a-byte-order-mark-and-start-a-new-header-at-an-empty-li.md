@@ -1,5 +1,5 @@
 ---
-id: BL-853
+id: BL-857
 title: Drop a byte order mark and start a new header at an empty line in snip data's TSV reader as mlr does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-853 — Drop a byte order mark and start a new header at an empty line in snip data's TSV reader as mlr does
+# BL-857 — Drop a byte order mark and start a new header at an empty line in snip data's TSV reader as mlr does
 
 ## Goal
 
