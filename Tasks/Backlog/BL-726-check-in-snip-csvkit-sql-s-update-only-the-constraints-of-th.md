@@ -28,6 +28,7 @@ Found by BL-458 (ADR-0172); only a database file whose rows break their own cons
 ## Notes
 
 - 2026-12-24 (BL-928): Raised from Low to Normal, because it meets the rule of ADR-0395: it can delete or overwrite another row of the user's database file than SQLite does, without a message. Narrowed to that: the other half, an UPDATE refused because the row already breaks a constraint it does not set, fails the rule and is a line in `KnownDifferences.txt`.
+- 2026-12-24 (BL-725): `SqlUniqueIndex.FindConflict` now gives the row with the smallest rowid, not the one added first, from a sorted set for each key.
 
 ## Log
 
