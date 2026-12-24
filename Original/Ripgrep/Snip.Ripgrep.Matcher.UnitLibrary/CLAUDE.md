@@ -13,6 +13,10 @@ makes .NET number their groups in the order they open, as rg does: .NET alone nu
 expression. Never copy a part of the pattern into the expression: .NET reads much of PCRE2's syntax as something else without an error. What
 .NET cannot match as PCRE2 does is refused with `Pcre2Fault.Unsupported`, never approximated. PCRE2's source was not read: measure rg.
 
+Which letters are one when case is ignored comes from the table in `CaseFolding`, never from .NET (`RegexOptions.IgnoreCase`, `char.ToUpperInvariant`), which leaves
+some out and answers otherwise in the built snip than in unit tests (ADR-0034). `CaseFoldingRewriter` applies it to the default engine's expressions, and
+`Pcre2Characters.Fold` and `BackReferenceText` to those of -P. Only patterns that turn Unicode off are still compiled with `IgnoreCase` (BL-505).
+
 `PatternLimits` refuses what rg's engine does of a valid pattern: a NUL that no match can hold, what ends a line (`NamedTerminator`), parts
 too deep in one another, and a compiled size over `--regex-size-limit` (ADR-0352). It works on `Snip.RustRegex.Structure`, not on the
 expression, and before .NET compiles anything: a pattern can be hostile, so keep that order.

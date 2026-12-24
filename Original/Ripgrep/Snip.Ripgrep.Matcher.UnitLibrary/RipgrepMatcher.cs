@@ -67,8 +67,8 @@ public sealed class RipgrepMatcher
         string wrapped = Wrap(CaptureGroups.NumberInOpeningOrder(TranslateRust(joined, options)), options);
         IReadOnlyCollection<PatternAtom> atoms = PatternAtomReader.Read(wrapped, dotAll);
         LineTerminator anchored = AnchoredTerminator(options);
-        string rewritten = new ExpressionRewriter(anchored, dotAll, options.NoUnicode).Rewrite(wrapped);
-        RegexOptions regexOptions = RegexOptionsFor(options, anchored, dotAll);
+        (string rewritten, RegexOptions regexOptions) = FoldCase(
+            new ExpressionRewriter(anchored, dotAll, options.NoUnicode).Rewrite(wrapped), RegexOptionsFor(options, anchored, dotAll), options);
         CompiledPattern compiled = new(rewritten, regexOptions, options);
 
         // For text with bytes that are not UTF-8, which few files hold.
@@ -112,6 +112,11 @@ public sealed class RipgrepMatcher
 
     private static bool MatchesBytes(MatcherOptions options) =>
         options.NoUnicode || (!options.FixedStrings && options.Patterns.Any(ByteFlag.IsMatch));
+
+    /// <summary>Writes all forms of each letter into an expression that ignores case. One that matches bytes keeps .NET's own folding.</summary>
+    private static (string Expression, RegexOptions Options) FoldCase(string expression, RegexOptions regexOptions, MatcherOptions options) => MatchesBytes(options)
+        ? (expression, regexOptions)
+        : (CaseFoldingRewriter.Rewrite(expression, regexOptions), regexOptions & ~RegexOptions.IgnoreCase);
 
     private static IEnumerable<CapturedMatch> FindEach(CompiledPattern pattern, string text, int start)
     {

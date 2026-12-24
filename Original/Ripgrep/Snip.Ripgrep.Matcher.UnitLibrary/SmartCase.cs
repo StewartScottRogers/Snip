@@ -20,7 +20,7 @@ internal static class SmartCase
         bool anyLiteral = false;
         foreach (string pattern in patterns)
         {
-            (bool literal, bool uppercase) = fixedStrings ? (pattern.Length > 0, pattern.Any(char.IsUpper)) : ScanRegex(pattern);
+            (bool literal, bool uppercase) = fixedStrings ? (pattern.Length > 0, Enumerable.Range(0, pattern.Length).Any(index => CaseFolding.IsUppercaseAt(pattern, index))) : ScanRegex(pattern);
             if (uppercase)
             {
                 return false;
@@ -41,7 +41,7 @@ internal static class SmartCase
         {
             string? literal = ReadAt(pattern, ref index);
             anyLiteral |= literal is not null;
-            anyUppercase |= literal is not null && char.IsUpper(literal, 0);
+            anyUppercase |= literal is not null && CaseFolding.IsUppercaseAt(literal, 0);
         }
 
         return (anyLiteral, anyUppercase);
@@ -56,8 +56,8 @@ internal static class SmartCase
         }
 
         int next = SkipConstruct(pattern, index);
-        string? literal = next == index ? pattern[index].ToString() : null;
-        index = Math.Max(next, index + 1);
+        string? literal = next == index ? pattern.Substring(index, char.IsSurrogatePair(pattern, index) ? 2 : 1) : null;
+        index = Math.Max(next, index + (literal?.Length ?? 0));
         return literal;
     }
 

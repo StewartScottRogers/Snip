@@ -18,6 +18,13 @@ public sealed class SmartCaseTests
     [DataRow("\\.|lu", true)]
     [DataRow("\\Sar", true)]
     [DataRow("Foo", false)]
+    [DataRow("\u2160|lu", false)]
+    [DataRow("\u2170|lu", true)]
+    [DataRow("\u24B6|lu", false)]
+    [DataRow("\\x{2160}|lu", false)]
+    [DataRow("\u01C5|lu", true)]
+    [DataRow("\uD801\uDC00|lu", false)]
+    [DataRow("\uD801\uDC28|lu", true)]
     public void IgnoresCase_RegexPattern_FollowsRipgrepsSmartCaseRule(string pattern, bool expected)
     {
         bool ignores = SmartCase.IgnoresCase([pattern], fixedStrings: false);

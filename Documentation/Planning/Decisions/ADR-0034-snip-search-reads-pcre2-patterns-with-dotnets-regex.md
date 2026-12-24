@@ -1,8 +1,8 @@
 # ADR-0034 — snip search reads -P (PCRE2) patterns with .NET's regular expressions
 
 - **Status:** Accepted
-- **Date:** 2026-12-17, rewritten 2026-12-24 (BL-506)
-- **Decided by:** Claude under Stewart's delegation (BL-060, BL-486, BL-506)
+- **Date:** 2026-12-17, rewritten 2026-12-24 (BL-506), case folding for both engines added 2026-12-24 (BL-899)
+- **Decided by:** Claude under Stewart's delegation (BL-060, BL-486, BL-506, BL-899)
 
 ## Context
 
@@ -36,8 +36,18 @@ with `|`, and wrapped for `-w` or `-x`.
 **What .NET cannot match as PCRE2 does is refused, never approximated**, in the form of ripgrep's own error:
 `rg: PCRE2: error compiling pattern at offset N: snip search does not support ...`, with exit code 2.
 
-snip is built with `InvariantGlobalization`, in which .NET leaves out pairs of letters such as `s` and `ſ`, so a check of classes or case
-has to run the built `snip`: unit tests run without that setting. The pairs left out are in `Pcre2Characters.AddedForms`.
+**Which letters are one when case is ignored comes from a table, `CaseFolding`, for the default engine too.** .NET's regular expressions leave out 50
+pairs that rg 16.0.0 folds, such as `s` and `ſ`, `σ` and `ς` or `µ` and `μ`, and its other case functions depend on `InvariantGlobalization`, with which
+snip is built, and on the computer's ICU. The table was measured with rg for every code point: 2,938 letters in 1,454 groups, the same with both engines.
+
+- `CaseFoldingRewriter` writes the default engine's expression with all forms of each letter in classes, and it is compiled without `IgnoreCase`. A
+  class is folded before it is negated, and `\p{Lu}` holds what is a form of an uppercase letter, as in rg; .NET takes it for all cased letters.
+- `BackReferenceText` gives a text one form of each letter before a pattern with a backreference that ignores case is matched, because .NET's
+  backreference has the same gaps and there is no other way to write one.
+- `-S` heeds case for what Unicode calls uppercase, which is more than uppercase letters: `Ⅰ` and `Ⓐ` too.
+- Patterns that turn Unicode off (`--no-unicode`, `(?-u)`) keep .NET's folding in the default engine (BL-505).
+
+A check of classes or case still has to run the built `snip`: unit tests run without `InvariantGlobalization`.
 
 The time limit of ADR-0301 holds for these expressions, and prints PCRE2's own `match limit exceeded`.
 
@@ -54,6 +64,9 @@ The time limit of ADR-0301 holds for these expressions, and prints PCRE2's own `
   of what can match no text, such as `(?:a?)+?b`; and more than 3,000 classes such as `\w` in one pattern.
 - With `--no-unicode` PCRE2 matches bytes and snip characters (BL-901): `.` and `\W` match `é` once where rg matches each of its two bytes. A
   byte past 7F in the pattern as a number, in a class or repeated is refused.
+- A backreference that ignores case misses those 50 pairs when the pattern also has one that heeds case, and for a letter of which another part of the
+  pattern takes some forms only, as in `(?i)(\w)\1(?-i)σ`.
+- In the default engine letters past U+FFFF keep their case (BL-817).
 - PCRE2's limits are worked out, not measured, so close to the greatest compiled size rg can decide otherwise, and rg refuses more than about
   a thousand look-behinds of several lengths as too complicated, which snip searches for.
 - How rg prints and counts matches it finds again in its buffer is another matter, the same for both engines (BL-755).

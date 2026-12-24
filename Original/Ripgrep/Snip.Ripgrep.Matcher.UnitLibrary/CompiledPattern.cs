@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Snip.Ripgrep.Matcher.Pcre2;
 using Snip.Ripgrep.Matcher.Simulation;
 
 namespace Snip.Ripgrep.Matcher;
@@ -18,6 +19,7 @@ internal sealed class CompiledPattern
     private readonly Regex? linear;
     private readonly SimulatedPattern? simulated;
     private readonly IReadOnlyDictionary<string, int>? groupNumbers;
+    private readonly BackReferenceText? backReferences;
     private readonly bool isPcre2;
     private volatile bool usesLinearOnly;
 
@@ -26,8 +28,11 @@ internal sealed class CompiledPattern
     /// <param name="options">Its options.</param>
     /// <param name="settings">Whether it was written for <c>-P</c>, whose captures and limits are a backtracking engine's, and the time limits.</param>
     /// <param name="groupNumbers">The numbers of the named groups, when the expression does not name them itself.</param>
-    public CompiledPattern(string expression, RegexOptions options, MatcherOptions settings, IReadOnlyDictionary<string, int>? groupNumbers = null)
+    /// <param name="backReferences">What the text is prepared with for backreferences that ignore case; null when it needs nothing.</param>
+    public CompiledPattern(
+        string expression, RegexOptions options, MatcherOptions settings, IReadOnlyDictionary<string, int>? groupNumbers = null, BackReferenceText? backReferences = null)
     {
+        this.backReferences = backReferences;
         this.groupNumbers = groupNumbers;
         isPcre2 = settings.Pcre2;
         simulated = isPcre2 ? null : SimulatedPattern.ReadIfNeeded(expression, options, settings.BacktrackingLimit);
@@ -55,14 +60,14 @@ internal sealed class CompiledPattern
     /// <param name="start">Where the search starts.</param>
     /// <exception cref="PatternSearchException">The search took too long, or .NET failed.</exception>
     public CapturedMatch? FindInContext(string text, int start) =>
-        simulated is null ? Search(text, regex => regex.Match(text, start)) : simulated.Find(text, 0, start);
+        simulated is null ? Search(text, (regex, searched) => regex.Match(searched, start)) : simulated.Find(text, 0, start);
 
     /// <summary>The leftmost match at or after <paramref name="start"/>, as if the text began there; null when there is none.</summary>
     /// <param name="text">The text.</param>
     /// <param name="start">Where the search starts.</param>
     /// <exception cref="PatternSearchException">The search took too long, or .NET failed.</exception>
     public CapturedMatch? FindInRest(string text, int start) =>
-        simulated is null ? Search(text, regex => regex.Match(text, start, text.Length - start)) : simulated.Find(text, start, start);
+        simulated is null ? Search(text, (regex, searched) => regex.Match(searched, start, text.Length - start)) : simulated.Find(text, start, start);
 
     /// <summary>Compiles for the engine that does not backtrack; null when the expression has a look-around or is too large for it.</summary>
     private static Regex? CompileLinear(string expression, RegexOptions options)
@@ -77,12 +82,13 @@ internal sealed class CompiledPattern
         }
     }
 
-    private RegexMatch? Search(string text, Func<Regex, Match> find)
+    private RegexMatch? Search(string text, Func<Regex, string, Match> find)
     {
+        string searched = backReferences?.Unify(text) ?? text;
         Match match;
         try
         {
-            match = usesLinearOnly ? find(linear!) : SearchWithLimit(find);
+            match = usesLinearOnly ? find(linear!, searched) : SearchWithLimit(searched, find);
         }
         catch (Exception defect) when (defect is not PatternSearchException)
         {
@@ -97,11 +103,11 @@ internal sealed class CompiledPattern
         return match.Success ? new RegexMatch(match, groupNumbers) : null;
     }
 
-    private Match SearchWithLimit(Func<Regex, Match> find)
+    private Match SearchWithLimit(string searched, Func<Regex, string, Match> find)
     {
         try
         {
-            return find(backtracking);
+            return find(backtracking, searched);
         }
         catch (RegexMatchTimeoutException timeout) when (linear is null)
         {
@@ -110,7 +116,7 @@ internal sealed class CompiledPattern
         catch (RegexMatchTimeoutException)
         {
             usesLinearOnly = true;
-            return find(linear!);
+            return find(linear!, searched);
         }
     }
 
