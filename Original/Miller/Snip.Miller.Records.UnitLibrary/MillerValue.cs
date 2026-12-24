@@ -88,9 +88,22 @@ public sealed class MillerValue
     /// Gets the text Miller prints for the value: the text it was read from, a computed number as
     /// Miller formats it, <c>true</c> or <c>false</c>, nothing for absent, <c>(error)</c> for error
     /// and lowercase hex for bytes (nothing for no bytes).
+    /// A float has the text the run's <see cref="MillerFloatOutputFormat"/> gives it, if that gives one: Go's <c>String()</c>.
     /// </summary>
     /// <exception cref="InvalidOperationException">The value is a map or an array, which the output format writes.</exception>
-    public string OutputText => this.outputText ??= this.Kind switch
+    public string OutputText =>
+        this.Kind == MillerValueKind.Float && MillerFloatOutputFormat.CurrentFormatFloat is Func<double, string> formatFloat
+            ? formatFloat(this.floatValue)
+            : this.UnformattedText;
+
+    /// <summary>
+    /// Gets the text the value was read from whatever the run's <see cref="MillerFloatOutputFormat"/>, and <see cref="OutputText"/> for a
+    /// value that was not read from text: Go's <c>OriginalString()</c>, which mlr counts lengths and distinct values with.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The value is a map or an array, which the output format writes.</exception>
+    public string OriginalText => this.outputText ?? this.OutputText;
+
+    private string UnformattedText => this.outputText ??= this.Kind switch
     {
         MillerValueKind.Int => MillerNumberFormatter.FormatInt(this.intValue),
         MillerValueKind.Float => MillerNumberFormatter.FormatFloat(this.floatValue),

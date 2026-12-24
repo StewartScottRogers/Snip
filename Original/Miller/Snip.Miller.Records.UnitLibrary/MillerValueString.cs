@@ -65,7 +65,22 @@ public static class MillerValueString
         return writer.Text.ToString();
     }
 
-    /// <summary>Counts the characters of the text <see cref="Of"/> gives, as Miller's <c>UTF8Strlen</c> does, without making the text.</summary>
+    /// <summary>
+    /// Gives a text to count distinct values by, as Miller's <c>OriginalString()</c> does: that of <see cref="KeyOf"/>, but a float read
+    /// from text keeps that text whatever the run's <see cref="MillerFloatOutputFormat"/>.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The text.</returns>
+    public static string OriginalKeyOf(MillerValue value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return NestedValueTextWriter.IsCollection(value) ? KeyOf(value) : value.OriginalText;
+    }
+
+    /// <summary>
+    /// Counts the characters of the text <see cref="Of"/> gives, as Miller's <c>UTF8Strlen</c> of <c>OriginalString()</c> does, without
+    /// making the text: a float read from text counts as it was read.
+    /// </summary>
     /// <param name="value">The value.</param>
     /// <returns>The number of code points.</returns>
     public static long CodePointLengthOf(MillerValue value)
@@ -73,7 +88,7 @@ public static class MillerValueString
         ArgumentNullException.ThrowIfNull(value);
         if (!NestedValueTextWriter.IsCollection(value))
         {
-            return CodePointLength(value.OutputText);
+            return CodePointLength(value.OriginalText);
         }
 
         NestedValueTextWriter writer = new(WidestKeyIndentation);

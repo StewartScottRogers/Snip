@@ -89,7 +89,8 @@ internal static class MillerJsonEncoder
             return MillerNumberFormatter.FormatInt(value.IntValue);
         }
 
-        return MillerJsonDecoder.IsJsonNumber(value.OutputText) ? value.OutputText : MillerNumberFormatter.FormatFloat(value.FloatValue);
+        string text = value.OutputText;
+        return MillerJsonDecoder.IsJsonNumber(text) ? text : MillerNumberFormatter.FormatFloat(value.FloatValue);
     }
 
     /// <summary>Writes a string as Miller does: quoted, with backslash, quote and control characters escaped.</summary>

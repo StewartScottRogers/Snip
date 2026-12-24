@@ -9,7 +9,7 @@ internal static class CountingFunctions
     {
         registry.Register("count", StatsCollection.OverElements((elements, _) => MillerValue.FromInt(elements.Count)));
         registry.Register("null_count", StatsCollection.OverElements((elements, _) => MillerValue.FromInt(elements.Count(element => element.Kind is MillerValueKind.Empty or MillerValueKind.Null))));
-        registry.Register("distinct_count", StatsCollection.OverElements((elements, _) => MillerValue.FromInt(elements.Select(MillerValueString.KeyOf).Distinct(StringComparer.Ordinal).Count())));
+        registry.Register("distinct_count", StatsCollection.OverElements((elements, _) => MillerValue.FromInt(elements.Select(MillerValueString.OriginalKeyOf).Distinct(StringComparer.Ordinal).Count())));
         registry.Register("mode", StatsCollection.OverElements((elements, _) => ModeOrAntimode(elements, preferMore: true)));
         registry.Register("antimode", StatsCollection.OverElements((elements, _) => ModeOrAntimode(elements, preferMore: false)));
     }
@@ -29,7 +29,7 @@ internal static class CountingFunctions
         List<(string Text, MillerValue Representative)> firstSeen = [];
         foreach (MillerValue element in elements)
         {
-            string text = MillerValueString.KeyOf(element);
+            string text = MillerValueString.OriginalKeyOf(element);
             if (!counts.TryAdd(text, 1))
             {
                 counts[text]++;

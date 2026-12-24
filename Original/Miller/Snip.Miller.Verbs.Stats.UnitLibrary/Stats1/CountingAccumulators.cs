@@ -45,7 +45,7 @@ internal sealed class DistinctCountAccumulator : IStats1Accumulator
     private readonly HashSet<string> distinct = new(StringComparer.Ordinal);
 
     /// <inheritdoc/>
-    public void Ingest(MillerValue value) => this.distinct.Add(MillerValueString.KeyOf(value));
+    public void Ingest(MillerValue value) => this.distinct.Add(MillerValueString.OriginalKeyOf(value));
 
     /// <inheritdoc/>
     public MillerValue Emit() => MillerValue.FromInt(this.distinct.Count);

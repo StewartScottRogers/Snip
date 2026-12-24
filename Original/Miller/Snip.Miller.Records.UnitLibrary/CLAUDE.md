@@ -11,6 +11,8 @@ record and a map value, and the record-transformer contract a verb implements
 - Inference and output are measured from the pinned mlr 6.24.0; each rule's test names the
   measured answer. A number read from text prints back exactly as read; a computed number
   prints as Miller formats it (`MillerNumberFormatter`).
+- `MillerValue.OutputText` follows the run's `--ofmt` for floats, wherever mlr calls `String()`; `OriginalText` is `OriginalString()`. The format is
+  the run's `MillerFloatOutputFormat` (ADR-0341), so never keep a text of `OutputText` where another run could read it.
 - A value's text (Go's `String()`) is `MillerValueString`: `Of` for output, `KeyOf` to group or compare by, whose length
   stays in line with the value's size (ADR-0265). Walk a nested value with the open collections on the heap: a stack
   overflow cannot be caught.

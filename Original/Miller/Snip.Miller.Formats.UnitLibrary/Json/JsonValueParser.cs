@@ -77,6 +77,12 @@ internal sealed class JsonValueParser
     /// <returns><see langword="true"/> when the whole text is one JSON number.</returns>
     internal static bool IsNumber(string text)
     {
+        // ParseValue passes over white space, which a number padded to a width starts with.
+        if (char.IsWhiteSpace(text.FirstOrDefault()))
+        {
+            return false;
+        }
+
         using StringReader reader = new(text);
         JsonValueParser parser = new(reader);
         try
