@@ -160,6 +160,61 @@ public sealed class RustRegexTranslatorTests
         Assert.ThrowsExactly<NotSupportedException>(() => RustRegexTranslator.Translate(pattern));
     }
 
+    // .NET matches either half of the character by itself (BL-817).
+    [TestMethod]
+    [DataRow("\U0001F600", true)]
+    [DataRow("a", false)]
+    public void Translate_ACharacterPastTheBasicPlaneInAClass_IsWrittenAsBothItsHalves(string name, bool expected) =>
+        Assert.AreEqual(expected, MatchesAfterTranslation("[\U0001F600]", name));
+
+    [TestMethod]
+    public void Translate_HalfASurrogatePairInAClass_IsTheReplacementCharacter() => Assert.IsTrue(MatchesAfterTranslation("[\uD83D]", "\uFFFD"));
+
+    [TestMethod]
+    [DataRow("[[:^xdigit:]]", "g", true)]
+    [DataRow("[[:alphabetical:]]", "[", false)]
+    [DataRow("[[:alphabetical:]]", "b", true)]
+    [DataRow("[[:", null, false)]
+    public void Translate_ANameInBracketsAndColons_IsLookedForOnlyAsFarAsNamesGo(string pattern, string? name, bool expected)
+    {
+        if (name is null)
+        {
+            Assert.AreEqual("unclosed character class", Assert.ThrowsExactly<RegexSyntaxException>(() => RustRegexTranslator.Translate(pattern)).Reason);
+            return;
+        }
+
+        Assert.AreEqual(expected, MatchesAfterTranslation(pattern, name));
+    }
+
+    [TestMethod]
+    [DataRow(250, false)]
+    [DataRow(251, true)]
+    [DataRow(200_000, true)]
+    public void Translate_ClassesInOneAnother_AreRefusedPast250(int classes, bool isRefused)
+    {
+        string pattern = new string('[', classes) + "a" + new string(']', classes);
+        const int FirstRefused = 250;
+
+        if (!isRefused)
+        {
+            Assert.AreEqual("[\\u0061]", RustRegexTranslator.Translate(pattern).ToString());
+            return;
+        }
+
+        RegexSyntaxException refusal = Assert.ThrowsExactly<RegexSyntaxException>(() => RustRegexTranslator.Translate(pattern));
+        Assert.AreEqual("exceed the maximum number of nested parentheses/brackets (250)", refusal.Reason);
+        Assert.AreEqual(FirstRefused, refusal.Spans[0].Start.Value);
+    }
+
+    [TestMethod]
+    public void Translate_RepeatedRepetitions_WritesNoMoreThan250()
+    {
+        string expected = RustRegexTranslator.Translate("a" + new string('*', 250)).ToString();
+
+        Assert.AreEqual(expected, RustRegexTranslator.Translate("a" + new string('*', 100_000)).ToString());
+        Assert.ThrowsExactly<RegexSyntaxException>(() => RustRegexTranslator.Translate("a" + new string('*', 300) + "{2,1}"));
+    }
+
     [TestMethod]
     public void Translate_AnUnclosedGroup_LeavesItForDotNetToRefuseAtThePatternEnd()
     {

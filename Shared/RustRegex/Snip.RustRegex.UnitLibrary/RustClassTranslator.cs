@@ -1,3 +1,6 @@
+using System.Text;
+using Snip.RustRegex.Structure;
+
 namespace Snip.RustRegex;
 
 /// <summary>
@@ -9,6 +12,9 @@ internal sealed class RustClassTranslator
 {
     /// <summary>Why a class holding set operations or deeper negated nesting is refused.</summary>
     public const string SetOperationsNotSupported = "snip does not yet translate character class set operations (&&, --, ~~) or a negated class nested in a negated class";
+
+    /// <summary>The length of <c>^xdigit:]</c>, so that the end of a name is not looked for all through the pattern.</summary>
+    private const int LongestAsciiClassEnd = 9;
 
     private const string RangeBoundary = "invalid range boundary, must be a literal";
 
@@ -35,6 +41,7 @@ internal sealed class RustClassTranslator
 
     private readonly string pattern;
     private int index;
+    private int depth;
 
     private RustClassTranslator(string pattern, int open)
     {
@@ -55,6 +62,12 @@ internal sealed class RustClassTranslator
     private (bool Negated, ClassParts Parts) ReadClass()
     {
         int open = index++;
+        if (++depth > RustPattern.NestingLimit)
+        {
+            // Each class in another is one call in another here, which must not fill the stack.
+            throw RustPattern.RefuseNesting(RustPattern.Read(pattern, default).TooDeep.GetValueOrDefault(open..(open + 1)));
+        }
+
         bool negated = TrySkip('^');
         ClassParts parts = new();
 
@@ -65,6 +78,7 @@ internal sealed class RustClassTranslator
             ReadItemBefore(open, parts);
         }
 
+        depth--;
         return (negated, parts);
     }
 
@@ -143,7 +157,10 @@ internal sealed class RustClassTranslator
     {
         if (pattern[index] != '\\')
         {
-            return new ClassMember(pattern[index++], null);
+            // Half a surrogate pair is no character, and stands for U+FFFD.
+            Rune character = Rune.TryGetRuneAt(pattern, index, out Rune read) ? read : Rune.ReplacementChar;
+            index += character.Utf16SequenceLength;
+            return new ClassMember(character.Value, null);
         }
 
         if (index + 1 == pattern.Length)
@@ -267,7 +284,9 @@ internal sealed class RustClassTranslator
 
     /// <summary>The index of the <c>:]</c> closing the ASCII class opening at <paramref name="open"/> with <c>[:</c>, or -1.</summary>
     private int AsciiClassClose(int open) =>
-        string.CompareOrdinal(pattern, open, "[:", 0, 2) == 0 ? pattern.IndexOf(":]", open + 2, StringComparison.Ordinal) : -1;
+        string.CompareOrdinal(pattern, open, "[:", 0, 2) == 0
+            ? pattern.IndexOf(":]", open + 2, Math.Min(LongestAsciiClassEnd, pattern.Length - open - 2), StringComparison.Ordinal)
+            : -1;
 
     private static void Write(bool negated, ClassParts parts, TranslationBuffer output, int open)
     {

@@ -17,4 +17,17 @@ public sealed class TranslationBufferTests
 
         Assert.AreEqual(expected, buffer.PatternOffset(offset, 9));
     }
+
+    [TestMethod]
+    public void Truncate_Length_TakesBackWhatCameAfterIt()
+    {
+        TranslationBuffer buffer = new();
+        buffer.AppendSource("abcdef", 0, 4);
+
+        buffer.Truncate(2);
+        buffer.Append("xy", 5);
+
+        Assert.AreEqual("abxy", buffer.ToString());
+        Assert.AreEqual(6, buffer.PatternOffset(3, 9));
+    }
 }
