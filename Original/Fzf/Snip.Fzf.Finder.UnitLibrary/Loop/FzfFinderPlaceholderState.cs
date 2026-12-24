@@ -1,6 +1,6 @@
-using Snip.Fzf.Filter;
 using Snip.Fzf.Process.Templates;
 using Snip.Fzf.Session.Items;
+using Snip.Fzf.Terminal.Ansi;
 
 namespace Snip.Fzf.Finder.Loop;
 
@@ -30,6 +30,6 @@ internal sealed class FzfFinderPlaceholderState(FzfFinderSession session) : IFzf
     {
         public int Index => item.Index;
 
-        public string AsString(bool stripAnsi) => stripAnsi ? FzfAnsiCodes.Strip(item.OriginalText) : item.OriginalText;
+        public string AsString(bool stripAnsi) => stripAnsi ? FzfAnsiEscapes.Strip(item.OriginalText) : item.OriginalText;
     }
 }

@@ -80,7 +80,7 @@ public sealed record FzfFilterItem(int Index, string MatchText, byte[] Printed)
     private static (FzfFilterItem Item, string Shown) Create(int index, byte[] record, FzfFilterSettings settings, ref FzfCarriedColour carried)
     {
         string original = Encoding.UTF8.GetString(record);
-        string stripped = settings.Ansi ? FzfAnsiCodes.Strip(original) : original;
+        string stripped = settings.Ansi ? FzfAnsiEscapes.Strip(original) : original;
         (string matchText, string shown) = ShowsFields(settings) ? WithNthText(index, original, settings, ref carried) : (stripped, original);
         return (new FzfFilterItem(index, matchText, Print(index, record, stripped, settings)), shown);
     }
