@@ -1,5 +1,5 @@
 ---
-id: BL-941
+id: BL-949
 title: Update the elements of a long array in snip json in linear time, as jq does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-941 — Update the elements of a long array in snip json in linear time, as jq does
+# BL-949 — Update the elements of a long array in snip json in linear time, as jq does
 
 ## Goal
 

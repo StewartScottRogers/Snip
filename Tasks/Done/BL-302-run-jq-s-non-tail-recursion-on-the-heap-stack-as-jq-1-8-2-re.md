@@ -34,7 +34,7 @@ BL-300 (ADR-0143) moved jq's generators onto a heap-stack driver (`JqDriver<T>`)
 - 2026-12-24: Plan as delivered: a generator awaits its sources, and one `JqDriverStack` runs every driver on the heap. That converts every kind
   of node at once, since they all consume through the same few generators, so it landed in one step, not node by node.
 - 2026-12-24: `..` kept its place with nested iterators, one level per level of the value; fixed on the spot (`JqDepthFirst`).
-- 2026-12-24: Filed BL-940 (comparing very deep values overflows the stack) and BL-941 (`.[] |= f` takes time with the square of the length).
+- 2026-12-24: Filed BL-948 (comparing very deep values overflows the stack) and BL-949 (`.[] |= f` takes time with the square of the length).
 
 ## Log
 

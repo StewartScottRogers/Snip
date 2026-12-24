@@ -43,7 +43,7 @@ N = 12,000,000 and fails at 16,000,000. Endless recursion (`def f: 1 + f; f`) en
   manages, stops at the limit.
 - What still recurses on the thread's stack follows the depth of a value or of the program's text, not of its recursion:
   comparing and sorting values, `contains`, and reading a node nested in the source. jq refuses to compare values nested more than 10,000
-  deep; snip does not yet, and ends the process at some millions (BL-940). `JqDeepStackRunner`'s 256 MiB stack stays for these.
+  deep; snip does not yet, and ends the process at some millions (BL-948). `JqDeepStackRunner`'s 256 MiB stack stays for these.
 - Output written before the limit stays written, where jq's abort loses what it had buffered.
 - Ordinary programs cost about the same. Least processor time of five runs before and after, native build: a `reduce` over a million numbers
   0.77 and 0.95 s; 300,000 objects built, filtered and added 2.41 and 2.70 s; `map` and `sort_by` of 200,000 numbers 1.06 and 1.08 s; 100,000

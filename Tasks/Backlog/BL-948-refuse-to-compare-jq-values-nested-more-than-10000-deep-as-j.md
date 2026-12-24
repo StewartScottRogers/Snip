@@ -1,5 +1,5 @@
 ---
-id: BL-940
+id: BL-948
 title: Refuse to compare jq values nested more than 10000 deep, as jq does, instead of overflowing the stack
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-940 — Refuse to compare jq values nested more than 10000 deep, as jq does, instead of overflowing the stack
+# BL-948 — Refuse to compare jq values nested more than 10000 deep, as jq does, instead of overflowing the stack
 
 ## Goal
 
