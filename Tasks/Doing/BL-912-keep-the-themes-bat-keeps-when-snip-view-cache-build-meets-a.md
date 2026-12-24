@@ -32,3 +32,4 @@ On GitHub's Linux runner the rows `a bad theme` and `a bad theme, blank` of `Bat
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 44dd5d37 d83f48a7 d66a4521 8374a2f7.
