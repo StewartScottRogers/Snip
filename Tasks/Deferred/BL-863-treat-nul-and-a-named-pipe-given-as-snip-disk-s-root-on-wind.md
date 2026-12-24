@@ -1,5 +1,5 @@
 ---
-id: BL-855
+id: BL-863
 title: Treat NUL and a named pipe given as snip disk's root on Windows as gdu does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-855 — Treat NUL and a named pipe given as snip disk's root on Windows as gdu does
+# BL-863 — Treat NUL and a named pipe given as snip disk's root on Windows as gdu does
 
 ## Goal
 

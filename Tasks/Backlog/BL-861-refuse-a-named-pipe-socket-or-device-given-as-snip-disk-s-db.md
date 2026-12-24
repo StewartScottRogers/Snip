@@ -1,5 +1,5 @@
 ---
-id: BL-853
+id: BL-861
 title: Refuse a named pipe, socket or device given as snip disk's --db
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-853 — Refuse a named pipe, socket or device given as snip disk's --db
+# BL-861 — Refuse a named pipe, socket or device given as snip disk's --db
 
 ## Goal
 

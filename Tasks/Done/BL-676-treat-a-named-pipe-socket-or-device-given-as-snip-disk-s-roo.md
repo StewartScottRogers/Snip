@@ -33,7 +33,7 @@ Measured on Linux (BL-282): `gdu -np t/fifo` prints nothing on stdout, `gdu: can
 - 2026-12-24, measured on Linux: gdu has a pipe, socket or device given as a root as a directory it cannot read, also through a link, and refuses it for `-o`; nothing opens it. About 1,400 command lines printed the same in both.
 - 2026-12-24: a regular file beside another root (the note above) was right already: BL-598 and BL-731 mended it, `GduNameDifferentialTests` holds it.
 - 2026-12-24: `touches` widened: `ScanEntry` tells the kind, `BrokenLink` needs the entry as it is, `GduDiskRun.Export` refuses such a root (after BL-670 landed). `ScanEntryKind.cs` and `SystemScanFileSystem.cs` needed no change.
-- 2026-12-24: found and filed: BL-853 (`--db` replaces a pipe), BL-854 (input files through the MCP server), BL-855 (Windows), BL-856 (`/dev/stdin`).
+- 2026-12-24: found and filed: BL-861 (`--db` replaces a pipe), BL-862 (input files through the MCP server), BL-863 (Windows), BL-864 (`/dev/stdin`).
 
 ## Log
 

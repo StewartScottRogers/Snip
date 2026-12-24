@@ -1,5 +1,5 @@
 ---
-id: BL-854
+id: BL-862
 title: Do not wait for ever on a pipe that a call through the MCP server names as an input file
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-854 — Do not wait for ever on a pipe that a call through the MCP server names as an input file
+# BL-862 — Do not wait for ever on a pipe that a call through the MCP server names as an input file
 
 ## Goal
 

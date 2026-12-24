@@ -1,5 +1,5 @@
 ---
-id: BL-856
+id: BL-864
 title: Follow /dev/stdin and other links of /proc as the system does in snip disk
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-856 — Follow /dev/stdin and other links of /proc as the system does in snip disk
+# BL-864 — Follow /dev/stdin and other links of /proc as the system does in snip disk
 
 ## Goal
 
