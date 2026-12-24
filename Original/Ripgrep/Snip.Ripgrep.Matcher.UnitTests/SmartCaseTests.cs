@@ -8,6 +8,7 @@ public sealed class SmartCaseTests
     [DataRow("\\p{Lu}", false)]
     [DataRow("\\p{Ll}u", true)]
     [DataRow("\\pLu", true)]
+    [DataRow("\\PLfoo", true)]
     [DataRow("\\x41", false)]
     [DataRow("l\\u0055", false)]
     [DataRow("(?i)lu", true)]

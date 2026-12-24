@@ -5,8 +5,7 @@ namespace Snip.Ripgrep.Matcher;
 
 /// <summary>
 /// Rewrites a .NET expression for text that holds bytes that are not UTF-8, so that nothing in it matches the character that stands for them
-/// (<see cref="SearchedText"/>). As in ripgrep, <c>\B</c> and the half word boundaries of <c>-w</c> do not match beside such bytes either,
-/// but with PCRE2 they do.
+/// (<see cref="SearchedText"/>). As in ripgrep, <c>\B</c> and the half word boundaries of <c>-w</c> do not match beside such bytes either.
 /// </summary>
 internal static class InvalidTextRewriter
 {
@@ -18,14 +17,13 @@ internal static class InvalidTextRewriter
     /// <summary>Rewrites an expression.</summary>
     /// <param name="expression">A valid .NET expression.</param>
     /// <param name="isDotAll">Whether <c>.</c> matches a line feed at its start.</param>
-    /// <param name="isPcre2">Whether it was written for <c>-P</c>.</param>
-    public static string Rewrite(string expression, bool isDotAll, bool isPcre2)
+    public static string Rewrite(string expression, bool isDotAll)
     {
         StringBuilder output = new();
         string before = string.Empty;
         foreach (PatternToken token in PatternAtomReader.ReadTokens(expression, isDotAll))
         {
-            output.Append((isPcre2 ? null : RewriteBoundary(before, token.Text)) ?? (token.Atom is PatternAtom atom ? RewriteAtom(atom) : token.Text));
+            output.Append(RewriteBoundary(before, token.Text) ?? (token.Atom is PatternAtom atom ? RewriteAtom(atom) : token.Text));
             before = token.Text;
         }
 

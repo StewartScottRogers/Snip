@@ -6,9 +6,12 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
 
 `RipgrepMatcher.Build` takes `MatcherOptions` (-e/-f patterns, -F, -w, -x, -s/-i/-S, -v, -U,
 --multiline-dotall, --no-unicode, --crlf, --null-data, -P) and raises `RipgrepPatternException` with
-rg's own error text. Default-engine patterns go through `Snip.RustRegex` (ADR-0031); -P patterns go to
-.NET with only their capture groups rewritten (ADR-0034). `CaptureGroups` makes .NET number the groups in the order they open,
-as both of rg's engines do: .NET alone numbers unnamed groups first. Every expected match and error text in the tests is measured with rg 16.0.0.
+rg's own error text. Default-engine patterns go through `Snip.RustRegex` (ADR-0031), and `CaptureGroups`
+makes .NET number their groups in the order they open, as rg does: .NET alone numbers unnamed groups first. Every expected match and error text in the tests is measured with rg 16.0.0.
+
+`Pcre2/` reads -P patterns (ADR-0034): `Pcre2PatternReader` to nodes, `Pcre2Checks` in PCRE2's order, `Pcre2ExpressionWriter` to a new .NET
+expression. Never copy a part of the pattern into the expression: .NET reads much of PCRE2's syntax as something else without an error. What
+.NET cannot match as PCRE2 does is refused with `Pcre2Fault.Unsupported`, never approximated. PCRE2's source was not read: measure rg.
 
 `PatternLimits` refuses what rg's engine does of a valid pattern: a NUL that no match can hold, what ends a line (`NamedTerminator`), parts
 too deep in one another, and a compiled size over `--regex-size-limit` (ADR-0352). It works on `Snip.RustRegex.Structure`, not on the
