@@ -26,6 +26,40 @@ public sealed class FzfFilterAnsiEscapesTests
         Assert.AreEqual(expected + "\n", output);
     }
 
+    // ADR-0415: what fzf leaves in a line reaches the output, also where a terminal would obey it.
+    [TestMethod]
+    [DataRow("a\u009b2Jb", "a\u009b2Jb", DisplayName = "a control sequence started by the C1 control U+009B stays")]
+    [DataRow("a\u009d0;t\u009cb", "a\u009d0;t\u009cb", DisplayName = "a title between the C1 controls U+009D and U+009C stays")]
+    [DataRow("a\u001b]0;\ab\u0001\rc", "a0;\ab\u0001\rc", DisplayName = "an empty title loses only its ESC ], and controls outside a sequence stay")]
+    public async Task RunAsync_Ansi_PrintsTheControlCharactersFzfLeaves(string line, string expected)
+    {
+        (int _, string output) = await FzfFilterRun.RunAsync(line + "\n", string.Empty, Ansi);
+
+        Assert.AreEqual(expected + "\n", output);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_AnsiAndRead0_PrintsAnEscBeforeALineFeed()
+    {
+        (int _, string output) = await FzfFilterRun.RunAsync("a\u001b\nb\0", string.Empty, Ansi with { Read0 = true });
+
+        Assert.AreEqual("a\u001b\nb\n", output);
+    }
+
+    [TestMethod]
+    [DataRow(true, DisplayName = "--accept-nth=2,1")]
+    [DataRow(false, DisplayName = "--accept-nth={2}{1}")]
+    public async Task RunAsync_AnsiAndAcceptNth_JoinsAnEscAtTheEndOfALineToAnotherFieldAsFzfDoes(bool ranges)
+    {
+        FzfFilterSettings settings = ranges
+            ? Ansi with { AcceptNth = [new FzfFieldRange(2, 2), new FzfFieldRange(1, 1)] }
+            : Ansi with { AcceptNthTemplate = FzfFieldTemplate.Parse("{2}{1}") };
+
+        (int _, string output) = await FzfFilterRun.RunAsync("]0;title\a x\u001b\n", string.Empty, settings);
+
+        Assert.AreEqual("x\u001b]0;title\a\n", output);
+    }
+
     [TestMethod]
     [DataRow("^foo", 0)]
     [DataRow("^foobar$", 0)]
