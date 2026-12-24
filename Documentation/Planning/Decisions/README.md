@@ -340,3 +340,4 @@ as one line.
 | [0399](ADR-0399-the-snip-executable-expands-wildcards-in-snip-data-s-arguments-on-windows.md) | The snip executable expands wildcards in snip data's arguments on Windows | Accepted | 2026-12-24 |
 | [0408](ADR-0408-snip-list-reads-a-windows-link-s-stored-target-itself.md) | snip list reads a Windows link's stored target itself, and follows it as a path | Accepted | 2026-12-24 |
 | [0415](ADR-0415-at-a-terminal-snip-shows-control-characters-in-names-and-field-values-as-text-and-leaves-lines-and-programs-output-alone.md) | At a terminal Snip shows control characters in names and field values as text, and leaves lines and programs' output alone | Accepted | 2026-12-24 |
+| [0407](ADR-0407-snip-json-computes-the-bessel-functions-itself-on-x86-64-linux.md) | snip json computes the Bessel functions itself on x86-64 Linux, and cbrt stays the machine's | Accepted | 2026-12-24 |
