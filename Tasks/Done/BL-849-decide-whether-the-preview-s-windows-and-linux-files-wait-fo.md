@@ -2,13 +2,13 @@
 id: BL-849
 title: Decide whether the preview's Windows and Linux files wait for macOS
 priority: Normal
-assignee: Stewart
+assignee: Claude
 pipeline: direct
 depends-on: [BL-846]
 touches: [.github/workflows/release.yml, .github/release/Test-ReleaseFiles.ps1, DOWNLOAD.md]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-849 — Decide whether the preview's Windows and Linux files wait for macOS
 
@@ -30,11 +30,15 @@ Claude's suggestion: 1, unless `preview` still falls hours behind after BL-846 i
 
 ## Acceptance criteria
 
-- [ ] An ADR records Stewart's choice and why.
-- [ ] If the choice is 2 or 3, `release.yml`, `Test-ReleaseFiles.ps1` and `DOWNLOAD.md` do and say it, and `preview` still never moves back.
+- [x] An ADR records Stewart's choice and why.
+- [x] If the choice is 2 or 3, `release.yml`, `Test-ReleaseFiles.ps1` and `DOWNLOAD.md` do and say it, and `preview` still never moves back.
 
 ## Notes
+
+- 2026-12-24: Stewart chose 1, for now. Assigned to Claude only to record that. It is in ADR-0362's consequences; the second criterion asks for nothing under choice 1. A new task can ask again if `preview` keeps falling hours behind.
 
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: 20ca3e7e 00eadb34.
+- 2026-12-24: Doing -> Done. Stewart decided to leave the preview as it is for now
