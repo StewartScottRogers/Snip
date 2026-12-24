@@ -35,4 +35,4 @@
 
 - Porting an option removes it from the list in `FdAiHelp`; the unit test fails until that is done.
 - A new pinned fd needs `FdHelpContent` compared with its `src/cli.rs`, and the digests measured again.
-- fd colours its error messages too. `snip find` still prints them plain (BL-799).
+- fd colours its error messages too. `snip find` still prints them plain (BL-805).

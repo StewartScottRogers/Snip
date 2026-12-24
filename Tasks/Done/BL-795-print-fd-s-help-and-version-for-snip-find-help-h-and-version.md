@@ -34,7 +34,7 @@ Start at `FdOptionCatalogue.cs` in Snip.Fd.Options, which lists `help` and `vers
 ## Notes
 
 - 2026-12-23: `touches` widened with Documentation/Product/Upstreams/Fd.md, which holds what was measured of fd. No task in Doing names it.
-- 2026-12-23: measured on Windows x64 and Linux x64. macOS was not measured. Decisions and rules: ADR-0338. Coloured errors: BL-799.
+- 2026-12-23: measured on Windows x64 and Linux x64. macOS was not measured. Decisions and rules: ADR-0338. Coloured errors: BL-805.
 - 2026-12-23: every fd differential test was run on Linux x64 in a container with the pinned fd from Get-UpstreamBinaries.ps1, because CI's Integration workflow has no fd: 105 passed, 0 failed, 11 skipped (the Windows pseudo-console cases). That includes BL-584's dash-path and empty-path cases. Without fd all 116 skip, so the comparisons ran.
 - The coordinating session sends Snippy a second reply when this is done, and a `release` message when a release has it.
 ## Log

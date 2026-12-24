@@ -1,5 +1,5 @@
 ---
-id: BL-799
+id: BL-805
 title: Colour snip find's command line errors at a terminal as fd does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-799 — Colour snip find's command line errors at a terminal as fd does
+# BL-805 — Colour snip find's command line errors at a terminal as fd does
 
 ## Goal
 
