@@ -5,10 +5,10 @@ priority: High
 assignee: Claude
 pipeline: port
 depends-on: [BL-584]
-touches: [Original/Fd/Snip.Fd.Options.UnitLibrary, Original/Fd/Snip.Fd.Options.UnitTests, Original/Fd/Snip.Fd.UnitLibrary, Original/Fd/Snip.Fd.UnitTests, Conformance/Fd]
+touches: [Original/Fd/Snip.Fd.Options.UnitLibrary, Original/Fd/Snip.Fd.Options.UnitTests, Original/Fd/Snip.Fd.UnitLibrary, Original/Fd/Snip.Fd.UnitTests, Conformance/Fd, Documentation/Product/Upstreams/Fd.md]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-23
 ---
 # BL-795 — Print fd's help and version for snip find --help, -h and --version
 
@@ -26,15 +26,19 @@ Start at `FdOptionCatalogue.cs` in Snip.Fd.Options, which lists `help` and `vers
 
 ## Acceptance criteria
 
-- [ ] Differential tests in Conformance/Fd compare `--help`, `-h`, `--version` and `-V` with the pinned fd: exit code, stdout and stderr, byte for byte.
-- [ ] Unit tests pin help beside another option, beside an invalid option before and after it, and after `--`, as measured on fd.
-- [ ] Any difference kept on purpose is recorded in an ADR with its reason.
-- [ ] Measure-CodeQuality.ps1 passes every gate for the changed libraries.
+- [x] Differential tests in Conformance/Fd compare `--help`, `-h`, `--version` and `-V` with the pinned fd: exit code, stdout and stderr, byte for byte.
+- [x] Unit tests pin help beside another option, beside an invalid option before and after it, and after `--`, as measured on fd.
+- [x] Any difference kept on purpose is recorded in an ADR with its reason.
+- [x] Measure-CodeQuality.ps1 passes every gate for the changed libraries.
 
 ## Notes
 
+- 2026-12-23: `touches` widened with Documentation/Product/Upstreams/Fd.md, which holds what was measured of fd. No task in Doing names it.
+- 2026-12-23: measured on Windows x64 and Linux x64. macOS was not measured. Decisions and rules: ADR-0338. Coloured errors: BL-799.
+- 2026-12-23: every fd differential test was run on Linux x64 in a container with the pinned fd from Get-UpstreamBinaries.ps1, because CI's Integration workflow has no fd: 105 passed, 0 failed, 11 skipped (the Windows pseudo-console cases). That includes BL-584's dash-path and empty-path cases. Without fd all 116 skip, so the comparisons ran.
 - The coordinating session sends Snippy a second reply when this is done, and a `release` message when a release has it.
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing. Criteria at claim: b4f1c1e9 a1f776c3 079d823e 8b9977a0.
+- 2026-12-23: Doing -> Done. snip find -h, --help, -V and --version print what fd 10.5.2 prints, wrapped and coloured as fd does.
