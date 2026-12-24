@@ -16,9 +16,11 @@ function Invoke-Script([string]$From, [string]$Name, [string[]]$With = @()) {
 }
 $utf8 = New-Object Text.UTF8Encoding $false
 $variables = @{ GIT_AUTHOR_NAME = 'Test'; GIT_AUTHOR_EMAIL = 'test@example.invalid'; GIT_COMMITTER_NAME = 'Test'; GIT_COMMITTER_EMAIL = 'test@example.invalid'; GIT_CONFIG_GLOBAL = (Join-Path $base 'gitconfig'); GIT_CONFIG_NOSYSTEM = '1' }
+# The scripts name their logs after the lane, so a real lane-3 must not share a temporary folder with this one.
+foreach ($key in 'TEMP', 'TMP', 'TMPDIR') { $variables[$key] = Join-Path $base 'temp' }
 $saved = @{}; foreach ($key in $variables.Keys) { $saved[$key] = [Environment]::GetEnvironmentVariable($key) }
 try {
-    New-Item -ItemType Directory $base | Out-Null
+    New-Item -ItemType Directory $base, (Join-Path $base 'temp') | Out-Null
     foreach ($key in $variables.Keys) { [Environment]::SetEnvironmentVariable($key, $variables[$key]) }
     [IO.File]::WriteAllText($variables.GIT_CONFIG_GLOBAL, "[core]`n`tautocrlf = false`n`tlongpaths = true`n[safe]`n`tdirectory = *`n", $utf8)
     git init -q --bare $origin; git -C $origin symbolic-ref HEAD refs/heads/master
@@ -62,6 +64,22 @@ try {
     git -C $lane add -A; git -C $lane commit -q -m 'docs: add a note'
     Invoke-Script $lane 'Integrate-Task' @('-Worktree', $lane)
     Test-That 'a lane pushes its work' ($code -eq 0 -and "$(git -C $origin show work/dark-factory:Documentation/note.md)" -eq 'A note.') $out
+
+    # The start of a session: GitHub moved on, then the checkout has work of its own.
+    git -C $clone checkout -q -B work/dark-factory origin/work/dark-factory
+    $second = Join-Path $base 'second'; git clone -q -b work/dark-factory $origin $second
+    $push = { param($name) [IO.File]::WriteAllText("$second/$name", 'x'); git -C $second add -A; git -C $second commit -q -m "test: add $name"; git -C $second push -q origin HEAD }
+    & $push 'first.md'; Invoke-Script $clone 'Update-Checkout'
+    Test-That 'a session starts on the newest commit' ($code -eq 0 -and (Test-Path "$clone/first.md") -and "$out" -match 'Pulled \d+ new' -and "$out" -match 'test: add first.md') $out
+    Invoke-Script $clone 'Update-Checkout'
+    Test-That 'an up-to-date checkout is left alone' ($code -eq 0 -and "$out" -match 'is up to date') $out
+    & $push 'second.md'; [IO.File]::WriteAllText("$clone/mine.md", 'mine'); Invoke-Script $clone 'Update-Checkout'
+    Test-That 'uncommitted work stops the pull and is kept' ($code -eq 2 -and "$out" -match 'NOT UPDATED' -and -not (Test-Path "$clone/second.md") -and [IO.File]::ReadAllText("$clone/mine.md") -eq 'mine') $out
+    git -C $clone add mine.md; git -C $clone commit -q -m 'test: mine'; $mine = "$(git -C $clone rev-parse HEAD)"; Invoke-Script $clone 'Update-Checkout'
+    Test-That 'unpushed commits stop the pull and are kept' ($code -eq 2 -and "$out" -match '1 unpushed' -and "$(git -C $clone rev-parse HEAD)" -eq $mine) $out
+    git -C $clone reset -q --hard origin/work/dark-factory
+    git -C $clone remote set-url origin "$origin.gone"; Invoke-Script $clone 'Update-Checkout'; git -C $clone remote set-url origin $origin
+    Test-That 'no connection is said' ($code -eq 1 -and "$out" -match 'could not be reached') $out
 
     # A stand-in dotnet counts the test runs, and during the first one another push moves the branch, as a claim or another lane does.
     $tools = Join-Path $base 'tools'; New-Item -ItemType Directory $tools | Out-Null; $path = $env:PATH

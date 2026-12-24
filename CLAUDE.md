@@ -1,5 +1,10 @@
 # Snip — Solution Instructions for Claude Code
 
+## Start of a session
+Pull before anything else (Stewart, 2026-12-23): as the first step of every new or resumed interactive session, run
+`powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/parallel-lanes/Update-Checkout.ps1` (`pwsh` off Windows) and tell
+Stewart what it pulled. If it says NOT UPDATED, sort that out before other work, without discarding anything. Subagents skip this.
+
 ## Overview
 Snip is one .NET command line for files and data, ported to C# on .NET 10 from ten upstream
 utilities. It is the tool the **Snippy** cookbook (https://snippy.ohreallymedia.com/) teaches, the
