@@ -30,9 +30,9 @@ Found by BL-297. bat reads `C:\ProgramData\bat\config` on Windows and `/etc/bat/
 ## Notes
 
 - `touches` widened: the canonical path needs a new file in Snip.Bat.UnitLibrary, its two native functions an entry in SideEffectCatalogue.cs, and the behaviour its place in Bat.md and in a differential test. No other task in Doing named them.
-- Measured with the pinned bat 0.27.0 (Linux x64) and a real /etc/bat/config in a container, 62 cases, and compared with snip view. The remaining differences are not from this change: the language list (BL-808 and licences), -n from a config file when piped (BL-772), and BL-818, BL-819 and BL-820.
+- Measured with the pinned bat 0.27.0 (Linux x64) and a real /etc/bat/config in a container, 62 cases, and compared with snip view. The remaining differences are not from this change: the language list (BL-808 and licences), -n from a config file when piped (BL-772), and BL-824, BL-825 and BL-826.
 - The Windows path was not measured: tests use a fake reader, and nothing wrote there.
-- Through the MCP server a pager in either config file starts nothing: --pager alone changes nothing, --paging=always is refused with exit 2. Whether that server should read config files at all is BL-817.
+- Through the MCP server a pager in either config file starts nothing: --pager alone changes nothing, --paging=always is refused with exit 2. Whether that server should read config files at all is BL-823.
 
 ## Log
 

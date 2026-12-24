@@ -1,5 +1,5 @@
 ---
-id: BL-818
+id: BL-824
 title: Print snip view's help and diagnostic report when a config file is bad, as bat does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-818 — Print snip view's help and diagnostic report when a config file is bad, as bat does
+# BL-824 — Print snip view's help and diagnostic report when a config file is bad, as bat does
 
 ## Goal
 

@@ -1,5 +1,5 @@
 ---
-id: BL-819
+id: BL-825
 title: Report a file name that holds a NUL in snip view instead of crashing
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-819 — Report a file name that holds a NUL in snip view instead of crashing
+# BL-825 — Report a file name that holds a NUL in snip view instead of crashing
 
 ## Goal
 

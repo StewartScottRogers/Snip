@@ -1,5 +1,5 @@
 ---
-id: BL-821
+id: BL-827
 title: Name bat, not bat.Mcp, in snip view's usage lines from the MCP server off Windows
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-821 — Name bat, not bat.Mcp, in snip view's usage lines from the MCP server off Windows
+# BL-827 — Name bat, not bat.Mcp, in snip view's usage lines from the MCP server off Windows
 
 ## Goal
 

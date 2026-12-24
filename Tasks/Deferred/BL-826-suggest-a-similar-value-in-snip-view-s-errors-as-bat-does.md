@@ -1,5 +1,5 @@
 ---
-id: BL-820
+id: BL-826
 title: Suggest a similar value in snip view's errors, as bat does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-820 — Suggest a similar value in snip view's errors, as bat does
+# BL-826 — Suggest a similar value in snip view's errors, as bat does
 
 ## Goal
 

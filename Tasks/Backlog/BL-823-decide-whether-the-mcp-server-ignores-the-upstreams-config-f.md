@@ -1,5 +1,5 @@
 ---
-id: BL-817
+id: BL-823
 title: Decide whether the MCP server ignores the upstreams' config files and apply it
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-817 — Decide whether the MCP server ignores the upstreams' config files and apply it
+# BL-823 — Decide whether the MCP server ignores the upstreams' config files and apply it
 
 ## Goal
 
