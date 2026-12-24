@@ -31,7 +31,7 @@
 ## Consequences
 
 - Arithmetic, bit, math, comparison, logical, `.` and cast functions, `system`, `exec` and `hostname`, indexing and slices of arrays have
-  mlr's reasons. Strings, encodings and hashes (BL-888), collections and statistics (BL-889), times and number formats (BL-890), and failed
+  mlr's reasons. Strings, encodings and hashes (BL-893), collections and statistics (BL-889), times and number formats (BL-890), and failed
   commands and verbs (BL-891) follow.
 - What a program writes to standard error after the failing record, in the same batch, comes before the data error. In mlr verbs and writer
   run side by side, so there it differs from run to run. So does which error wins when a later batch has a fatal one.

@@ -29,11 +29,11 @@ Found in BL-678. snip accepts the main flag `-x` (and `MLR_FAIL_ON_DATA_ERROR`) 
 
 - Measured in BL-426, a second case: `mlr --icsv --ojson -x put '$c=abs("x")' in.csv` prints no records, then `mlr: data error at NR=1 FNR=1 FILENAME=in.csv`, `mlr: field c: abs: unacceptable type string with value "x"`, `mlr: exiting due to data error`, exit 1; `MLR_FAIL_ON_DATA_ERROR=1` without `-x` does the same. snip prints `(error)`, exit 0. Such errors come from the functions in `Snip.Miller.Dsl.Functions.UnitLibrary/Math` too, which `touches` does not name yet.
 - `touches` was widened: an error value lives in `Snip.Miller.Records`, each function family words its own reason, and the check is in the writer, not in `MillerDslSeams.cs`. The files other lanes held (`MillerDiskFiles.cs`, `MillerProcesses.cs`, `WindowsCommandStart.cs`, `JsonValueWriter.cs`, `TemplateVerb.cs`) were not changed.
-- ADR-0374 has the design and what was measured. Reasons still missing are filed: strings and hashes (BL-888), collections and statistics (BL-889), times and number formats (BL-890), failed commands and verbs (BL-891). `tee`, `split` and redirects: BL-892.
+- ADR-0374 has the design and what was measured. Reasons still missing are filed: strings and hashes (BL-893), collections and statistics (BL-889), times and number formats (BL-890), failed commands and verbs (BL-891). `tee`, `split` and redirects: BL-892.
 
 ## Log
 
 - 2026-12-23: Created.
 - 2026-12-23: BL-426 added a measured case.
 - 2026-12-24: Backlog -> Doing. Criteria at claim: c0174a37 a5ce72dc.
-- 2026-12-24: Doing -> Done. snip data -x and MLR_FAIL_ON_DATA_ERROR stop at a field that holds an error, with mlr's place, reason and exit code; the functions without a reason yet are in BL-888 to BL-891.
+- 2026-12-24: Doing -> Done. snip data -x and MLR_FAIL_ON_DATA_ERROR stop at a field that holds an error, with mlr's place, reason and exit code; the functions without a reason yet are in BL-893 to BL-891.
