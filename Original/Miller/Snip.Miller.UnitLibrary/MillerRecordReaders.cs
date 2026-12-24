@@ -21,13 +21,19 @@ internal static class MillerRecordReaders
     public static IRecordReader Create(MillerOptions options, JsonListInput jsonList, FixedWidthColumns? columns, string fileName) =>
         RecordReaderCatalogue.Create(options.Reader.InputFileFormat, MillerFormatSettings.Input(options, jsonList, columns, fileName));
 
-    /// <summary>Reads an input's records lazily; CSV, CSV-lite and TSV errors name the input.</summary>
+    /// <summary>Reads an input's records lazily, from a command only as far as the verbs want them; CSV, CSV-lite and TSV errors name the input.</summary>
     /// <param name="reader">The reader.</param>
     /// <param name="input">The input's text.</param>
     /// <param name="commentOutput">Where passed comments go.</param>
     /// <param name="fileName">The input's name.</param>
     /// <returns>The records.</returns>
-    public static IEnumerable<MillerMap> Read(IRecordReader reader, TextReader input, TextWriter commentOutput, string fileName) => reader switch
+    public static IEnumerable<MillerMap> Read(IRecordReader reader, TextReader input, TextWriter commentOutput, string fileName)
+    {
+        IEnumerable<MillerMap> records = ReadAll(reader, input, commentOutput, fileName);
+        return input is PrepipeText text ? text.StopWhenIgnored(records) : records;
+    }
+
+    private static IEnumerable<MillerMap> ReadAll(IRecordReader reader, TextReader input, TextWriter commentOutput, string fileName) => reader switch
     {
         CsvRecordReader csv => csv.ReadRecords(input, commentOutput, fileName),
         CsvLiteRecordReader csvLite => csvLite.ReadRecords(input, commentOutput, fileName),

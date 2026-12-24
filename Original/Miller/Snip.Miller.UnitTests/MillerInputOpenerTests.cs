@@ -8,6 +8,8 @@ namespace Snip.Miller;
 [TestClass]
 public sealed class MillerInputOpenerTests
 {
+    private static readonly MillerPrepipe NoPrepipe = new(new FakeMillerSystem(), TextReader.Null);
+
     private const string Text = "a=1\na=2\n";
 
     /// <summary>What bzip2 1.0.8 makes of <see cref="Text"/>.</summary>
@@ -268,7 +270,7 @@ public sealed class MillerInputOpenerTests
     {
         MemoryStream bytes = new(Gzip(Text));
         using StreamReader standardInput = new(bytes);
-        MillerInputOpener opener = new(new FakeMillerFiles(), TextWriter.Null);
+        MillerInputOpener opener = new(new FakeMillerFiles(), TextWriter.Null, NoPrepipe);
 
         using (TextReader text = opener.OpenStandardInput(standardInput, new MillerReaderOptions { FileInputEncoding = MillerFileInputEncoding.Gzip }))
         {
@@ -283,7 +285,7 @@ public sealed class MillerInputOpenerTests
     {
         using StringReader standardInput = new(Text);
 
-        Assert.AreSame(standardInput, new MillerInputOpener(new FakeMillerFiles(), TextWriter.Null).OpenStandardInput(standardInput, new MillerReaderOptions()));
+        Assert.AreSame(standardInput, new MillerInputOpener(new FakeMillerFiles(), TextWriter.Null, NoPrepipe).OpenStandardInput(standardInput, new MillerReaderOptions()));
     }
 
     [TestMethod]
@@ -319,7 +321,7 @@ public sealed class MillerInputOpenerTests
         files.InputStreams["x" + suffix] = endless;
         MillerOptions options = new();
 
-        using TextReader input = new MillerInputOpener(files, TextWriter.Null).Open("x" + suffix, options.Reader);
+        using TextReader input = new MillerInputOpener(files, TextWriter.Null, NoPrepipe).Open("x" + suffix, options.Reader);
         Records.MillerMap first = MillerRecordReaders.Read(MillerRecordReaders.Create(options, new Formats.Json.JsonListInput(), null, "x"), input, TextWriter.Null, "x").First();
 
         Assert.AreEqual("1", first.Get("a").OutputText);

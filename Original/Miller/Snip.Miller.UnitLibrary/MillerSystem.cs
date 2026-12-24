@@ -8,12 +8,12 @@ namespace Snip.Miller;
 /// <summary>
 /// Everything outside itself that one <c>snip data</c> run reads and writes, as seams: the environment (<c>MLRRC</c>,
 /// <c>HOME</c>, <c>TZ</c>, <c>MLR_*</c> and the DSL's <c>ENV</c>), the files (input files, <c>.mlrrc</c>, <c>-s</c>,
-/// <c>put -f</c>, redirects and <c>stat</c>), the processes (<c>system</c>, <c>exec</c>, <c>| command</c>), the time
+/// <c>put -f</c>, redirects and <c>stat</c>), the processes (<c>system</c>, <c>exec</c>, <c>| command</c>, <c>--prepipe</c>), the time
 /// zones, the clock, and whether standard output is a terminal.
 /// </summary>
 /// <param name="Environment">The run's environment variables.</param>
 /// <param name="Files">The files.</param>
-/// <param name="Processes">The commands the DSL runs.</param>
+/// <param name="Processes">The commands the run starts.</param>
 /// <param name="TimeZones">The time zones the DSL's local-time functions find by name.</param>
 /// <param name="Clock">The clock.</param>
 /// <param name="Platform">Go's name of the platform, such as <c>windows/amd64</c>, which <c>mlr version</c> prints.</param>
@@ -32,11 +32,12 @@ internal sealed record MillerSystem(
     public static MillerSystem ForOneRun()
     {
         MillerRunEnvironment variables = MillerRunEnvironment.CopyOfThisProcess();
+        MillerDiskFiles files = new(OperatingSystem.IsWindows());
         string platform = GoPlatformName(RuntimeInformation.RuntimeIdentifier);
         return new MillerSystem(
             variables,
-            new MillerDiskFiles(OperatingSystem.IsWindows()),
-            new MillerProcesses(variables),
+            files,
+            new MillerProcesses(variables, files),
             new MillerSystemTimeZones(platform),
             TimeProvider.System,
             platform,

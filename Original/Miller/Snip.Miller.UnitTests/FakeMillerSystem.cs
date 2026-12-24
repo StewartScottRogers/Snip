@@ -35,6 +35,15 @@ internal sealed class FakeMillerSystem : IDslEnvironmentVariables, IMillerProces
 
     public string OperatingSystemName => "windows";
 
+    /// <summary>Gets or sets a value indicating whether the shell is <c>cmd.exe</c>.</summary>
+    public bool ShellIsCmd { get; set; }
+
+    /// <summary>Gets the file each command started to read its output had as standard input, in order; <see langword="null"/> for the run's own.</summary>
+    public List<string?> CommandInputs { get; } = [];
+
+    /// <summary>Gets or sets what a command writes, by its command line and its input; without it the command writes its input unchanged.</summary>
+    public Func<string, Stream, Stream> RunCommand { get; set; } = (_, input) => input;
+
     /// <summary>Gets or sets a value indicating whether standard output is a terminal.</summary>
     public bool OutputIsTerminal { get; set; }
 
@@ -73,6 +82,14 @@ internal sealed class FakeMillerSystem : IDslEnvironmentVariables, IMillerProces
     {
         this.StartedPrograms.Add(command);
         return new PipeWriter(this, command);
+    }
+
+    public Stream StartReading(string command, string? inputFile, TextReader standardInput)
+    {
+        Stream input = inputFile is null ? MillerInputOpener.BytesOf(standardInput) : this.Files.OpenInput(inputFile);
+        this.StartedPrograms.Add(command);
+        this.CommandInputs.Add(inputFile);
+        return this.RunCommand(command, input);
     }
 
     public TimeZoneInfo? FindTimeZone(string name) => name == "UTC" ? TimeZoneInfo.Utc : null;

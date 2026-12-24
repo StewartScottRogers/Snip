@@ -35,6 +35,7 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
     name (`MillerInputDecompression`), and what snip refuses (network and zstd input). A new way to read an input goes there, not in a reader.
     It decompresses as records are read. Damaged data throws an `IOException` with Go's message after the text before it: line formats and
     CSV end there, JSON and YAML report it, and for XTAB the opener writes it to standard error.
+    `--prepipe` and `--prepipex` replace all of that: `MillerPrepipe` builds the command, asks `SideEffectGate` and stops what still runs at the end (ADR-0321).
   - A DSL error with `WritesEarlierOutput` ends the writer and keeps the output.
   - Assertions, verb runtime errors and `MillerStopException` (a family verb's `VerbStoppedException`) lose the output.
   - A failure of join's left file ends the verbs after it and the writer, and keeps the output, as one of `tee` does.
@@ -49,7 +50,8 @@ Whatever ships code derived from Miller, source or binary, must carry this notic
   - `MillerProcesses` runs commands through mlr's shell: `/bin/sh -c`; on Windows, `sh -c` inside MSYS2, else `%COMSPEC% /c`.
   - `MillerRunEnvironment` is the run's own copy of the environment variables: `ENV` and `--tz` change it, child processes get it, and the process's own variables are never changed (ADR-0282). `MillerProgramSearch` finds `exec`'s program in the run's `PATH`.
   - `MillerSystemTimeZones` completes the set.
-  - Only `MillerProcesses` is excluded from coverage. Tests use `FakeMillerSystem`.
+  - `StartReading` starts a prepipe command: with the file itself as standard input, through `WindowsCommandStart` or `UnixCommandStart`.
+  - Only these, `MillerProcesses` and `StartedCommandOutput` are excluded from coverage. Tests use `FakeMillerSystem`.
 - `--tz` sets `TZ` in the run's environment, as mlr does. `MillerTimeZoneVariable` stops the run when `TZ` names no zone, at the start and when a program assigns `ENV["TZ"]`. On Windows `MillerSystemTimeZones` finds only `UTC`, as mlr.exe does (ADR-0267).
 
 ## Side effects

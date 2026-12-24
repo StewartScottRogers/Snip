@@ -4,8 +4,9 @@ namespace Snip.Miller;
 
 /// <summary>
 /// Processes that start no program, which a run uses once <c>--no-shell</c> or <c>MLR_NO_SHELL</c> disabled commands:
-/// <c>system</c> and <c>exec</c> give <c>(error)</c>, and a <c>| command</c> or <c>tee -p</c> stops the run with mlr
-/// 6.24.0's message. The host and operating system names, which need no program, still answer.
+/// <c>system</c> and <c>exec</c> give <c>(error)</c>, a <c>| command</c> or <c>tee -p</c> stops the run
+/// with mlr 6.24.0's message, and an input of <c>--prepipe</c> does not open.
+/// The host and operating system names, which need no program, still answer.
 /// </summary>
 /// <param name="processes">The processes the names come from.</param>
 internal sealed class CommandRefusingProcesses(IMillerProcesses processes) : IMillerProcesses
@@ -17,6 +18,9 @@ internal sealed class CommandRefusingProcesses(IMillerProcesses processes) : IMi
 
     /// <inheritdoc/>
     public string OperatingSystemName => processes.OperatingSystemName;
+
+    /// <inheritdoc/>
+    public bool ShellIsCmd => processes.ShellIsCmd;
 
     /// <summary>Tells whether the value of <c>MLR_NO_SHELL</c> disables commands, as mlr's <c>IsTruthyEnvValue</c> does: any other value, such as <c>on</c>, does not.</summary>
     /// <param name="value">The variable's value, or <see langword="null"/> when it is not set.</param>
@@ -31,4 +35,8 @@ internal sealed class CommandRefusingProcesses(IMillerProcesses processes) : IMi
 
     /// <inheritdoc/>
     public TextWriter Start(string command) => throw new IOException("piped redirects are disabled by --no-shell / MLR_NO_SHELL");
+
+    /// <inheritdoc/>
+    public Stream StartReading(string command, string? inputFile, TextReader standardInput) =>
+        throw new IOException("--prepipe/--prepipex are disabled by --no-shell / MLR_NO_SHELL");
 }

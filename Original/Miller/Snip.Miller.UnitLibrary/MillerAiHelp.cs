@@ -38,6 +38,10 @@ internal static class MillerAiHelp
         - Compressed input: `--gzin`, `--zin` and `--bz2in`, for every file, standard input and `join`'s left file; without a flag a
           file whose name ends in `.gz`, `.z` or `.bz2` is decompressed. Not yet ported (exit 2): `--zstdin` and `.zst`.
           `file://path` reads `path`; `http://` and `https://` are refused, exit 2, since Snip never touches the network.
+        - Input through a command: `--prepipe cmd` gives each file (or standard input, or `join`'s left file) to `cmd` as its standard
+          input and reads what it writes; `--prepipex cmd` puts the file's name after `cmd`, quoted. Also `--prepipe-gunzip`,
+          `--prepipe-zcat`, `--prepipe-zstdcat`, `--prepipe-bz2`. The command runs through `/bin/sh -c`, or `%COMSPEC% /c` on Windows
+          (`sh -c` inside MSYS2). Its exit code is ignored. Under `cmd.exe`, `--prepipex` refuses a name that holds any of `%!&|<>^"`, exit 1.
         - Comments: `--pass-comments`, `--skip-comments`, `--pass-comments-with x`, `--skip-comments-with x`.
         - Other: `-n`, `--from file`, `--mfrom files --`, `--files file`, `-s file`, `--norc`, `--profile name`,
           `--tz`, `--seed`, `-S`, `-A`, `-O`, `--no-dedupe-field-names`, `--records-per-batch`.
@@ -46,7 +50,7 @@ internal static class MillerAiHelp
         - `.mlrrc`: `MLRRC` (or `$HOME/.mlrrc`, then `./.mlrrc`) is read as mlr reads it; `MLRRC=__none__`
           reads none.
         - `--no-shell`, or `MLR_NO_SHELL` set to `1`, `true` or `yes`, starts no program for the whole run: `system` and
-          `exec` give `(error)`, and `| command` and `tee -p` end with exit 1. The DSL cannot undo it.
+          `exec` give `(error)`, and `| command`, `tee -p` and `--prepipe` end with exit 1. The DSL cannot undo it.
         - Information: `--version`, `--bare-version`, `-h`/`--help`, `snip data help`, `snip data version`,
           `snip data <verb> --help`, `--list-color-names`, `--list-color-codes`. Lists: `-l` (verbs), `-f` (DSL
           functions), `-k` (DSL keywords). Usages of all: `-L`, `-F`, `-K`, and `-g` (main flags), which stops with
@@ -56,8 +60,7 @@ internal static class MillerAiHelp
           `usage-functions-by-class`, `basic-examples`, `file-formats` (stops at the first format not yet ported), `mlrrc`, `type-arithmetic-info`,
           `type-arithmetic-info-extended`, `list-separator-aliases`, `list-separator-regex-aliases`, `flags` (as `-g`) and its
           sections (`csv/tsv-only-flags`, `separator-flags`, ...; `topics` names them), which stop as `-g` does.
-        - Not yet ported (exit 2, "not yet ported from Miller"): `-I`, `--prepipe`, `--prepipex`,
-          `--zstdin`, `--ofmt` (and `MLR_OFMT`), `--load`, `--mload`,
+        - Not yet ported (exit 2, "not yet ported from Miller"): `-I`, `--zstdin`, `--ofmt` (and `MLR_OFMT`), `--load`, `--mload`,
           `--nr-progress-mod`, `-C`, `--no-auto-unsparsify`, `--errors-json`, `--time`, and the rest of
           the help: `help <any name>`, `help find`, `--as-json`.
 
