@@ -35,3 +35,4 @@ The exact input is not in this public repository on purpose. The generator of th
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: a8024b29 eae0a53d 45a3a303.
