@@ -289,3 +289,4 @@ as one line.
 | [0313](ADR-0313-snip-disk-s-file-viewer-reads-beside-the-ui-holds-64-mib-and-shows-errors-that-can-be-closed.md) | snip disk's file viewer reads beside the UI, holds 64 MiB, and shows errors that can be closed | Accepted | 2026-12-23 |
 | [0320](ADR-0320-snip-disk-puts-the-config-file-s-colours-into-tags-as-gdu-does-and-draws-what-is-no-tag-as-text.md) | snip disk puts the config file's colours into tags as gdu does, and draws what is no tag as text | Accepted | 2026-12-23 |
 | [0323](ADR-0323-snip-data-passes-comments-down-the-record-stream.md) | snip data passes comments down the record stream, and drops those of join's left file | Accepted | 2026-12-23 |
+| [0321](ADR-0321-snip-data-gives-a-prepipe-command-the-file-itself-and-stops-what-outlives-its-reading.md) | snip data gives a prepipe command the file itself, and stops what outlives its reading | Accepted | 2026-12-23 |
