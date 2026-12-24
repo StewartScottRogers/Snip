@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
+using Snip.ProgramStart;
 using Snip.SideEffects;
 
 namespace Snip.Bat.Pager;
@@ -30,13 +31,13 @@ internal sealed class SystemPagerProcesses : IPagerProcesses
     /// <inheritdoc/>
     public PagerVersionAnswer? AskVersion(string programPath)
     {
-        using Process? process = TryStart(new ProcessStartInfo(programPath, ["--version"])
+        using Process? process = TryStart(programPath, ["--version"], start =>
         {
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Utf8WithoutByteOrderMark,
-            StandardErrorEncoding = Utf8WithoutByteOrderMark,
+            start.RedirectStandardInput = true;
+            start.RedirectStandardOutput = true;
+            start.RedirectStandardError = true;
+            start.StandardOutputEncoding = Utf8WithoutByteOrderMark;
+            start.StandardErrorEncoding = Utf8WithoutByteOrderMark;
         });
         if (process is null)
         {
@@ -57,26 +58,31 @@ internal sealed class SystemPagerProcesses : IPagerProcesses
     {
         bool copiesOutput = !ReferenceEquals(output, Console.Out);
         bool copiesError = !ReferenceEquals(error, Console.Error);
-        ProcessStartInfo start = new(commandLine.ProgramPath, commandLine.Arguments)
+        Process? started = TryStart(commandLine.ProgramPath, commandLine.Arguments, start =>
         {
-            RedirectStandardInput = true,
-            RedirectStandardOutput = copiesOutput,
-            RedirectStandardError = copiesError,
-            StandardInputEncoding = Utf8WithoutByteOrderMark,
-            StandardOutputEncoding = copiesOutput ? Utf8WithoutByteOrderMark : null,
-            StandardErrorEncoding = copiesError ? Utf8WithoutByteOrderMark : null,
-        };
-        if (commandLine.SetsLessCharset)
-        {
-            start.Environment["LESSCHARSET"] = "UTF-8";
-        }
-
-        return TryStart(start) is Process process ? new SystemPagerProcess(process, copiesOutput ? output : null, copiesError ? error : null, cancellation) : null;
+            start.RedirectStandardInput = true;
+            start.RedirectStandardOutput = copiesOutput;
+            start.RedirectStandardError = copiesError;
+            start.StandardInputEncoding = Utf8WithoutByteOrderMark;
+            start.StandardOutputEncoding = copiesOutput ? Utf8WithoutByteOrderMark : null;
+            start.StandardErrorEncoding = copiesError ? Utf8WithoutByteOrderMark : null;
+            if (commandLine.SetsLessCharset)
+            {
+                start.Environment["LESSCHARSET"] = "UTF-8";
+            }
+        });
+        return started is Process process ? new SystemPagerProcess(process, copiesOutput ? output : null, copiesError ? error : null, cancellation) : null;
     }
 
-    private static Process? TryStart(ProcessStartInfo start)
+    private static Process? TryStart(string programPath, IReadOnlyList<string> arguments, Action<ProcessStartInfo> prepare)
     {
-        SideEffectGate.ThrowIfProgramRefused(start.FileName);
+        SideEffectGate.ThrowIfProgramRefused(programPath);
+        if (PagerProcessStart.For(programPath, arguments, ProgramFileSystem.OfThisProcess) is not ProcessStartInfo start)
+        {
+            return null;
+        }
+
+        prepare(start);
         try
         {
             return Process.Start(start);

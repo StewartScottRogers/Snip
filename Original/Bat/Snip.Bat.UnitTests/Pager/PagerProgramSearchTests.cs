@@ -6,6 +6,7 @@ public sealed class PagerProgramSearchTests
     [TestMethod]
     [DataRow("less", @"C:\a;;C:\b\", @"C:\b\less.exe")]
     [DataRow("less", @"""C:\q d""", @"C:\q d\less.com")]
+    [DataRow("less", @"""C:\p;q""", @"C:\p;q\less.exe")]
     [DataRow("less.exe", @"C:\a;C:\b", @"C:\b\less.exe")]
     [DataRow("less", @"C:\plain", @"C:\plain\less")]
     [DataRow("less.cmd", @"C:\b", null)]
@@ -18,7 +19,7 @@ public sealed class PagerProgramSearchTests
     [DataRow("ab", @"C:\b", null)]
     public void Find_OnWindows_SearchesThePathOnly(string program, string? searchPath, string? expected)
     {
-        HashSet<string> programs = [@"C:\b\less.exe", @"C:\q d\less.com", @"C:\q d\less.exe", @"C:\plain\less", @"C:\plain\less.exe"];
+        HashSet<string> programs = [@"C:\b\less.exe", @"C:\p;q\less.exe", @"C:\q d\less.com", @"C:\q d\less.exe", @"C:\plain\less", @"C:\plain\less.exe"];
 
         Assert.AreEqual(expected, PagerProgramSearch.Find(program, searchPath, true, programs.Contains));
     }

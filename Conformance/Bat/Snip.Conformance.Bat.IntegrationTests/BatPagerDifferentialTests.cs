@@ -21,6 +21,8 @@ public sealed class BatPagerDifferentialTests
     private static readonly FixtureTreeBuilder Fixture = new FixtureTreeBuilder()
         .AddFile(EmptyConfigFile, string.Empty)
         .AddFile("a.txt", "a\nb\n")
+        .AddFile("planted", "#!/bin/sh\necho planted\n")
+        .AddFile("planted.bat", "@echo planted [%*]\r\n")
         .AddFile("u.txt", "é ─ 日本\n")
         .AddFile("long.txt", string.Concat(Enumerable.Range(1, 40_000).Select(line => $"line {line}\n")));
 
@@ -84,6 +86,26 @@ public sealed class BatPagerDifferentialTests
     [DataRow("--set-terminal-title a.txt")]
     public async Task SetTerminalTitle_MatchesBat(string commandLine) =>
         await AssertMatchesBatAsync(["--pager=git stripspace", .. commandLine.Split(' ')], Environment);
+
+    /// <summary>A pager that is only in the current directory does not run, unless PATH names that directory; the file name of a batch file's argument runs nothing (ADR-0380).</summary>
+    /// <param name="searchPath">The value of PATH; null leaves it as it is.</param>
+    /// <param name="pager">The pager.</param>
+    [TestMethod]
+    [DataRow(null, "planted.bat")]
+    [DataRow(null, "planted")]
+    [DataRow("", "planted.bat")]
+    [DataRow(".", "planted.bat")]
+    [DataRow(".", "planted.bat 'a&b' '%OS%' 'c d'")]
+    public async Task PagerOfTheCurrentDirectory_MatchesBat(string? searchPath, string pager)
+    {
+        Dictionary<string, string?> environment = new(Environment) { ["NoDefaultCurrentDirectoryInExePath"] = null };
+        if (searchPath is not null)
+        {
+            environment["PATH"] = searchPath;
+        }
+
+        await AssertMatchesBatAsync(["--paging=always", "--pager", pager, "a.txt"], environment);
+    }
 
     private async Task AssertMatchesBatAsync(IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string?> environment)
     {

@@ -13,6 +13,7 @@
     <ProjectReference Include="..\Snip.Bat.Themes.UnitLibrary\Snip.Bat.Themes.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Bat.Decorations.UnitLibrary\Snip.Bat.Decorations.UnitLibrary.csproj" />
     <ProjectReference Include="..\Snip.Bat.Paging.UnitLibrary\Snip.Bat.Paging.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\..\Shared\ProgramStart\Snip.ProgramStart.UnitLibrary\Snip.ProgramStart.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\..\Shared\SideEffects\Snip.SideEffects.UnitLibrary\Snip.SideEffects.UnitLibrary.csproj" />
   </ItemGroup>
 
