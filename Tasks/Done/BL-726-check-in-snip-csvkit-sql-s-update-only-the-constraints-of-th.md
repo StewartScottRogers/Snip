@@ -32,7 +32,7 @@ Found by BL-458 (ADR-0172); only a database file whose rows break their own cons
 - 2026-12-24: `touches` changed: `SqlRowWriter` and its tests needed no change, as only a loaded file can hold two rows of one key; the save, WITHOUT ROWID and index tests and ADR-0172 did.
 - Measured for two rows (Context). Concluded from it, not measured: of three or more rows of one key, still only the one with the largest rowid is deleted or updated and the others stay; negative rowids count as numbers; UPDATE OR REPLACE picks as INSERT does; each UNIQUE index picks its own row, after the rows an earlier check deleted are gone. `lang_conflict.html` says REPLACE deletes the pre-existing rows that cause the violation, which for two rows of one key is not what was observed; the observation wins. `lang_upsert.html` says DO UPDATE acts on the single row that experienced the error.
 - A WITHOUT ROWID table has no rowids: the row later in the table's order when it was read is taken, also concluded. With a DESC key SQLite might take the other one.
-- An upsert that sets none of the key's columns still fails with the UNIQUE error, as the UPDATE is held to every constraint. The same cause makes UPDATE OR REPLACE delete the other row without a message, so it is BL-940.
+- An upsert that sets none of the key's columns still fails with the UNIQUE error, as the UPDATE is held to every constraint. The same cause makes UPDATE OR REPLACE delete the other row without a message, so it is BL-946.
 
 ## Log
 
@@ -40,4 +40,4 @@ Found by BL-458 (ADR-0172); only a database file whose rows break their own cons
 - 2026-12-23: Backlog -> Deferred. Low priority: revisit when no Normal or High task is ready.
 - 2026-12-24: Deferred -> Backlog. Meets the rule of ADR-0395, so Normal; see Notes (BL-928).
 - 2026-12-24: Backlog -> Doing. Criteria at claim: 1887b35f f8e0fa2e.
-- 2026-12-24: Doing -> Done. INSERT OR REPLACE deletes and an upsert updates the row with the larger rowid of those with one unique key; BL-940 has what an UPDATE of other columns does to them.
+- 2026-12-24: Doing -> Done. INSERT OR REPLACE deletes and an upsert updates the row with the larger rowid of those with one unique key; BL-946 has what an UPDATE of other columns does to them.

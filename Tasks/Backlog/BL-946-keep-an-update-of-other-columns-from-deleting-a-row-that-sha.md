@@ -1,5 +1,5 @@
 ---
-id: BL-940
+id: BL-946
 title: Keep an UPDATE of other columns from deleting a row that shares a unique key in Snip.Csvkit.Sql
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-940 — Keep an UPDATE of other columns from deleting a row that shares a unique key in Snip.Csvkit.Sql
+# BL-946 — Keep an UPDATE of other columns from deleting a row that shares a unique key in Snip.Csvkit.Sql
 
 ## Goal
 
