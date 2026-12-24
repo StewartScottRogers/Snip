@@ -30,7 +30,7 @@ BL-279 landed zip, jar, tar and tar.gz (ADR-0215). These four names now raise Ar
 
 - `touches` widened: the xz dictionary check was already in the terminal UI's file viewer (BL-540), so it moved to the scanner instead of being written twice; the differential tests compile the scanner tests' `CompressedTars.cs`; the notices name `snip disk`.
 - ADR-0343 records the decision and the differences from gdu, all on damaged files. The shared decoders are unchanged.
-- Peak memory of an xz file whose many blocks each fill a 64 MiB window is above gdu's: filed as BL-803.
+- Peak memory of an xz file whose many blocks each fill a 64 MiB window is above gdu's: filed as BL-806.
 - Under load `GduStoredTuiTests` reached its own 30-second deadline in two runs; the project passes alone in under a second, and the full check passed when run again.
 
 ## Log

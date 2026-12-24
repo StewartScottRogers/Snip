@@ -24,7 +24,7 @@ in any block. The terminal UI's file viewer already had that check (ADR-0313).
 - Measured on Windows, peak working set: 34 MiB for a file of 1.6 kB asking for 4 GiB in its first or a later block, as for a file asking for
   4 KiB (35 MiB); 39 MiB for 2.3 kB of bzip2 that hold 3 GiB; about 520 MiB for 0.5 MB of xz that
   hold 3 GiB in 17 blocks, and as much in 48 (gdu: about 360 MiB for both). The shared decoder takes a new window for each block of up to 64 MiB, which
-  the garbage collector lets go of later; BL-803 keeps one.
+  the garbage collector lets go of later; BL-806 keeps one.
 - A file that unpacks to far more than its size takes as long as unpacking it does, as in gdu: neither limits the time. Archives are
   read side by side, so the memory of several such files adds up.
 - Of 3,528 whole, cut and altered files, snip and gdu differ on 8, all damaged. Five snip browses and gdu keeps as files: snip reads

@@ -1,5 +1,5 @@
 ---
-id: BL-803
+id: BL-806
 title: Keep one window for all blocks of an xz file in Snip.Decompression
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-803 — Keep one window for all blocks of an xz file in Snip.Decompression
+# BL-806 — Keep one window for all blocks of an xz file in Snip.Decompression
 
 ## Goal
 
