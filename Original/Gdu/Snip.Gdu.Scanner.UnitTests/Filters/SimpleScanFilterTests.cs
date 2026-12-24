@@ -103,6 +103,12 @@ public sealed class GoPathTwinTests
     {
         Assert.AreEqual(expected, GoPathTwin.Of(path, new InMemoryScanFileSystem(windows)));
     }
+
+    // Measured with gdu 6.0.0: such a pattern still matches as it is spelled.
+    [TestMethod]
+    [DataRow("a\0b")]
+    [DataRow("/a\0b")]
+    public void Of_PathThatCannotBeMadeAbsolute_IsNull(string path) => Assert.IsNull(GoPathTwin.Of(path, new SystemScanFileSystem(windows: false)));
 }
 
 [TestClass]
@@ -143,6 +149,18 @@ public sealed class IgnoreFileLinesTests
         };
 
         Assert.AreEqual(expected, IgnoreFileLines.OpenFailure("p", failure, windows));
+    }
+
+    [TestMethod]
+    [DataRow(true, "Incorrect function.")]
+    [DataRow(false, "is a directory")]
+    public void Read_Directory_GivesGosReadError(bool windows, string reason)
+    {
+        string directory = Path.TrimEndingDirectorySeparator(Path.GetTempPath());
+
+        ScanFilterException failure = Assert.ThrowsExactly<ScanFilterException>(() => IgnoreFileLines.Read(directory, windows).Any());
+
+        Assert.AreEqual($"read {directory}: {reason}", failure.Message);
     }
 
     [TestMethod]

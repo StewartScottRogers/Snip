@@ -83,6 +83,9 @@ public sealed partial class GduExportDifferentialTests
     [DataRow(9998, "{\"name\":\"d\"}", "")]
     [DataRow(20000, "{\"name\":\"d\"}", "")]
     [DataRow(1, "{\"name\":\"d\",\"asize\":1,\"dsize\":1},{\"name\":\"a\",\"dsize\":9e18},{\"name\":\"b\",\"dsize\":9e18}", "")]
+    [DataRow(1, "{\"name\":\"d\"},{\"name\":\"a\",\"dsize\":1e19},{\"name\":\"b\",\"dsize\":-1e300},{\"name\":\"c\",\"dsize\":9223372036854775807},{\"name\":\"e\",\"dsize\":3}", "")]
+    [DataRow(1, "{\"name\":\"d\"},{\"name\":\"a\",\"dsize\":1e19},{\"name\":\"e\",\"dsize\":3}", "-s --no-prefix")]
+    [DataRow(1, "{\"name\":\"d\"},{\"name\":\"a\",\"dsize\":9223372036854774784},{\"name\":\"b\",\"dsize\":-9.2e18},{\"name\":\"e\",\"dsize\":3}", "-t 2 --no-prefix")]
     public async Task Import_CraftedExport_MatchesGdu(int levels, string deepest, string options)
     {
         string gdu = GduOrInconclusive();

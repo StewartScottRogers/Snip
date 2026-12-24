@@ -127,7 +127,15 @@ public sealed class DiskTableViewTests
     {
         string row = new DiskSession([new MountedDisk("/dev/x", "/m/x", new DiskCapacity(1024, 2048))]).Driver.Rows(100, 8)[3];
 
-        Assert.Contains("            ▏ 2.0 KiB /m/x", row);
+        Assert.Contains("-1.0 KiB" + new string(' ', 22) + "▏ 2.0 KiB /m/x", row);
+    }
+
+    [TestMethod]
+    public void Footer_DisksThatHoldMoreThanAnInt64_WrapsTheTotalAround()
+    {
+        MountedDisk full = new("/dev/x", "/m/x", new DiskCapacity(9_000_000_000_000_000_000, 0));
+
+        Assert.StartsWith(" Total usage: -396.8 PiB ", new DiskSession([full, full with { MountPoint = "/m/y" }]).Driver.Rows(100, 8)[^1]);
     }
 
     [TestMethod]

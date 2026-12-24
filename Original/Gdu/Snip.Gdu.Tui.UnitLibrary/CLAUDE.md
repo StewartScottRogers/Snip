@@ -16,6 +16,7 @@ Follow the root CLAUDE.md. Keep this project's own rules here, at most 8,192 cha
   result back on the UI's thread.
 - Child processes are started only through `TuiMachine.ChildProcesses` (`Processes/`), and one that needs the terminal
   only inside `TuiSession.GiveTerminalBackWhile`. `SystemChildProcesses` asks `SideEffectGate` before every start.
+- Sizes and counts of an export are untrusted: add them up with `WrappingSum`, never `Sum`, which throws, and let a bar take any percentage (ADR-0365).
 - `WorkingDirectory.MoveTo` is the only way to change the working directory: it takes names that are not UTF-8 (ADR-0297).
 - A colour or sort name of the config file goes into a tag as gdu's does, through `TaggedText.AppendTagged` (ADR-0320); everything
   else goes through `Append`, so that a name that looks like a tag is shown.

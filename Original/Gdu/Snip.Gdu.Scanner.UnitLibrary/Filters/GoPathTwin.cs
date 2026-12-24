@@ -11,7 +11,7 @@ internal static class GoPathTwin
     {
         if (!IsAbsolute(path, fileSystem.IsWindows))
         {
-            return fileSystem.GetFullPath(path);
+            return AbsoluteOrNull(path, fileSystem);
         }
 
         if (fileSystem.IsWindows)
@@ -19,8 +19,21 @@ internal static class GoPathTwin
             return null;
         }
 
-        string relative = fileSystem.GetFullPath(path).TrimStart('/');
-        return relative.Length == 0 ? "." : relative;
+        string? relative = AbsoluteOrNull(path, fileSystem)?.TrimStart('/');
+        return relative?.Length == 0 ? "." : relative;
+    }
+
+    // gdu goes on without the twin of a path that is too long for Windows, of only spaces, or with a NUL in it.
+    private static string? AbsoluteOrNull(string path, IScanFileSystem fileSystem)
+    {
+        try
+        {
+            return fileSystem.GetFullPath(path);
+        }
+        catch (AbsolutePathException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Tells whether Go's <c>filepath.IsAbs</c> holds: rooted on Linux and macOS, drive-rooted or UNC on Windows.</summary>

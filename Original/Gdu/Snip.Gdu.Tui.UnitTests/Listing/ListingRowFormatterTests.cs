@@ -143,6 +143,28 @@ public sealed class ListingRowFormatterTests
         Assert.IsLessThan(10_100, row.Width);
     }
 
+    // gdu draws the same row, and no bar of item counts that add up to nothing.
+    [TestMethod]
+    public void Format_SizesWhoseSumWrapsAroundBelowNothing_HasAnEmptyBarThatPushesTheNameAway()
+    {
+        const string Export = """[1,2,{"progname":"gdu"},[{"name":"/l"},{"name":"a","asize":9e18,"dsize":9e18},{"name":"b","asize":9e18,"dsize":9e18}]]""";
+        browser.ChangeColumns(default);
+        browser.Show(JsonAnalysisReader.Read(Export, false).Root!);
+
+        Assert.AreEqual("    7.8 EiB -2014.6%" + new string(' ', 211) + "▏b", TextOf(Format(0, new GduTuiOptions { ShowBarPercentage = true })));
+        Assert.AreEqual("    7.8 EiB [          ] b", TextOf(Format(0, new GduTuiOptions { UseUnicodeBars = false })));
+    }
+
+    [TestMethod]
+    public void Format_ItemCountsThatAddUpToNothing_HaveAnEmptyBar()
+    {
+        const string Export = """[1,2,{"progname":"gdu"},[{"name":"/l"},[{"name":"d","gdu_asize":1,"gdu_dsize":1,"items":0}],{"name":"f","asize":5,"dsize":5}]]""";
+        browser.ChangeColumns(new ListingColumns(false, false, ShowItemCount: true, ShowModificationTime: false));
+        browser.Show(JsonAnalysisReader.Read(Export, false).Root!);
+
+        Assert.EndsWith("     1            ▏f", TextOf(Format(0, new GduTuiOptions { ShowItemCountBar = true })));
+    }
+
     [TestMethod]
     public void Format_ColoursOfTheConfigFile_AreTheNumbersAndDirectories()
     {

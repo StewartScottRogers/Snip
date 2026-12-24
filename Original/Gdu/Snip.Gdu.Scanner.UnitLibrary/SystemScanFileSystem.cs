@@ -24,6 +24,8 @@ public sealed class SystemScanFileSystem : IScanFileSystem
     /// <summary>The block size disk usage is rounded up to on Linux and macOS.</summary>
     public const long UnixBlockSize = 4096;
 
+    private const string NoPathSyntax = "The filename, directory name, or volume label syntax is incorrect.";
+
     private static readonly EnumerationOptions ListEverything = new()
     {
         AttributesToSkip = 0,
@@ -67,7 +69,7 @@ public sealed class SystemScanFileSystem : IScanFileSystem
 
     /// <inheritdoc/>
     /// <remarks>
-    /// The empty path is the current directory, as Go's <c>filepath.Abs</c> has it. Windows refuses a path of only spaces.
+    /// The empty path is the current directory, as Go's <c>filepath.Abs</c> has it. Windows refuses a path of only spaces, or one longer than 32,766 characters once absolute.
     /// No path holds a NUL; the text for one is Go's for an invalid argument, not compared with gdu, whose command line cannot carry one.
     /// </remarks>
     public string GetFullPath(string path)
@@ -76,7 +78,20 @@ public sealed class SystemScanFileSystem : IScanFileSystem
         string absolute = _unixFiles is null || Path.IsPathRooted(path) ? path : Path.Join(FindUnixWorkingDirectory(), path);
         return ReasonNoPath(absolute, IsWindows) is string reason
             ? throw new AbsolutePathException(reason)
-            : Path.TrimEndingDirectorySeparator(Path.GetFullPath(absolute.Length == 0 ? "." : absolute));
+            : Path.TrimEndingDirectorySeparator(MakeAbsolute(absolute.Length == 0 ? "." : absolute));
+    }
+
+    // Only Windows refuses a path here, for its length; Go gives the system's words too.
+    private static string MakeAbsolute(string path)
+    {
+        try
+        {
+            return Path.GetFullPath(path);
+        }
+        catch (IOException failure)
+        {
+            throw new AbsolutePathException(failure is PathTooLongException ? "The filename or extension is too long." : NoPathSyntax, failure);
+        }
     }
 
     private static string? ReasonNoPath(string path, bool windows)
@@ -87,7 +102,7 @@ public sealed class SystemScanFileSystem : IScanFileSystem
             return windows ? NulReason : GoErrorText.StatFailure(path, NulReason, windows);
         }
 
-        return windows && IsOnlySpaces(path) ? "The filename, directory name, or volume label syntax is incorrect." : null;
+        return windows && IsOnlySpaces(path) ? NoPathSyntax : null;
     }
 
     private static bool IsOnlySpaces(string path) => path.Length > 0 && path.AsSpan().Trim(' ').IsEmpty;

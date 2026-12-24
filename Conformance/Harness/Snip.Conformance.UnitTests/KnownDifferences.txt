@@ -56,3 +56,4 @@ data: -I refuses a folder, where mlr does not end, a pipe or device, and a file 
 data: -I refuses input that is not UTF-8, join's left file included, and keeps the file, where mlr keeps the bytes (ADR-0329, BL-640)
 csv: in2csv converts a workbook that openpyxl refuses for a part snip does not read: a phonetic run without its bounds, or styles whose fonts are missing or whose fill is empty (BL-753)
 data: --ofmt and MLR_OFMT refuse a format, width or precision of more than 1,100, with which mlr makes up to 10 MB of each float (ADR-0341)
+disk: an ignore pattern in an -X or -G file that is not UTF-8 is accepted where gdu refuses it (ADR-0365, BL-850), and a class in a -G pattern can match a path separator where gdu's cannot (BL-851)

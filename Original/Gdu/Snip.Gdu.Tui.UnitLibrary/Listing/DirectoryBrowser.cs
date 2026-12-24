@@ -279,7 +279,8 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     {
         IReadOnlyList<DiskItem> items = order.Sort(Current is DiskDirectory directory ? directory.Children : [], KeyInColumns(), SortOrder);
         ListRows(items);
-        Totals = TotalsOf([.. rows.Where(row => row.Item is not null && !row.IsIgnored).Select(row => row.Item!)]);
+        (long diskUsage, long apparentSize, long itemCount) = TotalsOf([.. rows.Where(row => row.Item is not null && !row.IsIgnored).Select(row => row.Item!)], item => item.ItemCount);
+        Totals = new ListingTotals(diskUsage, apparentSize, itemCount);
         BarMaxima = BarMaximaOf(items);
     }
 
@@ -288,11 +289,11 @@ internal sealed class DirectoryBrowser(DiskItemOrder order, ListingColumns colum
     private (long DiskUsage, long ApparentSize, long ItemCount) BarMaximaOf(IReadOnlyList<DiskItem> items)
     {
         List<DiskItem> whole = [.. items.Where((_, index) => !ignoredRows.Contains(FirstItemRow + index))];
-        return Columns.ShowRelativeSize ? LargestOf(whole) : (whole.Sum(item => item.DiskUsage), whole.Sum(item => item.ApparentSize), whole.Sum(DiskItemOrder.DisplayedItemCount));
+        return Columns.ShowRelativeSize ? LargestOf(whole) : TotalsOf(whole, DiskItemOrder.DisplayedItemCount);
     }
 
-    private static ListingTotals TotalsOf(List<DiskItem> items) =>
-        new(items.Sum(item => item.DiskUsage), items.Sum(item => item.ApparentSize), items.Sum(item => item.ItemCount));
+    private static (long DiskUsage, long ApparentSize, long ItemCount) TotalsOf(List<DiskItem> items, Func<DiskItem, long> countItems) =>
+        (WrappingSum.Of(items, item => item.DiskUsage), WrappingSum.Of(items, item => item.ApparentSize), WrappingSum.Of(items, countItems));
 
     private void ListRows(IReadOnlyList<DiskItem> items)
     {

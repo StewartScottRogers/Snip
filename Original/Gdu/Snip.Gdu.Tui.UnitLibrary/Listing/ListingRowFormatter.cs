@@ -16,7 +16,7 @@ internal sealed class ListingRowFormatter(GduTuiOptions options, TuiTheme theme)
     private const int SizeWidth = 10;
     private const int PercentageWidth = 7;
     private const int ItemCountWidth = 6;
-    // An export can give an item a size far larger than its directory's; no terminal shows more of its bar than this.
+    // An export can give an item a size far larger than the sum of all, or that sum can wrap around below 0; no terminal shows more of its bar than this.
     private const int LargestPercentage = 100_000;
 
     private const string Mark = "✓ ";
@@ -100,7 +100,7 @@ internal sealed class ListingRowFormatter(GduTuiOptions options, TuiTheme theme)
         text.AppendTagged(numberTag).Append(digits.PadLeft(ItemCountWidth - unit.Length)).AppendTagged(TuiTheme.PlainTag).Append(unit + " ");
         if (options.ShowItemCountBar)
         {
-            text.Append(Bar(Percentage(items, browser.BarMaxima.ItemCount, row.IsIgnored)));
+            text.Append(Bar(Percentage(items, browser.BarMaxima.ItemCount, row.IsIgnored || browser.BarMaxima.ItemCount == 0)));
         }
     }
 
@@ -127,7 +127,7 @@ internal sealed class ListingRowFormatter(GduTuiOptions options, TuiTheme theme)
 
     private string Bar(double percentage)
     {
-        int shown = (int)Math.Min(percentage, LargestPercentage);
+        int shown = (int)Math.Clamp(percentage, -LargestPercentage, LargestPercentage);
         return options.UseUnicodeBars ? UsageBar.Blocks(shown) : UsageBar.Hashes(shown);
     }
 

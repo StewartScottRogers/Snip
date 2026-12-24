@@ -47,7 +47,7 @@ internal sealed class DiskTableView(GduTuiOptions options, TuiTheme theme, DiskB
     public StyledText Footer()
     {
         TaggedText text = new(theme.Footer);
-        text.Append(" Total usage: ").AppendFooterNumber(theme, DiskSizeText.Format(browser.Disks.Sum(disk => disk.Capacity.Used), options.SizeText));
+        text.Append(" Total usage: ").AppendFooterNumber(theme, DiskSizeText.Format(WrappingSum.Of(browser.Disks, disk => disk.Capacity.Used), options.SizeText));
         return text.Append(" Sorting by: ").AppendTagged(browser.Sorting.Name).Append(browser.Sorting.Order == DiskSortOrder.Ascending ? " asc" : " desc").Text;
     }
 
@@ -82,10 +82,10 @@ internal sealed class DiskTableView(GduTuiOptions options, TuiTheme theme, DiskB
 
     private TaggedText Tagged(string tag) => new TaggedText(theme.TableText).AppendTagged(tag);
 
-    // A disk of no size has nothing used. A network file system may tell of more free space than it has.
+    // A disk of no size has nothing used.
     private string UsedPart(DiskCapacity capacity)
     {
-        int percentage = capacity.Size > 0 ? Math.Max(0, (int)((double)capacity.Used / capacity.Size * 100)) : 0;
+        int percentage = capacity.Size > 0 ? (int)((double)capacity.Used / capacity.Size * 100) : 0;
         return options.UseUnicodeBars ? UsageBar.Blocks(percentage) : UsageBar.Hashes(percentage).Trim();
     }
 }

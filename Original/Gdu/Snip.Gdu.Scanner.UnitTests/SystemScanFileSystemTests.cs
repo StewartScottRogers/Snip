@@ -123,6 +123,18 @@ public sealed class SystemScanFileSystemTests
         Assert.AreEqual("The filename, directory name, or volume label syntax is incorrect.", failure.Message);
     }
 
+    // The first as gdu 6.0.0 answers a root; no command line on Windows can hold the second.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow(32_765, "The filename, directory name, or volume label syntax is incorrect.")]
+    [DataRow(40_000, "The filename or extension is too long.")]
+    public void GetFullPath_LongerThanWindowsTakes_IsRefusedInTheSystemsWords(int length, string expected)
+    {
+        AbsolutePathException failure = Assert.ThrowsExactly<AbsolutePathException>(() => new SystemScanFileSystem().GetFullPath("/" + new string('a', length)));
+
+        Assert.AreEqual(expected, failure.Message);
+    }
+
     [TestMethod]
     [DataRow(true, "invalid argument")]
     [DataRow(false, "stat a\0b: invalid argument")]
