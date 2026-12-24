@@ -1,5 +1,5 @@
 ---
-id: BL-869
+id: BL-874
 title: Compare snip data again when mlr loses the race for a pipe that is just full
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-869 — Compare snip data again when mlr loses the race for a pipe that is just full
+# BL-874 — Compare snip data again when mlr loses the race for a pipe that is just full
 
 ## Goal
 

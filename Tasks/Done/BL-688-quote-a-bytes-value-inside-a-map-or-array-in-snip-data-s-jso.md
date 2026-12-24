@@ -32,7 +32,7 @@ Measured by BL-664: `mlr -n --ojsonl put 'end{emit1 {"a":{"x":[bytes("xy")]}}}'`
 - Bytes match mlr as a field, in maps and arrays, empty, through emit, tee, dump, print, redirects and `json_stringify` (mlr 6.24.0 has no `json_encode`), with each JSON flag, coloured, and in YAML.
 - One value differed in the writer: an absent in an array under `--jvquoteall`, which mlr writes as `"(absent)"` and snip wrote as `""`. Fixed here.
 - mlr itself writes `+Inf`, `-Inf`, `NaN` and `(error)` without quotes, which is not JSON; snip matches.
-- Outside the writer: BL-867 (`flatten` as the last verb), BL-868 (redirected emit under `--no-auto-flatten`); an absent without `--jvquoteall` is BL-720, whose Notes have the new measurements.
+- Outside the writer: BL-873 (`flatten` as the last verb), BL-875 (redirected emit under `--no-auto-flatten`); an absent without `--jvquoteall` is BL-720, whose Notes have the new measurements.
 - Touches widened with a new differential test file, which no task in Doing names.
 
 ## Log

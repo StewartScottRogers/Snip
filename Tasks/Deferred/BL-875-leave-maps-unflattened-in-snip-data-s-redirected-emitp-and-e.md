@@ -1,5 +1,5 @@
 ---
-id: BL-868
+id: BL-875
 title: Leave maps unflattened in snip data's redirected emitp and emit under --no-auto-flatten
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-868 — Leave maps unflattened in snip data's redirected emitp and emit under --no-auto-flatten
+# BL-875 — Leave maps unflattened in snip data's redirected emitp and emit under --no-auto-flatten
 
 ## Goal
 

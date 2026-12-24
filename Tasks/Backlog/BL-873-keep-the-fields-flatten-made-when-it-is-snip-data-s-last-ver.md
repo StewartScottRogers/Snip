@@ -1,5 +1,5 @@
 ---
-id: BL-867
+id: BL-873
 title: Keep the fields flatten made when it is snip data's last verb and the output is JSON
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-867 — Keep the fields flatten made when it is snip data's last verb and the output is JSON
+# BL-873 — Keep the fields flatten made when it is snip data's last verb and the output is JSON
 
 ## Goal
 
