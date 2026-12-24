@@ -30,9 +30,9 @@ The text `snip fuzzy --ansi` matches and prints leaves out an operating system c
 - One reader: `Snip.Fzf.Filter` had its own copy of the escape sequence pattern. fzf reads both the text it matches and the text it draws with `nextAnsiEscapeSequence`, so the filter and the finder's placeholders now use `FzfAnsiEscapes` and the copy is gone, as ADR-0336 decided for colours. No new ADR.
 - `touches` widened: `FzfFilterItem.cs` and `FzfFinderPlaceholderState.cs` called the copy (a `{}` in a command showed the link's text too), their tests, `FzfDifferentialTests.cs`, and the documents that describe the gap. No other task in Doing named them.
 - The copy also differed from fzf in `ESC \` with parameters (`ESC \5m`), an ESC before or a backspace after a character past U+FFFF (half of it stayed), and `ESC ]0; BEL`, of which fzf takes out only `ESC ]`.
-- Compared in bulk with the pinned fzf: 3,000 to 4,000 random lines a run, 20 option sets, with and without `--read0`. What is left is not in the reader: accented letters (BL-884, with or without `--ansi`), a link left open before a field that starts with `\` (BL-886), and bytes that are not UTF-8 (BL-465).
+- Compared in bulk with the pinned fzf: 3,000 to 4,000 random lines a run, 20 option sets, with and without `--read0`. What is left is not in the reader: accented letters (BL-894, with or without `--ansi`), a link left open before a field that starts with `\` (BL-896), and bytes that are not UTF-8 (BL-465).
 - Time: lines of 2 to 7 MB made only of `ESC ]`, `ESC [`, `ESC ]8;;`, an endless link, digits or parameters take time in proportion to their length.
-- What fzf leaves for the terminal, and snip with it, is listed in BL-885.
+- What fzf leaves for the terminal, and snip with it, is listed in BL-895.
 
 ## Log
 

@@ -1,5 +1,5 @@
 ---
-id: BL-885
+id: BL-895
 title: Decide whether snip fuzzy --ansi lets an ESC at a line's end and C1 controls reach the terminal as fzf does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-885 — Decide whether snip fuzzy --ansi lets an ESC at a line's end and C1 controls reach the terminal as fzf does
+# BL-895 — Decide whether snip fuzzy --ansi lets an ESC at a line's end and C1 controls reach the terminal as fzf does
 
 ## Goal
 

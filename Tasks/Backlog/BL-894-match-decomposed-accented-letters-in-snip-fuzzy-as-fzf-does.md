@@ -1,5 +1,5 @@
 ---
-id: BL-884
+id: BL-894
 title: Match decomposed accented letters in snip fuzzy as fzf does
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-884 — Match decomposed accented letters in snip fuzzy as fzf does
+# BL-894 — Match decomposed accented letters in snip fuzzy as fzf does
 
 ## Goal
 

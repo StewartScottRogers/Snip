@@ -1,5 +1,5 @@
 ---
-id: BL-886
+id: BL-896
 title: Begin snip fuzzy's --with-nth fields in the link an earlier line left open as fzf does
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-886 — Begin snip fuzzy's --with-nth fields in the link an earlier line left open as fzf does
+# BL-896 — Begin snip fuzzy's --with-nth fields in the link an earlier line left open as fzf does
 
 ## Goal
 
