@@ -6,8 +6,8 @@ namespace Snip.Bat.Themes.Engine;
 /// <summary>Reads an XML property list into plain values: a <c>dict</c> becomes a dictionary, an <c>array</c> a list, a <c>string</c> a string, and any other value its element.</summary>
 internal static class PropertyListReader
 {
-    // How deep values may nest, so that no file can exhaust the stack. A theme needs 4.
-    private const int DeepestValue = 50;
+    // How deep elements may nest. A theme needs 7. More would take time that grows with the square of the depth, and then the stack.
+    private const int DeepestElement = 50;
 
     /// <summary>Reads the property list's one top-level value. Its XML declaration is dropped first, wherever it stands, since syntect reads a theme whose declaration follows a comment (Nord).</summary>
     /// <param name="reader">The property list's XML.</param>
@@ -19,8 +19,9 @@ internal static class PropertyListReader
         XDocument document;
         try
         {
-            using StringReader text = new(WithoutXmlDeclaration(reader.ReadToEnd()));
-            using XmlReader xml = XmlReader.Create(text, settings);
+            string text = WithoutXmlDeclaration(reader.ReadToEnd());
+            ThrowIfTooDeep(text, settings);
+            using XmlReader xml = XmlReader.Create(new StringReader(text), settings);
             document = XDocument.Load(xml);
         }
         catch (XmlException exception)
@@ -29,19 +30,30 @@ internal static class PropertyListReader
         }
 
         XElement? value = document.Root!.Elements().FirstOrDefault();
-        return value is null ? throw new ThemeReadException("The property list holds no value.") : ValueOf(value, 1);
+        return value is null ? throw new ThemeReadException("The property list holds no value.") : ValueOf(value);
     }
 
-    private static object ValueOf(XElement element, int depth) => element.Name.LocalName switch
+    private static void ThrowIfTooDeep(string text, XmlReaderSettings settings)
     {
-        _ when depth > DeepestValue => throw new ThemeReadException("The property list nests values too deeply."),
-        "dict" => DictionaryOf(element, depth),
-        "array" => element.Elements().Select(item => ValueOf(item, depth + 1)).ToList(),
+        using XmlReader xml = XmlReader.Create(new StringReader(text), settings);
+        while (xml.Read())
+        {
+            if (xml.Depth > DeepestElement)
+            {
+                throw new ThemeReadException("The property list nests values too deeply.");
+            }
+        }
+    }
+
+    private static object ValueOf(XElement element) => element.Name.LocalName switch
+    {
+        "dict" => DictionaryOf(element),
+        "array" => element.Elements().Select(ValueOf).ToList(),
         "string" => element.Value,
         _ => element,
     };
 
-    private static Dictionary<string, object> DictionaryOf(XElement element, int depth)
+    private static Dictionary<string, object> DictionaryOf(XElement element)
     {
         Dictionary<string, object> dictionary = new(StringComparer.Ordinal);
         string? key = null;
@@ -53,7 +65,7 @@ internal static class PropertyListReader
             }
             else if (key is not null)
             {
-                dictionary[key] = ValueOf(child, depth + 1);
+                dictionary[key] = ValueOf(child);
                 key = null;
             }
         }

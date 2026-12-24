@@ -45,9 +45,14 @@ public sealed class ThemeCatalogue
             return Resolve("ansi", error);
         }
 
-        if (name.Length != 0)
+        return LoadDefault(name, error);
+    }
+
+    private Theme LoadDefault(string unknownName, TextWriter error)
+    {
+        if (unknownName.Length != 0)
         {
-            BatWarning.Write(error, $"Unknown theme '{TerminalTextSanitizer.Sanitize(name)}', using default.");
+            BatWarning.Write(error, $"Unknown theme '{TerminalTextSanitizer.Sanitize(unknownName)}', using default.");
         }
 
         return Contains(ThemeSelector.DefaultDarkTheme)

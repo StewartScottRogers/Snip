@@ -118,7 +118,7 @@ internal sealed class DiskBatUserFiles(bool windows) : IBatUserFiles
     public string? WriteNew(string path, byte[] contents) => Try(path, () =>
     {
         SideEffectGate.ThrowIfFileWriteRefused(path);
-        WriteWhole(File.Open(path, FileMode.CreateNew, FileAccess.Write), contents, () => File.Delete(path));
+        WriteWhole(File.Open(path, FileMode.CreateNew, FileAccess.Write), contents, path);
     });
 
     /// <inheritdoc/>
@@ -131,8 +131,8 @@ internal sealed class DiskBatUserFiles(bool windows) : IBatUserFiles
     /// <summary>Writes a new file and closes it.</summary>
     /// <param name="file">The file.</param>
     /// <param name="contents">Its bytes.</param>
-    /// <param name="delete">Deletes it, called when it could not be written whole.</param>
-    internal static void WriteWhole(Stream file, byte[] contents, Action delete)
+    /// <param name="path">Its path, deleted when it could not be written whole.</param>
+    internal static void WriteWhole(Stream file, byte[] contents, string path)
     {
         try
         {
@@ -143,7 +143,7 @@ internal sealed class DiskBatUserFiles(bool windows) : IBatUserFiles
         }
         catch (IOException)
         {
-            delete();
+            File.Delete(path);
             throw;
         }
     }

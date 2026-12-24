@@ -53,24 +53,30 @@ internal sealed class CustomAssetsBuilder(IBatUserFiles files, TextWriter progre
             return [];
         }
 
-        // As in bat, the first theme that cannot be read ends the reading, and the build goes on with those before it.
         Dictionary<string, string> themes = new(StringComparer.Ordinal);
-        string? problem = found.Error;
-        foreach (string path in found.Paths.TakeWhile(_ => problem is null))
-        {
-            problem = ReadTheme(path, out string text);
-            if (problem is null)
-            {
-                themes[Path.GetFileNameWithoutExtension(path)] = text;
-            }
-        }
-
+        string? problem = found.Error ?? ReadThemes(found.Paths, themes);
         if (problem is not null)
         {
             WriteLine($"Failed to load one or more themes from '{found.Directory}' (reason: '{problem}')");
         }
 
         return [.. themes.Select(theme => new CustomAsset(theme.Key, theme.Value))];
+    }
+
+    // As in bat, the first theme that cannot be read ends the reading, and the build goes on with those before it.
+    private string? ReadThemes(IReadOnlyList<string> paths, Dictionary<string, string> themes)
+    {
+        foreach (string path in paths)
+        {
+            if (ReadTheme(path, out string text) is string problem)
+            {
+                return problem;
+            }
+
+            themes[Path.GetFileNameWithoutExtension(path)] = text;
+        }
+
+        return null;
     }
 
     private string? ReadTheme(string path, out string text)

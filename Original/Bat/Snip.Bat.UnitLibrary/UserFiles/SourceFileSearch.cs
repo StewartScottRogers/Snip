@@ -32,22 +32,28 @@ internal sealed class SourceFileSearch(string extension, StringComparison compar
 
         foreach (FileSystemInfo entry in new DirectoryInfo(directory).EnumerateFileSystemInfos().OrderBy(entry => entry.Name, StringComparer.Ordinal))
         {
-            if (++entries > MostEntries)
-            {
-                throw new InvalidDataException($"there are more than {MostEntries} files and directories");
-            }
-
-            string path = Path.Combine(directory, entry.Name);
-            if (entry is DirectoryInfo)
-            {
-                Search(path, depth + 1);
-            }
-            else if (entry.Name.Length > extension.Length && entry.Name.EndsWith(extension, comparison))
-            {
-                Add(path);
-            }
+            Take(entry, Path.Combine(directory, entry.Name), depth);
         }
     }
+
+    private void Take(FileSystemInfo entry, string path, int depth)
+    {
+        if (++entries > MostEntries)
+        {
+            throw new InvalidDataException($"there are more than {MostEntries} files and directories");
+        }
+
+        if (entry is DirectoryInfo)
+        {
+            Search(path, depth + 1);
+        }
+        else if (HasExtension(entry.Name))
+        {
+            Add(path);
+        }
+    }
+
+    private bool HasExtension(string name) => name.Length > extension.Length && name.EndsWith(extension, comparison);
 
     private void Add(string path)
     {

@@ -184,6 +184,23 @@ public sealed class CustomAssetsBuildTests
     }
 
     [TestMethod]
+    public void Build_FoldersThatGoTooDeep_FailForSyntaxesAndAreReportedForThemes()
+    {
+        using AssetsDirectory directory = new();
+        string deep = string.Join(Path.DirectorySeparatorChar, Enumerable.Repeat("d", 33));
+        _ = Directory.CreateDirectory(Path.Combine(directory.Config, "themes", deep));
+
+        BatRunResult themes = directory.System.Run("cache", "--build");
+        _ = Directory.CreateDirectory(Path.Combine(directory.Config, "syntaxes", deep));
+        BatRunResult syntaxes = directory.System.Run("cache", "--build");
+
+        Assert.AreEqual(0, themes.ExitCode);
+        StringAssert.Contains(themes.Output, "is more than 32 directories down, or a link leads back up')\n");
+        Assert.AreEqual(1, syntaxes.ExitCode);
+        StringAssert.EndsWith(syntaxes.Error, "is more than 32 directories down, or a link leads back up\n");
+    }
+
+    [TestMethod]
     public void Build_SourcesThatComeToTooMuch_AreRefused()
     {
         BatTestSystem system = new();

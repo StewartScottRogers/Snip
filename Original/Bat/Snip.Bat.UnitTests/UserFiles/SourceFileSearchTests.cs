@@ -97,11 +97,15 @@ public sealed class SourceFileSearchTests
     [TestMethod]
     public void WriteWhole_DiskThatFills_DeletesTheFileAndFails()
     {
-        bool deleted = false;
+        InDirectory(directory =>
+        {
+            string path = Path.Combine(directory, "a");
+            File.WriteAllText(path, "x");
 
-        Assert.ThrowsExactly<IOException>(() => DiskBatUserFiles.WriteWhole(new FullDisk(), [1], () => deleted = true));
+            Assert.ThrowsExactly<IOException>(() => DiskBatUserFiles.WriteWhole(new FullDisk(), [1], path));
 
-        Assert.IsTrue(deleted);
+            Assert.IsFalse(File.Exists(path));
+        });
     }
 
     [TestMethod]
