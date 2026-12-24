@@ -36,4 +36,4 @@ Measured with mlr on Windows:
 - `snip data` refuses `--ofmt %.5000f`, which mlr formats.
 - The limit bounds what one float becomes, not what a run writes. The MCP server collects a run's whole output in memory: 20,000 floats
   written with 4,096 digits (82 MB) took it to 1.7 GB, which is why the limit is close to what a double can need. `seqgen` and `fmtnum`
-  can still ask for any amount there, so the server needs a limit of its own (BL-801).
+  can still ask for any amount there, so the server needs a limit of its own (BL-810).

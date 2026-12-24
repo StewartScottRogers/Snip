@@ -39,9 +39,9 @@ mlr does this in `Mlrval.String()` through one global formatter (`pkg/mlrval/mlr
 ## Notes
 
 - `touches` was widened: mlr applies the format wherever a float becomes text, and `minlen`, `maxlen`, `distinct_count`, `mode` and `antimode` use the text it was read from, so the counting functions, the stats1 accumulators, the JSON encoder and the JSON number check changed too. No other task in `Doing` named them.
-- Differential tests with mlr 6.24.0: Windows 1,993 passed, 0 failed, 9 skipped (other platforms); Linux x64 container 1,990 passed, 3 failed, 9 skipped. The three failures are not of this task: BL-789 (one, a race) and BL-803 (two).
+- Differential tests with mlr 6.24.0: Windows 1,993 passed, 0 failed, 9 skipped (other platforms); Linux x64 container 1,990 passed, 3 failed, 9 skipped. The three failures are not of this task: BL-789 (one, a race) and BL-811 (two).
 - Without the flag, 300,000 records, best processor time of seven alternated runs, before and after: `--icsv --ojson cat` 2.81 s and 2.91 s, `--csv cat` 1.88 s and 1.91 s, `put` 4.52 s and 4.56 s. The runs of one build differ by more than that.
-- The MCP server's memory: BL-801.
+- The MCP server's memory: BL-810.
 
 ## Log
 

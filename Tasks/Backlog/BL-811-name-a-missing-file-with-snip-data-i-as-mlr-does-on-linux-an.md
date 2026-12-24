@@ -1,5 +1,5 @@
 ---
-id: BL-803
+id: BL-811
 title: Name a missing file with snip data -I as mlr does on Linux and macOS when it looks like a URL
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-803 — Name a missing file with snip data -I as mlr does on Linux and macOS when it looks like a URL
+# BL-811 — Name a missing file with snip data -I as mlr does on Linux and macOS when it looks like a URL
 
 ## Goal
 

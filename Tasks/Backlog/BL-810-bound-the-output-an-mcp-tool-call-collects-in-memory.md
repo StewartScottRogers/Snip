@@ -1,5 +1,5 @@
 ---
-id: BL-801
+id: BL-810
 title: Bound the output an MCP tool call collects in memory
 priority: High
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-801 — Bound the output an MCP tool call collects in memory
+# BL-810 — Bound the output an MCP tool call collects in memory
 
 ## Goal
 
