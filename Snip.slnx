@@ -25,6 +25,7 @@
   <Project Path="Audit/Audit.shproj" />
   <Project Path="Documentation/Documentation.shproj" />
   <Project Path="Gap/Gap.shproj" />
+  <Project Path="Messages/Messages.shproj" />
   <Project Path="Tasks/Tasks.shproj" />
   <Folder Name="/CommandLine/Abstractions/">
     <Project Path="CommandLine/Abstractions/Snip.Command.Abstractions.UnitLibrary/Snip.Command.Abstractions.UnitLibrary.csproj" />
