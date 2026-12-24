@@ -22,14 +22,16 @@ Left out of BL-297 (ADR-0239), which answers `cache --build` with "not yet porte
 
 ## Acceptance criteria
 
-- [ ] An ADR decides the cache format, where it is kept and what --clear then deletes.
-- [ ] After cache --build, -l NAME, --list-languages, --theme and --list-themes find a custom syntax and theme, pinned by tests over a temporary directory.
-- [ ] --source, --target, --blank and --no-custom-assets do what bat does, with its messages, pinned by unit tests.
-- [ ] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for the changed libraries.
+- [x] An ADR decides the cache format, where it is kept and what --clear then deletes.
+- [x] After cache --build, -l NAME, --list-languages, --theme and --list-themes find a custom syntax and theme, pinned by tests over a temporary directory.
+- [x] --source, --target, --blank and --no-custom-assets do what bat does, with its messages, pinned by unit tests.
+- [x] dotnet build is clean, the fast tests are green and Measure-CodeQuality.ps1 passes for the changed libraries.
 
 ## Notes
 
 - 2026-12-23: `touches` narrowed from `Original/Bat`: the command, and the folders of the syntax and theme libraries that load definitions. Widened by `Conformance/Bat`, whose runs must not read the real config and cache directories once custom files are loaded, and by the documents.
+
+- 2026-12-24: Delivered whole. ADR-0355: one file, `snip-assets.bin`; `cache --clear` no longer deletes bat's own files. Left out: `--build --acknowledgements` (BL-828) and an entry named `cache` (BL-829).
 
 ## Log
 
