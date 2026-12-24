@@ -31,7 +31,7 @@ Left out of BL-297 (ADR-0239), which answers `cache --build` with "not yet porte
 
 - 2026-12-23: `touches` narrowed from `Original/Bat`: the command, and the folders of the syntax and theme libraries that load definitions. Widened by `Conformance/Bat`, whose runs must not read the real config and cache directories once custom files are loaded, and by the documents.
 
-- 2026-12-24: Delivered whole. ADR-0355: one file, `snip-assets.bin`; `cache --clear` no longer deletes bat's own files. Left out: `--build --acknowledgements` (BL-828) and an entry named `cache` (BL-829).
+- 2026-12-24: Delivered whole. ADR-0355: one file, `snip-assets.bin`; `cache --clear` no longer deletes bat's own files. Left out: `--build --acknowledgements` (BL-847) and an entry named `cache` (BL-848).
 
 ## Log
 

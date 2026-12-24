@@ -1,5 +1,5 @@
 ---
-id: BL-828
+id: BL-847
 title: Build a cache of acknowledgements with snip view cache --build --acknowledgements
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-828 — Build a cache of acknowledgements with snip view cache --build --acknowledgements
+# BL-847 — Build a cache of acknowledgements with snip view cache --build --acknowledgements
 
 ## Goal
 

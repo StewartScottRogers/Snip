@@ -1,5 +1,5 @@
 ---
-id: BL-829
+id: BL-848
 title: Take cache for a file in snip view when the working directory has an entry of that name
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-829 — Take cache for a file in snip view when the working directory has an entry of that name
+# BL-848 — Take cache for a file in snip view when the working directory has an entry of that name
 
 ## Goal
 
