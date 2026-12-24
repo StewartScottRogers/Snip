@@ -1,5 +1,5 @@
 ---
-id: BL-795
+id: BL-801
 title: Keep in snip list -R -f and -f --no-symlinks what eza keeps
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-795 — Keep in snip list -R -f and -f --no-symlinks what eza keeps
+# BL-801 — Keep in snip list -R -f and -f --no-symlinks what eza keeps
 
 ## Goal
 

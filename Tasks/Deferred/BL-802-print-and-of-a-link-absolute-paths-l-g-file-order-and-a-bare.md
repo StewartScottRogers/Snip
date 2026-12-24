@@ -1,5 +1,5 @@
 ---
-id: BL-796
+id: BL-802
 title: Print . and .. of a link, --absolute paths, -l -G FILE order and a bare header as eza does in snip list
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-23
 completed:
 ---
-# BL-796 — Print . and .. of a link, --absolute paths, -l -G FILE order and a bare header as eza does in snip list
+# BL-802 — Print . and .. of a link, --absolute paths, -l -G FILE order and a bare header as eza does in snip list
 
 ## Goal
 
