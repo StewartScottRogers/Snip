@@ -7,6 +7,7 @@ public static class GitObjectParser
 {
     private const int HexIdLength = 40;
     private const int IdLength = 20;
+    private const int MaximumModeLength = 6;
 
     /// <summary>Returns the tree id from a commit's first line, "tree &lt;id&gt;".</summary>
     /// <param name="commitContent">The commit object's content.</param>
@@ -40,12 +41,28 @@ public static class GitObjectParser
             }
 
             entries.Add(new GitTreeEntry(
-                Convert.ToInt32(Encoding.ASCII.GetString(treeContent, position, space - position), 8),
+                ReadMode(treeContent.AsSpan(position, space - position)),
                 Encoding.UTF8.GetString(treeContent, space + 1, nul - space - 1),
                 Convert.ToHexStringLower(treeContent, nul + 1, IdLength)));
             position = nul + 1 + IdLength;
         }
 
         return entries;
+    }
+
+    private static int ReadMode(ReadOnlySpan<byte> octal)
+    {
+        if (octal.Length is 0 or > MaximumModeLength || octal.IndexOfAnyExceptInRange((byte)'0', (byte)'7') >= 0)
+        {
+            throw new InvalidDataException("Tree entry has no mode.");
+        }
+
+        int mode = 0;
+        foreach (byte digit in octal)
+        {
+            mode = (mode * 8) + digit - '0';
+        }
+
+        return mode;
     }
 }

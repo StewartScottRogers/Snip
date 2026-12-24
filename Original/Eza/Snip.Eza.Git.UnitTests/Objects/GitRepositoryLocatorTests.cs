@@ -53,4 +53,53 @@ public sealed class GitRepositoryLocatorTests
             Directory.Delete(root, recursive: true);
         }
     }
+
+    [TestMethod]
+    [DataRow("gitdir: .git\n")]
+    [DataRow("gitdir: ../a/.git\n")]
+    [DataRow("gitdir:\n")]
+    public void At_GitFileLeadingToItselfOrNowhere_GivesNoGitDirectory(string content)
+    {
+        using TemporaryGitRepository repository = new();
+        repository.WriteFile("a/.git", content);
+
+        GitRepositoryLocation? location = GitRepositoryLocator.At(Path.Combine(repository.Root, "a"));
+
+        Assert.IsFalse(location is not null && Directory.Exists(location.GitDirectory));
+    }
+
+    [TestMethod]
+    public void At_GitFileTooLongToBeOne_IsNull()
+    {
+        using TemporaryGitRepository repository = new();
+        repository.WriteFile("a/.git", "gitdir: ../.git" + new string(' ', 1 << 21));
+
+        Assert.IsNull(GitRepositoryLocator.At(Path.Combine(repository.Root, "a")));
+        Assert.AreEqual(Path.GetFullPath(repository.Root), GitRepositoryLocator.Find(Path.Combine(repository.Root, "a"))?.WorkTreeDirectory);
+    }
+
+    [TestMethod]
+    [DataRow("\n")]
+    [DataRow(".\n")]
+    public void At_CommondirThatIsNone_LeadsToNothingWithObjects(string content)
+    {
+        using TemporaryGitRepository repository = new();
+        repository.WriteGitFile("commondir", content);
+
+        GitRepositoryLocation? location = GitRepositoryLocator.At(repository.Root);
+
+        Assert.IsNotNull(location);
+        Assert.IsFalse(Directory.Exists(location.CommonDirectory));
+    }
+
+    [TestMethod]
+    public void AsGitDirectory_FollowsItsCommondir()
+    {
+        using TemporaryGitRepository repository = new();
+        repository.WriteGitFile("commondir", "../other\n");
+        Assert.AreEqual(Path.GetFullPath(Path.Combine(repository.Root, "other")), GitRepositoryLocator.AsGitDirectory(repository.GitDirectory)?.CommonDirectory);
+
+        repository.WriteGitFile("commondir", new string('x', 1 << 21));
+        Assert.IsNull(GitRepositoryLocator.AsGitDirectory(repository.GitDirectory));
+    }
 }

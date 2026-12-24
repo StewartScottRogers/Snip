@@ -21,7 +21,7 @@ internal static class EzaAiHelp
           shown by its target's times and, off Windows, its permissions, owner and size; a broken link by dashes). WHEN is `always`, `auto` or `never`; an optional value takes the next argument, so write `--icons=always`.
         - Filtering: `-a`/`--all` (twice adds `.` and `..`), `-A`/`--almost-all`, `-d`/`--treat-dirs-as-files`,
           `-D`/`--only-dirs`, `-f`/`--only-files`, `--show-symlinks`, `--no-symlinks`, `-I`/`--ignore-glob 'GLOB|GLOB'`,
-          `--git-ignore` (what git ignores in the repository of a FILE; a tracked file stays unless its directory is ignored).
+          `--git-ignore` (what git ignores in the repository of a FILE; a tracked file always stays).
         - Sorting: `-s`/`--sort name|Name|.name|.Name|size|ext|Ext|date|age|changed|accessed|created|type|none`
           (and `inode`, except on Windows),
           `-r`/`--reverse`, `--group-directories-first`, `--group-directories-last`.

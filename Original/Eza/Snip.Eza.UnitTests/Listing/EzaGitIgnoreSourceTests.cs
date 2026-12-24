@@ -16,7 +16,7 @@ public sealed class EzaGitIgnoreSourceTests
         string root = Disk.IdentityOf(fixture.Root);
         HandWrittenRepository.Create(root, "main");
         File.WriteAllText(Path.Join(root, ".gitignore"), "/src/main.rs\n");
-        EzaGitRepositories repositories = new(Disk, _ => null, OperatingSystem.IsWindows());
+        EzaGitRepositories repositories = new(_ => null, OperatingSystem.IsWindows());
         repositories.Add(root);
         EzaGitIgnoreSource source = new(Disk, repositories);
 
@@ -31,7 +31,7 @@ public sealed class EzaGitIgnoreSourceTests
     public void IdentityOf_IsTheDisksIdentity()
     {
         using EzaFixture fixture = new();
-        EzaGitIgnoreSource source = new(Disk, new EzaGitRepositories(Disk, _ => null, OperatingSystem.IsWindows()));
+        EzaGitIgnoreSource source = new(Disk, new EzaGitRepositories(_ => null, OperatingSystem.IsWindows()));
 
         Assert.AreEqual(Disk.IdentityOf(fixture.Root), source.IdentityOf(fixture.Root));
     }

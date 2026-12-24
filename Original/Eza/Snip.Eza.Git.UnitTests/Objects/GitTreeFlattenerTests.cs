@@ -55,4 +55,55 @@ public sealed class GitTreeFlattenerTests
 
         Assert.IsEmpty(files);
     }
+
+    [TestMethod]
+    public void FlattenHead_CommitOrItsTreeMissing_IsEmptyAsInEza()
+    {
+        using TemporaryGitRepository repository = new();
+        repository.WriteGitFile("HEAD", SubmoduleCommitId + "\n");
+        Assert.IsEmpty(GitTreeFlattener.FlattenHead(repository.Location));
+
+        string commit = repository.WriteLoose(GitObjectType.Commit, Encoding.ASCII.GetBytes($"tree {SubmoduleCommitId}\n\nmessage\n"));
+        repository.WriteGitFile("HEAD", commit + "\n");
+        Assert.IsEmpty(GitTreeFlattener.FlattenHead(repository.Location));
+    }
+
+    [TestMethod]
+    public void Flatten_SubtreeMissing_Throws()
+    {
+        using TemporaryGitRepository repository = new();
+        string root = repository.WriteLoose(GitObjectType.Tree, TemporaryGitRepository.TreeEntry("40000", "d", SubmoduleCommitId));
+
+        Assert.ThrowsExactly<InvalidDataException>(() => GitTreeFlattener.Flatten(GitObjectDatabase.Open(repository.Location), root));
+    }
+
+    [TestMethod]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    public void Flatten_FewObjectsStandingForMoreEntriesThanARepositoryHas_Throws()
+    {
+        using TemporaryGitRepository repository = new();
+        string tree = repository.WriteLoose(GitObjectType.Tree, []);
+        for (int level = 0; level < 12; level++)
+        {
+            tree = repository.WriteLoose(GitObjectType.Tree, [.. Enumerable.Range(0, 10).SelectMany(name => TemporaryGitRepository.TreeEntry("40000", $"{name}", tree))]);
+        }
+
+        Assert.ThrowsExactly<InvalidDataException>(() => GitTreeFlattener.Flatten(GitObjectDatabase.Open(repository.Location), tree));
+    }
+
+    [TestMethod]
+    public void Flatten_DeeperOrLongerThanAnyPathOnDisk_Throws()
+    {
+        using TemporaryGitRepository repository = new();
+        string deep = repository.WriteLoose(GitObjectType.Tree, []);
+        for (int level = 0; level < 300; level++)
+        {
+            deep = repository.WriteLoose(GitObjectType.Tree, TemporaryGitRepository.TreeEntry("40000", "d", deep));
+        }
+
+        string wide = repository.WriteLoose(GitObjectType.Tree, TemporaryGitRepository.TreeEntry("100644", new string('n', 5000), SubmoduleCommitId));
+
+        Assert.ThrowsExactly<InvalidDataException>(() => GitTreeFlattener.Flatten(GitObjectDatabase.Open(repository.Location), deep));
+        Assert.ThrowsExactly<InvalidDataException>(() => GitTreeFlattener.Flatten(GitObjectDatabase.Open(repository.Location), wide));
+    }
 }

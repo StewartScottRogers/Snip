@@ -38,3 +38,4 @@ carries the colour choice; the colours and the padding to the widest branch are 
 - A bare repository is `- -`, as measured, since eza shows no status for it.
 - A git directory that cannot be read (a corrupt object) raises rather than printing `- -`;
   this was not measured and is left until a case shows eza's answer.
+  Replaced by ADR-0326: it prints `- -`.

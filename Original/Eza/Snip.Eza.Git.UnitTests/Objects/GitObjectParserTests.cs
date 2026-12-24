@@ -41,7 +41,11 @@ public sealed class GitObjectParserTests
     [DataRow("100644 name")]
     [DataRow("100644name\0aaaaaaaaaaaaaaaaaaaa")]
     [DataRow("100644 name\0short")]
-    public void ParseTree_EntryCutShort_Throws(string tree)
+    [DataRow(" name\0aaaaaaaaaaaaaaaaaaaa")]
+    [DataRow("1006449 name\0aaaaaaaaaaaaaaaaaaaa")]
+    [DataRow("-1 name\0aaaaaaaaaaaaaaaaaaaa")]
+    [DataRow("99999 name\0aaaaaaaaaaaaaaaaaaaa")]
+    public void ParseTree_EntryCutShortOrWithoutAMode_Throws(string tree)
     {
         Assert.ThrowsExactly<InvalidDataException>(() => GitObjectParser.ParseTree(Encoding.ASCII.GetBytes(tree)));
     }

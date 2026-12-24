@@ -39,4 +39,4 @@ The pinned eza 0.23.5 binary (`Get-UpstreamBinaries.ps1`; none is published for 
   `Snip.Eza.Render` paints the whole cell; `Listing/EzaListedEntries` fills in the target and the resolved path (ADR-0237).
 - Every rule is measured from the pinned binary (BL-097). Plain output matches eza byte for byte, but for the texts of ADR-0275; `--code` and `--loc` count
   through `Snip.Eza.Code`. The git columns and `--git-ignore` read only the
-  repositories the FILE arguments are in (`Listing/EzaGit*`, ADR-0203). What is still approximate or unported is filed as BL-291, BL-571 and BL-572.
+  repositories the FILE arguments are in (`Listing/EzaGit*`, ADR-0203, ADR-0326). What is still approximate or unported is filed as BL-291 and BL-572.

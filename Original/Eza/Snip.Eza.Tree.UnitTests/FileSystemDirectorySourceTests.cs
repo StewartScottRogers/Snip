@@ -146,4 +146,13 @@ public sealed class FileSystemDirectorySourceTests
             Assert.Inconclusive("This account cannot create symbolic links: " + exception.Message);
         }
     }
+
+    [TestMethod]
+    public void IdentityOf_LinksInALoop_Ends()
+    {
+        File.CreateSymbolicLink(R("loop1"), "loop2");
+        File.CreateSymbolicLink(R("loop2"), "loop1");
+
+        Assert.StartsWith("loop", Path.GetFileName(Source().IdentityOf(R("loop1"))));
+    }
 }

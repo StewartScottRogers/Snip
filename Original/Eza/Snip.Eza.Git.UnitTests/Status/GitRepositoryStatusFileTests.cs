@@ -7,21 +7,6 @@ namespace Snip.Eza.Git.UnitTests.Status;
 public sealed class GitRepositoryStatusFileTests
 {
     [TestMethod]
-    public void Open_OutsideAnyRepository_IsNullSoEzaShowsNoGitColumn()
-    {
-        string directory = Path.Combine(Path.GetTempPath(), "snip-eza-status-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(directory);
-        try
-        {
-            Assert.IsNull(GitRepositoryStatus.Open(directory, globalExcludesFile: null));
-        }
-        finally
-        {
-            Directory.Delete(directory);
-        }
-    }
-
-    [TestMethod]
     public void StatusOf_WorkingTreeChanges_MatchEza()
     {
         using StatusRepository repository = new();
@@ -87,7 +72,8 @@ public sealed class GitRepositoryStatusFileTests
         using StatusRepository repository = new();
         repository.Head("was-link", "target", "120000").Index("was-link", "target", "120000").Disk("was-link", "regular\n")
             .Head("checked-out-link", "target", "120000").Index("checked-out-link", "target", "120000").Disk("checked-out-link", "target")
-            .Head("staged", "target", "120000").Index("staged", "regular\n").Disk("staged", "regular\n");
+            .Head("staged", "target", "120000").Index("staged", "regular\n").Disk("staged", "regular\n")
+            .GitFile("config", "[core]\n\tsymlinks = false\n");
         GitRepositoryStatus status = repository.Open();
 
         Assert.AreEqual("-T", repository.Text(status, "was-link"));

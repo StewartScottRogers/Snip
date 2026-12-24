@@ -30,6 +30,15 @@ public static class GitObjectHasher
     public static string HashFile(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        return HashBlob(File.ReadAllBytes(path));
+        using FileStream file = File.OpenRead(path);
+        using IncrementalHash sha1 = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
+        sha1.AppendData(Encoding.ASCII.GetBytes($"{GitObjectTypeNames.ToName(GitObjectType.Blob)} {file.Length}\0"));
+        byte[] buffer = new byte[1 << 16];
+        for (int count = file.Read(buffer); count > 0; count = file.Read(buffer))
+        {
+            sha1.AppendData(buffer, 0, count);
+        }
+
+        return Convert.ToHexStringLower(sha1.GetHashAndReset());
     }
 }
