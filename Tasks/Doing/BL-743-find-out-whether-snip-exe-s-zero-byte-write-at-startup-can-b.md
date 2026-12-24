@@ -41,3 +41,4 @@ way, and was left alone. In BL-734's first probe run after a build, one `snip` r
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: f32d9fb1 0ce7e2c1 55c6bf00.
