@@ -30,3 +30,4 @@ BL-510 covered creating the file (`In2csvFiles.CreateSheetFile`). The bytes are 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: db261b6c 5e23bed6.
