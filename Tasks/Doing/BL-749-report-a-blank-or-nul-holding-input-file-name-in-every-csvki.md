@@ -30,3 +30,4 @@ Every `snip csv` tool given a blank input file name, or one holding NUL, reports
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-24: Backlog -> Doing. Criteria at claim: e4531669 a7d6ebd3.
