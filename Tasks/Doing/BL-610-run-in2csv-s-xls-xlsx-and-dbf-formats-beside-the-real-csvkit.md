@@ -30,3 +30,4 @@ BL-304 compared its hand-built xls files with the real in2csv by a throwaway scr
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-23: Backlog -> Doing. Criteria at claim: cd7f14c1 61400681.
